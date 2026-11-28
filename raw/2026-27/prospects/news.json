@@ -1,5 +1,5 @@
 {
-"fetched": "2026-11-27T19:30+00:00",
+"fetched": "2026-11-28T14:14+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -789,6 +789,34 @@
 "w": 1
 }
 ],
+"n8483456": [
+{
+"d": "2026-11-28",
+"k": [
+"injury"
+],
+"s": "Dobber Hockey",
+"t": "Ramblings: Michkov Sits, Pastrnak Injured, Jack Hughes Four Points (Nov 28)",
+"u": "https://dobberhockey.com/2026/11/28/ramblings-michkov-sits-pastrnak-injured-jack-hughes-four-points-nov-28/",
+"w": 2
+},
+{
+"d": "2026-11-27",
+"k": [],
+"s": "All About the Jersey (NJD)",
+"t": "Devils Douse the Flames, 5-3 with a Strong Third Period and Jack Hughes’ All-World Goal",
+"u": "https://www.allaboutthejersey.com/devils-game-recaps/75731/devils-douse-the-flames-5-3-with-a-strong-third-period-and-jack-hughes-all-world-goal",
+"w": 2
+},
+{
+"d": "2026-11-27",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Jack Hughes: Burns Calgary with four-point effort",
+"u": "https://www.rotowire.com//hockey/player/jack-hughes-5963",
+"w": 2
+}
+],
 "n8483476": [
 {
 "d": "2026-11-18",
@@ -937,6 +965,16 @@
 ],
 "n8483500": [
 {
+"d": "2026-11-28",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "Sabres’ Noah Ostlund out ‘at least a month’ with injury",
+"u": "https://www.dailyfaceoff.com/news/buffalo-sabres-noah-ostlund-out-month-lower-body-injury-news",
+"w": 2
+},
+{
 "d": "2026-11-27",
 "k": [
 "injury"
@@ -1000,6 +1038,16 @@
 }
 ],
 "n8483516": [
+{
+"d": "2026-11-27",
+"k": [
+"injury"
+],
+"s": "Pro Hockey Rumors",
+"t": "Blues Activate Connor McMichael, Place Jimmy Snuggerud On Injured Reserve",
+"u": "https://www.prohockeyrumors.com/2026/11/blues-activate-connor-mcmichael-place-jimmy-snuggerud-on-injured-reserve.html",
+"w": 2
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -1066,6 +1114,14 @@
 }
 ],
 "n8483703": [
+{
+"d": "2026-11-27",
+"k": [],
+"s": "NHL.com",
+"t": "Short Shifts Power Rankings: November 27",
+"u": "https://www.nhl.com/news/short-shifts-power-rankings-november-27-2026",
+"w": 1
+},
 {
 "d": "2026-11-12",
 "k": [],
@@ -1142,6 +1198,14 @@
 }
 ],
 "n8484150": [
+{
+"d": "2026-11-28",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Hunter Brzustewicz gets a week of celebration in mini family reunion on and off the ice",
+"u": "https://flamesnation.ca/news/calgary-flames-wranglers-hunter-brzustewicz-ahl-player-of-the-week-interview",
+"w": 2
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -1730,17 +1794,17 @@
 "t": "Isles Day-to-Day: Maccelli and Ritchie Out With Lower-Body Injuries",
 "u": "https://www.nhl.com/news/isles-day-to-day-maccelli-ritchie-injury-updates",
 "w": 2
-},
-{
-"d": "2026-10-13",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Brayden Schenn Becoming the Teacher for Young Islanders",
-"u": "https://www.nhl.com/news/brayden-schenn-becoming-the-teacher-for-young-islanders",
-"w": 1
 }
 ],
 "n8484230": [
+{
+"d": "2026-11-27",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Blues Activate Connor McMichael, Place Jimmy Snuggerud On Injured Reserve",
+"u": "https://www.prohockeyrumors.com/2026/11/blues-activate-connor-mcmichael-place-jimmy-snuggerud-on-injured-reserve.html",
+"w": 1
+},
 {
 "d": "2026-11-24",
 "k": [
@@ -2099,6 +2163,14 @@
 }
 ],
 "n8484790": [
+{
+"d": "2026-11-27",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Blues Activate Connor McMichael, Place Jimmy Snuggerud On Injured Reserve",
+"u": "https://www.prohockeyrumors.com/2026/11/blues-activate-connor-mcmichael-place-jimmy-snuggerud-on-injured-reserve.html",
+"w": 1
+},
 {
 "d": "2026-11-24",
 "k": [
@@ -2518,6 +2590,14 @@
 ],
 "n8484873": [
 {
+"d": "2026-11-28",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson scores two sensational highlight-reel goals in Capitals’ loss to Panthers: ‘He was spectacular tonight’",
+"u": "https://russianmachineneverbreaks.com/2026/11/27/cole-hutson-two-highlight-reel-goals-capitals-panthers/",
+"w": 2
+},
+{
 "d": "2026-11-20",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -2766,14 +2846,6 @@
 "t": "Victor Eklund Earning His Keep Early On With Islanders",
 "u": "https://www.nhl.com/news/victor-eklund-earning-his-keep-early-on-with-islanders",
 "w": 2
-},
-{
-"d": "2026-10-13",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Brayden Schenn Becoming the Teacher for Young Islanders",
-"u": "https://www.nhl.com/news/brayden-schenn-becoming-the-teacher-for-young-islanders",
-"w": 1
 }
 ],
 "n8485391": [
@@ -2880,6 +2952,14 @@
 ],
 "n8485406": [
 {
+"d": "2026-11-28",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Matvei Michkov scratched by Flyers after another ‘intense’ altercation with teammate, reportedly Porter Martone",
+"u": "https://russianmachineneverbreaks.com/2026/11/27/matvei-michkov-flyers-healthy-scratch-porter-martone-altercation/",
+"w": 2
+},
+{
 "d": "2026-11-19",
 "k": [],
 "s": "Daily Faceoff",
@@ -2964,6 +3044,18 @@
 "t": "Flyers prospect Shane Vansaghi erupts for two goals in breakout performance",
 "u": "https://www.broadstreethockey.com/post/flyers-prospect-shane-vansaghi-erupts-for-two-goals-in-breakout-performance/",
 "w": 1
+}
+],
+"n8485448": [
+{
+"d": "2026-11-28",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Islanders Loan Daniil Prokhorov To KHL",
+"u": "https://www.prohockeyrumors.com/2026/11/islanders-loan-daniil-prokhorov-to-khl.html",
+"w": 2
 }
 ],
 "n8485562": [
@@ -3054,6 +3146,14 @@
 ],
 "n8486016": [
 {
+"d": "2026-11-27",
+"k": [],
+"s": "The Hockey News",
+"t": "Prospect Watch: Canucks' Aaram-Olsen Excited For Norway's Opportunity At World Juniors",
+"u": "https://thehockeynews.com/news/latest-news/prospect-watch-canucks-aaram-olsen-excited-for-norways-opportunity-at-world-juniors",
+"w": 2
+},
+{
 "d": "2026-11-26",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -3071,6 +3171,46 @@
 }
 ],
 "n8486024": [
+{
+"d": "2026-11-28",
+"k": [
+"contract"
+],
+"s": "Pro Hockey Rumors",
+"t": "Maple Leafs Sign Alexander Bilecki",
+"u": "https://www.prohockeyrumors.com/2026/11/maple-leafs-sign-alexander-bilecki.html",
+"w": 2
+},
+{
+"d": "2026-11-27",
+"k": [
+"contract"
+],
+"s": "The Hockey News",
+"t": "Maple Leafs Sign Defenseman Alexander Bilecki To Three-Year, Entry-Level Contract",
+"u": "https://thehockeynews.com/news/latest-news/maple-leafs-sign-defenseman-alexander-bilecki-to-three-year-entry-level-contract",
+"w": 2
+},
+{
+"d": "2026-11-27",
+"k": [
+"contract"
+],
+"s": "Daily Faceoff",
+"t": "Maple Leafs sign Alexander Bilecki to three-year, entry-level contract",
+"u": "https://www.dailyfaceoff.com/news/alexander-bilecki-toronto-maple-leafs-nhl-three-year-entry-level-contract-signing-news-transactions",
+"w": 2
+},
+{
+"d": "2026-11-27",
+"k": [
+"contract"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs sign prospect Alexander Bilecki to entry-level contract",
+"u": "https://theleafsnation.com/news/maple-leafs-sign-prospect-alexander-bilecki-to-entry-level-contract",
+"w": 2
+},
 {
 "d": "2026-11-17",
 "k": [],
@@ -3308,6 +3448,22 @@
 ],
 "n8486067": [
 {
+"d": "2026-11-27",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Jim Hiller on the Leafs’ low-event win over the Bruins: “I really liked Gavin (McKenna)… I really believe he’s on an ascension here over the last couple of weeks”",
+"u": "https://mapleleafshotstove.com/2026/11/27/jim-hiller-on-a-low-event-win-over-the-bruins/",
+"w": 2
+},
+{
+"d": "2026-11-27",
+"k": [],
+"s": "The Hockey News",
+"t": "Maple Leafs Sign Defenseman Alexander Bilecki To Three-Year, Entry-Level Contract",
+"u": "https://thehockeynews.com/news/latest-news/maple-leafs-sign-defenseman-alexander-bilecki-to-three-year-entry-level-contract",
+"w": 1
+},
+{
 "d": "2026-11-25",
 "k": [],
 "s": "Maple Leafs Hot Stove (TOR)",
@@ -3391,24 +3547,6 @@
 "s": "Sportsnet",
 "t": "Quick Shifts: How should Maple Leafs handle Gavin McKenna?",
 "u": "https://www.sportsnet.ca/nhl/article/quick-shifts-how-should-maple-leafs-handle-gavin-mckenna/",
-"w": 2
-},
-{
-"d": "2026-11-21",
-"k": [
-"contract"
-],
-"s": "Last Word on Hockey",
-"t": "Early 2026-27 Gavin McKenna Stats a Sign of Leafs Mismanagement",
-"u": "https://lastwordonsports.com/hockey/2026/11/21/gavin-mckenna-stats-2026-27/",
-"w": 2
-},
-{
-"d": "2026-11-20",
-"k": [],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Jim Hiller on Gavin McKenna not seeing the ice in OT in the Leafs’ loss to LA: “I just want to make sure he’s ready for that”",
-"u": "https://mapleleafshotstove.com/2026/11/20/jim-hiller-on-gavin-mckenna-not-seeing-the-ice-in-ot-in-the-leafs-loss-to-la/",
 "w": 2
 }
 ],
@@ -3657,7 +3795,7 @@
 },
 "sources": [
 {
-"n": 83,
+"n": 79,
 "name": "NHL.com stories by player",
 "note": "490 players asked",
 "ok": true,
@@ -3680,21 +3818,21 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 8,
+"n": 0,
 "name": "The Hockey Writers",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -3715,7 +3853,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -3806,7 +3944,7 @@
 {
 "n": 10,
 "name": "All About the Jersey (NJD)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.allaboutthejersey.com/rss/index.xml"
 },
@@ -3890,7 +4028,7 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -3911,7 +4049,7 @@
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -3925,14 +4063,14 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
 {
 "n": 10,
 "name": "Blue Seat Blogs (NYR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://blueseatblogs.com/feed/"
 },
@@ -3946,7 +4084,7 @@
 {
 "n": 10,
 "name": "Dobber Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dobberhockey.com/feed/"
 },
@@ -3972,7 +4110,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 14,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
@@ -3988,15 +4126,15 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
 {
-"n": 0,
+"n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://chl.ca/feed/"
 },
 {
