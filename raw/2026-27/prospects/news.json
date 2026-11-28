@@ -1,5 +1,5 @@
 {
-"fetched": "2026-11-28T14:14+00:00",
+"fetched": "2026-11-28T18:16+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -456,6 +456,14 @@
 }
 ],
 "n8482515": [
+{
+"d": "2026-11-28",
+"k": [],
+"s": "Sportsnet",
+"t": "Quick Shifts: Maple Leafs in tricky spot with No. 3 goalie Akhtyamov",
+"u": "https://www.sportsnet.ca/nhl/article/quick-shifts-maple-leafs-in-tricky-spot-with-no-3-goalie-akhtyamov/",
+"w": 2
+},
 {
 "d": "2026-11-27",
 "k": [
@@ -975,6 +983,14 @@
 "w": 2
 },
 {
+"d": "2026-11-28",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Sabres Notes: Ostlund, Danforth, Benson, Sheary",
+"u": "https://www.prohockeyrumors.com/2026/11/sabres-notes-ostlund-danforth-benson-sheary.html",
+"w": 2
+},
+{
 "d": "2026-11-27",
 "k": [
 "injury"
@@ -1204,6 +1220,14 @@
 "s": "Flames Nation (CGY)",
 "t": "Hunter Brzustewicz gets a week of celebration in mini family reunion on and off the ice",
 "u": "https://flamesnation.ca/news/calgary-flames-wranglers-hunter-brzustewicz-ahl-player-of-the-week-interview",
+"w": 2
+},
+{
+"d": "2026-11-28",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "The Calgary Flames need to make room for Hunter Brzustewicz",
+"u": "https://thewincolumn.ca/2026/11/28/the-calgary-flames-need-to-make-room-for-hunter-brzustewicz/",
 "w": 2
 },
 {
@@ -1567,6 +1591,14 @@
 }
 ],
 "n8484210": [
+{
+"d": "2026-11-28",
+"k": [],
+"s": "Blue Seat Blogs (NYR)",
+"t": "How should the New York Rangers address their injury woes?",
+"u": "https://blueseatblogs.com/2026/11/28/ny-rangers-address-their-injury-woes/",
+"w": 1
+},
 {
 "d": "2026-11-27",
 "k": [],
@@ -3448,6 +3480,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-11-28",
+"k": [],
+"s": "Sportsnet",
+"t": "Maple Leafs’ McKenna saving thrill over facing Crosby for ‘after the game’",
+"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-mckenna-saving-thrill-over-facing-crosby-for-after-the-game/",
+"w": 2
+},
+{
 "d": "2026-11-27",
 "k": [],
 "s": "Maple Leafs Hot Stove (TOR)",
@@ -3539,14 +3579,6 @@
 "s": "Editor in Leaf (TOR)",
 "t": "One obvious lineup change could unlock Gavin McKenna",
 "u": "https://editorinleaf.com/one-obvious-lineup-change-could-unlock-gavin-mckenna?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-11-21",
-"k": [],
-"s": "Sportsnet",
-"t": "Quick Shifts: How should Maple Leafs handle Gavin McKenna?",
-"u": "https://www.sportsnet.ca/nhl/article/quick-shifts-how-should-maple-leafs-handle-gavin-mckenna/",
 "w": 2
 }
 ],
@@ -3818,7 +3850,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -3832,12 +3864,12 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
 {
-"n": 10,
+"n": 0,
 "name": "McKeen's Hockey",
 "note": "0 new matches",
 "ok": true,
@@ -3853,7 +3885,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "5 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -3944,7 +3976,7 @@
 {
 "n": 10,
 "name": "All About the Jersey (NJD)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.allaboutthejersey.com/rss/index.xml"
 },
@@ -4021,14 +4053,14 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -4049,42 +4081,42 @@
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
 {
 "n": 10,
 "name": "Blue Seat Blogs (NYR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://blueseatblogs.com/feed/"
 },
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
 {
 "n": 10,
 "name": "Dobber Hockey",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dobberhockey.com/feed/"
 },
@@ -4110,7 +4142,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 14,
+"n": 12,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
@@ -4126,7 +4158,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
