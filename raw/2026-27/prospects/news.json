@@ -1,5 +1,5 @@
 {
-"fetched": "2026-11-28T18:16+00:00",
+"fetched": "2026-11-29T14:18+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -435,14 +435,6 @@
 "t": "Dylan Garand: Starting against Edmonton",
 "u": "https://www.rotowire.com//hockey/player/dylan-garand-6350",
 "w": 2
-},
-{
-"d": "2026-10-14",
-"k": [],
-"s": "NHL.com",
-"t": "Garand's 'inner arrogance' should help Rangers cope with Shesterkin's absence",
-"u": "https://www.nhl.com/news/dylan-garand-inner-arrogance-will-help-new-york",
-"w": 2
 }
 ],
 "n8482209": [
@@ -862,6 +854,14 @@
 }
 ],
 "n8483482": [
+{
+"d": "2026-11-28",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Tristan Luneau: Compiles three points",
+"u": "https://www.rotowire.com//hockey/player/tristan-luneau-6711",
+"w": 2
+},
 {
 "d": "2026-11-08",
 "k": [],
@@ -1379,6 +1379,14 @@
 ],
 "n8484170": [
 {
+"d": "2026-11-29",
+"k": [],
+"s": "Habs Eyes on the Prize (MTL)",
+"t": "Sunday Habs Headlines: Three-goalie bond left its mark on Jacob Fowler",
+"u": "https://www.habseyesontheprize.com/habs-headlines-montreals-three-goalie-bond-left-its-mark-on-jacob-fowler-samuel-montembeault-dylan-larkin-ivan-demidov-edmonton-oilers-mike-babcock-referee-matvei-michkov/",
+"w": 2
+},
+{
 "d": "2026-11-22",
 "k": [],
 "s": "Daily Faceoff",
@@ -1467,14 +1475,6 @@
 "t": "Why Jacob Fowler feels familiar",
 "u": "https://www.habseyesontheprize.com/montreal-canadiens-why-jacob-fowler-feels-familiar-habs-goaltender-carey-price-patrick-roy-jakub-dobes/",
 "w": 2
-},
-{
-"d": "2026-11-08",
-"k": [],
-"s": "NHL.com",
-"t": "Referee pulls out apple on ice, shows off to Canadiens goalie",
-"u": "https://www.nhl.com/news/nhl-referee-offers-apple-on-ice-to-canadiens-goalie-jacob-fowler",
-"w": 2
 }
 ],
 "n8484177": [
@@ -1484,6 +1484,14 @@
 "s": "NHL.com (team site)",
 "t": "Silayev, Rittich Recalled | TRANSACTION 11.27.26",
 "u": "https://www.nhl.com/news/silayev-rittich-recalled-transaction-11-27-26",
+"w": 1
+},
+{
+"d": "2026-11-27",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Silaev, Rittich Recalled | TRANSACTION 11.27.26",
+"u": "https://www.nhl.com/news/silaev-rittich-recalled-transaction-11-27-26",
 "w": 1
 },
 {
@@ -1569,6 +1577,16 @@
 }
 ],
 "n8484201": [
+{
+"d": "2026-11-28",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Ducks Activate Ryan Poehling; Reassign Nico Myatovic",
+"u": "https://www.prohockeyrumors.com/2026/11/ducks-activate-ryan-poehling-reassign-nico-myatovic.html",
+"w": 2
+},
 {
 "d": "2026-11-21",
 "k": [
@@ -2284,6 +2302,14 @@
 ],
 "n8484799": [
 {
+"d": "2026-11-28",
+"k": [],
+"s": "The Hockey News",
+"t": "Five Intriguing Tradeable NHL Prospects On Contending Teams",
+"u": "https://thehockeynews.com/news/latest-news/five-intriguing-tradeable-nhl-prospects-on-contending-teams",
+"w": 1
+},
+{
 "d": "2026-11-25",
 "k": [],
 "s": "The Hockey News",
@@ -2384,17 +2410,27 @@
 "t": "Prospects Report: Why Canadiens fans should be ‘really excited’ about Michael Hage",
 "u": "https://www.sportsnet.ca/nhl/article/prospects-report-why-canadiens-fans-should-be-really-excited-about-michael-hage/",
 "w": 2
-},
-{
-"d": "2026-11-08",
-"k": [],
-"s": "The Hockey News",
-"t": "Report: Canadiens' Prospects Hage, Zharovsky 'Will Be Available' To The Team At The End Of The Season",
-"u": "https://thehockeynews.com/news/latest-news/report-canadiens-prospects-hage-zharovsky-will-be-available-to-the-team-at-the-end-of-the-season",
-"w": 1
 }
 ],
 "n8484800": [
+{
+"d": "2026-11-29",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "Kraken’s Catton, McMann leave game vs. Oilers with injuries",
+"u": "https://www.dailyfaceoff.com/news/seattle-kraken-berkly-catton-bobby-mcmann-leave-game-edmonton-oilers-injuries",
+"w": 2
+},
+{
+"d": "2026-11-29",
+"k": [],
+"s": "Sportsnet",
+"t": "Kraken’s Berkly Catton, Bobby McMann exit vs. Oilers",
+"u": "https://www.sportsnet.ca/nhl/article/krakens-berkly-catton-bobby-mcmann-exit-vs-oilers/",
+"w": 2
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -2481,14 +2517,6 @@
 "s": "McKeen's Hockey",
 "t": "NHL: CULLEN – 20 FANTASY POINTS – Alex Ovechkin and Sidney Crosby are battling Father Time, while Joel Farabee, Matvei Gridin, Berkly Catton, and James Hagens are among younger players emerging in offensive roles and much more!",
 "u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-alex-ovechkin-sidney-crosby-battling-father-time-joel-farabee-matvei-gridin-berkly-catton-james-hagens-younger-players-emerging-offensive-roles-more/",
-"w": 2
-},
-{
-"d": "2026-10-22",
-"k": [],
-"s": "NHL.com",
-"t": "Beniers finds comfort with Kraken roommates Samoskevich, Catton",
-"u": "https://www.nhl.com/news/matty-beniers-of-seattle-kraken-finding-comfort-with-new-roommates",
 "w": 2
 }
 ],
@@ -2630,6 +2658,14 @@
 "w": 2
 },
 {
+"d": "2026-11-28",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson on pace to shatter record for most goals by a rookie defenseman in NHL history",
+"u": "https://russianmachineneverbreaks.com/2026/11/28/cole-hutson-nhl-rookie-defenseman-goals-record-capitals/",
+"w": 2
+},
+{
 "d": "2026-11-20",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -2710,14 +2746,6 @@
 "t": "Short Shifts Power Rankings: October 16",
 "u": "https://www.nhl.com/news/short-shifts-power-rankings-october-16-2026",
 "w": 1
-},
-{
-"d": "2026-10-14",
-"k": [],
-"s": "NHL.com",
-"t": "Hutson brothers primed for high ‘intensity’ of first NHL showdown",
-"u": "https://www.nhl.com/news/hutson-brothers-primed-for-intensity-of-first-nhl-showdown",
-"w": 2
 }
 ],
 "n8484987": [
@@ -2730,6 +2758,14 @@
 "t": "Silayev, Rittich Recalled | TRANSACTION 11.27.26",
 "u": "https://www.nhl.com/news/silayev-rittich-recalled-transaction-11-27-26",
 "w": 2
+},
+{
+"d": "2026-11-27",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Silaev, Rittich Recalled | TRANSACTION 11.27.26",
+"u": "https://www.nhl.com/news/silaev-rittich-recalled-transaction-11-27-26",
+"w": 1
 },
 {
 "d": "2026-11-20",
@@ -2786,6 +2822,16 @@
 "t": "Kraken Took Slice Of Powerhouse Finnish Hockey Pie",
 "u": "https://www.nhl.com/news/seattle-kraken-finnish-prospects-2026-nhl-global-series-finland",
 "w": 1
+}
+],
+"n8485218": [
+{
+"d": "2026-11-28",
+"k": [],
+"s": "Habs Eyes on the Prize (MTL)",
+"t": "Lava @ Utica recap and highlights: Mandolese and Pickford steer Rocket to a win",
+"u": "https://www.habseyesontheprize.com/lava-rocket-utica-comets-2026-11-27-recap-score-highlights-kevin-mandolese-bryce-pickford-steer-rocket-to-a-win/",
+"w": 2
 }
 ],
 "n8485358": [
@@ -2937,6 +2983,22 @@
 }
 ],
 "n8485402": [
+{
+"d": "2026-11-28",
+"k": [],
+"s": "NHL Rumors",
+"t": "Simon Edvinsson is Not Long-term Everywhere, and Michael Misa or Misa-Plus?",
+"u": "https://nhlrumors.com/simon-edvinsson-is-not-long-term-everywhere-and-michael-misa-or-misa-plus/2026/11/28/",
+"w": 2
+},
+{
+"d": "2026-11-28",
+"k": [],
+"s": "Knights on Ice (VGK)",
+"t": "Stone injured as Golden Knights earn first regulation loss to Sharks at SAP Center",
+"u": "https://www.knightsonice.com/stone-injured-as-golden-knights-earn-first-regulation-loss-to-sharks-at-sap-center/",
+"w": 1
+},
 {
 "d": "2026-11-25",
 "k": [
@@ -3214,6 +3276,14 @@
 "w": 2
 },
 {
+"d": "2026-11-28",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "What’s driving Alexander Bilecki’s breakout season? A closer look after his Leafs ELC",
+"u": "https://mapleleafshotstove.com/2026/11/28/whats-driving-alexander-bileckis-breakout-season-a-closer-look-after-his-leafs-elc/",
+"w": 2
+},
+{
 "d": "2026-11-27",
 "k": [
 "contract"
@@ -3480,6 +3550,30 @@
 ],
 "n8486067": [
 {
+"d": "2026-11-29",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Jim Hiller’s questionable usage of Gavin McKenna costs the Maple Leafs again",
+"u": "https://editorinleaf.com/jim-hiller-s-questionable-usage-of-gavin-mckenna-costs-the-maple-leafs-again?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-11-29",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Jim Hiller’s overtime deployment and usage of Gavin McKenna cost the Leafs, again",
+"u": "https://theleafsnation.com/news/jim-hiller-overtime-deployment-usage-gavin-mckenna-cost-toronto-maple-leafs-again",
+"w": 2
+},
+{
+"d": "2026-11-29",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Jim Hiller on again not using McKenna in OT in the loss to Pittsburgh: “I didn’t think he or anybody else was really dancing out there, so we went with the veteran guys”",
+"u": "https://mapleleafshotstove.com/2026/11/29/jim-hiller-on-again-not-using-mckenna-in-ot-in-the-loss-to-pittsburgh/",
+"w": 2
+},
+{
 "d": "2026-11-28",
 "k": [],
 "s": "Sportsnet",
@@ -3555,30 +3649,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Jim Hiller touts Gavin McKenna’s performance following Monday’s victory: ‘He was on his game’",
 "u": "https://theleafsnation.com/news/jim-hiller-touts-gavin-mckenna-performance-victory-on-game",
-"w": 2
-},
-{
-"d": "2026-11-24",
-"k": [],
-"s": "ESPN NHL",
-"t": "'Just a big relief': McKenna's go-ahead goal helps Leafs end 9-game skid",
-"u": "https://www.espn.com/nhl/story/_/id/50579902/gavin-mckenna-scores-go-ahead-goal-maple-leafs-end-9-game-skid",
-"w": 2
-},
-{
-"d": "2026-11-23",
-"k": [],
-"s": "NHL.com",
-"t": "Gavin McKenna Watch: No. 1 pick hopes to do more to end Maple Leafs skid",
-"u": "https://www.nhl.com/news/gavin-mckenna-watch-no-1-pick-maple-leafs-hope-to-end-skid",
-"w": 2
-},
-{
-"d": "2026-11-21",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "One obvious lineup change could unlock Gavin McKenna",
-"u": "https://editorinleaf.com/one-obvious-lineup-change-could-unlock-gavin-mckenna?utm_source=RSS",
 "w": 2
 }
 ],
@@ -3829,7 +3899,7 @@
 {
 "n": 79,
 "name": "NHL.com stories by player",
-"note": "490 players asked",
+"note": "492 players asked",
 "ok": true,
 "url": "https://www.nhl.com/news"
 },
@@ -3850,21 +3920,21 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 0,
+"n": 8,
 "name": "The Hockey Writers",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -3897,23 +3967,23 @@
 "url": "https://www.fantraxhq.com/feed/"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Broad Street Hockey (PHI)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Second City Hockey (CHI)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.secondcityhockey.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
@@ -3925,14 +3995,14 @@
 "url": "https://www.pensburgh.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Arctic Ice Hockey (WPG)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.arcticicehockey.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Fear the Fin (SJS)",
 "note": "0 new matches",
 "ok": true,
@@ -3953,14 +4023,14 @@
 "url": "https://www.milehighhockey.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Defending Big D (DAL)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.defendingbigd.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Winging It in Motown (DET)",
 "note": "0 new matches",
 "ok": true,
@@ -3988,49 +4058,49 @@
 "url": "https://www.canescountry.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Raw Charge (TBL)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.rawcharge.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Litter Box Cats (FLA)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.litterboxcats.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Die by the Blade (BUF)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.diebytheblade.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "On the Forecheck (NSH)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.ontheforecheck.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Knights on Ice (VGK)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.knightsonice.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "Davy Jones Locker Room (SEA)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
 {
-"n": 0,
+"n": 10,
 "name": "The Cannon (CBJ)",
 "note": "0 new matches",
 "ok": true,
@@ -4053,14 +4123,14 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -4088,28 +4158,28 @@
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
 {
 "n": 10,
 "name": "Blue Seat Blogs (NYR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://blueseatblogs.com/feed/"
 },
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -4123,7 +4193,7 @@
 {
 "n": 10,
 "name": "NHL Rumors",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.nhlrumors.com/feed/"
 },
@@ -4142,7 +4212,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 12,
+"n": 0,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
@@ -4158,7 +4228,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
@@ -4177,5 +4247,5 @@
 "url": "https://recruitscouting.com/feed/"
 }
 ],
-"tracked": 636
+"tracked": 638
 }
