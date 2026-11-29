@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-11-29T14:15:19
+Dynasty Puck HQ build 2026-11-29T18:41:05
 Fantrax: synced 620 rostered players, 126 future picks, 14 teams in standings
   > Jeremy Lauzon: FA -> ROO (Fantrax)
   > Joseph Woll: FA -> ROO (Fantrax)
@@ -87,7 +87,7 @@ Fantrax: synced 620 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-11-29T14:15:21+00:00): 620 rostered; changes vs CSV: {'owner': 62, 'dropped': 25}
+Fantrax sync (2026-11-29T18:41:06+00:00): 620 rostered; changes vs CSV: {'owner': 62, 'dropped': 25}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1300 players (620 rostered)
@@ -112,7 +112,7 @@ Payroll check (2026-27): Fantrax salary vs contract sheet column
   SPG       Fantrax $102.25M  sheet $100.25M  {'BID': 16, 'RFA1': 5, 'FA': 2, 'MNR': 21}   <- differs by +2.00M (Fantrax is current)  (IR relief $4.50M)
   BHHC      Fantrax $100.40M  sheet $ 96.40M  {'BID': 18, 'MNR': 22, 'FA': 4, 'ELC1': 1}   <- differs by +4.00M (Fantrax is current)  (IR relief $4.70M)
   nebsnave  Fantrax $101.51M  sheet $ 98.81M  {'BID': 16, 'RFA1': 1, 'FA': 5, 'ELC1': 2, 'MNR': 20}   <- differs by +2.70M (Fantrax is current)  (IR relief $7.40M)
-  M.M       Fantrax $102.52M  sheet $103.32M  {'BID': 17, 'RFA1': 1, 'FA': 4, 'ELC1': 3, 'MNR': 19}   <- differs by -0.80M (Fantrax is current)  (IR relief $11.30M)
+  M.M       Fantrax $102.52M  sheet $103.32M  {'BID': 17, 'RFA1': 1, 'FA': 4, 'ELC1': 3, 'MNR': 19}   <- differs by -0.80M (Fantrax is current)  (IR relief $14.78M)
   mcianfra  Fantrax $100.55M  sheet $ 95.55M  {'BID': 16, 'RFA1': 2, 'FA': 5, 'MNR': 22}   <- differs by +5.00M (Fantrax is current)  (IR relief $3.50M)
   btsay45   Fantrax $ 92.80M  sheet $ 93.10M  {'BID': 14, 'ELC1': 4, 'RFA1': 1, 'FA': 3, 'MNR': 18}   <- differs by -0.30M (Fantrax is current)
   PuckLuck  Fantrax $ 96.70M  sheet $ 89.50M  {'BID': 17, 'FA': 4, 'MNR': 22, 'RFA1': 2}   <- differs by +7.20M (Fantrax is current)  (IR relief $16.50M)
@@ -149,7 +149,7 @@ Season to date (20262027): 871 players with games; rest-of-season projections bl
 Recent form 2026-11-15..2026-11-28: 745 players with games
 Scoreboard: week 9 2026-11-23..2026-11-28 + live 2026-11-29 (2 games, 0 in progress): ROO 52 skater GP, M.M 49 skater GP, mertin 53 skater GP, BHHC 55 skater GP …
 Weekly history: 8 finished weeks (8 frozen) in raw/2026-27/weekly
-Depth (Daily Faceoff, 2026-11-29): 1205 line/PP/goalie tags; injuries matched 116/116
+Depth (Daily Faceoff, 2026-11-29): 1207 line/PP/goalie tags; injuries matched 116/116
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
   ! pick 2027 R2 (SPG): trade replay says M.M, Fantrax says BULLIES (using Fantrax)

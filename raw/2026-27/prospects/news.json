@@ -1,5 +1,5 @@
 {
-"fetched": "2026-11-29T14:18+00:00",
+"fetched": "2026-11-29T18:44+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -322,6 +322,14 @@
 }
 ],
 "n8482100": [
+{
+"d": "2026-11-29",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Hurricanes’ Alexander Nikishin Is Making Up for Lost Time With Instant Impact",
+"u": "https://thehockeywriters.com/hurricanes-alexander-nikishin-is-making-up-for-lost-time-with-instant-impact/",
+"w": 2
+},
 {
 "d": "2026-11-15",
 "k": [],
@@ -2432,6 +2440,16 @@
 "w": 2
 },
 {
+"d": "2026-11-29",
+"k": [
+"injury"
+],
+"s": "Pro Hockey Rumors",
+"t": "Kraken’s Berkly Catton, Bobby McMann Sustain Injuries",
+"u": "https://www.prohockeyrumors.com/2026/11/krakens-berkly-catton-bobby-mcmann-sustain-injuries.html",
+"w": 2
+},
+{
 "d": "2026-11-24",
 "k": [],
 "s": "Daily Faceoff",
@@ -2509,14 +2527,6 @@
 "s": "NHL.com",
 "t": "Global Series Finland blog: Berkly Catton",
 "u": "https://www.nhl.com/news/global-series-finland-blog-berkly-catton",
-"w": 2
-},
-{
-"d": "2026-10-31",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL: CULLEN – 20 FANTASY POINTS – Alex Ovechkin and Sidney Crosby are battling Father Time, while Joel Farabee, Matvei Gridin, Berkly Catton, and James Hagens are among younger players emerging in offensive roles and much more!",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-alex-ovechkin-sidney-crosby-battling-father-time-joel-farabee-matvei-gridin-berkly-catton-james-hagens-younger-players-emerging-offensive-roles-more/",
 "w": 2
 }
 ],
@@ -3574,6 +3584,14 @@
 "w": 2
 },
 {
+"d": "2026-11-29",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Maple Leafs can’t afford for Jim Hiller to keep mishandling Gavin McKenna",
+"u": "https://editorinleaf.com/maple-leafs-can-t-afford-for-jim-hiller-to-keep-mishandling-gavin-mckenna?utm_source=RSS",
+"w": 2
+},
+{
 "d": "2026-11-28",
 "k": [],
 "s": "Sportsnet",
@@ -3641,14 +3659,6 @@
 "s": "Maple Leafs Hot Stove (TOR)",
 "t": "Jim Hiller on Gavin McKenna’s game-winner to snap the Leafs’ losing streak: “If I could have picked a guy in that moment to score that goal, it would have been Gavin… Really happy for him”",
 "u": "https://mapleleafshotstove.com/2026/11/24/jim-hiller-on-gavin-mckennas-game-winner-to-snap-the-leafs-losing-streak-if-i-could-have-picked-a-guy-in-that-moment-to-score-that-goal-it-would-have-been-gavin-really-happy-for-him/",
-"w": 2
-},
-{
-"d": "2026-11-24",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Jim Hiller touts Gavin McKenna’s performance following Monday’s victory: ‘He was on his game’",
-"u": "https://theleafsnation.com/news/jim-hiller-touts-gavin-mckenna-performance-victory-on-game",
 "w": 2
 }
 ],
@@ -3920,21 +3930,21 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -3983,7 +3993,7 @@
 {
 "n": 10,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
@@ -4088,7 +4098,7 @@
 {
 "n": 10,
 "name": "Knights on Ice (VGK)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.knightsonice.com/rss/index.xml"
 },
@@ -4116,21 +4126,21 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "7 new matches",
+"note": "8 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -4165,7 +4175,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -4179,7 +4189,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -4193,7 +4203,7 @@
 {
 "n": 10,
 "name": "NHL Rumors",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.nhlrumors.com/feed/"
 },
@@ -4228,7 +4238,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
