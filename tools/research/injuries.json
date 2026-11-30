@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29",
+ "updated": "2026-11-30",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages (training-camp lines). Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -31,21 +31,21 @@
    "team": "BOS",
    "status": "DTD",
    "injury": "lower-body",
-   "ret": "Day-to-day",
-   "detail": "Pastrnak (lower-body) is out vs. Vancouver on Sunday and is considered day-to-day.",
-   "date": "2026-11-28",
+   "ret": "",
+   "detail": "Pastrnak (lower-body) has been placed on IR.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "holdout": false
   },
   {
-   "name": "James Hagens",
+   "name": "Elias Lindholm",
    "team": "BOS",
    "status": "IR",
-   "injury": "back",
+   "injury": "lower-body",
    "ret": "",
-   "detail": "Hagens (back) has a chance to return on Sunday vs. Vancouver.",
-   "date": "2026-11-28",
+   "detail": "Lindholm (lower-body) has been placed on IR and is expected to be out long term.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "holdout": false
@@ -69,7 +69,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-28",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -108,6 +108,18 @@
    "date": "2026-11-28",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Logan Stankoven",
+   "team": "CAR",
+   "status": "Game-time decision",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Stankoven (undisclosed) will be a game-time decision vs. New York on Monday.",
+   "date": "2026-11-30",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/carolina-hurricanes/line-combinations",
    "holdout": false
   },
   {
@@ -176,8 +188,8 @@
    "status": "IR",
    "injury": "hip",
    "ret": "",
-   "detail": "Huberdeau (hip) has been assigned to the Calgary Wranglers (AHL) on an Injury Conditioning Loan.",
-   "date": "2026-11-17",
+   "detail": "Huberdeau (hip) has completed his conditioning stint and been recalled from the Calgary Wranglers (AHL).",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/calgary-flames/line-combinations",
    "holdout": false
@@ -237,7 +249,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-29",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "holdout": false
@@ -368,8 +380,8 @@
    "status": "DTD",
    "injury": "upper-body",
    "ret": "",
-   "detail": "Hintz (upper-body) left Saturday's game vs. Utah and will not return.",
-   "date": "2026-11-28",
+   "detail": "Hintz (upper-body) missed practice on Monday but will travel on Dallas' upcoming road trip.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -381,7 +393,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-29",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -464,8 +476,8 @@
    "status": "DTD",
    "injury": "migraine",
    "ret": "",
-   "detail": "Hyman (migraine) will not play Sunday in St. Louis.",
-   "date": "2026-11-22",
+   "detail": "Hyman (migraine) is out indefinitely.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/edmonton-oilers/line-combinations",
    "holdout": false
@@ -531,18 +543,6 @@
    "holdout": false
   },
   {
-   "name": "Ivan Demidov",
-   "team": "MTL",
-   "status": "IR",
-   "injury": "lower body",
-   "ret": "",
-   "detail": "Demidov (lower body) will not play on Saturday.",
-   "date": "2026-11-28",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Josh Anderson",
    "team": "MTL",
    "status": "IR",
@@ -579,6 +579,18 @@
    "holdout": false
   },
   {
+   "name": "Zack Bolduc",
+   "team": "MTL",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Bolduc (undisclosed) will not play on Monday.",
+   "date": "2026-11-30",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Anthony Mantha",
    "team": "NJD",
    "status": "IR",
@@ -597,7 +609,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-29",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "holdout": false
@@ -610,18 +622,6 @@
    "ret": "",
    "detail": "Kovacevic (ankle sprain) is expected to miss the next 4-6 weeks.",
    "date": "2026-11-17",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Seamus Casey",
-   "team": "NJD",
-   "status": "IR",
-   "injury": "",
-   "ret": "",
-   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-29",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "holdout": false
@@ -641,11 +641,11 @@
   {
    "name": "Anthony Duclair",
    "team": "NYI",
-   "status": "DTD",
-   "injury": "lower-body",
+   "status": "OUT",
+   "injury": "",
    "ret": "",
-   "detail": "Duclair (lower-body) left Saturday's game vs. Philadelphia and will not return.",
-   "date": "2026-11-28",
+   "detail": "Duclair will be out for the next 4-6 weeks with a lower-body injury.",
+   "date": "2026-11-29",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "holdout": false
@@ -749,11 +749,11 @@
   {
    "name": "Pavel Dorofeyev",
    "team": "NYR",
-   "status": "IR",
-   "injury": "lower body",
+   "status": "Game-time decision",
+   "injury": "lower-body",
    "ret": "",
-   "detail": "Dorofeyev (lower body) will remain out of the lineup on Saturday.",
-   "date": "2026-11-28",
+   "detail": "Dorofeyev (lower-body) is a game-time decision vs. Carolina on Monday.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
    "holdout": false
@@ -785,11 +785,11 @@
   {
    "name": "Matvei Michkov",
    "team": "PHI",
-   "status": "DTD",
+   "status": "Game-time decision",
    "injury": "illness",
    "ret": "",
-   "detail": "Michkov (illness) is out vs. New York on Saturday.",
-   "date": "2026-11-28",
+   "detail": "Michkov (illness) is expected to return vs. Toronto on Monday.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
    "holdout": false
@@ -809,11 +809,11 @@
   {
    "name": "Owen Tippett",
    "team": "PHI",
-   "status": "DTD",
+   "status": "Game-time decision",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Tippett (lower-body) will be out vs. New York on Saturday.",
-   "date": "2026-11-28",
+   "detail": "Tippett (lower-body) will be a game-time decision vs. Toronto on Monday.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
    "holdout": false
@@ -821,11 +821,11 @@
   {
    "name": "Bryan Rust",
    "team": "PIT",
-   "status": "IR",
+   "status": "Game-time decision",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Rust (lower-body) returned to practice in a non-contact jersey on Friday.",
-   "date": "2026-11-20",
+   "detail": "Rust (lower-body) is a game-time decision vs. Columbus on Monday.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -857,11 +857,11 @@
   {
    "name": "Rickard Rakell",
    "team": "PIT",
-   "status": "DTD",
-   "injury": "lower body",
-   "ret": "Day-to-day",
-   "detail": "Rakell (lower body) will not play on Saturday and is day-to-day.",
-   "date": "2026-11-28",
+   "status": "Game-time decision",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Rakell (lower-body) will be a game-time decision vs. Columbus on Monday.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -873,7 +873,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-29",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -882,10 +882,10 @@
    "name": "Berkly Catton",
    "team": "SEA",
    "status": "DTD",
-   "injury": "lower-body",
+   "injury": "lower body",
    "ret": "",
-   "detail": "Catton (lower-body) left Saturday’s game vs. Edmonton and will not return.",
-   "date": "2026-11-29",
+   "detail": "Catton (lower body) has been placed on IR.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "holdout": false
@@ -894,10 +894,10 @@
    "name": "Bobby McMann",
    "team": "SEA",
    "status": "DTD",
-   "injury": "upper-body",
+   "injury": "upper body",
    "ret": "",
-   "detail": "McMann (upper-body) left Saturday’s game vs. Edmonton and did not return.",
-   "date": "2026-11-29",
+   "detail": "McMann (upper body) has been placed on IR.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "holdout": false
@@ -939,6 +939,18 @@
    "holdout": false
   },
   {
+   "name": "Cameron Lund",
+   "team": "SJS",
+   "status": "Game-time decision",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-11-30",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Igor Chernyshov",
    "team": "SJS",
    "status": "IR",
@@ -956,8 +968,8 @@
    "status": "DTD",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Trouba (lower-body) is out vs. Minnesota on Monday and will miss the remainder of the week.",
-   "date": "2026-11-23",
+   "detail": "Trouba (lower-body) will be a game-time decision in New Jersey on Tuesday.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
    "holdout": false
@@ -1110,22 +1122,10 @@
    "name": "Chris Tanev",
    "team": "TOR",
    "status": "IR",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Tanev (lower-body) has been placed on IR.",
-   "date": "2026-11-28",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Dakota Joshua",
-   "team": "TOR",
-   "status": "DTD",
-   "injury": "illness",
-   "ret": "",
-   "detail": "Joshua (illness) is out vs. Boston on Friday.",
-   "date": "2026-11-27",
+   "injury": "",
+   "ret": "Week-to-week",
+   "detail": "Tanev is out week-to-week  with a lower-body injury.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
@@ -1173,7 +1173,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-29",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
@@ -1184,8 +1184,20 @@
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Duda (lower-body) has been placed on IR.",
-   "date": "2026-11-23",
+   "detail": "Duda (lower-body) returned to practice in a full contact jersey on Monday.",
+   "date": "2026-11-30",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Daniil But",
+   "team": "UTA",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
    "holdout": false
@@ -1198,6 +1210,18 @@
    "ret": "Day-to-day",
    "detail": "Marino (upper-body) is day-to-day and unsure if he will play on the current road trip.",
    "date": "2026-11-23",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Logan Cooley",
+   "team": "UTA",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "Day-to-day",
+   "detail": "Cooley (undisclosed) is expected to be out vs. Montreal on Monday and is considered day-to-day.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
    "holdout": false
@@ -1219,9 +1243,9 @@
    "team": "UTA",
    "status": "DTD",
    "injury": "lower-body",
-   "ret": "",
-   "detail": "Sergachev (lower-body) is questionable to return vs. Dallas on Saturday.",
-   "date": "2026-11-28",
+   "ret": "Week-to-week",
+   "detail": "Sergachev (lower-body) is considered week-to-week.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
    "holdout": false
@@ -1231,9 +1255,9 @@
    "team": "UTA",
    "status": "IR",
    "injury": "upper-body",
-   "ret": "Week-to-week",
-   "detail": "Schmidt (upper-body) is considered week-to-week.",
-   "date": "2026-11-12",
+   "ret": "",
+   "detail": "Schmidt (upper-body) returned to practice in a full contact jersey on Monday.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
    "holdout": false
@@ -1248,6 +1272,18 @@
    "date": "2026-11-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Elias Nils Pettersson",
+   "team": "VAN",
+   "status": "DTD",
+   "injury": "D",
+   "ret": "",
+   "detail": "Pettersson (D) left Sunday's game vs. Boston with an undisclosed injury and will not return.",
+   "date": "2026-11-29",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "holdout": false
   },
   {
@@ -1266,10 +1302,10 @@
    "name": "Filip Chytil",
    "team": "VAN",
    "status": "DTD",
-   "injury": "undisclosed",
+   "injury": "upper-body",
    "ret": "",
-   "detail": "Chytil (undisclosed) left Friday's game in Philadelphia and will not return.",
-   "date": "2026-11-27",
+   "detail": "Chytil (upper-body) has been placed on IR retroactive to November 27th.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "holdout": false
@@ -1290,10 +1326,10 @@
    "name": "Mark Stone",
    "team": "VGK",
    "status": "DTD",
-   "injury": "undisclosed",
-   "ret": "",
-   "detail": "Stone (undisclosed) is being evaluated and will not play on Saturday.",
-   "date": "2026-11-28",
+   "injury": "",
+   "ret": "Day-to-day",
+   "detail": "Stone is day-to-day with an upper-body injury.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "holdout": false
@@ -1325,11 +1361,11 @@
   {
    "name": "Josh Morrissey",
    "team": "WPG",
-   "status": "DTD",
+   "status": "Game-time decision",
    "injury": "undisclosed",
    "ret": "",
-   "detail": "Morrissey (undisclosed) is a late scratch vs. New Jersey on Saturday.",
-   "date": "2026-11-28",
+   "detail": "Morrissey (undisclosed) will return vs. Chicago on Monday.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
@@ -1341,7 +1377,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-29",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
@@ -1361,11 +1397,11 @@
   {
    "name": "Jakob Chychrun",
    "team": "WSH",
-   "status": "DTD",
+   "status": "IR",
    "injury": "upper-body",
    "ret": "",
-   "detail": "Chychrun (upper-body) will not return vs. St. Louis on Saturday.",
-   "date": "2026-11-28",
+   "detail": "Chychrun (upper-body) has been placed on IR.",
+   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
    "holdout": false
