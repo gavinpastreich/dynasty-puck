@@ -1,7 +1,15 @@
 {
-"fetched": "2026-11-29T18:44+00:00",
+"fetched": "2026-11-30T16:58+00:00",
 "items": {
 "d27:alexisjoseph": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "Zhilkin, Joseph, Cripps and Stroeder to lead Team CHL at the 2026 CHL USA Prospects Challenge presented by Primaris",
+"u": "https://chl.ca/article/zhilkin-joseph-cripps-and-stroeder-to-lead-team-chl-at-the-2026-chl-usa-prospects-challenge-presented-by-primaris",
+"w": 2
+},
 {
 "d": "2026-11-23",
 "k": [],
@@ -30,6 +38,14 @@
 }
 ],
 "d27:brockcripps": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "Zhilkin, Joseph, Cripps and Stroeder to lead Team CHL at the 2026 CHL USA Prospects Challenge presented by Primaris",
+"u": "https://chl.ca/article/zhilkin-joseph-cripps-and-stroeder-to-lead-team-chl-at-the-2026-chl-usa-prospects-challenge-presented-by-primaris",
+"w": 2
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -115,6 +131,14 @@
 ],
 "d27:dimazhilkin": [
 {
+"d": "2026-11-30",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "Zhilkin, Joseph, Cripps and Stroeder to lead Team CHL at the 2026 CHL USA Prospects Challenge presented by Primaris",
+"u": "https://chl.ca/article/zhilkin-joseph-cripps-and-stroeder-to-lead-team-chl-at-the-2026-chl-usa-prospects-challenge-presented-by-primaris",
+"w": 2
+},
+{
 "d": "2026-11-19",
 "k": [],
 "s": "McKeen's Hockey",
@@ -161,6 +185,16 @@
 "w": 2
 }
 ],
+"d27:jaxonjacobson": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Jaxon Jacobson (C)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-jaxon-jacobson-c-2",
+"w": 2
+}
+],
 "d27:jonahneuenschwander": [
 {
 "d": "2026-11-18",
@@ -169,6 +203,16 @@
 "t": "NHL PROSPECTS:  AUSTRIA, GERMANY AND SWITZERLAN Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated Prospect Taking a Big Step",
 "u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-austria-germany-switzerlan-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step/",
 "w": 1
+}
+],
+"d27:kaydenstroeder": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "Zhilkin, Joseph, Cripps and Stroeder to lead Team CHL at the 2026 CHL USA Prospects Challenge presented by Primaris",
+"u": "https://chl.ca/article/zhilkin-joseph-cripps-and-stroeder-to-lead-team-chl-at-the-2026-chl-usa-prospects-challenge-presented-by-primaris",
+"w": 2
 }
 ],
 "d27:landondupont": [
@@ -272,6 +316,16 @@
 "s": "The Hockey News",
 "t": "Prospect Watch: Nolan Fitzhenry 'Brings A Ton' To NTDP As Leader On And Off The Ice",
 "u": "https://thehockeynews.com/news/latest-news/prospect-watch-nolan-fitzhenry-brings-a-ton-to-ntdp-as-leader-on-and-off-the-ice",
+"w": 2
+}
+],
+"d27:ryersonedgar": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Ryerson Edgar (C)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-ryerson-edgar-c",
 "w": 2
 }
 ],
@@ -446,6 +500,16 @@
 }
 ],
 "n8482209": [
+{
+"d": "2026-11-30",
+"k": [
+"hot"
+],
+"s": "Flames Nation (CGY)",
+"t": "Wranglers Recap: Owen Say posts shutout and Rory Kerins posts hat trick in 3-0 win over the Reign",
+"u": "https://flamesnation.ca/news/calgary-flames-wranglers-ontario-reign-recap-kerins-hat-trick-say-shutout-2026",
+"w": 2
+},
 {
 "d": "2026-11-14",
 "k": [],
@@ -706,6 +770,18 @@
 "s": "Pro Hockey Rumors",
 "t": "Sharks To Activate Alexander Wennberg; Reassign Filip Bystedt",
 "u": "https://www.prohockeyrumors.com/2026/11/sharks-to-activate-alexander-wennberg-reassign-filip-bystedt.html",
+"w": 2
+}
+],
+"n8483429": [
+{
+"d": "2026-11-29",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Devils Activate, Reassign Seamus Casey",
+"u": "https://www.prohockeyrumors.com/2026/11/devils-activate-reassign-seamus-casey.html",
 "w": 2
 }
 ],
@@ -1201,6 +1277,16 @@
 ],
 "n8484149": [
 {
+"d": "2026-11-29",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Avalanche Reassign Gavin Brindley, Trent Miner",
+"u": "https://www.prohockeyrumors.com/2026/11/avalanche-reassign-gavin-brindley-trent-miner.html",
+"w": 2
+},
+{
 "d": "2026-11-19",
 "k": [
 "injury"
@@ -1264,16 +1350,6 @@
 "s": "Flames Nation (CGY)",
 "t": "Flames prospect Hunter Brzustewicz named AHL’s Player of the Week",
 "u": "https://flamesnation.ca/news/calgary-flames-wranglers-hunter-brzustewicz-ahl-player-of-the-week",
-"w": 2
-}
-],
-"n8484152": [
-{
-"d": "2026-10-15",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "McKeen’s Dynasty Battle: Luca Cagnoni vs. Sam Dickinson",
-"u": "https://www.mckeenshockey.com/nhl-blog/mckeens-dynasty-battle-luca-cagnoni-vs-sam-dickinson/",
 "w": 2
 }
 ],
@@ -1874,6 +1950,16 @@
 "w": 2
 }
 ],
+"n8484231": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Flyers Linked To Charlie Stramel",
+"u": "https://www.prohockeyrumors.com/2026/11/flyers-linked-to-charlie-stramel.html",
+"w": 2
+}
+],
 "n8484234": [
 {
 "d": "2026-11-02",
@@ -1947,6 +2033,14 @@
 }
 ],
 "n8484390": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "NHL.com",
+"t": "Rookie Watch: Kantserov, Connelly trending up with Blackhawks, Golden Knights",
+"u": "https://www.nhl.com/news/rookie-watch-roman-kantserov-trevor-connelly-trending-up-with-blackhawks-golden-knights",
+"w": 2
+},
 {
 "d": "2026-11-26",
 "k": [
@@ -2532,6 +2626,14 @@
 ],
 "n8484803": [
 {
+"d": "2026-11-30",
+"k": [],
+"s": "NHL.com",
+"t": "Rookie Watch: Kantserov, Connelly trending up with Blackhawks, Golden Knights",
+"u": "https://www.nhl.com/news/rookie-watch-roman-kantserov-trevor-connelly-trending-up-with-blackhawks-golden-knights",
+"w": 2
+},
+{
 "d": "2026-11-25",
 "k": [],
 "s": "The Hockey News",
@@ -2610,14 +2712,14 @@
 "w": 1
 }
 ],
-"n8484806": [
+"n8484837": [
 {
-"d": "2026-10-15",
+"d": "2026-11-30",
 "k": [],
-"s": "McKeen's Hockey",
-"t": "McKeen’s Dynasty Battle: Luca Cagnoni vs. Sam Dickinson",
-"u": "https://www.mckeenshockey.com/nhl-blog/mckeens-dynasty-battle-luca-cagnoni-vs-sam-dickinson/",
-"w": 2
+"s": "Broad Street Hockey (PHI)",
+"t": "These Flyers prospects could be headed to the World Juniors",
+"u": "https://www.broadstreethockey.com/post/these-flyers-prospects-could-be-headed-to-the-world-juniors/",
+"w": 1
 }
 ],
 "n8484859": [
@@ -2958,6 +3060,14 @@
 ],
 "n8485395": [
 {
+"d": "2026-11-29",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Bruins Activate James Hagens; Reassign Michael Eyssimont",
+"u": "https://www.prohockeyrumors.com/2026/11/bruins-activate-james-hagens-reassign-michael-eyssimont.html",
+"w": 2
+},
+{
 "d": "2026-11-25",
 "k": [],
 "s": "Pro Hockey Rumors",
@@ -3056,6 +3166,14 @@
 ],
 "n8485406": [
 {
+"d": "2026-11-30",
+"k": [],
+"s": "Broad Street Hockey (PHI)",
+"t": "These Flyers prospects could be headed to the World Juniors",
+"u": "https://www.broadstreethockey.com/post/these-flyers-prospects-could-be-headed-to-the-world-juniors/",
+"w": 1
+},
+{
 "d": "2026-11-28",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -3086,6 +3204,16 @@
 "t": "How Porter Martone can get back into the Calder Trophy race",
 "u": "https://www.broadstreethockey.com/post/porter-martone-must-pick-up-the-pace-to-remain-in-the-calder-trophy-race/",
 "w": 2
+}
+],
+"n8485409": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Broad Street Hockey (PHI)",
+"t": "These Flyers prospects could be headed to the World Juniors",
+"u": "https://www.broadstreethockey.com/post/these-flyers-prospects-could-be-headed-to-the-world-juniors/",
+"w": 1
 }
 ],
 "n8485412": [
@@ -3179,6 +3307,16 @@
 "s": "ESPN NHL",
 "t": "Waiver wire: Maxim Shabanov, Jamie Drysdale among top players to add",
 "u": "https://www.espn.com/fantasy/hockey/story/_/id/50433847/fantasy-hockey-picks-forwards-defense-goalies-streamers",
+"w": 2
+}
+],
+"n8485789": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Pension Plan Puppets (TOR)",
+"t": "Maple Leafs Prospect Report: Ethan MacKenzie",
+"u": "https://www.pensionplanpuppets.com/maple-leafs-prospect-report-ethan-mackenzie/",
 "w": 2
 }
 ],
@@ -3358,6 +3496,16 @@
 "w": 2
 }
 ],
+"n8486029": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Recently drafted Calgary Flames prospect is lighting it up",
+"u": "https://dailyhive.com/offside/recently-drafted-flames-propsect-lighting-it-up",
+"w": 1
+}
+],
 "n8486032": [
 {
 "d": "2026-11-26",
@@ -3432,6 +3580,16 @@
 "w": 2
 }
 ],
+"n8486045": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Recently drafted Calgary Flames prospect is lighting it up",
+"u": "https://dailyhive.com/offside/recently-drafted-flames-propsect-lighting-it-up",
+"w": 1
+}
+],
 "n8486046": [
 {
 "d": "2026-11-25",
@@ -3500,6 +3658,24 @@
 ],
 "n8486065": [
 {
+"d": "2026-11-30",
+"k": [],
+"s": "Broad Street Hockey (PHI)",
+"t": "These Flyers prospects could be headed to the World Juniors",
+"u": "https://www.broadstreethockey.com/post/these-flyers-prospects-could-be-headed-to-the-world-juniors/",
+"w": 1
+},
+{
+"d": "2026-11-29",
+"k": [
+"hot"
+],
+"s": "The Hockey News",
+"t": "Canucks Prospect Caleb Malhotra Continues To Shutout Outside Noise And Improve His Game",
+"u": "https://thehockeynews.com/news/latest-news/canucks-prospect-caleb-malhotra-continues-to-shutout-outside-noise-and-improve-his-game",
+"w": 2
+},
+{
 "d": "2026-11-27",
 "k": [],
 "s": "Sportsnet",
@@ -3559,6 +3735,38 @@
 }
 ],
 "n8486067": [
+{
+"d": "2026-11-30",
+"k": [],
+"s": "NHL.com",
+"t": "Gavin McKenna Watch: No. 1 pick, Maple Leafs visit Hurricanes",
+"u": "https://www.nhl.com/news/gavin-mckenna-watch-1st-pick-visits-carolina-hurricanes",
+"w": 2
+},
+{
+"d": "2026-11-30",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Leafs’ Mats Sundin provides Jim Hiller vote of confidence, raves about Gavin McKenna and more",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-mats-sundin-jim-hiller-vote-of-confidence-raves-gavin-mckenna-more",
+"w": 2
+},
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Mats Sundin on Hiller’s coaching staff’s handling of McKenna’s development: “They’re actually doing a great job teaching him about the other aspects of the game”",
+"u": "https://mapleleafshotstove.com/2026/11/30/mats-sundin-on-how-hillers-coaching-staff-is-handling-mckennas-development/",
+"w": 2
+},
+{
+"d": "2026-11-30",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Gavin McKenna gets post-practice fighting lesson from former Capitals forward Brandon Duhaime",
+"u": "https://russianmachineneverbreaks.com/2026/11/29/gavin-mckenna-practice-fighting-lessons-brandon-duhaime-toronto-maple-leafs/",
+"w": 2
+},
 {
 "d": "2026-11-29",
 "k": [],
@@ -3621,44 +3829,6 @@
 "s": "Maple Leafs Hot Stove (TOR)",
 "t": "Jim Hiller on Gavin McKenna sitting the rest of the game after scoring the winner vs. NYI: “We could have used him again if things changed a little, but it turned out that he didn’t get back out there”",
 "u": "https://mapleleafshotstove.com/2026/11/25/jim-hiller-on-gavin-mckenna-sitting-the-rest-of-the-game-after-scoring-the-winner-vs-nyi/",
-"w": 2
-},
-{
-"d": "2026-11-24",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Gavin McKenna helps Maple Leafs do the unthinkable against Islanders",
-"u": "https://editorinleaf.com/gavin-mckenna-helps-maple-leafs-do-the-unthinkable-against-islanders?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-11-24",
-"k": [
-"hot"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "4 takeaways from Maple Leafs-Islanders: McKenna’s game-winner ends season-defining losing streak",
-"u": "https://theleafsnation.com/news/4-takeaways-toronto-maple-leafs-islanders-mckenna-game-winner-ends-season-defining-losing-streak",
-"w": 2
-},
-{
-"d": "2026-11-24",
-"k": [
-"hot"
-],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Holy shit, a win: Maple Leafs end miserable streak with comeback, McKenna game-winner vs. Islanders — Game Review",
-"u": "https://mapleleafshotstove.com/2026/11/24/maple-leafs-end-miserable-streak-with-comeback-mckenna-game-winner-vs-islanders-game-review/",
-"w": 2
-},
-{
-"d": "2026-11-24",
-"k": [
-"hot"
-],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Jim Hiller on Gavin McKenna’s game-winner to snap the Leafs’ losing streak: “If I could have picked a guy in that moment to score that goal, it would have been Gavin… Really happy for him”",
-"u": "https://mapleleafshotstove.com/2026/11/24/jim-hiller-on-gavin-mckennas-game-winner-to-snap-the-leafs-losing-streak-if-i-could-have-picked-a-guy-in-that-moment-to-score-that-goal-it-would-have-been-gavin-really-happy-for-him/",
 "w": 2
 }
 ],
@@ -3907,7 +4077,7 @@
 },
 "sources": [
 {
-"n": 79,
+"n": 82,
 "name": "NHL.com stories by player",
 "note": "492 players asked",
 "ok": true,
@@ -3930,15 +4100,15 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 8,
+"n": 0,
 "name": "The Hockey Writers",
-"note": "1 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
@@ -3965,7 +4135,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "1 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -3979,7 +4149,7 @@
 {
 "n": 10,
 "name": "Broad Street Hockey (PHI)",
-"note": "0 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
@@ -4119,35 +4289,35 @@
 {
 "n": 15,
 "name": "Pension Plan Puppets (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.pensionplanpuppets.com/feed"
 },
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "8 new matches",
+"note": "7 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -4161,7 +4331,7 @@
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -4175,7 +4345,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -4210,7 +4380,7 @@
 {
 "n": 10,
 "name": "Draft Prospects Hockey",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.draftprospectshockey.com/feed/"
 },
@@ -4222,7 +4392,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 9,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
@@ -4245,7 +4415,7 @@
 {
 "n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "0 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://chl.ca/feed/"
 },
