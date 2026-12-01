@@ -1,5 +1,5 @@
 {
-"fetched": "2026-11-30T23:25+00:00",
+"fetched": "2026-12-01T23:56+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -88,6 +88,16 @@
 "s": "Draft Prospects Hockey",
 "t": "2027 NHL Draft Prospect Report – Carter Meyer (C)",
 "u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-carter-meyer-c",
+"w": 2
+}
+],
+"d27:charliemurata": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Charlie Murata (F)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-charlie-murata-f-2",
 "w": 2
 }
 ],
@@ -203,6 +213,16 @@
 "t": "NHL PROSPECTS:  AUSTRIA, GERMANY AND SWITZERLAN Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated Prospect Taking a Big Step",
 "u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-austria-germany-switzerlan-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step/",
 "w": 1
+}
+],
+"d27:kadenmcgregor": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Kaden McGregor (C)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-kaden-mcgregor-c",
+"w": 2
 }
 ],
 "d27:kaydenstroeder": [
@@ -336,6 +356,16 @@
 "s": "Draft Prospects Hockey",
 "t": "2027 NHL Draft Prospect Report – Sergei Skvortsov (LW)",
 "u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-sergei-skvortsov-lw",
+"w": 2
+}
+],
+"d27:tylerhinde": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Tyler Hinde (F)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-tyler-hinde-f",
 "w": 2
 }
 ],
@@ -500,6 +530,14 @@
 }
 ],
 "n8482209": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames may need to give this former prospect one last shot",
+"u": "https://dailyhive.com/offside/calgary-flames-give-former-prospect-one-last-shot",
+"w": 1
+},
 {
 "d": "2026-11-30",
 "k": [
@@ -882,6 +920,16 @@
 }
 ],
 "n8483456": [
+{
+"d": "2026-12-01",
+"k": [
+"honor"
+],
+"s": "The Hockey News",
+"t": "NHL Hart Trophy Rankings: Jack Hughes Carrying Devils' Offense",
+"u": "https://thehockeynews.com/news/latest-news/nhl-hart-trophy-rankings-jack-hughes-carrying-devils-offense",
+"w": 2
+},
 {
 "d": "2026-11-28",
 "k": [
@@ -1797,6 +1845,14 @@
 ],
 "n8484220": [
 {
+"d": "2026-12-01",
+"k": [],
+"s": "Sportsnet",
+"t": "Canadiens’ Reinbacher asserting himself, building confidence with each game",
+"u": "https://www.sportsnet.ca/nhl/article/canadiens-reinbacher-asserting-himself-building-confidence-with-each-game/",
+"w": 2
+},
+{
 "d": "2026-11-27",
 "k": [],
 "s": "The Hockey Writers",
@@ -1895,14 +1951,6 @@
 "t": "Tuesday Habs Headlines: Rookies, Reports, and Records",
 "u": "https://www.habseyesontheprize.com/habs-headlines-fowler-currently-leads-rookies-calder-consideration-mcdavid-ties-gretzky-assist-record-canadiens-injuries/",
 "w": 1
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Habs Eyes on the Prize (MTL)",
-"t": "Monday Habs Headlines: David Reinbacher feels well-prepared for his promotion",
-"u": "https://www.habseyesontheprize.com/montreal-canadiens-news-david-reinbacher-recall-lane-hutson-power-play-comments-rangers-100-years-centennial-connor-mcdavid-assist-record-wayne-gretzky-cutter-guathier-goal-streak-iihf-russia-ban/",
-"w": 2
 }
 ],
 "n8484221": [
@@ -2079,6 +2127,16 @@
 }
 ],
 "n8484390": [
+{
+"d": "2026-12-01",
+"k": [
+"hot"
+],
+"s": "NHL.com",
+"t": "Kantserov named NHL Rookie of the Month for November",
+"u": "https://www.nhl.com/news/roman-kantserov-named-nhl-rookie-of-the-month-for-november-2026",
+"w": 2
+},
 {
 "d": "2026-11-30",
 "k": [],
@@ -2429,6 +2487,24 @@
 }
 ],
 "n8484798": [
+{
+"d": "2026-12-01",
+"k": [
+"injury"
+],
+"s": "Canucks Army (VAN)",
+"t": "Canucks shake up defence pairs with Zeev Buium out vs. Capitals with lower-body injury",
+"u": "https://canucksarmy.com/news/vancouver-canucks-defence-pairs-zeev-buium-out-washington-capitals-lower-body-injury",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Zeev Buium: Won't play Tuesday",
+"u": "https://www.rotowire.com//hockey/player/zeev-buium-7136",
+"w": 2
+},
 {
 "d": "2026-11-22",
 "k": [
@@ -2810,6 +2886,14 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-01",
+"k": [],
+"s": "Dobber Hockey",
+"t": "Ramblings: Injuries to Chychrun, Lindholm, and Pastrňák; Pinto Keeps Producing; Good Streaming Schedules for San Jose and Vancouver – December 1",
+"u": "https://dobberhockey.com/2026/12/01/ramblings-injuries-to-chychrun-lindholm-and-pastrnak-good-streaming-schedules-for-san-jose-and-vancouver-december-1/",
+"w": 1
+},
+{
 "d": "2026-11-28",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -2897,14 +2981,6 @@
 "s": "NHL.com",
 "t": "Rookie Watch: Canadiens goalie Fowler named top first-year player for October",
 "u": "https://www.nhl.com/news/rookie-watch-montreal-canadiens-goalie-jacob-fowler-named-top-first-year-player-for-october",
-"w": 1
-},
-{
-"d": "2026-10-16",
-"k": [],
-"s": "NHL.com",
-"t": "Short Shifts Power Rankings: October 16",
-"u": "https://www.nhl.com/news/short-shifts-power-rankings-october-16-2026",
 "w": 1
 }
 ],
@@ -3004,6 +3080,18 @@
 "w": 2
 }
 ],
+"n8485362": [
+{
+"d": "2026-12-01",
+"k": [
+"hot"
+],
+"s": "The AHL",
+"t": "Griffins’ Bear named AHL Rookie of the Month for November",
+"u": "https://theahl.com/news/bear-ahl-rookie-month?utm_source=rss&utm_medium=rss&utm_campaign=bear-ahl-rookie-month",
+"w": 1
+}
+],
 "n8485371": [
 {
 "d": "2026-11-18",
@@ -3025,6 +3113,14 @@
 }
 ],
 "n8485385": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks: Why Dave Hall thinks Braeden Cootes is NHL ready right now",
+"u": "https://canucksarmy.com/news/why-dave-hall-vancouver-canucks-braeden-cootes-nhl-ready",
+"w": 2
+},
 {
 "d": "2026-11-30",
 "k": [
@@ -3454,6 +3550,14 @@
 ],
 "n8486016": [
 {
+"d": "2026-12-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "B.C. boy Canucks passed over twice in the draft is dominating WHL",
+"u": "https://dailyhive.com/offside/prospect-passed-over-by-canucks-dominating-whl",
+"w": 1
+},
+{
 "d": "2026-11-27",
 "k": [],
 "s": "The Hockey News",
@@ -3802,6 +3906,84 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-01",
+"k": [],
+"s": "The Hockey News",
+"t": "Maple Leafs' McKenna, Flyers' Michkov Answer The Drama By Making A Difference",
+"u": "https://thehockeynews.com/news/latest-news/maple-leafs-mckenna-flyers-michkov-answer-the-drama-by-making-a-difference",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Patience is important for Gavin McKenna’s development",
+"u": "https://www.dailyfaceoff.com/news/gavin-mckenna-toronto-maple-leafs-rookie-development-ice-time-hiller",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Jim Hiller finally has some nice things to say about Gavin McKenna",
+"u": "https://editorinleaf.com/jim-hiller-finally-has-some-nice-things-to-say-about-gavin-mckenna?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Gavin McKenna delivers another superstar moment for the Maple Leafs",
+"u": "https://editorinleaf.com/gavin-mckenna-delivers-another-superstar-moment-for-the-maple-leafs?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Leafs’ Jim Hiller on Gavin McKenna’s performance vs. Flyers: ‘As complete a game as he’s played all year’",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-jim-hiller-gavin-mckenna-performance-philadelphia-flyers-as-complete-a-game-as-hes-played-all-year",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [
+"hot"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Gavin McKenna feels defensive game improving as point streak continues",
+"u": "https://theleafsnation.com/news/gavin-mckenna-feels-defensive-game-improving-point-streak-continues",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [
+"hot"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "4 takeaways from Leafs-Flyers: Gavin McKenna dominates in all situations, scores game-winner",
+"u": "https://theleafsnation.com/news/4-takeaways-toronto-maple-leafs-flyers-gavin-mckenna-dominates-all-situations-game-winner",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Instant Reaction: Gavin McKenna continues to make most of ice time in 3-2 win vs. Flyers",
+"u": "https://theleafsnation.com/news/instant-reaction-gavin-mckenna-continues-make-most-ice-time-win-flyers",
+"w": 2
+},
+{
+"d": "2026-12-01",
+"k": [
+"hot"
+],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Jim Hiller on Gavin McKenna scoring the game-winner vs. Philly: “Fair to say that’s as complete a game as he’s played all year”",
+"u": "https://mapleleafshotstove.com/2026/12/01/jim-hiller-on-gavin-mckenna-scoring-the-game-winner-vs-philly-fair-to-say-thats-as-complete-a-game-as-hes-played-all-year/",
+"w": 2
+},
+{
 "d": "2026-11-30",
 "k": [],
 "s": "NHL.com",
@@ -3824,78 +4006,6 @@
 "t": "Mats Sundin on Hiller’s coaching staff’s handling of McKenna’s development: “They’re actually doing a great job teaching him about the other aspects of the game”",
 "u": "https://mapleleafshotstove.com/2026/11/30/mats-sundin-on-how-hillers-coaching-staff-is-handling-mckennas-development/",
 "w": 2
-},
-{
-"d": "2026-11-30",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Gavin McKenna gets post-practice fighting lesson from former Capitals forward Brandon Duhaime",
-"u": "https://russianmachineneverbreaks.com/2026/11/29/gavin-mckenna-practice-fighting-lessons-brandon-duhaime-toronto-maple-leafs/",
-"w": 2
-},
-{
-"d": "2026-11-30",
-"k": [],
-"s": "Daily Faceoff",
-"t": "Gavin McKenna’s ice time situation is getting out of hand",
-"u": "https://www.dailyfaceoff.com/news/gavin-mckenna-toronto-maple-leafs-ice-time-situation-getting-out-of-hand",
-"w": 2
-},
-{
-"d": "2026-11-30",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Bruce Cassidy would use Gavin McKenna in overtime: Leafs Morning Take",
-"u": "https://theleafsnation.com/news/bruce-cassidy-would-use-gavin-mckenna-in-overtime-leafs-morning-take",
-"w": 2
-},
-{
-"d": "2026-11-29",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Jim Hiller’s questionable usage of Gavin McKenna costs the Maple Leafs again",
-"u": "https://editorinleaf.com/jim-hiller-s-questionable-usage-of-gavin-mckenna-costs-the-maple-leafs-again?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-11-29",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Jim Hiller’s overtime deployment and usage of Gavin McKenna cost the Leafs, again",
-"u": "https://theleafsnation.com/news/jim-hiller-overtime-deployment-usage-gavin-mckenna-cost-toronto-maple-leafs-again",
-"w": 2
-},
-{
-"d": "2026-11-29",
-"k": [],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Jim Hiller on again not using McKenna in OT in the loss to Pittsburgh: “I didn’t think he or anybody else was really dancing out there, so we went with the veteran guys”",
-"u": "https://mapleleafshotstove.com/2026/11/29/jim-hiller-on-again-not-using-mckenna-in-ot-in-the-loss-to-pittsburgh/",
-"w": 2
-},
-{
-"d": "2026-11-29",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Maple Leafs can’t afford for Jim Hiller to keep mishandling Gavin McKenna",
-"u": "https://editorinleaf.com/maple-leafs-can-t-afford-for-jim-hiller-to-keep-mishandling-gavin-mckenna?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-11-28",
-"k": [],
-"s": "Sportsnet",
-"t": "Maple Leafs’ McKenna saving thrill over facing Crosby for ‘after the game’",
-"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-mckenna-saving-thrill-over-facing-crosby-for-after-the-game/",
-"w": 2
-},
-{
-"d": "2026-11-27",
-"k": [],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Jim Hiller on the Leafs’ low-event win over the Bruins: “I really liked Gavin (McKenna)… I really believe he’s on an ascension here over the last couple of weeks”",
-"u": "https://mapleleafshotstove.com/2026/11/27/jim-hiller-on-a-low-event-win-over-the-bruins/",
-"w": 2
 }
 ],
 "n8486072": [
@@ -3909,6 +4019,14 @@
 }
 ],
 "n8486074": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "B.C. boy Canucks passed over twice in the draft is dominating WHL",
+"u": "https://dailyhive.com/offside/prospect-passed-over-by-canucks-dominating-whl",
+"w": 1
+},
 {
 "d": "2026-11-19",
 "k": [],
@@ -3924,6 +4042,16 @@
 "t": "WATCH: Canucks’ Novotný scores another OT winner in Medvedev’s debut with Petes",
 "u": "https://canucksarmy.com/news/watch-vancouver-canucks-novotny-scores-another-ot-winner-medvedevs-debut-peterborough-petes",
 "w": 2
+}
+],
+"n8486085": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "B.C. boy Canucks passed over twice in the draft is dominating WHL",
+"u": "https://dailyhive.com/offside/prospect-passed-over-by-canucks-dominating-whl",
+"w": 1
 }
 ],
 "n8486087": [
@@ -3965,6 +4093,14 @@
 }
 ],
 "n8486088": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "B.C. boy Canucks passed over twice in the draft is dominating WHL",
+"u": "https://dailyhive.com/offside/prospect-passed-over-by-canucks-dominating-whl",
+"w": 1
+},
 {
 "d": "2026-11-19",
 "k": [],
@@ -4035,6 +4171,16 @@
 "s": "The Hockey News",
 "t": "Will Keaton Verhoeff Need Time In The NCAA Beyond This Season?: The Hockey News Future Watch Show",
 "u": "https://thehockeynews.com/news/podcast/will-keaton-verhoeff-need-time-in-the-ncaa-beyond-this-season-the-hockey-news-future-watch-show",
+"w": 2
+}
+],
+"n8486171": [
+{
+"d": "2026-12-01",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Avalanche’s T.J. Hughes Should Be Garnering Calder Trophy Buzz",
+"u": "https://thehockeywriters.com/avalanches-t-j-hughes-should-be-garnering-calder-trophy-buzz/",
 "w": 2
 }
 ],
@@ -4153,7 +4299,7 @@
 },
 "sources": [
 {
-"n": 83,
+"n": 82,
 "name": "NHL.com stories by player",
 "note": "492 players asked",
 "ok": true,
@@ -4176,21 +4322,21 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "5 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -4211,7 +4357,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -4372,35 +4518,35 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "8 new matches",
+"note": "9 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "2 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "1 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -4435,14 +4581,14 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
 {
 "n": 10,
 "name": "Dobber Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dobberhockey.com/feed/"
 },
@@ -4456,7 +4602,7 @@
 {
 "n": 10,
 "name": "Draft Prospects Hockey",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.draftprospectshockey.com/feed/"
 },
@@ -4484,7 +4630,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
