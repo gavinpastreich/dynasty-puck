@@ -438,8 +438,9 @@ def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, 
 def week_days(w, lookup, cor_model, teams, snap=None, raw_dir=None, now=None, freeze_after=3, log=print):
     """Each day's category totals for every team's locked lineup in one fantasy week (single-day NHL reports), for the
     day-by-day flow of each matchup: {"n", "days": {date: {team code: totals}}}, saved in raw/<season>/weekly/
-    days_NN.json. A day is re-read until it is `freeze_after` days old (stat corrections), then kept. Days with no NHL
-    games simply have no entry (nothing to add)."""
+    days_NN.json. Every day of the week is re-read until the week itself is `freeze_after` days past its end, the same
+    rule as the week's totals in history(), so a stat correction (a hit moved from one player to another) reaches both
+    and the days keep adding up to the week; then the days are kept. Days with no NHL games simply have no entry."""
     now = now or now_utc()
     today = game_day(now)
     if not raw_dir:
@@ -451,11 +452,13 @@ def week_days(w, lookup, cor_model, teams, snap=None, raw_dir=None, now=None, fr
         with open(path, encoding="utf-8") as f:
             rec = json.load(f)
     cor_est = lambda h: cor_model[0] * h["sat"] + cor_model[1] * h["pp"] + cor_model[2] * h["shtoi"] + cor_model[3] * h["gp"]
-    d, last = dt.date.fromisoformat(w["start"]), min(dt.date.fromisoformat(w["end"]), today - dt.timedelta(days=1))
+    end = dt.date.fromisoformat(w["end"])
+    d, last = dt.date.fromisoformat(w["start"]), min(end, today - dt.timedelta(days=1))
+    week_open = (today - end).days <= freeze_after   # history() freezes the week's totals after this too
     lineups, changed = None, False
     while d <= last and not API.OFFLINE:
         key = str(d)
-        if key not in rec["days"] or (today - d).days <= freeze_after:
+        if key not in rec["days"] or week_open:
             if lineups is None:
                 lineups = period_lineups(w["n"], teams, snap) or {}
             if not lineups:

@@ -47,6 +47,15 @@ ALIAS = {"shaeffgordoncarroll": "shaeffergordoncarroll", "johnnymclaughlin": "jo
 STAT = {"GAMES": "gp", "GOALS": "g", "ASSISTS": "a", "POINTS": "pts", "NHLe": "nhle", "GAA": "gaa", "SV%": "svp", "WINS": "w"}
 
 
+
+def stat_run(series):
+    """The snapshots of a player's current stat line: Tankathon shows his current team only, so when his games go
+    down he has moved (pro to junior, loan, new league) and the earlier snapshots belong to another line."""
+    for i in range(len(series) - 1, 0, -1):
+        if (series[i][1] or 0) < (series[i - 1][1] or 0):
+            return series[i:]
+    return series
+
 def key(name):
     """Name key shared with the site (assets/js/pages-draft.js keyOf): letters only, accents dropped."""
     s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
@@ -188,6 +197,7 @@ def fetch():
             row = [today, s.get("gp"), s.get("g"), s.get("a"), s.get("pts"), s.get("nhle")]
             if s.get("gp") is not None and (not h["s"] or h["s"][-1][1] != row[1]):
                 h["s"].append(row)
+                h["s"] = stat_run(h["s"])
         for k, h in tr["p"].items():   # dropped off the board: a None rank marks the date
             if k not in on and h["r"] and h["r"][-1][1] is not None:
                 h["r"].append([upd or today, None])
@@ -255,7 +265,7 @@ def publish():
         r, h, fx = live.get(k), tr["p"].get(k, {}), owned.get(k)
         base = r or {"n": next((p["name"] for p in board(YEAR)["players"] if key(p["name"]) == k), k)}
         row = {"k": k, "n": base["n"], "rk": r["rk"] if r else None, "pre": pre.get(k), "r": h.get("r", []),
-               "s": (r or {}).get("s"), "sh": h.get("s", [])[-12:], "css": tr.get("css", {}).get(k)}
+               "s": (r or {}).get("s"), "sh": stat_run(h.get("s", []))[-12:], "css": tr.get("css", {}).get(k)}
         for f in ("pos", "nat", "ht", "wt", "dob", "lg", "team", "slug", "ls"):
             if r and r.get(f) is not None:
                 row[f] = r[f]
