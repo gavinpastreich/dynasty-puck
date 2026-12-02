@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-02T00:52+00:00",
+"fetched": "2026-12-02T08:00+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -2488,6 +2488,14 @@
 ],
 "n8484798": [
 {
+"d": "2026-12-02",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "I Watched This Game: Canucks defence steps up in wake of multiple injuries",
+"u": "https://dailyhive.com/offside/i-watched-this-game-canucks-defence-injuries-capitals",
+"w": 1
+},
+{
 "d": "2026-12-01",
 "k": [
 "injury"
@@ -2750,6 +2758,16 @@
 ],
 "n8484803": [
 {
+"d": "2026-12-02",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "Golden Knights’ Trevor Connelly leaves game with injury",
+"u": "https://www.dailyfaceoff.com/news/vegas-golden-knights-trevor-connelly-leaves-game-injury-nhl",
+"w": 2
+},
+{
 "d": "2026-11-30",
 "k": [],
 "s": "NHL.com",
@@ -2848,6 +2866,14 @@
 ],
 "n8484859": [
 {
+"d": "2026-12-01",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Stian Solberg: Racks up three points",
+"u": "https://www.rotowire.com//hockey/player/stian-solberg-7211",
+"w": 2
+},
+{
 "d": "2026-11-20",
 "k": [
 "call-up"
@@ -2885,6 +2911,14 @@
 }
 ],
 "n8484873": [
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Sportsnet",
+"t": "Capitals’ Hutson on Canucks: ‘Hard to play against’",
+"u": "https://www.sportsnet.ca/nhl/video/capitals-hutson-on-canucks-hard-to-play-against/",
+"w": 2
+},
 {
 "d": "2026-12-01",
 "k": [],
@@ -2974,14 +3008,6 @@
 "t": "Capitals vs. Senators live updates: Cole Hutson wins it for Washington in overtime 3-2",
 "u": "https://russianmachineneverbreaks.com/2026/11/10/capitals-senators-live-updates-ovechkin-ottawa-protest-ryan-leonard-100-nhl-games/",
 "w": 2
-},
-{
-"d": "2026-11-02",
-"k": [],
-"s": "NHL.com",
-"t": "Rookie Watch: Canadiens goalie Fowler named top first-year player for October",
-"u": "https://www.nhl.com/news/rookie-watch-montreal-canadiens-goalie-jacob-fowler-named-top-first-year-player-for-october",
-"w": 1
 }
 ],
 "n8484987": [
@@ -4336,15 +4362,15 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
 {
 "n": 0,
 "name": "McKeen's Hockey",
-"note": "0 new matches",
-"ok": true,
+"note": "The read operation timed out",
+"ok": false,
 "url": "https://www.mckeenshockey.com/feed/"
 },
 {
@@ -4539,7 +4565,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -4581,7 +4607,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -4630,7 +4656,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },

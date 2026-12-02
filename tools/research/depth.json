@@ -548,7 +548,7 @@
   },
   "DAL": {
    "team": "Dallas Stars",
-   "updated": "2026-12-01",
+   "updated": "2026-12-02",
    "source": "Robert Tiffin",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "pp1": [
@@ -819,7 +819,7 @@
   },
   "LAK": {
    "team": "Los Angeles Kings",
-   "updated": "2026-12-01",
+   "updated": "2026-12-02",
    "source": "Zach Dooley",
    "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
    "pp1": [
@@ -887,8 +887,8 @@
   },
   "MIN": {
    "team": "Minnesota Wild",
-   "updated": "2026-11-30",
-   "source": "Last Game (2026-11-29)",
+   "updated": "2026-12-02",
+   "source": "Joe Smith",
    "url": "https://www.dailyfaceoff.com/teams/minnesota-wild/line-combinations",
    "pp1": [
     "Maxim Shabanov",
@@ -923,18 +923,18 @@
    ],
    "f2": [
     "Blake Coleman",
-    "Michael McCarron",
-    "Bobby Brink"
+    "Ryan Hartman",
+    "Maxim Shabanov"
    ],
    "f3": [
-    "Maxim Shabanov",
-    "Ryan Hartman",
-    "Nick Foligno"
+    "Yakov Trenin",
+    "Michael McCarron",
+    "Bobby Brink"
    ],
    "f4": [
     "Marcus Foligno",
     "Nico Sturm",
-    "Yakov Trenin"
+    "Nick Foligno"
    ],
    "d1": [
     "Jonas Brodin",
@@ -1091,7 +1091,7 @@
   },
   "NJD": {
    "team": "New Jersey Devils",
-   "updated": "2026-12-01",
+   "updated": "2026-12-02",
    "source": "Kristy Flannery",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "pp1": [
@@ -1703,21 +1703,21 @@
   },
   "TBL": {
    "team": "Tampa Bay Lightning",
-   "updated": "2026-11-29",
-   "source": "Last Game (2026-11-28)",
+   "updated": "2026-12-02",
+   "source": "Eduardo Encina",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "pp1": [
     "Jake Guentzel",
-    "Sam O'Reilly",
-    "Nikita Kucherov",
     "Brayden Point",
-    "John Carlson"
+    "Gage Goncalves",
+    "John Carlson",
+    "Charle-Edouard D'Astous"
    ],
    "pp2": [
-    "Yanni Gourde",
+    "Ilya Mikheyev",
     "Anthony Cirelli",
-    "Gage Goncalves",
-    "Charle-Edouard D'Astous",
+    "Yanni Gourde",
+    "Sam O'Reilly",
     "J.J. Moser"
    ],
    "pk1": [
@@ -1733,19 +1733,18 @@
     "Maxwell Crozier"
    ],
    "f1": [
+    "Anthony Cirelli",
     "Brayden Point",
-    "Sam O'Reilly",
-    "Nikita Kucherov"
+    "Jake Guentzel"
    ],
    "f2": [
-    "Jake Guentzel",
-    "Anthony Cirelli",
-    "Gage Goncalves"
+    "Ilya Mikheyev",
+    "Yanni Gourde",
+    "Zemgus Girgensons"
    ],
    "f3": [
-    "Ilya Mikheyev",
-    "Zemgus Girgensons",
-    "Yanni Gourde"
+    "Gage Goncalves",
+    "Sam O'Reilly"
    ],
    "f4": [
     "Jeffrey Viel",
@@ -1758,11 +1757,11 @@
    ],
    "d2": [
     "Ryan McDonagh",
-    "Emil Lilleberg"
+    "Maxwell Crozier"
    ],
    "d3": [
     "J.J. Moser",
-    "Maxwell Crozier"
+    "Emil Lilleberg"
    ],
    "goalies": [
     "Andrei Vasilevskiy",
@@ -1974,8 +1973,8 @@
   },
   "VGK": {
    "team": "Vegas Golden Knights",
-   "updated": "2026-12-01",
-   "source": "@SinBinVegas",
+   "updated": "2026-12-02",
+   "source": "Hannah Kirkell",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "pp1": [
     "Tomas Hertl",

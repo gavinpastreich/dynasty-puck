@@ -321,7 +321,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-01",
+   "date": "2026-12-02",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -333,7 +333,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-01",
+   "date": "2026-12-02",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -346,6 +346,18 @@
    "ret": "Months",
    "detail": "Duchene underwent successful surgery to repair a core injury and is expected to miss the next 3 months.",
    "date": "2026-10-12",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Radek Faksa",
+   "team": "DAL",
+   "status": "DTD",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Faksa (lower-body) left Tuesday's game vs. Seattle and will not return.",
+   "date": "2026-12-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -380,8 +392,8 @@
    "status": "OUT",
    "injury": "",
    "ret": "",
-   "detail": "The Red Wings activated Edvinsson (lower-body) off injured reserve on Thursday.",
-   "date": "2026-02-26",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -585,6 +597,18 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-02",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Jesper Bratt",
+   "team": "NJD",
+   "status": "DTD",
+   "injury": "upper-body",
+   "ret": "",
+   "detail": "Bratt (upper-body) is expected to be out vs. Ottawa on Thursday.",
    "date": "2026-12-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
@@ -927,6 +951,18 @@
    "holdout": false
   },
   {
+   "name": "Anthony Cirelli",
+   "team": "TBL",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Cirelli (undisclosed) left practice early on Tuesday and is questionable for Wednesday vs. Montreal.",
+   "date": "2026-12-01",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Brandon Hagel",
    "team": "TBL",
    "status": "DTD",
@@ -1222,6 +1258,18 @@
    "ret": "Week-to-week",
    "detail": "Hanifin (undisclosed) is considered week-to-week.",
    "date": "2026-11-10",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Trevor Connelly",
+   "team": "VGK",
+   "status": "DTD",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Connelly (lower-body) left Wednesday's game vs. Los Angeles and will not return.",
+   "date": "2026-12-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "holdout": false
