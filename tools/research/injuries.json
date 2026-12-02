@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-02",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages (training-camp lines). Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -63,25 +63,13 @@
    "holdout": false
   },
   {
-   "name": "Konsta Helenius",
-   "team": "BUF",
-   "status": "IR",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Helenius (upper-body) returned to practice in a non-contact jersey on Tuesday.",
-   "date": "2026-11-24",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Matt Grzelcyk",
    "team": "BUF",
    "status": "IR",
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-11-30",
+   "date": "2026-12-02",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -862,18 +850,6 @@
    "ret": "Week-to-week",
    "detail": "Chernyshov (upper-body) is considered week-to-week.",
    "date": "2026-10-24",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Jacob Trouba",
-   "team": "SJS",
-   "status": "DTD",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Trouba (lower-body) will be a game-time decision in New Jersey on Tuesday.",
-   "date": "2026-11-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
    "holdout": false

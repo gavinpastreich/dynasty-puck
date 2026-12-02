@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-02",
  "note": "Projected lines, power-play units and goalie tandems from Daily Faceoff team pages (training camp, subject to change).",
  "teams": {
   "ANA": {
@@ -72,8 +72,8 @@
   },
   "BOS": {
    "team": "Boston Bruins",
-   "updated": "2026-12-01",
-   "source": "Scott McLaughlin",
+   "updated": "2026-12-02",
+   "source": "Russ Macias",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "pp1": [
     "JJ Peterka",
@@ -140,7 +140,7 @@
   },
   "BUF": {
    "team": "Buffalo Sabres",
-   "updated": "2026-11-30",
+   "updated": "2026-12-02",
    "source": "Paul Hamilton",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "pp1": [
@@ -167,7 +167,7 @@
     "Josh Norris",
     "Justin Danforth",
     "Owen Power",
-    "Zach Metsa"
+    "Louis Crevier"
    ],
    "f1": [
     "Peyton Krebs",
@@ -175,8 +175,8 @@
     "Tage Thompson"
    ],
    "f2": [
-    "Konsta Helenius",
     "Josh Norris",
+    "Konsta Helenius",
     "Jack Quinn"
    ],
    "f3": [
@@ -186,8 +186,8 @@
    ],
    "f4": [
     "Beck Malenstyn",
-    "Sam Carrick",
-    "Justin Danforth"
+    "Justin Danforth",
+    "Sam Carrick"
    ],
    "d1": [
     "Mattias Samuelsson",
@@ -199,7 +199,7 @@
    ],
    "d3": [
     "Olen Zellweger",
-    "Zach Metsa"
+    "Louis Crevier"
    ],
    "goalies": [
     "Colten Ellis",
@@ -684,7 +684,7 @@
   },
   "EDM": {
    "team": "Edmonton Oilers",
-   "updated": "2026-11-30",
+   "updated": "2026-12-02",
    "source": "Bob Stauffer",
    "url": "https://www.dailyfaceoff.com/teams/edmonton-oilers/line-combinations",
    "pp1": [
@@ -719,18 +719,17 @@
     "Leon Draisaitl"
    ],
    "f2": [
-    "Isaac Howard",
+    "Colton Dach",
     "Ryan Nugent-Hopkins",
     "Kasperi Kapanen"
    ],
    "f3": [
     "Alex Formenton",
-    "Jason Dickinson",
+    "Owen Michaels",
     "Mathieu Joseph"
    ],
    "f4": [
-    "Max Jones",
-    "Owen Michaels",
+    "Isaac Howard",
     "Trent Frederic"
    ],
    "d1": [
@@ -1500,8 +1499,8 @@
   },
   "SJS": {
    "team": "San Jose Sharks",
-   "updated": "2026-11-30",
-   "source": "Sheng Peng",
+   "updated": "2026-12-02",
+   "source": "Max Miller",
    "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
    "pp1": [
     "Ivar Stenberg",
@@ -1541,11 +1540,11 @@
    ],
    "f3": [
     "Mason Marchment",
-    "Adam Gaudette",
+    "Ty Dellandrea",
     "Will Smith"
    ],
    "f4": [
-    "Ty Dellandrea",
+    "Adam Gaudette",
     "Zack Ostapchuk",
     "Cameron Lund"
    ],
