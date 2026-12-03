@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-02T08:00+00:00",
+"fetched": "2026-12-03T05:04+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -27,6 +27,16 @@
 "w": 1
 }
 ],
+"d27:artemkatsuro": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Artem Katsuro (F)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-artem-katsuro-f-2",
+"w": 2
+}
+],
 "d27:bossemeijer": [
 {
 "d": "2026-11-15",
@@ -37,7 +47,25 @@
 "w": 1
 }
 ],
+"d27:bostontait": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Boston Tait (LD)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-boston-tait-ld-3",
+"w": 2
+}
+],
 "d27:brockcripps": [
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Daily Faceoff",
+"t": "What makes Brock Cripps one of the top defensemen for the 2027 NHL Draft?",
+"u": "https://www.dailyfaceoff.com/news/brock-cripps-2027-nhl-draft-scouting-report-prince-albert-raiders-whl-defenseman-small",
+"w": 2
+},
 {
 "d": "2026-11-30",
 "k": [],
@@ -72,6 +100,14 @@
 }
 ],
 "d27:brockengland": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Brock England (C)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-brock-england-c-3",
+"w": 2
+},
 {
 "d": "2026-11-20",
 "k": [],
@@ -159,6 +195,14 @@
 ],
 "d27:jaakkowycisk": [
 {
+"d": "2026-12-03",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "2026 CHLUSA Prospects Challenge – Jaakko Wycisk – Dec. 2 post-game availability",
+"u": "https://chl.ca/article/2026-chlusa-prospects-challenge-jaakko-wycisk-dec-2-post-game-availability-2",
+"w": 2
+},
+{
 "d": "2026-11-17",
 "k": [],
 "s": "McKeen's Hockey",
@@ -226,6 +270,14 @@
 }
 ],
 "d27:kaydenstroeder": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Kayden Stroeder (F)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-kayden-stroeder-f-2",
+"w": 2
+},
 {
 "d": "2026-11-30",
 "k": [],
@@ -336,6 +388,16 @@
 "s": "The Hockey News",
 "t": "Prospect Watch: Nolan Fitzhenry 'Brings A Ton' To NTDP As Leader On And Off The Ice",
 "u": "https://thehockeynews.com/news/latest-news/prospect-watch-nolan-fitzhenry-brings-a-ton-to-ntdp-as-leader-on-and-off-the-ice",
+"w": 2
+}
+],
+"d27:paulsintschnig": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Paul Sintschnig (F)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-paul-sintschnig-f",
 "w": 2
 }
 ],
@@ -559,6 +621,14 @@
 ],
 "n8482515": [
 {
+"d": "2026-12-02",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Artur Akhtyamov salvages a point, Toronto Marlies extend points streak to five with SO loss to Rochester",
+"u": "https://mapleleafshotstove.com/2026/12/02/artur-akhtyamov-salvages-a-point-toronto-marlies-extend-points-streak-to-five-with-so-loss-to-rochester/",
+"w": 2
+},
+{
 "d": "2026-11-28",
 "k": [],
 "s": "Sportsnet",
@@ -755,6 +825,14 @@
 ],
 "n8483424": [
 {
+"d": "2026-12-02",
+"k": [],
+"s": "Habs Eyes on the Prize (MTL)",
+"t": "Josh Anderson to return vs. Tampa, Brett Berard sent down, Lucas Condotta on waivers",
+"u": "https://www.habseyesontheprize.com/josh-anderson-to-return-vs-tampa-brett-berard-sent-down-lineup-news-injury/",
+"w": 1
+},
+{
 "d": "2026-11-17",
 "k": [],
 "s": "Habs Eyes on the Prize (MTL)",
@@ -820,6 +898,28 @@
 "s": "Pro Hockey Rumors",
 "t": "Devils Activate, Reassign Seamus Casey",
 "u": "https://www.prohockeyrumors.com/2026/11/devils-activate-reassign-seamus-casey.html",
+"w": 2
+}
+],
+"n8483430": [
+{
+"d": "2026-12-02",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Capitals Recall Ryan Chesley, Assign Justin Holl",
+"u": "https://www.prohockeyrumors.com/2026/12/capitals-recall-ryan-chesley-assign-justin-holl.html",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [
+"call-up"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Ryan Chesley earns first NHL call-up with Washington Capitals",
+"u": "https://russianmachineneverbreaks.com/2026/12/02/ryan-chesley-first-nhl-call-up-washington-capitals/",
 "w": 2
 }
 ],
@@ -1215,6 +1315,14 @@
 ],
 "n8483516": [
 {
+"d": "2026-12-02",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Blues Activate Jimmy Snuggerud, Brandon Carlo",
+"u": "https://www.prohockeyrumors.com/2026/12/blues-activate-jimmy-snuggerud-brandon-carlo.html",
+"w": 2
+},
+{
 "d": "2026-11-27",
 "k": [
 "injury"
@@ -1537,6 +1645,14 @@
 ],
 "n8484159": [
 {
+"d": "2026-12-03",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Andrew Cristall shows off his absurd puck skills with highlight-reel goal against Phantoms",
+"u": "https://russianmachineneverbreaks.com/2026/12/02/andrew-cristall-highlight-reel-goal-puck-skills-hershey-bears-phantoms/",
+"w": 2
+},
+{
 "d": "2026-11-13",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -1556,6 +1672,14 @@
 }
 ],
 "n8484170": [
+{
+"d": "2026-12-02",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Jacob Fowler earns Molson Cup honor for November",
+"u": "https://www.nhl.com/news/jacob-fowler-earns-molson-cup-honor-for-november-2026",
+"w": 2
+},
 {
 "d": "2026-11-29",
 "k": [],
@@ -1645,17 +1769,29 @@
 "t": "Jacob Fowler: Drawing start Thursday",
 "u": "https://www.rotowire.com//hockey/player/jacob-fowler-6988",
 "w": 2
-},
-{
-"d": "2026-11-09",
-"k": [],
-"s": "Habs Eyes on the Prize (MTL)",
-"t": "Why Jacob Fowler feels familiar",
-"u": "https://www.habseyesontheprize.com/montreal-canadiens-why-jacob-fowler-feels-familiar-habs-goaltender-carey-price-patrick-roy-jakub-dobes/",
-"w": 2
 }
 ],
 "n8484177": [
+{
+"d": "2026-12-02",
+"k": [
+"call-up"
+],
+"s": "NHL.com (team site)",
+"t": "Hameenaho Recalled to Devils | TRANSACTIONS",
+"u": "https://www.nhl.com/news/hameenaho-recalled-transactions-12-2-26",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Devils Recall Lenni Hameenaho",
+"u": "https://www.prohockeyrumors.com/2026/12/devils-recall-lenni-hameenaho.html",
+"w": 2
+},
 {
 "d": "2026-11-27",
 "k": [],
@@ -1788,6 +1924,14 @@
 ],
 "n8484210": [
 {
+"d": "2026-12-02",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Rangers Miss Gabe Perreault & Oliver Bjorkstrand",
+"u": "https://thehockeywriters.com/rangers-miss-gabe-perreault-oliver-bjorkstrand/",
+"w": 2
+},
+{
 "d": "2026-11-28",
 "k": [],
 "s": "Blue Seat Blogs (NYR)",
@@ -1844,6 +1988,22 @@
 }
 ],
 "n8484220": [
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Habs Eyes on the Prize (MTL)",
+"t": "Wednesday Habs Headlines: David Reinbacher aims to make an impact",
+"u": "https://www.habseyesontheprize.com/montreal-canadiens-news-david-reinbacher-confidence-simon-edvinsson-offer-sheet-seattle-kraken-detroit-red-wings-goal-scoring-dylan-larkin-trade-martin-st-louis-bryce-pickford-laval-rocket/",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Canadiens Loan Brett Berard To AHL",
+"u": "https://www.prohockeyrumors.com/2026/12/canadiens-loan-brett-berard-to-ahl.html",
+"w": 1
+},
 {
 "d": "2026-12-01",
 "k": [],
@@ -1935,22 +2095,6 @@
 "t": "Montreal Canadiens send David Reinbacher, Brett Berard down to Laval Rocket",
 "u": "https://www.habseyesontheprize.com/montreal-canadiens-send-david-reinbacher-brett-berard-down-to-laval-rocket-habs/",
 "w": 2
-},
-{
-"d": "2026-11-21",
-"k": [],
-"s": "Sportsnet",
-"t": "Canadiens defenceman David Reinbacher draws in against Flyers",
-"u": "https://www.sportsnet.ca/nhl/article/canadiens-defenceman-david-reinbacher-draws-in-against-flyers/",
-"w": 2
-},
-{
-"d": "2026-11-17",
-"k": [],
-"s": "Habs Eyes on the Prize (MTL)",
-"t": "Tuesday Habs Headlines: Rookies, Reports, and Records",
-"u": "https://www.habseyesontheprize.com/habs-headlines-fowler-currently-leads-rookies-calder-consideration-mcdavid-ties-gretzky-assist-record-canadiens-injuries/",
-"w": 1
 }
 ],
 "n8484221": [
@@ -2308,6 +2452,38 @@
 ],
 "n8484770": [
 {
+"d": "2026-12-02",
+"k": [],
+"s": "Sportsnet",
+"t": "Lightning’s Sam O’Reilly exits after late hit from Canadiens Arber Xhekaj",
+"u": "https://www.sportsnet.ca/nhl/article/lightnings-sam-oreilly-exits-after-late-hit-from-canadiens-arber-xhekaj/",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Sportsnet",
+"t": "Canadiens’ Xhekaj delivers late hit on O’Reilly after scoring go-ahead goal",
+"u": "https://www.sportsnet.ca/nhl/video/canadiens-xhekaj-delivers-late-hit-on-oreilly-after-scoring-go-ahead-goal/",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [],
+"s": "NBC Sports NHL",
+"t": "Sam O’Reilly breaks 3rd-period tie, injury-depleted Lightning beat Canadiens 2-1",
+"u": "https://www.nbcsports.com/nhl/news/sam-oreilly-breaks-3rd-period-tie-injury-depleted-lightning-beat-canadiens-2-1",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Sportsnet",
+"t": "Canadiens fall to injury-riddled Lightning, extend winless skid to six games",
+"u": "https://www.sportsnet.ca/nhl/article/canadiens-fall-to-injury-riddled-lightning-extend-winless-skid-to-six-games/",
+"w": 1
+},
+{
 "d": "2026-11-24",
 "k": [],
 "s": "Raw Charge (TBL)",
@@ -2370,22 +2546,6 @@
 "t": "Sam O’Reilly ready for first NHL test after Lightning recall Tuesday",
 "u": "https://www.nhl.com/news/sam-o-reilly-ready-for-first-nhl-test-after-lightning-recall-november-10-2026",
 "w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Daily Faceoff",
-"t": "Lightning recall Sam O’Reilly from AHL, place Brayden Point on IR",
-"u": "https://www.dailyfaceoff.com/news/sam-oreilly-nhl-debut-recalled-tampa-bay-lightning-brayden-point-injured-reserve",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Raw Charge (TBL)",
-"t": "In wake of Point’s injury, Lightning recall top prospect",
-"u": "https://www.rawcharge.com/in-wake-of-brayden-points-injury-lightning-recall-top-prospect-sam-oreilly-syracuse-crunch/",
-"w": 1
 }
 ],
 "n8484773": [
@@ -2406,6 +2566,16 @@
 "t": "Flames Prospect Round-up: Bode Laylin has found a home with the Hitmen",
 "u": "https://flamesnation.ca/news/calgary-flames-prospect-roundup-henry-mews-brawl-wyttenbach-2026",
 "w": 1
+}
+],
+"n8484782": [
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Flames prospect Andrew Basha is carving out a role for himself with the Wranglers",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-andrew-basha-finding-footing-wranglers-ahl-2026",
+"w": 2
 }
 ],
 "n8484787": [
@@ -2646,6 +2816,40 @@
 ],
 "n8484800": [
 {
+"d": "2026-12-03",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Kraken’s Berkly Catton Out Five Months After Knee Surgery",
+"u": "https://www.prohockeyrumors.com/2026/12/krakens-berkly-catton-out-five-months-after-knee-surgery.html",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [],
+"s": "NHL.com",
+"t": "Catton out at least five months for Kraken with fractured patella",
+"u": "https://www.nhl.com/news/kraken-berkly-catton-out-at-least-5-months-with-fractured-patella",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Kraken’s Berkly Catton to miss at least five months with fractured patella",
+"u": "https://www.dailyfaceoff.com/news/seattle-kraken-berkly-catton-miss-least-five-months-fractured-patella-nhl-injury-news-bouchard-oilers",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [
+"injury"
+],
+"s": "Davy Jones Locker Room (SEA)",
+"t": "Berkly Catton Out For Five+ Months With Patella Fracture",
+"u": "https://www.davyjoneslockerroom.com/berkly-catton-out-for-five-months-with-patella-fracture/",
+"w": 2
+},
+{
 "d": "2026-11-30",
 "k": [
 "injury"
@@ -2719,40 +2923,6 @@
 "s": "Sportsnet",
 "t": "Berkly Catton scores hat trick as Kraken beat Canucks",
 "u": "https://www.sportsnet.ca/nhl/article/berkly-catton-scores-hat-trick-as-kraken-beat-canucks/",
-"w": 2
-},
-{
-"d": "2026-11-19",
-"k": [
-"hot"
-],
-"s": "RotoWire NHL player news",
-"t": "Berkly Catton: Earns first career hat trick",
-"u": "https://www.rotowire.com//hockey/player/berkly-catton-7132",
-"w": 2
-},
-{
-"d": "2026-11-18",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Catton Finding His Groove in Year 2",
-"u": "https://www.nhl.com/news/seattle-kraken-berkly-catton-develops-in-nhl-year-2",
-"w": 2
-},
-{
-"d": "2026-11-12",
-"k": [],
-"s": "NHL.com",
-"t": "Global Series Finland blog: Kraken's Catton on atmosphere",
-"u": "https://www.nhl.com/news/global-series-finland-blog-seattle-kraken-berkly-catton-november-12-2026",
-"w": 2
-},
-{
-"d": "2026-11-11",
-"k": [],
-"s": "NHL.com",
-"t": "Global Series Finland blog: Kraken’s Catton on going to sauna",
-"u": "https://www.nhl.com/news/global-series-finland-blog-seattle-kraken-berkly-catton-november-11-2026",
 "w": 2
 }
 ],
@@ -2920,6 +3090,14 @@
 "w": 2
 },
 {
+"d": "2026-12-02",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson continues torrid scoring spell during rookie season: numbers for the morning after",
+"u": "https://russianmachineneverbreaks.com/2026/12/02/cole-hutson-continues-torrid-scoring-spell-during-rookie-season-numbers-for-the-morning-after/",
+"w": 2
+},
+{
 "d": "2026-12-01",
 "k": [],
 "s": "Dobber Hockey",
@@ -2999,14 +3177,6 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Cole Hutson is overtime hero as Caps beat Senators",
 "u": "https://russianmachineneverbreaks.com/2026/11/10/cole-hutson-is-overtime-hero-as-caps-beat-senators/",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Capitals vs. Senators live updates: Cole Hutson wins it for Washington in overtime 3-2",
-"u": "https://russianmachineneverbreaks.com/2026/11/10/capitals-senators-live-updates-ovechkin-ottawa-protest-ryan-leonard-100-nhl-games/",
 "w": 2
 }
 ],
@@ -3119,6 +3289,14 @@
 }
 ],
 "n8485371": [
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "How all 16 Calgary Flames prospects are performing in college hockey",
+"u": "https://dailyhive.com/offside/how-calgary-flames-prospects-performing-college-hockey",
+"w": 1
+},
 {
 "d": "2026-11-18",
 "k": [],
@@ -3353,6 +3531,22 @@
 }
 ],
 "n8485406": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Broad Street Hockey (PHI)",
+"t": "Rick Tocchet reveals plan to rebuild Porter Martone’s confidence",
+"u": "https://www.broadstreethockey.com/post/tocchet-says-martone-has-lost-his-confidence-hopes-new-line-can-get-him-back-on-track/",
+"w": 2
+},
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Broad Street Hockey (PHI)",
+"t": "Flyers promote Matvei Michkov, demote Porter Martone in major lineup shakeup",
+"u": "https://www.broadstreethockey.com/post/flyers-promote-matvei-michkov-demote-porter-martone-in-major-lineup-shakeup/",
+"w": 2
+},
 {
 "d": "2026-11-30",
 "k": [],
@@ -3610,6 +3804,14 @@
 ],
 "n8486024": [
 {
+"d": "2026-12-02",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs Prospect Roundup: Luke Haymes deserves a look, Alexander Bilecki’s big month",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-prospect-roundup-haymes-deserves-look-bilecki-big-month",
+"w": 2
+},
+{
 "d": "2026-11-28",
 "k": [
 "contract"
@@ -3693,6 +3895,14 @@
 }
 ],
 "n8486029": [
+{
+"d": "2026-12-02",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "How all 16 Calgary Flames prospects are performing in college hockey",
+"u": "https://dailyhive.com/offside/how-calgary-flames-prospects-performing-college-hockey",
+"w": 1
+},
 {
 "d": "2026-11-30",
 "k": [],
@@ -4046,6 +4256,17 @@
 ],
 "n8486074": [
 {
+"d": "2026-12-02",
+"k": [
+"call-up",
+"honor"
+],
+"s": "Canucks Army (VAN)",
+"t": "Canucks notebook: Novotný makes Czechia’s WJC roster, an AHL call-up, and players’ top songs of 2026",
+"u": "https://canucksarmy.com/news/vancouver-canucks-notebook-adam-novotny-czechias-world-juniors-roster-ahl-call-up-players-spotify-wrapped-top-songs",
+"w": 2
+},
+{
 "d": "2026-12-01",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -4325,7 +4546,7 @@
 },
 "sources": [
 {
-"n": 75,
+"n": 69,
 "name": "NHL.com stories by player",
 "note": "492 players asked",
 "ok": true,
@@ -4355,22 +4576,22 @@
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
 {
 "n": 0,
 "name": "McKeen's Hockey",
-"note": "The read operation timed out",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.mckeenshockey.com/feed/"
 },
 {
@@ -4383,7 +4604,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -4397,7 +4618,7 @@
 {
 "n": 10,
 "name": "Broad Street Hockey (PHI)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
@@ -4411,7 +4632,7 @@
 {
 "n": 10,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
@@ -4523,7 +4744,7 @@
 {
 "n": 10,
 "name": "Davy Jones Locker Room (SEA)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
@@ -4544,7 +4765,7 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "9 new matches",
+"note": "7 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -4558,28 +4779,28 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "4 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -4593,7 +4814,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -4607,7 +4828,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -4628,7 +4849,7 @@
 {
 "n": 10,
 "name": "Draft Prospects Hockey",
-"note": "0 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://www.draftprospectshockey.com/feed/"
 },
@@ -4649,21 +4870,21 @@
 {
 "n": 10,
 "name": "NBC Sports NHL",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.nbcsports.com/nhl.rss"
 },
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
 {
 "n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://chl.ca/feed/"
 },
