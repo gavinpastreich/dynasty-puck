@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-03T05:04+00:00",
+"fetched": "2026-12-03T12:37+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1989,6 +1989,14 @@
 ],
 "n8484220": [
 {
+"d": "2026-12-03",
+"k": [],
+"s": "Habs Eyes on the Prize (MTL)",
+"t": "Thursday Habs Headlines: Reinbacher and Xhekaj bright spots in current skid",
+"u": "https://www.habseyesontheprize.com/habs-headlines-david-reinbacher-and-arber-xhekaj-bright-spots-in-current-skid-dylan-larkin-kaiden-guhle-jacob-fowler-molson-cup-simon-edvinsson-offer-sheet-pwhl-season/",
+"w": 2
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "Habs Eyes on the Prize (MTL)",
@@ -2086,14 +2094,6 @@
 "s": "Sportsnet",
 "t": "Canadiens loan Brett Berard, David Reinbacher to AHL",
 "u": "https://www.sportsnet.ca/nhl/article/canadiens-loan-brett-berard-david-reinbacher-to-ahl/",
-"w": 2
-},
-{
-"d": "2026-11-22",
-"k": [],
-"s": "Habs Eyes on the Prize (MTL)",
-"t": "Montreal Canadiens send David Reinbacher, Brett Berard down to Laval Rocket",
-"u": "https://www.habseyesontheprize.com/montreal-canadiens-send-david-reinbacher-brett-berard-down-to-laval-rocket-habs/",
 "w": 2
 }
 ],
@@ -4576,14 +4576,14 @@
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -4604,7 +4604,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "5 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -4618,7 +4618,7 @@
 {
 "n": 10,
 "name": "Broad Street Hockey (PHI)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
@@ -4632,7 +4632,7 @@
 {
 "n": 10,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
@@ -4744,7 +4744,7 @@
 {
 "n": 10,
 "name": "Davy Jones Locker Room (SEA)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
@@ -4772,35 +4772,35 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "3 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -4814,7 +4814,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "4 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -4828,7 +4828,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -4849,7 +4849,7 @@
 {
 "n": 10,
 "name": "Draft Prospects Hockey",
-"note": "5 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.draftprospectshockey.com/feed/"
 },
@@ -4870,7 +4870,7 @@
 {
 "n": 10,
 "name": "NBC Sports NHL",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.nbcsports.com/nhl.rss"
 },
@@ -4884,7 +4884,7 @@
 {
 "n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://chl.ca/feed/"
 },
