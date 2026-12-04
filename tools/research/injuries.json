@@ -15,25 +15,13 @@
    "holdout": false
   },
   {
-   "name": "Leo Carlsson",
-   "team": "ANA",
-   "status": "DTD",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Carlsson (upper-body) is hopeful to return vs. Seattle on Friday.",
-   "date": "2026-12-03",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/anaheim-ducks/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Roger McQueen",
    "team": "ANA",
    "status": "DTD",
    "injury": "illness",
    "ret": "",
-   "detail": "McQueen (illness) is out vs. Minnesota on Tuesday.",
-   "date": "2026-12-01",
+   "detail": "McQueen (illness) returned to Anaheim's morning skate on Friday.",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/anaheim-ducks/line-combinations",
    "holdout": false
@@ -44,8 +32,8 @@
    "status": "DTD",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Pastrnak (lower-body) has been placed on IR.",
-   "date": "2026-11-30",
+   "detail": "Pastrnak (lower-body) is hopeful to return vs. Detroit on Saturday.",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "holdout": false
@@ -225,7 +213,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "holdout": false
@@ -309,7 +297,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -321,7 +309,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -363,13 +351,25 @@
    "holdout": false
   },
   {
+   "name": "Michael Rasmussen",
+   "team": "DET",
+   "status": "DTD",
+   "injury": "lower-body",
+   "ret": "Day-to-day",
+   "detail": "Rasmussen (lower-body) is out vs. Boston on Saturday and considered day-to-day.",
+   "date": "2026-12-04",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Sam Montembeault",
    "team": "DET",
    "status": "IR",
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -381,7 +381,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -392,8 +392,8 @@
    "status": "DTD",
    "injury": "upper-body",
    "ret": "",
-   "detail": "Wallinder (upper-body) is questionable for Saturday vs. New York.",
-   "date": "2026-11-19",
+   "detail": "Wallinder (upper-body) is a possibility to return in Boston on Saturday.",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -561,7 +561,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "holdout": false
@@ -570,10 +570,10 @@
    "name": "Jesper Bratt",
    "team": "NJD",
    "status": "DTD",
-   "injury": "upper-body",
+   "injury": "facial injury",
    "ret": "",
-   "detail": "Bratt (upper-body) is out on Thursday and will miss the remainder of the road trip.",
-   "date": "2026-12-03",
+   "detail": "Bratt (facial injury) has been placed on IR retroactive to December 1st.",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "holdout": false
@@ -588,6 +588,30 @@
    "date": "2026-11-17",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Jack Drury",
+   "team": "NSH",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Drury (undisclosed) missed Nashville's practice on Friday.",
+   "date": "2026-12-04",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Ross Colton",
+   "team": "NSH",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Colton (undisclosed) missed Nashville's practice on Friday.",
+   "date": "2026-12-04",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "holdout": false
   },
   {
@@ -636,6 +660,18 @@
    "date": "2026-11-24",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Adam Fox",
+   "team": "NYR",
+   "status": "DTD",
+   "injury": "",
+   "ret": "Day-to-day",
+   "detail": "Fox missed practice due to an upper-body injury on Friday and is considered day-to-day.",
+   "date": "2026-12-04",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
    "holdout": false
   },
   {
@@ -751,9 +787,9 @@
    "team": "PIT",
    "status": "IR",
    "injury": "upper-body",
-   "ret": "Week-to-week",
-   "detail": "Soderblom (upper-body) is now considered week-to-week.",
-   "date": "2026-11-02",
+   "ret": "",
+   "detail": "Soderblom (upper-body) returned to practice in a non-contact jersey on Friday.",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -999,6 +1035,18 @@
    "holdout": false
   },
   {
+   "name": "Gavin McKenna",
+   "team": "TOR",
+   "status": "DTD",
+   "injury": "maintenance",
+   "ret": "",
+   "detail": "McKenna (maintenance) missed practice on Friday.",
+   "date": "2026-12-04",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Marshall Rifai",
    "team": "TOR",
    "status": "IR",
@@ -1029,7 +1077,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
@@ -1173,18 +1221,6 @@
    "injury": "undisclosed",
    "ret": "Months",
    "detail": "Hanifin (undisclosed) returned to practice in a non-contact jersey on Thursday.",
-   "date": "2026-12-03",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Trevor Connelly",
-   "team": "VGK",
-   "status": "DTD",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Connelly (lower-body) will play Thursday vs. Utah.",
    "date": "2026-12-03",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
