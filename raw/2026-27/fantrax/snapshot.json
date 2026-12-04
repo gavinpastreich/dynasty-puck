@@ -346,7 +346,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2026-12-03T12:34:39+00:00",
+"fetched": "2026-12-04T05:57:25+00:00",
 "league": {
 "end": "2027-04-10",
 "id": "cbufqc8umo5xrjzu",
@@ -2368,6 +2368,11 @@
 "n": "Engstrom, Adam",
 "pos": "D",
 "t": "MTL"
+},
+"061a2": {
+"n": "Vilmanis, Sandis",
+"pos": "LW",
+"t": "FLA"
 },
 "061i2": {
 "n": "Murashov, Sergei",
@@ -4665,7 +4670,7 @@
 "gm": "PuckLuck",
 "pos": "D",
 "sal": 1000000,
-"slot": "A"
+"slot": "R"
 },
 "026p4": {
 "ct": "BID",
@@ -4707,7 +4712,7 @@
 "gm": "mertin",
 "pos": "F",
 "sal": 2800000,
-"slot": "IR"
+"slot": "A"
 },
 "02b70": {
 "ct": "BID",
@@ -4882,14 +4887,14 @@
 "gm": "PuckLuck",
 "pos": "F",
 "sal": 4300000,
-"slot": "IR"
+"slot": "A"
 },
 "02unz": {
 "ct": "BID",
 "gm": "PuckLuck",
 "pos": "F",
 "sal": 5400000,
-"slot": "A"
+"slot": "IR"
 },
 "02uws": {
 "ct": "BID",
@@ -6415,7 +6420,7 @@
 "gm": "PuckLuck",
 "pos": "D",
 "sal": 6500000,
-"slot": "R"
+"slot": "A"
 },
 "05ltl": {
 "ct": "FA",
@@ -7157,7 +7162,7 @@
 "gm": "BULLIES",
 "pos": "F",
 "sal": 1000000,
-"slot": "A"
+"slot": "M"
 },
 "0618l": {
 "ct": "MNR",
@@ -7172,6 +7177,13 @@
 "pos": "D",
 "sal": 0,
 "slot": "M"
+},
+"061a2": {
+"ct": "FA",
+"gm": "BULLIES",
+"pos": "F",
+"sal": 1000000,
+"slot": "A"
 },
 "061i2": {
 "ct": "MNR",
@@ -7934,7 +7946,7 @@
 "gm": "mertin",
 "pos": "F",
 "sal": 0,
-"slot": "A"
+"slot": "M"
 },
 "06jhe": {
 "ct": "MNR",
@@ -8942,9 +8954,5 @@
 "name": "mcianfrani"
 }
 },
-"waivers": [
-"01mzc",
-"02zpp",
-"03rfx"
-]
+"waivers": []
 }

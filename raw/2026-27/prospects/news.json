@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-03T12:37+00:00",
+"fetched": "2026-12-04T05:59+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1353,6 +1353,16 @@
 ],
 "n8483525": [
 {
+"d": "2026-12-03",
+"k": [
+"injury"
+],
+"s": "Pro Hockey Rumors",
+"t": "Wild Activate Quinn Hughes; Place Danila Yurov On IR",
+"u": "https://www.prohockeyrumors.com/2026/12/wild-activate-quinn-hughes-place-danila-yurov-on-ir.html",
+"w": 2
+},
+{
 "d": "2026-11-30",
 "k": [
 "injury"
@@ -1556,6 +1566,14 @@
 }
 ],
 "n8484154": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Flames’ Jonathan Castagna is the best NHL rookie you’ve never heard of",
+"u": "https://www.dailyfaceoff.com/news/jonathan-castagna-calgary-flames-nhl-rookie-utah-mammoth-mackenzie-weegar",
+"w": 2
+},
 {
 "d": "2026-11-26",
 "k": [],
@@ -2156,16 +2174,6 @@
 "t": "Isles Day-to-Day: Maccelli and Ritchie Placed on IR",
 "u": "https://www.nhl.com/news/isles-day-to-day-maccelli-and-ritchie-placed-on-ir",
 "w": 2
-},
-{
-"d": "2026-10-19",
-"k": [
-"injury"
-],
-"s": "NHL.com (team site)",
-"t": "Isles Day-to-Day: Maccelli and Ritchie Out With Lower-Body Injuries",
-"u": "https://www.nhl.com/news/isles-day-to-day-maccelli-ritchie-injury-updates",
-"w": 2
 }
 ],
 "n8484230": [
@@ -2384,6 +2392,14 @@
 ],
 "n8484768": [
 {
+"d": "2026-12-03",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames defenceman has drawn trade interest from 'half the league': report",
+"u": "https://dailyhive.com/offside/calgary-flames-defenceman-trade-interest-half-league",
+"w": 1
+},
+{
 "d": "2026-11-19",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -2451,6 +2467,22 @@
 }
 ],
 "n8484770": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Arber Xhekaj deserved more than a fine for dirty hit on Sam O’Reilly",
+"u": "https://www.dailyfaceoff.com/news/arber-xhekaj-montreal-canadiens-fined-deserved-suspension-dirty-hit-sam-oreilly-tampa-bay-lightning",
+"w": 2
+},
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Canadiens’ Arber Xhekaj fined for interfering with Lightning’s Sam O’Reilly",
+"u": "https://www.dailyfaceoff.com/news/montreal-canadiens-arber-xhekaj-fined-interference-tampa-bay-lightning-sam-oreilly-nhl-dops",
+"w": 2
+},
 {
 "d": "2026-12-02",
 "k": [],
@@ -2529,22 +2561,6 @@
 "s": "Pro Hockey Rumors",
 "t": "Lightning Recall Sam O’Reilly",
 "u": "https://www.prohockeyrumors.com/2026/11/lightning-recall-sam-oreilly.html",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Sportsnet",
-"t": "Lightning recall 2025-26 OHL MVP Sam O’Reilly",
-"u": "https://www.sportsnet.ca/nhl/article/lightning-recall-2025-26-ohl-mvp-sam-oreilly/",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Sam O’Reilly ready for first NHL test after Lightning recall Tuesday",
-"u": "https://www.nhl.com/news/sam-o-reilly-ready-for-first-nhl-test-after-lightning-recall-november-10-2026",
 "w": 2
 }
 ],
@@ -2657,6 +2673,26 @@
 }
 ],
 "n8484798": [
+{
+"d": "2026-12-03",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "Canucks’ Filip Chytil out indefinitely, Zeev Buium week-to-week",
+"u": "https://www.dailyfaceoff.com/news/vancouver-canucks-filip-chytil-out-indefinitely-zeev-buium-week-to-week-injury-nhl",
+"w": 2
+},
+{
+"d": "2026-12-03",
+"k": [
+"injury"
+],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canucks provide Zeev Buium injury update and it's not great news",
+"u": "https://dailyhive.com/offside/canucks-provide-zeev-buium-injury-update-and-its-not-great-news",
+"w": 2
+},
 {
 "d": "2026-12-02",
 "k": [],
@@ -2824,6 +2860,16 @@
 "w": 2
 },
 {
+"d": "2026-12-03",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "How much does Berkly Catton’s injury impact the Kraken’s playoff chances?",
+"u": "https://www.dailyfaceoff.com/news/how-much-does-berkly-catton-injury-impact-seattle-kraken-playoff-chances-nhl",
+"w": 2
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "NHL.com",
@@ -2914,19 +2960,17 @@
 "t": "Berkly Catton With Hat Trick in 5-1 WIN! Over the Vancouver Canucks",
 "u": "https://www.davyjoneslockerroom.com/berkly-catton-with-hat-trick-in-5-1-win-over-the-vancouver-canucks/",
 "w": 2
-},
-{
-"d": "2026-11-20",
-"k": [
-"hot"
-],
-"s": "Sportsnet",
-"t": "Berkly Catton scores hat trick as Kraken beat Canucks",
-"u": "https://www.sportsnet.ca/nhl/article/berkly-catton-scores-hat-trick-as-kraken-beat-canucks/",
-"w": 2
 }
 ],
 "n8484803": [
+{
+"d": "2026-12-03",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Golden Knights Recall Alexander Holtz",
+"u": "https://www.prohockeyrumors.com/2026/12/golden-knights-recall-alexander-holtz-2.html",
+"w": 1
+},
 {
 "d": "2026-12-02",
 "k": [
@@ -3036,6 +3080,14 @@
 ],
 "n8484859": [
 {
+"d": "2026-12-03",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Stian Solberg is the biggest surprise in the Calder Trophy race",
+"u": "https://www.dailyfaceoff.com/news/stian-solberg-anaheim-ducks-biggest-surprise-calder-trophy-race-nhl",
+"w": 2
+},
+{
 "d": "2026-12-01",
 "k": [],
 "s": "RotoWire NHL player news",
@@ -3081,6 +3133,14 @@
 }
 ],
 "n8484873": [
+{
+"d": "2026-12-04",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson becomes third-fastest rookie defenseman in 100 years to score 10 goals in a season",
+"u": "https://russianmachineneverbreaks.com/2026/12/03/cole-hutson-third-fastest-rookie-defenseman-10-goals-100-years/",
+"w": 2
+},
 {
 "d": "2026-12-02",
 "k": [],
@@ -3170,14 +3230,6 @@
 "t": "Rookie watch: Jacob Fowler, Cole Hutson living up to expectations",
 "u": "https://www.espn.com/fantasy/hockey/story/_/id/50455027/fantasy-hockey-rookies-goalies-forwards-defensemen",
 "w": 2
-},
-{
-"d": "2026-11-11",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson is overtime hero as Caps beat Senators",
-"u": "https://russianmachineneverbreaks.com/2026/11/10/cole-hutson-is-overtime-hero-as-caps-beat-senators/",
-"w": 2
 }
 ],
 "n8484987": [
@@ -3254,6 +3306,18 @@
 "t": "Kraken Took Slice Of Powerhouse Finnish Hockey Pie",
 "u": "https://www.nhl.com/news/seattle-kraken-finnish-prospects-2026-nhl-global-series-finland",
 "w": 1
+}
+],
+"n8485010": [
+{
+"d": "2026-12-04",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Mammoth Reassign Gregor Biber",
+"u": "https://www.prohockeyrumors.com/2026/12/mammoth-reassign-gregor-biber.html",
+"w": 2
 }
 ],
 "n8485218": [
@@ -3804,6 +3868,14 @@
 ],
 "n8486024": [
 {
+"d": "2026-12-03",
+"k": [],
+"s": "The Hockey News",
+"t": "Reviewing The 2027 Draft Class After CHL USA Prospects Challenge: The Hockey News Future Watch Show",
+"u": "https://thehockeynews.com/news/podcast/reviewing-the-2027-draft-class-after-chl-usa-prospects-challenge-the-hockey-news-future-watch-show",
+"w": 1
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "The Leafs Nation (TOR)",
@@ -3955,14 +4027,6 @@
 "s": "NHL.com (team site)",
 "t": "Islanders Prospect Report: Oct. 26, 2026",
 "u": "https://www.nhl.com/news/islanders-prospect-report-oct-26-2026",
-"w": 1
-},
-{
-"d": "2026-10-19",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Islanders Prospect Report: Oct. 19, 2026",
-"u": "https://www.nhl.com/news/islanders-prospect-report-oct-19-2026",
 "w": 1
 }
 ],
@@ -4142,6 +4206,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-04",
+"k": [],
+"s": "Sportsnet",
+"t": "Maple Leafs’ McKenna, Marchenko show promising chemistry",
+"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-mckenna-marchenko-show-promising-chemistry/",
+"w": 2
+},
+{
 "d": "2026-12-01",
 "k": [],
 "s": "The Hockey News",
@@ -4233,14 +4305,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Leafs’ Mats Sundin provides Jim Hiller vote of confidence, raves about Gavin McKenna and more",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-mats-sundin-jim-hiller-vote-of-confidence-raves-gavin-mckenna-more",
-"w": 2
-},
-{
-"d": "2026-11-30",
-"k": [],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Mats Sundin on Hiller’s coaching staff’s handling of McKenna’s development: “They’re actually doing a great job teaching him about the other aspects of the game”",
-"u": "https://mapleleafshotstove.com/2026/11/30/mats-sundin-on-how-hillers-coaching-staff-is-handling-mckennas-development/",
 "w": 2
 }
 ],
@@ -4546,7 +4610,7 @@
 },
 "sources": [
 {
-"n": 69,
+"n": 66,
 "name": "NHL.com stories by player",
 "note": "492 players asked",
 "ok": true,
@@ -4583,7 +4647,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "6 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -4604,7 +4668,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -4632,7 +4696,7 @@
 {
 "n": 10,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
@@ -4786,7 +4850,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -4814,7 +4878,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -4828,7 +4892,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
