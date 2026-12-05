@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-04T19:04+00:00",
+"fetched": "2026-12-05T14:24+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -278,6 +278,14 @@
 }
 ],
 "d27:kaydenstroeder": [
+{
+"d": "2026-12-04",
+"k": [],
+"s": "The Hockey News",
+"t": "Prospect Watch: Kayden Stroeder Using Hagel, Greig As Influences To Become 'Identity Guy' In 2027 Class",
+"u": "https://thehockeynews.com/news/latest-news/prospect-watch-kayden-stroeder-using-hagel-greig-as-influences-to-become-identity-guy-in-2027-class",
+"w": 2
+},
 {
 "d": "2026-12-03",
 "k": [],
@@ -939,6 +947,16 @@
 ],
 "n8483430": [
 {
+"d": "2026-12-04",
+"k": [
+"call-up"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Spencer Carbery leaves door open for Ryan Chesley to make NHL debut during Capitals’ lengthy road trip",
+"u": "https://russianmachineneverbreaks.com/2026/12/04/ryan-chesley-potential-nhl-debut-capitals-road-trip-spencer-carbery/",
+"w": 2
+},
+{
 "d": "2026-12-02",
 "k": [
 "call-up"
@@ -1094,6 +1112,14 @@
 }
 ],
 "n8483476": [
+{
+"d": "2026-12-04",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Jonathan Lekkerimaki: Earns three points in loss",
+"u": "https://www.rotowire.com//hockey/player/jonathan-lekkerimaki-6685",
+"w": 2
+},
 {
 "d": "2026-11-18",
 "k": [],
@@ -1312,6 +1338,22 @@
 }
 ],
 "n8483513": [
+{
+"d": "2026-12-04",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Dhaliwal: Canucks have checked in on Predators forward Reid Schaefer",
+"u": "https://canucksarmy.com/news/dhaliwal-vancouver-canucks-checked-nashville-predators-forward-reid-schaefer",
+"w": 2
+},
+{
+"d": "2026-12-04",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canucks and Preds have talked trade about former first rounder: report",
+"u": "https://dailyhive.com/offside/canucks-preds-talked-trade-former-first-rounder-report",
+"w": 1
+},
 {
 "d": "2026-11-22",
 "k": [],
@@ -1730,6 +1772,18 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Andrew Cristall scores first goal of season, ending season-opening goal drought at 12 games",
 "u": "https://russianmachineneverbreaks.com/2026/11/07/andrew-cristall-first-goal-season-12-game-goal-drought/",
+"w": 2
+}
+],
+"n8484160": [
+{
+"d": "2026-12-05",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Red Wings Recall Nate Danielson, Place Mason Appleton On IR",
+"u": "https://www.prohockeyrumors.com/2026/12/red-wings-recall-nate-danielson-place-mason-appleton-on-ir.html",
 "w": 2
 }
 ],
@@ -2279,6 +2333,14 @@
 }
 ],
 "n8484240": [
+{
+"d": "2026-12-04",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canucks' Willander's growth coming from taming his 'happy feet'",
+"u": "https://dailyhive.com/offside/canucks-tom-willander-growth-taming-happy-feet",
+"w": 2
+},
 {
 "d": "2026-11-19",
 "k": [],
@@ -3306,6 +3368,14 @@
 {
 "d": "2026-12-04",
 "k": [],
+"s": "NHL.com (team site)",
+"t": "Lavoie’s Debut is Full-Circle Moment",
+"u": "https://www.nhl.com/news/lavoie-s-debut-is-full-circle-moment-feature-12-4-26",
+"w": 2
+},
+{
+"d": "2026-12-04",
+"k": [],
 "s": "Pro Hockey Rumors",
 "t": "Mammoth Reassign Gregor Biber",
 "u": "https://www.prohockeyrumors.com/2026/12/mammoth-reassign-gregor-biber.html",
@@ -3468,6 +3538,16 @@
 "t": "Flames Prospect Round-up: Bode Laylin has found a home with the Hitmen",
 "u": "https://flamesnation.ca/news/calgary-flames-prospect-roundup-henry-mews-brawl-wyttenbach-2026",
 "w": 1
+}
+],
+"n8485383": [
+{
+"d": "2026-12-04",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Kraken Activate, Reassign Jake O’Brien",
+"u": "https://www.prohockeyrumors.com/2026/12/kraken-activate-reassign-jake-obrien.html",
+"w": 2
 }
 ],
 "n8485385": [
@@ -3810,14 +3890,6 @@
 "t": "Kindel could resume practicing with Penguins next week after episode on team plane",
 "u": "https://www.nhl.com/news/pittsburgh-penguins-ben-kindel-status-update-october-22-2026",
 "w": 2
-},
-{
-"d": "2026-10-20",
-"k": [],
-"s": "NHL.com",
-"t": "Kindel conscious, stable after medical episode on Penguins plane",
-"u": "https://www.nhl.com/news/ben-kindel-status-update-october-20-2026",
-"w": 2
 }
 ],
 "n8485417": [
@@ -3928,14 +4000,6 @@
 "t": "New York Rangers recall defenseman Marc Del Gaizo due to Alberts Smits’ injury",
 "u": "https://blueseatblogs.com/2026/11/09/new-york-rangers-marc-del-gaizo/",
 "w": 2
-},
-{
-"d": "2026-10-20",
-"k": [],
-"s": "NHL.com",
-"t": "Balancing ice time, accountability key in helping young players succeed",
-"u": "https://www.nhl.com/news/coaches-room-balancing-ice-time-accountability-key-in-helping-young-players-succeed",
-"w": 1
 }
 ],
 "n8486016": [
@@ -4322,6 +4386,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-05",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Gavin McKenna’s maintenance day might give Maple Leafs fans reason to worry",
+"u": "https://editorinleaf.com/gavin-mckenna-s-maintenance-day-might-give-maple-leafs-fans-reason-to-worry?utm_source=RSS",
+"w": 2
+},
+{
 "d": "2026-12-04",
 "k": [],
 "s": "Sportsnet",
@@ -4351,6 +4423,14 @@
 "s": "Sportsnet",
 "t": "Maple Leafs’ Gavin McKenna absent from practice",
 "u": "https://www.sportsnet.ca/nhl/article/maple-leafs-gavin-mckenna-absent-from-practice/",
+"w": 2
+},
+{
+"d": "2026-12-04",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "McKenna’s growth, the Leafs’ Edvinsson bid, and the Nylander question — MLHS Podcast Ep. 134",
+"u": "https://mapleleafshotstove.com/2026/12/04/mckennas-growth-the-leafs-edvinsson-bid-and-the-nylander-question-mlhs-podcast-ep-134/",
 "w": 2
 },
 {
@@ -4399,26 +4479,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Leafs’ Jim Hiller on Gavin McKenna’s performance vs. Flyers: ‘As complete a game as he’s played all year’",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-jim-hiller-gavin-mckenna-performance-philadelphia-flyers-as-complete-a-game-as-hes-played-all-year",
-"w": 2
-},
-{
-"d": "2026-12-01",
-"k": [
-"hot"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "Gavin McKenna feels defensive game improving as point streak continues",
-"u": "https://theleafsnation.com/news/gavin-mckenna-feels-defensive-game-improving-point-streak-continues",
-"w": 2
-},
-{
-"d": "2026-12-01",
-"k": [
-"hot"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "4 takeaways from Leafs-Flyers: Gavin McKenna dominates in all situations, scores game-winner",
-"u": "https://theleafsnation.com/news/4-takeaways-toronto-maple-leafs-flyers-gavin-mckenna-dominates-all-situations-game-winner",
 "w": 2
 }
 ],
@@ -4779,7 +4839,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -4800,7 +4860,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "3 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -4954,49 +5014,49 @@
 {
 "n": 15,
 "name": "Pension Plan Puppets (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.pensionplanpuppets.com/feed"
 },
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "7 new matches",
+"note": "8 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "2 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "4 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -5010,7 +5070,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -5024,7 +5084,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -5038,7 +5098,7 @@
 {
 "n": 10,
 "name": "NHL Rumors",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.nhlrumors.com/feed/"
 },
@@ -5052,7 +5112,7 @@
 {
 "n": 9,
 "name": "Last Word on Hockey",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
@@ -5073,7 +5133,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04",
+ "updated": "2026-12-05",
  "note": "Projected lines, power-play units and goalie tandems from Daily Faceoff team pages (training camp, subject to change).",
  "teams": {
   "ANA": {
@@ -49,9 +49,9 @@
     "Judd Caulfield"
    ],
    "f4": [
-    "Nikita Nesterenko",
+    "Frank Vatrano",
     "Ryan Poehling",
-    "Sam Colangelo"
+    "Nikita Nesterenko"
    ],
    "d1": [
     "Jackson Lacombe",
@@ -140,8 +140,8 @@
   },
   "BUF": {
    "team": "Buffalo Sabres",
-   "updated": "2026-12-04",
-   "source": "Last Game (2026-12-03)",
+   "updated": "2026-12-05",
+   "source": "Matthew Fairburn",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "pp1": [
     "Zach Benson",
@@ -152,15 +152,15 @@
    ],
    "pp2": [
     "Jason Zucker",
-    "Josh Norris",
+    "Konsta Helenius",
     "Jiri Kulich",
     "Owen Power",
-    "Mattias Samuelsson"
+    "Josh Norris"
    ],
    "pk1": [
     "Ryan McLeod",
     "Beck Malenstyn",
-    "Mattias Samuelsson",
+    "Rasmus Dahlin",
     "Conor Timmins"
    ],
    "pk2": [
@@ -190,8 +190,8 @@
     "Sam Carrick"
    ],
    "d1": [
-    "Mattias Samuelsson",
-    "Rasmus Dahlin"
+    "Rasmus Dahlin",
+    "Zach Metsa"
    ],
    "d2": [
     "Owen Power",
@@ -202,8 +202,8 @@
     "Louis Crevier"
    ],
    "goalies": [
-    "Alex Lyon",
-    "Ukko-Pekka Luukkonen"
+    "Colten Ellis",
+    "Alex Lyon"
    ]
   },
   "CGY": {
@@ -337,14 +337,14 @@
     "Alexander Nikishin"
    ],
    "goalies": [
-    "Pyotr Kochetkov",
-    "Brandon Bussi"
+    "Brandon Bussi",
+    "Pyotr Kochetkov"
    ]
   },
   "CHI": {
    "team": "Chicago Blackhawks",
-   "updated": "2026-12-04",
-   "source": "Last Game (2026-12-03)",
+   "updated": "2026-12-05",
+   "source": "Kalen Lumpkins",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "pp1": [
     "Tyler Bertuzzi",
@@ -356,26 +356,26 @@
    "pp2": [
     "Andrew Mangiapane",
     "Ryan Donato",
-    "Ryan Greene",
+    "Teuvo Teravainen",
     "Artyom Levshunov",
-    "Teuvo Teravainen"
+    "Kevin Korchinski"
    ],
    "pk1": [
     "Frank Nazar",
     "Cole Smith",
     "Alex Vlasic",
-    "Ian Cole"
+    "Wyatt Kaiser"
    ],
    "pk2": [
-    "Ryan Greene",
+    "Luke Glendening",
     "Teuvo Teravainen",
-    "Ethan Del Mastro",
+    "Ian Cole",
     "Artyom Levshunov"
    ],
    "f1": [
-    "Tyler Bertuzzi",
+    "Andrew Mangiapane",
     "Roman Kantserov",
-    "Anton Frondell"
+    "Tyler Bertuzzi"
    ],
    "f2": [
     "Oliver Moore",
@@ -384,29 +384,29 @@
    ],
    "f3": [
     "Jordan Greenway",
-    "Ryan Greene",
+    "Anton Frondell",
     "Teuvo Teravainen"
    ],
    "f4": [
     "Cole Smith",
     "Luke Glendening",
-    "Andrew Mangiapane"
+    "Dillon Boucher"
    ],
    "d1": [
     "Alex Vlasic",
     "Wyatt Kaiser"
    ],
    "d2": [
-    "Artyom Levshunov",
-    "Ian Cole"
-   ],
-   "d3": [
-    "Ethan Del Mastro",
+    "Ian Cole",
     "Sam Rinzel"
    ],
+   "d3": [
+    "Kevin Korchinski",
+    "Artyom Levshunov"
+   ],
    "goalies": [
-    "Spencer Knight",
-    "Drew Commesso"
+    "Drew Commesso",
+    "Spencer Knight"
    ]
   },
   "COL": {
@@ -614,8 +614,8 @@
   },
   "DET": {
    "team": "Detroit Red Wings",
-   "updated": "2026-12-04",
-   "source": "Last Game (2026-12-03)",
+   "updated": "2026-12-05",
+   "source": "Ansar Khan",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "pp1": [
     "Viktor Arvidsson",
@@ -644,17 +644,17 @@
     "Justin Faulk"
    ],
    "f1": [
-    "Alex DeBrincat",
+    "Emmitt Finnie",
     "Andrew Copp",
     "Lucas Raymond"
    ],
    "f2": [
-    "Kirby Dach",
-    "Emmitt Finnie",
+    "Alex DeBrincat",
+    "Marco Kasper",
     "Viktor Arvidsson"
    ],
    "f3": [
-    "Marco Kasper",
+    "Kirby Dach",
     "J.T. Compher",
     "Michael Brandsegg-Nygård"
    ],
@@ -667,11 +667,11 @@
     "Moritz Seider"
    ],
    "d2": [
-    "Justin Faulk",
-    "Andreas Englund"
+    "Albert Johansson",
+    "Justin Faulk"
    ],
    "d3": [
-    "Albert Johansson",
+    "Andreas Englund",
     "Anton Johansson"
    ],
    "goalies": [
@@ -1089,8 +1089,8 @@
   },
   "NJD": {
    "team": "New Jersey Devils",
-   "updated": "2026-12-04",
-   "source": "Last Game (2026-12-03)",
+   "updated": "2026-12-05",
+   "source": "Amanda Stein",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "pp1": [
     "Timo Meier",
@@ -1158,7 +1158,7 @@
   "NYI": {
    "team": "New York Islanders",
    "updated": "2026-12-04",
-   "source": "Last Game (2026-12-03)",
+   "source": "Andrew Gross",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "pp1": [
     "Brayden Schenn",
@@ -1187,7 +1187,7 @@
     "Logan Stanley"
    ],
    "f1": [
-    "Brayden Schenn",
+    "Matias Maccelli",
     "Bo Horvat",
     "Victor Eklund"
    ],
@@ -1197,35 +1197,35 @@
     "Simon Holmstrom"
    ],
    "f3": [
-    "Matias Maccelli",
-    "Jean-Gabriel Pageau",
+    "Pierre Engvall",
+    "Brayden Schenn",
     "Calum Ritchie"
    ],
    "f4": [
-    "Ondrej Palat",
     "Casey Cizikas",
-    "Mitchell Chaffee"
+    "Jean-Gabriel Pageau",
+    "Ondrej Palat"
    ],
    "d1": [
-    "Matthew Schaefer",
-    "Ben Hutton"
+    "Adam Pelech",
+    "Matthew Schaefer"
    ],
    "d2": [
-    "Adam Pelech",
+    "Ben Hutton",
     "Tony DeAngelo"
    ],
    "d3": [
     "Logan Stanley",
-    "Matthew Kessel"
+    "Scott Mayfield"
    ],
    "goalies": [
-    "Ilya Sorokin",
-    "Semyon Varlamov"
+    "Semyon Varlamov",
+    "Ilya Sorokin"
    ]
   },
   "NYR": {
    "team": "New York Rangers",
-   "updated": "2026-12-04",
+   "updated": "2026-12-05",
    "source": "Vince Mercogliano",
    "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
    "pp1": [
@@ -1233,14 +1233,14 @@
     "J.T. Miller",
     "Will Cuylle",
     "Mika Zibanejad",
-    "Scott Morrow"
+    "Adam Fox"
    ],
    "pp2": [
     "Eeli Tolvanen",
     "Noah Laba",
     "Taylor Raddysh",
     "Sean Durzi",
-    "Vladislav Gavrikov"
+    "Scott Morrow"
    ],
    "pk1": [
     "J.T. Miller",
@@ -1255,14 +1255,14 @@
     "Braden Schneider"
    ],
    "f1": [
-    "Eeli Tolvanen",
-    "Mika Zibanejad",
-    "Jaroslav Chmelar"
-   ],
-   "f2": [
     "Tye Kartye",
     "J.T. Miller",
     "Alexis Lafrenière"
+   ],
+   "f2": [
+    "Eeli Tolvanen",
+    "Mika Zibanejad",
+    "Jaroslav Chmelar"
    ],
    "f3": [
     "Will Cuylle",
@@ -1276,19 +1276,19 @@
    ],
    "d1": [
     "Vladislav Gavrikov",
-    "Sean Durzi"
+    "Adam Fox"
    ],
    "d2": [
     "Marcus Pettersson",
-    "Braden Schneider"
+    "Sean Durzi"
    ],
    "d3": [
-    "Matthew Robertson",
-    "Scott Morrow"
+    "Scott Morrow",
+    "Braden Schneider"
    ],
    "goalies": [
-    "Joonas Korpisalo",
-    "Dylan Garand"
+    "Dylan Garand",
+    "Joonas Korpisalo"
    ]
   },
   "OTT": {
@@ -1423,8 +1423,8 @@
     "Oliver Bonk"
    ],
    "goalies": [
-    "Joseph Woll",
-    "Dan Vladar"
+    "Dan Vladar",
+    "Joseph Woll"
    ]
   },
   "PIT": {
@@ -1498,7 +1498,7 @@
   "SJS": {
    "team": "San Jose Sharks",
    "updated": "2026-12-04",
-   "source": "Last Game (2026-12-03)",
+   "source": "Projected",
    "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
    "pp1": [
     "Ivar Stenberg",
@@ -1510,21 +1510,21 @@
    "pp2": [
     "Mason Marchment",
     "Michael Misa",
-    "Adam Gaudette",
+    "Kiefer Sherwood",
     "Dmitry Orlov",
     "Will Smith"
    ],
    "pk1": [
     "Alexander Wennberg",
-    "Ty Dellandrea",
+    "Collin Graf",
     "Darnell Nurse",
     "Jacob Trouba"
    ],
    "pk2": [
-    "Adam Gaudette",
-    "Collin Graf",
-    "Michael Kesselring",
-    "Nolan Allan"
+    "Ty Dellandrea",
+    "Kiefer Sherwood",
+    "Sam Dickinson",
+    "Michael Kesselring"
    ],
    "f1": [
     "Ivar Stenberg",
@@ -1539,19 +1539,19 @@
    "f3": [
     "Mason Marchment",
     "Michael Misa",
-    "Ty Dellandrea"
+    "Kiefer Sherwood"
    ],
    "f4": [
     "Barclay Goodrow",
-    "Zack Ostapchuk",
-    "Adam Gaudette"
+    "Ty Dellandrea",
+    "Cameron Lund"
    ],
    "d1": [
     "Darnell Nurse",
     "Michael Kesselring"
    ],
    "d2": [
-    "Nolan Allan",
+    "Sam Dickinson",
     "Jacob Trouba"
    ],
    "d3": [
@@ -1565,8 +1565,8 @@
   },
   "SEA": {
    "team": "Seattle Kraken",
-   "updated": "2026-12-04",
-   "source": "Last Game (2026-12-03)",
+   "updated": "2026-12-05",
+   "source": "Seattle Kraken",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "pp1": [
     "Kaapo Kakko",
@@ -1644,14 +1644,14 @@
    ],
    "pp2": [
     "Dylan Holloway",
-    "Pavel Buchnevich",
-    "Otto Stenberg",
+    "Connor McMichael",
+    "Jonatan Berggren",
     "Logan Mailloux",
     "Cam Fowler"
    ],
    "pk1": [
     "Robert Thomas",
-    "Pavel Buchnevich",
+    "Alexey Toropchenko",
     "Philip Broberg",
     "Colton Parayko"
    ],
@@ -1673,7 +1673,7 @@
    ],
    "f3": [
     "Aleksanteri Kaskimaki",
-    "Pavel Buchnevich",
+    "Connor McMichael",
     "Jonatan Berggren"
    ],
    "f4": [
@@ -1768,20 +1768,20 @@
   },
   "TOR": {
    "team": "Toronto Maple Leafs",
-   "updated": "2026-12-04",
+   "updated": "2026-12-05",
    "source": "Andre Leal",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "pp1": [
     "Kirill Marchenko",
     "John Tavares",
-    "William Nylander",
+    "Gavin McKenna",
     "Darren Raddysh",
     "Auston Matthews"
    ],
    "pp2": [
     "Easton Cowan",
-    "Nick Paul",
     "Jack Roslovic",
+    "William Nylander",
     "Morgan Rielly",
     "Oliver Ekman-Larsson"
    ],
@@ -1803,7 +1803,7 @@
     "Jack Roslovic"
    ],
    "f2": [
-    "Dakota Joshua",
+    "Gavin McKenna",
     "John Tavares",
     "William Nylander"
    ],
@@ -1830,8 +1830,8 @@
     "Oliver Ekman-Larsson"
    ],
    "goalies": [
-    "Sergei Bobrovsky",
-    "Anthony Stolarz"
+    "Anthony Stolarz",
+    "Sergei Bobrovsky"
    ]
   },
   "UTA": {
@@ -1904,7 +1904,7 @@
   },
   "VAN": {
    "team": "Vancouver Canucks",
-   "updated": "2026-12-03",
+   "updated": "2026-12-05",
    "source": "Jeff Paterson",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "pp1": [
@@ -1966,8 +1966,8 @@
     "Luke Schenn"
    ],
    "goalies": [
-    "Leevi Merilainen",
-    "Kevin Lankinen"
+    "Kevin Lankinen",
+    "Leevi Merilainen"
    ]
   },
   "VGK": {
@@ -2034,8 +2034,8 @@
     "Dylan Coghlan"
    ],
    "goalies": [
-    "Adin Hill",
-    "Carter Hart"
+    "Carter Hart",
+    "Adin Hill"
    ]
   },
   "WSH": {
