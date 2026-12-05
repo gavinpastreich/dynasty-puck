@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-05T14:22:10
+Dynasty Puck HQ build 2026-12-05T18:46:25
 Fantrax: synced 623 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
   > Jeremy Lauzon: FA -> ROO (Fantrax)
@@ -89,11 +89,11 @@ Fantrax: synced 623 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-05T14:22:11+00:00): 623 rostered; changes vs CSV: {'owner': 66, 'dropped': 23}
+Fantrax sync (2026-12-05T18:46:26+00:00): 623 rostered; changes vs CSV: {'owner': 66, 'dropped': 23}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1305 players (623 rostered)
-NHL id match: {'index': 1180, 'search': 122, None: 3}; unmatched 3 (rostered: 0)
+NHL id match: {'index': 1181, 'search': 121, None: 3}; unmatched 3 (rostered: 0)
 Landing pages: 1247/1247
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
 Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for 772/772 matched skaters
@@ -119,7 +119,7 @@ Payroll check (2026-27): Fantrax salary vs contract sheet column
   btsay45   Fantrax $ 92.80M  sheet $ 93.10M  {'BID': 14, 'ELC1': 4, 'RFA1': 1, 'FA': 3, 'MNR': 18}   <- differs by -0.30M (Fantrax is current)
   PuckLuck  Fantrax $ 96.70M  sheet $ 89.50M  {'BID': 17, 'FA': 4, 'MNR': 22, 'RFA1': 2}   <- differs by +7.20M (Fantrax is current)  (IR relief $17.60M)
   CGN       Fantrax $101.45M  sheet $ 94.95M  {'BID': 12, 'RFA1': 3, 'FA': 8, 'MNR': 22}   <- differs by +6.50M (Fantrax is current)  (IR relief $19.90M)
-  mertin    Fantrax $107.60M  sheet $ 99.60M  {'BID': 13, 'FA': 8, 'RFA1': 2, 'MNR': 19, 'ELC1': 1}   <- differs by +8.00M (Fantrax is current)  (IR relief $4.00M)
+  mertin    Fantrax $107.60M  sheet $ 99.60M  {'BID': 13, 'FA': 8, 'RFA1': 2, 'MNR': 19, 'ELC1': 1}   <- differs by +8.00M (Fantrax is current)  (IR relief $5.50M)
   ~ on contract sheet (Wags8210) but not on a Fantrax roster: Jake Walman
   ~ on contract sheet (BULLIES) but not on a Fantrax roster: Frank Vatrano
   ~ on contract sheet (M.M) but not on a Fantrax roster: Mathieu Olivier
@@ -149,9 +149,9 @@ NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
 Season to date (20262027): 880 players with games; rest-of-season projections blended (k = {'PtD': 60, 'G': 60, 'A': 60, 'PIM': 50, 'SOG': 30, 'STP': 60, 'Hit': 25, 'Blk': 25, 'Tk': 40, 'Cor': 40}, goalies {'W': 30, 'GAA': 30, 'SV': 40, 'SHO': 40})
 Recent form 2026-11-21..2026-12-04: 756 players with games
-Scoreboard: week 10 2026-11-30..2026-12-04 + live 2026-12-05 (12 games, 0 in progress): ROO 36 skater GP, M.M 36 skater GP, mertin 38 skater GP, BHHC 35 skater GP …
+Scoreboard: week 10 2026-11-30..2026-12-04 + live 2026-12-05 (12 games, 2 in progress): ROO 37 skater GP, M.M 40 skater GP, mertin 38 skater GP, BHHC 37 skater GP …
 Weekly history: 9 finished weeks (9 frozen) in raw/2026-27/weekly
-Depth (Daily Faceoff, 2026-12-05): 1204 line/PP/goalie tags; injuries matched 109/109
+Depth (Daily Faceoff, 2026-12-05): 1203 line/PP/goalie tags; injuries matched 105/105
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
   ! pick 2027 R2 (SPG): trade replay says M.M, Fantrax says BULLIES (using Fantrax)

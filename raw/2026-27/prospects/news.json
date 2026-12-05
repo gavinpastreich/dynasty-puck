@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-05T14:24+00:00",
+"fetched": "2026-12-05T18:48+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1607,6 +1607,14 @@
 ],
 "n8484150": [
 {
+"d": "2026-12-05",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Brzustewicz brothers talk about playing pro hockey against each other",
+"u": "https://flamesnation.ca/news/calgary-flames-wranglers-hunter-henry-brzustewicz-ahl-rivalry-2026",
+"w": 2
+},
+{
 "d": "2026-11-28",
 "k": [],
 "s": "Flames Nation (CGY)",
@@ -1694,6 +1702,22 @@
 }
 ],
 "n8484158": [
+{
+"d": "2026-12-05",
+"k": [],
+"s": "Sportsnet",
+"t": "Maple Leafs’ Cowan on navigating ups and downs of season",
+"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-cowan-on-navigating-ups-and-downs-of-season/",
+"w": 2
+},
+{
+"d": "2026-12-05",
+"k": [],
+"s": "NHL Rumors",
+"t": "Toronto Maple Leafs Rumors: No to Easton Cowan and William Nylander",
+"u": "https://nhlrumors.com/toronto-maple-leafs-rumors-no-to-easton-cowan-and-william-nylander/2026/12/05/",
+"w": 2
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -2403,6 +2427,14 @@
 }
 ],
 "n8484390": [
+{
+"d": "2026-12-05",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Roman Kantserov has lived up to the hype",
+"u": "https://www.dailyfaceoff.com/news/chicago-blackhawks-roman-kantserov-lived-up-to-the-hype-nhl-calder-trophy-awards-news",
+"w": 2
+},
 {
 "d": "2026-12-04",
 "k": [],
@@ -3438,6 +3470,18 @@
 "w": 1
 }
 ],
+"n8484996": [
+{
+"d": "2026-12-05",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Avalanche Recall Ilya Nabokov",
+"u": "https://www.prohockeyrumors.com/2026/12/avalanche-recall-ilya-nabokov.html",
+"w": 2
+}
+],
 "n8484999": [
 {
 "d": "2026-11-24",
@@ -3481,6 +3525,14 @@
 }
 ],
 "n8485358": [
+{
+"d": "2026-12-05",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Which Flames prospects could appear at the 2028 World Juniors?",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-report-world-juniors-stats-dec-5-2026",
+"w": 1
+},
 {
 "d": "2026-12-04",
 "k": [
@@ -3531,6 +3583,14 @@
 }
 ],
 "n8485376": [
+{
+"d": "2026-12-05",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Which Flames prospects could appear at the 2028 World Juniors?",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-report-world-juniors-stats-dec-5-2026",
+"w": 1
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -3711,6 +3771,14 @@
 }
 ],
 "n8485402": [
+{
+"d": "2026-12-05",
+"k": [],
+"s": "The Hockey News",
+"t": "Sharks Made The Correct Call Not Trading Michael Misa For Simon Edvinsson, But It's Time To Elevate His Role",
+"u": "https://thehockeynews.com/news/latest-news/sharks-made-the-correct-call-not-trading-michael-misa-for-simon-edvinsson-but-its-time-to-elevate-his-role",
+"w": 2
+},
 {
 "d": "2026-11-28",
 "k": [],
@@ -3922,6 +3990,16 @@
 "t": "Report: Canadiens' Prospects Hage, Zharovsky 'Will Be Available' To The Team At The End Of The Season",
 "u": "https://thehockeynews.com/news/latest-news/report-canadiens-prospects-hage-zharovsky-will-be-available-to-the-team-at-the-end-of-the-season",
 "w": 2
+}
+],
+"n8485614": [
+{
+"d": "2026-12-05",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Which Flames prospects could appear at the 2028 World Juniors?",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-report-world-juniors-stats-dec-5-2026",
+"w": 1
 }
 ],
 "n8485702": [
@@ -4260,6 +4338,14 @@
 ],
 "n8486048": [
 {
+"d": "2026-12-05",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Which Flames prospects could appear at the 2028 World Juniors?",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-report-world-juniors-stats-dec-5-2026",
+"w": 1
+},
+{
 "d": "2026-11-24",
 "k": [],
 "s": "Flames Nation (CGY)",
@@ -4394,6 +4480,30 @@
 "w": 2
 },
 {
+"d": "2026-12-05",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs lineup news: Gavin McKenna game-time decision vs. Hurricanes, Anthony Stolarz starts",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-gavin-mckenna-game-time-decision-carolina-hurricanes-anthony-stolarz-starts",
+"w": 2
+},
+{
+"d": "2026-12-05",
+"k": [],
+"s": "Sportsnet",
+"t": "Maple Leafs’ McCabe on McKenna: ‘Fun watching his confidence grow’",
+"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-mccabe-on-mckenna-fun-watching-his-confidence-grow/",
+"w": 2
+},
+{
+"d": "2026-12-05",
+"k": [],
+"s": "Sportsnet",
+"t": "Maple Leafs’ Gavin McKenna a game-time decision against Hurricanes",
+"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-gavin-mckenna-a-game-time-decision-against-hurricanes/",
+"w": 2
+},
+{
 "d": "2026-12-04",
 "k": [],
 "s": "Sportsnet",
@@ -4456,30 +4566,6 @@
 "t": "Patience is important for Gavin McKenna’s development",
 "u": "https://www.dailyfaceoff.com/news/gavin-mckenna-toronto-maple-leafs-rookie-development-ice-time-hiller",
 "w": 2
-},
-{
-"d": "2026-12-01",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Jim Hiller finally has some nice things to say about Gavin McKenna",
-"u": "https://editorinleaf.com/jim-hiller-finally-has-some-nice-things-to-say-about-gavin-mckenna?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-01",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Gavin McKenna delivers another superstar moment for the Maple Leafs",
-"u": "https://editorinleaf.com/gavin-mckenna-delivers-another-superstar-moment-for-the-maple-leafs?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-01",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Leafs’ Jim Hiller on Gavin McKenna’s performance vs. Flyers: ‘As complete a game as he’s played all year’",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-jim-hiller-gavin-mckenna-performance-philadelphia-flyers-as-complete-a-game-as-hes-played-all-year",
-"w": 2
 }
 ],
 "n8486072": [
@@ -4538,6 +4624,14 @@
 }
 ],
 "n8486085": [
+{
+"d": "2026-12-05",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Why draft day was a dark night for Ducks prospect Mathis Preston",
+"u": "https://www.dailyfaceoff.com/news/mathis-preston-interview-nhl-draft-fall-anaheim-ducks-world-juniors",
+"w": 2
+},
 {
 "d": "2026-12-01",
 "k": [],
@@ -4839,7 +4933,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -4860,7 +4954,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -5021,42 +5115,42 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "8 new matches",
+"note": "7 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "4 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -5070,7 +5164,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -5084,7 +5178,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -5098,7 +5192,7 @@
 {
 "n": 10,
 "name": "NHL Rumors",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.nhlrumors.com/feed/"
 },
@@ -5133,7 +5227,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },

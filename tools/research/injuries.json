@@ -18,24 +18,12 @@
    "name": "Roger McQueen",
    "team": "ANA",
    "status": "DTD",
-   "injury": "illness",
+   "injury": "",
    "ret": "",
-   "detail": "McQueen (illness) returned to Anaheim's morning skate on Friday.",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
    "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/anaheim-ducks/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "David Pastrnak",
-   "team": "BOS",
-   "status": "DTD",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Pastrnak (lower-body) is hopeful to return vs. Detroit on Saturday.",
-   "date": "2026-12-04",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "holdout": false
   },
   {
@@ -129,18 +117,6 @@
    "injury": "upper-body",
    "ret": "Day-to-day",
    "detail": "Garland (upper-body) is considered day-to-day and will travel on Columbus' road trip.",
-   "date": "2026-12-02",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/columbus-blue-jackets/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Denton Mateychuk",
-   "team": "CBJ",
-   "status": "OUT",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Mateychuk (upper-body) will remain out on Thursday but will travel with Columbus on their upcoming road trip.",
    "date": "2026-12-02",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/columbus-blue-jackets/line-combinations",
@@ -250,18 +226,6 @@
    "ret": "",
    "detail": "Manson (ankle) has been placed on LTIR.",
    "date": "2026-11-09",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Mackenzie Blackwood",
-   "team": "COL",
-   "status": "Game-time decision",
-   "injury": "",
-   "ret": "",
-   "detail": "Blackwood is dealing with a lower-body injury ahead of Colorado's game vs. Detroit on Thursday.",
-   "date": "2026-12-03",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
    "holdout": false
@@ -462,10 +426,10 @@
    "name": "Zach Hyman",
    "team": "EDM",
    "status": "DTD",
-   "injury": "migraine",
+   "injury": "concussion",
    "ret": "",
-   "detail": "Hyman (migraine) is out indefinitely.",
-   "date": "2026-11-30",
+   "detail": "Hyman (concussion) has been placed on IR.",
+   "date": "2026-12-05",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/edmonton-oilers/line-combinations",
    "holdout": false
@@ -600,30 +564,6 @@
    "date": "2026-11-17",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Jack Drury",
-   "team": "NSH",
-   "status": "DTD",
-   "injury": "undisclosed",
-   "ret": "",
-   "detail": "Drury (undisclosed) missed Nashville's practice on Friday.",
-   "date": "2026-12-04",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Ross Colton",
-   "team": "NSH",
-   "status": "DTD",
-   "injury": "undisclosed",
-   "ret": "",
-   "detail": "Colton (undisclosed) missed Nashville's practice on Friday.",
-   "date": "2026-12-04",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "holdout": false
   },
   {
@@ -956,8 +896,8 @@
    "status": "DTD",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Hagel (lower-body) will remain out in Montreal on Wednesday.",
-   "date": "2026-12-02",
+   "detail": "Hagel (lower-body) has been placed on IR.",
+   "date": "2026-12-05",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "holdout": false
@@ -1011,6 +951,18 @@
    "holdout": false
   },
   {
+   "name": "Sam O'Reilly",
+   "team": "TBL",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "O'Reilly (undisclosed) is expected to be out in Ottawa on Saturday.",
+   "date": "2026-12-05",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Victor Hedman",
    "team": "TBL",
    "status": "IR",
@@ -1052,8 +1004,8 @@
    "status": "DTD",
    "injury": "maintenance",
    "ret": "",
-   "detail": "McKenna (maintenance) missed practice on Friday.",
-   "date": "2026-12-04",
+   "detail": "McKenna (maintenance) will be a game-time decision vs. Carolina on Saturday.",
+   "date": "2026-12-05",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
