@@ -1452,5 +1452,31 @@
 "to": "BULLIES",
 "ct": "FA",
 "sal": 1000000
+},
+{
+"d": "2026-12-06",
+"id": "023wa",
+"type": "drop",
+"from": "mcianfra",
+"ct": "FA",
+"sal": 1000000,
+"n": "Spurgeon, Jared"
+},
+{
+"d": "2026-12-06",
+"id": "05r50",
+"type": "drop",
+"from": "SPG",
+"ct": "FA",
+"sal": 1000000,
+"n": "Samoskevich, Mackie"
+},
+{
+"d": "2026-12-06",
+"id": "05tau",
+"type": "add",
+"to": "SPG",
+"ct": "FA",
+"sal": 1000000
 }
 ]

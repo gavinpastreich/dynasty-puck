@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-06T14:28+00:00",
+"fetched": "2026-12-06T18:46+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -384,6 +384,16 @@
 "s": "Draft Prospects Hockey",
 "t": "2027 NHL Draft Prospect Report – Michal Hartl (C)",
 "u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-michal-hartl-c",
+"w": 2
+}
+],
+"d27:milansundstrom": [
+{
+"d": "2026-12-06",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Milan Sundstrom could use World Juniors to boost 2027 NHL Draft stock",
+"u": "https://www.dailyfaceoff.com/news/milan-sundstrom-2027-nhl-draft-rankings-top-prospects-world-juniors-sweden-steven-ellis",
 "w": 2
 }
 ],
@@ -1530,6 +1540,14 @@
 }
 ],
 "n8483703": [
+{
+"d": "2026-12-06",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Sergei Murashov: Facing Sharks",
+"u": "https://www.rotowire.com//hockey/player/sergei-murashov-7267",
+"w": 2
+},
 {
 "d": "2026-11-27",
 "k": [],
@@ -3190,6 +3208,14 @@
 "w": 2
 },
 {
+"d": "2026-11-28",
+"k": [],
+"s": "McKeen's Hockey",
+"t": "NHL: CULLEN – 20 FANTASY POINTS – The Habs land Dylan Larkin plus Trevor Connelly, Ryan Leonard, Jiri Kulich, Connor Brown, and so much more!",
+"u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-habs-land-dylan-larkin-trevor-connelly-ryan-leonard-jiri-kulich-connor-brown-more/",
+"w": 2
+},
+{
 "d": "2026-11-25",
 "k": [],
 "s": "The Hockey News",
@@ -3279,6 +3305,14 @@
 }
 ],
 "n8484859": [
+{
+"d": "2026-12-06",
+"k": [],
+"s": "McKeen's Hockey",
+"t": "NHL: CULLEN – 20 FANTASY POINTS – Stian Solberg makes an immediate impact in Anaheim plus Ben Kindel, Matty Beniers, Matthew Knies, Zach Benson, Morgan Barron, and so much more!",
+"u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-stian-solberg-impact-anaheim-ben-kindel-matty-beniers-matthew-knies-zach-benson-morgan-barron-more/",
+"w": 2
+},
 {
 "d": "2026-12-03",
 "k": [],
@@ -4162,6 +4196,14 @@
 ],
 "n8486024": [
 {
+"d": "2026-12-06",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Why Maple Leafs’ Alexander Bilecki should claim the last spot on Canada’s World Juniors team",
+"u": "https://theleafsnation.com/news/why-maple-leafs-alexander-bilecki-should-claim-canada-world-juniors-team",
+"w": 2
+},
+{
 "d": "2026-12-04",
 "k": [
 "contract"
@@ -4819,6 +4861,16 @@
 "w": 2
 }
 ],
+"n8486105": [
+{
+"d": "2026-12-06",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Future Flames: Tobias Trejbal Looks to Prove Early Draft Selection",
+"u": "https://thehockeywriters.com/future-flames-tobias-trejbal-looks-to-prove-early-draft-selection/",
+"w": 2
+}
+],
 "n8486112": [
 {
 "d": "2026-11-11",
@@ -4991,14 +5043,14 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
 {
-"n": 0,
+"n": 10,
 "name": "McKeen's Hockey",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.mckeenshockey.com/feed/"
 },
@@ -5012,7 +5064,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -5187,7 +5239,7 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "2 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -5201,14 +5253,14 @@
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -5222,7 +5274,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -5243,7 +5295,7 @@
 {
 "n": 10,
 "name": "Dobber Hockey",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dobberhockey.com/feed/"
 },
@@ -5269,9 +5321,9 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 12,
+"n": 0,
 "name": "ESPN NHL",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.espn.com/espn/rss/nhl/news"
 },
@@ -5285,7 +5337,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
