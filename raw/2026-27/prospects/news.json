@@ -1,7 +1,15 @@
 {
-"fetched": "2026-12-06T18:46+00:00",
+"fetched": "2026-12-07T17:03+00:00",
 "items": {
 "d27:alexisjoseph": [
+{
+"d": "2026-12-06",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Alexis Joseph boosted NHL Draft stock at CHL USA Prospects Challenge",
+"u": "https://www.dailyfaceoff.com/news/alexis-joseph-boosted-2027-nhl-draft-stock-chl-usa-prospects-challenge",
+"w": 2
+},
 {
 "d": "2026-11-30",
 "k": [],
@@ -305,6 +313,14 @@
 ],
 "d27:landondupont": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "Sportsnet",
+"t": "Landon DuPont, Maddox Schultz lead Canadian roster for world juniors",
+"u": "https://www.sportsnet.ca/world-juniors/article/landon-dupont-maddox-schultz-lead-canadian-roster-for-world-juniors/",
+"w": 2
+},
+{
 "d": "2026-11-23",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -468,6 +484,14 @@
 }
 ],
 "d28:maddoxschultz": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Sportsnet",
+"t": "Landon DuPont, Maddox Schultz lead Canadian roster for world juniors",
+"u": "https://www.sportsnet.ca/world-juniors/article/landon-dupont-maddox-schultz-lead-canadian-roster-for-world-juniors/",
+"w": 2
+},
 {
 "d": "2026-12-05",
 "k": [
@@ -927,16 +951,6 @@
 "t": "Chris Kreider out 6-8 weeks with lower body injury",
 "u": "https://www.habseyesontheprize.com/chris-kreider-out-6-8-weeks-with-lower-body-injury-montreal-canadiens-habs/",
 "w": 1
-},
-{
-"d": "2026-10-22",
-"k": [
-"call-up"
-],
-"s": "NHL.com (team site)",
-"t": "Owen Beck recalled from Laval Rocket",
-"u": "https://www.nhl.com/news/owen-beck-recalled-from-laval-rocket-oct-22-2026",
-"w": 2
 }
 ],
 "n8483428": [
@@ -964,6 +978,24 @@
 }
 ],
 "n8483430": [
+{
+"d": "2026-12-06",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Capitals Assign Ryan Chesley And Clay Stevenson To AHL",
+"u": "https://www.prohockeyrumors.com/2026/12/capitals-assign-ryan-chesley-and-clay-stevenson-to-ahl.html",
+"w": 2
+},
+{
+"d": "2026-12-06",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals send defenseman Ryan Chesley and goaltender Clay Stevenson back to AHL’s Hershey Bears",
+"u": "https://russianmachineneverbreaks.com/2026/12/06/capitals-send-ryan-chesley-clay-stevenson-ahl-hershey-bears/",
+"w": 2
+},
 {
 "d": "2026-12-04",
 "k": [
@@ -1093,6 +1125,14 @@
 ],
 "n8483456": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "Sportsnet",
+"t": "Golden Boy Jack Hughes putting it all together for playoff-hungry Devils",
+"u": "https://www.sportsnet.ca/nhl/article/golden-boy-jack-hughes-putting-it-all-together-for-playoff-hungry-devils/",
+"w": 2
+},
+{
 "d": "2026-12-01",
 "k": [
 "honor"
@@ -1130,6 +1170,14 @@
 }
 ],
 "n8483476": [
+{
+"d": "2026-12-06",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "3 Canucks Stars of the Week: Jonathan Lekkerimäki has a 3-goal week",
+"u": "https://canucksarmy.com/news/3-vancouver-canucks-stars-week-jonathan-lekkerimaki-3-goal-week",
+"w": 2
+},
 {
 "d": "2026-12-04",
 "k": [],
@@ -1739,6 +1787,16 @@
 ],
 "n8484158": [
 {
+"d": "2026-12-07",
+"k": [
+"trade"
+],
+"s": "Editor in Leaf (TOR)",
+"t": "Easton Cowan trade rumours aren’t going away anytime soon",
+"u": "https://editorinleaf.com/easton-cowan-trade-rumours-aren-t-going-away-anytime-soon?utm_source=RSS",
+"w": 2
+},
+{
 "d": "2026-12-05",
 "k": [],
 "s": "Sportsnet",
@@ -1816,6 +1874,14 @@
 }
 ],
 "n8484159": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Andrew Cristall scores fifth goal in last six games as Hershey Bears defeat Lehigh Valley Phantoms 4-2",
+"u": "https://russianmachineneverbreaks.com/2026/12/06/andrew-cristall-five-goals-six-games-hershey-bears-lehigh-valley-phantoms/",
+"w": 2
+},
 {
 "d": "2026-12-06",
 "k": [
@@ -2852,6 +2918,14 @@
 ],
 "n8484794": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "NHL.com",
+"t": "Rookie Watch: Hutson, Hughes trending up with Capitals, Avalanche",
+"u": "https://www.nhl.com/news/rookie-watch-cole-hutson-tj-hughes-trending-up-with-washington-colorado",
+"w": 1
+},
+{
 "d": "2026-11-05",
 "k": [],
 "s": "NHL.com (team site)",
@@ -2891,6 +2965,44 @@
 }
 ],
 "n8484798": [
+{
+"d": "2026-12-07",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "Canucks place Zeev Buium on injured reserve",
+"u": "https://www.dailyfaceoff.com/news/vancouver-canucks-place-zeev-buium-on-injured-reserve-call-up-braeden-cootes",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [
+"injury"
+],
+"s": "Pro Hockey Rumors",
+"t": "Canucks Recall Braeden Cootes, Place Zeev Buium On IR",
+"u": "https://www.prohockeyrumors.com/2026/12/canucks-recall-braeden-cootes-place-zeev-buium-on-ir.html",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [
+"injury"
+],
+"s": "Sportsnet",
+"t": "Canucks call up star prospect Braeden Cootes, place Zeev Buium on IR",
+"u": "https://www.sportsnet.ca/nhl/article/canucks-call-up-star-prospect-braeden-cootes-place-zeev-buium-on-ir/",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks call up Braeden Cootes from AHL Abbotsford",
+"u": "https://canucksarmy.com/news/vancouver-canucks-call-up-braeden-cootes-ahl-abbotsford",
+"w": 1
+},
 {
 "d": "2026-12-03",
 "k": [
@@ -3266,6 +3378,14 @@
 ],
 "n8484805": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Ben Danford returns, Noah Chadwick records three points in Toronto Marlies’ road victory over Syracuse",
+"u": "https://mapleleafshotstove.com/2026/12/07/ben-danford-returns-noah-chadwick-records-three-points-in-toronto-marlies-road-victory-over-syracuse/",
+"w": 2
+},
+{
 "d": "2026-11-10",
 "k": [
 "injury"
@@ -3368,6 +3488,14 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "NHL.com",
+"t": "Rookie Watch: Hutson, Hughes trending up with Capitals, Avalanche",
+"u": "https://www.nhl.com/news/rookie-watch-cole-hutson-tj-hughes-trending-up-with-washington-colorado",
+"w": 2
+},
+{
 "d": "2026-12-06",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -3381,6 +3509,14 @@
 "s": "Dobber Hockey",
 "t": "Ramblings: Ullmark Shuts Out Bolts, Cole Hutson Impresses in Blowout, Ovechkin Scores! (Dec 6)",
 "u": "https://dobberhockey.com/2026/12/06/ramblings-ullmark-shuts-out-bolts-cole-hutson-impresses-in-blowout-ovechkin-scores-dec-6/",
+"w": 2
+},
+{
+"d": "2026-12-06",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "All the crazy things the Capitals and Cole Hutson accomplished in their 10-3 road win over the Flames",
+"u": "https://russianmachineneverbreaks.com/2026/12/06/capitals-cole-hutson-historic-accomplishments-10-3-win-calgary-flames/",
 "w": 2
 },
 {
@@ -3445,22 +3581,6 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Cole Hutson misses Capitals practice after briefly being forced out of game against Sabres",
 "u": "https://russianmachineneverbreaks.com/2026/11/20/cole-hutson-misses-capitals-practice-sabres-injury/",
-"w": 2
-},
-{
-"d": "2026-11-19",
-"k": [],
-"s": "Daily Faceoff",
-"t": "Cole Hutson has surprisingly emerged as one of the top rookies",
-"u": "https://www.dailyfaceoff.com/news/washington-capitals-cole-hutson-surprisingly-emerged-top-nhl-rookies-calder-trophy",
-"w": 2
-},
-{
-"d": "2026-11-15",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson now leads all NHL rookies in scoring after registering three assists against Devils",
-"u": "https://russianmachineneverbreaks.com/2026/11/15/cole-hutson-leads-all-nhl-rookies-scoring-three-assists-capitals-devils/",
 "w": 2
 }
 ],
@@ -3634,6 +3754,16 @@
 ],
 "n8485371": [
 {
+"d": "2026-12-07",
+"k": [
+"honor"
+],
+"s": "Flames Nation (CGY)",
+"t": "Flames prospects Cole Reschny and Carson Carels named to Canada’s World Junior roster",
+"u": "https://flamesnation.ca/news/calgary-flames-prospects-cole-reschny-carson-carels-canada-world-juniors",
+"w": 2
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -3679,6 +3809,48 @@
 }
 ],
 "n8485385": [
+{
+"d": "2026-12-07",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Canucks Recall Braeden Cootes, Place Zeev Buium On IR",
+"u": "https://www.prohockeyrumors.com/2026/12/canucks-recall-braeden-cootes-place-zeev-buium-on-ir.html",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Vancouver Canucks call up World Juniors-bound Braeden Cootes",
+"u": "https://dailyhive.com/offside/canucks-call-up-braeden-cootes",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks call up Braeden Cootes from AHL Abbotsford",
+"u": "https://canucksarmy.com/news/vancouver-canucks-call-up-braeden-cootes-ahl-abbotsford",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Sportsnet",
+"t": "Canucks call up star prospect Braeden Cootes, place Zeev Buium on IR",
+"u": "https://www.sportsnet.ca/nhl/article/canucks-call-up-star-prospect-braeden-cootes-place-zeev-buium-on-ir/",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Canucks place Zeev Buium on injured reserve",
+"u": "https://www.dailyfaceoff.com/news/vancouver-canucks-place-zeev-buium-on-injured-reserve-call-up-braeden-cootes",
+"w": 1
+},
 {
 "d": "2026-12-04",
 "k": [],
@@ -3737,14 +3909,6 @@
 "s": "Daily Hive Offside (VAN)",
 "t": "These four Canucks prospects are projected to play at World Juniors",
 "u": "https://dailyhive.com/offside/four-canucks-prospects-projected-world-junior",
-"w": 1
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "4 Vancouver Canucks prospects who are heating up right now",
-"u": "https://dailyhive.com/offside/canucks-prospects-heating-up",
 "w": 1
 }
 ],
@@ -4021,14 +4185,6 @@
 "s": "NHL.com",
 "t": "Kindel practices with Penguins, wants to ‘move forward’ following health scare",
 "u": "https://www.nhl.com/news/ben-kindel-practices-with-penguins-after-health-scare",
-"w": 2
-},
-{
-"d": "2026-10-22",
-"k": [],
-"s": "NHL.com",
-"t": "Kindel could resume practicing with Penguins next week after episode on team plane",
-"u": "https://www.nhl.com/news/pittsburgh-penguins-ben-kindel-status-update-october-22-2026",
 "w": 2
 }
 ],
@@ -4314,6 +4470,16 @@
 ],
 "n8486029": [
 {
+"d": "2026-12-07",
+"k": [
+"honor"
+],
+"s": "Flames Nation (CGY)",
+"t": "Flames prospects Cole Reschny and Carson Carels named to Canada’s World Junior roster",
+"u": "https://flamesnation.ca/news/calgary-flames-prospects-cole-reschny-carson-carels-canada-world-juniors",
+"w": 2
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -4482,6 +4648,22 @@
 ],
 "n8486065": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Canada World Juniors Notes: Malhotra, Martin, Schultz",
+"u": "https://www.prohockeyrumors.com/2026/12/canada-world-juniors-notes-malhotra-martin-schultz.html",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Vancouver Canucks call up World Juniors-bound Braeden Cootes",
+"u": "https://dailyhive.com/offside/canucks-call-up-braeden-cootes",
+"w": 1
+},
+{
 "d": "2026-12-05",
 "k": [],
 "s": "Canucks Army (VAN)",
@@ -4568,6 +4750,22 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "NHL.com",
+"t": "Gavin McKenna Watch: No. 1 questionable when Maple Leafs visit Stars",
+"u": "https://www.nhl.com/news/gavin-mckenna-watch-1st-pick-questionable-when-toronto-maple-leafs-visit-dallas-stars",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Leafs lineup news: Gavin McKenna participates in practice, Jake McCabe, Oliver Ekman-Larsson receive maintenance",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-gavin-mckenna-participates-practice-jake-mccabe-oliver-ekman-larsson-maintenance",
+"w": 2
+},
+{
 "d": "2026-12-06",
 "k": [
 "injury"
@@ -4651,22 +4849,6 @@
 "s": "Pension Plan Puppets (TOR)",
 "t": "Friday's FTB: Is Gavin McKenna carrying the team?",
 "u": "https://www.pensionplanpuppets.com/fridays-ftb-is-gavin-mckenna-carrying-the-team/",
-"w": 2
-},
-{
-"d": "2026-12-04",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs lineup news: Gavin McKenna receives maintenance day",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-gavin-mckenna-maintenance-day",
-"w": 2
-},
-{
-"d": "2026-12-04",
-"k": [],
-"s": "Sportsnet",
-"t": "Maple Leafs’ Gavin McKenna absent from practice",
-"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-gavin-mckenna-absent-from-practice/",
 "w": 2
 }
 ],
@@ -4883,6 +5065,14 @@
 ],
 "n8486171": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "NHL.com",
+"t": "Rookie Watch: Hutson, Hughes trending up with Capitals, Avalanche",
+"u": "https://www.nhl.com/news/rookie-watch-cole-hutson-tj-hughes-trending-up-with-washington-colorado",
+"w": 2
+},
+{
 "d": "2026-12-01",
 "k": [],
 "s": "The Hockey Writers",
@@ -4942,6 +5132,14 @@
 }
 ],
 "n8486294": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Flames prospect Bode Laylin scores teddy bear goal in final Hitmen Teddy Bear Toss in Saddledome",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-bode-laylin-hitmen-teddy-bear-toss-saddledome",
+"w": 2
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -5006,7 +5204,7 @@
 },
 "sources": [
 {
-"n": 66,
+"n": 70,
 "name": "NHL.com stories by player",
 "note": "493 players asked",
 "ok": true,
@@ -5029,28 +5227,28 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
 {
 "n": 10,
 "name": "McKeen's Hockey",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.mckeenshockey.com/feed/"
 },
@@ -5064,7 +5262,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -5076,24 +5274,24 @@
 "url": "https://www.fantraxhq.com/feed/"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Broad Street Hockey (PHI)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Second City Hockey (CHI)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.secondcityhockey.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
 {
@@ -5104,17 +5302,17 @@
 "url": "https://www.pensburgh.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Arctic Ice Hockey (WPG)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.arcticicehockey.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Fear the Fin (SJS)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.fearthefin.com/rss/index.xml"
 },
 {
@@ -5132,17 +5330,17 @@
 "url": "https://www.milehighhockey.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Defending Big D (DAL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.defendingbigd.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Winging It in Motown (DET)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.wingingitinmotown.com/rss/index.xml"
 },
 {
@@ -5167,52 +5365,52 @@
 "url": "https://www.canescountry.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Raw Charge (TBL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.rawcharge.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Litter Box Cats (FLA)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.litterboxcats.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Die by the Blade (BUF)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.diebytheblade.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "On the Forecheck (NSH)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.ontheforecheck.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Knights on Ice (VGK)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.knightsonice.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "Davy Jones Locker Room (SEA)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
 {
-"n": 10,
+"n": 0,
 "name": "The Cannon (CBJ)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.jacketscannon.com/rss/index.xml"
 },
 {
@@ -5239,28 +5437,28 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "3 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -5274,7 +5472,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -5288,7 +5486,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -5337,7 +5535,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
