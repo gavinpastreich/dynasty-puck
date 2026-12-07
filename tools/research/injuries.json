@@ -15,6 +15,18 @@
    "holdout": false
   },
   {
+   "name": "David Pastrnak",
+   "team": "BOS",
+   "status": "Game-time decision",
+   "injury": "maintenance",
+   "ret": "",
+   "detail": "Pastrnak (maintenance) missed practice on Monday but is expected to play vs. Florida on Tuesday.",
+   "date": "2026-12-07",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Elias Lindholm",
    "team": "BOS",
    "status": "IR",
@@ -111,18 +123,6 @@
    "holdout": false
   },
   {
-   "name": "Conor Garland",
-   "team": "CBJ",
-   "status": "DTD",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Garland (upper-body) has been activated off IR but is not expected to return vs. Nashville on Saturday.",
-   "date": "2026-12-05",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/columbus-blue-jackets/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Mathieu Olivier",
    "team": "CBJ",
    "status": "IR",
@@ -132,6 +132,18 @@
    "date": "2026-11-26",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/columbus-blue-jackets/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Brayden Pachal",
+   "team": "CGY",
+   "status": "DTD",
+   "injury": "illness",
+   "ret": "",
+   "detail": "Pachal (illness) missed practice on Monday.",
+   "date": "2026-12-07",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/calgary-flames/line-combinations",
    "holdout": false
   },
   {
@@ -195,25 +207,13 @@
    "holdout": false
   },
   {
-   "name": "Kevin Korchinski",
-   "team": "CHI",
-   "status": "DTD",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Korchinski (upper-body) has been placed on IR retroactive to December 4th.",
-   "date": "2026-12-07",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Patrick Kane",
    "team": "CHI",
    "status": "OUT",
    "injury": "lower-body",
-   "ret": "Day-to-day",
-   "detail": "Kane (lower-body) remains day-to-day; will not play on Sunday.",
-   "date": "2026-12-06",
+   "ret": "",
+   "detail": "Kane (lower-body) will not travel on Chicago's upcoming road trip.",
+   "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "holdout": false
@@ -307,9 +307,9 @@
    "team": "DAL",
    "status": "IR",
    "injury": "lower-body",
-   "ret": "Week-to-week",
-   "detail": "Faksa (lower-body) is out week-to-week.",
-   "date": "2026-12-02",
+   "ret": "Months",
+   "detail": "Faksa (lower-body) is considered month-to-month.",
+   "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -345,7 +345,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-05",
+   "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -357,7 +357,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-05",
+   "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -368,8 +368,8 @@
    "status": "DTD",
    "injury": "upper-body",
    "ret": "",
-   "detail": "Wallinder (upper-body) is a possibility to return in Boston on Saturday.",
-   "date": "2026-12-04",
+   "detail": "Wallinder (upper-body) is cleared to return vs. New Jersey on Wednesday.",
+   "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -668,7 +668,7 @@
    "status": "Game-time decision",
    "injury": "upper-body",
    "ret": "",
-   "detail": "Fox (upper-body) is expected to return vs. New Jersey on Monday.",
+   "detail": "Fox (upper-body) is on the ice for warmups and expected to play vs. the Devils.",
    "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
@@ -786,10 +786,10 @@
    "name": "Dan Vladar",
    "team": "PHI",
    "status": "IR",
-   "injury": "undisclosed",
+   "injury": "lower-body",
    "ret": "",
-   "detail": "Vladar (undisclosed) has been placed on IR retroactive to December 4th.",
-   "date": "2026-12-05",
+   "detail": "Vladar (lower-body) is out for the next 3-4 weeks.",
+   "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
    "holdout": false
@@ -1241,7 +1241,7 @@
   {
    "name": "Filip Chytil",
    "team": "VAN",
-   "status": "DTD",
+   "status": "IR",
    "injury": "",
    "ret": "",
    "detail": "Chytil is out indefinitely with an upper-body injury.",
@@ -1277,7 +1277,7 @@
   {
    "name": "Zeev Buium",
    "team": "VAN",
-   "status": "DTD",
+   "status": "IR",
    "injury": "lower-body",
    "ret": "",
    "detail": "Buium (lower-body) has been placed on IR retroactive to November 30th.",
@@ -1316,8 +1316,8 @@
    "status": "IR",
    "injury": "undisclosed",
    "ret": "Months",
-   "detail": "Hanifin (undisclosed) returned to practice in a non-contact jersey on Thursday.",
-   "date": "2026-12-03",
+   "detail": "Hanifin (undisclosed) is expected to return vs. Montreal on Tuesday.",
+   "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "holdout": false
@@ -1378,18 +1378,6 @@
    "ret": "",
    "detail": "Kyrou (upper-body) has been placed on IR.",
    "date": "2026-11-27",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Rasmus Sandin",
-   "team": "WSH",
-   "status": "IR",
-   "injury": "ACL Surgery",
-   "ret": "",
-   "detail": "Sandin (ACL Surgery) returned to practice in a full-contact jersey on Tuesday.",
-   "date": "2026-11-24",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
    "holdout": false

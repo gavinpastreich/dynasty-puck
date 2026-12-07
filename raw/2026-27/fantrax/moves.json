@@ -1519,5 +1519,39 @@
 "to": "mertin",
 "ct": "FA",
 "sal": 1000000
+},
+{
+"d": "2026-12-07",
+"id": "02npl",
+"type": "add",
+"to": "nebsnave",
+"ct": "FA",
+"sal": 1000000
+},
+{
+"d": "2026-12-07",
+"id": "02oak",
+"type": "add",
+"to": "nebsnave",
+"ct": "FA",
+"sal": 1000000
+},
+{
+"d": "2026-12-07",
+"id": "03as6",
+"type": "drop",
+"from": "nebsnave",
+"ct": "BID",
+"sal": 2100000,
+"n": "McCann, Jared"
+},
+{
+"d": "2026-12-07",
+"id": "04zc8",
+"type": "drop",
+"from": "nebsnave",
+"ct": "FA",
+"sal": 1000000,
+"n": "Cooley, Devin"
 }
 ]

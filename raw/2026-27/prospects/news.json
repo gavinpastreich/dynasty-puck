@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-07T17:03+00:00",
+"fetched": "2026-12-07T23:50+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -184,6 +184,14 @@
 }
 ],
 "d27:dimazhilkin": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+},
 {
 "d": "2026-12-04",
 "k": [],
@@ -491,6 +499,14 @@
 "t": "Landon DuPont, Maddox Schultz lead Canadian roster for world juniors",
 "u": "https://www.sportsnet.ca/world-juniors/article/landon-dupont-maddox-schultz-lead-canadian-roster-for-world-juniors/",
 "w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
 },
 {
 "d": "2026-12-05",
@@ -1133,6 +1149,14 @@
 "w": 2
 },
 {
+"d": "2026-12-07",
+"k": [],
+"s": "Sportsnet",
+"t": "Brandon Montour, Jack Hughes, Cole Hutson named NHL’s three stars of week",
+"u": "https://www.sportsnet.ca/nhl/article/brandon-montour-jack-hughes-cole-hutson-named-nhls-three-stars-of-week/",
+"w": 2
+},
+{
 "d": "2026-12-01",
 "k": [
 "honor"
@@ -1559,6 +1583,16 @@
 "w": 2
 }
 ],
+"n8483669": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Blue Seat Blogs (NYR)",
+"t": "Adam Sykora could return this month for New York Rangers",
+"u": "https://blueseatblogs.com/2026/12/07/adam-sykora-could-return-ny-rangers/",
+"w": 2
+}
+],
 "n8483679": [
 {
 "d": "2026-11-08",
@@ -1627,6 +1661,16 @@
 "t": "Murashov shares exchange with Flames goaltender Devin Cooley",
 "u": "https://www.pensburgh.com/general/83010/murashov-shares-exchange-with-flames-goaltender-devin-cooley",
 "w": 2
+}
+],
+"n8484139": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Edmonton Oilers prospect beat the odds to make Canada’s World Juniors roster",
+"u": "https://dailyhive.com/offside/oilers-prospect-canada-world-junior-roster",
+"w": 1
 }
 ],
 "n8484142": [
@@ -1931,6 +1975,34 @@
 "w": 2
 }
 ],
+"n8484164": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "The AHL",
+"t": "Dvorský, Jiříček ‘need to get back to playing’ in Springfield",
+"u": "https://www.nytimes.com/athletic/7845289/2026/12/07/blues-dvorsky-jiricek-steen-springfield/?unlocked_article_code=1.WFE.txFC.uY8Iau17AIpF&source=user_shared_article&smid=ta-ios-share#new_tab&utm_source=rss&utm_medium=rss&utm_campaign=dvorsky-jiricek-need-to-get-back-to-playing-in-springfield",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "McKeen's Hockey",
+"t": "MCKEEN’S DYNASTY BATTLE: Dalibor Dvorsky vs. Jiri Kulich",
+"u": "https://www.mckeenshockey.com/nhl-blog/mckeens-dynasty-battle-dalibor-dvorsky-vs-jiri-kulich/",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Blues Recall Calle Rosen, Assign Dalibor Dvorsky And Adam Jiricek",
+"u": "https://www.prohockeyrumors.com/2026/12/blues-recall-calle-rosen-assign-dalibor-dvorsky-and-adam-jiricek.html",
+"w": 2
+}
+],
 "n8484170": [
 {
 "d": "2026-12-02",
@@ -2173,6 +2245,14 @@
 }
 ],
 "n8484205": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Islanders Prospect Report: Dec. 7, 2026",
+"u": "https://www.nhl.com/news/islanders-prospect-report-dec-7-2026",
+"w": 1
+},
 {
 "d": "2026-11-09",
 "k": [],
@@ -2890,6 +2970,16 @@
 ],
 "n8484790": [
 {
+"d": "2026-12-07",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Blues Recall Calle Rosen, Assign Dalibor Dvorsky And Adam Jiricek",
+"u": "https://www.prohockeyrumors.com/2026/12/blues-recall-calle-rosen-assign-dalibor-dvorsky-and-adam-jiricek.html",
+"w": 2
+},
+{
 "d": "2026-11-27",
 "k": [],
 "s": "Pro Hockey Rumors",
@@ -3496,6 +3586,24 @@
 "w": 2
 },
 {
+"d": "2026-12-07",
+"k": [
+"hot"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson named NHL’s Third Star of the Week after recording seven points in three games",
+"u": "https://russianmachineneverbreaks.com/2026/12/07/cole-hutson-nhl-third-star-of-the-week-seven-points-three-games-capitals/",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Sportsnet",
+"t": "Brandon Montour, Jack Hughes, Cole Hutson named NHL’s three stars of week",
+"u": "https://www.sportsnet.ca/nhl/article/brandon-montour-jack-hughes-cole-hutson-named-nhls-three-stars-of-week/",
+"w": 2
+},
+{
 "d": "2026-12-06",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -3565,22 +3673,6 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Cole Hutson scores two sensational highlight-reel goals in Capitals’ loss to Panthers: ‘He was spectacular tonight’",
 "u": "https://russianmachineneverbreaks.com/2026/11/27/cole-hutson-two-highlight-reel-goals-capitals-panthers/",
-"w": 2
-},
-{
-"d": "2026-11-28",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson on pace to shatter record for most goals by a rookie defenseman in NHL history",
-"u": "https://russianmachineneverbreaks.com/2026/11/28/cole-hutson-nhl-rookie-defenseman-goals-record-capitals/",
-"w": 2
-},
-{
-"d": "2026-11-20",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson misses Capitals practice after briefly being forced out of game against Sabres",
-"u": "https://russianmachineneverbreaks.com/2026/11/20/cole-hutson-misses-capitals-practice-sabres-injury/",
 "w": 2
 }
 ],
@@ -3659,6 +3751,35 @@
 }
 ],
 "n8484996": [
+{
+"d": "2026-12-07",
+"k": [
+"call-up"
+],
+"s": "Daily Faceoff",
+"t": "Ilya Nabokov to make NHL debut for Avalanche",
+"u": "https://www.dailyfaceoff.com/news/ilya-nabokov-goalie-nhl-debut-colorado-avalanche-rookie-news",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [
+"call-up",
+"hot"
+],
+"s": "Mile High Hockey (COL)",
+"t": "Recap: Nabokov earns first win in NHL debut as Colorado wins their eighth straight game",
+"u": "https://www.milehighhockey.com/colorado-avalanche-game-coverage/68396/recap-nabokov-earns-shutout-in-nhl-debut-as-colorado-wins-their-eighth-straight-game",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "NHL.com",
+"t": "Avalanche defeat Islanders in shootout for eighth straight victory",
+"u": "https://www.nhl.com/news/colorado-avalanche-new-york-islanders-game-recap-december-7-2026",
+"w": 1
+},
 {
 "d": "2026-12-05",
 "k": [
@@ -3764,6 +3885,14 @@
 "w": 2
 },
 {
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -3777,6 +3906,16 @@
 "s": "Daily Hive Offside (VAN)",
 "t": "These four Canucks prospects are projected to play at World Juniors",
 "u": "https://dailyhive.com/offside/four-canucks-prospects-projected-world-junior",
+"w": 1
+}
+],
+"n8485372": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
 "w": 1
 }
 ],
@@ -3846,69 +3985,81 @@
 {
 "d": "2026-12-07",
 "k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Cootes getting quality linemates for season debut with Canucks",
+"u": "https://dailyhive.com/offside/called-up-cootes-quality-linemates-canucks",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Scenes from morning skate: Cootes to centre Öhgren and Lekkerimäki in season debut vs. Capitals",
+"u": "https://canucksarmy.com/news/scenes-morning-skate-cootes-centre-ohgren-lekkerimaki-season-debut-washington-capitals",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [
+"call-up"
+],
+"s": "Canucks Army (VAN)",
+"t": "Ryan Johnson explains why the Canucks called up Braeden Cootes to the NHL",
+"u": "https://canucksarmy.com/news/vancouver-canucks-gm-ryan-johnson-explains-why-called-up-braeden-cootes-nhl",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [
+"honor"
+],
+"s": "Canucks Army (VAN)",
+"t": "Canucks prospects Malhotra and Cootes named to Team Canada’s 2027 World Juniors roster",
+"u": "https://canucksarmy.com/news/vancouver-canucks-prospects-caleb-malhotra-braeden-cootes-team-canada-2027-world-juniors-roster",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [
+"call-up"
+],
+"s": "Sportsnet",
+"t": "Christmas comes early for Canucks’ Cootes with call-up, world juniors roster",
+"u": "https://www.sportsnet.ca/nhl/article/christmas-comes-early-for-canucks-cootes-with-call-up-world-juniors-roster/",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
 "s": "Daily Faceoff",
 "t": "Canucks place Zeev Buium on injured reserve",
 "u": "https://www.dailyfaceoff.com/news/vancouver-canucks-place-zeev-buium-on-injured-reserve-call-up-braeden-cootes",
 "w": 1
 },
 {
-"d": "2026-12-04",
+"d": "2026-12-07",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
-"t": "Canucks should keep Cootes far away from Vancouver this season",
-"u": "https://dailyhive.com/offside/canucks-keep-cootes-away-from-vancouver-season",
-"w": 2
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
 },
 {
-"d": "2026-12-01",
+"d": "2026-12-07",
 "k": [],
 "s": "Canucks Army (VAN)",
-"t": "Canucks: Why Dave Hall thinks Braeden Cootes is NHL ready right now",
-"u": "https://canucksarmy.com/news/why-dave-hall-vancouver-canucks-braeden-cootes-nhl-ready",
-"w": 2
-},
-{
-"d": "2026-11-30",
-"k": [
-"injury"
+"t": "Canucks injury update: Buium out until new year, DeBrusk day-to-day, Pettersson progressing, and more",
+"u": "https://canucksarmy.com/news/vancouver-canucks-injury-updates-buium-out-new-year-debrusk-day-day-pettersson-progressing-more",
+"w": 1
+}
 ],
-"s": "Daily Hive Offside (VAN)",
-"t": "Canucks prospect Cootes dominated in his return from injury",
-"u": "https://dailyhive.com/offside/canucks-prospect-cootes-dominated-return",
-"w": 2
-},
+"n8485387": [
 {
-"d": "2026-11-30",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "Braeden Cootes tallies four points in return to Abbotsford Canucks’ lineup",
-"u": "https://canucksarmy.com/news/vancouver-canucks-news-prospect-braeden-cootes-four-points-return-abbotsford-lineup",
-"w": 2
-},
-{
-"d": "2026-11-23",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "Why Canucks management are prioritizing World Juniors for Braeden Cootes",
-"u": "https://canucksarmy.com/news/why-vancouver-canucks-management-prioritizing-world-juniors-braeden-cootes",
-"w": 2
-},
-{
-"d": "2026-11-21",
-"k": [
-"injury"
-],
-"s": "Daily Faceoff",
-"t": "Canucks GM says getting Braeden Cootes ready for 2027 World Juniors ‘a priority’ following injury",
-"u": "https://www.dailyfaceoff.com/news/vancouver-canucks-gm-ryan-johnson-injury-update-news-nhl-braeden-cootes-world-juniors-canada",
-"w": 2
-},
-{
-"d": "2026-11-18",
+"d": "2026-12-07",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
-"t": "These four Canucks prospects are projected to play at World Juniors",
-"u": "https://dailyhive.com/offside/four-canucks-prospects-projected-world-junior",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
 "w": 1
 }
 ],
@@ -3994,6 +4145,16 @@
 "w": 2
 }
 ],
+"n8485399": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+}
+],
 "n8485400": [
 {
 "d": "2026-12-05",
@@ -4076,6 +4237,16 @@
 "w": 2
 }
 ],
+"n8485405": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+}
+],
 "n8485406": [
 {
 "d": "2026-12-03",
@@ -4135,6 +4306,14 @@
 }
 ],
 "n8485409": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+},
 {
 "d": "2026-11-30",
 "k": [],
@@ -4480,6 +4659,14 @@
 "w": 2
 },
 {
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -4508,7 +4695,25 @@
 "w": 2
 }
 ],
+"n8486033": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+}
+],
 "n8486035": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Islanders Prospect Report: Dec. 7, 2026",
+"u": "https://www.nhl.com/news/islanders-prospect-report-dec-7-2026",
+"w": 1
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -4552,7 +4757,25 @@
 "w": 1
 }
 ],
+"n8486042": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Islanders Prospect Report: Dec. 7, 2026",
+"u": "https://www.nhl.com/news/islanders-prospect-report-dec-7-2026",
+"w": 1
+}
+],
 "n8486044": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+},
 {
 "d": "2026-11-24",
 "k": [],
@@ -4628,6 +4851,16 @@
 "w": 1
 }
 ],
+"n8486059": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+}
+],
 "n8486063": [
 {
 "d": "2026-11-14",
@@ -4657,10 +4890,28 @@
 },
 {
 "d": "2026-12-07",
+"k": [
+"honor"
+],
+"s": "Canucks Army (VAN)",
+"t": "Canucks prospects Malhotra and Cootes named to Team Canada’s 2027 World Juniors roster",
+"u": "https://canucksarmy.com/news/vancouver-canucks-prospects-caleb-malhotra-braeden-cootes-team-canada-2027-world-juniors-roster",
+"w": 2
+},
+{
+"d": "2026-12-07",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
 "t": "Vancouver Canucks call up World Juniors-bound Braeden Cootes",
 "u": "https://dailyhive.com/offside/canucks-call-up-braeden-cootes",
+"w": 1
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
 "w": 1
 },
 {
@@ -4730,22 +4981,6 @@
 "t": "Canucks prospect Connor Davis listed on Steven Ellis’s top-5 late-round steals from 2026 NHL Draft",
 "u": "https://canucksarmy.com/news/vancouver-canucks-prospect-connor-davis-listed-steven-ellis-top-5-late-round-steals-2026-nhl-entry-draft",
 "w": 1
-},
-{
-"d": "2026-11-18",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "These four Canucks prospects are projected to play at World Juniors",
-"u": "https://dailyhive.com/offside/four-canucks-prospects-projected-world-junior",
-"w": 1
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "4 Vancouver Canucks prospects who are heating up right now",
-"u": "https://dailyhive.com/offside/canucks-prospects-heating-up",
-"w": 1
 }
 ],
 "n8486067": [
@@ -4763,6 +4998,22 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Leafs lineup news: Gavin McKenna participates in practice, Jake McCabe, Oliver Ekman-Larsson receive maintenance",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-gavin-mckenna-participates-practice-jake-mccabe-oliver-ekman-larsson-maintenance",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Leafs’ Jim Hiller expands on how to create offence, Auston Matthews’ production, Gavin McKenna and more",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-jim-hiller-expands-how-to-create-offence-auston-matthews-production-gavin-mckenna-more",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Jim Hiller on whether McKenna feels pressure to prove he can take a hit: “The great thing about Gavin: I don’t think he feels like he has to prove anything”",
+"u": "https://mapleleafshotstove.com/2026/12/07/jim-hiller-on-whether-gavin-mckenna-feels-pressure-to-prove-he-can-take-a-hit/",
 "w": 2
 },
 {
@@ -4834,22 +5085,6 @@
 "t": "McKenna misses first game with upper-body injury as Maple Leafs lose in OT",
 "u": "https://www.espn.com/nhl/story/_/id/50699525/gavin-mckenna-misses-first-nhl-game-maple-leafs-fall",
 "w": 2
-},
-{
-"d": "2026-12-04",
-"k": [],
-"s": "Sportsnet",
-"t": "Maple Leafs’ McKenna, Marchenko show promising chemistry",
-"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-mckenna-marchenko-show-promising-chemistry/",
-"w": 2
-},
-{
-"d": "2026-12-04",
-"k": [],
-"s": "Pension Plan Puppets (TOR)",
-"t": "Friday's FTB: Is Gavin McKenna carrying the team?",
-"u": "https://www.pensionplanpuppets.com/fridays-ftb-is-gavin-mckenna-carrying-the-team/",
-"w": 2
 }
 ],
 "n8486072": [
@@ -4908,6 +5143,14 @@
 }
 ],
 "n8486085": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+},
 {
 "d": "2026-12-05",
 "k": [],
@@ -4999,6 +5242,14 @@
 ],
 "n8486089": [
 {
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Edmonton Oilers prospect beat the odds to make Canada’s World Juniors roster",
+"u": "https://dailyhive.com/offside/oilers-prospect-canada-world-junior-roster",
+"w": 1
+},
+{
 "d": "2026-12-04",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -5054,6 +5305,14 @@
 }
 ],
 "n8486112": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Team Canada’s 2027 World Juniors roster revealed",
+"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
+"w": 1
+},
 {
 "d": "2026-11-11",
 "k": [],
@@ -5204,7 +5463,7 @@
 },
 "sources": [
 {
-"n": 70,
+"n": 74,
 "name": "NHL.com stories by player",
 "note": "493 players asked",
 "ok": true,
@@ -5213,7 +5472,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -5241,14 +5500,14 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
 {
 "n": 10,
 "name": "McKeen's Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.mckeenshockey.com/feed/"
 },
@@ -5262,7 +5521,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "4 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -5325,7 +5584,7 @@
 {
 "n": 10,
 "name": "Mile High Hockey (COL)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.milehighhockey.com/rss/index.xml"
 },
@@ -5423,7 +5682,7 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "8 new matches",
+"note": "6 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -5444,21 +5703,21 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "2 new matches",
+"note": "19 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "3 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -5472,21 +5731,21 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
 {
 "n": 10,
 "name": "Blue Seat Blogs (NYR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://blueseatblogs.com/feed/"
 },
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "5 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
