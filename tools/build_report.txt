@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-08T16:43:26
+Dynasty Puck HQ build 2026-12-08T21:56:11
 Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
   > Jeremy Lauzon: FA -> ROO (Fantrax)
@@ -93,11 +93,11 @@ Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-08T16:43:26+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
+Fantrax sync (2026-12-08T21:56:13+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1307 players (625 rostered)
-NHL id match: {'index': 1182, 'search': 122, None: 3}; unmatched 3 (rostered: 0)
+NHL id match: {'index': 1181, 'search': 123, None: 3}; unmatched 3 (rostered: 0)
 Landing pages: 1248/1248
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
 Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for 772/772 matched skaters
@@ -155,7 +155,7 @@ Season to date (20262027): 890 players with games; rest-of-season projections bl
 Recent form 2026-11-24..2026-12-07: 748 players with games
 Scoreboard: week 11 2026-12-07..2026-12-07 + live 2026-12-08 (10 games, 0 in progress): ROO 6 skater GP, M.M 5 skater GP, mertin 3 skater GP, BHHC 2 skater GP …
 Weekly history: 10 finished weeks (9 frozen) in raw/2026-27/weekly
-Depth (Daily Faceoff, 2026-12-08): 1207 line/PP/goalie tags; injuries matched 115/115
+Depth (Daily Faceoff, 2026-12-08): 1207 line/PP/goalie tags; injuries matched 113/113
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
   ! pick 2027 R2 (SPG): trade replay says M.M, Fantrax says BULLIES (using Fantrax)

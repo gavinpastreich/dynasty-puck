@@ -1,6 +1,6 @@
 {
 "css": {},
-"fetched": "2026-12-08T16:45+00:00",
+"fetched": "2026-12-08T21:59+00:00",
 "latest": [
 {
 "dob": "2009-05",
@@ -24,45 +24,25 @@
 "wt": 190
 },
 {
-"dob": "2009-05",
-"ht": "6'4\"",
-"k": "nazarprivalov",
-"lg": "KHL",
+"dob": "2008-10",
+"ht": "5'11\"",
+"k": "dimazhilkin",
+"lg": "OHL",
 "ls": null,
-"n": "Nazar Privalov",
-"nat": "Russia",
-"pos": "RW/C",
+"n": "Dima Zhilkin",
+"nat": "Canada",
+"pos": "F",
 "rk": 2,
 "s": {
-"a": 1,
-"g": 2,
-"gp": 24,
-"nhle": 8.2,
-"pts": 3
+"a": 22,
+"g": 22,
+"gp": 27,
+"nhle": 43.2,
+"pts": 44
 },
-"slug": "nazar-privalov",
-"team": "CSKA Moskva",
-"wt": 227
-},
-{
-"dob": "2009-03",
-"ht": "6'0\"",
-"k": "sergeiskvortsov",
-"lg": "MHL",
-"ls": null,
-"n": "Sergei Skvortsov",
-"nat": "Russia",
-"pos": "LW",
-"rk": 3,
-"s": {
-"a": 6,
-"g": 4,
-"gp": 9,
-"pts": 10
-},
-"slug": "sergei-skvortsov",
-"team": "Chaika NN",
-"wt": 163
+"slug": "dima-zhilkin",
+"team": "Saginaw",
+"wt": 196
 },
 {
 "dob": "2009-03",
@@ -73,7 +53,7 @@
 "n": "Jonah Neuenschwander",
 "nat": "Switzerland",
 "pos": "F",
-"rk": 4,
+"rk": 3,
 "s": {
 "a": 6,
 "g": 5,
@@ -85,25 +65,45 @@
 "wt": 187
 },
 {
-"dob": "2008-10",
-"ht": "5'11\"",
-"k": "dimazhilkin",
-"lg": "OHL",
+"dob": "2009-05",
+"ht": "6'4\"",
+"k": "nazarprivalov",
+"lg": "KHL",
 "ls": null,
-"n": "Dima Zhilkin",
-"nat": "Canada",
-"pos": "RW",
+"n": "Nazar Privalov",
+"nat": "Russia",
+"pos": "RW/C",
+"rk": 4,
+"s": {
+"a": 1,
+"g": 2,
+"gp": 24,
+"nhle": 8.2,
+"pts": 3
+},
+"slug": "nazar-privalov",
+"team": "CSKA Moskva",
+"wt": 205
+},
+{
+"dob": "2009-03",
+"ht": "6'0\"",
+"k": "sergeiskvortsov",
+"lg": "MHL",
+"ls": null,
+"n": "Sergei Skvortsov",
+"nat": "Russia",
+"pos": "LW",
 "rk": 5,
 "s": {
-"a": 22,
-"g": 22,
-"gp": 27,
-"nhle": 43.2,
-"pts": 44
+"a": 6,
+"g": 4,
+"gp": 9,
+"pts": 10
 },
-"slug": "dima-zhilkin",
-"team": "Saginaw",
-"wt": 196
+"slug": "sergei-skvortsov",
+"team": "Chaika NN",
+"wt": 163
 },
 {
 "dob": "2009-04",
@@ -147,46 +147,25 @@
 "wt": 198
 },
 {
-"dob": "2009-06",
-"ht": "6'5\"",
-"k": "alexisjoseph",
-"lg": "QMJHL",
+"dob": "2008-12",
+"ht": "6'3\"",
+"k": "andreipustovoy",
+"lg": "KHL",
 "ls": null,
-"n": "Alexis Joseph",
-"nat": "Canada",
-"pos": "C",
+"n": "Andrei Pustovoy",
+"nat": "Russia",
+"pos": "RW/C",
 "rk": 8,
 "s": {
-"a": 18,
-"g": 13,
-"gp": 25,
-"nhle": 28.9,
-"pts": 31
+"a": 6,
+"g": 5,
+"gp": 31,
+"nhle": 23.4,
+"pts": 11
 },
-"slug": "alexis-joseph",
-"team": "Saint John",
-"wt": 203
-},
-{
-"dob": "2009-08",
-"ht": "5'11\"",
-"k": "brockengland",
-"lg": "WHL",
-"ls": null,
-"n": "Brock England",
-"nat": "Canada",
-"pos": "C",
-"rk": 9,
-"s": {
-"a": 12,
-"g": 10,
-"gp": 26,
-"nhle": 21.0,
-"pts": 22
-},
-"slug": "brock-england",
-"team": "Seattle",
-"wt": 174
+"slug": "andrei-pustovoy",
+"team": "Lokomotiv Yaroslavl",
+"wt": 201
 },
 {
 "dob": "2008-09",
@@ -197,7 +176,7 @@
 "n": "Sammy Nelson",
 "nat": "USA",
 "pos": "F",
-"rk": 10,
+"rk": 9,
 "s": {
 "a": 4,
 "g": 5,
@@ -208,6 +187,27 @@
 "slug": "sammy-nelson",
 "team": "Notre Dame",
 "wt": 192
+},
+{
+"dob": "2009-06",
+"ht": "6'5\"",
+"k": "alexisjoseph",
+"lg": "QMJHL",
+"ls": null,
+"n": "Alexis Joseph",
+"nat": "Canada",
+"pos": "C",
+"rk": 10,
+"s": {
+"a": 18,
+"g": 13,
+"gp": 25,
+"nhle": 28.9,
+"pts": 31
+},
+"slug": "alexis-joseph",
+"team": "Saint John",
+"wt": 209
 },
 {
 "dob": "2009-07",
@@ -231,46 +231,46 @@
 "wt": 168
 },
 {
-"dob": "2008-12",
-"ht": "6'3\"",
-"k": "andreipustovoy",
-"lg": "KHL",
+"dob": "2009-08",
+"ht": "5'11\"",
+"k": "brockengland",
+"lg": "WHL",
 "ls": null,
-"n": "Andrei Pustovoy",
-"nat": "Russia",
-"pos": "RW/C",
+"n": "Brock England",
+"nat": "Canada",
+"pos": "C",
 "rk": 12,
 "s": {
-"a": 6,
-"g": 5,
-"gp": 31,
-"nhle": 23.4,
-"pts": 11
+"a": 12,
+"g": 10,
+"gp": 26,
+"nhle": 21.0,
+"pts": 22
 },
-"slug": "andrei-pustovoy",
-"team": "Lokomotiv Yaroslavl",
-"wt": 201
+"slug": "brock-england",
+"team": "Seattle",
+"wt": 174
 },
 {
-"dob": "2009-03",
-"ht": "6'1\"",
-"k": "jaakkowycisk",
-"lg": "OHL",
+"dob": "2008-12",
+"ht": "5'10\"",
+"k": "bossemeijer",
+"lg": "SHL",
 "ls": null,
-"n": "Jaakko Wycisk",
-"nat": "Canada",
-"pos": "RW/C",
+"n": "Bosse Meijer",
+"nat": "Sweden",
+"pos": "C",
 "rk": 13,
 "s": {
-"a": 11,
-"g": 8,
-"gp": 27,
-"nhle": 18.6,
-"pts": 19
+"a": 5,
+"g": 5,
+"gp": 23,
+"nhle": 21.2,
+"pts": 10
 },
-"slug": "jaakko-wycisk",
-"team": "Guelph",
-"wt": 190
+"slug": "bosse-meijer",
+"team": "Frölunda HC",
+"wt": 168
 },
 {
 "dob": "2008-09",
@@ -294,6 +294,27 @@
 "wt": 185
 },
 {
+"dob": "2009-06",
+"ht": "6'4\"",
+"k": "maliklitalien",
+"lg": "QMJHL",
+"ls": null,
+"n": "Malik L'Italien",
+"nat": "Canada",
+"pos": "LD",
+"rk": 15,
+"s": {
+"a": 12,
+"g": 4,
+"gp": 24,
+"nhle": 15.5,
+"pts": 16
+},
+"slug": "malik-l-italien",
+"team": "Halifax",
+"wt": 198
+},
+{
 "dob": "2008-11",
 "ht": "6'3\"",
 "k": "noahdavidson",
@@ -302,7 +323,7 @@
 "n": "Noah Davidson",
 "nat": "USA",
 "pos": "F",
-"rk": 15,
+"rk": 16,
 "s": {
 "a": 0,
 "g": 0,
@@ -314,46 +335,25 @@
 "wt": 216
 },
 {
-"dob": "2008-12",
-"ht": "5'10\"",
-"k": "bossemeijer",
-"lg": "SHL",
+"dob": "2009-03",
+"ht": "6'2\"",
+"k": "jaakkowycisk",
+"lg": "OHL",
 "ls": null,
-"n": "Bosse Meijer",
-"nat": "Sweden",
-"pos": "C",
-"rk": 16,
-"s": {
-"a": 5,
-"g": 5,
-"gp": 23,
-"nhle": 21.2,
-"pts": 10
-},
-"slug": "bosse-meijer",
-"team": "Frölunda HC",
-"wt": 168
-},
-{
-"dob": "2009-06",
-"ht": "6'4\"",
-"k": "maliklitalien",
-"lg": "QMJHL",
-"ls": null,
-"n": "Malik L'Italien",
+"n": "Jaakko Wycisk",
 "nat": "Canada",
-"pos": "LD",
+"pos": "RW/C",
 "rk": 17,
 "s": {
-"a": 12,
-"g": 4,
-"gp": 24,
-"nhle": 15.5,
-"pts": 16
+"a": 11,
+"g": 8,
+"gp": 27,
+"nhle": 18.6,
+"pts": 19
 },
-"slug": "malik-l-italien",
-"team": "Halifax",
-"wt": 198
+"slug": "jaakko-wycisk",
+"team": "Guelph",
+"wt": 205
 },
 {
 "dob": "2009-02",
@@ -376,27 +376,6 @@
 "wt": 194
 },
 {
-"dob": "2008-12",
-"ht": "5'11\"",
-"k": "jaxonjacobson",
-"lg": "WHL",
-"ls": null,
-"n": "Jaxon Jacobson",
-"nat": "Canada",
-"pos": "C",
-"rk": 19,
-"s": {
-"a": 22,
-"g": 11,
-"gp": 29,
-"nhle": 28.2,
-"pts": 33
-},
-"slug": "jaxon-jacobson",
-"team": "Brandon",
-"wt": 190
-},
-{
 "dob": "2009-03",
 "ht": "6'0\"",
 "k": "kaydenstroeder",
@@ -405,7 +384,7 @@
 "n": "Kayden Stroeder",
 "nat": "Canada",
 "pos": "F",
-"rk": 20,
+"rk": 19,
 "s": {
 "a": 16,
 "g": 14,
@@ -418,25 +397,46 @@
 "wt": 165
 },
 {
-"dob": "2008-10",
-"ht": "6'0\"",
-"k": "leviharper",
+"dob": "2009-03",
+"ht": "6'3\"",
+"k": "coopermcaslan",
 "lg": "OHL",
 "ls": null,
-"n": "Levi Harper",
-"nat": "USA",
+"n": "Cooper McAslan",
+"nat": "Canada",
 "pos": "RD",
+"rk": 20,
+"s": {
+"a": 20,
+"g": 5,
+"gp": 28,
+"nhle": 23.6,
+"pts": 25
+},
+"slug": "cooper-mcaslan",
+"team": "London",
+"wt": 201
+},
+{
+"dob": "2009-03",
+"ht": "6'4\"",
+"k": "alekskulemin",
+"lg": "OHL",
+"ls": null,
+"n": "Aleks Kulemin",
+"nat": "Canada",
+"pos": "C",
 "rk": 21,
 "s": {
-"a": 16,
-"g": 4,
-"gp": 21,
-"nhle": 25.2,
-"pts": 20
+"a": 17,
+"g": 13,
+"gp": 29,
+"nhle": 27.4,
+"pts": 30
 },
-"slug": "levi-harper",
-"team": "Saginaw",
-"wt": 185
+"slug": "aleks-kulemin",
+"team": "Kingston",
+"wt": 190
 },
 {
 "dob": "2009-02",
@@ -459,25 +459,60 @@
 "wt": 172
 },
 {
-"dob": "2008-10",
-"ht": "6'1\"",
-"k": "timothykazda",
-"lg": "OHL",
+"dob": "2009-06",
+"ht": "6'0\"",
+"k": "maxcalce",
+"lg": "DEL",
 "ls": null,
-"n": "Timothy Kazda",
-"nat": "Slovakia",
-"pos": "F",
+"n": "Max Calce",
+"nat": "Germany",
+"pos": "C",
 "rk": 23,
 "s": {
-"a": 7,
-"g": 5,
-"gp": 24,
-"nhle": 13.2,
-"pts": 12
+"a": 2,
+"g": 6,
+"gp": 19,
+"pts": 8
 },
-"slug": "timothy-kazda",
-"team": "Guelph",
+"slug": "max-calce",
+"team": "Adler Mannheim",
 "wt": 194
+},
+{
+"dob": "2009-08",
+"ht": "6'6\"",
+"k": "vilmersalenforsberg",
+"lg": "OHL",
+"ls": null,
+"n": "Vilmer Salén Forsberg",
+"nat": "Sweden",
+"pos": "G",
+"rk": 24,
+"s": null,
+"slug": "vilmer-salen-forsberg",
+"team": "Brantford",
+"wt": 220
+},
+{
+"dob": "2008-10",
+"ht": "6'0\"",
+"k": "leviharper",
+"lg": "OHL",
+"ls": null,
+"n": "Levi Harper",
+"nat": "USA",
+"pos": "RD",
+"rk": 25,
+"s": {
+"a": 16,
+"g": 4,
+"gp": 21,
+"nhle": 25.2,
+"pts": 20
+},
+"slug": "levi-harper",
+"team": "Saginaw",
+"wt": 185
 },
 {
 "dob": "2009-07",
@@ -488,7 +523,7 @@
 "n": "Ryerson Edgar",
 "nat": "Canada",
 "pos": "C",
-"rk": 24,
+"rk": 26,
 "s": {
 "a": 15,
 "g": 11,
@@ -501,87 +536,66 @@
 "wt": 165
 },
 {
-"dob": "2009-07",
-"ht": "6'2\"",
-"k": "lucasantala",
-"lg": "OHL",
+"dob": "2008-12",
+"ht": "5'11\"",
+"k": "jaxonjacobson",
+"lg": "WHL",
 "ls": null,
-"n": "Luca Santala",
-"nat": "Finland",
-"pos": "F",
-"rk": 25,
-"s": {
-"a": 11,
-"g": 14,
-"gp": 28,
-"nhle": 23.6,
-"pts": 25
-},
-"slug": "luca-santala",
-"team": "Kitchener",
-"wt": 190
-},
-{
-"dob": "2009-06",
-"ht": "6'0\"",
-"k": "maxcalce",
-"lg": "DEL",
-"ls": null,
-"n": "Max Calce",
-"nat": "Germany",
-"pos": "C",
-"rk": 26,
-"s": {
-"a": 2,
-"g": 6,
-"gp": 19,
-"pts": 8
-},
-"slug": "max-calce",
-"team": "Adler Mannheim",
-"wt": 194
-},
-{
-"dob": "2009-03",
-"ht": "6'2\"",
-"k": "alekskulemin",
-"lg": "OHL",
-"ls": null,
-"n": "Aleks Kulemin",
+"n": "Jaxon Jacobson",
 "nat": "Canada",
 "pos": "C",
 "rk": 27,
 "s": {
-"a": 17,
-"g": 13,
+"a": 22,
+"g": 11,
 "gp": 29,
-"nhle": 27.4,
-"pts": 30
+"nhle": 28.2,
+"pts": 33
 },
-"slug": "aleks-kulemin",
-"team": "Kingston",
-"wt": 183
+"slug": "jaxon-jacobson",
+"team": "Brandon",
+"wt": 190
 },
 {
-"dob": "2008-11",
-"ht": "6'0\"",
-"k": "shaeffergordoncarroll",
-"lg": "WHL",
+"dob": "2009-01",
+"ht": "6'1\"",
+"k": "vladimirshtyrkhunov",
+"lg": "QMJHL",
 "ls": null,
-"n": "Shaeffer Gordon-Carroll",
-"nat": "USA",
-"pos": "F",
+"n": "Vladimir Shtyrkhunov",
+"nat": "Russia",
+"pos": "RD",
 "rk": 28,
 "s": {
-"a": 9,
-"g": 11,
-"gp": 27,
-"nhle": 18.3,
-"pts": 20
+"a": 17,
+"g": 9,
+"gp": 26,
+"nhle": 23.3,
+"pts": 26
 },
-"slug": "shaeffer-gordon-carroll",
-"team": "Medicine Hat",
-"wt": 194
+"slug": "vladimir-shtyrkhunov",
+"team": "Shawinigan",
+"wt": 168
+},
+{
+"dob": "2009-01",
+"ht": "6'3\"",
+"k": "bengeiger",
+"lg": "USHL",
+"ls": null,
+"n": "Ben Geiger",
+"nat": "USA",
+"pos": "RD",
+"rk": 29,
+"s": {
+"a": 6,
+"g": 1,
+"gp": 11,
+"pts": 7
+},
+"slug": "ben-geiger",
+"team": "USDP",
+"wt": 190
 },
 {
 "dob": "2008-10",
@@ -592,7 +606,7 @@
 "n": "Petr Tomek",
 "nat": "Czechia",
 "pos": "C",
-"rk": 29,
+"rk": 30,
 "s": {
 "a": 7,
 "g": 6,
@@ -603,27 +617,6 @@
 "slug": "petr-tomek",
 "team": "Karlovy Vary",
 "wt": 165
-},
-{
-"dob": "2009-03",
-"ht": "6'3\"",
-"k": "coopermcaslan",
-"lg": "OHL",
-"ls": null,
-"n": "Cooper McAslan",
-"nat": "Canada",
-"pos": "RD",
-"rk": 30,
-"s": {
-"a": 20,
-"g": 5,
-"gp": 28,
-"nhle": 23.6,
-"pts": 25
-},
-"slug": "cooper-mcaslan",
-"team": "London",
-"wt": 201
 },
 {
 "dob": "2009-01",
@@ -647,60 +640,25 @@
 "wt": 174
 },
 {
-"dob": "2009-05",
-"ht": "6'2\"",
-"k": "diegogutierrez",
-"lg": "USHL",
-"ls": null,
-"n": "Diego Gutierrez",
-"nat": "USA",
-"pos": "RD",
-"rk": 32,
-"s": {
-"a": 2,
-"g": 0,
-"gp": 11,
-"pts": 2
-},
-"slug": "diego-gutierrez",
-"team": "USDP",
-"wt": 192
-},
-{
-"dob": "2009-01",
-"ht": "6'0\"",
-"k": "vladimirshtyrkhunov",
-"lg": "QMJHL",
-"ls": null,
-"n": "Vladimir Shtyrkhunov",
-"nat": "Russia",
-"pos": "RD",
-"rk": 33,
-"s": {
-"a": 17,
-"g": 9,
-"gp": 26,
-"nhle": 23.3,
-"pts": 26
-},
-"slug": "vladimir-shtyrkhunov",
-"team": "Shawinigan",
-"wt": 168
-},
-{
-"dob": "2009-08",
-"ht": "6'6\"",
-"k": "vilmersalenforsberg",
+"dob": "2009-07",
+"ht": "6'3\"",
+"k": "lucasantala",
 "lg": "OHL",
 "ls": null,
-"n": "Vilmer Salén Forsberg",
-"nat": "Sweden",
-"pos": "G",
-"rk": 34,
-"s": null,
-"slug": "vilmer-salen-forsberg",
-"team": "Brantford",
-"wt": 220
+"n": "Luca Santala",
+"nat": "Finland",
+"pos": "F",
+"rk": 32,
+"s": {
+"a": 11,
+"g": 14,
+"gp": 28,
+"nhle": 23.6,
+"pts": 25
+},
+"slug": "luca-santala",
+"team": "Kitchener",
+"wt": 194
 },
 {
 "dob": "2009-04",
@@ -711,7 +669,7 @@
 "n": "Maxmilian Mares",
 "nat": "Czechia",
 "pos": "F",
-"rk": 35,
+"rk": 33,
 "s": {
 "a": 13,
 "g": 10,
@@ -724,83 +682,107 @@
 "wt": 231
 },
 {
-"dob": "2009-04",
-"ht": "6'4\"",
-"k": "gunnarconboy",
-"lg": "USHL",
+"dob": "2008-10",
+"ht": "6'1\"",
+"k": "timothykazda",
+"lg": "OHL",
 "ls": null,
-"n": "Gunnar Conboy",
-"nat": "USA",
-"pos": "C",
-"rk": 36,
-"s": {
-"a": 11,
-"g": 7,
-"gp": 18,
-"pts": 18
-},
-"slug": "gunnar-conboy",
-"team": "Green Bay",
-"wt": 201
-},
-{
-"dob": "2009-05",
-"ht": "6'3\"",
-"k": "tomasselic",
-"lg": "Czechia U20",
-"ls": null,
-"n": "Tomas Selic",
+"n": "Timothy Kazda",
 "nat": "Slovakia",
-"pos": "RW",
-"rk": 37,
+"pos": "F",
+"rk": 34,
 "s": {
-"a": 6,
-"g": 3,
-"gp": 11,
-"pts": 9
+"a": 7,
+"g": 5,
+"gp": 24,
+"nhle": 13.2,
+"pts": 12
 },
-"slug": "tomas-selic",
-"team": "HC Kometa Brno",
-"wt": 198
+"slug": "timothy-kazda",
+"team": "Guelph",
+"wt": 194
 },
 {
 "dob": "2009-01",
-"ht": "6'3\"",
-"k": "bengeiger",
-"lg": "USHL",
+"ht": "6'0\"",
+"k": "bogdanyakushevsky",
+"lg": "OHL",
 "ls": null,
-"n": "Ben Geiger",
-"nat": "USA",
-"pos": "RD",
-"rk": 38,
+"n": "Bogdan Yakushevsky",
+"nat": "Russia",
+"pos": "RW/LW",
+"rk": 35,
 "s": {
-"a": 6,
-"g": 1,
-"gp": 11,
-"pts": 7
+"a": 23,
+"g": 11,
+"gp": 30,
+"nhle": 30.0,
+"pts": 34
 },
-"slug": "ben-geiger",
-"team": "USDP",
-"wt": 190
+"slug": "bogdan-yakushevsky",
+"team": "Windsor",
+"wt": 183
 },
 {
-"dob": "2009-07",
-"ht": "5'10\"",
-"k": "douglasjohnsson",
-"lg": "U20 Nationell",
+"dob": "2008-11",
+"ht": "6'0\"",
+"k": "shaeffergordoncarroll",
+"lg": "WHL",
 "ls": null,
-"n": "Douglas Johnsson",
-"nat": "Sweden",
-"pos": "RD",
-"rk": 39,
+"n": "Shaeffer Gordon-Carroll",
+"nat": "USA",
+"pos": "F",
+"rk": 36,
 "s": {
-"a": 1,
-"g": 1,
-"gp": 4,
-"pts": 2
+"a": 9,
+"g": 11,
+"gp": 27,
+"nhle": 18.3,
+"pts": 20
 },
-"slug": "douglas-johnsson",
-"team": "Skellefteå AIK",
+"slug": "shaeffer-gordon-carroll",
+"team": "Medicine Hat",
+"wt": 194
+},
+{
+"dob": "2009-02",
+"ht": "6'2\"",
+"k": "daniilyermolov",
+"lg": "MHL",
+"ls": null,
+"n": "Daniil Yermolov",
+"nat": "Russia",
+"pos": "F",
+"rk": 37,
+"s": {
+"a": 12,
+"g": 9,
+"gp": 21,
+"pts": 21
+},
+"slug": "daniil-yermolov",
+"team": "Krasnaya Armiya",
+"wt": 183
+},
+{
+"dob": "2009-06",
+"ht": "6'3\"",
+"k": "tylerhinde",
+"lg": "OHL",
+"ls": null,
+"n": "Tyler Hinde",
+"nat": "Canada",
+"pos": "F",
+"rk": 38,
+"s": {
+"a": 13,
+"g": 10,
+"gp": 29,
+"nhle": 21.0,
+"pts": 23
+},
+"slug": "tyler-hinde",
+"team": "Oshawa",
 "wt": 170
 },
 {
@@ -812,7 +794,7 @@
 "n": "Easton Walos",
 "nat": "USA",
 "pos": "C",
-"rk": 40,
+"rk": 39,
 "s": {
 "a": 21,
 "g": 13,
@@ -825,6 +807,188 @@
 "wt": 192
 },
 {
+"dob": "2009-03",
+"ht": "6'2\"",
+"k": "lennikokkonen",
+"lg": "U20 SM‑sarja",
+"ls": null,
+"n": "Lenni Kokkonen",
+"nat": "Finland",
+"pos": "RD",
+"rk": 40,
+"s": {
+"a": 12,
+"g": 3,
+"gp": 16,
+"pts": 15
+},
+"slug": "lenni-kokkonen",
+"team": "Kärpät",
+"wt": 194
+},
+{
+"dob": "2009-05",
+"ht": "6'2\"",
+"k": "diegogutierrez",
+"lg": "USHL",
+"ls": null,
+"n": "Diego Gutierrez",
+"nat": "USA",
+"pos": "RD",
+"rk": 41,
+"s": {
+"a": 2,
+"g": 0,
+"gp": 11,
+"pts": 2
+},
+"slug": "diego-gutierrez",
+"team": "USDP",
+"wt": 192
+},
+{
+"dob": "2009-04",
+"ht": "6'4\"",
+"k": "gunnarconboy",
+"lg": "USHL",
+"ls": null,
+"n": "Gunnar Conboy",
+"nat": "USA",
+"pos": "C",
+"rk": 42,
+"s": {
+"a": 11,
+"g": 7,
+"gp": 18,
+"pts": 18
+},
+"slug": "gunnar-conboy",
+"team": "Green Bay",
+"wt": 201
+},
+{
+"dob": "2009-08",
+"ht": "6'0\"",
+"k": "johnmclaughlin",
+"lg": "OHL",
+"ls": null,
+"n": "Johnny McLaughlin",
+"nat": "Canada",
+"pos": "F",
+"rk": 43,
+"s": {
+"a": 11,
+"g": 13,
+"gp": 28,
+"nhle": 22.7,
+"pts": 24
+},
+"slug": "johnny-mclaughlin",
+"team": "Windsor",
+"wt": 185
+},
+{
+"dob": "2009-07",
+"ht": "5'10\"",
+"k": "douglasjohnsson",
+"lg": "U20 Nationell",
+"ls": null,
+"n": "Douglas Johnsson",
+"nat": "Sweden",
+"pos": "RD",
+"rk": 44,
+"s": {
+"a": 1,
+"g": 1,
+"gp": 4,
+"pts": 2
+},
+"slug": "douglas-johnsson",
+"team": "Skellefteå AIK",
+"wt": 170
+},
+{
+"dob": "2009-05",
+"ht": "6'3\"",
+"k": "tomasselic",
+"lg": "Czechia U20",
+"ls": null,
+"n": "Tomas Selic",
+"nat": "Slovakia",
+"pos": "RW",
+"rk": 45,
+"s": {
+"a": 6,
+"g": 3,
+"gp": 11,
+"pts": 9
+},
+"slug": "tomas-selic",
+"team": "HC Kometa Brno",
+"wt": 198
+},
+{
+"dob": "2009-01",
+"ht": "6'0\"",
+"k": "artemkatsuro",
+"lg": "WHL",
+"ls": null,
+"n": "Artem Katsuro",
+"nat": "Russia",
+"pos": "F",
+"rk": 46,
+"s": {
+"a": 20,
+"g": 13,
+"gp": 28,
+"nhle": 29.2,
+"pts": 33
+},
+"slug": "artem-katsuro",
+"team": "Calgary",
+"wt": 174
+},
+{
+"dob": "2009-01",
+"ht": "6'0\"",
+"k": "oliversundberg",
+"lg": "U20 Nationell",
+"ls": null,
+"n": "Oliver Sundberg",
+"nat": "Sweden",
+"pos": "RW",
+"rk": 47,
+"s": {
+"a": 20,
+"g": 16,
+"gp": 25,
+"pts": 36
+},
+"slug": "oliver-sundberg",
+"team": "Djurgårdens IF",
+"wt": 176
+},
+{
+"dob": "2009-04",
+"ht": "6'2\"",
+"k": "oliverbotka",
+"lg": "Slovak",
+"ls": null,
+"n": "Oliver Botka",
+"nat": "Slovakia",
+"pos": "LD",
+"rk": 48,
+"s": {
+"a": 1,
+"g": 0,
+"gp": 10,
+"pts": 1
+},
+"slug": "oliver-botka",
+"team": "HK Nitra",
+"wt": 172
+},
+{
 "dob": "2009-02",
 "ht": "6'4\"",
 "k": "dorianeklundaspe",
@@ -833,7 +997,7 @@
 "n": "Dorian Eklund Aspe",
 "nat": "Sweden",
 "pos": "F",
-"rk": 41,
+"rk": 49,
 "s": {
 "a": 12,
 "g": 11,
@@ -853,7 +1017,7 @@
 "n": "Boston Tait",
 "nat": "Canada",
 "pos": "LD",
-"rk": 42,
+"rk": 50,
 "s": {
 "a": 4,
 "g": 2,
@@ -866,189 +1030,24 @@
 "wt": 196
 },
 {
-"dob": "2009-03",
-"ht": "6'2\"",
-"k": "lennikokkonen",
-"lg": "U20 SM‑sarja",
-"ls": null,
-"n": "Lenni Kokkonen",
-"nat": "Finland",
-"pos": "RD",
-"rk": 43,
-"s": {
-"a": 12,
-"g": 3,
-"gp": 16,
-"pts": 15
-},
-"slug": "lenni-kokkonen",
-"team": "Kärpät",
-"wt": 194
-},
-{
 "dob": "2009-04",
 "ht": "6'2\"",
-"k": "oliverbotka",
-"lg": "Slovak",
+"k": "ronikuukasjarvi",
+"lg": "U20 SM‑sarja",
 "ls": null,
-"n": "Oliver Botka",
-"nat": "Slovakia",
-"pos": "LD",
-"rk": 44,
-"s": {
-"a": 1,
-"g": 0,
-"gp": 10,
-"pts": 1
-},
-"slug": "oliver-botka",
-"team": "HK Nitra",
-"wt": 172
-},
-{
-"dob": "2009-02",
-"ht": "6'2\"",
-"k": "daniilyermolov",
-"lg": "MHL",
-"ls": null,
-"n": "Daniil Yermolov",
-"nat": "Russia",
-"pos": "F",
-"rk": 45,
-"s": {
-"a": 12,
-"g": 9,
-"gp": 21,
-"pts": 21
-},
-"slug": "daniil-yermolov",
-"team": "Krasnaya Armiya",
-"wt": 183
-},
-{
-"dob": "2009-01",
-"ht": "6'2\"",
-"k": "gavinburcar",
-"lg": "WHL",
-"ls": null,
-"n": "Gavin Burcar",
-"nat": "USA",
-"pos": "F",
-"rk": 46,
-"s": {
-"a": 5,
-"g": 7,
-"gp": 25,
-"nhle": 11.9,
-"pts": 12
-},
-"slug": "gavin-burcar",
-"team": "Spokane",
-"wt": 181
-},
-{
-"dob": "2009-08",
-"ht": "6'0\"",
-"k": "johnmclaughlin",
-"lg": "OHL",
-"ls": null,
-"n": "Johnny McLaughlin",
-"nat": "Canada",
-"pos": "F",
-"rk": 47,
-"s": {
-"a": 11,
-"g": 13,
-"gp": 28,
-"nhle": 22.7,
-"pts": 24
-},
-"slug": "johnny-mclaughlin",
-"team": "Windsor",
-"wt": 185
-},
-{
-"dob": "2009-01",
-"ht": "6'0\"",
-"k": "bogdanyakushevsky",
-"lg": "OHL",
-"ls": null,
-"n": "Bogdan Yakushevsky",
-"nat": "Russia",
-"pos": "RW/LW",
-"rk": 48,
-"s": {
-"a": 23,
-"g": 11,
-"gp": 30,
-"nhle": 30.0,
-"pts": 34
-},
-"slug": "bogdan-yakushevsky",
-"team": "Windsor",
-"wt": 183
-},
-{
-"dob": "2009-01",
-"ht": "6'0\"",
-"k": "oliversundberg",
-"lg": "U20 Nationell",
-"ls": null,
-"n": "Oliver Sundberg",
-"nat": "Sweden",
-"pos": "RW",
-"rk": 49,
-"s": {
-"a": 20,
-"g": 16,
-"gp": 25,
-"pts": 36
-},
-"slug": "oliver-sundberg",
-"team": "Djurgårdens IF",
-"wt": 176
-},
-{
-"dob": "2009-06",
-"ht": "6'0\"",
-"k": "michalhartl",
-"lg": "QMJHL",
-"ls": null,
-"n": "Michal Hartl",
-"nat": "Czechia",
-"pos": "F",
-"rk": 50,
-"s": {
-"a": 2,
-"g": 3,
-"gp": 11,
-"nhle": 10.6,
-"pts": 5
-},
-"slug": "michal-hartl",
-"team": "Chicoutimi",
-"wt": 190
-},
-{
-"dob": "2009-06",
-"ht": "6'3\"",
-"k": "tylerhinde",
-"lg": "OHL",
-"ls": null,
-"n": "Tyler Hinde",
-"nat": "Canada",
-"pos": "F",
+"n": "Roni Kuukasjärvi",
+"nat": "Finland",
+"pos": "RD",
 "rk": 51,
 "s": {
-"a": 13,
-"g": 10,
-"gp": 29,
-"nhle": 21.0,
-"pts": 23
+"a": 12,
+"g": 0,
+"gp": 15,
+"pts": 12
 },
-"slug": "tyler-hinde",
-"team": "Oshawa",
-"wt": 170
+"slug": "roni-kuukasjarvi",
+"team": "Ilves",
+"wt": 172
 },
 {
 "dob": "2009-05",
@@ -1071,246 +1070,25 @@
 "wt": 201
 },
 {
-"dob": "2008-11",
-"ht": "6'7\"",
-"k": "robertsnaudins",
-"lg": "WHL",
+"dob": "2009-06",
+"ht": "6'0\"",
+"k": "michalhartl",
+"lg": "QMJHL",
 "ls": null,
-"n": "Roberts Naudins",
-"nat": "Latvia",
-"pos": "C/LW",
+"n": "Michal Hartl",
+"nat": "Czechia",
+"pos": "F",
 "rk": 53,
 "s": {
 "a": 2,
-"g": 4,
-"gp": 23,
-"nhle": 6.5,
-"pts": 6
-},
-"slug": "roberts-naudins",
-"team": "Penticton",
-"wt": 212
-},
-{
-"dob": "2009-04",
-"ht": "6'2\"",
-"k": "ronikuukasjarvi",
-"lg": "U20 SM‑sarja",
-"ls": null,
-"n": "Roni Kuukasjärvi",
-"nat": "Finland",
-"pos": "RD",
-"rk": 54,
-"s": {
-"a": 12,
-"g": 0,
-"gp": 15,
-"pts": 12
-},
-"slug": "roni-kuukasjarvi",
-"team": "Ilves",
-"wt": 172
-},
-{
-"dob": "2009-02",
-"ht": "5'11\"",
-"k": "freddieschneider",
-"lg": "USHL",
-"ls": null,
-"n": "Freddie Schneider",
-"nat": "USA",
-"pos": "F",
-"rk": 55,
-"s": {
-"a": 5,
-"g": 1,
-"gp": 6,
-"pts": 6
-},
-"slug": "freddie-schneider",
-"team": "USDP",
-"wt": 165
-},
-{
-"dob": "2009-03",
-"ht": "6'7\"",
-"k": "drewroscoe",
-"lg": "OHL",
-"ls": null,
-"n": "Drew Roscoe",
-"nat": "USA",
-"pos": "RD",
-"rk": 56,
-"s": {
-"a": 0,
-"g": 1,
-"gp": 10,
-"nhle": 2.6,
-"pts": 1
-},
-"slug": "drew-roscoe",
-"team": "Saginaw",
-"wt": 209
-},
-{
-"dob": "2008-11",
-"ht": "5'11\"",
-"k": "kohyneshkawkogan",
-"lg": "OHL",
-"ls": null,
-"n": "Kohyn Eshkawkogan",
-"nat": "Canada",
-"pos": "RD",
-"rk": 57,
-"s": {
-"a": 12,
 "g": 3,
-"gp": 28,
-"nhle": 14.2,
-"pts": 15
+"gp": 11,
+"nhle": 10.6,
+"pts": 5
 },
-"slug": "kohyn-eshkawkogan",
-"team": "Ottawa",
-"wt": 183
-},
-{
-"dob": "2008-10",
-"ht": "6'2\"",
-"k": "patrickdeniger",
-"lg": "QMJHL",
-"ls": null,
-"n": "Patrick Déniger",
-"nat": "Canada",
-"pos": "G",
-"rk": 58,
-"s": null,
-"slug": "patrick-deniger",
-"team": "Quebec",
-"wt": 190
-},
-{
-"dob": "2009-09",
-"ht": "6'1\"",
-"k": "brennerlammens",
-"lg": "OHL",
-"ls": null,
-"n": "Brenner Lammens",
-"nat": "Canada",
-"pos": "C",
-"rk": 59,
-"s": {
-"a": 6,
-"g": 5,
-"gp": 20,
-"nhle": 14.6,
-"pts": 11
-},
-"slug": "brenner-lammens",
-"team": "Sarnia",
-"wt": 196
-},
-{
-"dob": "2009-02",
-"ht": "6'0\"",
-"k": "noahlaus",
-"lg": "OHL",
-"ls": null,
-"n": "Noah Laus",
-"nat": "Canada",
-"pos": "F",
-"rk": 60,
-"s": {
-"a": 15,
-"g": 11,
-"gp": 31,
-"nhle": 22.2,
-"pts": 26
-},
-"slug": "noah-laus",
-"team": "Soo",
-"wt": 190
-},
-{
-"dob": "2009-01",
-"ht": "6'0\"",
-"k": "artemkatsuro",
-"lg": "WHL",
-"ls": null,
-"n": "Artem Katsuro",
-"nat": "Russia",
-"pos": "F",
-"rk": 61,
-"s": {
-"a": 20,
-"g": 13,
-"gp": 28,
-"nhle": 29.2,
-"pts": 33
-},
-"slug": "artem-katsuro",
-"team": "Calgary",
-"wt": 174
-},
-{
-"dob": "2009-03",
-"ht": "6'3\"",
-"k": "benjaminnystrom",
-"lg": "U20 Nationell",
-"ls": null,
-"n": "Benjamin Nyström",
-"nat": "Sweden",
-"pos": "F",
-"rk": 62,
-"s": {
-"a": 13,
-"g": 12,
-"gp": 25,
-"pts": 25
-},
-"slug": "benjamin-nystrom",
-"team": "Luleå HF",
-"wt": 205
-},
-{
-"dob": "2008-10",
-"ht": "5'11\"",
-"k": "hampuszirath",
-"lg": "U20 Nationell",
-"ls": null,
-"n": "Hampus Zirath",
-"nat": "Sweden",
-"pos": "RW",
-"rk": 63,
-"s": {
-"a": 21,
-"g": 14,
-"gp": 23,
-"pts": 35
-},
-"slug": "hampus-zirath",
-"team": "Djurgårdens IF",
-"wt": 172
-},
-{
-"dob": "2008-11",
-"ht": "6'2\"",
-"k": "davidhuk",
-"lg": "WHL",
-"ls": null,
-"n": "David Huk",
-"nat": "Czechia",
-"pos": "C",
-"rk": 64,
-"s": {
-"a": 10,
-"g": 8,
-"gp": 27,
-"nhle": 16.5,
-"pts": 18
-},
-"slug": "david-huk",
-"team": "Tri-City (WHL)",
-"wt": 198
+"slug": "michal-hartl",
+"team": "Chicoutimi",
+"wt": 201
 },
 {
 "dob": "2008-09",
@@ -1321,7 +1099,7 @@
 "n": "Odin Vauhkonen",
 "nat": "USA",
 "pos": "LD",
-"rk": 65,
+"rk": 54,
 "s": {
 "a": 23,
 "g": 2,
@@ -1334,46 +1112,67 @@
 "wt": 190
 },
 {
-"dob": "2009-01",
-"ht": "5'11\"",
-"k": "kadenmcgregor",
+"dob": "2009-02",
+"ht": "6'1\"",
+"k": "noahlaus",
 "lg": "OHL",
 "ls": null,
-"n": "Kaden McGregor",
+"n": "Noah Laus",
 "nat": "Canada",
-"pos": "C",
-"rk": 66,
+"pos": "F",
+"rk": 55,
 "s": {
-"a": 13,
-"g": 10,
-"gp": 29,
-"nhle": 21.0,
-"pts": 23
+"a": 15,
+"g": 11,
+"gp": 31,
+"nhle": 22.2,
+"pts": 26
 },
-"slug": "kaden-mcgregor",
-"team": "Brantford",
+"slug": "noah-laus",
+"team": "Soo",
+"wt": 194
+},
+{
+"dob": "2009-01",
+"ht": "6'2\"",
+"k": "gavinburcar",
+"lg": "WHL",
+"ls": null,
+"n": "Gavin Burcar",
+"nat": "USA",
+"pos": "F",
+"rk": 56,
+"s": {
+"a": 5,
+"g": 7,
+"gp": 25,
+"nhle": 11.9,
+"pts": 12
+},
+"slug": "gavin-burcar",
+"team": "Spokane",
 "wt": 181
 },
 {
-"dob": "2009-06",
-"ht": "6'0\"",
-"k": "alexforrest",
+"dob": "2009-03",
+"ht": "6'8\"",
+"k": "drewroscoe",
 "lg": "OHL",
 "ls": null,
-"n": "Alex Forrest",
-"nat": "Canada",
-"pos": "LD",
-"rk": 67,
+"n": "Drew Roscoe",
+"nat": "USA",
+"pos": "RD",
+"rk": 57,
 "s": {
-"a": 10,
-"g": 0,
-"gp": 29,
-"nhle": 9.1,
-"pts": 10
+"a": 0,
+"g": 1,
+"gp": 10,
+"nhle": 2.6,
+"pts": 1
 },
-"slug": "alex-forrest",
-"team": "Kitchener",
-"wt": 165
+"slug": "drew-roscoe",
+"team": "Saginaw",
+"wt": 205
 },
 {
 "dob": "2009-03",
@@ -1384,7 +1183,7 @@
 "n": "Paul Sintschnig",
 "nat": "Austria",
 "pos": "F",
-"rk": 68,
+"rk": 58,
 "s": {
 "a": 10,
 "g": 7,
@@ -1397,24 +1196,120 @@
 "wt": 179
 },
 {
-"dob": "2009-06",
+"dob": "2009-02",
+"ht": "5'11\"",
+"k": "freddieschneider",
+"lg": "USHL",
+"ls": null,
+"n": "Freddie Schneider",
+"nat": "USA",
+"pos": "F",
+"rk": 59,
+"s": {
+"a": 5,
+"g": 1,
+"gp": 6,
+"pts": 6
+},
+"slug": "freddie-schneider",
+"team": "USDP",
+"wt": 165
+},
+{
+"dob": "2008-10",
+"ht": "6'2\"",
+"k": "patrickdeniger",
+"lg": "QMJHL",
+"ls": null,
+"n": "Patrick Déniger",
+"nat": "Canada",
+"pos": "G",
+"rk": 60,
+"s": null,
+"slug": "patrick-deniger",
+"team": "Quebec",
+"wt": 190
+},
+{
+"dob": "2008-12",
+"ht": "5'11\"",
+"k": "vilgotliden",
+"lg": "HA",
+"ls": null,
+"n": "Vilgot Lidén",
+"nat": "Sweden",
+"pos": "LD",
+"rk": 61,
+"s": {
+"a": 4,
+"g": 0,
+"gp": 20,
+"pts": 4
+},
+"slug": "vilgot-liden",
+"team": "Leksands IF",
+"wt": 194
+},
+{
+"dob": "2009-09",
 "ht": "6'1\"",
-"k": "wiggoforsberg",
+"k": "brennerlammens",
+"lg": "OHL",
+"ls": null,
+"n": "Brenner Lammens",
+"nat": "Canada",
+"pos": "C",
+"rk": 62,
+"s": {
+"a": 6,
+"g": 5,
+"gp": 20,
+"nhle": 14.6,
+"pts": 11
+},
+"slug": "brenner-lammens",
+"team": "Sarnia",
+"wt": 196
+},
+{
+"dob": "2008-11",
+"ht": "6'1\"",
+"k": "matasjanulis",
+"lg": "USHL",
+"ls": null,
+"n": "Matas Janulis",
+"nat": "USA",
+"pos": "LD",
+"rk": 63,
+"s": {
+"a": 11,
+"g": 4,
+"gp": 25,
+"pts": 15
+},
+"slug": "matas-janulis",
+"team": "Cedar Rapids",
+"wt": 196
+},
+{
+"dob": "2009-03",
+"ht": "6'3\"",
+"k": "benjaminnystrom",
 "lg": "U20 Nationell",
 "ls": null,
-"n": "Wiggo Forsberg",
+"n": "Benjamin Nyström",
 "nat": "Sweden",
-"pos": "C",
-"rk": 69,
+"pos": "F",
+"rk": 64,
 "s": {
-"a": 15,
-"g": 6,
-"gp": 22,
-"pts": 21
+"a": 13,
+"g": 12,
+"gp": 25,
+"pts": 25
 },
-"slug": "wiggo-forsberg",
-"team": "Frölunda HC",
-"wt": 170
+"slug": "benjamin-nystrom",
+"team": "Luleå HF",
+"wt": 205
 },
 {
 "dob": "2009-07",
@@ -1425,7 +1320,7 @@
 "n": "Ryan Kaczynski",
 "nat": "USA",
 "pos": "F",
-"rk": 70,
+"rk": 65,
 "s": {
 "a": 7,
 "g": 10,
@@ -1438,143 +1333,24 @@
 "wt": 194
 },
 {
-"dob": "2009-05",
-"ht": "5'10\"",
-"k": "camwarren",
-"lg": "OHL",
-"ls": null,
-"n": "Cam Warren",
-"nat": "Canada",
-"pos": "F",
-"rk": 71,
-"s": {
-"a": 16,
-"g": 8,
-"gp": 26,
-"nhle": 24.4,
-"pts": 24
-},
-"slug": "cam-warren",
-"team": "North Bay",
-"wt": 159
-},
-{
-"dob": "2009-05",
-"ht": "6'2\"",
-"k": "prabhbhathal",
-"lg": "WHL",
-"ls": null,
-"n": "Prabh Bhathal",
-"nat": "Canada",
-"pos": "F",
-"rk": 72,
-"s": {
-"a": 0,
-"g": 3,
-"gp": 21,
-"nhle": 3.5,
-"pts": 3
-},
-"slug": "prabh-bhathal",
-"team": "Brandon",
-"wt": 214
-},
-{
-"dob": "2009-03",
-"ht": "5'10\"",
-"k": "jakeprunty",
-"lg": "USHL",
-"ls": null,
-"n": "Jake Prunty",
-"nat": "USA",
-"pos": "RD",
-"rk": 73,
-"s": {
-"a": 4,
-"g": 0,
-"gp": 9,
-"pts": 4
-},
-"slug": "jake-prunty",
-"team": "USDP",
-"wt": 165
-},
-{
-"dob": "2008-09",
-"ht": "6'0\"",
-"k": "rhettsather",
-"lg": "WHL",
-"ls": null,
-"n": "Rhett Sather",
-"nat": "Canada",
-"pos": "LD",
-"rk": 74,
-"s": {
-"a": 14,
-"g": 3,
-"gp": 23,
-"nhle": 18.3,
-"pts": 17
-},
-"slug": "rhett-sather",
-"team": "Spokane",
-"wt": 179
-},
-{
-"dob": "2009-06",
-"ht": "6'2\"",
-"k": "romankozhevnikov",
-"lg": "VHL",
-"ls": null,
-"n": "Roman Kozhevnikov",
-"nat": "Russia",
-"pos": "LW",
-"rk": 75,
-"s": {
-"a": 2,
-"g": 0,
-"gp": 11,
-"pts": 2
-},
-"slug": "roman-kozhevnikov",
-"team": "Chelmet Chelyabinsk",
-"wt": 201
-},
-{
-"dob": "2008-09",
-"ht": "6'1\"",
-"k": "ilyakolmakov",
-"lg": "QMJHL",
-"ls": null,
-"n": "Ilya Kolmakov",
-"nat": "Russia",
-"pos": "LW",
-"rk": 76,
-"s": {
-"a": 20,
-"g": 5,
-"gp": 26,
-"nhle": 22.4,
-"pts": 25
-},
-"slug": "ilya-kolmakov",
-"team": "Sherbrooke",
-"wt": 165
-},
-{
 "dob": "2008-10",
-"ht": "6'3\"",
-"k": "erictu",
-"lg": "WHL",
+"ht": "5'11\"",
+"k": "hampuszirath",
+"lg": "U20 Nationell",
 "ls": null,
-"n": "Eric Tu",
-"nat": "China",
-"pos": "G",
-"rk": 77,
-"s": null,
-"slug": "eric-tu",
-"team": "Calgary",
-"wt": 198
+"n": "Hampus Zirath",
+"nat": "Sweden",
+"pos": "RW",
+"rk": 66,
+"s": {
+"a": 21,
+"g": 14,
+"gp": 23,
+"pts": 35
+},
+"slug": "hampus-zirath",
+"team": "Djurgårdens IF",
+"wt": 172
 },
 {
 "dob": "2009-07",
@@ -1585,7 +1361,7 @@
 "n": "Max Delisle",
 "nat": "Canada",
 "pos": "F",
-"rk": 78,
+"rk": 67,
 "s": {
 "a": 14,
 "g": 10,
@@ -1596,6 +1372,221 @@
 "slug": "max-delisle",
 "team": "Owen Sound",
 "wt": 183
+},
+{
+"dob": "2008-12",
+"ht": "6'2\"",
+"k": "isakholtet",
+"lg": "U20 Nationell",
+"ls": null,
+"n": "Isak Holtet",
+"nat": "Sweden",
+"pos": "C/LW",
+"rk": 68,
+"s": {
+"a": 8,
+"g": 9,
+"gp": 23,
+"pts": 17
+},
+"slug": "isak-holtet",
+"team": "Färjestad BK",
+"wt": 174
+},
+{
+"dob": "2009-07",
+"ht": "6'3\"",
+"k": "jonkavcic",
+"lg": "USHL",
+"ls": null,
+"n": "Jon Kavcic",
+"nat": "Slovenia",
+"pos": "G",
+"rk": 69,
+"s": null,
+"slug": "jon-kavcic",
+"team": "Des Moines",
+"wt": 192
+},
+{
+"dob": "2009-05",
+"ht": "5'10\"",
+"k": "camwarren",
+"lg": "OHL",
+"ls": null,
+"n": "Cam Warren",
+"nat": "Canada",
+"pos": "F",
+"rk": 70,
+"s": {
+"a": 16,
+"g": 8,
+"gp": 26,
+"nhle": 24.4,
+"pts": 24
+},
+"slug": "cam-warren",
+"team": "North Bay",
+"wt": 168
+},
+{
+"dob": "2009-01",
+"ht": "5'11\"",
+"k": "kadenmcgregor",
+"lg": "OHL",
+"ls": null,
+"n": "Kaden McGregor",
+"nat": "Canada",
+"pos": "C",
+"rk": 71,
+"s": {
+"a": 13,
+"g": 10,
+"gp": 29,
+"nhle": 21.0,
+"pts": 23
+},
+"slug": "kaden-mcgregor",
+"team": "Brantford",
+"wt": 181
+},
+{
+"dob": "2008-11",
+"ht": "6'2\"",
+"k": "davidhuk",
+"lg": "WHL",
+"ls": null,
+"n": "David Huk",
+"nat": "Czechia",
+"pos": "C",
+"rk": 72,
+"s": {
+"a": 10,
+"g": 8,
+"gp": 27,
+"nhle": 16.5,
+"pts": 18
+},
+"slug": "david-huk",
+"team": "Tri-City (WHL)",
+"wt": 198
+},
+{
+"dob": "2009-05",
+"ht": "6'2\"",
+"k": "daniilbutin",
+"lg": "USHL",
+"ls": null,
+"n": "Daniil Butin",
+"nat": "Belarus",
+"pos": "F",
+"rk": 73,
+"s": {
+"a": 15,
+"g": 18,
+"gp": 24,
+"pts": 33
+},
+"slug": "daniil-butin",
+"team": "Sioux City",
+"wt": 183
+},
+{
+"dob": "2009-06",
+"ht": "6'5\"",
+"k": "andreinikolayev",
+"lg": "QMJHL",
+"ls": null,
+"n": "Andrei Nikolayev",
+"nat": "Russia",
+"pos": "G",
+"rk": 74,
+"s": null,
+"slug": "andrei-nikolayev",
+"team": "Victoriaville",
+"wt": 174
+},
+{
+"dob": "2009-06",
+"ht": "6'1\"",
+"k": "wiggoforsberg",
+"lg": "U20 Nationell",
+"ls": null,
+"n": "Wiggo Forsberg",
+"nat": "Sweden",
+"pos": "C",
+"rk": 75,
+"s": {
+"a": 15,
+"g": 6,
+"gp": 22,
+"pts": 21
+},
+"slug": "wiggo-forsberg",
+"team": "Frölunda HC",
+"wt": 170
+},
+{
+"dob": "2008-11",
+"ht": "6'7\"",
+"k": "robertsnaudins",
+"lg": "WHL",
+"ls": null,
+"n": "Roberts Naudins",
+"nat": "Latvia",
+"pos": "C/LW",
+"rk": 76,
+"s": {
+"a": 2,
+"g": 4,
+"gp": 23,
+"nhle": 6.5,
+"pts": 6
+},
+"slug": "roberts-naudins",
+"team": "Penticton",
+"wt": 212
+},
+{
+"dob": "2008-11",
+"ht": "5'11\"",
+"k": "kohyneshkawkogan",
+"lg": "OHL",
+"ls": null,
+"n": "Kohyn Eshkawkogan",
+"nat": "Canada",
+"pos": "RD",
+"rk": 77,
+"s": {
+"a": 12,
+"g": 3,
+"gp": 28,
+"nhle": 14.2,
+"pts": 15
+},
+"slug": "kohyn-eshkawkogan",
+"team": "Ottawa",
+"wt": 183
+},
+{
+"dob": "2009-02",
+"ht": "6'2\"",
+"k": "daniilsavin",
+"lg": "MHL",
+"ls": null,
+"n": "Daniil Savin",
+"nat": "Russia",
+"pos": "C",
+"rk": 78,
+"s": {
+"a": 1,
+"g": 3,
+"gp": 16,
+"pts": 4
+},
+"slug": "daniil-savin",
+"team": "SKA-1946",
+"wt": 194
 },
 {
 "dob": "2009-02",
@@ -1618,25 +1609,164 @@
 "wt": 185
 },
 {
-"dob": "2009-07",
+"dob": "2008-09",
 "ht": "6'0\"",
-"k": "keatonardagh",
-"lg": "OHL",
+"k": "rhettsather",
+"lg": "WHL",
 "ls": null,
-"n": "Keaton Ardagh",
+"n": "Rhett Sather",
 "nat": "Canada",
-"pos": "RW",
+"pos": "LD",
 "rk": 80,
 "s": {
-"a": 8,
-"g": 9,
-"gp": 25,
-"nhle": 18.0,
+"a": 14,
+"g": 3,
+"gp": 23,
+"nhle": 18.3,
 "pts": 17
 },
-"slug": "keaton-ardagh",
-"team": "Brampton",
-"wt": 163
+"slug": "rhett-sather",
+"team": "Spokane",
+"wt": 179
+},
+{
+"dob": "2008-10",
+"ht": "6'3\"",
+"k": "erictu",
+"lg": "WHL",
+"ls": null,
+"n": "Eric Tu",
+"nat": "China",
+"pos": "G",
+"rk": 81,
+"s": null,
+"slug": "eric-tu",
+"team": "Calgary",
+"wt": 198
+},
+{
+"dob": "2009-03",
+"ht": "6'0\"",
+"k": "ollikylmala",
+"lg": "U20 SM‑sarja",
+"ls": null,
+"n": "Olli Kylmälä",
+"nat": "Finland",
+"pos": "C",
+"rk": 82,
+"s": {
+"a": 21,
+"g": 11,
+"gp": 23,
+"pts": 32
+},
+"slug": "olli-kylmala",
+"team": "Kärpät",
+"wt": 172
+},
+{
+"dob": "2008-10",
+"ht": "6'5\"",
+"k": "oskarsluks",
+"lg": "WHL",
+"ls": null,
+"n": "Oskars Lūks",
+"nat": "Latvia",
+"pos": "LD",
+"rk": 83,
+"s": {
+"a": 3,
+"g": 0,
+"gp": 20,
+"nhle": 3.7,
+"pts": 3
+},
+"slug": "oskars-luks",
+"team": "Prince Albert",
+"wt": 214
+},
+{
+"dob": "2009-05",
+"ht": "6'2\"",
+"k": "prabhbhathal",
+"lg": "WHL",
+"ls": null,
+"n": "Prabh Bhathal",
+"nat": "Canada",
+"pos": "F",
+"rk": 84,
+"s": {
+"a": 0,
+"g": 3,
+"gp": 21,
+"nhle": 3.5,
+"pts": 3
+},
+"slug": "prabh-bhathal",
+"team": "Brandon",
+"wt": 214
+},
+{
+"dob": "2008-09",
+"ht": "6'1\"",
+"k": "ilyakolmakov",
+"lg": "QMJHL",
+"ls": null,
+"n": "Ilya Kolmakov",
+"nat": "Russia",
+"pos": "LW",
+"rk": 85,
+"s": {
+"a": 20,
+"g": 5,
+"gp": 26,
+"nhle": 22.4,
+"pts": 25
+},
+"slug": "ilya-kolmakov",
+"team": "Sherbrooke",
+"wt": 179
+},
+{
+"dob": "2009-07",
+"ht": "6'1\"",
+"k": "adamnemec",
+"lg": "OHL",
+"ls": null,
+"n": "Adam Nemec",
+"nat": "Czechia",
+"pos": "LW",
+"rk": 86,
+"s": {
+"a": 10,
+"g": 7,
+"gp": 29,
+"nhle": 15.5,
+"pts": 17
+},
+"slug": "adam-nemec-2027",
+"team": "Brantford",
+"wt": 174
+},
+{
+"dob": "2009-03",
+"ht": "5'10\"",
+"k": "jakeprunty",
+"lg": "USHL",
+"ls": null,
+"n": "Jake Prunty",
+"nat": "USA",
+"pos": "RD",
+"rk": 87,
+"s": {
+"a": 4,
+"g": 0,
+"gp": 9,
+"pts": 4
+},
+"slug": "jake-prunty",
+"team": "USDP",
+"wt": 165
 },
 {
 "dob": "2008-12",
@@ -1647,7 +1777,7 @@
 "n": "Filip Kovalcik",
 "nat": "Slovakia",
 "pos": "LD",
-"rk": 81,
+"rk": 88,
 "s": {
 "a": 17,
 "g": 3,
@@ -1668,7 +1798,7 @@
 "n": "Lukas Kachlir",
 "nat": "Czechia",
 "pos": "RD",
-"rk": 82,
+"rk": 89,
 "s": {
 "a": 3,
 "g": 4,
@@ -1681,66 +1811,46 @@
 "wt": 150
 },
 {
-"dob": "2009-09",
-"ht": "5'10\"",
-"k": "louikarlsson",
-"lg": "U20 Nationell",
+"dob": "2009-07",
+"ht": "6'0\"",
+"k": "keatonardagh",
+"lg": "OHL",
 "ls": null,
-"n": "Loui Karlsson",
-"nat": "Sweden",
+"n": "Keaton Ardagh",
+"nat": "Canada",
 "pos": "RW",
-"rk": 83,
+"rk": 90,
 "s": {
 "a": 8,
-"g": 5,
-"gp": 23,
-"pts": 13
+"g": 9,
+"gp": 25,
+"nhle": 18.0,
+"pts": 17
 },
-"slug": "loui-karlsson",
-"team": "Leksands IF",
-"wt": 176
-},
-{
-"dob": "2009-04",
-"ht": "6'2\"",
-"k": "artyommate",
-"lg": "QMJHL",
-"ls": null,
-"n": "Artyom Mate",
-"nat": "Russia",
-"pos": "LD",
-"rk": 84,
-"s": {
-"a": 3,
-"g": 0,
-"gp": 18,
-"nhle": 3.9,
-"pts": 3
-},
-"slug": "artyom-mate",
-"team": "Charlottetown",
-"wt": 196
+"slug": "keaton-ardagh",
+"team": "Brampton",
+"wt": 163
 },
 {
-"dob": "2008-12",
-"ht": "6'4\"",
-"k": "gradypichette",
-"lg": "WHL",
+"dob": "2009-07",
+"ht": "5'10\"",
+"k": "trevordaleyjr",
+"lg": "OHL",
 "ls": null,
-"n": "Grady Pichette",
-"nat": "Canada",
-"pos": "RD",
-"rk": 85,
+"n": "Trevor Daley Jr.",
+"nat": "USA",
+"pos": "C/LW",
+"rk": 91,
 "s": {
-"a": 2,
-"g": 1,
-"gp": 16,
-"nhle": 4.6,
-"pts": 3
+"a": 19,
+"g": 8,
+"gp": 31,
+"nhle": 23.1,
+"pts": 27
 },
-"slug": "grady-pichette",
-"team": "Lethbridge",
-"wt": 201
+"slug": "trevor-daley-jr",
+"team": "Soo",
+"wt": 185
 },
 {
 "dob": "2008-11",
@@ -1751,7 +1861,7 @@
 "n": "Maxim Simko",
 "nat": "Slovakia",
 "pos": "C",
-"rk": 86,
+"rk": 92,
 "s": {
 "a": 9,
 "g": 9,
@@ -1771,7 +1881,7 @@
 "n": "Rocco Pelosi",
 "nat": "USA",
 "pos": "C",
-"rk": 87,
+"rk": 93,
 "s": {
 "a": 5,
 "g": 3,
@@ -1791,7 +1901,7 @@
 "n": "Jonas Schwarz",
 "nat": "Germany",
 "pos": "RW/C",
-"rk": 88,
+"rk": 94,
 "s": {
 "a": 12,
 "g": 1,
@@ -1803,6 +1913,27 @@
 "wt": 172
 },
 {
+"dob": "2009-06",
+"ht": "6'0\"",
+"k": "alexforrest",
+"lg": "OHL",
+"ls": null,
+"n": "Alex Forrest",
+"nat": "Canada",
+"pos": "LD",
+"rk": 95,
+"s": {
+"a": 10,
+"g": 0,
+"gp": 29,
+"nhle": 9.1,
+"pts": 10
+},
+"slug": "alex-forrest",
+"team": "Kitchener",
+"wt": 165
+},
+{
 "dob": "2009-08",
 "ht": "5'11\"",
 "k": "benharvey",
@@ -1811,7 +1942,7 @@
 "n": "Ben Harvey",
 "nat": "Canada",
 "pos": "F",
-"rk": 89,
+"rk": 96,
 "s": {
 "a": 22,
 "g": 12,
@@ -1824,24 +1955,66 @@
 "wt": 185
 },
 {
-"dob": "2009-03",
-"ht": "6'0\"",
-"k": "ollikylmala",
-"lg": "U20 SM‑sarja",
+"dob": "2008-12",
+"ht": "6'4\"",
+"k": "gradypichette",
+"lg": "WHL",
 "ls": null,
-"n": "Olli Kylmälä",
-"nat": "Finland",
-"pos": "C",
-"rk": 90,
+"n": "Grady Pichette",
+"nat": "Canada",
+"pos": "RD",
+"rk": 97,
 "s": {
-"a": 21,
-"g": 11,
-"gp": 23,
-"pts": 32
+"a": 2,
+"g": 1,
+"gp": 16,
+"nhle": 4.6,
+"pts": 3
 },
-"slug": "olli-kylmala",
-"team": "Kärpät",
-"wt": 172
+"slug": "grady-pichette",
+"team": "Lethbridge",
+"wt": 201
+},
+{
+"dob": "2008-09",
+"ht": "6'2\"",
+"k": "abebarnett",
+"lg": "OHL",
+"ls": null,
+"n": "Abe Barnett",
+"nat": "USA",
+"pos": "LD",
+"rk": 98,
+"s": {
+"a": 5,
+"g": 3,
+"gp": 27,
+"nhle": 7.8,
+"pts": 8
+},
+"slug": "abe-barnett",
+"team": "Brantford",
+"wt": 198
+},
+{
+"dob": "2009-09",
+"ht": "5'10\"",
+"k": "louikarlsson",
+"lg": "U20 Nationell",
+"ls": null,
+"n": "Loui Karlsson",
+"nat": "Sweden",
+"pos": "RW",
+"rk": 99,
+"s": {
+"a": 8,
+"g": 5,
+"gp": 23,
+"pts": 13
+},
+"slug": "loui-karlsson",
+"team": "Leksands IF",
+"wt": 176
 },
 {
 "dob": "2009-02",
@@ -1852,28 +2025,7 @@
 "n": "Charlie Murata",
 "nat": "Canada",
 "pos": "F",
-"rk": 91,
-"s": {
-"a": 4,
-"g": 6,
-"gp": 28,
-"nhle": 9.5,
-"pts": 10
-},
-"slug": "charlie-murata",
-"team": "Flint",
-"wt": 183
-},
-{
-"dob": "2009-07",
-"ht": "5'9\"",
-"k": "trevordaleyjr",
-"lg": "OHL",
-"ls": null,
-"n": "Trevor Daley Jr.",
-"nat": "USA",
-"pos": "LW",
-"rk": 92,
+"rk": 100,
 "s": {
 "a": 9,
 "g": 9,
@@ -1881,12 +2033,52 @@
 "nhle": 14.2,
 "pts": 18
 },
-"slug": "trevor-daley-jr",
-"team": "Soo",
-"wt": 185
+"slug": "charlie-murata",
+"team": "Flint",
+"wt": 190
 }
 ],
 "p": {
+"abebarnett": {
+"c": [],
+"n": "Abe Barnett",
+"r": [
+[
+"2026-12-08",
+98
+]
+],
+"s": [
+[
+"2026-12-08",
+27,
+3,
+5,
+8,
+7.8
+]
+]
+},
+"adamnemec": {
+"c": [],
+"n": "Adam Nemec",
+"r": [
+[
+"2026-12-08",
+86
+]
+],
+"s": [
+[
+"2026-12-08",
+29,
+7,
+10,
+17,
+15.5
+]
+]
+},
 "alekskulemin": {
 "c": [],
 "n": "Aleks Kulemin",
@@ -1898,6 +2090,10 @@
 [
 "2026-11-09",
 27
+],
+[
+"2026-12-08",
+21
 ]
 ],
 "s": [
@@ -1990,6 +2186,10 @@
 [
 "2026-11-09",
 67
+],
+[
+"2026-12-08",
+95
 ]
 ],
 "s": [
@@ -2094,6 +2294,10 @@
 [
 "2026-11-09",
 8
+],
+[
+"2026-12-08",
+10
 ]
 ],
 "s": [
@@ -2171,6 +2375,17 @@
 ]
 ]
 },
+"andreinikolayev": {
+"c": [],
+"n": "Andrei Nikolayev",
+"r": [
+[
+"2026-12-08",
+74
+]
+],
+"s": []
+},
 "andreipustovoy": {
 "c": [],
 "n": "Andrei Pustovoy",
@@ -2182,6 +2397,10 @@
 [
 "2026-11-09",
 12
+],
+[
+"2026-12-08",
+8
 ]
 ],
 "s": [
@@ -2266,6 +2485,10 @@
 [
 "2026-11-09",
 61
+],
+[
+"2026-12-08",
+46
 ]
 ],
 "s": [
@@ -2358,6 +2581,10 @@
 [
 "2026-11-09",
 84
+],
+[
+"2026-12-08",
+null
 ]
 ],
 "s": [
@@ -2410,6 +2637,10 @@
 [
 "2026-11-09",
 38
+],
+[
+"2026-12-08",
+29
 ]
 ],
 "s": [
@@ -2470,6 +2701,10 @@ null
 [
 "2026-11-09",
 89
+],
+[
+"2026-12-08",
+96
 ]
 ],
 "s": [
@@ -2574,6 +2809,10 @@ null
 [
 "2026-11-09",
 62
+],
+[
+"2026-12-08",
+64
 ]
 ],
 "s": [
@@ -2650,6 +2889,10 @@ null
 [
 "2026-11-09",
 48
+],
+[
+"2026-12-08",
+35
 ]
 ],
 "s": [
@@ -2750,6 +2993,10 @@ null
 [
 "2026-09-10",
 16
+],
+[
+"2026-12-08",
+13
 ]
 ],
 "s": [
@@ -2822,6 +3069,10 @@ null
 [
 "2026-11-09",
 42
+],
+[
+"2026-12-08",
+50
 ]
 ],
 "s": [
@@ -2846,6 +3097,10 @@ null
 [
 "2026-11-09",
 59
+],
+[
+"2026-12-08",
+62
 ]
 ],
 "s": [
@@ -2974,6 +3229,10 @@ null
 [
 "2026-11-09",
 9
+],
+[
+"2026-12-08",
+12
 ]
 ],
 "s": [
@@ -3070,6 +3329,10 @@ null
 [
 "2026-11-09",
 71
+],
+[
+"2026-12-08",
+70
 ]
 ],
 "s": [
@@ -3218,104 +3481,20 @@ null
 [
 "2026-11-09",
 91
+],
+[
+"2026-12-08",
+100
 ]
 ],
 "s": [
 [
-"2026-11-14",
-17,
-5,
-2,
-7,
-10.9
-],
-[
-"2026-11-14",
+"2026-12-08",
 18,
-6,
-2,
-8,
-11.8
-],
-[
-"2026-11-15",
-19,
-6,
-2,
-8,
-11.2
-],
-[
-"2026-11-20",
-20,
-6,
-3,
 9,
-11.9
-],
-[
-"2026-11-21",
-21,
-6,
-3,
 9,
-11.4
-],
-[
-"2026-11-23",
-22,
-6,
-3,
-9,
-10.8
-],
-[
-"2026-11-26",
-23,
-6,
-4,
-10,
-11.5
-],
-[
-"2026-11-28",
-24,
-6,
-4,
-10,
-11.0
-],
-[
-"2026-11-29",
-25,
-6,
-4,
-10,
-10.6
-],
-[
-"2026-12-04",
-26,
-6,
-4,
-10,
-10.2
-],
-[
-"2026-12-05",
-27,
-6,
-4,
-10,
-9.8
-],
-[
-"2026-12-07",
-28,
-6,
-4,
-10,
-9.5
+18,
+14.2
 ]
 ]
 },
@@ -3330,6 +3509,10 @@ null
 [
 "2026-11-09",
 30
+],
+[
+"2026-12-08",
+20
 ]
 ],
 "s": [
@@ -3423,6 +3606,26 @@ null
 ]
 ]
 },
+"daniilbutin": {
+"c": [],
+"n": "Daniil Butin",
+"r": [
+[
+"2026-12-08",
+73
+]
+],
+"s": [
+[
+"2026-12-08",
+24,
+18,
+15,
+33,
+null
+]
+]
+},
 "daniilsavin": {
 "c": [],
 "n": "Daniil Savin",
@@ -3434,9 +3637,22 @@ null
 [
 "2026-11-09",
 null
+],
+[
+"2026-12-08",
+78
 ]
 ],
-"s": []
+"s": [
+[
+"2026-12-08",
+16,
+3,
+1,
+4,
+null
+]
+]
 },
 "daniilyermolov": {
 "c": [],
@@ -3449,6 +3665,10 @@ null
 [
 "2026-11-09",
 45
+],
+[
+"2026-12-08",
+37
 ]
 ],
 "s": [
@@ -3513,6 +3733,10 @@ null
 [
 "2026-11-09",
 64
+],
+[
+"2026-12-08",
+72
 ]
 ],
 "s": [
@@ -3609,6 +3833,10 @@ null
 [
 "2026-11-09",
 32
+],
+[
+"2026-12-08",
+41
 ]
 ],
 "s": [
@@ -3673,6 +3901,10 @@ null
 [
 "2026-11-09",
 5
+],
+[
+"2026-12-08",
+2
 ]
 ],
 "s": [
@@ -3753,6 +3985,10 @@ null
 [
 "2026-11-09",
 41
+],
+[
+"2026-12-08",
+49
 ]
 ],
 "s": [
@@ -3833,6 +4069,10 @@ null
 [
 "2026-11-09",
 39
+],
+[
+"2026-12-08",
+44
 ]
 ],
 "s": [
@@ -3853,6 +4093,10 @@ null
 [
 "2026-11-09",
 56
+],
+[
+"2026-12-08",
+57
 ]
 ],
 "s": [
@@ -3925,6 +4169,10 @@ null
 [
 "2026-11-09",
 40
+],
+[
+"2026-12-08",
+39
 ]
 ],
 "s": [
@@ -4021,6 +4269,10 @@ null
 [
 "2026-11-09",
 77
+],
+[
+"2026-12-08",
+81
 ]
 ],
 "s": []
@@ -4036,6 +4288,10 @@ null
 [
 "2026-11-09",
 81
+],
+[
+"2026-12-08",
+88
 ]
 ],
 "s": [
@@ -4184,6 +4440,10 @@ null
 [
 "2026-11-09",
 55
+],
+[
+"2026-12-08",
+59
 ]
 ],
 "s": [
@@ -4240,6 +4500,10 @@ null
 [
 "2026-11-09",
 46
+],
+[
+"2026-12-08",
+56
 ]
 ],
 "s": [
@@ -4332,6 +4596,10 @@ null
 [
 "2026-11-09",
 85
+],
+[
+"2026-12-08",
+97
 ]
 ],
 "s": [
@@ -4364,6 +4632,10 @@ null
 [
 "2026-11-09",
 36
+],
+[
+"2026-12-08",
+42
 ]
 ],
 "s": [
@@ -4440,6 +4712,10 @@ null
 [
 "2026-11-09",
 63
+],
+[
+"2026-12-08",
+66
 ]
 ],
 "s": [
@@ -4572,6 +4848,10 @@ null
 [
 "2026-11-09",
 76
+],
+[
+"2026-12-08",
+85
 ]
 ],
 "s": [
@@ -4665,6 +4945,26 @@ null
 ]
 ]
 },
+"isakholtet": {
+"c": [],
+"n": "Isak Holtet",
+"r": [
+[
+"2026-12-08",
+68
+]
+],
+"s": [
+[
+"2026-12-08",
+23,
+9,
+8,
+17,
+null
+]
+]
+},
 "jaakkowycisk": {
 "c": [],
 "n": "Jaakko Wycisk",
@@ -4676,6 +4976,10 @@ null
 [
 "2026-11-09",
 13
+],
+[
+"2026-12-08",
+17
 ]
 ],
 "s": [
@@ -4764,6 +5068,10 @@ null
 [
 "2026-11-09",
 73
+],
+[
+"2026-12-08",
+87
 ]
 ],
 "s": [
@@ -4996,6 +5304,10 @@ null
 [
 "2026-11-09",
 19
+],
+[
+"2026-12-08",
+27
 ]
 ],
 "s": [
@@ -5088,6 +5400,10 @@ null
 [
 "2026-09-10",
 47
+],
+[
+"2026-12-08",
+43
 ]
 ],
 "s": [
@@ -5192,6 +5508,10 @@ null
 [
 "2026-11-09",
 4
+],
+[
+"2026-12-08",
+3
 ]
 ],
 "s": [
@@ -5264,6 +5584,10 @@ null
 [
 "2026-11-09",
 88
+],
+[
+"2026-12-08",
+94
 ]
 ],
 "s": [
@@ -5317,6 +5641,17 @@ null
 ]
 ]
 },
+"jonkavcic": {
+"c": [],
+"n": "Jon Kavcic",
+"r": [
+[
+"2026-12-08",
+69
+]
+],
+"s": []
+},
 "kadenmcgregor": {
 "c": [],
 "n": "Kaden McGregor",
@@ -5324,6 +5659,10 @@ null
 [
 "2026-09-10",
 66
+],
+[
+"2026-12-08",
+71
 ]
 ],
 "s": [
@@ -5428,6 +5767,10 @@ null
 [
 "2026-11-09",
 20
+],
+[
+"2026-12-08",
+19
 ]
 ],
 "s": [
@@ -5532,6 +5875,10 @@ null
 [
 "2026-11-09",
 80
+],
+[
+"2026-12-08",
+90
 ]
 ],
 "s": [
@@ -5636,6 +5983,10 @@ null
 [
 "2026-11-09",
 57
+],
+[
+"2026-12-08",
+77
 ]
 ],
 "s": [
@@ -5824,6 +6175,10 @@ null
 [
 "2026-11-09",
 43
+],
+[
+"2026-12-08",
+40
 ]
 ],
 "s": [
@@ -5904,6 +6259,10 @@ null
 [
 "2026-11-09",
 21
+],
+[
+"2026-12-08",
+25
 ]
 ],
 "s": [
@@ -5984,6 +6343,10 @@ null
 [
 "2026-11-09",
 83
+],
+[
+"2026-12-08",
+99
 ]
 ],
 "s": [
@@ -6072,6 +6435,10 @@ null
 [
 "2026-11-09",
 25
+],
+[
+"2026-12-08",
+32
 ]
 ],
 "s": [
@@ -6176,6 +6543,10 @@ null
 [
 "2026-11-09",
 82
+],
+[
+"2026-12-08",
+89
 ]
 ],
 "s": [
@@ -6256,6 +6627,10 @@ null
 [
 "2026-11-09",
 17
+],
+[
+"2026-12-08",
+15
 ]
 ],
 "s": [
@@ -6333,6 +6708,26 @@ null
 ]
 ]
 },
+"matasjanulis": {
+"c": [],
+"n": "Matas Janulis",
+"r": [
+[
+"2026-12-08",
+63
+]
+],
+"s": [
+[
+"2026-12-08",
+25,
+4,
+11,
+15,
+null
+]
+]
+},
 "maxcalce": {
 "c": [],
 "n": "Max Calce",
@@ -6344,6 +6739,10 @@ null
 [
 "2026-11-09",
 26
+],
+[
+"2026-12-08",
+23
 ]
 ],
 "s": [
@@ -6388,6 +6787,10 @@ null
 [
 "2026-11-09",
 78
+],
+[
+"2026-12-08",
+67
 ]
 ],
 "s": [
@@ -6484,6 +6887,10 @@ null
 [
 "2026-11-09",
 86
+],
+[
+"2026-12-08",
+92
 ]
 ],
 "s": [
@@ -6580,6 +6987,10 @@ null
 [
 "2026-11-09",
 35
+],
+[
+"2026-12-08",
+33
 ]
 ],
 "s": [
@@ -6672,6 +7083,10 @@ null
 [
 "2026-09-10",
 50
+],
+[
+"2026-12-08",
+53
 ]
 ],
 "s": [
@@ -6812,6 +7227,10 @@ null
 [
 "2026-09-10",
 2
+],
+[
+"2026-12-08",
+4
 ]
 ],
 "s": [
@@ -6880,6 +7299,10 @@ null
 [
 "2026-09-10",
 15
+],
+[
+"2026-12-08",
+16
 ]
 ],
 "s": [
@@ -6900,6 +7323,10 @@ null
 [
 "2026-11-09",
 60
+],
+[
+"2026-12-08",
+55
 ]
 ],
 "s": [
@@ -7064,6 +7491,10 @@ null
 [
 "2026-11-09",
 65
+],
+[
+"2026-12-08",
+54
 ]
 ],
 "s": [
@@ -7144,6 +7575,10 @@ null
 [
 "2026-11-09",
 44
+],
+[
+"2026-12-08",
+48
 ]
 ],
 "s": [
@@ -7184,6 +7619,10 @@ null
 [
 "2026-11-09",
 49
+],
+[
+"2026-12-08",
+47
 ]
 ],
 "s": [
@@ -7260,6 +7699,10 @@ null
 [
 "2026-11-09",
 90
+],
+[
+"2026-12-08",
+82
 ]
 ],
 "s": [
@@ -7316,9 +7759,22 @@ null
 [
 "2026-11-09",
 null
+],
+[
+"2026-12-08",
+83
 ]
 ],
-"s": []
+"s": [
+[
+"2026-12-08",
+20,
+0,
+3,
+3,
+3.7
+]
+]
 },
 "patrickdeniger": {
 "c": [],
@@ -7327,6 +7783,10 @@ null
 [
 "2026-11-09",
 58
+],
+[
+"2026-12-08",
+60
 ]
 ],
 "s": []
@@ -7338,6 +7798,10 @@ null
 [
 "2026-11-09",
 68
+],
+[
+"2026-12-08",
+58
 ]
 ],
 "s": [
@@ -7418,6 +7882,10 @@ null
 [
 "2026-11-09",
 29
+],
+[
+"2026-12-08",
+30
 ]
 ],
 "s": [
@@ -7506,6 +7974,10 @@ null
 [
 "2026-11-09",
 72
+],
+[
+"2026-12-08",
+84
 ]
 ],
 "s": [
@@ -7542,6 +8014,10 @@ null
 [
 "2026-11-09",
 74
+],
+[
+"2026-12-08",
+80
 ]
 ],
 "s": [
@@ -7638,6 +8114,10 @@ null
 [
 "2026-11-09",
 53
+],
+[
+"2026-12-08",
+76
 ]
 ],
 "s": [
@@ -7710,6 +8190,10 @@ null
 [
 "2026-11-09",
 87
+],
+[
+"2026-12-08",
+93
 ]
 ],
 "s": [
@@ -7770,6 +8254,10 @@ null
 [
 "2026-11-09",
 75
+],
+[
+"2026-12-08",
+null
 ]
 ],
 "s": [
@@ -7794,6 +8282,10 @@ null
 [
 "2026-11-09",
 54
+],
+[
+"2026-12-08",
+51
 ]
 ],
 "s": [
@@ -7838,6 +8330,10 @@ null
 [
 "2026-11-09",
 70
+],
+[
+"2026-12-08",
+65
 ]
 ],
 "s": [
@@ -7942,6 +8438,10 @@ null
 [
 "2026-11-09",
 24
+],
+[
+"2026-12-08",
+26
 ]
 ],
 "s": [
@@ -8038,6 +8538,10 @@ null
 [
 "2026-11-09",
 10
+],
+[
+"2026-12-08",
+9
 ]
 ],
 "s": [
@@ -8118,6 +8622,10 @@ null
 [
 "2026-11-09",
 3
+],
+[
+"2026-12-08",
+5
 ]
 ],
 "s": [
@@ -8174,6 +8682,10 @@ null
 [
 "2026-11-09",
 28
+],
+[
+"2026-12-08",
+36
 ]
 ],
 "s": [
@@ -8286,6 +8798,10 @@ null
 [
 "2026-11-09",
 23
+],
+[
+"2026-12-08",
+34
 ]
 ],
 "s": [
@@ -8382,6 +8898,10 @@ null
 [
 "2026-11-09",
 37
+],
+[
+"2026-12-08",
+45
 ]
 ],
 "s": [
@@ -8414,6 +8934,10 @@ null
 [
 "2026-11-09",
 92
+],
+[
+"2026-12-08",
+91
 ]
 ],
 "s": [
@@ -8472,6 +8996,14 @@ null
 9,
 18,
 14.2
+],
+[
+"2026-12-08",
+31,
+8,
+19,
+27,
+23.1
 ]
 ]
 },
@@ -8482,6 +9014,10 @@ null
 [
 "2026-11-09",
 51
+],
+[
+"2026-12-08",
+38
 ]
 ],
 "s": [
@@ -8575,6 +9111,26 @@ null
 ]
 ]
 },
+"vilgotliden": {
+"c": [],
+"n": "Vilgot Lidén",
+"r": [
+[
+"2026-12-08",
+61
+]
+],
+"s": [
+[
+"2026-12-08",
+20,
+0,
+4,
+4,
+null
+]
+]
+},
 "vilmersalenforsberg": {
 "c": [],
 "n": "Vilmer Salén Forsberg",
@@ -8582,6 +9138,10 @@ null
 [
 "2026-11-09",
 34
+],
+[
+"2026-12-08",
+24
 ]
 ],
 "s": []
@@ -8597,6 +9157,10 @@ null
 [
 "2026-11-09",
 33
+],
+[
+"2026-12-08",
+28
 ]
 ],
 "s": [
@@ -8693,6 +9257,10 @@ null
 [
 "2026-11-09",
 69
+],
+[
+"2026-12-08",
+75
 ]
 ],
 "s": [
@@ -8832,12 +9400,12 @@ null
 }
 ],
 "tk": {
-"n": 92,
+"n": 100,
 "ok": true,
-"updated": "2026-11-09",
+"updated": "2026-12-08",
 "url": "https://www.tankathon.com/nhl/big-board"
 }
 },
-"tkUpdated": "2026-11-09",
+"tkUpdated": "2026-12-08",
 "v": 1
 }
