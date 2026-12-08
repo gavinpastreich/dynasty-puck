@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-08",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages (training-camp lines). Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -567,6 +567,18 @@
    "holdout": false
   },
   {
+   "name": "Cody Glass",
+   "team": "NJD",
+   "status": "DTD",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Glass (lower-body) left Monday's game vs. New York and did not return.",
+   "date": "2026-12-07",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Jesper Bratt",
    "team": "NJD",
    "status": "IR",
@@ -663,18 +675,6 @@
    "holdout": false
   },
   {
-   "name": "Adam Fox",
-   "team": "NYR",
-   "status": "Game-time decision",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Fox (upper-body) is on the ice for warmups and expected to play vs. the Devils.",
-   "date": "2026-12-07",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Adam Sykora",
    "team": "NYR",
    "status": "IR",
@@ -694,6 +694,18 @@
    "ret": "Months",
    "detail": "Šmits (upper-body) will miss 2-to-3 months.",
    "date": "2026-11-21",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Eeli Tolvanen",
+   "team": "NYR",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Tolvanen left Monday's game vs. New Jersey with a lower-body injury and did not return.",
+   "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
    "holdout": false
@@ -759,13 +771,25 @@
    "holdout": false
   },
   {
+   "name": "Artem Zub",
+   "team": "OTT",
+   "status": "DTD",
+   "injury": "personal",
+   "ret": "",
+   "detail": "Zub (personal) will be out vs. Anaheim on Tuesday.",
+   "date": "2026-12-08",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Warren Foegele",
    "team": "OTT",
    "status": "OUT",
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-07",
+   "date": "2026-12-08",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
    "holdout": false
@@ -802,18 +826,6 @@
    "ret": "",
    "detail": "Grebenkin (upper-body) has been placed on injured reserve.",
    "date": "2026-10-05",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Noel Acciari",
-   "team": "PHI",
-   "status": "DTD",
-   "injury": "undisclosed",
-   "ret": "",
-   "detail": "Acciari (undisclosed) will be out vs. Minnesota on Saturday.",
-   "date": "2026-12-05",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
    "holdout": false
@@ -873,7 +885,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-07",
+   "date": "2026-12-08",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -1124,8 +1136,8 @@
    "status": "DTD",
    "injury": "upper-body",
    "ret": "",
-   "detail": "McKenna (upper-body) returned to practice on Monday.",
-   "date": "2026-12-07",
+   "detail": "McKenna (upper-body) has been placed on IR retroactive to December 3rd.",
+   "date": "2026-12-08",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
@@ -1341,19 +1353,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-07",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Vladislav Namestnikov",
-   "team": "WPG",
-   "status": "IR",
-   "injury": "undisclosed",
-   "ret": "Week-to-week",
-   "detail": "Namestnikov (undisclosed) is out week-to-week.",
-   "date": "2026-10-16",
+   "date": "2026-12-08",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false

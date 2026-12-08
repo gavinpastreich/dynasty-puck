@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-07T23:50+00:00",
+"fetched": "2026-12-08T16:46+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1977,6 +1977,14 @@
 ],
 "n8484164": [
 {
+"d": "2026-12-08",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Blues Demoted Dvorsky, But He Has a Path Back to the NHL",
+"u": "https://thehockeywriters.com/blues-demoted-dvorsky-but-he-has-a-path-back-to-the-nhl/",
+"w": 2
+},
+{
 "d": "2026-12-07",
 "k": [],
 "s": "The AHL",
@@ -2195,18 +2203,6 @@
 "s": "Pro Hockey Rumors",
 "t": "Flames Activate, Reassign Samuel Honzek",
 "u": "https://www.prohockeyrumors.com/2026/11/flames-activate-reassign-samuel-honzek.html",
-"w": 2
-}
-],
-"n8484188": [
-{
-"d": "2026-10-23",
-"k": [
-"sent down"
-],
-"s": "NHL.com (team site)",
-"t": "Blues assign Lindstein to Springfield",
-"u": "https://www.nhl.com/news/blues-assign-lindstein-to-springfield",
 "w": 2
 }
 ],
@@ -2628,6 +2624,14 @@
 ],
 "n8484390": [
 {
+"d": "2026-12-08",
+"k": [],
+"s": "NHL.com",
+"t": "Kantserov's switch to center adding up to big numbers for Blackhawks",
+"u": "https://www.nhl.com/news/roman-kantserov-switch-to-center-adding-up-to-big-numbers-for-chicago-blackhawks",
+"w": 2
+},
+{
 "d": "2026-12-05",
 "k": [],
 "s": "Daily Faceoff",
@@ -2722,14 +2726,6 @@
 "t": "NHL: CULLEN – 20 FANTASY POINTS – Roman Kantserov, Tristan Luneau, Matt Coronato, and Jake Evans are making a difference while Tom Wilson struggles to find his form, and much more!",
 "u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-roman-kantserov-tristan-luneau-matt-coronato-jake-evans-making-difference-tom-wilson-struggles-find-form-more/",
 "w": 2
-},
-{
-"d": "2026-11-02",
-"k": [],
-"s": "NHL.com",
-"t": "Rookie Watch: Canadiens goalie Fowler named top first-year player for October",
-"u": "https://www.nhl.com/news/rookie-watch-montreal-canadiens-goalie-jacob-fowler-named-top-first-year-player-for-october",
-"w": 1
 }
 ],
 "n8484417": [
@@ -2743,6 +2739,26 @@
 }
 ],
 "n8484759": [
+{
+"d": "2026-12-08",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Senators Recall Carter Yakemchuk",
+"u": "https://www.prohockeyrumors.com/2026/12/senators-recall-carter-yakemchuk.html",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"call-up"
+],
+"s": "Sportsnet",
+"t": "Senators recall Carter Yakemchuk from AHL, Artem Zub out vs. Ducks",
+"u": "https://www.sportsnet.ca/nhl/article/senators-recall-d-carter-yakemchuk-from-ahl/",
+"w": 2
+},
 {
 "d": "2026-11-24",
 "k": [
@@ -2948,6 +2964,16 @@
 "w": 1
 }
 ],
+"n8484780": [
+{
+"d": "2026-12-08",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Blue Jackets’ Prospect Cayden Lindstrom Talks About How Close He Feels to Turning Pro",
+"u": "https://thehockeywriters.com/blue-jackets-prospect-cayden-lindstrom-talks-about-how-close-he-feels-to-turning-pro/",
+"w": 2
+}
+],
 "n8484782": [
 {
 "d": "2026-12-02",
@@ -3055,6 +3081,14 @@
 }
 ],
 "n8484798": [
+{
+"d": "2026-12-08",
+"k": [],
+"s": "Last Word on Hockey",
+"t": "Vancouver Canucks Star Defenceman Gets Tough Injury Update",
+"u": "https://lastwordonsports.com/hockey/2026/12/07/zeev-buium-injury/",
+"w": 1
+},
 {
 "d": "2026-12-07",
 "k": [
@@ -3578,6 +3612,42 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-08",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Cole Hutson Is Dominating His Rookie Year",
+"u": "https://www.prohockeyrumors.com/2026/12/cole-hutson-is-dominating-his-rookie-year.html",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "More magic from Cole Hutson and Ryan Leonard pushes Capitals to season-series sweep of Canucks",
+"u": "https://russianmachineneverbreaks.com/2026/12/07/more-magic-cole-hutson-ryan-leonard-capitals-season-series-sweep-canucks/",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"hot"
+],
+"s": "Sportsnet",
+"t": "Rookie Cole Hutson extends point streak as Capitals down struggling Canucks",
+"u": "https://www.sportsnet.ca/nhl/article/rookie-cole-hutson-extends-point-streak-as-capitals-down-struggling-canucks/",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"hot"
+],
+"s": "RotoWire NHL player news",
+"t": "Cole Hutson: Extends point streak to seven",
+"u": "https://www.rotowire.com//hockey/player/cole-hutson-7187",
+"w": 2
+},
+{
 "d": "2026-12-07",
 "k": [],
 "s": "NHL.com",
@@ -3641,38 +3711,6 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Cole Hutson is on fire, but Connor McDavid is the sun: numbers for the morning after",
 "u": "https://russianmachineneverbreaks.com/2026/12/04/cole-hutson-is-on-fire-but-connor-mcdavid-is-the-sun-numbers-for-the-morning-after/",
-"w": 2
-},
-{
-"d": "2026-12-02",
-"k": [],
-"s": "Sportsnet",
-"t": "Capitals’ Hutson on Canucks: ‘Hard to play against’",
-"u": "https://www.sportsnet.ca/nhl/video/capitals-hutson-on-canucks-hard-to-play-against/",
-"w": 2
-},
-{
-"d": "2026-12-02",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson continues torrid scoring spell during rookie season: numbers for the morning after",
-"u": "https://russianmachineneverbreaks.com/2026/12/02/cole-hutson-continues-torrid-scoring-spell-during-rookie-season-numbers-for-the-morning-after/",
-"w": 2
-},
-{
-"d": "2026-12-01",
-"k": [],
-"s": "Dobber Hockey",
-"t": "Ramblings: Injuries to Chychrun, Lindholm, and Pastrňák; Pinto Keeps Producing; Good Streaming Schedules for San Jose and Vancouver – December 1",
-"u": "https://dobberhockey.com/2026/12/01/ramblings-injuries-to-chychrun-lindholm-and-pastrnak-good-streaming-schedules-for-san-jose-and-vancouver-december-1/",
-"w": 1
-},
-{
-"d": "2026-11-28",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson scores two sensational highlight-reel goals in Capitals’ loss to Panthers: ‘He was spectacular tonight’",
-"u": "https://russianmachineneverbreaks.com/2026/11/27/cole-hutson-two-highlight-reel-goals-capitals-panthers/",
 "w": 2
 }
 ],
@@ -3752,6 +3790,32 @@
 ],
 "n8484996": [
 {
+"d": "2026-12-08",
+"k": [
+"call-up"
+],
+"s": "NHL.com",
+"t": "Nabokov stands out with 27 saves in NHL debut for Avalanche",
+"u": "https://www.nhl.com/news/ilya-nabokov-makes-27-saves-for-colorado-avalanche-in-nhl-debut",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [],
+"s": "The AHL",
+"t": "Nabokov stands out in debut with Avalanche",
+"u": "https://www.nhl.com/news/ilya-nabokov-makes-27-saves-for-colorado-avalanche-in-nhl-debut#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=nabokov-stands-out-in-debut-with-avalanche",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [],
+"s": "Dobber Hockey",
+"t": "Ramblings: Evangelista’s Record-Setting Game, Nabokov’s Debut, Ryan Winterton a Hidden Gem in Seattle – December 8",
+"u": "https://dobberhockey.com/2026/12/08/ramblings-ryan-winterton-a-hidden-gem-in-seattle-december-8/",
+"w": 2
+},
+{
 "d": "2026-12-07",
 "k": [
 "call-up"
@@ -3770,6 +3834,16 @@
 "s": "Mile High Hockey (COL)",
 "t": "Recap: Nabokov earns first win in NHL debut as Colorado wins their eighth straight game",
 "u": "https://www.milehighhockey.com/colorado-avalanche-game-coverage/68396/recap-nabokov-earns-shutout-in-nhl-debut-as-colorado-wins-their-eighth-straight-game",
+"w": 2
+},
+{
+"d": "2026-12-07",
+"k": [
+"call-up"
+],
+"s": "NBC Sports NHL",
+"t": "Ilya Nabokov outduels idol Ilya Sorokin to win his NHL debut for the Avalanche",
+"u": "https://www.nbcsports.com/nhl/news/ilya-nabokov-outduels-idol-ilya-sorokin-to-win-his-nhl-debut-for-the-avalanche",
 "w": 2
 },
 {
@@ -3949,6 +4023,22 @@
 ],
 "n8485385": [
 {
+"d": "2026-12-08",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "The Statsies: Cootes’ arrival transforms Canucks’ second line",
+"u": "https://canucksarmy.com/news/statsies-braeden-cootes-arrival-transforms-vancouver-canucks-second-line",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [],
+"s": "Sportsnet",
+"t": "Canucks’ Cootes clicks with linemates in return to NHL",
+"u": "https://www.sportsnet.ca/nhl/article/canucks-cootes-clicks-with-linemates-in-return-to-nhl/",
+"w": 2
+},
+{
 "d": "2026-12-07",
 "k": [
 "call-up"
@@ -4034,22 +4124,6 @@
 "s": "Daily Faceoff",
 "t": "Canucks place Zeev Buium on injured reserve",
 "u": "https://www.dailyfaceoff.com/news/vancouver-canucks-place-zeev-buium-on-injured-reserve-call-up-braeden-cootes",
-"w": 1
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "Team Canada’s 2027 World Juniors roster revealed",
-"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
-"w": 1
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "Canucks injury update: Buium out until new year, DeBrusk day-to-day, Pettersson progressing, and more",
-"u": "https://canucksarmy.com/news/vancouver-canucks-injury-updates-buium-out-new-year-debrusk-day-day-pettersson-progressing-more",
 "w": 1
 }
 ],
@@ -4531,6 +4605,14 @@
 ],
 "n8486024": [
 {
+"d": "2026-12-08",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Daily Faceoff’s Steven Ellis lists Leafs’ Alexander Bilecki as top snub from Canada’s World Juniors team",
+"u": "https://theleafsnation.com/news/daily-faceoffs-steven-ellis-toronto-maple-leafs-alexander-bilecki-top-snub-canada-world-juniors",
+"w": 2
+},
+{
 "d": "2026-12-06",
 "k": [],
 "s": "The Leafs Nation (TOR)",
@@ -4985,6 +5067,98 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-08",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "Leafs place Gavin McKenna on injured reserve",
+"u": "https://www.dailyfaceoff.com/news/toronto-maple-leafs-place-gavin-mckenna-injured-reserve-nhl-news-chadwick-haymes-ahl-marlies",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"injury"
+],
+"s": "Editor in Leaf (TOR)",
+"t": "Maple Leafs suffer massive blow as Gavin McKenna lands on IR",
+"u": "https://editorinleaf.com/maple-leafs-suffer-massive-blow-as-gavin-mckenna-lands-on-ir?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Kirill Marchenko’s comments about Gavin McKenna should get Jim Hiller’s attention",
+"u": "https://editorinleaf.com/kirill-marchenko-s-comments-about-gavin-mckenna-should-get-jim-hiller-s-attention?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"injury"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Leafs lineup news: Nick Blankenburg paired with Dakota Mermis, Gavin McKenna on IR retroactive to December 3",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-nick-blankenburg-dakota-mermis-gavin-mckenna-ir-retroactive-december-3",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"injury"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Leafs place Gavin McKenna on IR retroactive to December 3, call up Noah Chadwick, Luke Haymes",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-gavin-mckenna-ir-retroactive-december-3-noah-chadwick-luke-haymes",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Kirill Marchenko wants to build chemistry with Gavin McKenna as Maple Leafs search for consistent line combinations",
+"u": "https://theleafsnation.com/news/kirill-marchenko-wants-build-chemistry-gavin-mckenna-toronto-maple-leafs",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"injury"
+],
+"s": "Sportsnet",
+"t": "Maple Leafs place McKenna on IR, Ekman-Larsson day-to-day",
+"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-place-mckenna-on-ir-ekman-larsson-day-to-day/",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"injury"
+],
+"s": "RotoWire NHL player news",
+"t": "Gavin McKenna: Lands on IR",
+"u": "https://www.rotowire.com//hockey/player/gavin-mckenna-7510",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Maple Leafs finally make the call-up fans have been waiting for",
+"u": "https://editorinleaf.com/maple-leafs-finally-make-the-call-up-fans-have-been-waiting-for?utm_source=RSS",
+"w": 1
+},
+{
+"d": "2026-12-08",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Marlies standouts Noah Chadwick and Luke Haymes earn Leafs recalls ahead of trip to Dallas",
+"u": "https://mapleleafshotstove.com/2026/12/08/marlies-standouts-noah-chadwick-and-luke-haymes-earn-leafs-recalls-ahead-of-trip-to-dallas/",
+"w": 1
+},
+{
 "d": "2026-12-07",
 "k": [],
 "s": "NHL.com",
@@ -4998,92 +5172,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Leafs lineup news: Gavin McKenna participates in practice, Jake McCabe, Oliver Ekman-Larsson receive maintenance",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-gavin-mckenna-participates-practice-jake-mccabe-oliver-ekman-larsson-maintenance",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Leafs’ Jim Hiller expands on how to create offence, Auston Matthews’ production, Gavin McKenna and more",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-jim-hiller-expands-how-to-create-offence-auston-matthews-production-gavin-mckenna-more",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Jim Hiller on whether McKenna feels pressure to prove he can take a hit: “The great thing about Gavin: I don’t think he feels like he has to prove anything”",
-"u": "https://mapleleafshotstove.com/2026/12/07/jim-hiller-on-whether-gavin-mckenna-feels-pressure-to-prove-he-can-take-a-hit/",
-"w": 2
-},
-{
-"d": "2026-12-06",
-"k": [
-"injury"
-],
-"s": "Daily Faceoff",
-"t": "Leafs’ Gavin McKenna out vs. Hurricanes with upper-body injury",
-"u": "https://www.dailyfaceoff.com/news/gavin-mckenna-toronto-maple-leafs-out-injury-not-playing-carolina-hurricanes",
-"w": 2
-},
-{
-"d": "2026-12-06",
-"k": [
-"injury"
-],
-"s": "Pro Hockey Rumors",
-"t": "Maple Leafs’ Gavin McKenna Dealing With Upper-Body Injury",
-"u": "https://www.prohockeyrumors.com/2026/12/maple-leafs-gavin-mckenna-dealing-with-upper-body-injury.html",
-"w": 2
-},
-{
-"d": "2026-12-06",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs’ Gavin McKenna listed as day-to-day with upper-body injury, ruled out vs. Hurricanes",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-gavin-mckenna-day-to-day-upper-body-injury-ruled-out-carolina-hurricanes",
-"w": 2
-},
-{
-"d": "2026-12-05",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Gavin McKenna’s maintenance day might give Maple Leafs fans reason to worry",
-"u": "https://editorinleaf.com/gavin-mckenna-s-maintenance-day-might-give-maple-leafs-fans-reason-to-worry?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-05",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs lineup news: Gavin McKenna game-time decision vs. Hurricanes, Anthony Stolarz starts",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-gavin-mckenna-game-time-decision-carolina-hurricanes-anthony-stolarz-starts",
-"w": 2
-},
-{
-"d": "2026-12-05",
-"k": [],
-"s": "Sportsnet",
-"t": "Maple Leafs’ McCabe on McKenna: ‘Fun watching his confidence grow’",
-"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-mccabe-on-mckenna-fun-watching-his-confidence-grow/",
-"w": 2
-},
-{
-"d": "2026-12-05",
-"k": [],
-"s": "Sportsnet",
-"t": "Maple Leafs’ Gavin McKenna a game-time decision against Hurricanes",
-"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-gavin-mckenna-a-game-time-decision-against-hurricanes/",
-"w": 2
-},
-{
-"d": "2026-12-05",
-"k": [
-"injury"
-],
-"s": "ESPN NHL",
-"t": "McKenna misses first game with upper-body injury as Maple Leafs lose in OT",
-"u": "https://www.espn.com/nhl/story/_/id/50699525/gavin-mckenna-misses-first-nhl-game-maple-leafs-fall",
 "w": 2
 }
 ],
@@ -5294,6 +5382,16 @@
 "w": 2
 }
 ],
+"n8486103": [
+{
+"d": "2026-12-07",
+"k": [],
+"s": "NBC Sports NHL",
+"t": "A tale of the top two picks: Maple Leafs shelter Gavin McKenna as Sharks trust Ivar Stenberg",
+"u": "https://www.nbcsports.com/nhl/news/a-tale-of-the-top-two-picks-maple-leafs-shelter-gavin-mckenna-as-sharks-trust-ivar-stenberg",
+"w": 2
+}
+],
 "n8486105": [
 {
 "d": "2026-12-06",
@@ -5463,7 +5561,7 @@
 },
 "sources": [
 {
-"n": 74,
+"n": 76,
 "name": "NHL.com stories by player",
 "note": "493 players asked",
 "ok": true,
@@ -5493,7 +5591,7 @@
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
@@ -5507,7 +5605,7 @@
 {
 "n": 10,
 "name": "McKeen's Hockey",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.mckeenshockey.com/feed/"
 },
@@ -5584,7 +5682,7 @@
 {
 "n": 10,
 "name": "Mile High Hockey (COL)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.milehighhockey.com/rss/index.xml"
 },
@@ -5675,42 +5773,42 @@
 {
 "n": 15,
 "name": "Pension Plan Puppets (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.pensionplanpuppets.com/feed"
 },
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "6 new matches",
+"note": "8 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "4 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "19 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "5 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -5738,21 +5836,21 @@
 {
 "n": 10,
 "name": "Blue Seat Blogs (NYR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://blueseatblogs.com/feed/"
 },
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "3 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
 {
 "n": 10,
 "name": "Dobber Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dobberhockey.com/feed/"
 },
@@ -5773,7 +5871,7 @@
 {
 "n": 9,
 "name": "Last Word on Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
@@ -5787,14 +5885,14 @@
 {
 "n": 10,
 "name": "NBC Sports NHL",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.nbcsports.com/nhl.rss"
 },
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
