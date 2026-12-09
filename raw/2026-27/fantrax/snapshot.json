@@ -52,14 +52,14 @@
 "0579x",
 "05gvo",
 "05gvq",
+"05oxk",
 "05r1i",
 "05ran",
 "05ubx",
 "05ui2",
 "05yli",
-"061a2",
 "064r2",
-"06bde"
+"06cdp"
 ],
 "CGN": [
 "01587",
@@ -246,6 +246,7 @@
 "03l0t",
 "0457f",
 "0457k",
+"048vf",
 "04a9v",
 "04ad7",
 "04apb",
@@ -256,8 +257,7 @@
 "05x9t",
 "05xcm",
 "05y7m",
-"06hco",
-"06mb0"
+"06hco"
 ],
 "mertin": [
 "00qnu",
@@ -346,7 +346,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2026-12-08T21:56:13+00:00",
+"fetched": "2026-12-09T18:58:44+00:00",
 "league": {
 "end": "2027-04-10",
 "id": "cbufqc8umo5xrjzu",
@@ -1914,6 +1914,11 @@
 "pos": "LW",
 "t": "OTT"
 },
+"05oxk": {
+"n": "Lohrei, Mason",
+"pos": "D",
+"t": "BOS"
+},
 "05r1b": {
 "n": "McGroarty, Rutger",
 "pos": "LW",
@@ -2379,11 +2384,6 @@
 "pos": "D",
 "t": "MTL"
 },
-"061a2": {
-"n": "Vilmanis, Sandis",
-"pos": "LW",
-"t": "FLA"
-},
 "061i2": {
 "n": "Murashov, Sergei",
 "pos": "G",
@@ -2773,6 +2773,11 @@
 "n": "Moysevich, Pavel",
 "pos": "G",
 "t": "VGK"
+},
+"06cdp": {
+"n": "Castagna, Jonathan",
+"pos": "C",
+"t": "CGY"
 },
 "06cdz": {
 "n": "Eriksson, Filip",
@@ -5625,7 +5630,7 @@
 "gm": "mcianfra",
 "pos": "F",
 "sal": 3500000,
-"slot": "IR"
+"slot": "A"
 },
 "048x9": {
 "ct": "BID",
@@ -6551,6 +6556,13 @@
 "sal": 0,
 "slot": "M"
 },
+"05oxk": {
+"ct": "FA",
+"gm": "BULLIES",
+"pos": "D",
+"sal": 1000000,
+"slot": "A"
+},
 "05r1b": {
 "ct": "MNR",
 "gm": "Wags8210",
@@ -7202,13 +7214,6 @@
 "sal": 0,
 "slot": "M"
 },
-"061a2": {
-"ct": "FA",
-"gm": "BULLIES",
-"pos": "F",
-"sal": 1000000,
-"slot": "A"
-},
 "061i2": {
 "ct": "MNR",
 "gm": "BHHC",
@@ -7676,7 +7681,7 @@
 "gm": "BULLIES",
 "pos": "D",
 "sal": 0,
-"slot": "A"
+"slot": "M"
 },
 "06bdr": {
 "ct": "MNR",
@@ -7754,6 +7759,13 @@
 "pos": "G",
 "sal": 0,
 "slot": "M"
+},
+"06cdp": {
+"ct": "FA",
+"gm": "BULLIES",
+"pos": "F",
+"sal": 1000000,
+"slot": "A"
 },
 "06cdz": {
 "ct": "MNR",
@@ -8159,7 +8171,7 @@
 "gm": "mcianfra",
 "pos": "F",
 "sal": 0,
-"slot": "A"
+"slot": "M"
 },
 "06mb2": {
 "ct": "MNR",
@@ -8979,10 +8991,8 @@
 }
 },
 "waivers": [
-"023wa",
 "03as6",
 "042w1",
-"04zc8",
-"05r50"
+"04zc8"
 ]
 }

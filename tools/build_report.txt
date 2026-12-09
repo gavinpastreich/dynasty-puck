@@ -1,5 +1,6 @@
-Dynasty Puck HQ build 2026-12-08T21:56:11
-Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
+Dynasty Puck HQ build 2026-12-09T18:58:43
+Fantrax: 3 roster changes since 2026-12-08T21:56:13+00:00
+Fantrax: synced 626 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
   > Jeremy Lauzon: FA -> ROO (Fantrax)
   > Jaccob Slavin: FA -> ROO (Fantrax)
@@ -38,8 +39,9 @@ Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   > Brett Pesce: FA -> btsay45 (Fantrax)
   > Garnet Hathaway: FA -> btsay45 (Fantrax)
   > Daniil Tarasov: FA -> btsay45 (Fantrax)
+  > Jonathan Castagna: FA -> BULLIES (Fantrax)
   > Ryker Evans: FA -> BULLIES (Fantrax)
-  > Sandis Vilmanis: FA -> BULLIES (Fantrax)
+  > Mason Lohrei: FA -> BULLIES (Fantrax)
   > Cole Knuble: FA -> BULLIES (Fantrax)
   > Stuart Skinner: btsay45 -> PuckLuck (Fantrax)
   > Sean Durzi: FA -> PuckLuck (Fantrax)
@@ -93,12 +95,12 @@ Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-08T21:56:13+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
+Fantrax sync (2026-12-09T18:58:44+00:00): 626 rostered; changes vs CSV: {'owner': 70, 'dropped': 24}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
-Universe: 1307 players (625 rostered)
+Universe: 1307 players (626 rostered)
 NHL id match: {'index': 1181, 'search': 123, None: 3}; unmatched 3 (rostered: 0)
-Landing pages: 1248/1248
+Landing pages: 1249/1249
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
 Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for 772/772 matched skaters
 Role prior F (n=473): Tk/GP R^2=0.44, Cor/GP R^2=0.30
@@ -113,13 +115,13 @@ Payroll check (2026-27): Fantrax salary vs contract sheet column
   ROO       Fantrax $ 98.70M  sheet $ 99.90M  {'BID': 13, 'ELC1': 1, 'FA': 5, 'MNR': 26}   <- differs by -1.20M (Fantrax is current)  (IR relief $4.90M)
   TommyG10  Fantrax $100.75M  sheet $ 97.25M  {'BID': 18, 'ELC1': 1, 'FA': 3, 'RFA1': 2, 'MNR': 22}   <- differs by +3.50M (Fantrax is current)  (IR relief $6.50M)
   Wags8210  Fantrax $ 98.24M  sheet $ 98.84M  {'BID': 19, 'FA': 6, 'RFA1': 1, 'MNR': 20}   <- differs by -0.60M (Fantrax is current)  (IR relief $23.30M)
-  BULLIES   Fantrax $ 87.85M  sheet $ 88.85M  {'BID': 16, 'ELC1': 2, 'RFA1': 2, 'MNR': 21, 'FA': 3}   <- differs by -1.00M (Fantrax is current)  (IR relief $2.00M)
+  BULLIES   Fantrax $ 88.85M  sheet $ 88.85M  {'BID': 16, 'ELC1': 2, 'RFA1': 2, 'FA': 4, 'MNR': 21}  (IR relief $2.00M)
   nbracken  Fantrax $108.72M  sheet $ 99.42M  {'BID': 17, 'RFA1': 3, 'ELC1': 1, 'FA': 4, 'MNR': 21}   <- differs by +9.30M (Fantrax is current)  (IR relief $11.80M)
   SPG       Fantrax $102.25M  sheet $100.25M  {'BID': 16, 'RFA1': 5, 'FA': 2, 'MNR': 21}   <- differs by +2.00M (Fantrax is current)  (IR relief $6.85M)
   BHHC      Fantrax $101.40M  sheet $ 96.40M  {'BID': 18, 'MNR': 22, 'FA': 5, 'ELC1': 1}   <- differs by +5.00M (Fantrax is current)  (IR relief $9.40M)
   nebsnave  Fantrax $100.41M  sheet $ 98.81M  {'BID': 15, 'FA': 6, 'RFA1': 1, 'ELC1': 2, 'MNR': 20}   <- differs by +1.60M (Fantrax is current)  (IR relief $5.10M)
   M.M       Fantrax $102.52M  sheet $103.32M  {'BID': 17, 'RFA1': 1, 'FA': 4, 'ELC1': 3, 'MNR': 19}   <- differs by -0.80M (Fantrax is current)  (IR relief $11.18M)
-  mcianfra  Fantrax $100.55M  sheet $ 95.55M  {'BID': 16, 'RFA1': 2, 'FA': 5, 'MNR': 22}   <- differs by +5.00M (Fantrax is current)  (IR relief $5.50M)
+  mcianfra  Fantrax $100.55M  sheet $ 95.55M  {'BID': 16, 'RFA1': 2, 'FA': 5, 'MNR': 22}   <- differs by +5.00M (Fantrax is current)  (IR relief $2.00M)
   btsay45   Fantrax $ 92.80M  sheet $ 93.10M  {'BID': 14, 'ELC1': 4, 'RFA1': 1, 'FA': 3, 'MNR': 18}   <- differs by -0.30M (Fantrax is current)  (IR relief $1.00M)
   PuckLuck  Fantrax $ 96.70M  sheet $ 89.50M  {'BID': 17, 'FA': 4, 'MNR': 22, 'RFA1': 2}   <- differs by +7.20M (Fantrax is current)  (IR relief $17.60M)
   CGN       Fantrax $101.45M  sheet $ 94.95M  {'BID': 12, 'RFA1': 3, 'FA': 8, 'MNR': 22}   <- differs by +6.50M (Fantrax is current)  (IR relief $19.90M)
@@ -151,11 +153,11 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
   Tk   Fantrax 2025-26 == NHL: 934/934
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
-Season to date (20262027): 890 players with games; rest-of-season projections blended (k = {'PtD': 60, 'G': 60, 'A': 60, 'PIM': 50, 'SOG': 30, 'STP': 60, 'Hit': 25, 'Blk': 25, 'Tk': 40, 'Cor': 40}, goalies {'W': 30, 'GAA': 30, 'SV': 40, 'SHO': 40})
-Recent form 2026-11-24..2026-12-07: 748 players with games
-Scoreboard: week 11 2026-12-07..2026-12-07 + live 2026-12-08 (10 games, 0 in progress): ROO 6 skater GP, M.M 5 skater GP, mertin 3 skater GP, BHHC 2 skater GP …
-Weekly history: 10 finished weeks (9 frozen) in raw/2026-27/weekly
-Depth (Daily Faceoff, 2026-12-08): 1207 line/PP/goalie tags; injuries matched 113/113
+Season to date (20262027): 891 players with games; rest-of-season projections blended (k = {'PtD': 60, 'G': 60, 'A': 60, 'PIM': 50, 'SOG': 30, 'STP': 60, 'Hit': 25, 'Blk': 25, 'Tk': 40, 'Cor': 40}, goalies {'W': 30, 'GAA': 30, 'SV': 40, 'SHO': 40})
+Recent form 2026-11-25..2026-12-08: 752 players with games
+Scoreboard: week 11 2026-12-07..2026-12-08 + live 2026-12-09 (3 games, 0 in progress): ROO 20 skater GP, M.M 17 skater GP, mertin 15 skater GP, BHHC 12 skater GP …
+Weekly history: 10 finished weeks (10 frozen) in raw/2026-27/weekly
+Depth (Daily Faceoff, 2026-12-09): 1202 line/PP/goalie tags; injuries matched 114/114
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
   ! pick 2027 R2 (SPG): trade replay says M.M, Fantrax says BULLIES (using Fantrax)
@@ -185,8 +187,8 @@ Trades: 3 new trade(s) picked up from the Fantrax nightly log
 2025 draft: a departed owner's picks credited to PuckLuck (inferred from where their picks are today)
 2025 draft: a departed owner's picks credited to CGN (inferred from where their picks are today)
 2025 initial draft: 280 picks; matched to current player file: 279
-Leagues seen in player histories (top 40): NHL:8363, AHL:3687, NCAA:854, OHL:851, WHL:829, WC:719, WJC-20:688, USHL:629, QMJHL:410, WJC-18:404, KHL:331, SHL:309, WHC-17:286, QC Int PW:248, EHT:238, WJC-A:223, MHL:223, WC-A:221, Hlinka Gretzky Cup:191, OG:181, ECHL:176, J20 Nationell:169, Liiga:167, Brick Invitational:155, NTDP:150, Champions HL:143, WJ18-A:136, J18 Elit:129, WSI U15:128, U16 Div.1:123, J20 SuperElit:120, Swe-U18:117, Swe-Jr.:114, VHL:112, J18 Region:112, U16 SM:107, J18 Allsvenskan:107, USHS-MN:104, AMBHL:102, USHS-Prep:102
-Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 'WHC-17', 'QC Int PW', 'EHT', 'WJC-A', 'WC-A', 'Hlinka Gretzky Cup', 'OG', 'Brick Invitational', 'Champions HL', 'WJ18-A', 'J18 Elit', 'WSI U15', 'U16 Div.1', 'Swe-U18', 'U16 SM', 'J18 Allsvenskan', 'USHS-MN', 'AMBHL', 'USHS-Prep', 'Russia U16', '4 Nations', 'USA-S15', 'TV-Pucken', 'Russia U17', 'WSI U12', 'WJAC-19', 'Memorial Cup', 'J18 Nationell', 'USA-S17', 'WSI U13', 'International', 'WCup', 'U-18', 'U16 Elit', 'CSSHL U15', 'Ivan Hlinka Memorial', 'CSSHL U18', 'Russia U18', 'High-MN', 'U16 SM-sarja', 'Minor-ON', 'QMAAA', 'AMHL', 'U-17', 'USA-S16', 'WSI U14', 'GTHL U16']
+Leagues seen in player histories (top 40): NHL:8365, AHL:3688, NCAA:857, OHL:851, WHL:829, WC:719, WJC-20:688, USHL:629, QMJHL:410, WJC-18:404, KHL:331, SHL:309, WHC-17:286, QC Int PW:248, EHT:238, WJC-A:223, MHL:223, WC-A:221, Hlinka Gretzky Cup:191, OG:181, ECHL:176, J20 Nationell:169, Liiga:167, Brick Invitational:155, NTDP:150, Champions HL:143, WJ18-A:136, J18 Elit:129, WSI U15:128, U16 Div.1:123, J20 SuperElit:120, Swe-U18:117, Swe-Jr.:114, VHL:112, J18 Region:112, U16 SM:107, J18 Allsvenskan:107, USHS-MN:104, AMBHL:102, USHS-Prep:102
+Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 'WHC-17', 'QC Int PW', 'EHT', 'WJC-A', 'WC-A', 'Hlinka Gretzky Cup', 'OG', 'Brick Invitational', 'Champions HL', 'WJ18-A', 'J18 Elit', 'WSI U15', 'U16 Div.1', 'Swe-U18', 'U16 SM', 'J18 Allsvenskan', 'USHS-MN', 'AMBHL', 'USHS-Prep', 'Russia U16', '4 Nations', 'USA-S15', 'TV-Pucken', 'WSI U12', 'Russia U17', 'WJAC-19', 'Memorial Cup', 'J18 Nationell', 'USA-S17', 'WSI U13', 'International', 'WCup', 'U-18', 'U16 Elit', 'CSSHL U15', 'Ivan Hlinka Memorial', 'CSSHL U18', 'Russia U18', 'High-MN', 'U16 SM-sarja', 'Minor-ON', 'QMAAA', 'AMHL', 'U-17', 'USA-S16', 'WSI U14', 'GTHL U16']
 2026 draft: 223 picks, 99 with scouting notes, 36 on league rosters, 219 with histories
   ~ 2026 draft: dropped a wrong name match: Kent Sauer (#136) matched NHL id 8467413, born 1979-05-10, drafted 1998
   ~ 2026 draft: dropped a wrong name match: Ryan Brown (#155) matched NHL id 8459531, born 1974-09-19, drafted 1993
