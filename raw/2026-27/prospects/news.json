@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-10T00:55+00:00",
+"fetched": "2026-12-10T20:56+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -329,6 +329,14 @@
 ],
 "d27:landondupont": [
 {
+"d": "2026-12-10",
+"k": [],
+"s": "The Hockey News",
+"t": "2027 NHL Draft Rankings: Ferrari's Top 50 Before The World Juniors",
+"u": "https://thehockeynews.com/news/latest-news/2027-nhl-draft-rankings-ferraris-top-50-before-the-world-juniors",
+"w": 1
+},
+{
 "d": "2026-12-08",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -516,6 +524,14 @@
 }
 ],
 "d28:maddoxschultz": [
+{
+"d": "2026-12-10",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "From opposite CHL benches to Canada’s World Junior dressing room",
+"u": "https://chl.ca/article/from-opposite-chl-benches-to-canadas-world-junior-dressing-room",
+"w": 1
+},
 {
 "d": "2026-12-09",
 "k": [
@@ -2742,6 +2758,18 @@
 "w": 1
 }
 ],
+"n8484388": [
+{
+"d": "2026-12-10",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Mammoth Activate Nate Schmidt, Assign Daniil But, Artem Duda To AHL",
+"u": "https://www.prohockeyrumors.com/2026/12/mammoth-activate-nate-schmidt-assign-daniil-but-artem-duda-to-ahl.html",
+"w": 2
+}
+],
 "n8484390": [
 {
 "d": "2026-12-08",
@@ -3210,6 +3238,14 @@
 ],
 "n8484798": [
 {
+"d": "2026-12-10",
+"k": [],
+"s": "Sportsnet",
+"t": "Canucks GM says defenceman Zeev Buium played several games with broken leg",
+"u": "https://www.sportsnet.ca/nhl/article/canucks-gm-says-defenceman-zeev-buium-played-several-games-with-broken-leg/",
+"w": 2
+},
+{
 "d": "2026-12-09",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -3307,16 +3343,6 @@
 "s": "RotoWire NHL player news",
 "t": "Zeev Buium: Won't play Tuesday",
 "u": "https://www.rotowire.com//hockey/player/zeev-buium-7136",
-"w": 2
-},
-{
-"d": "2026-11-22",
-"k": [
-"trade"
-],
-"s": "Daily Hive Offside (VAN)",
-"t": "I Watched This Game: Rossi and Buium win Hughes trade for Canucks",
-"u": "https://dailyhive.com/offside/i-watched-this-game-rossi-buium-win-hughes-trade-canucks",
 "w": 2
 }
 ],
@@ -4005,6 +4031,14 @@
 ],
 "n8484999": [
 {
+"d": "2026-12-10",
+"k": [],
+"s": "NHL.com",
+"t": "Protas brothers living childhood dream as Capitals teammates",
+"u": "https://www.nhl.com/news/brothers-aliaksei-and-ilya-protas-living-dream-as-washington-capitals-teammates",
+"w": 2
+},
+{
 "d": "2026-11-24",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -4169,6 +4203,14 @@
 ],
 "n8485385": [
 {
+"d": "2026-12-10",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Current Canucks reflect on their time and experiences at the World Juniors",
+"u": "https://canucksarmy.com/news/current-vancouver-canucks-reflect-time-experiences-world-juniors",
+"w": 1
+},
+{
 "d": "2026-12-09",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -4256,16 +4298,6 @@
 "s": "Canucks Army (VAN)",
 "t": "Scenes from morning skate: Cootes to centre Öhgren and Lekkerimäki in season debut vs. Capitals",
 "u": "https://canucksarmy.com/news/scenes-morning-skate-cootes-centre-ohgren-lekkerimaki-season-debut-washington-capitals",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [
-"call-up"
-],
-"s": "Canucks Army (VAN)",
-"t": "Ryan Johnson explains why the Canucks called up Braeden Cootes to the NHL",
-"u": "https://canucksarmy.com/news/vancouver-canucks-gm-ryan-johnson-explains-why-called-up-braeden-cootes-nhl",
 "w": 2
 }
 ],
@@ -4865,6 +4897,14 @@
 ],
 "n8486025": [
 {
+"d": "2026-12-10",
+"k": [],
+"s": "Sportsnet",
+"t": "Rookie Viggo Bjorck embracing ‘whirlwind’ while helping fuel Jets",
+"u": "https://www.sportsnet.ca/nhl/article/rookie-viggo-bjorck-embracing-whirlwind-while-helping-fuel-jets/",
+"w": 2
+},
+{
 "d": "2026-11-23",
 "k": [],
 "s": "NHL.com",
@@ -5042,6 +5082,14 @@
 }
 ],
 "n8486044": [
+{
+"d": "2026-12-10",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "From opposite CHL benches to Canada’s World Junior dressing room",
+"u": "https://chl.ca/article/from-opposite-chl-benches-to-canadas-world-junior-dressing-room",
+"w": 1
+},
 {
 "d": "2026-12-07",
 "k": [],
@@ -5757,7 +5805,7 @@
 },
 "sources": [
 {
-"n": 70,
+"n": 71,
 "name": "NHL.com stories by player",
 "note": "492 players asked",
 "ok": true,
@@ -5787,14 +5835,14 @@
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -5829,22 +5877,22 @@
 {
 "n": 0,
 "name": "Broad Street Hockey (PHI)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Second City Hockey (CHI)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.secondcityhockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
 {
@@ -5857,15 +5905,15 @@
 {
 "n": 0,
 "name": "Arctic Ice Hockey (WPG)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.arcticicehockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Fear the Fin (SJS)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.fearthefin.com/rss/index.xml"
 },
 {
@@ -5878,22 +5926,22 @@
 {
 "n": 10,
 "name": "Mile High Hockey (COL)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.milehighhockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Defending Big D (DAL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.defendingbigd.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Winging It in Motown (DET)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.wingingitinmotown.com/rss/index.xml"
 },
 {
@@ -5920,50 +5968,50 @@
 {
 "n": 0,
 "name": "Raw Charge (TBL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.rawcharge.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Litter Box Cats (FLA)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.litterboxcats.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Die by the Blade (BUF)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.diebytheblade.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "On the Forecheck (NSH)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.ontheforecheck.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Knights on Ice (VGK)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.knightsonice.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Davy Jones Locker Room (SEA)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "The Cannon (CBJ)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.jacketscannon.com/rss/index.xml"
 },
 {
@@ -5997,14 +6045,14 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -6025,7 +6073,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6039,7 +6087,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6095,7 +6143,7 @@
 {
 "n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://chl.ca/feed/"
 },
