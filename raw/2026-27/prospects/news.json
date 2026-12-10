@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-09T19:01+00:00",
+"fetched": "2026-12-10T00:55+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1211,6 +1211,14 @@
 "w": 2
 },
 {
+"d": "2026-12-09",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Oilers Face a Difficult Decision With Isaac Howard",
+"u": "https://thehockeywriters.com/oilers-face-a-difficult-decision-with-isaac-howard/",
+"w": 2
+},
+{
 "d": "2026-11-16",
 "k": [],
 "s": "Sportsnet",
@@ -1300,6 +1308,14 @@
 }
 ],
 "n8483476": [
+{
+"d": "2026-12-09",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks: Using historical profiles to find Jonathan Lekkerimäki’s career trajectory",
+"u": "https://canucksarmy.com/news/vancouver-canucks-using-historical-profiles-find-jonathan-lekkerimakis-career-trajectory",
+"w": 2
+},
 {
 "d": "2026-12-06",
 "k": [],
@@ -3194,6 +3210,14 @@
 ],
 "n8484798": [
 {
+"d": "2026-12-09",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canucks' Zeev Buium played multiple games on a broken leg",
+"u": "https://dailyhive.com/offside/canucks-zeev-buium-played-multiple-games-broken-leg",
+"w": 2
+},
+{
 "d": "2026-12-08",
 "k": [],
 "s": "Last Word on Hockey",
@@ -3293,14 +3317,6 @@
 "s": "Daily Hive Offside (VAN)",
 "t": "I Watched This Game: Rossi and Buium win Hughes trade for Canucks",
 "u": "https://dailyhive.com/offside/i-watched-this-game-rossi-buium-win-hughes-trade-canucks",
-"w": 2
-},
-{
-"d": "2026-11-13",
-"k": [],
-"s": "Sportsnet",
-"t": "‘He demands a lot of himself’: Canucks’ Malhotra on Buium’s development",
-"u": "https://www.sportsnet.ca/nhl/video/he-demands-a-lot-of-himself-canucks-malhotra-on-buiums-development/",
 "w": 2
 }
 ],
@@ -3732,6 +3748,14 @@
 "w": 2
 },
 {
+"d": "2026-12-09",
+"k": [],
+"s": "The Hockey News",
+"t": "Capitals' Cole Hutson Is Living Up To NHL Family Name With Dominant Rookie Season",
+"u": "https://thehockeynews.com/news/latest-news/capitals-cole-hutson-is-living-up-to-nhl-family-name-with-dominant-first-season",
+"w": 2
+},
+{
 "d": "2026-12-08",
 "k": [],
 "s": "Pro Hockey Rumors",
@@ -3816,14 +3840,6 @@
 "t": "Brandon Montour, Jack Hughes, Cole Hutson named NHL’s three stars of week",
 "u": "https://www.sportsnet.ca/nhl/article/brandon-montour-jack-hughes-cole-hutson-named-nhls-three-stars-of-week/",
 "w": 2
-},
-{
-"d": "2026-12-06",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson becomes first rookie defenseman since Cale Makar to record four-assist game, on pace to break Larry Murphy’s rookie scoring record",
-"u": "https://russianmachineneverbreaks.com/2026/12/05/cole-hutson-first-rookie-defenseman-cale-makar-four-assist-game-larry-murphy-scoring/",
-"w": 2
 }
 ],
 "n8484880": [
@@ -3901,6 +3917,16 @@
 }
 ],
 "n8484996": [
+{
+"d": "2026-12-09",
+"k": [
+"call-up"
+],
+"s": "Mile High Hockey (COL)",
+"t": "Morning Flurries: Reliving Ilya Nabokov’s NHL debut",
+"u": "https://www.milehighhockey.com/morning-flurries/68421/morning-flurries-reliving-nabokovs-brilliant-nhl-debut",
+"w": 2
+},
 {
 "d": "2026-12-08",
 "k": [
@@ -4145,6 +4171,22 @@
 {
 "d": "2026-12-09",
 "k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Vancouver Canucks GM shares post-World Juniors plan for Cootes",
+"u": "https://dailyhive.com/offside/canucks-post-world-juniors-plan-cootes",
+"w": 2
+},
+{
+"d": "2026-12-09",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks GM Ryan Johnson says expectation is for Cootes to remain in Vancouver post World Juniors",
+"u": "https://canucksarmy.com/news/vancouver-canucks-gm-ryan-johnson-expectation-cootes-remain-vancouver-post-world-juniors",
+"w": 2
+},
+{
+"d": "2026-12-09",
+"k": [],
 "s": "Canucks Army (VAN)",
 "t": "A history of Vancouver Canucks prospects going from the NHL to the World Juniors",
 "u": "https://canucksarmy.com/news/history-vancouver-canucks-prospects-going-nhl-world-juniors",
@@ -4225,26 +4267,6 @@
 "t": "Ryan Johnson explains why the Canucks called up Braeden Cootes to the NHL",
 "u": "https://canucksarmy.com/news/vancouver-canucks-gm-ryan-johnson-explains-why-called-up-braeden-cootes-nhl",
 "w": 2
-},
-{
-"d": "2026-12-07",
-"k": [
-"honor"
-],
-"s": "Canucks Army (VAN)",
-"t": "Canucks prospects Malhotra and Cootes named to Team Canada’s 2027 World Juniors roster",
-"u": "https://canucksarmy.com/news/vancouver-canucks-prospects-caleb-malhotra-braeden-cootes-team-canada-2027-world-juniors-roster",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [
-"call-up"
-],
-"s": "Sportsnet",
-"t": "Christmas comes early for Canucks’ Cootes with call-up, world juniors roster",
-"u": "https://www.sportsnet.ca/nhl/article/christmas-comes-early-for-canucks-cootes-with-call-up-world-juniors-roster/",
-"w": 2
 }
 ],
 "n8485387": [
@@ -4258,6 +4280,14 @@
 }
 ],
 "n8485388": [
+{
+"d": "2026-12-09",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Inside Quinn Finley’s First NHL Recall",
+"u": "https://www.nhl.com/news/inside-quinn-finley-s-first-nhl-recall",
+"w": 1
+},
 {
 "d": "2026-11-22",
 "k": [],
@@ -4893,6 +4923,38 @@
 "t": "Recently drafted Calgary Flames prospect is lighting it up",
 "u": "https://dailyhive.com/offside/recently-drafted-flames-propsect-lighting-it-up",
 "w": 1
+}
+],
+"n8486031": [
+{
+"d": "2026-12-09",
+"k": [
+"contract"
+],
+"s": "Daily Faceoff",
+"t": "Senators sign Jaxon Cover to three-year, entry-level contract",
+"u": "https://www.dailyfaceoff.com/news/jaxon-cover-ottawa-senators-nhl-entry-level-contract-signing-news-transactions",
+"w": 2
+},
+{
+"d": "2026-12-09",
+"k": [
+"contract"
+],
+"s": "Pro Hockey Rumors",
+"t": "Senators Sign Jaxon Cover To Entry-Level Contract",
+"u": "https://www.prohockeyrumors.com/2026/12/senators-sign-jaxon-cover-to-entry-level-contract.html",
+"w": 2
+},
+{
+"d": "2026-12-09",
+"k": [
+"contract"
+],
+"s": "Sportsnet",
+"t": "Senators sign first-round pick Jaxon Cover to three-year, entry-level deal",
+"u": "https://www.sportsnet.ca/nhl/article/senators-sign-first-round-pick-jaxon-cover-to-three-year-entry-level-deal/",
+"w": 2
 }
 ],
 "n8486032": [
@@ -5695,7 +5757,7 @@
 },
 "sources": [
 {
-"n": 76,
+"n": 70,
 "name": "NHL.com stories by player",
 "note": "492 players asked",
 "ok": true,
@@ -5753,7 +5815,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -5767,22 +5829,22 @@
 {
 "n": 0,
 "name": "Broad Street Hockey (PHI)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Second City Hockey (CHI)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.secondcityhockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
 {
@@ -5795,15 +5857,15 @@
 {
 "n": 0,
 "name": "Arctic Ice Hockey (WPG)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.arcticicehockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Fear the Fin (SJS)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.fearthefin.com/rss/index.xml"
 },
 {
@@ -5816,22 +5878,22 @@
 {
 "n": 10,
 "name": "Mile High Hockey (COL)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.milehighhockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Defending Big D (DAL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.defendingbigd.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Winging It in Motown (DET)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.wingingitinmotown.com/rss/index.xml"
 },
 {
@@ -5858,50 +5920,50 @@
 {
 "n": 0,
 "name": "Raw Charge (TBL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.rawcharge.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Litter Box Cats (FLA)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.litterboxcats.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Die by the Blade (BUF)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.diebytheblade.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "On the Forecheck (NSH)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.ontheforecheck.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Knights on Ice (VGK)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.knightsonice.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Davy Jones Locker Room (SEA)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "The Cannon (CBJ)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.jacketscannon.com/rss/index.xml"
 },
 {
@@ -5921,14 +5983,14 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "2 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -5942,28 +6004,28 @@
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -5977,7 +6039,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },

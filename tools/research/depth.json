@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09",
+ "updated": "2026-12-10",
  "note": "Projected lines, power-play units and goalie tandems from Daily Faceoff team pages (training camp, subject to change).",
  "teams": {
   "ANA": {
@@ -548,7 +548,7 @@
   },
   "DAL": {
    "team": "Dallas Stars",
-   "updated": "2026-12-09",
+   "updated": "2026-12-10",
    "source": "Robert Tiffin",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "pp1": [
@@ -616,8 +616,8 @@
   },
   "DET": {
    "team": "Detroit Red Wings",
-   "updated": "2026-12-08",
-   "source": "Ansar Khan",
+   "updated": "2026-12-10",
+   "source": "@DetroitRedWings",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "pp1": [
     "Viktor Arvidsson",
@@ -661,7 +661,6 @@
     "Michael Brandsegg-Nygård"
    ],
    "f4": [
-    "Carter Mazur",
     "Kirby Dach",
     "Keegan Kolesar"
    ],
@@ -1770,8 +1769,8 @@
   },
   "TOR": {
    "team": "Toronto Maple Leafs",
-   "updated": "2026-12-08",
-   "source": "Mark Masters",
+   "updated": "2026-12-10",
+   "source": "David Alter",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "pp1": [
     "Kirill Marchenko",
@@ -1838,13 +1837,13 @@
   },
   "UTA": {
    "team": "Utah Mammoth",
-   "updated": "2026-12-06",
-   "source": "Last Game (2026-12-05)",
+   "updated": "2026-12-09",
+   "source": "Cole Bagley",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
    "pp1": [
     "Dylan Guenther",
     "Logan Cooley",
-    "Vincent Trocheck",
+    "Nick Schmaltz",
     "Clayton Keller",
     "Dmitri Simashev"
    ],
@@ -1852,8 +1851,8 @@
     "Lawson Crouse",
     "Barrett Hayton",
     "Anders Lee",
-    "Daniil But",
-    "MacKenzie Weegar"
+    "MacKenzie Weegar",
+    "Vincent Trocheck"
    ],
    "pk1": [
     "Kevin Stenlund",
@@ -1864,13 +1863,13 @@
    "pk2": [
     "Barrett Hayton",
     "Jack McBain",
-    "Artem Duda",
+    "Nate Schmidt",
     "Andrew Peeke"
    ],
    "f1": [
     "Clayton Keller",
-    "Vincent Trocheck",
-    "Lawson Crouse"
+    "Nick Schmaltz",
+    "Vincent Trocheck"
    ],
    "f2": [
     "Anders Lee",
@@ -1878,25 +1877,25 @@
     "Dylan Guenther"
    ],
    "f3": [
-    "Yegor Borikov",
+    "Lawson Crouse",
     "Barrett Hayton",
-    "Daniil But"
+    "Jack McBain"
    ],
    "f4": [
-    "Jack McBain",
+    "Liam O'Brien",
     "Kevin Stenlund",
-    "Liam O'Brien"
+    "Yegor Borikov"
    ],
    "d1": [
-    "MacKenzie Weegar",
-    "Zac Jones"
+    "Dmitri Simashev",
+    "MacKenzie Weegar"
    ],
    "d2": [
-    "Nick DeSimone",
-    "Dmitri Simashev"
+    "Nate Schmidt",
+    "John Marino"
    ],
    "d3": [
-    "Artem Duda",
+    "Zac Jones",
     "Andrew Peeke"
    ],
    "goalies": [
