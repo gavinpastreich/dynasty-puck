@@ -66,7 +66,10 @@
             { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
           ]
         });
-        if (DP.devLeaders && U.qs('#bo-dev', el)) ui.table(U.qs('#bo-dev', el), {
+        // the curve reads whole careers: wait for data/career.js (lines before 2023-24)
+        if (DP.devLeaders && U.qs('#bo-dev', el)) (DP.withCareer || function (f) { f(); })(function () {
+          if (!document.body.contains(el) || !U.qs('#bo-dev', el)) return;
+          ui.table(U.qs('#bo-dev', el), {
           rows: DP.devLeaders(), sort: 'd', csv: 'ahead-of-the-curve.csv', page: 25, search: function (x) { return x.p.n + ' ' + (x.p.gm || '') + ' ' + x.d.trend.to.lg.join(' '); },
           rowCls: function (x) { return x.p.gm && x.p.gm === me ? 'mine' : ''; },
           filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (x, v) { return v === 'mine' ? x.p.gm === me : v === 'owned' ? !!x.p.gm : !x.p.gm; } },
@@ -82,6 +85,7 @@
             { k: 'rel', l: '%', cls: 'num', v: function (x) { return x.d.trend.rel; }, f: function (x) { return '<span class="good">+' + Math.round(x.d.trend.rel * 100) + '%</span>'; } },
             { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
           ]
+        });
         });
       }); });
     }

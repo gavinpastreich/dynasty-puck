@@ -7,6 +7,33 @@
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
 
+  // Career lines before 2023-24 are in data/career.js (DP.careerOld, by player id), not league.js: the value model reads
+  // only the recent seasons, and the old lines were almost half of league.js. mergeCareer puts them back in front of
+  // p.car (once; a line is added only if it is older than the player's first line already there, so a full-career
+  // league.js never doubles). withCareer(done) loads the file the first time and calls done either way.
+  DP.mergeCareer = function () {
+    var O = DP.careerOld;
+    if (DP.careerMerged || !O) return !!DP.careerMerged;
+    DP.careerMerged = true;
+    (DP.players || []).forEach(function (p) {
+      var old = O[p.id]; if (!old) return;
+      var first = p.car && p.car.length ? p.car[0][0] : Infinity, add = old.filter(function (s) { return s[0] < first; });
+      if (add.length) p.car = add.concat(p.car || []);
+    });
+    return true;
+  };
+  var careerWait = null;
+  DP.withCareer = function (done) {
+    if (DP.mergeCareer()) return done();
+    if (careerWait) { careerWait.push(done); return; }
+    careerWait = [done];
+    var end = function () { DP.mergeCareer(); var w = careerWait || []; careerWait = null; w.forEach(function (f) { f(); }); };
+    var s = document.createElement('script');
+    s.src = 'data/career.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
+    s.onload = end; s.onerror = function () { DP.careerMerged = true; end(); };   // offline without it: show the recent lines
+    document.head.appendChild(s);
+  };
+
   function ageOn(dob, iso) { return dob ? (Date.parse(iso + 'T00:00:00Z') - Date.parse(dob + 'T00:00:00Z')) / (365.25 * 864e5) : null; }
   DP.devCurve = function (p) {
     var E = DP.E; if (!p || p.G || !p.car || !p.car.length) return null;

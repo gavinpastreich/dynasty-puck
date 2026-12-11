@@ -77,6 +77,7 @@ Project Tk the same way from NHL `takeaways`.
 index.html                 the app (hash router)
 assets/app.css, assets/js/{util,engine,ui-*,app}.js
 data/league.js             generated: players, contracts, schedule, meta
+data/career.js             generated: career lines before 2023-24 (loaded when a page shows a whole career)
 data/prospects.js          generated: prospect histories, draft 2026, boards 2027-29
 tools/build_data.py        pipeline: raw/ + NHL API (cached) -> data/*.js
 UPDATE_DATA.bat            runs the pipeline

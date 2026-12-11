@@ -422,7 +422,7 @@
         var cols = [{ l: 'Fantrax ID', v: function (p) { return p.id; } }, { l: 'NHL ID', v: function (p) { return p.nhl || ''; } }, { l: 'Player', v: function (p) { return p.n; } }, { l: 'NHL team', v: function (p) { return p.t; } }, { l: 'Pos', v: function (p) { return p.slot; } }, { l: 'Owner', v: function (p) { return p.gm || 'FA'; } }, { l: 'Contract', v: function (p) { return p.ct; } }, { l: 'Salary $M', v: function (p) { return p.sal26; } }, { l: 'Age', v: function (p) { return p.age; } }, { l: 'Proj GP', v: function (p) { return p.projGP; } }, { l: 'Proj Tk', v: function (p) { return p.G ? '' : p.p26[9]; } }, { l: 'Proj Cor', v: function (p) { return p.G ? '' : p.p26[10]; } }, { l: 'WAR', v: function (p) { return p.WAR; } }, { l: 'Market $M', v: function (p) { return p.mkt; } }, { l: 'Surplus $M', v: function (p) { return p.surplus; } }, { l: 'Dynasty value', v: function (p) { return p.DV; } }, { l: 'Career NHL GP', v: function (p) { return p.cgp || 0; } }];
         U.download('dynasty-puck-model.csv', U.csv(E.P, cols));
       });
-      U.qs('#exp-json', el).addEventListener('click', function () { U.download('dynasty-puck-data.json', JSON.stringify({ meta: DP.meta, players: DP.players, league: DP.league }), 'application/json'); });
+      U.qs('#exp-json', el).addEventListener('click', function () { (DP.withCareer || function (f) { f(); })(function () { U.download('dynasty-puck-data.json', JSON.stringify({ meta: DP.meta, players: DP.players, league: DP.league }), 'application/json'); }); });   // whole careers (data/career.js)
     }
   };
 })();
