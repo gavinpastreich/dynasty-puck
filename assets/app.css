@@ -376,6 +376,8 @@ table.plan td.c-auc, .pk.c-auc { background: rgba(163,113,247,.20); }
 table.plan td.c-mnr, .pk.c-mnr { background: rgba(139,148,158,.12); color: var(--muted); }
 table.plan td.c-ufa, .pk.c-ufa { background: var(--bad-bg); color: var(--bad); }
 table.plan td.c-ufa, table.plan td.c-mnr { font-size: .74rem; }
+/* on your own (highlighted) row the muted grey falls under 4.5:1 */
+tr.mine .pk.c-mnr, table.plan tr.mine td.c-mnr { color: var(--ink2); }
 .pk { display: inline-block; padding: 0 6px; border-radius: 5px; font-size: .74rem; white-space: nowrap; }
 .pk.c-con { background: rgba(56,139,253,.16); }
 .pk.c-con, .pk.c-elc, .pk.c-re, .pk.c-auc { color: var(--ink2); }
@@ -559,7 +561,7 @@ table.t th { font-size: .8rem; }
 
 /* watchlist stars and the last-visit card */
 .btn.star.on { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
-.btn.star.mini { padding: 1px 6px; min-height: 22px; }
+.btn.star.mini { padding: 1px 6px; min-height: 24px; min-width: 24px; }   /* 24px: the smallest tap target WCAG 2.2 allows */
 .since li { align-items: flex-start; }
 .since .ic { width: 20px; flex: none; text-align: center; }
 .lchip { display: inline-block; white-space: nowrap; font-size: .78rem; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); }
