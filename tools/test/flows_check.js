@@ -385,6 +385,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   ok(await page.evaluate(() => document.querySelectorAll('.dr-t tbody tr').length === DP.E.teams.length && document.querySelectorAll('.dr-heat i').length === DP.E.teams.length * DP.E.teams.length && document.querySelectorAll('.drh li').length > 5), 'draft race: table, slot odds and holders');
   ok(await page.evaluate(() => /If they win/.test(document.querySelector('#dr-wc').innerText) || /No regular-season/.test(document.querySelector('#dr-wc').innerText)), 'draft race: what a win costs');
   await go('player/' + encodeURIComponent(await page.evaluate(() => DP.E.P.find((p) => !p.G && p.age >= 29 && p.age < 33 && p.gm).id)), 4000);
+  ok(await page.evaluate(() => [...document.querySelectorAll('.pgrid .tbl-wrap')].every((w) => w.scrollWidth <= w.clientWidth + 1) && [...document.querySelectorAll('.pstat .pbar > span')].length > 5), 'player: the stat table and the outlook fit side by side at 1360 px (percentile numbers in view)');
   ok(await page.evaluate(() => /Age outlook/.test((document.querySelector('.pc-ageout') || {}).innerText || '')), 'player page: age outlook');
   await go('aging', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length >= 12 && document.querySelectorAll('.lz svg').length >= 2 && /goals peak at/.test(document.querySelector('.lz .callout').innerText)), 'aging curves: findings, charts and heatmap');

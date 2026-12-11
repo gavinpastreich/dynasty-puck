@@ -660,6 +660,13 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   the 4 AM rollover, out of time while waiting (refresh, then successor), out of time mid-game (successor only), the
   two environment switches, and plan(). It runs in the nightly sanity checks.
 
+## Player page first row (2026-12-11)
+- On desktop (1024-1360 px) the stat table ("2026-27 so far vs projection") was 25-40 px wider than its half of the
+  row, so the percentile numbers sat past the card's edge, out of view. Its headers are shorter ("25-26", "So far",
+  full names in the tooltip), the percentile bar is narrower on this table (`.t.pstat`), the outlook's season table
+  has 6 px cell padding (`.t.pout`), and under 1350 px the two cards stack (`.g2.pgrid`). Checked on 80 players
+  (the 40 highest-paid, goalies, MNR prospects, free agents) at 1351-1440: nothing scrolls; flows_check covers it.
+
 ## live.waitHours 14 -> 20 (2026-12-11)
 - A night's last final is around 05:00-05:30 UTC and the next first puck drop around 23:00-00:00 UTC, 17-19 hours
   later, so with 14 the run that followed the night (and started the data refresh) left, and the next evening depended
