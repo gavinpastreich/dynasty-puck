@@ -61,8 +61,8 @@
       };
       var score = function (r) { return k === 'G' ? r.f.gsax : r.f.extra; };
       var right = function (r) { return k === 'G' ? '<b class="' + (r.f.gsax > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.gsax, 1) + '</b><br><span class="small muted">goals saved</span>' : (r.f.pct === null ? '<b>new</b><br><span class="small muted">no projection</span>' : '<b class="' + (r.f.pct > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.pct * 100, 0) + '%</b><br><span class="small muted">vs projection</span>'); };
-      var li = function (r) { return '<li><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd">' + line(r) + (r.p.gm && r.p.gm !== me ? ' · ' + U.teamLabel(r.p.gm) : '') + '</div></div><span class="num fmr">' + right(r) + '</span></li>'; };
-      var card = function (title, hint, list, extra) { return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (list.length ? '<ul class="list-plain fmlist">' + list.map(li).join('') + '</ul>' : '<p class="small muted">Nobody yet.</p>') + (extra || '') + '</div>'; };
+      var li = function (r, i) { return '<li class="' + ui.xm(i, 5) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd">' + line(r) + (r.p.gm && r.p.gm !== me ? ' · ' + U.teamLabel(r.p.gm) : '') + '</div></div><span class="num fmr">' + right(r) + '</span></li>'; };
+      var card = function (title, hint, list, extra) { return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (list.length ? '<ul class="list-plain fmlist">' + list.map(li).join('') + '</ul>' + ui.xmore(list.length, 5) : '<p class="small muted">Nobody yet.</p>') + (extra || '') + '</div>'; };
       var meaningful = function (r) { return k === 'G' || r.f.vP >= 0.05; };
       var hot = rows.filter(function (r) { return score(r) > 0; }).sort(function (a, b) { return score(b) - score(a); });
       var cold = rows.filter(function (r) { return score(r) < 0 && meaningful(r) && r.f.gp >= (k === 'G' ? MIN_G : 4); }).sort(function (a, b) { return score(a) - score(b); });

@@ -2,7 +2,7 @@
 //   PW_PATH=... node tools/test/flows_check.js
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
 const URL = 'file://' + path.join(ROOT, 'index.html') + '#/';
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
@@ -498,7 +498,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
 
   // ---- Data page: upload a real Fantrax export, then reset
   await go('data', 1200);
-  await page.setInputFiles('#up-file', path.join(ROOT, 'raw', '2026-27', 'Fantrax-Players-Dynasty Puck_Skaters_Projected2627.csv'));
+  await page.setInputFiles('#up-file', path.join(__dirname, '..', '..', 'raw', '2026-27', 'Fantrax-Players-Dynasty Puck_Skaters_Projected2627.csv'));
   await page.waitForTimeout(2500);
   const log = await page.evaluate(() => document.querySelector('#up-log').innerText);
   ok(/✓/.test(log), 'data: projections CSV accepted (' + log.trim().slice(0, 80) + ')');
@@ -507,6 +507,11 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await go('data', 1200);
   const rs = await page.$('#ov-reset'); if (rs) { await rs.click(); await page.waitForTimeout(2500); }
   ok(await page.evaluate(() => !localStorage.getItem('dp_overrides_v1')), 'data: reset clears the override');
+
+  // ---- Source check card (data/qc.js) and how a mismatch reads
+  await go('data', 1500);
+  ok(await page.evaluate(() => !DP.qc || (!document.querySelector('#qc-card').hidden && /Source check/.test(document.querySelector('#qc-card').innerText) && DP.qc.checks.length === 3)), 'data: source check card');
+  ok(await page.evaluate(() => { const h = DP.qcHtml({ at: '2026-12-11T06:00', built: DP.meta.built, checks: [{ k: 'nhl', label: 'NHL stats', src: 'NHL game logs', n: 2, ok: 1, skip: 0, bad: [{ who: 'A Player', site: '1 GP', src: '2 GP' }] }] }); return /⚠️/.test(h) && /1 of 2 owned players/.test(h) && /A Player: site 1 GP, source 2 GP/.test(h); }), 'data: a source mismatch is listed');
 
   // ---- Phone: menu opens, a nav link navigates and closes it
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -522,7 +527,22 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await pp.tap('#nav a[href="#/windows"]'); await pp.waitForTimeout(2500);
   ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
   ok(await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 2), 'phone: no sideways scroll on Windows');
+  // phone-only "show all": Hot & Cold lists show 5, the button opens the rest of that card only
+  await pp.goto(URL + 'form'); await pp.waitForTimeout(2000);
+  const vis = () => pp.evaluate(() => [...document.querySelectorAll('.fmlist')].map((u) => [...u.children].filter((li) => li.offsetHeight > 0).length));
+  const v0 = await vis();
+  ok(v0.length >= 3 && v0.every((n) => n <= 5) && await pp.evaluate(() => [...document.querySelectorAll('.fmlist')].some((u) => u.children.length > 5)), 'phone: Hot & Cold lists start at five');
+  if (await pp.$('.card .xm [data-xrows]')) { await pp.tap('.card .xm [data-xrows]'); await pp.waitForTimeout(200); }
+  const v1 = await vis();
+  ok(v1[0] === await pp.evaluate(() => document.querySelector('.fmlist').children.length) && v1.slice(1).every((n, i) => n === v0[i + 1]), 'phone: "Show all" opens one list');
+  await pp.goto(URL + 'rules?view=methods'); await pp.waitForTimeout(1200);
+  ok(await pp.evaluate(() => document.querySelector('[data-tv="methods"]').offsetHeight > 0 && document.querySelector('[data-tv="rules"]').offsetHeight === 0 && document.querySelectorAll('details.msec').length > 50), 'rules: the methods view');
+  await pp.goto(URL + 'rules?find=aging'); await pp.waitForTimeout(1200);
+  ok(await pp.evaluate(() => document.querySelector('[data-tv="methods"]').offsetHeight > 0 && [...document.querySelectorAll('details.msec')].some((d) => d.open && /Aging/.test(d.textContent))), 'rules: a find link opens the methods');
   await ph.close();
+  // desktop: the same lists in full
+  await go('form', 1500);
+  ok(await page.evaluate(() => [...document.querySelectorAll('.fmlist')].every((u) => [...u.children].every((li) => li.offsetHeight > 0)) && !document.querySelector('.xm button').offsetHeight), 'desktop: Hot & Cold lists in full, no "Show all"');
 
   // ---- Getting around: search (pages, teams, players), Back with a card open, scroll kept, phone bar and pinned column
   {

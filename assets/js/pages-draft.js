@@ -133,9 +133,9 @@
     h += '<div class="controls"><div class="seg">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x[0] === w ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><span class="small muted">' +
       (w === 'pre' ? 'vs Tankathon\'s board on ' + day(D.seeded) : w === '30' ? 'vs Tankathon\'s board on ' + day(V.refs['30']) : 'vs Tankathon\'s board before its ' + day(V.last) + ' update (' + day(V.refs.up) + ')') + '</span></div>';
     var card = function (title, list, up) {
-      return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain mvlist">' + list.map(function (x) {
-        return '<li><b>' + (up ? '<span class="good">▲' + mv(x) + '</span>' : x.m[w].off ? '<span class="bad">off</span>' : '<span class="bad">▼' + (-mv(x)) + '</span>') + '</b> ' + (x.rk ? '#' + x.rk + ' ' : '') + nameHtml(x) + ' <span class="faint small">' + esc((x.pos || '') + ' · ' + (x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span><br><span class="small muted">' + why(x, w) + '</span></li>';
-      }).join('') + '</ul>' : '<p class="small muted">No moves in this window yet. The board history starts ' + esc(day(D.seeded)) + ' and grows every time Tankathon re-ranks.</p>') + '</div>';
+      return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain mvlist">' + list.map(function (x, i) {
+        return '<li class="' + ui.xm(i, 4) + '"><b>' + (up ? '<span class="good">▲' + mv(x) + '</span>' : x.m[w].off ? '<span class="bad">off</span>' : '<span class="bad">▼' + (-mv(x)) + '</span>') + '</b> ' + (x.rk ? '#' + x.rk + ' ' : '') + nameHtml(x) + ' <span class="faint small">' + esc((x.pos || '') + ' · ' + (x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span><br><span class="small muted">' + why(x, w) + '</span></li>';
+      }).join('') + '</ul>' + ui.xmore(list.length, 4) : '<p class="small muted">No moves in this window yet. The board history starts ' + esc(day(D.seeded)) + ' and grows every time Tankathon re-ranks.</p>') + '</div>';
     };
     h += '<div class="grid g2">' + card('📈 Risers', risers, true) + card('📉 Fallers', fallers, false) + '</div>';
     h += '<div class="card flush" style="margin-top:14px"><h2>The class</h2><div id="c27" style="padding:0 12px 12px"></div></div>';

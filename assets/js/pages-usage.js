@@ -72,9 +72,9 @@
   function topList(rows, key, n, fmt) {
     var R = rows.filter(function (x) { return x.o[key] !== null && x.o[key] !== undefined; }).sort(function (a, b) { return b.o[key] - a.o[key]; }).slice(0, n);
     if (!R.length) return '<p class="small muted">Nothing yet.</p>';
-    return '<ol class="list-plain uslist">' + R.map(function (x) {
-      return '<li class="' + (x.p.gm && x.p.gm === DP.state.team ? 'mine' : '') + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num">' + fmt(x) + '</span></li>';
-    }).join('') + '</ol>';
+    return '<ol class="list-plain uslist">' + R.map(function (x, i) {
+      return '<li class="' + (x.p.gm && x.p.gm === DP.state.team ? 'mine' : '') + ui.xm(i, 5) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num">' + fmt(x) + '</span></li>';
+    }).join('') + '</ol>' + ui.xmore(R.length, 5);
   }
 
   DP.pages.usage = {
@@ -91,7 +91,7 @@
         '</div>';
       var UU = DP.underused();
       h += '<div class="card" style="margin-bottom:14px"><h3>⚡ Underused scorers</h3><div class="hint">Points per 60 minutes in the top quarter of their position (forwards or defense, 10+ games) while playing less than the median ice time. If the minutes go up, the points usually follow: a record of this season, not a projection.</div>' +
-        (UU.length ? '<ol class="list-plain uslist">' + UU.slice(0, 12).map(function (x) { return '<li class="' + (x.p.gm && x.p.gm === DP.state.team ? 'mine' : '') + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num"><b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60 · ' + DP.mmss(x.s.toi) + '</span></span></li>'; }).join('') + '</ol>' : '<p class="small muted">Nobody yet (needs 10+ games).</p>') + '</div>';
+        (UU.length ? '<ol class="list-plain uslist">' + UU.slice(0, 12).map(function (x, i) { return '<li class="' + (x.p.gm && x.p.gm === DP.state.team ? 'mine' : '') + ui.xm(i, 5) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num"><b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60 · ' + DP.mmss(x.s.toi) + '</span></span></li>'; }).join('') + '</ol>' + ui.xmore(Math.min(12, UU.length), 5) : '<p class="small muted">Nobody yet (needs 10+ games).</p>') + '</div>';
       h += '<div class="card"><h3>🌱 Young players getting more power-play time</h3><div class="hint">25 and under: power-play time per game this season minus ' + esc(last) + '. One of the signals Breakout Watch adds up.</div>' + topList(young, 'dPp', 10, function (x) { return '<b class="good">' + dmm(x.o.dPp) + '</b> <span class="faint small">PP ' + DP.mmss(x.o.pp) + '</span>'; }) + '</div>';
       el.innerHTML = h + '<div id="us-t" style="margin-top:14px"></div><p class="small muted">Minutes:seconds per game. Δ = change; green = up a minute or more (a game), red = down a minute or more. Last season needs 10+ games then; the last 14 days needs 2+ games. P/60 = goals + assists per 60 minutes on the ice (10+ games).</p>';
       ui.table(U.qs('#us-t', el), {

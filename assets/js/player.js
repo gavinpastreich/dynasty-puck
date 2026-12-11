@@ -293,10 +293,10 @@
     var card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
     card.innerHTML = '<h2>👯 Plays like</h2><div class="hint">The closest per-game profiles in our categories among ' + (p.G ? 'goalies' : p.slot === 'D' ? 'defensemen' : 'forwards') + ' (rest-of-season projected rates). ' + esc(p.n) + ': ' + esc(prof(p)) + '. Useful for finding a cheaper or available version of the same player.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Owner</th><th>Per game</th><th>Match</th><th class="num">Value</th><th>Contract</th></tr></thead><tbody>' +
-      L.map(function (x) {
+      L.map(function (x, i) {
         var q = x.p, cheaper = (p.sal26 || 0) - (q.sal26 || 0);
-        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small">' + esc(prof(q)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + ui.xm(i, 4) + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small">' + esc(prof(q)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + ui.xmore(L.length, 4);
     el.appendChild(card);
   }
   // this season in the league: every finished week he was in a locked lineup, with his real lines (data/weeks/wNN.js),

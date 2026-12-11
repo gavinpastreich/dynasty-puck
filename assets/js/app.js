@@ -161,8 +161,9 @@
   function clampIntro(main) {
     if (window.innerWidth > 700) return;
     var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
-    var lh = parseFloat(getComputedStyle(sub).lineHeight) || 20;
-    if (sub.scrollHeight < lh * 4.2) return;
+    // about four lines at this width, by character count: measuring the text forced a layout of the whole new page
+    // before its first paint (~130 ms on a slow phone)
+    if ((sub.textContent || '').length < window.innerWidth * 0.52) return;
     sub.classList.add('clamp');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More about this page ▾'; b.setAttribute('aria-expanded', 'false');
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less ▴' : 'More about this page ▾'; b.setAttribute('aria-expanded', open); });

@@ -56,6 +56,10 @@
   };
   // A long page in views: segmented buttons above the page; cards marked data-tv="<key>" show only in their view.
   // The choice is remembered on this device under `store`; ?view=<key> in the address wins.
+  // phone-only "show all": items from index n on get ui.xm(i, n) as an extra class, ui.xmore(total, n, what) adds the
+  // button (desktop always shows the whole list; app.js opens the card around the button)
+  ui.xm = function (i, n) { return i >= n ? ' xrowm' : ''; };
+  ui.xmore = function (total, n, what) { return total > n ? '<div class="tbl-more xm"><button class="btn sm" data-xrows>Show all ' + total + (what ? ' ' + what : '') + '</button></div>' : ''; };
   ui.views = function (views, q, store, label) {
     var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
     var cur = has(q) ? q : U.store.get(store, views[0][0]);

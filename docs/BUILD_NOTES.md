@@ -630,3 +630,13 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - Phones: a page intro (`.page-head .sub`) longer than about four lines is clamped to three (`clampIntro` in app.js,
   `.sub.clamp`), with a "More about this page" button that opens the rest.
 - View switches (`.seg.tviews`) are outlined pills, unlike option toggles (`.seg`) and the page tabs above them.
+- Round 3 (phones): `ui.xm(i, n)` / `ui.xmore(total, n, what)` in ui.js = the "Show all" above for phones only
+  (`.xrowm` items, `.xm` button; desktop shows the whole list). Hiding uses `:not(.xall *)` with `!important`, so an
+  opened item keeps its own display (flex rows stay flex). Used on Draft Center risers/fallers (4), Hot & Cold lists,
+  Market Movers risers/fallers, Prospect Radar's stock-watch cards (5; headlines 4) and Ice Time's lists (5). Rules &
+  Methods is three views (`rulesView`: League rules / How the numbers are made / Data sources; `?find=` opens the
+  methods). League Feed starts at 25 items on a phone, Trade History at 3 trades, Start Here 3 pages per step (all of
+  step 1), a player's "Plays like" 4 rows. Tallest pages at phone width after this: player pages ~7.7 screens, Record
+  Book 6.8 (the worst before was Draft Center, 9.7). `clampIntro` now decides by character count (0.52 x the window
+  width, about four lines) instead of reading `scrollHeight`, which forced a layout of each new page before its first
+  paint. Source check card on Data & Updates (see "Source check" below).

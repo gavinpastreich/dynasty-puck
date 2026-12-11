@@ -538,10 +538,11 @@
             }).join('') + '<div class="small muted" style="margin-top:6px">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';
       }).join('') || '<p class="muted">No trades for this team.</p>';
-      // the newest six; the rest one click away (the list ran 20 screens on a phone)
-      if (list.length > 6) {
+      // the newest six (three on a phone); the rest one click away (the list ran 20 screens on a phone)
+      if (list.length > (window.innerWidth <= 700 ? 3 : 6)) {
         var hl = U.qs('#h-list', el); hl.classList.add('clip');
-        hl.insertAdjacentHTML('afterend', '<p><button type="button" class="btn" id="h-more">Show ' + (list.length - 6) + ' older trade' + (list.length - 6 === 1 ? '' : 's') + '</button></p>');
+        var nOld = list.length - (window.innerWidth <= 700 ? 3 : 6);   // a phone shows the newest three
+        hl.insertAdjacentHTML('afterend', '<p><button type="button" class="btn" id="h-more">Show ' + nOld + ' older trade' + (nOld === 1 ? '' : 's') + '</button></p>');
         U.qs('#h-more', el).addEventListener('click', function () { hl.classList.remove('clip'); this.parentNode.remove(); });
       }
       U.qs('#h-team', el).addEventListener('change', function (e) { DP.go('history', null, { team: e.target.value }); });

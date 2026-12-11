@@ -3,7 +3,7 @@
 //   PW_PATH=... node tools/test/interact_check.js [routes...]
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
 const URL = 'file://' + path.join(ROOT, 'index.html') + '#/';
 const ROUTES = process.argv.slice(2).length ? process.argv.slice(2) : ['home', 'team/ROO', 'team/SPG', 'players', 'fa', 'compare', 'leaders', 'matchup', 'season', 'trade', 'trade?t=SPG,CGN', 'finder', 'finder?mode=get', 'signing', 'cap', 'offseason', 'offseason?tab=league', 'offseason?tab=dec', 'prospects', 'draft', 'draft?tab=news', 'draft?p=brockcripps', 'luck', 'weekly', 'deadline', 'playoffs', 'commish', 'scout', 'wjc', 'pickup', 'form', 'rivals', 'records', 'power', 'grades', 'scorecard', 'mypage', 'stacks', 'feed', 'trophies', 'fixtures', 'rater', 'calendar', 'scenarios', 'elo', 'breakout', 'usage', 'aging', 'draftrace', 'punt', 'adp', 'rankings', 'outlook', 'moves', 'movers', 'lines', 'tape', 'tour', 'schedule', 'injuries', 'rules', 'data', 'history', 'picks', 'values', 'windows', 'preview', 'standings', 'radar', 'radar?tab=rank', 'radar?tab=news', 'radar?p=n8484170', 'cats', 'alerts', 'live', 'live?w=2', 'auction', 'mock', 'awards', 'player/*04lc0*'];
 const JUNK = /\bNaN\b|\bundefined\b|\[object Object\]|\bInfinity\b/;
