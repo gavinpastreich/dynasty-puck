@@ -255,6 +255,17 @@
     document.addEventListener('click', function (e) { if (!e.target.closest('.search')) box.classList.remove('open'); });
   }
 
+  // the precomputed season simulation's result for right now, or null (also used by tools/test/flows_check.js)
+  DP.simPreFor = function (SP) {
+    var Eb = DP.E;
+    if (!SP || !SP.res || SP.built !== DP.meta.built || DP.overrideInfo) return null;
+    var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Eb.now());
+    var lw = Eb.lockWeek(), nw = Eb.nowWeek();
+    var hit = [SP].concat(SP.alt || []).filter(function (x) { return x.day === day && x.lw === lw && x.nw === nw; })[0];
+    var res = hit && (hit.res || SP.res);
+    return res && res.length === Eb.teams.length ? res : null;
+  };
+
   // ------------------------------------------------------------ boot
   function boot() {
     var t0 = Date.now();
@@ -263,10 +274,11 @@
     DP.E.init();
     if (DP.applyOverrides) DP.applyOverrides();
     // the season simulation the nightly job already ran on this exact data (tools/presim.js): use it instead of running
-    // 1,500 seasons on this device, while it still matches (same build, lineup week, week in progress and Eastern date)
+    // 1,500 seasons on this device, while it still matches (same build, lineup week, week in progress and Eastern date;
+    // `alt` holds the next two days, with their own result only where it differs)
     try {
-      var SP = DP.simPre, Eb = DP.E, day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Eb.now());
-      if (SP && SP.res && SP.built === DP.meta.built && !DP.overrideInfo && SP.lw === Eb.lockWeek() && SP.nw === Eb.nowWeek() && SP.day === day && SP.res.length === Eb.teams.length) Eb._bsim = { v: Eb.version, n: SP.n, res: SP.res, pre: true };
+      var SP = DP.simPre, Eb = DP.E, hit = DP.simPreHit = DP.simPreFor(SP);
+      if (hit) Eb._bsim = { v: Eb.version, n: SP.n, res: hit, pre: true };
     } catch (e) { /* simulate on the device as before */ }
     teamBtn();
     searchInit();

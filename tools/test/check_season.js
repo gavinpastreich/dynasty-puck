@@ -552,9 +552,14 @@ E.teams.forEach((t) => {
 });
 
 // ---- precomputed season simulation (tools/presim.js): identical to running it here, when it applies
-if (DP.simPre && DP.simPre.built === DP.meta.built && DP.simPre.lw === E.lockWeek() && DP.simPre.nw === E.nowWeek()) {
-  E._bsim = null;
-  ok(JSON.stringify(E.baseSim()) === JSON.stringify(DP.simPre.res), 'presim: data/sim.js = a fresh 1,500-season simulation');
+if (DP.simPre && DP.simPre.built === DP.meta.built) {
+  const SP = DP.simPre, all = [SP].concat(SP.alt || []);
+  ok(all.every((x) => /^\d{4}-\d\d-\d\d$/.test(x.day) && (x.res === undefined || x.res.length === E.teams.length)) && new Set(all.map((x) => x.day + '|' + x.lw + '|' + x.nw)).size === all.length, 'presim: one entry per (Eastern day, lock week)');
+  const hit = all.filter((x) => x.lw === E.lockWeek() && x.nw === E.nowWeek())[0];
+  if (hit) {
+    E._bsim = null;
+    ok(JSON.stringify(E.baseSim()) === JSON.stringify(hit.res || SP.res), 'presim: data/sim.js = a fresh 1,500-season simulation');
+  }
 }
 
 // ---- Season Grid: every team has every scheduled week, results match the weekly results, odds are complementary

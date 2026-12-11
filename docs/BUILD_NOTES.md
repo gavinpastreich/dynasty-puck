@@ -492,7 +492,15 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     Trade grades: `DP.tradeGrades(card)` in pages-trade.js (net / deal size). Category carriers (pages-carriers.js):
     `DP.carriers(t, details)`, `DP.carriersHtml`. Team Hub `#t-troph`, `#tj-carry`.
   - Precomputed season sim: `tools/presim.js` (nightly, after value_history) writes data/sim.js (`DP.simPre` = {built,
-    day (ET), lw, nw, n, res}); app.js boot sets `E._bsim` from it when all keys match. `node tools/presim.js --check`.
+    day (ET), lw, nw, n, res, alt}); app.js boot sets `E._bsim` from it when all keys match. `node tools/presim.js --check`.
+    The nightly runs ~22:30 ET, so the build's own date alone covered only the last hour or two of each day and every
+    device re-simulated (~2 s of a slow phone's start-up) the rest of the time. Since 2026-12-11 `alt` also covers the
+    next two Eastern days: presim re-runs itself as `--at <ms>` in a child process with only the wall clock faked
+    (`global.Date` subclass; `DP.nowOverride` would also move `E.dataDay`), at 12:00 UTC and 03:00 UTC+1 day of each
+    (morning / late evening, so a lineup lock in between is covered), dedupes by (day, lw, nw), and stores `res` on an
+    alt entry only when it differs from the build's run. Today the result doesn't depend on the clock at all (checked
+    across the Dec 14 lock), so the alt entries carry no `res` and data/sim.js stays ~10 KB. `DP.simPreFor(SP)` in
+    app.js picks the matching entry (also used by flows_check).
   - Season Grid (pages-grid.js): `DP.gridData()` (cached per engine version; E.simWeek 1000 per future pairing).
     Menu favorites (`dp_favs`, `DP.favs/setFavs`, a Favorites group + ☆ per item in app.js navHtml) and the phone tab
     bar (`dp_tabs`, `DP.tabRoutes/setTabs`), both editable in My Page → Customize. Widgets magic, rounds, random.
