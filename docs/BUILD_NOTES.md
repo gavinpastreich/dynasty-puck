@@ -665,7 +665,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   3.3 after). Text columns in sideways-scrolling tables get a minimum width (`td.cw-m` 150 px, `td.cw-l` 260 px in
   app.css) so their rows stay a few lines tall: the 2026 NHL Draft tab averaged 472 px a row on a phone (15 screens,
   now 5.6), the 2028 board 158 px (now 4.4 screens), the Injuries depth notes 232 px and Draft Picks 214 px (both
-  about 3 screens now). tallrows-style check in flows_check: 2026 draft rows under 200 px.
+  about 3 screens now), and the same on the Offseason Planner's league tab (8.8 -> 6.1), the Pickup Planner's free
+  agent table (6.0 -> 4.2; "Replaces" no longer wraps) and the injury report's source column. flows_check: 2026 draft
+  rows under 200 px.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:

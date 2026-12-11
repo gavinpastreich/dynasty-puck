@@ -232,7 +232,7 @@
       }), sort: 's0', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
       cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return '<a href="' + U.hash('offseason', null, { team: r.t }) + '">' + U.teamChip(r.t, { b: 1 }) + '</a>'; } }]
         .concat([1, 2, 3, 4].map(function (k, i) {
-          return { k: 's' + i, l: 'Summer ' + yr(k), v: function (r) { return r.s[i].sal; },
+          return { k: 's' + i, l: 'Summer ' + yr(k), cls: 'cw-m', v: function (r) { return r.s[i].sal; },
             f: function (r) { var x = r.s[i]; return (chip('c-ufa', x.ufa, 'UFA') + chip('c-re', x.rfa, 'RFA') + chip('c-elc', x.elcup, 'ELC up') + chip('c-mnr', x.sign, 'sign') || '<span class="faint">–</span>') + (x.sal ? '<br><span class="small faint">' + U.m(x.sal, 1) + ' ending</span>' : ''); } };
         }))
     });
@@ -250,11 +250,11 @@
       rowCls: function (x) { return x.p.gm === me ? 'mine' : ''; },
       cols: [{ k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p); } },
         { k: 'gm', l: 'GM', v: function (x) { return x.p.gm; } },
-        { k: 'now', l: 'Now', v: function (x) { return x.p.sal26; }, f: function (x) { var d = DP.dealText(x.p); return ui.pill(x.p.ct) + ' ' + (x.p.ct === 'MNR' ? '' : U.m(x.p.sal26)) + (d ? '<br><span class="faint small">' + esc(d) + '</span>' : ''); }, csv: function (x) { return x.p.ct + ' ' + x.p.sal26; } },
-        { k: 'ev', l: 'Event', v: function (x) { return EVENT[x.e.type]; }, f: function (x) { return '<span class="pk ' + ({ ufa: 'c-ufa', rfa: 'c-re', elcup: 'c-elc', sign: 'c-mnr' })[x.e.type] + '">' + esc(EVENT[x.e.type]) + '</span>' + (x.e.d && x.e.d.why === 'age' ? ' <span class="faint small">27+</span>' : ''); } },
+        { k: 'now', l: 'Now', cls: 'cw-m', v: function (x) { return x.p.sal26; }, f: function (x) { var d = DP.dealText(x.p); return ui.pill(x.p.ct) + ' ' + (x.p.ct === 'MNR' ? '' : U.m(x.p.sal26)) + (d ? '<br><span class="faint small">' + esc(d) + '</span>' : ''); }, csv: function (x) { return x.p.ct + ' ' + x.p.sal26; } },
+        { k: 'ev', l: 'Event', cls: 'cw-m', v: function (x) { return EVENT[x.e.type]; }, f: function (x) { return '<span class="pk ' + ({ ufa: 'c-ufa', rfa: 'c-re', elcup: 'c-elc', sign: 'c-mnr' })[x.e.type] + '">' + esc(EVENT[x.e.type]) + '</span>' + (x.e.d && x.e.d.why === 'age' ? ' <span class="faint small">27+</span>' : ''); } },
         { k: 'age', l: 'Age that June 30', cls: 'num', v: function (x) { return E.ageJune30(x.p, s); }, f: function (x) { return U.fmt(E.ageJune30(x.p, s), 1); } },
         { k: 'war', l: 'WAR ' + Y[s].slice(2), cls: 'num', v: function (x) { return x.p.yWar ? x.p.yWar[s] : null; }, f: function (x) { return x.p.yWar ? U.fmt(x.p.yWar[s], 1) : '–'; } },
-        { k: 'call', l: 'Model call / projection', v: function (x) { return call(x); }, f: function (x) { return '<span class="small">' + esc(call(x)) + '</span>'; } }]
+        { k: 'call', l: 'Model call / projection', cls: 'cw-m', v: function (x) { return call(x); }, f: function (x) { return '<span class="small">' + esc(call(x)) + '</span>'; } }]
     });
   }
 })();
