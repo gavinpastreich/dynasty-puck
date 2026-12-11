@@ -19,6 +19,7 @@ import json
 import os
 import re
 import sys
+import time
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -244,6 +245,15 @@ def main():
 
     with ThreadPoolExecutor(max_workers=6) as ex:
         got = list(ex.map(one, feeds))
+    # The SB Nation team blogs share one host, which often turns away a burst of parallel requests (14 of the 50
+    # feeds refused on most nights in December): try the refused ones again, one at a time, after a pause.
+    again = [i for i, g in enumerate(got) if isinstance(g, str)]
+    if again:
+        time.sleep(5)
+        for i in again:
+            got[i] = one(feeds[i])
+            time.sleep(1.5)
+        print(f"  {len(again)} feeds refused at first, {sum(1 for i in again if not isinstance(got[i], str))} read on a second try")
     for fd, entries in zip(feeds, got):
         if isinstance(entries, str):
             sources.append({"name": fd["name"], "url": fd["url"], "ok": False, "n": 0, "note": entries[:80]})
