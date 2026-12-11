@@ -7,6 +7,8 @@ name: Live scoreboard
 # so one run covers a whole game night instead of counting on the next one: it waits for the next puck drop (up to
 # live.waitHours), re-scores every few minutes while games are on, and stops when the night is over. A run that
 # reaches GitHub's time limit starts its successor. The nightly refresh and the alerts job also give it a nudge.
+# When a run has followed games to the end of the night, it starts the site's data refresh (refresh-data.yml) 20
+# minutes after the last final, so the night's stats reach every page without waiting for that job's late timer.
 # Runs on GitHub's servers (free for a public repository); uses no Claude usage.
 # To pause it in the offseason: Actions tab -> Live scoreboard -> ... -> Disable workflow.
 on:

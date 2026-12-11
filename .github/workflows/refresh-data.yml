@@ -105,4 +105,5 @@ jobs:
           node tools/test/check_season.js || rc=1
           python tools/test/check_fantrax.py || rc=1
           python tools/test/check_depthlog.py || rc=1
+          python tools/test/check_live.py || rc=1
           exit $rc
