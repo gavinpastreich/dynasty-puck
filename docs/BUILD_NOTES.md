@@ -691,6 +691,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   NHL Draft's scouting notes (desktop about 8.5 -> 6.9 screens, phone 5.6 -> 3.5; its Style column no longer wraps,
   so the table fits a desktop card) and the 2028 board's fantasy notes (its Profile column is `cw-l` now: tallest
   desktop row 131 -> 94 px). A scan of every table at 1360 and 390 px found no other rows over 120/150 px.
+- The contention badge's column (dashboard power table, Trade Deadline) is "Title window", not "Status": it comes from
+  title odds, so a team at 82% to make the playoffs and 1% to win it reads "Not contending", which under "Status"
+  looked like a mistake.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:

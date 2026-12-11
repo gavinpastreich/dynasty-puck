@@ -118,7 +118,7 @@
         rows: rows, sort: 'champ', csv: 'deadline-buyers-sellers.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
-          { k: 'tier', l: 'Status', v: function (r) { return r.c.k[0]; }, f: function (r) { return DP.tierBadge(r.t); } },
+          { k: 'tier', l: 'Title window', title: 'Contender / bubble / not contending, from the title odds (see Windows)', v: function (r) { return r.c.k[0]; }, f: function (r) { return DP.tierBadge(r.t); } },
           { k: 'champ', l: 'Title', cls: 'num', v: function (r) { return r.c.champ; }, f: function (r) { return U.pct(r.c.champ, 1); } },
           { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.c.po; }, f: function (r) { return U.pct(r.c.po); } },
           { k: 'sp', l: 'Cap space', cls: 'num', v: function (r) { return r.sp; }, f: function (r) { return '<span class="' + (r.sp < 1 ? 'bad' : '') + '">' + U.m(r.sp) + '</span>'; } },
