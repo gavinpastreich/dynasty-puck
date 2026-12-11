@@ -311,8 +311,10 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .ticker .tk { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: .8rem; background: var(--card); white-space: nowrap; }
 .ticker .tk.live { border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
 .ticker .tk.pre { border-style: dashed; } /* not started yet (dimming with opacity made its small text unreadable) */
-.livedot { animation: livepulse 1.6s ease-in-out infinite; }
-@keyframes livepulse { 50% { opacity: .55; } }
+/* only the dot pulses (pulsing the whole badge left its text unreadable half the time) */
+.livedot { display: inline-block; animation: livepulse 1.6s ease-in-out infinite; }
+.livedot::before { content: '●'; }
+@keyframes livepulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .livedot { animation: none; } }
 
 /* category insights */
@@ -852,8 +854,12 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 .dash-more .dm-links a:hover { border-color: var(--accent); }
 .dash-more .dm-links a .small { grid-column: 2; }
 /* Team Hub: one view at a time */
-.tviews { margin: 4px 0 12px; }
-.tviews button { font-size: .86rem; }
+/* a page's views (ui.views): outlined pills, so they don't read as an option toggle (.seg) or the page tabs above */
+.seg.tviews { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; border: 0; border-radius: 0; overflow: visible; }
+.seg.tviews button { font-size: .86rem; font-weight: 600; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink2); }
+.seg.tviews button:last-child { border-right: 1px solid var(--line); }
+.seg.tviews button:hover { border-color: var(--muted); color: var(--ink); }
+.seg.tviews button.on { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); color: var(--ink); }
 .card.tv-off, .tv-off { display: none !important; }
 /* Dashboard "New on the site": titles only (the full notes are on Data & Updates) */
 #newscard .newsd { display: none; }

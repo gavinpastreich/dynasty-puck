@@ -156,7 +156,7 @@
         var lg = scGames.filter(function (m) { return m[1] === me || m[2] === me; })[0], live = '';
         if (lg && DP.liveOdds) {
           var lo = lg[1] === me ? lg[2] : lg[1], lv = liveOf(me, lo), od = lv && lv.od, ls = lv ? lv.ls : [0, 0, E.NC], nLv = DP.scoreFeed ? DP.scoreFeed.nLive() : 0;
-          live = '<a class="yw-live" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad livedot">● LIVE</span> ' : '') + 'Week ' + sc.week + (sc.final ? ' final' : ' so far') + '</div>' +
+          live = '<a class="yw-live" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + 'Week ' + sc.week + (sc.final ? ' final' : ' so far') + '</div>' +
             '<div class="yw-score">' + U.teamBadge(me) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(lo) + '</div>' +
             '<div class="small">vs ' + esc(U.teamName(lo)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</div>' +
             (od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + U.pct(od.win) + ' to win the week</div>' : '') +
