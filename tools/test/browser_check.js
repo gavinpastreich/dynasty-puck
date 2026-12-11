@@ -34,6 +34,10 @@ const routes = process.argv.slice(2).length ? process.argv.slice(2) : ['home', '
       // layout sanity: small inline widgets that blow up (e.g. a class-name clash giving a badge a full-page height)
       const blown = await page.evaluate(() => [...document.querySelectorAll('#main .badge, #main .pill, #main .btn, #main .pos')].filter((e) => e.getBoundingClientRect().height > 80).map((e) => e.className + ' "' + e.textContent.trim().slice(0, 30) + '" ' + Math.round(e.getBoundingClientRect().height) + 'px').slice(0, 3));
       blown.forEach((b) => errs.push('layout: oversized ' + b));
+      // table cells that stopped being table cells (Dec 2026: the chip rule .pc { display: inline-flex } also matched the
+      // Offseason Planner's td.pc, stacking its season columns)
+      const cells = await page.evaluate(() => { const o = {}; document.querySelectorAll('#main td, #main th, #main tr').forEach((e) => { const d = getComputedStyle(e).display, want = e.tagName === 'TR' ? 'table-row' : 'table-cell'; if (d !== want && d !== 'none') { const k = e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).trim().split(/\s+/).join('.') : '') + ' has display:' + d; o[k] = (o[k] || 0) + 1; } }); return Object.keys(o).map((k) => k + ' (x' + o[k] + ')'); });
+      cells.forEach((c) => errs.push('layout: ' + c + ', not a table cell (a class-name clash?)'));
       const file = path.join(OUT, vp.n + '_' + r.replace(/[^a-z0-9]+/gi, '_') + '.png');
       await page.screenshot({ path: file, fullPage: false });
       const flag = errs.length || overflow > 2 ? '✗' : '✓';
