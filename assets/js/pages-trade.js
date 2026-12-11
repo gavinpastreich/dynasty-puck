@@ -504,7 +504,7 @@
       h += '<div class="controls" style="margin-top:14px"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
       h += DP.tradeNetworkCard ? DP.tradeNetworkCard(DP.state.team) : '';
       h += '<div class="card" style="margin-top:14px"><h2>🧠 GM trade personas</h2><div class="hint">How each GM has traded so far: picks, age, cap and win-now value moving in and out.</div>' + (DP.personasHtml ? DP.personasHtml() : '') + '</div>';
-      h += '<div class="card" style="margin-top:14px"><h2>🔔 Fantrax roster log</h2><div class="hint">Every add, drop, trade and contract change the nightly Fantrax sync has seen, newest first.</div>' + DP.activityHtml(500) + '</div>';
+      h += '<div class="card" style="margin-top:14px"><h2>🔔 Fantrax roster log <a class="btn sm" href="#/moves" style="margin-left:auto">Every move →</a></h2><div class="hint">The latest adds, drops, trades and contract changes from the nightly Fantrax sync. Transactions has all of them, with what each pickup has produced since.</div>' + DP.activityHtml(15) + '</div>';
       el.innerHTML = h;
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',
@@ -538,6 +538,12 @@
             }).join('') + '<div class="small muted" style="margin-top:6px">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';
       }).join('') || '<p class="muted">No trades for this team.</p>';
+      // the newest six; the rest one click away (the list ran 20 screens on a phone)
+      if (list.length > 6) {
+        var hl = U.qs('#h-list', el); hl.classList.add('clip');
+        hl.insertAdjacentHTML('afterend', '<p><button type="button" class="btn" id="h-more">Show ' + (list.length - 6) + ' older trade' + (list.length - 6 === 1 ? '' : 's') + '</button></p>');
+        U.qs('#h-more', el).addEventListener('click', function () { hl.classList.remove('clip'); this.parentNode.remove(); });
+      }
       U.qs('#h-team', el).addEventListener('change', function (e) { DP.go('history', null, { team: e.target.value }); });
       // since the trade: each side's players, valued the night of the trade vs tonight (Market Movers history)
       if (DP.loadValues && DP.valueAt) DP.loadValues(function (V) {

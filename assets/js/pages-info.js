@@ -96,10 +96,10 @@
       inj.forEach(function (x) { x.p = x.id && E.byId[x.id] ? E.byId[x.id] : idx[norm(x.name)]; });
       if (DP.irLeagueHtml) h += DP.irLeagueHtml();
       h += '<div class="card flush"><h2>Injury report</h2><div class="hint">' + esc((R.injuries && R.injuries.note) || '') + ' Compiled ' + esc((R.injuries && R.injuries.updated) || '') + '.</div><div id="inj" style="padding:0 12px 12px"></div></div>';
-      if (dep && dep.teams) h += '<div class="card" style="margin-top:14px"><h2>Depth notes: power play & goalie tandems</h2><div class="hint">' + esc(dep.note || '') + ' Compiled ' + esc(dep.updated || '') + '.</div><div id="dep"></div></div>';
+      if (dep && dep.teams) h += '<details class="card fold" style="margin-top:14px"><summary><h2>Depth notes: power play & goalie tandems <span class="small muted">' + Object.keys(dep.teams).length + ' teams</span></h2></summary><div class="hint">' + esc(dep.note || '') + ' Compiled ' + esc(dep.updated || '') + '.</div><div id="dep"></div></details>';
       el.innerHTML = h;
       ui.table(U.qs('#inj', el), {
-        rows: inj, sort: 'own', search: function (x) { return x.name + ' ' + x.team + ' ' + (x.injury || ''); }, csv: 'injury-report.csv',
+        rows: inj, sort: 'own', page: 15, search: function (x) { return x.name + ' ' + x.team + ' ' + (x.injury || ''); }, csv: 'injury-report.csv',
         filters: [{ l: 'Show', opts: [['', 'All'], ['owned', 'Owned in league'], ['mine', 'My team']], fn: function (x, v) { return v === 'owned' ? x.p && x.p.gm : x.p && x.p.gm === me; } }],
         rowCls: function (x) { return x.p && x.p.gm === me && me ? 'mine' : ''; },
         cols: [{ k: 'name', l: 'Player', v: function (x) { return x.name; }, f: function (x) { return x.p ? ui.plink(x.p) : esc(x.name); } }, { k: 'team', l: 'NHL', v: function (x) { return x.team; } },
@@ -110,10 +110,20 @@
           { k: 'src', l: 'Source', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + esc(x.date) : '') + '</span>'; } }]
       });
       if (dep && dep.teams) {
-        U.qs('#dep', el).innerHTML = '<div class="grid g3">' + Object.keys(dep.teams).sort().map(function (t) {
-          var d = dep.teams[t], nm = function (n) { var p = idx[norm(n)]; return p ? ui.plink(p) + (p.gm ? ' <span class="faint small">' + esc(p.gm) + '</span>' : '') : esc(n); };
-          return '<div class="card"><h3>' + esc(t) + '</h3>' + (d.pp1 ? '<p class="small"><b>PP1:</b> ' + d.pp1.map(nm).join(', ') + '</p>' : '') + (d.pp2 ? '<p class="small"><b>PP2:</b> ' + d.pp2.map(nm).join(', ') + '</p>' : '') + (d.goalies ? '<p class="small"><b>Goalies:</b> ' + d.goalies.map(nm).join(' / ') + '</p>' : '') + (d.note ? '<p class="small muted">' + esc(d.note) + '</p>' : '') + (d.url ? '<p class="small"><a target="_blank" rel="noopener" href="' + esc(d.url) + '">source</a></p>' : '') + '</div>';
-        }).join('') + '</div>';
+        // one compact table (it was 32 cards): the NHL teams your players are on, or every team
+        var mine = {}; (E.rosters[me] || []).forEach(function (p) { if (p.nt) mine[p.nt] = 1; });
+        var depMode = Object.keys(mine).length && U.store.get('depAll', false) !== true ? 'mine' : 'all';
+        var drawDep = function () {
+          var nm = function (n) { var p = idx[norm(n)]; return p ? ui.plink(p) + (p.gm ? ' <span class="faint small">' + esc(p.gm) + '</span>' : '') : esc(n); };
+          var ts = Object.keys(dep.teams).sort().filter(function (t) { return depMode === 'all' || mine[t]; });
+          U.qs('#dep', el).innerHTML = (Object.keys(mine).length ? '<div class="seg" role="group" aria-label="Which teams" style="margin-bottom:8px"><button type="button" data-dep="mine" class="' + (depMode === 'mine' ? 'on' : '') + '">Teams with your players (' + Object.keys(mine).length + ')</button><button type="button" data-dep="all" class="' + (depMode === 'all' ? 'on' : '') + '">All ' + Object.keys(dep.teams).length + ' teams</button></div>' : '') +
+            '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Depth notes"><table class="t small"><thead><tr><th>Team</th><th>PP1</th><th>PP2</th><th>Goalies</th><th>Note</th></tr></thead><tbody>' + ts.map(function (t) {
+              var d = dep.teams[t];
+              return '<tr><td class="nw"><b>' + esc(t) + '</b>' + (d.url ? ' <a target="_blank" rel="noopener" href="' + esc(d.url) + '" class="small">source</a>' : '') + '</td><td>' + (d.pp1 ? d.pp1.map(nm).join(', ') : '–') + '</td><td>' + (d.pp2 ? d.pp2.map(nm).join(', ') : '–') + '</td><td>' + (d.goalies ? d.goalies.map(nm).join(' / ') : '–') + '</td><td class="muted">' + esc(d.note || '') + '</td></tr>';
+            }).join('') + '</tbody></table></div>';
+          U.qsa('[data-dep]', el).forEach(function (b) { b.addEventListener('click', function () { depMode = b.dataset.dep; U.store.set('depAll', depMode === 'all'); drawDep(); }); });
+        };
+        drawDep();
       }
     }
   };
@@ -237,6 +247,27 @@
         '<h3>69 · Historical comps</h3><p>On a skater\'s page: the eight NHL seasons since 2016-17 most like his last full season, one per player (his closest), by players of the same position and age within a year. Similarity is the distance between per-game rates in our categories and ice time, each relative to the league that season and z-scored over all candidate seasons, plus half a unit per year of age difference; 20+ games in both seasons. Goalies: by save % and wins a game (each relative to the league\'s goalies that season) and workload (games over the most any goalie played), with save % as the outcome. Then what those players did: points per game the next season and the one after (under 20 games or out of the NHL is shown as such). The summary counts how many rose or fell 20%+ the next season; Breakout Watch shows the same count as its History column (not part of its signal). A record of what happened to similar players, not a projection for him.</p>' +
         '<h3>Known limits</h3><ul><li>Projections are Fantrax\'s; the app does not re-project goals or assists.</li><li>The prospect model reads scoring (skaters) and save percentage (goalies) only: no scouting reports, ice time or team depth. A goalie\'s value still leans heavily on draft slot until he plays NHL games.</li><li>Season projections carry no injuries beyond season-level noise. The lineup check, lock reminders and Weekly Preview do use tonight\'s injury list: a player listed out or on IR is left out of the week being set (two weeks if week-to-week, eight if "months").</li><li>Caps after 2028-29 are held at $127.5M (no published projection); 2026-27 cap transfers ("Salary Cap: $X" in old trades) are not applied.</li><li>Six $1M BID signings aren\'t on the contract sheet; the $104M auction bands make any $1.0-2.9M bid a 1-year deal.</li><li>Projected auction prices are calibrated on one auction (2026, 62 players, no true stars), so treat them as a rough guide, especially for stars.</li></ul></div></div>';
       el.innerHTML = h;
+      // the methods: one closed section each (the card ran 39 screens on a phone), with a finder and open / close all
+      var mc = U.qsa('.card', el).filter(function (c) { return c.querySelectorAll('h3').length > 20; })[0];
+      if (mc) {
+        var kids = [].slice.call(mc.children), head = kids.shift(), secs = [], cur = null;
+        kids.forEach(function (k) {
+          if (k.tagName === 'H3') { cur = document.createElement('details'); cur.className = 'msec'; var sm = document.createElement('summary'); sm.textContent = k.textContent; cur.appendChild(sm); secs.push(cur); k.remove(); return; }
+          if (cur) cur.appendChild(k);
+        });
+        var tools = document.createElement('div'); tools.className = 'controls msec-tools';
+        tools.innerHTML = '<input type="search" id="m-find" placeholder="Find a method (e.g. aging, ADP, playoff odds)" aria-label="Find a method"><button type="button" class="btn sm" id="m-all">Open all</button><span class="small muted" id="m-n"></span>';
+        head.insertAdjacentElement('afterend', tools);
+        secs.forEach(function (d) { mc.appendChild(d); });
+        var find = U.qs('#m-find', el), n = U.qs('#m-n', el), allBtn = U.qs('#m-all', el);
+        find.addEventListener('input', function () {
+          var q = find.value.trim().toLowerCase(), hits = 0;
+          secs.forEach(function (d) { var hit = !q || d.textContent.toLowerCase().indexOf(q) >= 0; d.hidden = !hit; d.open = !!q && hit; if (hit) hits++; });
+          n.textContent = q ? hits + ' of ' + secs.length + ' sections' : '';
+        });
+        allBtn.addEventListener('click', function () { var open = allBtn.textContent === 'Open all'; secs.forEach(function (d) { if (!d.hidden) d.open = open; }); allBtn.textContent = open ? 'Close all' : 'Open all'; });
+        if (location.hash.indexOf('find=') > 0) { find.value = decodeURIComponent(location.hash.split('find=')[1].split('&')[0]); find.dispatchEvent(new Event('input')); }
+      }
     }
   };
 
@@ -314,9 +345,9 @@
     ['2026-11-10', 'Category Insights', 'How every team stacks up in each category, and all 13 trade partners ranked by fit.', 'cats'],
     ['2026-11-10', 'Prospect Radar', 'Every prospect re-scored nightly, with headlines, risers and fallers.', 'radar']
   ];
-  DP.newsHtml = function (since, max) { // the newest `since` entries (all when not a number), at most `max` of them
+  DP.newsHtml = function (since, max, from) { // the newest `since` entries (all when not a number), at most `max` of them, skipping the first `from`
     var day = function (d) { return U.date(new Date(d + 'T12:00:00Z')); };
-    return DP.NEWS.slice(0, typeof since === 'number' ? since : DP.NEWS.length).slice(0, max || 99).map(function (x) {
+    return DP.NEWS.slice(0, typeof since === 'number' ? since : DP.NEWS.length).slice(from || 0).slice(0, max || 99).map(function (x) {
       return '<li><span class="faint small">' + esc(day(x[0])) + '</span> <b>' + esc(x[1]) + (/[.?!]$/.test(x[1]) ? '' : '.') + '</b> <span class="newsd">' + esc(x[2]) + '</span>' + (x[3] ? ' <a href="#/' + x[3] + '">Open →</a>' : '') + '</li>';
     }).join('');
   };
@@ -341,7 +372,9 @@
     render: function (el) {
       var E = DP.E, ov = DP.overrideInfo;
       var h = '<div class="page-head"><h1>🗂️ Data & Updates</h1><p class="sub">Refresh the app during the season without waiting for a rebuild: drop new Fantrax CSV exports here. Changes stay in <b>this browser only</b> (for everyone, the commissioner runs the build; see below).</p></div>';
-      h += '<div class="card" style="margin-bottom:14px"><h2>🆕 What\'s new</h2><ul class="small" style="margin:0;padding-left:18px">' + DP.newsHtml('') + '</ul></div>';
+      var older = DP.NEWS.length - 6;
+      h += '<div class="card" style="margin-bottom:14px" id="newsall"><h2>🆕 What\'s new</h2><ul class="small" style="margin:0;padding-left:18px">' + DP.newsHtml(6) + '</ul>' +
+        (older > 0 ? '<details class="fold-in"><summary class="small">' + older + ' earlier updates</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">' + DP.newsHtml('', 0, 6) + '</ul></details>' : '') + '</div>';
       if (ov) h += '<div class="callout warn">Using your uploaded data from ' + esc(ov.when) + ' (' + esc(ov.what.join(', ')) + '). <button class="btn sm" id="ov-reset">Reset to published data</button></div>';
       h += '<div class="card" style="margin-bottom:14px" id="fx-panel">' + (DP.live ? DP.live.panel() : '') + '<p class="small muted">Rosters, contracts, salaries, lineup slots, standings and future picks come straight from Fantrax: every night into the published data (a GitHub Action), and again live each time the app opens. The CSV upload below is only needed for projections and stats.</p></div>';
       h += '<div class="grid g2"><div class="card"><h2>1 · Drop Fantrax CSVs</h2><div class="hint">Fantrax → Players → (Skaters or Goalies) → export CSV. Choose what the file contains, then drop it. Rosters, contracts and salaries update from the Status/Contract/Salary columns.</div>' +

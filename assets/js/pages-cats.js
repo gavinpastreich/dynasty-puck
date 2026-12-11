@@ -71,19 +71,21 @@
       var show = q.show === 'val' || q.show === 'rec' ? q.show : 'rank';
       var S = E.catStrength(mode), H = S.hist, P = S.proj, nT = E.teams.length;
       if (mode === 'act' && !H.nReg) show = show === 'rec' ? 'rank' : show;
-      var state = function (o) { return Object.assign({ v: mode, show: show, cat: q.cat, team: q.team, ccpos: q.ccpos }, o || {}); };
+      // three views; a category picked (from the table head or "who to call") opens One category
+      var V = ui.views([['league', 'League'], ['mine', 'My team'], ['drill', 'One category']], q.view || (q.cat !== undefined && q.cat !== '' ? 'drill' : ''), 'catsView', 'Category Insights views');
+      var state = function (o) { return Object.assign({ v: mode, show: show, cat: q.cat, team: q.team, ccpos: q.ccpos, view: V.cur }, o || {}); };
       var h = '<div class="page-head"><h1>🧩 Category Insights</h1><p class="sub">Where every team is strong and weak across the 15 categories, and who lines up as a trade partner. ' +
         (H.nReg ? 'Actual numbers are rebuilt from each week\'s locked Fantrax lineup and NHL stats (' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' played).' : 'Actual results appear after Week 1.') + '</p></div>';
       h += '<div class="controls"><div class="seg" role="group" aria-label="Basis">' + MODES.map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>' +
         '<label>Cells show <select id="ct-show"><option value="rank"' + (show === 'rank' ? ' selected' : '') + '>Rank (1 = best)</option><option value="val"' + (show === 'val' ? ' selected' : '') + '>Per-week number</option>' + (H.nReg ? '<option value="rec"' + (show === 'rec' ? ' selected' : '') + '>Category record (W-L-T)</option>' : '') + '</select></label>' +
         '<label>My team ' + ui.teamSelect('ct-team', me, 'Nobody') + '</label></div>';
-      h += '<p class="small muted" style="margin-top:-6px">' + esc(modeNote(S)) + '</p>';
+      h += '<p class="small muted" style="margin-top:-6px">' + esc(modeNote(S)) + '</p>' + V.html;
 
       // ---------------- league matrix
       var order = E.teams.slice().sort(function (a, b) { return E.sum(S.rank[a]) - E.sum(S.rank[b]); });
       var valOf = function (t, c) { return mode === 'act' && H.nReg ? H.avg[t][c] : P.avg[t][c]; };
-      h += '<div class="card flush"><h2>League by category</h2><div class="hint">Blue = stronger than the league, orange = weaker. Teams are sorted by average rank. Hover or tap a cell for the details; tap a category name to drill in.</div>' +
-        '<div class="tbl-wrap" style="padding:0 12px 12px"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num"><a href="' + U.hash('cats', null, state({ cat: c })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
+      h += '<div class="card flush" data-tv="league"><h2>League by category</h2><div class="hint">Blue = stronger than the league, orange = weaker. Teams are sorted by average rank. Hover or tap a cell for the details; tap a category name to drill in.</div>' +
+        '<div class="tbl-wrap" style="padding:0 12px 12px"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
         order.map(function (t) {
           var avgR = E.sum(S.rank[t]) / E.NC;
           return '<tr class="' + (t === me ? 'mine' : '') + '"><td><a href="#/team/' + encodeURIComponent(t) + '"><b>' + esc(t) + '</b></a></td>' + E.CATS.map(function (cat, c) {
@@ -97,22 +99,23 @@
         (H.check ? '<p class="small muted" style="padding:0 14px 12px;margin:0">Check: the rebuilt category records differ from the Fantrax standings on ' + H.check.diff + ' of ' + H.check.of + ' team-category decisions (Cor is estimated, so near-ties in Cor can flip).</p>' : '') + '</div>';
 
       // ---------------- my team
-      if (me && E.rosters[me]) h += myTeam(me, S) + partners(me, S);
-      else h += '<div class="callout" style="margin-top:14px">Pick your team above to see your category report and how all 13 other teams line up as trade partners.</div>';
+      if (me && E.rosters[me]) h += '<div data-tv="mine">' + myTeam(me, S) + partners(me, S) + '</div>';
+      else h += '<div class="callout" style="margin-top:14px" data-tv="mine">Pick your team above to see your category report and how all 13 other teams line up as trade partners.</div>';
 
       // ---------------- drill-down
       var cat = q.cat !== undefined && q.cat !== '' && E.CATS[+q.cat] ? +q.cat : (me && E.rosters[me] ? S.rank[me].indexOf(Math.max.apply(null, S.rank[me])) : 0);
-      h += drill(cat, S, me, state);
-      if (DP.catThresholdCard) h += DP.catThresholdCard(me);
-      if (DP.catCorrCard) h += DP.catCorrCard(q.ccpos === 'D' ? 'D' : 'F');
+      h += '<div data-tv="drill">' + drill(cat, S, me, state) + '</div>';
+      if (DP.catThresholdCard) h += '<div data-tv="league">' + DP.catThresholdCard(me) + '</div>';
+      if (DP.catCorrCard) h += '<div data-tv="league">' + DP.catCorrCard(q.ccpos === 'D' ? 'D' : 'F') + '</div>';
       el.innerHTML = h;
+      V.wire(el);
       U.qsa('[data-ccpos]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ ccpos: b.dataset.ccpos === 'D' ? 'D' : undefined })); }); });
 
       U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ v: b.dataset.mode })); }); });
       U.qs('#ct-show', el).addEventListener('change', function (e) { DP.go('cats', null, state({ show: e.target.value })); });
       U.qs('#ct-team', el).addEventListener('change', function (e) { DP.go('cats', null, state({ team: e.target.value })); });
       var cs = U.qs('#ct-cat', el); if (cs) cs.addEventListener('change', function (e) { DP.go('cats', null, state({ cat: e.target.value })); });
-      if (q.cat !== undefined && q.cat !== '' && !q.keep) { var d = U.qs('#ct-drill', el); if (d && d.scrollIntoView) setTimeout(function () { d.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); }, 30); }
+      if (V.cur === 'drill' && q.cat !== undefined && q.cat !== '' && !q.keep) { var d = U.qs('#ct-drill', el); if (d && d.scrollIntoView) setTimeout(function () { d.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); }, 30); }
     }
   };
 
@@ -127,7 +130,7 @@
         var others = E.teams.filter(function (t) { return t !== me; });
         var call = x.r >= weakN ? others.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; }).slice(0, 3).map(function (t) { return esc(t) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ')
           : x.r <= strongN ? others.slice().sort(function (a, b) { return S.rank[b][c] - S.rank[a][c]; }).slice(0, 3).map(function (t) { return esc(t) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ') : '';
-        return '<tr><td><a href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
+        return '<tr><td><a href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me, view: 'drill' }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
           (H.nReg ? '<td class="num">' + fmt(c, H.avg[me][c]) + '</td><td class="num">' + U.ord(H.rank[me][c]) + '</td><td class="num">' + recTxt(H.rec[me][c]) + '</td><td class="num">' + U.pct(H.ap[me][c]) + '</td>' : '') +
           '<td class="num">' + fmt(c, P.avg[me][c]) + '</td><td class="num">' + U.ord(P.rank[me][c]) + '</td><td class="small">' + (call ? (x.r >= weakN ? 'has it: ' : 'needs it: ') + call : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -144,18 +147,18 @@
     var max = Math.max.apply(null, fits.map(function (f) { return f.score; })) || 1;
     var chip = function (x, mine) { return '<span class="catchip" title="' + esc(E.CATS[x.c].name + ': they rank ' + U.ord(x.theirs) + ', you rank ' + U.ord(x.mine)) + '"><b>' + esc(E.CATS[x.c].l) + '</b> ' + U.ord(mine ? x.mine : x.theirs) + '</span>'; };
     var pl = function (m) { return ui.plink(m.p) + ' <span class="faint small">' + m.top.map(function (c) { return esc(E.CATS[c].l); }).join(', ') + ' · ' + U.fmt(m.p.DV, 1) + '</span>'; };
-    var h = '<div class="card" style="margin-top:14px"><h2>Trade partners: all ' + fits.length + ' teams</h2><div class="hint">Fit = how well the two teams\' category strengths complement each other on the basis chosen above. It uses ranks, so it stays informative early in the season, and a real fit has to run both ways: a team that needs everything but has nothing you need ranks low. "They have" = categories where they are top-5 and you are bottom half; "They need" = the reverse. Players listed do the most for those categories over the rest of the season (the league\'s 40 most valuable players are left out as untouchable); the number is market value.</div>' +
+    var h = '<div class="card" style="margin-top:14px"><h2>Best trade partners</h2><div class="hint">Fit = how well the two teams\' category strengths complement each other on the basis chosen above. It uses ranks, so it stays informative early in the season, and a real fit has to run both ways: a team that needs everything but has nothing you need ranks low. "They have" = categories where they are top-5 and you are bottom half; "They need" = the reverse. Players listed do the most for those categories over the rest of the season (the league\'s 40 most valuable players are left out as untouchable); the number is market value.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th style="min-width:90px">Fit</th><th>They have what you need <span class="faint small">their rank</span></th><th>They need what you have <span class="faint small">your rank</span></th><th>Their players to ask about</th><th>Your players they\'d want</th><th></th></tr></thead><tbody>' +
-      fits.map(function (f) {
+      fits.map(function (f, fi) {
         var theirs = f.get.length ? movers(f.t, f.get, 3) : [], mine = f.give.length ? movers(me, f.give, 3) : [];
         var a = ['p:' + (theirs[0] ? theirs[0].p.id : '') + '>' + me, 'p:' + (mine[0] ? mine[0].p.id : '') + '>' + f.t].filter(function (x) { return x.indexOf('p:>') !== 0; }).join('|');
-        return '<tr><td>' + U.teamChip(f.t, { link: 1, b: 1 }) + '<br>' + (DP.tierBadge ? DP.tierBadge(f.t) : '') + '</td>' +
+        return '<tr' + (fi >= 5 ? ' class="xrow"' : '') + '><td>' + U.teamChip(f.t, { link: 1, b: 1 }) + '<br>' + (DP.tierBadge ? DP.tierBadge(f.t) : '') + '</td>' +
           '<td>' + ui.meter(f.score / max, f.score / max > 0.66 ? 'good' : '', 'Fit ' + U.fmt(f.score, 1)) + '<span class="faint small">' + U.fmt(f.score, 1) + '</span></td>' +
           '<td>' + (f.get.map(function (x) { return chip(x, false); }).join(' ') || '<span class="faint small">nothing clear</span>') + '</td>' +
           '<td>' + (f.give.map(function (x) { return chip(x, true); }).join(' ') || '<span class="faint small">nothing clear</span>') + '</td>' +
           '<td class="small">' + (theirs.map(pl).join('<br>') || '') + '</td><td class="small">' + (mine.map(pl).join('<br>') || '') + '</td>' +
           '<td><a class="btn sm" href="' + U.hash('trade', null, a ? { t: me + ',' + f.t, a: a } : { t: me + ',' + f.t }) + '">Build trade</a></td></tr>';
-      }).join('') + '</tbody></table></div><p class="small muted">"Build trade" opens the Trade Machine with the first player from each side loaded; it then shows market value, what the deal is worth to each team, and the cap.</p></div>';
+      }).join('') + '</tbody></table></div>' + (fits.length > 5 ? '<div class="tbl-more"><button class="btn sm" data-xrows>Show all ' + fits.length + ' teams</button></div>' : '') + '<p class="small muted">"Build trade" opens the Trade Machine with the first player from each side loaded; it then shows market value, what the deal is worth to each team, and the cap.</p></div>';
     return h;
   }
 

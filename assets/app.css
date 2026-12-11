@@ -79,15 +79,28 @@ nav.side a { display: flex; gap: 9px; align-items: center; padding: 6px 10px; bo
 nav.side a:hover { background: var(--card); text-decoration: none; color: var(--ink); }
 nav.side a.on { background: var(--card2); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
 nav.side a .i { width: 18px; text-align: center; opacity: .9; }
+/* hubs: one line each; the hub you're in lists its pages */
+nav.side .hub { display: flex; align-items: center; }
+nav.side .hub .hubl { flex: 1; font-weight: 600; color: var(--ink); }
+nav.side .hub.here .hubl { color: var(--accent); }
+nav.side .hubx { background: none; border: 0; color: var(--faint); cursor: pointer; padding: 6px 9px; font-size: .75rem; border-radius: 6px; }
+nav.side .hubx:hover { color: var(--ink); background: var(--card); }
+nav.side .hubp { margin: 0 0 6px 14px; padding-left: 6px; border-left: 1px solid var(--line2); }
+nav.side .hubp a { font-size: .86rem; padding: 4px 8px; }
+nav.side .hubp a .i { width: 16px; font-size: .85rem; }
 .mainwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 main { flex: 1; min-width: 0; padding: 18px 22px 60px; }
-/* related pages: one tab row above the page */
-.famtabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 10px 22px 0; border-bottom: 1px solid var(--line2); }
-.famtabs::-webkit-scrollbar { display: none; }
+/* the hub's tab row above the page, and the switch between pages that share a tab */
+.famtabs { border-bottom: 1px solid var(--line2); }
 .famtabs[hidden] { display: none; }
-.famtabs a { flex: none; padding: 6px 12px 8px; color: var(--muted); border-bottom: 2px solid transparent; font-size: .86rem; white-space: nowrap; }
+.famtabs .tabs1 { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 10px 22px 0; }
+.famtabs .tabs1::-webkit-scrollbar, .famtabs .subtabs::-webkit-scrollbar { display: none; }
+.famtabs .tabs1 a { flex: none; padding: 6px 12px 8px; color: var(--muted); border-bottom: 2px solid transparent; font-size: .86rem; white-space: nowrap; }
 .famtabs a:hover { color: var(--ink); text-decoration: none; }
-.famtabs a.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.famtabs .tabs1 a.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.famtabs .subtabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 22px; background: var(--bg2, transparent); border-top: 1px solid var(--line2); }
+.famtabs .subtabs a { flex: none; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink2); font-size: .8rem; white-space: nowrap; }
+.famtabs .subtabs a.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin-bottom: 14px; }
 .page-head h1 { margin: 0; }
 .page-head .sub { color: var(--muted); flex-basis: 100%; margin: 0; }
@@ -261,7 +274,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line2); margin: 14px 0; }
   .g2, .g3, .g4 { grid-template-columns: minmax(0, 1fr); }
   .span2 { grid-column: auto; }
   main { padding: 14px 16px 60px; }
-  .famtabs { padding: 6px 12px 0; }
+  .famtabs .tabs1 { padding: 6px 12px 0; } .famtabs .subtabs { padding: 7px 12px; }
   .search input { width: 150px; }
   .brand .full { display: none; }
 }
@@ -833,3 +846,37 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 .card { scroll-margin-top: 64px; }
 .staging-bar { background: #6f42c1; color: #fff; font-size: .8rem; padding: 5px 12px; text-align: center; }
 .staging-bar a { color: #fff; font-weight: 600; }
+/* dashboard: where the rest of the league's numbers live */
+.dash-more .dm-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.dash-more .dm-links a { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); text-decoration: none; }
+.dash-more .dm-links a:hover { border-color: var(--accent); }
+.dash-more .dm-links a .small { grid-column: 2; }
+/* Team Hub: one view at a time */
+.tviews { margin: 4px 0 12px; }
+.tviews button { font-size: .86rem; }
+.card.tv-off, .tv-off { display: none !important; }
+/* Dashboard "New on the site": titles only (the full notes are on Data & Updates) */
+#newscard .newsd { display: none; }
+#h-list.clip > .card:nth-child(n+7) { display: none; }
+/* Rules & Methods: one closed section per method */
+details.msec { border-top: 1px solid var(--line2); }
+details.msec > summary { cursor: pointer; padding: 9px 2px; font-weight: 600; font-size: .95rem; list-style-position: outside; }
+details.msec > summary:hover { color: var(--accent); }
+details.msec[open] > summary { color: var(--accent); }
+details.msec > :not(summary) { margin-left: 2px; }
+.msec-tools input[type=search] { flex: 1; min-width: 200px; }
+/* a card that opens on demand: the heading is the summary line */
+details.card.fold > summary { cursor: pointer; list-style: none; }
+details.card.fold > summary::-webkit-details-marker { display: none; }
+details.card.fold > summary h2 { display: inline-flex; align-items: baseline; gap: 8px; margin: 0; }
+details.card.fold > summary h2::before { content: '▸'; font-size: .8em; color: var(--faint); }
+details.card.fold[open] > summary h2::before { content: '▾'; }
+details.card.flush.fold > summary { padding: 12px 14px; }
+details.card.fold[open] > summary { margin-bottom: 8px; }
+details.fold-in { margin-top: 8px; }
+details.fold-in > summary { cursor: pointer; color: var(--link); list-style-position: inside; }
+/* "Show all": rows/cards marked .xrow stay hidden until the box around them gets .xall */
+.xrow { display: none; }
+.xall tr.xrow { display: table-row; }
+.xall li.xrow { display: list-item; }
+.xall .xrow:not(tr):not(li) { display: block; }

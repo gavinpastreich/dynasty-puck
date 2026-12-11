@@ -111,7 +111,13 @@
         var box = U.qs('.lz', el); if (!box) return;
         var last = items.length ? items[0].d : null, since = days && last ? addDay(last, -(days - 1)) : null;
         var F = DP.feedFilter(items, { team: team, kinds: kinds, since: since });
-        box.innerHTML = '<p class="small muted">' + F.length + ' item' + (F.length === 1 ? '' : 's') + (since ? ' since ' + esc(U.date(new Date(since + 'T12:00:00Z'))) : ' this season') + '.</p>' + DP.feedHtml(F, 400) + (F.length > 400 ? '<p class="small muted">Showing the newest 400. Narrow the filters to see more.</p>' : '');
+        // the newest 60, then 100 more at a time
+        var shown = 60, drawFeed = function () {
+          box.innerHTML = '<p class="small muted">' + F.length + ' item' + (F.length === 1 ? '' : 's') + (since ? ' since ' + esc(U.date(new Date(since + 'T12:00:00Z'))) : ' this season') + '.</p>' + DP.feedHtml(F, shown) +
+            (F.length > shown ? '<p><button type="button" class="btn" id="feed-more">Show ' + Math.min(100, F.length - shown) + ' more</button> <span class="small muted">of ' + (F.length - shown) + ' older</span></p>' : '');
+          var mb = U.qs('#feed-more', box); if (mb) mb.addEventListener('click', function () { shown += 100; drawFeed(); });
+        };
+        drawFeed();
       });
     }
   };

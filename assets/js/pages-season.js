@@ -77,10 +77,10 @@
     E.teams.forEach(function (t) { DP.irCheck(t).rows.forEach(function (r) { rows.push({ t: t, r: r }); }); });
     if (!rows.length) return '';
     var asOf = ((DP.research || {}).injuries || {}).updated || null;
-    return '<div class="card flush" style="margin-bottom:14px"><h2>🩹 IR slots around the league</h2><div class="hint">Every player in a Fantrax IR slot (off this season\'s cap) and what activating him would do to his team\'s cap space. "Not on the injury report" = not on Daily Faceoff\'s lists' + (asOf ? ' as of ' + esc(U.date(new Date(asOf + 'T12:00:00Z'))) : '') + '.</div><div class="tbl-wrap" style="padding:0 12px 12px"><table class="t"><thead><tr><th>Team</th><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Team space if activated</th></tr></thead><tbody>' +
+    return '<details class="card flush fold" style="margin-bottom:14px"><summary><h2>🩹 IR slots around the league <span class="small muted">' + rows.length + ' player' + (rows.length === 1 ? '' : 's') + ' on IR</span></h2></summary><div class="hint">Every player in a Fantrax IR slot (off this season\'s cap) and what activating him would do to his team\'s cap space. "Not on the injury report" = not on Daily Faceoff\'s lists' + (asOf ? ' as of ' + esc(U.date(new Date(asOf + 'T12:00:00Z'))) : '') + '.</div><div class="tbl-wrap" style="padding:0 12px 12px"><table class="t"><thead><tr><th>Team</th><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Team space if activated</th></tr></thead><tbody>' +
       rows.sort(function (a, b) { return a.r.after - b.r.after; }).map(function (x) {
         return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td>' + U.teamChip(x.t, { link: 1 }) + '</td><td>' + ui.pcell(x.r.p, { pos: 1 }) + '</td><td>' + statusText(x.r, asOf) + '</td><td class="num">' + U.m(x.r.p.sal26) + '</td><td class="num ' + (x.r.after < 0 ? 'bad' : '') + '">' + U.m(x.r.after) + '</td></tr>';
-      }).join('') + '</tbody></table></div></div>';
+      }).join('') + '</tbody></table></div></details>';
   };
 
   // ------------------------------------------------------------ Trade deadline hub

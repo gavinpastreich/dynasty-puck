@@ -183,16 +183,21 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await go('team', 3500);
   ok(await page.evaluate(() => !!document.querySelector('.hero .tbadge.xl') && document.querySelectorAll('.stats.stats6 .stat').length === 6), 'team hub: team header and six tiles');
   ok(await page.evaluate(() => document.querySelectorAll('#tj-season .wkchip').length === DP.seasonRows(DP.state.team).length), 'team hub: one chip per week played');
-  await page.click('.jump [data-jump="tj-cap"]'); await page.waitForTimeout(1200);
-  ok(await page.evaluate(() => { const r = document.querySelector('#tj-cap').getBoundingClientRect(); return r.top >= 0 && r.top < 260; }), 'team hub: a section button scrolls to its card');
-  // ---- Menu: groups fold away and stay folded; related pages share a tab row
-  await page.click('#nav [data-grp="Prospects"]'); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => !document.querySelector('#nav a[href="#/radar"]') && JSON.parse(localStorage.getItem('dp_navFold') || '{}').Prospects === true), 'menu: a group folds and is remembered');
+  await page.click('[data-tview="roster"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !document.querySelector('#tj-cap').classList.contains('tv-off') && document.querySelector('#tj-lineup').classList.contains('tv-off') && JSON.parse(localStorage.getItem('dp_teamView')) === 'roster'), 'team hub: a view shows its cards only, and is remembered');
+  await page.click('[data-tview="season"]'); await page.waitForTimeout(400);
+  // ---- Menu: nine hubs; the hub you're in lists its pages, others open with their arrow (remembered)
+  ok(await page.evaluate(() => document.querySelectorAll('#nav .hub').length === DP.HUBS.length && !document.querySelector('#nav .hubp a[href="#/radar"]')), 'menu: one line per hub, other hubs closed');
+  await page.click('#nav [data-hub="prospects"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!document.querySelector('#nav .hubp a[href="#/radar"]') && JSON.parse(localStorage.getItem('dp_navOpen') || '{}').prospects === true), 'menu: a hub opens and stays open');
+  await page.click('#nav [data-hub="prospects"]'); await page.waitForTimeout(300);
   await go('radar', 1500);
-  ok(await page.evaluate(() => !!document.querySelector('#nav a[href="#/radar"].on')), 'menu: the group of the page you are on always shows');
-  await page.evaluate(() => localStorage.removeItem('dp_navFold'));
+  ok(await page.evaluate(() => !!document.querySelector('#nav a[href="#/radar"].on') && /Prospects$/.test(document.querySelector('#nav .hub.here .hubl').innerText.trim())), 'menu: the hub of the page you are on lists its pages');
+  await page.evaluate(() => localStorage.removeItem('dp_navOpen'));
   await go('trade', 1500);
-  ok(await page.evaluate(() => document.querySelectorAll('#famtabs a').length >= 5 && !!document.querySelector('#famtabs a.on[href="#/trade"]')), 'menu: trade pages share a tab row');
+  ok(await page.evaluate(() => document.querySelectorAll('#famtabs .tabs1 a').length >= 5 && !!document.querySelector('#famtabs .tabs1 a.on[href="#/trade"]') && !document.querySelector('#famtabs .subtabs')), 'menu: the Trades hub tab row');
+  await go('movers', 2000);
+  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers,#/adp' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
   // ---- Trade Machine: counteroffer for a lopsided deal, picture of the trade
   const lop = await page.evaluate(() => { const E = DP.E, a = E.rosters['M.M'].slice().sort((x, y) => y.WAR - x.WAR)[2], b = E.rosters.ROO.slice().sort((x, y) => y.WAR - x.WAR)[5]; return encodeURIComponent('p:' + a.id + '>ROO|p:' + b.id + '>M.M'); });
   await go('trade?t=M.M,ROO&a=' + lop, 3500);
@@ -271,7 +276,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent('*04dwk*'); }); await page.waitForTimeout(3000);
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /Moves in Dynasty Puck/.test(h.innerText)) && /Traded from/.test(document.querySelector('.pmoves').innerText)), 'player page: moves in the league');
   await go('scorecard', 4000);
-  ok(await page.evaluate(() => !DP.values || !DP.values.calls || (document.querySelectorAll('#sc-t tbody tr').length === DP.modelCalls().length && !!document.querySelector('svg.calib') && /Favorites won/.test(document.querySelector('#main').innerText))), 'model scorecard: tiles, calibration and every call');
+  ok(await page.evaluate(() => !DP.values || !DP.values.calls || (document.querySelectorAll('#sc-t tbody tr').length + +(((document.querySelector('#sc-t .tbl-more') || {}).innerText || '').match(/\((\d+) left/) || [0, 0])[1] === DP.modelCalls().length && !!document.querySelector('svg.calib') && /Favorites won/.test(document.querySelector('#main').innerText))), 'model scorecard: tiles, calibration and every call');
   await go('history', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('#th-net svg.tnet circle').length === DP.E.teams.length && document.querySelectorAll('#th-net path.te').length === DP.tradePairs().pairs.length), 'trade history: who trades with whom');
   // My Page: the default layout, add a widget, edit (move, remove, settings), share link round trip, every widget renders
@@ -403,9 +408,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   // favorites: star a page in the menu, it shows in Favorites at the top; the phone tab bar can be changed
   await page.evaluate(() => { try { localStorage.removeItem('dp_favs'); localStorage.removeItem('dp_tabs'); } catch (e) {} });
   await go('home', 1500);
-  await page.evaluate(() => { const b = document.querySelector('#nav [data-fav="trophies"]'); b.click(); });
+  await page.evaluate(() => { const b = document.querySelector('#nav [data-fav="feed"]'); b.click(); });
   await page.waitForTimeout(400);
-  ok(await page.evaluate(() => /favorites/i.test(document.querySelector('#nav .grp').innerText) && document.querySelector('#nav .navi a').getAttribute('href') === '#/trophies' && JSON.parse(localStorage.getItem('dp_favs'))[0] === 'trophies'), 'menu: a starred page is pinned to Favorites');
+  ok(await page.evaluate(() => /favorites/i.test(document.querySelector('#nav .grp').innerText) && document.querySelector('#nav .navi a').getAttribute('href') === '#/feed' && JSON.parse(localStorage.getItem('dp_favs'))[0] === 'feed'), 'menu: a starred page is pinned to Favorites');
   await page.evaluate(() => { DP.setTabs(['home', 'mypage', 'live', 'feed']); });
   ok(await page.evaluate(() => [...document.querySelectorAll('#tabbar a')].map((a) => a.getAttribute('href')).join() === '#/home,#/mypage,#/live,#/feed'), 'phone tab bar: the chosen pages');
   await page.evaluate(() => { DP.setFavs([]); DP.setTabs(DP.TAB_DEFAULT.slice()); });
@@ -512,6 +517,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await pp.goto(URL + 'home'); await pp.waitForTimeout(2000);
   await pp.tap('#menubtn'); await pp.waitForTimeout(300);
   ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open')), 'phone: menu opens');
+  await pp.tap('#nav [data-hub="league"]'); await pp.waitForTimeout(300);
+  ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open') && !!document.querySelector('#nav a[href="#/windows"]')), 'phone: a hub opens inside the menu');
   await pp.tap('#nav a[href="#/windows"]'); await pp.waitForTimeout(2500);
   ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
   ok(await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 2), 'phone: no sideways scroll on Windows');

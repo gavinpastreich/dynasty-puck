@@ -591,3 +591,27 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   preview branch (`PREVIEW_BRANCH`, default `claude/happy-lamport-cxojhx`) via `git archive`, with `main`'s data copied in.
 - `DP.STAGING` (util.js) is true under `/staging/`: `U.store` writes `dps_` keys and falls back to reading the live
   `dp_` ones; app.js shows `.staging-bar` and skips the service worker; sw.js ignores `/staging/` requests.
+
+## Navigation and declutter (2026-12-11, reviewed on the preview site first)
+- Menu = nine hubs, `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
+  Players, Trades, League, Models, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
+  route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
+  `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
+- `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
+  second row when the current tab holds more than one page (e.g. Values: Trade Values, Market Movers, Market Check).
+- Side menu (`navHtml`): Favorites, then one row per hub. The hub you are in is always open; others open with
+  their arrow (`.hubx[data-hub]`, remembered in `dp_navOpen`).
+- Long pages in views: `ui.views(views, hsh.q.view, storeKey, label)` returns `{cur, html, wire(el)}`; cards carry
+  `data-tv="key"` (several keys separated by spaces) and `wire` hides the others with `.tv-off`. Used by Team Hub
+  (`teamView`), Contracts & Cap (`capView`: Cap space / Next summer / Calculators & dead cap) and Record Book
+  (`recView`). `?view=` in the address picks one.
+- "Show all": rows or cards with class `xrow` stay hidden until a `[data-xrows]` button is pressed; the button adds
+  `.xall` to the nearest `[data-xbox]`, else its `.card` (handler in app.js). Used by Category Insights (top 5 trade
+  partners) and GM Report Cards (your card; the other 13 on demand).
+- Folded content: `details.card.fold` (Injuries depth notes, IR list), `details.msec` (Rules & Methods sections with
+  a search box and Open all / Close all; `#/rules#find=word` prefills it), `details.fold-in` (What's New: newest 6,
+  the rest folded; `DP.newsHtml(since, max, from)`).
+- Dashboard: the bargains, toughest contracts, graduation and category-leader cards moved to Leaderboards (or are
+  linked from "More around the league"); League activity shows 6 moves. League Feed shows 60 items then "Show more".
+  Trade History shows the newest 6 trades. Injuries & Depth: depth notes are one compact table, filtered to teams
+  with your players unless "All 32 teams" is picked (`dp_depAll`).

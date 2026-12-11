@@ -54,6 +54,29 @@
   ui.gradeOf = function (pctile) { // 0..1 -> letter
     return pctile >= .9 ? 'A+' : pctile >= .78 ? 'A' : pctile >= .64 ? 'B+' : pctile >= .5 ? 'B' : pctile >= .36 ? 'C+' : pctile >= .22 ? 'C' : pctile >= .1 ? 'D' : 'F';
   };
+  // A long page in views: segmented buttons above the page; cards marked data-tv="<key>" show only in their view.
+  // The choice is remembered on this device under `store`; ?view=<key> in the address wins.
+  ui.views = function (views, q, store, label) {
+    var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
+    var cur = has(q) ? q : U.store.get(store, views[0][0]);
+    if (!has(cur)) cur = views[0][0];
+    var o = {
+      cur: cur,
+      html: '<div class="seg tviews" role="tablist" aria-label="' + esc(label || 'Views') + '">' + views.map(function (v) { return '<button type="button" role="tab" data-tview="' + v[0] + '" aria-selected="' + (v[0] === cur) + '" class="' + (v[0] === cur ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>',
+      wire: function (el, onShow) {
+        var show = function (v) {
+          cur = o.cur = v; U.store.set(store, v);
+          U.qsa('[data-tv]', el).forEach(function (c) { c.classList.toggle('tv-off', c.dataset.tv.split(' ').indexOf(v) < 0); });
+          U.qsa('[data-tview]', el).forEach(function (b) { var on = b.dataset.tview === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+          if (onShow) onShow(v);
+        };
+        show(cur);
+        U.qsa('[data-tview]', el).forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tview); }); });
+        return show;
+      }
+    };
+    return o;
+  };
   ui.teamSelect = function (id, sel, blank) {
     return '<select id="' + esc(id) + '" aria-label="Team">' + U.teamOptions(sel, { blank: blank }) + '</select>';
   };

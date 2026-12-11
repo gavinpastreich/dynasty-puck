@@ -5,9 +5,9 @@
   DP.state = { team: U.store.get('team', null) };
   if (DP.state.team && !DP.meta.gms.some(function (g) { return g.code === DP.state.team; })) DP.state.team = null;
 
-  // the menu, grouped by what people come to do. Pages not listed here (e.g. Weekly Preview) are reached from their
-  // family's tab row and from search (PAGE_EXTRA).
-  var NAV = [
+  // every page as [route, icon, name] (the old menu groups, kept as the page registry: search, favorites, My Page
+  // and the phone bar read it through DP.NAV / DP.pageInfo)
+  var PAGES = [
     ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['playoffs', '🏆', 'Playoff Picture']]],
     ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['compare', '⚖️', 'Compare'], ['leaders', '🥇', 'Leaderboards'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Line & PP Changes'], ['usage', '🕒', 'Ice Time']]],
     ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['adp', '🏷️', 'Market Check'], ['history', '📜', 'Trade History'], ['moves', '🧾', 'Transactions'], ['picks', '🎟️', 'Draft Picks']]],
@@ -18,43 +18,60 @@
     ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools'], ['stacks', '🧱', 'NHL Team Stacks']]],
     ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates']]]
   ];
-  var PAGE_EXTRA = [['preview', '📰', 'Weekly Preview', 'The Weekly']]; // in search, not in the menu
-  // families: related pages share a tab row at the top, so moving between them is one click
-  var FAMS = [
-    [['weekly', 'Last week'], ['live', 'This week (live)'], ['preview', 'Next week'], ['scout', 'Scout your opponent'], ['matchup', 'Matchup sim'], ['outlook', 'Category outlook'], ['scorecard', 'How good are the odds?']],
-    [['players', 'Players'], ['rater', 'Player Rater'], ['breakout', 'Breakout Watch'], ['fa', 'Free Agents'], ['pickup', 'Pickup Planner'], ['form', 'Hot & Cold'], ['lines', 'Line Changes'], ['usage', 'Ice Time'], ['movers', 'Market Movers'], ['luck', 'Buy Low / Sell High'], ['compare', 'Compare'], ['leaders', 'Leaderboards']],
-    [['deadline', 'Deadline'], ['trade', 'Trade Machine'], ['finder', 'Trade Finder'], ['values', 'Value Chart'], ['adp', 'Market Check'], ['history', 'Trade History'], ['moves', 'Transactions'], ['picks', 'Draft Picks']],
-    [['standings', 'Standings'], ['rankings', 'Rankings Hub'], ['power', 'Power Rankings'], ['elo', 'Elo & Luck'], ['playoffs', 'Playoff Picture'], ['rivals', 'Rivalries'], ['tape', 'Tale of the Tape'], ['records', 'Record Book'], ['grades', 'GM Report Cards'], ['trophies', 'Trophy Case'], ['season', 'Season Sim'], ['cats', 'Category Insights'], ['windows', 'Contention Windows'], ['awards', 'Awards & Wrapped']],
-    [['cap', 'Contracts & Cap'], ['offseason', 'Offseason Planner'], ['auction', 'Auction War Room'], ['signing', 'Signing Sim']],
-    [['radar', 'Prospect Radar'], ['prospects', 'Prospects & MNR'], ['wjc', 'World Juniors'], ['draft', 'Draft Center'], ['mock', 'Mock Draft'], ['draftrace', 'Draft Race']]
+  PAGES.push(['More', [['preview', '📰', 'Weekly Preview']]]);
+  var PG = {}; PAGES.forEach(function (g) { g[1].forEach(function (x) { PG[x[0]] = x; }); });
+  // The menu: nine hubs. Each hub's pages share a row of tabs at the top; a tab can hold a few closely related
+  // pages, switched with a second, smaller row (Form = Hot & Cold + Ice Time). [key, icon, name, [[tab, [routes]]]]
+  var HUBS = [
+    ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
+    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason', 'auction', 'signing']], ['Alerts', ['alerts']]]],
+    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup', 'scout', 'outlook']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['Next week', ['preview']], ['Last week', ['weekly']]]],
+    ['players', '📋', 'Players', [['All players', ['players']], ['Free agents', ['fa']], ['Rankings', ['rater', 'leaders']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines', 'stacks']], ['Compare', ['compare']]]],
+    ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers', 'adp']], ['History', ['history', 'moves']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
+    ['league', '📊', 'League', [['Standings', ['standings', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
+    ['models', '🎲', 'Models', [['Season Sim', ['season']], ['Scenarios', ['scenarios']], ['Title Path', ['path']], ['Punt Planner', ['punt']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
+    ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock', 'draftrace']], ['World Juniors', ['wjc']]]],
+    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']]]]
   ];
-  var FAM_OF = {}; FAMS.forEach(function (f) { f.forEach(function (it) { if (!FAM_OF[it[0]]) FAM_OF[it[0]] = f; }); });
+  DP.HUBS = HUBS;
+  var HUB_OF = {}, TAB_OF = {};
+  HUBS.forEach(function (h) { h[3].forEach(function (t) { t[1].forEach(function (r) { HUB_OF[r] = h; TAB_OF[r] = t; }); }); });
+  HUB_OF.player = HUB_OF.players; // a player's page sits under Players
+  // NAV for the rest of the app: one group per hub, its pages in tab order
+  var NAV = HUBS.map(function (h) { return [h[2], [].concat.apply([], h[3].map(function (t) { return t[1]; })).map(function (r) { return PG[r]; })]; });
+  // the tab row (and, for a tab holding several pages, the switch between them) at the top of every page
   function famTabs(route) {
     var el = U.qs('#famtabs'); if (!el) return;
-    var f = FAM_OF[route];
-    el.innerHTML = f ? f.map(function (it) { return '<a href="#/' + it[0] + '"' + (it[0] === route ? ' class="on" aria-current="page"' : '') + '>' + esc(it[1]) + '</a>'; }).join('') : '';
-    el.hidden = !f;
+    var h = HUB_OF[route], cur = TAB_OF[route] || (route === 'player' ? h && h[3][0] : null);
+    if (!h) { el.innerHTML = ''; el.hidden = true; return; }
+    var sub = cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(PG[r][2]) + '</a>'; }).join('') + '</div>' : '';
+    el.innerHTML = '<div class="tabs1">' + h[3].map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
+    el.hidden = false;
   }
   DP.NAV = NAV;
 
-  // a group can be folded away (remembered on this device); the group holding the page you're on always shows
-  var folded = U.store.get('navFold', {});
   // a page's [route, icon, name] from the menu
   function pageInfo(r) { for (var i = 0; i < NAV.length; i++) for (var j = 0; j < NAV[i][1].length; j++) if (NAV[i][1][j][0] === r) return NAV[i][1][j]; return null; }
   DP.pageInfo = pageInfo;
   // favorites: pages starred in the menu (☆), pinned in a group at the top; kept on this device
   DP.favs = function () { return (U.store.get('favs', []) || []).filter(function (r) { return pageInfo(r); }); };
   DP.setFavs = function (a) { U.store.set('favs', a); if (U.qs('#nav')) U.qs('#nav').innerHTML = navHtml(DP._navCur); };
+  // The menu: favorites first, then the nine hubs. The hub you're in lists its pages; the others are one line each
+  // and open with their arrow (remembered on this device).
+  var opened = U.store.get('navOpen', {});
   function navHtml(cur) {
     var fv = DP.favs(), item = function (it) {
       var on = fv.indexOf(it[0]) >= 0;
       return '<div class="navi"><a href="#/' + it[0] + '" class="' + (cur === it[0] ? 'on' : '') + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + it[1] + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
     };
-    var groups = (fv.length ? [['★ Favorites', fv.map(pageInfo)]] : []).concat(NAV);
-    return groups.map(function (g) {
-      var here = g[1].some(function (it) { return it[0] === cur; }), shut = folded[g[0]] && !here;
-      return '<button type="button" class="grp" data-grp="' + esc(g[0]) + '" aria-expanded="' + !shut + '">' + esc(g[0]) + '<span class="car" aria-hidden="true">' + (shut ? '▸' : '▾') + '</span></button>' + (shut ? '' : g[1].map(item).join(''));
-    }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📘</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
+    var here = HUB_OF[cur];
+    return (fv.length ? '<div class="grp">★ Favorites</div>' + fv.map(pageInfo).map(item).join('') : '') +
+      '<div class="grp">' + (fv.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
+        var at = here === h, open = at || !!opened[h[0]];
+        return '<div class="hub' + (at ? ' here' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + h[1] + '</span>' + esc(h[2]) + '</a>' +
+          (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
+          (open ? '<div class="hubp">' + NAV[i][1].map(item).join('') + '</div>' : '');
+      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📘</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
@@ -138,7 +155,7 @@
   function render() {
     var h = U.parseHash(), page = DP.pages[h.route] || DP.pages.home;
     var route = DP.pages[h.route] ? h.route : 'home';
-    var navCur = route === 'player' ? 'players' : route === 'preview' ? 'weekly' : route;
+    var navCur = route === 'player' ? 'players' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur;
     famTabs(route);
     U.qs('#nav').classList.remove('open');
@@ -201,10 +218,6 @@
           var name = norm(it[2]), all = name + ' ' + norm(g[0]) + ' ' + (PAGE_WORDS[it[0]] || '');
           if (starts(all, nq)) out.push({ kind: 'page', route: it[0], icon: it[1], label: it[2], sub: g[0], rank: name.indexOf(nq) === 0 ? 0 : starts(name, nq) ? 1 : 2 });
         });
-      });
-      PAGE_EXTRA.forEach(function (it) {
-        var name = norm(it[2]), all = name + ' ' + norm(it[3]) + ' ' + (PAGE_WORDS[it[0]] || '');
-        if (starts(all, nq)) out.push({ kind: 'page', route: it[0], icon: it[1], label: it[2], sub: it[3], rank: name.indexOf(nq) === 0 ? 0 : starts(name, nq) ? 1 : 2 });
       });
       out.sort(function (a, b) { return a.rank - b.rank; });
       out = out.slice(0, 4);
@@ -286,11 +299,11 @@
         var again2 = U.qs('#nav [data-fav="' + r.replace(/"/g, '') + '"]'); if (again2) again2.focus();
         return;
       }
-      var g = e.target.closest('[data-grp]'); if (!g) return;
+      var g = e.target.closest('[data-hub]'); if (!g) return;
       e.stopPropagation(); // the menu is redrawn under the tap: don't let the tap-outside check close it on phones
-      var k = g.dataset.grp; folded[k] = g.getAttribute('aria-expanded') === 'true'; U.store.set('navFold', folded);
+      var k = g.dataset.hub; opened[k] = g.getAttribute('aria-expanded') !== 'true'; U.store.set('navOpen', opened);
       U.qs('#nav').innerHTML = navHtml(DP._navCur);
-      var again = U.qs('#nav [data-grp="' + k.replace(/"/g, '') + '"]'); if (again) again.focus();
+      var again = U.qs('#nav [data-hub="' + k.replace(/"/g, '') + '"]'); if (again) again.focus();
     });
     U.qs('#picker-teams').addEventListener('click', function (e) { var b = e.target.closest('[data-team]'); if (b) DP.setTeam(b.dataset.team); });
     U.qs('#picker-skip').addEventListener('click', function () { U.qs('#picker-bg').classList.remove('open'); });
@@ -307,6 +320,9 @@
       var act = e.target.closest('[data-act]');
       if (act && act.dataset.act === 'pick-team') DP.openPicker();
       if (act && act.dataset.act === 'menu') { U.qs('#nav').classList.toggle('open'); return; }
+      // "Show all" under a short list: rows marked .xrow stay hidden until asked for
+      var xr = e.target.closest('[data-xrows]');
+      if (xr) { var box = xr.closest('[data-xbox]') || xr.closest('.card') || xr.parentNode; box.classList.add('xall'); xr.parentNode.removeChild(xr); return; }
       // a tap outside the open menu closes it (phones)
       var nv = U.qs('#nav');
       if (nv.classList.contains('open') && !e.target.closest('#nav') && !e.target.closest('#menubtn')) nv.classList.remove('open');

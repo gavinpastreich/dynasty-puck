@@ -73,7 +73,8 @@
       var me = DP.state.team;
       var h = '<div class="page-head"><h1>👋 Start Here</h1><p class="sub">A two-minute tour: what the site does and when to use each part, in the order a week goes. Everything is optional; use what helps you.</p></div>';
       h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
-        'How the numbers work: Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>. Search any player, team or page with the box at the top (or press /).</div>';
+        'How the numbers work: Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>. Search any player, team or page with the box at the top (or press /).' +
+        (DP.HUBS ? ' Getting around: the menu' + ' (☰ on a phone)' + ' has ' + DP.HUBS.length + ' sections (' + DP.HUBS.map(function (x) { return esc(x[2]); }).join(', ') + '); inside a section, the tabs across the top of the page switch between its pages.' : '') + '</div>';
       h += STEPS.map(function (s, i) {
         return '<div class="card tour-step"><h2><span class="tour-n">' + (i + 1) + '</span>' + esc(s[0]) + '</h2><div class="hint">' + esc(s[1]) + '</div><div class="tour-grid">' + s[2].map(function (x) {
           var href = x[0] === 'pick' || x[0] === 'install' ? null : '#/' + x[0];

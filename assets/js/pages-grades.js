@@ -140,11 +140,12 @@
                 '<td class="num small">' + (r.luck !== undefined ? ui.delta(r.luck, 1) : '–') + '</td></tr>';
             }).join('') + '</tbody></table></div></div>';
           hh += '<p class="small muted">How it is measured: <b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the 2026 offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: top 15% A, then A-, B+, B, B-, C+, C, D; overall = the average.</p>';
-          hh += '<div class="grid g2" style="margin-top:14px">' + G.rows.map(function (r) {
-            return '<div class="card grcard' + (r.t === me ? ' mine' : '') + '" id="gr-' + esc(r.t) + '" style="--tc:' + U.teamColor(r.t) + '"><h2>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<span style="margin-left:auto">' + DP.gradeChip(r.overall) + '</span></h2>' +
+          var keep = function (r, i) { return me ? r.t === me : i < 2; }, nHid = G.rows.filter(function (r, i) { return !keep(r, i); }).length;
+          hh += '<div data-xbox><div class="grid g2" style="margin-top:14px">' + G.rows.map(function (r, i) {
+            return '<div class="card grcard' + (r.t === me ? ' mine' : '') + (keep(r, i) ? '' : ' xrow') + '" id="gr-' + esc(r.t) + '" style="--tc:' + U.teamColor(r.t) + '"><h2>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<span style="margin-left:auto">' + DP.gradeChip(r.overall) + '</span></h2>' +
               '<div class="grrow">' + KEYS.map(function (k) { return '<div class="grcell"><span class="small muted">' + k[2] + ' ' + esc(k[1]) + '</span>' + gl(r.g[k[0]]) + '<span class="small num">' + num(r, k[0]) + '</span></div>'; }).join('') + '</div>' +
               (r.notes.length ? '<ul class="small grnotes">' + r.notes.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + '</div>';
-          }).join('') + '</div>';
+          }).join('') + '</div>' + (nHid ? '<div class="tbl-more"><button class="btn sm" data-xrows>Every GM\'s card (' + nHid + ' more)</button></div>' : '') + '</div>';
           box.innerHTML = hh;
           var txt = function () { return 'Dynasty Puck GM report cards (' + G.weeks + ' weeks)\n' + G.rows.map(function (r) { return r.rank + '. ' + U.teamName(r.t) + ': ' + r.overall + ' (' + KEYS.map(function (k) { return k[1] + ' ' + (r.g[k[0]] ? r.g[k[0]].l : '–'); }).join(', ') + ')'; }).join('\n') + '\n' + location.href; };
           U.qs('#gr-copy', el).addEventListener('click', function () { U.copy(txt(), 'Report cards copied. Paste them in the league chat.'); });
