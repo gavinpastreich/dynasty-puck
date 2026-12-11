@@ -210,6 +210,10 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   ok(await page.evaluate(() => document.querySelectorAll('#famtabs .tabs1 a').length >= 5 && !!document.querySelector('#famtabs .tabs1 a.on[href="#/trade"]') && !document.querySelector('#famtabs .subtabs')), 'menu: the Trades hub tab row');
   await go('movers', 2000);
   ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers,#/adp' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
+  await go('path', 2000);
+  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Season Sim' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/season,#/scenarios,#/path'), 'menu: Season Sim, Scenarios and Title Path share one Models tab');
+  await go('compare', 1500);
+  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'All players' && !!document.querySelector('#famtabs .subtabs a.on[href="#/compare"]')), 'menu: Compare sits under All players');
   // ---- Trade Machine: counteroffer for a lopsided deal, picture of the trade
   const lop = await page.evaluate(() => { const E = DP.E, a = E.rosters['M.M'].slice().sort((x, y) => y.WAR - x.WAR)[2], b = E.rosters.ROO.slice().sort((x, y) => y.WAR - x.WAR)[5]; return encodeURIComponent('p:' + a.id + '>ROO|p:' + b.id + '>M.M'); });
   await go('trade?t=M.M,ROO&a=' + lop, 3500);

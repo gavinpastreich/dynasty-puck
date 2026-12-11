@@ -679,6 +679,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   the rest). 6.5 -> 4.8 phone screens.
 - Player pages: "This season in Dynasty Puck" shows the last five weeks on a phone ("Show all N weeks"; the total row
   stays). It grows every week, so this keeps the page from getting longer as the season goes on (7.6 -> 7.0 now).
+- Fewer tabs: Models had six tabs and three of them were one tool (Season Sim, Scenario Builder, Title Path all run
+  the same simulator), so they share the Season Sim tab with sub-tabs (6 -> 4 tabs). Players: Compare sits under
+  All players (Players | Compare), 7 -> 6 tabs. HUBS in app.js; the menu still lists every page.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:

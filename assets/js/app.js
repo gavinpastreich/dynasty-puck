@@ -26,10 +26,10 @@
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
     ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason', 'auction', 'signing']], ['Alerts', ['alerts']]]],
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup', 'scout', 'outlook']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['Next week', ['preview']], ['Last week', ['weekly']]]],
-    ['players', '📋', 'Players', [['All players', ['players']], ['Free agents', ['fa']], ['Rankings', ['rater', 'leaders']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines', 'stacks']], ['Compare', ['compare']]]],
+    ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater', 'leaders']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines', 'stacks']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers', 'adp']], ['History', ['history', 'moves']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
-    ['models', '🎲', 'Models', [['Season Sim', ['season']], ['Scenarios', ['scenarios']], ['Title Path', ['path']], ['Punt Planner', ['punt']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
+    ['models', '🎲', 'Models', [['Season Sim', ['season', 'scenarios', 'path']], ['Punt Planner', ['punt']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock', 'draftrace']], ['World Juniors', ['wjc']]]],
     ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']]]]
   ];
