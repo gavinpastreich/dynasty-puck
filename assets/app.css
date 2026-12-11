@@ -325,9 +325,9 @@ select { max-width: 100%; text-overflow: ellipsis; }
 /* Prospect Radar */
 .spark { vertical-align: middle; }
 .t td.nw { white-space: nowrap; }
-/* text columns in tables that scroll sideways: wide enough that a row stays a few lines tall on a phone */
-.t td.cw-m { min-width: 150px; }
-.t td.cw-l { min-width: 260px; }
+/* text columns in tables that scroll sideways: wide enough that a row stays a few lines tall on a phone or a small
+   laptop (wider than 1300 px the tables fit their cards without it, and the minimum would make them scroll) */
+@media (max-width: 1300px) { .t td.cw-m { min-width: 150px; } .t td.cw-l { min-width: 260px; } }
 .mv { align-items: flex-start !important; }
 .mv .rk { min-width: 38px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .85rem; padding-top: 1px; }
 .mv .who { flex: 1; min-width: 0; }

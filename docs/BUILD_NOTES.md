@@ -669,7 +669,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   now 5.6), the 2028 board 158 px (now 4.4 screens), the Injuries depth notes 232 px and Draft Picks 214 px (both
   about 3 screens now), and the same on the Offseason Planner's league tab (8.8 -> 6.1), the Pickup Planner's free
   agent table (6.0 -> 4.2; "Replaces" no longer wraps) and the injury report's source column. flows_check: 2026 draft
-  rows under 200 px.
+  rows under 200 px. The minimums apply up to 1300 px wide: at 1360 they pushed Draft Picks 71 px past its card, and
+  without them every one of these tables fits at 1360+ with short rows (at 1180 Draft Picks' rows would be 190 px).
 - Live Scoreboard: with a team picked, the other matchups start as their score line on every screen size (was phones
   only; `.lv-fold` on the box around the cards), finished weeks included, and "Open all matchups" in the controls
   opens or folds them all. Desktop 6.1 -> 2.1 screens (a finished week 5.4 -> 1.8; on a phone 6.5 -> 2.4). With no
