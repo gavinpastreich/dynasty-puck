@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-11T08:31+00:00",
+"fetched": "2026-12-11T08:39+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -5864,10 +5864,10 @@
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 0,
+"n": 8,
 "name": "The Hockey Writers",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
@@ -5908,22 +5908,22 @@
 {
 "n": 0,
 "name": "Broad Street Hockey (PHI)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Second City Hockey (CHI)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.secondcityhockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
 {
@@ -5936,15 +5936,15 @@
 {
 "n": 0,
 "name": "Arctic Ice Hockey (WPG)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.arcticicehockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Fear the Fin (SJS)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.fearthefin.com/rss/index.xml"
 },
 {
@@ -5964,15 +5964,15 @@
 {
 "n": 0,
 "name": "Defending Big D (DAL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.defendingbigd.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Winging It in Motown (DET)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.wingingitinmotown.com/rss/index.xml"
 },
 {
@@ -5999,50 +5999,50 @@
 {
 "n": 0,
 "name": "Raw Charge (TBL)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.rawcharge.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Litter Box Cats (FLA)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.litterboxcats.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Die by the Blade (BUF)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.diebytheblade.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "On the Forecheck (NSH)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.ontheforecheck.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Knights on Ice (VGK)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.knightsonice.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Davy Jones Locker Room (SEA)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "The Cannon (CBJ)",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://www.jacketscannon.com/rss/index.xml"
 },
 {
@@ -6104,7 +6104,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6118,7 +6118,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6151,7 +6151,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 12,
+"n": 0,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
