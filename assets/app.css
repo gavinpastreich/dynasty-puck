@@ -880,3 +880,10 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 .xall tr.xrow { display: table-row; }
 .xall li.xrow { display: list-item; }
 .xall .xrow:not(tr):not(li) { display: block; }
+/* Live Scoreboard on a phone: your matchup in full, the others as their score line until opened */
+.lv-tg { display: none; }
+@media (max-width: 700px) {
+  .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
+  .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }
+  .lv-card:not(.mine-card):not(.lv-open) { padding-bottom: 10px; }
+}

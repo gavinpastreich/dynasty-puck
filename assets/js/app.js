@@ -47,6 +47,11 @@
     var sub = cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(PG[r][2]) + '</a>'; }).join('') + '</div>' : '';
     el.innerHTML = '<div class="tabs1">' + h[3].map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
     el.hidden = false;
+    // a long row scrolls sideways on a phone: bring the current tab (and page) into view
+    U.qsa('.tabs1, .subtabs', el).forEach(function (row) {
+      var on = U.qs('a.on', row); if (!on || row.scrollWidth <= row.clientWidth) return;
+      row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+    });
   }
   DP.NAV = NAV;
 

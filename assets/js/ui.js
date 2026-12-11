@@ -124,7 +124,9 @@
     // the column that stays in view when a wide table is scrolled sideways on a phone: the first one that isn't a rank number
     var stick = Math.max(0, o.cols.findIndex(function (c) { return c.l !== '#' && c.l !== ''; }));
     if (stick > 1) stick = 0;
-    var st = { sort: o.sort || null, desc: o.desc !== undefined ? o.desc : true, q: '', f: {}, shown: o.page || 60 };
+    // rows per page: the table's own choice, else 60; at most 25 on a phone, where every row is a thumb-scroll
+    var PS = typeof window !== 'undefined' && window.innerWidth <= 700 ? Math.min(o.page || 25, 25) : o.page || 60;
+    var st = { sort: o.sort || null, desc: o.desc !== undefined ? o.desc : true, q: '', f: {}, shown: PS };
     (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; });
     // Back / Forward to a page: the table comes back as it was left (sort, search, filters, rows shown). The key is
     // the page address plus the table's place on the page; app.js sets ui.restore only while re-rendering for Back/Forward.
@@ -185,7 +187,7 @@
       }
       if (!rows.length) h = '<tr><td colspan="' + o.cols.length + '" class="muted">' + esc(o.empty || 'Nothing to show.') + '</td></tr>';
       tbody.innerHTML = h;
-      more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > (o.page || 60) && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
+      more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > PS && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + ' rows';
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
@@ -198,14 +200,14 @@
       hdr(); body();
     });
     thead.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.click(); });
-    more.addEventListener('click', function (e) { var b = e.target.closest('[data-more]'); if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + (o.page || 60); body(); });
+    more.addEventListener('click', function (e) { var b = e.target.closest('[data-more]'); if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + PS; body(); });
     el.addEventListener('input', function (e) {
       var r = e.target.dataset && e.target.dataset.r;
-      if (r === 'q') { st.q = e.target.value; st.shown = o.page || 60; body(); }
+      if (r === 'q') { st.q = e.target.value; st.shown = PS; body(); }
     });
     el.addEventListener('change', function (e) {
       var r = e.target.dataset && e.target.dataset.r;
-      if (r && r[0] === 'f') { st.f[+r.slice(1)] = e.target.value; st.shown = o.page || 60; body(); }
+      if (r && r[0] === 'f') { st.f[+r.slice(1)] = e.target.value; st.shown = PS; body(); }
     });
     el.addEventListener('click', function (e) {
       if (e.target.dataset && e.target.dataset.r === 'csv') {

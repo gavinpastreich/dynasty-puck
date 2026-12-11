@@ -604,7 +604,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - Long pages in views: `ui.views(views, hsh.q.view, storeKey, label)` returns `{cur, html, wire(el)}`; cards carry
   `data-tv="key"` (several keys separated by spaces) and `wire` hides the others with `.tv-off`. Used by Team Hub
   (`teamView`), Contracts & Cap (`capView`: Cap space / Next summer / Calculators & dead cap) and Record Book
-  (`recView`). `?view=` in the address picks one.
+  (`recView`), Category Insights (`catsView`: League / My team / One category; a category link opens One category)
+  and Leaderboards (`leadView`). `?view=` in the address picks one.
 - "Show all": rows or cards with class `xrow` stay hidden until a `[data-xrows]` button is pressed; the button adds
   `.xall` to the nearest `[data-xbox]`, else its `.card` (handler in app.js). Used by Category Insights (top 5 trade
   partners) and GM Report Cards (your card; the other 13 on demand).
@@ -615,3 +616,6 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   linked from "More around the league"); League activity shows 6 moves. League Feed shows 60 items then "Show more".
   Trade History shows the newest 6 trades. Injuries & Depth: depth notes are one compact table, filtered to teams
   with your players unless "All 32 teams" is picked (`dp_depAll`).
+- Phones (<= 700px): `ui.table` shows at most 25 rows to start (`PS` in ui.js; 60 on wider screens unless the
+  table sets `page`), with Show more / Show all. The Live Scoreboard shows your matchup in full and the others as
+  their score line (`.lv-card`, `.lv-body`, toggle `[data-lvtg]`). Tab rows scroll the current tab into view.

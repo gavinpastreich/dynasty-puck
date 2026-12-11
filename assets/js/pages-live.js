@@ -126,6 +126,8 @@
       var rf = U.qs('#lv-refresh', el);
       if (rf) rf.addEventListener('click', function () { rf.disabled = true; rf.textContent = 'Checking…'; feed.pull(function (changed) { if (changed) DP.render(); else { rf.disabled = false; rf.textContent = '↻ Refresh'; stamp(); U.toast('Already up to date'); } }); });
       el.addEventListener('click', function (e) {
+        var tg = e.target.closest('[data-lvtg]');
+        if (tg) { var on = tg.closest('.lv-card').classList.toggle('lv-open'); tg.setAttribute('aria-expanded', on); tg.textContent = on ? 'Categories ▴' : 'Categories ▾'; return; }
         var b = e.target.closest('[data-lines]'); if (!b) return;
         var d = U.qs('#' + b.dataset.lines, el); if (!d) return;
         d.hidden = !d.hidden; open[b.dataset.key] = !d.hidden;
@@ -190,8 +192,10 @@
     var onA = playing(a, sc), onB = playing(b, sc), fin = !!sc.final;
     var badge = fin ? (sNow[0] === sNow[1] ? '<span class="badge warn" style="margin-left:auto">Final: tied</span>' : '<span class="badge good" style="margin-left:auto">Final: ' + esc(sNow[0] > sNow[1] ? a : b) + ' wins</span>')
       : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(o.win >= o.loss ? a : b) + ' ' + U.pct(Math.max(o.win, o.loss)) + ' to win</span>';
-    var h = '<div class="card' + (a === me || b === me ? ' mine-card' : '') + '" style="margin-bottom:12px"><h2 style="flex-wrap:wrap">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + ' <span class="num">' + sNow[0] + '</span><span class="muted">–</span><span class="num">' + sNow[1] + '</span> ' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + (sNow[2] ? ' <span class="small muted">(' + sNow[2] + ' tied)</span>' : '') + badge + '</h2>';
+    var h = '<div class="card lv-card' + (a === me || b === me ? ' mine-card' : '') + '" style="margin-bottom:12px"><h2 style="flex-wrap:wrap">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + ' <span class="num">' + sNow[0] + '</span><span class="muted">–</span><span class="num">' + sNow[1] + '</span> ' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + (sNow[2] ? ' <span class="small muted">(' + sNow[2] + ' tied)</span>' : '') + badge + '</h2>';
     if (onA || onB) h += '<p class="small" style="margin:0 0 8px"><span class="bad">●</span> On the ice now: ' + esc(a) + ' ' + onA + ', ' + esc(b) + ' ' + onB + ' players.</p>';
+    // on a phone the other matchups start as their score line; the categories open with this button
+    h += '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">';
     h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">' + esc(a) + (fin ? '' : ' now') + '</th>' + (fin ? '' : '<th class="num">proj</th><th style="min-width:120px">' + esc(a) + ' wins cat</th><th class="num">proj</th>') + '<th class="num">' + esc(b) + (fin ? '' : ' now') + '</th></tr></thead><tbody>' +
       o.cats.map(function (x, c) {
         var cat = E.CATS[c], lead = x.a === null || x.b === null || x.a === x.b ? 0 : ((cat.low ? x.a < x.b : x.a > x.b) ? 1 : -1);
@@ -210,7 +214,7 @@
     h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(a) + ' ' + o.ggpA + ', ' + esc(b) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + '.') + ' <button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">📈 Day by day</button> <a class="btn sm ghost" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Full matchup</a></p>';
     h += '<div id="' + id + '"' + (open[key] ? '' : ' hidden') + '>' + lines(a, sc.teams[a], sc) + lines(b, sc.teams[b], sc) + '</div>';
     h += '<div id="f' + id + '" data-week="' + sc.week + '" data-a="' + esc(a) + '" data-b="' + esc(b) + '" hidden></div>';
-    return h + '</div>';
+    return h + '</div></div>';
   }
   function playing(t, sc) {
     var on = {}, T = sc.teams[t]; if (!sc.live || !T) return 0;
