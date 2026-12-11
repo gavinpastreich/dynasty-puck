@@ -193,6 +193,11 @@ table.t td.hot { background: var(--good-bg); } table.t td.cold { background: var
 .meter.good > span { background: var(--good); } .meter.warn > span { background: var(--warn); } .meter.bad > span { background: var(--bad); }
 .pbar { display: flex; align-items: center; gap: 8px; }
 .pbar .meter { flex: 1; }
+/* player page, first row: the stat table and the outlook's season table each need about 510 px, so under 1350 px
+   the two cards stack (side by side, the percentile numbers were cut off at the stat table's right edge) */
+@media (max-width: 1350px) { .g2.pgrid { grid-template-columns: minmax(0, 1fr); } }
+table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
+.t.pstat .pbar { gap: 6px; } .t.pstat .pbar .meter { min-width: 44px; } .t.pstat .pbar > span { width: 26px !important; }
 .catbar { display: grid; grid-template-columns: 54px 1fr 44px; gap: 8px; align-items: center; margin: 3px 0; font-size: .82rem; }
 .catbar .track { position: relative; height: 10px; background: var(--card2); border-radius: 5px; }
 .catbar .track .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
