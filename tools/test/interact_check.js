@@ -1,6 +1,7 @@
 // Interaction fuzz: open every route, then use its controls one by one (selects, tabs, buttons, table sorts, sliders)
 // and report page errors, "Something went wrong" renders and junk text (NaN, undefined, [object Object], Infinity).
 //   PW_PATH=... node tools/test/interact_check.js [routes...]
+//   DP_PHONE=1 node tools/test/interact_check.js [routes...]   (at phone width)
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
@@ -11,7 +12,8 @@ const SKIP_BTN = /test|send|subscribe|unsubscribe|copy|download|csv|reset all|cl
 
 (async () => {
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
+  // DP_PHONE=1: the same at phone width (phone-only controls, such as the "Show all" buttons under short lists)
+  const ctx = await browser.newContext(process.env.DP_PHONE === '1' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, acceptDownloads: true } : { viewport: { width: 1360, height: 900 }, acceptDownloads: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ctx.route('https://www.fantrax.com/**', (r) => r.abort());
   await ctx.route('https://ntfy.sh/**', (r) => r.abort());
