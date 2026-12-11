@@ -559,6 +559,16 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   if (await pp.$('.card .xm [data-xrows]')) { await pp.tap('.card .xm [data-xrows]'); await pp.waitForTimeout(200); }
   const v1 = await vis();
   ok(v1[0] === await pp.evaluate(() => document.querySelector('.fmlist').children.length) && v1.slice(1).every((n, i) => n === v0[i + 1]), 'phone: "Show all" opens one list');
+  // the dashboard on a phone: three matchups plus yours, the power table's top six plus your team (BHHC)
+  await pp.goto(URL + 'home'); await pp.waitForTimeout(3500);
+  const dash = () => pp.evaluate(() => { const v = (e) => e.offsetHeight > 0, mg = [...document.querySelectorAll('.mini-board .mg')], tr = [...document.querySelectorAll('#pr-table tbody tr')];
+    return { mg: mg.filter(v).length, mgAll: mg.length, mineMg: mg.filter((e) => e.classList.contains('mine')).every(v), tr: tr.filter(v).length, trAll: tr.length, mineTr: tr.some((e) => e.classList.contains('mine') && v(e)) }; });
+  const d0 = await dash();
+  ok((d0.mgAll <= 3 || d0.mg <= 4) && d0.mineMg && d0.tr >= 6 && d0.tr <= 7 && d0.trAll === 14 && d0.mineTr, 'phone: the dashboard starts with a few matchups and the top of the power table (' + JSON.stringify(d0) + ')');
+  for (const b of await pp.$$('#main .card .xm [data-xrows]')) if (await b.isVisible()) await b.tap();
+  await pp.waitForTimeout(200);
+  const d1 = await dash();
+  ok(d1.mg === d1.mgAll && d1.tr === 14, 'phone: the dashboard\'s "Show all" buttons open the matchups and the table');
   // player page on a phone: "Plays like" and "seasons like his" start at four rows; the contract options at the model's best
   const pid = await pp.evaluate(() => { const P = DP.E.P.filter((q) => q.gm && !q.G && q.sal26 && q.yDec && DP.E.nextDecision(q) && DP.E.nextDecision(q).pick && DP.E.nextDecision(q).opts.length > 3); return P.length ? P[0].id : null; });
   if (pid) {

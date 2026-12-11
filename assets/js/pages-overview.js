@@ -204,18 +204,18 @@
       if (DP.sinceCard) h += DP.sinceCard(me);
       // every matchup this week, at a glance
       if (scGames.length) {
-        h += '<div class="card" style="margin-bottom:14px"><h2>📺 Week ' + sc.week + (sc.final ? ' final' : ' around the league') + ' <a class="btn sm" href="' + U.hash('live', null, { w: sc.week }) + '" style="margin-left:auto">Scoreboard →</a></h2><div class="mini-board">' + scGames.map(function (g) {
+        h += '<div class="card" style="margin-bottom:14px"><h2>📺 Week ' + sc.week + (sc.final ? ' final' : ' around the league') + ' <a class="btn sm" href="' + U.hash('live', null, { w: sc.week }) + '" style="margin-left:auto">Scoreboard →</a></h2><div class="mini-board">' + scGames.map(function (g, i) {
           var lv = liveOf(g[1], g[2]), x = lv ? lv.ls : [0, 0, E.NC], mine2 = g[1] === me || g[2] === me, fav = lv && lv.od.win >= lv.od.loss;
           var odds = lv && !sc.final ? esc(U.teamName(fav ? g[1] : g[2])) + ' ' + U.pct(fav ? lv.od.win : lv.od.loss) + ' to win' : '';
-          return '<a class="mg' + (mine2 ? ' mine' : '') + '" href="' + U.hash('live', null, { w: sc.week }) + '" data-mg="' + esc(g[1] + '|' + g[2]) + '">' +
+          return '<a class="mg' + (mine2 ? ' mine' : ui.xm(i, 3)) + '" href="' + U.hash('live', null, { w: sc.week }) + '" data-mg="' + esc(g[1] + '|' + g[2]) + '">' +
             '<span class="mt' + (x[0] > x[1] ? ' lead' : '') + '">' + U.teamBadge(g[1], 'sm') + '<span class="tn">' + esc(U.teamName(g[1])) + '</span><b class="num">' + x[0] + '</b></span>' +
             '<span class="mt' + (x[1] > x[0] ? ' lead' : '') + '">' + U.teamBadge(g[2], 'sm') + '<span class="tn">' + esc(U.teamName(g[2])) + '</span><b class="num">' + x[1] + '</b></span>' +
             '<span class="mp small muted">' + [x[2] ? x[2] + ' tied' : '', odds].filter(Boolean).join(' · ') + '&nbsp;</span></a>';
-        }).join('') + '</div></div>';
+        }).join('') + '</div>' + ui.xmore(scGames.length, 3, 'matchups') + '</div>';
       }
 
       h += '<div class="grid g2">';
-      h += '<div class="card flush span2"><h2>Dynasty power & projected standings <a class="btn sm" href="#/power" style="margin-left:auto">Weekly Power Rankings →</a></h2><div class="hint">Projected category record from every weekly matchup on the real Fantrax schedule (weekly-lock optimal lineups). Playoff and title odds from a Monte Carlo season sim, loading below. Power = 55% this season, 35% dynasty value, 10% prospect pool.</div><div id="pr-table" style="padding:0 12px 12px"></div></div>';
+      h += '<div class="card flush span2"><h2>Dynasty power & projected standings <a class="btn sm" href="#/power" style="margin-left:auto">Weekly Power Rankings →</a></h2><div class="hint">Projected category record from every weekly matchup on the real Fantrax schedule (weekly-lock optimal lineups). Playoff and title odds from a Monte Carlo season sim, loading below. Power = 55% this season, 35% dynasty value, 10% prospect pool.</div><div id="pr-table" style="padding:0 12px 12px"></div>' + ui.xmore(DP.meta.gms.length, 6, 'teams') + '</div>';
       h += '<div class="card"><h2>🛒 Top free agents</h2><div class="hint">Unowned players by projected 2026-27 WAR.</div><div id="topfa"></div><p><a href="#/fa">Free-agent finder →</a></p></div>';
       h += '<div class="card"><h2>🔔 League activity <a class="btn sm" href="#/feed" style="margin-left:auto">League Feed →</a></h2><div class="hint">Adds, drops, trades and contract changes from Fantrax.</div>' + DP.activityHtml(6) + '</div>';
       h += '<div class="card span2 dash-more"><h2>More around the league</h2><div class="dm-links">' + [
@@ -250,7 +250,7 @@
       var rows = DP._ts.order.map(function (t) { return TS[t]; });
       var tbl = ui.table(U.qs('#pr-table', el), {
         rows: rows, sort: 'prank', desc: false, csv: 'dynasty-puck-power-rankings.csv',
-        rowCls: function (r) { return r.t === me ? 'mine' : ''; },
+        rowCls: function (r, i) { return r.t === me ? 'mine' : ui.xm(i, 6); },   // on a phone: the top six and yours
         cols: [
           { k: 'prank', l: '#', cls: 'num', v: function (r) { return r.prank; } },
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1, code: 1 }); } },

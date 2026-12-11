@@ -658,6 +658,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   player pages ~7-8 screens, the Record Book 4.9 (the worst before was Draft Center, 9.7). `clampIntro` now decides by character count (0.52 x the window
   width, about four lines) instead of reading `scrollHeight`, which forced a layout of each new page before its first
   paint. Source check card on Data & Updates (see "Source check" below).
+- Round 5 (phones, the dashboard): the week's matchups start at three plus yours ("Show all 7 matchups") and the
+  power table at its top six plus your team (`rowCls` hides by row position, so a re-sort keeps the top six of the new
+  order). The phone dashboard went from 5.7 screens to 5.0; desktop is unchanged. flows_check checks both.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:
