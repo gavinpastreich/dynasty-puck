@@ -599,3 +599,17 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   preview branch (`PREVIEW_BRANCH`, default `claude/happy-lamport-cxojhx`) via `git archive`, with `main`'s data copied in.
 - `DP.STAGING` (util.js) is true under `/staging/`: `U.store` writes `dps_` keys and falls back to reading the live
   `dp_` ones; app.js shows `.staging-bar` and skips the service worker; sw.js ignores `/staging/` requests.
+- `BUNDLE` in assemble_site.sh (none | staging | all, default staging): the preview loads the ~70 app scripts as one
+  terser-minified `assets/app.min.js?v=<hash>` (one request instead of seventy). Before `all`, sw.js's precache list
+  needs the bundle too. The browser suites take `DP_ROOT=<built site>` to test it.
+
+## Source check (2026-12-11)
+- `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:
+  Fantrax standings (W-L-T, rank, games back), Fantrax rosters (every player on every team) and every owned
+  player's NHL season totals against his NHL game log (`api-web.nhle.com/v1/player/<id>/game-log/<season>/2`, a
+  different feed from the stats reports the build reads). The build only has games that were over when it ran, so
+  totals may match through the build's ET date or the day before. Goalie SV% may differ by one save: the NHL's stats
+  summary and game logs can disagree (Vladar, Dec 2026: summary 344 saves, log 391 SA - 48 GA = 343).
+- Writes data/qc.js (`DP.qc = {at, built, checks: [{k, label, src, n, ok, skip, bad: [{who, site, src}]}]}`); never
+  fails the job. First run (Dec 11 build): standings 14/14, rosters 14/14, NHL 424/424. Shown on Data & Updates
+  (`DP.loadQC`, `DP.qcHtml` in pages-info.js). Locally behind a proxy: `NODE_USE_ENV_PROXY=1 node tools/qc_sources.js`.
