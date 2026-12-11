@@ -694,6 +694,10 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - The contention badge's column (dashboard power table, Trade Deadline) is "Title window", not "Status": it comes from
   title odds, so a team at 82% to make the playoffs and 1% to win it reads "Not contending", which under "Status"
   looked like a mistake.
+- Offseason Planner, Decisions & auction: the pricing rules under "Decisions for summer 2027" (ELC up, the RFA
+  formulas, hometown discount, UFA age) sit in a "How each option is priced" fold; the explanation was 14 lines on a
+  phone (266 px, now 103). A scan of every card hint at phone width found this the only one worth folding: clamping all
+  hints would save under 1% of page height.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:
