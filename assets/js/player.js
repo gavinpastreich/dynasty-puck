@@ -351,8 +351,8 @@
       R.forEach(function (r) { if (!r.l || r.live) return; if (!tot) tot = r.l.map(function () { return 0; }); r.l.forEach(function (v, i) { tot[i] += v; }); });
       card.innerHTML = '<h2>🏒 This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + R.filter(function (r) { return !r.live; }).length + ' of ' + ns.length + ' weeks played.</div>' +
         '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Week</th><th>Team</th>' + heads.map(function (x) { return '<th class="num">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        R.map(function (r) { return '<tr><td><a href="' + U.hash('live', null, { w: r.n }) + '">W' + r.n + '</a>' + (r.live ? ' <span class="badge warn">so far</span>' : '') + '</td><td>' + U.teamLabel(r.t) + '</td>' + cell(r.l) + '</tr>'; }).join('') +
-        (tot ? '<tr class="tot"><td colspan="2"><b>Total</b> (finished weeks)</td>' + cell(tot) + '</tr>' : '') + '</tbody></table></div>';
+        R.map(function (r, i) { return '<tr' + (i < R.length - 5 ? ' class="xrowm"' : '') + '><td><a href="' + U.hash('live', null, { w: r.n }) + '">W' + r.n + '</a>' + (r.live ? ' <span class="badge warn">so far</span>' : '') + '</td><td>' + U.teamLabel(r.t) + '</td>' + cell(r.l) + '</tr>'; }).join('') +
+        (tot ? '<tr class="tot"><td colspan="2"><b>Total</b> (finished weeks)</td>' + cell(tot) + '</tr>' : '') + '</tbody></table></div>' + ui.xmore(R.length, 5, 'weeks');
     });
   }
   // what the player is worth to each team (roster fit x window) vs to his current team

@@ -676,6 +676,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   team picked, desktop still shows every matchup open. flows_check checks the fold and Open all.
 - Prospects & MNR, Team pipelines: each team's top three on a phone (five on desktop; the card's "All N" link has
   the rest). 6.5 -> 4.8 phone screens.
+- Player pages: "This season in Dynasty Puck" shows the last five weeks on a phone ("Show all N weeks"; the total row
+  stays). It grows every week, so this keeps the page from getting longer as the season goes on (7.6 -> 7.0 now).
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:
