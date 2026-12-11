@@ -160,6 +160,25 @@
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
   }
   DP.render = render;
+  // keyboard access to tables that scroll sideways (axe scrollable-region-focusable): a .tbl-wrap that overflows and has
+  // nothing focusable inside gets tabindex=0, role=region and its card's heading as its name. Checked after the page has
+  // painted (reading scrollWidth before would force an extra layout), again when content arrives late or the width changes
+  function focusScrollers() {
+    U.qsa('#main .tbl-wrap:not([tabindex])').forEach(function (w) {
+      if (w.scrollWidth <= w.clientWidth + 1 && w.scrollHeight <= w.clientHeight + 1) return;
+      if (w.querySelector('a[href], button, input, select, textarea, summary, [tabindex]')) return;
+      var c = w.closest('.card'), hd = c && c.querySelector('h2, h3'), name = hd ? hd.textContent.replace(/^[^A-Za-z0-9]+/, '').trim() : '';
+      w.setAttribute('tabindex', '0'); w.setAttribute('role', 'region'); w.setAttribute('aria-label', (name || 'Table') + ' (scrolls)');
+    });
+  }
+  var fsTimer = null;
+  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(focusScrollers, 500); }
+  DP.focusScrollers = focusScrollers;
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
+    new MutationObserver(function (ms) { if (ms.some(function (m) { return m.target.id === 'main' || (m.target.closest && m.target.closest('#main')); })) focusScrollersSoon(); })
+      .observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', focusScrollersSoon);
+  }
   // an error in a page's delayed work (a simulation, lazily loaded data) would leave its "Loading…" text up for good:
   // replace it with a message and a reload button instead
   function stuckError(msg) {

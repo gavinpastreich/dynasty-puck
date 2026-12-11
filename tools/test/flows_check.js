@@ -512,6 +512,17 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   const rs = await page.$('#ov-reset'); if (rs) { await rs.click(); await page.waitForTimeout(2500); }
   ok(await page.evaluate(() => !localStorage.getItem('dp_overrides_v1')), 'data: reset clears the override');
 
+  // ---- the same record and playoff odds for every team on Standings, Season Sim and Playoff Picture
+  {
+    const T = await page.evaluate(() => { const E = DP.E, A = E.actual(); return E.teams.map((t) => { const d = document.createElement('div'); d.innerHTML = DP.U.teamChip(t); d.querySelectorAll('.tbadge').forEach((x) => x.remove()); const r = A.rec[t], s = E.baseSim().find((x) => x.t === t); return { t, nm: d.textContent.trim(), rec: r.W + '-' + r.L + '-' + r.T, po: s.po * 100 }; }); });
+    const pct = (v) => [Math.round(v) + '%', v.toFixed(1) + '%'].concat(v < 1 ? ['<1%', '0%'] : []).concat(v > 99 ? ['>99%', '100%'] : []);
+    const rows = {};
+    for (const r of ['standings', 'season', 'playoffs']) { await go(r, 3000); rows[r] = await page.evaluate(() => [...document.querySelectorAll('#main tr, #main li')].map((x) => x.innerText.replace(/\s+/g, ' '))); }
+    const has = (pg, nm, wants) => rows[pg].some((r) => r.includes(nm) && wants.some((w) => r.includes(w)));
+    const gaps = T.filter((x) => !(has('standings', x.nm, [x.rec]) && has('standings', x.nm, pct(x.po)) && has('season', x.nm, pct(x.po)) && has('playoffs', x.nm, pct(x.po)))).map((x) => x.t);
+    ok(T.length === 14 && !gaps.length, 'every team: the same record and playoff odds on Standings, Season Sim and Playoff Picture' + (gaps.length ? ' (' + gaps.join(', ') + ')' : ''));
+  }
+
   // ---- Source check card (data/qc.js) and how a mismatch reads
   await go('data', 1500);
   ok(await page.evaluate(() => !DP.qc || (!document.querySelector('#qc-card').hidden && /Source check/.test(document.querySelector('#qc-card').innerText) && DP.qc.checks.length === 3)), 'data: source check card');
@@ -529,6 +540,10 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await pp.tap('#nav a[href="#/windows"]'); await pp.waitForTimeout(2500);
   ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
   ok(await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 2), 'phone: no sideways scroll on Windows');
+  // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
+  await pp.goto(URL + 'standings'); await pp.waitForTimeout(2500);
+  ok(await pp.evaluate(() => { const w = [...document.querySelectorAll('#main .tbl-wrap')].filter((x) => x.scrollWidth > x.clientWidth + 1 && !x.querySelector('a[href], button, input, select, textarea, summary, [tabindex]'));
+    return w.length > 0 && w.every((x) => x.getAttribute('tabindex') === '0' && x.getAttribute('role') === 'region' && / \(scrolls\)$/.test(x.getAttribute('aria-label') || '')); }), 'phone: sideways-scrolling tables are keyboard-focusable regions');
   await ph.close();
 
   // ---- Getting around: search (pages, teams, players), Back with a card open, scroll kept, phone bar and pinned column

@@ -625,3 +625,15 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - Writes data/qc.js (`DP.qc = {at, built, checks: [{k, label, src, n, ok, skip, bad: [{who, site, src}]}]}`); never
   fails the job. First run (Dec 11 build): standings 14/14, rosters 14/14, NHL 424/424. Shown on Data & Updates
   (`DP.loadQC`, `DP.qcHtml` in pages-info.js). Locally behind a proxy: `NODE_USE_ENV_PROXY=1 node tools/qc_sources.js`.
+
+## Accessibility sweep (2026-12-11)
+- axe-core (WCAG 2 A + AA rules) over all 125 routes in browser_check's list, dark and light, 1360 and 390 px wide.
+  Two findings, both fixed: (1) tables that scroll sideways with nothing focusable inside couldn't be reached from the
+  keyboard (21 routes on a phone, 2 on desktop). `focusScrollers()` in app.js gives such a `.tbl-wrap` tabindex=0,
+  role=region and its card's heading + " (scrolls)" as its name; it runs 500 ms after `#main` changes (a
+  MutationObserver) and on resize, so the page has painted before `scrollWidth` is read. (2) The grey MNR tag on your
+  own highlighted row was 4.1:1; it uses `--ink2` there. Also: the mini star buttons (Prospect Radar) are 24 px, the
+  smallest tap target WCAG 2.2 allows. flows_check checks the scroll regions on Standings at phone width.
+- Cross-page consistency (same day): every team's record and playoff odds read the same on Team Hub, Standings, Season
+  Sim and Playoff Picture (checked for all 14 in a browser); flows_check now checks Standings, Season Sim and Playoff
+  Picture for every team on each run.
