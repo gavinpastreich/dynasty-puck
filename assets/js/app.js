@@ -198,7 +198,19 @@
   // keyboard access to tables that scroll sideways (axe scrollable-region-focusable): a .tbl-wrap that overflows and has
   // nothing focusable inside gets tabindex=0, role=region and its card's heading as its name. Checked after the page has
   // painted (reading scrollWidth before would force an extra layout), again when content arrives late or the width changes
+  // ui.clampTxt notes: once painted, the ones the three-line clamp cuts off get a "more" button after them (a row hidden
+  // behind "Show all" has no height yet: it is checked when shown)
+  function clampCheck() {
+    U.qsa('#main .tclamp:not([data-ck])').forEach(function (s) {
+      if (!s.offsetHeight) return;
+      s.setAttribute('data-ck', '1');
+      if (s.scrollHeight <= s.clientHeight + 1) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tcl-more'; b.textContent = 'more'; b.setAttribute('aria-expanded', 'false');
+      s.parentNode.insertBefore(b, s.nextSibling);
+    });
+  }
   function focusScrollers() {
+    clampCheck();
     U.qsa('#main .tbl-wrap:not([tabindex])').forEach(function (w) {
       if (w.scrollWidth <= w.clientWidth + 1 && w.scrollHeight <= w.clientHeight + 1) return;
       if (w.querySelector('a[href], button, input, select, textarea, summary, [tabindex]')) return;
@@ -371,7 +383,9 @@
       if (act && act.dataset.act === 'menu') { U.qs('#nav').classList.toggle('open'); return; }
       // "Show all" under a short list: rows marked .xrow stay hidden until asked for
       var xr = e.target.closest('[data-xrows]');
-      if (xr) { var box = xr.closest('[data-xbox]') || xr.closest('.card') || xr.parentNode; box.classList.add('xall'); xr.parentNode.removeChild(xr); return; }
+      if (xr) { var box = xr.closest('[data-xbox]') || xr.closest('.card') || xr.parentNode; box.classList.add('xall'); xr.parentNode.removeChild(xr); setTimeout(clampCheck, 60); return; }
+      var tm = e.target.closest('.tcl-more');
+      if (tm) { var open = tm.previousElementSibling.classList.toggle('open'); tm.textContent = open ? 'less' : 'more'; tm.setAttribute('aria-expanded', String(open)); return; }
       // a tap outside the open menu closes it (phones)
       var nv = U.qs('#nav');
       if (nv.classList.contains('open') && !e.target.closest('#nav') && !e.target.closest('#menubtn')) nv.classList.remove('open');

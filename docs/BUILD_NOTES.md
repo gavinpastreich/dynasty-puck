@@ -685,6 +685,12 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - Draft Center, The class: no Central Scouting column until its first 2027 list is out (it said "Jan" on every row;
   the intro already says when it comes). The other columns get the room: rows 92 -> 72 px on desktop, 6.4 -> 5.7
   screens.
+- Long notes in table cells: `ui.clampTxt(html, cls)` shows three lines (`.tclamp`, a CSS line clamp). After the page
+  paints, `clampCheck()` in app.js (run with focusScrollers) adds a "more" button (aria-expanded) after each one that is
+  cut off; it toggles `.open`. Rows behind "Show all" are checked when shown; print shows the whole note. Used on the 2026
+  NHL Draft's scouting notes (desktop about 8.5 -> 6.9 screens, phone 5.6 -> 3.5; its Style column no longer wraps,
+  so the table fits a desktop card) and the 2028 board's fantasy notes (its Profile column is `cw-l` now: tallest
+  desktop row 131 -> 94 px). A scan of every table at 1360 and 390 px found no other rows over 120/150 px.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:

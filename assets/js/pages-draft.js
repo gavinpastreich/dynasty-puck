@@ -261,8 +261,8 @@
         { k: 'radar', l: 'Radar', cls: 'num', title: 'Prospect Radar rank (all prospects) and its change over 30 days', v: function (r) { var row = rowOf(r); return row ? row.rank : null; }, f: function (r) { var row = rowOf(r); if (!row) return '–'; var d = row.d['30']; return '<a href="' + U.hash('radar', null, { p: row.key }) + '">#' + row.rank + '</a>' + (d && d.dr ? ' <span class="small ' + (d.dr > 0 ? 'good' : 'bad') + '">' + (d.dr > 0 ? '▲' : '▼') + Math.abs(d.dr) + '</span>' : ''); } },
         { k: 'stock', l: 'Stock', cls: 'num', v: function (r) { var row = rowOf(r); return row ? row.stock : null; }, f: function (r) { var row = rowOf(r); return row ? U.fmt(row.stock, 1) : '–'; } },
         { k: 'pre', l: 'Pre-draft rank', cls: 'num', v: function (r) { return r.pre ? r.pre.rank : null; }, f: function (r) { return r.pre ? r.pre.rank + (r.pre.rank - r.ov >= 10 ? ' <span class="badge good" title="Went earlier than the pre-draft rank">↑</span>' : r.ov - r.pre.rank >= 10 ? ' <span class="badge warn" title="Slid past the pre-draft rank">↓</span>' : '') : '–'; } },
-        { k: 'style', l: 'Style', cls: 'cw-m', v: function (r) { return r.pre ? r.pre.style : ''; }, f: function (r) { return r.pre ? '<span class="small">' + esc(r.pre.style) + '</span>' : ''; } },
-        { k: 'note', l: 'Scouting note', cls: 'cw-l', v: null, f: function (r) { return r.pre ? '<span class="small">' + esc(r.pre.note) + (r.pre.stock ? ' <i class="muted">' + esc(r.pre.stock) + '</i>' : '') + '</span>' : ''; } }]
+        { k: 'style', l: 'Style', cls: 'nw', v: function (r) { return r.pre ? r.pre.style : ''; }, f: function (r) { return r.pre ? '<span class="small">' + esc(r.pre.style) + '</span>' : ''; } },
+        { k: 'note', l: 'Scouting note', cls: 'cw-l', v: null, f: function (r) { return r.pre ? ui.clampTxt(esc(r.pre.note) + (r.pre.stock ? ' <i class="muted">' + esc(r.pre.stock) + '</i>' : ''), 'small') : ''; } }]
     });
   }
 
@@ -280,8 +280,8 @@
           return '<a class="plink" href="' + reportHref(DP.draftKey(r.name), y) + '">' + esc(r.name) + '</a>' + (r.gm ? ' <span class="badge info" title="Already owned in the league">' + esc(r.gm) + '</span>' : '') +
             '<br><span class="faint small">' + esc([r.pos, r.team, r.league].filter(Boolean).join(' · ')) + '</span>' + (r.tags && r.tags.length ? '<br>' + r.tags.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join(' ') : ''); } },
         { k: 'last', l: 'Last season', v: function (r) { return r.last_season ? r.last_season.pts : null; }, f: function (r) { var s = r.last_season; return s && (s.gp || s.pts) ? '<span class="small">' + esc((s.season || '') + ' ' + (s.league || '')) + ' ' + (s.gp ? s.gp + 'GP ' : '') + (s.g !== undefined && s.g !== null ? s.g + '-' + s.a + '-' + s.pts : s.pts + ' pts') + '</span>' : ''; } },
-        { k: 'style', l: 'Profile', cls: 'cw-m', v: function (r) { return r.ceiling || ''; }, f: function (r) { return '<span class="small"><b>' + esc(r.style || '') + '</b><br>Helps: ' + esc((r.cats || []).join(', ')) + '<br>Ceiling: ' + esc(r.ceiling || '–') + (r.comp ? '<br>Comp: ' + esc(r.comp) : '') + '</span>'; } },
-        { k: 'note', l: 'Fantasy note', v: null, f: function (r) { return '<div class="small" style="min-width:240px;max-width:460px">' + esc(r.note || '') + '</div>'; } },
+        { k: 'style', l: 'Profile', cls: 'cw-l', v: function (r) { return r.ceiling || ''; }, f: function (r) { return '<span class="small"><b>' + esc(r.style || '') + '</b><br>Helps: ' + esc((r.cats || []).join(', ')) + '<br>Ceiling: ' + esc(r.ceiling || '–') + (r.comp ? '<br>Comp: ' + esc(r.comp) : '') + '</span>'; } },
+        { k: 'note', l: 'Fantasy note', v: null, f: function (r) { return '<div style="min-width:240px;max-width:460px">' + ui.clampTxt(esc(r.note || ''), 'small') + '</div>'; } },
         { k: 'news', l: '📰', cls: 'num', v: function (r) { return news(r).length; }, f: function (r) { var n = news(r).length; return n ? '<a href="' + reportHref(DP.draftKey(r.name), y) + '">' + n + '</a>' : ''; } }]
     });
   }

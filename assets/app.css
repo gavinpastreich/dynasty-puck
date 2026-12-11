@@ -887,6 +887,11 @@ details.card.flush.fold > summary { padding: 12px 14px; }
 details.card.fold[open] > summary { margin-bottom: 8px; }
 details.fold-in { margin-top: 8px; }
 details.fold-in > summary { cursor: pointer; color: var(--link); list-style-position: inside; }
+/* long notes in table cells (ui.clampTxt): three lines, "more" opens the rest */
+.tclamp:not(.open) { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tcl-more { background: none; border: 0; padding: 2px 0; color: var(--link); font: inherit; font-size: .75rem; cursor: pointer; }
+.tcl-more:hover { text-decoration: underline; }
+@media print { .tclamp:not(.open) { display: inline; overflow: visible; -webkit-line-clamp: none; line-clamp: none; } .tcl-more { display: none; } }
 /* "Show all": rows/cards marked .xrow stay hidden until the box around them gets .xall (they keep their own display) */
 .xrow:not(.xall *) { display: none !important; }
 /* the same on phones only (.xrowm rows, .xm button): desktop shows the whole list */

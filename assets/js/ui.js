@@ -61,6 +61,8 @@
   ui.xm = function (i, n) { return i >= n ? ' xrowm' : ''; };
   ui.xmore = function (total, n, what) { return total > n ? '<div class="tbl-more xm"><button class="btn sm" data-xrows>Show all ' + total + (what ? ' ' + what : '') + '</button></div>' : ''; };
   // the same with a longer list on desktop too: the first nPhone items on a phone, the first nAll everywhere else
+  // a long note in a table cell: three lines, plus a "more" button when it is cut off (app.js clampCheck adds it)
+  ui.clampTxt = function (html, cls) { return '<span class="tclamp' + (cls ? ' ' + cls : '') + '">' + html + '</span>'; };
   ui.xm2 = function (i, nPhone, nAll) { return i >= nAll ? ' xrow' : ui.xm(i, nPhone); };
   ui.xmore2 = function (total, nPhone, nAll, what) { return total > nAll ? '<div class="tbl-more"><button class="btn sm" data-xrows>Show all ' + total + (what ? ' ' + what : '') + '</button></div>' : ui.xmore(total, nPhone, what); };
   ui.views = function (views, q, store, label) {
