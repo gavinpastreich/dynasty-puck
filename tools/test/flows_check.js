@@ -175,6 +175,17 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await page.click('#lv-img'); await page.waitForTimeout(600);
   ok(await page.evaluate(() => { const i = document.querySelector('#modal-body img'); return !!(i && i.naturalHeight > 400); }), 'share: the scoreboard as a picture');
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  // with a team picked, the other matchups start folded (yours open); "Open all matchups" opens them
+  await go('live', 2500);
+  const lvs = () => page.evaluate(() => { const c = [...document.querySelectorAll('.lv-card')]; return [c.length, c.filter((x) => x.querySelector('.lv-body').offsetHeight > 0).length, !!document.querySelector('.lv-card.mine-card')]; });
+  const lv0 = await lvs();
+  if (lv0[0] > 1 && lv0[2] && await q('[data-lvall]')) {
+    ok(lv0[1] === 1 && await page.evaluate(() => document.querySelector('.lv-card.mine-card .lv-body').offsetHeight > 0), 'live scoreboard: your matchup open, the others folded (' + lv0 + ')');
+    await page.click('[data-lvall]'); await page.waitForTimeout(200);
+    const lv1 = await lvs();
+    ok(lv1[1] === lv1[0], 'live scoreboard: "Open all matchups" opens every matchup (' + lv1 + ')');
+    await page.click('[data-lvall]'); await page.waitForTimeout(200);
+  }
 
   // ---- Dashboard: your week, the to-do list, every matchup this week
   await go('home', 3500);

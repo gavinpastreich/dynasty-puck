@@ -106,11 +106,11 @@
       h += '<div class="controls"><label>Week <select id="lv-week">' + opts.map(function (o) {
         var ww = E.weeks[o.n - 1];
         return '<option value="' + o.n + '"' + (o === sel ? ' selected' : '') + '>' + esc(weekLabel(ww) + ' · ' + dateRange(ww.start, ww.end) + (o.cur && !o.final ? ' · in progress' : ' · final')) + '</option>';
-      }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">🖼️ Image</button>' +
+      }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">🖼️ Image</button>' + (me ? '<button class="btn sm" data-lvall aria-pressed="false">Open all matchups</button>' : '') +
         (nLive ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
 
       if (sel.cur) h += currentWeek(sc, w, me);
-      else h += pastWeek(H.weeks.filter(function (x) { return x.n === sel.n; })[0], w, me);
+      else h += '<div' + (me ? ' class="lv-fold"' : '') + '>' + pastWeek(H.weeks.filter(function (x) { return x.n === sel.n; })[0], w, me) + '</div>';
       el.innerHTML = h;
       stamp();
       U.qs('#lv-week', el).addEventListener('change', function (e) { DP.go('live', null, { w: e.target.value }); });
@@ -128,6 +128,12 @@
       el.addEventListener('click', function (e) {
         var tg = e.target.closest('[data-lvtg]');
         if (tg) { var on = tg.closest('.lv-card').classList.toggle('lv-open'); tg.setAttribute('aria-expanded', on); tg.textContent = on ? 'Categories ▴' : 'Categories ▾'; return; }
+        var all = e.target.closest('[data-lvall]');
+        if (all) {
+          var openAll = all.getAttribute('aria-pressed') !== 'true';
+          U.qsa('.lv-card:not(.mine-card)', el).forEach(function (c) { c.classList.toggle('lv-open', openAll); var t = U.qs('[data-lvtg]', c); if (t) { t.setAttribute('aria-expanded', openAll); t.textContent = openAll ? 'Categories ▴' : 'Categories ▾'; } });
+          all.setAttribute('aria-pressed', openAll); all.textContent = openAll ? 'Fold the other matchups' : 'Open all matchups'; return;
+        }
         var b = e.target.closest('[data-lines]'); if (!b) return;
         var d = U.qs('#' + b.dataset.lines, el); if (!d) return;
         d.hidden = !d.hidden; open[b.dataset.key] = !d.hidden;
@@ -184,7 +190,7 @@
       (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '. Cor is estimated from NHL shot attempts' + (L && !sc.final ? ', and for games still being played from play-by-play and shift charts until the NHL posts the final numbers' : '') + '.' +
       (L && !sc.final && L.corOk === false && nLive ? ' <b>Cor for tonight\'s games in progress isn\'t all in yet</b>: the NHL posts the shift data it is counted from partway through each game, so Cor can trail the other categories.' : '') + '</div>';
     h += ticker(sc);
-    return h + '<div id="live-games"><p class="muted">Simulating the rest of the week…</p></div>';
+    return h + '<div id="live-games"' + (me ? ' class="lv-fold"' : '') + '><p class="muted">Simulating the rest of the week…</p></div>';
   }
 
   function card(a, b, sc, me) {
@@ -246,7 +252,8 @@
     games.forEach(function (g) {
       var va = W.vec[g.a], vb = W.vec[g.b], key = W.n + ':' + g.a + '|' + g.b, id = 'p' + key.replace(/[^A-Za-z0-9]/g, '_');
       var res = g.sa.W === g.sb.W ? '<span class="badge warn" style="margin-left:auto">Tied</span>' : '<span class="badge good" style="margin-left:auto">' + esc(g.sa.W > g.sb.W ? g.a : g.b) + ' won</span>';
-      h += '<div class="card' + (g.a === me || g.b === me ? ' mine-card' : '') + '" style="margin-bottom:12px"><h2 style="flex-wrap:wrap">' + U.teamBadge(g.a) + ' ' + esc(U.teamName(g.a)) + ' <span class="num">' + g.sa.W + '</span><span class="muted">–</span><span class="num">' + g.sb.W + '</span> ' + esc(U.teamName(g.b)) + ' ' + U.teamBadge(g.b) + (g.sa.T ? ' <span class="small muted">(' + g.sa.T + ' tied)</span>' : '') + res + '</h2>' +
+      h += '<div class="card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '" style="margin-bottom:12px"><h2 style="flex-wrap:wrap">' + U.teamBadge(g.a) + ' ' + esc(U.teamName(g.a)) + ' <span class="num">' + g.sa.W + '</span><span class="muted">–</span><span class="num">' + g.sb.W + '</span> ' + esc(U.teamName(g.b)) + ' ' + U.teamBadge(g.b) + (g.sa.T ? ' <span class="small muted">(' + g.sa.T + ' tied)</span>' : '') + res + '</h2>' +
+        '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">' + esc(g.a) + '</th><th class="num">' + esc(g.b) + '</th><th class="num" title="Share of the other 13 teams this number would have beaten that week">' + esc(g.a) + ' vs league</th><th class="num">' + esc(g.b) + ' vs league</th></tr></thead><tbody>' +
         E.CATS.map(function (cat, c) {
           var r = g.r[c];
@@ -254,7 +261,7 @@
         }).join('') + '</tbody></table></div>' +
         '<p class="small muted">Goalie GP: ' + esc(g.a) + ' ' + va.ggp + ', ' + esc(g.b) + ' ' + vb.ggp + ' (minimum ' + E.RULES.goalieMinGP + '). <button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">📈 Day by day</button></p>' +
         '<div id="' + id + '" data-week="' + W.n + '" data-a="' + esc(g.a) + '" data-b="' + esc(g.b) + '"' + (open[key] ? '' : ' hidden') + '><p class="small muted">Loading…</p></div>' +
-        '<div id="f' + id + '" data-week="' + W.n + '" data-a="' + esc(g.a) + '" data-b="' + esc(g.b) + '" hidden></div></div>';
+        '<div id="f' + id + '" data-week="' + W.n + '" data-a="' + esc(g.a) + '" data-b="' + esc(g.b) + '" hidden></div></div></div>';
     });
     return h;
   }

@@ -895,8 +895,12 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
   .xrowm:not(.xall *) { display: none !important; }
   .xm:not(.xall *) { display: block; }
 }
-/* Live Scoreboard on a phone: your matchup in full, the others as their score line until opened */
+/* Live Scoreboard on a phone: your matchup in full, the others as their score line until opened. On a wider screen
+   the same once a team is picked (.lv-fold around the cards), with "Open all matchups" at the top. */
 .lv-tg { display: none; }
+.lv-fold .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
+.lv-fold .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }
+.lv-fold .lv-card:not(.mine-card):not(.lv-open) { padding-bottom: 10px; }
 @media (max-width: 700px) {
   .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
   .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }

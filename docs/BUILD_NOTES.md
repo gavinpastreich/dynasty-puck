@@ -670,6 +670,10 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   about 3 screens now), and the same on the Offseason Planner's league tab (8.8 -> 6.1), the Pickup Planner's free
   agent table (6.0 -> 4.2; "Replaces" no longer wraps) and the injury report's source column. flows_check: 2026 draft
   rows under 200 px.
+- Live Scoreboard: with a team picked, the other matchups start as their score line on every screen size (was phones
+  only; `.lv-fold` on the box around the cards), finished weeks included, and "Open all matchups" in the controls
+  opens or folds them all. Desktop 6.1 -> 2.1 screens (a finished week 5.4 -> 1.8; on a phone 6.5 -> 2.4). With no
+  team picked, desktop still shows every matchup open. flows_check checks the fold and Open all.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:
