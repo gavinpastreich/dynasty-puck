@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-10T20:56+00:00",
+"fetched": "2026-12-11T03:25+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -2610,16 +2610,6 @@
 "t": "Islanders Activate, Reassign Calum Ritchie",
 "u": "https://www.prohockeyrumors.com/2026/11/islanders-activate-reassign-calum-ritchie.html",
 "w": 2
-},
-{
-"d": "2026-10-26",
-"k": [
-"injury"
-],
-"s": "NHL.com (team site)",
-"t": "Isles Day-to-Day: Maccelli and Ritchie Placed on IR",
-"u": "https://www.nhl.com/news/isles-day-to-day-maccelli-and-ritchie-placed-on-ir",
-"w": 2
 }
 ],
 "n8484230": [
@@ -4039,6 +4029,16 @@
 "w": 2
 },
 {
+"d": "2026-12-10",
+"k": [
+"injury"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals morning skate: Latest on Jakob Chychrun and Jordan Kyrou’s injury recovery, Spencer Carbery on Ilya Protas, and Logan Thompson back in net",
+"u": "https://russianmachineneverbreaks.com/2026/12/10/capitals-morning-skate-jakob-chychrun-jordan-kyrou-injury-ilya-protas-logan-thompson-kraken/",
+"w": 2
+},
+{
 "d": "2026-11-24",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -4391,17 +4391,19 @@
 "t": "NHL: CULLEN – 20 FANTASY POINTS – Alex Ovechkin and Sidney Crosby are battling Father Time, while Joel Farabee, Matvei Gridin, Berkly Catton, and James Hagens are among younger players emerging in offensive roles and much more!",
 "u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-alex-ovechkin-sidney-crosby-battling-father-time-joel-farabee-matvei-gridin-berkly-catton-james-hagens-younger-players-emerging-offensive-roles-more/",
 "w": 2
-},
-{
-"d": "2026-10-26",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Rookie Watch: Stenberg, Hagens among first-year players trending up",
-"u": "https://www.nhl.com/news/rookie-watch-ivar-stenberg-james-hagens-among-first-year-players-trending-up-x9943",
-"w": 2
 }
 ],
 "n8485399": [
+{
+"d": "2026-12-10",
+"k": [
+"honor"
+],
+"s": "Daily Faceoff",
+"t": "Canada’s Jack Ivankovic is ready for the World Junior spotlight",
+"u": "https://www.dailyfaceoff.com/news/team-canada-jack-ivankovic-ready-world-junior-spotlight-iihf-nashville-predators-prospect",
+"w": 2
+},
 {
 "d": "2026-12-07",
 "k": [],
@@ -5050,14 +5052,6 @@
 "s": "NHL.com (team site)",
 "t": "Islanders Prospect Report: Nov. 2, 2026",
 "u": "https://www.nhl.com/news/islanders-prospect-report-nov-2-2026",
-"w": 1
-},
-{
-"d": "2026-10-26",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Islanders Prospect Report: Oct. 26, 2026",
-"u": "https://www.nhl.com/news/islanders-prospect-report-oct-26-2026",
 "w": 1
 }
 ],
@@ -5805,7 +5799,7 @@
 },
 "sources": [
 {
-"n": 71,
+"n": 68,
 "name": "NHL.com stories by player",
 "note": "492 players asked",
 "ok": true,
@@ -5828,7 +5822,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -5842,7 +5836,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -5863,7 +5857,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6052,7 +6046,7 @@
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -6073,7 +6067,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6087,7 +6081,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6143,7 +6137,7 @@
 {
 "n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://chl.ca/feed/"
 },

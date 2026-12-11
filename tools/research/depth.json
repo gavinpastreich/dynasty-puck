@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10",
+ "updated": "2026-12-11",
  "note": "Projected lines, power-play units and goalie tandems from Daily Faceoff team pages (training camp, subject to change).",
  "teams": {
   "ANA": {
@@ -186,7 +186,7 @@
    ],
    "f4": [
     "Beck Malenstyn",
-    "Justin Danforth",
+    "Tyson Kozak",
     "Sam Carrick"
    ],
    "d1": [
@@ -198,7 +198,7 @@
     "Conor Timmins"
    ],
    "d3": [
-    "Caleb Jones",
+    "Zach Metsa",
     "Louis Crevier"
    ],
    "goalies": [
@@ -535,10 +535,10 @@
    ],
    "d2": [
     "Ivan Provorov",
-    "Denton Mateychuk"
+    "Dante Fabbro"
    ],
    "d3": [
-    "Dante Fabbro",
+    "Denton Mateychuk",
     "Erik Gudbranson"
    ],
    "goalies": [
@@ -728,9 +728,9 @@
     "Mathieu Joseph"
    ],
    "f4": [
-    "Trent Frederic",
     "Viljami Marjala",
-    "Owen Michaels"
+    "Owen Michaels",
+    "Trent Frederic"
    ],
    "d1": [
     "Mattias Ekholm",
@@ -1022,7 +1022,7 @@
   },
   "NSH": {
    "team": "Nashville Predators",
-   "updated": "2026-12-10",
+   "updated": "2026-12-11",
    "source": "Last Game (2026-12-08)",
    "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "pp1": [
@@ -1288,8 +1288,8 @@
     "Sean Durzi"
    ],
    "goalies": [
-    "Dylan Garand",
-    "Joonas Korpisalo"
+    "Joonas Korpisalo",
+    "Dylan Garand"
    ]
   },
   "OTT": {
@@ -1430,8 +1430,8 @@
   },
   "PIT": {
    "team": "Pittsburgh Penguins",
-   "updated": "2026-12-09",
-   "source": "Last Game (2026-12-08)",
+   "updated": "2026-12-10",
+   "source": "@penguins",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "pp1": [
     "Bryan Rust",
@@ -1441,8 +1441,8 @@
     "Evgeni Malkin"
    ],
    "pp2": [
+    "Nicholas Robertson",
     "Ben Kindel",
-    "Hendrix Lapierre",
     "Ville Koivunen",
     "Kris Letang",
     "Tommy Novak"
@@ -1465,13 +1465,13 @@
     "Bryan Rust"
    ],
    "f2": [
-    "Tommy Novak",
+    "Nicholas Robertson",
     "Ben Kindel",
     "Evgeni Malkin"
    ],
    "f3": [
     "Rutger McGroarty",
-    "Hendrix Lapierre",
+    "Tommy Novak",
     "Ville Koivunen"
    ],
    "f4": [
@@ -1703,7 +1703,7 @@
   "TBL": {
    "team": "Tampa Bay Lightning",
    "updated": "2026-12-10",
-   "source": "Projected",
+   "source": "Benjamin Pierce",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "pp1": [
     "Jake Guentzel",
@@ -1760,7 +1760,7 @@
    ],
    "d3": [
     "Victor Hedman",
-    "Maxwell Crozier"
+    "J.J. Moser"
    ],
    "goalies": [
     "Andrei Vasilevskiy",
@@ -1837,8 +1837,8 @@
   },
   "UTA": {
    "team": "Utah Mammoth",
-   "updated": "2026-12-09",
-   "source": "Cole Bagley",
+   "updated": "2026-12-11",
+   "source": "Utah Mammoth",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
    "pp1": [
     "Dylan Guenther",
@@ -1868,8 +1868,8 @@
    ],
    "f1": [
     "Clayton Keller",
-    "Nick Schmaltz",
-    "Vincent Trocheck"
+    "Vincent Trocheck",
+    "Nick Schmaltz"
    ],
    "f2": [
     "Anders Lee",
@@ -1877,14 +1877,14 @@
     "Dylan Guenther"
    ],
    "f3": [
-    "Lawson Crouse",
+    "Jack McBain",
     "Barrett Hayton",
-    "Jack McBain"
+    "Lawson Crouse"
    ],
    "f4": [
-    "Liam O'Brien",
+    "Yegor Borikov",
     "Kevin Stenlund",
-    "Yegor Borikov"
+    "Kailer Yamamoto"
    ],
    "d1": [
     "Dmitri Simashev",
@@ -1973,8 +1973,8 @@
   },
   "VGK": {
    "team": "Vegas Golden Knights",
-   "updated": "2026-12-09",
-   "source": "Last Game (2026-12-09)",
+   "updated": "2026-12-11",
+   "source": "Danny Webster",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "pp1": [
     "Tomas Hertl",
@@ -2020,7 +2020,7 @@
    "f4": [
     "Raphael Lavoie",
     "Nic Dowd",
-    "Marc Gatcomb"
+    "Braeden Bowman"
    ],
    "d1": [
     "Brayden McNabb",
@@ -2041,8 +2041,8 @@
   },
   "WSH": {
    "team": "Washington Capitals",
-   "updated": "2026-12-08",
-   "source": "Last Game (2026-12-07)",
+   "updated": "2026-12-11",
+   "source": "Mike Vogel",
    "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
    "pp1": [
     "Ilya Protas",
@@ -2067,7 +2067,7 @@
    "pk2": [
     "Aliaksei Protas",
     "Alex Tuch",
-    "Jack St. Ivany",
+    "Rasmus Sandin",
     "Vincent Desharnais"
    ],
    "f1": [
@@ -2091,16 +2091,16 @@
     "Justin Sourdif"
    ],
    "d1": [
-    "Martin Fehervary",
+    "Rasmus Sandin",
     "Matt Roy"
    ],
    "d2": [
-    "Cole Hutson",
-    "Jack St. Ivany"
+    "Martin Fehervary",
+    "Vincent Desharnais"
    ],
    "d3": [
-    "Rasmus Sandin",
-    "Vincent Desharnais"
+    "Cole Hutson",
+    "Timothy Liljegren"
    ],
    "goalies": [
     "Logan Thompson",
