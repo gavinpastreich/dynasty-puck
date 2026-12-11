@@ -43,6 +43,7 @@ jobs:
           node tools/prospect_radar.js || echo "prospect radar build failed; keeping the previous file"
           node tools/value_history.js || echo "market movers build failed; keeping the previous file"
           node tools/presim.js || echo "precomputed season simulation failed; the site simulates on the device instead"
+          node tools/qc_sources.js || echo "source check failed; keeping the previous result"
           python tools/research/draft_tracker.py publish || echo "draft tracker publish failed; keeping the previous file"
       - name: Commit if data changed
         id: commit
