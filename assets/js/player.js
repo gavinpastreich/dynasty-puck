@@ -136,8 +136,6 @@
     h += '</div></div>';
 
     // history tables
-    var nhlRows = (p.car || []).filter(function (s) { return s[1] === 'NHL'; });
-    var other = (p.car || []).filter(function (s) { return s[1] !== 'NHL'; });
     h += '<div class="grid g2" style="margin-top:14px">';
     if (p.h && p.h.length && !p.G) {
       h += '<div class="card"><h3>NHL category history</h3><div class="hint">NHL stats API. Cor for seasons before 2025-26 is the Fantrax-equivalent estimate (see methods).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">PIM</th><th class="num">SOG</th><th class="num">STP</th><th class="num">Hit</th><th class="num">Blk</th><th class="num">Tk</th><th class="num">Cor</th></tr></thead><tbody>' +
@@ -148,8 +146,18 @@
       h += '<div class="card"><h3>NHL goalie history</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SHO</th></tr></thead><tbody>' +
         p.h.map(function (r) { return '<tr><td>' + U.season(r[0]) + '</td><td>' + esc(r[7]) + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3].toFixed(2) + '</td><td class="num">' + U.rate(r[4]) + '</td><td class="num">' + r[5] + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     }
+    // the development curve and career-by-league cards: filled again once the older career lines arrive (DP.withCareer)
+    h += '<div class="p-career" data-id="' + esc(p.id) + '" style="display:contents">' + careerCards(p) + '</div>';
+    h += '</div>';
+    h += '<div style="margin-top:14px">' + links(p) + '</div>';
+    return h;
+  };
+
+  function careerCards(p) {
+    var E = DP.E, h = '';
+    if (DP.withCareer && !DP.careerMerged) return '';   // the older lines are still loading (fillCareer)
     if (DP.devCurveCard) h += DP.devCurveCard(p);
-    if (nhlRows.length || other.length) {
+    if (p.car && p.car.length) {
       var rows = (p.car || []).slice().reverse();
       h += '<div class="card"><h3>Career by league</h3><div class="hint">NHL API player landing (regular season). NHLe = points pace translated to 82 NHL games with league factors.</div><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>Season</th><th>League</th><th>Team</th><th class="num">GP</th>' +
         (p.G ? '<th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SO</th>' : '<th class="num">G</th><th class="num">A</th><th class="num">P</th><th class="num">PIM</th><th class="num" title="NHL-equivalent points per 82 games">NHLe</th>') + '</tr></thead><tbody>' +
@@ -159,11 +167,18 @@
           return '<tr><td>' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + s[5] + '</td><td class="num"><b>' + s[6] + '</b></td><td class="num">' + s[7] + '</td><td class="num">' + (nh === null ? '<span class="faint">–</span>' : U.fmt(nh, 0)) + '</td></tr>';
         }).join('') + '</tbody></table></div></div>';
     }
-    h += '</div>';
-    h += '<div style="margin-top:14px">' + links(p) + '</div>';
     return h;
-  };
-
+  }
+  // put the development-curve and career cards in (on this page and in the popup) once data/career.js is in
+  function fillCareer(after) {
+    if (!DP.withCareer) return;
+    var was = DP.careerMerged;
+    DP.withCareer(function () {
+      if (was) return;
+      U.qsa('.p-career[data-id]').forEach(function (box) { var p = DP.E.byId[box.dataset.id]; if (p) box.innerHTML = careerCards(p); });
+      if (after) after();
+    });
+  }
   function stat(l, v, d, title) {
     return '<div class="stat"' + (title ? ' title="' + esc(title) + '"' : '') + '><div class="l">' + esc(l) + '</div><div class="v">' + v + '</div><div class="d">' + esc(d || '') + '</div></div>';
   }
@@ -185,6 +200,7 @@
     if (!p) return;
     if (DP.noteRecent) DP.noteRecent(p.id);
     ui.modal(DP.playerHtml(p, false));
+    fillCareer();
     if (DP.fillTrends) DP.fillTrends(document.getElementById('modal-bg'));
     if (DP.fillAgeOutlook) DP.fillAgeOutlook(document.getElementById('modal-bg'));
   };
@@ -251,6 +267,7 @@
       var back = el.querySelector('p'); if (back) back.insertAdjacentElement('afterend', jump);
       var build = function () { if (document.body.contains(jump)) DP.playerJump(el, jump); };
       setTimeout(build, 600); setTimeout(build, 2500);
+      fillCareer(build);
     }
   };
   // players with the closest per-game category profile (rest-of-season rates), same position group. Each rate is

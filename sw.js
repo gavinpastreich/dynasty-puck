@@ -14,7 +14,7 @@ self.addEventListener('fetch', function (e) {
   if (/\/staging\//.test(new URL(req.url).pathname)) return; // the preview copy is always fetched fresh
   e.respondWith(caches.open(CACHE).then(function (cache) {
     var net = fetch(req).then(function (res) {
-      if (res && res.ok && res.type === 'basic') cache.put(req, res.clone()).catch(function () {});
+      if (res && res.ok && res.type === 'basic') cache.put(req, res.clone()).then(function () { return prune(cache, req); }).catch(function () {});
       return res;
     });
     return new Promise(function (resolve, reject) {
@@ -27,3 +27,12 @@ self.addEventListener('fetch', function (e) {
     });
   }));
 });
+// a versioned file (name?v=<hash>, e.g. a minified app bundle) replaces its older copies, so the saved copy doesn't grow
+// with every release
+function prune(cache, req) {
+  var u = new URL(req.url);
+  if (!/[?&]v=/.test(u.search)) return;
+  return cache.keys().then(function (ks) {
+    return Promise.all(ks.filter(function (k) { var o = new URL(k.url); return o.pathname === u.pathname && o.search !== u.search; }).map(function (k) { return cache.delete(k); }));
+  });
+}

@@ -501,6 +501,17 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     alt entry only when it differs from the build's run. Today the result doesn't depend on the clock at all (checked
     across the Dec 14 lock), so the alt entries carry no `res` and data/sim.js stays ~10 KB. `DP.simPreFor(SP)` in
     app.js picks the matching entry (also used by flows_check).
+  - Older career lines (2026-12-11): `split_career()` in build_data.py moves every `p.car` line before 2023-24
+    (`min(20232024, SEASON_ID - 30003)`) into data/career.js (`DP.careerOld`, by player id). They were almost half of
+    league.js (2.0 MB -> 1.5 MB; 530 -> 410 KB gzipped on every first load; career.js is ~108 KB gzipped). The value
+    model reads only 2023-24 on (`E.nhle`) and the last two seasons (`E.nhleBlend`, `E.goalieForm`), so every engine
+    output is byte-identical (checked by dumping DV/WAR/prospect model for all players before and after). Whole careers
+    are needed by the player page and popup (`careerCards()` in player.js: the Development curve and Career by league
+    cards sit in a `.p-career` box, empty until the lines arrive), Breakout's ahead-of-the-curve table and the JSON
+    export: each calls `DP.withCareer(done)` (pages-devcurve.js; loads `data/career.js?v=<built>` once, then
+    `DP.mergeCareer()` puts the lines back in front of `p.car`; a line goes in only if it is older than the player's
+    first line, so an old full-career league.js never doubles). Node tests: check_season loads career.js and checks
+    the split and the merge.
   - Season Grid (pages-grid.js): `DP.gridData()` (cached per engine version; E.simWeek 1000 per future pairing).
     Menu favorites (`dp_favs`, `DP.favs/setFavs`, a Favorites group + ☆ per item in app.js navHtml) and the phone tab
     bar (`dp_tabs`, `DP.tabRoutes/setTabs`), both editable in My Page → Customize. Widgets magic, rounds, random.
@@ -600,8 +611,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - `DP.STAGING` (util.js) is true under `/staging/`: `U.store` writes `dps_` keys and falls back to reading the live
   `dp_` ones; app.js shows `.staging-bar` and skips the service worker; sw.js ignores `/staging/` requests.
 - `BUNDLE` in assemble_site.sh (none | staging | all, default staging): the preview loads the ~70 app scripts as one
-  terser-minified `assets/app.min.js?v=<hash>` (one request instead of seventy). Before `all`, sw.js's precache list
-  needs the bundle too. The browser suites take `DP_ROOT=<built site>` to test it.
+  terser-minified `assets/app.min.js?v=<hash>` (one request instead of seventy). sw.js caches network-first at
+  runtime, so `all` needs nothing else; its `prune()` keeps only the newest copy of a `?v=` file so the offline copy
+  doesn't grow with every release. The browser suites take `DP_ROOT=<built site>` to test the bundle.
 
 ## Navigation and declutter (2026-12-11, reviewed on the preview site first)
 - Menu = nine hubs, `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,

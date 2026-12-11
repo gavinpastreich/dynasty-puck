@@ -332,6 +332,15 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   ok(await page.evaluate(() => !!document.querySelector('.dvr .dvr-r') && /Floor/.test(document.querySelector('.dvr').innerText) && /Ceiling/.test(document.querySelector('.dvr').innerText)), 'player page: dynasty floor and ceiling');
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && !p.G && p.age < 22 && DP.devCurve(p)).sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3000);
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h3')].some((h) => /Development curve/.test(h.innerText)) && /curve|jump/i.test(document.querySelector('#main').innerText)), 'player page: development curve for a young skater');
+  // whole careers: data/career.js (lines before 2023-24) merged in, and the career table shows them
+  const oldId = await page.evaluate(() => { const O = DP.careerOld || {}; const p = DP.E.P.filter((q) => q.gm && O[q.id] && O[q.id].length >= 3 && q.car && q.car[0][0] < 20232024).sort((a, b) => b.DV - a.DV)[0]; return p ? p.id : null; });
+  ok(!!oldId && await page.evaluate(() => DP.careerMerged === true), 'career.js: loaded and merged on a player page (' + oldId + ')');
+  if (oldId) {
+    await page.evaluate((id) => { location.hash = '#/player/' + encodeURIComponent(id); }, oldId); await page.waitForTimeout(2500);
+    ok(await page.evaluate((id) => { const c = [...document.querySelectorAll('.card')].find((x) => /Career by league/.test((x.querySelector('h3') || {}).textContent || '')); const p = DP.E.byId[id]; return !!c && c.querySelectorAll('tbody tr').length === p.car.length && [...c.querySelectorAll('tbody tr td:first-child')].some((td) => /^20(0|1|2[0-2])/.test(td.textContent)); }, oldId), 'player page: career table includes the seasons before 2023-24');
+    await go('breakout', 3500);
+    ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout: ahead-of-the-curve table fills once careers are in');
+  }
   await go('values?lens=model', 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade value chart: floor and ceiling column');
   await go('outlook', 4000);

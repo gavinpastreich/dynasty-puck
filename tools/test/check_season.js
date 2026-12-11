@@ -6,7 +6,7 @@ const load = require('./load.js');
 const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
-load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'))
+load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
   .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/pages-overview.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-scout.js',
     'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
@@ -629,6 +629,20 @@ if (E.lockWeek() !== null) {
   ok(vets.length && kids.length && E.sum(kids.map(rel)) / kids.length > E.sum(vets.map(rel)) / vets.length, 'dynasty range: young players have wider ranges than veterans');
   ok(all.filter((x) => x.p._pros).every((x) => near(x.r.pNhl, x.p._pros.p, 1e-12)), 'dynasty range: the prospect career chance is the model\'s');
   ok(DP.WIDGETS.upside, 'my page: upside widget');
+}
+// ---- older career lines (data/career.js, merged by DP.mergeCareer): league.js keeps 2023-24 on, career.js the rest
+{
+  const O = DP.careerOld || {}, ids = Object.keys(O), byId = {};
+  E.P.forEach((p) => { byId[p.id] = p; });
+  const recent = E.P.filter((p) => p.car && p.car.length).map((p) => p.car.length), recentRows = recent.reduce((a, b) => a + b, 0);
+  ok(!DP.careerMerged && E.P.every((p) => !p.car || p.car.every((s) => s[0] >= 20232024)), 'league.js: career lines from 2023-24 on only (the rest are in career.js)');
+  ok(ids.length > 500 && ids.every((id) => byId[id] && O[id].length && O[id].every((s) => s[0] < 20232024)), `career.js: ${ids.length} players, lines before 2023-24 only`);
+  ok(DP.mergeCareer() === true && DP.careerMerged, 'mergeCareer: merges');
+  const total = E.P.reduce((a, p) => a + (p.car ? p.car.length : 0), 0), want = recentRows + ids.reduce((a, id) => a + O[id].length, 0);
+  ok(total === want, `mergeCareer: every line back (${total} = ${want})`);
+  ok(E.P.every((p) => !p.car || p.car.every((s, i) => !i || p.car[i - 1][0] <= s[0])), 'mergeCareer: careers in season order');
+  DP.careerMerged = false; DP.mergeCareer();
+  ok(E.P.reduce((a, p) => a + (p.car ? p.car.length : 0), 0) === want, 'mergeCareer: a second merge adds nothing (a line goes in only if older than the first one there)');
 }
 // ---- development curve: same-level comparisons only; the estimate = NHLe x the age factor
 {
