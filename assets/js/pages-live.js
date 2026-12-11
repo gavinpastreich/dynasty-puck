@@ -107,7 +107,7 @@
         var ww = E.weeks[o.n - 1];
         return '<option value="' + o.n + '"' + (o === sel ? ' selected' : '') + '>' + esc(weekLabel(ww) + ' · ' + dateRange(ww.start, ww.end) + (o.cur && !o.final ? ' · in progress' : ' · final')) + '</option>';
       }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">🖼️ Image</button>' +
-        (nLive ? '<span class="badge bad livedot">● LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
+        (nLive ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
 
       if (sel.cur) h += currentWeek(sc, w, me);
       else h += pastWeek(H.weeks.filter(function (x) { return x.n === sel.n; })[0], w, me);
