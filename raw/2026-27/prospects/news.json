@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-11T03:25+00:00",
+"fetched": "2026-12-11T08:31+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1160,6 +1160,45 @@
 "s": "NHL.com (team site)",
 "t": "‘On the right track’: Panthers loan forward Jack Devine to AHL",
 "u": "https://www.nhl.com/news/on-the-right-track-panthers-loan-forward-jack-devine-to-ahl",
+"w": 2
+}
+],
+"n8483441": [
+{
+"d": "2026-12-10",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "WATCH: Quinn Finley’s Rookie Lap",
+"u": "https://www.nhl.com/news/watch-quinn-finley-s-rookie-lap",
+"w": 2
+},
+{
+"d": "2026-12-10",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "7 Facts: Quinn Finley",
+"u": "https://www.nhl.com/news/7-facts-quinn-finley",
+"w": 2
+},
+{
+"d": "2026-12-09",
+"k": [
+"call-up"
+],
+"s": "NHL.com (team site)",
+"t": "Inside Quinn Finley’s First NHL Recall",
+"u": "https://www.nhl.com/news/inside-quinn-finley-s-first-nhl-recall",
+"w": 2
+},
+{
+"d": "2026-12-08",
+"k": [
+"call-up",
+"injury"
+],
+"s": "NHL.com (team site)",
+"t": "Isles Day-to-Day: Quinn Finley Recalled From Hamilton",
+"u": "https://www.nhl.com/news/isles-day-to-day-quinn-finley-recalled-from-hamilton",
 "w": 2
 }
 ],
@@ -3756,6 +3795,38 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-11",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson scores unbelievable solo goal against Kraken, continues historic rookie season scoring pace",
+"u": "https://russianmachineneverbreaks.com/2026/12/11/cole-hutson-highlight-reel-goal-rookie-defenseman-nhl-history-30-points-capitals-kraken/",
+"w": 2
+},
+{
+"d": "2026-12-11",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson’s ascendance carries Caps over Kraken",
+"u": "https://russianmachineneverbreaks.com/2026/12/11/cole-hutsons-ascendance-carries-caps-over-kraken/",
+"w": 2
+},
+{
+"d": "2026-12-11",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals vs. Kraken: Cole Hutson and Boone Jenner score twice in 6-3 win as Seattle bids farewell to Alex Ovechkin",
+"u": "https://russianmachineneverbreaks.com/2026/12/10/capitals-kraken-live-updates-alex-ovechkin-seattle-farewell/",
+"w": 2
+},
+{
+"d": "2026-12-11",
+"k": [],
+"s": "Sportsnet",
+"t": "NHL roundup: Cole Hutson stays hot as Capitals beat Kraken",
+"u": "https://www.sportsnet.ca/nhl/article/nhl-roundup-cole-hutson-stays-hot-as-capitals-beat-kraken/",
+"w": 2
+},
+{
 "d": "2026-12-09",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -3821,40 +3892,6 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Cole Hutson leaves Capitals teammates in awe after he continues historic rookie season against Canucks: ‘He makes plays that good NHL players don’t even see’",
 "u": "https://russianmachineneverbreaks.com/2026/12/08/cole-hutson-capitals-teammates-in-awe-historic-rookie-season-canucks/",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Tom Wilson jokes he missed empty net to avoid having sleepover with Cole Hutson: ‘I was a little scared’",
-"u": "https://russianmachineneverbreaks.com/2026/12/08/tom-wilson-missed-empty-net-cole-hutson-sleepover/",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "NHL.com",
-"t": "Rookie Watch: Hutson, Hughes trending up with Capitals, Avalanche",
-"u": "https://www.nhl.com/news/rookie-watch-cole-hutson-tj-hughes-trending-up-with-washington-colorado",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [
-"hot"
-],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson named NHL’s Third Star of the Week after recording seven points in three games",
-"u": "https://russianmachineneverbreaks.com/2026/12/07/cole-hutson-nhl-third-star-of-the-week-seven-points-three-games-capitals/",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Sportsnet",
-"t": "Brandon Montour, Jack Hughes, Cole Hutson named NHL’s three stars of week",
-"u": "https://www.sportsnet.ca/nhl/article/brandon-montour-jack-hughes-cole-hutson-named-nhls-three-stars-of-week/",
 "w": 2
 }
 ],
@@ -5799,9 +5836,9 @@
 },
 "sources": [
 {
-"n": 68,
+"n": 72,
 "name": "NHL.com stories by player",
-"note": "492 players asked",
+"note": "493 players asked",
 "ok": true,
 "url": "https://www.nhl.com/news"
 },
@@ -5827,16 +5864,16 @@
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 8,
+"n": 0,
 "name": "The Hockey Writers",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -5871,22 +5908,22 @@
 {
 "n": 0,
 "name": "Broad Street Hockey (PHI)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Second City Hockey (CHI)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.secondcityhockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
 {
@@ -5899,15 +5936,15 @@
 {
 "n": 0,
 "name": "Arctic Ice Hockey (WPG)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.arcticicehockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Fear the Fin (SJS)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.fearthefin.com/rss/index.xml"
 },
 {
@@ -5927,15 +5964,15 @@
 {
 "n": 0,
 "name": "Defending Big D (DAL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.defendingbigd.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Winging It in Motown (DET)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.wingingitinmotown.com/rss/index.xml"
 },
 {
@@ -5962,50 +5999,50 @@
 {
 "n": 0,
 "name": "Raw Charge (TBL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.rawcharge.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Litter Box Cats (FLA)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.litterboxcats.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Die by the Blade (BUF)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.diebytheblade.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "On the Forecheck (NSH)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.ontheforecheck.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Knights on Ice (VGK)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.knightsonice.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Davy Jones Locker Room (SEA)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "The Cannon (CBJ)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.jacketscannon.com/rss/index.xml"
 },
 {
@@ -6067,7 +6104,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6081,7 +6118,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6114,7 +6151,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 12,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
@@ -6149,5 +6186,5 @@
 "url": "https://recruitscouting.com/feed/"
 }
 ],
-"tracked": 643
+"tracked": 644
 }
