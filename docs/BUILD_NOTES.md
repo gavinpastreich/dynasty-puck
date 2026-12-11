@@ -730,3 +730,10 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   none from a late-starting run or a night without games, none before the last of two games ends, a failed pass,
   the 4 AM rollover, out of time while waiting (refresh, then successor), out of time mid-game (successor only), the
   two environment switches, and plan(). It runs in the nightly sanity checks.
+
+## Offseason Planner columns (2026-12-11)
+- From Dec 2 to Dec 11 the Roster planner's season columns stacked on top of each other (rows up to 227 px on
+  desktop): its cells were `td.pc`, and the player-chip rule `.pc { display: inline-flex }` (ui.js `ui.plink`) also
+  matched them, so they stopped being table cells. The cells are now `td.yc`. A scan of all 125 routes at 1360 and
+  390 px found no other `td`/`th`/`tr` with a non-table display. flows_check checks the planner's cells. Keep short
+  class names off table cells, or scope them (`table.x td.y`) and check `.y` isn't a global rule.

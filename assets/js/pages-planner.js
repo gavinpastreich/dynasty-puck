@@ -122,7 +122,7 @@
 
   // ---------------------------------------------------------------- Roster planner tab
   function cell(r, y) {
-    var E = DP.E, c = r.cost[y], s = r.status[y], prev = y > 0 ? r.status[y - 1] : null, td = function (cls, txt, tip) { return '<td class="num pc ' + cls + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + txt + '</td>'; };
+    var E = DP.E, c = r.cost[y], s = r.status[y], prev = y > 0 ? r.status[y - 1] : null, td = function (cls, txt, tip) { return '<td class="num yc ' + cls + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + txt + '</td>'; };
     if (s === 'MNR') return td('c-mnr', 'MNR', 'MNR contract: $0, in the minors until he graduates');
     if (typeof c !== 'number') {
       if (y > 0 && prev && prev !== 'UFA' && prev !== 'FA') return td('c-ufa', prev === 'MNR' ? 'released' : 'UFA', prev === 'MNR' ? 'Released instead of signing his ELC' : 'Rights end: back to the auction in summer ' + yr(y));

@@ -368,8 +368,8 @@ details.card > summary { cursor: pointer; }
 @media (max-width: 520px) { #newscard .newsd { display: none; } }
 
 /* Offseason Planner: a player's contract by season */
-table.plan td.pc { white-space: nowrap; font-variant-numeric: tabular-nums; border-left: 1px solid var(--line2); }
-table.plan td.pc span { display: block; font-size: .66rem; line-height: 1.1; opacity: .8; }
+table.plan td.yc { white-space: nowrap; font-variant-numeric: tabular-nums; border-left: 1px solid var(--line2); }
+table.plan td.yc span { display: block; font-size: .66rem; line-height: 1.1; opacity: .8; }
 table.plan td.c-con { background: rgba(56,139,253,.13); }
 table.plan td.c-off { color: var(--muted); font-style: italic; }
 table.plan td.c-off span { opacity: 1; }
