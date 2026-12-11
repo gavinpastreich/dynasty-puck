@@ -6,7 +6,7 @@ Everything below runs on GitHub. None of it uses Claude, and all of it is free o
 
 | Job | When | What it does |
 | --- | --- | --- |
-| **Nightly data refresh** (`.github/workflows/refresh-data.yml`) | 10:17 UTC daily, when you edit `config/` or `raw/`, or on demand | Syncs Fantrax (rosters, contracts, salaries, lineup slots, standings, future picks), pulls NHL stats/schedules, Daily Faceoff injuries and lines, rebuilds `data/`, then collects prospect headlines (NHL.com plus the RSS feeds in `tools/research/feeds.json`) and re-scores every prospect for the Prospect Radar, commits, redeploys the site |
+| **Nightly data refresh** (`.github/workflows/refresh-data.yml`) | 05:17 and 10:17 UTC daily (GitHub often starts them hours late; see Timing), when you edit `config/` or `raw/`, or on demand | Syncs Fantrax (rosters, contracts, salaries, lineup slots, standings, future picks), pulls NHL stats/schedules, Daily Faceoff injuries and lines, rebuilds `data/`, then collects prospect headlines (NHL.com plus the RSS feeds in `tools/research/feeds.json`) and re-scores every prospect for the Prospect Radar, precomputes the season simulation, re-checks standings, rosters and every owned player's NHL totals against Fantrax and the NHL (the result is on **Data & Updates**), commits, redeploys the site |
 | **Live scoreboard** (`.github/workflows/live-score.yml`) | One run covers a game night: it waits for the next puck drop (up to `live.waitHours`, set to 14, so a run that starts any time after about 6 AM Eastern stays for that evening), re-scores every 3 minutes while NHL games are on, and stops when the night is over | Scores the week in progress (locked Fantrax lineups × NHL stats and live game feeds) and publishes one small file, `score.json`, to the `live-data` branch. The Live Scoreboard page reads it. Nothing is committed to `main` and the site isn't redeployed |
 | **Alerts** (`.github/workflows/alerts.yml`) | Whenever GitHub starts it (see the note on timing below); sends only when it's time, never twice | Lineup-lock reminders to each team's phone topic, a morning note when something happens to a team, the Monday email digest |
 | **Deploy** (`.github/workflows/deploy.yml`) | Every push to `main` | Publishes the site to GitHub Pages |
@@ -18,7 +18,7 @@ site keeps the last good version. The nightly refresh ends with sanity checks; i
 came out empty during the season) the run is marked failed and you get that email, but the site is still updated.
 
 **Timing.** GitHub's scheduler is "best effort", and on this repository it starts timed jobs hours apart: the hourly
-alerts job has really been running every 3 to 7 hours, and the 10:17 UTC refresh anywhere up to 10 hours late. The
+alerts job has really been running every 3 to 7 hours, and the data refresh anywhere up to 10 hours late. The
 jobs are built for that: every job that does run nudges the live scoreboard, the live scoreboard nudges the alerts job
 about once an hour while it is up, lock reminders go out on the first run inside the 8 hours before a lock (plus a
 "last call" in the final 90 minutes to teams whose lineup still has a problem), and the weekly email goes out on the

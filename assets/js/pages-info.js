@@ -235,6 +235,7 @@
         '<h3>67 · Punt Planner</h3><p>A player\'s 2026-27 WAR is a sum over the categories (section 3: his projected total above replacement in each category × the value of one unit in category wins), so his value without the punted categories is his WAR minus those parts, and the players are re-ranked on it. The weekly cost uses Category Outlook\'s chance to win each category against the average opponent (section 58): the punted categories are set to zero and the chance to win the week (8 or more of 15, a 7.5 tie counted half, categories treated as independent) is compared. "Uplift needed" is how much every other category\'s chance would have to rise, all by the same amount, to get the weekly odds back (found by bisection). <b>Swap ideas</b>: for each of your players with 0.2+ WAR from the punted categories (the six with the most), every player on another team whose dynasty market value is within the Trade Finder\'s band (±20%, at least ±1.5) is scored on your gain in WAR without the punted categories (g) and the other team\'s gain in full WAR (h), ranked by the Trade Finder\'s mutual fit, min(g, h) + 0.25 × (g + h), two per player at most. "Needs" marks a punted category the other team is under 45% to win next week. A strategy tool, this season only.</p>' +
         '<h3>68 · Market Check</h3><p>Fantrax\'s public API publishes the average draft position (ADP) of every player across Fantrax NHL drafts this season (getAdp, fetched nightly). Players drafted on average at pick 280 or later bunch at the end of drafts (rarely or never picked) and are left out. Within the rest, each player gets a Fantrax rank (by ADP) and our rank (by projected 2026-27 WAR in our categories, section 3); gap = Fantrax rank − our rank. "Stands out in" lists the categories where his WAR is furthest above (or below) the drafted pool\'s average, in standard deviations (skaters and goalies apart). The lists show gaps of 30+ places within either top 150. ADP is a redraft price set before the season, so part of a gap is the season so far; it is a market signal shown next to our values, not an input to them.</p>' +
         '<h3>69 · Historical comps</h3><p>On a skater\'s page: the eight NHL seasons since 2016-17 most like his last full season, one per player (his closest), by players of the same position and age within a year. Similarity is the distance between per-game rates in our categories and ice time, each relative to the league that season and z-scored over all candidate seasons, plus half a unit per year of age difference; 20+ games in both seasons. Goalies: by save % and wins a game (each relative to the league\'s goalies that season) and workload (games over the most any goalie played), with save % as the outcome. Then what those players did: points per game the next season and the one after (under 20 games or out of the NHL is shown as such). The summary counts how many rose or fell 20%+ the next season; Breakout Watch shows the same count as its History column (not part of its signal). A record of what happened to similar players, not a projection for him.</p>' +
+        '<h3>70 · Source check</h3><p>After every nightly build the sources are fetched again and compared with what the site shows: the Fantrax standings (each team\'s category W-L-T, place and games back), the Fantrax rosters (every player on every team) and every owned player\'s NHL totals this season (skaters: games, goals, assists, PIM, shots, power-play + shorthanded points; goalies: games, wins, shutouts, GAA, save %) against his NHL game log, a different NHL feed from the one the build reads. The build has only the games that were over when it ran, so the totals may match the log through that day or the day before. Save % may differ by one save: the NHL\'s season summary and its game logs occasionally disagree. The result is on <a href="#/data">Data & Updates</a>.</p>' +
         '<h3>Known limits</h3><ul><li>Projections are Fantrax\'s; the app does not re-project goals or assists.</li><li>The prospect model reads scoring (skaters) and save percentage (goalies) only: no scouting reports, ice time or team depth. A goalie\'s value still leans heavily on draft slot until he plays NHL games.</li><li>Season projections carry no injuries beyond season-level noise. The lineup check, lock reminders and Weekly Preview do use tonight\'s injury list: a player listed out or on IR is left out of the week being set (two weeks if week-to-week, eight if "months").</li><li>Caps after 2028-29 are held at $127.5M (no published projection); 2026-27 cap transfers ("Salary Cap: $X" in old trades) are not applied.</li><li>Six $1M BID signings aren\'t on the contract sheet; the $104M auction bands make any $1.0-2.9M bid a 1-year deal.</li><li>Projected auction prices are calibrated on one auction (2026, 62 players, no true stars), so treat them as a rough guide, especially for stars.</li></ul></div></div>';
       el.innerHTML = h;
     }
@@ -265,6 +266,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates.
   DP.NEWS = [
+    ['2026-12-11', 'Every number checked against its source', 'After each nightly update the site fetches Fantrax and the NHL again and compares them with what it shows: the standings, every roster, and every owned player\'s season totals (from his NHL game log, a separate NHL feed). The latest result is on Data & Updates.', 'data'],
     ['2026-11-21', 'Smaller upgrades', 'Player pages have jump buttons at the top (they run long on a phone). The Season Simulator opens instantly with the same odds as every other page. Aging Curves can count players who leave the NHL, which makes late-career declines steeper. Breakout Watch has a History column (how many of a young player\'s comps broke out). The Weekly Preview ends with a waiver-watch line. New My Page boxes: underused scorers, Market Check and History says.', 'player'],
     ['2026-11-21', 'History: seasons like his', 'Every player\'s page (goalies too) now lists the eight NHL seasons since 2016-17 most like his last one, at the same age, and what those players did over the next two seasons: how many broke out, how many fell off. A record of what happened to similar players, built from ten seasons of NHL data.', 'players'],
     ['2026-11-21', 'Aging curves: ten seasons and goalies', 'The Aging Curves now read ten NHL seasons instead of four (three times as many season pairs), and goalies have their own curves: save % peaks in the mid-20s and slips slowly, about nine saves per 1,000 shots by 33. Goalie pages show the age outlook too.', 'aging'],
@@ -336,12 +338,35 @@
     var c = document.getElementById('newscard'); if (c) c.parentNode.removeChild(c);
   });
 
+  // nightly source check (tools/qc_sources.js -> data/qc.js): tonight's numbers against Fantrax and the NHL, re-fetched
+  DP.loadQC = function (done) {
+    if (DP.qc) return done(DP.qc);
+    var s = document.createElement('script');
+    s.src = 'data/qc.js';
+    s.onload = function () { done(DP.qc || null); }; s.onerror = function () { done(null); };
+    document.head.appendChild(s);
+  };
+  DP.qcHtml = function (Q) {
+    var when = new Date(Q.at + ':00Z'), all = Q.checks.every(function (c) { return c.n && c.ok === c.n && !c.skip; });
+    var what = { standings: 'teams', rosters: 'rosters', nhl: 'owned players' };
+    var h = '<h2>' + (all ? '✅' : '⚠️') + ' Source check</h2><div class="hint">After every nightly build the numbers are fetched again from where they came from and compared' +
+      (isNaN(when) ? '' : ' (last check ' + esc(when.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })) + ' ET') +
+      (Q.built !== DP.meta.built ? ', on an earlier build' : '') + ').</div><ul class="list-plain small">';
+    h += Q.checks.map(function (c) {
+      var good = c.n && c.ok === c.n;
+      return '<li><span class="' + (good ? 'good' : 'bad') + '">' + (good ? '✓' : '✗') + '</span> <span><b>' + esc(c.label) + '</b>: ' + c.ok + ' of ' + c.n + ' ' + (what[c.k] || '') + ' match the ' + esc(c.src) +
+        (c.skip ? ' <span class="muted">(' + c.skip + ' couldn\'t be checked: source not reachable)</span>' : '') +
+        (c.bad.length ? '<br>' + c.bad.slice(0, 8).map(function (b) { return esc(b.who) + ': site ' + esc(b.site || '–') + ', source ' + esc(b.src || '–'); }).join('<br>') : '') + '</span></li>';
+    }).join('') + '</ul>';
+    return h + '<p class="small muted">NHL totals are checked against each player\'s NHL game log (a different NHL feed from the one the build reads). Fantrax standings and rosters are fetched again from the public Fantrax API.</p>';
+  };
   DP.pages.data = {
     title: 'Data & Updates',
     render: function (el) {
       var E = DP.E, ov = DP.overrideInfo;
       var h = '<div class="page-head"><h1>🗂️ Data & Updates</h1><p class="sub">Refresh the app during the season without waiting for a rebuild: drop new Fantrax CSV exports here. Changes stay in <b>this browser only</b> (for everyone, the commissioner runs the build; see below).</p></div>';
       h += '<div class="card" style="margin-bottom:14px"><h2>🆕 What\'s new</h2><ul class="small" style="margin:0;padding-left:18px">' + DP.newsHtml('') + '</ul></div>';
+      h += '<div class="card" style="margin-bottom:14px" id="qc-card" hidden></div>';
       if (ov) h += '<div class="callout warn">Using your uploaded data from ' + esc(ov.when) + ' (' + esc(ov.what.join(', ')) + '). <button class="btn sm" id="ov-reset">Reset to published data</button></div>';
       h += '<div class="card" style="margin-bottom:14px" id="fx-panel">' + (DP.live ? DP.live.panel() : '') + '<p class="small muted">Rosters, contracts, salaries, lineup slots, standings and future picks come straight from Fantrax: every night into the published data (a GitHub Action), and again live each time the app opens. The CSV upload below is only needed for projections and stats.</p></div>';
       h += '<div class="grid g2"><div class="card"><h2>1 · Drop Fantrax CSVs</h2><div class="hint">Fantrax → Players → (Skaters or Goalies) → export CSV. Choose what the file contains, then drop it. Rosters, contracts and salaries update from the Status/Contract/Salary columns.</div>' +
@@ -351,6 +376,7 @@
       h += '<div class="card"><h2>3 · Export</h2><p>Download the current model (projections, values, contracts) as CSV for spreadsheets.</p><button class="btn" id="exp-all">⬇ All players (values)</button> <button class="btn" id="exp-json">⬇ Raw data (JSON)</button></div>';
       h += '<div class="card"><h2>For the commissioner: full rebuild</h2><ol class="small"><li>Put new exports in <code>raw/2026-27/</code> (same file names), the contract sheet as <code>Contract Sheet 2026-27.xlsx</code>, trades in <code>raw/2026-27/league/</code>.</li><li>Run <code>UPDATE_DATA.bat</code> (Windows) or <code>python tools/build_data.py</code>. It fetches NHL data (cached in tools/cache), rebuilds <code>data/*.js</code> and writes <code>tools/build_report.txt</code> with the sanity checks.</li><li>Commit and push to <code>main</code>; GitHub Pages redeploys in about a minute.</li></ol><p class="small muted">Build: ' + esc(DP.meta.built) + ' · ' + E.P.length + ' players · engine init ' + E.initMs + ' ms.</p></div></div>';
       el.innerHTML = h;
+      DP.loadQC(function (Q) { var box = U.qs('#qc-card', el); if (box && Q) { box.innerHTML = DP.qcHtml(Q); box.hidden = false; } });
       var rs = U.qs('#ov-reset', el); if (rs) rs.addEventListener('click', function () { U.store.del(OV_KEY); location.reload(); });
       var drop = U.qs('#drop', el), file = U.qs('#up-file', el), logEl = U.qs('#up-log', el);
       drop.addEventListener('click', function () { file.click(); });

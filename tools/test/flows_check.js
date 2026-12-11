@@ -512,6 +512,11 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   const rs = await page.$('#ov-reset'); if (rs) { await rs.click(); await page.waitForTimeout(2500); }
   ok(await page.evaluate(() => !localStorage.getItem('dp_overrides_v1')), 'data: reset clears the override');
 
+  // ---- Source check card (data/qc.js) and how a mismatch reads
+  await go('data', 1500);
+  ok(await page.evaluate(() => !DP.qc || (!document.querySelector('#qc-card').hidden && /Source check/.test(document.querySelector('#qc-card').innerText) && DP.qc.checks.length === 3)), 'data: source check card');
+  ok(await page.evaluate(() => { const h = DP.qcHtml({ at: '2026-12-11T06:00', built: DP.meta.built, checks: [{ k: 'nhl', label: 'NHL stats', src: 'NHL game logs', n: 2, ok: 1, skip: 0, bad: [{ who: 'A Player', site: '1 GP', src: '2 GP' }] }] }); return /⚠️/.test(h) && /1 of 2 owned players/.test(h) && /A Player: site 1 GP, source 2 GP/.test(h); }), 'data: a source mismatch is listed');
+
   // ---- Phone: menu opens, a nav link navigates and closes it
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.route('https://www.fantrax.com/**', (r) => r.abort());
