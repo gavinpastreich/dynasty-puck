@@ -569,6 +569,13 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await pp.waitForTimeout(200);
   const d1 = await dash();
   ok(d1.mg === d1.mgAll && d1.tr === 14, 'phone: the dashboard\'s "Show all" buttons open the matchups and the table');
+  // news wires start at 20 headlines on a phone; long text columns keep rows short (the 2026 draft table was 15 screens)
+  await pp.goto(URL + 'radar?tab=news'); await pp.waitForTimeout(3000);
+  const nw = await pp.evaluate(() => { const li = [...document.querySelectorAll('#main li.newsitem')]; return [li.filter((e) => e.offsetHeight > 0).length, li.length]; });
+  ok(nw[1] <= 20 || nw[0] === 20, 'phone: the Radar news wire starts at 20 headlines (' + nw + ')');
+  await pp.goto(URL + 'draft?tab=nhl26'); await pp.waitForTimeout(3000);
+  const rh = await pp.evaluate(() => { const r = [...document.querySelectorAll('#main table.t tbody tr')].filter((e) => e.offsetHeight > 0); return r.length ? Math.round(r.reduce((a, e) => a + e.offsetHeight, 0) / r.length) : 0; });
+  ok(rh > 0 && rh < 200, 'phone: 2026 NHL Draft rows stay short (' + rh + ' px on average)');
   // player page on a phone: "Plays like" and "seasons like his" start at four rows; the contract options at the model's best
   const pid = await pp.evaluate(() => { const P = DP.E.P.filter((q) => q.gm && !q.G && q.sal26 && q.yDec && DP.E.nextDecision(q) && DP.E.nextDecision(q).pick && DP.E.nextDecision(q).opts.length > 3); return P.length ? P[0].id : null; });
   if (pid) {

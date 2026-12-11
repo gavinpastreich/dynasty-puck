@@ -225,7 +225,12 @@
       '<span class="small muted">' + list.length + ' headlines, last 45 days' + (R && R.newsAsOf ? ' · read ' + esc(day(R.newsAsOf.slice(0, 10))) : '') + '</span></div>';
     var days = {}, order = [];
     list.slice(0, 150).forEach(function (g) { if (!days[g.it.d]) { days[g.it.d] = []; order.push(g.it.d); } days[g.it.d].push(g); });
-    h += '<div class="card">' + (order.length ? order.map(function (d) { return '<h3 class="newsday">' + esc(new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })) + '</h3><ul class="list-plain">' + days[d].map(function (g) { return newsLi(g.it, g.rows); }).join('') + '</ul>'; }).join('') :
+    // on a phone the first 20 headlines (and their days), then "Show all"
+    var k = 0, NP = 20;
+    h += '<div class="card">' + (order.length ? order.map(function (d) {
+      var k0 = k, items = days[d].map(function (g) { return newsLi(g.it, g.rows).replace('<li class="newsitem', '<li class="newsitem' + ui.xm(k++, NP)); }).join('');
+      return '<h3 class="newsday' + ui.xm(k0, NP) + '">' + esc(new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })) + '</h3><ul class="list-plain' + ui.xm(k0, NP) + '">' + items + '</ul>';
+    }).join('') + ui.xmore(k, NP, 'headlines') :
       '<p class="muted">No headlines for this selection.</p>') + '</div>';
     if (R) h += '<details class="card" style="margin-top:14px"><summary><b>Sources</b> <span class="small muted">' + R.sources.filter(function (s) { return s.ok; }).length + ' of ' + R.sources.length + ' read on the last run</span></summary><p class="small muted">NHL.com stories are found by player id (league and team sites). Feed headlines are attached when the full name is in the headline, or in the summary under a headline about prospects, roster moves or injuries. Only the headline, source, date and link are kept; tags come from words in the headline. Nothing here feeds the ranking: the model reads games, not news.</p><ul class="small" style="columns:2;column-gap:24px;margin:0;padding-left:18px">' +
       R.sources.map(function (s) { return '<li>' + (s.ok ? '' : '<span class="bad">✕</span> ') + '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>' + (s.ok ? '' : ' <span class="faint">(not reachable)</span>') + '</li>'; }).join('') + '</ul></details>';

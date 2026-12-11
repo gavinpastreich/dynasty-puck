@@ -600,7 +600,7 @@
         rows: inv, sort: 'v', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { b: 1 }); } }, { k: 'n', l: 'Picks', cls: 'num' }, { k: 'r1', l: '1sts', cls: 'num' },
           { k: 'v', l: 'Total value', cls: 'num', v: function (r) { return r.v; }, f: function (r) { return U.fmt(r.v, 1); } },
-          { k: 'list', l: 'Picks owned', v: null, f: function (r) { return '<span class="small">' + r.list.map(function (p) { return esc(E.pickLabel(p)); }).join(', ') + '</span>'; } }]
+          { k: 'list', l: 'Picks owned', cls: 'cw-l', v: null, f: function (r) { return '<span class="small">' + r.list.map(function (p) { return esc(E.pickLabel(p)); }).join(', ') + '</span>'; } }]
       });
     }
   };
