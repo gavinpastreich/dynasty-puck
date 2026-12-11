@@ -687,7 +687,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   screens.
 - Long notes in table cells: `ui.clampTxt(html, cls)` shows three lines (`.tclamp`, a CSS line clamp). After the page
   paints, `clampCheck()` in app.js (run with focusScrollers) adds a "more" button (aria-expanded) after each one that is
-  cut off; it toggles `.open`. Rows behind "Show all" are checked when shown; print shows the whole note. Used on the 2026
+  cut off; it toggles `.open`. It re-runs after every change and resize (a note that only gets cut off when the screen
+  narrows gets its button then); rows behind "Show all" are checked when shown; print shows the whole note. Used on the 2026
   NHL Draft's scouting notes (desktop about 8.5 -> 6.9 screens, phone 5.6 -> 3.5; its Style column no longer wraps,
   so the table fits a desktop card) and the 2028 board's fantasy notes (its Profile column is `cw-l` now: tallest
   desktop row 131 -> 94 px). A scan of every table at 1360 and 390 px found no other rows over 120/150 px.

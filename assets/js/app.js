@@ -198,13 +198,13 @@
   // keyboard access to tables that scroll sideways (axe scrollable-region-focusable): a .tbl-wrap that overflows and has
   // nothing focusable inside gets tabindex=0, role=region and its card's heading as its name. Checked after the page has
   // painted (reading scrollWidth before would force an extra layout), again when content arrives late or the width changes
-  // ui.clampTxt notes: once painted, the ones the three-line clamp cuts off get a "more" button after them (a row hidden
+  // ui.clampTxt notes: once painted, the ones the three-line clamp cuts off get a "more" button after them. Re-run after
+  // every change and resize, so a note that only gets cut off when the screen narrows gets its button too (a row hidden
   // behind "Show all" has no height yet: it is checked when shown)
   function clampCheck() {
-    U.qsa('#main .tclamp:not([data-ck])').forEach(function (s) {
-      if (!s.offsetHeight) return;
-      s.setAttribute('data-ck', '1');
-      if (s.scrollHeight <= s.clientHeight + 1) return;
+    U.qsa('#main .tclamp:not(.open)').forEach(function (s) {
+      var nx = s.nextElementSibling;
+      if (!s.offsetHeight || (nx && nx.classList.contains('tcl-more')) || s.scrollHeight <= s.clientHeight + 1) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'tcl-more'; b.textContent = 'more'; b.setAttribute('aria-expanded', 'false');
       s.parentNode.insertBefore(b, s.nextSibling);
     });

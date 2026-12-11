@@ -133,6 +133,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await go('draft?tab=news', 1500);
   ok(await page.evaluate(() => document.querySelectorAll('#dc-body .newsitem').length > 0 || /No headlines/.test(document.querySelector('#dc-body').innerText)), 'draft: news wire lists headlines (or says there are none)');
   ok(await page.evaluate(() => { const li = [...document.querySelectorAll('#dc-body .newsitem')], v = li.filter((e) => e.offsetHeight > 0).length; return li.length <= 50 ? v === li.length : v === 50 && !!document.querySelector('#dc-body [data-xrows]'); }), 'draft: the news wire shows 50 headlines, then "Show all"');
+  await go('draft?tab=b2028', 2500); await page.setViewportSize({ width: 390, height: 900 }); await page.waitForTimeout(1200);
+  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#main .tclamp')].filter((s) => s.offsetHeight && s.scrollHeight > s.clientHeight + 1); return c.length > 0 && c.every((s) => s.nextElementSibling && s.nextElementSibling.classList.contains('tcl-more')); }), 'draft: notes cut off after the window narrows get their "more" button');
+  await page.setViewportSize({ width: 1360, height: 900 });
   if (await q('#dc-body [data-cls="2026"]')) { await page.click('#dc-body [data-cls="2026"]'); await page.waitForTimeout(900); ok(/cls=2026/.test(await page.evaluate(() => location.hash)), 'draft: news wire filters by class'); }
 
   // ---- Mock draft: queue, odds at my next pick, auto-pick by queue
