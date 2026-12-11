@@ -38,6 +38,10 @@ const routes = process.argv.slice(2).length ? process.argv.slice(2) : ['home', '
       // Offseason Planner's td.pc, stacking its season columns)
       const cells = await page.evaluate(() => { const o = {}; document.querySelectorAll('#main td, #main th, #main tr').forEach((e) => { const d = getComputedStyle(e).display, want = e.tagName === 'TR' ? 'table-row' : 'table-cell'; if (d !== want && d !== 'none') { const k = e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).trim().split(/\s+/).join('.') : '') + ' has display:' + d; o[k] = (o[k] || 0) + 1; } }); return Object.keys(o).map((k) => k + ' (x' + o[k] + ')'); });
       cells.forEach((c) => errs.push('layout: ' + c + ', not a table cell (a class-name clash?)'));
+      // internal links that lead nowhere: a page that doesn't exist, or a player or team that isn't in the data
+      const dead = await page.evaluate(() => { const o = {}; document.querySelectorAll('a[href^="#/"]').forEach((a) => { const h = a.getAttribute('href').slice(2), seg = h.split('?')[0].split('/'), id = seg[1] && decodeURIComponent(seg[1]);
+        if (seg[0] && (!DP.pages[seg[0]] || (seg[0] === 'player' && id && !DP.E.byId[id]) || (seg[0] === 'team' && id && !DP.E.rosters[id]))) o[h] = 1; }); return Object.keys(o).slice(0, 5); });
+      dead.forEach((h) => errs.push('link: #/' + h + ' leads nowhere'));
       const file = path.join(OUT, vp.n + '_' + r.replace(/[^a-z0-9]+/gi, '_') + '.png');
       await page.screenshot({ path: file, fullPage: false });
       const flag = errs.length || overflow > 2 ? '✗' : '✓';
