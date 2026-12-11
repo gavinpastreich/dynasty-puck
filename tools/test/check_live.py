@@ -1,0 +1,153 @@
+"""Checks for the live scoreboard's game-night loop (session() in tools/scoreboard.py): when it waits, when it stops,
+and that it starts the site's data refresh once after the night's last game (not before, not twice, and not from a
+run that saw no game in progress). Runs on a fake clock with made-up scoreboards, so no network. Exits non-zero on
+failure.
+    python tools/test/check_live.py
+"""
+import datetime as dt
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import scoreboard as SB  # noqa: E402
+
+n = fails = 0
+
+
+def ok(cond, msg):
+    global n, fails
+    n += 1
+    if not cond:
+        fails += 1
+        print("FAIL", msg)
+
+
+T0 = dt.datetime(2026, 12, 11, 3, 0, tzinfo=dt.timezone.utc)   # 10 PM Eastern
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1_000_000.0
+
+    def time(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += max(0, s)
+
+    def now(self):
+        return T0 + dt.timedelta(seconds=self.t - 1_000_000.0)
+
+
+def game(st, start_min=0):
+    return {"id": 1, "a": "EDM", "h": "CGY", "st": st, "start": (T0 + dt.timedelta(minutes=start_min)).isoformat().replace("+00:00", "Z")}
+
+
+def run(states, env=None, budget=5.3 * 3600, every=180):
+    """states: one entry per scoreboard pass, each (date, [game states]) or None for a failed pass; the last entry
+    repeats. Returns (dispatched workflows with the fake time of each, log lines, fake seconds elapsed)."""
+    clock, calls, lines, i = Clock(), [], [], [0]
+    saved = {k: os.environ.get(k) for k in ("DP_REFRESH_WORKFLOW", "DP_REFRESH_SETTLE")}
+    for k in saved:
+        os.environ.pop(k, None)
+    os.environ.update(env or {})
+
+    def fake_scoreboard(*a, **k):
+        st = states[min(i[0], len(states) - 1)]
+        i[0] += 1
+        if st is None:
+            raise RuntimeError("download failed")
+        date, games = st
+        return {"week": 12, "teams": {}, "live": {"date": date, "games": games}}
+
+    real = (SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, time.time, time.sleep)
+    SB._published = lambda: ({"weeks": [], "corModel": [1]}, {}, {})
+    SB.scoreboard = fake_scoreboard
+    SB.redispatch = lambda log=print, wf=None: calls.append((wf or "live-score.yml", clock.t - 1_000_000.0)) or True
+    SB.now_utc = clock.now
+    SB.next_puck_drop = lambda sc, now: next((dt.datetime.fromisoformat(g["start"].replace("Z", "+00:00")) for g in ((sc or {}).get("live") or {}).get("games") or [] if g["st"] == "pre"), None)
+    time.time, time.sleep = clock.time, clock.sleep
+    try:
+        SB.session(None, None, every=every, budget=budget, horizon=9 * 3600, log=lines.append)
+    finally:
+        SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, time.time, time.sleep = real
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    return calls, lines, clock.t - 1_000_000.0
+
+
+D = "2026-12-10"
+
+# 1. A normal night: a game in progress for a while, then final. The refresh starts once, 20 minutes after the final.
+calls, lines, el = run([(D, [game("live")])] * 3 + [(D, [game("final")])])
+refresh = [c for c in calls if c[0] == "refresh-data.yml"]
+ok(len(refresh) == 1, f"one refresh after the night ({calls})")
+ok(refresh and refresh[0][1] >= 3 * 180 + 20 * 60 - 1, f"the refresh waits 20 minutes after the final ({refresh})")
+ok(refresh and refresh[0][1] <= 3 * 180 + 20 * 60 + 5, f"... and not much longer ({refresh})")
+ok(not [c for c in calls if c[0] == "live-score.yml"], "no successor run when the night ended normally")
+ok(any("last game is over" in x for x in lines), "the log says the night is over")
+
+# 2. A run that starts after every game is final (the scheduler's late start): no refresh from this run.
+calls, lines, el = run([(D, [game("final"), game("final")])])
+ok(not calls, f"no refresh from a run that saw no game in progress ({calls})")
+
+# 3. Nothing on tonight at all.
+calls, lines, el = run([(D, [])])
+ok(not calls, "no refresh on a night without games")
+
+# 4. Before puck drop the run waits, then follows the game, then refreshes: still exactly once.
+calls, lines, el = run([(D, [game("pre", 60)]), (D, [game("pre", 60)]), (D, [game("live")]), (D, [game("live")]), (D, [game("final")])])
+ok([c[0] for c in calls if c[0] != "alerts.yml"] == ["refresh-data.yml"], f"waiting for puck drop, then one refresh ({calls})")
+ok([c[0] for c in calls if c[0] == "alerts.yml"] == ["alerts.yml"], f"... with the hourly nudge to the alerts job during the wait ({calls})")
+
+# 5. Two games, one final early: no refresh until the later one is final too.
+calls, lines, el = run([(D, [game("live"), game("live")]), (D, [game("final"), game("live")]), (D, [game("final"), game("live")]), (D, [game("final"), game("final")])])
+refresh = [c for c in calls if c[0] == "refresh-data.yml"]
+ok(len(refresh) == 1 and refresh[0][1] >= 3 * 180 + 20 * 60 - 1, f"refresh only after the last game ({refresh})")
+
+# 6. A failed pass right after the final does not lose the refresh.
+calls, lines, el = run([(D, [game("live")]), (D, [game("final")]), None, (D, [game("final")])])
+ok(len([c for c in calls if c[0] == "refresh-data.yml"]) == 1, f"a failed pass does not lose the refresh ({calls})")
+
+# 7. The game day rolls over (4 AM Eastern) while the late game was still live: the night counts as over.
+calls, lines, el = run([(D, [game("live")]), ("2026-12-11", [game("pre", 14 * 60)])])
+ok(len([c for c in calls if c[0] == "refresh-data.yml"]) == 1, f"rollover past a live game still refreshes ({calls})")
+
+# 8. The night is over but the run is nearly out of time: the refresh goes early rather than not at all.
+calls, lines, el = run([(D, [game("live")]), (D, [game("final")])], budget=180 + 300)
+ok([c[0] for c in calls] == ["refresh-data.yml"] and calls[0][1] <= 480, f"short on time: refresh early ({calls})")
+calls, lines, el = run([(D, [game("live")]), ("2026-12-11", [game("pre", 8 * 60)])], budget=180 + 300)
+ok([c[0] for c in calls] == ["refresh-data.yml", "live-score.yml"], f"out of time while waiting for tomorrow: refresh, then the successor ({calls})")
+
+# 9. Out of time while games are still on: only the successor (the night isn't over).
+calls, lines, el = run([(D, [game("live")])], budget=600)
+ok([c[0] for c in calls] == ["live-score.yml"], f"out of time mid-game: successor only ({calls})")
+
+# 10. Switched off, and a shorter settle time.
+calls, lines, el = run([(D, [game("live")]), (D, [game("final")])], env={"DP_REFRESH_WORKFLOW": ""})
+ok(not calls, f"DP_REFRESH_WORKFLOW='' turns it off ({calls})")
+calls, lines, el = run([(D, [game("live")]), (D, [game("final")])], env={"DP_REFRESH_SETTLE": "60"})
+refresh = [c for c in calls if c[0] == "refresh-data.yml"]
+ok(refresh and 180 + 60 - 1 <= refresh[0][1] <= 180 + 60 + 5, f"DP_REFRESH_SETTLE sets the wait ({refresh})")
+
+# 11. plan(): poll while live, wait before a puck drop, done when the next game is far off.
+real_npd = SB.next_puck_drop
+try:
+    SB.next_puck_drop = lambda sc, now: None
+    ok(SB.plan({"live": {"games": [game("live")]}}, T0) == ("poll", 0), "plan: poll while a game is on")
+    ok(SB.plan({"live": {"games": [game("final")]}}, T0) == ("done", 0), "plan: done with nothing left")
+    SB.next_puck_drop = lambda sc, now: now + dt.timedelta(hours=2)
+    w = SB.plan({"live": {"games": []}}, T0)
+    ok(w[0] == "wait" and abs(w[1] - (7200 - 240)) < 1, f"plan: wait until four minutes before puck drop ({w})")
+    SB.next_puck_drop = lambda sc, now: now + dt.timedelta(hours=12)
+    ok(SB.plan({"live": {"games": []}}, T0) == ("done", 0), "plan: done when the next game is beyond the horizon")
+finally:
+    SB.next_puck_drop = real_npd
+
+print(f"check_live: {n - fails}/{n} ok")
+sys.exit(1 if fails else 0)

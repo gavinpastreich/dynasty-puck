@@ -574,6 +574,19 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
     import time
     meta, by_fid, snap = _published()
     t0, cache, passes, pushes, beat = time.time(), {}, 0, 0, time.time()
+    # The site's own data refresh is scheduled too, so it can start many hours after the last game. When this run
+    # has watched games go final, it starts that refresh itself once the night is over (after `settle` seconds, while
+    # the scorers finish their corrections). One refresh per run, and none from a run that saw no game in progress.
+    refresh_wf = os.environ.get("DP_REFRESH_WORKFLOW", "refresh-data.yml")
+    settle = float(os.environ.get("DP_REFRESH_SETTLE", 20 * 60))
+    live_on, over_at, refreshed = None, None, not refresh_wf
+
+    def refresh(why):
+        nonlocal refreshed
+        refreshed = True
+        log(f"{why}: starting the site's data refresh.")
+        redispatch(log, refresh_wf)
+
     while True:
         now = now_utc()
         if time.time() - beat > 55 * 60:   # while this run is up, it is the clock GitHub's scheduler isn't: nudge the
@@ -597,6 +610,15 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
                         os.remove(out)   # so the next pass counts as a change and publishes again
                     except OSError:
                         pass
+        lv = (sc or {}).get("live") or {}
+        games = lv.get("games") or []
+        if any(g["st"] == "live" for g in games):
+            live_on, over_at = lv.get("date"), None
+        elif live_on and over_at is None and not refreshed and games and (lv.get("date") != live_on or all(g["st"] == "final" for g in games)):
+            over_at = time.time()   # every game of the night is final (or the NHL's game day has rolled over)
+            log(f"{now:%H:%M}Z the night's last game is over.")
+        if over_at is not None and not refreshed and time.time() - over_at >= settle:
+            refresh("Games final")
         try:
             what, wait = plan(sc, now, horizon)
         except Exception as e:
@@ -604,13 +626,20 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
             what, wait = "poll", 0
         left = budget - (time.time() - t0)
         if what == "done":
+            if over_at is not None and not refreshed:
+                time.sleep(max(0, min(settle - (time.time() - over_at), left - 30)))
+                refresh("Games final")
             log(f"No game on, and none starting within {horizon / 3600:.0f} hours ({passes} passes, {pushes} published).")
             return 0
         if left <= 60:
             log(f"Out of time for this run ({passes} passes, {pushes} published).")
+            if over_at is not None and not refreshed:
+                refresh("Games final")
             redispatch(log)
             return 0
         nap = every if what == "poll" else min(wait, 1800)   # long waits in half-hour steps, re-checking the schedule
+        if over_at is not None and not refreshed:
+            nap = min(nap, max(5, settle - (time.time() - over_at)))
         if what == "wait" and (passes == 1 or wait < 1900):
             log(f"{now:%H:%M}Z next puck drop in {wait / 60 + 4:.0f} min: waiting.")
         time.sleep(max(5, min(nap, left - 30)))

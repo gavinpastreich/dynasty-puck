@@ -689,3 +689,25 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - Cross-page consistency (same day): every team's record and playoff odds read the same on Team Hub, Standings, Season
   Sim and Playoff Picture (checked for all 14 in a browser); flows_check now checks Standings, Season Sim and Playoff
   Picture for every team on each run.
+
+## End-of-night data refresh (2026-12-11)
+- The scheduled data refresh was starting 6 to 17 hours late (Dec 8-11 it ran at 16:42, 21:55, 18:58, 00:52, 20:52 and
+  03:22 UTC on 05:17/10:17 timers), so a night's stats often reached the site the next afternoon, and the 03:22 run caught
+  games in progress. `session()` in tools/scoreboard.py now starts refresh-data.yml itself (workflow_dispatch with the
+  job token, like its successor runs) `DP_REFRESH_SETTLE` seconds (default 1200) after every game of the night is
+  final, or after the NHL game day rolls over (4 AM Eastern) past a game it saw live. Only a run that saw a game in
+  progress does it, once per run; a run short on time sends it early rather than not at all. `DP_REFRESH_WORKFLOW=''`
+  turns it off. No loop: the refresh nudges the live job when it ends, but that run sees no game in progress.
+- tools/research/fetch_web.py retries a refused (403/429), timed-out or 5xx request once after 8 s: Daily Faceoff
+  turned away the first request of the Dec 11 08:28 run, so the depth charts and injuries were skipped that night
+  (they came through on the next run). Not yet seen in a run that fails; going by the SB Nation feeds below, a block
+  on the whole runner wouldn't clear in 8 s, but a one-off refusal would.
+- The 14 SB Nation team blogs in tools/research/feeds.json are refused (HTTP 403) on most nightly runs: Dec 8-11 the
+  same run either reads all 14 or none (36/50 sources reachable on 5 of 6 runs; 49/50 on the 08:28 run). Trying them
+  again one at a time after a pause recovered none (tested in the real job, Dec 11 08:37), so it depends on which
+  runner GitHub hands out, and the scraper was left as it was. The Prospect Radar lists them as unreachable those
+  nights; the other 36 sources carry the headlines.
+- tools/test/check_live.py (21 checks, fake clock, no network) covers the loop: one refresh 20 min after the final,
+  none from a late-starting run or a night without games, none before the last of two games ends, a failed pass,
+  the 4 AM rollover, out of time while waiting (refresh, then successor), out of time mid-game (successor only), the
+  two environment switches, and plan(). It runs in the nightly sanity checks.
