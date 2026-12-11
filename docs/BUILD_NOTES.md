@@ -639,8 +639,11 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   Market Movers risers/fallers, Prospect Radar's stock-watch cards (5; headlines 4) and Ice Time's lists (5). Rules &
   Methods is three views (`rulesView`: League rules / How the numbers are made / Data sources; `?find=` opens the
   methods). League Feed starts at 25 items on a phone, Trade History at 3 trades, Start Here 3 pages per step (all of
-  step 1), a player's "Plays like" 4 rows. Tallest pages at phone width after this: player pages ~7.7 screens, Record
-  Book 6.8 (the worst before was Draft Center, 9.7). `clampIntro` now decides by character count (0.52 x the window
+  step 1), a player's "Plays like" and "seasons like his" 4 rows (the per-game cell drops "per game"; the header says
+  it), the contract-decision options the model's pick plus the best three by surplus, Scorecard's biggest upsets 4 and
+  its Every call table 14 rows a page. Record Book has a fourth view, Single days (`records?view=days`); the My Page
+  widgets link to the view they summarize (`?view=runs`, `?view=teams`). Tallest pages at phone width after this:
+  player pages ~7-8 screens, the Record Book 4.9 (the worst before was Draft Center, 9.7). `clampIntro` now decides by character count (0.52 x the window
   width, about four lines) instead of reading `scrollHeight`, which forced a layout of each new page before its first
   paint. Source check card on Data & Updates (see "Source check" below).
 

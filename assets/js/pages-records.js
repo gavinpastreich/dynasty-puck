@@ -146,7 +146,7 @@
       if (!R.weeks.length) { el.innerHTML = h + '<div class="callout">Records start after week 1.</div>'; return; }
       var fmtV = function (c, v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : c === 10 ? U.fmt(v, 0) : U.fmt(v, 0); };
       var wk = function (n) { return '<a href="' + U.hash('weekly', null, { w: n }) + '">week ' + n + '</a>'; };
-      var V = ui.views([['teams', 'Team records'], ['runs', 'Streaks'], ['players', 'Players & lineups']], hsh && hsh.q.view, 'recView', 'Record Book views');
+      var V = ui.views([['teams', 'Team weeks'], ['days', 'Single days'], ['runs', 'Streaks'], ['players', 'Players & lineups']], hsh && hsh.q.view, 'recView', 'Record Book views');
       h += V.html;
       h += '<div class="card" data-tv="teams"><h2>🏆 Best single week, by category</h2><div class="hint">The best team week in each category (goalie categories only from weeks that met the ' + (E.RULES.goalieMinGP || 2) + '-GP minimum), next to the average team week.</div><div class="recgrid">' +
         R.cats.map(function (x) {
@@ -180,7 +180,7 @@
         '<div><h3 class="small">Longest this season</h3><ul class="list-plain">' + CS.best.slice(0, 8).map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="small" style="margin-left:auto"><b>' + cl(x.c) + '</b> <b class="num good">' + x.n + '</b> <span class="faint">wk ' + x.from + '–' + x.to + '</span></span></li>'; }).join('') + '</ul></div></div></div>';
       h += '<div class="card" style="margin-top:14px" data-tv="players"><h2>🏆 MVP race</h2><div class="hint">The most category impact from locked starters this season: each week\'s line measured against how spread out the 14 teams were in each category that week, summed over the weeks he started (see Rules & Methods).</div><div id="rb-mvp"><p class="small muted">Loading the weekly lines…</p></div></div>';
       h += '<div class="card" style="margin-top:14px" data-tv="players"><h2>🪑 Biggest lineup regrets</h2><div class="hint">The one swap that would have changed a week most: a bench player (or a minor-leaguer who played NHL games that week) in place of a starter at the same position, the week re-scored like the standings.</div><div id="rb-regret"><p class="small muted">Loading the weekly lines…</p></div></div>';
-      h += '<div class="card" style="margin-top:14px" data-tv="teams"><h2>📅 Best single days</h2><div class="hint">The best one-day team total in each counting category (one NHL game day, the locked starters), next to the average team day.</div><div id="rb-days"><p class="small muted">Loading the days…</p></div></div>';
+      h += '<div class="card" data-tv="days"><h2>📅 Best single days</h2><div class="hint">The best one-day team total in each counting category (one NHL game day, the locked starters), next to the average team day.</div><div id="rb-days"><p class="small muted">Loading the days…</p></div></div>';
       el.innerHTML = h;
       V.wire(el);
       DP.loadWeeks(R.weeks.map(function (w) { return w.n; }), function (details) {

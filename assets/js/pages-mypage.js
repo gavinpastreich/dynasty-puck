@@ -136,7 +136,7 @@
         return li((aw ? '<b>' : '') + U.teamChip(g.a, { link: 1 }) + (aw ? '</b>' : '') + ' <span class="num">' + g.sa.W + '-' + g.sa.L + (g.sa.T ? '-' + g.sa.T : '') + '</span> ' + (bw ? '<b>' : '') + U.teamChip(g.b, { link: 1 }) + (bw ? '</b>' : ''), undefined, (g.a === DP.state.team || g.b === DP.state.team) ? 'mine' : '');
       }));
     } });
-  reg('streaks', { name: 'Category streaks', ic: '🧩', cat: 'league', team: 1, ns: [5, 8, 12], n: 6, desc: 'Category win and loss runs still going (3+ weeks). Set "Everyone" for the whole league.', anyTeam: 1, link: function () { return '#/records'; },
+  reg('streaks', { name: 'Category streaks', ic: '🧩', cat: 'league', team: 1, ns: [5, 8, 12], n: 6, desc: 'Category win and loss runs still going (3+ weeks). Set "Everyone" for the whole league.', anyTeam: 1, link: function () { return '#/records?view=runs'; },
     render: function (box, o, t) {
       var E = E0(), S = DP.catStreaks ? DP.catStreaks().cur.filter(function (x) { return x.n >= 3 && (o.team === '*' || x.t === t); }) : [];
       box.innerHTML = list(S.slice(0, o.n || 6).map(function (x) { return li((o.team === '*' ? U.teamChip(x.t, { link: 1 }) + ' ' : '') + (x.k === 'W' ? '<span class="good">won</span> ' : '<span class="bad">lost</span> ') + '<b>' + esc(E.CATS[x.c].l) + '</b>', x.n + ' weeks running'); }), 'No runs of 3+ weeks.');
@@ -150,7 +150,7 @@
         box.innerHTML = list(G.rows.slice(0, o.n || 8).map(function (r) { return li('<span class="num faint mw-rk">' + r.rank + '</span>' + U.teamChip(r.t, { link: 1 }), DP.gradeChip(r.overall) + ' ' + DP.GRADE_KEYS.map(function (k) { return r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '<span class="gr gr-none">–</span>'; }).join(''), mine(r.t)); }));
       }); });
     } });
-  reg('closest', { name: 'Closest calls', ic: '🤏', cat: 'league', ns: [3, 5, 8], n: 3, desc: 'Last week\'s categories won by the smallest margins.', link: function () { return '#/records'; },
+  reg('closest', { name: 'Closest calls', ic: '🤏', cat: 'league', ns: [3, 5, 8], n: 3, desc: 'Last week\'s categories won by the smallest margins.', link: function () { return '#/records?view=teams'; },
     render: function (box, o) { var lw = lastWeek(); box.innerHTML = lw && DP.closeCalls ? list(DP.closeCalls(lw).slice(0, o.n || 3).map(function (x) { return '<li class="small">' + DP.closeTxt(x) + '</li>'; })) : '<p class="small muted">After week 1.</p>'; } });
 
   // ------------------------------------------------------------ players

@@ -535,6 +535,18 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   if (await pp.$('.card .xm [data-xrows]')) { await pp.tap('.card .xm [data-xrows]'); await pp.waitForTimeout(200); }
   const v1 = await vis();
   ok(v1[0] === await pp.evaluate(() => document.querySelector('.fmlist').children.length) && v1.slice(1).every((n, i) => n === v0[i + 1]), 'phone: "Show all" opens one list');
+  // player page on a phone: "Plays like" and "seasons like his" start at four rows; the contract options at the model's best
+  const pid = await pp.evaluate(() => { const P = DP.E.P.filter((q) => q.gm && !q.G && q.sal26 && q.yDec && DP.E.nextDecision(q) && DP.E.nextDecision(q).pick && DP.E.nextDecision(q).opts.length > 3); return P.length ? P[0].id : null; });
+  if (pid) {
+    await pp.goto(URL + 'player/' + pid); await pp.waitForTimeout(3500);
+    const rows = () => pp.evaluate(() => [...document.querySelectorAll('#main .card')].filter((c) => /Plays like|seasons like his|Next contract decision/.test((c.querySelector('h2,h3') || {}).textContent || '')).map((c) => [c.querySelectorAll('tbody tr').length, [...c.querySelectorAll('tbody tr')].filter((t) => t.offsetHeight > 0).length]));
+    const r0 = await rows();
+    ok(r0.length >= 2 && r0.every((x) => x[0] <= 4 || x[1] <= 4), 'phone: player page tables start short (' + JSON.stringify(r0) + ')');
+    const btn = await pp.$('#main .card .xm [data-xrows]');
+    if (btn) { await btn.tap(); await pp.waitForTimeout(200); }
+    const r1 = await rows();
+    ok(!!btn && r1.some((x, i) => x[1] === x[0] && r0[i][1] < x[0]), 'phone: a player-page "Show all" opens its table');
+  }
   await pp.goto(URL + 'rules?view=methods'); await pp.waitForTimeout(1200);
   ok(await pp.evaluate(() => document.querySelector('[data-tv="methods"]').offsetHeight > 0 && document.querySelector('[data-tv="rules"]').offsetHeight === 0 && document.querySelectorAll('details.msec').length > 50), 'rules: the methods view');
   await pp.goto(URL + 'rules?find=aging'); await pp.waitForTimeout(1200);

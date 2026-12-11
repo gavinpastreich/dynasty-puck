@@ -285,9 +285,9 @@
   };
   function similarCard(p, el) {
     var L = DP.similarPlayers(p, 8); if (!L.length) return;
-    var me = DP.state.team, prof = function (q) {
+    var me = DP.state.team, prof = function (q, cell) {
       var r = q.r;
-      return q.G ? U.rate(r.sv) + ' SV% · ' + U.fmt(r.gaa, 2) + ' GAA · ' + U.fmt(r.w, 2) + ' W/GP' : U.fmt(r.G + r.A, 2) + ' P · ' + U.fmt(r.SOG, 1) + ' SOG · ' + U.fmt(r.Hit + r.Blk, 1) + ' Hit+Blk per game';
+      return q.G ? U.rate(r.sv) + ' SV% · ' + U.fmt(r.gaa, 2) + ' GAA · ' + U.fmt(r.w, 2) + ' W/GP' : U.fmt(r.G + r.A, 2) + ' P · ' + U.fmt(r.SOG, 1) + ' SOG · ' + U.fmt(r.Hit + r.Blk, 1) + ' Hit+Blk' + (cell ? '' : ' per game');
     };
     var cost = function (q) { return q.ct === 'MNR' ? 'MNR $0' : q.sal26 ? esc(q.ct || '') + ' ' + U.m(q.sal26, 1) : q.gm ? esc(q.ct || '') : 'FA'; };
     var card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
@@ -295,7 +295,7 @@
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Owner</th><th>Per game</th><th>Match</th><th class="num">Value</th><th>Contract</th></tr></thead><tbody>' +
       L.map(function (x, i) {
         var q = x.p, cheaper = (p.sal26 || 0) - (q.sal26 || 0);
-        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + ui.xm(i, 4) + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small">' + esc(prof(q)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
+        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + ui.xm(i, 4) + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small">' + esc(prof(q, 1)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' + ui.xmore(L.length, 4);
     el.appendChild(card);
   }
