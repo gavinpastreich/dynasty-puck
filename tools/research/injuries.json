@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10",
+ "updated": "2026-12-11",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages (training-camp lines). Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -118,18 +118,6 @@
    "ret": "Months",
    "detail": "Ostlund (undisclosed) is expected to miss at least a month.",
    "date": "2026-11-28",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Tyson Kozak",
-   "team": "BUF",
-   "status": "OUT",
-   "injury": "undisclosed",
-   "ret": "",
-   "detail": "Kozak (undisclosed) is an option vs. Edmonton on Thursday.",
-   "date": "2026-12-10",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -639,25 +627,13 @@
    "holdout": false
   },
   {
-   "name": "Mavrik Bourque",
-   "team": "NSH",
-   "status": "DTD",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Bourque (upper-body) will be a game-time decision in Vancouver on Thursday.",
-   "date": "2026-12-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Nino Niederreiter",
    "team": "NSH",
    "status": "DTD",
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-10",
+   "date": "2026-12-11",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "holdout": false
@@ -668,8 +644,8 @@
    "status": "Game-time decision",
    "injury": "personal",
    "ret": "",
-   "detail": "Pelech (personal) is hopeful to play vs. Calgary on Thursday.",
-   "date": "2026-12-09",
+   "detail": "Pelech (personal) will play vs. Calgary on Thursday.",
+   "date": "2026-12-10",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "holdout": false
@@ -903,25 +879,13 @@
    "holdout": false
   },
   {
-   "name": "Nicholas Robertson",
-   "team": "PIT",
-   "status": "IR",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Robertson (lower-body) has been activated from IR.",
-   "date": "2026-12-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Ryan Graves",
    "team": "PIT",
    "status": "IR",
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-09",
+   "date": "2026-12-10",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -1179,18 +1143,6 @@
    "holdout": false
   },
   {
-   "name": "John Marino",
-   "team": "UTA",
-   "status": "IR",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Marino (upper-body) returned to practice in a full contact jersey on Saturday.",
-   "date": "2026-12-05",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Michael Carcone",
    "team": "UTA",
    "status": "OUT",
@@ -1209,31 +1161,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-09",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Nate Schmidt",
-   "team": "UTA",
-   "status": "IR",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Schmidt (upper-body) is expected to return vs. St. Louis on Thursday.",
-   "date": "2026-12-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Nick Schmaltz",
-   "team": "UTA",
-   "status": "DTD",
-   "injury": "lower-body",
-   "ret": "Months",
-   "detail": "Schmaltz (lower-body) will be a game-time decision vs. St. Louis on Thursday.",
-   "date": "2026-12-10",
+   "date": "2026-12-11",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
    "holdout": false
