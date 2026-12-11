@@ -2,7 +2,7 @@
 //   PW_PATH=... node tools/test/flows_check.js
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
 const URL = 'file://' + path.join(ROOT, 'index.html') + '#/';
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
@@ -493,7 +493,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
 
   // ---- Data page: upload a real Fantrax export, then reset
   await go('data', 1200);
-  await page.setInputFiles('#up-file', path.join(ROOT, 'raw', '2026-27', 'Fantrax-Players-Dynasty Puck_Skaters_Projected2627.csv'));
+  await page.setInputFiles('#up-file', path.join(__dirname, '..', '..', 'raw', '2026-27', 'Fantrax-Players-Dynasty Puck_Skaters_Projected2627.csv'));
   await page.waitForTimeout(2500);
   const log = await page.evaluate(() => document.querySelector('#up-log').innerText);
   ok(/✓/.test(log), 'data: projections CSV accepted (' + log.trim().slice(0, 80) + ')');
