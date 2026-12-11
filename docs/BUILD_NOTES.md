@@ -741,5 +741,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - From Dec 2 to Dec 11 the Roster planner's season columns stacked on top of each other (rows up to 227 px on
   desktop): its cells were `td.pc`, and the player-chip rule `.pc { display: inline-flex }` (ui.js `ui.plink`) also
   matched them, so they stopped being table cells. The cells are now `td.yc`. A scan of all 125 routes at 1360 and
-  390 px found no other `td`/`th`/`tr` with a non-table display. flows_check checks the planner's cells. Keep short
+  390 px found no other `td`/`th`/`tr` with a non-table display. flows_check checks the planner's cells, and
+  browser_check now flags any table cell or row whose display isn't table-cell/table-row on every route (it flags the
+  old planner code, not the fixed one). Keep short
   class names off table cells, or scope them (`table.x td.y`) and check `.y` isn't a global rule.
