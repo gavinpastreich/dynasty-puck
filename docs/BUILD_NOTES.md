@@ -682,6 +682,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - Fewer tabs: Models had six tabs and three of them were one tool (Season Sim, Scenario Builder, Title Path all run
   the same simulator), so they share the Season Sim tab with sub-tabs (6 -> 4 tabs). Players: Compare sits under
   All players (Players | Compare), 7 -> 6 tabs. HUBS in app.js; the menu still lists every page.
+- Draft Center, The class: no Central Scouting column until its first 2027 list is out (it said "Jan" on every row;
+  the intro already says when it comes). The other columns get the room: rows 92 -> 72 px on desktop, 6.4 -> 5.7
+  screens.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:

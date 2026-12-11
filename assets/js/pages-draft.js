@@ -160,6 +160,7 @@
         { k: 'proj', l: 'League pick', cls: 'num', title: 'Where he goes in 300 simulated 2027 league drafts (Mock Draft model): median pick, and the share of mocks he is taken in round 1', v: function (x) { var p = proj.by['c:' + x.k]; return p && p.med ? p.med : 99; }, f: function (x) { var p = proj.by['c:' + x.k]; return p && p.med ? '<span class="nw">' + DP.pickLabel(p.med) + '</span> <span class="faint small">' + U.pct(p.r1) + ' R1</span>' : '<span class="faint small">' + (x.gm ? 'owned' : 'undrafted') + '</span>'; }, csv: function (x) { var p = proj.by['c:' + x.k]; return p && p.med ? p.med : ''; } },
         { k: 'prof', l: 'Profile', cls: 'cw-m', v: function (x) { return x.b ? x.b.ceiling || '' : ''; }, f: function (x) { return x.b && x.b.ceiling && x.b.ceiling !== 'TBD' ? '<span class="small">' + esc(x.b.style || '') + '<br><span class="faint">Ceiling: ' + esc(x.b.ceiling) + '</span></span>' : '<span class="faint small">–</span>'; } },
         { k: 'news', l: '📰', cls: 'num', title: 'Headlines in the last 45 days', v: function (x) { return x.news.length; }, f: function (x) { return x.news.length ? '<a href="' + reportHref(x.k) + '">' + x.news.length + '</a>' : ''; } }]
+        .filter(function (c) { return cssN || c.k !== 'css'; }) // no Central Scouting column until its first list is out
     });
   }
 
