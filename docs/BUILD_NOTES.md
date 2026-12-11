@@ -600,8 +600,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - `DP.STAGING` (util.js) is true under `/staging/`: `U.store` writes `dps_` keys and falls back to reading the live
   `dp_` ones; app.js shows `.staging-bar` and skips the service worker; sw.js ignores `/staging/` requests.
 - `BUNDLE` in assemble_site.sh (none | staging | all, default staging): the preview loads the ~70 app scripts as one
-  terser-minified `assets/app.min.js?v=<hash>` (one request instead of seventy). Before `all`, sw.js's precache list
-  needs the bundle too. The browser suites take `DP_ROOT=<built site>` to test it.
+  terser-minified `assets/app.min.js?v=<hash>` (one request instead of seventy). sw.js caches network-first at
+  runtime, so `all` needs nothing else; its `prune()` keeps only the newest copy of a `?v=` file so the offline copy
+  doesn't grow with every release. The browser suites take `DP_ROOT=<built site>` to test the bundle.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:
