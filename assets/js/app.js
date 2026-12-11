@@ -157,6 +157,17 @@
       });
     } else if (back && want === 0) window.scrollTo(0, 0);
   }
+  // phones: a long page intro shows its first three lines; "More" opens the rest (the page's content comes first)
+  function clampIntro(main) {
+    if (window.innerWidth > 700) return;
+    var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
+    var lh = parseFloat(getComputedStyle(sub).lineHeight) || 20;
+    if (sub.scrollHeight < lh * 4.2) return;
+    sub.classList.add('clamp');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More about this page ▾'; b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less ▴' : 'More about this page ▾'; b.setAttribute('aria-expanded', open); });
+    sub.parentNode.insertBefore(b, sub.nextSibling);
+  }
   function render() {
     var h = U.parseHash(), page = DP.pages[h.route] || DP.pages.home;
     var route = DP.pages[h.route] ? h.route : 'home';
@@ -179,6 +190,7 @@
     }
     if (current !== route) window.scrollTo(0, 0);
     current = route;
+    clampIntro(main);
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
   }
   DP.render = render;

@@ -619,3 +619,6 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - Phones (<= 700px): `ui.table` shows at most 25 rows to start (`PS` in ui.js; 60 on wider screens unless the
   table sets `page`), with Show more / Show all. The Live Scoreboard shows your matchup in full and the others as
   their score line (`.lv-card`, `.lv-body`, toggle `[data-lvtg]`). Tab rows scroll the current tab into view.
+- Phones: a page intro (`.page-head .sub`) longer than about four lines is clamped to three (`clampIntro` in app.js,
+  `.sub.clamp`), with a "More about this page" button that opens the rest.
+- View switches (`.seg.tviews`) are outlined pills, unlike option toggles (`.seg`) and the page tabs above them.

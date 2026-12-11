@@ -893,3 +893,6 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
   .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }
   .lv-card:not(.mine-card):not(.lv-open) { padding-bottom: 10px; }
 }
+/* phones: long page intros clamp to three lines (app.js clampIntro) */
+.page-head .sub.clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.page-head .sub-more { border: 0; background: none; padding: 2px 0; color: var(--link); font-size: .82rem; cursor: pointer; flex-basis: 100%; text-align: left; }
