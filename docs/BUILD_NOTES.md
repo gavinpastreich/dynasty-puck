@@ -674,6 +674,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   only; `.lv-fold` on the box around the cards), finished weeks included, and "Open all matchups" in the controls
   opens or folds them all. Desktop 6.1 -> 2.1 screens (a finished week 5.4 -> 1.8; on a phone 6.5 -> 2.4). With no
   team picked, desktop still shows every matchup open. flows_check checks the fold and Open all.
+- Prospects & MNR, Team pipelines: each team's top three on a phone (five on desktop; the card's "All N" link has
+  the rest). 6.5 -> 4.8 phone screens.
 
 ## Source check (2026-12-11)
 - `tools/qc_sources.js` (nightly, after presim) re-fetches the sources and compares them with tonight's data:
