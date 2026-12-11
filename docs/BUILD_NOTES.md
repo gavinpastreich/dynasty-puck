@@ -737,6 +737,16 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   the 4 AM rollover, out of time while waiting (refresh, then successor), out of time mid-game (successor only), the
   two environment switches, and plan(). It runs in the nightly sanity checks.
 
+## live.waitHours 14 -> 20 (2026-12-11)
+- A night's last final is around 05:00-05:30 UTC and the next first puck drop around 23:00-00:00 UTC, 17-19 hours
+  later, so with 14 the run that followed the night (and started the data refresh) left, and the next evening depended
+  on one of GitHub's timers firing in the afternoon. Dec 8-10 they did (16:46, 18:18, 20:56 UTC), but the scheduled
+  live-score runs alone came 17 hours apart on Dec 10-11 (07:44 -> 00:45, after that night's first games had started).
+  At 20 the session keeps watch through the day (30-minute naps, a successor every 5.3 hours, free on a public
+  repository) and still leaves on days with no game within 20 hours (breaks, the offseason), when the scheduler takes
+  over again. The alerts heartbeat now runs about hourly all day in season, which the alerts windows were built for.
+  No code change: `session()` already handles long waits (check_live covers "out of time while waiting for tomorrow").
+
 ## Offseason Planner columns (2026-12-11)
 - From Dec 2 to Dec 11 the Roster planner's season columns stacked on top of each other (rows up to 227 px on
   desktop): its cells were `td.pc`, and the player-chip rule `.pc { display: inline-flex }` (ui.js `ui.plink`) also

@@ -5,8 +5,9 @@ name: Live scoreboard
 #
 # GitHub's scheduler starts this repository's timed jobs hours apart (an "hourly" job really runs every 3-7 hours),
 # so one run covers a whole game night instead of counting on the next one: it waits for the next puck drop (up to
-# live.waitHours), re-scores every few minutes while games are on, and stops when the night is over. A run that
-# reaches GitHub's time limit starts its successor. The nightly refresh and the alerts job also give it a nudge.
+# live.waitHours, 20: enough to stay from one night's last final to the next night's first game), re-scores every few
+# minutes while games are on, and stops when no game is within reach. A run that reaches GitHub's time limit starts
+# its successor. The nightly refresh and the alerts job also give it a nudge.
 # When a run has followed games to the end of the night, it starts the site's data refresh (refresh-data.yml) 20
 # minutes after the last final, so the night's stats reach every page without waiting for that job's late timer.
 # Runs on GitHub's servers (free for a public repository); uses no Claude usage.
