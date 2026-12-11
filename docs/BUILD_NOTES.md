@@ -647,10 +647,14 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   progress does it, once per run; a run short on time sends it early rather than not at all. `DP_REFRESH_WORKFLOW=''`
   turns it off. No loop: the refresh nudges the live job when it ends, but that run sees no game in progress.
 - tools/research/fetch_web.py retries a refused (403/429), timed-out or 5xx request once after 8 s: Daily Faceoff
-  turned away the first request of the Dec 11 08:28 run, so the depth charts and injuries were skipped that night.
-- tools/research/scrape_news.py tries refused feeds again one at a time (5 s pause, then 1.5 s apart) after the parallel
-  pass: the 14 SB Nation team blogs share a host that refused all of them on 5 of the 6 runs Dec 8-11 (36/50 sources
-  reachable). The log line says how many came back on the second try.
+  turned away the first request of the Dec 11 08:28 run, so the depth charts and injuries were skipped that night
+  (they came through on the next run). Not yet seen in a run that fails; going by the SB Nation feeds below, a block
+  on the whole runner wouldn't clear in 8 s, but a one-off refusal would.
+- The 14 SB Nation team blogs in tools/research/feeds.json are refused (HTTP 403) on most nightly runs: Dec 8-11 the
+  same run either reads all 14 or none (36/50 sources reachable on 5 of 6 runs; 49/50 on the 08:28 run). Trying them
+  again one at a time after a pause recovered none (tested in the real job, Dec 11 08:37), so it depends on which
+  runner GitHub hands out, and the scraper was left as it was. The Prospect Radar lists them as unreachable those
+  nights; the other 36 sources carry the headlines.
 - tools/test/check_live.py (21 checks, fake clock, no network) covers the loop: one refresh 20 min after the final,
   none from a late-starting run or a night without games, none before the last of two games ends, a failed pass,
   the 4 AM rollover, out of time while waiting (refresh, then successor), out of time mid-game (successor only), the
