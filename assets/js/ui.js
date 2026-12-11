@@ -60,6 +60,9 @@
   // button (desktop always shows the whole list; app.js opens the card around the button)
   ui.xm = function (i, n) { return i >= n ? ' xrowm' : ''; };
   ui.xmore = function (total, n, what) { return total > n ? '<div class="tbl-more xm"><button class="btn sm" data-xrows>Show all ' + total + (what ? ' ' + what : '') + '</button></div>' : ''; };
+  // the same with a longer list on desktop too: the first nPhone items on a phone, the first nAll everywhere else
+  ui.xm2 = function (i, nPhone, nAll) { return i >= nAll ? ' xrow' : ui.xm(i, nPhone); };
+  ui.xmore2 = function (total, nPhone, nAll, what) { return total > nAll ? '<div class="tbl-more"><button class="btn sm" data-xrows>Show all ' + total + (what ? ' ' + what : '') + '</button></div>' : ui.xmore(total, nPhone, what); };
   ui.views = function (views, q, store, label) {
     var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
     var cur = has(q) ? q : U.store.get(store, views[0][0]);

@@ -662,7 +662,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   power table at its top six plus your team (`rowCls` hides by row position, so a re-sort keeps the top six of the new
   order). The phone dashboard went from 5.7 screens to 5.0; desktop is unchanged. flows_check checks both. The two
   news wires (Prospect Radar, Draft Center) start at 20 headlines on a phone (18.2 and 14.8 screens before, 3.5 and
-  3.3 after). Text columns in sideways-scrolling tables get a minimum width (`td.cw-m` 150 px, `td.cw-l` 260 px in
+  3.3 after) and 50 on desktop (10.5 and 8.2 screens before, about 4 after): `ui.xm2(i, nPhone, nAll)` /
+  `ui.xmore2(total, nPhone, nAll, what)` mark items past nAll `.xrow` (hidden at every width) and the ones between
+  `.xrowm`, with one button that shows only where something is hidden. Text columns in sideways-scrolling tables get a minimum width (`td.cw-m` 150 px, `td.cw-l` 260 px in
   app.css) so their rows stay a few lines tall: the 2026 NHL Draft tab averaged 472 px a row on a phone (15 screens,
   now 5.6), the 2028 board 158 px (now 4.4 screens), the Injuries depth notes 232 px and Draft Picks 214 px (both
   about 3 screens now), and the same on the Offseason Planner's league tab (8.8 -> 6.1), the Pickup Planner's free
