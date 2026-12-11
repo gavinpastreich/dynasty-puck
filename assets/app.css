@@ -901,6 +901,10 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 .lv-fold .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
 .lv-fold .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }
 .lv-fold .lv-card:not(.mine-card):not(.lv-open) { padding-bottom: 10px; }
+@media (min-width: 901px) {   /* folded matchups two to a row; your matchup, opened ones and notes take the full width */
+  .lv-fold { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
+  .lv-fold > :not(.lv-card), .lv-fold > .lv-card.mine-card, .lv-fold > .lv-card.lv-open { grid-column: 1 / -1; }
+}
 @media (max-width: 700px) {
   .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
   .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }

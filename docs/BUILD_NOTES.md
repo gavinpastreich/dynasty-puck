@@ -673,7 +673,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
 - Live Scoreboard: with a team picked, the other matchups start as their score line on every screen size (was phones
   only; `.lv-fold` on the box around the cards), finished weeks included, and "Open all matchups" in the controls
   opens or folds them all. Desktop 6.1 -> 2.1 screens (a finished week 5.4 -> 1.8; on a phone 6.5 -> 2.4). With no
-  team picked, desktop still shows every matchup open. flows_check checks the fold and Open all.
+  team picked, desktop still shows every matchup open. flows_check checks the fold and Open all. Wider than 900 px the
+  folded matchups sit two to a row (`.lv-fold` is a grid; yours, opened ones and notes span both columns): 1.9 screens.
 - Prospects & MNR, Team pipelines: each team's top three on a phone (five on desktop; the card's "All N" link has
   the rest). 6.5 -> 4.8 phone screens.
 - Player pages: "This season in Dynasty Puck" shows the last five weeks on a phone ("Show all N weeks"; the total row
