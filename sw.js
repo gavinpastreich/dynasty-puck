@@ -11,6 +11,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (/\/staging\//.test(new URL(req.url).pathname)) return; // the preview copy is always fetched fresh
   e.respondWith(caches.open(CACHE).then(function (cache) {
     var net = fetch(req).then(function (res) {
       if (res && res.ok && res.type === 'basic') cache.put(req, res.clone()).catch(function () {});

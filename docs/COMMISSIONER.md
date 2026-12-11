@@ -44,6 +44,15 @@ The `live-data` branch holds only `score.json` (one commit, overwritten each tim
 updates in the offseason: **Actions** → **Live scoreboard** → **⋯** → **Disable workflow**; to turn them off for good,
 clear `live.url` in `config/league.json`. The scoreboard then moves with the nightly builds only.
 
+## The preview site (review changes before the league sees them)
+
+Bigger changes are built on the branch `claude/happy-lamport-cxojhx` and published as a preview at
+**https://gavinpastreich.github.io/dynasty-puck/staging/**: the preview branch's code with tonight's data from `main`.
+Every deploy of the live site (a push to `main`, or the nightly refresh) also rebuilds the preview
+(`tools/assemble_site.sh`); to refresh it on its own, run the "Deploy to GitHub Pages" workflow from the Actions tab.
+The preview has a purple banner, starts from your live settings (team, theme) but saves its own, and is never cached
+for offline use. When a preview is approved, merge the branch into `main` and the live site updates.
+
 ## Changing league settings
 
 All league rules live in **`config/league.json`**. On GitHub, open the file, click the pencil, edit, then **Commit changes**.

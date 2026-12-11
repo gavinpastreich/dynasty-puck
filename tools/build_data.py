@@ -627,6 +627,12 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start):
     today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
     tday = (today - season_start).days
     played = {t: sum(1 for r in rows if r[0] < tday) for t, rows in sched.items()}
+    # an evening build can already have tonight's game in the stats while the date still counts it as to play: a
+    # team has played at least as many games as its busiest skater (one team this season; traded players skipped)
+    for h in sk.values():
+        t = h.get("team") or ""
+        if t and "," not in t and t in played:
+            played[t] = max(played[t], h["gp"])
     if ROS_SEASON != SEASON_ID:  # test mode: pretend the whole old season has been played
         played = {t: 82 for t in sched}
     cats = ["PtD", "G", "A", "PIM", "SOG", "STP", "Hit", "Blk", "Tk", "Cor"]

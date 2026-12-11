@@ -35,10 +35,14 @@
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it
+  // The preview copy at /staging/ shares this site's storage (same address), so it keeps its own settings under
+  // 'dps_' and only reads the live site's 'dp_' ones (your team, theme) as a starting point, never writing them.
+  DP.STAGING = typeof location !== 'undefined' && /\/staging\//.test(location.pathname || '');
+  var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
-    get: function (k, def) { try { var v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-    set: function (k, v) { try { localStorage.setItem('dp_' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
-    del: function (k) { try { localStorage.removeItem('dp_' + k); } catch (e) { /* ignore */ } }
+    get: function (k, def) { try { var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+    set: function (k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+    del: function (k) { try { localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } }
   };
 
   // teams

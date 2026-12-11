@@ -320,7 +320,9 @@
     DP.bootMs = Date.now() - t0;
     if (DP.live) DP.live.start();
     // offline copy (sw.js): only on the real site, never on file:// or a local server
-    try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* ignore */ }
+    try { if (!DP.STAGING && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* ignore */ }
+    // the preview copy says what it is, with a way back to the live site
+    if (DP.STAGING) document.body.insertAdjacentHTML('afterbegin', '<div class="staging-bar" role="note">Preview: the next version of Dynasty Puck HQ, for review. Your settings here are separate. <a href="../">Live site →</a></div>');
     var offMsg = function () { U.toast('Offline: showing the copy saved on this device (data from ' + U.builtText() + ')', 6000); };
     if (navigator.onLine === false) offMsg();
     window.addEventListener('offline', offMsg);

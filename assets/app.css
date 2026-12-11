@@ -831,3 +831,5 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 .pjump .chip { flex: 0 0 auto; cursor: pointer; font: inherit; font-size: .78rem; color: var(--ink2); padding: 4px 10px; min-height: 28px; }
 .pjump .chip:hover { border-color: var(--accent); color: var(--ink); }
 .card { scroll-margin-top: 64px; }
+.staging-bar { background: #6f42c1; color: #fff; font-size: .8rem; padding: 5px 12px; text-align: center; }
+.staging-bar a { color: #fff; font-weight: 600; }
