@@ -213,7 +213,7 @@
     s.log.unshift(e); if (s.log.length > 400) s.log.length = 400;
     return e;
   };
-  FX.post = function (who, text, sys) { var s = FX.st(); s.board.push({ d: now(), who: who || '', t: text, sys: sys ? 1 : 0 }); if (s.board.length > 300) s.board.splice(0, s.board.length - 300); };
+  FX.post = function (who, text, sys) { var s = FX.st(); s.board.push({ id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: now(), who: who || '', t: text, sys: sys ? 1 : 0 }); if (s.board.length > 300) s.board.splice(0, s.board.length - 300); };
   FX.deadOf = function (p) { return DP.E.deadCapCounts({ ct: FX.k(p).ct }) ? FX.k(p).cy.map(function (v) { return typeof v === 'number' && v > 0 ? v * DP.E.RULES.deadCapPct : 0; }) : []; };
   // ------------------------------------------------------------------ one player's sandbox state (undefined = as in the
   // real league), for undo and for the commissioner's "reverse this move"
@@ -385,16 +385,19 @@
     s.wv = {};
     s.claims.forEach(function (c) { (byP[c.add] = byP[c.add] || []).push(c); });
     Object.keys(byP).forEach(function (id) {
-      var p = DP.E.byId[id], cl = byP[id].sort(function (a, b) { return pr.indexOf(a.team) - pr.indexOf(b.team); });
+      var p = DP.E.byId[id], cl = byP[id].sort(function (a, b) { return pr.indexOf(a.team) - pr.indexOf(b.team); }), won = null;
       for (var i = 0; i < cl.length; i++) {
         var c = cl[i], drop = c.drop ? DP.E.byId[c.drop] : null;
         if (drop && FX.owner(drop) !== c.team) drop = null;
         if (!FX.add(c.team, p, drop, true)) {
           out.push(U.teamName(c.team) + ' won the claim on ' + p.n);
+          won = c.team;
           pr.splice(pr.indexOf(c.team), 1); pr.push(c.team); // rolling priority: the winner goes to the back
           break;
         }
       }
+      // the teams whose claims didn't win hear about it (their notifications only)
+      cl.forEach(function (c) { if (c.team !== won) FX.log('claimlost', c.team, 'Your waiver claim on ' + p.n + (won ? ' lost: ' + U.teamName(won) + ' was ahead in the waiver order' : ' failed: it no longer fit your roster or cap'), { priv: 1 }); });
     });
     s.claims = [];
     if (s.set.waivers !== 'reverse') s.wprio = pr;
@@ -404,7 +407,14 @@
   };
 
   // the trade deadline (league settings), unless the commissioner switched it off in the sandbox
-  FX.tradesClosed = function () { return FX.st().set.deadline !== false && DP.E.tradesClosed(); };
+  // the deadline in force: the commissioner's sandbox date (set.deadlineAt) or the league's
+  FX.deadlineDate = function () { var v = FX.st().set.deadlineAt || DP.E.RULES.tradeDeadline, d = v ? new Date(v) : null; return d && !isNaN(d) ? d : null; };
+  FX.deadlineText = function () { var d = FX.deadlineDate(); return d ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' + (FX.st().set.deadlineAt ? ' (sandbox date)' : '') : null; };
+  FX.tradesClosed = function () {
+    var E = DP.E, s = FX.st(); if (s.set.deadline === false) return false;
+    if (!s.set.deadlineAt) return E.tradesClosed();   // the league's own deadline
+    var d = FX.deadlineDate(); return !!(d && E.now() > d && E.lockWeek() !== null);
+  };
 
   // ------------------------------------------------------------------ pick ownership in the sandbox
   FX.pickOwner = function (pk) { var o = (FX.st().pk || {})[DP.E.pickKey(pk)]; return o || pk.owner; };

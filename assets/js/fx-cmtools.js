@@ -45,7 +45,7 @@
   // ask the commissioner for a reason (the league sees it with the change); fn(reason) runs on confirm
   FX.askReason = function (title, html, go, fn, ph) {
     var body = ui.modal('<h2>' + esc(title) + '</h2>' + (html || '') + '<label class="small" for="cmq-why">Reason (shown to the league)</label><input id="cmq-why" type="text" maxlength="160" style="width:100%" placeholder="' + esc(ph || 'e.g. agreed at the league meeting') + '"><p><button class="btn primary" type="button" id="cmq-go">' + esc(go) + '</button> <button class="btn ghost" type="button" id="cmq-no">Cancel</button></p>');
-    var inp = U.qs('#cmq-why', body); if (inp) inp.focus();
+    var inp = U.qs('#cmq-why', body); if (inp) { inp.focus(); setTimeout(function () { if (document.activeElement !== inp) inp.focus(); }, 60); }   // the modal focuses its close button first
     U.qs('#cmq-no', body).addEventListener('click', function () { ui.closeModal(); });
     U.qs('#cmq-go', body).addEventListener('click', function () {
       var r = inp.value.trim(); if (r.length < 3) { FX.toast('Give a reason: the league sees it'); inp.focus(); return; }

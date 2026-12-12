@@ -142,7 +142,7 @@
     // the same rows the Offseason Center's decision table shows (RFA / ELC re-signings, MNR graduates; UFAs just leave)
     var xs = FX.decisionsOf ? FX.decisionsOf(me) : [], dec = xs.filter(function (x) { return x.kind !== 'ufa'; }), ufa = xs.length - dec.length;
     var kinds = { rfa: 'RFA', elc: 'ELC up', grad: 'MNR graduate' }, by = {}; dec.forEach(function (x) { by[x.kind] = (by[x.kind] || 0) + 1; });
-    out.push('<li>📅 <span>Offseason: ' + (dec.length ? '<b>' + dec.length + ' contract decision' + (dec.length > 1 ? 's' : '') + '</b> next summer (' + Object.keys(by).map(function (k) { return by[k] + ' ' + kinds[k] + (by[k] > 1 && k === 'grad' ? 's' : ''); }).join(', ') + ')' : 'no contract decisions next summer') + (ufa ? ' · ' + ufa + ' contract' + (ufa > 1 ? 's' : '') + ' end' + (ufa > 1 ? '' : 's') : '') + '. The auction and prospect draft rooms are open for practice.</span><span class="grow"></span><a class="btn sm" href="#/app-off">Offseason Center</a></li>');
+    out.push('<li>📅 <span>Offseason: ' + (dec.length ? '<b>' + dec.length + ' contract decision' + (dec.length > 1 ? 's' : '') + '</b> next summer (' + Object.keys(by).map(function (k) { return by[k] + ' ' + kinds[k] + (by[k] > 1 && k === 'grad' ? 's' : ''); }).join(', ') + (dec.some(function (x) { return x.proj; }) ? '; ' + dec.filter(function (x) { return x.proj; }).length + ' projected to graduate' : '') + ')' + (s.off && s.off.locked ? ' · <span class="good">decided and locked ✓</span>' : '') : 'no contract decisions next summer') + (ufa ? ' · ' + ufa + ' contract' + (ufa > 1 ? 's' : '') + ' end' + (ufa > 1 ? '' : 's') : '') + '. The auction and prospect draft rooms are open for practice.</span><span class="grow"></span><a class="btn sm" href="#/app-off">Offseason Center</a></li>');
     return '<ul class="list-plain fxtodo">' + out.join('') + '</ul>';
   }
   function movesList(nMax) {
@@ -154,18 +154,75 @@
     rows.sort(function (a, b) { return a.d < b.d ? 1 : -1; });
     return '<ul class="list-plain small">' + rows.slice(0, nMax).map(function (r) { return '<li><span class="faint nowrap" style="min-width:64px">' + esc(FX.ago(r.d)) + '</span><span>' + r.html + '</span></li>'; }).join('') + '</ul>';
   }
+  // the message board: posts, replies, reactions and polls (one vote per team, changeable until the poll closes)
+  var RX = ['👍', '🔥', '😂', '😬'];
+  function pkey(p) { return p.id || (p.d + '|' + (p.who || '') + '|' + (p.t || '').length); }
+  function findPost(k) { var B = FX.st().board; for (var i = 0; i < B.length; i++) if (pkey(B[i]) === k) return B[i]; return null; }
+  function author(p) { return p.cm ? '<span class="fxav sys" aria-hidden="true">🛠️</span>' : p.sys || !p.who ? '<span class="fxav sys" aria-hidden="true">📣</span>' : U.teamBadge(p.who, 'sm'); }
+  function authorName(p) { return p.cm ? 'Commissioner' : p.sys || !p.who ? 'League' : esc(U.teamName(p.who)); }
+  function pollHtml(p, k, me) {
+    var P = p.poll, V = P.votes || {}, n = Object.keys(V).length, mine = me ? V[me] : undefined, tot = DP.E.teams.length;
+    var h = '<div class="fxpoll-q"><b>📊 ' + esc(P.q) + '</b>' + (P.closed ? ' <span class="badge">closed</span>' : '') + '</div><ul class="list-plain fxpoll">';
+    P.opts.forEach(function (o, i) {
+      var who = Object.keys(V).filter(function (t) { return V[t] === i; }), pct = n ? who.length / n : 0;
+      h += '<li><button type="button" class="btn sm' + (mine === i ? ' primary' : '') + '" data-vote="' + esc(k) + '" data-i="' + i + '" aria-pressed="' + (mine === i) + '"' + (!me || P.closed ? ' disabled' : '') + '>' + esc(o) + '</button><span class="fxpoll-bar" aria-hidden="true"><span style="width:' + Math.round(pct * 100) + '%"></span></span><span class="num small" title="' + esc(who.map(function (t) { return U.teamAbbr(t); }).join(', ')) + '">' + who.length + (n ? ' · ' + Math.round(pct * 100) + '%' : '') + '</span></li>';
+    });
+    h += '</ul><div class="small faint">' + n + ' of ' + tot + ' teams voted' + (P.closed ? '' : ' · one vote per team; change it until the poll closes. Other teams vote in a real league (not in this sandbox).') + '</div>';
+    if (!P.closed && me && (p.who === me || p.cm)) h += '<p class="small"><button class="btn sm ghost" type="button" data-pclose="' + esc(k) + '">Close the poll</button></p>';
+    return h;
+  }
   function board(me) {
     var s = FX.st(), posts = s.board.slice(-25).reverse();
-    return '<form class="fxpost" id="fxpost"><label class="sr-only" for="fxpost-t">Message</label><input id="fxpost-t" maxlength="400" placeholder="' + (me ? 'Say something to the league…' : 'Pick your team to post') + '"' + (me ? '' : ' disabled') + '><button class="btn primary sm" type="submit"' + (me ? '' : ' disabled') + '>Post</button></form>' +
+    return '<form class="fxpost" id="fxpost"><label class="sr-only" for="fxpost-t">Message</label><input id="fxpost-t" maxlength="400" placeholder="' + (me ? 'Say something to the league…' : 'Pick your team to post') + '"' + (me ? '' : ' disabled') + '><button class="btn primary sm" type="submit"' + (me ? '' : ' disabled') + '>Post</button><button class="btn sm" type="button" id="fxpoll-new"' + (me ? '' : ' disabled') + ' title="Ask the league a question with choices">📊 Poll</button></form>' +
       '<ul class="list-plain fxposts">' + posts.map(function (p) {
-        return '<li>' + (p.sys ? '<span class="fxav sys" aria-hidden="true">📣</span>' : U.teamBadge(p.who, 'sm')) + '<div><div class="small"><b>' + (p.sys ? 'League' : esc(U.teamName(p.who))) + '</b> <span class="faint">' + esc(FX.ago(p.d)) + '</span></div><div>' + esc(p.t) + '</div></div></li>';
+        var k = pkey(p), re = p.re || [];
+        var rx = '<div class="fxrx">' + RX.map(function (e) {
+          var who = (p.rx || {})[e] || [], on = me && who.indexOf(me) >= 0;
+          return '<button type="button" class="fxrx-b' + (on ? ' on' : '') + '" data-rx="' + esc(k) + '" data-e="' + e + '" aria-pressed="' + !!on + '" aria-label="' + e + ' reaction' + (who.length ? ', ' + who.length : '') + '"' + (who.length ? ' title="' + esc(who.map(function (t) { return U.teamAbbr(t); }).join(', ')) + '"' : '') + (me ? '' : ' disabled') + '>' + e + (who.length ? ' <span class="num">' + who.length + '</span>' : '') + '</button>';
+        }).join('') + (me ? '<button type="button" class="fxrx-b" data-reply="' + esc(k) + '">↩ Reply' + (re.length ? ' · ' + re.length : '') + '</button>' : '') + '</div>';
+        return '<li>' + author(p) + '<div><div class="small"><b>' + authorName(p) + '</b> <span class="faint">' + esc(FX.ago(p.d)) + '</span></div>' + (p.poll ? pollHtml(p, k, me) : '<div>' + esc(p.t) + '</div>') + rx +
+          (re.length ? '<ul class="list-plain fxreplies">' + re.map(function (r) { return '<li>' + U.teamBadge(r.who, 'sm') + '<div><div class="small"><b>' + esc(U.teamName(r.who)) + '</b> <span class="faint">' + esc(FX.ago(r.d)) + '</span></div><div>' + esc(r.t) + '</div></div></li>'; }).join('') + '</ul>' : '') +
+          '<form class="fxpost fxreply" data-rform="' + esc(k) + '" hidden><label class="sr-only" for="rp-' + esc(k.replace(/[^A-Za-z0-9]/g, '')) + '">Reply</label><input id="rp-' + esc(k.replace(/[^A-Za-z0-9]/g, '')) + '" maxlength="300" placeholder="Reply…"><button class="btn sm primary" type="submit">Reply</button></form></div></li>';
       }).join('') + '</ul>';
   }
   function wireBoard(el, me) {
     var f = U.qs('#fxpost', el); if (!f) return;
+    var B = U.qs('#fxboard', el) || el;
     f.addEventListener('submit', function (e) {
       e.preventDefault(); var inp = U.qs('#fxpost-t', f), t = (inp.value || '').trim(); if (!t || !me) return;
       FX.post(me, t); FX.save(); DP.render();
+    });
+    var pn = U.qs('#fxpoll-new', f); if (pn) pn.addEventListener('click', function () {
+      var body = ui.modal('<h2 style="margin-top:0">📊 New poll</h2><label class="small" for="pl-q">Question</label><input id="pl-q" maxlength="200" style="width:100%" placeholder="e.g. Move the trade deadline to Feb 5?">' +
+        '<p class="small" style="margin:10px 0 4px">Choices (2 to 6)</p>' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<input class="pl-o" maxlength="80" style="width:100%;margin-bottom:6px" aria-label="Choice ' + (i + 1) + '" placeholder="' + (i === 0 ? 'Yes' : i === 1 ? 'No' : 'Choice ' + (i + 1) + ' (optional)') + '">'; }).join('') +
+        '<label class="small"><input type="checkbox" id="pl-cm"> Post it as the commissioner (a league vote)</label><p class="small muted">One vote per team; teams can change their vote until the poll is closed. The board shows who voted for what.</p><p><button class="btn primary" type="button" id="pl-go">Post the poll</button> <button class="btn ghost" type="button" id="pl-no">Cancel</button></p>');
+      var q = U.qs('#pl-q', body); if (q) { q.focus(); setTimeout(function () { if (document.activeElement !== q) q.focus(); }, 60); }
+      U.qs('#pl-no', body).addEventListener('click', function () { ui.closeModal(); });
+      U.qs('#pl-go', body).addEventListener('click', function () {
+        var qq = q.value.trim(), opts = U.qsa('.pl-o', body).map(function (x) { return x.value.trim(); }).filter(Boolean);
+        if (!opts.length) opts = ['Yes', 'No'];
+        if (qq.length < 3) { FX.toast('Write the question first'); q.focus(); return; }
+        if (opts.length < 2) { FX.toast('A poll needs at least two choices'); return; }
+        var cm = U.qs('#pl-cm', body).checked;
+        FX.post(me, qq); var P = FX.st().board[FX.st().board.length - 1]; P.poll = { q: qq, opts: opts, votes: {} }; if (cm) { P.cm = 1; P.by = me; }
+        FX.save(); ui.closeModal(); FX.toast('Poll posted'); DP.render();
+      });
+    });
+    B.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rx],[data-reply],[data-vote],[data-pclose]'); if (!b || !me) return;
+      var p = findPost(b.dataset.rx || b.dataset.reply || b.dataset.vote || b.dataset.pclose); if (!p) return;
+      if (b.dataset.reply) { var fm = B.querySelector('form[data-rform="' + CSS.escape(b.dataset.reply) + '"]'); if (fm) { fm.hidden = !fm.hidden; if (!fm.hidden) fm.querySelector('input').focus(); } return; }
+      if (b.dataset.rx) { var R = p.rx = p.rx || {}, L = R[b.dataset.e] = R[b.dataset.e] || [], i = L.indexOf(me); if (i >= 0) L.splice(i, 1); else L.push(me); }
+      if (b.dataset.vote && p.poll && !p.poll.closed) { var V = p.poll.votes = p.poll.votes || {}, n = +b.dataset.i; if (V[me] === n) delete V[me]; else V[me] = n; }
+      if (b.dataset.pclose && p.poll) { p.poll.closed = new Date().toISOString(); var V2 = p.poll.votes || {}, cnt = p.poll.opts.map(function (o, i) { return Object.keys(V2).filter(function (t) { return V2[t] === i; }).length; }), top = Math.max.apply(null, cnt);
+        FX.post('', '📊 Poll closed: “' + p.poll.q + '”: ' + p.poll.opts.map(function (o, i) { return o + ' ' + cnt[i]; }).join(', ') + (top > 0 && cnt.filter(function (c) { return c === top; }).length === 1 ? ' (' + p.poll.opts[cnt.indexOf(top)] + ')' : '') + '.', 1); }
+      FX.save(); DP.render();
+    });
+    U.qsa('form[data-rform]', B).forEach(function (fm) {
+      fm.addEventListener('submit', function (e) {
+        e.preventDefault(); var p = findPost(fm.dataset.rform), t = (fm.querySelector('input').value || '').trim(); if (!p || !t || !me) return;
+        (p.re = p.re || []).push({ d: new Date().toISOString(), who: me, t: t }); FX.save(); DP.render();
+      });
     });
   }
   function standingsTable(box, compact) {
@@ -325,6 +382,14 @@
       (grad.length ? '<li><span class="badge warn">ELC</span> ' + grad.map(function (p) { return ui.plink(p); }).join(', ') + ' <span class="faint">(graduated: sign his ELC or drop him)</span></li>' : '') + '</ul>' +
       '<p class="small">Decide on them in the <a href="' + U.hash('app-off') + '">Offseason Center</a>: RFA and ELC prices come from the league formulas.</p>' : '<p class="small muted">No contracts end this season.</p>') +
       '<p class="small faint">Salaries and end years are the league contract sheet\'s (plus any changes made in this sandbox). This season, IR and minors players (greyed) don\'t count against the cap.</p></div>';
+    // the grid above is the contract sheet as it stands; the practice offseason (decisions, auction, draft) is next season's
+    var s0 = FX.st();
+    if (FX.next27 && (s0.au || s0.dr || Object.keys(s0.off.dec || {}).length)) {
+      var N = FX.next27(t), auW = N.rows.filter(function (r) { return r.au; }), drW = N.rows.filter(function (r) { return /^Drafted/.test(r.how); });
+      h += '<div class="card" style="margin-top:14px"><h2>🔮 ' + esc(E.YEARS[1]) + ' after the practice offseason</h2><p class="small">Payroll ' + U.m(N.pay, 1) + ' · space ' + U.m(N.space, 1) + ' · roster ' + N.n + ' + ' + N.mnr + ' in the minors' +
+        (auW.length ? ' · won at the auction: ' + auW.map(function (r) { return esc(r.p.n) + ' <span class="faint">' + U.m(r.sal, 2) + ' × ' + (r.thru || 1) + 'y</span>'; }).join(', ') : '') +
+        (drW.length ? ' · drafted: ' + drW.map(function (r) { return esc(r.p.n); }).join(', ') : '') + '.</p><p class="small faint">The contract grid above shows the contracts as they stand today. What the offseason rooms and your decisions change appears here and in the <a href="' + U.hash('app-off') + '">Offseason Center</a>.</p></div>';
+    }
     return h;
   }
   function capTable(t) {
@@ -455,7 +520,7 @@
           { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } },
           { l: 'Games in week ' + (wi + 1), opts: [['', 'Any'], ['3', '3+ games'], ['4', '4+ games']], fn: function (p, v) { return E.games(p, wi).N >= +v; } }],
         cols: (function () {
-          var base = [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return '<div class="fxpn">' + watchBtn(p) + actBtn(p) + ui.pcell(p, { pos: true }) + '</div>'; } },
+          var base = [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return '<div class="fxpn">' + watchBtn(p) + actBtn(p) + ui.pcell(p, { pos: true }) + (FX.auTag ? FX.auTag(p) : '') + '</div>'; } },
           { k: 'own', l: 'Status', cls: 'fxc-ph', v: function (p) { return FX.owner(p) || (FX.onWaivers(p) ? 'W' : 'FA'); }, f: function (p) { var o = FX.owner(p); return o ? U.teamBadge(o, 'sm') + ' <span class="small">' + esc(U.teamAbbr(o)) + '</span>' : FX.onWaivers(p) ? '<span class="badge warn">Waivers</span>' : '<span class="badge good">FA</span>'; } }];
           if (!view) return base.concat([
           { k: 'gw', l: 'Wk ' + (wi + 1), cls: 'num', title: 'NHL games this fantasy week (▲ soft / ▼ tough opponents)', v: function (p) { return E.games(p, wi).N; }, f: function (p) { var g = E.games(p, wi); return g.N + DP.oppTag(p, g); } },

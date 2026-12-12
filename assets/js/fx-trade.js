@@ -144,7 +144,7 @@
   // teams' cap this season and active roster after the deal (a team may not end up over the cap or the roster limit,
   // or further over them than it already is). Checked when an offer is built, sent, answered, accepted and executed.
   FX.tradeBlock = function (tr) {
-    if (FX.tradesClosed()) return 'trades are closed: the deadline (' + (DP.E.deadlineText() || '') + ') has passed';
+    if (FX.tradesClosed()) return 'trades are closed: the deadline (' + (FX.deadlineText() || '') + ') has passed';
     var stale = FX.tradeStale(tr); if (stale) return stale;
     var held = FX.tradeHeld(tr); if (held) return held;
     var a = after(tr), set = FX.st().set, why = [];
@@ -241,8 +241,8 @@
       if (q.with && E.rosters[q.with] && draft.with !== q.with) { draft = { with: q.with, give: {}, get: {} }; if (q.get) draft.get['p:' + q.get] = 1; }
       if (!draft.with || draft.with === me) draft = { with: E.teams.filter(function (t) { return t !== me; })[0], give: {}, get: {} };
       var tab = q.tab || 'build', inc = s.trades.filter(function (x) { return x.to === me && x.status === 'pending'; });
-      var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
-      var dlTxt = dl && !isNaN(dl) ? (FX.tradesClosed() ? '<div class="callout warn small">⏰ The trade deadline (' + esc(E.deadlineText()) + ') has passed: trades are closed until the offseason.</div>' : dl > E.now() ? '<p class="small">⏰ Trade deadline: <b>' + esc(E.deadlineText()) + '</b> (' + FX.until(dl) + ' left). After it, the hometown discount goes to the team holding a player.</p>' : '') : '';
+      var dl = FX.deadlineDate();
+      var dlTxt = dl ? (FX.tradesClosed() ? '<div class="callout warn small">⏰ The trade deadline (' + esc(FX.deadlineText()) + ') has passed: trades are closed until the offseason.</div>' : dl > E.now() ? '<p class="small">⏰ Trade deadline: <b>' + esc(FX.deadlineText()) + '</b> (' + FX.until(dl) + ' left). After it, the hometown discount goes to the team holding a player.</p>' : '') : '';
       var h = FX.head('🔁 Trades', 'Build a trade with players and picks. Before you send it you see what it does to both teams\' cap and roster and what the HQ models think of it; the other team\'s AI manager then accepts, counters or declines. Accepted trades go through commissioner review (' + (s.set.tradeReview === 'none' ? 'off' : s.set.reviewHours + ' h') + ').');
       if (FX._trMsg) { h += '<div class="callout ' + FX._trMsg.cls + ' small" role="status">' + esc(FX._trMsg.t) + ' <a href="' + U.hash('app-trades', null, { tab: FX._trMsg.tab }) + '">' + (FX._trMsg.tab === 'inbox' ? 'See Offers' : 'See History') + ' →</a></div>'; FX._trMsg = null; }
       h += dlTxt + '<div class="tabs" role="tablist">' + [['build', 'New trade'], ['inbox', 'Offers' + (inc.length ? ' (' + inc.length + ')' : '')], ['block', 'Trading block'], ['hist', 'History']].map(function (x) { return '<button type="button" role="tab" data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="fxtr"></div>' + FX.sandboxNote();
@@ -294,7 +294,7 @@
       };
       var ai = aiAnswer(tr), odds = ai.a === 'accept' ? 'Likely yes' : ai.a === 'counter' ? 'Close: expect a counter' : 'Likely no';
       ev.innerHTML = team(me) + team(draft.with) + '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read:</b> ' + odds + (ai.a === 'decline' && ai.why ? ': ' + esc(ai.why) : '') + readWhy(ai) + '</p>' +
-        (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(E.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>'
+        (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(FX.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>'
           : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small">This trade can\'t go through: ' + esc(blk) + '.</div>' : '<button class="btn primary" type="button" id="fxtr-send">Send offer</button>'; })());
       var sb = U.qs('#fxtr-send', ev); if (sb) sb.addEventListener('click', function () {
         var t = FX.send({ from: me, to: draft.with, give: tr.give, get: tr.get });

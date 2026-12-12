@@ -181,7 +181,14 @@
       return true;
     }).slice(0, 5).forEach(function (e, i) { tms.push(ms(e.d)); out.push({ k: 'log:' + e.d + i, ic: { add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[e.kind], t: esc(e.t), href: '#/app-moves', d: e.d }); });
     s.trades.forEach(function (x) { if (shownT[x.id] && x.status === 'done') { var e = s.log.filter(function (y) { return y.tid === x.id; })[0]; if (e) tms.push(ms(e.d)); } });
-    s.log.filter(function (e) { return e.kind === 'commish' && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me); }).slice(0, 5).forEach(function (e) { out.push({ k: 'cm:' + e.d, ic: '🛠️', t: esc(e.t), href: '#/app-moves?k=commish', d: e.d }); });
+    // the board: open polls I haven't voted in, replies to my posts
+    s.board.slice(-60).forEach(function (b) {
+      if (b.poll && !b.poll.closed && !Object.prototype.hasOwnProperty.call(b.poll.votes || {}, me)) out.push({ k: 'poll:' + (b.id || b.d), ic: '📊', t: 'Poll: ' + esc(b.poll.q) + ' (your vote)', href: '#/app', now: 1, d: b.d });
+      if (b.who === me && b.re) b.re.forEach(function (r) { if (r.who !== me) out.push({ k: 're:' + r.d + r.who, ic: '💬', t: esc(U.teamName(r.who)) + ' replied: ' + esc(r.t.slice(0, 90)), href: '#/app', d: r.d }); });
+    });
+    s.log.filter(function (e) { return e.kind === 'claimlost' && e.team === me; }).slice(0, 3).forEach(function (e) { out.push({ k: 'cl:' + e.d + e.t.length, ic: '⏳', t: esc(e.t), href: '#/app-players', d: e.d }); });
+    // the commissioner's changes to my team, and league-wide ones (settings: no team)
+    s.log.filter(function (e) { return e.kind === 'commish' && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me || e.team === ''); }).slice(0, 5).forEach(function (e) { out.push({ k: 'cm:' + e.d, ic: '🛠️', t: esc(e.t), href: '#/app-moves?k=commish', d: e.d }); });
     s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0 && b.t.indexOf('🛠️ Commissioner') !== 0 && !near(b.d); }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
     return out;
   };
@@ -209,7 +216,7 @@
       '<button type="button" data-act="fxmenu" aria-label="More app pages"><span class="i" aria-hidden="true">☰</span>More</button></nav>';
   };
   // the app's own menu (its pages only, like a fantasy app's "More" tab); Dynasty Puck HQ is one link away
-  var MENU = [['League', [['app', '🏠', 'League home'], ['app-news', '📰', 'News'], ['app-league', '📊', 'Standings & schedule'], ['app-season', '🏆', 'Playoffs'], ['app-moves', '🧾', 'League activity'], ['app-rules', '📜', 'Rulebook']]],
+  var MENU = [['League', [['app', '🏠', 'League home'], ['app-news', '📰', 'News'], ['app-league', '📊', 'Standings & schedule'], ['app-season', '🏆', 'Season & playoffs'], ['app-moves', '🧾', 'League activity'], ['app-rules', '📜', 'Rulebook']]],
     ['My team', [['app-team', '🧢', 'Lineup & roster'], ['app-match', '🥊', 'Matchup'], ['app-players', '📋', 'Players & free agents'], ['app-trades', '🔁', 'Trades']]],
     ['Offseason', [['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Prospect draft room']]],
     ['Commissioner', [['app-commish', '🧑‍⚖️', 'Settings, review, waivers'], ['app-cmtools', '🛠️', 'Commissioner tools'], ['app-lab', '🧪', 'Rules lab'], ['app-sched', '📅', 'Schedule maker']]]];

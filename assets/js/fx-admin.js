@@ -27,6 +27,7 @@
       // settings
       var f = function (id, label, input, note) { return '<div class="fxset"><label for="' + id + '">' + label + '</label>' + input + (note ? '<div class="small faint">' + note + '</div>' : '') + '</div>'; };
       var num = function (id, v, step, min, max) { return '<input id="' + id + '" type="number" value="' + v + '" step="' + (step || 1) + '" min="' + (min || 0) + '"' + (max ? ' max="' + max + '"' : '') + '>'; };
+      var dlDay = function (iso) { return iso ? String(iso).slice(0, 10) : ''; };
       var selc = function (id, v, opts) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
       h += '<div class="card" style="margin-top:14px"><h2>League settings</h2><div class="hint">The league\'s real rules come from its settings file, which the commissioner edits (shown for reference); the app settings below change this sandbox.</div><div class="fxsets">' +
         f('cm-ros', 'Active roster + bench', num('cm-ros', set.rosterMax, 1, 18, 30), 'Fantrax: ' + (((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23)) +
@@ -36,6 +37,7 @@
         f('cm-tr', 'Trade review', selc('cm-tr', set.tradeReview, [['commish', 'Commissioner approves'], ['vote', 'League vote (veto by majority)'], ['none', 'None: trades go through at once']])) +
         f('cm-trh', 'Review period (hours)', num('cm-trh', set.reviewHours, 1, 0, 72)) +
         f('cm-dl', 'Trade deadline', selc('cm-dl', set.deadline === false ? 'off' : 'on', [['on', 'Enforced'], ['off', 'Off (sandbox only)']]), E.deadlineText() ? 'League setting: ' + esc(E.deadlineText()) : 'No deadline in the league settings') +
+        f('cm-dld', 'Deadline date', '<input id="cm-dld" type="date" value="' + esc(dlDay(set.deadlineAt || R.tradeDeadline)) + '">', set.deadlineAt ? 'Sandbox date (league: ' + esc(dlDay(R.tradeDeadline) || 'none') + ')' : 'Same time of day as the league\'s (ET)') +
         f('cm-fa', 'FA contract salary ($M)', num('cm-fa', set.faSalary, 0.1, 0.5, 5), 'League minimum: ' + U.m(R.minSalary, 1)) +
         f('cm-lots', 'Auction: players up at once', num('cm-lots', set.lots, 1, 1, 8), 'CouchManagers leagues often run 3-10') +
         f('cm-clock', 'Auction clock (seconds, practice)', num('cm-clock', set.clock, 1, 5, 120), 'A real slow auction: 8-24 hours per bid') +
@@ -83,12 +85,13 @@
       });
       on('#cm-wv', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through', null, null, 6000); FX.rerender(); });
       // settings changes: each one listed, a reason asked, logged for the league and undoable from the commissioner log
-      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline' };
+      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'deadline date' };
       var flat = function (o) { var f = {}; Object.keys(LBL).forEach(function (k) { f[k] = k === 'lineup.BN' ? (o.lineup || {}).BN : o[k]; }); return f; };
       var applySet = function (next, what) {
         var a = flat(s.set), b = flat(next), ch = Object.keys(LBL).filter(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); });
         if (!ch.length) { FX.toast('No settings changed'); return; }
-        var list = ch.map(function (k) { return LBL[k] + ' ' + a[k] + ' → ' + b[k]; }).join('; ');
+        var word = function (k, v) { return k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s date') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
+        var list = ch.map(function (k) { return LBL[k] + ' ' + word(k, a[k]) + ' → ' + word(k, b[k]); }).join('; ');
         FX.askReason(what, '<p class="small">' + esc(list) + '</p><p class="small muted">Posted for the league with your reason; you can undo it from the commissioner log.</p>', 'Save', function (why) {
           var before = JSON.parse(JSON.stringify(s.set));
           s.set = next;
@@ -101,6 +104,8 @@
         var v = function (id) { return U.qs('#' + id, el).value; }, n = JSON.parse(JSON.stringify(set));
         n.rosterMax = +v('cm-ros'); n.lineup.BN = +v('cm-bn'); n.waivers = v('cm-wvt'); n.waiverHours = +v('cm-wvh'); n.tradeReview = v('cm-tr'); n.reviewHours = +v('cm-trh');
         n.faSalary = +v('cm-fa'); n.lots = Math.max(1, +v('cm-lots')); n.clock = Math.max(5, +v('cm-clock')); n.bidStep = Math.max(0.05, +v('cm-step')); n.aiPace = +v('cm-pace'); n.pickClock = Math.max(5, +v('cm-pick')); n.deadline = v('cm-dl') !== 'off';
+        var dd = v('cm-dld'); n.deadlineAt = dd && dd !== dlDay(R.tradeDeadline) ? dd + (R.tradeDeadline ? String(R.tradeDeadline).slice(10) : 'T23:59:00-05:00') : '';
+        if (!n.deadlineAt) delete n.deadlineAt;
         applySet(n, 'Save these settings?');
       });
       on('#cm-def', function () { applySet(FX.defaults(), 'Back to the default settings?'); });
@@ -129,7 +134,7 @@
         ['Contracts & salary cap', '❌ Salary field only; terms, bands and dead cap live in the contract sheet', '✅ Built in: every contract type, term, band, dead cap, IR/minors cap rules, future seasons', 'Ours'],
         ['MNR graduation', '❌ Tracked by hand', '✅ Career GP counted nightly; graduated players can\'t be sent down', 'Ours'],
         ['Offseason decisions', '❌ Spreadsheet and messages', '✅ RFA/ELC prices from the league formulas, model calls, one place to lock them in', 'Ours'],
-        ['Free-agent auction', '❌ Run on CouchManagers, results typed back in', '✅ Auction room with our budgets, bands, hometown discount and max bids; results land on the rosters. League night mode runs the real one today from one shared screen (every team\'s bids, undo, CSV for the sheet), no server needed', 'Ours'],
+        ['Free-agent auction', '❌ Run on CouchManagers, results typed back in', '✅ Auction room with our budgets, bands, hometown discount and max bids; results land on next season\'s rosters (Offseason Center, Team page). League night mode runs the real one today from one shared screen (every team\'s bids, undo, CSV for the sheet), no server needed', 'Ours'],
         ['Commissioner fixes', '🟡 Roster edits in Fantrax; contracts and penalties in the sheet, by hand', '✅ One screen for rosters, contracts, penalties and picks; every change needs a reason, is posted for the league and can be undone', 'Ours'],
         ['Schedule', '✅ Drawn automatically (random)', '✅ Drawn here, this season\'s format or more division games, with a fairness check on strength of schedule', 'Even'],
         ['Prospect draft', '🟡 Fantrax draft tool, separate from contracts', '✅ Draft room with the real pick order, queue, clock, board and prospect rankings. League night mode runs the real draft today from one shared screen (write-ins, pick trades, undo, CSV)', 'Ours'],
@@ -211,7 +216,7 @@
           '<b>BID</b>: won at the auction. The winning bid sets the length (table below).',
           '<b>ELC1</b>: entry-level, ' + U.m(R.elcSalary, 1) + ' a year for 1 or 2 years (team\'s choice). When it ends: re-sign ' + Object.keys(R.elcMenu || {}).map(function (y) { return y + ' years at ' + U.m(R.elcMenu[y], 1); }).join(', ') + ', or one more year at ' + U.m(R.elcExt, 2) + ' (then he is a free agent), or release him.',
           '<b>RFA1</b>: re-signed restricted free agent. A player whose contract ends before he turns ' + R.rfaAge + ' (on June 30) can be re-signed for 2-6 years at his base salary × ' + (R.rfaPrem || []).slice(1).map(function (x, i) { return (i + 2) + 'y ' + x + '×'; }).join(', ') + '; the base can\'t go down. ' + R.rfaAge + ' or older: unrestricted, back to the auction.',
-          'Contracts that trace back to an auction bid (BID, and RFA1 deals signed off them) use the formula multiplier × salary + add-on instead: ' + (R.initFormula ? (R.initFormula.mult || []).slice(1).map(function (m, i) { return (i + 2) + 'y ' + m + '× + ' + U.m(R.initFormula.base[i + 1], 0); }).join(', ') : '') + ' (the 2027 contract sheet\'s add-ons: ' + (R.ext2027 ? R.ext2027.base.slice(1).map(function (b, i) { return (i + 2) + 'y ' + U.m(b, 1); }).join(', ') : '') + ').',
+          'Contracts that trace back to an auction bid (BID, and RFA1 deals signed off them) use the formula multiplier × salary + add-on instead, for 1 to 6 years: ' + (DP.E.initFormula() ? (DP.E.initFormula().mult || []).map(function (m, i) { return (i + 1) + 'y ' + m + '× + ' + U.m(DP.E.initFormula().base[i] || 0, (DP.E.initFormula().base[i] || 0) % 1 ? 2 : 0); }).join(', ') : '') + ' (the formula from the 2026 contract sheet, as the commissioner ruled on 2026-09-26).',
           '<b>MNR</b>: minor-league contract at $0 until he graduates (next section). <b>FA</b>: signed in season as a free agent.',
           'Hometown discount: the team that had a player from the trade deadline to the end of the season pays ' + pct(R.htdPct) + ' less than its winning bid when it wins him back at the auction (the bid still sets the length).'
         ]],

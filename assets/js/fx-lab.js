@@ -144,7 +144,7 @@
         if (movers[0] && movers[0].d) bits.push('Biggest move: ' + tn(movers[0].t) + ' ' + (movers[0].d > 0 ? 'up ' : 'down ') + Math.abs(movers[0].d) + (Math.abs(movers[0].d) === 1 ? ' place' : ' places') + '.');
         h += '<div class="callout info small">' + bits.join(' ') + '</div>';
       }
-      h += '<div class="tbl-wrap"><table class="t stackm fxlab-t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">' + (fmt === 'roto' ? 'Points' : 'Record') + '</th><th class="num" title="Place under our rules: category W-L-T, all 15 categories">Ours</th><th class="num">Change</th><th>Playoffs (' + po + ')</th></tr></thead><tbody>' +
+      h += '<div class="tbl-wrap"><table class="t stackm fxlab-t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">' + (fmt === 'roto' ? 'Points' : 'Record') + '</th><th class="num" title="Place under our rules: category W-L-T, all 15 categories">Our rules #</th><th class="num">Change</th><th>Playoffs (' + po + ')</th></tr></thead><tbody>' +
         alt.map(function (r) {
           var d = baseRank[r.t] - r.rank, sd = altSeed[r.t];
           var poTxt = inAlt(r.t) ? '<span class="good">Seed ' + sd + '</span>' + (inNow(r.t) ? '' : ' <span class="fxlab-new">new</span>') : '<span class="faint">out</span>' + (inNow(r.t) ? ' <span class="fxlab-gone">was in</span>' : '');

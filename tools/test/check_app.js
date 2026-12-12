@@ -933,6 +933,103 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await run(() => DP.FX.reset());
   }
 
+  // ---- third usability test (2026-12-12): the offseason flow, commissioner tools, the board
+  {
+    const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(900); };
+    // next season's roster: an auction win by the player's own team stays (hometown discount price), one by another team leaves
+    const nx = await run(() => {
+      const FX = DP.FX; FX.reset(); const s = FX.st();
+      const us = FX.decisionsOf('ROO').filter((x) => x.kind === 'ufa'); if (us.length < 2) return { skip: 1 };
+      const other = DP.E.teams.find((t) => t !== 'ROO');
+      s.au = { sold: [{ id: us[0].p.id, t: 'ROO', price: 3.2, pay: 2.88, term: 2, htd: 1 }, { id: us[1].p.id, t: other, price: 2, pay: 2, term: 1 }], lots: [], mx: {}, bud: {}, open: {}, pool: [], order: [], log: [] };
+      const N = FX.next27('ROO'), r0 = N.rows.find((r) => r.p.id === us[0].p.id), g1 = N.gone.find((g) => g.p.id === us[1].p.id);
+      const res = { kept: !!(r0 && r0.au && r0.sal === 2.88 && r0.thru === 2), notGone: !N.gone.some((g) => g.p.id === us[0].p.id), left: g1 ? g1.why : '', notRow: !N.rows.some((r) => r.p.id === us[1].p.id) };
+      s.au = null; return res;
+    });
+    ok(nx.skip || (nx.kept && nx.notGone), 'ux3: a player won back at the auction by his own team is on next season\'s roster at the discounted price (' + JSON.stringify(nx) + ')');
+    ok(nx.skip || (/signed with/.test(nx.left) && nx.notRow), 'ux3: a player another team won at the auction leaves next season\'s roster (' + (nx.left || '') + ')');
+    // drafted prospects with no player page land on next season's roster by name; commissioner contract edits count
+    const dk = await run(() => {
+      const FX = DP.FX; FX.reset(); const s = FX.st();
+      s.dr = { picks: [{ i: 3, owner: 'ROO', key: 'tk:test', name: 'Test Prospect', pos: 'D', team: 'OHL', pid: null }], order: [], i: 4, q: [] };
+      const p = FX.roster('ROO').filter((x) => x.yCost && typeof x.yCost[1] === 'number' && x.yStatus && x.yStatus[1] !== 'UFA' && FX.k(x).ct !== 'MNR' && !FX.decisionsOf('ROO').some((d) => d.p === x))[0];
+      s.k[p.id] = { ct: FX.k(p).ct, cy: [FX.sal(p, 0), 7.25, 7.25, 'UFA'] };
+      const N = FX.next27('ROO'), st = N.rows.find((r) => r.p.stub), r = N.rows.find((x) => x.p.id === p.id);
+      const res = { stub: st ? st.p.n + '|' + (st.mnr ? 'mnr' : '') : '', sal: r ? r.sal : null, thru: r ? r.thru : null };
+      s.dr = null; delete s.k[p.id]; return res;
+    });
+    ok(dk.stub === 'Test Prospect|mnr', 'ux3: a drafted prospect with no player page is on next season\'s roster as MNR (' + dk.stub + ')');
+    ok(dk.sal === 7.25 && dk.thru === 2, 'ux3: a commissioner\'s contract edit sets next season\'s salary and term (' + dk.sal + ', through ' + dk.thru + ')');
+    // a released MNR graduate goes into the auction pool
+    const gr = await run(() => { const FX = DP.FX; FX.reset(); const g = DP.E.teams.map((t) => FX.decisionsOf(t).find((x) => x.kind === 'grad')).find(Boolean); if (!g) return { skip: 1 }; FX.st().off.dec[g.p.id] = { release: 1 }; FX.save(); return { id: g.p.id, team: FX.owner(g.p), proj: !!g.proj, line: DP.FX.overLine(g.p) }; });
+    if (!gr.skip) { await run((t) => { DP.FX.st().me = DP.FX.st().me; }, gr.team); await go('#/app-auction'); await page.click('#au-start'); await page.waitForTimeout(900); }
+    const inPool = gr.skip ? true : await run((id) => DP.FX.st().au.pool.indexOf(id) >= 0, gr.id);
+    ok(gr.skip || inPool, 'ux3: a released MNR graduate goes to the auction (' + JSON.stringify(gr) + ')');
+    ok(gr.skip || gr.proj === !gr.line, 'ux3: a graduate still under the games line is marked as projected (' + JSON.stringify(gr) + ')');
+    // the report card counts what teams pay (bid less the hometown discount)
+    if (!gr.skip) {
+      await page.click('#au-sim'); await page.waitForTimeout(300); if (await page.$('#aus-auto')) await page.click('#aus-auto'); else await page.click('#aus-mine'); await page.waitForTimeout(1500);
+      const rc = await page.evaluate(() => { const row = [...document.querySelectorAll('#au-lots table tr.mine td')].map((td) => td.innerText); const a = DP.FX.st().au, me = DP.FX.me(); const pay = a.sold.filter((x) => x.t === me).reduce((s, x) => s + x.pay, 0); return { cell: row[2] || '', pay: Math.round(pay * 10) / 10, left: row[6] || '' }; });
+      ok(rc.cell.replace(/[^0-9.]/g, '') === String(rc.pay.toFixed(1)) && !/−|-\$/.test(rc.left), 'ux3: the auction report card\'s Paid is what the team pays (' + JSON.stringify(rc) + ')');
+      await go('#/app-players'); await page.fill('.tbl-search input, input[type=search]', ''); await page.waitForTimeout(200);
+      const tag = await run(() => { const a = DP.FX.st().au, w = a.sold.find((x) => !DP.FX.owner(DP.E.byId[x.id])); return w ? DP.FX.auTag(DP.E.byId[w.id]) : 'none'; });
+      ok(tag === 'none' || /🔨/.test(tag), 'ux3: a free agent won at the practice auction is tagged on the Players page');
+    }
+    // a commissioner move before the deadline moves the hometown discount with the player
+    const cm = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset();
+      const p = E.P.filter((x) => FX.owner(x) && E.htdTeam(x) === FX.owner(x) && FX.slot(x) !== 'MIN')[0]; if (!p) return { skip: 1 };
+      const a = FX.owner(p), b = E.teams.find((t) => t !== a), before = FX.pState(p.id);
+      FX.st().own[p.id] = b; FX.log('commish', [a, b], 'Commissioner: moved ' + p.n, { cm: { type: 'p', id: p.id, before: before, after: FX.pState(p.id) } });
+      return { h: FX.htdOf(p), b: b, pre: FX.deadlineDate() && new Date() < FX.deadlineDate() };
+    });
+    ok(cm.skip || (cm.pre ? cm.h === cm.b : cm.h === null), 'ux3: a commissioner move counts for the hometown discount (' + JSON.stringify(cm) + ')');
+    // the draft room uses the season playout's order
+    const dro = await run(() => { const FX = DP.FX; FX.reset(); FX.st().season = FX.playSeason(7); FX.save(); return FX.st().season.draft; });
+    await go('#/app-draft'); await page.click('#dr-start'); await page.waitForTimeout(700);
+    const d1 = await run(() => { const d = DP.FX.st().dr; return { orig: d.order.filter((o) => o.r === 1).map((o) => o.orig), src: d.src }; });
+    const want = dro.filter((t) => d1.orig.indexOf(t) >= 0);
+    ok(d1.src === 'season' && JSON.stringify(d1.orig) === JSON.stringify(want), 'ux3: the draft follows the season playout\'s order (' + d1.orig.slice(0, 4).join(',') + ' vs ' + want.slice(0, 4).join(',') + ')');
+    // a lost waiver claim notifies the team; league-wide commissioner changes reach every team
+    const wl = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset(); const s = FX.st(); s.set.waiverHours = 48;
+      const [t1, t2, t3] = E.teams.filter((t) => t !== 'ROO').slice(0, 3);
+      const wp = FX.roster(t3).filter((p) => !p.G && FX.k(p).ct !== 'MNR' && FX.slot(p) !== 'MIN').sort((a, b) => (a.WAR || 0) - (b.WAR || 0))[0];
+      FX.drop(wp, 'test');
+      const d1 = FX.roster(t1).filter((p) => FX.slot(p) === 'BN')[0], d2 = FX.roster(t2).filter((p) => FX.slot(p) === 'BN')[0];
+      FX.claim(t1, wp, d1); FX.claim(t2, wp, d2); FX.processClaims();
+      const winner = FX.owner(wp), loser = winner === t1 ? t2 : t1;
+      FX.log('commish', '', 'Commissioner: changed the settings (test)', {});
+      return { winner: winner, lost: FX.notes(loser).some((n) => n.ic === '⏳' && /lost/.test(n.t)), cmRoo: FX.notes('ROO').some((n) => n.ic === '🛠️' && /changed the settings/.test(n.t)) };
+    });
+    ok(wl.lost, 'ux3: a team whose waiver claim lost gets a notification (' + JSON.stringify(wl) + ')');
+    ok(wl.cmRoo, 'ux3: a league-wide commissioner change shows in every team\'s notifications');
+    // settings: the deadline switch reads Enforced/Off, and the commissioner can set a deadline date
+    await run(() => DP.FX.reset()); await go('#/app-commish');
+    await page.selectOption('#cm-dl', 'off'); await page.fill('#cm-dld', '2027-02-05'); await page.click('#cm-save'); await page.waitForTimeout(300);
+    const dlist = await page.evaluate(() => (document.querySelector('.modal') || document.body).innerText);
+    await page.fill('#cmq-why', 'test: practice deadline'); await page.click('#cmq-go'); await page.waitForTimeout(400);
+    const dset = await run(() => ({ at: DP.FX.st().set.deadlineAt || '', d: DP.FX.deadlineDate() ? DP.FX.deadlineDate().toISOString().slice(0, 10) : '' }));
+    ok(/Enforced → Off/.test(dlist) && /deadline date/.test(dlist), 'ux3: the settings change says "trade deadline Enforced → Off" and names the new date (' + (dlist.match(/trade deadline[^;\n]*/) || [''])[0] + ')');
+    ok(/^2027-02-05T/.test(dset.at) && dset.d === '2027-02-06', 'ux3: the commissioner can set a sandbox trade deadline date (' + JSON.stringify(dset) + ')');
+    // the board: a poll (vote, change, close), a reaction and a reply
+    await run(() => DP.FX.reset()); await go('#/app');
+    await page.click('#fxpoll-new'); await page.waitForTimeout(300);
+    await page.fill('#pl-q', 'Move the deadline?'); const po = await page.$$('.pl-o'); await po[0].fill('Yes'); await po[1].fill('No'); await po[2].fill('Later');
+    await page.click('#pl-go'); await page.waitForTimeout(600);
+    const pk = await run(() => { const b = DP.FX.st().board; return b[b.length - 1].id; });
+    await page.click('[data-vote="' + pk + '"][data-i="2"]'); await page.waitForTimeout(500);
+    await page.click('[data-vote="' + pk + '"][data-i="0"]'); await page.waitForTimeout(500);
+    await page.click('[data-rx="' + pk + '"][data-e="👍"]'); await page.waitForTimeout(500);
+    await page.click('[data-reply="' + pk + '"]'); await page.waitForTimeout(200);
+    await page.fill('form[data-rform="' + pk + '"] input', 'Yes, a week later'); await page.click('form[data-rform="' + pk + '"] button'); await page.waitForTimeout(500);
+    await page.click('[data-pclose="' + pk + '"]'); await page.waitForTimeout(500);
+    const bd = await run((k) => { const b = DP.FX.st().board, p = b.find((x) => x.id === k), last = b[b.length - 1]; return { opts: p.poll.opts.join('/'), v: p.poll.votes.ROO, closed: !!p.poll.closed, rx: (p.rx['👍'] || []).join(','), re: (p.re || []).map((r) => r.t).join('|'), res: last.t }; }, pk);
+    const btxt = await page.$eval('#fxboard', (e) => e.innerText);
+    ok(bd.opts === 'Yes/No/Later' && bd.v === 0 && bd.closed && /Poll closed/.test(bd.res) && /Yes 1/.test(bd.res), 'ux3: a poll takes one vote per team, changeable, and posts its result when closed (' + JSON.stringify(bd).slice(0, 120) + ')');
+    ok(bd.rx === 'ROO' && bd.re === 'Yes, a week later' && /Yes, a week later/.test(btxt) && /1 of 14 teams voted/.test(btxt), 'ux3: board reactions and replies show (' + bd.rx + ' / ' + bd.re + ')');
+    await run(() => DP.FX.reset());
+  }
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ph.route('https://www.fantrax.com/**', (r) => r.abort());

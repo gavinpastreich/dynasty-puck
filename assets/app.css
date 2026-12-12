@@ -1310,3 +1310,27 @@ table.fxros .avtag { display: inline-block; margin-left: 5px; padding: 0 4px; bo
   .fxtstats .stat .d { display: none; }
   body.fxapp .fxlockln { font-size: .8rem; margin: 4px 0 8px; }
 }
+/* app on phones, more tap targets of at least 40px: the bell, checkbox labels, the rules lab's category toggles, team
+   chips, and the small selects and buttons in the offseason and commissioner pages (third usability test, 2026-12-12) */
+@media (max-width: 640px) {
+  body.fxapp .fxbell { min-height: 40px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  body.fxapp main label:has(> input[type="checkbox"]) { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
+  body.fxapp main input[type="checkbox"] { width: 20px; height: 20px; }
+  body.fxapp .fxlab-cat { min-height: 40px; min-width: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  body.fxapp main a.fxchip { min-height: 32px; display: inline-flex; align-items: center; }
+  body.fxapp main select, body.fxapp main .btn { min-height: 40px; }
+}
+/* app message board: reactions, replies and polls */
+.fxrx { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.fxrx-b { font: inherit; font-size: .8rem; line-height: 1.2; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--card2); color: var(--ink); cursor: pointer; }
+.fxrx-b.on { border-color: var(--accent, #2563eb); background: color-mix(in srgb, var(--accent, #2563eb) 14%, var(--card2)); }
+.fxrx-b:disabled { cursor: default; opacity: .6; }
+.fxreplies { margin: 6px 0 0 4px; padding-left: 10px; border-left: 2px solid var(--line2); }
+.fxreplies li { align-items: flex-start; }
+.fxreply { margin: 6px 0 0; }
+.fxpoll { margin: 6px 0 4px; }
+.fxpoll li { gap: 8px; align-items: center; }
+.fxpoll li > .btn { flex: 0 0 auto; max-width: 55%; white-space: normal; text-align: left; }
+.fxpoll-bar { flex: 1 1 auto; min-width: 40px; height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden; }
+.fxpoll-bar > span { display: block; height: 100%; background: var(--accent, #2563eb); }
+@media (max-width: 640px) { body.fxapp .fxrx-b { min-height: 40px; min-width: 44px; padding: 6px 10px; } }
