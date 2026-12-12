@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-12T14:49+00:00",
+"fetched": "2026-12-12T15:58+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -3664,6 +3664,14 @@
 "w": 2
 },
 {
+"d": "2026-12-12",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
+"w": 1
+},
+{
 "d": "2026-12-11",
 "k": [
 "call-up",
@@ -5382,6 +5390,14 @@
 "w": 2
 },
 {
+"d": "2026-12-12",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
+"w": 1
+},
+{
 "d": "2026-12-11",
 "k": [],
 "s": "NHL.com",
@@ -5454,14 +5470,6 @@
 "t": "Eric Lindros Joins To Discuss World Juniors, Flyers, Maple Leafs And More: The Hockey News Big Show",
 "u": "https://thehockeynews.com/news/podcast/eric-lindros-joins-to-discuss-world-juniors-flyers-maple-leafs-and-more-the-hockey-news-big-show",
 "w": 1
-},
-{
-"d": "2026-12-09",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Maple Leafs can’t afford to get Gavin McKenna wrong",
-"u": "https://editorinleaf.com/maple-leafs-can-t-afford-to-get-gavin-mckenna-wrong?utm_source=RSS",
-"w": 2
 }
 ],
 "n8486072": [
@@ -6084,7 +6092,7 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -6173,7 +6181,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 12,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,

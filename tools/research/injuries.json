@@ -51,6 +51,18 @@
    "holdout": false
   },
   {
+   "name": "Nikita Zadorov",
+   "team": "BOS",
+   "status": "OUT",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-12",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Tanner Jeannot",
    "team": "BOS",
    "status": "DTD",
@@ -93,7 +105,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -226,6 +238,18 @@
    "ret": "",
    "detail": "Kane (lower-body) has a chance to return on Saturday vs. Utah.",
    "date": "2026-12-11",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Tyler Bertuzzi",
+   "team": "CHI",
+   "status": "DTD",
+   "injury": "illness",
+   "ret": "",
+   "detail": "Bertuzzi (illness) is expected to return vs. Nashville on Thursday.",
+   "date": "2026-12-03",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "holdout": false
@@ -777,7 +801,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
    "holdout": false
