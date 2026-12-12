@@ -44,7 +44,8 @@
   var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
     get: function (k, def) { try { var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-    set: function (k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+    // true when saved; false when the browser refused it (storage full, private mode, blocked site data)
+    set: function (k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     del: function (k) { try { localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } }
   };
 
