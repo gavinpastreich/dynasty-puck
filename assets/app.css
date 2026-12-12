@@ -972,6 +972,7 @@ table.fxros tr.fxgrp th { text-align: left; background: var(--card2); font-size:
 table.fxros tr.fxsel td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 table.fxros tr.fxemptyrow td { opacity: .7; }
 .fxslot { display: inline-block; min-width: 32px; text-align: center; padding: 1px 5px; border-radius: 5px; font-size: .72rem; font-weight: 700; background: var(--card2); border: 1px solid var(--line); }
+:root:not([data-theme="light"]) .fxslot.s-F { color: #62a2ef; } :root[data-theme="light"] .fxslot.s-F { color: #1d5fae; } :root[data-theme="light"] .fxslot.s-D { color: #0f7a52; }
 .fxslot.s-F { color: var(--s1); } .fxslot.s-D { color: var(--s3); } .fxslot.s-G { color: var(--s7); } .fxslot.s-BN { color: var(--muted); } .fxslot.s-IR { color: var(--bad); } .fxslot.s-MIN { color: var(--warn); }
 .fxselbar { position: sticky; top: 52px; z-index: 5; }
 .fxpicks { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1050,7 +1051,7 @@ table.fxcmp td { vertical-align: top; }
 .seg a:last-child { border-right: 0; }
 .seg a.on { background: var(--accent); color: var(--on-accent); }
 .seg a:hover { text-decoration: none; }
-.seg a.on .faint { color: inherit; opacity: .8; }
+.seg a.on .faint { color: inherit; opacity: 1; font-weight: 400; }
 .fxlab-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0; }
 .fxlab-row > .small.muted:first-child { min-width: 120px; }
 .fxlab-cats { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -116,7 +116,7 @@
       h += '<div class="fxlab-row"><span class="small muted">Categories (' + nOn + ' of ' + NC + ')</span><div class="fxlab-cats">' + E.CATS.map(function (c, i) {
         var nx = on[i] ? off.concat([c.k]) : off.filter(function (k) { return k !== c.k; });
         if (on[i] && nOn === 1) return '<span class="fxlab-cat on" title="At least one category stays on">' + esc(c.l) + '</span>';
-        return '<a class="fxlab-cat' + (on[i] ? ' on' : '') + '" href="' + go({ off: nx.join(',') }) + '" title="' + esc(c.name || c.l) + (on[i] ? ': click to leave it out' : ': click to put it back') + '" aria-pressed="' + on[i] + '">' + esc(c.l) + '</a>';
+        return '<a class="fxlab-cat' + (on[i] ? ' on' : '') + '" href="' + go({ off: nx.join(',') }) + '" title="' + esc(c.name || c.l) + (on[i] ? ': click to leave it out' : ': click to put it back') + '">' + esc(c.l) + '<span class="sr-only">' + (on[i] ? ' (counted)' : ' (left out)') + '</span></a>';
       }).join('') + '</div></div>';
       h += '<div class="fxlab-row"><span class="small muted">Playoff teams</span><div class="seg" role="group" aria-label="Playoff teams">' + [4, 6, 8, 10].map(function (n) {
         return '<a class="' + (n === po ? 'on' : '') + '" href="' + go({ po: n === poReal ? null : n }) + '">' + n + (n === poReal ? ' <span class="faint">(ours)</span>' : '') + '</a>';
