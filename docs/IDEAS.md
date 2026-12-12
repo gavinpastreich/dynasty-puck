@@ -70,6 +70,10 @@ curves, punt swaps, points per 60, linemates, waiver watch in the Weekly Preview
   NHL-only data, not real mispricing: teens already in the NHL are elite and grow less than prospects in general, and
   players who decline leave the league and drop out of the sample (survivor bias). A sound version would need a
   survival adjustment (count leaving the NHL as a fall to replacement) before it could touch the values.
+  **2026-12-12:** a survival-adjusted backtest (`tools/research/age_war.py`: players who leave the NHL count as 0)
+  tested the form rather than the curve: aging part of the production (theta 0.3 of a replacement season) beat aging
+  the WAR alone by 2-9% and is in the model; a steeper or flatter curve did not help. The same rows calibrated the
+  dynasty floor/ceiling (it held 47% of outcomes, now 79%).
 - Injury return tracker: thin today (Daily Faceoff rarely gives a return date); revisit if a feed with dates appears.
 - ~~Aging curves for goalies~~ **done 2026-11-21** with ten seasons (raw/nhl-history): save % and wins, regression-adjusted. Was: four seasons gave only 70 goalies / 173 season pairs (3-19 per age),
   too noisy to show. Needs more seasons in the bulk history (HIST_SEASONS) first.

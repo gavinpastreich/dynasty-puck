@@ -1082,13 +1082,25 @@
   }
   // ---------------------------------------------------------------- dynasty range: floor and ceiling
   // The same valuation run on a bad-case (10th percentile) and a good-case (90th percentile) WAR path:
-  //  - NHL players: this season's projected WAR, aged with the same curve, times exp(z x sigma), where
-  //    sigma = 0.12 + 0.18 x exp(-career GP / 150) (wider for players with little NHL track record) + 0.05 per season ahead;
+  //  - NHL players: each later season's WAR (E.ageWar) + z x E.rangeSd(that WAR, season ahead, career GP), one z for
+  //    every season. Calibrated on ten NHL seasons (tools/research/age_war.py, established skaters, the next three
+  //    seasons' value summed with the dynasty discount): the 10th-90th band holds 79% of the real outcomes (80% wanted)
+  //    in every band of projected WAR. The old band, WAR x exp(z x (0.12 + 0.05 per season)), held 47%: a season's
+  //    value moves by a few WAR either way whoever the player is (the spread is about additive), and a player's misses
+  //    carry from one season to the next (correlation about 0.45, so one shared z with a smaller per-season width).
+  //    Players with little NHL track record get a wider band (extrapolated: the backtest has 60+ GP players only);
   //  - prospects: the prospect model's own spread. A career is a bust with chance 1 - p(NHL career); otherwise the peak
   //    scoring pace is lognormal (sigma 0.38, 0.22 after 82 NHL games; goalies 0.38) around the model's estimate. The
   //    10th / 90th percentile of that mixture sets the peak (a bust = no prospect value);
   //  - the contract path is re-run on each WAR path (RFA prices depend on it). Both paths move together (one z).
   var Z_LO = -1.2816, Z_HI = 1.2816;
+  // width (sd, WAR) of season y ahead: (a + b x min(cap, his WAR then)) x (0.9 + grow x y) x (1 + newbie x exp(-career GP / 150));
+  // the backtest's players average about 300 career GP (factor 1.08), which the fit included
+  E.RANGE = { a: 1.4, b: 0.18, cap: 8, grow: 0.1, newbie: 0.6 };
+  E.rangeSd = function (mid, y, cgp) {
+    var R = E.RANGE;
+    return (R.a + R.b * Math.min(R.cap, Math.max(0, mid))) * (0.9 + R.grow * y) * (1 + R.newbie * Math.exp(-(cgp || 0) / 150));
+  };
   function invPhi(q) { var lo = -8, hi = 8; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (E.Phi(m) < q) lo = m; else hi = m; } return (lo + hi) / 2; }
   function scenarioWar(p, z) {
     var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0;
@@ -1101,10 +1113,9 @@
         else { var fit = E.ptsWar[p.slot] || E.ptsWar.F, sg = cgp >= 82 ? 0.22 : 0.38; peak = Math.max(0, fit.a + fit.b * (pros.peakPts || 0) * Math.exp(sg * zz - sg * sg / 2)); }
       }
     }
-    var s0 = 0.12 + 0.18 * Math.exp(-cgp / 150);
     for (var y = 0; y < 7; y++) {
       var age = age0 + y, war = 0;
-      if (nhlNow) war = y ? E.ageWar(p, wF, age, m0) * Math.exp(z * (s0 + 0.05 * y)) : w0;
+      if (nhlNow) { if (y) { var mid = E.ageWar(p, wF, age, m0); war = mid + z * E.rangeSd(mid, y, cgp); } else war = w0; }
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);

@@ -114,6 +114,19 @@ if (vet) {
   ok(near(E.ageWar(young, 3.7, 25, m25), 3.7, 1e-12), 'no change at the same point of the curve');
   ok(near(E.ageWar({ slot: 'G', G: true }, 4, 35, E.ageMult('G', 30)), 4 * E.ageMult('G', 35) / E.ageMult('G', 30), 1e-12), 'goalies: WAR x the curve');
 }
+// dynasty range (floor / ceiling): additive width per season ahead, one z for every season (tools/research/age_war.py)
+{
+  const sd = E.rangeSd, R = E.RANGE;
+  ok(near(sd(0, 1, 1e9), R.a, 1e-12) && near(sd(5, 1, 1e9), R.a + 5 * R.b, 1e-12) && near(sd(50, 1, 1e9), R.a + R.cap * R.b, 1e-12), 'range width: a + b x WAR, capped');
+  ok(sd(5, 3, 300) > sd(5, 2, 300) && sd(5, 2, 300) > sd(5, 1, 300), 'range width grows with seasons ahead');
+  ok(sd(5, 1, 0) > sd(5, 1, 150) && sd(5, 1, 150) > sd(5, 1, 600), 'range width is wider with little NHL track record');
+  const nhl = E.P.filter((p) => p.gm && p.r && p.war && p.projGP >= 20 && !p._pros);
+  const rs = nhl.map((p) => [p, E.dvRange(p)]);
+  ok(rs.every(([p, r]) => r.lo <= p.DV + 1e-9 && r.hi >= p.DV - 1e-9), 'every rostered NHL player\'s value sits inside his range');
+  // a good player's range is wide in absolute terms: at least about 1.5 x the width a year ahead (not a few % of his value)
+  const good = rs.filter(([p]) => p.yWar[1] > 5 && p.ct !== 'FA' && (p.yrs || 2) >= 2);
+  ok(good.length > 20 && good.filter(([p, r]) => r.hi - r.lo > 1.5 * 1.2816 * sd(p.yWar[1], 1, p.cgp)).length / good.length > 0.8, `good players' ranges span at least ~1.5 x one season's band (${good.length})`);
+}
 // punt lens (Trade Finder): punted categories count for nothing on that team's side
 {
   const ks = E.CATS.map((c) => c.k), withWar = E.P.filter((p) => p.war);
