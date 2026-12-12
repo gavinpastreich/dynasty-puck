@@ -47,6 +47,24 @@ if (vet) {
   // this-season value scales with the win-now weight: a contender's now-gain per cat win beats the rebuilder's
   ok(uTop.now / Math.max(1e-9, uTop.g0) > -uBot.now / Math.max(1e-9, -uBot.g0), 'contender weighs 2026-27 wins more');
 }
+// future seasons: a skater's carried-over missed games are filled at the replacement's per-game totals (IR + pickup)
+{
+  const short = E.P.filter((p) => p.r && p.war && !p.G && p.projGP > 0 && E.GP_SEASON * Math.max(p.avail, p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0) > p.projGP + 1);
+  ok(short.length > 10, `skaters short of their normal season to test (${short.length})`);
+  const save = E.GP_FILL.S, W = E.W8;
+  const noFill = (p) => { E.GP_FILL.S = 0; try { return E.futureWar(p); } finally { E.GP_FILL.S = save; } };
+  let worst = 0;
+  short.forEach((p) => {
+    const a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0, full = E.GP_SEASON * Math.max(p.avail, a0);
+    const fill = E.GP_CARRY.S * (full - p.projGP), rep = E.repl[p.slot];
+    const want = E.CATS.filter((c) => c.grp === 'S').reduce((s, c) => s + W[c.k] * rep[c.k] / rep.gp * fill, 0);
+    worst = Math.max(worst, Math.abs(E.futureWar(p) - noFill(p) - want));
+  });
+  ok(worst < 1e-9, `the fill adds exactly the replacement's value of the carried games (worst ${worst})`);
+  ok(short.every((p) => { E.GP_FILL.S = 0; const v = E.futureWar(p, 0); E.GP_FILL.S = save; return near(v, E.futureWar(p, 0), 1e-12); }), 'a normal season (carry 0) has nothing to fill');
+  const gk = E.P.filter((p) => p.r && p.war && p.G && p.projGP > 0);
+  ok(gk.every((p) => { E.GP_FILL.S = 0; const v = E.futureWar(p); E.GP_FILL.S = save; return near(v, E.futureWar(p), 1e-12); }), 'goalies are not filled (a smaller role is not an IR stint)');
+}
 // punt lens (Trade Finder): punted categories count for nothing on that team's side
 {
   const ks = E.CATS.map((c) => c.k), withWar = E.P.filter((p) => p.war);

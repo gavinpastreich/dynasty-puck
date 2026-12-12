@@ -1062,6 +1062,20 @@ logs) on this season's game logs, Dec 11:
   -3.7 -> 1.6, MacKinnon 1.5 -> 4.8, Pastrnak 2.4 -> 5.2), none fell; players still under replacement per game keep the
   cost of dropping them. The Prospect Radar is unaffected (prospects take the larger of this and the prospect model).
   Value history re-scored (`tools/value_history.js`).
+- Filled absences (later the same day, `E.GP_FILL = { S: 1, G: 0 }`): the carried shortfall, c x (normal - projected
+  games), was still scored as an empty slot: his totals over fewer games against a replacement's full season (77 GP),
+  so a skater above replacement per game could come out far below it (Eklund, 4 GP this season and on IR: -3.2 WAR in
+  every future season, +2.0 over a normal one). In this league a long absence goes to IR (no cap hit, roster spot
+  free) and the manager adds a player, so `E.futureWar` now adds the replacement's per-game totals x the carried
+  shortfall to his counting categories. His normal season's own few missed games (inside a locked week) are not
+  filled. Goalies are not filled: their shortfall is mostly role (backup), which IR doesn't cover. Effect on the
+  2026-12-12 data: 48 rostered players up, none down (MacKinnon -4.4 -> 1.5, Nikishin 2.0 -> 6.5, Faber -0.3 -> 3.9,
+  Pastrnak 1.7 -> 5.4, Eklund's later seasons -3.2 -> +1.7 WAR). This season's WAR (p.WAR) is unchanged: it is the
+  season's own count, used for rankings. Checked in check_trade.js: the fill adds exactly the replacement's value of
+  the carried games (mutations: half the fill, a per-82-games rate, both fail), carry 0 fills nothing, goalies unchanged.
+  Not done: scaling future seasons' production (not WAR) by the age curve. Today a negative WAR is multiplied by the age
+  multiplier too, so a young player below replacement gets more negative as he improves; with the fill, few established
+  players are still below replacement per season, and prospects take the larger of this and the prospect model.
 
 
 ## Rest-of-season games: the injury list, then the long-run share (2026-12-12)
