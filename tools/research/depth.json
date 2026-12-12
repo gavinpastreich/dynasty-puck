@@ -73,7 +73,7 @@
   "BOS": {
    "team": "Boston Bruins",
    "updated": "2026-12-12",
-   "source": "Last Game (2026-12-10)",
+   "source": "Jack Studley",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "pp1": [
     "Morgan Geekie",
@@ -98,7 +98,7 @@
    "pk2": [
     "Sean Kuraly",
     "Mark Kastelic",
-    "Nikita Zadorov",
+    "Will Borgen",
     "Connor Clifton"
    ],
    "f1": [
@@ -117,7 +117,7 @@
     "James Hagens"
    ],
    "f4": [
-    "Alexander Steeves",
+    "Tanner Jeannot",
     "Sean Kuraly",
     "Mark Kastelic"
    ],
@@ -126,11 +126,11 @@
     "Charlie McAvoy"
    ],
    "d2": [
-    "Nikita Zadorov",
-    "Connor Clifton"
+    "Hampus Lindholm",
+    "Will Borgen"
    ],
    "d3": [
-    "Hampus Lindholm",
+    "Connor Clifton",
     "Mason Lohrei"
    ],
    "goalies": [
@@ -281,16 +281,16 @@
    "url": "https://www.dailyfaceoff.com/teams/carolina-hurricanes/line-combinations",
    "pp1": [
     "Andrei Svechnikov",
-    "Seth Jarvis",
-    "Jackson Blake",
     "Sebastian Aho",
+    "Jackson Blake",
+    "Nikolaj Ehlers",
     "Shayne Gostisbehere"
    ],
    "pp2": [
     "Taylor Hall",
     "Mark Jankowski",
     "Logan Stankoven",
-    "Sean Walker",
+    "Seth Jarvis",
     "Alexander Nikishin"
    ],
    "pk1": [
@@ -480,8 +480,8 @@
   },
   "CBJ": {
    "team": "Columbus Blue Jackets",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-12",
+   "source": "Mark Scheig",
    "url": "https://www.dailyfaceoff.com/teams/columbus-blue-jackets/line-combinations",
    "pp1": [
     "Matthew Knies",
@@ -535,10 +535,10 @@
    ],
    "d2": [
     "Ivan Provorov",
-    "Jake Christiansen"
+    "Denton Mateychuk"
    ],
    "d3": [
-    "Denton Mateychuk",
+    "Jake Christiansen",
     "Erik Gudbranson"
    ],
    "goalies": [
@@ -796,9 +796,9 @@
     "Brad Marchand"
    ],
    "f4": [
-    "Garnet Hathaway",
-    "Lars Eller",
-    "Sandis Vilmanis"
+    "Bokondji Imama",
+    "Sandis Vilmanis",
+    "Garnet Hathaway"
    ],
    "d1": [
     "Gustav Forsling",
@@ -955,8 +955,8 @@
   },
   "MTL": {
    "team": "Montreal Canadiens",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-12",
+   "source": "Marco D'Amico",
    "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
    "pp1": [
     "Dylan Larkin",
@@ -968,7 +968,7 @@
    "pp2": [
     "Alex Newhook",
     "Oliver Kapanen",
-    "Owen Beck",
+    "Zack Bolduc",
     "Noah Dobson",
     "Alexandre Texier"
    ],
@@ -981,7 +981,7 @@
    "pk2": [
     "Alex Newhook",
     "Josh Anderson",
-    "Kaiden Guhle",
+    "David Reinbacher",
     "Noah Dobson"
    ],
    "f1": [
@@ -992,25 +992,25 @@
    "f2": [
     "Alex Newhook",
     "Dylan Larkin",
-    "Alexandre Texier"
+    "Oliver Kapanen"
    ],
    "f3": [
+    "Owen Beck",
     "Jake Evans",
-    "Phillip Danault",
     "Josh Anderson"
    ],
    "f4": [
-    "Florian Xhekaj",
-    "Oliver Kapanen",
-    "Owen Beck"
+    "Zack Bolduc",
+    "Phillip Danault",
+    "Alexandre Texier"
    ],
    "d1": [
     "Lane Hutson",
-    "Noah Dobson"
+    "David Reinbacher"
    ],
    "d2": [
     "Mike Matheson",
-    "Kaiden Guhle"
+    "Noah Dobson"
    ],
    "d3": [
     "Arber Xhekaj",
@@ -1091,8 +1091,8 @@
   },
   "NJD": {
    "team": "New Jersey Devils",
-   "updated": "2026-12-11",
-   "source": "Amanda Stein",
+   "updated": "2026-12-12",
+   "source": "Kristy Flannery",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "pp1": [
     "Timo Meier",

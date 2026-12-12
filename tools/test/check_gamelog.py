@@ -3,7 +3,8 @@
 Each player's games must add up to his season line (p.ytd, the NHL's season-to-date totals through the day before the build: one date-range query, not the per-day ones): games
 played, goals, assists, PIM, shots, special-teams points, hits, blocks, takeaways; goalies' games, wins and
 shutouts. Players whose NHL team played after the last stored day and before the build are left out (the season
-line already has that game). Rows must be well formed, one per day, in order.
+line already has that game), except that a team whose only such game is on the build's own day counts when its log
+still adds up (an afternoon build often runs before puck drop). Rows must be well formed, one per day, in order.
 
     python tools/test/check_gamelog.py
 """
@@ -58,6 +59,10 @@ from zoneinfo import ZoneInfo  # noqa: E402
 _et = (_b if _b.tzinfo else _b.replace(tzinfo=dt.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
 upto = (built - day0).days - (1 if _et.date() == built and _et.hour < 12 else 0)
 late = {t for t, rows in (nhl.get("sched") or {}).items() for r in rows if last < r[0] <= upto}
+# of those, teams whose only such game is on the build's own day: an afternoon build may have run before puck drop,
+# so their season line may or may not have that game yet (the schedule has no start times). They count when the log
+# adds up to the season line as it stands; otherwise they are left out like the other late teams.
+today = {t for t in late if all(not (last < r[0] < upto) for r in nhl["sched"][t])} if upto == (built - day0).days else set()
 
 match = checked = 0
 bad = []
@@ -76,15 +81,18 @@ for fid, rows in logs.items():
     ok(all(any(x[0] == r[0] and x[1] == r[2] and x[2] == r[3] for x in nhl["sched"].get(r[1], [])) for r in rows),
        f"{p['n']}: every game is on the NHL schedule (date, opponent, home/road)")
     y = p.get("ytd")
-    if not y or (p.get("nt") in late) or (teams & late):
+    lt = ({p.get("nt")} | teams) & late
+    if not y or (lt - today):
         continue
-    checked += 1
     if G:
         got = [len(rows), sum(r[5] for r in rows), sum(r[8] for r in rows)]
         want = [y[0], y[1], y[4]]
     else:
         got = [len(rows)] + [sum(r[i] for r in rows) for i in range(4, 12)]
         want = [y[0], y[2], y[3], y[4], y[5], y[6], y[7], y[8], y[9]]
+    if lt and got != want:
+        continue   # played today after an afternoon build: can't tell which side has the game
+    checked += 1
     if got == want:
         match += 1
     else:

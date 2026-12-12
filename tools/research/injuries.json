@@ -30,10 +30,10 @@
    "name": "David Pastrnak",
    "team": "BOS",
    "status": "IR",
-   "injury": "lower-body",
+   "injury": "lower body",
    "ret": "",
-   "detail": "Pastrnak (lower-body) has been placed on IR.",
-   "date": "2026-12-09",
+   "detail": "Pastrnak (lower body) will miss the next couple of games but is not expected to be out long-term.",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "holdout": false
@@ -58,30 +58,6 @@
    "ret": "Months",
    "detail": "Zadorov (right forearm fracture) underwent surgery and will be re-evaluated in two months.",
    "date": "2026-12-12",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Tanner Jeannot",
-   "team": "BOS",
-   "status": "DTD",
-   "injury": "illness",
-   "ret": "",
-   "detail": "Jeannot (illness) will be out vs. Tampa Bay on Thursday.",
-   "date": "2026-12-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Will Borgen",
-   "team": "BOS",
-   "status": "DTD",
-   "injury": "illness",
-   "ret": "",
-   "detail": "Borgen (illness) is out vs. Tampa Bay on Thursday.",
-   "date": "2026-12-10",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "holdout": false
@@ -435,18 +411,6 @@
    "holdout": false
   },
   {
-   "name": "Garnet Hathaway",
-   "team": "FLA",
-   "status": "OUT",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Hathaway (lower-body) is likely back on Florida's next road trip.",
-   "date": "2026-12-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/florida-panthers/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Jonah Gadjovich",
    "team": "FLA",
    "status": "IR",
@@ -555,18 +519,6 @@
    "holdout": false
   },
   {
-   "name": "David Reinbacher",
-   "team": "MTL",
-   "status": "DTD",
-   "injury": "illness",
-   "ret": "",
-   "detail": "Reinbacher (illness) will be out vs. Anaheim on Thursday.",
-   "date": "2026-12-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Ivan Demidov",
    "team": "MTL",
    "status": "DTD",
@@ -574,18 +526,6 @@
    "ret": "",
    "detail": "Demidov (undisclosed) will remain out vs. Columbus on Saturday.",
    "date": "2026-12-11",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Zack Bolduc",
-   "team": "MTL",
-   "status": "OUT",
-   "injury": "undisclosed",
-   "ret": "",
-   "detail": "Bolduc (undisclosed) has been activated from IR.",
-   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
    "holdout": false
@@ -1098,10 +1038,10 @@
    "name": "Gavin McKenna",
    "team": "TOR",
    "status": "IR",
-   "injury": "upper-body",
+   "injury": "upper body",
    "ret": "",
-   "detail": "McKenna (upper-body) has been activated from IR.",
-   "date": "2026-12-11",
+   "detail": "McKenna (upper body) is expected to return on Saturday.",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
