@@ -954,6 +954,26 @@ worse at the later cutoffs). The level stays a little high (average blended 0.13
 the cutoffs for the same players); the season-to-date average did not predict that drop, so it is left alone. A
 uniform pull toward the mean leaves z-scores (dynasty values, rater) unchanged; it narrows weekly Cor margins.
 
+## Takeaway and Corsi projections: season weights, backtested (2026-12-12)
+Fantrax projects neither, so `project_tk_cor` blends the last three NHL seasons (weights 1 / 0.8 / 0.6) with a role
+prior counted as K games (Tk 30, Cor 40). Those numbers were set by hand; now tested.
+- Takeaways (`tools/research/tk_proj.py`, ten NHL seasons): predict each skater's Tk per game in season s (20+ GP,
+  2019-20 to 2025-26, 4,610 player-seasons, GP-weighted) from s-1..s-3 and a role prior fitted on s-1, lag seasons
+  scaled to the tracking level of s-1; the break year 2024-25 left out of the totals. Current settings: RMSE 0.1308 per
+  game (last season alone 0.1603, prior alone 0.1552). Best on the grid (1 / 0.5 / 0.4, K 40): 0.1298, 0.7% lower and
+  worse than the current settings in four of the six seasons. Kept as is.
+- Corsi (`tools/research/cor_proj.js`): only 2022-23 to 2025-26 have shot attempts (p.h in data/league.js), so two
+  targets: 2025-26 (Fantrax's real Cor, three lags) and 2024-25 (the build's Cor estimate, two lags), 1,289
+  player-seasons. Current 1.796 per game; older seasons are worth much less: 1 / 0.3 / 0.1 gives 1.733 (3.5% lower;
+  better in both targets; anything from 1 / 0.3 / 0.15 to 1 / 0.1 / 0.1 within 0.3%), the prior's K about the same
+  from 40 to 80. Corsi is an on-ice number that follows the team and the linemates, which change from year to year.
+- This season as an out-of-sample check (617 skaters with 15+ GP, their Cor per game to Dec 11 against each preseason
+  rate): 1.923 -> 1.871 per game (2.7% lower), correlation 0.610 -> 0.633, with K 40 slightly better than 60 here.
+- Adopted: Cor weights 1 / 0.3 / 0.1 (`W_COR`), K_COR 40 unchanged; Tk unchanged. `p.tkc[5]` = Cor's weighted games
+  (the player page says so). Owned skaters' dynasty-value ranks moved 2.6 places on average (551 skaters); the most:
+  Tyson Foerster 175 -> 272 (his 2025-26 Corsi was far below his earlier seasons; projected Cor -13 -> -40). Market
+  Movers books it to the 2026-12-12 projection break (tools/value_history.js BREAKS), not to the players.
+
 ## Shots and blocks: the projections' own level (2026-12-12)
 A per-category look at the blend's level (actual after each cutoff / blended projection, skaters with 3+ games after):
 G, A, Pt-D, Hit, PIM and STP within about 5% once blended; Blk 0.91-0.95 at every cutoff for owned and unowned alike;

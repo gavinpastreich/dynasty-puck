@@ -561,8 +561,8 @@ def project_tk_cor(players, sk):
        Applied to 2022-23..2024-25 NHL data to estimate the Fantrax-equivalent Cor of earlier seasons.
     2. Role prior: per-GP Tk and Cor regressed on per-GP G, A, SOG, Hit, Blk, PIM, STP (by F/D) on 2025-26 actuals,
        then applied to each player's 2026-27 Fantrax projection.
-    3. Marcel blend: weights 1.0/0.8/0.6 for 2025-26/2024-25/2023-24, shrunk toward the role prior with
-       k=30 GP (Tk) and k=40 GP (Cor). Projection = blended per-GP rate x projected 2026-27 GP.
+    3. Marcel blend: weights 1.0/0.8/0.6 for 2025-26/2024-25/2023-24 (Cor 1.0/0.3/0.1), shrunk toward the role
+       prior with k=30 GP (Tk) and k=40 GP (Cor). Projection = blended per-GP rate x projected 2026-27 GP.
        Older seasons' takeaways are first scaled to the 2025-26 league level (the NHL's 2024-25 tracking change).
     """
     fit_rows = []
@@ -597,6 +597,11 @@ def project_tk_cor(players, sk):
             f"Cor/GP R^2={r2(Xr, [p['s25'][10] / p['s25'][0] for p in rows], bco):.2f}")
 
     W = {20252026: 1.0, 20242025: 0.8, 20232024: 0.6}
+    # Corsi is an on-ice stat that follows the team and linemates, so older seasons count for much less (backtested
+    # 2026-12-12, tools/research/cor_proj.js: 1/0.3/0.1 cut the per-game error 3.5% on the 2024-25 and 2025-26 targets
+    # and 2.7% on this season's games to Dec 11; takeaways keep 1/0.8/0.6 and K 30, within 1% of the best on six
+    # seasons in tools/research/tk_proj.py).
+    W_COR = {20252026: 1.0, 20242025: 0.3, 20232024: 0.1}
     K_TK, K_COR = 30.0, 40.0
     # Takeaways are on a different scale before 2024-25: the NHL changed how they are tracked (league takeaways per
     # skater-game 0.39-0.41 in 2021-24, 0.27 in 2024-25, 0.26 in 2025-26, while giveaways doubled the same year), so
@@ -624,23 +629,26 @@ def project_tk_cor(players, sk):
             x = [1] + ([s[2] / s[0], s[3] / s[0], s[5] / s[0], s[7] / s[0], s[8] / s[0], s[4] / s[0], s[6] / s[0]] if s[0] else [0] * 7)
         prior_tk = max(0.0, sum(a * b for a, b in zip(x, btk)))
         prior_cor = sum(a * b for a, b in zip(x, bco))
-        num_tk = num_cor = den = 0.0
+        num_tk = num_cor = den = den_cor = 0.0
         hist = sk.get(p.get("nhl"), {}) if p.get("nhl") else {}
         for s, w in W.items():
-            h = hist.get(s)
+            h, wc = hist.get(s), W_COR[s]
             if s == 20252026 and p["s25"][0] > 0:  # use Fantrax's own 2025-26 numbers
                 num_tk += w * p["s25"][9]
-                num_cor += w * p["s25"][10]
+                num_cor += wc * p["s25"][10]
                 den += w * p["s25"][0]
+                den_cor += wc * p["s25"][0]
             elif h and h["gp"] > 0:
                 num_tk += w * h["tk"] * tk_era[s]
-                num_cor += w * cor_est(h)
+                num_cor += wc * cor_est(h)
                 den += w * h["gp"]
+                den_cor += wc * h["gp"]
         rate_tk = (num_tk + K_TK * prior_tk) / (den + K_TK)
-        rate_cor = (num_cor + K_COR * prior_cor) / (den + K_COR)
+        rate_cor = (num_cor + K_COR * prior_cor) / (den_cor + K_COR)
         pr[9] = round(rate_tk * gp, 1)
         pr[10] = round(rate_cor * gp, 1)
-        p["tkc"] = [round(rate_tk, 4), round(rate_cor, 3), round(prior_tk, 4), round(prior_cor, 3), round(den, 1)]
+        p["tkc"] = [round(rate_tk, 4), round(rate_cor, 3), round(prior_tk, 4), round(prior_cor, 3), round(den, 1),
+                    round(den_cor, 1)]
     return beta_cor, cor_est
 
 
