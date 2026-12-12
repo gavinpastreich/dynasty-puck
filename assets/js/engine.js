@@ -690,13 +690,28 @@
   };
 
   // yearly projection over the 7-season window
+  // Future seasons start from this season's value per game x the games he should play. Games he misses this season (an
+  // injury, a late start) carry over only in part: on ten NHL seasons (2016-17 to 2025-26) an established skater kept
+  // 0.59 of a short season's shortfall in games the next season, a goalie 0.81 (tools/research/future_gp.py; carrying
+  // all of it, as this season's WAR did, fit worse). Full season = his share of team games (p.avail) x 84.
+  E.GP_CARRY = { S: 0.59, G: 0.81 };
+  E.futureWar = function (p) {
+    if (!p.r || !p.war) return p.WAR;
+    var gp = p.projGP, full = E.GP_SEASON * p.avail;
+    if (!(gp > 0) || !(full > gp)) return p.WAR;
+    var f = (gp + (1 - E.GP_CARRY[p.G ? 'G' : 'S']) * (full - gp)) / gp, tot = E.seasonTotals(p), t2 = {};
+    Object.keys(tot).forEach(function (k) { t2[k] = k === 'GAA' || k === 'SV' ? tot[k] : tot[k] * f; });
+    var w = E.warOf(p, t2, E.repl[p.slot]);
+    return w ? w.total : p.WAR;
+  };
+
   E.projectYears = function (p) {
     var years = [], m0 = E.ageMult(p.slot, p.age || 25);
-    var nhlNow = p.r && p.projGP >= 20;
+    var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0;
     var pros = (p.age || 30) < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || (p.cgp || 0) < 150) ? E.prospect(p) : null;
     for (var y = 0; y < 7; y++) {
       var age = (p.age || 25) + y, war = 0;
-      if (nhlNow) war = p.WAR * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
+      if (nhlNow) war = (y ? wF : p.WAR) * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -936,7 +951,7 @@
   var Z_LO = -1.2816, Z_HI = 1.2816;
   function invPhi(q) { var lo = -8, hi = 8; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (E.Phi(m) < q) lo = m; else hi = m; } return (lo + hi) / 2; }
   function scenarioWar(p, z) {
-    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0;
+    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0;
     var pros = age0 < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || cgp < 150) ? E.prospect(p) : null, peak = 0;
     if (pros) {
       var q = E.Phi(z), bust = 1 - pros.p;
@@ -949,7 +964,7 @@
     var s0 = 0.12 + 0.18 * Math.exp(-cgp / 150);
     for (var y = 0; y < 7; y++) {
       var age = age0 + y, war = 0;
-      if (nhlNow) war = p.WAR * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0)) * (y === 0 ? 1 : Math.exp(z * (s0 + 0.05 * y)));
+      if (nhlNow) war = (y ? wF : p.WAR) * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0)) * (y === 0 ? 1 : Math.exp(z * (s0 + 0.05 * y)));
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
