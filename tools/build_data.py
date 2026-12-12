@@ -750,7 +750,7 @@ def availability(players, sched, season_start, weeks, today):
     tday = (today - season_start).days
     reg = [w for w in weeks if not w.get("po") and dt.date.fromisoformat(w["start"]) <= last]
     if not reg:
-        return {}, {}
+        return {}, {}, {}
     gp = {}
     for w in reg:
         s, e = dt.date.fromisoformat(w["start"]), dt.date.fromisoformat(w["end"])
@@ -814,7 +814,7 @@ def availability(players, sched, season_start, weeks, today):
             if upd and (today - dt.date.fromisoformat(upd[:10])).days <= 4 and d.get("f1"):
                 depth_ok.add(t)
     order = sorted(gp)[-AV_WEEKS:]
-    out, out_long, n_ev, n_zero = {}, {}, 0, 0
+    out, out_long, out_inj, n_ev, n_zero = {}, {}, {}, 0, 0
     for p in players.values():
         nid = p.get("nhl")
         team = p.get("nt") or p.get("t")
@@ -848,6 +848,20 @@ def availability(players, sched, season_start, weeks, today):
         if a0 == 0 and not played_any:
             continue
         out_long[nid] = round((k * a0 + num2) / (k + den2), 3) if k + den2 else a0
+        # games already lost to injury listings this season (any week he was listed IR/OUT and missed games): his
+        # long-run share of the team's games that week less the games he played (the dynasty model, E.futureWar)
+        lost = 0.0
+        for w in sorted(gp):
+            if w not in hw:
+                continue
+            row = gp[w].get(str(nid))
+            g = row[0] if row else 0
+            tt = row[1] if row and row[1] and "," not in row[1] and row[1] in tg else team
+            t_games = tg[tt].get(w, 0)
+            if t_games and g < t_games:
+                lost += max(0.0, out_long[nid] * t_games - g)
+        if lost > 0:
+            out_inj[nid] = lost
         if P["lineup"] and team in depth_ok and not (p.get("inj") and _inj_out(p["inj"][0])):
             num += P["lineup"] if (p.get("dep") or {}).get("ln") else 0
             den += P["lineup"]
@@ -857,10 +871,10 @@ def availability(players, sched, season_start, weeks, today):
     log(f"Availability: {n_ev} players from weekly games ({len(order)} weeks, {len(stored)} stored), {n_zero} with no NHL games yet; "
         f"{sum(len(v) for v in hurt.values()) // 2} injured player-weeks left out "
         f"(+{sum(len(v) for v in dtd.values()) // 2} day-to-day weeks for the long run); lineups from {len(depth_ok)} depth charts")
-    return out, out_long
+    return out, out_long, out_inj
 
 
-def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, avail_long=None):
+def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, avail_long=None, avail_inj=None):
     """2026-27 NHL stats so far -> p['ytd'] (Fantrax category order) and a rest-of-season projection that replaces
     p['p26'] (the preseason projection is kept in p['pre']). Nothing changes before the first game."""
     today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
@@ -971,6 +985,11 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             p["mis"], p["al"] = round(miss, 1), round(a, 3)   # the engine's week-by-week games use both (E.games)
             n_mis[0] += 1
             n_mis[1] += miss
+        # goalies: this season's games lost to injury (weeks on the list so far + what tonight's listing still costs),
+        # so the dynasty model can tell an injury from a smaller role (E.futureWar)
+        ig = (avail_inj or {}).get(nid, 0.0) + a * miss
+        if p["kind"] == "G" and ig >= 0.05:
+            p["ig"] = round(ig, 1)
         return a * max(0.0, left - miss)
 
     n = 0
@@ -2005,8 +2024,8 @@ def main():
     opp = opponent_factors()
     attach_depth(players)
     today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
-    avail, avail_long = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else ({}, {})
-    ros_n = season_to_date(players, sk, cor_est, sched, season_start, avail, avail_long)
+    avail, avail_long, avail_inj = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else ({}, {}, {})
+    ros_n = season_to_date(players, sk, cor_est, sched, season_start, avail, avail_long, avail_inj)
     form = recent_form(players, cor_est)
     score, hist = weekly_results(players, weeks, fx_snap, beta_cor)
     league = load_trades(players)
@@ -2654,7 +2673,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
         for k in ("nhl", "fd", "wv", "rk", "dob", "sh", "ht", "wt", "nat", "hs", "nt", "slug", "dr", "car", "h", "tkc",
-                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "mis", "al", "l14", "ice", "i14", "adp", "svFill"):
+                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "mis", "al", "ig", "l14", "ice", "i14", "adp", "svFill"):
             if p.get(k) not in (None, 0, [], ""):
                 o[k] = p[k]
         o["s25"] = [round(x, 3) for x in o["s25"]]

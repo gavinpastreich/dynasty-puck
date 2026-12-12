@@ -596,6 +596,8 @@
       var pool = list.slice(start, start + cnt);
       E.repl[slot] = avgTotals(pool, slot === 'G');
       E.repl[slot].n = pool.length; E.repl[slot].cut = start;
+      // the replacement's season measured against nothing (production, not value above replacement): E.ageWar
+      E.repl[slot].val = E.warOf({ G: slot === 'G' }, E.repl[slot], zero).total;
     });
     E.P.forEach(function (p) {
       p.war = p.r ? E.warOf(p, E.seasonTotals(p), E.repl[p.slot]) : null;
@@ -794,18 +796,26 @@
   // at the replacement's per-game totals, not as an empty slot against a replacement's full season (which made a
   // healthy 23-year-old top-six forward -3 WAR a season for the rest of his career after one injured year). Only the
   // part beyond his normal season is filled: the few games he usually misses, inside a locked week, still cost.
-  // Goalies keep the empty slot: their shortfall is mostly a smaller role (backup), which IR does not cover.
-  E.GP_FILL = { S: 1, G: 0 };
+  // A goalie's shortfall is mostly a smaller role (backup), which IR does not cover: it carries at the goalie rate and
+  // stays an empty slot. Only the games he lost to injury listings this season (p.ig from the build: weeks on the list
+  // so far + what tonight's listing still costs) are an absence: they carry and fill like a skater's (an injured
+  // starter otherwise lost most of next season: Shesterkin, 5 GP and on IR, 1.4 WAR next season vs 5.1 healthy).
+  // A goalie's fill adds the replacement's wins and shutouts per game; his GAA and SV% terms are unchanged, since
+  // games at the replacement's rates leave (replacement - his rate) x his own games / shots as they were.
+  E.GP_FILL = { S: 1, G: 1 };
   E.futureWar = function (p, carry) {
     if (!p.r || !p.war) return p.WAR;
     var a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0;
     var gp = p.projGP, full = E.GP_SEASON * Math.max(p.avail, a0);
     if (!(gp > 0) || !(full > gp)) return p.WAR;
-    var c = carry === undefined ? E.GP_CARRY[p.G ? 'G' : 'S'] : carry;
-    var f = (gp + (1 - c) * (full - gp)) / gp, tot = E.seasonTotals(p), t2 = {};
+    var short = full - gp, out = p.G ? Math.min(short, Math.max(0, p.ig || 0)) : short, role = short - out;
+    var cOut = carry === undefined ? E.GP_CARRY.S : carry, cRole = carry === undefined ? E.GP_CARRY.G : carry;
+    var f = (gp + (1 - cOut) * out + (1 - cRole) * role) / gp, tot = E.seasonTotals(p), t2 = {};
     Object.keys(tot).forEach(function (k) { t2[k] = k === 'GAA' || k === 'SV' ? tot[k] : tot[k] * f; });
-    var rep = E.repl[p.slot], fill = c * (full - gp) * E.GP_FILL[p.G ? 'G' : 'S'];
-    if (fill > 0 && rep && rep.gp > 0) E.CATS.forEach(function (cat) { if (cat.grp === 'S' && typeof t2[cat.k] === 'number') t2[cat.k] += rep[cat.k] / rep.gp * fill; });
+    var rep = E.repl[p.slot], fill = cOut * out * E.GP_FILL[p.G ? 'G' : 'S'];
+    if (fill > 0 && rep && rep.gp > 0) E.CATS.forEach(function (cat) {
+      if (p.G ? cat.k === 'W' || cat.k === 'SHO' : cat.grp === 'S' && typeof t2[cat.k] === 'number') t2[cat.k] += rep[cat.k] / rep.gp * fill;
+    });
     var w = E.warOf(p, t2, rep);
     return w ? w.total : p.WAR;
   };
@@ -814,13 +824,26 @@
   // games he misses beyond his normal season filled at replacement level (the IR slot, as in later seasons), so a skater
   // hurt now is worth what he adds when he plays, not an empty slot all year. p.WAR (season rankings) keeps the empty slot.
   E.seasonWar = function (p) { return p.r && p.war ? E.futureWar(p, 1) : p.WAR; };
+  // A later season's WAR from this season's: the age curve scales his production, in part, not only his value above
+  // replacement. WAR = production - R (R = the replacement's season against nothing, E.repl[slot].val); aging only the
+  // WAR kept a young player just under replacement under it however much he improved, and shrank a veteran's decline
+  // to his surplus. On ten NHL seasons (tools/research/age_war.py: established skaters, value 1-3 seasons later,
+  // players who left the NHL as 0) the best share of R to age with him was 0.25-0.35 (0.3 within 0.2% of the best on
+  // both bases tried; 0 = aging the WAR, today's form before, 2-9% more error; 1 = all of the production, overshoots).
+  // Skaters only: the goalie value has no production-vs-nothing in the same sense, so goalies keep aging the WAR.
+  E.AGE_PROD = { S: 0.3, G: 0 };
+  E.ageWar = function (p, war, age, m0) {
+    var ratio = Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
+    var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0);
+    return (war + th) * ratio - th;
+  };
   E.projectYears = function (p) {
     var years = [], m0 = E.ageMult(p.slot, p.age || 25);
     var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0;
     var pros = (p.age || 30) < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || (p.cgp || 0) < 150) ? E.prospect(p) : null;
     for (var y = 0; y < 7; y++) {
       var age = (p.age || 25) + y, war = 0;
-      if (nhlNow) war = (y ? wF : w0) * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
+      if (nhlNow) war = y ? E.ageWar(p, wF, age, m0) : w0;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -1081,7 +1104,7 @@
     var s0 = 0.12 + 0.18 * Math.exp(-cgp / 150);
     for (var y = 0; y < 7; y++) {
       var age = age0 + y, war = 0;
-      if (nhlNow) war = (y ? wF : w0) * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0)) * (y === 0 ? 1 : Math.exp(z * (s0 + 0.05 * y)));
+      if (nhlNow) war = y ? E.ageWar(p, wF, age, m0) * Math.exp(z * (s0 + 0.05 * y)) : w0;
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -1119,7 +1142,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 5;
+  E.PROSPECT_MODEL = 6;
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the

@@ -52,8 +52,12 @@ for f in files:
         logs[fid] = rows
 last = max((r[0] for rows in logs.values() for r in rows), default=-1)
 ok(last >= 0, "the logs have games")
-# teams that played after the last stored day, up to the build
-late = {t for t, rows in (nhl.get("sched") or {}).items() for r in rows if last < r[0] <= (built - day0).days}
+# teams that played after the last stored day, up to the build (the build's own game day only once games could have
+# started: a morning build, after the 4 AM rollover, has none of that day's games in either the logs or the season line)
+from zoneinfo import ZoneInfo  # noqa: E402
+_et = (_b if _b.tzinfo else _b.replace(tzinfo=dt.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
+upto = (built - day0).days - (1 if _et.date() == built and _et.hour < 12 else 0)
+late = {t for t, rows in (nhl.get("sched") or {}).items() for r in rows if last < r[0] <= upto}
 
 match = checked = 0
 bad = []
