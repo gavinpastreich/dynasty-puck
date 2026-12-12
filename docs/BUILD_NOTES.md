@@ -1267,6 +1267,26 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   this and the prospect model); radar, Market Movers and the season sim re-scored. check_trade.js recomputes every
   later season (mutations: subtracting theta x R x ratio, theta on goalies: both fail).
 
+## Dynasty floor and ceiling, calibrated (2026-12-12)
+- `E.dvRange` runs the valuation on a 10th- and a 90th-percentile WAR path (`scenarioWar`, one z for every season).
+  NHL players' later seasons were WAR x exp(z x (0.12 + 0.18 x exp(-career GP / 150) + 0.05 x seasons ahead)).
+- Check (`tools/research/age_war.py` rows, Marcel base, aged with E.ageWar's form; the next three seasons summed with
+  0.85^k, each season floored at 0 as the dynasty value does; 1,580 established skaters with all three seasons):
+  the old band held 47% of the real sums. The spread is about additive: one season ahead, actual - projected ran
+  -5 to +4 WAR (10th-90th) for projected 5-10 and 10+ alike, -3 to +4.4 for 2-5; it grows slowly with seasons ahead
+  (rms 3.4 -> 4.2 for 5-10 from one to three seasons). Residuals correlate 0.50 (k1-k2), 0.37 (k1-k3), 0.56 (k2-k3),
+  so a shared z needs a smaller per-season width than a single season's spread. Young players' sums spread about
+  like everyone's (sd-equivalent 7.2 vs 6.3-7.0 for projected 5+), so no age term.
+- `E.RANGE = { a: 1.4, b: 0.18, cap: 8, grow: 0.1, newbie: 0.6 }`, `E.rangeSd(mid, y, cgp)` = (a + b x min(cap, mid)) x
+  (0.9 + grow x y) x (1 + newbie x exp(-cgp / 150)); later season = mid + z x that. The fit assumed the backtest's
+  players' newbie factor at 1.08 (about 300 career GP). Coverage of the 3-season sum with it: 79% (projected 0-2:
+  79%, 2-5: 76%, 5-10: 79%, 10+: 81%; below / above 8% / 13%). a 1.3 / b 0.17 gave 76%, a 1.5 / b 0.2 83%.
+  The newbie term (players with little NHL history) and seasons 4-6 are extrapolated; goalies use the same width,
+  untested. Prospects keep the prospect model's spread.
+- Effect: mid-level players' ranges much wider (Fantilli 3.7-31.9, was 8.3-30.0; Kaprizov -3.2-14.4, was 1.3-11.5),
+  young stars' narrower (Schaefer 75.8-112.6, was 61.5-151.0: the old band scaled with the 1.8x growth). DV unchanged.
+  check_trade.js covers the width's shape and that each value sits inside its range.
+
 ## Rest-of-season games: the injury list, then the long-run share (2026-12-12)
 - The build's season projection was games so far + `av` x his team's games left (`season_to_date`). `av` is a
   next-few-weeks number (recent weeks weigh most, games missed while day-to-day count, injured weeks left out), and the

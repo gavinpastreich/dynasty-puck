@@ -114,7 +114,7 @@ def main():
                 if z and 0 < z["gp"] < 20:
                     continue
                 tgt = max(0.0, val(line(z, pos)) - R[(t, pos)]) if z and z["gp"] >= 20 else 0.0
-                rows.append((k, pos, age, war, R[(s, pos)], age_mult(C["AGE"][pos], age + k) / max(0.2, m0), tgt, s))
+                rows.append((k, pos, age, war, R[(s, pos)], age_mult(C["AGE"][pos], age + k) / max(0.2, m0), tgt, s, pid))
     print(f"{len(rows)} player-season pairs (k=1: {sum(r[0] == 1 for r in rows)}, 2: {sum(r[0] == 2 for r in rows)}, "
           f"3: {sum(r[0] == 3 for r in rows)}), dropouts {sum(r[6] == 0 for r in rows)}")
 
