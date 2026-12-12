@@ -113,7 +113,10 @@ if (O && O.t) {
     const zero = withAv.filter((p) => !p.ytd && p.pre && p.pre[0] > 0 && p.p26[0] > 0);
     ok(zero.length > 20, `players with no NHL games yet get an availability too (${zero.length})`);
     ok(zero.every((p) => p.p26[0] <= p.pre[0] + 0.1 && p.p26[0] <= 84 * p.av + 0.1), 'no NHL games yet: projected GP = availability x games left, never above preseason');
-    ok(zero.filter((p) => !p.G).every((p) => [2, 3, 5, 7, 8].every((c) => near(p.p26[c] / p.p26[0], p.pre[c] / p.pre[0], 0.006 / p.p26[0] + 1e-9))), 'no NHL games yet: per-game rates stay the preseason ones');
+    // SOG and Blk: scaled by how the preseason projections have done so far this season (league.ros.tk.proj)
+    const lv = ((R.tk || {}).proj) || {}, mult = { 5: lv.SOG || 1, 8: lv.Blk || 1 };
+    ok(lv.SOG > 0.7 && lv.SOG < 1.3 && lv.Blk > 0.7 && lv.Blk < 1.3, `SOG and Blk projection levels published (x${lv.SOG}, x${lv.Blk})`);
+    ok(zero.filter((p) => !p.G).every((p) => [2, 3, 5, 7, 8].every((c) => near(p.p26[c] / p.p26[0], p.pre[c] / p.pre[0] * (mult[c] || 1), 0.006 / p.p26[0] + 1e-9))), 'no NHL games yet: per-game rates stay the preseason ones (SOG and Blk times their projection level)');
     ok(R.av.k > 0 && R.av.lam > 0 && R.av.lam <= 1 && R.avG && R.avG.k > 0, 'availability parameters published for the Rules page');
     // takeaways: this season's league level scales the preseason Tk rate (the NHL's 2024-25 tracking change, BUILD_NOTES)
     const tk = R.tk || {};

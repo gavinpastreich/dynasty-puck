@@ -664,6 +664,14 @@ SH_PRIOR = 120
 # splits as ROS_K: squared error 4.5% / 1.8% / 1.1% lower (0.75-0.8 best at every cutoff; a bigger k alone was worse).
 # Fantrax Cor itself is exactly the translation of the NHL numbers (correlation 0.99999 over 2,463 player-weeks).
 ROS_COR_SHRINK = 0.8
+# Shots and blocks: the preseason projections run high this season (players' SOG so far 0.95 of what their preseason
+# rates said over the same games, Blk 0.97-0.98), so the preseason rate is scaled by that ratio (what the projected
+# players have done so far / what their preseason rates said, with PROJ_LEVEL_K skater-games at the projected rate
+# added so the first night can't swing it). Tested 2026-12-12 on the same three splits as ROS_K: SOG error 3.0 / 2.3 /
+# 0.6% lower, Blk 2.1 / 2.3 / 2.1% lower. The same correction was neutral for G, A, Pt-D and Hit and hurt PIM and STP
+# (both run 8-18% above projection early on and settle), so it is SOG and Blk only; Tk has its own (TK_LEVEL).
+PROJ_LEVEL = ("SOG", "Blk")
+PROJ_LEVEL_K = 500
 AVAIL_K = 20   # fallback only (a player with no weekly evidence file): preseason availability as k games of evidence
 # Availability = the share of his team's remaining games a player plays. Evidence by fantasy week, the latest week
 # weighted 1, the one before lam, then lam^2 ...; weeks he spent on the injury list (IR/OUT) and missed games are left
@@ -848,6 +856,27 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
         rows = [r for s_, r in (sk_hist.get(nid) or {}).items() if ROS_SEASON - 30003 <= s_ < ROS_SEASON]
         return (sum(r["g"] for r in rows) + lg_sh[is_d] * SH_PRIOR) / (sum(r["sog"] for r in rows) + SH_PRIOR)
 
+    # PROJ_LEVEL: what projected skaters have done so far against their preseason rates over the same games
+    lvl_c = {c: cats.index(c) for c in PROJ_LEVEL}
+    lvl_num, lvl_den, lvl_gp = {c: 0.0 for c in PROJ_LEVEL}, {c: 0.0 for c in PROJ_LEVEL}, 0
+    for p in players.values():
+        h = sk.get(p.get("nhl")) if p["kind"] == "S" and p.get("nhl") else None
+        if not h or not h["gp"] or not p["p26"][0]:
+            continue
+        lvl_gp += h["gp"]
+        for c, i in lvl_c.items():
+            lvl_num[c] += h[c.lower()]
+            lvl_den[c] += p["p26"][i + 1] / p["p26"][0] * h["gp"]
+    proj_lvl = {}
+    for c in PROJ_LEVEL:
+        avg = lvl_den[c] / lvl_gp if lvl_gp else 0
+        proj_lvl[c] = (lvl_num[c] + PROJ_LEVEL_K * avg) / (lvl_den[c] + PROJ_LEVEL_K * avg) if avg else 1.0
+    TK_LEVEL["proj"] = {c: round(v, 4) for c, v in proj_lvl.items()}
+    lvl_mult = [1.0] * 10
+    for c, i in lvl_c.items():
+        lvl_mult[i] = proj_lvl[c]
+    lvl_mult[8] = tk_env
+
     n = 0
     cor_rates = []   # (player, blended Cor per game, projected GP left, GP so far) for the Cor shrink below
     for p in players.values():
@@ -865,7 +894,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
                     av = avail[nid]
                     p["pre"], p["av"] = pre, av
                     tg_ = round(av * left, 1)   # stats from the rounded GP, so per-game rates stay exactly the preseason ones
-                    p["p26"] = [tg_] + [round(pre[c] / pre[0] * tg_ * (tk_env if c == 9 else 1), 2) for c in range(1, 11)]
+                    p["p26"] = [tg_] + [round(pre[c] / pre[0] * tg_ * lvl_mult[c - 1], 2) for c in range(1, 11)]
                     cor_rates.append((p, pre[10] / pre[0], tg_, 0))
                 continue
             ytd = [h["gp"], h["g"] + h["a"] if p["pos"] == "D" else 0, h["g"], h["a"], h["pim"], h["sog"], h["stp"],
@@ -874,7 +903,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
             base = [pre[c] / gp0 for c in range(1, 11)] if gp0 else pos_rate["D" if p["pos"] == "D" else "F"]
             if p["pos"] != "D":
                 base[0] = 0.0
-            base[8] *= tk_env
+            base = [b * m for b, m in zip(base, lvl_mult)]   # takeaway level, SOG and Blk projection level
             av = (avail or {}).get(nid)
             if av is None:
                 av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
@@ -926,7 +955,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
     for p, r, left_gp, _ in cor_rates:
         p["p26"][10] = round((cor_mu + ROS_COR_SHRINK * (r - cor_mu)) * left_gp, 2)
     COR_MU[0] = round(cor_mu, 4)
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; Cor pulled {1 - ROS_COR_SHRINK:.0%} toward {cor_mu:.3f} per game)")
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {", ".join(f"{c} x{v:.3f}" for c, v in proj_lvl.items())}; Cor pulled {1 - ROS_COR_SHRINK:.0%} toward {cor_mu:.3f} per game)")
     return n
 
 

@@ -884,3 +884,23 @@ blended rate: `ROS_COR_SHRINK` = 0.8 (squared error per player 4.5% / 1.8% / 1.1
 worse at the later cutoffs). The level stays a little high (average blended 0.13-0.16 per game against 0.05 after
 the cutoffs for the same players); the season-to-date average did not predict that drop, so it is left alone. A
 uniform pull toward the mean leaves z-scores (dynasty values, rater) unchanged; it narrows weekly Cor margins.
+
+## Shots and blocks: the projections' own level (2026-12-12)
+A per-category look at the blend's level (actual after each cutoff / blended projection, skaters with 3+ games after):
+G, A, Pt-D, Hit, PIM and STP within about 5% once blended; Blk 0.91-0.95 at every cutoff for owned and unowned alike;
+A for owned players 1.06-1.10. Correction tested: scale each preseason rate by the ratio of what the projected
+skaters did so far to what their preseason rates said over the same games (all skaters with a projection). Per-player
+squared error vs no correction at the three cutoffs, full / half weight:
+
+| cat | ratio at cutoffs | full | half |
+|---|---|---|---|
+| SOG | 0.947 / 0.949 / 0.952 | 0.970 / 0.977 / 0.994 | 0.980 / 0.986 / 0.996 |
+| Blk | 0.982 / 0.980 / 0.972 | 0.979 / 0.977 / 0.979 | 0.989 / 0.988 / 0.989 |
+| Tk  | 0.898 / 0.876 / 0.863 | 0.940 / 0.967 / 0.984 | (same as the TK_LEVEL route, which is kept) |
+| PIM | 1.088 / 1.124 / 1.079 | 1.033 / 1.086 / 1.023 | worse |
+| STP | 1.123 / 1.179 / 1.118 | 1.022 / 1.085 / 1.020 | worse |
+| G, A, Pt-D, Hit | 0.97-1.06 | 1.000-1.011 | 1.000-1.005 |
+
+So `PROJ_LEVEL` = SOG and Blk at full weight (`PROJ_LEVEL_K` = 500 skater-games at the projected rate added), published
+as `league.ros.tk.proj`. The assists gap for owned players is not a level thing (the ratio is 1.02 for everyone) and is
+left alone.
