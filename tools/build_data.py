@@ -241,7 +241,26 @@ def load_fantrax():
                 rec["s25"] = [num(r[c]) for c in ("GP", "W", "GAA", "SV%", "SHO")]
                 rec["p26"] = [num(p.get(c)) for c in ("GP", "W", "GAA", "SV%", "SHO")]
             players[pid] = rec
+    fill_projected_sv(players)
     return players
+
+
+def fill_projected_sv(players):
+    """Fantrax's projection file sometimes gives a goalie games and a GAA but a save % of .000 (Varlamov, 2026-27).
+    Fill it from the straight line of projected SV% on projected GAA across the other projected goalies (model fill,
+    flagged p['svFill']), so the value model and the in-season blend don't read a .000 goalie."""
+    ok = [p["p26"] for p in players.values() if p["kind"] == "G" and p["p26"][0] >= 10 and 0.8 < p["p26"][3] < 1 and p["p26"][2] > 0]
+    bad = [p for p in players.values() if p["kind"] == "G" and p["p26"][0] > 0 and p["p26"][2] > 0 and not p["p26"][3]]
+    if not bad or len(ok) < 10:
+        return
+    mx = sum(r[2] for r in ok) / len(ok)
+    my = sum(r[3] for r in ok) / len(ok)
+    b = sum((r[2] - mx) * (r[3] - my) for r in ok) / sum((r[2] - mx) ** 2 for r in ok)
+    for p in bad:
+        p["p26"][3] = round(my + b * (p["p26"][2] - mx), 3)
+        p["svFill"] = 1
+        log(f"  ! {p['n']}: projected SV% was .000 in the Fantrax file; filled {p['p26'][3]:.3f} from his projected GAA "
+            f"(line over {len(ok)} goalies: SV% = {my:.3f} {b:+.4f} x (GAA - {mx:.2f}))")
 
 
 def apply_adp(players, offline=False):
@@ -609,9 +628,11 @@ def project_tk_cor(players, sk):
 
 # ----------------------------------------------------------------------------- in season
 ROS_SEASON = int(os.environ.get("DP_ROS_SEASON", SEASON_ID))   # override only to test with an old season
-# rest-of-season blend: the preseason projection counts as k games of evidence per category (model choice)
-ROS_K = {"PtD": 60, "G": 60, "A": 60, "PIM": 50, "SOG": 30, "STP": 60, "Hit": 25, "Blk": 25, "Tk": 40, "Cor": 40}
-ROS_K_G = {"W": 30, "GAA": 30, "SV": 40, "SHO": 40}
+# rest-of-season blend: the preseason projection counts as k games of evidence per category. Fitted 2026-12-12 on
+# this season (preseason projection + games to Oct 26 / Nov 9 / Nov 25 -> the per-game rate from then to Dec 11;
+# docs/BUILD_NOTES.md "Rest-of-season blend backtest"): 1-4% lower error than the old hand-set values
+ROS_K = {"PtD": 25, "G": 40, "A": 40, "PIM": 150, "SOG": 15, "STP": 30, "Hit": 20, "Blk": 45, "Tk": 20, "Cor": 50}
+ROS_K_G = {"W": 20, "GAA": 20, "SV": 20, "SHO": 20}
 AVAIL_K = 20
 
 
@@ -2188,7 +2209,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
         for k in ("nhl", "fd", "wv", "rk", "dob", "sh", "ht", "wt", "nat", "hs", "nt", "slug", "dr", "car", "h", "tkc",
-                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "l14", "ice", "i14", "adp"):
+                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "l14", "ice", "i14", "adp", "svFill"):
             if p.get(k) not in (None, 0, [], ""):
                 o[k] = p[k]
         o["s25"] = [round(x, 3) for x in o["s25"]]

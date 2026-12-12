@@ -1578,5 +1578,14 @@
 "to": "BULLIES",
 "ct": "FA",
 "sal": 1000000
+},
+{
+"d": "2026-12-11",
+"id": "03rip",
+"type": "drop",
+"from": "mcianfra",
+"ct": "FA",
+"sal": 1000000,
+"n": "Marino, John"
 }
 ]
