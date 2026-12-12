@@ -46,16 +46,30 @@
     s.board.push({ d: now(), who: '', sys: 1, t: 'Welcome to the Dynasty Puck app prototype. Rosters, slots, contracts and picks are copied from the real league (Fantrax and the contract sheet, data of ' + U.builtText() + '). Everything you do here stays on this device.' });
     return s;
   }
+  // shared league (fx-net.js): the league comes from the league server and is cached under its own key
+  var key = function () { return FX.netKey || KEY; };
+  FX.shared = function () { return !!(FX.net && FX.net.on); };
+  // is this team run by the app's AI? In the sandbox, every team but yours; in a shared league, none (managers run them)
+  FX.ai = function (t) { return !FX.shared() && t !== FX.me(); };
+  FX.isCommish = function () { return !FX.shared() || !!FX.net.commish; };
+  FX._set = function (doc) { S = doc; S.set = Object.assign(FX.defaults(), S.set || {}); S.n = (S.n || 0) + 1; FX._idx = null; try { U.store.set(key(), S); } catch (e) { /* cache only */ } return S; };
   FX.st = function () {
     if (S) return S;
-    var s = U.store.get(KEY, null);
+    var s = U.store.get(key(), null);
     if (!s || s.v !== 1 || !s.slot) s = seed();
     s.set = Object.assign(FX.defaults(), s.set || {});
     S = s; FX._idx = null;
     return S;
   };
-  FX.save = function () { S.n = (S.n || 0) + 1; FX._idx = null; try { U.store.set(KEY, S); } catch (e) { U.toast('Could not save on this device (storage full?)'); } };
-  FX.reset = function () { U.store.del(KEY); S = null; FX._idx = null; FX.st(); FX.save(); };
+  FX.save = function () { S.n = (S.n || 0) + 1; FX._idx = null; try { U.store.set(key(), S); } catch (e) { U.toast('Could not save on this device (storage full?)'); } if (FX.onSave) FX.onSave(); };
+  // a save by a clock rather than a person (an auction lot closing, an auto-pick): in a shared league several apps may
+  // try it at once and the ones that lose say nothing
+  FX.saveQuiet = function () { FX._quiet = true; try { FX.save(); } finally { FX._quiet = false; } };
+  FX.reset = function () {
+    if (FX.shared()) { U.toast('This is the shared league: the commissioner starts it over from the League server page'); return; }
+    U.store.del(KEY); S = null; FX._idx = null; FX.st(); FX.save();
+  };
+  FX.freshDoc = function () { var s = seed(); s.set = Object.assign(FX.defaults(), s.set || {}); return s; };   // the real league, untouched
   FX.stale = function () { return FX.st().built !== DP.meta.built; };
   // re-seed rosters, slots and contracts from the latest real data; keep settings, the board, the watch list and the offseason work
   FX.resync = function () {
@@ -84,7 +98,7 @@
   FX.roster = function (t) { return FX.idx().by[t] || []; };
   FX.inSlot = function (t, sl) { return FX.roster(t).filter(function (p) { return FX.slot(p) === sl; }); };
   FX.activeIds = function (t) { var o = {}; FX.roster(t).forEach(function (p) { var sl = FX.slot(p); if (sl === 'F' || sl === 'D' || sl === 'G') o[p.id] = 1; }); return o; };
-  FX.me = function () { var t = DP.state.team; return t && DP.E.rosters[t] ? t : null; };
+  FX.me = function () { var t = FX.shared() ? FX.net.team : DP.state.team; return t && DP.E.rosters[t] ? t : null; };
 
   // ------------------------------------------------------------------ the league's rules, checked on every move
   FX.countsToCap = function (sl) { var R = DP.E.RULES; return !(sl === 'IR' && R.irCapExempt !== false) && !(sl === 'MIN' && R.minorsCapExempt !== false); };
@@ -474,9 +488,9 @@
     var lock = wk.lockAt ? '<span class="fxpill" title="Lineups lock weekly at the first puck drop of the fantasy week">🔒 Week ' + (wk.lock + 1) + ' locks in ' + FX.until(wk.lockAt) + '</span>' : '';
     var pend = me ? s.trades.filter(function (x) { return x.status === 'pending' && x.to === me; }).length : 0;
     return '<div class="fxbar"><div class="fxbrand"><span class="fxlogo" aria-hidden="true">🏒</span><div><b>Dynasty Puck</b> <span class="fxtag">app prototype</span><div class="small muted">A possible replacement for Fantrax, built around our rules</div></div></div>' +
-      '<div class="fxbar-r">' + lock + (pend ? '<a class="fxpill hot" href="#/app-trades">🔁 ' + pend + ' trade offer' + (pend > 1 ? 's' : '') + '</a>' : '') +
+      '<div class="fxbar-r">' + (FX.netChip ? FX.netChip() : '') + lock + (pend ? '<a class="fxpill hot" href="#/app-trades">🔁 ' + pend + ' trade offer' + (pend > 1 ? 's' : '') + '</a>' : '') +
       (me ? (FX.unseen ? (function () { var n = FX.unseen(me); return '<button class="fxpill fxbell" type="button" data-fx="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">🔔' + (n ? '<b>' + n + '</b>' : '') + '</button>'; })() : '') + '<span class="fxpill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' + (FX.tabbar ? FX.tabbar() : '') +
-      (FX.stale() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
+      (FX.stale() && FX.isCommish() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
       '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>';
   };
   FX.wire = function (el) {

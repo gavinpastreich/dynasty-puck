@@ -6,3 +6,4 @@ __pycache__/
 .DS_Store
 tools/out/
 tools/research/nhle_backtest.json.gz
+league-data/

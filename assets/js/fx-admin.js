@@ -9,7 +9,7 @@
   // league-vote review: the AI managers' votes (FX.tradeVotes) and a button to close the vote
   function voteHtml(t) {
     var v = FX.tradeVotes(t);
-    return '<span class="small fxvote" title="AI managers veto when the HQ model has one side ahead by more than about 30% of the value changing hands (model gap here: ' + Math.round(v.lop * 100) + '%)">🗳️ ' + v.veto.length + ' of ' + v.voters.length + ' to veto' + (v.veto.length ? ' <span class="faint">(' + v.veto.map(function (x) { return esc(U.teamAbbr(x)); }).join(', ') + ')</span>' : '') + '</span>' +
+    return '<span class="small fxvote" title="' + (v.real ? 'Votes cast by the managers of the other teams (' + (v.ok || []).length + ' let it through so far); a majority of them vetoes' : 'AI managers veto when the HQ model has one side ahead by more than about 30% of the value changing hands (model gap here: ' + Math.round(v.lop * 100) + '%)') + '">🗳️ ' + v.veto.length + ' of ' + v.voters.length + ' to veto' + (v.veto.length ? ' <span class="faint">(' + v.veto.map(function (x) { return esc(U.teamAbbr(x)); }).join(', ') + ')</span>' : '') + '</span>' +
       '<button class="btn sm ' + (v.pass ? 'primary' : '') + '" type="button" data-' + (v.pass ? 'ok' : 'veto') + '="' + t.id + '"' + (v.pass ? '' : ' data-vote="' + v.veto.length + ' of ' + v.voters.length + '"') + '>Close the vote: ' + (v.pass ? 'it passes' : 'vetoed') + '</button>';
   }
   DP.pages['app-commish'] = {

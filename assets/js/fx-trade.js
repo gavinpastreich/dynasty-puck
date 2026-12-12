@@ -63,6 +63,11 @@
   // ahead by more than ~30% of everything that changes hands (its own tolerance varies a little by team); a majority
   // of the voters vetoes. Real managers would vote for themselves; this shows how the mechanism would run.
   FX.tradeVotes = function (tr) {
+    if (FX.shared()) {   // the managers vote themselves; a majority of the other teams vetoes
+      var vs = FX.st().set, vv = tr.votes || {}, others = DP.E.teams.filter(function (t) { return t !== tr.from && t !== tr.to; });
+      var vt = others.filter(function (t) { return vv[t] === 'veto'; });
+      return { voters: others, veto: vt, ok: others.filter(function (t) { return vv[t] === 'ok'; }), lop: 0, real: true, pass: vt.length * 2 <= others.length, decided: vt.length * 2 > others.length };
+    }
     var E = DP.E, val = E.tradeValue(moves(tr)), tot = 0;
     tr.give.concat(tr.get).forEach(function (k) { var a = asset(k); if (a) tot += Math.max(0, E.assetValue(a)); });
     var gap = Math.abs((val[tr.from] || { net: 0 }).net), lop = gap / Math.max(1, tot);
@@ -175,7 +180,7 @@
     // player on a three-slot bench); a person's own team is left for its manager to set
     var wk = FX.week(), me = FX.me();
     FX._idx = null;   // the roster index is rebuilt on save; the lineup reset below needs the new rosters now
-    [tr.from, tr.to].forEach(function (t) { if (t !== me && FX.optimize) FX.optimize(t, wk.lock !== null ? wk.lock : wk.cur); });
+    [tr.from, tr.to].forEach(function (t) { if (FX.ai(t) && FX.optimize) FX.optimize(t, wk.lock !== null ? wk.lock : wk.cur); });
     tr.status = 'done'; tr.done = new Date().toISOString();
     expireClashes(tr);
     rev.ps.forEach(function (x) { x.a = FX.pState(x.id); }); rev.pk.forEach(function (x) { x.a = s.pk[x.key]; });
@@ -293,11 +298,17 @@
           '<li><span>Roster</span><span class="grow"></span><span class="' + (a[t].n > set.rosterMax ? 'warn' : '') + '">' + a[t].n + ' / ' + set.rosterMax + '</span></li></ul></div>';
       };
       var ai = aiAnswer(tr), odds = ai.a === 'accept' ? 'Likely yes' : ai.a === 'counter' ? 'Close: expect a counter' : 'Likely no';
-      ev.innerHTML = team(me) + team(draft.with) + '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read:</b> ' + odds + (ai.a === 'decline' && ai.why ? ': ' + esc(ai.why) : '') + readWhy(ai) + '</p>' +
+      ev.innerHTML = team(me) + team(draft.with) + '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read' + (FX.shared() ? ' (the model\'s guess; their manager decides)' : '') + ':</b> ' + odds + (ai.a === 'decline' && ai.why ? ': ' + esc(ai.why) : '') + readWhy(ai) + '</p>' +
         (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(FX.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>'
           : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small">This trade can\'t go through: ' + esc(blk) + '.</div>' : '<button class="btn primary" type="button" id="fxtr-send">Send offer</button>'; })());
       var sb = U.qs('#fxtr-send', ev); if (sb) sb.addEventListener('click', function () {
         var t = FX.send({ from: me, to: draft.with, give: tr.give, get: tr.get });
+        if (FX.shared()) {   // a person answers: the offer waits in their Trades page
+          FX.log('offer', [me, draft.with], U.teamName(me) + ' offered ' + U.teamName(draft.with) + ' a trade', { priv: 1, tid: t.id }); FX.save();
+          FX._trMsg = { cls: 'good', t: '📨 Sent to ' + U.teamName(draft.with) + '. Their manager sees it in their Trades page and answers there; you\'ll get a notification. You can withdraw it under Offers until then.', tab: 'inbox' };
+          draft = { with: draft.with, give: {}, get: {} };
+          DP.render(); window.scrollTo(0, 0); return;
+        }
         ev.innerHTML = '<p class="small muted">' + esc(U.teamName(draft.with)) + ' is looking at it…</p>';
         setTimeout(function () {
           var r2 = FX.answer(t), who = U.teamName(t.to);
@@ -320,6 +331,10 @@
     var acts = '';
     if (tr.status === 'pending' && tr.to === me) acts = '<button class="btn sm primary" type="button" data-acc="' + tr.id + '">Review &amp; accept</button> <button class="btn sm" type="button" data-dec="' + tr.id + '">Decline</button> <a class="btn sm ghost" href="' + U.hash('app-trades', null, { with: tr.from }) + '">Make a counter</a>';
     if ((tr.status === 'pending' || tr.status === 'review') && (tr.from === me || (tr.status === 'review' && tr.to === me))) acts += ' <button class="btn sm" type="button" data-wd="' + tr.id + '">' + (tr.status === 'review' ? 'Back out' : 'Withdraw') + '</button>';
+    if (tr.status === 'review' && FX.shared() && FX.st().set.tradeReview === 'vote' && me && tr.from !== me && tr.to !== me) {
+      var mv0 = (tr.votes || {})[me], tv = FX.tradeVotes(tr);
+      acts += '<span class="small">🗳️ Your vote' + (mv0 ? ': <b>' + (mv0 === 'veto' ? 'veto' : 'let it through') + '</b>' : '') + ' </span><button class="btn sm' + (mv0 === 'ok' ? ' primary' : '') + '" type="button" data-vote="ok" data-tid="' + tr.id + '" aria-pressed="' + (mv0 === 'ok') + '">✅ Let it through</button> <button class="btn sm' + (mv0 === 'veto' ? ' primary' : '') + '" type="button" data-vote="veto" data-tid="' + tr.id + '" aria-pressed="' + (mv0 === 'veto') + '">❌ Veto</button> <span class="small faint">' + tv.veto.length + ' of ' + tv.voters.length + ' to veto so far (a majority vetoes)</span>';
+    }
     return '<div class="card fxtrc"><div class="small muted">' + esc(FX.ago(tr.d)) + ' · <span class="badge ' + st[0] + '">' + st[1] + '</span>' + (tr.note && tr.status === 'pending' ? ' · ' + esc(tr.note) : tr.reply && tr.status !== 'done' ? ' · “' + esc(tr.reply) + '”' : '') + '</div>' +
       '<div class="grid g2"><div><b>' + U.teamBadge(tr.from, 'sm') + ' ' + esc(U.teamName(tr.from)) + ' gives</b><div class="small">' + list(tr.give) + '</div></div><div><b>' + U.teamBadge(tr.to, 'sm') + ' ' + esc(U.teamName(tr.to)) + ' gives</b><div class="small">' + list(tr.get) + '</div></div></div>' + (tr.status === 'pending' || tr.status === 'review' ? FX.tradeLine(tr) : '') + (acts ? '<div class="controls" style="margin:8px 0 0">' + acts + '</div>' : '') + '</div>';
   }
@@ -327,6 +342,12 @@
     var s = FX.st(), find = function (id) { return s.trades.filter(function (x) { return x.id === id; })[0]; };
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.vote && b.dataset.tid) {
+        var tv = find(b.dataset.tid); if (!tv || tv.status !== 'review') return;
+        tv.votes = tv.votes || {}; tv.votes[me] = b.dataset.vote;
+        FX.log('vote', me, U.teamName(me) + ' voted on the ' + U.teamAbbr(tv.from) + '–' + U.teamAbbr(tv.to) + ' trade', { priv: 1, tid: tv.id }); FX.save();
+        FX.toast('Vote saved: ' + (b.dataset.vote === 'veto' ? 'veto' : 'let it through') + '. You can change it until the vote closes.'); FX.rerender(); return;
+      }
       var tr = b.dataset.acc ? find(b.dataset.acc) : b.dataset.dec ? find(b.dataset.dec) : b.dataset.wd ? find(b.dataset.wd) : null; if (!tr) return;
       if (b.dataset.acc) {
         var blk = FX.tradeBlock(tr);
@@ -363,15 +384,17 @@
   function inbox(box, me) {
     var s = FX.st(), inc = s.trades.filter(function (x) { return x.to === me && x.status === 'pending'; }), out = s.trades.filter(function (x) { return x.from === me && (x.status === 'pending' || x.status === 'review'); }), rev = s.trades.filter(function (x) { return x.to === me && x.status === 'review'; });
     box.innerHTML = '<h2 class="small">Offers to you</h2>' + (inc.map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">None. Put players on the trading block to hear from the league.</p>') +
-      '<h2 class="small" style="margin-top:14px">Your offers and deals in review</h2>' + (out.concat(rev).map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">None.</p>');
+      '<h2 class="small" style="margin-top:14px">Your offers and deals in review</h2>' + (out.concat(rev).map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">None.</p>') +
+      (FX.shared() && s.set.tradeReview === 'vote' ? '<h2 class="small" style="margin-top:14px">🗳️ League vote: other teams\' deals</h2>' + (s.trades.filter(function (x) { return x.status === 'review' && x.from !== me && x.to !== me; }).map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">No deals waiting for a vote.</p>') : '');
     wireCards(box, me);
   }
   function block(box, me) {
     var E = DP.E, s = FX.st(), ps = FX.roster(me).slice().sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); });
-    var h = '<div class="grid g2"><div class="card"><h2>Your trading block</h2><div class="hint">Tick players you would move. The whole league sees the block; AI managers who would want a player make offers.</div><ul class="list-plain">' + ps.map(function (p) {
-      return '<li><label class="fxtri' + (s.block[p.id] ? ' on' : '') + '" style="flex:1"><input type="checkbox" data-blk="' + esc(p.id) + '"' + (s.block[p.id] ? ' checked' : '') + '>' + ui.pos(p) + '<span class="fxtrn">' + esc(p.n) + ' <span class="faint small">' + esc(FX.k(p).ct) + ' · DV ' + U.fmt(p.DV || 0, 1) + '</span></span></label><button class="btn sm" type="button" data-shop="' + esc(p.id) + '">Ask for offers</button></li>';
-    }).join('') + '</ul></div><div class="card"><h2>Offers from the league</h2><div id="fxtr-offers"><p class="muted small">Pick “Ask for offers” on a player.</p></div></div></div>';
-    h += '<div class="card" style="margin-top:14px"><h2>On other teams\' blocks</h2><div class="hint">In a real league each manager keeps a block; here the AI managers list players the HQ models say they could spare (older players on rebuilding teams, depth on contenders).</div>' + aiBlocks(me) + '</div>';
+    var sh = FX.shared();
+    var h = '<div class="grid g2"><div class="card"><h2>Your trading block</h2><div class="hint">Tick players you would move. The whole league sees the block' + (sh ? ': other managers find him under “On other teams\' blocks” and send offers.' : '; AI managers who would want a player make offers.') + '</div><ul class="list-plain">' + ps.map(function (p) {
+      return '<li><label class="fxtri' + (s.block[p.id] ? ' on' : '') + '" style="flex:1"><input type="checkbox" data-blk="' + esc(p.id) + '"' + (s.block[p.id] ? ' checked' : '') + '>' + ui.pos(p) + '<span class="fxtrn">' + esc(p.n) + ' <span class="faint small">' + esc(FX.k(p).ct) + ' · DV ' + U.fmt(p.DV || 0, 1) + '</span></span></label>' + (sh ? '' : '<button class="btn sm" type="button" data-shop="' + esc(p.id) + '">Ask for offers</button>') + '</li>';
+    }).join('') + '</ul></div><div class="card"><h2>Offers from the league</h2><div id="fxtr-offers">' + (sh ? '<p class="muted small">Offers other managers send you land in <a href="' + U.hash('app-trades', null, { tab: 'inbox' }) + '">Offers</a>, with a notification.</p>' : '<p class="muted small">Pick “Ask for offers” on a player.</p>') + '</div></div></div>';
+    h += '<div class="card" style="margin-top:14px"><h2>On other teams\' blocks</h2><div class="hint">' + (sh ? 'Players other managers have put on their trading block. Build an offer for one in the Build tab.' : 'In a real league each manager keeps a block; here the AI managers list players the HQ models say they could spare (older players on rebuilding teams, depth on contenders).') + '</div>' + (sh ? realBlocks(me) : aiBlocks(me)) + '</div>';
     box.innerHTML = h;
     U.qsa('[data-blk]', box).forEach(function (c) { c.addEventListener('change', function () { if (c.checked) s.block[c.dataset.blk] = 1; else delete s.block[c.dataset.blk]; c.closest('label').classList.toggle('on', c.checked); FX.save(); }); });
     U.qsa('[data-shop]', box).forEach(function (b) {
@@ -392,6 +415,16 @@
         }, 50);
       });
     });
+  }
+  // the shared league: the blocks managers set themselves
+  function realBlocks(me) {
+    var E = DP.E, s = FX.st(), rows = Object.keys(s.block || {}).map(function (id) { return E.byId[id]; }).filter(function (p) { var o = p && FX.owner(p); return o && o !== me; })
+      .sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); });
+    if (!rows.length) return '<p class="muted small">Nobody has a player on the block right now.</p>';
+    return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Player</th><th class="num">Age</th><th class="num">Dynasty value</th><th>Contract</th><th></th></tr></thead><tbody>' + rows.map(function (p) {
+      var t = FX.owner(p), k = FX.k(p);
+      return '<tr><td>' + FX.chip(t, { short: true }) + '</td><td>' + ui.pcell(p, { pos: true }) + '</td><td class="num">' + (p.age ? Math.floor(p.age) : '') + '</td><td class="num">' + U.fmt(p.DV || 0, 1) + '</td><td class="small">' + esc(k.ct) + ' ' + U.m(FX.sal(p, 0), 2) + '</td><td><a class="btn sm" href="' + U.hash('app-trades', null, { with: t, get: p.id }) + '">Make an offer</a></td></tr>';
+    }).join('') + '</tbody></table></div>';
   }
   function aiBlocks(me) {
     var E = DP.E, rows = [];

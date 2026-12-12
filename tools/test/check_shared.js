@@ -1,0 +1,198 @@
+// The shared league (staging app prototype), end to end: the league server (tools/app-server/server.js) on a spare
+// port with a throwaway data folder, and three managers in their own browsers (ROO the commissioner, SPG, and a third
+// team for the trade vote). Checks that every move reaches the others live, that two managers going for the same
+// player can't both get him, trades answered by a person, a league vote, an auction bid against a standing max bid, a
+// draft pick and auto-draft, the commissioner-only parts, and the sign-in safety (PIN, new code, sign-out).
+//   node tools/test/check_shared.js        (needs Playwright; PW_PATH=... to point at another install)
+const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process');
+const { chromium } = require(process.env.PW_PATH || 'playwright');
+const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..');
+const PORT = +(process.env.PORT_SHARED || 8817), B = 'http://localhost:' + PORT;
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-league-'));
+let fails = 0, n = 0;
+const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if (process.env.VERBOSE) console.log('ok  ', m); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let srv = null;
+process.on('exit', () => { try { if (srv) srv.kill('SIGTERM'); } catch (e) { /* gone */ } });
+(async () => {
+  srv = spawn(process.execPath, [path.join(ROOT, 'tools', 'app-server', 'server.js'), '--port', String(PORT), '--dir', DIR, '--root', ROOT], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let out = ''; srv.stdout.on('data', (d) => { out += d; });
+  for (let i = 0; i < 60 && !/setup key: (\S+)/.test(out); i++) await sleep(100);
+  const key = (out.match(/setup key: (\S+)/) || [])[1];
+  if (!key) { console.log('FAIL the league server did not start'); srv.kill(); process.exit(1); }
+  const browser = await chromium.launch();
+  const errs = [];
+  async function manager(team) {
+    const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+    await ctx.addInitScript((t) => { try { localStorage.setItem('dp_team', JSON.stringify(t)); localStorage.setItem('dps_team', JSON.stringify(t)); } catch (e) {} }, team);
+    await ctx.route('https://www.fantrax.com/**', (r) => r.abort());
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push(team + ': ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|EventSource/.test(m.text())) errs.push(team + ': ' + m.text()); });
+    page.on('dialog', (d) => d.accept());
+    await page.goto(B + '/index.html#/app-net'); await page.waitForFunction(() => window.DP && DP.FX && DP.pages && DP.pages['app-net'], null, { timeout: 30000 });
+    await sleep(800);
+    return page;
+  }
+  const live = async (page) => {   // the page may still be reloading after a join: ask again until it answers
+    for (let i = 0; i < 40; i++) { try { if (await page.evaluate(() => !!(window.DP && DP.FX && DP.FX.shared() && DP.FX.net.status === 'live'))) return true; } catch (e) { /* navigating */ } await sleep(500); }
+    return false;
+  };
+  const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 8000 }).then(() => true, () => false);
+  const go = async (page, hash) => { await page.evaluate((h) => { if (location.hash === h) DP.render(); else location.hash = h; }, hash); await sleep(700); };
+
+  // ---- the commissioner starts the league from the real one and joins
+  const cm = await manager('ROO');
+  const teams = await cm.evaluate(() => DP.E.teams.slice());
+  const T3 = teams.filter((t) => t !== 'ROO' && t !== 'SPG')[0];
+  await cm.fill('#net-key', key);
+  await cm.selectOption('#net-cm', 'ROO');
+  await cm.click('#net-setup button[type=submit]');
+  ok(await until(cm, () => !!document.querySelector('#net-codes code')), 'setup: join codes shown');
+  const codes = await cm.evaluate(() => { const o = {}; document.querySelectorAll('#net-codes tbody tr').forEach((tr) => { o[tr.cells[0].textContent.trim()] = tr.cells[1].textContent.trim(); }); return o; });
+  const names = await cm.evaluate((ts) => { const o = {}; ts.forEach((t) => { o[t] = DP.U.teamName(t); }); return o; }, teams);
+  ok(Object.keys(codes).length === 15, '14 team codes + the commissioner code (' + Object.keys(codes).length + ')');
+  await cm.click('#net-me');
+  await cm.waitForLoadState('load'); await cm.waitForFunction(() => window.DP && DP.FX, null, { timeout: 30000 });
+  ok(await live(cm), 'commissioner connected');
+  ok(await cm.evaluate(() => DP.FX.isCommish() && DP.FX.me() === 'ROO'), 'commissioner is ROO with the rights');
+
+  // ---- two managers join with their codes
+  async function join(team) {
+    const p = await manager(team);
+    await p.fill('#net-code', codes[names[team]]);
+    await p.click('#net-join button[type=submit]');
+    await p.waitForLoadState('load'); await sleep(1500); await p.waitForFunction(() => window.DP && DP.FX, null, { timeout: 30000 });
+    return p;
+  }
+  const sp = await join('SPG'), t3 = await join(T3);
+  ok(await live(sp) && await live(t3), 'two managers connected');
+  ok(await sp.evaluate(() => DP.FX.me() === 'SPG' && !DP.FX.isCommish()), 'SPG acts as SPG, no commissioner rights');
+  ok(await sp.evaluate(() => DP.FX.ai('ROO') === false && DP.FX.ai('SPG') === false), 'no AI managers in a shared league');
+
+  // ---- an add/drop reaches everyone live
+  const add = await sp.evaluate(() => {
+    const FX = DP.FX, E = DP.E, me = 'SPG';
+    const fa = E.P.filter((p) => !FX.owner(p) && !FX.onWaivers(p) && !p.G && p.ct !== 'MNR').sort((a, b) => (b.v || 0) - (a.v || 0));
+    const drop = FX.roster(me).filter((p) => FX.slot(p) === 'BN' && !p.G).sort((a, b) => FX.sal(a) - FX.sal(b))[0];
+    for (const p of fa) { const why = FX.canAdd(me, p, drop); if (!why) { const r = FX.add(me, p, drop); return { id: p.id, n: p.n, r, drop: drop && drop.id }; } }
+    return { err: 'no free agent could be added' };
+  });
+  ok(add.id && !add.r, 'SPG adds a free agent (' + (add.n || add.err) + ')');
+  ok(await until(cm, (id) => DP.FX.owner(DP.E.byId[id]) === 'SPG', add.id), 'the commissioner sees the add within seconds');
+  ok(await until(t3, (a) => DP.FX.owner(DP.E.byId[a.id]) === 'SPG' && (!a.drop || !DP.FX.owner(DP.E.byId[a.drop])), add), 'the third manager sees the add and the drop');
+
+  // ---- the same free agent at the same moment: one gets him, the other is told
+  const race = await cm.evaluate(() => {
+    const FX = DP.FX, E = DP.E;
+    return E.P.filter((p) => !FX.owner(p) && !FX.onWaivers(p) && !p.G && p.ct !== 'MNR').sort((a, b) => (b.v || 0) - (a.v || 0)).slice(1, 40).map((p) => p.id);
+  });
+  const hold = (page, team) => page.evaluate(([ids, t]) => {
+    const FX = DP.FX, E = DP.E, drop = FX.roster(t).filter((p) => FX.slot(p) === 'BN' && !p.G).sort((a, b) => FX.sal(a) - FX.sal(b))[0];
+    FX.net.inflight = true;   // hold the send so both managers move on the same version
+    for (const id of ids) { const p = E.byId[id]; if (!FX.canAdd(t, p, drop) && !FX.owner(p)) { FX.add(t, p, drop); return id; } }
+    return null;
+  }, [race, team]);
+  const ra = await hold(cm, 'ROO'), rb = await hold(sp, 'SPG');
+  ok(ra && ra === rb, 'both managers go for the same player (' + ra + ' / ' + rb + ')');
+  await Promise.all([cm.evaluate(() => { DP.FX.net.inflight = false; DP.FX.onSave(); }), sp.evaluate(() => { DP.FX.net.inflight = false; DP.FX.onSave(); })]);
+  await sleep(3000);
+  const own = await Promise.all([cm, sp, t3].map((p) => p.evaluate((id) => DP.FX.owner(DP.E.byId[id]) || '', ra)));
+  ok(own[0] && own[0] === own[1] && own[1] === own[2], 'all three see one owner for him (' + own.join(', ') + ')');
+  const toasts = await Promise.all([cm, sp].map((p) => p.evaluate(() => Array.from(document.querySelectorAll('.toast, [role=status], [role=alert]')).map((x) => x.textContent).join(' | '))));
+  ok(toasts.some((t) => /just changed/.test(t)), 'the manager who lost the race is told');
+
+  // ---- settings are the commissioner's
+  const lots0 = await sp.evaluate(() => DP.FX.st().set.lots);
+  await sp.evaluate(() => { DP.FX.st().set.lots = 9; DP.FX.save(); });
+  ok(await until(sp, (v) => DP.FX.st().set.lots === v, lots0), 'a manager\'s settings change is refused and undone');
+  await cm.evaluate(() => { DP.FX.st().set.tradeReview = 'vote'; DP.FX.st().set.reviewHours = 24; DP.FX.save(); });
+  ok(await until(sp, () => DP.FX.st().set.tradeReview === 'vote'), 'the commissioner\'s settings change reaches the league');
+  await go(sp, '#/app-commish');
+  ok(await sp.evaluate(() => /commissioner/i.test(document.querySelector('#main').textContent) && !document.querySelector('#main [data-proc], #main #fx-proc')), 'commissioner pages are closed to a manager');
+
+  // ---- a trade offer, answered by the other manager, then the league vote
+  const tid = await sp.evaluate(() => {
+    const FX = DP.FX, give = FX.roster('SPG').filter((p) => FX.slot(p) === 'MIN')[0] || FX.roster('SPG').filter((p) => FX.slot(p) === 'BN')[0];
+    const get = FX.roster('ROO').filter((p) => FX.slot(p) === 'MIN')[0] || FX.roster('ROO').filter((p) => FX.slot(p) === 'BN')[0];
+    const tr = FX.send({ from: 'SPG', to: 'ROO', give: ['p:' + give.id], get: ['p:' + get.id], note: 'test' });
+    return tr.id;
+  });
+  ok(await until(cm, (id) => DP.FX.st().trades.some((x) => x.id === id && x.status === 'pending'), tid), 'the offer reaches ROO as pending (no AI answer)');
+  await go(cm, '#/app-trades?tab=inbox');
+  const accBtn = await cm.$('[data-acc="' + tid + '"]');
+  ok(!!accBtn, 'ROO has Review & accept on the offer');
+  if (accBtn) { await accBtn.click(); await sleep(400); await cm.click('#fxacc-go'); }
+  ok(await until(sp, (id) => DP.FX.st().trades.some((x) => x.id === id && x.status === 'review'), tid), 'SPG sees the trade accepted, waiting on the league vote');
+  await go(t3, '#/app-trades?tab=inbox');
+  const vb = await t3.$('[data-vote="ok"][data-tid="' + tid + '"]');
+  ok(!!vb, 'a third team gets vote buttons');
+  if (vb) await vb.click();
+  ok(await until(cm, ([id, t]) => { const x = DP.FX.st().trades.find((y) => y.id === id); return x && x.votes && x.votes[t] === 'ok'; }, [tid, T3]), 'the vote reaches the commissioner');
+
+  // ---- the auction: the commissioner opens it; a nomination, a standing max bid, a bid answered by it
+  await go(sp, '#/app-auction');
+  ok(await sp.evaluate(() => !document.querySelector('#au-openroom') && /Waiting for the commissioner/.test(document.querySelector('#main').textContent)), 'a manager waits for the commissioner to open the room');
+  await go(cm, '#/app-auction');
+  await cm.click('#au-openroom');
+  ok(await until(sp, () => !!(DP.FX.st().au && DP.FX.st().au.run)), 'the room opens for everyone');
+  await cm.evaluate(() => { const a = DP.FX.st().au; a.order = ['SPG', 'ROO'].concat(a.order.filter((t) => t !== 'SPG' && t !== 'ROO')); a.nom = 0; a.nomAt = Date.now(); DP.FX.save(); });
+  ok(await until(sp, () => DP.FX.st().au.order[0] === 'SPG'), 'nomination order set');
+  ok(await until(sp, () => !!document.querySelector('#au-pool [data-nom]')), 'SPG\'s Nominate buttons appear without reloading the page');
+  if (process.env.VERBOSE) console.log(await sp.evaluate(() => { const a = DP.FX.st().au; return JSON.stringify({ hash: location.hash, run: a.run, nom: a.nom, o0: a.order.slice(0, 3), me: DP.FX.me(), lots: a.lots.length, pool: !!document.querySelector('#au-pool table'), rows: document.querySelectorAll('#au-pool tbody tr').length, txt: (document.querySelector('#au-lots') || {}).textContent }); }));
+  ok(await sp.evaluate(() => !document.querySelector('#au-pause') && !document.querySelector('#au-reset') && !document.querySelector('#au-sim')), 'no pause, reset or sim for a manager');
+  const nomBtn = await sp.$('#au-pool [data-nom]');
+  ok(!!nomBtn, 'SPG can nominate');
+  if (nomBtn) await nomBtn.click();
+  ok(await until(cm, () => DP.FX.st().au.lots.length === 1 && DP.FX.st().au.lots[0].by === 'SPG'), 'the nomination shows up for the commissioner');
+  const lotId = await cm.evaluate(() => DP.FX.st().au.lots[0].id);
+  await go(cm, '#/app-auction'); await sleep(400);
+  await cm.fill('[data-amt="' + lotId + '"]', '6');
+  await cm.click('[data-lot="' + lotId + '"][data-max]');
+  ok(await until(sp, (id) => { const a = DP.FX.st().au, l = a.lots.find((x) => x.id === id); return l && l.by === 'ROO' && (a.mxT || {}).ROO && a.mxT.ROO[id] === 6; }, lotId), 'ROO\'s max bid leads and is in the league');
+  const b0 = await sp.evaluate((id) => DP.FX.st().au.lots.find((x) => x.id === id).bid, lotId);
+  await sp.click('[data-lot="' + lotId + '"][data-inc="1"]');
+  ok(await until(cm, ([id, b]) => { const l = DP.FX.st().au.lots.find((x) => x.id === id); return l && l.by === 'ROO' && Math.abs(l.bid - (b + 1.1)) < 0.01; }, [lotId, b0]), 'SPG\'s +1 bid is answered at once by ROO\'s max (proxy bid)');
+  await cm.evaluate(() => { const a = DP.FX.st().au; a.lots.forEach((l) => { l.ends = Date.now() - 1000; }); DP.FX.save(); });
+  ok(await until(sp, (id) => DP.FX.st().au.sold.some((x) => x.id === id && x.t === 'ROO'), lotId, 10000), 'the clock runs out: ROO wins him, everyone sees it');
+  ok(await until(cm, (id) => DP.FX.st().au.sold.filter((x) => x.id === id).length === 1, lotId), 'sold once, not once per open app');
+
+  // ---- the prospect draft: a pick, then auto-draft
+  await go(cm, '#/app-draft');
+  await cm.selectOption('#dr-pc', '120');
+  await cm.click('#dr-openroom');
+  ok(await until(sp, () => !!(DP.FX.st().dr && DP.FX.st().dr.run && DP.FX.st().dr.pc === 120)), 'the draft opens for everyone with a 2-minute clock');
+  await cm.evaluate(() => { const d = DP.FX.st().dr; d.order[0].owner = 'SPG'; d.order[1].owner = 'ROO'; d.otcAt = Date.now(); DP.FX.save(); });
+  await go(sp, '#/app-draft'); await sleep(500);
+  ok(await sp.evaluate(() => !document.querySelector('#dr-pause') && !document.querySelector('#dr-sim') && !document.querySelector('#dr-trade')), 'no pause, sim or AI pick trades for a manager');
+  const pk = await sp.$('#dr-pool [data-dpick]');
+  ok(!!pk, 'SPG is on the clock with Draft buttons');
+  if (pk) await pk.click();
+  ok(await until(cm, () => DP.FX.st().dr.picks.length === 1 && DP.FX.st().dr.picks[0].owner === 'SPG' && DP.FX.st().dr.i === 1), 'SPG\'s pick reaches the commissioner');
+  await go(cm, '#/app-draft'); await sleep(400);
+  await cm.check('#dr-auto');
+  ok(await until(sp, () => DP.FX.st().dr.picks.length === 2 && DP.FX.st().dr.picks[1].owner === 'ROO', null, 12000), 'ROO on auto-draft: the pick is made for it');
+  ok(await until(t3, () => DP.FX.st().dr.picks.length === 2), 'everyone sees both picks');
+
+  // ---- sign-in safety: a PIN, the commissioner's view, a new code that signs a team out
+  await go(sp, '#/app-net');
+  ok(await until(sp, () => !!document.querySelector('#net-pinf')), 'a manager sees their sign-in and the PIN form');
+  await sp.fill('#net-pnew', '2468'); await sp.click('#net-pinf button[type=submit]');
+  ok(await until(sp, () => /on/.test((document.querySelector('#net-mine') || {}).textContent || '') && !!document.querySelector('#net-pold')), 'PIN set');
+  await go(cm, '#/app-net');
+  ok(await until(cm, () => document.querySelectorAll('#net-sec [data-reissue]').length === 15 && document.querySelectorAll('#net-signins tbody tr').length > 3), 'the commissioner sees every team\'s access and the sign-in record');
+  ok(await sp.evaluate(() => !document.querySelector('#net-sec') && !document.querySelector('#net-signins')), 'a manager does not');
+  await cm.click('#net-sec [data-reissue="' + T3 + '"]'); await sleep(300); await cm.click('#ri-go');
+  ok(await until(cm, () => /New code for/.test((document.querySelector('#net-newcode') || {}).textContent || '')), 'a new code for the third team');
+  await t3.reload(); await sleep(2500);
+  ok(await until(t3, () => DP.FX.net.status === 'signed out', null, 10000), 'that team\'s device is signed out');
+  const t3old = await t3.evaluate(async (c) => (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).status, codes[names[T3]]);
+  ok(t3old === 403, 'its old code no longer joins');
+
+  ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' / ') : ''));
+  console.log(n - fails + '/' + n + ' checks passed');
+  await browser.close(); srv.kill('SIGTERM');
+  try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { /* temp */ }
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log('FAIL', e.message); process.exit(1); });
