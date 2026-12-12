@@ -16,20 +16,8 @@
   var nowIso = function () { return new Date().toISOString(); };
   var cid = function () { return 'C' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); };
 
-  // ------------------------------------------------------------------ the sandbox state of one player (undefined = as in the real league)
-  function pState(id) {
-    var s = FX.st();
-    return { own: Object.prototype.hasOwnProperty.call(s.own, id) ? s.own[id] : undefined, slot: s.slot[id], k: clone(s.k[id]), blk: s.block[id] ? clone(s.block[id]) : 0, wv: clone((s.wv || {})[id]) || null };
-  }
-  function pRestore(id, st) {
-    var s = FX.st();
-    if (st.own === undefined) delete s.own[id]; else s.own[id] = st.own;
-    if (st.slot === undefined) delete s.slot[id]; else s.slot[id] = st.slot;
-    if (st.k === undefined || st.k === null) delete s.k[id]; else s.k[id] = clone(st.k);
-    // the trading block and waivers (older log entries have neither: leave those as they are)
-    if (st.blk !== undefined) { if (st.blk) s.block[id] = clone(st.blk); else delete s.block[id]; }
-    if ('wv' in st) { s.wv = s.wv || {}; if (st.wv) s.wv[id] = clone(st.wv); else delete s.wv[id]; }
-  }
+  // the sandbox state of one player (undefined = as in the real league): FX.pState / FX.pRestore in fx-core.js
+  var pState = function (id) { return FX.pState(id); }, pRestore = function (id, st) { FX.pRestore(id, st); };
   function deadFind(t, id) { var L = FX.st().dead[t] || []; for (var i = 0; i < L.length; i++) if (L[i].cm === id) return i; return -1; }
   function deadDrop(t, id) { var i = deadFind(t, id); if (i >= 0) FX.st().dead[t].splice(i, 1); }
 
@@ -220,7 +208,28 @@
           return '<li><span class="faint nowrap">' + esc(FX.ago(e.d)) + '</span> <span class="grow">' + esc(e.t) + (e.cm && e.cm.undone ? ' <span class="badge">undone</span>' : '') + '</span>' +
             (e.cm && !e.cm.undone ? (can ? '<button class="btn sm ghost" type="button" data-undo="' + esc(e.cm.cid) + '">Undo</button>' : '<span class="faint small" title="The same player, penalty or pick changed after this">changed since</span>') : '') + '</li>';
         }).join('') + '</ul>' : '<p class="small faint">No changes yet.</p>') + '</div>';
+      // --- managers' moves: the commissioner can reverse an add, drop, waiver claim or trade made in the app
+      var mv = s.log.filter(function (e) { return e.rev && (e.kind === 'add' || e.kind === 'drop' || e.kind === 'claim' || e.kind === 'trade'); });
+      h += '<div class="card" style="margin-top:14px"><h2>Reverse a manager\'s move</h2><p class="small muted">An add, drop, waiver claim or trade made in the app, newest first. Reversing puts every player, pick and dead-cap charge in it back how it was and is posted for the league with your reason. It works as long as nothing in it has changed since (otherwise reverse the later move first).</p>' +
+        (mv.length ? '<ul class="list-plain small fxcm-log">' + mv.slice(0, 40).map(function (e, i) {
+          var ok = FX.revOk(e);
+          return '<li><span class="faint nowrap">' + esc(FX.ago(e.d)) + '</span> <span class="grow">' + esc(e.t) + (e.rev.done ? ' <span class="badge">reversed</span>' : '') + '</span>' +
+            (e.rev.done ? '' : ok ? '<button class="btn sm ghost" type="button" data-rev="' + i + '">Reverse</button>' : '<span class="faint small">changed since</span>') + '</li>';
+        }).join('') + '</ul>' : '<p class="small faint">No moves made in the app yet.</p>') + '</div>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
+      U.qsa('[data-rev]', el).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var e = mv[+b.getAttribute('data-rev')]; if (!e) return;
+          var body = ui.modal('<h2>Reverse this move?</h2><p>' + esc(e.t) + '</p><p class="small muted">Everything in it goes back how it was before. The league sees the reversal and your reason.</p><label class="small" for="cmr-why">Reason (shown to the league)</label><input id="cmr-why" type="text" maxlength="160" style="width:100%" placeholder="e.g. made by mistake, broke a league rule"><p><button class="btn primary" type="button" id="cmr-go">Reverse it</button> <button class="btn ghost" type="button" id="cmr-no">Cancel</button></p>');
+          U.qs('#cmr-no', body).addEventListener('click', function () { ui.closeModal(); });
+          U.qs('#cmr-go', body).addEventListener('click', function () {
+            var r = U.qs('#cmr-why', body).value.trim(); if (r.length < 3) { U.toast('Give a reason: the league sees it'); return; }
+            ui.closeModal();
+            var tms = Array.isArray(e.team) ? e.team : [e.team];
+            if (done(FX.reverse(e, r), tms, 'Reversed and posted for the league.')) { U.toast('Reversed and posted for the league'); DP.render(); }
+          });
+        });
+      });
 
       // --- wiring
       var res = U.qs('#cmt-res', el), qi = U.qs('#cmt-q', el);

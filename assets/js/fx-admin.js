@@ -17,10 +17,10 @@
     render: function (el) {
       var E = DP.E, s = FX.st(), set = s.set, R = E.RULES;
       var h = FX.head('🧑‍⚖️ Commissioner', 'League settings, trade review, waivers and a health check of every roster. In a real version only the commissioner sees this page and every change is logged for the league.');
-      h += '<p class="small"><a href="#/app-lab">🧪 Rules lab</a>: this season\'s real results under other categories, formats or playoff sizes, before a rule change goes to a vote. · <a href="#/app-sched">📅 Schedule maker</a>: draw next season\'s head-to-head schedule and check it. · <a href="#/app-cmtools">🛠️ Commissioner tools</a>: put a player on any team, change a contract, add or waive a penalty, move a pick (logged, with undo).</p>';
+      h += '<p class="small"><a href="#/app-lab">🧪 Rules lab</a>: this season\'s real results under other categories, formats or playoff sizes, before a rule change goes to a vote. · <a href="#/app-sched">📅 Schedule maker</a>: draw next season\'s head-to-head schedule and check it. · <a href="#/app-cmtools">🛠️ Commissioner tools</a>: put a player on any team, change a contract, add or waive a penalty, move a pick, or reverse a manager\'s add, drop, claim or trade (logged, with undo).</p>';
       var review = s.trades.filter(function (t) { return t.status === 'review'; });
       h += '<div class="grid g2"><div class="card"><h2>Trades waiting for review</h2>' + (review.length ? '<ul class="list-plain">' + review.map(function (t) {
-        var lb = function (ks) { return ks.map(function (k) { if (k.indexOf('p:') === 0) { var p = E.byId[k.slice(2)]; return p ? esc(p.n) : '?'; } var pk = E.pickByKey(k.slice(2)); return pk ? esc(E.pickLabel(pk)) : '?'; }).join(', '); };
+        var lb = function (ks) { return ks.map(function (k) { if (k.indexOf('p:') === 0) { var p = E.byId[k.slice(2)]; return p ? esc(p.n) : '?'; } var pk = E.pickByKey(k.slice(2)); return pk ? esc(FX.pickName(pk)) : '?'; }).join(', '); };
         return '<li><span class="small">' + U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get) + '</span><span class="grow"></span>' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</li>';
       }).join('') + '</ul>' : '<p class="small muted">Nothing to review.</p>') + '</div>';
       h += '<div class="card"><h2>Waivers</h2><p class="small">' + s.claims.length + ' claim' + (s.claims.length === 1 ? '' : 's') + ' pending. Priority: ' + FX.priority().map(function (t) { return esc(U.teamAbbr(t)); }).join(' › ') + ' (' + (set.waivers === 'rolling' ? 'rolling: a winning claim sends the team to the back' : 'reverse standings, reset weekly') + ').</p><button class="btn" type="button" id="cm-wv">Process waivers now</button></div></div>';
@@ -28,7 +28,7 @@
       var f = function (id, label, input, note) { return '<div class="fxset"><label for="' + id + '">' + label + '</label>' + input + (note ? '<div class="small faint">' + note + '</div>' : '') + '</div>'; };
       var num = function (id, v, step, min, max) { return '<input id="' + id + '" type="number" value="' + v + '" step="' + (step || 1) + '" min="' + (min || 0) + '"' + (max ? ' max="' + max + '"' : '') + '>'; };
       var selc = function (id, v, opts) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-      h += '<div class="card" style="margin-top:14px"><h2>League settings</h2><div class="hint">The league\'s real rules come from config/league.json (shown for reference); the app settings below change this sandbox.</div><div class="fxsets">' +
+      h += '<div class="card" style="margin-top:14px"><h2>League settings</h2><div class="hint">The league\'s real rules come from its settings file, which the commissioner edits (shown for reference); the app settings below change this sandbox.</div><div class="fxsets">' +
         f('cm-ros', 'Active roster + bench', num('cm-ros', set.rosterMax, 1, 18, 30), 'Fantrax: ' + (((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23)) +
         f('cm-bn', 'Bench slots', num('cm-bn', set.lineup.BN, 1, 0, 8), 'Lineup: ' + set.lineup.F + ' F / ' + set.lineup.D + ' D / ' + set.lineup.G + ' G') +
         f('cm-wvt', 'Waivers', selc('cm-wvt', set.waivers, [['rolling', 'Rolling priority'], ['reverse', 'Reverse standings']])) +
@@ -57,7 +57,7 @@
         return '<tr><td>' + FX.chip(t) + '</td><td class="num" data-l="Roster">' + FX.nonMinors(t) + '/' + set.rosterMax + '</td><td class="num ' + (c.space < 0 ? 'bad' : '') + '" data-l="Cap space">' + U.m(c.space, 2) + '</td><td class="small">' + (iss.length ? iss.map(function (x) { return '<span class="' + (x.lvl === 'bad' ? 'bad' : 'warn') + '">' + x.t + '</span>'; }).join('<br>') : '<span class="good">OK</span>') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small faint">Uses the lineups in this app. The real Fantrax lineups are checked nightly on <a href="#/commish">Commissioner Checks</a> in HQ.</p></div>';
       // sandbox tools
-      h += '<div class="card" style="margin-top:14px"><h2>Sandbox</h2><p class="small">Saved on this device: ' + s.log.length + ' moves, ' + s.trades.length + ' trades, ' + s.board.length + ' posts' + (s.au ? ', an auction' : '') + (s.dr ? ', a draft' : '') + '. Started ' + esc(FX.ago(s.at)) + ' from data of ' + esc(s.built ? new Date(s.built).toLocaleString() : '?') + '.</p><div class="controls"><button class="btn" type="button" id="cm-sync">Re-sync rosters with the real league</button><button class="btn" type="button" id="cm-exp">⬇ Export (JSON)</button><label class="btn" for="cm-imp">⬆ Import</label><input id="cm-imp" type="file" accept="application/json" class="sr-only"><button class="btn ghost" type="button" id="cm-reset">Start over</button></div></div>';
+      h += '<div class="card" style="margin-top:14px"><h2>Sandbox</h2><p class="small">Saved on this device: ' + s.log.length + ' moves, ' + s.trades.length + ' trades, ' + s.board.length + ' posts' + (s.au ? ', an auction' : '') + (s.dr ? ', a draft' : '') + '. Started ' + esc(FX.ago(s.at)) + ' from data of ' + esc(s.built ? FX.etTime(new Date(String(s.built).slice(0, 16) + ':00Z')) || String(s.built).replace('T', ' ') : '?') + '.</p><div class="controls"><button class="btn" type="button" id="cm-sync">Re-sync rosters with the real league</button><button class="btn" type="button" id="cm-exp">⬇ Export (JSON)</button><label class="btn" for="cm-imp">⬆ Import</label><input id="cm-imp" type="file" accept="application/json" class="sr-only"><button class="btn ghost" type="button" id="cm-reset">Start over</button></div></div>';
       h += FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       var on = function (id, fn) { var b = U.qs(id, el); if (b) b.addEventListener('click', fn); };
@@ -65,10 +65,11 @@
         var b = e.target.closest('button'); if (!b) return;
         var t = b.dataset.ok ? b.dataset.ok : b.dataset.veto; if (!t) return;
         var tr = s.trades.filter(function (x) { return x.id === t; })[0]; if (!tr) return;
-        if (b.dataset.ok) { var er = FX.execTrade(tr); U.toast(er ? 'Could not go through: ' + er : 'Approved'); } else { tr.status = 'vetoed'; FX.post('', 'The commissioner vetoed a trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + '.', 1); FX.save(); U.toast('Vetoed'); }
-        DP.render();
+        var nm = U.teamAbbr(tr.from) + '–' + U.teamAbbr(tr.to);
+        if (b.dataset.ok) { var er = FX.execTrade(tr); FX.toast(er ? 'Could not go through: ' + er : 'Approved: the ' + nm + ' trade is done and posted for the league', er ? null : 'See it', function () { DP.go('app-moves', null, { k: 'trade' }); }, 6000); } else { tr.status = 'vetoed'; FX.post('', 'The commissioner vetoed a trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + '.', 1); FX.save(); FX.toast('Vetoed: the ' + nm + ' trade is off and both teams were told'); }
+        FX.rerender();
       });
-      on('#cm-wv', function () { var r = FX.processClaims(); U.toast(r.length ? r.length + ' claim(s) awarded' : 'No claims went through'); DP.render(); });
+      on('#cm-wv', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through', null, null, 6000); FX.rerender(); });
       on('#cm-save', function () {
         var v = function (id) { return U.qs('#' + id, el).value; };
         set.rosterMax = +v('cm-ros'); set.lineup.BN = +v('cm-bn'); set.waivers = v('cm-wvt'); set.waiverHours = +v('cm-wvh'); set.tradeReview = v('cm-tr'); set.reviewHours = +v('cm-trh');
@@ -204,16 +205,17 @@
         ['trades', '🔁 Trades', [
           'Trades can include players, draft picks and cap space, between two or more teams. After the trade every team must be under the current season\'s cap, or at least no further over it than it was before (a team already over can still make a trade that brings it closer).',
           'No team can end a trade over the active-roster limit (' + set.rosterMax + '), or further over it than it already was. Players coming in go to the bench (prospects on MNR deals to the minors, players listed on injured reserve to IR).' + app,
-          'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'league' ? 'the league can vote' : 'none, trades go through') + ' within ' + set.reviewHours + ' hours.' + app,
+          'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'vote' || set.tradeReview === 'league' ? 'the league votes (a majority vetoes)' : 'none, trades go through at once') + (set.tradeReview === 'none' ? '.' : ' within ' + set.reviewHours + ' hours. Either team can back out until then.') + app,
+          'Once a trade is accepted, its players and picks are spoken for: other open offers that include them close, and they can\'t go in another trade until this one is approved or vetoed.' + app,
           'No trades from the deadline (' + dtt(R.tradeDeadline) + ') to the end of the season.'
         ]]
       ];
-      var h = FX.head('📜 Rulebook', 'Every rule of the league in one place, read from the league\'s settings file (config/league.json, edited by the commissioner), so it changes when the rules do. Items marked "app setting" are this app\'s own and the commissioner can change them.');
+      var h = FX.head('📜 Rulebook', 'Every rule of the league in one place, read from the league\'s settings file (the commissioner edits it on GitHub), so it changes when the rules do. Items marked "app setting" are this app\'s own and the commissioner can change them.');
       h += '<div class="card"><div class="controls"><label class="sr-only" for="rb-q">Search the rulebook</label><input id="rb-q" type="search" placeholder="Search: cap, ELC, goalie, deadline…" value="' + esc(q) + '" style="flex:1;min-width:0"></div>' +
         '<nav class="fxtoc small" aria-label="Rulebook sections">' + sections.map(function (x) { return '<a href="#rb-' + x[0] + '" data-jump="' + x[0] + '">' + x[1] + '</a>'; }).join(' · ') + '</nav></div>';
       h += sections.map(function (x) { return '<div class="card rb-sec" id="rb-' + x[0] + '" style="margin-top:14px"><h2>' + x[1] + '</h2><ul class="fxrules">' + x[2].filter(Boolean).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>'; }).join('') +
         '<div class="card" id="rb-none" style="margin-top:14px" hidden><p class="muted">Nothing matches.</p></div>';
-      h += '<p class="small faint" style="margin-top:10px">Source: config/league.json and the commissioner\'s notes in it (dates in brackets). Methods behind every projection: <a href="#/rules">HQ How it works</a>.</p>';
+      h += '<p class="small faint" style="margin-top:10px">Source: the league\'s settings file and the commissioner\'s notes in it (dates in brackets). Methods behind every projection: <a href="#/rules">HQ How it works</a>.</p>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
       // search: hide the rules (and sections) that don't mention it; a section's title matching keeps all of it
       var filter = function (v) {

@@ -170,7 +170,7 @@
     });
     // activity that involves me
     s.trades.filter(function (x) { return x.from === me && x.status !== 'pending'; }).slice(0, 8).forEach(function (x) { out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : '❌', t: esc(U.teamName(x.to)) + ' ' + ({ done: 'accepted your trade', review: 'accepted your trade (commissioner review)', countered: 'countered your offer', declined: 'declined your offer', vetoed: 'trade was vetoed', withdrawn: 'offer withdrawn', failed: 'trade could not go through' }[x.status] || x.status) + (x.reply ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
-    s.log.filter(function (e) { return e.team === me && (e.kind === 'add' || e.kind === 'drop'); }).slice(0, 5).forEach(function (e, i) { out.push({ k: 'log:' + e.d + i, ic: e.kind === 'add' ? '➕' : '➖', t: esc(e.t), href: '#/app-moves', d: e.d }); });
+    s.log.filter(function (e) { return !e.priv && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me) && (e.kind === 'add' || e.kind === 'claim' || e.kind === 'drop' || e.kind === 'trade'); }).slice(0, 5).forEach(function (e, i) { out.push({ k: 'log:' + e.d + i, ic: { add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[e.kind], t: esc(e.t), href: '#/app-moves', d: e.d }); });
     s.log.filter(function (e) { return e.kind === 'commish' && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me); }).slice(0, 5).forEach(function (e) { out.push({ k: 'cm:' + e.d, ic: '🛠️', t: esc(e.t), href: '#/app-moves?k=commish', d: e.d }); });
     s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0 && b.t.indexOf('🛠️ Commissioner') !== 0; }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
     return out;
@@ -179,7 +179,8 @@
   FX.openNotes = function () {
     var me = FX.me(), s = FX.st(), ns = FX.notes(me), seen = s.seen || {};
     var row = function (n) { return '<li class="' + (seen[n.k] ? '' : 'fxunseen') + '"><span aria-hidden="true">' + n.ic + '</span><a href="' + esc(n.href || '#/app') + '">' + n.t + '</a>' + (n.d ? '<span class="faint small nowrap">' + esc(FX.ago(n.d)) + '</span>' : '') + '</li>'; };
-    var act = ns.filter(function (n) { return n.now; }), rest = ns.filter(function (n) { return !n.now; });
+    // newest first (the ones without a time, like a near-graduation watch, are about now)
+    var act = ns.filter(function (n) { return n.now; }), rest = ns.filter(function (n) { return !n.now; }).sort(function (a, b) { var x = a.d || '9', y = b.d || '9'; return x < y ? 1 : x > y ? -1 : 0; });
     var h = '<h2>🔔 Notifications</h2>' + (!me ? '<p class="muted">Pick your team to get notifications.</p>' :
       (act.length ? '<h3 class="small">Needs you</h3><ul class="list-plain fxnotes">' + act.map(row).join('') + '</ul>' : '<p class="small muted">Nothing needs you right now.</p>') +
       (rest.length ? '<h3 class="small">Recent</h3><ul class="list-plain fxnotes">' + rest.map(row).join('') + '</ul>' : '') +
@@ -195,8 +196,23 @@
     var off = ['app-off', 'app-auction', 'app-draft'];
     // the app's own bottom bar replaces HQ's on app pages (CSS hides #tabbar while this one is on the page)
     return '<nav class="tabbar fxtabbar" aria-label="App sections">' + it.map(function (x) { var on = x[0] === cur || (x[0] === 'app-off' && off.indexOf(cur) >= 0); return '<a href="#/' + x[0] + '"' + (on ? ' aria-current="page" class="on"' : '') + '><span class="i" aria-hidden="true">' + x[1] + '</span>' + x[2] + '</a>'; }).join('') +
-      '<button type="button" data-act="menu" aria-label="Menu"><span class="i" aria-hidden="true">☰</span>Menu</button></nav>';
+      '<button type="button" data-act="fxmenu" aria-label="More app pages"><span class="i" aria-hidden="true">☰</span>More</button></nav>';
   };
+  // the app's own menu (its pages only, like a fantasy app's "More" tab); Dynasty Puck HQ is one link away
+  var MENU = [['League', [['app', '🏠', 'League home'], ['app-news', '📰', 'News'], ['app-league', '📊', 'Standings & schedule'], ['app-season', '🏆', 'Playoffs'], ['app-moves', '🧾', 'League activity'], ['app-rules', '📜', 'Rulebook']]],
+    ['My team', [['app-team', '🧢', 'Lineup & roster'], ['app-match', '🥊', 'Matchup'], ['app-players', '📋', 'Players & free agents'], ['app-trades', '🔁', 'Trades']]],
+    ['Offseason', [['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Prospect draft room']]],
+    ['Commissioner', [['app-commish', '🧑‍⚖️', 'Settings, review, waivers'], ['app-cmtools', '🛠️', 'Commissioner tools'], ['app-lab', '🧪', 'Rules lab'], ['app-sched', '📅', 'Schedule maker']]]];
+  FX.openMenu = function () {
+    var cur = DP._navCur;
+    var body = ui.modal('<h2 style="margin-top:0">🏟️ Fantasy app</h2><div class="fxmenu">' + MENU.map(function (g) {
+      return '<div><h3 class="small muted">' + esc(g[0]) + '</h3><ul class="list-plain">' + g[1].map(function (x) { return '<li><a href="#/' + x[0] + '"' + (x[0] === cur ? ' aria-current="page" class="on"' : '') + '><span aria-hidden="true">' + x[1] + '</span> ' + esc(x[2]) + '</a></li>'; }).join('') + '</ul></div>';
+    }).join('') + '</div><p class="small" style="margin-top:12px"><a href="#/app-plan">How this app compares with Fantrax</a> · <button class="btn sm ghost" type="button" data-fx="notes">🔔 Notifications</button></p>' +
+      '<p><a class="btn" href="#/home">📊 Dynasty Puck HQ (stats, models, tools) →</a></p>');
+    FX.wire(body);
+    U.qsa('a[href^="#/"]', body).forEach(function (a) { a.addEventListener('click', function () { ui.closeModal(); }); });
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-act="fxmenu"]'); if (b) { e.preventDefault(); FX.openMenu(); } });
 
   // ------------------------------------------------------------------ league activity
   DP.pages['app-moves'] = {
@@ -204,7 +220,7 @@
     render: function (el, hsh) {
       var E = DP.E, s = FX.st(), q = hsh.q, kind = q.k || '', team = q.t || '';
       var rows = [];
-      s.log.filter(function (e) { return !e.priv; }).forEach(function (e) { rows.push({ d: e.d, k: e.kind, t: e.team, sb: 1, html: esc(e.t) }); });
+      s.log.filter(function (e) { return !e.priv; }).forEach(function (e) { rows.push({ d: e.d, k: e.kind === 'claim' ? 'add' : e.kind, t: e.team, sb: 1, html: esc(e.t) + (e.rev && e.rev.done ? ' <span class="badge">reversed by the commissioner</span>' : '') }); });
       (DP.league.moves || []).forEach(function (m) {
         if (m.type !== 'add' && m.type !== 'drop' && m.type !== 'claim') return;
         var p = E.byId[m.id], tm = m.to || m.from;

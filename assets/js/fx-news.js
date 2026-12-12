@@ -31,8 +31,10 @@
     // injuries (tonight's list)
     players.forEach(function (p) {
       if (!p.inj) return;
-      var st = p.inj[4] ? 'Contract holdout' : p.inj[0];
-      out.push({ d: t0, k: 'inj', p: p, w: 9, html: ui.plink(p) + ' ' + ui.injBadge(p) + ' <b>' + esc(st || 'Injured') + '</b>' + (p.inj[1] ? ' (' + esc(p.inj[1]) + ')' : '') + (p.inj[2] ? ' · expected back: ' + esc(p.inj[2]) : '') });
+      // the badge already says DTD / OUT: the words say it in full (not "DTD DTD")
+      var LONG = { DTD: 'Day to day', IR: 'Injured reserve', 'IR-LT': 'Long-term injured reserve', 'IR-NR': 'Injured reserve (non-roster)', OUT: 'Out', O: 'Out' };
+      var st = p.inj[4] ? 'Contract holdout' : LONG[String(p.inj[0] || '').toUpperCase()] || p.inj[0], back = p.inj[2] && !/^day[- ]to[- ]day$/i.test(p.inj[2]) ? p.inj[2] : '';
+      out.push({ d: t0, k: 'inj', p: p, w: 9, html: ui.plink(p) + ' ' + ui.injBadge(p) + ' <b>' + esc(st || 'Injured') + '</b>' + (p.inj[1] ? ' (' + esc(p.inj[1]) + ')' : '') + (back ? ' · expected back: ' + esc(back) : '') });
     });
     // line and power-play moves, last 14 days (free agents: moves up only)
     if (L && L.events && DP.lineEvents) {

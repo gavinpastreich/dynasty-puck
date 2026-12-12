@@ -152,7 +152,7 @@
         else if (iw) out.push({ lvl: 'info', t: esc(p.n) + ' is starting while day-to-day' + odds });
       }
       // the injury list is Daily Faceoff's; Fantrax allows IR from its own feed, so a mirrored IR slot may still be fine
-      if (sl === 'IR' && !p.inj) out.push({ lvl: 'warn', t: esc(p.n) + ' is in an IR slot but not on the injury report (may be healthy: activating him adds ' + U.m(FX.sal(p, 0)) + ' to the cap)' });
+      if (sl === 'IR' && !p.inj) out.push({ lvl: 'warn', t: esc(p.n) + ' is in an IR slot but not on the injury report (may be healthy' + (FX.sal(p, 0) > 0 ? ': activating him adds ' + U.m(FX.sal(p, 0)) + ' to the cap' : '') + ')' });
     });
     return out;
   };
@@ -204,19 +204,78 @@
   };
   FX.post = function (who, text, sys) { var s = FX.st(); s.board.push({ d: now(), who: who || '', t: text, sys: sys ? 1 : 0 }); if (s.board.length > 300) s.board.splice(0, s.board.length - 300); };
   FX.deadOf = function (p) { return DP.E.deadCapCounts({ ct: FX.k(p).ct }) ? FX.k(p).cy.map(function (v) { return typeof v === 'number' && v > 0 ? v * DP.E.RULES.deadCapPct : 0; }) : []; };
+  // ------------------------------------------------------------------ one player's sandbox state (undefined = as in the
+  // real league), for undo and for the commissioner's "reverse this move"
+  var clone = function (o) { return o === undefined || o === null ? o : JSON.parse(JSON.stringify(o)); };
+  var same = function (a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); };
+  FX.pState = function (id) {
+    var s = FX.st();
+    return { own: Object.prototype.hasOwnProperty.call(s.own, id) ? s.own[id] : undefined, slot: s.slot[id], k: clone(s.k[id]), blk: s.block[id] ? clone(s.block[id]) : 0, wv: clone((s.wv || {})[id]) || null };
+  };
+  FX.pRestore = function (id, st) {
+    var s = FX.st();
+    if (st.own === undefined) delete s.own[id]; else s.own[id] = st.own;
+    if (st.slot === undefined) delete s.slot[id]; else s.slot[id] = st.slot;
+    if (st.k === undefined || st.k === null) delete s.k[id]; else s.k[id] = clone(st.k);
+    // the trading block and waivers (older log entries have neither: leave those as they are)
+    if (st.blk !== undefined) { if (st.blk) s.block[id] = clone(st.blk); else delete s.block[id]; }
+    if ('wv' in st) { s.wv = s.wv || {}; if (st.wv) s.wv[id] = clone(st.wv); else delete s.wv[id]; }
+  };
+  FX.sameState = same;
+  var rid = function () { return 'R' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36); };
   FX.drop = function (p, why) {
     var s = FX.st(), t = FX.owner(p); if (!t) return 'Not on a roster';
-    var dead = FX.deadOf(p);
-    if (dead.some(function (v) { return v > 0; })) { (s.dead[t] = s.dead[t] || []).push({ n: p.n, amt: dead, d: now() }); }
+    var dead = FX.deadOf(p), before = FX.pState(p.id), did = null;
+    if (dead.some(function (v) { return v > 0; })) { did = rid(); (s.dead[t] = s.dead[t] || []).push({ n: p.n, amt: dead, d: now(), rv: did }); }
     s.own[p.id] = null; delete s.slot[p.id]; delete s.block[p.id];
     if (s.k[p.id]) delete s.k[p.id];
     // waivers: nobody can sign him outright until the waiver period passes or the next waiver run; teams claim him
     // (the team that dropped him can't), so dropping a long contract and re-adding him at the FA minimum is closed
     if (s.set.waiverHours > 0) (s.wv = s.wv || {})[p.id] = { until: new Date(Date.now() + s.set.waiverHours * 3600e3).toISOString(), from: t };
-    FX.log('drop', t, U.teamName(t) + ' dropped ' + p.n + (dead[0] ? ' (dead cap ' + U.m(dead[0], 2) + ' this season)' : ''), { id: p.id, why: why || '' });
+    FX._idx = null;
+    FX.log('drop', t, U.teamName(t) + ' dropped ' + p.n + (dead[0] ? ' (dead cap ' + U.m(dead[0], 2) + ' this season)' : ''), { id: p.id, why: why || '', rev: { ps: [{ id: p.id, b: before, a: FX.pState(p.id) }], dead: did ? [{ t: t, id: did }] : [] } });
     FX.save();
     return '';
   };
+  // the commissioner's reverse of a manager's move or trade made in this sandbox: every player, dead-cap entry and pick
+  // it touched goes back to how it was, as long as nothing has touched them since (else undo the later move first)
+  var deadIdx = function (t, id) { var L = FX.st().dead[t] || []; for (var i = 0; i < L.length; i++) if (L[i].rv === id) return i; return -1; };
+  FX.revOk = function (e) {
+    var r = e && e.rev, s = FX.st();
+    if (!r || r.done) return false;
+    var core = function (st) { return st ? [st.own === undefined ? null : st.own, st.k || null, st.wv || null] : null; };
+    return (r.ps || []).every(function (x) { return same(core(FX.pState(x.id)), core(x.a)); }) &&
+      (r.dead || []).every(function (x) { return deadIdx(x.t, x.id) >= 0; }) &&
+      (r.pk || []).every(function (x) { return same((s.pk || {})[x.key], x.a) && !(x.pk && FX.pickUsed(x.pk)); });
+  };
+  FX.reverse = function (e, why) {
+    var r = e && e.rev, s = FX.st();
+    if (!r) return 'This move can\'t be reversed (made before reverses were recorded)';
+    if (r.done) return 'Already reversed';
+    if (!FX.revOk(e)) return 'Something in it changed since: reverse the later moves first';
+    (r.ps || []).forEach(function (x) { FX.pRestore(x.id, x.b); });
+    (r.dead || []).forEach(function (x) { var i = deadIdx(x.t, x.id); if (i >= 0) s.dead[x.t].splice(i, 1); });
+    (r.pk || []).forEach(function (x) { s.pk = s.pk || {}; if (x.pk) FX.setPickOwner(x.pk, x.b === undefined ? undefined : x.b); else if (x.b === undefined) delete s.pk[x.key]; else s.pk[x.key] = x.b; });
+    if (r.tr) { var tr = s.trades.filter(function (x) { return x.id === r.tr; })[0]; if (tr) { tr.status = 'reversed'; tr.reply = 'Reversed by the commissioner' + (why ? ': ' + why : ''); } }
+    r.done = now(); FX._idx = null;
+    var teams = Array.isArray(e.team) ? e.team : [e.team];
+    FX.log('commish', teams.length > 1 ? teams : teams[0] || '', 'Commissioner reversed: ' + e.t + (why ? '. Reason: ' + why : ''), e.id ? { id: e.id } : {});
+    FX.post('', '🛠️ Commissioner reversed: ' + e.t + (why ? '. Reason: ' + why : ''), true);
+    FX.save();
+    return '';
+  };
+  // a short message at the top of the screen (above the app's bottom bar and the auction's buttons), with an optional
+  // action ("Undo", "View")
+  FX.toast = function (msg, act, fn, ms) {
+    var t = U.qs('#fxtoast');
+    if (!t) { t = document.createElement('div'); t.id = 'fxtoast'; t.className = 'fxtoast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+    t.innerHTML = '<span>' + esc(msg) + '</span>' + (act ? '<button type="button" class="btn sm">' + esc(act) + '</button>' : '');
+    t.style.display = 'flex';
+    if (act) U.qs('button', t).addEventListener('click', function () { t.style.display = 'none'; fn(); });
+    clearTimeout(FX._tt); FX._tt = setTimeout(function () { t.style.display = 'none'; }, ms || (act ? 6000 : 3200));
+  };
+  // re-render the page in place: tables keep their sort, filters, search and rows shown (as on Back)
+  FX.rerender = function () { ui.restore = true; try { DP.render(); } finally { ui.restore = false; } };
   // when a player dropped in this sandbox clears waivers ('' for Fantrax's list, which has no end time in its feed)
   FX.waiverText = function (p) {
     var w = (FX.st().wv || {})[p.id], t = w ? Date.parse(w.until) : NaN;
@@ -244,16 +303,31 @@
   };
   FX.add = function (t, p, drop, viaClaim) {
     var why = FX.canAdd(t, p, drop, viaClaim); if (why) return why;
-    var dslot = drop ? FX.slot(drop) : null;
-    if (drop) FX.drop(drop, 'to add ' + p.n);
+    var dslot = drop ? FX.slot(drop) : null, before = FX.pState(p.id), dRev = null;
+    if (drop) {
+      FX.drop(drop, 'to add ' + p.n);
+      // one move: the add's reverse also brings back the player dropped for it (and takes his dead cap off)
+      var de = FX.st().log[0]; if (de && de.kind === 'drop' && de.rev) { dRev = de.rev; delete de.rev; }
+    }
     var s = FX.st(), set = s.set, mnr = p.ct === 'MNR' && !FX.graduated(p);
     s.own[p.id] = t;
     s.k[p.id] = mnr ? { ct: 'MNR', cy: [0] } : { ct: 'FA', cy: [set.faSalary] };
     // he takes the dropped player's lineup spot when he can play it (a forward for a forward); else the bench
     var starter = dslot === 'F' || dslot === 'D' || dslot === 'G';
     s.slot[p.id] = starter && !FX.canSlot(p, dslot) ? dslot : mnr && FX.nonMinors(t) >= set.rosterMax ? 'MIN' : FX.inSlot(t, 'BN').length < set.lineup.BN ? 'BN' : mnr ? 'MIN' : 'BN';
-    FX.log('add', t, U.teamName(t) + ' added ' + p.n + ' (' + (mnr ? 'MNR, $0' : 'FA, ' + U.m(set.faSalary, 1)) + ')' + (drop ? ' and dropped ' + drop.n : ''), { id: p.id });
+    if (s.wv) delete s.wv[p.id];   // off waivers once he's on a team (a claim)
+    FX._idx = null;
+    FX.log(viaClaim ? 'claim' : 'add', t, U.teamName(t) + (viaClaim ? ' won the waiver claim on ' : ' added ') + p.n + ' (' + (mnr ? 'MNR, $0' : 'FA, ' + U.m(set.faSalary, 1)) + ')' + (drop ? ' and dropped ' + drop.n : ''), { id: p.id, rev: { ps: [{ id: p.id, b: before, a: FX.pState(p.id) }].concat(dRev ? dRev.ps : []), dead: dRev ? dRev.dead : [] } });
     FX.save();
+    return '';
+  };
+  // why this team can't put in a claim on him ('' = it can; the roster and cap are checked when the claim is awarded)
+  FX.claimWhy = function (t, p) {
+    var s = FX.st(), w = (s.wv || {})[p.id];
+    if (FX.owner(p)) return esc(p.n) + ' is on ' + esc(U.teamName(FX.owner(p)));
+    if (!FX.onWaivers(p)) return esc(p.n) + ' is not on waivers: add him';
+    if (w && w.from === t && Date.parse(w.until) > Date.now()) return 'You dropped ' + esc(p.n) + ': you can\'t claim him back while he is on waivers (he clears ' + esc(FX.until(new Date(Date.parse(w.until)))) + ' from now, or at the next waiver run)';
+    if (s.claims.some(function (c) { return c.team === t && c.add === p.id; })) return 'You already have a claim in on ' + esc(p.n);
     return '';
   };
   // waiver claims (players Fantrax lists on waivers): processed in reverse order of the standings, worst team first
@@ -275,6 +349,9 @@
   };
   FX.processClaims = function () {
     var s = FX.st(), pr = FX.priority().slice(), out = [], byP = {};
+    // the run ends this waiver period: unclaimed players become free agents. Cleared first, so a player dropped to make
+    // room for a winning claim starts his own waiver period now
+    s.wv = {};
     s.claims.forEach(function (c) { (byP[c.add] = byP[c.add] || []).push(c); });
     Object.keys(byP).forEach(function (id) {
       var p = DP.E.byId[id], cl = byP[id].sort(function (a, b) { return pr.indexOf(a.team) - pr.indexOf(b.team); });
@@ -289,7 +366,6 @@
       }
     });
     s.claims = [];
-    s.wv = {};   // the waiver run ends every waiver period: unclaimed players become free agents
     if (s.set.waivers !== 'reverse') s.wprio = pr;
     if (out.length) FX.post('', 'Waivers processed: ' + out.join('; ') + '.', 1);
     FX.save();
@@ -326,6 +402,14 @@
     var ms = d - Date.now(); if (!(ms > 0)) return 'now';
     var m = Math.round(ms / 60000), h = Math.floor(m / 60), dd = Math.floor(h / 24);
     return dd >= 2 ? dd + ' days' : h >= 1 ? h + ' h ' + (m % 60) + ' min' : m + ' min';
+  };
+  // a time in the league's clock (Eastern): "Mon, Dec 14, 7:00 PM ET"
+  FX.etTime = function (d) { return d && !isNaN(d) ? new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : ''; };
+  // dead cap in words: "$0.75M a season for 3 seasons", "$0.50M this season"
+  FX.deadText = function (dead) {
+    var yrs = (dead || []).filter(function (v) { return v > 0; }); if (!yrs.length) return '';
+    var flat = yrs.every(function (v) { return Math.abs(v - yrs[0]) < 1e-9; }), tot = yrs.reduce(function (a, v) { return a + v; }, 0);
+    return yrs.length === 1 ? U.m(yrs[0], 2) + ' this season' : flat ? U.m(yrs[0], 2) + ' a season for ' + yrs.length + ' seasons' : U.m(dead[0] || 0, 2) + ' this season, ' + U.m(tot, 2) + ' over ' + yrs.length + ' seasons';
   };
   FX.ago = function (iso) {
     var m = Math.round((Date.now() - Date.parse(iso)) / 60000);

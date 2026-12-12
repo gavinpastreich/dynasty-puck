@@ -47,7 +47,7 @@
     var el = U.qs('#famtabs'); if (!el) return;
     var h = HUB_OF[route], cur = TAB_OF[route] || (route === 'player' ? h && h[3][0] : null);
     if (!h) { el.innerHTML = ''; el.hidden = true; return; }
-    var sub = cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(PG[r][2]) + '</a>'; }).join('') + '</div>' : '';
+    var sub = cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(String(PG[r][2]).replace(/ \(app\)$/, '')) + '</a>'; }).join('') + '</div>' : '';
     el.innerHTML = '<div class="tabs1">' + h[3].map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
     el.hidden = false;
     // a long row scrolls sideways on a phone: bring the current tab (and page) into view
@@ -179,6 +179,8 @@
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur;
     famTabs(route);
     U.qs('#nav').classList.remove('open');
+    // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
+    document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
     tabbar(route); ui._tn = 0;
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages
@@ -301,7 +303,7 @@
     }
     function pick(x) {
       box.classList.remove('open'); inp.value = ''; inp.blur();
-      if (x.kind === 'player') DP.openPlayer(x.p.id);
+      if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
       else if (x.kind === 'team') DP.go('team', x.code);
       else DP.go(x.route);
     }

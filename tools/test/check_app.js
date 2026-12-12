@@ -682,6 +682,81 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   ok(au3.put === '' && !au3.putWv, 'audit 3: putting him on a team takes him off waivers');
   ok(au3.mv === '' && !au3.mvBlock, 'audit 3: a commissioner move takes the player off the trading block');
   ok(au3.ties[0] > 0 && au3.ties[0] === au3.ties[1], 'audit 3: playout ties in win % go to more category wins (' + au3.ties[1] + ' of ' + au3.ties[0] + ' ties)');
+  // ---- phone usability audit (2026-12-12): waiver claims on a full roster, one player in two trades, the reverse
+  const ux = await run(() => {
+    const FX = DP.FX, E = DP.E, o = {};
+    FX.reset(); let s = FX.st(); s.set.waiverHours = 48;
+    const me = 'ROO', other = E.teams.find((t) => t !== me);
+    // another team drops a salaried forward: he is on waivers
+    const wp = FX.roster(other).filter((p) => !p.G && FX.k(p).ct !== 'MNR' && FX.slot(p) !== 'MIN').sort((a, b) => (a.WAR || 0) - (b.WAR || 0))[0];
+    FX.drop(wp, 'test');
+    o.onWv = FX.onWaivers(wp);
+    // fill my active roster to the limit with free agents so a claim needs a drop
+    const fas = E.P.filter((p) => !FX.owner(p) && !p.G && p.r && !FX.onWaivers(p) && p.ct !== 'MNR' && !(p.rk && !p.cgp));
+    let k = 0; while (FX.nonMinors(me) < s.set.rosterMax && k < fas.length) { FX.add(me, fas[k++], null); }
+    s.set.rosterMax = FX.nonMinors(me); FX.save();
+    o.full = FX.canAdd(me, wp, null, true);
+    const q = FX.roster(me).filter((p) => FX.slot(p) === 'BN' && FX.k(p).ct === 'FA')[0] || FX.roster(me).filter((p) => FX.slot(p) === 'BN')[0];
+    o.withDrop = FX.canAdd(me, wp, q, true);            // a claim with a drop is allowed (was refused: "on waivers")
+    o.outright = FX.canAdd(me, wp, q);                  // signing him outright is still refused
+    o.selfWhy = FX.claimWhy(other, wp);                  // the team that dropped him can't claim him
+    o.myWhy = FX.claimWhy(me, wp);
+    o.claim = FX.claim(me, wp, q);
+    o.claimTwice = FX.claimWhy(me, wp);
+    o.run = FX.processClaims(); s = FX.st();
+    o.owner = FX.owner(wp); o.qOwner = FX.owner(q) || null; o.qWv = !!(s.wv || {})[q.id];   // the player dropped for the claim starts his own waiver period
+    // reverse the claim: he goes back to free agency, my dropped player comes back
+    const ce = s.log.find((e) => e.kind === 'claim' && e.rev && e.id === wp.id), de = s.log.find((e) => e.kind === 'drop' && e.id === q.id);
+    o.revClaimOk = FX.revOk(ce);
+    o.revDrop = de && !de.rev ? '' : 'the drop is listed on its own';   // one move, one reverse
+    o.revClaim = FX.reverse(ce, 'test');
+    o.afterRev = [FX.owner(wp) || null, FX.owner(q)];
+    o.twice = FX.reverse(ce, 'test');
+    // one player can't be accepted in two trades
+    FX.reset(); s = FX.st(); s.set.tradeReview = 'commish';
+    const mine = FX.roster(me).filter((p) => FX.slot(p) !== 'MIN' && FX.slot(p) !== 'IR').sort((a, b) => (b.DV || 0) - (a.DV || 0))[3];
+    const ts = E.teams.filter((t) => t !== me);
+    const mk = (t) => { const g = FX.roster(t).filter((p) => FX.slot(p) === 'BN' || FX.slot(p) === 'F').sort((a, b) => FX.sal(a) - FX.sal(b))[0]; return FX.send({ from: t, to: me, give: ['p:' + g.id], get: ['p:' + mine.id] }); };
+    let a = null, b = null;
+    for (let i = 0; i + 1 < ts.length && !a; i++) { const x = mk(ts[i]), y = mk(ts[i + 1]); if (!FX.tradeBlock(x) && !FX.tradeBlock(y)) { a = x; b = y; } else { x.status = 'withdrawn'; y.status = 'withdrawn'; } }
+    if (!a) { o.trade = 'none'; FX.reset(); return o; }
+    const ac = FX.acceptTrade(a);
+    o.acc = [!!ac.review, ac.expired, a.status, b.status];
+    o.held = FX.tradeBlock({ from: ts[ts.length - 1], to: me, give: [], get: ['p:' + mine.id] });
+    o.accB = FX.acceptTrade(b).err || '';
+    // the commissioner approves: the trade is done and can be reversed
+    o.exec = FX.execTrade(a); s = FX.st();
+    o.moved = FX.owner(mine);
+    const te = s.log.find((e) => e.kind === 'trade' && e.rev);
+    o.revT = FX.reverse(te, 'test'); o.back = FX.owner(mine); o.tStatus = a.status;
+    FX.reset();
+    return o;
+  });
+  ok(ux.onWv, 'ux: a dropped player is on waivers');
+  ok(/No room/.test(ux.full) && ux.withDrop === '' && /on waivers/.test(ux.outright), 'ux: a full roster can claim a waiver player with a drop (' + ux.full.slice(0, 40) + ' / ' + (ux.withDrop || 'ok') + ' / ' + ux.outright.slice(0, 40) + ')');
+  ok(/You dropped/.test(ux.selfWhy) && ux.myWhy === '', 'ux: the team that dropped him gets its own message (' + ux.selfWhy.slice(0, 60) + ')');
+  ok(ux.claim === '' && /already have a claim/.test(ux.claimTwice), 'ux: the claim goes in once');
+  ok(ux.owner === 'ROO' && ux.qOwner === null && ux.qWv, 'ux: the waiver run awards him; the player dropped for him goes on waivers (' + ux.owner + ', ' + ux.qOwner + ', ' + ux.qWv + ')');
+  ok(ux.revClaimOk && ux.revClaim === '' && ux.revDrop === '' && ux.afterRev[0] === null && ux.afterRev[1] === 'ROO' && /Already/.test(ux.twice), 'ux: the commissioner reverses the claim and the drop made for it in one go (' + ux.afterRev.join(',') + ' ' + ux.revDrop + ')');
+  ok(ux.trade === 'none' || (ux.acc[0] && ux.acc[1] >= 1 && ux.acc[2] === 'review' && ux.acc[3] === 'expired'), 'ux: accepting one offer closes the other offer for the same player (' + (ux.acc || []).join(',') + ')');
+  ok(ux.trade === 'none' || /already in an accepted deal/.test(ux.held), 'ux: a player in a deal under review can\'t go in another trade (' + (ux.held || '').slice(0, 70) + ')');
+  ok(ux.trade === 'none' || ux.accB !== '', 'ux: the expired offer can\'t be accepted after all');
+  ok(ux.trade === 'none' || (ux.exec === '' && ux.moved !== 'ROO' && ux.revT === '' && ux.back === 'ROO' && ux.tStatus === 'reversed'), 'ux: the commissioner reverses a completed trade (' + [ux.moved, ux.back, ux.tStatus].join(',') + ')');
+  { // the add dialog: a claim with a full roster offers drops that work, and the toast says what happened
+    await run(() => { const FX = DP.FX, E = DP.E; FX.reset(); const s = FX.st(); const o = E.teams.find((t) => t !== 'ROO'); const wp = FX.roster(o).filter((p) => !p.G && FX.k(p).ct !== 'MNR' && FX.slot(p) !== 'MIN')[0]; FX.drop(wp, 'test'); s.set.rosterMax = FX.nonMinors('ROO'); FX.save(); window._wp = wp.id; });
+    await page.goto(URL.replace(/#\/app$/, '#/app-players')); await page.waitForTimeout(900);
+    await page.evaluate(() => { const sel = [...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'wv')); sel.value = 'wv'; sel.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.waitForTimeout(400);
+    const id = await run(() => window._wp);
+    await page.click('[data-claim="' + id + '"]'); await page.waitForTimeout(300);
+    const dlg = await page.evaluate(() => ({ n: document.querySelectorAll('#modal-body [data-go]:not([disabled])').length, txt: document.querySelector('#modal-body').innerText }));
+    ok(dlg.n > 0 && /waiver run/.test(dlg.txt) && /No room/.test(dlg.txt), 'ux: the claim dialog offers working drops and explains the waiver run (' + dlg.n + ' buttons)');
+    await page.click('#modal-body [data-go]:not([disabled])'); await page.waitForTimeout(400);
+    const tst = await page.evaluate(() => (document.querySelector('#fxtoast') || {}).innerText || '');
+    const cl = await run(() => DP.FX.st().claims.length);
+    ok(cl === 1 && /Claim on/.test(tst), 'ux: the claim goes in and the message says when it is awarded (' + tst.slice(0, 80) + ')');
+    await run(() => DP.FX.reset());
+  }
   { // undoing a release after the spot was filled: the page says the team is now over its limits
     await run(() => DP.FX.reset());
     const id = await run(() => DP.FX.inSlot('ROO', 'F').filter((p) => DP.FX.sal(p) > 5)[0].id);

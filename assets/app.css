@@ -1269,3 +1269,28 @@ table.fxk-grid tfoot .fxk-space th { color: var(--ink); }
 .fxcm-dl .grow, .fxcm-log .grow { flex: 1 1 200px; min-width: 0; }
 .fxcm-f .fxset { align-content: start; }
 .fxcm-cur .pos { margin-left: 4px; }
+
+/* fantasy app usability (phone audit 2026-12-12): a solid "moving" banner, messages at the top of the screen (clear of
+   the bottom bar and the auction buttons), and 40px tap targets on phones */
+.fxselbar { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border: 1px solid var(--accent); box-shadow: var(--shadow); }
+.fxtoast { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 130; display: none; align-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 10px; background: var(--card2); border: 1px solid var(--accent); box-shadow: var(--shadow); font-size: .9rem; line-height: 1.35; }
+.fxtoast > button { flex: none; }
+.fxlockln { margin: 8px 0; }
+.fxmenu { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 18px; }
+.fxmenu h3 { margin: 6px 0 2px; }
+.fxmenu li a { display: flex; gap: 8px; align-items: center; min-height: 40px; width: 100%; }
+.fxmenu li a.on { font-weight: 700; color: var(--accent); }
+.fxwvnote { background: var(--card2); border-radius: 8px; padding: 8px 10px; }
+.fxadd-l li > .grow { min-width: 0; }
+.fxacc li { gap: 8px; }
+@media (max-width: 640px) {
+  body.fxapp main .btn.sm, body.fxapp .modal .btn.sm, body.fxapp main button.fxslot-b { min-height: 40px; min-width: 40px; }
+  body.fxapp main .btn.sm { padding: 6px 10px; }
+  body.fxapp .tabs > button { min-height: 40px; }
+  table.fxros .fxc-l14, table.fxros .fxc-k, table.t .fxc-ph { display: none; }
+  .fxtoast { top: 56px; }
+  /* the header search grows to the full width while you type (it is a sliver next to the logo otherwise) */
+  .search:focus-within { position: absolute; left: 8px; right: 8px; z-index: 45; }
+  .search:focus-within input { width: 100%; max-width: none; }
+  .search:focus-within .results { left: 0; right: 0; width: auto; max-width: none; }
+}

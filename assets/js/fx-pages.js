@@ -158,7 +158,7 @@
       rows: st, sort: 'rank', desc: false, page: 20, cls: 'fxst',
       rowCls: function (r) { return (r.t === FX.me() ? 'mine ' : '') + (seeds.indexOf(r.t) === (P.teams || 8) - 1 ? 'fxcut' : ''); },
       cols: [{ k: 'rank', l: '#', cls: 'num', v: function (r) { return r.rank; } },
-        { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return FX.chip(r.t, compact && window.innerWidth < 500 ? { short: true } : { resp: 1 }); } },
+        { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return FX.chip(r.t, compact && window.innerWidth < 500 ? { short: true } : compact ? { resp: 1 } : {}); } },   // the full standings show team names on phones too
         compact ? null : { k: 'div', l: 'Div', cls: 'fx-wide', v: function (r) { return div[r.t] || ''; } },
         { k: 'rec', l: 'W-L-T', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.W + '-' + r.L + '-' + r.T; } },
         { k: 'pct', l: 'Pct', cls: 'num fx-wide', v: function (r) { return r.pct; }, f: function (r) { return r.pct.toFixed(3).replace(/^0/, ''); } },
@@ -189,10 +189,12 @@
       var exp = null; if (opp) { var P = projFor(t, opp, wi); exp = P.ea; }
       var h = FX.head(U.teamBadge(t, 'lg') + ' ' + esc(U.teamName(t)), (mine ? 'Your roster. Lineups lock once a week, at the first puck drop of the fantasy week; changes after that apply to the next week. Tap a player\'s slot (F ⇅) or <b>Move</b>, then where he should go. Tap a name for his card: stats, news, drop.' : 'Viewing another team. Tap a player to see his card, or propose a trade.'));
       h += '<div class="controls"><label>Team ' + ui.teamSelect('fxt-team', t) + '</label>' + (mine ? '<button class="btn primary" type="button" id="fxt-opt" title="Fill the lineup with the best projected players this week (HQ\'s lineup optimizer)">✨ Optimize week ' + (wi + 1) + '</button>' : '<a class="btn" href="' + U.hash('app-trades', null, { with: t }) + '">🔁 Propose a trade</a>') + '<a class="btn ghost" href="' + U.hash('team', null, { t: t }) + '">Team Hub in HQ</a></div>';
-      h += '<div class="stats">' + DP.statTile('Cap space ' + E.YEARS[0], U.m(c.space, 2), 'payroll ' + U.m(c.pay, 1) + (c.dead ? ' + dead ' + U.m(c.dead, 1) : '') + ' of ' + U.m(c.cap, 1)) +
+      var capAdj = c.cap - E.capY(0);
+      h += '<div class="stats">' + DP.statTile('Cap space ' + E.YEARS[0], U.m(c.space, 2), 'payroll ' + U.m(c.pay, 1) + (c.dead ? ' + dead ' + U.m(c.dead, 1) : '') + ' of ' + U.m(c.cap, 1) + (Math.abs(capAdj) > 0.005 ? ' (league cap ' + U.m(E.capY(0), 1) + (capAdj > 0 ? ' + ' + U.m(capAdj, 1) + ' traded in' : ' − ' + U.m(-capAdj, 1) + ' traded away') + ')' : '')) +
         DP.statTile('Roster', FX.nonMinors(t) + ' / ' + s.set.rosterMax, FX.inSlot(t, 'MIN').length + ' in the minors · ' + FX.inSlot(t, 'IR').length + ' on IR') +
         DP.statTile(E.YEARS[1] + ' committed', U.m(c1.used, 1), U.m(c1.space, 1) + ' of space') +
         (opp ? DP.statTile('Week ' + (wi + 1) + ' vs ' + U.teamAbbr(opp), U.fmt(exp, 1) + ' – ' + U.fmt(15 - exp, 1), 'projected categories with these lineups') : '') + '</div>';
+      if (mine) h += '<p class="small fxlockln">' + (wk.lock !== null ? '🔒 You are setting the lineup for <b>week ' + (wk.lock + 1) + '</b> (' + esc(fmtRange(wk.lock + 1)) + '). It locks <b>' + esc(FX.etTime(wk.lockAt)) + '</b> (in ' + FX.until(wk.lockAt) + ')' + (wk.cur >= 0 && wk.cur !== wk.lock ? '; week ' + (wk.cur + 1) + '\'s lineup is already locked' : '') + '. Every change saves as you make it.' : '🔒 The season\'s last lineup lock has passed.') + '</p>';
       var fix = iss.filter(function (x) { return x.lvl !== 'info'; }), notes = iss.filter(function (x) { return x.lvl === 'info'; });
       if (fix.length) h += '<div class="callout ' + (fix.some(function (x) { return x.lvl === 'bad'; }) ? 'bad' : 'warn') + ' small"><b>' + (mine ? 'Fix before the lock:' : 'Lineup notes:') + '</b> ' + fix.map(function (x) { return x.t; }).join(' · ') + '</div>';
       if (notes.length) h += '<div class="callout info small"><b>Worth a look before the lock:</b> ' + notes.map(function (x) { return x.t; }).join(' · ') + '</div>';
@@ -202,26 +204,37 @@
       var groups = [['F', 'Forwards', L.F], ['D', 'Defense', L.D], ['G', 'Goalies', L.G], ['BN', 'Bench', L.BN], ['IR', 'Injured reserve', null], ['MIN', 'Minors', null]];
       if (view === 'k') h += contractsHtml(t);
       else {
-      h += '<div class="card flush"><div class="tbl-wrap"><table class="t fxros"><thead><tr><th>Slot</th><th>Player</th><th class="num" title="NHL games this fantasy week">Wk ' + (wi + 1) + '</th><th class="num" title="This season: skaters G-A, goalies W / SV%">Season</th><th class="num" title="Last 14 days">L14</th><th>Contract</th><th></th></tr></thead><tbody>';
+      h += '<div class="card flush"><div class="tbl-wrap"><table class="t fxros"><thead><tr><th>Slot</th><th>Player</th><th class="num" title="NHL games this fantasy week">Wk ' + (wi + 1) + '</th><th class="num" title="This season: skaters G-A, goalies W / SV%">Season</th><th class="num fxc-l14" title="Last 14 days">L14</th><th class="fxc-k">Contract</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>';
       groups.forEach(function (g) {
         var ps = FX.inSlot(t, g[0]).sort(function (a, b) { return (b.WAR || 0) - (a.WAR || 0); }), n = g[2] === null ? ps.length : Math.max(g[2], ps.length);
         h += '<tr class="fxgrp"><th colspan="7">' + g[1] + ' <span class="faint small">' + ps.length + (g[2] !== null ? ' / ' + g[2] : '') + (g[0] === 'IR' || g[0] === 'MIN' ? ' · off this season\'s cap' : '') + '</span>' + (mine && sel && g[0] !== FX.slot(E.byId[sel]) && !FX.canSlot(E.byId[sel], g[0]) && (g[2] === null || ps.length < g[2]) ? ' <button class="btn sm primary" type="button" data-to="' + g[0] + '">Move here</button>' : '') + '</th></tr>';
         for (var i = 0; i < n; i++) h += rowHtml(ps[i], g[0], wi, mine);
       });
       h += '</tbody></table></div></div>';
+      // what the columns mean (their header tips need a mouse)
+      h += '<p class="small faint fxlegend"><b>Wk ' + (wi + 1) + '</b>: NHL games this fantasy week (▲ soft / ▼ tough opponents) · <b>Season</b>: goals-assists, goalies wins and save % · <span class="fx-wide"><b>L14</b>: points (goalie wins) in the last 14 days · </span>' + (mine ? 'Tap a slot pill (F ⇅) to move a player, then tap where he goes · ✕ drops him.' : '') + '</p>';
       }
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Cap by season</h2>' + capTable(t) + '</div><div class="card"><h2>Draft picks</h2>' + picksHtml(t) + '</div></div>';
       h += FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       U.qs('#fxt-team', el).addEventListener('change', function (e) { sel = null; DP.go('app-team', null, { t: e.target.value === me ? undefined : e.target.value }); });
-      var ob = U.qs('#fxt-opt', el); if (ob) ob.addEventListener('click', function () { var n = FX.optimize(t, wi); sel = null; U.toast(n ? 'Lineup optimized: ' + n + ' change' + (n > 1 ? 's' : '') : 'Already the best lineup'); DP.render(); });
+      var saved = function () { return wk.lock !== null ? 'Saved for week ' + (wk.lock + 1) : 'Saved'; };
+      var ob = U.qs('#fxt-opt', el); if (ob) ob.addEventListener('click', function () {
+        var before = {}; FX.roster(t).forEach(function (p) { before[p.id] = FX.st().slot[p.id]; });
+        var n = FX.optimize(t, wi); sel = null;
+        FX.toast(n ? 'Lineup optimized: ' + n + ' change' + (n > 1 ? 's' : '') + '. ' + saved() : 'Already the best lineup', n ? 'Undo' : null, function () {
+          var st = FX.st(); Object.keys(before).forEach(function (id) { if (FX.owner(DP.E.byId[id]) !== t) return; if (before[id] === undefined) delete st.slot[id]; else st.slot[id] = before[id]; });
+          FX._idx = null; FX.save(); FX.toast('Lineup put back'); DP.render();
+        });
+        DP.render();
+      });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
         if (b.dataset.view) { sel = null; DP.go('app-team', null, { t: t === me ? undefined : t, v: b.dataset.view === 'k' ? 'k' : undefined }); return; }
         if (b.hasAttribute('data-cancel')) { sel = null; DP.render(); return; }
         if (b.dataset.sel) { sel = sel === b.dataset.sel ? null : b.dataset.sel; DP.render(); return; }
-        if (b.dataset.to && sel) { var err = FX.move(E.byId[sel], b.dataset.to); if (err) U.toast(err.replace(/<[^>]+>/g, '')); else sel = null; DP.render(); return; }
-        if (b.dataset.swap && sel) { var a = E.byId[sel], o = E.byId[b.dataset.swap], err2 = FX.move(a, FX.slot(o), o); if (err2) U.toast(err2.replace(/<[^>]+>/g, '')); else sel = null; DP.render(); return; }
+        if (b.dataset.to && sel) { var mp = E.byId[sel], err = FX.move(mp, b.dataset.to); if (err) FX.toast(err.replace(/<[^>]+>/g, '')); else { sel = null; FX.toast(mp.n + ' → ' + FX.SLOT_NAME[b.dataset.to] + '. ' + saved()); } DP.render(); return; }
+        if (b.dataset.swap && sel) { var a = E.byId[sel], o = E.byId[b.dataset.swap], err2 = FX.move(a, FX.slot(o), o); if (err2) FX.toast(err2.replace(/<[^>]+>/g, '')); else { sel = null; FX.toast(a.n + ' ⇄ ' + o.n + '. ' + saved()); } DP.render(); return; }
         if (b.dataset.drop) { dropDialog(E.byId[b.dataset.drop]); return; }
       });
     }
@@ -246,9 +259,10 @@
     var l14 = !l ? '<span class="faint">–</span>' : p.G ? l[1] + 'W' : (l[2] + l[3]) + ' pts';
     var act = '';
     if (mine) {
-      if (sel === p.id) act = '<button class="btn sm primary" type="button" data-sel="' + esc(p.id) + '" aria-pressed="true">Moving…</button>';
-      else if (sel) { var sp = E.byId[sel], from = FX.slot(sp); act = !FX.canSlot(sp, slot) && !FX.canSlot(p, from) ? '<button class="btn sm" type="button" data-swap="' + esc(p.id) + '">⇄ Swap</button>' : ''; }
-      else act = '<button class="btn sm" type="button" data-sel="' + esc(p.id) + '">Move</button> <button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '" aria-label="Drop ' + esc(p.n) + '" title="Drop">✕</button>';
+      // on phones the slot pill does these (the action column is off to the side there)
+      if (sel === p.id) act = '<button class="btn sm primary fx-wide" type="button" data-sel="' + esc(p.id) + '" aria-pressed="true">Moving…</button>';
+      else if (sel) { var sp = E.byId[sel], from = FX.slot(sp); act = !FX.canSlot(sp, slot) && !FX.canSlot(p, from) ? '<button class="btn sm fx-wide" type="button" data-swap="' + esc(p.id) + '">⇄ Swap</button>' : ''; }
+      else act = '<button class="btn sm fx-wide" type="button" data-sel="' + esc(p.id) + '">Move</button> <button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '" aria-label="Drop ' + esc(p.n) + '" title="Drop">✕</button>';
     }
     // the slot pill is the move control too (on a phone the action column is off to the side): tap to pick him up,
     // then tap another player's pill to swap
@@ -256,7 +270,7 @@
     if (mine && (!sel || sel === p.id)) pill = '<button class="fxslot fxslot-b s-' + slot + '" type="button" data-sel="' + esc(p.id) + '" aria-pressed="' + (sel === p.id) + '" aria-label="' + (sel === p.id ? 'Cancel moving ' : 'Move ') + esc(p.n) + '" title="' + (sel === p.id ? 'Cancel' : 'Move') + '">' + FX.SLOT_SHORT[slot] + ' ⇅</button>';
     else if (mine && /data-swap/.test(act)) pill = '<button class="fxslot fxslot-b fxslot-sw s-' + slot + '" type="button" data-swap="' + esc(p.id) + '" aria-label="Swap with ' + esc(p.n) + '" title="Swap">⇄ ' + FX.SLOT_SHORT[slot] + '</button>';
     return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td>' + pill + '</td><td>' + rosCell(p) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
-      '<td class="num">' + (g.N ? g.N + DP.avTag(p, wi) + DP.oppTag(p, g) : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
+      '<td class="num">' + (g.N ? g.N + DP.avTag(p, wi) + DP.oppTag(p, g) : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num fxc-l14">' + l14 + '</td><td class="fxc-k">' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
   }
   // Contracts view: every player's salary by season, as on the league's contract sheet, with the year his deal ends
   // (RFA or UFA, from the sheet), MNR players who have graduated (ELC or drop this offseason), and the season totals.
@@ -310,8 +324,8 @@
   }
   function dropDialog(p) {
     var dead = FX.deadOf(p), k = FX.k(p);
-    ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><p>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + '. ' + (dead.some(function (v) { return v > 0; }) ? 'Dropping a ' + esc(k.ct) + ' contract leaves ' + Math.round(DP.E.RULES.deadCapPct * 100) + '% of every remaining year on your cap: <b>' + dead.filter(function (v) { return v > 0; }).map(function (v, i) { return DP.E.YEARS[i] + ' ' + U.m(v, 2); }).join(', ') + '</b>.' : 'No dead cap (' + esc(k.ct) + ' contracts can be dropped for free).') + '</p><p class="small muted">' + (FX.st().set.waiverHours > 0 ? 'He goes on waivers for ' + FX.st().set.waiverHours + ' hours (or until the next waiver run): other teams can claim him, you can\'t, and then he is a free agent.' : 'He goes straight to free agency (the commissioner set no waiver period).') + '</p><div class="controls"><button class="btn primary" type="button" id="fxdrop-ok">Drop him</button><button class="btn" type="button" id="fxdrop-no">Keep</button></div>');
-    U.qs('#fxdrop-ok').addEventListener('click', function () { var err = FX.drop(p); ui.closeModal(); U.toast(err || p.n + ' dropped'); DP.render(); });
+    ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><p>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + '. ' + (dead.some(function (v) { return v > 0; }) ? 'Dropping a ' + esc(k.ct) + ' contract leaves ' + Math.round(DP.E.RULES.deadCapPct * 100) + '% of every remaining year on your cap: <b>' + dead.map(function (v, i) { return v > 0 ? DP.E.YEARS[i] + ' ' + U.m(v, 2) : null; }).filter(Boolean).join(', ') + '</b> (' + esc(FX.deadText(dead)) + ').' : 'No dead cap (' + esc(k.ct) + ' contracts can be dropped for free).') + '</p><p class="small muted">' + (FX.st().set.waiverHours > 0 ? 'He goes on waivers for ' + FX.st().set.waiverHours + ' hours (or until the next waiver run): other teams can claim him, you can\'t, and then he is a free agent.' : 'He goes straight to free agency (the commissioner set no waiver period).') + '</p><div class="controls"><button class="btn primary" type="button" id="fxdrop-ok">Drop him</button><button class="btn" type="button" id="fxdrop-no">Keep</button></div>');
+    U.qs('#fxdrop-ok').addEventListener('click', function () { var err = FX.drop(p); ui.closeModal(); FX.toast(err || p.n + ' dropped' + (FX.onWaivers(p) ? ': on waivers for ' + FX.st().set.waiverHours + ' hours' : '')); FX.rerender(); });
     U.qs('#fxdrop-no').addEventListener('click', function () { ui.closeModal(); });
   }
   FX.dropDialog = dropDialog;
@@ -332,7 +346,7 @@
       var sa = Lv ? Lv.sa : U.fmt(P.ea, 1), sb = Lv ? Lv.sb : U.fmt(15 - P.ea, 1);
       var state = Lv ? (Lv.final ? 'Final' : 'Live') : 'Projected';
       h += '<div class="card fxscore"><div class="fxs-team" style="--tc:' + U.teamColor(a) + '">' + U.teamBadge(a, 'lg') + '<div><b>' + esc(U.teamName(a)) + '</b><div class="small muted">' + recOf(a) + '</div></div><span class="fxs-n">' + sa + '</span></div>' +
-        '<div class="fxs-mid"><span class="badge ' + (state === 'Live' ? 'bad' : state === 'Final' ? '' : 'info') + '">' + state + '</span>' + (Lv && Lv.st ? '<div class="small faint">' + Lv.st + ' tied</div>' : '') + (Lv && Lv.o && !Lv.final ? '<div class="small">Win odds ' + U.pct(Lv.o.win, 0) + ' – ' + U.pct(Lv.o.loss, 0) + '</div>' : '') + '</div>' +
+        '<div class="fxs-mid"><span class="badge ' + (state === 'Live' ? 'bad' : state === 'Final' ? '' : 'info') + '">' + state + '</span>' + (Lv && Lv.st ? '<div class="small faint">' + Lv.st + ' tied</div>' : '') + (Lv && Lv.o && !Lv.final ? '<div class="small" title="Chance to win, tie or lose the week (HQ model: the stats so far plus each lineup\'s games left)">Win ' + U.pct(Lv.o.win, 0) + ' · Tie ' + U.pct(Lv.o.tie !== undefined ? Lv.o.tie : Math.max(0, 1 - Lv.o.win - Lv.o.loss), 0) + ' · Loss ' + U.pct(Lv.o.loss, 0) + '</div>' : '') + '</div>' +
         '<div class="fxs-team r" style="--tc:' + U.teamColor(b) + '"><span class="fxs-n">' + sb + '</span><div><b>' + esc(U.teamName(b)) + '</b><div class="small muted">' + recOf(b) + '</div></div>' + U.teamBadge(b, 'lg') + '</div></div>';
       // goalie minimum: under it, a team loses all four goalie categories
       if (Lv && Lv.o && typeof Lv.o.ggpA === 'number') {
@@ -379,7 +393,7 @@
           var p = E.byId[id], v = pl[id]; if (!p) return null; var gl = p.G, lf = today && p.nt26 ? today.left[p.nt26] : undefined;
           var left = E.gamesFrom(p, wi, d0, today).N;
           return { p: p, gp: v ? v[0] : 0, left: Math.ceil(left - 1e-9), now: lf > 0 && lf < 1,
-            line: !v ? '' : gl ? (v[1] ? 'W' : '') + ' ' + v[2] + ' GA / ' + v[3] + ' SA' + (v[4] ? ' SO' : '') : v[1] + 'G ' + v[2] + 'A ' + v[4] + ' SOG ' + v[6] + ' H ' + v[7] + ' B',
+            line: !v ? '' : gl ? v[1] + ' W · ' + v[2] + ' GA on ' + v[3] + ' shots' + (v[4] ? ' · ' + v[4] + ' SO' : '') : v[1] + 'G ' + v[2] + 'A ' + v[4] + ' SOG ' + v[6] + ' H ' + v[7] + ' B',
             s: !v ? -1 : gl ? v[1] * 5 + v[3] / 10 : v[1] * 3 + v[2] * 2 + v[4] * 0.3 + v[6] * 0.2 + v[7] * 0.2 };
         }).filter(Boolean).sort(function (x, y) { return grp(x.p) - grp(y.p) || y.s - x.s || y.left - x.left; });
       } else {
@@ -406,7 +420,7 @@
         (view ? '<span class="small faint">' + (/wk$/.test(view) ? 'Projected: his rates (HQ model) x his games this week x the opponents faced; GAA and SV% are his projected rates.' : /pg$/.test(view) ? 'Projected per game for the rest of the season (HQ model); players with 10+ games this season or projected.' : /l14$/.test(view) ? 'NHL games in the last 14 days.' : 'This season\'s NHL totals.') + '</span>' : '') + '</div><div id="fxp-t"></div></div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       U.qs('#fxp-v', el).addEventListener('change', function (e) { DP.go('app-players', null, { v: e.target.value || undefined }); });
-      var pb = U.qs('#fxp-proc', el); if (pb) pb.addEventListener('click', function () { var r = FX.processClaims(); U.toast(r.length ? r.join('; ') : 'No claims went through'); DP.render(); });
+      var pb = U.qs('#fxp-proc', el); if (pb) pb.addEventListener('click', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through (the roster or cap no longer fit, or a team ahead in the order won)', null, null, 6000); FX.rerender(); });
       var rows = E.P.filter(function (p) { return (p.r || FX.owner(p)) && (!view || (view[0] === 'g') === !!p.G) && (view !== 's-pg' || (p.nt26 && ((p.projGP || 0) >= 10 || (p.ytd && p.ytd[0] >= 10)))); });
       // star (watch list) and the add / claim / drop / trade button sit in the player cell, the sticky first column on phones
       var watchBtn = function (p) {var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-watch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from' : 'Add to') + ' watch list" title="Watch list">' + (on ? '★' : '☆') + '</button>'; };
@@ -475,20 +489,34 @@
     });
     return cols;
   }
-  function addDialog(me, p, claim) {
-    var E = DP.E, err = FX.canAdd(me, p, null);
-    var cands = FX.roster(me).filter(function (q) { return FX.slot(q) !== 'MIN'; }).sort(function (a, b) { return (a.WAR || 0) - (b.WAR || 0); }).slice(0, 12);
-    var h = '<h2>' + (claim ? 'Claim ' : 'Add ') + esc(p.n) + '</h2><p class="small muted">' + esc(p.t || '') + ' · ' + esc(p.pos) + ' · projected value ' + U.fmt(p.WAR || 0, 1) + ' WAR this season · ' + (p.ct === 'MNR' ? 'comes in on an MNR contract ($0)' : 'signs an FA contract at ' + U.m(FX.st().set.faSalary, 1) + ' for the rest of the season') + '</p>';
-    h += err ? '<div class="callout warn small">' + err + '</div>' : '<p>' + (claim ? 'Claim him without dropping anyone' : 'You have room to add him without a drop') + '. <button class="btn primary sm" type="button" data-go="">' + (claim ? 'Put in the claim' : 'Add him') + '</button></p>';
-    h += '<h3 class="small">' + (err ? 'Pick someone to drop' : 'Or add him and drop') + '</h3><ul class="list-plain">' + cands.map(function (q) {
-      var dead = FX.deadOf(q), ok = !FX.canAdd(me, p, q);
-      return '<li>' + ui.pos(q) + '<span>' + esc(q.n) + ' <span class="faint small">' + FX.SLOT_SHORT[FX.slot(q)] + ' · ' + U.fmt(q.WAR || 0, 1) + ' WAR' + (dead[0] ? ' · dead cap ' + U.m(dead[0], 2) : '') + '</span></span><span class="grow"></span><button class="btn sm" type="button" data-go="' + esc(q.id) + '"' + (ok ? '' : ' disabled') + '>Drop &amp; ' + (claim ? 'claim' : 'add') + '</button></li>';
-    }).join('') + '</ul>';
+  function addDialog(me, p, claim, all) {
+    var E = DP.E, s = FX.st(), set = s.set, wk = FX.week();
+    var stop = claim ? FX.claimWhy(me, p) : '';   // a claim this team can't make at all
+    var err = stop || FX.canAdd(me, p, null, claim);
+    var mnr = (p.ct === 'MNR' && !FX.overLine(p)) || (p.rk && !p.cgp);
+    var cands = FX.roster(me).filter(function (q) { return FX.slot(q) !== 'MIN'; }).sort(function (a, b) { return (a.WAR || 0) - (b.WAR || 0); });
+    var nAll = cands.length; if (!all) cands = cands.slice(0, 12);
+    var when = wk.lock !== null ? 'He can play from week ' + (wk.lock + 1) + ' (' + esc(fmtRange(wk.lock + 1)) + '): lineups lock ' + esc(FX.etTime(wk.lockAt)) + '.' : 'The season\'s last lineup lock has passed.';
+    var h = '<h2>' + (claim ? 'Claim ' : 'Add ') + esc(p.n) + '</h2><p class="small muted">' + esc(p.t || '') + ' · ' + esc(p.pos) + ' · projected value ' + U.fmt(p.WAR || 0, 1) + ' WAR this season · ' + (mnr ? 'comes in on an MNR contract ($0)' : 'signs an FA contract at ' + U.m(set.faSalary, 1) + ' for the rest of the season') + '</p>';
+    h += '<p class="small">' + (mnr ? 'He goes to your minors (no roster spot or cap needed)' : 'He goes to your bench, or into the starting spot of the player you drop if he plays that position') + '. ' + when + '</p>';
+    if (claim) h += '<p class="small fxwvnote">⏳ A claim isn\'t a signing: claims are awarded at the next <b>waiver run</b>, worst team in the standings first' + (set.waivers === 'rolling' ? ' (rolling: a team that wins a claim goes to the back)' : '') + '. In this prototype the commissioner starts the run (Players page or Commissioner › Waivers); in a real league it runs on a schedule. Your roster and cap are checked again then. ' + esc(FX.waiverText(p) ? 'He ' + FX.waiverText(p) + '.' : '') + '</p>';
+    if (stop) { ui.modal(h + '<div class="callout warn small">' + stop + '</div>'); return; }
+    h += err ? '<div class="callout warn small">' + err + '</div>' : '<p>' + (claim ? 'You have room to claim him without dropping anyone' : 'You have room to add him without a drop') + '. <button class="btn primary" type="button" data-go="">' + (claim ? 'Put in the claim' : 'Add him') + '</button></p>';
+    h += '<h3 class="small">' + (err ? 'Pick someone to drop' : 'Or ' + (claim ? 'claim' : 'add') + ' him and drop') + '</h3><p class="small faint">Your lowest-value players first. A dropped player goes on waivers for ' + set.waiverHours + ' hours (other teams can claim him; you can\'t take him back)' + ((E.RULES.deadCapContracts || []).length ? ' and ' + (E.RULES.deadCapContracts || []).join('/') + ' contracts leave ' + Math.round(E.RULES.deadCapPct * 100) + '% of every remaining year as dead cap' : '') + (claim ? '. He is only dropped if your claim wins' : '') + '.</p><ul class="list-plain fxadd-l">' + cands.map(function (q) {
+      var dt = FX.deadText(FX.deadOf(q)), why = FX.canAdd(me, p, q, claim);
+      return '<li>' + ui.pos(q) + '<span class="grow">' + esc(q.n) + ' <span class="faint small">' + FX.SLOT_SHORT[FX.slot(q)] + ' · ' + U.fmt(q.WAR || 0, 1) + ' WAR · ' + esc(FX.k(q).ct) + '</span>' + (dt ? '<br><span class="small warn">dead cap ' + esc(dt) + '</span>' : '') + (why ? '<br><span class="small faint">' + why + '</span>' : '') + '</span><button class="btn sm" type="button" data-go="' + esc(q.id) + '"' + (why ? ' disabled aria-disabled="true"' : '') + '>Drop &amp; ' + (claim ? 'claim' : 'add') + '</button></li>';
+    }).join('') + '</ul>' + (!all && nAll > cands.length ? '<button class="btn sm ghost" type="button" id="fxadd-all">Show all ' + nAll + ' players</button>' : '');
     ui.modal(h);
+    var ab = U.qs('#fxadd-all'); if (ab) ab.addEventListener('click', function () { addDialog(me, p, claim, true); });
     U.qsa('#modal-body [data-go]').forEach(function (b) {
       b.addEventListener('click', function () {
         var drop = b.dataset.go ? E.byId[b.dataset.go] : null, r = claim ? FX.claim(me, p, drop) : FX.add(me, p, drop);
-        ui.closeModal(); U.toast(r ? r.replace(/<[^>]+>/g, '') : claim ? 'Claim on ' + p.n + ' submitted' : p.n + ' added'); DP.render();
+        ui.closeModal();
+        if (r) { FX.toast(r.replace(/<[^>]+>/g, '')); return; }
+        var sl = claim ? '' : FX.slot(p), where = { F: ' into your lineup at forward', D: ' into your lineup on defense', G: ' into your lineup in goal', BN: ' to your bench', MIN: ' to your minors', IR: ' to injured reserve' }[sl] || '';
+        FX.toast(claim ? 'Claim on ' + p.n + ' put in' + (drop ? ' (dropping ' + drop.n + ' if it wins)' : '') + ': awarded at the next waiver run'
+          : p.n + ' added' + where + (drop ? '; ' + drop.n + ' is on waivers' : ''), claim ? null : 'Set lineup', function () { DP.go('app-team'); });
+        FX.rerender();
       });
     });
   }
