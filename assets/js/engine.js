@@ -789,6 +789,13 @@
   // weigh most, games missed while day-to-day count), too low a baseline for a player hurt right now.
   // carry: the share of the shortfall that carries (default E.GP_CARRY; 0 = a normal season at this season's rates).
   E.GP_CARRY = { S: 0.59, G: 0.81 };
+  // The games a skater still misses next season (the carried shortfall) are a long absence: he goes to IR, which frees
+  // his roster spot (and his cap hit), and the manager adds a replacement-level player for those weeks. So they count
+  // at the replacement's per-game totals, not as an empty slot against a replacement's full season (which made a
+  // healthy 23-year-old top-six forward -3 WAR a season for the rest of his career after one injured year). Only the
+  // part beyond his normal season is filled: the few games he usually misses, inside a locked week, still cost.
+  // Goalies keep the empty slot: their shortfall is mostly a smaller role (backup), which IR does not cover.
+  E.GP_FILL = { S: 1, G: 0 };
   E.futureWar = function (p, carry) {
     if (!p.r || !p.war) return p.WAR;
     var a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0;
@@ -797,7 +804,9 @@
     var c = carry === undefined ? E.GP_CARRY[p.G ? 'G' : 'S'] : carry;
     var f = (gp + (1 - c) * (full - gp)) / gp, tot = E.seasonTotals(p), t2 = {};
     Object.keys(tot).forEach(function (k) { t2[k] = k === 'GAA' || k === 'SV' ? tot[k] : tot[k] * f; });
-    var w = E.warOf(p, t2, E.repl[p.slot]);
+    var rep = E.repl[p.slot], fill = c * (full - gp) * E.GP_FILL[p.G ? 'G' : 'S'];
+    if (fill > 0 && rep && rep.gp > 0) E.CATS.forEach(function (cat) { if (cat.grp === 'S' && typeof t2[cat.k] === 'number') t2[cat.k] += rep[cat.k] / rep.gp * fill; });
+    var w = E.warOf(p, t2, rep);
     return w ? w.total : p.WAR;
   };
 
