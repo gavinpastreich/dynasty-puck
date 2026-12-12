@@ -70,7 +70,7 @@ as you ship them, and add any new ideas you come up with.
 ## C. Later / ask first
 - [x] League **trade history** valuations: 17 trades loaded (Trade History page, league-implied valuation lens fitted to them, pick ownership replayed).
 - [x] Asked and answered (2026-09-25): 8-team playoffs, no byes (weeks 25-27); real Fantrax H2H schedule pasted;
-      goalie minimum 2 GP/week (miss = lose all 4 goalie cats); dropped contracts keep 50% dead cap.
+      goalie minimum 2 GP/week (miss = lose GAA and SV%, as Fantrax scores it; the posted rule says all 4 goalie cats); dropped contracts keep 50% dead cap.
 
 ## D. Built beyond the checklist (2026-09-26)
 - [x] League-implied valuation lens fitted to the league's 17 real trades; Trade History page scoring every deal.

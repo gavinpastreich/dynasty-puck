@@ -167,7 +167,7 @@
   };
   DP.goalieWatchHtml = function (W) {
     if (!W.length) return '';
-    return '<div class="callout ' + (W.some(function (x) { return x.risk === 'high'; }) ? 'warn' : 'info') + ' small" style="margin-bottom:12px"><b>🥅 Goalie minimum watch</b> (' + (DP.E.RULES.goalieMinGP || 2) + ' GP or all four goalie categories are lost): ' + W.map(function (x) {
+    return '<div class="callout ' + (W.some(function (x) { return x.risk === 'high'; }) ? 'warn' : 'info') + ' small" style="margin-bottom:12px"><b>🥅 Goalie minimum watch</b> (' + (DP.E.RULES.goalieMinGP || 2) + ' GP or ' + esc(DP.E.gMinLabel()) + (DP.E.nGMIN === 1 ? ' is' : ' are') + ' lost): ' + W.map(function (x) {
       return '<b>' + esc(U.teamName(x.t)) + '</b> ' + x.gp + ' GP, needs ' + x.need + ', about ' + U.fmt(x.left, 1) + ' start' + (Math.abs(x.left - 1) < 0.05 ? '' : 's') + ' left' + (x.risk === 'high' ? ' <span class="badge bad">at risk</span>' : x.risk === 'some' ? ' <span class="badge warn">tight</span>' : '');
     }).join(' · ') + '.</div>';
   };

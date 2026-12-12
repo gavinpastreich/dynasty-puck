@@ -23,7 +23,7 @@
         var v = w.vec[t]; if (!v) return;
         E.CATS.forEach(function (c, i) {
           var x = v[i]; if (x === null || x === undefined || isNaN(x)) return;
-          if (c.grp === 'G' && v.ggp < minGP) return;
+          if (E.GMIN[i] && v.ggp < minGP) return;
           x = c.ratio ? x : x * f;
           vals[i].push(x); byTeam[t][i].push(x);
         });
@@ -49,6 +49,6 @@
         var m = mine ? mine[i] : null;
         return '<tr><td title="' + esc(o.c.name) + '">' + esc(o.c.l) + (o.c.low ? ' <span class="faint small">(low wins)</span>' : '') + '</td>' + o.q.map(function (x, j) { return '<td class="num">' + (j === 1 ? '<b>' + fmt(o.c, x) + '</b>' : fmt(o.c, x)) + '</td>'; }).join('') +
           (mine ? '<td class="num">' + fmt(o.c, m.avg) + '</td><td class="num">' + (m.beat === null ? '–' : '<span class="' + (m.beat >= 0.6 ? 'good' : m.beat <= 0.4 ? 'bad' : '') + '">' + U.pct(m.beat) + '</span>') + '</td>' : '') + '</tr>';
-      }).join('') + '</tbody></table></div><p class="small muted" style="padding:0 14px 12px">From the weekly results. Weeks a team missed the ' + (E.RULES.goalieMinGP || 2) + '-game goalie minimum are left out of the goalie categories. Ratio categories (GAA, SV%) are not scaled.</p></div>';
+      }).join('') + '</tbody></table></div><p class="small muted" style="padding:0 14px 12px">From the weekly results. Weeks a team missed the ' + (E.RULES.goalieMinGP || 2) + '-game goalie minimum are left out of ' + esc(E.gMinLabel()) + '. Ratio categories (GAA, SV%) are not scaled.</p></div>';
   };
 })();

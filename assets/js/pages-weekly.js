@@ -41,7 +41,7 @@
       E.CATS.forEach(function (cat, c) {
         var r = g.r[c], a = w.vec[g.a][c], b = w.vec[g.b][c];
         if (r !== 1 && r !== -1) return;
-        if (cat.grp === 'G' && under) return;
+        if (E.GMIN[c] && under) return;
         if (a === null || b === null) return;
         out.push({ n: w.n, c: c, win: r === 1 ? g.a : g.b, lose: r === 1 ? g.b : g.a, vw: r === 1 ? a : b, vl: r === 1 ? b : a, z: Math.abs(a - b) / sd[c] });
       });

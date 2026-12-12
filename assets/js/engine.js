@@ -94,6 +94,11 @@
     var M = DP.meta;
     E.CAP = M.cap / 1e6;
     E.RULES = M.rules;
+    // the goalie categories a team below the goalie minimum loses (config goalieMinCats). Fantrax scores it on GAA and
+    // SV% only: the three team-weeks below it so far (weeks 5 and 7) kept their W and SHO results in Fantrax's standings
+    var gmc = E.RULES.goalieMinCats || ['GAA', 'SV%'];
+    E.GMIN = E.CATS.map(function (c) { return c.grp === 'G' && (gmc.indexOf(c.l) >= 0 || gmc.indexOf(c.k) >= 0); });
+    E.nGMIN = E.GMIN.filter(Boolean).length;
     E.weeks = M.weeks;
     E.NW = M.weeks.length;
     E.REG_WEEKS = M.weeks.filter(function (w) { return !w.po; }).length;
@@ -507,7 +512,7 @@
         if (cat.ratio) { pw = E.Phi(mu / sd); pl = 1 - pw; pt = 0; }
         else { pw = 1 - E.Phi((0.5 - mu) / sd); pl = E.Phi((-0.5 - mu) / sd); pt = Math.max(0, 1 - pw - pl); }
       }
-      if (cat.grp === 'G') { // goalie minimum: a team below 2 GP loses all 4 goalie cats (both below: both lose)
+      if (E.GMIN[c]) { // goalie minimum: a team below it loses these goalie cats (E.GMIN; both below: both lose)
         var fa = a.gFail, fb = b.gFail, ok = (1 - fa) * (1 - fb);
         var w2 = ok * pw + (1 - fa) * fb, l2 = fa + ok * pl, t2 = ok * pt;
         pw = w2; pl = l2; pt = t2;
@@ -557,8 +562,9 @@
       // weights: marginal win probability per unit of stat at an even matchup
       E.W8 = {};
       E.CATS.forEach(function (cat, c) { E.W8[cat.k] = E.PHI0 / E.SIG[c]; });
-      // meeting the goalie minimum protects 4 categories: value a goalie start by the cats it secures
-      E.lg.gMinBonus = 0.15;
+      // meeting the goalie minimum protects its categories: value a goalie start by the cats it secures (0.15 when it
+      // was taken as all four goalie categories, scaled to how many it decides)
+      E.lg.gMinBonus = 0.15 * E.nGMIN / 4;
     }
     E.lg.avgTeamGGP = sum(E.lg.teamGGP.slice(0, E.REG_WEEKS)) / E.REG_WEEKS;
     E.lg.avgTeamSA = sum(E.lg.teamSA.slice(0, E.REG_WEEKS)) / E.REG_WEEKS;
@@ -2044,8 +2050,7 @@
       var wa = 0, wb = 0, ti = 0;
       var fa = a.ggp < minGP, fb = b.ggp < minGP;
       for (var c = 0; c < E.NC; c++) {
-        var grp = E.CATS[c].grp;
-        if (grp === 'G' && (fa || fb)) {
+        if (E.GMIN[c] && (fa || fb)) {
           if (fa && fb) { continue; } // both lose (no winner): counted as a loss for both
           if (fa) wb++; else wa++;
           continue;
@@ -2260,7 +2265,7 @@
       for (var c = 0; c < E.NC; c++) {
         if (x[c] !== null) { sumA[c] += x[c]; cntA[c]++; }
         if (y[c] !== null) { sumB[c] += y[c]; cntB[c]++; }
-        if (E.CATS[c].grp === 'G' && (fa || fb)) { if (!(fa && fb)) { if (fa) { wb++; catL[c]++; rv[c] = -1; } else { wa++; catW[c]++; rv[c] = 1; } } else rv[c] = -2; continue; }
+        if (E.GMIN[c] && (fa || fb)) { if (!(fa && fb)) { if (fa) { wb++; catL[c]++; rv[c] = -1; } else { wa++; catW[c]++; rv[c] = 1; } } else rv[c] = -2; continue; }
         if (x[c] === y[c] || x[c] === null || y[c] === null) { catT[c]++; rv[c] = 0; continue; }
         if (E.CATS[c].low ? x[c] < y[c] : x[c] > y[c]) { wa++; catW[c]++; rv[c] = 1; } else { wb++; catL[c]++; rv[c] = -1; }
       }
@@ -2284,11 +2289,11 @@
     };
   };
   E.liveScore = function (odds) { // current category score (who leads each category right now)
-    // once the week is over the goalie minimum decides the goalie categories (a team short of it loses all four; both
-    // short: both lose, counted for neither), as in the standings (E.catResults)
+    // once the week is over the goalie minimum decides its goalie categories (E.GMIN: a team short of it loses them;
+    // both short: both lose, counted for neither), as in the standings (E.catResults)
     var wa = 0, wb = 0, t = 0, minGP = E.RULES.goalieMinGP, fa = odds.final && odds.ggpA < minGP, fb = odds.final && odds.ggpB < minGP;
     odds.cats.forEach(function (x, c) {
-      if (E.CATS[c].grp === 'G' && (fa || fb)) { if (!(fa && fb)) { if (fa) wb++; else wa++; } return; }
+      if (E.GMIN[c] && (fa || fb)) { if (!(fa && fb)) { if (fa) wb++; else wa++; } return; }
       if (x.a === null || x.b === null || x.a === x.b) { t++; return; }
       if (E.CATS[c].low ? x.a < x.b : x.a > x.b) wa++; else wb++;
     });
@@ -2306,11 +2311,21 @@
     v.ggp = tot.GGP || 0;
     return v;
   };
+  // the categories the goalie minimum decides, in words ("GAA and SV%", or "all four goalie categories")
+  E.gMinLabel = function () {
+    var l = E.CATS.filter(function (c, i) { return E.GMIN && E.GMIN[i]; }).map(function (c) { return c.l; });
+    if (l.length === 4) return 'all four goalie categories';
+    return l.length ? l.slice(0, -1).join(', ') + (l.length > 1 ? ' and ' : '') + l[l.length - 1] : 'no categories';
+  };
+  E.gMinWhy = function () { // where the scope comes from, for the rules text
+    var kept = E.CATS.filter(function (c, i) { return c.grp === 'G' && !(E.GMIN && E.GMIN[i]); }).map(function (c) { return c.l; });
+    return kept.length ? 'as Fantrax scores it, with ' + kept.join(' and ') + ' counted as played; the commissioner\'s note says all four' : 'commissioner, 2026-09-25';
+  };
   // one matchup, category by category, from a's side: 1 win, -1 loss, 0 tie, -2 both lose (both missed the goalie minimum)
   E.catResults = function (va, vb) {
     var minGP = E.RULES.goalieMinGP, fa = va.ggp < minGP, fb = vb.ggp < minGP;
     return E.CATS.map(function (cat, c) {
-      if (cat.grp === 'G' && (fa || fb)) return fa && fb ? -2 : fa ? -1 : 1;
+      if (E.GMIN[c] && (fa || fb)) return fa && fb ? -2 : fa ? -1 : 1;
       var x = va[c], y = vb[c];
       if (x === null || y === null || Math.abs(x - y) < 1e-9) return 0;
       return (cat.low ? x < y : x > y) ? 1 : -1;
@@ -2455,7 +2470,7 @@
       var x = draw(a, ca, A.m.GGP), y = draw(b, cb, B.m.GGP), wa = 0, wb = 0;
       var fa = x.ggp < minGP, fb = y.ggp < minGP;
       for (var c = 0; c < E.NC; c++) {
-        if (E.CATS[c].grp === 'G' && (fa || fb)) { if (!(fa && fb)) { if (fa) wb++; else wa++; } continue; }
+        if (E.GMIN[c] && (fa || fb)) { if (!(fa && fb)) { if (fa) wb++; else wa++; } continue; }
         if (x[c] === y[c]) continue;
         if (E.CATS[c].low ? x[c] < y[c] : x[c] > y[c]) wa++; else wb++;
       }
