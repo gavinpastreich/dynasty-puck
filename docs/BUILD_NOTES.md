@@ -1147,6 +1147,21 @@ logs) on this season's game logs, Dec 11:
   and the Goalie planner keeps the back-to-back note. (It was in the engine for about an hour on 2026-12-12; the radar,
   Market Movers and the season sim were re-scored back.)
 
+## Power-play role in the scoring rates (2026-12-12): tried and left out
+`python tools/research/pp_role.py` (full clone): weekly cutoffs Oct 20 - Nov 24, every skater with 8+ games before the
+cutoff and 6+ after it (2,968 player-cutoffs, 596 players). Each one's Daily Faceoff PP unit that night (the committed
+tools/research/depth.json), PP minutes per game so far (game logs), last season's (`p.ice`), and the model's
+rest-of-season G / A / STP rates rebuilt with today's rule (ROS_K, ROS_G_MIX with a rough normal shooting %,
+ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - the rate), weighted by games after.
+- The unit does say where his PP minutes go: PP minutes after = 0.12 + 0.60 x minutes so far + 0.90 (PP1) + 0.43 (PP2).
+- Residuals, cross-validated by player (5 folds): PP minutes so far cut squared error 4.5% for assists, 3.3% for STP,
+  0.8% for goals; the unit adds nothing beyond the minutes; the unit against his minutes so far ("he just moved up")
+  is worth nothing or less; PP minutes against last season's is 2.5% for A.
+- Fit through the Nov 3 cutoff and tested from Nov 10, the gains mostly go: assists -0.8 to -1.2%, goals -0.6%, STP
+  +2.0% (worse). Overlapping after-windows and a rebuilt rate that isn't exactly the published one make the
+  player-grouped numbers optimistic. Not adopted; worth re-running with a full season of cutoffs (a new PP1 player is
+  the case it would help, and the Line & PP Changes page already flags those).
+
 ## Season totals: through yesterday, from the NHL's per-game data (2026-12-12)
 - `p.ytd` (and the rest-of-season projection built on it) came from the NHL's season report. That report can trail the
   NHL's per-game data by a game for hours after a late game: the 06:31 UTC refresh on 2026-12-12 had Kevin Fiala at
@@ -1189,8 +1204,15 @@ logs) on this season's game logs, Dec 11:
   shortfall to his counting categories. His normal season's own few missed games (inside a locked week) are not
   filled. Goalies are not filled: their shortfall is mostly role (backup), which IR doesn't cover. Effect on the
   2026-12-12 data: 48 rostered players up, none down (MacKinnon -4.4 -> 1.5, Nikishin 2.0 -> 6.5, Faber -0.3 -> 3.9,
-  Pastrnak 1.7 -> 5.4, Eklund's later seasons -3.2 -> +1.7 WAR). This season's WAR (p.WAR) is unchanged: it is the
-  season's own count, used for rankings. Checked in check_trade.js: the fill adds exactly the replacement's value of
+  Pastrnak 1.7 -> 5.4, Eklund's later seasons -3.2 -> +1.7 WAR).
+- This season in the dynasty path (same day): year 0 used p.WAR, the season's own count with every missed game an empty
+  slot, times the share still to play, so a skater out now added nothing for the rest of the season however good he is
+  when back (the playoff weeks included). `E.seasonWar(p)` = `E.futureWar(p, 1)`: all of this season's shortfall
+  carried, and filled. p.WAR is unchanged and still drives the season rankings, the Player Rater and the Punt Planner;
+  the player page says when the two differ. 86 more rostered values up on the 2026-12-12 data, none down (MacKinnon
+  1.5 -> 4.1, Barkov 1.8 -> 4.0, Faber 3.9 -> 5.9, Matheson -0.4 -> 1.6). `value26` (the auction calibration) now asks
+  for the normal season directly (`futureWar(p, 0)` for every NHL regular) instead of testing w[0] === p.WAR.
+  Checked in check_trade.js: the fill adds exactly the replacement's value of
   the carried games (mutations: half the fill, a per-82-games rate, both fail), carry 0 fills nothing, goalies unchanged.
   Not done: scaling future seasons' production (not WAR) by the age curve. Today a negative WAR is multiplied by the age
   multiplier too, so a young player below replacement gets more negative as he improves; with the fill, few established

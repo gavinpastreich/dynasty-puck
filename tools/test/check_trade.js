@@ -62,7 +62,11 @@ if (vet) {
   });
   ok(worst < 1e-9, `the fill adds exactly the replacement's value of the carried games (worst ${worst})`);
   ok(short.every((p) => { E.GP_FILL.S = 0; const v = E.futureWar(p, 0); E.GP_FILL.S = save; return near(v, E.futureWar(p, 0), 1e-12); }), 'a normal season (carry 0) has nothing to fill');
+  // this season in the dynasty path: his games plus the filled shortfall (futureWar with all of it carried)
+  ok(short.every((p) => E.seasonWar(p) >= p.WAR - 1e-9), 'the filled season WAR is never below the season ranking WAR');
+  ok(E.P.filter((p) => p.r && p.war && p.projGP >= 20 && p.yWar && !p._pros).every((p) => { const m0 = E.ageMult(p.slot, p.age || 25); return near(p.yWar[0], E.seasonWar(p) * Math.min(1.8, m0 / Math.max(0.2, m0)), 1e-9); }), 'year 0 of the dynasty path is the filled season WAR');
   const gk = E.P.filter((p) => p.r && p.war && p.G && p.projGP > 0);
+  ok(gk.every((p) => near(E.seasonWar(p), p.WAR, 1e-9)), 'goalies: the season WAR is not filled');
   ok(gk.every((p) => { E.GP_FILL.S = 0; const v = E.futureWar(p); E.GP_FILL.S = save; return near(v, E.futureWar(p), 1e-12); }), 'goalies are not filled (a smaller role is not an IR stint)');
 }
 // punt lens (Trade Finder): punted categories count for nothing on that team's side
