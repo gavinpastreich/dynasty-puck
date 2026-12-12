@@ -292,6 +292,64 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await page.evaluate(() => { DP.FX.reset(); });
   } catch (e) { ok(false, 'league night: ' + e.message.split('\n')[0]); }
 
+  // ---- rules audit (2026-12-12): budgets from the sandbox's 2027-28 cap space, the hometown discount as paid and only
+  // for the team that still holds him, the $1M minimum bid, graduated MNR players
+  try {
+    const R1 = await run(() => {
+      const FX = DP.FX, E = DP.E, o = {}; FX.reset();
+      // a BID contract that runs into 2027-28: dropping it frees his salary less the 50% dead cap
+      const p = FX.roster('ROO').find((x) => FX.k(x).ct === 'BID' && typeof FX.k(x).cy[1] === 'number' && FX.k(x).cy[1] > 2);
+      const b0 = FX.budget27('ROO'); FX.drop(p); const b1 = FX.budget27('ROO');
+      o.drop = [p.n, +(b1 - b0).toFixed(3), +(FX.k(p).cy[1] || p.cy[1]).toFixed(3)];
+      o.sal1 = (p.cy || [])[1];
+      // a commissioner penalty in 2027-28 comes off the budget (it is in the team's 2027-28 cap space)
+      o.pen = E.teams.filter((t) => E.penaltiesOf(t).some((x) => (x.amt || [])[1] > 0)).map((t) => [t, FX.cap(t, 1).dead > 0, FX.budget27(t) <= FX.cap(t, 1).space + 1e-9]);
+      // the hometown team must still hold him in the sandbox
+      FX.reset();
+      const h = E.P.find((x) => E.htdTeam(x) && FX.owner(x) === E.htdTeam(x));
+      o.htd0 = FX.htdOf(h) === E.htdTeam(h); FX.drop(h); o.htd1 = FX.htdOf(h);
+      // graduated MNR players: no free pass on roster room, and IR is no way back to the minors
+      FX.reset();
+      const ir = E.P.find((x) => FX.owner(x) && FX.slot(x) === 'IR' && FX.graduated(x));
+      o.ir = ir ? [ir.n, FX.canSlot(ir, 'MIN')] : null;
+      const fa = E.P.find((x) => !FX.owner(x) && x.ct === 'MNR' && FX.overLine(x));
+      const full = E.teams.find((t) => FX.nonMinors(t) >= FX.st().set.rosterMax);
+      o.fa = fa && full ? [fa.n, full, FX.canAdd(full, fa)] : null;
+      return o;
+    });
+    ok(R1.drop[1] > 0 && Math.abs(R1.drop[1] - R1.drop[2] * 0.5) < 0.01, 'audit: dropping a BID contract raises the 2027-28 budget by his salary less 50% dead cap (' + JSON.stringify(R1.drop) + ')');
+    ok(R1.pen.length > 0 && R1.pen.every((x) => x[1] && x[2]), 'audit: 2027-28 penalties count against the auction budget (' + JSON.stringify(R1.pen) + ')');
+    ok(R1.htd0 === true && R1.htd1 === null, 'audit: a hometown player dropped in the sandbox loses the discount');
+    ok(!R1.ir || /can't be sent back down/.test(R1.ir[1]), 'audit: a graduated MNR player on IR can\'t go to the minors (' + JSON.stringify(R1.ir) + ')');
+    ok(!R1.fa || /No room/.test(R1.fa[2]), 'audit: a graduated MNR free agent needs roster room like anyone (' + JSON.stringify(R1.fa) + ')');
+    // league night: the hometown win is charged what he pays, and an opening bid under $1M is refused
+    await page.evaluate(() => { DP.FX.reset(); location.hash = '#/app-auction'; }); await page.waitForTimeout(1500);
+    await page.selectOption('#au-ln', '1'); await page.selectOption('#au-lc', '0'); await page.click('#au-live'); await page.waitForTimeout(1000);
+    const H = await run(() => { const FX = DP.FX, a = FX.st().au; const id = a.pool.find((i) => FX.htdOf(DP.E.byId[i])); return id ? { id: id, t: FX.htdOf(DP.E.byId[id]), bud: a.bud[FX.htdOf(DP.E.byId[id])] } : null; });
+    if (H) {
+      if (!(await page.$('[data-nom="' + H.id + '"]'))) { await page.fill('#au-pool input[type="search"]', await run((id) => DP.E.byId[id].n, H.id)); await page.waitForTimeout(500); }
+      await page.click('[data-nom="' + H.id + '"]'); await page.waitForTimeout(400);
+      await page.selectOption('[data-lsel="' + H.id + '"]', H.t); await page.fill('[data-amt="' + H.id + '"]', '5'); await page.click('[data-lot="' + H.id + '"][data-lbid]'); await page.waitForTimeout(300);
+      await page.click('[data-lot="' + H.id + '"][data-sold]'); await page.waitForTimeout(400);
+      const left = await run((t) => { const tr = [...document.querySelectorAll('#au-teams tr')].find((r) => r.textContent.indexOf(DP.U.teamAbbr(t)) >= 0); return { sold: DP.FX.st().au.sold[0], row: tr ? tr.textContent.replace(/\s+/g, ' ') : '' }; }, H.t);
+      const want = Math.round((H.bud - 4.5) * 10) / 10;
+      ok(left.sold.htd === 1 && left.sold.pay === 4.5 && left.row.indexOf('$' + want.toFixed(1) + 'M') >= 0, 'audit: a hometown win at $5M is charged the $4.5M he pays (left ' + want + ': ' + left.row.slice(0, 60) + ')');
+    } else ok(true, 'audit: no hometown player in the pool to test');
+    if (await page.$('#au-pool input[type="search"]')) { await page.fill('#au-pool input[type="search"]', ''); await page.waitForTimeout(300); }
+    await page.fill('#au-open', '0.5');
+    const nid = await page.getAttribute('#au-pool [data-nom]', 'data-nom'); await page.click('#au-pool [data-nom]'); await page.waitForTimeout(400);
+    ok(await run((id) => !DP.FX.st().au.lots.some((l) => l.id === id), nid), 'audit: an opening bid under the $1M minimum is refused');
+    // the prospect draft: a player past the MNR games line can't be written in
+    await page.evaluate(() => { location.hash = '#/app-draft'; }); await page.waitForTimeout(1500);
+    await page.click('#dr-live'); await page.waitForTimeout(800); await page.click('#dr-write'); await page.waitForTimeout(300);
+    const g = await run(() => { const p = DP.E.P.find((x) => !DP.FX.owner(x) && DP.FX.overLine(x) && x.n.length > 6); return p ? p.n : null; });
+    await page.fill('#wi-q', g); await page.waitForTimeout(400);
+    const W = await run(() => ({ t: document.querySelector('#wi-res').textContent, b: document.querySelectorAll('#wi-res [data-wp]').length }));
+    ok(/past the MNR line/.test(W.t) && W.b === 0, 'audit: ' + g + ' (past the MNR line) can\'t be written in as a prospect');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { DP.FX.reset(); });
+  } catch (e) { ok(false, 'rules audit: ' + e.message.split('\n')[0]); }
+
   // ---- rulebook: every section renders, the numbers come from the league file, and the search narrows the list
   try {
     await page.evaluate(() => { location.hash = '#/app-rules'; }); await page.waitForTimeout(1200);

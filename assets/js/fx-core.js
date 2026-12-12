@@ -104,7 +104,10 @@
     return { pay: tot, dead: dead, used: tot + dead, cap: cap, space: cap - tot - dead, ir: ir, mn: mn };
   };
   FX.nonMinors = function (t) { return FX.roster(t).filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; }).length; };
-  FX.graduated = function (p) { return p.ct === 'MNR' && (p.cgp || 0) >= (p.G ? DP.E.RULES.gradGoalie : DP.E.RULES.gradSkater); };
+  // past the MNR games line (career NHL GP: 84 skaters / 42 goalies)
+  FX.overLine = function (p) { return (p.cgp || 0) >= (p.G ? DP.E.RULES.gradGoalie : DP.E.RULES.gradSkater); };
+  // graduated: on an MNR contract in the sandbox and past the line
+  FX.graduated = function (p) { return FX.k(p).ct === 'MNR' && FX.overLine(p); };
   FX.canSlot = function (p, sl) {
     if (sl === 'F') return !p.G && (!p.D || p.fd) ? '' : 'Only forwards (or F/D players) can play a forward slot';
     if (sl === 'D') return !p.G && (p.D || p.fd) ? '' : 'Only defensemen (or F/D players) can play a defense slot';
@@ -112,7 +115,10 @@
     if (sl === 'IR') return p.inj ? '' : 'Only injured players can go on IR (' + esc(p.n) + ' has no injury listed)';
     if (sl === 'MIN') {
       var cur = FX.slot(p);
-      if (FX.graduated(p) && cur && cur !== 'MIN' && cur !== 'IR') return esc(p.n) + ' has reached the MNR games line on the active roster, so he can\'t be sent back down';
+      // IR counts as the active roster here: an active graduate can't go active -> IR -> minors. The app doesn't record
+      // where he was when he crossed the line, so a graduate who crossed it in the minors and then went on IR needs
+      // the commissioner (Commissioner tools) to put him back.
+      if (FX.graduated(p) && cur && cur !== 'MIN') return esc(p.n) + ' has reached the MNR games line on the active roster, so he can\'t be sent back down' + (cur === 'IR' ? ' (if he crossed it in the minors, the commissioner can move him back)' : '');
       return '';
     }
     return '';
@@ -186,7 +192,9 @@
   // sign a free agent: an FA contract at the minimum salary for the rest of the season (the league's in-season rule)
   FX.canAdd = function (t, p, drop) {
     if (FX.owner(p)) return esc(p.n) + ' is on ' + esc(U.teamName(FX.owner(p)));
-    var set = FX.st().set, mnr = p.ct === 'MNR' || (p.rk && !p.cgp);
+    // an MNR prospect (not yet past the games line) goes to the minors at $0 and needs no room or cap; a graduate signs
+    // a normal FA contract like anyone else
+    var set = FX.st().set, mnr = (p.ct === 'MNR' && !FX.overLine(p)) || (p.rk && !p.cgp);
     var room = FX.nonMinors(t) - (drop && FX.slot(drop) !== 'MIN' && FX.slot(drop) !== 'IR' ? 1 : 0) + 1 <= set.rosterMax;
     if (!room && !mnr) return 'No room: the active roster and bench are full (' + set.rosterMax + '). Pick someone to drop.';
     var c = FX.cap(t), dsal = drop && FX.countsToCap(FX.slot(drop)) ? FX.sal(drop) : 0;
