@@ -1361,6 +1361,19 @@ looks are season totals; the goalie card does the same.
   E.ageRatio for the Aging Curves page and the veterans table). Vasilevskiy 9.1 -> 6.3, Ullmark 11.4 -> 9.4,
   Sorokin 6.4 -> 5.5; under 29 unchanged.
 
+## NHL EDGE tracking data (2026-12-12)
+- `tools/research/nhl_edge.py` -> data/edge.js (DP.edge), nightly after the MoneyPuck step, at most every 20 hours.
+  The NHL's public EDGE summaries on api-web.nhle.com (`/v1/edge/skater-detail/{id}/{season}/2`, `goalie-detail`),
+  one request per player in data/league.js with NHL games this season (902 on 2026-12-12: 820 skaters and 81 goalies,
+  one 404 for a player with no tracked games; 4.7 minutes at 0.08 s between requests). A failed request keeps the
+  player's previous row; under half the players back keeps the whole previous file.
+- Kept: top skating speed, bursts over 20 mph, hardest shot, offensive-zone share of even-strength time,
+  high-danger shots on goal and goals, distance skated; goalies: high-danger save % (and shots faced there), goal
+  support per game (run support: it drives Wins), share of starts at .900 or better, save %. Each with the NHL's own
+  percentile (players at the position) and league average. Season totals (bursts, distance, shots, goals) favour
+  players with more games; the pages show them per game next to the percentile.
+- Information only: no model reads it. Shown on the staging site (player pages, Shot Quality page).
+
 ## Aging by category: tried and left out (2026-12-12)
 - Question: hits, PIM and blocks fall off on different schedules from goals and assists (Aging Curves page), so
   should each category age on its own strength of the curve? `tools/research/age_cats.py`, same setup as age_war.py
