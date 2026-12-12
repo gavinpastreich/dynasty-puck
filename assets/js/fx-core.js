@@ -133,7 +133,8 @@
         if (out_) out.push({ lvl: 'warn', t: esc(p.n) + ' is starting but listed ' + esc(p.inj[0]) + (p.inj[1] ? ' (' + esc(p.inj[1]) + ')' : '') + odds });
         else if (iw) out.push({ lvl: 'info', t: esc(p.n) + ' is starting while day-to-day' + odds });
       }
-      if (sl === 'IR' && !p.inj) out.push({ lvl: 'bad', t: esc(p.n) + ' is on IR without an injury' });
+      // the injury list is Daily Faceoff's; Fantrax allows IR from its own feed, so a mirrored IR slot may still be fine
+      if (sl === 'IR' && !p.inj) out.push({ lvl: 'warn', t: esc(p.n) + ' is in an IR slot but not on the injury report (may be healthy: activating him adds ' + U.m(FX.sal(p, 0)) + ' to the cap)' });
     });
     return out;
   };
