@@ -991,3 +991,42 @@ the shrink only covers the first night or two. Applying the same in-season level
 about 1% better, G / A / Pt-D 0-1% worse, PIM and STP 2-10% worse (both run high early in a season), Hit mixed; not
 used. The remaining small over-projection at the early cutoffs comes from the league's takeaway rate still drifting
 down through the fall (0.908 of 2025-26 by Oct 26, 0.870 by Nov 25).
+
+## Cor regresses (2026-12-12)
+Weekly Cor projections for locked lineups ran high too (actual / model 0.825 over weeks 1-10). Not the translation:
+Fantrax Cor equals 1.045 x SAT + 0.103 x PP minutes - 0.070 x SH minutes - 0.027 x GP to rounding (correlation
+0.999998 over 2,463 player-weeks, every week's total within 1). The projection is too spread out: at the three
+ROS_K cutoffs, the top quartile by projected Cor per game was projected 2.36-2.46 and did 1.66-1.79 afterwards, and
+their season-to-date rate (2.3-2.8) overstated it as much; the slope of actual on projected was 0.73-0.81. A bigger
+k alone made it worse (the season-to-date numbers overshoot too), so the blended rate is pulled toward the average
+blended rate: `ROS_COR_SHRINK` = 0.8 (squared error per player 4.5% / 1.8% / 1.1% lower; 0.75 about the same, 0.6
+worse at the later cutoffs). The level stays a little high (average blended 0.13-0.16 per game against 0.05 after
+the cutoffs for the same players); the season-to-date average did not predict that drop, so it is left alone. A
+uniform pull toward the mean leaves z-scores (dynasty values, rater) unchanged; it narrows weekly Cor margins.
+
+## Shots and blocks: the projections' own level (2026-12-12)
+A per-category look at the blend's level (actual after each cutoff / blended projection, skaters with 3+ games after):
+G, A, Pt-D, Hit, PIM and STP within about 5% once blended; Blk 0.91-0.95 at every cutoff for owned and unowned alike;
+A for owned players 1.06-1.10. Correction tested: scale each preseason rate by the ratio of what the projected
+skaters did so far to what their preseason rates said over the same games (all skaters with a projection). Per-player
+squared error vs no correction at the three cutoffs, full / half weight:
+
+| cat | ratio at cutoffs | full | half |
+|---|---|---|---|
+| SOG | 0.947 / 0.949 / 0.952 | 0.970 / 0.977 / 0.994 | 0.980 / 0.986 / 0.996 |
+| Blk | 0.982 / 0.980 / 0.972 | 0.979 / 0.977 / 0.979 | 0.989 / 0.988 / 0.989 |
+| Tk  | 0.898 / 0.876 / 0.863 | 0.940 / 0.967 / 0.984 | (same as the TK_LEVEL route, which is kept) |
+| PIM | 1.088 / 1.124 / 1.079 | 1.033 / 1.086 / 1.023 | worse |
+| STP | 1.123 / 1.179 / 1.118 | 1.022 / 1.085 / 1.020 | worse |
+| G, A, Pt-D, Hit | 0.97-1.06 | 1.000-1.011 | 1.000-1.005 |
+
+So `PROJ_LEVEL` = SOG and Blk at full weight (`PROJ_LEVEL_K` = 500 skater-games at the projected rate added), published
+as `league.ros.tk.proj`. The assists gap for owned players is not a level thing (the ratio is 1.02 for everyone) and is
+left alone.
+
+Goalies (same night, same splits; goalies with 3+ games after the cutoff): the projected goalies allowed 1.090 / 1.097 /
+1.091x the goals per shot their preseason SV% implied (league SV% .890-.891 so far against projections near .900) and
+1.025 / 1.033 / 1.028x the goals per 60. Moving the preseason SV% (as goals per shot) and GAA by those ratios before the
+k = 20 blend: SV% squared error (shot-weighted) 9.3 / 6.6 / 2.5% lower, GAA (minute-weighted) 1.9 / 1.4 / 0.5% lower;
+half weight gave about half. `G_LEVEL_K` = 500 shots / 1,000 minutes at the projected rate; published as
+`league.ros.tk.proj.GoalsPerShot` and `.GAA`. W (actual / blend 0.96-0.99) and SHO (too few) left alone.

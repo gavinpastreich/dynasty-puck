@@ -53,8 +53,14 @@ async function standings() {
 
 async function rosters() {
   const c = check('rosters', 'Rosters', 'Fantrax rosters');
-  const fx = await getJSON(FX + 'getTeamRosters?leagueId=' + F.id);
+  // the site shows the rosters for the next lineup lock (tools/fantrax_api.py next_lock_period, as of the build), so
+  // compare that period: the default (this week's) still has players dropped or added for next week
+  const info = await getJSON(FX + 'getLeagueInfo?leagueId=' + F.id), built = Date.parse(String(DP.meta.built).slice(0, 16) + ':00Z');
+  const per = ((info && info.rosterPeriods) || []).map((p) => ({ n: p.number, t: Date.parse(String(p.startDate).replace(/\.0([+-]\d\d)(\d\d)$/, '$1:$2')) }));
+  const next = per.length ? (per.find((p) => p.t > built) || per[per.length - 1]).n : null;
+  const fx = await getJSON(FX + 'getTeamRosters?leagueId=' + F.id + (next ? '&period=' + next : ''));
   if (!fx || !fx.rosters) { c.skip = Object.keys(codeOf).length; return c; }
+  if (next) c.label += ' (week ' + next + ')';
   const byId = {}; DP.players.forEach((p) => { byId[fid(p)] = p; });
   Object.keys(fx.rosters).forEach((tid) => {
     const t = codeOf[tid], want = new Set(fx.rosters[tid].rosterItems.map((x) => x.id));
