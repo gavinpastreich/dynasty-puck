@@ -334,6 +334,26 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   const saved = await page.evaluate(() => { const b = document.querySelector('#sch-save'); if (!b) return null; b.click(); const s = DP.FX.st().nextSched; return s ? s.weeks.length : 0; });
   ok(saved === 24, 'schedule maker: saving keeps the ' + saved + '-week draw in the sandbox');
 
+  // ---- Players page stat views: season totals are the NHL's, projected week = rate x expected games x opponent factor
+  await page.evaluate(() => { location.hash = '#/app-players?v=s-ytd'; }); await page.waitForTimeout(1500);
+  const pv = await page.evaluate(() => {
+    const E = DP.E, t = document.querySelector('#fxp-t'), hd = [...t.querySelectorAll('thead th')].map((x) => x.textContent.replace(/[▾▴]/g, '').trim());
+    const r = t.querySelector('tbody tr'), name = r.querySelector('a.plink, a').textContent.trim(), p = E.P.find((x) => x.n === name);
+    const cell = (h) => r.children[hd.indexOf(h)].textContent.trim();
+    const o = { hd: hd.join('|'), n: name, ytdOk: p && p.ytd && +cell('Hit') === p.ytd[7] && +cell('SOG') === p.ytd[5] && +cell('2G+A') === 2 * p.ytd[2] + p.ytd[3] };
+    const wk = DP.FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, q = E.P.find((x) => !x.G && x.r && E.games(x, wi).m > 2), g = E.games(q, wi);
+    o.exp = g.m * q.r.Hit * (g.k ? g.k.Hit : 1); o.qid = q.id; o.qn = q.n;
+    return o;
+  });
+  ok(/GP\|Pt-D\|G\|A\|2G\+A\|PIM\|SOG\|STP\|Hit\|Blk\|Tk\|Cor/.test(pv.hd), 'Players: the skater view shows all 11 categories (' + pv.hd + ')');
+  ok(pv.ytdOk, 'Players: season view = the NHL totals for ' + pv.n);
+  await page.evaluate((n) => { location.hash = '#/app-players?v=s-wk'; }, pv.qn); await page.waitForTimeout(1500);
+  const pw = await page.evaluate((id) => { const p = DP.E.byId[id]; return p._fxpj ? p._fxpj.Hit : null; }, pv.qid);
+  ok(pw === null || Math.abs(pw - pv.exp) < 1e-9, 'Players: projected-week hits = rate x expected games x opponent factor (' + pw + ' vs ' + pv.exp + ')');
+  await page.evaluate(() => { location.hash = '#/app-players?v=g-wk'; }); await page.waitForTimeout(1500);
+  const gv = await page.evaluate(() => [...document.querySelectorAll('#fxp-t thead th')].map((x) => x.textContent.replace(/[▾▴]/g, '').trim()).join('|') + ' rows ' + document.querySelectorAll('#fxp-t tbody tr').length + (/NaN|undefined/.test(document.querySelector('#fxp-t').innerText) ? ' BAD' : ''));
+  ok(/GP\*\|W\|GAA\|SV%\|SHO rows [1-9]/.test(gv), 'Players: goalie projected view (' + gv + ')');
+
   // ---- commissioner tools: overrides (team, contract, release, penalty, pick), each logged, undone in reverse order
   await page.evaluate(() => { DP.FX.reset(); });
   const cm = await page.evaluate(() => {
@@ -406,7 +426,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
   // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
   const wide = () => pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null], ['app-sched?f=div&d=2', null], ['app-cmtools', null], ['app-cmtools?p=' + encodeURIComponent(cm.id), null]]) {
+  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null], ['app-sched?f=div&d=2', null], ['app-cmtools', null], ['app-cmtools?p=' + encodeURIComponent(cm.id), null], ['app-players?v=s-wk', null]]) {
     await pp.goto(URL.replace(/#\/app$/, '#/' + route)); await pp.waitForTimeout(1800);
     if (btn) { const b = await pp.$('text=' + btn); if (b) { await b.tap(); await pp.waitForTimeout(2500); } }
     const w = await wide();

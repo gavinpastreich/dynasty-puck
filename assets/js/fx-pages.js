@@ -396,12 +396,17 @@
     render: function (el, hsh) {
       var E = DP.E, me = FX.me(), s = FX.st(), wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur;
       var h = FX.head('📋 Players', 'Every player in the league\'s pool. Free agents sign an FA contract at ' + U.m(s.set.faSalary, 1) + ' for the rest of the season (unsigned prospects come in on MNR at $0); players Fantrax lists on waivers take a claim, processed worst team first. Every add checks the roster limit and the cap.');
+      // stat views: a category league picks up players by category, so each view shows every category it can
+      var view = hsh.q.v || '', VIEWS = [['', 'Overview'], ['s-ytd', 'Skaters: this season'], ['s-l14', 'Skaters: last 14 days'], ['s-wk', 'Skaters: projected week ' + (wi + 1)], ['s-pg', 'Skaters: projected per game'], ['g-ytd', 'Goalies: this season'], ['g-l14', 'Goalies: last 14 days'], ['g-wk', 'Goalies: projected week ' + (wi + 1)]];
+      if (!VIEWS.some(function (x) { return x[0] === view; })) view = '';
       var claims = me ? s.claims.filter(function (c) { return c.team === me; }) : [];
       if (claims.length) h += '<div class="callout small"><b>Your waiver claims:</b> ' + claims.map(function (c) { var p = E.byId[c.add], d = c.drop && E.byId[c.drop]; return esc(p.n) + (d ? ' (drop ' + esc(d.n) + ')' : ''); }).join(', ') + ' · <button class="btn sm" type="button" id="fxp-proc">Process waivers now</button> <span class="faint">(the commissioner tool; real waivers would run on a schedule)</span></div>';
-      h += '<div class="card"><div id="fxp-t"></div></div>' + FX.sandboxNote();
+      h += '<div class="card"><div class="fxlab-row"><label class="small muted" for="fxp-v">View</label><select id="fxp-v">' + VIEWS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === view ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
+        (view ? '<span class="small faint">' + (/wk$/.test(view) ? 'Projected: his rates (HQ model) x his games this week x the opponents faced; GAA and SV% are his projected rates.' : /pg$/.test(view) ? 'Projected per game for the rest of the season (HQ model); players with 10+ games this season or projected.' : /l14$/.test(view) ? 'NHL games in the last 14 days.' : 'This season\'s NHL totals.') + '</span>' : '') + '</div><div id="fxp-t"></div></div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
+      U.qs('#fxp-v', el).addEventListener('change', function (e) { DP.go('app-players', null, { v: e.target.value || undefined }); });
       var pb = U.qs('#fxp-proc', el); if (pb) pb.addEventListener('click', function () { var r = FX.processClaims(); U.toast(r.length ? r.join('; ') : 'No claims went through'); DP.render(); });
-      var rows = E.P.filter(function (p) { return p.r || FX.owner(p); });
+      var rows = E.P.filter(function (p) { return (p.r || FX.owner(p)) && (!view || (view[0] === 'g') === !!p.G) && (view !== 's-pg' || (p.nt26 && ((p.projGP || 0) >= 10 || (p.ytd && p.ytd[0] >= 10)))); });
       // star (watch list) and the add / claim / drop / trade button sit in the player cell, the sticky first column on phones
       var watchBtn = function (p) {var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-watch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from' : 'Add to') + ' watch list" title="Watch list">' + (on ? '★' : '☆') + '</button>'; };
       var actBtn = function (p) {
@@ -412,18 +417,23 @@
             return '<a class="btn sm ghost" href="' + U.hash('app-trades', null, { with: o, get: p.id }) + '">Trade</a>';
       };
       ui.table(U.qs('#fxp-t', el), {
-        rows: rows, sort: 'war', page: 50, search: function (p) { return p.n + ' ' + (p.t || '') + ' ' + (FX.owner(p) || 'FA'); }, searchPh: 'Search players…',
+        rows: rows, sort: view ? (view[0] === 'g' ? 'cW' : 'cG') : 'war', page: 50, search: function (p) { return p.n + ' ' + (p.t || '') + ' ' + (FX.owner(p) || 'FA'); }, searchPh: 'Search players…',
         rowCls: function (p) { return FX.owner(p) === me && me ? 'mine' : ''; },
-        filters: [{ l: 'Status', def: 'fa', opts: [['fa', 'Available'], ['wv', 'On waivers'], ['own', 'Rostered'], ['watch', 'My watch list'], ['', 'All']], fn: function (p, v) { var o = FX.owner(p); return v === 'fa' ? !o : v === 'wv' ? !o && p.wv : v === 'own' ? !!o : v === 'watch' ? !!s.watch[p.id] : true; } },
+        filters: [{ l: 'Status', def: 'fa', opts: [['fa', 'Available'], ['wv', 'On waivers'], ['mnr', 'Available prospects (sign at $0, MNR)'], ['own', 'Rostered'], ['watch', 'My watch list'], ['', 'All']], fn: function (p, v) { var o = FX.owner(p); return v === 'fa' ? !o : v === 'wv' ? !o && p.wv : v === 'mnr' ? !o && (p.ct === 'MNR' || (p.rk && !p.cgp)) && !FX.graduated(p) : v === 'own' ? !!o : v === 'watch' ? !!s.watch[p.id] : true; } },
           { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } },
           { l: 'Plays this week', opts: [['', 'Any'], ['3', '3+ games'], ['4', '4+ games']], fn: function (p, v) { return E.games(p, wi).N >= +v; } }],
-        cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return '<div class="fxpn">' + watchBtn(p) + actBtn(p) + ui.pcell(p, { pos: true }) + '</div>'; } },
-          { k: 'own', l: 'Status', v: function (p) { return FX.owner(p) || (p.wv ? 'W' : 'FA'); }, f: function (p) { var o = FX.owner(p); return o ? U.teamBadge(o, 'sm') + ' <span class="small">' + esc(U.teamAbbr(o)) + '</span>' : p.wv ? '<span class="badge warn">Waivers</span>' : '<span class="badge good">FA</span>'; } },
+        cols: (function () {
+          var base = [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return '<div class="fxpn">' + watchBtn(p) + actBtn(p) + ui.pcell(p, { pos: true }) + '</div>'; } },
+          { k: 'own', l: 'Status', v: function (p) { return FX.owner(p) || (p.wv ? 'W' : 'FA'); }, f: function (p) { var o = FX.owner(p); return o ? U.teamBadge(o, 'sm') + ' <span class="small">' + esc(U.teamAbbr(o)) + '</span>' : p.wv ? '<span class="badge warn">Waivers</span>' : '<span class="badge good">FA</span>'; } }];
+          if (!view) return base.concat([
           { k: 'gw', l: 'Wk ' + (wi + 1), cls: 'num', title: 'NHL games this fantasy week (▲ soft / ▼ tough opponents)', v: function (p) { return E.games(p, wi).N; }, f: function (p) { var g = E.games(p, wi); return g.N + DP.oppTag(p, g); } },
           { k: 'ytd', l: 'Season', cls: 'num', title: 'This season: skaters G-A (GP), goalies W and SV%', v: function (p) { return p.ytd ? (p.G ? p.ytd[1] : p.ytd[2] * 2 + p.ytd[3]) : -1; }, f: function (p) { var y = p.ytd; return !y ? '<span class="faint">–</span>' : p.G ? y[1] + 'W · ' + U.rate(y[3]) : y[2] + '-' + y[3] + ' <span class="faint">(' + y[0] + ')</span>'; } },
           { k: 'l14', l: 'L14', cls: 'num', title: 'Last 14 days: skater points, goalie wins', v: function (p) { var l = p.l14; return l ? (p.G ? l[1] : l[2] + l[3]) : -1; }, f: function (p) { var l = p.l14; return l ? (p.G ? l[1] + 'W' : (l[2] + l[3]) + ' pts') : '<span class="faint">–</span>'; } },
           { k: 'war', l: 'Value', cls: 'num', title: 'Projected wins above replacement over the rest of the season (HQ model)', v: function (p) { return p.WAR || 0; }, f: function (p) { return U.fmt(p.WAR || 0, 1); } },
-          { k: 'dv', l: 'Dynasty', cls: 'num', title: 'Dynasty value (HQ model: future seasons, contract and age)', v: function (p) { return p.DV || 0; }, f: function (p) { return U.fmt(p.DV || 0, 1); } }]
+          { k: 'dv', l: 'Dynasty', cls: 'num', title: 'Dynasty value (HQ model: future seasons, contract and age)', v: function (p) { return p.DV || 0; }, f: function (p) { return U.fmt(p.DV || 0, 1); } }
+          ]);
+          return base.concat(statCols(view));
+        })()
       });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
@@ -433,6 +443,37 @@
       });
     }
   };
+  // the stat columns of a Players view: skaters' 11 categories (2G+A computed) or goalies' 4, as totals, last 14 days,
+  // projected per game, or projected for the lock week (E.games: games x availability, with the opponent multipliers)
+  function statCols(view) {
+    var E = DP.E, wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, g = view[0] === 'g', span = view.slice(2);
+    var num = function (x, d) { return x === null || x === undefined || isNaN(x) ? '<span class="faint">–</span>' : U.fmt(x, d); };
+    var proj = function (p) {
+      if (p._fxpj && p._fxpj.wi === wi) return p._fxpj;
+      var gm = E.games(p, wi), o = { wi: wi, gp: gm.m || 0, N: gm.N || 0 };
+      if (p.G) { var r = E.gRates(p, gm); o.W = o.gp * r.w; o.GAA = r.gaa; o.SV = r.sv; o.SHO = o.gp * r.sho; }
+      else E.SK.forEach(function (k) { o[k] = o.gp * p.r[k] * (gm.k && E.OPP_MAP[k] ? gm.k[E.OPP_MAP[k]] : 1); });
+      if (!p.G) { var kg = gm.k ? gm.k.G : 1; o.GA2 = o.gp * (2 * p.r.G + p.r.A) * kg; }
+      p._fxpj = o; return o;
+    };
+    var val = function (p, k) {
+      if (!p.r && span !== 'ytd' && span !== 'l14') return null;
+      if (span === 'wk') return proj(p)[k];
+      if (span === 'pg') return k === 'gp' ? null : k === 'GA2' ? 2 * p.r.G + p.r.A : p.r[k];
+      var a = span === 'l14' ? p.l14 : p.ytd; if (!a) return null;
+      if (g) return { gp: a[0], W: a[1], GAA: a[2], SV: a[3], SHO: a[4] }[k];
+      var ix = { gp: 0, PtD: 1, G: 2, A: 3, PIM: 4, SOG: 5, STP: 6, Hit: 7, Blk: 8, Tk: 9, Cor: 10 }[k];
+      return k === 'GA2' ? 2 * a[2] + a[3] : a[ix];
+    };
+    var dTot = span === 'ytd' || span === 'l14' ? 0 : 1;
+    var cols = [{ k: 'gp', l: span === 'wk' ? 'GP*' : 'GP', cls: 'num', title: span === 'wk' ? 'Expected games this week (his team\'s games x his chance to play)' : 'Games played', v: function (p) { var x = val(p, 'gp'); return x === null || x === undefined ? -1 : x; }, f: function (p) { return span === 'pg' ? '<span class="faint">–</span>' : num(val(p, 'gp'), span === 'wk' ? 1 : 0); } }];
+    E.CATS.filter(function (c) { return c.grp === (g ? 'G' : 'S'); }).forEach(function (c) {
+      var d = c.k === 'GAA' ? 2 : c.k === 'SV' ? 3 : span === 'pg' ? 2 : c.k === 'Cor' ? 1 : dTot;
+      cols.push({ k: 'c' + c.k, l: c.l, cls: 'num', title: c.name, v: function (p) { var x = val(p, c.k); if (x === null || x === undefined || isNaN(x)) return c.low ? 99 : -99; return c.low ? -x : x; },
+        f: function (p) { if (c.k === 'PtD' && !p.D) return '<span class="faint">–</span>'; var x = val(p, c.k); return c.k === 'SV' && x ? U.rate(x) : num(x, d); } });
+    });
+    return cols;
+  }
   function addDialog(me, p, claim) {
     var E = DP.E, err = FX.canAdd(me, p, null);
     var cands = FX.roster(me).filter(function (q) { return FX.slot(q) !== 'MIN'; }).sort(function (a, b) { return (a.WAR || 0) - (b.WAR || 0); }).slice(0, 12);

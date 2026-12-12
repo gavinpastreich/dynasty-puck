@@ -841,6 +841,12 @@ what running the league on our own app would look like, next to Fantrax.
   spread around 6-9 WAR (this season's real schedule: 8.1 on the same strengths), balanced about 2-3. No dates: the NHL
   publishes its 2027-28 schedule in the summer. check_app.js checks every format at 20/24/28 weeks (a full set of
   matchups every week, pair counts, rivalry finish, repeats 6+ weeks apart, no back-to-backs) and the save.
+- Players page views (`app-players?v=`, added 2026-12-12): Overview, or every category for skaters (Pt-D, G, A, 2G+A,
+  PIM, SOG, STP, Hit, Blk, Tk, Cor) or goalies (W, GAA, SV%, SHO) as this season's NHL totals (`p.ytd`), the last 14
+  days (`p.l14`), projected per game (`p.r`; only players with an NHL team and 10+ games this season or projected, so
+  one-game samples stay out) or projected for the lock week (rate x `E.games` expected games x the opponent factors,
+  as in `addSkater`; goalies through `E.gRates`). Status filter "Available prospects" = unowned MNR or Fantrax rookies
+  with no NHL games (they sign at $0), not graduated.
 - Commissioner tools (`fx-cmtools.js`, route `app-cmtools`, under Commissioner; added 2026-12-12): the overrides a
   commissioner makes by hand today in Fantrax and the contract sheet. Player: any team or free agent, any slot (a
   skater can't take a goalie slot or the other way round; everything else is allowed and the team's health check shows
