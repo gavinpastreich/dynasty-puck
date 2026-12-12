@@ -638,6 +638,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .wkflow:empty { display: none; }
 .mvp li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 5px 0; border-bottom: 1px solid var(--line); }
 .pc-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.pc-opp { margin-top: 6px; }
 .pc-g { border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; background: var(--card2); white-space: nowrap; }
 .pc-g.b2b { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
 /* GM Report Cards */
@@ -927,6 +928,7 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 /* ---------- "Potential fantasy app replacement" (fx-*.js) */
 nav.side .hub.fxhub { margin-top: 10px; border-top: 1px solid var(--line2); padding-top: 8px; }
 nav.side .hub.fxhub .hubl { line-height: 1.25; min-width: 0; }
+nav.side .hub.fxhub .fxlab { display: block; min-width: 0; }
 nav.side .hub.fxhub .fxnew { display: table; margin: 3px 0 0; }
 .fxnew { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; vertical-align: 1px; }
 .fxbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; margin: 0 0 14px; border-radius: var(--radius);

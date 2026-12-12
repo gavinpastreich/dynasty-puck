@@ -76,7 +76,7 @@
     return (fv.length ? '<div class="grp">★ Favorites</div>' + fv.map(pageInfo).map(item).join('') : '') +
       '<div class="grp">' + (fv.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
         var at = here === h, open = at || !!opened[h[0]];
-        return '<div class="hub' + (at ? ' here' : '') + (h[0] === 'fxapp' ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + h[1] + '</span>' + esc(h[2]) + (h[0] === 'fxapp' ? ' <span class="fxnew">prototype</span>' : '') + '</a>' +
+        return '<div class="hub' + (at ? ' here' : '') + (h[0] === 'fxapp' ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + h[1] + '</span>' + (h[0] === 'fxapp' ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">prototype</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
           (open ? '<div class="hubp">' + NAV[i][1].map(item).join('') + '</div>' : '');
       }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📘</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';

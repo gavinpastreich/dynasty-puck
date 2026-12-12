@@ -10,7 +10,7 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, tab = q.tab || 'heat', me = DP.state.team;
       var h = '<div class="page-head"><h1>🗓️ Schedule Tools</h1><p class="sub">Real 2026-27 NHL schedule (84 games per team, Sep 29 – Apr 10) mapped onto the league\'s fantasy weeks. With a weekly lineup lock, games per week drive everything.</p></div>';
-      h += '<div class="tabs">' + [['heat', 'NHL games per week'], ['sos', 'Fantasy schedule strength'], ['goalie', 'Goalie planner'], ['stream', 'Best pickups by week']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sc-body"></div>';
+      h += '<div class="tabs">' + [['heat', 'NHL games per week'], ['sos', 'Fantasy schedule strength'], ['goalie', 'Goalie planner'], ['opp', 'Opponents'], ['stream', 'Best pickups by week']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sc-body"></div>';
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('schedule', null, { tab: b.dataset.tab }); }); });
       var body = U.qs('#sc-body', el), W = E.weeks, teams = Object.keys(E.wg).sort();
@@ -65,6 +65,8 @@
         });
         body.innerHTML = gh + '</tbody></table></div><p class="small muted">Green = the two goalies the optimizer starts that week.</p>';
         U.qs('#gp-team', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'goalie', team: e.target.value }); });
+      } else if (tab === 'opp') {
+        DP.oppTab(body, q);
       } else {
         var wsel = +(q.w || DP.currentWeek()), wi2 = wsel - 1;
         var fas = E.P.filter(function (p) { return !p.gm && p.r && p.nt26; }).map(function (p) { return { p: p, g: E.games(p, wi2), v: E.weeklyValue(p, wi2) }; }).filter(function (x) { return x.g.N > 0; });
@@ -303,9 +305,74 @@
     return true;
   };
 
+  // Schedule Tools -> Opponents: the week's opponent multipliers per NHL team (what the weekly projections use) and
+  // the league table of what each team gives up. DP.nhl.opp comes from the nightly build (Rules & Methods, section 2).
+  DP.oppPct = function (x, lowGood) {
+    if (x === null || x === undefined) return '<span class="faint">–</span>';
+    var d = (x - 1) * 100, r = Math.round(d), cls = Math.abs(d) < 2 ? 'muted' : ((d > 0) !== !!lowGood ? 'good' : 'bad');
+    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%</span>';
+  };
+  // a player's opponents over a set of days: games-weighted multipliers vs his team's usual schedule
+  DP.oppMix = function (team, days) {
+    var E = DP.E, od = E.omDay && E.omDay[team]; if (!od) return null;
+    var k = { SOG: 0, Hit: 0, Blk: 0, G: 0, SF: 0, GF: 0 }, n = 0;
+    days.forEach(function (d) { var m = od[d]; if (!m) return; n++; Object.keys(k).forEach(function (q) { k[q] += m[q]; }); });
+    if (!n) return null;
+    Object.keys(k).forEach(function (q) { k[q] /= n; }); k.n = n; return k;
+  };
+  DP.oppTab = function (body, q) {
+    var E = DP.E, O = DP.nhl && DP.nhl.opp, W = E.weeks, esc = U.esc;
+    if (!O || !E.om) { body.innerHTML = '<p class="muted">Opponent factors are not in tonight\'s data.</p>'; return; }
+    var base = E.lockWeek(); if (base === null) base = Math.max(0, E.nowWeek());
+    var span = q.span === '3' ? 3 : 1, wsel = q.w ? +q.w - 1 : base;
+    var wks = []; for (var i = wsel; i < Math.min(E.NW, wsel + span); i++) wks.push(i);
+    var lab = function (i) { return W[i].po ? 'Playoffs R' + W[i].po : 'Week ' + W[i].n; };
+    var h = '<div class="controls"><label>From <select id="op-w">' + W.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i === wsel ? ' selected' : '') + '>' + lab(i) + ' · ' + U.date(new Date(w.start + 'T12:00:00Z')) + (i === base ? ' (next lock)' : '') + '</option>'; }).join('') + '</select></label>' +
+      '<div class="seg" role="group" aria-label="How many weeks"><button data-span="1" class="' + (span === 1 ? 'on' : '') + '">1 week</button><button data-span="3" class="' + (span === 3 ? 'on' : '') + '">3 weeks</button></div></div>';
+    h += '<p class="small muted">How each NHL team\'s opponents ' + (span === 1 ? 'in ' + lab(wsel) : 'over ' + lab(wks[0]) + ' to ' + lab(wks[wks.length - 1])) + ' compare with its usual schedule: <b>skaters</b> get more shots, hits, blocks and scoring against teams that give them up, <b>goalies</b> face fewer shots and goals against teams that don\'t generate them. These are the multipliers the weekly projections, lineup optimizer and matchup odds use (Rules &amp; Methods, section 2). Green helps the player, red hurts.</p><div id="op-t"></div>';
+    h += '<div class="card" style="margin-top:14px"><h3>What each team gives up</h3><p class="small muted">Per game, vs the league average: what opponents record against the team (shots, hits, blocks, goals) and what the team itself generates (the goalie side). This season\'s ' + O.games + ' games blended with last season\'s, so early numbers move slowly. Source: NHL stats API, per-game team reports, updated nightly.</p><div id="op-l"></div></div>';
+    body.innerHTML = h;
+    U.qs('#op-w', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'opp', w: e.target.value, span: String(span) }); });
+    U.qsa('[data-span]', body).forEach(function (b) { b.addEventListener('click', function () { DP.go('schedule', null, { tab: 'opp', w: String(wsel + 1), span: b.dataset.span }); }); });
+    var rows = Object.keys(E.om).sort().map(function (t) {
+      var days = (DP.nhl.sched[t] || []).filter(function (r) { var wi = E.dayWeek[r[0]]; return wks.indexOf(wi) >= 0; });
+      var k = DP.oppMix(t, days.map(function (r) { return r[0]; })) || {};
+      return { t: t, n: days.length, opp: days.map(function (r) { return (r[2] ? '' : '@') + r[1]; }).join(' '), k: k,
+        sk: k.n ? (k.SOG + k.Hit + k.Blk + 2 * k.G) / 5 : null };
+    });
+    var pc = function (key, low) { return function (r) { return DP.oppPct(r.k.n ? r.k[key] : null, low); }; };
+    ui.table(U.qs('#op-t', body), {
+      rows: rows, sort: 'sk', csv: 'opponents-' + (wsel + 1) + (span > 1 ? '-3wk' : '') + '.csv', search: function (r) { return r.t + ' ' + r.opp; },
+      cols: [{ k: 't', l: 'NHL team', v: function (r) { return r.t; }, f: function (r) { return '<b>' + esc(r.t) + '</b>'; } },
+        { k: 'n', l: 'Games', cls: 'num', v: function (r) { return r.n; } },
+        { k: 'opp', l: 'Opponents', v: function (r) { return r.opp; }, f: function (r) { return '<span class="small">' + esc(r.opp || '–') + '</span>'; } },
+        { k: 'sk', l: 'Skaters overall', cls: 'num', title: 'Average of shots, hits, blocks and scoring (scoring counted twice)', v: function (r) { return r.sk === null ? -9 : r.sk; }, f: function (r) { return DP.oppPct(r.sk); } },
+        { k: 'SOG', l: 'Shots', cls: 'num', v: function (r) { return r.k.SOG || 0; }, f: pc('SOG') },
+        { k: 'G', l: 'Scoring', cls: 'num', title: 'Goals, assists, Pt-D, STP', v: function (r) { return r.k.G || 0; }, f: pc('G') },
+        { k: 'Hit', l: 'Hits', cls: 'num', v: function (r) { return r.k.Hit || 0; }, f: pc('Hit') },
+        { k: 'Blk', l: 'Blocks', cls: 'num', v: function (r) { return r.k.Blk || 0; }, f: pc('Blk') },
+        { k: 'SF', l: 'G: shots faced', cls: 'num', v: function (r) { return r.k.SF || 0; }, f: pc('SF', true) },
+        { k: 'GF', l: 'G: goals against', cls: 'num', v: function (r) { return r.k.GF || 0; }, f: pc('GF', true) }]
+    });
+    var lr = Object.keys(O.t).sort().map(function (t) { return { t: t, f: O.t[t] }; });
+    var raw = function (key, low) { return function (r) { return DP.oppPct(r.f[key], low); }; };
+    ui.table(U.qs('#op-l', body), {
+      rows: lr, sort: 'G', csv: 'nhl-team-opponent-factors.csv',
+      cols: [{ k: 't', l: 'NHL team', v: function (r) { return r.t; }, f: function (r) { return '<b>' + esc(r.t) + '</b>'; } },
+        { k: 'n', l: 'GP', cls: 'num', v: function (r) { return r.f.n || 0; } },
+        { k: 'SOG', l: 'Shots allowed', cls: 'num', v: function (r) { return r.f.SOG; }, f: raw('SOG') },
+        { k: 'G', l: 'Goals allowed', cls: 'num', v: function (r) { return r.f.G; }, f: raw('G') },
+        { k: 'Hit', l: 'Hits by opponents', cls: 'num', v: function (r) { return r.f.Hit; }, f: raw('Hit') },
+        { k: 'Blk', l: 'Blocks by opponents', cls: 'num', v: function (r) { return r.f.Blk; }, f: raw('Blk') },
+        { k: 'SF', l: 'Shots for', cls: 'num', title: 'Shots the team takes: what a goalie facing it sees', v: function (r) { return r.f.SF; }, f: raw('SF', true) },
+        { k: 'GF', l: 'Goals for', cls: 'num', title: 'Goals the team scores', v: function (r) { return r.f.GF; }, f: raw('GF', true) }]
+    });
+  };
+
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates.
   DP.NEWS = [
+    ['2026-12-12', 'Opponents tab in Schedule Tools', 'Schedule Tools → Opponents shows, for any week or the next three, how each NHL team\'s opponents compare with its usual schedule: more or fewer shots, hits, blocks and scoring for its skaters, more or fewer shots and goals against for its goalies, plus a table of what every team gives up. Player pages mark each of the next 7 days\' games ▲ soft or ▼ tough and sum up the week.', 'schedule?tab=opp'],
     ['2026-12-12', 'Weekly projections know the opponent', 'A week against teams that give up lots of shots, hits or goals now projects higher than a week against tight-checking teams, and a goalie facing weak offenses projects fewer shots and goals against. The factors come from every NHL game this season and last, and were tested on games the model had not seen before going in. It changes lineup suggestions, matchup odds and the season simulation a little; season totals are unchanged (Rules & Methods, section 2).', 'rules'],
     ['2026-12-12', 'Shot Quality: expected goals and chances', 'New page under Players → Signals: expected goals, high-danger chances and on-ice expected-goal share for every skater, and goals saved above expected for every goalie, from MoneyPuck.com\'s public data (updated nightly). Lists free agents who are getting chances, owned players scoring well above (or below) their chances, and goalies stopping more than expected. Player pages show a one-line summary.', 'shots'],
     ['2026-12-12', 'Preview: a fantasy app of our own', 'A new menu section, \u201cPotential fantasy app replacement\u201d, is a working prototype of a league app that could replace Fantrax: home page, lineups, matchups with live scores, adds and waiver claims, trades with offers and commissioner review, standings and bracket, an Offseason Center for contract decisions, a CouchManagers-style auction room for free agents, a prospect draft room and commissioner tools. It is a sandbox: nothing you do there touches Fantrax, and the other 13 teams are played by the models.', 'app'],

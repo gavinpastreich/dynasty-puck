@@ -200,9 +200,17 @@
     var g = sc.filter(function (r) { return r[0] >= today && r[0] < today + 7; });
     var day = function (d) { var t = new Date(E.seasonStart + d * 864e5); return t.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + ' ' + (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
     var has = {}; sc.forEach(function (r) { has[r[0]] = 1; });
+    // opponents vs his team's usual schedule (the multipliers the weekly projections use; Schedule Tools -> Opponents)
+    var mix = DP.oppMix ? DP.oppMix(p.nt26, g.map(function (r) { return r[0]; })) : null, od = E.omDay && E.omDay[p.nt26];
+    var one = function (d) { var m = od && od[d]; if (!m) return null; return p.G ? 2 - m.GF : (m.SOG + m.Hit + m.Blk + 2 * m.G) / 5; };
+    var oppTxt = !mix ? '' : '<div class="small pc-opp"><span class="pct-k">Opponents</span> vs his usual schedule: ' + (p.G
+      ? 'shots faced ' + DP.oppPct(mix.SF, true) + ', goals against ' + DP.oppPct(mix.GF, true)
+      : 'shots ' + DP.oppPct(mix.SOG) + ', scoring ' + DP.oppPct(mix.G) + ', hits ' + DP.oppPct(mix.Hit) + ', blocks ' + DP.oppPct(mix.Blk)) +
+      ' · <a href="' + U.hash('schedule', null, { tab: 'opp' }) + '">all teams</a></div>';
     return '<div class="pc-next small"><span class="pct-k">📅 Next 7 days</span>' + (g.length ? g.map(function (r) {
-      return '<span class="pc-g' + (has[r[0] - 1] ? ' b2b' : '') + '" title="' + (has[r[0] - 1] ? 'Second night of a back-to-back' : '') + '">' + esc(day(r[0])) + ' ' + (r[2] ? 'vs' : '@') + ' <b>' + esc(r[1]) + '</b>' + (has[r[0] - 1] ? ' <span class="faint">B2B</span>' : '') + '</span>';
-    }).join('') : '<span class="muted">no games</span>') + '</div>';
+      var o = one(r[0]), tag = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? ' <span class="good" title="Soft matchup for him">▲</span>' : ' <span class="bad" title="Tough matchup for him">▼</span>';
+      return '<span class="pc-g' + (has[r[0] - 1] ? ' b2b' : '') + '" title="' + (has[r[0] - 1] ? 'Second night of a back-to-back' : '') + '">' + esc(day(r[0])) + ' ' + (r[2] ? 'vs' : '@') + ' <b>' + esc(r[1]) + '</b>' + tag + (has[r[0] - 1] ? ' <span class="faint">B2B</span>' : '') + '</span>';
+    }).join('') : '<span class="muted">no games</span>') + '</div>' + oppTxt;
   };
   DP.openPlayer = function (id) {
     var p = DP.E.byId[id];
