@@ -178,8 +178,12 @@
     var a = au(), s = FX.st();
     if (a.lots.some(function (l) { return l.id === p.id; }) || a.sold.some(function (x) { return x.id === p.id; })) return 'Already nominated';
     if (maxBid(t) < (open || 1)) return 'No room to bid that';
-    a.lots.push({ id: p.id, bid: rnd(open || 1), by: t, nomBy: t, ends: Date.now() + s.set.clock * 1000 + 4000, hist: [[t, rnd(open || 1)]], n: 0 });
+    var lot = { id: p.id, bid: rnd(open || 1), by: t, nomBy: t, ends: Date.now() + s.set.clock * 1000 + 4000, hist: [[t, rnd(open || 1)]], n: 0 };
+    a.lots.push(lot);
     a.nom = (a.nom + 1) % a.order.length;
+    // a target you set a max on before he came up: the room bids for you right away (and answers every bid up to it)
+    var me = FX.me(), tg = (a.tg || {})[p.id];
+    if (me && tg) { a.mx[p.id] = Math.max(a.mx[p.id] || 0, tg); if (t !== me && tg >= rnd(lot.bid + step()) && maxBid(me, lot) >= rnd(lot.bid + step())) bid(lot, me, lot.bid + step(), true); }
     FX.save();
     return '';
   }
@@ -233,7 +237,7 @@
     while ((a.lots.length || poolLeft().length) && guard++ < 2000) {
       if (!a.lots.length) { var nx = poolLeft().sort(function (x, y) { return price(y) - price(x); })[0]; a.lots.push({ id: nx.id, bid: 1, by: null, nomBy: null, ends: 0, hist: [], n: 0 }); }
       var l = a.lots[0], p = E.byId[l.id];
-      var vals = E.teams.filter(function (t) { return room(t) > 0 || l.by === t; }).map(function (t) { var v = t === me ? Math.min(a.mx[l.id] || (l.by === me ? l.bid : 0), maxBid(t, l)) : Math.min(aiValue(t, p), maxBid(t, l)); return { t: t, v: v }; }).sort(function (x, y) { return y.v - x.v; });
+      var vals = E.teams.filter(function (t) { return room(t) > 0 || l.by === t; }).map(function (t) { var v = t === me ? Math.min(a.mx[l.id] || (a.tg || {})[l.id] || (l.by === me ? l.bid : 0), maxBid(t, l)) : Math.min(aiValue(t, p), maxBid(t, l)); return { t: t, v: v }; }).sort(function (x, y) { return y.v - x.v; });
       if (!vals.length || vals[0].v < 1) { a.lots.shift(); a.pool.splice(a.pool.indexOf(l.id), 1); continue; }
       l.by = vals[0].t; l.bid = rnd(Math.max(l.bid, Math.min(vals[0].v, (vals[1] ? vals[1].v : 1) + step())));
       sell(l);
@@ -274,6 +278,13 @@
         var ch = tick(); ticks++;
         if (ch) paintAll(el, true); else paintClocks(el);
       }, 400);
+      el.addEventListener('change', function (e) {
+        var inp = e.target.closest('[data-tg]'); if (!inp || !me) return;
+        var v = parseFloat(inp.value), id = inp.dataset.tg; a.tg = a.tg || {};
+        if (v > 0) { a.tg[id] = rnd(v); var lot = a.lots.filter(function (l) { return l.id === id; })[0]; if (lot) { a.mx[id] = rnd(v); if (lot.by !== me && v >= lot.bid + step()) bid(lot, me, lot.bid + step(), true); } U.toast('Max for ' + E.byId[id].n + ': ' + U.m(v, 1)); }
+        else { delete a.tg[id]; delete a.mx[id]; }
+        FX.save(); paintAll(el, true);
+      });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b) || !me) return;
         var lot = b.dataset.lot ? a.lots.filter(function (l) { return l.id === b.dataset.lot; })[0] : null;
@@ -302,12 +313,12 @@
     }).join('');
     var nomBox = '';
     if (a.run && a.lots.length < s.set.lots && poolLeft().length) nomBox = nomT === me ? '<div class="callout good"><b>Your turn to nominate.</b> Pick a player in the pool below (opening bid <label class="sr-only" for="au-open">Opening bid</label><input id="au-open" type="number" min="1" step="0.1" value="1" style="width:70px"> $M). If you wait ' + s.set.nomSeconds + ' s the room nominates for you.</div>' : '<div class="callout small">' + U.teamBadge(nomT, 'sm') + ' ' + esc(U.teamName(nomT)) + ' is nominating…</div>';
-    U.qs('#au-lots', el).innerHTML = nomBox + (lots ? '<div class="fxlots">' + lots + '</div>' : a.done ? '<div class="card"><h2>Auction finished</h2><p>' + a.sold.length + ' players signed for ' + U.m(a.sold.reduce(function (x, y) { return x + y.price; }, 0), 1) + '.</p></div>' : '<p class="muted">Waiting for a nomination…</p>');
+    U.qs('#au-lots', el).innerHTML = nomBox + (lots ? '<div class="fxlots">' + lots + '</div>' : a.done ? '<div class="card"><h2>Auction finished</h2><p>' + a.sold.length + ' players signed for ' + U.m(a.sold.reduce(function (x, y) { return x + y.price; }, 0), 1) + '.</p></div>' + reportHtml() : '<p class="muted">Waiting for a nomination…</p>');
     // my panel
     if (me) {
       var mb = maxBid(me), mine = a.sold.filter(function (x) { return x.t === me; });
       U.qs('#au-me', el).innerHTML = '<h2>' + U.teamBadge(me, 'sm') + ' Your room</h2><div class="stats fxau-st">' + DP.statTile('Budget left', U.m(a.bud[me] - spent(me), 1), 'of ' + U.m(a.bud[me], 1)) + DP.statTile('Max bid', U.m(mb, 1), room(me) + ' open spot' + (room(me) === 1 ? '' : 's')) + '</div>' +
-        (mine.length ? '<ul class="list-plain small">' + mine.map(function (x) { var p = E.byId[x.id]; return '<li>' + ui.pos(p) + '<span>' + esc(p.n) + '</span><span class="grow"></span><span class="num">' + U.m(x.price, 1) + ' · ' + x.term + 'y' + (x.htd ? ' 🏠' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">No players yet.</p>');
+        (mine.length ? '<ul class="list-plain small">' + mine.map(function (x) { var p = E.byId[x.id]; return '<li>' + ui.pos(p) + '<span>' + esc(p.n) + '</span><span class="grow"></span><span class="num">' + U.m(x.price, 1) + ' · ' + x.term + 'y' + (x.htd ? ' 🏠' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">No players yet.</p>') + targetsHtml(me);
     } else U.qs('#au-me', el).innerHTML = '<h2>Your room</h2><p class="small muted">Pick your team to bid.</p><button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>';
     // teams
     U.qs('#au-teams', el).innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Left</th><th class="num">Max</th><th class="num">Spots</th><th class="num">Won</th></tr></thead><tbody>' + DP.E.teams.slice().sort(function (x, y) { return maxBid(y) - maxBid(x); }).map(function (t) { return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamAbbr(t)) + '</td><td class="num">' + U.m(a.bud[t] - spent(t), 1) + '</td><td class="num">' + U.m(maxBid(t), 1) + '</td><td class="num">' + room(t) + '</td><td class="num">' + won(t) + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -316,6 +327,31 @@
     if (!keepPool || !U.qs('#au-pool table', el) || a._poolN !== a.sold.length + a.lots.length) { a._poolN = a.sold.length + a.lots.length; paintPool(el); }
     paintClocks(el);
     FX.wire(U.qs('#au-me', el));
+  }
+  function targetsHtml(me) {
+    var E = DP.E, a = au(), ids = Object.keys(a.tg || {}).filter(function (id) { return a.tg[id] > 0; });
+    if (!ids.length) return '<p class="small faint">🎯 Set a max on any player in the pool (“My max”) and the room bids for you when he comes up.</p>';
+    return '<h3 class="small">🎯 My targets</h3><ul class="list-plain small fxtgs">' + ids.map(function (id) {
+      var p = E.byId[id], sold = a.sold.filter(function (x) { return x.id === id; })[0], lot = a.lots.filter(function (l) { return l.id === id; })[0];
+      var st = sold ? (sold.t === me ? '<span class="badge good">won ' + U.m(sold.price, 1) + '</span>' : '<span class="badge">' + esc(U.teamAbbr(sold.t)) + ' ' + U.m(sold.price, 1) + '</span>') : lot ? '<span class="badge ' + (lot.by === me ? 'good' : 'warn') + '">up · ' + U.m(lot.bid, 1) + '</span>' : '<span class="faint">waiting</span>';
+      return '<li>' + ui.pos(p) + '<span>' + esc(p.n) + ' <span class="faint">max ' + U.m(a.tg[id], 1) + '</span></span><span class="grow"></span>' + st + '</li>';
+    }).join('') + '</ul>';
+  }
+  // after the room closes: each team's haul against the model's prices (an estimate, labeled as one)
+  function reportHtml() {
+    var E = DP.E, a = au(), me = FX.me(), mp = function (id) { var ap = E.auctionPrice(E.byId[id], 1); return ap ? ap.mid : 1; };
+    var rows = E.teams.map(function (t) {
+      var won = a.sold.filter(function (x) { return x.t === t; }), paid = E.sum(won.map(function (x) { return x.price; })), model = E.sum(won.map(function (x) { return mp(x.id); }));
+      var war = E.sum(won.map(function (x) { var p = E.byId[x.id]; return p.yWar ? p.yWar[1] || 0 : 0; }));
+      var big = won.slice().sort(function (x, y) { return y.price - x.price; })[0];
+      return { t: t, n: won.length, paid: paid, model: model, gain: model - paid, war: war, left: a.bud[t] - paid, open: a.open[t] - won.length, big: big };
+    }).sort(function (x, y) { return y.gain - x.gain; });
+    var deals = a.sold.filter(function (x) { return mp(x.id) >= 2; }).map(function (x) { return { x: x, r: x.price / mp(x.id) }; });
+    var steals = deals.slice().sort(function (p, q) { return p.r - q.r; }).slice(0, 5), over = deals.slice().sort(function (p, q) { return q.r - p.r; }).slice(0, 5);
+    var li = function (d) { var p = E.byId[d.x.id]; return '<li>' + U.teamBadge(d.x.t, 'sm') + '<span>' + esc(p.n) + ' <span class="faint">' + esc(U.teamAbbr(d.x.t)) + '</span></span><span class="grow"></span><span class="num">' + U.m(d.x.price, 1) + ' <span class="faint">vs ' + U.m(mp(d.x.id), 1) + '</span></span></li>'; };
+    return '<div class="card" style="margin-top:12px"><h2>📋 Auction report card</h2><div class="hint">Each team\'s haul next to the HQ auction model\'s prices (calibrated on the 2026 auction). “Under model” = the model\'s price for what it won minus what it paid: an estimate, not a grade from the league.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Won</th><th class="num">Paid</th><th class="num" title="HQ auction model price of the same players">Model</th><th class="num">Under model</th><th class="num" title="Projected WAR in ' + esc(E.YEARS[1]) + ' (HQ model)">WAR ' + esc(E.YEARS[1].slice(2)) + '</th><th class="num">Left</th><th>Biggest buy</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamBadge(r.t, 'sm') + ' ' + esc(U.teamAbbr(r.t)) + '</td><td class="num">' + r.n + '</td><td class="num">' + U.m(r.paid, 1) + '</td><td class="num">' + U.m(r.model, 1) + '</td><td class="num ' + (r.gain > 0.05 ? 'good' : r.gain < -0.05 ? 'bad' : '') + '">' + (r.gain >= 0 ? '+' : '') + U.fmt(r.gain, 1) + '</td><td class="num">' + U.fmt(r.war, 1) + '</td><td class="num">' + U.m(r.left, 1) + (r.open > 0 ? ' <span class="faint small">' + r.open + ' spot' + (r.open > 1 ? 's' : '') + '</span>' : '') + '</td><td class="small">' + (r.big ? esc(E.byId[r.big.id].n) + ' ' + U.m(r.big.price, 1) : '–') + '</td></tr>'; }).join('') +
+      '</tbody></table></div><div class="grid g2" style="margin-top:10px"><div><h3 class="small">Best prices vs the model</h3><ul class="list-plain small">' + steals.map(li).join('') + '</ul></div><div><h3 class="small">Paid the most over the model</h3><ul class="list-plain small">' + over.map(li).join('') + '</ul></div></div><p class="small faint">Players the model prices at $2M or more.</p></div>';
   }
   function paintPool(el) {
     var E = DP.E, a = au(), me = FX.me(), nomT = a.order[a.nom % a.order.length];
@@ -330,6 +366,7 @@
         { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age || 0; }, f: function (p) { return p.age ? Math.floor(p.age) : ''; } },
         { k: 'war', l: 'WAR ' + E.YEARS[1].slice(2), cls: 'num', title: 'Projected wins above replacement next season (HQ model)', v: function (p) { return p.yWar ? p.yWar[1] : 0; }, f: function (p) { return U.fmt(p.yWar ? p.yWar[1] : 0, 1); } },
         { k: 'pr', l: 'Model price', cls: 'num', title: 'HQ auction model x the live price level', v: function (p) { return price(p); }, f: function (p) { var v = price(p) * level(); return U.m(v, 1) + ' <span class="faint small">' + E.bandTerm(v, 1) + 'y</span>'; } },
+        { k: 'tg', l: 'My max', cls: 'num', title: 'Set a max bid before he is nominated: the room bids for you up to it, even when you are away', v: function (p) { return (a.tg || {})[p.id] || 0; }, f: function (p) { if (busy[p.id] === 'sold' || !me) return ''; var v = (a.tg || {})[p.id]; return '<label class="sr-only" for="tg-' + esc(p.id) + '">My max for ' + esc(p.n) + ' ($M)</label><input class="fxtg" id="tg-' + esc(p.id) + '" data-tg="' + esc(p.id) + '" type="number" min="0" step="0.1" placeholder="–" value="' + (v ? v : '') + '">'; } },
         { k: 'st', l: '', v: null, f: function (p) { var b = busy[p.id]; if (b === 'sold') { var x = a.sold.filter(function (y) { return y.id === p.id; })[0]; return '<span class="small">' + esc(U.teamAbbr(x.t)) + ' ' + U.m(x.price, 1) + '</span>'; } if (b) return '<span class="badge info">on the block</span>'; return me && nomT === me && a.run ? '<button class="btn sm primary" type="button" data-nom="' + esc(p.id) + '">Nominate</button>' : ''; } }]
     });
   }
