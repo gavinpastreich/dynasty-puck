@@ -86,7 +86,7 @@
     var E = DP.E, lu = agg.lu;
     var row = function (x) {
       var g = E.games(x.p, wi);
-      return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + '<span class="gms">' + g.N + 'G</span><button class="btn sm ghost" style="padding:0 5px;min-height:20px" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
+      return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost" style="padding:0 5px;min-height:20px" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
     };
     var ng = E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).N; }));
     return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p><div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div></div>';

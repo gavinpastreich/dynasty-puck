@@ -189,7 +189,7 @@
       else act = '<button class="btn sm" type="button" data-sel="' + esc(p.id) + '">Move</button> <button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '" aria-label="Drop ' + esc(p.n) + '" title="Drop">✕</button>';
     }
     return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td><span class="fxslot s-' + slot + '">' + FX.SLOT_SHORT[slot] + '</span></td><td>' + ui.pcell(p, { pos: true }) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
-      '<td class="num">' + (g.N ? g.N : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
+      '<td class="num">' + (g.N ? g.N + DP.oppTag(p, g) : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
   }
   function capTable(t) {
     var E = DP.E;
@@ -294,7 +294,7 @@
         cols: [{ k: 'w', l: '', v: null, f: function (p) { var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-watch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from' : 'Add to') + ' watch list" title="Watch list">' + (on ? '★' : '☆') + '</button>'; } },
           { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p, { pos: true }); } },
           { k: 'own', l: 'Status', v: function (p) { return FX.owner(p) || (p.wv ? 'W' : 'FA'); }, f: function (p) { var o = FX.owner(p); return o ? U.teamBadge(o, 'sm') + ' <span class="small">' + esc(U.teamAbbr(o)) + '</span>' : p.wv ? '<span class="badge warn">Waivers</span>' : '<span class="badge good">FA</span>'; } },
-          { k: 'gw', l: 'Wk ' + (wi + 1), cls: 'num', title: 'NHL games this fantasy week', v: function (p) { return E.games(p, wi).N; } },
+          { k: 'gw', l: 'Wk ' + (wi + 1), cls: 'num', title: 'NHL games this fantasy week (▲ soft / ▼ tough opponents)', v: function (p) { return E.games(p, wi).N; }, f: function (p) { var g = E.games(p, wi); return g.N + DP.oppTag(p, g); } },
           { k: 'ytd', l: 'Season', cls: 'num', title: 'This season: skaters G-A (GP), goalies W and SV%', v: function (p) { return p.ytd ? (p.G ? p.ytd[1] : p.ytd[2] * 2 + p.ytd[3]) : -1; }, f: function (p) { var y = p.ytd; return !y ? '<span class="faint">–</span>' : p.G ? y[1] + 'W · ' + U.rate(y[3]) : y[2] + '-' + y[3] + ' <span class="faint">(' + y[0] + ')</span>'; } },
           { k: 'l14', l: 'L14', cls: 'num', title: 'Last 14 days: skater points, goalie wins', v: function (p) { var l = p.l14; return l ? (p.G ? l[1] : l[2] + l[3]) : -1; }, f: function (p) { var l = p.l14; return l ? (p.G ? l[1] + 'W' : (l[2] + l[3]) + ' pts') : '<span class="faint">–</span>'; } },
           { k: 'war', l: 'Value', cls: 'num', title: 'Projected wins above replacement over the rest of the season (HQ model)', v: function (p) { return p.WAR || 0; }, f: function (p) { return U.fmt(p.WAR || 0, 1); } },

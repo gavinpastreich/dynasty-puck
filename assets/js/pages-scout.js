@@ -82,7 +82,7 @@
       var lu = X.B.lu, hurt = E.rosters[opp].filter(function (p) { return p.fs === 'A' && E.injuredOut(p, wi); });
       var top = lu.F.concat(lu.D, lu.G).map(function (x) { return x.p; }).sort(function (a, b) { return (E.games(b, wi).N || 0) - (E.games(a, wi).N || 0) || b.WAR - a.WAR; });
       h += '<div class="card" style="margin-top:14px"><h2>Their lineup this week</h2><div class="hint">' + (X.oppSet ? 'As set in Fantrax right now (it can still change before the lock)' : 'No Fantrax lineup set yet: their best lineup') + ', busiest first.</div><div class="lineup">' +
-        top.map(function (p) { return '<div class="slot">' + ui.pos(p) + ui.plink(p) + ui.injBadge(p) + '<span class="gms">' + (E.games(p, wi).N || 0) + 'G</span></div>'; }).join('') + '</div>' +
+        top.map(function (p) { return '<div class="slot">' + ui.pos(p) + ui.plink(p) + ui.injBadge(p) + '<span class="gms">' + (E.games(p, wi).N || 0) + 'G</span>' + DP.oppTag(p, E.games(p, wi)) + '</div>'; }).join('') + '</div>' +
         (hurt.length ? '<p class="small warn">Injured but active in Fantrax: ' + hurt.map(function (p) { return ui.plink(p) + ' (' + esc(p.inj[0]) + ')'; }).join(', ') + '.</p>' : '') +
         '<p class="small ' + (X.B.r.gFail > 0.12 ? 'warn' : 'muted') + '">Goalie minimum: they have a ' + U.pct(X.B.r.gFail) + ' chance of fewer than 2 goalie GP' + (X.B.r.gFail > 0.12 ? ', which would hand you all four goalie categories' : '') + '.</p></div>';
       el.innerHTML = h;
