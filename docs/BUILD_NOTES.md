@@ -1072,6 +1072,19 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   player-grouped numbers optimistic. Not adopted; worth re-running with a full season of cutoffs (a new PP1 player is
   the case it would help, and the Line & PP Changes page already flags those).
 
+## Recent form and recent ice time as predictors (2026-12-12): tried and left out
+`python tools/research/recent_form.py` (the stored game logs, no network): for each fantasy week from week 4 (Oct 19)
+to week 11 (Dec 7; 457-556 skaters with 2+ games in the week), the rest-of-season rate rebuilt from the game logs as
+the build makes it (ROS_K blend with p.pre, ROS_SHRINK pull; goals as plain goals), then three additions, each scored
+on that week's per-game stats (per-category squared error of the week's totals / its games):
+- The last 14 days counted extra (0.25-2x): at most 0.1-0.2% better summed over categories. Hits about 1% better at
+  1-2x, goals 1-4% worse, the rest within 0.5%. The same in the first four weeks and the last four.
+- All rates scaled by ice time over the last 14 days / season so far (power 0.25-1): within 0.1% overall; blocks and
+  shots 0.2-0.5% better, Pt-D and hits worse.
+- Assists and STP scaled by the same ratio of power-play time: 0.3-4% worse (in line with the PP-role test above).
+The season blend already holds what the last two weeks know about next week. Not adopted; the Hot & Cold page now
+says so.
+
 ## Season totals: through yesterday, from the NHL's per-game data (2026-12-12)
 - `p.ytd` (and the rest-of-season projection built on it) came from the NHL's season report. That report can trail the
   NHL's per-game data by a game for hours after a late game: the 06:31 UTC refresh on 2026-12-12 had Kevin Fiala at
