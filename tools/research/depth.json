@@ -198,7 +198,7 @@
     "Braden Schneider"
    ],
    "d3": [
-    "Zach Metsa",
+    "Louis Crevier",
     "Conor Timmins"
    ],
    "goalies": [
@@ -276,8 +276,8 @@
   },
   "CAR": {
    "team": "Carolina Hurricanes",
-   "updated": "2026-12-11",
-   "source": "Walt Ruff",
+   "updated": "2026-12-12",
+   "source": "Ryan Henkel",
    "url": "https://www.dailyfaceoff.com/teams/carolina-hurricanes/line-combinations",
    "pp1": [
     "Andrei Svechnikov",
@@ -316,14 +316,14 @@
     "Jackson Blake"
    ],
    "f3": [
-    "Jordan Martinook",
+    "Nikolaj Ehlers",
     "Jordan Staal",
     "Seth Jarvis"
    ],
    "f4": [
     "Eric Robinson",
     "Mark Jankowski",
-    "Jesperi Kotkaniemi"
+    "Jordan Martinook"
    ],
    "d1": [
     "Jaccob Slavin",
@@ -338,8 +338,8 @@
     "Alexander Nikishin"
    ],
    "goalies": [
-    "Brandon Bussi",
-    "Pyotr Kochetkov"
+    "Pyotr Kochetkov",
+    "Brandon Bussi"
    ]
   },
   "CHI": {
@@ -548,8 +548,8 @@
   },
   "DAL": {
    "team": "Dallas Stars",
-   "updated": "2026-12-10",
-   "source": "Last Game (2026-12-09)",
+   "updated": "2026-12-12",
+   "source": "Robert Tiffin",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "pp1": [
     "Wyatt Johnston",
@@ -697,7 +697,7 @@
     "Vasily Podkolzin",
     "Colton Dach",
     "Trent Frederic",
-    "Viljami Marjala",
+    "Owen Michaels",
     "Ryan Shea"
    ],
    "pk1": [
@@ -728,7 +728,7 @@
     "Mathieu Joseph"
    ],
    "f4": [
-    "Viljami Marjala",
+    "Max Jones",
     "Owen Michaels",
     "Trent Frederic"
    ],
@@ -751,8 +751,8 @@
   },
   "FLA": {
    "team": "Florida Panthers",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-12",
+   "source": "Rob Darragh",
    "url": "https://www.dailyfaceoff.com/teams/florida-panthers/line-combinations",
    "pp1": [
     "Brady Tkachuk",
@@ -781,12 +781,12 @@
     "Aaron Ekblad"
    ],
    "f1": [
-    "Brady Tkachuk",
+    "Carter Verhaeghe",
     "Aleksander Barkov",
     "Sam Reinhart"
    ],
    "f2": [
-    "Carter Verhaeghe",
+    "Brady Tkachuk",
     "Sam Bennett",
     "Matthew Tkachuk"
    ],
@@ -796,7 +796,8 @@
     "Brad Marchand"
    ],
    "f4": [
-    "Bokondji Imama",
+    "Garnet Hathaway",
+    "Lars Eller",
     "Sandis Vilmanis"
    ],
    "d1": [
