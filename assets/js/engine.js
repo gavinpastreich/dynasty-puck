@@ -102,6 +102,7 @@
     E.byId = {};
     E.P = DP.players;
     E.P.forEach(function (p) { E.byId[p.id] = p; prepPlayer(p); });
+    prepInjuries();
     E.byNhl = {};
     E.P.forEach(function (p) { if (p.nhl) E.byNhl[p.nhl] = p; });
     E.rosters = {};
@@ -228,8 +229,71 @@
   E.games = function (p, wi) {
     if (!p.r || !p.nt26) return { m: 0, v: 0, N: 0 };
     var N = E.wg[p.nt26][wi] || 0, a = p.avail, om = E.om[p.nt26];
+    if (p._ib) {   // on tonight's injury list: each game counts for the chance he is back by then
+      var c = p._igc[wi];
+      if (!c) {
+        var w = E.weeks[wi], end = w.d0 + w.days - 1, bs = [];
+        (DP.nhl.sched[p.nt26] || []).forEach(function (r) { if (r[0] >= w.d0 && r[0] <= end) bs.push(p._ib[r[0]] || 0); });
+        c = p._igc[wi] = injGames(bs, null, p._al, p.G);
+      }
+      return { m: c.m, v: c.v, N: N, k: om ? om[wi] : null, pmf: c.pmf };
+    }
     return { m: N * a, v: N * a * (1 - a), N: N, k: om ? om[wi] : null };
   };
+
+  // Injuries week by week (2026-12-12, docs/BUILD_NOTES.md "Injuries week by week"). A player on tonight's injury list
+  // (p.inj) is back for his team's game j from tonight with the chance 1 - curve[j] for his listing (IR, OUT, day-to-day,
+  // week-to-week, months, season: tools/research/injury_return.py, how long players listed that way this season stayed
+  // out; DP.league.ros.inj from the build), and once back plays his long-run share of games (p.al). Games before tonight
+  // count for nothing. Backtest (tools/research/injury_weeks.py, the night before weeks 3-10): squared error in his
+  // games 1.63 -> 1.19 for the week being set and 3.11 -> 1.78 the week after, against the old rule (out for whole
+  // weeks, then fully back). E.injuredOut (the rule) still keeps injured players out of suggested lineups.
+  E.injGroup = function (p) {
+    var inj = p.inj;
+    if (!inj || inj[4]) return null;
+    var ret = String(inj[2] || '').trim();
+    if (ret === 'Season' || ret === 'Months' || ret === 'Week-to-week' || ret === 'Day-to-day') return ret;
+    return { IR: 'IR (no estimate)', LTIR: 'IR (no estimate)', OUT: 'OUT (no estimate)', DTD: 'DTD (no estimate)' }[String(inj[0] || '').toUpperCase()] || null;
+  };
+  function prepInjuries() {
+    // games are counted from the night of the list: the data build's day (E.dataDay without a test clock)
+    var C = DP.league && DP.league.ros && DP.league.ros.inj && DP.league.ros.inj.curves, d0 = 0;
+    if (C) { var bt = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); d0 = isNaN(bt) ? E.dataDay() : E.dayIndex(bt.toLocaleDateString('en-CA', { timeZone: 'America/New_York' })); }
+    E.P.forEach(function (p) {
+      p._ib = null; p._igc = null;
+      var cv = C && p.r && p.nt26 && E.injGroup(p) ? C[E.injGroup(p)] : null;
+      if (!cv || !cv.length) return;
+      var back = {}, j = 0;
+      (DP.nhl.sched[p.nt26] || []).forEach(function (r) { if (r[0] >= d0) { back[r[0]] = 1 - cv[Math.min(j, cv.length - 1)]; j++; } });
+      p._ib = back; p._igc = {};
+      p._al = typeof p.al === 'number' ? Math.max(0, Math.min(1, p.al)) : p.avail;
+    });
+  }
+  // Games he plays out of a run of his team's games, out until a game T (P(back by game i) = bs[i], rising) and then
+  // playing each with chance a; ws = the share of each game still to play (default 1). Mean, variance and, for goalies,
+  // the distribution of whole games (the weekly 2-GP minimum).
+  function injGames(bs, ws, a, wantPmf) {
+    var n = bs.length, En = 0, En2 = 0, tail = 0;
+    for (var i = n - 1; i >= 0; i--) {
+      var w = ws ? ws[i] : 1;
+      En += w * bs[i];
+      En2 += w * bs[i] * (w + 2 * tail);   // E[n^2] = sum over pairs of P(back by the earlier game)
+      tail += w;
+    }
+    var out = { m: a * En, v: a * (1 - a) * En + a * a * Math.max(0, En2 - En * En) };
+    if (wantPmf) {
+      var pmf = new Array(n + 1).fill(0), prev = 0;
+      for (var k = 0; k <= n; k++) {          // k = whole games missed at the start of the run
+        var pk = (k < n ? bs[k] : 1) - prev; prev = k < n ? bs[k] : 1;
+        if (k === n) pk = 1 - (n ? bs[n - 1] : 0);
+        if (pk <= 0) continue;
+        binomPmf(n - k, a).forEach(function (x, g) { pmf[g] += pk * x; });
+      }
+      out.pmf = pmf;
+    }
+    return out;
+  }
+  E.injGames = injGames;
 
   // ---------------------------------------------------------------- weekly player & team model
   // team-week aggregate: means & variances of raw stats plus goalie GP pmf
@@ -265,7 +329,7 @@
     agg.cGA_GP += g.v * r.ga;
     agg.cGA_SA += g.m * q * varSA + g.v * r.ga * r.sa;
     // goalie GP distribution: binomial(N, a) convolved into the team pmf
-    agg.gpmf = convolve(agg.gpmf, binomPmf(g.Ni === undefined ? g.N : g.Ni, p.avail));
+    agg.gpmf = convolve(agg.gpmf, g.pmf || binomPmf(g.Ni === undefined ? g.N : g.Ni, p.avail));
   }
   // a goalie's per-game rates against this games object's opponents: shots and goals against scale with the
   // opponents' "for" factors (save% follows from the two), shutout odds as a Poisson zero (e^-GA). Wins unchanged.
@@ -339,7 +403,9 @@
   // weekly-lock optimizer: best 12F / 6D / 2G from every owned player (MNR included)
   E.lineup = function (roster, wi, opts) {
     var L = E.RULES.lineup, excl = (opts && opts.exclude) || null, inj = opts && opts.injuries, only = (opts && opts.only) || null;
-    var pool = roster.filter(function (p) { return p.r && (!excl || !excl[p.id]) && (!only || only[p.id]) && (!inj || !E.injuredOut(p, wi)); })
+    // injuries: keep players the weekly rule has out of a lineup being chosen; a lineup already set keeps them (their
+    // games are the chance they are back, E.games)
+    var pool = roster.filter(function (p) { return p.r && (!excl || !excl[p.id]) && (!only || only[p.id]) && (!inj || only || !E.injuredOut(p, wi)); })
       .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; })
       .sort(function (a, b) { return b.v - a.v; });
     var G = [], D = [], F = [], used = {};
@@ -1093,17 +1159,21 @@
     if (need <= 0) { res.status = 'graduated'; res.prob = 1; return res; }
     if (!p.r || !p.nt26 || p.projGP <= 0) { res.status = 'not projected'; return res; }
     var d0 = E.dataDay(), games = (DP.nhl.sched[p.nt26] || []).filter(function (g) { return g[0] >= d0; });
+    // in season the data build's games left (E.remGP): the games his injury listing still costs come first (p.mis),
+    // then his long-run share of each game; before the season, p.avail with the weekly injury rule
+    var rem = E.remGP(p), inSeason = !!p.pre, mis = inSeason ? Math.min(games.length, p.mis || 0) : 0;
+    var share = inSeason ? (games.length - mis > 0.5 ? Math.min(1, rem / (games.length - mis)) : 0) : p.avail;
     var cum = 0, skipped = {};
     for (var i = 0; i < games.length; i++) {
       var wi = E.dayWeek[games[i][0]];
       if (wi === undefined) wi = games[i][0] < 0 ? 0 : E.NW - 1;
-      if (E.injuredOut(p, wi)) { skipped[wi] = 1; continue; }   // injured / holding out: no games that week
-      cum += p.avail;
+      if (inSeason ? i < mis - 0.5 : E.injuredOut(p, wi)) { skipped[wi] = 1; continue; }   // injured / holding out
+      cum += inSeason && i < mis ? share * (i + 1 - mis) : share;   // a part-game of absence: the rest of that game
       if (cum >= need - 1e-9) { res.week = wi; res.date = E.dateOfDay(games[i][0]); break; }   // expected-value approximation
     }
     res.delayed = Object.keys(skipped).length;
     // P(games still to come >= need): expected remaining GP ~ Normal(mean, sd = 30% + 4 games scaled to the season left)
-    var rem = p.avail * games.length, sd = 0.3 * rem + 4 * Math.sqrt(games.length / E.GP_SEASON);
+    var sd = 0.3 * rem + 4 * Math.sqrt(games.length / E.GP_SEASON);
     res.prob = sd > 0 ? 1 - E.Phi((need - 0.5 - rem) / sd) : 0;
     res.status = res.week !== null ? 'projected' : 'stays MNR';
     return res;
@@ -1850,6 +1920,16 @@
       else if (r[0] >= d0 && r[0] <= end) { N++; Ni++; add(r[0], 1); }
     });
     if (k) { if (N > 0) OPP_KEYS.forEach(function (q) { k[q] = (k[q] || N) / N; }); else k = null; }
+    if (p._ib) {   // on the injury list (E.games): the chance he is back by each game left
+      var bs = [], ws = [], bw = [];
+      (DP.nhl.sched[p.nt26] || []).forEach(function (r) {
+        var b = p._ib[r[0]] || 0;
+        if (today && r[0] === today.d) { var lf = today.left[p.nt26]; if (lf === undefined) { bs.push(b); ws.push(1); bw.push(b); } else if (lf > 0) { bs.push(b); ws.push(lf); } }
+        else if (r[0] >= d0 && r[0] <= end) { bs.push(b); ws.push(1); bw.push(b); }
+      });
+      var x = injGames(bs, ws, p._al, false), xp = p.G ? injGames(bw, null, p._al, true) : null;
+      return { m: x.m, v: x.v, N: N, Ni: Ni, k: k, pmf: xp ? xp.pmf : undefined };
+    }
     var a = p.avail; return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni, k: k };
   };
   // the rest of the week for the players active in Fantrax this period (weekly lock: the lineup can't change)

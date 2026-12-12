@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-12T07:26:29
+Dynasty Puck HQ build 2026-12-12T07:54:59
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
@@ -94,7 +94,7 @@ Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-12T07:26:30+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
+Fantrax sync (2026-12-12T07:55:01+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1310 players (625 rostered)

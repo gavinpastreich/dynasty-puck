@@ -968,7 +968,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         g = _inj_group(p.get("inj")) if curves else None
         miss = min(left, _missed_in(curves[g], left)) if g in curves else 0
         if miss:
-            p["mis"] = round(miss, 1)
+            p["mis"], p["al"] = round(miss, 1), round(a, 3)   # the engine's week-by-week games use both (E.games)
             n_mis[0] += 1
             n_mis[1] += miss
         return a * max(0.0, left - miss)
@@ -2016,6 +2016,10 @@ def main():
                      "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "shrinkMu": SHRINK_MU}
     if avail:
         league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G
+        if os.path.exists(INJ_CURVES):   # injury return curves for the engine's week-by-week games (E.games)
+            doc = json.load(open(INJ_CURVES, encoding="utf-8"))
+            league["ros"]["inj"] = {"curves": {g: [round(x, 3) for x in c] for g, c in doc["curves"].items()},
+                                    "lists": doc.get("lists"), "gamesTo": doc.get("games_to"), "minPre": doc.get("min_pre")}
     league["form"] = form
     apply_fantrax_league(league, weeks, players, fx_snap, fx_moves)
     league["penalties"] = cap_penalties(players, sheet, fx_moves)
@@ -2650,7 +2654,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
         for k in ("nhl", "fd", "wv", "rk", "dob", "sh", "ht", "wt", "nat", "hs", "nt", "slug", "dr", "car", "h", "tkc",
-                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "mis", "l14", "ice", "i14", "adp", "svFill"):
+                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "mis", "al", "l14", "ice", "i14", "adp", "svFill"):
             if p.get(k) not in (None, 0, [], ""):
                 o[k] = p[k]
         o["s25"] = [round(x, 3) for x in o["s25"]]
