@@ -12,6 +12,7 @@
   var whatMsg = '';   // the result of the last "What would it take?", shown once in the deal box
   var draft = nd(null);
   var s0 = function () { return FX.st(); };
+  var lcf = function (x) { x = String(x || ''); return x.charAt(0).toLowerCase() + x.slice(1); };
   // a counter starts from the offer, flipped: what they asked of you is your side, what they offered is theirs
   function counterDraft(tr) {
     var d = nd(tr.from); d.counterOf = tr.id;
@@ -113,7 +114,7 @@
   };
   // the AI manager's answer: accept when the deal helps its team (HQ "use value": its contention window, cap and
   // roster), counter by asking for one more asset when it is close, decline otherwise
-  function aiAnswer(tr, t) {
+  function aiAnswer(tr, t, noCtr) {
     t = t || tr.to;
     var E = DP.E, ev = evalTrade(tr), u = ev.use && ev.use[t] ? ev.use[t].total : (ev.val[t] || { net: 0 }).net;
     var mkt = (ev.val[t] || { net: 0 }).net, blk = FX.tradeBlock(tr);
@@ -121,18 +122,20 @@
     // the AI won't take on a roster it can't fit into a lineup (too many at one position for the bench)
     if (ev.aft[t].over > FX.lineupOver(t)) return { a: 'decline', why: 'We couldn\'t fit everyone into a lineup after that: more players at one position than its slots and our bench can hold. Keep the positions even.' };
     if (u > 0.05 && mkt > -1.5) return { a: 'accept', why: 'Works for us.', u: u, m: mkt };
-    if (u > -1.2 && !tr.legs) {
-      // ask for the smallest extra asset that makes it work for us
+    if (u > -1.2 && !tr.legs && !noCtr) {
+      // ask for the cheapest extra piece that makes the deal pass our own rule (checked with this same answer), never
+      // more than a modest add: worth at least the dynasty-value shortfall, at most about the size of the gap
+      var short = Math.max(0, -1.5 - mkt), cap = Math.max(2, -u * 3 + 1, short * 1.5 + 0.5), tried = 0;
       var mine = FX.roster(tr.from).filter(function (p) { return tr.give.indexOf('p:' + p.id) < 0 && FX.slot(p) !== 'IR'; }).map(function (p) { return 'p:' + p.id; })
         .concat(FX.picksOf(tr.from).map(function (pk) { return 'k:' + E.pickKey(pk); }).filter(function (k) { return tr.give.indexOf(k) < 0; }));
-      var best = null;
-      mine.forEach(function (k) {
-        var a = asset(k); if (!a) return;
-        var v = E.assetValue(a);
-        if (v <= 0 || v < -u * 0.5) return;
-        if (!best || v < best.v) best = { k: k, v: v };
-      });
-      if (best && best.v < Math.max(2, -u * 3 + 1) && !FX.tradeBlock({ from: tr.from, to: tr.to, give: tr.give.concat([best.k]), get: tr.get })) return { a: 'counter', add: best.k, why: 'Close. Add ' + label(best.k) + ' and we have a deal.', u: u, m: mkt };
+      var cands = mine.map(function (k) { var a = asset(k); return a ? { k: k, v: E.assetValue(a) } : null; })
+        .filter(function (x) { return x && x.v > 0.05 && x.v >= short - 0.05 && x.v >= -u * 0.5 && x.v < cap; }).sort(function (a, b) { return a.v - b.v; });
+      for (var ci = 0; ci < cands.length && tried < 25; ci++) {
+        var t2 = { from: tr.from, to: tr.to, give: tr.give.concat([cands[ci].k]), get: tr.get };
+        if (FX.tradeBlock(t2)) continue;
+        tried++;
+        if (aiAnswer(t2, t, true).a === 'accept') return { a: 'counter', add: cands[ci].k, why: 'Close. Add ' + label(cands[ci].k) + ' and we have a deal.', u: u, m: mkt };
+      }
     }
     // say which test failed: what the deal does for the team now (use value) or what it gives up long term (dynasty value)
     var why = u > 0.05 ? 'It helps us now, but we\'d give up ' + U.fmt(-mkt, 1) + ' in dynasty value: too much for the long run.'
@@ -144,10 +147,10 @@
     var u = ai.u, m = ai.m;
     if (u === undefined) return '';
     // only the part of the rule that decided this answer (the whole rule read as if it contradicted a "yes")
-    var nums = 'Value to them ' + U.sgn(u, 1) + ' (their window, cap and roster), dynasty value ' + U.sgn(m, 1) + '. ';
-    return ' <span class="faint">' + nums + (ai.a === 'accept' ? 'AI managers say yes when the first is above 0 and they give up no more than 1.5 in dynasty value: this passes both.'
+    var nums = 'Value to them ' + U.sgn(Math.abs(u) < 0.05 ? 0 : u, 1) + ' (their window, cap and roster), dynasty value ' + U.sgn(Math.abs(m) < 0.05 ? 0 : m, 1) + '. ';
+    return ' <span class="faint">' + nums + (ai.a === 'accept' ? 'AI managers say yes when the value to them is above 0 and they give up no more than 1.5 in dynasty value: this passes both.'
       : ai.a === 'counter' ? 'A little short of their rule (value above 0, no more than 1.5 dynasty value given up): they ask for one more piece.'
-      : 'AI managers say yes only when the first is above 0 and they give up no more than 1.5 in dynasty value.') + '</span>';
+      : 'AI managers say yes only when the value to them is above 0 and they give up no more than 1.5 in dynasty value.') + '</span>';
   }
   // what in a trade is no longer where the offer found it (a player dropped or traded since, a pick moved): '' if none
   FX.tradeStale = function (tr) {
@@ -202,17 +205,34 @@
     if (P.length > 3) return 'a trade can have at most three teams here';
     var idle = P.filter(function (t) { return !L.some(function (l) { return l.f === t || l.t === t; }); });
     if (idle.length) return idle.map(U.teamName).join(' and ') + ' would neither give nor get anything';
-    var a = after(tr), set = FX.st().set, why = [];
+    var a = after(tr), set = FX.st().set, why = [], fx = {};
+    capFix(tr, a).forEach(function (f) { fx[f.t] = f; });
     P.forEach(function (t) {
-      var c0 = FX.cap(t, 0).space, n0 = FX.nonMinors(t), c1 = a[t].c0.space, n1 = a[t].n;
-      // another team in the deal could cover it with cap space (this season only) when it has the room after the deal
-      var o = P.filter(function (x) { return x !== t && a[x].c0.space >= -c1 - 1e-9; })[0];
-      var cover = DP.E.lockWeek() !== null && o ? ' (' + U.teamName(o) + ' could send ' + U.m(Math.ceil(-c1 * 100 - 1e-6) / 100, 2) + ' of cap space with the deal to cover it)' : '';
-      if (c1 < 0 && c1 < c0 - 1e-9) why.push(U.teamName(t) + ' would be over the cap by ' + U.m(-c1, 2) + cover);
+      var n0 = FX.nonMinors(t), n1 = a[t].n, f = fx[t];
+      // a team sending cap space it doesn't have can send less; otherwise another team in the deal with the room
+      // after it could cover the gap with cap space (this season only)
+      if (f) why.push(U.teamName(t) + ' would be over the cap by ' + U.m(f.over, 2) + (f.out > 0 ? ' (it sends ' + U.m(f.out, 2) + ' of cap space in this deal and can send at most ' + U.m(f.max, 2) + ')' : f.o ? ' (' + U.teamName(f.o) + ' could send ' + U.m(f.amt, 2) + ' of cap space with the deal to cover it)' : ''));
       if (n1 > set.rosterMax && n1 > n0) why.push(U.teamName(t) + ' would have ' + n1 + ' players on the active roster (max ' + set.rosterMax + '): add a player going the other way, or make room first');
     });
     return why.join('; ');
   };
+  // the deal's cap problems this season: [{t, over, amt, out, max, o}] for each team it leaves over the cap (or further
+  // over than before): amt = the smallest change that fixes it; out = cap space t itself sends (max = the most it can
+  // send); o = another team in the deal with room after it to send amt (none when t sends cap itself or the season's
+  // last lock has passed)
+  function capFix(tr, a) {
+    var P = FX.parties(tr), L = FX.legs(tr), res = [];
+    P.forEach(function (t) {
+      var c0 = FX.cap(t, 0).space, c1 = a[t].c0.space;
+      if (!(c1 < 0 && c1 < c0 - 1e-9)) return;
+      var amt = Math.ceil((Math.min(0, c0) - c1) * 100 - 1e-6) / 100;
+      var out = L.filter(function (l) { return isCap(l.k) && l.f === t; }).reduce(function (x, l) { var as = asset(l.k); return x + (as ? as.amt : 0); }, 0);
+      var o = out > 0 || DP.E.lockWeek() === null ? null : P.filter(function (x) { return x !== t && a[x].c0.space >= amt - 1e-9; })[0] || null;
+      res.push({ t: t, over: -c1, amt: amt, out: out, max: Math.max(0, Math.floor((out - amt) * 100 + 1e-6) / 100), o: o });
+    });
+    return res;
+  }
+  FX.capFix = function (tr) { return capFix(tr, after(tr)); };
   FX.execTrade = function (tr) {
     var s = FX.st();
     var stale = FX.tradeBlock(tr);
@@ -290,7 +310,8 @@
   // "What would it take?": the cheapest package of yours (by HQ dynasty value) that the other team's AI manager says
   // yes to for what you ticked on their side, keeping what you already ticked on yours: one, two or three players or
   // picks, within the cap and roster rules. Pieces worth too little to close the value gap are skipped up front.
-  // Returns {give, v, tries} or null.
+  // get and give0 can hold cap space ('c:' keys), which counts like any other piece. Returns {give, v, tries} or null.
+  // A deal they would already take comes back unchanged with ok: 1.
   FX.whatItTakes = function (me, w, get, give0) {
     var E = DP.E, base = (give0 || []).slice(), val = function (k) { var a = asset(k); return a ? E.assetValue(a) : 0; };
     var need = get.reduce(function (x, k) { return x + val(k); }, 0) - base.reduce(function (x, k) { return x + val(k); }, 0) - 2;
@@ -300,6 +321,7 @@
       .sort(function (a, b) { return a.v - b.v; });
     var tries = 0, LIM = 700;
     var test = function (ks) { tries++; var tr = { from: me, to: w, give: base.concat(ks), get: get }; return !FX.tradeBlock(tr) && aiAnswer(tr, w).a === 'accept'; };
+    if (base.length && test([])) return { give: base, v: 0, tries: tries, ok: 1 };
     var combos = cand.map(function (x) { return { ks: [x.k], v: x.v }; }), i, j, l;
     for (i = 0; i < cand.length; i++) for (j = i + 1; j < cand.length; j++) combos.push({ ks: [cand[i].k, cand[j].k], v: cand[i].v + cand[j].v });
     var top = cand.slice(-18);
@@ -378,12 +400,17 @@
       var dl = FX.deadlineDate();
       var dlTxt = dl ? (FX.tradesClosed() ? '<div class="callout warn small">⏰ The trade deadline (' + esc(FX.deadlineText()) + ') has passed: trades are closed until the offseason.</div>' : dl > E.now() ? '<p class="small">⏰ Trade deadline: <b>' + esc(FX.deadlineText()) + '</b> (' + FX.until(dl) + ' left). After it, the hometown discount goes to the team holding a player.</p>' : '') : '';
       var h = FX.head('🔁 Trades', 'Build a trade with players, picks and cap space, with one or two other teams. Before you send it you see what it does to both teams\' cap and roster and what the HQ models think of it; the other team\'s AI manager then accepts, counters or declines. Accepted trades go through commissioner review (' + (s.set.tradeReview === 'none' ? 'off' : s.set.reviewHours + ' h') + ').');
-      if (FX._trMsg) { h += '<div class="callout ' + FX._trMsg.cls + ' small" role="status">' + esc(FX._trMsg.t) + ' <a href="' + U.hash('app-trades', null, { tab: FX._trMsg.tab }) + '">' + (FX._trMsg.tab === 'inbox' ? 'See Offers' : 'See History') + ' →</a></div>'; FX._trMsg = null; }
+      var flash = !!FX._trMsg;
+      if (FX._trMsg) { h += '<div class="callout ' + FX._trMsg.cls + ' small" role="status" id="fxtr-flash" tabindex="-1">' + esc(FX._trMsg.t) + ' <a href="' + U.hash('app-trades', null, { tab: FX._trMsg.tab }) + '">' + (FX._trMsg.tab === 'inbox' ? 'See Offers' : 'See History') + ' →</a></div>'; FX._trMsg = null; }
       h += dlTxt + '<div class="tabs" role="tablist">' + [['build', 'New trade'], ['inbox', 'Offers' + (inc.length ? ' (' + inc.length + ')' : '')], ['block', 'Trading block'], ['hist', 'History']].map(function (x) { return '<button type="button" role="tab" data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="fxtr"></div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('app-trades', null, { tab: b.dataset.tab === 'build' ? undefined : b.dataset.tab }); }); });
       var box = U.qs('#fxtr', el);
       if (tab === 'build') build(box, me); else if (tab === 'inbox') inbox(box, me); else if (tab === 'block') block(box, me); else hist(box, me);
+      // keyboard and screen-reader users land on what just happened: the answer to an offer, or the counter banner
+      var fz = flash ? U.qs('#fxtr-flash', el) : FX._ctrFocus ? U.qs('.fxctrb', el) : null;
+      FX._ctrFocus = false;
+      if (fz) setTimeout(function () { try { fz.focus({ preventScroll: true }); } catch (e) { fz.focus(); } }, 0);
     }
   };
 
@@ -399,7 +426,7 @@
     var E = DP.E, on = E.lockWeek() !== null, v = draft[CAPK[who]], sp = FX.cap(t, 0).space;
     // three teams: whom the cap goes to
     var to = draft.w2 ? ' <select data-capto="' + who + '" aria-label="Who gets the cap space ' + esc(U.teamName(t)) + ' sends"' + (on ? '' : ' disabled') + '>' + teams3().filter(function (x) { return x !== t; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === capDest(who) ? ' selected' : '') + '>to ' + esc(U.teamAbbr(x)) + '</option>'; }).join('') + '</select>' : '';
-    return '<div class="fxtrcap"><label class="small"><span aria-hidden="true">💵</span> Cap space ' + esc(E.YEARS[0]) + ' <input type="number" min="0" step="0.25" inputmode="decimal" data-cap="' + who + '" value="' + (v > 0 ? v : '') + '" placeholder="0"' + (on ? '' : ' disabled') + ' aria-label="Cap space ' + esc(U.teamName(t)) + ' sends, this season, in $ millions"> $M</label>' + to +
+    return '<div class="fxtrcap"><label class="small"><span aria-hidden="true">💵</span> ' + esc(U.teamAbbr(t)) + ' sends cap space ' + esc(E.YEARS[0]) + ' <input type="number" min="0" step="0.25" inputmode="decimal" data-cap="' + who + '" value="' + (v > 0 ? v : '') + '" placeholder="0"' + (on ? '' : ' disabled') + ' aria-label="Cap space ' + esc(U.teamName(t)) + ' sends, this season, in $ millions"> $M</label>' + to +
       '<div class="faint small">' + (on ? 'This season only. ' + esc(U.teamAbbr(t)) + ' has ' + U.m(sp, 2) + ' of space now.' : 'Cap space can only be traded during the season.') + '</div></div>';
   }
   var CAPK = { give: 'capGive', get: 'capGet', t3: 'cap3' };
@@ -437,7 +464,7 @@
     var co = draft.counterOf ? FX.st().trades.filter(function (x) { return x.id === draft.counterOf; })[0] : null;
     if (co && (co.from !== w || !FX.tradeAwaits(co, me))) co = null;
     if (!co) draft.counterOf = null;
-    var ctrB = co ? '<div class="callout info small fxctrb" role="status">↩️ <b>Counter to ' + esc(U.teamName(w)) + '\'s offer</b> (' + esc(FX.ago(co.d)) + '). It starts as their offer: change what you like and send it back. Their offer then closes as countered. <button class="btn sm ghost" type="button" id="fxtr-ctrx">Start from scratch</button></div>' : '';
+    var ctrB = co ? '<div class="callout info small fxctrb" role="status" tabindex="-1">↩️ <b>Counter to ' + esc(U.teamName(w)) + '\'s offer</b> (' + esc(FX.ago(co.d)) + '). It starts as their offer: change what you like and send it back. Their offer then closes as countered. <button class="btn sm ghost" type="button" id="fxtr-ctrx" title="Drops the counter: their offer stays open in Offers">Start from scratch (not a counter)</button></div>' : '';
     var h = ctrB + '<div class="controls"><label>Trade with ' + '<select id="fxtr-with" aria-label="Trade partner">' + E.teams.filter(function (t) { return t !== me; }).map(function (t) { return '<option value="' + esc(t) + '"' + (t === w ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><label>Third team <select id="fxtr-with2" aria-label="Third team (optional)"><option value="">None</option>' + E.teams.filter(function (t) { return t !== me && t !== w; }).map(function (t) { return '<option value="' + esc(t) + '"' + (t === w2 ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label>' + '<button class="btn sm ghost" type="button" id="fxtr-clr"' + (busy() ? '' : ' hidden') + '>Clear all</button>' + '<span class="small muted">Numbers = dynasty value (HQ model); picks valued on the league\'s own draft curve.</span></div>';
     if (!w2) h += '<div class="grid g3 fxtrg"><div class="card"><h3>You give · ' + esc(U.teamName(me)) + '</h3>' + side(me, draft.give, 'give') + '</div><div class="card fxtrev"><h3>The deal</h3><div id="fxtr-ev"></div></div><div class="card"><h3>You get · ' + esc(U.teamName(w)) + '</h3>' + wants(w) + side(w, draft.get, 'get') + '</div></div>';
     else h += '<p class="small">🔺 <b>Three-team trade.</b> Tick what each team gives; under The deal, pick where each piece goes (yours go to ' + esc(U.teamAbbr(w)) + ' and theirs to you unless you change it). All three teams must say yes.</p>' +
@@ -445,7 +472,7 @@
       '<div class="card fxtrev" style="margin-top:14px"><h3>The deal</h3><div id="fxtr-ev"></div></div>';
     box.innerHTML = (pruned ? '<p class="small muted" role="status">' + pruned + ' item' + (pruned > 1 ? 's' : '') + ' unticked: already in an accepted deal or no longer on that roster.</p>' : '') + h;
     var cl = U.qs('#fxtr-clr', box); if (cl) cl.addEventListener('click', function () { draft = nd(draft.with); whatMsg = ''; DP.render(); var f = U.qs('#fxtr-with'); if (f) f.focus(); });
-    var cx = U.qs('#fxtr-ctrx', box); if (cx) cx.addEventListener('click', function () { draft = nd(draft.with); whatMsg = ''; DP.render(); });
+    var cx = U.qs('#fxtr-ctrx', box); if (cx) cx.addEventListener('click', function () { draft = nd(draft.with); whatMsg = ''; DP.render(); FX.toast('A new offer: their offer is still open in Offers'); setTimeout(function () { var wf = U.qs('#fxtr-with'); if (wf) wf.focus(); }, 0); });
     U.qs('#fxtr-with', box).addEventListener('change', function (e) { draft = nd(e.target.value); DP.go('app-trades', null, { with: e.target.value }); });
     U.qs('#fxtr-with2', box).addEventListener('change', function (e) { draft.w2 = e.target.value || null; draft.t3 = {}; draft.dest = {}; draft.capTo = {}; draft.cap3 = 0; build(box, me); var f = U.qs('#fxtr-with2', box); if (f) f.focus(); });
     U.qsa('input[data-k]', box).forEach(function (c) {
@@ -456,11 +483,23 @@
     U.qsa('input[data-cap]', box).forEach(function (c) {
       c.addEventListener('input', function () {
         var v = parseFloat(c.value), k = CAPK[c.dataset.cap];
+        if (v < 0) { c.value = ''; FX.toast('Cap space can\'t be negative: to get cap space, put the amount on the other team\'s side'); }
         draft[k] = v > 0 && isFinite(v) ? Math.round(v * 100) / 100 : 0;
         clearTimeout(capT); capT = setTimeout(function () { evalBox(box, me); }, 300);
       });
     });
     evalBox(box, me);
+  }
+  // two-team builder: buttons that fix a cap problem in one tap (send less cap space, or have the other side cover)
+  function capFixBtns(tr, me) {
+    if (tr.legs) return '';
+    var w = draft.with;
+    return FX.capFix(tr).map(function (f) {
+      var side = f.t === me ? 'capGive' : 'capGet', oth = f.t === me ? 'capGet' : 'capGive';
+      if (f.out > 0) return ' <button class="btn sm" type="button" data-capfix="' + side + '" data-v="' + f.max + '">' + (f.max > 0 ? (f.t === me ? 'Send ' : 'Ask for ') + U.m(f.max, 2) + ' instead' : (f.t === me ? 'Send' : 'Ask for') + ' no cap space') + '</button>';
+      if (!f.o) return '';
+      return ' <button class="btn sm" type="button" data-capfix="' + oth + '" data-add="1" data-v="' + f.amt + '">' + (f.o === me ? 'Send ' + esc(U.teamAbbr(w)) + ' ' + U.m(f.amt, 2) + ' of cap space' : 'Ask ' + esc(U.teamAbbr(w)) + ' for ' + U.m(f.amt, 2) + ' of cap space') + '</button>';
+    }).join('');
   }
   function evalBox(box, me) {
     var E = DP.E, ev = U.qs('#fxtr-ev', box), tr = draftTrade(me);
@@ -472,10 +511,14 @@
       b.addEventListener('click', function () {
         b.disabled = true; b.textContent = 'Looking…';
         setTimeout(function () {
-          var r = FX.whatItTakes(me, draft.with, tr.get.filter(function (k) { return !isCap(k); }), Object.keys(draft.give));
-          if (!r) { whatMsg = 'Nothing on your roster gets this done in up to three pieces' + (Object.keys(draft.give).length ? ' on top of what you ticked' : '') + ': ask for less, or add cap space.'; evalBox(box, me); var b2 = U.qs('#fxtr-what', ev); if (b2) b2.focus(); return; }
-          draft.give = {}; r.give.forEach(function (k) { draft.give[k] = 1; });
-          whatMsg = '✅ Filled in: ' + esc(r.give.map(label).join(', ')) + ' (' + U.fmt(r.v, 1) + ' dynasty value' + (FX.shared() ? '; the model\'s guess, their manager decides' : '') + ').';
+          // what you ask for and what you already put in, cap space included
+          var r = FX.whatItTakes(me, draft.with, tr.get, tr.give), sh2 = FX.shared(), ab2 = U.teamAbbr(draft.with);
+          var again = function () { evalBox(box, me); var b2 = U.qs('#fxtr-what', ev); if (b2) b2.focus(); };
+          if (!r) { whatMsg = 'Nothing on your roster gets this done in up to three more pieces' + (tr.give.length ? ' on top of what you ticked' : '') + ': ask for less, or add cap space.'; again(); return; }
+          if (r.ok) { whatMsg = '✅ Nothing to add: ' + (sh2 ? 'the model already reads this as a yes (their manager decides).' : esc(ab2) + '\'s AI manager would already say yes to this.'); again(); return; }
+          var added = r.give.filter(function (k) { return tr.give.indexOf(k) < 0; }), sideV = r.give.reduce(function (x, k) { var a = asset(k); return x + (a ? E.assetValue(a) : 0); }, 0);
+          r.give.forEach(function (k) { if (!isCap(k)) draft.give[k] = 1; });
+          whatMsg = '✅ Added ' + esc(added.map(label).join(', ')) + ' (' + U.fmt(r.v, 1) + ' dynasty value; your side now ' + U.fmt(sideV, 1) + '). ' + (sh2 ? 'The model reads it as a yes; their manager decides.' : esc(ab2) + '\'s AI manager would say yes.');
           evalBox.focusWhat = true; build(box, me);
         }, 20);
       });
@@ -497,15 +540,21 @@
       var ai = aiAnswer(tr), odds = ai.a === 'accept' ? 'Likely yes' : ai.a === 'counter' ? 'Close: expect a counter' : 'Likely no';
       // three teams: where each piece goes, and each other team's read
       var route = tr.legs ? '<div class="fxroute"><b class="small">Where each piece goes</b><ul class="list-plain small">' + tr.legs.filter(function (l) { return !isCap(l.k); }).map(function (l) {
-        return '<li><span>' + esc(label(l.k)) + ' <span class="faint">(' + esc(U.teamAbbr(l.f)) + ')</span></span><span class="grow"></span><select data-dest="' + esc(l.k) + '" aria-label="Where ' + esc(label(l.k)) + ' goes">' + tr.teams.filter(function (x) { return x !== l.f; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === l.t ? ' selected' : '') + '>to ' + esc(U.teamAbbr(x)) + '</option>'; }).join('') + '</select></li>';
+        return '<li><span>' + esc(label(l.k)) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span></span><span class="grow"></span><select data-dest="' + esc(l.k) + '" aria-label="Where ' + esc(label(l.k)) + ' goes">' + tr.teams.filter(function (x) { return x !== l.f; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === l.t ? ' selected' : '') + '>to ' + esc(U.teamAbbr(x)) + '</option>'; }).join('') + '</select></li>';
       }).join('') + '</ul></div>' : '';
-      var read = ai.blocked ? '' : !tr.legs ? '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read' + (FX.shared() ? ' (the model\'s guess; their manager decides)' : '') + ':</b> ' + odds + (ai.a === 'decline' && ai.why ? ': ' + esc(ai.why) : '') + readWhy(ai) + '</p>'
-        : '<p class="small"><b>Their reads' + (FX.shared() ? ' (the model\'s guess; their managers decide)' : '') + ':</b> ' + tr.teams.filter(function (t) { return t !== me; }).map(function (t) { var x = aiAnswer(tr, t); return esc(U.teamAbbr(t)) + ' ' + (x.a === 'accept' ? 'likely yes' : 'likely no' + (x.why ? ': ' + esc(x.why.replace(/\.$/, '')) : '')); }).join(' · ') + '. All of them must say yes.</p>';
+      var read = ai.blocked ? '' : !tr.legs ? '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read' + (FX.shared() ? ' (the model\'s guess; their manager decides)' : '') + ':</b> ' + odds + (ai.a === 'decline' && ai.why ? ': ' + esc(lcf(ai.why)) : '.') + readWhy(ai) + '</p>'
+        : '<div class="small"><b>Their reads' + (FX.shared() ? ' (the model\'s guess; their managers decide)' : '') + '.</b> All of them must say yes.<ul class="list-plain fxreads">' + tr.teams.filter(function (t) { return t !== me; }).map(function (t) { var x = aiAnswer(tr, t); return '<li><b>' + esc(U.teamAbbr(t)) + '</b>: ' + (x.a === 'accept' ? 'likely yes.' : 'likely no' + (x.why ? '. ' + esc(x.why) : '.')) + '</li>'; }).join('') + '</ul></div>';
       // a blocked trade has no "read": the red box below says why it can't be sent
       ev.innerHTML = what + route + (tr.legs ? '<div class="grid g3">' + FX.parties(tr).map(team).join('') + '</div>' : team(me) + team(draft.with)) + read +
         (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(FX.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>'
-          : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small">This trade can\'t go through: ' + esc(blk) + '.</div>' : '<label class="fxtrmsgin small">Message to ' + esc(FX.partyNames(tr, me, 1)) + ' (optional)<textarea id="fxtr-msg" rows="2" maxlength="200" placeholder="e.g. Open to swapping the pick for a prospect">' + esc(draft.msg || '') + '</textarea></label><button class="btn primary" type="button" id="fxtr-send">' + (draft.counterOf ? 'Send counter' : 'Send offer') + '</button>'; })());
+          : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small" tabindex="-1" id="fxtr-blk">This trade can\'t go through: ' + esc(blk) + '.' + capFixBtns(tr, me) + '</div>' : '<label class="fxtrmsgin small">Message to ' + esc(FX.partyNames(tr, me, 1)) + ' (optional)<textarea id="fxtr-msg" rows="2" maxlength="200" placeholder="e.g. Open to swapping the pick for a prospect">' + esc(draft.msg || '') + '</textarea></label><button class="btn primary" type="button" id="fxtr-send">' + (draft.counterOf ? 'Send counter' : 'Send offer') + '</button>'; })());
       wireWhat();
+      U.qsa('[data-capfix]', ev).forEach(function (b) { b.addEventListener('click', function () {
+        var k = b.dataset.capfix, v = +b.dataset.v;
+        draft[k] = b.dataset.add ? Math.round(((draft[k] || 0) + v) * 100) / 100 : v;
+        evalBox.focusSend = true; build(box, me);
+      }); });
+      if (evalBox.focusSend) { evalBox.focusSend = false; var fsb = U.qs('#fxtr-send', ev) || U.qs('#fxtr-blk', ev); if (fsb) fsb.focus(); }
       if (evalBox.focusWhat) { evalBox.focusWhat = false; var fw = U.qs('#fxtr-what', ev); if (fw) fw.focus(); }
       U.qsa('select[data-dest]', ev).forEach(function (c) { c.addEventListener('change', function () { draft.dest[c.dataset.dest] = c.value; evalBox.focusK = c.dataset.dest; evalBox(box, me); }); });
       if (focusK) { var fs = U.qsa('select[data-dest]', ev).filter(function (c) { return c.dataset.dest === focusK; })[0]; if (fs) fs.focus(); }
@@ -528,7 +577,7 @@
           var r2 = FX.answer(t);
           // the answer shows here; a deal that went through (or into review) clears the board, a no keeps your picks
           // ticked so you can change the offer and send it again
-          var msg = r2.a === 'accept' ? (t.status === 'review' ? '✅ ' + who + ' accepted. The deal now waits on ' + (s0().set.tradeReview === 'vote' ? 'the league vote' : 'commissioner review') + ' (' + s0().set.reviewHours + ' h); you can withdraw it under Offers until then.' : '✅ ' + who + ' accepted: the trade is done.')
+          var msg = r2.a === 'accept' ? (t.status === 'review' ? '✅ ' + who + ' accepted. The deal now waits on ' + (s0().set.tradeReview === 'vote' ? 'the league vote' : 'commissioner review') + ' (' + s0().set.reviewHours + ' h); until then you can back out under Offers.' : '✅ ' + who + ' accepted: the trade is done.')
             : r2.a === 'counter' ? '↩️ ' + who + ' countered: “' + r2.why + '” Their counter is in Offers.' : '❌ ' + (r2.who ? U.teamName(r2.who) + ' said no' : who + ' declined') + ': “' + (r2.who ? r2.why.replace(/^[^:]+: /, '') : r2.why) + '” Your offer is still ticked below: change it and send again.';
           if (r2.expired) msg += ' ' + r2.expired + ' other open offer' + (r2.expired > 1 ? 's' : '') + ' with the same players or picks closed.';
           FX._trMsg = { cls: r2.a === 'accept' ? 'good' : r2.a === 'counter' ? 'warn' : 'bad', t: msg, tab: r2.a === 'counter' ? 'inbox' : t.status === 'review' ? 'inbox' : 'hist' };
@@ -541,7 +590,7 @@
   }
   function tradeCard(tr, me) {
     var E = DP.E, P = FX.parties(tr), waitT = P.filter(function (t) { return FX.tradeAwaits(tr, t); }), yes = P.filter(function (t) { return t !== tr.from && (tr.acc || {})[t]; });
-    var st = { pending: ['info', FX.tradeAwaits(tr, me) ? 'Waiting for your answer' : 'Waiting for ' + waitT.map(U.teamAbbr).join(' and ') + '\'s answer' + (yes.length ? ' (' + yes.map(U.teamAbbr).join(', ') + ' said yes)' : '')], countered: ['warn', 'Countered'], declined: ['bad', 'Declined'], review: ['warn', 'Accepted · ' + (FX.st().set.tradeReview === 'vote' ? 'league vote' : 'commissioner review')], done: ['good', 'Completed'], withdrawn: ['', 'Withdrawn'], vetoed: ['bad', 'Vetoed'], failed: ['bad', 'Could not go through'], expired: ['', 'Closed: in another deal'], reversed: ['bad', 'Reversed by the commissioner'] }[tr.status] || ['', tr.status];
+    var st = { pending: ['info', FX.tradeAwaits(tr, me) ? 'Waiting for your answer' : 'Waiting for ' + waitT.map(U.teamAbbr).join(' and ') + '\'s answer' + (yes.length ? ' (' + yes.map(U.teamAbbr).join(', ') + ' said yes)' : '')], countered: ['warn', 'Countered'], declined: ['bad', 'Declined'], review: ['warn', 'Accepted · ' + (FX.st().set.tradeReview === 'vote' ? 'league vote' : 'commissioner review')], done: ['good', 'Completed'], withdrawn: ['', 'Withdrawn'], vetoed: ['bad', 'Vetoed'], failed: ['bad', 'Could not go through'], expired: ['', /^No answer/.test(tr.reply || '') ? 'Expired: no answer in time' : 'Closed: in another deal'], reversed: ['bad', 'Reversed by the commissioner'] }[tr.status] || ['', tr.status];
     var one = function (k) { var a = asset(k); return a && a.kind === 'player' ? ui.pos(a.p) + ' ' + ui.plink(a.p) + ' <span class="faint">' + esc(FX.k(a.p).ct) + ' ' + (FX.k(a.p).ct === 'MNR' ? '$0' : U.m(FX.sal(a.p), 1)) + '</span>' : (a && a.kind === 'cap' ? '💵 ' : '🎟️ ') + esc(label(k)); };
     var list = function (ks) { return ks.map(one).join('<br>'); };
     var acts = '';
@@ -552,9 +601,10 @@
       var mv0 = (tr.votes || {})[me], tv = FX.tradeVotes(tr);
       acts += '<span class="small">🗳️ Your vote' + (mv0 ? ': <b>' + (mv0 === 'veto' ? 'veto' : 'let it through') + '</b>' : '') + ' </span><button class="btn sm' + (mv0 === 'ok' ? ' primary' : '') + '" type="button" data-vote="ok" data-tid="' + tr.id + '" aria-pressed="' + (mv0 === 'ok') + '">✅ Let it through</button> <button class="btn sm' + (mv0 === 'veto' ? ' primary' : '') + '" type="button" data-vote="veto" data-tid="' + tr.id + '" aria-pressed="' + (mv0 === 'veto') + '">❌ Veto</button> <span class="small faint">' + tv.veto.length + ' of ' + tv.voters.length + ' to veto so far (a majority vetoes)</span>';
     }
-    return '<div class="card fxtrc"><div class="small muted">' + esc(FX.ago(tr.d)) + ' · <span class="badge ' + st[0] + '">' + st[1] + '</span>' + (tr.counterOf && !tr.note && tr.status === 'pending' ? ' · ↩️ a counter to ' + (tr.to === me ? 'your offer' : esc(U.teamAbbr(tr.to)) + '\'s offer') : '') + (tr.note && tr.status === 'pending' ? ' · ' + esc(tr.note) : tr.reply && tr.status !== 'done' ? ' · “' + esc(tr.reply) + '”' : '') + '</div>' +
+    var set = FX.st().set, oh = +set.offerHours || 0, expT = tr.status === 'pending' && oh > 0 && set.autoRun !== false ? ' · <span class="nowrap">expires in ' + FX.until(new Date(Date.parse(tr.d) + oh * 3600e3)) + '</span>' : '';
+    return '<div class="card fxtrc"><div class="small muted">' + esc(FX.ago(tr.d)) + ' · <span class="badge ' + st[0] + '">' + st[1] + '</span>' + expT + (tr.counterOf && !tr.note && tr.status === 'pending' ? ' · ↩️ a counter to ' + (tr.to === me ? 'your offer' : esc(U.teamAbbr(tr.to)) + '\'s offer') : '') + (tr.note && tr.status === 'pending' ? ' · ' + esc(tr.note) : tr.reply && tr.status !== 'done' ? ' · ' + (tr.status === 'expired' ? esc(tr.reply) : '“' + esc(tr.reply) + '”') : '') + '</div>' +
       (tr.msg ? '<div class="small fxtrmsg">💬 ' + esc(U.teamAbbr(tr.from)) + ': “' + esc(tr.msg) + '”</div>' : '') +
-      (tr.legs ? '<div class="grid g3">' + P.map(function (t) { return '<div><b>' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamName(t)) + ' gets</b><div class="small">' + gets(tr, t).map(function (l) { return one(l.k) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span>'; }).join('<br>') + '</div></div>'; }).join('') + '</div>'
+      (tr.legs ? '<div class="grid g3">' + P.map(function (t) { return '<div><b>' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamName(t)) + ' gets</b><div class="small">' + (gets(tr, t).map(function (l) { return one(l.k) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span>'; }).join('<br>') || '<span class="faint">nothing</span>') + '</div></div>'; }).join('') + '</div>'
         : '<div class="grid g2"><div><b>' + U.teamBadge(tr.from, 'sm') + ' ' + esc(U.teamName(tr.from)) + ' gives</b><div class="small">' + list(tr.give) + '</div></div><div><b>' + U.teamBadge(tr.to, 'sm') + ' ' + esc(U.teamName(tr.to)) + ' gives</b><div class="small">' + list(tr.get) + '</div></div></div>') + (tr.status === 'pending' || tr.status === 'review' ? FX.tradeLine(tr) : '') + (acts ? '<div class="controls" style="margin:8px 0 0">' + acts + '</div>' : '') + '</div>';
   }
   function wireCards(box, me) {
@@ -569,7 +619,7 @@
       }
       if (b.dataset.ctr) {
         var tc = find(b.dataset.ctr); if (!tc || !FX.tradeAwaits(tc, me) || tc.legs) return;
-        draft = counterDraft(tc); whatMsg = '';
+        draft = counterDraft(tc); whatMsg = ''; FX._ctrFocus = true;
         DP.go('app-trades', null, { with: tc.from }); window.scrollTo(0, 0); return;
       }
       var tr = b.dataset.acc ? find(b.dataset.acc) : b.dataset.dec ? find(b.dataset.dec) : b.dataset.wd ? find(b.dataset.wd) : null; if (!tr) return;
@@ -594,7 +644,7 @@
       '<li><span>Cap space ' + DP.E.YEARS[0] + '</span><span class="grow"></span>' + U.m(c0.space, 2) + ' → <b class="' + (a.c0.space < 0 ? 'bad' : '') + '">' + U.m(a.c0.space, 2) + '</b></li>' +
       '<li><span>Cap space ' + DP.E.YEARS[1] + '</span><span class="grow"></span>' + U.m(FX.cap(me, 1).space, 1) + ' → <b class="' + (a.c1.space < 0 ? 'bad' : '') + '">' + U.m(a.c1.space, 1) + '</b></li>' +
       '<li><span>Active roster</span><span class="grow"></span>' + FX.nonMinors(me) + ' → <b class="' + (a.n > set.rosterMax ? 'warn' : '') + '">' + a.n + '</b> / ' + set.rosterMax + '</li></ul>' +
-      (set.tradeReview !== 'none' ? '<p class="small muted">After you accept, the deal waits ' + set.reviewHours + ' h for ' + (set.tradeReview === 'vote' ? 'the league vote' : 'the commissioner') + '; either team can back out until then. Other open offers with these players or picks close.</p>' : '<p class="small muted">The trade goes through at once. Other open offers with these players or picks close.</p>') +
+      (set.tradeReview !== 'none' ? '<p class="small muted">After you accept, the deal waits ' + set.reviewHours + ' h for ' + (set.tradeReview === 'vote' ? 'the league vote' : 'the commissioner') + '; ' + (tr.legs ? 'any team in the deal' : 'either team') + ' can back out until then. Other open offers with these players or picks close.</p>' : '<p class="small muted">The trade goes through at once. Other open offers with these players or picks close.</p>') +
       '<div class="controls"><button class="btn primary" type="button" id="fxacc-go">Accept</button><button class="btn" type="button" id="fxacc-no">Not yet</button></div>');
     U.qs('#fxacc-no', body).addEventListener('click', function () { ui.closeModal(); });
     U.qs('#fxacc-go', body).addEventListener('click', function () {
@@ -613,7 +663,8 @@
   }
   function inbox(box, me) {
     var s = FX.st(), inc = s.trades.filter(function (x) { return FX.tradeAwaits(x, me); }), out = s.trades.filter(function (x) { return (x.status === 'pending' || x.status === 'review') && FX.tradeIn(x, me) && !FX.tradeAwaits(x, me); }), rev = [];
-    box.innerHTML = '<h2 class="small">Offers to you</h2>' + (inc.map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">None. Put players on the trading block to hear from the league.</p>') +
+    var oh = +s.set.offerHours || 0;
+    box.innerHTML = (oh > 0 && s.set.autoRun !== false ? '<p class="small muted">Offers stay open ' + oh + ' hours; one nobody answers by then expires.</p>' : '') + '<h2 class="small">Offers to you</h2>' + (inc.map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">None. Put players on the trading block to hear from the league.</p>') +
       '<h2 class="small" style="margin-top:14px">Your offers and deals in review</h2>' + (out.concat(rev).map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">None.</p>') +
       (FX.shared() && s.set.tradeReview === 'vote' ? '<h2 class="small" style="margin-top:14px">🗳️ League vote: other teams\' deals</h2>' + (s.trades.filter(function (x) { return x.status === 'review' && !FX.tradeIn(x, me); }).map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">No deals waiting for a vote.</p>') : '');
     wireCards(box, me);
@@ -631,7 +682,7 @@
       var v = bn.value.trim().slice(0, 120); s.bnote = s.bnote || {};
       if (v === (s.bnote[me] || '')) return;
       if (v) s.bnote[me] = v; else delete s.bnote[me];
-      FX.save(); FX.toast(v ? 'Saved: the league sees what you\'re looking for' : 'Note cleared');
+      FX.save(); FX.toast(v ? (FX.shared() ? 'Saved: the league sees what you\'re looking for' : 'Saved: it shows with your trading block') : 'Note cleared');
     });
     U.qsa('[data-blk]', box).forEach(function (c) { c.addEventListener('change', function () { if (c.checked) s.block[c.dataset.blk] = 1; else delete s.block[c.dataset.blk]; c.closest('label').classList.toggle('on', c.checked); FX.save(); }); });
     U.qsa('[data-shop]', box).forEach(function (b) {

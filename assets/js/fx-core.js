@@ -484,7 +484,9 @@
   // vote, and an offer nobody answered expires. In a real version the league server would run this; here whichever
   // app is open runs it (on every app page and once a minute), and in a shared league a second app trying the same
   // thing finds it done. Returns what it did.
-  FX.runDue = function () {
+  // when waiver claims settle, in words (the league clock settles them at the end of each player's waiver period)
+  FX.wvWhen = function () { return FX.st().set.autoRun === false ? 'at the next waiver run' : 'when his waiver period ends'; };
+  FX.runDue = function (fromTimer) {
     var s = FX.st(), set = s.set, out = [];
     if (set.autoRun === false || FX._dueBusy || !FX.execTrade) return out;
     if (FX.shared() && !(FX.net && FX.net.team)) return out;
@@ -513,7 +515,7 @@
       });
       var oh = +set.offerHours || 0;
       if (oh > 0) s.trades.filter(function (tr) { return tr.status === 'pending' && t0 - Date.parse(tr.d) > oh * 3600e3; }).forEach(function (tr) {
-        tr.status = 'expired'; tr.reply = 'No answer within ' + oh + ' h'; out.push('an offer from ' + U.teamAbbr(tr.from) + ' expired');
+        tr.status = 'expired'; tr.reply = 'No answer within ' + oh + ' h'; out.push('an offer from ' + U.teamAbbr(tr.from) + ' to ' + U.teamAbbr(tr.to) + ' expired (no answer in ' + oh + ' h)');
       });
       if (out.length) FX.save();
       // now and then an AI team makes you an offer (sandbox): told with its own toast, a moment after the page draws
@@ -524,12 +526,14 @@
         setTimeout(function () { FX.toast('📬 ' + U.teamName(kn.from) + ' sent you an offer for ' + (kp ? kp.n : 'one of your players'), 'View', function () { DP.go('app-trades', null, { tab: 'inbox' }); }); }, 500);
       }
     } finally { FX._dueBusy = false; FX._quiet = q0; }
+    // opening a page ran the clock: say what happened (the once-a-minute timer says it itself)
+    if (!fromTimer && out.length) setTimeout(function () { FX.toast('🕐 ' + out[0].charAt(0).toUpperCase() + out[0].slice(1) + (out.length > 1 ? ' (+' + (out.length - 1) + ' more)' : '')); }, 400);
     return out;
   };
   // once a minute while an app page is open (a review window or waiver period can end while someone is looking)
   setInterval(function () {
     if (!/^#\/app/.test(location.hash) || !DP.E || document.hidden) return;
-    var did = []; try { did = FX.runDue(); } catch (e) { console.error(e); }
+    var did = []; try { did = FX.runDue(true); } catch (e) { console.error(e); }
     if (did.length) { FX.toast('🕐 ' + did[0].charAt(0).toUpperCase() + did[0].slice(1) + (did.length > 1 ? ' (+' + (did.length - 1) + ' more)' : '')); FX.rerender(); }
     else if (did.knock) FX.rerender();
   }, 60000);

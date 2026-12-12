@@ -1175,7 +1175,11 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(await run(() => !document.querySelector('#fxtr-clr').hidden), 'trade builder: Clear all shows once something is ticked');
     await page.click('#fxtr-what'); await page.waitForTimeout(2500);
     const wt = await run(() => ({ n: document.querySelectorAll('input[data-side=give]:checked').length, ev: document.querySelector('#fxtr-ev').textContent, f: document.activeElement && document.activeElement.id }));
-    ok(wt.n >= 1 && /Filled in/.test(wt.ev) && /Likely yes/.test(wt.ev) && !!(await page.$('#fxtr-send')) && wt.f === 'fxtr-what', 'What would it take: fills your side with a package their AI says yes to, ready to send (' + wt.n + ' pieces)');
+    ok(wt.n >= 1 && /Added /.test(wt.ev) && /Likely yes/.test(wt.ev) && !!(await page.$('#fxtr-send')) && wt.f === 'fxtr-what', 'What would it take: fills your side with a package their AI says yes to, ready to send (' + wt.n + ' pieces)');
+    // pressed again on a deal they already take: nothing more goes in (usability test 5: it added a needless piece)
+    await page.click('#fxtr-what'); await page.waitForTimeout(2000);
+    const wt2 = await run(() => ({ n: document.querySelectorAll('input[data-side=give]:checked').length, ev: document.querySelector('#fxtr-ev').textContent }));
+    ok(wt2.n === wt.n && /Nothing to add/.test(wt2.ev), 'What would it take: a second press on a deal they already take adds nothing (' + wt2.n + ' pieces)');
     await run(() => DP.FX.reset());
   }
   // ---- counter-offers start from the offer, flipped; sending one closes the offer as countered
@@ -1201,6 +1205,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await page.click('#fxtr-ctrx'); await page.waitForTimeout(800);
     const c3 = await run((T) => ({ n: document.querySelectorAll('input[data-k]:checked').length, ban: !!document.querySelector('.fxctrb'), o: DP.FX.st().trades.find((x) => x.id === T.id2).status }), T);
     ok(c3.n === 0 && !c3.ban && c3.o === 'pending', 'counter: Start from scratch empties the builder and leaves their offer open');
+    ok(await run(() => document.activeElement && document.activeElement.id === 'fxtr-with'), 'counter: after Start from scratch the keyboard is on the team picker');
     // "Make an offer" (?get=) ticks the player on an offer already being built with that team, and an untick sticks
     await page.evaluate((T) => { location.hash = '#/app-trades?with=' + T.b + '&get=' + T.free; }, T); await page.waitForTimeout(1000);
     const g1 = await run((T) => ({ h: location.hash, on: !!document.querySelector('input[data-k="p:' + T.free + '"]:checked') }), T);
@@ -1256,6 +1261,85 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(kn.third === null && kn.off === null, 'AI offers: none while two are unanswered, none with the setting off');
     await page.evaluate(() => { location.hash = '#/app-commish'; }); await page.waitForTimeout(900);
     ok(!!(await page.$('#cm-aitr')), 'AI offers: the commissioner settings have the switch (sandbox)');
+  }
+  // ---- fifth usability test (2026-12-12, trades): each of these was a finding
+  {
+    const u5 = await run(() => {
+      const FX = DP.FX, E = DP.E, o = {}, me = 'ROO'; FX.reset(); const S = FX.st(); S.set.deadline = false; S.set.tradeReview = 'none';
+      const [b, c] = E.teams.filter((t) => t !== me), mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR').sort((x, y) => (x.DV || 0) - (y.DV || 0));
+      // an AI counter asks for a piece that makes its own rule say yes
+      const mine = FX.roster(me).filter((p) => FX.slot(p) !== 'IR').sort((x, y) => (x.DV || 0) - (y.DV || 0));
+      o.ctr = 0; o.ctrBad = [];
+      E.teams.filter((t) => t !== me).forEach((t) => {
+        const th = FX.roster(t).filter((p) => FX.slot(p) !== 'IR').sort((x, y) => (y.DV || 0) - (x.DV || 0));
+        for (let i = 0; i < 6; i++) {
+          const q = th[3 + i * 3], g = mine[Math.floor(mine.length * (0.3 + 0.1 * i))]; if (!q || !g) continue;
+          const tr = { from: me, to: t, give: ['p:' + g.id], get: ['p:' + q.id] }; if (FX.tradeBlock(tr)) continue;
+          const a = FX.aiRead(tr, t); if (a.a !== 'counter') continue;
+          o.ctr++; const a2 = FX.aiRead({ from: me, to: t, give: tr.give.concat([a.add]), get: tr.get }, t);
+          if (a2.a !== 'accept') o.ctrBad.push(FX.assetLabel(a.add) + ': ' + a2.a);
+        }
+      });
+      // sending more cap space than you have: the reason says how much you can send
+      const sp = FX.cap(me).space, p0 = mn(b)[0];
+      const big = { from: me, to: b, give: [FX.capKey(Math.round(sp + 6))], get: ['p:' + p0.id] };
+      o.blk = FX.tradeBlock(big); o.fix = FX.capFix(big)[0]; o.sp = sp;
+      // "What would it take?" counts cap space you already put in
+      const r1 = FX.whatItTakes(me, b, ['p:' + mn(b)[3].id], [FX.capKey(0.5)]);
+      o.wcap = !!r1 && r1.give.indexOf('c:0.5') >= 0;
+      o.wok = !!r1 && (FX.whatItTakes(me, b, ['p:' + mn(b)[3].id], r1.give) || {}).ok === 1;
+      // offers that run out of time: labelled as expired, both sides told
+      const t1 = FX.send({ from: c, to: me, give: ['p:' + mn(c)[1].id], get: ['p:' + mn(me)[1].id] });
+      const t2 = FX.send({ from: me, to: c, give: ['p:' + mn(me)[2].id], get: ['p:' + mn(c)[2].id] });
+      t1.d = t2.d = new Date(Date.now() - 73 * 3600e3).toISOString();
+      const t3 = FX.send({ from: c, to: me, give: ['p:' + mn(c)[3].id], get: ['p:' + mn(me)[3].id] });
+      o.run = FX.runDue(true).join('|');
+      o.s = [t1.status, t2.status, t3.status, t1.reply];
+      const ns = FX.notes(me); o.nTo = ns.some((n) => n.k === 'tx:' + t1.id && /expired before you answered/.test(n.t)); o.nFrom = ns.some((n) => n.k.indexOf('tr:' + t2.id) === 0 && /didn't answer your offer in time/.test(n.t));
+      o.b = b; o.c = c; o.p0 = p0.id; o.t3 = t3.id;
+      FX.save(); return o;
+    });
+    ok(u5.ctr >= 1 && u5.ctrBad.length === 0, 'AI counters: adding the piece the AI asks for makes its own answer a yes (' + u5.ctr + ' counters' + (u5.ctrBad.length ? '; ' + u5.ctrBad.join(', ') : '') + ')');
+    ok(/can send at most/.test(u5.blk) && !/could send/.test(u5.blk) && u5.fix && Math.abs(u5.fix.max - Math.floor(u5.sp * 100 + 1e-6) / 100) < 0.011, 'cap trade: sending more cap than you have says how much you can send, not that the partner should cover (' + u5.blk + ')');
+    ok(u5.wcap && u5.wok, 'What would it take: counts the cap space already in the deal, and says nothing needs adding once they would say yes');
+    ok(u5.s[0] === 'expired' && u5.s[1] === 'expired' && u5.s[2] === 'pending' && /^No answer/.test(u5.s[3]) && /expired \(no answer in 72 h\)/.test(u5.run), 'clock: offers unanswered for 72 h expire, newer ones stay open (' + u5.run + ')');
+    ok(u5.nTo && u5.nFrom, 'notifications: an expired offer is told to both sides');
+    await page.evaluate(() => { location.hash = '#/app-trades?tab=hist'; }); await page.waitForTimeout(900);
+    const hx = await page.$eval('#fxtr', (e) => e.textContent);
+    ok(/Expired: no answer in time/.test(hx) && !/“No answer/.test(hx), 'trade history: an expired offer says so (not "in another deal")');
+    await page.evaluate(() => { location.hash = '#/app-trades?tab=inbox'; }); await page.waitForTimeout(900);
+    const ix = await page.$eval('#fxtr', (e) => e.textContent);
+    ok(/expires in \d/.test(ix) && /Offers stay open 72 hours/.test(ix), 'Offers: an open offer shows when it expires (' + (ix.match(/expires in [^·]+/) || [''])[0].trim() + ')');
+    // the builder: cap over your space gets a one-tap fix; a negative amount clears
+    await page.evaluate((b) => { location.hash = '#/app-trades?with=' + b; }, u5.b); await page.waitForTimeout(1200);
+    const clr = await page.$('#fxtr-clr:not([hidden])'); if (clr) { await clr.click(); await page.waitForTimeout(600); }
+    await page.click('input[data-k="p:' + u5.p0 + '"]', { force: true });
+    await page.fill('input[data-cap="give"]', '-5'); await page.waitForTimeout(700);
+    ok(await run(() => document.querySelector('input[data-cap="give"]').value === '' && !/sends \$/.test(document.querySelector('#fxtr-ev').textContent)), 'trade builder: a negative cap amount is cleared, not read as 0');
+    ok(/ROO|KK/.test(await page.$eval('input[data-cap="give"]', (e) => e.closest('label').textContent)) && /sends cap space/.test(await page.$eval('input[data-cap="give"]', (e) => e.closest('label').textContent)), 'trade builder: the cap box says which team sends it');
+    await page.fill('input[data-cap="give"]', String(Math.round(u5.sp + 6))); await page.waitForTimeout(900);
+    const fixB = await page.$('[data-capfix]');
+    ok(!!fixB && /^Send \$[\d.]+M instead$/.test(await fixB.textContent()), 'trade builder: over the cap with your own cap space, a button sends what you can (' + (fixB ? await fixB.textContent() : 'none') + ')');
+    if (fixB) { await fixB.click(); await page.waitForTimeout(1000); }
+    const af = await run(() => ({ v: document.querySelector('input[data-cap="give"]').value, f: document.activeElement && document.activeElement.id, blk: !!document.querySelector('#fxtr-blk') }));
+    ok(fixB && Math.abs(+af.v - Math.floor(u5.sp * 100 + 1e-6) / 100) < 0.011 && (af.f === 'fxtr-send' || af.f === 'fxtr-blk'), 'trade builder: the fix fills in the amount and moves the keyboard to Send (' + JSON.stringify(af) + ')');
+    // focus after sending: on the answer at the top
+    const clr2 = await page.$('#fxtr-clr:not([hidden])'); if (clr2) { await clr2.click(); await page.waitForTimeout(600); }
+    const ids = await run((b) => { const FX = DP.FX, mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR').sort((x, y) => (x.DV || 0) - (y.DV || 0)); return { me: mn('ROO')[6].id, them: mn(b)[6].id }; }, u5.b);
+    await page.click('input[data-k="p:' + ids.me + '"]', { force: true }); await page.click('input[data-k="p:' + ids.them + '"]', { force: true }); await page.waitForTimeout(700);
+    const sb = await page.$('#fxtr-send');
+    if (sb) { await sb.click(); await page.waitForTimeout(2500); }
+    ok(sb && await run(() => document.activeElement && document.activeElement.id === 'fxtr-flash'), 'trade builder: after Send offer the keyboard lands on the answer');
+    // Make a counter puts the keyboard on the counter banner
+    const cid = await run(() => { const FX = DP.FX, b = DP.E.teams.filter((t) => t !== 'ROO')[2], mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR').sort((x, y) => (x.DV || 0) - (y.DV || 0)); return FX.send({ from: b, to: 'ROO', give: ['p:' + mn(b)[7].id], get: ['p:' + mn('ROO')[7].id] }).id; });
+    await page.evaluate(() => { location.hash = '#/app-trades?tab=inbox'; }); await page.waitForTimeout(900);
+    await page.click('[data-ctr="' + cid + '"]'); await page.waitForTimeout(1300);
+    ok(await run(() => document.activeElement && document.activeElement.classList.contains('fxctrb')), 'counter: Make a counter puts the keyboard on the counter banner');
+    // rulebook wording
+    await page.evaluate(() => { location.hash = '#/app-rules'; }); await page.waitForTimeout(900);
+    const rb = await page.$eval('#main', (e) => e.textContent);
+    ok(/Any team in the deal can back out/.test(rb) && /Waivers run by/.test(rb) && !/hours: claims/.test(rb), 'rulebook: trade and waiver lines read cleanly');
+    await run(() => DP.FX.reset());
   }
   // ---- fourth usability test (2026-12-12): a new manager, season end to new season, keyboard only
   {
@@ -1344,7 +1428,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
   // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
   const wide = () => pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  for (const [route, btn] of [['app-auction', '#au-start'], ['app-draft', '#dr-start'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null], ['app-sched?f=div&d=2', null], ['app-cmtools', null], ['app-cmtools?p=' + encodeURIComponent(cm.id), null], ['app-players?v=s-wk', null], ['app-net', null]]) {
+  for (const [route, btn] of [['app-auction', '#au-start'], ['app-draft', '#dr-start'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null], ['app-sched?f=div&d=2', null], ['app-cmtools', null], ['app-cmtools?p=' + encodeURIComponent(cm.id), null], ['app-players?v=s-wk', null], ['app-net', null], ['app-commish', null]]) {
     await pp.goto(URL.replace(/#\/app$/, '#/' + route)); await pp.waitForTimeout(1800);
     if (btn) { const b = await pp.$(btn); if (b) { await b.tap(); await pp.waitForTimeout(2500); } }
     const w = await wide();

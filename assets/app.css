@@ -1062,7 +1062,8 @@ table.fxboard td.otc .fxbd-t { color: var(--ink); }
 .fxbig .fxclock.big { font-size: 3rem; }
 .fxbig table.fxboard td { font-size: .85rem; height: 64px; }
 .fxsets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
-.fxset { display: grid; gap: 4px; }
+.fxset { display: grid; gap: 4px; min-width: 0; }
+.fxset input, .fxset select { min-width: 0; max-width: 100%; }
 .fxset label { font-size: .85rem; color: var(--muted); }
 .fxset input, .fxset select { padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--card2); }
 .fxrules li { margin-bottom: 4px; }
@@ -1367,3 +1368,5 @@ table.fxros .avtag { display: inline-block; margin-left: 5px; padding: 0 4px; bo
 @media (max-width: 640px) { body.fxapp table.t td a:not(.btn), body.fxapp .list-plain a:not(.btn) { padding: 5px 0; } }
 /* the played-out season's Playoffs column: its labels wrap on a phone instead of running off the table */
 @media (max-width: 640px) { td.fxs-po, td.fxs-po * { white-space: normal; } td.fxs-po { min-width: 92px; } }
+.fxreads { margin: 4px 0 6px; padding-left: 0; }
+.fxreads li { margin: 2px 0; }
