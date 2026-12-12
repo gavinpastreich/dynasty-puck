@@ -187,7 +187,7 @@
       if (sel && (!E.byId[sel] || FX.owner(E.byId[sel]) !== t)) sel = null;
       var c = FX.cap(t), c1 = FX.cap(t, 1), iss = FX.issues(t);
       var exp = null; if (opp) { var P = projFor(t, opp, wi); exp = P.ea; }
-      var h = FX.head(U.teamBadge(t, 'lg') + ' ' + esc(U.teamName(t)), (mine ? 'Your roster. Lineups lock once a week, at the first puck drop of the fantasy week; changes after that apply to the next week. Tap <b>Move</b> on a player, then where he should go.' : 'Viewing another team. Tap a player to see his card, or propose a trade.'));
+      var h = FX.head(U.teamBadge(t, 'lg') + ' ' + esc(U.teamName(t)), (mine ? 'Your roster. Lineups lock once a week, at the first puck drop of the fantasy week; changes after that apply to the next week. Tap a player\'s slot (F ⇅) or <b>Move</b>, then where he should go.' : 'Viewing another team. Tap a player to see his card, or propose a trade.'));
       h += '<div class="controls"><label>Team ' + ui.teamSelect('fxt-team', t) + '</label>' + (mine ? '<button class="btn primary" type="button" id="fxt-opt" title="Fill the lineup with the best projected players this week (HQ\'s lineup optimizer)">✨ Optimize week ' + (wi + 1) + '</button>' : '<a class="btn" href="' + U.hash('app-trades', null, { with: t }) + '">🔁 Propose a trade</a>') + '<a class="btn ghost" href="' + U.hash('team', null, { t: t }) + '">Team Hub in HQ</a></div>';
       h += '<div class="stats">' + DP.statTile('Cap space ' + E.YEARS[0], U.m(c.space, 2), 'payroll ' + U.m(c.pay, 1) + (c.dead ? ' + dead ' + U.m(c.dead, 1) : '') + ' of ' + U.m(c.cap, 1)) +
         DP.statTile('Roster', FX.nonMinors(t) + ' / ' + s.set.rosterMax, FX.inSlot(t, 'MIN').length + ' in the minors · ' + FX.inSlot(t, 'IR').length + ' on IR') +
@@ -230,7 +230,12 @@
       else if (sel) { var sp = E.byId[sel], from = FX.slot(sp); act = !FX.canSlot(sp, slot) && !FX.canSlot(p, from) ? '<button class="btn sm" type="button" data-swap="' + esc(p.id) + '">⇄ Swap</button>' : ''; }
       else act = '<button class="btn sm" type="button" data-sel="' + esc(p.id) + '">Move</button> <button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '" aria-label="Drop ' + esc(p.n) + '" title="Drop">✕</button>';
     }
-    return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td><span class="fxslot s-' + slot + '">' + FX.SLOT_SHORT[slot] + '</span></td><td>' + ui.pcell(p, { pos: true }) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
+    // the slot pill is the move control too (on a phone the action column is off to the side): tap to pick him up,
+    // then tap another player's pill to swap
+    var pill = '<span class="fxslot s-' + slot + '">' + FX.SLOT_SHORT[slot] + '</span>';
+    if (mine && (!sel || sel === p.id)) pill = '<button class="fxslot fxslot-b s-' + slot + '" type="button" data-sel="' + esc(p.id) + '" aria-pressed="' + (sel === p.id) + '" aria-label="' + (sel === p.id ? 'Cancel moving ' : 'Move ') + esc(p.n) + '" title="' + (sel === p.id ? 'Cancel' : 'Move') + '">' + FX.SLOT_SHORT[slot] + ' ⇅</button>';
+    else if (mine && /data-swap/.test(act)) pill = '<button class="fxslot fxslot-b fxslot-sw s-' + slot + '" type="button" data-swap="' + esc(p.id) + '" aria-label="Swap with ' + esc(p.n) + '" title="Swap">⇄ ' + FX.SLOT_SHORT[slot] + '</button>';
+    return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td>' + pill + '</td><td>' + ui.pcell(p, { pos: true }) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
       '<td class="num">' + (g.N ? g.N + DP.avTag(p) + DP.oppTag(p, g) : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
   }
   function capTable(t) {
