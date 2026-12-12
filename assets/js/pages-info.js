@@ -60,7 +60,7 @@
           var agg = E.baseline[t][wi], starters = agg.lu.G.map(function (x) { return x.p.id; });
           gh += '<tr><td>' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + '</td>' + gs.map(function (p) {
             var g = E.games(p, wi), on = starters.indexOf(p.id) >= 0;
-            return '<td class="num" style="' + (on ? 'background:var(--good-bg)' : '') + '">' + g.N + 'G · ' + g.m.toFixed(1) + (E.b2b[p.nt26] && E.b2b[p.nt26][wi] ? ' <span class="badge warn" title="back-to-backs">B2B×' + E.b2b[p.nt26][wi] + '</span>' : '') + '</td>';
+            return '<td class="num" style="' + (on ? 'background:var(--good-bg)' : '') + '">' + g.N + 'G · ' + g.m.toFixed(1) + (E.b2b[p.nt26] && E.b2b[p.nt26][wi] ? ' <span class="badge warn" title="Back-to-backs that week. In the second game NHL teams average about 8% fewer goals and 4% fewer shots, and their opponents about 8% more goals (2021-22 to 2025-26); not in the projection, which was no better with it">B2B×' + E.b2b[p.nt26][wi] + '</span>' : '') + '</td>';
           }).join('') + '<td class="num">' + agg.m.GGP.toFixed(1) + '</td><td class="num ' + (agg.r.gFail > 0.1 ? 'bad' : '') + '">' + U.pct(1 - agg.r.gFail) + '</td></tr>';
         });
         body.innerHTML = gh + '</tbody></table></div><p class="small muted">Green = the two goalies the optimizer starts that week.</p>';

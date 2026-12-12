@@ -1540,3 +1540,18 @@ what the team records x what its opponents record against it x the arena).
 - Held out one season at a time, the opponent term changed log loss by 0.9981 / 0.9978 / 0.9983 / 1.0007 / 1.0018 of the
   base (2022-23 to 2026-27), home 0.9974 / 1.0004 / 0.9969 / 0.9980 / 0.9997. In a fantasy week that is at most a
   tenth of a start or two. Left out.
+
+## Back-to-backs: tried, left out (2026-12-12)
+- `python tools/research/rest_effect.py` (NHL team games 2021-22 to now, team rate x opponent factor taken out):
+  relative to games where neither team played the day before, a team in the second game of a back-to-back gets
+  shots x0.964, goals x0.916, blocks x1.028, takeaways x0.937, hits x0.997, wins x0.811; against a team on a
+  back-to-back: shots x1.040, goals x1.078, blocks x0.971, takeaways x1.050, wins x1.185. Same sign in nearly every
+  season (goals 0.85-0.95 own, 1.03-1.13 against).
+- Held out one season at a time (`--heldout`, factors from the other seasons, season totals kept), per-game Poisson
+  deviance with / without: shots 0.990-0.996 every season, goals 0.994-0.999, blocks 0.997-0.999, takeaways mixed
+  (worse in 2024-25 and this season).
+- Fantasy matchups this season (shots, goals and blocks per game, goalie shots and goals against the other way,
+  folded into the opponent multipliers so season totals don't move): optimizer lineups log loss 0.5504 -> 0.5528,
+  Brier 0.1628 -> 0.1637; locked lineups 0.5944 -> 0.5957. Category by category on locked lineups: Pt-D +0.003,
+  2G+A +0.002, SOG +0.001, Blk -0.001, GAA -0.001. A back-to-back moves a player's week by about 2%, under the
+  noise of 70 matchups. Left out, like home ice ("Home ice and arena counting").
