@@ -61,7 +61,11 @@
     players.forEach(function (p) {
       var list = p.nhl && N['n' + p.nhl]; if (!list) return;
       list.filter(function (h) { return h.d >= cut30; }).slice(0, 4).forEach(function (h) {
-        out.push({ d: h.d, k: 'news', p: p, w: 4, html: ui.plink(p) + ': <a href="' + esc(h.u) + '" target="_blank" rel="noopener">' + esc(h.t) + '</a> <span class="faint small">' + esc(h.s) + '</span>' + (h.k && h.k.length ? ' ' + h.k.map(function (t) { return '<span class="badge info">' + esc(t) + '</span>'; }).join(' ') : '') });
+        // a headline that starts with his name ("Jesper Wallstedt: Expected starter…") doesn't repeat it after the link
+        var t = String(h.t || ''), sep = ': ', lead = t.slice(0, p.n.length).toLowerCase() === p.n.toLowerCase() ? t.slice(p.n.length) : null;
+        if (lead !== null && /^\s*[:\u2013\u2014-]\s*\S/.test(lead)) t = lead.replace(/^\s*[:\u2013\u2014-]\s*/, '');
+        else if (lead !== null && /^\s+\S/.test(lead)) { t = lead.replace(/^\s+/, ''); sep = ' '; }
+        out.push({ d: h.d, k: 'news', p: p, w: 4, html: ui.plink(p) + sep + '<a href="' + esc(h.u) + '" target="_blank" rel="noopener">' + esc(t) + '</a> <span class="faint small">' + esc(h.s) + '</span>' + (h.k && h.k.length ? ' ' + h.k.map(function (t) { return '<span class="badge info">' + esc(t) + '</span>'; }).join(' ') : '') });
       });
     });
     // form over the last 14 days (hot or cold against his projection)

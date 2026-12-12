@@ -214,17 +214,19 @@
       var h = FX.head('🧾 League activity', 'Every add, drop, claim and trade: the real league\'s this season (Fantrax) and what happened in this sandbox (marked). In a real version this is the league\'s single record of every transaction.');
       h += '<div class="controls"><label>Type <select id="fxa-k"><option value="">All</option>' + [['add', 'Adds & claims'], ['drop', 'Drops'], ['trade', 'Trades']].map(function (x) { return '<option value="' + x[0] + '"' + (kind === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<label>Team <select id="fxa-t"><option value="">All teams</option>' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (team === t ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><span class="small muted">' + rows.length + ' moves</span></div>';
-      var byDay = {}, days = [];
-      rows.slice(0, 300).forEach(function (r) { var d = r.d.slice(0, 10); if (!byDay[d]) { byDay[d] = []; days.push(d); } byDay[d].push(r); });
+      // the latest 60 first (a phone screen of moves is long): "Show more" adds 100 at a time
+      var lim = Math.max(60, Math.min(rows.length, +q.n || 60)), byDay = {}, days = [];
+      rows.slice(0, lim).forEach(function (r) { var d = r.d.slice(0, 10); if (!byDay[d]) { byDay[d] = []; days.push(d); } byDay[d].push(r); });
       h += '<div class="card">' + (days.length ? days.map(function (d) {
         return '<h3 class="small fxday">' + esc(new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })) + '</h3><ul class="list-plain small fxact">' + byDay[d].map(function (r) {
           var t = Array.isArray(r.t) ? r.t[0] : r.t;
           return '<li><span class="fxact-ic" aria-hidden="true">' + ({ add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[r.k] || '•') + '</span>' + (t ? U.teamBadge(t, 'sm') : '') + '<span>' + (r.sb ? '<span class="badge warn" title="Made in this sandbox">sandbox</span> ' : '') + r.html + '</span></li>';
         }).join('') + '</ul>';
-      }).join('') : '<p class="muted">No moves match.</p>') + (rows.length > 300 ? '<p class="small faint">Showing the latest 300.</p>' : '') + '</div>' + FX.sandboxNote();
+      }).join('') : '<p class="muted">No moves match.</p>') + (rows.length > lim ? '<p class="small faint">Showing the latest ' + lim + ' of ' + rows.length + '. <button class="btn sm" type="button" id="fxa-more">Show ' + Math.min(100, rows.length - lim) + ' more</button></p>' : '') + '</div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       var go = function () { DP.go('app-moves', null, { k: U.qs('#fxa-k', el).value || undefined, t: U.qs('#fxa-t', el).value || undefined }); };
       U.qs('#fxa-k', el).addEventListener('change', go); U.qs('#fxa-t', el).addEventListener('change', go);
+      var mb = U.qs('#fxa-more', el); if (mb) mb.addEventListener('click', function () { DP.go('app-moves', null, { k: kind || undefined, t: team || undefined, n: lim + 100 }); });
     }
   };
 })();
