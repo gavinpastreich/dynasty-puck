@@ -847,3 +847,28 @@ compares with the same previous night again. Shown on Line & PP Changes ("NHL ro
 in the last 30 days) and in the owners' daily alerts. Tracking started 2026-12-12 (the API has no roster history), so
 the first moves appear with the next night's run. Tests: `python tools/test/check_nhlmoves.py`. The snapshots also
 give the availability model a roster signal to test once there are a few weeks of them.
+
+## Takeaways: the NHL tracking change (2026-12-12)
+Weekly Tk projections ran high every week (actual / model 0.74-0.92, 0.81 overall, in the weeks 1-10 re-score).
+The cause is the NHL's 2024-25 change in how takeaways are tracked: league takeaways per skater-game were 0.389 /
+0.408 / 0.388 in 2021-22 / 22-23 / 23-24, then 0.267 in 2024-25 and 0.256 in 2025-26 (giveaways went from 0.41 to
+0.82 the same year), and this season is lower again (0.223 by Dec 11, 0.87 of 2025-26). `project_tk_cor` blended
+2023-24 takeaways at face value (weight 0.6), so a veteran's Tk prior was up to a third too high.
+
+Fix: (1) each older season's Tk is scaled to the 2025-26 league level before the blend (x0.66 for 2023-24, x0.96 for
+2024-25; `TK_LEVEL`, published as `league.ros.tk`); (2) in season, the preseason Tk rate is multiplied by this season's
+league takeaway level against 2025-26, pulled toward 1 with 500 skater-games (`TK_ENV_K`). Test: the same three
+splits as the rest-of-season blend (games to Oct 26 / Nov 9 / Nov 25, target Tk per game from then to Dec 11, skaters
+with 3+ games after the cutoff):
+
+| cutoff | old error | era fix only | era fix + this season's level | projected / actual, old -> new |
+|---|---|---|---|---|
+| Oct 26 | 1 | 0.908 | 0.857 | 1.23 -> 1.08 |
+| Nov 9  | 1 | 0.947 | 0.917 | 1.19 -> 1.04 |
+| Nov 25 | 1 | 0.970 | 0.955 | 1.14 -> 1.01 |
+
+Shrinking this season's level toward 1 with 3,000 skater-games was worse at every cutoff (0.870 / 0.921 / 0.956), so
+the shrink only covers the first night or two. Applying the same in-season level to the other categories: SOG and Blk
+about 1% better, G / A / Pt-D 0-1% worse, PIM and STP 2-10% worse (both run high early in a season), Hit mixed; not
+used. The remaining small over-projection at the early cutoffs comes from the league's takeaway rate still drifting
+down through the fall (0.908 of 2025-26 by Oct 26, 0.870 by Nov 25).

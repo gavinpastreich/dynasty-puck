@@ -549,6 +549,10 @@ def r2(X, y, beta):
     return 1 - se / ss if ss else 0
 
 
+TK_LEVEL = {}   # league takeaways per skater-game by season (filled by project_tk_cor)
+TK_ENV_K = 500   # skater-games: this season's takeaway level is pulled toward last season's only on the first night or two
+
+
 def project_tk_cor(players, sk):
     """Project 2026-27 Tk and Cor (Fantrax gives 0 for both).
 
@@ -558,6 +562,7 @@ def project_tk_cor(players, sk):
        then applied to each player's 2026-27 Fantrax projection.
     3. Marcel blend: weights 1.0/0.8/0.6 for 2025-26/2024-25/2023-24, shrunk toward the role prior with
        k=30 GP (Tk) and k=40 GP (Cor). Projection = blended per-GP rate x projected 2026-27 GP.
+       Older seasons' takeaways are first scaled to the 2025-26 league level (the NHL's 2024-25 tracking change).
     """
     fit_rows = []
     for p in players.values():
@@ -592,6 +597,18 @@ def project_tk_cor(players, sk):
 
     W = {20252026: 1.0, 20242025: 0.8, 20232024: 0.6}
     K_TK, K_COR = 30.0, 40.0
+    # Takeaways are on a different scale before 2024-25: the NHL changed how they are tracked (league takeaways per
+    # skater-game 0.39-0.41 in 2021-24, 0.27 in 2024-25, 0.26 in 2025-26, while giveaways doubled the same year), so
+    # each older season is scaled to the 2025-26 level before blending (found 2026-12-12: unscaled, 2023-24 counted
+    # 50% high and weekly Tk projections ran 19% over actual).
+    for s_ in W:
+        rows = [r[s_] for r in sk.values() if s_ in r]
+        gp_ = sum(r["gp"] for r in rows)
+        TK_LEVEL[s_] = round(sum(r["tk"] for r in rows) / gp_, 4) if gp_ else 0
+    ref = TK_LEVEL.get(20252026) or 0
+    tk_era = {s_: (ref / v if ref and v else 1.0) for s_, v in TK_LEVEL.items()}
+    log("Tk tracking change: league takeaways per skater-game " + ", ".join(f"{s_}: {v:.3f}" for s_, v in sorted(TK_LEVEL.items()))
+        + "; older seasons scaled x" + ", x".join(f"{tk_era[s_]:.2f}" for s_ in sorted(tk_era)))
     for p in players.values():
         if p["kind"] != "S":
             continue
@@ -615,7 +632,7 @@ def project_tk_cor(players, sk):
                 num_cor += w * p["s25"][10]
                 den += w * p["s25"][0]
             elif h and h["gp"] > 0:
-                num_tk += w * h["tk"]
+                num_tk += w * h["tk"] * tk_era[s]
                 num_cor += w * cor_est(h)
                 den += w * h["gp"]
         rate_tk = (num_tk + K_TK * prior_tk) / (den + K_TK)
@@ -806,6 +823,20 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
         g_, s_ = sum(r["g"] for r in rows), sum(r["sog"] for r in rows)
         lg_sh[d] = g_ / s_ if s_ else (0.045 if d else 0.11)
 
+    # Takeaways this season vs 2025-26, the level the preseason Tk projection is on (0.87 by December 2026: the league
+    # records fewer again). Pulled toward 1 with TK_ENV_K skater-games (about two nights). Tested 2026-12-12 on the same
+    # three splits as ROS_K (target: Tk per game from the cutoff to Dec 11): the era scaling in project_tk_cor alone cut
+    # Tk error 3-9%, adding this level 4-14% (the bigger gain at the earlier cutoffs), with projected/actual Tk going from
+    # 1.23/1.19/1.14 to 1.08/1.04/1.01. The same adjustment for the other categories made no difference or hurt
+    # (PIM and STP run high early in a season and settle), so it is Tk only.
+    last_rows = [r[last_s] for r in sk_hist.values() if last_s in r]
+    ref_gp = sum(r["gp"] for r in last_rows)
+    ref_tk = sum(r["tk"] for r in last_rows) / ref_gp if ref_gp else 0
+    cur_gp, cur_tk = sum(h["gp"] for h in sk.values()), sum(h["tk"] for h in sk.values())
+    tk_env = ((cur_tk + TK_ENV_K * ref_tk) / (cur_gp + TK_ENV_K) / ref_tk) if ref_tk else 1.0
+    TK_LEVEL["env"] = round(tk_env, 4)
+    TK_LEVEL[ROS_SEASON] = round(cur_tk / cur_gp, 4) if cur_gp else 0
+
     def norm_sh(nid, is_d):
         rows = [r for s_, r in (sk_hist.get(nid) or {}).items() if ROS_SEASON - 30003 <= s_ < ROS_SEASON]
         return (sum(r["g"] for r in rows) + lg_sh[is_d] * SH_PRIOR) / (sum(r["sog"] for r in rows) + SH_PRIOR)
@@ -826,7 +857,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
                     av = avail[nid]
                     p["pre"], p["av"] = pre, av
                     tg_ = round(av * left, 1)   # stats from the rounded GP, so per-game rates stay exactly the preseason ones
-                    p["p26"] = [tg_] + [round(pre[c] / pre[0] * tg_, 2) for c in range(1, 11)]
+                    p["p26"] = [tg_] + [round(pre[c] / pre[0] * tg_ * (tk_env if c == 9 else 1), 2) for c in range(1, 11)]
                 continue
             ytd = [h["gp"], h["g"] + h["a"] if p["pos"] == "D" else 0, h["g"], h["a"], h["pim"], h["sog"], h["stp"],
                    h["hit"], h["blk"], h["tk"], round(cor_est(h), 1)]
@@ -834,6 +865,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
             base = [pre[c] / gp0 for c in range(1, 11)] if gp0 else pos_rate["D" if p["pos"] == "D" else "F"]
             if p["pos"] != "D":
                 base[0] = 0.0
+            base[8] *= tk_env
             av = (avail or {}).get(nid)
             if av is None:
                 av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
@@ -878,7 +910,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
             p["ytd"], p["pre"] = ytd, pre
             p["p26"] = [round(tot_gp, 1), round(w_r * tot_gp, 2), round(gaa, 3), round(sv, 4), round(sho * tot_gp, 2)]
         n += 1
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f})")
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s})")
     return n
 
 
@@ -1817,7 +1849,8 @@ def main():
     league = load_trades(players)
     league["score"] = score
     league["hist"] = hist
-    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR}
+    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR,
+                     "tk": {str(k): v for k, v in TK_LEVEL.items()}}
     if avail:
         league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G
     league["form"] = form

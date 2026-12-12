@@ -115,6 +115,10 @@ if (O && O.t) {
     ok(zero.every((p) => p.p26[0] <= p.pre[0] + 0.1 && p.p26[0] <= 84 * p.av + 0.1), 'no NHL games yet: projected GP = availability x games left, never above preseason');
     ok(zero.filter((p) => !p.G).every((p) => [2, 3, 5, 7, 8].every((c) => near(p.p26[c] / p.p26[0], p.pre[c] / p.pre[0], 0.006 / p.p26[0] + 1e-9))), 'no NHL games yet: per-game rates stay the preseason ones');
     ok(R.av.k > 0 && R.av.lam > 0 && R.av.lam <= 1 && R.avG && R.avG.k > 0, 'availability parameters published for the Rules page');
+    // takeaways: this season's league level scales the preseason Tk rate (the NHL's 2024-25 tracking change, BUILD_NOTES)
+    const tk = R.tk || {};
+    ok(tk.env > 0.6 && tk.env < 1.3 && tk['20232024'] > tk['20252026'], `takeaway levels published (this season x${tk.env} vs 2025-26; 2023-24 on the old scale)`);
+    ok(zero.filter((p) => !p.G && p.pre[9] > 0).every((p) => near(p.p26[9] / p.p26[0], p.pre[9] / p.pre[0] * tk.env, 0.006 / p.p26[0] + 1e-9)), 'no NHL games yet: Tk rate = preseason rate x this season\'s takeaway level');
     // a skater out of the lineup who has missed his team's recent games sits well below one who plays every night
     const regulars = withAv.filter((p) => !p.G && p.ytd && p.dep && p.dep.ln && !p.inj && p.ytd[0] >= 25);
     ok(regulars.length > 100 && regulars.filter((p) => p.av > 0.8).length / regulars.length > 0.9, `lineup regulars with 25+ GP are mostly above 80% availability (${regulars.length})`);
