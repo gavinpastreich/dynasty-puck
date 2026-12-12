@@ -973,6 +973,10 @@ prior counted as K games (Tk 30, Cor 40). Those numbers were set by hand; now te
   (the player page says so). Owned skaters' dynasty-value ranks moved 2.6 places on average (551 skaters); the most:
   Tyson Foerster 175 -> 272 (his 2025-26 Corsi was far below his earlier seasons; projected Cor -13 -> -40). Market
   Movers books it to the 2026-12-12 projection break (tools/value_history.js BREAKS), not to the players.
+- In season: the new preseason Cor is the prior of the rest-of-season blend (`ROS_K`, `ROS_SHRINK`). On the same three
+  cutoffs as the ROS_K backtest (Oct 26 / Nov 9 / Nov 25, target Cor per game from then to Dec 11, 579-678 skaters),
+  the rest-of-season Cor error is 3.3 / 2.8 / 0.5% lower than with the old prior at the current k 50 and pull 0.8.
+  Re-fitting both with the new prior gives k 40 and 0.8, 0.04% better on average, so they stay.
 
 ## Shots and blocks: the projections' own level (2026-12-12)
 A per-category look at the blend's level (actual after each cutoff / blended projection, skaters with 3+ games after):
