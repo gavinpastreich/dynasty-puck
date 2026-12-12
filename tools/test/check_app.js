@@ -273,6 +273,32 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   } catch (e) { ok(false, 'rulebook: ' + e.message.split('\n')[0]); }
 
   // ---- phone: the live rooms fit the screen (Dec 2026: the auction pool's screen-reader labels widened the page to 510px)
+  // ---- rules lab: our format reproduces the season's category records; the other formats add up
+  const lab = await run(() => {
+    const E = DP.E, H = E.history(), FX = DP.FX, all = E.CATS.map(() => true);
+    const nW = H.weeks.filter((w) => w.games && w.games.length).length, sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
+    const cat = FX.labScore('cat', all), match = FX.labScore('match', all), ap = FX.labScore('ap', all), roto = FX.labScore('roto', all);
+    const noHit = FX.labScore('cat', E.CATS.map((c) => c.k !== 'Hit'));
+    return {
+      nW, catSame: cat.every((r) => { const w = H.wl[r.t]; return w.W === r.W && w.L === r.L && w.T === r.T; }),
+      matchGames: match.every((r) => r.W + r.L + r.T === nW), matchBal: sum(match, 'W') === sum(match, 'L'),
+      apGames: ap.every((r) => r.W + r.L + r.T === nW * (E.teams.length - 1) * E.NC),
+      rotoPts: sum(roto, 'pts'), rotoWant: E.NC * E.teams.length * (E.teams.length + 1) / 2,
+      noHit: noHit.every((r) => r.W + r.L + r.T === nW * (E.NC - 1)),
+      ranks: [cat, match, ap, roto].every((st) => st.map((r) => r.rank).join() === st.map((_, i) => i + 1).join())
+    };
+  });
+  ok(lab.nW >= 1, `rules lab: ${lab.nW} finished weeks`);
+  ok(lab.catSame, 'rules lab: our format with every category = the season\'s category records (E.history)');
+  ok(lab.matchGames && lab.matchBal, 'rules lab: one result per matchup per week, wins = losses');
+  ok(lab.apGames, 'rules lab: all-play = 13 opponents x every category x every week');
+  ok(Math.abs(lab.rotoPts - lab.rotoWant) < 1e-6, `rules lab: rotisserie hands out every category's points (${lab.rotoPts} of ${lab.rotoWant})`);
+  ok(lab.noHit, 'rules lab: leaving a category out takes one result a week off every team');
+  ok(lab.ranks, 'rules lab: ranks run 1..14 in every format');
+  await page.evaluate(() => { location.hash = '#/app-lab?f=match&off=Hit,PIM&po=6'; }); await page.waitForTimeout(1200);
+  const labTxt = await page.evaluate(() => document.querySelector('#main, main, .main') ? (document.querySelector('#main, main, .main').innerText || '') : document.body.innerText);
+  ok(/What changes/.test(labTxt) && /Playoffs \(6\)/.test(labTxt), 'rules lab: the page shows the changes for the rules picked');
+
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ph.route('https://www.fantrax.com/**', (r) => r.abort());
@@ -280,7 +306,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
   // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
   const wide = () => pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null]]) {
+  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null]]) {
     await pp.goto(URL.replace(/#\/app$/, '#/' + route)); await pp.waitForTimeout(1800);
     if (btn) { const b = await pp.$('text=' + btn); if (b) { await b.tap(); await pp.waitForTimeout(2500); } }
     const w = await wide();

@@ -819,6 +819,15 @@ what running the league on our own app would look like, next to Fantrax.
   log terms). Sim-to-the-end check (106 sold): top 20 at a median 1.04x the model price, all at 1.11x, total
   spend 1.06x.
 - Dates in the offseason timeline are marked proposed: the league's real dates are the commissioner's call.
+- Rules lab (`fx-lab.js`, route `app-lab`, under Commissioner; added 2026-12-12): this season's finished weeks from
+  `E.history()` (the weekly team totals, the same numbers as the scoreboard) scored under other rules: any subset of the
+  15 categories, four formats (ours: category W-L-T; one win per matchup; all-play against all 13 teams each week;
+  rotisserie on season totals, 14 points down to 1 per category, ties share, GAA/SV% from the summed goalie totals),
+  4/6/8/10 playoff teams (division winners seeded first, as in config). Shows the standings next to ours, who moves
+  and who gets in or out, and for each category what leaving it out alone would do (places moved, biggest gainer and
+  loser, playoff swaps). `FX.labScore(fmt, on)`; check_app.js checks that our format reproduces E.history's category
+  records and that the other formats add up (one result per matchup, 13 x 15 all-play results a week, every rotisserie
+  point handed out). Nothing it shows changes the league or the sandbox.
 
 ## Weekly matchup calibration (2026-12-12)
 The Model Scorecard showed the weekly matchup calls were too sure of the favorite: weeks 1-10, favorites expected to

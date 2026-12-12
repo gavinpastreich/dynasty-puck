@@ -1045,6 +1045,22 @@ table.fxcmp td { vertical-align: top; }
 .fxtry { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .fxtryl { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--card2); border: 1px solid var(--line2); color: var(--ink); font-weight: 600; }
 .fxtryl:hover { border-color: var(--accent); text-decoration: none; }
+/* rules lab (fx-lab.js) */
+.seg a { padding: 5px 11px; border-right: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.seg a:last-child { border-right: 0; }
+.seg a.on { background: var(--accent); color: var(--on-accent); }
+.seg a:hover { text-decoration: none; }
+.seg a.on .faint { color: inherit; opacity: .8; }
+.fxlab-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0; }
+.fxlab-row > .small.muted:first-child { min-width: 120px; }
+.fxlab-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.fxlab-cat { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card2); color: var(--muted); font-weight: 600; font-size: 13px; text-decoration: line-through; }
+.fxlab-cat.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); text-decoration: none; }
+.fxlab-cat:hover { text-decoration: none; border-color: var(--accent); }
+.fxlab-new, .fxlab-gone { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
+.fxlab-new { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+.fxlab-gone { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+.fxlab-t tr.me td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 @media (max-width: 1100px) { .fxau { grid-template-columns: minmax(0, 1fr); } .fxau-side { position: static; max-height: none; } .fxtrev { position: static; } }
 @media (max-width: 900px) { .fxtrg.g3 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) {

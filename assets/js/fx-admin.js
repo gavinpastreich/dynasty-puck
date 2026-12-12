@@ -17,6 +17,7 @@
     render: function (el) {
       var E = DP.E, s = FX.st(), set = s.set, R = E.RULES;
       var h = FX.head('🧑‍⚖️ Commissioner', 'League settings, trade review, waivers and a health check of every roster. In a real version only the commissioner sees this page and every change is logged for the league.');
+      h += '<p class="small"><a href="#/app-lab">🧪 Rules lab</a>: this season\'s real results under other categories, formats or playoff sizes, before a rule change goes to a vote.</p>';
       var review = s.trades.filter(function (t) { return t.status === 'review'; });
       h += '<div class="grid g2"><div class="card"><h2>Trades waiting for review</h2>' + (review.length ? '<ul class="list-plain">' + review.map(function (t) {
         var lb = function (ks) { return ks.map(function (k) { if (k.indexOf('p:') === 0) { var p = E.byId[k.slice(2)]; return p ? esc(p.n) : '?'; } var pk = E.pickByKey(k.slice(2)); return pk ? esc(E.pickLabel(pk)) : '?'; }).join(', '); };
@@ -118,7 +119,7 @@
         '<li>Trades with players and picks, both teams\' cap and roster after the deal, model values, AI answers and counters, a trading block that brings offers.</li>' +
         '<li>Offseason Center: decisions at the formula prices, an auction room and a draft room that run live against AI managers, with pick trades on draft day (yours, or calls from teams that want to move up).</li>' +
         '<li>Play out the rest of the season from the model: every matchup, the playoff bracket, a champion and the draft order that follows.</li>' +
-        '<li>Commissioner console: settings, trade review, waivers, a health check, export/import.</li></ul></div>';
+        '<li>Commissioner console: settings, trade review, waivers, a health check, export/import, and a rules lab that replays this season\'s real results under other categories, formats or playoff sizes.</li></ul></div>';
       h += '<div class="card"><h2>What going live would take</h2><ol class="small">' +
         '<li><b>Sign-in</b> so each manager controls only their team (email link or Google sign-in).</li>' +
         '<li><b>A shared database</b> for rosters, lineups, trades, bids and picks, with live updates so the auction and draft rooms move for everyone at once (a free-tier hosted database such as Supabase or Firebase would do; the app stays on GitHub Pages).</li>' +
@@ -127,7 +128,7 @@
         '<li><b>The switch</b>: import the final Fantrax rosters and the contract sheet (already automated), run one offseason in parallel (auction + draft here, results checked against the sheet), then the season.</li>' +
         '<li><b>Backups</b>: a nightly export to the repository, so the league never depends on one service.</li></ol>' +
         '<p class="small"><b>Suggested path (opinion):</b> use the auction and draft rooms for real next summer while Fantrax keeps scoring the season; move scoring only once the rooms have proven themselves.</p></div></div>';
-      h += '<div class="card" style="margin-top:14px"><h2>Try it</h2><div class="fxtry">' + [['app', '🏟️', 'League home'], ['app-rules', '📜', 'Read the rulebook'], ['app-team', '🧢', 'Set your lineup'], ['app-players', '📋', 'Add a free agent'], ['app-trades', '🔁', 'Make a trade'], ['app-off', '📅', 'Make your offseason calls'], ['app-auction', '🔨', 'Run the auction'], ['app-draft', '🎯', 'Run the prospect draft'], ['app-commish', '🧑‍⚖️', 'Commissioner tools']].map(function (x) { return '<a class="fxtryl" href="#/' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + esc(x[2]) + '</a>'; }).join('') + '</div></div>';
+      h += '<div class="card" style="margin-top:14px"><h2>Try it</h2><div class="fxtry">' + [['app', '🏟️', 'League home'], ['app-rules', '📜', 'Read the rulebook'], ['app-team', '🧢', 'Set your lineup'], ['app-players', '📋', 'Add a free agent'], ['app-trades', '🔁', 'Make a trade'], ['app-off', '📅', 'Make your offseason calls'], ['app-auction', '🔨', 'Run the auction'], ['app-draft', '🎯', 'Run the prospect draft'], ['app-commish', '🧑‍⚖️', 'Commissioner tools'], ['app-lab', '🧪', 'Try a rule change']].map(function (x) { return '<a class="fxtryl" href="#/' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + esc(x[2]) + '</a>'; }).join('') + '</div></div>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
     }
   };
