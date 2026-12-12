@@ -14,6 +14,43 @@
     var y = p.ytd; if (!y) return null;
     return p.G ? y[0] + ' GP · ' + y[1] + ' W · ' + U.rate(y[3]) + (y[2] ? ' · ' + (+y[2]).toFixed(2) + ' GAA' : '') : y[0] + ' GP · ' + y[2] + ' G · ' + y[3] + ' A · ' + (y[2] + y[3]) + ' P';
   }
+  // this season in the league's own categories, each total colored by his per-game rank among players at his position
+  // (10+ GP): top quarter green, bottom quarter faint
+  var rankCache = {};
+  function catRates(slot, i, G) {
+    var key = slot + i; if (rankCache[key] && rankCache[key].v === DP.E.version) return rankCache[key].r;
+    var r = DP.E.P.filter(function (q) { return q.slot === slot && q.ytd && q.ytd[0] >= 10; }).map(function (q) { return G && i !== 1 && i !== 4 ? q.ytd[i] : q.ytd[i] / q.ytd[0]; }).sort(function (a, b) { return a - b; });
+    rankCache[key] = { v: DP.E.version, r: r }; return r;
+  }
+  function catStrip(p) {
+    var y = p.ytd; if (!y || !y[0]) return '';
+    var L = p.G ? [['W', 1], ['GAA', 2], ['SV%', 3], ['SHO', 4]] : [['Pt-D', 1], ['G', 2], ['A', 3], ['PIM', 4], ['SOG', 5], ['STP', 6], ['Hit', 7], ['Blk', 8], ['Tk', 9], ['Cor', 10]];
+    if (!p.G && !p.D && !p.fd) L.shift();
+    var cells = L.map(function (c) {
+      var i = c[1], v = y[i], rate = p.G && i !== 1 && i !== 4 ? v : v / y[0], R = catRates(p.slot, i, p.G), cls = '';
+      if (R.length >= 20 && y[0] >= 10 && v !== null && v !== undefined) {
+        var below = 0; for (var j = 0; j < R.length && R[j] < rate; j++) below++;
+        var pc = below / R.length; if (c[0] === 'GAA') pc = 1 - pc;
+        cls = pc >= 0.75 ? 'good' : pc < 0.25 ? 'faint' : '';
+      }
+      var txt = v === null || v === undefined ? '–' : c[0] === 'GAA' ? (+v).toFixed(2) : c[0] === 'SV%' ? U.rate(v) : U.fmt(v, 0);
+      return '<div><span class="faint">' + esc(c[0]) + '</span><b class="num ' + cls + '">' + txt + '</b></div>';
+    });
+    if (!p.G) cells.splice(p.G || !(p.D || p.fd) ? 2 : 3, 0, '<div><span class="faint">2G+A</span><b class="num">' + (2 * y[2] + y[3]) + '</b></div>');
+    return '<div class="fxcats" title="This season in the league categories; green = top quarter per game at his position, faint = bottom quarter (10+ GP)">' + cells.join('') + '</div>';
+  }
+  // role: tonight's Daily Faceoff deployment, ice time and the share of games he has played lately
+  function roleLine(p) {
+    var bits = [], d = p.dep || {}, I = p.ice;
+    if (d.ln) bits.push(d.ln.replace('F', 'Line ').replace(/^D(\d)/, 'Pair $1'));
+    if (d.pp) bits.push('PP' + d.pp);
+    if (d.pk) bits.push('PK' + d.pk);
+    if (d.g) bits.push(d.g === 1 ? 'Starter in net' : 'Backup in net');
+    if (bits.length) bits[bits.length - 1] += ' (Daily Faceoff)';
+    if (!p.G && I && I[0] && DP.mmss) bits.push(DP.mmss(I[0]) + ' a game' + (I[1] ? ' (' + DP.mmss(I[1]) + ' PP)' : ''));
+    if (typeof p.av === 'number' && p.av < 0.95) bits.push((p.G ? 'in net for ' : 'playing ') + U.pct(p.av) + ' of games lately');
+    return bits.length ? '<p class="small fxrole"><b>Role</b> ' + esc(bits.join(' · ')) + '</p>' : '';
+  }
   function l14Line(p) { var l = p.l14; if (!l) return null; return p.G ? l[0] + ' GP · ' + l[1] + ' W' : l[0] + ' GP · ' + (l[2] + l[3]) + ' P'; }
   function contractRows(p) {
     var E = DP.E, k = FX.k(p), mine = FX.st().k[p.id];   // a sandbox signing replaces the real contract
@@ -37,12 +74,13 @@
       DP.statTile('Last 14 days', l14Line(p) || '–', '') +
       DP.statTile('Games', 'Wk ' + (wk.cur + 1) + ': ' + g0 + (g1 !== null && wk.lock !== wk.cur ? ' · Wk ' + (wk.lock + 1) + ': ' + g1 : ''), 'NHL games in the fantasy week') +
       DP.statTile('Value', U.fmt(p.WAR || 0, 1) + ' WAR', 'rest of season · dynasty ' + U.fmt(p.DV || 0, 1) + ' (HQ models)') + '</div>';
+    h += catStrip(p) + roleLine(p);
     if (DP.fillShots) h += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
     if (k.ct === 'MNR') {
       var thr = p.G ? E.RULES.gradGoalie : E.RULES.gradSkater, gy = E.gradYear ? E.gradYear(p) : null;
       h += '<p class="small">🌱 MNR: ' + (p.cgp || 0) + ' of ' + thr + ' career NHL games' + (FX.graduated(p) ? ' · <b>graduated</b> (signs his ELC or is released in the offseason)' : gy !== null && gy !== undefined ? ' · projected to graduate in ' + esc(E.YEARS[gy]) : '') + '.</p>';
     }
-    h += '<div class="grid g2"><div><h3 class="small">Contract</h3><div class="tbl-wrap"><table class="t compact"><tbody><tr><td>Type</td><td class="num">' + ui.pill(k.ct) + '</td></tr>' + contractRows(p) + '</tbody></table></div>' +
+    h += '<div class="grid g2" style="margin-top:10px"><div><h3 class="small">Contract</h3><div class="tbl-wrap"><table class="t compact"><tbody><tr><td>Type</td><td class="num">' + ui.pill(k.ct) + '</td></tr>' + contractRows(p) + '</tbody></table></div>' +
       (o && FX.deadOf(p).some(function (v) { return v > 0; }) ? '<p class="small faint">Dropping him leaves ' + U.m(FX.deadOf(p)[0], 2) + ' of dead cap this season.</p>' : '') + '</div>';
     // what you can do
     var acts = [];
