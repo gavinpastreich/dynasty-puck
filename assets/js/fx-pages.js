@@ -353,5 +353,5 @@
       U.qs('#fxl-team', el).addEventListener('change', function (e) { draw(e.target.value); });
     }
   };
-  FX.matchCard = matchCard; FX.weekGames = weekGames; FX.fmtRange = fmtRange; FX.movesList = movesList;
+  FX.addDialog = addDialog; FX.matchCard = matchCard; FX.weekGames = weekGames; FX.fmtRange = fmtRange; FX.movesList = movesList;
 })();

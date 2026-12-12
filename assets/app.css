@@ -1052,3 +1052,18 @@ table.fxcmp td { vertical-align: top; }
   .fxbtns { justify-content: flex-start; }
   .fxselbar { top: 48px; }
 }
+/* fantasy app: bell, player card, notifications, activity, phone tab bar */
+.fxbell { cursor: pointer; font: inherit; position: relative; }
+.fxbell b { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--bad, #d33); color: #fff; font-size: .72rem; line-height: 18px; text-align: center; }
+.fxcard-h { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; padding-right: 28px; }
+.fxcard-st { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.fxcard-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fxnotes li { display: flex; gap: 8px; align-items: baseline; padding: 6px 4px; border-bottom: 1px solid var(--line2); }
+.fxnotes li a { flex: 1; color: var(--ink); }
+.fxnotes li.fxunseen { background: color-mix(in srgb, var(--accent) 9%, transparent); border-radius: 6px; }
+.fxday { margin: 12px 0 4px; color: var(--muted); text-transform: none; }
+.fxday:first-child { margin-top: 0; }
+.fxact li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line2); }
+.fxact-ic { width: 18px; text-align: center; }
+@media (max-width: 860px) { body:has(.fxtabbar) #tabbar { display: none; } }
+.fxcard-st .stat .v { font-size: 1.05rem; line-height: 1.3; }

@@ -1,0 +1,164 @@
+/* Dynasty Puck HQ - "Potential fantasy app replacement": the pieces every app page shares beyond fx-core.js:
+ *  - the player card (a tap on any player in the app: his line, contract, games, and what you can do with him),
+ *  - the notification center (the bell in the app bar),
+ *  - the league activity feed (route app-moves),
+ *  - the tab bar along the bottom on a phone. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  DP.pages = DP.pages || {};
+  var FX = DP.FX;
+
+  // ------------------------------------------------------------------ the player card
+  function seasonLine(p) {
+    var y = p.ytd; if (!y) return null;
+    return p.G ? y[0] + ' GP · ' + y[1] + ' W · ' + U.rate(y[3]) + (y[2] ? ' · ' + (+y[2]).toFixed(2) + ' GAA' : '') : y[0] + ' GP · ' + y[2] + ' G · ' + y[3] + ' A · ' + (y[2] + y[3]) + ' P';
+  }
+  function l14Line(p) { var l = p.l14; if (!l) return null; return p.G ? l[0] + ' GP · ' + l[1] + ' W' : l[0] + ' GP · ' + (l[2] + l[3]) + ' P'; }
+  function contractRows(p) {
+    var E = DP.E, k = FX.k(p), mine = FX.st().k[p.id];   // a sandbox signing replaces the real contract
+    return E.YEARS.slice(0, 5).map(function (yr, i) {
+      var v = k.cy[i], st = !mine && p.yStatus ? p.yStatus[i] : null, txt;
+      if (typeof v === 'number') txt = k.ct === 'MNR' && !v ? '$0 (MNR)' : U.m(v, 2);
+      else if (st) txt = '<span class="faint">' + esc(st) + (p.yCost && typeof p.yCost[i] === 'number' && st !== 'UFA' ? ' · model ' + U.m(p.yCost[i], 1) : '') + '</span>';
+      else txt = '<span class="faint">–</span>';
+      return '<tr><td>' + esc(yr) + '</td><td class="num">' + txt + '</td></tr>';
+    }).join('');
+  }
+  FX.card = function (id) {
+    var E = DP.E, p = E.byId[id]; if (!p) return;
+    var me = FX.me(), o = FX.owner(p), sl = FX.slot(p), s = FX.st(), wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, k = FX.k(p);
+    var g0 = E.games(p, wk.cur).N, g1 = wk.lock !== null ? E.games(p, wk.lock).N : null;
+    var h = '<div class="fxcard"><div class="fxcard-h">' + ui.pos(p) + '<div><h2 style="margin:0">' + esc(p.n) + (p.inj ? ' ' + ui.injBadge(p) : '') + '</h2><div class="small muted">' + esc([p.t || 'no NHL team', p.pos, p.age ? 'age ' + U.fmt(p.age, 1) : ''].filter(Boolean).join(' · ')) + '</div></div><span class="grow"></span>' +
+      (o ? FX.chip(o) + (sl ? ' <span class="fxslot s-' + sl + '">' + FX.SLOT_SHORT[sl] + '</span>' : '') : p.wv ? '<span class="badge warn">On waivers</span>' : '<span class="badge good">Free agent</span>') + '</div>';
+    if (p.inj) h += '<div class="callout warn small">' + esc(p.inj[0]) + (p.inj[1] ? ': ' + esc(p.inj[1]) : '') + '</div>';
+    h += '<div class="stats fxcard-st">' +
+      DP.statTile('This season', seasonLine(p) || '–', 'NHL') +
+      DP.statTile('Last 14 days', l14Line(p) || '–', '') +
+      DP.statTile('Games', 'Wk ' + (wk.cur + 1) + ': ' + g0 + (g1 !== null && wk.lock !== wk.cur ? ' · Wk ' + (wk.lock + 1) + ': ' + g1 : ''), 'NHL games in the fantasy week') +
+      DP.statTile('Value', U.fmt(p.WAR || 0, 1) + ' WAR', 'rest of season · dynasty ' + U.fmt(p.DV || 0, 1) + ' (HQ models)') + '</div>';
+    if (k.ct === 'MNR') {
+      var thr = p.G ? E.RULES.gradGoalie : E.RULES.gradSkater, gy = E.gradYear ? E.gradYear(p) : null;
+      h += '<p class="small">🌱 MNR: ' + (p.cgp || 0) + ' of ' + thr + ' career NHL games' + (FX.graduated(p) ? ' · <b>graduated</b> (signs his ELC or is released in the offseason)' : gy !== null && gy !== undefined ? ' · projected to graduate in ' + esc(E.YEARS[gy]) : '') + '.</p>';
+    }
+    h += '<div class="grid g2"><div><h3 class="small">Contract</h3><div class="tbl-wrap"><table class="t compact"><tbody><tr><td>Type</td><td class="num">' + ui.pill(k.ct) + '</td></tr>' + contractRows(p) + '</tbody></table></div>' +
+      (o && FX.deadOf(p).some(function (v) { return v > 0; }) ? '<p class="small faint">Dropping him leaves ' + U.m(FX.deadOf(p)[0], 2) + ' of dead cap this season.</p>' : '') + '</div>';
+    // what you can do
+    var acts = [];
+    if (me && o === me) {
+      var legal = ['F', 'D', 'G', 'BN', 'IR', 'MIN'].filter(function (x) { return x !== sl && !FX.canSlot(p, x); });
+      acts.push('<label class="small">Move to <select id="fxc-mv" aria-label="Move to slot"><option value="">…</option>' + legal.map(function (x) { return '<option value="' + x + '">' + FX.SLOT_NAME[x] + '</option>'; }).join('') + '</select></label>');
+      acts.push('<button class="btn sm" type="button" id="fxc-blk">' + (s.block[p.id] ? '✓ On the trading block' : '📣 Put on the trading block') + '</button>');
+      acts.push('<button class="btn sm ghost" type="button" id="fxc-drop">Drop</button>');
+    } else if (me && !o) {
+      acts.push('<button class="btn sm primary" type="button" id="fxc-add">' + (p.wv ? 'Put in a claim' : '+ Add') + '</button>');
+    } else if (me && o) {
+      acts.push('<a class="btn sm primary" href="' + U.hash('app-trades', null, { with: o, get: p.id }) + '">🔁 Propose a trade</a>');
+    }
+    if (me) acts.push('<button class="btn sm ghost" type="button" id="fxc-watch" aria-pressed="' + !!s.watch[p.id] + '">' + (s.watch[p.id] ? '★ Watching' : '☆ Watch') + '</button>');
+    acts.push('<a class="btn sm ghost" href="#/player/' + encodeURIComponent(p.id) + '">Full player page →</a>');
+    var hist = s.log.filter(function (e) { return e.id === p.id && !e.priv; }).slice(0, 3).map(function (e) { return '<li><span class="faint nowrap">' + esc(FX.ago(e.d)) + '</span> <span class="badge warn">sandbox</span> ' + esc(e.t) + '</li>'; });
+    var real = DP.playerMoves ? DP.playerMoves(p).slice(-3).reverse().map(function (m) { return '<li><span class="faint nowrap">' + esc(m.d) + '</span> ' + esc(m.k === 'trade' ? 'Traded ' + (m.from ? 'from ' + U.teamAbbr(m.from) + ' ' : '') + 'to ' + U.teamAbbr(m.to) : m.k === 'add' ? 'Added by ' + U.teamName(m.to) : 'Dropped by ' + U.teamName(m.from)) + '</li>'; }) : [];
+    h += '<div><h3 class="small">Actions</h3><div class="fxcard-acts">' + acts.join('') + '</div>' + (hist.length || real.length ? '<h3 class="small">Moves</h3><ul class="list-plain small">' + hist.concat(real).join('') + '</ul>' : '') + '</div></div></div>';
+    ui.modal(h);
+    var mv = U.qs('#fxc-mv'); if (mv) mv.addEventListener('change', function () {
+      if (!mv.value) return;
+      var full = FX.inSlot(o, mv.value).length >= (s.set.lineup[mv.value] || 1e9);
+      if (full) { ui.closeModal(); DP.go('app-team'); U.toast('Those slots are full: tap Move on ' + p.n + ' and pick who to swap with'); return; }
+      var err = FX.move(p, mv.value); ui.closeModal(); U.toast(err ? err.replace(/<[^>]+>/g, '') : p.n + ' moved to ' + FX.SLOT_NAME[mv.value]); DP.render();
+    });
+    var bk = U.qs('#fxc-blk'); if (bk) bk.addEventListener('click', function () { if (s.block[p.id]) delete s.block[p.id]; else s.block[p.id] = { d: new Date().toISOString() }; FX.save(); ui.closeModal(); U.toast(s.block[p.id] ? p.n + ' is on the trading block (see Trades → Trading block for offers)' : p.n + ' is off the block'); DP.render(); });
+    var dr = U.qs('#fxc-drop'); if (dr) dr.addEventListener('click', function () { ui.closeModal(); FX.dropDialog(p); });
+    var ad = U.qs('#fxc-add'); if (ad) ad.addEventListener('click', function () { ui.closeModal(); FX.addDialog(me, p, !!p.wv); });
+    var wt = U.qs('#fxc-watch'); if (wt) wt.addEventListener('click', function () { if (s.watch[p.id]) delete s.watch[p.id]; else s.watch[p.id] = 1; FX.save(); wt.textContent = s.watch[p.id] ? '★ Watching' : '☆ Watch'; wt.setAttribute('aria-pressed', !!s.watch[p.id]); });
+  };
+
+  // ------------------------------------------------------------------ notifications
+  // [{k: stable key, ic, t: html, href, now: 1 if it needs action}] newest first
+  FX.notes = function (me) {
+    if (!me) return [];
+    var E = DP.E, s = FX.st(), out = [], wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur;
+    // needs action
+    s.trades.filter(function (x) { return x.status === 'pending' && x.to === me; }).forEach(function (x) { out.push({ k: 'to:' + x.id, ic: '🔁', t: 'Trade offer from <b>' + esc(U.teamName(x.from)) + '</b>' + (x.note ? ': ' + esc(x.note) : ''), href: U.hash('app-trades', null, { tab: 'inbox' }), now: 1, d: x.d }); });
+    FX.issues(me).filter(function (x) { return x.lvl === 'bad'; }).forEach(function (x) { out.push({ k: 'iss:' + x.t, ic: '🔴', t: 'Lineup: ' + x.t, href: '#/app-team', now: 1 }); });
+    var zero = FX.roster(me).filter(function (p) { var sl = FX.slot(p); return (sl === 'F' || sl === 'D' || sl === 'G') && !E.games(p, wi).N; });
+    if (zero.length) out.push({ k: 'zero:' + wi + ':' + zero.map(function (p) { return p.id; }).join(','), ic: '📅', t: zero.length + ' starter' + (zero.length > 1 ? 's have' : ' has') + ' no games in week ' + (wi + 1) + ': ' + zero.slice(0, 3).map(function (p) { return esc(p.n); }).join(', ') + (zero.length > 3 ? ' +' + (zero.length - 3) : ''), href: '#/app-team', now: 1 });
+    var hurt = FX.roster(me).filter(function (p) { var sl = FX.slot(p); return (sl === 'F' || sl === 'D' || sl === 'G') && p.inj && /IR|O/.test(p.inj[0] || ''); });
+    if (hurt.length) out.push({ k: 'hurt:' + hurt.map(function (p) { return p.id; }).join(','), ic: '🩹', t: 'Injured starter' + (hurt.length > 1 ? 's' : '') + ': ' + hurt.map(function (p) { return esc(p.n) + ' (' + esc(p.inj[0]) + ')'; }).join(', '), href: '#/app-team', now: 1 });
+    var a = s.au;
+    if (a && a.run) {
+      var mx = a.lots.filter(function (l) { return a.mx[l.id] && l.by !== me; });
+      if (mx.length) out.push({ k: 'au-out:' + mx.map(function (l) { return l.id + l.bid; }).join(','), ic: '🔨', t: 'Outbid in the auction on ' + mx.map(function (l) { return esc(E.byId[l.id].n); }).join(', '), href: '#/app-auction', now: 1 });
+      if (a.order[a.nom % a.order.length] === me) out.push({ k: 'au-nom:' + a.sold.length, ic: '🔨', t: 'Your turn to nominate in the auction', href: '#/app-auction', now: 1 });
+    }
+    var dr = s.dr;
+    if (dr && dr.run && dr.order && dr.order[dr.i] && dr.order[dr.i].owner === me) out.push({ k: 'dr:' + dr.i, ic: '🎯', t: 'You are on the clock in the prospect draft', href: '#/app-draft', now: 1 });
+    // the near-graduation watch: MNR players within 5 games of the line
+    FX.roster(me).forEach(function (p) {
+      if (FX.k(p).ct !== 'MNR' || FX.graduated(p)) return;
+      var thr = p.G ? E.RULES.gradGoalie : E.RULES.gradSkater, left = thr - (p.cgp || 0);
+      if (left > 0 && left <= 5) out.push({ k: 'grad:' + p.id + ':' + left, ic: '🌱', t: esc(p.n) + ' is ' + left + ' NHL game' + (left > 1 ? 's' : '') + ' from graduating (' + thr + ')' + (FX.slot(p) !== 'MIN' ? '. On the active roster he can\'t be sent down after that.' : ''), href: '#/app-team' });
+    });
+    // activity that involves me
+    s.trades.filter(function (x) { return x.from === me && x.status !== 'pending'; }).slice(0, 8).forEach(function (x) { out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : '❌', t: esc(U.teamName(x.to)) + ' ' + ({ done: 'accepted your trade', review: 'accepted your trade (commissioner review)', countered: 'countered your offer', declined: 'declined your offer', vetoed: 'trade was vetoed', withdrawn: 'offer withdrawn' }[x.status] || x.status) + (x.reply ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
+    s.log.filter(function (e) { return e.team === me && (e.kind === 'add' || e.kind === 'drop'); }).slice(0, 5).forEach(function (e, i) { out.push({ k: 'log:' + e.d + i, ic: e.kind === 'add' ? '➕' : '➖', t: esc(e.t), href: '#/app-moves', d: e.d }); });
+    s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0; }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
+    return out;
+  };
+  FX.unseen = function (me) { var seen = FX.st().seen || {}; return FX.notes(me).filter(function (n) { return !seen[n.k]; }).length; };
+  FX.openNotes = function () {
+    var me = FX.me(), s = FX.st(), ns = FX.notes(me), seen = s.seen || {};
+    var row = function (n) { return '<li class="' + (seen[n.k] ? '' : 'fxunseen') + '"><span aria-hidden="true">' + n.ic + '</span><a href="' + esc(n.href || '#/app') + '">' + n.t + '</a>' + (n.d ? '<span class="faint small nowrap">' + esc(FX.ago(n.d)) + '</span>' : '') + '</li>'; };
+    var act = ns.filter(function (n) { return n.now; }), rest = ns.filter(function (n) { return !n.now; });
+    var h = '<h2>🔔 Notifications</h2>' + (!me ? '<p class="muted">Pick your team to get notifications.</p>' :
+      (act.length ? '<h3 class="small">Needs you</h3><ul class="list-plain fxnotes">' + act.map(row).join('') + '</ul>' : '<p class="small muted">Nothing needs you right now.</p>') +
+      (rest.length ? '<h3 class="small">Recent</h3><ul class="list-plain fxnotes">' + rest.map(row).join('') + '</ul>' : '') +
+      '<details class="small" style="margin-top:10px"><summary>How a real version would notify you</summary><p>Push notifications on your phone and an email digest, each one switched on or off by you: trade offers and answers, waiver results, your lineup the night before the lock (empty slots, injured starters, players with no games), outbid alerts and “you\'re on the clock” in the auction and draft, MNR graduations, commissioner announcements.</p></details>');
+    ui.modal(h);
+    s.seen = s.seen || {}; ns.forEach(function (n) { s.seen[n.k] = 1; }); FX.save();
+    var b = U.qs('.fxbell b'); if (b) b.remove();
+  };
+
+  // ------------------------------------------------------------------ the phone tab bar
+  FX.tabbar = function () {
+    var cur = DP._navCur || 'app', it = [['app', '🏠', 'Home'], ['app-team', '🧢', 'Team'], ['app-match', '🥊', 'Matchup'], ['app-players', '📋', 'Players'], ['app-trades', '🔁', 'Trades'], ['app-off', '📅', 'Offseason']];
+    var off = ['app-off', 'app-auction', 'app-draft'];
+    // the app's own bottom bar replaces HQ's on app pages (CSS hides #tabbar while this one is on the page)
+    return '<nav class="tabbar fxtabbar" aria-label="App sections">' + it.map(function (x) { var on = x[0] === cur || (x[0] === 'app-off' && off.indexOf(cur) >= 0); return '<a href="#/' + x[0] + '"' + (on ? ' aria-current="page" class="on"' : '') + '><span class="i" aria-hidden="true">' + x[1] + '</span>' + x[2] + '</a>'; }).join('') +
+      '<button type="button" data-act="menu" aria-label="Menu"><span class="i" aria-hidden="true">☰</span>Menu</button></nav>';
+  };
+
+  // ------------------------------------------------------------------ league activity
+  DP.pages['app-moves'] = {
+    title: 'Activity · app prototype',
+    render: function (el, hsh) {
+      var E = DP.E, s = FX.st(), q = hsh.q, kind = q.k || '', team = q.t || '';
+      var rows = [];
+      s.log.filter(function (e) { return !e.priv; }).forEach(function (e) { rows.push({ d: e.d, k: e.kind, t: e.team, sb: 1, html: esc(e.t) }); });
+      (DP.league.moves || []).forEach(function (m) {
+        if (m.type !== 'add' && m.type !== 'drop' && m.type !== 'claim') return;
+        var p = E.byId[m.id], tm = m.to || m.from;
+        rows.push({ d: m.d + 'T12:00:00Z', k: m.type === 'drop' ? 'drop' : 'add', t: tm, html: esc(U.teamName(tm)) + ' ' + (m.type === 'drop' ? 'dropped' : m.type === 'claim' ? 'claimed' : 'added') + ' ' + (p ? ui.plink(p) : esc(m.n || '')) });
+      });
+      (DP.league.trades || []).forEach(function (tr) {
+        var side = {}; tr.moves.forEach(function (m) { (side[m.to] = side[m.to] || []).push(m.kind === 'player' && E.byId[m.id] ? ui.plink(E.byId[m.id]) : esc(m.label)); });
+        rows.push({ d: tr.date + 'T12:00:00Z', k: 'trade', t: tr.teams, html: 'Trade: ' + tr.teams.map(function (t) { return '<b>' + esc(U.teamAbbr(t)) + '</b> gets ' + (side[t] || []).join(', '); }).join(' · ') });
+      });
+      rows = rows.filter(function (r) { return (!kind || r.k === kind) && (!team || (Array.isArray(r.t) ? r.t.indexOf(team) >= 0 : r.t === team)); }).sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+      var h = FX.head('🧾 League activity', 'Every add, drop, claim and trade: the real league\'s this season (Fantrax) and what happened in this sandbox (marked). In a real version this is the league\'s single record of every transaction.');
+      h += '<div class="controls"><label>Type <select id="fxa-k"><option value="">All</option>' + [['add', 'Adds & claims'], ['drop', 'Drops'], ['trade', 'Trades']].map(function (x) { return '<option value="' + x[0] + '"' + (kind === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+        '<label>Team <select id="fxa-t"><option value="">All teams</option>' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (team === t ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><span class="small muted">' + rows.length + ' moves</span></div>';
+      var byDay = {}, days = [];
+      rows.slice(0, 300).forEach(function (r) { var d = r.d.slice(0, 10); if (!byDay[d]) { byDay[d] = []; days.push(d); } byDay[d].push(r); });
+      h += '<div class="card">' + (days.length ? days.map(function (d) {
+        return '<h3 class="small fxday">' + esc(new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })) + '</h3><ul class="list-plain small fxact">' + byDay[d].map(function (r) {
+          var t = Array.isArray(r.t) ? r.t[0] : r.t;
+          return '<li><span class="fxact-ic" aria-hidden="true">' + ({ add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[r.k] || '•') + '</span>' + (t ? U.teamBadge(t, 'sm') : '') + '<span>' + (r.sb ? '<span class="badge warn" title="Made in this sandbox">sandbox</span> ' : '') + r.html + '</span></li>';
+        }).join('') + '</ul>';
+      }).join('') : '<p class="muted">No moves match.</p>') + (rows.length > 300 ? '<p class="small faint">Showing the latest 300.</p>' : '') + '</div>' + FX.sandboxNote();
+      el.innerHTML = h; FX.wire(el);
+      var go = function () { DP.go('app-moves', null, { k: U.qs('#fxa-k', el).value || undefined, t: U.qs('#fxa-t', el).value || undefined }); };
+      U.qs('#fxa-k', el).addEventListener('change', go); U.qs('#fxa-t', el).addEventListener('change', go);
+    }
+  };
+})();

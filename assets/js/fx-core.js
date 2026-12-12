@@ -266,12 +266,13 @@
     var pend = me ? s.trades.filter(function (x) { return x.status === 'pending' && x.to === me; }).length : 0;
     return '<div class="fxbar"><div class="fxbrand"><span class="fxlogo" aria-hidden="true">🏒</span><div><b>Dynasty Puck</b> <span class="fxtag">app prototype</span><div class="small muted">A possible replacement for Fantrax, built around our rules</div></div></div>' +
       '<div class="fxbar-r">' + lock + (pend ? '<a class="fxpill hot" href="#/app-trades">🔁 ' + pend + ' trade offer' + (pend > 1 ? 's' : '') + '</a>' : '') +
-      (me ? '<span class="fxpill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' +
+      (me ? (FX.unseen ? (function () { var n = FX.unseen(me); return '<button class="fxpill fxbell" type="button" data-fx="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">🔔' + (n ? '<b>' + n + '</b>' : '') + '</button>'; })() : '') + '<span class="fxpill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' + (FX.tabbar ? FX.tabbar() : '') +
       (FX.stale() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
       '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>';
   };
   FX.wire = function (el) {
     U.qsa('[data-fx="pick"]', el).forEach(function (b) { b.addEventListener('click', function () { DP.openPicker(); }); });
+    U.qsa('[data-fx="notes"]', el).forEach(function (b) { b.addEventListener('click', function () { FX.openNotes(); }); });
     U.qsa('[data-fx="resync"]', el).forEach(function (b) { b.addEventListener('click', function () { FX.resync(); U.toast('Rosters re-synced'); DP.render(); }); });
   };
   FX.needMe = function (el, title, what) {
