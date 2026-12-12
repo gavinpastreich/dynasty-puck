@@ -1045,10 +1045,13 @@ logs) on this season's game logs, Dec 11:
   half, 0.64 for the older, 0.61 / 0.57 before / after 2021). Goalies: w = 0.81 (n = 238; 0.0784 vs 0.0811 and
   0.1270), a goalie's games following his role. The shortfall in that data mixes injuries with demotions, which last
   longer, so for an injury alone these are on the high side.
-- `E.futureWar(p)`: games = projected games + (1 - w) x (84 x p.avail - projected games) when he is short of a full
-  season at his availability, this season's per-game rates, the same replacement level; seasons after this one start
-  from it. Unchanged for anyone at or above a full season. On the 2026-12-12 data 40 rostered players' dynasty values
-  rose (Faber -3.9 -> -0.2, MacKinnon 1.5 -> 4.8, Barkov -1.7 -> 0.0), none fell; players still under replacement
-  per game keep the cost of dropping them. The Prospect Radar is unaffected (prospects take the larger of this and the
-  prospect model). Value history re-scored (`tools/value_history.js`).
+- `E.futureWar(p)`: games = projected games + (1 - w) x (normal - projected games) when he is short of his normal
+  season, this season's per-game rates, the same replacement level; seasons after this one start from it. Normal = 84 x
+  the larger of his preseason projected games / 84 and `p.avail`. The first version (same day) used 84 x `p.avail`, but
+  that is a next-few-weeks number (recent weeks weigh most, games missed while day-to-day count), so a player who is
+  day-to-day tonight got too small a normal season (Kucherov 0.45, Sergachev 0.46). Unchanged for anyone at or above his
+  normal season. On the 2026-12-12 data 49 rostered players' dynasty values rose (Faber -3.9 -> -0.2, Sergachev
+  -3.7 -> 1.6, MacKinnon 1.5 -> 4.8, Pastrnak 2.4 -> 5.2), none fell; players still under replacement per game keep the
+  cost of dropping them. The Prospect Radar is unaffected (prospects take the larger of this and the prospect model).
+  Value history re-scored (`tools/value_history.js`).
 

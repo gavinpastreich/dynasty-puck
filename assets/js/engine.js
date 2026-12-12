@@ -693,11 +693,14 @@
   // Future seasons start from this season's value per game x the games he should play. Games he misses this season (an
   // injury, a late start) carry over only in part: on ten NHL seasons (2016-17 to 2025-26) an established skater kept
   // 0.59 of a short season's shortfall in games the next season, a goalie 0.81 (tools/research/future_gp.py; carrying
-  // all of it, as this season's WAR did, fit worse). Full season = his share of team games (p.avail) x 84.
+  // all of it, as this season's WAR did, fit worse). His normal season (the backtest's "season before") = the larger of
+  // his preseason projected games and his availability now x 84: p.avail alone is a next-few-weeks number (recent weeks
+  // weigh most, games missed while day-to-day count), too low a baseline for a player hurt right now.
   E.GP_CARRY = { S: 0.59, G: 0.81 };
   E.futureWar = function (p) {
     if (!p.r || !p.war) return p.WAR;
-    var gp = p.projGP, full = E.GP_SEASON * p.avail;
+    var a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0;
+    var gp = p.projGP, full = E.GP_SEASON * Math.max(p.avail, a0);
     if (!(gp > 0) || !(full > gp)) return p.WAR;
     var f = (gp + (1 - E.GP_CARRY[p.G ? 'G' : 'S']) * (full - gp)) / gp, tot = E.seasonTotals(p), t2 = {};
     Object.keys(tot).forEach(function (k) { t2[k] = k === 'GAA' || k === 'SV' ? tot[k] : tot[k] * f; });
