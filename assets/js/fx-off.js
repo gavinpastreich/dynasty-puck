@@ -50,6 +50,59 @@
     return n;
   }
 
+  // ------------------------------------------------------------------ next season: the roster the offseason leaves
+  // every player a team carries into 2027-28: contracts that run on, its decisions (or the model's), its auction wins
+  // (the bid sets salary and term; the hometown discount cuts the salary), drafted prospects (MNR, on the roster already)
+  function lastYear(cy) { var l = -1; (cy || []).forEach(function (v, i) { if (typeof v === 'number') l = i; }); return l; }
+  FX.next27 = function (t) {
+    var E = DP.E, s = FX.st(), rows = [], gone = [], dec = {};
+    decisionsOf(t).forEach(function (x) { dec[x.p.id] = x; });
+    FX.roster(t).forEach(function (p) {
+      var x = dec[p.id], sb = s.k[p.id];
+      if (x) {
+        var c = choiceOf(x), cost = cost27(x, c);
+        if (!cost) { gone.push({ p: p, why: x.kind === 'grad' ? 'released' : x.kind === 'ufa' ? 'contract ends' : 'not re-signed' }); return; }
+        rows.push({ p: p, how: c.elc ? 'ELC' : x.kind === 'elc' ? 'ELC re-sign' : 'RFA re-sign', sal: cost, thru: c.elc ? c.elc : c.L || 1, model: !!c.model });
+        return;
+      }
+      if (sb && sb.ct === 'FA') { gone.push({ p: p, why: 'FA contract ends' }); return; }
+      if (FX.k(p).ct === 'MNR' || (p.yStatus && p.yStatus[1] === 'MNR')) { rows.push({ p: p, how: 'MNR', sal: 0, thru: null, mnr: 1 }); return; }
+      var v = p.yCost && p.yCost[1];
+      if (typeof v === 'number' && p.yStatus && p.yStatus[1] !== 'UFA') rows.push({ p: p, how: 'Under contract', sal: v, thru: lastYear(p.cy) });
+      else gone.push({ p: p, why: 'contract ends' });
+    });
+    var a = s.au;
+    if (a) a.sold.filter(function (z) { return z.t === t; }).forEach(function (z) { var p = E.byId[z.id]; if (FX.owner(p) === t) return; rows.push({ p: p, how: 'Auction' + (z.htd ? ' 🏠' : ''), sal: z.pay, thru: z.term, au: 1 }); });
+    var dead = 0; E.penaltiesOf(t).forEach(function (d) { dead += (d.amt || [])[1] || 0; }); (s.dead[t] || []).forEach(function (d) { dead += d.amt[1] || 0; });
+    var act = rows.filter(function (r) { return !r.mnr; }), pay = E.sum(act.map(function (r) { return r.sal; }));
+    // projected strength: the best 12 F / 6 D / 2 G by 2027-28 WAR among the players kept (HQ projections)
+    var war = function (p) { return p.yWar ? p.yWar[1] || 0 : 0; }, pool = rows.map(function (r) { return r.p; }).sort(function (x, y) { return war(y) - war(x); }), L = E.RULES.lineup, n = { F: 0, D: 0, G: 0 }, top = 0;
+    pool.forEach(function (p) { var k = p.G ? 'G' : p.D ? 'D' : 'F'; if (n[k] < L[k]) { n[k]++; top += war(p); } });
+    return { rows: rows, gone: gone, pay: pay, dead: dead, cap: E.capY(1), space: E.capY(1) - pay - dead, n: act.length, mnr: rows.length - act.length, war: top };
+  };
+  function nextHtml(me) {
+    var E = DP.E, N = FX.next27(me), yr = E.YEARS[1], s = FX.st();
+    var grp = [['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies'], ['M', 'Minors (MNR, $0)']];
+    var key = function (r) { return r.mnr ? 'M' : r.p.G ? 'G' : r.p.D ? 'D' : 'F'; };
+    var h = '<div class="card" style="margin-top:14px"><h2>🔮 Your ' + esc(yr) + ' roster</h2><div class="hint">What this offseason leaves you: contracts that run on, your decisions above' + (s.au ? ', your auction wins' : '') + (s.dr ? ', your drafted prospects' : '') + '. Salaries are ' + esc(yr) + ' cap hits; WAR is the HQ projection for ' + esc(yr) + '.' + (s.au ? '' : ' Run the <a href="#/app-auction">auction</a> to fill the open spots.') + '</div>';
+    h += '<div class="stats">' + DP.statTile('Payroll', U.m(N.pay, 1), (N.dead ? 'dead cap ' + U.m(N.dead, 2) + ' · ' : '') + 'cap ' + U.m(N.cap, 1)) + DP.statTile('Cap space', U.m(N.space, 1), N.space < 0 ? 'over the cap' : 'left') + DP.statTile('Roster', N.n + ' / ' + s.set.rosterMax, N.mnr + ' in the minors') + DP.statTile('Projected lineup', U.fmt(N.war, 1) + ' WAR', 'best 12 F / 6 D / 2 G (HQ model)') + '</div>';
+    h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>How</th><th class="num">' + esc(yr) + '</th><th class="num">Through</th><th class="num">WAR</th></tr></thead><tbody>';
+    grp.forEach(function (g) {
+      var rs = N.rows.filter(function (r) { return key(r) === g[0]; }).sort(function (a, b) { return (b.p.yWar ? b.p.yWar[1] : 0) - (a.p.yWar ? a.p.yWar[1] : 0); });
+      if (!rs.length) return;
+      h += '<tr class="fxgrp"><th colspan="5">' + g[1] + ' <span class="faint small">' + rs.length + '</span></th></tr>';
+      rs.forEach(function (r) { h += '<tr><td>' + ui.pcell(r.p, { pos: true }) + '</td><td class="small">' + esc(r.how) + (r.model ? ' <span class="faint">(model call)</span>' : '') + '</td><td class="num">' + (r.mnr ? '$0' : U.m(r.sal, 2)) + '</td><td class="num small">' + (r.thru !== null && r.thru !== undefined && E.YEARS[r.thru] ? esc(E.YEARS[r.thru]) : '–') + '</td><td class="num">' + U.fmt(r.p.yWar ? r.p.yWar[1] : 0, 1) + '</td></tr>'; });
+    });
+    h += '</tbody></table></div>';
+    if (N.gone.length) h += '<p class="small"><b>Leaving:</b> ' + N.gone.map(function (g) { return esc(g.p.n) + ' <span class="faint">(' + esc(g.why) + ')</span>'; }).join(', ') + '</p>';
+    // the league after the offseason
+    var L = E.teams.map(function (t) { var x = FX.next27(t); return { t: t, x: x }; }).sort(function (a, b) { return b.x.war - a.x.war; });
+    h += '<h3 class="small" style="margin-top:14px">The league in ' + esc(yr) + ' after this offseason</h3><div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num" title="Best 12 F / 6 D / 2 G by projected WAR">Lineup WAR</th><th class="num">Payroll</th><th class="num">Space</th><th class="num">Roster</th></tr></thead><tbody>' +
+      L.map(function (r, i) { return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + (i + 1) + '</td><td>' + FX.chip(r.t) + '</td><td class="num">' + U.fmt(r.x.war, 1) + '</td><td class="num">' + U.m(r.x.pay, 1) + '</td><td class="num ' + (r.x.space < 0 ? 'bad' : '') + '">' + U.m(r.x.space, 1) + '</td><td class="num">' + r.x.n + '</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="small faint">Other teams: the HQ model\'s decisions plus what they won in this sandbox\'s auction. A projection, not a prediction of anyone\'s real moves.</p></div>';
+    return h;
+  }
+
   DP.pages['app-off'] = {
     title: 'Offseason Center · app prototype',
     render: function (el) {
@@ -86,6 +139,7 @@
       var open = Math.max(0, s.set.rosterMax - count27(me)), maxBid = Math.max(0, bud - Math.max(0, open - 1) * E.RULES.minSalary);
       h += '<div class="stats" style="margin-top:12px">' + DP.statTile('Auction budget ' + E.YEARS[1], U.m(bud, 1), 'cap ' + U.m(E.capY(1), 1) + ' minus what you keep') + DP.statTile('Open roster spots', open, 'of ' + s.set.rosterMax) + DP.statTile('Max bid', U.m(maxBid, 1), 'budget minus ' + U.m(E.RULES.minSalary, 0) + ' per other open spot') + '</div>';
       h += '<div class="controls">' + (s.off.locked ? '<button class="btn" type="button" id="fxo-unlock">Unlock my decisions</button>' : '<button class="btn primary" type="button" id="fxo-lock">Lock in my decisions</button>') + '<a class="btn" href="#/app-auction">Auction room</a><a class="btn ghost" href="#/offseason">Offseason Planner in HQ</a></div></div>';
+      h += nextHtml(me);
       // league progress
       h += '<div class="card" style="margin-top:14px"><h2>Around the league</h2><div class="hint">Other teams\' decisions follow the HQ model calls (in a real league each manager makes them).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Decisions</th><th class="num">Kept</th><th class="num">To auction</th><th class="num">Budget</th><th class="num">Open spots</th></tr></thead><tbody>' +
         E.teams.map(function (t) { var a = decisionsOf(t), kept = a.filter(function (x) { return cost27(x) > 0; }).length; return '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + FX.chip(t) + '</td><td class="num">' + a.length + '</td><td class="num">' + kept + '</td><td class="num">' + (a.length - kept) + '</td><td class="num">' + U.m(FX.budget27(t), 1) + '</td><td class="num">' + Math.max(0, s.set.rosterMax - count27(t)) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
