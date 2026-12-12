@@ -101,6 +101,7 @@
       DP.statTile('Value', U.fmt(p.WAR || 0, 1) + ' WAR', 'rest of season · dynasty ' + U.fmt(p.DV || 0, 1) + ' (HQ models)') + '</div>';
     h += catStrip(p) + roleLine(p) + (p.nhl && p.ytd && DP.loadGameLog ? '<div class="fxgl small" data-fxgl="' + esc(p.id) + '"></div>' : '');
     if (DP.fillShots) h += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
+    if (DP.fillEdge) h += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"></div>';
     if (k.ct === 'MNR') {
       var thr = p.G ? E.RULES.gradGoalie : E.RULES.gradSkater, gy = E.gradYear ? E.gradYear(p) : null;
       h += '<p class="small">🌱 MNR: ' + (p.cgp || 0) + ' of ' + thr + ' career NHL games' + (FX.graduated(p) ? ' · <b>graduated</b> (signs his ELC or is released in the offseason)' : gy !== null && gy !== undefined ? ' · projected to graduate in ' + esc(E.YEARS[gy]) : '') + '.</p>';
@@ -127,6 +128,7 @@
     h += '<div><h3 class="small">Actions</h3><div class="fxcard-acts">' + acts.join('') + '</div>' + (hist.length || real.length ? '<h3 class="small">Moves</h3><ul class="list-plain small">' + hist.concat(real).join('') + '</ul>' : '') + '</div></div></div>';
     ui.modal(h);
     if (DP.fillShots) DP.fillShots(document.getElementById('modal-bg'));
+    if (DP.fillEdge) DP.fillEdge(document.getElementById('modal-bg'));
     lastGames(p);
     var mv = U.qs('#fxc-mv'); if (mv) mv.addEventListener('change', function () {
       if (!mv.value) return;

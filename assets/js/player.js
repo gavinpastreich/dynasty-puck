@@ -158,6 +158,7 @@
     if (DP.formLine) h += DP.formLine(p);
     if (DP.iceLine) h += DP.iceLine(p);
     if (DP.fillShots) h += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
+    if (DP.fillEdge) h += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"></div>';
     h += availLine(p);
     if (p.nhl) h += '<div class="small pc-moves" data-moves="' + esc(p.id) + '"></div>';
     if (DP.adpLine) h += DP.adpLine(p);
@@ -269,6 +270,7 @@
     fillCareer();
     if (DP.fillTrends) DP.fillTrends(document.getElementById('modal-bg'));
     if (DP.fillShots) DP.fillShots(document.getElementById('modal-bg'));
+    if (DP.fillEdge) DP.fillEdge(document.getElementById('modal-bg'));
     if (DP.fillAgeOutlook) DP.fillAgeOutlook(document.getElementById('modal-bg'));
     fillMoves(document.getElementById('modal-bg'));
   };
@@ -334,6 +336,7 @@
       if (DP.fillTrends) DP.fillTrends(el);
       if (DP.fillAgeOutlook) DP.fillAgeOutlook(el);
       if (DP.fillShots) DP.fillShots(el);
+      if (DP.fillEdge) DP.fillEdge(el);
       fillMoves(el);
       // a row of section chips at the top (the page is long on a phone); rebuilt once the slower cards have loaded
       var jump = document.createElement('div'); jump.className = 'pjump'; jump.setAttribute('role', 'navigation'); jump.setAttribute('aria-label', 'Sections on this page');
