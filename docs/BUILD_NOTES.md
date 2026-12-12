@@ -758,3 +758,33 @@ take 54.5 of 70 matchups took 48; those given 80-90% won 69%.
 - Not loaded with the app: pages that show it load data/mp.js on demand and print "Data: MoneyPuck.com".
 - It feeds no model (see "Goals in the rest-of-season blend": expected goals can't be backtested inside a season from a
   season-to-date file, and alone they predict goals worse than shots x normal SH%).
+
+## Opponent factors in the weekly projections (2026-12-12)
+
+`build_data.opponent_factors()` reads the NHL stats API's per-game team reports (`team/realtime` and `team/summary`
+with `isAggregate=false&isGame=true`, through `nhl_api.team_games()`, which pages them sorted by gameId and teamId)
+for this season and last, and writes `DP.nhl.opp.t[team]` into data/league.js:
+
+- "against" factors (`SOG`, `Hit`, `Blk`, `G`): what the team's opponents record against it per game, over the league
+  average per team-game. A skater facing that team gets that multiplier on shots, hits, blocks, and on goals, assists,
+  Pt-D and STP (the goal factor).
+- "for" factors (`SF`, `GF`): what the team records itself. A goalie facing it gets them on shots and goals against;
+  save % follows from the two, shutout odds scale as a Poisson zero (e^-GA). Wins are left alone.
+- Each factor = (this season's sum of game ratios + K x prior) / (games + K), prior = 1 + W x (last season's factor - 1).
+  K and W per factor are in `OPP_FACTORS` (SOG 20/0.8, Hit 15/0.5, Blk 20/0.5, G 60/1.0, SF 15/0.5, GF 45/0.5).
+
+The engine (`buildOpp()` in engine.js) turns them into per-team, per-week multipliers (`E.om`) and per-day ones for
+the week in progress (`E.omDay`, used by `E.gamesFrom`). Each team's multipliers are divided by its season average,
+so season totals and values are unchanged; only the week-to-week mix of opponents moves. `E.games()` and
+`E.gamesFrom()` return the multipliers as `k`; `addSkater`, `addGoalie` (through `gRates`) and `weeklyValue` apply
+them. With no `DP.nhl.opp` (old data, a failed fetch) everything runs as before.
+
+How it was chosen (scratch scripts, data from the same API): every 2025-26 and 2026-27 game, each team's count
+predicted from its own rate so far (blended with last season) times the opponent's factor built from earlier games
+only. Poisson deviance cut with the coefficient fixed at 1: SOG 5.3%, Hit 5.0%, Blk 4.3%, G 1.0%, Tk 0.1% (dropped),
+shots against 7.1%, goals against 1.2%. The 2012-2025 MoneyPuck team game files showed large arena (scorer) effects
+for hits and takeaways (arena factor SD 0.18-0.27, year-to-year r 0.75), but the spread fell from about 0.20 to 0.07
+from 2024-25 on (the NHL's tracking change), and on 2026-27 an arena term made predictions worse, so there is none.
+Fantasy check (this season's 70 finished matchups, data as of each lock, factors as of each week's first day,
+locked lineups): weekly mean error down 1-2% for G, A, 2G+A, GAA, flat to -1% elsewhere; matchup log loss
+0.5586 -> 0.5552.

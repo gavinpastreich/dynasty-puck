@@ -140,11 +140,47 @@
       });
       E.wg[t] = g; E.b2b[t] = bb;
     });
+    buildOpp(s);
     E.avgWeekGames = E.weeks.map(function (w, wi) {
       var ts = Object.keys(E.wg); return sum(ts.map(function (t) { return E.wg[t][wi]; })) / ts.length;
     });
   }
   E.dateOfDay = function (d) { return new Date(E.seasonStart + d * 864e5); };
+
+  // Opponent multipliers (DP.nhl.opp from the build: per NHL team, what its opponents record against it per game and
+  // what it records itself, vs league average, shrunk). A skater's shots, hits, blocks and scoring in a game scale with
+  // the opponent's "against" factor; a goalie's shots and goals against with the opponent's "for" factor. Each team's
+  // multipliers are divided by its own season average, so a player's season rate (which already reflects his usual
+  // schedule) is unchanged over the season and only the mix of opponents in a given week moves it.
+  E.OPP_MAP = { SOG: 'SOG', Hit: 'Hit', Blk: 'Blk', G: 'G', A: 'G', PtD: 'G', STP: 'G', SA: 'SF', GA: 'GF' };
+  var OPP_KEYS = ['SOG', 'Hit', 'Blk', 'G', 'SF', 'GF'];
+  function buildOpp(s) {
+    E.om = {}; E.omDay = {};
+    var O = DP.nhl && DP.nhl.opp && DP.nhl.opp.t;
+    if (!O) return;
+    Object.keys(s).forEach(function (t) {
+      var avg = {}, rows = s[t];
+      if (!rows.length) return;
+      OPP_KEYS.forEach(function (k) { avg[k] = sum(rows.map(function (r) { return (O[r[1]] && O[r[1]][k]) || 1; })) / rows.length; });
+      var day = {}, wk = [];
+      rows.forEach(function (r) {
+        var m = {}; OPP_KEYS.forEach(function (k) { m[k] = ((O[r[1]] && O[r[1]][k]) || 1) / avg[k]; });
+        day[r[0]] = m;
+        var wi = E.dayWeek[r[0]];
+        if (wi === undefined) return;
+        var a = wk[wi] || (wk[wi] = { n: 0 }); a.n++;
+        OPP_KEYS.forEach(function (k) { a[k] = (a[k] || 0) + m[k]; });
+      });
+      for (var wi = 0; wi < E.NW; wi++) {
+        var a = wk[wi];
+        if (a) OPP_KEYS.forEach(function (k) { a[k] /= a.n; });
+        wk[wi] = a || null;
+      }
+      E.om[t] = wk; E.omDay[t] = day;
+    });
+  }
+  // the multiplier for stat k (a skater stat, or 'SA'/'GA' for goalies) given a games object's opponent mix
+  E.oppK = function (g, k) { var o = g && g.k; return o ? (o[E.OPP_MAP[k]] || 1) : 1; };
 
   // per-player rates from the 2026-27 projection
   function prepPlayer(p) {
@@ -189,8 +225,8 @@
   // expected games (and variance) for a player in week wi
   E.games = function (p, wi) {
     if (!p.r || !p.nt26) return { m: 0, v: 0, N: 0 };
-    var N = E.wg[p.nt26][wi] || 0, a = p.avail;
-    return { m: N * a, v: N * a * (1 - a), N: N };
+    var N = E.wg[p.nt26][wi] || 0, a = p.avail, om = E.om[p.nt26];
+    return { m: N * a, v: N * a * (1 - a), N: N, k: om ? om[wi] : null };
   };
 
   // ---------------------------------------------------------------- weekly player & team model
@@ -204,19 +240,19 @@
   }
   function addSkater(agg, p, g) {
     if (!g.m) return;
-    var r = p.r, m = agg.m, v = agg.v;
+    var r = p.r, m = agg.m, v = agg.v, ok = g.k;
     for (var i = 0; i < SK.length; i++) {
-      var k = SK[i], x = r[k];
+      var k = SK[i], x = r[k] * (ok && E.OPP_MAP[k] ? ok[E.OPP_MAP[k]] : 1);
       m[k] += g.m * x;
       v[k] += (k === 'Cor' ? g.m * E.COR_VAR : g.m * x * E.DISP[k]) + g.v * x * x;
     }
-    var ga2 = 2 * r.G + r.A;
+    var kg = ok ? ok.G : 1, rg = r.G * kg, ra = r.A * kg, ga2 = 2 * rg + ra;
     m.GA2 += g.m * ga2;
-    v.GA2 += g.m * (4 * r.G * E.DISP.G + r.A * E.DISP.A) + g.v * ga2 * ga2;
+    v.GA2 += g.m * (4 * rg * E.DISP.G + ra * E.DISP.A) + g.v * ga2 * ga2;
   }
   function addGoalie(agg, p, g) {
     if (!g.m) return;
-    var r = p.r, m = agg.m, v = agg.v;
+    var r = gRates(p, g), m = agg.m, v = agg.v;
     m.GGP += g.m; v.GGP += g.v;
     m.W += g.m * r.w; v.W += g.m * r.w * (1 - r.w) + g.v * r.w * r.w;
     m.SHO += g.m * r.sho; v.SHO += g.m * r.sho * (1 - r.sho) + g.v * r.sho * r.sho;
@@ -229,6 +265,15 @@
     // goalie GP distribution: binomial(N, a) convolved into the team pmf
     agg.gpmf = convolve(agg.gpmf, binomPmf(g.Ni === undefined ? g.N : g.Ni, p.avail));
   }
+  // a goalie's per-game rates against this games object's opponents: shots and goals against scale with the
+  // opponents' "for" factors (save% follows from the two), shutout odds as a Poisson zero (e^-GA). Wins unchanged.
+  function gRates(p, g) {
+    var r = p.r, o = g && g.k;
+    if (!o || (o.SF === 1 && o.GF === 1)) return r;
+    var sa = r.sa * o.SF, ga = r.ga * o.GF;
+    return { w: r.w, sa: sa, ga: ga, gaa: ga, sv: 1 - ga / Math.max(1e-6, sa), sho: Math.min(0.5, r.sho * Math.exp(-r.ga * (o.GF - 1))) };
+  }
+  E.gRates = gRates;
   function binomPmf(n, a) {
     var out = new Array(n + 1), c = 1;
     for (var k = 0; k <= n; k++) {
@@ -266,13 +311,15 @@
     if (!g.m) return 0;
     var w = E.W8, r = p.r;
     if (p.G) {
+      r = gRates(p, g);
       var nT = E.lg.teamGGP[wi] || 4, saT = E.lg.teamSA[wi] || 110;
       return g.m * (r.w * w.W + r.sho * w.SHO) +
         (E.lg.gaa - r.gaa) * g.m / nT * w.GAA + (r.sv - E.lg.sv) * g.m * r.sa / saT * w.SV +
         Math.min(1, g.m / 2) * E.lg.gMinBonus;
     }
-    return g.m * (r.PtD * w.PtD + r.G * (w.G + 2 * w.GA2) + r.A * (w.A + w.GA2) + r.PIM * w.PIM + r.SOG * w.SOG +
-      r.STP * w.STP + r.Hit * w.Hit + r.Blk * w.Blk + r.Tk * w.Tk + r.Cor * w.Cor);
+    var o = g.k || { SOG: 1, Hit: 1, Blk: 1, G: 1 };
+    return g.m * (o.G * (r.PtD * w.PtD + r.G * (w.G + 2 * w.GA2) + r.A * (w.A + w.GA2) + r.STP * w.STP) + r.PIM * w.PIM + o.SOG * r.SOG * w.SOG +
+      o.Hit * r.Hit * w.Hit + o.Blk * r.Blk * w.Blk + r.Tk * w.Tk + r.Cor * w.Cor);
   };
 
   // Is a player expected to miss fantasy week wi, per the Daily Faceoff injury list? (used only when asked)
@@ -1763,11 +1810,14 @@
   E.gamesFrom = function (p, wi, d0, today) {
     if (!p.r || !p.nt26) return { m: 0, v: 0, N: 0 };
     var w = E.weeks[wi], end = w.d0 + w.days - 1, N = 0, Ni = 0;   // Ni = whole games still to start (goalie GP counts)
+    var od = E.omDay[p.nt26], k = od ? {} : null;
+    var add = function (day, x) { if (!k || !od[day]) return; OPP_KEYS.forEach(function (q) { k[q] = (k[q] || 0) + x * od[day][q]; }); };
     (DP.nhl.sched[p.nt26] || []).forEach(function (r) {
-      if (today && r[0] === today.d) { var lf = today.left[p.nt26]; if (lf === undefined) { N++; Ni++; } else N += lf; }
-      else if (r[0] >= d0 && r[0] <= end) { N++; Ni++; }
+      if (today && r[0] === today.d) { var lf = today.left[p.nt26]; if (lf === undefined) { N++; Ni++; add(r[0], 1); } else { N += lf; add(r[0], lf); } }
+      else if (r[0] >= d0 && r[0] <= end) { N++; Ni++; add(r[0], 1); }
     });
-    var a = p.avail; return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni };
+    if (k) { if (N > 0) OPP_KEYS.forEach(function (q) { k[q] = (k[q] || N) / N; }); else k = null; }
+    var a = p.avail; return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni, k: k };
   };
   // the rest of the week for the players active in Fantrax this period (weekly lock: the lineup can't change)
   // asLocked: build it from the locked lineup's own players (a past week: some may have been traded since)

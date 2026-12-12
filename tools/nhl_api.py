@@ -93,10 +93,11 @@ def _fetch(url, retries=3):
     raise IncompleteReport(f"fetch failed {url}: {last}")
 
 
-def get_paged(url, key, max_age_days=None):
+def get_paged(url, key, max_age_days=None, sort=None, uniq=("playerId", "seasonId")):
     """A stats API report, every row: pages of 100 sorted by playerId (stable), combined and cached under key like
     get(). If the pages don't add up to the report's 'total', the last complete cached copy is used, else it raises
-    IncompleteReport so a build fails (and the site keeps its last good data) instead of publishing a partial report."""
+    IncompleteReport so a build fails (and the site keeps its last good data) instead of publishing a partial report.
+    Team reports pass their own stable sort (list of properties) and the fields that make a row unique."""
     p = _path(key)
     fresh = os.path.exists(p)
     if fresh and max_age_days is not None:
@@ -109,7 +110,8 @@ def get_paged(url, key, max_age_days=None):
     if OFFLINE:
         return None
     sep = "&" if "?" in url else "?"
-    page = lambda start: _fetch(f"{url}{sep}sort={_SORT}&start={start}&limit={PAGE}")
+    srt = _SORT if not sort else urllib.parse.quote(json.dumps([{"property": k, "direction": "ASC"} for k in sort], separators=(",", ":")))
+    page = lambda start: _fetch(f"{url}{sep}sort={srt}&start={start}&limit={PAGE}")
     try:
         first = page(0)
         total = int(first.get("total") or 0)
@@ -118,15 +120,15 @@ def get_paged(url, key, max_age_days=None):
         with ThreadPoolExecutor(max_workers=4) as ex:
             for d in ex.map(page, starts):
                 rows.extend(d.get("data", []))
-        seen, uniq = set(), []
+        seen, kept = set(), []
         for r in rows:  # a row can repeat across pages if the report changes mid-fetch
-            k = (r.get("playerId"), r.get("seasonId"))
+            k = tuple(r.get(f) for f in uniq)
             if k not in seen:
                 seen.add(k)
-                uniq.append(r)
-        if total and len(uniq) < total:
-            raise IncompleteReport(f"{key}: {len(uniq)} of {total} rows")
-        data = {"data": uniq, "total": total}
+                kept.append(r)
+        if total and len(kept) < total:
+            raise IncompleteReport(f"{key}: {len(kept)} of {total} rows")
+        data = {"data": kept, "total": total}
         os.makedirs(CACHE, exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
             json.dump(data, f, separators=(",", ":"))
@@ -152,6 +154,16 @@ def range_report(kind, report, start, end, game_type=2, max_age_days=0.02):
     exp = urllib.parse.quote(f'gameDate>="{start}" and gameDate<="{end}" and gameTypeId={game_type}')
     url = f"{STATS}/{kind}/{report}?isAggregate=true&isGame=true&cayenneExp={exp}"
     d = get_paged(url, f"range_{kind}_{report}_{start}_{end}", max_age_days=max_age_days)
+    return (d or {}).get("data", [])
+
+
+def team_games(season, report, game_type=2):
+    """Per-game team rows for a season (one row per team per game), e.g. report='realtime' (hits, blocks, takeaways,
+    shots, opponent, home/road) or 'summary' (goals for/against). Past seasons are cached for good."""
+    exp = urllib.parse.quote(f"seasonId={season} and gameTypeId={game_type}")
+    url = f"{STATS}/team/{report}?isAggregate=false&isGame=true&cayenneExp={exp}"
+    d = get_paged(url, f"teamgames_{report}_{season}_{game_type}", max_age_days=None if season < 20262027 else 0.25,
+                  sort=("gameId", "teamId"), uniq=("gameId", "teamId"))
     return (d or {}).get("data", [])
 
 

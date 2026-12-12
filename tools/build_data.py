@@ -734,6 +734,77 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start):
     return n
 
 
+# Opponent factors for the weekly projections (tested 2026-12-12 on every 2025-26 and 2026-27 NHL game: a team's
+# per-game total predicted from its own rate times its opponent's factor, with factors from earlier games only).
+# "against": what a team's opponents record against it per game, as a share of the league average (shots, hits,
+# blocks, goals): the multiplier for a skater facing that team. "for": what the team itself records (shots, goals):
+# the multiplier for a goalie facing it. Each factor is this season's games blended with K games' worth of last
+# season's factor, itself pulled toward 1 (W = weight kept). Takeaways and PIM showed no opponent effect, and since
+# the NHL's 2024-25 tracking change the old arena (scorer) effects on hits and takeaways are mostly gone, so there is
+# no rink term. Cut in deviance vs no opponent term: SOG 5.3%, Hit 5.0%, Blk 4.3%, G 1.0%; goalie side SA 7.1%, GA 1.2%.
+OPP_FACTORS = {"SOG": ("against", "shots", 20, 0.8), "Hit": ("against", "hits", 15, 0.5),
+               "Blk": ("against", "blockedShots", 20, 0.5), "G": ("against", "goals", 60, 1.0),
+               "SF": ("for", "shots", 15, 0.5), "GF": ("for", "goals", 45, 0.5)}
+
+
+def opponent_factors(season=SEASON_ID):
+    def games(sid):
+        rt, sm = API.team_games(sid, "realtime"), API.team_games(sid, "summary")
+        gf = {(r["gameId"], r["teamId"]): r.get("goalsFor") for r in sm}
+        by = defaultdict(list)
+        for r in rt:
+            by[r["gameId"]].append(r)
+        out = []
+        for gid, two in by.items():
+            if len(two) != 2 or any(gf.get((gid, r["teamId"])) is None for r in two):
+                continue
+            a, b = two
+            row = []
+            for x, y in ((a, b), (b, a)):   # x's team = y's opponent abbrev
+                row.append({"team": y["opponentTeamAbbrev"], "shots": x["shots"], "hits": x["hits"],
+                            "blockedShots": x["blockedShots"], "goals": gf[(gid, x["teamId"])]})
+            out.append(row)
+        return out
+
+    def raw(gl):
+        n, f, a, tot = Counter(), defaultdict(Counter), defaultdict(Counter), Counter()
+        for x, y in gl:
+            for me, them in ((x, y), (y, x)):
+                n[me["team"]] += 1
+                for k in ("shots", "hits", "blockedShots", "goals"):
+                    f[me["team"]][k] += me[k]; a[me["team"]][k] += them[k]; tot[k] += me[k]
+        lg = {k: tot[k] / max(1, sum(n.values())) for k in tot}
+        return n, f, a, lg
+
+    try:
+        cur = games(season)
+        prev = games(season - 10001)
+    except Exception as e:
+        log(f"  ! opponent factors: NHL per-game team reports failed ({e}); weekly projections use no opponent term")
+        return None
+    if not cur and not prev:
+        return None
+    pn, pf, pa, plg = raw(prev)
+    n, f, a, lg = raw(cur)
+    teams = sorted(set(n) | set(pn))
+    out = {}
+    for t in teams:
+        o = {}
+        for k, (side, stat, K, W) in OPP_FACTORS.items():
+            src, psrc = (a, pa) if side == "against" else (f, pf)
+            last = psrc[t][stat] / pn[t] / plg[stat] if pn[t] and plg.get(stat) else 1.0
+            prior = 1 + W * (last - 1)
+            ratio = src[t][stat] / lg[stat] if n[t] and lg.get(stat) else 0.0
+            o[k] = round((ratio + K * prior) / (n[t] + K), 4)
+        o["n"] = n[t]
+        out[t] = o
+    spread = {k: round(float(sum((out[t][k] - 1) ** 2 for t in out) / len(out)) ** 0.5, 3) for k in OPP_FACTORS}
+    log(f"Opponent factors: {len(cur)} games this season, {len(prev)} last; SD across teams {spread}")
+    return {"t": out, "games": len(cur), "prevGames": len(prev),
+            "k": {k: [v[2], v[3]] for k, v in OPP_FACTORS.items()},
+            "note": "per-game factor vs league average: against = what opponents record vs the team, for = what it records"}
+
+
 def recent_form(players, cor_est, days=14):
     """Each player's NHL games over the last `days` days through yesterday -> p['l14'] (skaters in the ytd order,
     goalies [GP, W, GAA, SV%, SHO, GA, SA]), for Hot & Cold. Same NHL reports and parsers as the live scoreboard."""
@@ -1588,6 +1659,7 @@ def main():
     except Exception as e:
         log(f"  ! team strength fetch failed: {e}")
 
+    opp = opponent_factors()
     ros_n = season_to_date(players, sk, cor_est, sched, season_start)
     form = recent_form(players, cor_est)
     score, hist = weekly_results(players, weeks, fx_snap, beta_cor)
@@ -1601,7 +1673,7 @@ def main():
     league["penalties"] = cap_penalties(players, sheet, fx_moves)
     league["drafts"] = load_drafts(players)
     build_prospects(players, act27, hist26, bios, leagues)
-    write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_cor, league)
+    write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_cor, league, opp)
     write_calendars(weeks, h2h)
     write_aging(sk, bios, gk)
     write_comps(players, sk, bios, gk)
@@ -2225,7 +2297,7 @@ def write_career(old):
     log(f"wrote data/career.js ({os.path.getsize(os.path.join(OUT, 'career.js')) / 1e6:.2f} MB, {len(old)} players)")
 
 
-def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_cor, league):
+def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_cor, league, opp=None):
     plist = []
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
@@ -2254,6 +2326,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
             {"name": "Fantrax H2H schedule", "file": "raw/2026-27/h2h_schedule_fantrax.txt"},
             {"name": "NHL stats API (bulk season reports 2022-23 to 2025-26)", "url": "https://api.nhle.com/stats/rest/en/"},
             {"name": "NHL web API (player landing, club schedules, rosters, prospects, draft)", "url": "https://api-web.nhle.com/v1/"},
+            {"name": "NHL stats API per-game team reports (opponent factors for weekly projections)", "url": "https://api.nhle.com/stats/rest/en/team/realtime?isGame=true"},
         ],
     }
     offseason = {"act27": act27, "hist26": hist26}
@@ -2274,7 +2347,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
         f.write("DP.meta=")
         json.dump(meta, f, separators=(",", ":"), ensure_ascii=False)
         f.write(";\nDP.nhl=")
-        json.dump({"sched": sched, "str": tstr}, f, separators=(",", ":"))
+        json.dump(dict({"sched": sched, "str": tstr}, **({"opp": opp} if opp else {})), f, separators=(",", ":"))
         f.write(";\nDP.offseason=")
         json.dump(offseason, f, separators=(",", ":"), ensure_ascii=False, default=str)
         f.write(";\nDP.league=")
