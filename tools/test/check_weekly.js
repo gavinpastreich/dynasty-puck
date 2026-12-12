@@ -227,5 +227,21 @@ if (DP.league.ros && DP.league.ros.inj) {
   DP.league.ros.inj = keep; E.init();
 }
 
+// a set lineup (opts.only) keeps everyone in it: a dual F/D player started at forward stays at forward instead of
+// pushing a real defenseman out of the projection
+{
+  const wi = 2, t = E.teams.find((x) => { const r = E.rosters[x].filter((p) => p.r); return r.filter((p) => !p.G && !p.D && !p.fd).length >= 11 && r.filter((p) => p.D && !p.fd).length >= 7 && r.filter((p) => p.G).length >= 2; });
+  const r = E.rosters[t].filter((p) => p.r).sort((a, b) => (b.WAR || 0) - (a.WAR || 0));
+  const Fs = r.filter((p) => !p.G && !p.D && !p.fd).slice(0, 11), Ds = r.filter((p) => p.D && !p.fd), Gs = r.filter((p) => p.G).slice(0, 2);
+  const dual = Ds[Ds.length - 1], keepFd = dual.fd; dual.fd = true;   // treat the weakest D as an F/D player started at F
+  const only = {}; Fs.concat(Ds.slice(0, 6), Gs, [dual]).forEach((p) => { only[p.id] = 1; });
+  const lu = E.lineup(E.rosters[t], wi, { only: only });
+  const inLu = {}; lu.F.concat(lu.D, lu.G).forEach((x) => { inLu[x.p.id] = 1; });
+  ok(lu.F.length === 12 && lu.D.length === 6 && lu.G.length === 2, `${t}: set lineup with an F/D player at forward projects 12 F, 6 D, 2 G (${lu.F.length}/${lu.D.length}/${lu.G.length})`);
+  ok(Object.keys(only).every((id) => inLu[id]), `${t}: every player in the set lineup is projected`);
+  ok(lu.F.some((x) => x.p === dual), `${t}: the F/D player plays forward`);
+  if (keepFd === undefined) delete dual.fd; else dual.fd = keepFd;
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

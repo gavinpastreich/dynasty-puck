@@ -83,5 +83,19 @@ if (sc && sc.teams && sc.week) {
     ok(!threw, 'live day with games in progress simulates without error' + (threw ? ' (' + threw + ')' : '')); void anyTeam;
   }
 }
+// ---- the category score once a week is over applies the goalie minimum (it used to only after the nightly archive)
+{
+  const mk = (fin, ga, gb) => ({ final: fin, ggpA: ga, ggpB: gb, cats: E.CATS.map(() => ({ a: 2, b: 1 })) });
+  const nG = E.CATS.filter((c) => c.grp === 'G').length, nS = E.NC - nG, low = E.CATS.filter((c) => c.grp === 'G' && c.low).length;
+  const s0 = E.liveScore(mk(false, 1, 3));
+  ok(s0[0] === E.NC - low && s0[1] === low && s0[2] === 0, `live week: goalie categories go to whoever leads them now (${s0})`);
+  const s1 = E.liveScore(mk(true, 1, 3));
+  ok(s1[0] === nS && s1[1] === nG && s1[2] === 0, `final week, A short of the goalie minimum: B takes all ${nG} goalie categories (${s1})`);
+  const s2 = E.liveScore(mk(true, 3, 1));
+  ok(s2[0] === nS + nG && s2[1] === 0, `final week, B short: A takes them (${s2})`);
+  const s3 = E.liveScore(mk(true, 0, 1));
+  ok(s3[0] === nS && s3[1] === 0 && s3[2] === 0, `final week, both short: the goalie categories count for neither (${s3})`);
+  if (sc && sc.teams) { const g = DP.meta.h2h.find((m) => m[0] === sc.week), o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
+}
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
