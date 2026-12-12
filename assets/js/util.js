@@ -22,7 +22,8 @@
   };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
-  U.sgn = function (x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; var s = U.fmt(x, d === undefined ? 1 : d); return x > 0 ? '+' + s : s; };
+  // signed number; one that rounds to zero shows plain 0.0 (not -0.0 or +0.0)
+  U.sgn = function (x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; var s = U.fmt(x, d === undefined ? 1 : d); if (/^-?0(\.0+)?$/.test(s)) return s.replace(/^-/, ''); return x > 0 ? '+' + s : s; };
   U.ord = function (n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
   U.rate = function (x) { return x === null || x === undefined ? '–' : x.toFixed(3).replace(/^0/, ''); };
   U.clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
