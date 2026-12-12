@@ -1748,14 +1748,25 @@
     while (raw.length < n) raw.push((raw[raw.length - 1] || 0.5) * 0.92);
     raw = raw.slice(0, n);
     // isotonic (non-increasing) regression by pool-adjacent-violators
-    var blocks = raw.map(function (v) { return { s: v, n: 1 }; });
-    for (var i = 0; i < blocks.length - 1;) {
-      if (blocks[i].s / blocks[i].n < blocks[i + 1].s / blocks[i + 1].n) {
-        blocks[i].s += blocks[i + 1].s; blocks[i].n += blocks[i + 1].n; blocks.splice(i + 1, 1); if (i > 0) i--;
-      } else i++;
-    }
-    var c = [];
-    blocks.forEach(function (b) { for (var k = 0; k < b.n; k++) c.push(b.s / b.n); });
+    var pava = function (y) {
+      var blocks = y.map(function (v) { return { s: v, n: 1 }; });
+      for (var i = 0; i < blocks.length - 1;) {
+        if (blocks[i].s / blocks[i].n < blocks[i + 1].s / blocks[i + 1].n) {
+          blocks[i].s += blocks[i + 1].s; blocks[i].n += blocks[i + 1].n; blocks.splice(i + 1, 1); if (i > 0) i--;
+        } else i++;
+      }
+      var out = [];
+      blocks.forEach(function (b) { for (var k = 0; k < b.n; k++) out.push(b.s / b.n); });
+      return out;
+    };
+    var c = pava(raw);
+    // smooth the steps the isotonic fit leaves (it pooled picks 5-8 at 5.8 and dropped to 2.7 at pick 9): a running
+    // mean of the log values over half the pick number on each side (pick 2: 1-3, pick 10: 5-15), so the steep head
+    // stays steep and the flat tail is averaged over more picks, then monotone again. Leave-one-out on the 42 picks
+    // of the 2026 draft: mean squared error 2.37 vs 2.90 for the steps (docs/BUILD_NOTES.md "Draft pick curve")
+    var lc = c.map(function (v) { return Math.log(Math.max(v, 0.05)); });
+    c = lc.map(function (_, i) { var w = Math.floor((i + 1) / 2), lo = Math.max(0, i - w), hi = Math.min(lc.length - 1, i + w), s = 0; for (var j = lo; j <= hi; j++) s += lc[j]; return Math.exp(s / (hi - lo + 1)); });
+    c = pava(c);
     // option-value floor: even a late pick is a lottery ticket (and a trade sweetener)
     c = c.map(function (v, k) { return Math.max(v, 0.3 * Math.pow(0.97, k)); });
     E._pc = { v: E.version, c: c, raw: raw, src: src };

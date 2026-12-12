@@ -1644,3 +1644,27 @@ the live file's listings in `raw/<season>/startgoalies/<date>.json` (`--archive`
 `python tools/research/starting_goalies.py --check` scores them against the game logs. Once a few weeks are filed it
 shows how often Confirmed and Likely listings held; Likely can then get a measured probability instead of the model
 share. The first day (2026-12-12) was collected by hand every 30 minutes from 16:41 UTC on, the same way.
+
+## Draft pick curve (2026-12-12)
+
+The value of a pick slot (`E.pickCurve` in engine.js) comes from the league's own 2026 rookie draft: each of the 42
+picks valued at the drafted player's current dynasty value, then made non-increasing by an isotonic fit. That fit
+leaves steps: it pooled picks 5-8 at 5.82 and dropped to 2.71 at pick 9, so trading pick 8 for pick 9 looked like
+giving up half the value (a usability tester of the staging app spotted it in the draft room).
+
+The curve is now smoothed after the isotonic fit: a running mean of the log values over half the pick number on each
+side (pick 2 averages picks 1-3, pick 10 picks 5-15, the tail more), then the isotonic fit again so it never rises.
+The steep head stays steep and the noisy tail is averaged over more picks. Leave-one-out check (fit on 41 picks,
+predict the one left out, all 42 in turn), mean squared error:
+
+| Curve | All picks | Picks 1-2 | Picks 3-42 |
+|---|---|---|---|
+| Isotonic steps (before) | 2.90 | 17.84 | 2.15 |
+| Smoothed, half the pick number each side (now) | 2.37 | 11.02 | 1.94 |
+| Same window everywhere (±1 to ±4) | 4.76-8.25 | 65-145 | 1.41-1.77 |
+| Power law a·k^-b fitted to all picks | 11.86 | | 1.29 |
+
+A fixed window or a power law is better in the tail but flattens picks 1-2 badly (the two elite prospects at the top
+of the 2026 draft); the adaptive window is best overall. Curve now: 20.3, 14.8, 10.5, 8.3, 6.5, 5.6, 4.8, 4.1, 3.6, 3.2,
+2.9, 2.7, 2.4, 2.2 for round 1, ending near 0.8 at pick 42; the total over all 42 picks is unchanged (123.6 vs 122.8).
+The late-pick option-value floor (0.3 × 0.97^k) still applies.
