@@ -71,7 +71,8 @@
   // ---- Past prospects like him (data/pcomps.js, tools/research/prospect_comps.js): the 2005-2016 skater picks as the
   // prospect model saw them after each of their first four seasons after the draft, nearest first by NHL-equivalent
   // scoring (E.nhleBlend's age-adjusted peak, log, scale 0.25), draft slot (log, 0.5), age (0.5 years) and NHL games
-  // so far (log 1+GP, 1), same position, one season per player. Checked leaving each draft class out (k = 1-2 seasons
+  // (log 1+GP, 1; his to the end of this season, pr.gEnd, as the past picks' are season totals), same position, one
+  // season per player. Checked leaving each draft class out (k = 1-2 seasons
   // after the draft): the share of regulars among a player's 20 nearest predicts whether he became one, log loss 0.45
   // against 0.49 for the 20 nearest by draft slot alone. What the comps became is real (career GP through 2025-26).
   DP.PCOMP = { sc: [0.25, 0.5, 0.5, 1], k: 20, show: 8, undrafted: 230 };
@@ -87,7 +88,7 @@
     if (!C || !p || p.slot === 'G' || !bl || !(bl.peak > 0) || (p.cgp || 0) >= 200) return null;
     var cur = Math.floor(DP.meta.seasonId / 10000);
     var age = p.dob ? E.ageOn(p.dob, (cur + 1) + '-01-01') : (p.age || 20) + 0.3;
-    var ov = p.dr && p.dr[2] ? p.dr[2] : K.undrafted, cg = p.cgp || 0, pos = p.slot === 'D' ? 'D' : 'F';
+    var ov = p.dr && p.dr[2] ? p.dr[2] : K.undrafted, cg = pr.gEnd !== undefined ? pr.gEnd : (p.cgp || 0), pos = p.slot === 'D' ? 'D' : 'F';
     var sq = function (x) { return x * x; }, lp = Math.log(bl.peak), lo = Math.log(ov), lc = Math.log(1 + cg);
     var all = [];
     C.p.forEach(function (q) {
@@ -123,10 +124,74 @@
         return '<tr><td>' + esc(q[0]) + '</td><td class="nw small">' + q[2] + ' #' + q[3] + '</td><td class="nw small">' + U.fmt(s[1], 1) + 'y · ' + esc(lg[s[4]] || '') + (s[5] ? ' · ' + s[5] + ' NHL GP' : '') + '</td><td class="num">' + Math.round(s[2]) + '</td><td class="nw small">' + became(q) + '</td></tr>';
       }).join('');
       var cmp = Math.round(100 * R.reg / R.nb.length);
-      holder.innerHTML = '<div class="card" style="margin-top:14px"><h2>📜 History: past prospects like him</h2><div class="hint">The ' + C.drafts[0] + '-' + C.drafts[1] + ' draft picks most like him at this point: ' + (p.slot === 'D' ? 'defensemen' : 'forwards') + ' of about his age (' + U.fmt(R.age, 1) + ' on Jan 1), drafted near ' + (R.ov ? '#' + R.ov : 'the end of the draft (he went undrafted)') + ', with about his NHL-equivalent scoring (' + Math.round(R.peak) + ' pts/82, age-adjusted: the model\'s reading of this season and last)' + (R.cgp ? ' and NHL games so far (' + R.cgp + ')' : '') + '. What they became is real: career NHL games through ' + esc(C.careerThrough) + '.</div>' +
-        '<p class="small">Of the ' + R.nb.length + ' closest, <b>' + R.reg + '</b> became NHL regulars (200+ games), ' + R.some + ' played 1-199, ' + R.none + ' never played' + (R.med !== null ? '; the regulars peaked at a median <b>' + Math.round(R.med) + '</b> pts/82 (today\'s scoring)' : '') + '. The model gives him <b>' + U.pct(pr.p) + '</b> to become a regular' + (Math.abs(cmp / 100 - pr.p) >= 0.15 ? ' <span class="muted">(' + (pr.p > cmp / 100 ? 'more' : 'less') + ' than these comps: it also weighs things they don\'t share exactly, like this season\'s games so far)</span>' : '') + '.</p>' +
+      holder.innerHTML = '<div class="card" style="margin-top:14px"><h2>📜 History: past prospects like him</h2><div class="hint">The ' + C.drafts[0] + '-' + C.drafts[1] + ' draft picks most like him at this point: ' + (p.slot === 'D' ? 'defensemen' : 'forwards') + ' of about his age (' + U.fmt(R.age, 1) + ' on Jan 1), drafted near ' + (R.ov ? '#' + R.ov : 'the end of the draft (he went undrafted)') + ', with about his NHL-equivalent scoring (' + Math.round(R.peak) + ' pts/82, age-adjusted: the model\'s reading of this season and last)' + (R.cgp ? ' and NHL games by the end of this season (' + R.cgp + (R.cgp > (p.cgp || 0) ? ', so far plus expected' : '') + ')' : '') + '. What they became is real: career NHL games through ' + esc(C.careerThrough) + '.</div>' +
+        '<p class="small">Of the ' + R.nb.length + ' closest, <b>' + R.reg + '</b> became NHL regulars (200+ games), ' + R.some + ' played 1-199, ' + R.none + ' never played' + (R.med !== null ? '; the regulars peaked at a median <b>' + Math.round(R.med) + '</b> pts/82 (today\'s scoring)' : '') + '. The model gives him <b>' + U.pct(pr.p) + '</b> to become a regular' + (Math.abs(cmp / 100 - pr.p) >= 0.15 ? ' <span class="muted">(' + (pr.p > cmp / 100 ? 'more' : 'less') + ' than these comps: it also weighs things they don\'t share exactly, like his scoring this season)</span>' : '') + '.</p>' +
         '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Past prospects like him"><table class="t small"><thead><tr><th>Player</th><th>Drafted</th><th>Then</th><th class="num" title="NHL-equivalent points per 82, age-adjusted, at that point">NHLe</th><th>Became</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<p class="small faint">The ' + show.length + ' closest of the ' + R.nb.length + ' counted above. A record of what happened to similar prospects, not a projection; checked on past drafts, the share of regulars among the 20 closest predicts who makes it better than draft slot alone.</p></div>';
+    });
+  };
+  // ---- Goalies (data/gcomps.js, tools/research/goalie_comps.js): the 2005-2016 goalie picks as the prospect model saw
+  // them after each of their first six seasons after the draft (until 100 NHL games), nearest first by draft slot (log,
+  // 0.35), age (1 year), save % against his leagues' usual level (E.goalieForm's score, 0.35), how many games that is
+  // (log, 0.7), the pro-league share (0.35) and NHL games so far (log 1+GP, 1), one season per goalie. Checked leaving
+  // each draft class out (k = 1-2 seasons after the draft, 379 cases): the share of the 20 closest who reached 100 NHL
+  // games predicts who did better than draft slot alone (log-likelihood -173.9 against -184.6). NHL games are matched
+  // at the end of this season (so far plus expected, pr.gEnd), as the past goalies' are; the pool thins out past 50
+  // NHL games or age 25.5 (25 seasons of its 1,232 are 50-99 games, 27 at 25+), so no card after that.
+  DP.GCOMP = { maxGP: 50, maxAge: 25.5 };
+  var gcOk = function (p, pr) {
+    var g = pr && pr.gEnd !== undefined ? pr.gEnd : (p.cgp || 0);
+    return p && p.slot === 'G' && pr && pr.form && g < DP.GCOMP.maxGP && DP.E.prosAge(p) <= DP.GCOMP.maxAge;
+  };
+  DP.loadGcomps = function (done) {
+    if (DP.gcomps) return done(DP.gcomps);
+    var s = document.createElement('script');
+    s.src = 'data/gcomps.js';
+    s.onload = function () { done(DP.gcomps || null); }; s.onerror = function () { done(null); };
+    document.head.appendChild(s);
+  };
+  DP.gcompsFor = function (p, pr, C) {
+    var E = DP.E, gf = pr && pr.form;
+    if (!C || !gcOk(p, pr)) return null;
+    var W = C.W, und = C.undrafted || 230, age = E.prosAge(p), ov = p.dr && p.dr[2] ? p.dr[2] : und, cg = pr.gEnd !== undefined ? pr.gEnd : (p.cgp || 0);
+    var sq = function (x) { return x * x; }, lo = Math.log(ov), lg = Math.log(1 + gf.games), lc = Math.log(1 + cg), all = [];
+    C.g.forEach(function (q) {
+      var bd = null, bs = null, dq = sq((Math.log(q[2] || und) - lo) / W.ov);
+      q[5].forEach(function (sn) {
+        var d = dq + sq((sn[1] - age) / W.age) + sq((sn[2] - gf.score) / W.sc) + sq((Math.log(1 + sn[3]) - lg) / W.gm) + sq((sn[4] - gf.pro) / W.pro) + sq((Math.log(1 + sn[6]) - lc) / W.cg);
+        if (bd === null || d < bd) { bd = d; bs = sn; }
+      });
+      if (bs) all.push({ d: bd, q: q, s: bs });
+    });
+    all.sort(function (a, b) { return a.d - b.d; });
+    var nb = all.slice(0, C.K || 20), made = nb.filter(function (x) { return x.q[3] >= 100; }), some = nb.filter(function (x) { return x.q[3] > 0 && x.q[3] < 100; });
+    var sv = made.map(function (x) { return x.q[4]; }).filter(function (v) { return v !== null; }).sort(function (a, b) { return a - b; });
+    var med = sv.length ? (sv.length % 2 ? sv[(sv.length - 1) / 2] : (sv[sv.length / 2 - 1] + sv[sv.length / 2]) / 2) : null;
+    return { age: age, ov: p.dr && p.dr[2] ? ov : null, cgp: cg, form: gf, nb: nb, made: made.length, some: some.length, none: nb.length - made.length - some.length, med: med };
+  };
+  DP.gcompsCard = function (p, el, pr) {
+    if (!el || !gcOk(p, pr)) return;
+    var holder = document.createElement('div'); holder.className = 'comps-holder'; el.appendChild(holder);
+    DP.loadGcomps(function (C) {
+      var R = C && DP.gcompsFor(p, pr, C);
+      if (!R || !R.nb.length || !document.body.contains(holder)) return;
+      var show = R.nb.slice(0, DP.PCOMP.show), lg = C.lgs;
+      var rel = function (sc) { var d = sc * 0.010; return (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(3).replace(/^0/, ''); };
+      var became = function (q) {
+        var g = q[3], sv = q[4] !== null && g >= 10 ? ' · ' + q[4].toFixed(3).replace(/^0/, '') + ' NHL SV%' : '';
+        if (g >= 100) return '<span class="good">' + g + ' GP</span>' + sv;
+        if (g > 0) return '<span class="warn">' + g + ' GP</span>' + sv;
+        return '<span class="faint">never played</span>';
+      };
+      var rows = show.map(function (x) {
+        var q = x.q, s = x.s;
+        return '<tr><td>' + esc(q[0]) + '</td><td class="nw small">' + q[1] + ' #' + q[2] + '</td><td class="nw small">' + U.fmt(s[1], 1) + 'y' + (lg[s[5]] ? ' · ' + esc(lg[s[5]]) : '') + (s[6] ? ' · ' + s[6] + ' NHL GP' : '') + '</td><td class="num">' + rel(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="nw small">' + became(q) + '</td></tr>';
+      }).join('');
+      var cmp = Math.round(100 * R.made / R.nb.length);
+      holder.innerHTML = '<div class="card" style="margin-top:14px"><h2>📜 History: past goalie prospects like him</h2><div class="hint">The ' + C.drafts[0] + '-' + C.drafts[1] + ' goalie picks most like him at this point: about his age (' + U.fmt(R.age, 1) + ' on Jan 1), drafted near ' + (R.ov ? '#' + R.ov : 'the end of the draft (he went undrafted)') + ', with about his save % against his leagues\' usual level (' + rel(R.form.score) + ', this season and last, ' + Math.round(R.form.games) + ' weighted games' + (R.form.pro > 0 ? ', ' + Math.round(100 * R.form.pro) + '% in pro leagues' : '') + ')' + (R.cgp ? ' and NHL games by the end of this season (' + R.cgp + (R.cgp > (p.cgp || 0) ? ', so far plus expected' : '') + ')' : '') + '. What they became is real: career NHL games through ' + esc(C.careerThrough) + '.</div>' +
+        '<p class="small">Of the ' + R.nb.length + ' closest, <b>' + R.made + '</b> reached 100 NHL games, ' + R.some + ' played 1-99, ' + R.none + ' never played' + (R.med !== null ? '; the ones who made it stopped a median <b>' + R.med.toFixed(3).replace(/^0/, '') + '</b> in the NHL' : '') + '. The model gives him <b>' + U.pct(pr.p) + '</b> to reach 100 games' + (Math.abs(cmp / 100 - pr.p) >= 0.15 ? ' <span class="muted">(' + (pr.p > cmp / 100 ? 'more' : 'less') + ' than these comps: it reads his save % and draft slot through a fitted curve, not just these 20)</span>' : '') + '.</p>' +
+        '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Past goalie prospects like him"><table class="t small"><thead><tr><th>Goalie</th><th>Drafted</th><th>Then</th><th class="num" title="Save % against his leagues\' usual level, this season and last, weighted by games">SV% vs lg</th><th class="num" title="Games behind that number (weighted: this season full, last season less)">Games</th><th>Became</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="small faint">The ' + show.length + ' closest of the ' + R.nb.length + ' counted above. A record of what happened to similar goalies, not a projection; checked on past drafts, the share who reached 100 games among the 20 closest predicts who made it better than draft slot alone. Goalies are hard to call: even the comps miss often.</p></div>';
     });
   };
 })();
