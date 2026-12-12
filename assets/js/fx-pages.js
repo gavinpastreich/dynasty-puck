@@ -193,7 +193,9 @@
         DP.statTile('Roster', FX.nonMinors(t) + ' / ' + s.set.rosterMax, FX.inSlot(t, 'MIN').length + ' in the minors · ' + FX.inSlot(t, 'IR').length + ' on IR') +
         DP.statTile(E.YEARS[1] + ' committed', U.m(c1.used, 1), U.m(c1.space, 1) + ' of space') +
         (opp ? DP.statTile('Week ' + (wi + 1) + ' vs ' + U.teamAbbr(opp), U.fmt(exp, 1) + ' – ' + U.fmt(15 - exp, 1), 'projected categories with these lineups') : '') + '</div>';
-      if (iss.length) h += '<div class="callout ' + (iss.some(function (x) { return x.lvl === 'bad'; }) ? 'bad' : 'warn') + ' small"><b>' + (mine ? 'Fix before the lock:' : 'Lineup notes:') + '</b> ' + iss.map(function (x) { return x.t; }).join(' · ') + '</div>';
+      var fix = iss.filter(function (x) { return x.lvl !== 'info'; }), notes = iss.filter(function (x) { return x.lvl === 'info'; });
+      if (fix.length) h += '<div class="callout ' + (fix.some(function (x) { return x.lvl === 'bad'; }) ? 'bad' : 'warn') + ' small"><b>' + (mine ? 'Fix before the lock:' : 'Lineup notes:') + '</b> ' + fix.map(function (x) { return x.t; }).join(' · ') + '</div>';
+      if (notes.length) h += '<div class="callout info small"><b>Worth a look before the lock:</b> ' + notes.map(function (x) { return x.t; }).join(' · ') + '</div>';
       if (sel && mine) { var sp = E.byId[sel]; h += '<div class="callout fxselbar"><b>Moving ' + esc(sp.n) + '</b> (' + FX.SLOT_NAME[FX.slot(sp)] + '): pick a slot or a player to swap with. <button class="btn sm" type="button" data-cancel>Cancel</button></div>'; }
       var view = hsh.q.v === 'k' ? 'k' : 'l';
       h += '<div class="seg fxtview" role="group" aria-label="View">' + [['l', '🧢 Lineup'], ['k', '📄 Contracts']].map(function (x) { return '<button type="button" data-view="' + x[0] + '" class="' + (x[0] === view ? 'on' : '') + '" aria-pressed="' + (x[0] === view) + '">' + x[1] + '</button>'; }).join('') + '</div>';

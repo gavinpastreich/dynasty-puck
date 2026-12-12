@@ -125,7 +125,14 @@
     var c = FX.cap(t); if (c.space < 0) out.push({ lvl: 'bad', t: 'Over the cap by ' + U.m(-c.space, 2) });
     FX.roster(t).forEach(function (p) {
       var sl = FX.slot(p);
-      if ((sl === 'F' || sl === 'D' || sl === 'G') && p.inj && /IR|O/.test(p.inj[0] || '')) out.push({ lvl: 'warn', t: esc(p.n) + ' is starting but listed ' + esc(p.inj[0]) + (p.inj[1] ? ' (' + esc(p.inj[1]) + ')' : '') });
+      // an injured starter: what players listed the same way did in the week being set (E.injWeek); a day-to-day one is
+      // a note, not a warning (locked-in day-to-day players play most of their games)
+      if ((sl === 'F' || sl === 'D' || sl === 'G') && p.inj) {
+        var E = DP.E, lw = E.lockWeek(), iw = lw !== null && lw !== undefined && E.injWeek ? E.injWeek(p, lw) : null, out_ = /IR|O/.test(p.inj[0] || '');
+        var odds = iw ? ': players listed that way played about ' + U.fmt(iw.curve, 1) + ' of ' + iw.N + ' games in a week like this (' + U.fmt(iw.set, 1) + ' when their manager locked them in)' : '';
+        if (out_) out.push({ lvl: 'warn', t: esc(p.n) + ' is starting but listed ' + esc(p.inj[0]) + (p.inj[1] ? ' (' + esc(p.inj[1]) + ')' : '') + odds });
+        else if (iw) out.push({ lvl: 'info', t: esc(p.n) + ' is starting while day-to-day' + odds });
+      }
       if (sl === 'IR' && !p.inj) out.push({ lvl: 'bad', t: esc(p.n) + ' is on IR without an injury' });
     });
     return out;

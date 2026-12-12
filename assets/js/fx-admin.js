@@ -52,7 +52,7 @@
         '<li><b>ELC:</b> ' + U.m(R.elcSalary, 1) + ' for 1 or 2 years. <b>Hometown discount:</b> ' + Math.round((R.htdPct || 0) * 100) + '% off the winning bid.</li></ul><p class="small"><a href="#/rules">Full rules and methods in HQ →</a></p></div>';
       // health check
       h += '<div class="card" style="margin-top:14px"><h2>Roster health check</h2><div class="tbl-wrap"><table class="t fxhealth stackm"><thead><tr><th>Team</th><th class="num">Roster</th><th class="num">Cap space</th><th>Issues</th></tr></thead><tbody>' + E.teams.map(function (t) {
-        var iss = FX.issues(t), c = FX.cap(t);
+        var iss = FX.issues(t).filter(function (x) { return x.lvl !== 'info'; }), c = FX.cap(t);
         return '<tr><td>' + FX.chip(t) + '</td><td class="num" data-l="Roster">' + FX.nonMinors(t) + '/' + set.rosterMax + '</td><td class="num ' + (c.space < 0 ? 'bad' : '') + '" data-l="Cap space">' + U.m(c.space, 2) + '</td><td class="small">' + (iss.length ? iss.map(function (x) { return '<span class="' + (x.lvl === 'bad' ? 'bad' : 'warn') + '">' + x.t + '</span>'; }).join('<br>') : '<span class="good">OK</span>') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small faint">Uses the lineups in this app. The real Fantrax lineups are checked nightly on <a href="#/commish">Commissioner Checks</a> in HQ.</p></div>';
       // sandbox tools
