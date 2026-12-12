@@ -57,6 +57,11 @@
       box.innerHTML = '<h3 class="small" style="margin:10px 0 4px">Last ' + L.length + ' games</h3><ul class="list-plain fxgl-l">' + L.map(function (r) {
         return '<li><span class="faint nowrap">' + esc(date(r[0])) + ' ' + (r[3] ? 'vs' : '@') + ' ' + esc(r[2]) + '</span><span>' + line(r) + '</span></li>';
       }).join('') + '</ul>';
+      // his streak (point streak / goalie quality starts) from data/streaks.js, the same line as on HQ player pages
+      if (DP.loadStreaks && DP.streakLine) DP.loadStreaks(function (S) {
+        var st = S && DP.streakLine(p, S);
+        if (st && document.body.contains(box)) box.insertAdjacentHTML('beforeend', '<p class="small fxst">' + st + '</p>');
+      });
     });
   }
   // role: tonight's Daily Faceoff deployment, ice time and the share of games he has played lately

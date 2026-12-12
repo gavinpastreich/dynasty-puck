@@ -1131,6 +1131,7 @@ table.fxcmp td { vertical-align: top; }
 .tbl-wrap table.t.gl td:first-child { white-space: nowrap; }
 .fxgl-l li { display: flex; gap: 10px; padding: 2px 0; }
 .fxgl-l li > span:first-child { min-width: 92px; }
+.fxst { margin: 6px 0 0; }
 button.fxslot-b { cursor: pointer; font: inherit; font-size: .72rem; font-weight: 700; padding: 3px 6px; min-height: 28px; }
 button.fxslot-b:hover { border-color: var(--accent); }
 button.fxslot-b[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
