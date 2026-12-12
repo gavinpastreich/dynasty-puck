@@ -8,6 +8,8 @@ Decisions made with the commissioner on 2026-09-25 (cloud session):
   SPG=South Philly Gravy, BHHC=Book Hockey HC, nebsnave, M.M=Milwaukee Musketeers, mcianfra=mcianfrani,
   btsay45=Worcester Gators, PuckLuck=Beginner's Luck, CGN=Colganites, mertin=Upper Darby Rats.
 - Goalie minimum: 2 goalie GP per week; below it the team loses all 4 goalie cats (both miss -> both lose, assumption).
+  2026-12-12: Fantrax applies it to GAA and SV% only (W and SHO count as played); the site follows Fantrax, see
+  "The goalie minimum as Fantrax scores it" below (`goalieMinCats` in config/league.json).
 - Dead cap: 50% salary retention on dropped contracts (applied to each remaining contract year). Commissioner may share existing dead cap later.
 - NHL 2026-27 is 84 games (Sep 29 2026 – Apr 10 2027), verified from club schedules.
 
@@ -1710,3 +1712,23 @@ k fitted on the 2026 auction's BID signings. `node tools/research/auction_backte
   against 0.169), so fitting on today's data does not flatten the prices.
 - By group, what teams paid minus the line: goalies -$0.16M (7), under 27 +$0.39M, 27-30 +$0.23M, 31+ -$0.11M; small
   next to the $1M typical miss, so no separate terms. Rerun after the 2027 auction, which doubles the sample.
+
+## The goalie minimum as Fantrax scores it (2026-12-12): GAA and SV% only
+
+A usability test found the weekly results (rebuilt from the locked lineups x NHL stats) off the Fantrax standings for
+10 of 14 teams. Fantrax's standings after each week, from the git history of raw/2026-27/fantrax/snapshot.json
+(210 category results a week), compared week by week with `E.history()` (12 of 70 matchups off, each by one category):
+- The three team-weeks below the 2-GP goalie minimum (week 5 CGN, week 7 BULLIES and BHHC, 1 goalie GP each) are all
+  scored by Fantrax with W and SHO as played and GAA and SV% lost. CGN week 5: Fantrax 8-5-2 needs CGN to win W (1-0)
+  and tie SHO (0-0); taking all four from CGN gives 7-7-1. BULLIES and BHHC week 7: SHO 0-0 is a tie in Fantrax, not a
+  loss. Three of three, each matchup exact once the rule is GAA and SV% only.
+- So `goalieMinCats` (config/league.json, default `["GAA", "SV%"]`) sets which categories the minimum decides, and the
+  engine reads it as `E.GMIN` everywhere it applied "all four" (standings rebuild `E.catResults`, `E.liveScore`, live
+  odds, the season simulation, the matchup odds' goalie-failure mix, records, thresholds, close calls). The goalie
+  lineup bonus for reaching the minimum (`E.lg.gMinBonus`) is scaled to the number of categories (0.15 x 2/4).
+  The commissioner's note (2026-09-25) says all four; the rules text shows both. Setting `goalieMinCats` to all four
+  categories brings the old scoring back.
+- Agreement with the standings (`H.check`, team-category results that differ): 34 -> 28 of 2,100. The nine matchups
+  still off are each one category: seven have Cor (estimated) as the closest call, one a Cor tie at 54.13 vs 54.14,
+  and week 4 ROO-SPG is likely a stat correction (STP 18-17 or W 2-1). Analysis scripts: none kept in the repo
+  (scratch only); rerun by diffing consecutive standings snapshots against `E.history().weeks[n].games`.

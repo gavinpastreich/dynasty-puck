@@ -2657,7 +2657,8 @@ def rules_from_config():
     sheet27 = ia_cfg.get("sheet2027Tab") or formula
     htd = C.get("hometownDiscount", {})
     return {
-        "goalieMinGP": C.get("goalieMinGP", 2), "goalieMinCats": ["W", "GAA", "SV%", "SHO"], "goalieMinNote": C.get("goalieMinNote", ""),
+        "goalieMinGP": C.get("goalieMinGP", 2), "goalieMinCats": C.get("goalieMinCats", ["GAA", "SV%"]),
+        "goalieMinCatsNote": C.get("goalieMinCatsNote", ""), "goalieMinNote": C.get("goalieMinNote", ""),
         "deadCapPct": C.get("deadCapPct", 0.5), "deadCapNote": C.get("deadCapNote", ""),
         "deadCapContracts": C.get("deadCapContracts", ["BID", "ELC1", "RFA1"]),
         "irCapExempt": C.get("irCapExempt", True), "irNote": C.get("irNote", ""),

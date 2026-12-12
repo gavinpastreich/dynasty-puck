@@ -43,7 +43,7 @@
         E.teams.forEach(function (t) {
           var v = w.vec[t][c], tot = w.tot[t];
           if (v === null || v === undefined || isNaN(v)) return;
-          if (cat.grp === 'G' && (tot.GGP || 0) < minG) return;   // a week under the goalie minimum doesn't count for goalie records
+          if (E.GMIN[c] && (tot.GGP || 0) < minG) return;   // a week under the goalie minimum doesn't count for the categories it decides
           sum += v; n++;
           if (!best || (cat.low ? v < best.v : v > best.v)) best = { v: v, t: t, n: w.n };
         });

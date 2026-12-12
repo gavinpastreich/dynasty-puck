@@ -153,7 +153,7 @@ const RB = DP.recordData();
 const gi = E.CATS.findIndex((c) => c.k === 'G');
 const maxG = Math.max(...fin.flatMap((w) => E.teams.map((t) => w.vec[t][gi])));
 ok(RB.cats[gi].best && RB.cats[gi].best.v === maxG, 'records: most goals in a week is the real maximum');
-ok(RB.cats.filter((x) => E.CATS[x.c].grp === 'G' && x.best).every((x) => { const w = fin.find((q) => q.n === x.best.n); return (w.tot[x.best.t].GGP || 0) >= (E.RULES.goalieMinGP || 2); }), 'records: goalie records only from weeks that met the minimum');
+ok(RB.cats.filter((x) => E.GMIN[x.c] && x.best).every((x) => { const w = fin.find((q) => q.n === x.best.n); return (w.tot[x.best.t].GGP || 0) >= (E.RULES.goalieMinGP || 2); }), 'records: goalie records only from weeks that met the minimum');
 ok(RB.streaks.every((x) => { const R = DP.seasonRows(x.t); let run = 0, best = 0; R.forEach((r) => { run = r.res === 'W' ? run + 1 : 0; best = Math.max(best, run); }); return best === x.bestW; }), 'records: winning streaks');
 const wfiles = fs.readdirSync(path.join(ROOT, 'data', 'weeks')).filter((f) => /^w\d+\.js$/.test(f));
 wfiles.forEach((f) => load(['data/weeks/' + f]));

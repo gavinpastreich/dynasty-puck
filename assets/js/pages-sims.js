@@ -48,7 +48,7 @@
         DP.statTile(esc(a) + ' wins the week', U.pct(mc.win), 'Monte Carlo, 6,000 sims') + DP.statTile(esc(b) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie)) +
         DP.statTile('Week length', wk.days + ' days', U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z'))) + '</div>';
       if (Object.keys(excl).length) h += '<div class="callout warn">What-if: ' + Object.keys(excl).map(function (id) { return ui.plink(E.byId[id]); }).join(', ') + ' removed from lineups. <a href="' + U.hash('matchup', null, { w: w, a: a, b: b }) + '">Reset</a></div>';
-      h += '<div class="grid g2"><div class="card"><h2>Category win probabilities</h2><div class="hint">Normal approximation on each weekly difference (±0.5 continuity correction for count stats). Goalie rule: fewer than 2 goalie GP loses all four goalie categories.</div>';
+      h += '<div class="grid g2"><div class="card"><h2>Category win probabilities</h2><div class="hint">Normal approximation on each weekly difference (±0.5 continuity correction for count stats). Goalie rule: fewer than ' + E.RULES.goalieMinGP + ' goalie GP loses ' + esc(E.gMinLabel()) + '.</div>';
       h += '<div class="legend"><span><span class="k" style="background:var(--s1)"></span>' + esc(a) + ' wins</span><span><span class="k" style="background:var(--line)"></span>tie</span><span><span class="k" style="background:var(--s2)"></span>' + esc(b) + ' wins</span></div>';
       pr.forEach(function (x, c) {
         var cat = E.CATS[c];

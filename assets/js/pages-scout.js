@@ -84,7 +84,7 @@
       h += '<div class="card" style="margin-top:14px"><h2>Their lineup this week</h2><div class="hint">' + (X.oppSet ? 'As set in Fantrax right now (it can still change before the lock)' : 'No Fantrax lineup set yet: their best lineup') + ', busiest first.</div><div class="lineup">' +
         top.map(function (p) { return '<div class="slot">' + ui.pos(p) + ui.plink(p) + ui.injBadge(p) + '<span class="gms">' + (E.games(p, wi).N || 0) + 'G</span></div>'; }).join('') + '</div>' +
         (hurt.length ? '<p class="small warn">Injured but active in Fantrax: ' + hurt.map(function (p) { return ui.plink(p) + ' (' + esc(p.inj[0]) + ')'; }).join(', ') + '.</p>' : '') +
-        '<p class="small ' + (X.B.r.gFail > 0.12 ? 'warn' : 'muted') + '">Goalie minimum: they have a ' + U.pct(X.B.r.gFail) + ' chance of fewer than 2 goalie GP' + (X.B.r.gFail > 0.12 ? ', which would hand you all four goalie categories' : '') + '.</p></div>';
+        '<p class="small ' + (X.B.r.gFail > 0.12 ? 'warn' : 'muted') + '">Goalie minimum: they have a ' + U.pct(X.B.r.gFail) + ' chance of fewer than 2 goalie GP' + (X.B.r.gFail > 0.12 ? ', which would hand you ' + esc(DP.E.gMinLabel()) : '') + '.</p></div>';
       el.innerHTML = h;
       U.qs('#sc-team', el).addEventListener('change', function (e) { DP.go('scout', null, { team: e.target.value === DP.state.team ? undefined : e.target.value }); });
       U.qs('#sc-w', el).addEventListener('change', function (e) { DP.go('scout', null, { team: q.team, w: e.target.value }); });
