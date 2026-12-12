@@ -144,5 +144,42 @@ if (O && O.t) {
   }
 }
 
+// ---- injuries week by week: a listed player's games are the chance he is back by each game x his long-run share
+if (DP.league.ros && DP.league.ros.inj) {
+  const C = DP.league.ros.inj.curves, lw = E.lockWeek() === null ? E.NW - 1 : E.lockWeek();
+  const listed = E.P.filter((p) => p._ib);
+  ok(listed.length > 20 && listed.every((p) => p.inj && C[E.injGroup(p)] && typeof p.al === 'number'), `listed players carry a return curve and a long-run share (${listed.length})`);
+  ok(E.P.filter((p) => p.r && p.nt26 && p.inj && E.injGroup(p) && C[E.injGroup(p)]).every((p) => p._ib), 'every listed player with a curve gets week-by-week games');
+  listed.forEach((p) => {
+    const w = [0, 1, 2, 3].map((o) => lw + o).filter((wi) => wi < E.NW), g = w.map((wi) => E.games(p, wi));
+    ok(g.every((x, i) => x.m >= -1e-12 && x.m <= x.N * p._al + 1e-9 && x.v >= -1e-12), `${p.n}: weekly games between 0 and his share of the team's (${g.map((x) => x.m.toFixed(2)).join(' ')})`);
+    if (E.injGroup(p) === 'Season') ok(g.every((x) => x.m < 1e-9), `${p.n}: out for the season = no games`);
+  });
+  // the chance of being back only rises, so per game a later week never counts less
+  const ir = listed.find((p) => E.injGroup(p) === 'IR (no estimate)');
+  if (ir) {
+    const per = [0, 1, 2, 3, 4, 5].map((o) => lw + o).filter((wi) => wi < E.NW && E.wg[ir.nt26][wi]).map((wi) => E.games(ir, wi).m / E.wg[ir.nt26][wi]);
+    ok(per.every((x, i) => !i || x >= per[i - 1] - 1e-9), `${ir.n} (IR): games per team game rise week by week (${per.map((x) => x.toFixed(2)).join(' ')})`);
+  }
+  // the return-time moments: a hand case
+  const x = E.injGames([0.3, 0.5, 0.7, 0.8], null, 1, true);
+  ok(near(x.m, 2.3, 1e-12) && near(x.v, 2.21, 1e-12) && near(x.pmf.reduce((a, b) => a + b, 0), 1, 1e-12) && near(x.pmf.reduce((a, q, i) => a + i * q, 0), 2.3, 1e-12), 'injGames: mean, variance and distribution of a hand case');
+  const y = E.injGames([1, 1, 1], null, 0.8, true), z = E.games({ r: 1, nt26: null }, 0);
+  ok(near(y.m, 2.4, 1e-12) && near(y.v, 3 * 0.8 * 0.2, 1e-12) && near(y.pmf[3], 0.512, 1e-12) && z.m === 0, 'injGames: back for every game = the plain binomial');
+  // a goalie on the list: his GP distribution is the mixture, and sums to one
+  const gl = listed.find((p) => p.G);
+  if (gl) { const gg = E.games(gl, lw); ok(gg.pmf && near(gg.pmf.reduce((a, b) => a + b, 0), 1, 1e-9) && near(gg.pmf.reduce((a, q, i) => a + i * q, 0), gg.m, 1e-9), `${gl.n}: goalie GP distribution sums to 1 and matches his expected games`); }
+  // a lineup already set keeps an injured starter (with those games); one the app chooses leaves him out while the rule says so
+  const out = listed.find((p) => p.gm && E.injuredOut(p, lw) && E.games(p, lw).N > 0);
+  if (out) {
+    const set = E.lineup([out], lw, { only: { [out.id]: 1 }, injuries: true }), pick = E.lineup([out], lw, { injuries: true });
+    ok(set.F.concat(set.D, set.G).some((q) => q.p === out) && !pick.F.concat(pick.D, pick.G).some((q) => q.p === out), `${out.n}: kept in a set lineup, left out of a suggested one`);
+  }
+  // without the curves (an old data file) nothing changes: full share of every game
+  const keep = DP.league.ros.inj; delete DP.league.ros.inj; E.init();
+  ok(E.P.every((p) => !p._ib) && listed.slice(0, 5).every((p) => { const g = E.games(p, lw); return near(g.m, g.N * p.avail, 1e-12); }), 'no curves: every player gets his share of every game');
+  DP.league.ros.inj = keep; E.init();
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

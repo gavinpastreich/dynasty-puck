@@ -1093,3 +1093,22 @@ logs) on this season's game logs, Dec 11:
   more part-timers), so the 2027 scale rose 0.84 -> 0.95; the 60 highest projected 2027 prices +10%. Dynasty values
   don't use these prices. Not backtested: there is one auction so far.
 - Value history, the season sim and the Prospect Radar's last night re-scored.
+
+## Injuries week by week (2026-12-12)
+- The weekly model (`E.games`, `E.gamesFrom`) gave every player his share of each week's games and left injuries to
+  `E.injuredOut`: out for whole lineup weeks (IR/OUT with no estimate: the week being set, week-to-week 2, months 8,
+  season all; day-to-day never), then fully back. Only lineups the app picks used it; the live odds (`E.restWeek`) and
+  the season sim's lineups (`E.leagueWeeks`) counted an injured player in full.
+- Now a player on tonight's list (`E.injGroup`, the build's groups) is back for his team's game j from the list's night
+  with chance 1 - curve[j] (`DP.league.ros.inj`, the curves of `tools/research/injury_return.json`) and once back plays
+  his long-run share (`p.al` from the build, as the season projection). Games before the list's night count 0. Mean and
+  variance use the return time: games n out of the run, E[n] = sum b_j, E[n^2] = sum over pairs of b at the earlier
+  game; goalies get the mixture distribution of whole games for the 2-GP minimum (`injGames`).
+- `tools/research/injury_weeks.py`: the night before weeks 3-10, every skater on the list (projected 40+ games), his
+  games that week and the next. Squared error, the week being set / the week after: old rule 1.63 / 3.11, curve with the
+  weekly share 1.25 / 1.94, curve with the long-run share 1.19 / 1.78 (bias -0.1 / -0.1); curves from only earlier
+  lists 1.29 / 2.08. The rule's misses were IR/OUT the week after (4.71 / 4.13: counted fully back) and day-to-day the
+  week being set (2.9: counted in full).
+- Lineups the app suggests still leave out a player the rule has out that week (no lineup advice starts an injured
+  player); a lineup already set (Fantrax's, `only`) keeps him with these games. Dynasty values move a little through the
+  weekly calibration (58 rostered up, at most +0.6). Season sim re-run.
