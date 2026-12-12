@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-12T18:12+00:00",
+"fetched": "2026-12-12T20:47+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -598,6 +598,28 @@
 "s": "The Hockey News",
 "t": "USA Hockey Domination Continues At U17 World Challenge, Maddox Schultz Shines",
 "u": "https://thehockeynews.com/news/latest-news/usa-hockey-domination-continues-at-u17-world-challenge-maddox-schultz-shines",
+"w": 2
+}
+],
+"n8481707": [
+{
+"d": "2026-12-12",
+"k": [
+"trade"
+],
+"s": "The AHL",
+"t": "Flyers acquire Portillo from Kings",
+"u": "https://theahl.com/news/flyers-acquire-portillo-from-kings?utm_source=rss&utm_medium=rss&utm_campaign=flyers-acquire-portillo-from-kings",
+"w": 2
+},
+{
+"d": "2026-12-12",
+"k": [
+"trade"
+],
+"s": "Pro Hockey Rumors",
+"t": "Flyers Acquire Erik Portillo",
+"u": "https://www.prohockeyrumors.com/2026/12/flyers-acquire-erik-portillo.html",
 "w": 2
 }
 ],
@@ -1243,6 +1265,16 @@
 ],
 "n8483456": [
 {
+"d": "2026-12-12",
+"k": [
+"hot"
+],
+"s": "Sportsnet",
+"t": "Devils’ Hughes brothers score two goals in one minute vs. Bruins",
+"u": "https://www.sportsnet.ca/nhl/video/devils-hughes-brothers-score-two-goals-in-one-minute-vs-bruins/",
+"w": 2
+},
+{
 "d": "2026-12-08",
 "k": [],
 "s": "The Hockey News",
@@ -1314,6 +1346,14 @@
 }
 ],
 "n8483476": [
+{
+"d": "2026-12-12",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Pettersson set to return from injury as Canucks switch up lines",
+"u": "https://dailyhive.com/offside/pettersson-return-injury-canucks-lines",
+"w": 1
+},
 {
 "d": "2026-12-09",
 "k": [],
@@ -3710,6 +3750,14 @@
 {
 "d": "2026-12-12",
 "k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Jim Hiller on calling up Danford, Haymes, and Chadwick only for them to sit: “We would like to get them into a game, but they benefit from their experience anyway… We’ll see if that happens with Danford”",
+"u": "https://mapleleafshotstove.com/2026/12/12/jim-hiller-on-calling-up-danford-haymes-and-chadwick-only-for-them-to-sit/",
+"w": 2
+},
+{
+"d": "2026-12-12",
+"k": [],
 "s": "The Leafs Nation (TOR)",
 "t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
@@ -3760,14 +3808,6 @@
 "s": "Sportsnet",
 "t": "Maple Leafs calling up top prospect Ben Danford",
 "u": "https://www.sportsnet.ca/nhl/article/maple-leafs-calling-up-top-prospect-ben-danford/",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Ben Danford returns, Noah Chadwick records three points in Toronto Marlies’ road victory over Syracuse",
-"u": "https://mapleleafshotstove.com/2026/12/07/ben-danford-returns-noah-chadwick-records-three-points-in-toronto-marlies-road-victory-over-syracuse/",
 "w": 2
 }
 ],
@@ -4300,6 +4340,14 @@
 ],
 "n8485385": [
 {
+"d": "2026-12-12",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Pettersson set to return from injury as Canucks switch up lines",
+"u": "https://dailyhive.com/offside/pettersson-return-injury-canucks-lines",
+"w": 1
+},
+{
 "d": "2026-12-10",
 "k": [],
 "s": "Canucks Army (VAN)",
@@ -4387,14 +4435,6 @@
 "s": "Daily Hive Offside (VAN)",
 "t": "Cootes getting quality linemates for season debut with Canucks",
 "u": "https://dailyhive.com/offside/called-up-cootes-quality-linemates-canucks",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "Scenes from morning skate: Cootes to centre Öhgren and Lekkerimäki in season debut vs. Capitals",
-"u": "https://canucksarmy.com/news/scenes-morning-skate-cootes-centre-ohgren-lekkerimaki-season-debut-washington-capitals",
 "w": 2
 }
 ],
@@ -5408,6 +5448,14 @@
 {
 "d": "2026-12-12",
 "k": [],
+"s": "The Hockey News",
+"t": "Eric Lindros Compares His NHL Rookie Season To Maple Leafs' Gavin McKenna, Comments On 3-On-3 Usage",
+"u": "https://thehockeynews.com/news/latest-news/eric-lindros-compares-his-nhl-rookie-season-to-maple-leafs-gavin-mckenna-comments-on-3-on-3-usage",
+"w": 2
+},
+{
+"d": "2026-12-12",
+"k": [],
 "s": "The Leafs Nation (TOR)",
 "t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
@@ -5478,14 +5526,6 @@
 "t": "Gavin McKenna: Taken off IR",
 "u": "https://www.rotowire.com//hockey/player/gavin-mckenna-7510",
 "w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "The Hockey News",
-"t": "Eric Lindros Joins To Discuss World Juniors, Flyers, Maple Leafs And More: The Hockey News Big Show",
-"u": "https://thehockeynews.com/news/podcast/eric-lindros-joins-to-discuss-world-juniors-flyers-maple-leafs-and-more-the-hockey-news-big-show",
-"w": 1
 }
 ],
 "n8486072": [
@@ -5891,7 +5931,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -5905,7 +5945,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -5940,7 +5980,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6115,14 +6155,14 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "3 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -6164,7 +6204,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
