@@ -937,3 +937,12 @@ moved 3.2 places on average; established stars came down against prospects (the 
 fringe, and the top is pulled in), the top player about 13%. `tools/value_history.js` now has model breaks: values and
 WAR before 2026-12-12 are shifted by each player's step that night in data/values.js, so Market Movers and the pages
 that read it do not show the model change as a crash (history.json keeps the raw numbers).
+The weekly odds' variance settings were re-checked on top of the pull (tools/research/calib_weeks.py --fit on a
+calib_weeks.js run with SHRINK/SHRINKG): the refitted multipliers moved by 0.05 or less from the ones fitted before
+(Pt-D 1.04 -> 1.09, A 1.07 -> 1.11, SV% 1.13 -> 1.08, the rest within 0.03) and the loadings by 0.03 or less, and every
+variant scored better on the pulled projections (locked lineups, multipliers + shared factor: log loss 0.5770 ->
+0.5752; optimizer lineups 0.5516 -> 0.5483), so the engine's settings are kept.
+Tried and left out (2026-12-12): Daily Faceoff's goalie order (G1 = usually last game's starter, from the git history
+of tools/research/depth.json, 77 nights) as a "lineup" term in goalie availability, like the skaters' one. Squared error
+in goalie GP over the next week rose 0.3% / 1.1% / 4% with a weight of 0.5 / 1 / 2 games, more over longer horizons:
+recent starts (lam = 0.9 by week) already carry what it knows. Goalies keep lineup = 0.

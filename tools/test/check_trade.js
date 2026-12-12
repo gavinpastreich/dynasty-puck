@@ -17,7 +17,14 @@ E.YEARS.forEach((_, y) => {
 ok(E.teams.every((t) => C[t].k[0] >= E.CONTEND.floor - 1e-9), 'win-now weight never below the floor');
 const tiers = E.teams.map((t) => C[t].tier);
 ok(tiers.filter((x) => x === 'contender').length >= 1, 'at least one contender');
-ok(tiers.filter((x) => x === 'out').length >= tiers.filter((x) => x === 'contender').length, 'more teams out of it than contending');
+// how many teams rate as contenders depends on how even the top of the league is (six teams near 12-18% title odds
+// all count), so check what must hold: contenders fit in the playoff field, each has better than average title odds,
+// and a team with no title chance is never above "out"
+const nPO = DP.meta.playoffs.teams;
+ok(tiers.filter((x) => x === 'contender').length <= nPO, `no more contenders than playoff spots (${nPO})`);
+ok(E.teams.every((t) => C[t].tier !== 'contender' || C[t].champ > 1 / E.teams.length), 'every contender has better than average title odds');
+ok(E.teams.every((t) => C[t].champ > 0.001 || C[t].tier === 'out'), 'a team with no title chance is rated out');
+ok(tiers.filter((x) => x === 'out').length >= 1, 'at least one team out of it');
 // weight is increasing in title odds (below 50%)
 const byChamp = E.teams.slice().sort((a, b) => C[a].champ - C[b].champ);
 for (let i = 1; i < byChamp.length; i++) if (C[byChamp[i]].champ < 0.5) ok(C[byChamp[i]].k[0] >= C[byChamp[i - 1]].k[0] - 1e-9, `k0 monotone in title odds (${byChamp[i - 1]} → ${byChamp[i]})`);
