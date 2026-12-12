@@ -87,3 +87,28 @@ score((r, q) => q.k === 0, 'start of week');
 [[0.01, 0.3, 'first ~quarter'], [0.3, 0.55, 'about halfway'], [0.55, 0.8, 'about three quarters'], [0.8, 1, 'last days']].forEach(([lo, hi, lab]) => score((r, q) => q.k > 0 && q.k / r.days > lo && q.k / r.days <= hi, lab));
 const all = score((r, q) => q.k > 0, 'all mid-week points');
 if (all) all.forEach((b, i) => { if (b) console.log('  favorite ' + (50 + i * 10) + '-' + (60 + i * 10) + '%: ' + b[0] + ' points, predicted ' + (b[1] / b[0] * 100).toFixed(1) + '%, won ' + (b[2] / b[0] * 100).toFixed(1) + '%'); });
+// calibration slopes (y ~ logistic(b * logit p); 1 = right, above 1 = too unsure), with a 90% range from resampling
+// whole matchups (points within a matchup are not independent): the matchup odds by phase, then each category mid-week
+const fitB = (pts) => {
+  let b = 1;
+  for (let it = 0; it < 60; it++) {
+    let g = 0, h = 0;
+    pts.forEach(([p, yv]) => { const x = Math.log(clip(p) / (1 - clip(p))), q = 1 / (1 + Math.exp(-b * x)); g += (yv - q) * x; h += q * (1 - q) * x * x; });
+    if (!h) break; b += g / h;
+  }
+  return b;
+};
+let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const boots = []; for (let i = 0; i < 300; i++) boots.push(rows.map(() => rows[Math.floor(rnd() * rows.length)]));
+const slope = (lab, get) => {
+  const b = fitB(get(rows)), bs = boots.map((rs) => fitB(get(rs))).sort((x, y) => x - y);
+  console.log('  ' + lab.padEnd(22) + ' slope ' + b.toFixed(2) + '  (90% ' + bs[15].toFixed(2) + '-' + bs[284].toFixed(2) + ')');
+};
+console.log('calibration slopes (300 matchup resamples)');
+[['start of week', (r, q) => q.k === 0], ['mid-week', (r, q) => q.k > 0], ['first half', (r, q) => q.k > 0 && q.k <= r.days / 2], ['second half', (r, q) => q.k > r.days / 2]]
+  .forEach(([lab, sel]) => slope('matchup, ' + lab, (rs) => { const o = []; rs.forEach((r) => r.pts.forEach((q) => { if (sel(r, q)) o.push([q.p, r.y]); })); return o; }));
+now.DP.E.CATS.forEach((cat, c) => slope(cat.l + ' mid-week', (rs) => {
+  const o = [];
+  rs.forEach((r) => { const res = r.r && r.r[c]; if (res === -2 || res === undefined || res === null) return; const yv = res === 1 ? 1 : res === -1 ? 0 : 0.5; r.pts.forEach((q) => { if (q.k > 0) o.push([q.c[c][0] + q.c[c][1] / 2, yv]); }); });
+  return o;
+}));

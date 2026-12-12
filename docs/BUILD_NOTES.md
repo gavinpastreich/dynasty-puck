@@ -1692,3 +1692,8 @@ after each day against the final result (70 matchups, 413 mid-week points).
   the simulation noise (0.4171 / 0.4175 mid-week, 0.5836 / 0.5821 at the start). The category odds on the Live page are
   the main gain. Blocks (slope 1.44) stay as they are: before the lock the same category ran too sure (0.51 on 70
   matchups), so there is no single spread to fix.
+- Whole-matchup calibration slope with the fix, resampling matchups (300 bootstraps): mid-week 0.98 (90% range
+  0.80-1.23), first half of the week 0.99, second half 0.97, start of the week 0.82 (0.54-1.21). The 50-80% bins
+  above are within that noise, so no extra tempering. By category only Blk (1.43, 1.11-1.83) and 2G+A (1.29,
+  1.04-1.65) sit clear of 1; with 15 categories one or two at that level is about what chance gives. Recheck when
+  more weeks are in: calib_days.js prints these slopes and ranges at the end.
