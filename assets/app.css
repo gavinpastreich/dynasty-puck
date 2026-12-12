@@ -1004,11 +1004,12 @@ table.fxcats td.fxwin { color: var(--good); font-weight: 700; }
 .fxtrcap select { margin-top: 4px; }
 .fxroute { margin-bottom: 10px; }
 .fxtrmsgin { display: grid; gap: 4px; margin: 8px 0; }
-.fxtrmsgin textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.fxtrmsgin textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
 .fxtrmsg { margin: 4px 0; }
 .fxbnote { display: grid; gap: 4px; margin: 6px 0 8px; }
 .fxbnote input { width: 100%; box-sizing: border-box; }
 .fxwants { margin: 0 0 6px; }
+.fxwhat { margin: 0 0 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .fxbnotes li { align-items: center; gap: 6px; flex-wrap: wrap; }
 .fxroute li { align-items: center; }
 .fxtrev { position: sticky; top: 60px; }

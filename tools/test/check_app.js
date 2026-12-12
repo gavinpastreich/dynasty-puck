@@ -1163,6 +1163,16 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(histMsg, 'trade cards show the message');
     await run(() => DP.FX.reset());
   }
+  // ---- "What would it take?": the cheapest package of yours the other team's AI says yes to
+  {
+    const T = await run(() => { const FX = DP.FX; FX.reset(); FX.st().set.deadline = false; FX.save(); const b = DP.E.teams.find((t) => t !== 'ROO'); const p = FX.roster(b).filter((q) => ['F', 'D'].includes(FX.slot(q))).sort((x, y) => (y.DV || 0) - (x.DV || 0))[5]; return { b, id: p.id }; });
+    await page.evaluate((b) => { location.hash = '#/app-trades?with=' + b; }, T.b); await page.waitForTimeout(1200);
+    await page.click('input[data-k="p:' + T.id + '"]', { force: true }); await page.waitForTimeout(500);
+    await page.click('#fxtr-what'); await page.waitForTimeout(2500);
+    const wt = await run(() => ({ n: document.querySelectorAll('input[data-side=give]:checked').length, ev: document.querySelector('#fxtr-ev').textContent, f: document.activeElement && document.activeElement.id }));
+    ok(wt.n >= 1 && /Filled in/.test(wt.ev) && /Likely yes/.test(wt.ev) && !!(await page.$('#fxtr-send')) && wt.f === 'fxtr-what', 'What would it take: fills your side with a package their AI says yes to, ready to send (' + wt.n + ' pieces)');
+    await run(() => DP.FX.reset());
+  }
   // ---- fourth usability test (2026-12-12): a new manager, season end to new season, keyboard only
   {
     const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(900); };
