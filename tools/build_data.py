@@ -979,7 +979,8 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
     for p, r, left_gp, _ in cor_rates:
         p["p26"][10] = round((cor_mu + ROS_COR_SHRINK * (r - cor_mu)) * left_gp, 2)
     COR_MU[0] = round(cor_mu, 4)
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {", ".join(f"{c} x{v:.3f}" for c, v in proj_lvl.items())}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; Cor pulled {1 - ROS_COR_SHRINK:.0%} toward {cor_mu:.3f} per game)")
+    lvl_txt = ", ".join("%s x%.3f" % (c, v) for c, v in proj_lvl.items())   # (no nested quotes in f-strings: CI runs Python 3.11)
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; Cor pulled {1 - ROS_COR_SHRINK:.0%} toward {cor_mu:.3f} per game)")
     return n
 
 
