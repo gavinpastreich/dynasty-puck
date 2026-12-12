@@ -1085,8 +1085,15 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   shortfall to his counting categories. His normal season's own few missed games (inside a locked week) are not
   filled. Goalies are not filled: their shortfall is mostly role (backup), which IR doesn't cover. Effect on the
   2026-12-12 data: 48 rostered players up, none down (MacKinnon -4.4 -> 1.5, Nikishin 2.0 -> 6.5, Faber -0.3 -> 3.9,
-  Pastrnak 1.7 -> 5.4, Eklund's later seasons -3.2 -> +1.7 WAR). This season's WAR (p.WAR) is unchanged: it is the
-  season's own count, used for rankings. Checked in check_trade.js: the fill adds exactly the replacement's value of
+  Pastrnak 1.7 -> 5.4, Eklund's later seasons -3.2 -> +1.7 WAR).
+- This season in the dynasty path (same day): year 0 used p.WAR, the season's own count with every missed game an empty
+  slot, times the share still to play, so a skater out now added nothing for the rest of the season however good he is
+  when back (the playoff weeks included). `E.seasonWar(p)` = `E.futureWar(p, 1)`: all of this season's shortfall
+  carried, and filled. p.WAR is unchanged and still drives the season rankings, the Player Rater and the Punt Planner;
+  the player page says when the two differ. 86 more rostered values up on the 2026-12-12 data, none down (MacKinnon
+  1.5 -> 4.1, Barkov 1.8 -> 4.0, Faber 3.9 -> 5.9, Matheson -0.4 -> 1.6). `value26` (the auction calibration) now asks
+  for the normal season directly (`futureWar(p, 0)` for every NHL regular) instead of testing w[0] === p.WAR.
+  Checked in check_trade.js: the fill adds exactly the replacement's value of
   the carried games (mutations: half the fill, a per-82-games rate, both fail), carry 0 fills nothing, goalies unchanged.
   Not done: scaling future seasons' production (not WAR) by the age curve. Today a negative WAR is multiplied by the age
   multiplier too, so a young player below replacement gets more negative as he improves; with the fill, few established

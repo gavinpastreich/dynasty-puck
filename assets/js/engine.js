@@ -810,13 +810,17 @@
     return w ? w.total : p.WAR;
   };
 
+  // this season for the dynasty value (year 0, of which only the part still to play counts): his own games plus the
+  // games he misses beyond his normal season filled at replacement level (the IR slot, as in later seasons), so a skater
+  // hurt now is worth what he adds when he plays, not an empty slot all year. p.WAR (season rankings) keeps the empty slot.
+  E.seasonWar = function (p) { return p.r && p.war ? E.futureWar(p, 1) : p.WAR; };
   E.projectYears = function (p) {
     var years = [], m0 = E.ageMult(p.slot, p.age || 25);
-    var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0;
+    var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0;
     var pros = (p.age || 30) < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || (p.cgp || 0) < 150) ? E.prospect(p) : null;
     for (var y = 0; y < 7; y++) {
       var age = (p.age || 25) + y, war = 0;
-      if (nhlNow) war = (y ? wF : p.WAR) * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
+      if (nhlNow) war = (y ? wF : w0) * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -933,7 +937,7 @@
   function value26(p) {
     var w = p.yWar || [];
     if (!w.length) return 0;
-    var w0 = p.r && p.war && p.projGP >= 20 && w[0] === p.WAR ? E.futureWar(p, 0) : w[0];
+    var w0 = p.r && p.war && p.projGP >= 20 ? E.futureWar(p, 0) : w[0];
     return Math.max(0, w0 || 0) + E.DISCOUNT * Math.max(0, w[1] || 0) + E.DISCOUNT * E.DISCOUNT * Math.max(0, w[2] || 0);
   }
   function calibrateAuction() {
@@ -1064,7 +1068,7 @@
   var Z_LO = -1.2816, Z_HI = 1.2816;
   function invPhi(q) { var lo = -8, hi = 8; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (E.Phi(m) < q) lo = m; else hi = m; } return (lo + hi) / 2; }
   function scenarioWar(p, z) {
-    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0;
+    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0;
     var pros = age0 < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || cgp < 150) ? E.prospect(p) : null, peak = 0;
     if (pros) {
       var q = E.Phi(z), bust = 1 - pros.p;
@@ -1077,7 +1081,7 @@
     var s0 = 0.12 + 0.18 * Math.exp(-cgp / 150);
     for (var y = 0; y < 7; y++) {
       var age = age0 + y, war = 0;
-      if (nhlNow) war = (y ? wF : p.WAR) * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0)) * (y === 0 ? 1 : Math.exp(z * (s0 + 0.05 * y)));
+      if (nhlNow) war = (y ? wF : w0) * Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0)) * (y === 0 ? 1 : Math.exp(z * (s0 + 0.05 * y)));
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
