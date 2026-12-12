@@ -704,15 +704,25 @@
   };
   // approximate league-average save percentages (model inputs) used to read a goalie prospect's numbers
   E.G_BASE = { NHL: 0.900, AHL: 0.905, NCAA: 0.910, KHL: 0.922, SHL: 0.905, Liiga: 0.905, HockeyAllsvenskan: 0.908, VHL: 0.925, MHL: 0.925, OHL: 0.895, WHL: 0.900, QMJHL: 0.895, USHL: 0.900, ECHL: 0.905, Czechia: 0.915, NL: 0.915 };
+  // a league's base, by its name or the name it goes by (old pages: Hockey East, WCHA, CCHA ... = NCAA; Sweden = SHL)
+  E.gBase = function (lg) {
+    if (E.G_BASE[lg]) return E.G_BASE[lg];
+    var a = ((DP.prospects && DP.prospects.nhleAlias) || {})[lg];
+    return a ? E.G_BASE[a === 'Allsvenskan' ? 'HockeyAllsvenskan' : a] : undefined;
+  };
+  // pro: the share of those games played in a men's pro league
+  E.G_PRO = { NHL: 1, AHL: 1, ECHL: 1, KHL: 1, VHL: 1, SHL: 1, Liiga: 1, HockeyAllsvenskan: 1, Czechia: 1, NL: 1 };
   E.goalieForm = function (car) {
-    var cur = Math.floor(DP.meta.seasonId / 10000), num = 0, den = 0, games = 0;
+    var cur = Math.floor(DP.meta.seasonId / 10000), num = 0, den = 0, games = 0, all = 0, pro = 0;
+    var A = (DP.prospects && DP.prospects.nhleAlias) || {};
     (car || []).forEach(function (s) {
-      var back = cur - Math.floor(s[0] / 10000), base = E.G_BASE[s[1]];
+      var back = cur - Math.floor(s[0] / 10000), base = E.gBase(s[1]);
       if (back < 0 || back >= E.NHLE_W.length || !base || !(s[3] >= 3) || !(s[6] > 0.5)) return;
-      var w = E.NHLE_W[back] * s[3];
+      var w = E.NHLE_W[back] * s[3], nm = E.G_BASE[s[1]] ? s[1] : (A[s[1]] === 'Allsvenskan' ? 'HockeyAllsvenskan' : A[s[1]]);
       num += w * Math.max(-1.5, Math.min(1.5, (s[6] - base) / 0.010)); den += w; games += w;
+      all += s[3]; if (E.G_PRO[nm]) pro += s[3];
     });
-    return den ? { score: num / den, rel: Math.min(1, games / 40), games: games } : null;
+    return den ? { score: num / den, rel: Math.min(1, games / 40), games: games, pro: all ? pro / all : 0 } : null;
   };
 
   function fitPtsToWar() { // WAR per 82 GP as a linear function of points per 82, by slot (current NHL skaters)
@@ -768,10 +778,10 @@
   // in over his first 10 games so one call-up doesn't jump his value). A pick from rounds 3-7 with 40 games: 57% (it
   // was 85% for everyone); with 82: 70% (was 95%); a top-ten pick: 95% at 40. Goalies (100 games) get there faster:
   // e^(-g/30), 86% at 40 games and 96% at 82 measured.
-  // base: the rate to start from instead of the slot's (E.evidenceOdds for a skater with scoring evidence).
+  // base: the rate to start from instead of the slot's (E.evidenceOdds / E.goalieOdds when he has league play to read).
   E.CAREER = { lift: 0.3, ramp: 10, tauS: 110, tauG: 30 };
   E.careerOdds = function (ov, cgp, goalie, base) {
-    var C = E.CAREER, pr = base === undefined || base === null ? E.pNHL(ov) : base, g = Math.max(0, cgp || 0);
+    var C = E.CAREER, pr = base === undefined || base === null ? (goalie ? E.pNHLG(ov) : E.pNHL(ov)) : base, g = Math.max(0, cgp || 0);
     if (!g) return pr;
     var q = pr + C.lift * (1 - pr) * Math.min(1, g / C.ramp);
     return q + (1 - q) * (1 - Math.exp(-g / (goalie ? C.tauG : C.tauS)));
@@ -788,16 +798,31 @@
     var w = bl.n / (bl.n + E.NHLE_K), x = Math.log(Math.max(E.EV_ODDS.floor, bl.peak) / prior);
     return 1 / (1 + Math.exp(-(Math.log(pr / (1 - pr)) + w * (E.EV_ODDS.a + E.EV_ODDS.b * x))));
   };
+  // Goalies (the 261 goalies of the 2005-2016 drafts; a career = 100+ NHL games): by slot, rounds 1-2 52% (the skater
+  // table had 48-97%, and 36% for the 2nd round), 3rd 35%, 4th 18%, later 11%. His save percentage against his league's
+  // usual level (E.goalieForm, one and two seasons after the draft) says who makes it: within rounds 3-4, the bottom
+  // third by it made it 10% of the time, the rest about 43%. So does playing in a men's pro league at that age (those
+  // goalies made it 42-58% of the time against 25-29% their save % alone gave). Fitted: logit P = logit(slot rate) +
+  // rel x (a + b x score + c x pro share); log-likelihood -256.2 -> -241.3, and -249.1 on draft classes held out of the
+  // fit. This replaces a +45% / -30% value bonus for the same numbers, which was a guess.
+  E.pNHLG = function (ov) { return !ov ? 0.08 : ov <= 64 ? 0.52 : ov <= 96 ? 0.35 : ov <= 128 ? 0.18 : 0.11; };
+  E.G_ODDS = { a: -1.0, b: 0.9, c: 1.8 };
+  E.goalieOdds = function (ov, gf) {
+    var pr = E.pNHLG(ov), O = E.G_ODDS;
+    if (!gf) return pr;
+    return 1 / (1 + Math.exp(-(Math.log(pr / (1 - pr)) + gf.rel * (O.a + O.b * gf.score + O.c * (gf.pro || 0)))));
+  };
   // prospect model: expected peak WAR (per season) and ETA (seasons from 2026-27)
   E.prospect = function (p) {
     var ov = p.dr ? p.dr[2] : null, pr = E.careerOdds(ov, p.cgp, p.slot === 'G'), age = p.age || 20;
     if (p.slot === 'G') {
-      // save percentage against the league's usual level, this season and last, weighted by games:
-      // up to +45% for a goalie well above his league, down to -30% for one well below (full weight at ~40 games)
-      var gf = E.goalieForm(p.car), bonus = gf ? 1 + 0.3 * gf.score * gf.rel : 1;
+      // save percentage against the league's usual level, this season and last, weighted by games (full weight at
+      // ~40 games), moves his career odds (E.goalieOdds); NHL games then raise them
+      var gf = E.goalieForm(p.car), pEvG = E.goalieOdds(ov, gf);
+      pr = E.careerOdds(ov, p.cgp, true, pEvG);
       var etaG = p.projGP >= 30 ? 0 : Math.max(1, Math.round(23.5 - age));
       var base = E.gPeak || 1.8;   // what an NHL goalie job is worth in our categories (set from the projections)
-      return { peak: base * pr * bonus, peakRaw: base * bonus, eta: etaG, p: pr, line: null, form: gf, basis: 'draft slot + SV% vs league (goalies)' };
+      return { peak: base * pr, peakRaw: base, eta: etaG, p: pr, pSlot: E.pNHLG(ov), pEv: pEvG, line: null, form: gf, basis: 'draft slot + SV% vs league (goalies)' };
     }
     var line = E.nhle(p.car, p.dob), fit = E.ptsWar[p.slot] || E.ptsWar.F;
     var prior = E.slotPriorPts(ov, p.slot), peakPts = prior, basis = 'draft slot';
@@ -1200,7 +1225,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 8;
+  E.PROSPECT_MODEL = 9;
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the
