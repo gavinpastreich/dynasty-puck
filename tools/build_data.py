@@ -672,6 +672,12 @@ ROS_COR_SHRINK = 0.8
 # (both run 8-18% above projection early on and settle), so it is SOG and Blk only; Tk has its own (TK_LEVEL).
 PROJ_LEVEL = ("SOG", "Blk")
 PROJ_LEVEL_K = 500
+# Goalies the same way: projected goalies have allowed 1.09x the goals per shot their preseason save % implies (league
+# save % .891 against projections near .900) and 1.03x the goals per 60, so the preseason SV% and GAA are moved by
+# those ratios (G_LEVEL_K: 500 shots / 1,000 minutes at the projected rate added). Tested 2026-12-12 on the same three
+# splits (goalies with 3+ games after the cutoff, shot- and minute-weighted): SV% error 9.3 / 6.6 / 2.5% lower, GAA
+# 1.9 / 1.4 / 0.5% lower; half weight about half the gain. W and SHO left alone (W 0.96-0.99, SHO too few to tell).
+G_LEVEL_K = (500, 1000)
 AVAIL_K = 20   # fallback only (a player with no weekly evidence file): preseason availability as k games of evidence
 # Availability = the share of his team's remaining games a player plays. Evidence by fantasy week, the latest week
 # weighted 1, the one before lam, then lam^2 ...; weeks he spent on the injury list (IR/OUT) and missed games are left
@@ -876,6 +882,22 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
     for c, i in lvl_c.items():
         lvl_mult[i] = proj_lvl[c]
     lvl_mult[8] = tk_env
+    # goalies: goals per shot and per 60 so far against what their preseason SV% and GAA said (G_LEVEL_K)
+    gs = {"ga": 0.0, "ga_sv": 0.0, "sa": 0.0, "ga_gaa": 0.0, "min": 0.0}
+    for p in players.values():
+        h = gk.get(p.get("nhl")) if p["kind"] != "S" and p.get("nhl") else None
+        pre = p["p26"]
+        if not h or not h["gp"] or not pre[0] or not h["sa"]:
+            continue
+        sv0 = pre[3] if pre[3] <= 1 else pre[3] / 1000
+        gs["ga"] += h["ga"]; gs["sa"] += h["sa"]; gs["min"] += h["toi"]
+        gs["ga_sv"] += (1 - sv0) * h["sa"]; gs["ga_gaa"] += pre[2] * h["toi"] / 60
+    g_sv = g_gaa = 1.0
+    if gs["sa"] and gs["min"]:
+        a_s = G_LEVEL_K[0] * gs["ga_sv"] / gs["sa"]; a_g = G_LEVEL_K[1] / 60 * gs["ga_gaa"] / (gs["min"] / 60)
+        g_sv = (gs["ga"] + a_s) / (gs["ga_sv"] + a_s)
+        g_gaa = (gs["ga"] + a_g) / (gs["ga_gaa"] + a_g)
+    TK_LEVEL["proj"]["GoalsPerShot"], TK_LEVEL["proj"]["GAA"] = round(g_sv, 4), round(g_gaa, 4)
 
     n = 0
     cor_rates = []   # (player, blended Cor per game, projected GP left, GP so far) for the Cor shrink below
@@ -930,11 +952,13 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
                     av = avail[nid]
                     p["pre"], p["av"] = pre, av
                     tg_ = round(av * left, 1)
-                    p["p26"] = [tg_, round(pre[1] / pre[0] * tg_, 2), pre[2], pre[3], round(pre[4] / pre[0] * tg_, 2)]
+                    sv0 = pre[3] if pre[3] <= 1 else pre[3] / 1000
+                    p["p26"] = [tg_, round(pre[1] / pre[0] * tg_, 2), round(pre[2] * g_gaa, 3), round(1 - (1 - sv0) * g_sv, 4), round(pre[4] / pre[0] * tg_, 2)]
                 continue
             ytd = [h["gp"], h["w"], round(h["gaa"] or 0, 3), round(h["sv"] or 0, 4), h["sho"]]
             gp0 = pre[0]
             b = [pre[1] / gp0, pre[2], pre[3] if pre[3] <= 1 else pre[3] / 1000, pre[4] / gp0] if gp0 else [0.4, 3.1, 0.895, 0.05]
+            b[1], b[2] = b[1] * g_gaa, 1 - (1 - b[2]) * g_sv   # this season's goalie level (G_LEVEL_K)
             av = (avail or {}).get(nid)
             if av is None:
                 av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
@@ -955,7 +979,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
     for p, r, left_gp, _ in cor_rates:
         p["p26"][10] = round((cor_mu + ROS_COR_SHRINK * (r - cor_mu)) * left_gp, 2)
     COR_MU[0] = round(cor_mu, 4)
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {", ".join(f"{c} x{v:.3f}" for c, v in proj_lvl.items())}; Cor pulled {1 - ROS_COR_SHRINK:.0%} toward {cor_mu:.3f} per game)")
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {", ".join(f"{c} x{v:.3f}" for c, v in proj_lvl.items())}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; Cor pulled {1 - ROS_COR_SHRINK:.0%} toward {cor_mu:.3f} per game)")
     return n
 
 

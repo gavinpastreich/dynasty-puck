@@ -904,3 +904,10 @@ squared error vs no correction at the three cutoffs, full / half weight:
 So `PROJ_LEVEL` = SOG and Blk at full weight (`PROJ_LEVEL_K` = 500 skater-games at the projected rate added), published
 as `league.ros.tk.proj`. The assists gap for owned players is not a level thing (the ratio is 1.02 for everyone) and is
 left alone.
+
+Goalies (same night, same splits; goalies with 3+ games after the cutoff): the projected goalies allowed 1.090 / 1.097 /
+1.091x the goals per shot their preseason SV% implied (league SV% .890-.891 so far against projections near .900) and
+1.025 / 1.033 / 1.028x the goals per 60. Moving the preseason SV% (as goals per shot) and GAA by those ratios before the
+k = 20 blend: SV% squared error (shot-weighted) 9.3 / 6.6 / 2.5% lower, GAA (minute-weighted) 1.9 / 1.4 / 0.5% lower;
+half weight gave about half. `G_LEVEL_K` = 500 shots / 1,000 minutes at the projected rate; published as
+`league.ros.tk.proj.GoalsPerShot` and `.GAA`. W (actual / blend 0.96-0.99) and SHO (too few) left alone.

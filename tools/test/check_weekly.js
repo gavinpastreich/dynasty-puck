@@ -122,6 +122,10 @@ if (O && O.t) {
     const tk = R.tk || {};
     ok(tk.env > 0.6 && tk.env < 1.3 && tk['20232024'] > tk['20252026'], `takeaway levels published (this season x${tk.env} vs 2025-26; 2023-24 on the old scale)`);
     ok(zero.filter((p) => !p.G && p.pre[9] > 0).every((p) => near(p.p26[9] / p.p26[0], p.pre[9] / p.pre[0] * tk.env, 0.006 / p.p26[0] + 1e-9)), 'no NHL games yet: Tk rate = preseason rate x this season\'s takeaway level');
+    // goalies: preseason SV% and GAA moved by this season's goalie level (league.ros.tk.proj)
+    const zg = zero.filter((p) => p.G && p.pre[0] > 0);
+    ok(lv.GoalsPerShot > 0.7 && lv.GoalsPerShot < 1.4 && lv.GAA > 0.7 && lv.GAA < 1.4, `goalie levels published (goals per shot x${lv.GoalsPerShot}, GAA x${lv.GAA})`);
+    ok(zg.length > 3 && zg.every((p) => { const sv0 = p.pre[3] <= 1 ? p.pre[3] : p.pre[3] / 1000; return near(p.p26[2], p.pre[2] * lv.GAA, 0.006) && near(p.p26[3], 1 - (1 - sv0) * lv.GoalsPerShot, 0.0006); }), `no NHL games yet (${zg.length} goalies): GAA and SV% = preseason x this season's goalie level`);
     // Cor: every rest-of-season rate pulled toward the average (BUILD_NOTES "Cor regresses")
     ok(R.corShrink > 0.5 && R.corShrink <= 1 && typeof R.corMu === 'number', `Cor shrink published (x${R.corShrink} toward ${R.corMu} per game)`);
     ok(zero.filter((p) => !p.G && p.pre[0] > 0).every((p) => near(p.p26[10] / p.p26[0], R.corMu + R.corShrink * (p.pre[10] / p.pre[0] - R.corMu), 0.006 / p.p26[0] + 1e-9)), 'no NHL games yet: Cor rate = average + shrink x (preseason rate - average)');
