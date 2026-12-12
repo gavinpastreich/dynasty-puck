@@ -1136,3 +1136,8 @@ button.fxslot-b { cursor: pointer; font: inherit; font-size: .72rem; font-weight
 button.fxslot-b:hover { border-color: var(--accent); }
 button.fxslot-b[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 button.fxslot-sw { border-color: var(--accent); border-style: dashed; }
+@media (max-width: 640px) { .fx-wide { display: none; } }
+.fxpn { display: flex; align-items: center; gap: 6px; }
+.fxpn > .btn { flex: none; }
+.fxpn > .btn + :not(.btn) { margin-left: 2px; }
+@media (max-width: 860px) { .tbl-wrap table.t td:first-child:has(> .fxpn) { max-width: 68vw; min-width: 230px; } }

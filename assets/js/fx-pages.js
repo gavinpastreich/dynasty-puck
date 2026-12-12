@@ -187,7 +187,7 @@
       if (sel && (!E.byId[sel] || FX.owner(E.byId[sel]) !== t)) sel = null;
       var c = FX.cap(t), c1 = FX.cap(t, 1), iss = FX.issues(t);
       var exp = null; if (opp) { var P = projFor(t, opp, wi); exp = P.ea; }
-      var h = FX.head(U.teamBadge(t, 'lg') + ' ' + esc(U.teamName(t)), (mine ? 'Your roster. Lineups lock once a week, at the first puck drop of the fantasy week; changes after that apply to the next week. Tap a player\'s slot (F ⇅) or <b>Move</b>, then where he should go.' : 'Viewing another team. Tap a player to see his card, or propose a trade.'));
+      var h = FX.head(U.teamBadge(t, 'lg') + ' ' + esc(U.teamName(t)), (mine ? 'Your roster. Lineups lock once a week, at the first puck drop of the fantasy week; changes after that apply to the next week. Tap a player\'s slot (F ⇅) or <b>Move</b>, then where he should go. Tap a name for his card: stats, news, drop.' : 'Viewing another team. Tap a player to see his card, or propose a trade.'));
       h += '<div class="controls"><label>Team ' + ui.teamSelect('fxt-team', t) + '</label>' + (mine ? '<button class="btn primary" type="button" id="fxt-opt" title="Fill the lineup with the best projected players this week (HQ\'s lineup optimizer)">✨ Optimize week ' + (wi + 1) + '</button>' : '<a class="btn" href="' + U.hash('app-trades', null, { with: t }) + '">🔁 Propose a trade</a>') + '<a class="btn ghost" href="' + U.hash('team', null, { t: t }) + '">Team Hub in HQ</a></div>';
       h += '<div class="stats">' + DP.statTile('Cap space ' + E.YEARS[0], U.m(c.space, 2), 'payroll ' + U.m(c.pay, 1) + (c.dead ? ' + dead ' + U.m(c.dead, 1) : '') + ' of ' + U.m(c.cap, 1)) +
         DP.statTile('Roster', FX.nonMinors(t) + ' / ' + s.set.rosterMax, FX.inSlot(t, 'MIN').length + ' in the minors · ' + FX.inSlot(t, 'IR').length + ' on IR') +
@@ -343,27 +343,28 @@
       el.innerHTML = h; FX.wire(el);
       var pb = U.qs('#fxp-proc', el); if (pb) pb.addEventListener('click', function () { var r = FX.processClaims(); U.toast(r.length ? r.join('; ') : 'No claims went through'); DP.render(); });
       var rows = E.P.filter(function (p) { return p.r || FX.owner(p); });
+      // star (watch list) and the add / claim / drop / trade button sit in the player cell, the sticky first column on phones
+      var watchBtn = function (p) {var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-watch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from' : 'Add to') + ' watch list" title="Watch list">' + (on ? '★' : '☆') + '</button>'; };
+      var actBtn = function (p) {
+            var o = FX.owner(p);
+            if (!me) return '';
+            if (!o) return p.wv ? '<button class="btn sm" type="button" data-claim="' + esc(p.id) + '" aria-label="Claim ' + esc(p.n) + '">Claim</button>' : '<button class="btn sm primary" type="button" data-add="' + esc(p.id) + '" aria-label="Add ' + esc(p.n) + '">+<span class="fx-wide"> Add</span></button>';
+            if (o === me) return '<button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '" aria-label="Drop ' + esc(p.n) + '">Drop</button>';
+            return '<a class="btn sm ghost" href="' + U.hash('app-trades', null, { with: o, get: p.id }) + '">Trade</a>';
+      };
       ui.table(U.qs('#fxp-t', el), {
         rows: rows, sort: 'war', page: 50, search: function (p) { return p.n + ' ' + (p.t || '') + ' ' + (FX.owner(p) || 'FA'); }, searchPh: 'Search players…',
         rowCls: function (p) { return FX.owner(p) === me && me ? 'mine' : ''; },
         filters: [{ l: 'Status', def: 'fa', opts: [['fa', 'Available'], ['wv', 'On waivers'], ['own', 'Rostered'], ['watch', 'My watch list'], ['', 'All']], fn: function (p, v) { var o = FX.owner(p); return v === 'fa' ? !o : v === 'wv' ? !o && p.wv : v === 'own' ? !!o : v === 'watch' ? !!s.watch[p.id] : true; } },
           { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } },
           { l: 'Plays this week', opts: [['', 'Any'], ['3', '3+ games'], ['4', '4+ games']], fn: function (p, v) { return E.games(p, wi).N >= +v; } }],
-        cols: [{ k: 'w', l: '', v: null, f: function (p) { var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-watch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from' : 'Add to') + ' watch list" title="Watch list">' + (on ? '★' : '☆') + '</button>'; } },
-          { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p, { pos: true }); } },
+        cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return '<div class="fxpn">' + watchBtn(p) + actBtn(p) + ui.pcell(p, { pos: true }) + '</div>'; } },
           { k: 'own', l: 'Status', v: function (p) { return FX.owner(p) || (p.wv ? 'W' : 'FA'); }, f: function (p) { var o = FX.owner(p); return o ? U.teamBadge(o, 'sm') + ' <span class="small">' + esc(U.teamAbbr(o)) + '</span>' : p.wv ? '<span class="badge warn">Waivers</span>' : '<span class="badge good">FA</span>'; } },
           { k: 'gw', l: 'Wk ' + (wi + 1), cls: 'num', title: 'NHL games this fantasy week (▲ soft / ▼ tough opponents)', v: function (p) { return E.games(p, wi).N; }, f: function (p) { var g = E.games(p, wi); return g.N + DP.oppTag(p, g); } },
           { k: 'ytd', l: 'Season', cls: 'num', title: 'This season: skaters G-A (GP), goalies W and SV%', v: function (p) { return p.ytd ? (p.G ? p.ytd[1] : p.ytd[2] * 2 + p.ytd[3]) : -1; }, f: function (p) { var y = p.ytd; return !y ? '<span class="faint">–</span>' : p.G ? y[1] + 'W · ' + U.rate(y[3]) : y[2] + '-' + y[3] + ' <span class="faint">(' + y[0] + ')</span>'; } },
           { k: 'l14', l: 'L14', cls: 'num', title: 'Last 14 days: skater points, goalie wins', v: function (p) { var l = p.l14; return l ? (p.G ? l[1] : l[2] + l[3]) : -1; }, f: function (p) { var l = p.l14; return l ? (p.G ? l[1] + 'W' : (l[2] + l[3]) + ' pts') : '<span class="faint">–</span>'; } },
           { k: 'war', l: 'Value', cls: 'num', title: 'Projected wins above replacement over the rest of the season (HQ model)', v: function (p) { return p.WAR || 0; }, f: function (p) { return U.fmt(p.WAR || 0, 1); } },
-          { k: 'dv', l: 'Dynasty', cls: 'num', title: 'Dynasty value (HQ model: future seasons, contract and age)', v: function (p) { return p.DV || 0; }, f: function (p) { return U.fmt(p.DV || 0, 1); } },
-          { k: 'act', l: '', v: null, f: function (p) {
-            var o = FX.owner(p);
-            if (!me) return '';
-            if (!o) return p.wv ? '<button class="btn sm" type="button" data-claim="' + esc(p.id) + '">Claim</button>' : '<button class="btn sm primary" type="button" data-add="' + esc(p.id) + '">+ Add</button>';
-            if (o === me) return '<button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '">Drop</button>';
-            return '<a class="btn sm ghost" href="' + U.hash('app-trades', null, { with: o, get: p.id }) + '">Trade</a>';
-          } }]
+          { k: 'dv', l: 'Dynasty', cls: 'num', title: 'Dynasty value (HQ model: future seasons, contract and age)', v: function (p) { return p.DV || 0; }, f: function (p) { return U.fmt(p.DV || 0, 1); } }]
       });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
