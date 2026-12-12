@@ -64,7 +64,7 @@ if (vet) {
   ok(short.every((p) => { E.GP_FILL.S = 0; const v = E.futureWar(p, 0); E.GP_FILL.S = save; return near(v, E.futureWar(p, 0), 1e-12); }), 'a normal season (carry 0) has nothing to fill');
   // this season in the dynasty path: his games plus the filled shortfall (futureWar with all of it carried)
   ok(short.every((p) => E.seasonWar(p) >= p.WAR - 1e-9), 'the filled season WAR is never below the season ranking WAR');
-  ok(E.P.filter((p) => p.r && p.war && p.projGP >= 20 && p.yWar && !p._pros).every((p) => { const m0 = E.ageMult(p.slot, p.age || 25); return near(p.yWar[0], E.seasonWar(p) * Math.min(1.8, m0 / Math.max(0.2, m0)), 1e-9); }), 'year 0 of the dynasty path is the filled season WAR');
+  ok(E.P.filter((p) => p.r && p.war && p.projGP >= 20 && p.yWar && !p._pros).every((p) => near(p.yWar[0], E.seasonWar(p), 1e-9)), 'year 0 of the dynasty path is the filled season WAR (not aged, at any age)');
   // goalies: a smaller role carries at the goalie rate, unfilled; games lost to injury listings (p.ig) carry and fill
   // like a skater's, the fill at the replacement's wins and shutouts per game
   const gk = E.P.filter((p) => p.r && p.war && p.G && p.projGP > 0), saveG = E.GP_FILL.G;
@@ -90,6 +90,29 @@ if (vet) {
   ok(worstF < 1e-9, `an injured goalie's next season: injury games carry at the skater rate, the rest at the goalie rate (worst ${worstF})`);
   ok(hurtG.every((p) => near(E.futureWar(p, 0), gNoFill(p, 0), 1e-12)), 'a normal goalie season (carry 0) has nothing to fill');
   ok(hurtG.every((p) => E.seasonWar(p) >= p.WAR - 1e-9), 'an injured goalie\'s filled season WAR is never below his season ranking WAR');
+}
+// future seasons age part of the production (E.AGE_PROD, tools/research/age_war.py): year y = (w + th) x ratio - th,
+// th = share x the replacement's season against nothing; goalies age the WAR alone
+{
+  ok(E.repl.F.val > 8 && E.repl.D.val > 8, `replacement skaters' production against nothing is positive (F ${E.repl.F.val.toFixed(1)}, D ${E.repl.D.val.toFixed(1)})`);
+  ok(E.AGE_PROD.S > 0 && E.AGE_PROD.S < 1 && E.AGE_PROD.G === 0, 'skaters age part of the production, goalies none');
+  const nhl = E.P.filter((p) => p.r && p.war && p.projGP >= 20 && p.yWar && !p._pros);
+  let worst = 0, n = 0;
+  nhl.forEach((p) => {
+    const m0 = E.ageMult(p.slot, p.age || 25), wF = E.futureWar(p), th = p.G ? 0 : E.AGE_PROD.S * E.repl[p.slot].val;
+    for (let y = 1; y < 7; y++) {
+      const ratio = Math.min(1.8, E.ageMult(p.slot, (p.age || 25) + y) / Math.max(0.2, m0));
+      worst = Math.max(worst, Math.abs(p.yWar[y] - ((wF + th) * ratio - th)));
+      n++;
+    }
+  });
+  ok(n > 1000 && worst < 1e-9, `later seasons: (WAR + share x replacement) x age ratio - share x replacement (${n} player-seasons, worst ${worst})`);
+  // a young skater just under replacement climbs above it as he grows; a veteran declines by more than his surplus
+  const young = { slot: 'F', G: false }, m20 = E.ageMult('F', 20), m25 = E.ageMult('F', 25);
+  ok(E.ageWar(young, -1, 25, m20) > 0, 'a 20-year-old forward at -1 WAR is above replacement at 25');
+  ok(E.ageWar(young, 5, 34, E.ageMult('F', 33)) < 5 * E.ageMult('F', 34) / E.ageMult('F', 33), 'a 33-year-old forward falls by more than his surplus x the curve');
+  ok(near(E.ageWar(young, 3.7, 25, m25), 3.7, 1e-12), 'no change at the same point of the curve');
+  ok(near(E.ageWar({ slot: 'G', G: true }, 4, 35, E.ageMult('G', 30)), 4 * E.ageMult('G', 35) / E.ageMult('G', 30), 1e-12), 'goalies: WAR x the curve');
 }
 // punt lens (Trade Finder): punted categories count for nothing on that team's side
 {

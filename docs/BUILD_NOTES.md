@@ -1111,6 +1111,34 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   players are still below replacement per season, and prospects take the larger of this and the prospect model.
 
 
+## Future seasons: the age curve scales part of the production (2026-12-12)
+- `E.projectYears` and `scenarioWar` multiplied this season's WAR by E.ageMult(age + y) / E.ageMult(age). WAR is
+  production minus a replacement player's season, so that scaled the replacement part too: a young player just under
+  replacement stayed under it however much he improved (WAR x 1.4 is still negative), and a veteran's decline was only
+  his surplus shrinking.
+- Backtest (`tools/research/age_war.py`; raw/nhl-history + the nightly bulk reports, 2016-17 to 2025-26): value per
+  82 games = E.W8 x per-game totals (Cor left out: no shot attempts in the older seasons), replacement = the average
+  line of the players ranked just past the starters by season totals (F 169-196, D 85-112), each season its own (F
+  15.6-17.4, D 16.7-19.3). Established skaters (60+ GP), age on Dec 31. Target = value above replacement 1, 2, 3
+  seasons later with 20+ GP, 0 if he played no NHL games (1-19 GP left out); scored on max(0, .) like the dynasty
+  value. Form: (WAR + theta x R) x ratio - theta x R; theta 0 = the old form, 1 = all of the production.
+  - Base = Marcel (5/4/3 over three seasons): best theta 0.35 (0.30 / 0.40 in the halves before / from 2021-22);
+    error vs theta 0: 0.946, 0.944, 0.913 at 1, 2, 3 seasons. theta 1 is worse than 0 at 2-3 seasons.
+  - Base = season s alone (no age bias from older seasons): best theta 0.25 (0.20 / 0.30); 0.985, 0.975, 0.944.
+  - theta 0.3 is within 0.2% of the best on both. Calibration, three seasons ahead, single-season base: 30+ actual
+    1.30, old 1.91, new 1.28; 23 and under actual 4.47, old 3.45, new 4.01. Still under on average, but a steeper
+    growth curve did not score better: with the curve's deviation from 1 scaled by kappa separately for growth and
+    decline, the best growth kappa was 0.75 (single-season base) and 1.0 (Marcel), so the curve's shape is unchanged.
+- `E.AGE_PROD = { S: 0.3, G: 0 }`, `E.ageWar(p, war, age, m0)`, R = `E.repl[slot].val` (the replacement's season
+  against nothing: F 14.7, D 15.5 on 2026-12-12, Cor included). Goalies keep aging the WAR (their value has no
+  production-vs-nothing in the same sense; not tested). Year 0 is no longer aged at all: the 0.2 floor under m0 cut
+  this season 25% for players past 40 (Ovechkin, Malkin, Burns, Perry).
+- Effect on the 2026-12-12 data: 50 rostered players up, 84 down; mean change +0.27 for 23 and under, -0.02 for 24-29,
+  -0.10 for 30+ (Schaefer 81.8 -> 92.8, Celebrini 58.7 -> 66.3, Fantilli 16.4 -> 20.9; McDavid 22.9 -> 21.2,
+  Draisaitl 17.9 -> 15.7, Kucherov 1.8 -> -1.6). E.PROSPECT_MODEL 5 -> 6 (prospects with NHL games take the larger of
+  this and the prospect model); radar, Market Movers and the season sim re-scored. check_trade.js recomputes every
+  later season (mutations: subtracting theta x R x ratio, theta on goalies: both fail).
+
 ## Rest-of-season games: the injury list, then the long-run share (2026-12-12)
 - The build's season projection was games so far + `av` x his team's games left (`season_to_date`). `av` is a
   next-few-weeks number (recent weeks weigh most, games missed while day-to-day count, injured weeks left out), and the
