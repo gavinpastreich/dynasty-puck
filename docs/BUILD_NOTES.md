@@ -728,3 +728,23 @@ take 54.5 of 70 matchups took 48; those given 80-90% won 69%.
   value: Corsi's weight drops a third, SV% and GAA ~15%, PIM/Hit/Blk 7-9%; Tk rises 15%. Mean change in an owned
   player's dynasty-value rank: 5.6 places of 625. E.PROSPECT_MODEL 4 -> 5; the radar, Market Movers and the season
   sim were re-scored with the new engine so their histories show no fake movement.
+
+## Goals in the rest-of-season blend (2026-12-12)
+- Before: goals blended like every other category, rate = (40 x preseason rate + goals so far) / (40 + GP).
+- Now (`ROS_G_MIX`, `SH_PRIOR` in `tools/build_data.py`): the goals evidence is 0.3 x goals so far + 0.7 x shots so far x his
+  normal shooting %, with k = 10. Normal shooting % = goals / shots over the last three NHL seasons, pulled toward last
+  season's rate for his position with 120 shots (the same norm as Buy Low / Sell High). `p.ytd` keeps the real goals.
+- In-season backtest (`python tools/research/ros_goals_backtest.py [end date]`, needs the NHL stats cache or network;
+  same three splits as the ROS backtest, 1,828 player-splits to Dec 11): goal error 0.964 of goals-only at k = 40; better
+  in each split (0.962 / 0.952 / 0.980), for preseason 30-goal scorers (0.958) and the rest (0.966). Goal weight 0.5
+  (k 15) 0.974, shots only (k 10) 0.978. D points (Pt-D) gain nothing from the same swap (0.998), so it is unchanged.
+- Year-to-year check on MoneyPuck.com's public season summaries 2018-2025 (prior = the last three seasons' goal rate,
+  evidence = one season, target = the next season's goals per game; 2,008 players): goals only best k 65; 0.3 goals + 0.7
+  shots x normal SH% 4.8% lower error (k 10); 0.5 goals + 0.5 MoneyPuck expected goals 5.6% lower (k 35); all three
+  together 7.4% lower (k 15). MoneyPuck's expected goals are not used in the build (they can't be backtested inside a
+  season: the public file is season-to-date only), and on their own they predict next season's goals worse than shots
+  x normal SH% (MSE 0.00630 vs 0.00565 per game; personal finishing skill matters), so Buy Low / Sell High keeps its
+  shots-based expected goals. Goalies: MoneyPuck goals saved above expected per shot barely predicts next season's SV%
+  (r 0.15; the goalie's own SV% r 0.24), so the goalie blend is unchanged.
+- Effect tonight: mean |change| in full-season projected goals 1.0 over 820 skaters with games; hot shooters fall
+  (McDavid 48.0 -> 39.3: 21 goals on 94 shots, 22% vs a normal 13.8%) and cold ones with shots rise (Reinhart 37.0 -> 40.9).
