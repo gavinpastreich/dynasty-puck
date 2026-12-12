@@ -12,6 +12,7 @@ Availability = the build's p.av from the weeks before (k 2, lam 0.5, injured wee
 that week. Also: the curve built only from lists before each night (what was known then).
 
     python tools/research/injury_weeks.py           (full clone: needs the git history of injuries.json)
+    python tools/research/injury_weeks.py --al-out al.json   the long-run share as of each lock (calib_weeks.js --al)
 """
 import os
 import sys
@@ -59,6 +60,13 @@ def main():
             num += wt * min(g, t_games)
             den += wt * t_games
         return (2 * a0 + num) / (2 + den) if 2 + den else a0
+
+    if "--al-out" in sys.argv:   # long-run shares as of each lock, for tools/research/calib_weeks.js --al
+        import json
+        f = sys.argv[sys.argv.index("--al-out") + 1]
+        json.dump({w: {str(p[1]): round(avail(p, w - 1, True), 4) for p in P if p[4] != "G"} for w in order}, open(f, "w"))
+        print(f"long-run shares for weeks {order[0]}-{order[-1]} -> {f}")
+        return
 
     lists = IR.lists_by_date()
     cur = IR.build_curves()[0]
