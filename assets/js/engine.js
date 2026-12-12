@@ -437,6 +437,14 @@
       .sort(function (a, b) { return b.v - a.v; });
     var G = [], D = [], F = [], used = {};
     pool.forEach(function (x) { if (x.p.G && G.length < L.G) { G.push(x); used[x.p.id] = 1; } });
+    if (only) {
+      // a lineup already set: everyone in it starts. Defensemen and forwards first, then dual F/D players fill
+      // whichever side has room (a dual player started at F used to be put at D, pushing a real defenseman out)
+      var put = function (x, A, n) { if (!used[x.p.id] && A.length < n) { A.push(x); used[x.p.id] = 1; } };
+      pool.forEach(function (x) { if (!x.p.G && !x.p.fd) put(x, x.p.D ? D : F, x.p.D ? L.D : L.F); });
+      pool.forEach(function (x) { if (!x.p.G && x.p.fd) { put(x, D, L.D); put(x, F, L.F); } });
+      return { F: F, D: D, G: G, bench: pool.filter(function (x) { return !used[x.p.id]; }).slice(0, L.bench) };
+    }
     // D first (dual F,D players can fill either), then F
     pool.forEach(function (x) { if (!used[x.p.id] && (x.p.D || x.p.fd) && !x.p.G && D.length < L.D) { D.push(x); used[x.p.id] = 1; } });
     pool.forEach(function (x) { if (!used[x.p.id] && !x.p.G && !x.p.D && F.length < L.F) { F.push(x); used[x.p.id] = 1; } });
@@ -2212,7 +2220,7 @@
       cats: E.CATS.map(function (cat, c) {
         return { a: now(ca, rA, c), b: now(cb, rB, c), pa: cntA[c] ? sumA[c] / cntA[c] : null, pb: cntB[c] ? sumB[c] / cntB[c] : null, pw: catW[c] / n, pt: catT[c] / n };
       }),
-      win: win / n, loss: loss / n, tie: tie / n, ggpA: ca.GGP, ggpB: cb.GGP, restA: ra, restB: rb,
+      win: win / n, loss: loss / n, tie: tie / n, ggpA: ca.GGP, ggpB: cb.GGP, final: !!sc.final, restA: ra, restB: rb,
       left: [ra, rb].map(function (rest) { // games still to play this week: skater games (scheduled) and expected goalie starts
         var sk = 0; rest.lu.F.concat(rest.lu.D).forEach(function (x) { sk += E.gamesFrom(x.p, wi, d0, today).N; });
         return { sk: Math.round(sk * 10) / 10, g: rest.m.GGP };
@@ -2220,8 +2228,11 @@
     };
   };
   E.liveScore = function (odds) { // current category score (who leads each category right now)
-    var wa = 0, wb = 0, t = 0;
+    // once the week is over the goalie minimum decides the goalie categories (a team short of it loses all four; both
+    // short: both lose, counted for neither), as in the standings (E.catResults)
+    var wa = 0, wb = 0, t = 0, minGP = E.RULES.goalieMinGP, fa = odds.final && odds.ggpA < minGP, fb = odds.final && odds.ggpB < minGP;
     odds.cats.forEach(function (x, c) {
+      if (E.CATS[c].grp === 'G' && (fa || fb)) { if (!(fa && fb)) { if (fa) wb++; else wa++; } return; }
       if (x.a === null || x.b === null || x.a === x.b) { t++; return; }
       if (E.CATS[c].low ? x.a < x.b : x.a > x.b) wa++; else wb++;
     });

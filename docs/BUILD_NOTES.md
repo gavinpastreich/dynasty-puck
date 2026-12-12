@@ -1715,3 +1715,16 @@ what the team records x what its opponents record against it x the arena).
   Brier 0.1628 -> 0.1637; locked lineups 0.5944 -> 0.5957. Category by category on locked lineups: Pt-D +0.003,
   2G+A +0.002, SOG +0.001, Blk -0.001, GAA -0.001. A back-to-back moves a player's week by about 2%, under the
   noise of 70 matchups. Left out, like home ice ("Home ice and arena counting").
+
+## Set lineups with F/D players; the goalie minimum in the final live score (2026-12-12)
+- `E.lineup(roster, wi, {only})` (a lineup already set, e.g. the locked Fantrax lineup): everyone in it starts.
+  Forwards and defensemen are placed first, then players eligible at both F and D fill whichever side has room.
+  The old code ran the optimizer's "D first" pass, so a dual player started at forward was put at D and the
+  sixth real defenseman dropped out of the projection.
+- `E.liveScore`: once `odds.final` (the week is over) a team below `E.RULES.goalieMinGP` loses all four goalie
+  categories; both short: those categories count for neither team. This is what `E.catResults` already did for
+  the standings, so the live box score and the final result now agree. `E.liveOdds` returns `final`.
+- Tests: check_weekly (a set lineup with an F/D player at forward projects 12/6/2 with everyone included) and
+  check_scoreboard (final week, one or both teams short of the minimum). Both fail on the old engine.
+- This season's 70 matchups re-scored: unchanged (optimizer 0.5504, locked 0.5944), so the case
+  didn't come up in them.
