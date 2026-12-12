@@ -569,6 +569,14 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     by bisection) from `DP.outlookData(lockWeek)`. Route `#/punt?p=Hit,PIM`. `DP.puntSwaps(team, keys, n)`: swap
     ideas (give one of your six biggest punted-category producers, get a player within the Trade Finder's p.DV band;
     g = your WAR gain without the punts, h = their full-WAR gain, score = min(g, h) + 0.25(g + h), two per player).
+  - Trade Finder punt lens (2026-12-12, `#/finder?punt=Hit,PIM`, my side only): `E.useValue(team, add, remove, L, punt)`
+    sums this season's `E.gain(...).byCat` over the kept categories (the lineup optimizer still uses every category:
+    a second-order effect), and later seasons use `E.windowStrength(team, roster, punt)`, where each player's positive
+    yWar is scaled by `E.puntShare(p, punt)` = 1 - (his punted-category WAR this season / the sum of the sizes of his
+    category WARs). That stays in [0, 2]; the plain share of p.war.total blows up for a player near replacement overall
+    (0.09 total WAR with -2.5 in PIM and hits gave x28). The other team is valued with every category. Checks in
+    check_trade.js (bounds, goalies untouched by skater punts, the kept-category sum, a hitter worth less to a team
+    punting hits + PIM); both mutations tried (ignoring the punt, tripling m) fail them.
   - Aging curves read ten seasons: write_aging(sk, bios, gk) merges the nightly four (HIST_SEASONS) with the six in
     raw/nhl-history/<season>.json (fetched once by `python tools/research/aging_history.py 2016 2021`; past seasons
     never change, so re-run only to add older ones). Goalies get A.G with A.gkeys = [w, sv] (wins per game, save %,

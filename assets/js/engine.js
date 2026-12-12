@@ -1442,14 +1442,25 @@
     return out;
   };
   // projected team strength by season: sum of the best 12F/6D/2G projected WAR from the current roster
-  E.windowStrength = function (team, roster) {
+  // punt (optional, category keys): the factor on a player's later-season WAR once those categories count for nothing.
+  // 1 - m, where m = this season's WAR in the punted categories / the sum of his category WARs' sizes, so it stays in
+  // [0, 2] even for a player near replacement overall (a plain share of his total blows up there: 0.09 total WAR with
+  // -2.5 in PIM and hits would multiply his later seasons by 28). For a player above replacement in every category it
+  // is the plain share; one below replacement in the punted categories gains (factor > 1).
+  E.puntShare = function (p, punt) {
+    var w = p.war; if (!punt || !punt.length || !w) return 1;
+    var gross = 0, m = 0;
+    E.CATS.forEach(function (c) { var v = w[c.k]; if (typeof v !== 'number') return; gross += Math.abs(v); if (punt.indexOf(c.k) >= 0) m += v; });
+    return gross > 1e-9 ? 1 - m / gross : 1;
+  };
+  E.windowStrength = function (team, roster, punt) {
     roster = roster || E.rosters[team];
     return E.YEARS.map(function (_, y) {
       var f = [], d = [], g = [];
       roster.forEach(function (p) {
         if (!p.yWar) return;
         if (p.gm && p.yCost && p.yCost[y] === null) return; // rights expire (UFA)
-        var w = p.yWar[y];
+        var w = p.yWar[y]; if (punt && punt.length && w > 0) w *= E.puntShare(p, punt);
         (p.slot === 'G' ? g : p.slot === 'D' ? d : f).push(w);
       });
       var top = function (a, n) { return a.sort(function (x, z) { return z - x; }).slice(0, n).reduce(function (s, v) { return s + Math.max(0, v); }, 0); };
@@ -1718,13 +1729,19 @@
   //   2026-27: change in expected category wins with weekly lineups re-optimised (E.gain: depth, positions, category fit)
   //   later:   change in the team's best projected 12F/6D/2G WAR (seasons it controls the player)
   //   each season x that team's win-now weight for the season, minus the cap cost counted by the lens, discounted.
-  E.useValue = function (team, add, remove, L) {
+  // punt (optional, category keys): the team gives those categories up, so they count for nothing in its gain this
+  // season (the category wins in the others) and in later seasons' strength (E.puntShare); the Trade Finder's punt lens
+  E.useValue = function (team, add, remove, L, punt) {
     L = L || E.LENS_MODEL; add = add || []; remove = remove || [];
-    var c = E.contention()[team], ids = {}, minS = E.RULES.minSalary;
+    var c = E.contention()[team], ids = {}, minS = E.RULES.minSalary, P = punt && punt.length ? punt : null;
     remove.forEach(function (p) { ids[p.id] = 1; });
     var before = E.rosters[team], after = before.filter(function (p) { return !ids[p.id]; }).concat(add);
-    var sB = E.windowStrength(team, before), sA = E.windowStrength(team, after);
-    var g0 = add.length || remove.length ? E.gain(team, add, remove).total : 0;
+    var sB = E.windowStrength(team, before, P), sA = E.windowStrength(team, after, P);
+    var g0 = 0;
+    if (add.length || remove.length) {
+      var gg = E.gain(team, add, remove);
+      g0 = P ? sum(gg.byCat.filter(function (_, i) { return P.indexOf(E.CATS[i].k) < 0; })) : gg.total;
+    }
     var cost = function (list, y) { return sum(list.map(function (p) { var v = p.yCost && p.yCost[y]; return typeof v === 'number' ? Math.max(0, v - minS) : 0; })); };
     var out = { now: 0, later: 0, total: 0, byYear: [], k: c.k, tier: c.tier, g0: g0 }, rem = E.remFrac();
     for (var y = 0; y < E.YEARS.length; y++) {

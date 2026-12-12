@@ -73,5 +73,5 @@ curves, punt swaps, points per 60, linemates, waiver watch in the Weekly Preview
 - ~~Aging curves for goalies~~ **done 2026-11-21** with ten seasons (raw/nhl-history): save % and wins, regression-adjusted. Was: four seasons gave only 70 goalies / 173 season pairs (3-19 per age),
   too noisy to show. Needs more seasons in the bulk history (HIST_SEASONS) first.
 - ~~A "punt planner"~~ **built 2026-11-21** (Punt Planner), with swap ideas (punted-category producers for kept-category
-  ones at the same market value). Still open: a full punt lens inside the Trade Finder's roster-fit math (E.gain with
-  category weights).
+  ones at the same market value). ~~A full punt lens inside the Trade Finder's roster-fit math~~ **built 2026-12-12**
+  (Trade Finder 🎯 Punt lens, `E.useValue(..., punt)`).
