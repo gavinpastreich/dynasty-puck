@@ -246,7 +246,7 @@
           '<td class="num ' + (lead === 'b' ? 'fxwin' : '') + '">' + (vb !== undefined ? fmtCat(c, vb) : '') + (pb !== undefined && pb !== null && !(Lv && Lv.final) ? ' <span class="faint small">→ ' + fmtCat(c, pb) + '</span>' : '') + '</td></tr>';
       }).join('');
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Categories</h2><div class="hint">' + (Lv && !Lv.final ? 'Now → projected final. The bar under each category is ' + esc(U.teamAbbr(a)) + '\'s chance to win it.' : Lv ? 'Final totals; the winner of each category is highlighted. A team under ' + E.RULES.goalieMinGP + ' goalie GP loses all four goalie categories.' : 'Projected totals with each team\'s current lineup in this app. The bar is ' + esc(U.teamAbbr(a)) + '\'s chance to win the category.') + '</div><div class="tbl-wrap"><table class="t fxcats"><thead><tr><th class="num">' + esc(U.teamAbbr(a)) + '</th><th></th><th class="num">' + esc(U.teamAbbr(b)) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
-      h += '<div class="card"><h2>Players this week</h2><div class="hint">' + (sc && sc.week === n ? 'Each team\'s locked Fantrax lineup with its NHL stats so far this week.' : n - 1 < wk.cur || (sc && n < sc.week) ? 'Lineup lines for finished weeks are on the Live Scoreboard in HQ.' : 'Each team\'s lineup in this app and its NHL games that week.') + '</div>' + playersBox(a, b, n) + '</div></div>';
+      h += '<div class="card"><h2>Players this week</h2><div class="hint">' + (sc && sc.week === n ? (sc.final ? 'Each team\'s locked Fantrax lineup with its NHL stats for the week.' : 'Each team\'s locked Fantrax lineup: NHL stats so far this week and the games each player has left (● = playing right now).') : n - 1 < wk.cur || (sc && n < sc.week) ? 'Lineup lines for finished weeks are on the Live Scoreboard in HQ.' : 'Each team\'s lineup in this app and its NHL games that week.') + '</div>' + playersBox(a, b, n) + '</div></div>';
       h += '<div class="card" style="margin-top:14px"><h2>Around the league · week ' + n + '</h2><div class="fxmatches">' + games.filter(function (x) { return x !== g; }).map(function (x) { return matchCard(x[1], x[2], n, me); }).join('') + '</div></div>';
       el.innerHTML = h; FX.wire(el); wireMatch(el, n, t);
     }
@@ -261,14 +261,25 @@
     var one = function (t) {
       var rows;
       if (live && sc.teams[t]) {
-        var pl = sc.teams[t].pl || {};
-        rows = Object.keys(pl).map(function (id) { var p = E.byId[id], v = pl[id]; if (!p) return null; var gl = p.G; return { p: p, gp: v[0], line: gl ? (v[1] ? 'W' : '') + ' ' + v[2] + ' GA / ' + v[3] + ' SA' + (v[4] ? ' SO' : '') : v[1] + 'G ' + v[2] + 'A ' + v[4] + ' SOG ' + v[6] + ' H ' + v[7] + ' B', s: gl ? v[1] * 5 + v[3] / 10 : v[1] * 3 + v[2] * 2 + v[4] * 0.3 + v[6] * 0.2 + v[7] * 0.2 }; }).filter(Boolean)
-          .sort(function (x, y) { return y.s - x.s; });
+        // every locked starter (one who hasn't played yet included), his line so far and his games left this week
+        var pl = sc.teams[t].pl || {}, ids = (sc.teams[t].active || []).slice();
+        Object.keys(pl).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+        var wi = sc.week - 1, d0 = sc.to ? E.dayIndex(sc.to) + 1 : E.weeks[wi].d0, today = null;
+        if (sc.final) d0 = E.weeks[wi].d0 + E.weeks[wi].days;
+        else if (sc.live && sc.live.date) { today = { d: E.dayIndex(sc.live.date), left: sc.live.left || {} }; d0 = today.d + 1; }
+        var grp = function (p) { return p.G ? 2 : p.slot === 'D' ? 1 : 0; };
+        rows = ids.map(function (id) {
+          var p = E.byId[id], v = pl[id]; if (!p) return null; var gl = p.G, lf = today && p.nt26 ? today.left[p.nt26] : undefined;
+          var left = E.gamesFrom(p, wi, d0, today).N;
+          return { p: p, gp: v ? v[0] : 0, left: Math.ceil(left - 1e-9), now: lf > 0 && lf < 1,
+            line: !v ? '' : gl ? (v[1] ? 'W' : '') + ' ' + v[2] + ' GA / ' + v[3] + ' SA' + (v[4] ? ' SO' : '') : v[1] + 'G ' + v[2] + 'A ' + v[4] + ' SOG ' + v[6] + ' H ' + v[7] + ' B',
+            s: !v ? -1 : gl ? v[1] * 5 + v[3] / 10 : v[1] * 3 + v[2] * 2 + v[4] * 0.3 + v[6] * 0.2 + v[7] * 0.2 };
+        }).filter(Boolean).sort(function (x, y) { return grp(x.p) - grp(y.p) || y.s - x.s || y.left - x.left; });
       } else {
         var act = FX.activeIds(t);
         rows = FX.roster(t).filter(function (p) { return act[p.id]; }).map(function (p) { return { p: p, gp: E.games(p, n - 1).N, line: '', s: E.weeklyValue(p, n - 1) }; }).sort(function (x, y) { return y.s - x.s; });
       }
-      return '<div><h3 class="small">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamName(t)) + '</h3><ul class="list-plain small fxpl">' + rows.slice(0, 22).map(function (r) { return '<li>' + ui.pos(r.p) + '<span>' + ui.plink(r.p) + (r.line ? '<br><span class="faint">' + esc(r.line) + '</span>' : '') + '</span><span class="grow"></span><span class="num faint">' + r.gp + ' GP</span></li>'; }).join('') + '</ul></div>';
+      return '<div><h3 class="small">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamName(t)) + '</h3><ul class="list-plain small fxpl">' + rows.slice(0, 24).map(function (r) { return '<li>' + ui.pos(r.p) + '<span>' + ui.plink(r.p) + (r.now ? ' <span class="bad" title="Playing right now">●</span>' : '') + (r.line ? '<br><span class="faint">' + esc(r.line) + '</span>' : r.left !== undefined ? '<br><span class="faint">Not played yet</span>' : '') + '</span><span class="grow"></span><span class="num faint" style="text-align:right">' + r.gp + ' GP' + (r.left !== undefined && !sc.final ? '<br><span class="' + (r.left ? '' : 'faint') + '" title="NHL games left this fantasy week' + (r.now ? ' (including the one being played)' : '') + '">' + r.left + ' left</span>' : '') + '</span></li>'; }).join('') + '</ul></div>';
     };
     return '<div class="grid g2 fxplg">' + one(a) + one(b) + '</div>';
   }
