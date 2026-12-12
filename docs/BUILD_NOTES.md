@@ -811,3 +811,26 @@ what running the league on our own app would look like, next to Fantrax.
   log terms). Sim-to-the-end check (106 sold): top 20 at a median 1.04x the model price, all at 1.11x, total
   spend 1.06x.
 - Dates in the offseason timeline are marked proposed: the league's real dates are the commissioner's call.
+
+## Weekly matchup calibration (2026-12-12)
+The Model Scorecard showed the weekly matchup calls were too sure of the favorite: weeks 1-10, favorites expected to
+take 54.5 of 70 matchups took 48; those given 80-90% won 69%.
+- Data: `node tools/research/calib_weeks.js out.json [--score]` (needs a full clone: `git fetch --unshallow`). For every
+  finished week it loads data/league.js from the last night before that week's lock (git history), scores it with the
+  current engine and stores each matchup's category model (means, variances, goalie games) for the optimizer's lineups
+  and for the lineups actually locked (week_NN.json), plus what happened (E.history()). `--score` prints log loss,
+  Brier and a reliability table of E.simWeek itself. `python tools/research/calib_weeks.py out.json [--fit]` prints the
+  z-scores per category, the residual correlations and (with --fit) leave-one-week-out scores of the fixes.
+- Findings (70 matchups): most counting categories had about the right spread, but Corsi margins varied 2.7x the model
+  (linemates share their on-ice shots, so a team's Corsi is not a sum of independent players), SV% 1.6x, GAA 1.3x, PIM/Hit/Blk
+  1.2x, Tk 0.7x; and a team's categories move together within a week (mean residual correlation 0.17; A-STP 0.53,
+  A-PtD 0.48, G-STP 0.36). The sim drew every category independently, which understates how often a team wins or
+  loses many categories at once.
+- Changes in engine.js: DISP PIM 3.6, Hit 1.75, Blk 1.5, Tk 0.9; COR_VAR 78; GA_VAR 1.35 (goalie GA variance); a shared
+  factor per simulated team-week (`E.CAT_LOAD`, `E.catZ(nrm)`) in E.simWeek, the live odds and the season sim.
+  Leave-one-week-out: log loss 0.568 -> 0.551 (optimizer lineups), 0.601 -> 0.578 (locked lineups). The engine's own
+  sim on weeks 1-10: log loss 0.575 -> 0.559, Brier 0.173 -> 0.167, favorites expected 52.1 vs 49 won.
+- Side effect, intended: category weights are phi(0) / (sd of a weekly margin), so the new variances re-weight player
+  value: Corsi's weight drops a third, SV% and GAA ~15%, PIM/Hit/Blk 7-9%; Tk rises 15%. Mean change in an owned
+  player's dynasty-value rank: 5.6 places of 625. E.PROSPECT_MODEL 4 -> 5; the radar, Market Movers and the season
+  sim were re-scored with the new engine so their histories show no fake movement.
