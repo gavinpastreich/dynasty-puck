@@ -51,8 +51,9 @@
     var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
     var active = function (p, last) { var idle = DP.streakIdle(p, S, last); return idle !== null && idle <= 7; };
     var who = function (p) { return p.gm && p.gm !== me ? ' · ' + U.teamLabel(p.gm) : !p.gm ? ' · <span class="faint">free agent</span>' : ''; };
-    var li = function (p, sub, big, unit) { return '<li><div class="fml">' + ui.pcell(p, { pos: 1 }) + '<div class="fmd"><span class="small muted">' + sub + '</span>' + who(p) + '</div></div><span class="num fmr"><b>' + big + '</b><br><span class="small muted">' + unit + '</span></span></li>'; };
-    var list = function (title, hint, L) { return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (L.length ? '<ul class="list-plain fmlist">' + L.join('') + '</ul>' : '<p class="small muted">Nobody right now.</p>') + '</div>'; };
+    // phones show 5 a list where the site has the "show all" helpers (ui.xm / ui.xmore)
+    var li = function (p, sub, big, unit, i) { return '<li class="' + (ui.xm ? ui.xm(i || 0, 5) : '') + '"><div class="fml">' + ui.pcell(p, { pos: 1 }) + '<div class="fmd"><span class="small muted">' + sub + '</span>' + who(p) + '</div></div><span class="num fmr"><b>' + big + '</b><br><span class="small muted">' + unit + '</span></span></li>'; };
+    var list = function (title, hint, L) { return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (L.length ? '<ul class="list-plain fmlist">' + L.join('') + '</ul>' + (ui.xmore ? ui.xmore(L.length, 5) : '') : '<p class="small muted">Nobody right now.</p>') + '</div>'; };
     var h = '<h2 style="margin:18px 0 4px">Streaks</h2><p class="small muted" style="margin:0 0 10px">From every NHL game this season (the game logs on player pages), through ' + esc(date(Math.max.apply(null, Object.keys(S.teamLast).map(function (t) { return S.teamLast[t]; })))) + '. A streak says what happened, not what comes next: most end at random. Players out 7+ days are left out.</p>';
     if (k === 'G') {
       var rows = E.P.filter(function (p) { var v = p.G && S.gk[p.id]; return v && v[0] >= 3; }).map(function (p) { var v = S.gk[p.id]; return { p: p, v: v, pct: v[1] / v[0] }; });
@@ -82,12 +83,12 @@
     var gpg = function (p) { var y = p.ytd; return y && y[0] ? y[2] / y[0] : 0; };
     var dry = sk.filter(function (r) { return r.v[5] >= 6 && r.v[5] < r.v[0] && gpg(r.p) >= 0.25; }).sort(function (a, b) { return b.v[5] - a.v[5]; });
     h += '<div class="grid g2">';
-    h += list('🔥 Point streaks', 'A point in 3+ straight games, up to his latest game.', streak.slice(0, 10).map(function (r) { return li(r.p, sline(r), r.v[1], 'games'); }));
-    h += list('🛒 Free agents on a roll', 'Unowned with a point in 2+ straight games.', sk.filter(function (r) { return !r.p.gm && r.v[1] >= 2; }).sort(function (a, b) { return b.v[1] - a.v[1] || (b.v[2] + b.v[3]) - (a.v[2] + a.v[3]); }).slice(0, 10).map(function (r) { return li(r.p, sline(r), r.v[1], 'games'); }));
-    h += list('🥶 Goal droughts', 'Scorers this season (a goal every 4 games or better) without one in 6+ games. Shooting slumps tend to end: see <a href="#/luck">Buy Low / Sell High</a> for his shooting %.', dry.slice(0, 10).map(function (r) { var y = r.p.ytd; return li(r.p, y[2] + ' G in ' + y[0] + ' GP this season', r.v[5], 'games'); }));
+    h += list('🔥 Point streaks', 'A point in 3+ straight games, up to his latest game.', streak.slice(0, 10).map(function (r, i) { return li(r.p, sline(r), r.v[1], 'games', i); }));
+    h += list('🛒 Free agents on a roll', 'Unowned with a point in 2+ straight games.', sk.filter(function (r) { return !r.p.gm && r.v[1] >= 2; }).sort(function (a, b) { return b.v[1] - a.v[1] || (b.v[2] + b.v[3]) - (a.v[2] + a.v[3]); }).slice(0, 10).map(function (r, i) { return li(r.p, sline(r), r.v[1], 'games', i); }));
+    h += list('🥶 Goal droughts', 'Scorers this season (a goal every 4 games or better) without one in 6+ games. Shooting slumps tend to end: see <a href="#/luck">Buy Low / Sell High</a> for his shooting %.', dry.slice(0, 10).map(function (r, i) { var y = r.p.ytd; return li(r.p, y[2] + ' G in ' + y[0] + ' GP this season', r.v[5], 'games', i); }));
     if (me) {
       var mine = sk.filter(function (r) { return r.p.gm === me && (r.v[1] >= 2 || r.v[6] >= 4); }).sort(function (a, b) { return (b.v[1] - b.v[6]) - (a.v[1] - a.v[6]); });
-      h += list(U.teamBadge(me) + ' Your skaters', 'Point streaks of 2+ games and pointless runs of 4+ on ' + esc(U.teamName(me)) + '.', mine.map(function (r) { return r.v[1] >= 2 ? li(r.p, sline(r), r.v[1], 'pt streak') : li(r.p, 'no points in his last ' + r.v[6] + ' games', r.v[6], 'no pts'); }));
+      h += list(U.teamBadge(me) + ' Your skaters', 'Point streaks of 2+ games and pointless runs of 4+ on ' + esc(U.teamName(me)) + '.', mine.map(function (r, i) { return r.v[1] >= 2 ? li(r.p, sline(r), r.v[1], 'pt streak', i) : li(r.p, 'no points in his last ' + r.v[6] + ' games', r.v[6], 'no pts', i); }));
     }
     box.innerHTML = h + '</div>';
   }

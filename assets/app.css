@@ -1141,3 +1141,7 @@ button.fxslot-sw { border-color: var(--accent); border-style: dashed; }
 .fxpn > .btn { flex: none; }
 .fxpn > .btn + :not(.btn) { margin-left: 2px; }
 @media (max-width: 860px) { .tbl-wrap table.t td:first-child:has(> .fxpn) { max-width: 68vw; min-width: 230px; } }
+/* NHL Standings */
+.t.nhlst tr.cut td { border-top: 2px dashed var(--accent); }
+@media (max-width: 860px) { .nt-n { display: none; } }
+.tbl-wrap table.t.nhlst td:first-child { white-space: nowrap; }

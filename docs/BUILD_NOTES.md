@@ -992,6 +992,21 @@ droughts among one-goal-in-four scorers, your roster; for goalies a quality-star
 played for 7+ days without them are left off the lists. `check_gamelog.py` recounts every streak and quality start
 from the published logs.
 
+Splits (player pages, Game log > Splits): worked out in the browser from the same rows. Season, last 10, home / road,
+back-to-back (he also played the day before) / rested, and each month; skaters per game, goalies as totals with GAA
+from their own minutes and the quality-start rate. Labeled as noisy for small slices.
+
+## NHL standings and team stats (2026-12-12)
+`tools/research/nhl_teams.py` (nightly, after the game logs) joins three NHL sources into `data/nhlteams.js`: the web
+API standings (record, points, regulation wins, last 10, streak, home / road, division and wild-card places), and the
+stats API team summary (PP%, PK%, shots and goals per game, faceoffs) and realtime reports (hits, blocks, takeaways,
+shot-attempt share). The stats reports name clubs only by full name, so they are joined to the standings by it. A night
+where any source returns fewer than 32 clubs publishes nothing (the last file stays). Shown on NHL Standings
+(Schedule menu): divisions, wild card, league, and a team stats table with each club's games this fantasy week, next
+week and in our playoff weeks (with back-to-backs), and how many of its players our league owns (prospects in the
+minors slot counted apart). Test: `python tools/test/check_nhlteams.py` (records add up, wins = losses league-wide,
+places 1-8 per division and 1-10 per wild-card race, GP fits the NHL schedule).
+
 ## Takeaways: the NHL tracking change (2026-12-12)
 Weekly Tk projections ran high every week (actual / model 0.74-0.92, 0.81 overall, in the weeks 1-10 re-score).
 The cause is the NHL's 2024-25 change in how takeaways are tracked: league takeaways per skater-game were 0.389 /

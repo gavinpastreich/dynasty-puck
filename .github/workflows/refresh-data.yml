@@ -39,6 +39,7 @@ jobs:
           python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
           python tools/research/nhl_moves.py || echo "NHL roster moves failed; keeping the previous file"
           python tools/research/game_log.py || echo "game logs failed; keeping the previous files"
+          python tools/research/nhl_teams.py || echo "NHL standings failed; keeping the previous file"
       - name: Prospect Radar and draft tracker (public rankings, headlines from NHL.com and public feeds, tonight's re-score)
         run: |
           python tools/research/draft_tracker.py fetch || echo "draft tracker fetch failed; keeping yesterday's board"
@@ -110,5 +111,6 @@ jobs:
           python tools/test/check_depthlog.py || rc=1
           python tools/test/check_nhlmoves.py || rc=1
           python tools/test/check_gamelog.py || rc=1
+          python tools/test/check_nhlteams.py || rc=1
           python tools/test/check_live.py || rc=1
           exit $rc
