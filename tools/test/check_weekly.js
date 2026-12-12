@@ -116,19 +116,25 @@ if (O && O.t) {
     // SOG and Blk: scaled by how the preseason projections have done so far this season (league.ros.tk.proj)
     const lv = ((R.tk || {}).proj) || {}, mult = { 5: lv.SOG || 1, 8: lv.Blk || 1 };
     ok(lv.SOG > 0.7 && lv.SOG < 1.3 && lv.Blk > 0.7 && lv.Blk < 1.3, `SOG and Blk projection levels published (x${lv.SOG}, x${lv.Blk})`);
-    ok(zero.filter((p) => !p.G).every((p) => [2, 3, 5, 7, 8].every((c) => near(p.p26[c] / p.p26[0], p.pre[c] / p.pre[0] * (mult[c] || 1), 0.006 / p.p26[0] + 1e-9))), 'no NHL games yet: per-game rates stay the preseason ones (SOG and Blk times their projection level)');
     ok(R.av.k > 0 && R.av.lam > 0 && R.av.lam <= 1 && R.avG && R.avG.k > 0, 'availability parameters published for the Rules page');
     // takeaways: this season's league level scales the preseason Tk rate (the NHL's 2024-25 tracking change, BUILD_NOTES)
     const tk = R.tk || {};
     ok(tk.env > 0.6 && tk.env < 1.3 && tk['20232024'] > tk['20252026'], `takeaway levels published (this season x${tk.env} vs 2025-26; 2023-24 on the old scale)`);
-    ok(zero.filter((p) => !p.G && p.pre[9] > 0).every((p) => near(p.p26[9] / p.p26[0], p.pre[9] / p.pre[0] * tk.env, 0.006 / p.p26[0] + 1e-9)), 'no NHL games yet: Tk rate = preseason rate x this season\'s takeaway level');
     // goalies: preseason SV% and GAA moved by this season's goalie level (league.ros.tk.proj)
     const zg = zero.filter((p) => p.G && p.pre[0] > 0);
     ok(lv.GoalsPerShot > 0.7 && lv.GoalsPerShot < 1.4 && lv.GAA > 0.7 && lv.GAA < 1.4, `goalie levels published (goals per shot x${lv.GoalsPerShot}, GAA x${lv.GAA})`);
-    ok(zg.length > 3 && zg.every((p) => { const sv0 = p.pre[3] <= 1 ? p.pre[3] : p.pre[3] / 1000; return near(p.p26[2], p.pre[2] * lv.GAA, 0.006) && near(p.p26[3], 1 - (1 - sv0) * lv.GoalsPerShot, 0.0006); }), `no NHL games yet (${zg.length} goalies): GAA and SV% = preseason x this season's goalie level`);
-    // Cor: every rest-of-season rate pulled toward the average (BUILD_NOTES "Cor regresses")
-    ok(R.corShrink > 0.5 && R.corShrink <= 1 && typeof R.corMu === 'number', `Cor shrink published (x${R.corShrink} toward ${R.corMu} per game)`);
-    ok(zero.filter((p) => !p.G && p.pre[0] > 0).every((p) => near(p.p26[10] / p.p26[0], R.corMu + R.corShrink * (p.pre[10] / p.pre[0] - R.corMu), 0.006 / p.p26[0] + 1e-9)), 'no NHL games yet: Cor rate = average + shrink x (preseason rate - average)');
+    ok(zg.length > 3 && zg.every((p) => { const sv0 = p.pre[3] <= 1 ? p.pre[3] : p.pre[3] / 1000; return near(p.p26[2], p.pre[2] * lv.GAA, 0.006); }), `no NHL games yet (${zg.length} goalies): GAA = preseason x this season's goalie level`);
+    // every rest-of-season rate pulled toward its category's average (BUILD_NOTES "Projection spread")
+    const SH = R.shrink || {}, MU = R.shrinkMu || {}, IX = { PtD: 1, G: 2, A: 3, PIM: 4, SOG: 5, STP: 6, Hit: 7, Blk: 8, Tk: 9, Cor: 10 };
+    ok(Object.keys(IX).every((k) => SH[k] > 0.5 && SH[k] <= 1) && Object.keys(SH).every((k) => SH[k] === 1 || typeof MU[k] === 'number'), 'shrink factors and their averages published for every skater category');
+    ok(zero.filter((p) => !p.G && p.pre[0] > 0).every((p) => Object.keys(IX).every((k) => {
+      const c = IX[k], base = p.pre[c] / p.pre[0] * (c === 5 ? lv.SOG : c === 8 ? lv.Blk : c === 9 ? tk.env : 1);
+      if (k === 'PtD' && p.pos !== 'D') return p.p26[c] === 0;
+      return near(p.p26[c] / p.p26[0], SH[k] === 1 ? base : MU[k] + SH[k] * (base - MU[k]), 0.006 / p.p26[0] + 1e-9);
+    })), 'no NHL games yet: every rate = average + shrink x (preseason rate x level - average)');
+    const sg = R.shrinkG || {};
+    ok(sg.SV > 0.3 && sg.SV <= 1 && typeof MU.SV === 'number', `goalie SV% pulled toward ${MU.SV} (x${sg.SV})`);
+    ok(zg.every((p) => { const sv0 = p.pre[3] <= 1 ? p.pre[3] : p.pre[3] / 1000, b = 1 - (1 - sv0) * lv.GoalsPerShot; return near(p.p26[3], MU.SV + sg.SV * (b - MU.SV), 0.0006); }), 'no NHL games yet: goalie SV% = average + shrink x (level-adjusted preseason - average)');
     // a skater out of the lineup who has missed his team's recent games sits well below one who plays every night
     const regulars = withAv.filter((p) => !p.G && p.ytd && p.dep && p.dep.ln && !p.inj && p.ytd[0] >= 25);
     ok(regulars.length > 100 && regulars.filter((p) => p.av > 0.8).length / regulars.length > 0.9, `lineup regulars with 25+ GP are mostly above 80% availability (${regulars.length})`);

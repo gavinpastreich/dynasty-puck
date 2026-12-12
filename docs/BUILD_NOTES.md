@@ -911,3 +911,29 @@ Goalies (same night, same splits; goalies with 3+ games after the cutoff): the p
 k = 20 blend: SV% squared error (shot-weighted) 9.3 / 6.6 / 2.5% lower, GAA (minute-weighted) 1.9 / 1.4 / 0.5% lower;
 half weight gave about half. `G_LEVEL_K` = 500 shots / 1,000 minutes at the projected rate; published as
 `league.ros.tk.proj.GoalsPerShot` and `.GAA`. W (actual / blend 0.96-0.99) and SHO (too few) left alone.
+
+## Projection spread: every category pulled toward its average (2026-12-12)
+The Cor finding generalizes. Regressing each skater's per-game rate after a cutoff on his blended rate (same three
+splits, 580-680 skaters with 3+ games after each cutoff) gives slopes under 1 almost everywhere: Tk 0.72-0.76, G 0.75-0.77
+for goals alone (0.89-0.93 with the build's shots mix), PIM 0.75-0.82, A 0.79-0.92, SOG 0.84-0.87, Blk 0.84-0.90, Pt-D
+0.82-0.97, STP 0.84-1.00, Hit 0.98-1.05. A slope under 1 means the projections are too spread out. By band, most of it is
+the bottom half running 17-21% above projection (Pt-D, A, PIM, STP); the top 5% averaged about 0.90 of projection for
+points, assists and shots over the two outer cutoffs (0.97 / 0.83 for Pt-D), about 1.0 after the pull.
+
+`ROS_SHRINK` (rate' = average + s x (rate - average), average = games-so-far weighted blended rate, Pt-D over
+defensemen): Pt-D 0.85, G 0.9, A 0.85, PIM 0.8, SOG 0.85, STP 0.9, Hit 1.0, Blk 0.85, Tk 0.75, Cor 0.8 (the per-player
+optimum at each cutoff, rounded toward 1). Matchup re-score (calib_weeks with the shrink applied to each lock night's
+p26; `SHRINK` / `SHRINKG` environment options of tools/research/calib_weeks.js): log loss /
+Brier on 70 matchups: none 0.5586 / 0.1665; Cor only 0.5577 / 0.1661; these values 0.5529 / 0.1636; milder (0.9-0.95)
+0.5552 / 0.1648; stronger (0.7-0.85) 0.5509 / 0.1626. The stronger set is past the per-player optimum and 70 matchups
+is a small sample, so the per-player values are used.
+
+Goalies (`ROS_SHRINK_G`, 47-70 goalies per cutoff): SV% best s 0.45-0.65, SHO 0.3-0.35, W 0.7-1.1, GAA 1.0-1.1. Used SV%
+0.6 and SHO 0.5 (conservative); neutral on the matchup re-score (0.5534), kept so goalies and skaters are pulled alike
+(without it the skater-only pull moved value from skaters to goalies).
+
+Dynasty values: future seasons scale from this season's WAR (engine `dynastyOf`), so the pull reaches DV. Top-50 ranks
+moved 3.2 places on average; established stars came down against prospects (the replacement level rises with the
+fringe, and the top is pulled in), the top player about 13%. `tools/value_history.js` now has model breaks: values and
+WAR before 2026-12-12 are shifted by each player's step that night in data/values.js, so Market Movers and the pages
+that read it do not show the model change as a crash (history.json keeps the raw numbers).
