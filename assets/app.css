@@ -1028,6 +1028,7 @@ table.fxboard td { vertical-align: top; font-size: .72rem; padding: 4px; border-
 table.fxboard td.otc { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 table.fxboard td.mine { background: color-mix(in srgb, var(--good) 10%, transparent); }
 .fxbd-t { display: block; color: var(--muted); font-weight: 700; }
+table.fxboard td.otc .fxbd-t { color: var(--ink); }
 .fxbd-n { display: block; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .fxbd-p { color: var(--faint); }
 .fxsets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
