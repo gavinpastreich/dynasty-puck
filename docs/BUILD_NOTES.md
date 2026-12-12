@@ -872,3 +872,15 @@ the shrink only covers the first night or two. Applying the same in-season level
 about 1% better, G / A / Pt-D 0-1% worse, PIM and STP 2-10% worse (both run high early in a season), Hit mixed; not
 used. The remaining small over-projection at the early cutoffs comes from the league's takeaway rate still drifting
 down through the fall (0.908 of 2025-26 by Oct 26, 0.870 by Nov 25).
+
+## Cor regresses (2026-12-12)
+Weekly Cor projections for locked lineups ran high too (actual / model 0.825 over weeks 1-10). Not the translation:
+Fantrax Cor equals 1.045 x SAT + 0.103 x PP minutes - 0.070 x SH minutes - 0.027 x GP to rounding (correlation
+0.999998 over 2,463 player-weeks, every week's total within 1). The projection is too spread out: at the three
+ROS_K cutoffs, the top quartile by projected Cor per game was projected 2.36-2.46 and did 1.66-1.79 afterwards, and
+their season-to-date rate (2.3-2.8) overstated it as much; the slope of actual on projected was 0.73-0.81. A bigger
+k alone made it worse (the season-to-date numbers overshoot too), so the blended rate is pulled toward the average
+blended rate: `ROS_COR_SHRINK` = 0.8 (squared error per player 4.5% / 1.8% / 1.1% lower; 0.75 about the same, 0.6
+worse at the later cutoffs). The level stays a little high (average blended 0.13-0.16 per game against 0.05 after
+the cutoffs for the same players); the season-to-date average did not predict that drop, so it is left alone. A
+uniform pull toward the mean leaves z-scores (dynasty values, rater) unchanged; it narrows weekly Cor margins.
