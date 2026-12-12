@@ -1,0 +1,282 @@
+/* Dynasty Puck HQ - "Potential fantasy app replacement": shared core.
+ * A working prototype of a fantasy app built for this league's rules (contracts, cap, MNR, auction, prospect draft).
+ * Everything starts from the real league (Fantrax rosters, slots, contracts, picks, schedule, scores) and every change
+ * made in the app (lineups, adds, drops, trades, offseason decisions, the auction and the draft) is saved in a sandbox
+ * on this device. The other 13 teams are run by simple AI managers that use the HQ models. A real version would keep
+ * the same state in a shared database (see the "Going live" page, pages in fx-admin.js). */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  DP.pages = DP.pages || {};
+  var FX = DP.FX = {};
+  var KEY = 'fxapp1';
+  FX.SLOTS = ['F', 'D', 'G', 'BN', 'IR', 'MIN'];
+  FX.SLOT_NAME = { F: 'Forward', D: 'Defense', G: 'Goalie', BN: 'Bench', IR: 'Injured reserve', MIN: 'Minors' };
+  FX.SLOT_SHORT = { F: 'F', D: 'D', G: 'G', BN: 'BN', IR: 'IR', MIN: 'MIN' };
+
+  // ------------------------------------------------------------------ settings (commissioner can change them in the sandbox)
+  FX.defaults = function () {
+    var R = DP.E.RULES, L = R.lineup || { F: 12, D: 6, G: 2, bench: 3 };
+    return {
+      lineup: { F: L.F, D: L.D, G: L.G, BN: L.bench }, rosterMax: ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23,
+      waivers: 'rolling', waiverHours: 48, tradeReview: 'commish', reviewHours: 24, faSalary: R.minSalary || 1,
+      lots: 3, clock: 20, bidStep: 0.1, nomSeconds: 20, aiPace: 1,
+      draftRounds: DP.league.rounds || 3, pickClock: 25,
+      aiTrades: true
+    };
+  };
+
+  // ------------------------------------------------------------------ the sandbox
+  var S = null;
+  function now() { return new Date().toISOString(); }
+  function initSlot(p, cnt, L) {
+    if (p.fs === 'IR') return 'IR';
+    if (p.fs === 'M') return 'MIN';
+    if (p.fs === 'R') return 'BN';
+    var s = p.G ? 'G' : p.D ? 'D' : 'F';
+    if (p.fd && !p.G) s = (cnt.D || 0) < L.D ? 'D' : 'F';
+    return s;
+  }
+  function seed() {
+    var E = DP.E, set = FX.defaults(), s = { v: 1, at: now(), built: DP.meta.built, slot: {}, own: {}, k: {}, dead: {}, log: [], board: [], claims: [], trades: [], block: {}, watch: {}, set: set, off: { dec: {} }, au: null, dr: null, n: 0, msgN: 0 };
+    E.teams.forEach(function (t) {
+      var cnt = {};
+      E.rosters[t].slice().sort(function (a, b) { return (a.fd ? 1 : 0) - (b.fd ? 1 : 0); }).forEach(function (p) { var sl = initSlot(p, cnt, set.lineup); s.slot[p.id] = sl; cnt[sl] = (cnt[sl] || 0) + 1; });
+    });
+    s.board.push({ d: now(), who: '', sys: 1, t: 'Welcome to the Dynasty Puck app prototype. Rosters, slots, contracts and picks are copied from the real league (Fantrax and the contract sheet, data of ' + U.builtText() + '). Everything you do here stays on this device.' });
+    return s;
+  }
+  FX.st = function () {
+    if (S) return S;
+    var s = U.store.get(KEY, null);
+    if (!s || s.v !== 1 || !s.slot) s = seed();
+    s.set = Object.assign(FX.defaults(), s.set || {});
+    S = s; FX._idx = null;
+    return S;
+  };
+  FX.save = function () { S.n = (S.n || 0) + 1; FX._idx = null; try { U.store.set(KEY, S); } catch (e) { U.toast('Could not save on this device (storage full?)'); } };
+  FX.reset = function () { U.store.del(KEY); S = null; FX._idx = null; FX.st(); FX.save(); };
+  FX.stale = function () { return FX.st().built !== DP.meta.built; };
+  // re-seed rosters, slots and contracts from the latest real data; keep settings, the board, the watch list and the offseason work
+  FX.resync = function () {
+    var old = FX.st(), s = seed();
+    ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'msgN'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
+    s.board.push({ d: now(), who: '', sys: 1, t: 'Rosters re-synced with the real league (data of ' + U.builtText() + '). Sandbox moves, trades and claims were cleared.' });
+    S = s; FX.save();
+  };
+
+  // ------------------------------------------------------------------ who owns whom, and on what contract
+  FX.owner = function (p) { var s = FX.st(); return Object.prototype.hasOwnProperty.call(s.own, p.id) ? s.own[p.id] : p.gm || null; };
+  FX.slot = function (p) { return FX.st().slot[p.id] || null; };
+  // contract in the sandbox: {ct, cy: [salary by season, $M], term}
+  FX.k = function (p) {
+    var s = FX.st(); if (s.k[p.id]) return s.k[p.id];
+    return { ct: p.ct, cy: p.cy || [p.sal / 1e6] };
+  };
+  FX.sal = function (p, y) { var v = FX.k(p).cy[y || 0]; return typeof v === 'number' ? v : 0; };
+  FX.idx = function () {
+    if (FX._idx && FX._idx.n === FX.st().n) return FX._idx;
+    var by = {}; DP.E.teams.forEach(function (t) { by[t] = []; });
+    DP.E.P.forEach(function (p) { var o = FX.owner(p); if (o && by[o]) by[o].push(p); });
+    FX._idx = { n: FX.st().n, by: by };
+    return FX._idx;
+  };
+  FX.roster = function (t) { return FX.idx().by[t] || []; };
+  FX.inSlot = function (t, sl) { return FX.roster(t).filter(function (p) { return FX.slot(p) === sl; }); };
+  FX.activeIds = function (t) { var o = {}; FX.roster(t).forEach(function (p) { var sl = FX.slot(p); if (sl === 'F' || sl === 'D' || sl === 'G') o[p.id] = 1; }); return o; };
+  FX.me = function () { var t = DP.state.team; return t && DP.E.rosters[t] ? t : null; };
+
+  // ------------------------------------------------------------------ the league's rules, checked on every move
+  FX.countsToCap = function (sl) { var R = DP.E.RULES; return !(sl === 'IR' && R.irCapExempt !== false) && !(sl === 'MIN' && R.minorsCapExempt !== false); };
+  FX.cap = function (t, y) {
+    y = y || 0;
+    var E = DP.E, tot = 0, ir = 0, mn = 0;
+    FX.roster(t).forEach(function (p) {
+      var v = FX.sal(p, y); if (!v) return;
+      var sl = FX.slot(p);
+      if (y === 0 && !FX.countsToCap(sl)) { if (sl === 'IR') ir += v; else mn += v; return; }
+      tot += v;
+    });
+    var dead = 0;
+    E.penaltiesOf(t).forEach(function (x) { dead += (x.amt || [])[y] || 0; });
+    (FX.st().dead[t] || []).forEach(function (x) { dead += x.amt[y] || 0; });
+    var cap = E.capOf(t, y);
+    return { pay: tot, dead: dead, used: tot + dead, cap: cap, space: cap - tot - dead, ir: ir, mn: mn };
+  };
+  FX.nonMinors = function (t) { return FX.roster(t).filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; }).length; };
+  FX.graduated = function (p) { return p.ct === 'MNR' && (p.cgp || 0) >= (p.G ? DP.E.RULES.gradGoalie : DP.E.RULES.gradSkater); };
+  FX.canSlot = function (p, sl) {
+    if (sl === 'F') return !p.G && (!p.D || p.fd) ? '' : 'Only forwards (or F/D players) can play a forward slot';
+    if (sl === 'D') return !p.G && (p.D || p.fd) ? '' : 'Only defensemen (or F/D players) can play a defense slot';
+    if (sl === 'G') return p.G ? '' : 'Only goalies can play a goalie slot';
+    if (sl === 'IR') return p.inj ? '' : 'Only injured players can go on IR (' + esc(p.n) + ' has no injury listed)';
+    if (sl === 'MIN') {
+      var cur = FX.slot(p);
+      if (FX.graduated(p) && cur && cur !== 'MIN' && cur !== 'IR') return esc(p.n) + ' has reached the MNR games line on the active roster, so he can\'t be sent back down';
+      return '';
+    }
+    return '';
+  };
+  // a whole roster's problems: [{lvl:'bad'|'warn', t}]
+  FX.issues = function (t) {
+    var set = FX.st().set, out = [], L = set.lineup;
+    ['F', 'D', 'G', 'BN'].forEach(function (sl) { var n = FX.inSlot(t, sl).length, mx = L[sl]; if (n > mx) out.push({ lvl: 'bad', t: n + ' players in ' + FX.SLOT_NAME[sl] + ' slots (max ' + mx + ')' }); else if (n < mx && sl !== 'BN') out.push({ lvl: 'warn', t: (mx - n) + ' empty ' + FX.SLOT_NAME[sl].toLowerCase() + ' slot' + (mx - n > 1 ? 's' : '') }); });
+    var nm = FX.nonMinors(t); if (nm > set.rosterMax) out.push({ lvl: 'bad', t: nm + ' players on the active roster and bench (max ' + set.rosterMax + ')' });
+    var c = FX.cap(t); if (c.space < 0) out.push({ lvl: 'bad', t: 'Over the cap by ' + U.m(-c.space, 2) });
+    FX.roster(t).forEach(function (p) {
+      var sl = FX.slot(p);
+      if ((sl === 'F' || sl === 'D' || sl === 'G') && p.inj && /IR|O/.test(p.inj[0] || '')) out.push({ lvl: 'warn', t: esc(p.n) + ' is starting but listed ' + esc(p.inj[0]) + (p.inj[1] ? ' (' + esc(p.inj[1]) + ')' : '') });
+      if (sl === 'IR' && !p.inj) out.push({ lvl: 'bad', t: esc(p.n) + ' is on IR without an injury' });
+    });
+    return out;
+  };
+  // move a player to a slot (swap with the player in it when the slot is full and `swap` is given)
+  FX.move = function (p, sl, swapWith) {
+    var why = FX.canSlot(p, sl); if (why) return why;
+    var s = FX.st(), from = s.slot[p.id], t = FX.owner(p);
+    if (swapWith) {
+      var why2 = FX.canSlot(swapWith, from); if (why2) return why2;
+      s.slot[swapWith.id] = from;
+    } else if (sl !== 'MIN' && sl !== 'IR') {
+      var L = s.set.lineup; if (FX.inSlot(t, sl).length >= L[sl]) return 'The ' + FX.SLOT_NAME[sl].toLowerCase() + ' slots are full: pick a player to swap with';
+    }
+    s.slot[p.id] = sl;
+    if ((from === 'MIN' || from === 'IR') && FX.countsToCap(sl) && FX.cap(t).space < 0) { s.slot[p.id] = from; if (swapWith) s.slot[swapWith.id] = sl; return 'Moving ' + esc(p.n) + ' up would put ' + esc(U.teamName(t)) + ' over the cap'; }
+    if (sl !== 'MIN' && sl !== 'IR' && (from === 'MIN' || from === 'IR') && FX.nonMinors(t) > s.set.rosterMax) { s.slot[p.id] = from; if (swapWith) s.slot[swapWith.id] = sl; return 'The active roster is full (' + s.set.rosterMax + ')'; }
+    FX.save();
+    return '';
+  };
+  // the best legal lineup this week (HQ's lineup optimizer: projected category value x games this week)
+  FX.optimize = function (t, wi) {
+    var E = DP.E, ros = FX.roster(t).filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; });
+    var lu = E.lineup(ros, wi, { injuries: true }), s = FX.st(), set = {};
+    lu.F.forEach(function (x) { set[x.p.id] = 'F'; }); lu.D.forEach(function (x) { set[x.p.id] = 'D'; }); lu.G.forEach(function (x) { set[x.p.id] = 'G'; });
+    var changed = 0;
+    ros.forEach(function (p) { var sl = set[p.id] || 'BN'; if (s.slot[p.id] !== sl) { s.slot[p.id] = sl; changed++; } });
+    FX.save();
+    return changed;
+  };
+
+  // ------------------------------------------------------------------ transactions
+  FX.log = function (kind, team, text, extra) {
+    var s = FX.st(), e = Object.assign({ d: now(), kind: kind, team: team, t: text }, extra || {});
+    s.log.unshift(e); if (s.log.length > 400) s.log.length = 400;
+    return e;
+  };
+  FX.post = function (who, text, sys) { var s = FX.st(); s.board.push({ d: now(), who: who || '', t: text, sys: sys ? 1 : 0 }); if (s.board.length > 300) s.board.splice(0, s.board.length - 300); };
+  FX.deadOf = function (p) { return DP.E.deadCapCounts({ ct: FX.k(p).ct }) ? FX.k(p).cy.map(function (v) { return typeof v === 'number' && v > 0 ? v * DP.E.RULES.deadCapPct : 0; }) : []; };
+  FX.drop = function (p, why) {
+    var s = FX.st(), t = FX.owner(p); if (!t) return 'Not on a roster';
+    var dead = FX.deadOf(p);
+    if (dead.some(function (v) { return v > 0; })) { (s.dead[t] = s.dead[t] || []).push({ n: p.n, amt: dead, d: now() }); }
+    s.own[p.id] = null; delete s.slot[p.id]; delete s.block[p.id];
+    if (s.k[p.id]) delete s.k[p.id];
+    FX.log('drop', t, U.teamName(t) + ' dropped ' + p.n + (dead[0] ? ' (dead cap ' + U.m(dead[0], 2) + ' this season)' : ''), { id: p.id, why: why || '' });
+    FX.save();
+    return '';
+  };
+  // sign a free agent: an FA contract at the minimum salary for the rest of the season (the league's in-season rule)
+  FX.canAdd = function (t, p, drop) {
+    if (FX.owner(p)) return esc(p.n) + ' is on ' + esc(U.teamName(FX.owner(p)));
+    var set = FX.st().set, mnr = p.ct === 'MNR' || (p.rk && !p.cgp);
+    var room = FX.nonMinors(t) - (drop && FX.slot(drop) !== 'MIN' && FX.slot(drop) !== 'IR' ? 1 : 0) + 1 <= set.rosterMax;
+    if (!room && !mnr) return 'No room: the active roster and bench are full (' + set.rosterMax + '). Pick someone to drop.';
+    var c = FX.cap(t), dsal = drop && FX.countsToCap(FX.slot(drop)) ? FX.sal(drop) : 0;
+    if (!mnr && c.space + dsal - set.faSalary < 0) return 'Not enough cap space: ' + U.m(c.space, 2) + ' left, an FA contract costs ' + U.m(set.faSalary, 1);
+    return '';
+  };
+  FX.add = function (t, p, drop) {
+    var why = FX.canAdd(t, p, drop); if (why) return why;
+    if (drop) FX.drop(drop, 'to add ' + p.n);
+    var s = FX.st(), set = s.set, mnr = p.ct === 'MNR' && !FX.graduated(p);
+    s.own[p.id] = t;
+    s.k[p.id] = mnr ? { ct: 'MNR', cy: [0] } : { ct: 'FA', cy: [set.faSalary] };
+    s.slot[p.id] = mnr && FX.nonMinors(t) >= set.rosterMax ? 'MIN' : FX.inSlot(t, 'BN').length < set.lineup.BN ? 'BN' : mnr ? 'MIN' : 'BN';
+    FX.log('add', t, U.teamName(t) + ' added ' + p.n + ' (' + (mnr ? 'MNR, $0' : 'FA, ' + U.m(set.faSalary, 1)) + ')' + (drop ? ' and dropped ' + drop.n : ''), { id: p.id });
+    FX.save();
+    return '';
+  };
+  // waiver claims (players Fantrax lists on waivers): processed in reverse order of the standings, worst team first
+  FX.claim = function (t, p, drop) {
+    var s = FX.st();
+    if (s.claims.some(function (c) { return c.team === t && c.add === p.id; })) return 'Already claimed';
+    s.claims.push({ team: t, add: p.id, drop: drop ? drop.id : null, d: now() });
+    FX.log('claim', t, U.teamName(t) + ' put in a waiver claim', { id: p.id, priv: 1 });
+    FX.save(); return '';
+  };
+  FX.priority = function () {
+    var st = (DP.league.standings || []).slice().sort(function (a, b) { return a.pct - b.pct || a.W - b.W; });
+    return st.map(function (r) { return r.t; });
+  };
+  FX.processClaims = function () {
+    var s = FX.st(), pr = FX.priority().slice(), out = [], byP = {};
+    s.claims.forEach(function (c) { (byP[c.add] = byP[c.add] || []).push(c); });
+    Object.keys(byP).forEach(function (id) {
+      var p = DP.E.byId[id], cl = byP[id].sort(function (a, b) { return pr.indexOf(a.team) - pr.indexOf(b.team); });
+      for (var i = 0; i < cl.length; i++) {
+        var c = cl[i], drop = c.drop ? DP.E.byId[c.drop] : null;
+        if (drop && FX.owner(drop) !== c.team) drop = null;
+        if (!FX.add(c.team, p, drop)) {
+          out.push(U.teamName(c.team) + ' won the claim on ' + p.n);
+          pr.splice(pr.indexOf(c.team), 1); pr.push(c.team); // rolling priority: the winner goes to the back
+          break;
+        }
+      }
+    });
+    s.claims = [];
+    if (out.length) FX.post('', 'Waivers processed: ' + out.join('; ') + '.', 1);
+    FX.save();
+    return out;
+  };
+
+  // ------------------------------------------------------------------ pick ownership in the sandbox
+  FX.pickOwner = function (pk) { var o = (FX.st().pk || {})[DP.E.pickKey(pk)]; return o || pk.owner; };
+  FX.picksOf = function (t) { return (DP.league.picks || []).filter(function (pk) { return pk.year >= 2027 && FX.pickOwner(pk) === t; }); };
+
+  // ------------------------------------------------------------------ the week
+  FX.week = function () {
+    var E = DP.E, cur = E.nowWeek(), lw = E.lockWeek();
+    return { cur: Math.max(0, cur), lock: lw, lockAt: lw !== null ? E.lockTime(lw) : null, started: cur >= 0 };
+  };
+  FX.until = function (d) {
+    var ms = d - Date.now(); if (!(ms > 0)) return 'now';
+    var m = Math.round(ms / 60000), h = Math.floor(m / 60), dd = Math.floor(h / 24);
+    return dd >= 2 ? dd + ' days' : h >= 1 ? h + ' h ' + (m % 60) + ' min' : m + ' min';
+  };
+  FX.ago = function (iso) {
+    var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    return !(m >= 0) ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';
+  };
+  // a team's projected category totals for a week with its sandbox lineup
+  FX.teamWeek = function (t, wi) {
+    var E = DP.E, ros = FX.roster(t), only = FX.activeIds(t);
+    return E.teamWeek(ros, wi, { only: only, injuries: true });
+  };
+
+  // ------------------------------------------------------------------ shared page pieces
+  FX.chip = function (t, opt) { return t ? '<a class="fxchip" href="' + U.hash('app-team', null, { t: t }) + '" style="--tc:' + U.teamColor(t) + '">' + U.teamBadge(t, 'sm') + '<span>' + esc(opt && opt.short ? U.teamAbbr(t) : U.teamName(t)) + '</span></a>' : '<span class="muted">Free agent</span>'; };
+  FX.kTxt = function (p) {
+    var k = FX.k(p), yrs = k.cy.filter(function (v) { return typeof v === 'number'; }).length;
+    return '<span class="fxk">' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + (yrs > 1 ? ' <span class="faint">× ' + yrs + 'y</span>' : '') + '</span>';
+  };
+  // the strip at the top of every app page: app name, sandbox badge, team, quick status
+  FX.head = function (title, sub) {
+    var me = FX.me(), s = FX.st(), wk = FX.week();
+    var lock = wk.lockAt ? '<span class="fxpill" title="Lineups lock weekly at the first puck drop of the fantasy week">🔒 Week ' + (wk.lock + 1) + ' locks in ' + FX.until(wk.lockAt) + '</span>' : '';
+    var pend = me ? s.trades.filter(function (x) { return x.status === 'pending' && x.to === me; }).length : 0;
+    return '<div class="fxbar"><div class="fxbrand"><span class="fxlogo" aria-hidden="true">🏒</span><div><b>Dynasty Puck</b> <span class="fxtag">app prototype</span><div class="small muted">A possible replacement for Fantrax, built around our rules</div></div></div>' +
+      '<div class="fxbar-r">' + lock + (pend ? '<a class="fxpill hot" href="#/app-trades">🔁 ' + pend + ' trade offer' + (pend > 1 ? 's' : '') + '</a>' : '') +
+      (me ? '<span class="fxpill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' +
+      (FX.stale() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
+      '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>';
+  };
+  FX.wire = function (el) {
+    U.qsa('[data-fx="pick"]', el).forEach(function (b) { b.addEventListener('click', function () { DP.openPicker(); }); });
+    U.qsa('[data-fx="resync"]', el).forEach(function (b) { b.addEventListener('click', function () { FX.resync(); U.toast('Rosters re-synced'); DP.render(); }); });
+  };
+  FX.needMe = function (el, title, what) {
+    el.innerHTML = FX.head(title) + '<div class="card fxempty"><h2>Pick your team</h2><p class="muted">' + esc(what) + '</p><button class="btn primary" type="button" data-fx="pick">Pick your team</button></div>';
+    FX.wire(el);
+  };
+  FX.sandboxNote = function () { return '<p class="small faint fxnote">🧪 Prototype: changes are saved on this device only. The other 13 teams are run by AI managers using the HQ models. In a real version every manager would make their own moves and everyone would see the same league.</p>'; };
+})();

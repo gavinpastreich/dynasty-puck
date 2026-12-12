@@ -791,3 +791,23 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   rest-of-season SV% blended to .179 and his value sank. `fill_projected_sv()` now fills a .000 projected SV% from the
   straight line of projected SV% on projected GAA over the other projected goalies (Varlamov: .896; residual SD of
   that line .007), flags it (`p.svFill`), and the player page says so.
+
+## Fantasy app prototype (preview only, 2026-12-12)
+The preview site has a menu section "Potential fantasy app replacement" (routes `app`, `app-team`, `app-match`,
+`app-players`, `app-trades`, `app-league`, `app-off`, `app-auction`, `app-draft`, `app-commish`, `app-plan`). It asks
+what running the league on our own app would look like, next to Fantrax.
+- Files: `assets/js/fx-core.js` (sandbox state and rules: slots, cap with IR/minors exemptions, adds, drops with dead
+  cap, waiver claims in reverse-standings order, trades, settings), `fx-pages.js` (home, team, matchup, players,
+  standings), `fx-trade.js` (trade builder, AI answers, trade block offers, history), `fx-off.js` (Offseason Center,
+  auction room, prospect draft room), `fx-admin.js` (commissioner tools, the Fantrax comparison).
+- Everything is a sandbox in the visitor's browser (localStorage key `dp_fxapp1`), seeded from the real rosters,
+  contracts and Fantrax slots of the nightly data. Re-sync starts over from the latest data. Nothing writes to Fantrax.
+- Real numbers: rosters, contracts, cap, schedule, live scores, standings and history come from the same data as the
+  HQ. The other 13 teams are model-driven: trade answers use the trade engine (value to that team and market value),
+  auction bids use the HQ auction model, draft picks use the Mock Draft's pick logic.
+- Auction room: CouchManagers-style (nominate in turn, several lots open, each bid resets the clock, proxy max bid,
+  max bid keeps the minimum for every other open spot, the bid sets the term, hometown discount at payment). AI
+  valuation = model price x live price level x positional need x team taste (FX.AU.scale 0.58, spread +/-0.22 in
+  log terms). Sim-to-the-end check (106 sold): top 20 at a median 1.04x the model price, all at 1.11x, total
+  spend 1.06x.
+- Dates in the offseason timeline are marked proposed: the league's real dates are the commissioner's call.

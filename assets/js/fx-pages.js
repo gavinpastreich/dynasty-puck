@@ -1,0 +1,357 @@
+/* Dynasty Puck HQ - "Potential fantasy app replacement": league home, my team (lineup editor), matchup, players
+ * (adds, claims, drops) and standings & schedule. Shared state and rules live in fx-core.js. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  DP.pages = DP.pages || {};
+  var FX = DP.FX;
+  var CK = ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W', 'GAA', 'SV', 'SHO'];
+  function fmtCat(c, v) {
+    if (v === null || v === undefined || isNaN(v)) return '–';
+    if (c === 12) return v.toFixed(2);
+    if (c === 13) return U.rate(v);
+    if (c === 10) return U.fmt(Math.round(v), 0);
+    return U.fmt(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
+  }
+  // this week's matchups with live / final scores
+  function weekGames(n) { return DP.meta.h2h.filter(function (g) { return g[0] === n; }); }
+  function liveFor(a, b, n) {
+    var sc = DP.league.score;
+    if (sc && sc.week === n && sc.teams && sc.teams[a] && sc.teams[b]) {
+      var o = DP.liveOdds(a, b); if (!o) return null;
+      var s = DP.E.liveScore(o);
+      return { live: !sc.final, final: !!sc.final, sa: s[0], sb: s[1], st: s[2], pa: o.win, pb: o.loss, o: o };
+    }
+    var H = DP.E.history(), w = H && H.weeks ? H.weeks.filter(function (x) { return x.n === n; })[0] : null;
+    if (w && w.games) {
+      var g = w.games.filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0];
+      if (g) { var fl = g.a === a; return { final: true, sa: fl ? g.sa.W : g.sb.W, sb: fl ? g.sa.L : g.sb.L, st: g.sa.T, r: fl ? g.r : g.r.map(function (x) { return x === 1 ? -1 : x === -1 ? 1 : x; }), w: w }; }
+    }
+    return null;
+  }
+  function projFor(a, b, wi) {
+    var E = DP.E, A = FX.teamWeek(a, wi), B = FX.teamWeek(b, wi), pr = E.matchupProbs(A, B);
+    var ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
+    return { pr: pr, ea: ea, A: A, B: B };
+  }
+  function scoreLine(a, b, n) {
+    var L = liveFor(a, b, n), tag;
+    if (L) tag = L.final ? '<span class="badge">Final</span>' : '<span class="badge bad">Live</span>';
+    else tag = '<span class="badge info">Projected</span>';
+    var sa, sb, pa;
+    if (L) { sa = L.sa; sb = L.sb; pa = L.pa; }
+    else { var P = projFor(a, b, n - 1); sa = U.fmt(P.ea, 1); sb = U.fmt(15 - P.ea, 1); }
+    return { L: L, tag: tag, sa: sa, sb: sb, pa: pa };
+  }
+  function matchCard(a, b, n, me) {
+    var s = scoreLine(a, b, n), lead = +s.sa > +s.sb ? 'a' : +s.sb > +s.sa ? 'b' : '';
+    var bar = s.pa !== undefined && s.pa !== null ? '<div class="fxwp" title="Chance to win the matchup (live simulation)"><span style="width:' + Math.round(s.pa * 100) + '%;background:' + U.teamColor(a) + '"></span><span style="width:' + Math.round((s.L.pb || 0) * 100) + '%;background:' + U.teamColor(b) + '"></span></div>' : '';
+    return '<a class="fxmatch' + (me && (a === me || b === me) ? ' mine' : '') + '" href="' + U.hash('app-match', null, { w: n, t: a }) + '">' +
+      '<span class="fxm-t ' + (lead === 'a' ? 'lead' : '') + '">' + U.teamBadge(a, 'sm') + '<span>' + esc(U.teamName(a)) + '</span><b>' + s.sa + '</b></span>' +
+      '<span class="fxm-t ' + (lead === 'b' ? 'lead' : '') + '">' + U.teamBadge(b, 'sm') + '<span>' + esc(U.teamName(b)) + '</span><b>' + s.sb + '</b></span>' +
+      '<span class="fxm-s">' + s.tag + (s.L && s.L.st ? ' <span class="faint small">' + s.L.st + ' tied</span>' : '') + (s.pa !== undefined && s.pa !== null && !s.L.final ? ' <span class="small muted">' + U.pct(s.pa, 0) + ' / ' + U.pct(s.L.pb, 0) + '</span>' : '') + '</span>' + bar + '</a>';
+  }
+
+  // ================================================================== League home
+  DP.pages.app = {
+    title: 'League home · app prototype',
+    render: function (el) {
+      var E = DP.E, s = FX.st(), me = FX.me(), wk = FX.week(), n = wk.cur + 1, sc = DP.league.score;
+      if (sc && sc.week) n = sc.week;
+      var h = FX.head('🏟️ League home', 'What a league app for Dynasty Puck could look like: matchups, standings, moves and the message board up front; lineups, trades, the auction and the prospect draft one tap away. Built on the real league\'s data.');
+      h += '<div class="grid g2 fxtop"><div class="card"><h2>📺 Week ' + n + ' matchups</h2><div class="hint">' + esc(fmtRange(n)) + '. Live = categories each team leads right now; the bar is the chance to win the week (live simulation).</div><div class="fxmatches">' +
+        weekGames(n).map(function (g) { return matchCard(g[1], g[2], n, me); }).join('') + '</div></div>';
+      h += '<div class="card"><h2>✅ ' + (me ? 'Your to-do list' : 'Get started') + '</h2>' + todo(me) + '</div></div>';
+      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>📊 Standings</h2><div id="fxh-st"></div><p class="small"><a href="#/app-league">Full standings, schedule and playoff picture →</a></p></div>';
+      h += '<div class="card"><h2>🧾 Latest moves</h2>' + movesList(12) + '<p class="small"><a href="#/app-trades">Trades →</a> · <a href="#/app-players">Free agents →</a></p></div></div>';
+      h += '<div class="card" style="margin-top:14px" id="fxboard"><h2>💬 Message board</h2>' + board(me) + '</div>';
+      h += FX.sandboxNote();
+      el.innerHTML = h; FX.wire(el);
+      standingsTable(U.qs('#fxh-st', el), true);
+      wireBoard(el, me);
+      U.qsa('[data-todo-opt]', el).forEach(function (b) { b.addEventListener('click', function () { var c = FX.optimize(me, wk.lock !== null ? wk.lock : wk.cur); U.toast(c ? 'Lineup optimized: ' + c + ' change' + (c > 1 ? 's' : '') : 'Your lineup was already the best one'); DP.render(); }); });
+    }
+  };
+  function fmtRange(n) { var w = DP.E.weeks[n - 1]; if (!w) return ''; var f = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); }; return f(w.start) + ' – ' + f(w.end) + (w.po ? ' · playoffs' : ''); }
+  function todo(me) {
+    if (!me) return '<p class="muted">Pick your team to see your lineup, trade offers and cap space here. You can look at any team without picking one.</p><button class="btn primary" type="button" data-fx="pick">Pick your team</button>';
+    var s = FX.st(), wk = FX.week(), out = [], iss = FX.issues(me);
+    var bad = iss.filter(function (x) { return x.lvl === 'bad'; }), warn = iss.filter(function (x) { return x.lvl === 'warn'; });
+    out.push('<li>' + (bad.length ? '🔴' : warn.length ? '🟡' : '🟢') + ' <span>Lineup' + (wk.lockAt ? ' for week ' + (wk.lock + 1) + ' (locks in ' + FX.until(wk.lockAt) + ')' : '') + ': ' + (bad.length + warn.length ? (bad.concat(warn).slice(0, 2).map(function (x) { return x.t; }).join('; ')) : 'legal and set') + '</span><span class="grow"></span><a class="btn sm" href="#/app-team">Set lineup</a> <button class="btn sm ghost" type="button" data-todo-opt>Optimize</button></li>');
+    var inc = s.trades.filter(function (x) { return x.status === 'pending' && x.to === me; }).length, outT = s.trades.filter(function (x) { return x.status === 'pending' && x.from === me; }).length;
+    out.push('<li>🔁 <span>' + (inc ? '<b>' + inc + ' trade offer' + (inc > 1 ? 's' : '') + ' waiting for you</b>' : 'No trade offers waiting') + (outT ? ' · ' + outT + ' of yours pending' : '') + '</span><span class="grow"></span><a class="btn sm" href="#/app-trades">Trades</a></li>');
+    var cl = s.claims.filter(function (c) { return c.team === me; }).length;
+    var c = FX.cap(me);
+    out.push('<li>💰 <span>Cap space ' + U.m(c.space, 2) + ' · roster ' + FX.nonMinors(me) + '/' + s.set.rosterMax + (cl ? ' · ' + cl + ' waiver claim' + (cl > 1 ? 's' : '') + ' pending' : '') + '</span><span class="grow"></span><a class="btn sm" href="#/app-players">Free agents</a></li>');
+    var dec = (DP.offseason.act27 || []).filter(function (x) { return x.gm === me; }).length;
+    out.push('<li>📅 <span>Offseason: ' + (dec ? dec + ' contract decision' + (dec > 1 ? 's' : '') + ' next summer' : 'no contract decisions next summer') + '. The auction and prospect draft rooms are open for practice.</span><span class="grow"></span><a class="btn sm" href="#/app-off">Offseason Center</a></li>');
+    return '<ul class="list-plain fxtodo">' + out.join('') + '</ul>';
+  }
+  function movesList(nMax) {
+    var s = FX.st(), rows = [];
+    s.log.filter(function (e) { return !e.priv; }).slice(0, nMax).forEach(function (e) { rows.push({ d: e.d, html: '<span class="badge warn" title="Made in this sandbox">sandbox</span> ' + esc(e.t) }); });
+    var real = (DP.league.moves || []).filter(function (m) { return m.type === 'add' || m.type === 'drop' || m.type === 'claim'; }).slice(-nMax).reverse();
+    real.forEach(function (m) { var p = DP.E.byId[m.id]; rows.push({ d: m.d + 'T12:00:00Z', html: U.teamBadge(m.to || m.from, 'sm') + ' ' + esc(U.teamName(m.to || m.from)) + ' ' + (m.type === 'drop' ? 'dropped' : 'added') + ' ' + (p ? ui.plink(p) : esc(m.n || '')) }); });
+    (DP.league.trades || []).slice(-3).forEach(function (t) { rows.push({ d: t.date + 'T12:00:00Z', html: '🔁 Trade: ' + t.teams.map(function (x) { return esc(U.teamName(x)); }).join(' · ') + ' <a class="small" href="#/history">details</a>' }); });
+    rows.sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+    return '<ul class="list-plain small">' + rows.slice(0, nMax).map(function (r) { return '<li><span class="faint nowrap" style="min-width:64px">' + esc(FX.ago(r.d)) + '</span><span>' + r.html + '</span></li>'; }).join('') + '</ul>';
+  }
+  function board(me) {
+    var s = FX.st(), posts = s.board.slice(-25).reverse();
+    return '<form class="fxpost" id="fxpost"><label class="sr-only" for="fxpost-t">Message</label><input id="fxpost-t" maxlength="400" placeholder="' + (me ? 'Say something to the league…' : 'Pick your team to post') + '"' + (me ? '' : ' disabled') + '><button class="btn primary sm" type="submit"' + (me ? '' : ' disabled') + '>Post</button></form>' +
+      '<ul class="list-plain fxposts">' + posts.map(function (p) {
+        return '<li>' + (p.sys ? '<span class="fxav sys" aria-hidden="true">📣</span>' : U.teamBadge(p.who, 'sm')) + '<div><div class="small"><b>' + (p.sys ? 'League' : esc(U.teamName(p.who))) + '</b> <span class="faint">' + esc(FX.ago(p.d)) + '</span></div><div>' + esc(p.t) + '</div></div></li>';
+      }).join('') + '</ul>';
+  }
+  function wireBoard(el, me) {
+    var f = U.qs('#fxpost', el); if (!f) return;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); var inp = U.qs('#fxpost-t', f), t = (inp.value || '').trim(); if (!t || !me) return;
+      FX.post(me, t); FX.save(); DP.render();
+    });
+  }
+  function standingsTable(box, compact) {
+    var st = (DP.league.standings || []).slice(), div = ((DP.league.fantrax || {}).divisions) || {}, P = DP.meta.playoffs || {}, seeds = seedOrder();
+    ui.table(box, {
+      rows: st, sort: 'rank', desc: false, page: 20, cls: 'fxst',
+      rowCls: function (r) { return (r.t === FX.me() ? 'mine ' : '') + (seeds.indexOf(r.t) === (P.teams || 8) - 1 ? 'fxcut' : ''); },
+      cols: [{ k: 'rank', l: '#', cls: 'num', v: function (r) { return r.rank; } },
+        { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return FX.chip(r.t, { short: compact && window.innerWidth < 500 }); } },
+        compact ? null : { k: 'div', l: 'Div', v: function (r) { return div[r.t] || ''; } },
+        { k: 'rec', l: 'W-L-T', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.W + '-' + r.L + '-' + r.T; } },
+        { k: 'pct', l: 'Pct', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.pct.toFixed(3).replace(/^0/, ''); } },
+        { k: 'gb', l: 'GB', cls: 'num', v: function (r) { return r.gb; }, f: function (r) { return r.gb ? U.fmt(r.gb, 1) : '–'; } },
+        { k: 'seed', l: 'Seed', cls: 'num', title: 'Playoff seed if the season ended today (division winners are 1-2)', v: function (r) { var i = seeds.indexOf(r.t); return i < 0 ? 99 : i; }, f: function (r) { var i = seeds.indexOf(r.t); return i >= 0 && i < (P.teams || 8) ? '<b>' + (i + 1) + '</b>' : '<span class="faint">–</span>'; } }]
+    });
+  }
+  // seeds today: division winners first, then by category win %
+  function seedOrder() {
+    var st = (DP.league.standings || []).slice().sort(function (a, b) { return b.pct - a.pct || b.W - a.W; }), div = ((DP.league.fantrax || {}).divisions) || {}, P = DP.meta.playoffs || {};
+    if (!P.divisionWinnersTopSeeds) return st.map(function (r) { return r.t; });
+    var won = {}, top = [];
+    st.forEach(function (r) { var d = div[r.t]; if (d && !won[d]) { won[d] = 1; top.push(r.t); } });
+    return top.concat(st.map(function (r) { return r.t; }).filter(function (t) { return top.indexOf(t) < 0; }));
+  }
+  FX.seedOrder = seedOrder;
+
+  // ================================================================== My team: roster & lineup
+  var sel = null;   // the player picked to move (id)
+  DP.pages['app-team'] = {
+    title: 'My team · app prototype',
+    render: function (el, hsh) {
+      var E = DP.E, me = FX.me(), t = hsh.q.t && E.rosters[hsh.q.t] ? hsh.q.t : me;
+      if (!t) return FX.needMe(el, '🧢 My team', 'Pick your team to set your lineup. You can also open any team from the standings.');
+      var mine = t === me, s = FX.st(), wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, opp = E.opponent(t, wi), L = s.set.lineup;
+      if (sel && (!E.byId[sel] || FX.owner(E.byId[sel]) !== t)) sel = null;
+      var c = FX.cap(t), c1 = FX.cap(t, 1), iss = FX.issues(t);
+      var exp = null; if (opp) { var P = projFor(t, opp, wi); exp = P.ea; }
+      var h = FX.head(U.teamBadge(t, 'lg') + ' ' + esc(U.teamName(t)), (mine ? 'Your roster. Lineups lock once a week, at the first puck drop of the fantasy week; changes after that apply to the next week. Tap <b>Move</b> on a player, then where he should go.' : 'Viewing another team. Tap a player to see his card, or propose a trade.'));
+      h += '<div class="controls"><label>Team ' + ui.teamSelect('fxt-team', t) + '</label>' + (mine ? '<button class="btn primary" type="button" id="fxt-opt" title="Fill the lineup with the best projected players this week (HQ\'s lineup optimizer)">✨ Optimize week ' + (wi + 1) + '</button>' : '<a class="btn" href="' + U.hash('app-trades', null, { with: t }) + '">🔁 Propose a trade</a>') + '<a class="btn ghost" href="' + U.hash('team', null, { t: t }) + '">Team Hub in HQ</a></div>';
+      h += '<div class="stats">' + DP.statTile('Cap space ' + E.YEARS[0], U.m(c.space, 2), 'payroll ' + U.m(c.pay, 1) + (c.dead ? ' + dead ' + U.m(c.dead, 1) : '') + ' of ' + U.m(c.cap, 1)) +
+        DP.statTile('Roster', FX.nonMinors(t) + ' / ' + s.set.rosterMax, FX.inSlot(t, 'MIN').length + ' in the minors · ' + FX.inSlot(t, 'IR').length + ' on IR') +
+        DP.statTile(E.YEARS[1] + ' committed', U.m(c1.used, 1), U.m(c1.space, 1) + ' of space') +
+        (opp ? DP.statTile('Week ' + (wi + 1) + ' vs ' + U.teamAbbr(opp), U.fmt(exp, 1) + ' – ' + U.fmt(15 - exp, 1), 'projected categories with these lineups') : '') + '</div>';
+      if (iss.length) h += '<div class="callout ' + (iss.some(function (x) { return x.lvl === 'bad'; }) ? 'bad' : 'warn') + ' small"><b>' + (mine ? 'Fix before the lock:' : 'Lineup notes:') + '</b> ' + iss.map(function (x) { return x.t; }).join(' · ') + '</div>';
+      if (sel && mine) { var sp = E.byId[sel]; h += '<div class="callout fxselbar"><b>Moving ' + esc(sp.n) + '</b> (' + FX.SLOT_NAME[FX.slot(sp)] + '): pick a slot or a player to swap with. <button class="btn sm" type="button" data-cancel>Cancel</button></div>'; }
+      var groups = [['F', 'Forwards', L.F], ['D', 'Defense', L.D], ['G', 'Goalies', L.G], ['BN', 'Bench', L.BN], ['IR', 'Injured reserve', null], ['MIN', 'Minors', null]];
+      h += '<div class="card flush"><div class="tbl-wrap"><table class="t fxros"><thead><tr><th>Slot</th><th>Player</th><th class="num" title="NHL games this fantasy week">Wk ' + (wi + 1) + '</th><th class="num" title="This season: skaters G-A, goalies W / SV%">Season</th><th class="num" title="Last 14 days">L14</th><th>Contract</th><th></th></tr></thead><tbody>';
+      groups.forEach(function (g) {
+        var ps = FX.inSlot(t, g[0]).sort(function (a, b) { return (b.WAR || 0) - (a.WAR || 0); }), n = g[2] === null ? ps.length : Math.max(g[2], ps.length);
+        h += '<tr class="fxgrp"><th colspan="7">' + g[1] + ' <span class="faint small">' + ps.length + (g[2] !== null ? ' / ' + g[2] : '') + (g[0] === 'IR' || g[0] === 'MIN' ? ' · off this season\'s cap' : '') + '</span>' + (mine && sel && g[0] !== FX.slot(E.byId[sel]) && !FX.canSlot(E.byId[sel], g[0]) && (g[2] === null || ps.length < g[2]) ? ' <button class="btn sm primary" type="button" data-to="' + g[0] + '">Move here</button>' : '') + '</th></tr>';
+        for (var i = 0; i < n; i++) h += rowHtml(ps[i], g[0], wi, mine);
+      });
+      h += '</tbody></table></div></div>';
+      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Cap by season</h2>' + capTable(t) + '</div><div class="card"><h2>Draft picks</h2>' + picksHtml(t) + '</div></div>';
+      h += FX.sandboxNote();
+      el.innerHTML = h; FX.wire(el);
+      U.qs('#fxt-team', el).addEventListener('change', function (e) { sel = null; DP.go('app-team', null, { t: e.target.value === me ? undefined : e.target.value }); });
+      var ob = U.qs('#fxt-opt', el); if (ob) ob.addEventListener('click', function () { var n = FX.optimize(t, wi); sel = null; U.toast(n ? 'Lineup optimized: ' + n + ' change' + (n > 1 ? 's' : '') : 'Already the best lineup'); DP.render(); });
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
+        if (b.hasAttribute('data-cancel')) { sel = null; DP.render(); return; }
+        if (b.dataset.sel) { sel = sel === b.dataset.sel ? null : b.dataset.sel; DP.render(); return; }
+        if (b.dataset.to && sel) { var err = FX.move(E.byId[sel], b.dataset.to); if (err) U.toast(err.replace(/<[^>]+>/g, '')); else sel = null; DP.render(); return; }
+        if (b.dataset.swap && sel) { var a = E.byId[sel], o = E.byId[b.dataset.swap], err2 = FX.move(a, FX.slot(o), o); if (err2) U.toast(err2.replace(/<[^>]+>/g, '')); else sel = null; DP.render(); return; }
+        if (b.dataset.drop) { dropDialog(E.byId[b.dataset.drop]); return; }
+      });
+    }
+  };
+  function rowHtml(p, slot, wi, mine) {
+    var E = DP.E;
+    if (!p) return '<tr class="fxemptyrow"><td><span class="fxslot s-' + slot + '">' + FX.SLOT_SHORT[slot] + '</span></td><td colspan="5" class="faint small">Empty</td><td></td></tr>';
+    var g = E.games(p, wi), y = p.ytd, l = p.l14;
+    var season = !y ? '<span class="faint">–</span>' : p.G ? y[1] + 'W · ' + U.rate(y[3]) : y[2] + '-' + y[3] + ' <span class="faint">(' + y[0] + ')</span>';
+    var l14 = !l ? '<span class="faint">–</span>' : p.G ? l[1] + 'W' : (l[2] + l[3]) + ' pts';
+    var act = '';
+    if (mine) {
+      if (sel === p.id) act = '<button class="btn sm primary" type="button" data-sel="' + esc(p.id) + '" aria-pressed="true">Moving…</button>';
+      else if (sel) { var sp = E.byId[sel], from = FX.slot(sp); act = !FX.canSlot(sp, slot) && !FX.canSlot(p, from) ? '<button class="btn sm" type="button" data-swap="' + esc(p.id) + '">⇄ Swap</button>' : ''; }
+      else act = '<button class="btn sm" type="button" data-sel="' + esc(p.id) + '">Move</button> <button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '" aria-label="Drop ' + esc(p.n) + '" title="Drop">✕</button>';
+    }
+    return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td><span class="fxslot s-' + slot + '">' + FX.SLOT_SHORT[slot] + '</span></td><td>' + ui.pcell(p, { pos: true }) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
+      '<td class="num">' + (g.N ? g.N : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
+  }
+  function capTable(t) {
+    var E = DP.E;
+    return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th class="num">Payroll</th><th class="num">Dead</th><th class="num">Cap</th><th class="num">Space</th></tr></thead><tbody>' +
+      [0, 1, 2, 3].map(function (y) { var c = FX.cap(t, y); return '<tr><td>' + E.YEARS[y] + '</td><td class="num">' + U.m(c.pay, 1) + '</td><td class="num">' + (c.dead ? U.m(c.dead, 2) : '–') + '</td><td class="num">' + U.m(c.cap, 1) + '</td><td class="num ' + (c.space < 0 ? 'bad' : '') + '"><b>' + U.m(c.space, 1) + '</b></td></tr>'; }).join('') +
+      '</tbody></table></div><p class="small faint">This season: IR and Minors slots don\'t count. Later seasons count every contract.</p>';
+  }
+  function picksHtml(t) {
+    var pk = FX.picksOf(t).sort(function (a, b) { return a.year - b.year || a.round - b.round; });
+    if (!pk.length) return '<p class="muted small">No picks from 2027 on.</p>';
+    return '<div class="fxpicks">' + pk.map(function (x) { return '<span class="fxpk" title="' + esc(x.year + ' round ' + x.round + (x.orig !== t ? ', from ' + U.teamName(x.orig) : '')) + '">' + x.year + ' R' + x.round + (x.orig !== t ? ' <span class="faint">' + esc(U.teamAbbr(x.orig)) + '</span>' : '') + '</span>'; }).join('') + '</div>';
+  }
+  function dropDialog(p) {
+    var dead = FX.deadOf(p), k = FX.k(p);
+    ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><p>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + '. ' + (dead.some(function (v) { return v > 0; }) ? 'Dropping a ' + esc(k.ct) + ' contract leaves ' + Math.round(DP.E.RULES.deadCapPct * 100) + '% of every remaining year on your cap: <b>' + dead.filter(function (v) { return v > 0; }).map(function (v, i) { return DP.E.YEARS[i] + ' ' + U.m(v, 2); }).join(', ') + '</b>.' : 'No dead cap (' + esc(k.ct) + ' contracts can be dropped for free).') + '</p><p class="small muted">He goes to free agency' + (k.ct !== 'FA' && k.ct !== 'MNR' ? '' : '') + '. In the sandbox this happens at once; a real app would put him on waivers for ' + FX.st().set.waiverHours + ' hours.</p><div class="controls"><button class="btn primary" type="button" id="fxdrop-ok">Drop him</button><button class="btn" type="button" id="fxdrop-no">Keep</button></div>');
+    U.qs('#fxdrop-ok').addEventListener('click', function () { var err = FX.drop(p); ui.closeModal(); U.toast(err || p.n + ' dropped'); DP.render(); });
+    U.qs('#fxdrop-no').addEventListener('click', function () { ui.closeModal(); });
+  }
+  FX.dropDialog = dropDialog;
+
+  // ================================================================== Matchup
+  DP.pages['app-match'] = {
+    title: 'Matchup · app prototype',
+    render: function (el, hsh) {
+      var E = DP.E, me = FX.me(), wk = FX.week(), sc = DP.league.score;
+      var n = +hsh.q.w || (sc && sc.week) || wk.cur + 1; n = Math.max(1, Math.min(E.NW, n));
+      var games = weekGames(n), t = hsh.q.t || me || (games[0] && games[0][1]);
+      var g = games.filter(function (x) { return x[1] === t || x[2] === t; })[0];
+      var h = FX.head('🥊 Matchup', 'Head to head in all 15 categories. Live during the week (NHL stats, updated through the night), final once it ends, projected for weeks ahead (each team\'s lineup in this app × games that week).');
+      h += '<div class="controls"><button class="btn sm" type="button" data-wk="' + (n - 1) + '"' + (n <= 1 ? ' disabled' : '') + ' aria-label="Previous week">◀</button><b>Week ' + n + '</b> <span class="small muted">' + esc(fmtRange(n)) + '</span><button class="btn sm" type="button" data-wk="' + (n + 1) + '"' + (n >= E.NW ? ' disabled' : '') + ' aria-label="Next week">▶</button><label>Team ' + ui.teamSelect('fxm-team', t) + '</label></div>';
+      if (!g) { h += '<div class="card"><p class="muted">' + esc(U.teamName(t)) + ' has no regular-season matchup in week ' + n + (E.weeks[n - 1] && E.weeks[n - 1].po ? ' (playoffs: see the bracket on Standings)' : '') + '.</p></div>'; el.innerHTML = h; wireMatch(el, n, t); return; }
+      var a = g[1] === t ? g[1] : g[2], b = g[1] === t ? g[2] : g[1], Lv = liveFor(a, b, n), P = null;
+      if (!Lv) P = projFor(a, b, n - 1);
+      var sa = Lv ? Lv.sa : U.fmt(P.ea, 1), sb = Lv ? Lv.sb : U.fmt(15 - P.ea, 1);
+      var state = Lv ? (Lv.final ? 'Final' : 'Live') : 'Projected';
+      h += '<div class="card fxscore"><div class="fxs-team" style="--tc:' + U.teamColor(a) + '">' + U.teamBadge(a, 'lg') + '<div><b>' + esc(U.teamName(a)) + '</b><div class="small muted">' + recOf(a) + '</div></div><span class="fxs-n">' + sa + '</span></div>' +
+        '<div class="fxs-mid"><span class="badge ' + (state === 'Live' ? 'bad' : state === 'Final' ? '' : 'info') + '">' + state + '</span>' + (Lv && Lv.st ? '<div class="small faint">' + Lv.st + ' tied</div>' : '') + (Lv && Lv.o && !Lv.final ? '<div class="small">Win odds ' + U.pct(Lv.o.win, 0) + ' – ' + U.pct(Lv.o.loss, 0) + '</div>' : '') + '</div>' +
+        '<div class="fxs-team r" style="--tc:' + U.teamColor(b) + '"><span class="fxs-n">' + sb + '</span><div><b>' + esc(U.teamName(b)) + '</b><div class="small muted">' + recOf(b) + '</div></div>' + U.teamBadge(b, 'lg') + '</div></div>';
+      // category table
+      var rows = E.CATS.map(function (cat, c) {
+        var va, vb, pa, pb, pw = null, res = null;
+        if (Lv && Lv.o) { var x = Lv.o.cats[c]; va = x.a; vb = x.b; pa = x.pa; pb = x.pb; pw = Lv.final ? null : x.pw + x.pt / 2; }
+        else if (Lv && Lv.r) { var vec = Lv.w.vec; va = vec[a][c]; vb = vec[b][c]; res = Lv.r[c]; }
+        else { var mu = E.catVec(P.A).mu, mv = E.catVec(P.B).mu; pa = mu[c]; pb = mv[c]; pw = P.pr[c].w + P.pr[c].t / 2; }
+        var lead = va !== undefined && va !== null && vb !== null && vb !== undefined && va !== vb ? ((cat.low ? va < vb : va > vb) ? 'a' : 'b') : res === 1 ? 'a' : res === -1 ? 'b' : '';
+        if (res !== null) lead = res === 1 ? 'a' : res === -1 || res === -2 ? 'b' : '';
+        return '<tr><td class="num ' + (lead === 'a' ? 'fxwin' : '') + '">' + (va !== undefined ? fmtCat(c, va) : '') + (pa !== undefined && pa !== null && !(Lv && Lv.final) ? ' <span class="faint small">→ ' + fmtCat(c, pa) + '</span>' : '') + '</td>' +
+          '<th title="' + esc(cat.name) + '">' + cat.l + (pw !== null ? '<div class="fxcp"><span style="width:' + Math.round(pw * 100) + '%"></span></div>' : '') + '</th>' +
+          '<td class="num ' + (lead === 'b' ? 'fxwin' : '') + '">' + (vb !== undefined ? fmtCat(c, vb) : '') + (pb !== undefined && pb !== null && !(Lv && Lv.final) ? ' <span class="faint small">→ ' + fmtCat(c, pb) + '</span>' : '') + '</td></tr>';
+      }).join('');
+      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Categories</h2><div class="hint">' + (Lv && !Lv.final ? 'Now → projected final. The bar under each category is ' + esc(U.teamAbbr(a)) + '\'s chance to win it.' : Lv ? 'Final totals; the winner of each category is highlighted. A team under ' + E.RULES.goalieMinGP + ' goalie GP loses all four goalie categories.' : 'Projected totals with each team\'s current lineup in this app. The bar is ' + esc(U.teamAbbr(a)) + '\'s chance to win the category.') + '</div><div class="tbl-wrap"><table class="t fxcats"><thead><tr><th class="num">' + esc(U.teamAbbr(a)) + '</th><th></th><th class="num">' + esc(U.teamAbbr(b)) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      h += '<div class="card"><h2>Players this week</h2><div class="hint">' + (sc && sc.week === n ? 'Each team\'s locked Fantrax lineup with its NHL stats so far this week.' : n - 1 < wk.cur || (sc && n < sc.week) ? 'Lineup lines for finished weeks are on the Live Scoreboard in HQ.' : 'Each team\'s lineup in this app and its NHL games that week.') + '</div>' + playersBox(a, b, n) + '</div></div>';
+      h += '<div class="card" style="margin-top:14px"><h2>Around the league · week ' + n + '</h2><div class="fxmatches">' + games.filter(function (x) { return x !== g; }).map(function (x) { return matchCard(x[1], x[2], n, me); }).join('') + '</div></div>';
+      el.innerHTML = h; FX.wire(el); wireMatch(el, n, t);
+    }
+  };
+  function recOf(t) { var r = (DP.league.standings || []).filter(function (x) { return x.t === t; })[0]; return r ? r.W + '-' + r.L + '-' + r.T + ' · ' + U.ord(r.rank) : ''; }
+  function wireMatch(el, n, t) {
+    U.qsa('[data-wk]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('app-match', null, { w: b.dataset.wk, t: t }); }); });
+    var s = U.qs('#fxm-team', el); if (s) s.addEventListener('change', function (e) { DP.go('app-match', null, { w: n, t: e.target.value }); });
+  }
+  function playersBox(a, b, n) {
+    var E = DP.E, sc = DP.league.score, live = sc && sc.week === n && sc.teams;
+    var one = function (t) {
+      var rows;
+      if (live && sc.teams[t]) {
+        var pl = sc.teams[t].pl || {};
+        rows = Object.keys(pl).map(function (id) { var p = E.byId[id], v = pl[id]; if (!p) return null; var gl = p.G; return { p: p, gp: v[0], line: gl ? (v[1] ? 'W' : '') + ' ' + v[2] + ' GA / ' + v[3] + ' SA' + (v[4] ? ' SO' : '') : v[1] + 'G ' + v[2] + 'A ' + v[4] + ' SOG ' + v[6] + ' H ' + v[7] + ' B', s: gl ? v[1] * 5 + v[3] / 10 : v[1] * 3 + v[2] * 2 + v[4] * 0.3 + v[6] * 0.2 + v[7] * 0.2 }; }).filter(Boolean)
+          .sort(function (x, y) { return y.s - x.s; });
+      } else {
+        var act = FX.activeIds(t);
+        rows = FX.roster(t).filter(function (p) { return act[p.id]; }).map(function (p) { return { p: p, gp: E.games(p, n - 1).N, line: '', s: E.weeklyValue(p, n - 1) }; }).sort(function (x, y) { return y.s - x.s; });
+      }
+      return '<div><h3 class="small">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamName(t)) + '</h3><ul class="list-plain small fxpl">' + rows.slice(0, 22).map(function (r) { return '<li>' + ui.pos(r.p) + '<span>' + ui.plink(r.p) + (r.line ? '<br><span class="faint">' + esc(r.line) + '</span>' : '') + '</span><span class="grow"></span><span class="num faint">' + r.gp + ' GP</span></li>'; }).join('') + '</ul></div>';
+    };
+    return '<div class="grid g2 fxplg">' + one(a) + one(b) + '</div>';
+  }
+
+  // ================================================================== Players: free agents, adds, claims
+  DP.pages['app-players'] = {
+    title: 'Players · app prototype',
+    render: function (el, hsh) {
+      var E = DP.E, me = FX.me(), s = FX.st(), wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur;
+      var h = FX.head('📋 Players', 'Every player in the league\'s pool. Free agents sign an FA contract at ' + U.m(s.set.faSalary, 1) + ' for the rest of the season (unsigned prospects come in on MNR at $0); players Fantrax lists on waivers take a claim, processed worst team first. Every add checks the roster limit and the cap.');
+      var claims = me ? s.claims.filter(function (c) { return c.team === me; }) : [];
+      if (claims.length) h += '<div class="callout small"><b>Your waiver claims:</b> ' + claims.map(function (c) { var p = E.byId[c.add], d = c.drop && E.byId[c.drop]; return esc(p.n) + (d ? ' (drop ' + esc(d.n) + ')' : ''); }).join(', ') + ' · <button class="btn sm" type="button" id="fxp-proc">Process waivers now</button> <span class="faint">(the commissioner tool; real waivers would run on a schedule)</span></div>';
+      h += '<div class="card"><div id="fxp-t"></div></div>' + FX.sandboxNote();
+      el.innerHTML = h; FX.wire(el);
+      var pb = U.qs('#fxp-proc', el); if (pb) pb.addEventListener('click', function () { var r = FX.processClaims(); U.toast(r.length ? r.join('; ') : 'No claims went through'); DP.render(); });
+      var rows = E.P.filter(function (p) { return p.r || FX.owner(p); });
+      ui.table(U.qs('#fxp-t', el), {
+        rows: rows, sort: 'war', page: 50, search: function (p) { return p.n + ' ' + (p.t || '') + ' ' + (FX.owner(p) || 'FA'); }, searchPh: 'Search players…',
+        rowCls: function (p) { return FX.owner(p) === me && me ? 'mine' : ''; },
+        filters: [{ l: 'Status', def: 'fa', opts: [['fa', 'Available'], ['wv', 'On waivers'], ['own', 'Rostered'], ['watch', 'My watch list'], ['', 'All']], fn: function (p, v) { var o = FX.owner(p); return v === 'fa' ? !o : v === 'wv' ? !o && p.wv : v === 'own' ? !!o : v === 'watch' ? !!s.watch[p.id] : true; } },
+          { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } },
+          { l: 'Plays this week', opts: [['', 'Any'], ['3', '3+ games'], ['4', '4+ games']], fn: function (p, v) { return E.games(p, wi).N >= +v; } }],
+        cols: [{ k: 'w', l: '', v: null, f: function (p) { var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-watch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove from' : 'Add to') + ' watch list" title="Watch list">' + (on ? '★' : '☆') + '</button>'; } },
+          { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p, { pos: true }); } },
+          { k: 'own', l: 'Status', v: function (p) { return FX.owner(p) || (p.wv ? 'W' : 'FA'); }, f: function (p) { var o = FX.owner(p); return o ? U.teamBadge(o, 'sm') + ' <span class="small">' + esc(U.teamAbbr(o)) + '</span>' : p.wv ? '<span class="badge warn">Waivers</span>' : '<span class="badge good">FA</span>'; } },
+          { k: 'gw', l: 'Wk ' + (wi + 1), cls: 'num', title: 'NHL games this fantasy week', v: function (p) { return E.games(p, wi).N; } },
+          { k: 'ytd', l: 'Season', cls: 'num', title: 'This season: skaters G-A (GP), goalies W and SV%', v: function (p) { return p.ytd ? (p.G ? p.ytd[1] : p.ytd[2] * 2 + p.ytd[3]) : -1; }, f: function (p) { var y = p.ytd; return !y ? '<span class="faint">–</span>' : p.G ? y[1] + 'W · ' + U.rate(y[3]) : y[2] + '-' + y[3] + ' <span class="faint">(' + y[0] + ')</span>'; } },
+          { k: 'l14', l: 'L14', cls: 'num', title: 'Last 14 days: skater points, goalie wins', v: function (p) { var l = p.l14; return l ? (p.G ? l[1] : l[2] + l[3]) : -1; }, f: function (p) { var l = p.l14; return l ? (p.G ? l[1] + 'W' : (l[2] + l[3]) + ' pts') : '<span class="faint">–</span>'; } },
+          { k: 'war', l: 'Value', cls: 'num', title: 'Projected wins above replacement over the rest of the season (HQ model)', v: function (p) { return p.WAR || 0; }, f: function (p) { return U.fmt(p.WAR || 0, 1); } },
+          { k: 'dv', l: 'Dynasty', cls: 'num', title: 'Dynasty value (HQ model: future seasons, contract and age)', v: function (p) { return p.DV || 0; }, f: function (p) { return U.fmt(p.DV || 0, 1); } },
+          { k: 'act', l: '', v: null, f: function (p) {
+            var o = FX.owner(p);
+            if (!me) return '';
+            if (!o) return p.wv ? '<button class="btn sm" type="button" data-claim="' + esc(p.id) + '">Claim</button>' : '<button class="btn sm primary" type="button" data-add="' + esc(p.id) + '">+ Add</button>';
+            if (o === me) return '<button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '">Drop</button>';
+            return '<a class="btn sm ghost" href="' + U.hash('app-trades', null, { with: o, get: p.id }) + '">Trade</a>';
+          } }]
+      });
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
+        if (b.dataset.watch) { if (s.watch[b.dataset.watch]) delete s.watch[b.dataset.watch]; else s.watch[b.dataset.watch] = 1; FX.save(); b.textContent = s.watch[b.dataset.watch] ? '★' : '☆'; b.setAttribute('aria-pressed', !!s.watch[b.dataset.watch]); return; }
+        if (b.dataset.add || b.dataset.claim) { addDialog(me, E.byId[b.dataset.add || b.dataset.claim], !!b.dataset.claim); return; }
+        if (b.dataset.drop) { FX.dropDialog(E.byId[b.dataset.drop]); }
+      });
+    }
+  };
+  function addDialog(me, p, claim) {
+    var E = DP.E, err = FX.canAdd(me, p, null);
+    var cands = FX.roster(me).filter(function (q) { return FX.slot(q) !== 'MIN'; }).sort(function (a, b) { return (a.WAR || 0) - (b.WAR || 0); }).slice(0, 12);
+    var h = '<h2>' + (claim ? 'Claim ' : 'Add ') + esc(p.n) + '</h2><p class="small muted">' + esc(p.t || '') + ' · ' + esc(p.pos) + ' · projected value ' + U.fmt(p.WAR || 0, 1) + ' WAR this season · ' + (p.ct === 'MNR' ? 'comes in on an MNR contract ($0)' : 'signs an FA contract at ' + U.m(FX.st().set.faSalary, 1) + ' for the rest of the season') + '</p>';
+    h += err ? '<div class="callout warn small">' + err + '</div>' : '<p>' + (claim ? 'Claim him without dropping anyone' : 'You have room to add him without a drop') + '. <button class="btn primary sm" type="button" data-go="">' + (claim ? 'Put in the claim' : 'Add him') + '</button></p>';
+    h += '<h3 class="small">' + (err ? 'Pick someone to drop' : 'Or add him and drop') + '</h3><ul class="list-plain">' + cands.map(function (q) {
+      var dead = FX.deadOf(q), ok = !FX.canAdd(me, p, q);
+      return '<li>' + ui.pos(q) + '<span>' + esc(q.n) + ' <span class="faint small">' + FX.SLOT_SHORT[FX.slot(q)] + ' · ' + U.fmt(q.WAR || 0, 1) + ' WAR' + (dead[0] ? ' · dead cap ' + U.m(dead[0], 2) : '') + '</span></span><span class="grow"></span><button class="btn sm" type="button" data-go="' + esc(q.id) + '"' + (ok ? '' : ' disabled') + '>Drop &amp; ' + (claim ? 'claim' : 'add') + '</button></li>';
+    }).join('') + '</ul>';
+    ui.modal(h);
+    U.qsa('#modal-body [data-go]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var drop = b.dataset.go ? E.byId[b.dataset.go] : null, r = claim ? FX.claim(me, p, drop) : FX.add(me, p, drop);
+        ui.closeModal(); U.toast(r ? r.replace(/<[^>]+>/g, '') : claim ? 'Claim on ' + p.n + ' submitted' : p.n + ' added'); DP.render();
+      });
+    });
+  }
+
+  // ================================================================== Standings, schedule, playoffs
+  DP.pages['app-league'] = {
+    title: 'Standings · app prototype',
+    render: function (el, hsh) {
+      var E = DP.E, me = FX.me(), wk = FX.week(), P = DP.meta.playoffs || {}, seeds = seedOrder();
+      var h = FX.head('📊 Standings &amp; schedule', 'Season standings are total category wins, losses and ties (Fantrax). The top ' + (P.teams || 8) + ' make the playoffs (weeks ' + (P.weeks || []).join(', ') + '); division winners are seeds 1-2.');
+      h += '<div class="card"><h2>Standings</h2><div id="fxl-st"></div></div>';
+      var br = (P.bracket || []).map(function (m) { var a = seeds[m[0] - 1], b = seeds[m[1] - 1]; return '<div class="fxbr"><span>' + m[0] + '. ' + FX.chip(a) + '</span><span>' + m[1] + '. ' + FX.chip(b) + '</span></div>'; }).join('');
+      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🏆 If the playoffs started today</h2><div class="hint">Quarterfinals in week ' + ((P.weeks || [])[0] || '') + ', then the semis and the final. ' + esc(P.note || '') + '</div><div class="fxbrs">' + br + '</div><p class="small"><a href="#/playoffs">Odds, clinching and magic numbers in HQ →</a></p></div>';
+      h += '<div class="card"><h2>📅 Schedule</h2><div class="controls"><label>Team ' + ui.teamSelect('fxl-team', me || E.teams[0]) + '</label></div><div id="fxl-sch"></div></div></div>';
+      h += FX.sandboxNote();
+      el.innerHTML = h; FX.wire(el);
+      standingsTable(U.qs('#fxl-st', el), false);
+      var draw = function (t) {
+        var rows = E.weeks.map(function (w, i) {
+          var o = E.opponent(t, i), L = o ? liveFor(t, o, i + 1) : null;
+          var res = L ? (L.final ? '<b class="' + (L.sa > L.sb ? 'good' : L.sa < L.sb ? 'bad' : '') + '">' + (L.sa > L.sb ? 'W' : L.sa < L.sb ? 'L' : 'T') + ' ' + L.sa + '-' + L.sb + '-' + (L.st || 0) + '</b>' : '<span class="badge bad">Live ' + L.sa + '-' + L.sb + '</span>') : '';
+          return '<tr class="' + (i === wk.cur ? 'mine' : '') + '"><td class="num">' + (i + 1) + '</td><td class="small">' + esc(fmtRange(i + 1)) + '</td><td>' + (o ? '<a href="' + U.hash('app-match', null, { w: i + 1, t: t }) + '">' + U.teamBadge(o, 'sm') + ' ' + esc(U.teamName(o)) + '</a>' : '<span class="faint">' + (w.po ? 'Playoffs' : '–') + '</span>') + '</td><td class="num">' + res + '</td></tr>';
+        }).join('');
+        U.qs('#fxl-sch', el).innerHTML = '<div class="tbl-wrap" style="max-height:520px;overflow:auto"><table class="t"><thead><tr><th class="num">Wk</th><th>Dates</th><th>Opponent</th><th class="num">Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      };
+      draw(me || E.teams[0]);
+      U.qs('#fxl-team', el).addEventListener('change', function (e) { draw(e.target.value); });
+    }
+  };
+  FX.matchCard = matchCard; FX.weekGames = weekGames; FX.fmtRange = fmtRange; FX.movesList = movesList;
+})();
