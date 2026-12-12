@@ -299,6 +299,106 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   const labTxt = await page.evaluate(() => document.querySelector('#main, main, .main') ? (document.querySelector('#main, main, .main').innerText || '') : document.body.innerText);
   ok(/What changes/.test(labTxt) && /Playoffs \(6\)/.test(labTxt), 'rules lab: the page shows the changes for the rules picked');
 
+  // ---- schedule maker: every week a full set of matchups, pair counts as the format says, repeats spaced out
+  const sch = await run(() => {
+    const FX = DP.FX, E = DP.E, out = [];
+    const opts = [];
+    [20, 24, 28].forEach((W) => { opts.push({ f: 'rr', W, seed: 3 }); opts.push({ f: 'rr', W, seed: 5, fair: true }); [1, 2, 3].forEach((d) => [false, true].forEach((late) => opts.push({ f: 'div', W, d, late, seed: W + d, fair: d === 2 }))); });
+    opts.forEach((o) => {
+      const r = FX.schedMake(o);
+      if (r.err) { out.push({ o, err: r.err }); return; }
+      const w = r.weeks, C = FX.schedCheck(w, 7);
+      const full = w.length === o.W && w.every((wk) => { const seen = {}; wk.forEach((g) => { seen[g[0]] = (seen[g[0]] || 0) + 1; seen[g[1]] = (seen[g[1]] || 0) + 1; }); return E.teams.every((t) => seen[t] === 1); });
+      const games = E.teams.every((t) => C.by[t].games === o.W);
+      let pairs = true;
+      if (o.f === 'rr') { const n = E.teams.length - 1, full2 = Math.floor(o.W / n); pairs = Object.keys(C.pairs).every((k) => C.pairs[k] === full2 || C.pairs[k] === full2 + 1) && (o.W < n || Object.keys(C.pairs).length === E.teams.length * n / 2); }
+      else pairs = E.teams.every((t) => C.by[t].div === 6 * o.d);
+      const late = !(o.f === 'div' && o.late) || E.teams.every((t) => C.by[t].lateDiv === 6);
+      out.push({ o, full, games, pairs, late, gap: C.minGap, b2b: C.b2b });
+    });
+    const R = FX.schedCheck(FX.schedReal(), 7);
+    return { out, realGap: R.minGap, realN: FX.schedReal().length };
+  });
+  sch.out.forEach((x) => {
+    const tag = 'schedule ' + x.o.f + ' ' + x.o.W + 'wk' + (x.o.d ? ' d' + x.o.d : '') + (x.o.late ? ' late' : '') + (x.o.fair ? ' fair' : '');
+    if (x.err) { ok(x.o.f === 'div' && x.o.d * 7 > x.o.W, tag + ': refused only when the division cycles take more weeks than the season (' + x.err + ')'); return; }
+    ok(x.full && x.games, tag + ': every team plays once a week, every week');
+    ok(x.pairs, tag + ': meetings per pair as the format says');
+    ok(x.late, tag + ': rivalry finish = division games only in the last 7 weeks (6 of 7 for each team)');
+    ok(x.gap >= 6 && x.b2b === 0, tag + ': repeats at least 6 weeks apart (' + x.gap + '), no back-to-backs');
+  });
+  ok(sch.realN >= 20 && sch.realGap === 13, 'schedule maker reads this season\'s Fantrax schedule (' + sch.realN + ' weeks, repeats ' + sch.realGap + ' apart)');
+  await page.evaluate(() => { location.hash = '#/app-sched?f=div&d=2&late=1&fair=1'; }); await page.waitForTimeout(1500);
+  const schTxt = await page.evaluate(() => (document.querySelector('#main, main, .main') || document.body).innerText || '');
+  ok(/division rivals 2×/.test(schTxt) && /Who plays whom/.test(schTxt) && /Week by week/.test(schTxt), 'schedule maker: the page shows the draw and its checks');
+  const saved = await page.evaluate(() => { const b = document.querySelector('#sch-save'); if (!b) return null; b.click(); const s = DP.FX.st().nextSched; return s ? s.weeks.length : 0; });
+  ok(saved === 24, 'schedule maker: saving keeps the ' + saved + '-week draw in the sandbox');
+
+  // ---- commissioner tools: overrides (team, contract, release, penalty, pick), each logged, undone in reverse order
+  await page.evaluate(() => { DP.FX.reset(); });
+  const cm = await page.evaluate(() => {
+    const E = DP.E, FX = DP.FX, s = FX.st(), o = {};
+    const p = E.rosters.ROO.find((x) => x.ct === 'BID' && typeof x.cy[1] === 'number' && FX.countsToCap(FX.slot(x)));
+    o.n = p.n; o.id = p.id;
+    const r0 = FX.cap('ROO').space, g0 = FX.cap('SPG').space, sal = FX.sal(p), d1 = FX.cap('SPG', 1).dead;
+    o.move = FX.cmEdit(p, { team: 'SPG', slot: 'BN', k: FX.k(p), why: 'test move' });
+    o.owner = FX.owner(p); o.dR = FX.cap('ROO').space - r0; o.dS = g0 - FX.cap('SPG').space; o.sal = sal;
+    o.logged = s.log[0].kind === 'commish' && /test move/.test(s.log[0].t) && Array.isArray(s.log[0].team);
+    o.board = /Commissioner/.test(s.board[s.board.length - 1].t);
+    o.k = FX.cmEdit(p, { team: 'SPG', slot: 'BN', k: { ct: 'BID', cy: [5, 5, 'UFA', null, null, null, null] }, why: 'test contract' });
+    o.sal2 = [FX.sal(p, 0), FX.sal(p, 1), FX.k(p).cy[2]];
+    o.firstLocked = FX.cmUndo(s.log[1].cm.cid);
+    o.rel = FX.cmEdit(p, { team: '', dead: true, why: 'test release' });
+    o.relOwner = FX.owner(p); o.dead1 = FX.cap('SPG', 1).dead - d1;
+    o.none = FX.cmEdit(p, { team: '', why: 'nothing' });
+    o.badSlot = FX.cmEdit(p, { team: 'SPG', slot: 'G', k: FX.k(p), why: 'wrong slot' });
+    const ids = s.log.filter((e) => e.kind === 'commish' && e.cm && !e.cm.undone).slice(0, 3).map((e) => e.cm.cid);
+    o.undo = ids.map((id) => FX.cmUndo(id));
+    o.back = FX.owner(p) === 'ROO' && Math.abs(FX.cap('ROO').space - r0) < 1e-9 && Math.abs(FX.cap('SPG').space - g0) < 1e-9 && !s.k[p.id] && FX.cap('SPG', 1).dead === d1;
+    const c0 = FX.cap('CGN').space, c1 = FX.cap('CGN', 1).space;
+    o.pen = FX.cmPenalty('CGN', [1.5, 0.5, 0, 0, 0, 0, 0], 'test penalty');
+    o.penD = [c0 - FX.cap('CGN').space, c1 - FX.cap('CGN', 1).space];
+    o.waive = FX.cmWaive('CGN', s.dead.CGN.length - 1, 'test waive');
+    o.waiveBack = Math.abs(FX.cap('CGN').space - c0) < 1e-9;
+    o.unwaive = FX.cmUndo(s.log[0].cm.cid); o.unwaiveD = c0 - FX.cap('CGN').space;
+    const pk = DP.league.picks.find((x) => x.year === 2027 && FX.pickOwner(x) === 'ROO');
+    o.pick = FX.cmPick(pk, 'SPG', 'test pick'); o.pickOwner = FX.pickOwner(pk);
+    o.pickUndo = FX.cmUndo(s.log[0].cm.cid); o.pickBack = FX.pickOwner(pk);
+    o.notes = FX.notes('CGN').filter((x) => x.ic === '🛠️').length;
+    return o;
+  });
+  ok(cm.move === '' && cm.owner === 'SPG', 'commissioner: move ' + cm.n + ' from ROO to SPG (' + (cm.move || 'ok') + ')');
+  ok(Math.abs(cm.dR - cm.sal) < 1e-9 && Math.abs(cm.dS - cm.sal) < 1e-9, `commissioner: his ${cm.sal}M moves from one cap to the other (${cm.dR.toFixed(3)} / ${cm.dS.toFixed(3)})`);
+  ok(cm.logged && cm.board, 'commissioner: the change is logged for both teams and posted on the board');
+  ok(cm.k === '' && cm.sal2[0] === 5 && cm.sal2[1] === 5 && cm.sal2[2] === 'UFA', 'commissioner: contract edit to BID $5M x 2 then UFA (' + cm.sal2.join(',') + ')');
+  ok(/changed since/.test(cm.firstLocked), 'commissioner: an older change can\'t be undone once the player changed after it');
+  ok(cm.rel === '' && cm.relOwner === null && Math.abs(cm.dead1 - 2.5) < 1e-9, 'commissioner: release with dead cap = 50% of next season\'s $5M (' + cm.dead1 + ')');
+  ok(cm.none === 'Nothing changed' && /goalie/.test(cm.badSlot), 'commissioner: no-op and a skater in a goalie slot are refused (' + cm.none + ' / ' + cm.badSlot + ')');
+  ok(cm.undo.every((x) => x === '') && cm.back, 'commissioner: undoing the three changes newest first restores roster, contract, cap and dead cap (' + cm.undo.join('|') + ')');
+  ok(cm.pen === '' && Math.abs(cm.penD[0] - 1.5) < 1e-9 && Math.abs(cm.penD[1] - 0.5) < 1e-9, 'commissioner: a penalty comes off cap space in each season (' + cm.penD.join(', ') + ')');
+  ok(cm.waive === '' && cm.waiveBack && cm.unwaive === '' && Math.abs(cm.unwaiveD - 1.5) < 1e-9, 'commissioner: waiving a penalty gives the space back; undo puts it back');
+  ok(cm.pick === '' && cm.pickOwner === 'SPG' && cm.pickUndo === '' && cm.pickBack === 'ROO', 'commissioner: a pick moves, and undo moves it back');
+  ok(cm.notes >= 2, 'commissioner: the team\'s notifications show the changes (' + cm.notes + ')');
+  await page.evaluate((id) => { location.hash = '#/app-cmtools?p=' + encodeURIComponent(id); }, cm.id); await page.waitForTimeout(1500);
+  const cmUi = await page.evaluate(() => {
+    const t = (document.querySelector('#main, main, .main') || document.body).innerText || '';
+    const o = { txt: /Salary by season/.test(t) && /Commissioner log/.test(t) && /Cap penalties/.test(t) && /Draft picks/.test(t) };
+    document.querySelector('#cmt-team').value = 'BHHC'; document.querySelector('#cmt-team').dispatchEvent(new Event('change'));
+    document.querySelector('#cmt-save').click(); o.noReason = DP.FX.owner(DP.E.byId[location.hash.match(/p=([^&]+)/) ? decodeURIComponent(location.hash.match(/p=([^&]+)/)[1]) : '']);
+    document.querySelector('#cmt-why').value = 'UI test';
+    document.querySelector('#cmt-bid').value = '8'; document.querySelector('[data-pre="bid"]').click();
+    o.term = [0, 1, 2, 3, 4].map((i) => document.querySelector('#cmt-y' + i).value).join(',');
+    document.querySelector('#cmt-save').click();
+    return o;
+  });
+  await page.waitForTimeout(600);
+  const cmAfter = await page.evaluate((id) => { const p = DP.E.byId[id]; return { owner: DP.FX.owner(p), k: DP.FX.k(p), slot: DP.FX.slot(p), msg: /Saved and posted/.test(document.body.innerText) }; }, cm.id);
+  ok(cmUi.txt, 'commissioner tools page shows the player editor, penalties, picks and the log');
+  ok(cmUi.noReason === 'ROO', 'commissioner tools: no reason, no change');
+  ok(cmUi.term === '8,8,8,8,', 'commissioner tools: an $8M auction win fills 4 years from the bands (' + cmUi.term + ')');
+  ok(cmAfter.owner === 'BHHC' && cmAfter.k.ct === 'BID' && cmAfter.k.cy[3] === 8 && cmAfter.slot === 'BN' && cmAfter.msg, 'commissioner tools: saving from the page moves him and sets the contract (' + cmAfter.owner + ' ' + cmAfter.k.ct + ' ' + cmAfter.slot + ')');
+  await page.evaluate(() => { DP.FX.reset(); });
+
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ph.route('https://www.fantrax.com/**', (r) => r.abort());
@@ -306,7 +406,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
   // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
   const wide = () => pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null]]) {
+  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null], ['app-sched?f=div&d=2', null], ['app-cmtools', null], ['app-cmtools?p=' + encodeURIComponent(cm.id), null]]) {
     await pp.goto(URL.replace(/#\/app$/, '#/' + route)); await pp.waitForTimeout(1800);
     if (btn) { const b = await pp.$('text=' + btn); if (b) { await b.tap(); await pp.waitForTimeout(2500); } }
     const w = await wide();

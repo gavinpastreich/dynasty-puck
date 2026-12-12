@@ -828,6 +828,32 @@ what running the league on our own app would look like, next to Fantrax.
   loser, playoff swaps). `FX.labScore(fmt, on)`; check_app.js checks that our format reproduces E.history's category
   records and that the other formats add up (one result per matchup, 13 x 15 all-play results a week, every rotisserie
   point handed out). Nothing it shows changes the league or the sandbox.
+- Schedule maker (`fx-sched.js`, route `app-sched`, under Commissioner; added 2026-12-12): draws next season's regular
+  season. This season's Fantrax schedule (checked from `DP.meta.h2h`) is one full round robin (13 weeks, circle
+  method) and then the first 11 rounds again, every repeat exactly 13 weeks apart; "Like this season" does the same with
+  the teams shuffled. "More division games" (two equal divisions from the Fantrax divisions): d division round robins
+  (7 weeks each for a 7-team division; the team sitting out in each division plays the one sitting out in the other)
+  plus cross-division weeks (A_i plays B_(i+s)); the shifts s are dealt in order so cross pairs meet evenly and a
+  division cycle's round order is turned by at most a few rounds against the last one, keeping every rematch 6+ weeks
+  apart. "Rivalry finish" puts the last division cycle at the end (each team then plays 6 division games in the last 7
+  weeks). "Balanced" keeps the fairest of 300 draws: the smallest spread in average opponent strength, strength = next
+  season's projected lineup WAR from today's rosters (`E.windowStrength(t)[1]`). At 24 weeks the luck of the draw gives a
+  spread around 6-9 WAR (this season's real schedule: 8.1 on the same strengths), balanced about 2-3. No dates: the NHL
+  publishes its 2027-28 schedule in the summer. check_app.js checks every format at 20/24/28 weeks (a full set of
+  matchups every week, pair counts, rivalry finish, repeats 6+ weeks apart, no back-to-backs) and the save.
+- Commissioner tools (`fx-cmtools.js`, route `app-cmtools`, under Commissioner; added 2026-12-12): the overrides a
+  commissioner makes by hand today in Fantrax and the contract sheet. Player: any team or free agent, any slot (a
+  skater can't take a goalie slot or the other way round; everything else is allowed and the team's health check shows
+  what's now out of line), contract type and salary by season with "then RFA/UFA", fill-ins from the rules (ELC $1.5M
+  x 1/2, MNR $0, FA at the app's FA salary, the real league's contract, and an auction win whose term comes from the
+  bands, with RFA/UFA from his age on June 30 when it ends). Releasing charges the league's dead cap (50% of every
+  remaining BID/ELC1/RFA1 year) unless unticked. Cap penalties: add one for up to four seasons, or waive any sandbox
+  dead cap (real penalties from the sheet are listed, not editable). Picks: move any 2027+ pick (`s.pk`). Every change
+  needs a reason and goes to `s.log` as kind `commish` (team = one team or both), the message board, League activity
+  (its own filter) and the teams' notifications. Each entry keeps the before/after state, so it can be undone while
+  nothing has touched the same player, penalty or pick since (undo newest first). Player cards in the app link to it.
+  check_app.js: a move between teams shifts the salary between caps, contract edit, release with dead cap, refusals,
+  undo order and full restore, penalty/waive/undo, pick move/undo, notifications, and a save from the page itself.
 
 ## Weekly matchup calibration (2026-12-12)
 The Model Scorecard showed the weekly matchup calls were too sure of the favorite: weeks 1-10, favorites expected to

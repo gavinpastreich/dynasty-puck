@@ -121,6 +121,7 @@
     }
     if (me) acts.push('<button class="btn sm ghost" type="button" id="fxc-watch" aria-pressed="' + !!s.watch[p.id] + '">' + (s.watch[p.id] ? '★ Watching' : '☆ Watch') + '</button>');
     acts.push('<a class="btn sm ghost" href="#/player/' + encodeURIComponent(p.id) + '">Full player page →</a>');
+    acts.push('<a class="btn sm ghost" href="' + U.hash('app-cmtools', null, { p: p.id }) + '" title="Commissioner override: team, slot or contract">🛠️ Commissioner edit</a>');
     var hist = s.log.filter(function (e) { return e.id === p.id && !e.priv; }).slice(0, 3).map(function (e) { return '<li><span class="faint nowrap">' + esc(FX.ago(e.d)) + '</span> <span class="badge warn">sandbox</span> ' + esc(e.t) + '</li>'; });
     var real = DP.playerMoves ? DP.playerMoves(p).slice(-3).reverse().map(function (m) { return '<li><span class="faint nowrap">' + esc(m.d) + '</span> ' + esc(m.k === 'trade' ? 'Traded ' + (m.from ? 'from ' + U.teamAbbr(m.from) + ' ' : '') + 'to ' + U.teamAbbr(m.to) : m.k === 'add' ? 'Added by ' + U.teamName(m.to) : 'Dropped by ' + U.teamName(m.from)) + '</li>'; }) : [];
     h += '<div><h3 class="small">Actions</h3><div class="fxcard-acts">' + acts.join('') + '</div>' + (hist.length || real.length ? '<h3 class="small">Moves</h3><ul class="list-plain small">' + hist.concat(real).join('') + '</ul>' : '') + '</div></div></div>';
@@ -168,7 +169,8 @@
     // activity that involves me
     s.trades.filter(function (x) { return x.from === me && x.status !== 'pending'; }).slice(0, 8).forEach(function (x) { out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : '❌', t: esc(U.teamName(x.to)) + ' ' + ({ done: 'accepted your trade', review: 'accepted your trade (commissioner review)', countered: 'countered your offer', declined: 'declined your offer', vetoed: 'trade was vetoed', withdrawn: 'offer withdrawn', failed: 'trade could not go through' }[x.status] || x.status) + (x.reply ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
     s.log.filter(function (e) { return e.team === me && (e.kind === 'add' || e.kind === 'drop'); }).slice(0, 5).forEach(function (e, i) { out.push({ k: 'log:' + e.d + i, ic: e.kind === 'add' ? '➕' : '➖', t: esc(e.t), href: '#/app-moves', d: e.d }); });
-    s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0; }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
+    s.log.filter(function (e) { return e.kind === 'commish' && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me); }).slice(0, 5).forEach(function (e) { out.push({ k: 'cm:' + e.d, ic: '🛠️', t: esc(e.t), href: '#/app-moves?k=commish', d: e.d }); });
+    s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0 && b.t.indexOf('🛠️ Commissioner') !== 0; }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
     return out;
   };
   FX.unseen = function (me) { var seen = FX.st().seen || {}; return FX.notes(me).filter(function (n) { return !seen[n.k]; }).length; };
@@ -212,7 +214,7 @@
       });
       rows = rows.filter(function (r) { return (!kind || r.k === kind) && (!team || (Array.isArray(r.t) ? r.t.indexOf(team) >= 0 : r.t === team)); }).sort(function (a, b) { return a.d < b.d ? 1 : -1; });
       var h = FX.head('🧾 League activity', 'Every add, drop, claim and trade: the real league\'s this season (Fantrax) and what happened in this sandbox (marked). In a real version this is the league\'s single record of every transaction.');
-      h += '<div class="controls"><label>Type <select id="fxa-k"><option value="">All</option>' + [['add', 'Adds & claims'], ['drop', 'Drops'], ['trade', 'Trades']].map(function (x) { return '<option value="' + x[0] + '"' + (kind === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+      h += '<div class="controls"><label>Type <select id="fxa-k"><option value="">All</option>' + [['add', 'Adds & claims'], ['drop', 'Drops'], ['trade', 'Trades'], ['commish', 'Commissioner']].map(function (x) { return '<option value="' + x[0] + '"' + (kind === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<label>Team <select id="fxa-t"><option value="">All teams</option>' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (team === t ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><span class="small muted">' + rows.length + ' moves</span></div>';
       // the latest 60 first (a phone screen of moves is long): "Show more" adds 100 at a time
       var lim = Math.max(60, Math.min(rows.length, +q.n || 60)), byDay = {}, days = [];
@@ -220,7 +222,7 @@
       h += '<div class="card">' + (days.length ? days.map(function (d) {
         return '<h3 class="small fxday">' + esc(new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })) + '</h3><ul class="list-plain small fxact">' + byDay[d].map(function (r) {
           var t = Array.isArray(r.t) ? r.t[0] : r.t;
-          return '<li><span class="fxact-ic" aria-hidden="true">' + ({ add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[r.k] || '•') + '</span>' + (t ? U.teamBadge(t, 'sm') : '') + '<span>' + (r.sb ? '<span class="badge warn" title="Made in this sandbox">sandbox</span> ' : '') + r.html + '</span></li>';
+          return '<li><span class="fxact-ic" aria-hidden="true">' + ({ add: '➕', claim: '➕', drop: '➖', trade: '🔁', commish: '🛠️' }[r.k] || '•') + '</span>' + (t ? U.teamBadge(t, 'sm') : '') + '<span>' + (r.sb ? '<span class="badge warn" title="Made in this sandbox">sandbox</span> ' : '') + r.html + '</span></li>';
         }).join('') + '</ul>';
       }).join('') : '<p class="muted">No moves match.</p>') + (rows.length > lim ? '<p class="small faint">Showing the latest ' + lim + ' of ' + rows.length + '. <button class="btn sm" type="button" id="fxa-more">Show ' + Math.min(100, rows.length - lim) + ' more</button></p>' : '') + '</div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);

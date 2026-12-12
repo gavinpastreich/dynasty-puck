@@ -460,7 +460,8 @@
       h += '<div class="card"><h2>Standings</h2><div id="fxl-st"></div></div>';
       var br = (P.bracket || []).map(function (m) { var a = seeds[m[0] - 1], b = seeds[m[1] - 1]; return '<div class="fxbr"><span>' + m[0] + '. ' + FX.chip(a, { resp: 1 }) + '</span><span>' + m[1] + '. ' + FX.chip(b, { resp: 1 }) + '</span></div>'; }).join('');
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🏆 If the playoffs started today</h2><div class="hint">Quarterfinals in week ' + ((P.weeks || [])[0] || '') + ', then the semis and the final. ' + esc(P.note || '') + '</div><div class="fxbrs">' + br + '</div><p class="small"><a href="#/playoffs">Odds, clinching and magic numbers in HQ →</a></p></div>';
-      h += '<div class="card"><h2>📅 Schedule</h2><div class="controls"><label>Team ' + ui.teamSelect('fxl-team', me || E.teams[0]) + '</label></div><div id="fxl-sch"></div></div></div>';
+      var ns = FX.st().nextSched;
+      h += '<div class="card"><h2>📅 Schedule</h2><div class="controls"><label>Team ' + ui.teamSelect('fxl-team', me || E.teams[0]) + '</label></div><div id="fxl-sch"></div><p class="small">' + (ns ? '📅 ' + esc(ns.season) + ' schedule drafted ' + esc(FX.ago(ns.at)) + ' (' + esc(ns.label) + '): <a href="' + esc(ns.link) + '">see it in the schedule maker</a>' + (me ? ' · ' + esc(U.teamName(me)) + ' opens with ' + ns.weeks.slice(0, 3).map(function (wk) { var g = wk.filter(function (x) { return x[0] === me || x[1] === me; })[0]; return g ? esc(U.teamAbbr(g[0] === me ? g[1] : g[0])) : '?'; }).join(', ') : '') : 'Next season: <a href="#/app-sched">draw a schedule in the schedule maker</a> (commissioner).') + '</p></div></div>';
       h += FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       standingsTable(U.qs('#fxl-st', el), false);

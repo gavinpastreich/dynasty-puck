@@ -11,7 +11,7 @@ const BASE = 'file://' + path.join(ROOT, 'index.html');
 const N = +process.argv[2] || 40;
 let seed = +process.argv[3] || 1;
 const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-const ROUTES = ['app', 'app-team', 'app-match', 'app-news', 'app-players', 'app-trades', 'app-league', 'app-season', 'app-moves', 'app-off', 'app-auction', 'app-draft', 'app-commish', 'app-rules', 'app-plan', 'app-lab'];
+const ROUTES = ['app', 'app-team', 'app-match', 'app-news', 'app-players', 'app-trades', 'app-league', 'app-season', 'app-moves', 'app-off', 'app-auction', 'app-draft', 'app-commish', 'app-cmtools', 'app-rules', 'app-plan', 'app-lab', 'app-sched'];
 // controls that leave the app, wipe the sandbox or open the file picker: skipped
 const SKIP = /reset|import|start over|wipe|sign out|delete all/i;
 

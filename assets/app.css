@@ -1231,3 +1231,31 @@ table.fxk-grid tfoot .fxk-space th { color: var(--ink); }
   table.fxk-grid .pc > .pos { display: none; }
   .tbl-wrap table.t.fxk-grid th, .tbl-wrap table.t.fxk-grid td { padding-left: 5px; padding-right: 5px; }
 }
+/* app: schedule maker */
+.fxsch { font-size: 12px; }
+.fxsch th[scope=row] { white-space: nowrap; text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
+.fxsch th.num, .fxsch td { padding: 3px 4px; text-align: center; }
+.fxsch-c { font-weight: 600; border-bottom: 2px solid var(--tc, transparent); }
+.fxsch-c.dv { outline: 1.5px solid var(--line2); outline-offset: -2px; border-radius: 4px; }
+.fxsch tr.mine th[scope=row], .fxsch tr.mine td { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.fxsch-x { background: var(--card2); }
+.fxsch-n.n0 { color: var(--faint); }
+.fxsch-n.n2 { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.fxsch-n.n3 { background: color-mix(in srgb, var(--accent) 28%, transparent); font-weight: 700; }
+.fxsch-n.n4 { background: color-mix(in srgb, var(--accent) 42%, transparent); font-weight: 700; }
+/* commissioner tools (app-cmtools) */
+.fxcm-res { margin: 6px 0 0; max-width: 560px; }
+.fxcm-res li { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; padding: 5px 2px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.fxcm-cur { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--card2); display: grid; gap: 4px; }
+.fxcm-yrs { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px 10px; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.fxcm-yrs label { display: grid; gap: 3px; }
+.fxcm-yrs input, .fxcm-bid input, .fxcm-bid select { padding: 5px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--card2); width: 100%; min-width: 0; }
+.fxcm-pre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.fxcm-bid { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fxcm-bid input { width: 80px; }
+.fxcm-bid select { width: auto; }
+.fxcm-dead { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
+.fxcm-dl li, .fxcm-log li { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.fxcm-dl .grow, .fxcm-log .grow { flex: 1 1 200px; min-width: 0; }
+.fxcm-f .fxset { align-content: start; }
+.fxcm-cur .pos { margin-left: 4px; }
