@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-11T22:00+00:00",
+"fetched": "2026-12-12T01:15+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -617,26 +617,6 @@
 "t": "The Toronto Maple Leafs Need Blue Help … What About Alexander Nikishin?",
 "u": "https://s47317.pcdn.co/the-toronto-maple-leafs-need-blue-help-what-about-alexander-nikishin/2026/11/15/",
 "w": 2
-},
-{
-"d": "2026-10-27",
-"k": [
-"contract"
-],
-"s": "NHL.com",
-"t": "Nikishin, Hurricanes end stalemate with one-year contract",
-"u": "https://www.nhl.com/news/alexander-nikishin-one-year-contract-with-carolina-hurricanes",
-"w": 2
-},
-{
-"d": "2026-10-27",
-"k": [
-"trade"
-],
-"s": "Editor in Leaf (TOR)",
-"t": "Maple Leafs may never have a better chance to trade for Alexander Nikishin",
-"u": "https://editorinleaf.com/maple-leafs-may-never-have-a-better-chance-to-trade-for-alexander-nikishin?utm_source=RSS",
-"w": 2
 }
 ],
 "n8482123": [
@@ -981,18 +961,18 @@
 {
 "d": "2026-11-16",
 "k": [],
+"s": "NHL.com",
+"t": "NHL EDGE stats behind Wallstedt’s breakout season for Wild",
+"u": "https://www.nhl.com/news/nhl-edge-stats-jesper-wallstedt-minnesota-wild-2026-27",
+"w": 2
+},
+{
+"d": "2026-11-16",
+"k": [],
 "s": "Sportsnet",
 "t": "Jets’ Scheifele leads NHL’s three stars after setting franchise scoring record",
 "u": "https://www.sportsnet.ca/nhl/article/jets-scheifele-leads-nhls-three-stars-after-setting-franchise-scoring-record/",
 "w": 1
-},
-{
-"d": "2026-11-14",
-"k": [],
-"s": "The Hockey News",
-"t": "Taking Down The Walls: How A Summer Reset Prepared Wild's Jesper Wallstedt For A Dominant Season",
-"u": "https://thehockeynews.com/news/latest-news/taking-down-the-walls-how-a-summer-reset-prepared-wilds-jesper-wallstedt-for-a-dominant-season",
-"w": 2
 }
 ],
 "n8482666": [
@@ -1736,6 +1716,14 @@
 ],
 "n8483525": [
 {
+"d": "2026-12-12",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Wild Activate Olli Maatta, Danila Yurov",
+"u": "https://www.prohockeyrumors.com/2026/12/wild-activate-olli-maatta-danila-yurov.html",
+"w": 2
+},
+{
 "d": "2026-12-08",
 "k": [],
 "s": "Daily Faceoff",
@@ -2086,14 +2074,6 @@
 "t": "Maple Leafs Prospect Roundup: Brody Pepoy popping off, Ben Danford out week-to-week",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-prospect-roundup-pepoy-popping-off-danford-out-week-to-week",
 "w": 1
-},
-{
-"d": "2026-10-27",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Easton Cowan made a devastating admission after Leafs’ loss to Flames",
-"u": "https://editorinleaf.com/easton-cowan-made-a-devastating-admission-after-leafs-loss-to-flames?utm_source=RSS",
-"w": 2
 }
 ],
 "n8484159": [
@@ -4467,14 +4447,6 @@
 "t": "Rookie Watch: Canadiens goalie Fowler named top first-year player for October",
 "u": "https://www.nhl.com/news/rookie-watch-montreal-canadiens-goalie-jacob-fowler-named-top-first-year-player-for-october",
 "w": 1
-},
-{
-"d": "2026-10-27",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Victor Eklund Earning His Keep Early On With Islanders",
-"u": "https://www.nhl.com/news/victor-eklund-earning-his-keep-early-on-with-islanders",
-"w": 2
 }
 ],
 "n8485391": [
@@ -4746,14 +4718,6 @@
 "s": "Last Word on Hockey",
 "t": "Benjamin Kindel Potential With Pittsburgh Penguins Just Keeps Rising",
 "u": "https://lastwordonsports.com/hockey/2026/12/04/benjamin-kindel-potential/",
-"w": 2
-},
-{
-"d": "2026-10-27",
-"k": [],
-"s": "NHL.com",
-"t": "Kindel practices with Penguins, wants to ‘move forward’ following health scare",
-"u": "https://www.nhl.com/news/ben-kindel-practices-with-penguins-after-health-scare",
 "w": 2
 }
 ],
@@ -5485,6 +5449,30 @@
 {
 "d": "2026-12-11",
 "k": [],
+"s": "Pro Hockey Rumors",
+"t": "Maple Leafs To Activate Gavin McKenna; Reassign Noah Chadwick, Luke Haymes",
+"u": "https://www.prohockeyrumors.com/2026/12/maple-leafs-to-activate-gavin-mckenna-reassign-noah-chadwick-luke-haymes.html",
+"w": 2
+},
+{
+"d": "2026-12-11",
+"k": [],
+"s": "Sportsnet",
+"t": "Gavin McKenna nears return as Maple Leafs seek offensive boost",
+"u": "https://www.sportsnet.ca/nhl/article/hopefully-ready-to-go-mckenna-nears-return-as-maple-leafs-seek-boost/",
+"w": 2
+},
+{
+"d": "2026-12-11",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Gavin McKenna: Taken off IR",
+"u": "https://www.rotowire.com//hockey/player/gavin-mckenna-7510",
+"w": 2
+},
+{
+"d": "2026-12-11",
+"k": [],
 "s": "The Hockey News",
 "t": "Eric Lindros Joins To Discuss World Juniors, Flyers, Maple Leafs And More: The Hockey News Big Show",
 "u": "https://thehockeynews.com/news/podcast/eric-lindros-joins-to-discuss-world-juniors-flyers-maple-leafs-and-more-the-hockey-news-big-show",
@@ -5514,34 +5502,6 @@
 "s": "Daily Faceoff",
 "t": "Leafs place Gavin McKenna on injured reserve",
 "u": "https://www.dailyfaceoff.com/news/toronto-maple-leafs-place-gavin-mckenna-injured-reserve-nhl-news-chadwick-haymes-ahl-marlies",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [
-"injury"
-],
-"s": "Editor in Leaf (TOR)",
-"t": "Maple Leafs suffer massive blow as Gavin McKenna lands on IR",
-"u": "https://editorinleaf.com/maple-leafs-suffer-massive-blow-as-gavin-mckenna-lands-on-ir?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Kirill Marchenko’s comments about Gavin McKenna should get Jim Hiller’s attention",
-"u": "https://editorinleaf.com/kirill-marchenko-s-comments-about-gavin-mckenna-should-get-jim-hiller-s-attention?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [
-"injury"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "Leafs lineup news: Nick Blankenburg paired with Dakota Mermis, Gavin McKenna on IR retroactive to December 3",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-nick-blankenburg-dakota-mermis-gavin-mckenna-ir-retroactive-december-3",
 "w": 2
 }
 ],
@@ -5931,7 +5891,7 @@
 },
 "sources": [
 {
-"n": 75,
+"n": 71,
 "name": "NHL.com stories by player",
 "note": "493 players asked",
 "ok": true,
@@ -5940,35 +5900,35 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
 {
 "n": 10,
 "name": "Dobber Prospects",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dobberprospects.com/feed/"
 },
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 8,
+"n": 0,
 "name": "The Hockey Writers",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6150,14 +6110,14 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "8 new matches",
+"note": "7 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "5 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -6171,7 +6131,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -6199,7 +6159,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6213,7 +6173,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6246,7 +6206,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 12,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
