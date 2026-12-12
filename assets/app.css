@@ -1129,3 +1129,5 @@ table.fxcmp td { vertical-align: top; }
 .t.gl tfoot td { border-top: 2px solid var(--line); }
 .t.gl td, .t.gl th { padding-left: 6px; padding-right: 6px; }
 .tbl-wrap table.t.gl td:first-child { white-space: nowrap; }
+.fxgl-l li { display: flex; gap: 10px; padding: 2px 0; }
+.fxgl-l li > span:first-child { min-width: 92px; }

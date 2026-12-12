@@ -39,6 +39,26 @@
     if (!p.G) cells.splice(p.G || !(p.D || p.fd) ? 2 : 3, 0, '<div><span class="faint">2G+A</span><b class="num">' + (2 * y[2] + y[3]) + '</b></div>');
     return '<div class="fxcats" title="This season in the league categories; green = top quarter per game at his position, faint = bottom quarter (10+ GP)">' + cells.join('') + '</div>';
   }
+  // his last five NHL games from the game-log files (data/gl/<NHL team>.js, loaded on demand by player.js)
+  function lastGames(p) {
+    var box = U.qs('[data-fxgl]'); if (!box || !DP.loadGameLog) return;
+    var team = String(p.nt || (/^[A-Z]+$/.test(p.t || '') ? p.t : '') || 'FA');
+    DP.loadGameLog(team, function (G) {
+      var rows = G && G.p && G.p[p.id];
+      if (!rows || !rows.length || !document.body.contains(box)) return;
+      var d0 = Date.parse(G.day0 + 'T12:00:00Z'), L = rows.slice(-5).reverse();
+      var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+      var line = function (r) {
+        if (p.G) return (r[5] ? '<b>W</b> · ' : '') + r[6] + ' GA on ' + r[7] + ' shots' + (r[7] ? ' (' + U.rate(1 - r[6] / r[7]) + ')' : '') + (r[8] ? ' · <b>shutout</b>' : '');
+        var bits = [r[4] + 'G ' + r[5] + 'A', r[7] + ' SOG', r[9] + ' Hit', r[10] + ' Blk'];
+        if (r[6]) bits.push(r[6] + ' PIM'); if (r[8]) bits.push(r[8] + ' STP'); if (r[11]) bits.push(r[11] + ' Tk');
+        return bits.map(function (x) { return x.replace(/ /g, '\u00a0'); }).join(' · ');
+      };
+      box.innerHTML = '<h3 class="small" style="margin:10px 0 4px">Last ' + L.length + ' games</h3><ul class="list-plain fxgl-l">' + L.map(function (r) {
+        return '<li><span class="faint nowrap">' + esc(date(r[0])) + ' ' + (r[3] ? 'vs' : '@') + ' ' + esc(r[2]) + '</span><span>' + line(r) + '</span></li>';
+      }).join('') + '</ul>';
+    });
+  }
   // role: tonight's Daily Faceoff deployment, ice time and the share of games he has played lately
   function roleLine(p) {
     var bits = [], d = p.dep || {}, I = p.ice;
@@ -74,7 +94,7 @@
       DP.statTile('Last 14 days', l14Line(p) || '–', '') +
       DP.statTile('Games', 'Wk ' + (wk.cur + 1) + ': ' + g0 + (g1 !== null && wk.lock !== wk.cur ? ' · Wk ' + (wk.lock + 1) + ': ' + g1 : ''), 'NHL games in the fantasy week') +
       DP.statTile('Value', U.fmt(p.WAR || 0, 1) + ' WAR', 'rest of season · dynasty ' + U.fmt(p.DV || 0, 1) + ' (HQ models)') + '</div>';
-    h += catStrip(p) + roleLine(p);
+    h += catStrip(p) + roleLine(p) + (p.nhl && p.ytd && DP.loadGameLog ? '<div class="fxgl small" data-fxgl="' + esc(p.id) + '"></div>' : '');
     if (DP.fillShots) h += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
     if (k.ct === 'MNR') {
       var thr = p.G ? E.RULES.gradGoalie : E.RULES.gradSkater, gy = E.gradYear ? E.gradYear(p) : null;
@@ -101,6 +121,7 @@
     h += '<div><h3 class="small">Actions</h3><div class="fxcard-acts">' + acts.join('') + '</div>' + (hist.length || real.length ? '<h3 class="small">Moves</h3><ul class="list-plain small">' + hist.concat(real).join('') + '</ul>' : '') + '</div></div></div>';
     ui.modal(h);
     if (DP.fillShots) DP.fillShots(document.getElementById('modal-bg'));
+    lastGames(p);
     var mv = U.qs('#fxc-mv'); if (mv) mv.addEventListener('change', function () {
       if (!mv.value) return;
       var full = FX.inSlot(o, mv.value).length >= (s.set.lineup[mv.value] || 1e9);
