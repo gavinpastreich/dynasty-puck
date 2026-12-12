@@ -1364,6 +1364,22 @@ looks are season totals; the goalie card does the same.
   neighbours made no difference. Shown for goalies under 50 NHL games by season's end and 25.5 or younger (the pool
   has 25 looks at 50-99 games and 27 at 25+). The comps are what led to the age term: they had older goalies far
   below the model (Dmitri Gamzin, 23.7, no NHL games: 1 of 20 made it, the model said 51%).
+- Arrival (`tools/research/goalie_eta.js`, E.G_ARRIVE / E.gArrive): the 2005-2014 goalie picks who reached 100 NHL
+  games, looked at from each Jan 1 age 19-23. With under 10 NHL games by then, their NHL games in the next six
+  seasons (scaled to 82-game seasons: 2012-13 48, 2019-20 ~70, 2020-21 56) were 16 / 32 / 52 / 65 / 77 / 85% of their
+  own peak workload (36.7 games a season at 26-29, 2005-2012 classes), much the same from every starting age (even
+  classes 17-89%, odd 13-78%); with 10-49 games 75 / 93 / 98%. Save % at 20-25 was within .004 of their own 26-29, so
+  games are the value. The old rule (arrival at Fantrax age 23.5, ramp 0.55 / 0.8 / 1 times the goalie age curve)
+  gave a 19-year-old 1.2 top-64-goalie seasons over the next six (measured 2.8) and a 23-year-old 5.4 (3.6). Now each
+  later season = odds x E.gPeak x share x 36.7 / the top-64 goalies' projected games (E.gPeakGP, 42.5 today), also in
+  the dynasty range (E.dvRange); graduation timing (E.gradYear) uses the same games (share x 36.7). ETA shown = the
+  first season at half his peak: 3 seasons out with under 10 NHL games, next season with 10+. E.PROSPECT_MODEL 12.
+- Skaters checked the same way, not changed (`tools/research/skater_eta.js`): the 496 skaters of the 2005-2014 drafts
+  who became regulars, from each age 19-23 while under 40 NHL games, grouped by where they played (junior/college,
+  Europe, AHL/NHL). Value per later season ~ max(0, a + b x pts/82 in today's scoring) x games/82 (E.ptsWar) as a
+  share of their mean at peak ages (ratio of means). The model's eta rule and ramp x age curve give discounted
+  six-season sums of 2.42 against 2.31 measured over all groups (junior 19: 1.89 / 1.88, AHL/NHL 21: 2.73 / 2.86;
+  the widest gaps, junior 20 2.50 / 2.04 and AHL/NHL 22 2.84 / 2.49, are groups where a few stars swing the ratio).
 - Checked, not changed: the value if he makes it (E.gPeak, flat). Among the picks who reached 100 games (43-63 per
   look with 15+ weighted games), the form score barely predicts NHL save % (r -0.11 / 0.15 / 0.13 one, two and three
   seasons after the draft; log draft slot -0.2) and only a little career length (r 0.14-0.38, and recent classes'
