@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-12T11:25+00:00",
+"fetched": "2026-12-12T12:35+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1143,55 +1143,6 @@
 "w": 2
 }
 ],
-"n8483441": [
-{
-"d": "2026-12-11",
-"k": [
-"call-up"
-],
-"s": "The AHL",
-"t": "Finley’s NHL debut is Islanders’ latest glimpse of their future",
-"u": "https://apnews.com/article/islanders-future-quinn-finley-5f899402c2af559afc1bd87bc2ceae52#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=finleys-nhl-debut-is-islanders-latest-glimpse-of-their-future",
-"w": 2
-},
-{
-"d": "2026-12-10",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "WATCH: Quinn Finley’s Rookie Lap",
-"u": "https://www.nhl.com/news/watch-quinn-finley-s-rookie-lap",
-"w": 2
-},
-{
-"d": "2026-12-10",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "7 Facts: Quinn Finley",
-"u": "https://www.nhl.com/news/7-facts-quinn-finley",
-"w": 2
-},
-{
-"d": "2026-12-09",
-"k": [
-"call-up"
-],
-"s": "NHL.com (team site)",
-"t": "Inside Quinn Finley’s First NHL Recall",
-"u": "https://www.nhl.com/news/inside-quinn-finley-s-first-nhl-recall",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [
-"call-up",
-"injury"
-],
-"s": "NHL.com (team site)",
-"t": "Isles Day-to-Day: Quinn Finley Recalled From Hamilton",
-"u": "https://www.nhl.com/news/isles-day-to-day-quinn-finley-recalled-from-hamilton",
-"w": 2
-}
-],
 "n8483442": [
 {
 "d": "2026-11-30",
@@ -1410,16 +1361,6 @@
 "t": "Canucks’ Lekkerimaki scores power-play goal against Flyers",
 "u": "https://www.sportsnet.ca/nhl/video/canucks-lekkerimaki-scores-power-play-goal-against-flyers/",
 "w": 2
-}
-],
-"n8483478": [
-{
-"d": "2026-11-01",
-"k": [],
-"s": "NHL.com",
-"t": "Star Wears: Wild award helmet with night vision goggles to player of game",
-"u": "https://www.nhl.com/news/star-wears-minnesota-wild-helmet-goggles",
-"w": 1
 }
 ],
 "n8483482": [
@@ -1664,18 +1605,6 @@
 "w": 1
 }
 ],
-"n8483514": [
-{
-"d": "2026-11-30",
-"k": [
-"hot"
-],
-"s": "The AHL",
-"t": "Stars’ Seminoff named AHL Player of the Week",
-"u": "https://theahl.com/news/seminoff-ahl-player-week?utm_source=rss&utm_medium=rss&utm_campaign=seminoff-ahl-player-week",
-"w": 2
-}
-],
 "n8483516": [
 {
 "d": "2026-12-02",
@@ -1810,24 +1739,6 @@
 "t": "Adam Sykora could return this month for New York Rangers",
 "u": "https://blueseatblogs.com/2026/12/07/adam-sykora-could-return-ny-rangers/",
 "w": 2
-}
-],
-"n8483679": [
-{
-"d": "2026-11-08",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Englund fitting into depth role, providing ‘sense of security’ to Detroit’s defense corps",
-"u": "https://www.nhl.com/news/englund-fitting-into-depth-role-providing-sense-of-security-to-detroit-s-defense-corps",
-"w": 1
-},
-{
-"d": "2026-10-28",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Red Wings’ veterans ‘lending helping hands’ to youngsters, and it’s making an impact early in 2026-27 season",
-"u": "https://www.nhl.com/news/red-wings-veterans-lending-helping-hands-to-youngsters-and-it-s-making-an-impact-early-in-2026-27-season",
-"w": 1
 }
 ],
 "n8483686": [
@@ -5923,9 +5834,9 @@
 },
 "sources": [
 {
-"n": 71,
+"n": 67,
 "name": "NHL.com stories by player",
-"note": "493 players asked",
+"note": "488 players asked",
 "ok": true,
 "url": "https://www.nhl.com/news"
 },
@@ -5995,22 +5906,22 @@
 {
 "n": 0,
 "name": "Broad Street Hockey (PHI)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.broadstreethockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Second City Hockey (CHI)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.secondcityhockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Habs Eyes on the Prize (MTL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.habseyesontheprize.com/rss/index.xml"
 },
 {
@@ -6023,15 +5934,15 @@
 {
 "n": 0,
 "name": "Arctic Ice Hockey (WPG)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.arcticicehockey.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Fear the Fin (SJS)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.fearthefin.com/rss/index.xml"
 },
 {
@@ -6051,15 +5962,15 @@
 {
 "n": 0,
 "name": "Defending Big D (DAL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.defendingbigd.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Winging It in Motown (DET)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.wingingitinmotown.com/rss/index.xml"
 },
 {
@@ -6086,50 +5997,50 @@
 {
 "n": 0,
 "name": "Raw Charge (TBL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.rawcharge.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Litter Box Cats (FLA)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.litterboxcats.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Die by the Blade (BUF)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.diebytheblade.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "On the Forecheck (NSH)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.ontheforecheck.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Knights on Ice (VGK)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.knightsonice.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "Davy Jones Locker Room (SEA)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.davyjoneslockerroom.com/rss/index.xml"
 },
 {
 "n": 0,
 "name": "The Cannon (CBJ)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.jacketscannon.com/rss/index.xml"
 },
 {
@@ -6273,5 +6184,5 @@
 "url": "https://recruitscouting.com/feed/"
 }
 ],
-"tracked": 644
+"tracked": 639
 }
