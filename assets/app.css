@@ -1273,7 +1273,7 @@ table.fxk-grid tfoot .fxk-space th { color: var(--ink); }
 /* fantasy app usability (phone audit 2026-12-12): a solid "moving" banner, messages at the top of the screen (clear of
    the bottom bar and the auction buttons), and 40px tap targets on phones */
 .fxselbar { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border: 1px solid var(--accent); box-shadow: var(--shadow); }
-.fxtoast { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 130; display: none; align-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 10px; background: var(--card2); border: 1px solid var(--accent); box-shadow: var(--shadow); font-size: .9rem; line-height: 1.35; }
+.fxtoast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 130; display: none; align-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 10px; background: var(--card2); border: 1px solid var(--accent); box-shadow: var(--shadow); font-size: .9rem; line-height: 1.35; }
 .fxtoast > button { flex: none; }
 .fxlockln { margin: 8px 0; }
 .fxmenu { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 18px; }
@@ -1288,9 +1288,25 @@ table.fxk-grid tfoot .fxk-space th { color: var(--ink); }
   body.fxapp main .btn.sm { padding: 6px 10px; }
   body.fxapp .tabs > button { min-height: 40px; }
   table.fxros .fxc-l14, table.fxros .fxc-k, table.t .fxc-ph { display: none; }
-  .fxtoast { top: 56px; }
+  .fxtoast { top: 56px; bottom: auto; }
   /* the header search grows to the full width while you type (it is a sliver next to the logo otherwise) */
   .search:focus-within { position: absolute; left: 8px; right: 8px; z-index: 45; }
   .search:focus-within input { width: 100%; max-width: none; }
   .search:focus-within .results { left: 0; right: 0; width: auto; max-width: none; }
+}
+/* commissioner trade review: the trade text takes the row, the buttons wrap under it on narrow screens */
+.list-plain.fxrv li { flex-wrap: wrap; }
+.list-plain.fxrv li > .small:first-child { flex: 1 1 260px; min-width: 0; }
+.fxrv-act { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
+.fxtr-line { margin-top: 4px; }
+/* the app's roster: the playing-time % reads as its own tag, not part of the games number ("4" + "39%" looked like 439%) */
+table.fxros .avtag { display: inline-block; margin-left: 5px; padding: 0 4px; border: 1px solid currentColor; border-radius: 6px; line-height: 1.3; }
+/* the app's team page on a phone: the four tiles become one compact block (numbers only; the details are on wider
+   screens and in the tiles' pages), so the lineup starts higher */
+@media (max-width: 640px) {
+  .fxtstats { grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .fxtstats .stat { padding: 7px 10px; }
+  .fxtstats .stat .v { font-size: 1.1rem; }
+  .fxtstats .stat .d { display: none; }
+  body.fxapp .fxlockln { font-size: .8rem; margin: 4px 0 8px; }
 }

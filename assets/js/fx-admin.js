@@ -10,7 +10,7 @@
   function voteHtml(t) {
     var v = FX.tradeVotes(t);
     return '<span class="small fxvote" title="AI managers veto when the HQ model has one side ahead by more than about 30% of the value changing hands (model gap here: ' + Math.round(v.lop * 100) + '%)">🗳️ ' + v.veto.length + ' of ' + v.voters.length + ' to veto' + (v.veto.length ? ' <span class="faint">(' + v.veto.map(function (x) { return esc(U.teamAbbr(x)); }).join(', ') + ')</span>' : '') + '</span>' +
-      '<button class="btn sm ' + (v.pass ? 'primary' : '') + '" type="button" data-' + (v.pass ? 'ok' : 'veto') + '="' + t.id + '">Close the vote: ' + (v.pass ? 'it passes' : 'vetoed') + '</button>';
+      '<button class="btn sm ' + (v.pass ? 'primary' : '') + '" type="button" data-' + (v.pass ? 'ok' : 'veto') + '="' + t.id + '"' + (v.pass ? '' : ' data-vote="' + v.veto.length + ' of ' + v.voters.length + '"') + '>Close the vote: ' + (v.pass ? 'it passes' : 'vetoed') + '</button>';
   }
   DP.pages['app-commish'] = {
     title: 'Commissioner · app prototype',
@@ -19,9 +19,9 @@
       var h = FX.head('🧑‍⚖️ Commissioner', 'League settings, trade review, waivers and a health check of every roster. In a real version only the commissioner sees this page and every change is logged for the league.');
       h += '<p class="small"><a href="#/app-lab">🧪 Rules lab</a>: this season\'s real results under other categories, formats or playoff sizes, before a rule change goes to a vote. · <a href="#/app-sched">📅 Schedule maker</a>: draw next season\'s head-to-head schedule and check it. · <a href="#/app-cmtools">🛠️ Commissioner tools</a>: put a player on any team, change a contract, add or waive a penalty, move a pick, or reverse a manager\'s add, drop, claim or trade (logged, with undo).</p>';
       var review = s.trades.filter(function (t) { return t.status === 'review'; });
-      h += '<div class="grid g2"><div class="card"><h2>Trades waiting for review</h2>' + (review.length ? '<ul class="list-plain">' + review.map(function (t) {
+      h += '<div class="grid g2"><div class="card"><h2>Trades waiting for review</h2>' + (review.length ? '<ul class="list-plain fxrv">' + review.map(function (t) {
         var lb = function (ks) { return ks.map(function (k) { if (k.indexOf('p:') === 0) { var p = E.byId[k.slice(2)]; return p ? esc(p.n) : '?'; } var pk = E.pickByKey(k.slice(2)); return pk ? esc(FX.pickName(pk)) : '?'; }).join(', '); };
-        return '<li><span class="small">' + U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get) + '</span><span class="grow"></span>' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</li>';
+        return '<li><span class="small">' + U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get) + FX.tradeLine(t) + '</span><span class="grow"></span><span class="fxrv-act">' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</span></li>';
       }).join('') + '</ul>' : '<p class="small muted">Nothing to review.</p>') + '</div>';
       h += '<div class="card"><h2>Waivers</h2><p class="small">' + s.claims.length + ' claim' + (s.claims.length === 1 ? '' : 's') + ' pending. Priority: ' + FX.priority().map(function (t) { return esc(U.teamAbbr(t)); }).join(' › ') + ' (' + (set.waivers === 'rolling' ? 'rolling: a winning claim sends the team to the back' : 'reverse standings, reset weekly') + ').</p><button class="btn" type="button" id="cm-wv">Process waivers now</button></div></div>';
       // settings
@@ -66,17 +66,44 @@
         var t = b.dataset.ok ? b.dataset.ok : b.dataset.veto; if (!t) return;
         var tr = s.trades.filter(function (x) { return x.id === t; })[0]; if (!tr) return;
         var nm = U.teamAbbr(tr.from) + '–' + U.teamAbbr(tr.to);
-        if (b.dataset.ok) { var er = FX.execTrade(tr); FX.toast(er ? 'Could not go through: ' + er : 'Approved: the ' + nm + ' trade is done and posted for the league', er ? null : 'See it', function () { DP.go('app-moves', null, { k: 'trade' }); }, 6000); } else { tr.status = 'vetoed'; FX.post('', 'The commissioner vetoed a trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + '.', 1); FX.save(); FX.toast('Vetoed: the ' + nm + ' trade is off and both teams were told'); }
+        if (b.dataset.ok) { var er = FX.execTrade(tr); FX.toast(er ? 'Could not go through: ' + er : 'Approved: the ' + nm + ' trade is done and posted for the league', er ? null : 'See it', function () { DP.go('app-moves', null, { k: 'trade' }); }, 6000); } else {
+          // a veto ends a deal two teams agreed to: confirm, with a reason the league sees (a closed vote gives its own)
+          var veto = function (why) {
+            if (tr.status !== 'review') { FX.toast('That trade is no longer under review'); FX.rerender(); return; }
+            tr.status = 'vetoed'; tr.vetoWhy = why;
+            FX.log('trade', [tr.from, tr.to], (b.dataset.vote ? 'The league vetoed' : 'The commissioner vetoed') + ' the ' + nm + ' trade (' + FX.tradeSummary(tr) + '). Reason: ' + why, {});
+            FX.post('', (b.dataset.vote ? '🗳️ The league vetoed' : '🛠️ The commissioner vetoed') + ' a trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + '. Reason: ' + why, 1);
+            FX.save(); FX.toast('Vetoed: the ' + nm + ' trade is off and both teams were told'); FX.rerender();
+          };
+          if (b.dataset.vote) veto('league vote, ' + b.dataset.vote + ' teams to veto');
+          else FX.askReason('Veto this trade?', '<p>' + esc(FX.tradeSummary(tr)) + '</p><p class="small muted">The trade is called off: its players and picks stay where they are, and other offers can include them again. Both teams and the league see your reason.</p>', 'Veto it', veto, 'e.g. one side gets far too little, collusion');
+          return;
+        }
         FX.rerender();
       });
       on('#cm-wv', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through', null, null, 6000); FX.rerender(); });
+      // settings changes: each one listed, a reason asked, logged for the league and undoable from the commissioner log
+      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline' };
+      var flat = function (o) { var f = {}; Object.keys(LBL).forEach(function (k) { f[k] = k === 'lineup.BN' ? (o.lineup || {}).BN : o[k]; }); return f; };
+      var applySet = function (next, what) {
+        var a = flat(s.set), b = flat(next), ch = Object.keys(LBL).filter(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); });
+        if (!ch.length) { FX.toast('No settings changed'); return; }
+        var list = ch.map(function (k) { return LBL[k] + ' ' + a[k] + ' → ' + b[k]; }).join('; ');
+        FX.askReason(what, '<p class="small">' + esc(list) + '</p><p class="small muted">Posted for the league with your reason; you can undo it from the commissioner log.</p>', 'Save', function (why) {
+          var before = JSON.parse(JSON.stringify(s.set));
+          s.set = next;
+          if (FX.cmRecord) FX.cmRecord([], 'changed the settings (' + list + ')', why, { type: 'set', before: before, after: JSON.parse(JSON.stringify(next)) });
+          else { FX.post('', 'The commissioner updated the league settings: ' + list + '. Reason: ' + why, 1); FX.save(); }
+          FX.toast('Settings saved and posted for the league'); DP.render();
+        });
+      };
       on('#cm-save', function () {
-        var v = function (id) { return U.qs('#' + id, el).value; };
-        set.rosterMax = +v('cm-ros'); set.lineup.BN = +v('cm-bn'); set.waivers = v('cm-wvt'); set.waiverHours = +v('cm-wvh'); set.tradeReview = v('cm-tr'); set.reviewHours = +v('cm-trh');
-        set.faSalary = +v('cm-fa'); set.lots = Math.max(1, +v('cm-lots')); set.clock = Math.max(5, +v('cm-clock')); set.bidStep = Math.max(0.05, +v('cm-step')); set.aiPace = +v('cm-pace'); set.pickClock = Math.max(5, +v('cm-pick')); set.deadline = v('cm-dl') !== 'off';
-        FX.post('', 'The commissioner updated the league settings.', 1); FX.save(); U.toast('Settings saved'); DP.render();
+        var v = function (id) { return U.qs('#' + id, el).value; }, n = JSON.parse(JSON.stringify(set));
+        n.rosterMax = +v('cm-ros'); n.lineup.BN = +v('cm-bn'); n.waivers = v('cm-wvt'); n.waiverHours = +v('cm-wvh'); n.tradeReview = v('cm-tr'); n.reviewHours = +v('cm-trh');
+        n.faSalary = +v('cm-fa'); n.lots = Math.max(1, +v('cm-lots')); n.clock = Math.max(5, +v('cm-clock')); n.bidStep = Math.max(0.05, +v('cm-step')); n.aiPace = +v('cm-pace'); n.pickClock = Math.max(5, +v('cm-pick')); n.deadline = v('cm-dl') !== 'off';
+        applySet(n, 'Save these settings?');
       });
-      on('#cm-def', function () { s.set = FX.defaults(); FX.save(); DP.render(); });
+      on('#cm-def', function () { applySet(FX.defaults(), 'Back to the default settings?'); });
       on('#cm-sync', function () { if (confirm('Re-sync rosters, slots and contracts with the real league? Sandbox moves and trades are cleared; settings, the board and offseason work stay.')) { FX.resync(); DP.render(); } });
       on('#cm-exp', function () { U.download('dynasty-puck-app-sandbox.json', JSON.stringify(s), 'application/json'); });
       on('#cm-reset', function () { if (confirm('Start the sandbox over from the real league? Everything here is cleared.')) { FX.reset(); DP.render(); } });
@@ -196,7 +223,9 @@
         ['auction', '🔨 The auction', [
           'Every offseason, unrestricted free agents and released players go to a slow auction. Teams bid against their cap space for next season.',
           'The winning bid sets the contract length' + (curBands ? ' (' + bandSets[bandSets.length - 1] + ' bands, ' + U.m(curBands.cap, 1) + ' cap)' : '') + ':' + (curBands ? '<div class="tbl-wrap" style="margin-top:6px"><table class="t"><thead><tr><th>Winning bid</th><th class="num">Years</th></tr></thead><tbody>' + curBands.bands.map(function (b) { return '<tr><td>' + band(b) + '</td><td class="num">' + b[2] + '</td></tr>'; }).join('') + '</tbody></table></div>' : ''),
-          'Bid step ' + U.m(set.bidStep, 2) + '.' + app
+          'Bid step ' + U.m(set.bidStep, 2) + '.' + app,
+          'Max bid: the most a team can bid on a player is its cap space left minus the minimum salary (' + U.m(R.minSalary, 1) + ') for every other open roster spot it still has to fill, so it can always fill its roster.' + app,
+          'Auto-bid max: a team can set the most it will pay for a player in advance; the room then bids for it one step at a time, up to that amount, only when someone outbids it.' + app
         ]],
         ['draft', '🎯 The prospect draft', [
           (DP.league.rounds || set.draftRounds) + ' rounds of the minor-league (prospect) draft each offseason, in reverse order of the standings: the worst record picks first, the champion last. Picks can be traded' + ((DP.league.pickYears || []).length ? ' (' + DP.league.pickYears.join(', ') + ' picks are tracked)' : '') + '.',
@@ -218,11 +247,20 @@
       h += '<p class="small faint" style="margin-top:10px">Source: the league\'s settings file and the commissioner\'s notes in it (dates in brackets). Methods behind every projection: <a href="#/rules">HQ How it works</a>.</p>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
       // search: hide the rules (and sections) that don't mention it; a section's title matching keeps all of it
+      // words match at the start of a word ("IR" finds IR, not "first"); every word has to be there; a few common
+      // words also find the rulebook's own wording ("term" finds the contract length)
+      var SYN = { term: ['term', 'length', 'years'], terms: ['term', 'length', 'years'], length: ['length', 'term'], ir: ['ir', 'injured reserve'], max: ['max', 'most'], maximum: ['max', 'most'], minors: ['minors', 'minor-league', 'mnr'], minor: ['minor', 'mnr'], htd: ['hometown'], salary: ['salary', 'cap'], dead: ['dead cap', 'dead'], waiver: ['waiver'], waivers: ['waiver'], keeper: ['contract', 'keep'], playoff: ['playoff'], playoffs: ['playoff'] };
+      var reEsc = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+      var matcher = function (v) {
+        var words = v.split(/\s+/).filter(Boolean);
+        var res = words.map(function (w) { return new RegExp('(^|[^a-z0-9])(' + (SYN[w] || [w]).map(reEsc).join('|') + ')', 'i'); });
+        return function (txt) { return res.every(function (r) { return r.test(txt); }); };
+      };
       var filter = function (v) {
-        v = (v || '').trim().toLowerCase(); var any = false;
+        v = (v || '').trim().toLowerCase(); var any = false, m = matcher(v);
         U.qsa('.rb-sec', el).forEach(function (c) {
-          var head = c.querySelector('h2').textContent.toLowerCase().indexOf(v) >= 0, n = 0;
-          U.qsa('li', c).forEach(function (li) { var on = !v || head || li.textContent.toLowerCase().indexOf(v) >= 0; li.hidden = !on; n += on; });
+          var head = !!v && m(c.querySelector('h2').textContent), n = 0;
+          U.qsa('li', c).forEach(function (li) { var on = !v || head || m(li.textContent); li.hidden = !on; n += on; });
           c.hidden = !n; any = any || n > 0;
         });
         U.qs('#rb-none', el).hidden = any;

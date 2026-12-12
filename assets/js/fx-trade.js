@@ -19,6 +19,17 @@
   FX.pickName = function (pk) { return pk.year + ' ' + (ORD[pk.round] || 'round ' + pk.round) + (ORD[pk.round] ? '-round' : '') + ' pick (' + U.teamAbbr(pk.orig) + '\'s)'; };
   function label(key) { var a = asset(key); if (!a) return '?'; return a.kind === 'player' ? a.p.n : FX.pickName(a.pk); }
   FX.assetLabel = label;
+  // "SPG gives A, B · ROO gives C" (plain text)
+  // one line for an open offer or a deal in review: what the HQ model has each side gaining, and the time left in review
+  FX.tradeLine = function (tr) {
+    var v = {}; try { v = DP.E.tradeValue(moves(tr)) || {}; } catch (e) { v = {}; }
+    var side = function (t) { return U.teamAbbr(t) + ' ' + ui.delta((v[t] || { net: 0 }).net, 1); };
+    var gap = Math.abs((v[tr.from] || { net: 0 }).net - (v[tr.to] || { net: 0 }).net);
+    var fair = gap < 1 ? 'about even' : gap < 3 ? 'leans one way' : 'one-sided';
+    var left = tr.status === 'review' && tr.reviewUntil ? ' · review ends in ' + FX.until(new Date(tr.reviewUntil)) : '';
+    return '<div class="small fxtr-line" title="Dynasty value each team gains (HQ model, net of salary)">Dynasty value (HQ): ' + side(tr.from) + ' · ' + side(tr.to) + ' · ' + fair + left + '</div>';
+  };
+  FX.tradeSummary = function (tr) { return U.teamAbbr(tr.from) + ' gives ' + (tr.give || []).map(label).join(', ') + ' · ' + U.teamAbbr(tr.to) + ' gives ' + (tr.get || []).map(label).join(', '); };
   function moves(tr) {
     var out = [];
     tr.give.forEach(function (k) { var a = asset(k); if (a) out.push({ from: tr.from, to: tr.to, asset: a }); });
@@ -67,8 +78,8 @@
     if (blk) return { a: 'decline', why: 'It can\'t go through: ' + blk + '.' };
     // the AI won't take on a roster it can't fit into a lineup (too many at one position for the bench)
     if (ev.aft[t].over > FX.lineupOver(t)) return { a: 'decline', why: 'We couldn\'t fit everyone into a lineup after that: more players at one position than its slots and our bench can hold. Keep the positions even.' };
-    if (u > 0.05 && mkt > -1.5) return { a: 'accept', why: 'Works for us.', u: u };
-    if (u > -0.6) {
+    if (u > 0.05 && mkt > -1.5) return { a: 'accept', why: 'Works for us.', u: u, m: mkt };
+    if (u > -1.2) {
       // ask for the smallest extra asset that makes it work for us
       var mine = FX.roster(tr.from).filter(function (p) { return tr.give.indexOf('p:' + p.id) < 0 && FX.slot(p) !== 'IR'; }).map(function (p) { return 'p:' + p.id; })
         .concat(FX.picksOf(tr.from).map(function (pk) { return 'k:' + E.pickKey(pk); }).filter(function (k) { return tr.give.indexOf(k) < 0; }));
@@ -79,9 +90,18 @@
         if (v <= 0 || v < -u * 0.5) return;
         if (!best || v < best.v) best = { k: k, v: v };
       });
-      if (best && best.v < Math.max(2, -u * 3 + 1) && !FX.tradeBlock({ from: tr.from, to: tr.to, give: tr.give.concat([best.k]), get: tr.get })) return { a: 'counter', add: best.k, why: 'Close. Add ' + label(best.k) + ' and we have a deal.', u: u };
+      if (best && best.v < Math.max(2, -u * 3 + 1) && !FX.tradeBlock({ from: tr.from, to: tr.to, give: tr.give.concat([best.k]), get: tr.get })) return { a: 'counter', add: best.k, why: 'Close. Add ' + label(best.k) + ' and we have a deal.', u: u, m: mkt };
     }
-    return { a: 'decline', why: u < -2 ? 'Not even close for us.' : 'Not enough for us right now.', u: u };
+    // say which test failed: what the deal does for the team now (use value) or what it gives up long term (dynasty value)
+    var why = u > 0.05 ? 'It helps us now, but we\'d give up ' + U.fmt(-mkt, 1) + ' in dynasty value: too much for the long run.'
+      : u < -2 ? 'Not even close for us: it doesn\'t fit our team (' + U.fmt(u, 1) + ' for our window, cap and roster).' : 'Not enough for us right now (' + U.fmt(u, 1) + ' for our window, cap and roster).';
+    return { a: 'decline', why: why, u: u, m: mkt };
+  }
+  // the AI's rule, in words, for the builder's "read" line
+  function readWhy(ai) {
+    var u = ai.u, m = ai.m;
+    if (u === undefined) return '';
+    return ' <span class="faint">Value to them ' + U.sgn(u, 1) + ' (their window, cap and roster), dynasty value ' + U.sgn(m, 1) + '. AI managers say yes when the first is above 0 and they give up no more than 1.5 in dynasty value; a little short, they ask for one more piece.</span>';
   }
   // what in a trade is no longer where the offer found it (a player dropped or traded since, a pick moved): '' if none
   FX.tradeStale = function (tr) {
@@ -160,7 +180,7 @@
     expireClashes(tr);
     rev.ps.forEach(function (x) { x.a = FX.pState(x.id); }); rev.pk.forEach(function (x) { x.a = s.pk[x.key]; });
     var txt = U.teamName(tr.from) + ' trade ' + tr.give.map(label).join(', ') + ' to ' + U.teamName(tr.to) + ' for ' + tr.get.map(label).join(', ');
-    FX.log('trade', [tr.from, tr.to], txt, { rev: rev });
+    FX.log('trade', [tr.from, tr.to], txt, { rev: rev, tid: tr.id });
     FX.post('', '🔁 Trade: ' + txt + '.', 1);
     FX.save();
     return '';
@@ -241,9 +261,16 @@
   }
   function build(box, me) {
     var E = DP.E, w = draft.with;
+    // drop ticks that no longer fit: a player or pick that changed hands, or one already promised in an accepted deal
+    // (e.g. after a counter to this offer was accepted under Offers)
+    var held = {}; FX.st().trades.forEach(function (x) { if (x.status === 'review') x.give.concat(x.get).forEach(function (k) { held[k] = 1; }); });
+    var has = function (t) { var o = {}; FX.roster(t).forEach(function (p) { o['p:' + p.id] = 1; }); FX.picksOf(t).forEach(function (x) { o['k:' + E.pickKey(x)] = 1; }); return o; };
+    var hm = has(me), hw = has(w), pruned = 0;
+    Object.keys(draft.give).forEach(function (k) { if (!hm[k] || held[k]) { delete draft.give[k]; pruned++; } });
+    Object.keys(draft.get).forEach(function (k) { if (!hw[k] || held[k]) { delete draft.get[k]; pruned++; } });
     var h = '<div class="controls"><label>Trade with ' + '<select id="fxtr-with" aria-label="Trade partner">' + E.teams.filter(function (t) { return t !== me; }).map(function (t) { return '<option value="' + esc(t) + '"' + (t === w ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><span class="small muted">Numbers = dynasty value (HQ model); picks valued on the league\'s own draft curve.</span></div>';
     h += '<div class="grid g3 fxtrg"><div class="card"><h3>You give · ' + esc(U.teamName(me)) + '</h3>' + side(me, draft.give, 'give') + '</div><div class="card fxtrev"><h3>The deal</h3><div id="fxtr-ev"></div></div><div class="card"><h3>You get · ' + esc(U.teamName(w)) + '</h3>' + side(w, draft.get, 'get') + '</div></div>';
-    box.innerHTML = h;
+    box.innerHTML = (pruned ? '<p class="small muted" role="status">' + pruned + ' item' + (pruned > 1 ? 's' : '') + ' unticked: already in an accepted deal or no longer on that roster.</p>' : '') + h;
     U.qs('#fxtr-with', box).addEventListener('change', function (e) { draft = { with: e.target.value, give: {}, get: {} }; DP.go('app-trades', null, { with: e.target.value }); });
     U.qsa('input[data-k]', box).forEach(function (c) {
       c.addEventListener('change', function () { var o = c.dataset.side === 'give' ? draft.give : draft.get; if (c.checked) o[c.dataset.k] = 1; else delete o[c.dataset.k]; c.closest('label').classList.toggle('on', c.checked); evalBox(box, me); });
@@ -266,7 +293,7 @@
           '<li><span>Roster</span><span class="grow"></span><span class="' + (a[t].n > set.rosterMax ? 'warn' : '') + '">' + a[t].n + ' / ' + set.rosterMax + '</span></li></ul></div>';
       };
       var ai = aiAnswer(tr), odds = ai.a === 'accept' ? 'Likely yes' : ai.a === 'counter' ? 'Close: expect a counter' : 'Likely no';
-      ev.innerHTML = team(me) + team(draft.with) + '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read:</b> ' + odds + '</p>' +
+      ev.innerHTML = team(me) + team(draft.with) + '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read:</b> ' + odds + (ai.a === 'decline' && ai.why ? ': ' + esc(ai.why) : '') + readWhy(ai) + '</p>' +
         (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(E.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>'
           : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small">This trade can\'t go through: ' + esc(blk) + '.</div>' : '<button class="btn primary" type="button" id="fxtr-send">Send offer</button>'; })());
       var sb = U.qs('#fxtr-send', ev); if (sb) sb.addEventListener('click', function () {
@@ -288,13 +315,13 @@
     }, 30);
   }
   function tradeCard(tr, me) {
-    var E = DP.E, st = { pending: ['info', 'Waiting for an answer'], countered: ['warn', 'Countered'], declined: ['bad', 'Declined'], review: ['warn', 'Accepted · ' + (FX.st().set.tradeReview === 'vote' ? 'league vote' : 'commissioner review')], done: ['good', 'Completed'], withdrawn: ['', 'Withdrawn'], vetoed: ['bad', 'Vetoed'], failed: ['bad', 'Could not go through'], expired: ['', 'Closed: in another deal'], reversed: ['bad', 'Reversed by the commissioner'] }[tr.status] || ['', tr.status];
+    var E = DP.E, st = { pending: ['info', tr.to === me ? 'Waiting for your answer' : 'Waiting for ' + U.teamAbbr(tr.to) + '\'s answer'], countered: ['warn', 'Countered'], declined: ['bad', 'Declined'], review: ['warn', 'Accepted · ' + (FX.st().set.tradeReview === 'vote' ? 'league vote' : 'commissioner review')], done: ['good', 'Completed'], withdrawn: ['', 'Withdrawn'], vetoed: ['bad', 'Vetoed'], failed: ['bad', 'Could not go through'], expired: ['', 'Closed: in another deal'], reversed: ['bad', 'Reversed by the commissioner'] }[tr.status] || ['', tr.status];
     var list = function (ks) { return ks.map(function (k) { var a = asset(k); return a && a.kind === 'player' ? ui.pos(a.p) + ' ' + ui.plink(a.p) + ' <span class="faint">' + esc(FX.k(a.p).ct) + ' ' + (FX.k(a.p).ct === 'MNR' ? '$0' : U.m(FX.sal(a.p), 1)) + '</span>' : '🎟️ ' + esc(label(k)); }).join('<br>'); };
     var acts = '';
     if (tr.status === 'pending' && tr.to === me) acts = '<button class="btn sm primary" type="button" data-acc="' + tr.id + '">Review &amp; accept</button> <button class="btn sm" type="button" data-dec="' + tr.id + '">Decline</button> <a class="btn sm ghost" href="' + U.hash('app-trades', null, { with: tr.from }) + '">Make a counter</a>';
     if ((tr.status === 'pending' || tr.status === 'review') && (tr.from === me || (tr.status === 'review' && tr.to === me))) acts += ' <button class="btn sm" type="button" data-wd="' + tr.id + '">' + (tr.status === 'review' ? 'Back out' : 'Withdraw') + '</button>';
-    return '<div class="card fxtrc"><div class="small muted">' + esc(FX.ago(tr.d)) + ' · <span class="badge ' + st[0] + '">' + st[1] + '</span>' + (tr.note ? ' · ' + esc(tr.note) : tr.reply && tr.status !== 'done' ? ' · “' + esc(tr.reply) + '”' : '') + '</div>' +
-      '<div class="grid g2"><div><b>' + U.teamBadge(tr.from, 'sm') + ' ' + esc(U.teamName(tr.from)) + ' gives</b><div class="small">' + list(tr.give) + '</div></div><div><b>' + U.teamBadge(tr.to, 'sm') + ' ' + esc(U.teamName(tr.to)) + ' gives</b><div class="small">' + list(tr.get) + '</div></div></div>' + (acts ? '<div class="controls" style="margin:8px 0 0">' + acts + '</div>' : '') + '</div>';
+    return '<div class="card fxtrc"><div class="small muted">' + esc(FX.ago(tr.d)) + ' · <span class="badge ' + st[0] + '">' + st[1] + '</span>' + (tr.note && tr.status === 'pending' ? ' · ' + esc(tr.note) : tr.reply && tr.status !== 'done' ? ' · “' + esc(tr.reply) + '”' : '') + '</div>' +
+      '<div class="grid g2"><div><b>' + U.teamBadge(tr.from, 'sm') + ' ' + esc(U.teamName(tr.from)) + ' gives</b><div class="small">' + list(tr.give) + '</div></div><div><b>' + U.teamBadge(tr.to, 'sm') + ' ' + esc(U.teamName(tr.to)) + ' gives</b><div class="small">' + list(tr.get) + '</div></div></div>' + (tr.status === 'pending' || tr.status === 'review' ? FX.tradeLine(tr) : '') + (acts ? '<div class="controls" style="margin:8px 0 0">' + acts + '</div>' : '') + '</div>';
   }
   function wireCards(box, me) {
     var s = FX.st(), find = function (id) { return s.trades.filter(function (x) { return x.id === id; })[0]; };
@@ -328,6 +355,7 @@
     U.qs('#fxacc-go', body).addEventListener('click', function () {
       ui.closeModal();
       var r2 = FX.acceptTrade(tr);
+      if (!r2.err && draft.with && (draft.with === tr.from || draft.with === tr.to)) draft = { with: draft.with, give: {}, get: {} };
       FX.toast(r2.err ? 'Can\'t accept: ' + r2.err : (r2.review ? 'Accepted: waiting on ' + (set.tradeReview === 'vote' ? 'the league vote' : 'commissioner review') : 'Trade completed') + (r2.expired ? ' · ' + r2.expired + ' other offer' + (r2.expired > 1 ? 's' : '') + ' closed' : ''), null, null, 5000);
       FX.rerender();
     });
@@ -349,6 +377,9 @@
     U.qsa('[data-shop]', box).forEach(function (b) {
       b.addEventListener('click', function () {
         var p = E.byId[b.dataset.shop], ob = U.qs('#fxtr-offers', box);
+        var held = FX.tradeHeld({ id: null, give: ['p:' + p.id], get: [] });
+        if (held) { ob.innerHTML = '<p class="small">' + esc(p.n) + ' is already in an accepted deal waiting for review, so no team will bid on him. Back out of that deal under <a href="' + U.hash('app-trades', null, { tab: 'inbox' }) + '">Offers</a> to shop him.</p>'; FX.toast(p.n + ' is in a deal under review'); return; }
+        if (FX.tradesClosed()) { ob.innerHTML = '<p class="small">Trades are closed (the trade deadline has passed) until the offseason.</p>'; return; }
         ob.innerHTML = '<p class="muted small">Asking around for ' + esc(p.n) + '…</p>';
         setTimeout(function () {
           var offers = FX.offersFor(me, p);

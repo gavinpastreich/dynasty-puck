@@ -172,9 +172,39 @@
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less ▴' : 'More about this page ▾'; b.setAttribute('aria-expanded', open); });
     sub.parentNode.insertBefore(b, sub.nextSibling);
   }
+  // keyboard focus across a redraw: a page that redraws after a button press (a lineup move, a draft pick) would drop
+  // focus to <body>, and a keyboard user would have to tab back from the top. Remember the focused control by its id or
+  // data-* attribute, redraw, then focus the same control again, or failing that another control naming the same
+  // player (data-swap="X" becomes data-sel="X"), or a control with the same text
+  function focusMark(root) {
+    var a = document.activeElement;
+    if (!a || a === document.body || !root || !root.contains(a)) return null;
+    var m = { id: a.id, tag: a.tagName, txt: (a.textContent || '').trim().slice(0, 60), attrs: [] };
+    for (var i = 0; i < a.attributes.length; i++) { var at = a.attributes[i]; if (/^data-/.test(at.name) && at.value && at.value.length < 120) m.attrs.push([at.name, at.value]); }
+    return m;
+  }
+  function focusBack(m, root) {
+    if (!m || !root) return;
+    var mb = U.qs('#modal-bg'); if (mb && mb.classList.contains('open')) return;   // a dialog opened: it takes the focus
+    var a = document.activeElement; if (a && a !== document.body && root.contains(a)) return; // the page already put focus somewhere
+    var cand = m.id ? document.getElementById(m.id) : null, css = window.CSS && CSS.escape ? CSS.escape : function (x) { return String(x).replace(/["\\]/g, '\\$&'); };
+    for (var i = 0; !cand && i < m.attrs.length; i++) cand = root.querySelector('[' + m.attrs[i][0] + '="' + css(m.attrs[i][1]) + '"]');
+    if (!cand && m.attrs.length) {
+      var vals = m.attrs.map(function (x) { return x[1]; });
+      cand = U.qsa('button, a[href], input, select', root).filter(function (b) { for (var j = 0; j < b.attributes.length; j++) if (/^data-/.test(b.attributes[j].name) && vals.indexOf(b.attributes[j].value) >= 0) return true; return false; })[0] || null;
+    }
+    if (!cand && m.txt) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
+    if (cand && !cand.disabled && cand.offsetParent !== null) { try { cand.focus({ preventScroll: true }); } catch (e) { cand.focus(); } }
+  }
+  DP.keepFocus = function (root, fn) { var m = focusMark(root); fn(); focusBack(m, root); };
   function render() {
-    var h = U.parseHash(), page = DP.pages[h.route] || DP.pages.home;
-    var route = DP.pages[h.route] ? h.route : 'home';
+    var h = U.parseHash(), missing = DP.pages[h.route] ? null : h.route;
+    // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
+    // inside the fantasy app (app-…) its own home
+    var fallback = missing && /^app(-|$)/.test(missing) && DP.pages.app ? 'app' : 'home';
+    var page = DP.pages[h.route] || DP.pages[fallback];
+    var route = DP.pages[h.route] ? h.route : fallback;
+    var fm = current === route ? focusMark(U.qs('#main')) : null;
     var navCur = route === 'player' ? 'players' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur;
     famTabs(route);
@@ -197,6 +227,8 @@
     if (current !== route) window.scrollTo(0, 0);
     current = route;
     clampIntro(main);
+    if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
+    if (fm) focusBack(fm, main);
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
   }
   DP.render = render;

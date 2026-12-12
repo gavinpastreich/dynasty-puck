@@ -27,6 +27,9 @@
       return null;
     }).filter(Boolean);
   }
+  FX.decisionsOf = decisionsOf;
+  // before the trade deadline the hometown team is only who would hold it if nothing changes
+  FX.htdWord = function () { var dl = DP.E.RULES.tradeDeadline ? new Date(DP.E.RULES.tradeDeadline) : null; return dl && !isNaN(dl) && Date.now() < dl.getTime() ? 'you\'re on track for the hometown discount (if he\'s still yours after the ' + dl.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' deadline)' : 'you hold the hometown discount'; };
   // a decision's 2027-28 cost: the team's choice, else the model's call
   function choiceOf(x) {
     var c = FX.st().off.dec[x.p.id];
@@ -47,7 +50,29 @@
   // the hometown team: HQ's rule (who held him from the trade deadline to season's end, E.htdTeam), as long as that team
   // still has him in the sandbox. A player dropped or traded here has none (a sandbox trade made before the deadline
   // is not tracked, so it loses the discount too).
-  function htdOf(p) { var t = DP.E.htdTeam(p); return t && FX.owner(p) === t ? t : null; }
+  // the hometown discount goes to the team holding the player from the trade deadline to the end of the season. A trade
+  // made in this app before the deadline moves it to the new team; one after the deadline voids it (E.htdTeam reads the
+  // real Fantrax moves; FX.lastMove the app's own)
+  function htdOf(p) {
+    var t = DP.E.htdTeam(p), own = FX.owner(p), m = FX.lastMove(p.id);
+    if (!own) return null;
+    if (!m) return own === t ? t : null;
+    var dl = DP.E.RULES.tradeDeadline ? new Date(DP.E.RULES.tradeDeadline) : null;
+    return dl && !isNaN(dl) && new Date(m) <= dl ? own : null;
+  }
+  FX.htdOf = htdOf;
+  // which bid bands this offseason's auction uses: the newest set the league has written down for it (config/league.json)
+  FX.bandsLabel = function () {
+    var B = DP.E.RULES.bands || {}, y = 2027, ks = Object.keys(B).map(Number).filter(function (k) { return k <= y; }).sort();
+    var k = ks.length ? ks[ks.length - 1] : null;
+    return k === null ? 'one-year deals' : k + ' bands' + (k < y ? ', the newest the league has set' : '');
+  };
+  // when the app last moved this player between teams (a trade, add or claim), or null
+  FX.lastMove = function (id) {
+    var L = FX.st().log || [];
+    for (var i = 0; i < L.length; i++) { var e = L[i]; if ((e.kind === 'trade' || e.kind === 'add' || e.kind === 'claim' || e.kind === 'drop') && e.rev && e.rev.ps && e.rev.ps.some(function (x) { return x.id === id; })) return e.d; }
+    return null;
+  };
   FX.htdOf = htdOf;
   function count27(t) {
     var n = 0;
@@ -142,7 +167,7 @@
             opts = '<select data-dec="' + esc(p.id) + '" aria-label="Decision for ' + esc(p.n) + '"' + (s.off.locked ? ' disabled' : '') + '><option value="walk"' + (c.walk ? ' selected' : '') + '>Let him go (to the auction)</option>' + x.d.opts.map(function (o) { return '<option value="' + o.L + '"' + (c.L === o.L ? ' selected' : '') + '>' + esc(o.label) + ' · ' + U.m(o.price, 2) + (x.d.model && x.d.model.L === o.L ? ' (model)' : '') + '</option>'; }).join('') + '</select>';
           } else if (x.kind === 'grad') {
             opts = '<select data-dec="' + esc(p.id) + '" aria-label="Decision for ' + esc(p.n) + '"' + (s.off.locked ? ' disabled' : '') + '><option value="elc2"' + (c.elc === 2 ? ' selected' : '') + '>Sign ELC, 2 years · ' + U.m(E.RULES.elcSalary, 1) + '</option><option value="elc1"' + (c.elc === 1 ? ' selected' : '') + '>Sign ELC, 1 year · ' + U.m(E.RULES.elcSalary, 1) + '</option><option value="release"' + (c.release ? ' selected' : '') + '>Release him</option></select>';
-          } else opts = '<span class="small">Goes to the auction' + (htdOf(p) === me ? ' · <b>you hold the hometown discount</b>' : '') + '</span>';
+          } else opts = '<span class="small">Goes to the auction' + (htdOf(p) === me ? ' · <b>' + FX.htdWord() + '</b>' : '') + '</span>';
           var kindTxt = { rfa: 'RFA re-sign', elc: 'ELC is up', grad: 'MNR graduate', ufa: 'Contract ends (UFA)' }[x.kind];
           h += '<tr><td>' + ui.pcell(p, { pos: true }) + '</td><td>' + FX.kTxt(p) + '</td><td class="small">' + kindTxt + (x.d && x.d.model ? '<br><span class="faint">model: ' + x.d.model.L + 'y @ ' + U.m(x.d.model.price, 2) + '</span>' : x.d ? '<br><span class="faint">model: let go</span>' : '') + '</td><td>' + opts + '</td><td class="num" data-l="' + esc(E.YEARS[1]) + ' cap hit">' + (cost27(x) ? U.m(cost27(x), 2) : '<span class="faint">–</span>') + '</td></tr>';
         });
@@ -266,6 +291,7 @@
   function rnd(x) { return Math.round(x * 10) / 10; }
   function bid(lot, t, amt, quiet) {
     var a = au(), s = FX.st();
+    if (!a.run && !a.done) return 'The room is paused: resume it to take bids';
     amt = rnd(amt);
     if (amt < rnd(lot.bid + step()) && lot.by) return 'Bid at least ' + U.m(lot.bid + step(), 1);
     if (amt > maxBid(t, lot) + 1e-9) return 'Above ' + U.teamAbbr(t) + '\'s max bid (' + U.m(maxBid(t, lot), 1) + ')';
@@ -340,12 +366,14 @@
     if (changed) FX.save();
     return changed;
   }
-  function simToEnd() { // resolve the rest at once: each player to the team valuing him most, at the runner-up's price
+  // resolve the rest at once: each player to the team valuing him most, at the runner-up's price. Your team bids only
+  // its max bids, unless `auto` (then it bids like the AI teams for its open spots too)
+  function simToEnd(auto) {
     var a = au(), E = DP.E, me = FX.me(), guard = 0;
     while ((a.lots.length || poolLeft().length) && guard++ < 2000) {
       if (!a.lots.length) { var nx = poolLeft().sort(function (x, y) { return price(y) - price(x); })[0]; a.lots.push({ id: nx.id, bid: 1, by: null, nomBy: null, ends: 0, hist: [], n: 0 }); }
       var l = a.lots[0], p = E.byId[l.id];
-      var vals = E.teams.filter(function (t) { return room(t) > 0 || l.by === t; }).map(function (t) { var v = t === me ? Math.min(a.mx[l.id] || (a.tg || {})[l.id] || (l.by === me ? l.bid : 0), maxBid(t, l)) : Math.min(aiValue(t, p), maxBid(t, l)); return { t: t, v: v }; }).sort(function (x, y) { return y.v - x.v; });
+      var vals = E.teams.filter(function (t) { return room(t) > 0 || l.by === t; }).map(function (t) { var v = t === me ? Math.min(Math.max(a.mx[l.id] || (a.tg || {})[l.id] || (l.by === me ? l.bid : 0), auto ? aiValue(t, p) : 0), maxBid(t, l)) : Math.min(aiValue(t, p), maxBid(t, l)); return { t: t, v: v }; }).sort(function (x, y) { return y.v - x.v; });
       if (!vals.length || vals[0].v < 1) { a.lots.shift(); a.pool.splice(a.pool.indexOf(l.id), 1); continue; }
       l.by = vals[0].t; l.bid = rnd(Math.max(l.bid, Math.min(vals[0].v, (vals[1] ? vals[1].v : 1) + step())));
       sell(l);
@@ -360,11 +388,11 @@
     title: 'Auction room · app prototype',
     render: function (el) {
       var E = DP.E, s = FX.st(), me = FX.me(), a = au();
-      var h = a && a.live ? FX.head('🔨 Free-agent auction room · league night', 'The real auction, run from this screen: every team nominates in turn, ' + nLots() + ' player' + (nLots() > 1 ? 's' : '') + ' up at once, ' + (a.clock ? 'a ' + a.clock + ' s clock that every bid resets' : 'each player closed with Sold') + ', and the winning bid sets the contract term (' + E.YEARS[1] + ' bands). Budgets are ' + E.YEARS[1] + ' cap space after the contract decisions (correct any with ✎); max bid keeps ' + U.m(E.RULES.minSalary, 0) + ' for every other open spot. The team that held a player from the deadline pays ' + Math.round((1 - (E.RULES.htdPct || 0)) * 100) + '% of its winning bid.') : FX.head('🔨 Free-agent auction room', 'Modeled on CouchManagers: every team nominates in turn, ' + s.set.lots + ' players are up at once, each bid resets the clock to ' + s.set.clock + ' s (hours in a real league), and the winning bid sets the contract term (' + E.YEARS[1] + ' bands). Budgets are ' + E.YEARS[1] + ' cap space after the contract decisions; max bid keeps ' + U.m(E.RULES.minSalary, 0) + ' for every other open spot. The team that held a player from the deadline pays ' + Math.round((1 - (E.RULES.htdPct || 0)) * 100) + '% of its winning bid.');
+      var h = a && a.live ? FX.head('🔨 Free-agent auction room · league night', 'The real auction, run from this screen: every team nominates in turn, ' + nLots() + ' player' + (nLots() > 1 ? 's' : '') + ' up at once, ' + (a.clock ? 'a ' + a.clock + ' s clock that every bid resets' : 'each player closed with Sold') + ', and the winning bid sets the contract term (' + FX.bandsLabel() + '). Budgets are ' + E.YEARS[1] + ' cap space after the contract decisions (correct any with ✎); max bid keeps ' + U.m(E.RULES.minSalary, 0) + ' for every other open spot. The team that held a player from the deadline pays ' + Math.round((1 - (E.RULES.htdPct || 0)) * 100) + '% of its winning bid.') : FX.head('🔨 Free-agent auction room', 'Modeled on CouchManagers: every team nominates in turn, ' + s.set.lots + ' players are up at once, each bid resets the clock to ' + s.set.clock + ' s (hours in a real league), and the winning bid sets the contract term (' + FX.bandsLabel() + '). Budgets are ' + E.YEARS[1] + ' cap space after the contract decisions; max bid keeps ' + U.m(E.RULES.minSalary, 0) + ' for every other open spot. The team that held a player from the deadline pays ' + Math.round((1 - (E.RULES.htdPct || 0)) * 100) + '% of its winning bid.');
       if (!a) {
         var pool = auPool();
         h += '<div class="card fxempty"><h2>The room is closed</h2><p>' + pool.length + ' players would be in this auction: the ' + E.YEARS[0] + ' contracts that end, the RFAs and ELCs their teams let go (your decisions in the <a href="#/app-off">Offseason Center</a>, the model\'s for the others), and unowned players worth more than the minimum. The other 13 teams bid with the HQ auction model (calibrated on the 2026 auction, ' + E.auction.n + ' contracts), each with its own needs and taste.</p><div class="controls"><button class="btn primary" type="button" id="au-start">Practice against AI managers</button>' + (me ? '' : '<span class="small muted">Pick your team first to bid.</span>') + '</div></div>' +
-          '<div class="card" style="margin-top:12px"><h2>🎙️ League night: run the real auction here</h2><p class="small">For the offseason itself, with everyone on a video call: this screen (the commissioner\'s, shared) is the auction. The team in turn names a player, the managers call out their bids and the screen enters them for each team, checking every team\'s budget and max bid; ' + U.m(E.RULES.minSalary, 0) + ' steps of ' + U.m(step(), 1) + ' or more, the bid band sets the term, the hometown discount applies. No AI teams. Undo takes back the last bid or sale. Budgets start from each team\'s ' + esc(E.YEARS[1]) + ' cap space after the contract decisions in the <a href="#/app-off">Offseason Center</a>, and the screen can correct any of them. When it\'s over, the results download for the contract sheet.</p>' +
+          '<div class="card" style="margin-top:12px"><h2>🎙️ League night: run the real auction here</h2><p class="small">For the offseason itself, with everyone on a video call: this screen (the commissioner\'s, shared) is the auction. The team in turn names a player, the managers call out their bids and the screen enters them for each team, checking every team\'s budget and max bid; bids start at ' + U.m(E.RULES.minSalary, 0) + ' and go up by ' + U.m(step(), 1) + ' or more, the bid band sets the term, the hometown discount applies. No AI teams. Undo takes back the last bid or sale. Budgets start from each team\'s ' + esc(E.YEARS[1]) + ' cap space after the contract decisions in the <a href="#/app-off">Offseason Center</a>, and the screen can correct any of them. When it\'s over, the results download for the contract sheet.</p>' +
           '<div class="controls"><label class="small">Players up at once <select id="au-ln">' + [1, 2, 3].map(function (n) { return '<option value="' + n + '">' + n + '</option>'; }).join('') + '</select></label><label class="small">Clock <select id="au-lc"><option value="0">None: close each player with Sold</option><option value="30">30 s, resets on every bid</option><option value="60">60 s, resets on every bid</option><option value="120">2 min, resets on every bid</option></select></label><button class="btn" type="button" id="au-live">🎙️ Start league night</button></div></div>';
         el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
         U.qs('#au-start', el).addEventListener('click', function () { startAuction(); DP.render(); });
@@ -387,7 +415,16 @@
         if (a.run) a.pausedAt = now; else { var held = now - (a.pausedAt || now); a.lots.forEach(function (l) { if (!l.noclk) l.ends += held; }); a.pausedAt = 0; }
         a.run = a.run ? 0 : 1; a.last = now; FX.save(); DP.render();
       });
-      ctl('#au-sim', function () { if (confirm('Resolve every remaining player now?')) { simToEnd(); DP.render(); } });
+      ctl('#au-sim', function () {
+        var open = me ? room(me) : 0, nmx = me ? Object.keys(a.mx || {}).concat(Object.keys(a.tg || {})).filter(function (id, i, L) { return L.indexOf(id) === i && !a.sold.some(function (x) { return x.id === id; }); }).length : 0;
+        var M = ui.modal('<h2>Sim the rest of the auction?</h2><p>Every player still in the pool is resolved now: each goes to the team that values him most, at the runner-up\'s price.</p>' +
+          (me && open ? '<p class="small"><b>' + esc(U.teamName(me)) + ' has ' + open + ' open roster spot' + (open > 1 ? 's' : '') + '</b> and max bids on ' + nmx + ' player' + (nmx === 1 ? '' : 's') + ' still to go. Only your max bids bid for you unless you let the sim fill your spots like an AI team would.</p>' : '') +
+          '<p>' + (me && open ? '<button class="btn primary" type="button" id="aus-auto">Sim, and fill my spots too</button> <button class="btn" type="button" id="aus-mine">Sim, my max bids only</button>' : '<button class="btn primary" type="button" id="aus-mine">Sim to the end</button>') + ' <button class="btn ghost" type="button" id="aus-no">Cancel</button></p>');
+        var go = function (auto) { ui.closeModal(); simToEnd(auto); var left = me ? room(me) : 0; FX.toast('Auction over' + (me ? ': ' + U.teamName(me) + (left ? ' still has ' + left + ' open spot' + (left > 1 ? 's' : '') + ' (sign free agents in-season)' : '\'s roster is full') : ''), null, null, 6000); DP.render(); };
+        U.qs('#aus-no', M).addEventListener('click', function () { ui.closeModal(); });
+        U.qs('#aus-mine', M).addEventListener('click', function () { go(false); });
+        var ab = U.qs('#aus-auto', M); if (ab) ab.addEventListener('click', function () { go(true); });
+      });
       ctl('#au-reset', function () { if (confirm('Reset the auction? All sales in it are cleared.')) { s.au = null; FX.save(); DP.render(); } });
       ctl('#au-undo', function () { if (undoAu()) { U.toast('Undone'); DP.render(); } });
       ctl('#au-big', function () { a.big = a.big ? 0 : 1; FX.save(); DP.render(); });
@@ -415,7 +452,7 @@
         var lot = b.dataset.lot ? a.lots.filter(function (l) { return l.id === b.dataset.lot; })[0] : null;
         if (b.dataset.inc && lot) { var r = bid(lot, me, lot.bid + (+b.dataset.inc)); if (r) U.toast(r); paintAll(el, true); return; }
         if (b.dataset.custom && lot) { var inp = U.qs('[data-amt="' + lot.id + '"]', el), v = parseFloat(inp && inp.value); if (!(v > 0)) { U.toast('Enter an amount in $M'); return; } var r2 = bid(lot, me, v); if (r2) U.toast(r2); paintAll(el, true); return; }
-        if (b.dataset.max && lot) { var inp2 = U.qs('[data-amt="' + lot.id + '"]', el), v2 = parseFloat(inp2 && inp2.value); if (!(v2 > 0)) { U.toast('Enter your max in $M'); return; } a.mx[lot.id] = rnd(v2); if (lot.by !== me && v2 >= lot.bid + step()) bid(lot, me, lot.bid + step()); FX.save(); U.toast('Max bid set: ' + U.m(v2, 1) + '. The room bids for you up to it.'); paintAll(el, true); return; }
+        if (b.dataset.max && lot) { var inp2 = U.qs('[data-amt="' + lot.id + '"]', el), v2 = parseFloat(inp2 && inp2.value); if (!(v2 > 0)) { U.toast('Type your auto-bid max in $M in the box first'); var ib = U.qs('[data-amt="' + lot.id + '"]', el); if (ib) ib.focus(); return; } a.mx[lot.id] = rnd(v2); if (lot.by !== me && v2 >= lot.bid + step()) bid(lot, me, lot.bid + step()); FX.save(); U.toast('Max bid set: ' + U.m(v2, 1) + '. The room bids for you up to it.'); paintAll(el, true); return; }
         if (b.dataset.nom) { var p = E.byId[b.dataset.nom], t = a.order[a.nom % a.order.length]; if (t !== me) { U.toast('It\'s ' + U.teamName(t) + '\'s turn to nominate'); return; } var op = parseFloat((U.qs('#au-open', el) || {}).value) || 1; var r3 = nominate(me, p, op); if (r3) U.toast(r3); else a.waitMe = 0; paintAll(el, true); }
       });
     }
@@ -465,7 +502,8 @@
   }
   function clockTxt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return (s >= 60 ? Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) : s + 's'); }
   function paintClocks(el) {
-    var a = au(), now = Date.now(), clock = FX.st().set.clock;
+    var a = au(); if (!a) return;
+    var now = a.run ? Date.now() : (a.pausedAt || Date.now()), clock = FX.st().set.clock;   // paused: the clocks stand still
     clock = clockS() || 1;
     U.qsa('[data-clock]', el).forEach(function (c) { var l = a.lots.filter(function (x) { return x.id === c.dataset.clock; })[0]; if (!l) return; if (l.noclk) { c.textContent = 'open'; return; } var ms = l.ends - now; c.textContent = clockTxt(ms); c.classList.toggle('low', ms < clock * 300); var ring = c.parentNode.querySelector('.fxring i'); if (ring) ring.style.width = Math.max(0, Math.min(100, ms / (clock * 10))) + '%'; });
     var st = U.qs('#au-status', el); if (st) { var t = a.order[a.nom % a.order.length]; st.textContent = a.sold.length + ' sold · ' + poolLeft().length + ' left · price level ×' + level().toFixed(2) + (a.run && a.lots.length < nLots() && (a.live || poolLeft().length) ? ' · ' + (!a.live && t === FX.me() ? 'your turn to nominate' : U.teamName(t) + ' to nominate') : ''); }
@@ -477,7 +515,8 @@
       '<div class="fxbtns"><label class="sr-only" for="amt-' + esc(l.id) + '">Bid amount</label><input id="amt-' + esc(l.id) + '" data-amt="' + esc(l.id) + '" type="number" min="1" step="0.1" placeholder="' + U.fmt(nx, 1) + '"><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-lbid="1">Bid</button></div>' +
       '<div class="fxbtns"><button class="btn sm primary" type="button" data-lot="' + esc(l.id) + '" data-sold="1"' + (l.by ? '' : ' disabled') + '>🔨 Sold to ' + esc(U.teamAbbr(l.by || '')) + '</button></div></div>';
   }
-  function paintAll(el, keepPool) {
+  function paintAll(el, keepPool) { DP.keepFocus(el, function () { paintAll0(el, keepPool); }); }
+  function paintAll0(el, keepPool) {
     var E = DP.E, a = au(), me = FX.me(), s = FX.st(), nomT = a.order[a.nom % a.order.length];
     if (me && !a.live) {
       var led = FX._auLed || {}, now = {}, out = [];
@@ -490,7 +529,7 @@
       var p = E.byId[l.id], term = E.bandTerm(l.bid, 1), htdT = htdOf(p), mine = l.by === me, pr = price(p) * level();
       return '<div class="fxlot' + (mine ? ' lead' : '') + '" style="--tc:' + (l.by ? U.teamColor(l.by) : 'var(--line)') + '"><div class="fxlot-h">' + ui.pcell(p, { pos: true }) + '<span class="grow"></span><span class="fxclock"><span data-clock="' + esc(l.id) + '">' + (l.noclk ? 'open' : clockTxt(l.ends - Date.now())) + '</span><span class="fxring"><i></i></span></span></div>' +
         '<div class="fxlot-b"><div><div class="fxbid">' + U.m(l.bid, 1) + '</div><div class="small">' + (l.by ? U.teamBadge(l.by, 'sm') + ' ' + esc(U.teamName(l.by)) : '') + ' · ' + term + ' yr' + (term > 1 ? 's' : '') + (htdT ? ' · <span title="Hometown discount: the team that held him from the trade deadline to season\'s end pays ' + Math.round((E.RULES.htdPct || 0) * 100) + '% less if it wins him (the bid still sets the term)">🏠 if ' + esc(U.teamAbbr(htdT)) + ' wins, it pays ' + U.m(E.htdPrice(l.bid), 2) + '</span>' : '') + '</div><div class="small faint">model ~' + U.m(pr, 1) + ' · ' + U.fmt(p.yWar ? p.yWar[1] : 0, 1) + ' WAR next season · nominated by ' + esc(U.teamAbbr(l.nomBy || '')) + '</div></div>' +
-        (a.live ? liveAct(l) : me ? '<div class="fxlot-act">' + (mine ? '<span class="badge good">You lead</span>' : '') + '<div class="fxbtns"><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-inc="0.1">+0.1</button><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-inc="0.5">+0.5</button><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-inc="1">+1</button></div><div class="fxbtns"><label class="sr-only" for="amt-' + esc(l.id) + '">Amount</label><input id="amt-' + esc(l.id) + '" data-amt="' + esc(l.id) + '" type="number" min="1" step="0.1" placeholder="$M" value="' + (a.mx[l.id] || '') + '"><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-custom="1">Bid</button><button class="btn sm ghost" type="button" data-lot="' + esc(l.id) + '" data-max="1" title="The room bids for you, one step at a time, up to this amount">Max</button></div>' + (a.mx[l.id] ? '<div class="small faint">your max ' + U.m(a.mx[l.id], 1) + '</div>' : '') + '</div>' : '') + '</div>' +
+        (a.live ? liveAct(l) : me ? '<div class="fxlot-act">' + (mine ? '<span class="badge good">You lead</span>' : '') + '<div class="fxbtns"><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-inc="0.1">+0.1</button><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-inc="0.5">+0.5</button><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-inc="1">+1</button></div><div class="fxbtns"><label class="sr-only" for="amt-' + esc(l.id) + '">Amount</label><input id="amt-' + esc(l.id) + '" data-amt="' + esc(l.id) + '" type="number" min="1" step="0.1" placeholder="$M" value="' + (a.mx[l.id] || '') + '"><button class="btn sm" type="button" data-lot="' + esc(l.id) + '" data-custom="1">Bid</button><button class="btn sm ghost" type="button" data-lot="' + esc(l.id) + '" data-max="1" title="Type an amount first: the room bids for you, one step at a time, up to it">Set auto-bid max</button></div>' + (a.mx[l.id] ? '<div class="small faint">your max ' + U.m(a.mx[l.id], 1) + '</div>' : '') + '</div>' : '') + '</div>' +
         '<div class="fxlot-h2 small faint">' + l.hist.slice(0, 5).map(function (x) { return esc(U.teamAbbr(x[0])) + ' ' + U.m(x[1], 1); }).join(' ← ') + '</div></div>';
     }).join('');
     var nomBox = '';
@@ -503,8 +542,8 @@
         (a.log.length ? '<h3 class="small">Latest</h3><ul class="list-plain small">' + a.log.slice(0, 6).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '');
     } else if (me) {
       var mb = maxBid(me), mine = a.sold.filter(function (x) { return x.t === me; });
-      U.qs('#au-me', el).innerHTML = '<h2>' + U.teamBadge(me, 'sm') + ' Your room</h2><div class="stats fxau-st">' + DP.statTile('Budget left', U.m(a.bud[me] - spent(me), 1), 'of ' + U.m(a.bud[me], 1)) + DP.statTile('Max bid', U.m(mb, 1), room(me) + ' open spot' + (room(me) === 1 ? '' : 's')) + '</div>' +
-        (mine.length ? '<ul class="list-plain small">' + mine.map(function (x) { var p = E.byId[x.id]; return '<li>' + ui.pos(p) + '<span>' + esc(p.n) + '</span><span class="grow"></span><span class="num">' + U.m(x.price, 1) + ' · ' + x.term + 'y' + (x.htd ? ' 🏠' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">No players yet.</p>') + targetsHtml(me);
+      U.qs('#au-me', el).innerHTML = '<h2>' + U.teamBadge(me, 'sm') + ' Your room</h2><div class="stats fxau-st">' + DP.statTile('Budget left', U.m(a.bud[me] - spent(me), 1), 'of ' + U.m(a.bud[me], 1)) + (a.done ? DP.statTile('Open spots', room(me), room(me) ? 'fill them with free agents in-season' : 'roster full') : DP.statTile('Max bid', U.m(mb, 1), room(me) + ' open spot' + (room(me) === 1 ? '' : 's'))) + '</div>' +
+        (mine.length ? '<ul class="list-plain small">' + mine.map(function (x) { var p = E.byId[x.id]; return '<li>' + ui.pos(p) + '<span>' + esc(p.n) + '</span><span class="grow"></span><span class="num">' + U.m(x.price, 1) + ' · ' + x.term + 'y' + (x.htd ? ' 🏠' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">No players yet.</p>') + (a.done ? '' : targetsHtml(me));
     } else U.qs('#au-me', el).innerHTML = '<h2>Your room</h2><p class="small muted">Pick your team to bid.</p><button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>';
     // teams
     U.qs('#au-teams', el).innerHTML = '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Teams in the auction"><table class="t"><thead><tr><th>Team</th><th class="num">Left</th><th class="num">Max</th><th class="num">Spots</th><th class="num">Won</th></tr></thead><tbody>' + DP.E.teams.slice().sort(function (x, y) { return maxBid(y) - maxBid(x); }).map(function (t) { return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamAbbr(t)) + '</td><td class="num nowrap">' + U.m(a.bud[t] - spent(t), 1) + (a.live ? ' <button class="btn sm ghost" type="button" data-bud="' + esc(t) + '" aria-label="Correct ' + esc(U.teamName(t)) + '\'s budget" title="Correct the budget or open spots">✎</button>' : '') + '</td><td class="num">' + U.m(maxBid(t), 1) + '</td><td class="num">' + room(t) + '</td><td class="num">' + won(t) + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -549,7 +588,7 @@
       rowCls: function (p) { return busy[p.id] === 'sold' ? 'faint' : busy[p.id] ? 'mine' : ''; },
       filters: [{ l: 'Show', def: 'open', opts: [['open', 'Still available'], ['', 'Everyone']], fn: function (p, v) { return !busy[p.id]; } }, { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } }],
       cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { var nb = !busy[p.id] && (a.live ? a.run && a.lots.length < nLots() : me && nomT === me && a.run); return '<div class="fxpn">' + (nb ? '<button class="btn sm primary" type="button" data-nom="' + esc(p.id) + '"' + (a.live ? ' title="' + esc(U.teamName(nomT)) + ' nominates him"' : '') + '>Nominate</button>' : '') + ui.pcell(p, { pos: true }) + '</div>'; } },
-        { k: 'from', l: 'Last team', v: function (p) { return p.gm || ''; }, f: function (p) { var h = htdOf(p); return p.gm ? U.teamBadge(p.gm, 'sm') + ' ' + esc(U.teamAbbr(p.gm)) + (h ? ' 🏠' : '') : '<span class="faint">FA</span>'; } },
+        { k: 'from', l: 'Last team', v: function (p) { return FX.owner(p) || p.gm || ''; }, f: function (p) { var h = htdOf(p), lt = FX.owner(p) || p.gm; return lt ? U.teamBadge(lt, 'sm') + ' ' + esc(U.teamAbbr(lt)) + (h ? ' <span title="Hometown discount: ' + esc(U.teamName(h)) + '">🏠</span>' : '') : '<span class="faint">FA</span>'; } },
         { k: 'age', l: 'Age', cls: 'num fxc-ph', v: function (p) { return p.age || 0; }, f: function (p) { return p.age ? Math.floor(p.age) : ''; } },
         { k: 'war', l: 'WAR ' + E.YEARS[1].slice(2), cls: 'num', title: 'Projected wins above replacement next season (HQ model)', v: function (p) { return p.yWar ? p.yWar[1] : 0; }, f: function (p) { return U.fmt(p.yWar ? p.yWar[1] : 0, 1); } },
         { k: 'pr', l: 'Model price', cls: 'num', title: 'HQ auction model x the live price level', v: function (p) { return price(p); }, f: function (p) { var v = price(p) * level(); return U.m(v, 1) + ' <span class="faint small">' + E.bandTerm(v, 1) + 'y</span>'; } },
@@ -636,7 +675,13 @@
       ctl('#dr-auto', 'change', function (e) { d.auto = e.target.checked ? 1 : 0; FX.save(); });
       ctl('#dr-trade', 'click', function () { tradeDialog(el); });
       ctl('#dr-lastc', 'click', function (e) { if (e.target.closest('[data-export]')) exportDraft(); });
-      ctl('#dr-sim', 'click', function () { var guard = 0; while (d.run && d.order[d.i] && d.order[d.i].owner !== me && guard++ < 200) aiPickNow(); d.ends = Date.now() + pclock() * 1000; FX.save(); paintDraft(el); });
+      ctl('#dr-sim', 'click', function () {
+        if (d.order[d.i] && d.order[d.i].owner === me) { U.toast('You\'re on the clock now: make your pick'); return; }
+        var guard = 0, n0 = d.picks.length; while (!d.done && d.order[d.i] && d.order[d.i].owner !== me && guard++ < 400) aiPickNow();
+        d.ends = Date.now() + pclock() * 1000; FX.save();
+        U.toast((d.picks.length - n0) + ' pick' + (d.picks.length - n0 === 1 ? '' : 's') + ' made' + (d.done ? ': the draft is complete' : d.order[d.i] ? ': you\'re on the clock' : ''));
+        paintDraft(el);
+      });
       ctl('#dr-reset', 'click', function () { if (confirm('Reset the draft? Players drafted into the sandbox go back to the pool.')) { d.picks.forEach(function (x) { if (x.pid && s.own[x.pid] === x.owner) { delete s.own[x.pid]; delete s.slot[x.pid]; delete s.k[x.pid]; } }); s.dr = null; FX.save(); DP.render(); } });
       paintDraft(el);
       clearInterval(dtimer);
@@ -659,8 +704,11 @@
     if (d.live && !d.clock) { c.textContent = '–'; return; }
     var ms = d.ends - Date.now(); c.textContent = d.over ? 'Time' : clockTxt(ms); c.classList.toggle('low', d.over || ms < pclock() * 300);
   }
-  function paintDraft(el) {
+  function paintDraft(el) { DP.keepFocus(el, function () { paintDraft0(el); }); }
+  function paintDraft0(el) {
     var E = DP.E, d = dr(), me = FX.me(), o = d.order[d.i], n = E.teams.length;
+    // the last pick just went in: redraw the whole room so the live controls (pause, sim, trade picks) go away
+    if (d.done && U.qs('#dr-pause', el)) { DP.render(); return; }
     var nextMine = me ? d.order.slice(d.i).filter(function (x) { return x.owner === me; })[0] : null;
     U.qs('#dr-clock', el).innerHTML = o ? '<div class="card fxotc" style="--tc:' + U.teamColor(o.owner) + '"><div>' + U.teamBadge(o.owner, 'lg') + '</div><div><div class="small muted">On the clock · pick ' + DP.pickLabel(d.i + 1) + ' (' + (d.i + 1) + ' of ' + d.order.length + ')' + (o.orig !== o.owner ? ' · from ' + esc(U.teamName(o.orig)) : '') + '</div><b class="fxotc-t">' + esc(U.teamName(o.owner)) + (o.owner === me ? ' · you' : '') + '</b><div class="small">' + (nextMine && nextMine !== o ? 'Your next pick: ' + DP.pickLabel(nextMine.i + 1) + ' (' + (nextMine.i - d.i) + ' picks away)' : '') + '</div></div><span class="grow"></span><span class="fxclock big"><span id="dr-left">' + (d.live && !d.clock ? '–' : d.over ? 'Time' : clockTxt(d.ends - Date.now())) + '</span></span></div>' : '<div class="card"><h2>The draft is complete</h2>' + gradeHtml() + '</div>';
     var ub = U.qs('#dr-undo', el); if (ub) ub.disabled = !d.picks.length;

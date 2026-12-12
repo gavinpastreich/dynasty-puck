@@ -176,7 +176,17 @@
     return '';
   };
   // the best legal lineup this week (HQ's lineup optimizer: projected category value x games this week)
-  FX.optimize = function (t, wi) {
+  // the slots the optimizer would pick this week, without saving them ({id: slot})
+  FX.bestSlots = function (t, wi) { return optimize(t, wi, true); };
+  // starters the optimizer would put in, and who they'd replace, with the gain in this week's value (HQ model)
+  FX.lineupGain = function (t, wi) {
+    var E = DP.E, b = FX.bestSlots(t, wi), ins = [], outs = [], st = function (sl) { return sl === 'F' || sl === 'D' || sl === 'G'; };
+    FX.roster(t).forEach(function (p) { var cur = FX.slot(p), nx = b[p.id] || cur; if (st(nx) && !st(cur)) ins.push(p); if (st(cur) && !st(nx)) outs.push(p); });
+    var gain = ins.reduce(function (a, p) { return a + E.weeklyValue(p, wi); }, 0) - outs.reduce(function (a, p) { return a + E.weeklyValue(p, wi); }, 0);
+    return { ins: ins, outs: outs, gain: gain };
+  };
+  FX.optimize = function (t, wi) { return optimize(t, wi, false); };
+  function optimize(t, wi, dry) {
     var E = DP.E, ros = FX.roster(t).filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; });
     var lu = E.lineup(ros, wi, { injuries: true }), s = FX.st(), set = {};
     lu.F.forEach(function (x) { set[x.p.id] = 'F'; }); lu.D.forEach(function (x) { set[x.p.id] = 'D'; }); lu.G.forEach(function (x) { set[x.p.id] = 'G'; });
@@ -189,12 +199,13 @@
     });
     var nb = 0;
     rest.forEach(function (p) { if (!set[p.id] && nb < L.BN) { set[p.id] = 'BN'; nb++; } });
-    var changed = 0;
+    var changed = 0, plan = {};
     // anyone still without a slot (more players than starting and bench slots) keeps his slot, and the roster check says so
-    ros.forEach(function (p) { var sl = set[p.id] || s.slot[p.id] || 'BN'; if (s.slot[p.id] !== sl) { s.slot[p.id] = sl; changed++; } });
+    ros.forEach(function (p) { var sl = set[p.id] || s.slot[p.id] || 'BN'; plan[p.id] = sl; if (!dry && s.slot[p.id] !== sl) { s.slot[p.id] = sl; changed++; } });
+    if (dry) return plan;
     FX.save();
     return changed;
-  };
+  }
 
   // ------------------------------------------------------------------ transactions
   FX.log = function (kind, team, text, extra) {
@@ -274,6 +285,9 @@
     if (act) U.qs('button', t).addEventListener('click', function () { t.style.display = 'none'; fn(); });
     clearTimeout(FX._tt); FX._tt = setTimeout(function () { t.style.display = 'none'; }, ms || (act ? 6000 : 3200));
   };
+  // inside the app one message box: the site-wide toast hands its messages to the app's (two boxes showed the same news)
+  var siteToast = U.toast;
+  U.toast = function (msg, ms) { if (document.body && document.body.classList.contains('fxapp')) return FX.toast(msg, null, null, ms); return siteToast(msg, ms); };
   // re-render the page in place: tables keep their sort, filters, search and rows shown (as on Back)
   FX.rerender = function () { ui.restore = true; try { DP.render(); } finally { ui.restore = false; } };
   // when a player dropped in this sandbox clears waivers ('' for Fantrax's list, which has no end time in its feed)
@@ -317,7 +331,16 @@
     s.slot[p.id] = starter && !FX.canSlot(p, dslot) ? dslot : mnr && FX.nonMinors(t) >= set.rosterMax ? 'MIN' : FX.inSlot(t, 'BN').length < set.lineup.BN ? 'BN' : mnr ? 'MIN' : 'BN';
     if (s.wv) delete s.wv[p.id];   // off waivers once he's on a team (a claim)
     FX._idx = null;
-    FX.log(viaClaim ? 'claim' : 'add', t, U.teamName(t) + (viaClaim ? ' won the waiver claim on ' : ' added ') + p.n + ' (' + (mnr ? 'MNR, $0' : 'FA, ' + U.m(set.faSalary, 1)) + ')' + (drop ? ' and dropped ' + drop.n : ''), { id: p.id, rev: { ps: [{ id: p.id, b: before, a: FX.pState(p.id) }].concat(dRev ? dRev.ps : []), dead: dRev ? dRev.dead : [] } });
+    // the dropped starter's spot, when the new man can't play it: the best bench player who can moves up (else the
+    // lineup would be a starter short and the bench one over)
+    var up = null, upB = null;
+    if (starter && s.slot[p.id] !== dslot) {
+      var E = DP.E, wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur;
+      up = FX.inSlot(t, 'BN').filter(function (q) { return q !== p && !FX.canSlot(q, dslot); }).sort(function (a, b) { return (E.weeklyValue(b, wi) || 0) - (E.weeklyValue(a, wi) || 0); })[0] || null;
+      if (up) { upB = FX.pState(up.id); s.slot[up.id] = dslot; FX._idx = null; }
+    }
+    FX.lastAddUp = up;
+    FX.log(viaClaim ? 'claim' : 'add', t, U.teamName(t) + (viaClaim ? ' won the waiver claim on ' : ' added ') + p.n + ' (' + (mnr ? 'MNR, $0' : 'FA, ' + U.m(set.faSalary, 1)) + ')' + (drop ? ' and dropped ' + drop.n : ''), { id: p.id, rev: { ps: [{ id: p.id, b: before, a: FX.pState(p.id) }].concat(up ? [{ id: up.id, b: upB, a: FX.pState(up.id) }] : []).concat(dRev ? dRev.ps : []), dead: dRev ? dRev.dead : [] } });
     FX.save();
     return '';
   };
@@ -337,6 +360,14 @@
     if (w && w.from === t && Date.parse(w.until) > Date.now()) return 'You dropped ' + esc(p.n) + ': you can\'t claim him back while he is on waivers';
     s.claims.push({ team: t, add: p.id, drop: drop ? drop.id : null, d: now() });
     FX.log('claim', t, U.teamName(t) + ' put in a waiver claim', { id: p.id, priv: 1 });
+    FX.save(); return '';
+  };
+  // take back a claim before the waiver run
+  FX.unclaim = function (t, pid) {
+    var s = FX.st(), n = s.claims.length;
+    s.claims = s.claims.filter(function (c) { return !(c.team === t && c.add === pid); });
+    if (s.claims.length === n) return 'No claim to cancel';
+    FX.log('claim', t, U.teamName(t) + ' withdrew a waiver claim', { id: pid, priv: 1 });
     FX.save(); return '';
   };
   // waiver order: reverse standings (worst team first); with rolling priority a team that wins a claim moves to the

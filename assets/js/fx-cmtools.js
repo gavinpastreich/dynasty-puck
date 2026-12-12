@@ -41,10 +41,22 @@
     return cm.cid;
   }
 
+  FX.cmRecord = record;
+  // ask the commissioner for a reason (the league sees it with the change); fn(reason) runs on confirm
+  FX.askReason = function (title, html, go, fn, ph) {
+    var body = ui.modal('<h2>' + esc(title) + '</h2>' + (html || '') + '<label class="small" for="cmq-why">Reason (shown to the league)</label><input id="cmq-why" type="text" maxlength="160" style="width:100%" placeholder="' + esc(ph || 'e.g. agreed at the league meeting') + '"><p><button class="btn primary" type="button" id="cmq-go">' + esc(go) + '</button> <button class="btn ghost" type="button" id="cmq-no">Cancel</button></p>');
+    var inp = U.qs('#cmq-why', body); if (inp) inp.focus();
+    U.qs('#cmq-no', body).addEventListener('click', function () { ui.closeModal(); });
+    U.qs('#cmq-go', body).addEventListener('click', function () {
+      var r = inp.value.trim(); if (r.length < 3) { FX.toast('Give a reason: the league sees it'); inp.focus(); return; }
+      ui.closeModal(); fn(r);
+    });
+  };
   // can this change still be undone? (nothing has touched the same player, penalty or pick since)
   function undoable(e) {
     var c = e.cm, s = FX.st();
     if (!c || c.undone) return false;
+    if (c.type === 'set') return same(s.set, c.after);
     if (c.type === 'p') return same(pState(c.id), c.after) && (!c.dead || deadFind(c.dead.t, c.dead.id) >= 0);
     if (c.type === 'pen') return deadFind(c.t, c.cid) >= 0;
     if (c.type === 'waive') return true;
@@ -58,6 +70,7 @@
     if (c.type === 'pen') deadDrop(c.t, c.cid);
     if (c.type === 'waive') { var L = s.dead[c.t] = s.dead[c.t] || []; L.splice(Math.min(c.at, L.length), 0, clone(c.entry)); }
     if (c.type === 'pick') { s.pk = s.pk || {}; if (c.pk) FX.setPickOwner(c.pk, c.before); else if (c.before === undefined) delete s.pk[c.key]; else s.pk[c.key] = c.before; }
+    if (c.type === 'set') s.set = clone(c.before);
     c.undone = nowIso();
     var teams = Array.isArray(e.team) ? e.team : [e.team];
     FX.log('commish', teams.length > 1 ? teams : teams[0] || '', 'Commissioner undid: ' + e.t.replace(/^Commissioner: /, '').replace(/\. Reason: .*$/, ''), c.id ? { id: c.id } : {});

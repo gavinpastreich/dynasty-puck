@@ -236,7 +236,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const TN = await run(() => DP.E.teamName), U_teamName = (c) => TN[c] || c;
     await page.evaluate(() => { DP.FX.reset(); location.hash = '#/app-auction'; }); await page.waitForTimeout(1500);
     await page.click('#au-start'); await page.waitForTimeout(1500);
-    await page.click('#au-sim'); await page.waitForTimeout(1500);
+    await page.click('#au-sim'); await page.waitForTimeout(300);
+    await page.click('#aus-mine'); await page.waitForTimeout(1500);
     const f = await grab('[data-export="au"]');
     const sold = await run(() => DP.FX.st().au.sold.slice().reverse().map((x) => [DP.E.byId[x.id].n, x.t, x.price, x.pay, x.term, x.htd]));
     const ix = (l) => f.head.indexOf(l);
@@ -752,6 +753,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const dlg = await page.evaluate(() => ({ n: document.querySelectorAll('#modal-body [data-go]:not([disabled])').length, txt: document.querySelector('#modal-body').innerText }));
     ok(dlg.n > 0 && /waiver run/.test(dlg.txt) && /No room/.test(dlg.txt), 'ux: the claim dialog offers working drops and explains the waiver run (' + dlg.n + ' buttons)');
     await page.click('#modal-body [data-go]:not([disabled])'); await page.waitForTimeout(400);
+    // a drop that leaves dead cap asks for a second click
+    if (await page.evaluate(() => !!document.querySelector('#modal-body [data-go].danger, #modal-body [data-go][data-sure]'))) { await page.click('#modal-body [data-go].danger, #modal-body [data-go][data-sure]'); await page.waitForTimeout(400); }
     const tst = await page.evaluate(() => (document.querySelector('#fxtoast') || {}).innerText || '');
     const cl = await run(() => DP.FX.st().claims.length);
     ok(cl === 1 && /Claim on/.test(tst), 'ux: the claim goes in and the message says when it is awarded (' + tst.slice(0, 80) + ')');
@@ -801,6 +804,134 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     return { n, diffs };
   });
   ok(fin.skip || (fin.n > 0 && fin.diffs.length === 0), 'audit: a final week plays out as its real result in every season draw (' + (fin.n || 0) + ' matchups, ' + (fin.diffs ? fin.diffs.length : 0) + ' different)');
+
+  // ---- second usability test (2026-12-12): each of these was a finding
+  {
+    const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(900); };
+    const toast = () => page.evaluate(() => (document.querySelector('#fxtoast') || {}).innerText || '');
+    // a paused auction takes no bids and its clocks stand still
+    await run(() => DP.FX.reset()); await go('#/app-auction'); await page.click('#au-start'); await page.waitForTimeout(1200);
+    await page.click('#au-pause'); await page.waitForTimeout(700);
+    const c1 = await page.$$eval('[data-clock]', (x) => x.map((e) => e.textContent).join('|'));
+    const b0 = await run(() => DP.FX.st().au.lots.map((l) => l.bid + l.by).join('|'));
+    const inc = await page.$('[data-inc]'); if (inc) { await inc.click(); await page.waitForTimeout(300); }
+    const t1 = await toast();
+    await page.waitForTimeout(1600);
+    const c2 = await page.$$eval('[data-clock]', (x) => x.map((e) => e.textContent).join('|'));
+    const b1 = await run(() => DP.FX.st().au.lots.map((l) => l.bid + l.by).join('|'));
+    ok(inc && /paused/i.test(t1) && b0 === b1, 'ux2: a paused auction refuses bids (' + t1.slice(0, 60) + ')');
+    ok(c1 === c2 && c1.length > 0, 'ux2: a paused auction\'s clocks stand still (' + c1.slice(0, 30) + ' / ' + c2.slice(0, 30) + ')');
+    // sim to the end can fill my open spots too, and the finished room shows no max bid
+    await page.click('#au-pause'); await page.waitForTimeout(300);
+    await page.click('#au-sim'); await page.waitForTimeout(300);
+    const hasAuto = !!(await page.$('#aus-auto'));
+    if (hasAuto) await page.click('#aus-auto'); else await page.click('#aus-mine');
+    await page.waitForTimeout(1500);
+    const fin = await page.evaluate(() => ({ me: (document.querySelector('#au-me') || {}).innerText || '', t: (document.querySelector('#fxtoast') || {}).innerText || '' }));
+    ok(hasAuto && /Auction over/.test(fin.t) && !/Max bid/.test(fin.me) && /Open spots/.test(fin.me), 'ux2: sim to the end offers to fill my spots and the finished room drops the max bid (' + fin.t.slice(0, 70) + ')');
+    ok(/roster is full|0\s*\n?\s*Open spots|Open spots\s*\n?\s*0/.test(fin.t + ' ' + fin.me), 'ux2: letting the sim fill my spots fills my roster (' + fin.me.replace(/\s+/g, ' ').slice(0, 90) + ')');
+    // the draft room drops its live controls once the last pick is in
+    await run(() => DP.FX.reset()); await go('#/app-draft'); await page.click('#dr-live'); await page.waitForTimeout(900);
+    await run(() => { const d = DP.FX.st().dr; d.i = d.order.length - 1; DP.FX.save(); DP.render(); }); await page.waitForTimeout(600);
+    await page.click('#dr-pool [data-dpick]'); await page.waitForTimeout(900);
+    const dn = await page.evaluate(() => ({ pause: !!document.querySelector('#dr-pause'), sim: !!document.querySelector('#dr-sim'), trade: !!document.querySelector('#dr-trade'), txt: document.querySelector('#main').innerText }));
+    ok(!dn.pause && !dn.sim && !dn.trade && /Finished/.test(dn.txt) && /The draft is complete/.test(dn.txt), 'ux2: a finished draft shows no Pause, Sim or Trade picks');
+    // the lineup offers no swap with a player in the same slot
+    await run(() => DP.FX.reset()); await go('#/app-team');
+    const fid = await run(() => DP.FX.inSlot('ROO', 'F')[0].id);
+    await page.click('[data-sel="' + fid + '"]'); await page.waitForTimeout(500);
+    const sw = await run(() => [...document.querySelectorAll('[data-swap]')].map((b) => DP.FX.slot(DP.E.byId[b.dataset.swap])));
+    ok(sw.length > 0 && sw.every((x) => x !== 'F'), 'ux2: moving a forward starter offers swaps only outside the F slots (' + [...new Set(sw)].join(',') + ')');
+    // keyboard focus comes back to the control after the page redraws
+    const fid2 = await run(() => DP.FX.inSlot('ROO', 'F')[1].id);
+    await page.click('[data-cancel], [data-sel="' + fid + '"]'); await page.waitForTimeout(400);
+    await page.focus('button[data-sel="' + fid2 + '"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    const foc = await page.evaluate(() => { const a = document.activeElement; return a && a.dataset ? a.dataset.sel || a.dataset.swap || a.tagName : ''; });
+    ok(foc === fid2, 'ux2: focus stays on the Move control after the lineup redraws (' + foc + ')');
+    await page.keyboard.press('Escape');
+    // a page that doesn't exist says so
+    await go('#/app-playoffs');
+    const miss = await page.evaluate(() => document.querySelector('#main').innerText);
+    ok(/no page called/.test(miss) && /app-playoffs/.test(miss), 'ux2: an unknown app page says so');
+    // rulebook search: word starts, synonyms, every word
+    await go('#/app-rules');
+    const rb = async (q) => { await page.fill('#rb-q', q); await page.waitForTimeout(150); return page.$$eval('.fxrules li:not([hidden])', (x) => x.filter((e) => e.offsetParent !== null).map((e) => e.innerText)); };
+    const ir = await rb('IR'), term = await rb('term'), mb = await rb('max bid');
+    ok(ir.length > 0 && ir.every((t) => /(^|[^a-z0-9])(IR|injured reserve)/i.test(t)), 'ux2: rulebook "IR" finds IR rules, not "first" (' + ir.length + ')');
+    ok(term.length > 0 && mb.length > 0, 'ux2: rulebook finds "term" and "max bid" (' + term.length + ', ' + mb.length + ')');
+    // waiver claim: cancel it
+    const cc = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset(); const s = FX.st(); s.set.waiverHours = 48;
+      const other = E.teams.find((t) => t !== 'ROO');
+      const wp = FX.roster(other).filter((p) => !p.G && FX.k(p).ct !== 'MNR' && FX.slot(p) !== 'MIN').sort((a, b) => (a.WAR || 0) - (b.WAR || 0))[0];
+      FX.drop(wp, 'test');
+      const err = FX.claim('ROO', wp, null); const n1 = s.claims.length;
+      FX.unclaim('ROO', wp.id); return { err: err || '', n1: n1, n2: s.claims.length };
+    });
+    ok(cc.n1 === 1 && cc.n2 === 0, 'ux2: a waiver claim can be cancelled (' + JSON.stringify(cc) + ')');
+    // adding a forward for a starting defenseman moves a bench defenseman up
+    const up = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset(); const s = FX.st(); const me = 'ROO';
+      const bd = FX.inSlot(me, 'BN').filter((p) => p.D && !p.fd)[0]; if (!bd) return { skip: 1 };
+      const sd = FX.inSlot(me, 'D')[0], nD = FX.inSlot(me, 'D').length;
+      const fa = E.P.filter((p) => !FX.owner(p) && !p.G && !p.D && p.r && !FX.onWaivers(p) && p.ct !== 'MNR' && !(p.rk && !p.cgp))[0];
+      const err = FX.add(me, fa, sd);
+      return { err: err || '', nD: nD, nD2: FX.inSlot(me, 'D').length, up: FX.slot(bd) };
+    });
+    ok(up.skip || (!up.err && up.nD2 === up.nD && up.up === 'D'), 'ux2: dropping a starting D for a forward moves a bench D into the lineup (' + JSON.stringify(up) + ')');
+    // a trade made in the app before the deadline moves the hometown discount to the new team
+    const htd = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset();
+      const p = E.P.filter((x) => FX.owner(x) && E.htdTeam(x) === FX.owner(x) && FX.slot(x) !== 'MIN')[0]; if (!p) return { skip: 1 };
+      const a = FX.owner(p); let er = 'no legal trade found', b = null;
+      // a swap both teams can afford (cap and roster): try bench players of each other team until one goes through
+      for (const t of E.teams.filter((x) => x !== a)) {
+        for (const q of FX.roster(t).filter((x) => FX.slot(x) === 'BN' || FX.slot(x) === 'F' || FX.slot(x) === 'D')) {
+          const tr = { id: 'tx' + q.id, from: a, to: t, give: ['p:' + p.id], get: ['p:' + q.id], status: 'review', d: new Date().toISOString() };
+          if (FX.tradeBlock(tr)) continue;
+          FX.st().trades.push(tr); er = FX.execTrade(tr); if (!er) { b = t; break; }
+        }
+        if (b) break;
+      }
+      return { er: er || '', a: a, b: b, h: FX.htdOf(p), own: FX.owner(p), before: new Date() < new Date(E.RULES.tradeDeadline) };
+    });
+    ok(htd.skip || (!htd.er && htd.own === htd.b && (htd.before ? htd.h === htd.b : htd.h === null)), 'ux2: the hometown discount follows a trade made before the deadline (' + JSON.stringify(htd) + ')');
+    // the trading block: a player already in an accepted deal can't be shopped, and says why
+    const pid = await run(() => {
+      const FX = DP.FX; FX.reset(); const me = 'ROO', p = FX.roster(me).filter((x) => FX.slot(x) === 'F')[0], o = DP.E.teams.find((t) => t !== me), q = FX.roster(o).filter((x) => FX.slot(x) === 'BN')[0];
+      FX.st().trades.push({ id: 'tb1', from: me, to: o, give: ['p:' + p.id], get: ['p:' + q.id], status: 'review', d: new Date().toISOString() }); FX.save(); return p.id;
+    });
+    await go('#/app-trades?tab=block'); await page.click('[data-shop="' + pid + '"]'); await page.waitForTimeout(400);
+    const blk = await page.$eval('#fxtr-offers', (e) => e.innerText);
+    ok(/accepted deal/.test(blk), 'ux2: the trading block says a player in a deal under review can\'t be shopped (' + blk.slice(0, 70) + ')');
+    // the trade builder unticks a player who is now in an accepted deal
+    const o2 = await run(() => DP.E.teams.find((t) => t !== 'ROO'));
+    await go('#/app-trades?with=' + o2); await page.waitForTimeout(400);
+    const gk = await run(() => { const FX = DP.FX; const p = FX.roster('ROO').filter((x) => FX.slot(x) === 'D')[0]; return 'p:' + p.id; });
+    await page.check('input[data-k="' + gk + '"][data-side="give"]'); await page.waitForTimeout(300);
+    await run((k) => { const FX = DP.FX, o = DP.E.teams.find((t) => t !== 'ROO' && t !== DP.E.teams.find((u) => u !== 'ROO')); const q = FX.roster(o).filter((x) => FX.slot(x) === 'BN')[0]; FX.st().trades.push({ id: 'tb2', from: 'ROO', to: o, give: [k], get: ['p:' + q.id], status: 'review', d: new Date().toISOString() }); FX.save(); }, gk);
+    await go('#/app-trades?tab=hist'); await go('#/app-trades?with=' + o2); await page.waitForTimeout(400);
+    const still = await page.$eval('input[data-k="' + gk + '"][data-side="give"]', (e) => e.checked);
+    const note = await page.$eval('#fxtr', (e) => e.innerText);
+    ok(!still && /unticked/.test(note), 'ux2: the trade builder unticks a player now in an accepted deal');
+    // the commissioner vetoes with a reason; a settings change asks for one and can be undone
+    await run(() => { const FX = DP.FX; FX.reset(); const s = FX.st(); s.set.tradeReview = 'commish'; const a = 'ROO', b = DP.E.teams.find((t) => t !== a); s.trades.push({ id: 'tv1', from: a, to: b, give: ['p:' + FX.inSlot(a, 'BN')[0].id], get: ['p:' + FX.inSlot(b, 'BN')[0].id], status: 'review', d: new Date().toISOString(), reviewUntil: new Date(Date.now() + 864e5).toISOString() }); FX.save(); });
+    await go('#/app-commish');
+    const rvTxt = await page.$eval('.fxrv', (e) => e.innerText).catch(() => '');
+    await page.click('[data-veto="tv1"]'); await page.waitForTimeout(300);
+    await page.fill('#cmq-why', 'test veto reason'); await page.click('#cmq-go'); await page.waitForTimeout(500);
+    const vt = await run(() => { const s = DP.FX.st(); return { st: s.trades.find((t) => t.id === 'tv1').status, log: (s.log[0] || {}).t || '' }; });
+    ok(vt.st === 'vetoed' && /test veto reason/.test(vt.log), 'ux2: a veto asks for a reason and logs it (' + vt.log.slice(0, 80) + ')');
+    ok(/Dynasty value \(HQ\)/.test(rvTxt) && /review ends in/.test(rvTxt), 'ux2: the review list shows each side\'s value and the time left (' + rvTxt.replace(/\s+/g, ' ').slice(0, 90) + ')');
+    const r0 = await run(() => DP.FX.st().set.rosterMax);
+    await go('#/app-commish'); await page.fill('#cm-ros', String(r0 + 2)); await page.click('#cm-save'); await page.waitForTimeout(300);
+    await page.fill('#cmq-why', 'test: bigger rosters'); await page.click('#cmq-go'); await page.waitForTimeout(500);
+    const r1 = await run(() => DP.FX.st().set.rosterMax);
+    await go('#/app-cmtools'); await page.click('[data-undo]'); await page.waitForTimeout(500);
+    const r2 = await run(() => DP.FX.st().set.rosterMax);
+    ok(r1 === r0 + 2 && r2 === r0, 'ux2: a settings change needs a reason and can be undone from the log (' + [r0, r1, r2].join(' → ') + ')');
+    await run(() => DP.FX.reset());
+  }
 
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });

@@ -169,10 +169,20 @@
       if (left > 0 && left <= 5) out.push({ k: 'grad:' + p.id + ':' + left, ic: '🌱', t: esc(p.n) + ' is ' + left + ' NHL game' + (left > 1 ? 's' : '') + ' from graduating (' + thr + ')' + (FX.slot(p) !== 'MIN' ? '. On the active roster he can\'t be sent down after that.' : ''), href: '#/app-team' });
     });
     // activity that involves me
-    s.trades.filter(function (x) { return x.from === me && x.status !== 'pending'; }).slice(0, 8).forEach(function (x) { out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : '❌', t: esc(U.teamName(x.to)) + ' ' + ({ done: 'accepted your trade', review: 'accepted your trade (commissioner review)', countered: 'countered your offer', declined: 'declined your offer', vetoed: 'trade was vetoed', withdrawn: 'offer withdrawn', failed: 'trade could not go through' }[x.status] || x.status) + (x.reply ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
-    s.log.filter(function (e) { return !e.priv && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me) && (e.kind === 'add' || e.kind === 'claim' || e.kind === 'drop' || e.kind === 'trade'); }).slice(0, 5).forEach(function (e, i) { out.push({ k: 'log:' + e.d + i, ic: { add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[e.kind], t: esc(e.t), href: '#/app-moves', d: e.d }); });
+    // one note per event: a trade shows once (not also from the activity log and the board), and an add that dropped
+    // someone shows once (not also as the drop)
+    var shownT = {}, tms = [], ms = function (d) { return new Date(d).getTime() || 0; };
+    var near = function (d) { var t = ms(d); return tms.some(function (x) { return Math.abs(x - t) < 5000; }); };
+    s.trades.filter(function (x) { return x.from === me && x.status !== 'pending'; }).slice(0, 8).forEach(function (x) { shownT[x.id] = 1; out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : '❌', t: esc(U.teamName(x.to)) + ' ' + ({ done: 'accepted your trade', review: 'accepted your trade (commissioner review)', countered: 'countered your offer', declined: 'declined your offer', vetoed: 'trade was vetoed', withdrawn: 'offer withdrawn', failed: 'trade could not go through' }[x.status] || x.status) + (x.reply ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
+    var mine = s.log.filter(function (e) { return !e.priv && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me) && (e.kind === 'add' || e.kind === 'claim' || e.kind === 'drop' || e.kind === 'trade'); });
+    mine.filter(function (e) {
+      if (e.kind === 'trade' && e.tid && shownT[e.tid]) { tms.push(ms(e.d)); return false; }
+      if (e.kind === 'drop') return !mine.some(function (x) { return (x.kind === 'add' || x.kind === 'claim') && x.team === e.team && Math.abs(ms(x.d) - ms(e.d)) < 5000 && / and dropped /.test(x.t); });
+      return true;
+    }).slice(0, 5).forEach(function (e, i) { tms.push(ms(e.d)); out.push({ k: 'log:' + e.d + i, ic: { add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[e.kind], t: esc(e.t), href: '#/app-moves', d: e.d }); });
+    s.trades.forEach(function (x) { if (shownT[x.id] && x.status === 'done') { var e = s.log.filter(function (y) { return y.tid === x.id; })[0]; if (e) tms.push(ms(e.d)); } });
     s.log.filter(function (e) { return e.kind === 'commish' && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me); }).slice(0, 5).forEach(function (e) { out.push({ k: 'cm:' + e.d, ic: '🛠️', t: esc(e.t), href: '#/app-moves?k=commish', d: e.d }); });
-    s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0 && b.t.indexOf('🛠️ Commissioner') !== 0; }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
+    s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0 && b.t.indexOf('🛠️ Commissioner') !== 0 && !near(b.d); }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
     return out;
   };
   FX.unseen = function (me) { var seen = FX.st().seen || {}; return FX.notes(me).filter(function (n) { return !seen[n.k]; }).length; };
