@@ -90,7 +90,25 @@
       var mine = sk.filter(function (r) { return r.p.gm === me && (r.v[1] >= 2 || r.v[6] >= 4); }).sort(function (a, b) { return (b.v[1] - b.v[6]) - (a.v[1] - a.v[6]); });
       h += list(U.teamBadge(me) + ' Your skaters', 'Point streaks of 2+ games and pointless runs of 4+ on ' + esc(U.teamName(me)) + '.', mine.map(function (r, i) { return r.v[1] >= 2 ? li(r.p, sline(r), r.v[1], 'pt streak', i) : li(r.p, 'no points in his last ' + r.v[6] + ' games', r.v[6], 'no pts', i); }));
     }
-    box.innerHTML = h + '</div>';
+    box.innerHTML = h + '</div>' + streakTest(S);
+  }
+  // Do streaks carry on? (DP.streaks.bt, streak_test() in tools/research/game_log.py): this season's games grouped by
+  // the streak a player brought in, the share that went on, and what his season rate and his projection expected
+  function streakTest(S) {
+    var B = S.bt; if (!B || !B.pts || !B.pts[0] || !B.pts[0][2]) return '';
+    var pc = function (x) { return Math.round(100 * x) + '%'; };
+    var lab = function (b, unit) { var x = b[1] >= 999 ? b[0] + '+' : b[0] === b[1] ? String(b[0]) : b[0] + '-' + b[1]; return unit ? x + ' ' + unit : x; };
+    var tbl = function (rows, first, what) {
+      return '<div class="tbl-wrap" tabindex="0" role="region" aria-label="' + esc(what) + '"><table class="t compact"><thead><tr><th>' + esc(first) + '</th><th class="num">Games</th><th class="num">' + esc(what) + '</th><th class="num">Projected</th><th class="num">Season rate</th></tr></thead><tbody>' +
+        rows.filter(function (b) { return b[2]; }).map(function (b) { return '<tr><td class="nowrap">' + esc(lab(b)) + '</td><td class="num">' + U.fmt(b[2], 0) + '</td><td class="num"><b>' + pc(b[3] / b[2]) + '</b></td><td class="num">' + (b[5] ? pc(b[6] / b[5]) : '–') + '</td><td class="num">' + pc(b[4] / b[2]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    };
+    var top = B.pts[B.pts.length - 1], act = top[3] / top[2], prj = top[5] ? top[6] / top[5] : null, rate = top[4] / top[2];
+    var take = top[2] >= 50 && prj !== null ? 'On a ' + lab(top, 'game') + ' point streak, the next game went ' + pc(act) + ': ' + (Math.abs(act - prj) < Math.abs(act - rate) ? 'closer to his projection (' + pc(prj) + ') than to his season rate with the streak in it (' + pc(rate) + ')' : 'closer to his season rate with the streak in it (' + pc(rate) + ') than to his projection (' + pc(prj) + ')') + '. ' : '';
+    var dry = B.dry[B.dry.length - 1], dAct = dry[2] ? dry[3] / dry[2] : null, dPrj = dry[5] ? dry[6] / dry[5] : null;
+    var dTake = dry[2] >= 30 && dAct !== null && dPrj !== null ? 'Scorers ' + lab(dry, 'games') + ' without a goal scored in the next one ' + pc(dAct) + ' of the time (projection ' + pc(dPrj) + ', ' + dry[2] + ' games)' + (dAct <= dPrj ? ': no sign they were "due".' : '.') : '';
+    return '<div class="card" style="margin-top:14px"><h2>📏 Do streaks carry on?</h2><div class="hint">Every skater game this season after his first ' + B.minGp + ', grouped by the streak he brought into it: how often he got a point (or, for scorers with a goal in ' + pc(B.scorer) + '+ of their games, a goal) that night, against his preseason projection (the chance of 1+ from his projected rate) and his rate so far this season. Updated nightly from the game logs.</div>' +
+      (take || dTake ? '<p class="small">' + take + dTake + '</p>' : '') +
+      '<div class="grid g2"><div>' + tbl(B.pts, 'Point streak', 'Got a point') + '</div><div>' + tbl(B.dry, 'Games w/o goal', 'Scored') + '</div></div></div>';
   }
 
   DP.pages.form = {

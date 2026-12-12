@@ -229,7 +229,55 @@ def streaks(logs, players, day0):
             best = max(best, run)
         sk[fid] = [len(rows), ps, pg, pa, gs, since_g, since_p, best, rows[-1][0]]
     return {"day0": day0.isoformat(), "lgSv": round(lg, 6) if lg else None, "qs": [QS_LOW_SHOTS, QS_LOW_SV, RBS_SV],
-            "teamLast": dict(sorted(last.items())), "sk": sk, "gk": gk}
+            "teamLast": dict(sorted(last.items())), "sk": sk, "gk": gk, "bt": streak_test(logs, players)}
+
+
+PT_BUCKETS, DRY_BUCKETS, BT_MIN_GP, SCORER = [(0, 0), (1, 2), (3, 4), (5, 999)], [(0, 3), (4, 7), (8, 999)], 10, 0.2
+
+
+def streak_test(logs, players):
+    """Do streaks carry on? Every skater game this season after his first 10, grouped by the point streak he brought
+    into it (or, for scorers - a goal in 20%+ of his games so far - the goal drought): how often he got a point (goal)
+    that night, against two expectations: his rate so far this season (streak included) and his preseason projection
+    (chance of 1+ under a Poisson with his projected points or goals per game; players with a projection only).
+    Rows: [low, high, games, hits, season-rate expectation (sum), projected games, projection expectation (sum)]."""
+    import math
+    pre = {p["id"]: p.get("pre") for p in players if p.get("pos") != "G"}
+    pts = [[lo, hi, 0, 0, 0.0, 0, 0.0] for lo, hi in PT_BUCKETS]
+    dry = [[lo, hi, 0, 0, 0.0, 0, 0.0] for lo, hi in DRY_BUCKETS]
+    for fid, rows in logs.items():
+        if fid not in pre:
+            continue
+        pr = pre[fid]
+        lam = (pr[2] + pr[3]) / pr[0] if pr and pr[0] else None
+        lamg = pr[2] / pr[0] if pr and pr[0] else None
+        rows = sorted(rows)
+        run = dr = npt = ngl = 0
+        for i, r in enumerate(rows):
+            if i >= BT_MIN_GP:
+                got, goal = r[4] + r[5] > 0, r[4] > 0
+                b = next(x for x in pts if x[0] <= run <= x[1])
+                b[2] += 1
+                b[3] += got
+                b[4] += npt / i
+                if lam is not None:
+                    b[5] += 1
+                    b[6] += 1 - math.exp(-lam)
+                if ngl / i >= SCORER:
+                    b = next(x for x in dry if x[0] <= dr <= x[1])
+                    b[2] += 1
+                    b[3] += goal
+                    b[4] += ngl / i
+                    if lamg is not None:
+                        b[5] += 1
+                        b[6] += 1 - math.exp(-lamg)
+            p_ = r[4] + r[5] > 0
+            run = run + 1 if p_ else 0
+            dr = 0 if r[4] > 0 else dr + 1
+            npt += p_
+            ngl += r[4] > 0
+    rnd = lambda b: [b[0], b[1], b[2], b[3], round(b[4], 2), b[5], round(b[6], 2)]
+    return {"minGp": BT_MIN_GP, "scorer": SCORER, "pts": [rnd(b) for b in pts], "dry": [rnd(b) for b in dry]}
 
 
 def main():

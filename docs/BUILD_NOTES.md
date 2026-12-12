@@ -873,6 +873,22 @@ droughts among one-goal-in-four scorers, your roster; for goalies a quality-star
 played for 7+ days without them are left off the lists. `check_gamelog.py` recounts every streak and quality start
 from the published logs.
 
+Do streaks carry on? (`streak_test()`, nightly, shown on Hot & Cold.) Every skater game after his first 10, grouped by
+the point streak he brought in, against his preseason projection (P(1+ point) = 1 - exp(-projected points per game))
+and his season rate so far. Through Dec 10 (10,939 games):
+
+| point streak | games | point that night | projection | season rate so far |
+|---|---|---|---|---|
+| 0 | 6,818 | 33% | 32% | 30% |
+| 1-2 | 3,175 | 41% | 39% | 42% |
+| 3-4 | 613 | 57% | 49% | 58% |
+| 5+ | 333 | 62% | 57% | 72% |
+
+A long streak says a little about the player (5-8 points above his projection) and much less than the streak itself
+(the season rate with the streak in it overshoots by 10 points). Goal droughts among scorers (a goal in 20%+ of their
+games so far): 8+ games without one scored next time 19% (projection 22%, 94 games), so no sign of being "due".
+`check_gamelog.py` recounts every bucket.
+
 Splits (player pages, Game log > Splits): worked out in the browser from the same rows. Season, last 10, home / road,
 back-to-back (he also played the day before) / rested, and each month; skaters per game, goalies as totals with GAA
 from their own minutes and the quality-start rate. Labeled as noisy for small slices.
