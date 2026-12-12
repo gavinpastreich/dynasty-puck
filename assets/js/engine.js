@@ -696,13 +696,15 @@
   // all of it, as this season's WAR did, fit worse). His normal season (the backtest's "season before") = the larger of
   // his preseason projected games and his availability now x 84: p.avail alone is a next-few-weeks number (recent weeks
   // weigh most, games missed while day-to-day count), too low a baseline for a player hurt right now.
+  // carry: the share of the shortfall that carries (default E.GP_CARRY; 0 = a normal season at this season's rates).
   E.GP_CARRY = { S: 0.59, G: 0.81 };
-  E.futureWar = function (p) {
+  E.futureWar = function (p, carry) {
     if (!p.r || !p.war) return p.WAR;
     var a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0;
     var gp = p.projGP, full = E.GP_SEASON * Math.max(p.avail, a0);
     if (!(gp > 0) || !(full > gp)) return p.WAR;
-    var f = (gp + (1 - E.GP_CARRY[p.G ? 'G' : 'S']) * (full - gp)) / gp, tot = E.seasonTotals(p), t2 = {};
+    var c = carry === undefined ? E.GP_CARRY[p.G ? 'G' : 'S'] : carry;
+    var f = (gp + (1 - c) * (full - gp)) / gp, tot = E.seasonTotals(p), t2 = {};
     Object.keys(tot).forEach(function (k) { t2[k] = k === 'GAA' || k === 'SV' ? tot[k] : tot[k] * f; });
     var w = E.warOf(p, t2, E.repl[p.slot]);
     return w ? w.total : p.WAR;
@@ -826,20 +828,28 @@
     for (var k = 0; k < 3 && y + k < 7; k++) v += Math.pow(E.DISCOUNT, k) * Math.max(0, w[y + k] || 0);
     return v;
   };
+  // what the 2026 auction priced: 2026-27 as a normal season (this season's rates over his usual games, not the games an
+  // injury costs now; otherwise who is hurt this month moves every projected price) and the two seasons after it
+  function value26(p) {
+    var w = p.yWar || [];
+    if (!w.length) return 0;
+    var w0 = p.r && p.war && p.projGP >= 20 && w[0] === p.WAR ? E.futureWar(p, 0) : w[0];
+    return Math.max(0, w0 || 0) + E.DISCOUNT * Math.max(0, w[1] || 0) + E.DISCOUNT * E.DISCOUNT * Math.max(0, w[2] || 0);
+  }
   function calibrateAuction() {
     var sold = E.P.filter(function (p) { return p.gm && p.ct === 'BID' && p.c && p.c.signed === 2026; });
     var sv = 0, svv = 0, spent = 0;
-    sold.forEach(function (p) { var v = E.auctionValue(p, 0); sv += v * (p.sal26 - 1); svv += v * v; spent += p.sal26; });
+    sold.forEach(function (p) { var v = value26(p); sv += v * (p.sal26 - 1); svv += v * v; spent += p.sal26; });
     var k = svv ? sv / svv : 0.3;
     // spread: actual price / modeled price among the 2026 sales (middle half)
-    var ratios = sold.map(function (p) { return p.sal26 / (1 + k * E.auctionValue(p, 0)); }).sort(function (a, b) { return a - b; });
+    var ratios = sold.map(function (p) { return p.sal26 / (1 + k * value26(p)); }).sort(function (a, b) { return a - b; });
     var q = function (f) { return ratios.length ? ratios[Math.floor(f * (ratios.length - 1))] : 1; };
     var pay = sum(E.P.filter(function (p) { return p.gm; }).map(function (p) { return p.sal26; }));
     var faCt = sum(E.P.filter(function (p) { return p.gm && p.ct === 'FA'; }).map(function (p) { return p.sal26; }));
     var space26 = E.teams.length * E.capY(0) - (pay - spent - faCt);
     // supply: value of what was on the market (sold players + everyone still unowned)
     var unowned = function (y) { return sum(E.P.filter(function (p) { return !p.gm && p.r; }).map(function (p) { return E.auctionValue(p, y); })); };
-    var supply26 = sum(sold.map(function (p) { return E.auctionValue(p, 0); })) + unowned(0);
+    var supply26 = sum(sold.map(value26)) + sum(E.P.filter(function (p) { return !p.gm && p.r; }).map(value26));
     // 2027: rostered players whose rights end entering 2027-28 (contract up, released or aged out) + the unowned pool
     var hit27 = E.P.filter(function (p) { return p.gm && p.yStatus && p.yStatus[1] === 'UFA'; });
     var supply27 = sum(hit27.map(function (p) { return E.auctionValue(p, 1); })) + unowned(1);
@@ -1067,6 +1077,9 @@
   // (equal to the full projection before the season)
   E.remGP = function (p) {
     if (!(p.projGP > 0)) return 0;
+    // in season: the data build's games from here (the games his injury listing still costs, then his long-run share
+    // of the rest; docs/BUILD_NOTES.md "Rest-of-season games")
+    if (p.pre) return Math.max(0, p.projGP - (p.ytd ? p.ytd[0] : 0));
     var sched = p.nt26 && DP.nhl.sched[p.nt26];
     if (!sched) return p.projGP * E.remFrac();
     var d0 = E.dataDay(), n = 0;

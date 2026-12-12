@@ -129,14 +129,26 @@ E.teams.forEach((t) => {
   E.P.filter((p) => p.gm && p.ct === 'MNR' && p.gradThr - (p.cgp || 0) > 0).forEach((p) => {
     ok(E.remGP(p) <= p.projGP + p.avail + 0.1, `${p.n}: games left never exceed the season projection`);
   });
-  // before the season there is no availability from games yet (the build adds p.av once games are played)
-  const avs = E.P.map((p) => [p, p.av]); E.P.forEach((p) => { delete p.av; });
+  // in season the games left are the build's own (season projection minus games so far); a player on the injury list
+  // first loses the games his listing usually costs (p.mis, tools/research/injury_return.json), so he plays at most the rest
+  const inSeason = E.P.filter((p) => p.pre && p.nt26);
+  ok(inSeason.length > 300 && inSeason.every((p) => near(E.remGP(p), Math.max(0, p.projGP - (p.ytd ? p.ytd[0] : 0)), 1e-9)),
+    `in season, games left = season projection - games so far (${inSeason.length} players)`);
+  const listed = inSeason.filter((p) => p.mis);
+  ok(listed.length > 20 && listed.every((p) => p.inj && p.mis > 0), `injury absences only for listed players (${listed.length})`);
+  listed.forEach((p) => {
+    const left = (DP.nhl.sched[p.nt26] || []).filter((r) => r[0] >= E.dataDay()).length;
+    ok(p.mis <= left + 1.05 && E.remGP(p) <= Math.max(0, left - p.mis) + 1.15,
+      `${p.n} (${p.inj[0]} ${p.inj[2] || ''}): ${E.remGP(p).toFixed(1)} games left after missing ${p.mis} of ${left}`);
+  });
+  // before the season there is no availability from games yet (the build adds p.av, p.pre and p.ytd once games are played)
+  const avs = E.P.map((p) => [p, p.av, p.pre, p.ytd]); E.P.forEach((p) => { delete p.av; delete p.pre; delete p.ytd; });
   DP.nowOverride = '2026-09-20T12:00:00Z'; E.init();
   ok(E.P.filter((p) => p.r && p.nt26).every((p) => near(E.remGP(p), p.projGP, 1e-6)), 'before the season, games left = the full projection');
   guy.inj = ['IR', 'test', 'Week-to-week', '2026-09-18', 0];
   ok(E.lockWeek() === 0 && E.injuredOut(guy, 0) && E.injuredOut(guy, 1) && !E.injuredOut(guy, 2), 'before the season the count starts at week 1');
   delete guy.inj;
-  avs.forEach(([p, a]) => { if (a !== undefined) p.av = a; });
+  avs.forEach(([p, a, pre, ytd]) => { if (a !== undefined) p.av = a; if (pre !== undefined) p.pre = pre; if (ytd !== undefined) p.ytd = ytd; });
   DP.nowOverride = null; E.init();
 }
 

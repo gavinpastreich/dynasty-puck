@@ -62,16 +62,20 @@
     return L.map(function (l) { return '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(l[1]) + '">' + esc(l[0]) + ' ↗</a>'; }).join(' ');
   }
 
-  // how much of his team's schedule he is expected to play from here (p.av from the data build)
+  // how much of his team's schedule he is expected to play from here: the rest-of-season games from the data build (the
+  // games his injury listing still costs, p.mis, then his long-run share) and the week-to-week share (p.av)
   function availLine(p) {
     var E = DP.E;
     if (typeof p.av !== 'number' || !p.nt26 || !DP.league.ros || !DP.league.ros.av) return '';
-    var why = [];
+    var left = (DP.nhl.sched[p.nt26] || []).filter(function (r) { return r[0] >= E.dataDay(); }).length;
+    var rem = E.remGP(p), mis = Math.min(left, p.mis || 0), rest = left - mis > 0.5 ? Math.min(1, rem / (left - mis)) : 0;
+    var why = ['recent weeks count most', 'games missed while day-to-day included'];
     if (!p.ytd) why.push('no NHL games yet this season');
-    if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('the injury itself is counted separately');
+    if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('weeks on the injury list left out');
     else if (!p.G) why.push(p.dep && p.dep.ln ? 'in tonight\'s lineup (' + p.dep.ln + ')' : 'not in tonight\'s Daily Faceoff lineup');
-    return '<p class="small" style="margin-top:6px"><b>📅 Availability</b>: plays <b>' + U.pct(p.av) + '</b> of ' + esc(p.nt26) + '\'s games from here, about ' + U.fmt(E.remGP(p), 0) + ' of the ' + (DP.nhl.sched[p.nt26] || []).filter(function (r) { return r[0] >= E.dataDay(); }).length + ' left' +
-      (why.length ? ' (' + why.join('; ') + ')' : '') + '. Recent weeks count most. <a href="#/rules">How</a></p>';
+    return '<p class="small" style="margin-top:6px"><b>📅 Availability</b>: about <b>' + U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left' +
+      (mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
+      '. Next few weeks: <b>' + U.pct(p.av) + '</b> of games (' + why.join('; ') + '). <a href="#/rules">How</a></p>';
   }
   // his NHL roster moves in the last 30 days (data/nhlmoves.js, loaded on demand by the Line & PP Changes page code)
   function fillMoves(root) {
