@@ -62,7 +62,7 @@
       h += '<div class="grid g2 fxtop"><div class="card"><h2>📺 Week ' + n + ' matchups</h2><div class="hint">' + esc(fmtRange(n)) + '. Live = categories each team leads right now; the bar is the chance to win the week (live simulation).</div><div class="fxmatches">' +
         weekGames(n).map(function (g) { return matchCard(g[1], g[2], n, me); }).join('') + '</div></div>';
       h += '<div class="card"><h2>✅ ' + (me ? 'Your to-do list' : 'Get started') + '</h2>' + todo(me) + '</div></div>';
-      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>📊 Standings</h2><div id="fxh-st"></div><p class="small"><a href="#/app-league">Full standings, schedule and playoff picture →</a></p></div>';
+      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>📊 Standings</h2><div id="fxh-st"></div><p class="small"><a href="#/app-league">Full standings, schedule and playoff picture →</a> · ' + (FX.st().season ? '🏆 In your sandbox season ' + esc(U.teamName(FX.st().season.champ)) + ' won the title: <a href="#/app-season">see it →</a>' : '<a href="#/app-season">Play out the rest of the season →</a>') + '</p></div>';
       h += '<div class="card"><h2>🧾 Latest moves</h2>' + movesList(12) + '<p class="small"><a href="#/app-trades">Trades →</a> · <a href="#/app-players">Free agents →</a></p></div></div>';
       h += '<div class="card" style="margin-top:14px" id="fxboard"><h2>💬 Message board</h2>' + board(me) + '</div>';
       h += FX.sandboxNote();

@@ -106,7 +106,7 @@
   DP.pages['app-off'] = {
     title: 'Offseason Center · app prototype',
     render: function (el) {
-      var E = DP.E, me = FX.me(), s = FX.st(), P = DP.meta.playoffs || {}, wks = E.weeks, lastReg = E.REG_WEEKS[E.REG_WEEKS.length - 1], fin = wks[wks.length - 1];
+      var E = DP.E, me = FX.me(), s = FX.st(), P = DP.meta.playoffs || {}, wks = E.weeks, lastReg = wks[E.REG_WEEKS - 1], fin = wks[wks.length - 1];
       var h = FX.head('📅 Offseason Center', 'Everything between the final and opening night, in one place: contract decisions, the free-agent auction and the prospect draft. In a real version each step opens and closes on the commissioner\'s dates; here every room is open for practice.');
       var d = function (iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
       var steps = [
