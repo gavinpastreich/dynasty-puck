@@ -235,7 +235,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   try {
     const TN = await run(() => DP.E.teamName), U_teamName = (c) => TN[c] || c;
     await page.evaluate(() => { DP.FX.reset(); location.hash = '#/app-auction'; }); await page.waitForTimeout(1500);
-    await page.click('text=Open the auction'); await page.waitForTimeout(1500);
+    await page.click('#au-start'); await page.waitForTimeout(1500);
     await page.click('#au-sim'); await page.waitForTimeout(1500);
     const f = await grab('[data-export="au"]');
     const sold = await run(() => DP.FX.st().au.sold.slice().reverse().map((x) => [DP.E.byId[x.id].n, x.t, x.price, x.pay, x.term, x.htd]));
@@ -244,7 +244,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const bad = f.rows.filter((r, i) => { const x = sold[i]; return r[ix('Player')] !== x[0] || r[ix('Fantasy team')] !== U_teamName(x[1]) || +r[ix('Winning bid ($M)')] !== x[2] || +r[ix('Pays ($M)')] !== x[3] || +r[ix('Years')] !== x[4] || (r[ix('Hometown discount')] === 'yes') !== !!x[5]; });
     ok(bad.length === 0, 'auction CSV: player, team, bid, pay, years and hometown flag match each sale (' + bad.slice(0, 2).map((r) => r.join(' ')).join(' | ') + ')');
     await page.evaluate(() => { location.hash = '#/app-draft'; }); await page.waitForTimeout(1500);
-    await page.click('text=Open the draft'); await page.waitForTimeout(1500);
+    await page.click('#dr-start'); await page.waitForTimeout(1500);
     await run(() => { const s = DP.FX.st(); s.dr.auto = 1; DP.FX.save(); });
     for (let k = 0; k < 6; k++) { try { await page.click('#dr-sim', { timeout: 1500 }); } catch (e) { /* the room re-rendered */ } await page.waitForTimeout(400); }
     const g = await grab('[data-export="dr"]');
@@ -253,6 +253,44 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const badP = g.rows.filter((r, i) => { const x = picks[i]; return r[0] !== x[0] || +r[1] !== x[1] || r[2] !== U_teamName(x[2]) || r[4] !== x[3] || (r[3] !== '') !== !!(x[4] && x[4] !== x[2]); });
     ok(badP.length === 0, 'draft CSV: pick number, team, traded-from and player match the room (' + badP.slice(0, 2).map((r) => r.join(' ')).join(' | ') + ')');
   } catch (e) { ok(false, 'exports: ' + e.message.split('\n')[0]); }
+
+  // ---- league night: one screen runs the real auction and draft for every team (no AI, undo, write-ins, budgets, pick moves)
+  try {
+    await page.evaluate(() => { DP.FX.reset(); location.hash = '#/app-auction'; }); await page.waitForTimeout(1500);
+    await page.selectOption('#au-lc', '0'); await page.click('#au-live'); await page.waitForTimeout(1000);
+    await page.click('#au-pool [data-nom]'); await page.waitForTimeout(400);
+    const L0 = await run(() => { const a = DP.FX.st().au; return { n: a.lots.length, id: a.lots[0].id, by: a.lots[0].by, noclk: a.lots[0].noclk, others: DP.E.teams.filter((t) => t !== a.lots[0].by) }; });
+    ok(L0.n === 1 && L0.noclk === 1, 'league night: the team in turn nominates, one player up, no clock');
+    await page.waitForTimeout(2500);
+    ok(await run(() => { const a = DP.FX.st().au; return a.lots.length === 1 && a.lots[0].bid === 1 && a.lots[0].hist.length === 1; }), 'league night: no AI bids or nominations');
+    await page.selectOption('[data-lsel="' + L0.id + '"]', L0.others[0]); await page.click('[data-lot="' + L0.id + '"][data-linc="1"]'); await page.waitForTimeout(300);
+    await page.selectOption('[data-lsel="' + L0.id + '"]', L0.others[1]); await page.fill('[data-amt="' + L0.id + '"]', '3.4'); await page.click('[data-lot="' + L0.id + '"][data-lbid="1"]'); await page.waitForTimeout(300);
+    await page.selectOption('[data-lsel="' + L0.id + '"]', L0.others[2]); await page.fill('[data-amt="' + L0.id + '"]', '3.4'); await page.click('[data-lot="' + L0.id + '"][data-lbid="1"]'); await page.waitForTimeout(300);
+    const L1 = await run(() => { const l = DP.FX.st().au.lots[0]; return { bid: l.bid, by: l.by, u: DP.FX.st().au.undo.length }; });
+    ok(L1.bid === 3.4 && L1.by === L0.others[1] && L1.u === 3, 'league night: bids for any team (+1, typed), a bid that doesn\'t beat the high bid refused (' + JSON.stringify(L1) + ')');
+    await page.click('[data-sold="1"]'); await page.waitForTimeout(300);
+    const S1 = await run(() => { const a = DP.FX.st().au, x = a.sold[0], E = DP.E; return { n: a.sold.length, t: x.t, price: x.price, term: x.term, want: E.bandTerm(x.price, 1) }; });
+    ok(S1.n === 1 && S1.t === L0.others[1] && S1.price === 3.4 && S1.term === S1.want, 'league night: Sold closes him to the high bid, term from the band (' + JSON.stringify(S1) + ')');
+    await page.click('#au-undo'); await page.waitForTimeout(400);
+    ok(await run(() => { const a = DP.FX.st().au; return a.sold.length === 0 && a.lots.length === 1 && a.lots[0].bid === 3.4; }), 'league night: undo puts the sale back up');
+    await page.click('#au-undo'); await page.waitForTimeout(400);
+    ok(await run(() => { const a = DP.FX.st().au; return a.lots[0].bid === 2; }), 'league night: undo again takes back the 3.4 bid');
+    const t3 = L0.others[3]; await page.click('[data-bud="' + t3 + '"]'); await page.waitForTimeout(300); await page.fill('#bd-b', '2.5'); await page.fill('#bd-o', '2'); await page.click('#bd-save'); await page.waitForTimeout(300);
+    const B = await run((t) => { const sel = document.querySelector('[data-lsel] option[value="' + t + '"]'); return { b: DP.FX.st().au.bud[t], o: DP.FX.st().au.open[t], dis: sel ? sel.disabled : null }; }, t3);
+    ok(B.b === 2.5 && B.o === 2 && B.dis === true, 'league night: a corrected budget sets the max bid (team can\'t bid past $1.5M: ' + JSON.stringify(B) + ')');
+    await page.evaluate(() => { location.hash = '#/app-draft'; }); await page.waitForTimeout(1500);
+    await page.click('#dr-live'); await page.waitForTimeout(800);
+    const o0 = await run(() => DP.FX.st().dr.order[0].owner);
+    await page.click('#dr-pool [data-dpick]'); await page.waitForTimeout(2500);
+    ok(await run((o) => { const d = DP.FX.st().dr; return d.i === 1 && d.picks[0].owner === o; }, o0), 'league night draft: the pick goes to the team on the clock, no AI picks after it');
+    await page.click('#dr-write'); await page.waitForTimeout(300); await page.fill('#wi-q', 'Qqq Writein'); await page.selectOption('#wi-pos', 'G'); await page.click('#wi-add'); await page.waitForTimeout(400);
+    ok(await run(() => { const d = DP.FX.st().dr, x = d.picks[1]; return d.i === 2 && x.name === 'Qqq Writein' && x.pos === 'G' && /Qqq Writein/.test(document.querySelector('#dr-board').innerText); }), 'league night draft: a written-in pick lands on the board');
+    await page.click('#dr-move'); await page.waitForTimeout(300); const mt = await page.$eval('#mp-t', (x) => x.options[0].value); await page.click('#mp-go'); await page.waitForTimeout(300);
+    ok(await run((t) => { const d = DP.FX.st().dr; return d.order[d.i].owner === t && DP.FX.pickOwner({ year: 2027, round: d.order[d.i].r, orig: d.order[d.i].orig }) === t; }, mt), 'league night draft: a traded pick moves to its new owner (room and the sandbox\'s picks)');
+    await page.click('#dr-undo'); await page.waitForTimeout(400);
+    ok(await run(() => { const d = DP.FX.st().dr; return d.i === 1 && d.picks.length === 1; }), 'league night draft: undo takes back the last pick');
+    await page.evaluate(() => { DP.FX.reset(); });
+  } catch (e) { ok(false, 'league night: ' + e.message.split('\n')[0]); }
 
   // ---- rulebook: every section renders, the numbers come from the league file, and the search narrows the list
   try {
@@ -426,12 +464,19 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
   // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
   const wide = () => pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null], ['app-sched?f=div&d=2', null], ['app-cmtools', null], ['app-cmtools?p=' + encodeURIComponent(cm.id), null], ['app-players?v=s-wk', null]]) {
+  for (const [route, btn] of [['app-auction', '#au-start'], ['app-draft', '#dr-start'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null], ['app-lab?f=roto', null], ['app-sched?f=div&d=2', null], ['app-cmtools', null], ['app-cmtools?p=' + encodeURIComponent(cm.id), null], ['app-players?v=s-wk', null]]) {
     await pp.goto(URL.replace(/#\/app$/, '#/' + route)); await pp.waitForTimeout(1800);
-    if (btn) { const b = await pp.$('text=' + btn); if (b) { await b.tap(); await pp.waitForTimeout(2500); } }
+    if (btn) { const b = await pp.$(btn); if (b) { await b.tap(); await pp.waitForTimeout(2500); } }
     const w = await wide();
     ok(w <= 2, 'phone: ' + route + (btn ? ' (room open)' : '') + ' has no sideways page scroll (' + w + 'px over)');
   }
+  // league night on a phone: both rooms with a player up / a pick made, big screen on
+  await pp.evaluate(() => { DP.FX.reset(); location.hash = '#/app-auction'; }); await pp.waitForTimeout(1800);
+  await pp.tap('#au-live'); await pp.waitForTimeout(1500); await pp.tap('#au-pool [data-nom]'); await pp.waitForTimeout(600); await pp.tap('#au-big'); await pp.waitForTimeout(1200);
+  ok((await wide()) <= 2, 'phone: league-night auction (player up, big screen) has no sideways page scroll (' + (await wide()) + 'px over)');
+  await pp.evaluate(() => { location.hash = '#/app-draft'; }); await pp.waitForTimeout(1800);
+  await pp.tap('#dr-live'); await pp.waitForTimeout(1500); await pp.tap('#dr-pool [data-dpick]'); await pp.waitForTimeout(600); await pp.tap('#dr-big'); await pp.waitForTimeout(1200);
+  ok((await wide()) <= 2, 'phone: league-night draft (pick made, big screen) has no sideways page scroll (' + (await wide()) + 'px over)');
   await ph.close();
 
   ok(errs.length === 0, 'no page errors (' + errs.slice(0, 3).join(' | ') + ')');

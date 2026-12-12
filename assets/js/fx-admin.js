@@ -101,10 +101,10 @@
         ['Contracts & salary cap', '❌ Salary field only; terms, bands and dead cap live in the contract sheet', '✅ Built in: every contract type, term, band, dead cap, IR/minors cap rules, future seasons', 'Ours'],
         ['MNR graduation', '❌ Tracked by hand', '✅ Career GP counted nightly; graduated players can\'t be sent down', 'Ours'],
         ['Offseason decisions', '❌ Spreadsheet and messages', '✅ RFA/ELC prices from the league formulas, model calls, one place to lock them in', 'Ours'],
-        ['Free-agent auction', '❌ Run on CouchManagers, results typed back in', '✅ Auction room with our budgets, bands, hometown discount and max bids; results land on the rosters', 'Ours'],
+        ['Free-agent auction', '❌ Run on CouchManagers, results typed back in', '✅ Auction room with our budgets, bands, hometown discount and max bids; results land on the rosters. League night mode runs the real one today from one shared screen (every team\'s bids, undo, CSV for the sheet), no server needed', 'Ours'],
         ['Commissioner fixes', '🟡 Roster edits in Fantrax; contracts and penalties in the sheet, by hand', '✅ One screen for rosters, contracts, penalties and picks; every change needs a reason, is posted for the league and can be undone', 'Ours'],
         ['Schedule', '✅ Drawn automatically (random)', '✅ Drawn here, this season\'s format or more division games, with a fairness check on strength of schedule', 'Even'],
-        ['Prospect draft', '🟡 Fantrax draft tool, separate from contracts', '✅ Draft room with the real pick order, queue, clock, board and prospect rankings', 'Ours'],
+        ['Prospect draft', '🟡 Fantrax draft tool, separate from contracts', '✅ Draft room with the real pick order, queue, clock, board and prospect rankings. League night mode runs the real draft today from one shared screen (write-ins, pick trades, undo, CSV)', 'Ours'],
         ['Trades', '✅ Proposals, review', '✅ Plus cap and roster checks for both sides, model values, AI offers in the sandbox', 'Ours'],
         ['Analysis (odds, sims, values, prospects)', '🟡 Basic player rankings', '✅ Everything in HQ: matchup odds, season sims, trade values, aging, prospect model', 'Ours'],
         ['Reliability & support', '✅ Their servers, their staff', '🟡 Ours to run: static hosting is free and simple; a database adds one moving part', 'Fantrax'],
@@ -129,7 +129,7 @@
         '<li><b>Stats</b>: the nightly NHL pipeline already exists; add a game-night job writing live totals to the database.</li>' +
         '<li><b>The switch</b>: import the final Fantrax rosters and the contract sheet (already automated), run one offseason in parallel (auction + draft here, results checked against the sheet), then the season.</li>' +
         '<li><b>Backups</b>: a nightly export to the repository, so the league never depends on one service.</li></ol>' +
-        '<p class="small"><b>Suggested path (opinion):</b> use the auction and draft rooms for real next summer while Fantrax keeps scoring the season; move scoring only once the rooms have proven themselves.</p></div></div>';
+        '<p class="small"><b>Suggested path (opinion):</b> use the auction and draft rooms for real next summer while Fantrax keeps scoring the season; move scoring only once the rooms have proven themselves. The rooms\' <b>league night</b> mode already allows that without any of the above: one screen shared on a video call enters every team\'s bids and picks, and the results download for the contract sheet.</p></div></div>';
       h += '<div class="card" style="margin-top:14px"><h2>Try it</h2><div class="fxtry">' + [['app', '🏟️', 'League home'], ['app-rules', '📜', 'Read the rulebook'], ['app-team', '🧢', 'Set your lineup'], ['app-players', '📋', 'Add a free agent'], ['app-trades', '🔁', 'Make a trade'], ['app-off', '📅', 'Make your offseason calls'], ['app-auction', '🔨', 'Run the auction'], ['app-draft', '🎯', 'Run the prospect draft'], ['app-commish', '🧑‍⚖️', 'Commissioner tools'], ['app-lab', '🧪', 'Try a rule change'], ['app-sched', '📅', 'Draw next season\'s schedule']].map(function (x) { return '<a class="fxtryl" href="#/' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + esc(x[2]) + '</a>'; }).join('') + '</div></div>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
     }

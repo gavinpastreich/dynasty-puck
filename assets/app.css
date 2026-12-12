@@ -1037,6 +1037,15 @@ table.fxboard td.mine { background: color-mix(in srgb, var(--good) 10%, transpar
 table.fxboard td.otc .fxbd-t { color: var(--ink); }
 .fxbd-n { display: block; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .fxbd-p { color: var(--faint); }
+.fxlive select { padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card2); max-width: 190px; }
+.fxbig .fxlots { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); }
+.fxbig .fxlot { padding: 14px 16px; }
+.fxbig .fxlot-h { font-size: 1.15rem; }
+.fxbig .fxbid { font-size: 2.6rem; }
+.fxbig .fxclock { font-size: 1.5rem; }
+.fxbig .fxotc-t { font-size: 2rem; }
+.fxbig .fxclock.big { font-size: 3rem; }
+.fxbig table.fxboard td { font-size: .85rem; height: 64px; }
 .fxsets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .fxset { display: grid; gap: 4px; }
 .fxset label { font-size: .85rem; color: var(--muted); }
