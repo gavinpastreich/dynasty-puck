@@ -243,5 +243,16 @@ if (DP.league.ros && DP.league.ros.inj) {
   if (keepFd === undefined) delete dual.fd; else dual.fd = keepFd;
 }
 
+// ---- schedules follow the NHL's current team, not the preseason Fantrax list (39 players had moved by 2026-12-12 and
+// were projected with their old team's games)
+{
+  const moved = E.P.filter((p) => p.nt && p.ft && p.nt !== p.ft && E.wg[p.nt] && E.wg[p.ft]);
+  ok(moved.every((p) => p.nt26 === p.nt), `schedules: players who changed NHL teams use the new team (${moved.filter((p) => p.nt26 !== p.nt).map((p) => p.n).slice(0, 5).join(', ')})`);
+  ok(E.P.every((p) => !p.nt || !E.wg[p.nt] || p.nt26 === p.nt), 'schedules: every player with a current NHL team uses it');
+  ok(moved.every((p) => p.t === p.nt && p.ft && p.ft !== p.nt), 'labels: a player who changed teams shows the new one, the export\'s kept in p.ft');
+  E.init();
+  ok(moved.every((p) => p.t === p.nt && p.ft !== p.nt), 'labels: a second E.init keeps the export\'s team in p.ft');
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

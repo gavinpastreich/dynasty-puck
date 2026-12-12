@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-12T14:49+00:00",
+"fetched": "2026-12-12T17:08+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -3664,6 +3664,32 @@
 "w": 2
 },
 {
+"d": "2026-12-12",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Leafs lineup news: Stolarz to start vs. Golden Knights, Jim Hiller doesn’t confirm plan for Ben Danford",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-stolarz-start-golden-knights-jim-hiller-doesnt-confirm-plan-ben-danford",
+"w": 2
+},
+{
+"d": "2026-12-12",
+"k": [
+"call-up"
+],
+"s": "Sportsnet",
+"t": "Danford, Maple Leafs see benefits to call-up even if he doesn’t see action",
+"u": "https://www.sportsnet.ca/nhl/video/danford-maple-leafs-see-benefits-to-call-up-even-if-he-doesnt-see-action/",
+"w": 2
+},
+{
+"d": "2026-12-12",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
+"w": 1
+},
+{
 "d": "2026-12-11",
 "k": [
 "call-up",
@@ -3737,14 +3763,6 @@
 "t": "Report: Maple Leafs prospect Ben Danford out week-to-week with broken wrist",
 "u": "https://theleafsnation.com/news/report-maple-leafs-prospect-ben-danford-out-week-to-week-with-broken-wrist",
 "w": 2
-},
-{
-"d": "2026-10-28",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "John Chayka reveals when key Maple Leafs could return from injury",
-"u": "https://editorinleaf.com/john-chayka-reveals-when-key-maple-leafs-could-return-from-injury?utm_source=RSS",
-"w": 1
 }
 ],
 "n8484806": [
@@ -5382,6 +5400,14 @@
 "w": 2
 },
 {
+"d": "2026-12-12",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
+"w": 1
+},
+{
 "d": "2026-12-11",
 "k": [],
 "s": "NHL.com",
@@ -5454,14 +5480,6 @@
 "t": "Eric Lindros Joins To Discuss World Juniors, Flyers, Maple Leafs And More: The Hockey News Big Show",
 "u": "https://thehockeynews.com/news/podcast/eric-lindros-joins-to-discuss-world-juniors-flyers-maple-leafs-and-more-the-hockey-news-big-show",
 "w": 1
-},
-{
-"d": "2026-12-09",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Maple Leafs can’t afford to get Gavin McKenna wrong",
-"u": "https://editorinleaf.com/maple-leafs-can-t-afford-to-get-gavin-mckenna-wrong?utm_source=RSS",
-"w": 2
 }
 ],
 "n8486072": [
@@ -6077,14 +6095,14 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "8 new matches",
+"note": "9 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -6140,7 +6158,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },

@@ -149,5 +149,58 @@ try:
 finally:
     SB.next_puck_drop = real_npd
 
+# Starting goalies (starting_goalies() in tools/scoreboard.py + tools/research/starting_goalies.py), offline: the page
+# is read at most every 30 minutes, only while a game is still to start, a started game's listing is frozen, and a new
+# entry is added only when the name or the strength changes.
+sys.path.insert(0, os.path.join(ROOT, "tools", "research"))
+import starting_goalies as SG  # noqa: E402
+
+players = [{"pos": "G", "n": "Connor Hellebuyck", "nhl": 8476945, "t": "WPG", "nt": "NJD"},
+           {"pos": "G", "n": "Jeremy Swayman", "nhl": 8480280, "t": "BOS", "nt": "BOS"},
+           {"pos": "G", "n": "Samuel Montembeault", "nhl": 8478470, "t": "MTL", "nt": "DET"},
+           {"pos": "F", "n": "Connor McDavid", "nhl": 8478402, "t": "EDM", "nt": "EDM"}]
+page = [{"awayTeamAbbreviation": "NJ", "homeTeamAbbreviation": "BOS", "awayGoalieName": "Connor Hellebuyck",
+         "homeGoalieName": "Jeremy Swayman", "awayNewsStrengthName": "Confirmed", "homeNewsStrengthName": None},
+        {"awayTeamAbbreviation": "DET", "homeTeamAbbreviation": "EDM", "awayGoalieName": "Sam Montembeault",
+         "homeGoalieName": "Stuart Skinner", "awayNewsStrengthName": "Likely", "homeNewsStrengthName": "Unconfirmed"}]
+lst = SG.parse(page, SG.goalie_index(players))
+ok(lst.get("NJD") == ["Connor Hellebuyck", "C", 8476945], f"starting goalies: team code fixed, confirmed, id by name ({lst.get('NJD')})")
+ok(lst.get("BOS") == ["Jeremy Swayman", "", 8480280], "starting goalies: no strength yet = ''")
+ok(lst.get("DET") == ["Sam Montembeault", "L", 8478470], f"starting goalies: id by team + last name when the first name differs ({lst.get('DET')})")
+ok(lst.get("EDM") == ["Stuart Skinner", "", None], "starting goalies: a goalie not in the player list has no id; 'Unconfirmed' = ''")
+h = SG.merge({}, lst, "2026-12-12T16:00Z")
+h2 = SG.merge(h, lst, "2026-12-12T16:30Z")
+ok(h2 == h, "starting goalies: no new entry when nothing changed")
+h3 = SG.merge(h2, dict(lst, BOS=["Jeremy Swayman", "C", 8480280]), "2026-12-12T17:00Z")
+ok(len(h3["BOS"]) == 2 and h3["BOS"][-1][0] == "2026-12-12T17:00Z" and len(h3["NJD"]) == 1, "starting goalies: a strength change adds an entry")
+ok(len(h["BOS"]) == 1, "starting goalies: merge doesn't change the history it was given")
+
+reads = []
+real_listings = SG.listings
+try:
+    SG.listings = lambda day, pl=None, log=print: reads.append(day) or {"NJD": ["Connor Hellebuyck", "C", 8476945], "EDM": ["Stuart Skinner", "L", None]}
+    cache = {"players": players}
+    live = {"date": "2026-12-12", "games": [{"a": "NJD", "h": "BOS", "st": "pre"}, {"a": "DET", "h": "EDM", "st": "pre"}]}
+    out = SB.starting_goalies(live, T0, cache, log=lambda m: None)
+    ok(len(reads) == 1 and out and out["NJD"][-1][1:] == ["Connor Hellebuyck", "C", 8476945], f"live job: reads the page and keeps the listing ({out})")
+    SB.starting_goalies(live, T0 + dt.timedelta(minutes=10), cache, log=lambda m: None)
+    ok(len(reads) == 1, "live job: not read again within 30 minutes")
+    live2 = {"date": "2026-12-12", "games": [{"a": "NJD", "h": "BOS", "st": "live"}, {"a": "DET", "h": "EDM", "st": "pre"}]}
+    SG.listings = lambda day, pl=None, log=print: reads.append(day) or {"NJD": ["Jake Allen", "C", 8474596], "EDM": ["Stuart Skinner", "C", None]}
+    out = SB.starting_goalies(live2, T0 + dt.timedelta(minutes=31), cache, log=lambda m: None)
+    ok(len(reads) == 2 and out["NJD"][-1][1] == "Connor Hellebuyck" and out["EDM"][-1][2] == "C", f"live job: a started game's listing is frozen, the others update ({out})")
+    live3 = {"date": "2026-12-12", "games": [{"a": "NJD", "h": "BOS", "st": "final"}, {"a": "DET", "h": "EDM", "st": "live"}]}
+    SB.starting_goalies(live3, T0 + dt.timedelta(hours=3), cache, log=lambda m: None)
+    ok(len(reads) == 2, "live job: no reads once every game has started")
+    out = SB.starting_goalies({"date": "2026-12-13", "games": [{"a": "NJD", "h": "BOS", "st": "pre"}]}, T0 + dt.timedelta(hours=20), cache, log=lambda m: None)
+    ok(len(reads) == 3 and out["EDM"][-1][2] == "C" and len(out) == 2 and all(len(v) == 1 for v in out.values()), "live job: a new day starts a new history")
+    ok(SB.starting_goalies(live, T0, None) is None and len(reads) == 3, "one-off passes (no cache) don't read the page")
+    SG.listings = lambda day, pl=None, log=print: None
+    c2 = {"players": players, "sg": {"date": "2026-12-12", "hist": {"BOS": [["t", "Jeremy Swayman", "", 8480280]]}, "at": None}}
+    out = SB.starting_goalies(live, T0, c2, log=lambda m: None)
+    ok(out == {"BOS": [["t", "Jeremy Swayman", "", 8480280]]}, "live job: a failed read keeps the history it had")
+finally:
+    SG.listings = real_listings
+
 print(f"check_live: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

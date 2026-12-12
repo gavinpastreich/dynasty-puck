@@ -1146,6 +1146,10 @@ prior counted as K games (Tk 30, Cor 40). Those numbers were set by hand; now te
   (the player page says so). Owned skaters' dynasty-value ranks moved 2.6 places on average (551 skaters); the most:
   Tyson Foerster 175 -> 272 (his 2025-26 Corsi was far below his earlier seasons; projected Cor -13 -> -40). Market
   Movers books it to the 2026-12-12 projection break (tools/value_history.js BREAKS), not to the players.
+- In season: the new preseason Cor is the prior of the rest-of-season blend (`ROS_K`, `ROS_SHRINK`). On the same three
+  cutoffs as the ROS_K backtest (Oct 26 / Nov 9 / Nov 25, target Cor per game from then to Dec 11, 579-678 skaters),
+  the rest-of-season Cor error is 3.3 / 2.8 / 0.5% lower than with the old prior at the current k 50 and pull 0.8.
+  Re-fitting both with the new prior gives k 40 and 0.8, 0.04% better on average, so they stay.
 
 ## Shots and blocks: the projections' own level (2026-12-12)
 A per-category look at the blend's level (actual after each cutoff / blended projection, skaters with 3+ games after):
@@ -1240,6 +1244,19 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   +2.0% (worse). Overlapping after-windows and a rebuilt rate that isn't exactly the published one make the
   player-grouped numbers optimistic. Not adopted; worth re-running with a full season of cutoffs (a new PP1 player is
   the case it would help, and the Line & PP Changes page already flags those).
+
+## Recent form and recent ice time as predictors (2026-12-12): tried and left out
+`python tools/research/recent_form.py` (the stored game logs, no network): for each fantasy week from week 4 (Oct 19)
+to week 11 (Dec 7; 457-556 skaters with 2+ games in the week), the rest-of-season rate rebuilt from the game logs as
+the build makes it (ROS_K blend with p.pre, ROS_SHRINK pull; goals as plain goals), then three additions, each scored
+on that week's per-game stats (per-category squared error of the week's totals / its games):
+- The last 14 days counted extra (0.25-2x): at most 0.1-0.2% better summed over categories. Hits about 1% better at
+  1-2x, goals 1-4% worse, the rest within 0.5%. The same in the first four weeks and the last four.
+- All rates scaled by ice time over the last 14 days / season so far (power 0.25-1): within 0.1% overall; blocks and
+  shots 0.2-0.5% better, Pt-D and hits worse.
+- Assists and STP scaled by the same ratio of power-play time: 0.3-4% worse (in line with the PP-role test above).
+The season blend already holds what the last two weeks know about next week. Not adopted; the Hot & Cold page now
+says so.
 
 ## Season totals: through yesterday, from the NHL's per-game data (2026-12-12)
 - `p.ytd` (and the rest-of-season projection built on it) came from the NHL's season report. That report can trail the
@@ -1767,3 +1784,60 @@ what the team records x what its opponents record against it x the arena).
   check_scoreboard (final week, one or both teams short of the minimum). Both fail on the old engine.
 - This season's 70 matchups re-scored: unchanged (optimizer 0.5504, locked 0.5944), so the case
   didn't come up in them.
+
+## Players who changed NHL teams: schedules from the NHL's current team (2026-12-12)
+The engine took a player's NHL team for schedules from `p.t`, the team in the preseason Fantrax export, before `p.nt`,
+the NHL's current team (player landing, refreshed every night by `build_data.py --refresh`). The export never changes,
+so by 2026-12-12 39 players were being projected with their old team's games, 7 of them on league rosters: Hellebuyck
+(WPG to NJD), Larkin (DET to MTL), Marchenko (CBJ to TOR), Knies (TOR to CBJ), Schneider (NYR to BUF), Matthew Wood
+(NSH to SEA) and Montembeault (MTL to DET). For week 12 that was 3 games instead of 4 for Hellebuyck, Wood and
+Montembeault and 4 instead of 3 for Larkin. `prepPlayer` now takes `p.nt` first (the rest of the site already did),
+and the team label every page prints (`p.t`) follows it; the export's team is kept in `p.ft`, and the player page shows
+"(was XXX)". `check_weekly.js` asserts every player with a current NHL team uses it, also after a second `E.init()`.
+
+## Starting goalies (2026-12-12)
+`tools/research/starting_goalies.py` reads Daily Faceoff's public starting-goalies page (`/starting-goalies/<date>`,
+its `__NEXT_DATA__` JSON; robots.txt allows it): one goalie per team with a news strength, Confirmed, Likely or none.
+The live job (`tools/scoreboard.py`, `starting_goalies()`) reads it at most every 30 minutes while one of the day's
+games is still to start and publishes the day's history in the live file as `live.sg` = {NHL team: [[first seen
+(UTC), goalie, "C" / "L" / "", NHL id], ...]}, the last entry current. A team's listing stops changing once its game
+has started (the page flips everything to Confirmed after the fact). Names are matched to NHL ids through the published
+player list (full name, then team + last name).
+
+How it is used: only a **confirmed** listing changes the live odds (`E.gamesFrom`, `sgStart`). The confirmed goalie
+gets a sure start for tonight's game (or the share left of a game in progress), and his team's other goalies get none.
+That moves the goalie categories, the goalie GP distribution and the goalie minimum watch. A goalie on the injury list
+who is confirmed to start counts as back. "Likely" and unlisted goalies keep the model's share of starts (`p.avail`).
+The Live page shows each lineup goalie's listing ("In net tonight") with the source named.
+
+Why not "Likely" too: there is nothing yet to measure it with. Daily Faceoff's pages for past days aren't a test,
+because after a game every listing there reads Confirmed. Checked 2026-11-22 to 12-11: 272 of 272 past listings
+matched the NHL's actual starter, which says nothing about how they read before the game. So the nightly refresh files
+the live file's listings in `raw/<season>/startgoalies/<date>.json` (`--archive`), and
+`python tools/research/starting_goalies.py --check` scores them against the game logs. Once a few weeks are filed it
+shows how often Confirmed and Likely listings held; Likely can then get a measured probability instead of the model
+share. The first day (2026-12-12) was collected by hand every 30 minutes from 16:41 UTC on, the same way.
+
+## Draft pick curve (2026-12-12)
+
+The value of a pick slot (`E.pickCurve` in engine.js) comes from the league's own 2026 rookie draft: each of the 42
+picks valued at the drafted player's current dynasty value, then made non-increasing by an isotonic fit. That fit
+leaves steps: it pooled picks 5-8 at 5.82 and dropped to 2.71 at pick 9, so trading pick 8 for pick 9 looked like
+giving up half the value (a usability tester of the staging app spotted it in the draft room).
+
+The curve is now smoothed after the isotonic fit: a running mean of the log values over half the pick number on each
+side (pick 2 averages picks 1-3, pick 10 picks 5-15, the tail more), then the isotonic fit again so it never rises.
+The steep head stays steep and the noisy tail is averaged over more picks. Leave-one-out check (fit on 41 picks,
+predict the one left out, all 42 in turn), mean squared error:
+
+| Curve | All picks | Picks 1-2 | Picks 3-42 |
+|---|---|---|---|
+| Isotonic steps (before) | 2.90 | 17.84 | 2.15 |
+| Smoothed, half the pick number each side (now) | 2.37 | 11.02 | 1.94 |
+| Same window everywhere (±1 to ±4) | 4.76-8.25 | 65-145 | 1.41-1.77 |
+| Power law a·k^-b fitted to all picks | 11.86 | | 1.29 |
+
+A fixed window or a power law is better in the tail but flattens picks 1-2 badly (the two elite prospects at the top
+of the 2026 draft); the adaptive window is best overall. Curve now: 20.3, 14.8, 10.5, 8.3, 6.5, 5.6, 4.8, 4.1, 3.6, 3.2,
+2.9, 2.7, 2.4, 2.2 for round 1, ending near 0.8 at pick 42; the total over all 42 picks is unchanged (123.6 vs 122.8).
+The late-pick option-value floor (0.3 × 0.97^k) still applies.

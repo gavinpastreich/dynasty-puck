@@ -48,7 +48,7 @@ draft grades, graduation delay from injuries/holdouts, nightly auto-refresh work
 ## From the 2026-11-19 list, still open
 - Record book / franchise history (needs past seasons' results), email The Weekly on Mondays (needs who gets it),
   post to the league chat (needs the chat app and a webhook), live World Juniors stats (needs a public stats feed that
-  allows automated reads; EliteProspects refused), multi-year cap retention. Done since: guided tour (Start Here),
+  allows automated reads; EliteProspects refused, and iihf.com answered 2026-12-12 with a bot checkpoint and 429), multi-year cap retention. Done since: guided tour (Start Here),
   prospect watchlist (star on the Prospect Radar), call-up tracker (NHL roster moves on Line & PP Changes), dead-cap
   ledger (Contracts & Cap), live auction-day mode (the auction room in the staging app prototype).
 

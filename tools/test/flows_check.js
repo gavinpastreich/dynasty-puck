@@ -89,7 +89,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
     ok(p5.chg === 0 && !p5.reset && Math.abs(p5.space - p0.space) < 1e-6 && p5.n === p0.n && Math.abs(p5.space2 - p0.space2) < 1e-6, 'planner: reset returns to the model\'s calls');
     await go('offseason?tab=league', 1500);
     ok(await q('#lg-cap tbody tr') === 14 && await q('#lg-exp tbody tr') === 14 && await q('#lg-ev tbody tr') > 5, 'planner: league outlook lists every team and next summer\'s contract events');
-    const sp = () => page.evaluate(() => document.querySelector('#lg-cap tbody tr td:nth-child(3) b').textContent);
+    // the whole table (one team can project the same space either way when it has no re-signs to make)
+    const sp = () => page.evaluate(() => document.querySelector('#lg-cap tbody').innerText);
     const m1 = await sp(); await page.click('#os-body [data-mode="signed"]'); await page.waitForTimeout(900);
     ok(/mode=signed/.test(await page.evaluate(() => location.hash)) && await sp() !== m1, 'planner: "signed deals only" changes the outlook and is kept in the link');
     await page.click('#os-body [data-s="2"]'); await page.waitForTimeout(900);
@@ -721,6 +722,34 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
     ok(!r4.changed && r4.asOf === JSON.parse(later(15)).asOf, 'live feed: an older copy never replaces a newer one');
     ok(lerr.length === 0, 'live feed: no page errors (' + lerr.slice(0, 2).join(' | ') + ')');
     await lc.close();
+  }
+
+  // ---- Live: tonight's listed starting goalies (live.sg from the live job) show on the matchup card, on a phone
+  {
+    const t = await browser.newPage(); await t.goto(URL + 'rules'); await t.waitForTimeout(600);
+    const mod = await t.evaluate(() => {
+      const E = DP.E, sc = JSON.parse(JSON.stringify(DP.league.score || null)); if (!sc || !sc.teams || !sc.teams.ROO) return null;
+      const g = (sc.teams.ROO.active || []).map((id) => E.byId[id]).find((p) => p && p.G && p.nt26 && p.nhl);
+      if (!g) return null;
+      sc.final = false; sc.asOf = new Date(Date.parse(sc.asOf || '2026-12-12T12:00:00Z') + 3600e3).toISOString().slice(0, 16) + '+00:00';
+      sc.live = { date: sc.to || sc.from, games: [{ id: 1, a: g.nt26, h: 'ZZZ', st: 'pre', start: null }], left: {}, on: [], sg: { [g.nt26]: [['2026-12-12T16:00Z', g.n, 'C', g.nhl]] } };
+      return { body: JSON.stringify(sc), name: g.n };
+    });
+    await t.close();
+    ok(!!mod, 'starting goalies: a ROO goalie in the locked lineup to test with');
+    if (mod) {
+      const gc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await gc.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
+      await gc.route('https://www.fantrax.com/**', (r) => r.abort());
+      for (const u of ['https://api.github.com/**', 'https://raw.githubusercontent.com/**']) await gc.route(u, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: mod.body }));
+      const gp = await gc.newPage(); const gerr = []; gp.on('pageerror', (e) => gerr.push(e.message));
+      await gp.goto(URL + 'live'); await gp.waitForTimeout(3500);
+      const txt = await gp.$$eval('.lv-net', (els) => els.map((e) => e.innerText).join(' | '));
+      ok(txt.indexOf(mod.name) >= 0 && /confirmed starter/.test(txt) && /Daily Faceoff/.test(txt), 'starting goalies: the live card shows the confirmed starter and the source (' + txt.slice(0, 140) + ')');
+      ok(await gp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'starting goalies: no sideways scroll on a phone');
+      ok(gerr.length === 0, 'starting goalies: no page errors (' + gerr.slice(0, 2).join(' | ') + ')');
+      await gc.close();
+    }
   }
 
   // ---- Live sync: a team's cap changing in Fantrax (cap space traded today) is applied on the visit

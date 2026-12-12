@@ -196,11 +196,13 @@
         }
         h += '</tr>';
       }
-      if (!rows.length) h = '<tr><td colspan="' + o.cols.length + '" class="muted">' + esc(o.empty || 'Nothing to show.') + '</td></tr>';
+      // nothing left after a search or a filter: say so and offer to clear them (filters are remembered between visits)
+      var narrowed = (st.q && o.search) || (o.filters || []).some(function (f, i) { return st.f[i] !== (f.def || ''); });
+      if (!rows.length) h = '<tr><td colspan="' + o.cols.length + '" class="muted">' + (narrowed && o.rows.length ? 'Nothing matches this search and these filters. <button class="btn sm" type="button" data-r="clear">Clear search and filters</button>' : esc(o.empty || 'Nothing to show.')) + '</td></tr>';
       tbody.innerHTML = h;
       more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > PS && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
       var cnt = U.qs('[data-r=count]', el);
-      if (cnt) cnt.textContent = rows.length + ' rows';
+      if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
       if (o.onRender) o.onRender(rows);
     }
@@ -221,6 +223,13 @@
       if (r && r[0] === 'f') { st.f[+r.slice(1)] = e.target.value; st.shown = PS; body(); }
     });
     el.addEventListener('click', function (e) {
+      if (e.target.dataset && e.target.dataset.r === 'clear') {
+        st.q = ''; (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; }); st.shown = PS;
+        var qi = U.qs('[data-r=q]', el); if (qi) qi.value = '';
+        (o.filters || []).forEach(function (f, i) { var se = U.qs('[data-r=f' + i + ']', el); if (se) se.value = st.f[i]; });
+        body(); var q2 = U.qs('[data-r=q]', el) || U.qs('[data-r=f0]', el); if (q2) q2.focus();
+        return;
+      }
       if (e.target.dataset && e.target.dataset.r === 'csv') {
         var cols = o.cols.filter(function (c) { return c.csv !== false; });
         U.download(o.csv, U.csv(filtered(), cols.map(function (c) { return { l: c.l, v: function (r) { return c.csv ? c.csv(r) : val(c, r); } }; })));

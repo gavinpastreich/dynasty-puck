@@ -51,6 +51,18 @@
    "holdout": false
   },
   {
+   "name": "Nikita Zadorov",
+   "team": "BOS",
+   "status": "OUT",
+   "injury": "right forearm fracture",
+   "ret": "Months",
+   "detail": "Zadorov (right forearm fracture) underwent surgery and will be re-evaluated in two months.",
+   "date": "2026-12-12",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Tanner Jeannot",
    "team": "BOS",
    "status": "DTD",
@@ -93,7 +105,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -222,10 +234,22 @@
    "name": "Patrick Kane",
    "team": "CHI",
    "status": "OUT",
-   "injury": "lower-body",
+   "injury": "lower body",
    "ret": "",
-   "detail": "Kane (lower-body) has a chance to return on Saturday vs. Utah.",
-   "date": "2026-12-11",
+   "detail": "Kane (lower body) will remain out on Saturday.",
+   "date": "2026-12-12",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Tyler Bertuzzi",
+   "team": "CHI",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Bertuzzi (undisclosed) will be a game-time decision on Saturday.",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "holdout": false
@@ -285,7 +309,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-10",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -560,8 +584,8 @@
    "status": "OUT",
    "injury": "undisclosed",
    "ret": "",
-   "detail": "Bolduc (undisclosed) is expected to remain sidelined for another week.",
-   "date": "2026-12-06",
+   "detail": "Bolduc (undisclosed) has been activated from IR.",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
    "holdout": false
@@ -777,7 +801,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
    "holdout": false

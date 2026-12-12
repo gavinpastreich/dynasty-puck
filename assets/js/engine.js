@@ -206,7 +206,13 @@
           Hit: pr[7] / gp, Blk: pr[8] / gp, Tk: pr[9] / gp, Cor: pr[10] / gp };
       }
     }
-    p.nt26 = (p.t && E.wg[p.t]) ? p.t : ((p.nt && E.wg[p.nt]) ? p.nt : null);
+    // his NHL team for schedules: the NHL's current team (p.nt, the nightly build) first. p.t is the team in the
+    // preseason Fantrax export, which never changes: 39 players had moved since by 2026-12-12 (Hellebuyck to NJD, Larkin
+    // to MTL, ...), and the weekly projections were giving them their old team's games. The label every page shows
+    // (p.t) follows too; the export's team stays in p.ft.
+    if (p.ft === undefined) p.ft = p.t || '';
+    p.nt26 = (p.nt && E.wg[p.nt]) ? p.nt : ((p.ft && E.wg[p.ft]) ? p.ft : null);
+    if (p.nt && E.wg[p.nt] && E.wg[p.ft]) p.t = p.nt;
     // contract year array (7 seasons): number ($M), 'UFA', 'RFA' or null
     var y = p.c && p.c.y ? p.c.y : null;
     p.cy = E.YEARS.map(function (_, i) {
@@ -1742,14 +1748,25 @@
     while (raw.length < n) raw.push((raw[raw.length - 1] || 0.5) * 0.92);
     raw = raw.slice(0, n);
     // isotonic (non-increasing) regression by pool-adjacent-violators
-    var blocks = raw.map(function (v) { return { s: v, n: 1 }; });
-    for (var i = 0; i < blocks.length - 1;) {
-      if (blocks[i].s / blocks[i].n < blocks[i + 1].s / blocks[i + 1].n) {
-        blocks[i].s += blocks[i + 1].s; blocks[i].n += blocks[i + 1].n; blocks.splice(i + 1, 1); if (i > 0) i--;
-      } else i++;
-    }
-    var c = [];
-    blocks.forEach(function (b) { for (var k = 0; k < b.n; k++) c.push(b.s / b.n); });
+    var pava = function (y) {
+      var blocks = y.map(function (v) { return { s: v, n: 1 }; });
+      for (var i = 0; i < blocks.length - 1;) {
+        if (blocks[i].s / blocks[i].n < blocks[i + 1].s / blocks[i + 1].n) {
+          blocks[i].s += blocks[i + 1].s; blocks[i].n += blocks[i + 1].n; blocks.splice(i + 1, 1); if (i > 0) i--;
+        } else i++;
+      }
+      var out = [];
+      blocks.forEach(function (b) { for (var k = 0; k < b.n; k++) out.push(b.s / b.n); });
+      return out;
+    };
+    var c = pava(raw);
+    // smooth the steps the isotonic fit leaves (it pooled picks 5-8 at 5.8 and dropped to 2.7 at pick 9): a running
+    // mean of the log values over half the pick number on each side (pick 2: 1-3, pick 10: 5-15), so the steep head
+    // stays steep and the flat tail is averaged over more picks, then monotone again. Leave-one-out on the 42 picks
+    // of the 2026 draft: mean squared error 2.37 vs 2.90 for the steps (docs/BUILD_NOTES.md "Draft pick curve")
+    var lc = c.map(function (v) { return Math.log(Math.max(v, 0.05)); });
+    c = lc.map(function (_, i) { var w = Math.floor((i + 1) / 2), lo = Math.max(0, i - w), hi = Math.min(lc.length - 1, i + w), s = 0; for (var j = lo; j <= hi; j++) s += lc[j]; return Math.exp(s / (hi - lo + 1)); });
+    c = pava(c);
     // option-value floor: even a late pick is a lottery ticket (and a trade sweetener)
     c = c.map(function (v, k) { return Math.max(v, 0.3 * Math.pow(0.97, k)); });
     E._pc = { v: E.version, c: c, raw: raw, src: src };
@@ -2145,18 +2162,38 @@
       else if (r[0] >= d0 && r[0] <= end) { N++; Ni++; add(r[0], 1); }
     });
     if (k) { if (N > 0) OPP_KEYS.forEach(function (q) { k[q] = (k[q] || N) / N; }); else k = null; }
-    if (p._ib) {   // on the injury list (E.games): the chance he is back by each game left
+    // tonight's game for a goalie with a confirmed starter listed (sq 1: him, 0: a teammate); wt = its weight in N
+    var sq = sgStart(p, today), wt = 0;
+    if (sq !== undefined) (DP.nhl.sched[p.nt26] || []).forEach(function (r) { if (r[0] === today.d) { var lf = today.left[p.nt26]; wt = lf === undefined ? 1 : lf; } });
+    if (!wt) sq = undefined;
+    if (p._ib && sq !== 1) {   // on the injury list (E.games): the chance he is back by each game left
       var bs = [], ws = [], bw = [], lam = injLam(p, set);
       (DP.nhl.sched[p.nt26] || []).forEach(function (r) {
         var b = p._ib[r[0]] || 0; b += lam * (1 - b);
-        if (today && r[0] === today.d) { var lf = today.left[p.nt26]; if (lf === undefined) { bs.push(b); ws.push(1); bw.push(b); } else if (lf > 0) { bs.push(b); ws.push(lf); } }
+        if (today && r[0] === today.d) { if (sq === 0) b = 0; var lf = today.left[p.nt26]; if (lf === undefined) { bs.push(b); ws.push(1); bw.push(b); } else if (lf > 0) { bs.push(b); ws.push(lf); } }
         else if (r[0] >= d0 && r[0] <= end) { bs.push(b); ws.push(1); bw.push(b); }
       });
       var x = injGames(bs, ws, p._al, false), xp = p.G ? injGames(bw, null, p._al, true) : null;
       return { m: x.m, v: x.v, N: N, Ni: Ni, k: k, pmf: xp ? xp.pmf : undefined };
     }
-    var a = p.avail; return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni, k: k };
+    var a = p._ib ? p._al : p.avail;   // (listed as tonight's starter while on the injury list: he is back)
+    if (sq === undefined) return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni, k: k };
+    var pmf;
+    if (wt === 1) { pmf = binomPmf(Ni - 1, a); if (sq) pmf.unshift(0); }   // a game not started yet is a whole start
+    else pmf = binomPmf(Ni, a);                                             // one in progress isn't in Ni
+    return { m: (N - wt) * a + wt * sq, v: (N - wt) * a * (1 - a), N: N, Ni: Ni, k: k, pmf: pmf, sg: sq };
   };
+  // Tonight's starting goalies as listed by Daily Faceoff (sc.live.sg from the live job: {NHL team: [[first seen,
+  // goalie, 'C' confirmed / 'L' likely / '' not yet, NHL id], ...]}, the last entry current). Only a confirmed listing
+  // changes the odds: 1 = this goalie starts, 0 = his team's listed starter is someone else. A "Likely" or unconfirmed
+  // listing leaves the model's share of starts (p.avail) until the filed snapshots show how often those hold
+  // (tools/research/starting_goalies.py --check; docs/BUILD_NOTES.md "Starting goalies").
+  function sgStart(p, today) {
+    var h = today && today.sg && p.G && p.nt26 ? today.sg[p.nt26] : null, e = h && h.length ? h[h.length - 1] : null;
+    if (!e || e[2] !== 'C') return undefined;
+    return e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl) ? 1 : 0;
+  }
+  E.sgStart = sgStart;
   // the rest of the week for the players active in Fantrax this period (weekly lock: the lineup can't change)
   // asLocked: build it from the locked lineup's own players (a past week: some may have been traded since)
   E.restWeek = function (team, wi, d0, activeIds, today, asLocked) {
@@ -2175,7 +2212,7 @@
   E.liveOdds = function (a, b, sc, n) {
     var wi = sc.week - 1, d0 = sc.to ? E.dayIndex(sc.to) + 1 : E.weeks[wi].d0, today = null;
     if (sc.final) d0 = E.weeks[wi].d0 + E.weeks[wi].days;            // week over: nothing left to simulate
-    else if (sc.live && sc.live.date) { today = { d: E.dayIndex(sc.live.date), left: sc.live.left || {} }; d0 = today.d + 1; }
+    else if (sc.live && sc.live.date) { today = { d: E.dayIndex(sc.live.date), left: sc.live.left || {}, sg: sc.live.sg || null }; d0 = today.d + 1; }
     var TA = sc.teams[a] || { tot: {}, active: [] }, TB = sc.teams[b] || { tot: {}, active: [] };
     var zero = { PtD: 0, G: 0, A: 0, GA2: 0, PIM: 0, SOG: 0, STP: 0, Hit: 0, Blk: 0, Tk: 0, Cor: 0, W: 0, GA: 0, SA: 0, SHO: 0, GGP: 0, GTOI: 0 };
     var ca = Object.assign({}, zero, TA.tot), cb = Object.assign({}, zero, TB.tot);
