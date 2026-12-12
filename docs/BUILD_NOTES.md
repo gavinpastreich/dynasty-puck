@@ -1139,6 +1139,33 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   this and the prospect model); radar, Market Movers and the season sim re-scored. check_trade.js recomputes every
   later season (mutations: subtracting theta x R x ratio, theta on goalies: both fail).
 
+## Prospect draft-slot prior, measured on real drafts (2026-12-12)
+- `tools/research/draft_slot.py`: every pick of the 2005-2016 drafts (records.nhl.com draft list, which carries NHL
+  ids; 2,551 picks) against NHL stats API season summaries 2005-06 to 2025-26 (`stats_report`, paged). Peak = points
+  per 82 at peak ages (F 24-28, D 25-29, hockey age on Sep 15), each season x (today's league points per skater game,
+  2023-26) / (that season's): 2005-06 x1.00, 2014-15 x1.14. WAR from the engine's own points->WAR line (E.ptsWar,
+  copied into the script). `DRAFT_LAST=2019` adds three classes with partial peak windows (used for the scoring prior).
+- Career (200+ GP, goalies 100+) by pick: 1-3 100%, 4-10 88%, 11-20 70%, 21-32 44%, 33-64 36%, 65-96 22%, 97-128 18%,
+  129+ 11% (old E.pNHL 95/85/72/58/35/22/15/10). New: 97/88/70/48/36/22/17/11. Undrafted stays 8% (not measurable here).
+- After NHL games (skaters, P(200 | reached g)): rounds 3-7 ~49% at 10 GP, 58-60% at 40, 69% at 82, 79-81% at 120;
+  11-32 72% at 40, 80% at 82; top ten 95%+. Old careerOdds: everyone 85% at 40, 95% at 82. New E.careerOdds:
+  q + (1 - q)(1 - e^(-g/110)), q = pNHL + 0.3 x (1 - pNHL) x min(1, g/10). Goalies (P(100 | g): 73% at 10, 86% at 40,
+  97% at 82): tau 30.
+- Peak pts/82 of regulars (2005-2019, n): F #1 96 (10), 2-3 69 (20), 4-5 62 (15), 6-10 54 (39), 11-20 49 (54), 21-32 44
+  (53), 33-64 38 (85), 65+ 32-39 (160); D 1-10 ~41 (31), 11-32 32 (45), 33-64 28 (43), 65-128 25 (50), 129+ 23 (32).
+  Old prior F 90/80/72/62/52/45/38/33, D = F x 0.6 (54 for #1, 20 for 65+). Log sd among regulars: 0.23 (#1), 0.33
+  (2-3), 0.39 (4-5), 0.47-0.53 after; old sigma 0.38 for all. New E.prosSig: 0.30 / 0.40 / 0.48 with no evidence,
+  moving toward min(s0, 0.38) by the evidence weight n / (n + NHLE_K); 0.22 at 82+ NHL GP (unchanged).
+- Games: at peak ages regulars produced 0.917 of their per-82 WAR (injuries, scratches, seasons in the minors);
+  E.PROS_GP = 0.92 multiplies a skater prospect's peak WAR (goalies' base E.gPeak already counts games).
+- End-to-end check (2005-2016, expected peak WAR per pick by slot band, F and D, busts 0, picks-weighted squared
+  error): 95 now, 362 before. Remaining misses: D picks 6-10 high (3.9 vs 2.2; the 2017-19 classes, Makar/Hughes era,
+  pull the D top-ten prior up), F 11-20 slightly high, F 65+ slightly low.
+- Effect on owned players: 46 of 568 dynasty values move by more than 0.5. Down: top picks with no pro games (Malhotra
+  7.1 -> 3.9), young NHLers from later slots with odds near 95% before (Snuggerud 19.9 -> 15.2: 86% now), top-pick
+  defensemen (Levshunov 5.5 -> 2.1). Up: defense prospects (Reid 3.7 -> 5.2, Yakemchuk 6.7 -> 8.1), goalies with a few
+  NHL games (Blomqvist 2.6 -> 3.7). E.PROSPECT_MODEL 7 (history re-scored with --backfill).
+
 ## Dynasty floor and ceiling, calibrated (2026-12-12)
 - `E.dvRange` runs the valuation on a 10th- and a 90th-percentile WAR path (`scenarioWar`, one z for every season).
   NHL players' later seasons were WAR x exp(z x (0.12 + 0.18 x exp(-career GP / 150) + 0.05 x seasons ahead)).

@@ -17,15 +17,29 @@ ok(pool.filter((x) => x.owned).length === mnr, `every rostered MNR player is in 
 ok(pool.every((x) => isFinite(x.stock)), 'every stock value is a number');
 ok(pool.every((x, i) => x.rank === i + 1 && (i === 0 || pool[i - 1].stock >= x.stock)), 'ranks follow stock');
 ok(new Set(pool.map((x) => x.key)).size === pool.length, 'pool keys are unique');
-ok(pool.every((x) => (x.p.age >= 25 && !x.pros) || (x.pros && x.pros.p > 0 && x.pros.p <= 0.95 + 1e-9)), 'every prospect under 25 has career odds in (0, 0.95]');
+ok(pool.every((x) => (x.p.age >= 25 && !x.pros) || (x.pros && x.pros.p > 0 && x.pros.p < 1)), 'every prospect under 25 has career odds in (0, 1)');
 ok(pool.every((x) => !x.p.dob || (x.p.age > 16 && x.p.age < 30)), 'no prospect has an impossible age (a wrong name match in the draft data)');
 ok(pool.filter((x) => x.owned).every((x) => Math.abs(x.stock - (x.p.DV + x.p.yVal[0] * (1 - E.remFrac()))) < 1e-6), 'stock of a rostered MNR player = his dynasty value with the full season counted');
 ok(E.gPeak > 0.5 && E.gPeak < 5, `goalie base value in range (${E.gPeak.toFixed(2)})`);
 // career odds: never below the draft-slot rate, never falling as NHL games accumulate
 [null, 1, 12, 40, 90, 200].forEach((ov) => [false, true].forEach((g) => {
   let prev = 0;
-  for (let gp = 0; gp <= 120; gp += 5) { const o = E.careerOdds(ov, gp, g); ok(o >= prev - 1e-12 && o >= E.pNHL(ov) - 1e-12 && o <= 0.95 + 1e-12, `career odds monotone (pick ${ov}, ${gp} GP, goalie ${g})`); prev = o; }
+  for (let gp = 0; gp <= 160; gp += 2) { const o = E.careerOdds(ov, gp, g); ok(o >= prev - 1e-12 && o >= E.pNHL(ov) - 1e-12 && o < 1, `career odds monotone (pick ${ov}, ${gp} GP, goalie ${g})`); prev = o; }
+  ok(E.careerOdds(ov, 0, g) === E.pNHL(ov), `no NHL games: the draft-slot rate (pick ${ov})`);
+  ok(E.careerOdds(ov, 1, g) - E.pNHL(ov) < 0.1, `one NHL game doesn't jump the odds (pick ${ov}, goalie ${g})`);
 }));
+// measured on the 2005-2016 drafts (tools/research/draft_slot.py): a pick from rounds 3-7 who reached 40 / 82 NHL games
+// made 200 at 58-65% / 69-76%; a top-ten pick at 95%+; goalies (100 games) 86% at 40
+ok(Math.abs(E.careerOdds(100, 40) - 0.6) < 0.06 && Math.abs(E.careerOdds(100, 82) - 0.72) < 0.06, `late pick odds at 40 / 82 games near measured (${E.careerOdds(100, 40).toFixed(2)}, ${E.careerOdds(100, 82).toFixed(2)})`);
+ok(E.careerOdds(5, 40) > 0.93 && Math.abs(E.careerOdds(60, 40, true) - 0.86) < 0.06, 'top-ten pick at 40 games and goalie at 40 games near measured');
+// draft-slot prior: falls with the slot; defensemen have their own (flatter) table; the spread narrows with evidence
+[1, 3, 5, 10, 20, 32, 64, 128, 200].reduce((a, ov) => { ['F', 'D'].forEach((s) => ok(E.slotPriorPts(ov, s) <= E.slotPriorPts(a, s), `prior falls with the slot (${s} ${a} -> ${ov})`)); return ov; }, 1);
+ok(E.slotPriorPts(1, 'D') / E.slotPriorPts(150, 'D') < E.slotPriorPts(1, 'F') / E.slotPriorPts(150, 'F'), 'defensemen prior is flatter by slot than forwards');
+ok(E.prosSig(2, 0, 0) < E.prosSig(50, 0, 0) && E.prosSig(50, 200, 0) < E.prosSig(50, 0, 0) && E.prosSig(2, 200, 0) <= E.prosSig(2, 0, 0) && E.prosSig(50, 0, 90) === 0.22, 'prospect spread: narrower for top picks, with evidence, after 82 NHL games');
+{ // a skater prospect's peak = games share x E[max(0, WAR)] over his spread
+  const x = pool.find((y) => y.pros && y.p.slot === 'F' && y.pros.peakPts > 0), fit = E.ptsWar.F;
+  ok(x && Math.abs(x.pros.peakRaw - E.PROS_GP * E.expWarFromPts(fit, x.pros.peakPts, x.pros.sig)) < 1e-9, 'prospect peak = games share x expected WAR over the spread');
+}
 // season lines are league play the model can read
 pool.slice(0, 120).forEach((x) => E.seasonLines(x.p).forEach((l) => ok(l[2] > 0 && typeof l[0] === 'string', `season line for ${x.p.n}`)));
 
