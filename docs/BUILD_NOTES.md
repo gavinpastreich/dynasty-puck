@@ -99,10 +99,13 @@ Contract rules from the commissioner (2026-09-26, with screenshots of the consti
 ## League guide PDF (assets/Dynasty-Puck-HQ-Guide.pdf)
 Regenerate after big changes: `node tools/guide/shoot.js <work>/shots [names...]` (outside the season the 'live' shot
 needs a temporary `DP_SCORE_TEST=2026-03-02:2026-03-05:7` build, restored afterwards), then
-`python3 tools/guide/build_guide.py <work> --font Inter-latin.woff2`. Text lives in tools/guide/guide.html (19 pages;
-footers are numbered by hand). Shot options: `card` (heading text), `sel` (any element), `w`/`h` (window), `clickFirst`.
-Images are downsized to 1400 px (phones 800) at JPEG quality 74, about 6 MB in all. Last rebuilt 2026-11-20 with the
-in-season pages (pages 5-8). Linked from the site menu.
+`python3 tools/guide/build_guide.py <work> --font Inter-latin.woff2`. Text lives in tools/guide/guide.html (32 pages;
+footers are numbered by hand). Shot options: `card` (heading text), `sel` (any element), `para` (one paragraph, found by
+its text), `w`/`h` (window), `clickFirst`, `routeFn` (a JS expression run in the page that returns the route, for shots
+that need a particular player). Images are downsized to 1400 px (phones 800) at JPEG quality 74, about 11.6 MB in all.
+Last rebuilt 2026-12-12: "New this season" is now pages 5-22 (game logs and splits, streaks and whether they carry on,
+NHL Standings, injury absences, the Trade Finder punt lens, past-prospect comps, the source check, and a page on every
+model test and what changed). Linked from the site menu.
 
 Scoreboard + weekly history (2026-11-09):
 - Bug: the Live Scoreboard was empty all season. `week_scoreboard` looked for weeks whose lock time had passed, but
@@ -1185,6 +1188,9 @@ each draft class out (looks 1-2 seasons after the draft): the regular share of t
 0.49 for the 20 nearest by draft slot alone, so the neighbours carry real signal. A current prospect's NHL games are
 matched at the end of this season (so far plus expected, `pr.gEnd`, as the career odds use), since the past picks'
 looks are season totals; the goalie card does the same.
+- Left out of the comps (2026-12-12): four picks whose careers ended with their death, not their play (Alexei Cherepanov,
+  died 2008; Vitaly Anikeyenko, Alexander Vasyunov, Daniil Sobchenko, Lokomotiv Yaroslavl crash 2011). Cherepanov showed
+  as a "never played" comp. Now 2,282 players, 12,588 looks; the draft-slot and career-age tables keep them (4 of 2,551).
 
 ## Goalie aging, backtested (2026-12-12)
 - `tools/research/goalie_aging.js`: the NHL stats goalie summary + bios reports for 2005-06 to 2025-26 (cached by

@@ -112,7 +112,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
     <div><b>📡 Prospect Radar · 🌱 Prospects & MNR</b>Every prospect re-ranked nightly with risers, fallers and headlines; MNR graduation tracker.</div>
     <div><b>🎯 Draft Center · 🧪 Mock Draft · 🎁 Awards & Wrapped</b>Draft boards to 2029; mock the 2027 league draft; award races and a team recap.</div>
     <div><b>🗓️ Schedule Tools · 🩹 Injuries & Depth</b>Games per week, streaming and goalie planners; injuries and lines.</div>
-    <div style="grid-column:1/-1"><b>🆕 New this fall (pages 5-18)</b>Pickups, scouting, Hot &amp; Cold, line changes, Market Movers, Power Rankings, The Weekly, Record Book, 🛠️ My Page, report cards, Elo, scenarios, Title Path, Season Grid, floor and ceiling, 🕒 Ice Time, 📉 Aging Curves, 🏁 Draft Race, 🏷️ Market Check, 🎯 punt swaps, 📜 historical comps and more.</div>
+    <div style="grid-column:1/-1"><b>🆕 New this season (pages 5-22)</b>Pickups, scouting, Hot &amp; Cold, line changes, Market Movers, Power Rankings, The Weekly, Record Book, 🛠️ My Page, report cards, Elo, scenarios, Title Path, Season Grid, floor and ceiling, 🕒 Ice Time, 📉 Aging Curves, 🏁 Draft Race, 🏷️ Market Check, 🎯 punt swaps, 📜 historical comps, 📋 game logs and splits, 🔥 streak tests, 🏒 NHL Standings, 🩹 injury-aware projections, the Trade Finder punt lens and every model checked against real results.</div>
   </div>
   <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>2</span></div>
 </section>
@@ -388,6 +388,72 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
   <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>18</span></div>
 </section>
 
+<!-- ============================ GAME LOGS (2026-12-12) -->
+<section class="page">
+  <div class="kicker">Every game</div>
+  <h2>📋 Game logs and splits on every player page</h2>
+  <p class="lede">Every NHL game this season, newest first, in our own categories: the box score a fantasy manager actually needs.</p>
+  <img class="shot crop" style="height:3.55in" src="{{img:gamelog}}"><div class="cap">📋 Game log: goals, assists, PIM, shots, special-teams points, hits, blocks, takeaways, Cor and ice time in every game, with the fantasy week of each (a line marks a new week). The last 10 show first, with totals. Above the table: his current streak and his NHL club's record and power play. Goalies get starts, wins, goals and shots against, save % and shutouts, and each start is marked QS (quality start) or RBS (really bad start).</div>
+  <img class="shot crop" style="height:3.3in" src="{{img:splits}}"><div class="cap">↔️ Splits: per game at home and on the road, on the second night of a back-to-back and rested, the last 10, and month by month (goalies: GAA, save %, shutouts and quality-start rate). A split of a few games is mostly noise, and the page says so. From the NHL stats API, every night.</div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>19</span></div>
+</section>
+
+<!-- ============================ STREAKS + NHL STANDINGS (2026-12-12) -->
+<section class="page">
+  <div class="kicker">Hot hands and the real standings</div>
+  <h2>🔥 Streaks, tested · 🏒 NHL Standings</h2>
+  <p class="lede">Hot &amp; Cold now finds every point streak and goal drought from the game logs, and checks every night whether streaks actually carry on.</p>
+  <img class="shot" src="{{img:streakcarry}}"><div class="cap">📏 Do streaks carry on? Every skater game this season grouped by the streak he brought into it. Players on a 5+ game point streak got a point next time about as often as their preseason projection said, far less than their streak-inflated season rate. Scorers in a long drought weren't "due" either. Recomputed nightly, so the numbers move.</div>
+  <div class="row" style="margin-bottom:12px">
+    <div style="flex:0 0 2.55in"><img class="shot crop" style="height:2.62in" src="{{img:pointstreaks}}"></div>
+    <div><div class="cap" style="margin-top:0">🔥 Point streaks (Hot &amp; Cold): the longest active runs and who owns each player, plus free agents on a roll and the longest goal droughts.</div>
+    <div class="tip">Reading it: a streak is a reason to look, not a reason to pay. The projections already blend this season's games with the preseason view, so a hot run is partly priced in already.</div></div>
+  </div>
+  <img class="shot crop" style="height:2.8in" src="{{img:nhlteams}}"><div class="cap">🏒 NHL Standings (Schedule menu): by division, wild card or league, with points %, regulation wins, last 10, streak, home and road. The Team stats tab adds power-play and penalty-kill %, shots, hits, blocks and takeaways per game, each club's games this fantasy week, next week and in our playoff weeks, and how many of its players our league owns.</div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>20</span></div>
+</section>
+
+<!-- ============================ INJURIES, PUNT LENS, CHECKS (2026-12-12) -->
+<section class="page">
+  <div class="kicker">Sharper tools</div>
+  <h2>🩹 Injuries, the punt lens and past prospects</h2>
+  <p class="lede">Projections now know who is hurt and for about how long, the Trade Finder can shop for a punt build, and every prospect page shows what happened to prospects like him.</p>
+  <img class="shot" src="{{img:injproj}}"><div class="cap">📅 On every player page: how many of his team's games he should play the rest of the way. A player on the injury list first loses the games his listing usually cost players this season (about 4-6 day-to-day, 10 week-to-week, 13-14 OUT or IR, 17 months), then plays his normal share of the rest. The week ahead uses the chance he is back by each game.</div>
+  <img class="shot crop" style="height:3.05in" src="{{img:finderpunt}}"><div class="cap">🎯 Trade Finder punt lens: pick the categories you are giving up (here hits and PIM). Your side of every deal is scored as if they count for nothing; the other team is still valued with every category, so a hitter you don't need can bring back more than his full value suggests.</div>
+  <div class="row">
+    <div><img class="shot" src="{{img:pcomps}}"><div class="cap">📜 Past prospects like him (prospect pages and the Prospect Radar): the 2005-2016 draft picks most like him at the same point, and what they became. Goalies get their own version.</div></div>
+    <div><img class="shot" src="{{img:qc}}"><div class="cap">✅ Source check (Data &amp; Updates): after every nightly build the standings, rosters and every owned player's NHL totals are fetched again and compared.</div></div>
+  </div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>21</span></div>
+</section>
+
+<!-- ============================ MODEL CHECKS (2026-12-12) -->
+<section class="page">
+  <div class="kicker">Under the hood · December 2026</div>
+  <h2>🧪 Every model, checked against what really happened</h2>
+  <p class="lede">In December each piece of the app's math was tested on real results: this season's games and matchups, ten to twenty past NHL seasons, and twelve real drafts. Where the test said so, the model changed; where it didn't, the idea was left out. Values moved, and this is why.</p>
+  <div class="grp">This season</div>
+  <div class="feat">
+    <div><b>📅 Who is actually playing</b>A player's share of his team's games comes from his recent weeks and tonight's lineup, so players in the minors stop getting credit for games they won't play. 20-40% less error in games played.</div>
+    <div><b>🩹 Injuries</b>Games left start with what each injury listing usually costs; for players on the list the error over the rest of the season fell by more than half. Managers know more than the list, so a day-to-day player counts as healthy before the lock.</div>
+    <div><b>🥊 The opponent</b>A week against teams that give up lots of shots, hits or goals projects higher. Goalie wins scale with how often teams beat each opponent (better on five NHL seasons, every one).</div>
+    <div><b>🎲 Matchup odds</b>The odds were too sure of the favorite (favorites expected to win 54.5 of the first 70 matchups won 48). They are now fitted to those real results, and categories that move together are simulated together.</div>
+    <div><b>🎯 Goals lean on shots</b>A player shooting far above his usual percentage is projected to cool off; one shooting a lot without scoring, to heat up.</div>
+    <div><b>📊 Projections recalibrated</b>The highest projections fell back this season and the fringe did better, so each category is pulled toward its average by how much it regressed. Takeaways were put on today's scale.</div>
+  </div>
+  <div class="grp">Dynasty values</div>
+  <div class="feat">
+    <div><b>📉 Aging</b>Checked on ten NHL seasons: young players now climb out of replacement level, and 30+ players are no longer over-projected. Veteran goalies decline about twice as fast as the old curve said (twenty seasons).</div>
+    <div><b>📏 Floor and ceiling</b>Meant to hold 80% of outcomes; on ten seasons the old range held 47%. The new one holds 79%, so mid-level players' ranges are much wider.</div>
+    <div><b>🌱 Prospects</b>Draft-slot odds measured on all 2,551 picks of the 2005-2016 drafts. Scoring above the slot raises the odds, every year past 21 without a career lowers them, and goalies get their own odds from 261 real picks.</div>
+    <div><b>🩹 Long injuries</b>A long absence goes to IR in our league and the manager adds someone, so future seasons count those games at a replacement player's totals instead of an empty spot.</div>
+  </div>
+  <div class="grp">Tried and left out</div>
+  <p class="small">Home ice and the arena, back-to-backs, goalie starts against the opponent, and NHL EDGE skating and shot speed as predictors: each was measured (most are real effects), but none made the odds better on this season's matchups, so none changes a number. The B2B badge in the Schedule Tools goalie planner shows the measured effect.</p>
+  <div class="note">Projections and odds are still estimates. <b>Rules &amp; Methods</b> in the app shows every formula, and <b>Model Scorecard</b> tracks how the matchup odds are doing week by week.</div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>22</span></div>
+</section>
+
 <!-- ============================ ALERTS -->
 <section class="page">
   <div class="kicker">Optional</div>
@@ -416,7 +482,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
       <div class="note" style="margin-top:18px"><b>Privacy:</b> phone topics only carry lineup and roster notes that are already on the site. Email addresses stay private in the league inbox and are never published; reply "unsubscribe" to stop. Calendar feeds hold only lock times and opponents.</div>
     </div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>19</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>23</span></div>
 </section>
 
 <!-- ============================ PLAYERS -->
@@ -438,7 +504,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
       </ul>
     </div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>20</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>24</span></div>
 </section>
 
 <!-- ============================ TRADES -->
@@ -461,7 +527,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
     <div><img class="shot" src="{{img:strategy}}"><div class="cap">🧭 Trade strategy (Team Hub): contender, bubble or not contending, plus buy targets or sell candidates with the best buyer.</div></div>
     <div><img class="shot" src="{{img:personas}}"><div class="cap">🧠 GM trade personas (Trade History): who buys now, who stockpiles picks.</div></div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>21</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>25</span></div>
 </section>
 
 <!-- ============================ CAP -->
@@ -478,7 +544,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
       <p>Your roster season by season: who is signed, which MNR players need an ELC (1 or 2 years, your choice), every re-sign as a what-if, and the cap space and roster spots it leaves. Plus the league's contracts by season, and next summer's decisions with a priced preview of the UFA auction.</p>
     </div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>22</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>26</span></div>
 </section>
 
 <!-- ============================ AUCTION -->
@@ -492,7 +558,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
     <div><h3>How prices are projected</h3><p>Calibrated on this summer's auction (62 signings, $147.9M spent). Owners paid about 3-4× more per projected win for players under 27, so prices follow each player's next three seasons. They also scale with how much cap space the league will have next summer. Treat them as a guide; the 2026 auction had no true stars.</p></div>
     <div><h3>During the auction</h3><p>Tap <b>Mark sold</b> as players go: budgets update and the remaining prices re-adjust to the money and talent left. The <b>hometown discount</b> (10% off for the team that held a player from the trade deadline to season's end) is shown for every player.</p></div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>23</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>27</span></div>
 </section>
 
 <section class="page">
@@ -514,7 +580,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
       <div class="note">The ranking is a model estimate from games played; headlines never change a number. Your own prospects' week is also on the Team Hub.</div>
     </div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>24</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>28</span></div>
 </section>
 
 <!-- ============================ PROSPECTS -->
@@ -528,7 +594,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
   <img class="shot" src="{{img:mock}}">
   <div class="cap">🧪 Mock Draft: the 2027 league draft in projected order (traded picks go to their owners). Star players into your queue, check the odds each one is still there at your next pick, then draft; grades at the end and results to paste in the chat.</div>
   <div class="note"><b>Graduation rule refresher:</b> an MNR player graduates at 84 career NHL games (42 for goalies). He stays at $0 for the rest of that season and signs a $1.5M ELC (or is released) in the offseason. Graduating on your active roster locks him there; graduating in the minors he can stay down, but once promoted he can't go back.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>25</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>29</span></div>
 </section>
 
 <!-- ============================ FUN -->
@@ -543,7 +609,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
     <div><img class="shot" src="{{img:wrapped}}"><div class="cap">🎁 Team Wrapped for one team: record, MVP, best bargain, top prospect, trades, moves, cap and luck.</div>
       <div class="tip">Share a team's Wrapped card or any trade idea with a link: the address bar always holds the exact view.</div></div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>26</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>30</span></div>
 </section>
 
 <!-- ============================ RULES -->
@@ -576,7 +642,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
     <div><b>Mar 22 - Apr 10, 2027</b><br>Playoffs (3 rounds)</div>
     <div><b>Summer 2027</b><br>ELC/RFA decisions, UFA auction, league draft</div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>27</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>31</span></div>
 </section>
 
 <!-- ============================ BACK -->
@@ -586,7 +652,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
   <div class="row" style="margin-top:10px">
     <div>
       <p><b>Fantrax</b> (live): rosters, contracts, salaries, lineup slots, standings, divisions, draft picks. Fantrax is always the official record.</p>
-      <p><b>NHL public data</b>: stats, career games and schedules every night (84 games, real games per fantasy week); live box scores, play-by-play and shift charts during games for the scoreboard; every prospect's season line in every league.</p>
+      <p><b>NHL public data</b>: stats, career games and schedules every night (84 games, real games per fantasy week); every game log, the NHL standings and team stats, and the 32 rosters (call-ups and send-downs); live box scores, play-by-play and shift charts during games for the scoreboard; every prospect's season line in every league. Past seasons and drafts (2005 on) for the model checks.</p>
       <p><b>Projections</b>: Fantrax's 2026-27 projections, with Takeaways and Corsi projected by the app, blended with real stats once games start.</p>
       <p><b>Research</b>: injuries and line combinations from Daily Faceoff; draft boards from public rankings; prospect headlines from NHL.com and about 47 public news feeds; the league's contract sheet and trade history.</p>
     </div>
@@ -607,7 +673,7 @@ table.rules tr:nth-child(odd) td { background: #fafbfc; }
       <p style="margin-top:12px;color:#b1bac4">Free, no login, no ads. Your team pick and settings stay on your device. Questions or ideas? Ask the commissioner.</p>
     </div>
   </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>28</span></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>32</span></div>
 </section>
 </body>
 </html>

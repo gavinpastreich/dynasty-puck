@@ -1,25 +1,236 @@
 {
-  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters (mid-December): country code -> player names exactly as listed. 'status' notes are shown on the page as written.",
+  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'status' notes are shown on the page as written.",
   "name": "2027 IIHF World Junior Championship",
   "start": "2026-12-26",
   "end": "2027-01-05",
   "born": 2007,
   "eligibility": "A player can't have been born earlier than 2007 (IIHF U20 rule).",
-  "venues": ["Rogers Place, Edmonton", "Marchant Crane Centrium, Red Deer"],
-  "groups": {
-    "A": { "venue": "Marchant Crane Centrium, Red Deer", "teams": ["SWE", "FIN", "USA", "SVK", "DEU"] },
-    "B": { "venue": "Rogers Place, Edmonton", "teams": ["CZE", "CAN", "CHE", "LVA", "NOR"] }
-  },
-  "dates": [["2026-12-26", "Opening day"], ["2027-01-02", "Quarterfinals"], ["2027-01-04", "Semifinals"], ["2027-01-05", "Bronze and gold medal games"]],
-  "status": [
-    "Norway's spot: on November 8 the Norwegian association said the IIHF had removed Norway to make room for Russia; on November 15 the IIHF confirmed Russia can't take part because of the Canadian government's position. The sources checked on November 19 don't say whether Norway was put back.",
-    "Russian players can't play in this tournament."
+  "venues": [
+    "Rogers Place, Edmonton",
+    "Marchant Crane Centrium, Red Deer"
   ],
-  "rosters": {},
-  "checked": "2026-11-19",
+  "groups": {
+    "A": {
+      "venue": "Marchant Crane Centrium, Red Deer",
+      "teams": [
+        "SWE",
+        "FIN",
+        "USA",
+        "SVK",
+        "DEU"
+      ]
+    },
+    "B": {
+      "venue": "Rogers Place, Edmonton",
+      "teams": [
+        "CZE",
+        "CAN",
+        "CHE",
+        "LVA",
+        "NOR"
+      ]
+    }
+  },
+  "dates": [
+    [
+      "2026-12-26",
+      "Opening day"
+    ],
+    [
+      "2027-01-02",
+      "Quarterfinals"
+    ],
+    [
+      "2027-01-04",
+      "Semifinals"
+    ],
+    [
+      "2027-01-05",
+      "Bronze and gold medal games"
+    ]
+  ],
+  "status": [
+    "Norway is in Group B: NHL.com (December 7) lists Canada's group as Czechia, Latvia, Norway and Switzerland. Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
+    "Rosters added so far: Canada (final), United States, Slovakia and Germany (preliminary; they get cut down before the tournament) and Sweden. Finland, Czechia, Switzerland, Latvia and Norway aren't added yet. A player missing from a preliminary list can still be added, and one on it can still be cut."
+  ],
+  "rosters": {
+    "CAN": [
+      "Jack Ivankovic",
+      "William Lacelle",
+      "Carson Carels",
+      "Landon DuPont",
+      "Ryan Lin",
+      "Brek Liske",
+      "Cameron Reid",
+      "Daxon Rudolph",
+      "Keaton Verhoeff",
+      "Braeden Cootes",
+      "Maddox Dagenais",
+      "Caleb Desnoyers",
+      "Beckett Hamilton",
+      "Tommy Lafreniere",
+      "Tynan Lawrence",
+      "Caleb Malhotra",
+      "Brady Martin",
+      "Jack Nesbitt",
+      "Mathis Preston",
+      "Cole Reschny",
+      "Maddox Schultz",
+      "Dima Zhilkin"
+    ],
+    "USA": [
+      "Wyatt Cullen",
+      "Will Horcoff",
+      "Victor Plante",
+      "Teddy Mutryn",
+      "Sammy Nelson",
+      "Mikey Berchild",
+      "Mason West",
+      "LJ Mooney",
+      "JP Hurlbert",
+      "Jacob Kvasnicka",
+      "Jack Hextall",
+      "Ethan Wyttenbach",
+      "Cullen Potter",
+      "Cole McKinney",
+      "Carter Sanderson",
+      "Brooks Rogowski",
+      "Tommy Bleyl",
+      "Sean Barnhill",
+      "Jacob Rombach",
+      "Henry Brzustewicz",
+      "Drew Schock",
+      "Chase Reid",
+      "Charlie Trethewey",
+      "Carter Amico",
+      "Blake Fiddler",
+      "Asher Barnett",
+      "Ryder Fetterolf",
+      "Patrick Quinlan",
+      "Brady Knowling"
+    ],
+    "SVK": [
+      "Luka Radivojevič",
+      "Adam Goljer",
+      "Filip Kovalčík",
+      "Michal Čapoš",
+      "Adam Kalman",
+      "Matúš Lisý",
+      "Patrik Rusznyák",
+      "Jakub Floris",
+      "Patryk Zubek",
+      "Tomáš Chrenko",
+      "Adam Nemec",
+      "Ján Chovan",
+      "Michal Svrček",
+      "Lucian Bernát",
+      "Tobias Tomík",
+      "Andreas Straka",
+      "Ivan Matta",
+      "Jakub Dubravík",
+      "Lukáš Tomka",
+      "Ivan Bercik",
+      "Samuel Hybský",
+      "Samuel Karsay",
+      "Maxim Simko",
+      "Samuel Murín",
+      "Timothy Kazda",
+      "Michal Prádel",
+      "Samuel Hrenák",
+      "Patrik Brezáni"
+    ],
+    "DEU": [
+      "Max Bleicher",
+      "Niclas Hempel",
+      "Carlos Händel",
+      "Fabio Kose",
+      "Felix Krüger",
+      "Gordejs Radionovs",
+      "Gregor Stocker",
+      "Mortiz Warnecke",
+      "Max Calce",
+      "Luis Becker",
+      "Rihards Griva",
+      "Gustavs Griva",
+      "Nikita Knaus",
+      "Timo Kose",
+      "Tobias Krestan",
+      "Pepino Langmeier",
+      "David Lewandowski",
+      "Maxim Schäfer",
+      "Elias Schneider",
+      "Jonas Schwarz",
+      "Mateu Späth Mariscal",
+      "Lukas Steinhauser",
+      "Dustin Willhöft",
+      "Max Bolle",
+      "Kimi Saffran",
+      "Lukas Stuhrmann"
+    ],
+    "SWE": [
+      "Isak Sörqvist",
+      "Love Härenstam",
+      "Måns Goos",
+      "Axel Elofsson",
+      "Oliwer Sjöström",
+      "Malte Gustafsson",
+      "Sascha Boumedienne",
+      "Karl Annborn",
+      "Rocky Langvardt",
+      "William Håkansson",
+      "Liam Pettersson",
+      "Viktor Klingsell",
+      "Milton Gästrin",
+      "Milan Sundström",
+      "David Lövgren",
+      "Alexander Command",
+      "Morgan Anderberg",
+      "Theo Stockselius",
+      "Loke Krantz",
+      "Bosse Meijer",
+      "Leo Sundqvist",
+      "Eddie Genborg",
+      "Eric Nilson",
+      "Gustav Hillström",
+      "Casper Juustovaara Karlsson"
+    ]
+  },
+  "rosterNotes": {
+    "CAN": "final roster, named December 7",
+    "USA": "preliminary camp roster (29), named November 30; final roster due December 24",
+    "SVK": "preliminary roster, named November 26",
+    "DEU": "second preliminary roster, named December 11",
+    "SWE": "as listed on Wikipedia on December 12 (not marked final)"
+  },
+  "aliases": {
+    "Will Horcoff": "William Horcoff",
+    "Mikey Berchild": "Michael Berchild"
+  },
+  "checked": "2026-12-12",
   "sources": [
-    { "name": "Wikipedia: 2027 World Junior Ice Hockey Championships", "url": "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships" },
-    { "name": "IIHF: Edmonton and Red Deer to host 2027", "url": "https://www.iihf.com/en/news/70834/edmonton_and_red_deer_to_host_2027_iihf_world_juni" },
-    { "name": "NHL.com: 2027 schedule announced", "url": "https://www.nhl.com/news/2027-world-junior-championship-schedule-announced" }
+    {
+      "name": "Wikipedia: 2027 World Junior Ice Hockey Championships",
+      "url": "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships"
+    },
+    {
+      "name": "IIHF: Edmonton and Red Deer to host 2027",
+      "url": "https://www.iihf.com/en/news/70834/edmonton_and_red_deer_to_host_2027_iihf_world_juni"
+    },
+    {
+      "name": "NHL.com: 2027 schedule announced",
+      "url": "https://www.nhl.com/news/2027-world-junior-championship-schedule-announced"
+    },
+    {
+      "name": "NHL.com: Canada's 2027 World Junior roster",
+      "url": "https://www.nhl.com/news/topic/world-junior-championship/canada-2027-world-junior-championship-roster"
+    },
+    {
+      "name": "Inside the Rink: USA preliminary roster",
+      "url": "https://insidetherink.com/2027-usa-world-junior-preliminary-roster-announced/"
+    },
+    {
+      "name": "Wikipedia: 2027 World Juniors rosters",
+      "url": "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships_rosters"
+    }
   ]
 }

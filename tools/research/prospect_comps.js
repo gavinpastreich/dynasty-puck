@@ -16,13 +16,17 @@ const E = DP.E; E.init();
 const picks = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'nhle_backtest.json.gz'))).toString());
 const SEASON0 = DP.meta.seasonId;
 const r1 = (x) => Math.round(x * 10) / 10;
+// careers ended by death, not by how they played: left out of the comps so they don't read as busts (Alexei Cherepanov
+// died in a KHL game in 2008; Vitaly Anikeyenko, Alexander Vasyunov and Daniil Sobchenko in the 2011 Lokomotiv
+// Yaroslavl plane crash). Four of 2,551 picks: the draft-slot and career-age tables keep them (no visible effect).
+const ENDED = new Set([8474193, 8471732, 8473605, 8476318]);
 
 const lgs = [], lgIdx = {};
 const li = (lg) => { if (!(lg in lgIdx)) { lgIdx[lg] = lgs.length; lgs.push(lg); } return lgIdx[lg]; };
 const out = [];
 let nSnap = 0;
 picks.forEach((q) => {
-  if (!q.dob || (q.slot !== 'F' && q.slot !== 'D')) return;
+  if (!q.dob || (q.slot !== 'F' && q.slot !== 'D') || ENDED.has(q.id)) return;
   const snaps = [];
   for (let k = 1; k <= 6; k++) {
     const yr = q.year + k - 1, S = yr * 10000 + yr + 1;
