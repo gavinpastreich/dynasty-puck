@@ -186,6 +186,26 @@
     FX.post('', '🔨 The ' + E.YEARS[1] + ' free-agent auction is open (' + s.au.pool.length + ' players). ' + U.teamName(order[0]) + ' nominates first.', 1);
     FX.save();
   }
+  // results for the commissioner (the contract sheet, the league chat): every sale or pick as a CSV file
+  function exportAuction() {
+    var E = DP.E, a = au(); if (!a || !a.sold.length) return;
+    var rows = a.sold.slice().reverse().map(function (x, i) { var p = E.byId[x.id]; return { i: i + 1, p: p, x: x }; });
+    U.download('dynasty-puck-auction-' + E.YEARS[1] + '.csv', U.csv(rows, [
+      { l: 'Sale', v: function (r) { return r.i; } }, { l: 'Player', v: function (r) { return r.p.n; } }, { l: 'Pos', v: function (r) { return r.p.pos; } },
+      { l: 'NHL team', v: function (r) { return r.p.t || ''; } }, { l: 'Fantasy team', v: function (r) { return U.teamName(r.x.t); } },
+      { l: 'Winning bid ($M)', v: function (r) { return r.x.price; } }, { l: 'Hometown discount', v: function (r) { return r.x.htd ? 'yes' : ''; } },
+      { l: 'Pays ($M)', v: function (r) { return r.x.pay; } }, { l: 'Years', v: function (r) { return r.x.term; } }, { l: 'Contract', v: function () { return 'BID'; } },
+      { l: 'First season', v: function () { return E.YEARS[1]; } }, { l: 'Last season', v: function (r) { return E.YEARS[Math.min(E.YEARS.length - 1, r.x.term)]; } }
+    ]));
+  }
+  function exportDraft() {
+    var d = dr(); if (!d || !d.picks.length) return;
+    U.download('dynasty-puck-prospect-draft-2027.csv', U.csv(d.picks, [
+      { l: 'Pick', v: function (x) { return DP.pickLabel(x.i + 1); } }, { l: 'Overall', v: function (x) { return x.i + 1; } },
+      { l: 'Team', v: function (x) { return U.teamName(x.owner); } }, { l: 'Pick from', v: function (x) { var o = d.order[x.i]; return o && o.orig && o.orig !== x.owner ? U.teamName(o.orig) : ''; } },
+      { l: 'Player', v: function (x) { return x.name; } }, { l: 'Pos', v: function (x) { return x.pos; } }, { l: 'Team / league', v: function (x) { return x.team || ''; } }
+    ]));
+  }
   function spent(t) { var a = au(); return a.sold.filter(function (x) { return x.t === t; }).reduce(function (s, x) { return s + x.price; }, 0) + a.lots.filter(function (l) { return l.by === t; }).reduce(function (s, l) { return s + l.bid; }, 0); }
   function won(t) { return au().sold.filter(function (x) { return x.t === t; }).length; }
   function room(t) { var a = au(); return a.open[t] - won(t) - a.lots.filter(function (l) { return l.by === t; }).length; }
@@ -318,9 +338,10 @@
       var gap = Date.now() - (a.last || Date.now()); if (a.run && gap > 2500) { a.lots.forEach(function (l) { l.ends += gap; }); a.last = Date.now(); FX.save(); }
       h += '<div class="controls fxau-ctl"><span class="badge ' + (a.run ? 'good' : '') + '">' + (a.run ? '● Live' : a.done ? 'Finished' : 'Paused') + '</span> <span class="small muted" id="au-status"></span><span class="grow"></span>' +
         (a.done ? '' : '<button class="btn sm" type="button" id="au-pause">' + (a.run ? '⏸ Pause' : '▶ Resume') + '</button><button class="btn sm" type="button" id="au-sim" title="Resolve every remaining player at once">⏭ Sim to the end</button>') + '<button class="btn sm ghost" type="button" id="au-reset">Reset auction</button></div>';
-      h += '<div class="fxau"><div class="fxau-main"><div id="au-lots"></div><div class="card" style="margin-top:12px"><h2>Player pool</h2><div id="au-pool"></div></div></div><div class="fxau-side" tabindex="0" role="region" aria-label="Side panel"><div class="card" id="au-me"></div><div class="card" style="margin-top:12px"><h2>Teams</h2><div id="au-teams"></div></div><div class="card" style="margin-top:12px"><h2>Sold</h2><div id="au-sold"></div></div></div></div>';
+      h += '<div class="fxau"><div class="fxau-main"><div id="au-lots"></div><div class="card" style="margin-top:12px"><h2>Player pool</h2><div id="au-pool"></div></div></div><div class="fxau-side" tabindex="0" role="region" aria-label="Side panel"><div class="card" id="au-me"></div><div class="card" style="margin-top:12px"><h2>Teams</h2><div id="au-teams"></div></div><div class="card" style="margin-top:12px" id="au-soldc"><h2>Sold</h2><div id="au-sold"></div></div></div></div>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
       var ctl = function (id, fn) { var b = U.qs(id, el); if (b) b.addEventListener('click', fn); };
+      ctl('#au-soldc', function (e) { if (e.target.closest('[data-export]')) exportAuction(); });
       ctl('#au-pause', function () { a.run = a.run ? 0 : 1; a.last = Date.now(); FX.save(); DP.render(); });
       ctl('#au-sim', function () { if (confirm('Resolve every remaining player now?')) { simToEnd(); DP.render(); } });
       ctl('#au-reset', function () { if (confirm('Reset the auction? All sales in it are cleared.')) { s.au = null; FX.save(); DP.render(); } });
@@ -377,7 +398,7 @@
     // teams
     U.qs('#au-teams', el).innerHTML = '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Teams in the auction"><table class="t"><thead><tr><th>Team</th><th class="num">Left</th><th class="num">Max</th><th class="num">Spots</th><th class="num">Won</th></tr></thead><tbody>' + DP.E.teams.slice().sort(function (x, y) { return maxBid(y) - maxBid(x); }).map(function (t) { return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamAbbr(t)) + '</td><td class="num">' + U.m(a.bud[t] - spent(t), 1) + '</td><td class="num">' + U.m(maxBid(t), 1) + '</td><td class="num">' + room(t) + '</td><td class="num">' + won(t) + '</td></tr>'; }).join('') + '</tbody></table></div>';
     // sold
-    U.qs('#au-sold', el).innerHTML = a.sold.length ? '<ul class="list-plain small fxsold">' + a.sold.slice(0, 40).map(function (x) { var p = E.byId[x.id]; return '<li>' + U.teamBadge(x.t, 'sm') + '<span>' + esc(p.n) + '<br><span class="faint">' + esc(U.teamAbbr(x.t)) + ' · ' + x.term + 'y' + (x.htd ? ' · pays ' + U.m(x.pay, 2) : '') + '</span></span><span class="grow"></span><b class="num">' + U.m(x.price, 1) + '</b></li>'; }).join('') + '</ul>' : '<p class="small muted">Nothing sold yet.</p>';
+    U.qs('#au-sold', el).innerHTML = a.sold.length ? '<ul class="list-plain small fxsold">' + a.sold.slice(0, 40).map(function (x) { var p = E.byId[x.id]; return '<li>' + U.teamBadge(x.t, 'sm') + '<span>' + esc(p.n) + '<br><span class="faint">' + esc(U.teamAbbr(x.t)) + ' · ' + x.term + 'y' + (x.htd ? ' · pays ' + U.m(x.pay, 2) : '') + '</span></span><span class="grow"></span><b class="num">' + U.m(x.price, 1) + '</b></li>'; }).join('') + '</ul>' + (a.sold.length > 40 ? '<p class="small faint">Latest 40 of ' + a.sold.length + '.</p>' : '') + '<p class="small"><button class="btn sm" type="button" data-export="au" title="Every sale: player, team, bid, hometown discount, years. For the contract sheet.">⬇ Results (CSV)</button></p>' : '<p class="small muted">Nothing sold yet.</p>';
     if (!keepPool || !U.qs('#au-pool table', el) || a._poolN !== a.sold.length + a.lots.length) { a._poolN = a.sold.length + a.lots.length; paintPool(el); }
     paintClocks(el);
     FX.wire(U.qs('#au-me', el));
@@ -480,12 +501,13 @@
       }
       var gap = Date.now() - (d.last || Date.now()); if (d.run && gap > 2500) { d.ends += gap; d.last = Date.now(); FX.save(); }
       h += '<div class="controls"><span class="badge ' + (d.run ? 'good' : '') + '">' + (d.run ? '● Live' : d.done ? 'Finished' : 'Paused') + '</span><span class="grow"></span>' + (d.done ? '' : '<button class="btn sm" type="button" id="dr-pause">' + (d.run ? '⏸ Pause' : '▶ Resume') + '</button><label class="small"><input type="checkbox" id="dr-auto"' + (d.auto ? ' checked' : '') + '> Auto-draft for me</label><button class="btn sm" type="button" id="dr-sim">⏭ Sim to my next pick</button>' + (me ? '<button class="btn sm" type="button" id="dr-trade">📞 Trade picks</button>' : '')) + '<button class="btn sm ghost" type="button" id="dr-reset">Reset draft</button></div>';
-      h += '<div id="dr-clock"></div><div class="fxau"><div class="fxau-main"><div class="card"><h2>Best available</h2><div id="dr-pool"></div></div><div class="card" style="margin-top:12px"><h2>Draft board</h2><div id="dr-board"></div></div></div><div class="fxau-side" tabindex="0" role="region" aria-label="Side panel"><div class="card"><h2>Your queue</h2><div id="dr-q"></div></div><div class="card" style="margin-top:12px"><h2>Latest picks</h2><div id="dr-last"></div></div></div></div>';
+      h += '<div id="dr-clock"></div><div class="fxau"><div class="fxau-main"><div class="card"><h2>Best available</h2><div id="dr-pool"></div></div><div class="card" style="margin-top:12px"><h2>Draft board</h2><div id="dr-board"></div></div></div><div class="fxau-side" tabindex="0" role="region" aria-label="Side panel"><div class="card"><h2>Your queue</h2><div id="dr-q"></div></div><div class="card" style="margin-top:12px" id="dr-lastc"><h2>Latest picks</h2><div id="dr-last"></div></div></div></div>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
       var ctl = function (id, ev, fn) { var b = U.qs(id, el); if (b) b.addEventListener(ev, fn); };
       ctl('#dr-pause', 'click', function () { d.run = d.run ? 0 : 1; d.ends = Date.now() + s.set.pickClock * 1000; d.last = Date.now(); FX.save(); DP.render(); });
       ctl('#dr-auto', 'change', function (e) { d.auto = e.target.checked ? 1 : 0; FX.save(); });
       ctl('#dr-trade', 'click', function () { tradeDialog(el); });
+      ctl('#dr-lastc', 'click', function (e) { if (e.target.closest('[data-export]')) exportDraft(); });
       ctl('#dr-sim', 'click', function () { var guard = 0; while (d.run && d.order[d.i] && d.order[d.i].owner !== me && guard++ < 200) aiPickNow(); d.ends = Date.now() + s.set.pickClock * 1000; FX.save(); paintDraft(el); });
       ctl('#dr-reset', 'click', function () { if (confirm('Reset the draft? Players drafted into the sandbox go back to the pool.')) { d.picks.forEach(function (x) { if (x.pid && s.own[x.pid] === x.owner) { delete s.own[x.pid]; delete s.slot[x.pid]; delete s.k[x.pid]; } }); s.dr = null; FX.save(); DP.render(); } });
       paintDraft(el);
@@ -525,7 +547,7 @@
         { k: 'go', l: '', v: null, f: function (x) { return myTurn ? '<button class="btn sm primary" type="button" data-dpick="' + esc(x.key) + '">Draft</button>' : ''; } }]
     });
     U.qs('#dr-q', el).innerHTML = me ? (d.q.length ? '<ol class="small fxq">' + d.q.map(function (k, i) { var x = dpool().filter(function (y) { return y.key === k; })[0]; if (!x) return ''; var gone = d.picks.some(function (y) { return y.key === k; }); return '<li class="' + (gone ? 'faint' : '') + '"><span>' + esc(x.name) + ' <span class="faint">' + esc(x.pos) + '</span></span><span class="grow"></span><button class="btn sm ghost" type="button" data-up="' + esc(k) + '" aria-label="Move up"' + (i ? '' : ' disabled') + '>↑</button><button class="btn sm ghost" type="button" data-down="' + esc(k) + '" aria-label="Move down"' + (i < d.q.length - 1 ? '' : ' disabled') + '>↓</button><button class="btn sm ghost" type="button" data-dq="' + esc(k) + '" aria-label="Remove">✕</button></li>'; }).join('') + '</ol>' : '<p class="small muted">Star players in the pool to line them up. When your clock runs out (or auto-draft is on) the room takes the first one still there.</p>') : '<p class="small muted">Pick your team to draft.</p>';
-    U.qs('#dr-last', el).innerHTML = d.picks.length ? '<ul class="list-plain small">' + d.picks.slice(-10).reverse().map(function (x) { return '<li><span class="faint num">' + DP.pickLabel(x.i + 1) + '</span>' + U.teamBadge(x.owner, 'sm') + '<span>' + esc(x.name) + ' <span class="faint">' + esc(x.pos) + '</span></span></li>'; }).join('') + '</ul>' : '<p class="small muted">No picks yet.</p>';
+    U.qs('#dr-last', el).innerHTML = d.picks.length ? '<ul class="list-plain small">' + d.picks.slice(-10).reverse().map(function (x) { return '<li><span class="faint num">' + DP.pickLabel(x.i + 1) + '</span>' + U.teamBadge(x.owner, 'sm') + '<span>' + esc(x.name) + ' <span class="faint">' + esc(x.pos) + '</span></span></li>'; }).join('') + '</ul><p class="small"><button class="btn sm" type="button" data-export="dr" title="Every pick: number, team, from whom if traded, player">⬇ Picks (CSV)</button></p>' : '<p class="small muted">No picks yet.</p>';
     // board: rounds x slots
     var rounds = Math.ceil(d.order.length / n), bh = '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Draft board"><table class="t fxboard"><thead><tr><th>Rd</th>' + Array.apply(null, Array(n)).map(function (_, j) { return '<th>' + (j + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
     for (var r = 0; r < rounds; r++) {

@@ -228,6 +228,32 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(JSON.stringify(kg.sps) === JSON.stringify(kg.wantS), 'contracts view: cap space by season = the cap math (' + kg.sps.join(' ') + ')');
   } else ok(false, 'contracts view renders');
 
+  // ---- exports: the auction results and the draft picks as CSV files, every sale / pick once, with the room's numbers
+  page.on('dialog', (d) => d.accept());
+  const cells = (line) => (line.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).slice(0, -1).map((x) => x.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"'));
+  const grab = async (sel) => { const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click(sel)]); const t = require('fs').readFileSync(await dl.path(), 'utf8').split('\n'); return { name: dl.suggestedFilename(), head: cells(t[0]), rows: t.slice(1).map(cells) }; };
+  try {
+    const TN = await run(() => DP.E.teamName), U_teamName = (c) => TN[c] || c;
+    await page.evaluate(() => { DP.FX.reset(); location.hash = '#/app-auction'; }); await page.waitForTimeout(1500);
+    await page.click('text=Open the auction'); await page.waitForTimeout(1500);
+    await page.click('#au-sim'); await page.waitForTimeout(1500);
+    const f = await grab('[data-export="au"]');
+    const sold = await run(() => DP.FX.st().au.sold.slice().reverse().map((x) => [DP.E.byId[x.id].n, x.t, x.price, x.pay, x.term, x.htd]));
+    const ix = (l) => f.head.indexOf(l);
+    ok(f.name === 'dynasty-puck-auction-2027-28.csv' && f.rows.length === sold.length && sold.length > 50, 'auction CSV: one row per sale (' + f.rows.length + ' of ' + sold.length + ')');
+    const bad = f.rows.filter((r, i) => { const x = sold[i]; return r[ix('Player')] !== x[0] || r[ix('Fantasy team')] !== U_teamName(x[1]) || +r[ix('Winning bid ($M)')] !== x[2] || +r[ix('Pays ($M)')] !== x[3] || +r[ix('Years')] !== x[4] || (r[ix('Hometown discount')] === 'yes') !== !!x[5]; });
+    ok(bad.length === 0, 'auction CSV: player, team, bid, pay, years and hometown flag match each sale (' + bad.slice(0, 2).map((r) => r.join(' ')).join(' | ') + ')');
+    await page.evaluate(() => { location.hash = '#/app-draft'; }); await page.waitForTimeout(1500);
+    await page.click('text=Open the draft'); await page.waitForTimeout(1500);
+    await run(() => { const s = DP.FX.st(); s.dr.auto = 1; DP.FX.save(); });
+    for (let k = 0; k < 6; k++) { try { await page.click('#dr-sim', { timeout: 1500 }); } catch (e) { /* the room re-rendered */ } await page.waitForTimeout(400); }
+    const g = await grab('[data-export="dr"]');
+    const picks = await run(() => { const d = DP.FX.st().dr; return d.picks.map((x) => [DP.pickLabel(x.i + 1), x.i + 1, x.owner, x.name, (d.order[x.i] || {}).orig]); });
+    ok(g.name === 'dynasty-puck-prospect-draft-2027.csv' && g.rows.length === picks.length && picks.length > 0, 'draft CSV: one row per pick (' + g.rows.length + ' of ' + picks.length + ')');
+    const badP = g.rows.filter((r, i) => { const x = picks[i]; return r[0] !== x[0] || +r[1] !== x[1] || r[2] !== U_teamName(x[2]) || r[4] !== x[3] || (r[3] !== '') !== !!(x[4] && x[4] !== x[2]); });
+    ok(badP.length === 0, 'draft CSV: pick number, team, traded-from and player match the room (' + badP.slice(0, 2).map((r) => r.join(' ')).join(' | ') + ')');
+  } catch (e) { ok(false, 'exports: ' + e.message.split('\n')[0]); }
+
   // ---- phone: the live rooms fit the screen (Dec 2026: the auction pool's screen-reader labels widened the page to 510px)
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
