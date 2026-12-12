@@ -8,7 +8,7 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
   var FX = DP.FX;
-  var KINDS = [['inj', '🩹', 'Injuries'], ['line', '🔀', 'Lines & PP'], ['news', '📰', 'Headlines'], ['form', '🔥', 'Hot & cold'], ['value', '📈', 'Value'], ['grad', '🌱', 'MNR']];
+  var KINDS = [['inj', '🩹', 'Injuries'], ['nhl', '🚌', 'NHL roster moves'], ['line', '🔀', 'Lines & PP'], ['news', '📰', 'Headlines'], ['form', '🔥', 'Hot & cold'], ['value', '📈', 'Value'], ['grad', '🌱', 'MNR']];
   var KIC = {}; KINDS.forEach(function (k) { KIC[k[0]] = k[1]; });
   var DAY = 864e5;
   function iso(t) { return new Date(t).toISOString().slice(0, 10); }
@@ -24,7 +24,7 @@
   }
 
   // items: {d, k, p, w (order within a day), html}
-  function items(players, L, V, scope) {
+  function items(players, L, V, scope, M) {
     var E = DP.E, out = [], ids = {}, t0 = today(), F = DP.league.form;
     players.forEach(function (p) { ids[p.id] = p; });
     var byName = {}; players.forEach(function (p) { byName[(p.nt || p.t || '') + '|' + p.n] = p; });
@@ -45,6 +45,15 @@
       Object.keys(by).forEach(function (k) {
         var x = by[k], up = x.ev.some(function (e) { return e.up; });
         out.push({ d: x.d, k: 'line', p: x.p, w: up ? 6 : 5, html: ui.plink(x.p) + ' ' + x.ev.map(function (e) { return '<span class="faint small">' + (e.k === 'pp' ? 'power play' : e.k === 'g' ? 'goalie' : 'line') + '</span> ' + lchip(e); }).join(' ') });
+      });
+    }
+    // NHL roster moves (data/nhlmoves.js), last 30 days; free agents: added to a roster or traded only
+    if (M && M.ev && DP.moveText) {
+      var byNhl = {}; players.forEach(function (p) { if (p.nhl) byNhl[p.nhl] = p; });
+      var cutM = iso(Date.parse(t0 + 'T12:00:00Z') - 30 * DAY);
+      M.ev.forEach(function (m) {
+        var p = byNhl[m[1]]; if (!p || m[0] < cutM || (scope === 'fa' && !m[5])) return;
+        out.push({ d: m[0], k: 'nhl', p: p, w: 8, html: ui.plink(p) + ': ' + DP.moveText(m) });
       });
     }
     // headlines from the news wire, last 30 days
@@ -91,6 +100,7 @@
       var sl = FX.slot(p), start = sl === 'F' || sl === 'D' || sl === 'G';
       if (start && p.inj && /IR|O|Injured/i.test(p.inj[0] || '')) out.push(ui.plink(p) + ' is in your lineup but listed <b>' + esc(p.inj[0]) + '</b>' + (p.inj[2] ? ' (back: ' + esc(p.inj[2]) + ')' : ''));
       else if (start && p.r && !(E.games(p, wi).N > 0)) out.push(ui.plink(p) + ' is in your lineup with <b>no games</b> in week ' + (wi + 1));
+      else if (start && p.r && typeof p.av === 'number' && p.av < (p.G ? 0.4 : 0.5)) out.push(ui.plink(p) + ' is in your lineup but has ' + (p.G ? 'been in net for' : 'been playing') + ' only <b>' + U.pct(p.av) + '</b> of ' + esc(p.nt26 || p.nt || '') + '\'s games lately' + (p.inj ? ' (listed ' + esc(p.inj[0]) + ')' : p.G || (p.dep && p.dep.ln) ? '' : ' and is not in tonight\'s lineup'));
       if (sl === 'BN' && p.r && !p.inj && E.weeklyValue(p, wi) > 0 && E.games(p, wi).N >= 4) out.push(ui.plink(p) + ' is on your bench with <b>' + E.games(p, wi).N + ' games</b> in week ' + (wi + 1));
     });
     FX.issues(me).filter(function (x) { return x.lvl === 'bad' || /empty/.test(x.t); }).forEach(function (x) { out.push(x.t); });
@@ -102,7 +112,7 @@
     render: function (el, hsh) {
       var me = FX.me(), q = hsh.q, scope = q.s === 'watch' || q.s === 'fa' ? q.s : 'mine', kind = q.k || '';
       if (scope === 'mine' && !me) return FX.needMe(el, '📰 News', 'Pick your team to see news about your players.');
-      var h = FX.head('📰 News', 'Everything about your players in one place, newest first: injuries, line and power-play moves, headlines, hot and cold streaks, dynasty value swings and MNR graduation. Switch to your watch list or to free agents for pickup news.');
+      var h = FX.head('📰 News', 'Everything about your players in one place, newest first: injuries, NHL call-ups and send-downs, line and power-play moves, headlines, hot and cold streaks, dynasty value swings and MNR graduation. Switch to your watch list or to free agents for pickup news.');
       if (scope === 'mine') {
         var at = attention(me);
         h += '<div class="card fxattn"><h2>Needs attention for week ' + (at.wi + 1) + '</h2>' + (at.list.length ? '<ul class="small">' + at.list.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><a class="btn sm primary" href="#/app-team">Fix my lineup</a>' : '<p class="small muted">Nothing: your lineup has no injured or idle starters and no empty slots.</p>') + '</div>';
@@ -117,8 +127,10 @@
       var box = U.qs('#nw-list', el), ver = DP.E.version;
       var paint = function (L, V) {
         if (!box.isConnected || DP.E.version !== ver) return;
-        var players = pool(scope, me), all = items(players, L, V, scope).filter(function (x) { return !kind || x.k === kind; });
-        if (scope === 'fa') all = all.filter(function (x) { return x.k !== 'value' || x.html.indexOf('class="good"') >= 0; }).slice(0, 150);
+        var players = pool(scope, me), all = items(players, L, V, scope, gotM).filter(function (x) { return !kind || x.k === kind; });
+        // free agents: the 150 newest items, plus every NHL call-up or claim (the pickup news that matters most)
+        var cnt = 0;
+        if (scope === 'fa') all = all.filter(function (x) { return x.k !== 'value' || x.html.indexOf('class="good"') >= 0; }).filter(function (x) { return x.k === 'nhl' || cnt++ < 150; });
         if (!players.length) { box.innerHTML = '<p class="muted">' + (scope === 'watch' ? 'Your watch list is empty: star players on the Players page to follow them here.' : 'No players.') + '</p>'; return; }
         var html = '', lastD = null;
         all.forEach(function (x) {
@@ -127,7 +139,8 @@
         });
         box.innerHTML = html ? html + '</ul>' : '<p class="small muted">Nothing new about these players in the last two weeks.</p>';
       };
-      var gotL = null, gotV = null, n = 0, done = function () { if (++n === 2) paint(gotL, gotV); };
+      var gotL = null, gotV = null, gotM = null, n = 0, done = function () { if (++n === 3) paint(gotL, gotV); };
+      (DP.loadMoves || function (cb) { cb(null); })(function (M) { gotM = M; done(); });
       (DP.loadDepthLog || function (cb) { cb(null); })(function (L) { gotL = L; done(); });
       (DP.loadValues || function (cb) { cb(null); })(function (V) { gotV = V; done(); });
     }

@@ -313,6 +313,13 @@
     var d = (x - 1) * 100, r = Math.round(d), cls = Math.abs(d) < 2 ? 'muted' : ((d > 0) !== !!lowGood ? 'good' : 'bad');
     return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%</span>';
   };
+  // his share of his team's games when it is low (p.av from the build): "· 44%" after the games count
+  // goalies: most play about half their team's games, so only a backup-level share (under 40%) is flagged
+  DP.avTag = function (p) {
+    if (typeof p.av !== 'number' || p.av >= (p.G ? 0.4 : 0.6)) return '';
+    var t = (p.G ? 'Has been in net for ' : 'Has been playing ') + Math.round(p.av * 100) + '% of his team\'s games lately (recent weeks, injuries aside' + (p.G ? '' : p.inj ? '; listed ' + p.inj[0] : '; ' + (p.dep && p.dep.ln ? 'in' : 'not in') + ' tonight\'s lineup') + '), so the projection counts that share of the games';
+    return '<span class="avtag" title="' + t + '" aria-label="' + t + '">' + Math.round(p.av * 100) + '%</span>';
+  };
   // a small ▲/▼ after a player's weekly games count when this week's opponents are softer/tougher than his usual schedule (±3%)
   DP.oppTag = function (p, g) {
     var k = g && g.k; if (!k || !g.N) return '';
@@ -384,6 +391,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates.
   DP.NEWS = [
+    ['2026-12-12', 'Part-time players flagged in lineups', 'A small percentage after a player\'s weekly games on team pages and in the app means he has been playing only that share of his team\'s games lately (under 60% for skaters, under 40% for goalies). The app\'s News page now lists NHL call-ups, send-downs and claims for your players and for free agents, and warns when a starter is barely playing.', 'app-news'],
     ['2026-12-12', 'Takeaway projections fixed', 'The NHL changed how it counts takeaways in 2024-25 and this season it records fewer again, but the projections still blended in 2023-24 takeaways at face value, so weekly Tk projections ran about 20% high. Older seasons are now put on today\'s scale and the rest-of-season rate follows this season\'s league level: 4-14% less Tk error on this season\'s games.', 'rules'],
     ['2026-12-12', 'NHL roster moves, nightly', 'Call-ups, send-downs, trades and waiver claims from the 32 NHL rosters, compared night to night: on Line & PP Changes, on player pages, and in the daily alerts for the owners. Tracking starts tonight, so the first moves show up tomorrow.', 'lines'],
     ['2026-12-12', 'Projections know who is actually playing', 'A player\'s share of his team\'s games now comes from his recent weeks (the latest counts most; weeks on the injury list left out) and whether he is in tonight\'s Daily Faceoff lineup. Players sent to the minors, or never called up, stop getting credit for games they won\'t play: Matt Savoie went from 76 projected games to 14. Player pages show the share under ice time. Tested on this season: 20-40% less squared error in games played.', 'rules'],
