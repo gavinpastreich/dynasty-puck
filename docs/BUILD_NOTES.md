@@ -1055,3 +1055,41 @@ logs) on this season's game logs, Dec 11:
   cost of dropping them. The Prospect Radar is unaffected (prospects take the larger of this and the prospect model).
   Value history re-scored (`tools/value_history.js`).
 
+
+## Rest-of-season games: the injury list, then the long-run share (2026-12-12)
+- The build's season projection was games so far + `av` x his team's games left (`season_to_date`). `av` is a
+  next-few-weeks number (recent weeks weigh most, games missed while day-to-day count, injured weeks left out), and the
+  injury itself was only handled week to week (`E.injuredOut`). So a player out for months kept nearly every game left
+  (Bedard, OUT with a "Months" listing: 56.6 games), and one who missed a few games day-to-day lost a big share of the
+  whole season (Kucherov, day-to-day, `av` 0.45: 50.4).
+- `tools/research/injury_return.py`: every nightly injury list in git (77 lists, 2026-09-26 to 2026-12-12; Daily
+  Faceoff, `tools/research/injuries.json`) against the NHL game logs: for each listed player, how many of his team's
+  games until his next NHL game. Kaplan-Meier means, censored at the last game log; groups by the list's expected
+  return, or its status when it gives none. Restricted to 40 games, everyone: day-to-day 4.5, DTD with no estimate
+  6.8, week-to-week 13.8, OUT 13.3, IR 18.9, months 24.1. `--write` saves the return curves the build uses
+  (`injury_return.json`, players projected for 40+ games before the season: fringe players who heal and go to the AHL
+  never "come back" in the NHL logs), kept while 50+ nights are still followed (about 20 games), then the last ten
+  games' return rate carries on. Expected games missed of the next 54: day-to-day 4.0, DTD 5.5, week-to-week 10.5,
+  OUT 13.1, IR 14.1, months 17.4, season all. A preseason label still on the list in December ("In camp") uses the status.
+- `tools/research/ros_games.py`: cutoffs after weeks 3-8, target = each skater's games over the rest of the stored weeks.
+  Players on the list at the cutoff (518 player-cutoffs): squared error 48.3 games^2 before (bias +3.9 games), 22.0
+  with the expected absence off first and the long-run share after it (bias -0.4); 25.5 if the long-run share still
+  counts day-to-day weeks; 29.9 with curves from only the lists before each cutoff (shorter follow-up). Players not on
+  the list: 11.73 before, 11.67 with day-to-day weeks left out; the weights (k 2, 0.5 a week back) stay the best of the
+  grid for the long run too.
+- Build: games left = long-run share x (team games left - expected games missed for his listing). The long-run share is
+  `av` with day-to-day weeks also left out and no lineup term (`availability()` returns both; goalies: the same as
+  `av`). `p.mis` = the expected games missed (shown on the player page). `p.av` and everything week to week is unchanged.
+  `E.remGP` (games left, used for MNR graduation timing and the player page) now reads the build's number (season
+  projection - games so far) instead of `av` x games left.
+- On the 2026-12-12 data: 106 listed players lose 1,310 games in all. Bedard 56.6 -> 42.4, MacKinnon (IR) 71.8 ->
+  58.1, Kucherov 50.4 -> 72.9, Sergachev 51.4 -> 71.2, Demidov 29.5 -> 43.2. Rostered dynasty values: 87 up, 173
+  down (the replacement level rises with healthier projections), Kucherov -11.4 -> -0.2, Sergachev 1.6 -> 11.4,
+  MacKinnon 4.8 -> -4.4.
+- Auction prices: `calibrateAuction` fit the 2026 prices on this season's WAR as it stands, so whoever is hurt this month
+  moved every projected 2027 price (this change alone raised the fitted price per WAR 5%). It now values 2026-27 as a
+  normal season at this season's rates (`E.futureWar(p, 0)`, the games he usually plays), the way the 2026 bidders saw
+  it; the same change of data then moves it 1.7%. The 2026 market's total value rises with it (the unowned pool holds
+  more part-timers), so the 2027 scale rose 0.84 -> 0.95; the 60 highest projected 2027 prices +10%. Dynasty values
+  don't use these prices. Not backtested: there is one auction so far.
+- Value history, the season sim and the Prospect Radar's last night re-scored.
