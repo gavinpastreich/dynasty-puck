@@ -92,7 +92,7 @@
     var me = FX.me(), o = FX.owner(p), sl = FX.slot(p), s = FX.st(), wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, k = FX.k(p);
     var g0 = E.games(p, wk.cur).N, g1 = wk.lock !== null ? E.games(p, wk.lock).N : null;
     var h = '<div class="fxcard"><div class="fxcard-h">' + ui.pos(p) + '<div><h2 style="margin:0">' + esc(p.n) + (p.inj ? ' ' + ui.injBadge(p) : '') + '</h2><div class="small muted">' + esc([p.t || 'no NHL team', p.pos, p.age ? 'age ' + U.fmt(p.age, 1) : ''].filter(Boolean).join(' · ')) + '</div></div><span class="grow"></span>' +
-      (o ? FX.chip(o) + (sl ? ' <span class="fxslot s-' + sl + '">' + FX.SLOT_SHORT[sl] + '</span>' : '') : p.wv ? '<span class="badge warn">On waivers</span>' : '<span class="badge good">Free agent</span>') + '</div>';
+      (o ? FX.chip(o) + (sl ? ' <span class="fxslot s-' + sl + '">' + FX.SLOT_SHORT[sl] + '</span>' : '') : FX.onWaivers(p) ? '<span class="badge warn">On waivers</span>' : '<span class="badge good">Free agent</span>') + '</div>';
     if (p.inj) h += '<div class="callout warn small">' + esc(p.inj[0]) + (p.inj[1] ? ': ' + esc(p.inj[1]) : '') + '</div>';
     h += '<div class="stats fxcard-st">' +
       DP.statTile('This season', seasonLine(p) || '–', 'NHL') +
@@ -116,7 +116,7 @@
       acts.push('<button class="btn sm" type="button" id="fxc-blk">' + (s.block[p.id] ? '✓ On the trading block' : '📣 Put on the trading block') + '</button>');
       acts.push('<button class="btn sm ghost" type="button" id="fxc-drop">Drop</button>');
     } else if (me && !o) {
-      acts.push('<button class="btn sm primary" type="button" id="fxc-add">' + (p.wv ? 'Put in a claim' : '+ Add') + '</button>');
+      acts.push('<button class="btn sm primary" type="button" id="fxc-add">' + (FX.onWaivers(p) ? 'Put in a claim' : '+ Add') + '</button>');
     } else if (me && o) {
       acts.push('<a class="btn sm primary" href="' + U.hash('app-trades', null, { with: o, get: p.id }) + '">🔁 Propose a trade</a>');
     }
@@ -138,7 +138,7 @@
     });
     var bk = U.qs('#fxc-blk'); if (bk) bk.addEventListener('click', function () { if (s.block[p.id]) delete s.block[p.id]; else s.block[p.id] = { d: new Date().toISOString() }; FX.save(); ui.closeModal(); U.toast(s.block[p.id] ? p.n + ' is on the trading block (see Trades → Trading block for offers)' : p.n + ' is off the block'); DP.render(); });
     var dr = U.qs('#fxc-drop'); if (dr) dr.addEventListener('click', function () { ui.closeModal(); FX.dropDialog(p); });
-    var ad = U.qs('#fxc-add'); if (ad) ad.addEventListener('click', function () { ui.closeModal(); FX.addDialog(me, p, !!p.wv); });
+    var ad = U.qs('#fxc-add'); if (ad) ad.addEventListener('click', function () { ui.closeModal(); FX.addDialog(me, p, FX.onWaivers(p)); });
     var wt = U.qs('#fxc-watch'); if (wt) wt.addEventListener('click', function () { if (s.watch[p.id]) delete s.watch[p.id]; else s.watch[p.id] = 1; FX.save(); wt.textContent = s.watch[p.id] ? '★ Watching' : '☆ Watch'; wt.setAttribute('aria-pressed', !!s.watch[p.id]); });
   };
 

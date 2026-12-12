@@ -162,7 +162,10 @@
           'Lineups lock once a week, at the first puck drop of the fantasy week (Monday). Whoever is in a starting slot then counts for the whole week; nobody can be swapped in or out until next week.',
           'Active roster and bench: at most ' + set.rosterMax + ' players.' + app + ' Injured reserve and Minors slots are on top of that.',
           'MNR (minor-league contract) players can be started like anyone else.',
-          'Free agents sign for ' + U.m(set.faSalary, 1) + ' (the league minimum).' + app + ' Waivers: ' + (set.waivers === 'reverse' ? 'reverse standings' : 'rolling priority') + ', ' + set.waiverHours + ' hours.' + app
+          'Free agents sign for ' + U.m(set.faSalary, 1) + ' (the league minimum).' + app + ' Waivers: ' + (set.waivers === 'reverse' ? 'reverse standings' : 'rolling priority') + ', ' + set.waiverHours + ' hours.' + app,
+          'A dropped player goes on waivers for ' + set.waiverHours + ' hours (or until the next waiver run): other teams can claim him, nobody can sign him outright, and the team that dropped him can\'t take him back.' + app,
+          'Minors slots are for players under the MNR games line (' + R.gradSkater + ' career NHL games for skaters, ' + R.gradGoalie + ' for goalies), so a veteran can\'t be parked there to get his salary off this season\'s cap. The commissioner can make an exception.' + app,
+          'Adding a player while dropping one: the dropped player\'s salary comes off and his dead cap goes on, and the new contract has to fit in what is left.'
         ]],
         ['calendar', '📅 Season calendar', [
           'Regular season: ' + reg.length + ' weeks, ' + dt(reg[0].start + 'T12:00:00') + ' to ' + dt(reg[reg.length - 1].end + 'T12:00:00') + '. ' + (M.h2h || []).length + ' scheduled matchups (each team plays ' + Math.round((M.h2h || []).length * 2 / E.teams.length) + ').',
@@ -200,6 +203,7 @@
         ]],
         ['trades', '🔁 Trades', [
           'Trades can include players, draft picks and cap space, between two or more teams. Every team must be cap-legal for the current season after the trade.',
+          'No team can end a trade over the active-roster limit (' + set.rosterMax + '), or further over the cap or the limit than it already was. Players coming in go to the bench (prospects on MNR deals to the minors, players listed on injured reserve to IR).' + app,
           'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'league' ? 'the league can vote' : 'none, trades go through') + ' within ' + set.reviewHours + ' hours.' + app,
           'No trades from the deadline (' + dtt(R.tradeDeadline) + ') to the end of the season.'
         ]]

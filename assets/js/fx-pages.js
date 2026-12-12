@@ -25,7 +25,7 @@
     var H = DP.E.history(), w = H && H.weeks ? H.weeks.filter(function (x) { return x.n === n; })[0] : null;
     if (w && w.games) {
       var g = w.games.filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0];
-      if (g) { var fl = g.a === a; return { final: true, sa: fl ? g.sa.W : g.sb.W, sb: fl ? g.sa.L : g.sb.L, st: g.sa.T, r: fl ? g.r : g.r.map(function (x) { return x === 1 ? -1 : x === -1 ? 1 : x; }), w: w }; }
+      if (g) { var fl = g.a === a; return { final: true, sa: fl ? g.sa.W : g.sb.W, sb: fl ? g.sb.W : g.sa.W, st: g.sa.T, r: fl ? g.r : g.r.map(function (x) { return x === 1 ? -1 : x === -1 ? 1 : x; }), w: w }; }
     }
     return null;
   }
@@ -310,7 +310,7 @@
   }
   function dropDialog(p) {
     var dead = FX.deadOf(p), k = FX.k(p);
-    ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><p>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + '. ' + (dead.some(function (v) { return v > 0; }) ? 'Dropping a ' + esc(k.ct) + ' contract leaves ' + Math.round(DP.E.RULES.deadCapPct * 100) + '% of every remaining year on your cap: <b>' + dead.filter(function (v) { return v > 0; }).map(function (v, i) { return DP.E.YEARS[i] + ' ' + U.m(v, 2); }).join(', ') + '</b>.' : 'No dead cap (' + esc(k.ct) + ' contracts can be dropped for free).') + '</p><p class="small muted">He goes to free agency' + (k.ct !== 'FA' && k.ct !== 'MNR' ? '' : '') + '. In the sandbox this happens at once; a real app would put him on waivers for ' + FX.st().set.waiverHours + ' hours.</p><div class="controls"><button class="btn primary" type="button" id="fxdrop-ok">Drop him</button><button class="btn" type="button" id="fxdrop-no">Keep</button></div>');
+    ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><p>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + '. ' + (dead.some(function (v) { return v > 0; }) ? 'Dropping a ' + esc(k.ct) + ' contract leaves ' + Math.round(DP.E.RULES.deadCapPct * 100) + '% of every remaining year on your cap: <b>' + dead.filter(function (v) { return v > 0; }).map(function (v, i) { return DP.E.YEARS[i] + ' ' + U.m(v, 2); }).join(', ') + '</b>.' : 'No dead cap (' + esc(k.ct) + ' contracts can be dropped for free).') + '</p><p class="small muted">' + (FX.st().set.waiverHours > 0 ? 'He goes on waivers for ' + FX.st().set.waiverHours + ' hours (or until the next waiver run): other teams can claim him, you can\'t, and then he is a free agent.' : 'He goes straight to free agency (the commissioner set no waiver period).') + '</p><div class="controls"><button class="btn primary" type="button" id="fxdrop-ok">Drop him</button><button class="btn" type="button" id="fxdrop-no">Keep</button></div>');
     U.qs('#fxdrop-ok').addEventListener('click', function () { var err = FX.drop(p); ui.closeModal(); U.toast(err || p.n + ' dropped'); DP.render(); });
     U.qs('#fxdrop-no').addEventListener('click', function () { ui.closeModal(); });
   }
@@ -346,7 +346,8 @@
         else if (Lv && Lv.r) { var vec = Lv.w.vec; va = vec[a][c]; vb = vec[b][c]; res = Lv.r[c]; }
         else { var mu = E.catVec(P.A).mu, mv = E.catVec(P.B).mu; pa = mu[c]; pb = mv[c]; pw = P.pr[c].w + P.pr[c].t / 2; }
         var lead = va !== undefined && va !== null && vb !== null && vb !== undefined && va !== vb ? ((cat.low ? va < vb : va > vb) ? 'a' : 'b') : res === 1 ? 'a' : res === -1 ? 'b' : '';
-        if (res !== null) lead = res === 1 ? 'a' : res === -1 || res === -2 ? 'b' : '';
+        if (res !== null) lead = res === 1 ? 'a' : res === -1 ? 'b' : '';   // -2: both missed the goalie minimum, no winner
+        if (Lv && Lv.o && Lv.final && cat.grp === 'G') { var mgp = E.RULES.goalieMinGP, fa = Lv.o.ggpA < mgp, fb = Lv.o.ggpB < mgp; if (fa || fb) lead = fa && fb ? '' : fa ? 'b' : 'a'; }
         return '<tr><td class="num ' + (lead === 'a' ? 'fxwin' : '') + '">' + (va !== undefined ? fmtCat(c, va) : '') + (pa !== undefined && pa !== null && !(Lv && Lv.final) ? ' <span class="faint small">→ ' + fmtCat(c, pa) + '</span>' : '') + '</td>' +
           '<th title="' + esc(cat.name) + '">' + cat.l + (pw !== null ? '<div class="fxcp"><span style="width:' + Math.round(pw * 100) + '%"></span></div>' : '') + '</th>' +
           '<td class="num ' + (lead === 'b' ? 'fxwin' : '') + '">' + (vb !== undefined ? fmtCat(c, vb) : '') + (pb !== undefined && pb !== null && !(Lv && Lv.final) ? ' <span class="faint small">→ ' + fmtCat(c, pb) + '</span>' : '') + '</td></tr>';
@@ -412,19 +413,19 @@
       var actBtn = function (p) {
             var o = FX.owner(p);
             if (!me) return '';
-            if (!o) return p.wv ? '<button class="btn sm" type="button" data-claim="' + esc(p.id) + '" aria-label="Claim ' + esc(p.n) + '">Claim</button>' : '<button class="btn sm primary" type="button" data-add="' + esc(p.id) + '" aria-label="Add ' + esc(p.n) + '">+<span class="fx-wide"> Add</span></button>';
+            if (!o) return FX.onWaivers(p) ? '<button class="btn sm" type="button" data-claim="' + esc(p.id) + '" aria-label="Claim ' + esc(p.n) + '">Claim</button>' : '<button class="btn sm primary" type="button" data-add="' + esc(p.id) + '" aria-label="Add ' + esc(p.n) + '">+<span class="fx-wide"> Add</span></button>';
             if (o === me) return '<button class="btn sm ghost" type="button" data-drop="' + esc(p.id) + '" aria-label="Drop ' + esc(p.n) + '">Drop</button>';
             return '<a class="btn sm ghost" href="' + U.hash('app-trades', null, { with: o, get: p.id }) + '">Trade</a>';
       };
       ui.table(U.qs('#fxp-t', el), {
         rows: rows, sort: view ? (view[0] === 'g' ? 'cW' : 'cG') : 'war', page: 50, search: function (p) { return p.n + ' ' + (p.t || '') + ' ' + (FX.owner(p) || 'FA'); }, searchPh: 'Search players…',
         rowCls: function (p) { return FX.owner(p) === me && me ? 'mine' : ''; },
-        filters: [{ l: 'Status', def: 'fa', opts: [['fa', 'Available'], ['wv', 'On waivers'], ['mnr', 'Available prospects (sign at $0, MNR)'], ['own', 'Rostered'], ['watch', 'My watch list'], ['', 'All']], fn: function (p, v) { var o = FX.owner(p); return v === 'fa' ? !o : v === 'wv' ? !o && p.wv : v === 'mnr' ? !o && (p.ct === 'MNR' || (p.rk && !p.cgp)) && !FX.graduated(p) : v === 'own' ? !!o : v === 'watch' ? !!s.watch[p.id] : true; } },
+        filters: [{ l: 'Status', def: 'fa', opts: [['fa', 'Available'], ['wv', 'On waivers'], ['mnr', 'Available prospects (sign at $0, MNR)'], ['own', 'Rostered'], ['watch', 'My watch list'], ['', 'All']], fn: function (p, v) { var o = FX.owner(p); return v === 'fa' ? !o : v === 'wv' ? FX.onWaivers(p) : v === 'mnr' ? !o && (p.ct === 'MNR' || (p.rk && !p.cgp)) && !FX.graduated(p) : v === 'own' ? !!o : v === 'watch' ? !!s.watch[p.id] : true; } },
           { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } },
           { l: 'Plays this week', opts: [['', 'Any'], ['3', '3+ games'], ['4', '4+ games']], fn: function (p, v) { return E.games(p, wi).N >= +v; } }],
         cols: (function () {
           var base = [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return '<div class="fxpn">' + watchBtn(p) + actBtn(p) + ui.pcell(p, { pos: true }) + '</div>'; } },
-          { k: 'own', l: 'Status', v: function (p) { return FX.owner(p) || (p.wv ? 'W' : 'FA'); }, f: function (p) { var o = FX.owner(p); return o ? U.teamBadge(o, 'sm') + ' <span class="small">' + esc(U.teamAbbr(o)) + '</span>' : p.wv ? '<span class="badge warn">Waivers</span>' : '<span class="badge good">FA</span>'; } }];
+          { k: 'own', l: 'Status', v: function (p) { return FX.owner(p) || (FX.onWaivers(p) ? 'W' : 'FA'); }, f: function (p) { var o = FX.owner(p); return o ? U.teamBadge(o, 'sm') + ' <span class="small">' + esc(U.teamAbbr(o)) + '</span>' : FX.onWaivers(p) ? '<span class="badge warn">Waivers</span>' : '<span class="badge good">FA</span>'; } }];
           if (!view) return base.concat([
           { k: 'gw', l: 'Wk ' + (wi + 1), cls: 'num', title: 'NHL games this fantasy week (▲ soft / ▼ tough opponents)', v: function (p) { return E.games(p, wi).N; }, f: function (p) { var g = E.games(p, wi); return g.N + DP.oppTag(p, g); } },
           { k: 'ytd', l: 'Season', cls: 'num', title: 'This season: skaters G-A (GP), goalies W and SV%', v: function (p) { return p.ytd ? (p.G ? p.ytd[1] : p.ytd[2] * 2 + p.ytd[3]) : -1; }, f: function (p) { var y = p.ytd; return !y ? '<span class="faint">–</span>' : p.G ? y[1] + 'W · ' + U.rate(y[3]) : y[2] + '-' + y[3] + ' <span class="faint">(' + y[0] + ')</span>'; } },

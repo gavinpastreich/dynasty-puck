@@ -515,6 +515,139 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   ok(cmAfter.owner === 'BHHC' && cmAfter.k.ct === 'BID' && cmAfter.k.cy[3] === 8 && cmAfter.slot === 'BN' && cmAfter.msg, 'commissioner tools: saving from the page moves him and sets the contract (' + cmAfter.owner + ' ' + cmAfter.k.ct + ' ' + cmAfter.slot + ')');
   await page.evaluate(() => { DP.FX.reset(); });
 
+  // ---- second rules audit (2026-12-12): each of these failed on the code before the fix
+  const au2 = await run(() => {
+    const FX = DP.FX, E = DP.E, o = {}, me = 'ROO';
+    FX.reset();
+    let s = FX.st();
+    // trade ids are unique even when several offers go out in the same millisecond ("Ask for offers")
+    const ids = []; for (let i = 0; i < 6; i++) ids.push(FX.send({ from: 'SPG', to: me, give: [], get: [] }).id);
+    o.ids = new Set(ids).size; s.trades = []; FX.save();
+    // the deadline closes trades: no offers, nothing executes
+    const tc = E.tradesClosed; E.tradesClosed = () => true;
+    const anyP = FX.roster(me).find((p) => FX.slot(p) === 'F'), other = FX.roster('SPG').find((p) => FX.slot(p) === 'F');
+    const trD = { from: me, to: 'SPG', give: ['p:' + anyP.id], get: ['p:' + other.id] };
+    o.dlBlock = FX.tradeBlock(trD); o.dlOffers = FX.offersFor(me, anyP).length; o.dlExec = FX.execTrade(Object.assign({}, trD)); o.dlOwner = FX.owner(anyP);
+    E.tradesClosed = tc;
+    // a trade can't leave a team over the cap or over the roster limit (or further over than it is)
+    FX.reset(); s = FX.st();
+    const rich = E.teams.filter((t) => t !== me).map((t) => FX.roster(t).filter((p) => FX.slot(p) === 'F' || FX.slot(p) === 'D').sort((a, b) => FX.sal(b) - FX.sal(a))[0]).sort((a, b) => FX.sal(b) - FX.sal(a))[0];
+    (s.dead[me] = s.dead[me] || []).push({ n: 'test', amt: [FX.cap(me).space - 0.5], d: new Date().toISOString() });
+    const cheap = FX.roster(me).filter((p) => FX.slot(p) === 'BN' || FX.slot(p) === 'F').sort((a, b) => FX.sal(a) - FX.sal(b))[0];
+    o.capBlock = FX.tradeBlock({ from: me, to: FX.owner(rich), give: ['p:' + cheap.id], get: ['p:' + rich.id] });
+    FX.reset(); s = FX.st();
+    const full = E.teams.find((t) => t !== me && FX.nonMinors(t) >= s.set.rosterMax - 1);
+    const two = FX.roster(me).filter((p) => ['F', 'D', 'BN'].includes(FX.slot(p))).sort((a, b) => FX.sal(a) - FX.sal(b)).slice(0, 2);
+    o.rosterTeam = full || 'none';
+    o.rosterBlock = full ? FX.tradeBlock({ from: me, to: full, give: two.map((p) => 'p:' + p.id).concat(FX.roster(me).filter((p) => FX.slot(p) === 'BN').slice(0, 1).filter((p) => !two.includes(p)).map((p) => 'p:' + p.id)), get: [] }) : 'skip';
+    // minors slots are for players under the MNR games line
+    const vet = FX.roster(me).find((p) => !p.G && FX.overLine(p) && FX.slot(p) !== 'MIN');
+    o.vetMin = vet ? FX.canSlot(vet, 'MIN') : 'none';
+    // a swap that brings a salaried player up from the minors is checked against the cap (a prospect given a $3M
+    // contract in the sandbox, swapped with the cheapest starter at his position while the team has $0.1M of space)
+    FX.reset(); s = FX.st();
+    const up = FX.roster(me).find((p) => FX.slot(p) === 'MIN' && !p.G && !FX.overLine(p));
+    const down = up && FX.inSlot(me, up.D && !up.fd ? 'D' : 'F').sort((a, b) => FX.sal(a) - FX.sal(b))[0];
+    if (up && down && FX.sal(down) < 2.5) {
+      s.k[up.id] = { ct: 'ELC1', cy: [3, 3] }; FX.save();
+      (s.dead[me] = s.dead[me] || []).push({ n: 'test', amt: [FX.cap(me).space - 0.1], d: new Date().toISOString() });
+      const sl0 = FX.slot(down), r = FX.move(up, sl0, down);
+      o.swap = [up.n, down.n, r, FX.slot(up), FX.slot(down), sl0];
+    } else o.swap = 'none';
+    // add + drop: the dropped player's dead cap counts against the room for the new contract
+    FX.reset(); s = FX.st();
+    const bid = FX.roster(me).filter((p) => FX.k(p).ct === 'BID' && FX.countsToCap(FX.slot(p)) && FX.deadOf(p)[0] > 0.4).sort((a, b) => FX.sal(a) - FX.sal(b))[0];
+    const fa = E.P.find((p) => !FX.owner(p) && !FX.onWaivers(p) && p.ct !== 'MNR' && !(p.rk && !p.cgp) && !p.G && p.r);
+    if (bid && fa) {
+      const S = FX.sal(bid), dead = FX.deadOf(bid)[0], fs = s.set.faSalary, target = fs - S + dead / 2;
+      (s.dead[me] = s.dead[me] || []).push({ n: 'test', amt: [FX.cap(me).space - target], d: new Date().toISOString() });
+      o.deadAdd = FX.canAdd(me, fa, bid);
+    } else o.deadAdd = 'none';
+    // waivers: a dropped player can't be signed outright, his old team can't claim him, the waiver run awards him
+    FX.reset(); s = FX.st();
+    const wp = FX.roster(me).filter((p) => FX.k(p).ct === 'BID' && FX.slot(p) === 'BN')[0] || FX.roster(me).filter((p) => FX.k(p).ct === 'BID')[0];
+    FX.drop(wp);
+    const cl = E.teams.find((t) => t !== me && FX.nonMinors(t) < s.set.rosterMax && FX.cap(t).space > 2);
+    o.wv = { on: FX.onWaivers(wp), outright: FX.canAdd(cl, wp, null), self: FX.claim(me, wp, null), other: FX.claim(cl, wp, null) };
+    o.wv.run = FX.processClaims(); o.wv.owner = FX.owner(wp); o.wv.cl = cl; o.wv.k = FX.k(wp).ct; o.wv.after = FX.onWaivers(wp);
+    // the AI resets its lineup after a trade; an AI team won't take a roster it can't fit into a lineup
+    FX.reset(); s = FX.st();
+    const badSlots = (t) => FX.issues(t).filter((x) => x.lvl === 'bad' && /slots/.test(x.t)).map((x) => x.t);
+    let done = null;
+    for (const t of E.teams.filter((x) => x !== me)) {
+      const q = FX.inSlot(t, 'F').sort((a, b) => FX.sal(a) - FX.sal(b))[0];
+      const mine = FX.roster(me).filter((p) => ['F', 'BN'].includes(FX.slot(p)) && !p.G && !p.D && !p.fd && !p.inj).sort((a, b) => FX.sal(a) - FX.sal(b)).slice(0, 2);
+      const tr = { from: me, to: t, give: mine.map((p) => 'p:' + p.id), get: ['p:' + q.id] };
+      if (FX.tradeBlock(tr)) continue;
+      const before = FX.lineupOver(t), er = FX.execTrade(FX.send(tr));
+      done = { t, er, over0: before, over1: FX.lineupOver(t), bad: badSlots(t), bn: FX.inSlot(t, 'BN').length };
+      break;
+    }
+    o.aiOpt = done || 'none';
+    FX.reset(); s = FX.st();
+    // a synthetic roster with too many goalies for its slots and bench
+    const gT = E.teams.find((t) => t !== me);
+    const gs = E.teams.filter((t) => t !== gT).map((t) => FX.inSlot(t, 'G')[0]).filter(Boolean).slice(0, 4);
+    const sk = FX.roster(gT).filter((p) => ['F', 'D'].includes(FX.slot(p))).slice(0, 4);
+    o.over0 = FX.lineupOver(gT);
+    gs.forEach((g) => { s.own[g.id] = gT; s.slot[g.id] = 'BN'; }); sk.forEach((p) => { s.own[p.id] = 'SPG'; s.slot[p.id] = 'MIN'; }); FX.save();
+    o.over1 = FX.lineupOver(gT);
+    FX.reset(); s = FX.st();
+    // a trade sending the AI goalies for skaters it needs at the same count
+    let dec = null;
+    const myG = FX.roster(me).filter((p) => p.G && FX.slot(p) !== 'MIN' && FX.slot(p) !== 'IR');
+    for (const t of E.teams.filter((x) => x !== me)) {
+      const theirs = FX.inSlot(t, 'F').sort((a, b) => FX.sal(a) - FX.sal(b)).slice(0, myG.length);
+      const tr = { from: me, to: t, give: myG.map((p) => 'p:' + p.id), get: theirs.map((p) => 'p:' + p.id) };
+      if (FX.tradeBlock(tr)) continue;
+      const sv = {}; tr.give.forEach((k) => { sv[k] = [s.own[k.slice(2)], s.slot[k.slice(2)]]; s.own[k.slice(2)] = t; s.slot[k.slice(2)] = 'BN'; });
+      tr.get.forEach((k) => { sv[k] = [s.own[k.slice(2)], s.slot[k.slice(2)]]; s.own[k.slice(2)] = me; s.slot[k.slice(2)] = 'BN'; });
+      FX._idx = null; const ov = FX.lineupOver(t);
+      Object.keys(sv).forEach((k) => { if (sv[k][0] === undefined) delete s.own[k.slice(2)]; else s.own[k.slice(2)] = sv[k][0]; s.slot[k.slice(2)] = sv[k][1]; }); FX._idx = null;
+      if (ov <= FX.lineupOver(t)) continue;
+      const n0 = s.trades.length, a = FX.answer(Object.assign({ id: 'test' }, tr)); s.trades.splice(0, s.trades.length - n0);
+      dec = { t, a: a.a, why: a.why || '' };
+      break;
+    }
+    o.fitDecline = dec || 'none';
+    // commissioner undo puts a player's trading-block entry back exactly
+    FX.reset(); s = FX.st();
+    const bp = FX.roster(me).find((p) => FX.k(p).ct === 'BID' && FX.slot(p) === 'F');
+    s.block[bp.id] = { d: '2026-12-01T00:00:00.000Z' }; FX.save();
+    FX.cmEdit(bp, { team: '', dead: true, why: 'test release' });
+    o.undoBlk = FX.cmUndo(s.log.find((e) => e.cm).cm.cid);
+    o.blk = JSON.stringify(s.block[bp.id]);
+    FX.reset();
+    return o;
+  });
+  ok(au2.ids === 6, 'audit: six offers sent at once get six different ids (' + au2.ids + ')');
+  ok(/deadline/.test(au2.dlBlock) && au2.dlOffers === 0 && /deadline/.test(au2.dlExec) && au2.dlOwner === 'ROO', 'audit: after the deadline no offers come in and nothing executes (' + au2.dlBlock.slice(0, 60) + ')');
+  ok(/over the cap/.test(au2.capBlock), 'audit: a trade that puts a team over the cap is blocked (' + (au2.capBlock || 'allowed').slice(0, 80) + ')');
+  ok(au2.rosterTeam === 'none' || /active roster/.test(au2.rosterBlock), 'audit: a 3-for-0 to a full roster is blocked (' + au2.rosterTeam + ': ' + (au2.rosterBlock || 'allowed').slice(0, 80) + ')');
+  ok(au2.vetMin === 'none' || /career NHL games/.test(au2.vetMin), 'audit: a veteran past the MNR line can\'t be parked in the minors (' + au2.vetMin.slice(0, 80) + ')');
+  ok(au2.swap !== 'none' && (/over the cap/.test(au2.swap[2]) && au2.swap[3] === 'MIN' && au2.swap[4] === au2.swap[5]), 'audit: swapping a salaried player up from the minors is checked against the cap (' + JSON.stringify(au2.swap).slice(0, 140) + ')');
+  ok(au2.deadAdd === 'none' || /cap space/.test(au2.deadAdd), 'audit: add + drop counts the dropped player\'s dead cap (' + au2.deadAdd.slice(0, 80) + ')');
+  ok(au2.wv.on && /waivers/.test(au2.wv.outright) && /can't claim him back/.test(au2.wv.self) && au2.wv.other === '', 'audit: a dropped player is on waivers; no outright add; his old team can\'t claim him (' + [au2.wv.outright, au2.wv.self].join(' | ').slice(0, 120) + ')');
+  ok(au2.wv.owner === au2.wv.cl && au2.wv.k === 'FA' && !au2.wv.after, 'audit: the waiver run awards him to the claiming team on an FA deal (' + au2.wv.owner + ' ' + au2.wv.k + ')');
+  ok(au2.aiOpt === 'none' || (au2.aiOpt.er === '' && (au2.aiOpt.over1 > 0 || (au2.aiOpt.bad.length === 0 && au2.aiOpt.bn <= 3))), 'audit: an AI team resets its lineup after a 2-for-1 (' + JSON.stringify(au2.aiOpt) + ')');
+  ok(au2.over0 === 0 && au2.over1 > 0, 'audit: lineupOver finds a roster with more goalies than slots and bench (' + au2.over0 + ' -> ' + au2.over1 + ')');
+  ok(au2.fitDecline === 'none' || (au2.fitDecline.a === 'decline' && /fit everyone/.test(au2.fitDecline.why)), 'audit: an AI team declines a trade it can\'t fit into a lineup (' + JSON.stringify(au2.fitDecline).slice(0, 140) + ')');
+  ok(au2.undoBlk === '' && au2.blk === '{"d":"2026-12-01T00:00:00.000Z"}', 'audit: undoing a release puts the trading-block entry back exactly (' + au2.blk + ')');
+  // the season playout uses a finished week's real result, not a fresh draw
+  const fin = await run(() => {
+    const E = DP.E, FX = DP.FX, sc = DP.league.score;
+    if (!sc || !sc.teams || !sc.week) return { skip: 1 };
+    const was = sc.final; sc.final = true; DP.liveOddsCache = {};
+    const wi = sc.week - 1, diffs = [];
+    const finals = {};
+    DP.meta.h2h.filter((g) => g[0] === sc.week).forEach((g) => { if (!sc.teams[g[1]] || !sc.teams[g[2]]) return; const cr = E.catResults(E.weekVec(sc.teams[g[1]].tot), E.weekVec(sc.teams[g[2]].tot)); finals[g[1] + '|' + g[2]] = [cr.filter((x) => x === 1).length, cr.filter((x) => x === -1).length]; });
+    let n = 0;
+    for (let k = 1; k <= 3; k++) (FX.playSeason(k * 101).weeks[wi] || []).forEach((m) => { const f = finals[m.a + '|' + m.b]; if (!f) return; n++; if (f[0] !== m.res.wa || f[1] !== m.res.wb || !m.fin) diffs.push(m.a + ' v ' + m.b); });
+    sc.final = was; DP.liveOddsCache = {};
+    return { n, diffs };
+  });
+  ok(fin.skip || (fin.n > 0 && fin.diffs.length === 0), 'audit: a final week plays out as its real result in every season draw (' + (fin.n || 0) + ' matchups, ' + (fin.diffs ? fin.diffs.length : 0) + ' different)');
+
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ph.route('https://www.fantrax.com/**', (r) => r.abort());

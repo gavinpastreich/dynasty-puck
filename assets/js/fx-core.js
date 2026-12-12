@@ -104,6 +104,14 @@
     return { pay: tot, dead: dead, used: tot + dead, cap: cap, space: cap - tot - dead, ir: ir, mn: mn };
   };
   FX.nonMinors = function (t) { return FX.roster(t).filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; }).length; };
+  // active players who can't fit anywhere in the lineup even with the best slotting (positions: 5 defensemen and 16
+  // forwards on a 23-man roster leave a D slot empty and four forwards for three bench slots); 0 = a legal lineup exists
+  FX.lineupOver = function (t) {
+    var L = FX.st().set.lineup, g = 0, d = 0, f = 0, x = 0, n = 0;
+    FX.roster(t).forEach(function (p) { var sl = FX.slot(p); if (sl === 'MIN' || sl === 'IR') return; n++; if (p.G) g++; else if (p.fd) x++; else if (p.D) d++; else f++; });
+    var pd = Math.min(d, L.D), pf = Math.min(f, L.F), px = Math.min(x, L.D - pd + L.F - pf);
+    return Math.max(0, n - Math.min(g, L.G) - pd - pf - px - L.BN);
+  };
   // past the MNR games line (career NHL GP: 84 skaters / 42 goalies)
   FX.overLine = function (p) { return (p.cgp || 0) >= (p.G ? DP.E.RULES.gradGoalie : DP.E.RULES.gradSkater); };
   // graduated: on an MNR contract in the sandbox and past the line
@@ -119,6 +127,10 @@
       // where he was when he crossed the line, so a graduate who crossed it in the minors and then went on IR needs
       // the commissioner (Commissioner tools) to put him back.
       if (FX.graduated(p) && cur && cur !== 'MIN') return esc(p.n) + ' has reached the MNR games line on the active roster, so he can\'t be sent back down' + (cur === 'IR' ? ' (if he crossed it in the minors, the commissioner can move him back)' : '');
+      // minors slots are for players under the line (career NHL games): otherwise any veteran could be parked there to
+      // get off this season's cap. App rule matching the real league: every salaried player in a Fantrax minors slot
+      // today has fewer games than the line. The commissioner can override (Commissioner tools).
+      if (FX.overLine(p) && cur !== 'MIN') return esc(p.n) + ' has ' + (p.cgp || 0) + ' career NHL games: minors slots are for players under ' + (p.G ? DP.E.RULES.gradGoalie : DP.E.RULES.gradSkater) + ' (app rule; the commissioner can override)';
       return '';
     }
     return '';
@@ -147,7 +159,7 @@
   // move a player to a slot (swap with the player in it when the slot is full and `swap` is given)
   FX.move = function (p, sl, swapWith) {
     var why = FX.canSlot(p, sl); if (why) return why;
-    var s = FX.st(), from = s.slot[p.id], t = FX.owner(p);
+    var s = FX.st(), from = s.slot[p.id], t = FX.owner(p), cap0 = FX.cap(t).space, nm0 = FX.nonMinors(t);
     if (swapWith) {
       var why2 = FX.canSlot(swapWith, from); if (why2) return why2;
       s.slot[swapWith.id] = from;
@@ -155,8 +167,11 @@
       var L = s.set.lineup; if (FX.inSlot(t, sl).length >= L[sl]) return 'The ' + FX.SLOT_NAME[sl].toLowerCase() + ' slots are full: pick a player to swap with';
     }
     s.slot[p.id] = sl;
-    if ((from === 'MIN' || from === 'IR') && FX.countsToCap(sl) && FX.cap(t).space < 0) { s.slot[p.id] = from; if (swapWith) s.slot[swapWith.id] = sl; return 'Moving ' + esc(p.n) + ' up would put ' + esc(U.teamName(t)) + ' over the cap'; }
-    if (sl !== 'MIN' && sl !== 'IR' && (from === 'MIN' || from === 'IR') && FX.nonMinors(t) > s.set.rosterMax) { s.slot[p.id] = from; if (swapWith) s.slot[swapWith.id] = sl; return 'The active roster is full (' + s.set.rosterMax + ')'; }
+    // either player can be the one coming up from the minors or IR (a swap moves both), so compare the whole team
+    // before and after: a move may not take the team over the cap or past the roster limit, or further past them
+    var cap1 = FX.cap(t).space, nm1 = FX.nonMinors(t), back = function () { s.slot[p.id] = from; if (swapWith) s.slot[swapWith.id] = sl; };
+    if (cap1 < 0 && cap1 < cap0 - 1e-9) { var up = swapWith && !FX.countsToCap(sl) ? swapWith : p; back(); return 'Moving ' + esc(up.n) + ' up would put ' + esc(U.teamName(t)) + ' over the cap'; }
+    if (nm1 > s.set.rosterMax && nm1 > nm0) { back(); return 'The active roster is full (' + s.set.rosterMax + ')'; }
     FX.save();
     return '';
   };
@@ -165,8 +180,18 @@
     var E = DP.E, ros = FX.roster(t).filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; });
     var lu = E.lineup(ros, wi, { injuries: true }), s = FX.st(), set = {};
     lu.F.forEach(function (x) { set[x.p.id] = 'F'; }); lu.D.forEach(function (x) { set[x.p.id] = 'D'; }); lu.G.forEach(function (x) { set[x.p.id] = 'G'; });
+    // a position left short (its healthy players are all starting): fill the empty slots with whoever can play there,
+    // injured included (each game is the chance he is back), before anyone goes to the bench; the bench holds its slots
+    var L = s.set.lineup, rest = ros.filter(function (p) { return !set[p.id]; }).sort(function (a, b) { return E.weeklyValue(b, wi) - E.weeklyValue(a, wi); });
+    ['G', 'D', 'F'].forEach(function (sl) {
+      var n = ros.filter(function (p) { return set[p.id] === sl; }).length;
+      rest.forEach(function (p) { if (!set[p.id] && n < L[sl] && !FX.canSlot(p, sl)) { set[p.id] = sl; n++; } });
+    });
+    var nb = 0;
+    rest.forEach(function (p) { if (!set[p.id] && nb < L.BN) { set[p.id] = 'BN'; nb++; } });
     var changed = 0;
-    ros.forEach(function (p) { var sl = set[p.id] || 'BN'; if (s.slot[p.id] !== sl) { s.slot[p.id] = sl; changed++; } });
+    // anyone still without a slot (more players than starting and bench slots) keeps his slot, and the roster check says so
+    ros.forEach(function (p) { var sl = set[p.id] || s.slot[p.id] || 'BN'; if (s.slot[p.id] !== sl) { s.slot[p.id] = sl; changed++; } });
     FX.save();
     return changed;
   };
@@ -185,24 +210,35 @@
     if (dead.some(function (v) { return v > 0; })) { (s.dead[t] = s.dead[t] || []).push({ n: p.n, amt: dead, d: now() }); }
     s.own[p.id] = null; delete s.slot[p.id]; delete s.block[p.id];
     if (s.k[p.id]) delete s.k[p.id];
+    // waivers: nobody can sign him outright until the waiver period passes or the next waiver run; teams claim him
+    // (the team that dropped him can't), so dropping a long contract and re-adding him at the FA minimum is closed
+    if (s.set.waiverHours > 0) (s.wv = s.wv || {})[p.id] = { until: new Date(Date.now() + s.set.waiverHours * 3600e3).toISOString(), from: t };
     FX.log('drop', t, U.teamName(t) + ' dropped ' + p.n + (dead[0] ? ' (dead cap ' + U.m(dead[0], 2) + ' this season)' : ''), { id: p.id, why: why || '' });
     FX.save();
     return '';
   };
+  // on waivers: Fantrax's list (p.wv), or dropped in this sandbox and still inside the waiver period
+  FX.onWaivers = function (p) {
+    if (FX.owner(p)) return false;
+    var w = (FX.st().wv || {})[p.id];
+    return !!p.wv || !!(w && Date.parse(w.until) > Date.now());
+  };
   // sign a free agent: an FA contract at the minimum salary for the rest of the season (the league's in-season rule)
-  FX.canAdd = function (t, p, drop) {
+  FX.canAdd = function (t, p, drop, viaClaim) {
     if (FX.owner(p)) return esc(p.n) + ' is on ' + esc(U.teamName(FX.owner(p)));
+    if (!viaClaim && FX.onWaivers(p)) return esc(p.n) + ' is on waivers: put in a claim (claims are awarded in the waiver run)';
     // an MNR prospect (not yet past the games line) goes to the minors at $0 and needs no room or cap; a graduate signs
     // a normal FA contract like anyone else
     var set = FX.st().set, mnr = (p.ct === 'MNR' && !FX.overLine(p)) || (p.rk && !p.cgp);
     var room = FX.nonMinors(t) - (drop && FX.slot(drop) !== 'MIN' && FX.slot(drop) !== 'IR' ? 1 : 0) + 1 <= set.rosterMax;
     if (!room && !mnr) return 'No room: the active roster and bench are full (' + set.rosterMax + '). Pick someone to drop.';
-    var c = FX.cap(t), dsal = drop && FX.countsToCap(FX.slot(drop)) ? FX.sal(drop) : 0;
-    if (!mnr && c.space + dsal - set.faSalary < 0) return 'Not enough cap space: ' + U.m(c.space, 2) + ' left, an FA contract costs ' + U.m(set.faSalary, 1);
+    // the dropped player's salary comes off (if it counts this season) but his dead cap goes on
+    var c = FX.cap(t), dsal = drop ? (FX.countsToCap(FX.slot(drop)) ? FX.sal(drop) : 0) - (FX.deadOf(drop)[0] || 0) : 0;
+    if (!mnr && c.space + dsal - set.faSalary < 0) return 'Not enough cap space: ' + U.m(c.space + dsal, 2) + ' left' + (drop ? ' after dropping ' + esc(drop.n) + (FX.deadOf(drop)[0] ? ' (his dead cap stays on)' : '') : '') + ', an FA contract costs ' + U.m(set.faSalary, 1);
     return '';
   };
-  FX.add = function (t, p, drop) {
-    var why = FX.canAdd(t, p, drop); if (why) return why;
+  FX.add = function (t, p, drop, viaClaim) {
+    var why = FX.canAdd(t, p, drop, viaClaim); if (why) return why;
     var dslot = drop ? FX.slot(drop) : null;
     if (drop) FX.drop(drop, 'to add ' + p.n);
     var s = FX.st(), set = s.set, mnr = p.ct === 'MNR' && !FX.graduated(p);
@@ -217,8 +253,9 @@
   };
   // waiver claims (players Fantrax lists on waivers): processed in reverse order of the standings, worst team first
   FX.claim = function (t, p, drop) {
-    var s = FX.st();
+    var s = FX.st(), w = (s.wv || {})[p.id];
     if (s.claims.some(function (c) { return c.team === t && c.add === p.id; })) return 'Already claimed';
+    if (w && w.from === t && Date.parse(w.until) > Date.now()) return 'You dropped ' + esc(p.n) + ': you can\'t claim him back while he is on waivers';
     s.claims.push({ team: t, add: p.id, drop: drop ? drop.id : null, d: now() });
     FX.log('claim', t, U.teamName(t) + ' put in a waiver claim', { id: p.id, priv: 1 });
     FX.save(); return '';
@@ -239,7 +276,7 @@
       for (var i = 0; i < cl.length; i++) {
         var c = cl[i], drop = c.drop ? DP.E.byId[c.drop] : null;
         if (drop && FX.owner(drop) !== c.team) drop = null;
-        if (!FX.add(c.team, p, drop)) {
+        if (!FX.add(c.team, p, drop, true)) {
           out.push(U.teamName(c.team) + ' won the claim on ' + p.n);
           pr.splice(pr.indexOf(c.team), 1); pr.push(c.team); // rolling priority: the winner goes to the back
           break;
@@ -247,6 +284,7 @@
       }
     });
     s.claims = [];
+    s.wv = {};   // the waiver run ends every waiver period: unclaimed players become free agents
     if (s.set.waivers !== 'reverse') s.wprio = pr;
     if (out.length) FX.post('', 'Waivers processed: ' + out.join('; ') + '.', 1);
     FX.save();

@@ -26,7 +26,7 @@
     var mv = function (k, to) { if (k.indexOf('p:') !== 0) return; var id = k.slice(2), p = DP.E.byId[id]; saveOwn[id] = Object.prototype.hasOwnProperty.call(s.own, id) ? s.own[id] : undefined; saveSlot[id] = s.slot[id]; s.own[id] = to; s.slot[id] = landing(p, to); };
     tr.give.forEach(function (k) { mv(k, tr.to); }); tr.get.forEach(function (k) { mv(k, tr.from); });
     FX._idx = null;
-    [tr.from, tr.to].forEach(function (t) { res[t] = { c0: FX.cap(t, 0), c1: FX.cap(t, 1), n: FX.nonMinors(t) }; });
+    [tr.from, tr.to].forEach(function (t) { res[t] = { c0: FX.cap(t, 0), c1: FX.cap(t, 1), n: FX.nonMinors(t), over: FX.lineupOver(t) }; });
     Object.keys(saveOwn).forEach(function (id) { if (saveOwn[id] === undefined) delete s.own[id]; else s.own[id] = saveOwn[id]; s.slot[id] = saveSlot[id]; });
     FX._idx = null;
     return res;
@@ -58,9 +58,10 @@
   // roster), counter by asking for one more asset when it is close, decline otherwise
   function aiAnswer(tr) {
     var E = DP.E, ev = evalTrade(tr), t = tr.to, u = ev.use && ev.use[t] ? ev.use[t].total : (ev.val[t] || { net: 0 }).net;
-    var mkt = (ev.val[t] || { net: 0 }).net, aft = ev.aft[t], set = FX.st().set;
-    if (aft.c0.space < 0) return { a: 'decline', why: 'It would put us over the cap this season (' + U.m(aft.c0.space, 2) + ').' };
-    if (aft.n > set.rosterMax + 1) return { a: 'decline', why: 'We don\'t have the roster room for that many players.' };
+    var mkt = (ev.val[t] || { net: 0 }).net, blk = FX.tradeBlock(tr);
+    if (blk) return { a: 'decline', why: 'It can\'t go through: ' + blk + '.' };
+    // the AI won't take on a roster it can't fit into a lineup (too many at one position for the bench)
+    if (ev.aft[t].over > FX.lineupOver(t)) return { a: 'decline', why: 'We couldn\'t fit everyone into a lineup after that: more players at one position than its slots and our bench can hold. Keep the positions even.' };
     if (u > 0.05 && mkt > -1.5) return { a: 'accept', why: 'Works for us.', u: u };
     if (u > -0.6) {
       // ask for the smallest extra asset that makes it work for us
@@ -73,7 +74,7 @@
         if (v <= 0 || v < -u * 0.5) return;
         if (!best || v < best.v) best = { k: k, v: v };
       });
-      if (best && best.v < Math.max(2, -u * 3 + 1)) return { a: 'counter', add: best.k, why: 'Close. Add ' + label(best.k) + ' and we have a deal.', u: u };
+      if (best && best.v < Math.max(2, -u * 3 + 1) && !FX.tradeBlock({ from: tr.from, to: tr.to, give: tr.give.concat([best.k]), get: tr.get })) return { a: 'counter', add: best.k, why: 'Close. Add ' + label(best.k) + ' and we have a deal.', u: u };
     }
     return { a: 'decline', why: u < -2 ? 'Not even close for us.' : 'Not enough for us right now.', u: u };
   }
@@ -87,9 +88,23 @@
     tr.give.forEach(function (k) { chk(k, tr.from); }); tr.get.forEach(function (k) { chk(k, tr.to); });
     return bad.join('; ');
   };
+  // can this trade happen now? '' or why not: the trade deadline, everything still where the offer found it, and both
+  // teams' cap this season and active roster after the deal (a team may not end up over the cap or the roster limit,
+  // or further over them than it already is). Checked when an offer is built, sent, answered, accepted and executed.
+  FX.tradeBlock = function (tr) {
+    if (FX.tradesClosed()) return 'trades are closed: the deadline (' + (DP.E.deadlineText() || '') + ') has passed';
+    var stale = FX.tradeStale(tr); if (stale) return stale;
+    var a = after(tr), set = FX.st().set, why = [];
+    [tr.from, tr.to].forEach(function (t) {
+      var c0 = FX.cap(t, 0).space, n0 = FX.nonMinors(t), c1 = a[t].c0.space, n1 = a[t].n;
+      if (c1 < 0 && c1 < c0 - 1e-9) why.push(U.teamName(t) + ' would be over the cap by ' + U.m(-c1, 2));
+      if (n1 > set.rosterMax && n1 > n0) why.push(U.teamName(t) + ' would have ' + n1 + ' players on the active roster (max ' + set.rosterMax + '): add a player going the other way, or make room first');
+    });
+    return why.join('; ');
+  };
   FX.execTrade = function (tr) {
     var s = FX.st();
-    var stale = FX.tradeStale(tr);
+    var stale = FX.tradeBlock(tr);
     if (stale) {
       tr.status = 'failed'; tr.reply = 'Could not go through: ' + stale + '.';
       FX.post('', 'A trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + ' could not go through: ' + stale + '.', 1);
@@ -102,6 +117,11 @@
       else s.pk[k.slice(2)] = to;
     };
     tr.give.forEach(function (k) { mv(k, tr.to); }); tr.get.forEach(function (k) { mv(k, tr.from); });
+    // the computer-run teams reset their lineup around the new players (a 2-for-1 would otherwise leave a fourth
+    // player on a three-slot bench); a person's own team is left for its manager to set
+    var wk = FX.week(), me = FX.me();
+    FX._idx = null;   // the roster index is rebuilt on save; the lineup reset below needs the new rosters now
+    [tr.from, tr.to].forEach(function (t) { if (t !== me && FX.optimize) FX.optimize(t, wk.lock !== null ? wk.lock : wk.cur); });
     tr.status = 'done'; tr.done = new Date().toISOString();
     var txt = U.teamName(tr.from) + ' trade ' + tr.give.map(label).join(', ') + ' to ' + U.teamName(tr.to) + ' for ' + tr.get.map(label).join(', ');
     FX.log('trade', tr.from, txt);
@@ -111,7 +131,9 @@
   };
   FX.send = function (tr) {
     var s = FX.st();
-    tr.id = 'T' + Date.now().toString(36); tr.d = new Date().toISOString(); tr.status = 'pending';
+    // unique even when several offers go out in the same millisecond ("Ask for offers" sends three or four at once)
+    FX._tseq = (FX._tseq || 0) + 1;
+    tr.id = 'T' + Date.now().toString(36) + FX._tseq.toString(36) + Math.floor(Math.random() * 46656).toString(36); tr.d = new Date().toISOString(); tr.status = 'pending';
     s.trades.unshift(tr); FX.save();
     return tr;
   };
@@ -133,6 +155,7 @@
   // the league's offers for one of your players: each AI team that would want him offers assets of similar value
   FX.offersFor = function (me, p) {
     var E = DP.E, out = [], want = E.assetValue({ kind: 'player', p: p });
+    if (FX.tradesClosed()) return out;
     E.teams.filter(function (t) { return t !== me; }).forEach(function (t) {
       var u; try { u = E.useValue(t, [p], []).total; } catch (e) { u = 0; }
       if (u <= 0.05) return;
@@ -143,7 +166,11 @@
       if (!cands.length) return;
       var pick = [cands[0]], tot = cands[0].v;
       for (var i = 1; i < cands.length && tot < budget * 0.8 && pick.length < 3; i++) if (tot + cands[i].v <= budget) { pick.push(cands[i]); tot += cands[i].v; }
-      out.push({ t: t, u: u, give: pick.map(function (x) { return x.k; }), v: tot });
+      var give = pick.map(function (x) { return x.k; });
+      var tr0 = { from: t, to: me, give: give, get: ['p:' + p.id] };
+      if (FX.tradeBlock(tr0)) return;   // it would break the cap or roster rules
+      if (after(tr0)[t].over > FX.lineupOver(t)) return;   // it couldn't fit the player into its lineup
+      out.push({ t: t, u: u, give: give, v: tot });
     });
     return out.sort(function (a, b) { return b.v - a.v; }).slice(0, 4);
   };
@@ -202,8 +229,8 @@
       };
       var ai = aiAnswer(tr), odds = ai.a === 'accept' ? 'Likely yes' : ai.a === 'counter' ? 'Close: expect a counter' : 'Likely no';
       ev.innerHTML = team(me) + team(draft.with) + '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read:</b> ' + odds + '</p>' +
-        (a[me].c0.space < 0 ? '<div class="callout bad small">This puts you over the cap.</div>' : '') +
-        (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(E.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>' : '<button class="btn primary" type="button" id="fxtr-send">Send offer</button>');
+        (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(E.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>'
+          : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small">This trade can\'t go through: ' + esc(blk) + '.</div>' : '<button class="btn primary" type="button" id="fxtr-send">Send offer</button>'; })());
       var sb = U.qs('#fxtr-send', ev); if (sb) sb.addEventListener('click', function () {
         var t = FX.send({ from: me, to: draft.with, give: tr.give, get: tr.get });
         ev.innerHTML = '<p class="small muted">' + esc(U.teamName(draft.with)) + ' is looking at it…</p>';
@@ -231,8 +258,8 @@
       var b = e.target.closest('button'); if (!b) return;
       var tr = b.dataset.acc ? find(b.dataset.acc) : b.dataset.dec ? find(b.dataset.dec) : b.dataset.wd ? find(b.dataset.wd) : null; if (!tr) return;
       if (b.dataset.acc) {
-        var r = after(tr), bad = r[me].c0.space < 0;
-        if (bad) { U.toast('That would put you over the cap'); return; }
+        var blk = FX.tradeBlock(tr);
+        if (blk) { U.toast('Can\'t accept: ' + blk); return; }
         if (s.set.tradeReview !== 'none') { tr.status = 'review'; tr.reviewUntil = new Date(Date.now() + s.set.reviewHours * 3600e3).toISOString(); FX.save(); U.toast('Accepted: waiting on commissioner review'); }
         else { var er = FX.execTrade(tr); U.toast(er ? 'Could not go through: ' + er : 'Trade completed'); }
       } else if (b.dataset.dec) { tr.status = 'declined'; FX.save(); }

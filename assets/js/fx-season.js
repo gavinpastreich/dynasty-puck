@@ -53,7 +53,12 @@
     DP.meta.h2h.forEach(function (g) {
       var wi = g[0] - 1; if (wi < done) return;
       var a = g[1], b = g[2], m;
-      if (sc && sc.teams && sc.week === g[0] && !sc.final && sc.teams[a] && sc.teams[b] && DP.liveOdds) {
+      if (sc && sc.teams && sc.week === g[0] && sc.final && sc.teams[a] && sc.teams[b]) {
+        // a week just finished (before the standings are updated): its real result, goalie minimum included
+        var va = E.weekVec(sc.teams[a].tot), vb = E.weekVec(sc.teams[b].tot), rr = E.catResults(va, vb);
+        var cnt = function (k) { return rr.filter(function (x) { return x === k; }).length; };
+        m = { a: a, b: b, fin: 1, va: va.slice(0, E.NC), vb: vb.slice(0, E.NC), res: { r: rr, wa: cnt(1), wb: cnt(-1), ti: cnt(0), lost: cnt(-2) } };
+      } else if (sc && sc.teams && sc.week === g[0] && !sc.final && sc.teams[a] && sc.teams[b] && DP.liveOdds) {
         // the week in progress: each category drawn from its live odds (who leads now + the rest of the week)
         var o = DP.liveOdds(a, b), r = [], wa = 0, wb = 0, ti = 0;
         o.cats.forEach(function (c) { var u = rand(); if (u < c.pw) { r.push(1); wa++; } else if (u < c.pw + c.pt) { r.push(0); ti++; } else { r.push(-1); wb++; } });
@@ -96,7 +101,7 @@
   function boxHtml(m, wi) {
     var E = DP.E, R = m.res, a = m.a, b = m.b, A = m.va || m.pa, B = m.vb || m.pb;
     var h = '<h2 style="margin-top:0">Week ' + (wi + 1) + (wi >= E.REG_WEEKS ? ' · ' + ROUND[wi - E.REG_WEEKS] : '') + '</h2><p>' + FX.chip(a) + ' <b>' + score(R) + '</b> ' + FX.chip(b) + '</p>' +
-      '<p class="small muted">' + (m.live ? 'The week in progress: each category drawn from its live odds; totals shown are the projected week-end totals.' : 'Drawn from the HQ weekly model for these lineups (sandbox).') + '</p>';
+      '<p class="small muted">' + (m.fin ? 'Final: the real result of the week (the league standings update overnight).' : m.live ? 'The week in progress: each category drawn from its live odds; totals shown are the projected week-end totals.' : 'Drawn from the HQ weekly model for these lineups (sandbox).') + '</p>';
     h += '<div class="tbl-wrap"><table class="t compact"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(a)) + '</th><th class="num">' + esc(U.teamAbbr(b)) + '</th></tr></thead><tbody>' + E.CATS.map(function (cat, c) {
       var r = R.r[c], ca = r === 1 ? ' class="num good"' : ' class="num"', cb = r === -1 ? ' class="num good"' : ' class="num"';
       return '<tr><td>' + esc(cat.l) + '</td><td' + ca + '>' + (r === 1 ? '<b>' + fmtV(c, A[c]) + '</b>' : fmtV(c, A[c])) + '</td><td' + cb + '>' + (r === -1 ? '<b>' + fmtV(c, B[c]) + '</b>' : fmtV(c, B[c])) + '</td></tr>';
@@ -140,7 +145,7 @@
     var L = S.weeks[wi] || [];
     return '<ul class="list-plain fxs-games">' + L.map(function (m, i) {
       var R = m.res, aw = R.wa > R.wb, bw = R.wb > R.wa, mine = m.a === me || m.b === me;
-      return '<li class="' + (mine ? 'mine' : '') + '"><span class="' + (aw ? 'fxs-w' : '') + '">' + FX.chip(m.a, { short: 1 }) + '</span><button class="btn sm ghost" type="button" data-box="' + wi + '|' + i + '" aria-label="Box score, week ' + (wi + 1) + '">' + R.wa + '-' + R.wb + '-' + R.ti + '</button><span class="' + (bw ? 'fxs-w' : '') + '">' + FX.chip(m.b, { short: 1 }) + '</span>' + (m.live ? ' <span class="badge info">live week</span>' : '') + '</li>';
+      return '<li class="' + (mine ? 'mine' : '') + '"><span class="' + (aw ? 'fxs-w' : '') + '">' + FX.chip(m.a, { short: 1 }) + '</span><button class="btn sm ghost" type="button" data-box="' + wi + '|' + i + '" aria-label="Box score, week ' + (wi + 1) + '">' + R.wa + '-' + R.wb + '-' + R.ti + '</button><span class="' + (bw ? 'fxs-w' : '') + '">' + FX.chip(m.b, { short: 1 }) + '</span>' + (m.live ? ' <span class="badge info">live week</span>' : m.fin ? ' <span class="badge">final</span>' : '') + '</li>';
     }).join('') + '</ul>';
   }
   function resultsHtml(S, me) {

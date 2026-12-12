@@ -19,13 +19,16 @@
   // ------------------------------------------------------------------ the sandbox state of one player (undefined = as in the real league)
   function pState(id) {
     var s = FX.st();
-    return { own: Object.prototype.hasOwnProperty.call(s.own, id) ? s.own[id] : undefined, slot: s.slot[id], k: clone(s.k[id]) };
+    return { own: Object.prototype.hasOwnProperty.call(s.own, id) ? s.own[id] : undefined, slot: s.slot[id], k: clone(s.k[id]), blk: s.block[id] ? clone(s.block[id]) : 0, wv: clone((s.wv || {})[id]) || null };
   }
   function pRestore(id, st) {
     var s = FX.st();
     if (st.own === undefined) delete s.own[id]; else s.own[id] = st.own;
     if (st.slot === undefined) delete s.slot[id]; else s.slot[id] = st.slot;
     if (st.k === undefined || st.k === null) delete s.k[id]; else s.k[id] = clone(st.k);
+    // the trading block and waivers (older log entries have neither: leave those as they are)
+    if (st.blk !== undefined) { if (st.blk) s.block[id] = clone(st.blk); else delete s.block[id]; }
+    if ('wv' in st) { s.wv = s.wv || {}; if (st.wv) s.wv[id] = clone(st.wv); else delete s.wv[id]; }
   }
   function deadFind(t, id) { var L = FX.st().dead[t] || []; for (var i = 0; i < L.length; i++) if (L[i].cm === id) return i; return -1; }
   function deadDrop(t, id) { var i = deadFind(t, id); if (i >= 0) FX.st().dead[t].splice(i, 1); }
