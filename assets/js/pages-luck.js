@@ -9,7 +9,8 @@
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
-  var LUCK = { shPrior: 120, svPrior: 1500, minSOG: 15, minGP: 4, sk: { goals: 3, z: 1.5 }, g: { goals: 6, z: 1.5 } };
+  // shPrior: shots of league rate in his normal shooting %, the same as SH_PRIOR in the build (300 from 2026-12-12)
+  var LUCK = { shPrior: 300, svPrior: 1500, minSOG: 15, minGP: 4, sk: { goals: 3, z: 1.5 }, g: { goals: 6, z: 1.5 } };
   DP.LUCK = LUCK;
 
   var cache = null;

@@ -741,7 +741,8 @@ take 54.5 of 70 matchups took 48; those given 80-90% won 69%.
 - Before: goals blended like every other category, rate = (40 x preseason rate + goals so far) / (40 + GP).
 - Now (`ROS_G_MIX`, `SH_PRIOR` in `tools/build_data.py`): the goals evidence is 0.3 x goals so far + 0.7 x shots so far x his
   normal shooting %, with k = 10. Normal shooting % = goals / shots over the last three NHL seasons, pulled toward last
-  season's rate for his position with 120 shots (the same norm as Buy Low / Sell High). `p.ytd` keeps the real goals.
+  season's rate for his position with 120 shots (the same norm as Buy Low / Sell High; 300 shots from 2026-12-12, see
+  "Normal shooting %: a heavier pull"). `p.ytd` keeps the real goals.
 - In-season backtest (`python tools/research/ros_goals_backtest.py [end date]`, needs the NHL stats cache or network;
   same three splits as the ROS backtest, 1,828 player-splits to Dec 11): goal error 0.964 of goals-only at k = 40; better
   in each split (0.962 / 0.952 / 0.980), for preseason 30-goal scorers (0.958) and the rest (0.966). Goal weight 0.5
@@ -1471,3 +1472,38 @@ what the team records x what its opponents record against it x the arena).
   made the odds slightly worse: log loss 0.5501 -> 0.5524 (optimizer lineups), 0.5933 -> 0.5962 (locked lineups);
   skater part alone 0.5510, goalie part alone 0.5514. A week's home/road mix moves a team's totals by about 1%, less
   than the noise in 70 matchups, and the variance settings were fitted without it. Left out.
+
+## Normal shooting %: a heavier pull (2026-12-12)
+- `SH_PRIOR` (tools/build_data.py) and `LUCK.shPrior` (pages-luck.js, Buy Low / Sell High): 120 -> 300 shots of the
+  league rate in a player's normal shooting %. 120 had never been fitted.
+- Year to year (`python tools/research/edge_predict.py`, part A; every skater with 20+ shots in 2022-23 to 2025-26 and
+  NHL EDGE rows before, 2,380 player-seasons; target = his goals in season t given his shots in t, norm from t-1..t-3):
+  goal error by weight 60 / 120 / 200 / 300 / 400 / 600 / 800 / 1000 = 17.00 / 16.34 / 15.99 / 15.89 / 15.95 / 16.23 /
+  16.55 / 16.84. Each held-out half (players by id parity, seasons early/late), relative to 120: 300 = 0.981, 0.964,
+  0.953, 0.992; the weight picked on the other half was 250-400.
+- In season (`python tools/research/ros_goals_backtest.py 2026-12-11`, now printing the weights; the blend as used,
+  goal weight 0.3, k 10): 300 = 0.9937 of 120 (0.9934 / 0.9930 / 0.9951 by split). Heavier weights kept improving in
+  season (1500: 0.985) but the four-season test turns against them from about 500, so 300.
+- Effect (a local build with the same inputs): full-season projected goals change by 0.25 on average over 530 skaters,
+  at most 1.6 (Draisaitl 52.5 -> 50.9: 29 goals on 124 shots); Buy Low / Sell High flags lean less on a player's own
+  past finishing.
+
+## NHL EDGE as a predictor: tried, small (2026-12-12)
+- Data: `python tools/research/edge_history.py` (one request per player-season to the same public EDGE summary
+  nhl_edge.py reads nightly; every skater with 20+ GP, 2021-22 to 2025-26: 3,553 rows, 0 failures) ->
+  tools/research/edge_hist.json.gz (106 KB). EDGE locates about 78% of shots on goal (high-danger 27-29%, mid 28-29%,
+  long 21-23%); goals per shot on goal there: high-danger .18-.20, mid .10-.12, long .03-.04, unlocated .05-.06.
+- A. Shot locations as the normal shooting %'s prior (instead of the league rate): on top of the tuned weight, 0.2-0.7%
+  lower goal error in each half (lambda 0.25-0.5 of the way from the league rate to his location-implied rate). Too small
+  for another nightly dependency; not used. The weight itself was the finding (above).
+- B. Next season's per-game goals, assists, points, shots and fantasy value, linear by F/D on his Marcel rate, age and
+  age^2, then with last season's EDGE (offensive-zone share at even strength, high-danger shots per game, bursts over
+  20 mph per game, top speed, hardest shot, miles per game), fitted on one half and scored on the other (players by id
+  parity, seasons early/late; 1,446 forward and 719 defense player-seasons). Forwards: 0.4-9% lower error for every
+  target in all four halves, but most of it is miles per game, a stand-in for ice time; with TOI in the base model the
+  gain is 0-5% (goals 1.015 in one half). One at a time: high-danger shots per game 1-2% (value 0.980), hardest shot
+  1.5% for value (D 3%), bursts a little for players 25 and under (correlation with what the base model missed +0.12 to
+  +0.16), offensive-zone share and top speed nothing (1.000). Speed did not flag the veterans' decline (30+: r -0.04 to
+  +0.04). The projections already come from a third-party projection blended with this season, which uses ice time;
+  a 1-3% signal that can only be checked across seasons is not added. The EDGE numbers stay on the player pages as
+  context (staging).
