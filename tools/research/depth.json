@@ -887,13 +887,13 @@
   },
   "MIN": {
    "team": "Minnesota Wild",
-   "updated": "2026-12-11",
-   "source": "Joe Smith",
+   "updated": "2026-12-12",
+   "source": "Michael Russo",
    "url": "https://www.dailyfaceoff.com/teams/minnesota-wild/line-combinations",
    "pp1": [
     "Maxim Shabanov",
     "Joel Eriksson Ek",
-    "Kirill Kaprizov",
+    "Bobby Brink",
     "Quinn Hughes",
     "Matt Boldy"
    ],
@@ -902,7 +902,7 @@
     "Danila Yurov",
     "Ryan Hartman",
     "Brock Faber",
-    "Bobby Brink"
+    "Jared Spurgeon"
    ],
    "pk1": [
     "Michael McCarron",
@@ -917,24 +917,24 @@
     "Brock Faber"
    ],
    "f1": [
-    "Kirill Kaprizov",
+    "Blake Coleman",
     "Joel Eriksson Ek",
     "Matt Boldy"
    ],
    "f2": [
-    "Blake Coleman",
-    "Danila Yurov",
+    "Bobby Brink",
+    "Ryan Hartman",
     "Maxim Shabanov"
    ],
    "f3": [
     "Marcus Foligno",
-    "Michael McCarron",
-    "Bobby Brink"
+    "Danila Yurov",
+    "Michael McCarron"
    ],
    "f4": [
     "Nico Sturm",
-    "Ryan Hartman",
-    "Dylan Gambrell"
+    "Dylan Gambrell",
+    "Tyler Pitlick"
    ],
    "d1": [
     "Quinn Hughes",
@@ -946,7 +946,7 @@
    ],
    "d3": [
     "Zach Bogosian",
-    "David Spacek"
+    "Olli Maatta"
    ],
    "goalies": [
     "Jesper Wallstedt",
@@ -1636,7 +1636,7 @@
   "STL": {
    "team": "St Louis Blues",
    "updated": "2026-12-12",
-   "source": "Projected",
+   "source": "Jeremy Rutherford",
    "url": "https://www.dailyfaceoff.com/teams/st-louis-blues/line-combinations",
    "pp1": [
     "Jake Neighbours",
@@ -1703,8 +1703,8 @@
   },
   "TBL": {
    "team": "Tampa Bay Lightning",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-12",
+   "source": "Benjamin Pierce",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "pp1": [
     "Jake Guentzel",
@@ -1733,21 +1733,21 @@
     "J.J. Moser"
    ],
    "f1": [
-    "Jakob Pelletier",
+    "Jake Guentzel",
     "Brayden Point",
     "Gage Goncalves"
    ],
    "f2": [
-    "Jake Guentzel",
     "Zemgus Girgensons",
     "Ilya Mikheyev"
    ],
    "f3": [
-    "Jansen Harkins",
-    "Yanni Gourde"
+    "Jeffrey Viel",
+    "Yanni Gourde",
+    "Jakob Pelletier"
    ],
    "f4": [
-    "Jeffrey Viel",
+    "Jansen Harkins",
     "Lucas Mercuri",
     "Scott Sabourin"
    ],
@@ -1757,11 +1757,11 @@
    ],
    "d2": [
     "Victor Hedman",
-    "Erik Cernak"
+    "J.J. Moser"
    ],
    "d3": [
-    "Maxwell Crozier",
-    "J.J. Moser"
+    "Ryan McDonagh",
+    "Erik Cernak"
    ],
    "goalies": [
     "Andrei Vasilevskiy",
@@ -1906,15 +1906,15 @@
   },
   "VAN": {
    "team": "Vancouver Canucks",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-12",
+   "source": "Brendan Batchelor",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "pp1": [
     "Jonathan Lekkerimaki",
     "Marco Rossi",
     "Brock Boeser",
     "Filip Hronek",
-    "Liam Ohgren"
+    "Elias Pettersson"
    ],
    "pp2": [
     "Linus Karlsson",
@@ -1936,8 +1936,8 @@
     "Luke Schenn"
    ],
    "f1": [
-    "Paul Cotter",
     "Marco Rossi",
+    "Elias Pettersson",
     "Brock Boeser"
    ],
    "f2": [
@@ -1953,7 +1953,7 @@
    "f4": [
     "Jacob Quillan",
     "Chase Wouters",
-    "Arshdeep Bains"
+    "Paul Cotter"
    ],
    "d1": [
     "Jamie Oleksiak",
@@ -1978,7 +1978,7 @@
    "source": "Projected",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "pp1": [
-    "Trevor Connelly",
+    "Tomas Hertl",
     "Jack Eichel",
     "Mark Stone",
     "Mitch Marner",
@@ -1987,7 +1987,7 @@
    "pp2": [
     "Ivan Barbashev",
     "William Karlsson",
-    "Braeden Bowman",
+    "Trevor Connelly",
     "Rasmus Andersson",
     "Shea Theodore"
    ],
@@ -2014,14 +2014,14 @@
     "Mitch Marner"
    ],
    "f3": [
-    "Victor Olofsson",
     "Brett Howden",
-    "Braeden Bowman"
+    "Tomas Hertl",
+    "Victor Olofsson"
    ],
    "f4": [
     "Raphael Lavoie",
     "Nic Dowd",
-    "Marc Gatcomb"
+    "Braeden Bowman"
    ],
    "d1": [
     "Brayden McNabb",
