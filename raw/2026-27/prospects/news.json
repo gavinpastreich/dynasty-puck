@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-12T20:47+00:00",
+"fetched": "2026-12-12T23:06+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -5753,6 +5753,18 @@
 "w": 2
 }
 ],
+"n8486104": [
+{
+"d": "2026-12-12",
+"k": [
+"honor"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals prospect Oliver Suvanto named to Finland’s roster for 2027 World Junior Championship",
+"u": "https://russianmachineneverbreaks.com/2026/12/12/capitals-prospect-oliver-suvanto-finland-roster-2027-world-junior-championship/",
+"w": 2
+}
+],
 "n8486105": [
 {
 "d": "2026-12-06",
@@ -5931,7 +5943,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -5980,7 +5992,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6162,7 +6174,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -6190,7 +6202,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6204,7 +6216,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6237,7 +6249,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 12,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
