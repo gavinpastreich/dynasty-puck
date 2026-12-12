@@ -132,7 +132,11 @@ Forwarding and POP/IMAP).
 `tools/research/wjc.json` holds the tournament facts (dates, groups, status notes, sources). When the national teams name
 their rosters (mid-December), add them under `"rosters"`: a country code and the player names as listed, e.g.
 `"CAN": ["Gavin McKenna", "Michael Misa"]`. The page then marks those players as named. Country codes: CAN, USA, SWE, FIN,
-CZE, SVK, DEU, CHE, LVA, NOR.
+CZE, SVK, DEU, CHE, LVA, NOR. Say how final each list is under `"rosterNotes"` (e.g. `"USA": "preliminary camp roster,
+named November 30"`), shown under the country on the page. If a roster uses a nickname the site doesn't (Will vs William),
+add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then the site's name). As of 2026-12-12 the
+file has Canada (final), the United States, Slovakia and Germany (preliminary) and Sweden; Finland, Czechia, Switzerland,
+Latvia and Norway are still to add. Replace a preliminary list with the final one when it's named (USA: December 24).
 
 ## Commissioner Checks page
 

@@ -348,7 +348,7 @@
     var E = DP.E, cut = (W.born || 2007) + '-01-01', teams = {}, named = {};
     Object.keys(W.groups || {}).forEach(function (g) { W.groups[g].teams.forEach(function (c) { teams[c] = g; }); });
     var norm = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
-    Object.keys(W.rosters || {}).forEach(function (c) { if (Array.isArray(W.rosters[c])) W.rosters[c].forEach(function (n) { named[norm(n)] = c; }); });
+    Object.keys(W.rosters || {}).forEach(function (c) { if (Array.isArray(W.rosters[c])) W.rosters[c].forEach(function (n) { named[norm((W.aliases || {})[n] || n)] = c; }); });
     var V = DP.radarView ? DP.radarView() : null, seen = {}, rows = [];
     (V ? V.rows : []).forEach(function (r) {
       var p = r.p; if (!p.dob || p.dob < cut) return;
@@ -374,14 +374,16 @@
       h += '<div class="stats stats6">' + DP.statTile('Eligible by age', String(rows.length), 'prospects on the site, born ' + W.born + ' or later') +
         DP.statTile('On league rosters', String(owned.length), owned.filter(inT).length + ' from a country in the tournament') +
         DP.statTile('Already in the NHL', String(rows.filter(function (r) { return r.nhl && r.owned; }).length), 'owned; NHL teams rarely release them') +
-        DP.statTile('Named to a roster', String(rows.filter(function (r) { return r.named; }).length), Object.keys(W.rosters || {}).length ? 'as listed' : 'rosters not named yet') +
+        DP.statTile('Named to a roster', String(rows.filter(function (r) { return r.named; }).length), Object.keys(W.rosters || {}).length ? 'on the ' + Object.keys(W.rosters).length + ' rosters added so far' : 'rosters not named yet') +
         (me ? DP.statTile('Yours', String(owned.filter(function (r) { return r.p.gm === me; }).length), owned.filter(function (r) { return r.p.gm === me && inT(r) && !r.nhl; }).length + ' outside the NHL, from a country in it') : '') + '</div>';
       // groups
       h += '<div class="grid g2">' + Object.keys(W.groups || {}).map(function (g) {
         var G = W.groups[g];
         return '<div class="card"><h2>Group ' + esc(g) + ' <span class="faint small">' + esc(G.venue) + '</span></h2><ul class="list-plain">' + G.teams.map(function (c) {
           var mine = owned.filter(function (r) { return r.nat === c; }), all = rows.filter(function (r) { return r.nat === c; });
-          return '<li><span>' + (FLAG[c] || '') + ' <b>' + esc(NATION[c] || c) + '</b></span><span class="small muted" style="margin-left:auto">' + all.length + ' eligible · ' + mine.length + ' on league rosters</span></li>';
+          var rn = (W.rosterNotes || {})[c], nm = rows.filter(function (r) { return r.named === c; }).length;
+          return '<li style="flex-wrap:wrap"><span>' + (FLAG[c] || '') + ' <b>' + esc(NATION[c] || c) + '</b></span><span class="small muted" style="margin-left:auto">' + all.length + ' eligible · ' + mine.length + ' on league rosters</span>' +
+            '<span class="small faint" style="flex-basis:100%">' + (rn ? 'Roster: ' + esc(rn) + ' · ' + nm + ' named prospect' + (nm === 1 ? '' : 's') + ' on the site' : 'Roster not added yet') + '</span></li>';
         }).join('') + '</ul></div>';
       }).join('') + '</div>';
       h += '<div class="card flush" style="margin-top:14px"><h2>The watch list</h2><div class="hint">Every prospect born ' + W.born + ' or later, with his country and where he plays now. "In the NHL" players usually stay with their NHL team. Stock = the Prospect Radar\'s score.</div><div id="wj-t" style="padding:0 12px 12px"></div></div>';

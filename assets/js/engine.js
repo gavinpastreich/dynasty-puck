@@ -2064,7 +2064,9 @@
       }
       var order = [];
       for (t = 0; t < nt; t++) order.push(t);
-      var pct = order.map(function (i) { return (W[i] + 0.5 * T[i]) / Math.max(1, W[i] + L[i] + T[i]) + rand() * 1e-9; });
+      // ties in category win %: more category wins first (as the standings pages sort), then a coin flip. The W term
+      // (at most ~4e-5) stays below the smallest real gap in win % (half a category over a full season, ~1e-3)
+      var pct = order.map(function (i) { return (W[i] + 0.5 * T[i]) / Math.max(1, W[i] + L[i] + T[i]) + W[i] * 1e-7 + rand() * 1e-9; });
       order.sort(function (x, y) { return pct[y] - pct[x]; });
       var seedOrder = seedTeams(order);
       seedOrder.forEach(function (ti, rk) { res[ti].seed[rk]++; });
@@ -2202,24 +2204,28 @@
       return out;
     };
     var catW = new Array(E.NC).fill(0), catT = new Array(E.NC).fill(0), sumA = new Array(E.NC).fill(0), sumB = new Array(E.NC).fill(0), cntA = new Array(E.NC).fill(0), cntB = new Array(E.NC).fill(0);
-    var win = 0, loss = 0, tie = 0;
+    var win = 0, loss = 0, tie = 0, catL = new Array(E.NC).fill(0), samp = [];
     for (var s = 0; s < n; s++) {
-      var x = draw(ca, ra, cda), y = draw(cb, rb, cdb), wa = 0, wb = 0, fa = x.ggp < minGP, fb = y.ggp < minGP;
+      var x = draw(ca, ra, cda), y = draw(cb, rb, cdb), wa = 0, wb = 0, fa = x.ggp < minGP, fb = y.ggp < minGP, rv = [];
       for (var c = 0; c < E.NC; c++) {
         if (x[c] !== null) { sumA[c] += x[c]; cntA[c]++; }
         if (y[c] !== null) { sumB[c] += y[c]; cntB[c]++; }
-        if (E.CATS[c].grp === 'G' && (fa || fb)) { if (!(fa && fb)) { if (fa) wb++; else { wa++; catW[c]++; } } continue; }
-        if (x[c] === y[c] || x[c] === null || y[c] === null) { catT[c]++; continue; }
-        if (E.CATS[c].low ? x[c] < y[c] : x[c] > y[c]) { wa++; catW[c]++; } else wb++;
+        if (E.CATS[c].grp === 'G' && (fa || fb)) { if (!(fa && fb)) { if (fa) { wb++; catL[c]++; rv[c] = -1; } else { wa++; catW[c]++; rv[c] = 1; } } else rv[c] = -2; continue; }
+        if (x[c] === y[c] || x[c] === null || y[c] === null) { catT[c]++; rv[c] = 0; continue; }
+        if (E.CATS[c].low ? x[c] < y[c] : x[c] > y[c]) { wa++; catW[c]++; rv[c] = 1; } else { wb++; catL[c]++; rv[c] = -1; }
       }
       if (wa > wb) win++; else if (wb > wa) loss++; else tie++;
+      if (samp.length < 400) samp.push(rv);
     }
     var rA = E.curRatios(ca), rB = E.curRatios(cb);
     var now = function (t, r, c) { return c === 12 ? r.GAA : c === 13 ? r.SV : t[CUR_KEYS[c]]; };
     return {
       cats: E.CATS.map(function (cat, c) {
-        return { a: now(ca, rA, c), b: now(cb, rB, c), pa: cntA[c] ? sumA[c] / cntA[c] : null, pb: cntB[c] ? sumB[c] / cntB[c] : null, pw: catW[c] / n, pt: catT[c] / n };
+        return { a: now(ca, rA, c), b: now(cb, rB, c), pa: cntA[c] ? sumA[c] / cntA[c] : null, pb: cntB[c] ? sumB[c] / cntB[c] : null, pw: catW[c] / n, pt: catT[c] / n, pl: catL[c] / n };
       }),
+      // whole-week category results from the first simulated weeks (1 a wins, -1 b wins, 0 tie, -2 both short of the
+      // goalie minimum): a season playout draws one of these, so categories that move together stay together
+      samp: samp,
       win: win / n, loss: loss / n, tie: tie / n, ggpA: ca.GGP, ggpB: cb.GGP, final: !!sc.final, restA: ra, restB: rb,
       left: [ra, rb].map(function (rest) { // games still to play this week: skater games (scheduled) and expected goalie starts
         var sk = 0; rest.lu.F.concat(rest.lu.D).forEach(function (x) { sk += E.gamesFrom(x.p, wi, d0, today).N; });

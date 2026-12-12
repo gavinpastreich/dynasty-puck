@@ -84,6 +84,17 @@ const SHOTS = [
   ['underused', 'usage', 'SPG', { card: 'Underused scorers', wait: 3000, w: 900 }],
   ['comps', 'home', 'ROO', { card: 'seasons like his', wait: 3500, w: 1000, pick: "(() => DP.E.P.find((p) => p.n === 'Lane Hutson').id)()" }],
   ['agingG', 'aging?pos=G', 'ROO', { sel: '.lz .grid.g2', wait: 3500, w: 1200 }],
+  // added 2026-12-12
+  ['gamelog', 'home', 'SPG', { card: 'Game log', wait: 5000, w: 1100, lookup: 'Macklin Celebrini' }],
+  ['splits', 'home', 'SPG', { card: 'Game log', wait: 5000, w: 1100, lookup: 'Macklin Celebrini', clickFirst: '[data-glmode="splits"]' }],
+  ['pointstreaks', 'form', 'ROO', { card: 'Point streaks', wait: 4500, w: 1200 }],
+  ['streakcarry', 'form', 'ROO', { card: 'Do streaks carry on?', wait: 4500, w: 1500 }],
+  ['nhlteams', 'nhlteams', 'SPG', { h: 900, wait: 3500 }],
+  ['nhlmoves', 'lines', 'CGN', { card: 'NHL roster moves', wait: 4000, w: 1000 }],
+  ['injproj', 'home', 'M.M', { para: 'Availability', wait: 4000, w: 1100, pick: "(() => { const E = DP.E; const c = E.P.filter((p) => p.gm && !p.G && p.inj && (p.mis || 0) >= 8).sort((a, b) => b.DV - a.DV); return (c[0] || {}).id; })()" }],
+  ['finderpunt', 'finder', 'CGN', { h: 1020, wait: 6000, routeFn: "(() => 'finder?punt=Hit,PIM&p=' + encodeURIComponent(DP.E.P.find((p) => p.n === 'Charlie McAvoy').id))()" }],
+  ['pcomps', 'home', 'CGN', { card: 'past prospects like him', wait: 5000, w: 1100, pick: "(() => { const E = DP.E; const c = E.P.filter((p) => p.gm && p.ct === 'MNR' && !p.G && !(p.cgp > 0)).sort((a, b) => b.DV - a.DV); return (c[0] || {}).id; })()" }],
+  ['qc', 'data', 'SPG', { card: 'Source check', wait: 4500, w: 1000 }],
   ['phone_home', 'home', 'BHHC', { phone: true }],
   ['phone_team', 'team/mertin', 'mertin', { phone: true, scrollTo: 'Fantrax lineup check' }],
 ];
@@ -121,6 +132,10 @@ const SHOTS = [
       const id = await page.evaluate(o.pick);
       if (id) r = 'player/' + encodeURIComponent(id); else console.log('  ! no player picked', name);
     }
+    if (o.routeFn) { // a route built from the live data (a JS expression run on the page)
+      await page.goto(URL + 'home'); await page.waitForTimeout(1500);
+      r = await page.evaluate(o.routeFn);
+    }
     if (o.layout) await ctx.addInitScript((w) => { try { localStorage.setItem('dp_mypage', JSON.stringify({ v: 1, w: w.map((x) => ({ k: x[0], s: x[1], o: {} })) })); } catch (e) {} }, o.layout);
     if (o.lookup) { // resolve a player id by name
       await page.goto(URL + 'home'); await page.waitForTimeout(800);
@@ -133,7 +148,12 @@ const SHOTS = [
     if (o.clickFirst) { const b = await page.$(o.clickFirst); if (b) { await b.click(); await page.waitForTimeout(o.after || 800); } }
     if (o.scrollTo) { await page.evaluate((t) => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent.includes(t)); if (h) h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }, o.scrollTo); await page.waitForTimeout(400); }
     const file = path.join(OUT, name + '.jpg');
-    if (o.sel) {
+    if (o.para) { // one paragraph, found by its text
+      await page.waitForTimeout(800);
+      const el = await page.evaluateHandle((t) => [...document.querySelectorAll('p')].find((x) => x.textContent.includes(t)) || null, o.para);
+      const e = el && el.asElement ? el.asElement() : null;
+      if (e) { await e.evaluate((x) => { x.style.padding = '10px 14px'; x.style.background = getComputedStyle(document.body).backgroundColor; }); await e.screenshot({ path: file, type: 'jpeg', quality: 86 }); } else console.log('  ! paragraph not found', name);
+    } else if (o.sel) {
       await page.waitForTimeout(1500);
       const e = await page.$(o.sel);
       if (e) await e.screenshot({ path: file, type: 'jpeg', quality: 86 }); else console.log('  ! element not found', name);

@@ -76,6 +76,17 @@ if (sc && sc.teams && sc.week) {
     const fin = Object.assign({}, sc, { final: true, live: null }), o = E.liveOdds(g[1], g[2], fin, 400);
     ok(o.cats.every((x, c) => x.a === null || x.pa === null || near(x.pa, c === 10 ? x.a : x.a, c === 10 ? 0.51 : 1e-6)), 'final week: projection equals the totals');
     ok(near(o.win + o.loss + o.tie, 1, 1e-9), 'final week: odds sum to 1');
+    // the whole-week samples a season playout draws from: one per simulated week here (400), matching the odds exactly,
+    // and the goalie minimum's forfeit applied to all four goalie categories at once
+    const gi = E.CATS.map((c, i) => (c.grp === 'G' ? i : -1)).filter((i) => i >= 0);
+    ok(o.samp.length === 400 && o.cats.every((x, c) => near(o.samp.filter((r) => r[c] === 1).length / 400, x.pw, 1e-9) && near(o.samp.filter((r) => r[c] === -1).length / 400, x.pl, 1e-9) && near(o.samp.filter((r) => r[c] === 0).length / 400, x.pt, 1e-9)),
+      'live odds: the stored weeks match each category\'s win / loss / tie odds');
+    ok(o.samp.every((r) => gi.every((i) => r[i] === -2) || gi.every((i) => r[i] !== -2)), 'live odds: both short of the goalie minimum is all four goalie categories or none');
+    { // both teams short with nothing left to play: every stored week has the goalie categories lost by both
+      const sc2 = JSON.parse(JSON.stringify(fin)); sc2.teams[g[1]].tot.GGP = 1; sc2.teams[g[2]].tot.GGP = 1;
+      const o3 = E.liveOdds(g[1], g[2], sc2, 200);
+      ok(o3.samp.every((r) => gi.every((i) => r[i] === -2)) && gi.every((i) => o3.cats[i].pw === 0 && o3.cats[i].pl === 0 && o3.cats[i].pt === 0), 'live odds, week over, both teams short: both lose the goalie categories');
+    }
     // a mocked live day with fractional games must not throw (it once did: "Invalid array length")
     const anyTeam = Object.keys(DP.nhl.sched)[0], left = {}; Object.keys(DP.nhl.sched).forEach((t, i) => { if (i % 3 === 0) left[t] = 0.37; else if (i % 3 === 1) left[t] = 0; });
     const lv = Object.assign({}, sc, { final: false, to: sc.from, live: { date: sc.from, games: [], left: left, on: [] } });

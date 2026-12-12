@@ -99,10 +99,13 @@ Contract rules from the commissioner (2026-09-26, with screenshots of the consti
 ## League guide PDF (assets/Dynasty-Puck-HQ-Guide.pdf)
 Regenerate after big changes: `node tools/guide/shoot.js <work>/shots [names...]` (outside the season the 'live' shot
 needs a temporary `DP_SCORE_TEST=2026-03-02:2026-03-05:7` build, restored afterwards), then
-`python3 tools/guide/build_guide.py <work> --font Inter-latin.woff2`. Text lives in tools/guide/guide.html (19 pages;
-footers are numbered by hand). Shot options: `card` (heading text), `sel` (any element), `w`/`h` (window), `clickFirst`.
-Images are downsized to 1400 px (phones 800) at JPEG quality 74, about 6 MB in all. Last rebuilt 2026-11-20 with the
-in-season pages (pages 5-8). Linked from the site menu.
+`python3 tools/guide/build_guide.py <work> --font Inter-latin.woff2`. Text lives in tools/guide/guide.html (32 pages;
+footers are numbered by hand). Shot options: `card` (heading text), `sel` (any element), `para` (one paragraph, found by
+its text), `w`/`h` (window), `clickFirst`, `routeFn` (a JS expression run in the page that returns the route, for shots
+that need a particular player). Images are downsized to 1400 px (phones 800) at JPEG quality 74, about 11.6 MB in all.
+Last rebuilt 2026-12-12: "New this season" is now pages 5-22 (game logs and splits, streaks and whether they carry on,
+NHL Standings, injury absences, the Trade Finder punt lens, past-prospect comps, the source check, and a page on every
+model test and what changed). Linked from the site menu.
 
 Scoreboard + weekly history (2026-11-09):
 - Bug: the Live Scoreboard was empty all season. `week_scoreboard` looked for weeks whose lock time had passed, but
@@ -1111,6 +1114,26 @@ worse at the later cutoffs). The level stays a little high (average blended 0.13
 the cutoffs for the same players); the season-to-date average did not predict that drop, so it is left alone. A
 uniform pull toward the mean leaves z-scores (dynasty values, rater) unchanged; it narrows weekly Cor margins.
 
+## Takeaway and Corsi projections: season weights, backtested (2026-12-12)
+Fantrax projects neither, so `project_tk_cor` blends the last three NHL seasons (weights 1 / 0.8 / 0.6) with a role
+prior counted as K games (Tk 30, Cor 40). Those numbers were set by hand; now tested.
+- Takeaways (`tools/research/tk_proj.py`, ten NHL seasons): predict each skater's Tk per game in season s (20+ GP,
+  2019-20 to 2025-26, 4,610 player-seasons, GP-weighted) from s-1..s-3 and a role prior fitted on s-1, lag seasons
+  scaled to the tracking level of s-1; the break year 2024-25 left out of the totals. Current settings: RMSE 0.1308 per
+  game (last season alone 0.1603, prior alone 0.1552). Best on the grid (1 / 0.5 / 0.4, K 40): 0.1298, 0.7% lower and
+  worse than the current settings in four of the six seasons. Kept as is.
+- Corsi (`tools/research/cor_proj.js`): only 2022-23 to 2025-26 have shot attempts (p.h in data/league.js), so two
+  targets: 2025-26 (Fantrax's real Cor, three lags) and 2024-25 (the build's Cor estimate, two lags), 1,289
+  player-seasons. Current 1.796 per game; older seasons are worth much less: 1 / 0.3 / 0.1 gives 1.733 (3.5% lower;
+  better in both targets; anything from 1 / 0.3 / 0.15 to 1 / 0.1 / 0.1 within 0.3%), the prior's K about the same
+  from 40 to 80. Corsi is an on-ice number that follows the team and the linemates, which change from year to year.
+- This season as an out-of-sample check (617 skaters with 15+ GP, their Cor per game to Dec 11 against each preseason
+  rate): 1.923 -> 1.871 per game (2.7% lower), correlation 0.610 -> 0.633, with K 40 slightly better than 60 here.
+- Adopted: Cor weights 1 / 0.3 / 0.1 (`W_COR`), K_COR 40 unchanged; Tk unchanged. `p.tkc[5]` = Cor's weighted games
+  (the player page says so). Owned skaters' dynasty-value ranks moved 2.6 places on average (551 skaters); the most:
+  Tyson Foerster 175 -> 272 (his 2025-26 Corsi was far below his earlier seasons; projected Cor -13 -> -40). Market
+  Movers books it to the 2026-12-12 projection break (tools/value_history.js BREAKS), not to the players.
+
 ## Shots and blocks: the projections' own level (2026-12-12)
 A per-category look at the blend's level (actual after each cutoff / blended projection, skaters with 3+ games after):
 G, A, Pt-D, Hit, PIM and STP within about 5% once blended; Blk 0.91-0.95 at every cutoff for owned and unowned alike;
@@ -1345,6 +1368,9 @@ each draft class out (looks 1-2 seasons after the draft): the regular share of t
 0.49 for the 20 nearest by draft slot alone, so the neighbours carry real signal. A current prospect's NHL games are
 matched at the end of this season (so far plus expected, `pr.gEnd`, as the career odds use), since the past picks'
 looks are season totals; the goalie card does the same.
+- Left out of the comps (2026-12-12): four picks whose careers ended with their death, not their play (Alexei Cherepanov,
+  died 2008; Vitaly Anikeyenko, Alexander Vasyunov, Daniil Sobchenko, Lokomotiv Yaroslavl crash 2011). Cherepanov showed
+  as a "never played" comp. Now 2,282 players, 12,588 looks; the draft-slot and career-age tables keep them (4 of 2,551).
 
 ## Goalie aging, backtested (2026-12-12)
 - `tools/research/goalie_aging.js`: the NHL stats goalie summary + bios reports for 2005-06 to 2025-26 (cached by
