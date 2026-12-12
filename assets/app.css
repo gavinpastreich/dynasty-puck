@@ -846,3 +846,7 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 .t.gl tfoot td { border-top: 2px solid var(--line); }
 .t.gl td, .t.gl th { padding-left: 6px; padding-right: 6px; }
 .tbl-wrap table.t.gl td:first-child { white-space: nowrap; }
+/* NHL Standings */
+.t.nhlst tr.cut td { border-top: 2px dashed var(--accent); }
+@media (max-width: 860px) { .nt-n { display: none; } }
+.tbl-wrap table.t.nhlst td:first-child { white-space: nowrap; }
