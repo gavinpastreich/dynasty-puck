@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-12T05:28+00:00",
+"fetched": "2026-12-12T06:20+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -2017,6 +2017,14 @@
 }
 ],
 "n8484158": [
+{
+"d": "2026-12-12",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Maple Leafs make exciting lineup changes with Easton Cowan and Gavin McKenna",
+"u": "https://editorinleaf.com/maple-leafs-make-exciting-lineup-changes-with-easton-cowan-and-gavin-mckenna?utm_source=RSS",
+"w": 2
+},
 {
 "d": "2026-12-11",
 "k": [],
@@ -5421,6 +5429,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-12",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Maple Leafs make exciting lineup changes with Easton Cowan and Gavin McKenna",
+"u": "https://editorinleaf.com/maple-leafs-make-exciting-lineup-changes-with-easton-cowan-and-gavin-mckenna?utm_source=RSS",
+"w": 2
+},
+{
 "d": "2026-12-11",
 "k": [],
 "s": "NHL.com",
@@ -5508,16 +5524,6 @@
 "s": "Sportsnet",
 "t": "Locking in Leafs’ McKenna for what’s trending to be very tight Calder race",
 "u": "https://www.sportsnet.ca/nhl/video/locking-in-leafs-mckenna-for-whats-trending-to-be-very-tight-calder-race/",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [
-"injury"
-],
-"s": "Daily Faceoff",
-"t": "Leafs place Gavin McKenna on injured reserve",
-"u": "https://www.dailyfaceoff.com/news/toronto-maple-leafs-place-gavin-mckenna-injured-reserve-nhl-news-chadwick-haymes-ahl-marlies",
 "w": 2
 }
 ],
@@ -6126,7 +6132,7 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "9 new matches",
+"note": "10 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },

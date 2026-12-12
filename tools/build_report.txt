@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-12T05:25:27
+Dynasty Puck HQ build 2026-12-12T06:16:37
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
@@ -94,7 +94,7 @@ Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-12T05:25:28+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
+Fantrax sync (2026-12-12T06:16:38+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1311 players (625 rostered)
@@ -158,7 +158,7 @@ Depth (Daily Faceoff, 2026-12-12): 1204 line/PP/goalie tags; injuries matched 10
 Availability: 1058 players from weekly games (10 weeks, 10 stored), 166 with no NHL games yet; 994 injured player-weeks left out; lineups from 32 depth charts
 Season to date (20262027): 902 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.874 vs 20252026; preseason SOG x0.956, Blk x0.959, goalies goals/shot x1.091 GAA x1.028; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
 Recent form 2026-11-28..2026-12-11: 752 players with games
-Scoreboard: week 11 2026-12-07..2026-12-10 + live 2026-12-11 (4 games, 1 in progress): ROO 39 skater GP, M.M 34 skater GP, mertin 35 skater GP, BHHC 33 skater GP …
+Scoreboard: week 11 2026-12-07..2026-12-10 + live 2026-12-11 (4 games, 0 in progress): ROO 39 skater GP, M.M 34 skater GP, mertin 35 skater GP, BHHC 33 skater GP …
 Weekly history: 10 finished weeks (10 frozen) in raw/2026-27/weekly
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
