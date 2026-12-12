@@ -123,7 +123,7 @@
       h += '<div class="card" style="margin-top:14px"><h2>✍️ Your decisions for ' + E.YEARS[1] + '</h2><div class="hint">Prices are the league\'s formulas (ELC menu, RFA premiums, the sheet formula for auction contracts). <b>Model</b> = the HQ call (the option with the best value over its term, or let him go). Your choices set your auction budget below.' + (s.off.locked ? ' <b>Locked in.</b>' : '') + '</div>';
       if (!xs.length) h += '<p class="muted">No contract decisions for you next summer.</p>';
       else {
-        h += '<div class="tbl-wrap"><table class="t fxdec"><thead><tr><th>Player</th><th>Now</th><th>Decision</th><th>Your call</th><th class="num">' + E.YEARS[1] + '</th></tr></thead><tbody>';
+        h += '<div class="tbl-wrap"><table class="t fxdec stackm"><thead><tr><th>Player</th><th>Now</th><th>Decision</th><th>Your call</th><th class="num">' + E.YEARS[1] + '</th></tr></thead><tbody>';
         xs.forEach(function (x) {
           var p = x.p, c = choiceOf(x), opts = '';
           if (x.kind === 'rfa' || x.kind === 'elc') {
