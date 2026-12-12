@@ -221,7 +221,7 @@
       cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return '<a href="' + U.hash('offseason', null, { team: r.t }) + '">' + U.teamChip(r.t, { b: 1 }) + '</a>'; } }]
         .concat(Y.slice(0, NY).map(function (y, i) {
           return { k: 'y' + i, l: y, cls: 'num', v: function (r) { return r.y[i].cap - tot(r.y[i]); }, csv: function (r) { return (r.y[i].cap - tot(r.y[i])).toFixed(2); },
-            f: function (r) { var o = r.y[i], sp = o.cap - tot(o); return '<b class="' + (sp < 0 ? 'bad' : sp > 0.25 * o.cap ? 'good' : '') + '">' + U.m(sp, 1) + '</b><br><span class="small faint">' + U.m(tot(o), 1) + ' · ' + cnt(o) + ' players</span>'; } };
+            f: function (r) { var o = r.y[i], sp = o.cap - tot(o); return '<b class="' + (sp < 0 ? 'bad' : sp > 0.25 * o.cap ? 'good' : '') + '">' + U.m(sp, 1) + '</b><br><span class="small faint">' + U.m(tot(o), 1) + ' · ' + cnt(o) + ' player' + (cnt(o) === 1 ? '' : 's') + '</span>'; } };
         }))
     });
     var chip = function (cls, n, lab) { return n ? '<span class="pk ' + cls + '">' + n + ' ' + lab + '</span> ' : ''; };

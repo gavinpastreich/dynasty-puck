@@ -166,7 +166,7 @@
       tbody.innerHTML = h;
       more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > (o.page || 60) && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
       var cnt = U.qs('[data-r=count]', el);
-      if (cnt) cnt.textContent = rows.length + ' rows';
+      if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
       if (o.onRender) o.onRender(rows);
     }

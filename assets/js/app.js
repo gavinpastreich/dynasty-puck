@@ -83,7 +83,8 @@
   DP.openPicker = function () {
     var bg = U.qs('#picker-bg'), E = DP.E;
     var st = {}; (E.expStandings || []).forEach(function (r) { st[r.t] = r; });
-    U.qs('#picker-teams').innerHTML = DP.meta.gms.map(function (g) {
+    // alphabetical by team name, so managers find their own team quickly
+    U.qs('#picker-teams').innerHTML = DP.meta.gms.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (g) {
       var ros = E.rosters[g.code] || [], pay = E.teamCap(g.code)[0].total;
       return '<button data-team="' + esc(g.code) + '" style="--tc:' + U.teamColor(g.code) + '">' + U.teamBadge(g.code, 'lg') + '<span class="pt"><b>' + esc(g.name) + '</b><span>' + esc(g.code) + ' · ' + ros.length + ' players · ' + U.m(pay) + '</span></span></button>';
     }).join('');

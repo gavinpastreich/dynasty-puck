@@ -89,7 +89,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
     ok(p5.chg === 0 && !p5.reset && Math.abs(p5.space - p0.space) < 1e-6 && p5.n === p0.n && Math.abs(p5.space2 - p0.space2) < 1e-6, 'planner: reset returns to the model\'s calls');
     await go('offseason?tab=league', 1500);
     ok(await q('#lg-cap tbody tr') === 14 && await q('#lg-exp tbody tr') === 14 && await q('#lg-ev tbody tr') > 5, 'planner: league outlook lists every team and next summer\'s contract events');
-    const sp = () => page.evaluate(() => document.querySelector('#lg-cap tbody tr td:nth-child(3) b').textContent);
+    // the whole table (one team can project the same space either way when it has no re-signs to make)
+    const sp = () => page.evaluate(() => document.querySelector('#lg-cap tbody').innerText);
     const m1 = await sp(); await page.click('#os-body [data-mode="signed"]'); await page.waitForTimeout(900);
     ok(/mode=signed/.test(await page.evaluate(() => location.hash)) && await sp() !== m1, 'planner: "signed deals only" changes the outlook and is kept in the link');
     await page.click('#os-body [data-s="2"]'); await page.waitForTimeout(900);
