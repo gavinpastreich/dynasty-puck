@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-12T10:49+00:00",
+"fetched": "2026-12-12T11:25+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -5951,10 +5951,10 @@
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 8,
+"n": 0,
 "name": "The Hockey Writers",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
@@ -6238,7 +6238,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 12,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
