@@ -92,7 +92,7 @@
     var me = FX.me(), o = FX.owner(p), sl = FX.slot(p), s = FX.st(), wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, k = FX.k(p);
     var g0 = E.games(p, wk.cur).N, g1 = wk.lock !== null ? E.games(p, wk.lock).N : null;
     var h = '<div class="fxcard"><div class="fxcard-h">' + ui.pos(p) + '<div><h2 style="margin:0">' + esc(p.n) + (p.inj ? ' ' + ui.injBadge(p) : '') + '</h2><div class="small muted">' + esc([p.t || 'no NHL team', p.pos, p.age ? 'age ' + U.fmt(p.age, 1) : ''].filter(Boolean).join(' · ')) + '</div></div><span class="grow"></span>' +
-      (o ? FX.chip(o) + (sl ? ' <span class="fxslot s-' + sl + '">' + FX.SLOT_SHORT[sl] + '</span>' : '') : FX.onWaivers(p) ? '<span class="badge warn">On waivers</span>' : '<span class="badge good">Free agent</span>') + '</div>';
+      (o ? FX.chip(o) + (sl ? ' <span class="fxslot s-' + sl + '">' + FX.SLOT_SHORT[sl] + '</span>' : '') : FX.onWaivers(p) ? '<span class="badge warn"' + (FX.waiverText(p) ? ' title="' + esc(FX.waiverText(p)) + '"' : '') + '>On waivers</span>' + (FX.waiverText(p) ? ' <span class="small muted">' + esc(FX.waiverText(p)) + '</span>' : '') : '<span class="badge good">Free agent</span>') + '</div>';
     if (p.inj) h += '<div class="callout warn small">' + esc(p.inj[0]) + (p.inj[1] ? ': ' + esc(p.inj[1]) : '') + '</div>';
     h += '<div class="stats fxcard-st">' +
       DP.statTile('This season', seasonLine(p) || '–', 'NHL') +

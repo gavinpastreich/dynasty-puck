@@ -217,6 +217,11 @@
     FX.save();
     return '';
   };
+  // when a player dropped in this sandbox clears waivers ('' for Fantrax's list, which has no end time in its feed)
+  FX.waiverText = function (p) {
+    var w = (FX.st().wv || {})[p.id], t = w ? Date.parse(w.until) : NaN;
+    return t > Date.now() ? 'clears in ' + FX.until(new Date(t)) + ' or at the next waiver run; dropped by ' + U.teamName(w.from) : '';
+  };
   // on waivers: Fantrax's list (p.wv), or dropped in this sandbox and still inside the waiver period
   FX.onWaivers = function (p) {
     if (FX.owner(p)) return false;
