@@ -318,7 +318,14 @@
   };
   // his share of his team's games when it is low (p.av from the build): "· 44%" after the games count
   // goalies: most play about half their team's games, so only a backup-level share (under 40%) is flagged
-  DP.avTag = function (p) {
+  // wi (optional, a week index): a player on the injury list gets "~0.8" instead, the games players listed the same way
+  // played that week (the return curves), so a phone shows what the badge's tooltip says
+  DP.avTag = function (p, wi) {
+    var E = DP.E, iw = p.inj && wi !== undefined && wi !== null && E.injWeek ? E.injWeek(p, wi) : null;
+    if (iw) {
+      var ti = 'Listed ' + p.inj[0] + (p.inj[2] ? ' (' + p.inj[2] + ')' : '') + ': players listed this way played about ' + U.fmt(iw.curve, 1) + ' of his ' + iw.N + ' games in week ' + (wi + 1) + ' (' + U.fmt(iw.set, 1) + ' when their manager locked them in). Check the news before the lock.';
+      return '<span class="avtag injtag ' + (/OUT|IR|Injured/i.test(p.inj[0]) ? 'bad' : 'warn') + '" title="' + U.esc(ti) + '" aria-label="' + U.esc(ti) + '">~' + U.fmt(iw.curve, 1) + '</span>';
+    }
     if (typeof p.av !== 'number' || p.av >= (p.G ? 0.4 : 0.6)) return '';
     var t = (p.G ? 'Has been in net for ' : 'Has been playing ') + Math.round(p.av * 100) + '% of his team\'s games lately (recent weeks, injuries aside' + (p.G ? '' : p.inj ? '; listed ' + p.inj[0] : '; ' + (p.dep && p.dep.ln ? 'in' : 'not in') + ' tonight\'s lineup') + '), so the projection counts that share of the games';
     return '<span class="avtag" title="' + t + '" aria-label="' + t + '">' + Math.round(p.av * 100) + '%</span>';

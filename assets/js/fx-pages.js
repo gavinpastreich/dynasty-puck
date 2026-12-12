@@ -256,7 +256,7 @@
     if (mine && (!sel || sel === p.id)) pill = '<button class="fxslot fxslot-b s-' + slot + '" type="button" data-sel="' + esc(p.id) + '" aria-pressed="' + (sel === p.id) + '" aria-label="' + (sel === p.id ? 'Cancel moving ' : 'Move ') + esc(p.n) + '" title="' + (sel === p.id ? 'Cancel' : 'Move') + '">' + FX.SLOT_SHORT[slot] + ' ⇅</button>';
     else if (mine && /data-swap/.test(act)) pill = '<button class="fxslot fxslot-b fxslot-sw s-' + slot + '" type="button" data-swap="' + esc(p.id) + '" aria-label="Swap with ' + esc(p.n) + '" title="Swap">⇄ ' + FX.SLOT_SHORT[slot] + '</button>';
     return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td>' + pill + '</td><td>' + rosCell(p) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
-      '<td class="num">' + (g.N ? g.N + DP.avTag(p) + DP.oppTag(p, g) : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
+      '<td class="num">' + (g.N ? g.N + DP.avTag(p, wi) + DP.oppTag(p, g) : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
   }
   // Contracts view: every player's salary by season, as on the league's contract sheet, with the year his deal ends
   // (RFA or UFA, from the sheet), MNR players who have graduated (ELC or drop this offseason), and the season totals.
