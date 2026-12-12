@@ -1166,7 +1166,7 @@ button.fxslot-sw { border-color: var(--accent); border-style: dashed; }
 @media (max-width: 640px) {
   table.fxhealth thead { display: none; }
   table.fxhealth, table.fxhealth tbody { display: block; }
-  table.fxhealth tr { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line2); }
+  table.fxhealth tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line2); }
   .tbl-wrap table.t.fxhealth td, .tbl-wrap table.t.fxhealth td:first-child { display: block; padding: 0; border: 0; position: static; max-width: none; box-shadow: none; background: none; }
   table.fxhealth td:nth-child(4) { grid-column: 1 / -1; }
   table.fxhealth td[data-l]::before { content: attr(data-l); display: block; color: var(--muted); font-size: .72rem; }
@@ -1185,6 +1185,11 @@ table.fxcap td, table.fxcap th { white-space: nowrap; }
 @media (max-width: 640px) {
   .tbl-wrap table.t.fxcap th, .tbl-wrap table.t.fxcap td { padding: 7px 5px; font-size: .84rem; }
   .tbl-wrap table.t.fxcap td:first-child { position: static; box-shadow: none; }
+}
+/* the narrowest phones (360px): tighter cells so the short tables (cap by season, schedule, offseason) still fit */
+@media (max-width: 380px) {
+  .tbl-wrap table.t th, .tbl-wrap table.t td { padding-left: 5px; padding-right: 5px; }
+  .tbl-wrap table.t.fxcap th, .tbl-wrap table.t.fxcap td { padding-left: 3px; padding-right: 3px; font-size: .8rem; }
 }
 /* app roster on phones: whole names on one line, team and age under them */
 @media (max-width: 640px) {

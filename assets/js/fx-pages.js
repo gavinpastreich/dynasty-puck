@@ -161,7 +161,7 @@
         { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return FX.chip(r.t, compact && window.innerWidth < 500 ? { short: true } : { resp: 1 }); } },
         compact ? null : { k: 'div', l: 'Div', cls: 'fx-wide', v: function (r) { return div[r.t] || ''; } },
         { k: 'rec', l: 'W-L-T', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.W + '-' + r.L + '-' + r.T; } },
-        { k: 'pct', l: 'Pct', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.pct.toFixed(3).replace(/^0/, ''); } },
+        { k: 'pct', l: 'Pct', cls: 'num fx-wide', v: function (r) { return r.pct; }, f: function (r) { return r.pct.toFixed(3).replace(/^0/, ''); } },
         { k: 'gb', l: 'GB', cls: 'num', v: function (r) { return r.gb; }, f: function (r) { return r.gb ? U.fmt(r.gb, 1) : '–'; } },
         { k: 'seed', l: 'Seed', cls: 'num', title: 'Playoff seed if the season ended today (division winners are 1-2)', v: function (r) { var i = seeds.indexOf(r.t); return i < 0 ? 99 : i; }, f: function (r) { var i = seeds.indexOf(r.t); return i >= 0 && i < (P.teams || 8) ? '<b>' + (i + 1) + '</b>' : '<span class="faint">–</span>'; } }]
     });
