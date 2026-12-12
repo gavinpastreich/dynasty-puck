@@ -147,6 +147,39 @@ if os.path.exists(spath):
     allg = [v for v in S["gk"].values()]
     ok(all(v[1] <= v[0] and v[2] <= v[0] and v[1] + v[2] <= v[0] and v[3] <= v[0] and v[5] <= v[4] <= 5 for v in allg),
        "quality and really bad starts never overlap or exceed starts")
+    # the streak test (bt): recount the point-streak and goal-drought buckets from the logs
+    import math
+    bt = S.get("bt") or {}
+    ok(bt.get("minGp") == 10 and bt.get("scorer") == 0.2, "streak test: after 10 games; scorers = a goal in 20%+ of games")
+    want_p = {tuple(b[:2]): [0, 0, 0.0, 0, 0.0] for b in bt.get("pts", [])}
+    want_d = {tuple(b[:2]): [0, 0, 0.0, 0, 0.0] for b in bt.get("dry", [])}
+    for fid, rows in logs.items():
+        p = players.get(fid)
+        if not p or p.get("pos") == "G":
+            continue
+        pr = p.get("pre")
+        rows = sorted(rows)
+        for i in range(10, len(rows)):
+            prev = rows[:i]
+            run = next((k for k, r in enumerate(reversed(prev)) if r[4] + r[5] == 0), i)
+            dr = next((k for k, r in enumerate(reversed(prev)) if r[4] > 0), i)
+            rate, grate = sum(r[4] + r[5] > 0 for r in prev) / i, sum(r[4] > 0 for r in prev) / i
+            key = next(k for k in want_p if k[0] <= run <= k[1])
+            w = want_p[key]
+            w[0] += 1; w[1] += rows[i][4] + rows[i][5] > 0; w[2] += rate
+            if pr and pr[0]:
+                w[3] += 1; w[4] += 1 - math.exp(-(pr[2] + pr[3]) / pr[0])
+            if grate >= 0.2:
+                w = want_d[next(k for k in want_d if k[0] <= dr <= k[1])]
+                w[0] += 1; w[1] += rows[i][4] > 0; w[2] += grate
+                if pr and pr[0]:
+                    w[3] += 1; w[4] += 1 - math.exp(-pr[2] / pr[0])
+    for name, got, want in (("point streaks", bt.get("pts", []), want_p), ("goal droughts", bt.get("dry", []), want_d)):
+        ok(len(got) >= 3, f"streak test: {name} buckets published")
+        for b in got:
+            w = want[tuple(b[:2])]
+            ok(b[2] == w[0] and b[3] == w[1] and b[5] == w[3] and abs(b[4] - w[2]) < 0.02 and abs(b[6] - w[4]) < 0.02,
+               f"streak test: {name} {b[:2]} recounts the same ({b[2:]} vs {[w[0], w[1], round(w[2], 2), w[3], round(w[4], 2)]})")
     qs_rate = sum(v[1] for v in allg) / max(1, sum(v[0] for v in allg))
     ok(0.35 < qs_rate < 0.7, f"league quality-start rate is believable (got {qs_rate:.0%}; Hockey-Reference seasons run about half)")
 for msg in fails:

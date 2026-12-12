@@ -567,7 +567,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open') && !!document.querySelector('#nav a[href="#/windows"]')), 'phone: a hub opens inside the menu');
   await pp.tap('#nav a[href="#/windows"]'); await pp.waitForTimeout(2500);
   ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
-  ok(await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 2), 'phone: no sideways scroll on Windows');
+  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's innerWidth grows with the page
   // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
   await pp.goto(URL + 'standings'); await pp.waitForTimeout(2500);
   ok(await pp.evaluate(() => { const w = [...document.querySelectorAll('#main .tbl-wrap')].filter((x) => x.scrollWidth > x.clientWidth + 1 && !x.querySelector('a[href], button, input, select, textarea, summary, [tabindex]'));
@@ -687,7 +687,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
     await np.goto(URL + 'players'); await np.waitForTimeout(1800);
     const pin = await np.evaluate(() => { const w = document.querySelector('#main .tbl-wrap'); w.scrollLeft = 300; const c = w.querySelector('tbody td.stick'), r = c.getBoundingClientRect(), wr = w.getBoundingClientRect(); return { left: Math.round(r.left - wr.left), scrolled: w.scrollLeft, bg: getComputedStyle(c).backgroundColor }; });
     ok(pin.scrolled > 100 && Math.abs(pin.left) <= 1 && !/rgba\(0, 0, 0, 0\)|transparent/.test(pin.bg), 'phone: the name column stays in view when the table scrolls sideways (' + JSON.stringify(pin) + ')');
-    ok(await np.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 2), 'phone: no sideways page scroll on Players');
+    ok(await np.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways page scroll on Players');
     ok(nerr.length === 0, 'getting around: no page errors (' + nerr.slice(0, 2).join(' | ') + ')');
     await nc.close();
   }
