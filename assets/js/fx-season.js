@@ -59,9 +59,13 @@
         var cnt = function (k) { return rr.filter(function (x) { return x === k; }).length; };
         m = { a: a, b: b, fin: 1, va: va.slice(0, E.NC), vb: vb.slice(0, E.NC), res: { r: rr, wa: cnt(1), wb: cnt(-1), ti: cnt(0), lost: cnt(-2) } };
       } else if (sc && sc.teams && sc.week === g[0] && !sc.final && sc.teams[a] && sc.teams[b] && DP.liveOdds) {
-        // the week in progress: each category drawn from its live odds (who leads now + the rest of the week)
-        var o = DP.liveOdds(a, b), r = [], wa = 0, wb = 0, ti = 0;
-        o.cats.forEach(function (c) { var u = rand(); if (u < c.pw) { r.push(1); wa++; } else if (u < c.pw + c.pt) { r.push(0); ti++; } else { r.push(-1); wb++; } });
+        // the week in progress: one whole simulated week from the live odds (who leads now + the rest of the week), so
+        // categories that move together stay together and a team short of the goalie minimum loses all four goalie
+        // categories at once (both short: both lose them, -2, counted for neither)
+        var o = DP.liveOdds(a, b), r = [], wa = 0, wb = 0, ti = 0, smp = o.samp && o.samp.length ? o.samp[Math.floor(rand() * o.samp.length)] : null;
+        if (smp) r = smp.slice();
+        else o.cats.forEach(function (c) { var u = rand(), pl = c.pl !== undefined ? c.pl : 1 - c.pw - c.pt; r.push(u < c.pw ? 1 : u < c.pw + c.pt ? 0 : u < c.pw + c.pt + pl ? -1 : -2); });
+        r.forEach(function (x) { if (x === 1) wa++; else if (x === -1) wb++; else if (x === 0) ti++; });
         m = { a: a, b: b, live: 1, pa: o.cats.map(function (c) { return c.pa; }), pb: o.cats.map(function (c) { return c.pb; }), res: { r: r, wa: wa, wb: wb, ti: ti, lost: E.NC - wa - wb - ti } };
       } else m = play(a, b, wi);
       (out.weeks[wi] = out.weeks[wi] || []).push(m);
@@ -69,8 +73,10 @@
       [[a, R.wa, R.wb], [b, R.wb, R.wa]].forEach(function (x) { var s = out.sim[x[0]]; s.W += x[1]; s.T += R.ti; s.L += E.NC - x[1] - R.ti; });
     });
     // final standings and seeds (division winners first when the league says so)
-    var tot = {}; teams.forEach(function (t) { var a = out.rec[t], s = out.sim[t]; tot[t] = { W: a.W + s.W, L: a.L + s.L, T: a.T + s.T }; tot[t].pct = (tot[t].W + 0.5 * tot[t].T) / Math.max(1, tot[t].W + tot[t].L + tot[t].T) + rand() * 1e-9; });
-    var order = teams.slice().sort(function (x, y) { return tot[y].pct - tot[x].pct; });
+    var tot = {}; teams.forEach(function (t) { var a = out.rec[t], s = out.sim[t]; tot[t] = { W: a.W + s.W, L: a.L + s.L, T: a.T + s.T }; tot[t].pct = (tot[t].W + 0.5 * tot[t].T) / Math.max(1, tot[t].W + tot[t].L + tot[t].T); tot[t].flip = rand(); });
+    // ties in category win %: more category wins, then a coin flip (the same order as the standings page and the
+    // Season Sim; Fantrax's own tiebreak isn't in its public feed)
+    var order = teams.slice().sort(function (x, y) { return tot[y].pct - tot[x].pct || tot[y].W - tot[x].W || tot[y].flip - tot[x].flip; });
     var div = ((DP.league.fantrax || {}).divisions) || {}, seeds = order;
     if (P.divisionWinnersTopSeeds) { var won = {}, top = []; order.forEach(function (t) { var d = div[t]; if (d && !won[d]) { won[d] = 1; top.push(t); } }); seeds = top.concat(order.filter(function (t) { return top.indexOf(t) < 0; })); }
     out.tot = tot; out.order = order; out.seeds = seeds.slice(0, P.teams || 8);

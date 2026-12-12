@@ -182,7 +182,8 @@
       if (f === 'div') {
         var dOpts = []; for (var di = 1; di <= dMax; di++) dOpts.push(di);
         h += seg('Games vs each division rival', dOpts.map(function (x) { return [x + '×', go({ d: x }), x === d]; }));
-        h += seg('Rivalry finish', [['Off', go({ late: null }), !late], ['Last ' + cyc + ' weeks all division', go({ late: 1 }), late]]);
+        // with odd divisions (7 + 7) each division week has one cross game: the two teams sitting out play each other
+        h += seg('Rivalry finish', [['Off', go({ late: null }), !late], ['Last ' + cyc + ' weeks are division rounds <span class="faint">(' + (k0 % 2 ? (k0 - 1) + ' division games each, plus one cross game for the teams sitting out' : 'all division') + ')</span>', go({ late: 1 }), late]]);
       }
       h += seg('Strength of schedule', [['Luck of the draw', go({ fair: null }), !fair], ['Balanced <span class="faint">(fairest of 300 draws)</span>', go({ fair: 1 }), fair]]);
       h += '<div class="controls" style="margin-top:10px"><a class="btn" href="' + go({ s: (seed * 7919 + 13) % 99991 + 1 }) + '">🎲 Draw again</a> <button class="btn primary" type="button" id="sch-save">Save as ' + esc(nextYear) + '\'s schedule</button> <button class="btn ghost" type="button" id="sch-csv">Download CSV</button></div>';

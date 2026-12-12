@@ -202,8 +202,8 @@
           'Drafted players sign MNR contracts.'
         ]],
         ['trades', '🔁 Trades', [
-          'Trades can include players, draft picks and cap space, between two or more teams. Every team must be cap-legal for the current season after the trade.',
-          'No team can end a trade over the active-roster limit (' + set.rosterMax + '), or further over the cap or the limit than it already was. Players coming in go to the bench (prospects on MNR deals to the minors, players listed on injured reserve to IR).' + app,
+          'Trades can include players, draft picks and cap space, between two or more teams. After the trade every team must be under the current season\'s cap, or at least no further over it than it was before (a team already over can still make a trade that brings it closer).',
+          'No team can end a trade over the active-roster limit (' + set.rosterMax + '), or further over it than it already was. Players coming in go to the bench (prospects on MNR deals to the minors, players listed on injured reserve to IR).' + app,
           'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'league' ? 'the league can vote' : 'none, trades go through') + ' within ' + set.reviewHours + ' hours.' + app,
           'No trades from the deadline (' + dtt(R.tradeDeadline) + ') to the end of the season.'
         ]]

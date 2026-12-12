@@ -83,7 +83,7 @@
     var bad = [];
     var chk = function (k, from) {
       if (k.indexOf('p:') === 0) { var p = DP.E.byId[k.slice(2)]; if (!p || FX.owner(p) !== from) bad.push((p ? p.n : 'a player') + ' is no longer on ' + U.teamName(from)); }
-      else { var pk = DP.E.pickByKey(k.slice(2)); if (!pk || FX.pickOwner(pk) !== from) bad.push((pk ? DP.E.pickLabel(pk) : 'a pick') + ' no longer belongs to ' + U.teamName(from)); }
+      else { var pk = DP.E.pickByKey(k.slice(2)); if (!pk || FX.pickOwner(pk) !== from) bad.push((pk ? DP.E.pickLabel(pk) : 'a pick') + ' no longer belongs to ' + U.teamName(from)); else if (FX.pickUsed(pk)) bad.push(DP.E.pickLabel(pk) + ' was already used in the draft'); }
     };
     tr.give.forEach(function (k) { chk(k, tr.from); }); tr.get.forEach(function (k) { chk(k, tr.to); });
     return bad.join('; ');
@@ -114,7 +114,7 @@
     s.pk = s.pk || {};
     var mv = function (k, to) {
       if (k.indexOf('p:') === 0) { var id = k.slice(2), p = DP.E.byId[id]; s.own[id] = to; s.slot[id] = landing(p, to); delete s.block[id]; }
-      else s.pk[k.slice(2)] = to;
+      else { var pk = DP.E.pickByKey(k.slice(2)); if (pk) FX.setPickOwner(pk, to); else s.pk[k.slice(2)] = to; }
     };
     tr.give.forEach(function (k) { mv(k, tr.to); }); tr.get.forEach(function (k) { mv(k, tr.from); });
     // the computer-run teams reset their lineup around the new players (a 2-for-1 would otherwise leave a fourth

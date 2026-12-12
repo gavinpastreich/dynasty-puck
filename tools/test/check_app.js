@@ -633,6 +633,85 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   ok(au2.over0 === 0 && au2.over1 > 0, 'audit: lineupOver finds a roster with more goalies than slots and bench (' + au2.over0 + ' -> ' + au2.over1 + ')');
   ok(au2.fitDecline === 'none' || (au2.fitDecline.a === 'decline' && /fit everyone/.test(au2.fitDecline.why)), 'audit: an AI team declines a trade it can\'t fit into a lineup (' + JSON.stringify(au2.fitDecline).slice(0, 140) + ')');
   ok(au2.undoBlk === '' && au2.blk === '{"d":"2026-12-01T00:00:00.000Z"}', 'audit: undoing a release puts the trading-block entry back exactly (' + au2.blk + ')');
+  // ---- third rules audit (2026-12-12): commissioner tools, the season playout, the rules lab
+  const au3 = await run(() => {
+    const FX = DP.FX, E = DP.E, o = {};
+    FX.reset(); let s = FX.st();
+    // a commissioner pick move while the draft room is open reaches the room; a pick already used can't move
+    const p27 = (DP.league.picks || []).filter((x) => x.year === 2027 && x.round === 1).sort((a, b) => (a.orig < b.orig ? -1 : 1));
+    s.dr = { at: Date.now(), order: p27.map((pk, i) => ({ i: i, r: 1, orig: pk.orig, owner: FX.pickOwner(pk) })), i: 1, picks: [{ key: 'x' }], run: 1, q: [] }; FX.save(); s = FX.st();
+    const used = p27[0], next = p27[1], from = FX.pickOwner(next), to = E.teams.find((t) => t !== from && t !== FX.pickOwner(used));
+    o.usedMove = FX.cmPick(used, to, 'test');
+    o.usedOwned = FX.picksOf(FX.pickOwner(used)).some((pk) => pk === used);
+    o.usedTrade = FX.tradeBlock({ from: FX.pickOwner(used), to: to, give: ['k:' + E.pickKey(used)], get: [] });
+    o.move = FX.cmPick(next, to, 'test'); s = FX.st();
+    o.room = [s.dr.order[1].owner, FX.pickOwner(next), to];
+    const e = s.log.filter((x) => x.cm && x.cm.type === 'pick')[0];
+    o.undo = FX.cmUndo(e.cm.cid); s = FX.st();
+    o.roomBack = [s.dr.order[1].owner, from];
+    delete s.dr; FX.save();
+    // a commissioner release goes through waivers (his team can't take him straight back) unless unticked
+    FX.reset(); s = FX.st();
+    const st = FX.roster('ROO').filter((p) => FX.slot(p) === 'F').sort((a, b) => FX.sal(b) - FX.sal(a)), rel = st[0], rel2 = st[1];
+    o.rel = FX.cmEdit(rel, { team: null, dead: false, why: 'test' });
+    o.relWv = FX.onWaivers(rel); o.relBack = FX.canAdd('ROO', rel) || 'allowed';
+    o.rel2 = FX.cmEdit(rel2, { team: null, dead: false, waivers: false, why: 'test' });
+    o.rel2Wv = FX.onWaivers(rel2);
+    o.put = FX.cmEdit(rel, { team: 'SPG', slot: 'BN', k: { ct: 'FA', cy: [1] }, why: 'test' }); s = FX.st();
+    o.putWv = !!(s.wv || {})[rel.id];
+    // a commissioner move takes the player off his old team's trading block
+    const bp = FX.roster('CGN').filter((p) => FX.slot(p) === 'BN')[0] || FX.roster('CGN')[0];
+    s.block[bp.id] = { d: new Date().toISOString() }; FX.save();
+    o.mv = FX.cmEdit(bp, { team: 'BULLIES', slot: 'BN', k: FX.k(bp), why: 'test' });
+    o.mvBlock = !!FX.st().block[bp.id];
+    // the season playout breaks ties in category win % by more category wins (as the standings page and the lab)
+    let tiesOk = 0, ties = 0;
+    for (let k = 1; k <= 60; k++) {
+      const S = FX.playSeason(k * 7 + 3);
+      for (let i = 1; i < S.order.length; i++) { const x = S.tot[S.order[i - 1]], y = S.tot[S.order[i]]; if (Math.abs(x.pct - y.pct) < 1e-12) { ties++; if (x.W >= y.W) tiesOk++; } }
+    }
+    o.ties = [ties, tiesOk];
+    FX.reset();
+    return o;
+  });
+  ok(/already used/.test(au3.usedMove) && !au3.usedOwned && /already used/.test(au3.usedTrade || ''), 'audit 3: a pick used in the draft room can\'t be moved or traded (' + au3.usedMove + ' | ' + (au3.usedTrade || 'allowed').slice(0, 60) + ')');
+  ok(au3.move === '' && au3.room[0] === au3.room[2] && au3.room[1] === au3.room[2], 'audit 3: a commissioner pick move reaches the open draft room (' + au3.room.join(' ') + ')');
+  ok(au3.undo === '' && au3.roomBack[0] === au3.roomBack[1], 'audit 3: undoing it puts the room back (' + au3.roomBack.join(' ') + ')');
+  ok(au3.rel === '' && au3.relWv && /claim him back|waivers/.test(au3.relBack), 'audit 3: a commissioner release puts the player on waivers; his team can\'t re-sign him outright (' + au3.relBack.slice(0, 80) + ')');
+  ok(au3.rel2 === '' && !au3.rel2Wv, 'audit 3: with waivers unticked he goes straight to free agency');
+  ok(au3.put === '' && !au3.putWv, 'audit 3: putting him on a team takes him off waivers');
+  ok(au3.mv === '' && !au3.mvBlock, 'audit 3: a commissioner move takes the player off the trading block');
+  ok(au3.ties[0] > 0 && au3.ties[0] === au3.ties[1], 'audit 3: playout ties in win % go to more category wins (' + au3.ties[1] + ' of ' + au3.ties[0] + ' ties)');
+  { // undoing a release after the spot was filled: the page says the team is now over its limits
+    await run(() => DP.FX.reset());
+    const id = await run(() => DP.FX.inSlot('ROO', 'F').filter((p) => DP.FX.sal(p) > 5)[0].id);
+    await page.goto(URL.replace(/#\/app$/, '#/app-cmtools?p=' + id)); await page.waitForTimeout(900);
+    await page.selectOption('#cmt-team', ''); await page.fill('#cmt-why', 'test: release'); await page.click('#cmt-save'); await page.waitForTimeout(600);
+    await run((xid) => { const E = DP.E, FX = DP.FX; const fa = E.P.filter((p) => !FX.owner(p) && !p.G && !p.D && p.r && !FX.onWaivers(p) && p.ct !== 'MNR' && p.id !== xid)[0]; return FX.add('ROO', fa); }, id);
+    await page.goto(URL); await page.waitForTimeout(200);
+    await page.goto(URL.replace(/#\/app$/, '#/app-cmtools')); await page.waitForTimeout(900);
+    await page.click('[data-undo]'); await page.waitForTimeout(600);
+    const st = await page.$eval('.callout[role=status]', (e) => e.innerText).catch(() => 'no status');
+    const over = await run(() => DP.FX.issues('ROO').filter((x) => x.lvl === 'bad').length);
+    ok(over === 0 || /out of line/.test(st), 'audit 3: an undo that leaves a team over its limits says so (' + st.slice(0, 120) + ')');
+    await run(() => DP.FX.reset());
+  }
+  { // the live week: both teams short of the goalie minimum with nothing left to play lose all four goalie categories
+    const lw = await run(() => {
+      const E = DP.E, FX = DP.FX, sc = DP.league.score; if (!sc || !sc.teams || !sc.week || !DP.liveOdds) return { skip: 1 };
+      const g = DP.meta.h2h.filter((m) => m[0] === sc.week && sc.teams[m[1]] && sc.teams[m[2]])[0]; if (!g) return { skip: 1 };
+      const save = JSON.stringify({ live: sc.live, final: sc.final, ga: sc.teams[g[1]].tot.GGP, gb: sc.teams[g[2]].tot.GGP });
+      const left = {}; Object.keys(DP.nhl.sched).forEach((k) => { left[k] = 0; });
+      sc.final = false; sc.live = Object.assign({}, sc.live, { date: E.weeks[sc.week - 1].end, left: left });
+      sc.teams[g[1]].tot.GGP = 1; sc.teams[g[2]].tot.GGP = 1; DP.liveOddsCache = {};
+      const gi = E.CATS.map((c, i) => (c.grp === 'G' ? i : -1)).filter((i) => i >= 0), out = [];
+      for (let k = 1; k <= 5; k++) { const m = FX.playSeason(k * 13).weeks[sc.week - 1].filter((x) => x.a === g[1])[0]; out.push(gi.map((i) => m.res.r[i]).join(',')); }
+      const sv = JSON.parse(save); sc.live = sv.live; sc.final = sv.final; sc.teams[g[1]].tot.GGP = sv.ga; sc.teams[g[2]].tot.GGP = sv.gb; DP.liveOddsCache = {};
+      return { out: out };
+    });
+    ok(lw.skip || lw.out.every((x) => x === '-2,-2,-2,-2'), 'audit 3: a live week where both teams miss the goalie minimum is a loss for both in the playout (' + (lw.out || []).join(' | ') + ')');
+  }
+
   // the season playout uses a finished week's real result, not a fresh draw
   const fin = await run(() => {
     const E = DP.E, FX = DP.FX, sc = DP.league.score;

@@ -301,7 +301,21 @@
 
   // ------------------------------------------------------------------ pick ownership in the sandbox
   FX.pickOwner = function (pk) { var o = (FX.st().pk || {})[DP.E.pickKey(pk)]; return o || pk.owner; };
-  FX.picksOf = function (t) { return (DP.league.picks || []).filter(function (pk) { return pk.year >= 2027 && FX.pickOwner(pk) === t; }); };
+  // a 2027 pick already made in the sandbox draft room (s.dr): it's spent, so it can't be traded or moved
+  FX.pickUsed = function (pk) {
+    var d = FX.st().dr; if (!d || !pk || pk.year !== 2027) return false;
+    var o = d.order.filter(function (x) { return x.r === pk.round && x.orig === pk.orig; })[0];
+    return !!o && o.i < d.i;
+  };
+  // move a pick (to = undefined: back to its real owner), keeping an open draft room's order in step
+  FX.setPickOwner = function (pk, to) {
+    var s = FX.st(), key = DP.E.pickKey(pk); s.pk = s.pk || {};
+    pk = DP.E.pickByKey(key) || pk;   // the league's own pick (it carries the real owner)
+    if (to === undefined) delete s.pk[key]; else s.pk[key] = to;
+    var d = s.dr;
+    if (d && pk.year === 2027) d.order.forEach(function (o) { if (o.r === pk.round && o.orig === pk.orig && o.i >= d.i) o.owner = FX.pickOwner(pk); });
+  };
+  FX.picksOf = function (t) { return (DP.league.picks || []).filter(function (pk) { return pk.year >= 2027 && FX.pickOwner(pk) === t && !FX.pickUsed(pk); }); };
 
   // ------------------------------------------------------------------ the week
   FX.week = function () {

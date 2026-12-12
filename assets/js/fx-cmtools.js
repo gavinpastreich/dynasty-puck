@@ -60,7 +60,7 @@
     if (c.type === 'p') return same(pState(c.id), c.after) && (!c.dead || deadFind(c.dead.t, c.dead.id) >= 0);
     if (c.type === 'pen') return deadFind(c.t, c.cid) >= 0;
     if (c.type === 'waive') return true;
-    if (c.type === 'pick') return same((s.pk || {})[c.key], c.after);
+    if (c.type === 'pick') return same((s.pk || {})[c.key], c.after) && !(c.pk && FX.pickUsed(c.pk));
     return false;
   }
   function undo(e) {
@@ -69,7 +69,7 @@
     if (c.type === 'p') { pRestore(c.id, c.before); if (c.dead) deadDrop(c.dead.t, c.dead.id); }
     if (c.type === 'pen') deadDrop(c.t, c.cid);
     if (c.type === 'waive') { var L = s.dead[c.t] = s.dead[c.t] || []; L.splice(Math.min(c.at, L.length), 0, clone(c.entry)); }
-    if (c.type === 'pick') { s.pk = s.pk || {}; if (c.before === undefined) delete s.pk[c.key]; else s.pk[c.key] = c.before; }
+    if (c.type === 'pick') { s.pk = s.pk || {}; if (c.pk) FX.setPickOwner(c.pk, c.before); else if (c.before === undefined) delete s.pk[c.key]; else s.pk[c.key] = c.before; }
     c.undone = nowIso();
     var teams = Array.isArray(e.team) ? e.team : [e.team];
     FX.log('commish', teams.length > 1 ? teams : teams[0] || '', 'Commissioner undid: ' + e.t.replace(/^Commissioner: /, '').replace(/\. Reason: .*$/, ''), c.id ? { id: c.id } : {});
@@ -98,6 +98,8 @@
     }
     if (newT) {
       s.own[p.id] = newT; s.slot[p.id] = o.slot || 'BN';
+      if (s.wv) delete s.wv[p.id];   // off waivers once he's on a team
+      if (oldT !== newT && s.block) delete s.block[p.id];   // his new team didn't put him on the block
       var kNew = { ct: o.k.ct, cy: o.k.cy.slice() };
       if (!same(kNew, oldK)) s.k[p.id] = kNew;
       if (oldT !== newT) parts.push(oldT ? 'moved ' + p.n + ' from ' + U.teamName(oldT) + ' to ' + U.teamName(newT) : 'put ' + p.n + ' on ' + U.teamName(newT));
@@ -106,7 +108,12 @@
       else if (oldT !== newT) parts.push('on his ' + kStr(oldK));
     } else if (oldT) {
       s.own[p.id] = null; delete s.slot[p.id]; delete s.k[p.id]; if (s.block) delete s.block[p.id];
-      parts.push('released ' + p.n + ' from ' + U.teamName(oldT) + (dead ? ' (dead cap ' + U.m(dead.amt0, 2) + ' this season)' : o.dead === false && E.deadCapCounts({ ct: oldK.ct }) ? ' (dead cap waived)' : ''));
+      // a release is a drop: waivers as in FX.drop, unless the commissioner unticks it
+      var wvH = o.waivers !== false ? s.set.waiverHours : 0;
+      if (wvH > 0) (s.wv = s.wv || {})[p.id] = { until: new Date(Date.now() + wvH * 3600e3).toISOString(), from: oldT };
+      else if (s.wv) delete s.wv[p.id];
+      parts.push('released ' + p.n + ' from ' + U.teamName(oldT) + (dead ? ' (dead cap ' + U.m(dead.amt0, 2) + ' this season)' : o.dead === false && E.deadCapCounts({ ct: oldK.ct }) ? ' (dead cap waived)' : '') +
+        (wvH > 0 ? ', on waivers for ' + wvH + ' hours' : ', straight to free agency (no waivers)'));
     }
     if (!parts.length) return 'Nothing changed';
     var after = pState(p.id);
@@ -132,8 +139,9 @@
     var E = DP.E, s = FX.st(); s.pk = s.pk || {};
     var key = E.pickKey(pk), from = FX.pickOwner(pk), before = s.pk[key];
     if (from === to) return 'He already owns it';
-    s.pk[key] = to;
-    record([from, to], 'moved the ' + pk.year + ' round ' + pk.round + ' pick (' + U.teamName(pk.orig) + '\'s) from ' + U.teamName(from) + ' to ' + U.teamName(to), why, { type: 'pick', key: key, before: before, after: to });
+    if (FX.pickUsed(pk)) return 'That pick was already used in the draft';
+    FX.setPickOwner(pk, to);
+    record([from, to], 'moved the ' + pk.year + ' round ' + pk.round + ' pick (' + U.teamName(pk.orig) + '\'s) from ' + U.teamName(from) + ' to ' + U.teamName(to), why, { type: 'pick', key: key, before: before, after: to, pk: { year: pk.year, round: pk.round, orig: pk.orig } });
     return '';
   };
 
@@ -176,7 +184,8 @@
           (p.gm ? '<button class="btn sm ghost" type="button" data-pre="real">Real league\'s contract</button>' : '') +
           '<span class="fxcm-bid"><label class="small" for="cmt-bid">Auction win $M</label><input id="cmt-bid" type="number" inputmode="decimal" step="0.1" min="1" max="40" value="' + (isNum(k.cy[0]) && k.cy[0] >= 1 ? k.cy[0] : '') + '"> <label class="small" for="cmt-bs">from</label>' + sel('cmt-bs', '0', E.YEARS.slice(0, 3).map(function (y, i) { return [i, y]; })) + ' <button class="btn sm" type="button" data-pre="bid">Term from the bands</button></span></div>';
         var counts = o && E.deadCapCounts({ ct: k.ct });
-        h += (o ? '<label class="small fxcm-dead"><input type="checkbox" id="cmt-dead"' + (counts ? ' checked' : '') + '> If he\'s released: charge dead cap (' + Math.round(R.deadCapPct * 100) + '% of every remaining year, the rule for ' + (R.deadCapContracts || []).join('/') + ' contracts' + (counts ? ': ' + U.m(FX.deadOf(p)[0] || 0, 2) + ' this season' : '; his ' + esc(k.ct) + ' contract has none') + ')</label>' : '') +
+        h += (o && s.set.waiverHours > 0 ? '<label class="small fxcm-dead"><input type="checkbox" id="cmt-wv" checked> If he\'s released: put him on waivers for ' + s.set.waiverHours + ' hours like any drop (' + esc(U.teamName(o)) + ' can\'t claim him back)</label>' : '') +
+          (o ? '<label class="small fxcm-dead"><input type="checkbox" id="cmt-dead"' + (counts ? ' checked' : '') + '> If he\'s released: charge dead cap (' + Math.round(R.deadCapPct * 100) + '% of every remaining year, the rule for ' + (R.deadCapContracts || []).join('/') + ' contracts' + (counts ? ': ' + U.m(FX.deadOf(p)[0] || 0, 2) + ' this season' : '; his ' + esc(k.ct) + ' contract has none') + ')</label>' : '') +
           f('cmt-why', 'Reason (shown to the league)', '<input id="cmt-why" type="text" maxlength="160" placeholder="e.g. Fantrax sync error, trade approved by vote, ELC signed" style="width:100%">') +
           '<button class="btn primary" type="button" id="cmt-save">Save the change</button> <a class="btn ghost" href="#/app-cmtools">Clear</a>';
       }
@@ -225,11 +234,12 @@
         res.innerHTML = hits.length ? hits.map(function (x) { var ow = FX.owner(x); return '<li><a href="' + U.hash('app-cmtools', null, { p: x.id }) + '">' + ui.pos(x) + ' <b>' + esc(x.n) + '</b> <span class="faint">' + esc(x.t || '') + '</span></a> <span class="small">' + (ow ? esc(U.teamAbbr(ow)) + ' · ' + esc(kStr(FX.k(x))) : 'FA') + '</span></li>'; }).join('') : '<li class="small faint">No player by that name.</li>';
       };
       qi.addEventListener('input', search);
-      var done = function (msg, teams) {
+      var done = function (msg, teams, lead) {
         if (msg) { U.toast(msg); return false; }
         var iss = [];
-        (teams || []).forEach(function (t) { if (t) FX.issues(t).filter(function (x) { return x.lvl === 'bad'; }).forEach(function (x) { iss.push('<b>' + esc(U.teamAbbr(t)) + '</b>: ' + x.t); }); });
-        FX._cmMsg = { bad: iss.length, html: 'Saved and posted for the league.' + (iss.length ? ' Now out of line (the commissioner can fix it, or the team gets the notice): ' + iss.join('; ') : '') };
+        FX._idx = null;   // the roster index is rebuilt on save; the check below needs the new rosters
+        (teams || []).forEach(function (t, i) { if (t && teams.indexOf(t) === i) FX.issues(t).filter(function (x) { return x.lvl === 'bad'; }).forEach(function (x) { iss.push('<b>' + esc(U.teamAbbr(t)) + '</b>: ' + x.t); }); });
+        FX._cmMsg = { bad: iss.length, html: (lead || 'Saved and posted for the league.') + (iss.length ? ' Now out of line (the commissioner can fix it, or the team gets the notice): ' + iss.join('; ') : '') };
         return true;
       };
       var why = function (id) { var v = U.qs('#' + id, el).value.trim(); if (v.length < 3) { U.toast('Give a reason: the league sees it with the change'); U.qs('#' + id, el).focus(); return null; } return v; };
@@ -276,9 +286,9 @@
           E.YEARS.forEach(function (_, i) { var v = U.qs('#cmt-y' + i, el).value; cy[i] = v === '' ? null : Math.max(0, +v); if (cy[i] !== null) { if (last >= 0 && last < i - 1) gap = true; last = i; } });
           if (gap) { U.toast('Salaries have to be in back-to-back seasons'); return; }
           var aft = U.qs('#cmt-after', el).value; if (aft && last + 1 < 7) cy[last + 1] = aft;
-          var dc = U.qs('#cmt-dead', el);
+          var dc = U.qs('#cmt-dead', el), wvc = U.qs('#cmt-wv', el);
           var t = tSel.value, prev = FX.owner(p);
-          var msg = FX.cmEdit(p, { team: t, slot: sSel.value, k: { ct: U.qs('#cmt-ct', el).value, cy: cy }, dead: dc ? dc.checked : false, why: r });
+          var msg = FX.cmEdit(p, { team: t, slot: sSel.value, k: { ct: U.qs('#cmt-ct', el).value, cy: cy }, dead: dc ? dc.checked : false, waivers: wvc ? wvc.checked : true, why: r });
           if (done(msg, [prev, t])) DP.render();
         });
       }
@@ -307,7 +317,12 @@
         if (done(pk ? FX.cmPick(pk, to, r) : 'Not found', [from, to])) DP.render();
       });
       U.qsa('[data-undo]', el).forEach(function (b) {
-        b.addEventListener('click', function () { var m = FX.cmUndo(b.getAttribute('data-undo')); if (m) U.toast(m); else { U.toast('Undone and posted for the league'); DP.render(); } });
+        b.addEventListener('click', function () {
+          var c = b.getAttribute('data-undo'), e = s.log.filter(function (x) { return x.cm && x.cm.cid === c; })[0];
+          var tms = e ? (Array.isArray(e.team) ? e.team : [e.team]) : [];
+          // an undo puts things back without the checks a new change gets, so say if a team ends up over a limit
+          if (done(FX.cmUndo(c), tms, 'Undone and posted for the league.')) { U.toast('Undone and posted for the league'); DP.render(); }
+        });
       });
     }
   };
