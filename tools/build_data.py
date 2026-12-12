@@ -823,17 +823,26 @@ def availability(players, sched, season_start, weeks, today):
 def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
     """2026-27 NHL stats so far -> p['ytd'] (Fantrax category order) and a rest-of-season projection that replaces
     p['p26'] (the preseason projection is kept in p['pre']). Nothing changes before the first game."""
-    reps = {rep: {r["playerId"]: r for r in API.stats_report("skater", rep, ROS_SEASON)} for rep in ("summary", "realtime", "summaryshooting", "timeonice")}
-    if not reps["summary"]:
+    today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
+    if ROS_SEASON == SEASON_ID:
+        # Through yesterday, from the NHL's per-game totals: the same reports and end date as recent_form(), so the
+        # season line always holds the 14-day one. The NHL's season report can trail them by a game for hours after a
+        # late game (2026-12-12: 42 skaters a game behind at 06:40 UTC; equal games -> every stat equal).
+        end = (today - dt.timedelta(days=1)).isoformat()
+        sk, gk = (({}, {}) if end < season_start.isoformat() else
+                  SB.range_stats(f"{ROS_SEASON // 10000}-09-01", end, max_age_days=0.5))
+    else:   # test mode with an old season: its season reports
+        reps = {rep: {r["playerId"]: r for r in API.stats_report("skater", rep, ROS_SEASON)} for rep in SB.SK_REPORTS}
+        sk = skater_rows(reps["summary"], reps["realtime"], reps["summaryshooting"], reps["timeonice"])
+        gk = goalie_rows(API.stats_report("goalie", "summary", ROS_SEASON))
+    if not any(h["gp"] for h in sk.values()):
         log("Season to date: no games yet, projections are preseason")
         return 0
-    sk = skater_rows(reps["summary"], reps["realtime"], reps["summaryshooting"], reps["timeonice"])
-    gk = goalie_rows(API.stats_report("goalie", "summary", ROS_SEASON))
-    today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
     tday = (today - season_start).days
     played = {t: sum(1 for r in rows if r[0] < tday) for t, rows in sched.items()}
-    # an evening build can already have tonight's game in the stats while the date still counts it as to play: a
-    # team has played at least as many games as its busiest skater (one team this season; traded players skipped)
+    # stats with tonight's game in them while the date still counts it as to play (old season reports only: the
+    # date-range totals carry no team and end yesterday): a team has played at least as many games as its busiest
+    # skater (one team this season; traded players skipped)
     for h in sk.values():
         t = h.get("team") or ""
         if t and "," not in t and t in played:

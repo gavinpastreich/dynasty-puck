@@ -858,7 +858,7 @@ empty is not stored. Published as `data/gl/<NHL team>.js` (each player under his
 loads one file of about 30 KB), with Cor per game from the published Cor model (shot attempts, PP and PK time). Shown
 as the Game log card on player pages: newest first, the fantasy week of each game, the last 10 or the whole season.
 The browser can't read the NHL API itself (no CORS header), hence the nightly files. Test:
-`python tools/test/check_gamelog.py` (each player's games add up to his season line from the NHL's season report,
+`python tools/test/check_gamelog.py` (each player's games add up to his season line, the NHL's season-to-date totals,
 97%+ exactly; teams that played after the last stored day are left out).
 
 Streaks (same night, same script): `streaks()` writes `data/streaks.js` (about 30 KB, loaded on demand) from the same
@@ -1019,3 +1019,16 @@ logs) on this season's game logs, Dec 11:
   1.106 locked lineups, 1.094 -> 1.101 optimizer's). Too small and too mixed to carry: the engine keeps share x games,
   and the Goalie planner keeps the back-to-back note. (It was in the engine for about an hour on 2026-12-12; the radar,
   Market Movers and the season sim were re-scored back.)
+
+## Season totals: through yesterday, from the NHL's per-game data (2026-12-12)
+- `p.ytd` (and the rest-of-season projection built on it) came from the NHL's season report. That report can trail the
+  NHL's per-game data by a game for hours after a late game: the 06:31 UTC refresh on 2026-12-12 had Kevin Fiala at
+  12 games and 3 blocks for the season while the 14-day line (`p.l14`, per-game data) already had the Dec 11 game, so
+  the 14-day blocks (4) beat the season's and check_season failed. At 06:40 UTC, 42 skaters and 8 goalies were still
+  a game behind in the season report; every player with the same games played in both had every stat equal.
+- `season_to_date()` now reads the same date-range reports as `recent_form()` (`SB.range_stats` from Sept 1 through
+  yesterday), so the season line always contains the 14-day one and the two always end on the same day. The date-range
+  totals carry no team, so the old "evening build already has tonight's game" bump to games played now applies only to
+  the old-season test mode; it isn't needed otherwise because the totals end yesterday, the same day `played` counts to.
+- qc_sources.js already compares p.ytd with the NHL game logs through the build day or the day before, and
+  check_gamelog.py's per-day sums matched the new totals exactly (5497/5497).
