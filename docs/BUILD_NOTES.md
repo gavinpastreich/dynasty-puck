@@ -1139,6 +1139,45 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   this and the prospect model); radar, Market Movers and the season sim re-scored. check_trade.js recomputes every
   later season (mutations: subtracting theta x R x ratio, theta on goalies: both fail).
 
+## Prospect scoring evidence, backtested on real drafts (2026-12-12)
+- `tools/research/nhle_backtest.py` (step 1): the 2,288 skaters of the 2005-2016 drafts with NHL.com player pages
+  (api-web landing, seasonTotals, cached as landing_hist_<id>), joined to draft_slot.py's outcomes; writes
+  tools/research/nhle_backtest.json.gz (not committed). `node tools/research/nhle_backtest.js` (step 2) runs the real
+  E.prospect on each pick as of the end of season k after the draft (k = 1, 2; DP.meta.seasonId set to that season,
+  only the lines he had then; age on Jan 1 of that season) and scores it: log error of the regulars' peak pts/82,
+  expected peak WAR per pick (busts 0) as squared error and totals, decile calibration. Modes: --lg (bias by main
+  league), --odds / --odds2 (evidence vs who made it), --grid / --grid2 (scale, K, age slope), --nhl (NHL-pace growth),
+  --top, --final.
+- Old pages name NCAA conferences: CCHA, ECAC, NCHC, Big Ten had no factor (their lines were dropped). Added to
+  NHLE_ALIASES with Rus-KHL, CzRep, Fin-Jr., Germany, Russia-2 (today's pages say NCAA, so live values barely move).
+- Findings (old settings: K 48, age +0.5/yr under 22 cap 3.3, NHL lines +0.12/yr under 25, sigma narrowing with
+  evidence, odds from the slot only):
+  - Evidence helps the peak: regulars' log error rmse 0.505 on the slot alone -> 0.46 (k1) / 0.45 (k2); corr 0.53 ->
+    0.61 / 0.65. But the spread didn't shrink to 0.38 with evidence: keep s0 by slot.
+  - Expected peak WAR summed over all picks: 713 (k1) / 984 (k2) vs 1,129 real: the evidence-based peak behaves like a
+    median (regulars' mean ratio actual / predicted 1.13 at k1) and the narrowed spread cut the upside. Age slope 0.6
+    (cap 4) and K 96 bring the ratio to 1.06 / 1.02; a flat scale on all non-NHL factors fit worse than the age slope
+    (k1 and k2 needed different scales: the age term was short for 18-19-year-olds).
+  - Teenage NHLers (40+ NHL GP at the evaluation point; 45 at k1, 136 at k2): predicted 7.4 / 5.2 peak WAR vs 5.3 /
+    3.8 real, regulars' points ratio 0.90. NHL-pace growth 0.12 -> 0.08 per year under 25: ratio ~1.0, and the
+    squared error over all picks drops 5836 -> ~5430 (k1), 5841 -> ~5080 (k2).
+  - Who makes it: within slot bands, terciles of ln(evidence peak / slot prior) at k2: picks 1-10 79/95/100%, 11-32
+    37/58/76%, 33-64 16/32/58%, 65-128 7/12/35%, 129+ 4/10/21%. Logistic on logit(slot rate) + w(a + b x), w = n / (n +
+    Ko): pooled log-lik -2122.3 -> -1973 for any Ko 12-192 (flat); with Ko = NHLE_K = 96: a 1.15, b 3.25. Floor of
+    the evidence peak 3 pts (zero-point seasons gave -inf). Odds deciles after the change (pred/real, k2): 2/3 5/6 8/9
+    11/11 14/14 20/19 27/27 39/31 59/55 90/88.
+  - By main league (regulars, k1; selection-biased, not used to change factors): evidence alone under-reads USHL
+    (x1.77), NCAA conferences (x1.4-1.7), BCHL (x1.8), Swedish juniors (x1.5), QMJHL (x1.28), OHL (x1.16), WHL (x1.05),
+    over-reads Liiga (x0.81). Conditioning on making it inflates these; the league factors are left as they are.
+- Final (E.NHLE_K 96, E.NHLE_AGE {slope 0.6, cap 4, nhlSlope 0.08, nhlCap 2}, E.prosSig by slot only, E.EV_ODDS {a
+  1.15, b 3.25, floor 3}, E.evidenceOdds -> E.careerOdds(ov, cgp, goalie, base)): k1 odds log-lik -1062 -> -1017,
+  peak WAR SE 6223 -> 5433, total 988 / 1,129; k2 -1025 -> -942, 6108 -> 5083, total 1,120 / 1,129. Remaining:
+  top decile at k2 3.47 predicted vs 3.21 real; deciles 7-9 odds 4-8 points high at k2.
+- Effect (owned): 129 of 568 dynasty values move by more than 0.5. Up: prospects scoring well against their slot
+  (Zharovsky, #34, 42 pts in 59 KHL games at 18: 35% -> 82% career, 6.7 -> 13.0; Surin; Carels; Reid), most
+  defensemen prospects. Down: teenage/young NHLers whose value came from the NHL-pace growth (Demidov 25.9 -> 17.9,
+  Stenberg 27.4 -> 19.9, Buium 8.4 -> 2.7, Snuggerud 19.9 -> 12.6). E.PROSPECT_MODEL 8.
+
 ## Prospect draft-slot prior, measured on real drafts (2026-12-12)
 - `tools/research/draft_slot.py`: every pick of the 2005-2016 drafts (records.nhl.com draft list, which carries NHL
   ids; 2,551 picks) against NHL stats API season summaries 2005-06 to 2025-26 (`stats_report`, paged). Peak = points
@@ -1155,7 +1194,8 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   (53), 33-64 38 (85), 65+ 32-39 (160); D 1-10 ~41 (31), 11-32 32 (45), 33-64 28 (43), 65-128 25 (50), 129+ 23 (32).
   Old prior F 90/80/72/62/52/45/38/33, D = F x 0.6 (54 for #1, 20 for 65+). Log sd among regulars: 0.23 (#1), 0.33
   (2-3), 0.39 (4-5), 0.47-0.53 after; old sigma 0.38 for all. New E.prosSig: 0.30 / 0.40 / 0.48 with no evidence,
-  moving toward min(s0, 0.38) by the evidence weight n / (n + NHLE_K); 0.22 at 82+ NHL GP (unchanged).
+  moving toward min(s0, 0.38) by the evidence weight n / (n + NHLE_K); 0.22 at 82+ NHL GP (unchanged). (Superseded the
+  same day: the evidence backtest below found no narrowing, so the spread is s0 by slot.)
 - Games: at peak ages regulars produced 0.917 of their per-82 WAR (injuries, scratches, seasons in the minors);
   E.PROS_GP = 0.92 multiplies a skater prospect's peak WAR (goalies' base E.gPeak already counts games).
 - End-to-end check (2005-2016, expected peak WAR per pick by slot band, F and D, busts 0, picks-weighted squared

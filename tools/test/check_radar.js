@@ -35,7 +35,19 @@ ok(E.careerOdds(5, 40) > 0.93 && Math.abs(E.careerOdds(60, 40, true) - 0.86) < 0
 // draft-slot prior: falls with the slot; defensemen have their own (flatter) table; the spread narrows with evidence
 [1, 3, 5, 10, 20, 32, 64, 128, 200].reduce((a, ov) => { ['F', 'D'].forEach((s) => ok(E.slotPriorPts(ov, s) <= E.slotPriorPts(a, s), `prior falls with the slot (${s} ${a} -> ${ov})`)); return ov; }, 1);
 ok(E.slotPriorPts(1, 'D') / E.slotPriorPts(150, 'D') < E.slotPriorPts(1, 'F') / E.slotPriorPts(150, 'F'), 'defensemen prior is flatter by slot than forwards');
-ok(E.prosSig(2, 0, 0) < E.prosSig(50, 0, 0) && E.prosSig(50, 200, 0) < E.prosSig(50, 0, 0) && E.prosSig(2, 200, 0) <= E.prosSig(2, 0, 0) && E.prosSig(50, 0, 90) === 0.22, 'prospect spread: narrower for top picks, with evidence, after 82 NHL games');
+ok(E.prosSig(2, 0, 0) < E.prosSig(4, 0, 0) && E.prosSig(4, 0, 0) < E.prosSig(50, 0, 0) && E.prosSig(50, 200, 0) === E.prosSig(50, 0, 0) && E.prosSig(50, 0, 90) === 0.22, 'prospect spread: narrower for top picks and after 82 NHL games, not with junior evidence');
+// evidence-aware career odds: the slot rate with no evidence, rising with scoring, the fitted logistic in between
+{
+  const bl = (n, peak) => ({ n, peak }), L = (p) => Math.log(p / (1 - p));
+  ok(E.evidenceOdds(50, null, 38) === E.pNHL(50), 'no evidence: the slot rate');
+  let prev = 0; [1, 5, 10, 20, 30, 40, 60, 90].forEach((pk) => { const o = E.evidenceOdds(50, bl(60, pk), 38); ok(o > prev && o < 1, `career odds rise with scoring (${pk} pts)`); prev = o; });
+  const o = E.evidenceOdds(50, bl(E.NHLE_K, 38), 38);
+  ok(Math.abs(L(o) - (L(E.pNHL(50)) + 0.5 * E.EV_ODDS.a)) < 1e-9, 'evidence at the prior with half weight: logit + a / 2');
+  ok(E.evidenceOdds(50, bl(60, 0), 38) === E.evidenceOdds(50, bl(60, E.EV_ODDS.floor), 38), 'evidence peak floored');
+  ok(E.careerOdds(50, 0, false, 0.6) === 0.6 && E.careerOdds(50, 40, false, 0.6) > 0.6, 'career odds start from the evidence rate when given');
+  const x = pool.find((y) => y.pros && y.p.slot !== 'G' && y.pros.blend);
+  ok(x && Math.abs(x.pros.p - E.careerOdds(x.p.dr ? x.p.dr[2] : null, x.p.cgp, false, E.evidenceOdds(x.p.dr ? x.p.dr[2] : null, x.pros.blend, x.pros.prior))) < 1e-12, 'prospect odds = career odds from the evidence rate');
+}
 { // a skater prospect's peak = games share x E[max(0, WAR)] over his spread
   const x = pool.find((y) => y.pros && y.p.slot === 'F' && y.pros.peakPts > 0), fit = E.ptsWar.F;
   ok(x && Math.abs(x.pros.peakRaw - E.PROS_GP * E.expWarFromPts(fit, x.pros.peakPts, x.pros.sig)) < 1e-9, 'prospect peak = games share x expected WAR over the spread');

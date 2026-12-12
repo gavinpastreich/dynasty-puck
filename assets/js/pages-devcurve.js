@@ -1,6 +1,6 @@
 /* Dynasty Puck HQ - development curve for young skaters (player pages): each season's scoring translated to the NHL
    (NHLe: points per game x the league factor x 82) and the age-adjusted peak estimate the prospect model draws from it
-   (NHLe x the age factor: 1 + 0.5 per year under 22 for junior, college and European lines, 1 + 0.12 per year under 25
+   (NHLe x the age factor E.NHLE_AGE: 1 + 0.6 per year under 22 for junior, college and European lines, 1 + 0.08 per year under 25
    for NHL lines; the same factors as E.nhleBlend). A player whose age-adjusted estimate climbs from one season to the
    next is developing faster than the age curve expects: "ahead of the curve". From the NHL API career lines (p.car). */
 (function () {
@@ -48,7 +48,7 @@
       o.pace = o.np / o.gp * 82;
       var age = ageOn(p.dob, String(Math.floor(o.season / 10000)) + '-12-31'); o.age = age === null ? null : age;
       var nhl = o.nhlGp >= o.gp / 2, a = o.age === null ? 22 : o.age; o.nhl = nhl;
-      o.mult = nhl ? Math.min(2, 1 + 0.12 * Math.max(0, 25 - a)) : Math.min(3.3, 1 + 0.5 * Math.max(0, 22 - a));
+      var A = DP.E.NHLE_AGE; o.mult = nhl ? Math.min(A.nhlCap, 1 + A.nhlSlope * Math.max(0, 25 - a)) : Math.min(A.cap, 1 + A.slope * Math.max(0, 22 - a));
       o.adj = o.pace * o.mult;
     });
     rows = rows.slice(-6);

@@ -1291,6 +1291,9 @@ NHLE_ALIASES = {
     "USDP": "NTDP", "USHS-Prep": None, "HS-MN": None, "Russia": "KHL", "Russia2": "VHL", "Russia-Jr.": "MHL",
     "Deutschland": "DEL", "GER": "DEL", "DEL2": None, "Sweden": "SHL", "Sweden-2": "Allsvenskan",
     "Sweden-Jr.": "J20", "Finland": "Liiga", "Finland-2": "Mestis", "Finland-Jr.": "U20 SM-sarja",
+    # older player pages name the NCAA conference or use other codes (found by tools/research/nhle_backtest.js)
+    "CCHA": "NCAA", "ECAC": "NCAA", "NCHC": "NCAA", "Big Ten": "NCAA", "Hockey East": "NCAA", "Rus-KHL": "KHL",
+    "CzRep": "Czechia", "Fin-Jr.": "U20 SM-sarja", "Germany": "DEL", "Russia-2": "VHL",
 }
 
 
