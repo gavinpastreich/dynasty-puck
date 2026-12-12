@@ -254,6 +254,24 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(badP.length === 0, 'draft CSV: pick number, team, traded-from and player match the room (' + badP.slice(0, 2).map((r) => r.join(' ')).join(' | ') + ')');
   } catch (e) { ok(false, 'exports: ' + e.message.split('\n')[0]); }
 
+  // ---- rulebook: every section renders, the numbers come from the league file, and the search narrows the list
+  try {
+    await page.evaluate(() => { location.hash = '#/app-rules'; }); await page.waitForTimeout(1200);
+    const rb = await run(() => {
+      const t = document.querySelector('#rb-scoring') ? [...document.querySelectorAll('.rb-sec')].map((x) => x.innerText).join('\n') : '', R = DP.E.RULES;
+      const caps = (DP.meta.capByYear || []).slice(0, 3).map((v) => '$' + v.toFixed(1) + 'M');
+      return { secs: [...document.querySelectorAll('.rb-sec')].map((x) => x.id.replace('rb-', '')), cats: DP.E.CATS.filter((c) => !t.includes(c.l) || !t.includes(c.name)).map((c) => c.l), caps: caps.filter((c) => !t.includes(c)), nCaps: caps.length, grad: t.includes(R.gradSkater + ' career NHL games (skaters) or ' + R.gradGoalie) };
+    });
+    ok(rb.secs.length >= 9, 'rulebook: all sections render (' + rb.secs.join(',') + ')');
+    ok(rb.cats.length === 0, 'rulebook: every scoring category is listed (missing ' + rb.cats.join(',') + ')');
+    ok(rb.nCaps >= 2 && rb.caps.length === 0 && rb.grad, 'rulebook: cap by season and graduation lines come from the league file (missing ' + rb.caps.join(',') + (rb.grad ? '' : ' grad') + ')');
+    await page.fill('#rb-q', 'elc'); await page.waitForTimeout(300);
+    const q = await run(() => { const li = [...document.querySelectorAll('.rb-sec li')]; const vis = li.filter((x) => x.offsetParent); return { all: li.length, vis: vis.length, bad: vis.filter((x) => !/elc/i.test(x.textContent) && !/elc/i.test(x.closest('.rb-sec').querySelector('h2').textContent)).length }; });
+    ok(q.vis > 0 && q.vis < q.all && q.bad === 0, 'rulebook search: "elc" narrows ' + q.all + ' rules to ' + q.vis + ', all mentioning it (' + q.bad + ' off)');
+    await page.fill('#rb-q', 'zzzqqq'); await page.waitForTimeout(300);
+    ok(await run(() => { const n = document.querySelector('#rb-none'); return !!n && !!n.offsetParent; }), 'rulebook search: no match shows the empty note');
+  } catch (e) { ok(false, 'rulebook: ' + e.message.split('\n')[0]); }
+
   // ---- phone: the live rooms fit the screen (Dec 2026: the auction pool's screen-reader labels widened the page to 510px)
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
@@ -262,7 +280,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
   // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
   const wide = () => pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null]]) {
+  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null], ['app-rules', null]]) {
     await pp.goto(URL.replace(/#\/app$/, '#/' + route)); await pp.waitForTimeout(1800);
     if (btn) { const b = await pp.$('text=' + btn); if (b) { await b.tap(); await pp.waitForTimeout(2500); } }
     const w = await wide();

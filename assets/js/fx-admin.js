@@ -127,8 +127,100 @@
         '<li><b>The switch</b>: import the final Fantrax rosters and the contract sheet (already automated), run one offseason in parallel (auction + draft here, results checked against the sheet), then the season.</li>' +
         '<li><b>Backups</b>: a nightly export to the repository, so the league never depends on one service.</li></ol>' +
         '<p class="small"><b>Suggested path (opinion):</b> use the auction and draft rooms for real next summer while Fantrax keeps scoring the season; move scoring only once the rooms have proven themselves.</p></div></div>';
-      h += '<div class="card" style="margin-top:14px"><h2>Try it</h2><div class="fxtry">' + [['app', '🏟️', 'League home'], ['app-team', '🧢', 'Set your lineup'], ['app-players', '📋', 'Add a free agent'], ['app-trades', '🔁', 'Make a trade'], ['app-off', '📅', 'Make your offseason calls'], ['app-auction', '🔨', 'Run the auction'], ['app-draft', '🎯', 'Run the prospect draft'], ['app-commish', '🧑‍⚖️', 'Commissioner tools']].map(function (x) { return '<a class="fxtryl" href="#/' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + esc(x[2]) + '</a>'; }).join('') + '</div></div>';
+      h += '<div class="card" style="margin-top:14px"><h2>Try it</h2><div class="fxtry">' + [['app', '🏟️', 'League home'], ['app-rules', '📜', 'Read the rulebook'], ['app-team', '🧢', 'Set your lineup'], ['app-players', '📋', 'Add a free agent'], ['app-trades', '🔁', 'Make a trade'], ['app-off', '📅', 'Make your offseason calls'], ['app-auction', '🔨', 'Run the auction'], ['app-draft', '🎯', 'Run the prospect draft'], ['app-commish', '🧑‍⚖️', 'Commissioner tools']].map(function (x) { return '<a class="fxtryl" href="#/' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + esc(x[2]) + '</a>'; }).join('') + '</div></div>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
+    }
+  };
+
+  // ------------------------------------------------------------------ the rulebook: every rule from config/league.json
+  DP.pages['app-rules'] = {
+    title: 'Rulebook · app prototype',
+    render: function (el, hsh) {
+      var E = DP.E, R = E.RULES, M = DP.meta, s = FX.st(), set = s.set, PO = M.playoffs || {}, q = (hsh.q.q || '').toLowerCase();
+      var reg = E.weeks.filter(function (w) { return !w.po; }), po = E.weeks.filter(function (w) { return w.po; });
+      var dt = function (iso) { var d = new Date(iso); return isNaN(d) ? esc(iso) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+      var dtt = function (iso) { var d = new Date(iso); return isNaN(d) ? esc(iso) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET'; };
+      var src = function (t) { return t ? ' <span class="faint small">(' + esc(t) + ')</span>' : ''; };
+      var app = ' <span class="badge" title="A setting of this app the commissioner can change">app setting</span>';
+      var pct = function (x) { return Math.round(x * 100) + '%'; };
+      var band = function (b) { return U.m(b[0], 1) + (b[1] === null ? ' and up' : '–' + U.m(b[1], 2)); };
+      var bandSets = Object.keys(R.bands || {}).sort();
+      var curBands = bandSets.length ? R.bands[bandSets[bandSets.length - 1]] : null;
+      var sections = [
+        ['scoring', '🏒 Scoring', [
+          'Head to head every week in ' + E.NC + ' categories: ' + E.CATS.map(function (c) { return '<b>' + esc(c.l) + '</b> (' + esc(c.name) + ')'; }).join(', ') + '.',
+          'Each category is a win, loss or tie for the week. Season standings are total category wins, losses and ties (' + E.NC + ' a week).',
+          'GAA: lower wins. SV% and GAA are the team\'s totals for the week (all its goalies\' goals, shots and minutes).',
+          'Goalie minimum: a team with fewer than ' + R.goalieMinGP + ' goalie games played in a week loses all four goalie categories (' + (R.goalieMinCats || []).map(esc).join(', ') + ').' + src(R.goalieMinNote && R.goalieMinNote.split(':')[0]),
+          'Cor = shot attempts for minus against while he is on the ice (5 on 5), summed over his games.'
+        ]],
+        ['lineups', '🧢 Rosters and lineups', [
+          'Starters: ' + R.lineup.F + ' forwards, ' + R.lineup.D + ' defensemen, ' + R.lineup.G + ' goalies, plus ' + R.lineup.bench + ' bench spots. Players eligible at F and D can fill either.',
+          'Lineups lock once a week, at the first puck drop of the fantasy week (Monday). Whoever is in a starting slot then counts for the whole week; nobody can be swapped in or out until next week.',
+          'Active roster and bench: at most ' + set.rosterMax + ' players.' + app + ' Injured reserve and Minors slots are on top of that.',
+          'MNR (minor-league contract) players can be started like anyone else.',
+          'Free agents sign for ' + U.m(set.faSalary, 1) + ' (the league minimum).' + app + ' Waivers: ' + (set.waivers === 'reverse' ? 'reverse standings' : 'rolling priority') + ', ' + set.waiverHours + ' hours.' + app
+        ]],
+        ['calendar', '📅 Season calendar', [
+          'Regular season: ' + reg.length + ' weeks, ' + dt(reg[0].start + 'T12:00:00') + ' to ' + dt(reg[reg.length - 1].end + 'T12:00:00') + '. ' + (M.h2h || []).length + ' scheduled matchups (each team plays ' + Math.round((M.h2h || []).length * 2 / E.teams.length) + ').',
+          'Trade deadline: ' + dtt(R.tradeDeadline) + '. After it, trades wait for the offseason.',
+          'Playoffs: ' + (PO.teams || 8) + ' teams over ' + po.length + ' weeks (' + po.map(function (w) { return 'week ' + w.n + ', ' + dt(w.start + 'T12:00:00'); }).join('; ') + '). First round: ' + (PO.bracket || []).map(function (b) { return b[0] + ' v ' + b[1]; }).join(', ') + '. ' + (PO.divisionWinnersTopSeeds ? 'Division winners are seeds 1 and 2; everyone else by category win %.' : '') + src(PO.note && /commissioner [0-9-]+/.test(PO.note) ? PO.note.match(/commissioner [0-9-]+/)[0] : '')
+        ]],
+        ['cap', '💰 Salary cap', [
+          'The cap follows the NHL\'s: ' + E.YEARS.slice(0, 3).map(function (y, i) { return esc(y) + ' <b>' + U.m(E.capY(i), 1) + '</b>'; }).join(', ') + ' (later seasons held at the last figure until the NHL sets them).' + src(M.capNote ? M.capNote.split('. ')[0] : ''),
+          (R.irCapExempt ? 'Players in an injured-reserve slot don\'t count against this season\'s cap (future seasons still do). Moving one back to the active roster adds his salary back. ' : '') + (R.minorsCapExempt ? 'Only the active roster and bench count against this season\'s cap; a salaried player in a Minors slot doesn\'t.' : ''),
+          'Minimum salary: ' + U.m(R.minSalary, 1) + '.',
+          'Dead cap: dropping a ' + (R.deadCapContracts || []).join(', ') + ' contract keeps ' + pct(R.deadCapPct) + ' of its salary on the cap for every remaining year. Dropping an FA or MNR contract costs nothing.' + src('commissioner 2026-09-25/26'),
+          'Traded cap space can be sent in trades, for the current season or later ones.'
+        ]],
+        ['contracts', '📝 Contracts', [
+          '<b>BID</b>: won at the auction. The winning bid sets the length (table below).',
+          '<b>ELC1</b>: entry-level, ' + U.m(R.elcSalary, 1) + ' a year for 1 or 2 years (team\'s choice). When it ends: re-sign ' + Object.keys(R.elcMenu || {}).map(function (y) { return y + ' years at ' + U.m(R.elcMenu[y], 1); }).join(', ') + ', or one more year at ' + U.m(R.elcExt, 2) + ' (then he is a free agent), or release him.',
+          '<b>RFA1</b>: re-signed restricted free agent. A player whose contract ends before he turns ' + R.rfaAge + ' (on June 30) can be re-signed for 2-6 years at his base salary × ' + (R.rfaPrem || []).slice(1).map(function (x, i) { return (i + 2) + 'y ' + x + '×'; }).join(', ') + '; the base can\'t go down. ' + R.rfaAge + ' or older: unrestricted, back to the auction.',
+          'Contracts that trace back to an auction bid (BID, and RFA1 deals signed off them) use the formula multiplier × salary + add-on instead: ' + (R.initFormula ? (R.initFormula.mult || []).slice(1).map(function (m, i) { return (i + 2) + 'y ' + m + '× + ' + U.m(R.initFormula.base[i + 1], 0); }).join(', ') : '') + ' (the 2027 contract sheet\'s add-ons: ' + (R.ext2027 ? R.ext2027.base.slice(1).map(function (b, i) { return (i + 2) + 'y ' + U.m(b, 1); }).join(', ') : '') + ').',
+          '<b>MNR</b>: minor-league contract at $0 until he graduates (next section). <b>FA</b>: signed in season as a free agent.',
+          'Hometown discount: the team that had a player from the trade deadline to the end of the season pays ' + pct(R.htdPct) + ' less than its winning bid when it wins him back at the auction (the bid still sets the length).'
+        ]],
+        ['grad', '🎓 MNR graduation', [
+          'An MNR player graduates at <b>' + R.gradSkater + '</b> career NHL games (skaters) or <b>' + R.gradGoalie + '</b> (goalies).' + src('commissioner 2026-09-26'),
+          esc(R.gradNote || ''),
+          'One who hasn\'t graduated by the end of the regular season can stay at $0.'
+        ]],
+        ['auction', '🔨 The auction', [
+          'Every offseason, unrestricted free agents and released players go to a slow auction. Teams bid against their cap space for next season.',
+          'The winning bid sets the contract length' + (curBands ? ' (' + bandSets[bandSets.length - 1] + ' bands, ' + U.m(curBands.cap, 1) + ' cap)' : '') + ':' + (curBands ? '<div class="tbl-wrap" style="margin-top:6px"><table class="t"><thead><tr><th>Winning bid</th><th class="num">Years</th></tr></thead><tbody>' + curBands.bands.map(function (b) { return '<tr><td>' + band(b) + '</td><td class="num">' + b[2] + '</td></tr>'; }).join('') + '</tbody></table></div>' : ''),
+          'Bid step ' + U.m(set.bidStep, 2) + '.' + app
+        ]],
+        ['draft', '🎯 The prospect draft', [
+          (DP.league.rounds || set.draftRounds) + ' rounds of the minor-league (prospect) draft each offseason, in reverse order of the standings: the worst record picks first, the champion last. Picks can be traded' + ((DP.league.pickYears || []).length ? ' (' + DP.league.pickYears.join(', ') + ' picks are tracked)' : '') + '.',
+          'Drafted players sign MNR contracts.'
+        ]],
+        ['trades', '🔁 Trades', [
+          'Trades can include players, draft picks and cap space, between two or more teams. Every team must be cap-legal for the current season after the trade.',
+          'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'league' ? 'the league can vote' : 'none, trades go through') + ' within ' + set.reviewHours + ' hours.' + app,
+          'No trades from the deadline (' + dtt(R.tradeDeadline) + ') to the end of the season.'
+        ]]
+      ];
+      var h = FX.head('📜 Rulebook', 'Every rule of the league in one place, read from the league\'s settings file (config/league.json, edited by the commissioner), so it changes when the rules do. Items marked "app setting" are this app\'s own and the commissioner can change them.');
+      h += '<div class="card"><div class="controls"><label class="sr-only" for="rb-q">Search the rulebook</label><input id="rb-q" type="search" placeholder="Search: cap, ELC, goalie, deadline…" value="' + esc(q) + '" style="flex:1;min-width:0"></div>' +
+        '<nav class="fxtoc small" aria-label="Rulebook sections">' + sections.map(function (x) { return '<a href="#rb-' + x[0] + '" data-jump="' + x[0] + '">' + x[1] + '</a>'; }).join(' · ') + '</nav></div>';
+      h += sections.map(function (x) { return '<div class="card rb-sec" id="rb-' + x[0] + '" style="margin-top:14px"><h2>' + x[1] + '</h2><ul class="fxrules">' + x[2].filter(Boolean).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>'; }).join('') +
+        '<div class="card" id="rb-none" style="margin-top:14px" hidden><p class="muted">Nothing matches.</p></div>';
+      h += '<p class="small faint" style="margin-top:10px">Source: config/league.json and the commissioner\'s notes in it (dates in brackets). Methods behind every projection: <a href="#/rules">HQ How it works</a>.</p>';
+      el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
+      // search: hide the rules (and sections) that don't mention it; a section's title matching keeps all of it
+      var filter = function (v) {
+        v = (v || '').trim().toLowerCase(); var any = false;
+        U.qsa('.rb-sec', el).forEach(function (c) {
+          var head = c.querySelector('h2').textContent.toLowerCase().indexOf(v) >= 0, n = 0;
+          U.qsa('li', c).forEach(function (li) { var on = !v || head || li.textContent.toLowerCase().indexOf(v) >= 0; li.hidden = !on; n += on; });
+          c.hidden = !n; any = any || n > 0;
+        });
+        U.qs('#rb-none', el).hidden = any;
+      };
+      var inp = U.qs('#rb-q', el);
+      if (inp) { inp.addEventListener('input', function () { filter(inp.value); }); if (q) filter(q); }
+      U.qsa('[data-jump]', el).forEach(function (a) { a.addEventListener('click', function (e) { var x = U.qs('#rb-' + a.dataset.jump, el); if (x) { e.preventDefault(); x.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); });
     }
   };
 })();
