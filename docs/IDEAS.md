@@ -33,9 +33,10 @@ draft grades, graduation delay from injuries/holdouts, nightly auto-refresh work
   vets) and show "how X values your offer" before you send it.
 - ~~Rival scouting report~~ **done 2026-11-19** (Opponent Scouting). Before each week: your opponent's weakest categories, which of their players are
   on back-to-backs, and the lineup tweak that maximizes your win probability against *that* opponent.
-- **Monte Carlo "what would it take to win the title?"** Search trades and FA adds that raise title odds the most per
-  unit of dynasty value spent. (Partly there since 2026-09-26: win-now weights come from the title odds and the Team Hub
-  lists buy targets; a full search that re-simulates the season per candidate is the next step.)
+- ~~**Monte Carlo "what would it take to win the title?"**~~ **done** (Title Path, `#/path`: the 12 best free agents and
+  24 best players elsewhere, each added to the roster with every remaining week re-optimized and the season
+  re-simulated on common random numbers; title and playoff odds change, his old team's change, dynasty value). Was:
+  search trades and FA adds that raise title odds the most per unit of dynasty value spent.
 - ~~**Tank math.**~~ **Draft Race done 2026-11-21** (slot odds, pick holders, what a win costs). Extra wins cost a bad team draft position; the win-now weight ignores that today. The sim already
   gives each team's draft-slot distribution, so the value of losing could be priced for non-contenders.
 - ~~**Injury-adjusted everything.**~~ **done 2026-12-12**: return curves by listing in the season projection and the
