@@ -1118,3 +1118,10 @@ table.fxcmp td { vertical-align: top; }
 .fxoffer { margin-top: 10px; }
 .fxoffer .btn { margin-top: 4px; }
 .fxattn { border-left: 3px solid var(--warn); margin-bottom: 14px; } .fxattn ul { margin: 6px 0 10px; padding-left: 18px; }
+.fxtn-l li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 5px 0; border-bottom: 1px solid var(--line2); }
+.fxtn-l li:last-child { border-bottom: 0; }
+.fxtn-g { min-width: 120px; }
+.fxtn-s { min-width: 70px; }
+.fxtn-p { flex-basis: 100%; color: var(--muted); }
+.fxtn-on .fxtn-g b { color: var(--ink, inherit); }
+.fxtn h3 { margin: 12px 0 2px; }

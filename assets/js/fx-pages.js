@@ -61,7 +61,7 @@
       var h = FX.head('🏟️ League home', 'What a league app for Dynasty Puck could look like: matchups, standings, moves and the message board up front; lineups, trades, the auction and the prospect draft one tap away. Built on the real league\'s data.');
       h += '<div class="grid g2 fxtop"><div class="card"><h2>📺 Week ' + n + ' matchups</h2><div class="hint">' + esc(fmtRange(n)) + '. Live = categories each team leads right now; the bar is the chance to win the week (live simulation).</div><div class="fxmatches">' +
         weekGames(n).map(function (g) { return matchCard(g[1], g[2], n, me); }).join('') + '</div></div>';
-      h += '<div class="card"><h2>✅ ' + (me ? 'Your to-do list' : 'Get started') + '</h2>' + todo(me) + '</div></div>';
+      h += '<div><div class="card"><h2>✅ ' + (me ? 'Your to-do list' : 'Get started') + '</h2>' + todo(me) + '</div>' + FX.tonightHtml(me, n) + '</div></div>';
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>📊 Standings</h2><div id="fxh-st"></div><p class="small"><a href="#/app-league">Full standings, schedule and playoff picture →</a> · ' + (FX.st().season ? '🏆 In your sandbox season ' + esc(U.teamName(FX.st().season.champ)) + ' won the title: <a href="#/app-season">see it →</a>' : '<a href="#/app-season">Play out the rest of the season →</a>') + '</p></div>';
       h += '<div class="card"><h2>🧾 Latest moves</h2>' + movesList(12) + '<p class="small"><a href="#/app-trades">Trades →</a> · <a href="#/app-players">Free agents →</a></p></div></div>';
       h += '<div class="card" style="margin-top:14px" id="fxboard"><h2>💬 Message board</h2>' + board(me) + '</div>';
@@ -71,6 +71,48 @@
       wireBoard(el, me);
       U.qsa('[data-todo-opt]', el).forEach(function (b) { b.addEventListener('click', function () { var c = FX.optimize(me, wk.lock !== null ? wk.lock : wk.cur); U.toast(c ? 'Lineup optimized: ' + c + ' change' + (c > 1 ? 's' : '') : 'Your lineup was already the best one'); DP.render(); }); });
     }
+  };
+  // Tonight in the NHL: the game day in the live feed (scores and clock) and, once that day is over, today's games
+  // from the schedule, each with the starters of the two teams in the viewer's matchup who play in it
+  FX.tonightHtml = function (me, n) {
+    var E = DP.E, sc = DP.league.score, nyc = function (d) { return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
+    var today = nyc(new Date()), days = [];
+    var live = sc && sc.live && sc.live.date && sc.live.games && sc.live.games.length ? sc.live : null;
+    if (live) days.push({ d: live.date, games: live.games });
+    if (!live || live.date < today || live.games.every(function (g) { return g.st === 'final'; })) {
+      // the next day on the schedule from today (or tomorrow, once today's games in the feed are all final)
+      var d0 = E.dayIndex(today) + (live && live.date === today ? 1 : 0), byDay = {};
+      Object.keys(DP.nhl.sched).forEach(function (t) { DP.nhl.sched[t].forEach(function (r) { if (r[2] && r[0] >= d0 && r[0] <= d0 + 6) (byDay[r[0]] = byDay[r[0]] || []).push({ a: r[1], h: t, st: 'sched' }); }); });
+      var nd = Object.keys(byDay).map(Number).sort(function (a, b) { return a - b; })[0];
+      if (nd !== undefined) { var iso = new Date(E.seasonStart + nd * 864e5).toISOString().slice(0, 10); if (!live || iso !== live.date) days.push({ d: iso, games: byDay[nd] }); }
+    }
+    if (!days.length) return '';
+    var opp = null; (DP.meta.h2h || []).forEach(function (g) { if (me && g[0] === n && (g[1] === me || g[2] === me)) opp = g[1] === me ? g[2] : g[1]; });
+    var starters = function (t) {
+      if (!t) return [];
+      var ids = sc && sc.week === n && sc.teams && sc.teams[t] && sc.teams[t].active && sc.teams[t].active.length ? sc.teams[t].active : Object.keys(FX.activeIds(t));
+      return ids.map(function (id) { return E.byId[id]; }).filter(Boolean);
+    };
+    var A = starters(me), B = starters(opp);
+    var label = function (d) { return d === today ? 'Today' : d < today ? (E.dayIndex(today) - E.dayIndex(d) === 1 ? 'Last night' : '') : 'Next game day'; };
+    var date = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+    var rank = { live: 0, pre: 1, sched: 1, final: 2 };
+    var h = '<div class="card fxtn" style="margin-top:14px"><h2>🏒 Tonight in the NHL</h2>';
+    days.forEach(function (D) {
+      var gs = D.games.slice().sort(function (x, y) { return rank[x.st] - rank[y.st] || (x.start || '').localeCompare(y.start || ''); });
+      var nMine = 0;
+      var rows = gs.map(function (g) {
+        var on = function (L) { return L.filter(function (p) { return p.nt26 === g.a || p.nt26 === g.h; }); }, a = on(A), b = on(B);
+        nMine += a.length;
+        var st = g.st === 'final' ? '<span class="faint">' + esc(g.note || 'Final') + '</span>' : g.st === 'live' ? '<span class="bad">●</span> ' + esc(g.note || 'Live') : g.start ? esc(new Date(g.start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : '';
+        var sc2 = g.st === 'final' || g.st === 'live' ? [g.as, g.hs] : null;
+        var who = function (t, L) { return L.length ? '<span class="nowrap">' + U.teamBadge(t, 'sm') + ' ' + L.map(function (p) { return esc(p.n.split(' ').slice(1).join(' ') || p.n); }).join(', ') + '</span>' : ''; };
+        return '<li' + (a.length || b.length ? ' class="fxtn-on"' : '') + '><span class="fxtn-g"><b>' + esc(g.a) + '</b>' + (sc2 ? ' <b class="num">' + sc2[0] + '</b>' : '') + ' @ <b>' + esc(g.h) + '</b>' + (sc2 ? ' <b class="num">' + sc2[1] + '</b>' : '') + '</span><span class="fxtn-s small">' + st + '</span>' +
+          (a.length || b.length ? '<span class="fxtn-p small">' + [who(me, a), who(opp, b)].filter(Boolean).join(' · ') + '</span>' : '') + '</li>';
+      });
+      h += '<h3 class="small">' + esc([label(D.d), date(D.d)].filter(Boolean).join(' · ')) + ' <span class="faint">· ' + gs.length + ' game' + (gs.length > 1 ? 's' : '') + (me ? ' · ' + nMine + ' of your starters' : '') + (live && D.d === live.date && sc.asOf && D.games.some(function (g) { return g.st !== 'final'; }) ? ' · scores as of ' + esc(new Date(sc.asOf.replace(/([+-]\d\d):?(\d\d)$/, '$1:$2')).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : '') + '</span></h3><ul class="list-plain fxtn-l">' + rows.join('') + '</ul>';
+    });
+    return h + '<p class="small faint">Scores from the NHL feed the live job reads on game nights' + (me && opp ? '; names are your starters and ' + esc(U.teamName(opp)) + '\'s' : '') + '.</p></div>';
   };
   function fmtRange(n) { var w = DP.E.weeks[n - 1]; if (!w) return ''; var f = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); }; return f(w.start) + ' – ' + f(w.end) + (w.po ? ' · playoffs' : ''); }
   function todo(me) {
