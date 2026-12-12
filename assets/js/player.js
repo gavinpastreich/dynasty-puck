@@ -391,6 +391,53 @@
     s.onload = end; s.onerror = end;
     document.head.appendChild(s);
   };
+  // ---- streaks: data/streaks.js (streaks() in tools/research/game_log.py, nightly), loaded on demand
+  var stWait = null;
+  DP.loadStreaks = function (done) {
+    if (DP.streaks) return done(DP.streaks);
+    if (stWait) { stWait.push(done); return; }
+    stWait = [done];
+    var end = function () { var w = stWait || []; stWait = null; w.forEach(function (f) { f(DP.streaks || null); }); };
+    var s = document.createElement('script');
+    s.src = 'data/streaks.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
+    s.onload = end; s.onerror = end;
+    document.head.appendChild(s);
+  };
+  // Hockey-Reference's quality start: save % at or above the season's league save %, or .885+ on 20 shots or fewer
+  DP.isQS = function (S, ga, sa) { if (!sa) return false; var sv = 1 - ga / sa; return sv >= S.lgSv - 1e-9 || (sa <= S.qs[0] && sv >= S.qs[1] - 1e-9); };
+  DP.isRBS = function (S, ga, sa) { return !!sa && 1 - ga / sa < S.qs[2] - 1e-9; };
+  DP.qsDef = function (S) { return 'A quality start is a start with a save % at or above this season\'s league save % (' + U.rate(S.lgSv) + '), or ' + U.rate(S.qs[1]) + '+ when he faced ' + S.qs[0] + ' shots or fewer; a really bad start is one under ' + U.rate(S.qs[2]) + ' (Hockey-Reference\'s definitions).'; };
+  DP.lgQsPct = function (S) {
+    if (S._lgQs === undefined) { var a = 0, b = 0; Object.keys(S.gk).forEach(function (k) { a += S.gk[k][1]; b += S.gk[k][0]; }); S._lgQs = b ? a / b : null; }
+    return S._lgQs;
+  };
+  // his team now and whether he sat out its latest games (a point streak carries over games he misses, as the NHL counts it)
+  DP.streakTeam = function (p) { return p.nt || (/^[A-Z]+$/.test(p.t || '') ? p.t : ''); };
+  DP.streakIdle = function (p, S, last) { var t = DP.streakTeam(p), tl = t && S.teamLast ? S.teamLast[t] : undefined; return tl === undefined ? null : tl - last; };
+  DP.streakLine = function (p, S) {
+    var d0 = Date.parse(S.day0 + 'T12:00:00Z');
+    var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+    var bits = [], v;
+    if (p.G) {
+      v = S.gk[p.id]; if (!v || !v[0]) return '';
+      var lq = DP.lgQsPct(S);
+      bits.push('<b>' + v[1] + '</b> quality start' + (v[1] === 1 ? '' : 's') + ' in ' + v[0] + ' (' + Math.round(100 * v[1] / v[0]) + '%' + (lq ? '; league ' + Math.round(100 * lq) + '%' : '') + ')');
+      bits.push(v[2] + ' really bad start' + (v[2] === 1 ? '' : 's'));
+      if (v[4] >= 3) bits.push('last ' + v[4] + ' starts: ' + v[5] + ' QS, ' + (v[6] ? U.rate(1 - v[7] / v[6]) : '–') + ' SV%');
+      if (v[3] >= 2) bits.push('🔥 won his last ' + v[3] + ' starts');
+    } else {
+      v = S.sk[p.id]; if (!v || !v[0]) return '';
+      if (v[1] >= 2) bits.push('🔥 <b>' + v[1] + '-game point streak</b> (' + v[2] + ' G, ' + v[3] + ' A)');
+      if (v[4] >= 2) bits.push('goals in ' + v[4] + ' straight');
+      if (v[1] < 2 && v[6] >= 5) bits.push('🧊 no points in his last ' + v[6]);
+      if (v[5] >= 8 && v[5] < v[0]) bits.push('no goal in his last ' + v[5]);
+      if (v[7] >= 3 && v[7] > v[1]) bits.push('season-best point streak ' + v[7] + ' games');
+      if (!bits.length) bits.push(v[1] === 1 ? 'a point in his last game' : 'no point in his last game');
+    }
+    var idle = DP.streakIdle(p, S, v[v.length - 1]);
+    if (idle > 0) bits.push('<span class="muted">last played ' + esc(date(v[v.length - 1])) + '</span>');
+    return bits.join(' · ');
+  };
   function gameLog(p, el) {
     if (!p.nhl || !p.ytd) return;
     var team = String(p.nt || (/^[A-Z]+$/.test(p.t || '') ? p.t : '') || 'FA');   // where tools/research/game_log.py files him
@@ -398,7 +445,10 @@
     card.innerHTML = '<h2>📋 Game log</h2><p class="small muted">Loading his games…</p>';
     var after = el.querySelector('.pgrid');
     if (after) after.insertAdjacentElement('afterend', card); else el.appendChild(card);
-    DP.loadGameLog(team, function (G) {
+    var G = null, S = null, waiting = 2, both = function () { if (--waiting === 0) show(); };
+    DP.loadGameLog(team, function (g) { G = g; both(); });
+    DP.loadStreaks(function (s) { S = s; both(); });
+    function show() {
       var rows = G && G.p && G.p[p.id];
       if (!document.body.contains(card)) return;
       if (!rows || !rows.length) { card.remove(); return; }
@@ -407,14 +457,16 @@
       var opp = function (r) { return r[2] ? (r[3] ? 'vs ' : '@ ') + r[2] : '–'; };
       var toi = function (m) { return DP.mmss ? DP.mmss(m) : U.fmt(m, 1); };
       var wk = function (d) { var w = E.dayWeek ? E.dayWeek[d] : undefined; return w === undefined ? '' : w + 1; };
-      var head = p.G ? ['Date', 'Wk', 'Opp', 'GS', 'W', 'GA', 'SA', 'SV%', 'SHO', 'TOI'] : ['Date', 'Wk', 'Opp', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'TOI'];
+      var qsOn = p.G && S && S.lgSv;
+      var qsCell = function (r) { return !r[4] ? '<span class="faint" title="Relief appearance">rel</span>' : DP.isQS(S, r[6], r[7]) ? '<b class="good" title="Quality start">QS</b>' : DP.isRBS(S, r[6], r[7]) ? '<b class="bad" title="Really bad start">RBS</b>' : ''; };
+      var head = p.G ? ['Date', 'Wk', 'Opp', 'GS', 'W', 'GA', 'SA', 'SV%', 'SHO'].concat(qsOn ? ['QS'] : []).concat(['TOI']) : ['Date', 'Wk', 'Opp', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'TOI'];
       var cells = function (r) {
-        if (p.G) return [r[4], r[5] ? '<b>W</b>' : '', r[6], r[7], r[7] ? U.rate(1 - r[6] / r[7]) : '–', r[8] ? '<b>1</b>' : '', toi(r[9])];
+        if (p.G) return [r[4], r[5] ? '<b>W</b>' : '', r[6], r[7], r[7] ? U.rate(1 - r[6] / r[7]) : '–', r[8] ? '<b>1</b>' : ''].concat(qsOn ? [qsCell(r)] : []).concat([toi(r[9])]);
         return r.slice(4, 12).map(function (v) { return v ? '<b>' + v + '</b>' : '<span class="faint">0</span>'; }).concat([U.fmt(r[12], 1), toi(r[13])]);
       };
       var tot = function (L) {
         var col = function (i) { return E.sum(L.map(function (r) { return r[i]; })); };
-        if (p.G) { var ga = col(6), sa = col(7); return [col(4), col(5), ga, sa, sa ? U.rate(1 - ga / sa) : '–', col(8), toi(col(9) / L.length) + ' avg']; }
+        if (p.G) { var ga = col(6), sa = col(7); return [col(4), col(5), ga, sa, sa ? U.rate(1 - ga / sa) : '–', col(8)].concat(qsOn ? [L.filter(function (r) { return r[4] && DP.isQS(S, r[6], r[7]); }).length] : []).concat([toi(col(9) / L.length) + ' avg']); }
         return [4, 5, 6, 7, 8, 9, 10, 11].map(col).concat([U.fmt(col(12), 1), toi(col(13) / L.length) + ' avg']);
       };
       var paint = function () {
@@ -424,13 +476,15 @@
           return '<tr' + cls + '><td class="nowrap">' + esc(date(r[0])) + '</td><td class="num faint">' + w + '</td><td class="nowrap">' + esc(opp(r)) + '</td>' + cells(r).map(function (c) { return '<td class="num">' + c + '</td>'; }).join('') + '</tr>';
         }).join('');
         var foot = '<tr class="gl-tot"><td colspan="3"><b>' + (showAll ? 'Season' : 'Last ' + L.length) + '</b> <span class="faint">' + L.length + ' GP</span></td>' + tot(L).map(function (c) { return '<td class="num"><b>' + c + '</b></td>'; }).join('') + '</tr>';
-        card.innerHTML = '<h2>📋 Game log</h2><div class="hint">Every NHL game this season, newest first, in the league\'s categories (' + (p.G ? 'W = credited with the win' : 'STP = power-play + shorthanded points; Cor estimated from shot attempts and PP/PK time, the league\'s own model') + '). Wk = fantasy week; a line marks a new week. NHL stats API, updated nightly.</div>' +
+        var st = S ? DP.streakLine(p, S) : '';
+        card.innerHTML = '<h2>📋 Game log</h2><div class="hint">Every NHL game this season, newest first, in the league\'s categories. ' + (p.G ? 'W = credited with the win.' + (qsOn ? ' QS = quality start, RBS = really bad start. ' + DP.qsDef(S) : '') : 'STP = power-play + shorthanded points; Cor is estimated from shot attempts and PP/PK time with the league\'s own model.') + ' Wk = fantasy week; a line marks a new week. NHL stats API, updated nightly.</div>' +
+          (st ? '<p class="small gl-st">' + st + '</p>' : '') +
           '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Game log"><table class="t compact gl"><thead><tr>' + head.map(function (x, i) { return '<th' + (i > 2 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
           (all.length > 10 ? '<p class="small"><button class="btn sm" type="button" data-glall>' + (showAll ? 'Show the last 10' : 'Show all ' + all.length + ' games') + '</button></p>' : '');
         var b = U.qs('[data-glall]', card); if (b) b.addEventListener('click', function () { showAll = !showAll; paint(); });
       };
       paint();
-    });
+    }
   }
   function seasonLog(p, el) {
     var E = DP.E, ns = E.history().weeks.map(function (w) { return w.n; });

@@ -44,6 +44,54 @@
     return '<p class="small" style="margin-top:8px"><b>Last 14 days</b> (' + esc(span) + '): ' + line + vs + ' ' + DP.formBadge(p) + ' <a href="#/form">Hot & Cold →</a></p>';
   };
 
+  // Streaks from the nightly game logs (DP.streaks, tools/research/game_log.py): skaters' point streaks and goal
+  // droughts, goalies' quality starts. A player who hasn't played in 7+ days (hurt, sent down) is left out of the lists.
+  function streaks(box, S, k, me) {
+    var E = DP.E, d0 = Date.parse(S.day0 + 'T12:00:00Z');
+    var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+    var active = function (p, last) { var idle = DP.streakIdle(p, S, last); return idle !== null && idle <= 7; };
+    var who = function (p) { return p.gm && p.gm !== me ? ' · ' + U.teamLabel(p.gm) : !p.gm ? ' · <span class="faint">free agent</span>' : ''; };
+    var li = function (p, sub, big, unit) { return '<li><div class="fml">' + ui.pcell(p, { pos: 1 }) + '<div class="fmd"><span class="small muted">' + sub + '</span>' + who(p) + '</div></div><span class="num fmr"><b>' + big + '</b><br><span class="small muted">' + unit + '</span></span></li>'; };
+    var list = function (title, hint, L) { return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (L.length ? '<ul class="list-plain fmlist">' + L.join('') + '</ul>' : '<p class="small muted">Nobody right now.</p>') + '</div>'; };
+    var h = '<h2 style="margin:18px 0 4px">Streaks</h2><p class="small muted" style="margin:0 0 10px">From every NHL game this season (the game logs on player pages), through ' + esc(date(Math.max.apply(null, Object.keys(S.teamLast).map(function (t) { return S.teamLast[t]; })))) + '. A streak says what happened, not what comes next: most end at random. Players out 7+ days are left out.</p>';
+    if (k === 'G') {
+      var rows = E.P.filter(function (p) { var v = p.G && S.gk[p.id]; return v && v[0] >= 3; }).map(function (p) { var v = S.gk[p.id]; return { p: p, v: v, pct: v[1] / v[0] }; });
+      var lq = DP.lgQsPct(S);
+      h += '<div class="card flush"><h2>✅ Quality starts</h2><div class="hint">' + esc(DP.qsDef(S)) + (lq ? ' League rate this season: ' + Math.round(100 * lq) + '% of starts.' : '') + ' Goalies with 3+ starts.</div><div id="fm-qs" style="padding:0 12px 12px"></div></div>';
+      box.innerHTML = h;
+      ui.table(U.qs('#fm-qs', box), {
+        rows: rows, sort: 'qs', csv: 'quality-starts.csv', search: function (r) { return r.p.n + ' ' + r.p.t; },
+        rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
+        filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'owned' ? !!r.p.gm : !r.p.gm; } }],
+        cols: [
+          { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
+          { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); }, asc: true },
+          { k: 'gs', l: 'GS', cls: 'num', v: function (r) { return r.v[0]; } },
+          { k: 'qs', l: 'QS', cls: 'num', v: function (r) { return r.v[1]; } },
+          { k: 'pct', l: 'QS%', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return '<b class="' + (lq && r.pct >= lq ? 'good' : 'bad') + '">' + Math.round(100 * r.pct) + '%</b>'; } },
+          { k: 'rbs', l: 'RBS', cls: 'num', v: function (r) { return -r.v[2]; }, f: function (r) { return r.v[2]; }, title: 'Really bad starts (under .850)' },
+          { k: 'l5', l: 'Last 5', cls: 'num', v: function (r) { return r.v[5] / (r.v[4] || 1); }, f: function (r) { return r.v[5] + '/' + r.v[4] + ' QS <span class="faint small">' + (r.v[6] ? U.rate(1 - r.v[7] / r.v[6]) : '–') + '</span>'; }, title: 'Quality starts in his last 5 starts, then his save % in them' },
+          { k: 'ws', l: 'W streak', cls: 'num', v: function (r) { return r.v[3]; }, f: function (r) { return r.v[3] || '<span class="faint">–</span>'; }, title: 'Wins in a row in his latest starts' }
+        ]
+      });
+      return;
+    }
+    var sk = E.P.filter(function (p) { return !p.G && S.sk[p.id]; }).map(function (p) { return { p: p, v: S.sk[p.id] }; }).filter(function (r) { return active(r.p, r.v[8]); });
+    var streak = sk.filter(function (r) { return r.v[1] >= 3; }).sort(function (a, b) { return b.v[1] - a.v[1] || (b.v[2] + b.v[3]) - (a.v[2] + a.v[3]); });
+    var sline = function (r) { return r.v[2] + ' G, ' + r.v[3] + ' A in the run' + (r.v[4] >= 2 ? ' · goals in ' + r.v[4] + ' straight' : '') + (r.v[7] > r.v[1] ? ' · season best ' + r.v[7] : ''); };
+    var gpg = function (p) { var y = p.ytd; return y && y[0] ? y[2] / y[0] : 0; };
+    var dry = sk.filter(function (r) { return r.v[5] >= 6 && r.v[5] < r.v[0] && gpg(r.p) >= 0.25; }).sort(function (a, b) { return b.v[5] - a.v[5]; });
+    h += '<div class="grid g2">';
+    h += list('🔥 Point streaks', 'A point in 3+ straight games, up to his latest game.', streak.slice(0, 10).map(function (r) { return li(r.p, sline(r), r.v[1], 'games'); }));
+    h += list('🛒 Free agents on a roll', 'Unowned with a point in 2+ straight games.', sk.filter(function (r) { return !r.p.gm && r.v[1] >= 2; }).sort(function (a, b) { return b.v[1] - a.v[1] || (b.v[2] + b.v[3]) - (a.v[2] + a.v[3]); }).slice(0, 10).map(function (r) { return li(r.p, sline(r), r.v[1], 'games'); }));
+    h += list('🥶 Goal droughts', 'Scorers this season (a goal every 4 games or better) without one in 6+ games. Shooting slumps tend to end: see <a href="#/luck">Buy Low / Sell High</a> for his shooting %.', dry.slice(0, 10).map(function (r) { var y = r.p.ytd; return li(r.p, y[2] + ' G in ' + y[0] + ' GP this season', r.v[5], 'games'); }));
+    if (me) {
+      var mine = sk.filter(function (r) { return r.p.gm === me && (r.v[1] >= 2 || r.v[6] >= 4); }).sort(function (a, b) { return (b.v[1] - b.v[6]) - (a.v[1] - a.v[6]); });
+      h += list(U.teamBadge(me) + ' Your skaters', 'Point streaks of 2+ games and pointless runs of 4+ on ' + esc(U.teamName(me)) + '.', mine.map(function (r) { return r.v[1] >= 2 ? li(r.p, sline(r), r.v[1], 'pt streak') : li(r.p, 'no points in his last ' + r.v[6] + ' games', r.v[6], 'no pts'); }));
+    }
+    box.innerHTML = h + '</div>';
+  }
+
   DP.pages.form = {
     title: 'Hot & Cold',
     render: function (el, hsh) {
@@ -74,9 +122,10 @@
         var mine = rows.filter(function (r) { return r.p.gm === me; }).sort(function (a, b) { return score(b) - score(a); });
         h += card(U.teamBadge(me) + ' Your roster', 'Everyone on ' + esc(U.teamName(me)) + ' with ' + (k === 'G' ? MIN_G : MIN_S) + '+ games in the window, hottest first.', mine);
       }
-      h += '</div><div class="card flush" style="margin-top:14px"><h2>Everyone</h2><div class="hint">Per-game numbers over the last 14 days next to his projection (the preseason projection once the season has started).</div><div id="fm-t" style="padding:0 12px 12px"></div></div>';
+      h += '</div><div id="fm-st"></div><div class="card flush" style="margin-top:14px"><h2>Everyone</h2><div class="hint">Per-game numbers over the last 14 days next to his projection (the preseason projection once the season has started).</div><div id="fm-t" style="padding:0 12px 12px"></div></div>';
       el.innerHTML = h;
       U.qsa('[data-k]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('form', null, { k: b.dataset.k === 'G' ? 'G' : undefined }); }); });
+      if (DP.loadStreaks) DP.loadStreaks(function (S) { var box = U.qs('#fm-st', el); if (S && box && document.body.contains(box)) streaks(box, S, k, me); });
       var pg = function (r, i, d) { return U.fmt(r.f.r14[i], d === undefined ? 2 : d) + ' <span class="faint small">' + U.fmt(r.f.rP[i], d === undefined ? 2 : d) + '</span>'; };
       var colsS = [
         { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },

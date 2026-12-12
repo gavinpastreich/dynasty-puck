@@ -89,6 +89,66 @@ for fid, rows in logs.items():
 ok(checked >= 300, f"at least 300 players comparable with their season line (got {checked})")
 share = match / max(1, checked)
 ok(share >= 0.97, f"97%+ of players' games add up to their season line (got {share:.1%}; e.g. {bad[:3]})")
+# data/streaks.js: recount every streak and quality start from the game logs, by the definitions in the docstring
+spath = os.path.join(ROOT, "data", "streaks.js")
+ok(os.path.exists(spath), "data/streaks.js is published")
+if os.path.exists(spath):
+    m = re.search(r"DP\.streaks=(\{.*\});\n$", open(spath, encoding="utf-8").read(), re.S)
+    ok(m is not None, "streaks.js has the DP.streaks form")
+    S = json.loads(m.group(1)) if m else {"sk": {}, "gk": {}, "lgSv": None, "teamLast": {}}
+    gl = [r for fid, rows in logs.items() if players.get(fid, {}).get("pos") == "G" for r in rows]
+    lg = 1 - sum(r[6] for r in gl) / max(1, sum(r[7] for r in gl))
+    ok(S.get("lgSv") is not None and abs(S["lgSv"] - lg) < 1e-6, f"league save % is the logs' goals / shots ({S.get('lgSv')} vs {lg:.6f})")
+    ok(0.86 < (S.get("lgSv") or 0) < 0.93, "league save % is in a believable range")
+    ok(S.get("qs") == [20, 0.885, 0.85], "quality-start thresholds are Hockey-Reference's (20 shots, .885, .850)")
+    relief = {fid for fid, rows in logs.items() if players.get(fid, {}).get("pos") == "G" and not any(r[4] for r in rows)}
+    ok(set(S["sk"]) | set(S["gk"]) == set(logs) - relief, "a streak line for every player with a game log (goalies: with a start), and no one else")
+    tl = {}
+    for rows in logs.values():
+        for r in rows:
+            tl[r[1]] = max(tl.get(r[1], -1), r[0])
+    ok(S.get("teamLast") == tl, "each NHL team's latest game day matches the logs")
+    sbad = []
+    for fid, rows in logs.items():
+        G = players.get(fid, {}).get("pos") == "G"
+        if G:
+            st = [r for r in rows if r[4]]
+            if not st:
+                ok(fid not in S["gk"], "goalies with no starts have no quality-start line")
+                continue
+            def q(r):
+                sv = 1 - r[6] / r[7] if r[7] else None
+                return sv is not None and (sv >= lg - 1e-9 or (r[7] <= 20 and sv >= 0.885))
+            ws = 0
+            for r in reversed(st):
+                if not r[5]:
+                    break
+                ws += 1
+            l5 = st[-5:]
+            want = [len(st), sum(map(q, st)), sum(1 for r in st if r[7] and 1 - r[6] / r[7] < 0.85), ws,
+                    len(l5), sum(map(q, l5)), sum(r[7] for r in l5), sum(r[6] for r in l5), rows[-1][0]]
+            got = S["gk"].get(fid)
+        else:
+            pts = [r[4] + r[5] > 0 for r in rows]
+            gls = [r[4] > 0 for r in rows]
+            run = lambda xs: next((i for i, x in enumerate(reversed(xs)) if not x), len(xs))
+            since = lambda xs: next((i for i, x in enumerate(reversed(xs)) if x), len(xs))
+            ps = run(pts)
+            best = cur = 0
+            for x in pts:
+                cur = cur + 1 if x else 0
+                best = max(best, cur)
+            tail = rows[len(rows) - ps:] if ps else []
+            want = [len(rows), ps, sum(r[4] for r in tail), sum(r[5] for r in tail), run(gls), since(gls), since(pts), best, rows[-1][0]]
+            got = S["sk"].get(fid)
+        if got != want:
+            sbad.append(f"{players.get(fid, {}).get('n', fid)} {got} vs {want}")
+    ok(not sbad, f"every streak and quality-start count recounts the same from the logs ({len(sbad)} differ, e.g. {sbad[:3]})")
+    allg = [v for v in S["gk"].values()]
+    ok(all(v[1] <= v[0] and v[2] <= v[0] and v[1] + v[2] <= v[0] and v[3] <= v[0] and v[5] <= v[4] <= 5 for v in allg),
+       "quality and really bad starts never overlap or exceed starts")
+    qs_rate = sum(v[1] for v in allg) / max(1, sum(v[0] for v in allg))
+    ok(0.35 < qs_rate < 0.7, f"league quality-start rate is believable (got {qs_rate:.0%}; Hockey-Reference seasons run about half)")
 for msg in fails:
     print("FAIL", msg)
 print(f"{n - len(fails)}/{n} checks passed ({match}/{checked} players add up exactly)")
