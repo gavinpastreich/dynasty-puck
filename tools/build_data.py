@@ -631,8 +631,15 @@ ROS_SEASON = int(os.environ.get("DP_ROS_SEASON", SEASON_ID))   # override only t
 # rest-of-season blend: the preseason projection counts as k games of evidence per category. Fitted 2026-12-12 on
 # this season (preseason projection + games to Oct 26 / Nov 9 / Nov 25 -> the per-game rate from then to Dec 11;
 # docs/BUILD_NOTES.md "Rest-of-season blend backtest"): 1-4% lower error than the old hand-set values
-ROS_K = {"PtD": 25, "G": 40, "A": 40, "PIM": 150, "SOG": 15, "STP": 30, "Hit": 20, "Blk": 45, "Tk": 20, "Cor": 50}
+ROS_K = {"PtD": 25, "G": 10, "A": 40, "PIM": 150, "SOG": 15, "STP": 30, "Hit": 20, "Blk": 45, "Tk": 20, "Cor": 50}
 ROS_K_G = {"W": 20, "GAA": 20, "SV": 20, "SHO": 20}
+# goals evidence = 0.3 x goals so far + 0.7 x shots so far x his normal shooting % (goals / shots over the last three NHL
+# seasons, pulled toward last season's rate for his position with SH_PRIOR shots: the Buy Low / Sell High norm). Shots
+# carry most of the signal and goals are mostly shooting luck early on. Fitted 2026-12-12 (tools/research/
+# ros_goals_backtest.py; same three splits): 3.6% lower goal error than goals only at k = 40, better in all three splits;
+# backed by MoneyPuck's 2018-2025 season summaries (year-to-year, docs/BUILD_NOTES.md "Goals in the rest-of-season blend")
+ROS_G_MIX = 0.3
+SH_PRIOR = 120
 AVAIL_K = 20
 
 
@@ -661,6 +668,18 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start):
     for grp in ("F", "D"):  # prior for call-ups with no preseason projection: 70% of an average projected regular
         rows = [p for p in players.values() if p["kind"] == "S" and p["pos"] == grp and p["p26"][0] >= 40]
         pos_rate[grp] = [0.7 * sum(p["p26"][c] / p["p26"][0] for p in rows) / max(1, len(rows)) for c in range(1, 11)]
+    # normal shooting % (see ROS_G_MIX): last season's league rate by position, then each player's last three seasons
+    last_s = ROS_SEASON - 10001
+    lg_sh = {}
+    for d in (True, False):
+        rows = [r[last_s] for r in sk_hist.values() if last_s in r and (r[last_s].get("pos") == "D") == d]
+        g_, s_ = sum(r["g"] for r in rows), sum(r["sog"] for r in rows)
+        lg_sh[d] = g_ / s_ if s_ else (0.045 if d else 0.11)
+
+    def norm_sh(nid, is_d):
+        rows = [r for s_, r in (sk_hist.get(nid) or {}).items() if ROS_SEASON - 30003 <= s_ < ROS_SEASON]
+        return (sum(r["g"] for r in rows) + lg_sh[is_d] * SH_PRIOR) / (sum(r["sog"] for r in rows) + SH_PRIOR)
+
     n = 0
     for p in players.values():
         nid = p.get("nhl")
@@ -683,9 +702,11 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start):
             av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
             tot_gp = h["gp"] + min(1.0, av) * left
             new = [round(tot_gp, 1)]
+            ev = ytd[1:]
+            ev[1] = ROS_G_MIX * h["g"] + (1 - ROS_G_MIX) * h["sog"] * norm_sh(nid, p["pos"] == "D")
             for c, cat in enumerate(cats):
                 k = ROS_K[cat]
-                new.append(round((k * base[c] + ytd[c + 1]) / (k + h["gp"]) * tot_gp, 2))
+                new.append(round((k * base[c] + ev[c]) / (k + h["gp"]) * tot_gp, 2))
             p["ytd"], p["pre"], p["p26"] = ytd, pre, new
             # ice time per game (minutes): this season all / power play, and last season's for the usage trend
             last = (sk_hist.get(nid) or {}).get(ROS_SEASON - 10001) or {}
@@ -709,7 +730,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start):
             p["ytd"], p["pre"] = ytd, pre
             p["p26"] = [round(tot_gp, 1), round(w_r * tot_gp, 2), round(gaa, 3), round(sv, 4), round(sho * tot_gp, 2)]
         n += 1
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G})")
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f})")
     return n
 
 
@@ -1574,7 +1595,7 @@ def main():
     league = load_trades(players)
     league["score"] = score
     league["hist"] = hist
-    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON}
+    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR}
     league["form"] = form
     apply_fantrax_league(league, weeks, players, fx_snap, fx_moves)
     league["penalties"] = cap_penalties(players, sheet, fx_moves)

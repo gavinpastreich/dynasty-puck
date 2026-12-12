@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11",
+ "updated": "2026-12-12",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages (training-camp lines). Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -345,7 +345,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-10",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -475,9 +475,9 @@
    "team": "MIN",
    "status": "IR",
    "injury": "upper-body",
-   "ret": "",
-   "detail": "Maatta (upper-body) will travel on Minnesota's upcoming road trip.",
-   "date": "2026-11-28",
+   "ret": "Months",
+   "detail": "Maatta (upper-body) has been activated from IR.",
+   "date": "2026-12-11",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/minnesota-wild/line-combinations",
    "holdout": false
@@ -942,10 +942,10 @@
    "name": "Robert Thomas",
    "team": "STL",
    "status": "DTD",
-   "injury": "",
-   "ret": "",
-   "detail": "Thomas left Thursday’s game vs. Utah with a lower-body injury and will not return.",
-   "date": "2026-12-10",
+   "injury": "lower-body",
+   "ret": "Day-to-day",
+   "detail": "Thomas (lower-body) is considered day-to-day.",
+   "date": "2026-12-11",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/st-louis-blues/line-combinations",
    "holdout": false

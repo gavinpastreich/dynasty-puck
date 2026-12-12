@@ -36,6 +36,7 @@ jobs:
           python tools/research/scrape_dfo.py || echo "depth/injury scrape failed; keeping previous"
           python tools/research/depth_log.py || echo "line-change log failed; keeping the previous file"
           python tools/build_data.py --refresh
+          python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
       - name: Prospect Radar and draft tracker (public rankings, headlines from NHL.com and public feeds, tonight's re-score)
         run: |
           python tools/research/draft_tracker.py fetch || echo "draft tracker fetch failed; keeping yesterday's board"
