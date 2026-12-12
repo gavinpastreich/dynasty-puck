@@ -1335,7 +1335,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await page.evaluate(() => { location.hash = '#/app-trades?tab=inbox'; }); await page.waitForTimeout(900);
     await page.click('[data-ctr="' + cid + '"]'); await page.waitForTimeout(1300);
     ok(await run(() => document.activeElement && document.activeElement.classList.contains('fxctrb')), 'counter: Make a counter puts the keyboard on the counter banner');
-    // rulebook wording
+    // rulebook wording (with the default settings: commissioner review, the league clock on)
+    await run(() => DP.FX.reset());
     await page.evaluate(() => { location.hash = '#/app-rules'; }); await page.waitForTimeout(900);
     const rb = await page.$eval('#main', (e) => e.textContent);
     ok(/Any team in the deal can back out/.test(rb) && /Waivers run by/.test(rb) && !/hours: claims/.test(rb), 'rulebook: trade and waiver lines read cleanly');
