@@ -335,19 +335,23 @@
   // a small ▲/▼ after a player's weekly games count when this week's opponents are softer/tougher than his usual schedule (±3%)
   DP.oppTag = function (p, g) {
     var k = g && g.k; if (!k || !g.N) return '';
-    var sc = p.G ? 2 - k.GF : (k.SOG + k.Hit + k.Blk + 2 * k.G) / 5, d = sc - 1;
+    var sc = p.G ? DP.gOpp(k) : (k.SOG + k.Hit + k.Blk + 2 * k.G) / 5, d = sc - 1;
     if (Math.abs(d) < 0.03) return '';
     var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%'; };
     var tip = (d > 0 ? 'Soft' : 'Tough') + ' opponents this week vs his usual schedule: ' + (p.G
-      ? 'they score ' + f(k.GF) + ' and shoot ' + f(k.SF)
+      ? 'they score ' + f(k.GF) + ' and shoot ' + f(k.SF) + (DP.oppHasW() ? '; goalies facing them win ' + f(k.W || 1) : '')
       : 'they allow shots ' + f(k.SOG) + ', goals ' + f(k.G) + ', hits ' + f(k.Hit) + ', blocks ' + f(k.Blk));
     return '<span class="opptag ' + (d > 0 ? 'good' : 'bad') + '" role="img" title="' + tip + '" aria-label="' + tip + '">' + (d > 0 ? '▲' : '▼') + '</span>';
   };
   // a player's opponents over a set of days: games-weighted multipliers vs his team's usual schedule
+  // the nightly data has a wins factor (W) from 2026-12-12; older files don't
+  DP.oppHasW = function () { var O = DP.nhl && DP.nhl.opp && DP.nhl.opp.t; return !!O && Object.keys(O).some(function (t) { return O[t].W !== undefined; }); };
+  // one number for a goalie's opponents: goals against (lower is better) and wins, averaged
+  DP.gOpp = function (k) { return DP.oppHasW() ? ((2 - k.GF) + (k.W || 1)) / 2 : 2 - k.GF; };
   DP.oppMix = function (team, days) {
     var E = DP.E, od = E.omDay && E.omDay[team]; if (!od) return null;
-    var k = { SOG: 0, Hit: 0, Blk: 0, G: 0, SF: 0, GF: 0 }, n = 0;
-    days.forEach(function (d) { var m = od[d]; if (!m) return; n++; Object.keys(k).forEach(function (q) { k[q] += m[q]; }); });
+    var k = { SOG: 0, Hit: 0, Blk: 0, G: 0, SF: 0, GF: 0, W: 0 }, n = 0;
+    days.forEach(function (d) { var m = od[d]; if (!m) return; n++; Object.keys(k).forEach(function (q) { k[q] += m[q] === undefined ? 1 : m[q]; }); });
     if (!n) return null;
     Object.keys(k).forEach(function (q) { k[q] /= n; }); k.n = n; return k;
   };
@@ -360,7 +364,7 @@
     var lab = function (i) { return W[i].po ? 'Playoffs R' + W[i].po : 'Week ' + W[i].n; };
     var h = '<div class="controls"><label>From <select id="op-w">' + W.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i === wsel ? ' selected' : '') + '>' + lab(i) + ' · ' + U.date(new Date(w.start + 'T12:00:00Z')) + (i === base ? ' (next lock)' : '') + '</option>'; }).join('') + '</select></label>' +
       '<div class="seg" role="group" aria-label="How many weeks"><button data-span="1" class="' + (span === 1 ? 'on' : '') + '">1 week</button><button data-span="3" class="' + (span === 3 ? 'on' : '') + '">3 weeks</button></div></div>';
-    h += '<p class="small muted">How each NHL team\'s opponents ' + (span === 1 ? 'in ' + lab(wsel) : 'over ' + lab(wks[0]) + ' to ' + lab(wks[wks.length - 1])) + ' compare with its usual schedule: <b>skaters</b> get more shots, hits, blocks and scoring against teams that give them up, <b>goalies</b> face fewer shots and goals against teams that don\'t generate them. These are the multipliers the weekly projections, lineup optimizer and matchup odds use (Rules &amp; Methods, section 2). Green helps the player, red hurts.</p><div id="op-t"></div>';
+    h += '<p class="small muted">How each NHL team\'s opponents ' + (span === 1 ? 'in ' + lab(wsel) : 'over ' + lab(wks[0]) + ' to ' + lab(wks[wks.length - 1])) + ' compare with its usual schedule: <b>skaters</b> get more shots, hits, blocks and scoring against teams that give them up, <b>goalies</b> face fewer shots and goals against teams that don\'t generate them, and win more often against teams that lose a lot. These are the multipliers the weekly projections, lineup optimizer and matchup odds use (Rules &amp; Methods, section 2). Green helps the player, red hurts.</p><div id="op-t"></div>';
     h += '<div class="card" style="margin-top:14px"><h3>What each team gives up</h3><p class="small muted">Per game, vs the league average: what opponents record against the team (shots, hits, blocks, goals) and what the team itself generates (the goalie side). This season\'s ' + O.games + ' games blended with last season\'s, so early numbers move slowly. Source: NHL stats API, per-game team reports, updated nightly.</p><div id="op-l"></div></div>';
     body.innerHTML = h;
     U.qs('#op-w', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'opp', w: e.target.value, span: String(span) }); });
@@ -384,6 +388,7 @@
         { k: 'Blk', l: 'Blocks', cls: 'num', v: function (r) { return r.k.Blk || 0; }, f: pc('Blk') },
         { k: 'SF', l: 'G: shots faced', cls: 'num', v: function (r) { return r.k.SF || 0; }, f: pc('SF', true) },
         { k: 'GF', l: 'G: goals against', cls: 'num', v: function (r) { return r.k.GF || 0; }, f: pc('GF', true) }]
+        .concat(DP.oppHasW() ? [{ k: 'W', l: 'G: wins', cls: 'num', title: 'How often teams beat these opponents, vs his team\'s usual schedule: a goalie\'s wins per start move with it', v: function (r) { return r.k.W || 0; }, f: pc('W') }] : [])
     });
     var lr = Object.keys(O.t).sort().map(function (t) { return { t: t, f: O.t[t] }; });
     var raw = function (key, low) { return function (r) { return DP.oppPct(r.f[key], low); }; };
@@ -397,6 +402,7 @@
         { k: 'Blk', l: 'Blocks by opponents', cls: 'num', v: function (r) { return r.f.Blk; }, f: raw('Blk') },
         { k: 'SF', l: 'Shots for', cls: 'num', title: 'Shots the team takes: what a goalie facing it sees', v: function (r) { return r.f.SF; }, f: raw('SF', true) },
         { k: 'GF', l: 'Goals for', cls: 'num', title: 'Goals the team scores', v: function (r) { return r.f.GF; }, f: raw('GF', true) }]
+        .concat(DP.oppHasW() ? [{ k: 'W', l: 'Wins against', cls: 'num', title: 'How often teams beat it, vs .500: what a goalie facing it can expect', v: function (r) { return r.f.W; }, f: raw('W') }] : [])
     });
   };
 

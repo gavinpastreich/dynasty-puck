@@ -252,9 +252,9 @@
     var has = {}; sc.forEach(function (r) { has[r[0]] = 1; });
     // opponents vs his team's usual schedule (the multipliers the weekly projections use; Schedule Tools -> Opponents)
     var mix = DP.oppMix ? DP.oppMix(p.nt26, g.map(function (r) { return r[0]; })) : null, od = E.omDay && E.omDay[p.nt26];
-    var one = function (d) { var m = od && od[d]; if (!m) return null; return p.G ? 2 - m.GF : (m.SOG + m.Hit + m.Blk + 2 * m.G) / 5; };
+    var one = function (d) { var m = od && od[d]; if (!m) return null; return p.G ? DP.gOpp(m) : (m.SOG + m.Hit + m.Blk + 2 * m.G) / 5; };
     var oppTxt = !mix ? '' : '<div class="small pc-opp"><span class="pct-k">Opponents</span> vs his usual schedule: ' + (p.G
-      ? 'shots faced ' + DP.oppPct(mix.SF, true) + ', goals against ' + DP.oppPct(mix.GF, true)
+      ? 'shots faced ' + DP.oppPct(mix.SF, true) + ', goals against ' + DP.oppPct(mix.GF, true) + (DP.oppHasW() ? ', wins ' + DP.oppPct(mix.W) : '')
       : 'shots ' + DP.oppPct(mix.SOG) + ', scoring ' + DP.oppPct(mix.G) + ', hits ' + DP.oppPct(mix.Hit) + ', blocks ' + DP.oppPct(mix.Blk)) +
       ' · <a href="' + U.hash('schedule', null, { tab: 'opp' }) + '">all teams</a></div>';
     return '<div class="pc-next small"><span class="pct-k">📅 Next 7 days</span>' + (g.length ? g.map(function (r) {
