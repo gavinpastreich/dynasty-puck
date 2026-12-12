@@ -1611,3 +1611,36 @@ what the team records x what its opponents record against it x the arena).
   check_scoreboard (final week, one or both teams short of the minimum). Both fail on the old engine.
 - This season's 70 matchups re-scored: unchanged (optimizer 0.5504, locked 0.5944), so the case
   didn't come up in them.
+
+## Players who changed NHL teams: schedules from the NHL's current team (2026-12-12)
+The engine took a player's NHL team for schedules from `p.t`, the team in the preseason Fantrax export, before `p.nt`,
+the NHL's current team (player landing, refreshed every night by `build_data.py --refresh`). The export never changes,
+so by 2026-12-12 39 players were being projected with their old team's games, 7 of them on league rosters: Hellebuyck
+(WPG to NJD), Larkin (DET to MTL), Marchenko (CBJ to TOR), Knies (TOR to CBJ), Schneider (NYR to BUF), Matthew Wood
+(NSH to SEA) and Montembeault (MTL to DET). For week 12 that was 3 games instead of 4 for Hellebuyck, Wood and
+Montembeault and 4 instead of 3 for Larkin. `prepPlayer` now takes `p.nt` first (the rest of the site already did),
+and the team label every page prints (`p.t`) follows it; the export's team is kept in `p.ft`, and the player page shows
+"(was XXX)". `check_weekly.js` asserts every player with a current NHL team uses it, also after a second `E.init()`.
+
+## Starting goalies (2026-12-12)
+`tools/research/starting_goalies.py` reads Daily Faceoff's public starting-goalies page (`/starting-goalies/<date>`,
+its `__NEXT_DATA__` JSON; robots.txt allows it): one goalie per team with a news strength, Confirmed, Likely or none.
+The live job (`tools/scoreboard.py`, `starting_goalies()`) reads it at most every 30 minutes while one of the day's
+games is still to start and publishes the day's history in the live file as `live.sg` = {NHL team: [[first seen
+(UTC), goalie, "C" / "L" / "", NHL id], ...]}, the last entry current. A team's listing stops changing once its game
+has started (the page flips everything to Confirmed after the fact). Names are matched to NHL ids through the published
+player list (full name, then team + last name).
+
+How it is used: only a **confirmed** listing changes the live odds (`E.gamesFrom`, `sgStart`). The confirmed goalie
+gets a sure start for tonight's game (or the share left of a game in progress), and his team's other goalies get none.
+That moves the goalie categories, the goalie GP distribution and the goalie minimum watch. A goalie on the injury list
+who is confirmed to start counts as back. "Likely" and unlisted goalies keep the model's share of starts (`p.avail`).
+The Live page shows each lineup goalie's listing ("In net tonight") with the source named.
+
+Why not "Likely" too: there is nothing yet to measure it with. Daily Faceoff's pages for past days aren't a test,
+because after a game every listing there reads Confirmed. Checked 2026-11-22 to 12-11: 272 of 272 past listings
+matched the NHL's actual starter, which says nothing about how they read before the game. So the nightly refresh files
+the live file's listings in `raw/<season>/startgoalies/<date>.json` (`--archive`), and
+`python tools/research/starting_goalies.py --check` scores them against the game logs. Once a few weeks are filed it
+shows how often Confirmed and Likely listings held; Likely can then get a measured probability instead of the model
+share. The first day (2026-12-12) was collected by hand every 30 minutes from 16:41 UTC on, the same way.

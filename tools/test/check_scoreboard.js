@@ -108,5 +108,46 @@ if (sc && sc.teams && sc.week) {
   ok(s3[0] === nS && s3[1] === 0 && s3[2] === 0, `final week, both short: the goalie categories count for neither (${s3})`);
   if (sc && sc.teams) { const g = DP.meta.h2h.find((m) => m[0] === sc.week), o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
 }
+// ---- tonight's listed starting goalies (sc.live.sg): a confirmed one is a sure start, his teammates sure non-starts
+{
+  const gw = Math.min(E.REG_WEEKS - 1, Math.max(0, E.openFrom())), gwk = E.weeks[gw];
+  const gs = E.P.filter((x) => x.G && x.r && x.nt26 && x.nhl && !x._ib && x.avail > 0.2 && x.avail < 0.95);
+  const pick = gs.map((g) => [g, (DP.nhl.sched[g.nt26] || []).map((r) => r[0]).filter((d) => d >= gwk.d0 && d <= gwk.d0 + gwk.days - 2)]).find((x) => x[1].length);
+  ok(!!pick, 'starting goalies: a goalie with games left in a week to test with');
+  if (pick) {
+    const g = pick[0], d = pick[1][0], a = g.avail, T = g.nt26;
+    const day = (sg, left) => ({ d: d, left: left || {}, sg: sg });
+    const base = E.gamesFrom(g, gw, d + 1, day(null));
+    const him = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T16:00Z', g.n, 'C', g.nhl]] }));
+    const mate = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T16:00Z', 'Someone Else', 'C', 1]] }));
+    const likely = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T16:00Z', g.n, 'L', g.nhl]] }));
+    const older = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T15:00Z', 'Someone Else', 'C', 1], ['2026-12-12T17:00Z', g.n, 'C', g.nhl]] }));
+    ok(near(him.m, base.m + (1 - a), 1e-9) && him.pmf && him.pmf[0] === 0, `starting goalies: confirmed starter = a sure start tonight (${base.m.toFixed(3)} -> ${him.m.toFixed(3)})`);
+    ok(near(mate.m, base.m - a, 1e-9) && mate.pmf.length === base.Ni, 'starting goalies: a teammate confirmed = no start tonight');
+    ok(near(likely.m, base.m, 1e-9) && likely.pmf === undefined, 'starting goalies: a "Likely" listing leaves the model share');
+    ok(near(older.m, him.m, 1e-9), 'starting goalies: the latest listing counts');
+    ok(near(him.pmf.reduce((x, y) => x + y, 0), 1, 1e-9) && near(him.pmf.reduce((x, y, k) => x + k * y, 0), base.Ni - 1 ? (base.Ni - 1) * a + 1 : 1, 1e-9), 'starting goalies: the start distribution adds up');
+    const mid = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T16:00Z', g.n, 'C', g.nhl]] }, { [T]: 0.5 }));
+    ok(near(mid.m, (base.N - 1 + 0.5 - 0.5) * a + 0.5, 1e-9) && mid.Ni === base.Ni - 1, 'starting goalies: a game in progress counts its share left for the confirmed starter');
+    const ended = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T16:00Z', g.n, 'C', g.nhl]] }, { [T]: 0 }));
+    ok(near(ended.m, (base.N - 1) * a, 1e-9), 'starting goalies: a finished game adds nothing');
+    const sk = E.P.find((x) => !x.G && x.r && x.nt26 === T);
+    if (sk) ok(near(E.gamesFrom(sk, gw, d + 1, day({ [T]: [['x', g.n, 'C', g.nhl]] })).m, E.gamesFrom(sk, gw, d + 1, day(null)).m, 1e-9), 'starting goalies: skaters are untouched');
+  }
+  // through liveOdds: an active goalie's matchup gets one more start left when he is confirmed, one fewer for a teammate
+  const swk = sc && sc.week ? E.weeks[sc.week - 1] : null;
+  const act = swk && sc.teams ? E.P.filter((x) => x.G && x.r && x.gm && x.nt26 && x.nhl && !x._ib && x.avail > 0.05 && x.avail < 0.99 && sc.teams[x.gm] && (sc.teams[x.gm].active || []).indexOf(x.id) >= 0) : [];
+  const ap = act.map((g) => [g, (DP.nhl.sched[g.nt26] || []).map((r) => r[0]).filter((d) => d >= swk.d0 && d <= swk.d0 + swk.days - 1)]).find((x) => x[1].length);
+  ok(!swk || !!ap, 'starting goalies: an active goalie with a game in the scored week to test liveOdds with');
+  if (ap) {
+    const g = ap[0], d = ap[1][0], iso = new Date(E.seasonStart + d * 864e5).toISOString().slice(0, 10);
+    ok(E.dayIndex(iso) === d, 'starting goalies: test date round-trips');
+    const m = DP.meta.h2h.find((x) => x[0] === sc.week && (x[1] === g.gm || x[2] === g.gm)), side = m[1] === g.gm ? 0 : 1;
+    const lv = (sg) => E.liveOdds(m[1], m[2], Object.assign({}, sc, { final: false, live: { date: iso, games: [], left: {}, on: [], sg: sg } }), 300);
+    const o0 = lv(null), o1 = lv({ [g.nt26]: [['t', g.n, 'C', g.nhl]] }), o2 = lv({ [g.nt26]: [['t', 'Someone Else', 'C', 1]] });
+    ok(near(o1.left[side].g - o0.left[side].g, 1 - g.avail, 1e-6) && near(o0.left[side].g - o2.left[side].g, g.avail, 1e-6),
+      `starting goalies: liveOdds goalie starts left move with the listing (${o2.left[side].g.toFixed(2)} / ${o0.left[side].g.toFixed(2)} / ${o1.left[side].g.toFixed(2)})`);
+  }
+}
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

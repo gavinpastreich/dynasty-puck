@@ -382,12 +382,46 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
     if live:
         base["live"] = {"date": live["date"], "games": live["games"], "left": live["left"], "on": sorted(set(on_all)),
                         "corEst": True, "corOk": live["cor"]}
+        sg = starting_goalies(live, now, cache, log)
+        if sg:
+            base["live"]["sg"] = sg
         if live["games"] and all(g["st"] == "final" for g in live["games"]) and live["date"] == w["end"]:
             base["final"] = True
     n_live = sum(1 for g in (live or {}).get("games", []) if g["st"] == "live")
     log(f"Scoreboard: week {w['n']} {w['start']}..{base['to'] or '-'}" + (f" + live {live['date']} ({len(live['games'])} games, {n_live} in progress)" if live else "") +
         ": " + ", ".join(f"{c} {int(t['tot']['SGP'])} skater GP" for c, t in list(base["teams"].items())[:4]) + " …")
     return base
+
+
+SG_EVERY = 30 * 60   # seconds between reads of the starting-goalies page
+
+
+def starting_goalies(live, now, cache, log=print):
+    """Tonight's listed starting goalies (Daily Faceoff) and the day's history of listings, {NHL team: [[first seen
+    (UTC), goalie, "C" confirmed / "L" likely / "" not yet, NHL id], ...]}, the last entry being the current one
+    (tools/research/starting_goalies.py). Only the long-running live job reads the page (cache is its dict), at most
+    every SG_EVERY seconds and only while one of the day's games is still to start; other passes keep what it had."""
+    if cache is None:
+        return None
+    st = cache.setdefault("sg", {})
+    if st.get("date") != live["date"]:
+        st.clear()
+        st.update({"date": live["date"], "hist": {}, "at": None})
+    if any(g["st"] == "pre" for g in live["games"]) and (st["at"] is None or (now - st["at"]).total_seconds() >= SG_EVERY):
+        st["at"] = now
+        try:
+            sys.path.insert(0, os.path.join(HERE, "research"))
+            import starting_goalies as SG
+            if "players" not in cache:
+                cache["players"] = SG.published_players()
+            cur = SG.listings(live["date"], cache["players"], log=log)
+        except Exception as e:   # a bonus: never lose the scoreboard over it
+            log(f"  ! starting goalies: {e}")
+            cur = None
+        if cur:
+            playing = {t for g in live["games"] if g["st"] != "pre" for t in (g["a"], g["h"])}
+            st["hist"] = SG.merge(st["hist"], {t: v for t, v in cur.items() if t not in playing}, f"{now:%Y-%m-%dT%H:%MZ}")
+    return st["hist"] or None
 
 
 # ----------------------------------------------------------------------------- finished weeks
@@ -574,6 +608,13 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
     import time
     meta, by_fid, snap = _published()
     t0, cache, passes, pushes, beat = time.time(), {}, 0, 0, time.time()
+    try:   # the day's starting-goalie listings seen by the last run carry over (the live file holds them)
+        with open(out, encoding="utf-8") as f:
+            lv = (json.load(f) or {}).get("live") or {}
+        if lv.get("sg") and lv.get("date"):
+            cache["sg"] = {"date": lv["date"], "hist": lv["sg"], "at": None}
+    except Exception:
+        pass
     # The site's own data refresh is scheduled too, so it can start many hours after the last game. When this run
     # has watched games go final, it starts that refresh itself once the night is over (after `settle` seconds, while
     # the scorers finish their corrections). One refresh per run, and none from a run that saw no game in progress.

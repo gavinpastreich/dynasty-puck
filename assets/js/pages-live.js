@@ -207,10 +207,29 @@
       return '<b>' + esc(cat.l) + '</b> <span class="muted">(' + esc(a) + ' ' + U.pct(s.x.pw) + (d === null ? '' : Math.abs(d) < 1e-9 ? ', level' : ', ' + esc(d > 0 ? a : b) + ' up ' + fmt(s.c, Math.abs(d))) + ')</span>';
     }).join(', ') + '.</p>';
     if (!fin && o.left) h += '<p class="small" style="margin:6px 0 0"><b>Games left this week</b>: ' + esc(a) + ' ' + U.fmt(o.left[0].sk, 0) + ' skater games · ' + U.fmt(o.left[0].g, 1) + ' goalie starts; ' + esc(b) + ' ' + U.fmt(o.left[1].sk, 0) + ' · ' + U.fmt(o.left[1].g, 1) + (Math.abs(o.left[0].sk - o.left[1].sk) >= 3 ? ' <span class="badge ' + (o.left[0].sk > o.left[1].sk ? 'good' : 'warn') + '">' + esc(o.left[0].sk > o.left[1].sk ? a : b) + ' +' + U.fmt(Math.abs(o.left[0].sk - o.left[1].sk), 0) + ' games</span>' : '') + '</p>';
+    h += inNet(a, b, sc);
     h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(a) + ' ' + o.ggpA + ', ' + esc(b) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + '.') + ' <button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">📈 Day by day</button> <a class="btn sm ghost" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Full matchup</a></p>';
     h += '<div id="' + id + '"' + (open[key] ? '' : ' hidden') + '>' + lines(a, sc.teams[a], sc) + lines(b, sc.teams[b], sc) + '</div>';
     h += '<div id="f' + id + '" data-week="' + sc.week + '" data-a="' + esc(a) + '" data-b="' + esc(b) + '" hidden></div>';
     return h + '</div>';
+  }
+  // the lineups' goalies with a game tonight and how Daily Faceoff lists them (sc.live.sg, from the live job)
+  function inNet(a, b, sc) {
+    var E = DP.E, L = sc.live; if (!L || !L.sg || sc.final) return '';
+    var on = {}; (L.games || []).forEach(function (g) { if (g.st !== 'final') { on[g.a] = 1; on[g.h] = 1; } });
+    var rows = [];
+    [a, b].forEach(function (t) {
+      ((sc.teams[t] || {}).active || []).forEach(function (id) {
+        var p = E.byId[id]; if (!p || !p.G || !p.nt26 || !on[p.nt26]) return;
+        var h = L.sg[p.nt26], e = h && h.length ? h[h.length - 1] : null, him = e && e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl);
+        var txt = !e ? '<span class="muted">no listing yet</span>'
+          : him ? (e[2] === 'C' ? '<b class="good">confirmed starter</b>' : e[2] === 'L' ? 'likely starter' : 'projected to start, not confirmed')
+          : (e[2] === 'C' ? '<b class="bad">' + esc(e[1]) + ' confirmed instead</b>' : esc(e[1]) + (e[2] === 'L' ? ' likely' : ' projected') + ' instead');
+        rows.push('<span class="nowrap">' + esc(t) + ' ' + ui.plink(p) + ' <span class="faint">' + esc(p.nt26) + '</span>:</span> ' + txt);
+      });
+    });
+    if (!rows.length) return '';
+    return '<p class="small lv-net" style="margin:6px 0 0"><b>🥅 In net tonight</b>: ' + rows.join(' · ') + ' <span class="faint">(starters as listed by Daily Faceoff; a confirmed one counts as a sure start in these odds)</span></p>';
   }
   function playing(t, sc) {
     var on = {}, T = sc.teams[t]; if (!sc.live || !T) return 0;
