@@ -67,6 +67,13 @@ ok(E.careerOdds(5, 40) > 0.93 && Math.abs(E.careerOdds(60, 40, true) - 0.86) < 0
 });
 ok(E.careerOdds(100, 0, false, null, 23) < 0.1 && E.careerOdds(100, 0, false, null, 23) < E.pNHL(100) / 2 && E.careerOdds(100, 40, false, null, 23) < E.careerOdds(100, 40, false, null, 20.5) - 0.1, 'a 23-year-old: low odds without NHL games, well below a 20-year-old with the same 40');
 ok(pool.filter((x) => x.pros).every((x) => Math.abs(x.pros.ageJ - E.prosAge(x.p)) < 1e-12), 'prospects (goalies too) carry their Jan 1 age');
+// goalie arrival (E.G_ARRIVE, tools/research/goalie_eta.js): a goalie prospect's later seasons follow the measured curve
+pool.filter((x) => x.pros && x.p.slot === 'G').forEach((x) => {
+  const a = x.pros.arr, g = x.pros.arrGP, n = x.p;
+  ok(Array.isArray(a) && a.length === 7 && a[0] === 0 && a.every((v, i) => v >= 0 && v <= 1 && (i < 2 || x.pros.gEnd >= 10 || v >= a[i - 1])) && g.length === 7 && Math.abs(g[3] / E.G_ARRIVE.peakGP - a[3] / Math.min(1, E.G_ARRIVE.peakGP / E.gPeakGP)) < 1e-9, `goalie arrival curve well formed (${n.n})`);
+  if (n.yWar && !(n.r && n.projGP >= 20)) ok(n.yWar.slice(1).every((w, i) => Math.abs(w - x.pros.peak * a[i + 1]) < 1e-9), `a goalie prospect's later seasons = odds x E.gPeak x the arrival curve (${n.n})`);
+});
+ok(E.gPeakGP > 30 && E.gPeakGP < 60 && E.gArrive(0)[1] < 0.2 && E.gArrive(0)[6] > 0.6 && E.gArrive(20)[1] > 0.6, `goalie arrival: slow without NHL games, quick with some (top-64 goalies ${E.gPeakGP.toFixed(1)} games)`);
 // goalies by age (tools/research/goalie_age.js, 2005-2016 goalie picks): 22-24 with no NHL games, 6-10% made it
 ok(E.careerOdds(64, 0, true, null, 23) < 0.2 && E.careerOdds(64, 0, true, null, 23) < E.pNHLG(64) / 2 && E.careerOdds(100, 0, true, null, 23.5) < 0.06, 'a goalie of 23 without NHL games: low odds');
 ok(E.careerOdds(64, 40, true, null, 23) > 0.7 && E.careerOdds(64, 40, true, null, 23) < E.careerOdds(64, 40, true, null, 20), 'a goalie of 23 with 40 NHL games: below a 20-year-old with the same');

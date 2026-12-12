@@ -827,6 +827,24 @@
     if (!gf) return pr;
     return 1 / (1 + Math.exp(-(Math.log(pr / (1 - pr)) + gf.rel * (O.a + O.b * gf.score + O.c * (gf.pro || 0)))));
   };
+  // When a goalie prospect who makes it plays (tools/research/goalie_eta.js, 2026-12-12): the 2005-2014 goalie picks who
+  // reached 100 NHL games, looked at from each age 19-23. With under 10 NHL games so far, their NHL games in each of
+  // the next six seasons (82-game seasons) were 16 / 32 / 52 / 65 / 77 / 85% of their own peak workload (36.7 games a
+  // season at 26-29), about the same from every starting age; with 10-49 games so far 75 / 93% and then their peak.
+  // Once in the NHL young goalies didn't stop pucks worse (save % at 20-25 within .004 of their own 26-29), so the
+  // share of games is the share of value. The model's goalie value (E.gPeak) is the average of the 64 goalies
+  // projected for the most games, 42.5 games today, so the curve is scaled by 36.7 / their games. It replaces an
+  // arrival at 23.5 and the 0.55 / 0.8 / 1 ramp times the age curve, which had teenagers playing nothing for four
+  // or five seasons (measured: about 2.8 seasons' worth of a top-64 goalie over the six) and 22-23-year-olds at full
+  // value two seasons out.
+  // (10-49 games: the sixth season measured 0.91, held at 0.98: the two halves of the drafts gave 0.85 and 1.09.)
+  E.G_ARRIVE = { none: [0.16, 0.32, 0.52, 0.65, 0.77, 0.85], some: [0.75, 0.93, 0.98, 0.98, 0.98, 0.98], peakGP: 36.7 };
+  // per season (index 0 = this season, which counts only his NHL projection): share of E.gPeak (gp false) or NHL games
+  E.gArrive = function (gEnd, gp) {
+    var A = E.G_ARRIVE, tab = gEnd < 10 ? A.none : gEnd < 50 ? A.some : [1, 1, 1, 1, 1, 1];
+    var k = gp ? A.peakGP : Math.min(1, A.peakGP / (E.gPeakGP || A.peakGP));
+    return [0].concat(tab.map(function (x) { return x * k; }));
+  };
   // prospect model: expected peak WAR (per season) and ETA (seasons from 2026-27)
   E.prospect = function (p) {
     // NHL games by the end of this season (games so far + the games he is expected to play from here, E.remGP): the
@@ -838,9 +856,10 @@
       // ~40 games), moves his career odds (E.goalieOdds); NHL games then raise them
       var gf = E.goalieForm(p.car), pEvG = E.goalieOdds(ov, gf);
       pr = E.careerOdds(ov, gEnd, true, pEvG, ageJ);
-      var etaG = p.projGP >= 30 ? 0 : Math.max(1, Math.round(23.5 - age));
+      // arrival: the first season he is expected to play half his peak workload (E.G_ARRIVE)
+      var arr = E.gArrive(gEnd), etaG = p.projGP >= 30 ? 0 : gEnd >= 50 ? 1 : gEnd >= 10 ? 1 : 3;
       var base = E.gPeak || 1.8;   // what an NHL goalie job is worth in our categories (set from the projections)
-      return { peak: base * pr, peakRaw: base, eta: etaG, p: pr, pSlot: E.pNHLG(ov), pEv: pEvG, ageJ: ageJ, gEnd: gEnd, line: null, form: gf, basis: 'draft slot + SV% vs league (goalies)' };
+      return { peak: base * pr, peakRaw: base, eta: etaG, arr: arr, arrGP: E.gArrive(gEnd, true), p: pr, pSlot: E.pNHLG(ov), pEv: pEvG, ageJ: ageJ, gEnd: gEnd, line: null, form: gf, basis: 'draft slot + SV% vs league (goalies)' };
     }
     var line = E.nhle(p.car, p.dob), fit = E.ptsWar[p.slot] || E.ptsWar.F;
     var prior = E.slotPriorPts(ov, p.slot), peakPts = prior, basis = 'draft slot';
@@ -935,7 +954,7 @@
       if (nhlNow) war = y ? E.ageWar(p, wF, age, m0) : w0;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
-        var pw = pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
+        var pw = pros.arr ? pros.peak * pros.arr[y] : pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
         war = y === 0 ? Math.max(war, nhlNow ? war : 0) : Math.max(war, pw);
       }
       years.push(war);
@@ -1125,7 +1144,7 @@
     if (rem >= need) return 0;
     var cum = rem, pros = p._pros || E.prospect(p);
     for (var y = 1; y < 7; y++) {
-      var gpY = y < pros.eta ? 0 : (p.G ? 30 : 60) * Math.min(1, 0.6 + 0.2 * (y - pros.eta));
+      var gpY = pros.arrGP ? pros.arrGP[y] : y < pros.eta ? 0 : (p.G ? 30 : 60) * Math.min(1, 0.6 + 0.2 * (y - pros.eta));
       if (pros.p < 0.3 && y < pros.eta + 2) gpY *= 0.5;
       cum += gpY;
       if (cum >= need) return y;
@@ -1208,7 +1227,7 @@
       if (nhlNow) { if (y) { var mid = E.ageWar(p, wF, age, m0); war = mid + z * E.rangeSd(mid, y, cgp); } else war = w0; }
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
-        var pw = peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
+        var pw = pros.arr ? peak * pros.arr[y] : peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
         war = y === 0 ? Math.max(war, nhlNow ? war : 0) : Math.max(war, pw);
       }
       years.push(war);
@@ -1229,6 +1248,7 @@
   function fitGoaliePeak() {
     var g = E.P.filter(function (p) { return p.G && p.r && p.projGP > 0; }).sort(function (a, b) { return b.projGP - a.projGP; }).slice(0, 64);
     E.gPeak = g.length >= 20 ? sum(g.map(function (p) { return Math.max(0, p.WAR); })) / g.length : 1.8;
+    E.gPeakGP = g.length >= 20 ? sum(g.map(function (p) { return p.projGP; })) / g.length : E.G_ARRIVE.peakGP;   // their games (E.gArrive)
   }
   function computeDynasty() {
     fitPtsToWar();
@@ -1243,7 +1263,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 11;
+  E.PROSPECT_MODEL = 12;
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the
