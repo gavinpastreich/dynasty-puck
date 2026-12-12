@@ -38,6 +38,7 @@ jobs:
           python tools/build_data.py --refresh
           python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
           python tools/research/nhl_moves.py || echo "NHL roster moves failed; keeping the previous file"
+          python tools/research/game_log.py || echo "game logs failed; keeping the previous files"
       - name: Prospect Radar and draft tracker (public rankings, headlines from NHL.com and public feeds, tonight's re-score)
         run: |
           python tools/research/draft_tracker.py fetch || echo "draft tracker fetch failed; keeping yesterday's board"
@@ -52,7 +53,7 @@ jobs:
         run: |
           git config user.name "dynasty-puck-bot"
           git config user.email "dynasty-puck-bot@users.noreply.github.com"
-          git add data raw/nhl-history raw/2026-27/fantrax raw/2026-27/weekly raw/2026-27/prospects raw/2026-27/draft raw/2026-27/values raw/2026-27/depth raw/2026-27/avail raw/2026-27/rosters tools/research/injuries.json tools/research/depth.json tools/build_report.txt
+          git add data raw/nhl-history raw/2026-27/fantrax raw/2026-27/weekly raw/2026-27/prospects raw/2026-27/draft raw/2026-27/values raw/2026-27/depth raw/2026-27/avail raw/2026-27/rosters raw/2026-27/gamelog tools/research/injuries.json tools/research/depth.json tools/build_report.txt
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else
             git commit -m "Nightly data refresh $(date -u +%Y-%m-%d)"
             # if someone pushed to main while this job was building: put this build on top of their commit; if the
@@ -108,5 +109,6 @@ jobs:
           python tools/test/check_fantrax.py || rc=1
           python tools/test/check_depthlog.py || rc=1
           python tools/test/check_nhlmoves.py || rc=1
+          python tools/test/check_gamelog.py || rc=1
           python tools/test/check_live.py || rc=1
           exit $rc
