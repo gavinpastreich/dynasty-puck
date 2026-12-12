@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 .DS_Store
 tools/out/
+tools/research/nhle_backtest.json.gz

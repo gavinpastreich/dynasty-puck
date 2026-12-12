@@ -673,8 +673,14 @@
   // age-adjusted NHLe points per 82, weighted by games x recency (this season 1, last season 0.65). Older seasons
   // are left out: a 16-year-old's numbers say little about him at 19.
   E.NHLE_W = [1, 0.65];
-  E.NHLE_K = 48;   // the draft-slot prior counts as this many weighted games (a full season of evidence ~ 45-55% weight)
+  // Checked on the 2005-2016 drafts (tools/research/nhle_backtest.js: every skater pick run through this model as of the
+  // end of his first and second season after the draft, against what he did in the NHL). The prior weight, the age
+  // multipliers and the NHL-pace growth below are the fitted values; the old ones (48 games, +0.5 a year under 22 capped
+  // at 3.3, NHL lines +0.12 a year under 25) put the prospects' expected peak WAR 13-37% low in total, and teenagers
+  // already in the NHL about 10% high in scoring and 35-40% high in value.
+  E.NHLE_K = 96;   // the draft-slot prior counts as this many weighted games (a full junior season ~ 40% evidence)
   E.NHLE_NHL_W = 2;  // an NHL game is worth two games elsewhere as evidence (no translation needed)
+  E.NHLE_AGE = { slope: 0.6, cap: 4, nhlSlope: 0.08, nhlCap: 2 };  // age multiplier: + slope per year under 22 (NHL lines: under 25)
   E.nhleBlend = function (car, dob, fallbackAge) {
     if (!car || !car.length) return null;
     var cur = Math.floor(DP.meta.seasonId / 10000), by = {}, n = 0, sumPeak = 0;
@@ -685,7 +691,7 @@
       var nhl = s[1] === 'NHL', pace = s[6] / s[3] * f * 82;
       // age adjustment: steep for junior / college / European lines, gentle for NHL production (same curve as the
       // NHL-pace term below)
-      var mult = nhl ? Math.min(2, 1 + 0.12 * Math.max(0, 25 - age)) : Math.min(3.3, 1 + 0.5 * Math.max(0, 22 - age));
+      var A = E.NHLE_AGE, mult = nhl ? Math.min(A.nhlCap, 1 + A.nhlSlope * Math.max(0, 25 - age)) : Math.min(A.cap, 1 + A.slope * Math.max(0, 22 - age));
       var w = E.NHLE_W[back] * s[3] * (nhl ? E.NHLE_NHL_W : 1);
       n += w; sumPeak += w * pace * mult;
       var o = by[back] || (by[back] = { back: back, season: s[0], gp: 0, np: 0, pts: 0, lg: s[1], lgGp: 0, team: s[2], age: age, w: 0, wp: 0 });
@@ -735,15 +741,15 @@
     return !ov ? 36 : ov <= 1 ? 95 : ov <= 3 ? 70 : ov <= 5 ? 62 : ov <= 10 ? 55 : ov <= 20 ? 49 : ov <= 32 ? 44 : ov <= 64 ? 38 : 36;
   };
   // spread of that peak (log sd of points per 82 among the regulars, same drafts): 0.30 for the top three picks, 0.40
-  // for picks 4-5, about 0.48 after. Scoring evidence narrows it toward 0.38 as it outweighs the prior (n weighted games
-  // vs E.NHLE_K); 0.22 once he has 82 NHL games. A wider spread raises a long shot's expected WAR (only upside counts).
-  // On the 2005-2016 drafts, expected peak WAR per pick by slot band (realized: busts 0) is off by a picks-weighted
-  // squared error of 95 with this prior, 362 with the old one (which had top-five picks 40-160% too high and every
-  // pick after 32 too low).
+  // for picks 4-5, about 0.48 after; 0.22 once he has 82 NHL games. A wider spread raises a long shot's expected WAR
+  // (only upside counts). Scoring evidence sharpens the estimate less than it seems: one or two seasons after the
+  // draft the regulars' actual peak still missed the model's by a log sd of 0.45-0.46 (0.50 on the slot alone), so the
+  // spread doesn't narrow with it. On the 2005-2016 drafts, expected peak WAR per pick by slot band (realized: busts 0)
+  // is off by a picks-weighted squared error of 95 with this prior, 362 with the old one (which had top-five picks
+  // 40-160% too high and every pick after 32 too low).
   E.prosSig = function (ov, n, cgp) {
     if ((cgp || 0) >= 82) return 0.22;
-    var s0 = !ov || ov > 5 ? 0.48 : ov <= 3 ? 0.30 : 0.40, w = (n || 0) / ((n || 0) + E.NHLE_K);
-    return (1 - w) * s0 + w * Math.min(s0, 0.38);
+    return !ov || ov > 5 ? 0.48 : ov <= 3 ? 0.30 : 0.40;
   };
   // a regular's WAR at his peak counts the games he plays: at peak ages the regulars of those drafts played 92% of
   // what a full season at their scoring rate would give (injuries, scratches, a season in the minors)
@@ -762,12 +768,25 @@
   // in over his first 10 games so one call-up doesn't jump his value). A pick from rounds 3-7 with 40 games: 57% (it
   // was 85% for everyone); with 82: 70% (was 95%); a top-ten pick: 95% at 40. Goalies (100 games) get there faster:
   // e^(-g/30), 86% at 40 games and 96% at 82 measured.
+  // base: the rate to start from instead of the slot's (E.evidenceOdds for a skater with scoring evidence).
   E.CAREER = { lift: 0.3, ramp: 10, tauS: 110, tauG: 30 };
-  E.careerOdds = function (ov, cgp, goalie) {
-    var C = E.CAREER, pr = E.pNHL(ov), g = Math.max(0, cgp || 0);
+  E.careerOdds = function (ov, cgp, goalie, base) {
+    var C = E.CAREER, pr = base === undefined || base === null ? E.pNHL(ov) : base, g = Math.max(0, cgp || 0);
     if (!g) return pr;
     var q = pr + C.lift * (1 - pr) * Math.min(1, g / C.ramp);
     return q + (1 - q) * (1 - Math.exp(-g / (goalie ? C.tauG : C.tauS)));
+  };
+  // Scoring evidence also says who makes it. On the 2005-2016 drafts, within the same slot range a prospect scoring well
+  // above his slot's norm made the NHL far more often (picks 33-64, two seasons after the draft: the bottom third by
+  // scoring 16%, the top third 58%; rounds 3-4: 7% and 35%). Fitted on every skater pick at both points (log-likelihood
+  // -2122 -> -1973): logit P = logit(slot rate) + w x (a + b x ln(evidence peak / slot prior)), w = n / (n + NHLE_K)
+  // (the evidence's weight), the evidence peak floored at 3 points per 82. NHL games then raise it as before.
+  E.EV_ODDS = { a: 1.15, b: 3.25, floor: 3 };
+  E.evidenceOdds = function (ov, bl, prior) {
+    var pr = E.pNHL(ov);
+    if (!bl || !(bl.n > 0) || !(prior > 0)) return pr;
+    var w = bl.n / (bl.n + E.NHLE_K), x = Math.log(Math.max(E.EV_ODDS.floor, bl.peak) / prior);
+    return 1 / (1 + Math.exp(-(Math.log(pr / (1 - pr)) + w * (E.EV_ODDS.a + E.EV_ODDS.b * x))));
   };
   // prospect model: expected peak WAR (per season) and ETA (seasons from 2026-27)
   E.prospect = function (p) {
@@ -782,15 +801,17 @@
     }
     var line = E.nhle(p.car, p.dob), fit = E.ptsWar[p.slot] || E.ptsWar.F;
     var prior = E.slotPriorPts(ov, p.slot), peakPts = prior, basis = 'draft slot';
-    var bl = E.nhleBlend(p.car, p.dob, age);
-    if (bl) {   // games-weighted evidence, shrunk toward the draft-slot prior
+    var bl = E.nhleBlend(p.car, p.dob, age), pSlot = pr, pEv = E.pNHL(ov);
+    if (bl) {   // games-weighted evidence, shrunk toward the draft-slot prior; it moves the career odds too
       peakPts = (bl.n * bl.peak + E.NHLE_K * prior) / (bl.n + E.NHLE_K);
       basis = 'NHLe (' + Math.round(100 * bl.n / (bl.n + E.NHLE_K)) + '%) + draft slot';
+      pEv = E.evidenceOdds(ov, bl, prior);
+      pr = E.careerOdds(ov, p.cgp, false, pEv);
     }
     if ((p.cgp || 0) >= 40 && p.h && p.h.length) { // already playing in the NHL: blend in the NHL scoring pace
       var last = p.h[p.h.length - 1];
       if (last[1] >= 20) {
-        var nhlPace = (last[2] + last[3]) / last[1] * 82 * Math.min(2, 1 + 0.12 * Math.max(0, 25 - age));
+        var nhlPace = (last[2] + last[3]) / last[1] * 82 * Math.min(E.NHLE_AGE.nhlCap, 1 + E.NHLE_AGE.nhlSlope * Math.max(0, 25 - age));
         peakPts = Math.max(peakPts, 0.5 * peakPts + 0.5 * nhlPace); basis += ' + NHL pace';
       }
     }
@@ -804,7 +825,7 @@
       eta = Math.max(1, Math.round((euro ? 21 : 20.5) - age));
       if (ov && ov <= 10) eta = Math.max(1, eta - 1);
     }
-    return { peak: peakWar * pr, peakRaw: peakWar, peakPts: peakPts, sig: sig, eta: eta, p: pr, line: line, blend: bl, prior: prior, basis: basis };
+    return { peak: peakWar * pr, peakRaw: peakWar, peakPts: peakPts, sig: sig, eta: eta, p: pr, pSlot: pSlot, pEv: pEv, line: line, blend: bl, prior: prior, basis: basis };
   };
 
   // yearly projection over the 7-season window
@@ -1179,7 +1200,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 7;
+  E.PROSPECT_MODEL = 8;
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the
