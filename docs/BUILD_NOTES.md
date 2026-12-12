@@ -748,3 +748,13 @@ take 54.5 of 70 matchups took 48; those given 80-90% won 69%.
   (r 0.15; the goalie's own SV% r 0.24), so the goalie blend is unchanged.
 - Effect tonight: mean |change| in full-season projected goals 1.0 over 820 skaters with games; hot shooters fall
   (McDavid 48.0 -> 39.3: 21 goals on 94 shots, 22% vs a normal 13.8%) and cold ones with shots rise (Reinhart 37.0 -> 40.9).
+
+## Shot quality from MoneyPuck.com (2026-12-12)
+- `tools/research/moneypuck.py` (nightly, after the build) downloads MoneyPuck's season-summary `skaters.csv` and
+  `goalies.csv` for the current season (the files listed at https://moneypuck.com/data.htm, "free to use for
+  non-commercial purposes", credit required wherever shown) at most once every 12 hours and writes data/mp.js (DP.mp,
+  keyed by Fantrax id, players in league.js only; ~50 KB). Field order is in the script's docstring. Robots.txt has no
+  rules; the terms ask for approval before scraping anything not listed, so nothing else from the site is read.
+- Not loaded with the app: pages that show it load data/mp.js on demand and print "Data: MoneyPuck.com".
+- It feeds no model (see "Goals in the rest-of-season blend": expected goals can't be backtested inside a season from a
+  season-to-date file, and alone they predict goals worse than shots x normal SH%).
