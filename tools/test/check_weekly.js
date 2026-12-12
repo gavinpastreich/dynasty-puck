@@ -69,5 +69,40 @@ if (fs.existsSync(wf)) {
 const X = W.nowBits(last.n);
 ok(!X.next || (X.next.n === last.n + 1 && X.next.marquee && near(X.next.marquee.ea + X.next.marquee.eb, E.NC, 1e-6)), 'next week: projected categories add up to 15');
 
+// ---- Opponent factors in the weekly projections (DP.nhl.opp from the build, E.om / E.omDay in the engine)
+const O = DP.nhl.opp;
+ok(!!O && O.t && Object.keys(O.t).length >= 32, 'opponent factors cover every NHL team');
+if (O && O.t) {
+  const KS = ['SOG', 'Hit', 'Blk', 'G', 'SF', 'GF'];
+  Object.keys(O.t).forEach((t) => KS.forEach((k) => ok(O.t[t][k] > 0.6 && O.t[t][k] < 1.6, `${t} ${k} factor ${O.t[t][k]} is plausible`)));
+  KS.forEach((k) => { const v = Object.keys(O.t).map((t) => O.t[t][k]), m = v.reduce((a, b) => a + b, 0) / v.length; ok(m > 0.95 && m < 1.05, `${k} factors average about 1 across teams (${m.toFixed(3)})`); });
+  Object.keys(E.omDay).forEach((t) => {
+    const days = Object.keys(E.omDay[t]);
+    KS.forEach((k) => { const m = days.reduce((a, d) => a + E.omDay[t][d][k], 0) / days.length; ok(near(m, 1, 1e-9), `${t}: ${k} multipliers average exactly 1 over its season, so season totals don't move`); });
+    E.om[t].forEach((w, wi) => { if (w) KS.forEach((k) => ok(w[k] > 0.6 && w[k] < 1.6, `${t} week ${wi + 1}: ${k} multiplier ${w[k].toFixed(3)} is plausible`)); });
+  });
+  // a week's multiplier is the average over that team's games that week, and E.games carries it
+  const p = E.P.find((x) => x.r && !x.G && x.nt26 && E.wg[x.nt26][2] > 0), wi = 2, rows = DP.nhl.sched[p.nt26].filter((r) => E.dayWeek[r[0]] === wi);
+  const avg = rows.reduce((a, r) => a + E.omDay[p.nt26][r[0]].SOG, 0) / rows.length;
+  ok(near(E.games(p, wi).k.SOG, avg, 1e-9), `${p.n}: week 3 shots multiplier = his team's average over that week's ${rows.length} games`);
+  // the skater aggregate uses it: the same player with and without the multipliers differs by exactly that factor
+  const g = E.games(p, wi), agg1 = E.teamWeek([p], wi, { only: { [p.id]: 1 } });
+  ok(near(agg1.m.SOG, g.m * p.r.SOG * g.k.SOG, 1e-6), `${p.n}: projected shots = games x rate x opponent multiplier`);
+  ok(near(agg1.m.Tk, g.m * p.r.Tk, 1e-6), `${p.n}: takeaways have no opponent term`);
+  // the in-progress week counts only the games still to play
+  const d0 = E.weeks[wi].d0 + 3, gf = E.gamesFrom(p, wi, d0), left = rows.filter((r) => r[0] >= d0);
+  ok(left.length ? near(gf.k.SOG, left.reduce((a, r) => a + E.omDay[p.nt26][r[0]].SOG, 0) / left.length, 1e-9) : gf.k === null, `${p.n}: rest-of-week multiplier covers only the games left`);
+  // goalies: shots and goals against scale with the opponents' offense; save % follows from the two
+  const gk = E.P.find((x) => x.G && x.r && x.nt26 && E.wg[x.nt26][wi] > 0), gg = E.games(gk, wi), gr = E.gRates(gk, gg);
+  ok(near(gr.sa, gk.r.sa * gg.k.SF, 1e-9) && near(gr.ga, gk.r.ga * gg.k.GF, 1e-9) && near(gr.sv, 1 - gr.ga / gr.sa, 1e-9), `${gk.n}: goalie shots/goals against follow the opponents' offense`);
+}
+// without the factors (an old data file, a failed fetch) the engine runs as before: no multipliers anywhere
+{
+  const keep = DP.nhl.opp; delete DP.nhl.opp; E.init();
+  const p = E.P.find((x) => x.r && !x.G && x.nt26 && E.wg[x.nt26][2] > 0), g = E.games(p, 2), agg = E.teamWeek([p], 2, { only: { [p.id]: 1 } });
+  ok(g.k === null && near(agg.m.SOG, g.m * p.r.SOG, 1e-6) && E.gRates(p, g) === p.r, 'no opponent data: plain games x rate');
+  DP.nhl.opp = keep; E.init();
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

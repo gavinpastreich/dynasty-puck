@@ -818,26 +818,26 @@
   },
   "LAK": {
    "team": "Los Angeles Kings",
-   "updated": "2026-12-10",
-   "source": "Last Game (2026-12-09)",
+   "updated": "2026-12-12",
+   "source": "Projected",
    "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
    "pp1": [
-    "Adrian Kempe",
-    "Quinton Byfield",
+    "Mats Zuccarello",
     "Alex Laferriere",
+    "Adrian Kempe",
     "Artemi Panarin",
     "Brandt Clarke"
    ],
    "pp2": [
-    "Mats Zuccarello",
-    "Erik Haula",
     "Joel Armia",
+    "Erik Haula",
+    "Trevor Moore",
     "Kevin Fiala",
     "Drew Doughty"
    ],
    "pk1": [
+    "Scott Laughton",
     "Andre Lee",
-    "Quinton Byfield",
     "Mikey Anderson",
     "Drew Doughty"
    ],
@@ -854,7 +854,7 @@
    ],
    "f2": [
     "Kevin Fiala",
-    "Quinton Byfield",
+    "Alex Turcotte",
     "Mats Zuccarello"
    ],
    "f3": [
@@ -865,7 +865,7 @@
    "f4": [
     "Andre Lee",
     "Scott Laughton",
-    "Alex Turcotte"
+    "Samuel Helenius"
    ],
    "d1": [
     "Mikey Anderson",
@@ -1498,8 +1498,8 @@
   },
   "SJS": {
    "team": "San Jose Sharks",
-   "updated": "2026-12-10",
-   "source": "Last Game (2026-12-09)",
+   "updated": "2026-12-12",
+   "source": "Sheng Peng",
    "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
    "pp1": [
     "Ivar Stenberg",

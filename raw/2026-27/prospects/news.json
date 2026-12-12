@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-12T02:23+00:00",
+"fetched": "2026-12-12T03:23+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1785,6 +1785,14 @@
 }
 ],
 "n8483668": [
+{
+"d": "2026-12-12",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Kraken Activate Philipp Grubauer; Reassign Two",
+"u": "https://www.prohockeyrumors.com/2026/12/kraken-activate-philipp-grubauer-reassign-two.html",
+"w": 1
+},
 {
 "d": "2026-11-11",
 "k": [],
@@ -6131,7 +6139,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },

@@ -5239,6 +5239,12 @@
     {"d": "2026-12-11", "t": "WSH", "n": "Timothy Liljegren", "k": "line", "from": "", "to": "D3", "up": true},
     {"d": "2026-12-11", "t": "WSH", "n": "Vincent Desharnais", "k": "line", "from": "D3", "to": "D2", "up": true},
     {"d": "2026-12-12", "t": "DET", "n": "Michael Brandsegg-Nygård", "k": "line", "from": "F3", "to": "F2", "up": true},
-    {"d": "2026-12-12", "t": "DET", "n": "Nate Danielson", "k": "line", "from": "F2", "to": "F3", "up": false}
+    {"d": "2026-12-12", "t": "DET", "n": "Nate Danielson", "k": "line", "from": "F2", "to": "F3", "up": false},
+    {"d": "2026-12-12", "t": "LAK", "n": "Alex Turcotte", "k": "line", "from": "F4", "to": "F2", "up": true},
+    {"d": "2026-12-12", "t": "LAK", "n": "Mats Zuccarello", "k": "pp", "from": "PP2", "to": "PP1", "up": true},
+    {"d": "2026-12-12", "t": "LAK", "n": "Quinton Byfield", "k": "line", "from": "F2", "to": "", "up": false},
+    {"d": "2026-12-12", "t": "LAK", "n": "Quinton Byfield", "k": "pp", "from": "PP1", "to": "", "up": false},
+    {"d": "2026-12-12", "t": "LAK", "n": "Samuel Helenius", "k": "line", "from": "", "to": "F4", "up": true},
+    {"d": "2026-12-12", "t": "LAK", "n": "Trevor Moore", "k": "pp", "from": "", "to": "PP2", "up": true}
   ]
 }
