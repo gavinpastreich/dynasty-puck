@@ -12,6 +12,8 @@ season after the draft (and the next one), and compares the predicted peak with 
 Usage: python tools/research/draft_slot.py --json /tmp/draft_slot.json
        python tools/research/nhle_backtest.py /tmp/draft_slot.json
        node tools/research/nhle_backtest.js
+Goalies: python tools/research/nhle_backtest.py /tmp/draft_slot.json --goalies goalie_picks.json, then
+       node tools/research/goalie_odds.js from the folder holding goalie_picks.json.
 """
 import gzip
 import json
@@ -26,7 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def main():
     src = json.load(open(sys.argv[1]))
-    picks = [p for p in src["picks"] if p["slot"] != "G"]
+    goalies = "--goalies" in sys.argv
+    picks = [p for p in src["picks"] if (p["slot"] == "G") == goalies]
     ids = {}
     # draft_slot.py's per-pick rows have no id: re-read the draft lists (cached) for the ids
     for y in sorted({p["year"] for p in picks}):
@@ -45,16 +48,25 @@ def main():
         for s in d.get("seasonTotals", []):
             if s.get("gameTypeId") != 2:
                 continue
-            car.append([s["season"], s.get("leagueAbbrev"), (s.get("teamName") or {}).get("default", ""),
-                        s.get("gamesPlayed", 0), s.get("goals") or 0, s.get("assists") or 0, s.get("points") or 0, s.get("pim") or 0])
+            team = (s.get("teamName") or {}).get("default", "")
+            if goalies:   # the build's goalie line: [season, lg, team, gp, w, gaa, sv%, so]
+                car.append([s["season"], s.get("leagueAbbrev"), team, s.get("gamesPlayed", 0), s.get("wins") or 0,
+                            round(s.get("goalsAgainstAvg") or 0, 2), round(s.get("savePctg") or 0, 3), s.get("shutouts") or 0])
+            else:
+                car.append([s["season"], s.get("leagueAbbrev"), team, s.get("gamesPlayed", 0), s.get("goals") or 0,
+                            s.get("assists") or 0, s.get("points") or 0, s.get("pim") or 0])
         q = dict(p)
         q["id"] = ids[(p["year"], p["ov"])]
         q["dob"] = d.get("birthDate")
         q["car"] = car
         out.append(q)
-    with gzip.open(os.path.join(HERE, "nhle_backtest.json.gz"), "wt") as f:
-        json.dump(out, f)
-    print(f"{len(out)} skaters with player pages ({miss} missing)")
+    if goalies:
+        with open(sys.argv[sys.argv.index("--goalies") + 1], "w") as f:
+            json.dump(out, f)
+    else:
+        with gzip.open(os.path.join(HERE, "nhle_backtest.json.gz"), "wt") as f:
+            json.dump(out, f)
+    print(f"{len(out)} {'goalies' if goalies else 'skaters'} with player pages ({miss} missing)")
 
 
 if __name__ == "__main__":

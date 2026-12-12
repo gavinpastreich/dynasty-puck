@@ -24,9 +24,10 @@ ok(E.gPeak > 0.5 && E.gPeak < 5, `goalie base value in range (${E.gPeak.toFixed(
 // career odds: never below the draft-slot rate, never falling as NHL games accumulate
 [null, 1, 12, 40, 90, 200].forEach((ov) => [false, true].forEach((g) => {
   let prev = 0;
-  for (let gp = 0; gp <= 160; gp += 2) { const o = E.careerOdds(ov, gp, g); ok(o >= prev - 1e-12 && o >= E.pNHL(ov) - 1e-12 && o < 1, `career odds monotone (pick ${ov}, ${gp} GP, goalie ${g})`); prev = o; }
-  ok(E.careerOdds(ov, 0, g) === E.pNHL(ov), `no NHL games: the draft-slot rate (pick ${ov})`);
-  ok(E.careerOdds(ov, 1, g) - E.pNHL(ov) < 0.1, `one NHL game doesn't jump the odds (pick ${ov}, goalie ${g})`);
+  const slot = g ? E.pNHLG(ov) : E.pNHL(ov);
+  for (let gp = 0; gp <= 160; gp += 2) { const o = E.careerOdds(ov, gp, g); ok(o >= prev - 1e-12 && o >= slot - 1e-12 && o < 1, `career odds monotone (pick ${ov}, ${gp} GP, goalie ${g})`); prev = o; }
+  ok(E.careerOdds(ov, 0, g) === slot, `no NHL games: the draft-slot rate (pick ${ov}, goalie ${g})`);
+  ok(E.careerOdds(ov, 1, g) - slot < 0.1, `one NHL game doesn't jump the odds (pick ${ov}, goalie ${g})`);
 }));
 // measured on the 2005-2016 drafts (tools/research/draft_slot.py): a pick from rounds 3-7 who reached 40 / 82 NHL games
 // made 200 at 58-65% / 69-76%; a top-ten pick at 95%+; goalies (100 games) 86% at 40
@@ -36,6 +37,12 @@ ok(E.careerOdds(5, 40) > 0.93 && Math.abs(E.careerOdds(60, 40, true) - 0.86) < 0
 [1, 3, 5, 10, 20, 32, 64, 128, 200].reduce((a, ov) => { ['F', 'D'].forEach((s) => ok(E.slotPriorPts(ov, s) <= E.slotPriorPts(a, s), `prior falls with the slot (${s} ${a} -> ${ov})`)); return ov; }, 1);
 ok(E.slotPriorPts(1, 'D') / E.slotPriorPts(150, 'D') < E.slotPriorPts(1, 'F') / E.slotPriorPts(150, 'F'), 'defensemen prior is flatter by slot than forwards');
 ok(E.prosSig(2, 0, 0) < E.prosSig(4, 0, 0) && E.prosSig(4, 0, 0) < E.prosSig(50, 0, 0) && E.prosSig(50, 200, 0) === E.prosSig(50, 0, 0) && E.prosSig(50, 0, 90) === 0.22, 'prospect spread: narrower for top picks and after 82 NHL games, not with junior evidence');
+// goalies: their own slot table; save % against the league moves the odds; the value if he makes it is E.gPeak
+ok(E.pNHLG(40) === 0.52 && E.pNHLG(100) === 0.18 && E.goalieOdds(40, null) === 0.52, 'goalie slot table');
+ok(E.goalieOdds(80, { score: 1.2, rel: 1 }) > E.goalieOdds(80, { score: 0, rel: 1 }) && E.goalieOdds(80, { score: 1.2, rel: 0.5 }) < E.goalieOdds(80, { score: 1.2, rel: 1 }) && E.goalieOdds(80, { score: 0, rel: 1, pro: 1 }) > E.goalieOdds(80, { score: 0, rel: 1, pro: 0 }), 'goalie odds rise with save %, its weight and pro-league play');
+ok(Math.abs(E.goalieForm([[DP.meta.seasonId, 'KHL', 'x', 20, 0, 0, 0.922, 0], [DP.meta.seasonId, 'MHL', 'y', 20, 0, 0, 0.925, 0]]).pro - 0.5) < 1e-9, 'pro share of a goalie\'s games');
+ok(E.gBase('H-East') === E.G_BASE.NCAA && E.gBase('Sweden') === E.G_BASE.SHL && E.gBase('Sweden-2') === E.G_BASE.HockeyAllsvenskan && E.gBase('NCAA') === E.G_BASE.NCAA, 'goalie league bases read through league aliases');
+pool.filter((x) => x.pros && x.p.slot === 'G').forEach((x) => ok(Math.abs(x.pros.peak - x.pros.peakRaw * x.pros.p) < 1e-12 && x.pros.peakRaw === E.gPeak && Math.abs(x.pros.p - E.careerOdds(x.p.dr ? x.p.dr[2] : null, x.p.cgp, true, E.goalieOdds(x.p.dr ? x.p.dr[2] : null, x.pros.form))) < 1e-12, `goalie prospect value = his odds x E.gPeak (${x.p.n})`));
 // evidence-aware career odds: the slot rate with no evidence, rising with scoring, the fitted logistic in between
 {
   const bl = (n, peak) => ({ n, peak }), L = (p) => Math.log(p / (1 - p));

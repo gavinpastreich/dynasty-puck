@@ -1139,6 +1139,25 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   this and the prospect model); radar, Market Movers and the season sim re-scored. check_trade.js recomputes every
   later season (mutations: subtracting theta x R x ratio, theta on goalies: both fail).
 
+## Goalie prospects: odds measured on real drafts (2026-12-12)
+- The 261 goalies of the 2005-2016 drafts (landing pages as for skaters; scratch script, same method as
+  nhle_backtest.js): share with 100+ NHL GP by slot 1-32 53% (n 17), 33-64 51% (39), 65-96 35% (46), 97-128 18% (40),
+  129+ 11% (119). The skater table gave 48-97% / 36% / 22% / 17% / 10%. E.pNHLG: <=64 0.52, <=96 0.35, <=128 0.18,
+  else 0.11, undrafted 0.08 (assumption). Log-likelihood (k = 1 and 2 pooled) -262.8 -> -256.2.
+- E.goalieForm read only leagues named exactly as in E.G_BASE: older pages' H-East, WCHA, CCHA, ECAC, Sweden,
+  Finland, Sweden-2 were skipped. E.gBase resolves through the alias map (H-East / WCHA added to NHLE_ALIASES).
+  Goalies with evidence: 177 (k1) / 202 (k2) of 261.
+- Within slot bands, terciles of the form score at k2: picks 1-64 27 / 60 / 56%, 65-128 10 / 43 / 43%, 129+
+  4 / 4 / 20%. E.goalieOdds: logit P = logit(pNHLG) + rel x (-0.6 + 0.75 x score); -256.2 -> -248.7 in sample,
+  -252.2 with each draft class held out of the fit. Quintiles pred/real: k1 7/8 11/13 17/19 33/25 56/58, k2 7/4
+  11/13 17/17 34/31 55/58. The old value bonus (1 + 0.3 x score x rel) is gone: the same evidence now acts through
+  the odds, which were measured; the goalie's value if he makes it stays E.gPeak (not measured on these drafts).
+- Pro leagues: goalies whose readable games were mostly in men's pro leagues (E.G_PRO: NHL, AHL, ECHL, KHL, VHL, SHL,
+  Liiga, HockeyAllsvenskan, Czechia, NL) made it 58% (k1, n 12) / 42% (k2, n 31) against 29% / 25% predicted. Joint
+  fit with the pro share of his games (raw GP): a -1.0, b 0.9, c 1.8; log-lik -241.3 in sample, -249.1 held out by
+  draft class (-252.2 without it). Andreyanov (#20, KHL at 19, SV% below the league bases): 70% -> 31%.
+- E.careerOdds(ov, cgp, goalie, base) uses pNHLG for goalies when no base is given. E.PROSPECT_MODEL 9.
+
 ## Prospect scoring evidence, backtested on real drafts (2026-12-12)
 - `tools/research/nhle_backtest.py` (step 1): the 2,288 skaters of the 2005-2016 drafts with NHL.com player pages
   (api-web landing, seasonTotals, cached as landing_hist_<id>), joined to draft_slot.py's outcomes; writes
