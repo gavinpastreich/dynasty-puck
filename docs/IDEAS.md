@@ -6,7 +6,8 @@ draft grades, graduation delay from injuries/holdouts, nightly auto-refresh work
 
 ## Next up (high value, feasible)
 1. ~~Fantrax auto-sync~~ **done 2026-09-26** (nightly + live). ~~Fantrax ADP as a market signal~~ **Market Check done
-   2026-11-21.** Still open: a transactions timeline with dead-cap bookkeeping from the moves log.
+   2026-11-21.** ~~Transactions timeline with dead-cap bookkeeping~~ **done** (Transactions page; dead cap from the
+   moves log, the contract sheet and the commissioner's cap_penalties.csv on Contracts & Cap: "Cap hit penalties").
 2. ~~Live weekly scoreboard~~ **done 2026-09-26.** During the season, pull NHL game logs for every starter each night and show the
    current category score of every matchup plus the projected final (the rest of the week simulated).
 3. ~~Rest-of-season projections~~ **done 2026-09-26.** Blend each player's 2026-27 stats-to-date with the preseason projection
@@ -27,7 +28,8 @@ draft grades, graduation delay from injuries/holdouts, nightly auto-refresh work
     draft hit rates by GM.
 
 ## Wild ones
-- **"GM brain" personas.** Fit each GM's own valuation lens from their trades (who overpays for picks, who chases
+- ~~**"GM brain" personas.**~~ **GM trade personas done** (Trade History: picks, age, cap and win-now value in and out
+  per GM; 20 trades so far, too few to fit a separate lens per GM). Was: fit each GM's own valuation lens from their trades (who overpays for picks, who chases
   vets) and show "how X values your offer" before you send it.
 - ~~Rival scouting report~~ **done 2026-11-19** (Opponent Scouting). Before each week: your opponent's weakest categories, which of their players are
   on back-to-backs, and the lineup tweak that maximizes your win probability against *that* opponent.
@@ -36,16 +38,18 @@ draft grades, graduation delay from injuries/holdouts, nightly auto-refresh work
   lists buy targets; a full search that re-simulates the season per candidate is the next step.)
 - ~~**Tank math.**~~ **Draft Race done 2026-11-21** (slot odds, pick holders, what a win costs). Extra wins cost a bad team draft position; the win-now weight ignores that today. The sim already
   gives each team's draft-slot distribution, so the value of losing could be priced for non-contenders.
-- **Injury-adjusted everything.** Feed Daily Faceoff injury status and line changes into weekly projections
-  automatically (the plumbing exists; lineups can already auto-bench injured players).
+- ~~**Injury-adjusted everything.**~~ **done 2026-12-12**: return curves by listing in the season projection and the
+  weekly model, corrected for what managers know (docs/BUILD_NOTES.md "Injuries week by week"); badges and player pages
+  show the week's expected games. Line and power-play changes have their own page (Line & PP Changes).
 - ~~Voice-of-the-league newsletter~~ **The Weekly done 2026-11-14** (a recap page with copy-for-the-chat; not yet emailed). A weekly auto-written column (power-ranking movers, trade grades, prospect
   of the week) published as a page on the site.
 
 ## From the 2026-11-19 list, still open
 - Record book / franchise history (needs past seasons' results), email The Weekly on Mondays (needs who gets it),
   post to the league chat (needs the chat app and a webhook), live World Juniors stats (needs a public stats feed that
-  allows automated reads; EliteProspects refused), guided tour for new GMs, prospect watchlist and call-up tracker,
-  live auction-day mode, dead-cap ledger, multi-year cap retention.
+  allows automated reads; EliteProspects refused), multi-year cap retention. Done since: guided tour (Start Here),
+  prospect watchlist (star on the Prospect Radar), call-up tracker (NHL roster moves on Line & PP Changes), dead-cap
+  ledger (Contracts & Cap), live auction-day mode (the auction room in the staging app prototype).
 
 ## Built 2026-11-21 (batch 14)
 Ice Time (TOI/PP per game, last 14 days, vs last season; in the Breakout signal), Aging Curves (four NHL seasons,
@@ -69,5 +73,5 @@ curves, punt swaps, points per 60, linemates, waiver watch in the Weekly Preview
 - ~~Aging curves for goalies~~ **done 2026-11-21** with ten seasons (raw/nhl-history): save % and wins, regression-adjusted. Was: four seasons gave only 70 goalies / 173 season pairs (3-19 per age),
   too noisy to show. Needs more seasons in the bulk history (HIST_SEASONS) first.
 - ~~A "punt planner"~~ **built 2026-11-21** (Punt Planner), with swap ideas (punted-category producers for kept-category
-  ones at the same market value). Still open: a full punt lens inside the Trade Finder's roster-fit math (E.gain with
-  category weights).
+  ones at the same market value). ~~A full punt lens inside the Trade Finder's roster-fit math~~ **built 2026-12-12**
+  (Trade Finder 🎯 Punt lens, `E.useValue(..., punt)`).

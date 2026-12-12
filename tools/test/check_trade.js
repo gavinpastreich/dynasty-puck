@@ -47,6 +47,26 @@ if (vet) {
   // this-season value scales with the win-now weight: a contender's now-gain per cat win beats the rebuilder's
   ok(uTop.now / Math.max(1e-9, uTop.g0) > -uBot.now / Math.max(1e-9, -uBot.g0), 'contender weighs 2026-27 wins more');
 }
+// punt lens (Trade Finder): punted categories count for nothing on that team's side
+{
+  const ks = E.CATS.map((c) => c.k), withWar = E.P.filter((p) => p.war);
+  ok(withWar.every((p) => E.puntShare(p, []) === 1), 'no punt leaves every player as is');
+  ok(withWar.every((p) => ks.every((k) => { const f = E.puntShare(p, [k]); return f >= -1e-9 && f <= 2 + 1e-9; })), 'punt factor stays in [0, 2] for every player and category');
+  ok(withWar.filter((p) => p.G).every((p) => near(E.puntShare(p, ['Hit', 'PIM', 'SOG']), 1)), 'punting skater categories leaves goalies alone');
+  ok(withWar.filter((p) => ks.every((k) => !(p.war[k] < 0))).every((p) => near(E.puntShare(p, ['G']), p.war.total > 1e-9 ? (p.war.total - (p.war.G || 0)) / p.war.total : 1, 1e-9)), 'for a player at or above replacement in every category the factor is the plain share');
+  const team = top, ws0 = E.windowStrength(team);
+  ok(JSON.stringify(E.windowStrength(team, null, [])) === JSON.stringify(ws0), 'window strength with an empty punt is unchanged');
+  ok(E.windowStrength(team, null, ['GAA', 'SV', 'W', 'SHO']).every((v) => Number.isFinite(v) && v >= 0), 'window strength with a goalie punt is finite');
+  // the player whose value leans most on hits: a team punting hits + PIM gains less from him this season
+  const hitter = E.P.filter((p) => !p.gm && p.war && !p.G && p.war.total > 0.5).sort((a, b) => (b.war.Hit + b.war.PIM) / b.war.total - (a.war.Hit + a.war.PIM) / a.war.total)[0];
+  if (hitter) {
+    const P = ['Hit', 'PIM'], g = E.gain(team, [hitter], []), u0 = E.useValue(team, [hitter], []), u1 = E.useValue(team, [hitter], [], null, P);
+    const kept = g.byCat.reduce((s, v, i) => s + (P.indexOf(E.CATS[i].k) < 0 ? v : 0), 0);
+    ok(near(u1.g0, kept, 1e-9), `punt this-season gain = the kept categories' wins (${hitter.n})`);
+    ok(u1.g0 < u0.g0, `${team} gains less from hitter ${hitter.n} when it punts hits + PIM (${u0.g0.toFixed(3)} -> ${u1.g0.toFixed(3)})`);
+    ok(near(E.useValue(team, [hitter], [], null, []).total, u0.total, 1e-12), 'an empty punt list changes nothing');
+  }
+}
 // picks are zero-sum between the two teams
 const pk = E.picksOf(bottom)[0];
 if (pk) {

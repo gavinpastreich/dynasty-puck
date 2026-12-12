@@ -361,16 +361,20 @@
       var target = q.p && E.byId[q.p] ? E.byId[q.p] : null;
       var mode = q.mode || (target && target.gm !== me ? 'get' : 'give');
       var LS = DP.lenses(q), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
+      // punt lens (my side only): the categories I'm giving up count for nothing in my roster fit
+      var punt = (q.punt ? q.punt.split(',') : []).filter(function (k) { return E.CATS.some(function (c) { return c.k === k; }); }).slice(0, 3);
+      var nav = function (o) { o = o || {}; DP.go('finder', null, { mode: o.mode || mode, p: o.p === undefined ? q.p : o.p || undefined, lens: o.lens || lensKey, punt: (o.punt || punt).join(',') || undefined }); };
       var mine = E.rosters[me].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true));
       h += '<div class="controls"><div class="seg" role="group"><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away one of mine</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire a target</button></div>' +
-        '<label>Lens <select id="f-lens">' + ['model', 'league'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label></div>';
+        '<label>Lens <select id="f-lens">' + ['model', 'league'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label></div>' +
+        '<details class="f-punt"' + (punt.length ? ' open' : '') + '><summary class="small">🎯 Punt lens' + (punt.length ? ': ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') : ' (score deals as if you give up a category or two)') + '</summary><div class="controls punt-pick" role="group" aria-label="Categories I am punting"><span class="small muted" title="Up to 3 categories your team is giving up on purpose: they count for nothing in your side of the fit (this season\'s category wins and later seasons\' WAR). The other team is valued as usual.">I\'m punting:</span> ' + E.CATS.map(function (c) { var on = punt.indexOf(c.k) >= 0; return '<button class="btn sm' + (on ? ' on' : '') + '" data-fpk="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name) + '">' + esc(c.l) + '</button>'; }).join('') + (punt.length ? ' <button class="btn sm ghost" data-fpk="">No punt</button>' : '') + (DP.pages.punt ? ' <a class="small" href="' + U.hash('punt', null, { p: punt.join(',') || undefined }) + '">Punt Planner →</a>' : '') + '</div></details>';
       // no player in the link: the one picked last time on this device, else a sensible first choice
       var last = E.byId[U.store.get('finder_' + mode, '')];
       if (mode === 'give') {
         var x = target && target.gm === me ? target : last && last.gm === me ? last : mine[0];
         h += '<div class="controls"><label>My player <select id="f-p">' + mine.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === x ? ' selected' : '') + '>' + esc(p.n + ' · ' + p.slot + ' · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Searching the league…</p></div>';
         el.innerHTML = h;
-        setTimeout(function () { give(U.qs('#f-out', el), x, me, L); }, 30);
+        setTimeout(function () { give(U.qs('#f-out', el), x, me, L, punt); }, 30);
       } else {
         var others = E.P.filter(function (p) { return p.gm && p.gm !== me; }).sort(U.by(function (p) { return E.dvWith(p, L); }, true));
         // first look: the best player a package of two of my assets could match (the league's very best never is)
@@ -378,11 +382,18 @@
         var y = target && target.gm !== me ? target : last && last.gm && last.gm !== me ? last : others.find(function (p) { return E.dvWith(p, L) <= reach; }) || others[0];
         h += '<div class="controls"><label>Target <select id="f-p">' + others.slice(0, 400).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === y ? ' selected' : '') + '>' + esc(p.n + ' (' + p.gm + ') · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Building packages…</p></div>';
         el.innerHTML = h;
-        setTimeout(function () { get(U.qs('#f-out', el), y, me, L); }, 30);
+        setTimeout(function () { get(U.qs('#f-out', el), y, me, L, punt); }, 30);
       }
-      U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('finder', null, { mode: b.dataset.mode, lens: lensKey }); }); });
-      U.qs('#f-p', el).addEventListener('change', function (e) { U.store.set('finder_' + mode, e.target.value); DP.go('finder', null, { mode: mode, p: e.target.value, lens: lensKey }); });
-      U.qs('#f-lens', el).addEventListener('change', function (e) { DP.go('finder', null, { mode: mode, p: q.p, lens: e.target.value }); });
+      U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { nav({ mode: b.dataset.mode, p: '' }); }); });
+      U.qs('#f-p', el).addEventListener('change', function (e) { U.store.set('finder_' + mode, e.target.value); nav({ p: e.target.value }); });
+      U.qs('#f-lens', el).addEventListener('change', function (e) { nav({ lens: e.target.value }); });
+      U.qsa('[data-fpk]', el).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var k = b.dataset.fpk, P = punt.slice();
+          if (!k) P = []; else if (P.indexOf(k) >= 0) P.splice(P.indexOf(k), 1); else { if (P.length >= 3) P.shift(); P.push(k); }
+          nav({ punt: P.length ? P : [''] });
+        });
+      });
     }
   };
   // Trade Finder scoring: each side's use value (roster fit x window). Mutual fit rewards deals where the worse-off
@@ -400,15 +411,19 @@
     var who = f.mine < -0.0005 ? 'You' : them, by = f.mine < -0.0005 ? -f.mine : -f.theirs;
     return ' <span class="badge bad" title="' + esc(who + ' would be ' + U.m(by) + ' over the 2026-27 cap after this deal. Cap space can be part of a trade: open it in the Trade Machine to add some.') + '">' + esc(who === 'You' ? 'you' : who) + ' ' + U.m(by, 1) + ' over cap</span>';
   }
-  function give(box, x, me, L) {
+  function puntNote(punt) {
+    var E = DP.E; if (!punt || !punt.length) return '';
+    return ' <b>Punt lens:</b> ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') + ' count for nothing on your side (this season\'s category wins in them, and their share of each player\'s later-season WAR); the other team is valued with every category.';
+  }
+  function give(box, x, me, L, punt) {
     var E = DP.E, vx = E.dvWith(x, L), band = Math.max(1.5, 0.3 * Math.abs(vx));
-    var loseX = E.useValue(me, [], [x], L).total, gainX = {};
+    var loseX = E.useValue(me, [], [x], L, punt).total, gainX = {};
     var getX = function (t) { return gainX[t] !== undefined ? gainX[t] : (gainX[t] = E.useValue(t, [x], [], L).total); };
     // player-for-player swaps within the value band
     var cands = E.P.filter(function (p) { return p.gm && p.gm !== me; }).map(function (p) { return { kind: 'player', p: p, t: p.gm, v: E.dvWith(p, L) }; })
       .filter(function (c) { return Math.abs(c.v - vx) <= band; })
       .sort(function (a, b) { return Math.abs(a.v - vx) - Math.abs(b.v - vx); }).slice(0, 60);
-    cands.forEach(function (c) { c.mine = E.useValue(me, [c.p], [x], L).total; c.theirs = E.useValue(c.t, [x], [c.p], L).total; });
+    cands.forEach(function (c) { c.mine = E.useValue(me, [c.p], [x], L, punt).total; c.theirs = E.useValue(c.t, [x], [c.p], L).total; });
     // picks for the player: one or two of a team's picks within the same band
     E.teams.forEach(function (t) {
       if (t === me) return;
@@ -425,7 +440,7 @@
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' is worth <b>' + U.fmt(vx, 1) + '</b> on the market (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] < 0.4 * Math.max(0.1, E.sum(x.yVal.slice(1))) ? ' (most of his value is in later seasons, which count about the same for every team)' : '') + '.</div>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' is worth <b>' + U.fmt(vx, 1) + '</b> on the market (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] < 0.4 * Math.max(0.1, E.sum(x.yVal.slice(1))) ? ' (most of his value is in later seasons, which count about the same for every team)' : '') + '.</div>' : '') + '<div id="f-t"></div>';
     ui.table(U.qs('#f-t', box), {
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
@@ -441,7 +456,7 @@
       ]
     });
   }
-  function get(box, y, me, L) {
+  function get(box, y, me, L, punt) {
     var E = DP.E, vy = E.dvWith(y, L), band = 0.2 * Math.max(vy, 1);
     var assets = E.rosters[me].map(function (p) { return { kind: 'player', p: p, v: E.dvWith(p, L) }; })
       .concat(E.picksOf(me).map(function (pk) { return { kind: 'pick', pk: pk, v: E.pickValue(pk, L) }; }))
@@ -457,10 +472,10 @@
     pk = pk.map(function (list) {
       var players = list.filter(function (a) { return a.kind === 'player'; }).map(function (a) { return a.p; });
       var pv = E.sum(list.filter(function (a) { return a.kind === 'pick'; }).map(function (a) { return a.v; }));
-      var mine = E.useValue(me, [y], players, L).total - pv, theirs = E.useValue(y.gm, players, [y], L).total + pv;
+      var mine = E.useValue(me, [y], players, L, punt).total - pv, theirs = E.useValue(y.gm, players, [y], L).total + pv;
       return { list: list, v: E.sum(list.map(function (a) { return a.v; })), mine: mine, theirs: theirs, score: mutual(mine, theirs), fit: capFit(me, y.gm, [y], players) };
     }).sort(function (a, b) { return b.score - a.score; }).slice(0, 25);
-    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(y.gm) + ', ' + DP.tierBadge(y.gm) + ') is worth <b>' + U.fmt(vy, 1) + '</b> on the market. Packages of one or two of your assets within ±20%, ranked by how much both teams gain for their own situation (roster fit × win-now weight). You are ' + DP.tierBadge(me) + '.</p>' +
+    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(y.gm) + ', ' + DP.tierBadge(y.gm) + ') is worth <b>' + U.fmt(vy, 1) + '</b> on the market. Packages of one or two of your assets within ±20%, ranked by how much both teams gain for their own situation (roster fit × win-now weight). You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' +
       (pk.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Package</th><th class="num">Market value</th><th class="num">For you</th><th class="num">For them</th><th class="num">Mutual fit</th><th></th></tr></thead><tbody>' + pk.map(function (x) {
         var link = U.hash('trade', null, { t: me + ',' + y.gm, a: ['p:' + y.id + '>' + me].concat(x.list.map(function (a) { return (a.kind === 'player' ? 'p:' + a.p.id : 'k:' + E.pickKey(a.pk)) + '>' + y.gm; })).join('|') });
         return '<tr><td>' + x.list.map(function (a) { return a.kind === 'player' ? ui.plink(a.p) : esc(E.pickLabel(a.pk)); }).join(' + ') + capBadge(x.fit, y.gm) + '</td><td class="num">' + U.fmt(x.v, 1) + '</td><td class="num">' + ui.delta(x.mine, 1) + '</td><td class="num">' + ui.delta(x.theirs, 1) + '</td><td class="num"><b>' + U.fmt(x.score, 1) + '</b></td><td><a class="btn sm" href="' + link + '">Open</a></td></tr>';
