@@ -549,7 +549,7 @@ def r2(X, y, beta):
     return 1 - se / ss if ss else 0
 
 
-COR_MU = [None]  # the average blended Cor per game the shrink pulls toward (filled by season_to_date)
+SHRINK_MU = {}   # per category: the average blended rate per game the ROS_SHRINK pull goes toward (season_to_date)
 TK_LEVEL = {}   # league takeaways per skater-game by season (filled by project_tk_cor)
 TK_ENV_K = 500   # skater-games: this season's takeaway level is pulled toward last season's only on the first night or two
 
@@ -658,12 +658,21 @@ ROS_K_G = {"W": 20, "GAA": 20, "SV": 20, "SHO": 20}
 # backed by MoneyPuck's 2018-2025 season summaries (year-to-year, docs/BUILD_NOTES.md "Goals in the rest-of-season blend")
 ROS_G_MIX = 0.3
 SH_PRIOR = 120
-# Cor (a shot-attempt differential, mostly about the team on the ice) regresses harder than the blend assumes: players
-# projected highest kept only about 70% of their edge, and their season so far overstated it too. So the blended Cor
-# rate is pulled 20% toward the average blended rate (games-so-far weighted). Tested 2026-12-12 on the same three
-# splits as ROS_K: squared error 4.5% / 1.8% / 1.1% lower (0.75-0.8 best at every cutoff; a bigger k alone was worse).
+# The blended rates are too spread out: regressing each player's per-game rate after a cutoff on his blended rate gives
+# slopes under 1 (the players projected highest fall back more than projected, the lowest less). So each blended rate is
+# pulled toward that category's average blended rate (games-so-far weighted; Pt-D over defensemen): rate' = average +
+# s x (rate - average). Fitted 2026-12-12 on the same three splits as ROS_K (per-player squared error, best s at each
+# cutoff): Cor 0.75-0.8 (error 1-4.5% lower; Cor is a shot-attempt differential, mostly about the team on the ice), Tk
+# 0.7-0.75 (2-4%), PIM 0.75-0.8 (2-4%), SOG and Blk 0.85 (3-7%), A 0.8-0.9 (1-4%), Pt-D 0.8-0.95 (0-4%), STP 0.85-1.0
+# (0-3%), G 0.9 with the shots mix (0-1%), Hit 1.0 (none). Re-scoring this season's 70 finished matchups with these
+# values (each lineup lock's own data): log loss 0.5586 -> 0.5529, Brier 0.1665 -> 0.1636. Stronger values scored a
+# little better there still (0.5509) but are past the per-player optimum, so they are not used.
 # Fantrax Cor itself is exactly the translation of the NHL numbers (correlation 0.99999 over 2,463 player-weeks).
-ROS_COR_SHRINK = 0.8
+# Goalies the same way (fewer of them: 47-70 goalies with 3+ games after each cutoff): SV% best s 0.45-0.65 and SHO
+# 0.3-0.35 at every cutoff (save % is mostly noise from year to year), W mixed (0.7-1.1), GAA none; conservative values
+# used. Neutral on the 70-matchup re-score (0.5529 -> 0.5534); kept so goalies and skaters are pulled alike.
+ROS_SHRINK_G = {"SV": 0.6, "SHO": 0.5}
+ROS_SHRINK = {"PtD": 0.85, "G": 0.9, "A": 0.85, "PIM": 0.8, "SOG": 0.85, "STP": 0.9, "Hit": 1.0, "Blk": 0.85, "Tk": 0.75, "Cor": 0.8}
 # Shots and blocks: the preseason projections run high this season (players' SOG so far 0.95 of what their preseason
 # rates said over the same games, Blk 0.97-0.98), so the preseason rate is scaled by that ratio (what the projected
 # players have done so far / what their preseason rates said, with PROJ_LEVEL_K skater-games at the projected rate
@@ -900,7 +909,8 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
     TK_LEVEL["proj"]["GoalsPerShot"], TK_LEVEL["proj"]["GAA"] = round(g_sv, 4), round(g_gaa, 4)
 
     n = 0
-    cor_rates = []   # (player, blended Cor per game, projected GP left, GP so far) for the Cor shrink below
+    rates = []   # (player, blended per-game rates in cats order, projected GP, GP so far) for the ROS_SHRINK pull below
+    g_rates = []  # goalies: (player, [W per GP, GAA, SV%, SHO per GP], projected GP, GP so far) for ROS_SHRINK_G
     for p in players.values():
         nid = p.get("nhl")
         if not nid:
@@ -917,7 +927,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
                     p["pre"], p["av"] = pre, av
                     tg_ = round(av * left, 1)   # stats from the rounded GP, so per-game rates stay exactly the preseason ones
                     p["p26"] = [tg_] + [round(pre[c] / pre[0] * tg_ * lvl_mult[c - 1], 2) for c in range(1, 11)]
-                    cor_rates.append((p, pre[10] / pre[0], tg_, 0))
+                    rates.append((p, [pre[c] / pre[0] * lvl_mult[c - 1] for c in range(1, 11)], tg_, 0))
                 continue
             ytd = [h["gp"], h["g"] + h["a"] if p["pos"] == "D" else 0, h["g"], h["a"], h["pim"], h["sog"], h["stp"],
                    h["hit"], h["blk"], h["tk"], round(cor_est(h), 1)]
@@ -935,10 +945,9 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
             new = [round(tot_gp, 1)]
             ev = ytd[1:]
             ev[1] = ROS_G_MIX * h["g"] + (1 - ROS_G_MIX) * h["sog"] * norm_sh(nid, p["pos"] == "D")
-            for c, cat in enumerate(cats):
-                k = ROS_K[cat]
-                new.append(round((k * base[c] + ev[c]) / (k + h["gp"]) * tot_gp, 2))
-            cor_rates.append((p, (ROS_K["Cor"] * base[9] + ev[9]) / (ROS_K["Cor"] + h["gp"]), tot_gp, h["gp"]))
+            rr = [(ROS_K[cat] * base[c] + ev[c]) / (ROS_K[cat] + h["gp"]) for c, cat in enumerate(cats)]
+            new += [round(r * tot_gp, 2) for r in rr]
+            rates.append((p, rr, tot_gp, h["gp"]))
             p["ytd"], p["pre"], p["p26"] = ytd, pre, new
             # ice time per game (minutes): this season all / power play, and last season's for the usage trend
             last = (sk_hist.get(nid) or {}).get(ROS_SEASON - 10001) or {}
@@ -954,6 +963,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
                     tg_ = round(av * left, 1)
                     sv0 = pre[3] if pre[3] <= 1 else pre[3] / 1000
                     p["p26"] = [tg_, round(pre[1] / pre[0] * tg_, 2), round(pre[2] * g_gaa, 3), round(1 - (1 - sv0) * g_sv, 4), round(pre[4] / pre[0] * tg_, 2)]
+                    g_rates.append((p, [pre[1] / pre[0], pre[2] * g_gaa, 1 - (1 - sv0) * g_sv, pre[4] / pre[0]], tg_, 0))
                 continue
             ytd = [h["gp"], h["w"], round(h["gaa"] or 0, 3), round(h["sv"] or 0, 4), h["sho"]]
             gp0 = pre[0]
@@ -972,14 +982,31 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
             sho = (ROS_K_G["SHO"] * b[3] + h["sho"]) / (ROS_K_G["SHO"] + g)
             p["ytd"], p["pre"] = ytd, pre
             p["p26"] = [round(tot_gp, 1), round(w_r * tot_gp, 2), round(gaa, 3), round(sv, 4), round(sho * tot_gp, 2)]
+            g_rates.append((p, [w_r, gaa, sv, sho], tot_gp, g))
         n += 1
-    # Cor: pull each blended rate toward the average (ROS_COR_SHRINK)
-    wsum = sum(g for _, _, _, g in cor_rates)
-    cor_mu = sum(r * g for _, r, _, g in cor_rates) / wsum if wsum else 0.0
-    for p, r, left_gp, _ in cor_rates:
-        p["p26"][10] = round((cor_mu + ROS_COR_SHRINK * (r - cor_mu)) * left_gp, 2)
-    COR_MU[0] = round(cor_mu, 4)
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {", ".join(f"{c} x{v:.3f}" for c, v in proj_lvl.items())}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; Cor pulled {1 - ROS_COR_SHRINK:.0%} toward {cor_mu:.3f} per game)")
+    # pull each blended rate toward its category's average (ROS_SHRINK); Pt-D only exists for defensemen
+    for c, cat in enumerate(cats):
+        sh = ROS_SHRINK.get(cat, 1.0)
+        pool = [x for x in rates if cat != "PtD" or x[0]["pos"] == "D"]
+        wsum = sum(g for _, _, _, g in pool)
+        if sh == 1.0 or not wsum:
+            continue
+        mu = sum(r[c] * g for _, r, _, g in pool) / wsum
+        SHRINK_MU[cat] = round(mu, 4)
+        for p, r, tgp, _ in pool:
+            p["p26"][c + 1] = round((mu + sh * (r[c] - mu)) * tgp, 2)
+    gw = sum(g for _, _, _, g in g_rates)
+    for c, (cat, total, nd) in enumerate((("W", True, 2), ("GAA", False, 3), ("SV", False, 4), ("SHO", True, 2))):
+        sh = ROS_SHRINK_G.get(cat, 1.0)
+        if sh == 1.0 or not gw:
+            continue
+        mu = sum(r[c] * g for _, r, _, g in g_rates) / gw
+        SHRINK_MU[cat] = round(mu, 4)
+        for p, r, tgp, _ in g_rates:
+            v = mu + sh * (r[c] - mu)
+            p["p26"][c + 1] = round(v * tgp, nd) if total else round(v, nd)
+    lvl_txt = ", ".join("%s x%.3f" % (c, v) for c, v in proj_lvl.items())   # (no nested quotes in f-strings: CI runs Python 3.11)
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, goalies {ROS_SHRINK_G})")
     return n
 
 
@@ -1919,7 +1946,7 @@ def main():
     league["score"] = score
     league["hist"] = hist
     league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR,
-                     "tk": {str(k): v for k, v in TK_LEVEL.items()}, "corShrink": ROS_COR_SHRINK, "corMu": COR_MU[0]}
+                     "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "shrinkMu": SHRINK_MU}
     if avail:
         league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G
     league["form"] = form

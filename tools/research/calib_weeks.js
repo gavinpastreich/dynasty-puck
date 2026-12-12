@@ -6,7 +6,9 @@
      node tools/research/calib_weeks.js [out.json]      needs a full clone (git fetch --unshallow)
    Analysis: tools/research/calib_weeks.py.
      --av file.json   {week n: {nhl id: availability as of that lock}} to score older nights with the availability rule
-                      (docs/BUILD_NOTES.md "Availability backtest"); nights built before it have no p.av of their own. */
+                      (docs/BUILD_NOTES.md "Availability backtest"); nights built before it have no p.av of their own.
+     SHRINK='{"Cor":0.8,...}' SHRINKG='{"SV":0.6}'   (environment) the ROS_SHRINK pull on older nights (BUILD_NOTES
+                      "Projection spread"). */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..', '..');
@@ -20,6 +22,25 @@ function load(leagueSrc, prospectsSrc, pin, av) {
   ctx.window = ctx; ctx.self = ctx;
   vm.runInContext(leagueSrc, ctx); vm.runInContext(prospectsSrc, ctx); vm.runInContext(ENGINE, ctx);
   if (av) ctx.DP.players.forEach((p) => { if (p.nhl && av[p.nhl] !== undefined) p.av = av[p.nhl]; });
+  // SHRINK / SHRINKG (env, JSON {category: s}): pull each night's rest-of-season rates toward the category average, as
+  // ROS_SHRINK in tools/build_data.py does from 2026-12-12 (nights built before it don't have it)
+  const SH = JSON.parse(process.env.SHRINK || '{}'), IX = { PtD: 1, G: 2, A: 3, PIM: 4, SOG: 5, STP: 6, Hit: 7, Blk: 8, Tk: 9, Cor: 10 };
+  Object.keys(SH).forEach((k) => {
+    const c = IX[k], sk = ctx.DP.players.filter((p) => p.pos !== 'G' && p.p26 && p.p26[0] > 0 && (k !== 'PtD' || p.pos === 'D'));
+    const w = sk.filter((p) => p.ytd && p.ytd[0] > 0), W = w.reduce((s, p) => s + p.ytd[0], 0);
+    if (!W) return;
+    const mu = w.reduce((s, p) => s + p.p26[c] / p.p26[0] * p.ytd[0], 0) / W;
+    sk.forEach((p) => { p.p26[c] = (mu + SH[k] * (p.p26[c] / p.p26[0] - mu)) * p.p26[0]; });
+  });
+  const SG = JSON.parse(process.env.SHRINKG || '{}'), GI = { W: [1, 1], GAA: [2, 0], SV: [3, 0], SHO: [4, 1] };
+  Object.keys(SG).forEach((k) => {
+    const [c, tot] = GI[k], gs = ctx.DP.players.filter((p) => p.pos === 'G' && p.p26 && p.p26[0] > 0);
+    const w = gs.filter((p) => p.ytd && p.ytd[0] > 0), W = w.reduce((s, p) => s + p.ytd[0], 0);
+    if (!W) return;
+    const rate = (p) => { const v = c === 3 && p.p26[3] > 1 ? p.p26[3] / 1000 : p.p26[c]; return tot ? v / p.p26[0] : v; };
+    const mu = w.reduce((s, p) => s + rate(p) * p.ytd[0], 0) / W;
+    gs.forEach((p) => { const r = mu + SG[k] * (rate(p) - mu); p.p26[c] = tot ? r * p.p26[0] : r; });
+  });
   if (pin) ctx.DP.nowOverride = ctx.DP.meta.built + ':00Z';
   ctx.DP.E.init();
   return ctx;
