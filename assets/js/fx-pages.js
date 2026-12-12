@@ -195,7 +195,11 @@
         (opp ? DP.statTile('Week ' + (wi + 1) + ' vs ' + U.teamAbbr(opp), U.fmt(exp, 1) + ' – ' + U.fmt(15 - exp, 1), 'projected categories with these lineups') : '') + '</div>';
       if (iss.length) h += '<div class="callout ' + (iss.some(function (x) { return x.lvl === 'bad'; }) ? 'bad' : 'warn') + ' small"><b>' + (mine ? 'Fix before the lock:' : 'Lineup notes:') + '</b> ' + iss.map(function (x) { return x.t; }).join(' · ') + '</div>';
       if (sel && mine) { var sp = E.byId[sel]; h += '<div class="callout fxselbar"><b>Moving ' + esc(sp.n) + '</b> (' + FX.SLOT_NAME[FX.slot(sp)] + '): pick a slot or a player to swap with. <button class="btn sm" type="button" data-cancel>Cancel</button></div>'; }
+      var view = hsh.q.v === 'k' ? 'k' : 'l';
+      h += '<div class="seg fxtview" role="group" aria-label="View">' + [['l', '🧢 Lineup'], ['k', '📄 Contracts']].map(function (x) { return '<button type="button" data-view="' + x[0] + '" class="' + (x[0] === view ? 'on' : '') + '" aria-pressed="' + (x[0] === view) + '">' + x[1] + '</button>'; }).join('') + '</div>';
       var groups = [['F', 'Forwards', L.F], ['D', 'Defense', L.D], ['G', 'Goalies', L.G], ['BN', 'Bench', L.BN], ['IR', 'Injured reserve', null], ['MIN', 'Minors', null]];
+      if (view === 'k') h += contractsHtml(t);
+      else {
       h += '<div class="card flush"><div class="tbl-wrap"><table class="t fxros"><thead><tr><th>Slot</th><th>Player</th><th class="num" title="NHL games this fantasy week">Wk ' + (wi + 1) + '</th><th class="num" title="This season: skaters G-A, goalies W / SV%">Season</th><th class="num" title="Last 14 days">L14</th><th>Contract</th><th></th></tr></thead><tbody>';
       groups.forEach(function (g) {
         var ps = FX.inSlot(t, g[0]).sort(function (a, b) { return (b.WAR || 0) - (a.WAR || 0); }), n = g[2] === null ? ps.length : Math.max(g[2], ps.length);
@@ -203,6 +207,7 @@
         for (var i = 0; i < n; i++) h += rowHtml(ps[i], g[0], wi, mine);
       });
       h += '</tbody></table></div></div>';
+      }
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Cap by season</h2>' + capTable(t) + '</div><div class="card"><h2>Draft picks</h2>' + picksHtml(t) + '</div></div>';
       h += FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
@@ -210,6 +215,7 @@
       var ob = U.qs('#fxt-opt', el); if (ob) ob.addEventListener('click', function () { var n = FX.optimize(t, wi); sel = null; U.toast(n ? 'Lineup optimized: ' + n + ' change' + (n > 1 ? 's' : '') : 'Already the best lineup'); DP.render(); });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
+        if (b.dataset.view) { sel = null; DP.go('app-team', null, { t: t === me ? undefined : t, v: b.dataset.view === 'k' ? 'k' : undefined }); return; }
         if (b.hasAttribute('data-cancel')) { sel = null; DP.render(); return; }
         if (b.dataset.sel) { sel = sel === b.dataset.sel ? null : b.dataset.sel; DP.render(); return; }
         if (b.dataset.to && sel) { var err = FX.move(E.byId[sel], b.dataset.to); if (err) U.toast(err.replace(/<[^>]+>/g, '')); else sel = null; DP.render(); return; }
@@ -249,6 +255,45 @@
     else if (mine && /data-swap/.test(act)) pill = '<button class="fxslot fxslot-b fxslot-sw s-' + slot + '" type="button" data-swap="' + esc(p.id) + '" aria-label="Swap with ' + esc(p.n) + '" title="Swap">⇄ ' + FX.SLOT_SHORT[slot] + '</button>';
     return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td>' + pill + '</td><td>' + rosCell(p) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
       '<td class="num">' + (g.N ? g.N + DP.avTag(p) + DP.oppTag(p, g) : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
+  }
+  // Contracts view: every player's salary by season, as on the league's contract sheet, with the year his deal ends
+  // (RFA or UFA, from the sheet), MNR players who have graduated (ELC or drop this offseason), and the season totals.
+  function contractsHtml(t) {
+    var E = DP.E, ps = FX.roster(t).slice(), NY = 2;
+    var isMnr = function (p) { return FX.k(p).ct === 'MNR'; };
+    ps.forEach(function (p) { FX.k(p).cy.forEach(function (v, y) { if (v !== null && v !== undefined && y + 1 > NY) NY = y + 1; }); });
+    NY = Math.min(NY, E.YEARS.length);
+    var tot = function (p) { var n = 0; FX.k(p).cy.forEach(function (v) { if (typeof v === 'number') n += v; }); return n; };
+    ps.sort(function (a, b) { return isMnr(a) - isMnr(b) || FX.sal(b, 0) - FX.sal(a, 0) || tot(b) - tot(a) || (a.n < b.n ? -1 : 1); });
+    var cell = function (p, y) {
+      var k = FX.k(p), v = k.cy[y], sl = FX.slot(p);
+      if (k.ct === 'MNR' && y > 0) return y === 1 ? '<td class="num">' + (FX.graduated(p) ? '<span class="badge warn" title="Reached the career-games line: signs his ELC ($1.5M) or is dropped this offseason">ELC</span>' : '<span class="faint" title="Stays at $0 in the minors until he reaches the career-games line">MNR</span>') + '</td>' : '<td></td>';
+      if (typeof v === 'number') return '<td class="num' + (y === 0 && !FX.countsToCap(sl) ? ' faint' : '') + '"' + (y === 0 && !FX.countsToCap(sl) ? ' title="' + (sl === 'IR' ? 'On IR' : 'In the minors') + ': off this season\'s cap"' : '') + '>' + (v ? U.m(v, 2) : '$0') + '</td>';
+      if (v === 'RFA' || v === 'UFA') return '<td class="num"><span class="badge ' + (v === 'RFA' ? 'info' : 'warn') + '" title="' + (v === 'RFA' ? 'Restricted free agent: you can keep him at the league\'s RFA price' : 'Unrestricted free agent: he goes to the auction') + '">' + v + '</span></td>';
+      return '<td></td>';
+    };
+    var yrs = E.YEARS.slice(0, NY);
+    var h = '<div class="card flush"><div class="tbl-wrap"><table class="t fxk-grid"><thead><tr><th>Player</th><th>Deal</th>' + yrs.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var lastM = false;
+    ps.forEach(function (p) {
+      if (isMnr(p) && !lastM) { lastM = true; h += '<tr class="fxgrp"><th colspan="' + (NY + 2) + '">Minor-league contracts <span class="faint small">$0 until they reach ' + E.RULES.gradSkater + ' career NHL games (goalies ' + E.RULES.gradGoalie + ')</span></th></tr>'; }
+      var sl = FX.slot(p);
+      h += '<tr><td>' + rosCell(p) + (sl === 'IR' || (sl === 'MIN' && !isMnr(p)) ? ' <span class="fxslot s-' + sl + '">' + FX.SLOT_SHORT[sl] + '</span>' : '') + '</td><td>' + ui.pill(FX.k(p).ct) + '</td>' + yrs.map(function (_, y) { return cell(p, y); }).join('') + '</tr>';
+    });
+    var C = yrs.map(function (_, y) { return FX.cap(t, y); }), anyDead = C.some(function (c) { return c.dead; });
+    var foot = function (l, f, cls) { return '<tr class="' + (cls || '') + '"><th colspan="2">' + l + '</th>' + C.map(function (c, y) { return '<td class="num">' + f(c, y) + '</td>'; }).join('') + '</tr>'; };
+    h += '</tbody><tfoot>' + foot('Payroll', function (c) { return U.m(c.pay, 1); }) + (anyDead ? foot('Dead cap', function (c) { return c.dead ? U.m(c.dead, 2) : '–'; }) : '') +
+      foot('Cap', function (c) { return U.m(c.cap, 1); }) + foot('Space', function (c) { return '<b class="' + (c.space < 0 ? 'bad' : '') + '">' + U.m(c.space, 1) + '</b>'; }, 'fxk-space') + '</tfoot></table></div></div>';
+    // what ends after this season: the offseason's to-do list
+    var rfa = [], ufa = [], grad = [];
+    ps.forEach(function (p) { var v = FX.k(p).cy[1]; if (isMnr(p)) { if (FX.graduated(p)) grad.push(p); } else if (v === 'RFA') rfa.push(p); else if (v === 'UFA') ufa.push(p); });
+    var names = function (L) { return L.map(function (p) { return ui.plink(p) + ' <span class="faint">' + U.m(FX.sal(p, 0), 1) + '</span>'; }).join(', '); };
+    h += '<div class="card" style="margin-top:14px"><h2>Ending after ' + E.YEARS[0] + '</h2>' + (rfa.length + ufa.length + grad.length ?
+      '<ul class="small fxk-end">' + (rfa.length ? '<li><span class="badge info">RFA</span> ' + names(rfa) + '</li>' : '') + (ufa.length ? '<li><span class="badge warn">UFA</span> ' + names(ufa) + '</li>' : '') +
+      (grad.length ? '<li><span class="badge warn">ELC</span> ' + grad.map(function (p) { return ui.plink(p); }).join(', ') + ' <span class="faint">(graduated: sign his ELC or drop him)</span></li>' : '') + '</ul>' +
+      '<p class="small">Decide on them in the <a href="' + U.hash('app-off') + '">Offseason Center</a>: RFA and ELC prices come from the league formulas.</p>' : '<p class="small muted">No contracts end this season.</p>') +
+      '<p class="small faint">Salaries and end years are the league contract sheet\'s (plus any changes made in this sandbox). This season, IR and minors players (greyed) don\'t count against the cap.</p></div>';
+    return h;
   }
   function capTable(t) {
     var E = DP.E;

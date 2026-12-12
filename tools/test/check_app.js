@@ -207,6 +207,27 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(ss.draft === 14 && ss.uniq === 14, 'the draft order lists all 14 teams once');
   }
 
+  // ---- the team page's contracts view: every rostered player once, salaries as on the sheet, totals = the cap math
+  await page.evaluate(() => { DP.FX.reset(); location.hash = '#/app-team?v=k'; }); await page.waitForTimeout(1500);
+  const kg = await run(() => {
+    const FX = DP.FX, E = DP.E, t = FX.me(), tb = document.querySelector('table.fxk-grid'); if (!tb) return null;
+    const rows = [...tb.querySelectorAll('tbody tr:not(.fxgrp)')], ids = rows.map((r) => r.querySelector('a.plink').dataset.pid);
+    const ros = FX.roster(t).map((p) => p.id).sort();
+    const m = (v) => '$' + v.toFixed(2) + 'M';
+    let salOk = 0, salBad = [];
+    rows.forEach((r, i) => { const p = E.byId[ids[i]], v = FX.k(p).cy[0], txt = r.children[2].textContent.trim(); if (txt === (v ? m(v) : '$0')) salOk++; else salBad.push(p.n + ' ' + txt + ' vs ' + v); });
+    const pay = [...tb.querySelectorAll('tfoot tr')].find((r) => /Payroll/.test(r.textContent)), sp = tb.querySelector('tfoot tr.fxk-space');
+    const pays = [...pay.querySelectorAll('td')].map((c) => c.textContent.trim()), sps = [...sp.querySelectorAll('td')].map((c) => c.textContent.trim());
+    const want = pays.map((_, y) => '$' + FX.cap(t, y).pay.toFixed(1) + 'M'), wantS = sps.map((_, y) => { const v = FX.cap(t, y).space; return (v < 0 ? '-' : '') + '$' + Math.abs(v).toFixed(1) + 'M'; });
+    return { n: rows.length, uniq: new Set(ids).size, same: JSON.stringify(ids.slice().sort()) === JSON.stringify(ros), salOk, salBad: salBad.slice(0, 3), pays, want, sps, wantS };
+  });
+  if (kg) {
+    ok(kg.same && kg.uniq === kg.n, 'contracts view lists every rostered player once (' + kg.n + ')');
+    ok(kg.salBad.length === 0, 'contracts view: this season\'s salaries match the contracts (' + kg.salOk + ' ok; ' + kg.salBad.join(' | ') + ')');
+    ok(JSON.stringify(kg.pays) === JSON.stringify(kg.want), 'contracts view: payroll by season = the cap math (' + kg.pays.join(' ') + ')');
+    ok(JSON.stringify(kg.sps) === JSON.stringify(kg.wantS), 'contracts view: cap space by season = the cap math (' + kg.sps.join(' ') + ')');
+  } else ok(false, 'contracts view renders');
+
   // ---- phone: the live rooms fit the screen (Dec 2026: the auction pool's screen-reader labels widened the page to 510px)
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });

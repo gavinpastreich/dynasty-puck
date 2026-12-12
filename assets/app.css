@@ -1196,3 +1196,16 @@ table.fxcap td, table.fxcap th { white-space: nowrap; }
 /* screen-reader labels inside a sideways-scrolling table: pin them to the table's corner, or their absolute position
    lands past the scroll clip and widens the whole page on phones (the auction pool's max-bid labels did) */
 .tbl-wrap .sr-only { left: 0; top: 0; }
+/* app team page: Lineup | Contracts switch and the contracts grid */
+.seg.fxtview { margin: 0 0 12px; }
+table.fxk-grid td, table.fxk-grid th { white-space: nowrap; }
+table.fxk-grid tfoot th { text-align: left; font-weight: 600; color: var(--muted); }
+table.fxk-grid tfoot tr:first-child th, table.fxk-grid tfoot tr:first-child td { border-top: 2px solid var(--line); }
+table.fxk-grid tfoot .fxk-space th { color: var(--ink); }
+.fxk-end { margin: 6px 0 8px; padding-left: 18px; line-height: 1.9; }
+@media (max-width: 640px) {
+  table.fxk-grid .pct a.plink { white-space: nowrap; }
+  table.fxk-grid .pct > .faint.small { display: block; }
+  table.fxk-grid .pc > .pos { display: none; }
+  .tbl-wrap table.t.fxk-grid th, .tbl-wrap table.t.fxk-grid td { padding-left: 5px; padding-right: 5px; }
+}
