@@ -907,3 +907,87 @@ or pick moved on while it waited for review fails instead of going through, `FX.
 bid and the 10% hometown discount; a seeded season playout (champion, same seed same season, full draft order).
 Writing it found and fixed two bugs: rolling waiver priority reset on every run, and a trade in commissioner review
 still executed after one of its players had been dropped. Main has no app, so the nightly does not run it.
+
+Tried and left out (same night, same kind of test): an opponent factor on power-play goals (0.3-0.5% less error, too
+small to carry), an opponent factor on PIM (about 1.5% squared-error gain in one split, none in the others), and a
+back-to-back term for goalie starts (NHL goalie game logs, 2,624 regular-season games 2024-25 to 2026-27: 60%+ starters
+start 33% of second nights vs 75% otherwise, backups under 40% start 44% vs 24%; about 1% gain in a team's weekly
+goalie GP when the starter's share is known, about 0% with the shares the model has). The back-to-back numbers are
+shown as a note in the Goalie planner instead.
+
+## Availability backtest (2026-12-12)
+Availability = the share of his team's remaining games a player plays; weekly projections are rate x team games x
+availability, and rest-of-season games are games so far + availability x team games left. The old rule took the
+preseason projected share (GP / 84) as 20 games of evidence plus every game so far, and a player with no NHL games yet
+kept his whole preseason projection (Matt Savoie: 0 of EDM's 34 games, still projected for 76). A player sent to the
+AHL after 27 games kept about 75% availability for weeks.
+
+New rule (`availability()` in `tools/build_data.py` -> `p.av`; `prepPlayer()` in the engine uses it):
+- Evidence by fantasy week: games played / team games, the latest week weighted 1, the week before 0.5, then 0.25 ...
+  (goalies 0.9 per week). Weeks a player spent on the injury list (IR/OUT on any night that week) and missed games are
+  left out; the injury itself is handled from tonight's list (`E.injuredOut`), so a player coming back is not
+  punished twice. Day-to-day listings are not left out (tested: leaving them out was worse, even for players who were
+  day-to-day at the cutoff).
+- Prior: the preseason projected share counts as 2 games (goalies 5).
+- Skaters only: being in tonight's Daily Faceoff lineup (`p.dep.ln`, chart updated within 4 days) counts as one more
+  game played; out of it, one game missed. Not used for a player on the injury list.
+- Players with no NHL games yet get the same treatment: same per-game rates, games = availability x games left.
+- Stored history: `raw/2026-27/avail/weeks.json` (games played per completed fantasy week, fetched once from the NHL
+  stats API's date-range reports) and `raw/2026-27/avail/injury_days.json` (each night's injury list; backfilled from
+  the nightly commits of `tools/research/injuries.json` since 2026-09-26).
+
+Backtest (scratch scripts; NHL stats API weekly games played, injury lists and Daily Faceoff lineups as committed each
+night): cutoffs after weeks 4, 5, 6, 7 and 8; target = each player's games over the next week, the next two weeks, and
+the rest of the data (to Dec 11); about 1,000 skaters and 85-90 goalies with a projection or a game. Squared error vs
+the old rule (average over the five cutoffs, every cutoff better):
+
+| | next week | next 2 weeks | rest of data |
+|---|---|---|---|
+| skaters, healthy at the cutoff | 0.58 | 0.60 | 0.68 |
+| skaters, everyone | 0.74 | 0.75 | 0.80 |
+| goalies, healthy at the cutoff (k 5, 0.9/week, no lineup term) | 0.87 | 0.81 | 0.80 |
+
+The grid was k 1-15, weekly weight 0.3-1.0, lineup 0-8 games. The best values moved little between the horizons
+(next week liked k 1 and 0.4; the rest of the data k 3 and 0.5-0.6); k 2, 0.5 and one lineup game is within 1-2% of
+the best everywhere. A two-speed version (recent availability fading toward a slower long-run one over the weeks
+ahead) gained under 1% and was left out. Caveat: the longest horizon tested is seven weeks; a star who misses two
+weeks while listed day-to-day (Nikita Kucherov in December) drops to about 45%, which is what this season's data
+supports but may be low for March. Re-run the backtest later in the season with the stored files.
+
+## NHL roster moves (2026-12-12)
+`tools/research/nhl_moves.py` (nightly, after the data build) reads the 32 NHL rosters from the NHL web API
+(`/v1/roster/{team}/current`, injured players included) and compares them with the night before
+(`raw/2026-27/rosters/last.json`). A player new on a roster was called up, claimed, traded for or signed; one off every
+roster was sent down, waived, released or retired; one on another team's roster was traded or claimed. The API does not
+say which, so the site words it that way. Moves go to `raw/2026-27/rosters/log.json` (180 days) and `data/nhlmoves.js`
+(45 days, with Fantrax ids). A night with fewer than 30 rosters loaded logs nothing and keeps the snapshot, so a
+failed fetch never looks like a mass send-down; a team missing either night is skipped. A second run the same day
+compares with the same previous night again. Shown on Line & PP Changes ("NHL roster moves"), on player pages (moves
+in the last 30 days) and in the owners' daily alerts. Tracking started 2026-12-12 (the API has no roster history), so
+the first moves appear with the next night's run. Tests: `python tools/test/check_nhlmoves.py`. The snapshots also
+give the availability model a roster signal to test once there are a few weeks of them.
+
+## Takeaways: the NHL tracking change (2026-12-12)
+Weekly Tk projections ran high every week (actual / model 0.74-0.92, 0.81 overall, in the weeks 1-10 re-score).
+The cause is the NHL's 2024-25 change in how takeaways are tracked: league takeaways per skater-game were 0.389 /
+0.408 / 0.388 in 2021-22 / 22-23 / 23-24, then 0.267 in 2024-25 and 0.256 in 2025-26 (giveaways went from 0.41 to
+0.82 the same year), and this season is lower again (0.223 by Dec 11, 0.87 of 2025-26). `project_tk_cor` blended
+2023-24 takeaways at face value (weight 0.6), so a veteran's Tk prior was up to a third too high.
+
+Fix: (1) each older season's Tk is scaled to the 2025-26 league level before the blend (x0.66 for 2023-24, x0.96 for
+2024-25; `TK_LEVEL`, published as `league.ros.tk`); (2) in season, the preseason Tk rate is multiplied by this season's
+league takeaway level against 2025-26, pulled toward 1 with 500 skater-games (`TK_ENV_K`). Test: the same three
+splits as the rest-of-season blend (games to Oct 26 / Nov 9 / Nov 25, target Tk per game from then to Dec 11, skaters
+with 3+ games after the cutoff):
+
+| cutoff | old error | era fix only | era fix + this season's level | projected / actual, old -> new |
+|---|---|---|---|---|
+| Oct 26 | 1 | 0.908 | 0.857 | 1.23 -> 1.08 |
+| Nov 9  | 1 | 0.947 | 0.917 | 1.19 -> 1.04 |
+| Nov 25 | 1 | 0.970 | 0.955 | 1.14 -> 1.01 |
+
+Shrinking this season's level toward 1 with 3,000 skater-games was worse at every cutoff (0.870 / 0.921 / 0.956), so
+the shrink only covers the first night or two. Applying the same in-season level to the other categories: SOG and Blk
+about 1% better, G / A / Pt-D 0-1% worse, PIM and STP 2-10% worse (both run high early in a season), Hit mixed; not
+used. The remaining small over-projection at the early cutoffs comes from the league's takeaway rate still drifting
+down through the fall (0.908 of 2025-26 by Oct 26, 0.870 by Nov 25).

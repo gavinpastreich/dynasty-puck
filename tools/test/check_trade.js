@@ -114,13 +114,22 @@ E.teams.forEach((t) => {
   E.P.filter((p) => p.gm && p.ct === 'MNR' && p.gradThr - (p.cgp || 0) > 0).forEach((p) => {
     const need = p.gradThr - (p.cgp || 0), rem = E.remGP(p);
     ok((p.grad === 0) === (rem >= need), `${p.n}: graduates this season exactly when remaining games (${rem.toFixed(1)}) cover the ${need} needed`);
-    ok(rem <= p.projGP + 1e-9, `${p.n}: games left never exceed the season projection`);
   });
+  // games left are counted from the data build's night, so they fit inside the season projection (games so far + his
+  // availability x his team's games left) only on that night: check it there, within the projection's 0.1 rounding and
+  // one game (an evening build's date in New York can still count that night's finished game as one to play)
+  DP.nowOverride = null; E.init();
+  E.P.filter((p) => p.gm && p.ct === 'MNR' && p.gradThr - (p.cgp || 0) > 0).forEach((p) => {
+    ok(E.remGP(p) <= p.projGP + p.avail + 0.1, `${p.n}: games left never exceed the season projection`);
+  });
+  // before the season there is no availability from games yet (the build adds p.av once games are played)
+  const avs = E.P.map((p) => [p, p.av]); E.P.forEach((p) => { delete p.av; });
   DP.nowOverride = '2026-09-20T12:00:00Z'; E.init();
   ok(E.P.filter((p) => p.r && p.nt26).every((p) => near(E.remGP(p), p.projGP, 1e-6)), 'before the season, games left = the full projection');
   guy.inj = ['IR', 'test', 'Week-to-week', '2026-09-18', 0];
   ok(E.lockWeek() === 0 && E.injuredOut(guy, 0) && E.injuredOut(guy, 1) && !E.injuredOut(guy, 2), 'before the season the count starts at week 1');
   delete guy.inj;
+  avs.forEach(([p, a]) => { if (a !== undefined) p.av = a; });
   DP.nowOverride = null; E.init();
 }
 

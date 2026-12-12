@@ -4,7 +4,9 @@
    for two lineups: the optimizer's (what the site shows before the lock) and the lineup each team actually locked
    (raw/<season>/weekly/week_NN.json). Next to it, what happened (today's data/league.js, E.history()).
      node tools/research/calib_weeks.js [out.json]      needs a full clone (git fetch --unshallow)
-   Analysis: tools/research/calib_weeks.py. */
+   Analysis: tools/research/calib_weeks.py.
+     --av file.json   {week n: {nhl id: availability as of that lock}} to score older nights with the availability rule
+                      (docs/BUILD_NOTES.md "Availability backtest"); nights built before it have no p.av of their own. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..', '..');
@@ -13,10 +15,11 @@ const WEEKLY = path.join(ROOT, ...(cfg.rawFolder || 'raw/2026-27').split('/'), '
 const ENGINE = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8');
 const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 3e8 }).toString();
 
-function load(leagueSrc, prospectsSrc, pin) {
+function load(leagueSrc, prospectsSrc, pin, av) {
   const ctx = vm.createContext({ console });
   ctx.window = ctx; ctx.self = ctx;
   vm.runInContext(leagueSrc, ctx); vm.runInContext(prospectsSrc, ctx); vm.runInContext(ENGINE, ctx);
+  if (av) ctx.DP.players.forEach((p) => { if (p.nhl && av[p.nhl] !== undefined) p.av = av[p.nhl]; });
   if (pin) ctx.DP.nowOverride = ctx.DP.meta.built + ':00Z';
   ctx.DP.E.init();
   return ctx;
@@ -24,6 +27,8 @@ function load(leagueSrc, prospectsSrc, pin) {
 const r4 = (x) => (x === null || x === undefined || isNaN(x) ? null : Math.round(x * 1e4) / 1e4);
 function cv(E, agg) { const c = E.catVec(agg); return { mu: c.mu.map(r4), va: c.va.map(r4), gFail: r4(c.gFail), gpmf: c.gpmf.map(r4), ggp: r4(agg.m.GGP) }; }
 
+const avArg = process.argv.indexOf('--av'), AVH = avArg > 0 ? JSON.parse(fs.readFileSync(process.argv[avArg + 1], 'utf8')) : null;
+if (avArg > 0) process.argv.splice(avArg, 2);
 const SCORE = process.argv.includes('--score'), SC = { ll: 0, br: 0, n: 0, exp: 0, won: 0, bins: [] };
 const out = process.argv.filter((a) => !a.startsWith('--'))[2] || path.join(ROOT, 'calib_weeks.json');
 if (git('rev-parse --is-shallow-repository').trim() === 'true') { console.error('shallow clone: run git fetch --unshallow first'); process.exit(1); }
@@ -41,7 +46,7 @@ H.weeks.forEach((w) => {
   const lock = now.DP.E.lockTime(w.n - 1).getTime();
   const night = nights.filter((x) => x.t < lock).pop();
   if (!night) { console.log('week ' + w.n + ': no data before the lock'); return; }
-  const ctx = load(git('show ' + night.h + ':data/league.js'), git('show ' + night.h + ':data/prospects.js'), true), E = ctx.DP.E, wi = w.n - 1;
+  const ctx = load(git('show ' + night.h + ':data/league.js'), git('show ' + night.h + ':data/prospects.js'), true, AVH && (AVH[w.n] || {})), E = ctx.DP.E, wi = w.n - 1;
   let missing = 0;
   w.games.forEach((g) => {
     const side = (t) => {

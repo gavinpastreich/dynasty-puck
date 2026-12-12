@@ -22,6 +22,7 @@ for (const f of ['data/league.js', 'data/prospects.js', 'data/research.js', 'ass
 }
 const DP = global.DP, E = DP.E, U = DP.U;
 try { vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'data', 'depthlog.js'), 'utf8'), { filename: 'data/depthlog.js' }); } catch (e) { /* no line changes in the alerts */ }
+try { vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'data', 'nhlmoves.js'), 'utf8'), { filename: 'data/nhlmoves.js' }); } catch (e) { /* no NHL roster moves in the alerts */ }
 if (NOW) DP.nowOverride = NOW;
 const SITE = A.siteUrl || '', PREFIX = A.ntfyPrefix || 'dynastypuck';
 const topicOf = (code) => PREFIX + '-' + String(code).replace(/[^A-Za-z0-9]/g, '');
@@ -109,6 +110,9 @@ async function doDaily() {
     const kind = { line: 'line', pp: 'power play', g: 'net' };
     ((DP.depthLog && DP.depthLog.events) || []).filter((ev) => ev.d >= yday && ev.d <= today && E.rosters[t].some((p) => p.n === ev.n && (p.nt || p.t) === ev.t))
       .forEach((ev) => lines.push(`${ev.up ? 'Up' : 'Down'}: ${ev.n} ${kind[ev.k] || ev.k} ${ev.from || 'out'} → ${ev.to || 'out'}`));
+    // NHL roster moves for this roster since yesterday (data/nhlmoves.js): called up, sent down, traded or claimed
+    ((DP.nhlmoves && DP.nhlmoves.ev) || []).filter((mv) => mv[0] >= yday && mv[0] <= today && E.rosters[t].some((p) => p.id === mv[6]))
+      .forEach((mv) => lines.push(mv[4] && mv[5] ? `NHL: ${mv[2]} ${mv[4]} → ${mv[5]} (traded or claimed)` : mv[5] ? `NHL: ${mv[2]} added to ${mv[5]}'s roster (called up, claimed or signed)` : `NHL: ${mv[2]} off ${mv[4]}'s roster (sent down, waived or released)`));
     E.rosters[t].filter((p) => p.ct === 'MNR').forEach((p) => {
       const g = E.graduation(p);
       if (g.status !== 'graduated' && g.need > 0 && g.need <= 3) lines.push(`Graduation watch: ${p.n} is ${g.need} NHL GP from ${g.thr}.`);
