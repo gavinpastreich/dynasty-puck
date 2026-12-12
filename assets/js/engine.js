@@ -34,9 +34,22 @@
   E.NC = E.CATS.length;
   // raw skater stat order in DP.players s25/p26: [GP, PtD, G, A, PIM, SOG, STP, Hit, Blk, Tk, Cor]
   // dispersion (per-game variance / mean) by raw skater stat; Cor uses an absolute per-game variance
-  E.DISP = { PtD: 1.0, G: 1.0, A: 1.0, PIM: 3.0, SOG: 1.2, STP: 1.0, Hit: 1.5, Blk: 1.3, Tk: 1.2 };
-  E.COR_VAR = 34;          // per-game variance of a skater's Corsi differential (plan: 30-38)
+  // PIM, Hit, Blk, Tk, COR_VAR and GA_VAR re-fitted 2026-12-12 on weeks 1-10 (tools/research/calib_weeks.js / .py: the
+  // spread of actual category margins around the model's, each matchup scored from the data of the night before its lock)
+  E.DISP = { PtD: 1.0, G: 1.0, A: 1.0, PIM: 3.6, SOG: 1.2, STP: 1.0, Hit: 1.75, Blk: 1.5, Tk: 0.9 };
+  E.COR_VAR = 78;          // per-game variance of a skater's Corsi differential (was 34: linemates share their on-ice shots)
   E.SA_DISP = 1.1;         // per-game shots-against dispersion for goalies
+  E.GA_VAR = 1.35;         // goals against vary more than a binomial on a known save % (GAA and SV% margins ran 1.2x / 1.5x)
+  // A team's skater categories move together within a week (a hot week lifts goals, assists, power-play points and shots
+  // at once). Each simulated team-week draws one shared factor; a category's share of it is its loading (one-factor fit
+  // of the weeks 1-10 residual correlations). Index = category (2G+A follows from G and A). Leave-one-week-out log loss
+  // of the matchup calls: 0.568 -> 0.551.
+  E.CAT_LOAD = [0.47, 0.61, 0.66, 0, 0, 0.38, 0.6, 0.12, 0.11, 0.13, 0.09, 0, 0, 0, 0];
+  E.catZ = function (nrm) { // one team-week's correlated standard normals for the skater categories
+    var f = nrm(), z = [];
+    for (var c = 0; c < 11; c++) { var l = E.CAT_LOAD[c]; z[c] = l * f + Math.sqrt(1 - l * l) * nrm(); }
+    return z;
+  };
   E.PHI0 = 0.3989422804;
   E.GP_SEASON = 84;
   E.YEARS = ['2026-27', '2027-28', '2028-29', '2029-30', '2030-31', '2031-32', '2032-33'];
@@ -208,7 +221,7 @@
     m.W += g.m * r.w; v.W += g.m * r.w * (1 - r.w) + g.v * r.w * r.w;
     m.SHO += g.m * r.sho; v.SHO += g.m * r.sho * (1 - r.sho) + g.v * r.sho * r.sho;
     var q = 1 - r.sv, varSA = r.sa * E.SA_DISP;
-    var varGA = q * q * varSA + r.sa * r.sv * q;
+    var varGA = (q * q * varSA + r.sa * r.sv * q) * E.GA_VAR;
     m.SA += g.m * r.sa; v.SA += g.m * varSA + g.v * r.sa * r.sa;
     m.GA += g.m * r.ga; v.GA += g.m * varGA + g.v * r.ga * r.ga;
     agg.cGA_GP += g.v * r.ga;
@@ -925,7 +938,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 4;
+  E.PROSPECT_MODEL = 5;
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the
@@ -1612,13 +1625,13 @@
     var minGP = E.RULES.goalieMinGP;
     var sample = function (pp, t, eps) { // one team-week draw -> 15 values (null ratio when no goalie games)
       var v = new Array(E.NC), mu = pp.mu, sd = pp.sd;
-      var sm = 1 + eps[t];
-      var G = Math.max(0, Math.round(mu[1] * sm + sd[1] * nrm()));
-      var A = Math.max(0, Math.round(mu[2] * sm + sd[2] * nrm()));
-      v[0] = Math.max(0, Math.round(mu[0] * sm + sd[0] * nrm()));
+      var sm = 1 + eps[t], z = E.catZ(nrm);
+      var G = Math.max(0, Math.round(mu[1] * sm + sd[1] * z[1]));
+      var A = Math.max(0, Math.round(mu[2] * sm + sd[2] * z[2]));
+      v[0] = Math.max(0, Math.round(mu[0] * sm + sd[0] * z[0]));
       v[1] = G; v[2] = A; v[3] = 2 * G + A;
       for (var c = 4; c <= 10; c++) {
-        var x = Math.round(mu[c] * (c === 10 ? 1 : sm) + sd[c] * nrm() + (c === 10 ? eps[t] * 40 : 0));
+        var x = Math.round(mu[c] * (c === 10 ? 1 : sm) + sd[c] * z[c] + (c === 10 ? eps[t] * 40 : 0));
         v[c] = c === 10 ? x : Math.max(0, x);
       }
       // goalie GP draw
@@ -1786,11 +1799,12 @@
     var draw = function (cur, rest, cd) {
       var m = rest.m, v = rest.v, out = [], u = rand(), g = 0;
       while (g < cd.length - 1 && u > cd[g]) g++;
-      var G = cur.G + Math.max(0, Math.round(m.G + Math.sqrt(v.G) * nrm())), A = cur.A + Math.max(0, Math.round(m.A + Math.sqrt(v.A) * nrm()));
+      var z = E.catZ(nrm);   // the rest of the week's skater categories move together (E.CAT_LOAD)
+      var G = cur.G + Math.max(0, Math.round(m.G + Math.sqrt(v.G) * z[1])), A = cur.A + Math.max(0, Math.round(m.A + Math.sqrt(v.A) * z[2]));
       out[1] = G; out[2] = A; out[3] = cur.GA2 - 2 * cur.G - cur.A + 2 * G + A;
-      out[0] = cur.PtD + Math.max(0, Math.round(m.PtD + Math.sqrt(v.PtD) * nrm()));
+      out[0] = cur.PtD + Math.max(0, Math.round(m.PtD + Math.sqrt(v.PtD) * z[0]));
       ['PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].forEach(function (k, i) {
-        var x = m[k] + Math.sqrt(v[k]) * nrm(); out[4 + i] = cur[k] + (k === 'Cor' ? x : Math.max(0, Math.round(x)));
+        var x = m[k] + Math.sqrt(v[k]) * z[4 + i]; out[4 + i] = cur[k] + (k === 'Cor' ? x : Math.max(0, Math.round(x)));
       });
       var sc2 = m.GGP > 0 ? g / m.GGP : 0, ggp = cur.GGP + g;
       out[11] = cur.W + (g ? Math.max(0, Math.round(m.W * sc2 + Math.sqrt(v.W * sc2) * nrm())) : 0);
@@ -1981,9 +1995,10 @@
     var draw = function (cv, cd, ggpMean) {
       var v = [], u = rand(), g = 0;
       while (g < cd.length - 1 && u > cd[g]) g++;
-      var G = Math.max(0, Math.round(cv.mu[1] + Math.sqrt(cv.va[1]) * nrm())), A2 = Math.max(0, Math.round(cv.mu[2] + Math.sqrt(cv.va[2]) * nrm()));
-      v[0] = Math.max(0, Math.round(cv.mu[0] + Math.sqrt(cv.va[0]) * nrm())); v[1] = G; v[2] = A2; v[3] = 2 * G + A2;
-      for (var c = 4; c <= 10; c++) { var x = Math.round(cv.mu[c] + Math.sqrt(cv.va[c]) * nrm()); v[c] = c === 10 ? x : Math.max(0, x); }
+      var z = E.catZ(nrm);
+      var G = Math.max(0, Math.round(cv.mu[1] + Math.sqrt(cv.va[1]) * z[1])), A2 = Math.max(0, Math.round(cv.mu[2] + Math.sqrt(cv.va[2]) * z[2]));
+      v[0] = Math.max(0, Math.round(cv.mu[0] + Math.sqrt(cv.va[0]) * z[0])); v[1] = G; v[2] = A2; v[3] = 2 * G + A2;
+      for (var c = 4; c <= 10; c++) { var x = Math.round(cv.mu[c] + Math.sqrt(cv.va[c]) * z[c]); v[c] = c === 10 ? x : Math.max(0, x); }
       var sc = ggpMean > 0 ? g / ggpMean : 0;
       v[11] = g ? Math.max(0, Math.round(cv.mu[11] * sc + Math.sqrt(cv.va[11] * sc) * nrm())) : 0;
       v[12] = g ? Math.max(0, cv.mu[12] + Math.sqrt(cv.va[12]) * nrm()) : null;
