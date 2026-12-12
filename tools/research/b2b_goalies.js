@@ -1,10 +1,13 @@
 // Back-to-back goalie starts, from the nightly game logs (data/gl/*.js) and the league weeks (data/league.js).
 //   node tools/research/b2b_goalies.js            (from the repo root)
+//   node tools/research/b2b_goalies.js --lock     also part 3 (needs a full clone: git fetch --unshallow)
 // 1) How each team's main starter (50%+ of starts) is used in back-to-back pairs vs other games.
-// 2) Backtest of weekly starts for the finished fantasy weeks: plain share x games against the engine's split
-//    (E.B2B_SPLIT: each back-to-back leg's start chance moves part of the way toward 50% for a team's top two goalies,
-//    other games rise to keep the season total), with leave-one-week-out shares. docs/BUILD_NOTES.md
-//    "Back-to-back goalie starts".
+// 2) Weekly starts for the finished fantasy weeks, plain share x games against a split (for a team's top two goalies
+//    each back-to-back leg's start chance moves part of the way toward 50%; other games rise to keep the season total),
+//    with each goalie's actual share from the other weeks.
+// 3) The test that decides: the same split on top of the model's own projection on each lock night (that night's
+//    data/league.js from git, its availability shares), against the games each goalie played that week.
+// docs/BUILD_NOTES.md "Back-to-back goalie starts": tried and left out (2026-12-12).
 global.window = global; global.DP = {};
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..');
 require(path.join(ROOT, 'data/league.js'));
@@ -60,3 +63,38 @@ console.log('\nWeekly starts, ' + W.length + ' finished weeks, ' + err[0][0] + '
 C.forEach((c, i) => console.log('  ' + (c ? 'split ' + c : 'plain share x games').padEnd(20) + ' RMSE ' + Math.sqrt(err[i][1] / err[i][0]).toFixed(4) + '  MAE ' + (err[i][2] / err[i][0]).toFixed(4)));
 console.log('  mean error (actual - projected), plain vs split 0.45:');
 Object.keys(role).sort().forEach((r) => console.log('    ' + r.padEnd(20) + ' n ' + String(role[r].n).padStart(4) + '  ' + (role[r].b0 / role[r].n).toFixed(3).padStart(7) + '  ' + (role[r]['b0.45'] / role[r].n).toFixed(3).padStart(7)));
+
+// 3) the model's own shares on each lock night
+if (process.argv.includes('--lock')) {
+  const vm = require('vm'), { execSync } = require('child_process');
+  const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 3e8 }).toString();
+  if (git('rev-parse --is-shallow-repository').trim() === 'true') { console.error('shallow clone: run git fetch --unshallow first'); process.exit(1); }
+  const ENG = fs.readFileSync(path.join(ROOT, 'assets/js/engine.js'), 'utf8');
+  const load = (lsrc, psrc) => { const ctx = vm.createContext({ console }); ctx.window = ctx; ctx.self = ctx; vm.runInContext(lsrc, ctx); vm.runInContext(psrc, ctx); vm.runInContext(ENG, ctx); ctx.DP.nowOverride = ctx.DP.meta.built + ':00Z'; ctx.DP.E.init(); return ctx.DP; };
+  const gpDays = {}; Object.keys(DP.gl).forEach((t) => Object.keys(DP.gl[t].p).forEach((id) => { if (isG[id]) DP.gl[t].p[id].forEach((r) => { (gpDays[id] = gpDays[id] || []).push(r[0]); }); }));
+  const nights = []; git('log --format=%H_%cI -- data/league.js').trim().split('\n').forEach((l) => { const [h, d] = l.split('_'); nights.push({ h, t: Date.parse(d) }); }); nights.sort((a, b) => a.t - b.t);
+  const S = {}, add = (k, act, a, b) => { const s = S[k] = S[k] || [0, 0, 0, 0, 0]; s[0]++; s[1] += (act - a) ** 2; s[2] += (act - b) ** 2; s[3] += act - a; s[4] += act - b; };
+  const SPLIT = 0.45, E0 = load(fs.readFileSync(path.join(ROOT, 'data/league.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'data/prospects.js'), 'utf8')).E;
+  E0.weeks.forEach((w, wi) => {
+    if (w.po) return;
+    const a = Math.round((Date.parse(w.start + 'T12:00:00Z') - day0) / 864e5), b = Math.round((Date.parse(w.end + 'T12:00:00Z') - day0) / 864e5);
+    if (b >= lastDay) return;
+    const night = nights.filter((x) => x.t < E0.lockTime(wi).getTime()).pop(); if (!night) return;
+    const D = load(git('show ' + night.h + ':data/league.js'), git('show ' + night.h + ':data/prospects.js')), E = D.E, S2 = D.nhl.sched;
+    const by = {}; E.P.forEach((p) => { if (p.G && p.r && p.nt26) (by[p.nt26] = by[p.nt26] || []).push(p); });
+    Object.keys(by).forEach((t) => {
+      const days = new Set((S2[t] || []).map((r) => r[0])), G = days.size, legD = new Set([...days].filter((d) => days.has(d - 1) || days.has(d + 1))), Lg = legD.size;
+      const nW = [...days].filter((d) => E.dayWeek[d] === wi), nL = nW.filter((d) => legD.has(d)).length;
+      const L2 = by[t].sort((x, y) => y.avail - x.avail), tandem = L2.length > 1 && L2[0].avail + L2[1].avail >= 0.85;
+      L2.forEach((p, i) => {
+        const m0 = E.games(p, wi).m, act = (gpDays[p.id] || []).filter((d) => d >= a && d <= b).length;
+        let m1 = m0;
+        if (tandem && i < 2 && G > Lg) { const av = p.avail, h = av + (0.5 - av) * SPLIT, q = Math.min(1, Math.max(0, (av * G - h * Lg) / (G - Lg))); m1 = q * (nW.length - nL) + h * nL; }
+        if (!m0 && !m1 && !act) return;
+        add('all', act, m0, m1); add((i === 0 ? 'No.1' : i === 1 ? 'No.2' : 'other') + (nL ? ', b2b week' : ', no b2b'), act, m0, m1);
+      });
+    });
+  });
+  console.log('\nGoalie games per week with the model\'s own shares on each lock night (plain vs split ' + SPLIT + '):');
+  Object.keys(S).sort().forEach((k) => { const s = S[k]; console.log('  ' + k.padEnd(18) + ' n ' + String(s[0]).padStart(4) + '  RMSE ' + Math.sqrt(s[1] / s[0]).toFixed(4) + ' -> ' + Math.sqrt(s[2] / s[0]).toFixed(4) + '  bias ' + (s[3] / s[0]).toFixed(3) + ' -> ' + (s[4] / s[0]).toFixed(3)); });
+}

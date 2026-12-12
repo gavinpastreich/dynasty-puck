@@ -1,6 +1,6 @@
 """Checks for the game logs (tools/research/game_log.py -> data/gl/*.js) against the season totals in data/league.js.
 
-Each player's games must add up to his season line (p.ytd, from the NHL's season report, a different query): games
+Each player's games must add up to his season line (p.ytd, the NHL's season-to-date totals through the day before the build: one date-range query, not the per-day ones): games
 played, goals, assists, PIM, shots, special-teams points, hits, blocks, takeaways; goalies' games, wins and
 shutouts. Players whose NHL team played after the last stored day and before the build are left out (the season
 line already has that game). Rows must be well formed, one per day, in order.
