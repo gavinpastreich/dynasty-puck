@@ -22,7 +22,7 @@
       waivers: 'rolling', waiverHours: 48, tradeReview: 'commish', reviewHours: 24, faSalary: R.minSalary || 1,
       lots: 3, clock: 20, bidStep: 0.1, nomSeconds: 20, aiPace: 1,
       draftRounds: DP.league.rounds || 3, pickClock: 25,
-      aiTrades: true
+      aiTrades: true, deadline: true
     };
   };
 
@@ -228,6 +228,9 @@
     FX.save();
     return out;
   };
+
+  // the trade deadline (league settings), unless the commissioner switched it off in the sandbox
+  FX.tradesClosed = function () { return FX.st().set.deadline !== false && DP.E.tradesClosed(); };
 
   // ------------------------------------------------------------------ pick ownership in the sandbox
   FX.pickOwner = function (pk) { var o = (FX.st().pk || {})[DP.E.pickKey(pk)]; return o || pk.owner; };

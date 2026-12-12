@@ -228,6 +228,11 @@
       h += '<div class="card fxscore"><div class="fxs-team" style="--tc:' + U.teamColor(a) + '">' + U.teamBadge(a, 'lg') + '<div><b>' + esc(U.teamName(a)) + '</b><div class="small muted">' + recOf(a) + '</div></div><span class="fxs-n">' + sa + '</span></div>' +
         '<div class="fxs-mid"><span class="badge ' + (state === 'Live' ? 'bad' : state === 'Final' ? '' : 'info') + '">' + state + '</span>' + (Lv && Lv.st ? '<div class="small faint">' + Lv.st + ' tied</div>' : '') + (Lv && Lv.o && !Lv.final ? '<div class="small">Win odds ' + U.pct(Lv.o.win, 0) + ' – ' + U.pct(Lv.o.loss, 0) + '</div>' : '') + '</div>' +
         '<div class="fxs-team r" style="--tc:' + U.teamColor(b) + '"><span class="fxs-n">' + sb + '</span><div><b>' + esc(U.teamName(b)) + '</b><div class="small muted">' + recOf(b) + '</div></div>' + U.teamBadge(b, 'lg') + '</div></div>';
+      // goalie minimum: under it, a team loses all four goalie categories
+      if (Lv && Lv.o && typeof Lv.o.ggpA === 'number') {
+        var mg = E.RULES.goalieMinGP || 2, ga = Lv.o.ggpA, gb = Lv.o.ggpB, W = !Lv.final && DP.goalieWatch ? DP.goalieWatch(sc).filter(function (x) { return x.t === a || x.t === b; }) : [];
+        h += W.length ? DP.goalieWatchHtml(W) : '<p class="small muted">🥅 Goalie games: ' + esc(U.teamAbbr(a)) + ' ' + ga + ' · ' + esc(U.teamAbbr(b)) + ' ' + gb + ' (minimum ' + mg + ', or all four goalie categories are lost)' + (Lv.final && (ga < mg || gb < mg) ? ': <b>' + [ga < mg ? U.teamAbbr(a) : '', gb < mg ? U.teamAbbr(b) : ''].filter(Boolean).join(' and ') + ' missed it</b>' : '') + '.</p>';
+      }
       // category table
       var rows = E.CATS.map(function (cat, c) {
         var va, vb, pa, pb, pw = null, res = null;

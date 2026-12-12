@@ -43,6 +43,17 @@
     try { use = E.tradeUse(mv); } catch (e) { use = null; }
     return { val: val, use: use, aft: after(tr) };
   }
+  // a league vote on a trade in review: each other team's AI manager votes to veto when the HQ model has one side
+  // ahead by more than ~30% of everything that changes hands (its own tolerance varies a little by team); a majority
+  // of the voters vetoes. Real managers would vote for themselves; this shows how the mechanism would run.
+  FX.tradeVotes = function (tr) {
+    var E = DP.E, val = E.tradeValue(moves(tr)), tot = 0;
+    tr.give.concat(tr.get).forEach(function (k) { var a = asset(k); if (a) tot += Math.max(0, E.assetValue(a)); });
+    var gap = Math.abs((val[tr.from] || { net: 0 }).net), lop = gap / Math.max(1, tot);
+    var voters = E.teams.filter(function (t) { return t !== tr.from && t !== tr.to; }), veto = [];
+    voters.forEach(function (t) { var h = 0; for (var i = 0; i < (t + tr.id).length; i++) h = (h * 31 + (t + tr.id).charCodeAt(i)) >>> 0; if (lop > 0.3 + ((h % 1000) / 1000 - 0.5) * 0.16) veto.push(t); });
+    return { voters: voters, veto: veto, lop: lop, pass: veto.length * 2 <= voters.length };
+  };
   // the AI manager's answer: accept when the deal helps its team (HQ "use value": its contention window, cap and
   // roster), counter by asking for one more asset when it is close, decline otherwise
   function aiAnswer(tr) {
@@ -128,8 +139,10 @@
       if (q.with && E.rosters[q.with] && draft.with !== q.with) { draft = { with: q.with, give: {}, get: {} }; if (q.get) draft.get['p:' + q.get] = 1; }
       if (!draft.with || draft.with === me) draft = { with: E.teams.filter(function (t) { return t !== me; })[0], give: {}, get: {} };
       var tab = q.tab || 'build', inc = s.trades.filter(function (x) { return x.to === me && x.status === 'pending'; });
+      var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
+      var dlTxt = dl && !isNaN(dl) ? (FX.tradesClosed() ? '<div class="callout warn small">⏰ The trade deadline (' + esc(E.deadlineText()) + ') has passed: trades are closed until the offseason.</div>' : dl > E.now() ? '<p class="small">⏰ Trade deadline: <b>' + esc(E.deadlineText()) + '</b> (' + FX.until(dl) + ' left). After it, the hometown discount goes to the team holding a player.</p>' : '') : '';
       var h = FX.head('🔁 Trades', 'Build a trade with players and picks. Before you send it you see what it does to both teams\' cap and roster and what the HQ models think of it; the other team\'s AI manager then accepts, counters or declines. Accepted trades go through commissioner review (' + (s.set.tradeReview === 'none' ? 'off' : s.set.reviewHours + ' h') + ').');
-      h += '<div class="tabs" role="tablist">' + [['build', 'New trade'], ['inbox', 'Offers' + (inc.length ? ' (' + inc.length + ')' : '')], ['block', 'Trading block'], ['hist', 'History']].map(function (x) { return '<button type="button" role="tab" data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="fxtr"></div>' + FX.sandboxNote();
+      h += dlTxt + '<div class="tabs" role="tablist">' + [['build', 'New trade'], ['inbox', 'Offers' + (inc.length ? ' (' + inc.length + ')' : '')], ['block', 'Trading block'], ['hist', 'History']].map(function (x) { return '<button type="button" role="tab" data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="fxtr"></div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('app-trades', null, { tab: b.dataset.tab === 'build' ? undefined : b.dataset.tab }); }); });
       var box = U.qs('#fxtr', el);
@@ -172,8 +185,8 @@
       var ai = aiAnswer(tr), odds = ai.a === 'accept' ? 'Likely yes' : ai.a === 'counter' ? 'Close: expect a counter' : 'Likely no';
       ev.innerHTML = team(me) + team(draft.with) + '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read:</b> ' + odds + '</p>' +
         (a[me].c0.space < 0 ? '<div class="callout bad small">This puts you over the cap.</div>' : '') +
-        '<button class="btn primary" type="button" id="fxtr-send">Send offer</button>';
-      U.qs('#fxtr-send', ev).addEventListener('click', function () {
+        (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(E.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>' : '<button class="btn primary" type="button" id="fxtr-send">Send offer</button>');
+      var sb = U.qs('#fxtr-send', ev); if (sb) sb.addEventListener('click', function () {
         var t = FX.send({ from: me, to: draft.with, give: tr.give, get: tr.get });
         ev.innerHTML = '<p class="small muted">' + esc(U.teamName(draft.with)) + ' is looking at it…</p>';
         setTimeout(function () {

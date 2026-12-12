@@ -6,6 +6,12 @@
   var FX = DP.FX;
 
   // ================================================================== Commissioner
+  // league-vote review: the AI managers' votes (FX.tradeVotes) and a button to close the vote
+  function voteHtml(t) {
+    var v = FX.tradeVotes(t);
+    return '<span class="small fxvote" title="AI managers veto when the HQ model has one side ahead by more than about 30% of the value changing hands (model gap here: ' + Math.round(v.lop * 100) + '%)">🗳️ ' + v.veto.length + ' of ' + v.voters.length + ' to veto' + (v.veto.length ? ' <span class="faint">(' + v.veto.map(function (x) { return esc(U.teamAbbr(x)); }).join(', ') + ')</span>' : '') + '</span>' +
+      '<button class="btn sm ' + (v.pass ? 'primary' : '') + '" type="button" data-' + (v.pass ? 'ok' : 'veto') + '="' + t.id + '">Close the vote: ' + (v.pass ? 'it passes' : 'vetoed') + '</button>';
+  }
   DP.pages['app-commish'] = {
     title: 'Commissioner · app prototype',
     render: function (el) {
@@ -14,7 +20,7 @@
       var review = s.trades.filter(function (t) { return t.status === 'review'; });
       h += '<div class="grid g2"><div class="card"><h2>Trades waiting for review</h2>' + (review.length ? '<ul class="list-plain">' + review.map(function (t) {
         var lb = function (ks) { return ks.map(function (k) { if (k.indexOf('p:') === 0) { var p = E.byId[k.slice(2)]; return p ? esc(p.n) : '?'; } var pk = E.pickByKey(k.slice(2)); return pk ? esc(E.pickLabel(pk)) : '?'; }).join(', '); };
-        return '<li><span class="small">' + U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get) + '</span><span class="grow"></span><button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button></li>';
+        return '<li><span class="small">' + U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get) + '</span><span class="grow"></span>' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</li>';
       }).join('') + '</ul>' : '<p class="small muted">Nothing to review.</p>') + '</div>';
       h += '<div class="card"><h2>Waivers</h2><p class="small">' + s.claims.length + ' claim' + (s.claims.length === 1 ? '' : 's') + ' pending. Priority: ' + FX.priority().map(function (t) { return esc(U.teamAbbr(t)); }).join(' › ') + ' (' + (set.waivers === 'rolling' ? 'rolling: a winning claim sends the team to the back' : 'reverse standings, reset weekly') + ').</p><button class="btn" type="button" id="cm-wv">Process waivers now</button></div></div>';
       // settings
@@ -28,6 +34,7 @@
         f('cm-wvh', 'Waiver period (hours)', num('cm-wvh', set.waiverHours, 1, 0, 96)) +
         f('cm-tr', 'Trade review', selc('cm-tr', set.tradeReview, [['commish', 'Commissioner approves'], ['vote', 'League vote (veto by majority)'], ['none', 'None: trades go through at once']])) +
         f('cm-trh', 'Review period (hours)', num('cm-trh', set.reviewHours, 1, 0, 72)) +
+        f('cm-dl', 'Trade deadline', selc('cm-dl', set.deadline === false ? 'off' : 'on', [['on', 'Enforced'], ['off', 'Off (sandbox only)']]), E.deadlineText() ? 'League setting: ' + esc(E.deadlineText()) : 'No deadline in the league settings') +
         f('cm-fa', 'FA contract salary ($M)', num('cm-fa', set.faSalary, 0.1, 0.5, 5), 'League minimum: ' + U.m(R.minSalary, 1)) +
         f('cm-lots', 'Auction: players up at once', num('cm-lots', set.lots, 1, 1, 8), 'CouchManagers leagues often run 3-10') +
         f('cm-clock', 'Auction clock (seconds, practice)', num('cm-clock', set.clock, 1, 5, 120), 'A real slow auction: 8-24 hours per bid') +
@@ -64,7 +71,7 @@
       on('#cm-save', function () {
         var v = function (id) { return U.qs('#' + id, el).value; };
         set.rosterMax = +v('cm-ros'); set.lineup.BN = +v('cm-bn'); set.waivers = v('cm-wvt'); set.waiverHours = +v('cm-wvh'); set.tradeReview = v('cm-tr'); set.reviewHours = +v('cm-trh');
-        set.faSalary = +v('cm-fa'); set.lots = Math.max(1, +v('cm-lots')); set.clock = Math.max(5, +v('cm-clock')); set.bidStep = Math.max(0.05, +v('cm-step')); set.aiPace = +v('cm-pace'); set.pickClock = Math.max(5, +v('cm-pick'));
+        set.faSalary = +v('cm-fa'); set.lots = Math.max(1, +v('cm-lots')); set.clock = Math.max(5, +v('cm-clock')); set.bidStep = Math.max(0.05, +v('cm-step')); set.aiPace = +v('cm-pace'); set.pickClock = Math.max(5, +v('cm-pick')); set.deadline = v('cm-dl') !== 'off';
         FX.post('', 'The commissioner updated the league settings.', 1); FX.save(); U.toast('Settings saved'); DP.render();
       });
       on('#cm-def', function () { s.set = FX.defaults(); FX.save(); DP.render(); });
