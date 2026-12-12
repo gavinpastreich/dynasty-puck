@@ -137,6 +137,7 @@ select, input[type=text], input[type=number], input[type=search], textarea {
 input[type=number] { width: 90px; }
 textarea { width: 100%; min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; }
 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; min-height: 32px; border-radius: 7px; border: 1px solid var(--line); background: var(--card2); cursor: pointer; white-space: nowrap; }
+.btn[hidden] { display: none; }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.08); }

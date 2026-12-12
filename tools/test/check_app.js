@@ -1167,10 +1167,46 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   {
     const T = await run(() => { const FX = DP.FX; FX.reset(); FX.st().set.deadline = false; FX.save(); const b = DP.E.teams.find((t) => t !== 'ROO'); const p = FX.roster(b).filter((q) => ['F', 'D'].includes(FX.slot(q))).sort((x, y) => (y.DV || 0) - (x.DV || 0))[5]; return { b, id: p.id }; });
     await page.evaluate((b) => { location.hash = '#/app-trades?with=' + b; }, T.b); await page.waitForTimeout(1200);
+    // an earlier check left a three-team offer with this partner in the builder: Clear all starts over
+    const clr0 = await page.$('#fxtr-clr:not([hidden])');
+    if (clr0) { await clr0.click(); await page.waitForTimeout(700); }
+    ok(!clr0 || await run(() => !document.querySelector('input[data-k]:checked') && document.querySelector('#fxtr-with2').value === '' && document.activeElement.id === 'fxtr-with' && document.querySelector('#fxtr-clr').hidden), 'trade builder: Clear all unticks everything, drops the third team and hides itself');
     await page.click('input[data-k="p:' + T.id + '"]', { force: true }); await page.waitForTimeout(500);
+    ok(await run(() => !document.querySelector('#fxtr-clr').hidden), 'trade builder: Clear all shows once something is ticked');
     await page.click('#fxtr-what'); await page.waitForTimeout(2500);
     const wt = await run(() => ({ n: document.querySelectorAll('input[data-side=give]:checked').length, ev: document.querySelector('#fxtr-ev').textContent, f: document.activeElement && document.activeElement.id }));
     ok(wt.n >= 1 && /Filled in/.test(wt.ev) && /Likely yes/.test(wt.ev) && !!(await page.$('#fxtr-send')) && wt.f === 'fxtr-what', 'What would it take: fills your side with a package their AI says yes to, ready to send (' + wt.n + ' pieces)');
+    await run(() => DP.FX.reset());
+  }
+  // ---- counter-offers start from the offer, flipped; sending one closes the offer as countered
+  {
+    const T = await run(() => {
+      const FX = DP.FX; FX.reset(); FX.st().set.deadline = false; FX.save();
+      const b = DP.E.teams.find((t) => t !== 'ROO'), mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR').sort((x, y) => (x.DV || 0) - (y.DV || 0));
+      const cap = DP.E.lockWeek() !== null;
+      const tr = FX.send({ from: b, to: 'ROO', give: ['p:' + mn(b)[1].id], get: ['p:' + mn('ROO')[1].id].concat(cap ? ['c:0.5'] : []) });
+      const t2 = FX.send({ from: b, to: 'ROO', give: ['p:' + mn(b)[5].id], get: ['p:' + mn('ROO')[5].id] });
+      return { b, id: tr.id, id2: t2.id, cap, mine: mn('ROO')[1].id, theirs: mn(b)[1].id, extra: mn(b)[2].id, free: mn(b)[4].id };
+    });
+    await page.evaluate(() => { location.hash = '#/app-trades?tab=inbox'; }); await page.waitForTimeout(900);
+    await page.click('[data-ctr="' + T.id + '"]'); await page.waitForTimeout(1300);
+    const c1 = await run((T) => ({ h: location.hash, give: !!document.querySelector('input[data-k="p:' + T.mine + '"]:checked'), get: !!document.querySelector('input[data-k="p:' + T.theirs + '"]:checked'), cap: (document.querySelector('input[data-cap=give]') || {}).value, ban: !!document.querySelector('.fxctrb'), send: (document.querySelector('#fxtr-send') || {}).textContent }), T);
+    ok(c1.h.indexOf('with=' + T.b) > 0 && c1.give && c1.get && (!T.cap || c1.cap === '0.5') && c1.ban && c1.send === 'Send counter', 'counter: Make a counter opens the builder with the offer filled in, flipped (players and cap), marked as a counter');
+    await page.click('input[data-k="p:' + T.extra + '"]', { force: true }); await page.waitForTimeout(700);
+    await page.click('#fxtr-send'); await page.waitForTimeout(2500);
+    const c2 = await run((T) => { const S = DP.FX.st(), o = S.trades.find((x) => x.id === T.id), c = S.trades.find((x) => x.counterOf === T.id); return { o: o.status, c: c && c.from === 'ROO' && c.to === T.b && c.give.indexOf('p:' + T.mine) >= 0 && (!T.cap || c.give.indexOf('c:0.5') >= 0) && c.get.indexOf('p:' + T.theirs) >= 0 && c.get.indexOf('p:' + T.extra) >= 0, st: c && c.status }; }, T);
+    ok(c2.o === 'countered' && c2.c && c2.st !== 'pending', 'counter: sending it closes their offer as countered and their AI answers the counter (' + c2.o + ', counter ' + c2.st + ')');
+    await page.evaluate(() => { location.hash = '#/app-trades?tab=inbox'; }); await page.waitForTimeout(900);
+    await page.click('[data-ctr="' + T.id2 + '"]'); await page.waitForTimeout(1200);
+    await page.click('#fxtr-ctrx'); await page.waitForTimeout(800);
+    const c3 = await run((T) => ({ n: document.querySelectorAll('input[data-k]:checked').length, ban: !!document.querySelector('.fxctrb'), o: DP.FX.st().trades.find((x) => x.id === T.id2).status }), T);
+    ok(c3.n === 0 && !c3.ban && c3.o === 'pending', 'counter: Start from scratch empties the builder and leaves their offer open');
+    // "Make an offer" (?get=) ticks the player on an offer already being built with that team, and an untick sticks
+    await page.evaluate((T) => { location.hash = '#/app-trades?with=' + T.b + '&get=' + T.free; }, T); await page.waitForTimeout(1000);
+    const g1 = await run((T) => ({ h: location.hash, on: !!document.querySelector('input[data-k="p:' + T.free + '"]:checked') }), T);
+    await page.click('input[data-k="p:' + T.free + '"]', { force: true }); await page.waitForTimeout(400);
+    await run(() => DP.render()); await page.waitForTimeout(600);
+    ok(g1.on && g1.h.indexOf('get=') < 0 && await run((T) => !document.querySelector('input[data-k="p:' + T.free + '"]:checked'), T), 'trade builder: Make an offer ticks the player even when an offer with that team is open, and unticking him sticks');
     await run(() => DP.FX.reset());
   }
   // ---- fourth usability test (2026-12-12): a new manager, season end to new season, keyboard only

@@ -149,6 +149,25 @@ process.on('exit', () => { try { if (srv) srv.kill('SIGTERM'); } catch (e) { /* 
   if (acc3b) { await acc3b.click(); await sleep(400); await t3.click('#fxacc-go'); }
   ok(await until(cm, (id) => DP.FX.st().trades.some((x) => x.id === id && x.status === 'review'), tid3), 'after the last yes the three-team deal goes to the league vote');
 
+  // ---- a counter between two managers: ROO answers SPG's offer with a changed copy; SPG sees it as a counter
+  const ct = await sp.evaluate(() => {
+    const FX = DP.FX, mn = (t) => FX.roster(t).filter((p) => FX.slot(p) === 'MIN');
+    const tr = FX.send({ from: 'SPG', to: 'ROO', give: ['p:' + mn('SPG')[2].id], get: ['p:' + mn('ROO')[2].id] });
+    return { id: tr.id, add: mn('SPG')[3].id };
+  });
+  ok(await until(cm, (id) => DP.FX.st().trades.some((x) => x.id === id && x.status === 'pending'), ct.id), 'an offer to counter reaches ROO');
+  await go(cm, '#/app-trades?tab=inbox');
+  const cb = await cm.$('[data-ctr="' + ct.id + '"]');
+  ok(!!cb, 'ROO has Make a counter on it');
+  if (cb) {
+    await cb.click(); await sleep(1200);
+    await cm.click('input[data-k="p:' + ct.add + '"]', { force: true }); await sleep(600);
+    await cm.click('#fxtr-send'); await sleep(600);
+  }
+  ok(await until(sp, ([id]) => { const S = DP.FX.st(), o = S.trades.find((x) => x.id === id), c = S.trades.find((x) => x.counterOf === id); return o && o.status === 'countered' && c && c.status === 'pending' && c.from === 'ROO' && c.get.length === 2; }, [ct.id]), 'SPG sees its offer countered and ROO\'s counter (one more of its players) waiting on it');
+  await go(sp, '#/app-trades?tab=inbox');
+  ok(await sp.evaluate(() => /a counter to your offer/.test(document.querySelector('#fxtr').textContent)), 'SPG\'s Offers page marks it as a counter to its offer');
+
   // ---- the auction: the commissioner opens it; a nomination, a standing max bid, a bid answered by it
   await go(sp, '#/app-auction');
   ok(await sp.evaluate(() => !document.querySelector('#au-openroom') && /Waiting for the commissioner/.test(document.querySelector('#main').textContent)), 'a manager waits for the commissioner to open the room');
