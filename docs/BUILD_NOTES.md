@@ -1095,6 +1095,17 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   for the normal season directly (`futureWar(p, 0)` for every NHL regular) instead of testing w[0] === p.WAR.
   Checked in check_trade.js: the fill adds exactly the replacement's value of
   the carried games (mutations: half the fill, a per-82-games rate, both fail), carry 0 fills nothing, goalies unchanged.
+- Injured goalies (same day): goalies carried 0.81 of any shortfall with no fill, so a starter hurt this season lost
+  most of next season too (Igor Shesterkin, 5 GP and on IR since October: 1.3 WAR next season against 5.1 for a normal
+  one). The build now stores `p.ig` for goalies: games lost to injury listings this season, i.e. for every week he was
+  on a nightly list as IR/OUT and missed games, his long-run share of the team's games that week less the games he
+  played (raw/2026-27/avail/injury_days.json, `availability()`), plus what tonight's listing still costs
+  (`mis` x `al`). That part of his shortfall (at most all of it) carries and fills like a skater's (0.59, the
+  replacement's wins and shutouts per game; his GAA and SV% terms are unchanged by games at the replacement's rates);
+  the rest stays a role (0.81, unfilled). 9 rostered goalies up, none down (Shesterkin next season 1.3 -> 4.0,
+  Blackwood 6.1 -> 7.3, Gustavsson 0.1 -> 1.5). There is no injury history before 2026-27 to backtest the split, so
+  the skater rate stands in (the backtest notes it is on the high side for injuries alone). check_trade.js recomputes
+  it independently (mutations: wins only, the goalie rate for injury games: both fail).
   Not done: scaling future seasons' production (not WAR) by the age curve. Today a negative WAR is multiplied by the age
   multiplier too, so a young player below replacement gets more negative as he improves; with the fill, few established
   players are still below replacement per season, and prospects take the larger of this and the prospect model.

@@ -65,9 +65,31 @@ if (vet) {
   // this season in the dynasty path: his games plus the filled shortfall (futureWar with all of it carried)
   ok(short.every((p) => E.seasonWar(p) >= p.WAR - 1e-9), 'the filled season WAR is never below the season ranking WAR');
   ok(E.P.filter((p) => p.r && p.war && p.projGP >= 20 && p.yWar && !p._pros).every((p) => { const m0 = E.ageMult(p.slot, p.age || 25); return near(p.yWar[0], E.seasonWar(p) * Math.min(1.8, m0 / Math.max(0.2, m0)), 1e-9); }), 'year 0 of the dynasty path is the filled season WAR');
-  const gk = E.P.filter((p) => p.r && p.war && p.G && p.projGP > 0);
-  ok(gk.every((p) => near(E.seasonWar(p), p.WAR, 1e-9)), 'goalies: the season WAR is not filled');
-  ok(gk.every((p) => { E.GP_FILL.S = 0; const v = E.futureWar(p); E.GP_FILL.S = save; return near(v, E.futureWar(p), 1e-12); }), 'goalies are not filled (a smaller role is not an IR stint)');
+  // goalies: a smaller role carries at the goalie rate, unfilled; games lost to injury listings (p.ig) carry and fill
+  // like a skater's, the fill at the replacement's wins and shutouts per game
+  const gk = E.P.filter((p) => p.r && p.war && p.G && p.projGP > 0), saveG = E.GP_FILL.G;
+  const gFull = (p) => E.GP_SEASON * Math.max(p.avail, p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0);
+  const gNoFill = (p, c) => { E.GP_FILL.G = 0; try { return E.futureWar(p, c); } finally { E.GP_FILL.G = saveG; } };
+  const noInj = gk.filter((p) => !(p.ig > 0));
+  ok(noInj.length > 20 && noInj.every((p) => near(E.seasonWar(p), p.WAR, 1e-9) && near(gNoFill(p), E.futureWar(p), 1e-12)),
+    `goalies with no injury games: nothing filled (a smaller role is not an IR stint; ${noInj.length})`);
+  const hurtG = gk.filter((p) => p.ig > 0 && gFull(p) > p.projGP + 1);
+  ok(hurtG.length >= 3, `goalies with injury games short of their normal season to test (${hurtG.length})`);
+  let worstG = 0, worstF = 0;
+  hurtG.forEach((p) => {
+    const short = gFull(p) - p.projGP, out = Math.min(short, p.ig), role = short - out, rep = E.repl.G;
+    const want = (W.W * rep.W + W.SHO * rep.SHO) / rep.gp * E.GP_CARRY.S * out;
+    worstG = Math.max(worstG, Math.abs(E.futureWar(p) - gNoFill(p) - want));
+    // independently: his own games after the carried shortfall (injury at the skater rate, the rest at the goalie rate)
+    const f = (p.projGP + (1 - E.GP_CARRY.S) * out + (1 - E.GP_CARRY.G) * role) / p.projGP, t = E.seasonTotals(p), t2 = {};
+    Object.keys(t).forEach((k) => { t2[k] = k === 'GAA' || k === 'SV' ? t[k] : t[k] * f; });
+    t2.W += rep.W / rep.gp * E.GP_CARRY.S * out; t2.SHO += rep.SHO / rep.gp * E.GP_CARRY.S * out;
+    worstF = Math.max(worstF, Math.abs(E.warOf(p, t2, rep).total - E.futureWar(p)));
+  });
+  ok(worstG < 1e-9, `an injured goalie's fill adds exactly the replacement's wins and shutouts for the carried injury games (worst ${worstG})`);
+  ok(worstF < 1e-9, `an injured goalie's next season: injury games carry at the skater rate, the rest at the goalie rate (worst ${worstF})`);
+  ok(hurtG.every((p) => near(E.futureWar(p, 0), gNoFill(p, 0), 1e-12)), 'a normal goalie season (carry 0) has nothing to fill');
+  ok(hurtG.every((p) => E.seasonWar(p) >= p.WAR - 1e-9), 'an injured goalie\'s filled season WAR is never below his season ranking WAR');
 }
 // punt lens (Trade Finder): punted categories count for nothing on that team's side
 {

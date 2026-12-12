@@ -794,18 +794,26 @@
   // at the replacement's per-game totals, not as an empty slot against a replacement's full season (which made a
   // healthy 23-year-old top-six forward -3 WAR a season for the rest of his career after one injured year). Only the
   // part beyond his normal season is filled: the few games he usually misses, inside a locked week, still cost.
-  // Goalies keep the empty slot: their shortfall is mostly a smaller role (backup), which IR does not cover.
-  E.GP_FILL = { S: 1, G: 0 };
+  // A goalie's shortfall is mostly a smaller role (backup), which IR does not cover: it carries at the goalie rate and
+  // stays an empty slot. Only the games he lost to injury listings this season (p.ig from the build: weeks on the list
+  // so far + what tonight's listing still costs) are an absence: they carry and fill like a skater's (an injured
+  // starter otherwise lost most of next season: Shesterkin, 5 GP and on IR, 1.4 WAR next season vs 5.1 healthy).
+  // A goalie's fill adds the replacement's wins and shutouts per game; his GAA and SV% terms are unchanged, since
+  // games at the replacement's rates leave (replacement - his rate) x his own games / shots as they were.
+  E.GP_FILL = { S: 1, G: 1 };
   E.futureWar = function (p, carry) {
     if (!p.r || !p.war) return p.WAR;
     var a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0;
     var gp = p.projGP, full = E.GP_SEASON * Math.max(p.avail, a0);
     if (!(gp > 0) || !(full > gp)) return p.WAR;
-    var c = carry === undefined ? E.GP_CARRY[p.G ? 'G' : 'S'] : carry;
-    var f = (gp + (1 - c) * (full - gp)) / gp, tot = E.seasonTotals(p), t2 = {};
+    var short = full - gp, out = p.G ? Math.min(short, Math.max(0, p.ig || 0)) : short, role = short - out;
+    var cOut = carry === undefined ? E.GP_CARRY.S : carry, cRole = carry === undefined ? E.GP_CARRY.G : carry;
+    var f = (gp + (1 - cOut) * out + (1 - cRole) * role) / gp, tot = E.seasonTotals(p), t2 = {};
     Object.keys(tot).forEach(function (k) { t2[k] = k === 'GAA' || k === 'SV' ? tot[k] : tot[k] * f; });
-    var rep = E.repl[p.slot], fill = c * (full - gp) * E.GP_FILL[p.G ? 'G' : 'S'];
-    if (fill > 0 && rep && rep.gp > 0) E.CATS.forEach(function (cat) { if (cat.grp === 'S' && typeof t2[cat.k] === 'number') t2[cat.k] += rep[cat.k] / rep.gp * fill; });
+    var rep = E.repl[p.slot], fill = cOut * out * E.GP_FILL[p.G ? 'G' : 'S'];
+    if (fill > 0 && rep && rep.gp > 0) E.CATS.forEach(function (cat) {
+      if (p.G ? cat.k === 'W' || cat.k === 'SHO' : cat.grp === 'S' && typeof t2[cat.k] === 'number') t2[cat.k] += rep[cat.k] / rep.gp * fill;
+    });
     var w = E.warOf(p, t2, rep);
     return w ? w.total : p.WAR;
   };
