@@ -73,7 +73,7 @@
   "BOS": {
    "team": "Boston Bruins",
    "updated": "2026-12-12",
-   "source": "Last Game (2026-12-10)",
+   "source": "Jack Studley",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "pp1": [
     "Morgan Geekie",
@@ -98,7 +98,7 @@
    "pk2": [
     "Sean Kuraly",
     "Mark Kastelic",
-    "Nikita Zadorov",
+    "Will Borgen",
     "Connor Clifton"
    ],
    "f1": [
@@ -117,7 +117,7 @@
     "James Hagens"
    ],
    "f4": [
-    "Alexander Steeves",
+    "Tanner Jeannot",
     "Sean Kuraly",
     "Mark Kastelic"
    ],
@@ -126,11 +126,11 @@
     "Charlie McAvoy"
    ],
    "d2": [
-    "Nikita Zadorov",
-    "Connor Clifton"
+    "Hampus Lindholm",
+    "Will Borgen"
    ],
    "d3": [
-    "Hampus Lindholm",
+    "Connor Clifton",
     "Mason Lohrei"
    ],
    "goalies": [
@@ -281,16 +281,16 @@
    "url": "https://www.dailyfaceoff.com/teams/carolina-hurricanes/line-combinations",
    "pp1": [
     "Andrei Svechnikov",
-    "Seth Jarvis",
-    "Jackson Blake",
     "Sebastian Aho",
+    "Jackson Blake",
+    "Nikolaj Ehlers",
     "Shayne Gostisbehere"
    ],
    "pp2": [
     "Taylor Hall",
     "Mark Jankowski",
     "Logan Stankoven",
-    "Sean Walker",
+    "Seth Jarvis",
     "Alexander Nikishin"
    ],
    "pk1": [
@@ -480,8 +480,8 @@
   },
   "CBJ": {
    "team": "Columbus Blue Jackets",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-12",
+   "source": "Mark Scheig",
    "url": "https://www.dailyfaceoff.com/teams/columbus-blue-jackets/line-combinations",
    "pp1": [
     "Matthew Knies",
@@ -535,10 +535,10 @@
    ],
    "d2": [
     "Ivan Provorov",
-    "Jake Christiansen"
+    "Denton Mateychuk"
    ],
    "d3": [
-    "Denton Mateychuk",
+    "Jake Christiansen",
     "Erik Gudbranson"
    ],
    "goalies": [
@@ -796,9 +796,9 @@
     "Brad Marchand"
    ],
    "f4": [
-    "Garnet Hathaway",
-    "Lars Eller",
-    "Sandis Vilmanis"
+    "Bokondji Imama",
+    "Sandis Vilmanis",
+    "Garnet Hathaway"
    ],
    "d1": [
     "Gustav Forsling",
