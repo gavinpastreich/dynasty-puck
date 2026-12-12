@@ -1108,15 +1108,20 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
 # season's factor, itself pulled toward 1 (W = weight kept). Takeaways and PIM showed no opponent effect, and since
 # the NHL's 2024-25 tracking change the old arena (scorer) effects on hits and takeaways are mostly gone, so there is
 # no rink term. Cut in deviance vs no opponent term: SOG 5.3%, Hit 5.0%, Blk 4.3%, G 1.0%; goalie side SA 7.1%, GA 1.2%.
+# W (2026-12-12): a goalie's wins with the opponent's "against" wins factor (the share of games teams win against it,
+# over .5). tools/research/opp_wins.py: second-half Brier score on NHL games 1.4-4.3% lower in each of 2022-23 to
+# this season at K 20, W 0.5; on this season's 70 matchups (factors as of each lock) the wins category's log loss
+# 0.649 -> 0.639, the matchups' overall unchanged (0.5501 -> 0.5504). docs/BUILD_NOTES.md "Goalie wins against the opponent".
 OPP_FACTORS = {"SOG": ("against", "shots", 20, 0.8), "Hit": ("against", "hits", 15, 0.5),
                "Blk": ("against", "blockedShots", 20, 0.5), "G": ("against", "goals", 60, 1.0),
-               "SF": ("for", "shots", 15, 0.5), "GF": ("for", "goals", 45, 0.5)}
+               "SF": ("for", "shots", 15, 0.5), "GF": ("for", "goals", 45, 0.5), "W": ("against", "wins", 20, 0.5)}
 
 
 def opponent_factors(season=SEASON_ID):
     def games(sid):
         rt, sm = API.team_games(sid, "realtime"), API.team_games(sid, "summary")
         gf = {(r["gameId"], r["teamId"]): r.get("goalsFor") for r in sm}
+        wn = {(r["gameId"], r["teamId"]): r.get("wins") or 0 for r in sm}
         by = defaultdict(list)
         for r in rt:
             by[r["gameId"]].append(r)
@@ -1128,7 +1133,8 @@ def opponent_factors(season=SEASON_ID):
             row = []
             for x, y in ((a, b), (b, a)):   # x's team = y's opponent abbrev
                 row.append({"team": y["opponentTeamAbbrev"], "shots": x["shots"], "hits": x["hits"],
-                            "blockedShots": x["blockedShots"], "goals": gf[(gid, x["teamId"])]})
+                            "blockedShots": x["blockedShots"], "goals": gf[(gid, x["teamId"])],
+                            "wins": wn.get((gid, x["teamId"]), 0)})
             out.append(row)
         return out
 
@@ -1137,7 +1143,7 @@ def opponent_factors(season=SEASON_ID):
         for x, y in gl:
             for me, them in ((x, y), (y, x)):
                 n[me["team"]] += 1
-                for k in ("shots", "hits", "blockedShots", "goals"):
+                for k in ("shots", "hits", "blockedShots", "goals", "wins"):
                     f[me["team"]][k] += me[k]; a[me["team"]][k] += them[k]; tot[k] += me[k]
         lg = {k: tot[k] / max(1, sum(n.values())) for k in tot}
         return n, f, a, lg
