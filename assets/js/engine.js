@@ -130,7 +130,6 @@
     E.seasonStart = start;
     E.wg = {}; // NHL team -> games per fantasy week
     E.b2b = {}; // NHL team -> back-to-backs per week
-    E.legDay = {}; E.legs = {}; E.legN = {}; // back-to-back legs (goalie start split)
     var s = DP.nhl.sched;
     Object.keys(s).forEach(function (t) {
       var g = new Array(E.NW).fill(0), bb = new Array(E.NW).fill(0), prev = -9;
@@ -140,11 +139,6 @@
         prev = r[0];
       });
       E.wg[t] = g; E.b2b[t] = bb;
-      // legs of back-to-backs (a game the day before or after another): per day, per week, and in all
-      var days = {}, ld = {}, lw = new Array(E.NW).fill(0), nl = 0;
-      s[t].forEach(function (r) { days[r[0]] = 1; });
-      s[t].forEach(function (r) { if (days[r[0] - 1] || days[r[0] + 1]) { ld[r[0]] = 1; nl++; var wi = E.dayWeek[r[0]]; if (wi !== undefined) lw[wi]++; } });
-      E.legDay[t] = ld; E.legs[t] = lw; E.legN[t] = [s[t].length, nl];
     });
     buildOpp(s);
     E.avgWeekGames = E.weeks.map(function (w, wi) {
@@ -233,39 +227,8 @@
   // expected games (and variance) for a player in week wi
   E.games = function (p, wi) {
     if (!p.r || !p.nt26) return { m: 0, v: 0, N: 0 };
-    var N = E.wg[p.nt26][wi] || 0, a = p.avail, om = E.om[p.nt26], sp = p.G ? E.gSplit(p) : null;
-    if (sp) {
-      var nl = Math.min(N, E.legs[p.nt26][wi] || 0), m = sp.q * (N - nl) + sp.h * nl;
-      return { m: m, v: sp.q * (1 - sp.q) * (N - nl) + sp.h * (1 - sp.h) * nl, N: N, pg: N ? m / N : a, k: om ? om[wi] : null };
-    }
+    var N = E.wg[p.nt26][wi] || 0, a = p.avail, om = E.om[p.nt26];
     return { m: N * a, v: N * a * (1 - a), N: N, k: om ? om[wi] : null };
-  };
-
-  // Goalies: a team's two main goalies split back-to-backs closer to evenly than their season shares. In the 2026-27
-  // game logs (to Dec 11) the main starter started 0.98 of each back-to-back pair (both legs 1.6% of the time) against
-  // 1.34 of two other games. Backtest of weekly starts (tools/research/b2b_goalies.js: 10 finished weeks, 790
-  // goalie-weeks, leave-one-week-out shares): moving each leg's start chance part of the way (E.B2B_SPLIT) toward 50%
-  // cuts the error (RMSE 0.692 -> 0.687, MAE 0.537 -> 0.531) and the starters' bias in back-to-back weeks (-0.22 ->
-  // -0.14 starts) and other weeks (+0.05 -> 0.00). The chance in other games rises to match, so a goalie's season total
-  // is unchanged. Only when the top two play 85%+ of the games between them. docs/BUILD_NOTES.md "Back-to-back goalie
-  // starts".
-  E.B2B_SPLIT = 0.45;
-  var gSplitV = null, gSplitBy = {};
-  E.gSplit = function (p) {
-    if (gSplitV !== E.version) {
-      gSplitV = E.version; gSplitBy = {};
-      var by = {};
-      E.P.forEach(function (x) { if (x.G && x.r && x.nt26) (by[x.nt26] = by[x.nt26] || []).push(x); });
-      Object.keys(by).forEach(function (t) {
-        var L = by[t].sort(function (x, y) { return y.avail - x.avail; }), n = E.legN[t];
-        if (L.length < 2 || !n || !n[1] || n[0] <= n[1] || L[0].avail + L[1].avail < 0.85) return;
-        L.slice(0, 2).forEach(function (x) {
-          var a = x.avail, h = a + (0.5 - a) * E.B2B_SPLIT, q = (a * n[0] - h * n[1]) / (n[0] - n[1]);
-          gSplitBy[x.id] = { h: h, q: Math.max(0, Math.min(1, q)) };
-        });
-      });
-    }
-    return gSplitBy[p.id] || null;
   };
 
   // ---------------------------------------------------------------- weekly player & team model
@@ -302,7 +265,7 @@
     agg.cGA_GP += g.v * r.ga;
     agg.cGA_SA += g.m * q * varSA + g.v * r.ga * r.sa;
     // goalie GP distribution: binomial(N, a) convolved into the team pmf
-    agg.gpmf = convolve(agg.gpmf, binomPmf(g.Ni === undefined ? g.N : g.Ni, g.pg === undefined ? p.avail : g.pg));
+    agg.gpmf = convolve(agg.gpmf, binomPmf(g.Ni === undefined ? g.N : g.Ni, p.avail));
   }
   // a goalie's per-game rates against this games object's opponents: shots and goals against scale with the
   // opponents' "for" factors (save% follows from the two), shutout odds as a Poisson zero (e^-GA). Wins unchanged.
@@ -1024,7 +987,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 6; // 6: goalie back-to-back split (2026-12-12) moves the goalie category weights a little
+  E.PROSPECT_MODEL = 5;
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the
@@ -1850,19 +1813,13 @@
     if (!p.r || !p.nt26) return { m: 0, v: 0, N: 0 };
     var w = E.weeks[wi], end = w.d0 + w.days - 1, N = 0, Ni = 0;   // Ni = whole games still to start (goalie GP counts)
     var od = E.omDay[p.nt26], k = od ? {} : null;
-    // goalies: each game's start chance from the back-to-back split (E.gSplit), else his share of games
-    var a = p.avail, sp = p.G ? E.gSplit(p) : null, ld = sp ? E.legDay[p.nt26] : null, m = 0, v = 0;
-    var add = function (day, x) {
-      var pr = sp ? (ld[day] ? sp.h : sp.q) : a; m += x * pr; v += x * pr * (1 - pr);
-      if (!k || !od[day]) return; OPP_KEYS.forEach(function (q) { k[q] = (k[q] || 0) + x * od[day][q]; });
-    };
+    var add = function (day, x) { if (!k || !od[day]) return; OPP_KEYS.forEach(function (q) { k[q] = (k[q] || 0) + x * od[day][q]; }); };
     (DP.nhl.sched[p.nt26] || []).forEach(function (r) {
       if (today && r[0] === today.d) { var lf = today.left[p.nt26]; if (lf === undefined) { N++; Ni++; add(r[0], 1); } else { N += lf; add(r[0], lf); } }
       else if (r[0] >= d0 && r[0] <= end) { N++; Ni++; add(r[0], 1); }
     });
     if (k) { if (N > 0) OPP_KEYS.forEach(function (q) { k[q] = (k[q] || N) / N; }); else k = null; }
-    if (sp) return { m: m, v: v, N: N, Ni: Ni, pg: N ? m / N : a, k: k };
-    return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni, k: k };
+    var a = p.avail; return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni, k: k };
   };
   // the rest of the week for the players active in Fantrax this period (weekly lock: the lineup can't change)
   // asLocked: build it from the locked lineup's own players (a past week: some may have been traded since)

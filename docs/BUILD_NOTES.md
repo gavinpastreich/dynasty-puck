@@ -1003,20 +1003,19 @@ of tools/research/depth.json, 77 nights) as a "lineup" term in goalie availabili
 in goalie GP over the next week rose 0.3% / 1.1% / 4% with a weight of 0.5 / 1 / 2 games, more over longer horizons:
 recent starts (lam = 0.9 by week) already carry what it knows. Goalies keep lineup = 0.
 
-## Back-to-back goalie starts (2026-12-12)
-- What the game logs show (`node tools/research/b2b_goalies.js`, data/gl to Dec 11): every team has a main starter
-  (50%+ of starts). In 129 back-to-back pairs he started leg 1 64% of the time, leg 2 33%, and both legs twice (1.6%:
-  Gibson, Askarov): 0.98 starts per pair against 1.34 for two other games. The engine projected a goalie's games in a
-  week as team games x his share, the same in a week with a back-to-back as without.
-- Change in engine.js (`E.gSplit`, `E.B2B_SPLIT = 0.45`): for a team's two main goalies (when they play 85%+ of the
-  games between them), each back-to-back leg's start chance moves 45% of the way from his share toward 50%; the chance
-  in every other game rises so his season total is unchanged (checked: 0.0000 games off for all 62 goalies it covers).
-  Used by E.games, E.gamesFrom and the goalie-games distribution behind the 2-goalie minimum.
-- Backtest of weekly starts (10 finished weeks, 790 goalie-weeks, each week scored with shares from the other nine):
-  RMSE 0.692 -> 0.687, MAE 0.537 -> 0.531. Mean error (actual - projected): starters in back-to-back weeks -0.22 ->
-  -0.14 starts, starters in other weeks +0.05 -> 0.00, backups in back-to-back weeks +0.06 -> -0.04. Strength 0.3-0.6
-  scores about the same; the full even split (1.0) is worse than none, since shares wander with injuries and slumps.
-  Third goalies gain 0.33 starts in back-to-back weeks (spot starts), which the split doesn't try to model.
-- Weekly matchup calls (calib_weeks.js --score, weeks 1-10): log loss 0.5586 -> 0.5556, Brier 0.1665 -> 0.1653.
-- Dynasty values barely move (goalie category weights shift a hair; mean rank change 0.06 of 646). E.PROSPECT_MODEL
-  5 -> 6, and the radar, Market Movers (with the odds history) and the precomputed season sim were re-scored.
+## Back-to-back goalie starts (2026-12-12): tried and left out, again
+`node tools/research/b2b_goalies.js --lock` (full clone) re-ran the earlier test (see "Tried and left out" above, 2024-26
+logs) on this season's game logs, Dec 11:
+- The pattern is real: in 129 back-to-back pairs the main starter (50%+ of starts) started leg 1 64% of the time, leg 2
+  33%, both legs twice (1.6%): 0.98 starts per pair against 1.34 for two other games.
+- With each goalie's actual share from the other weeks, a split helps: for a team's top two goalies (85%+ of the games
+  between them), each back-to-back leg's start chance moved 45% of the way toward 50%, the other games rising to keep the
+  season total. Weekly starts RMSE 0.692 -> 0.687 (790 goalie-weeks); starters' bias in back-to-back weeks -0.22 -> -0.14.
+- With the model's own shares on each lock night, which is what the site has, it is a wash: goalie games per week RMSE
+  0.7435 -> 0.7421 (947 goalie-weeks), better for No. 1s in back-to-back weeks (0.806 -> 0.788) and No. 2s in other weeks,
+  worse for No. 1s in other weeks (bias -0.025 -> -0.076) and No. 2s in back-to-back weeks (-0.002 -> -0.067). The
+  availability shares come from recent weeks, which already hold their back-to-backs. In the matchup model (calib_weeks
+  --score, weeks 1-10) log loss went 0.5586 -> 0.5556 but the teams' projected wins got a little worse (RMSE 1.102 ->
+  1.106 locked lineups, 1.094 -> 1.101 optimizer's). Too small and too mixed to carry: the engine keeps share x games,
+  and the Goalie planner keeps the back-to-back note. (It was in the engine for about an hour on 2026-12-12; the radar,
+  Market Movers and the season sim were re-scored back.)
