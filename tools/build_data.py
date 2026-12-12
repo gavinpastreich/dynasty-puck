@@ -657,7 +657,11 @@ ROS_K_G = {"W": 20, "GAA": 20, "SV": 20, "SHO": 20}
 # ros_goals_backtest.py; same three splits): 3.6% lower goal error than goals only at k = 40, better in all three splits;
 # backed by MoneyPuck's 2018-2025 season summaries (year-to-year, docs/BUILD_NOTES.md "Goals in the rest-of-season blend")
 ROS_G_MIX = 0.3
-SH_PRIOR = 120
+# SH_PRIOR: the normal shooting % is pulled toward the league rate with this many shots. 120 until 2026-12-12; 300 fitted
+# then on four seasons of next-season goals given shots (tools/research/edge_predict.py part A, 2,380 player-seasons:
+# goal error 2.7% lower, lower in all four held-out halves, best 200-400; 800+ worse) and on this season's splits
+# (ros_goals_backtest.py: 0.6% lower in all three). docs/BUILD_NOTES.md "Normal shooting %: a heavier pull".
+SH_PRIOR = 300
 # The blended rates are too spread out: regressing each player's per-game rate after a cutoff on his blended rate gives
 # slopes under 1 (the players projected highest fall back more than projected, the lowest less). So each blended rate is
 # pulled toward that category's average blended rate (games-so-far weighted; Pt-D over defensemen): rate' = average +
