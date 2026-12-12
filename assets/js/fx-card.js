@@ -37,6 +37,7 @@
       DP.statTile('Last 14 days', l14Line(p) || '–', '') +
       DP.statTile('Games', 'Wk ' + (wk.cur + 1) + ': ' + g0 + (g1 !== null && wk.lock !== wk.cur ? ' · Wk ' + (wk.lock + 1) + ': ' + g1 : ''), 'NHL games in the fantasy week') +
       DP.statTile('Value', U.fmt(p.WAR || 0, 1) + ' WAR', 'rest of season · dynasty ' + U.fmt(p.DV || 0, 1) + ' (HQ models)') + '</div>';
+    if (DP.fillShots) h += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
     if (k.ct === 'MNR') {
       var thr = p.G ? E.RULES.gradGoalie : E.RULES.gradSkater, gy = E.gradYear ? E.gradYear(p) : null;
       h += '<p class="small">🌱 MNR: ' + (p.cgp || 0) + ' of ' + thr + ' career NHL games' + (FX.graduated(p) ? ' · <b>graduated</b> (signs his ELC or is released in the offseason)' : gy !== null && gy !== undefined ? ' · projected to graduate in ' + esc(E.YEARS[gy]) : '') + '.</p>';
@@ -61,6 +62,7 @@
     var real = DP.playerMoves ? DP.playerMoves(p).slice(-3).reverse().map(function (m) { return '<li><span class="faint nowrap">' + esc(m.d) + '</span> ' + esc(m.k === 'trade' ? 'Traded ' + (m.from ? 'from ' + U.teamAbbr(m.from) + ' ' : '') + 'to ' + U.teamAbbr(m.to) : m.k === 'add' ? 'Added by ' + U.teamName(m.to) : 'Dropped by ' + U.teamName(m.from)) + '</li>'; }) : [];
     h += '<div><h3 class="small">Actions</h3><div class="fxcard-acts">' + acts.join('') + '</div>' + (hist.length || real.length ? '<h3 class="small">Moves</h3><ul class="list-plain small">' + hist.concat(real).join('') + '</ul>' : '') + '</div></div></div>';
     ui.modal(h);
+    if (DP.fillShots) DP.fillShots(document.getElementById('modal-bg'));
     var mv = U.qs('#fxc-mv'); if (mv) mv.addEventListener('change', function () {
       if (!mv.value) return;
       var full = FX.inSlot(o, mv.value).length >= (s.set.lineup[mv.value] || 1e9);
