@@ -152,7 +152,7 @@
         }).join('') + '</tbody></table></div>';
       // how far the rebuilt records are from the official standings: diff counts |dW|+|dL|+|dT| over teams, so one team's
       // changed category result counts 2; the biggest gap in wins comes from the same comparison
-      var offW = 0; (DP.league.standings || []).forEach(function (r) { var x = H.wl && H.wl[r.t]; if (x) offW = Math.max(offW, Math.abs(x.W - r.W)); });
+      var offW = 0; (DP.league.standings || []).forEach(function (r) { var x = (H.wlRb || H.wl || {})[r.t]; if (x) offW = Math.max(offW, Math.abs(x.W - r.W)); });
       var chkTxt = !H.check ? 'not compared with the standings right now: they and the weekly totals cover different weeks (the standings update after a week\'s games are final)' :
         !H.check.diff ? 'matching Fantrax\'s category results' :
         'about ' + Math.round(H.check.diff / 2) + ' of ' + H.check.of + ' team category results differ from Fantrax\'s official ones, mostly late stat corrections and near-ties in Corsi, so a record here can be off by up to ' + offW + ' win' + (offW === 1 ? '' : 's') + ' from the standings page and close teams can swap places';

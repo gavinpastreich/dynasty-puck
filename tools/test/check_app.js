@@ -377,7 +377,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const cat = FX.labScore('cat', all), match = FX.labScore('match', all), ap = FX.labScore('ap', all), roto = FX.labScore('roto', all);
     const noHit = FX.labScore('cat', E.CATS.map((c) => c.k !== 'Hit'));
     return {
-      nW, catSame: cat.every((r) => { const w = H.wl[r.t]; return w.W === r.W && w.L === r.L && w.T === r.T; }),
+      nW, catSame: cat.every((r) => { const w = (H.wlRb || H.wl)[r.t]; return w.W === r.W && w.L === r.L && w.T === r.T; }),
       matchGames: match.every((r) => r.W + r.L + r.T === nW), matchBal: sum(match, 'W') === sum(match, 'L'),
       apGames: ap.every((r) => r.W + r.L + r.T === nW * (E.teams.length - 1) * E.NC),
       rotoPts: sum(roto, 'pts'), rotoWant: E.NC * E.teams.length * (E.teams.length + 1) / 2,
@@ -386,7 +386,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     };
   });
   ok(lab.nW >= 1, `rules lab: ${lab.nW} finished weeks`);
-  ok(lab.catSame, 'rules lab: our format with every category = the season\'s category records (E.history)');
+  ok(lab.catSame, 'rules lab: our format with every category = the season\'s rebuilt category records (E.history wlRb)');
   ok(lab.matchGames && lab.matchBal, 'rules lab: one result per matchup per week, wins = losses');
   ok(lab.apGames, 'rules lab: all-play = 13 opponents x every category x every week');
   ok(Math.abs(lab.rotoPts - lab.rotoWant) < 1e-6, `rules lab: rotisserie hands out every category's points (${lab.rotoPts} of ${lab.rotoWant})`);
@@ -774,7 +774,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(over === 0 || /out of line/.test(st), 'audit 3: an undo that leaves a team over its limits says so (' + st.slice(0, 120) + ')');
     await run(() => DP.FX.reset());
   }
-  { // the live week: both teams short of the goalie minimum with nothing left to play lose all four goalie categories
+  { // the live week: both teams short of the goalie minimum with nothing left to play lose the categories it decides (E.GMIN)
     const lw = await run(() => {
       const E = DP.E, FX = DP.FX, sc = DP.league.score; if (!sc || !sc.teams || !sc.week || !DP.liveOdds) return { skip: 1 };
       const g = DP.meta.h2h.filter((m) => m[0] === sc.week && sc.teams[m[1]] && sc.teams[m[2]])[0]; if (!g) return { skip: 1 };
@@ -782,12 +782,12 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
       const left = {}; Object.keys(DP.nhl.sched).forEach((k) => { left[k] = 0; });
       sc.final = false; sc.live = Object.assign({}, sc.live, { date: E.weeks[sc.week - 1].end, left: left });
       sc.teams[g[1]].tot.GGP = 1; sc.teams[g[2]].tot.GGP = 1; DP.liveOddsCache = {};
-      const gi = E.CATS.map((c, i) => (c.grp === 'G' ? i : -1)).filter((i) => i >= 0), out = [];
+      const gi = E.CATS.map((c, i) => (E.GMIN[i] ? i : -1)).filter((i) => i >= 0), out = [];
       for (let k = 1; k <= 5; k++) { const m = FX.playSeason(k * 13).weeks[sc.week - 1].filter((x) => x.a === g[1])[0]; out.push(gi.map((i) => m.res.r[i]).join(',')); }
       const sv = JSON.parse(save); sc.live = sv.live; sc.final = sv.final; sc.teams[g[1]].tot.GGP = sv.ga; sc.teams[g[2]].tot.GGP = sv.gb; DP.liveOddsCache = {};
       return { out: out };
     });
-    ok(lw.skip || lw.out.every((x) => x === '-2,-2,-2,-2'), 'audit 3: a live week where both teams miss the goalie minimum is a loss for both in the playout (' + (lw.out || []).join(' | ') + ')');
+    ok(lw.skip || lw.out.every((x) => x.split(',').length > 0 && x.split(',').every((y) => y === '-2')), 'audit 3: a live week where both teams miss the goalie minimum is a loss for both in the playout (' + (lw.out || []).join(' | ') + ')');
   }
 
   // the season playout uses a finished week's real result, not a fresh draw

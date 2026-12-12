@@ -54,7 +54,7 @@
       // league rules reference
       h += '<div class="card" style="margin-top:14px"><h2>League rules in force</h2><ul class="small fxrules">' +
         '<li><b>Categories:</b> ' + E.CATS.map(function (c) { return esc(c.l); }).join(', ') + ' (GAA: lower wins). Weekly head to head; standings = category W-L-T.</li>' +
-        '<li><b>Lineups:</b> ' + R.lineup.F + ' F / ' + R.lineup.D + ' D / ' + R.lineup.G + ' G + ' + R.lineup.bench + ' bench, locked weekly. Goalie minimum: ' + R.goalieMinGP + ' GP or all four goalie categories are lost.</li>' +
+        '<li><b>Lineups:</b> ' + R.lineup.F + ' F / ' + R.lineup.D + ' D / ' + R.lineup.G + ' G + ' + R.lineup.bench + ' bench, locked weekly. Goalie minimum: ' + R.goalieMinGP + ' GP or ' + esc(DP.E.gMinLabel()) + (DP.E.nGMIN === 1 ? ' is' : ' are') + ' lost.</li>' +
         '<li><b>Cap:</b> ' + E.YEARS.slice(0, 3).map(function (y, i) { return esc(y) + ' ' + U.m(E.capY(i), 1); }).join(' · ') + '. IR and Minors slots are off the current season\'s cap.</li>' +
         '<li><b>Dead cap:</b> ' + Math.round(R.deadCapPct * 100) + '% of every remaining year when a ' + (R.deadCapContracts || []).join('/') + ' contract is dropped.</li>' +
         '<li><b>MNR graduation:</b> ' + R.gradSkater + ' career NHL GP (skaters) / ' + R.gradGoalie + ' (goalies). ' + esc(R.gradNote || '') + '</li>' +
@@ -196,7 +196,7 @@
           'Head to head every week in ' + E.NC + ' categories: ' + E.CATS.map(function (c) { return '<b>' + esc(c.l) + '</b> (' + esc(c.name) + ')'; }).join(', ') + '.',
           'Each category is a win, loss or tie for the week. Season standings are total category wins, losses and ties (' + E.NC + ' a week).',
           'GAA: lower wins. SV% and GAA are the team\'s totals for the week (all its goalies\' goals, shots and minutes).',
-          'Goalie minimum: a team with fewer than ' + R.goalieMinGP + ' goalie games played in a week loses all four goalie categories (' + (R.goalieMinCats || []).map(esc).join(', ') + ').' + src(R.goalieMinNote && R.goalieMinNote.split(':')[0]),
+          'Goalie minimum: a team with fewer than ' + R.goalieMinGP + ' goalie games played in a week loses ' + esc(DP.E.gMinLabel()) + ' (' + esc(DP.E.gMinWhy()) + ').' + src(R.goalieMinNote && R.goalieMinNote.split(':')[0]),
           'Cor = shot attempts for minus against while he is on the ice (5 on 5), summed over his games.'
         ]],
         ['lineups', '🧢 Rosters and lineups', [

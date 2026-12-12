@@ -25,7 +25,7 @@
     var H = DP.E.history(), w = H && H.weeks ? H.weeks.filter(function (x) { return x.n === n; })[0] : null;
     if (w && w.games) {
       var g = w.games.filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0];
-      if (g) { var fl = g.a === a; return { final: true, sa: fl ? g.sa.W : g.sb.W, sb: fl ? g.sb.W : g.sa.W, st: g.sa.T, r: fl ? g.r : g.r.map(function (x) { return x === 1 ? -1 : x === -1 ? 1 : x; }), w: w }; }
+      if (g) { var fl = g.a === a; return { final: true, sa: fl ? g.sa.W : g.sb.W, sb: fl ? g.sb.W : g.sa.W, st: g.sa.T, r: fl ? g.r : g.r.map(function (x) { return x === 1 ? -1 : x === -1 ? 1 : x; }), w: w, g: g }; }
     }
     return null;
   }
@@ -443,10 +443,12 @@
       h += '<div class="card fxscore"><div class="fxs-team" style="--tc:' + U.teamColor(a) + '">' + U.teamBadge(a, 'lg') + '<div><b>' + esc(U.teamName(a)) + '</b><div class="small muted">' + recOf(a) + '</div></div><span class="fxs-n">' + sa + '</span></div>' +
         '<div class="fxs-mid"><span class="badge ' + (state === 'Live' ? 'bad' : state === 'Final' ? '' : 'info') + '">' + state + '</span>' + (Lv && Lv.st ? '<div class="small faint">' + Lv.st + ' tied</div>' : '') + (Lv && Lv.o && !Lv.final ? '<div class="small" title="Chance to win, tie or lose the week (HQ model: the stats so far plus each lineup\'s games left)">Win ' + U.pct(Lv.o.win, 0) + ' · Tie ' + U.pct(Lv.o.tie !== undefined ? Lv.o.tie : Math.max(0, 1 - Lv.o.win - Lv.o.loss), 0) + ' · Loss ' + U.pct(Lv.o.loss, 0) + '</div>' : '') + '</div>' +
         '<div class="fxs-team r" style="--tc:' + U.teamColor(b) + '"><span class="fxs-n">' + sb + '</span><div><b>' + esc(U.teamName(b)) + '</b><div class="small muted">' + recOf(b) + '</div></div>' + U.teamBadge(b, 'lg') + '</div></div>';
-      // goalie minimum: under it, a team loses all four goalie categories
+      // a finished week whose official (Fantrax) score differs from the rebuilt categories says so
+      if (Lv && Lv.g && Lv.g.off && DP.offNote) h += DP.offNote(Lv.w, Lv.g);
+      // goalie minimum: under it, a team loses the goalie categories it decides (E.GMIN: GAA and SV%, as Fantrax scores it)
       if (Lv && Lv.o && typeof Lv.o.ggpA === 'number') {
         var mg = E.RULES.goalieMinGP || 2, ga = Lv.o.ggpA, gb = Lv.o.ggpB, W = !Lv.final && DP.goalieWatch ? DP.goalieWatch(sc).filter(function (x) { return x.t === a || x.t === b; }) : [];
-        h += W.length ? DP.goalieWatchHtml(W) : '<p class="small muted">🥅 Goalie games: ' + esc(U.teamAbbr(a)) + ' ' + ga + ' · ' + esc(U.teamAbbr(b)) + ' ' + gb + ' (minimum ' + mg + ', or all four goalie categories are lost)' + (Lv.final && (ga < mg || gb < mg) ? ': <b>' + [ga < mg ? U.teamAbbr(a) : '', gb < mg ? U.teamAbbr(b) : ''].filter(Boolean).join(' and ') + ' missed it</b>' : '') + '.</p>';
+        h += W.length ? DP.goalieWatchHtml(W) : '<p class="small muted">🥅 Goalie games: ' + esc(U.teamAbbr(a)) + ' ' + ga + ' · ' + esc(U.teamAbbr(b)) + ' ' + gb + ' (minimum ' + mg + ', or ' + esc(E.gMinLabel()) + (E.nGMIN === 1 ? ' is' : ' are') + ' lost)' + (Lv.final && (ga < mg || gb < mg) ? ': <b>' + [ga < mg ? U.teamAbbr(a) : '', gb < mg ? U.teamAbbr(b) : ''].filter(Boolean).join(' and ') + ' missed it</b>' : '') + '.</p>';
       }
       // category table
       var rows = E.CATS.map(function (cat, c) {
@@ -456,12 +458,12 @@
         else { var mu = E.catVec(P.A).mu, mv = E.catVec(P.B).mu; pa = mu[c]; pb = mv[c]; pw = P.pr[c].w + P.pr[c].t / 2; }
         var lead = va !== undefined && va !== null && vb !== null && vb !== undefined && va !== vb ? ((cat.low ? va < vb : va > vb) ? 'a' : 'b') : res === 1 ? 'a' : res === -1 ? 'b' : '';
         if (res !== null) lead = res === 1 ? 'a' : res === -1 ? 'b' : '';   // -2: both missed the goalie minimum, no winner
-        if (Lv && Lv.o && Lv.final && cat.grp === 'G') { var mgp = E.RULES.goalieMinGP, fa = Lv.o.ggpA < mgp, fb = Lv.o.ggpB < mgp; if (fa || fb) lead = fa && fb ? '' : fa ? 'b' : 'a'; }
+        if (Lv && Lv.o && Lv.final && E.GMIN[c]) { var mgp = E.RULES.goalieMinGP, fa = Lv.o.ggpA < mgp, fb = Lv.o.ggpB < mgp; if (fa || fb) lead = fa && fb ? '' : fa ? 'b' : 'a'; }
         return '<tr><td class="num ' + (lead === 'a' ? 'fxwin' : '') + '">' + (va !== undefined ? fmtCat(c, va) : '') + (pa !== undefined && pa !== null && !(Lv && Lv.final) ? ' <span class="faint small">→ ' + fmtCat(c, pa) + '</span>' : '') + '</td>' +
           '<th title="' + esc(cat.name) + '">' + cat.l + (pw !== null ? '<div class="fxcp"><span style="width:' + Math.round(pw * 100) + '%"></span></div>' : '') + '</th>' +
           '<td class="num ' + (lead === 'b' ? 'fxwin' : '') + '">' + (vb !== undefined ? fmtCat(c, vb) : '') + (pb !== undefined && pb !== null && !(Lv && Lv.final) ? ' <span class="faint small">→ ' + fmtCat(c, pb) + '</span>' : '') + '</td></tr>';
       }).join('');
-      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Categories</h2><div class="hint">' + (Lv && !Lv.final ? 'Now → projected final. The bar under each category is ' + esc(U.teamAbbr(a)) + '\'s chance to win it.' : Lv ? 'Final totals; the winner of each category is highlighted. A team under ' + E.RULES.goalieMinGP + ' goalie GP loses all four goalie categories.' : 'Projected totals with each team\'s current lineup in this app. The bar is ' + esc(U.teamAbbr(a)) + '\'s chance to win the category.') + '</div><div class="tbl-wrap"><table class="t fxcats"><thead><tr><th class="num">' + esc(U.teamAbbr(a)) + '</th><th></th><th class="num">' + esc(U.teamAbbr(b)) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Categories</h2><div class="hint">' + (Lv && !Lv.final ? 'Now → projected final. The bar under each category is ' + esc(U.teamAbbr(a)) + '\'s chance to win it.' : Lv ? 'Final totals; the winner of each category is highlighted. A team under ' + E.RULES.goalieMinGP + ' goalie GP loses ' + esc(E.gMinLabel()) + '.' : 'Projected totals with each team\'s current lineup in this app. The bar is ' + esc(U.teamAbbr(a)) + '\'s chance to win the category.') + '</div><div class="tbl-wrap"><table class="t fxcats"><thead><tr><th class="num">' + esc(U.teamAbbr(a)) + '</th><th></th><th class="num">' + esc(U.teamAbbr(b)) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
       h += '<div class="card"><h2>Players this week</h2><div class="hint">' + (sc && sc.week === n ? (sc.final ? 'Each team\'s locked Fantrax lineup with its NHL stats for the week.' : 'Each team\'s locked Fantrax lineup: NHL stats so far this week and the games each player has left (● = playing right now).') : n - 1 < wk.cur || (sc && n < sc.week) ? 'Lineup lines for finished weeks are on the Live Scoreboard in HQ.' : 'Each team\'s lineup in this app and its NHL games that week.') + '</div>' + playersBox(a, b, n) + '</div></div>';
       h += '<div class="card" style="margin-top:14px"><h2>Around the league · week ' + n + '</h2><div class="fxmatches">' + games.filter(function (x) { return x !== g; }).map(function (x) { return matchCard(x[1], x[2], n, me); }).join('') + '</div></div>';
       el.innerHTML = h; FX.wire(el); wireMatch(el, n, t);
@@ -664,7 +666,9 @@
           var res = L ? (L.final ? '<b class="' + (L.sa > L.sb ? 'good' : L.sa < L.sb ? 'bad' : '') + '">' + (L.sa > L.sb ? 'W' : L.sa < L.sb ? 'L' : 'T') + ' ' + L.sa + '-' + L.sb + '-' + (L.st || 0) + '</b>' : '<span class="badge bad">Live ' + L.sa + '-' + L.sb + '</span>') : '';
           return '<tr class="' + (i === wk.cur ? 'mine' : '') + '"><td class="num">' + (i + 1) + '</td><td class="small">' + esc(fmtRange(i + 1)) + '</td><td>' + (o ? '<a href="' + U.hash('app-match', null, { w: i + 1, t: t }) + '">' + U.teamBadge(o, 'sm') + ' ' + esc(U.teamName(o)) + '</a>' : '<span class="faint">' + (w.po ? 'Playoffs' : '–') + '</span>') + '</td><td class="num">' + res + '</td></tr>';
         }).join('');
-        U.qs('#fxl-sch', el).innerHTML = '<div class="tbl-wrap" style="max-height:520px;overflow:auto"><table class="t"><thead><tr><th class="num">Wk</th><th>Dates</th><th>Opponent</th><th class="num">Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+        var H = E.history(), off = H.nOff || 0;
+        U.qs('#fxl-sch', el).innerHTML = '<div class="tbl-wrap" style="max-height:520px;overflow:auto"><table class="t"><thead><tr><th class="num">Wk</th><th>Dates</th><th>Opponent</th><th class="num">Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+          (H.nFx ? '<p class="small muted">Results of finished weeks are Fantrax\'s official scores, so they add up to the standings. Each week\'s category numbers are rebuilt from the locked lineups and NHL stats (Corsi is estimated); in ' + off + ' of ' + H.nFx + ' matchups they come out a category different, and the matchup page says so.</p>' : '');
       };
       draw(me || E.teams[0]);
       U.qs('#fxl-team', el).addEventListener('change', function (e) { draw(e.target.value); });

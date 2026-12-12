@@ -33,7 +33,7 @@
   function compare(a, b) {
     var E = DP.E, minGP = E.RULES.goalieMinGP, fa = a.ggp < minGP, fb = b.ggp < minGP, r = [], wa = 0, wb = 0, ti = 0;
     for (var c = 0; c < E.NC; c++) {
-      if (E.CATS[c].grp === 'G' && (fa || fb)) { r.push(fa && fb ? 0 : fa ? -1 : 1); if (!(fa && fb)) { if (fa) wb++; else wa++; } continue; }
+      if (E.GMIN[c] && (fa || fb)) { r.push(fa && fb ? 0 : fa ? -1 : 1); if (!(fa && fb)) { if (fa) wb++; else wa++; } continue; }
       var x = a[c], y = b[c];
       if (x === y || x === null || y === null) { r.push(0); ti++; continue; }
       var aw = E.CATS[c].low ? x < y : x > y; r.push(aw ? 1 : -1); if (aw) wa++; else wb++;
@@ -60,8 +60,8 @@
         m = { a: a, b: b, fin: 1, va: va.slice(0, E.NC), vb: vb.slice(0, E.NC), res: { r: rr, wa: cnt(1), wb: cnt(-1), ti: cnt(0), lost: cnt(-2) } };
       } else if (sc && sc.teams && sc.week === g[0] && !sc.final && sc.teams[a] && sc.teams[b] && DP.liveOdds) {
         // the week in progress: one whole simulated week from the live odds (who leads now + the rest of the week), so
-        // categories that move together stay together and a team short of the goalie minimum loses all four goalie
-        // categories at once (both short: both lose them, -2, counted for neither)
+        // categories that move together stay together and a team short of the goalie minimum loses the goalie
+        // categories it decides (E.GMIN) at once (both short: both lose them, -2, counted for neither)
         var o = DP.liveOdds(a, b), r = [], wa = 0, wb = 0, ti = 0, smp = o.samp && o.samp.length ? o.samp[Math.floor(rand() * o.samp.length)] : null;
         if (smp) r = smp.slice();
         else o.cats.forEach(function (c) { var u = rand(), pl = c.pl !== undefined ? c.pl : 1 - c.pw - c.pt; r.push(u < c.pw ? 1 : u < c.pw + c.pt ? 0 : u < c.pw + c.pt + pl ? -1 : -2); });
