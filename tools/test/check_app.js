@@ -1,0 +1,214 @@
+// The fantasy app prototype's league rules, checked end to end in a real page (the app's code runs in the browser):
+// rosters and cap match HQ, lineup slot rules, adds/drops/dead cap, waivers and rolling priority, trades (stale
+// assets, cap), the auction's contract bands and hometown discount, the prospect draft, the season playout.
+//   node tools/test/check_app.js        (needs Playwright; PW_PATH=... to point at another install)
+const path = require('path');
+const { chromium } = require(process.env.PW_PATH || 'playwright');
+const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..');
+const URL = 'file://' + path.join(ROOT, 'index.html') + '#/app';
+let fails = 0, n = 0;
+const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if (process.env.VERBOSE) console.log('ok  ', m); };
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); localStorage.setItem('dps_team', JSON.stringify('ROO')); } catch (e) {} });
+  await ctx.route('https://www.fantrax.com/**', (r) => r.abort());
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
+  await page.goto(URL); await page.waitForTimeout(2500);
+  const run = (fn, arg) => page.evaluate(fn, arg);
+  const has = await run(() => !!(window.DP && DP.FX && DP.FX.st));
+  if (!has) { console.log('FAIL the app is not on this build (no DP.FX)'); process.exit(1); }
+
+  // ---- a fresh sandbox mirrors the real league
+  const fresh = await run(() => {
+    const FX = DP.FX, E = DP.E; FX.reset();
+    const out = { teams: E.teams.length, roster: [], cap: [] };
+    E.teams.forEach((t) => {
+      out.roster.push([t, FX.roster(t).length, E.rosters[t].length]);
+      out.cap.push([t, Math.round(FX.cap(t).space * 1000) / 1000, Math.round(E.teamCap(t)[0].space * 1000) / 1000, Math.round(FX.cap(t, 1).space * 1000) / 1000, Math.round(E.teamCap(t)[1].space * 1000) / 1000]);
+    });
+    return out;
+  });
+  ok(fresh.teams === 14, '14 teams');
+  fresh.roster.forEach(([t, a, b]) => ok(a === b, `${t}: sandbox roster ${a} = real roster ${b}`));
+  fresh.cap.forEach(([t, a, b, a1, b1]) => ok(Math.abs(a - b) < 0.011 && Math.abs(a1 - b1) < 0.011, `${t}: cap space ${a} / next season ${a1} = HQ ${b} / ${b1}`));
+
+  // ---- lineup slot rules
+  const slots = await run(() => {
+    const FX = DP.FX, E = DP.E, me = 'ROO', R = FX.roster(me), o = {};
+    const g = R.find((p) => p.G), f = R.find((p) => !p.G && !p.D && !p.fd), d = R.find((p) => p.D && !p.fd);
+    const healthy = R.find((p) => !p.inj && !p.G);
+    o.gInF = FX.canSlot(g, 'F'); o.fInG = FX.canSlot(f, 'G'); o.fInD = FX.canSlot(f, 'D'); o.dInD = FX.canSlot(d, 'D');
+    o.irHealthy = healthy ? FX.canSlot(healthy, 'IR') : 'x';
+    const grad = E.P.find((p) => p.ct === 'MNR' && FX.graduated(p) && FX.owner(p) && ['F', 'D', 'G', 'BN'].indexOf(FX.slot(p)) >= 0);
+    o.gradDown = grad ? FX.canSlot(grad, 'MIN') : 'none';
+    // swap a starter with a bench player keeps the slot counts
+    const before = ['F', 'D', 'G', 'BN'].map((s) => FX.inSlot(me, s).length).join(',');
+    const bn = FX.inSlot(me, 'BN').find((p) => !p.G && !p.D), st = FX.inSlot(me, 'F')[0];
+    o.swap = bn && st ? FX.move(bn, 'F', st) : 'no bench forward';
+    o.counts = [before, ['F', 'D', 'G', 'BN'].map((s) => FX.inSlot(me, s).length).join(',')];
+    o.full = st ? FX.move(st, 'F') : '';   // the F slots are full: needs a swap partner
+    o.opt = FX.optimize(me, Math.max(0, E.nowWeek()));
+    o.issues = FX.issues(me).filter((x) => x.lvl === 'bad' && /slots/.test(x.t)).map((x) => x.t);
+    return o;
+  });
+  ok(/forward/i.test(slots.gInF), 'a goalie cannot play F');
+  ok(/goalie/i.test(slots.fInG), 'a forward cannot play G');
+  ok(/defense/i.test(slots.fInD), 'a forward cannot play D');
+  ok(slots.dInD === '', 'a defenseman can play D');
+  ok(/IR/.test(slots.irHealthy), 'a healthy player cannot go on IR');
+  ok(slots.gradDown === 'none' || /can't be sent back down/.test(slots.gradDown), 'a graduated MNR on the active roster cannot go down (' + String(slots.gradDown).slice(0, 40) + ')');
+  ok(slots.swap === '' && slots.counts[0] === slots.counts[1], 'a swap keeps slot counts (' + slots.counts.join(' -> ') + ')');
+  ok(/full/.test(slots.full), 'moving into a full slot needs a swap');
+  ok(slots.issues.length === 0, 'after the optimizer no slot is over its limit (' + slots.issues.join('; ') + ')');
+
+  // ---- adds, drops, dead cap
+  const ad = await run(() => {
+    const FX = DP.FX, E = DP.E, me = 'ROO', o = {};
+    FX.reset();
+    const fa = E.P.filter((p) => !FX.owner(p) && p.r && !p.G && p.ct !== 'MNR' && !(p.rk && !p.cgp)).sort((a, b) => b.WAR - a.WAR)[0];
+    o.fa = fa.n;
+    const full = FX.nonMinors(me) >= FX.st().set.rosterMax;
+    o.noRoom = full ? FX.canAdd(me, fa) : 'room';
+    const victim = FX.roster(me).filter((p) => FX.slot(p) === 'BN' && E.deadCapCounts({ ct: FX.k(p).ct }) && FX.sal(p) > 0)[0]
+      || FX.roster(me).filter((p) => FX.slot(p) === 'BN')[0];
+    o.victim = victim.n; o.victimCt = FX.k(victim).ct; o.vsal = FX.sal(victim); o.vsal1 = FX.sal(victim, 1);
+    const c0 = FX.cap(me), n0 = FX.roster(me).length, slot0 = FX.slot(victim);
+    o.err = FX.add(me, fa, victim);
+    const c1 = FX.cap(me);
+    o.owner = FX.owner(fa); o.k = FX.k(fa); o.vOwner = FX.owner(victim); o.n = [n0, FX.roster(me).length];
+    o.slotNew = FX.slot(fa); o.slotOld = slot0;
+    o.dead = E.deadCapCounts({ ct: o.victimCt }) ? o.vsal * E.RULES.deadCapPct : 0;
+    o.dead1 = E.deadCapCounts({ ct: o.victimCt }) ? o.vsal1 * E.RULES.deadCapPct : 0;
+    o.spaceDelta = c1.space - c0.space; o.expDelta = o.vsal - o.dead - FX.st().set.faSalary;
+    o.space1Delta = FX.cap(me, 1).space - c0.space === 0 ? 0 : FX.cap(me, 1).space - FX.cap(me, 1).space;
+    o.log = FX.st().log[0] && FX.st().log[0].kind;
+    // adding someone who is already owned is refused
+    const owned = FX.roster('SPG')[0]; o.owned = FX.canAdd(me, owned);
+    // the dropped player is a free agent now: another team can add him (with its own drop if full)
+    return o;
+  });
+  ok(ad.noRoom === 'room' || /No room/.test(ad.noRoom), 'a full roster must drop someone to add (' + ad.noRoom + ')');
+  ok(ad.err === '', 'add ' + ad.fa + ' dropping ' + ad.victim + ': ' + (ad.err || 'ok'));
+  ok(ad.owner === 'ROO' && ad.k.ct === 'FA' && ad.k.cy[0] === 1, 'the add signs an FA contract at the minimum ($1M) for this season');
+  ok(ad.vOwner === null, 'the dropped player becomes a free agent');
+  ok(ad.n[0] === ad.n[1], 'add + drop keeps the roster size');
+  ok(Math.abs(ad.spaceDelta - ad.expDelta) < 1e-6, `cap space moves by drop salary - dead cap - $1M (${ad.spaceDelta.toFixed(3)} vs ${ad.expDelta.toFixed(3)}, ${ad.victimCt})`);
+  ok(ad.slotNew === ad.slotOld || ad.slotNew === 'BN', 'the new player takes the dropped player\'s slot or the bench (' + ad.slotNew + ')');
+  ok(ad.log === 'add', 'the add is logged');
+  ok(/is on/.test(ad.owned), 'an owned player cannot be added');
+
+  // ---- dead cap: dropping an auction (BID) contract leaves 50% of every remaining year; a pickup takes the starter's spot
+  const dc = await run(() => {
+    const FX = DP.FX, E = DP.E; FX.reset();
+    let t = null, v = null;
+    E.teams.some((tm) => { v = FX.roster(tm).find((p) => FX.k(p).ct === 'BID' && FX.sal(p, 0) > 1 && FX.sal(p, 1) > 0 && ['F', 'D'].indexOf(FX.slot(p)) >= 0); if (v) { t = tm; return true; } return false; });
+    if (!v) return null;
+    const c0 = FX.cap(t, 0).space, c1 = FX.cap(t, 1).space, s0 = FX.sal(v, 0), s1 = FX.sal(v, 1), sl = FX.slot(v);
+    const fa = E.P.filter((p) => !FX.owner(p) && p.r && !p.G && (sl === 'D' ? p.D : !p.D) && p.ct !== 'MNR').sort((a, b) => b.WAR - a.WAR)[0];
+    const err = FX.add(t, fa, v);
+    const pct = E.RULES.deadCapPct;
+    return { t, n: v.n, sl, err, d0: FX.cap(t, 0).space - c0, d1: FX.cap(t, 1).space - c1, e0: s0 - s0 * pct - FX.st().set.faSalary, e1: s1 - s1 * pct,
+      dead: (FX.st().dead[t] || []).length, newSlot: FX.slot(fa), bn: FX.inSlot(t, 'BN').length, bnMax: FX.st().set.lineup.BN };
+  });
+  if (dc) {
+    ok(dc.err === '', 'add over a dropped BID contract (' + dc.n + ', ' + dc.t + '): ' + (dc.err || 'ok'));
+    ok(Math.abs(dc.d0 - dc.e0) < 1e-6 && Math.abs(dc.d1 - dc.e1) < 1e-6, `dead cap 50% of each remaining year: space this season ${dc.d0.toFixed(3)} (expected ${dc.e0.toFixed(3)}), next ${dc.d1.toFixed(3)} (expected ${dc.e1.toFixed(3)})`);
+    ok(dc.dead === 1, 'the dead cap is recorded once');
+    ok(dc.newSlot === dc.sl && dc.bn <= dc.bnMax, 'the pickup takes the dropped starter\'s ' + dc.sl + ' slot (got ' + dc.newSlot + ', bench ' + dc.bn + '/' + dc.bnMax + ')');
+  }
+
+  // ---- an unowned prospect: no cap or roster room needed, and he signs at $0 to the minors (MNR)
+  const pr = await run(() => {
+    const FX = DP.FX, E = DP.E, me = 'ROO'; FX.reset();
+    const p = E.P.find((x) => !FX.owner(x) && x.rk && !x.cgp && !x.G);
+    if (!p) return null;
+    const why = FX.canAdd(me, p);
+    const err = FX.add(me, p);
+    return { n: p.n, ct0: p.ct, why, err, k: FX.k(p), slot: FX.slot(p) };
+  });
+  if (pr) {
+    ok(pr.why === '' && pr.err === '', 'an unowned prospect can be added without a drop (' + pr.n + ')');
+    ok(pr.k.ct === 'MNR' && pr.k.cy[0] === 0, 'he signs an MNR contract at $0 (got ' + pr.k.ct + ' ' + pr.k.cy[0] + ')');
+    ok(pr.slot === 'MIN' || pr.slot === 'BN', 'he lands in the minors or on the bench (' + pr.slot + ')');
+  }
+
+  // ---- waivers: worst team first, rolling priority that lasts
+  const wv = await run(() => {
+    const FX = DP.FX, E = DP.E; FX.reset();
+    const pri = FX.priority(), a = pri[0], b = pri[1];
+    const fas = E.P.filter((p) => !FX.owner(p) && p.r && !p.G && p.ct !== 'MNR' && !(p.rk && !p.cgp)).sort((x, y) => y.WAR - x.WAR);
+    const dropOf = (t, k) => FX.roster(t).filter((p) => FX.slot(p) === 'BN' && !E.deadCapCounts({ ct: FX.k(p).ct }))[k] || FX.roster(t).filter((p) => FX.slot(p) === 'BN')[k];
+    FX.claim(b, fas[0], dropOf(b, 0)); FX.claim(a, fas[0], dropOf(a, 0));
+    const r1 = FX.processClaims();
+    const won1 = FX.owner(fas[0]);
+    // next run: both claim another player; the first winner is now behind the other team
+    FX.claim(a, fas[1], dropOf(a, 1)); FX.claim(b, fas[1], dropOf(b, 1));
+    FX.processClaims();
+    return { a, b, won1, won2: FX.owner(fas[1]), r1, pri2: FX.priority().slice(0, 3), claims: FX.st().claims.length };
+  });
+  ok(wv.won1 === wv.a, `the worst team (${wv.a}) wins the first claim over ${wv.b} (winner ${wv.won1})`);
+  ok(wv.won2 === wv.b, `rolling priority: after winning, ${wv.a} drops behind ${wv.b} on the next run (winner ${wv.won2})`);
+  ok(wv.claims === 0, 'processed claims are cleared');
+
+  // ---- trades
+  const tr = await run(() => {
+    const FX = DP.FX, E = DP.E, o = {}; FX.reset();
+    const mine = FX.roster('ROO').filter((p) => FX.slot(p) === 'BN')[0], theirs = FX.roster('SPG').filter((p) => FX.slot(p) === 'BN')[0];
+    const pk = FX.picksOf('ROO')[0];
+    const t1 = FX.send({ from: 'ROO', to: 'SPG', give: ['p:' + mine.id].concat(pk ? ['k:' + E.pickKey(pk)] : []), get: ['p:' + theirs.id] });
+    FX.execTrade(t1);
+    o.swap = [FX.owner(mine), FX.owner(theirs)];
+    o.pick = pk ? FX.pickOwner(pk) : 'SPG';
+    o.status = t1.status;
+    // a trade whose player has since moved on must not go through
+    FX.reset();
+    const a = FX.roster('ROO').filter((p) => FX.slot(p) === 'BN')[0], b = FX.roster('SPG').filter((p) => FX.slot(p) === 'BN')[0];
+    const t2 = FX.send({ from: 'ROO', to: 'SPG', give: ['p:' + a.id], get: ['p:' + b.id] });
+    t2.status = 'review';
+    FX.drop(b, 'test');
+    const r = FX.execTrade(t2);
+    o.stale = { ret: r, status: t2.status, ownerA: FX.owner(a), ownerB: FX.owner(b) };
+    return o;
+  });
+  ok(tr.swap[0] === 'SPG' && tr.swap[1] === 'ROO', 'a completed trade swaps the players');
+  ok(tr.pick === 'SPG', 'a traded pick changes hands');
+  ok(tr.status === 'done', 'the trade is marked done');
+  ok(tr.stale.status !== 'done' && tr.stale.ownerA === 'ROO' && tr.stale.ownerB === null, 'a trade in review whose player was dropped since does not go through (' + tr.stale.status + ')');
+
+  // ---- auction: winning bid sets the term from the league's bands, hometown discount 10%
+  const au = await run(() => {
+    const E = DP.E, R = E.RULES, out = {};
+    const bands = (R.bands && (R.bands[2027] || R.bands['2027'])) || R.auctionBands || null;
+    out.bands = !!bands;
+    out.term = [1.5, 3, 5, 8, 12, 15].map((b) => E.bandTerm(b, 1));   // the 2027 auction (season index 1)
+    out.htd = R.htdPct;
+    out.hd = R.hometownPct !== undefined ? R.hometownPct : R.hometown;
+    return out;
+  });
+  ok(au.term.join(',') === '1,2,3,4,5,6', 'auction terms by winning bid: $1.5M 1y, $3M 2y, $5M 3y, $8M 4y, $12M 5y, $15M 6y (got ' + au.term.join(',') + ')');
+  ok(au.htd === 0.1, 'hometown discount 10% (' + au.htd + ')');
+
+  // ---- the season playout: every week scored, a champion, a full draft order
+  const ss = await run(() => {
+    const FX = DP.FX, E = DP.E; FX.reset();
+    if (!FX.playSeason) return null;
+    const a = FX.playSeason(7), b = FX.playSeason(7);
+    const tot = {}; E.teams.forEach((t) => { tot[t] = 0; });
+    return { champ: a.champ, same: a.champ === b.champ && JSON.stringify(a.draft) === JSON.stringify(b.draft), draft: a.draft.length, uniq: new Set(a.draft).size, rounds: (a.rounds || []).length };
+  });
+  if (ss) {
+    ok(!!ss.champ, 'the playout crowns a champion (' + ss.champ + ')');
+    ok(ss.same, 'the same seed gives the same season');
+    ok(ss.draft === 14 && ss.uniq === 14, 'the draft order lists all 14 teams once');
+  }
+
+  ok(errs.length === 0, 'no page errors (' + errs.slice(0, 3).join(' | ') + ')');
+  await browser.close();
+  console.log((n - fails) + '/' + n + ' checks passed');
+  process.exit(fails ? 1 : 0);
+})();

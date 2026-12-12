@@ -187,11 +187,14 @@
   };
   FX.add = function (t, p, drop) {
     var why = FX.canAdd(t, p, drop); if (why) return why;
+    var dslot = drop ? FX.slot(drop) : null;
     if (drop) FX.drop(drop, 'to add ' + p.n);
     var s = FX.st(), set = s.set, mnr = p.ct === 'MNR' && !FX.graduated(p);
     s.own[p.id] = t;
     s.k[p.id] = mnr ? { ct: 'MNR', cy: [0] } : { ct: 'FA', cy: [set.faSalary] };
-    s.slot[p.id] = mnr && FX.nonMinors(t) >= set.rosterMax ? 'MIN' : FX.inSlot(t, 'BN').length < set.lineup.BN ? 'BN' : mnr ? 'MIN' : 'BN';
+    // he takes the dropped player's lineup spot when he can play it (a forward for a forward); else the bench
+    var starter = dslot === 'F' || dslot === 'D' || dslot === 'G';
+    s.slot[p.id] = starter && !FX.canSlot(p, dslot) ? dslot : mnr && FX.nonMinors(t) >= set.rosterMax ? 'MIN' : FX.inSlot(t, 'BN').length < set.lineup.BN ? 'BN' : mnr ? 'MIN' : 'BN';
     FX.log('add', t, U.teamName(t) + ' added ' + p.n + ' (' + (mnr ? 'MNR, $0' : 'FA, ' + U.m(set.faSalary, 1)) + ')' + (drop ? ' and dropped ' + drop.n : ''), { id: p.id });
     FX.save();
     return '';
@@ -204,9 +207,13 @@
     FX.log('claim', t, U.teamName(t) + ' put in a waiver claim', { id: p.id, priv: 1 });
     FX.save(); return '';
   };
+  // waiver order: reverse standings (worst team first); with rolling priority a team that wins a claim moves to the
+  // back and stays there until it wins again (kept in the sandbox as s.wprio)
   FX.priority = function () {
-    var st = (DP.league.standings || []).slice().sort(function (a, b) { return a.pct - b.pct || a.W - b.W; });
-    return st.map(function (r) { return r.t; });
+    var st = (DP.league.standings || []).slice().sort(function (a, b) { return a.pct - b.pct || a.W - b.W; }).map(function (r) { return r.t; });
+    var s = FX.st(), w = s.wprio;
+    if (s.set.waivers !== 'reverse' && w && w.length === st.length && st.every(function (t) { return w.indexOf(t) >= 0; })) return w.slice();
+    return st;
   };
   FX.processClaims = function () {
     var s = FX.st(), pr = FX.priority().slice(), out = [], byP = {};
@@ -224,6 +231,7 @@
       }
     });
     s.claims = [];
+    if (s.set.waivers !== 'reverse') s.wprio = pr;
     if (out.length) FX.post('', 'Waivers processed: ' + out.join('; ') + '.', 1);
     FX.save();
     return out;

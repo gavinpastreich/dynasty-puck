@@ -894,3 +894,16 @@ from 2024-25 on (the NHL's tracking change), and on 2026-27 an arena term made p
 Fantasy check (this season's 70 finished matchups, data as of each lock, factors as of each week's first day,
 locked lineups): weekly mean error down 1-2% for G, A, 2G+A, GAA, flat to -1% elsewhere; matchup log loss
 0.5586 -> 0.5552.
+
+## Fantasy app rules test (preview, 2026-12-12)
+
+`node tools/test/check_app.js` (Playwright) loads the preview in a browser and checks the app prototype's league rules
+end to end: a fresh sandbox matches HQ's rosters and cap space for all 14 teams (this season and next); slot rules
+(position, IR only when injured, a graduated MNR can't go back down, full slots need a swap, the optimizer leaves no
+slot over its limit); adds (full roster needs a drop, FA contract at the minimum, the pickup takes the dropped
+starter's slot), drops (dead cap 50% of each remaining year of BID/ELC/RFA1); waivers (worst team first, rolling
+priority that carries over between runs, `s.wprio`); trades (players and picks change hands; a trade whose player
+or pick moved on while it waited for review fails instead of going through, `FX.tradeStale`); auction terms by
+bid and the 10% hometown discount; a seeded season playout (champion, same seed same season, full draft order).
+Writing it found and fixed two bugs: rolling waiver priority reset on every run, and a trade in commissioner review
+still executed after one of its players had been dropped. Main has no app, so the nightly does not run it.

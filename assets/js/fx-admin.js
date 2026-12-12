@@ -64,7 +64,7 @@
         var b = e.target.closest('button'); if (!b) return;
         var t = b.dataset.ok ? b.dataset.ok : b.dataset.veto; if (!t) return;
         var tr = s.trades.filter(function (x) { return x.id === t; })[0]; if (!tr) return;
-        if (b.dataset.ok) { FX.execTrade(tr); U.toast('Approved'); } else { tr.status = 'vetoed'; FX.post('', 'The commissioner vetoed a trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + '.', 1); FX.save(); U.toast('Vetoed'); }
+        if (b.dataset.ok) { var er = FX.execTrade(tr); U.toast(er ? 'Could not go through: ' + er : 'Approved'); } else { tr.status = 'vetoed'; FX.post('', 'The commissioner vetoed a trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + '.', 1); FX.save(); U.toast('Vetoed'); }
         DP.render();
       });
       on('#cm-wv', function () { var r = FX.processClaims(); U.toast(r.length ? r.length + ' claim(s) awarded' : 'No claims went through'); DP.render(); });

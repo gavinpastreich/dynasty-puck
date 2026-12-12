@@ -77,8 +77,25 @@
     }
     return { a: 'decline', why: u < -2 ? 'Not even close for us.' : 'Not enough for us right now.', u: u };
   }
+  // what in a trade is no longer where the offer found it (a player dropped or traded since, a pick moved): '' if none
+  FX.tradeStale = function (tr) {
+    var bad = [];
+    var chk = function (k, from) {
+      if (k.indexOf('p:') === 0) { var p = DP.E.byId[k.slice(2)]; if (!p || FX.owner(p) !== from) bad.push((p ? p.n : 'a player') + ' is no longer on ' + U.teamName(from)); }
+      else { var pk = DP.E.pickByKey(k.slice(2)); if (!pk || FX.pickOwner(pk) !== from) bad.push((pk ? DP.E.pickLabel(pk) : 'a pick') + ' no longer belongs to ' + U.teamName(from)); }
+    };
+    tr.give.forEach(function (k) { chk(k, tr.from); }); tr.get.forEach(function (k) { chk(k, tr.to); });
+    return bad.join('; ');
+  };
   FX.execTrade = function (tr) {
     var s = FX.st();
+    var stale = FX.tradeStale(tr);
+    if (stale) {
+      tr.status = 'failed'; tr.reply = 'Could not go through: ' + stale + '.';
+      FX.post('', 'A trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + ' could not go through: ' + stale + '.', 1);
+      FX.save();
+      return stale;
+    }
     s.pk = s.pk || {};
     var mv = function (k, to) {
       if (k.indexOf('p:') === 0) { var id = k.slice(2), p = DP.E.byId[id]; s.own[id] = to; s.slot[id] = landing(p, to); delete s.block[id]; }
@@ -90,6 +107,7 @@
     FX.log('trade', tr.from, txt);
     FX.post('', '🔁 Trade: ' + txt + '.', 1);
     FX.save();
+    return '';
   };
   FX.send = function (tr) {
     var s = FX.st();
@@ -199,7 +217,7 @@
     }, 30);
   }
   function tradeCard(tr, me) {
-    var E = DP.E, st = { pending: ['info', 'Waiting for an answer'], countered: ['warn', 'Countered'], declined: ['bad', 'Declined'], review: ['warn', 'Accepted · commissioner review'], done: ['good', 'Completed'], withdrawn: ['', 'Withdrawn'], vetoed: ['bad', 'Vetoed'] }[tr.status] || ['', tr.status];
+    var E = DP.E, st = { pending: ['info', 'Waiting for an answer'], countered: ['warn', 'Countered'], declined: ['bad', 'Declined'], review: ['warn', 'Accepted · commissioner review'], done: ['good', 'Completed'], withdrawn: ['', 'Withdrawn'], vetoed: ['bad', 'Vetoed'], failed: ['bad', 'Could not go through'] }[tr.status] || ['', tr.status];
     var list = function (ks) { return ks.map(function (k) { var a = asset(k); return a && a.kind === 'player' ? ui.pos(a.p) + ' ' + ui.plink(a.p) : '🎟️ ' + esc(label(k)); }).join('<br>'); };
     var acts = '';
     if (tr.status === 'pending' && tr.to === me) acts = '<button class="btn sm primary" type="button" data-acc="' + tr.id + '">Accept</button> <button class="btn sm" type="button" data-dec="' + tr.id + '">Decline</button>';
@@ -216,7 +234,7 @@
         var r = after(tr), bad = r[me].c0.space < 0;
         if (bad) { U.toast('That would put you over the cap'); return; }
         if (s.set.tradeReview !== 'none') { tr.status = 'review'; tr.reviewUntil = new Date(Date.now() + s.set.reviewHours * 3600e3).toISOString(); FX.save(); U.toast('Accepted: waiting on commissioner review'); }
-        else { FX.execTrade(tr); U.toast('Trade completed'); }
+        else { var er = FX.execTrade(tr); U.toast(er ? 'Could not go through: ' + er : 'Trade completed'); }
       } else if (b.dataset.dec) { tr.status = 'declined'; FX.save(); }
       else if (b.dataset.wd) { tr.status = 'withdrawn'; FX.save(); }
       DP.render();
@@ -263,7 +281,7 @@
     }).join('') + '</tbody></table></div>';
   }
   function hist(box, me) {
-    var s = FX.st(), mineT = s.trades.filter(function (x) { return x.status === 'done' || x.status === 'declined' || x.status === 'withdrawn' || x.status === 'vetoed' || x.status === 'countered'; });
+    var s = FX.st(), mineT = s.trades.filter(function (x) { return x.status === 'done' || x.status === 'declined' || x.status === 'withdrawn' || x.status === 'vetoed' || x.status === 'countered' || x.status === 'failed'; });
     var real = (DP.league.trades || []).slice().reverse().slice(0, 15);
     box.innerHTML = '<h2 class="small">In this sandbox</h2>' + (mineT.map(function (t) { return tradeCard(t, me); }).join('') || '<p class="muted small">No trades yet.</p>') +
       '<h2 class="small" style="margin-top:14px">Real league trades</h2><ul class="list-plain small">' + real.map(function (t) {
