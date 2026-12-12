@@ -226,15 +226,16 @@
   E.ageOn = ageOn;
 
   // expected games (and variance) for a player in week wi
-  E.games = function (p, wi) {
+  // set: the player is in a lineup a manager has already locked (a set lineup), see E.INJ_ADJ
+  E.games = function (p, wi, set) {
     if (!p.r || !p.nt26) return { m: 0, v: 0, N: 0 };
     var N = E.wg[p.nt26][wi] || 0, a = p.avail, om = E.om[p.nt26];
     if (p._ib) {   // on tonight's injury list: each game counts for the chance he is back by then
-      var c = p._igc[wi];
+      var lam = injLam(p, set), key = set ? wi + 's' : wi, c = p._igc[key];
       if (!c) {
         var w = E.weeks[wi], end = w.d0 + w.days - 1, bs = [];
-        (DP.nhl.sched[p.nt26] || []).forEach(function (r) { if (r[0] >= w.d0 && r[0] <= end) bs.push(p._ib[r[0]] || 0); });
-        c = p._igc[wi] = injGames(bs, null, p._al, p.G);
+        (DP.nhl.sched[p.nt26] || []).forEach(function (r) { if (r[0] >= w.d0 && r[0] <= end) { var b = p._ib[r[0]] || 0; bs.push(b + lam * (1 - b)); } });
+        c = p._igc[key] = injGames(bs, null, p._al, p.G);
       }
       return { m: c.m, v: c.v, N: N, k: om ? om[wi] : null, pmf: c.pmf };
     }
@@ -248,6 +249,20 @@
   // count for nothing. Backtest (tools/research/injury_weeks.py, the night before weeks 3-10): squared error in his
   // games 1.63 -> 1.19 for the week being set and 3.11 -> 1.78 the week after, against the old rule (out for whole
   // weeks, then fully back). E.injuredOut (the rule) still keeps injured players out of suggested lineups.
+  // Two corrections to the curve, both about managers knowing more than the list:
+  //  - set: a listed player his manager has locked into a set lineup plays more than the list alone says (a morning
+  //    skate, a coach's update). Locked lineups, weeks 1-10 (tools/research/injlocked.js, docs/BUILD_NOTES.md "Injuries
+  //    week by week"): 99 short-term listings (day-to-day, DTD/OUT/IR with no estimate) played 1.46 games a week where
+  //    the curve had 0.83 and full health 2.5; the games landed 0.39 of the way from the curve to full health (0.33-0.44
+  //    leaving any one week out), squared error 2.35 -> 2.04 out of sample. So in a set lineup each game's chance he is
+  //    back b becomes b + lam (1 - b). Longer listings (week-to-week, months, season: 6 locked, none played) keep the curve.
+  //  - pre: before the lock (suggested lineups, the optimizer's ranking, matchup odds for weeks not yet locked) a
+  //    day-to-day player counts as healthy: by the lock his manager either starts him because he is playing or puts
+  //    someone healthy in. On the same 70 matchups the plain curve made the odds worse (log loss 0.559 -> 0.586) and this
+  //    brought them back (0.566, within noise of the old rule) while IR/OUT and longer listings keep the curve.
+  E.INJ_ADJ = { set: { 'Day-to-day': 0.4, 'DTD (no estimate)': 0.4, 'OUT (no estimate)': 0.4, 'IR (no estimate)': 0.4 },
+    pre: { 'Day-to-day': 1, 'DTD (no estimate)': 1 } };
+  function injLam(p, set) { return (set ? E.INJ_ADJ.set : E.INJ_ADJ.pre)[E.injGroup(p)] || 0; }
   E.injGroup = function (p) {
     var inj = p.inj;
     if (!inj || inj[4]) return null;
@@ -430,9 +445,9 @@
 
   // aggregate a team's weekly starters
   E.teamWeek = function (roster, wi, opts) {
-    var lu = E.lineup(roster, wi, opts), agg = emptyAgg();
-    lu.F.concat(lu.D).forEach(function (x) { addSkater(agg, x.p, E.games(x.p, wi)); });
-    lu.G.forEach(function (x) { addGoalie(agg, x.p, E.games(x.p, wi)); });
+    var lu = E.lineup(roster, wi, opts), agg = emptyAgg(), set = !!(opts && opts.only);
+    lu.F.concat(lu.D).forEach(function (x) { addSkater(agg, x.p, E.games(x.p, wi, set)); });
+    lu.G.forEach(function (x) { addGoalie(agg, x.p, E.games(x.p, wi, set)); });
     agg.r = ratios(agg);
     agg.lu = lu;
     agg.wi = wi;
@@ -1910,7 +1925,7 @@
   // expected games for a player from day d0 to the end of week wi. `today` = { d: day index of the game day in
   // progress, left: { NHL team: share of its game still to play } }: a game being played counts for what is left of
   // it, a finished one for nothing (its stats are already in the totals), one that hasn't started in full.
-  E.gamesFrom = function (p, wi, d0, today) {
+  E.gamesFrom = function (p, wi, d0, today, set) {
     if (!p.r || !p.nt26) return { m: 0, v: 0, N: 0 };
     var w = E.weeks[wi], end = w.d0 + w.days - 1, N = 0, Ni = 0;   // Ni = whole games still to start (goalie GP counts)
     var od = E.omDay[p.nt26], k = od ? {} : null;
@@ -1921,9 +1936,9 @@
     });
     if (k) { if (N > 0) OPP_KEYS.forEach(function (q) { k[q] = (k[q] || N) / N; }); else k = null; }
     if (p._ib) {   // on the injury list (E.games): the chance he is back by each game left
-      var bs = [], ws = [], bw = [];
+      var bs = [], ws = [], bw = [], lam = injLam(p, set);
       (DP.nhl.sched[p.nt26] || []).forEach(function (r) {
-        var b = p._ib[r[0]] || 0;
+        var b = p._ib[r[0]] || 0; b += lam * (1 - b);
         if (today && r[0] === today.d) { var lf = today.left[p.nt26]; if (lf === undefined) { bs.push(b); ws.push(1); bw.push(b); } else if (lf > 0) { bs.push(b); ws.push(lf); } }
         else if (r[0] >= d0 && r[0] <= end) { bs.push(b); ws.push(1); bw.push(b); }
       });
@@ -1935,10 +1950,10 @@
   // the rest of the week for the players active in Fantrax this period (weekly lock: the lineup can't change)
   // asLocked: build it from the locked lineup's own players (a past week: some may have been traded since)
   E.restWeek = function (team, wi, d0, activeIds, today, asLocked) {
-    var only = {}; (activeIds || []).forEach(function (id) { only[id] = 1; });
+    var only = {}, set = !!(activeIds && activeIds.length); (activeIds || []).forEach(function (id) { only[id] = 1; });
     var ros = asLocked && activeIds && activeIds.length ? activeIds.map(function (id) { return E.byId[id]; }).filter(Boolean) : E.rosters[team] || [], lu = E.lineup(ros, wi, activeIds && activeIds.length ? { only: only } : null), agg = emptyAgg();
-    lu.F.concat(lu.D).forEach(function (x) { addSkater(agg, x.p, E.gamesFrom(x.p, wi, d0, today)); });
-    lu.G.forEach(function (x) { addGoalie(agg, x.p, E.gamesFrom(x.p, wi, d0, today)); });
+    lu.F.concat(lu.D).forEach(function (x) { addSkater(agg, x.p, E.gamesFrom(x.p, wi, d0, today, set)); });
+    lu.G.forEach(function (x) { addGoalie(agg, x.p, E.gamesFrom(x.p, wi, d0, today, set)); });
     agg.r = ratios(agg); agg.lu = lu;
     return agg;
   };

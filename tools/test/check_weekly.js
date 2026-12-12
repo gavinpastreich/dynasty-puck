@@ -175,6 +175,23 @@ if (DP.league.ros && DP.league.ros.inj) {
     const set = E.lineup([out], lw, { only: { [out.id]: 1 }, injuries: true }), pick = E.lineup([out], lw, { injuries: true });
     ok(set.F.concat(set.D, set.G).some((q) => q.p === out) && !pick.F.concat(pick.D, pick.G).some((q) => q.p === out), `${out.n}: kept in a set lineup, left out of a suggested one`);
   }
+  // managers know more than the list (E.INJ_ADJ): before the lock a day-to-day listing counts as healthy; in a set
+  // lineup a short-term listing moves 0.4 of the way from the curve to full health; longer listings keep the curve
+  const back = (p, wi, lam) => { const W = E.weeks[wi], bs = (DP.nhl.sched[p.nt26] || []).filter((r) => r[0] >= W.d0 && r[0] < W.d0 + W.days).map((r) => { const b = p._ib[r[0]] || 0; return b + lam * (1 - b); }); return E.injGames(bs, null, p._al, false).m; };
+  listed.filter((p) => !p.G).slice(0, 60).forEach((p) => {
+    const grp = E.injGroup(p), pre = E.INJ_ADJ.pre[grp] || 0, st = E.INJ_ADJ.set[grp] || 0, a = E.games(p, lw), s = E.games(p, lw, true);
+    ok(near(a.m, back(p, lw, pre), 1e-9) && near(s.m, back(p, lw, st), 1e-9), `${p.n} (${grp}): games before the lock use ${pre}, in a set lineup ${st} (${a.m.toFixed(2)} / ${s.m.toFixed(2)})`);
+    if (grp === 'Day-to-day' || grp === 'DTD (no estimate)') ok(near(a.m, a.N * p._al, 1e-9), `${p.n}: day-to-day counts as healthy before the lock`);
+    if (/week|Months|Season/i.test(grp)) ok(near(s.m, back(p, lw, 0), 1e-9), `${p.n}: a ${grp} listing keeps the curve in a set lineup`);
+  });
+  ok(Object.keys(E.INJ_ADJ.set).every((g) => C[g]) && Object.keys(E.INJ_ADJ.pre).every((g) => C[g]), 'the adjustments name groups the build has curves for');
+  // the set-lineup flag reaches the team totals: a set lineup holding a short-term listing projects more of his games
+  const dtd = listed.find((p) => !p.G && E.INJ_ADJ.set[E.injGroup(p)] && !E.INJ_ADJ.pre[E.injGroup(p)] && E.games(p, lw).N > 0 && E.games(p, lw, true).m > E.games(p, lw).m + 0.05);
+  if (dtd) {
+    const one = { [dtd.id]: 1 }, s1 = E.teamWeek([dtd], lw, { only: one }), s0 = E.teamWeek([dtd], lw, {});
+    const r = E.games(dtd, lw, true).m / E.games(dtd, lw).m;
+    ok(s0.m.SOG > 0 && near(s1.m.SOG / s0.m.SOG, r, 1e-6), `${dtd.n}: a set lineup counts more of his games than a suggested one (shots ${s0.m.SOG.toFixed(2)} -> ${s1.m.SOG.toFixed(2)})`);
+  }
   // without the curves (an old data file) nothing changes: full share of every game
   const keep = DP.league.ros.inj; delete DP.league.ros.inj; E.init();
   ok(E.P.every((p) => !p._ib) && listed.slice(0, 5).every((p) => { const g = E.games(p, lw); return near(g.m, g.N * p.avail, 1e-12); }), 'no curves: every player gets his share of every game');

@@ -1231,3 +1231,22 @@ logs) on this season's game logs, Dec 11:
 - Lineups the app suggests still leave out a player the rule has out that week (no lineup advice starts an injured
   player); a lineup already set (Fantrax's, `only`) keeps him with these games. Dynasty values move a little through the
   weekly calibration (58 rostered up, at most +0.6). Season sim re-run.
+- Same day, after scoring it on matchups (`tools/research/calib_weeks.js --score --inj --al`, the 70 finished matchups,
+  each night's data with today's engine; `--inj` gives older nights today's curves, `--al` their long-run shares from
+  `injury_weeks.py --al-out`): the plain curves made the odds worse. Optimizer lineups (what the site shows before the
+  lock): log loss 0.5586 (old rule) -> 0.5864; the lineups teams locked: 0.5870 -> 0.6147. The reason is that managers
+  know more than the list. Locked lineups, weeks 1-10 (`tools/research/injlocked.js`, the same nights): 99 short-term
+  listings (day-to-day, DTD/OUT/IR with no estimate) played 1.46 games a week; the curve had 0.83, full health 2.5; the
+  games landed 0.39 of the way from the curve to full health (0.33-0.44 leaving any one week out; squared error 2.35 ->
+  2.04 out of sample). Over all listed players the curves are unbiased (-0.1 a week): the managers' choice is the
+  information. Listing age and "played since the listing date" added little (stale listings are rare: 54 of ~3,500,
+  and those players still missed the next game 78% of the time).
+- `E.INJ_ADJ`: in a set lineup (`E.teamWeek` with `only`, `E.restWeek` with the locked ids) each game's chance he is
+  back b becomes b + 0.4 (1 - b) for short-term listings; before the lock (the optimizer's ranking, suggested lineups,
+  odds for weeks not locked, the season sim) a day-to-day listing counts as healthy (b = 1); IR/OUT and longer
+  listings keep the curve, and the weekly rule still leaves IR/OUT out of suggested lineups for the week being set.
+  Result: optimizer lineups 0.5549 (vs 0.5586 old rule, -0.004 SE 0.003; vs 0.5864 plain curves, -0.032 SE 0.013);
+  locked lineups 0.5980 (vs 0.5870 old rule, +0.011 SE 0.012: within noise; category-level log loss over ~1,000
+  category results 0.6332 -> 0.6304 better). Tried: the 0.4 shift on suggested lineups too (0.5772), 0.6 (0.5731),
+  day-to-day as healthy everywhere (0.5658 / locked 0.5808: better matchups but squared error in locked players' games
+  3.32 vs 2.04, so not used for set lineups).
