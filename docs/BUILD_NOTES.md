@@ -1697,3 +1697,16 @@ after each day against the final result (70 matchups, 413 mid-week points).
   above are within that noise, so no extra tempering. By category only Blk (1.43, 1.11-1.83) and 2G+A (1.29,
   1.04-1.65) sit clear of 1; with 15 categories one or two at that level is about what chance gives. Recheck when
   more weeks are in: calib_days.js prints these slopes and ranges at the end.
+
+## Auction prices, backtested (2026-12-12): kept as they are
+
+`E.auctionPrice` (Auction War Room, the staging app's auction) prices a player at $1M + k x his three-season value,
+k fitted on the 2026 auction's BID signings. `node tools/research/auction_backtest.js` (full clone) checks it on the
+57 signings still on a roster, leaving one out at a time:
+- Everyone at the average price misses by $1.32M on average; the line by $1.03M (log error 0.56 -> 0.42).
+- A curve (1 + k x value^a) fits no better: a = 0.95 with today's values ($1.06M), 1.15 with the values of the first
+  nightly build, 2026-09-26 ($1.01M against $1.02M for the line on the same values). Prices rise in proportion to value.
+- Values as known nearer the auction (the 2026-09-26 build, scored with today's engine) give nearly the same k (0.162
+  against 0.169), so fitting on today's data does not flatten the prices.
+- By group, what teams paid minus the line: goalies -$0.16M (7), under 27 +$0.39M, 27-30 +$0.23M, 31+ -$0.11M; small
+  next to the $1M typical miss, so no separate terms. Rerun after the 2027 auction, which doubles the sample.
