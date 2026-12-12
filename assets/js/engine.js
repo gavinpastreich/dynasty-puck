@@ -154,7 +154,7 @@
   // multipliers are divided by its own season average, so a player's season rate (which already reflects his usual
   // schedule) is unchanged over the season and only the mix of opponents in a given week moves it.
   E.OPP_MAP = { SOG: 'SOG', Hit: 'Hit', Blk: 'Blk', G: 'G', A: 'G', PtD: 'G', STP: 'G', SA: 'SF', GA: 'GF' };
-  var OPP_KEYS = ['SOG', 'Hit', 'Blk', 'G', 'SF', 'GF'];
+  var OPP_KEYS = ['SOG', 'Hit', 'Blk', 'G', 'SF', 'GF', 'W'];
   function buildOpp(s) {
     E.om = {}; E.omDay = {};
     var O = DP.nhl && DP.nhl.opp && DP.nhl.opp.t;
@@ -357,12 +357,14 @@
     agg.gpmf = convolve(agg.gpmf, g.pmf || binomPmf(g.Ni === undefined ? g.N : g.Ni, p.avail));
   }
   // a goalie's per-game rates against this games object's opponents: shots and goals against scale with the
-  // opponents' "for" factors (save% follows from the two), shutout odds as a Poisson zero (e^-GA). Wins unchanged.
+  // opponents' "for" factors (save% follows from the two), shutout odds as a Poisson zero (e^-GA), wins with the
+  // opponents' "against" wins factor (W: the share of games teams win against that opponent, over .5; 2026-12-12,
+  // docs/BUILD_NOTES.md "Goalie wins against the opponent").
   function gRates(p, g) {
     var r = p.r, o = g && g.k;
-    if (!o || (o.SF === 1 && o.GF === 1)) return r;
-    var sa = r.sa * o.SF, ga = r.ga * o.GF;
-    return { w: r.w, sa: sa, ga: ga, gaa: ga, sv: 1 - ga / Math.max(1e-6, sa), sho: Math.min(0.5, r.sho * Math.exp(-r.ga * (o.GF - 1))) };
+    if (!o || (o.SF === 1 && o.GF === 1 && (o.W || 1) === 1)) return r;
+    var sa = r.sa * (o.SF || 1), ga = r.ga * (o.GF || 1);
+    return { w: Math.min(0.9, r.w * (o.W || 1)), sa: sa, ga: ga, gaa: ga, sv: 1 - ga / Math.max(1e-6, sa), sho: Math.min(0.5, r.sho * Math.exp(-r.ga * ((o.GF || 1) - 1))) };
   }
   E.gRates = gRates;
   function binomPmf(n, a) {

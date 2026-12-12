@@ -95,6 +95,11 @@ if (O && O.t) {
   // goalies: shots and goals against scale with the opponents' offense; save % follows from the two
   const gk = E.P.find((x) => x.G && x.r && x.nt26 && E.wg[x.nt26][wi] > 0), gg = E.games(gk, wi), gr = E.gRates(gk, gg);
   ok(near(gr.sa, gk.r.sa * gg.k.SF, 1e-9) && near(gr.ga, gk.r.ga * gg.k.GF, 1e-9) && near(gr.sv, 1 - gr.ga / gr.sa, 1e-9), `${gk.n}: goalie shots/goals against follow the opponents' offense`);
+  // goalie wins: the opponents' wins-against factor (W, the share of games teams win against that team over .5; 2026-12-12)
+  const KW = Object.keys(O.t).filter((t) => O.t[t].W !== undefined);
+  KW.forEach((t) => ok(O.t[t].W > 0.3 && O.t[t].W < 2.5, `${t} W factor ${O.t[t].W} is plausible`));
+  if (KW.length) { const m = KW.reduce((a, t) => a + O.t[t].W, 0) / KW.length; ok(KW.length >= 32 && m > 0.9 && m < 1.1, `W factors cover every team and average about 1 (${m.toFixed(3)})`); }
+  ok(near(gr.w, Math.min(0.9, gk.r.w * (gg.k.W || 1)), 1e-12), `${gk.n}: goalie wins per start follow the opponents' wins factor`);
 }
 // without the factors (an old data file, a failed fetch) the engine runs as before: no multipliers anywhere
 {
@@ -102,6 +107,24 @@ if (O && O.t) {
   const p = E.P.find((x) => x.r && !x.G && x.nt26 && E.wg[x.nt26][2] > 0), g = E.games(p, 2), agg = E.teamWeek([p], 2, { only: { [p.id]: 1 } });
   ok(g.k === null && near(agg.m.SOG, g.m * p.r.SOG, 1e-6) && E.gRates(p, g) === p.r, 'no opponent data: plain games x rate');
   DP.nhl.opp = keep; E.init();
+}
+// goalie wins with a W factor on every team (the build adds it from 2026-12-12; older files have none): the week's
+// factor is the average over that week's games of the opponent's W over the team's season average, and the goalie's
+// projected wins move by it
+{
+  const keep = JSON.stringify(DP.nhl.opp.t), T = Object.keys(DP.nhl.opp.t).sort();
+  T.forEach((t, i) => { DP.nhl.opp.t[t].W = 0.7 + 0.15 * (i % 5); });
+  E.init();
+  const gk = E.P.find((x) => x.G && x.r && x.r.w > 0.2 && x.nt26 && E.wg[x.nt26][2] > 0), g = E.games(gk, 2);
+  const rows = DP.nhl.sched[gk.nt26], wk = rows.filter((r) => E.dayWeek[r[0]] === 2);
+  const avg = rows.reduce((a, r) => a + DP.nhl.opp.t[r[1]].W, 0) / rows.length, want = wk.reduce((a, r) => a + DP.nhl.opp.t[r[1]].W / avg, 0) / wk.length;
+  ok(near(g.k.W, want, 1e-9), `${gk.n}: week 3 wins factor = the average over his team's ${wk.length} games of the opponent's W / its season average`);
+  ok(near(E.gRates(gk, g).w, Math.min(0.9, gk.r.w * want), 1e-12), `${gk.n}: wins per start scale with it`);
+  const agg = E.teamWeek([gk], 2, { only: { [gk.id]: 1 } });
+  ok(near(agg.m.W, g.m * Math.min(0.9, gk.r.w * want), 1e-9), `${gk.n}: projected wins = starts x wins per start x the factor`);
+  const days = Object.keys(E.omDay[gk.nt26]), mw = days.reduce((a, d) => a + E.omDay[gk.nt26][d].W, 0) / days.length;
+  ok(near(mw, 1, 1e-9), `${gk.nt26}: wins multipliers average exactly 1 over its season`);
+  DP.nhl.opp.t = JSON.parse(keep); E.init();
 }
 // availability from the build (p.av): the engine uses it as is; a player with no NHL games yet keeps his preseason rates
 // over fewer games; old files without p.av fall back to projected GP / 84

@@ -925,7 +925,8 @@ for this season and last, and writes `DP.nhl.opp.t[team]` into data/league.js:
   average per team-game. A skater facing that team gets that multiplier on shots, hits, blocks, and on goals, assists,
   Pt-D and STP (the goal factor).
 - "for" factors (`SF`, `GF`): what the team records itself. A goalie facing it gets them on shots and goals against;
-  save % follows from the two, shutout odds scale as a Poisson zero (e^-GA). Wins are left alone.
+  save % follows from the two, shutout odds scale as a Poisson zero (e^-GA). Wins were left alone until 2026-12-12
+  (now the `W` factor: see "Goalie wins against the opponent").
 - Each factor = (this season's sum of game ratios + K x prior) / (games + K), prior = 1 + W x (last season's factor - 1).
   K and W per factor are in `OPP_FACTORS` (SOG 20/0.8, Hit 15/0.5, Blk 20/0.5, G 60/1.0, SF 15/0.5, GF 45/0.5).
 
@@ -1667,3 +1668,50 @@ what the team records x what its opponents record against it x the arena).
   +0.04). The projections already come from a third-party projection blended with this season, which uses ice time;
   a 1-3% signal that can only be checked across seasons is not added. The EDGE numbers stay on the player pages as
   context (staging).
+
+## Goalie wins against the opponent (2026-12-12)
+- `OPP_FACTORS["W"]` = ("against", "wins", K 20, W 0.5): the share of games teams win against that opponent per game,
+  over .5 (every NHL game has one winner, so the league rate is exactly .5), blended with last season's like the other
+  factors. In the engine (`gRates`) a goalie's win rate per start is multiplied by the week's (or day's) W factor over
+  his team's season average, capped at .9.
+- NHL games (`python tools/research/opp_wins.py`): fit on a season's first half plus last season, predict each team's
+  second-half games from its own first-half win share (what a goalie's win rate carries) with and without the
+  opponent: Brier score 0.957 / 0.961 / 0.981 / 0.986 / 0.972 of the base in 2022-23 to 2026-27 at K 20 W 0.5 (log
+  loss 0.6728 -> 0.6515 in 2022-23 at the best setting there); K 20 W 0.5 is within 0.3% of the best setting in every
+  season.
+- This season's matchups (`calib_weeks.js --score --inj --al --opp`, factors as of each lock from
+  `opp_wins.py --weeks`; nights before 2026-12-12 have no opponent data of their own): the wins category, optimizer
+  lineups, log loss 0.6490 -> 0.6392, Brier 0.1575 -> 0.1530, squared error of the W margin 2.239 -> 2.175; locked
+  lineups 0.6595 -> 0.6538, 0.1627 -> 0.1602, 2.233 -> 2.189. Whole matchups: 0.5501 -> 0.5504 (optimizer), 0.5933 ->
+  0.5944 (locked), within noise.
+- Spread across teams as of 2026-12-12: SD 0.18 (lowest Carolina 0.61 and New Jersey 0.69, highest Toronto 1.23 and
+  Vancouver 1.48).
+
+## Goalie starts against the opponent: tried, left out (2026-12-12)
+- Question: do coaches save their No. 1 goalie for strong opponents (and start the backup against weak ones)? If so, a
+  No. 1's expected starts in a week would depend on who his team plays, not only on his share of starts (p.av).
+- `python tools/research/goalie_opp_starts.py` (NHL goalie games since 2022-23, cached): for each team game after the
+  team's 10th, the No. 1 is the goalie with the most starts in its last 20 games; a logistic fit on logit(his share),
+  back-to-back, the opponent's win share so far (20 games of weight at .5) and home ice.
+- Raw rates: No. 1 starts vs opponents winning under 45% / over 55% of their games: .533 / .576 (2022-23), .508 / .614,
+  .549 / .614, .562 / .584, .605 / .581 (this season so far).
+- Fitted on all five seasons: +0.116 ± 0.030 on the log-odds per .1 of opponent win share (about 3 points more starts
+  against a .600 team than a .500 team); home +0.21 ± 0.04 (with back-to-backs in the model); back-to-back -1.19.
+- Held out one season at a time, the opponent term changed log loss by 0.9981 / 0.9978 / 0.9983 / 1.0007 / 1.0018 of the
+  base (2022-23 to 2026-27), home 0.9974 / 1.0004 / 0.9969 / 0.9980 / 0.9997. In a fantasy week that is at most a
+  tenth of a start or two. Left out.
+
+## Back-to-backs: tried, left out (2026-12-12)
+- `python tools/research/rest_effect.py` (NHL team games 2021-22 to now, team rate x opponent factor taken out):
+  relative to games where neither team played the day before, a team in the second game of a back-to-back gets
+  shots x0.964, goals x0.916, blocks x1.028, takeaways x0.937, hits x0.997, wins x0.811; against a team on a
+  back-to-back: shots x1.040, goals x1.078, blocks x0.971, takeaways x1.050, wins x1.185. Same sign in nearly every
+  season (goals 0.85-0.95 own, 1.03-1.13 against).
+- Held out one season at a time (`--heldout`, factors from the other seasons, season totals kept), per-game Poisson
+  deviance with / without: shots 0.990-0.996 every season, goals 0.994-0.999, blocks 0.997-0.999, takeaways mixed
+  (worse in 2024-25 and this season).
+- Fantasy matchups this season (shots, goals and blocks per game, goalie shots and goals against the other way,
+  folded into the opponent multipliers so season totals don't move): optimizer lineups log loss 0.5504 -> 0.5528,
+  Brier 0.1628 -> 0.1637; locked lineups 0.5944 -> 0.5957. Category by category on locked lineups: Pt-D +0.003,
+  2G+A +0.002, SOG +0.001, Blk -0.001, GAA -0.001. A back-to-back moves a player's week by about 2%, under the
+  noise of 70 matchups. Left out, like home ice ("Home ice and arena counting").

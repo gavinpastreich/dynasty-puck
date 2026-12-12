@@ -7,6 +7,8 @@
    Analysis: tools/research/calib_weeks.py.
      --inj            score every night with today's injury return curves (see below)
      --al file.json   {week n: {nhl id: long-run share}}: p.al on nights built before it (see below)
+     --opp file.json  {week n: {NHL team: {W: factor, ...}}} opponent factors as of that lock, merged into the night's
+                      DP.nhl.opp (tools/research/opp_wins.py --weeks; nights before 2026-12-12 have none of their own)
      --av file.json   {week n: {nhl id: availability as of that lock}} to score older nights with the availability rule
                       (docs/BUILD_NOTES.md "Availability backtest"); nights built before it have no p.av of their own.
      SHRINK='{"Cor":0.8,...}' SHRINKG='{"SV":0.6}'   (environment) the ROS_SHRINK pull on older nights (BUILD_NOTES
@@ -19,10 +21,15 @@ const WEEKLY = path.join(ROOT, ...(cfg.rawFolder || 'raw/2026-27').split('/'), '
 const ENGINE = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8');
 const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 3e8 }).toString();
 
-function load(leagueSrc, prospectsSrc, pin, av, al) {
+function load(leagueSrc, prospectsSrc, pin, av, al, opp) {
   const ctx = vm.createContext({ console });
   ctx.window = ctx; ctx.self = ctx;
   vm.runInContext(leagueSrc, ctx); vm.runInContext(prospectsSrc, ctx); vm.runInContext(ENGINE, ctx);
+  // --opp: opponent factors as of that lock ({team: {W: f, ...}}), merged into the night's own DP.nhl.opp (if any)
+  if (opp) {
+    const N = ctx.DP.nhl, O = (N.opp = N.opp || { t: {} }).t;
+    Object.keys(opp).forEach((t) => { O[t] = Object.assign({}, O[t] || {}, opp[t]); });
+  }
   if (av) ctx.DP.players.forEach((p) => { if (p.nhl && av[p.nhl] !== undefined) p.av = av[p.nhl]; });
   if (al) ctx.DP.players.forEach((p) => { if (p.nhl && al[p.nhl] !== undefined && p.al === undefined) p.al = al[p.nhl]; });
   // SHRINK / SHRINKG (env, JSON {category: s}): pull each night's rest-of-season rates toward the category average, as
@@ -60,6 +67,8 @@ const injArg = process.argv.includes('--inj');
 // the same rule as injury_weeks.py's long-run availability
 const alArg = process.argv.indexOf('--al'), ALH = alArg > 0 ? JSON.parse(fs.readFileSync(process.argv[alArg + 1], 'utf8')) : null;
 if (alArg > 0) process.argv.splice(alArg, 2);
+const opArg = process.argv.indexOf('--opp'), OPH = opArg > 0 ? JSON.parse(fs.readFileSync(process.argv[opArg + 1], 'utf8')) : null;
+if (opArg > 0) process.argv.splice(opArg, 2);
 const avArg = process.argv.indexOf('--av'), AVH = avArg > 0 ? JSON.parse(fs.readFileSync(process.argv[avArg + 1], 'utf8')) : null;
 if (avArg > 0) process.argv.splice(avArg, 2);
 const SCORE = process.argv.includes('--score'), SC = { ll: 0, br: 0, n: 0, exp: 0, won: 0, bins: [] };
@@ -80,7 +89,7 @@ H.weeks.forEach((w) => {
   const lock = now.DP.E.lockTime(w.n - 1).getTime();
   const night = nights.filter((x) => x.t < lock).pop();
   if (!night) { console.log('week ' + w.n + ': no data before the lock'); return; }
-  const ctx = load(git('show ' + night.h + ':data/league.js'), git('show ' + night.h + ':data/prospects.js'), true, AVH && (AVH[w.n] || {}), ALH && (ALH[w.n] || {})), E = ctx.DP.E, wi = w.n - 1;
+  const ctx = load(git('show ' + night.h + ':data/league.js'), git('show ' + night.h + ':data/prospects.js'), true, AVH && (AVH[w.n] || {}), ALH && (ALH[w.n] || {}), OPH && OPH[w.n]), E = ctx.DP.E, wi = w.n - 1;
   let missing = 0;
   w.games.forEach((g) => {
     const side = (t) => {
