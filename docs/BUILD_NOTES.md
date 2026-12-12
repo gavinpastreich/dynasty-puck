@@ -1184,6 +1184,35 @@ each draft class out (looks 1-2 seasons after the draft): the regular share of t
 matched at the end of this season (so far plus expected, `pr.gEnd`, as the career odds use), since the past picks'
 looks are season totals; the goalie card does the same.
 
+## Goalie aging, backtested (2026-12-12)
+- `tools/research/goalie_aging.js`: the NHL stats goalie summary + bios reports for 2005-06 to 2025-26 (cached by
+  nhl_api.py; the bios for 2005-2021 fetched for this). Each goalie season valued with E.warOf against that season's
+  replacement (goalies ranked 29-42 by value against the league average; counts scaled to 82-game seasons). Established
+  goalies (25+ GP), age on Dec 31, base = Marcel 5/4/3 or season s; target = max(0, value) 1-3 seasons later, 0 if he
+  played no NHL games. pred = c_k x max(0, base) x ratio with c_k fitted per horizon (regression to the mean), so the
+  ratio's shape is what's tested; horizons weighted 0.85^k.
+- Real vs curve (Marcel base, value k ahead / now): 26-28 1.12 / 1.04 / 0.92 vs ~1.0; 29-30 0.77 / 0.64 / 0.45 vs
+  0.99 / 0.95 / 0.89; 31-32 0.71 / 0.60 / 0.44 vs 0.94 / 0.86 / 0.78; 35-36 0.70 / 0.34 / 0.20 vs 0.85 / 0.70 / 0.54;
+  37+ 0.44 / 0.18 / 0.06 vs 0.84 / 0.74 / 0.71. Young goalies (22-25) grew 1.6-1.7x against 1.1-1.2 (workload; the
+  growth kappa was unstable between halves, 0 vs 3, so growth is unchanged).
+- Decline kappa (ratio below 1 scaled): best 1.75 on seasons before 2016-17, 2 after, 1.75 on all; held out each way
+  it beat the curve as is (28.06 -> 27.86, 35.90 -> 35.68). Own shapes (decline from 28, 29 or 30, exponential +
+  quadratic) fit better in sample (31.5 vs 32.2) but not both ways held out. E.G_DECLINE = 2 in E.ageWar (and
+  E.ageRatio for the Aging Curves page and the veterans table). Vasilevskiy 9.1 -> 6.3, Ullmark 11.4 -> 9.4,
+  Sorokin 6.4 -> 5.5; under 29 unchanged.
+
+## Aging by category: tried and left out (2026-12-12)
+- Question: hits, PIM and blocks fall off on different schedules from goals and assists (Aging Curves page), so
+  should each category age on its own strength of the curve? `tools/research/age_cats.py`, same setup as age_war.py
+  (ten seasons, 6,476 pairs of an established skater and his value 1-3 seasons later, theta 0.3): pred = sum_c W_c
+  x_c r_c - R - 0.7 R (r - 1), r_c = 1 + kappa_c (r - 1), kappa_c split into growth and decline (20 values), fitted
+  on one half of the seasons and scored on the other.
+- Worse held out both ways: 5.886 -> 6.045 and 7.512 -> 7.605 (decline only, growth kept: 5.886 -> 6.001, 7.512 ->
+  7.559). The fitted strengths don't agree between halves (PIM decline 2.75 vs 0.25, STP 0 vs 1.75, goals' decline
+  0 vs 1.5): the category mix of a player's value is too small a share of what happens to him to fit 20 numbers on.
+  On the survivors' per-game rates alone every category follows the curve less than fully (kappa 0.25-0.75 mostly),
+  which is the survivor bias the value test corrects by counting players who leave as 0. One curve stays.
+
 ## Goalie prospects: age, and past goalies like him (2026-12-12)
 - Age: `tools/research/goalie_age.js` (run from the folder holding goalie_picks.json) looks at the 2005-2016 goalie
   picks after each of their first six seasons while under 100 NHL games (1,544 looks at 261 goalies, as for skaters
