@@ -962,6 +962,19 @@ bid and the 10% hometown discount; a seeded season playout (champion, same seed 
 Writing it found and fixed two bugs: rolling waiver priority reset on every run, and a trade in commissioner review
 still executed after one of its players had been dropped. Main has no app, so the nightly does not run it.
 
+Phone usability test (2026-12-12 evening): a tester drove the app at 390x844 through seven jobs (set a lineup, claim a
+waiver player, propose a trade with a pick, read the matchup, offseason RFA/auction/draft, commissioner undo, find
+two rules). Two real bugs: the claim dialog called `FX.canAdd` without its claim flag, so a full roster could never
+claim anyone; and the same player could be accepted in two trades. Now `FX.acceptTrade` closes every other pending
+offer that shares a player or pick (status `expired`) and `FX.tradeHeld` blocks any trade with an asset already in a
+deal under review. Every add, drop, claim and trade logs a `rev` record (each player's sandbox state before and
+after, dead-cap entries, pick owners; an add with a drop is one record), and `FX.reverse` (commissioner tools)
+puts them back when nothing in them has changed since (ownership, contract and waivers; lineup slots may differ).
+The waiver run now clears the old waiver period before awarding claims, so a player dropped for a winning claim
+starts his own. The rest was layout: actions next to the name on phones, 40px tap targets (`body.fxapp`), messages
+at the top of the screen (`FX.toast`, with an action button for Undo/View), the lock time in ET on the lineup, the
+app's own menu. `check_app.js` has 12 checks for these (`ux:`).
+
 Tried and left out (same night, same kind of test): an opponent factor on power-play goals (0.3-0.5% less error, too
 small to carry), an opponent factor on PIM (about 1.5% squared-error gain in one split, none in the others), and a
 back-to-back term for goalie starts (NHL goalie game logs, 2,624 regular-season games 2024-25 to 2026-27: 60%+ starters
