@@ -1193,3 +1193,6 @@ table.fxcap td, table.fxcap th { white-space: nowrap; }
   table.fxros .pc > .pos { display: none; }
   .tbl-wrap table.t.fxros th, .tbl-wrap table.t.fxros td { padding-left: 5px; padding-right: 5px; }
 }
+/* screen-reader labels inside a sideways-scrolling table: pin them to the table's corner, or their absolute position
+   lands past the scroll clip and widens the whole page on phones (the auction pool's max-bid labels did) */
+.tbl-wrap .sr-only { left: 0; top: 0; }

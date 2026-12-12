@@ -207,6 +207,22 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(ss.draft === 14 && ss.uniq === 14, 'the draft order lists all 14 teams once');
   }
 
+  // ---- phone: the live rooms fit the screen (Dec 2026: the auction pool's screen-reader labels widened the page to 510px)
+  const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
+  await ph.route('https://www.fantrax.com/**', (r) => r.abort());
+  const pp = await ph.newPage();
+  pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
+  // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
+  const wide = () => pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  for (const [route, btn] of [['app-auction', 'Open the auction'], ['app-draft', 'Open the draft'], ['app-team', null], ['app-league', null], ['app-plan', null]]) {
+    await pp.goto(URL.replace(/#\/app$/, '#/' + route)); await pp.waitForTimeout(1800);
+    if (btn) { const b = await pp.$('text=' + btn); if (b) { await b.tap(); await pp.waitForTimeout(2500); } }
+    const w = await wide();
+    ok(w <= 2, 'phone: ' + route + (btn ? ' (room open)' : '') + ' has no sideways page scroll (' + w + 'px over)');
+  }
+  await ph.close();
+
   ok(errs.length === 0, 'no page errors (' + errs.slice(0, 3).join(' | ') + ')');
   await browser.close();
   console.log((n - fails) + '/' + n + ' checks passed');
