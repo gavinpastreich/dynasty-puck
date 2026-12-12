@@ -3,6 +3,7 @@
 // broken text ("NaN", "undefined", "[object Object]", "Infinity") in the page. Also checks the sandbox stays sane:
 // every owned player has a slot, no team's cap figure is NaN.
 //   node tools/test/monkey_app.js [clicks per page=40] [seed=1]     (needs Playwright; PW_PATH=... for another install)
+//   PHONE=1 node tools/test/monkey_app.js ...                       the same on a phone-sized screen
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..');
@@ -16,7 +17,8 @@ const SKIP = /reset|import|start over|wipe|sign out|delete all/i;
 
 (async () => {
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  const phone = process.env.PHONE === '1';
+  const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, acceptDownloads: true } : { viewport: { width: 1280, height: 900 }, acceptDownloads: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); localStorage.setItem('dps_team', JSON.stringify('ROO')); } catch (e) {} });
   await ctx.route('https://www.fantrax.com/**', (r) => r.abort());
   const page = await ctx.newPage();
