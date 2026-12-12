@@ -1340,7 +1340,34 @@ report) and what they became (career GP through 2025-26, peak pts/82 at peak age
 = 230), age (0.5 years) and log(1 + NHL games) (1), one look per player, and the card shows the 8 closest with what they
 became, how many of the 20 became regulars and the regulars' median peak, next to the model's odds. Checked leaving
 each draft class out (looks 1-2 seasons after the draft): the regular share of the 20 nearest has log loss 0.45 against
-0.49 for the 20 nearest by draft slot alone, so the neighbours carry real signal.
+0.49 for the 20 nearest by draft slot alone, so the neighbours carry real signal. A current prospect's NHL games are
+matched at the end of this season (so far plus expected, `pr.gEnd`, as the career odds use), since the past picks'
+looks are season totals; the goalie card does the same.
+
+## Goalie prospects: age, and past goalies like him (2026-12-12)
+- Age: `tools/research/goalie_age.js` (run from the folder holding goalie_picks.json) looks at the 2005-2016 goalie
+  picks after each of their first six seasons while under 100 NHL games (1,544 looks at 261 goalies, as for skaters
+  in career_age.js). The odds were fit on looks 1-2 seasons after the draft (ages ~19-21) and had no age term, so
+  older goalies kept a teenager's odds: real vs model, no NHL games: 21 17% / 27%, 22 10% / 29%, 23 7% / 29%, 24+
+  6% / 25%; with NHL games: 22 59% / 72%, 23 52% / 70%, 24+ 46% / 66%. Fit: the base falls 0.55 in log-odds per year
+  past 20 (E.CAREER.ageG0 / ageBaseG; slower games credit for older goalies didn't help: tau multiplier 0 on all
+  looks). Log-likelihood -684.7 -> -581.6 in sample, -592.1 fit on even draft years and tested on odd and back
+  (even fit 0.45 / odd 0.70). With it every band is within 4 points except under-21 with NHL games (n 25, 68% real,
+  61%). E.prospect passes his Jan 1 age for goalies too (pr.ageJ). E.PROSPECT_MODEL 11.
+- Comps: `tools/research/goalie_comps.js` -> data/gcomps.js (39 KB; loaded only on a goalie prospect's page or radar
+  report). Each goalie pick's looks after seasons 1-6 (until 100 NHL games): age on Jan 1, E.goalieForm score, its
+  weighted games, pro share, main league, NHL games then; plus career NHL GP through 2025-26 and GP-weighted NHL SV%.
+  `DP.gcompsFor` takes the 20 nearest (one look each) by log draft slot (scale 0.35), age (1 year), form score (0.35),
+  log(1 + weighted games) (0.7), pro share (0.35) and log(1 + NHL games, his to the end of this season = pr.gEnd)
+  (1). Held out by draft class (looks 1-2, 379): log-lik with the share who reached 100 games (smoothed toward the
+  slot rate, m 4) -173.9, slot alone -184.6, the in-sample odds model -169.7; scales 0.5 / 0.5 gave -176.3, 20 vs 30
+  neighbours made no difference. Shown for goalies under 50 NHL games by season's end and 25.5 or younger (the pool
+  has 25 looks at 50-99 games and 27 at 25+). The comps are what led to the age term: they had older goalies far
+  below the model (Dmitri Gamzin, 23.7, no NHL games: 1 of 20 made it, the model said 51%).
+- Checked, not changed: the value if he makes it (E.gPeak, flat). Among the picks who reached 100 games (43-63 per
+  look with 15+ weighted games), the form score barely predicts NHL save % (r -0.11 / 0.15 / 0.13 one, two and three
+  seasons after the draft; log draft slot -0.2) and only a little career length (r 0.14-0.38, and recent classes'
+  careers are cut off). Too weak on ~50 goalies to move the value.
 
 ## Goalie prospects: odds measured on real drafts (2026-12-12)
 - The 261 goalies of the 2005-2016 drafts (landing pages as for skaters; scratch script, same method as
