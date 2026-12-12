@@ -131,6 +131,24 @@ process.on('exit', () => { try { if (srv) srv.kill('SIGTERM'); } catch (e) { /* 
   if (vb) await vb.click();
   ok(await until(cm, ([id, t]) => { const x = DP.FX.st().trades.find((y) => y.id === id); return x && x.votes && x.votes[t] === 'ok'; }, [tid, T3]), 'the vote reaches the commissioner');
 
+  // ---- a three-team trade: every other team's manager must say yes; it goes to review after the last yes
+  const tid3 = await cm.evaluate((t3) => {
+    const FX = DP.FX, mn = (t) => FX.roster(t).filter((p) => FX.slot(p) === 'MIN')[1];
+    const a = mn('ROO'), b = mn('SPG'), c = mn(t3);
+    return FX.send({ from: 'ROO', to: 'SPG', teams: ['ROO', 'SPG', t3], legs: [{ f: 'ROO', t: 'SPG', k: 'p:' + a.id }, { f: 'SPG', t: t3, k: 'p:' + b.id }, { f: t3, t: 'ROO', k: 'p:' + c.id }], give: [], get: [] }).id;
+  }, T3);
+  ok(await until(sp, (id) => DP.FX.st().trades.some((x) => x.id === id && x.status === 'pending'), tid3), 'the three-team offer reaches SPG');
+  await go(sp, '#/app-trades?tab=inbox');
+  const acc3 = await sp.$('[data-acc="' + tid3 + '"]');
+  ok(!!acc3 && /gets/.test(await sp.evaluate(() => document.querySelector('#fxtr').textContent)), 'SPG has Review & accept and sees what each team gets');
+  if (acc3) { await acc3.click(); await sleep(400); await sp.click('#fxacc-go'); }
+  ok(await until(cm, ([id]) => { const x = DP.FX.st().trades.find((y) => y.id === id); return x && x.status === 'pending' && x.acc && x.acc.SPG; }, [tid3]), 'after SPG\'s yes the deal still waits for the third team');
+  await go(t3, '#/app-trades?tab=inbox');
+  const acc3b = await t3.$('[data-acc="' + tid3 + '"]');
+  ok(!!acc3b, 'the third team has Review & accept');
+  if (acc3b) { await acc3b.click(); await sleep(400); await t3.click('#fxacc-go'); }
+  ok(await until(cm, (id) => DP.FX.st().trades.some((x) => x.id === id && x.status === 'review'), tid3), 'after the last yes the three-team deal goes to the league vote');
+
   // ---- the auction: the commissioner opens it; a nomination, a standing max bid, a bid answered by it
   await go(sp, '#/app-auction');
   ok(await sp.evaluate(() => !document.querySelector('#au-openroom') && /Waiting for the commissioner/.test(document.querySelector('#main').textContent)), 'a manager waits for the commissioner to open the room');

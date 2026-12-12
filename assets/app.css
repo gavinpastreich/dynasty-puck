@@ -998,6 +998,12 @@ table.fxcats td.fxwin { color: var(--good); font-weight: 700; }
 .fxtri.on { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .fxtrn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .fxtrsub { margin: 8px 0 2px; font-weight: 600; }
+.fxtrcap { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.fxtrcap label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fxtrcap input { width: 84px; }
+.fxtrcap select { margin-top: 4px; }
+.fxroute { margin-bottom: 10px; }
+.fxroute li { align-items: center; }
 .fxtrev { position: sticky; top: 60px; }
 .fxtrt { margin-bottom: 10px; }
 .fxtrc { margin-bottom: 10px; }

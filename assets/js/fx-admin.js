@@ -20,8 +20,10 @@
       h += '<p class="small"><a href="#/app-lab">🧪 Rules lab</a>: this season\'s real results under other categories, formats or playoff sizes, before a rule change goes to a vote. · <a href="#/app-sched">📅 Schedule maker</a>: draw next season\'s head-to-head schedule and check it. · <a href="#/app-cmtools">🛠️ Commissioner tools</a>: put a player on any team, change a contract, add or waive a penalty, move a pick, or reverse a manager\'s add, drop, claim or trade (logged, with undo).</p>';
       var review = s.trades.filter(function (t) { return t.status === 'review'; });
       h += '<div class="grid g2"><div class="card"><h2>Trades waiting for review</h2>' + (review.length ? '<ul class="list-plain fxrv">' + review.map(function (t) {
-        var lb = function (ks) { return ks.map(function (k) { if (k.indexOf('p:') === 0) { var p = E.byId[k.slice(2)]; return p ? esc(p.n) : '?'; } var pk = E.pickByKey(k.slice(2)); return pk ? esc(FX.pickName(pk)) : '?'; }).join(', '); };
-        return '<li><span class="small">' + U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get) + FX.tradeLine(t) + '</span><span class="grow"></span><span class="fxrv-act">' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</span></li>';
+        var lb = function (ks) { return ks.map(function (k) { return esc(FX.assetLabel(k)); }).join(', '); };
+        var who = t.legs ? FX.parties(t).map(function (x) { return U.teamBadge(x, 'sm') + ' <b>' + esc(U.teamAbbr(x)) + '</b> gets ' + FX.legs(t).filter(function (l) { return l.t === x; }).map(function (l) { return esc(FX.assetLabel(l.k)) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span>'; }).join(', '); }).join('<br>')
+          : U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get);
+        return '<li><span class="small">' + who + FX.tradeLine(t) + '</span><span class="grow"></span><span class="fxrv-act">' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</span></li>';
       }).join('') + '</ul>' : '<p class="small muted">Nothing to review.</p>') + '</div>';
       h += '<div class="card"><h2>Waivers</h2><p class="small">' + s.claims.length + ' claim' + (s.claims.length === 1 ? '' : 's') + ' pending. Priority: ' + FX.priority().map(function (t) { return esc(U.teamAbbr(t)); }).join(' › ') + ' (' + (set.waivers === 'rolling' ? 'rolling: a winning claim sends the team to the back' : 'reverse standings, reset weekly') + ').</p><button class="btn" type="button" id="cm-wv">Process waivers now</button></div></div>';
       // settings
@@ -67,15 +69,15 @@
         var b = e.target.closest('button'); if (!b) return;
         var t = b.dataset.ok ? b.dataset.ok : b.dataset.veto; if (!t) return;
         var tr = s.trades.filter(function (x) { return x.id === t; })[0]; if (!tr) return;
-        var nm = U.teamAbbr(tr.from) + '–' + U.teamAbbr(tr.to);
+        var nm = FX.parties(tr).map(U.teamAbbr).join('–');
         if (b.dataset.ok) { var er = FX.execTrade(tr); FX.toast(er ? 'Could not go through: ' + er : 'Approved: the ' + nm + ' trade is done and posted for the league', er ? null : 'See it', function () { DP.go('app-moves', null, { k: 'trade' }); }, 6000); } else {
           // a veto ends a deal two teams agreed to: confirm, with a reason the league sees (a closed vote gives its own)
           var veto = function (why) {
             if (tr.status !== 'review') { FX.toast('That trade is no longer under review'); FX.rerender(); return; }
             tr.status = 'vetoed'; tr.vetoWhy = why;
-            FX.log('trade', [tr.from, tr.to], (b.dataset.vote ? 'The league vetoed' : 'The commissioner vetoed') + ' the ' + nm + ' trade (' + FX.tradeSummary(tr) + '). Reason: ' + why, {});
-            FX.post('', (b.dataset.vote ? '🗳️ The league vetoed' : '🛠️ The commissioner vetoed') + ' a trade between ' + U.teamName(tr.from) + ' and ' + U.teamName(tr.to) + '. Reason: ' + why, 1);
-            FX.save(); FX.toast('Vetoed: the ' + nm + ' trade is off and both teams were told'); FX.rerender();
+            FX.log('trade', FX.parties(tr).slice(), (b.dataset.vote ? 'The league vetoed' : 'The commissioner vetoed') + ' the ' + nm + ' trade (' + FX.tradeSummary(tr) + '). Reason: ' + why, {});
+            FX.post('', (b.dataset.vote ? '🗳️ The league vetoed' : '🛠️ The commissioner vetoed') + ' a trade between ' + FX.partyNames(tr) + '. Reason: ' + why, 1);
+            FX.save(); FX.toast('Vetoed: the ' + nm + ' trade is off and ' + (tr.legs ? 'all ' + FX.parties(tr).length + ' teams were' : 'both teams were') + ' told'); FX.rerender();
           };
           if (b.dataset.vote) veto('league vote, ' + b.dataset.vote + ' teams to veto');
           else FX.askReason('Veto this trade?', '<p>' + esc(FX.tradeSummary(tr)) + '</p><p class="small muted">The trade is called off: its players and picks stay where they are, and other offers can include them again. Both teams and the league see your reason.</p>', 'Veto it', veto, 'e.g. one side gets far too little, collusion');
@@ -212,7 +214,7 @@
           (R.irCapExempt ? 'Players in an injured-reserve slot don\'t count against this season\'s cap (future seasons still do). Moving one back to the active roster adds his salary back. ' : '') + (R.minorsCapExempt ? 'Only the active roster and bench count against this season\'s cap; a salaried player in a Minors slot doesn\'t.' : ''),
           'Minimum salary: ' + U.m(R.minSalary, 1) + '.',
           'Dead cap: dropping a ' + (R.deadCapContracts || []).join(', ') + ' contract keeps ' + pct(R.deadCapPct) + ' of its salary on the cap for every remaining year. Dropping an FA or MNR contract costs nothing.' + src('commissioner 2026-09-25/26'),
-          'Traded cap space can be sent in trades, for the current season or later ones.'
+          'Cap space can be traded. It counts for the current season only: the team that sends it has that much less room this season and the team that gets it that much more (last season\'s cap trades didn\'t carry into this one in Fantrax). In this app a trade can carry one cap amount from each team to each other team, during the season only.' + app
         ]],
         ['contracts', '📝 Contracts', [
           '<b>BID</b>: won at the auction. The winning bid sets the length (table below).',
@@ -239,7 +241,7 @@
           'Drafted players sign MNR contracts.'
         ]],
         ['trades', '🔁 Trades', [
-          'Trades can include players, draft picks and cap space, between two or more teams. After the trade every team must be under the current season\'s cap, or at least no further over it than it was before (a team already over can still make a trade that brings it closer).',
+          'Trades can include players, draft picks and cap space, between two or more teams (up to three in this app' + app + '; every team in the deal must say yes). After the trade every team must be under the current season\'s cap, or at least no further over it than it was before (a team already over can still make a trade that brings it closer).',
           'No team can end a trade over the active-roster limit (' + set.rosterMax + '), or further over it than it already was. Players coming in go to the bench (prospects on MNR deals to the minors, players listed on injured reserve to IR).' + app,
           'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'vote' || set.tradeReview === 'league' ? 'the league votes (a majority vetoes)' : 'none, trades go through at once') + (set.tradeReview === 'none' ? '.' : ' within ' + set.reviewHours + ' hours. Either team can back out until then.') + app,
           'Once a trade is accepted, its players and picks are spoken for: other open offers that include them close, and they can\'t go in another trade until this one is approved or vetoed.' + app,

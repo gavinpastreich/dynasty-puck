@@ -19,7 +19,9 @@ league between 14 managers today, what is still prototype, and what moving the l
 * **One document.** The whole league is one JSON object: `own` (who owns each player), `slot` (lineup slots), `k`
   (contracts), `dead` (dead cap), `log` (transactions, newest first), `board` (message board), `claims` (waiver claims),
   `trades`, `block` (trading block), `set` (league settings), `off` (offseason decisions), `au` (auction room), `dr`
-  (draft room), `season`, `pk` (pick owners), `wprio` (waiver priority). Four keys stay on each device and are never
+  (draft room), `season`, `pk` (pick owners), `wprio` (waiver priority), `capX` (cap space traded in the app this
+  season, by team). A two-team trade is `{from, to, give, get}`; a three-team one adds `teams`, `legs` (one
+  `{f, t, k}` per player, pick or cap amount) and `acc` (each other team's yes). Four keys stay on each device and are never
   shared: `n` (a save counter), `watch`, `seen`, `msgN`.
 * **Changes, not copies.** Every save in the app is turned into a short list of operations (`assets/js/fx-sync.js`):
   `set` / `del` a value at a path, `push` onto an array (the board), `unshift` onto one (the newest-first log). The app

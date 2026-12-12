@@ -38,7 +38,7 @@
     return s;
   }
   function seed() {
-    var E = DP.E, set = FX.defaults(), s = { v: 1, at: now(), built: DP.meta.built, slot: {}, own: {}, k: {}, dead: {}, log: [], board: [], claims: [], trades: [], block: {}, watch: {}, set: set, off: { dec: {} }, au: null, dr: null, n: 0, msgN: 0 };
+    var E = DP.E, set = FX.defaults(), s = { v: 1, at: now(), built: DP.meta.built, slot: {}, own: {}, k: {}, dead: {}, capX: {}, log: [], board: [], claims: [], trades: [], block: {}, watch: {}, set: set, off: { dec: {} }, au: null, dr: null, n: 0, msgN: 0 };
     E.teams.forEach(function (t) {
       var cnt = {};
       E.rosters[t].slice().sort(function (a, b) { return (a.fd ? 1 : 0) - (b.fd ? 1 : 0); }).forEach(function (p) { var sl = initSlot(p, cnt, set.lineup); s.slot[p.id] = sl; cnt[sl] = (cnt[sl] || 0) + 1; });
@@ -132,8 +132,32 @@
     var dead = 0;
     E.penaltiesOf(t).forEach(function (x) { dead += (x.amt || [])[y] || 0; });
     (FX.st().dead[t] || []).forEach(function (x) { dead += x.amt[y] || 0; });
-    var cap = E.capOf(t, y);
+    // the league cap plus the real league's traded cap (E.capOf), plus cap traded in this app (this season only)
+    var cap = E.capOf(t, y) + (y === 0 ? (FX.st().capX || {})[t] || 0 : 0);
     return { pay: tot, dead: dead, used: tot + dead, cap: cap, space: cap - tot - dead, ir: ir, mn: mn };
+  };
+  // cap traded in this app: s.capX = {team: $M this season} (+ taken in, - sent away); a trade's flow is added once
+  // and a commissioner reverse takes the same flow back out
+  FX.addCap = function (s, cf, sign) {
+    s.capX = s.capX || {};
+    Object.keys(cf).forEach(function (t) { var v = Math.round(((s.capX[t] || 0) + sign * cf[t]) * 100) / 100; if (Math.abs(v) < 0.005) delete s.capX[t]; else s.capX[t] = v; });
+  };
+  // ------------------------------------------------------------------ trades: who sends what to whom
+  // a two-team trade is {from, to, give, get}; a three-team one also has teams [proposer, ...], legs [{f, t, k}] (one
+  // per player, pick or cap amount, from team f to team t) and acc {team: 1} for each other team that said yes
+  FX.legs = function (tr) {
+    if (tr.legs) return tr.legs;
+    return (tr.give || []).map(function (k) { return { f: tr.from, t: tr.to, k: k }; }).concat((tr.get || []).map(function (k) { return { f: tr.to, t: tr.from, k: k }; }));
+  };
+  FX.parties = function (tr) { return tr.teams || [tr.from, tr.to]; };
+  FX.tradeKeys = function (tr) { return FX.legs(tr).map(function (l) { return l.k; }); };
+  FX.tradeIn = function (tr, t) { return FX.parties(tr).indexOf(t) >= 0; };
+  // an offer waiting for this team's answer
+  FX.tradeAwaits = function (tr, t) { return !!t && tr.status === 'pending' && t !== tr.from && FX.tradeIn(tr, t) && !(tr.acc || {})[t]; };
+  // "Team A", "Team A and Team B", "A, B and C" (leaving out one team, e.g. the reader's)
+  FX.partyNames = function (tr, skip, abbr) {
+    var L = FX.parties(tr).filter(function (t) { return t !== skip; }).map(function (t) { return abbr ? U.teamAbbr(t) : U.teamName(t); });
+    return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
   };
   FX.nonMinors = function (t) { return FX.roster(t).filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; }).length; };
   // active players who can't fit anywhere in the lineup even with the best slotting (positions: 5 defensemen and 16
@@ -289,7 +313,9 @@
     var core = function (st) { return st ? [st.own === undefined ? null : st.own, st.k || null, st.wv || null] : null; };
     return (r.ps || []).every(function (x) { return same(core(FX.pState(x.id)), core(x.a)); }) &&
       (r.dead || []).every(function (x) { return deadIdx(x.t, x.id) >= 0; }) &&
-      (r.pk || []).every(function (x) { return same((s.pk || {})[x.key], x.a) && !(x.pk && FX.pickUsed(x.pk)); });
+      (r.pk || []).every(function (x) { return same((s.pk || {})[x.key], x.a) && !(x.pk && FX.pickUsed(x.pk)); }) &&
+      // traded cap goes back only while the season it counts for is still on
+      (!r.cap || DP.E.lockWeek() !== null);
   };
   FX.reverse = function (e, why) {
     var r = e && e.rev, s = FX.st();
@@ -298,6 +324,7 @@
     if (!FX.revOk(e)) return 'Something in it changed since: reverse the later moves first';
     (r.ps || []).forEach(function (x) { FX.pRestore(x.id, x.b); });
     (r.dead || []).forEach(function (x) { var i = deadIdx(x.t, x.id); if (i >= 0) s.dead[x.t].splice(i, 1); });
+    if (r.cap) FX.addCap(s, r.cap, -1);
     (r.pk || []).forEach(function (x) { s.pk = s.pk || {}; if (x.pk) FX.setPickOwner(x.pk, x.b === undefined ? undefined : x.b); else if (x.b === undefined) delete s.pk[x.key]; else s.pk[x.key] = x.b; });
     if (r.tr) { var tr = s.trades.filter(function (x) { return x.id === r.tr; })[0]; if (tr) { tr.status = 'reversed'; tr.reply = 'Reversed by the commissioner' + (why ? ': ' + why : ''); } }
     r.done = now(); FX._idx = null;
@@ -507,7 +534,7 @@
   FX.head = function (title, sub) {
     var me = FX.me(), s = FX.st(), wk = FX.week();
     var lock = wk.lockAt ? '<span class="fxpill" title="Lineups lock weekly at the first puck drop of the fantasy week">🔒 Week ' + (wk.lock + 1) + ' locks in ' + FX.until(wk.lockAt) + '</span>' : '';
-    var pend = me ? s.trades.filter(function (x) { return x.status === 'pending' && x.to === me; }).length : 0;
+    var pend = me ? s.trades.filter(function (x) { return FX.tradeAwaits(x, me); }).length : 0;
     return '<div class="fxbar"><div class="fxbrand"><span class="fxlogo" aria-hidden="true">🏒</span><div><b>Dynasty Puck</b> <span class="fxtag">app prototype</span><div class="small muted">A possible replacement for Fantrax, built around our rules</div></div></div>' +
       '<div class="fxbar-r">' + (FX.netChip ? FX.netChip() : '') + lock + (pend ? '<a class="fxpill hot" href="#/app-trades">🔁 ' + pend + ' trade offer' + (pend > 1 ? 's' : '') + '</a>' : '') +
       (me ? (FX.unseen ? (function () { var n = FX.unseen(me); return '<button class="fxpill fxbell" type="button" data-fx="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">🔔' + (n ? '<b>' + n + '</b>' : '') + '</button>'; })() : '') + '<span class="fxpill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' + (FX.tabbar ? FX.tabbar() : '') +

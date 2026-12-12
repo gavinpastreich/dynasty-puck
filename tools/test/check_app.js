@@ -1030,6 +1030,92 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(bd.rx === 'ROO' && bd.re === 'Yes, a week later' && /Yes, a week later/.test(btxt) && /1 of 14 teams voted/.test(btxt), 'ux3: board reactions and replies show (' + bd.rx + ' / ' + bd.re + ')');
     await run(() => DP.FX.reset());
   }
+  // ---- cap space in trades (this season only, like the real league's traded cap)
+  {
+    const ct = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset(); FX.st().set.tradeReview = 'none'; FX.st().set.deadline = false;
+      const o = {}, me = 'ROO', oth = E.teams.find((t) => t !== me);
+      const p = FX.roster(oth).find((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR');
+      o.c0 = [FX.cap(me).space, FX.cap(oth).space, FX.cap(me, 1).space];
+      const tr = { from: me, to: oth, give: [FX.capKey(1.5)], get: ['p:' + p.id] };
+      o.lbl = FX.assetLabel(tr.give[0]);
+      o.val = E.tradeValue([{ from: me, to: oth, asset: { kind: 'cap', amt: 1.5, cur: true } }])[oth].net;
+      o.err = FX.execTrade(FX.send(tr));
+      o.c1 = [FX.cap(me).space, FX.cap(oth).space, FX.cap(me, 1).space];
+      o.cap1 = FX.cap(oth).cap - E.capOf(oth, 0);
+      const e = FX.st().log.find((x) => x.kind === 'trade'); o.logt = e.t;
+      o.rerr = FX.reverse(e, 'test');
+      o.c2 = [FX.cap(me).space, FX.cap(oth).space]; o.x2 = Object.keys(FX.st().capX || {}).length;
+      o.big = FX.tradeBlock({ from: me, to: oth, give: [FX.capKey(FX.cap(me).space + 5)], get: ['p:' + p.id] });
+      o.two = FX.tradeBlock({ from: me, to: oth, give: [FX.capKey(1), FX.capKey(2)], get: ['p:' + p.id] });
+      o.bad = FX.tradeBlock({ from: me, to: oth, give: ['c:abc'], get: ['p:' + p.id] });
+      // two deals in review can both carry cap: cap is never "spoken for" like a player
+      o.held = FX.tradeHeld({ id: 'x', from: me, to: oth, give: [FX.capKey(1)], get: [] });
+      o.oth = oth; o.pid = p.id;
+      return o;
+    });
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    ok(ct.err === '' && r3(ct.c0[0] - ct.c1[0]) === 1.5 && r3(ct.c1[1] - ct.c0[1]) === 1.5 && r3(ct.c1[2]) === r3(ct.c0[2]), 'cap trade: $1.5M moves from sender to receiver this season only (' + JSON.stringify([ct.c0, ct.c1]) + ')');
+    ok(r3(ct.cap1) === 1.5 && /\$1\.50M of 2026-27 cap space/.test(ct.logt) && ct.val > 0, 'cap trade: the receiver\'s cap shows it, the log names it, the HQ model values it (' + ct.logt + ')');
+    ok(ct.rerr === '' && r3(ct.c2[0]) === r3(ct.c0[0]) && r3(ct.c2[1]) === r3(ct.c0[1]) && ct.x2 === 0, 'cap trade: a commissioner reverse puts both caps back');
+    ok(/over the cap/.test(ct.big) && /one amount/.test(ct.two) && /valid number/.test(ct.bad) && ct.held === '', 'cap trade: blocked over the cap, two amounts or a bad number; never held (' + [ct.big, ct.two, ct.bad].join(' | ') + ')');
+    // the builder: type cap space, the deal box shows the new cap space and the card names it
+    await page.evaluate((o) => { location.hash = '#/app-trades?with=' + o; }, ct.oth); await page.waitForTimeout(1200);
+    await page.click('input[data-k="p:' + ct.pid + '"]', { force: true });
+    await page.fill('input[data-cap="give"]', '2'); await page.waitForTimeout(900);
+    const evt = await page.$eval('#fxtr-ev', (e) => e.innerText);
+    const sp = await run(() => DP.U.m(DP.FX.cap('ROO').space - 2, 2));
+    ok(evt.indexOf(sp) >= 0, 'cap trade builder: typing $2M of cap shows your space after the deal (' + sp + ')');
+    await run(() => DP.FX.reset());
+  }
+  // ---- three-team trades: legs from team to team, every other team says yes, checks and reverse cover all three
+  {
+    const m3 = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset(); const S = FX.st(); S.set.tradeReview = 'commish'; S.set.deadline = false;
+      const me = 'ROO', [b, c] = E.teams.filter((t) => t !== me), o = { b, c };
+      const mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR').sort((x, y) => (x.DV || 0) - (y.DV || 0));
+      const pm = mn(me)[0], pb = mn(b)[0], pc = mn(c)[0];
+      const ring = { from: me, to: b, teams: [me, b, c], legs: [{ f: me, t: b, k: 'p:' + pm.id }, { f: b, t: c, k: 'p:' + pb.id }, { f: c, t: me, k: 'p:' + pc.id }, { f: c, t: b, k: FX.capKey(0.5) }], give: [], get: [] };
+      o.blk = FX.tradeBlock(ring);
+      const t = FX.send(JSON.parse(JSON.stringify(ring)));
+      o.awaits = [FX.tradeAwaits(t, b), FX.tradeAwaits(t, c), FX.tradeAwaits(t, me)].join();
+      t.acc = { [b]: 1, [c]: 1 }; FX.st().set.tradeReview = 'none'; o.acc = JSON.stringify(FX.acceptTrade(t)); FX.st().set.tradeReview = 'commish';
+      o.own = [FX.owner(pm), FX.owner(pb), FX.owner(pc)].join(); o.cap = [FX.cap(b).cap - E.capOf(b, 0), FX.cap(c).cap - E.capOf(c, 0)].join();
+      const e = S.log.find((x) => x.kind === 'trade'); o.logTeams = e.team.join(); o.logT = e.t;
+      o.rev = FX.reverse(e, 'test'); o.own2 = [FX.owner(pm), FX.owner(pb), FX.owner(pc)].join(); o.capX2 = Object.keys(S.capX || {}).length;
+      o.dup = FX.tradeBlock({ from: me, to: b, teams: [me, b, c], legs: [{ f: me, t: b, k: 'p:' + pm.id }, { f: me, t: c, k: 'p:' + pm.id }], give: [], get: [] });
+      o.idle = FX.tradeBlock({ from: me, to: b, teams: [me, b, c], legs: [{ f: me, t: b, k: 'p:' + pm.id }, { f: b, t: me, k: 'p:' + pb.id }], give: [], get: [] });
+      // the AI managers answer: two top picks for two fringe prospects, each AI says yes; the deal goes to review
+      const pk = FX.picksOf(me).sort((x, y) => E.pickValue(y) - E.pickValue(x));
+      const good = { from: me, to: b, teams: [me, b, c], legs: [{ f: me, t: b, k: 'k:' + E.pickKey(pk[0]) }, { f: me, t: c, k: 'k:' + E.pickKey(pk[1]) }, { f: b, t: me, k: 'p:' + pb.id }, { f: c, t: me, k: 'p:' + pc.id }], give: [], get: [] };
+      const t2 = FX.send(JSON.parse(JSON.stringify(good))); o.ans = FX.answer(t2).a; o.st2 = t2.status; o.id2 = t2.id;
+      // and one no ends it
+      const bad = { from: me, to: b, teams: [me, b, c], legs: [{ f: b, t: me, k: 'k:' + E.pickKey(FX.picksOf(b).sort((x, y) => E.pickValue(y) - E.pickValue(x))[0]) }, { f: c, t: b, k: 'p:' + mn(c)[1].id }, { f: me, t: c, k: 'p:' + mn(me)[1].id }], give: [], get: [] };
+      const t3 = FX.send(JSON.parse(JSON.stringify(bad))); const a3 = FX.answer(t3); o.ans3 = a3.a + ' ' + t3.status + ' ' + (a3.who || '');
+      return o;
+    });
+    ok(m3.blk === '' && m3.awaits === 'true,true,false', 'three-team: a ring trade is legal and waits on both other teams (' + m3.blk + ' ' + m3.awaits + ')');
+    ok(/"done":true/.test(m3.acc) && m3.own === [m3.b, m3.c, 'ROO'].join() && m3.cap === '0.5,-0.5', 'three-team: each player lands with the team the leg names and the cap moves (' + m3.own + ' / ' + m3.cap + ')');
+    ok(m3.logTeams === ['ROO', m3.b, m3.c].join() && /^3-team trade: .* gets /.test(m3.logT), 'three-team: the log names all three teams (' + m3.logT.slice(0, 80) + ')');
+    ok(m3.rev === '' && m3.own2 === ['ROO', m3.b, m3.c].join() && m3.capX2 === 0, 'three-team: a commissioner reverse puts every player and the cap back');
+    ok(/twice/.test(m3.dup) && /neither give nor get/.test(m3.idle), 'three-team: a piece sent twice or a team left out is blocked');
+    ok(m3.ans === 'accept' && m3.st2 === 'review', 'three-team: both AI managers say yes and the deal goes to commissioner review (' + m3.ans + ' ' + m3.st2 + ')');
+    ok(/^decline declined /.test(m3.ans3), 'three-team: one AI no ends the offer (' + m3.ans3 + ')');
+    await page.evaluate(() => { location.hash = '#/app-commish'; }); await page.waitForTimeout(900);
+    const rvt = await page.$eval('.fxrv', (e) => e.textContent).catch(() => '');
+    ok(/gets/.test(rvt) && !!(await page.$('[data-ok="' + m3.id2 + '"]')), 'three-team: the review list shows what each team gets, with Approve');
+    // the builder: a third team, where each piece goes
+    await page.evaluate((b) => { location.hash = '#/app-trades?with=' + b; }, m3.b); await page.waitForTimeout(1200);
+    await page.selectOption('#fxtr-with2', m3.c); await page.waitForTimeout(500);
+    const ids = await run(([b, c]) => { const FX = DP.FX, mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR').sort((x, y) => (x.DV || 0) - (y.DV || 0)); return [mn('ROO')[2].id, mn(b)[2].id, mn(c)[2].id]; }, [m3.b, m3.c]);
+    ok(await run(() => document.activeElement && document.activeElement.id === 'fxtr-with2') && (await page.$$('.fxtrg .card')).length === 3, 'three-team builder: picking a third team shows three rosters and keeps focus on the picker');
+    for (const id of ids) await page.click('input[data-k="p:' + id + '"]', { force: true });
+    await page.waitForTimeout(400);
+    await page.selectOption('select[data-dest="p:' + ids[1] + '"]', m3.c); await page.waitForTimeout(600);
+    const dst = await run((k) => { const s = document.querySelector('select[data-dest="' + k + '"]'); return { v: s && s.value, f: document.activeElement === s }; }, 'p:' + ids[1]);
+    ok(dst.v === m3.c && dst.f && /All of them must say yes/.test(await page.$eval('#fxtr-ev', (e) => e.textContent)), 'three-team builder: a piece can be sent to the third team, focus stays on its picker, and all three reads show');
+    await run(() => DP.FX.reset());
+  }
   // ---- fourth usability test (2026-12-12): a new manager, season end to new season, keyboard only
   {
     const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(900); };
