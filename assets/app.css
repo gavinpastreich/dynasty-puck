@@ -1113,6 +1113,7 @@ table.fxcmp td { vertical-align: top; }
 .fxnotes li { display: flex; gap: 8px; align-items: baseline; padding: 6px 4px; border-bottom: 1px solid var(--line2); }
 .fxnotes li a { flex: 1; color: var(--ink); }
 .fxnotes li.fxunseen { background: color-mix(in srgb, var(--accent) 9%, transparent); border-radius: 6px; }
+.fxalrow { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
 .fxday { margin: 12px 0 4px; color: var(--muted); text-transform: none; }
 .fxday:first-child { margin-top: 0; }
 .fxact li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line2); }

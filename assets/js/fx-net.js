@@ -37,6 +37,7 @@
     drawT = setTimeout(function () {
       var r = U.parseHash().route || '';
       paintStatus();
+      if (FX.checkAlerts) { try { FX.checkAlerts(); } catch (e) { /* never break the sync */ } }
       if (!/^app/.test(r) || r === 'app-net') { if (r === 'app-net') DP.render(); return; }
       // the rooms repaint their own parts (the league as a whole was replaced after a resync: draw the page again)
       if (FX.repaint && !N.whole && (r === 'app-auction' || r === 'app-draft')) { FX.repaint(); return; }

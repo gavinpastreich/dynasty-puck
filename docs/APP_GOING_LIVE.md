@@ -91,7 +91,14 @@ site, so `http://localhost:8800/#/app-net` is the app.
    (`FX.runDue` in `fx-core.js`: waiver periods that ended, trade review windows that ended, offers nobody answered
    in `set.offerHours`) run today only while someone has the app open: on every app page and once a minute. A small
    timer on the server (or a scheduled job) should call the same code.
-6. **Notifications.** Email or web push for a trade offer, being outbid, going on the clock, a waiver result.
+6. **Notifications.** Email or web push for a trade offer, being outbid, going on the clock, a waiver result. What the
+   prototype has today: each manager can switch on browser alerts on a device (the Notifications panel; `FX.checkAlerts`
+   in `fx-card.js`), which pop up what needs them while the app is open in a background tab, checked every 15 s and
+   whenever a league update arrives. With the app closed nothing arrives: that needs the server to send web push
+   (a service worker `push` handler plus VAPID keys) or email, built from the same list (`FX.notes`). The cheapest
+   route is the one HQ already uses for the real league: phone push through ntfy topics (`.github/workflows/alerts.yml`,
+   the Alerts page). The server would post each team's new notes to that team's topic. Anyone who knows a topic name
+   can read it, so a private league would want ntfy's access tokens or its own ntfy server.
 7. **Backups off the machine** (nightly copy of `league.json`, `changes.jsonl` and `access.json` to storage elsewhere)
    and a restore drill.
 

@@ -41,6 +41,7 @@
         f('cm-trh', 'Review period (hours)', num('cm-trh', set.reviewHours, 1, 0, 72)) +
         f('cm-offh', 'Offers expire after (hours)', num('cm-offh', set.offerHours, 1, 0, 336), '0 = offers stay open until answered') +
         f('cm-auto', 'League clock', selc('cm-auto', set.autoRun === false ? 'off' : 'on', [['on', 'On: waivers, reviews and expiries settle on their own'], ['off', 'Off: the commissioner runs them']])) +
+        (FX.shared() ? '' : f('cm-aitr', 'AI trade offers', selc('cm-aitr', set.aiTrades === false ? 'off' : 'on', [['on', 'On: now and then an AI team makes you an offer'], ['off', 'Off: only when you ask']]), 'Sandbox only: about one every day or two, for a player of yours that team would use')) +
         f('cm-dl', 'Trade deadline', selc('cm-dl', set.deadline === false ? 'off' : 'on', [['on', 'Enforced'], ['off', 'Off (sandbox only)']]), E.deadlineText() ? 'League setting: ' + esc(E.deadlineText()) : 'No deadline in the league settings') +
         f('cm-dld', 'Deadline date', '<input id="cm-dld" type="date" value="' + esc(dlDay(set.deadlineAt || R.tradeDeadline)) + '">', set.deadlineAt ? 'Sandbox date (league: ' + esc(dlDay(R.tradeDeadline) || 'none') + ')' : 'Same time of day as the league\'s (ET)') +
         f('cm-fa', 'FA contract salary ($M)', num('cm-fa', set.faSalary, 0.1, 0.5, 5), 'League minimum: ' + U.m(R.minSalary, 1)) +
@@ -90,12 +91,12 @@
       });
       on('#cm-wv', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through', null, null, 6000); FX.rerender(); });
       // settings changes: each one listed, a reason asked, logged for the league and undoable from the commissioner log
-      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', offerHours: 'offer expiry (hours)', autoRun: 'league clock', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
+      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', offerHours: 'offer expiry (hours)', autoRun: 'league clock', aiTrades: 'AI trade offers', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
       var flat = function (o) { var f = {}; Object.keys(LBL).forEach(function (k) { f[k] = k === 'lineup.BN' ? (o.lineup || {}).BN : o[k]; }); return f; };
       var applySet = function (next, what) {
         var a = flat(s.set), b = flat(next), ch = Object.keys(LBL).filter(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); });
         if (!ch.length) { FX.toast('No settings changed'); return; }
-        var word = function (k, v) { return k === 'autoRun' ? (v === false ? 'Off' : 'On') : k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s (' + String(DP.E.RULES.tradeDeadline || '').slice(0, 10) + ')') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
+        var word = function (k, v) { return k === 'autoRun' || k === 'aiTrades' ? (v === false ? 'Off' : 'On') : k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s (' + String(DP.E.RULES.tradeDeadline || '').slice(0, 10) + ')') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
         var list = ch.map(function (k) { return LBL[k] + ': ' + word(k, a[k]) + ' → ' + word(k, b[k]); }).join('; ');
         FX.askReason(what, '<p class="small">' + esc(list) + '</p><p class="small muted">Posted for the league with your reason; you can undo it from the commissioner log.</p>', 'Save', function (why) {
           var before = JSON.parse(JSON.stringify(s.set));
@@ -107,7 +108,7 @@
       };
       on('#cm-save', function () {
         var v = function (id) { return U.qs('#' + id, el).value; }, n = JSON.parse(JSON.stringify(set));
-        n.rosterMax = +v('cm-ros'); n.lineup.BN = +v('cm-bn'); n.waivers = v('cm-wvt'); n.waiverHours = +v('cm-wvh'); n.tradeReview = v('cm-tr'); n.reviewHours = +v('cm-trh'); n.offerHours = Math.max(0, +v('cm-offh') || 0); n.autoRun = v('cm-auto') !== 'off';
+        n.rosterMax = +v('cm-ros'); n.lineup.BN = +v('cm-bn'); n.waivers = v('cm-wvt'); n.waiverHours = +v('cm-wvh'); n.tradeReview = v('cm-tr'); n.reviewHours = +v('cm-trh'); n.offerHours = Math.max(0, +v('cm-offh') || 0); n.autoRun = v('cm-auto') !== 'off'; if (U.qs('#cm-aitr', el)) n.aiTrades = v('cm-aitr') !== 'off';
         n.faSalary = +v('cm-fa'); n.lots = Math.max(1, +v('cm-lots')); n.clock = Math.max(5, +v('cm-clock')); n.bidStep = Math.max(0.05, +v('cm-step')); n.aiPace = +v('cm-pace'); n.pickClock = Math.max(5, +v('cm-pick')); n.deadline = v('cm-dl') !== 'off';
         var dd = v('cm-dld'); n.deadlineAt = dd && dd !== dlDay(R.tradeDeadline) ? dd + (R.tradeDeadline ? String(R.tradeDeadline).slice(10) : 'T23:59:00-05:00') : '';
         if (!n.deadlineAt) delete n.deadlineAt;
@@ -156,7 +157,8 @@
         '<li>Matchups: live, final or projected, category by category, with win odds.</li>' +
         '<li>News: injuries, line and power-play moves, headlines, hot and cold streaks and value swings for your players, your watch list or free agents, with a lineup check for the week.</li>' +
         '<li>Free agents: adds with roster and cap checks, waiver claims in priority order, drops with dead cap.</li>' +
-        '<li>Trades with players and picks, both teams\' cap and roster after the deal, model values, AI answers and counters, a trading block that brings offers.</li>' +
+        '<li>Trades with players, picks and cap space, with one or two other teams: both teams\' cap and roster after the deal, model values, AI answers and counters, “What would it take?”, counter-offers that start from the offer, messages with offers, a trading block with “looking for” notes, and AI teams that now and then make you an offer.</li>' +
+        '<li>A league clock (waivers, review windows and unanswered offers settle on their own), notifications, and browser alerts on a device for what needs you.</li>' +
         '<li>Offseason Center: decisions at the formula prices, an auction room and a draft room that run live against AI managers, with pick trades on draft day (yours, or calls from teams that want to move up).</li>' +
         '<li>Play out the rest of the season from the model: every matchup, the playoff bracket, a champion and the draft order that follows.</li>' +
         '<li>Commissioner console: settings, trade review, waivers, a health check, export/import, a rules lab that replays this season\'s real results under other categories, formats or playoff sizes, a schedule maker that draws next season\'s matchups and checks them for fairness, and commissioner tools for overrides (rosters, contracts, penalties, picks) with a public log and undo.</li></ul></div>';

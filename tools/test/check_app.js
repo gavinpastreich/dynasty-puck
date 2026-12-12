@@ -1209,6 +1209,54 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(g1.on && g1.h.indexOf('get=') < 0 && await run((T) => !document.querySelector('input[data-k="p:' + T.free + '"]:checked'), T), 'trade builder: Make an offer ticks the player even when an offer with that team is open, and unticking him sticks');
     await run(() => DP.FX.reset());
   }
+  // ---- browser alerts (this device): a background tab pops up what needs you, once, and nothing while in front
+  {
+    await run(() => {
+      const FX = DP.FX; FX.reset(); FX.st().set.deadline = false; FX.save(); DP.U.store.del('fxalerts');
+      window.__nt = []; window.__origN = window.Notification;
+      const N = function (t, o) { window.__nt.push({ t, o }); this.close = function () {}; };
+      N.permission = 'granted'; N.requestPermission = () => Promise.resolve('granted');
+      window.Notification = N;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => !!window.__hid });
+    });
+    await page.evaluate(() => { location.hash = '#/app'; }); await page.waitForTimeout(900);
+    await page.click('.fxbell'); await page.waitForTimeout(400);
+    await page.click('#fxal-tog'); await page.waitForTimeout(400);
+    const al0 = await run(() => ({ on: DP.FX.alertsOn(), txt: document.querySelector('#fxal-tog').textContent, f: document.activeElement.id }));
+    ok(al0.on && /on$/.test(al0.txt) && al0.f === 'fxal-tog', 'alerts: the switch in Notifications turns them on for this device (' + al0.txt + ')');
+    const al1 = await run(() => {
+      const FX = DP.FX, b = DP.E.teams.find((t) => t !== 'ROO'), mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR');
+      FX.send({ from: b, to: 'ROO', give: ['p:' + mn(b)[1].id], get: ['p:' + mn('ROO')[1].id] });
+      window.__hid = true; const n1 = FX.checkAlerts(), n2 = FX.checkAlerts();
+      window.__hid = false; FX.send({ from: b, to: 'ROO', give: ['p:' + mn(b)[2].id], get: ['p:' + mn('ROO')[2].id] }); const n3 = FX.checkAlerts();
+      return { n1, n2, n3, c: window.__nt.length, body: window.__nt[0] && window.__nt[0].o.body, title: window.__nt[0] && window.__nt[0].t };
+    });
+    ok(al1.n1 === 1 && al1.n2 === 0 && al1.c === 1 && /^Trade offer from /.test(al1.body) && !/[<&]/.test(al1.body) && /KK/.test(al1.title), 'alerts: a new offer pops up once while the page is in the background, as plain text (' + al1.body + ')');
+    ok(al1.n3 === 0 && al1.c === 1, 'alerts: nothing pops up while the page is in front (the bell shows it)');
+    await page.click('#fxal-tog'); await page.waitForTimeout(400);
+    ok(await run(() => !DP.FX.alertsOn() && /off$/.test(document.querySelector('#fxal-tog').textContent)), 'alerts: the same switch turns them off');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await run(() => { window.Notification = window.__origN; delete document.hidden; DP.U.store.del('fxalerts'); DP.FX.reset(); });
+  }
+  // ---- AI trade offers (sandbox): now and then an AI team knocks with an offer for one of your players
+  {
+    const kn = await run(() => {
+      const FX = DP.FX, U = DP.U, o = {};
+      o.timer = (U.store.get('fxaiknock', 0) - Date.now()) / 36e5;   // the first app page started the timer
+      FX.reset(); FX.st().set.deadline = false; FX.save();
+      const k = FX.aiKnock(true);
+      o.k = !!k && k.to === 'ROO' && k.from !== 'ROO' && k.knock === 1 && k.get.length === 1 && k.give.length >= 1 && !FX.tradeBlock(k) && /came to you about/.test(k.note);
+      o.again = FX.aiKnock(); o.next = (U.store.get('fxaiknock', 0) - Date.now()) / 36e5;
+      FX.aiKnock(true); o.third = FX.aiKnock(true);
+      FX.st().set.aiTrades = false; FX.st().trades = []; o.off = FX.aiKnock(true); FX.st().set.aiTrades = true;
+      FX.reset(); return o;
+    });
+    ok(kn.timer > 5.9 && kn.timer < 30.1, 'AI offers: a first visit only starts the timer (next knock in ' + kn.timer.toFixed(1) + ' h)');
+    ok(kn.k && kn.again === null && kn.next > 19.9 && kn.next < 48.1, 'AI offers: an AI team sends a valid offer for one of your players, then waits 20-48 h (' + kn.next.toFixed(1) + ' h)');
+    ok(kn.third === null && kn.off === null, 'AI offers: none while two are unanswered, none with the setting off');
+    await page.evaluate(() => { location.hash = '#/app-commish'; }); await page.waitForTimeout(900);
+    ok(!!(await page.$('#cm-aitr')), 'AI offers: the commissioner settings have the switch (sandbox)');
+  }
   // ---- fourth usability test (2026-12-12): a new manager, season end to new season, keyboard only
   {
     const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(900); };

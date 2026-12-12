@@ -331,6 +331,36 @@
     return out.sort(function (a, b) { return b.v - a.v; }).slice(0, 4);
   };
 
+  // AI managers knock: now and then (the "AI trade offers" setting; at most one every 20-48 hours, timed on this
+  // device) an AI team sends an unsolicited offer for one of your players it would use, built like "Ask for
+  // offers". Sandbox only: in a shared league people make their own offers. Returns the offer, or null.
+  var KNOCK = 'fxaiknock';
+  FX.aiKnock = function (force) {
+    var E = DP.E, s = FX.st(), me = FX.me();
+    if (!me || FX.shared() || s.set.aiTrades === false || FX.tradesClosed() || E.lockWeek() === null) return null;
+    var now = Date.now(), nx = 0; try { nx = +U.store.get(KNOCK, 0) || 0; } catch (e) { /* storage off */ }
+    var later = function (h0, h1) { try { U.store.set(KNOCK, now + (h0 + Math.random() * (h1 - h0)) * 36e5); } catch (e) { /* storage off */ } };
+    if (!force && !nx) { later(6, 30); return null; }   // a first visit starts the timer: no offer the moment you arrive
+    if (!force && now < nx) return null;
+    later(20, 48);
+    // two unanswered AI offers already waiting: the league waits for you
+    if (s.trades.filter(function (x) { return x.status === 'pending' && x.to === me && x.knock; }).length >= 2) return null;
+    var held = function (p) { return !!FX.tradeHeld({ id: null, give: ['p:' + p.id], get: [] }); };
+    var ps = FX.roster(me).filter(function (p) { return (p.DV || 0) > 0.5 && !held(p); }).sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); });
+    // players on your block first, then a shuffle of your top 20
+    var blk = ps.filter(function (p) { return s.block[p.id]; }), top = ps.filter(function (p) { return !s.block[p.id]; }).slice(0, 20);
+    for (var i = top.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = top[i]; top[i] = top[j]; top[j] = x; }
+    var tries = blk.concat(top).slice(0, 6);
+    for (var k = 0; k < tries.length; k++) {
+      var p = tries[k], offers = FX.offersFor(me, p);
+      if (!offers.length) continue;
+      var o = offers[Math.floor(Math.random() * Math.min(2, offers.length))];
+      var t = FX.send({ from: o.t, to: me, give: o.give, get: ['p:' + p.id], note: U.teamAbbr(o.t) + ' came to you about ' + p.n, knock: 1 });
+      return t;
+    }
+    return null;
+  };
+
   DP.pages['app-trades'] = {
     title: 'Trades · app prototype',
     render: function (el, hsh) {

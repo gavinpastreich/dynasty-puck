@@ -516,6 +516,13 @@
         tr.status = 'expired'; tr.reply = 'No answer within ' + oh + ' h'; out.push('an offer from ' + U.teamAbbr(tr.from) + ' expired');
       });
       if (out.length) FX.save();
+      // now and then an AI team makes you an offer (sandbox): told with its own toast, a moment after the page draws
+      var kn = FX.aiKnock ? FX.aiKnock() : null;
+      if (kn) {
+        out.knock = kn;
+        var kp = DP.E.byId[kn.get[0].slice(2)];
+        setTimeout(function () { FX.toast('📬 ' + U.teamName(kn.from) + ' sent you an offer for ' + (kp ? kp.n : 'one of your players'), 'View', function () { DP.go('app-trades', null, { tab: 'inbox' }); }); }, 500);
+      }
     } finally { FX._dueBusy = false; FX._quiet = q0; }
     return out;
   };
@@ -524,6 +531,7 @@
     if (!/^#\/app/.test(location.hash) || !DP.E || document.hidden) return;
     var did = []; try { did = FX.runDue(); } catch (e) { console.error(e); }
     if (did.length) { FX.toast('🕐 ' + did[0].charAt(0).toUpperCase() + did[0].slice(1) + (did.length > 1 ? ' (+' + (did.length - 1) + ' more)' : '')); FX.rerender(); }
+    else if (did.knock) FX.rerender();
   }, 60000);
 
   // the trade deadline (league settings), unless the commissioner switched it off in the sandbox

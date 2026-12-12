@@ -202,10 +202,50 @@
       (act.length ? '<h3 class="small">Needs you</h3><ul class="list-plain fxnotes">' + act.map(row).join('') + '</ul>' : '<p class="small muted">Nothing needs you right now.</p>') +
       (rest.length ? '<h3 class="small">Recent</h3><ul class="list-plain fxnotes">' + rest.map(row).join('') + '</ul>' : '') +
       '<details class="small" style="margin-top:10px"><summary>How a real version would notify you</summary><p>Push notifications on your phone and an email digest, each one switched on or off by you: trade offers and answers, waiver results, your lineup the night before the lock (empty slots, injured starters, players with no games), outbid alerts and “you\'re on the clock” in the auction and draft, MNR graduations, commissioner announcements.</p></details>');
-    ui.modal(h);
+    var can = 'Notification' in window;
+    if (me) h += '<div class="fxalrow small"><button class="btn sm" type="button" id="fxal-tog" aria-pressed="' + FX.alertsOn() + '"' + (can ? '' : ' disabled') + '>' + (FX.alertsOn() ? '🔔 Alerts on this device: on' : '🔕 Alerts on this device: off') + '</button> <span class="muted">' + (can ? 'While the app is open in another tab or window, trade offers, answers to your offers, outbids, your turn in the auction or draft and new polls pop up as notifications. Phone push for the real league today: <a href="#/alerts">HQ Alerts</a>.' : 'This browser can\'t show notifications (on an iPhone, add the site to the Home Screen first).') + '</span></div>';
+    var body = ui.modal(h);
+    var tg = U.qs('#fxal-tog', body);
+    if (tg) tg.addEventListener('click', function () { FX.alertsToggle(function (on) { tg.textContent = on ? '🔔 Alerts on this device: on' : '🔕 Alerts on this device: off'; tg.setAttribute('aria-pressed', on); tg.focus(); }); });
     s.seen = s.seen || {}; ns.forEach(function (n) { s.seen[n.k] = 1; }); FX.save();
     var b = U.qs('.fxbell b'); if (b) b.remove();
   };
+
+  // ------------------------------------------------------------------ browser alerts (this device)
+  // Switched on per device. While the app is open in a background tab, what needs you (and answers to your offers)
+  // pops up as a system notification; a real version would also send push notifications from its server. Checked
+  // every 15 s and right after a shared league's update arrives. What was already there when alerts started, or
+  // came while the page was in front, doesn't pop up.
+  var ALK = 'fxalerts', alerted = null;
+  FX.alertsOn = function () { try { return !!U.store.get(ALK, false) && 'Notification' in window && Notification.permission === 'granted'; } catch (e) { return false; } };
+  FX.alertsToggle = function (cb) {
+    var fin = function (on) { if (cb) cb(on); };
+    if (!('Notification' in window)) { U.toast('This browser can\'t show notifications'); fin(false); return; }
+    if (FX.alertsOn()) { try { U.store.set(ALK, 0); } catch (e) { /* storage off */ } U.toast('Alerts off on this device'); fin(false); return; }
+    var done = false, got = function (r) {
+      if (done) return; done = true;
+      if (r === 'granted') { try { U.store.set(ALK, 1); } catch (e) { /* storage off */ } alerted = null; FX.checkAlerts(); U.toast('Alerts on: they pop up while the app is open in another tab'); fin(true); }
+      else { U.toast(r === 'denied' ? 'Notifications are blocked for this site: allow them in the browser\'s site settings' : 'Alerts stay off'); fin(false); }
+    };
+    try { var pr = Notification.requestPermission(got); if (pr && pr.then) pr.then(got); } catch (e) { got('default'); }
+  };
+  var plain = function (html) { try { return new DOMParser().parseFromString('<p>' + html + '</p>', 'text/html').body.textContent; } catch (e) { return String(html).replace(/<[^>]+>/g, ''); } };
+  FX.checkAlerts = function () {
+    var me = FX.me(); if (!me || !FX.alertsOn()) return 0;
+    var ns = FX.notes(me).filter(function (n) { return n.now || /^(to|tr):/.test(n.k); }), seen = FX.st().seen || {};
+    if (!alerted || alerted._me !== me) { alerted = { _me: me }; ns.forEach(function (n) { alerted[n.k] = 1; }); return 0; }
+    var fresh = ns.filter(function (n) { return !alerted[n.k] && !seen[n.k]; });
+    fresh.forEach(function (n) { alerted[n.k] = 1; });
+    if (!fresh.length || !document.hidden) return 0;
+    fresh.slice(0, 3).forEach(function (n) {
+      try {
+        var nt = new Notification('Dynasty Puck · ' + U.teamAbbr(me), { body: plain(n.t), tag: n.k });
+        nt.onclick = function () { try { window.focus(); } catch (e) { /* ok */ } location.hash = n.href || '#/app'; if (nt.close) nt.close(); };
+      } catch (e) { /* the browser refused (e.g. a phone that only allows them from an installed app) */ }
+    });
+    return fresh.length;
+  };
+  setInterval(function () { try { FX.checkAlerts(); } catch (e) { /* never break the page */ } }, 15000);
 
   // ------------------------------------------------------------------ the phone tab bar
   FX.tabbar = function () {
