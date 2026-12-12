@@ -117,10 +117,12 @@ E.teams.forEach((t) => {
     if (g.week !== null) ok(g.week >= lw - 1 && g.date && E.dayIndex(g.date.toISOString().slice(0, 10)) >= d0, `${p.n}: projected graduation is not in the past (week ${g.week + 1})`);
     ok(g.prob >= 0 && g.prob <= 1, `${p.n}: graduation probability is a probability`);
   });
-  // the contract model graduates a player this season only if the games still to come get him there
+  // the contract model graduates a player this season only if the games still to come get him there, and the graduation
+  // tracker finds a week exactly then too
   E.P.filter((p) => p.gm && p.ct === 'MNR' && p.gradThr - (p.cgp || 0) > 0).forEach((p) => {
-    const need = p.gradThr - (p.cgp || 0), rem = E.remGP(p);
+    const need = p.gradThr - (p.cgp || 0), rem = E.remGP(p), g = E.graduation(p);
     ok((p.grad === 0) === (rem >= need), `${p.n}: graduates this season exactly when remaining games (${rem.toFixed(1)}) cover the ${need} needed`);
+    if (p.pre && Math.abs(rem - need) > 1e-6) ok((g.week !== null) === (rem >= need), `${p.n}: graduation tracker agrees (${rem.toFixed(1)} games left, ${need} needed, week ${g.week})`);
   });
   // games left are counted from the data build's night, so they fit inside the season projection (games so far + his
   // availability x his team's games left) only on that night: check it there, within the projection's 0.1 rounding and

@@ -1093,17 +1093,21 @@
     if (need <= 0) { res.status = 'graduated'; res.prob = 1; return res; }
     if (!p.r || !p.nt26 || p.projGP <= 0) { res.status = 'not projected'; return res; }
     var d0 = E.dataDay(), games = (DP.nhl.sched[p.nt26] || []).filter(function (g) { return g[0] >= d0; });
+    // in season the data build's games left (E.remGP): the games his injury listing still costs come first (p.mis),
+    // then his long-run share of each game; before the season, p.avail with the weekly injury rule
+    var rem = E.remGP(p), inSeason = !!p.pre, mis = inSeason ? Math.min(games.length, p.mis || 0) : 0;
+    var share = inSeason ? (games.length - mis > 0.5 ? Math.min(1, rem / (games.length - mis)) : 0) : p.avail;
     var cum = 0, skipped = {};
     for (var i = 0; i < games.length; i++) {
       var wi = E.dayWeek[games[i][0]];
       if (wi === undefined) wi = games[i][0] < 0 ? 0 : E.NW - 1;
-      if (E.injuredOut(p, wi)) { skipped[wi] = 1; continue; }   // injured / holding out: no games that week
-      cum += p.avail;
+      if (inSeason ? i < mis - 0.5 : E.injuredOut(p, wi)) { skipped[wi] = 1; continue; }   // injured / holding out
+      cum += inSeason && i < mis ? share * (i + 1 - mis) : share;   // a part-game of absence: the rest of that game
       if (cum >= need - 1e-9) { res.week = wi; res.date = E.dateOfDay(games[i][0]); break; }   // expected-value approximation
     }
     res.delayed = Object.keys(skipped).length;
     // P(games still to come >= need): expected remaining GP ~ Normal(mean, sd = 30% + 4 games scaled to the season left)
-    var rem = p.avail * games.length, sd = 0.3 * rem + 4 * Math.sqrt(games.length / E.GP_SEASON);
+    var sd = 0.3 * rem + 4 * Math.sqrt(games.length / E.GP_SEASON);
     res.prob = sd > 0 ? 1 - E.Phi((need - 0.5 - rem) / sd) : 0;
     res.status = res.week !== null ? 'projected' : 'stays MNR';
     return res;
