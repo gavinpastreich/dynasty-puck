@@ -5245,6 +5245,20 @@
     {"d": "2026-12-12", "t": "LAK", "n": "Quinton Byfield", "k": "line", "from": "F2", "to": "", "up": false},
     {"d": "2026-12-12", "t": "LAK", "n": "Quinton Byfield", "k": "pp", "from": "PP1", "to": "", "up": false},
     {"d": "2026-12-12", "t": "LAK", "n": "Samuel Helenius", "k": "line", "from": "", "to": "F4", "up": true},
-    {"d": "2026-12-12", "t": "LAK", "n": "Trevor Moore", "k": "pp", "from": "", "to": "PP2", "up": true}
+    {"d": "2026-12-12", "t": "LAK", "n": "Trevor Moore", "k": "pp", "from": "", "to": "PP2", "up": true},
+    {"d": "2026-12-12", "t": "PIT", "n": "Arturs Silovs", "k": "g", "from": "G2", "to": "G1", "up": true},
+    {"d": "2026-12-12", "t": "PIT", "n": "Atley Calvert", "k": "line", "from": "F4", "to": "", "up": false},
+    {"d": "2026-12-12", "t": "PIT", "n": "Declan Carlile", "k": "line", "from": "D2", "to": "D3", "up": false},
+    {"d": "2026-12-12", "t": "PIT", "n": "Hendrix Lapierre", "k": "line", "from": "", "to": "F3", "up": true},
+    {"d": "2026-12-12", "t": "PIT", "n": "Hendrix Lapierre", "k": "pp", "from": "", "to": "PP2", "up": true},
+    {"d": "2026-12-12", "t": "PIT", "n": "Kaedan Korczak", "k": "line", "from": "D3", "to": "D2", "up": true},
+    {"d": "2026-12-12", "t": "PIT", "n": "Kris Letang", "k": "line", "from": "D2", "to": "D3", "up": false},
+    {"d": "2026-12-12", "t": "PIT", "n": "Nicholas Robertson", "k": "line", "from": "F2", "to": "F4", "up": false},
+    {"d": "2026-12-12", "t": "PIT", "n": "Rutger McGroarty", "k": "pp", "from": "PP2", "to": "", "up": false},
+    {"d": "2026-12-12", "t": "PIT", "n": "Samuel Girard", "k": "line", "from": "D3", "to": "D2", "up": true},
+    {"d": "2026-12-12", "t": "PIT", "n": "Sergei Murashov", "k": "g", "from": "G1", "to": "G2", "up": false},
+    {"d": "2026-12-12", "t": "PIT", "n": "Spencer Stastney", "k": "line", "from": "", "to": "D1", "up": true},
+    {"d": "2026-12-12", "t": "PIT", "n": "Tommy Novak", "k": "line", "from": "F3", "to": "F2", "up": true},
+    {"d": "2026-12-12", "t": "PIT", "n": "Trevor van Riemsdyk", "k": "line", "from": "D1", "to": "", "up": false}
   ]
 }

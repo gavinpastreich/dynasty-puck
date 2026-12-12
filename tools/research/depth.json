@@ -202,7 +202,7 @@
     "Louis Crevier"
    ],
    "goalies": [
-    "Colten Ellis",
+    "Alex Lyon",
     "Ukko-Pekka Luukkonen"
    ]
   },
@@ -474,8 +474,8 @@
     "Brent Burns"
    ],
    "goalies": [
-    "Scott Wedgewood",
-    "Ilya Nabokov"
+    "Ilya Nabokov",
+    "Scott Wedgewood"
    ]
   },
   "CBJ": {
@@ -542,8 +542,8 @@
     "Erik Gudbranson"
    ],
    "goalies": [
-    "Jet Greaves",
-    "Cam Talbot"
+    "Cam Talbot",
+    "Jet Greaves"
    ]
   },
   "DAL": {
@@ -880,8 +880,8 @@
     "Cody Ceci"
    ],
    "goalies": [
-    "Darcy Kuemper",
-    "Anton Forsberg"
+    "Anton Forsberg",
+    "Darcy Kuemper"
    ]
   },
   "MIN": {
@@ -1430,8 +1430,8 @@
   },
   "PIT": {
    "team": "Pittsburgh Penguins",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-12",
+   "source": "@king_jemison",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "pp1": [
     "Bryan Rust",
@@ -1441,8 +1441,8 @@
     "Evgeni Malkin"
    ],
    "pp2": [
-    "Rutger McGroarty",
     "Ben Kindel",
+    "Hendrix Lapierre",
     "Ville Koivunen",
     "Kris Letang",
     "Tommy Novak"
@@ -1456,7 +1456,7 @@
    "pk2": [
     "Rickard Rakell",
     "Bryan Rust",
-    "Trevor van Riemsdyk",
+    "Declan Carlile",
     "Kris Letang"
    ],
    "f1": [
@@ -1465,35 +1465,35 @@
     "Bryan Rust"
    ],
    "f2": [
-    "Nicholas Robertson",
+    "Tommy Novak",
     "Ben Kindel",
     "Evgeni Malkin"
    ],
    "f3": [
     "Rutger McGroarty",
-    "Tommy Novak",
+    "Hendrix Lapierre",
     "Ville Koivunen"
    ],
    "f4": [
     "Connor Dewar",
     "Blake Lizotte",
-    "Atley Calvert"
+    "Nicholas Robertson"
    ],
    "d1": [
-    "Trevor van Riemsdyk",
+    "Spencer Stastney",
     "Erik Karlsson"
    ],
    "d2": [
-    "Declan Carlile",
-    "Kris Letang"
-   ],
-   "d3": [
     "Samuel Girard",
     "Kaedan Korczak"
    ],
+   "d3": [
+    "Declan Carlile",
+    "Kris Letang"
+   ],
    "goalies": [
-    "Sergei Murashov",
-    "Arturs Silovs"
+    "Arturs Silovs",
+    "Sergei Murashov"
    ]
   },
   "SJS": {
@@ -1628,7 +1628,7 @@
     "Adam Larsson"
    ],
    "goalies": [
-    "Nikke Kokko",
+    "Philipp Grubauer",
     "Joey Daccord"
    ]
   },
@@ -1899,8 +1899,8 @@
     "Andrew Peeke"
    ],
    "goalies": [
-    "Sebastian Cossa",
-    "Karel Vejmelka"
+    "Karel Vejmelka",
+    "Sebastian Cossa"
    ]
   },
   "VAN": {
@@ -1967,8 +1967,8 @@
     "Luke Schenn"
    ],
    "goalies": [
-    "Leevi Merilainen",
-    "Kevin Lankinen"
+    "Kevin Lankinen",
+    "Leevi Merilainen"
    ]
   },
   "VGK": {
@@ -2035,8 +2035,8 @@
     "Noah Hanifin"
    ],
    "goalies": [
-    "Carter Hart",
-    "Adin Hill"
+    "Adin Hill",
+    "Carter Hart"
    ]
   },
   "WSH": {

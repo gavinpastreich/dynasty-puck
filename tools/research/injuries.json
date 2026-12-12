@@ -267,6 +267,18 @@
    "holdout": false
   },
   {
+   "name": "Scott Wedgewood",
+   "team": "COL",
+   "status": "Game-time decision",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Wedgewood (lower-body) is not likely to be an option on Saturday vs. Washington.",
+   "date": "2026-12-10",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Kyle Capobianco",
    "team": "DAL",
    "status": "IR",
@@ -849,7 +861,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -898,18 +910,6 @@
    "ret": "Week-to-week",
    "detail": "Samoskevich is out week-to-week with an upper-body injury.",
    "date": "2026-12-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Philipp Grubauer",
-   "team": "SEA",
-   "status": "IR",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Grubauer (upper-body) has been placed on IR.",
-   "date": "2026-11-28",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "holdout": false
