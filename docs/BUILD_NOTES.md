@@ -980,6 +980,18 @@ The browser can't read the NHL API itself (no CORS header), hence the nightly fi
 `python tools/test/check_gamelog.py` (each player's games add up to his season line from the NHL's season report,
 97%+ exactly; teams that played after the last stored day are left out).
 
+Streaks (same night, same script): `streaks()` writes `data/streaks.js` (about 30 KB, loaded on demand) from the same
+rows. Skaters: current point streak (a point in each game up to his latest one; games he misses don't end it, as the
+NHL counts streaks) with the goals and assists in it, goal streak, games since his last goal and last point, longest
+point streak this season. Goalies, Hockey-Reference's definitions (sports-reference.com blog, Dec 2014): a quality
+start is a start with a save % at or above the season's league save %, or .885+ on 20 shots or fewer; a really bad
+start is under .850. League save % comes from the logs' own goals and shots against (.891 on Dec 10: low, but the NHL's
+season report gives the same, 3,039 goals on 27,844 shots); the league quality-start rate was 54%. Shown on player
+pages (a line over the game log, QS / RBS per start) and on Hot & Cold (point streaks, free agents on a roll, goal
+droughts among one-goal-in-four scorers, your roster; for goalies a quality-start table). Players whose team has
+played for 7+ days without them are left off the lists. `check_gamelog.py` recounts every streak and quality start
+from the published logs.
+
 ## Takeaways: the NHL tracking change (2026-12-12)
 Weekly Tk projections ran high every week (actual / model 0.74-0.92, 0.81 overall, in the weeks 1-10 re-score).
 The cause is the NHL's 2024-25 change in how takeaways are tracked: league takeaways per skater-game were 0.389 /
