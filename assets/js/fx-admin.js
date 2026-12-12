@@ -23,7 +23,8 @@
         var lb = function (ks) { return ks.map(function (k) { return esc(FX.assetLabel(k)); }).join(', '); };
         var who = t.legs ? FX.parties(t).map(function (x) { return U.teamBadge(x, 'sm') + ' <b>' + esc(U.teamAbbr(x)) + '</b> gets ' + FX.legs(t).filter(function (l) { return l.t === x; }).map(function (l) { return esc(FX.assetLabel(l.k)) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span>'; }).join(', '); }).join('<br>')
           : U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get);
-        return '<li><span class="small">' + who + FX.tradeLine(t) + '</span><span class="grow"></span><span class="fxrv-act">' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</span></li>';
+        var end = t.reviewUntil && set.autoRun !== false ? '<div class="small faint">' + (set.tradeReview === 'vote' ? 'The vote closes' : 'Goes through on its own') + ' in ' + FX.until(new Date(t.reviewUntil)) + (set.tradeReview === 'vote' ? '' : ' unless you veto it') + '.</div>' : '';
+        return '<li><span class="small">' + who + FX.tradeLine(t) + end + '</span><span class="grow"></span><span class="fxrv-act">' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</span></li>';
       }).join('') + '</ul>' : '<p class="small muted">Nothing to review.</p>') + '</div>';
       h += '<div class="card"><h2>Waivers</h2><p class="small">' + s.claims.length + ' claim' + (s.claims.length === 1 ? '' : 's') + ' pending. Priority: ' + FX.priority().map(function (t) { return esc(U.teamAbbr(t)); }).join(' › ') + ' (' + (set.waivers === 'rolling' ? 'rolling: a winning claim sends the team to the back' : 'reverse standings, reset weekly') + ').</p><button class="btn" type="button" id="cm-wv">Process waivers now</button></div></div>';
       // settings
@@ -38,6 +39,8 @@
         f('cm-wvh', 'Waiver period (hours)', num('cm-wvh', set.waiverHours, 1, 0, 96)) +
         f('cm-tr', 'Trade review', selc('cm-tr', set.tradeReview, [['commish', 'Commissioner approves'], ['vote', 'League vote (veto by majority)'], ['none', 'None: trades go through at once']])) +
         f('cm-trh', 'Review period (hours)', num('cm-trh', set.reviewHours, 1, 0, 72)) +
+        f('cm-offh', 'Offers expire after (hours)', num('cm-offh', set.offerHours, 1, 0, 336), '0 = offers stay open until answered') +
+        f('cm-auto', 'League clock', selc('cm-auto', set.autoRun === false ? 'off' : 'on', [['on', 'On: waivers, reviews and expiries settle on their own'], ['off', 'Off: the commissioner runs them']])) +
         f('cm-dl', 'Trade deadline', selc('cm-dl', set.deadline === false ? 'off' : 'on', [['on', 'Enforced'], ['off', 'Off (sandbox only)']]), E.deadlineText() ? 'League setting: ' + esc(E.deadlineText()) : 'No deadline in the league settings') +
         f('cm-dld', 'Deadline date', '<input id="cm-dld" type="date" value="' + esc(dlDay(set.deadlineAt || R.tradeDeadline)) + '">', set.deadlineAt ? 'Sandbox date (league: ' + esc(dlDay(R.tradeDeadline) || 'none') + ')' : 'Same time of day as the league\'s (ET)') +
         f('cm-fa', 'FA contract salary ($M)', num('cm-fa', set.faSalary, 0.1, 0.5, 5), 'League minimum: ' + U.m(R.minSalary, 1)) +
@@ -87,12 +90,12 @@
       });
       on('#cm-wv', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through', null, null, 6000); FX.rerender(); });
       // settings changes: each one listed, a reason asked, logged for the league and undoable from the commissioner log
-      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
+      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', offerHours: 'offer expiry (hours)', autoRun: 'league clock', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
       var flat = function (o) { var f = {}; Object.keys(LBL).forEach(function (k) { f[k] = k === 'lineup.BN' ? (o.lineup || {}).BN : o[k]; }); return f; };
       var applySet = function (next, what) {
         var a = flat(s.set), b = flat(next), ch = Object.keys(LBL).filter(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); });
         if (!ch.length) { FX.toast('No settings changed'); return; }
-        var word = function (k, v) { return k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s (' + String(DP.E.RULES.tradeDeadline || '').slice(0, 10) + ')') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
+        var word = function (k, v) { return k === 'autoRun' ? (v === false ? 'Off' : 'On') : k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s (' + String(DP.E.RULES.tradeDeadline || '').slice(0, 10) + ')') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
         var list = ch.map(function (k) { return LBL[k] + ': ' + word(k, a[k]) + ' → ' + word(k, b[k]); }).join('; ');
         FX.askReason(what, '<p class="small">' + esc(list) + '</p><p class="small muted">Posted for the league with your reason; you can undo it from the commissioner log.</p>', 'Save', function (why) {
           var before = JSON.parse(JSON.stringify(s.set));
@@ -104,7 +107,7 @@
       };
       on('#cm-save', function () {
         var v = function (id) { return U.qs('#' + id, el).value; }, n = JSON.parse(JSON.stringify(set));
-        n.rosterMax = +v('cm-ros'); n.lineup.BN = +v('cm-bn'); n.waivers = v('cm-wvt'); n.waiverHours = +v('cm-wvh'); n.tradeReview = v('cm-tr'); n.reviewHours = +v('cm-trh');
+        n.rosterMax = +v('cm-ros'); n.lineup.BN = +v('cm-bn'); n.waivers = v('cm-wvt'); n.waiverHours = +v('cm-wvh'); n.tradeReview = v('cm-tr'); n.reviewHours = +v('cm-trh'); n.offerHours = Math.max(0, +v('cm-offh') || 0); n.autoRun = v('cm-auto') !== 'off';
         n.faSalary = +v('cm-fa'); n.lots = Math.max(1, +v('cm-lots')); n.clock = Math.max(5, +v('cm-clock')); n.bidStep = Math.max(0.05, +v('cm-step')); n.aiPace = +v('cm-pace'); n.pickClock = Math.max(5, +v('cm-pick')); n.deadline = v('cm-dl') !== 'off';
         var dd = v('cm-dld'); n.deadlineAt = dd && dd !== dlDay(R.tradeDeadline) ? dd + (R.tradeDeadline ? String(R.tradeDeadline).slice(10) : 'T23:59:00-05:00') : '';
         if (!n.deadlineAt) delete n.deadlineAt;
@@ -199,7 +202,7 @@
           'Lineups lock once a week, at the first puck drop of the fantasy week (Monday). Whoever is in a starting slot then counts for the whole week; nobody can be swapped in or out until next week.',
           'Active roster and bench: at most ' + set.rosterMax + ' players.' + app + ' Injured reserve and Minors slots are on top of that.',
           'MNR (minor-league contract) players can be started like anyone else.',
-          'Free agents sign for ' + U.m(set.faSalary, 1) + ' (the league minimum).' + app + ' Waivers: ' + (set.waivers === 'reverse' ? 'reverse standings' : 'rolling priority') + ', ' + set.waiverHours + ' hours.' + app,
+          'Free agents sign for ' + U.m(set.faSalary, 1) + ' (the league minimum).' + app + ' Waivers: ' + (set.waivers === 'reverse' ? 'reverse standings' : 'rolling priority') + ', ' + set.waiverHours + ' hours' + (set.autoRun === false ? ', settled when the commissioner runs waivers.' : ': claims on a player settle on their own when his waiver period ends, by waiver order.') + app,
           'A dropped player goes on waivers for ' + set.waiverHours + ' hours (or until the next waiver run): other teams can claim him, nobody can sign him outright, and the team that dropped him can\'t take him back.' + app,
           'Minors slots are for players under the MNR games line (' + R.gradSkater + ' career NHL games for skaters, ' + R.gradGoalie + ' for goalies), so a veteran can\'t be parked there to get his salary off this season\'s cap. The commissioner can make an exception.' + app,
           'Adding a player while dropping one: the dropped player\'s salary comes off and his dead cap goes on, and the new contract has to fit in what is left.'
@@ -243,7 +246,8 @@
         ['trades', '🔁 Trades', [
           'Trades can include players, draft picks and cap space, between two or more teams (up to three in this app' + app + '; every team in the deal must say yes). After the trade every team must be under the current season\'s cap, or at least no further over it than it was before (a team already over can still make a trade that brings it closer).',
           'No team can end a trade over the active-roster limit (' + set.rosterMax + '), or further over it than it already was. Players coming in go to the bench (prospects on MNR deals to the minors, players listed on injured reserve to IR).' + app,
-          'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'vote' || set.tradeReview === 'league' ? 'the league votes (a majority vetoes)' : 'none, trades go through at once') + (set.tradeReview === 'none' ? '.' : ' within ' + set.reviewHours + ' hours. Either team can back out until then.') + app,
+          'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'vote' || set.tradeReview === 'league' ? 'the league votes (a majority vetoes)' : 'none, trades go through at once') + (set.tradeReview === 'none' ? '.' : ' within ' + set.reviewHours + ' hours. Either team can back out until then. ' + (set.autoRun === false ? 'The commissioner closes each review.' : set.tradeReview === 'vote' ? 'When the window ends the vote decides: the trade goes through unless a majority vetoed it.' : 'When the window ends without a veto, the trade goes through on its own.')) + app,
+          'An offer nobody answers ' + (+set.offerHours > 0 ? 'expires after ' + set.offerHours + ' hours.' : 'stays open until it is answered or withdrawn.') + ' A manager can add a message to an offer and say what they are looking for on the trading block.' + app,
           'Once a trade is accepted, its players and picks are spoken for: other open offers that include them close, and they can\'t go in another trade until this one is approved or vetoed.' + app,
           'No trades from the deadline (' + dlT + ') to the end of the season.'
         ]],

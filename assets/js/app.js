@@ -232,6 +232,8 @@
     var old = U.qs('#main'), main = old.cloneNode(false);
     old.parentNode.replaceChild(main, old);
     ui.tipHide();
+    // the fantasy app's league clock: waivers, review windows and offers whose time has come settle before the page shows
+    if (/^app(-|$)/.test(route) && DP.FX && DP.FX.runDue) { try { DP.FX.runDue(); } catch (e) { console.error(e); } }
     try {
       document.title = (page.title ? page.title + ' · ' : '') + 'Dynasty Puck HQ'; // before render: a page may set its own
       page.render(main, h);

@@ -19,7 +19,7 @@
     var R = DP.E.RULES, L = R.lineup || { F: 12, D: 6, G: 2, bench: 3 };
     return {
       lineup: { F: L.F, D: L.D, G: L.G, BN: L.bench }, rosterMax: ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23,
-      waivers: 'rolling', waiverHours: 48, tradeReview: 'commish', reviewHours: 24, faSalary: R.minSalary || 1,
+      waivers: 'rolling', waiverHours: 48, tradeReview: 'commish', reviewHours: 24, faSalary: R.minSalary || 1, offerHours: 72, autoRun: true,
       lots: 3, clock: 20, bidStep: 0.1, nomSeconds: 20, aiPace: 1,
       draftRounds: DP.league.rounds || 3, pickClock: 25,
       aiTrades: true, deadline: true
@@ -38,7 +38,7 @@
     return s;
   }
   function seed() {
-    var E = DP.E, set = FX.defaults(), s = { v: 1, at: now(), built: DP.meta.built, slot: {}, own: {}, k: {}, dead: {}, capX: {}, log: [], board: [], claims: [], trades: [], block: {}, watch: {}, set: set, off: { dec: {} }, au: null, dr: null, n: 0, msgN: 0 };
+    var E = DP.E, set = FX.defaults(), s = { v: 1, at: now(), built: DP.meta.built, slot: {}, own: {}, k: {}, dead: {}, capX: {}, bnote: {}, log: [], board: [], claims: [], trades: [], block: {}, watch: {}, set: set, off: { dec: {} }, au: null, dr: null, n: 0, msgN: 0 };
     E.teams.forEach(function (t) {
       var cnt = {};
       E.rosters[t].slice().sort(function (a, b) { return (a.fd ? 1 : 0) - (b.fd ? 1 : 0); }).forEach(function (p) { var sl = initSlot(p, cnt, set.lineup); s.slot[p.id] = sl; cnt[sl] = (cnt[sl] || 0) + 1; });
@@ -352,7 +352,7 @@
   // when a player dropped in this sandbox clears waivers ('' for Fantrax's list, which has no end time in its feed)
   FX.waiverText = function (p) {
     var w = (FX.st().wv || {})[p.id], t = w ? Date.parse(w.until) : NaN;
-    return t > Date.now() ? 'clears in ' + FX.until(new Date(t)) + ' or at the next waiver run; dropped by ' + U.teamName(w.from) : '';
+    return t > Date.now() ? 'clears in ' + FX.until(new Date(t)) + (FX.st().set.autoRun === false ? ' or at the next waiver run' : ' (claims settle then, by waiver order)') + '; dropped by ' + U.teamName(w.from) : '';
   };
   // on waivers: Fantrax's list (p.wv), or dropped in this sandbox and still inside the waiver period
   FX.onWaivers = function (p) {
@@ -437,12 +437,25 @@
     if (s.set.waivers !== 'reverse' && w && w.length === st.length && st.every(function (t) { return w.indexOf(t) >= 0; })) return w.slice();
     return st;
   };
-  FX.processClaims = function () {
-    var s = FX.st(), pr = FX.priority().slice(), out = [], byP = {};
-    // the run ends this waiver period: unclaimed players become free agents. Cleared first, so a player dropped to make
+  // onlyDue (the league clock): only players whose own waiver period has ended; the commissioner's "process now" run
+  // ends every waiver period at once
+  // is this player's waiver period over? Dropped in the app: his own period; on Fantrax's waiver list when the app
+  // started (no period of his own): one waiver period after the first claim on him
+  FX.wvDue = function (id, t0) {
+    var s = FX.st(), w = (s.wv || {})[id]; t0 = t0 || Date.now();
+    if (w) return Date.parse(w.until) <= t0;
+    var first = Infinity; s.claims.forEach(function (c) { if (c.add === id) first = Math.min(first, Date.parse(c.d) || Infinity); });
+    return first < Infinity && t0 - first >= (+s.set.waiverHours || 0) * 3600e3;
+  };
+  FX.processClaims = function (onlyDue) {
+    var s = FX.st(), pr = FX.priority().slice(), out = [], byP = {}, t0 = Date.now(), wv0 = s.wv || {}, dd = {};
+    Object.keys(wv0).concat(s.claims.map(function (c) { return c.add; })).forEach(function (id) { if (!(id in dd)) dd[id] = FX.wvDue(id, t0); });
+    var due = function (id) { return !onlyDue || dd[id]; };
+    // the run ends the waiver period: unclaimed players become free agents. Cleared first, so a player dropped to make
     // room for a winning claim starts his own waiver period now
-    s.wv = {};
-    s.claims.forEach(function (c) { (byP[c.add] = byP[c.add] || []).push(c); });
+    var keep = {}; if (onlyDue) Object.keys(wv0).forEach(function (id) { if (!due(id)) keep[id] = wv0[id]; });
+    s.wv = keep;
+    s.claims.forEach(function (c) { if (due(c.add)) (byP[c.add] = byP[c.add] || []).push(c); });
     Object.keys(byP).forEach(function (id) {
       var p = DP.E.byId[id], cl = byP[id].sort(function (a, b) { return pr.indexOf(a.team) - pr.indexOf(b.team); }), won = null;
       for (var i = 0; i < cl.length; i++) {
@@ -458,12 +471,60 @@
       // the teams whose claims didn't win hear about it (their notifications only)
       cl.forEach(function (c) { if (c.team !== won) FX.log('claimlost', c.team, 'Your waiver claim on ' + p.n + (won ? ' lost: ' + U.teamName(won) + ' was ahead in the waiver order' : ' failed: it no longer fit your roster or cap'), { priv: 1 }); });
     });
-    s.claims = [];
+    s.claims = s.claims.filter(function (c) { return !byP[c.add]; });
     if (s.set.waivers !== 'reverse') s.wprio = pr;
     if (out.length) FX.post('', 'Waivers processed: ' + out.join('; ') + '.', 1);
     FX.save();
     return out;
   };
+
+  // ------------------------------------------------------------------ the league clock
+  // what happens on its own when its time comes: a waiver period that ended settles that player's claims by waiver
+  // order, a review window that ended lets the trade through (no veto from the commissioner) or applies the league
+  // vote, and an offer nobody answered expires. In a real version the league server would run this; here whichever
+  // app is open runs it (on every app page and once a minute), and in a shared league a second app trying the same
+  // thing finds it done. Returns what it did.
+  FX.runDue = function () {
+    var s = FX.st(), set = s.set, out = [];
+    if (set.autoRun === false || FX._dueBusy || !FX.execTrade) return out;
+    if (FX.shared() && !(FX.net && FX.net.team)) return out;
+    FX._dueBusy = true; var q0 = FX._quiet; FX._quiet = true;
+    try {
+      var t0 = Date.now(), wv = s.wv || {};
+      if (Object.keys(wv).concat(s.claims.map(function (c) { return c.add; })).some(function (id) { return FX.wvDue(id, t0); })) {
+        var nC = s.claims.length, r = FX.processClaims(true);
+        if (r.length || s.claims.length !== nC) out.push('waivers: ' + (r.join('; ') || 'no claim went through'));
+        else out.push('waivers cleared');
+      }
+      s.trades.filter(function (tr) { return tr.status === 'review' && tr.reviewUntil && Date.parse(tr.reviewUntil) <= t0; }).forEach(function (tr) {
+        var nm = FX.parties(tr).map(U.teamAbbr).join('–');
+        if (set.tradeReview === 'vote') {
+          var v = FX.tradeVotes(tr);
+          if (!v.pass) {
+            tr.status = 'vetoed'; tr.vetoWhy = 'league vote, ' + v.veto.length + ' of ' + v.voters.length + ' to veto';
+            FX.log('trade', FX.parties(tr).slice(), 'The league vetoed the ' + nm + ' trade (' + FX.tradeSummary(tr) + '). Reason: ' + tr.vetoWhy, {});
+            FX.post('', '🗳️ The league vetoed a trade between ' + FX.partyNames(tr) + ' (' + tr.vetoWhy + ').', 1);
+            out.push('the ' + nm + ' trade was vetoed by the league vote'); return;
+          }
+        }
+        tr.auto = 1;   // went through when its review window ended
+        var er = FX.execTrade(tr);
+        out.push(er ? 'the ' + nm + ' trade could not go through: ' + er : 'the ' + nm + ' trade went through at the end of its review');
+      });
+      var oh = +set.offerHours || 0;
+      if (oh > 0) s.trades.filter(function (tr) { return tr.status === 'pending' && t0 - Date.parse(tr.d) > oh * 3600e3; }).forEach(function (tr) {
+        tr.status = 'expired'; tr.reply = 'No answer within ' + oh + ' h'; out.push('an offer from ' + U.teamAbbr(tr.from) + ' expired');
+      });
+      if (out.length) FX.save();
+    } finally { FX._dueBusy = false; FX._quiet = q0; }
+    return out;
+  };
+  // once a minute while an app page is open (a review window or waiver period can end while someone is looking)
+  setInterval(function () {
+    if (!/^#\/app/.test(location.hash) || !DP.E || document.hidden) return;
+    var did = []; try { did = FX.runDue(); } catch (e) { console.error(e); }
+    if (did.length) { FX.toast('🕐 ' + did[0].charAt(0).toUpperCase() + did[0].slice(1) + (did.length > 1 ? ' (+' + (did.length - 1) + ' more)' : '')); FX.rerender(); }
+  }, 60000);
 
   // the trade deadline (league settings), unless the commissioner switched it off in the sandbox
   // the deadline in force: the commissioner's sandbox date (set.deadlineAt) or the league's

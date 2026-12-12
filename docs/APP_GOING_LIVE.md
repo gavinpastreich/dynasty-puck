@@ -20,7 +20,7 @@ league between 14 managers today, what is still prototype, and what moving the l
   (contracts), `dead` (dead cap), `log` (transactions, newest first), `board` (message board), `claims` (waiver claims),
   `trades`, `block` (trading block), `set` (league settings), `off` (offseason decisions), `au` (auction room), `dr`
   (draft room), `season`, `pk` (pick owners), `wprio` (waiver priority), `capX` (cap space traded in the app this
-  season, by team). A two-team trade is `{from, to, give, get}`; a three-team one adds `teams`, `legs` (one
+  season, by team), `bnote` (each team's "looking for" note on the trading block). A two-team trade is `{from, to, give, get}`; a three-team one adds `teams`, `legs` (one
   `{f, t, k}` per player, pick or cap amount) and `acc` (each other team's yes). Four keys stay on each device and are never
   shared: `n` (a save counter), `watch`, `seen`, `msgN`.
 * **Changes, not copies.** Every save in the app is turned into a short list of operations (`assets/js/fx-sync.js`):
@@ -87,9 +87,10 @@ site, so `http://localhost:8800/#/app-net` is the app.
    once, bid within its budget.
 4. **Secret max bids.** Each team's auction max bids (`au.mxT`) are in the shared league, so a manager who opens the
    browser's developer tools could read them. In production the server keeps them and runs the proxy bidding itself.
-5. **Clocks that run with nobody online.** Auction lots, nominations, pick clocks, waiver runs and the weekly lineup
-   lock happen today only while someone has the app open. A small timer on the server (or a scheduled job) should run
-   them.
+5. **Clocks that run with nobody online.** Auction lots, nominations, pick clocks and the league clock
+   (`FX.runDue` in `fx-core.js`: waiver periods that ended, trade review windows that ended, offers nobody answered
+   in `set.offerHours`) run today only while someone has the app open: on every app page and once a minute. A small
+   timer on the server (or a scheduled job) should call the same code.
 6. **Notifications.** Email or web push for a trade offer, being outbid, going on the clock, a waiver result.
 7. **Backups off the machine** (nightly copy of `league.json`, `changes.jsonl` and `access.json` to storage elsewhere)
    and a restore drill.

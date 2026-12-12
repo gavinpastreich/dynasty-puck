@@ -74,7 +74,7 @@
       if (o.p[0] === 'board' && o.o === 'push' && o.v[0] && o.v[0].t) return 'Board: ' + String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 140);
     }
     var tops = {}; ops.forEach(function (o) { tops[o.p[0]] = 1; });
-    var W = { slot: 'lineup', own: 'roster', trades: 'trade', claims: 'waiver claim', au: 'auction', dr: 'draft', off: 'offseason decision', set: 'settings', k: 'contract', block: 'trading block', board: 'message board' };
+    var W = { slot: 'lineup', own: 'roster', trades: 'trade', claims: 'waiver claim', au: 'auction', dr: 'draft', off: 'offseason decision', set: 'settings', k: 'contract', block: 'trading block', bnote: 'trading block note', capX: 'traded cap', board: 'message board' };
     return Object.keys(tops).map(function (k) { return W[k] || k; }).join(', ');
   }
   var flushT = null;

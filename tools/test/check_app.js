@@ -1116,6 +1116,53 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(dst.v === m3.c && dst.f && /All of them must say yes/.test(await page.$eval('#fxtr-ev', (e) => e.textContent)), 'three-team builder: a piece can be sent to the third team, focus stays on its picker, and all three reads show');
     await run(() => DP.FX.reset());
   }
+  // ---- the league clock: waiver periods, review windows and unanswered offers settle on their own when time is up
+  {
+    const ck = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset(); const S = FX.st(); S.set.tradeReview = 'commish'; S.set.deadline = false;
+      const o = {}, me = 'ROO', [b, c, d] = E.teams.filter((t) => t !== me);
+      const pb = FX.roster(b).filter((q) => FX.slot(q) === 'BN')[0];
+      FX.drop(pb);
+      FX.claim(c, pb, FX.roster(c).filter((q) => FX.slot(q) === 'BN')[0]); FX.claim(d, pb, FX.roster(d).filter((q) => FX.slot(q) === 'BN')[0]);
+      const pr0 = FX.priority(); o.want = pr0.indexOf(c) < pr0.indexOf(d) ? c : d;
+      o.early = FX.runDue().length;
+      S.wv[pb.id].until = new Date(Date.now() - 1000).toISOString();
+      o.did = FX.runDue().join('|'); o.owner = FX.owner(pb); o.claims = S.claims.length; o.back = FX.priority().indexOf(o.want) === FX.priority().length - 1;
+      const mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR').sort((x, y) => (x.DV || 0) - (y.DV || 0));
+      const pk = FX.picksOf(me).sort((x, y) => E.pickValue(y) - E.pickValue(x));
+      const t1 = FX.send({ from: me, to: b, give: ['k:' + E.pickKey(pk[0])], get: ['p:' + mn(b)[0].id] }); FX.answer(t1); o.s1 = t1.status;
+      t1.reviewUntil = new Date(Date.now() - 1000).toISOString(); FX.runDue(); o.s1b = t1.status;
+      S.set.tradeReview = 'vote';
+      const t2 = FX.send({ from: me, to: c, give: ['p:' + mn(me)[0].id], get: ['k:' + E.pickKey(FX.picksOf(c).sort((x, y) => E.pickValue(y) - E.pickValue(x))[0])] });
+      t2.status = 'review'; t2.reviewUntil = new Date(Date.now() - 1000).toISOString(); FX.runDue(); o.s2 = t2.status;
+      S.set.tradeReview = 'commish';
+      const t3 = FX.send({ from: d, to: me, give: ['p:' + mn(d)[0].id], get: ['p:' + mn(me)[1].id] }); t3.d = new Date(Date.now() - 73 * 3600e3).toISOString(); FX.runDue(); o.s3 = t3.status;
+      S.set.autoRun = false; const t4 = FX.send({ from: d, to: me, give: ['p:' + mn(d)[1].id], get: ['p:' + mn(me)[2].id] }); t4.d = new Date(Date.now() - 99 * 3600e3).toISOString(); o.off = FX.runDue().length + ' ' + t4.status;
+      S.set.autoRun = true; t4.status = 'review'; t4.reviewUntil = new Date(Date.now() - 5).toISOString(); FX.save(); o.id4 = t4.id;
+      return o;
+    });
+    ok(ck.early === 0 && /won the claim/.test(ck.did) && ck.owner === ck.want && ck.claims === 0 && ck.back, 'clock: claims settle when the waiver period ends, the first team in the waiver order wins and goes to the back (' + ck.did + ')');
+    ok(ck.s1 === 'review' && ck.s1b === 'done', 'clock: a trade whose review window ends without a veto goes through');
+    ok(ck.s2 === 'vetoed' && ck.s3 === 'expired' && ck.off === '0 pending', 'clock: a vote that vetoes ends the trade, an offer unanswered for 72 h expires, nothing runs with the clock off (' + [ck.s2, ck.s3, ck.off].join(' / ') + ')');
+    await page.evaluate(() => { location.hash = '#/app-moves'; }); await page.waitForTimeout(900);
+    ok(await run((i) => DP.FX.st().trades.find((x) => x.id === i).status === 'done', ck.id4), 'clock: opening an app page runs it (a review window that had ended goes through)');
+    // a message with an offer, and a "looking for" note on the trading block
+    await page.evaluate(() => { location.hash = '#/app-trades?tab=block'; }); await page.waitForTimeout(900);
+    await page.fill('#fxblk-note', 'a right-shot D who hits'); await page.press('#fxblk-note', 'Tab'); await page.waitForTimeout(300);
+    ok(await run(() => DP.FX.st().bnote.ROO === 'a right-shot D who hits'), 'trading block: the "looking for" note saves');
+    const ids = await run(() => { const FX = DP.FX, b = DP.E.teams.find((t) => t !== 'ROO'); FX.st().bnote[b] = 'goalie depth'; FX.save(); const mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR').sort((x, y) => (x.DV || 0) - (y.DV || 0)); return { b, me: mn('ROO')[3].id, them: mn(b)[3].id }; });
+    await page.evaluate((b) => { location.hash = '#/app-trades?with=' + b; }, ids.b); await page.waitForTimeout(1200);
+    ok(/Looking for: “goalie depth”/.test(await page.$eval('.fxtrg', (e) => e.textContent)), 'trade builder: the partner\'s "looking for" note shows on its roster');
+    await page.click('input[data-k="p:' + ids.me + '"]', { force: true }); await page.click('input[data-k="p:' + ids.them + '"]', { force: true }); await page.waitForTimeout(700);
+    const hasMsg = !!(await page.$('#fxtr-msg'));
+    if (hasMsg) { await page.fill('#fxtr-msg', 'Happy to talk'); await page.click('#fxtr-send'); await page.waitForTimeout(1500); }
+    const sent = await run(() => { const t = DP.FX.st().trades[0]; return t && t.msg; });
+    ok(hasMsg && sent === 'Happy to talk', 'trade builder: a message goes with the offer (' + sent + ')');
+    await page.evaluate(() => { location.hash = '#/app-trades?tab=hist'; }); await page.waitForTimeout(800);
+    const histMsg = /💬 KK: “Happy to talk”/.test(await page.$eval('#fxtr', (e) => e.textContent)) || /💬 [A-Z]+: “Happy to talk”/.test(await page.$eval('#main', (e) => e.textContent));
+    ok(histMsg, 'trade cards show the message');
+    await run(() => DP.FX.reset());
+  }
   // ---- fourth usability test (2026-12-12): a new manager, season end to new season, keyboard only
   {
     const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(900); };
