@@ -967,6 +967,19 @@ in the last 30 days) and in the owners' daily alerts. Tracking started 2026-12-1
 the first moves appear with the next night's run. Tests: `python tools/test/check_nhlmoves.py`. The snapshots also
 give the availability model a roster signal to test once there are a few weeks of them.
 
+## Game logs (2026-12-12)
+`tools/research/game_log.py` (nightly, after the data build) asks the NHL stats API for the same four skater reports and
+one goalie report the live scoreboard reads, one game day at a time: over a single date each player's row is one game,
+so these are full game lines with every league category in them (the NHL web API's own game log has no hits, blocks or
+takeaways). Each day is stored in `raw/2026-27/gamelog/<date>.json` (about 14 KB); the last 3 days are read again every
+night so stat corrections land, older days are final. A day the schedule says had games but whose reports came back
+empty is not stored. Published as `data/gl/<NHL team>.js` (each player under his current NHL team, so a player page
+loads one file of about 30 KB), with Cor per game from the published Cor model (shot attempts, PP and PK time). Shown
+as the Game log card on player pages: newest first, the fantasy week of each game, the last 10 or the whole season.
+The browser can't read the NHL API itself (no CORS header), hence the nightly files. Test:
+`python tools/test/check_gamelog.py` (each player's games add up to his season line from the NHL's season report,
+97%+ exactly; teams that played after the last stored day are left out).
+
 ## Takeaways: the NHL tracking change (2026-12-12)
 Weekly Tk projections ran high every week (actual / model 0.74-0.92, 0.81 overall, in the weeks 1-10 re-score).
 The cause is the NHL's 2024-25 change in how takeaways are tracked: league takeaways per skater-game were 0.389 /

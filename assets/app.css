@@ -1125,3 +1125,7 @@ table.fxcmp td { vertical-align: top; }
 .fxtn-p { flex-basis: 100%; color: var(--muted); }
 .fxtn-on .fxtn-g b { color: var(--ink, inherit); }
 .fxtn h3 { margin: 12px 0 2px; }
+.t.gl tr.gl-wk td { border-top: 2px solid var(--line); }
+.t.gl tfoot td { border-top: 2px solid var(--line); }
+.t.gl td, .t.gl th { padding-left: 6px; padding-right: 6px; }
+.tbl-wrap table.t.gl td:first-child { white-space: nowrap; }

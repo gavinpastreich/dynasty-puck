@@ -20,6 +20,15 @@
 
   // percentile of a per-game rate among regular players at the same slot
   // the rest-of-season blend weights from the build (DP.league.ros): "15-150" style range for the player's kind
+  // the last step of the rest-of-season projection (Rules, section 1 "Spread"): each rate pulled toward its category's average
+  function shrinkTxt(p) {
+    var r = DP.league.ros || {}, sh = p.G ? r.shrinkG : r.shrink; if (!sh) return '';
+    var v = Object.keys(sh).map(function (k) { return sh[k]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+    var pc = function (x) { return Math.round(x * 100) + '%'; };
+    var rng = Math.round(lo * 100) + '–' + pc(hi);
+    return p.G ? ' Then his SV% and shutout rate are pulled toward the goalie average (he keeps ' + pc(sh.SV) + ' and ' + pc(sh.SHO) + ' of his gap from it), since goalies projected far from average fell back toward it this season.'
+      : ' Then each category is pulled toward its average (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
+  }
   function rosK(p) {
     var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k);
     var v = k ? Object.keys(k).map(function (c) { return k[c]; }) : [];
@@ -114,7 +123,7 @@
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
-    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? '2026-27 so far vs projection' : '2025-26 actual vs 2026-27 projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season (Cor estimated from shot attempts). The projection is now <b>rest-of-season</b>: the preseason projection blended with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official 2025-26 and Fantrax 2026-27 projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = per-game rate vs ' + p.slot + ' with 30+ projected GP.</div>';
+    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? '2026-27 so far vs projection' : '2025-26 actual vs 2026-27 projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor estimated from shot attempts)') + '. The projection is now <b>rest-of-season</b>: the preseason projection blended with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official 2025-26 and Fantrax 2026-27 projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = per-game rate vs ' + p.slot + ' with 30+ projected GP.</div>';
     h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="2025-26 season">25-26</th>' + (Y ? '<th class="num" title="2026-27 so far">So far</th><th class="num">Preseason</th><th class="num" title="Full season at the rest-of-season rates">ROS proj</th>' : '<th class="num">2026-27 proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
     labels.forEach(function (l, i) {
       var a = p.s25[i], b = p.p26[i], war = '', pc = null;
@@ -304,6 +313,7 @@
       if (p.gm) setTimeout(function () { market(p, U.qs('#p-market', el)); }, 30);
       similarCard(p, el);
       if (DP.compsCard) DP.compsCard(p, el);
+      gameLog(p, el);
       seasonLog(p, el);
       var mc = movesCard(p); if (mc) el.insertAdjacentHTML('beforeend', mc);
       if (DP.fillTrends) DP.fillTrends(el);
@@ -330,7 +340,7 @@
     return (simCache[key] = { ks: ks, m: m, sd: sd, pool: pool });
   }
   // section chips for the player page: one per card heading, short labels for the usual ones
-  var JUMP = [[/so far vs projection|projection/i, 'This season'], [/Dynasty outlook/i, 'Outlook'], [/contract decision/i, 'Contract'], [/category history/i, 'Stats history'], [/Development curve/i, 'Development'], [/Career by league/i, 'Career'], [/Trade market/i, 'Market'], [/Plays like/i, 'Plays like'], [/seasons like his/i, 'Comps'], [/in Dynasty Puck/i, 'In our league'], [/moves in the league|transactions/i, 'Moves']];
+  var JUMP = [[/so far vs projection|projection/i, 'This season'], [/Dynasty outlook/i, 'Outlook'], [/contract decision/i, 'Contract'], [/category history/i, 'Stats history'], [/^Game log/i, 'Games'], [/Development curve/i, 'Development'], [/Career by league/i, 'Career'], [/Trade market/i, 'Market'], [/Plays like/i, 'Plays like'], [/seasons like his/i, 'Comps'], [/^Moves in Dynasty Puck/i, 'League moves'], [/in Dynasty Puck/i, 'In our league'], [/moves in the league|transactions/i, 'Moves']];
   DP.playerJump = function (el, box) {
     var hs = U.qsa('.card h2, .card h3', el).filter(function (h) { var c = h.closest('.card'); return c && h === c.querySelector('h2, h3'); });
     if (hs.length < 4) { box.innerHTML = ''; return; }
@@ -380,6 +390,59 @@
     });
     return rows.sort(function (a, b) { return a.n - b.n; });
   };
+  // ---- game log: data/gl/<NHL team>.js (tools/research/game_log.py, nightly), loaded when a player page opens
+  var glWait = {};
+  DP.loadGameLog = function (team, done) {
+    if (DP.gl && DP.gl[team]) return done(DP.gl[team]);
+    if (glWait[team]) { glWait[team].push(done); return; }
+    glWait[team] = [done];
+    var end = function () { var w = glWait[team] || []; delete glWait[team]; w.forEach(function (f) { f(DP.gl && DP.gl[team]); }); };
+    var s = document.createElement('script');
+    s.src = 'data/gl/' + team + '.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
+    s.onload = end; s.onerror = end;
+    document.head.appendChild(s);
+  };
+  function gameLog(p, el) {
+    if (!p.nhl || !p.ytd) return;
+    var team = String(p.nt || (/^[A-Z]+$/.test(p.t || '') ? p.t : '') || 'FA');   // where tools/research/game_log.py files him
+    var card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
+    card.innerHTML = '<h2>📋 Game log</h2><p class="small muted">Loading his games…</p>';
+    var after = el.querySelector('.pgrid');
+    if (after) after.insertAdjacentElement('afterend', card); else el.appendChild(card);
+    DP.loadGameLog(team, function (G) {
+      var rows = G && G.p && G.p[p.id];
+      if (!document.body.contains(card)) return;
+      if (!rows || !rows.length) { card.remove(); return; }
+      var E = DP.E, d0 = Date.parse(G.day0 + 'T12:00:00Z'), all = rows.slice().reverse(), showAll = false;
+      var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+      var opp = function (r) { return r[2] ? (r[3] ? 'vs ' : '@ ') + r[2] : '–'; };
+      var toi = function (m) { return DP.mmss ? DP.mmss(m) : U.fmt(m, 1); };
+      var wk = function (d) { var w = E.dayWeek ? E.dayWeek[d] : undefined; return w === undefined ? '' : w + 1; };
+      var head = p.G ? ['Date', 'Wk', 'Opp', 'GS', 'W', 'GA', 'SA', 'SV%', 'SHO', 'TOI'] : ['Date', 'Wk', 'Opp', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'TOI'];
+      var cells = function (r) {
+        if (p.G) return [r[4], r[5] ? '<b>W</b>' : '', r[6], r[7], r[7] ? U.rate(1 - r[6] / r[7]) : '–', r[8] ? '<b>1</b>' : '', toi(r[9])];
+        return r.slice(4, 12).map(function (v) { return v ? '<b>' + v + '</b>' : '<span class="faint">0</span>'; }).concat([U.fmt(r[12], 1), toi(r[13])]);
+      };
+      var tot = function (L) {
+        var col = function (i) { return E.sum(L.map(function (r) { return r[i]; })); };
+        if (p.G) { var ga = col(6), sa = col(7); return [col(4), col(5), ga, sa, sa ? U.rate(1 - ga / sa) : '–', col(8), toi(col(9) / L.length) + ' avg']; }
+        return [4, 5, 6, 7, 8, 9, 10, 11].map(col).concat([U.fmt(col(12), 1), toi(col(13) / L.length) + ' avg']);
+      };
+      var paint = function () {
+        var L = showAll ? all : all.slice(0, 10), prevWk = null;
+        var body = L.map(function (r) {
+          var w = wk(r[0]), cls = prevWk !== null && w !== prevWk ? ' class="gl-wk"' : ''; prevWk = w;
+          return '<tr' + cls + '><td class="nowrap">' + esc(date(r[0])) + '</td><td class="num faint">' + w + '</td><td class="nowrap">' + esc(opp(r)) + '</td>' + cells(r).map(function (c) { return '<td class="num">' + c + '</td>'; }).join('') + '</tr>';
+        }).join('');
+        var foot = '<tr class="gl-tot"><td colspan="3"><b>' + (showAll ? 'Season' : 'Last ' + L.length) + '</b> <span class="faint">' + L.length + ' GP</span></td>' + tot(L).map(function (c) { return '<td class="num"><b>' + c + '</b></td>'; }).join('') + '</tr>';
+        card.innerHTML = '<h2>📋 Game log</h2><div class="hint">Every NHL game this season, newest first, in the league\'s categories (' + (p.G ? 'W = credited with the win' : 'STP = power-play + shorthanded points; Cor estimated from shot attempts and PP/PK time, the league\'s own model') + '). Wk = fantasy week; a line marks a new week. NHL stats API, updated nightly.</div>' +
+          '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Game log"><table class="t compact gl"><thead><tr>' + head.map(function (x, i) { return '<th' + (i > 2 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
+          (all.length > 10 ? '<p class="small"><button class="btn sm" type="button" data-glall>' + (showAll ? 'Show the last 10' : 'Show all ' + all.length + ' games') + '</button></p>' : '');
+        var b = U.qs('[data-glall]', card); if (b) b.addEventListener('click', function () { showAll = !showAll; paint(); });
+      };
+      paint();
+    });
+  }
   function seasonLog(p, el) {
     var E = DP.E, ns = E.history().weeks.map(function (w) { return w.n; });
     if (!DP.loadWeeks) return;
