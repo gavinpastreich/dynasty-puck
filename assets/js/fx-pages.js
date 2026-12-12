@@ -218,11 +218,23 @@
       });
     }
   };
+  // roster name cell: on phones the name shortens to "J. Lauzon" and the position moves into the team line,
+  // so Slot, Player, games and Season all fit a 390px screen (the way phone fantasy apps show a roster)
+  function shortName(n) {
+    var w = String(n || '').split(' ');
+    if (w.length < 2 || /\.$/.test(w[0])) return n;
+    return w[0].charAt(0) + '. ' + w.slice(1).join(' ');
+  }
+  function rosCell(p) {
+    var full = ui.plink(p), sn = shortName(p.n);
+    var link = sn === p.n ? full : '<a class="plink" href="#/player/' + encodeURIComponent(p.id) + '" data-pid="' + esc(p.id) + '" aria-label="' + esc(p.n) + '"><span class="fx-wide">' + esc(p.n) + '</span><span class="fx-narrow">' + esc(sn) + '</span></a>';
+    return ui.pcell(p, { pos: true }).replace(full, link).replace('<span class="faint small">', '<span class="faint small"><span class="fx-narrow">' + esc(p.fd ? 'F/D' : p.pos) + ' · </span>');
+  }
   function rowHtml(p, slot, wi, mine) {
     var E = DP.E;
     if (!p) return '<tr class="fxemptyrow"><td><span class="fxslot s-' + slot + '">' + FX.SLOT_SHORT[slot] + '</span></td><td colspan="5" class="faint small">Empty</td><td></td></tr>';
     var g = E.games(p, wi), y = p.ytd, l = p.l14;
-    var season = !y ? '<span class="faint">–</span>' : p.G ? y[1] + 'W · ' + U.rate(y[3]) : y[2] + '-' + y[3] + ' <span class="faint">(' + y[0] + ')</span>';
+    var season = !y ? '<span class="faint">–</span>' : p.G ? y[1] + 'W · ' + U.rate(y[3]) : y[2] + '-' + y[3] + '<span class="faint fx-wide"> (' + y[0] + ')</span>';
     var l14 = !l ? '<span class="faint">–</span>' : p.G ? l[1] + 'W' : (l[2] + l[3]) + ' pts';
     var act = '';
     if (mine) {
@@ -235,12 +247,12 @@
     var pill = '<span class="fxslot s-' + slot + '">' + FX.SLOT_SHORT[slot] + '</span>';
     if (mine && (!sel || sel === p.id)) pill = '<button class="fxslot fxslot-b s-' + slot + '" type="button" data-sel="' + esc(p.id) + '" aria-pressed="' + (sel === p.id) + '" aria-label="' + (sel === p.id ? 'Cancel moving ' : 'Move ') + esc(p.n) + '" title="' + (sel === p.id ? 'Cancel' : 'Move') + '">' + FX.SLOT_SHORT[slot] + ' ⇅</button>';
     else if (mine && /data-swap/.test(act)) pill = '<button class="fxslot fxslot-b fxslot-sw s-' + slot + '" type="button" data-swap="' + esc(p.id) + '" aria-label="Swap with ' + esc(p.n) + '" title="Swap">⇄ ' + FX.SLOT_SHORT[slot] + '</button>';
-    return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td>' + pill + '</td><td>' + ui.pcell(p, { pos: true }) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
+    return '<tr class="' + (sel === p.id ? 'fxsel' : '') + '"><td>' + pill + '</td><td>' + rosCell(p) + (FX.graduated(p) ? ' <span class="badge warn" title="Reached the MNR career-games line">grad</span>' : '') + (FX.st().block[p.id] ? ' <span class="badge info">on the block</span>' : '') + '</td>' +
       '<td class="num">' + (g.N ? g.N + DP.avTag(p) + DP.oppTag(p, g) : '<span class="faint">0</span>') + '</td><td class="num">' + season + '</td><td class="num">' + l14 + '</td><td>' + FX.kTxt(p) + '</td><td class="nowrap">' + act + '</td></tr>';
   }
   function capTable(t) {
     var E = DP.E;
-    return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th class="num">Payroll</th><th class="num">Dead</th><th class="num">Cap</th><th class="num">Space</th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="t fxcap"><thead><tr><th>Season</th><th class="num">Payroll</th><th class="num">Dead</th><th class="num">Cap</th><th class="num">Space</th></tr></thead><tbody>' +
       [0, 1, 2, 3].map(function (y) { var c = FX.cap(t, y); return '<tr><td>' + E.YEARS[y] + '</td><td class="num">' + U.m(c.pay, 1) + '</td><td class="num">' + (c.dead ? U.m(c.dead, 2) : '–') + '</td><td class="num">' + U.m(c.cap, 1) + '</td><td class="num ' + (c.space < 0 ? 'bad' : '') + '"><b>' + U.m(c.space, 1) + '</b></td></tr>'; }).join('') +
       '</tbody></table></div><p class="small faint">This season: IR and Minors slots don\'t count. Later seasons count every contract.</p>';
   }

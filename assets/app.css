@@ -1170,4 +1170,26 @@ button.fxslot-sw { border-color: var(--accent); border-style: dashed; }
   .tbl-wrap table.t.fxhealth td, .tbl-wrap table.t.fxhealth td:first-child { display: block; padding: 0; border: 0; position: static; max-width: none; box-shadow: none; background: none; }
   table.fxhealth td:nth-child(4) { grid-column: 1 / -1; }
   table.fxhealth td[data-l]::before { content: attr(data-l); display: block; color: var(--muted); font-size: .72rem; }
+  table.fxcmp thead { display: none; }
+  table.fxcmp, table.fxcmp tbody { display: block; }
+  table.fxcmp tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: start; padding: 10px 2px; border-bottom: 1px solid var(--line2); }
+  .tbl-wrap table.t.fxcmp td, .tbl-wrap table.t.fxcmp td:first-child { display: block; padding: 0; border: 0; position: static; max-width: none; box-shadow: none; background: none; }
+  table.fxcmp td:nth-child(1) { grid-column: 1; grid-row: 1; }
+  table.fxcmp td:nth-child(4) { grid-column: 2; grid-row: 1; }
+  table.fxcmp td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  table.fxcmp td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+  table.fxcmp td[data-l]::before { content: attr(data-l) ': '; color: var(--muted); font-weight: 600; }
+}
+/* app cap-by-season table: all five columns fit a phone without sideways scrolling */
+table.fxcap td, table.fxcap th { white-space: nowrap; }
+@media (max-width: 640px) {
+  .tbl-wrap table.t.fxcap th, .tbl-wrap table.t.fxcap td { padding: 7px 5px; font-size: .84rem; }
+  .tbl-wrap table.t.fxcap td:first-child { position: static; box-shadow: none; }
+}
+/* app roster on phones: whole names on one line, team and age under them */
+@media (max-width: 640px) {
+  table.fxros .pct a.plink { white-space: nowrap; }
+  table.fxros .pct > .faint.small { display: block; }
+  table.fxros .pc > .pos { display: none; }
+  .tbl-wrap table.t.fxros th, .tbl-wrap table.t.fxros td { padding-left: 5px; padding-right: 5px; }
 }
