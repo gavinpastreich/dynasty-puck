@@ -309,6 +309,16 @@
     return out;
   }
   E.injGames = injGames;
+  // a listed player's week wi: his team's games N, the games the list's history gives him (curve) and the games he gets
+  // in a lineup his manager has locked (set, E.INJ_ADJ); null when he isn't on the list or the week is over
+  E.injWeek = function (p, wi) {
+    if (!p || !p._ib || !p.nt26 || !E.weeks[wi]) return null;
+    var W = E.weeks[wi], end = W.d0 + W.days - 1, bs = [], d0 = E.dataDay();
+    (DP.nhl.sched[p.nt26] || []).forEach(function (r) { if (r[0] >= Math.max(W.d0, d0) && r[0] <= end) bs.push(p._ib[r[0]] || 0); });
+    if (!bs.length) return null;
+    var lam = injLam(p, true);
+    return { N: bs.length, curve: injGames(bs, null, p._al, false).m, set: injGames(bs.map(function (b) { return b + lam * (1 - b); }), null, p._al, false).m, wi: wi };
+  };
 
   // ---------------------------------------------------------------- weekly player & team model
   // team-week aggregate: means & variances of raw stats plus goalie GP pmf

@@ -184,6 +184,12 @@ if (DP.league.ros && DP.league.ros.inj) {
     if (grp === 'Day-to-day' || grp === 'DTD (no estimate)') ok(near(a.m, a.N * p._al, 1e-9), `${p.n}: day-to-day counts as healthy before the lock`);
     if (/week|Months|Season/i.test(grp)) ok(near(s.m, back(p, lw, 0), 1e-9), `${p.n}: a ${grp} listing keeps the curve in a set lineup`);
   });
+  // E.injWeek (the injury badge and player page): the week being set, the list's history and a set lineup's games
+  listed.filter((p) => !p.G && E.games(p, lw).N > 0).slice(0, 40).forEach((p) => {
+    const iw = E.injWeek(p, lw);
+    ok(iw && iw.N === E.games(p, lw).N && near(iw.curve, back(p, lw, 0), 1e-9) && near(iw.set, E.games(p, lw, true).m, 1e-9), `${p.n}: injury badge week ${lw + 1} = ${iw && iw.curve.toFixed(2)} by the list, ${iw && iw.set.toFixed(2)} locked in`);
+  });
+  ok(E.injWeek(E.P.find((p) => p.r && p.nt26 && !p._ib), lw) === null, 'no injury listing, no injury week');
   ok(Object.keys(E.INJ_ADJ.set).every((g) => C[g]) && Object.keys(E.INJ_ADJ.pre).every((g) => C[g]), 'the adjustments name groups the build has curves for');
   // the set-lineup flag reaches the team totals: a set lineup holding a short-term listing projects more of his games
   const dtd = listed.find((p) => !p.G && E.INJ_ADJ.set[E.injGroup(p)] && !E.INJ_ADJ.pre[E.injGroup(p)] && E.games(p, lw).N > 0 && E.games(p, lw, true).m > E.games(p, lw).m + 0.05);

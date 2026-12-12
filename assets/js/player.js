@@ -64,18 +64,27 @@
 
   // how much of his team's schedule he is expected to play from here: the rest-of-season games from the data build (the
   // games his injury listing still costs, p.mis, then his long-run share) and the week-to-week share (p.av)
+  // the week being set, for a player on the injury list: the list's history and what locked-in players did
+  function injWeekLine(p) {
+    var E = DP.E, lw = E.injWeek ? E.lockWeek() : null, iw = lw !== null && lw !== undefined ? E.injWeek(p, lw) : null;
+    if (!iw) return '';
+    return ' <b>Week ' + (lw + 1) + '</b> (' + iw.N + ' games): players listed this way played about <b>' + U.fmt(iw.curve, 1) + '</b>; ' +
+      'locked into a lineup by their manager, about <b>' + U.fmt(iw.set, 1) + '</b> (managers know more than the list).' +
+      (E.INJ_ADJ.pre[E.injGroup(p)] ? ' Suggested lineups count him as healthy until the lock: check the news before it.' : '');
+  }
   function availLine(p) {
     var E = DP.E;
     if (typeof p.av !== 'number' || !p.nt26 || !DP.league.ros || !DP.league.ros.av) return '';
     var left = (DP.nhl.sched[p.nt26] || []).filter(function (r) { return r[0] >= E.dataDay(); }).length;
-    var rem = E.remGP(p), mis = Math.min(left, p.mis || 0), rest = left - mis > 0.5 ? Math.min(1, rem / (left - mis)) : 0;
+    var rem = E.remGP(p), mis = Math.min(left, p.mis || 0), rest = left - mis > 0.5 ? Math.min(1, rem / (left - mis)) : 0, iwl = injWeekLine(p);
     var why = ['recent weeks count most', 'games missed while day-to-day included'];
     if (!p.ytd) why.push('no NHL games yet this season');
     if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('weeks on the injury list left out');
     else if (!p.G) why.push(p.dep && p.dep.ln ? 'in tonight\'s lineup (' + p.dep.ln + ')' : 'not in tonight\'s Daily Faceoff lineup');
     return '<p class="small" style="margin-top:6px"><b>📅 Availability</b>: about <b>' + U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left' +
       (mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
-      '. Next few weeks: <b>' + U.pct(p.av) + '</b> of games (' + why.join('; ') + '). <a href="#/rules">How</a></p>';
+      // on the injury list the week line replaces the recent share (the weekly model uses the list, then his long-run share)
+      (iwl ? '.' + iwl : '. Next few weeks: <b>' + U.pct(p.av) + '</b> of games (' + why.join('; ') + ').') + ' <a href="#/rules">How</a></p>';
   }
   // his NHL roster moves in the last 30 days (data/nhlmoves.js, loaded on demand by the Line & PP Changes page code)
   function fillMoves(root) {
