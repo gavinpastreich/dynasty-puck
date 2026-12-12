@@ -1668,3 +1668,27 @@ A fixed window or a power law is better in the tail but flattens picks 1-2 badly
 of the 2026 draft); the adaptive window is best overall. Curve now: 20.3, 14.8, 10.5, 8.3, 6.5, 5.6, 4.8, 4.1, 3.6, 3.2,
 2.9, 2.7, 2.4, 2.2 for round 1, ending near 0.8 at pick 42; the total over all 42 picks is unchanged (123.6 vs 122.8).
 The late-pick option-value floor (0.3 × 0.97^k) still applies.
+
+## Mid-week odds (2026-12-12)
+
+The Live page's odds during a week (`E.liveOdds`: the totals so far plus a simulation of the rest of the week from
+each team's locked lineup) had never been checked against results. `node tools/research/calib_days.js` (full clone)
+replays every finished week: for weeks 1-10 it loads the data as of the night before the lock (git history), the
+lineups each team locked and the real day-by-day totals (data/weeks/dNN.js), and scores the odds at the start and
+after each day against the final result (70 matchups, 413 mid-week points).
+
+- Matchup odds: log loss 0.58 at the start, 0.51 after the first quarter of the week, 0.49 at halfway, 0.39 at three
+  quarters, 0.21 before the last day. They are a little too sure in the 50-80% range (favorites at 60-70% won 53%)
+  and a little too unsure above 90% (99% won). Widening or narrowing the whole rest-of-week spread (x0.85, x1.2, x1.4)
+  only trades one end for the other: log loss 0.4192 / 0.4210 / 0.4259 against 0.4171 now, so it stays.
+- By category (calibration slope: 1 = right, above 1 = too unsure): mid-week SV% 1.80 and GAA 1.20, the rest
+  0.83-1.44. Cause: the live simulation draws a team's goalie starts, and then drew goals against and shots against
+  each with a spread that already included the uncertainty in the number of starts (counted twice), and independently
+  of each other (more shots bring more goals, so SV% moves less than two independent draws make it). The weekly
+  model before the lock (`E.catVec`) already used the covariance.
+- Fix (`E.LIVE_GS`): the rest-of-week aggregate keeps the per-start spread of the goalie totals (`agg.gs`), and the
+  live draw uses it, with goals against drawn given the shots against. Mid-week SV% log loss 0.4922 -> 0.4623 (slope
+  1.80 -> 1.25), GAA 0.5039 -> 0.4995 (1.20 -> 0.98), wins and shutouts unchanged; matchup log loss the same within
+  the simulation noise (0.4171 / 0.4175 mid-week, 0.5836 / 0.5821 at the start). The category odds on the Live page are
+  the main gain. Blocks (slope 1.44) stay as they are: before the lock the same category ran too sure (0.51 on 70
+  matchups), so there is no single spread to fix.

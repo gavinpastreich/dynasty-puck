@@ -39,6 +39,7 @@
   E.DISP = { PtD: 1.0, G: 1.0, A: 1.0, PIM: 3.6, SOG: 1.2, STP: 1.0, Hit: 1.75, Blk: 1.5, Tk: 0.9 };
   E.COR_VAR = 78;          // per-game variance of a skater's Corsi differential (was 34: linemates share their on-ice shots)
   E.SA_DISP = 1.1;         // per-game shots-against dispersion for goalies
+  E.LIVE_GS = true;        // live odds: goalie totals drawn per start, goals against with the shots (docs/BUILD_NOTES.md "Mid-week odds")
   E.GA_VAR = 1.35;         // goals against vary more than a binomial on a known save % (GAA and SV% margins ran 1.2x / 1.5x)
   // A team's skater categories move together within a week (a hot week lifts goals, assists, power-play points and shots
   // at once). Each simulated team-week draws one shared factor; a category's share of it is its loading (one-factor fit
@@ -333,7 +334,9 @@
   function emptyAgg() {
     return { m: { PtD: 0, G: 0, A: 0, GA2: 0, PIM: 0, SOG: 0, STP: 0, Hit: 0, Blk: 0, Tk: 0, Cor: 0, W: 0, GA: 0, SA: 0, SHO: 0, GGP: 0 },
       v: { PtD: 0, G: 0, A: 0, GA2: 0, PIM: 0, SOG: 0, STP: 0, Hit: 0, Blk: 0, Tk: 0, Cor: 0, W: 0, GA: 0, SA: 0, SHO: 0, GGP: 0 },
-      cGA_GP: 0, cGA_SA: 0, gpmf: [1], starters: [] };
+      cGA_GP: 0, cGA_SA: 0, gpmf: [1], starters: [],
+      // goalie totals' spread per start only (no games-count term), for E.liveOdds, which draws the starts itself
+      gs: { W: 0, SHO: 0, SA: 0, GA: 0, GASA: 0 } };
   }
   function addSkater(agg, p, g) {
     if (!g.m) return;
@@ -359,6 +362,7 @@
     m.GA += g.m * r.ga; v.GA += g.m * varGA + g.v * r.ga * r.ga;
     agg.cGA_GP += g.v * r.ga;
     agg.cGA_SA += g.m * q * varSA + g.v * r.ga * r.sa;
+    var gs = agg.gs; gs.W += g.m * r.w * (1 - r.w); gs.SHO += g.m * r.sho * (1 - r.sho); gs.SA += g.m * varSA; gs.GA += g.m * varGA; gs.GASA += g.m * q * varSA;
     // goalie GP distribution: binomial(N, a) convolved into the team pmf
     agg.gpmf = convolve(agg.gpmf, g.pmf || binomPmf(g.Ni === undefined ? g.N : g.Ni, p.avail));
   }
@@ -2231,12 +2235,21 @@
       ['PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].forEach(function (k, i) {
         var x = m[k] + Math.sqrt(v[k]) * z[4 + i]; out[4 + i] = cur[k] + (k === 'Cor' ? x : Math.max(0, Math.round(x)));
       });
-      var sc2 = m.GGP > 0 ? g / m.GGP : 0, ggp = cur.GGP + g;
-      out[11] = cur.W + (g ? Math.max(0, Math.round(m.W * sc2 + Math.sqrt(v.W * sc2) * nrm())) : 0);
-      var ga = cur.GA + (g ? Math.max(0, m.GA * sc2 + Math.sqrt(v.GA * sc2) * nrm()) : 0), sa = cur.SA + (g ? Math.max(1, m.SA * sc2 + Math.sqrt(v.SA * sc2) * nrm()) : 0);
+      var sc2 = m.GGP > 0 ? g / m.GGP : 0, ggp = cur.GGP + g, gv = E.LIVE_GS && rest.gs ? rest.gs : null;
+      // g starts drawn above, so the goalie totals use the per-start spread (gs) and goals against follow the shots
+      // against drawn with them (the weekly model's covariance); E.LIVE_GS = false: the old independent draws
+      if (gv) {
+        out[11] = cur.W + (g ? Math.max(0, Math.round(m.W * sc2 + Math.sqrt(gv.W * sc2) * nrm())) : 0);
+        var dSA = g ? Math.sqrt(gv.SA * sc2) * nrm() : 0, bGA = gv.SA > 0 ? gv.GASA / gv.SA : 0;
+        var sa = cur.SA + (g ? Math.max(1, m.SA * sc2 + dSA) : 0);
+        var ga = cur.GA + (g ? Math.max(0, m.GA * sc2 + bGA * dSA + Math.sqrt(Math.max(0, gv.GA - bGA * gv.GASA) * sc2) * nrm()) : 0);
+      } else {
+        out[11] = cur.W + (g ? Math.max(0, Math.round(m.W * sc2 + Math.sqrt(v.W * sc2) * nrm())) : 0);
+        var ga = cur.GA + (g ? Math.max(0, m.GA * sc2 + Math.sqrt(v.GA * sc2) * nrm()) : 0), sa = cur.SA + (g ? Math.max(1, m.SA * sc2 + Math.sqrt(v.SA * sc2) * nrm()) : 0);
+      }
       var mins = cur.GTOI / 60 + g;
       out[12] = mins > 0 ? ga / mins : null; out[13] = sa > 0 ? 1 - ga / sa : null;
-      out[14] = cur.SHO + (g ? Math.max(0, Math.round(m.SHO * sc2 + Math.sqrt(v.SHO * sc2) * nrm())) : 0);
+      out[14] = cur.SHO + (g ? Math.max(0, Math.round(m.SHO * sc2 + Math.sqrt((gv ? gv.SHO : v.SHO) * sc2) * nrm())) : 0);
       out.ggp = ggp;
       return out;
     };
