@@ -1046,6 +1046,11 @@ table.fxcmp td { vertical-align: top; }
 @media (max-width: 900px) { .fxtrg.g3 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) {
   .fxbar-r { margin-left: 0; }
+  /* phones: the app strip shrinks to one compact row (logo, name, lock, bell, team) */
+  .fxbar { padding: 8px 10px; gap: 6px 10px; margin-bottom: 10px; }
+  .fxbar .fxlogo { width: 30px; height: 30px; font-size: 16px; border-radius: 8px; }
+  .fxbar .fxbrand .small.muted { display: none; }
+  .fxbar .fxpill { padding: 3px 8px; font-size: .78rem; }
   .fxscore { grid-template-columns: 1fr; text-align: center; }
   .fxs-team, .fxs-team.r { justify-content: center; text-align: center; }
   .fxs-team.r { flex-direction: row-reverse; }
@@ -1106,3 +1111,4 @@ table.fxcmp td { vertical-align: top; }
 .fxdt-a .faint { margin-left: auto; }
 .fxoffer { margin-top: 10px; }
 .fxoffer .btn { margin-top: 4px; }
+.fxattn { border-left: 3px solid var(--warn); margin-bottom: 14px; } .fxattn ul { margin: 6px 0 10px; padding-left: 18px; }

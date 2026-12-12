@@ -113,6 +113,7 @@
         '<li>League home with live matchups, standings, moves and a message board.</li>' +
         '<li>Lineup editor with the league\'s slot rules, cap checks, MNR graduation lock, IR eligibility and a one-tap optimizer.</li>' +
         '<li>Matchups: live, final or projected, category by category, with win odds.</li>' +
+        '<li>News: injuries, line and power-play moves, headlines, hot and cold streaks and value swings for your players, your watch list or free agents, with a lineup check for the week.</li>' +
         '<li>Free agents: adds with roster and cap checks, waiver claims in priority order, drops with dead cap.</li>' +
         '<li>Trades with players and picks, both teams\' cap and roster after the deal, model values, AI answers and counters, a trading block that brings offers.</li>' +
         '<li>Offseason Center: decisions at the formula prices, an auction room and a draft room that run live against AI managers, with pick trades on draft day (yours, or calls from teams that want to move up).</li>' +
