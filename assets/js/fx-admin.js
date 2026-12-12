@@ -115,7 +115,8 @@
         '<li>Matchups: live, final or projected, category by category, with win odds.</li>' +
         '<li>Free agents: adds with roster and cap checks, waiver claims in priority order, drops with dead cap.</li>' +
         '<li>Trades with players and picks, both teams\' cap and roster after the deal, model values, AI answers and counters, a trading block that brings offers.</li>' +
-        '<li>Offseason Center: decisions at the formula prices, an auction room and a draft room that run live against AI managers.</li>' +
+        '<li>Offseason Center: decisions at the formula prices, an auction room and a draft room that run live against AI managers, with pick trades on draft day (yours, or calls from teams that want to move up).</li>' +
+        '<li>Play out the rest of the season from the model: every matchup, the playoff bracket, a champion and the draft order that follows.</li>' +
         '<li>Commissioner console: settings, trade review, waivers, a health check, export/import.</li></ul></div>';
       h += '<div class="card"><h2>What going live would take</h2><ol class="small">' +
         '<li><b>Sign-in</b> so each manager controls only their team (email link or Google sign-in).</li>' +

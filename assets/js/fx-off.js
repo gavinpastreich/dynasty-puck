@@ -479,12 +479,13 @@
         return;
       }
       var gap = Date.now() - (d.last || Date.now()); if (d.run && gap > 2500) { d.ends += gap; d.last = Date.now(); FX.save(); }
-      h += '<div class="controls"><span class="badge ' + (d.run ? 'good' : '') + '">' + (d.run ? '● Live' : d.done ? 'Finished' : 'Paused') + '</span><span class="grow"></span>' + (d.done ? '' : '<button class="btn sm" type="button" id="dr-pause">' + (d.run ? '⏸ Pause' : '▶ Resume') + '</button><label class="small"><input type="checkbox" id="dr-auto"' + (d.auto ? ' checked' : '') + '> Auto-draft for me</label><button class="btn sm" type="button" id="dr-sim">⏭ Sim to my next pick</button>') + '<button class="btn sm ghost" type="button" id="dr-reset">Reset draft</button></div>';
+      h += '<div class="controls"><span class="badge ' + (d.run ? 'good' : '') + '">' + (d.run ? '● Live' : d.done ? 'Finished' : 'Paused') + '</span><span class="grow"></span>' + (d.done ? '' : '<button class="btn sm" type="button" id="dr-pause">' + (d.run ? '⏸ Pause' : '▶ Resume') + '</button><label class="small"><input type="checkbox" id="dr-auto"' + (d.auto ? ' checked' : '') + '> Auto-draft for me</label><button class="btn sm" type="button" id="dr-sim">⏭ Sim to my next pick</button>' + (me ? '<button class="btn sm" type="button" id="dr-trade">📞 Trade picks</button>' : '')) + '<button class="btn sm ghost" type="button" id="dr-reset">Reset draft</button></div>';
       h += '<div id="dr-clock"></div><div class="fxau"><div class="fxau-main"><div class="card"><h2>Best available</h2><div id="dr-pool"></div></div><div class="card" style="margin-top:12px"><h2>Draft board</h2><div id="dr-board"></div></div></div><div class="fxau-side" tabindex="0" role="region" aria-label="Side panel"><div class="card"><h2>Your queue</h2><div id="dr-q"></div></div><div class="card" style="margin-top:12px"><h2>Latest picks</h2><div id="dr-last"></div></div></div></div>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
       var ctl = function (id, ev, fn) { var b = U.qs(id, el); if (b) b.addEventListener(ev, fn); };
       ctl('#dr-pause', 'click', function () { d.run = d.run ? 0 : 1; d.ends = Date.now() + s.set.pickClock * 1000; d.last = Date.now(); FX.save(); DP.render(); });
       ctl('#dr-auto', 'change', function (e) { d.auto = e.target.checked ? 1 : 0; FX.save(); });
+      ctl('#dr-trade', 'click', function () { tradeDialog(el); });
       ctl('#dr-sim', 'click', function () { var guard = 0; while (d.run && d.order[d.i] && d.order[d.i].owner !== me && guard++ < 200) aiPickNow(); d.ends = Date.now() + s.set.pickClock * 1000; FX.save(); paintDraft(el); });
       ctl('#dr-reset', 'click', function () { if (confirm('Reset the draft? Players drafted into the sandbox go back to the pool.')) { d.picks.forEach(function (x) { if (x.pid && s.own[x.pid] === x.owner) { delete s.own[x.pid]; delete s.slot[x.pid]; delete s.k[x.pid]; } }); s.dr = null; FX.save(); DP.render(); } });
       paintDraft(el);
@@ -497,6 +498,7 @@
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
         if (b.dataset.dpick) { var o = d.order[d.i]; if (!o || o.owner !== me) { U.toast('You\'re not on the clock'); return; } var x = avail().filter(function (y) { return y.key === b.dataset.dpick; })[0]; if (x) { makePick(x); paintDraft(el); } return; }
+        if (b.dataset.doff) { answerOffer(b.dataset.doff === 'yes'); paintDraft(el); return; }
         if (b.dataset.dq) { var k = b.dataset.dq, i = d.q.indexOf(k); if (i >= 0) d.q.splice(i, 1); else d.q.push(k); FX.save(); paintDraft(el); return; }
         if (b.dataset.up || b.dataset.down) { var k2 = b.dataset.up || b.dataset.down, j = d.q.indexOf(k2), to = j + (b.dataset.up ? -1 : 1); if (j >= 0 && to >= 0 && to < d.q.length) { d.q.splice(j, 1); d.q.splice(to, 0, k2); FX.save(); paintDraft(el); } }
       });
@@ -510,8 +512,9 @@
     var E = DP.E, d = dr(), me = FX.me(), o = d.order[d.i], n = E.teams.length;
     var nextMine = me ? d.order.slice(d.i).filter(function (x) { return x.owner === me; })[0] : null;
     U.qs('#dr-clock', el).innerHTML = o ? '<div class="card fxotc" style="--tc:' + U.teamColor(o.owner) + '"><div>' + U.teamBadge(o.owner, 'lg') + '</div><div><div class="small muted">On the clock · pick ' + DP.pickLabel(d.i + 1) + ' (' + (d.i + 1) + ' of ' + d.order.length + ')' + (o.orig !== o.owner ? ' · from ' + esc(U.teamName(o.orig)) : '') + '</div><b class="fxotc-t">' + esc(U.teamName(o.owner)) + (o.owner === me ? ' · you' : '') + '</b><div class="small">' + (nextMine && nextMine !== o ? 'Your next pick: ' + DP.pickLabel(nextMine.i + 1) + ' (' + (nextMine.i - d.i) + ' picks away)' : '') + '</div></div><span class="grow"></span><span class="fxclock big"><span id="dr-left">' + clockTxt(d.ends - Date.now()) + '</span></span></div>' : '<div class="card"><h2>The draft is complete</h2>' + gradeHtml() + '</div>';
-    var av = avail(), qs = {}; d.q.forEach(function (k) { qs[k] = 1; });
     var myTurn = o && o.owner === me && d.run;
+    if (myTurn) { makeOffer(); if (d.offer && d.offer.i === d.i) U.qs('#dr-clock', el).insertAdjacentHTML('beforeend', offerHtml(d.offer)); }
+    var av = avail(), qs = {}; d.q.forEach(function (k) { qs[k] = 1; });
     ui.table(U.qs('#dr-pool', el), {
       rows: av, sort: 'v', page: 30, maxH: 560, search: function (x) { return x.name + ' ' + x.team; },
       filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (x, v) { return x.pos === v; } }],
@@ -535,6 +538,93 @@
       bh += '</tr>';
     }
     U.qs('#dr-board', el).innerHTML = bh + '</tbody></table></div>';
+  }
+  // ---- draft-day pick trades (sandbox). A pick in this draft is worth the league curve's value at that exact slot
+  // (E.pickCurve, what the 2026 draft produced by slot); a later year's pick its HQ pick value (E.pickValue). An AI team
+  // takes a deal worth DT_EDGE more to it than what it gives up; when you are on the clock, a team behind you may call
+  // to move up (it pays up to DT_UP over the value of your slot).
+  var DT_EDGE = 1.05, DT_UP = 1.12;
+  function slotVal(i) { var c = DP.E.pickCurve(); return c[Math.min(c.length - 1, i)]; }
+  function assetsOf(t) {
+    var d = dr(), E = DP.E;
+    return d.order.filter(function (o) { return o.i >= d.i && o.owner === t; }).map(function (o) { return { k: 's' + o.i, l: 'Pick ' + DP.pickLabel(o.i + 1) + (o.orig !== t ? ' (' + U.teamAbbr(o.orig) + ')' : ''), v: slotVal(o.i), i: o.i }; })
+      .concat(FX.picksOf(t).filter(function (pk) { return pk.year >= 2028; }).map(function (pk) { return { k: 'f' + E.pickKey(pk), l: pk.year + ' round ' + pk.round + (pk.orig !== t ? ' (' + U.teamAbbr(pk.orig) + ')' : ''), v: E.pickValue(pk), pk: pk }; }));
+  }
+  function byKey(t, keys) { var A = assetsOf(t); return keys.map(function (k) { return A.filter(function (a) { return a.k === k; })[0]; }); }
+  function sumV(A) { return A.reduce(function (x, a) { return x + (a ? a.v : 0); }, 0); }
+  function moveAsset(a, to) {
+    var d = dr(), s = FX.st(), E = DP.E; s.pk = s.pk || {};
+    if (a.i !== undefined) { var o = d.order[a.i]; o.owner = to; s.pk[E.pickKey({ year: 2027, round: o.r, orig: o.orig })] = to; }
+    else s.pk[E.pickKey(a.pk)] = to;
+  }
+  function doTrade(me, them, give, get) {
+    give.forEach(function (a) { moveAsset(a, them); }); get.forEach(function (a) { moveAsset(a, me); });
+    var txt = 'Draft-day trade: ' + U.teamName(me) + ' get ' + get.map(function (a) { return a.l; }).join(' + ') + ' from ' + U.teamName(them) + ' for ' + give.map(function (a) { return a.l; }).join(' + ') + '.';
+    FX.post('', '📞 ' + txt, 1); FX.log('trade', me, txt); FX.save();
+    return txt;
+  }
+  function makeOffer() {
+    var d = dr(), me = FX.me(); if (!me || d.offerAt === d.i) return;
+    d.offerAt = d.i; d.offer = null;
+    var rand = DP.E.rng(d.seed + d.i * 31), mine = slotVal(d.i), best = null;
+    if (rand() > 0.6) { FX.save(); return; }   // not every pick draws a call
+    DP.E.teams.forEach(function (t) {
+      if (t === me) return;
+      var A = assetsOf(t), slots = A.filter(function (a) { return a.i !== undefined; }); if (!slots.length) return;
+      var first = slots[0], gap = mine - first.v; if (gap <= 0) return;
+      // the smallest extra pick that covers the gap (a later slot or a future pick), within DT_UP
+      var extra = A.filter(function (a) { return a !== first && a.v >= gap; }).sort(function (x, y) { return x.v - y.v; })[0];
+      if (!extra) return;
+      var tot = first.v + extra.v; if (tot > mine * DT_UP) return;
+      var score = tot / mine + rand() * 0.05;
+      if (!best || score > best.score) best = { score: score, from: t, give: [first.k, extra.k], tot: tot };
+    });
+    if (best) { d.offer = { i: d.i, from: best.from, give: best.give }; FX.post('', '📞 ' + U.teamName(best.from) + ' called ' + U.teamName(me) + ' about pick ' + DP.pickLabel(d.i + 1) + '.', 1); }
+    FX.save();
+  }
+  function offerHtml(of) {
+    var me = FX.me(), give = byKey(of.from, of.give), mine = slotVal(of.i);
+    if (give.some(function (a) { return !a; })) return '';
+    return '<div class="callout fxoffer"><b>📞 ' + esc(U.teamName(of.from)) + '</b> want to move up: they offer <b>' + give.map(function (a) { return esc(a.l); }).join(' + ') + '</b> for your pick ' + DP.pickLabel(of.i + 1) + '. <span class="small muted">Model value ' + U.fmt(sumV(give), 2) + ' for your ' + U.fmt(mine, 2) + '.</span> ' +
+      '<button class="btn sm primary" type="button" data-doff="yes">Accept</button> <button class="btn sm ghost" type="button" data-doff="no">No thanks</button></div>';
+  }
+  function answerOffer(yes) {
+    var d = dr(), me = FX.me(), of = d.offer; if (!of) return;
+    d.offer = null;
+    if (!yes) { FX.save(); return; }
+    if (d.i !== of.i || d.order[of.i].owner !== me) { U.toast('That pick has been made'); FX.save(); return; }
+    var give = byKey(of.from, of.give); if (give.some(function (a) { return !a; })) { U.toast('The offer is no longer valid'); FX.save(); return; }
+    var mineA = byKey(me, ['s' + of.i]);
+    U.toast(doTrade(me, of.from, mineA, give));
+    d.ends = Date.now() + FX.st().set.pickClock * 1000; FX.save();
+  }
+  function tradeDialog(el) {
+    var d = dr(), me = FX.me(), teams = DP.E.teams.filter(function (t) { return t !== me && assetsOf(t).length; });
+    if (!teams.length) { U.toast('No other team has picks left'); return; }
+    var box = function (A, side) { return A.length ? A.map(function (a) { return '<label class="fxdt-a"><input type="checkbox" data-side="' + side + '" value="' + esc(a.k) + '"> ' + esc(a.l) + ' <span class="faint">' + U.fmt(a.v, 2) + '</span></label>'; }).join('') : '<p class="small faint">No picks left.</p>'; };
+    var paint = function (t) {
+      return '<div class="grid g2"><div><h3 class="small">You give</h3>' + box(assetsOf(me), 'g') + '</div><div><h3 class="small">You get from ' + esc(U.teamName(t)) + '</h3>' + box(assetsOf(t), 't') + '</div></div>';
+    };
+    ui.modal('<div id="dt-box"><h2 style="margin-top:0">📞 Trade picks</h2><p class="small muted">Picks in this draft at the value of that exact slot on the league\'s draft curve; later years\' picks at their HQ value. AI teams accept a deal worth ' + Math.round((DT_EDGE - 1) * 100) + '% more to them than what they give. The draft keeps going while you talk.</p>' +
+      '<div class="controls"><label>Team <select id="dt-team">' + teams.map(function (t) { return '<option value="' + esc(t) + '">' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label></div><div id="dt-sides">' + paint(teams[0]) + '</div><p id="dt-sum" class="small"></p><div class="controls"><button class="btn primary" type="button" id="dt-send">Propose</button></div><div id="dt-res" role="status"></div></div>');
+    var M = document.getElementById('dt-box'), q = function (sel) { return M.querySelector(sel); };
+    var picked = function (side) { return [].slice.call(M.querySelectorAll('input[data-side="' + side + '"]:checked')).map(function (x) { return x.value; }); };
+    var sum = function () { var t = q('#dt-team').value, g = byKey(me, picked('g')), r = byKey(t, picked('t')); q('#dt-sum').innerHTML = 'You give <b>' + U.fmt(sumV(g), 2) + '</b> · you get <b>' + U.fmt(sumV(r), 2) + '</b> (model value)'; };
+    q('#dt-team').addEventListener('change', function () { q('#dt-sides').innerHTML = paint(this.value); q('#dt-res').innerHTML = ''; sum(); });
+    M.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.side) sum(); });
+    sum();
+    q('#dt-send').addEventListener('click', function () {
+      var t = q('#dt-team').value, g = byKey(me, picked('g')), r = byKey(t, picked('t'));
+      if (!g.length || !r.length) { q('#dt-res').innerHTML = '<p class="callout warn small">Pick at least one on each side.</p>'; return; }
+      if (g.concat(r).some(function (a) { return !a; })) { q('#dt-res').innerHTML = '<p class="callout warn small">One of those picks was just used. Pick again.</p>'; q('#dt-sides').innerHTML = paint(t); sum(); return; }
+      var need = sumV(r) * DT_EDGE - sumV(g);
+      if (need > 0) {
+        var add = assetsOf(me).filter(function (a) { return picked('g').indexOf(a.k) < 0 && a.v >= need; }).sort(function (x, y) { return x.v - y.v; })[0];
+        q('#dt-res').innerHTML = '<p class="callout small">' + esc(U.teamName(t)) + ' pass: they want about <b>' + U.fmt(need, 2) + '</b> more value.' + (add ? ' Adding <b>' + esc(add.l) + '</b> would do it.' : '') + '</p>';
+        return;
+      }
+      var txt = doTrade(me, t, g, r); ui.closeModal ? ui.closeModal() : M.remove(); U.toast(txt); paintDraft(el);
+    });
   }
   function gradeHtml() {
     var E = DP.E, d = dr(), c = E.pickCurve(), by = {};

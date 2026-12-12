@@ -1099,3 +1099,8 @@ table.fxcmp td { vertical-align: top; }
 .fxs-dr { columns: 2; padding-left: 22px; }
 .fxs-dr li.mine { font-weight: 700; }
 @media (max-width: 860px) { .fxs-br { grid-template-columns: 1fr; } }
+/* app draft room: pick trades */
+.fxdt-a { display: flex; gap: 6px; align-items: center; padding: 3px 0; font-size: .9rem; }
+.fxdt-a .faint { margin-left: auto; }
+.fxoffer { margin-top: 10px; }
+.fxoffer .btn { margin-top: 4px; }
