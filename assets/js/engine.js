@@ -2,7 +2,7 @@
  * Everything here is plain JS on the global DP namespace so it also runs from file:// and in Node (tools/test).
  * Model summary (details on the Rules & Methods page):
  *  - per-game rates = 2026-27 projection / projected GP (Tk, Cor projected by tools/build_data.py)
- *  - weekly expectation = rate x NHL team games that fantasy week x availability (projGP / 84)
+ *  - weekly expectation = rate x NHL team games that fantasy week x availability (p.av from the build: recent games, injuries aside; else projGP / 84)
  *  - weekly-lock lineup = best 12F / 6D / 2G by weekly category value
  *  - category win prob = normal approximation of the weekly difference (continuity-corrected for counts)
  *  - player value = expected season category wins above replacement (WAR)
@@ -189,7 +189,9 @@
     p.D = p.pos === 'D';
     p.slot = p.G ? 'G' : (p.D ? 'D' : 'F');
     p.age = p.dob ? ageOn(p.dob, '2026-09-16') : p.fxage;
-    p.avail = Math.max(0, Math.min(1, gp / E.GP_SEASON));
+    // share of his team's games he plays from here: p.av from the data build (recent weeks, injuries left out, tonight's
+    // lineup; docs/BUILD_NOTES.md "Availability backtest"), else the projected season GP / 84 (preseason, old files)
+    p.avail = typeof p.av === 'number' ? Math.max(0, Math.min(1, p.av)) : Math.max(0, Math.min(1, gp / E.GP_SEASON));
     p.projGP = gp;
     p.r = null;
     if (gp > 0) {

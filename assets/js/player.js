@@ -53,6 +53,31 @@
     return L.map(function (l) { return '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(l[1]) + '">' + esc(l[0]) + ' ↗</a>'; }).join(' ');
   }
 
+  // how much of his team's schedule he is expected to play from here (p.av from the data build)
+  function availLine(p) {
+    var E = DP.E;
+    if (typeof p.av !== 'number' || !p.nt26 || !DP.league.ros || !DP.league.ros.av) return '';
+    var why = [];
+    if (!p.ytd) why.push('no NHL games yet this season');
+    if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('the injury itself is counted separately');
+    else if (!p.G) why.push(p.dep && p.dep.ln ? 'in tonight\'s lineup (' + p.dep.ln + ')' : 'not in tonight\'s Daily Faceoff lineup');
+    return '<p class="small" style="margin-top:6px"><b>📅 Availability</b>: plays <b>' + U.pct(p.av) + '</b> of ' + esc(p.nt26) + '\'s games from here, about ' + U.fmt(E.remGP(p), 0) + ' of the ' + (DP.nhl.sched[p.nt26] || []).filter(function (r) { return r[0] >= E.dataDay(); }).length + ' left' +
+      (why.length ? ' (' + why.join('; ') + ')' : '') + '. Recent weeks count most. <a href="#/rules">How</a></p>';
+  }
+  // his NHL roster moves in the last 30 days (data/nhlmoves.js, loaded on demand by the Line & PP Changes page code)
+  function fillMoves(root) {
+    if (!root || !DP.loadMoves) return;
+    U.qsa('[data-moves]', root).forEach(function (box) {
+      var p = DP.E.byId[box.dataset.moves]; if (!p || box.dataset.done) return; box.dataset.done = '1';
+      DP.loadMoves(function (M) {
+        if (!M || !document.body.contains(box)) return;
+        var cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+        var ev = (M.ev || []).filter(function (m) { return m[1] === p.nhl && m[0] >= cut; });
+        if (!ev.length) return;
+        box.innerHTML = '<p style="margin-top:6px"><b>🚌 NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ' on ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines">All moves →</a></p>';
+      });
+    });
+  }
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -110,6 +135,8 @@
     h += '</tbody></table></div>';
     if (DP.formLine) h += DP.formLine(p);
     if (DP.iceLine) h += DP.iceLine(p);
+    h += availLine(p);
+    if (p.nhl) h += '<div class="small pc-moves" data-moves="' + esc(p.id) + '"></div>';
     if (DP.adpLine) h += DP.adpLine(p);
     if (DP.mateLine) h += DP.mateLine(p);
     if (p.age) h += '<div class="small pc-ageout" data-ageout="' + esc(p.id) + '"></div>';
@@ -211,6 +238,7 @@
     fillCareer();
     if (DP.fillTrends) DP.fillTrends(document.getElementById('modal-bg'));
     if (DP.fillAgeOutlook) DP.fillAgeOutlook(document.getElementById('modal-bg'));
+    fillMoves(document.getElementById('modal-bg'));
   };
 
   // compare list (shared with the Compare page)
@@ -270,6 +298,7 @@
       var mc = movesCard(p); if (mc) el.insertAdjacentHTML('beforeend', mc);
       if (DP.fillTrends) DP.fillTrends(el);
       if (DP.fillAgeOutlook) DP.fillAgeOutlook(el);
+      fillMoves(el);
       // a row of section chips at the top (the page is long on a phone); rebuilt once the slower cards have loaded
       var jump = document.createElement('div'); jump.className = 'pjump'; jump.setAttribute('role', 'navigation'); jump.setAttribute('aria-label', 'Sections on this page');
       var back = el.querySelector('p'); if (back) back.insertAdjacentElement('afterend', jump);

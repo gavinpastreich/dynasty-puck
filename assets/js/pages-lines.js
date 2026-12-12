@@ -74,6 +74,44 @@
     });
   };
 
+  // NHL roster moves (data/nhlmoves.js from tools/research/nhl_moves.py): [date, nhl id, name, pos, from, to, fantrax id]
+  DP.loadMoves = function (done) {
+    if (DP.nhlmoves) return done(DP.nhlmoves);
+    var s = document.createElement('script');
+    s.src = 'data/nhlmoves.js';
+    s.onload = function () { done(DP.nhlmoves || null); }; s.onerror = function () { done(null); };
+    document.head.appendChild(s);
+  };
+  DP.moveText = function (m) {
+    return m[4] && m[5] ? esc(m[4]) + ' → ' + esc(m[5]) + ' <span class="faint">(traded or claimed)</span>'
+      : m[5] ? 'Added to ' + esc(m[5]) + '\'s roster <span class="faint">(called up, claimed or signed)</span>'
+      : 'Off ' + esc(m[4]) + '\'s roster <span class="faint">(sent down, waived or released)</span>';
+  };
+  function movesCard(box, days, me) {
+    DP.loadMoves(function (M) {
+      if (!box.isConnected) return;
+      if (!M) { box.innerHTML = ''; return; }
+      var cut = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10), byFx = {};
+      DP.E.P.forEach(function (p) { byFx[p.id] = p; });
+      var ev = (M.ev || []).filter(function (m) { return m[0] >= cut; }).map(function (m) { return { m: m, p: byFx[m[6]] || null }; });
+      var owned = ev.filter(function (x) { return x.p && x.p.gm; }), mine = owned.filter(function (x) { return x.p.gm === me; });
+      var rest = ev.filter(function (x) { return !(x.p && x.p.gm); });
+      var li = function (x) {
+        return '<li><div class="fml">' + (x.p ? ui.pcell(x.p, { pos: 1 }) : '<span>' + esc(x.m[2]) + ' <span class="faint small">' + esc(x.m[3]) + '</span></span>') +
+          '<div class="fmd small muted">' + DP.moveText(x.m) + ' · ' + esc(U.date(new Date(x.m[0] + 'T12:00:00Z'))) + (x.p ? ' · ' + ui.owner(x.p) : '') + '</div></div></li>';
+      };
+      var h = '<div class="card" style="margin-top:14px"><h2>🚌 NHL roster moves</h2><div class="hint">Night-to-night changes in the 32 NHL rosters (NHL web API), last ' + days + ' days. The roster lists don\'t say why a player moved, so the wording covers the usual reasons. ' +
+        (M.since ? 'Tracked since ' + esc(U.date(new Date(M.since + 'T12:00:00Z'))) + '.' : '') + '</div>';
+      if (!ev.length) h += '<p class="small muted">' + (M.since && M.since >= cut ? 'No moves logged yet: the first comparison comes with the next nightly refresh.' : 'No roster moves in this window.') + '</p>';
+      else {
+        if (me && mine.length) h += '<h3 class="small muted">Your players</h3><ul class="list-plain fmlist">' + mine.map(li).join('') + '</ul>';
+        var others = owned.filter(function (x) { return x.p.gm !== me; });
+        if (others.length) h += '<h3 class="small muted">Owned in our league</h3><ul class="list-plain fmlist">' + others.slice(0, 20).map(li).join('') + '</ul>';
+        if (rest.length) h += '<details><summary>Everyone else (' + rest.length + ')</summary><ul class="list-plain fmlist">' + rest.slice(0, 80).map(li).join('') + '</ul></details>';
+      }
+      box.innerHTML = h + '</div>';
+    });
+  }
   DP.pages.lines = {
     title: 'Line & PP Changes',
     render: function (el, hsh) {
@@ -94,7 +132,8 @@
         if (!me) hh += '<div class="card"><h2>Your players</h2><p class="small muted">Pick your team at the top of the page to see every move for your players here.</p></div>';
         else hh += '<div class="card"><h2>' + U.teamBadge(me) + ' Your players</h2><div class="hint">Every move for ' + esc(U.teamName(me)) + '\'s players, newest first.</div>' + (mine.length ? '<ul class="list-plain fmlist">' + mine.slice(0, 15).map(li).join('') + '</ul>' : '<p class="small muted">No changes for your players in this window.</p>') + '</div>';
         hh += '</div><div class="card flush" style="margin-top:14px"><h2>' + (every ? 'Every nightly change' : 'Every player who moved') + '</h2><div class="hint">' + (every ? 'Each night\'s change on its own. <a href="#/lines' + (days !== 7 ? '?days=' + days : '') + '">Show one row per player</a> (where he started the window and where he is now).' : 'One row per player and kind: where he was at the start of the window and where he is now (a move that was undone is left out). <a href="#/lines?all=1' + (days !== 7 ? '&days=' + days : '') + '">Show every nightly change</a>.') + '</div><div id="ln-t" style="padding:0 12px 12px"></div></div>';
-        box.innerHTML = hh;
+        box.innerHTML = hh + '<div class="mvz"></div>';
+        movesCard(U.qs('.mvz', box), days, me);
         U.qsa('[data-days]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('lines', null, { days: b.dataset.days === '7' ? undefined : b.dataset.days, all: every ? '1' : undefined }); }); });
         ui.table(U.qs('#ln-t', el), {
           rows: (every ? raw : inLeague).slice().reverse(), sort: 'd', csv: 'line-changes.csv', search: function (e) { return e.n + ' ' + e.t; },

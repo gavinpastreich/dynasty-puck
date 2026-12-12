@@ -640,10 +640,140 @@ ROS_K_G = {"W": 20, "GAA": 20, "SV": 20, "SHO": 20}
 # backed by MoneyPuck's 2018-2025 season summaries (year-to-year, docs/BUILD_NOTES.md "Goals in the rest-of-season blend")
 ROS_G_MIX = 0.3
 SH_PRIOR = 120
-AVAIL_K = 20
+AVAIL_K = 20   # fallback only (a player with no weekly evidence file): preseason availability as k games of evidence
+# Availability = the share of his team's remaining games a player plays. Evidence by fantasy week, the latest week
+# weighted 1, the one before lam, then lam^2 ...; weeks he spent on the injury list (IR/OUT) and missed games are left
+# out (tonight's injuries are handled from the injury list itself); his preseason projected share (GP / 84) counts as
+# k games; for skaters, being in tonight's Daily Faceoff lineup counts as one more game played (out of it: one missed).
+# Fitted 2026-12-12 on this season (cutoffs after weeks 4-8, target = his GP over the next 1 / 2 weeks and the rest of
+# the data, docs/BUILD_NOTES.md "Availability backtest"): for skaters healthy at the cutoff, squared GP error 40% lower
+# for the next week or two and 32% lower to the end of the data than the old rule (k = 20 over all games, and no
+# change at all for a player with no NHL games yet); 20-25% lower counting everyone; lower at every cutoff. Goalies
+# (fewer of them, starts not lineups): k = 5, lam = 0.9, 13-20% lower.
+AV_SK = {"k": 2, "lam": 0.5, "lineup": 1}
+AV_G = {"k": 5, "lam": 0.9, "lineup": 0}
+AV_WEEKS = 10            # weeks of evidence (0.5^10 < 0.1%; goalies 0.9^10 = 35%, so they use the whole season)
+AV_DIR = os.path.join(RAW, "avail")
 
 
-def season_to_date(players, sk_hist, cor_est, sched, season_start):
+def _inj_out(status):
+    return bool(re.search(r"\b(IR|LTIR|OUT|Injured)\b", status or "", re.I))
+
+
+def availability(players, sched, season_start, weeks, today):
+    """{nhl id: availability} from weekly NHL games played (see AV_SK). Completed weeks are stored in raw/<season>/avail/
+    weeks.json (fetched once); the week in progress is fetched each build. Tonight's injury list is appended to
+    raw/<season>/avail/injury_days.json (60+ days kept) so later builds know which weeks a player was hurt."""
+    os.makedirs(AV_DIR, exist_ok=True)
+    wpath, ipath = os.path.join(AV_DIR, "weeks.json"), os.path.join(AV_DIR, "injury_days.json")
+    stored = json.load(open(wpath, encoding="utf-8")) if os.path.exists(wpath) else {}
+    inj_days = json.load(open(ipath, encoding="utf-8")) if os.path.exists(ipath) else {}
+    last = today - dt.timedelta(days=1)          # evidence through last night (an evening build ignores tonight)
+    tday = (today - season_start).days
+    reg = [w for w in weeks if not w.get("po") and dt.date.fromisoformat(w["start"]) <= last]
+    if not reg:
+        return {}
+    gp = {}
+    for w in reg:
+        s, e = dt.date.fromisoformat(w["start"]), dt.date.fromisoformat(w["end"])
+        done = e <= last
+        key = str(w["n"])
+        if done and key in stored and stored[key].get("e") == w["end"]:
+            gp[w["n"]] = stored[key]["gp"]
+            continue
+        e2 = min(e, last)
+        rows = (API.range_report("skater", "summary", s.isoformat(), e2.isoformat(), max_age_days=None if done else 0.02)
+                + API.range_report("goalie", "summary", s.isoformat(), e2.isoformat(), max_age_days=None if done else 0.02))
+        if not rows and not done:
+            gp[w["n"]] = {}
+            continue
+        g = {str(r["playerId"]): [r.get("gamesPlayed") or 0, r.get("teamAbbrevs") or ""] for r in rows}
+        gp[w["n"]] = g
+        if done and g:
+            stored[key] = {"s": w["start"], "e": w["end"], "gp": g}
+    json.dump(stored, open(wpath, "w", encoding="utf-8"), separators=(",", ":"), sort_keys=True)
+    # tonight's injury list joins the history (name, team, status) under today's date
+    ijson = os.path.join(RESEARCH, "injuries.json")
+    if os.path.exists(ijson):
+        cur = json.load(open(ijson, encoding="utf-8"))
+        inj_days[today.isoformat()] = [[it["name"], it.get("team", ""), it.get("status", "")] for it in cur.get("items", [])]
+    cutoff = (today - dt.timedelta(days=200)).isoformat()
+    inj_days = {d: v for d, v in inj_days.items() if d >= cutoff}
+    json.dump(inj_days, open(ipath, "w", encoding="utf-8"), separators=(",", ":"), sort_keys=True)
+    # which weeks each player spent on the injury list
+    wk_of = {}
+    for w in reg:
+        d = dt.date.fromisoformat(w["start"])
+        while d <= dt.date.fromisoformat(w["end"]):
+            wk_of[d.isoformat()] = w["n"]
+            d += dt.timedelta(days=1)
+    hurt = defaultdict(set)
+    for d, items in inj_days.items():
+        if d in wk_of:
+            for nm, team, st in items:
+                if _inj_out(st):
+                    hurt[(team, norm_name(nm))].add(wk_of[d])
+                    hurt[("", norm_name(nm))].add(wk_of[d])
+    # team games per fantasy week (games already played)
+    tg = {}
+    for t, rows in sched.items():
+        c = Counter()
+        for r in rows:
+            if r[0] < tday:
+                dd = (season_start + dt.timedelta(days=r[0])).isoformat()
+                if dd in wk_of:
+                    c[wk_of[dd]] += 1
+        tg[t] = c
+    depth_ok = set()
+    dpath = os.path.join(RESEARCH, "depth.json")
+    if os.path.exists(dpath):
+        dep = json.load(open(dpath, encoding="utf-8"))
+        for t, d in (dep.get("teams") or {}).items():
+            upd = d.get("updated") or dep.get("updated") or ""
+            if upd and (today - dt.date.fromisoformat(upd[:10])).days <= 4 and d.get("f1"):
+                depth_ok.add(t)
+    order = sorted(gp)[-AV_WEEKS:]
+    out, n_ev, n_zero = {}, 0, 0
+    for p in players.values():
+        nid = p.get("nhl")
+        team = p.get("nt") or p.get("t")
+        if not nid or team not in tg:
+            continue
+        goalie = p["kind"] == "G"
+        P = AV_G if goalie else AV_SK
+        pre = p.get("pre") or p["p26"]
+        a0 = min(1.0, (pre[0] or 0) / NHL_GAMES)
+        hw = hurt.get((team, norm_name(p["n"]))) or hurt.get(("", norm_name(p["n"]))) or set()
+        num = den = 0.0
+        played_any = False
+        for i, w in enumerate(order):
+            row = gp[w].get(str(nid))
+            g = row[0] if row else 0
+            tt = row[1] if row and row[1] and "," not in row[1] and row[1] in tg else team
+            t_games = tg[tt].get(w, 0)
+            if not t_games:
+                continue
+            if w in hw and g < t_games:
+                continue
+            wt = P["lam"] ** (len(order) - 1 - i)
+            num += wt * min(g, t_games)
+            den += wt * t_games
+            played_any = played_any or g > 0
+        k = P["k"]
+        if P["lineup"] and team in depth_ok and not (p.get("inj") and _inj_out(p["inj"][0])):
+            num += P["lineup"] if (p.get("dep") or {}).get("ln") else 0
+            den += P["lineup"]
+        if a0 == 0 and not played_any:
+            continue
+        out[nid] = round((k * a0 + num) / (k + den), 3) if k + den else a0
+        n_ev += 1
+        n_zero += not played_any
+    log(f"Availability: {n_ev} players from weekly games ({len(order)} weeks, {len(stored)} stored), {n_zero} with no NHL games yet; "
+        f"{sum(len(v) for v in hurt.values()) // 2} injured player-weeks left out; lineups from {len(depth_ok)} depth charts")
+    return out
+
+
+def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None):
     """2026-27 NHL stats so far -> p['ytd'] (Fantrax category order) and a rest-of-season projection that replaces
     p['p26'] (the preseason projection is kept in p['pre']). Nothing changes before the first game."""
     reps = {rep: {r["playerId"]: r for r in API.stats_report("skater", rep, ROS_SEASON)} for rep in ("summary", "realtime", "summaryshooting", "timeonice")}
@@ -692,6 +822,11 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start):
         if p["kind"] == "S":
             h = sk.get(nid)
             if not h or not h["gp"]:
+                if (avail or {}).get(nid) is not None and pre[0]:   # no NHL games yet: same rates, fewer games
+                    av = avail[nid]
+                    p["pre"], p["av"] = pre, av
+                    tg_ = round(av * left, 1)   # stats from the rounded GP, so per-game rates stay exactly the preseason ones
+                    p["p26"] = [tg_] + [round(pre[c] / pre[0] * tg_, 2) for c in range(1, 11)]
                 continue
             ytd = [h["gp"], h["g"] + h["a"] if p["pos"] == "D" else 0, h["g"], h["a"], h["pim"], h["sog"], h["stp"],
                    h["hit"], h["blk"], h["tk"], round(cor_est(h), 1)]
@@ -699,8 +834,12 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start):
             base = [pre[c] / gp0 for c in range(1, 11)] if gp0 else pos_rate["D" if p["pos"] == "D" else "F"]
             if p["pos"] != "D":
                 base[0] = 0.0
-            av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
-            tot_gp = h["gp"] + min(1.0, av) * left
+            av = (avail or {}).get(nid)
+            if av is None:
+                av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
+            av = min(1.0, av)
+            p["av"] = round(av, 3)
+            tot_gp = h["gp"] + av * left
             new = [round(tot_gp, 1)]
             ev = ytd[1:]
             ev[1] = ROS_G_MIX * h["g"] + (1 - ROS_G_MIX) * h["sog"] * norm_sh(nid, p["pos"] == "D")
@@ -716,12 +855,21 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start):
         else:
             h = gk.get(nid)
             if not h or not h["gp"]:
+                if (avail or {}).get(nid) is not None and pre[0]:
+                    av = avail[nid]
+                    p["pre"], p["av"] = pre, av
+                    tg_ = round(av * left, 1)
+                    p["p26"] = [tg_, round(pre[1] / pre[0] * tg_, 2), pre[2], pre[3], round(pre[4] / pre[0] * tg_, 2)]
                 continue
             ytd = [h["gp"], h["w"], round(h["gaa"] or 0, 3), round(h["sv"] or 0, 4), h["sho"]]
             gp0 = pre[0]
             b = [pre[1] / gp0, pre[2], pre[3] if pre[3] <= 1 else pre[3] / 1000, pre[4] / gp0] if gp0 else [0.4, 3.1, 0.895, 0.05]
-            av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
-            tot_gp = h["gp"] + min(1.0, av) * left
+            av = (avail or {}).get(nid)
+            if av is None:
+                av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
+            av = min(1.0, av)
+            p["av"] = round(av, 3)
+            tot_gp = h["gp"] + av * left
             g = h["gp"]
             w_r = (ROS_K_G["W"] * b[0] + h["w"]) / (ROS_K_G["W"] + g)
             gaa = (ROS_K_G["GAA"] * b[1] + g * (h["gaa"] or b[1])) / (ROS_K_G["GAA"] + g)
@@ -1660,14 +1808,18 @@ def main():
         log(f"  ! team strength fetch failed: {e}")
 
     opp = opponent_factors()
-    ros_n = season_to_date(players, sk, cor_est, sched, season_start)
+    attach_depth(players)
+    today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
+    avail = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else {}
+    ros_n = season_to_date(players, sk, cor_est, sched, season_start, avail)
     form = recent_form(players, cor_est)
     score, hist = weekly_results(players, weeks, fx_snap, beta_cor)
-    attach_depth(players)
     league = load_trades(players)
     league["score"] = score
     league["hist"] = hist
     league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR}
+    if avail:
+        league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G
     league["form"] = form
     apply_fantrax_league(league, weeks, players, fx_snap, fx_moves)
     league["penalties"] = cap_penalties(players, sheet, fx_moves)
@@ -2302,7 +2454,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
         for k in ("nhl", "fd", "wv", "rk", "dob", "sh", "ht", "wt", "nat", "hs", "nt", "slug", "dr", "car", "h", "tkc",
-                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "l14", "ice", "i14", "adp", "svFill"):
+                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "l14", "ice", "i14", "adp", "svFill"):
             if p.get(k) not in (None, 0, [], ""):
                 o[k] = p[k]
         o["s25"] = [round(x, 3) for x in o["s25"]]

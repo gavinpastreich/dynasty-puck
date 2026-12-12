@@ -103,6 +103,26 @@ if (O && O.t) {
   ok(g.k === null && near(agg.m.SOG, g.m * p.r.SOG, 1e-6) && E.gRates(p, g) === p.r, 'no opponent data: plain games x rate');
   DP.nhl.opp = keep; E.init();
 }
+// availability from the build (p.av): the engine uses it as is; a player with no NHL games yet keeps his preseason rates
+// over fewer games; old files without p.av fall back to projected GP / 84
+{
+  const R = DP.league.ros || {}, withAv = E.P.filter((p) => typeof p.av === 'number');
+  if (R.av) {
+    ok(withAv.length > 500, `availability from the build for most players (${withAv.length})`);
+    ok(withAv.every((p) => p.av >= 0 && p.av <= 1 && p.avail === p.av), 'every p.av is a share and the engine uses it');
+    const zero = withAv.filter((p) => !p.ytd && p.pre && p.pre[0] > 0 && p.p26[0] > 0);
+    ok(zero.length > 20, `players with no NHL games yet get an availability too (${zero.length})`);
+    ok(zero.every((p) => p.p26[0] <= p.pre[0] + 0.1 && p.p26[0] <= 84 * p.av + 0.1), 'no NHL games yet: projected GP = availability x games left, never above preseason');
+    ok(zero.filter((p) => !p.G).every((p) => [2, 3, 5, 7, 8].every((c) => near(p.p26[c] / p.p26[0], p.pre[c] / p.pre[0], 0.006 / p.p26[0] + 1e-9))), 'no NHL games yet: per-game rates stay the preseason ones');
+    ok(R.av.k > 0 && R.av.lam > 0 && R.av.lam <= 1 && R.avG && R.avG.k > 0, 'availability parameters published for the Rules page');
+    // a skater out of the lineup who has missed his team's recent games sits well below one who plays every night
+    const regulars = withAv.filter((p) => !p.G && p.ytd && p.dep && p.dep.ln && !p.inj && p.ytd[0] >= 25);
+    ok(regulars.length > 100 && regulars.filter((p) => p.av > 0.8).length / regulars.length > 0.9, `lineup regulars with 25+ GP are mostly above 80% availability (${regulars.length})`);
+    const p = withAv[0], keep = p.av; delete p.av; E.init();
+    ok(near(p.avail, Math.min(1, p.projGP / E.GP_SEASON), 1e-12), 'without p.av: availability = projected GP / 84');
+    p.av = keep; E.init();
+  }
+}
 
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
