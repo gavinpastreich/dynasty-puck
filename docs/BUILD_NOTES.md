@@ -1028,6 +1028,21 @@ logs) on this season's game logs, Dec 11:
   and the Goalie planner keeps the back-to-back note. (It was in the engine for about an hour on 2026-12-12; the radar,
   Market Movers and the season sim were re-scored back.)
 
+## Power-play role in the scoring rates (2026-12-12): tried and left out
+`python tools/research/pp_role.py` (full clone): weekly cutoffs Oct 20 - Nov 24, every skater with 8+ games before the
+cutoff and 6+ after it (2,968 player-cutoffs, 596 players). Each one's Daily Faceoff PP unit that night (the committed
+tools/research/depth.json), PP minutes per game so far (game logs), last season's (`p.ice`), and the model's
+rest-of-season G / A / STP rates rebuilt with today's rule (ROS_K, ROS_G_MIX with a rough normal shooting %,
+ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - the rate), weighted by games after.
+- The unit does say where his PP minutes go: PP minutes after = 0.12 + 0.60 x minutes so far + 0.90 (PP1) + 0.43 (PP2).
+- Residuals, cross-validated by player (5 folds): PP minutes so far cut squared error 4.5% for assists, 3.3% for STP,
+  0.8% for goals; the unit adds nothing beyond the minutes; the unit against his minutes so far ("he just moved up")
+  is worth nothing or less; PP minutes against last season's is 2.5% for A.
+- Fit through the Nov 3 cutoff and tested from Nov 10, the gains mostly go: assists -0.8 to -1.2%, goals -0.6%, STP
+  +2.0% (worse). Overlapping after-windows and a rebuilt rate that isn't exactly the published one make the
+  player-grouped numbers optimistic. Not adopted; worth re-running with a full season of cutoffs (a new PP1 player is
+  the case it would help, and the Line & PP Changes page already flags those).
+
 ## Season totals: through yesterday, from the NHL's per-game data (2026-12-12)
 - `p.ytd` (and the rest-of-season projection built on it) came from the NHL's season report. That report can trail the
   NHL's per-game data by a game for hours after a late game: the 06:31 UTC refresh on 2026-12-12 had Kevin Fiala at
