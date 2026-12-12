@@ -1161,6 +1161,16 @@ the model saw him after each of his first six seasons after the draft, while sti
   the biggest drops are 22-24-year-olds in the minors with a few NHL games or none (Ufko 61% -> 33%, Lysell 63% ->
   25%, Cormier 38% -> 11%); prospects up in the NHL this season rise a little (Ilya Protas 80% -> 90%).
 
+## Career games for this season's call-ups (2026-12-12)
+- The build fetched NHL landing pages (career games, birth date, draft) only for players rostered, on waivers, with
+  2025-26 games or a Fantrax projection. Anyone else who has played this season fell back to "career GP = 2025-26
+  games" = 0. A local build on 2026-12-12 found 46 such players: rookies (Anton Johansson 31 games, Owen Michaels 34)
+  and veterans back in the NHL (Juuso Valimaki 281 career games, Dylan Gambrell 234, Vinni Lettieri 164).
+- Now the landing list also takes everyone with a game in this season's date-range report (the same cached report
+  `season_to_date` reads), and an estimated career is never below this season's games. It matters for MNR eligibility
+  and graduation counts on pickups, the prospect radar (some of them stop being prospects) and the career odds, which
+  now count games to the end of the season.
+
 ## Past prospects like him (2026-12-12)
 `data/pcomps.js` (`tools/research/prospect_comps.js`, rebuilt by hand like injury_return.json): the 2005-2016 skater
 picks as the model saw them after each of their first six seasons (age on Jan 1, `E.nhleBlend` peak, evidence games,
