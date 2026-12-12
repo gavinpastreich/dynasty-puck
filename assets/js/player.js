@@ -19,6 +19,14 @@
   };
 
   // percentile of a per-game rate among regular players at the same slot
+  // the rest-of-season blend weights from the build (DP.league.ros): "15-150" style range for the player's kind
+  function rosK(p) {
+    var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k);
+    var v = k ? Object.keys(k).map(function (c) { return k[c]; }) : [];
+    if (!v.length) return 'a set number of';
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+    return lo === hi ? String(lo) : lo + '-' + hi;
+  }
   var pctCache = {};
   function pctile(p, key) {
     var ck = p.slot + key + DP.E.version;
@@ -81,7 +89,7 @@
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
-    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? '2026-27 so far vs projection' : '2025-26 actual vs 2026-27 projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season (Cor estimated from shot attempts). The projection is now <b>rest-of-season</b>: the preseason projection blended with what he has done so far (preseason counts as 25-60 games of evidence depending on the category).' : 'Fantrax official 2025-26 and Fantrax 2026-27 projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = per-game rate vs ' + p.slot + ' with 30+ projected GP.</div>';
+    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? '2026-27 so far vs projection' : '2025-26 actual vs 2026-27 projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season (Cor estimated from shot attempts). The projection is now <b>rest-of-season</b>: the preseason projection blended with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games).' + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official 2025-26 and Fantrax 2026-27 projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = per-game rate vs ' + p.slot + ' with 30+ projected GP.</div>';
     h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="2025-26 season">25-26</th>' + (Y ? '<th class="num" title="2026-27 so far">So far</th><th class="num">Preseason</th><th class="num" title="Full season at the rest-of-season rates">ROS proj</th>' : '<th class="num">2026-27 proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
     labels.forEach(function (l, i) {
       var a = p.s25[i], b = p.p26[i], war = '', pc = null;

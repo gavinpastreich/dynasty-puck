@@ -686,3 +686,22 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   old planner code, not the fixed one). It also flags internal links (`#/...`) to a page that doesn't exist or a player
   or team that isn't in the data: 0 of about 20,900 links on the 125 routes today. Keep short
   class names off table cells, or scope them (`table.x td.y`) and check `.y` isn't a global rule.
+
+## Rest-of-season blend backtest (2026-12-12)
+- The in-season projection (`season_to_date()`): per category, rate = (k x preseason rate + stat so far) / (k + GP so
+  far), so the preseason projection counts as k games of evidence. The old k's were set by hand. Backtest: this
+  season's NHL stats split three ways (games to Oct 26 / Nov 9 / Nov 25 as evidence, the per-game rate from then to
+  Dec 11 as the target; 575-639 skaters and 62-63 goalies with 3+ / 2+ target games), with each player's Fantrax
+  preseason projection (`p.pre`) as the prior. Loss = squared error of the target-period totals divided by its games
+  (skaters, W, SHO), shots against for SV%, minutes for GAA. Grid k = 0..500 and "preseason only".
+- Result (pooled over the three splits; loss vs the old k): PtD 25 (0.976), G 40 (0.993), A 40 (0.993), PIM 150
+  (0.985), SOG 15 (0.982), STP 30 (0.986), Hit 20 (0.995), Blk 45 (0.983), Tk 20 (0.983), Cor 50 (0.998); goalies
+  W 15 (0.986), GAA 20 (0.996), SV 10 (0.962), SHO 15 (0.977). The best k was within the same range in each split.
+  Adopted the skater values, and k = 20 for all four goalie categories (between the old values and the noisier
+  goalie optimum: 62 goalies). Preseason only is 2-18% worse than the blend, season-to-date only 7-170% worse.
+  Caveat: the splits overlap (one season); re-run it at the end of the season (the scratch script is simple: fetch
+  `SB.range_stats()` for the two windows and grid-search k) before changing these again.
+- Found on the way: Fantrax's 2026-27 projection file gives Semyon Varlamov 21 GP, 3.14 GAA and a .000 SV%, so his
+  rest-of-season SV% blended to .179 and his value sank. `fill_projected_sv()` now fills a .000 projected SV% from the
+  straight line of projected SV% on projected GAA over the other projected goalies (Varlamov: .896; residual SD of
+  that line .007), flags it (`p.svFill`), and the player page says so.
