@@ -24,7 +24,7 @@
   }
 
   // items: {d, k, p, w (order within a day), html}
-  function items(players, L, V, scope, M) {
+  function items(players, L, V, scope, M, S) {
     var E = DP.E, out = [], ids = {}, t0 = today(), F = DP.league.form;
     players.forEach(function (p) { ids[p.id] = p; });
     var byName = {}; players.forEach(function (p) { byName[(p.nt || p.t || '') + '|' + p.n] = p; });
@@ -70,8 +70,27 @@
       var hot = f.kind === 'S' ? f.gp >= 4 && f.pct >= 0.4 : f.gp >= 3 && f.gsax >= 4, cold = f.kind === 'S' ? f.gp >= 4 && f.pct <= -0.4 && f.vP > 0 : f.gp >= 3 && f.gsax <= -4;
       if (!hot && !cold) return;
       var L14 = p.l14, line = p.G ? L14[0] + ' GP, ' + (L14[2] || 0).toFixed(2) + ' GAA, ' + U.rate(L14[3]) + ' SV%' : L14[0] + ' GP, ' + L14[2] + ' G, ' + L14[3] + ' A, ' + L14[5] + ' SOG';
-      out.push({ d: F.to, k: 'form', p: p, w: 3, html: ui.plink(p) + ' is <b class="' + (hot ? 'good' : 'bad') + '">' + (hot ? '🔥 hot' : '🧊 cold') + '</b>: ' + esc(line) + ' in the last 14 days' + (f.kind === 'S' && f.pct !== null ? ' (' + U.sgn(f.pct * 100, 0) + '% vs his projection in our categories)' : f.kind === 'G' ? ' (' + U.sgn(f.gsax, 1) + ' goals saved vs his projected save %)' : '') });
+      out.push({ d: F.to, k: 'form', ic: hot ? '🔥' : '🧊', p: p, w: 3, html: ui.plink(p) + ' is <b class="' + (hot ? 'good' : 'bad') + '">' + (hot ? '🔥 hot' : '🧊 cold') + '</b>: ' + esc(line) + ' in the last 14 days' + (f.kind === 'S' && f.pct !== null ? ' (' + U.sgn(f.pct * 100, 0) + '% vs his projection in our categories)' : f.kind === 'G' ? ' (' + U.sgn(f.gsax, 1) + ' goals saved vs his projected save %)' : '') });
     });
+    // streaks from the NHL game logs (data/streaks.js), dated at his latest game: point streaks (3+ games for free
+    // agents, 4+ otherwise), goal droughts of 8+ games for scorers (a goal every 4 games or better), goalies' win runs
+    // and quality-start runs (Hockey-Reference's definition). Left out once he hasn't played in 7+ days.
+    if (S && S.sk && S.gk && DP.streakIdle) {
+      var d0s = Date.parse(S.day0 + 'T12:00:00Z'), minPs = scope === 'fa' ? 3 : 4;
+      players.forEach(function (p) {
+        var v = p.G ? S.gk[p.id] : S.sk[p.id]; if (!v) return;
+        var idle = DP.streakIdle(p, S, v[8]); if (idle === null || idle > 7) return;
+        var d = iso(d0s + v[8] * DAY), y = p.ytd;
+        if (p.G) {
+          if (v[3] >= 4) out.push({ d: d, k: 'form', ic: '🧱', p: p, w: 3, html: ui.plink(p) + ' has <b class="good">won ' + v[3] + ' straight starts</b>' + (v[4] ? ' · quality starts in ' + v[5] + ' of his last ' + v[4] : '') });
+          else if (v[4] >= 5 && v[5] >= 4) out.push({ d: d, k: 'form', ic: '🧱', p: p, w: 3, html: ui.plink(p) + ': <b class="good">quality starts in ' + v[5] + ' of his last ' + v[4] + '</b> (' + U.rate(1 - v[7] / (v[6] || 1)) + ' SV%)' });
+          else if (v[4] >= 5 && v[5] <= 1) out.push({ d: d, k: 'form', ic: '🧊', p: p, w: 3, html: ui.plink(p) + ': <b class="bad">' + (v[5] ? 'one quality start' : 'no quality starts') + ' in his last ' + v[4] + '</b> (' + U.rate(1 - v[7] / (v[6] || 1)) + ' SV%)' });
+          return;
+        }
+        if (v[1] >= minPs) out.push({ d: d, k: 'form', ic: '🔥', keep: 1, p: p, w: 3, html: ui.plink(p) + ' has <b class="good">a point in ' + v[1] + ' straight games</b>: ' + v[2] + ' G, ' + v[3] + ' A in the run' + (v[1] >= v[7] && v[1] >= 5 ? ' · his longest this season' : '') });
+        else if (v[5] >= 8 && v[5] < v[0] && y && y[0] && y[2] / y[0] >= 0.25) out.push({ d: d, k: 'form', ic: '🧊', p: p, w: 3, html: ui.plink(p) + ' has <b class="bad">no goal in ' + v[5] + ' games</b> (' + y[2] + ' in ' + y[0] + ' this season)' });
+      });
+    }
     // dynasty value swings over the last 7 nights on file
     if (V && V.p && V.dates && V.dates.length > 1) {
       var last = V.dates.length - 1, from = 0;
@@ -127,19 +146,20 @@
       var box = U.qs('#nw-list', el), ver = DP.E.version;
       var paint = function (L, V) {
         if (!box.isConnected || DP.E.version !== ver) return;
-        var players = pool(scope, me), all = items(players, L, V, scope, gotM).filter(function (x) { return !kind || x.k === kind; });
-        // free agents: the 150 newest items, plus every NHL call-up or claim (the pickup news that matters most)
+        var players = pool(scope, me), all = items(players, L, V, scope, gotM, gotS).filter(function (x) { return !kind || x.k === kind; });
+        // free agents: the 150 newest items, plus every NHL call-up or claim and every point streak (the pickup news that matters most)
         var cnt = 0;
-        if (scope === 'fa') all = all.filter(function (x) { return x.k !== 'value' || x.html.indexOf('class="good"') >= 0; }).filter(function (x) { return x.k === 'nhl' || cnt++ < 150; });
+        if (scope === 'fa') all = all.filter(function (x) { return x.k !== 'value' || x.html.indexOf('class="good"') >= 0; }).filter(function (x) { return x.k === 'nhl' || x.keep || cnt++ < 150; });
         if (!players.length) { box.innerHTML = '<p class="muted">' + (scope === 'watch' ? 'Your watch list is empty: star players on the Players page to follow them here.' : 'No players.') + '</p>'; return; }
         var html = '', lastD = null;
         all.forEach(function (x) {
           if (x.d !== lastD) { html += (lastD ? '</ul>' : '') + '<h3 class="feed-day">' + esc(x.d === today() ? 'Today' : U.date(new Date(x.d + 'T12:00:00Z'))) + '</h3><ul class="list-plain feed">'; lastD = x.d; }
-          html += '<li class="feed-' + x.k + '"><span class="feed-ic" aria-hidden="true">' + KIC[x.k] + '</span><span class="small">' + x.html + '</span></li>';
+          html += '<li class="feed-' + x.k + '"><span class="feed-ic" aria-hidden="true">' + (x.ic || KIC[x.k]) + '</span><span class="small">' + x.html + '</span></li>';
         });
         box.innerHTML = html ? html + '</ul>' : '<p class="small muted">Nothing new about these players in the last two weeks.</p>';
       };
-      var gotL = null, gotV = null, gotM = null, n = 0, done = function () { if (++n === 3) paint(gotL, gotV); };
+      var gotL = null, gotV = null, gotM = null, gotS = null, n = 0, done = function () { if (++n === 4) paint(gotL, gotV); };
+      (DP.loadStreaks || function (cb) { cb(null); })(function (S) { gotS = S; done(); });
       (DP.loadMoves || function (cb) { cb(null); })(function (M) { gotM = M; done(); });
       (DP.loadDepthLog || function (cb) { cb(null); })(function (L) { gotL = L; done(); });
       (DP.loadValues || function (cb) { cb(null); })(function (V) { gotV = V; done(); });
