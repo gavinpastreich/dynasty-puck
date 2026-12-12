@@ -13,12 +13,14 @@
   U.fmt = function (x, d) {
     if (x === null || x === undefined || isNaN(x)) return '–';
     d = d === undefined ? 0 : d;
-    return Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    var s = Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s;   // a value that rounds to zero shows 0.0, not -0.0
   };
   U.m = function (x, d) { // $M
     if (x === null || x === undefined || isNaN(x)) return '–';
     d = d === undefined ? (Math.abs(x) >= 10 ? 1 : 2) : d;
-    return (x < 0 ? '-$' : '$') + Math.abs(x).toFixed(d) + 'M';
+    var a = Math.abs(x).toFixed(d);
+    return (x < 0 && +a > 0 ? '-$' : '$') + a + 'M';
   };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
