@@ -1146,3 +1146,19 @@ button.fxslot-sw { border-color: var(--accent); border-style: dashed; }
 @media (max-width: 860px) { .nt-n { display: none; } }
 .tbl-wrap table.t.nhlst td:first-child { white-space: nowrap; }
 @media (max-width: 640px) { .fxtn-sub { display: block; margin-top: 2px; } .fxtn-dot { display: none; } }
+.fx-narrow { display: none; }
+@media (max-width: 640px) { .fx-narrow { display: inline; } }
+/* app offseason decisions: one stacked card per player on phones (the choice menu full width) */
+@media (max-width: 640px) {
+  table.fxdec thead { display: none; }
+  table.fxdec, table.fxdec tbody { display: block; }
+  table.fxdec tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 10px 2px; border-bottom: 1px solid var(--line2); }
+  .tbl-wrap table.t.fxdec td, .tbl-wrap table.t.fxdec td:first-child { display: block; padding: 0; border: 0; position: static; max-width: none; box-shadow: none; background: none; }
+  table.fxdec td:nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
+  table.fxdec td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  table.fxdec td:nth-child(5) { grid-column: 2; grid-row: 2; }
+  table.fxdec td:nth-child(5)::before { content: attr(data-l) ' '; color: var(--muted); font-size: .8rem; }
+  table.fxdec td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+  table.fxdec td:nth-child(4) { grid-column: 1 / -1; grid-row: 4; }
+  table.fxdec select { width: 100%; max-width: none; }
+}

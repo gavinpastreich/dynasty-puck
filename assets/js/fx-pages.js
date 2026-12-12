@@ -399,7 +399,7 @@
       var E = DP.E, me = FX.me(), wk = FX.week(), P = DP.meta.playoffs || {}, seeds = seedOrder();
       var h = FX.head('📊 Standings &amp; schedule', 'Season standings are total category wins, losses and ties (Fantrax). The top ' + (P.teams || 8) + ' make the playoffs (weeks ' + (P.weeks || []).join(', ') + '); division winners are seeds 1-2.');
       h += '<div class="card"><h2>Standings</h2><div id="fxl-st"></div></div>';
-      var br = (P.bracket || []).map(function (m) { var a = seeds[m[0] - 1], b = seeds[m[1] - 1]; return '<div class="fxbr"><span>' + m[0] + '. ' + FX.chip(a) + '</span><span>' + m[1] + '. ' + FX.chip(b) + '</span></div>'; }).join('');
+      var br = (P.bracket || []).map(function (m) { var a = seeds[m[0] - 1], b = seeds[m[1] - 1]; return '<div class="fxbr"><span>' + m[0] + '. ' + FX.chip(a, { resp: 1 }) + '</span><span>' + m[1] + '. ' + FX.chip(b, { resp: 1 }) + '</span></div>'; }).join('');
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🏆 If the playoffs started today</h2><div class="hint">Quarterfinals in week ' + ((P.weeks || [])[0] || '') + ', then the semis and the final. ' + esc(P.note || '') + '</div><div class="fxbrs">' + br + '</div><p class="small"><a href="#/playoffs">Odds, clinching and magic numbers in HQ →</a></p></div>';
       h += '<div class="card"><h2>📅 Schedule</h2><div class="controls"><label>Team ' + ui.teamSelect('fxl-team', me || E.teams[0]) + '</label></div><div id="fxl-sch"></div></div></div>';
       h += FX.sandboxNote();

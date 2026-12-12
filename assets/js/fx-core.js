@@ -265,7 +265,7 @@
   };
 
   // ------------------------------------------------------------------ shared page pieces
-  FX.chip = function (t, opt) { return t ? '<a class="fxchip" href="' + U.hash('app-team', null, { t: t }) + '" style="--tc:' + U.teamColor(t) + '">' + U.teamBadge(t, 'sm') + '<span>' + esc(opt && opt.short ? U.teamAbbr(t) : U.teamName(t)) + '</span></a>' : '<span class="muted">Free agent</span>'; };
+  FX.chip = function (t, opt) { return t ? '<a class="fxchip" href="' + U.hash('app-team', null, { t: t }) + '" style="--tc:' + U.teamColor(t) + '">' + U.teamBadge(t, 'sm') + (opt && opt.resp ? '<span><span class="fx-wide">' + esc(U.teamName(t)) + '</span><span class="fx-narrow">' + esc(U.teamAbbr(t)) + '</span></span>' : '<span>' + esc(opt && opt.short ? U.teamAbbr(t) : U.teamName(t)) + '</span>') + '</a>' : '<span class="muted">Free agent</span>'; };
   FX.kTxt = function (p) {
     var k = FX.k(p), yrs = k.cy.filter(function (v) { return typeof v === 'number'; }).length;
     return '<span class="fxk">' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + (yrs > 1 ? ' <span class="faint">× ' + yrs + 'y</span>' : '') + '</span>';

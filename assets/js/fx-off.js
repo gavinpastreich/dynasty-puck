@@ -132,7 +132,7 @@
             opts = '<select data-dec="' + esc(p.id) + '" aria-label="Decision for ' + esc(p.n) + '"' + (s.off.locked ? ' disabled' : '') + '><option value="elc2"' + (c.elc === 2 ? ' selected' : '') + '>Sign ELC, 2 years · ' + U.m(E.RULES.elcSalary, 1) + '</option><option value="elc1"' + (c.elc === 1 ? ' selected' : '') + '>Sign ELC, 1 year · ' + U.m(E.RULES.elcSalary, 1) + '</option><option value="release"' + (c.release ? ' selected' : '') + '>Release him</option></select>';
           } else opts = '<span class="small">Goes to the auction' + (E.htdTeam(p) === me ? ' · <b>you hold the hometown discount</b>' : '') + '</span>';
           var kindTxt = { rfa: 'RFA re-sign', elc: 'ELC is up', grad: 'MNR graduate', ufa: 'Contract ends (UFA)' }[x.kind];
-          h += '<tr><td>' + ui.pcell(p, { pos: true }) + '</td><td>' + FX.kTxt(p) + '</td><td class="small">' + kindTxt + (x.d && x.d.model ? '<br><span class="faint">model: ' + x.d.model.L + 'y @ ' + U.m(x.d.model.price, 2) + '</span>' : x.d ? '<br><span class="faint">model: let go</span>' : '') + '</td><td>' + opts + '</td><td class="num">' + (cost27(x) ? U.m(cost27(x), 2) : '<span class="faint">–</span>') + '</td></tr>';
+          h += '<tr><td>' + ui.pcell(p, { pos: true }) + '</td><td>' + FX.kTxt(p) + '</td><td class="small">' + kindTxt + (x.d && x.d.model ? '<br><span class="faint">model: ' + x.d.model.L + 'y @ ' + U.m(x.d.model.price, 2) + '</span>' : x.d ? '<br><span class="faint">model: let go</span>' : '') + '</td><td>' + opts + '</td><td class="num" data-l="' + esc(E.YEARS[1]) + ' cap hit">' + (cost27(x) ? U.m(cost27(x), 2) : '<span class="faint">–</span>') + '</td></tr>';
         });
         h += '</tbody></table></div>';
       }
