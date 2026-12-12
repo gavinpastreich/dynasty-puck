@@ -85,13 +85,13 @@
       });
       on('#cm-wv', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through', null, null, 6000); FX.rerender(); });
       // settings changes: each one listed, a reason asked, logged for the league and undoable from the commissioner log
-      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'deadline date' };
+      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
       var flat = function (o) { var f = {}; Object.keys(LBL).forEach(function (k) { f[k] = k === 'lineup.BN' ? (o.lineup || {}).BN : o[k]; }); return f; };
       var applySet = function (next, what) {
         var a = flat(s.set), b = flat(next), ch = Object.keys(LBL).filter(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); });
         if (!ch.length) { FX.toast('No settings changed'); return; }
-        var word = function (k, v) { return k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s date') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
-        var list = ch.map(function (k) { return LBL[k] + ' ' + word(k, a[k]) + ' → ' + word(k, b[k]); }).join('; ');
+        var word = function (k, v) { return k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s (' + String(DP.E.RULES.tradeDeadline || '').slice(0, 10) + ')') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
+        var list = ch.map(function (k) { return LBL[k] + ': ' + word(k, a[k]) + ' → ' + word(k, b[k]); }).join('; ');
         FX.askReason(what, '<p class="small">' + esc(list) + '</p><p class="small muted">Posted for the league with your reason; you can undo it from the commissioner log.</p>', 'Save', function (why) {
           var before = JSON.parse(JSON.stringify(s.set));
           s.set = next;
@@ -182,6 +182,8 @@
       var band = function (b) { return U.m(b[0], 1) + (b[1] === null ? ' and up' : '–' + U.m(b[1], 2)); };
       var bandSets = Object.keys(R.bands || {}).sort();
       var curBands = bandSets.length ? R.bands[bandSets[bandSets.length - 1]] : null;
+      // the trade deadline as this app applies it: the commissioner's own date or "off" (app settings), else the league's
+      var dlT = set.deadline === false ? 'off in this app (app setting; the league\'s is ' + dtt(R.tradeDeadline) + ')' : set.deadlineAt ? dtt(set.deadlineAt) + ' (the commissioner\'s date in this app; the league\'s is ' + dtt(R.tradeDeadline) + ')' : dtt(R.tradeDeadline);
       var sections = [
         ['scoring', '🏒 Scoring', [
           'Head to head every week in ' + E.NC + ' categories: ' + E.CATS.map(function (c) { return '<b>' + esc(c.l) + '</b> (' + esc(c.name) + ')'; }).join(', ') + '.',
@@ -202,7 +204,7 @@
         ]],
         ['calendar', '📅 Season calendar', [
           'Regular season: ' + reg.length + ' weeks, ' + dt(reg[0].start + 'T12:00:00') + ' to ' + dt(reg[reg.length - 1].end + 'T12:00:00') + '. ' + (M.h2h || []).length + ' scheduled matchups (each team plays ' + Math.round((M.h2h || []).length * 2 / E.teams.length) + ').',
-          'Trade deadline: ' + dtt(R.tradeDeadline) + '. After it, trades wait for the offseason.',
+          'Trade deadline: ' + dlT + '. After it, trades wait for the offseason.',
           'Playoffs: ' + (PO.teams || 8) + ' teams over ' + po.length + ' weeks (' + po.map(function (w) { return 'week ' + w.n + ', ' + dt(w.start + 'T12:00:00'); }).join('; ') + '). First round: ' + (PO.bracket || []).map(function (b) { return b[0] + ' v ' + b[1]; }).join(', ') + '. ' + (PO.divisionWinnersTopSeeds ? 'Division winners are seeds 1 and 2; everyone else by category win %.' : '') + src(PO.note && /commissioner [0-9-]+/.test(PO.note) ? PO.note.match(/commissioner [0-9-]+/)[0] : '')
         ]],
         ['cap', '💰 Salary cap', [
@@ -241,11 +243,22 @@
           'No team can end a trade over the active-roster limit (' + set.rosterMax + '), or further over it than it already was. Players coming in go to the bench (prospects on MNR deals to the minors, players listed on injured reserve to IR).' + app,
           'Review: ' + (set.tradeReview === 'commish' ? 'the commissioner approves' : set.tradeReview === 'vote' || set.tradeReview === 'league' ? 'the league votes (a majority vetoes)' : 'none, trades go through at once') + (set.tradeReview === 'none' ? '.' : ' within ' + set.reviewHours + ' hours. Either team can back out until then.') + app,
           'Once a trade is accepted, its players and picks are spoken for: other open offers that include them close, and they can\'t go in another trade until this one is approved or vetoed.' + app,
-          'No trades from the deadline (' + dtt(R.tradeDeadline) + ') to the end of the season.'
+          'No trades from the deadline (' + dlT + ') to the end of the season.'
+        ]],
+        ['words', '📖 Words used in the app', [
+          '<b>WAR</b>: the HQ model\'s projected category wins above replacement for ' + esc(E.YEARS[0]) + ': how many more of the 15 weekly categories over a season he wins you than a player anyone could pick up. Below 0 means a free agent would do better this season.',
+          '<b>Dynasty value</b>: the HQ model\'s wins over the next seven seasons (with aging, discounted for later years) minus what his contract costs. A star on a big contract can be below 0 when his salary is worth more than his wins.',
+          '<b>UFA</b> (unrestricted free agent): his contract ends and he goes to the auction. <b>RFA</b> (restricted free agent): his contract ends before he turns ' + (R.rfaAge || 27) + ', so his team can re-sign him first (Contracts above).',
+          '<b>BID, ELC1, RFA1, MNR, FA</b>: the contract types (Contracts above). <b>grad</b>: an MNR player past the graduation line (MNR graduation above).',
+          '<b>Dead cap</b>: salary that stays on your cap after you drop a BID, RFA1 or ELC contract (Salary cap above). <b>🏠</b>: the hometown discount at the auction.',
+          '<b>Slots</b>: F, D, G = starting lineup; BN = bench; IR = injured reserve; MIN = minors.',
+          '<b>Price level</b> (auction room): money left in the room compared with the value of the players left, against the start. Above ×1 the players left are getting dearer than the model\'s prices, below ×1 cheaper.',
+          '<b>Max bid</b>: the most a team can bid now (its budget minus the minimum for its other open spots). <b>Auto-bid max</b>: the most you\'ve told the room to bid for you.',
+          '<b>Waiver priority</b>: who gets a player when two teams claim him (Rosters and lineups above).'
         ]]
       ];
       var h = FX.head('📜 Rulebook', 'Every rule of the league in one place, read from the league\'s settings file (the commissioner edits it on GitHub), so it changes when the rules do. Items marked "app setting" are this app\'s own and the commissioner can change them.');
-      h += '<div class="card"><div class="controls"><label class="sr-only" for="rb-q">Search the rulebook</label><input id="rb-q" type="search" placeholder="Search: cap, ELC, goalie, deadline…" value="' + esc(q) + '" style="flex:1;min-width:0"></div>' +
+      h += '<div class="card"><div class="controls"><label class="sr-only" for="rb-q">Search the rulebook</label><input id="rb-q" type="search" placeholder="Search: cap, ELC, goalie, deadline…" value="' + esc(q) + '" style="flex:1;min-width:0" aria-describedby="rb-count"></div><p class="small faint sr-only" id="rb-count" role="status" aria-live="polite"></p>' +
         '<nav class="fxtoc small" aria-label="Rulebook sections">' + sections.map(function (x) { return '<a href="#rb-' + x[0] + '" data-jump="' + x[0] + '">' + x[1] + '</a>'; }).join(' · ') + '</nav></div>';
       h += sections.map(function (x) { return '<div class="card rb-sec" id="rb-' + x[0] + '" style="margin-top:14px"><h2>' + x[1] + '</h2><ul class="fxrules">' + x[2].filter(Boolean).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>'; }).join('') +
         '<div class="card" id="rb-none" style="margin-top:14px" hidden><p class="muted">Nothing matches.</p></div>';
@@ -269,6 +282,9 @@
           c.hidden = !n; any = any || n > 0;
         });
         U.qs('#rb-none', el).hidden = any;
+        // screen readers hear how many rules match (the list itself changes silently)
+        var cnt = U.qs('#rb-count', el), nr = U.qsa('.rb-sec li:not([hidden])', el).filter(function (li) { return !li.closest('.rb-sec').hidden; }).length;
+        if (cnt) cnt.textContent = !v ? '' : nr ? nr + (nr === 1 ? ' rule matches' : ' rules match') + ' “' + v + '”' : 'Nothing matches “' + v + '”';
       };
       var inp = U.qs('#rb-q', el);
       if (inp) { inp.addEventListener('input', function () { filter(inp.value); }); if (q) filter(q); }

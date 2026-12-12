@@ -64,6 +64,24 @@
   FX.save = function () { S.n = (S.n || 0) + 1; FX._idx = null; try { U.store.set(key(), S); } catch (e) { U.toast('Could not save on this device (storage full?)'); } if (FX.onSave) FX.onSave(); };
   // a save by a clock rather than a person (an auction lot closing, an auto-pick): in a shared league several apps may
   // try it at once and the ones that lose say nothing
+  // undo for a manager's own move (an add, a drop): call before the move, then .arm() right after it; the undo puts the
+  // league back exactly as it was, but only while nothing else has changed since (another manager's move, a clock)
+  FX.undoable = function () {
+    var MINE = { n: 1, watch: 1, seen: 1, msgN: 1 };
+    var league = function () { var o = {}; Object.keys(S || {}).forEach(function (k) { if (!MINE[k]) o[k] = S[k]; }); return JSON.stringify(o); };
+    var before = league();
+    return { arm: function () {
+      var after = league();
+      return function () {
+        if (league() !== after) { FX.toast('Too late to undo: something else changed in the league since. The commissioner can reverse it from the log.', null, null, 6000); return false; }
+        var back = JSON.parse(before), keep = {};
+        Object.keys(MINE).forEach(function (k) { if (S[k] !== undefined) keep[k] = S[k]; });
+        Object.keys(S).forEach(function (k) { delete S[k]; });
+        Object.assign(S, back, keep); FX._idx = null; FX.save();
+        return true;
+      };
+    } };
+  };
   FX.saveQuiet = function () { FX._quiet = true; try { FX.save(); } finally { FX._quiet = false; } };
   FX.reset = function () {
     if (FX.shared()) { U.toast('This is the shared league: the commissioner starts it over from the League server page'); return; }
@@ -479,8 +497,11 @@
   // ------------------------------------------------------------------ shared page pieces
   FX.chip = function (t, opt) { return t ? '<a class="fxchip" href="' + U.hash('app-team', null, { t: t }) + '" style="--tc:' + U.teamColor(t) + '">' + U.teamBadge(t, 'sm') + (opt && opt.resp ? '<span><span class="fx-wide">' + esc(U.teamName(t)) + '</span><span class="fx-narrow">' + esc(U.teamAbbr(t)) + '</span></span>' : '<span>' + esc(opt && opt.short ? U.teamAbbr(t) : U.teamName(t)) + '</span>') + '</a>' : '<span class="muted">Free agent</span>'; };
   FX.kTxt = function (p) {
-    var k = FX.k(p), yrs = k.cy.filter(function (v) { return typeof v === 'number'; }).length;
-    return '<span class="fxk">' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + (yrs > 1 ? ' <span class="faint">× ' + yrs + 'y</span>' : '') + '</span>';
+    var k = FX.k(p), ys = k.cy.filter(function (v) { return typeof v === 'number'; }), yrs = ys.length;
+    // a contract whose salary changes over its years (a commissioner edit) shows this season's and the range, not year 1 x term
+    var lo = Math.min.apply(null, ys.length ? ys : [0]), hi = Math.max.apply(null, ys.length ? ys : [0]), even = hi - lo < 0.005;
+    var tip = yrs > 1 && !even ? ' title="' + ys.map(function (v, i) { return esc(DP.E.YEARS[i] || '') + ' ' + U.m(v, 2); }).join(', ') + '"' : '';
+    return '<span class="fxk"' + tip + '>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + (yrs > 1 ? ' <span class="faint">' + (even ? '× ' + yrs + 'y' : 'then ' + (lo === hi ? '' : U.m(Math.min.apply(null, ys.slice(1)), 2) + (Math.max.apply(null, ys.slice(1)) - Math.min.apply(null, ys.slice(1)) > 0.005 ? '–' + U.m(Math.max.apply(null, ys.slice(1)), 2) : '')) + ', ' + yrs + 'y') + '</span>' : '') + '</span>';
   };
   // the strip at the top of every app page: app name, sandbox badge, team, quick status
   FX.head = function (title, sub) {

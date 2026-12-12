@@ -151,7 +151,7 @@
     var L = S.weeks[wi] || [];
     return '<ul class="list-plain fxs-games">' + L.map(function (m, i) {
       var R = m.res, aw = R.wa > R.wb, bw = R.wb > R.wa, mine = m.a === me || m.b === me;
-      return '<li class="' + (mine ? 'mine' : '') + '"><span class="' + (aw ? 'fxs-w' : '') + '">' + FX.chip(m.a, { short: 1 }) + '</span><button class="btn sm ghost" type="button" data-box="' + wi + '|' + i + '" aria-label="Box score, week ' + (wi + 1) + '">' + R.wa + '-' + R.wb + '-' + R.ti + '</button><span class="' + (bw ? 'fxs-w' : '') + '">' + FX.chip(m.b, { short: 1 }) + '</span>' + (m.live ? ' <span class="badge info">live week</span>' : m.fin ? ' <span class="badge">final</span>' : '') + '</li>';
+      return '<li class="' + (mine ? 'mine' : '') + '"><span class="' + (aw ? 'fxs-w' : '') + '">' + FX.chip(m.a, { short: 1 }) + '</span><button class="btn sm ghost" type="button" data-box="' + wi + '|' + i + '" aria-label="Box score, week ' + (wi + 1) + ': ' + esc(U.teamName(m.a)) + ' ' + R.wa + ', ' + esc(U.teamName(m.b)) + ' ' + R.wb + '">' + R.wa + '-' + R.wb + '-' + R.ti + '</button><span class="' + (bw ? 'fxs-w' : '') + '">' + FX.chip(m.b, { short: 1 }) + '</span>' + (m.live ? ' <span class="badge info">live week</span>' : m.fin ? ' <span class="badge">final</span>' : '') + '</li>';
     }).join('') + '</ul>';
   }
   function resultsHtml(S, me) {
@@ -164,19 +164,19 @@
       return '<div class="fxs-rd"><h3 class="small">' + ROUND[ri] + ' · week ' + (games[0].wk + 1) + '</h3>' + games.map(function (g, gi) {
         var sa = S.seeds.indexOf(g.a) + 1, sb = S.seeds.indexOf(g.b) + 1, R = g.res;
         return '<div class="fxs-m"><div class="' + (g.win === g.a ? 'fxs-w' : 'fxs-l') + '"><span class="faint">' + sa + '</span> ' + FX.chip(g.a, { short: 1 }) + ' <b>' + R.wa + '</b></div><div class="' + (g.win === g.b ? 'fxs-w' : 'fxs-l') + '"><span class="faint">' + sb + '</span> ' + FX.chip(g.b, { short: 1 }) + ' <b>' + R.wb + '</b></div>' +
-          '<button class="btn sm ghost" type="button" data-box="' + g.wk + '|' + gi + '">Box score' + (R.wa === R.wb ? ' · tie, higher seed' : '') + '</button></div>';
+          '<button class="btn sm ghost" type="button" data-box="' + g.wk + '|' + gi + '" aria-label="Box score: ' + esc(U.teamName(g.a)) + ' vs ' + esc(U.teamName(g.b)) + ', ' + ROUND[ri] + '">Box score' + (R.wa === R.wb ? ' · tie, higher seed' : '') + '</button></div>';
       }).join('') + '</div>';
     }).join('') + '</div><p class="small faint">Category wins; ties in a category not shown. ' + esc(P.note || '') + '</p></div>';
     // final standings
-    h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Final standings</h2><div class="tbl-wrap" tabindex="0" role="region" aria-label="Final standings in the simulated season"><table class="t"><thead><tr><th class="num">Rk</th><th>Team</th><th class="num">W-L-T</th><th class="num" title="Category record added by the simulated weeks">Rest of season</th><th>Playoffs</th></tr></thead><tbody>' +
-      S.order.map(function (t, i) { var T = S.tot[t], x = S.sim[t], sd = S.seeds.indexOf(t); return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="num">' + (i + 1) + '</td><td>' + FX.chip(t, { short: 1 }) + (sd >= 0 ? ' <span class="faint small nowrap">seed ' + (sd + 1) + '</span>' : '') + '</td><td class="num">' + T.W + '-' + T.L + '-' + T.T + '</td><td class="num small">' + (x.W + x.L + x.T ? x.W + '-' + x.L + '-' + x.T : '–') + '</td><td>' + stage(t) + '</td></tr>'; }).join('') +
+    h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Final standings</h2><div class="tbl-wrap" tabindex="0" role="region" aria-label="Final standings in the simulated season"><table class="t"><thead><tr><th class="num">Rk</th><th>Team</th><th class="num">W-L-T</th><th class="num fxc-ph" title="Category record added by the simulated weeks">Rest of season</th><th>Playoffs</th></tr></thead><tbody>' +
+      S.order.map(function (t, i) { var T = S.tot[t], x = S.sim[t], sd = S.seeds.indexOf(t); return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="num">' + (i + 1) + '</td><td>' + FX.chip(t, { short: 1 }) + (sd >= 0 ? ' <span class="faint small nowrap">seed ' + (sd + 1) + '</span>' : '') + '</td><td class="num">' + T.W + '-' + T.L + '-' + T.T + '</td><td class="num small fxc-ph">' + (x.W + x.L + x.T ? x.W + '-' + x.L + '-' + x.T : '–') + '</td><td class="fxs-po">' + stage(t) + '</td></tr>'; }).join('') +
       '</tbody></table></div></div>';
     h += '<div class="card"><h2>🎯 2027 prospect draft order</h2><div class="hint">From this season: non-playoff teams worst first, then by playoff round, the champion last. Round 1 shown; later rounds repeat it. Traded picks go to their owners (the <a href="#/app-draft">draft room</a> shows who holds each).</div><ol class="small fxs-dr">' + S.draft.map(function (t) { return '<li class="' + (t === me ? 'mine' : '') + '">' + FX.chip(t, { short: 1 }) + '</li>'; }).join('') + '</ol></div></div>';
     // week by week
     var wks = Object.keys(S.weeks).map(Number).sort(function (a, b) { return a - b; });
     if (wks.length) {
       var my = me ? wks.map(function (wi) { var m = (S.weeks[wi] || []).filter(function (x) { return x.a === me || x.b === me; })[0]; if (!m) return ''; var fl = m.b === me, R = m.res, w = fl ? R.wb : R.wa, l = fl ? R.wa : R.wb; return '<span class="fxs-pill ' + (w > l ? 'w' : w < l ? 'l' : 't') + '" title="Week ' + (wi + 1) + ' vs ' + esc(U.teamName(fl ? m.a : m.b)) + ': ' + w + '-' + l + '-' + R.ti + '">' + (wi + 1) + '</span>'; }).join('') : '';
-      h += '<div class="card" style="margin-top:14px"><h2>Week by week</h2>' + (my ? '<div class="small">Your weeks: <span class="fxs-pills">' + my + '</span></div>' : '') +
+      h += '<div class="card" style="margin-top:14px"><h2>Week by week</h2>' + (my ? '<div class="small">Your weeks: <span class="fxs-pills">' + my + '</span> <span class="faint">(<span class="fxs-pill w" aria-hidden="true"></span> won, <span class="fxs-pill l" aria-hidden="true"></span> lost, <span class="fxs-pill t" aria-hidden="true"></span> tied; the number is the week, and the list below has every score)</span></div>' : '') +
         '<div class="controls"><label>Week <select id="fxs-wk">' + wks.map(function (wi) { return '<option value="' + wi + '">' + (wi + 1) + ' · ' + esc(FX.fmtRange ? FX.fmtRange(wi + 1) : '') + '</option>'; }).join('') + '</select></label></div><div id="fxs-wkl">' + weekList(S, wks[0], me) + '</div></div>';
     }
     return h;

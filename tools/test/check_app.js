@@ -1030,6 +1030,86 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(bd.rx === 'ROO' && bd.re === 'Yes, a week later' && /Yes, a week later/.test(btxt) && /1 of 14 teams voted/.test(btxt), 'ux3: board reactions and replies show (' + bd.rx + ' / ' + bd.re + ')');
     await run(() => DP.FX.reset());
   }
+  // ---- fourth usability test (2026-12-12): a new manager, season end to new season, keyboard only
+  {
+    const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(900); };
+    const lg = () => run(() => { const S = DP.FX.st(), o = {}; Object.keys(S).forEach((k) => { if (!{ n: 1, watch: 1, seen: 1, msgN: 1 }[k]) o[k] = S[k]; }); return JSON.stringify(o); });
+    await run(() => { DP.FX.reset(); try { localStorage.removeItem('fxnewhere'); } catch (e) {} });
+    await go('#/app');
+    ok(!!(await page.$('#fxnew')), 'ux4: the app home has a "New here?" card');
+    // a dialog: named by its heading, the page behind is inert, Escape gives focus back to the button that opened it
+    await go('#/app-team');
+    // an earlier check can leave a player picked up for a move: put him down first
+    let did = null;
+    for (let i = 0; i < 4 && !did; i++) {
+      did = await run(() => { const b = document.querySelector('#main [data-drop]'); if (b) return b.dataset.drop; const c = document.querySelector('#main [data-sel][aria-pressed="true"]'); if (c) c.click(); return null; });
+      if (!did) await page.waitForTimeout(500);
+    }
+    if (!did) console.log('ux4 debug: no Drop button on', await run(() => location.hash + ' ' + document.querySelector('#main').textContent.slice(0, 200)));
+    await page.focus('#main [data-drop="' + did + '"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+    const dlg = await run(() => { const bg = document.querySelector('#modal-bg'), id = bg.getAttribute('aria-labelledby'), t = id && document.getElementById(id); return { name: t ? t.textContent : '', inert: ['header.top', '#main'].every((s) => !!document.querySelector(s).closest('[inert]')) }; });
+    ok(/^Drop /.test(dlg.name) && dlg.inert, 'ux4: the drop dialog is named by its heading and the page behind it is inert (' + JSON.stringify(dlg) + ')');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    const back = await run(() => document.activeElement.dataset.drop || document.activeElement.tagName);
+    ok(back === did && !(await run(() => !!document.querySelector('[inert]'))), 'ux4: closing the dialog gives focus back to its button and the page is usable again (' + back + ')');
+    // undo your own drop, and your own add with a drop: the league goes back exactly as it was
+    const b0 = await lg();
+    await page.click('#main [data-drop="' + did + '"]'); await page.waitForTimeout(300); await page.click('#fxdrop-ok'); await page.waitForTimeout(400);
+    const dropped = (await lg()) !== b0;
+    await page.click('#fxtoast button'); await page.waitForTimeout(500);
+    ok(dropped && (await lg()) === b0, 'ux4: Undo on the drop toast puts the player and the league back exactly');
+    await go('#/app-players');
+    const a0 = await lg();
+    await page.click('#main [data-add]'); await page.waitForTimeout(400);
+    const first = await run(() => { const li = document.querySelector('#modal-body .list-plain li, #modal-body li'); return li ? li.textContent : ''; });
+    ok(first && !/dead cap/.test(first), 'ux4: the add dialog suggests a drop that leaves no dead cap first (' + first.slice(0, 80) + ')');
+    const lbl = await run(() => { const b = document.querySelector('#modal-body [data-go]:not([data-go=""]):not([disabled])'); return b ? b.getAttribute('aria-label') : ''; });
+    ok(/^Drop .+ and add .+/.test(lbl), 'ux4: "Drop & add" buttons name both players for screen readers (' + lbl + ')');
+    await page.click('#modal-body [data-go]:not([data-go=""]):not([disabled])'); await page.waitForTimeout(400);
+    if (await run(() => !!document.querySelector('#modal-bg.open'))) { await page.click('#modal-body [data-armed]'); await page.waitForTimeout(400); }
+    const added = (await lg()) !== a0;
+    await page.click('#fxtoast button'); await page.waitForTimeout(500);
+    ok(added && (await lg()) === a0, 'ux4: Undo on the add toast takes the add and the drop back');
+    // Undo refuses once something else changed in the league
+    const late = await run(() => { const FX = DP.FX, me = 'ROO', p = FX.roster(me).filter((q) => FX.slot(q) === 'BN')[0]; const u = FX.undoable(); FX.drop(p); const undo = u.arm(); FX.post('', 'another move', true); FX.save(); const r = undo(); FX.reset(); return r; });
+    ok(late === false, 'ux4: Undo is refused when the league changed since (another move)');
+    // Players: an empty "On waivers" says why; the legend is there
+    await go('#/app-players');
+    await run(() => { const s = [...document.querySelectorAll('#main select[data-r]')].find((x) => [...x.options].some((o) => o.value === 'wv')); s.value = 'wv'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.waitForTimeout(400);
+    const wv = await run(() => ({ n: DP.E.P.filter((p) => DP.FX.onWaivers(p)).length, txt: document.querySelector('#fxp-t tbody').textContent }));
+    ok(wv.n > 0 || /Nobody is on waivers right now/.test(wv.txt), 'ux4: an empty waivers list says nobody is on waivers (' + wv.txt.slice(0, 60) + ')');
+    await run(() => { const s = [...document.querySelectorAll('#main select[data-r]')].find((x) => [...x.options].some((o) => o.value === 'wv')); s.value = 'fa'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    ok(!!(await page.$('details.fxlegend')), 'ux4: the Players page has a legend for its columns and badges');
+    // keyboard: the skip button, focus on a page change, the tab row's arrow keys, the Rulebook search count
+    await page.focus('#skip'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    ok((await run(() => document.activeElement.tagName)) === 'H1', 'ux4: the skip button takes focus to the page heading');
+    await go('#/app');
+    await page.focus('a[href="#/app-team"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+    const nf = await run(() => location.hash + ' ' + document.activeElement.tagName);
+    ok(nf === '#/app-team H1', 'ux4: moving to another page by keyboard puts focus on its heading (' + nf + ')');
+    await go('#/app-trades'); await page.focus('[role=tab]'); await page.keyboard.press('ArrowRight');
+    ok((await run(() => document.activeElement.getAttribute('role') === 'tab' && document.activeElement !== document.querySelector('[role=tab]'))), 'ux4: the arrow keys move along a tab row');
+    await go('#/app-rules'); await page.fill('#rb-q', 'UFA'); await page.waitForTimeout(200);
+    const rb1 = await run(() => document.querySelector('#rb-count').textContent);
+    await page.fill('#rb-q', 'zzzzq'); await page.waitForTimeout(200);
+    const rb2 = await run(() => document.querySelector('#rb-count').textContent);
+    ok(/match/.test(rb1) && /^Nothing matches/.test(rb2) && (await run(() => document.querySelector('#rb-count').getAttribute('role'))) === 'status', 'ux4: the Rulebook search announces its count (' + rb1 + ' / ' + rb2 + ')');
+    // after a playout: the Standings page says so and links to it
+    await run(() => { const R = DP.FX.playSeason(7); DP.FX.st().season = R; DP.FX.save(); }); await go('#/app-league');
+    ok(/played out the rest of the season/.test(await run(() => (document.querySelector('#main .callout') || {}).textContent || '')), 'ux4: Standings links to the played-out season');
+    // Team page: dead cap with two decimals in the tile, as in the cap table
+    const tile = await run(() => { const FX = DP.FX; FX.reset(); const p = FX.roster('ROO').filter((q) => FX.k(q).ct === 'BID' && FX.slot(q) === 'BN')[0] || FX.roster('ROO').filter((q) => FX.k(q).ct === 'BID')[0]; FX.drop(p); FX.save(); return p.n; });
+    await go('#/app-team');
+    const tl = await run(() => document.querySelector('#main .fxtstats').textContent);
+    ok(/dead \$\d+\.\d\dM/.test(tl), 'ux4: the cap tile shows dead cap to the cent, like the table (' + (tl.match(/dead [^ ]+/) || [''])[0] + ')');
+    // the draft room: on the clock, your top choice has a Draft button in the clock card
+    await run(() => DP.FX.reset()); await go('#/app-draft'); await page.click('#dr-start');
+    let qp = null; for (let i = 0; i < 60 && !qp; i++) { await page.waitForTimeout(700); qp = await run(() => { const b = document.querySelector('.fxqpick [data-dpick]'); return b ? b.dataset.dpick : null; }); }
+    if (qp) { await page.click('.fxqpick [data-dpick]'); await page.waitForTimeout(500); }
+    ok(qp && (await run((k) => DP.FX.st().dr.picks.some((x) => x.key === k && x.owner === 'ROO'), qp)), 'ux4: on the clock, the clock card\'s Draft button makes the pick (' + qp + ')');
+    await run(() => { DP.FX.reset(); try { localStorage.setItem('fxnewhere', '1'); } catch (e) {} });
+  }
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ph.route('https://www.fantrax.com/**', (r) => r.abort());
@@ -1050,6 +1130,23 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   await pp.evaluate(() => { location.hash = '#/app-draft'; }); await pp.waitForTimeout(1800);
   await pp.tap('#dr-live'); await pp.waitForTimeout(1500); await pp.tap('#dr-pool [data-dpick]'); await pp.waitForTimeout(600); await pp.tap('#dr-big'); await pp.waitForTimeout(1200);
   ok((await wide()) <= 2, 'phone: league-night draft (pick made, big screen) has no sideways page scroll (' + (await wide()) + 'px over)');
+  // phone (fourth usability test): a message while a dialog is open doesn't cover its close button; the playout's
+  // Playoffs column fits; the draft clock card's Draft button is on screen without scrolling
+  await pp.evaluate(() => { DP.FX.reset(); location.hash = '#/app-team'; }); await pp.waitForTimeout(1500);
+  await pp.evaluate(() => { const b = document.querySelector('#main [data-drop]'); b.click(); }); await pp.waitForTimeout(400);
+  await pp.evaluate(() => DP.FX.toast('A message while the dialog is open')); await pp.waitForTimeout(200);
+  const cov = await pp.evaluate(() => { const c = document.querySelector('#modal-close'), r = c.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === c || c.contains(e); });
+  ok(cov, 'phone: a toast doesn\'t cover the dialog\'s close button');
+  await pp.evaluate(() => DP.ui.closeModal()); await pp.waitForTimeout(600);   // closing steps history back: let it land first
+  await pp.evaluate(() => { const R = DP.FX.playSeason(7); DP.FX.st().season = R; DP.FX.save(); location.hash = '#/app-season'; }); await pp.waitForTimeout(1800);
+  const pc = await pp.evaluate(() => { const th = [...document.querySelectorAll('#main th')].find((x) => x.textContent === 'Playoffs'); if (!th) return null; const w = th.closest('.tbl-wrap'); return Math.round(th.getBoundingClientRect().right - w.getBoundingClientRect().right); });
+  ok(pc !== null && pc <= 1, 'phone: the played-out season\'s Playoffs column fits without swiping (' + pc + 'px past the edge)');
+  await pp.evaluate(() => { DP.FX.reset(); location.hash = '#/app-draft'; }); await pp.waitForTimeout(1500);
+  await pp.tap('#dr-start');
+  let qy = null; for (let i = 0; i < 60 && qy === null; i++) { await pp.waitForTimeout(700); qy = await pp.evaluate(() => { const b = document.querySelector('.fxqpick [data-dpick]'); return b ? Math.round(b.getBoundingClientRect().bottom) : null; }); }
+  const barTop = await pp.evaluate(() => { const b = document.querySelector('.tabbar, .bottombar, nav.tabbar'); return b && getComputedStyle(b).position === 'fixed' ? Math.round(b.getBoundingClientRect().top) : innerHeight; });
+  ok(qy !== null && qy <= barTop, 'phone: on the clock, the Draft button is on screen (bottom ' + qy + ', bar at ' + barTop + ')');
+  await pp.evaluate(() => DP.FX.reset());
   await ph.close();
 
   ok(errs.length === 0, 'no page errors (' + errs.slice(0, 3).join(' | ') + ')');

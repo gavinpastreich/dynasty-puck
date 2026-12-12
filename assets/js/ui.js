@@ -198,7 +198,10 @@
       }
       // nothing left after a search or a filter: say so and offer to clear them (filters are remembered between visits)
       var narrowed = (st.q && o.search) || (o.filters || []).some(function (f, i) { return st.f[i] !== (f.def || ''); });
-      if (!rows.length) h = '<tr><td colspan="' + o.cols.length + '" class="muted">' + (narrowed && o.rows.length ? 'Nothing matches this search and these filters. <button class="btn sm" type="button" data-r="clear">Clear search and filters</button>' : esc(o.empty || 'Nothing to show.')) + '</td></tr>';
+      // a filter can say why one of its choices is empty ("Nobody is on waivers right now") instead of the generic line
+      var why = '';
+      if (!rows.length && !st.q) (o.filters || []).forEach(function (f, i) { var m = f.empty && f.empty[st.f[i]]; if (!why && m) why = typeof m === 'function' ? m() : m; });
+      if (!rows.length) h = '<tr><td colspan="' + o.cols.length + '" class="muted">' + (why ? esc(why) + ' <button class="btn sm" type="button" data-r="clear">Clear search and filters</button>' : narrowed && o.rows.length ? 'Nothing matches this search and these filters. <button class="btn sm" type="button" data-r="clear">Clear search and filters</button>' : esc(o.empty || 'Nothing to show.')) + '</td></tr>';
       tbody.innerHTML = h;
       more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > PS && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
       var cnt = U.qs('[data-r=count]', el);
@@ -261,18 +264,48 @@
   // ---------------------------------------------------------------- modal
   // An open card gets its own history entry, so the Back button (or the back swipe on a phone) closes the card
   // instead of leaving the page underneath it. ui.onModal is set by app.js, which numbers the history entries.
+  // Keyboard and screen readers: the dialog is named by its first heading, the page behind it is inert (Tab stays in
+  // the dialog, and the page leaves the accessibility tree) and, once closed, focus goes back to what opened it (or,
+  // when the page drew itself again, the same control in the new page)
+  var KEEP = { 'modal-bg': 1, 'picker-bg': 1, toast: 1, fxtoast: 1, tip: 1 };
+  var opener = null, openMark = null;
+  function setInert(on) {
+    Array.prototype.forEach.call(document.body.children, function (c) {
+      if (KEEP[c.id] || c.tagName === 'SCRIPT') return;
+      if (on) { if (!c.hasAttribute('inert')) { c.setAttribute('inert', ''); c.dataset.mInert = '1'; } }
+      else if (c.dataset.mInert) { c.removeAttribute('inert'); delete c.dataset.mInert; }
+    });
+  }
   ui.modal = function (html) {
     var bg = U.qs('#modal-bg'), body = U.qs('#modal-body'), was = bg.classList.contains('open');
+    if (!was) { var a = document.activeElement; opener = a && a !== document.body && !bg.contains(a) ? a : null; openMark = opener && DP.focusMark ? DP.focusMark(document.body) : null; }
     body.innerHTML = html; bg.classList.add('open'); bg.scrollTop = 0;
+    var hd = U.qs('h1, h2, h3', body);
+    if (hd) { if (!hd.id) hd.id = 'modal-title'; bg.setAttribute('aria-labelledby', hd.id); bg.removeAttribute('aria-label'); }
+    else { bg.removeAttribute('aria-labelledby'); bg.setAttribute('aria-label', 'Details'); }
     document.body.style.overflow = 'hidden';
+    setInert(true);
     if (!was && ui.onModal) ui.onModal();
-    setTimeout(function () { var b = U.qs('#modal-close'); if (b) b.focus(); }, 30);
+    setTimeout(function () { var b = U.qs('#modal-close'); if (b && bg.classList.contains('open') && !bg.contains(document.activeElement)) b.focus(); }, 30);
     return body;
   };
   ui.closeModal = function (keepHistory) { // keepHistory === true: the history already moved (Back pressed, or a link followed)
     var bg = U.qs('#modal-bg'), was = bg.classList.contains('open');
     bg.classList.remove('open'); document.body.style.overflow = '';
+    setInert(false);
     ui.tipHide();
     try { if (was && keepHistory !== true && history.state && history.state.dpModal) history.back(); } catch (e) { /* ignore */ }
+    if (!was) return;
+    var op = opener, mk = openMark; opener = openMark = null;
+    // after the click handler that closed it has redrawn the page (most do)
+    setTimeout(function () {
+      if (bg.classList.contains('open')) return;   // another dialog opened meanwhile
+      var a = document.activeElement; if (a && a !== document.body && !bg.contains(a)) return;   // focus already placed
+      if (a && bg.contains(a)) a.blur();
+      if (op && op.isConnected && op.getClientRects().length && !op.disabled && !op.closest('[inert]')) { try { op.focus({ preventScroll: true }); } catch (e) { op.focus(); } return; }
+      if (mk && DP.focusBack) DP.focusBack(mk, document.body);
+      a = document.activeElement;
+      if (!a || a === document.body) { var m = U.qs('#main'); if (m) { try { m.focus({ preventScroll: true }); } catch (e) { m.focus(); } } }
+    }, 60);
   };
 })();

@@ -182,22 +182,33 @@
     if (!a || a === document.body || !root || !root.contains(a)) return null;
     var m = { id: a.id, tag: a.tagName, txt: (a.textContent || '').trim().slice(0, 60), attrs: [] };
     for (var i = 0; i < a.attributes.length; i++) { var at = a.attributes[i]; if (/^data-/.test(at.name) && at.value && at.value.length < 120) m.attrs.push([at.name, at.value]); }
+    // what is being typed in a box survives the page drawing itself again (a bid amount while the auction runs)
+    if (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type) || a.tagName === 'TEXTAREA') { m.val = a.value; try { m.sel = [a.selectionStart, a.selectionEnd]; } catch (e) { /* number inputs have none */ } }
     return m;
   }
-  function focusBack(m, root) {
+  function focusBack(m, root, keepVal) {
     if (!m || !root) return;
     var mb = U.qs('#modal-bg'); if (mb && mb.classList.contains('open')) return;   // a dialog opened: it takes the focus
     var a = document.activeElement; if (a && a !== document.body && root.contains(a)) return; // the page already put focus somewhere
     var cand = m.id ? document.getElementById(m.id) : null, css = window.CSS && CSS.escape ? CSS.escape : function (x) { return String(x).replace(/["\\]/g, '\\$&'); };
+    // the same control: every data- attribute alike first (+0.5 on a lot, not that lot's +0.1), then any one of them
+    if (!cand && m.attrs.length) cand = root.querySelector(m.tag.toLowerCase() + m.attrs.map(function (x) { return '[' + x[0] + '="' + css(x[1]) + '"]'; }).join(''));
     for (var i = 0; !cand && i < m.attrs.length; i++) cand = root.querySelector('[' + m.attrs[i][0] + '="' + css(m.attrs[i][1]) + '"]');
     if (!cand && m.attrs.length) {
       var vals = m.attrs.map(function (x) { return x[1]; });
       cand = U.qsa('button, a[href], input, select', root).filter(function (b) { for (var j = 0; j < b.attributes.length; j++) if (/^data-/.test(b.attributes[j].name) && vals.indexOf(b.attributes[j].value) >= 0) return true; return false; })[0] || null;
     }
     if (!cand && m.txt) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
-    if (cand && !cand.disabled && cand.offsetParent !== null) { try { cand.focus({ preventScroll: true }); } catch (e) { cand.focus(); } }
+    if (cand && !cand.disabled && cand.offsetParent !== null) {
+      try { cand.focus({ preventScroll: true }); } catch (e) { cand.focus(); }
+      if (keepVal && m.val !== undefined && cand.value !== m.val) { cand.value = m.val; if (m.sel && m.sel[0] !== null) { try { cand.setSelectionRange(m.sel[0], m.sel[1]); } catch (e) { /* number inputs */ } } }
+      // the control moved off screen (a player swapped to another row): bring it into view, as little as needed
+      var r = cand.getBoundingClientRect(); if (r.bottom > window.innerHeight || r.top < 0) { try { cand.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browser */ } }
+    }
   }
-  DP.keepFocus = function (root, fn) { var m = focusMark(root); fn(); focusBack(m, root); };
+  // a part of the page drawing itself again on a timer (the auction and draft rooms): focus and half-typed text stay
+  DP.keepFocus = function (root, fn) { var m = focusMark(root); fn(); focusBack(m, root, true); };
+  DP.focusMark = focusMark; DP.focusBack = function (m, root) { focusBack(m, root, false); };
   function render() {
     var h = U.parseHash(), missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
@@ -206,6 +217,9 @@
     var page = DP.pages[h.route] || DP.pages[fallback];
     var route = DP.pages[h.route] ? h.route : fallback;
     var fm = current === route ? focusMark(U.qs('#main')) : null;
+    // a page change started from a link or button on the page (not the first load): the new page's heading gets focus,
+    // so the keyboard and screen readers start at the new content instead of at the top of the document
+    var ae = document.activeElement, fromPage = current !== null && current !== route && ae && ae !== document.body && !U.qs('#modal-bg').contains(ae);
     var navCur = route === 'player' ? 'players' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur;
     famTabs(route);
@@ -230,9 +244,20 @@
     clampIntro(main);
     if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
+    else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
   }
   DP.render = render;
+  // the skip button (first Tab stop): to the page's heading (the app's pages: the content under its tab row)
+  (function () {
+    var sk = document.getElementById('skip'); if (!sk) return;
+    sk.addEventListener('click', function () {
+      var main = U.qs('#main'), t = U.qs('h1', main) || main;
+      if (t !== main) t.setAttribute('tabindex', '-1');
+      try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+      try { t.scrollIntoView({ block: 'start' }); } catch (e) { /* old browser */ }
+    });
+  })();
   // keyboard access to tables that scroll sideways (axe scrollable-region-focusable): a .tbl-wrap that overflows and has
   // nothing focusable inside gets tabindex=0, role=region and its card's heading as its name. Checked after the page has
   // painted (reading scrollWidth before would force an extra layout), again when content arrives late or the width changes
@@ -410,6 +435,13 @@
     U.qs('#modal-bg').addEventListener('click', function (e) { if (e.target.id === 'modal-bg') ui.closeModal(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { ui.closeModal(); U.qs('#picker-bg').classList.remove('open'); }
+      // tab rows (role=tablist): the arrow keys, Home and End move between the tabs; Enter or Space opens one
+      var tb = e.target && e.target.closest && e.target.closest('[role=tab]');
+      if (tb && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) {
+        var row = U.qsa('[role=tab]', tb.closest('[role=tablist]') || tb.parentNode), at = row.indexOf(tb);
+        var to = e.key === 'Home' ? 0 : e.key === 'End' ? row.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + row.length) % row.length;
+        if (row[to]) { e.preventDefault(); row[to].focus(); }
+      }
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); U.qs('#gsearch').focus(); }
     });
     // player links open the modal (ctrl/cmd-click opens the full page in a new tab)

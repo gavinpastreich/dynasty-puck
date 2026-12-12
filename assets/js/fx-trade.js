@@ -80,7 +80,7 @@
   function aiAnswer(tr) {
     var E = DP.E, ev = evalTrade(tr), t = tr.to, u = ev.use && ev.use[t] ? ev.use[t].total : (ev.val[t] || { net: 0 }).net;
     var mkt = (ev.val[t] || { net: 0 }).net, blk = FX.tradeBlock(tr);
-    if (blk) return { a: 'decline', why: 'It can\'t go through: ' + blk + '.' };
+    if (blk) return { a: 'decline', blocked: 1, why: 'It can\'t go through: ' + blk + '.' };
     // the AI won't take on a roster it can't fit into a lineup (too many at one position for the bench)
     if (ev.aft[t].over > FX.lineupOver(t)) return { a: 'decline', why: 'We couldn\'t fit everyone into a lineup after that: more players at one position than its slots and our bench can hold. Keep the positions even.' };
     if (u > 0.05 && mkt > -1.5) return { a: 'accept', why: 'Works for us.', u: u, m: mkt };
@@ -106,7 +106,11 @@
   function readWhy(ai) {
     var u = ai.u, m = ai.m;
     if (u === undefined) return '';
-    return ' <span class="faint">Value to them ' + U.sgn(u, 1) + ' (their window, cap and roster), dynasty value ' + U.sgn(m, 1) + '. AI managers say yes when the first is above 0 and they give up no more than 1.5 in dynasty value; a little short, they ask for one more piece.</span>';
+    // only the part of the rule that decided this answer (the whole rule read as if it contradicted a "yes")
+    var nums = 'Value to them ' + U.sgn(u, 1) + ' (their window, cap and roster), dynasty value ' + U.sgn(m, 1) + '. ';
+    return ' <span class="faint">' + nums + (ai.a === 'accept' ? 'AI managers say yes when the first is above 0 and they give up no more than 1.5 in dynasty value: this passes both.'
+      : ai.a === 'counter' ? 'A little short of their rule (value above 0, no more than 1.5 dynasty value given up): they ask for one more piece.'
+      : 'AI managers say yes only when the first is above 0 and they give up no more than 1.5 in dynasty value.') + '</span>';
   }
   // what in a trade is no longer where the offer found it (a player dropped or traded since, a pick moved): '' if none
   FX.tradeStale = function (tr) {
@@ -298,7 +302,8 @@
           '<li><span>Roster</span><span class="grow"></span><span class="' + (a[t].n > set.rosterMax ? 'warn' : '') + '">' + a[t].n + ' / ' + set.rosterMax + '</span></li></ul></div>';
       };
       var ai = aiAnswer(tr), odds = ai.a === 'accept' ? 'Likely yes' : ai.a === 'counter' ? 'Close: expect a counter' : 'Likely no';
-      ev.innerHTML = team(me) + team(draft.with) + '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read' + (FX.shared() ? ' (the model\'s guess; their manager decides)' : '') + ':</b> ' + odds + (ai.a === 'decline' && ai.why ? ': ' + esc(ai.why) : '') + readWhy(ai) + '</p>' +
+      // a blocked trade has no "read": the red box below says why it can't be sent
+      ev.innerHTML = team(me) + team(draft.with) + (ai.blocked ? '' : '<p class="small"><b>' + esc(U.teamAbbr(draft.with)) + '\'s read' + (FX.shared() ? ' (the model\'s guess; their manager decides)' : '') + ':</b> ' + odds + (ai.a === 'decline' && ai.why ? ': ' + esc(ai.why) : '') + readWhy(ai) + '</p>') +
         (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(FX.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>'
           : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small">This trade can\'t go through: ' + esc(blk) + '.</div>' : '<button class="btn primary" type="button" id="fxtr-send">Send offer</button>'; })());
       var sb = U.qs('#fxtr-send', ev); if (sb) sb.addEventListener('click', function () {

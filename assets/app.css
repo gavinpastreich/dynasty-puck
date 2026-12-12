@@ -1035,7 +1035,7 @@ table.fxboard td.otc { background: color-mix(in srgb, var(--accent) 22%, transpa
 table.fxboard td.mine { background: color-mix(in srgb, var(--good) 10%, transparent); }
 .fxbd-t { display: block; color: var(--muted); font-weight: 700; }
 table.fxboard td.otc .fxbd-t { color: var(--ink); }
-.fxbd-n { display: block; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.fxbd-n { display: block; position: relative; font-weight: 600; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fxbd-p { color: var(--faint); }
 .fxlive select { padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card2); max-width: 190px; }
 .fxbig .fxlots { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); }
@@ -1150,7 +1150,7 @@ table.fxcmp td { vertical-align: top; }
 .fxtn-g { min-width: 120px; }
 .fxtn-s { min-width: 70px; }
 .fxtn-p { flex-basis: 100%; color: var(--muted); }
-.fxtn-on .fxtn-g b { color: var(--ink, inherit); }
+.fxtn-on .fxtn-g b { color: var(--ink); }
 .fxtn h3 { margin: 12px 0 2px; }
 .t.gl tr.gl-wk td { border-top: 2px solid var(--line); }
 .t.gl tfoot td { border-top: 2px solid var(--line); }
@@ -1289,6 +1289,8 @@ table.fxk-grid tfoot .fxk-space th { color: var(--ink); }
   body.fxapp .tabs > button { min-height: 40px; }
   table.fxros .fxc-l14, table.fxros .fxc-k, table.t .fxc-ph { display: none; }
   .fxtoast { top: 56px; bottom: auto; }
+  /* with a dialog open the top of the screen holds its close button: the message goes to the bottom instead */
+  body:has(.modal-bg.open, .picker-bg.open) .fxtoast { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   /* the header search grows to the full width while you type (it is a sliver next to the logo otherwise) */
   .search:focus-within { position: absolute; left: 8px; right: 8px; z-index: 45; }
   .search:focus-within input { width: 100%; max-width: none; }
@@ -1334,3 +1336,18 @@ table.fxros .avtag { display: inline-block; margin-left: 5px; padding: 0 4px; bo
 .fxpoll-bar { flex: 1 1 auto; min-width: 40px; height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden; }
 .fxpoll-bar > span { display: block; height: 100%; background: var(--accent, #2563eb); }
 @media (max-width: 640px) { body.fxapp .fxrx-b { min-height: 40px; min-width: 44px; padding: 6px 10px; } }
+/* keyboard: the first Tab stop jumps past the header, menu and tab rows to the page itself */
+.skip { position: absolute; left: 8px; top: -80px; z-index: 300; padding: 8px 14px; border-radius: 8px; background: var(--card2); color: var(--ink); border: 2px solid var(--accent); font: inherit; cursor: pointer; }
+.skip:focus { top: 8px; }
+.fxlegend { margin-top: 10px; }
+.fxlegend ul { margin: 6px 0 0; padding-left: 18px; }
+.fxotc { flex-wrap: wrap; }
+/* badge, who is on the clock and the clock stay on one row; your quick pick goes underneath */
+.fxotc > div:nth-child(2) { flex: 1 1 0; min-width: 0; }
+.fxotc > .grow { display: none; }
+@media (max-width: 640px) { .fxotc { gap: 10px; } .fxotc .fxotc-t { font-size: 1.05rem; } .fxotc .fxclock.big { font-size: 1.6rem; } }
+.fxqpick { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* phone: links in table rows (player names) get a taller tap area; padding on an inline link doesn't move the text */
+@media (max-width: 640px) { body.fxapp table.t td a:not(.btn), body.fxapp .list-plain a:not(.btn) { padding: 5px 0; } }
+/* the played-out season's Playoffs column: its labels wrap on a phone instead of running off the table */
+@media (max-width: 640px) { td.fxs-po, td.fxs-po * { white-space: normal; } td.fxs-po { min-width: 92px; } }
