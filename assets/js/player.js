@@ -445,9 +445,10 @@
     card.innerHTML = '<h2>📋 Game log</h2><p class="small muted">Loading his games…</p>';
     var after = el.querySelector('.pgrid');
     if (after) after.insertAdjacentElement('afterend', card); else el.appendChild(card);
-    var G = null, S = null, waiting = 2, both = function () { if (--waiting === 0) show(); };
+    var G = null, S = null, N = null, waiting = DP.loadNhlTeams ? 3 : 2, both = function () { if (--waiting === 0) show(); };
     DP.loadGameLog(team, function (g) { G = g; both(); });
     DP.loadStreaks(function (s) { S = s; both(); });
+    if (DP.loadNhlTeams) DP.loadNhlTeams(function (n) { N = n; both(); });
     function show() {
       var rows = G && G.p && G.p[p.id];
       if (!document.body.contains(card)) return;
@@ -502,6 +503,18 @@
         return '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Splits"><table class="t compact gl"><thead><tr>' + hd.map(function (x, i) { return '<th' + (i ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
           '<p class="small faint">' + (p.G ? 'Totals in each slice; GAA from his own minutes.' : 'Per game in each slice.') + ' Back-to-back = the second of two nights in a row for him; rested = a day or more off before the game. A split of a few games is mostly noise.</p>';
       };
+      // his NHL club now (data/nhlteams.js): record, division place, last 10, and the team numbers closest to his stats
+      var teamLine = function () {
+        var c = p.nt, t = N && N.t && c ? N.t[c] : null; if (!t || !t.gp) return '';
+        var all = Object.keys(N.t).map(function (k) { return N.t[k]; });
+        var rank = function (f) { var v = f(t); return 1 + all.filter(function (x) { return f(x) > v; }).length; };
+        var gfg = function (x) { return x.gp ? x.gf / x.gp : 0; }, gag = function (x) { return x.gp ? x.ga / x.gp : 0; };
+        var bits = ['<b>' + esc(c) + '</b> ' + t.w + '-' + t.l + '-' + t.otl + ', ' + U.ord(t.divSeq) + ' in the ' + esc(t.div), 'last 10: ' + t.l10.join('-')];
+        var low = function (f) { var v = f(t); return 1 + all.filter(function (x) { return f(x) < v; }).length; };
+        if (p.G) bits.push(t.sag.toFixed(1) + ' shots against a game (' + U.ord(low(function (x) { return x.sag; })) + ' fewest)', U.fmt(gag(t), 2) + ' goals against a game (' + U.ord(low(gag)) + ' fewest)');
+        else bits.push('PP ' + (100 * t.pp).toFixed(1) + '% (' + U.ord(rank(function (x) { return x.pp; })) + ')', U.fmt(gfg(t), 2) + ' goals a game (' + U.ord(rank(gfg)) + ')');
+        return '<p class="small gl-team">' + bits.join(' · ') + ' <a href="#/nhlteams?v=stats">NHL Standings →</a></p>';
+      };
       var paint = function () {
         var L = showAll ? all : all.slice(0, 10), prevWk = null;
         var body = L.map(function (r) {
@@ -511,7 +524,7 @@
         var foot = '<tr class="gl-tot"><td colspan="3"><b>' + (showAll ? 'Season' : 'Last ' + L.length) + '</b> <span class="faint">' + L.length + ' GP</span></td>' + tot(L).map(function (c) { return '<td class="num"><b>' + c + '</b></td>'; }).join('') + '</tr>';
         var st = S ? DP.streakLine(p, S) : '';
         card.innerHTML = '<h2>📋 Game log</h2><div class="hint">Every NHL game this season, newest first, in the league\'s categories. ' + (p.G ? 'W = credited with the win.' + (qsOn ? ' QS = quality start, RBS = really bad start. ' + DP.qsDef(S) : '') : 'STP = power-play + shorthanded points; Cor is estimated from shot attempts and PP/PK time with the league\'s own model.') + ' Wk = fantasy week; a line marks a new week. NHL stats API, updated nightly.</div>' +
-          (st ? '<p class="small gl-st">' + st + '</p>' : '') +
+          (st ? '<p class="small gl-st">' + st + '</p>' : '') + teamLine() +
           (rows.length >= 4 ? '<div class="seg" role="group" aria-label="Game log view" style="margin:6px 0 8px"><button type="button" data-glmode="games" aria-pressed="' + (mode === 'games') + '" class="' + (mode === 'games' ? 'on' : '') + '">Games</button><button type="button" data-glmode="splits" aria-pressed="' + (mode === 'splits') + '" class="' + (mode === 'splits' ? 'on' : '') + '">Splits</button></div>' : '') +
           (mode === 'splits' ? splitsHtml() :
           '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Game log"><table class="t compact gl"><thead><tr>' + head.map(function (x, i) { return '<th' + (i > 2 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
