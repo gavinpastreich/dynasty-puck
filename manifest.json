@@ -32,5 +32,55 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Fantasy app: league home",
+      "short_name": "App home",
+      "url": "./#/app",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Fantasy app: my lineup",
+      "short_name": "My lineup",
+      "url": "./#/app-team",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Fantasy app: trades and offers",
+      "short_name": "Trades",
+      "url": "./#/app-trades?tab=inbox",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "HQ: live scoreboard",
+      "short_name": "Live",
+      "url": "./#/live",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
