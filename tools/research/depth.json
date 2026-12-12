@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11",
+ "updated": "2026-12-12",
  "note": "Projected lines, power-play units and goalie tandems from Daily Faceoff team pages (training camp, subject to change).",
  "teams": {
   "ANA": {
@@ -209,7 +209,7 @@
   "CGY": {
    "team": "Calgary Flames",
    "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "source": "Derek Wills",
    "url": "https://www.dailyfaceoff.com/teams/calgary-flames/line-combinations",
    "pp1": [
     "Joel Farabee",
@@ -253,7 +253,7 @@
     "Ryan Strome"
    ],
    "f4": [
-    "Maxim Tsyplakov",
+    "Alex Nylander",
     "Jonathan Castagna",
     "Adam Klapka"
    ],
@@ -262,7 +262,7 @@
     "Zach Whitecloud"
    ],
    "d2": [
-    "Joel Hanley",
+    "Andreas Englund",
     "Simon Nemec"
    ],
    "d3": [
@@ -616,8 +616,8 @@
   },
   "DET": {
    "team": "Detroit Red Wings",
-   "updated": "2026-12-10",
-   "source": "Last Game (2026-12-09)",
+   "updated": "2026-12-12",
+   "source": "Ansar Khan",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "pp1": [
     "Viktor Arvidsson",
@@ -646,19 +646,19 @@
     "Justin Faulk"
    ],
    "f1": [
-    "Emmitt Finnie",
+    "Viktor Arvidsson",
     "Andrew Copp",
     "Lucas Raymond"
    ],
    "f2": [
     "Alex DeBrincat",
-    "Nate Danielson",
-    "Viktor Arvidsson"
+    "Emmitt Finnie",
+    "Michael Brandsegg-Nygård"
    ],
    "f3": [
     "Marco Kasper",
-    "J.T. Compher",
-    "Michael Brandsegg-Nygård"
+    "Nate Danielson",
+    "J.T. Compher"
    ],
    "f4": [
     "Kirby Dach",
@@ -673,8 +673,8 @@
     "Justin Faulk"
    ],
    "d3": [
-    "Anton Johansson",
-    "Ben Chiarot"
+    "Ben Chiarot",
+    "Anton Johansson"
    ],
    "goalies": [
     "John Gibson",
@@ -1159,7 +1159,7 @@
   "NYI": {
    "team": "New York Islanders",
    "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "source": "Andrew Gross",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "pp1": [
     "Victor Eklund",
@@ -1171,7 +1171,7 @@
    "pp2": [
     "Ondrej Palat",
     "Brayden Schenn",
-    "Quinn Finley",
+    "Emil Heineman",
     "Tony DeAngelo",
     "Simon Holmstrom"
    ],
@@ -1190,20 +1190,20 @@
    "f1": [
     "Simon Holmstrom",
     "Bo Horvat",
-    "Quinn Finley"
+    "Mathew Barzal"
    ],
    "f2": [
     "Emil Heineman",
-    "Mathew Barzal",
-    "Matias Maccelli"
-   ],
-   "f3": [
     "Brayden Schenn",
-    "Jean-Gabriel Pageau",
     "Victor Eklund"
    ],
-   "f4": [
+   "f3": [
     "Ondrej Palat",
+    "Jean-Gabriel Pageau",
+    "Matias Maccelli"
+   ],
+   "f4": [
+    "Pierre Engvall",
     "Casey Cizikas",
     "Mitchell Chaffee"
    ],
@@ -1227,7 +1227,7 @@
   "NYR": {
    "team": "New York Rangers",
    "updated": "2026-12-11",
-   "source": "Projected",
+   "source": "Peter Baugh",
    "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
    "pp1": [
     "Alexis Lafrenière",
@@ -1241,7 +1241,7 @@
     "Ryan McLeod",
     "Tye Kartye",
     "Sean Durzi",
-    "Vladislav Gavrikov"
+    "Scott Morrow"
    ],
    "pk1": [
     "J.T. Miller",
@@ -1363,7 +1363,7 @@
   "PHI": {
    "team": "Philadelphia Flyers",
    "updated": "2026-12-11",
-   "source": "Jordan Hall",
+   "source": "Jackie Spiegel",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
    "pp1": [
     "Travis Konecny",
@@ -1416,11 +1416,11 @@
     "Rasmus Ristolainen"
    ],
    "d2": [
-    "Cam York",
+    "Simon Benoit",
     "Jamie Drysdale"
    ],
    "d3": [
-    "Simon Benoit",
+    "Cam York",
     "David Jiricek"
    ],
    "goalies": [
