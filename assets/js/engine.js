@@ -773,18 +773,29 @@
     for (var i = 0; i < QZ.length; i++) s += QW[i] * Math.max(0, fit.a + fit.b * m * Math.exp(sig * QZ[i] - sig * sig / 2));
     return s / QS;
   };
-  // chance of an NHL career once he has played: on the same drafts a skater who reached g NHL games went on to 200 at
-  // about q + (1 - q)(1 - e^(-g/110)), q = his slot's rate + 30% of the rest (making the NHL at all is a signal; phased
-  // in over his first 10 games so one call-up doesn't jump his value). A pick from rounds 3-7 with 40 games: 57% (it
-  // was 85% for everyone); with 82: 70% (was 95%); a top-ten pick: 95% at 40. Goalies (100 games) get there faster:
-  // e^(-g/30), 86% at 40 games and 96% at 82 measured.
+  // chance of an NHL career (200+ NHL games; goalies 100+). Skaters, measured on the 2005-2016 drafts as the model saw
+  // each pick after each of his first six seasons after the draft (13,146 looks at 2,286 skaters still under 200 games;
+  // tools/research/career_age.js): q = base + lift x (rest), then + (rest of q) x (1 - e^(-g/tau)) for g NHL games so far,
+  // where past age 21 (on Jan 1 of the season) the base falls 0.46 in log-odds a year, the lift fades e^(-0.35/yr) and
+  // tau grows e^(0.25/yr): the same games say less about a 23-year-old than a 20-year-old. Log-likelihood 4952 -> 4670
+  // (fit on even draft years, tested on odd and back: 4674). The old fit (lift 0.3 over 10 games, tau 110, no age) had
+  // 23-year-olds with NHL games at 61% (40% made it) and 23-year-olds without any at 8% (3%). Goalies keep the old
+  // form (e^(-g/30): 86% at 40 games and 96% at 82 measured; too few goalies to measure an age effect).
   // base: the rate to start from instead of the slot's (E.evidenceOdds / E.goalieOdds when he has league play to read).
-  E.CAREER = { lift: 0.3, ramp: 10, tauS: 110, tauG: 30 };
-  E.careerOdds = function (ov, cgp, goalie, base) {
+  // age: his age on Jan 1 of the season (skaters; leave it out for none of the age terms).
+  E.CAREER = { lift: 0.08, ramp: 1, tauS: 60, age0: 21, ageBase: 0.46, ageLift: 0.35, ageTau: 0.25, liftG: 0.3, rampG: 10, tauG: 30 };
+  E.careerOdds = function (ov, cgp, goalie, base, age) {
     var C = E.CAREER, pr = base === undefined || base === null ? (goalie ? E.pNHLG(ov) : E.pNHL(ov)) : base, g = Math.max(0, cgp || 0);
+    var ex = !goalie && age ? Math.max(0, age - C.age0) : 0;
+    if (ex && pr > 0 && pr < 1) pr = 1 / (1 + Math.exp(-(Math.log(pr / (1 - pr)) - C.ageBase * ex)));
     if (!g) return pr;
-    var q = pr + C.lift * (1 - pr) * Math.min(1, g / C.ramp);
-    return q + (1 - q) * (1 - Math.exp(-g / (goalie ? C.tauG : C.tauS)));
+    var q = pr + (goalie ? C.liftG : C.lift * Math.exp(-C.ageLift * ex)) * (1 - pr) * Math.min(1, g / (goalie ? C.rampG : C.ramp));
+    return q + (1 - q) * (1 - Math.exp(-g / (goalie ? C.tauG : C.tauS * Math.exp(C.ageTau * ex))));
+  };
+  // a prospect's age on Jan 1 of the season (what E.careerOdds was measured with); Fantrax's age is as of mid-September
+  E.prosAge = function (p) {
+    if (p.dob) return ageOn(p.dob, (Math.floor(DP.meta.seasonId / 10000) + 1) + '-01-01');
+    return (p.age || 20) + 0.3;
   };
   // Scoring evidence also says who makes it. On the 2005-2016 drafts, within the same slot range a prospect scoring well
   // above his slot's norm made the NHL far more often (picks 33-64, two seasons after the draft: the bottom third by
@@ -814,15 +825,18 @@
   };
   // prospect model: expected peak WAR (per season) and ETA (seasons from 2026-27)
   E.prospect = function (p) {
-    var ov = p.dr ? p.dr[2] : null, pr = E.careerOdds(ov, p.cgp, p.slot === 'G'), age = p.age || 20;
+    // NHL games by the end of this season (games so far + the games he is expected to play from here, E.remGP): the
+    // career odds were measured on season-end totals, and mid-season games so far undercount a prospect who is up
+    var gEnd = Math.round((p.cgp || 0) + (p.projGP > 0 && E.remGP ? E.remGP(p) : 0));
+    var ov = p.dr ? p.dr[2] : null, ageJ = p.slot === 'G' ? null : E.prosAge(p), pr = E.careerOdds(ov, gEnd, p.slot === 'G', null, ageJ), age = p.age || 20;
     if (p.slot === 'G') {
       // save percentage against the league's usual level, this season and last, weighted by games (full weight at
       // ~40 games), moves his career odds (E.goalieOdds); NHL games then raise them
       var gf = E.goalieForm(p.car), pEvG = E.goalieOdds(ov, gf);
-      pr = E.careerOdds(ov, p.cgp, true, pEvG);
+      pr = E.careerOdds(ov, gEnd, true, pEvG);
       var etaG = p.projGP >= 30 ? 0 : Math.max(1, Math.round(23.5 - age));
       var base = E.gPeak || 1.8;   // what an NHL goalie job is worth in our categories (set from the projections)
-      return { peak: base * pr, peakRaw: base, eta: etaG, p: pr, pSlot: E.pNHLG(ov), pEv: pEvG, line: null, form: gf, basis: 'draft slot + SV% vs league (goalies)' };
+      return { peak: base * pr, peakRaw: base, eta: etaG, p: pr, pSlot: E.pNHLG(ov), pEv: pEvG, gEnd: gEnd, line: null, form: gf, basis: 'draft slot + SV% vs league (goalies)' };
     }
     var line = E.nhle(p.car, p.dob), fit = E.ptsWar[p.slot] || E.ptsWar.F;
     var prior = E.slotPriorPts(ov, p.slot), peakPts = prior, basis = 'draft slot';
@@ -831,7 +845,7 @@
       peakPts = (bl.n * bl.peak + E.NHLE_K * prior) / (bl.n + E.NHLE_K);
       basis = 'NHLe (' + Math.round(100 * bl.n / (bl.n + E.NHLE_K)) + '%) + draft slot';
       pEv = E.evidenceOdds(ov, bl, prior);
-      pr = E.careerOdds(ov, p.cgp, false, pEv);
+      pr = E.careerOdds(ov, gEnd, false, pEv, ageJ);
     }
     if ((p.cgp || 0) >= 40 && p.h && p.h.length) { // already playing in the NHL: blend in the NHL scoring pace
       var last = p.h[p.h.length - 1];
@@ -850,7 +864,7 @@
       eta = Math.max(1, Math.round((euro ? 21 : 20.5) - age));
       if (ov && ov <= 10) eta = Math.max(1, eta - 1);
     }
-    return { peak: peakWar * pr, peakRaw: peakWar, peakPts: peakPts, sig: sig, eta: eta, p: pr, pSlot: pSlot, pEv: pEv, line: line, blend: bl, prior: prior, basis: basis };
+    return { peak: peakWar * pr, peakRaw: peakWar, peakPts: peakPts, sig: sig, eta: eta, p: pr, pSlot: pSlot, pEv: pEv, ageJ: ageJ, gEnd: gEnd, line: line, blend: bl, prior: prior, basis: basis };
   };
 
   // yearly projection over the 7-season window
@@ -1225,7 +1239,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 9;
+  E.PROSPECT_MODEL = 10;
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the

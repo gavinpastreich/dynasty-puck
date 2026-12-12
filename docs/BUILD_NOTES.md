@@ -1293,6 +1293,49 @@ ROS_SHRINK; no level terms). Target: the residual (per game after the cutoff - t
   this and the prospect model); radar, Market Movers and the season sim re-scored. check_trade.js recomputes every
   later season (mutations: subtracting theta x R x ratio, theta on goalies: both fail).
 
+## Prospect career odds: age counts (2026-12-12)
+Past-prospect comps (below) showed the model's odds well above what similar past prospects did for players past 21 with
+a few NHL games. `tools/research/career_age.js` measured it: every 2005-2016 skater pick (nhle_backtest.json.gz) as
+the model saw him after each of his first six seasons after the draft, while still under 200 NHL games (13,146 looks at
+2,288 skaters), the model's odds against whether he reached 200.
+- Old `E.careerOdds` (slot or evidence rate + 30% of the rest phased in over 10 games, then e^(-g/110), no age):
+  right for teenagers, too high after: with NHL games, age 22 61% (50% made it), 23 61% (41%), 24+ 59% (33%);
+  without any, 23 8% (3%), 24+ 8% (2%). By games: 1-19 41% (28%), 20-59 66% (46%).
+- New (skaters): past `age0` 21 (age on Jan 1 of the season, `E.prosAge`), the base rate falls 0.46 in log-odds a year,
+  the lift (0.08 of the rest, at the first game) fades e^(-0.35/yr) and tau (60 games) grows e^(0.25/yr).
+  -log-likelihood 4952 -> 4670; fit on even draft years and tested on odd (and back) 4674. Every age and games band
+  now within a few points (age 23 with games 43% vs 41%; 24+ 34% vs 33%; 120-199 games 88% vs 94%, a little low).
+- Goalies keep the old form (lift 0.3 over 10 games, tau 30); too few to measure an age effect.
+- The looks were at season end, so a prospect's games count to the end of this season: NHL games so far + `E.remGP`
+  (his expected games from here; 0 in the backtest, where projGP is 0). Returned as `pros.gEnd`. Mid-season this
+  matters: Wallinder (24, 18 games so far, in the lineup) is 40% with the ~47 he should have by April, 26% on 18.
+  Goalies use it too (their 100-game line), so goalie prospects starting in the NHL this season rise a little.
+- `E.prospect` returns `ageJ`; the radar's "Chance of an NHL career" row shows the step "X% at his age" for anyone
+  past 21. PROSPECT_MODEL 10 (radar history re-scored with --backfill). Owned prospects' total dynasty value -1%;
+  the biggest drops are 22-24-year-olds in the minors with a few NHL games or none (Ufko 61% -> 33%, Lysell 63% ->
+  25%, Cormier 38% -> 11%); prospects up in the NHL this season rise a little (Ilya Protas 80% -> 90%).
+
+## Career games for this season's call-ups (2026-12-12)
+- The build fetched NHL landing pages (career games, birth date, draft) only for players rostered, on waivers, with
+  2025-26 games or a Fantrax projection. Anyone else who has played this season fell back to "career GP = 2025-26
+  games" = 0. A local build on 2026-12-12 found 46 such players: rookies (Anton Johansson 31 games, Owen Michaels 34)
+  and veterans back in the NHL (Juuso Valimaki 281 career games, Dylan Gambrell 234, Vinni Lettieri 164).
+- Now the landing list also takes everyone with a game in this season's date-range report (the same cached report
+  `season_to_date` reads), and an estimated career is never below this season's games. It matters for MNR eligibility
+  and graduation counts on pickups, the prospect radar (some of them stop being prospects) and the career odds, which
+  now count games to the end of the season.
+
+## Past prospects like him (2026-12-12)
+`data/pcomps.js` (`tools/research/prospect_comps.js`, rebuilt by hand like injury_return.json): the 2005-2016 skater
+picks as the model saw them after each of their first six seasons (age on Jan 1, `E.nhleBlend` peak, evidence games,
+main league, NHL games then; 12,603 looks at 2,286 players, 353 KB, loaded only on a prospect's player page or radar
+report) and what they became (career GP through 2025-26, peak pts/82 at peak ages in today's scoring). `DP.pcompsFor`
+(pages-comps.js) takes the 20 nearest of the same position by log NHLe peak (scale 0.25), log draft slot (0.5; undrafted
+= 230), age (0.5 years) and log(1 + NHL games) (1), one look per player, and the card shows the 8 closest with what they
+became, how many of the 20 became regulars and the regulars' median peak, next to the model's odds. Checked leaving
+each draft class out (looks 1-2 seasons after the draft): the regular share of the 20 nearest has log loss 0.45 against
+0.49 for the 20 nearest by draft slot alone, so the neighbours carry real signal.
+
 ## Goalie prospects: odds measured on real drafts (2026-12-12)
 - The 261 goalies of the 2005-2016 drafts (landing pages as for skaters; scratch script, same method as
   nhle_backtest.js): share with 100+ NHL GP by slot 1-32 53% (n 17), 33-64 51% (39), 65-96 35% (46), 97-128 18% (40),

@@ -1801,7 +1801,19 @@ def main():
         log(f"  ! NHL id {d} matched twice: {[p['n'] for p in players.values() if p.get('nhl') == d]}")
 
     # ---- landing pages (career GP, league-by-league history, draft, bio)
-    need = [p for p in players.values() if p.get("nhl") and (p["gm"] or p["wv"] or p["s25"][0] > 0 or p["p26"][0] > 0)]
+    # this season's NHL games so far (the same cached date-range report season_to_date reads): a rookie with no
+    # 2025-26 games and no Fantrax projection still needs his landing page (2026-12-12: 33 such players, Anton
+    # Johansson at 31 games among them, were carried at 0 career games)
+    cur_gp = set()
+    if ROS_SEASON == SEASON_ID:
+        try:
+            end = (dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat())) - dt.timedelta(days=1)).isoformat()
+            if end >= f"{SEASON_ID // 10000}-10-01":
+                sk_now, gk_now = SB.range_stats(f"{SEASON_ID // 10000}-09-01", end, max_age_days=0.5)
+                cur_gp = {k for d in (sk_now, gk_now) for k, h in d.items() if h.get("gp")}
+        except Exception as e:  # season_to_date reads the same report and stops the build if it is really missing
+            log(f"  ! this season's games for landing pages: {e}")
+    need = [p for p in players.values() if p.get("nhl") and (p["gm"] or p["wv"] or p["s25"][0] > 0 or p["p26"][0] > 0 or p["nhl"] in cur_gp)]
     lands = API.get_many([(f"{API.WEB}/player/{p['nhl']}/landing", f"landing_{p['nhl']}", 7) for p in need], workers=10)
     leagues = Counter()
     for p, d in zip(need, lands):
@@ -2029,6 +2041,10 @@ def main():
     today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
     avail, avail_long, avail_inj = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else ({}, {}, {})
     ros_n = season_to_date(players, sk, cor_est, sched, season_start, avail, avail_long, avail_inj)
+    # an estimated career (no landing page) counts at least this season's games
+    for p in players.values():
+        if p.get("cgps") == "est" and p.get("ytd") and p["ytd"][0] > 0:
+            p["cgp"] = int(p["s25"][0] + p["ytd"][0])
     form = recent_form(players, cor_est)
     score, hist = weekly_results(players, weeks, fx_snap, beta_cor)
     league = load_trades(players)
