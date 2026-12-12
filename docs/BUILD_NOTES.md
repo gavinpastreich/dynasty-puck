@@ -1732,3 +1732,25 @@ A usability test found the weekly results (rebuilt from the locked lineups x NHL
   still off are each one category: seven have Cor (estimated) as the closest call, one a Cor tie at 54.13 vs 54.14,
   and week 4 ROO-SPG is likely a stat correction (STP 18-17 or W 2-1). Analysis scripts: none kept in the repo
   (scratch only); rerun by diffing consecutive standings snapshots against `E.history().weeks[n].games`.
+
+## Official weekly scores from the Fantrax standings (2026-12-12)
+
+Fantrax's API has no per-matchup scores (getLeagueInfo lists pairings only), but its standings are total category
+W-L-T, and each team plays one matchup a week, so the change in a team's standings over a week is its official score
+for that matchup.
+- `tools/fantrax_api.py`: `archive_week()` files the standings in raw/2026-27/fantrax/standings_weeks.json under the
+  number of weeks they cover (every team's W+L+T = 15 a week; the latest snapshot for a count wins, so a stat
+  correction posted before the next week is final lands on the right week). `sync()` does it on every nightly run.
+  `week_scores()` turns consecutive weeks into scores. Backfilled from the 238 committed snapshots with
+  `python tools/research/fantrax_weeks.py` (full clone). A correction posted after the next week is final shows up in
+  that next week's change; a week with a negative change is skipped.
+- Build: `fx_week_scores()` -> `DP.league.fxWeeks` ({week: {team: [W, L, T]}}), kept only for weeks where both sides
+  of every scheduled matchup mirror (all 70 so far).
+- `E.history()`: a matchup with an official score on file uses it as `sa`/`sb` (so `wl`, records, streaks, luck,
+  Elo, rivalries, The Weekly and the app's schedule add up to the standings); the categories `r` stay rebuilt, and
+  when the two disagree the rebuilt score is kept as `rb` with `off: 1`. `H.check` still compares the rebuilt
+  records with the standings (now `wlRb`) and adds `fx`/`off` counts. `E.offGuess(w, g)` names the closest call in the
+  rebuild that one category moving would explain; `DP.offNote` shows it on the Live page's finished weeks. The
+  day-by-day chart (`DP.matchFlow`) ends at the official result. Lineup regrets shift both scores by the offset.
+- Weeks 1-10: 9 of 70 matchups differ by one category; two had the wrong outcome (week 4 ROO-SPG: official 6-8-1, the
+  rebuild a 7-7-1 tie; week 6 ROO-CGN: official 7-7-1, the rebuild CGN 7-6-2).

@@ -31,10 +31,24 @@ H.weeks.forEach((w) => {
     E.teams.forEach((t) => ok(w.ap[t].every((x) => x >= 0 && x <= 1), `week ${w.n} ${t}: all-play shares are 0..1`));
   }
 });
+// official weekly scores (Fantrax standings after each week): every matchup on file mirrors, the rebuild is kept for the
+// ones that differ, and with every finished week on file the season record is exactly the standings
+{
+  const fxw = DP.league.fxWeeks || {};
+  H.weeks.forEach((w) => (w.games || []).forEach((g) => {
+    const oa = fxw[w.n] && fxw[w.n][g.a];
+    ok(!oa || (g.fx && g.sa.W === oa[0] && g.sa.L === oa[1] && g.sa.T === oa[2] && g.sb.W === oa[1] && g.sb.L === oa[0]), `week ${w.n} ${g.a}-${g.b}: the official score is the result`);
+    ok(!g.off || (g.rb && (g.rb.a.W !== g.sa.W || g.rb.a.L !== g.sa.L || g.rb.a.T !== g.sa.T) && g.r.filter((x) => x === 1).length === g.rb.a.W), `week ${w.n} ${g.a}-${g.b}: an official score that differs keeps the rebuilt one`);
+  }));
+  const allFx = H.nReg && H.weeks.filter((w) => w.games && w.games.length).every((w) => w.fx), st = DP.league.standings || [];
+  if (allFx && st.length && st.every((r) => r.W + r.L + r.T === H.nReg * E.NC)) ok(st.every((r) => H.wl[r.t].W === r.W && H.wl[r.t].L === r.L && H.wl[r.t].T === r.T), 'every week official: the season record is the standings');
+  const nG = H.weeks.reduce((s, w) => s + (w.games || []).length, 0);
+  ok(!H.nFx || H.nOff <= Math.max(2, 0.2 * H.nFx), `the rebuild agrees with Fantrax on most matchups (${H.nOff} of ${H.nFx} differ, ${nG} played)`);
+}
 if (H.nReg) {
   E.teams.forEach((t) => {
     const r = H.rec[t].reduce((s, x) => [s[0] + x[0], s[1] + x[1], s[2] + x[2]], [0, 0, 0]);
-    ok(r[0] === H.wl[t].W && r[1] === H.wl[t].L && r[2] === H.wl[t].T, `${t}: category records add up to the overall record`);
+    ok(r[0] === H.wlRb[t].W && r[1] === H.wlRb[t].L && r[2] === H.wlRb[t].T, `${t}: category records add up to the rebuilt overall record`);
     ok(H.wl[t].W + H.wl[t].L + H.wl[t].T === H.nReg * E.NC, `${t}: ${H.nReg * E.NC} decisions over ${H.nReg} weeks`);
     ok(H.rank[t].every((x) => x >= 1 && x <= E.teams.length), `${t}: ranks 1..14`);
   });

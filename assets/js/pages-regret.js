@@ -28,7 +28,10 @@
     w.games.forEach(function (g) {
       [[g.a, g.b], [g.b, g.a]].forEach(function (pr) {
         var t = pr[0], o = pr[1], T = W.teams[t]; if (!T || !T.bench) return;
-        var s0 = score(E.catResults(w.vec[t], w.vec[o])), best = null;
+        // the official (Fantrax) score when it differs from the rebuilt categories: both scores move by the same offset
+        var ofs = g.off && g.rb ? (t === g.a ? [g.sa.W - g.rb.a.W, g.sa.L - g.rb.a.L, g.sa.T - g.rb.a.T] : [g.sb.W - g.rb.b.W, g.sb.L - g.rb.b.L, g.sb.T - g.rb.b.T]) : [0, 0, 0];
+        var adj = function (x) { return [x[0] + ofs[0], x[1] + ofs[1], x[2] + ofs[2]]; };
+        var s0 = adj(score(E.catResults(w.vec[t], w.vec[o]))), best = null;
         ['bench', 'minors'].forEach(function (from) {
           Object.keys(T[from] || {}).forEach(function (bid) {
             var pb = E.byId[bid], lb = T[from][bid]; if (!pb || !lb || !lb[0]) return;
@@ -39,7 +42,7 @@
               var din = delta(pb, lb, gb === 'D'), dout = ls ? delta(ps, ls, gb === 'D') : {};
               Object.keys(din).forEach(function (k) { tot[k] = (tot[k] || 0) + din[k]; });
               Object.keys(dout).forEach(function (k) { tot[k] = (tot[k] || 0) - dout[k]; });
-              var s1 = score(E.catResults(E.weekVec(tot), w.vec[o])), gain = (s1[0] - s1[1]) - (s0[0] - s0[1]);
+              var s1 = adj(score(E.catResults(E.weekVec(tot), w.vec[o]))), gain = (s1[0] - s1[1]) - (s0[0] - s0[1]);
               if (gain > 0 && (!best || gain > best.gain || (gain === best.gain && from === 'bench' && best.from !== 'bench'))) best = { gain: gain, s1: s1, inP: pb, inL: lb, outP: ps, outL: ls, from: from, gmin: (w.tot[t].GGP || 0) < minG && (tot.GGP || 0) >= minG };
             });
           });

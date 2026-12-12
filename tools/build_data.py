@@ -2068,6 +2068,7 @@ def main():
     league = load_trades(players)
     league["score"] = score
     league["hist"] = hist
+    league["fxWeeks"] = fx_week_scores(h2h)
     league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR,
                      "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "shrinkMu": SHRINK_MU}
     if avail:
@@ -2647,6 +2648,21 @@ def write_calendars(weeks, h2h):
     with open(os.path.join(folder, "league.ics"), "w", encoding="utf-8", newline="") as f:
         f.write(cal(None))
     log(f"wrote data/cal/*.ics ({len(GMS)} team feeds + league feed)")
+
+
+def fx_week_scores(h2h):
+    """Fantrax's official category score for every finished week's matchups ({week: {team: [W, L, T]}}), from the
+    standings filed after each week (tools/fantrax_api.py week_scores). A week is kept only when both sides of every
+    matchup on the schedule mirror each other (one's wins are the other's losses)."""
+    sc = FX.week_scores(FX._load(FX.WEEKS, {}))
+    out = {}
+    for n, d in sc.items():
+        games = [g for g in h2h if g[0] == n]
+        if games and all(g[1] in d and g[2] in d and d[g[1]][0] == d[g[2]][1] and d[g[1]][1] == d[g[2]][0]
+                         and d[g[1]][2] == d[g[2]][2] for g in games):
+            out[str(n)] = d
+    log(f"Fantrax weekly scores: {len(out)} weeks ({', '.join(sorted(out, key=int)) or 'none'})")
+    return out
 
 
 def rules_from_config():

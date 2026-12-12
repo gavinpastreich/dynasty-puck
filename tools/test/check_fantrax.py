@@ -1,4 +1,4 @@
-"""Assertions for the Fantrax sync's change detection (cap space changing hands). Exits non-zero on failure.
+"""Assertions for the Fantrax sync's change detection (cap space changing hands, weekly scores). Exits non-zero on failure.
     python tools/test/check_fantrax.py
 """
 import os
@@ -86,6 +86,28 @@ ok(m == {"02f9l": 1.6, "04lc0": 13.8, "x6": 279.99}, f"adp_map keeps real draft 
 ok(FX.adp_map(None) == {} and FX.adp_map([]) == {}, "adp_map: nothing in, nothing out")
 ok(FX.adp_map({"error": "rate limited"}) == {} and FX.adp_map(["x", None, {"id": "a1", "ADP": 3}]) == {"a1": 3.0}, "adp_map: an error object or junk rows")
 ok(FX.adp_map(rows, max_adp=10) == {"02f9l": 1.6}, "adp_map: cutoff")
+
+# standings after each week -> each matchup's official score
+def stand(**kw):
+    return [{"t": t, "W": v[0], "L": v[1], "T": v[2]} for t, v in kw.items()]
+
+
+ok(FX.standings_week(stand(A=[9, 5, 1], B=[5, 9, 1])) == 1, "standings_week: 15 results each = one week")
+ok(FX.standings_week(stand(A=[20, 9, 1], B=[9, 20, 1])) == 2, "standings_week: two weeks")
+ok(FX.standings_week(stand(A=[9, 5, 1], B=[5, 9, 0])) is None, "standings_week: teams disagree -> None")
+ok(FX.standings_week(stand(A=[0, 0, 0], B=[0, 0, 0])) is None and FX.standings_week([]) is None, "standings_week: nothing played")
+ok(FX.standings_week(stand(A=[9, 5, 2], B=[5, 9, 2])) is None, "standings_week: not a whole week")
+wk = {}
+ok(FX.archive_week({"fetched": "t1", "standings": stand(A=[9, 5, 1], B=[5, 9, 1])}, wk) == 1 and wk["1"]["st"]["A"] == [9, 5, 1], "archive_week files week 1")
+FX.archive_week({"fetched": "t2", "standings": stand(A=[10, 4, 1], B=[4, 10, 1])}, wk)   # a stat correction before week 2 is final
+ok(wk["1"]["at"] == "t2" and wk["1"]["st"]["A"] == [10, 4, 1], "archive_week: the latest snapshot for a week wins")
+ok(FX.archive_week({"fetched": "t3", "standings": stand(A=[10, 4, 2], B=[4, 10, 1])}, wk) is None and "2" not in wk, "archive_week: mid-week or odd standings are not filed")
+FX.archive_week({"fetched": "t4", "standings": stand(A=[13, 15, 2], B=[15, 13, 2])}, wk)
+sc = FX.week_scores(wk)
+ok(sc == {1: {"A": [10, 4, 1], "B": [4, 10, 1]}, 2: {"A": [3, 11, 1], "B": [11, 3, 1]}}, f"week_scores: differences of consecutive weeks ({sc})")
+ok(FX.week_scores({"2": wk["2"]}) == {}, "week_scores: a week without the one before it is skipped")
+ok(FX.week_scores({"1": wk["1"], "2": {"at": "x", "st": {"A": [9, 19, 2], "B": [19, 9, 2]}}}) == {1: {"A": [10, 4, 1], "B": [4, 10, 1]}},
+   "week_scores: a week with a negative change (a correction to an earlier week) is skipped")
 
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)
