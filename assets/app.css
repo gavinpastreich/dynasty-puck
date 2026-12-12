@@ -1077,9 +1077,9 @@ table.fxcmp td { vertical-align: top; }
 .fxact-ic { width: 18px; text-align: center; }
 @media (max-width: 860px) { body:has(.fxtabbar) #tabbar { display: none; } }
 .fxcard-st .stat .v { font-size: 1.05rem; line-height: 1.3; }
-.fxcats { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; margin: 10px 0 4px; }
-.fxcats > div { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border: 1px solid var(--line); border-radius: 8px; font-size: .78rem; }
-.fxcats b { font-size: .95rem; }
+.fxcstrip { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; margin: 10px 0 4px; }
+.fxcstrip > div { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border: 1px solid var(--line); border-radius: 8px; font-size: .78rem; }
+.fxcstrip b { font-size: .95rem; }
 .fxrole { margin: 6px 0 2px; }
 .fxtg { width: 64px; padding: 2px 4px; text-align: right; }
 .fxtgs li { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
@@ -1145,3 +1145,4 @@ button.fxslot-sw { border-color: var(--accent); border-style: dashed; }
 .t.nhlst tr.cut td { border-top: 2px dashed var(--accent); }
 @media (max-width: 860px) { .nt-n { display: none; } }
 .tbl-wrap table.t.nhlst td:first-child { white-space: nowrap; }
+@media (max-width: 640px) { .fxtn-sub { display: block; margin-top: 2px; } .fxtn-dot { display: none; } }

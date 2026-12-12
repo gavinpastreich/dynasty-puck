@@ -37,7 +37,7 @@
       return '<div><span class="faint">' + esc(c[0]) + '</span><b class="num ' + cls + '">' + txt + '</b></div>';
     });
     if (!p.G) cells.splice(p.G || !(p.D || p.fd) ? 2 : 3, 0, '<div><span class="faint">2G+A</span><b class="num">' + (2 * y[2] + y[3]) + '</b></div>');
-    return '<div class="fxcats" title="This season in the league categories; green = top quarter per game at his position, faint = bottom quarter (10+ GP)">' + cells.join('') + '</div>';
+    return '<div class="fxcstrip" title="This season in the league categories; green = top quarter per game at his position, faint = bottom quarter (10+ GP)">' + cells.join('') + '</div>';
   }
   // his last five NHL games from the game-log files (data/gl/<NHL team>.js, loaded on demand by player.js)
   function lastGames(p) {
