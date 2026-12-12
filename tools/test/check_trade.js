@@ -101,7 +101,8 @@ if (vet) {
   nhl.forEach((p) => {
     const m0 = E.ageMult(p.slot, p.age || 25), wF = E.futureWar(p), th = p.G ? 0 : E.AGE_PROD.S * E.repl[p.slot].val;
     for (let y = 1; y < 7; y++) {
-      const ratio = Math.min(1.8, E.ageMult(p.slot, (p.age || 25) + y) / Math.max(0.2, m0));
+      let ratio = Math.min(1.8, E.ageMult(p.slot, (p.age || 25) + y) / Math.max(0.2, m0));
+      if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));   // goalies decline twice as fast
       worst = Math.max(worst, Math.abs(p.yWar[y] - ((wF + th) * ratio - th)));
       n++;
     }
@@ -112,7 +113,9 @@ if (vet) {
   ok(E.ageWar(young, -1, 25, m20) > 0, 'a 20-year-old forward at -1 WAR is above replacement at 25');
   ok(E.ageWar(young, 5, 34, E.ageMult('F', 33)) < 5 * E.ageMult('F', 34) / E.ageMult('F', 33), 'a 33-year-old forward falls by more than his surplus x the curve');
   ok(near(E.ageWar(young, 3.7, 25, m25), 3.7, 1e-12), 'no change at the same point of the curve');
-  ok(near(E.ageWar({ slot: 'G', G: true }, 4, 35, E.ageMult('G', 30)), 4 * E.ageMult('G', 35) / E.ageMult('G', 30), 1e-12), 'goalies: WAR x the curve');
+  ok(near(E.ageWar({ slot: 'G', G: true }, 4, 35, E.ageMult('G', 30)), 4 * (1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1)), 1e-12), 'goalies: WAR x the curve, its decline doubled');
+  ok(near(E.ageWar({ slot: 'G', G: true }, 2, 26, E.ageMult('G', 24)), 2 * E.ageMult('G', 26) / E.ageMult('G', 24), 1e-12), 'goalies: growth as the curve');
+  ok(E.ageWar({ slot: 'G', G: true }, 3, 40, E.ageMult('G', 34)) >= 0 && near(E.ageRatio('G', 30, 35), 1 + E.G_DECLINE * (E.ageMult('G', 35) / E.ageMult('G', 30) - 1), 1e-12) && E.ageRatio('F', 30, 35) === E.ageMult('F', 35) / E.ageMult('F', 30), 'E.ageRatio: goalie decline doubled, never below 0; skaters as the curve');
 }
 // dynasty range (floor / ceiling): additive width per season ahead, one z for every season (tools/research/age_war.py)
 {

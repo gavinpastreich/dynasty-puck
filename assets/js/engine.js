@@ -940,8 +940,22 @@
   // both bases tried; 0 = aging the WAR, today's form before, 2-9% more error; 1 = all of the production, overshoots).
   // Skaters only: the goalie value has no production-vs-nothing in the same sense, so goalies keep aging the WAR.
   E.AGE_PROD = { S: 0.3, G: 0 };
+  // Goalies decline about twice as fast as the curve says (tools/research/goalie_aging.js, 2026-12-12: twenty NHL seasons,
+  // 2005-06 to 2025-26, goalies with 25+ games, each season valued in our categories against that season's replacement
+  // goalies; value 1-3 seasons later, 0 if he left the NHL). The decline part of the ratio (below 1) is doubled: fit on
+  // the seasons before 2016-17 the best factor was 1.75 and on the rest 2, and each beat the curve as is on the other
+  // half (weighted error 28.06 -> 27.86 and 35.90 -> 35.68). Established goalies of 29-30 kept 0.77 / 0.64 / 0.45 of
+  // their value one, two and three seasons later where the curve said 0.99 / 0.95 / 0.89; at 35-36, 0.70 / 0.34 / 0.20
+  // against 0.85 / 0.70 / 0.54. (Moving the start of the decline to 28-30 did no better held out.)
+  E.G_DECLINE = 2;
+  // the model's value ratio from one age to another (the curve, with the goalie decline doubled)
+  E.ageRatio = function (slot, from, to) {
+    var r = Math.min(1.8, E.ageMult(slot, to) / Math.max(0.2, E.ageMult(slot, from)));
+    return slot === 'G' && r < 1 ? Math.max(0, 1 + E.G_DECLINE * (r - 1)) : r;
+  };
   E.ageWar = function (p, war, age, m0) {
     var ratio = Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
+    if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));
     var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0);
     return (war + th) * ratio - th;
   };
