@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-12T02:16:59
+Dynasty Puck HQ build 2026-12-12T02:48:09
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
@@ -94,7 +94,7 @@ Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-12T02:17:00+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
+Fantrax sync (2026-12-12T02:48:10+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1310 players (625 rostered)
@@ -152,9 +152,10 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
   Tk   Fantrax 2025-26 == NHL: 934/934
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
+Opponent factors: 509 games this season, 1312 last; SD across teams {'SOG': 0.061, 'Hit': 0.061, 'Blk': 0.071, 'G': 0.099, 'SF': 0.068, 'GF': 0.08}
 Season to date (20262027): 901 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061)
 Recent form 2026-11-28..2026-12-11: 750 players with games
-Scoreboard: week 11 2026-12-07..2026-12-10 + live 2026-12-11 (4 games, 3 in progress): ROO 38 skater GP, M.M 34 skater GP, mertin 33 skater GP, BHHC 32 skater GP …
+Scoreboard: week 11 2026-12-07..2026-12-10 + live 2026-12-11 (4 games, 0 in progress): ROO 38 skater GP, M.M 34 skater GP, mertin 33 skater GP, BHHC 32 skater GP …
 Weekly history: 10 finished weeks (10 frozen) in raw/2026-27/weekly
 Depth (Daily Faceoff, 2026-12-12): 1203 line/PP/goalie tags; injuries matched 106/106
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
