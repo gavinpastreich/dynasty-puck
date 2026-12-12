@@ -262,10 +262,18 @@
   }
 
   // ------------------------------------------------------------ finished weeks
+  // a matchup whose official score (Fantrax) differs from the rebuilt category lines: say so, with the closest call
+  DP.offNote = function (W, g) {
+    if (!g || !g.off || !g.rb) return '';
+    var E = DP.E, q = E.offGuess(W, g), a = g.rb.a;
+    var nm = function (x) { var cat = E.CATS[x.c]; return '<b>' + esc(cat.l) + '</b>' + (cat.k === 'Cor' ? ' (estimated)' : ''); };
+    return '<p class="small callout warn" style="margin:8px 0">Official score (Fantrax): ' + g.sa.W + '-' + g.sa.L + '-' + g.sa.T + ' for ' + esc(U.teamName(g.a)) + '. The rebuilt categories below add up to ' + a.W + '-' + a.L + '-' + a.T + ': ' +
+      (q ? 'one went the other way in Fantrax. The ' + (q.list.length > 1 ? 'closest calls here: ' + q.list.map(nm).join(' and ') : 'closest call here: ' + nm(q)) + '.' : 'Fantrax scored ' + (Math.abs(g.sa.W - a.W) + Math.abs(g.sa.L - a.L) + Math.abs(g.sa.T - a.T) > 2 ? 'more than one category' : 'a category') + ' differently (a stat correction or a close call in Cor, which is estimated).') + '</p>';
+  };
   function pastWeek(W, w, me) {
     var E = DP.E;
     if (!W) return '<div class="callout warn">No category totals stored for this week.</div>';
-    var h = '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ') · <b>final</b>' + (W.final ? '' : ' (stat corrections can still move a number for a day or two)') + '. Rebuilt from the locked lineups and NHL stats; Cor is estimated, so a near-tie in Cor can differ from Fantrax.</div>';
+    var h = '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ') · <b>final</b>' + (W.final ? '' : ' (stat corrections can still move a number for a day or two)') + '. ' + (W.fx ? 'Scores are Fantrax\'s official ones. The category numbers are rebuilt from the locked lineups and NHL stats (Cor is estimated), so in a close call they can disagree with Fantrax; those matchups say so.' : 'Rebuilt from the locked lineups and NHL stats; Cor is estimated, so a near-tie in Cor can differ from Fantrax.') + '</div>';
     var games = W.games.slice().sort(function (x, y) { return (y.a === me || y.b === me ? 1 : 0) - (x.a === me || x.b === me ? 1 : 0); });
     if (!games.length) return h + '<p class="muted">No head-to-head schedule stored for this week.</p>';
     games.forEach(function (g) {
@@ -278,6 +286,7 @@
           var r = g.r[c];
           return '<tr><td><b title="' + esc(cat.name) + '">' + esc(cat.l) + '</b></td><td class="num ' + (r === 1 ? 'good' : '') + '">' + (r === 1 ? '<b>' + fmt(c, va[c]) + '</b>' : fmt(c, va[c])) + '</td><td class="num ' + (r === -1 ? 'good' : '') + '">' + (r === -1 ? '<b>' + fmt(c, vb[c]) + '</b>' : fmt(c, vb[c])) + '</td><td class="num muted">' + U.pct(W.ap[g.a][c]) + '</td><td class="num muted">' + U.pct(W.ap[g.b][c]) + '</td></tr>';
         }).join('') + '</tbody></table></div>' +
+        DP.offNote(W, g) +
         '<p class="small muted">Goalie GP: ' + esc(g.a) + ' ' + va.ggp + ', ' + esc(g.b) + ' ' + vb.ggp + ' (minimum ' + E.RULES.goalieMinGP + '). <button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">📈 Day by day</button></p>' +
         '<div id="' + id + '" data-week="' + W.n + '" data-a="' + esc(g.a) + '" data-b="' + esc(g.b) + '"' + (open[key] ? '' : ' hidden') + '><p class="small muted">Loading…</p></div>' +
         '<div id="f' + id + '" data-week="' + W.n + '" data-a="' + esc(g.a) + '" data-b="' + esc(g.b) + '" hidden></div></div></div>';

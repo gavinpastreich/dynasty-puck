@@ -96,7 +96,7 @@
             return '<td class="hc" style="background:' + cellBg(S.z[t][c]) + '" data-tip="' + esc(tip) + '">' + txt + '</td>';
           }).join('') + '<td class="num"><b>' + U.fmt(avgR, 1) + '</b></td></tr>';
         }).join('') + '</tbody></table></div>' +
-        (H.check ? '<p class="small muted" style="padding:0 14px 12px;margin:0">Check: the rebuilt category records differ from the Fantrax standings on ' + H.check.diff + ' of ' + H.check.of + ' team-category decisions (Cor is estimated, so near-ties in Cor can flip).</p>' : '') + '</div>';
+        (H.check ? '<p class="small muted" style="padding:0 14px 12px;margin:0">Check: the rebuilt category records differ from the Fantrax standings on ' + H.check.diff + ' of ' + H.check.of + ' team-category decisions (Cor is estimated, so near-ties in Cor can flip).' + (H.check.fx ? ' Weekly scores and the standings use Fantrax\'s official score for each matchup (' + H.check.fx + ' on file; ' + H.check.off + ' differ from the rebuild by a category or so).' : '') + '</p>' : '') + '</div>';
 
       // ---------------- my team
       if (me && E.rosters[me]) h += '<div data-tv="mine">' + myTeam(me, S) + partners(me, S) + '</div>';

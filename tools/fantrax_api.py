@@ -9,7 +9,9 @@ Endpoints (no login needed for this league; verified 2026-09-26):
   /fxea/general/getPlayerIds?sport=NHL     Fantrax id -> name, NHL team, position (for players added after the CSV exports)
 
 sync() writes a committed snapshot to raw/2026-27/fantrax/snapshot.json (so offline builds reproduce the
-same data) and appends roster changes versus the previous snapshot to raw/2026-27/fantrax/moves.json.
+same data) and appends roster changes versus the previous snapshot to raw/2026-27/fantrax/moves.json. It also keeps
+the standings as they stood after each finished week in raw/2026-27/fantrax/standings_weeks.json: one week's change in
+a team's W-L-T is Fantrax's official score for its matchup that week (archive_week, week_scores).
 """
 import datetime as dt
 import json
@@ -27,6 +29,8 @@ LEAGUE_URL = f"https://www.fantrax.com/fantasy/league/{LEAGUE_ID}/home"
 DIR = os.path.join(os.path.dirname(HERE), *_CFG.get("rawFolder", "raw/2026-27").split("/"), "fantrax")
 SNAP = os.path.join(DIR, "snapshot.json")
 MOVES = os.path.join(DIR, "moves.json")
+WEEKS = os.path.join(DIR, "standings_weeks.json")
+NCAT = 15  # category results per team per week (11 skater + 4 goalie categories)
 SLOT = {"ACTIVE": "A", "RESERVE": "R", "MINORS": "M", "INJURED_RESERVE": "IR"}
 
 
@@ -208,6 +212,42 @@ def cap_moves(old, new, when):
     return ev
 
 
+def standings_week(standings, ncat=NCAT):
+    """How many weeks the standings cover (every team's W+L+T is ncat a week), or None if the teams disagree."""
+    ns = {r["W"] + r["L"] + r["T"] for r in standings or []}
+    if len(ns) != 1:
+        return None
+    n = ns.pop()
+    return n // ncat if n and n % ncat == 0 else None
+
+
+def archive_week(snap, weeks, ncat=NCAT):
+    """File the snapshot's standings under the week count they cover; the latest snapshot for a count wins, so a stat
+    correction posted before the next week is final lands on the right week. Returns the week number or None."""
+    n = standings_week((snap or {}).get("standings"), ncat)
+    if not n:
+        return None
+    weeks[str(n)] = {"at": snap["fetched"], "st": {r["t"]: [r["W"], r["L"], r["T"]] for r in snap["standings"]}}
+    return n
+
+
+def week_scores(weeks, ncat=NCAT):
+    """{week: {team: [W, L, T]}}: each team's category score in that week's matchup, the change in its standings from
+    the week before. Only weeks whose previous week is on file (week 1 starts from 0-0-0) and where every team's
+    change adds up to one week."""
+    out = {}
+    for k in sorted(weeks, key=int):
+        n = int(k)
+        prev = {} if n == 1 else (weeks.get(str(n - 1)) or {}).get("st")
+        if prev is None:
+            continue
+        cur = weeks[k]["st"]
+        d = {t: [v[i] - (prev.get(t) or [0, 0, 0])[i] for i in range(3)] for t, v in cur.items()}
+        if all(sum(x) == ncat and min(x) >= 0 for x in d.values()):
+            out[n] = d
+    return out
+
+
 def sync(offline=False, log=print):
     """Return the league snapshot (live if reachable, else the committed one) and the moves log."""
     prev = _load(SNAP, None)
@@ -235,6 +275,10 @@ def sync(offline=False, log=print):
         json.dump(snap, f, indent=0, sort_keys=True)
     with open(MOVES, "w", encoding="utf-8") as f:
         json.dump(moves, f, indent=0)
+    weeks = _load(WEEKS, {})
+    if archive_week(snap, weeks):
+        with open(WEEKS, "w", encoding="utf-8") as f:
+            json.dump(weeks, f, indent=0, sort_keys=True)
     log(f"Fantrax: synced {len(snap['rosters'])} rostered players, {len(snap['picks'])} future picks, "
         f"{len(snap['standings'])} teams in standings")
     return snap, moves

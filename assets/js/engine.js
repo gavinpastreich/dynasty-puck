@@ -2331,6 +2331,31 @@
       return (cat.low ? x < y : x > y) ? 1 : -1;
     });
   };
+  // a matchup whose official (Fantrax) score differs from the rebuilt categories: the close calls in the rebuild that
+  // could account for it, when one category moving explains the difference. Returns the closest ({c, z}: margin over
+  // that week's spread of the 14 teams; Cor's margin counts a third, as it is estimated) with .list = up to two
+  // candidates within 0.6 of a spread, else null
+  E.offGuess = function (w, g) {
+    if (!g || !g.off || !g.rb) return null;
+    var a = g.rb.a, o = g.sa, d = { W: o.W - a.W, L: o.L - a.L, T: o.T - a.T };
+    if (Math.abs(d.W) + Math.abs(d.L) + Math.abs(d.T) !== 2) return null;
+    var from = d.W === -1 ? 1 : d.L === -1 ? -1 : d.T === -1 ? 0 : null;
+    if (from === null) return null;
+    var cand = [];
+    E.CATS.forEach(function (cat, c) {
+      if (g.r[c] !== from) return;
+      var x = w.vec[g.a][c], y = w.vec[g.b][c];
+      if (x === null || y === null || x === undefined || y === undefined) return;
+      var v = E.teams.map(function (t) { return w.vec[t][c]; }).filter(function (q) { return q !== null && q !== undefined && !isNaN(q); });
+      var m = sum(v) / Math.max(1, v.length), sd = Math.sqrt(sum(v.map(function (q) { return (q - m) * (q - m); })) / Math.max(1, v.length)) || 1;
+      cand.push({ c: c, z: Math.abs(x - y) / sd / (cat.k === 'Cor' ? 3 : 1) });
+    });
+    if (!cand.length) return null;
+    cand.sort(function (p, q) { return p.z - q.z || (E.CATS[q.c].k === 'Cor') - (E.CATS[p.c].k === 'Cor'); });
+    var best = cand[0];
+    best.list = cand.filter(function (x, i) { return i < 2 && (i === 0 || x.z < 0.6); });
+    return best;
+  };
   // every finished week scored on the real schedule, plus per-team category records, weekly averages, ranks and
   // "all-play" (how often a team's number would have beaten each other team's that week: strength without schedule luck)
   E.history = function () {
@@ -2343,9 +2368,9 @@
       list.push({ n: sc.week, from: sc.from, to: sc.to, final: false, tot: tt });
     }
     list = list.filter(function (w) { return teams.every(function (t) { return w.tot[t]; }); }).sort(function (a, b) { return a.n - b.n; });
-    var rec = {}, ap = {}, sumTot = {}, wl = {}, exp = {};
+    var rec = {}, ap = {}, sumTot = {}, wl = {}, wlRb = {}, exp = {}, fxW = DP.league.fxWeeks || {}, nFx = 0, nOff = 0;
     teams.forEach(function (t) {
-      rec[t] = []; ap[t] = new Array(NC).fill(0); sumTot[t] = {}; wl[t] = { W: 0, L: 0, T: 0 }; exp[t] = 0;
+      rec[t] = []; ap[t] = new Array(NC).fill(0); sumTot[t] = {}; wl[t] = { W: 0, L: 0, T: 0 }; wlRb[t] = { W: 0, L: 0, T: 0 }; exp[t] = 0;
       for (var c = 0; c < NC; c++) rec[t].push([0, 0, 0]);
     });
     var nReg = 0;
@@ -2359,9 +2384,21 @@
           else if (x === 0) { a.T++; b.T++; rec[g[1]][c][2]++; rec[g[2]][c][2]++; }
           else { a.L++; b.L++; rec[g[1]][c][1]++; rec[g[2]][c][1]++; }
         });
-        ['W', 'L', 'T'].forEach(function (k) { wl[g[1]][k] += a[k]; wl[g[2]][k] += b[k]; });
-        return { a: g[1], b: g[2], r: r, sa: a, sb: b };
+        // Fantrax's official score for the matchup (the change in its standings that week, DP.league.fxWeeks) when on
+        // file: it is the result. The categories (r) stay rebuilt; when the two disagree (a near-tie in estimated Cor,
+        // a late stat correction) the rebuilt score is kept as rb and the matchup is flagged off
+        var x = { a: g[1], b: g[2], r: r, sa: a, sb: b }, oa = fxW[w.n] && fxW[w.n][g[1]], ob = fxW[w.n] && fxW[w.n][g[2]];
+        if (oa && ob) {
+          x.fx = 1; nFx++;
+          if (oa[0] !== a.W || oa[1] !== a.L || oa[2] !== a.T) {
+            x.off = 1; nOff++; x.rb = { a: a, b: b };
+            x.sa = { W: oa[0], L: oa[1], T: oa[2] }; x.sb = { W: ob[0], L: ob[1], T: ob[2] };
+          }
+        }
+        ['W', 'L', 'T'].forEach(function (k) { wl[g[1]][k] += x.sa[k]; wl[g[2]][k] += x.sb[k]; wlRb[g[1]][k] += a[k]; wlRb[g[2]][k] += b[k]; });
+        return x;
       });
+      w.fx = w.games.length > 0 && w.games.every(function (g) { return g.fx; });
       if (!w.games.length) return;
       nReg++;
       // all-play: each team's categories against the other 13 teams' numbers that week
@@ -2392,15 +2429,17 @@
       var m = sum(vals) / (vals.length || 1), sd = Math.sqrt(sum(vals.map(function (q) { return (q - m) * (q - m); })) / (vals.length || 1)) || 1;
       teams.forEach(function (t) { var x = avg[t][c]; z[t][c] = x === null ? 0 : (low ? m - x : x - m) / sd; });
     }
-    // how close the rebuilt records are to the Fantrax standings (they differ by a few near-ties in estimated Cor)
+    // how close the rebuilt records are to the Fantrax standings (they differ by a few near-ties in estimated Cor):
+    // the rebuilt scores (wlRb), before Fantrax's official weekly scores replace them; fx/off = matchups with an
+    // official score on file / where it differs from the rebuild
     var chk = null, st = DP.league.standings || [];
     if (st.length && nReg) {
       var d = 0, played = 0;
-      st.forEach(function (r) { var x = wl[r.t]; if (x) { d += Math.abs(x.W - r.W) + Math.abs(x.L - r.L) + Math.abs(x.T - r.T); played += r.W + r.L + r.T; } });
-      if (played === nReg * NC * nT) chk = { diff: d, of: played };
+      st.forEach(function (r) { var x = wlRb[r.t]; if (x) { d += Math.abs(x.W - r.W) + Math.abs(x.L - r.L) + Math.abs(x.T - r.T); played += r.W + r.L + r.T; } });
+      if (played === nReg * NC * nT) chk = { diff: d, of: played, fx: nFx, off: nOff };
     }
     var luck = {}; teams.forEach(function (t) { luck[t] = nReg ? wl[t].W + wl[t].T / 2 - exp[t] : 0; });
-    var res = { weeks: list, n: list.length, nReg: nReg, rec: rec, avg: avg, rank: rank, z: z, ap: ap, wl: wl, allPlay: exp, luck: luck, check: chk };
+    var res = { weeks: list, n: list.length, nReg: nReg, rec: rec, avg: avg, rank: rank, z: z, ap: ap, wl: wl, wlRb: wlRb, allPlay: exp, luck: luck, check: chk, nFx: nFx, nOff: nOff };
     E._hist = { v: E.version, src: src, sc: sc, d: res };
     return res;
   };

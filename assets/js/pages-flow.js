@@ -58,7 +58,14 @@
     // the days must add up to the week's real totals (a missing day would bend the whole line)
     var H = E.history(), wk = H.weeks.filter(function (x) { return x.n === n; })[0], ok = true;
     if (wk && last === w.end) [[a, ca], [b, cb]].forEach(function (x) { var T = wk.tot[x[0]] || {}; CHECK.forEach(function (k) { if (Math.abs((T[k] || 0) - (x[1][k] || 0)) > 0.01) ok = false; }); });
-    return { n: n, a: a, b: b, pts: pts, done: last === w.end, ok: ok, days: dates(w).length };
+    // once the week is over the last point is the official (Fantrax) result when it differs from the rebuilt categories
+    // (a near-tie in estimated Cor, a stat correction): the days before it stay as rebuilt
+    var g = wk && last === w.end ? (wk.games || []).filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0] : null, fixed = false;
+    if (g && g.off && pts.length) {
+      var oa = g.a === a ? g.sa : g.sb, ob = g.a === a ? g.sb : g.sa, lp = pts[pts.length - 1];
+      lp.ls = [oa.W, ob.W, oa.T]; lp.win = oa.W > ob.W ? 1 : 0; lp.loss = ob.W > oa.W ? 1 : 0; lp.tie = oa.W === ob.W ? 1 : 0; lp.official = true; fixed = true;
+    }
+    return { n: n, a: a, b: b, pts: pts, done: last === w.end, ok: ok, days: dates(w).length, official: fixed };
   };
   // the winner's lowest odds along the way (before the last day's result was in) and where they were
   DP.flowSwing = function (F) {
@@ -85,7 +92,7 @@
       '<path d="' + area + '" fill="' + ca + '" opacity=".28" clip-path="url(#' + id + 'u)"/><path d="' + area + '" fill="' + cb + '" opacity=".28" clip-path="url(#' + id + 'd)"/>' +
       '<path d="' + line + '" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>';
     F.pts.forEach(function (p, i) {
-      var fav = p.win >= p.loss, tip = '<div class="tv">' + esc(p.d === null ? 'Before the week' : p.d === 'now' ? 'Right now' : U.date(new Date(p.d + 'T12:00:00Z'))) + '</div><div class="tl">' + esc(U.teamName(fav ? F.a : F.b)) + ' ' + U.pct(fav ? p.win : p.loss) + ' to win' + (p.tie > 0.005 ? ' · tie ' + U.pct(p.tie) : '') + (p.d === null ? '' : '<br>categories led ' + p.ls[0] + '-' + p.ls[1] + (p.ls[2] ? '-' + p.ls[2] : '')) + '</div>';
+      var fav = p.win >= p.loss, tip = '<div class="tv">' + esc(p.d === null ? 'Before the week' : p.d === 'now' ? 'Right now' : U.date(new Date(p.d + 'T12:00:00Z'))) + '</div><div class="tl">' + esc(U.teamName(fav ? F.a : F.b)) + ' ' + U.pct(fav ? p.win : p.loss) + ' to win' + (p.tie > 0.005 ? ' · tie ' + U.pct(p.tie) : '') + (p.d === null ? '' : '<br>' + (p.official ? 'official score (Fantrax) ' : 'categories led ') + p.ls[0] + '-' + p.ls[1] + (p.ls[2] ? '-' + p.ls[2] : '')) + '</div>';
       s += '<g data-tip="' + esc(tip) + '"><circle cx="' + pt[i][0].toFixed(1) + '" cy="' + pt[i][1].toFixed(1) + '" r="4.5" fill="' + (fav ? ca : cb) + '" stroke="var(--card)" stroke-width="2"/><rect x="' + (pt[i][0] - 18).toFixed(1) + '" y="0" width="36" height="' + H + '" fill="transparent"/></g>' +
         '<text class="axis" x="' + pt[i][0].toFixed(1) + '" y="' + (H - 22) + '" text-anchor="middle">' + esc(dayLab(p.d)) + '</text>' +
         (p.d === null ? '' : '<text class="axis" x="' + pt[i][0].toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" style="font-variant-numeric:tabular-nums">' + p.ls[0] + '-' + p.ls[1] + '</text>');
