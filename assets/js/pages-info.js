@@ -91,7 +91,7 @@
     title: 'Injuries & Depth',
     render: function (el) {
       var E = DP.E, R = DP.research || {}, inj = (R.injuries && R.injuries.items) || [], dep = R.depth || null, me = DP.state.team;
-      var h = '<div class="page-head"><h1>🩹 Injuries & Depth</h1><p class="sub">Preseason injury report and depth notes from public sources, each with a source and date. Owned players are flagged with their Dynasty Puck team.</p></div>';
+      var h = '<div class="page-head"><h1>🩹 Injuries & Depth</h1><p class="sub">Who is hurt and for how long, and each NHL team\'s power-play units and goalie tandem, from Daily Faceoff team pages read nightly, each with a source and date. Owned players are flagged with their Dynasty Puck team.</p></div>';
       if (!inj.length && !dep) { el.innerHTML = h + '<div class="callout warn">Injury research is compiled at build time (tools/research/injuries.json) and will appear here once available.</div>'; return; }
       var norm = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
       var idx = {}; E.P.forEach(function (p) { idx[norm(p.n)] = p; });
