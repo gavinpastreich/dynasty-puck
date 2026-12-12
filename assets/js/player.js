@@ -469,6 +469,39 @@
         if (p.G) { var ga = col(6), sa = col(7); return [col(4), col(5), ga, sa, sa ? U.rate(1 - ga / sa) : '–', col(8)].concat(qsOn ? [L.filter(function (r) { return r[4] && DP.isQS(S, r[6], r[7]); }).length] : []).concat([toi(col(9) / L.length) + ' avg']); }
         return [4, 5, 6, 7, 8, 9, 10, 11].map(col).concat([U.fmt(col(12), 1), toi(col(13) / L.length) + ' avg']);
       };
+      // splits: per game in each slice of his season (home / road, second night of a back-to-back for him, by month)
+      var mode = 'games';
+      var splitsHtml = function () {
+        var asc = rows.slice().sort(function (a, b) { return a[0] - b[0]; });
+        var b2b = asc.map(function (r, i) { return i > 0 && asc[i - 1][0] === r[0] - 1; });
+        var month = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }); };
+        var G = [['Season', asc], ['Last 10', asc.slice(-10)], ['Home', asc.filter(function (r) { return r[3]; }), 1], ['Road', asc.filter(function (r) { return !r[3]; })],
+          ['Back-to-back', asc.filter(function (r, i) { return b2b[i]; }), 1], ['Rested', asc.filter(function (r, i) { return !b2b[i]; })]];
+        var months = [];
+        asc.forEach(function (r) { var m = month(r[0]); if (months.indexOf(m) < 0) months.push(m); });
+        if (months.length > 1) months.forEach(function (m, i) { G.push([m, asc.filter(function (r) { return month(r[0]) === m; }), i === 0]); });
+        var hd, line;
+        if (p.G) {
+          hd = ['Split', 'GP', 'GS', 'W', 'GAA', 'SV%', 'SHO'].concat(qsOn ? ['QS%'] : []);
+          line = function (L) {
+            var col = function (i) { return E.sum(L.map(function (r) { return r[i]; })); }, gs = col(4), ga = col(6), sa = col(7), mins = col(9);
+            var st = L.filter(function (r) { return r[4]; }), qs = qsOn ? st.filter(function (r) { return DP.isQS(S, r[6], r[7]); }).length : 0;
+            return [L.length, gs, col(5), mins ? (ga * 60 / mins).toFixed(2) : '–', sa ? U.rate(1 - ga / sa) : '–', col(8)].concat(qsOn ? [st.length ? Math.round(100 * qs / st.length) + '%' : '–'] : []);
+          };
+        } else {
+          hd = ['Split', 'GP', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'TOI'];
+          var dp = [2, 2, 1, 1, 2, 1, 1, 2, 1];
+          line = function (L) {
+            var n = L.length, per = function (i) { return E.sum(L.map(function (r) { return r[i]; })) / n; };
+            return [n].concat([4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (i, k) { return U.fmt(per(i), dp[k]); })).concat([toi(per(13))]);
+          };
+        }
+        var body = G.filter(function (g) { return g[1].length; }).map(function (g, i) {
+          return '<tr' + (g[2] ? ' class="gl-wk"' : '') + '><td class="nowrap">' + (i === 0 ? '<b>' + esc(g[0]) + '</b>' : esc(g[0])) + '</td>' + line(g[1]).map(function (c) { return '<td class="num">' + c + '</td>'; }).join('') + '</tr>';
+        }).join('');
+        return '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Splits"><table class="t compact gl"><thead><tr>' + hd.map(function (x, i) { return '<th' + (i ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+          '<p class="small faint">' + (p.G ? 'Totals in each slice; GAA from his own minutes.' : 'Per game in each slice.') + ' Back-to-back = the second of two nights in a row for him; rested = a day or more off before the game. A split of a few games is mostly noise.</p>';
+      };
       var paint = function () {
         var L = showAll ? all : all.slice(0, 10), prevWk = null;
         var body = L.map(function (r) {
@@ -479,9 +512,12 @@
         var st = S ? DP.streakLine(p, S) : '';
         card.innerHTML = '<h2>📋 Game log</h2><div class="hint">Every NHL game this season, newest first, in the league\'s categories. ' + (p.G ? 'W = credited with the win.' + (qsOn ? ' QS = quality start, RBS = really bad start. ' + DP.qsDef(S) : '') : 'STP = power-play + shorthanded points; Cor is estimated from shot attempts and PP/PK time with the league\'s own model.') + ' Wk = fantasy week; a line marks a new week. NHL stats API, updated nightly.</div>' +
           (st ? '<p class="small gl-st">' + st + '</p>' : '') +
+          (rows.length >= 4 ? '<div class="seg" role="group" aria-label="Game log view" style="margin:6px 0 8px"><button type="button" data-glmode="games" aria-pressed="' + (mode === 'games') + '" class="' + (mode === 'games' ? 'on' : '') + '">Games</button><button type="button" data-glmode="splits" aria-pressed="' + (mode === 'splits') + '" class="' + (mode === 'splits' ? 'on' : '') + '">Splits</button></div>' : '') +
+          (mode === 'splits' ? splitsHtml() :
           '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Game log"><table class="t compact gl"><thead><tr>' + head.map(function (x, i) { return '<th' + (i > 2 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
-          (all.length > 10 ? '<p class="small"><button class="btn sm" type="button" data-glall>' + (showAll ? 'Show the last 10' : 'Show all ' + all.length + ' games') + '</button></p>' : '');
+          (all.length > 10 ? '<p class="small"><button class="btn sm" type="button" data-glall>' + (showAll ? 'Show the last 10' : 'Show all ' + all.length + ' games') + '</button></p>' : ''));
         var b = U.qs('[data-glall]', card); if (b) b.addEventListener('click', function () { showAll = !showAll; paint(); });
+        U.qsa('[data-glmode]', card).forEach(function (x) { x.addEventListener('click', function () { mode = x.dataset.glmode; paint(); }); });
       };
       paint();
     }

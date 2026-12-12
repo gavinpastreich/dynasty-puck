@@ -873,6 +873,10 @@ droughts among one-goal-in-four scorers, your roster; for goalies a quality-star
 played for 7+ days without them are left off the lists. `check_gamelog.py` recounts every streak and quality start
 from the published logs.
 
+Splits (player pages, Game log > Splits): worked out in the browser from the same rows. Season, last 10, home / road,
+back-to-back (he also played the day before) / rested, and each month; skaters per game, goalies as totals with GAA
+from their own minutes and the quality-start rate. Labeled as noisy for small slices.
+
 ## Takeaways: the NHL tracking change (2026-12-12)
 Weekly Tk projections ran high every week (actual / model 0.74-0.92, 0.81 overall, in the weeks 1-10 re-score).
 The cause is the NHL's 2024-25 change in how takeaways are tracked: league takeaways per skater-game were 0.389 /
