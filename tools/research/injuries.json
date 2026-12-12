@@ -519,18 +519,6 @@
    "holdout": false
   },
   {
-   "name": "David Reinbacher",
-   "team": "MTL",
-   "status": "DTD",
-   "injury": "illness",
-   "ret": "",
-   "detail": "Reinbacher (illness) will be out vs. Anaheim on Thursday.",
-   "date": "2026-12-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Ivan Demidov",
    "team": "MTL",
    "status": "DTD",
@@ -538,18 +526,6 @@
    "ret": "",
    "detail": "Demidov (undisclosed) will remain out vs. Columbus on Saturday.",
    "date": "2026-12-11",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Zack Bolduc",
-   "team": "MTL",
-   "status": "OUT",
-   "injury": "undisclosed",
-   "ret": "",
-   "detail": "Bolduc (undisclosed) has been activated from IR.",
-   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
    "holdout": false

@@ -955,8 +955,8 @@
   },
   "MTL": {
    "team": "Montreal Canadiens",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-12",
+   "source": "Marco D'Amico",
    "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
    "pp1": [
     "Dylan Larkin",
@@ -968,7 +968,7 @@
    "pp2": [
     "Alex Newhook",
     "Oliver Kapanen",
-    "Owen Beck",
+    "Zack Bolduc",
     "Noah Dobson",
     "Alexandre Texier"
    ],
@@ -981,7 +981,7 @@
    "pk2": [
     "Alex Newhook",
     "Josh Anderson",
-    "Kaiden Guhle",
+    "David Reinbacher",
     "Noah Dobson"
    ],
    "f1": [
@@ -992,25 +992,25 @@
    "f2": [
     "Alex Newhook",
     "Dylan Larkin",
-    "Alexandre Texier"
+    "Oliver Kapanen"
    ],
    "f3": [
+    "Owen Beck",
     "Jake Evans",
-    "Phillip Danault",
     "Josh Anderson"
    ],
    "f4": [
-    "Florian Xhekaj",
-    "Oliver Kapanen",
-    "Owen Beck"
+    "Zack Bolduc",
+    "Phillip Danault",
+    "Alexandre Texier"
    ],
    "d1": [
     "Lane Hutson",
-    "Noah Dobson"
+    "David Reinbacher"
    ],
    "d2": [
     "Mike Matheson",
-    "Kaiden Guhle"
+    "Noah Dobson"
    ],
    "d3": [
     "Arber Xhekaj",
@@ -1091,8 +1091,8 @@
   },
   "NJD": {
    "team": "New Jersey Devils",
-   "updated": "2026-12-11",
-   "source": "Amanda Stein",
+   "updated": "2026-12-12",
+   "source": "Kristy Flannery",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "pp1": [
     "Timo Meier",
