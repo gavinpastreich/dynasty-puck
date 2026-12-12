@@ -133,7 +133,7 @@ function variant(C) {
     if (!r.blend || p.slot === 'G') return r;
     const w = r.blend.n / (r.blend.n + E.NHLE_K), x = Math.log(Math.max(C.floor || 3, r.blend.peak) / r.prior);
     const base = SG(LG(E.pNHL(p.dr ? p.dr[2] : null)) + w * (C.odds.a + C.odds.b * x));
-    const g = p.cgp || 0, q = base + E.CAREER.lift * (1 - base) * Math.min(1, g / E.CAREER.ramp), pr = g ? q + (1 - q) * (1 - Math.exp(-g / E.CAREER.tauS)) : base;
+    const pr = E.careerOdds(p.dr ? p.dr[2] : null, p.cgp || 0, false, base, E.prosAge(p));
     return Object.assign({}, r, { p: pr, peak: r.peakRaw * pr });
   } : PROS0;
 }

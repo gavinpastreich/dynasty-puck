@@ -29,10 +29,20 @@ ok(E.gPeak > 0.5 && E.gPeak < 5, `goalie base value in range (${E.gPeak.toFixed(
   ok(E.careerOdds(ov, 0, g) === slot, `no NHL games: the draft-slot rate (pick ${ov}, goalie ${g})`);
   ok(E.careerOdds(ov, 1, g) - slot < 0.1, `one NHL game doesn't jump the odds (pick ${ov}, goalie ${g})`);
 }));
-// measured on the 2005-2016 drafts (tools/research/draft_slot.py): a pick from rounds 3-7 who reached 40 / 82 NHL games
-// made 200 at 58-65% / 69-76%; a top-ten pick at 95%+; goalies (100 games) 86% at 40
-ok(Math.abs(E.careerOdds(100, 40) - 0.6) < 0.06 && Math.abs(E.careerOdds(100, 82) - 0.72) < 0.06, `late pick odds at 40 / 82 games near measured (${E.careerOdds(100, 40).toFixed(2)}, ${E.careerOdds(100, 82).toFixed(2)})`);
+// measured on the 2005-2016 drafts after each of a pick's first six seasons (tools/research/career_age.js): a pick from
+// rounds 3-7 with 40 NHL games made 200 about 60% of the time at 20-21; past 21 the odds fall with age, with or without
+// NHL games; a top-ten pick at 40 games 93%+; goalies (100 games, no age term) 86% at 40
+ok(Math.abs(E.careerOdds(100, 40, false, null, 20.5) - 0.6) < 0.06, `late pick at 40 games, age 20, near measured (${E.careerOdds(100, 40, false, null, 20.5).toFixed(2)})`);
 ok(E.careerOdds(5, 40) > 0.93 && Math.abs(E.careerOdds(60, 40, true) - 0.86) < 0.06, 'top-ten pick at 40 games and goalie at 40 games near measured');
+[0, 20, 60, 120].forEach((g) => {
+  let prev = 1;
+  [19, 20, 21, 22, 23, 24].forEach((a) => { const o = E.careerOdds(64, g, false, null, a); ok(o <= prev + 1e-12, `career odds don't rise with age (${g} GP, age ${a})`); prev = o; });
+  ok(E.careerOdds(64, g, false, null, 20) === E.careerOdds(64, g, false, null, 21) && E.careerOdds(64, g, false, null, 21) === E.careerOdds(64, g), `no age effect up to ${E.CAREER.age0} (${g} GP)`);
+  ok(E.careerOdds(64, g, true, null, 24) === E.careerOdds(64, g, true), `goalies: no age term (${g} GP)`);
+});
+ok(E.careerOdds(100, 0, false, null, 23) < 0.1 && E.careerOdds(100, 0, false, null, 23) < E.pNHL(100) / 2 && E.careerOdds(100, 40, false, null, 23) < E.careerOdds(100, 40, false, null, 20.5) - 0.1, 'a 23-year-old: low odds without NHL games, well below a 20-year-old with the same 40');
+ok(pool.filter((x) => x.pros && x.p.slot !== 'G').every((x) => Math.abs(x.pros.ageJ - E.prosAge(x.p)) < 1e-12), 'skater prospects carry their Jan 1 age');
+ok(pool.filter((x) => x.pros).every((x) => x.pros.gEnd === Math.round((x.p.cgp || 0) + (x.p.projGP > 0 ? E.remGP(x.p) : 0)) && x.pros.gEnd >= (x.p.cgp || 0)), 'career odds count NHL games to the end of the season (so far + expected from here)');
 // draft-slot prior: falls with the slot; defensemen have their own (flatter) table; the spread narrows with evidence
 [1, 3, 5, 10, 20, 32, 64, 128, 200].reduce((a, ov) => { ['F', 'D'].forEach((s) => ok(E.slotPriorPts(ov, s) <= E.slotPriorPts(a, s), `prior falls with the slot (${s} ${a} -> ${ov})`)); return ov; }, 1);
 ok(E.slotPriorPts(1, 'D') / E.slotPriorPts(150, 'D') < E.slotPriorPts(1, 'F') / E.slotPriorPts(150, 'F'), 'defensemen prior is flatter by slot than forwards');
@@ -42,7 +52,7 @@ ok(E.pNHLG(40) === 0.52 && E.pNHLG(100) === 0.18 && E.goalieOdds(40, null) === 0
 ok(E.goalieOdds(80, { score: 1.2, rel: 1 }) > E.goalieOdds(80, { score: 0, rel: 1 }) && E.goalieOdds(80, { score: 1.2, rel: 0.5 }) < E.goalieOdds(80, { score: 1.2, rel: 1 }) && E.goalieOdds(80, { score: 0, rel: 1, pro: 1 }) > E.goalieOdds(80, { score: 0, rel: 1, pro: 0 }), 'goalie odds rise with save %, its weight and pro-league play');
 ok(Math.abs(E.goalieForm([[DP.meta.seasonId, 'KHL', 'x', 20, 0, 0, 0.922, 0], [DP.meta.seasonId, 'MHL', 'y', 20, 0, 0, 0.925, 0]]).pro - 0.5) < 1e-9, 'pro share of a goalie\'s games');
 ok(E.gBase('H-East') === E.G_BASE.NCAA && E.gBase('Sweden') === E.G_BASE.SHL && E.gBase('Sweden-2') === E.G_BASE.HockeyAllsvenskan && E.gBase('NCAA') === E.G_BASE.NCAA, 'goalie league bases read through league aliases');
-pool.filter((x) => x.pros && x.p.slot === 'G').forEach((x) => ok(Math.abs(x.pros.peak - x.pros.peakRaw * x.pros.p) < 1e-12 && x.pros.peakRaw === E.gPeak && Math.abs(x.pros.p - E.careerOdds(x.p.dr ? x.p.dr[2] : null, x.p.cgp, true, E.goalieOdds(x.p.dr ? x.p.dr[2] : null, x.pros.form))) < 1e-12, `goalie prospect value = his odds x E.gPeak (${x.p.n})`));
+pool.filter((x) => x.pros && x.p.slot === 'G').forEach((x) => ok(Math.abs(x.pros.peak - x.pros.peakRaw * x.pros.p) < 1e-12 && x.pros.peakRaw === E.gPeak && Math.abs(x.pros.p - E.careerOdds(x.p.dr ? x.p.dr[2] : null, x.pros.gEnd, true, E.goalieOdds(x.p.dr ? x.p.dr[2] : null, x.pros.form))) < 1e-12, `goalie prospect value = his odds x E.gPeak (${x.p.n})`));
 // evidence-aware career odds: the slot rate with no evidence, rising with scoring, the fitted logistic in between
 {
   const bl = (n, peak) => ({ n, peak }), L = (p) => Math.log(p / (1 - p));
@@ -53,7 +63,7 @@ pool.filter((x) => x.pros && x.p.slot === 'G').forEach((x) => ok(Math.abs(x.pros
   ok(E.evidenceOdds(50, bl(60, 0), 38) === E.evidenceOdds(50, bl(60, E.EV_ODDS.floor), 38), 'evidence peak floored');
   ok(E.careerOdds(50, 0, false, 0.6) === 0.6 && E.careerOdds(50, 40, false, 0.6) > 0.6, 'career odds start from the evidence rate when given');
   const x = pool.find((y) => y.pros && y.p.slot !== 'G' && y.pros.blend);
-  ok(x && Math.abs(x.pros.p - E.careerOdds(x.p.dr ? x.p.dr[2] : null, x.p.cgp, false, E.evidenceOdds(x.p.dr ? x.p.dr[2] : null, x.pros.blend, x.pros.prior))) < 1e-12, 'prospect odds = career odds from the evidence rate');
+  ok(x && Math.abs(x.pros.p - E.careerOdds(x.p.dr ? x.p.dr[2] : null, x.pros.gEnd, false, E.evidenceOdds(x.p.dr ? x.p.dr[2] : null, x.pros.blend, x.pros.prior), x.pros.ageJ)) < 1e-12, 'prospect odds = career odds from the evidence rate, at his age');
 }
 { // a skater prospect's peak = games share x E[max(0, WAR)] over his spread
   const x = pool.find((y) => y.pros && y.p.slot === 'F' && y.pros.peakPts > 0), fit = E.ptsWar.F;

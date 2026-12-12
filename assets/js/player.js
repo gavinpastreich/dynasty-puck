@@ -316,6 +316,7 @@
       if (p.gm) setTimeout(function () { market(p, U.qs('#p-market', el)); }, 30);
       similarCard(p, el);
       if (DP.compsCard) DP.compsCard(p, el);
+      if (DP.pcompsCard && p._pros) DP.pcompsCard(p, el, p._pros);
       gameLog(p, el);
       seasonLog(p, el);
       var mc = movesCard(p); if (mc) el.insertAdjacentHTML('beforeend', mc);

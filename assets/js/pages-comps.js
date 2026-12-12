@@ -68,4 +68,65 @@
         '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Historical comparables"><table class="t small"><thead><tr><th>Player</th><th>Season</th><th class="num" title="' + (G ? 'Save % minus the league\'s that season' : 'Points per game that season') + '">' + (G ? 'SV% vs lg' : 'P/GP') + '</th><th class="num">Next season</th><th class="num">Two seasons on</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     });
   };
+  // ---- Past prospects like him (data/pcomps.js, tools/research/prospect_comps.js): the 2005-2016 skater picks as the
+  // prospect model saw them after each of their first four seasons after the draft, nearest first by NHL-equivalent
+  // scoring (E.nhleBlend's age-adjusted peak, log, scale 0.25), draft slot (log, 0.5), age (0.5 years) and NHL games
+  // so far (log 1+GP, 1), same position, one season per player. Checked leaving each draft class out (k = 1-2 seasons
+  // after the draft): the share of regulars among a player's 20 nearest predicts whether he became one, log loss 0.45
+  // against 0.49 for the 20 nearest by draft slot alone. What the comps became is real (career GP through 2025-26).
+  DP.PCOMP = { sc: [0.25, 0.5, 0.5, 1], k: 20, show: 8, undrafted: 230 };
+  DP.loadPcomps = function (done) {
+    if (DP.pcomps) return done(DP.pcomps);
+    var s = document.createElement('script');
+    s.src = 'data/pcomps.js';
+    s.onload = function () { done(DP.pcomps || null); }; s.onerror = function () { done(null); };
+    document.head.appendChild(s);
+  };
+  DP.pcompsFor = function (p, pr, C) {
+    var E = DP.E, bl = pr && pr.blend, K = DP.PCOMP, S = K.sc;
+    if (!C || !p || p.slot === 'G' || !bl || !(bl.peak > 0) || (p.cgp || 0) >= 200) return null;
+    var cur = Math.floor(DP.meta.seasonId / 10000);
+    var age = p.dob ? E.ageOn(p.dob, (cur + 1) + '-01-01') : (p.age || 20) + 0.3;
+    var ov = p.dr && p.dr[2] ? p.dr[2] : K.undrafted, cg = p.cgp || 0, pos = p.slot === 'D' ? 'D' : 'F';
+    var sq = function (x) { return x * x; }, lp = Math.log(bl.peak), lo = Math.log(ov), lc = Math.log(1 + cg);
+    var all = [];
+    C.p.forEach(function (q) {
+      if (q[1] !== pos) return;
+      var bd = null, bs = null, dq = sq((Math.log(q[3]) - lo) / S[1]);
+      q[6].forEach(function (sn) {
+        var d = dq + sq((Math.log(sn[2]) - lp) / S[0]) + sq((sn[1] - age) / S[2]) + sq((Math.log(1 + sn[5]) - lc) / S[3]);
+        if (bd === null || d < bd) { bd = d; bs = sn; }
+      });
+      if (bs) all.push({ d: bd, q: q, s: bs });
+    });
+    all.sort(function (a, b) { return a.d - b.d; });
+    var nb = all.slice(0, K.k), reg = nb.filter(function (x) { return x.q[4] >= 200; }), some = nb.filter(function (x) { return x.q[4] > 0 && x.q[4] < 200; });
+    var pk = reg.map(function (x) { return x.q[5]; }).filter(function (v) { return v !== null; }).sort(function (a, b) { return a - b; });
+    var med = pk.length ? (pk.length % 2 ? pk[(pk.length - 1) / 2] : (pk[pk.length / 2 - 1] + pk[pk.length / 2]) / 2) : null;
+    return { age: age, peak: bl.peak, ov: p.dr && p.dr[2] ? ov : null, cgp: cg, nb: nb, reg: reg.length, some: some.length, none: nb.length - reg.length - some.length, med: med, nPk: pk.length };
+  };
+  DP.pcompsCard = function (p, el, pr) {
+    if (!p || !el || !pr || !pr.blend || p.slot === 'G' || (p.cgp || 0) >= 200) return;
+    var holder = document.createElement('div'); holder.className = 'comps-holder'; el.appendChild(holder);
+    DP.loadPcomps(function (C) {
+      var R = C && DP.pcompsFor(p, pr, C);
+      if (!R || !R.nb.length || !document.body.contains(holder)) return;
+      var K = DP.PCOMP, show = R.nb.slice(0, K.show), lg = C.lgs;
+      var became = function (q) {
+        var g = q[4];
+        if (g >= 200) return '<span class="good">' + g + ' GP</span>' + (q[5] !== null ? ' · peak ' + Math.round(q[5]) + ' pts/82' : '');
+        if (g > 0) return '<span class="warn">' + g + ' GP</span>';
+        return '<span class="faint">never played</span>';
+      };
+      var rows = show.map(function (x) {
+        var q = x.q, s = x.s;
+        return '<tr><td>' + esc(q[0]) + '</td><td class="nw small">' + q[2] + ' #' + q[3] + '</td><td class="nw small">' + U.fmt(s[1], 1) + 'y · ' + esc(lg[s[4]] || '') + (s[5] ? ' · ' + s[5] + ' NHL GP' : '') + '</td><td class="num">' + Math.round(s[2]) + '</td><td class="nw small">' + became(q) + '</td></tr>';
+      }).join('');
+      var cmp = Math.round(100 * R.reg / R.nb.length);
+      holder.innerHTML = '<div class="card" style="margin-top:14px"><h2>📜 History: past prospects like him</h2><div class="hint">The ' + C.drafts[0] + '-' + C.drafts[1] + ' draft picks most like him at this point: ' + (p.slot === 'D' ? 'defensemen' : 'forwards') + ' of about his age (' + U.fmt(R.age, 1) + ' on Jan 1), drafted near ' + (R.ov ? '#' + R.ov : 'the end of the draft (he went undrafted)') + ', with about his NHL-equivalent scoring (' + Math.round(R.peak) + ' pts/82, age-adjusted: the model\'s reading of this season and last)' + (R.cgp ? ' and NHL games so far (' + R.cgp + ')' : '') + '. What they became is real: career NHL games through ' + esc(C.careerThrough) + '.</div>' +
+        '<p class="small">Of the ' + R.nb.length + ' closest, <b>' + R.reg + '</b> became NHL regulars (200+ games), ' + R.some + ' played 1-199, ' + R.none + ' never played' + (R.med !== null ? '; the regulars peaked at a median <b>' + Math.round(R.med) + '</b> pts/82 (today\'s scoring)' : '') + '. The model gives him <b>' + U.pct(pr.p) + '</b> to become a regular' + (Math.abs(cmp / 100 - pr.p) >= 0.15 ? ' <span class="muted">(' + (pr.p > cmp / 100 ? 'more' : 'less') + ' than these comps: it also weighs things they don\'t share exactly, like this season\'s games so far)</span>' : '') + '.</p>' +
+        '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Past prospects like him"><table class="t small"><thead><tr><th>Player</th><th>Drafted</th><th>Then</th><th class="num" title="NHL-equivalent points per 82, age-adjusted, at that point">NHLe</th><th>Became</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="small faint">The ' + show.length + ' closest of the ' + R.nb.length + ' counted above. A record of what happened to similar prospects, not a projection; checked on past drafts, the share of regulars among the 20 closest predicts who makes it better than draft slot alone.</p></div>';
+    });
+  };
 })();
