@@ -68,6 +68,9 @@ def build(today):
             "home": [r.get("homeWins"), r.get("homeLosses"), r.get("homeOtLosses")], "road": [r.get("roadWins"), r.get("roadLosses"), r.get("roadOtLosses")],
             "pp": round(s["powerPlayPct"] or 0, 4), "pk": round(s["penaltyKillPct"] or 0, 4), "fo": round(s["faceoffWinPct"] or 0, 4),
             "sfg": round(s["shotsForPerGame"] or 0, 2), "sag": round(s["shotsAgainstPerGame"] or 0, 2),
+            # goals from the team summary: the standings' GF/GA count a shootout win as a goal (and a shootout loss as
+            # one against), the summary's don't (data audit, 2026-12-13)
+            "gfs": s.get("goalsFor"), "gas": s.get("goalsAgainst"),
             "sgp": s["gamesPlayed"], "rgp": q["gamesPlayed"], "hit": q["hits"], "blk": q["blockedShots"], "tk": q["takeaways"],
             "sat": round(q["satPct"] or 0, 4),
         }

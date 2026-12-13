@@ -23,6 +23,9 @@ jobs are built for that: every job that does run nudges the live scoreboard, the
 about once an hour while it is up (in season that is nearly all day: it waits up to 20 hours for the next game) and starts the data refresh once the night's last game is final, lock reminders go out on the first run inside the 8 hours before a lock (plus a
 "last call" in the final 90 minutes to teams whose lineup still has a problem), and the weekly email goes out on the
 first run on digest day after the configured hour (the mailbox's Sent folder is checked so it never goes twice).
+Scheduled runs can also be dropped outright (2026-12-13: the 10:17 UTC refresh never ran), so from 12:00 to 22:59 UTC
+the alerts job starts the data refresh itself when none has started since 10:00 UTC that day (a failed one counts, so
+it never retries in a loop).
 If a game night isn't being followed, start it by hand: **Actions** → **Live scoreboard** → **Run workflow**.
 
 **Prospect Radar.** The nightly job keeps two small files in `raw/2026-27/prospects/`: `news.json` (headlines from

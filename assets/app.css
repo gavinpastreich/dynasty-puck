@@ -175,6 +175,10 @@ textarea { width: 100%; min-height: 120px; font-family: ui-monospace, SFMono-Reg
 
 /* ---------- tables */
 .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; }
+/* more columns off to the right: the right edge fades (app.js edgeFade); not while focused, so the focus ring shows */
+.tbl-wrap.more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, .2));
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, .2)); }
+.tbl-wrap.more-r:focus-visible { -webkit-mask-image: none; mask-image: none; }
 .tbl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .tbl-tools .grow { flex: 1; }
 .tbl-tools input[type=search] { width: 220px; max-width: 100%; }
@@ -259,6 +263,9 @@ table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 .opptag { font-size: .7rem; margin-left: 3px; cursor: help; }
 .avtag { font-size: .68rem; margin-left: 4px; color: var(--warn, #b7791f); cursor: help; font-variant-numeric: tabular-nums; }
 .avtag.injtag.bad { color: var(--bad); }
+.lineup .slot .xout { padding: 0 5px; min-height: 20px; }
+/* phones: the take-out ✕ was 23 x 21 px, too small to hit with a thumb (HQ usability test) */
+@media (hover: none), (max-width: 700px) { .lineup .slot .xout { min-width: 34px; min-height: 32px; margin: -4px -4px -4px 0; } .lineup .slot .plink { padding: 7px 0; margin: -4px 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 .probrow { display: grid; grid-template-columns: 64px 1fr 60px; gap: 8px; align-items: center; font-size: .82rem; margin: 3px 0; }
 .probbar { display: flex; height: 16px; border-radius: 5px; overflow: hidden; gap: 2px; background: var(--card2); }

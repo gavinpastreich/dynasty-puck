@@ -48,3 +48,21 @@ jobs:
           curl -sS -o /dev/null -w "live scoreboard dispatch: HTTP %{http_code}\n" -X POST \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/live-score.yml/dispatches" -d '{"ref":"main"}' || true
+      - name: Make up a missed morning data refresh (GitHub sometimes drops a scheduled run; 2026-12-13's 10:17 one never ran)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # From 12:00 to 22:59 UTC: if no data refresh of any kind has started since 10:00 UTC today, start one.
+          # A failed or still-running one counts (no retry loop). The live job's end-of-night refreshes come before 10:00.
+          h=$(date -u +%H); h=$((10#$h))
+          if [ "$h" -lt 12 ] || [ "$h" -gt 22 ]; then echo "outside 12:00-22:59 UTC: no check"; exit 0; fi
+          since="$(date -u +%Y-%m-%d)T10:00:00Z"
+          n=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/refresh-data.yml/runs?per_page=30" \
+            | jq --arg s "$since" '[.workflow_runs[] | select(.created_at >= $s and .conclusion != "cancelled")] | length' 2>/dev/null || echo err)
+          if [ "$n" = "err" ] || [ -z "$n" ]; then echo "couldn't read the refresh runs: no action"; exit 0; fi
+          if [ "$n" -gt 0 ]; then echo "data refresh since $since: $n run(s), nothing to make up"; exit 0; fi
+          curl -sS -o /dev/null -w "missed morning refresh: dispatch HTTP %{http_code}\n" -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/refresh-data.yml/dispatches" -d '{"ref":"main"}' || true

@@ -1095,7 +1095,7 @@
   // the decision a team faces when a player's current deal ends (first one in the window), with every option priced
   E.nextDecision = function (p) { return p.yDec && p.yDec.length ? p.yDec[0] : null; };
 
-  // UFA auction price model, calibrated on the 2026 offseason auction (62 BID contracts signed in 2026):
+  // UFA auction price model, calibrated on the 2026 offseason auction (the BID contracts signed in 2026, E.auction.n):
   // price = $1M + k x (value over the next 3 seasons) x (league cap space at that auction / space at the 2026 auction).
   // The 2026 market paid far more per win for young players, which the 3-season value captures.
   E.auctionValue = function (p, y) {

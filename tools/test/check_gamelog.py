@@ -71,8 +71,10 @@ for fid, rows in logs.items():
     if not p:
         continue
     G = p.get("pos") == "G"
-    width = 10 if G else 14
+    width = 11 if G else 14
     ok(all(len(r) == width for r in rows), f"{p['n']}: rows of {width} fields")
+    if G:   # the NHL's saves: at most the shots; at least the shots less the goals (a goal isn't always a shot)
+        ok(all(r[7] - r[6] <= r[10] <= r[7] for r in rows), f"{p['n']}: saves between shots less goals and shots")
     days = [r[0] for r in rows]
     ok(days == sorted(set(days)), f"{p['n']}: one row per day, in order")
     ok(all(0 <= r[-1] <= 80 for r in rows), f"{p['n']}: ice time per game between 0 and 80 minutes")
@@ -109,8 +111,8 @@ if os.path.exists(spath):
     ok(m is not None, "streaks.js has the DP.streaks form")
     S = json.loads(m.group(1)) if m else {"sk": {}, "gk": {}, "lgSv": None, "teamLast": {}}
     gl = [r for fid, rows in logs.items() if players.get(fid, {}).get("pos") == "G" for r in rows]
-    lg = 1 - sum(r[6] for r in gl) / max(1, sum(r[7] for r in gl))
-    ok(S.get("lgSv") is not None and abs(S["lgSv"] - lg) < 1e-6, f"league save % is the logs' goals / shots ({S.get('lgSv')} vs {lg:.6f})")
+    lg = sum(r[10] for r in gl) / max(1, sum(r[7] for r in gl))
+    ok(S.get("lgSv") is not None and abs(S["lgSv"] - lg) < 1e-6, f"league save % is the logs' saves / shots ({S.get('lgSv')} vs {lg:.6f})")
     ok(0.86 < (S.get("lgSv") or 0) < 0.93, "league save % is in a believable range")
     ok(S.get("qs") == [20, 0.885, 0.85], "quality-start thresholds are Hockey-Reference's (20 shots, .885, .850)")
     relief = {fid for fid, rows in logs.items() if players.get(fid, {}).get("pos") == "G" and not any(r[4] for r in rows)}
@@ -129,7 +131,7 @@ if os.path.exists(spath):
                 ok(fid not in S["gk"], "goalies with no starts have no quality-start line")
                 continue
             def q(r):
-                sv = 1 - r[6] / r[7] if r[7] else None
+                sv = r[10] / r[7] if r[7] else None
                 return sv is not None and (sv >= lg - 1e-9 or (r[7] <= 20 and sv >= 0.885))
             ws = 0
             for r in reversed(st):
@@ -137,8 +139,8 @@ if os.path.exists(spath):
                     break
                 ws += 1
             l5 = st[-5:]
-            want = [len(st), sum(map(q, st)), sum(1 for r in st if r[7] and 1 - r[6] / r[7] < 0.85), ws,
-                    len(l5), sum(map(q, l5)), sum(r[7] for r in l5), sum(r[6] for r in l5), rows[-1][0]]
+            want = [len(st), sum(map(q, st)), sum(1 for r in st if r[7] and r[10] / r[7] < 0.85), ws,
+                    len(l5), sum(map(q, l5)), sum(r[7] for r in l5), sum(r[6] for r in l5), rows[-1][0], sum(r[10] for r in l5)]
             got = S["gk"].get(fid)
         else:
             pts = [r[4] + r[5] > 0 for r in rows]

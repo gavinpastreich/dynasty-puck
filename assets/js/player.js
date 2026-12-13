@@ -122,7 +122,7 @@
     // key numbers
     var grad = p.ct === 'MNR' ? E.graduation(p) : null;
     h += '<div class="stats" style="margin-top:14px">';
-    h += stat('Season value (WAR)', p.r ? U.fmt(p.WAR, 1) : '–', p.r ? U.ord(p.posRank) + ' among ' + p.slot + (p.slot === 'F' ? 's' : '') : 'no 2026-27 NHL projection', 'Projected 2026-27 category wins above a replacement ' + p.slot + ' (see Rules & Methods).');
+    h += stat('Season value (WAR)', p.r ? U.fmt(p.WAR, 1) : '–', p.r ? U.ord(p.posRank) + ' among ' + p.slot + (p.slot === 'F' ? 's' : '') + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' · the games he plays (the Dynasty outlook fills the rest)' : '') : 'no 2026-27 NHL projection', 'Projected 2026-27 category wins above a replacement ' + p.slot + ' (see Rules & Methods).');
     h += stat('Market value', U.m(p.mkt), 'at ' + U.m(E.dollarPerWAR, 2) + ' per WAR', 'What the league pays per win above replacement, applied to this player.');
     h += stat(p.gm ? 'Contract surplus' : 'Pickup value', U.sm(p.surplus), p.gm ? 'market − salary (2026-27)' : 'vs a $1M signing', '');
     var rng = E.dvRange ? E.dvRange(p) : null;
@@ -136,10 +136,18 @@
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
-    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? '2026-27 so far vs projection' : '2025-26 actual vs 2026-27 projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. The projection is now <b>rest-of-season</b>: the preseason projection blended with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official 2025-26 and Fantrax 2026-27 projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = per-game rate vs ' + p.slot + ' with 30+ projected GP.</div>';
-    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="2025-26 season">25-26</th>' + (Y ? '<th class="num" title="2026-27 so far">So far</th><th class="num">Preseason</th><th class="num" title="Projected full 2026-27 season (not just the games left): every game he is expected to play, those so far included, at the rest-of-season rates">Season proj</th>' : '<th class="num">2026-27 proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
+    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? '2026-27 so far vs projection' : '2025-26 actual vs 2026-27 projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate). The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official 2025-26 and Fantrax 2026-27 projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
+    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="2025-26 season">25-26</th>' + (Y ? '<th class="num" title="2026-27 so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his 2026-27 season ends up: so far plus his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate)">Final proj</th>' : '<th class="num">2026-27 proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
+    // in season the final projection is what he has plus the rest of the season: p26 is a full season at the
+    // rest-of-season rates (GP = games so far + games left), so it could sit below what he already has (24 PIM so
+    // far, "season proj" 19. HQ usability test). GAA and SV% stay the rest-of-season rate.
+    var fin = function (i) {
+      var t = p.p26[i];
+      if (!Y || i === 0 || (p.G && (i === 2 || i === 3)) || !(p.p26[0] > 0)) return t;
+      return (Y[i] || 0) + t / p.p26[0] * Math.max(0, p.p26[0] - (Y[0] || 0));
+    };
     labels.forEach(function (l, i) {
-      var a = p.s25[i], b = p.p26[i], war = '', pc = null;
+      var a = p.s25[i], b = Y ? fin(i) : p.p26[i], war = '', pc = null;
       var fmt = function (v) { return l === 'GAA' ? (v ? v.toFixed(2) : '–') : l === 'SV%' ? (v ? U.rate(v > 1 ? v / 1000 : v) : '–') : U.fmt(v, (l === 'Tk' || l === 'Cor') && i === 9 || i === 10 ? 0 : 0); };
       if (p.war) {
         var key = p.G ? { W: 'W', GAA: 'GAA', 'SV%': 'SV', SHO: 'SHO' }[l] : { 'Pt-D': 'PtD', G: 'G', A: 'A', PIM: 'PIM', SOG: 'SOG', STP: 'STP', Hit: 'Hit', Blk: 'Blk', Tk: 'Tk', Cor: 'Cor' }[l];
@@ -150,7 +158,7 @@
       if (l === 'Pt-D' && !p.D && !p.fd) { war = '<span class="faint">D only</span>'; pc = null; }
       h += '<tr><td><b>' + esc(l) + '</b></td><td class="num">' + fmt(a) + '</td>' + (Y ? '<td class="num"><b>' + fmt(Y[i]) + '</b></td><td class="num muted">' + fmt(PRE[i]) + '</td>' : '') + '<td class="num">' + fmt(b) + '</td><td class="num">' + war + '</td><td>' + (pc === null ? '' : '<div class="pbar">' + ui.meter(pc, pc >= .75 ? 'good' : pc < .25 ? 'bad' : '', U.pct(pc) + ' percentile') + '<span class="small muted num" style="width:34px">' + Math.round(pc * 100) + '</span></div>') + '</td></tr>';
       if (l === 'A' && !p.G) {
-        var ga = 2 * p.s25[2] + p.s25[3], gb = 2 * p.p26[2] + p.p26[3];
+        var ga = 2 * p.s25[2] + p.s25[3], gb = Y ? 2 * fin(2) + fin(3) : 2 * p.p26[2] + p.p26[3];
         h += '<tr><td><b>2G+A</b></td><td class="num">' + U.fmt(ga) + '</td>' + (Y ? '<td class="num"><b>' + U.fmt(2 * Y[2] + Y[3]) + '</b></td><td class="num muted">' + U.fmt(2 * PRE[2] + PRE[3]) + '</td>' : '') + '<td class="num">' + U.fmt(gb) + '</td><td class="num">' + (p.war ? ui.delta(p.war.GA2, 2) : '') + '</td><td></td></tr>';
       }
     });
@@ -260,8 +268,15 @@
     return '<div class="pc-next small"><span class="pct-k">📅 Next 7 days</span>' + (g.length ? g.map(function (r) {
       var o = one(r[0]), tag = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? ' <span class="good" title="Soft matchup for him">▲</span>' : ' <span class="bad" title="Tough matchup for him">▼</span>';
       return '<span class="pc-g' + (has[r[0] - 1] ? ' b2b' : '') + '" title="' + (has[r[0] - 1] ? 'Second night of a back-to-back' : '') + '">' + esc(day(r[0])) + ' ' + (r[2] ? 'vs' : '@') + ' <b>' + esc(r[1]) + '</b>' + tag + (has[r[0] - 1] ? ' <span class="faint">B2B</span>' : '') + '</span>';
-    }).join('') : '<span class="muted">no games</span>') + '</div>' + oppTxt;
+    }).join('') : '<span class="muted">no games</span>') + wkGames(sc) + '</div>' + oppTxt;
   };
+  // the fantasy week being planned (the next lock) can straddle "the next 7 days" (on a Sunday it starts tomorrow)
+  function wkGames(sc) {
+    var E = DP.E, wi = DP.planWeek ? DP.planWeek() - 1 : -1, w = E.weeks[wi]; if (!w || !w.start || !w.end) return '';
+    var a = E.dayIndex(w.start), b = E.dayIndex(w.end), n = sc.filter(function (r) { return r[0] >= a && r[0] <= b; }).length;
+    var md = function (iso) { var t = new Date(iso + 'T12:00:00Z'); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
+    return ' <span class="faint" title="Games in the fantasy week being planned (the next lineup lock)">· ' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' (' + md(w.start) + '–' + md(w.end) + '): <b>' + n + '</b> game' + (n === 1 ? '' : 's') + '</span>';
+  }
   DP.openPlayer = function (id) {
     var p = DP.E.byId[id];
     if (!p) return;
@@ -433,8 +448,10 @@
     document.head.appendChild(s);
   };
   // Hockey-Reference's quality start: save % at or above the season's league save %, or .885+ on 20 shots or fewer
-  DP.isQS = function (S, ga, sa) { if (!sa) return false; var sv = 1 - ga / sa; return sv >= S.lgSv - 1e-9 || (sa <= S.qs[0] && sv >= S.qs[1] - 1e-9); };
-  DP.isRBS = function (S, ga, sa) { return !!sa && 1 - ga / sa < S.qs[2] - 1e-9; };
+  // save % as the NHL gives it: saves / shots (a game-log row's r[10]; older files without saves: 1 - GA/SA)
+  DP.glSv = function (r) { return r[7] ? (r[10] != null ? r[10] : r[7] - r[6]) / r[7] : null; };
+  DP.isQS = function (S, ga, sa, sv) { if (!sa) return false; sv = sv != null ? sv / sa : 1 - ga / sa; return sv >= S.lgSv - 1e-9 || (sa <= S.qs[0] && sv >= S.qs[1] - 1e-9); };
+  DP.isRBS = function (S, ga, sa, sv) { return !!sa && (sv != null ? sv / sa : 1 - ga / sa) < S.qs[2] - 1e-9; };
   DP.qsDef = function (S) { return 'A quality start is a start with a save % at or above this season\'s league save % (' + U.rate(S.lgSv) + '), or ' + U.rate(S.qs[1]) + '+ when he faced ' + S.qs[0] + ' shots or fewer; a really bad start is one under ' + U.rate(S.qs[2]) + ' (Hockey-Reference\'s definitions).'; };
   DP.lgQsPct = function (S) {
     if (S._lgQs === undefined) { var a = 0, b = 0; Object.keys(S.gk).forEach(function (k) { a += S.gk[k][1]; b += S.gk[k][0]; }); S._lgQs = b ? a / b : null; }
@@ -452,7 +469,7 @@
       var lq = DP.lgQsPct(S);
       bits.push('<b>' + v[1] + '</b> quality start' + (v[1] === 1 ? '' : 's') + ' in ' + v[0] + ' (' + Math.round(100 * v[1] / v[0]) + '%' + (lq ? '; league ' + Math.round(100 * lq) + '%' : '') + ')');
       bits.push(v[2] + ' really bad start' + (v[2] === 1 ? '' : 's'));
-      if (v[4] >= 3) bits.push('last ' + v[4] + ' starts: ' + v[5] + ' QS, ' + (v[6] ? U.rate(1 - v[7] / v[6]) : '–') + ' SV%');
+      if (v[4] >= 3) bits.push('last ' + v[4] + ' starts: ' + v[5] + ' QS, ' + (v[6] ? U.rate((v[9] != null ? v[9] : v[6] - v[7]) / v[6]) : '–') + ' SV%');
       if (v[3] >= 2) bits.push('🔥 won his last ' + v[3] + ' starts');
     } else {
       v = S.sk[p.id]; if (!v || !v[0]) return '';
@@ -488,15 +505,15 @@
       var toi = function (m) { return DP.mmss ? DP.mmss(m) : U.fmt(m, 1); };
       var wk = function (d) { var w = E.dayWeek ? E.dayWeek[d] : undefined; return w === undefined ? '' : w + 1; };
       var qsOn = p.G && S && S.lgSv;
-      var qsCell = function (r) { return !r[4] ? '<span class="faint" title="Relief appearance">rel</span>' : DP.isQS(S, r[6], r[7]) ? '<b class="good" title="Quality start">QS</b>' : DP.isRBS(S, r[6], r[7]) ? '<b class="bad" title="Really bad start">RBS</b>' : ''; };
+      var qsCell = function (r) { return !r[4] ? '<span class="faint" title="Relief appearance">rel</span>' : DP.isQS(S, r[6], r[7], r[10]) ? '<b class="good" title="Quality start">QS</b>' : DP.isRBS(S, r[6], r[7], r[10]) ? '<b class="bad" title="Really bad start">RBS</b>' : ''; };
       var head = p.G ? ['Date', 'Wk', 'Opp', 'GS', 'W', 'GA', 'SA', 'SV%', 'SHO'].concat(qsOn ? ['QS'] : []).concat(['TOI']) : ['Date', 'Wk', 'Opp', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'TOI'];
       var cells = function (r) {
-        if (p.G) return [r[4], r[5] ? '<b>W</b>' : '', r[6], r[7], r[7] ? U.rate(1 - r[6] / r[7]) : '–', r[8] ? '<b>1</b>' : ''].concat(qsOn ? [qsCell(r)] : []).concat([toi(r[9])]);
+        if (p.G) return [r[4], r[5] ? '<b>W</b>' : '', r[6], r[7], r[7] ? U.rate(DP.glSv(r)) : '–', r[8] ? '<b>1</b>' : ''].concat(qsOn ? [qsCell(r)] : []).concat([toi(r[9])]);
         return r.slice(4, 12).map(function (v) { return v ? '<b>' + v + '</b>' : '<span class="faint">0</span>'; }).concat([U.fmt(r[12], 1), toi(r[13])]);
       };
       var tot = function (L) {
         var col = function (i) { return E.sum(L.map(function (r) { return r[i]; })); };
-        if (p.G) { var ga = col(6), sa = col(7); return [col(4), col(5), ga, sa, sa ? U.rate(1 - ga / sa) : '–', col(8)].concat(qsOn ? [L.filter(function (r) { return r[4] && DP.isQS(S, r[6], r[7]); }).length] : []).concat([toi(col(9) / L.length) + ' avg']); }
+        if (p.G) { var ga = col(6), sa = col(7), sv = E.sum(L.map(function (r) { return r[10] != null ? r[10] : r[7] - r[6]; })); return [col(4), col(5), ga, sa, sa ? U.rate(sv / sa) : '–', col(8)].concat(qsOn ? [L.filter(function (r) { return r[4] && DP.isQS(S, r[6], r[7], r[10]); }).length] : []).concat([toi(col(9) / L.length) + ' avg']); }
         return [4, 5, 6, 7, 8, 9, 10, 11].map(col).concat([U.fmt(col(12), 1), toi(col(13) / L.length) + ' avg']);
       };
       // splits: per game in each slice of his season (home / road, second night of a back-to-back for him, by month)
@@ -514,9 +531,9 @@
         if (p.G) {
           hd = ['Split', 'GP', 'GS', 'W', 'GAA', 'SV%', 'SHO'].concat(qsOn ? ['QS%'] : []);
           line = function (L) {
-            var col = function (i) { return E.sum(L.map(function (r) { return r[i]; })); }, gs = col(4), ga = col(6), sa = col(7), mins = col(9);
-            var st = L.filter(function (r) { return r[4]; }), qs = qsOn ? st.filter(function (r) { return DP.isQS(S, r[6], r[7]); }).length : 0;
-            return [L.length, gs, col(5), mins ? (ga * 60 / mins).toFixed(2) : '–', sa ? U.rate(1 - ga / sa) : '–', col(8)].concat(qsOn ? [st.length ? Math.round(100 * qs / st.length) + '%' : '–'] : []);
+            var col = function (i) { return E.sum(L.map(function (r) { return r[i]; })); }, gs = col(4), ga = col(6), sa = col(7), mins = col(9), sv = E.sum(L.map(function (r) { return r[10] != null ? r[10] : r[7] - r[6]; }));
+            var st = L.filter(function (r) { return r[4]; }), qs = qsOn ? st.filter(function (r) { return DP.isQS(S, r[6], r[7], r[10]); }).length : 0;
+            return [L.length, gs, col(5), mins ? (ga * 60 / mins).toFixed(2) : '–', sa ? U.rate(sv / sa) : '–', col(8)].concat(qsOn ? [st.length ? Math.round(100 * qs / st.length) + '%' : '–'] : []);
           };
         } else {
           hd = ['Split', 'GP', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'TOI'];
@@ -537,7 +554,8 @@
         var c = p.nt, t = N && N.t && c ? N.t[c] : null; if (!t || !t.gp) return '';
         var all = Object.keys(N.t).map(function (k) { return N.t[k]; });
         var rank = function (f) { var v = f(t); return 1 + all.filter(function (x) { return f(x) > v; }).length; };
-        var gfg = function (x) { return x.gp ? x.gf / x.gp : 0; }, gag = function (x) { return x.gp ? x.ga / x.gp : 0; };
+        // goals a game without shootout goals (the team summary's), as the NHL's team stats give them
+        var gfg = function (x) { return x.gfs != null ? (x.sgp ? x.gfs / x.sgp : 0) : x.gp ? x.gf / x.gp : 0; }, gag = function (x) { return x.gas != null ? (x.sgp ? x.gas / x.sgp : 0) : x.gp ? x.ga / x.gp : 0; };
         var bits = ['<b>' + esc(c) + '</b> ' + t.w + '-' + t.l + '-' + t.otl + ', ' + U.ord(t.divSeq) + ' in the ' + esc(t.div), 'last 10: ' + t.l10.join('-')];
         var low = function (f) { var v = f(t); return 1 + all.filter(function (x) { return f(x) < v; }).length; };
         if (p.G) bits.push(t.sag.toFixed(1) + ' shots against a game (' + U.ord(low(function (x) { return x.sag; })) + ' fewest)', U.fmt(gag(t), 2) + ' goals against a game (' + U.ord(low(gag)) + ' fewest)');

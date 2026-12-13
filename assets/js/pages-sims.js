@@ -51,9 +51,12 @@
       var A = E.teamWeek(E.rosters[a], wi, oA), B = E.teamWeek(E.rosters[b], wi, oB);
       if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(esc).join(' and ') + ' has no Fantrax lineup set; using the optimal lineup.</div>';
       var pr = E.matchupProbs(A, B), ca = E.catVec(A), cb = E.catVec(B);
-      var expA = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), mc = E.simWeek(A, B, 6000, w * 31 + 7);
+      // each side's own expected cats: when both miss the goalie minimum both lose GAA and SV%, so the two don't add up
+      // to 15 (B was shown as 15 - A: 9.4 here, 9.3 in the table below. HQ usability test)
+      var eCats = function (X, Y) { return E.sum(E.matchupProbs(X, Y).map(function (x) { return x.w + x.t / 2; })); };
+      var expA = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), expB = eCats(B, A), mc = E.simWeek(A, B, 6000, w * 31 + 7);
       var wk = E.weeks[wi];
-      h += '<div class="stats">' + DP.statTile(esc(a) + ' expected cats', U.fmt(expA, 1), 'of 15') + DP.statTile(esc(b) + ' expected cats', U.fmt(15 - expA, 1), 'of 15') +
+      h += '<div class="stats">' + DP.statTile(esc(a) + ' expected cats', U.fmt(expA, 1), 'of 15') + DP.statTile(esc(b) + ' expected cats', U.fmt(expB, 1), 'of 15') +
         DP.statTile(esc(a) + ' wins the week', U.pct(mc.win), 'Monte Carlo, 6,000 sims') + DP.statTile(esc(b) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie)) +
         DP.statTile('Week length', wk.days + ' days', U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z'))) + '</div>';
       if (Object.keys(excl).length) h += '<div class="callout warn">What-if: ' + Object.keys(excl).map(function (id) { return ui.plink(E.byId[id]); }).join(', ') + ' removed from lineups. <a href="' + U.hash('matchup', null, { w: w, a: a, b: b }) + '">Reset</a></div>';
@@ -71,10 +74,14 @@
       // all matchups this week
       h += '<div class="card" style="margin-top:14px"><h2>All ' + (wk.po ? 'playoff' : 'Week ' + w) + ' matchups</h2>';
       if (wk.po) h += '<p class="muted">Playoff pairings depend on final seeding; see the <a href="#/season">Season Sim</a> for odds.</p>';
-      else h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Away</th><th class="num">Exp cats</th><th></th><th class="num">Exp cats</th><th>Home</th><th class="num">Away NHL games</th><th class="num">Home NHL games</th><th></th></tr></thead><tbody>' + games.map(function (g) {
-        var x = E.baseline[g[1]][wi], y = E.baseline[g[2]][wi], p2 = E.matchupProbs(x, y), ea = E.sum(p2.map(function (z) { return z.w + z.t / 2; }));
+      // every matchup with the same settings as the one above (injured benched, lineups as set), so this matchup's row
+      // matches its header (it used the plain baseline: 9.3 vs 5.7 here, 9.4 vs 5.6 above. HQ usability test)
+      var wkTab = {}, wkOf = function (t) { if (!wkTab[t]) wkTab[t] = t === a ? A : t === b ? B : E.teamWeek(E.rosters[t], wi, { injuries: autoInj, only: useSet ? E.setLineupIds(t) : null }); return wkTab[t]; };
+      if (!wk.po) h += '<div class="hint">Same settings as above: ' + (autoInj ? 'injured players benched' : 'injuries ignored') + ', ' + (useSet ? 'lineups as set in Fantrax' : 'each team\'s best lineup') + (Object.keys(excl).length ? ', your what-if removals in this matchup only' : '') + '.</div>';
+      if (!wk.po) h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Away</th><th class="num">Exp cats</th><th></th><th class="num">Exp cats</th><th>Home</th><th class="num">Away NHL games</th><th class="num">Home NHL games</th><th></th></tr></thead><tbody>' + games.map(function (g) {
+        var x = wkOf(g[1]), y = wkOf(g[2]), ea = eCats(x, y), eh = eCats(y, x);
         var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (s) { return E.games(s.p, wi).N; })); };
-        return '<tr class="' + (g[1] === me || g[2] === me ? 'mine' : '') + '"><td>' + U.teamChip(g[1], { b: 1 }) + '</td><td class="num">' + U.fmt(ea, 1) + '</td><td class="muted">vs</td><td class="num">' + U.fmt(15 - ea, 1) + '</td><td>' + U.teamChip(g[2], { b: 1 }) + '</td><td class="num">' + ng(x) + '</td><td class="num">' + ng(y) + '</td><td><a class="btn sm" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open</a></td></tr>';
+        return '<tr class="' + (g[1] === me || g[2] === me ? 'mine' : '') + '"><td>' + U.teamChip(g[1], { b: 1 }) + '</td><td class="num">' + U.fmt(ea, 1) + '</td><td class="muted">vs</td><td class="num">' + U.fmt(eh, 1) + '</td><td>' + U.teamChip(g[2], { b: 1 }) + '</td><td class="num">' + ng(x) + '</td><td class="num">' + ng(y) + '</td><td><a class="btn sm" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open</a></td></tr>';
       }).join('') + '</tbody></table></div>';
       h += '</div>';
       el.innerHTML = h;
@@ -95,7 +102,7 @@
     var E = DP.E, lu = agg.lu;
     var row = function (x) {
       var g = E.games(x.p, wi);
-      return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost" style="padding:0 5px;min-height:20px" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
+      return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost xout" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
     };
     var ng = E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).N; }));
     return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p><div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div></div>';

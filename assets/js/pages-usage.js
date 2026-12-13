@@ -106,11 +106,12 @@
           { k: 'gp', l: 'GP', cls: 'num', v: function (x) { return x.o.gp; } },
           { k: 'toi', l: 'TOI/gp', cls: 'num', v: function (x) { return x.o.toi; }, f: function (x) { return '<b>' + DP.mmss(x.o.toi) + '</b>'; } },
           { k: 'dS', l: 'Δ ' + last.slice(-5), cls: 'num', v: function (x) { return x.o.dS === null ? -99 : x.o.dS; }, f: function (x) { return dcell(x.o.dS, 1); }, title: 'This season minus last season, per game' },
-          { k: 'toi14', l: '14 d', cls: 'num', v: function (x) { return x.o.toi14 === null ? -1 : x.o.toi14; }, f: function (x) { return x.o.toi14 === null ? '<span class="faint">–</span>' : DP.mmss(x.o.toi14); }, title: 'Last 14 days, per game' },
-          { k: 'd14', l: 'Δ 14 d', cls: 'num', v: function (x) { return x.o.d14 === null ? -99 : x.o.d14; }, f: function (x) { return dcell(x.o.d14, 1); }, title: 'Last 14 days minus the season average' },
+          // the last 14 days only with 2+ games in them, as the note under the table says (data audit, 2026-12-13)
+          { k: 'toi14', l: '14 d', cls: 'num', v: function (x) { return x.o.toi14 === null || x.o.gp14 < 2 ? -1 : x.o.toi14; }, f: function (x) { return x.o.toi14 === null || x.o.gp14 < 2 ? '<span class="faint" title="' + (x.o.gp14 ? '1 game' : 'No games') + ' in the last 14 days">–</span>' : DP.mmss(x.o.toi14); }, title: 'Last 14 days, per game (2+ games)' },
+          { k: 'd14', l: 'Δ 14 d', cls: 'num', v: function (x) { return x.o.d14 === null || x.o.gp14 < 2 ? -99 : x.o.d14; }, f: function (x) { return x.o.gp14 < 2 ? '<span class="faint">–</span>' : dcell(x.o.d14, 1); }, title: 'Last 14 days minus the season average' },
           { k: 'pp', l: 'PP/gp', cls: 'num', v: function (x) { return x.o.pp; }, f: function (x) { return DP.mmss(x.o.pp); } },
           { k: 'dPp', l: 'Δ PP', cls: 'num', v: function (x) { return x.o.dPp === null ? -99 : x.o.dPp; }, f: function (x) { return dcell(x.o.dPp, 0.5); }, title: 'Power-play time per game, this season minus last' },
-          { k: 'pp14', l: 'PP 14 d', cls: 'num', v: function (x) { return x.o.pp14 === null ? -1 : x.o.pp14; }, f: function (x) { return x.o.pp14 === null ? '<span class="faint">–</span>' : DP.mmss(x.o.pp14); } },
+          { k: 'pp14', l: 'PP 14 d', cls: 'num', v: function (x) { return x.o.pp14 === null || x.o.gp14 < 2 ? -1 : x.o.pp14; }, f: function (x) { return x.o.pp14 === null || x.o.gp14 < 2 ? '<span class="faint">–</span>' : DP.mmss(x.o.pp14); } },
           { k: 'p60', l: 'P/60', cls: 'num', v: function (x) { var s = DP.per60(x.p); return s ? s.p60 : -1; }, f: function (x) { var s = DP.per60(x.p); return s ? U.fmt(s.p60, 2) : '<span class="faint">–</span>'; }, title: 'Goals + assists per 60 minutes of ice time this season (10+ GP)' },
           { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
         ]

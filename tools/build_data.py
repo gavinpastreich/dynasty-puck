@@ -383,9 +383,18 @@ def load_contracts():
                 yrs.append(str(v).strip())
             else:
                 yrs.append(None)
+        signed = r[7]
+        if signed is not None and not (isinstance(signed, (int, float)) and float(signed).is_integer() and 2000 <= signed <= 2100):
+            # the cell isn't a year (the 2026-27 sheet has six 1-year BID deals with numbers like 66.92 there, which
+            # left them out of the auction model). A BID deal with no 2025-26 salary that pays in 2026-27 was won in
+            # the 2026 auction; anything else stays unknown
+            fix = 2026 if r[6] == "BID" and not yrs[0] and isinstance(yrs[1], (int, float)) else None
+            log(f"  ~ contract sheet: {str(r[0]).strip()}'s Contract Signed is {signed!r}, not a year: "
+                + (f"{fix} (a BID deal first paid in 2026-27)" if fix else "left unknown"))
+            signed = fix
         sheet.append({
             "name": str(r[0]).strip(), "team": r[1], "pos": r[2], "gm": r[3], "age": r[4],
-            "sal": r[5], "ct": r[6], "signed": r[7], "term": r[8], "act27": bool(r[9]),
+            "sal": r[5], "ct": r[6], "signed": signed, "term": r[8], "act27": bool(r[9]),
             "y2526": yrs[0], "yrs": yrs[1:],
         })
     # 2027 offseason action (extension price table)

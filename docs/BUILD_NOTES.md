@@ -54,6 +54,10 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   mock draft, auction tracker, search, team picker, theme, CSV upload + reset, phone menu).
 - `node tools/test/interact_check.js`: fuzz; uses every select / tab / slider / button / sort on every route and
   flags page errors, render failures and junk text (NaN, undefined, [object Object]). Slow (~25 min).
+- `node tools/test/check_monkey.js --hq [--steps 2000] [--seed 4] [--width 390|1360|both]`: monkey test; random
+  clicks, typing, options and dialogs in long sequences over every page, with the steps that led to any script error
+  and any page wider than the screen. Without `--hq` it runs the staging app's pages. 2026-12-13: 2,000 steps at each
+  width, no errors, nothing too wide (~10 min a width).
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
 
@@ -1838,6 +1842,21 @@ the live file's listings in `raw/<season>/startgoalies/<date>.json` (`--archive`
 shows how often Confirmed and Likely listings held; Likely can then get a measured probability instead of the model
 share. The first day (2026-12-12) was collected by hand every 30 minutes from 16:41 UTC on, the same way.
 
+First check (2026-12-13, one night: 13 games, 26 teams). Every listing a team had before puck drop counts, not only
+the last one:
+
+| Listing | Right | Wrong |
+|---|---|---|
+| Confirmed | 36 | 0 |
+| Likely | 12 | 0 |
+| None | 22 | 3 |
+
+The three misses were all unlabelled early listings that changed later in the day: Detroit showed Gibson with no
+strength at 16:41 and 18:59 UTC before switching to the goalie who started, and Pittsburgh showed Silovs with no strength
+at 16:41. Each team's last listing before its game was right (24 Confirmed, 2 unlabelled). One night is far too few to
+give Likely its own probability, so the rule stays the same: only Confirmed moves the odds. Rerun the check once a few
+weeks are filed.
+
 ## Draft pick curve (2026-12-12)
 
 The value of a pick slot (`E.pickCurve` in engine.js) comes from the league's own 2026 rookie draft: each of the 42
@@ -2021,3 +2040,77 @@ opponent, home, g, a, pim, sog, stp, hit, blk, tk, cor], goalies [team, opponent
 minutes]; Cor counted from the play-by-play like everything else live). The staging app scores its own lineups from
 it between nightly builds (the nightly game log takes over a day once it has it). A busy night (13 games, ~500
 players) adds about 22 KB to the file. Checked in `tools/test/check_live.py` on a made-up game.
+
+## Do the dynasty values overreact? (2026-12-13)
+Question: do the values chase a hot or cold week, so that a rise tends to be given back (and a drop recovered)? Test:
+`tools/research/value_momentum.py` on raw/2026-27/values/history.json (every kept night since Oct 5 re-scored with
+today's engine). For each player worth 0.5 or more, the change in value over the week before a date against the change
+over the week starting 7 days after it (a week skipped, so one night's noise can't fake a reversal): 514 players,
+4,156 pairs, 9 dates from Oct 5 to Nov 29; 95% intervals from a bootstrap over players.
+
+| | r | 95% interval |
+|---|---|---|
+| Dynasty value | +0.11 | +0.04 to +0.17 |
+| ... two weeks skipped | +0.11 | +0.03 to +0.19 |
+| ... with each player's level partialled out | +0.12 | +0.06 to +0.18 |
+| ... as percentile ranks | +0.07 | -0.01 to +0.13 |
+| Season WAR projection | +0.05 | +0.02 to +0.10 |
+| ... two weeks skipped | +0.02 | -0.02 to +0.07 |
+
+No overreaction: moves are not given back. What's left is a slight continuation (about a tenth of a week's move
+carries on), all of it in NHL players (prospects: -0.03) and not the season running down (it stays with the level
+partialled out and each date's league-wide move removed). It explains about 1% of the next move's variance, so
+nothing is corrected: the values move close to the way an unbiased forecast should (changes that can't be predicted
+from the last one). Worth a recheck at the end of the season, with 25 weeks instead of 9.
+
+## Second usability pass on the HQ (2026-12-13)
+
+A fresh-eyes walk through the HQ as an owner turned up twelve problems. What changed, and the reasoning:
+- **Contract sheet signed years.** Six rows (Crouse, Hart, McMann, Fehervary, Heineman, Podkolzin) carry a number like
+  71.06 in Contract Signed: a spreadsheet value, not a year. The loader now takes Contract Signed only when it is a whole
+  year from 2000 to 2100. Otherwise, for a BID contract with no 2025-26 salary and a 2026-27 salary, it uses 2026 (the
+  2026 auction); any other case is left blank. Each case is logged in the build report. These six were dropping out of
+  the count of 2026 BID contracts, so that count is no longer hard-coded on the Cap page (`E.auction.n`).
+- **Final projection on player pages.** The column was "Season proj", a full season at rest-of-season rates, so a
+  player's projected PIM could be below what he already has. It is now "Final proj": what he has so far plus his
+  projected games left at the rest-of-season rates (`p26[i]/p26[0]` per game). Games keep the projected total; GAA and
+  SV% keep the rest-of-season rate (a weighted final rate would need minutes, which the projection doesn't carry).
+- **Expected categories with the goalie minimum.** Matchup previews showed the other side as 15 minus this side. Under
+  the goalie minimum, when both teams miss it both lose GAA and SV%, so the two sides can add up to less than 15. Each
+  side is now `E.matchupProbs()` from its own seat (Weekly previews, Simulations header and the All-matchups table, which
+  also uses the same injury and set-lineup settings as the matchup above it).
+- **Pickup Planner pool.** The candidate list was the top 80 by weekly value, which left out goalies and most
+  defensemen. It is now the top N plus the best max(10, N/4) defensemen and goalies, said in the table's hint.
+- **Opponent Scouting start/sit.** It compared the tuned lineup against the best lineup for the whole league, so it could
+  tell an owner to start a player already in their set lineup. It now compares against the lineup as set in Fantrax (the
+  best-vs-league lineup only when none is set), with a note that the Team Hub's check aims at the whole league.
+- Also: graduated MNR players are counted with the projected ones in the ELC notes (Team Hub, Prospects); Needs never
+  shows a negative; the War Room's Fit for one's own players is what the lineup would lose without him, and one's own
+  players are not offered to nominate; day-by-day odds no longer ask for week files that don't exist (404s); the
+  Planner shows "N over" instead of a negative count of open spots; Home's Today link opens this week's calendar (the calendar on its own opens on the week being planned).
+- Phones: a table with more columns off to the right fades at that edge (`edgeFade()` in app.js, class `more-r`;
+  only the right edge, because the name column stays put on the left), and the matchup page's take-out ✕ is
+  34 x 32 px on touch screens (was 23 x 21); the player links in those lineups are 33 px tall there (were 19; the
+  row stays the same height).
+
+## Data audit fixes (2026-12-13)
+An audit checked numbers on the HQ against the NHL's own reports. Seven fixes came out of it:
+- **Goals a game (NHL Teams, player pages).** The standings' goalFor/goalAgainst count a shootout win or loss as a goal; the
+  NHL's team summary (goalsFor/goalsAgainst) doesn't. `tools/research/nhl_teams.py` now keeps the summary's figures as `gfs`/`gas`,
+  and goals a game are worked out from them. The GF/GA columns still show the standings' figures and say so.
+- **Goalie save % in the game logs.** A goalie row now carries saves (the NHL's `saves`, column 11, `SV` in the header), and the
+  log, totals, splits, last five, quality starts and really bad starts use saves/shots, as the NHL does. 1 − GA/SA isn't the same:
+  a goal isn't always a shot on goal, so saves + goals against can be more than shots. Older days were patched with one goalie
+  report each (`patch_saves()` in `tools/research/game_log.py`); rows without saves fall back to shots minus goals.
+- **Ice time in the game logs** is kept to the second (minutes to two decimals), not rounded to the minute.
+- **Labels.** Regulation wins are "the first tiebreaker between clubs level on points and games played"; SAT% is described as the
+  share of shot attempts in the club's games as the NHL's team reports give it (whether that is 5-on-5 isn't confirmed, so the
+  label doesn't say); the percentile hint on player pages says it ranks the projected rate, not what he has done so far.
+- **Ice Time page:** the last-14-days columns show "–" for a player with fewer than 2 games in that span.
+- **Line & PP Changes** counts changes, players and night-to-night moves separately.
+- **Ties.** Records' individual weekly highs say "+N more tied" when others share third place (earlier week first among ties),
+  and Trade History's "Most active" includes every team tied at the cutoff.
+
+Still on 1 − GA/SA (weekly lines don't carry saves): the live scoreboard (`tools/scoreboard.py`), the weekly records' save %, and
+the build's model internals. It rarely matters: 6 of the season's first 1,112 goalie games had saves + goals against
+different from shots, but in a short week one of those can move save % by up to .024.

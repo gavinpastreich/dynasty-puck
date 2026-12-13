@@ -86,7 +86,12 @@
         });
       });
     });
-    sk.concat(gk).forEach(function (r) { r.top.sort(function (a, b) { return b.v - a.v; }); r.top = r.top.slice(0, 3); });
+    sk.concat(gk).forEach(function (r) {
+      r.top.sort(function (a, b) { return b.v - a.v || a.n - b.n; });       // ties: who did it first
+      var cut = r.top.length > 3 ? r.top[2].v : null;
+      r.more = cut === null ? 0 : r.top.slice(3).filter(function (x) { return x.v === cut; }).length;   // tied with third, not shown
+      r.top = r.top.slice(0, 3);
+    });
     return { sk: sk, gk: gk };
   };
 
@@ -186,7 +191,7 @@
       DP.loadWeeks(R.weeks.map(function (w) { return w.n; }), function (details) {
         var box = U.qs('#rb-ind', el); if (!box) return;
         var P = DP.playerRecords(details);
-        var one = function (r, fmt) { return r.top.length ? '<li><span class="rk">' + esc(r.l) + '</span><span class="who">' + r.top.map(function (x, i) { return (i ? '<span class="faint small">' : '<b>') + '<span class="num">' + (fmt ? fmt(x.v) : x.v) + '</span> ' + ui.plink(x.p) + ' <span class="small muted">' + esc(x.t) + ', wk ' + x.n + '</span>' + (i ? '</span>' : '</b>'); }).join('<br>') + '</span></li>' : ''; };
+        var one = function (r, fmt) { return r.top.length ? '<li><span class="rk">' + esc(r.l) + '</span><span class="who">' + r.top.map(function (x, i) { return (i ? '<span class="faint small">' : '<b>') + '<span class="num">' + (fmt ? fmt(x.v) : x.v) + '</span> ' + ui.plink(x.p) + ' <span class="small muted">' + esc(x.t) + ', wk ' + x.n + '</span>' + (i ? '</span>' : '</b>'); }).join('<br>') + (r.more ? '<br><span class="faint small">+' + r.more + ' more tied at ' + (fmt ? fmt(r.top[2].v) : r.top[2].v) + '</span>' : '') + '</span></li>' : ''; };
         box.innerHTML = '<ul class="list-plain recind">' + P.sk.map(function (r) { return one(r); }).join('') + P.gk.map(function (r, i) { return one(r, i === 3 ? U.rate : null); }).join('') + '</ul>';
         var rgb = U.qs('#rb-regret', el);
         if (rgb && DP.lineupRegrets) {
