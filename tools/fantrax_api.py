@@ -12,10 +12,16 @@ sync() writes a committed snapshot to raw/2026-27/fantrax/snapshot.json (so offl
 same data) and appends roster changes versus the previous snapshot to raw/2026-27/fantrax/moves.json. It also keeps
 the standings as they stood after each finished week in raw/2026-27/fantrax/standings_weeks.json: one week's change in
 a team's W-L-T is Fantrax's official score for its matchup that week (archive_week, week_scores).
+
+A league that lives on the app's league server instead (tools/app-server): set DP_LEAGUE_SERVER to the server's
+address and DP_LEAGUE_KEY to its feed key (the commissioner makes it on the app's League server page), and sync() reads
+the same snapshot from the server's feed (tools/app-server/feed.js: rosters with each contract's years, lineup slots,
+picks, team caps, standings, and each week's locked lineups) instead of Fantrax. Everything after that is unchanged.
 """
 import datetime as dt
 import json
 import os
+import time
 import urllib.request
 
 import nhl_api as API
@@ -32,6 +38,9 @@ MOVES = os.path.join(DIR, "moves.json")
 WEEKS = os.path.join(DIR, "standings_weeks.json")
 NCAT = 15  # category results per team per week (11 skater + 4 goalie categories)
 SLOT = {"ACTIVE": "A", "RESERVE": "R", "MINORS": "M", "INJURED_RESERVE": "IR"}
+# the app's league server, when the league lives there (see above); empty = Fantrax
+LEAGUE_SERVER = os.environ.get("DP_LEAGUE_SERVER", "").strip().rstrip("/")
+LEAGUE_KEY = os.environ.get("DP_LEAGUE_KEY", "").strip()
 
 
 def _fetch(ep):
@@ -145,6 +154,60 @@ def fetch_snapshot():
     }
 
 
+def check_feed(snap, min_rostered=100):
+    """Refuse a feed that isn't the league server's or doesn't hold a whole league (a wiped or half-set-up server
+    would otherwise drop every player in the nightly build). Returns the snapshot."""
+    if not isinstance(snap, dict) or snap.get("source") != "league-server":
+        raise ValueError("not a league server feed")
+    for k in ("fetched", "league", "teams", "periods", "rosters", "names", "caps", "picks", "standings"):
+        if k not in snap:
+            raise ValueError(f"the feed has no {k}")
+    teams = set(snap["teams"])
+    bad = [fid for fid, r in snap["rosters"].items()
+           if r.get("gm") not in teams or not isinstance(r.get("sal"), int) or r.get("slot") not in ("A", "R", "M", "IR")
+           or not isinstance(r.get("cy"), list) or len(r["cy"]) != 7]
+    if bad:
+        raise ValueError(f"{len(bad)} rostered players in the feed have a team, salary, slot or contract years that don't fit "
+                         f"(e.g. {bad[0]})")
+    if len(snap["rosters"]) < min_rostered:
+        raise ValueError(f"the feed has only {len(snap['rosters'])} rostered players")
+    return snap
+
+
+def fetch_league_server(url=None, key=None):
+    """The league's state from the app's league server (GET /api/feed), in fetch_snapshot()'s shape."""
+    url, key = (url or LEAGUE_SERVER).rstrip("/"), key or LEAGUE_KEY
+    local = url.startswith(("http://localhost:", "http://127.0.0.1:"))
+    if not (url.startswith("https://") or local):
+        raise ValueError("DP_LEAGUE_SERVER must be an https:// address (the feed key goes with every request)")
+    if not key:
+        raise ValueError("DP_LEAGUE_KEY (the league server's feed key) is not set")
+    req = urllib.request.Request(url + "/api/feed", headers={"User-Agent": API.UA, "Accept": "application/json",
+                                                             "Authorization": f"Bearer {key}"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return check_feed(json.loads(r.read().decode("utf-8")))
+
+
+_FEED = {"at": 0.0, "feed": None}
+
+
+def server_lineups(period, snap=None):
+    """{team: [(fantrax id, slot position F/D/G)]} that locked for a period on the league server: from the build's
+    snapshot, or a fresh read of the feed for a lock since then (the live scoreboard between builds; read again at most
+    every 10 minutes while the week's lineups aren't there)."""
+    lu = ((snap or {}).get("lineups") or {}).get(str(period))
+    if lu is None and LEAGUE_SERVER and not API.OFFLINE:
+        lu = ((_FEED["feed"] or {}).get("lineups") or {}).get(str(period))
+        if lu is None and time.time() - _FEED["at"] > 600:
+            _FEED["at"] = time.time()
+            try:
+                _FEED["feed"] = fetch_league_server()
+            except Exception as e:
+                print(f"  ! league server feed failed: {e}")
+            lu = ((_FEED["feed"] or {}).get("lineups") or {}).get(str(period))
+    return {c: [(fid, pos) for fid, pos in rows] for c, rows in lu.items()} if lu else None
+
+
 def diff_moves(old, new, when):
     """Roster events between two snapshots: add / drop / trade-or-claim move / contract or salary change."""
     ev = []
@@ -256,10 +319,11 @@ def sync(offline=False, log=print):
         if prev:
             log(f"Fantrax: offline, using snapshot from {prev['fetched']}")
         return prev, moves
+    src = "League server" if LEAGUE_SERVER else "Fantrax"
     try:
-        snap = fetch_snapshot()
-    except Exception as e:  # Fantrax down or the league went private: keep the last good snapshot
-        log(f"  ! Fantrax sync failed ({e}); using snapshot from {prev['fetched'] if prev else 'never'}")
+        snap = fetch_league_server() if LEAGUE_SERVER else fetch_snapshot()
+    except Exception as e:  # Fantrax (or the league server) down, the league went private: keep the last good snapshot
+        log(f"  ! {src} sync failed ({e}); using snapshot from {prev['fetched'] if prev else 'never'}")
         return prev, moves
     if prev:
         new = diff_moves(prev, snap, snap["fetched"][:10])
@@ -268,7 +332,7 @@ def sync(offline=False, log=print):
             if e["type"] not in ("pick", "cap") and e["id"] not in snap["names"] and e["id"] in prev.get("names", {}):
                 e["n"] = prev["names"][e["id"]]["n"]
         if new:
-            log(f"Fantrax: {len(new)} roster changes since {prev['fetched']}")
+            log(f"{src}: {len(new)} roster changes since {prev['fetched']}")
             moves.extend(new)
     os.makedirs(DIR, exist_ok=True)
     with open(SNAP, "w", encoding="utf-8") as f:
@@ -279,6 +343,6 @@ def sync(offline=False, log=print):
     if archive_week(snap, weeks):
         with open(WEEKS, "w", encoding="utf-8") as f:
             json.dump(weeks, f, indent=0, sort_keys=True)
-    log(f"Fantrax: synced {len(snap['rosters'])} rostered players, {len(snap['picks'])} future picks, "
+    log(f"{src}: synced {len(snap['rosters'])} rostered players, {len(snap['picks'])} future picks, "
         f"{len(snap['standings'])} teams in standings")
     return snap, moves

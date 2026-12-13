@@ -100,6 +100,8 @@ site, so `http://localhost:8800/#/app-net` is the app.
 | `GET /api/status` | anyone | set up or not, the version, the server's time, `clock` (`server` or `clients`), `rules` (`server` or `apps`) and how many changes were checked and refused |
 | `GET /api/me`, `POST /api/pin`, `POST /api/signout` | signed in | my device and team PIN; set or change the PIN; sign out this device or every device of my team |
 | `GET /api/security`, `POST /api/reissue` | commissioner | every team's devices (no keys) and PIN status, the sign-in record; a new join code for a team (optionally signing its devices out and clearing its PIN) |
+| `GET /api/feedkey`, `POST /api/feedkey {off}` | commissioner | is there a feed key, when it was made and last read; make a new one (shown once) or remove it |
+| `GET /api/feed` | the feed key or the commissioner | rosters, contracts (seven seasons), lineup slots, picks, team caps, standings and each week's locked starters in Fantrax's snapshot shape, for the nightly data build (item 9 below) |
 
 ## Login safety in the prototype
 
@@ -161,7 +163,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
    league over: from a downloaded copy; every team gets a new code). Other teams' max bids and draft queues aren't in
    the download. What production would still add: a restore drill on a schedule, and keeping `access.json` (codes and
    device keys, hashed) in the off-machine copy too, so a restore doesn't need new codes.
-8. **The season handover: built (December 2026), the new season's own data still to come.** At the bottom of the
+8. **The season handover: built (December 2026).** At the bottom of the
    Offseason Center the commissioner freezes next season's opening rosters once the offseason is over: every team's
    players and contracts as the offseason leaves them (contracts that run on, the contract decisions, the auction's
    signings with the hometown discount, the drafted prospects in the minors), its dead cap, and who holds each pick
@@ -179,9 +181,30 @@ site, so `http://localhost:8800/#/app-net` is the app.
    replaces "if the playoffs started today" on Standings once the regular season ends, each playoff matchup has its
    own page, and the champion goes into the history with the standings. If the commissioner saved a schedule for the new season with
    the schedule maker, the season plays it: every matchup, standings and projection page reads it instead of the
-   data's (Fantrax's) schedule (`FX.useSched`; the data's comes back for a league without one). Still needed: the new
-   season's own data (the NHL schedule, stats and players arrive with the nightly build as for HQ, which today reads
-   rosters from Fantrax; a league living on the app would have the build read them from the league server instead).
+   data's (Fantrax's) schedule (`FX.useSched`; the data's comes back for a league without one). The new season's own
+   data (the NHL schedule, stats and players) arrives with the nightly build as for HQ.
+
+9. **The nightly build reads the league from the league server: built (December 2026).** Today the build takes every
+   team's roster, contracts, lineup slots, picks, cap and the standings from Fantrax (`tools/fantrax_api.py`). The
+   league server hands out the same snapshot (`GET /api/feed`, `tools/app-server/feed.js`) with what only the app
+   knows added: each contract's seven seasons (the app is the contract sheet, so the build takes the years from it
+   instead of the sheet) and the starters each week locked (the HQ scoreboard and weekly history score those instead of
+   Fantrax's period lineups). Nothing private is in it (no max bids, queues, claims, offers or messages). The feed takes
+   its own key, read-only, which the commissioner makes on the League server page (shown once, stored as a hash; a new
+   one replaces it); the commissioner's own sign-in reads it too. To switch: add the key as the repository secret
+   `DP_LEAGUE_KEY` and the server's https address as the variable `DP_LEAGUE_SERVER`; the nightly build and the live
+   scoreboard (`refresh-data.yml`, `live-score.yml`) then read the server, and HQ's in-browser Fantrax sync turns itself
+   off (`league.fantrax.source`). Unset, nothing changes. The build refuses a feed that isn't a whole league (fewer
+   than 100 rostered players, a player on a team that doesn't exist, contract years that aren't seven seasons) and
+   keeps the last good snapshot, as it does when Fantrax is down. Checked (December 2026): a fresh league's feed equals
+   the Fantrax snapshot exactly (all 624 rostered players' owner, contract, salary and slot; every team's cap; the
+   standings; all 126 future picks); a full build from a test league with a player moved, a contract changed, a slot
+   changed and a player dropped differs from the Fantrax build in exactly those four players (values, standings, caps
+   and picks unchanged), and the week-11 scoreboard from the server's locked lineups equals the Fantrax one for all 14
+   teams. Not carried: the bench and minors at each lock (the server keeps only the starters), so HQ's "lineup regrets"
+   has nothing for weeks played on the app; HQ counts a starter dropped mid-week for the whole week, as it does with
+   Fantrax's lineups (the app's own matchup pages count him through the day of the move). Tests:
+   `tools/test/check_server.js` (feed and key) and `tools/test/check_fantrax.py` (reading and refusing feeds).
 
 ## Hosting options (decision for the league, not made here)
 
@@ -225,5 +248,6 @@ moves. The Matchup card lists each starter's line for the week, with the day any
 1. Try the shared league with two or three managers on a test server (this prototype).
 2. Use it for one offseason event first: the auction or the prospect draft (the rooms work with nobody else's app), with
    Fantrax still the record for rosters.
-3. Fix what that shows, add items 1 and 2 above, finish item 8 (the nightly build reading rosters from the league server) (and the production extras listed under 3, 6 and 7), choose a host, and
+3. Fix what that shows, add items 1 and 2 above (and the production extras listed under 3, 6 and 7), choose a host,
+   point the nightly build at the league server (item 9: one secret and one variable), and
    run a full season in parallel with Fantrax before dropping it.

@@ -32,6 +32,11 @@ jobs:
           python-version: "3.11"
       - run: pip install openpyxl
       - name: Sync Fantrax, refresh research (injuries, depth charts) and rebuild data
+        env:
+          # a league living on the app's league server: its address (repository variable) and feed key (secret);
+          # both unset = Fantrax (tools/fantrax_api.py)
+          DP_LEAGUE_SERVER: ${{ vars.DP_LEAGUE_SERVER }}
+          DP_LEAGUE_KEY: ${{ secrets.DP_LEAGUE_KEY }}
         run: |
           python tools/research/scrape_dfo.py || echo "depth/injury scrape failed; keeping previous"
           python tools/research/depth_log.py || echo "line-change log failed; keeping the previous file"

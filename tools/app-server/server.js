@@ -38,6 +38,11 @@
  *   POST /api/reissue    {team, signOut, clearPin} a new join code for a team (the old one stops working), and
  *                                                  optionally sign out all its devices and clear its PIN
  *   GET  /api/export                               a copy of the league to keep (to start over from, with setup)
+ *   GET  /api/feedkey, POST /api/feedkey {off}     the nightly build's feed key: is there one; make a new one (shown
+ *                                                  once, the old one stops working) or remove it
+ *   GET  /api/feed       (feed key or the commissioner) rosters, contracts, slots, picks, team caps, standings and each
+ *                                                  week's locked lineups in Fantrax's shape, for the nightly data build
+ *                                                  (feed.js; tools/fantrax_api.py reads it when DP_LEAGUE_SERVER is set)
  * Signed-in requests send "Authorization: Bearer <key>". Login safety in this prototype: join codes, device keys and
  * PINs are stored only as hashes (access.json never holds one that works); device keys expire 60 days after their last
  * use (a device signed out or given a new code loses its live stream at once); unknown codes are rate-limited per
@@ -59,6 +64,7 @@
 const U_PIN = 'this team has a PIN: type it to join';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const SYNC = require(path.join(__dirname, '..', '..', 'assets', 'js', 'fx-sync.js'));
+const FEED = require('./feed.js');
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = +arg('--port', process.env.PORT || 8800);
@@ -573,6 +579,21 @@ async function api(req, res, url) {
     record(req, { ev: 'joined', team: c.team, commish: !!c.commish, dev: String(b.device || '').slice(0, 60) });
     return send(res, 200, { token: tok, team: c.team, commish: !!c.commish, name: L.name, pin: !!pin, days: KEY_DAYS });
   }
+  if (route === 'feed') {   // the nightly data build's copy of the rosters, contracts, picks and standings (feed.js)
+    const h = req.headers.authorization || '', tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '', ip = addr(req);
+    const okFeed = !!(tok && tok.length < 200 && access.feed && access.feed.hash && same(sha(tok), access.feed.hash));
+    const m = okFeed ? null : who(req);
+    if (!okFeed && !(m && m.commish)) {
+      const lim = limited(ip); if (lim) return send(res, 429, { error: lim });
+      if (tok && !m) { failed(ip); record(req, { ev: 'feed refused', why: 'unknown key' }); }   // a manager's own key isn't a guess
+      return send(res, 401, { error: 'the feed takes the league\'s feed key (the commissioner makes one on the League server page)' });
+    }
+    if (!L.doc) return send(res, 409, { error: 'the commissioner has not set up the league yet' });
+    if (!CLOCK) return send(res, 409, { error: 'this league server runs without its clock (--no-clock), so it has no feed' });
+    const out = FEED.feed(CLOCK.app(), L.doc, { name: L.name, v: L.v, url: SITE || '' });
+    if (okFeed && Date.now() - Date.parse(access.feed.used || 0) > 36e5) { access.feed.used = new Date().toISOString(); saveKeys(); }
+    return send(res, 200, out);
+  }
   let me = who(req);
   if (!me && route === 'events') {   // the live stream can't send headers: it shows a one-use ticket instead
     const t = tickets.get(String(url.searchParams.get('ticket') || '')); tickets.delete(String(url.searchParams.get('ticket') || ''));
@@ -627,6 +648,15 @@ async function api(req, res, url) {
     if (b.clearPin && !cmc) delete access.pins[t];
     saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, pinCleared: !!b.clearPin && !cmc, cm: cmc ? 1 : undefined }); dropRevoked();
     return send(res, 200, { ok: true, team: t, code, signedOut: n });
+  }
+  if (route === 'feedkey') {   // the key the nightly build reads the feed with: shown once, stored as a hash
+    if (!me.commish) return send(res, 403, { error: 'commissioner only' });
+    if (req.method !== 'POST') return send(res, 200, { on: !!(access.feed && access.feed.hash), at: access.feed ? access.feed.at : null, used: access.feed ? access.feed.used || null : null });
+    const b = await body(req, 4096);
+    if (b.off) { delete access.feed; saveKeys(); record(req, { ev: 'feed key removed', team: me.team }); return send(res, 200, { ok: true, on: false }); }
+    const k = rand(24); access.feed = { hash: sha(k), at: new Date().toISOString() }; saveKeys();
+    record(req, { ev: 'feed key made', team: me.team });
+    return send(res, 200, { ok: true, on: true, key: k, at: access.feed.at });
   }
   if (route === 'export') {   // the commissioner's copy of the league (other teams' max bids and queues stay out)
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });

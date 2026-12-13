@@ -223,7 +223,7 @@
     es.addEventListener('resync', function () { resync(); });
     es.addEventListener('who', function (e) { try { N.online = JSON.parse(e.data); N.joined = N.joined || {}; Object.keys(N.online).forEach(function (t) { N.joined[t] = 1; }); paintStatus(); var w = U.qs('#net-who'); if (w && FX.netWho) FX.netWho(w); } catch (x) { /* ignore */ } });
     // the commissioner made a new code with "sign out every device", or the team signed its devices out: stop listening
-    es.addEventListener('signedout', function () { es.close(); N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again'; paintStatus(); redraw(); });
+    es.addEventListener('signedout', function () { es.close(); N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again'; paintStatus(); redraw(); if (FX.toast) FX.toast('🔒 This device was signed out of the league (a new join code, or signed out from another device). Join again on the League server page.', null, null, 10000); });
     es.onopen = function () { if (N.status === 'offline') { N.status = 'live'; paintStatus(); if (!N.inflight) flush(); } };
     es.onerror = function () { if (N.status === 'signed out') { es.close(); return; } N.status = 'offline'; paintStatus(); es.close(); setTimeout(function () { resync(); }, 3000); };
   }
@@ -304,8 +304,28 @@
     };
   });
   var note0 = FX.sandboxNote;
+  // a signed-out device joins the same league again with its team's (new) code, and the team PIN if it has one
+  FX.netRejoin = function () {
+    var M = ui.modal('<h2 style="margin-top:0">Join again</h2><p class="small">Type the join code the commissioner sent ' + esc(U.teamName(N.team)) + ' (a new code replaces the old one). Until then this device shows the league as it last saw it and can\'t make moves.</p>' +
+      '<form id="rj-f" class="fxform"><label class="small" for="rj-code">Join code</label><input id="rj-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%">' +
+      '<div id="rj-pinw" hidden><label class="small" for="rj-pin">' + esc(U.teamName(N.team)) + '\'s PIN</label><input id="rj-pin" type="password" autocomplete="off" style="width:100%"></div>' +
+      '<p style="margin-top:10px"><button class="btn primary" type="submit">Join</button> <button class="btn ghost" type="button" id="rj-no">Cancel</button></p><p id="rj-msg" class="small" role="status"></p></form>');
+    var code = U.qs('#rj-code', M), msg = U.qs('#rj-msg', M);
+    setTimeout(function () { code.focus(); }, 60);
+    U.qs('#rj-no', M).addEventListener('click', function () { ui.closeModal(); });
+    U.qs('#rj-f', M).addEventListener('submit', function (e) {
+      e.preventDefault(); msg.textContent = 'Joining…';
+      var pinw = U.qs('#rj-pinw', M);
+      FX.netJoin(base(), code.value, pinw.hidden ? '' : U.qs('#rj-pin', M).value).then(function (r) {
+        if (!r) return;   // joined: the page reloads into the league
+        if (typeof r === 'object' && r.needPin) { pinw.hidden = false; msg.textContent = '🔒 ' + r.error + (r.left !== undefined ? ' (' + r.left + ' more tr' + (r.left === 1 ? 'y' : 'ies') + ' before a wait)' : ''); U.qs('#rj-pin', M).focus(); return; }
+        msg.textContent = '⚠️ ' + r;
+      });
+    });
+  };
   FX.sandboxNote = function () {
     if (!FX.shared()) return note0();
+    if (N.status === 'signed out') return '<p class="small faint fxnote">🔒 Shared league, signed out: this device shows the league as it last saw it (' + esc(base()) + ') and can\'t make moves until you join again on the <a href="#/app-net">League server</a> page.</p>';
     return '<p class="small faint fxnote">🌐 Shared league: every change here is saved for the whole league on the league server (' + esc(base()) + ') and shows up for everyone within a second or two. You act as ' + esc(U.teamName(N.team)) + (N.commish ? ' (commissioner)' : '') + '. <a href="#/app-net">League server</a></p>';
   };
 
@@ -389,7 +409,33 @@
     };
     reqp('GET', '/api/alerts').then(function (r) { if (r.s === 200) paint(r.b); else box.innerHTML = '<p class="muted">Couldn\'t reach the server.</p>'; });
   }
+  // the nightly build's feed (tools/app-server/feed.js): today the site's build reads the league from Fantrax; with
+  // DP_LEAGUE_SERVER and DP_LEAGUE_KEY set it reads this server instead. The key is shown once and only reads the feed.
+  function feedCard(el) {
+    var box = U.qs('#net-feed', el); if (!box) return;
+    var paint = function (f, key) {
+      box.innerHTML = '<p>The site\'s nightly build reads every team\'s roster, contracts, lineup slots, picks, cap and the standings from Fantrax today. Once the league lives here, it reads them from this server instead: rosters, contracts and each week\'s locked lineups, nothing private (no max bids, queues, claims, offers or messages).</p>' +
+        '<ul class="list-plain"><li><span>Feed key</span><span class="grow"></span>' + (f.on ? '✓ made ' + esc(ago(f.at)) + (f.used ? ' · last read ' + esc(ago(f.used)) : ' · <span class="faint">not read yet</span>') : '<span class="faint">none</span>') + '</li></ul>' +
+        (key ? '<div class="callout good" role="status">The feed key: <code style="word-break:break-all">' + esc(key) + '</code> <button class="btn sm" type="button" id="net-fcopy">Copy</button><br>It isn\'t shown again. In the site\'s GitHub repository (Settings, Secrets and variables, Actions) add it as the secret <code>DP_LEAGUE_KEY</code>, and this server\'s address (<code>' + esc(base()) + '</code>) as the variable <code>DP_LEAGUE_SERVER</code>' + (/^https:/.test(base()) ? '' : ', once it runs on https (the build doesn\'t send the key over plain http)') + '. The next nightly build reads the league from here.</div>' : '') +
+        '<p><button class="btn sm" type="button" id="net-fnew">' + (f.on ? 'New key' : 'Make a feed key') + '</button>' + (f.on ? ' <button class="btn sm ghost" type="button" id="net-foff">Remove the key</button>' : '') + ' <span id="net-fmsg" role="status"></span></p>' +
+        '<p class="faint">A new key replaces the old one at once (update the secret). Without the secret and the variable the build keeps reading Fantrax.</p>';
+      var msg = U.qs('#net-fmsg', box), go = function (b, done) {
+        reqp('POST', '/api/feedkey', b).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'); return; } done(x.b); });
+      };
+      U.qs('#net-fnew', box).addEventListener('click', function () {
+        var doIt = function () { go({}, function (b) { paint({ on: true, at: b.at }, b.key); var cb = U.qs('#net-fcopy', box); if (cb) cb.focus(); }); };
+        if (!f.on) return doIt();
+        FX.ask('Make a new feed key?', '<p class="small">The old key stops working at once: the nightly build can\'t read the league until the secret DP_LEAGUE_KEY has the new one.</p>', 'Make the new key', doIt, { danger: true });
+      });
+      var off = U.qs('#net-foff', box); if (off) off.addEventListener('click', function () {
+        FX.ask('Remove the feed key?', '<p class="small">The nightly build can\'t read the league from this server any more (it goes back to Fantrax once the variable DP_LEAGUE_SERVER is removed too).</p>', 'Remove it', function () { go({ off: true }, function () { paint({ on: false }); U.toast('Feed key removed'); }); }, { danger: true });
+      });
+      var cp = U.qs('#net-fcopy', box); if (cp) cp.addEventListener('click', function () { U.copy(key, 'Feed key copied'); });
+    };
+    reqp('GET', '/api/feedkey').then(function (r) { if (r.s === 200) paint(r.b); else box.innerHTML = '<p class="muted">Couldn\'t reach the server.</p>'; });
+  }
   function security(el) {
+    feedCard(el);
     var dl = U.qs('#net-dl', el);
     if (dl) dl.addEventListener('click', function () {
       var msg = U.qs('#net-dlmsg', el); msg.textContent = 'Getting it…';
@@ -466,7 +512,7 @@
           '<li><span>Server</span><span class="grow"></span><code>' + esc(base()) + '</code></li>' +
           '<li><span>You are</span><span class="grow"></span>' + U.teamBadge(N.team, 'sm') + ' ' + esc(U.teamName(N.team)) + (N.commish ? ' <span class="badge good">commissioner</span>' : '') + '</li>' +
           '<li><span>Status</span><span class="grow"></span>' + FX.netChip() + '</li>' +
-          '<li><span>League version</span><span class="grow"></span>' + N.v + ' <span class="faint">(every saved move adds one)</span></li>' +
+          '<li><span>League version</span><span class="grow"></span>' + N.v + ' <span class="faint">(' + (so ? 'the last this device saw' : 'every saved move adds one') + ')</span></li>' +
           (so ? '' : '<li><span>Saved from this device</span><span class="grow"></span>' + N.changes + ' move' + (N.changes === 1 ? '' : 's') + ' this visit</li>') + '</ul>' +
           '<p class="small"><button class="btn sm ghost" type="button" id="net-leave">Leave this league on this device</button> <span class="faint">(goes back to your own sandbox; join again with your code)</span></p></div>' +
           (so ? '</div>' :
@@ -475,12 +521,15 @@
           '<div class="card" id="net-alerts"><h2>📲 Phone alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
           (N.commish ? '<div class="card"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') + '</div>' +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (Start the league over, below). Other teams\' max bids and draft queues aren\'t in it.</p></div>' : '') +
+          (N.commish ? '<div class="card" style="margin-top:14px"><h2>📡 Nightly data build <span class="badge">commissioner</span></h2><div id="net-feed" class="small"><p class="muted">Loading…</p></div></div>' : '') +
           (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label><br><label><input type="radio" name="net-ofrom" value="file"> a copy you downloaded (below: 💾 Backups)</label> <input type="file" id="net-ofile" accept=".json,application/json" aria-label="The downloaded copy of the league"></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>Sign-in record</h2><div class="hint">Every join, failed attempt, PIN change, new code and sign-out (newest first; addresses shortened).</div><div id="net-signins"><p class="muted small">Loading…</p></div></div>' : '') +
           '<div class="card" style="margin-top:14px"><h2>League activity</h2><div class="hint">Every saved move, newest first, with the team that made it. The server keeps them all, so any move can be traced and reversed.</div><div id="net-log"><p class="muted small">Loading…</p></div></div>');
         el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
         U.qs('#net-leave', el).addEventListener('click', function () { if (confirm('Leave the shared league on this device? Your moves stay saved on the server; you can join again with your code.')) FX.netLeave(); });
-        var rj = U.qs('#net-rejoin', el); if (rj) rj.addEventListener('click', function () { U.store.del(CFG); if (FX.netKey) U.store.del(FX.netKey); location.reload(); });
+        // join again right here: the device stays a (signed-out) member of this league until the new code works; it
+        // never falls back to a private sandbox that looks like the league (tenth usability test)
+        var rj = U.qs('#net-rejoin', el); if (rj) rj.addEventListener('click', function () { FX.netRejoin(); });
         mySignIn(el); phoneAlerts(el); if (N.commish) security(el);
         var of = U.qs('#net-over', el);
         if (of) of.addEventListener('submit', function (e) {

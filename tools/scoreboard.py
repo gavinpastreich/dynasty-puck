@@ -100,6 +100,8 @@ def range_stats(start, end, max_age_days=0.02):
 def period_lineups(period, teams, snap=None):
     """{team code: [(fantrax id, slot position F/D/G)]} for the Active slots of a Fantrax period (the locked lineup)."""
     import fantrax_api as FX
+    if FX.LEAGUE_SERVER or (snap or {}).get("source") == "league-server":   # the league lives on the app's server
+        return FX.server_lineups(period, snap)
     code = lambda tid: (teams.get(tid) or {}).get("code") or tid
     if not API.OFFLINE:
         try:
@@ -118,10 +120,11 @@ def period_lineups(period, teams, snap=None):
 
 def period_bench(period, teams):
     """{team code: {'bench': [(fantrax id, position)], 'minors': [...]}} for a Fantrax period: the players who were not in
-    the locked lineup (Reserve = bench, Minors), for the "lineup regrets" (what a swap would have changed)."""
+    the locked lineup (Reserve = bench, Minors), for the "lineup regrets" (what a swap would have changed). The app's
+    league server keeps only the starters at each lock, so a league living there has none."""
     import fantrax_api as FX
     code = lambda tid: (teams.get(tid) or {}).get("code") or tid
-    if API.OFFLINE:
+    if API.OFFLINE or FX.LEAGUE_SERVER:
         return None
     try:
         d = FX._fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}&period={period}")
@@ -381,7 +384,7 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
             "period": w["n"], "final": day > dt.date.fromisoformat(w["end"]), "live": None, "teams": {},
             "corNote": "Cor counted from NHL play-by-play (on-ice shot attempts at 5-on-5 and with a goalie pulled); Fantrax's own count can differ by a little"}
     if not lineups:
-        log(f"  ! Scoreboard: no Fantrax lineups for period {w['n']}")
+        log(f"  ! Scoreboard: no {'locked lineups from the league server' if (snap or {}).get('source') == 'league-server' else 'Fantrax lineups'} for period {w['n']}")
         return base
     sk, gk = {}, {}
     if last_done >= start:

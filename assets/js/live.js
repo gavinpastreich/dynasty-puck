@@ -7,6 +7,7 @@
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
   var FX = DP.league && DP.league.fantrax;
+  if (FX && FX.source === 'league-server') FX = null;   // the league lives on the app's league server: nothing to sync from Fantrax
   var BASE = 'https://www.fantrax.com/fxea/general/';
   var SLOT = { ACTIVE: 'A', RESERVE: 'R', MINORS: 'M', INJURED_RESERVE: 'IR' };
   DP.SLOT_NAME = { A: 'Active', R: 'Bench', M: 'Minors', IR: 'IR' };

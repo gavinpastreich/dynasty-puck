@@ -291,6 +291,16 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   // backups: the commissioner downloads a copy of the league and starts the league over from it
   await go(cm, '#/app-net');
   ok(await until(cm, () => /Last backup on the server/.test((document.querySelector('#net-bk') || {}).textContent || '')), 'the commissioner sees the server\'s last backup');
+  // the nightly data build's feed key: made on this page, shown once, and it reads the feed
+  ok(await until(cm, () => /Make a feed key/.test((document.querySelector('#net-feed') || {}).textContent || '')), 'the commissioner sees the nightly data build card (no feed key yet)');
+  await cm.click('#net-fnew');
+  ok(await until(cm, () => !!document.querySelector('#net-feed .callout code')), 'making a feed key shows it once, with where it goes');
+  const fkey = await cm.evaluate(() => document.querySelector('#net-feed .callout code').textContent);
+  const fread = await cm.evaluate(async (k) => { const r = await fetch('/api/feed', { headers: { Authorization: 'Bearer ' + k } }); const j = await r.json(); return [r.status, j.source, Object.keys(j.rosters || {}).length]; }, fkey);
+  ok(fread[0] === 200 && fread[1] === 'league-server' && fread[2] > 300, 'the key reads the feed (' + fread.join(', ') + ')');
+  ok(await sp.evaluate(() => !document.querySelector('#net-feed')), 'a manager has no feed card');
+  await go(cm, '#/app-net');
+  ok(await until(cm, () => /made .*not read yet|last read/.test((document.querySelector('#net-feed') || {}).textContent || '') && !document.querySelector('#net-feed .callout code')), 'back on the page the key is on but not shown again');
   const [dlf] = await Promise.all([cm.waitForEvent('download', { timeout: 15000 }), cm.click('#net-dl')]);
   const saved = path.join(DIR, 'saved-copy.json'); await dlf.saveAs(saved);
   const copy = JSON.parse(fs.readFileSync(saved, 'utf8'));

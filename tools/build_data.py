@@ -316,6 +316,7 @@ def apply_fantrax(players, snap):
         return
     zero_s, zero_g = [0.0] * 11, [0.0] * 5
     ch, seen = Counter(), set()
+    src = "league server" if snap.get("source") == "league-server" else "Fantrax"
     waivers = {f"*{i}*" for i in snap.get("waivers", [])}
     for fid, r in snap["rosters"].items():
         key = f"*{fid}*"
@@ -323,7 +324,7 @@ def apply_fantrax(players, snap):
         if p is None:
             meta = snap["names"].get(fid)
             if not meta:
-                log(f"  ! Fantrax roster id {fid} ({r['gm']}) has no name; skipped")
+                log(f"  ! {src} roster id {fid} ({r['gm']}) has no name; skipped")
                 continue
             n = meta["n"] or fid
             if "," in n:
@@ -336,27 +337,29 @@ def apply_fantrax(players, snap):
                  "fxnew": 1}
             players[key] = p
             ch["new"] += 1
-            log(f"  + on a Fantrax roster but not in the CSV exports: {n} ({r['gm']}, {r['ct']} ${r['sal'] / 1e6:.2f}M)")
+            log(f"  + on a {src} roster but not in the CSV exports: {n} ({r['gm']}, {r['ct']} ${r['sal'] / 1e6:.2f}M)")
         seen.add(key)
         if p["gm"] != r["gm"]:
             ch["owner"] += 1
-            log(f"  > {p['n']}: {p['gm'] or 'FA'} -> {r['gm']} (Fantrax)")
+            log(f"  > {p['n']}: {p['gm'] or 'FA'} -> {r['gm']} ({src})")
         elif p["ct"] != r["ct"] or p["sal"] != r["sal"]:
             ch["contract"] += 1
-            log(f"  > {p['n']} ({r['gm']}): {p['ct']} ${p['sal'] / 1e6:.2f}M -> {r['ct']} ${r['sal'] / 1e6:.2f}M (Fantrax)")
+            log(f"  > {p['n']} ({r['gm']}): {p['ct']} ${p['sal'] / 1e6:.2f}M -> {r['ct']} ${r['sal'] / 1e6:.2f}M ({src})")
         p.update(gm=r["gm"], ct=r["ct"], sal=r["sal"], wv=0, fs=r["slot"])
+        if isinstance(r.get("cy"), list):  # the league server: the app holds every contract's years (no contract sheet)
+            p["lc"] = {"y": r["cy"], "term": r.get("term"), "signed": r.get("signed")}
     for key, p in players.items():
         if key not in seen:
             if p["gm"]:
                 ch["dropped"] += 1
-                log(f"  < {p['n']}: dropped by {p['gm']} since the CSV export (Fantrax)")
+                log(f"  < {p['n']}: dropped by {p['gm']} since the CSV export ({src})")
                 p["gm"] = None
             p["wv"] = 1 if key in waivers else 0
     for fid, e in snap.get("elig", {}).items():
         p = players.get(f"*{fid}*")
         if p and p["pos"] != "G":
             p["fd"] = 1 if set(e.split(",")) >= {"F", "D"} else 0
-    log(f"Fantrax sync ({snap['fetched']}): {len(snap['rosters'])} rostered; changes vs CSV: {dict(ch) or 'none'}")
+    log(f"{src[0].upper() + src[1:]} sync ({snap['fetched']}): {len(snap['rosters'])} rostered; changes vs CSV: {dict(ch) or 'none'}")
 
 
 def load_contracts():
@@ -1678,12 +1681,13 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     if not snap:
         return
     fx = {(p["year"], p["round"], p["orig"]): p["owner"] for p in snap["picks"]}
+    src = "the league server" if snap.get("source") == "league-server" else "Fantrax"
     mism = 0
     for pk in league["picks"]:
         k = (pk["year"], pk["round"], pk["orig"])
         if k in fx and fx[k] != pk["owner"]:
             mism += 1
-            log(f"  ! pick {k[0]} R{k[1]} ({k[2]}): trade replay says {pk['owner']}, Fantrax says {fx[k]} (using Fantrax)")
+            log(f"  ! pick {k[0]} R{k[1]} ({k[2]}): trade replay says {pk['owner']}, {src} says {fx[k]} (using {src})")
             pk["owner"] = fx[k]
     have = {(p["year"], p["round"], p["orig"]) for p in league["picks"]}
     added = [k for k in sorted(fx) if k not in have]  # a new draft year appears in Fantrax after each draft
@@ -1692,8 +1696,9 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     if added:
         league["pickYears"] = sorted(set(league["pickYears"]) | {k[0] for k in added})
         log(f"  + {len(added)} picks from Fantrax in years not tracked by the trade replay")
-    log(f"Picks: Fantrax lists {len(fx)} future picks; {mism} differ from the trade-history replay")
-    league["note"] = (f"Future pick ownership comes from Fantrax (synced {snap['fetched'][:10]}) and matches the replayed "
+    log(f"Picks: {src} lists {len(fx)} future picks; {mism} differ from the trade-history replay")
+    league["note"] = (f"Future pick ownership comes from {src} "
+                      f"(synced {snap['fetched'][:10]}) and matches the replayed "
                       f"trade history in {len(fx) - mism} of {len(fx)} picks. 2026 picks come from the trade replay.")
     league["standings"] = snap["standings"]
     names = {p["id"]: p["n"] for p in players.values()}
@@ -1714,7 +1719,8 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     league["fantrax"] = {"id": snap["league"]["id"], "url": snap["league"]["url"], "fetched": snap["fetched"],
                          "period": snap.get("period"), "teamIds": {tid: t["code"] for tid, t in snap["teams"].items()},
                          "divisions": {t["code"]: t["div"] for t in snap["teams"].values() if t.get("code")},
-                         "roster": snap["league"].get("roster"), "playoffs": snap["league"].get("playoffs")}
+                         "roster": snap["league"].get("roster"), "playoffs": snap["league"].get("playoffs"),
+                         "source": snap.get("source") or "fantrax"}
     attach_locks(weeks, snap)
 
 
@@ -1959,11 +1965,19 @@ def main():
     alias = {"matthew savoie": "matt savoie", "matt savoie": "matthew savoie"}
     no_term = []
     for p in players.values():
+        lc = p.pop("lc", None)
         key = norm_name(p["n"])
         rows = by_name.get(key) or by_name.get(alias.get(key, ""), [])
         if len(rows) > 1:  # e.g. the two Elias Petterssons: pick by position / GM
             rows = [r for r in rows if (r["gm"] == p["gm"]) or (r["pos"] == p["pos"])] or rows
         r = rows[0] if rows else None
+        if lc and p["gm"]:  # the league server's own contract (the app is the contract sheet)
+            yrs = (list(lc["y"]) + [None] * 7)[:7]
+            num_yrs = sum(1 for v in yrs if isinstance(v, (int, float)))
+            p["c"] = {"y": yrs, "signed": lc.get("signed"), "term": lc.get("term") or num_yrs or 1, "src": "league"}
+            if r and r["act27"] and r["gm"] == p["gm"]:  # the commissioner's 2027 offseason action list stays
+                p["act27"] = 1
+            continue
         # same deal = same team, or the player was traded with his contract (same type and current salary)
         same_deal = r and (r["gm"] == p["gm"] or not p["gm"] or (
             r["ct"] == p["ct"] and isinstance(r["yrs"][0], (int, float)) and abs(r["yrs"][0] - p["sal"] / 1e6) < 0.001))

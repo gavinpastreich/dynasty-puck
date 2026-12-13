@@ -397,6 +397,35 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     const ex = await req('GET', 'export', null, tok.ROO);
     ok(ex.s === 200 && ex.b.kind === 'dynasty-puck-league' && ex.b.v > 1 && Array.isArray(ex.b.doc.trades) && ex.b.doc.claims.every((c) => !c.hid) && !((ex.b.doc.au.mxT || {})[me2]), 'the commissioner downloads the league (claims and offers in, ' + me2 + '\'s max bids out)');
     ok((await req('GET', 'export', null, tok.SPG)).s === 403, 'a manager can\'t download the whole league');
+    // the nightly data build's feed (tools/app-server/feed.js): the feed key or the commissioner only, the rosters as
+    // the league has them now, nothing private
+    ok((await req('GET', 'feed')).s === 401, 'the feed needs a key');
+    ok((await req('GET', 'feed', null, tok.SPG)).s === 401, 'a manager\'s device doesn\'t read the feed');
+    ok((await req('POST', 'feedkey', {}, tok.SPG)).s === 403, 'a manager can\'t make the feed key');
+    const fk = await req('POST', 'feedkey', {}, tok.ROO);
+    ok(fk.s === 200 && typeof fk.b.key === 'string' && fk.b.key.length >= 24, 'the commissioner makes a feed key');
+    { const ac2 = fs.readFileSync(path.join(S.dir, 'access.json'), 'utf8'); ok(!ac2.includes(fk.b.key) && /^[0-9a-f]{64}$/.test((JSON.parse(ac2).feed || {}).hash || ''), 'the server keeps only the feed key\'s hash'); }
+    const fd = await req('GET', 'feed', null, fk.b.key);
+    await ROO.pull();
+    const SL = { F: 'A', D: 'A', G: 'A', BN: 'R', MIN: 'M', IR: 'IR' };
+    let fmis = 0, fmoved = 0, frost = 0;
+    ROO.DP.E.P.forEach((p) => {
+      const o = ROO.FX.owner(p), r = fd.b && fd.b.rosters[p.id.replace(/\*/g, '')];
+      if (o) frost++;
+      if (o !== (p.gm || null)) fmoved++;
+      if (!!o !== !!r || (r && (r.gm !== o || r.slot !== SL[ROO.FX.slot(p)] || r.sal !== Math.round(ROO.FX.sal(p, 0) * 1e6) || r.ct !== ROO.FX.k(p).ct))) fmis++;
+    });
+    ok(fd.s === 200 && fd.b.source === 'league-server' && fd.b.v > 1 && frost > 300 && fmis === 0, 'the feed has every rostered player as the league has him now: owner, slot, salary, contract (' + frost + ' rostered, ' + fmoved + ' moved in this league, ' + fmis + ' differ)');
+    ok(fd.b && Object.keys(fd.b.caps).length === teams.length && fd.b.standings.length === teams.length && fd.b.picks.length > 0 && fd.b.periods.length > 20, 'with team caps, standings, picks and lock times');
+    const fs1 = JSON.stringify(fd.b || {});
+    ok(!/"(mxT|mxAtT|q|trades|claims|board|bids|msg|au|dr)"\s*:/.test(fs1), 'nothing private in the feed (no max bids, queues, offers, claims or messages)');
+    ok((await req('GET', 'feed', null, fk.b.key + 'x')).s === 401, 'a wrong feed key is refused');
+    ok((await req('GET', 'feed', null, tok.ROO)).s === 200, 'the commissioner can read the feed too');
+    const fk2 = await req('POST', 'feedkey', {}, tok.ROO);
+    ok((await req('GET', 'feed', null, fk.b.key)).s === 401 && (await req('GET', 'feed', null, fk2.b.key)).s === 200, 'a new feed key replaces the old one');
+    const fst = await req('GET', 'feedkey', null, tok.ROO);
+    ok(fst.s === 200 && fst.b.on === true && !fst.b.key && fst.b.used, 'the League server page shows the key is on and was read, never the key itself');
+    ok((await req('POST', 'feedkey', { off: true }, tok.ROO)).b.on === false && (await req('GET', 'feed', null, fk2.b.key)).s === 401, 'a removed key stops working');
     const lg = (await req('GET', 'log?n=20', null, tok[otherT])).b;
     ok(lg.length && !lg.some((c) => c.team === me2 && /^a private move/.test(c.label)) && !lg.some((c) => c.paths.some((x) => x.indexOf('au.mxT') >= 0 || x.indexOf('au.mxAtT') >= 0)), 'the log doesn\'t show ' + otherT + ' that ' + me2 + ' set a max bid');
     // the live stream: open it as the other team, then change the max bid again

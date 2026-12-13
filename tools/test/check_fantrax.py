@@ -109,5 +109,83 @@ ok(FX.week_scores({"2": wk["2"]}) == {}, "week_scores: a week without the one be
 ok(FX.week_scores({"1": wk["1"], "2": {"at": "x", "st": {"A": [9, 19, 2], "B": [19, 9, 2]}}}) == {1: {"A": [10, 4, 1], "B": [4, 10, 1]}},
    "week_scores: a week with a negative change (a correction to an earlier week) is skipped")
 
+
+# ---- the app's league server as the source (tools/app-server/feed.js -> fetch_league_server, server_lineups)
+import json  # noqa: E402
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, HTTPServer  # noqa: E402
+
+
+def feed(n=120):
+    ros = {f"p{i:03d}": {"gm": "AB"[i % 2], "ct": "BID", "sal": 1_000_000 + i, "slot": "A", "pos": "F",
+                         "cy": [1.0, 1.0, "UFA", None, None, None, None], "term": 2, "signed": 2026} for i in range(n)}
+    return {"source": "league-server", "fetched": "2026-12-13T06:00:00+00:00", "v": 7, "period": 12, "current": None,
+            "league": {"id": "", "url": "", "name": "t"}, "teams": {"A": {"code": "A", "name": "A", "div": "E"}, "B": {"code": "B", "name": "B", "div": "W"}},
+            "periods": [{"n": 1, "start": "2026-09-29T21:00:00+00:00", "end": "2026-10-04"}], "rosters": ros,
+            "names": {k: {"n": k, "t": "TOR", "pos": "F"} for k in ros}, "caps": {"A": 104_000_000, "B": 104_000_000}, "picks": [],
+            "standings": [], "lineups": {"11": {"A": [["p000", "F"], ["p002", "D"]], "B": [["p001", "G"]]}}}
+
+
+ok(FX.check_feed(feed()) is not None, "check_feed: a whole league passes")
+for bad, why in ((dict(feed(), source="fantrax"), "not the league server's"), (feed(50), "a half-empty league"),
+                 ({k: v for k, v in feed().items() if k != "rosters"}, "no rosters")):
+    try:
+        FX.check_feed(bad)
+        ok(False, f"check_feed refuses {why}")
+    except ValueError:
+        ok(True, f"check_feed refuses {why}")
+f2 = feed()
+f2["rosters"]["p005"] = dict(f2["rosters"]["p005"], gm="ZZZ")
+f3 = feed()
+f3["rosters"]["p006"] = dict(f3["rosters"]["p006"], cy=[1.0])
+for bad, why in ((f2, "a player on a team that isn't in the league"), (f3, "contract years that aren't 7 seasons")):
+    try:
+        FX.check_feed(bad)
+        ok(False, f"check_feed refuses {why}")
+    except ValueError:
+        ok(True, f"check_feed refuses {why}")
+
+KEY = "k" * 32
+seen = []
+
+
+class Feed(BaseHTTPRequestHandler):
+    def do_GET(self):
+        seen.append((self.path, self.headers.get("Authorization")))
+        good = self.path == "/api/feed" and self.headers.get("Authorization") == f"Bearer {KEY}"
+        body = json.dumps(feed() if good else {"error": "the feed takes the league's feed key"}).encode()
+        self.send_response(200 if good else 401)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+srv = HTTPServer(("127.0.0.1", 0), Feed)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+url = f"http://127.0.0.1:{srv.server_port}"
+got = FX.fetch_league_server(url, KEY)
+ok(len(got["rosters"]) == 120 and seen[-1] == ("/api/feed", f"Bearer {KEY}"), "fetch_league_server reads /api/feed with the key")
+try:
+    FX.fetch_league_server(url, "wrong")
+    ok(False, "fetch_league_server: a wrong key fails")
+except Exception as e:
+    ok("401" in str(e), f"fetch_league_server: a wrong key fails ({e})")
+for u, k, why in (("http://league.example.com", KEY, "plain http to another machine (the key would travel in the clear)"),
+                  (url, "", "no key")):
+    try:
+        FX.fetch_league_server(u, k)
+        ok(False, f"fetch_league_server refuses {why}")
+    except ValueError:
+        ok(True, f"fetch_league_server refuses {why}")
+srv.shutdown()
+ok(FX.server_lineups(11, feed()) == {"A": [("p000", "F"), ("p002", "D")], "B": [("p001", "G")]}, "server_lineups: a week's locked starters from the snapshot")
+ok(FX.server_lineups(3, feed()) is None, "server_lineups: a week the app didn't lock has none")
+import scoreboard as SB  # noqa: E402
+ok(SB.period_lineups(11, {}, feed()) == {"A": [("p000", "F"), ("p002", "D")], "B": [("p001", "G")]},
+   "the scoreboard takes a league server snapshot's lineups (not Fantrax's)")
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)
