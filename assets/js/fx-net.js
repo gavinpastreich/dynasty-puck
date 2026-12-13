@@ -122,7 +122,7 @@
       if (o.p[0] === 'board' && o.o === 'push' && o.v[0] && o.v[0].t) return 'Board: ' + String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 140);
     }
     var tops = {}; ops.forEach(function (o) { tops[o.p[0]] = 1; });
-    var W = { slot: 'lineup', own: 'roster', trades: 'trade', claims: 'waiver claim', au: 'auction', dr: 'draft', off: 'offseason decision', set: 'settings', k: 'contract', block: 'trading block', bnote: 'trading block note', capX: 'traded cap', board: 'message board' };
+    var W = { slot: 'lineup', own: 'roster', trades: 'trade', claims: 'waiver claim', au: 'auction', dr: 'draft', dq: 'draft queue', off: 'offseason decision', set: 'settings', k: 'contract', block: 'trading block', bnote: 'trading block note', capX: 'traded cap', board: 'message board' };
     return Object.keys(tops).map(function (k) { return W[k] || k; }).join(', ');
   }
   var flushT = null;
@@ -147,20 +147,29 @@
       if (!FX._quiet) warnOffline();
       if (!N.synced) return;
     }
-    if (!FX._quiet) N.loud = true; clearTimeout(flushT); flushT = setTimeout(flush, 0);
+    if (!FX._quiet) N.loud = true; N.due = true; clearTimeout(flushT); flushT = setTimeout(flush, 0);
+  };
+  // a move's message ("Viktor Arvidsson added") waits for the league server's answer: a move another team beat by a
+  // moment showed "added", then "your last move wasn't saved" (tenth usability test). Refused: the message is dropped
+  // and the refusal says why; saved, or the connection dropped (the move is kept and sent later), it shows. FX.toast
+  // holds it while N.due; after 4 s it shows anyway.
+  N.release = function (show) {
+    clearTimeout(N.heldT); N.due = false;
+    var h = N.held; N.held = null;
+    if (show && h && FX.toast) FX.toast.apply(null, h);
   };
   var backoff = 1500;
   function flush() {
     if (!N.on || !N.synced) return;
     if (N.inflight || N.syncing) { N.queued = true; return; }
     var ops = SY.diff(N.synced, strip(FX.st()));
-    if (!ops.length) return;
+    if (!ops.length) { N.release(true); return; }
     N.inflight = true; N.status = 'saving'; paintStatus();
     var sent = ops, base0 = N.v, loud = N.loud; N.loud = false;
     req('POST', '/api/commit', { base: base0, ops: sent, label: label(sent), cid: N.cid }).then(function (r) {
       N.inflight = false;
       if (r.s === 200) {
-        backoff = 1500; N.changes++;
+        backoff = 1500; N.changes++; N.release(true);
         var after = SY.apply(SY.clone(N.synced), sent);
         if (r.b.rebased) {   // someone else's change landed first: take the server's league, keep what I did since
           var extra = SY.diff(after, strip(FX.st()));
@@ -173,18 +182,18 @@
         paintStatus(); return;
       }
       if (r.s === 409 || r.s === 403) {
-        var b = r.b || {};
-        var msg = r.s === 403 ? (b.error || 'Not allowed') : b.by ? (b.by === 'clock' ? 'The league clock (a lot closing, a pick at the buzzer, a waiver run)' : U.teamName(b.by)) + ' just changed that' + (b.label ? ' (' + b.label + ')' : '') + ', so your last move wasn\'t saved. Here is the league as it stands now: try again if it still makes sense.' : /own earlier change/.test(b.error || '') ? 'Your team changed this a moment ago from another device or tab, so this move wasn\'t saved. Here is the league as it stands now: try again if it still makes sense.': 'The league changed while you were away: here it is as it stands now.';
+        var b = r.b || {}; N.release(false);
+        var msg = r.s === 403 ? (b.error || 'Not allowed') : b.by ? (b.by === 'clock' ? 'The league clock (a lot closing, a pick at the buzzer, a waiver run)' : U.teamName(b.by)) + ' just changed that, so your last move wasn\'t saved' + (b.label ? '. Their change: ' + b.label : '') + '. Here is the league as it stands now: try again if it still makes sense.' : /own earlier change/.test(b.error || '') ? 'Your team changed this a moment ago from another device or tab, so this move wasn\'t saved. Here is the league as it stands now: try again if it still makes sense.': 'The league changed while you were away: here it is as it stands now.';
         N.queued = false; U.store.del(UNSENT());   // refused or overtaken: not sent again later
         if (loud || r.s === 403) { if (FX.toast) FX.toast(msg, null, null, 7000); else U.toast(msg); }
         resync(); return;
       }
-      if (r.s === 401) { N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again. The move you just made wasn\'t saved.'; U.store.del(UNSENT()); if (es) es.close(); adopt(SY.clone(N.synced), N.v); redraw(); paintStatus(); if (FX.toast) FX.toast('🔒 Not saved: ' + N.err, null, null, 8000); return; }
+      if (r.s === 401) { N.release(false); N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again. The move you just made wasn\'t saved.'; U.store.del(UNSENT()); if (es) es.close(); adopt(SY.clone(N.synced), N.v); redraw(); paintStatus(); if (FX.toast) FX.toast('🔒 Not saved: ' + N.err, null, null, 8000); return; }
       // the connection dropped as the move went out (the first move offline was toasted "Saved" with nothing else:
       // eighth usability test): say so now
-      N.status = 'offline'; keepUnsent(); paintStatus(); if (loud) warnOffline(); setTimeout(flush, backoff); backoff = Math.min(20000, backoff * 2);
+      N.release(true); N.status = 'offline'; keepUnsent(); paintStatus(); if (loud) warnOffline(); setTimeout(flush, backoff); backoff = Math.min(20000, backoff * 2);
     }, function () {
-      N.inflight = false; N.status = 'offline'; keepUnsent(); paintStatus(); if (loud) warnOffline();
+      N.release(true); N.inflight = false; N.status = 'offline'; keepUnsent(); paintStatus(); if (loud) warnOffline();
       setTimeout(flush, backoff); backoff = Math.min(20000, backoff * 2);
     });
   }

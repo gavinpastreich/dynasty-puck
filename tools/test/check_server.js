@@ -109,9 +109,15 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   ok(log.filter((c) => c.team === 'clock').length === 1, 'one change for it, not one every run (' + log.filter((c) => c.team === 'clock').length + ')');
 
   // ---- the prospect draft: a 2-second pick clock, nobody picks: the server picks at the buzzer
+  // queues lined up before the room opens (s.dq): the first team on the clock gets the least valued prospect, which
+  // the room would never take on its own
+  const want0 = ROO.FX._room.avail().slice(-1)[0], allQ = {}; ROO.DP.E.teams.forEach((t) => { allQ[t] = [want0.key]; });
+  r = await ROO.raw([{ o: 'set', p: ['dq'], v: { qT: allQ } }], ROO.v());
+  ok(r.s === 200 && !(await ROO.pull()).doc.dr, 'queues lined up before the draft opens (' + want0.name + ')');
   r = await ROO.act((FX) => { FX._room.startDraft(); const d = FX.st().dr; d.pc = 2; d.ends = Date.now() + 2000; d.otcAt = Date.now(); d.q = []; }, 'draft');
   ok(r.s === 200, 'the commissioner opens the draft (2 s a pick)');
   ok(await until(async () => ((await ROO.pull()).doc.dr.picks || []).length >= 2, 9000), 'picks made at the buzzer by the server (' + ((await ROO.pull()).doc.dr.picks || []).length + ')');
+  { const p0 = (await ROO.pull()).doc.dr.picks[0]; ok(p0 && p0.key === want0.key, 'the first pick at the buzzer came from the queue lined up before the room opened (' + (p0 && p0.name) + ')'); }
   // a manager's queue decides his pick when time runs out
   let dd = (await ROO.pull()).doc.dr, otc = dd.order[dd.i].owner, M = manager(otc, tok[otc] || tok.ROO);
   const want = ROO.FX._room.avail().slice(-1)[0];   // the least valued prospect still there: the room would never take him on its own
@@ -223,6 +229,7 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     await allowed(M3, (FX) => FX.claim(T3, fa6, null), T3 + ' claims ' + fa6.n + ' (after SPG\'s claim in the list)');
     const sp = (await SPG.pull()).doc.claims, mi = sp.findIndex((c) => c.team === 'SPG' && c.add === fa5.id);
     ok(mi > 0 && mi < sp.length - 1 && sp[0].hid && sp[sp.length - 1].hid, 'SPG\'s claim sits between stand-ins (' + sp.map((c) => (c.hid ? 'H' : c.team)).join(' ') + ')');
+    ok(sp.filter((c) => c.hid).every((c) => c.d === '' && !c.add && !c.team), 'another team\'s claim reaches SPG with nothing in it, not even when it was put in');
     const d1 = own('SPG').filter((x) => !x.G && SPG.FX.slot(x) === 'BN')[0] || spgF[spgF.length - 1], d2 = spgF[spgF.length - 2];
     await allowed(SPG, (FX) => { const st = FX.st(), m = st.claims.find((c) => c.team === 'SPG' && c.add === fa5.id); st.claims = st.claims.filter((c) => c !== m); st.claims.push(Object.assign({}, m, { drop: d1.id })); }, 'SPG changes the drop on its claim the old way (out of the middle, in at the end)');
     let rc = (await ROO.pull()).doc.claims;
@@ -385,6 +392,14 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   await refused(MN, (FX) => { FX.st().dr.ends = Date.now() - 1000; }, notOtc + ' runs out the clock on the team picking');
   await refused(MN, (FX) => { const d = FX.st().dr; d.qT = d.qT || {}; d.qT[dr1.order[dr1.i].owner] = []; }, notOtc + ' empties another team\'s queue');
   await allowed(MN, (FX) => { const d = FX.st().dr; d.autoT = d.autoT || {}; d.autoT[notOtc] = 1; }, notOtc + ' turns on its own auto-draft');
+  {
+    const oT = notOtc === 'SPG' ? T3 : 'SPG', oM = notOtc === 'SPG' ? M3 : SPG, k1 = MN.FX._room.avail()[3].key;
+    await refused(MN, (FX) => { const s = FX.st(); s.dq = s.dq || {}; s.dq.qT = s.dq.qT || {}; s.dq.qT[oT] = [k1]; }, notOtc + ' lines up ' + oT + '\'s pre-draft queue');
+    await refused(MN, (FX) => { const s = FX.st(); s.dq = s.dq || {}; s.dq.qT = s.dq.qT || {}; s.dq.qT[notOtc] = 'everyone'; }, notOtc + ' sets its pre-draft queue to something that isn\'t a list');
+    await allowed(MN, (FX) => { const s = FX.st(); s.dq = s.dq || {}; s.dq.qT = s.dq.qT || {}; s.dq.qT[notOtc] = [k1]; }, notOtc + ' lines up its own pre-draft queue');
+    const seen = ((await oM.pull()).doc.dq || {}).qT || {}, mine = ((await MN.pull()).doc.dq || {}).qT || {};
+    ok(!seen[notOtc] && !seen.ROO && JSON.stringify(mine[notOtc]) === JSON.stringify([k1]), 'pre-draft queues are private: ' + oT + ' sees only its own (' + Object.keys(seen).join(',') + ')');
+  }
   { const oM = notOtc === 'SPG' ? M3 : SPG, oT = notOtc === 'SPG' ? T3 : 'SPG'; ok(!(((await oM.pull()).doc.dr.autoT || {})[notOtc]) && !!(((await MN.pull()).doc.dr.autoT || {})[notOtc]), 'auto-draft is private: ' + oT + ' doesn\'t see ' + notOtc + '\'s'); }
   await ROO.act((FX) => { FX.st().dr.run = 0; }, 'pause');
   // the auction: bid as yourself, your own max bids; the clock closes lots
@@ -473,6 +488,7 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     ok(lo && lo.id === lot.id && lo.by === me2 && Math.abs(lo.mx - 7.7) < 1e-6 && Math.abs(lo.price - 7.7) < 1e-6, otherT + ' has a note: ' + me2 + ' won him at 7.7, its max was 7.7');
     ok(!((dW.lostT || {})[otherT]), me2 + ' doesn\'t get ' + otherT + '\'s note');
     ok(otherM.FX.notes(otherT).some((n) => /^au-lost:/.test(n.k) && /won/.test(n.t)), otherT + '\'s 🔔 says who won him');
+    ok(otherM.FX.notes(otherT).filter((n) => /^au-lost:/.test(n.k)).every((n) => n.fyi), 'a lost player is news, not something to do: under Recent, not Needs you');
     ok(!dO.mxAtT || !Object.values(dO.mxAtT).some((m) => m && m[lot.id]), 'the sold lot\'s max-bid times are cleared');
   }
   await ROO.act((FX) => { FX.st().au.run = 0; }, 'pause');

@@ -19,7 +19,7 @@
  * commissioner's. The commissioner and the league clock are not checked here. */
 'use strict';
 const PERSONAL = { n: 1, watch: 1, seen: 1, msgN: 1 };
-const MANAGER_KEYS = { slot: 1, own: 1, k: 1, dead: 1, wv: 1, log: 1, board: 1, claims: 1, trades: 1, block: 1, bnote: 1, au: 1, dr: 1, off: 1, pk: 1, capX: 1 };
+const MANAGER_KEYS = { slot: 1, own: 1, k: 1, dead: 1, wv: 1, log: 1, board: 1, claims: 1, trades: 1, block: 1, bnote: 1, au: 1, dr: 1, dq: 1, off: 1, pk: 1, capX: 1 };
 const WORDS = { set: 'league settings', wprio: 'the waiver priority', season: 'the season playout', nudged: 'lineup reminders', nextSched: 'next season\'s schedule', roll: 'the opening rosters for next season', hist: 'the league\'s history' };
 
 function make(app) {
@@ -346,6 +346,17 @@ function make(app) {
       }
       if ((a0.lots || []).some((l) => !(a1.lots || []).some((x) => x.id === l.id))) return 'only the league clock closes a lot';
       if (noms > 1 || (noms && a1.nom !== (a0.nom + 1) % a0.order.length) || (!noms && a1.nom !== a0.nom)) return 'nominations go in turn';
+    }
+
+    // ---------------------------------------------------------------- queues lined up before the draft room opens
+    if (!same(B.dq, A.dq)) {
+      if (keysOf(B.dq, A.dq).some((x) => x !== 'qT' && !same((B.dq || {})[x], (A.dq || {})[x]))) return 'you can only set your own team\'s queue';
+      for (const t of keysOf((B.dq || {}).qT, (A.dq || {}).qT)) {
+        const q1 = ((A.dq || {}).qT || {})[t];
+        if (same(((B.dq || {}).qT || {})[t], q1)) continue;
+        if (t !== T) return 'you can only set your own team\'s queue';
+        if (q1 !== undefined && (!Array.isArray(q1) || q1.length > 300 || q1.some((k) => typeof k !== 'string' || k.length > 120))) return 'a draft queue is a list of prospects';
+      }
     }
 
     // ---------------------------------------------------------------- the draft room

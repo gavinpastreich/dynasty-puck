@@ -120,7 +120,7 @@
   FX.resync = function () {
     if (FX.shared()) { U.toast('This is the shared league: the commissioner re-syncs it with the real league from the League server page (Start the league over, from the real league)'); return false; }
     var old = FX.st(), s = seed();
-    ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'msgN', 'lus', 'nextSched', 'roll', 'hist'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
+    ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'dq', 'msgN', 'lus', 'nextSched', 'roll', 'hist'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
     s.board.push({ d: now(), who: '', sys: 1, t: 'Rosters re-synced with the real league (data of ' + U.builtText() + '). Sandbox moves, trades and claims were cleared.' });
     S = s; FX._aiWv = 0; FX.save();
   };
@@ -434,10 +434,16 @@
   // a short message at the top of the screen (above the app's bottom bar and the auction's buttons), with an optional
   // action ("Undo", "View")
   FX.toast = function (msg, act, fn, ms) {
+    var N = FX.net;
+    if (N && N.on && N.due && N.release) {   // a shared league's move: its message waits for the server (fx-net.js)
+      N.held = [msg, act, fn, ms]; clearTimeout(N.heldT);
+      N.heldT = setTimeout(function () { if (N.held) N.release(true); }, 4000);
+      return;
+    }
     var t = U.qs('#fxtoast');
     if (!t) { t = document.createElement('div'); t.id = 'fxtoast'; t.className = 'fxtoast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
     var undo = act && /^undo$/i.test(act);
-    t.innerHTML = '<span>' + esc(msg) + '</span>' + (act ? '<button type="button" class="btn sm"' + (undo ? ' aria-keyshortcuts="Control+Z Meta+Z" title="Undo (Ctrl+Z)"' : '') + '>' + esc(act) + (undo ? '<span class="faint fx-wide small"> Ctrl+Z</span>' : '') + '</button>' : '');
+    t.innerHTML = '<span>' + esc(msg) + '</span>' + (act ? '<button type="button" class="btn sm"' + (undo ? ' aria-keyshortcuts="Control+Z Meta+Z" title="Undo (Ctrl+Z)"' : ' aria-keyshortcuts="Alt+O" title="' + esc(act) + ' (Alt+O)"') + '>' + esc(act) + (undo ? '<span class="faint fx-wide small"> Ctrl+Z</span>' : '<span class="faint fx-wide small"> Alt+O</span>') + '</button>' : '');
     t.style.display = 'flex';
     FX._toastAct = null;
     if (act) {
@@ -456,11 +462,22 @@
       t.addEventListener('mouseleave', go); t.addEventListener('focusout', function () { setTimeout(go, 0); });
     }
   };
+  // the message sits last on the page, so Tab took the whole page to reach its button: Alt+O (Option+O) jumps to it
+  // (tenth usability test); it then stays while focused, and Enter works it
   document.addEventListener('keydown', function (e) {
-    if (!FX._toastAct || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== 'z' && e.key !== 'Z')) return;
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.code !== 'KeyO') return;
+    var t = U.qs('#fxtoast'), b = t && t.style.display !== 'none' && U.qs('button', t); if (!b) return;
+    var a = document.activeElement; if (a && (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type) || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;   // Option+O types ø on a Mac
+    var mb = U.qs('#modal-bg'); if (mb && mb.classList.contains('open')) return;
+    e.preventDefault(); b.focus();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== 'z' && e.key !== 'Z')) return;
     var a = document.activeElement;
     if (a && (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type) || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
     var mb = U.qs('#modal-bg'); if (mb && mb.classList.contains('open')) return;
+    // nothing to undo: say so, and where Undo lives (it did nothing at all: tenth usability test)
+    if (!FX._toastAct) { if (document.body.classList.contains('fxapp')) FX.toast('Nothing to undo right now: Ctrl+Z (⌘Z on a Mac) works while a move\'s message with an Undo button is on screen'); return; }
     e.preventDefault(); FX._toastAct();
   });
   // inside the app one message box: the site-wide toast hands its messages to the app's (two boxes showed the same news)
@@ -806,6 +823,13 @@
     var E = DP.E, perWin = Math.max(0.25, (E.auction && E.auction.k) || 1);
     return Math.max(0, q.WAR || 0) + Math.max(0, q.DV || 0) + FX.deadOf(q).reduce(function (a, v) { return a + (v > 0 ? v : 0); }, 0) / perWin;
   };
+  // this season's WAR in a list, with the NHL games behind it when few: it is measured against a pickup who plays
+  // every game, so a prospect with 16 games projected reads -12.2 (it looked like a number for no games: tenth
+  // usability test)
+  FX.warTxt = function (q) {
+    var g = q.projGP || 0;
+    return U.fmt(q.WAR || 0, 1) + ' WAR' + (g < 41 ? ' in ' + (g >= 1 ? Math.round(g) : 'no') + ' NHL game' + (Math.round(g) === 1 ? '' : 's') + ' projected' : '');
+  };
   // dead cap in words: "$0.75M a season for 3 seasons", "$0.50M this season"
   FX.deadText = function (dead) {
     var yrs = (dead || []).filter(function (v) { return v > 0; }); if (!yrs.length) return '';
@@ -815,6 +839,13 @@
   FX.ago = function (iso) {
     var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
     return !(m >= 0) ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';
+  };
+  // a date with no time of day (the real league's moves): today, yesterday or days ago by the calendar in Eastern time,
+  // never a made-up time (a move made at 3 AM read "1 min ago" at noon UTC: tenth usability test)
+  FX.dayAgo = function (ymd) {
+    var today = new Date(Date.now() + ((FX.net && FX.net.skew) || 0)).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+    var n = Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(String(ymd).slice(0, 10) + 'T12:00:00Z')) / 864e5);
+    return !(n >= 0) ? '' : n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' d ago';
   };
   // a team's projected category totals for a week with its sandbox lineup
   FX.teamWeek = function (t, wi) {

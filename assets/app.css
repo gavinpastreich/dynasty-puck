@@ -1035,6 +1035,7 @@ table.fxdec select { max-width: 260px; }
 .fxlot-h { display: flex; align-items: center; gap: 8px; }
 .fxlot-b { display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; margin-top: 6px; }
 .fxlot-act { display: grid; gap: 5px; justify-items: end; }
+.fxmaxnote { margin: 0; max-width: 30ch; text-align: right; }
 .fxbtns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .fxbtns input { width: 70px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card2); }
 .fxbid { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -1107,6 +1108,7 @@ table.fxcmp td { vertical-align: top; }
   .fxs-n { font-size: 1.8rem; }
   .fxlots { grid-template-columns: minmax(0, 1fr); }
   .fxlot-act { justify-items: start; }
+  .fxmaxnote { text-align: left; max-width: none; }
   .fxbtns { justify-content: flex-start; }
   .fxselbar { top: 48px; }
 }
@@ -1310,7 +1312,20 @@ table.fxk-grid tfoot .fxk-space th { color: var(--ink); }
   body.fxapp main .btn.sm { padding: 6px 10px; }
   body.fxapp .tabs > button { min-height: 40px; }
   table.fxros .fxc-l14, table.fxros .fxc-k, table.t .fxc-ph { display: none; }
+  /* the auction pool on a phone: player, model price and your max on screen without scrolling sideways (tenth usability test) */
+  #au-pool table { table-layout: fixed; }
+  #au-pool th { white-space: normal; }
+  #au-pool th.num { width: 70px; }
+  #au-pool th:last-child { width: 40px; }
+  #au-pool td.stick .av { display: none; }
+  #au-pool td.stick .fxpn { min-width: 0; }
+  #au-pool td:last-child { white-space: normal; }
+  #au-pool td.stick .pc { min-width: 0; }
+  #au-pool .fxpr-y { display: block; }
+  #au-pool .fxtg { width: 54px; }
   .fxtoast { top: 56px; bottom: auto; }
+  /* in the auction and draft rooms the top of the screen is the lots and the clock: messages go above the tab bar */
+  body:has(#au-lots, #dr-clock) .fxtoast { top: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
   /* with a dialog open the top of the screen holds its close button: the message goes to the bottom instead */
   body:has(.modal-bg.open, .picker-bg.open) .fxtoast { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   /* the header search grows to the full width while you type (it is a sliver next to the logo otherwise) */

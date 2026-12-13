@@ -573,8 +573,8 @@
     var head = need > 0 ? 'Your active roster would be ' + aftN + ' / ' + set.rosterMax + ' after this deal. Pick ' + need + ' player' + (need > 1 ? 's' : '') + ' to drop if it goes through' + (n === need ? ' ✅' : n > need ? ': <b class="warn">' + n + ' picked, ' + (n - need) + ' more than you need</b> (untick ' + (n - need > 1 ? 'some' : 'one') + ' to keep ' + (n - need > 1 ? 'them' : 'him') + ')' : ' (' + n + ' of ' + need + ' picked)') + '.'
       : 'Your roster fits without a drop now: untick to keep ' + (n > 1 ? 'them' : 'him') + '.';
     var li = function (x) { var on = chosen.indexOf(x.p.id) >= 0, k = FX.k(x.p), id = 'fxdr-' + esc(String(x.p.id));
-      return '<li><label class="fxtri' + (on ? ' on' : '') + '" style="flex:1" for="' + id + '"><input type="checkbox" id="' + id + '" data-drop="' + esc(x.p.id) + '"' + (on ? ' checked' : '') + '>' + ui.pos(x.p) + '<span class="fxtrn">' + esc(x.p.n) + ' <span class="faint small">' + esc(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(FX.sal(x.p), 1)) + ' · ' + U.fmt(x.p.WAR || 0, 1) + ' WAR · dynasty ' + U.fmt(x.p.DV || 0, 1) + dead(x) + '</span></span></label></li>'; };
-    return '<fieldset class="fxdrop"><legend class="small"><b>✂️ Make room</b></legend><p class="small fxdrop-st" role="status" tabindex="-1">' + head + '</p><p class="small faint">Nothing is dropped unless the deal goes through; then ' + (n > 1 || need > 1 ? 'they go' : 'he goes') + ' on waivers as usual. Cheapest to lose first (HQ model): little value this season, little in the years ahead, and no dead cap.</p><ul class="list-plain">' +
+      return '<li><label class="fxtri' + (on ? ' on' : '') + '" style="flex:1" for="' + id + '"><input type="checkbox" id="' + id + '" data-drop="' + esc(x.p.id) + '"' + (on ? ' checked' : '') + '>' + ui.pos(x.p) + '<span class="fxtrn">' + esc(x.p.n) + ' <span class="faint small">' + esc(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(FX.sal(x.p), 1)) + ' · ' + FX.warTxt(x.p) + ' · dynasty ' + U.fmt(x.p.DV || 0, 1) + dead(x) + '</span></span></label></li>'; };
+    return '<fieldset class="fxdrop"><legend class="small"><b>✂️ Make room</b></legend><p class="small fxdrop-st" role="status" tabindex="-1">' + head + '</p><p class="small faint">Nothing is dropped unless the deal goes through; then ' + (n > 1 || need > 1 ? 'they go' : 'he goes') + ' on waivers as usual. Cheapest to lose first (HQ model): little value this season, little in the years ahead, and no dead cap. WAR is this season against a pickup who plays every game, so a player with few NHL games ahead is below 0.</p><ul class="list-plain">' +
       show.map(li).join('') + '</ul>' + (more.length ? '<details><summary class="small">Show all ' + cands.length + ' players who could go</summary><ul class="list-plain">' + more.map(li).join('') + '</ul></details>' : '') + '</fieldset>';
   }
   function draftTrade0(me) {
@@ -760,7 +760,7 @@
       acts += '<span class="small">🗳️ Your vote' + (mv0 ? ': <b>' + (mv0 === 'veto' ? 'veto' : 'let it through') + '</b>' : '') + ' </span><button class="btn sm' + (mv0 === 'ok' ? ' primary' : '') + '" type="button" data-vote="ok" data-tid="' + tr.id + '" aria-pressed="' + (mv0 === 'ok') + '">✅ Let it through</button> <button class="btn sm' + (mv0 === 'veto' ? ' primary' : '') + '" type="button" data-vote="veto" data-tid="' + tr.id + '" aria-pressed="' + (mv0 === 'veto') + '">❌ Veto</button> <span class="small faint">' + tv.veto.length + ' of ' + tv.voters.length + ' to veto so far (a majority vetoes)</span>';
     }
     var set = FX.st().set, oh = +set.offerHours || 0, expT = tr.status === 'pending' && oh > 0 && set.autoRun !== false ? ' · <span class="nowrap">expires in ' + FX.until(new Date(Date.parse(tr.d) + oh * 3600e3)) + '</span>' : '';
-    return '<div class="card fxtrc"><div class="small muted">' + esc(FX.ago(tr.d)) + ' · <span class="badge ' + st[0] + '">' + st[1] + '</span>' + expT + (tr.counterOf && !tr.note && tr.status === 'pending' ? ' · ↩️ a counter to ' + (tr.to === me ? 'your offer' : esc(U.teamAbbr(tr.to)) + '\'s offer') : '') + (tr.note && tr.status === 'pending' ? ' · ' + esc(tr.note) : tr.reply && tr.status !== 'done' ? ' · ' + (tr.status === 'expired' ? esc(tr.reply) : '“' + esc(tr.reply) + '”') : '') + '</div>' +
+    return '<div class="card fxtrc" data-trc="' + esc(tr.id) + '" tabindex="-1"><div class="small muted">' + esc(FX.ago(tr.d)) + ' · <span class="badge ' + st[0] + '">' + st[1] + '</span>' + expT + (tr.counterOf && !tr.note && tr.status === 'pending' ? ' · ↩️ a counter to ' + (tr.to === me ? 'your offer' : esc(U.teamAbbr(tr.to)) + '\'s offer') : '') + (tr.note && tr.status === 'pending' ? ' · ' + esc(tr.note) : tr.reply && tr.status !== 'done' ? ' · ' + (tr.status === 'expired' ? esc(tr.reply) : '“' + esc(tr.reply) + '”') : '') + '</div>' +
       (tr.msg ? '<div class="small fxtrmsg">💬 ' + esc(U.teamAbbr(tr.from)) + ': “' + esc(tr.msg) + '”</div>' : '') +
       (tr.legs ? '<div class="grid g3">' + P.map(function (t) { return '<div><b>' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamName(t)) + ' gets</b><div class="small">' + (gets(tr, t).map(function (l) { return one(l.k) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span>'; }).join('<br>') || '<span class="faint">nothing</span>') + '</div></div>'; }).join('') + '</div>'
         : '<div class="grid g2"><div><b>' + U.teamBadge(tr.from, 'sm') + ' ' + esc(U.teamName(tr.from)) + ' gives</b><div class="small">' + list(tr.give) + '</div></div><div><b>' + U.teamBadge(tr.to, 'sm') + ' ' + esc(U.teamName(tr.to)) + ' gives</b><div class="small">' + list(tr.get) + '</div></div></div>') + dropLine(tr, me) + (tr.status === 'pending' || tr.status === 'review' ? FX.tradeLine(tr) : '') + (acts ? '<div class="controls" style="margin:8px 0 0">' + acts + '</div>' : '') + '</div>';
@@ -853,16 +853,19 @@
       if (tr.legs) {   // three teams: this team's yes; the deal is accepted when the last team says yes
         tr.acc = tr.acc || {}; tr.acc[me] = 1;
         var wait = FX.parties(tr).filter(function (t) { return FX.tradeAwaits(tr, t); });
-        if (wait.length) { FX.save(); FX.toast('You said yes. Waiting for ' + wait.map(U.teamName).join(' and '), null, null, 5000); FX.rerender(); return; }
+        if (wait.length) { FX.save(); FX.toast('You said yes. Waiting for ' + wait.map(U.teamName).join(' and '), null, null, 5000); FX.rerender(); cardFocus(tr); return; }
       }
       var r2 = FX.acceptTrade(tr);
       // a deal that can't go through leaves the offer as it was (my yes and my drops not kept)
       if (r2.err) { if (chosen.length) { if (prevD === undefined) delete tr.drop; else tr.drop = prevD; } if (tr.legs && !hadAcc) delete tr.acc[me]; }
       if (!r2.err && draft.with && FX.tradeIn(tr, draft.with)) draft = nd(draft.with);
       FX.toast(r2.err ? 'Can\'t accept: ' + r2.err : (r2.review ? 'Accepted: waiting on ' + (set.tradeReview === 'vote' ? 'the league vote' : 'commissioner review') : 'Trade completed') + (r2.expired ? ' · ' + r2.expired + ' other offer' + (r2.expired > 1 ? 's' : '') + ' closed' : ''), null, null, 5000);
-      FX.rerender();
+      FX.rerender(); cardFocus(tr);
     });
   }
+  // after an answer the deal's own card takes the focus: the Back out button it now shows (the only control left
+  // carrying its id) is a destructive one to land on (tenth usability test)
+  function cardFocus(tr) { var c = U.qs('[data-trc="' + tr.id + '"]'); if (c && !c.closest('[inert]')) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } } }
   function inbox(box, me) {
     var s = FX.st(), inc = s.trades.filter(function (x) { return FX.tradeAwaits(x, me); }), out = s.trades.filter(function (x) { return (x.status === 'pending' || x.status === 'review') && FX.tradeIn(x, me) && !FX.tradeAwaits(x, me); }), rev = [];
     var oh = +s.set.offerHours || 0;

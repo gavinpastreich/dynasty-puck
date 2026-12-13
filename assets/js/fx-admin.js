@@ -57,7 +57,9 @@
       // settings
       var f = function (id, label, input, note) { return '<div class="fxset"><label for="' + id + '">' + label + '</label>' + input + (note ? '<div class="small faint">' + note + '</div>' : '') + '</div>'; };
       var num = function (id, v, step, min, max) { return '<input id="' + id + '" type="number" value="' + v + '" step="' + (step || 1) + '" min="' + (min || 0) + '"' + (max ? ' max="' + max + '"' : '') + '>'; };
-      var dlDay = function (iso) { return iso ? String(iso).slice(0, 10) : ''; };
+      // the deadline's day in Eastern time: a date stored as UTC ("…-30T04:59Z") is still Jan 29 at 11:59 PM ET (the
+      // settings said Jan 30 where the Trades page said Jan 29: tenth usability test)
+      var dlDay = function (iso) { if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) return String(iso).slice(0, 10); try { return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); } catch (e) { return String(iso).slice(0, 10); } };
       var selc = function (id, v, opts) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
       h += '<div class="card" style="margin-top:14px"><h2>League settings</h2><div class="hint">The league\'s real rules come from its settings file, which the commissioner edits (shown for reference); the app settings below change ' + FX.sb('this sandbox', 'the shared league, for everyone') + '.</div><div class="fxsets">' +
         f('cm-ros', 'Active roster + bench', num('cm-ros', set.rosterMax, 1, 18, 30), 'Fantrax: ' + (((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23)) +
@@ -134,19 +136,19 @@
       });
       on('#cm-wv', function () { FX.runWaiversAsk(); });
       // settings changes: each one listed, a reason asked, logged for the league and undoable from the commissioner log
-      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', offerHours: 'offer expiry (hours)', autoRun: 'league clock', aiTrades: 'AI trade offers', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
+      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', offerHours: 'offer expiry in hours', autoRun: 'league clock', aiTrades: 'AI trade offers', faSalary: 'FA salary in $M', lots: 'auction lots at once', clock: 'auction bid clock in seconds', bidStep: 'bid step in $M', aiPace: 'AI pace', pickClock: 'draft pick clock in seconds', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
       var flat = function (o) { var f = {}; Object.keys(LBL).forEach(function (k) { f[k] = k === 'lineup.BN' ? (o.lineup || {}).BN : o[k]; }); return f; };
       var applySet = function (next, what) {
         var a = flat(s.set), b = flat(next), ch = Object.keys(LBL).filter(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); });
         if (!ch.length) { FX.toast('No settings changed'); return; }
-        var word = function (k, v) { return k === 'autoRun' || k === 'aiTrades' ? (v === false ? 'Off' : 'On') : k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s (' + String(DP.E.RULES.tradeDeadline || '').slice(0, 10) + ')') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
+        var word = function (k, v) { return k === 'autoRun' || k === 'aiTrades' ? (v === false ? 'Off' : 'On') : k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? dlDay(v) : 'the league\'s (' + dlDay(DP.E.RULES.tradeDeadline) + ')') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
         var list = ch.map(function (k) { return LBL[k] + ': ' + word(k, a[k]) + ' → ' + word(k, b[k]); }).join('; ');
         var keepN = ch.indexOf('waiverHours') >= 0 && Object.keys(s.wv || {}).length ? '<p class="small">Players already on waivers keep the end time they got when dropped; the new period counts for drops from now on.</p>' : '';
         keepN += ch.indexOf('reviewHours') >= 0 && s.trades.some(function (x) { return x.status === 'review'; }) ? '<p class="small">Deals already under review keep their review end time; the new period counts for deals accepted from now on.</p>' : '';
         FX.askReason(what, '<p class="small">' + esc(list) + '</p>' + keepN + '<p class="small muted">Posted for the league with your reason; you can undo it from the commissioner log.</p>', 'Save', function (why) {
           var before = JSON.parse(JSON.stringify(s.set));
           s.set = next;
-          if (FX.cmRecord) FX.cmRecord([], 'changed the settings (' + list + ')', why, { type: 'set', before: before, after: JSON.parse(JSON.stringify(next)) });
+          if (FX.cmRecord) FX.cmRecord([], 'changed the settings: ' + list, why, { type: 'set', before: before, after: JSON.parse(JSON.stringify(next)) });
           else { FX.post('', 'The commissioner updated the league settings: ' + list + '. Reason: ' + why, 1); FX.save(); }
           FX.toast('Settings saved and posted for the league'); DP.render();
         });

@@ -120,10 +120,19 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   const hold = (page, team) => page.evaluate(([ids, t]) => {
     const FX = DP.FX, E = DP.E, drop = FX.roster(t).filter((p) => FX.slot(p) === 'BN' && !p.G).sort((a, b) => FX.sal(a) - FX.sal(b))[0];
     FX.net.inflight = true;   // hold the send so both managers move on the same version
-    for (const id of ids) { const p = E.byId[id]; if (!FX.canAdd(t, p, drop) && !FX.owner(p)) { FX.add(t, p, drop); return id; } }
+    for (const id of ids) {
+      const p = E.byId[id];
+      if (!FX.canAdd(t, p, drop) && !FX.owner(p)) {
+        FX.add(t, p, drop); FX.toast('RACE added ' + p.n, 'Undo', function () {});
+        // the move's message waits for the server's answer (tenth usability test: "added", then "wasn't saved")
+        const tb = document.querySelector('#fxtoast'); window.__raceHeld = !(tb && tb.style.display !== 'none' && /RACE added/.test(tb.textContent));
+        return id;
+      }
+    }
     return null;
   }, [race, team]);
   const ra = await hold(cm, 'ROO'), rb = await hold(sp, 'SPG');
+  ok(await cm.evaluate(() => window.__raceHeld) && await sp.evaluate(() => window.__raceHeld), 'm12: a move\'s message waits for the league server\'s answer');
   ok(ra && ra === rb, 'both managers go for the same player (' + ra + ' / ' + rb + ')');
   await Promise.all([cm.evaluate(() => { DP.FX.net.inflight = false; DP.FX.onSave(); }), sp.evaluate(() => { DP.FX.net.inflight = false; DP.FX.onSave(); })]);
   await sleep(3000);
@@ -131,6 +140,8 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   ok(own[0] && own[0] === own[1] && own[1] === own[2], 'all three see one owner for him (' + own.join(', ') + ')');
   const toasts = await Promise.all([cm, sp].map((p) => p.evaluate(() => Array.from(document.querySelectorAll('.toast, [role=status], [role=alert]')).map((x) => x.textContent).join(' | '))));
   ok(toasts.some((t) => /just changed/.test(t)), 'the manager who lost the race is told');
+  const fin = await Promise.all([cm, sp].map((p) => p.evaluate(() => (document.querySelector('#fxtoast') || {}).textContent || '')));
+  ok(fin.filter((t) => /RACE added/.test(t)).length === 1 && fin.filter((t) => /just changed that, so your last move wasn't saved/.test(t) && !/\([^()]*\(/.test(t)).length === 1, 'm12: the winner sees its message, the other only the refusal, with no nested brackets (' + fin.map((t) => t.slice(0, 70)).join(' / ') + ')');
 
   // ---- settings are the commissioner's
   const lots0 = await sp.evaluate(() => DP.FX.st().set.lots);

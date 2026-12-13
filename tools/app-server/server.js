@@ -203,9 +203,9 @@ setInterval(clockTick, 1000).unref();
 
 // ------------------------------------------------------------------ private parts: max bids, targets, draft queues
 // When the server runs the clock it also answers max bids (FX.auProxy), so no app needs another team's: each team's
-// auction max bids (and when each was set), targets and notes on players it lost, and its draft queue and auto-draft
-// switch go only to that team (in /api/doc, the live stream, the catch-up and the log). With --no-clock the apps answer max bids themselves and need them all, so nothing is hidden.
-const PRIV = [['au', 'mxT'], ['au', 'tgT'], ['au', 'mxAtT'], ['au', 'lostT'], ['dr', 'qT'], ['dr', 'autoT']];
+// auction max bids (and when each was set), targets and notes on players it lost, and its draft queue (in the room, and
+// lined up before it opens) and auto-draft switch go only to that team (in /api/doc, the live stream, the catch-up and the log). With --no-clock the apps answer max bids themselves and need them all, so nothing is hidden.
+const PRIV = [['au', 'mxT'], ['au', 'tgT'], ['au', 'mxAtT'], ['au', 'lostT'], ['dr', 'qT'], ['dr', 'autoT'], ['dq', 'qT']];
 const privOn = () => !!CLOCK;
 function redactDoc(doc, team) {
   if (!doc || !privOn()) return doc;
@@ -246,9 +246,11 @@ const HIDE_ST = { pending: 1, countered: 1, declined: 1, withdrawn: 1, expired: 
 const hidOf = (x) => sha(JSON.stringify(x)).slice(0, 16);
 function hideItem(arr, x, team) {
   if (!x || typeof x !== 'object' || x.hid) return null;
-  if (arr === 'claims') return x.team === team ? null : { hid: hidOf(x), team: '', add: '', drop: null, d: x.d || '' };
-  if (arr === 'log') return x.priv && x.team !== team ? { hid: hidOf(x), d: x.d || '', kind: 'hidden', team: '', t: '', priv: 1 } : null;
-  if (arr === 'trades') { if (!HIDE_ST[x.status]) return null; const ps = x.teams || [x.from, x.to]; return ps.indexOf(team) >= 0 ? null : { hid: hidOf(x), id: x.id, d: x.d || '', status: 'hidden', teams: [], give: [], get: [] }; }
+  // no times in a stand-in (when another team put in a claim or made an offer is its own business: tenth usability test);
+  // how many there are still shows, the price of keeping positions in the list
+  if (arr === 'claims') return x.team === team ? null : { hid: hidOf(x), team: '', add: '', drop: null, d: '' };
+  if (arr === 'log') return x.priv && x.team !== team ? { hid: hidOf(x), d: '', kind: 'hidden', team: '', t: '', priv: 1 } : null;
+  if (arr === 'trades') { if (!HIDE_ST[x.status]) return null; const ps = x.teams || [x.from, x.to]; return ps.indexOf(team) >= 0 ? null : { hid: hidOf(x), id: x.id, d: '', status: 'hidden', teams: [], give: [], get: [] }; }
   return null;
 }
 const redArr = (arr, a, team) => (Array.isArray(a) ? a.map((x) => hideItem(arr, x, team) || x) : a);
@@ -369,7 +371,7 @@ function serverLabel(ops) {
     if (o.p[0] === 'log' && o.o === 'unshift' && o.v && o.v[0] && o.v[0].t && !o.v[0].priv) return String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 160);
     if (o.p[0] === 'board' && o.o === 'push' && o.v && o.v[0] && o.v[0].t) return 'Board: ' + String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 140);
   }
-  const W = { slot: 'lineup change', own: 'roster move', trades: 'trade offer or answer', claims: 'waiver claim', au: 'auction', dr: 'draft room', off: 'offseason decision', set: 'league settings', k: 'contract change', block: 'trading block', bnote: 'trading block note', capX: 'traded cap', board: 'message board', wv: 'waiver list', log: 'activity log', pk: 'draft pick owner', dead: 'dead cap', seen: 'read notifications', lus: 'locked lineups', season: 'season schedule' };
+  const W = { slot: 'lineup change', own: 'roster move', trades: 'trade offer or answer', claims: 'waiver claim', au: 'auction', dr: 'draft room', dq: 'draft queue', off: 'offseason decision', set: 'league settings', k: 'contract change', block: 'trading block', bnote: 'trading block note', capX: 'traded cap', board: 'message board', wv: 'waiver list', log: 'activity log', pk: 'draft pick owner', dead: 'dead cap', seen: 'read notifications', lus: 'locked lineups', season: 'season schedule' };
   const tops = []; ops.forEach((o) => { const w = W[o.p[0]] || String(o.p[0] || 'league'); if (tops.indexOf(w) < 0) tops.push(w); });
   return tops.join(', ');
 }

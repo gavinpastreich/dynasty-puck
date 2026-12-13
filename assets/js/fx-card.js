@@ -176,7 +176,8 @@
   };
 
   // ------------------------------------------------------------------ notifications
-  // [{k: stable key, ic, t: html, href, now: 1 if it needs action}] newest first
+  // [{k: stable key, ic, t: html, href, now: 1 if it needs action or is news worth an alert, fyi: 1 if it's news,
+  // not something to do (listed under Recent, not Needs you: tenth usability test)}] newest first
   FX.notes = function (me) {
     if (!me) return [];
     var E = DP.E, s = FX.st(), out = [], wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur;
@@ -206,11 +207,11 @@
     }
     // a player I bid on (or set a max on) and another team won: the last day's, newest first (private to my team)
     if (a && a.lostT && a.lostT[me]) a.lostT[me].filter(function (x) { return x.at && Date.now() - x.at < 864e5 && E.byId[x.id]; }).slice(0, 4).forEach(function (x) {
-      out.push({ k: 'au-lost:' + x.id + ':' + x.at, ic: '🔨', t: '<b>' + esc(U.teamName(x.by)) + '</b> won ' + esc(E.byId[x.id].n) + ' for ' + U.m(x.price, 1) + ' (your top bid or max: ' + U.m(x.mx, 1) + ')', href: '#/app-auction', now: Date.now() - x.at < 6e5 ? 1 : 0, d: new Date(x.at).toISOString() });
+      out.push({ k: 'au-lost:' + x.id + ':' + x.at, ic: '🔨', t: '<b>' + esc(U.teamName(x.by)) + '</b> won ' + esc(E.byId[x.id].n) + ' for ' + U.m(x.price, 1) + ' (your top bid or max: ' + U.m(x.mx, 1) + ')', href: '#/app-auction', now: Date.now() - x.at < 6e5 ? 1 : 0, fyi: 1, d: new Date(x.at).toISOString() });
     });
     // a player won in the last 10 minutes (a max bid can win him while you're on another page, or away)
     if (a && a.sold) a.sold.filter(function (x) { return x.t === me && x.at && Date.now() - x.at < 6e5 && E.byId[x.id]; }).slice(0, 3).forEach(function (x) {
-      out.push({ k: 'au-won:' + x.id, ic: '🔨', t: 'You won ' + esc(E.byId[x.id].n) + ' in the auction for ' + U.m(x.price, 1) + ' (' + x.term + ' yr' + (x.term > 1 ? 's' : '') + (x.htd ? ', you pay ' + U.m(x.pay, 2) + ' with the hometown discount' : '') + ')', href: '#/app-auction', now: 1 });
+      out.push({ k: 'au-won:' + x.id, ic: '🔨', t: 'You won ' + esc(E.byId[x.id].n) + ' in the auction for ' + U.m(x.price, 1) + ' (' + x.term + ' yr' + (x.term > 1 ? 's' : '') + (x.htd ? ', you pay ' + U.m(x.pay, 2) + ' with the hometown discount' : '') + ')', href: '#/app-auction', now: 1, fyi: 1, d: new Date(x.at).toISOString() });
     });
     var dr = s.dr;
     if (dr && dr.run && dr.order && dr.order[dr.i] && dr.order[dr.i].owner === me) out.push({ k: 'dr:' + dr.i, ic: '🎯', t: 'You are on the clock in the prospect draft (pick ' + esc(DP.pickLabel ? DP.pickLabel(dr.i + 1) : '#' + (dr.i + 1)) + ')', href: '#/app-draft', now: 1 });
@@ -221,7 +222,7 @@
     });
     // a pick the room made for me (auto-draft on, or my clock ran out): I may not have been there to see it
     if (dr && dr.picks) dr.picks.filter(function (x) { return x.owner === me && x.by; }).slice(-3).reverse().forEach(function (x) {
-      out.push({ k: 'drp:' + x.i, ic: '🎯', t: (x.by === 'auto' ? 'Auto-draft took ' : 'Your clock ran out: the room took ') + esc(x.name) + ' for you at ' + esc(DP.pickLabel ? DP.pickLabel(x.i + 1) : '#' + (x.i + 1)), href: '#/app-draft', now: x.at && Date.now() - x.at < 6e5 ? 1 : 0, d: x.at ? new Date(x.at).toISOString() : undefined });
+      out.push({ k: 'drp:' + x.i, ic: '🎯', t: (x.by === 'auto' ? 'Auto-draft took ' : 'Your clock ran out: the room took ') + esc(x.name) + ' for you at ' + esc(DP.pickLabel ? DP.pickLabel(x.i + 1) : '#' + (x.i + 1)), href: '#/app-draft', now: x.at && Date.now() - x.at < 6e5 ? 1 : 0, fyi: 1, d: x.at ? new Date(x.at).toISOString() : undefined });
     });
     // the near-graduation watch: MNR players within 5 games of the line
     FX.roster(me).forEach(function (p) {
@@ -296,11 +297,12 @@
     var me = FX.me(), s = FX.st(), ns = FX.notes(me), seen = s.seen || {};
     var row = function (n) { return '<li class="' + (seen[n.k] ? '' : 'fxunseen') + '"><span aria-hidden="true">' + n.ic + '</span><a href="' + esc(n.href || '#/app') + '">' + n.t + '</a>' + (n.d ? '<span class="faint small nowrap">' + esc(FX.ago(n.d)) + '</span>' : '') + '</li>'; };
     // newest first (the ones without a time, like a near-graduation watch, are about now)
-    var act = ns.filter(function (n) { return n.now; }), rest = ns.filter(function (n) { return !n.now; }).sort(function (a, b) { var x = a.d || '9', y = b.d || '9'; return x < y ? 1 : x > y ? -1 : 0; });
+    var act = ns.filter(function (n) { return n.now && !n.fyi; }), rest = ns.filter(function (n) { return !n.now || n.fyi; }).sort(function (a, b) { var x = a.d || '9', y = b.d || '9'; return x < y ? 1 : x > y ? -1 : 0; });
     var h = '<h2>🔔 Notifications</h2>' + (!me ? '<p class="muted">Pick your team to get notifications.</p>' :
       (act.length ? '<h3 class="small">Needs you</h3><ul class="list-plain fxnotes">' + act.map(row).join('') + '</ul>' : '<p class="small muted">Nothing needs you right now.</p>') +
       (rest.length ? '<h3 class="small">Recent</h3><ul class="list-plain fxnotes">' + rest.map(row).join('') + '</ul>' : '') +
-      '<details class="small" style="margin-top:10px"><summary>How a real version would notify you</summary><p>Push notifications on your phone and an email digest, each one switched on or off by you: trade offers and answers, waiver results, your lineup the night before the lock (empty slots, injured starters, players with no games), outbid alerts and “you\'re on the clock” in the auction and draft, MNR graduations, commissioner announcements.</p></details>');
+      // what the league server already does, not what "a real version would" (it sends phone alerts: tenth usability test)
+      '<details class="small" style="margin-top:10px"><summary>Alerts on your phone</summary><p>' + (FX.shared() ? 'With the app closed, the league server can send what needs your team (trade offers and answers, reviews and votes, outbids, your turn in the auction and draft, waiver results, lineup problems) to your phone through the free ntfy app: turn it on under <a href="#/app-net">League server → 📲 Phone alerts</a>.' : 'In a shared league the league server can send what needs your team (trade offers and answers, outbids, your turn in the auction and draft, waiver results, lineup problems) to your phone through the free ntfy app, with the app closed.') + ' Not built yet: an email digest.</p></details>');
     var can = 'Notification' in window;
     if (me) h += '<div class="fxalrow small"><button class="btn sm" type="button" id="fxal-tog" aria-pressed="' + FX.alertsOn() + '"' + (can ? '' : ' disabled') + '>' + (FX.alertsOn() ? '🔔 Alerts on this device: on' : '🔕 Alerts on this device: off') + '</button> <span class="muted">' + (can ? 'While the app is open in another tab or window, trade offers, answers to your offers, outbids, your turn in the auction or draft and new polls pop up as notifications. ' + FX.sb('Phone push for the real league today: <a href="#/alerts">HQ Alerts</a>.', 'With the app closed: <a href="#/app-net">phone alerts</a> on the League server page.') : 'This browser can\'t show notifications (on an iPhone, add the site to the Home Screen first).') + '</span></div>';
     var body = ui.modal(h);
@@ -334,15 +336,24 @@
   // usability test)
   FX.checkAlerts = function () {
     var me = FX.me(); if (!me) return 0;
-    var ns = FX.notes(me).filter(function (n) { return n.now || /^(to|tr):/.test(n.k); }), seen = FX.st().seen || {};
+    // what needs you, plus news about your deals and claims: an offer withdrawn or backed out of, one that ran out,
+    // a waiver claim won or lost (no pop-up for waiver results: tenth usability test)
+    var ns = FX.notes(me).filter(function (n) { return n.now || /^(to|tr|wd|wdr|tx|cl):/.test(n.k) || /^log:.*:claim$/.test(n.k); }), seen = FX.st().seen || {};
     // what was already there when the app opened isn't news, except a turn that is yours now (to nominate, on the clock)
     if (!alerted || alerted._me !== me) { alerted = { _me: me }; ns.forEach(function (n) { if (!/^(au-nom|dr):/.test(n.k)) alerted[n.k] = 1; }); }
     var fresh = ns.filter(function (n) { return !alerted[n.k] && !seen[n.k]; });
     fresh.forEach(function (n) { alerted[n.k] = 1; });
     if (!fresh.length) return 0;
     if (!document.hidden) {
-      var r = U.parseHash().route || '', here = fresh.filter(function (n) { return /^app/.test(r) && (n.href || '').replace(/^#\//, '').split('?')[0] !== r; })[0];
-      if (here && FX.toast) FX.toast('🔔 ' + plain(here.t) + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ' more in 🔔)' : ''), 'Open', function () { location.hash = here.href || '#/app'; }, 9000);
+      // on another page of the app, with Open. In a shared league also on the page it belongs to (a manager on the
+      // Trades page building a deal on a phone didn't see the offer arrive: tenth usability test), Open only when it
+      // leads elsewhere; the auction and draft rooms tell their own news
+      var r = U.parseHash().route || '', room = r === 'app-auction' || r === 'app-draft';
+      var here = /^app/.test(r) ? fresh.filter(function (n) { return (n.href || '').replace(/^#\//, '').split('?')[0] !== r || (FX.shared() && !room); })[0] : null;
+      if (here && FX.toast) {
+        var cur = (here.href || '#/app') === location.hash, msg = '🔔 ' + plain(here.t) + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ' more in 🔔)' : '');
+        if (cur) FX.toast(msg, null, null, 9000); else FX.toast(msg, 'Open', function () { location.hash = here.href || '#/app'; }, 9000);
+      }
       return fresh.length;
     }
     if (!FX.alertsOn()) return 0;

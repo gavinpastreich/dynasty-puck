@@ -222,14 +222,20 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     rows.forEach((r, i) => { const p = E.byId[ids[i]], v = FX.k(p).cy[0], txt = r.children[2].textContent.trim(); if (txt === (v ? m(v) : '$0')) salOk++; else salBad.push(p.n + ' ' + txt + ' vs ' + v); });
     const pay = [...tb.querySelectorAll('tfoot tr')].find((r) => /Payroll/.test(r.textContent)), sp = tb.querySelector('tfoot tr.fxk-space');
     const pays = [...pay.querySelectorAll('td')].map((c) => c.textContent.trim()), sps = [...sp.querySelectorAll('td')].map((c) => c.textContent.trim());
-    const want = pays.map((_, y) => '$' + FX.cap(t, y).pay.toFixed(1) + 'M'), wantS = sps.map((_, y) => { const v = FX.cap(t, y).space; return (v < 0 ? '-' : '') + '$' + Math.abs(v).toFixed(1) + 'M'; });
-    return { n: rows.length, uniq: new Set(ids).size, same: JSON.stringify(ids.slice().sort()) === JSON.stringify(ros), salOk, salBad: salBad.slice(0, 3), pays, want, sps, wantS };
+    // as exact as it is (one to three decimals), so the column adds up on screen
+    const mc = (v) => { let d = 1; while (d < 3 && Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) > 1e-6) d++; return (v < 0 && +Math.abs(v).toFixed(d) > 0 ? '-' : '') + '$' + Math.abs(v).toFixed(d) + 'M'; };
+    const want = pays.map((_, y) => mc(FX.cap(t, y).pay)), wantS = sps.map((_, y) => mc(FX.cap(t, y).space));
+    // payroll + dead cap + space = the cap, as shown
+    const rowOf = (re) => [...tb.querySelectorAll('tfoot tr')].find((r) => re.test(r.textContent)), num = (c) => (c ? +c.textContent.replace(/[^0-9.-]/g, '') || 0 : 0);
+    const dr = rowOf(/Dead cap/), cr = rowOf(/^\s*Cap/), sums = pays.map((_, y) => { const td = (r) => (r ? r.querySelectorAll('td')[y] : null); return Math.abs(num(td(pay)) + num(td(dr)) + num(td(sp)) - num(td(cr))) < 1e-6; });
+    return { n: rows.length, uniq: new Set(ids).size, same: JSON.stringify(ids.slice().sort()) === JSON.stringify(ros), salOk, salBad: salBad.slice(0, 3), pays, want, sps, wantS, sums };
   });
   if (kg) {
     ok(kg.same && kg.uniq === kg.n, 'contracts view lists every rostered player once (' + kg.n + ')');
     ok(kg.salBad.length === 0, 'contracts view: this season\'s salaries match the contracts (' + kg.salOk + ' ok; ' + kg.salBad.join(' | ') + ')');
     ok(JSON.stringify(kg.pays) === JSON.stringify(kg.want), 'contracts view: payroll by season = the cap math (' + kg.pays.join(' ') + ')');
     ok(JSON.stringify(kg.sps) === JSON.stringify(kg.wantS), 'contracts view: cap space by season = the cap math (' + kg.sps.join(' ') + ')');
+    ok(kg.sums.every(Boolean), 'contracts view: payroll + dead cap + space add up to the cap as shown (' + kg.sums.join(' ') + ')');
   } else ok(false, 'contracts view renders');
 
   // ---- exports: the auction results and the draft picks as CSV files, every sale / pick once, with the room's numbers
@@ -543,6 +549,17 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
 
   // ---- Players page stat views: season totals are the NHL's, projected week = rate x expected games x opponent factor
   await page.evaluate(() => { location.hash = '#/app-players?v=s-ytd'; }); await page.waitForTimeout(1500);
+  {
+    // a toggle keeps its name; aria-pressed carries on/off (tenth usability test)
+    const ws = await page.evaluate(() => { const b = document.querySelector('[data-watch]'); if (!b) return null; const l0 = b.getAttribute('aria-label'), p0 = b.getAttribute('aria-pressed'); b.click(); const l1 = b.getAttribute('aria-label'), p1 = b.getAttribute('aria-pressed'); b.click(); return { l0, l1, p0, p1 }; });
+    ok(ws && ws.l0 === ws.l1 && /^Watch /.test(ws.l0) && ws.p0 !== ws.p1, 'm18: the watch star keeps its name and toggles aria-pressed (' + JSON.stringify(ws) + ')');
+    // Alt+O jumps to the message's button
+    await page.evaluate(() => { document.querySelector('#main').focus(); DP.FX.toast('Test message', 'Open', function () {}); });
+    await page.keyboard.press('Alt+KeyO');
+    const ao = await page.evaluate(() => { const a = document.activeElement; return { inToast: !!(a && a.closest('#fxtoast')), ks: a && a.getAttribute('aria-keyshortcuts') }; });
+    ok(ao.inToast && ao.ks === 'Alt+O', 'm18: Alt+O moves the keyboard to the message\'s button (' + JSON.stringify(ao) + ')');
+    await page.evaluate(() => { const t = document.querySelector('#fxtoast'); if (t) t.style.display = 'none'; document.activeElement.blur(); });
+  }
   const pv = await page.evaluate(() => {
     const E = DP.E, t = document.querySelector('#fxp-t'), hd = [...t.querySelectorAll('thead th')].map((x) => x.textContent.replace(/[▾▴]/g, '').trim());
     const r = t.querySelector('tbody tr'), name = r.querySelector('a.plink, a').textContent.trim(), p = E.P.find((x) => x.n === name);
@@ -933,6 +950,13 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const b1 = await run(() => DP.FX.st().au.lots.map((l) => l.bid + l.by).join('|'));
     ok(inc && /paused/i.test(t1) && b0 === b1, 'ux2: a paused auction refuses bids (' + t1.slice(0, 60) + ')');
     ok(c1 === c2 && c1.length > 0, 'ux2: a paused auction\'s clocks stand still (' + c1.slice(0, 30) + ' / ' + c2.slice(0, 30) + ')');
+    // a max equal to the leading bid says why it isn't leading (tenth usability test)
+    const mn = await run(() => { const a = DP.FX.st().au, l = a.lots.find((x) => x.by && x.by !== DP.FX.me()); if (!l) return null; a.mx = a.mx || {}; a.mx[l.id] = l.bid; DP.FX.save(); DP.render(); return l.id; });
+    await page.waitForTimeout(300);
+    const mt = mn ? await run((id) => { const c = document.querySelector('[data-lot="' + id + '"]'), n = c && c.closest('.fxlot').querySelector('.fxmaxnote'); return n ? n.textContent : ''; }, mn) : '';
+    ok(mn && /equals the lead/.test(mt) && /set first/.test(mt), 'm17: a max equal to the lead says why it isn\'t leading (' + mt.slice(0, 60) + ')');
+    if (mn) await run((id) => { delete DP.FX.st().au.mx[id]; DP.FX.save(); DP.render(); }, mn);
+    await page.waitForTimeout(300);
     // sim to the end can fill my open spots too, and the finished room shows no max bid
     await page.click('#au-pause'); await page.waitForTimeout(300);
     await page.click('#au-sim'); await page.waitForTimeout(300);
@@ -944,6 +968,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(/roster is full|0\s*\n?\s*Open spots|Open spots\s*\n?\s*0/.test(fin.t + ' ' + fin.me), 'ux2: letting the sim fill my spots fills my roster (' + fin.me.replace(/\s+/g, ' ').slice(0, 90) + ')');
     // the draft room drops its live controls once the last pick is in
     await run(() => DP.FX.reset()); await go('#/app-draft'); await page.click('#dr-live'); await page.waitForTimeout(900);
+    await page.focus('#dr-pool [data-dpick]'); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+    const dpf = await page.evaluate(() => { const a = document.activeElement; return { pool: !!(a && a.closest('#dr-pool')), tag: a && a.tagName, n: DP.FX.st().dr.picks.length }; });
+    ok(dpf.n === 1 && dpf.pool && dpf.tag === 'BUTTON', 'm18: after a pick the keyboard stays in the pool, not the top of the page (' + JSON.stringify(dpf) + ')');
     await run(() => { const d = DP.FX.st().dr; d.i = d.order.length - 1; DP.FX.save(); DP.render(); }); await page.waitForTimeout(600);
     await page.click('#dr-pool [data-dpick]'); await page.waitForTimeout(900);
     const dn = await page.evaluate(() => ({ pause: !!document.querySelector('#dr-pause'), sim: !!document.querySelector('#dr-sim'), trade: !!document.querySelector('#dr-trade'), txt: document.querySelector('#main').innerText }));
@@ -1103,6 +1130,19 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const d1 = await run(() => { const d = DP.FX.st().dr; return { orig: d.order.filter((o) => o.r === 1).map((o) => o.orig), src: d.src }; });
     const want = dro.filter((t) => d1.orig.indexOf(t) >= 0);
     ok(d1.src === 'season' && JSON.stringify(d1.orig) === JSON.stringify(want), 'ux3: the draft follows the season playout\'s order (' + d1.orig.slice(0, 4).join(',') + ' vs ' + want.slice(0, 4).join(',') + ')');
+    // a queue lined up while the room is closed (tenth usability test): star and order it there; the room starts with it
+    await run(() => { DP.FX.reset(); }); await go('#/app-draft');
+    const pq = await page.$$eval('#dr-pre #dr-pool [data-dq]', (bs) => bs.slice(-3).map((b) => b.dataset.dq));
+    ok(pq.length === 3, 'm14: the closed room lists the pool to star (' + pq.length + ')');
+    for (const k of pq) { await page.click('#dr-pre #dr-pool [data-dq="' + k + '"]'); await page.waitForTimeout(120); }
+    await page.click('#dr-pre #dr-q [data-up="' + pq[2] + '"]'); await page.waitForTimeout(120);
+    const pq2 = await run(() => ({ q: DP.FX.st().dq.qT[DP.FX.me()], f: document.activeElement && document.activeElement.dataset.up, n: document.querySelectorAll('#dr-pre #dr-q li').length }));
+    ok(JSON.stringify(pq2.q) === JSON.stringify([pq[0], pq[2], pq[1]]) && pq2.n === 3, 'm14: starred and reordered before the room opens (' + JSON.stringify(pq2) + ')');
+    ok(pq2.f === pq[2], 'm14: focus stays on the moved prospect\'s button (' + pq2.f + ')');
+    ok(await page.$eval('#dr-pre #dr-pool [data-dq="' + pq[0] + '"]', (b) => b.getAttribute('aria-pressed')) === 'true', 'm14: a starred prospect shows as starred');
+    await page.click('#dr-start');
+    const pq3 = await run(() => DP.FX.st().dr.q.slice());
+    ok(JSON.stringify(pq3) === JSON.stringify([pq[0], pq[2], pq[1]]), 'm14: the practice room starts with that queue (' + pq3.length + ')');
     // a lost waiver claim notifies the team; league-wide commissioner changes reach every team
     const wl = await run(() => {
       const FX = DP.FX, E = DP.E; FX.reset(); const s = FX.st(); s.set.waiverHours = 48;
@@ -1356,7 +1396,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await page.click('#fxacc-drop input[data-drop="' + aId + '"]', { force: true }); await page.waitForTimeout(700);
     const a2 = await run((T) => ({ dis: document.querySelector('#fxacc-go').getAttribute('aria-disabled') === 'true', ros: (Array.from(document.querySelectorAll('#fxacc-st li')).pop() || {}).textContent || '' }), T);
     ok(a2.dis === false && new RegExp('→ ' + T.max + ' / ' + T.max).test(a2.ros), 'accept window: with the drop picked, the roster after the deal is back at the limit (' + a2.ros + ')');
-    await page.click('#fxacc-go'); await page.waitForTimeout(1200);
+    await page.focus('#fxacc-go'); await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+    const af = await page.evaluate(() => { const a = document.activeElement; return { wd: !!(a && a.dataset && a.dataset.wd), tag: a && a.tagName, trc: a && a.dataset && a.dataset.trc }; });
+    ok(!af.wd && af.tag !== 'BODY', 'm18: after Accept the keyboard isn\'t left on Back out or the top of the page (' + JSON.stringify(af) + ')');
     const a3 = await run((a) => { const FX = DP.FX, S = FX.st(), tr = S.trades.find((x) => x.id === a.id), l = S.log.find((e) => e.tid === a.id); return { st: tr.status, own: FX.owner(DP.E.byId[a.aId]), wv: !!(S.wv || {})[a.aId], n: FX.nonMinors('ROO'), log: l ? l.t : '' }; }, { id: T2.id, aId });
     ok(a3.st === 'done' && a3.own === null && a3.wv && a3.n === T.max && /To make room: .*dropped/.test(a3.log), 'accept: the deal went through, the picked player was dropped onto waivers, the roster is at the limit, and the log line says so (' + a3.st + ', ' + a3.n + ')');
     // a computer-run team at the limit drops its own least valuable player when it says yes
@@ -1412,6 +1454,19 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     });
     ok(al1.n1 === 1 && al1.n2 === 0 && al1.c === 1 && /^Trade offer from /.test(al1.body) && !/[<&]/.test(al1.body) && /KK/.test(al1.title), 'alerts: a new offer pops up once while the page is in the background, as plain text (' + al1.body + ')');
     ok(al1.n3 === 1 && al1.c === 1 && /Trade offer from /.test(al1.toast), 'alerts: no browser popup while the page is in front; the app shows a toast instead (' + al1.toast + ')');
+    // a waiver result is news too (tenth usability test: no pop-up for waiver results)
+    const al2 = await run(() => {
+      const FX = DP.FX, E = DP.E, s = FX.st(); s.set.waiverHours = 48;
+      const t3 = E.teams.filter((t) => t !== 'ROO')[2];
+      const wp = FX.roster(t3).filter((p) => !p.G && FX.k(p).ct !== 'MNR' && FX.slot(p) !== 'MIN').sort((a, b) => (a.WAR || 0) - (b.WAR || 0))[0];
+      FX.drop(wp, 'test'); FX.checkAlerts();
+      const tb = document.querySelector('#fxtoast'); if (tb) tb.style.display = 'none';
+      const mine = FX.roster('ROO').filter((p) => FX.slot(p) === 'BN')[0];
+      FX.claim('ROO', wp, mine); FX.processClaims();
+      const n = FX.checkAlerts(), ts = document.querySelector('#fxtoast');
+      return { n, own: FX.owner(wp), name: wp.n, toast: ts && ts.style.display !== 'none' ? ts.textContent : '' };
+    });
+    ok(al2.own === 'ROO' && al2.n >= 1 && al2.toast.indexOf(al2.name) >= 0, 'alerts: a waiver claim\'s result pops up in the app (' + al2.toast.slice(0, 90) + ')');
     await page.click('#fxal-tog'); await page.waitForTimeout(400);
     ok(await run(() => !DP.FX.alertsOn() && /off$/.test(document.querySelector('#fxal-tog').textContent)), 'alerts: the same switch turns them off');
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
@@ -1764,11 +1819,12 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     // after a playout: the Standings page says so and links to it
     await run(() => { const R = DP.FX.playSeason(7); DP.FX.st().season = R; DP.FX.save(); }); await go('#/app-league');
     ok(/played out the rest of the season/.test(await run(() => (document.querySelector('#main .callout') || {}).textContent || '')), 'ux4: Standings links to the played-out season');
-    // Team page: dead cap with two decimals in the tile, as in the cap table
+    // Team page: dead cap in the tile as exact as in the cap table (one to three decimals)
     const tile = await run(() => { const FX = DP.FX; FX.reset(); const p = FX.roster('ROO').filter((q) => FX.k(q).ct === 'BID' && FX.slot(q) === 'BN')[0] || FX.roster('ROO').filter((q) => FX.k(q).ct === 'BID')[0]; FX.drop(p); FX.save(); return p.n; });
     await go('#/app-team');
     const tl = await run(() => document.querySelector('#main .fxtstats').textContent);
-    ok(/dead \$\d+\.\d\dM/.test(tl), 'ux4: the cap tile shows dead cap to the cent, like the table (' + (tl.match(/dead [^ ]+/) || [''])[0] + ')');
+    const dt = await run(() => { const c = DP.FX.cap('ROO', 0), d = c.dead; let k = 1; while (k < 3 && Math.abs(d * 10 ** k - Math.round(d * 10 ** k)) > 1e-6) k++; return '$' + d.toFixed(k) + 'M'; });
+    ok(tl.indexOf('dead ' + dt) >= 0, 'ux4: the cap tile shows dead cap as exact as the table (' + (tl.match(/dead [^ ]+/) || [''])[0] + ' vs ' + dt + ')');
     // the draft room: on the clock, your top choice has a Draft button in the clock card
     await run(() => DP.FX.reset()); await go('#/app-draft'); await page.click('#dr-start');
     let qp = null; for (let i = 0; i < 60 && !qp; i++) { await page.waitForTimeout(700); qp = await run(() => { const b = document.querySelector('.fxqpick [data-dpick]'); return b ? b.dataset.dpick : null; }); }
