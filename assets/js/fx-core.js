@@ -112,7 +112,7 @@
   FX.resync = function () {
     if (FX.shared()) { U.toast('This is the shared league: the commissioner re-syncs it with the real league from the League server page (Start the league over, from the real league)'); return false; }
     var old = FX.st(), s = seed();
-    ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'msgN'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
+    ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'msgN', 'lus'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
     s.board.push({ d: now(), who: '', sys: 1, t: 'Rosters re-synced with the real league (data of ' + U.builtText() + '). Sandbox moves, trades and claims were cleared.' });
     S = s; FX._aiWv = 0; FX.save();
   };
@@ -665,9 +665,13 @@
     // the AI managers set their lineups for the week being set, once per week (not the week already locked)
     var wkA = FX.week();
     if (!FX.shared() && wkA.lock !== null && s.aiLu !== wkA.lock) { s.aiLu = wkA.lock; FX.aiLineups(wkA.lock); FX.saveQuiet(); }
-    if (set.autoRun === false || FX._dueBusy || !FX.execTrade) return out;
+    if (FX._dueBusy || !FX.execTrade) return out;
     if (FX.shared() && !(FX.net && FX.net.team)) return out;
     if (!FX.clockHere()) return out;   // the league server runs the clock
+    // the week that just locked: every team's starters are kept as they are, and the week is scored from them (fx-score.js)
+    var lk = FX.lockLineups ? FX.lockLineups() : [];
+    if (lk.length) { out.push('lineups locked for week ' + lk.map(function (w) { return w + 1; }).join(', ')); FX.saveQuiet(); }
+    if (set.autoRun === false) return out;
     FX._dueBusy = true; var q0 = FX._quiet; FX._quiet = true;
     try {
       var t0 = Date.now(), wv = s.wv || {};

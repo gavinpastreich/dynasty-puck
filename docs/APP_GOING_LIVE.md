@@ -20,7 +20,8 @@ league between 14 managers today, what is still prototype, and what moving the l
   (contracts), `dead` (dead cap), `log` (transactions, newest first), `board` (message board), `claims` (waiver claims),
   `trades`, `block` (trading block), `set` (league settings), `off` (offseason decisions), `au` (auction room), `dr`
   (draft room), `season`, `pk` (pick owners), `wprio` (waiver priority), `capX` (cap space traded in the app this
-  season, by team), `bnote` (each team's "looking for" note on the trading block). A two-team trade is `{from, to, give, get}`; a three-team one adds `teams`, `legs` (one
+  season, by team), `bnote` (each team's "looking for" note on the trading block), `lus` (each week's locked lineups:
+  `{week index: {at, t: {team: {player id: slot}}}}`, written only by the league clock). A two-team trade is `{from, to, give, get}`; a three-team one adds `teams`, `legs` (one
   `{f, t, k}` per player, pick or cap amount) and `acc` (each other team's yes). Four keys stay on each device and are never
   shared: `n` (a save counter), `watch`, `seen`, `msgN`.
 * **Changes, not copies.** Every save in the app is turned into a short list of operations (`assets/js/fx-sync.js`):
@@ -173,6 +174,20 @@ The app reads the same data files as the HQ site, rebuilt nightly by GitHub Acti
 rosters, contracts and standings. Moving off Fantrax would mean a one-time import of the rosters and contracts at the
 switch (the app's **Start from the real league** does exactly that from the latest build), after which the league
 server, not Fantrax, is the record. Live scoring keeps coming from the NHL's API.
+
+**The app keeps score itself (December 2026).** At each weekly lock the league clock keeps every team's starters
+(`lus`, `FX.lockLineups` in `assets/js/fx-score.js`; the server runs it within a second of the lock), and the week is
+scored from the nightly NHL game logs (`data/gl/<NHL team>.js`): every game a locked starter plays that week, Pt-D from
+D slots only, goalie games toward the minimum, GAA and SV% from the week's goals, shots and minutes, matchups decided by
+the same `E.catResults` as the standings. The Matchup page shows it for weeks the app locked, and Standings has the
+table with the app keeping score (Fantrax's official records for the weeks before). `tools/test/check_appscore.js`
+scores Fantrax's real locked lineups for every finished week this way: on weeks 1-10 the totals equal the live
+scoreboard's in all 2,100 team-week counting categories and all 1,050 category results, and the matchup records equal
+Fantrax's official ones in 61 of 70 (the other 9 are near-ties in one category, mostly Cor, which is estimated from
+NHL shot attempts; once the app is the record, its Cor is the league's Cor). What production would add: the week in
+progress scored from the live feed between nightly builds (the live scoreboard already reads it), stat corrections
+after a week ends (the nightly game log re-reads recent days), and a player dropped mid-week leaving the locked
+lineup from the drop on (today a locked starter counts for the whole week).
 
 ## A sensible way to switch
 

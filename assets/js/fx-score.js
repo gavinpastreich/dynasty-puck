@@ -1,0 +1,139 @@
+/* Dynasty Puck app prototype - the league's own weekly scoring, so the app needs no other site to keep score.
+ *
+ * At each weekly lock the league clock keeps every team's starters as they were (s.lus[week] = {at, t: {team: {player
+ * id: slot}}}: F, D and G slots only; FX.lockLineups, run by FX.runDue: the league server in a shared league, the app in
+ * the sandbox). The week is then scored from the NHL game logs (data/gl/<NHL team>.js, nightly from
+ * tools/research/game_log.py: every game's line in the league's categories, Cor estimated from shot attempts with the
+ * published Cor model, the same as the live scoreboard), the way tools/scoreboard.py scores Fantrax's locked lineups:
+ * every game a locked starter plays that week counts, Pt-D counts points from D slots only, goalies' games count toward
+ * the goalie minimum, GAA and SV% come from the week's goals, shots and minutes. Matchups are E.catResults on E.weekVec,
+ * as in the standings. Weeks that locked before the league started in the app have no lineups here and keep Fantrax's
+ * official results. Checked against Fantrax's real weeks by tools/test/check_appscore.js. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, FX = DP.FX;
+  if (!FX) return;
+  var KEYS = ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W', 'GA', 'SA', 'SHO', 'GGP', 'GTOI', 'SGP'];
+  var SK = ['G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
+
+  // ------------------------------------------------------------------ the game logs
+  // every NHL team a player is on; the files are loaded once (on a page that needs them; the league server has them all)
+  FX.glTeams = function () { var o = {}; DP.E.P.forEach(function (p) { if (p.nt && /^[A-Z]{2,3}$/.test(p.nt)) o[p.nt] = 1; }); return Object.keys(o).sort(); };
+  var tried = {}, waiting = [];
+  FX.glReady = function () { return FX.glTeams().every(function (t) { return (DP.gl && DP.gl[t]) || tried[t] === 1; }); };   // loaded, or tried and missing
+  FX.glLoad = function (cb) {
+    if (FX.glReady()) { if (cb) cb(); return; }
+    if (cb) waiting.push(cb);
+    FX.glTeams().forEach(function (t) {
+      if ((DP.gl && DP.gl[t]) || tried[t] === 'loading') return;
+      tried[t] = 'loading';
+      var s = document.createElement('script'), end = function () { tried[t] = 1; if (FX.glReady()) { var w = waiting; waiting = []; idx = null; w.forEach(function (f) { try { f(); } catch (e) { /* a page gone */ } }); } };
+      s.src = 'data/gl/' + t + '.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
+      s.onload = end; s.onerror = end; document.head.appendChild(s);
+    });
+  };
+  // every player's games across the team files (a player traded in the NHL is in two), on the league's day numbers
+  var idx = null, idxN = -1;
+  function index() {
+    var files = DP.gl || {}, n = Object.keys(files).length;
+    if (idx && idxN === n) return idx;
+    var E = DP.E, o = {}, seen = {}, last = null;
+    Object.keys(files).forEach(function (t) {
+      var f = files[t], off = E.dayIndex(f.day0);
+      Object.keys(f.p || {}).forEach(function (id) {
+        (f.p[id] || []).forEach(function (r) {
+          var d = r[0] + off, k = id + '|' + d + '|' + r[2]; if (seen[k]) return; seen[k] = 1;
+          (o[id] = o[id] || []).push({ d: d, r: r });
+          if (last === null || d > last) last = d;
+        });
+      });
+    });
+    idx = o; idxN = n; idx._last = last;
+    return idx;
+  }
+  // the last day (league day number) with games in the logs: a week is final once its last day is in
+  FX.glThru = function () { var x = index(); return x._last === undefined ? null : x._last; };
+
+  // ------------------------------------------------------------------ scoring
+  // one team's week from its locked starters ({player id: slot}): the totals the standings use and each player's line
+  // (skaters [GP, G, A, PIM, SOG, STP, Hit, Blk, Tk, Cor], goalies [GP, W, GA, SA, SHO, minutes])
+  FX.scoreTeam = function (lu, w) {
+    var E = DP.E, wk = E.weeks[w], tot = {}, pl = {}, ix = index();
+    KEYS.forEach(function (k) { tot[k] = 0; });
+    if (!wk) return { tot: tot, pl: pl };
+    var a = E.dayIndex(wk.start), b = E.dayIndex(wk.end);
+    Object.keys(lu || {}).forEach(function (id) {
+      var p = E.byId[id], slot = lu[id], line = null; if (!p) return;
+      (ix[id] || []).forEach(function (x) {
+        if (x.d < a || x.d > b) return;
+        var r = x.r;
+        if (p.G) { line = line || [0, 0, 0, 0, 0, 0]; line[0]++; line[1] += r[5]; line[2] += r[6]; line[3] += r[7]; line[4] += r[8]; line[5] += r[9]; }
+        else { line = line || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; line[0]++; for (var i = 1; i <= 9; i++) line[i] += r[i + 3] || 0; }
+      });
+      if (!line) return;
+      if (p.G) { tot.W += line[1]; tot.GA += line[2]; tot.SA += line[3]; tot.SHO += line[4]; tot.GGP += line[0]; tot.GTOI += line[5]; line[5] = Math.round(line[5] * 10) / 10; }
+      else {
+        if (slot === 'D' || (!slot && p.D)) tot.PtD += line[1] + line[2];   // Pt-D: points from the D slots
+        SK.forEach(function (k, i) { tot[k] += line[i + 1]; });
+        tot.GA2 += 2 * line[1] + line[2]; tot.SGP += line[0];
+        line[9] = Math.round(line[9] * 10) / 10;
+      }
+      pl[id] = line;
+    });
+    KEYS.forEach(function (k) { tot[k] = Math.round(tot[k] * 100) / 100; });
+    return { tot: tot, pl: pl };
+  };
+  // a matchup's category record from one side: r from E.catResults (1 win, -1 loss, 0 tie, -2 both lose)
+  FX.wlt = function (r, side) { var o = { W: 0, L: 0, T: 0 }; r.forEach(function (x) { var y = x === -2 ? -2 : x * side; if (y === 1) o.W++; else if (y === -1 || y === -2) o.L++; else o.T++; }); return o; };
+  // a week scored from locked lineups (default: the app's own for that week); null when the app didn't lock it
+  FX.scoreWeek = function (w, lus) {
+    var E = DP.E; lus = lus || ((FX.st().lus || {})[w]);
+    if (!lus || !lus.t || !E.weeks[w]) return null;
+    var out = { w: w, at: lus.at || '', tot: {}, pl: {}, vec: {}, games: [], thru: FX.glThru() };
+    Object.keys(lus.t).forEach(function (t) { var x = FX.scoreTeam(lus.t[t], w); out.tot[t] = x.tot; out.pl[t] = x.pl; out.vec[t] = E.weekVec(x.tot); });
+    (DP.meta.h2h || []).forEach(function (m) {
+      if (m[0] !== w + 1 || !out.vec[m[1]] || !out.vec[m[2]]) return;
+      var r = E.catResults(out.vec[m[1]], out.vec[m[2]]);
+      out.games.push({ a: m[1], b: m[2], r: r, sa: FX.wlt(r, 1), sb: FX.wlt(r, -1) });
+    });
+    out.final = out.thru !== null && out.thru >= E.dayIndex(E.weeks[w].end);
+    return out;
+  };
+  // weeks the app scores itself (it locked their lineups), oldest first
+  FX.ownWeeks = function () { var l = FX.st().lus || {}; return Object.keys(l).map(Number).filter(function (w) { return l[w] && l[w].t; }).sort(function (a, b) { return a - b; }); };
+
+  // the season's standings with the app keeping score: Fantrax's official record for each finished week the app didn't
+  // lock, the app's own scoring (so far, for the week in progress) for each week it did
+  FX.ownStandings = function () {
+    var E = DP.E, own = FX.ownWeeks(), fx = DP.league.fxWeeks || {}, rec = {}, last = E.nowWeek(), nFx = 0;
+    E.teams.forEach(function (t) { rec[t] = { t: t, W: 0, L: 0, T: 0, wk: 0 }; });
+    for (var w = 0; w <= last && w < E.NW; w++) {
+      if (own.indexOf(w) >= 0) {
+        var sc = FX.scoreWeek(w); if (!sc) continue;
+        sc.games.forEach(function (g) { [[g.a, g.sa], [g.b, g.sb]].forEach(function (x) { var r = rec[x[0]]; if (!r) return; r.W += x[1].W; r.L += x[1].L; r.T += x[1].T; r.wk++; }); });
+      } else if (fx[w + 1]) {
+        nFx++;
+        Object.keys(fx[w + 1]).forEach(function (t) { var r = rec[t], o = fx[w + 1][t]; if (!r || !o) return; r.W += o[0]; r.L += o[1]; r.T += o[2]; r.wk++; });
+      }
+    }
+    var rows = Object.keys(rec).map(function (t) { var r = rec[t], g = r.W + r.L + r.T; r.pct = g ? (r.W + r.T / 2) / g : 0; return r; })
+      .sort(function (a, b) { return b.pct - a.pct || b.W - a.W; });
+    rows.forEach(function (r, i) { r.rank = i + 1; });
+    return { rows: rows, own: own, nFx: nFx };
+  };
+
+  // ------------------------------------------------------------------ the lock
+  // the week that locked most recently gets each team's starters as they are now, once. A week that locked before this
+  // league began in the app (s.at) isn't taken: its lineups were set elsewhere. Run by the league clock (FX.runDue).
+  FX.lockLineups = function () {
+    var E = DP.E, s = FX.st(), now = E.now().getTime(), born = Date.parse(s.at || '') || 0, w = E.nowWeek(), made = [];
+    if (w < 0 || !E.weeks[w]) return made;
+    var lt = E.lockTime(w); if (!lt || lt.getTime() > now || lt.getTime() < born) return made;
+    s.lus = s.lus || {};
+    if (s.lus[w]) return made;
+    var t = {};
+    E.teams.forEach(function (tm) { var o = {}; FX.roster(tm).forEach(function (p) { var sl = FX.slot(p); if (sl === 'F' || sl === 'D' || sl === 'G') o[p.id] = sl; }); t[tm] = o; });
+    s.lus[w] = { at: new Date(now).toISOString(), t: t }; made.push(w);
+    return made;
+  };
+})();

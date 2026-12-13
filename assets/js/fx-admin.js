@@ -168,7 +168,7 @@
     render: function (el) {
       var h = FX.head('🧭 Fantrax vs our own app', 'Why a league like ours might want its own app, what this prototype already does, and what it would take to run the league on it for real. Opinions are labeled as such; nothing here is decided.');
       var rows = [
-        ['Live scoring', '✅ Real time, every stat', '🟡 NHL stats through the night (live job every few minutes on game nights); a real version would poll the NHL feeds continuously', 'Fantrax'],
+        ['Live scoring', '✅ Real time, every stat', '🟡 The app keeps score itself: it locks every lineup at the weekly lock and scores the week from the NHL game logs (nightly; checked against Fantrax\'s real weeks), with the live job every few minutes on game nights; a real version would poll the NHL feeds continuously', 'Fantrax'],
         ['Phone app & push alerts', '✅ Native apps', '🟡 Works on phones (installable web app); phone push through the free ntfy app from the league server (offers, outbid, on the clock, waiver results)', 'Fantrax'],
         ['Lineups, adds, drops, waivers', '✅ Automatic, enforced', '✅ In the prototype (enforced on this device); needs a server to enforce lock times for everyone', 'Even'],
         ['Contracts & salary cap', '❌ Salary field only; terms, bands and dead cap live in the contract sheet', '✅ Built in: every contract type, term, band, dead cap, IR/minors cap rules, future seasons', 'Ours'],

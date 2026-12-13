@@ -392,6 +392,26 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     ok(bad.s === 403 && /commissioner/.test(bad.b.error), 'an unknown code says to check it or ask the commissioner');
   }
 
+  // ---- the weekly lock: the server's clock keeps every team's starters for the week that locked, and nobody else can
+  {
+    const wNow = ROO.DP.E.nowWeek();
+    if (wNow >= 0) {
+      await ROO.pull();
+      // a league that began before this week's lock (the commissioner sets when it began)
+      let rq = await ROO.raw([{ o: 'set', p: ['at'], v: '2026-09-01T00:00:00.000Z' }]);
+      ok(rq.s === 200, 'the commissioner dates the league back (' + rq.s + ')');
+      ok(await until(async () => !!(((await ROO.pull()).doc.lus || {})[wNow]), 6000), 'the server\'s clock locks week ' + (wNow + 1) + '\'s lineups');
+      const lg = (await req('GET', 'log?n=10', null, tok.ROO)).b;
+      ok(lg.some((c) => c.team === 'clock' && /lineups locked for week/.test(c.label)), 'the league log says so');
+      const d = (await SPG.pull()).doc, spg = d.lus[wNow].t.SPG || {};
+      ok(Object.keys(spg).length > 0 && Object.keys(spg).every((id) => SPG.FX.owner(SPG.DP.E.byId[id]) === 'SPG' && ['F', 'D', 'G'].indexOf(spg[id]) >= 0), 'SPG\'s starters are kept (' + Object.keys(spg).length + ')');
+      rq = await SPG.raw([{ o: 'set', p: ['lus', String(wNow), 't', 'SPG'], v: {} }]);
+      ok(rq.s === 403, 'a manager can\'t change a locked lineup (' + rq.s + ')');
+      const sc = SPG.FX.scoreWeek(wNow);
+      ok(sc && sc.games.length === 7, 'every app can score the week from it (' + (sc && sc.games.length) + ' matchups)');
+    }
+  }
+
   // ---- the app's own code still runs its clocks where the server doesn't: the sandbox, and --no-clock
   const S2 = await start(PORT + 1, ['--no-clock']);
   const st2 = await api('http://localhost:' + (PORT + 1))('GET', 'status');

@@ -5,7 +5,8 @@
  *                                  [--ntfy https://ntfy.sh] [--ntfy-token tk_...] [--site-url https://...]
  *                                  [--backup-cmd 'rclone copy "$DP_BACKUP" remote:dp']
  *
- * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms), checks
+ * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms, and each
+ * week's lineup lock, after which the week is scored from the NHL game logs: assets/js/fx-score.js), checks
  * every manager's change against the league rules (guard.js) and keeps what is a team's own business private: its max
  * bids and draft queue (only that team's app gets them; the server answers max bids), and from the other managers its
  * waiver claims, its private notices and its trade offers until one is accepted (the commissioner sees those). The
@@ -159,15 +160,19 @@ if (!process.argv.includes('--no-clock')) {
   if (CLOCK && !process.argv.includes('--no-rules')) RULES = require('./guard.js').make(CLOCK.app);
 }
 const ruleStat = { checked: 0, refused: 0, ms: 0 };
-let lastDue = 0, clockBusy = false;
+let lastDue = 0, clockBusy = false, nextLock = null;
 const DUE_MS = Math.max(500, +arg('--clock-due', 30000));   // how often waivers and review windows are looked at (tests: shorter)
 function clockTick() {
   if (!CLOCK || !L.doc || clockBusy) return;
-  const now = Date.now(), rooms = !!((L.doc.au && L.doc.au.run) || (L.doc.dr && L.doc.dr.run)), due = now - lastDue >= DUE_MS;
+  // a weekly lineup lock passing runs the clock at once, so the locked lineups are kept within a second of the lock
+  const now = Date.now(), rooms = !!((L.doc.au && L.doc.au.run) || (L.doc.dr && L.doc.dr.run)), due = now - lastDue >= DUE_MS || (nextLock !== null && now >= nextLock);
   if (!rooms && !due) return;
   clockBusy = true; const t0 = Date.now();
   try {
-    if (due) lastDue = now;
+    if (due) {
+      lastDue = now;
+      try { const E = CLOCK.app().E, lw = E.lockWeek(); nextLock = lw === null ? null : E.lockTime(lw).getTime(); } catch (e) { nextLock = null; }
+    }
     (due ? ['due'] : []).concat(rooms ? ['rooms'] : []).forEach((what) => {
       const r = CLOCK.run(L.doc, what); clockStat.runs++;
       if (r) { accept('clock', 'League clock: ' + r.did.join('; '), 'clock', r.ops); clockStat.changes++; clockStat.last = new Date().toISOString(); }

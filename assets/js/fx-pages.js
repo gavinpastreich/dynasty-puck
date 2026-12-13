@@ -507,6 +507,8 @@
           // a week still to come: the same three numbers from 2,000 simulated weeks of these two lineups (HQ model)
           (P ? (function () { var mc = E.simWeek(P.A, P.B, 2000, (n - 1) * 31 + 11); return '<div class="small" title="Chance to win, tie or lose the week with these lineups (HQ model: 2,000 simulated weeks)">Win ' + U.pct(mc.win, 0) + ' · Tie ' + U.pct(mc.tie, 0) + ' · Loss ' + U.pct(mc.loss, 0) + '</div>'; })() : '') + '</div>' +
         '<div class="fxs-team r" style="--tc:' + U.teamColor(b) + '"><span class="fxs-n">' + sb + '</span><div><b>' + esc(U.teamName(b)) + '</b><div class="small muted">' + recOf(b) + '</div></div>' + U.teamBadge(b, 'lg') + '</div></div>';
+      // a week this app locked: its own scoring of the two locked lineups (fx-score.js)
+      if (FX.scoreWeek && (FX.st().lus || {})[n - 1]) h += FX.glReady() ? ownCard(a, b, n) : '<div class="card fxown" id="fxown-wait"><p class="small muted">📒 Loading the NHL game logs for the league\'s own scoring…</p></div>';
       // a finished week whose official (Fantrax) score differs from the rebuilt categories says so
       if (Lv && Lv.g && Lv.g.off && DP.offNote) h += DP.offNote(Lv.w, Lv.g);
       // goalie minimum: under it, a team loses the goalie categories it decides (E.GMIN: GAA and SV%, as Fantrax scores it)
@@ -531,8 +533,26 @@
       h += '<div class="card"><h2>Players this week</h2>' + (me && (a === me || b === me) && wk.lock === n - 1 ? '<p class="small"><a href="#/app-team">🧢 Set your week ' + n + ' lineup →</a> (locks ' + esc(FX.etTime(wk.lockAt)) + ')</p>' : '') + '<div class="hint">' + (sc && sc.week === n ? (sc.final ? 'Each team\'s locked Fantrax lineup with its NHL stats for the week.' : 'Each team\'s locked Fantrax lineup: NHL stats so far this week and the games each player has left (' + (FX.liveStale() ? '◌ = was playing at the last live update, ' + esc(FX.asOfTime()) : '● = playing right now') + ').') : n - 1 < wk.cur || (sc && n < sc.week) ? 'Lineup lines for finished weeks are on the Live Scoreboard in HQ.' : 'Each team\'s lineup in this app and its NHL games that week.') + '</div>' + playersBox(a, b, n) + '</div></div>';
       h += '<div class="card" style="margin-top:14px"><h2>Around the league · week ' + n + '</h2><div class="fxmatches">' + games.filter(function (x) { return x !== g; }).map(function (x) { return matchCard(x[1], x[2], n, me); }).join('') + '</div></div>';
       el.innerHTML = h; FX.wire(el); wireMatch(el, n, t);
+      if (U.qs('#fxown-wait', el)) FX.glLoad(function () { if (U.qs('#fxown-wait', el)) FX.rerender(); });
     }
   };
+  // the league's own scoring of a week this app locked: both locked lineups x the NHL game logs
+  function ownCard(a, b, n) {
+    var E = DP.E, s = FX.scoreWeek(n - 1); if (!s) return '';
+    var g = s.games.filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0]; if (!g) return '';
+    var fl = g.a !== a, ra = fl ? g.sb : g.sa, rb = fl ? g.sa : g.sb, va = s.vec[a], vb = s.vec[b];
+    var thru = s.thru !== null ? E.dateOfDay(Math.min(s.thru, E.dayIndex(E.weeks[n - 1].end))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+    var rows = E.CATS.map(function (cat, c) {
+      var r = g.r[c]; if (fl && (r === 1 || r === -1)) r = -r;
+      return '<tr><td class="num ' + (r === 1 ? 'fxwin' : '') + '">' + fmtCat(c, va[c]) + '</td><th title="' + esc(cat.name) + '">' + cat.l + '</th><td class="num ' + (r === -1 ? 'fxwin' : '') + '">' + fmtCat(c, vb[c]) + '</td></tr>';
+    }).join('');
+    var lockAt = s.at ? new Date(s.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : '';
+    return '<details class="card fxown" open><summary><b>📒 The league\'s own scoring</b> <span class="badge ' + (s.final ? '' : 'bad') + '">' + (s.final ? 'Final' : 'So far') + '</span> ' +
+      '<b>' + esc(U.teamAbbr(a)) + ' ' + ra.W + '-' + ra.L + '-' + ra.T + '</b> <span class="faint">vs</span> <b>' + esc(U.teamAbbr(b)) + ' ' + rb.W + '-' + rb.L + '-' + rb.T + '</b></summary>' +
+      '<div class="tbl-wrap"><table class="t fxcats"><thead><tr><th class="num">' + U.teamBadge(a, 'sm') + '</th><th>Cat</th><th class="num">' + U.teamBadge(b, 'sm') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="small faint">This app locked both lineups ' + (lockAt ? 'at ' + esc(lockAt) : 'at the lock') + ' and scores the week itself: every game a locked starter played, from the NHL game logs' + (thru ? ' through ' + esc(thru) : '') + ' (Cor estimated from shot attempts, as on the live scoreboard). ' +
+      'Checked on weeks 1–10 of this season (Dec 2026): the same totals as the live scoreboard in every category, and the same matchup records as Fantrax\'s official ones in 61 of 70 (the other 9 were near-ties in a category, mostly Cor).</p></details>';
+  }
   function recOf(t) { var r = (DP.league.standings || []).filter(function (x) { return x.t === t; })[0]; return r ? r.W + '-' + r.L + '-' + r.T + ' · ' + U.ord(r.rank) : ''; }
   function wireMatch(el, n, t) {
     U.qsa('[data-wk]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('app-match', null, { w: b.dataset.wk, t: t }); }); });
@@ -737,6 +757,8 @@
       // after a played-out season this page still shows the real standings: say where the played-out result is
       if (FX.st().season && FX.st().season.champ) h += '<div class="callout small">🏆 You played out the rest of the season in your sandbox: <b>' + esc(U.teamName(FX.st().season.champ)) + '</b> won the title. The standings below are the real ones so far. <a href="#/app-season">See the played-out season →</a></div>';
       h += '<div class="card"><h2>Standings</h2><div id="fxl-st"></div></div>';
+      // weeks this app locked and scored itself: the standings it would keep (fx-score.js)
+      if (FX.ownWeeks && FX.ownWeeks().length) h += '<details class="card" id="fxl-own" style="margin-top:14px"><summary><b>📒 Standings with this app keeping score</b> <span class="small muted">(week' + (FX.ownWeeks().length > 1 ? 's ' : ' ') + FX.ownWeeks().map(function (w) { return w + 1; }).join(', ') + ' scored here)</span></summary><div id="fxl-ownb"><p class="small muted">Loading the NHL game logs…</p></div></details>';
       var br = (P.bracket || []).map(function (m) { var a = seeds[m[0] - 1], b = seeds[m[1] - 1]; return '<div class="fxbr"><span>' + m[0] + '. ' + FX.chip(a, { resp: 1 }) + '</span><span>' + m[1] + '. ' + FX.chip(b, { resp: 1 }) + '</span></div>'; }).join('');
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🏆 If the playoffs started today</h2><div class="hint">Quarterfinals in week ' + ((P.weeks || [])[0] || '') + ', then the semis and the final. ' + esc(P.note || '') + '</div><div class="fxbrs">' + br + '</div><p class="small"><a href="#/playoffs">Odds, clinching and magic numbers in HQ →</a></p></div>';
       var ns = FX.st().nextSched;
@@ -744,6 +766,14 @@
       h += FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       standingsTable(U.qs('#fxl-st', el), false);
+      var ownB = U.qs('#fxl-ownb', el);
+      if (ownB) FX.glLoad(function () {
+        if (!document.body.contains(ownB)) return;
+        var o = FX.ownStandings();
+        ownB.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W</th><th class="num">L</th><th class="num">T</th><th class="num">Pct</th></tr></thead><tbody>' +
+          o.rows.map(function (r) { return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + FX.chip(r.t, { short: window.innerWidth < 500 }) + '</td><td class="num">' + r.W + '</td><td class="num">' + r.L + '</td><td class="num">' + r.T + '</td><td class="num">' + U.fmt(r.pct, 3).replace(/^0/, '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+          '<p class="small faint">Fantrax\'s official records for the ' + o.nFx + ' finished week' + (o.nFx === 1 ? '' : 's') + ' before this app kept score, then this app\'s own scoring of the lineups it locked (the week in progress so far). The table above is Fantrax\'s.</p>';
+      });
       var draw = function (t) {
         var rows = E.weeks.map(function (w, i) {
           var o = E.opponent(t, i), L = o ? liveFor(t, o, i + 1) : null;

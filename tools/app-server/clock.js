@@ -20,7 +20,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const DATA = ['data/league.js', 'data/prospects.js', 'data/radar.js', 'data/draft.js'];
 const CODE = ['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js',
   'assets/js/fx-core.js', 'assets/js/fx-trade.js', 'assets/js/fx-off.js', 'assets/js/fx-season.js', 'assets/js/fx-sync.js',
-  'assets/js/fx-card.js'];   // the bell (FX.notes), for phone alerts
+  'assets/js/fx-card.js',    // the bell (FX.notes), for phone alerts
+  'assets/js/fx-score.js'];  // the lineups locked at each weekly lock, and the week scored from the NHL game logs
 const PERSONAL = { n: 1, watch: 1, seen: 1, msgN: 1 };   // kept on each device, never part of the league (fx-net.js)
 const strip = (d) => { const o = {}; Object.keys(d || {}).forEach((k) => { if (!PERSONAL[k]) o[k] = d[k]; }); return o; };
 
@@ -29,7 +30,9 @@ const strip = (d) => { const o = {}; Object.keys(d || {}).forEach((k) => { if (!
 function make(ROOT, opts) {
   opts = opts || {};
   let ctx = null, stamp = '', FX = null, SY = null, boots = 0;
-  const stampNow = () => DATA.concat(CODE).map((f) => { try { return fs.statSync(path.join(ROOT, f)).mtimeMs; } catch (e) { return 0; } }).join(',');
+  // the NHL game logs (data/gl/<NHL team>.js, nightly): the league's own scoring reads them (fx-score.js)
+  const glFiles = () => { try { return fs.readdirSync(path.join(ROOT, 'data', 'gl')).filter((f) => /^[A-Z]{2,3}\.js$/.test(f)).sort().map((f) => 'data/gl/' + f); } catch (e) { return []; } };
+  const stampNow = () => DATA.concat(glFiles(), CODE).map((f) => { try { return fs.statSync(path.join(ROOT, f)).mtimeMs; } catch (e) { return 0; } }).join(',');
   function boot() {
     const el = () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, getAttribute() { return null; }, addEventListener() {}, removeEventListener() {}, appendChild() {}, insertAdjacentHTML() {}, querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, contains() { return false; }, innerHTML: '', textContent: '' });
     const doc = Object.assign(el(), { body: el(), documentElement: el(), head: el(), createElement: el, getElementById() { return null; }, readyState: 'complete', hidden: true, title: '' });
@@ -44,6 +47,7 @@ function make(ROOT, opts) {
       if (!fs.existsSync(p)) { if (i === 0) throw new Error('missing ' + f + ' (run the data build)'); return; }
       vm.runInContext(fs.readFileSync(p, 'utf8'), c, { filename: f });
     });
+    glFiles().forEach((f) => { try { vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), c, { filename: f }); } catch (e) { console.error('game log ' + f + ': ' + e.message); } });
     CODE.forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), c, { filename: f }));
     const DP = c.DP; DP.E.init();
     DP.state = DP.state || {}; DP.state.team = null; DP.render = () => {};
