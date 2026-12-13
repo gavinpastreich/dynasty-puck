@@ -184,8 +184,17 @@
       w.setAttribute('tabindex', '0'); w.setAttribute('role', 'region'); w.setAttribute('aria-label', (name || 'Table') + ' (scrolls)');
     });
   }
+  // a table with more columns off to the right fades at that edge, so a phone shows the table goes on (HQ usability
+  // test: nothing said a wide table scrolled). Only the right edge: on phones the name column stays put on the left
+  function edgeFade(w) {
+    var more = w.scrollWidth - w.clientWidth > 1 && w.scrollLeft < w.scrollWidth - w.clientWidth - 1;
+    if (w.classList.contains('more-r') !== more) w.classList.toggle('more-r', more);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('scroll', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('tbl-wrap')) edgeFade(t);
+  }, { capture: true, passive: true });
   var fsTimer = null;
-  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(focusScrollers, 500); }
+  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap').forEach(edgeFade); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
     new MutationObserver(function (ms) { if (ms.some(function (m) { return m.target.id === 'main' || (m.target.closest && m.target.closest('#main')); })) focusScrollersSoon(); })

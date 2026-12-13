@@ -1915,3 +1915,6 @@ A fresh-eyes walk through the HQ as an owner turned up twelve problems. What cha
   shows a negative; the War Room's Fit for one's own players is what the lineup would lose without him, and one's own
   players are not offered to nominate; day-by-day odds no longer ask for week files that don't exist (404s); the
   Planner shows "N over" instead of a negative count of open spots; Home's Today link opens this week's calendar (the calendar on its own opens on the week being planned).
+- Phones: a table with more columns off to the right fades at that edge (`edgeFade()` in app.js, class `more-r`;
+  only the right edge, because the name column stays put on the left), and the matchup page's take-out ✕ is
+  34 x 32 px on touch screens (was 23 x 21).
