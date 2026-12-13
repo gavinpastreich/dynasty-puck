@@ -177,9 +177,11 @@ site, so `http://localhost:8800/#/app-net` is the app.
    The playoffs are scored by the app too (`FX.ownPlayoffs`): seeds from the regular season's standings (division
    winners 1-2), each round from the lineups the app locked that week, a tied matchup to the higher seed; the bracket
    replaces "if the playoffs started today" on Standings once the regular season ends, each playoff matchup has its
-   own page, and the champion goes into the history with the standings. Still needed: the new season's own data (the
-   NHL schedule and stats arrive with the nightly build as for HQ; the app's matchups still come from Fantrax's
-   schedule in the data, not from the schedule maker's saved schedule).
+   own page, and the champion goes into the history with the standings. If the commissioner saved a schedule for the new season with
+   the schedule maker, the season plays it: every matchup, standings and projection page reads it instead of the
+   data's (Fantrax's) schedule (`FX.useSched`; the data's comes back for a league without one). Still needed: the new
+   season's own data (the NHL schedule, stats and players arrive with the nightly build as for HQ, which today reads
+   rosters from Fantrax; a league living on the app would have the build read them from the league server instead).
 
 ## Hosting options (decision for the league, not made here)
 
@@ -223,5 +225,5 @@ moves. The Matchup card lists each starter's line for the week, with the day any
 1. Try the shared league with two or three managers on a test server (this prototype).
 2. Use it for one offseason event first: the auction or the prospect draft (the rooms work with nobody else's app), with
    Fantrax still the record for rosters.
-3. Fix what that shows, add items 1 and 2 above, finish item 8 (the app's matchups from its own schedule) (and the production extras listed under 3, 6 and 7), choose a host, and
+3. Fix what that shows, add items 1 and 2 above, finish item 8 (the nightly build reading rosters from the league server) (and the production extras listed under 3, 6 and 7), choose a host, and
    run a full season in parallel with Fantrax before dropping it.

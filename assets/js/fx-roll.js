@@ -112,7 +112,11 @@
     if (!R) return { err: 'Freeze the opening rosters first' };
     if (R.season !== E.YEARS[0]) return { err: 'The site\'s data is still ' + E.YEARS[0] + ': the ' + R.season + ' season starts once it moves to ' + R.season };
     var s = FX.freshDoc(), byName = {}, own = {}, k = {}, missing = [], L = s.set.lineup;
-    ['set', 'board', 'watch', 'block', 'msgN', 'nextSched'].forEach(function (x) { if (old[x] !== undefined) s[x] = old[x]; });
+    ['set', 'board', 'watch', 'block', 'msgN'].forEach(function (x) { if (old[x] !== undefined) s[x] = old[x]; });
+    // the schedule maker's saved schedule for this season becomes the season's schedule (FX.useSched)
+    var NS = old.nextSched;
+    if (NS && NS.season === R.season && NS.weeks && NS.weeks.length) s.sched = { season: NS.season, label: NS.label, at: NS.at, weeks: NS.weeks };
+    else if (NS) s.nextSched = NS;
     E.P.forEach(function (p) { var m = norm(p.n); (byName[m] = byName[m] || []).push(p); });
     var find = function (r) {
       if (r.id && E.byId[r.id]) return E.byId[r.id];
@@ -147,10 +151,31 @@
     s.pk = {};
     Object.keys(R.picks || {}).forEach(function (key) { var pk = E.pickByKey(key); if (pk && pk.owner !== R.picks[key]) s.pk[key] = R.picks[key]; });
     s.hist = (old.hist || []).concat([{ season: R.from, at: R.at, standings: R.standings, champ: R.champ || null, draft: R.draft }]);
-    s.board = (s.board || []).concat([{ id: 'b' + Date.now().toString(36), d: new Date().toISOString(), who: '', sys: 1, t: '🏁 The ' + R.season + ' season starts: every roster and contract comes from the opening rosters the commissioner froze. ' + R.from + ' is in the league\'s history.' + (missing.length ? ' Not found in the new data yet: ' + missing.map(function (m) { return m.n + ' (' + U.teamAbbr(m.t) + ')'; }).join(', ') + '.' : '') }]);
+    s.board = (s.board || []).concat([{ id: 'b' + Date.now().toString(36), d: new Date().toISOString(), who: '', sys: 1, t: '🏁 The ' + R.season + ' season starts: every roster and contract comes from the opening rosters the commissioner froze. ' + R.from + ' is in the league\'s history.' + (s.sched ? ' The matchups follow the schedule the commissioner saved (' + s.sched.label + ').' : '') + (missing.length ? ' Not found in the new data yet: ' + missing.map(function (m) { return m.n + ' (' + U.teamAbbr(m.t) + ')'; }).join(', ') + '.' : '') }]);
     FX._set(s); FX.save();
     return { missing: missing };
   };
+
+  // the season's matchups from the league's own schedule: a season started from the handover with the schedule maker's
+  // saved schedule for it plays that schedule (DP.meta.h2h, which every matchup, standings and projection page reads,
+  // HQ's included) instead of the data's (Fantrax's). The data's own stays in DP.meta.h2hData and comes back when the
+  // league has no schedule for the data's season (another league loaded, a restore).
+  FX.useSched = function (s) {
+    var E = DP.E, S = s && s.sched, h2h = null;
+    if (S && S.season === E.YEARS[0] && S.weeks && S.weeks.length) { h2h = []; S.weeks.forEach(function (wk, i) { (wk || []).forEach(function (m) { h2h.push([i + 1, m[0], m[1]]); }); }); }
+    else if (DP.meta.h2hData) h2h = DP.meta.h2hData;
+    if (!h2h || JSON.stringify(h2h) === JSON.stringify(DP.meta.h2h || [])) return false;
+    if (!DP.meta.h2hData) DP.meta.h2hData = DP.meta.h2h;
+    DP.meta.h2h = h2h;
+    if (h2h === DP.meta.h2hData) delete DP.meta.h2hData;
+    E.version = (E.version || 0) + 1;   // the engine's caches (standings, odds) recompute from the new schedule
+    return true;
+  };
+  var set0 = FX._set;
+  FX._set = function (doc) { var r = set0.apply(this, arguments); try { FX.useSched(r); } catch (e) { /* the data's schedule stays */ } return r; };
+  // at start-up, once the engine has the data (app.js boot runs DP.applyOverrides right after DP.E.init)
+  var ao = DP.applyOverrides;
+  DP.applyOverrides = function () { var r = ao ? ao.apply(this, arguments) : undefined; try { FX.useSched(FX.st()); } catch (e) { /* the data's schedule stays */ } return r; };
 
   // ------------------------------------------------------------------ the Offseason Center card
   // past seasons kept by each new start: the standings when the rosters were frozen, and the prospect draft

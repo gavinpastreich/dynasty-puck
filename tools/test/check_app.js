@@ -287,9 +287,13 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     // the new season: the data's season moved on (faked here by shifting DP.E.YEARS)
     await run(() => { DP.FX.rollFreeze(); });
     const st = await run(() => {
-      const E = DP.E, Y = E.YEARS.slice(), FX = DP.FX, R = FX.st().roll; E.YEARS = Y.slice(1).concat(['2033-34']);
+      const E = DP.E, Y = E.YEARS.slice(), FX = DP.FX, R = FX.st().roll, h0 = JSON.stringify(DP.meta.h2h), NS = FX.schedReal().slice().reverse();
+      FX.st().nextSched = { season: '2027-28', label: 'the test schedule', at: new Date().toISOString(), weeks: NS };   // saved with the schedule maker
+      E.YEARS = Y.slice(1).concat(['2033-34']);
+      let res = null;
       try {
         const r = FX.rollStart(), bad = [];
+        const w1 = NS[0].find((m) => m[0] === 'ROO' || m[1] === 'ROO'), oppOk = !!w1 && E.opponent('ROO', 0) === (w1[0] === 'ROO' ? w1[1] : w1[0]) && DP.meta.h2h.length === NS.reduce((a, w) => a + w.length, 0);
         E.teams.forEach((t) => {
           const T = R.teams[t], want = {}; T.rows.forEach((x) => { if (x.id) want[x.id] = x; });
           FX.roster(t).forEach((p) => { const w = want[p.id]; if (!w) { if (!T.rows.some((x) => !x.id && x.n === p.n)) bad.push(t + ' has ' + p.n); } else if (Math.abs(FX.sal(p, 0) - (w.cy[0] || 0)) > 1e-9 || FX.k(p).ct !== w.ct) bad.push(t + ' contract ' + p.n); });
@@ -298,12 +302,16 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
           FX.roster(t).forEach((p) => { if (FX.k(p).ct === 'MNR' && FX.slot(p) !== 'MIN') bad.push(t + ' MNR not in the minors ' + p.n); });
         });
         const s = FX.st(), missOk = r.missing.every((m) => m.ct === 'MNR' && R.teams[m.t].rows.some((x) => !x.id && x.n === m.n));
-        return { bad, missOk, nMiss: r.missing.length, hist: (s.hist || []).length, hs: ((s.hist || [])[0] || {}).season, gone: !s.roll && !s.au && !s.dr && !s.trades.length && !s.claims.length, board: s.board.slice(-1)[0].t };
-      } finally { E.YEARS = Y; }
+        res = { bad, missOk, nMiss: r.missing.length, hist: (s.hist || []).length, hs: ((s.hist || [])[0] || {}).season, gone: !s.roll && !s.au && !s.dr && !s.trades.length && !s.claims.length, board: s.board.slice(-1)[0].t, oppOk, sched: !!s.sched && !s.nextSched };
+      } finally { E.YEARS = Y; FX.useSched(FX.st()); }
+      res.back = JSON.stringify(DP.meta.h2h) === h0 && !DP.meta.h2hData;
+      return res;
     });
     ok(st.bad.length === 0, 'handover: the new season starts with every frozen player on his team, his contract and the payroll (' + st.bad.slice(0, 3).join(' | ') + ')');
     ok(st.missOk, 'handover: only drafted prospects without a page in the data are left for the commissioner (' + st.nMiss + ')');
     ok(st.hist === 1 && st.hs === '2026-27' && st.gone && /2027-28 season starts/.test(st.board), 'handover: last season goes into the history, the offseason rooms and this season\'s deals are cleared, the board says so');
+    ok(st.sched && st.oppOk && /schedule the commissioner saved/.test(st.board), 'handover: the schedule saved for the new season becomes its matchups (week 1 opponent from it)');
+    ok(st.back, 'handover: with no schedule of the league\'s for the data\'s season, the data\'s own matchups come back');
     await run(() => { location.hash = '#/app-off'; DP.render(); }); await page.waitForTimeout(1200);
     const ph = await run(() => (document.querySelector('#fx-roll details summary') || {}).textContent || '');
     ok(/Past seasons \(1\)/.test(ph), 'handover: the Offseason Center lists the past season (' + ph + ')');
