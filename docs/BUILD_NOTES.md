@@ -1848,3 +1848,25 @@ opponent, home, g, a, pim, sog, stp, hit, blk, tk, cor], goalies [team, opponent
 minutes]; Cor counted from the play-by-play like everything else live). The staging app scores its own lineups from
 it between nightly builds (the nightly game log takes over a day once it has it). A busy night (13 games, ~500
 players) adds about 22 KB to the file. Checked in `tools/test/check_live.py` on a made-up game.
+
+## Do the dynasty values overreact? (2026-12-13)
+Question: do the values chase a hot or cold week, so that a rise tends to be given back (and a drop recovered)? Test:
+`tools/research/value_momentum.py` on raw/2026-27/values/history.json (every kept night since Oct 5 re-scored with
+today's engine). For each player worth 0.5 or more, the change in value over the week before a date against the change
+over the week starting 7 days after it (a week skipped, so one night's noise can't fake a reversal): 514 players,
+4,156 pairs, 9 dates from Oct 5 to Nov 29; 95% intervals from a bootstrap over players.
+
+| | r | 95% interval |
+|---|---|---|
+| Dynasty value | +0.11 | +0.04 to +0.17 |
+| ... two weeks skipped | +0.11 | +0.03 to +0.19 |
+| ... with each player's level partialled out | +0.12 | +0.06 to +0.18 |
+| ... as percentile ranks | +0.07 | -0.01 to +0.13 |
+| Season WAR projection | +0.05 | +0.02 to +0.10 |
+| ... two weeks skipped | +0.02 | -0.02 to +0.07 |
+
+No overreaction: moves are not given back. What's left is a slight continuation (about a tenth of a week's move
+carries on), all of it in NHL players (prospects: -0.03) and not the season running down (it stays with the level
+partialled out and each date's league-wide move removed). It explains about 1% of the next move's variance, so
+nothing is corrected: the values move close to the way an unbiased forecast should (changes that can't be predicted
+from the last one). Worth a recheck at the end of the season, with 25 weeks instead of 9.
