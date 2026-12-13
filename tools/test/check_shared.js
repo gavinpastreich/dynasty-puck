@@ -442,6 +442,30 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   // backups: the commissioner downloads a copy of the league and starts the league over from it
   await go(cm, '#/app-net');
   ok(await until(cm, () => /Last backup on the server/.test((document.querySelector('#net-bk') || {}).textContent || '')), 'the commissioner sees the server\'s last backup');
+  // going back to an earlier copy (restore drill, 2026-12-13): the commissioner picks one of the server's backups and
+  // types the setup key; every open app takes the restored league by itself and nobody is signed out
+  {
+    const vSp = await sp.evaluate(() => DP.FX.net.v);
+    ok(await sp.evaluate(() => !document.querySelector('#net-rb')), 'a manager has no "go back" list');
+    await cm.evaluate(() => { document.querySelector('#net-rb').open = true; });
+    ok(await until(cm, () => document.querySelectorAll('#net-rbf input[name=net-rbp]').length > 0), 'the commissioner sees the server\'s backups to go back to');
+    await cm.evaluate(() => { const r = document.querySelectorAll('#net-rbf input[name=net-rbp]'); r[r.length - 1].checked = true; });   // the oldest: the setup
+    await cm.click('#net-rbf button[type=submit]');
+    ok(await until(cm, () => /Type the setup key/.test(document.querySelector('#net-rbm').textContent)), 'without the setup key: asked for it');
+    await cm.fill('#net-rbk', 'not-the-key'); await cm.click('#net-rbf button[type=submit]');
+    ok(await until(cm, () => /Go back to the copy from/.test((document.querySelector('.modal') || {}).textContent || '') && /undone for everyone/.test(document.querySelector('.modal').textContent)), 'a confirmation says what going back undoes');
+    await cm.click('#fxq-go');
+    ok(await until(cm, () => /wrong setup key/.test(document.querySelector('#net-rbm').textContent)), 'a wrong setup key is refused');
+    await cm.fill('#net-rbk', key); await cm.click('#net-rbf button[type=submit]');
+    ok(await until(cm, () => !!document.querySelector('#fxq-go')), 'confirm again');
+    await cm.click('#fxq-go');
+    ok(await until(sp, (v) => DP.FX.net.v > v && DP.FX.net.status === 'live' && /took the league back to an earlier copy \(version 1/.test(((DP.FX.st().board || []).slice(-1)[0] || {}).t || ''), vSp, 15000), 'SPG\'s open app takes the restored league by itself (no reload, still signed in)');
+    ok(await until(cm, () => DP.FX.net.status === 'live' && /took the league back/.test(((DP.FX.st().board || []).slice(-1)[0] || {}).t || '')), 'so does the commissioner\'s');
+    await go(cm, '#/app-net');
+    await cm.evaluate(() => { document.querySelector('#net-rb').open = true; });
+    ok(await until(cm, () => /Last restore: .*back to version 1/.test((document.querySelector('#net-rbl') || {}).textContent || '') && /just before a restore/.test(document.querySelector('#net-rbl').textContent)), 'the list says when the last restore was and keeps the league from before it');
+    ok(await until(cm, () => /league restored.*back to version 1/.test((document.querySelector('#net-signins') || {}).textContent || '')), 'the sign-in record has the restore');
+  }
   // the nightly data build's feed key: made on this page, shown once, and it reads the feed
   ok(await until(cm, () => /Make a feed key/.test((document.querySelector('#net-feed') || {}).textContent || '')), 'the commissioner sees the nightly data build card (no feed key yet)');
   await cm.click('#net-fnew');
@@ -458,7 +482,11 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   ok(copy.kind === 'dynasty-puck-league' && copy.v > 5 && copy.doc && copy.doc.slot && /^dynasty-puck-league-v\d+-\d{4}-\d\d-\d\d\.json$/.test(dlf.suggestedFilename()), 'the download is the league (' + dlf.suggestedFilename() + ')');
   const nTrades = (copy.doc.trades || []).length, nPosts = (copy.doc.board || []).length;
   await cm.evaluate(() => { document.querySelector('#net-over').closest('details').open = true; });
-  await cm.fill('#net-okey', key); await cm.check('input[name=net-ofrom][value=file]'); await cm.setInputFiles('#net-ofile', saved);
+  const junk = path.join(DIR, 'not-a-league.json'); fs.writeFileSync(junk, '{"hello": 1}');
+  await cm.fill('#net-okey', key); await cm.check('input[name=net-ofrom][value=file]'); await cm.setInputFiles('#net-ofile', junk);
+  await cm.click('#net-over button[type=submit]');
+  ok(await until(cm, () => /isn't a saved copy of the league/.test(document.querySelector('#net-omsg').textContent)), 'a file that isn\'t a league is refused');
+  await cm.setInputFiles('#net-ofile', saved);
   await cm.click('#net-over button[type=submit]');
   // the server signs every device out; this one signs itself back in with the new commissioner code and keeps the
   // new codes on the page until the commissioner hides them (eleventh usability test: they used to vanish)
@@ -473,6 +501,30 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   // here may have been refused (the settings change above is refused before the rule check)
   let refusedL = []; try { refusedL = fs.readFileSync(path.join(DIR, 'signins.jsonl'), 'utf8').split('\n').filter((l) => /change refused/.test(l)); } catch (e) { /* none */ }
   ok(!refusedL.length, 'no ordinary move refused by the server\'s rule check' + (refusedL.length ? ': ' + refusedL.slice(0, 3).join(' / ') : ''));
+  // a new machine (restore drill): a fresh server, set up on its page from the old server's newest backup file (what
+  // --backup-cmd copies off the machine). It used to be refused as "not a downloaded copy of the league".
+  {
+    const bkDir = path.join(DIR, 'backups'), newest = fs.readdirSync(bkDir).filter((f) => /^league-v\d+-.*\.json$/.test(f) && !/before-restore/.test(f)).map((f) => ({ f, t: fs.statSync(path.join(bkDir, f)).mtimeMs })).sort((a, b) => b.t - a.t)[0].f;
+    const bkCopy = JSON.parse(fs.readFileSync(path.join(bkDir, newest), 'utf8'));
+    const DIR2 = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-league-new-')), P2 = PORT + 5;
+    const srv2 = spawn(process.execPath, [path.join(ROOT, 'tools', 'app-server', 'server.js'), '--port', String(P2), '--dir', DIR2, '--root', ROOT], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let out2 = ''; srv2.stdout.on('data', (d) => { out2 += d; });
+    for (let i = 0; i < 60 && !/setup key: (\S+)/.test(out2); i++) await sleep(100);
+    const key2 = (out2.match(/setup key: (\S+)/) || [])[1];
+    const ctx2 = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+    await ctx2.route('https://www.fantrax.com/**', (r) => r.abort());
+    const np = await ctx2.newPage(); np.on('pageerror', (e) => errs.push('new machine: ' + e.message)); np.on('dialog', (d) => d.accept());
+    await np.goto('http://localhost:' + P2 + '/index.html#/app-net'); await np.waitForFunction(() => window.DP && DP.FX && DP.pages && DP.pages['app-net'], null, { timeout: 30000 }); await sleep(800);
+    await np.fill('#net-key', key2); await np.selectOption('#net-cm', 'ROO');
+    await np.check('input[name=net-from][value=file]'); await np.click('#net-setup button[type=submit]');
+    ok(await until(np, () => /Choose the saved copy first/.test(document.querySelector('#net-smsg').textContent)), 'a new server: "a saved copy" asks for the file');
+    await np.setInputFiles('#net-sfile', path.join(bkDir, newest)); await np.click('#net-setup button[type=submit]');
+    ok(await until(np, () => !!document.querySelector('#net-codes code'), null, 15000), 'a new server set up from the old server\'s backup file (' + newest + '): codes for every team');
+    const nd = await np.evaluate(async (c) => { const j = await (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).json(); return (await (await fetch('/api/doc', { headers: { Authorization: 'Bearer ' + j.token } })).json()).doc; }, await np.evaluate(() => document.querySelector('#net-codes tbody tr td:nth-child(2)').textContent.trim()));
+    ok(nd && (nd.trades || []).length === (bkCopy.doc.trades || []).length && nd.board.length === (bkCopy.doc.board || []).length + 1 && /restored from the commissioner's saved copy/.test(nd.board[nd.board.length - 1].t), 'it holds the backup\'s league, with a note that it was restored');
+    await ctx2.close(); srv2.kill('SIGTERM');
+    try { fs.rmSync(DIR2, { recursive: true, force: true }); } catch (e) { /* temp */ }
+  }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' / ') : ''));
   console.log(n - fails + '/' + n + ' checks passed');
   await browser.close(); srv.kill('SIGTERM');

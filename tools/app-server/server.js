@@ -5,6 +5,7 @@
  *                                  [--ntfy https://ntfy.sh] [--ntfy-token tk_...] [--site-url https://...]
  *                                  [--backup-cmd 'rclone copy "$DP_BACKUP" remote:dp'] [--new-setup-key]
  *                                  [--public-url https://...] [--mail-from league@example.com]   (DP_SMTP in the environment)
+ *   node tools/app-server/server.js [--dir league-data] --restore <backup file | latest | path to a saved copy>
  *
  * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms, and each
  * week's lineup lock, after which the week is scored from the NHL game logs: assets/js/fx-score.js), checks
@@ -82,6 +83,7 @@
  *
  * Backups: backups/ holds the last 30 copies (on setup, every 200 changes, once a day when the league changed);
  * --backup-cmd runs a shell command after each one with DP_BACKUP set to the file, to copy it off the machine.
+ * Going back to one: the commissioner's 💾 Backups card (setup key), or --restore with the server stopped (restoreFrom).
  *
  * Sign-in by email link (DP_SMTP, --mail-from, --site-url, --public-url): see "sign-in by email link" below.
  *
@@ -102,6 +104,7 @@ const DIR = path.resolve(arg('--dir', path.join(process.cwd(), 'league-data')));
 // macOS and Windows disks don't care about letter case: '/League-Data/' is the same folder there
 const FOLD = process.platform === 'darwin' || process.platform === 'win32' ? (x) => x.toLowerCase() : (x) => x;
 const ORIGIN = arg('--origin', '*');
+const RESTORE = arg('--restore', '');   // go back to a backup and stop (see the end of this file)
 const TRUST_PROXY = process.argv.includes('--trust-proxy');   // behind a proxy that sets X-Forwarded-For (a host's HTTPS front)
 const DAY = 864e5, KEY_DAYS = 60, KEY_MAX_DAYS = 365;          // device keys: 60 days from last use, a year at most
 const KEEP = 2000;            // recent changes kept in memory for conflict checks and catch-up
@@ -183,6 +186,46 @@ function backup() {
 }
 setInterval(() => { if (L.doc && L.v !== bkStat.v && (!bkStat.last || Date.now() - Date.parse(bkStat.last) >= DAY)) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, 36e5).unref();
 
+// going back to an earlier copy (a backup in backups/, or a commissioner's download): the league as it was then, under
+// a version number above any open app's, so every app takes the whole league again instead of piling changes on it.
+// Codes, devices, passkeys, PINs, phone alerts and messages are not part of the league and stay as they are. The
+// league as it is now goes to backups/ first ("...-before-restore.json") and the change log it came from beside it
+// (the log can't stay: at a restart it is played over league.json, which would undo the restore). Restore drill,
+// 2026-12-13: copying a backup over league.json by hand was undone that way, and an app ahead of it got no reload.
+const leagueCopy = (x) => !!x && typeof x === 'object' && !!x.doc && typeof x.doc === 'object' && !!x.doc.slot && Number.isFinite(+x.v) && +x.v > 0;
+function restoreFrom(bk, file, savedAt) {
+  const at = new Date().toISOString(), stamp = at.replace(/[:.]/g, '-'), BK = path.join(DIR, 'backups');
+  if (L.doc) fs.writeFileSync(path.join(BK, 'league-v' + L.v + '-' + stamp + '-before-restore.json'), JSON.stringify(L));
+  if (fs.existsSync(F_LOG)) {
+    fs.copyFileSync(F_LOG, path.join(BK, 'changes-to-v' + L.v + '-' + stamp + '.jsonl'));
+    const logs = fs.readdirSync(BK).filter((x) => /^changes-to-v\d+-.*\.jsonl$/.test(x)).map((x) => ({ x, t: fs.statSync(path.join(BK, x)).mtimeMs })).sort((a, b) => a.t - b.t).map((o) => o.x);
+    logs.slice(0, Math.max(0, logs.length - 10)).forEach((x) => fs.unlinkSync(path.join(BK, x)));   // the last 10
+  }
+  const from = +bk.v, v = Math.max(L.v, from) + 1, doc = bk.doc, held = [], saved = Date.parse(savedAt || bk.at || '') || Date.now();
+  // an auction or draft that was running starts paused, its clocks where they stood when the copy was made (its
+  // deadlines are in the past: the clock would close lots and make picks at once), as when a league starts over
+  if (doc.au && doc.au.run && !doc.au.done) { doc.au.run = 0; doc.au.pausedAt = saved; held.push('auction'); }
+  if (doc.dr && doc.dr.run && !doc.dr.done) { doc.dr.run = 0; doc.dr.over = 0; held.push('prospect draft'); }
+  doc.board = (Array.isArray(doc.board) ? doc.board : []).concat([{ id: 'b' + Date.now().toString(36), d: at, who: '', sys: 1,
+    t: '🛟 The commissioner took the league back to an earlier copy (version ' + from + ', saved ' + new Date(saved).toISOString().slice(0, 16).replace('T', ' ') + ' UTC). Moves made after it are undone: check your lineup, claims and offers. Everyone stays signed in.' +
+      (held.length ? ' The ' + held.join(' and the ') + ' start' + (held.length > 1 ? '' : 's') + ' paused, the clocks where they stood; the commissioner resumes ' + (held.length > 1 ? 'them' : 'it') + '.' : '') }]);
+  L = { v, doc, name: L.name || String(bk.name || 'Dynasty Puck').slice(0, 80), setupAt: L.setupAt || bk.setupAt || at, restored: { at, file: String(file || '').slice(0, 200), v: from } };
+  fs.writeFileSync(F_LOG, JSON.stringify({ setup: true, restore: true, at, v, from, file: L.restored.file }) + '\n');
+  recent.length = 0; PREV = null;
+  snapshot(true);
+  backup();   // the restored league is the newest backup ("latest"), copied off the machine like any other
+  return { v, from, held };
+}
+// a backup in backups/ by its file name (only a name the folder lists: no paths)
+function backupFile(name) {
+  const all = backupsByTime();
+  const f = name === 'latest' ? all.filter((x) => !/-before-restore\.json$/.test(x)).pop() : all.indexOf(String(name)) >= 0 ? String(name) : null;
+  if (!f) return null;
+  const fp = path.join(DIR, 'backups', f);
+  let x = null; try { x = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch (e) { return { f, bad: 'not readable' }; }
+  return leagueCopy(x) ? { f, x, at: fs.statSync(fp).mtime.toISOString() } : { f, bad: 'not a copy of a league' };
+}
+
 // a change goes in: the league moves to the next version, the change is logged, saved and sent to every open app
 let PREV = null;   // the league before the last change and who made it (a manager may undo his own last change)
 function accept(team, label, cid, ops) {
@@ -215,7 +258,7 @@ const ruleStat = { checked: 0, refused: 0, ms: 0 };
 let lastDue = 0, clockBusy = false, nextLock = null;
 const DUE_MS = Math.max(500, +arg('--clock-due', 30000));   // how often waivers and review windows are looked at (tests: shorter)
 function clockTick() {
-  if (!CLOCK || !L.doc || clockBusy) return;
+  if (!CLOCK || !L.doc || clockBusy || RESTORE) return;
   // a weekly lineup lock passing runs the clock at once, so the locked lineups are kept within a second of the lock
   const now = Date.now(), rooms = !!((L.doc.au && L.doc.au.run) || (L.doc.dr && L.doc.dr.run)), due = now - lastDue >= DUE_MS || (nextLock !== null && now >= nextLock);
   if (!rooms && !due) return;
@@ -998,6 +1041,25 @@ async function api(req, res, url) {
     try { log = fs.readFileSync(F_SIGN, 'utf8').trim().split('\n').slice(-200).reverse().map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); } catch (e) { /* none yet */ }
     return send(res, 200, { teams, log, keyDays: KEY_DAYS, backup: bkStat, mailSent: mailStat.sent, mailFailed: mailStat.failed, mailErr: mailStat.err || undefined });
   }
+  if (route === 'backups') {   // the server's backups, newest first, to go back to one (commissioner)
+    if (!me.commish) return send(res, 403, { error: 'commissioner only' });
+    const BK = path.join(DIR, 'backups');
+    return send(res, 200, { v: L.v, restored: L.restored || null, list: backupsByTime().reverse().map((f) => { const st = fs.statSync(path.join(BK, f)); return { file: f, v: +((f.match(/league-v(\d+)/) || [])[1] || 0), at: st.mtime.toISOString(), kb: Math.max(1, Math.round(st.size / 1024)), before: /-before-restore\.json$/.test(f) }; }) });
+  }
+  if (route === 'restore' && req.method === 'POST') {   // go back to one: the commissioner signed in, and the setup key
+    if (!me.commish) return send(res, 403, { error: 'commissioner only' });
+    const ip = place(req), lim = limited(ip);
+    if (lim) { record(req, { ev: 'restore blocked', team: me.team, why: 'too many wrong keys' }); return send(res, 429, { error: lim }); }
+    const b = await body(req, 4096);
+    if (!setupOk(b.key)) { failed(ip); record(req, { ev: 'restore failed', team: me.team, why: 'wrong setup key' }); return send(res, 403, { error: 'wrong setup key (printed when the league server was first started; a lost one: start the server once with --new-setup-key)' }); }
+    const got = backupFile(String(b.file || ''));
+    if (!got) return send(res, 404, { error: 'no such backup on the server' });
+    if (got.bad) return send(res, 400, { error: got.f + ' is ' + got.bad });
+    const r = restoreFrom(got.x, got.f, got.at);
+    record(req, { ev: 'league restored', team: me.team, file: got.f, from: r.from, v: r.v });
+    broadcast({ v: r.v, reset: true });   // every open app takes the whole league again (its version is behind now)
+    return send(res, 200, { ok: true, v: r.v, from: r.from, file: got.f, held: r.held });
+  }
   if (route === 'reissue' && req.method === 'POST') {
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });
     const b = await body(req, 4096), cmc = b.team === '_commish', pick = (h) => cmc ? !!access.codes[h].cm : access.codes[h].team === String(b.team || '') && !access.codes[h].cm;
@@ -1134,7 +1196,41 @@ async function api(req, res, url) {
   return send(res, 404, { error: 'no such API' });
 }
 
-load();
+// --restore <backup | latest | path to a copy>: go back to a copy with the server stopped (league.json can't be read, or
+// nobody can open the app), then start the server as usual. A file name in backups/ (the commissioner's 💾 Backups list),
+// "latest" (the newest one), or a copy kept elsewhere (an off-machine backup, a commissioner's download). Every team's
+// codes and devices stay. On a new machine with no codes yet, start the server and set the league up from the copy
+// on the Shared league page instead (every team gets a code then).
+try { load(); } catch (e) {
+  if (!RESTORE) { console.error('The league data in ' + DIR + ' can\'t be read (' + e.message + ').\nIf league.json is the broken file, go back to the newest backup with --restore latest (the broken file is kept), then start the server again.'); process.exit(1); }
+  if (fs.existsSync(F_STATE)) { const bad = path.join(DIR, 'backups', 'league-unreadable-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json.bad'); fs.renameSync(F_STATE, bad); console.log('league.json couldn\'t be read (' + e.message + '): kept as ' + bad); }
+  L = { v: 0, doc: null, name: '', setupAt: null };
+  if (fs.existsSync(F_LOG)) {   // the version the apps were at, so the restored league comes in above it
+    fs.readFileSync(F_LOG, 'utf8').split('\n').forEach((line) => { try { const c = JSON.parse(line); if (+c.v > L.v) L.v = +c.v; } catch (x) { /* a torn line */ } });
+  }
+}
+if (RESTORE) {
+  let got = backupFile(RESTORE);
+  if (!got && RESTORE !== 'latest' && fs.existsSync(RESTORE) && fs.statSync(RESTORE).isFile()) {
+    let x = null; try { x = JSON.parse(fs.readFileSync(RESTORE, 'utf8')); } catch (e) { x = null; }
+    got = leagueCopy(x) ? { f: path.basename(RESTORE), x, at: x.at || fs.statSync(RESTORE).mtime.toISOString() } : { f: RESTORE, bad: 'not a copy of a league' };
+  }
+  const quit = (msg) => { console.error(msg); process.exit(1); };
+  if (!got) quit('No backup "' + RESTORE + '" in ' + path.join(DIR, 'backups') + ' (and no such file). The ones there, newest first:\n  ' + (backupsByTime().reverse().slice(0, 30).join('\n  ') || '(none)'));
+  if (got.bad) quit(got.f + ' is ' + got.bad + '.');
+  if (!Object.keys(access.codes).length) quit('This server has no join codes yet (a new machine?). Start it without --restore, open the Shared league page and set the league up from the saved copy ("a saved copy of the league"): every team gets a code then.');
+  // a server still running on this folder would write its league over the restored one: refuse if the port is taken
+  const probe = http.createServer();
+  probe.once('error', () => quit('Port ' + PORT + ' is in use: stop the league server first (a running server would write over the restored league). If another program uses the port, give this command the --port of the league server.'));
+  probe.listen(PORT, () => probe.close(() => {
+    const was = L.v, r = restoreFrom(got.x, got.f, got.at);
+    console.log('Restored ' + got.f + ' (version ' + r.from + ') as version ' + r.v + (was ? '; the league as it was (version ' + was + ') is kept in backups/' : '') + '.' +
+      (got.x.kind === 'dynasty-puck-league' ? ' (A downloaded copy: other teams\' max bids and draft queues weren\'t in it.)' : '') + (r.held.length ? ' The ' + r.held.join(' and the ') + ' start' + (r.held.length > 1 ? '' : 's') + ' paused.' : '') +
+      '\nCodes, devices, passkeys and messages are as they were. Start the server as usual; open apps reload the league when they reconnect.');
+    process.exit(0);
+  }));
+}
+if (!RESTORE) {
 try {   // the newest backup already there: the daily one counts from it
   const lastF = backupsByTime().pop();
   if (lastF) Object.assign(bkStat, { last: fs.statSync(path.join(DIR, 'backups', lastF)).mtime.toISOString(), v: +((lastF.match(/league-v(\d+)/) || [])[1] || 0), file: lastF });
@@ -1153,3 +1249,4 @@ server.listen(PORT, () => {
 });
 const stop = () => { snapshot(true); process.exit(0); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
+}

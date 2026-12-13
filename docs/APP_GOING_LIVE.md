@@ -117,6 +117,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
 | `GET /api/passkeys`, `POST /api/passkey/new {pin, label}`, `POST /api/passkey/add`, `POST /api/passkey/remove {h}` | signed in | my team's passkeys; add one on this device (the team's PIN too, if it has one); remove one |
 | `POST /api/passkey/begin`, `POST /api/passkey/signin` | anyone with a passkey | a passkey sign-in: a one-use challenge, then the signed answer; returns a device key like `join` |
 | `GET /api/security`, `POST /api/reissue` | commissioner | every team's devices (no keys) and PIN status, the sign-in record; a new join code for a team (optionally signing its devices out and clearing its PIN) |
+| `GET /api/backups`, `POST /api/restore {key, file}` | commissioner (and the setup key to restore) | the server's backups, newest first, and the last restore; go back to one of them (the league as it was then under a version above every open app's, so each reloads it; codes, devices, passkeys and messages stay; the league as it is now is kept in the backups first; a running auction or draft starts paused) |
 | `GET /api/feedkey`, `POST /api/feedkey {off}` | commissioner | is there a feed key, when it was made and last read; make a new one (shown once) or remove it |
 | `GET /api/feed` | the feed key or the commissioner | rosters, contracts (seven seasons), lineup slots, picks, team caps, standings and each week's locked starters in Fantrax's snapshot shape, for the nightly data build (item 9 below) |
 
@@ -243,8 +244,33 @@ site, so `http://localhost:8800/#/app-net` is the app.
    `aws s3 cp "$DP_BACKUP" s3://bucket/`; whether the last copy worked shows on the commissioner's Shared league page).
    The commissioner can also download a copy of the league at any time and start a new server from it (Start the
    league over: from a downloaded copy; every team gets a new code). Other teams' max bids and draft queues aren't in
-   the download. What production would still add: a restore drill on a schedule, and keeping `access.json` (codes and
-   device keys, hashed) in the off-machine copy too, so a restore doesn't need new codes.
+   the download.
+
+   **Going back to a backup (restore drill, 2026-12-13).** A drill on a test league found two problems: copying a
+   backup over `league.json` by hand is undone at the next start (the server plays `changes.jsonl` over
+   `league.json`, so every later move came back), and an open app that was ahead of the restored league got no
+   signal to reload it. And a server backup file was refused when setting up a new server, because the page only took
+   the commissioner's download. Now:
+   * **From the app:** 💾 Backups → *Go back to an earlier copy* (commissioner, plus the setup key) lists the server's
+     backups by time. Going back to one gives the league a version number above every open app's, so each app
+     reloads it by itself. Codes, devices, passkeys, PINs, phone alerts and messages are not part of the league and
+     stay as they were, so nobody signs in again. The league as it was goes into the backups first (marked "just
+     before a restore"), so a restore can itself be undone. A running auction or draft starts paused, and the board
+     says what happened.
+   * **With the server stopped** (`league.json` won't read, or nobody can open the app):
+     `node tools/app-server/server.js --dir league-data --restore latest` (or a file name from the backups list, or
+     the path to a copy kept elsewhere), then start the server as usual. It refuses while a server is running on the
+     port. A `league.json` that won't read is kept as `backups/league-unreadable-….json.bad`.
+   * **A new machine:** start a new server, and on its Shared league page set the league up from *a saved copy of
+     the league*: the commissioner's download or any file from the old server's backups (what `--backup-cmd` copied
+     off the machine). Every team gets a new code (the old codes were on the lost machine).
+   * Tested by `tools/test/check_restore.js` (34 checks: refusals, live reload, a restart after a restore, `--restore`
+     from a backup, a download and a broken `league.json`) and part of `check_shared.js` (the commissioner restores in
+     the browser while another manager's app is open; a new server set up from a backup file).
+
+   What production would still add: run the drill on a schedule (for example monthly, on a copy of the real data),
+   and decide whether `access.json` (codes and device keys, hashed) should go off the machine too, so a new machine
+   could keep the old codes. It isn't copied now, because those hashes are better kept on one machine.
 8. **The season handover: built (December 2026).** At the bottom of the
    Offseason Center the commissioner freezes next season's opening rosters once the offseason is over: every team's
    players and contracts as the offseason leaves them (contracts that run on, the contract decisions, the auction's

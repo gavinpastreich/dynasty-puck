@@ -632,6 +632,7 @@
   }
   // ------------------------------------------------------------------ sign-in safety (app-net page)
   function when(iso) { return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '–'; }
+  function whenT(iso) { return iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '–'; }
   function mySignIn(el) {
     reqp('GET', '/api/me').then(function (r) {
       var box = U.qs('#net-mine', el); if (!box) return;
@@ -859,8 +860,52 @@
     };
     reqp('GET', '/api/feedkey').then(function (r) { if (r.s === 200) paint(r.b); else box.innerHTML = '<p class="muted">Couldn\'t reach the server.</p>'; });
   }
+  // a saved copy of the league: a commissioner's download, or a backup file from the server's backups folder (restore
+  // drill 2026-12-13: a server backup was refused as "not a downloaded copy", so a new machine couldn't start from the
+  // copy --backup-cmd had put somewhere safe)
+  function readCopy(f, cb) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      var x = null; try { x = JSON.parse(rd.result); } catch (err) { /* not JSON */ }
+      if (!x || !x.doc || !x.doc.slot || !(x.kind === 'dynasty-puck-league' || (typeof x.v === 'number' && 'setupAt' in x))) { cb('That file isn\'t a saved copy of the league (a download from 💾 Backups, or a file from the server\'s backups folder)'); return; }
+      cb(null, { doc: x.doc, v: x.v, at: x.at || new Date(f.lastModified || Date.now()).toISOString() });
+    };
+    rd.onerror = function () { cb('Couldn\'t read the file'); };
+    rd.readAsText(f);
+  }
+  // the commissioner goes back to one of the server's backups (the setup key too): every move since is undone for
+  // everyone, nobody is signed out, and the league as it is now is kept in the backups first
+  function restoreList(el) {
+    var rbl = U.qs('#net-rbl', el); if (!rbl) return;
+    reqp('GET', '/api/backups').then(function (r) {
+      if (r.s !== 200) { rbl.innerHTML = '<p class="muted">' + esc((r.b && r.b.error) || 'Couldn\'t reach the server') + '</p>'; return; }
+      var list = r.b.list || [], rs = r.b.restored;
+      rbl.innerHTML = (rs ? '<p>Last restore: ' + esc(ago(rs.at)) + ', back to version ' + num(rs.v) + '.</p>' : '') +
+        (list.length ? '<form id="net-rbf" class="fxform"><fieldset><legend>The server\'s backups, newest first</legend>' + list.map(function (b, i) {
+          return '<label style="display:block;padding:5px 0"><input type="radio" name="net-rbp" value="' + esc(b.file) + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(whenT(b.at)) + ' <span class="faint">(' + esc(ago(b.at)) + ', version ' + num(b.v) + (b.v === r.b.v ? ': the league as it is now' : '') + (b.before ? ': the league just before a restore' : '') + ')</span></label>';
+        }).join('') + '</fieldset><label class="small" for="net-rbk">Setup key <span class="faint">(printed when the server was first started)</span></label><input id="net-rbk" type="password" autocomplete="off" style="width:100%"><p><button class="btn sm danger" type="submit">Go back to this copy</button> <span id="net-rbm" role="status"></span></p></form>' : '<p class="muted">No backups on the server yet.</p>') +
+        '<p class="faint">If the app itself can\'t be opened, whoever runs the server can do the same with it stopped: <code>--restore latest</code> (docs/APP_GOING_LIVE.md).</p>';
+      var fm = U.qs('#net-rbf', rbl); if (!fm) return;
+      fm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var pick = (U.qs('input[name=net-rbp]:checked', fm) || {}).value, b = list.filter(function (x) { return x.file === pick; })[0], kin = U.qs('#net-rbk', fm), m = U.qs('#net-rbm', fm);
+        if (!b) return;
+        if (!kin.value.trim()) { m.textContent = '⚠️ Type the setup key'; kin.focus(); return; }
+        FX.ask('Go back to the copy from ' + whenT(b.at) + '?', '<p class="small">The whole league goes back to version ' + num(b.v) + ': every move made since (lineups, adds and drops, claims, trades, bids, picks) is undone for everyone. Every team stays signed in, and the league as it is now is kept in the backups, so this can be undone too. A running auction or draft starts paused.</p>', 'Go back', function () {
+          m.textContent = 'Going back…';
+          reqp('POST', '/api/restore', { key: kin.value.trim(), file: b.file }).then(function (x) {
+            if (x.s !== 200) { m.textContent = '⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s); return; }
+            kin.value = '';
+            var msg = '🛟 The league went back to version ' + num(x.b.from) + ' (the copy from ' + whenT(b.at) + ')' + (x.b.held && x.b.held.length ? '. The ' + x.b.held.join(' and the ') + ' start' + (x.b.held.length > 1 ? '' : 's') + ' paused' : '');
+            m.textContent = '✅ ' + msg.replace(/^🛟 /, '');
+            if (FX.toast) FX.toast(msg, null, null, 8000);
+          });
+        }, { danger: true });
+      });
+    });
+  }
   function security(el) {
-    feedCard(el);
+    feedCard(el); restoreList(el);
     var dl = U.qs('#net-dl', el);
     if (dl) dl.onclick = function () {   // one handler, however often this runs
       var msg = U.qs('#net-dlmsg', el); msg.textContent = 'Getting it…';
@@ -916,7 +961,7 @@
       };
       if (lg) lg.innerHTML = (r.b.log || []).length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>When</th><th>What</th><th>Team</th><th>From</th></tr></thead><tbody>' + r.b.log.slice(0, 80).map(function (x) {
         var bad = /failed|blocked/.test(x.ev);
-        return '<tr><td class="small nowrap">' + esc(ago(x.at)) + '</td><td class="small">' + (bad ? '⚠️ ' : '') + esc(x.ev) + (x.ev === 'joined' && x.how === 'passkey' ? ' with a passkey 🔑' : x.ev === 'joined' && x.how === 'email link' ? ' with an email link ✉️' : '') + (x.ev === 'joined' && x.commish ? ' <span class="badge">commissioner</span>' : '') + (x.passkeysRemoved || x.passkeys ? ' <span class="faint">(' + num(x.passkeysRemoved || x.passkeys) + ' passkey' + ((x.passkeysRemoved || x.passkeys) === 1 ? '' : 's') + ' removed)</span>' : '') + (x.cm ? ' (the commissioner code)' : '') + (x.why ? ' <span class="faint">(' + esc(x.why) + ')</span>' : '') + (x.ev === 'new join code' ? ' <span class="faint">(' + num(x.signedOut) + ' device' + (x.signedOut === 1 ? '' : 's') + ' signed out' + (x.pinCleared ? ', PIN cleared' : '') + (x.alertsOff ? ', phone alerts off' : '') + ')</span>' : '') + (x.n !== undefined && /signed out/.test(x.ev) ? ' <span class="faint">(' + num(x.n) + ' device' + (x.n === 1 ? '' : 's') + ')</span>' : '') + (x.topic ? ' <span class="faint">(new alerts topic)</span>' : '') + (x.dev ? ' <span class="faint">' + esc(x.dev) + '</span>' : '') + (x.paths ? '<br><span class="faint">' + esc(x.paths) + '</span>' : '') + '</td><td>' + (x.team && DP.E.rosters[x.team] ? FX.chip(x.team, { short: true }) : '') + '</td><td class="small faint">' + esc(x.from || '') + '</td></tr>';
+        return '<tr><td class="small nowrap">' + esc(ago(x.at)) + '</td><td class="small">' + (bad ? '⚠️ ' : '') + esc(x.ev) + (x.ev === 'joined' && x.how === 'passkey' ? ' with a passkey 🔑' : x.ev === 'joined' && x.how === 'email link' ? ' with an email link ✉️' : '') + (x.ev === 'joined' && x.commish ? ' <span class="badge">commissioner</span>' : '') + (x.passkeysRemoved || x.passkeys ? ' <span class="faint">(' + num(x.passkeysRemoved || x.passkeys) + ' passkey' + ((x.passkeysRemoved || x.passkeys) === 1 ? '' : 's') + ' removed)</span>' : '') + (x.cm ? ' (the commissioner code)' : '') + (x.why ? ' <span class="faint">(' + esc(x.why) + ')</span>' : '') + (x.ev === 'league restored' ? ' <span class="faint">(back to version ' + num(x.from) + ', now version ' + num(x.v) + ')</span>' : '') + (x.ev === 'new join code' ? ' <span class="faint">(' + num(x.signedOut) + ' device' + (x.signedOut === 1 ? '' : 's') + ' signed out' + (x.pinCleared ? ', PIN cleared' : '') + (x.alertsOff ? ', phone alerts off' : '') + ')</span>' : '') + (x.n !== undefined && /signed out/.test(x.ev) ? ' <span class="faint">(' + num(x.n) + ' device' + (x.n === 1 ? '' : 's') + ')</span>' : '') + (x.topic ? ' <span class="faint">(new alerts topic)</span>' : '') + (x.dev ? ' <span class="faint">' + esc(x.dev) + '</span>' : '') + (x.paths ? '<br><span class="faint">' + esc(x.paths) + '</span>' : '') + '</td><td>' + (x.team && DP.E.rosters[x.team] ? FX.chip(x.team, { short: true }) : '') + '</td><td class="small faint">' + esc(x.from || '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted small">Nothing yet.</p>';
     });
   }
@@ -954,9 +999,9 @@
           '<div class="grid g2" style="margin-top:14px"><div class="card" id="net-alerts"><h2>📲 Phone alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
           '<div class="card"><h2>Who\'s here</h2><div id="net-who" class="small"><p class="muted">Loading…</p></div></div></div>' +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') +
-          (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (Start the league over, below). Other teams\' max bids and draft queues aren\'t in it.</p></div>' : '') +
+          (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (set the league up from a saved copy). Other teams\' max bids and draft queues aren\'t in it.</p><details id="net-rb" style="margin-top:8px"><summary><b>Go back to an earlier copy</b> <span class="small muted">(undoes every move made since; everyone stays signed in)</span></summary><div id="net-rbl" class="small" style="margin-top:8px"><p class="muted">Loading…</p></div></details></div>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>📡 Nightly data build <span class="badge">commissioner</span></h2><div id="net-feed" class="small"><p class="muted">Loading…</p></div></div>' : '') +
-          (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label><br><label><input type="radio" name="net-ofrom" value="file"> a copy you downloaded (below: 💾 Backups)</label> <input type="file" id="net-ofile" accept=".json,application/json" aria-label="The downloaded copy of the league"></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
+          (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label><br><label><input type="radio" name="net-ofrom" value="file"> a saved copy (downloaded under 💾 Backups, or a file from the server\'s backups folder)</label> <input type="file" id="net-ofile" accept=".json,application/json" aria-label="The saved copy of the league"></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>Sign-in record</h2><div class="hint">Every join (with a code, a passkey or an email link), failed attempt, PIN change, passkey or email added or removed, new code and sign-out (newest first; addresses shortened).</div><div id="net-signins"><p class="muted small">Loading…</p></div></div>' : '') +
           '<div class="card" style="margin-top:14px"><h2>League activity</h2><div class="hint">Every saved move, newest first, with the team that made it. The server keeps them all, so any move can be traced and reversed.</div><div id="net-log"><p class="muted small">Loading…</p></div></div>');
         el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
@@ -991,14 +1036,7 @@
             });
           };
           if (from !== 'file') { go(null); return; }
-          var rd = new FileReader();
-          rd.onload = function () {
-            var x = null; try { x = JSON.parse(rd.result); } catch (err) { /* not JSON */ }
-            if (!x || x.kind !== 'dynasty-puck-league' || !x.doc || !x.doc.slot) { m.textContent = '⚠️ That file isn\'t a downloaded copy of the league'; return; }
-            go(x);
-          };
-          rd.onerror = function () { m.textContent = '⚠️ Couldn\'t read the file'; };
-          rd.readAsText(f);
+          readCopy(f, function (err, x) { if (err) m.textContent = '⚠️ ' + err; else go(x); });
         });
         reqp('GET', '/api/who').then(function (r) {
           var box = U.qs('#net-who', el); if (!box || r.s !== 200) return;
@@ -1038,7 +1076,7 @@
         '<label class="small" for="net-key">Setup key <span class="faint">(the server prints it when it starts)</span></label><input id="net-key" type="password" autocomplete="off" spellcheck="false" style="width:100%">' +
         '<label class="small" for="net-name">League name</label><input id="net-name" type="text" value="Dynasty Puck" style="width:100%">' +
         '<label class="small" for="net-cm">Your team (the commissioner\'s)</label><select id="net-cm"><option value=""' + (me ? '' : ' selected') + ' disabled>Pick your team</option>' + E.teams.slice().sort(function (a, b) { return U.teamName(a).localeCompare(U.teamName(b)); }).map(function (t) { return '<option value="' + esc(t) + '"' + (t === me ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select>' +
-        '<fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-from" value="fresh" checked> the real league as of ' + esc(U.builtText()) + ' (rosters, contracts, picks)</label><br><label><input type="radio" name="net-from" value="mine"> this device\'s sandbox as it is now</label></fieldset>' +
+        '<fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-from" value="fresh" checked> the real league as of ' + esc(U.builtText()) + ' (rosters, contracts, picks)</label><br><label><input type="radio" name="net-from" value="mine"> this device\'s sandbox as it is now</label><br><label><input type="radio" name="net-from" value="file"> a saved copy of the league (a new server after the old machine was lost: a download from 💾 Backups, or a file from the old server\'s backups)</label> <input type="file" id="net-sfile" accept=".json,application/json" aria-label="The saved copy of the league"></fieldset>' +
         '<p><button class="btn" type="submit">Start the shared league</button> <span id="net-smsg" class="small" role="status"></span></p></form><div id="net-codes"></div></details></div>' + how;
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
       if (here) req('GET', '/api/status', null, here).then(function (r) {
@@ -1068,17 +1106,22 @@
       });
       U.qs('#net-setup', el).addEventListener('submit', function (e) {
         e.preventDefault();
-        var m = U.qs('#net-smsg', el), cm = U.qs('#net-cm', el).value, fresh = (U.qs('input[name=net-from]:checked', el) || {}).value === 'fresh';
+        var m = U.qs('#net-smsg', el), cm = U.qs('#net-cm', el).value, from = (U.qs('input[name=net-from]:checked', el) || {}).value, fresh = from === 'fresh', sf = (U.qs('#net-sfile', el).files || [])[0];
         if (!cm) { m.textContent = '⚠️ Pick your team first (the commissioner\'s)'; U.qs('#net-cm', el).focus(); return; }
+        if (from === 'file' && !sf) { m.textContent = '⚠️ Choose the saved copy first'; return; }
+        if (from === 'file') { readCopy(sf, function (err, x) { if (err) m.textContent = '⚠️ ' + err; else go(x); }); return; }
+        go(null);
+        function go(src) {
         m.textContent = 'Starting…';
         DP.state.team = cm;
-        FX.netSetup(U.qs('#net-surl', el).value, U.qs('#net-key', el).value, U.qs('#net-name', el).value, false, fresh, cm).then(function (r) {
+        FX.netSetup(U.qs('#net-surl', el).value, U.qs('#net-key', el).value, U.qs('#net-name', el).value, false, fresh, cm, src ? src.doc : null, src ? src.at : null).then(function (r) {
           if (r.err) { m.textContent = '⚠️ ' + (/already set up/.test(r.err) ? 'This server already has a league. To replace it, join as the commissioner and use "Start the league over" on this page.' : r.err); return; }
           m.textContent = '✅ The league is open.';
           U.qs('#net-key', el).value = '';
           showCodes(U.qs('#net-codes', el), r, cm);
           var nt = U.qs('.fxnote', el); if (nt) nt.outerHTML = '<p class="small faint fxnote">🌐 The shared league is open on the server. This device is still in its own sandbox until you join: send each manager their code, then press "Join now".</p>';
         });
+        }
       });
     }
   };
