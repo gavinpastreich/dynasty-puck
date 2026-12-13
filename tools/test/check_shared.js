@@ -213,6 +213,7 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   ok(await until(sp, ([id]) => { const S = DP.FX.st(), o = S.trades.find((x) => x.id === id), c = S.trades.find((x) => x.counterOf === id); return o && o.status === 'countered' && c && c.status === 'pending' && c.from === 'ROO' && c.get.length === 2; }, [ct.id]), 'SPG sees its offer countered and ROO\'s counter (one more of its players) waiting on it');
   await go(sp, '#/app-trades?tab=inbox');
   ok(await sp.evaluate(() => /a counter to your offer/.test(document.querySelector('#fxtr').textContent)), 'SPG\'s Offers page marks it as a counter to its offer');
+  ok(await sp.evaluate((id) => { const c = DP.FX.st().trades.find((x) => x.counterOf === id), card = c && document.querySelector('[data-trc="' + c.id + '"]'), l = card && card.querySelector('a[href*="app-msgs"]'); return !!l && /with=ROO/.test(l.getAttribute('href')) && /Message/.test(l.getAttribute('aria-label')); }, ct.id), 'the offer has a 💬 link to message the other team about it');
 
   // ---- the auction: the commissioner opens it; a nomination, a standing max bid, a bid answered by it
   await go(sp, '#/app-auction');
@@ -221,8 +222,15 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   await cm.click('#au-openroom');
   await cm.click('#fxq-go');   // the app's own are-you-sure dialog
   ok(await until(sp, () => !!(DP.FX.st().au && DP.FX.st().au.run)), 'the room opens for everyone');
-  await cm.evaluate(() => { const a = DP.FX.st().au; a.order = ['SPG', 'ROO'].concat(a.order.filter((t) => t !== 'SPG' && t !== 'ROO')); a.nom = 0; a.nomAt = Date.now(); DP.FX.save(); });
-  ok(await until(sp, () => DP.FX.st().au.order[0] === 'SPG'), 'nomination order set');
+  // put SPG first (a test shortcut). The server's clock sets the nomination timer as the room opens; a change to the
+  // same field at the same moment is refused as a conflict ("the league clock just changed that"), so this leaves the
+  // timer alone and tries again if the clock's change won anyway
+  let ordered = false;
+  for (let i = 0; i < 3 && !ordered; i++) {
+    await cm.evaluate(() => { const a = DP.FX.st().au; a.order = ['SPG', 'ROO'].concat(a.order.filter((t) => t !== 'SPG' && t !== 'ROO')); a.nom = 0; DP.FX.save(); });
+    ordered = await until(sp, () => DP.FX.st().au.order[0] === 'SPG', null, 4000);
+  }
+  ok(ordered, 'nomination order set');
   ok(await until(sp, () => !!document.querySelector('#au-pool [data-nom]')), 'SPG\'s Nominate buttons appear without reloading the page');
   if (process.env.VERBOSE) console.log(await sp.evaluate(() => { const a = DP.FX.st().au; return JSON.stringify({ hash: location.hash, run: a.run, nom: a.nom, o0: a.order.slice(0, 3), me: DP.FX.me(), lots: a.lots.length, pool: !!document.querySelector('#au-pool table'), rows: document.querySelectorAll('#au-pool tbody tr').length, txt: (document.querySelector('#au-lots') || {}).textContent }); }));
   ok(await sp.evaluate(() => !document.querySelector('#au-pause') && !document.querySelector('#au-reset') && !document.querySelector('#au-sim')), 'no pause, reset or sim for a manager');
