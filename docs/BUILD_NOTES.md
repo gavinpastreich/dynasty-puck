@@ -1814,3 +1814,8 @@ it; same three cutoffs, prior p.pre, 898 skaters). The current k 50 / pull 0.8 a
 k 40 / 0.8: +0.6%, −0.4%, −0.5% squared error at the three cutoffs, and k 30 / 0.75: +1.5%, −0.7%, −1.1%. No
 setting wins all three, so they stay. Pages that said "Cor is estimated" now say how each week was counted
 (`hist[].cor`, "pbp" or "model").
+
+Weekly odds re-checked with counted Cor as what happened (tools/research/calib_weeks.js / .py on weeks 1-10, the same
+nights and engine): Cor's z variance is 1.25 with the locked lineups (1.19 with the optimizer's), against 1.19 (1.14)
+when the actual weekly Cor was the model's. After the fit's shrink that is a variance multiplier of about 1.19 instead
+of 1.15, well inside the noise of 70 matchups, so `E.COR_VAR` stays 78.
