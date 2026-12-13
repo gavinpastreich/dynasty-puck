@@ -214,12 +214,16 @@
       var b = e.target.closest('[data-jump]'); if (!b) return;
       var t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     });
+    // a fade at the edge while more buttons sit off-screen (a phone shows only the first few)
+    var edge = function () { nav.classList.toggle('more-r', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4); };
+    nav.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge); edge();
     if (!('IntersectionObserver' in window)) return;
     var seen = {};
     var io = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) { seen[en.target.id] = en.isIntersecting; });
       var cur = btns.filter(function (b) { return seen[b.dataset.jump]; })[0];
       btns.forEach(function (b) { b.classList.toggle('on', b === cur); });
+      if (cur && (cur.offsetLeft < nav.scrollLeft || cur.offsetLeft + cur.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollLeft = cur.offsetLeft - 16; // keep the current section's button in view
     }, { rootMargin: '-110px 0px -55% 0px' });
     btns.forEach(function (b) { var t = document.getElementById(b.dataset.jump); if (t) io.observe(t); });
   };

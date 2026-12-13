@@ -30,6 +30,7 @@ def injury_text(details, name):
     return m.group(1) if m else ""
 
 
+STALE_DAYS = 150
 SEV = {"OUT": 4, "IR": 4, "Injured reserve": 4, "DTD": 2, "Game-time decision": 1}
 
 
@@ -38,7 +39,8 @@ def expected_return(details):
     for pat, label in [(r"out for the season|season-ending", "Season"), (r"not expected to be ready for .*opener|miss the season opener|miss the start of the (regular )?season", "Misses opener"),
                        (r"week-to-week", "Week-to-week"), (r"day-to-day", "Day-to-day"), (r"month", "Months"),
                        (r"(will not|won't|not expected to) participate in .*camp|will not be at training camp", "Not in camp"),
-                       (r"will skate in .*training camp|participate in training camp|full participant", "In camp")]:
+                       (r"will skate in .*training camp|participate in training camp", "In camp"),
+                       (r"full participant|returned to (full )?practice|back at practice", "Practicing")]:
         if re.search(pat, d):
             return label
     return ""
@@ -77,11 +79,15 @@ def main():
             det = news.get("details") or ""
             inj = injury_text(det, p["name"])
             related = bool(inj) or bool(re.search(r"injur|surgery|week|day-to-day|practice|skate|camp|miss", det, re.I))
+            ndate = (news.get("createdAt") or "")[:10]
+            # a blurb over STALE_DAYS old can't date a return ("will miss three months" from last season): keep the
+            # player listed, but without an expected return
+            stale = bool(ndate) and (dt.date.today() - dt.date.fromisoformat(ndate)).days > STALE_DAYS
             status = (st.upper() if st and len(st) <= 3 else (st or ("Injured reserve" if onIR else "Game-time decision")).capitalize())
             rec = {"name": p["name"], "team": abbr, "status": status, "injury": inj,
-                   "ret": expected_return(det + " " + (news.get("fantasyDetails") or "")) if related else "",
+                   "ret": expected_return(det + " " + (news.get("fantasyDetails") or "")) if related and not stale else "",
                    "detail": det.strip() if related else "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-                   "date": (news.get("createdAt") or "")[:10] if related else (c.get("updatedAt") or "")[:10],
+                   "date": ndate if related else (c.get("updatedAt") or "")[:10],
                    "source": "Daily Faceoff", "url": url, "holdout": inj.lower() in ("contract", "holdout")}
             prev = seen.get(p["name"])
             if not prev or SEV.get(rec["status"], 0) > SEV.get(prev["status"], 0):

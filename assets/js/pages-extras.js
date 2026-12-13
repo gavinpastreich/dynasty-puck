@@ -178,7 +178,7 @@
           var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).N; })); };
           var gA = ng(A), gB = ng(B);
           var inj = E.rosters[g[1]].concat(E.rosters[g[2]]).filter(function (p) { return p.inj && p.r && p.WAR > 2 && E.injuredOut(p, wi); });
-          var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : 'coin flip';
+          var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
           var lines = [
             (gi + 1) + '. ' + U.teamName(g[1]) + ' at ' + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.pct(mc.win) + ' / ' + U.pct(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(15 - ea, 1) + '.',
             '   Edges: ' + g[1] + ' in ' + edgeA.join('/') + '; ' + g[2] + ' in ' + edgeB.join('/') + '. Swing cats: ' + swing.join(', ') + '.',

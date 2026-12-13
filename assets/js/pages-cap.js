@@ -19,11 +19,15 @@
   DP.decisionHtml = function (p, opts) {
     var E = DP.E; if (!p.gm || !p.yDec) return '';
     var d = E.nextDecision(p), h = '', yr = function (y) { return 'summer ' + (2026 + y); };
+    // an MNR player's ELC signing comes first (it isn't an option menu, so it isn't in p.yDec)
+    var gi = p.ct === 'MNR' && p.yStatus ? p.yStatus.indexOf('ELC') : -1;
+    var grad = gi > 0 && (!d || gi < d.y) ? '<div class="callout small">First, ' + esc(yr(gi)) + ': projected to have passed ' + (p.G ? E.RULES.gradGoalie : E.RULES.gradSkater) + ' career NHL games (the MNR graduation line) by then, so the $1.5M ELC (1 or 2 years) gets signed, or the player is dropped. <a href="#/offseason">Offseason Planner →</a></div>' : '';
+    h += grad;
     if (!d) {
       var i = p.yStatus.indexOf('UFA');
-      if (i < 0) return '';
+      if (i < 0) return h;
       var ap1 = i === 1 ? E.auctionPrice(p, 1) : null;
-      return '<div class="callout small">Contract ends after ' + E.YEARS[i - 1] + ': goes back to the UFA auction in ' + yr(i) + '.' + (ap1 ? ' Projected auction price ~<b>' + U.m(ap1.mid) + '</b> (' + U.m(ap1.lo) + '–' + U.m(ap1.hi) + ', a ' + ap1.term + '-year band).' : '') + '</div>';
+      return h + '<div class="callout small">Contract ends after ' + E.YEARS[i - 1] + ': goes back to the UFA auction in ' + yr(i) + '.' + (ap1 ? ' Projected auction price ~<b>' + U.m(ap1.mid) + '</b> (' + U.m(ap1.lo) + '–' + U.m(ap1.hi) + ', a ' + ap1.term + '-year band).' : '') + '</div>';
     }
     h += '<div class="card" style="margin-top:12px"><h3>Next contract decision · ' + esc(yr(d.y)) + '</h3>';
     if (d.why === 'age') {
@@ -77,7 +81,7 @@
         rows: rows, sort: 'y0', csv: 'league-cap.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return '<a href="' + U.hash('cap', null, { team: r.t }) + '">' + U.teamChip(r.t, { b: 1 }) + '</a>'; } }]
           .concat(E.YEARS.map(function (y, i) {
-            return { k: 'y' + i, l: y, cls: 'num', v: function (r) { return r.c[i].total; }, f: function (r) { var v = r.c[i].total; return '<span class="' + (r.c[i].space < 0 ? 'bad' : '') + '">' + U.m(v, 1) + '</span><br><span class="small faint">' + U.m(r.c[i].space, 1) + ' of $' + r.c[i].cap + 'M' + (r.c[i].adj ? ' <span title="' + esc(DP.capTradeNote(r.t).replace(/<[^>]+>/g, '')) + '">⇄</span>' : '') + '</span>' + (r.c[i].ir ? '<br><span class="small faint" title="' + esc(r.c[i].irP.map(function (p) { return p.n + ' ' + U.m(p.cy[0]); }).join(', ')) + '">IR ' + U.m(r.c[i].ir, 1) + ' off</span>' : '') + (r.c[i].mn ? '<br><span class="small faint" title="' + esc(r.c[i].mnP.map(function (p) { return p.n + ' ' + U.m(p.cy[0]); }).join(', ')) + '">minors ' + U.m(r.c[i].mn, 1) + ' off</span>' : ''); }, csv: function (r) { return r.c[i].total.toFixed(2); } };
+            return { k: 'y' + i, l: y, cls: 'num', v: function (r) { return r.c[i].total; }, f: function (r) { var v = r.c[i].total; return '<span class="' + (r.c[i].space < 0 ? 'bad' : '') + '">' + U.m(v, 1) + '</span><br><span class="small faint">' + U.m(r.c[i].space, 1) + ' left of $' + r.c[i].cap + 'M' + (r.c[i].adj ? ' <span title="' + esc(DP.capTradeNote(r.t).replace(/<[^>]+>/g, '')) + '">⇄</span>' : '') + '</span>' + (r.c[i].ir ? '<br><span class="small faint" title="' + esc(r.c[i].irP.map(function (p) { return p.n + ' ' + U.m(p.cy[0]); }).join(', ')) + '">IR ' + U.m(r.c[i].ir, 1) + ' off</span>' : '') + (r.c[i].mn ? '<br><span class="small faint" title="' + esc(r.c[i].mnP.map(function (p) { return p.n + ' ' + U.m(p.cy[0]); }).join(', ')) + '">minors ' + U.m(r.c[i].mn, 1) + ' off</span>' : ''); }, csv: function (r) { return r.c[i].total.toFixed(2); } };
           })).concat([{ k: 'n', l: 'Players', cls: 'num', v: function (r) { return E.rosters[r.t].length; } }])
       });
       var sc = E.P.filter(function (p) { return p.gm && p.ct !== 'MNR' && p.r && p.sal26 > 0; });

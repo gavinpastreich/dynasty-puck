@@ -432,11 +432,13 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 .jump { position: sticky; top: 50px; z-index: 20; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -22px 12px; padding: 7px 22px;
   background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line2); }
 .jump::-webkit-scrollbar { display: none; }
+.jump::after { content: ''; position: sticky; right: -22px; flex: none; width: 40px; margin-left: -40px; pointer-events: none; background: linear-gradient(to right, transparent, var(--bg)); opacity: 0; transition: opacity .2s; }
+.jump.more-r::after { opacity: 1; }
 .jump button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink2); border-radius: 999px; padding: 3px 11px; font-size: .8rem; cursor: pointer; }
 .jump button:hover { border-color: var(--accent); color: var(--ink); }
 .jump button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 [id^="tj-"] { scroll-margin-top: 104px; }
-@media (max-width: 860px) { .jump { margin: 0 -16px 12px; padding: 7px 16px; } }
+@media (max-width: 860px) { .jump { margin: 0 -16px 12px; padding: 7px 16px; } .jump::after { right: -16px; } }
 /* six even tiles */
 .stats.stats6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 1180px) { .stats.stats6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
