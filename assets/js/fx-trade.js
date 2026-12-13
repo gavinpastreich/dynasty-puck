@@ -148,7 +148,7 @@
     if (u === undefined) return '';
     // only the part of the rule that decided this answer (the whole rule read as if it contradicted a "yes")
     var nums = 'Value to them ' + U.sgn(Math.abs(u) < 0.05 ? 0 : u, 1) + ' (their window, cap and roster), dynasty value ' + U.sgn(Math.abs(m) < 0.05 ? 0 : m, 1) + '. ';
-    return ' <span class="faint">' + nums + (ai.a === 'accept' ? 'AI managers say yes when the value to them is above 0 and they give up no more than 1.5 in dynasty value: this passes both.'
+    return ' <span class="faint">' + FX.sb('', 'The model\'s guess, not the manager\'s answer: ') + nums + (ai.a === 'accept' ? 'AI managers say yes when the value to them is above 0 and they give up no more than 1.5 in dynasty value: this passes both.'
       : ai.a === 'counter' ? 'A little short of their rule (value above 0, no more than 1.5 dynasty value given up): they ask for one more piece.'
       : 'AI managers say yes only when the value to them is above 0 and they give up no more than 1.5 in dynasty value.') + '</span>';
   }
@@ -183,6 +183,7 @@
     });
     return n;
   }
+  FX.expireClashes = expireClashes;
   FX.acceptTrade = function (tr) {
     var s = FX.st(), blk = FX.tradeBlock(tr);
     if (blk) return { err: blk };
@@ -399,7 +400,7 @@
       var tab = q.tab || 'build', inc = s.trades.filter(function (x) { return FX.tradeAwaits(x, me); });
       var dl = FX.deadlineDate();
       var dlTxt = dl ? (FX.tradesClosed() ? '<div class="callout warn small">⏰ The trade deadline (' + esc(FX.deadlineText()) + ') has passed: trades are closed until the offseason.</div>' : dl > E.now() ? '<p class="small">⏰ Trade deadline: <b>' + esc(FX.deadlineText()) + '</b> (' + FX.until(dl) + ' left). After it, the hometown discount goes to the team holding a player.</p>' : '') : '';
-      var h = FX.head('🔁 Trades', 'Build a trade with players, picks and cap space, with one or two other teams. Before you send it you see what it does to both teams\' cap and roster and what the HQ models think of it; the other team\'s AI manager then accepts, counters or declines. Accepted trades go through commissioner review (' + (s.set.tradeReview === 'none' ? 'off' : s.set.reviewHours + ' h') + ').');
+      var h = FX.head('🔁 Trades', 'Build a trade with players, picks and cap space, with one or two other teams. Before you send it you see what it does to both teams\' cap and roster and what the HQ models think of it; ' + FX.sb('the other team\'s AI manager then accepts, counters or declines.', 'the other manager then accepts, counters or declines.') + ' Accepted trades go through commissioner review (' + (s.set.tradeReview === 'none' ? 'off' : s.set.reviewHours + ' h') + ').');
       var flash = !!FX._trMsg;
       if (FX._trMsg) { h += '<div class="callout ' + FX._trMsg.cls + ' small" role="status" id="fxtr-flash" tabindex="-1">' + esc(FX._trMsg.t) + ' <a href="' + U.hash('app-trades', null, { tab: FX._trMsg.tab }) + '">' + (FX._trMsg.tab === 'inbox' ? 'See Offers' : 'See History') + ' →</a></div>'; FX._trMsg = null; }
       h += dlTxt + '<div class="tabs" role="tablist">' + [['build', 'New trade'], ['inbox', 'Offers' + (inc.length ? ' (' + inc.length + ')' : '')], ['block', 'Trading block'], ['hist', 'History']].map(function (x) { return '<button type="button" role="tab" data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="fxtr"></div>' + FX.sandboxNote();

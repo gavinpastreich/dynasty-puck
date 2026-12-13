@@ -137,8 +137,8 @@
     }
     if (me) acts.push('<button class="btn sm ghost" type="button" id="fxc-watch" aria-pressed="' + !!s.watch[p.id] + '">' + (s.watch[p.id] ? '★ Watching' : '☆ Watch') + '</button>');
     acts.push('<a class="btn sm ghost" href="#/player/' + encodeURIComponent(p.id) + '">Full player page →</a>');
-    acts.push('<a class="btn sm ghost" href="' + U.hash('app-cmtools', null, { p: p.id }) + '" title="Commissioner override: team, slot or contract">🛠️ Commissioner edit</a>');
-    var hist = s.log.filter(function (e) { return e.id === p.id && !e.priv; }).slice(0, 3).map(function (e) { return '<li><span class="faint nowrap">' + esc(FX.ago(e.d)) + '</span> <span class="badge warn">sandbox</span> ' + esc(e.t) + '</li>'; });
+    if (FX.isCommish()) acts.push('<a class="btn sm ghost" href="' + U.hash('app-cmtools', null, { p: p.id }) + '" title="Commissioner override: team, slot or contract">🛠️ Commissioner edit</a>');
+    var hist = s.log.filter(function (e) { return e.id === p.id && !e.priv; }).slice(0, 3).map(function (e) { return '<li><span class="faint nowrap">' + esc(FX.ago(e.d)) + '</span> <span class="badge warn">' + FX.sb('sandbox', 'app') + '</span> ' + esc(e.t) + '</li>'; });
     var real = DP.playerMoves ? DP.playerMoves(p).slice(-3).reverse().map(function (m) { return '<li><span class="faint nowrap">' + esc(m.d) + '</span> ' + esc(m.k === 'trade' ? 'Traded ' + (m.from ? 'from ' + U.teamAbbr(m.from) + ' ' : '') + 'to ' + U.teamAbbr(m.to) : m.k === 'add' ? 'Added by ' + U.teamName(m.to) : 'Dropped by ' + U.teamName(m.from)) + '</li>'; }) : [];
     h += '<div><h3 class="small">Actions</h3><div class="fxcard-acts">' + acts.join('') + '</div>' + (hist.length || real.length ? '<h3 class="small">Moves</h3><ul class="list-plain small">' + hist.concat(real).join('') + '</ul>' : '') + '</div></div></div>';
     ui.modal(h);
@@ -168,6 +168,13 @@
     var E = DP.E, s = FX.st(), out = [], wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur;
     // needs action
     s.trades.filter(function (x) { return FX.tradeAwaits(x, me); }).forEach(function (x) { out.push({ k: 'to:' + x.id, ic: '🔁', t: (x.legs ? FX.parties(x).length + '-team trade offer from <b>' : 'Trade offer from <b>') + esc(U.teamName(x.from)) + '</b>' + (x.legs ? ' (with ' + esc(FX.partyNames(x, me)) + ')' : '') + (x.note ? ': ' + esc(x.note) : '') + (x.msg ? ' 💬 “' + esc(x.msg.length > 60 ? x.msg.slice(0, 57) + '…' : x.msg) + '”' : ''), href: U.hash('app-trades', null, { tab: 'inbox' }), now: 1, d: x.d }); });
+    // accepted deals waiting on the commissioner (review) or on this team's vote
+    var rv = s.set.tradeReview;
+    s.trades.filter(function (x) { return x.status === 'review'; }).forEach(function (x) {
+      var nm = FX.parties(x).map(U.teamAbbr).join('–'), left = x.reviewUntil ? ' (goes through on its own in ' + FX.until(x.reviewUntil) + ' unless ' + (rv === 'vote' ? 'the league votes it down' : 'vetoed') + ')' : '';
+      if (rv === 'commish' && FX.isCommish() && FX.shared()) out.push({ k: 'rv:' + x.id, ic: '⚖️', t: '<b>Trade to review:</b> ' + esc(nm) + left, href: '#/app-commish', now: 1 });
+      else if (rv === 'vote' && FX.shared() && !FX.tradeIn(x, me) && !(x.votes || {})[me]) out.push({ k: 'vt:' + x.id, ic: '🗳️', t: '<b>League vote:</b> the ' + esc(nm) + ' trade' + left, href: '#/app-trades', now: 1 });
+    });
     FX.issues(me).filter(function (x) { return x.lvl === 'bad'; }).forEach(function (x) { out.push({ k: 'iss:' + x.t, ic: '🔴', t: 'Lineup: ' + x.t, href: '#/app-team', now: 1 }); });
     var zero = FX.roster(me).filter(function (p) { var sl = FX.slot(p); return (sl === 'F' || sl === 'D' || sl === 'G') && !E.games(p, wi).N; });
     if (zero.length) out.push({ k: 'zero:' + wi + ':' + zero.map(function (p) { return p.id; }).join(','), ic: '📅', t: zero.length + ' starter' + (zero.length > 1 ? 's have' : ' has') + ' no games in week ' + (wi + 1) + ': ' + zero.slice(0, 3).map(function (p) { return esc(p.n); }).join(', ') + (zero.length > 3 ? ' +' + (zero.length - 3) : ''), href: '#/app-team', now: 1 });
@@ -311,7 +318,7 @@
         rows.push({ d: tr.date + 'T12:00:00Z', k: 'trade', t: tr.teams, html: 'Trade: ' + tr.teams.map(function (t) { return '<b>' + esc(U.teamAbbr(t)) + '</b> gets ' + (side[t] || []).join(', '); }).join(' · ') });
       });
       rows = rows.filter(function (r) { return (!kind || r.k === kind || r.k2 === kind) && (!team || (Array.isArray(r.t) ? r.t.indexOf(team) >= 0 : r.t === team)); }).sort(function (a, b) { return a.d < b.d ? 1 : -1; });
-      var h = FX.head('🧾 League activity', 'Every add, drop, claim and trade: the real league\'s this season (Fantrax) and what happened in this sandbox (marked). In a real version this is the league\'s single record of every transaction.');
+      var h = FX.head('🧾 League activity', 'Every add, drop, claim and trade: the real league\'s this season (Fantrax) and ' + FX.sb('what happened in this sandbox (marked). In a real version this is the league\'s single record of every transaction.', 'every move in the shared league (marked “app”).'));
       h += '<div class="controls"><label>Type <select id="fxa-k"><option value="">All</option>' + [['add', 'Adds & claims'], ['drop', 'Drops'], ['trade', 'Trades'], ['commish', 'Commissioner']].map(function (x) { return '<option value="' + x[0] + '"' + (kind === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<label>Team <select id="fxa-t"><option value="">All teams</option>' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (team === t ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><span class="small muted">' + rows.length + ' moves</span></div>';
       // the latest 60 first (a phone screen of moves is long): "Show more" adds 100 at a time
@@ -320,7 +327,7 @@
       h += '<div class="card">' + (days.length ? days.map(function (d) {
         return '<h3 class="small fxday">' + esc(new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })) + '</h3><ul class="list-plain small fxact">' + byDay[d].map(function (r) {
           var t = Array.isArray(r.t) ? r.t[0] : r.t;
-          return '<li><span class="fxact-ic" aria-hidden="true">' + ({ add: '➕', claim: '➕', drop: '➖', trade: '🔁', commish: '🛠️' }[r.k] || '•') + '</span>' + (t ? U.teamBadge(t, 'sm') : '') + '<span>' + (r.sb ? '<span class="badge warn" title="Made in this sandbox">sandbox</span> ' : '') + r.html + '</span></li>';
+          return '<li><span class="fxact-ic" aria-hidden="true">' + ({ add: '➕', claim: '➕', drop: '➖', trade: '🔁', commish: '🛠️' }[r.k] || '•') + '</span>' + (t ? U.teamBadge(t, 'sm') : '') + '<span>' + (r.sb ? '<span class="badge warn" title="' + FX.sb('Made in this sandbox', 'Made in the shared league') + '">' + FX.sb('sandbox', 'app') + '</span> ' : '') + r.html + '</span></li>';
         }).join('') + '</ul>';
       }).join('') : '<p class="muted">No moves match.</p>') + (rows.length > lim ? '<p class="small faint">Showing the latest ' + lim + ' of ' + rows.length + '. <button class="btn sm" type="button" id="fxa-more">Show ' + Math.min(100, rows.length - lim) + ' more</button></p>' : '') + '</div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);

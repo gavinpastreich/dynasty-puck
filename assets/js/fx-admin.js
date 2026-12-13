@@ -40,7 +40,7 @@
     title: 'Commissioner · app prototype',
     render: function (el) {
       var E = DP.E, s = FX.st(), set = s.set, R = E.RULES;
-      var h = FX.head('🧑‍⚖️ Commissioner', 'League settings, trade review, waivers and a health check of every roster. In a real version only the commissioner sees this page and every change is logged for the league.');
+      var h = FX.head('🧑‍⚖️ Commissioner', 'League settings, trade review, waivers and a health check of every roster. ' + FX.sb('In a real version only the commissioner sees this page and every change is logged for the league.', 'Only the commissioner sees this page; every change is logged for the league.'));
       h += '<p class="small"><a href="#/app-lab">🧪 Rules lab</a>: this season\'s real results under other categories, formats or playoff sizes, before a rule change goes to a vote. · <a href="#/app-sched">📅 Schedule maker</a>: draw next season\'s head-to-head schedule and check it. · <a href="#/app-cmtools">🛠️ Commissioner tools</a>: put a player on any team, change a contract, add or waive a penalty, move a pick, or reverse a manager\'s add, drop, claim or trade (logged, with undo).</p>';
       var review = s.trades.filter(function (t) { return t.status === 'review'; });
       h += weekly(review);
@@ -57,7 +57,7 @@
       var num = function (id, v, step, min, max) { return '<input id="' + id + '" type="number" value="' + v + '" step="' + (step || 1) + '" min="' + (min || 0) + '"' + (max ? ' max="' + max + '"' : '') + '>'; };
       var dlDay = function (iso) { return iso ? String(iso).slice(0, 10) : ''; };
       var selc = function (id, v, opts) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-      h += '<div class="card" style="margin-top:14px"><h2>League settings</h2><div class="hint">The league\'s real rules come from its settings file, which the commissioner edits (shown for reference); the app settings below change this sandbox.</div><div class="fxsets">' +
+      h += '<div class="card" style="margin-top:14px"><h2>League settings</h2><div class="hint">The league\'s real rules come from its settings file, which the commissioner edits (shown for reference); the app settings below change ' + FX.sb('this sandbox', 'the shared league, for everyone') + '.</div><div class="fxsets">' +
         f('cm-ros', 'Active roster + bench', num('cm-ros', set.rosterMax, 1, 18, 30), 'Fantrax: ' + (((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23)) +
         f('cm-bn', 'Bench slots', num('cm-bn', set.lineup.BN, 1, 0, 8), 'Lineup: ' + set.lineup.F + ' F / ' + set.lineup.D + ' D / ' + set.lineup.G + ' G') +
         f('cm-wvt', 'Waivers', selc('cm-wvt', set.waivers, [['rolling', 'Rolling priority'], ['reverse', 'Reverse standings']])) +
@@ -90,7 +90,8 @@
         return '<tr><td>' + FX.chip(t) + '</td><td class="num" data-l="Roster">' + FX.nonMinors(t) + '/' + set.rosterMax + '</td><td class="num ' + (c.space < 0 ? 'bad' : '') + '" data-l="Cap space">' + U.m(c.space, 2) + '</td><td class="small">' + (iss.length ? iss.map(function (x) { return '<span class="' + (x.lvl === 'bad' ? 'bad' : 'warn') + '">' + x.t + '</span>'; }).join('<br>') : '<span class="good">OK</span>') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small faint">Uses the lineups in this app. The real Fantrax lineups are checked nightly on <a href="#/commish">Commissioner Checks</a> in HQ.</p></div>';
       // sandbox tools
-      h += '<div class="card" style="margin-top:14px"><h2>Sandbox</h2><p class="small">Saved on this device: ' + s.log.length + ' moves, ' + s.trades.length + ' trades, ' + s.board.length + ' posts' + (s.au ? ', an auction' : '') + (s.dr ? ', a draft' : '') + '. Started ' + esc(FX.ago(s.at)) + ' from data of ' + esc(s.built ? FX.etTime(new Date(String(s.built).slice(0, 16) + ':00Z')) || String(s.built).replace('T', ' ') : '?') + '.</p><div class="controls"><button class="btn" type="button" id="cm-sync">Re-sync rosters with the real league</button><button class="btn" type="button" id="cm-exp">⬇ Export (JSON)</button><label class="btn" for="cm-imp">⬆ Import</label><input id="cm-imp" type="file" accept="application/json" class="sr-only"><button class="btn ghost" type="button" id="cm-reset">Start over</button></div></div>';
+      if (FX.shared()) h += '<div class="card" style="margin-top:14px"><h2>🌐 Shared league</h2><p class="small">This league lives on the league server (' + s.log.length + ' moves, ' + s.trades.length + ' trades, ' + s.board.length + ' posts so far). Starting it over, or from the real league\'s latest rosters, is on the <a href="#/app-net">League server</a> page; any one move can be reversed from Commissioner tools.</p></div>';
+      else h += '<div class="card" style="margin-top:14px"><h2>Sandbox</h2><p class="small">Saved on this device: ' + s.log.length + ' moves, ' + s.trades.length + ' trades, ' + s.board.length + ' posts' + (s.au ? ', an auction' : '') + (s.dr ? ', a draft' : '') + '. Started ' + esc(FX.ago(s.at)) + ' from data of ' + esc(s.built ? FX.etTime(new Date(String(s.built).slice(0, 16) + ':00Z')) || String(s.built).replace('T', ' ') : '?') + '.</p><div class="controls"><button class="btn" type="button" id="cm-sync">Re-sync rosters with the real league</button><button class="btn" type="button" id="cm-exp">⬇ Export (JSON)</button><label class="btn" for="cm-imp">⬆ Import</label><input id="cm-imp" type="file" accept="application/json" class="sr-only"><button class="btn ghost" type="button" id="cm-reset">Start over</button></div></div>';
       h += FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       var on = function (id, fn) { var b = U.qs(id, el); if (b) b.addEventListener('click', fn); };
@@ -106,6 +107,7 @@
         var t = b.dataset.ok ? b.dataset.ok : b.dataset.veto; if (!t) return;
         var tr = s.trades.filter(function (x) { return x.id === t; })[0]; if (!tr) return;
         var nm = FX.parties(tr).map(U.teamAbbr).join('–');
+        if (b.dataset.ok && FX.shared() && !confirm('Approve the ' + nm + ' trade? It goes through at once and is posted for the league.')) return;
         if (b.dataset.ok) { var er = FX.execTrade(tr); FX.toast(er ? 'Could not go through: ' + er : 'Approved: the ' + nm + ' trade is done and posted for the league', er ? null : 'See it', function () { DP.go('app-moves', null, { k: 'trade' }); }, 6000); } else {
           // a veto ends a deal two teams agreed to: confirm, with a reason the league sees (a closed vote gives its own)
           var veto = function (why) {
@@ -147,11 +149,11 @@
         applySet(n, 'Save these settings?');
       });
       on('#cm-def', function () { applySet(FX.defaults(), 'Back to the default settings?'); });
-      on('#cm-sync', function () { if (confirm('Re-sync rosters, slots and contracts with the real league? Sandbox moves and trades are cleared; settings, the board and offseason work stay.')) { FX.resync(); DP.render(); } });
-      on('#cm-exp', function () { U.download('dynasty-puck-app-sandbox.json', JSON.stringify(s), 'application/json'); });
-      on('#cm-reset', function () { if (confirm('Start the sandbox over from the real league? Everything here is cleared.')) { FX.reset(); DP.render(); } });
+      if (!FX.shared()) on('#cm-sync', function () { if (confirm('Re-sync rosters, slots and contracts with the real league? Sandbox moves and trades are cleared; settings, the board and offseason work stay.')) { FX.resync(); DP.render(); } });
+      if (!FX.shared()) on('#cm-exp', function () { U.download('dynasty-puck-app-sandbox.json', JSON.stringify(s), 'application/json'); });
+      if (!FX.shared()) on('#cm-reset', function () { if (confirm('Start the sandbox over from the real league? Everything here is cleared.')) { FX.reset(); DP.render(); } });
       var imp = U.qs('#cm-imp', el);
-      imp.addEventListener('change', function () {
+      if (imp) imp.addEventListener('change', function () {
         var f0 = imp.files && imp.files[0]; if (!f0) return;
         var rd = new FileReader();
         rd.onload = function () { try { var o = JSON.parse(rd.result); if (!o || o.v !== 1 || !o.slot) throw new Error('not a sandbox file'); U.store.set('fxapp1', o); location.reload(); } catch (e) { U.toast('Could not import: ' + e.message); } };

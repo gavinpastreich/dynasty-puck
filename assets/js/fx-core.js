@@ -51,6 +51,8 @@
   FX.shared = function () { return !!(FX.net && FX.net.on); };
   // is this team run by the app's AI? In the sandbox, every team but yours; in a shared league, none (managers run them)
   FX.ai = function (t) { return !FX.shared() && t !== FX.me(); };
+  // the same sentence for a sandbox on one device and for the shared league
+  FX.sb = function (sandbox, shared) { return FX.shared() ? shared : sandbox; };
   FX.isCommish = function () { return !FX.shared() || !!FX.net.commish; };
   // does this app run the league's clocks (waiver runs, review windows, the auction and draft rooms)? The sandbox: yes. A
   // shared league: the league server runs them when it says so (clock "server", tools/app-server/clock.js), else every
@@ -101,13 +103,14 @@
   };
   FX.saveQuiet = function () { FX._quiet = true; try { FX.save(); } finally { FX._quiet = false; } };
   FX.reset = function () {
-    if (FX.shared()) { U.toast('This is the shared league: the commissioner starts it over from the League server page'); return; }
+    if (FX.shared()) { U.toast('This is the shared league: the commissioner starts it over from the League server page'); return false; }
     U.store.del(KEY); S = null; FX._idx = null; FX._aiWv = 0; FX.st(); FX.save();
   };
   FX.freshDoc = function () { var s = seed(); s.set = Object.assign(FX.defaults(), s.set || {}); return s; };   // the real league, untouched
   FX.stale = function () { return FX.st().built !== DP.meta.built; };
   // re-seed rosters, slots and contracts from the latest real data; keep settings, the board, the watch list and the offseason work
   FX.resync = function () {
+    if (FX.shared()) { U.toast('This is the shared league: the commissioner re-syncs it with the real league from the League server page (Start the league over, from the real league)'); return false; }
     var old = FX.st(), s = seed();
     ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'msgN'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
     s.board.push({ d: now(), who: '', sys: 1, t: 'Rosters re-synced with the real league (data of ' + U.builtText() + '). Sandbox moves, trades and claims were cleared.' });
@@ -786,7 +789,7 @@
     return '<div class="fxbar"><div class="fxbrand"><span class="fxlogo" aria-hidden="true">🏒</span><div><b>Dynasty Puck</b> <span class="fxtag">app prototype</span><div class="small muted">A possible replacement for Fantrax, built around our rules</div></div></div>' +
       '<div class="fxbar-r">' + (FX.netChip ? FX.netChip() : '') + lock + (pend ? '<a class="fxpill hot" href="#/app-trades">🔁 ' + pend + ' trade offer' + (pend > 1 ? 's' : '') + '</a>' : '') +
       (me ? (FX.unseen ? (function () { var n = FX.unseen(me); return '<button class="fxpill fxbell" type="button" data-fx="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">🔔' + (n ? '<b>' + n + '</b>' : '') + '</button>'; })() : '') + '<span class="fxpill fxmepill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' + (FX.tabbar ? FX.tabbar() : '') +
-      (FX.stale() && FX.isCommish() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
+      (FX.stale() && FX.isCommish() && !FX.shared() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
       '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>';
   };
   FX.wire = function (el) {

@@ -62,6 +62,20 @@ league between 14 managers today, what is still prototype, and what moving the l
   after any auction change, the best standing max on each lot bids (`FX.auProxy`), and the leader's own max answers in
   turn, so a max bid works with its owner offline and nobody else can read it. A pick at the buzzer takes the first
   prospect still in that team's (private) queue.
+* **Private claims, notices and offers.** A team's waiver claims, its private notices (a claim put in or lost) and trade
+  offers between other teams (pending, countered, declined, withdrawn or expired) reach the other managers only as
+  stand-ins in the same place in the list (`{hid}`, a fingerprint with nothing in it), as on Fantrax. Once a deal is
+  accepted the league sees it (for review or a vote). A change sent back with a stand-in in it gets the real item put
+  back; changing part of a hidden item, or sending a made-up stand-in, is refused. When a deal is accepted the server
+  closes every other open offer with one of its players or picks (the manager who accepted can't see them). The
+  commissioner sees all of these, but not the max bids and queues. Other managers' log shows a private move only as
+  "a private move".
+* **Who is who comes from the server.** `/api/doc` says which team the device key belongs to and whether it is the
+  commissioner's; the app takes that, never a flag stored in the browser. The label of each manager's move in the
+  activity log is written by the server from the move itself, not taken from the app.
+* **Offline.** A move made while the app can't reach the server (opened with no connection, or the connection dropped)
+  is kept on the device, also across a reload, and sent when the server answers again, where it is checked like any
+  move; the app says so when it happens. Someone else's move arriving doesn't wipe a half-written post or message.
 * **The record.** Every accepted change is appended to `changes.jsonl` with the team, time and a label, shown as
   League activity on `#/app-net`; the server snapshots `league.json` and keeps 30 backups.
 
@@ -86,9 +100,12 @@ site, so `http://localhost:8800/#/app-net` is the app.
 
 * Join codes, device keys and PINs are stored **only as hashes** (SHA-256 for random codes and keys, scrypt with a salt
   for PINs): `access.json` never holds anything that signs anyone in.
-* Device keys **expire** 60 days after their last use (a year at most).
-* **Rate limits:** 8 failed join attempts per address in 15 minutes, 10 wrong PINs per team per hour, 200 failures on
-  the whole server in 15 minutes.
+* Device keys **expire** 60 days after their last use (a year at most). A device signed out, or whose team got a new
+  code with "sign out", loses its live stream at once (it can't keep watching the league).
+* **Rate limits:** 20 unknown codes per address in 15 minutes and 200 on the whole server (a code is 48 random bits:
+  guessing one is hopeless anyway); wrong PINs, the strict one, 5 per team from one address in 15 minutes and 10 per
+  team an hour. A valid code is never held up by someone else's typos on the same home or office network. A wrong PIN
+  says how many tries are left.
 * **Optional team PIN:** once a manager sets one, a leaked join code alone can't sign anyone in as that team.
 * **The commissioner can reissue** any team's code (the old one stops at once) and sign out all that team's devices, or
   clear a forgotten PIN. A manager can sign out every device of their own team (a lost phone).
@@ -98,8 +115,10 @@ site, so `http://localhost:8800/#/app-net` is the app.
   5,000 operations, and responses carry `X-Frame-Options: DENY`, `nosniff` and `no-referrer`. The data folder and
   `.git` are never served.
 * Tested by `tools/test/check_shared.js` (three managers in three browsers; it also checks that no ordinary move was
-  refused by the rule check) and `tools/test/check_server.js` (no browser: the server's clocks, 30-odd attempts to break
-  the rules through the API, private max bids in the document, the stream and the log, and the proxy bid).
+  refused by the rule check, a flag changed in the browser, a move made offline, a draft surviving a redraw) and
+  `tools/test/check_server.js` (no browser: the server's clocks, 30-odd attempts to break the rules through the API,
+  private max bids, claims, notices and offers in the document, the stream and the log, the proxy bid, offers closed
+  by the server, the server's own labels, sign-out cutting the stream and the PIN limits).
 
 ## What is still prototype (needed before the league lives on it)
 

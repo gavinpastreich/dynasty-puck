@@ -55,12 +55,13 @@ const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < 
   let r = await req('POST', 'setup', { key: S.key, doc, teams, commish: 'ROO', name: 'Server clock test' });
   ok(r.s === 200 && r.b.codes, 'setup');
   const codes = r.b.codes, tok = {};
-  for (const t of ['ROO', 'SPG', teams.filter((x) => x !== 'ROO' && x !== 'SPG')[0]]) { const j = await req('POST', 'join', { code: codes[t], device: 'test' }); tok[t] = j.b.token; }
+  for (const t of ['ROO', 'SPG'].concat(teams.filter((x) => x !== 'ROO' && x !== 'SPG').slice(0, 2))) { const j = await req('POST', 'join', { code: codes[t], device: 'test' }); tok[t] = j.b.token; }
   const st = await req('GET', 'status');
   ok(st.b.clock === 'server', 'the server runs the league clock (status says "server": ' + st.b.clock + ')');
   const ROO = manager('ROO', tok.ROO), SPG = manager('SPG', tok.SPG);
   const d0 = await ROO.pull();
   ok(d0.clock === 'server', '/api/doc tells the apps the server runs the clock');
+  ok(d0.me && d0.me.commish === true && (await SPG.pull()).me.commish === false, 'who is the commissioner comes from the server (the device key), not the app');
   // the apps stop running the clocks themselves once they know
   ok(ROO.FX.clockHere() === false && ROO.FX.runDue(true).length === 0, 'an app in a server-clock league runs no clock of its own');
 
@@ -155,7 +156,44 @@ const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < 
   // a waiver claim: mine to make and take back, not someone else's
   const fa = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && !x.G && x.r);
   await allowed(M3, (FX) => FX.claim(T3, fa, null), T3 + ' claims a player');
-  await refused(SPG, (FX) => { FX.st().claims = FX.st().claims.filter((c) => c.team !== T3); }, 'SPG deletes ' + T3 + '\'s claim');
+  await refused(SPG, (FX) => { FX.st().claims = FX.st().claims.filter((c) => !c.hid && c.team !== T3); }, 'SPG deletes ' + T3 + '\'s claim');
+  // ---- private lists: another team's claim and private notices are stand-ins in a manager's copy of the league
+  const T4 = teams.filter((x) => x !== 'ROO' && x !== 'SPG' && x !== T3)[0], M4 = manager(T4, tok[T4]);
+  const v4 = await M4.pull();
+  ok(!v4.doc.claims.some((c) => c.team === T3 || c.add === fa.id) && v4.doc.claims.some((c) => c.hid), T4 + ' gets a stand-in for ' + T3 + '\'s claim, not the claim');
+  ok(!v4.doc.log.some((e) => e.priv && e.team === T3) && v4.doc.log.some((e) => e.hid), T4 + ' doesn\'t get ' + T3 + '\'s private notices');
+  ok((await ROO.pull()).doc.claims.some((c) => c.team === T3 && c.add === fa.id), 'the commissioner sees the claim');
+  ok((await M3.pull()).doc.claims.some((c) => c.team === T3 && c.add === fa.id), T3 + ' sees its own');
+  const lg4 = (await req('GET', 'log?n=40', null, tok[T4])).b;
+  ok(lg4.some((c) => c.team === T3 && /^a private move/.test(c.label)) && !JSON.stringify(lg4).includes(fa.n), T4 + '\'s transaction log shows only that ' + T3 + ' made a private move');
+  // a whole new list of claims from T4's copy: the stand-in is swapped back for the real claim
+  const fa4 = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && !x.G && x.r && x.id !== fa.id);
+  const stand = v4.doc.claims.filter((c) => c.hid);
+  let rq = await M4.raw([{ o: 'set', p: ['claims'], v: [{ team: T4, add: fa4.id, drop: null, d: new Date().toISOString() }].concat(stand) }]);
+  const dq = (await ROO.pull()).doc;
+  ok(rq.s === 200 && dq.claims.some((c) => c.team === T3 && c.add === fa.id) && dq.claims.some((c) => c.team === T4 && c.add === fa4.id) && !dq.claims.some((c) => c.hid), T4 + ' rewrites the list from its copy: its claim is in, ' + T3 + '\'s real claim is kept (' + rq.s + ')');
+  const ix3 = (await M4.pull()).doc.claims.findIndex((c) => c.hid);
+  rq = await M4.raw([{ o: 'set', p: ['claims', ix3, 'drop'], v: 'x' }]);
+  ok(rq.s === 403, T4 + ' changes part of a hidden claim: refused (' + rq.s + ')');
+  rq = await M4.raw([{ o: 'push', p: ['claims'], v: [{ hid: 'abc', team: T3 }] }]);
+  ok(rq.s === 403, T4 + ' sends a made-up stand-in: refused (' + rq.s + ')');
+  // the live stream: T4's copy of another team's new claim is a stand-in too
+  {
+    const tk = (await req('POST', 'ticket', null, tok[T4])).b.ticket; let got = ''; const ac = new AbortController();
+    const sr = await fetch(B + '/api/events?since=' + M4.v() + '&ticket=' + tk, { signal: ac.signal }), rd = sr.body.getReader();
+    const pump = (async () => { try { for (;;) { const x = await rd.read(); if (x.done) break; got += Buffer.from(x.value).toString('utf8'); } } catch (e) { /* closed */ } })();
+    await sleep(300);
+    const fa5 = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && !x.G && x.r && x.id !== fa.id && x.id !== fa4.id);
+    await allowed(SPG, (FX) => FX.claim('SPG', fa5, null), 'SPG claims ' + fa5.n);
+    await sleep(700); ac.abort(); await pump;
+    ok(/event: change/.test(got) && !got.includes(fa5.id) && !got.includes(fa5.n), T4 + '\'s live stream carries SPG\'s claim as a stand-in (no player)');
+    await allowed(SPG, (FX) => FX.unclaim('SPG', fa5.id), 'SPG takes the claim back');
+  }
+  // the server writes the label of a manager's move, whatever the app sends
+  await SPG.pull();
+  rq = await req('POST', 'commit', { base: SPG.v(), ops: [{ o: 'set', p: ['bnote', 'SPG'], v: 'open for business' }], label: 'Kalamazoo Kangaroo (commissioner) tidied the log' }, tok.SPG);
+  const lgL = (await req('GET', 'log?n=3', null, tok.ROO)).b;
+  ok(rq.s === 200 && lgL[0].team === 'SPG' && !/commissioner/.test(lgL[0].label), 'a made-up label is replaced by the server\'s (' + lgL[0].label + ')');
   await refused(SPG, (FX) => { FX.st().claims.push({ team: T3, add: fa.id, drop: null, d: new Date().toISOString() }); }, 'SPG claims for ' + T3);
   // the board: polls and votes as yourself only
   await allowed(M3, (FX) => { FX.post(T3, 'Move the deadline?'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Move the deadline?', opts: ['Yes', 'No'], votes: {} }; }, T3 + ' posts a poll');
@@ -171,12 +209,21 @@ const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < 
   let tid = null;
   await allowed(SPG, (FX) => { const tr = FX.send({ from: 'SPG', to: T3, give: ['p:' + spgCheap[0].id], get: ['p:' + t3F[0].id] }); tid = tr.id; }, 'SPG offers ' + T3 + ' a trade');
   const trOf = (FX) => FX.st().trades.filter((x) => x.id === tid)[0];
+  let x4 = (await M4.pull()).doc.trades.find((x) => x.id === tid);
+  ok(x4 && x4.status === 'hidden' && !(x4.give || []).length && !x4.from, T4 + ' gets a stand-in for the SPG–' + T3 + ' offer (' + (x4 && x4.status) + ')');
+  // T4 asks SPG for the same player: T3 can't see this offer, so when T3 accepts, the server closes it
+  let tid4 = null;
+  await allowed(M4, (FX) => { const tr = FX.send({ from: T4, to: 'SPG', give: [], get: ['p:' + spgCheap[0].id] }); tid4 = tr.id; }, T4 + ' asks SPG for ' + spgCheap[0].n);
+  ok(!(await M3.pull()).doc.trades.some((x) => x.id === tid4 && x.status !== 'hidden'), T3 + ' can\'t see ' + T4 + '\'s offer to SPG');
   await refused(SPG, (FX) => { trOf(FX).status = 'done'; }, 'SPG marks its own offer done');
   await refused(SPG, (FX) => { const tr = trOf(FX); FX.execTrade(tr); }, 'SPG pushes its own offer through');
   await refused(SPG, (FX) => { trOf(FX).get = ['p:' + t3F[1].id]; }, 'SPG changes the offer after sending it');
   await refused(SPG, (FX) => { FX.send({ from: T3, to: 'SPG', give: ['p:' + t3F[1].id], get: [] }); }, 'SPG sends an offer in ' + T3 + '\'s name');
   await allowed(M3, (FX) => { const r = FX.acceptTrade(trOf(FX)); return r.err || (r.review ? 'review' : 'done'); }, T3 + ' accepts (it goes to the commissioner\'s review)');
   ok((await ROO.pull()).doc.trades.find((x) => x.id === tid).status === 'review', 'the trade waits for review');
+  x4 = (await M4.pull()).doc.trades.find((x) => x.id === tid);
+  ok(x4 && x4.status === 'review' && x4.from === 'SPG', 'once accepted, the league sees the deal (' + T4 + ': ' + (x4 && x4.status) + ')');
+  ok(await until(async () => ((await ROO.pull()).doc.trades.find((x) => x.id === tid4) || {}).status === 'expired', 3000), 'the server closed ' + T4 + '\'s offer for the same player');
   await refused(M3, (FX) => { trOf(FX).status = 'done'; }, T3 + ' skips the review');
   // a three-team trade with no review window: the last team to say yes makes it go through, players moving between the
   // other two teams included
@@ -259,6 +306,27 @@ const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < 
   ok(SPG.FX.owner(dropMe) === 'SPG' && !(docU.wv || {})[dropMe.id], 'he is back on SPG, off waivers');
   rU = await M3.raw(M3.DP.FXSYNC.diff(strip2(docU), strip2(docAfter)), (await M3.pull()).v);
   ok(rU.s === 403, 'another team can\'t replay the drop as an "undo" (' + rU.s + ')');
+
+  // ---- sign-in safety: a device signed out loses its live stream at once; wrong PINs don't lock out other teams
+  {
+    const tk = (await req('POST', 'ticket', null, tok[T4])).b.ticket; let got = '', ended = false; const ac = new AbortController();
+    const sr = await fetch(B + '/api/events?since=0&ticket=' + tk, { signal: ac.signal }), rd = sr.body.getReader();
+    const pump = (async () => { try { for (;;) { const x = await rd.read(); if (x.done) { ended = true; break; } got += Buffer.from(x.value).toString('utf8'); } } catch (e) { /* closed */ } })();
+    await sleep(300);
+    const ri = await req('POST', 'reissue', { team: T4, signOut: true }, tok.ROO);
+    ok(ri.s === 200 && ri.b.signedOut >= 1, 'the commissioner gives ' + T4 + ' a new code and signs its devices out');
+    await until(async () => ended, 3000); ac.abort(); await pump;
+    ok(ended && /event: signedout/.test(got), 'the signed-out device\'s live stream is told and closed at once');
+    const j4 = await req('POST', 'join', { code: ri.b.code, device: 'test' });
+    await req('POST', 'pin', { pin: '4321' }, j4.b.token);
+    let last = null;
+    for (let i = 0; i < 6; i++) last = await req('POST', 'join', { code: ri.b.code, pin: '0000', device: 'test' });
+    ok(last.s === 429, 'six wrong PINs for ' + T4 + ' from one place: a wait (' + last.s + ')');
+    const jS = await req('POST', 'join', { code: codes.SPG, device: 'test2' });
+    ok(jS.s === 200, 'another team joins from the same place with its own code meanwhile (' + jS.s + ')');
+    const bad = await req('POST', 'join', { code: 'nope', device: 'test' });
+    ok(bad.s === 403 && /commissioner/.test(bad.b.error), 'an unknown code says to check it or ask the commissioner');
+  }
 
   // ---- the app's own code still runs its clocks where the server doesn't: the sandbox, and --no-clock
   const S2 = await start(PORT + 1, ['--no-clock']);

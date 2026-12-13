@@ -167,7 +167,7 @@
     title: 'Offseason Center · app prototype',
     render: function (el) {
       var E = DP.E, me = FX.me(), s = FX.st(), P = DP.meta.playoffs || {}, wks = E.weeks, lastReg = wks[E.REG_WEEKS - 1], fin = wks[wks.length - 1];
-      var h = FX.head('📅 Offseason Center', 'Everything between the final and opening night, in one place: contract decisions, the free-agent auction and the prospect draft. In a real version each step opens and closes on the commissioner\'s dates; here every room is open for practice.');
+      var h = FX.head('📅 Offseason Center', 'Everything between the final and opening night, in one place: contract decisions, the free-agent auction and the prospect draft. ' + FX.sb('In a real version each step opens and closes on the commissioner\'s dates; here every room is open for practice.', 'The commissioner opens and closes each step.'));
       var d = function (iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
       var steps = [
         ['🏁', 'Regular season ends', lastReg ? d(lastReg.end) : '', 'Standings final; the hometown-discount teams are set (who held each player from the trade deadline).'],

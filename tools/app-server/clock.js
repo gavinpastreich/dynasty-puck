@@ -56,13 +56,20 @@ function make(ROOT, opts) {
   }
   function ensure() { const s = stampNow(); if (!ctx || s !== stamp) { ctx = null; boot(); stamp = s; } }
   // one run on a copy of the league: what it did, in words, and the operations that make it so (null: nothing to do)
-  function run(doc, what) {
+  // what: 'due' (waivers, review windows, offer expiry), 'rooms' (auction and draft clocks), 'proxy' (max bids answer a
+  // new bid), 'clash' (ids: deals just accepted or done close every other open offer with one of their players or picks:
+  // the manager who accepted can't see other teams' offers, so the server closes them)
+  function run(doc, what, ids) {
     ensure();
     const before = strip(SY.clone(doc));
     FX._set(SY.clone(doc));
     let did = [];
     if (what === 'due') did = (FX.runDue(true) || []).slice();
-    else {
+    else if (what === 'clash') {
+      let n = 0;
+      (FX.st().trades || []).forEach((tr) => { if ((ids || []).indexOf(tr.id) >= 0 && FX.expireClashes) n += FX.expireClashes(tr); });
+      if (n) did.push(n + ' open offer' + (n > 1 ? 's' : '') + ' closed (a player or pick went in another deal)');
+    } else {
       if (doc.au && doc.au.run && FX.auProxy && FX.auProxy()) did.push('max bids answered');
       if (what === 'rooms' && doc.au && doc.au.run && FX.auTick()) did.push('auction room');
       if (what === 'rooms' && doc.dr && doc.dr.run && FX.drTick()) did.push('draft room');

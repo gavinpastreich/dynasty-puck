@@ -4,9 +4,11 @@
  *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *] [--no-clock] [--no-rules]
  *
  * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms), checks
- * every manager's change against the league rules (guard.js) and keeps each team's max bids and draft queue private
- * (only that team's app gets them; the server answers max bids). --no-clock leaves the clocks to the open apps (and
- * then nothing can be private); --no-rules skips the rule check.
+ * every manager's change against the league rules (guard.js) and keeps what is a team's own business private: its max
+ * bids and draft queue (only that team's app gets them; the server answers max bids), and from the other managers its
+ * waiver claims, its private notices and its trade offers until one is accepted (the commissioner sees those). The
+ * server writes the label of each manager's move itself. --no-clock leaves the clocks to the open apps (and then
+ * nothing can be private); --no-rules skips the rule check.
  *
  * Plain Node, nothing to install. It serves the site (so http://localhost:8800/#/app-net works) and a small API:
  *   POST /api/setup      {key, doc, name}         commissioner, once: start the league from the app's current sandbox;
@@ -30,7 +32,9 @@
  *                                                  optionally sign out all its devices and clear its PIN
  * Signed-in requests send "Authorization: Bearer <key>". Login safety in this prototype: join codes, device keys and
  * PINs are stored only as hashes (access.json never holds one that works); device keys expire 60 days after their last
- * use; join and PIN attempts are rate-limited per address and per team; every sign-in, failure, reissue and sign-out
+ * use (a device signed out or given a new code loses its live stream at once); unknown codes are rate-limited per
+ * address and wrong PINs per team (a valid code isn't held up by someone else's typos on the same network); every
+ * sign-in, failure, reissue and sign-out
  * is in the sign-in record (signins.jsonl, addresses shortened). Only the commissioner may change league settings
  * ("set"); everything is logged with the team that did it, so any move can be traced and reversed.
  *
@@ -101,6 +105,7 @@ function accept(team, label, cid, ops) {
   PREV = { doc: SYNC.clone(L.doc), team, v: L.v + 1 };
   L.doc = SYNC.apply(L.doc, ops); L.v += 1;
   const c = { v: L.v, at: new Date().toISOString(), team, label: String(label || '').slice(0, 200), cid: String(cid || '').slice(0, 40), ops };
+  if (privateMove(ops, L.doc)) c.pv = 1;
   fs.appendFileSync(F_LOG, JSON.stringify(c) + '\n');
   recent.push(c); if (recent.length > KEEP) recent.shift();
   snapshot(false); if (L.v % 200 === 0) backup();
@@ -176,15 +181,130 @@ function redactOps(ops, team) {
   }
   return out;
 }
-const hasPriv = (c) => privOn() && (c.ops || []).some((o) => !(o.p || []).length || privOf(o.p));
-const changeFor = (c, team) => (hasPriv(c) ? Object.assign({}, c, { ops: redactOps(c.ops, team) }) : c);
+// Private items in the league's shared lists: a team's waiver claims, its private notices (a claim put in or lost) and
+// trade offers between other teams until one is accepted (then the league sees it, for review or a vote). Another
+// manager's app gets a stand-in in the same place ({hid}: a fingerprint of the item, nothing in it), so positions in
+// the list still match; a change sent back with a stand-in in it gets the real item put back (unhide). The
+// commissioner sees everything here (as on Fantrax), but not the max bids or queues above.
+const PARR = { claims: 1, trades: 1, log: 1 };
+const HIDE_ST = { pending: 1, countered: 1, declined: 1, withdrawn: 1, expired: 1 };
+const hidOf = (x) => sha(JSON.stringify(x)).slice(0, 16);
+function hideItem(arr, x, team) {
+  if (!x || typeof x !== 'object' || x.hid) return null;
+  if (arr === 'claims') return x.team === team ? null : { hid: hidOf(x), team: '', add: '', drop: null, d: x.d || '' };
+  if (arr === 'log') return x.priv && x.team !== team ? { hid: hidOf(x), d: x.d || '', kind: 'hidden', team: '', t: '', priv: 1 } : null;
+  if (arr === 'trades') { if (!HIDE_ST[x.status]) return null; const ps = x.teams || [x.from, x.to]; return ps.indexOf(team) >= 0 ? null : { hid: hidOf(x), id: x.id, d: x.d || '', status: 'hidden', teams: [], give: [], get: [] }; }
+  return null;
+}
+const redArr = (arr, a, team) => (Array.isArray(a) ? a.map((x) => hideItem(arr, x, team) || x) : a);
+function redactLists(doc, team) {
+  if (!doc || !privOn()) return doc;
+  const out = Object.assign({}, doc);
+  Object.keys(PARR).forEach((a) => { if (Array.isArray(doc[a])) out[a] = redArr(a, doc[a], team); });
+  return out;
+}
+const docFor = (doc, team, commish) => { const d = redactDoc(doc, team); return commish ? d : redactLists(d, team); };
+// a move that is only its own team's business (a claim put in or taken back, an offer made, declined or withdrawn):
+// the other managers don't see its label
+function privateMove(ops, doc) {
+  let priv = false, pub = false;
+  for (const o of ops) {
+    const a = (o.p || [])[0];
+    if (a === 'claims') priv = true;
+    else if (a === 'log') { if (o.o === 'push' || o.o === 'unshift') (o.v || []).forEach((e) => { if (e && e.priv) priv = true; else pub = true; }); }
+    else if (a === 'trades') {
+      const items = o.p.length >= 2 ? [((doc && doc.trades) || [])[o.p[1]]] : (o.o === 'push' || o.o === 'unshift') ? o.v : [];
+      (items || []).forEach((x) => { if (x && HIDE_ST[x.status]) priv = true; else pub = true; });
+    } else if (a && !privOf(o.p)) pub = true;
+  }
+  return priv && !pub;
+}
+// what one app gets of a change: other teams' max bids and queues out; for a manager, the private list items as
+// stand-ins (a change that rewrote part of a list sends that list as it now stands: broadcast only, where L.doc is
+// the league right after the change) and no label on another team's private move
+function listsTouched(c) { const t = {}; (c.ops || []).forEach((o) => { const a = (o.p || [])[0]; if (PARR[a]) t[a] = (t[a] || 0) | ((o.o === 'push' || o.o === 'unshift') && o.p.length === 1 ? 1 : 2); }); return t; }
+const hasPriv = (c) => privOn() && ((c.ops || []).some((o) => !(o.p || []).length || privOf(o.p) || PARR[o.p[0]]) || !!c.pv);
+function changeFor(c, team, commish, latest) {
+  if (!hasPriv(c)) return c;
+  let ops = redactOps(c.ops, team);
+  const out = Object.assign({}, c);
+  if (!commish && privOn()) {
+    const t = listsTouched(c), whole = [], kept = [];
+    ops.forEach((o) => {   // new op objects only: c.ops is the stored change, shared by every app's view
+      const a = (o.p || [])[0];
+      if (!o.p.length && o.o === 'set') { kept.push(Object.assign({}, o, { v: redactLists(o.v, team) })); return; }
+      if (!PARR[a]) { kept.push(o); return; }
+      if (t[a] === 1) { kept.push(Object.assign({}, o, { v: o.v.map((x) => hideItem(a, x, team) || x) })); return; }   // new items only: stand-ins in place
+      if (whole.indexOf(a) < 0) whole.push(a);
+    });
+    ops = kept;
+    if (whole.length && !latest) return null;   // catch-up: the app takes the league fresh instead
+    whole.forEach((a) => ops.push({ o: 'set', p: [a], v: redArr(a, L.doc[a], team) }));
+    if (c.pv && team !== c.team) out.label = 'a private move (a waiver claim or trade offer)';
+  }
+  out.ops = ops;
+  return out;
+}
+// a manager's change, sent from a league with stand-ins in it: the real items go back in their place. A stand-in that
+// no longer matches anything was settled since (a claim processed): it is left out. A change to a part of a hidden
+// item, or a new item made to look like a stand-in, is refused.
+function unhide(ops, team) {
+  if (!privOn()) return { ops };
+  const out = [];
+  for (const o0 of ops) {
+    const a = (o0.p || [])[0];
+    if (!PARR[a]) { out.push(o0); continue; }
+    const cur = Array.isArray(L.doc[a]) ? L.doc[a] : [];
+    if (o0.p.length >= 2) {
+      const x = cur[o0.p[1]];
+      if (x && hideItem(a, x, team)) return { err: 'that isn\'t yours to change' };
+      if (o0.o === 'set' && o0.p.length === 2 && o0.v && o0.v.hid) return { err: 'that isn\'t yours to change' };
+      out.push(o0); continue;
+    }
+    if (o0.o === 'push' || o0.o === 'unshift') { if ((o0.v || []).some((x) => x && x.hid)) return { err: 'that isn\'t yours to change' }; out.push(o0); continue; }
+    if (o0.o === 'set' && Array.isArray(o0.v)) {
+      const byHid = {}; cur.forEach((x) => { const h = hideItem(a, x, team); if (h) byHid[h.hid] = x; });
+      out.push(Object.assign({}, o0, { v: o0.v.filter((x) => !(x && x.hid) || byHid[x.hid]).map((x) => (x && x.hid ? byHid[x.hid] : x)) }));
+      continue;
+    }
+    out.push(o0);
+  }
+  return { ops: out };
+}
+// the label of a manager's move, from the move itself (the line it adds to the league's log, or what it touched): never
+// the text the app sent
+function serverLabel(ops) {
+  for (const o of ops) {
+    if (o.p[0] === 'log' && o.o === 'unshift' && o.v && o.v[0] && o.v[0].t && !o.v[0].priv) return String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 160);
+    if (o.p[0] === 'board' && o.o === 'push' && o.v && o.v[0] && o.v[0].t) return 'Board: ' + String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 140);
+  }
+  const W = { slot: 'lineup', own: 'roster', trades: 'trade', claims: 'waiver claim', au: 'auction', dr: 'draft', off: 'offseason decision', set: 'settings', k: 'contract', block: 'trading block', bnote: 'trading block note', capX: 'traded cap', board: 'message board', wv: 'waivers', log: 'league log', pk: 'draft picks', dead: 'dead cap' };
+  const tops = []; ops.forEach((o) => { const w = W[o.p[0]] || String(o.p[0] || 'league'); if (tops.indexOf(w) < 0) tops.push(w); });
+  return tops.join(', ');
+}
 
 // ------------------------------------------------------------------ live stream
-const clients = new Set();   // {res, team}
+const clients = new Set();   // {res, team, commish, kid}
 function broadcast(c) {
-  const all = hasPriv(c) ? null : 'id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(c) + '\n\n';
-  clients.forEach((cl) => { try { cl.res.write(all || 'id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(changeFor(c, cl.team)) + '\n\n'); } catch (e) { /* closed */ } });
+  const all = hasPriv(c) ? null : 'id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(c) + '\n\n', view = {};
+  clients.forEach((cl) => {
+    const k = cl.team + '|' + (cl.commish ? 1 : 0);
+    if (!all && view[k] === undefined) view[k] = 'id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(changeFor(c, cl.team, cl.commish, true)) + '\n\n';
+    try { cl.res.write(all || view[k]); } catch (e) { /* closed */ }
+  });
 }
+// devices signed out (or whose key expired) lose their live stream at once: a lost phone stops seeing the league
+function dropRevoked() {
+  let n = 0;
+  clients.forEach((cl) => { if (cl.kid && !access.keys[cl.kid]) { try { cl.res.write('event: signedout\ndata: {}\n\n'); cl.res.end(); } catch (e) { /* closed */ } clients.delete(cl); n++; } });
+  if (n) presence();
+}
+setInterval(() => {   // keys that expired with nobody using them
+  const now = Date.now(); let gone = 0;
+  Object.keys(access.keys).forEach((id) => { const k = access.keys[id]; if (now - Date.parse(k.used || k.at) > KEY_DAYS * DAY || now - Date.parse(k.at) > KEY_MAX_DAYS * DAY) { delete access.keys[id]; gone++; } });
+  if (gone) saveKeys();
+  dropRevoked();
+}, 6e4).unref();
 function presence() {
   const on = {}; clients.forEach((cl) => { on[cl.team] = (on[cl.team] || 0) + 1; });
   const msg = 'event: who\ndata: ' + JSON.stringify(on) + '\n\n';
@@ -216,7 +336,7 @@ function who(req) {
   if (!k) return null;
   const now = Date.now();
   if (now - Date.parse(k.used || k.at) > KEY_DAYS * DAY || now - Date.parse(k.at) > KEY_MAX_DAYS * DAY) { delete access.keys[id]; saveKeys(); return null; }
-  if (now - Date.parse(k.used || k.at) > 6 * 36e5) { k.used = new Date(now).toISOString(); saveKeys(); }   // last use, to the nearest few hours
+  if (now - Date.parse(k.used || k.at) > 5 * 6e4) { k.used = new Date(now).toISOString(); saveKeys(); }   // last use, to the nearest 5 minutes
   return Object.assign({ id }, k);
 }
 // ------------------------------------------------------------------ sign-in safety
@@ -230,19 +350,31 @@ function record(req, e) {
   const line = Object.assign({ at: new Date().toISOString(), from: shortAddr(addr(req)), ua: String(req.headers['user-agent'] || '').slice(0, 90) }, e);
   fs.appendFile(F_SIGN, JSON.stringify(line) + '\n', () => {});
 }
-// failed join / PIN attempts: per address 8 in 15 minutes, per team 10 wrong PINs an hour, the whole server 200 in 15
-const fails = { ip: new Map(), team: new Map(), all: [] };
+// failed attempts. Unknown join codes and setup keys: 20 per address in 15 minutes, 200 on the whole server (a code is
+// 48 random bits, so guessing one is hopeless anyway; this only slows the noise). Wrong PINs (a PIN is short, so these
+// are the strict ones): 5 per team from one address in 15 minutes, 10 per team an hour. A valid code is never held up by
+// someone else's mistakes on the same home or office network.
+const fails = { ip: new Map(), pin: new Map(), team: new Map(), all: [] };
 const recentOf = (arr, ms) => arr.filter((t) => Date.now() - t < ms);
-function limited(ip, team) {
+const IP_MAX = 20, PIN_MAX = 5, TEAM_MAX = 10;
+function limited(ip) {
   const a = recentOf(fails.ip.get(ip) || [], 15 * 6e4); fails.ip.set(ip, a);
   fails.all = recentOf(fails.all, 15 * 6e4);
-  if (a.length >= 8) return 'Too many tries from here: wait 15 minutes';
+  if (a.length >= IP_MAX) return 'Too many unknown codes from here: wait 15 minutes';
   if (fails.all.length >= 200) return 'Too many failed sign-ins on this server just now: wait a few minutes';
-  if (team) { const t = recentOf(fails.team.get(team) || [], 36e5); fails.team.set(team, t); if (t.length >= 10) return 'Too many wrong PINs for this team: wait an hour or ask the commissioner to reset it'; }
   return '';
 }
-function failed(ip, team) { (fails.ip.get(ip) || fails.ip.set(ip, []).get(ip)).push(Date.now()); fails.all.push(Date.now()); if (team) (fails.team.get(team) || fails.team.set(team, []).get(team)).push(Date.now()); }
-setInterval(() => { fails.ip.forEach((v, k) => { if (!recentOf(v, 15 * 6e4).length) fails.ip.delete(k); }); }, 6e5).unref();
+function pinLimited(ip, team) {
+  const k = ip + '|' + team, a = recentOf(fails.pin.get(k) || [], 15 * 6e4); fails.pin.set(k, a);
+  const t = recentOf(fails.team.get(team) || [], 36e5); fails.team.set(team, t);
+  if (t.length >= TEAM_MAX) return 'Too many wrong PINs for this team: wait an hour or ask the commissioner to clear it';
+  if (a.length >= PIN_MAX) return 'Too many wrong PINs from here: wait 15 minutes';
+  return '';
+}
+const pinLeft = (ip, team) => Math.max(0, Math.min(PIN_MAX - recentOf(fails.pin.get(ip + '|' + team) || [], 15 * 6e4).length, TEAM_MAX - recentOf(fails.team.get(team) || [], 36e5).length));
+function failed(ip) { (fails.ip.get(ip) || fails.ip.set(ip, []).get(ip)).push(Date.now()); fails.all.push(Date.now()); }
+function pinFailed(ip, team) { const k = ip + '|' + team; (fails.pin.get(k) || fails.pin.set(k, []).get(k)).push(Date.now()); (fails.team.get(team) || fails.team.set(team, []).get(team)).push(Date.now()); }
+setInterval(() => { [fails.ip, fails.pin].forEach((m) => m.forEach((v, k) => { if (!recentOf(v, 15 * 6e4).length) m.delete(k); })); }, 6e5).unref();
 const tickets = new Map();   // one-use passes for the live stream: ticket -> {team, until}
 function newKey(team, commish, dev) {
   const tok = rand(24), now = new Date().toISOString();
@@ -270,7 +402,7 @@ async function api(req, res, url) {
   if (route === 'setup' && req.method === 'POST') {
     const b = await body(req, 20e6);
     const ip = addr(req), lim = limited(ip);
-    if (lim) return send(res, 429, { error: lim });
+    if (lim) { record(req, { ev: 'setup blocked', why: 'too many wrong keys' }); return send(res, 429, { error: lim }); }
     if (!same(String(b.key || ''), access.setupKey)) { failed(ip); record(req, { ev: 'setup failed' }); return send(res, 403, { error: 'wrong setup key (printed when the server started)' }); }
     if (L.doc && !b.restart) return send(res, 409, { error: 'the league is already set up (send restart: true to start over; the old league is kept in backups/)' });
     if (L.doc) { const cm = who(req); if (!cm || !cm.commish) return send(res, 403, { error: 'starting the league over takes the setup key and the commissioner signed in' }); }
@@ -281,7 +413,7 @@ async function api(req, res, url) {
     const codes = {}, now = new Date().toISOString();
     b.teams.forEach((t) => { const c = rand(6); access.codes[sha(c)] = { team: t, commish: t === b.commish, at: now }; codes[t] = c; });
     const cc = rand(6); access.codes[sha(cc)] = { team: b.commish || b.teams[0], commish: true, at: now, cm: 1 }; codes._commish = cc;
-    saveKeys(); recent.length = 0; record(req, { ev: 'league set up', team: b.commish || '' });
+    saveKeys(); recent.length = 0; record(req, { ev: 'league set up', team: b.commish || '' }); dropRevoked();
     fs.writeFileSync(F_LOG, JSON.stringify({ setup: true, at: L.setupAt, v: 1 }) + '\n');
     snapshot(true); backup();
     broadcast({ v: 1, reset: true });
@@ -289,16 +421,23 @@ async function api(req, res, url) {
   }
   if (route === 'join' && req.method === 'POST') {
     const b = await body(req, 4096), ip = addr(req), code = String(b.code || '').trim();
-    let lim = limited(ip);
-    if (lim) { record(req, { ev: 'join blocked', why: 'rate limit' }); return send(res, 429, { error: lim }); }
     const c = code && code.length < 100 ? access.codes[sha(code)] : null;
-    if (!c) { failed(ip); record(req, { ev: 'join failed', why: 'unknown code' }); return send(res, 403, { error: 'unknown join code' }); }
+    if (!c) {
+      const lim = limited(ip);
+      if (lim) { record(req, { ev: 'join blocked', why: 'too many unknown codes' }); return send(res, 429, { error: lim }); }
+      failed(ip); record(req, { ev: 'join failed', why: 'unknown code' });
+      return send(res, 403, { error: 'That code doesn\'t work: check it, or ask the commissioner (a code stops working when the commissioner makes a new one for the team)' });
+    }
     const pin = access.pins[c.team];
     if (pin) {
-      lim = limited(ip, c.team);
-      if (lim) { record(req, { ev: 'join blocked', team: c.team, why: 'PIN rate limit' }); return send(res, 429, { error: lim }); }
+      const lim = pinLimited(ip, c.team);
+      if (lim) { record(req, { ev: 'join blocked', team: c.team, why: 'too many wrong PINs' }); return send(res, 429, { error: lim }); }
       if (!b.pin) return send(res, 401, { error: U_PIN, needPin: true, team: c.team });
-      if (!same(pinHash(b.pin, pin.salt), pin.hash)) { failed(ip, c.team); record(req, { ev: 'join failed', team: c.team, why: 'wrong PIN' }); return send(res, 403, { error: 'wrong PIN', needPin: true, team: c.team }); }
+      if (!same(pinHash(b.pin, pin.salt), pin.hash)) {
+        pinFailed(ip, c.team); record(req, { ev: 'join failed', team: c.team, why: 'wrong PIN' });
+        const left = pinLeft(ip, c.team);
+        return send(res, 403, { error: 'wrong PIN', needPin: true, team: c.team, left });
+      }
     }
     const tok = newKey(c.team, c.commish, b.device);
     record(req, { ev: 'joined', team: c.team, commish: !!c.commish, dev: String(b.device || '').slice(0, 60) });
@@ -307,20 +446,20 @@ async function api(req, res, url) {
   let me = who(req);
   if (!me && route === 'events') {   // the live stream can't send headers: it shows a one-use ticket instead
     const t = tickets.get(String(url.searchParams.get('ticket') || '')); tickets.delete(String(url.searchParams.get('ticket') || ''));
-    if (t && t.until > Date.now()) me = { team: t.team };
+    if (t && t.until > Date.now() && access.keys[t.kid]) me = { team: t.team, commish: !!access.keys[t.kid].commish, id: t.kid };
   }
   if (!me) return send(res, 401, { error: 'sign in with your join code first' });
   if (!L.doc) return send(res, 409, { error: 'the commissioner has not set up the league yet' });
   if (route === 'me') return send(res, 200, { team: me.team, commish: !!me.commish, dev: me.dev || '', since: me.at, pin: !!access.pins[me.team], expires: new Date(Math.min(Date.parse(me.used || me.at) + KEY_DAYS * DAY, Date.parse(me.at) + KEY_MAX_DAYS * DAY)).toISOString() });
   if (route === 'ticket' && req.method === 'POST') {
-    const t = rand(18); tickets.set(t, { team: me.team, until: Date.now() + 6e4 });
+    const t = rand(18); tickets.set(t, { team: me.team, kid: me.id, until: Date.now() + 6e4 });
     tickets.forEach((v, k) => { if (v.until < Date.now()) tickets.delete(k); });
     return send(res, 200, { ticket: t });
   }
   if (route === 'pin' && req.method === 'POST') {
-    const b = await body(req, 4096), ip = addr(req), cur = access.pins[me.team], pin = String(b.pin || '');
-    const lim = limited(ip, me.team); if (lim) return send(res, 429, { error: lim });
-    if (cur && (!b.old || !same(pinHash(b.old, cur.salt), cur.hash))) { failed(ip, me.team); record(req, { ev: 'PIN change failed', team: me.team }); return send(res, 403, { error: 'type your current PIN to change it' }); }
+    const b = await body(req, 4096), cur = access.pins[me.team], pin = String(b.pin || ''), dk = 'dev:' + me.id;
+    const lim = pinLimited(dk, me.team); if (lim) return send(res, 429, { error: lim });
+    if (cur && (!b.old || !same(pinHash(b.old, cur.salt), cur.hash))) { pinFailed(dk, me.team); record(req, { ev: 'PIN change failed', team: me.team }); return send(res, 403, { error: b.old ? 'that isn\'t the current PIN' : 'type your current PIN to change it' }); }
     if (!pin) { delete access.pins[me.team]; saveKeys(); record(req, { ev: 'PIN removed', team: me.team }); return send(res, 200, { ok: true, pin: false }); }
     if (pin.length < 4 || pin.length > 12) return send(res, 400, { error: 'a PIN is 4 to 12 characters' });
     const salt = rand(12); access.pins[me.team] = { salt, hash: pinHash(pin, salt), at: new Date().toISOString() }; saveKeys();
@@ -330,7 +469,7 @@ async function api(req, res, url) {
   if (route === 'signout' && req.method === 'POST') {
     const b = await body(req, 4096); let n = 0;
     Object.keys(access.keys).forEach((id) => { if (id === me.id || (b.all && access.keys[id].team === me.team)) { delete access.keys[id]; n++; } });
-    saveKeys(); record(req, { ev: b.all ? 'signed out every device' : 'signed out', team: me.team, n });
+    saveKeys(); record(req, { ev: b.all ? 'signed out every device' : 'signed out', team: me.team, n }); dropRevoked();
     return send(res, 200, { ok: true, n });
   }
   if (route === 'security') {
@@ -354,10 +493,10 @@ async function api(req, res, url) {
     let n = 0;
     if (b.signOut) Object.keys(access.keys).forEach((id) => { if (access.keys[id].team === t && id !== me.id) { delete access.keys[id]; n++; } });
     if (b.clearPin && !cmc) delete access.pins[t];
-    saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, pinCleared: !!b.clearPin });
+    saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, pinCleared: !!b.clearPin && !cmc, cm: cmc ? 1 : undefined }); dropRevoked();
     return send(res, 200, { ok: true, team: t, code, signedOut: n });
   }
-  if (route === 'doc') return send(res, 200, { v: L.v, doc: redactDoc(L.doc, me.team), name: L.name, now: Date.now(), clock: clockStat.mode, priv: privOn() });
+  if (route === 'doc') return send(res, 200, { v: L.v, doc: docFor(L.doc, me.team, me.commish), name: L.name, now: Date.now(), clock: clockStat.mode, priv: privOn(), me: { team: me.team, commish: !!me.commish } });
   if (route === 'who') {
     const on = {}; clients.forEach((cl) => { on[cl.team] = (on[cl.team] || 0) + 1; });
     const joined = {}; Object.values(access.keys).forEach((t) => { joined[t.team] = true; });
@@ -367,7 +506,8 @@ async function api(req, res, url) {
     const n = Math.min(500, +url.searchParams.get('n') || 100);
     // another team's max bids or queue: only that a private part changed, not which player
     const shown = (o) => { const ab = privOn() && (o.p || []).length >= 2 ? privOf(o.p) : null; return ab && String(o.p[2]) !== me.team ? ab.join('.') + ' (private)' : pathStr(o.p); };
-    return send(res, 200, recent.slice(-n).reverse().map((c) => ({ v: c.v, at: c.at, team: c.team, label: c.label, n: c.ops.length, paths: c.ops.slice(0, 6).map((o) => o.o + ' ' + shown(o)) })));
+    const hid = (c) => privOn() && c.pv && !me.commish && c.team !== me.team;
+    return send(res, 200, recent.slice(-n).reverse().map((c) => (hid(c) ? { v: c.v, at: c.at, team: c.team, label: 'a private move (a waiver claim or trade offer)', n: c.ops.length, paths: [] } : { v: c.v, at: c.at, team: c.team, label: c.label, n: c.ops.length, paths: c.ops.slice(0, 6).map((o) => o.o + ' ' + shown(o)) })));
   }
   if (route === 'commit' && req.method === 'POST') {
     const b = await body(req, 8e6);
@@ -380,8 +520,13 @@ async function api(req, res, url) {
     if (b.base < L.v && (!recent.length || recent[0].v > b.base + 1)) return send(res, 409, { v: L.v, error: 'too far behind', resync: true });
     for (const c of since) {
       const hit = SYNC.conflicts(b.ops, c.ops);
-      if (hit && c.team !== me.team) return send(res, 409, { v: L.v, error: 'conflict', mine: pathStr(hit.mine), theirs: pathStr(hit.theirs), by: c.team, label: c.label || '' });
+      if (hit && c.team !== me.team) return send(res, 409, { v: L.v, error: 'conflict', mine: pathStr(hit.mine), theirs: pathStr(hit.theirs), by: c.team, label: privOn() && c.pv && !me.commish ? '' : c.label || '' });
       if (hit) return send(res, 409, { v: L.v, error: 'conflict with your own earlier change', resync: true });
+    }
+    if (!me.commish) {   // stand-ins for other teams' private items: the real ones back in their places
+      const u = unhide(b.ops, me.team);
+      if (u.err) { record(req, { ev: 'change refused', team: me.team, why: u.err, paths: b.ops.slice(0, 8).map((o) => o.o + ' ' + pathStr(o.p)).join('; ').slice(0, 300) }); return send(res, 403, { v: L.v, error: 'Not saved: ' + u.err + '.', rule: true }); }
+      b.ops = u.ops; b.label = serverLabel(b.ops);
     }
     if (RULES && !me.commish) {   // the league's rules, again, on the league as it would be after this change
       const t0 = Date.now(); let why = '';
@@ -390,8 +535,15 @@ async function api(req, res, url) {
       ruleStat.checked++; ruleStat.ms = Date.now() - t0;
       if (why) { ruleStat.refused++; record(req, { ev: 'change refused', team: me.team, why: String(why).slice(0, 160), paths: b.ops.slice(0, 8).map((o) => o.o + ' ' + pathStr(o.p)).join('; ').slice(0, 300) }); return send(res, 403, { v: L.v, error: 'Not saved: ' + why + '.', rule: true }); }
     }
+    const st0 = {}; (L.doc.trades || []).forEach((tr) => { st0[tr.id] = tr.status; });
     accept(me.team, b.label, b.cid, b.ops);
     const v0 = L.v;
+    // a deal just accepted (or done): other teams' open offers with the same players or picks close (the manager who
+    // accepted can't see those offers)
+    const now = (L.doc.trades || []).filter((tr) => (tr.status === 'review' || tr.status === 'done') && st0[tr.id] !== tr.status).map((tr) => tr.id);
+    if (CLOCK && now.length) {
+      try { const r = CLOCK.run(L.doc, 'clash', now); if (r) accept('clock', 'League clock: ' + r.did.join('; '), 'clock', r.ops); } catch (e) { console.error('offer clash:', e.stack || e); }
+    }
     // an auction move: the other teams' standing max bids answer now (they are private, so only the server can)
     if (CLOCK && b.ops.some((o) => (o.p || [])[0] === 'au')) {
       try { const r = CLOCK.run(L.doc, 'proxy'); if (r) accept('clock', 'League clock: ' + r.did.join('; '), 'clock', r.ops); } catch (e) { console.error('max bids:', e.stack || e); }
@@ -403,11 +555,11 @@ async function api(req, res, url) {
     const since = +url.searchParams.get('since') || 0;
     res.write('retry: 3000\n\n');
     if (since < L.v) {
-      const miss = recent.filter((c) => c.v > since);
-      if (!miss.length || miss[0].v !== since + 1) res.write('event: resync\ndata: {"v":' + L.v + '}\n\n');
-      else miss.forEach((c) => res.write('id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(changeFor(c, me.team)) + '\n\n'));
+      const miss = recent.filter((c) => c.v > since), view = miss.map((c) => changeFor(c, me.team, me.commish, false));
+      if (!miss.length || miss[0].v !== since + 1 || view.some((c) => !c)) res.write('event: resync\ndata: {"v":' + L.v + '}\n\n');
+      else view.forEach((c) => res.write('id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(c) + '\n\n'));
     }
-    const cl = { res, team: me.team }; clients.add(cl); presence();
+    const cl = { res, team: me.team, commish: !!me.commish, kid: me.id }; clients.add(cl); presence();
     req.on('close', () => { clients.delete(cl); presence(); });
     return;
   }

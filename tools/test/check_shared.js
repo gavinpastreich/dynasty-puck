@@ -83,6 +83,32 @@ process.on('exit', () => { try { if (srv) srv.kill('SIGTERM'); } catch (e) { /* 
   ok(await until(cm, (id) => DP.FX.owner(DP.E.byId[id]) === 'SPG', add.id), 'the commissioner sees the add within seconds');
   ok(await until(t3, (a) => DP.FX.owner(DP.E.byId[a.id]) === 'SPG' && (!a.drop || !DP.FX.owner(DP.E.byId[a.drop])), add), 'the third manager sees the add and the drop');
 
+  // ---- a flag changed in the browser doesn't make a manager the commissioner (who is who comes from the server)
+  await sp.evaluate(() => { Object.keys(localStorage).filter((k) => /fxnet$/.test(k)).forEach((k) => { const c = JSON.parse(localStorage.getItem(k)); c.commish = true; localStorage.setItem(k, JSON.stringify(c)); }); });
+  await sp.reload(); await sp.waitForFunction(() => window.DP && DP.FX, null, { timeout: 30000 });
+  ok(await live(sp) && await sp.evaluate(() => !DP.FX.isCommish()), 'SPG sets "commissioner" in its own browser: still not the commissioner');
+
+  // ---- offline: a move made with no connection is kept, sent when the server is back, and live updates resume
+  await sp.context().route(B + '/api/**', (r) => r.abort());
+  await sp.reload(); await sp.waitForFunction(() => window.DP && DP.FX && DP.FX.net, null, { timeout: 30000 }); await sleep(1500);
+  ok(await sp.evaluate(() => DP.FX.net.status === 'offline'), 'SPG opens the app with no connection: it says offline');
+  const sw = await sp.evaluate(() => {
+    const FX = DP.FX, r = FX.roster('SPG'), bn = r.find((p) => FX.slot(p) === 'BN' && !p.G && !p.D), f = r.find((p) => FX.slot(p) === 'F' && !p.G && !p.D);
+    if (!bn || !f) return { err: 'no bench forward' };
+    const why = FX.move(bn, 'F', f); return { a: bn.id, b: f.id, why: why || '' };
+  });
+  ok(sw.a && !sw.why, 'SPG swaps a bench forward in while offline (' + (sw.err || sw.why || 'ok') + ')');
+  await sleep(500);
+  await sp.context().unroute(B + '/api/**');
+  ok(await until(cm, (x) => DP.FX.slot(DP.E.byId[x.a]) === 'F' && DP.FX.slot(DP.E.byId[x.b]) === 'BN', sw, 15000), 'the offline move reaches the league once SPG is back online');
+  ok(await until(sp, (x) => DP.FX.net.status === 'live' && DP.FX.slot(DP.E.byId[x.a]) === 'F', sw, 8000), 'and stays on SPG\'s screen');
+  await go(sp, '#/app'); await sleep(500);
+  await sp.fill('#fxpost-t', 'Half-written message'); await sp.evaluate(() => document.activeElement && document.activeElement.blur());
+  await t3.evaluate(() => { DP.FX.post(DP.FX.me(), 'Live again?'); DP.FX.save(); });
+  ok(await until(sp, () => DP.FX.st().board.some((b) => b.t === 'Live again?'), null, 8000), 'SPG gets live moves again after reconnecting');
+  await sleep(600);
+  ok(await sp.evaluate(() => (document.querySelector('#fxpost-t') || {}).value === 'Half-written message'), 'a half-written post survives someone else\'s post arriving');
+
   // ---- the same free agent at the same moment: one gets him, the other is told
   const race = await cm.evaluate(() => {
     const FX = DP.FX, E = DP.E;

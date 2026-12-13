@@ -142,6 +142,8 @@
     out.push('<li>' + (bad.length ? '🔴' : warn.length || better ? '🟡' : '🟢') + ' <span>Lineup' + (wk.lockAt ? ' for week ' + (wk.lock + 1) + ' (locks in ' + FX.until(wk.lockAt) + ')' : '') + ': ' + (bad.length + warn.length ? (bad.concat(warn).slice(0, 2).map(function (x) { return x.t; }).join('; ')) : better ? 'legal, but Optimize would start ' + esc(lg.ins.map(function (p) { return p.n; }).slice(0, 3).join(', ')) + ' over ' + esc(lg.outs.map(function (p) { return p.n; }).slice(0, 3).join(', ')) + ' (' + whyBetter(lg.ins[0], lg.outs[0], wk) + ')' : 'legal, and the best lineup for the week (HQ model)') + '</span><span class="grow"></span><a class="btn sm" href="#/app-team">Set lineup</a> <button class="btn sm ghost" type="button" data-todo-opt>Optimize</button></li>');
     var inc = s.trades.filter(function (x) { return FX.tradeAwaits(x, me); }).length, outT = s.trades.filter(function (x) { return x.status === 'pending' && x.from === me; }).length;
     out.push('<li>🔁 <span>' + (inc ? '<b>' + inc + ' trade offer' + (inc > 1 ? 's' : '') + ' waiting for you</b>' : 'No trade offers waiting') + (outT ? ' · ' + outT + ' of yours pending' : '') + '</span><span class="grow"></span><a class="btn sm" href="#/app-trades">Trades</a></li>');
+    var rvN = s.set.tradeReview === 'commish' && FX.isCommish() && FX.shared() ? s.trades.filter(function (x) { return x.status === 'review'; }).length : 0;
+    if (rvN) out.push('<li>⚖️ <span><b>' + rvN + ' trade' + (rvN > 1 ? 's' : '') + ' waiting for your review</b> (commissioner)</span><span class="grow"></span><a class="btn sm" href="#/app-commish">Review</a></li>');
     var cl = s.claims.filter(function (c) { return c.team === me; }).length;
     var c = FX.cap(me);
     out.push('<li>💰 <span>Cap space ' + U.m(c.space, 2) + ' · roster ' + FX.nonMinors(me) + '/' + s.set.rosterMax + (cl ? ' · ' + cl + ' waiver claim' + (cl > 1 ? 's' : '') + ' pending' : '') + '</span><span class="grow"></span><a class="btn sm" href="#/app-players">Free agents</a></li>');
@@ -149,12 +151,12 @@
     var xs = FX.decisionsOf ? FX.decisionsOf(me) : [], dec = xs.filter(function (x) { return x.kind !== 'ufa'; }), ufa = xs.length - dec.length;
     // graduates past the line and those projected to reach it are counted apart, as the Offseason Center lists them
     var kinds = { rfa: 'RFA', elc: 'ELC up', grad: 'MNR graduate', gradp: 'projected to graduate' }, by = {}; dec.forEach(function (x) { var k = x.kind === 'grad' && x.proj ? 'gradp' : x.kind; by[k] = (by[k] || 0) + 1; });
-    out.push('<li>📅 <span>Offseason: ' + (dec.length ? '<b>' + dec.length + ' contract decision' + (dec.length > 1 ? 's' : '') + '</b> next summer (' + Object.keys(by).map(function (k) { return by[k] + ' ' + kinds[k] + (by[k] > 1 && k === 'grad' ? 's' : ''); }).join(', ') + ')' + (s.off && s.off.locked ? ' · <span class="good">decided and locked ✓</span>' : '') : 'no contract decisions next summer') + (ufa ? ' · ' + ufa + ' contract' + (ufa > 1 ? 's' : '') + ' end' + (ufa > 1 ? '' : 's') : '') + '. The auction and prospect draft rooms are open for practice.</span><span class="grow"></span><a class="btn sm" href="#/app-off">Offseason Center</a></li>');
+    out.push('<li>📅 <span>Offseason: ' + (dec.length ? '<b>' + dec.length + ' contract decision' + (dec.length > 1 ? 's' : '') + '</b> next summer (' + Object.keys(by).map(function (k) { return by[k] + ' ' + kinds[k] + (by[k] > 1 && k === 'grad' ? 's' : ''); }).join(', ') + ')' + (s.off && s.off.locked ? ' · <span class="good">decided and locked ✓</span>' : '') : 'no contract decisions next summer') + (ufa ? ' · ' + ufa + ' contract' + (ufa > 1 ? 's' : '') + ' end' + (ufa > 1 ? '' : 's') : '') + '.' + FX.sb(' The auction and prospect draft rooms are open for practice.', '') + '</span><span class="grow"></span><a class="btn sm" href="#/app-off">Offseason Center</a></li>');
     return '<ul class="list-plain fxtodo">' + out.join('') + '</ul>';
   }
   function movesList(nMax) {
     var s = FX.st(), rows = [];
-    FX.logPublic().slice(0, nMax).forEach(function (e) { rows.push({ d: e.d, html: '<span class="badge warn" title="Made in this sandbox">sandbox</span> ' + esc(e.t) }); });
+    FX.logPublic().slice(0, nMax).forEach(function (e) { rows.push({ d: e.d, html: '<span class="badge warn" title="' + FX.sb('Made in this sandbox', 'Made in the shared league') + '">' + FX.sb('sandbox', 'app') + '</span> ' + esc(e.t) }); });
     var real = (DP.league.moves || []).filter(function (m) { return m.type === 'add' || m.type === 'drop' || m.type === 'claim'; }).slice(-nMax).reverse();
     real.forEach(function (m) { var p = DP.E.byId[m.id]; rows.push({ d: m.d + 'T12:00:00Z', html: U.teamBadge(m.to || m.from, 'sm') + ' ' + esc(U.teamName(m.to || m.from)) + ' ' + (m.type === 'drop' ? 'dropped' : 'added') + ' ' + (p ? ui.plink(p) : esc(m.n || '')) }); });
     (DP.league.trades || []).slice(-3).forEach(function (t) { rows.push({ d: t.date + 'T12:00:00Z', html: '🔁 Trade: ' + t.teams.map(function (x) { return esc(U.teamName(x)); }).join(' · ') + ' <a class="small" href="#/history">details</a>' }); });
@@ -186,7 +188,7 @@
         var rx = '<div class="fxrx">' + RX.map(function (e) {
           var who = (p.rx || {})[e] || [], on = me && who.indexOf(me) >= 0;
           return '<button type="button" class="fxrx-b' + (on ? ' on' : '') + '" data-rx="' + esc(k) + '" data-e="' + e + '" aria-pressed="' + !!on + '" aria-label="' + e + ' reaction' + (who.length ? ', ' + who.length : '') + '"' + (who.length ? ' title="' + esc(who.map(function (t) { return U.teamAbbr(t); }).join(', ')) + '"' : '') + (me ? '' : ' disabled') + '>' + e + (who.length ? ' <span class="num">' + who.length + '</span>' : '') + '</button>';
-        }).join('') + (me ? '<button type="button" class="fxrx-b" data-reply="' + esc(k) + '">↩ Reply' + (re.length ? ' · ' + re.length : '') + '</button>' : '') + '</div>';
+        }).join('') + (me ? '<button type="button" class="fxrx-b" data-reply="' + esc(k) + '">↩ Reply' + (re.length ? ' · ' + re.length : '') + '</button>' : '') + (FX.isCommish() && FX.shared() ? '<button type="button" class="fxrx-b" data-pdel="' + esc(k) + '" title="Commissioner: remove this post for everyone">🗑️ Remove</button>' : '') + '</div>';
         return '<li>' + author(p) + '<div><div class="small"><b>' + authorName(p) + '</b> <span class="faint">' + esc(FX.ago(p.d)) + '</span></div>' + (p.poll ? pollHtml(p, k, me) : '<div>' + esc(p.t) + '</div>') + rx +
           (re.length ? '<ul class="list-plain fxreplies">' + re.map(function (r) { return '<li>' + U.teamBadge(r.who, 'sm') + '<div><div class="small"><b>' + esc(U.teamName(r.who)) + '</b> <span class="faint">' + esc(FX.ago(r.d)) + '</span></div><div>' + esc(r.t) + '</div></div></li>'; }).join('') + '</ul>' : '') +
           '<form class="fxpost fxreply" data-rform="' + esc(k) + '" hidden><label class="sr-only" for="rp-' + esc(k.replace(/[^A-Za-z0-9]/g, '')) + '">Reply</label><input id="rp-' + esc(k.replace(/[^A-Za-z0-9]/g, '')) + '" maxlength="300" placeholder="Reply…"><button class="btn sm primary" type="submit">Reply</button></form></div></li>';
@@ -216,8 +218,14 @@
       });
     });
     B.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-rx],[data-reply],[data-vote],[data-pclose]'); if (!b || !me) return;
-      var p = findPost(b.dataset.rx || b.dataset.reply || b.dataset.vote || b.dataset.pclose); if (!p) return;
+      var b = e.target.closest('[data-rx],[data-reply],[data-vote],[data-pclose],[data-pdel]'); if (!b || !me) return;
+      var p = findPost(b.dataset.rx || b.dataset.reply || b.dataset.vote || b.dataset.pclose || b.dataset.pdel); if (!p) return;
+      if (b.dataset.pdel) {   // the commissioner takes a post down (spam, a code posted by mistake, an outsize post)
+        if (!FX.isCommish() || !confirm('Remove this post (and its replies) for everyone?')) return;
+        var bd = FX.st().board, ix = bd.indexOf(p); if (ix >= 0) bd.splice(ix, 1);
+        FX.log('commish', '', 'Commissioner removed a message board post by ' + (p.who ? U.teamName(p.who) : 'the league') + ' from ' + FX.ago(p.d), {});
+        FX.save(); DP.render(); return;
+      }
       if (b.dataset.reply) { var fm = B.querySelector('form[data-rform="' + CSS.escape(b.dataset.reply) + '"]'); if (fm) { fm.hidden = !fm.hidden; if (!fm.hidden) fm.querySelector('input').focus(); } return; }
       if (b.dataset.rx) { var R = p.rx = p.rx || {}, L = R[b.dataset.e] = R[b.dataset.e] || [], i = L.indexOf(me); if (i >= 0) L.splice(i, 1); else L.push(me); }
       if (b.dataset.vote && p.poll && !p.poll.closed) { var V = p.poll.votes = p.poll.votes || {}, n = +b.dataset.i; if (V[me] === n) delete V[me]; else V[me] = n; }
