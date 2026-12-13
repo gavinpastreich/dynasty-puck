@@ -187,8 +187,9 @@ the same `E.catResults` as the standings. The Matchup page shows it for weeks th
 table with the app keeping score (Fantrax's official records for the weeks before). `tools/test/check_appscore.js`
 scores Fantrax's real locked lineups for every finished week this way: on weeks 1-10 the totals equal the live
 scoreboard's in all 2,100 team-week counting categories and all 1,050 category results, and the matchup records equal
-Fantrax's official ones in 61 of 70 (the other 9 are near-ties in one category, mostly Cor, which is estimated from
-NHL shot attempts; once the app is the record, its Cor is the league's Cor). What production would add: the week in
+Fantrax's official ones in 68 of 70 (the other 2 are near-ties in one category; Cor is counted from the NHL
+play-by-play, `tools/pbp_cor.py`, which comes within a few shot attempts of Fantrax's own count; once the app is the
+record, its Cor is the league's Cor). What production would add: the week in
 progress scored from the live feed between nightly builds (the live scoreboard already reads it), stat corrections
 after a week ends (the nightly game log re-reads recent days). A locked starter dropped, traded or moved by the
 commissioner mid-week counts through the day of the move (Eastern time) and not after, and doesn't count for a team
@@ -201,4 +202,5 @@ moves. The Matchup card lists each starter's line for the week, with the day any
 1. Try the shared league with two or three managers on a test server (this prototype).
 2. Use it for one offseason event first: the auction or the prospect draft (the rooms work with nobody else's app), with
    Fantrax still the record for rosters.
-3. Fix what that shows, add items 1, 2, 6 and 7 above, and run a full season in parallel with Fantrax before dropping it.
+3. Fix what that shows, add items 1 and 2 above (and the production extras listed under 3, 6 and 7), choose a host, and
+   run a full season in parallel with Fantrax before dropping it.

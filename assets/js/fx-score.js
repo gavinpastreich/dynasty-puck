@@ -3,8 +3,8 @@
  * At each weekly lock the league clock keeps every team's starters as they were (s.lus[week] = {at, t: {team: {player
  * id: slot}}}: F, D and G slots only; FX.lockLineups, run by FX.runDue: the league server in a shared league, the app in
  * the sandbox). The week is then scored from the NHL game logs (data/gl/<NHL team>.js, nightly from
- * tools/research/game_log.py: every game's line in the league's categories, Cor estimated from shot attempts with the
- * published Cor model, the same as the live scoreboard), the way tools/scoreboard.py scores Fantrax's locked lineups:
+ * tools/research/game_log.py: every game's line in the league's categories, Cor counted from the NHL play-by-play by
+ * tools/pbp_cor.py, or the published Cor model for a day not counted, the same as the live scoreboard), the way tools/scoreboard.py scores Fantrax's locked lineups:
  * every game a locked starter plays that week counts, Pt-D counts points from D slots only, goalies' games count toward
  * the goalie minimum, GAA and SV% come from the week's goals, shots and minutes. Matchups are E.catResults on E.weekVec,
  * as in the standings. A starter dropped or traded mid-week counts through the day of the move (FX.lusOut). Weeks that locked before the league started in the app have no lineups here and keep Fantrax's

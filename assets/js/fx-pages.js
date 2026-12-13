@@ -558,8 +558,8 @@
       '<b>' + esc(U.teamAbbr(a)) + ' ' + ra.W + '-' + ra.L + '-' + ra.T + '</b> <span class="faint">vs</span> <b>' + esc(U.teamAbbr(b)) + ' ' + rb.W + '-' + rb.L + '-' + rb.T + '</b></summary>' +
       '<div class="tbl-wrap"><table class="t fxcats"><thead><tr><th class="num">' + U.teamBadge(a, 'sm') + '</th><th>Cat</th><th class="num">' + U.teamBadge(b, 'sm') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<details class="fxownpl"><summary class="small"><b>Starters\' lines</b>' + (nLeft ? ' <span class="faint">(' + nLeft + ' left mid-week)</span>' : '') + '</summary>' + ownLines(s, a, n) + ownLines(s, b, n) + '</details>' +
-      '<p class="small faint">This app locked both lineups ' + (lockAt ? 'at ' + esc(lockAt) : 'at the lock') + ' and scores the week itself: every game a locked starter played (one dropped or traded mid-week counts through the day of the move), from the NHL game logs' + (thru ? ' through ' + esc(thru) : '') + ' (Cor estimated from shot attempts, as on the live scoreboard). ' +
-      'Checked on weeks 1–10 of this season (Dec 2026): the same totals as the live scoreboard in every category, and the same matchup records as Fantrax\'s official ones in 61 of 70 (the other 9 were near-ties in a category, mostly Cor).</p></details>';
+      '<p class="small faint">This app locked both lineups ' + (lockAt ? 'at ' + esc(lockAt) : 'at the lock') + ' and scores the week itself: every game a locked starter played (one dropped or traded mid-week counts through the day of the move), from the NHL game logs' + (thru ? ' through ' + esc(thru) : '') + ' (Cor counted from the NHL play-by-play, as on the live scoreboard). ' +
+      'Checked on weeks 1–10 of this season (Dec 2026): the same totals as the live scoreboard in every category, and the same matchup records as Fantrax\'s official ones in 68 of 70 (the other 2 were near-ties in a category).</p></details>';
   }
   // each locked starter's week for one team (the app's scoring): his line, and the day he left if he was dropped or
   // traded mid-week (his games after it don't count)
@@ -613,7 +613,7 @@
           var p = E.byId[id], v = pl[id]; if (!p) return null; var gl = p.G, lf = today && p.nt26 ? today.left[p.nt26] : undefined;
           var left = E.gamesFrom(p, wi, d0, today).N;
           return { p: p, gp: v ? v[0] : 0, left: Math.ceil(left - 1e-9), now: lf > 0 && lf < 1,
-            // every category a skater adds to (Pt-D only from a D slot; Cor is HQ's estimate from shot data, ≈)
+            // every category a skater adds to (Pt-D only from a D slot; Cor counted from the NHL play-by-play, ≈ Fantrax's)
             line: !v ? '' : gl ? v[1] + ' W · ' + v[2] + ' GA on ' + v[3] + ' shots' + (v[4] ? ' · ' + v[4] + ' SO' : '') : v[1] + 'G ' + v[2] + 'A' + (p.D && !p.fd && v[1] + v[2] ? ' (Pt-D ' + (v[1] + v[2]) + ')' : '') + ' · ' + v[4] + ' SOG · ' + v[3] + ' PIM · ' + v[5] + ' STP · ' + v[6] + ' H · ' + v[7] + ' B · ' + v[8] + ' Tk · ≈' + U.fmt(v[9] || 0, 1) + ' Cor',
             s: !v ? -1 : gl ? v[1] * 5 + v[3] / 10 : v[1] * 3 + v[2] * 2 + v[4] * 0.3 + v[6] * 0.2 + v[7] * 0.2 };
         }).filter(Boolean).sort(function (x, y) { return grp(x.p) - grp(y.p) || y.s - x.s || y.left - x.left; });
@@ -813,7 +813,7 @@
         }).join('');
         var H = E.history(), off = H.nOff || 0;
         U.qs('#fxl-sch', el).innerHTML = '<div class="tbl-wrap" style="max-height:520px;overflow:auto"><table class="t"><thead><tr><th class="num">Wk</th><th>Dates</th><th>Opponent</th><th class="num">Result</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-          (H.nFx ? '<p class="small muted">Results of finished weeks are Fantrax\'s official scores, so they add up to the standings. Each week\'s category numbers are rebuilt from the locked lineups and NHL stats (Corsi is estimated); in ' + off + ' of ' + H.nFx + ' matchups they come out a category different, and the matchup page says so.</p>' : '');
+          (H.nFx ? '<p class="small muted">Results of finished weeks are Fantrax\'s official scores, so they add up to the standings. Each week\'s category numbers are rebuilt from the locked lineups and NHL stats (Corsi counted from the NHL play-by-play, not Fantrax\'s own records); in ' + off + ' of ' + H.nFx + ' matchups they come out a category different, and the matchup page says so.</p>' : '');
       };
       draw(me || E.teams[0]);
       U.qs('#fxl-team', el).addEventListener('change', function (e) { draw(e.target.value); });

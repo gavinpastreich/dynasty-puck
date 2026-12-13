@@ -17,7 +17,7 @@ const files = fs.existsSync(WDIR) ? fs.readdirSync(WDIR).filter((f) => /^week_\d
 ok(Object.keys(DP.gl || {}).length >= 30, 'the game logs are loaded (' + Object.keys(DP.gl || {}).length + ' NHL teams)');
 const thru = FX.glThru();
 
-// category by category: exact counts must match; Cor (estimated per game here, per week there) and minutes nearly
+// category by category: exact counts must match; Cor (per game here, per week there; counted or both the model) and minutes nearly
 const EXACT = ['G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'W', 'GA', 'SA', 'SHO', 'GGP', 'PtD'];
 const cnt = { cells: 0, same: 0, off: {} }, cor = [], toi = [];
 let weeks = 0, games = 0, gSame = 0, cats = 0, cSame = 0;
