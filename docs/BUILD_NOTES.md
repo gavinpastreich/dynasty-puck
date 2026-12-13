@@ -1959,6 +1959,8 @@ Each goalie's own week line (`pl`) carries his SVx as a 7th field when it isn't 
 shows a goalie's week save % or saves (Record Book, Weekly, Wire, Lineup Regrets, Category Carriers, player pages) goes
 through `U.gSv(l)` / `U.gSaves(l)` in util.js, so a single goalie's save % is saves / shots like the team's. Lines saved
 before then have no 7th field and read as 1 - GA/SA (none of them is in a Record Book top list).
+The projections keep 1 - GA/SA: over this season's 1,112 goalie games (game logs, 2026-12-13) saves differ from shots
+minus goals in 6 games, 6 saves on 28,598 shots, so league save % is .89118 by saves vs .89097 by 1 - GA/SA (0.0002).
 
 ## Cap and contract audit fixes (2026-12-13)
 An independent check recomputed every team's cap from snapshot.json, the contract sheet and cap_penalties.csv: all 14
