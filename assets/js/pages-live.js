@@ -267,14 +267,15 @@
   DP.offNote = function (W, g) {
     if (!g || !g.off || !g.rb) return '';
     var E = DP.E, q = E.offGuess(W, g), a = g.rb.a;
-    var nm = function (x) { var cat = E.CATS[x.c]; return '<b>' + esc(cat.l) + '</b>' + (cat.k === 'Cor' ? ' (estimated)' : ''); };
+    var nm = function (x) { var cat = E.CATS[x.c]; return '<b>' + esc(cat.l) + '</b>' + (cat.k === 'Cor' && W && W.cor === 'model' ? ' (estimated)' : ''); };
     return '<p class="small callout warn" style="margin:8px 0">Official score (Fantrax): ' + g.sa.W + '-' + g.sa.L + '-' + g.sa.T + ' for ' + esc(U.teamName(g.a)) + '. The rebuilt categories below add up to ' + a.W + '-' + a.L + '-' + a.T + ': ' +
-      (q ? 'one went the other way in Fantrax. The ' + (q.list.length > 1 ? 'closest calls here: ' + q.list.map(nm).join(' and ') : 'closest call here: ' + nm(q)) + '.' : 'Fantrax scored ' + (Math.abs(g.sa.W - a.W) + Math.abs(g.sa.L - a.L) + Math.abs(g.sa.T - a.T) > 2 ? 'more than one category' : 'a category') + ' differently (a stat correction or a close call in Cor, which is estimated).') + '</p>';
+      (q ? 'one went the other way in Fantrax. The ' + (q.list.length > 1 ? 'closest calls here: ' + q.list.map(nm).join(' and ') : 'closest call here: ' + nm(q)) + '.' : 'Fantrax scored ' + (Math.abs(g.sa.W - a.W) + Math.abs(g.sa.L - a.L) + Math.abs(g.sa.T - a.T) > 2 ? 'more than one category' : 'a category') + ' differently (a stat correction or a close call in a category; Cor here is ' + (W && W.cor === 'model' ? 'estimated' : 'counted from the NHL play-by-play, not Fantrax\'s own records') + ').') + '</p>';
   };
   function pastWeek(W, w, me) {
     var E = DP.E;
     if (!W) return '<div class="callout warn">No category totals stored for this week.</div>';
-    var h = '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ') · <b>final</b>' + (W.final ? '' : ' (stat corrections can still move a number for a day or two)') + '. ' + (W.fx ? 'Scores are Fantrax\'s official ones. The category numbers are rebuilt from the locked lineups and NHL stats (Cor is estimated), so in a close call they can disagree with Fantrax; those matchups say so.' : 'Rebuilt from the locked lineups and NHL stats; Cor is estimated, so a near-tie in Cor can differ from Fantrax.') + '</div>';
+    var corTxt = W.cor === 'model' ? 'Cor is estimated from shot attempts' : 'Cor counted from the NHL play-by-play, not Fantrax\'s own records';
+    var h = '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ') · <b>final</b>' + (W.final ? '' : ' (stat corrections can still move a number for a day or two)') + '. ' + (W.fx ? 'Scores are Fantrax\'s official ones. The category numbers are rebuilt from the locked lineups and NHL stats (' + corTxt + '), so in a close call they can disagree with Fantrax; those matchups say so.' : 'Rebuilt from the locked lineups and NHL stats (' + corTxt + '), so a near-tie can differ from Fantrax.') + '</div>';
     var games = W.games.slice().sort(function (x, y) { return (y.a === me || y.b === me ? 1 : 0) - (x.a === me || x.b === me ? 1 : 0); });
     if (!games.length) return h + '<p class="muted">No head-to-head schedule stored for this week.</p>';
     games.forEach(function (g) {

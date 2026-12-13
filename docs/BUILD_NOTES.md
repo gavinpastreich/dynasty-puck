@@ -1981,3 +1981,9 @@ add up to the week. Weeks and day files saved before this had no "cor" field and
 has none), so a player's Cor at the final horn is the number he keeps. The model stays for projections and older
 seasons. Checks: tools/test/check_pbpcor.py (strength rules, a made-up game from each source, the stored days).
 
+
+Rest-of-season Cor blend re-checked with counted Cor on both sides (the evidence to each cutoff and the target after
+it; same three cutoffs, prior p.pre, 898 skaters). The current k 50 / pull 0.8 against the best on the grid,
+k 40 / 0.8: +0.6%, −0.4%, −0.5% squared error at the three cutoffs, and k 30 / 0.75: +1.5%, −0.7%, −1.1%. No
+setting wins all three, so they stay. Pages that said "Cor is estimated" now say how each week was counted
+(`hist[].cor`, "pbp" or "model").
