@@ -202,5 +202,37 @@ try:
 finally:
     SG.listings = real_listings
 
+# tonight's per-player lines in the game-log format (live["gl"]), from a made-up game: no network
+real_fresh, real_gc, real_text = SB._fresh, SB.PC.game_cor, SB.PC._text
+try:
+    box = {"gameState": "LIVE", "awayTeam": {"id": 1}, "homeTeam": {"id": 6}, "playerByGameStats": {
+        "awayTeam": {"forwards": [{"playerId": 11, "toi": "12:30", "goals": 1, "assists": 0, "pim": 2, "sog": 3, "hits": 1, "blockedShots": 0, "takeaways": 1},
+                                  {"playerId": 12, "toi": "00:00", "goals": 0}],
+                     "defense": [{"playerId": 13, "toi": "20:00", "goals": 0, "assists": 1, "pim": 0, "sog": 1, "hits": 4, "blockedShots": 2, "takeaways": 0}],
+                     "goalies": [{"playerId": 19, "toi": "40:00", "goalsAgainst": 2, "shotsAgainst": 25, "starter": True}]},
+        "homeTeam": {"forwards": [{"playerId": 21, "toi": "15:00", "goals": 1, "assists": 1, "pim": 0, "sog": 2, "hits": 0, "blockedShots": 1, "takeaways": 2}],
+                     "defense": [], "goalies": [{"playerId": 29, "toi": "40:00", "goalsAgainst": 1, "shotsAgainst": 20, "starter": True},
+                                                {"playerId": 28, "toi": "00:00"}]}}}
+    pbp = {"awayTeam": {"id": 1}, "homeTeam": {"id": 6}, "rosterSpots": [1], "plays": [
+        {"typeDescKey": "goal", "situationCode": "1451", "periodDescriptor": {"periodType": "REG"},
+         "details": {"eventOwnerTeamId": 6, "scoringPlayerId": 21}}]}
+    feeds = {"score": {"games": [{"id": 5, "gameType": 2, "gameState": "LIVE", "awayTeam": {"abbrev": "NJD", "score": 1},
+                                  "homeTeam": {"abbrev": "BOS", "score": 2}, "periodDescriptor": {"number": 2}, "clock": {"secondsRemaining": 600}}]},
+             "box": box, "play": pbp, "shif": {"data": []}}
+    SB._fresh = lambda url, key: (feeds["shif"] if "shiftcharts" in url else feeds["box"] if url.endswith("/boxscore") else
+                                  feeds["play"] if url.endswith("/play-by-play") else feeds["score"] if "/score/" in url else None)
+    SB.PC._text = lambda *a, **k: "<html></html>"
+    SB.PC.game_cor = lambda gid, pbp, rows, html, regular=True: ("html", {11: 3, 13: -2, 21: 1})
+    lv = SB.live_day(dt.date(2026, 12, 12), None, T0)
+    gl = lv.get("gl") or {}
+    ok(set(gl) == {"11", "13", "19", "21", "29"}, f"live lines: everyone who has played, keyed by NHL id as text ({sorted(gl)})")
+    ok(gl.get("11") == ["NJD", "BOS", 0, 1, 0, 2, 3, 0, 1, 0, 1, 3], f"live lines: a road skater's row in the game-log order ({gl.get('11')})")
+    ok(gl.get("21") == ["BOS", "NJD", 1, 1, 1, 0, 2, 1, 0, 1, 2, 1], f"live lines: a home skater, his power-play goal in STP ({gl.get('21')})")
+    ok(gl.get("19") == ["NJD", "BOS", 0, 1, 0, 2, 25, 0, 40.0] and gl.get("29") == ["BOS", "NJD", 1, 1, 0, 1, 20, 0, 40.0],
+       f"live lines: goalies [team, opp, home, started, w, ga, sa, sho, minutes] ({gl.get('19')}, {gl.get('29')})")
+    ok(gl.get("13", [None] * 12)[11] == -2 and lv["cor"], "live lines: counted Cor on the row")
+finally:
+    SB._fresh, SB.PC.game_cor, SB.PC._text = real_fresh, real_gc, real_text
+
 print(f"check_live: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)
