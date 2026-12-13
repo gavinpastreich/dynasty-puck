@@ -752,7 +752,7 @@
   },
   "FLA": {
    "team": "Florida Panthers",
-   "updated": "2026-12-12",
+   "updated": "2026-12-13",
    "source": "Rob Darragh",
    "url": "https://www.dailyfaceoff.com/teams/florida-panthers/line-combinations",
    "pp1": [
@@ -821,7 +821,7 @@
   "LAK": {
    "team": "Los Angeles Kings",
    "updated": "2026-12-13",
-   "source": "Projected",
+   "source": "Zach Dooley",
    "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
    "pp1": [
     "Kevin Fiala",
@@ -856,7 +856,7 @@
    ],
    "f2": [
     "Kevin Fiala",
-    "Alex Turcotte",
+    "Scott Laughton",
     "Mats Zuccarello"
    ],
    "f3": [
@@ -866,7 +866,7 @@
    ],
    "f4": [
     "Andre Lee",
-    "Scott Laughton",
+    "Samuel Helenius",
     "Corey Perry"
    ],
    "d1": [
@@ -874,12 +874,12 @@
     "Drew Doughty"
    ],
    "d2": [
-    "Erik Gustafsson",
+    "Brian Dumoulin",
     "Brandt Clarke"
    ],
    "d3": [
     "Joel Edmundson",
-    "Brian Dumoulin"
+    "Erik Gustafsson"
    ],
    "goalies": [
     "Anton Forsberg",
@@ -1024,8 +1024,8 @@
   },
   "NSH": {
    "team": "Nashville Predators",
-   "updated": "2026-12-11",
-   "source": "Last Game (2026-12-10)",
+   "updated": "2026-12-13",
+   "source": "Brooks Bratten",
    "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "pp1": [
     "Filip Forsberg",
@@ -1568,8 +1568,8 @@
   },
   "SEA": {
    "team": "Seattle Kraken",
-   "updated": "2026-12-11",
-   "source": "@sound_hockey",
+   "updated": "2026-12-13",
+   "source": "Emerald City Hockey",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "pp1": [
     "Kaapo Kakko",
@@ -1907,7 +1907,7 @@
   },
   "VAN": {
    "team": "Vancouver Canucks",
-   "updated": "2026-12-12",
+   "updated": "2026-12-13",
    "source": "Brendan Batchelor",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "pp1": [
