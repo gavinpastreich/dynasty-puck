@@ -69,7 +69,7 @@
         weekGames(n).map(function (g) { return matchCard(g[1], g[2], n, me); }).join('') + '</div></div>';
       // on a phone the to-do list comes before the week's matchup cards (it was two screens down)
       h += '<div class="fxtodo-col"><div class="card fxtodo"><h2>✅ ' + (me ? 'Your to-do list' : 'Get started') + '</h2>' + todo(me) + '</div>' + FX.tonightHtml(me, n) + '</div></div>';
-      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>📊 Standings</h2><div id="fxh-st"></div><p class="small"><a href="#/app-league">Full standings, schedule and playoff picture →</a> · ' + (FX.st().season ? '🏆 In your sandbox season ' + esc(U.teamName(FX.st().season.champ)) + ' won the title: <a href="#/app-season">see it →</a>' : '<a href="#/app-season">Play out the rest of the season →</a>') + '</p></div>';
+      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>📊 Standings</h2><div id="fxh-st"></div><p class="small"><a href="#/app-league">Full standings, schedule and playoff picture →</a> · ' + (FX.st().season ? FX.sb('🏆 In your sandbox season ', '🏆 In the commissioner\'s played-out season ') + esc(U.teamName(FX.st().season.champ)) + ' won the title: <a href="#/app-season">see it →</a>' : '<a href="#/app-season">Play out the rest of the season →</a>') + '</p></div>';
       h += '<div class="card"><h2>🧾 Latest moves</h2>' + movesList(12) + '<p class="small"><a href="#/app-trades">Trades →</a> · <a href="#/app-players">Free agents →</a></p></div></div>';
       h += '<div class="card" style="margin-top:14px" id="fxboard"><h2>💬 Message board</h2>' + board(me) + '</div>';
       h += FX.sandboxNote();
@@ -289,7 +289,7 @@
       var capAdj = c.cap - E.capY(0);
       h += '<div class="stats fxtstats">' + DP.statTile('Cap space ' + E.YEARS[0], U.m(c.space, 2), 'payroll ' + mc(c.pay) + (c.dead ? ' + dead ' + mc(c.dead) : '') + ' of ' + mc(c.cap) + (Math.abs(capAdj) > 0.005 ? ' (league cap ' + mc(E.capY(0)) + (capAdj > 0 ? ' + ' + mc(capAdj) + ' traded in' : ' − ' + mc(-capAdj) + ' traded away') + ')' : '')) +
         DP.statTile('Roster', FX.nonMinors(t) + ' / ' + s.set.rosterMax, FX.inSlot(t, 'MIN').length + ' in the minors · ' + FX.inSlot(t, 'IR').length + ' on IR') +
-        (function () { var N = practiced(t); return N ? DP.statTile(E.YEARS[1] + ' after the offseason', U.m(N.pay, 1), U.m(N.space, 2) + ' of space (your practice offseason; ' + U.m(c1.used, 1) + ' signed today)') : DP.statTile(E.YEARS[1] + ' committed', U.m(c1.used, 1), U.m(c1.space, 2) + ' of space'); })() +
+        (function () { var N = practiced(t); return N ? DP.statTile(E.YEARS[1] + ' after the offseason', U.m(N.pay, 1), U.m(N.space, 2) + ' of space (' + FX.sb('your practice offseason', 'the offseason so far') + '; ' + U.m(c1.used, 1) + ' signed today)') : DP.statTile(E.YEARS[1] + ' committed', U.m(c1.used, 1), U.m(c1.space, 2) + ' of space'); })() +
         (opp ? DP.statTile('Week ' + (wi + 1) + ' vs ' + U.teamAbbr(opp), U.fmt(exp, 1) + ' – ' + U.fmt(15 - exp, 1), 'projected categories with these lineups') : '') + '</div>';
       if (mine) h += '<p class="small fxlockln">' + (wk.lock !== null ? '🔒 You are setting the lineup for <b>week ' + (wk.lock + 1) + '</b> (' + esc(fmtRange(wk.lock + 1)) + '). It locks <b>' + esc(FX.etTime(wk.lockAt)) + '</b> (in ' + FX.until(wk.lockAt) + ')' + (wk.cur >= 0 && wk.cur !== wk.lock ? '; week ' + (wk.cur + 1) + '\'s lineup is already locked' : '') + '. Every change saves as you make it.' : '🔒 The season\'s last lineup lock has passed.') + '</p>';
       var fix = iss.filter(function (x) { return x.lvl !== 'info'; }), notes = iss.filter(function (x) { return x.lvl === 'info'; });
@@ -460,7 +460,7 @@
     var N = practiced(t);
     if (N) {
       var auW = N.rows.filter(function (r) { return r.au; }), drW = N.rows.filter(function (r) { return /^Drafted/.test(r.how); });
-      h += '<div class="card" style="margin-top:14px"><h2>🔮 ' + esc(E.YEARS[1]) + ' after the practice offseason</h2><p class="small">Payroll ' + U.m(N.pay, 1) + ' · space ' + U.m(N.space, 1) + ' · roster ' + N.n + ' + ' + N.mnr + ' in the minors' +
+      h += '<div class="card" style="margin-top:14px"><h2>🔮 ' + esc(E.YEARS[1]) + ' after the ' + FX.sb('practice offseason', 'offseason so far') + '</h2><p class="small">Payroll ' + U.m(N.pay, 1) + ' · space ' + U.m(N.space, 1) + ' · roster ' + N.n + ' + ' + N.mnr + ' in the minors' +
         (auW.length ? ' · won at the auction: ' + auW.map(function (r) { return esc(r.p.n) + ' <span class="faint">' + U.m(r.sal, 2) + ' × ' + (r.thru || 1) + 'y</span>'; }).join(', ') : '') +
         (drW.length ? ' · drafted: ' + drW.map(function (r) { return esc(r.p.n); }).join(', ') : '') + '.</p><p class="small faint">The contract grid above shows the contracts as they stand today. What the offseason rooms and your decisions change appears here and in the <a href="' + U.hash('app-off') + '">Offseason Center</a>.</p></div>';
     }
@@ -476,7 +476,7 @@
     return '<div class="tbl-wrap"><table class="t fxcap"><thead><tr><th>Season</th><th class="num">Payroll</th><th class="num">Dead</th><th class="num">Cap</th><th class="num">Space</th></tr></thead><tbody>' +
       [0, 1, 2, 3].map(function (y) { var c = FX.cap(t, y); return '<tr><td>' + E.YEARS[y] + '</td><td class="num">' + U.m(c.pay, 1) + '</td><td class="num">' + (c.dead ? U.m(c.dead, 2) : '–') + '</td><td class="num">' + U.m(c.cap, 1) + '</td><td class="num ' + (c.space < 0 ? 'bad' : '') + '"><b>' + U.m(c.space, 2) + '</b></td></tr>'; }).join('') +
       '</tbody></table></div><p class="small faint">This season: IR and Minors slots don\'t count. Later seasons count every contract as it stands today.</p>' +
-      (N ? '<p class="small">🔮 ' + E.YEARS[1] + ' after your practice offseason: payroll ' + U.m(N.pay, 1) + ', space ' + U.m(N.space, 2) + ' (<a href="' + U.hash('app-team', null, { t: t === FX.me() ? undefined : t, v: 'k' }) + '">Contracts</a>).</p>' : '');
+      (N ? '<p class="small">🔮 ' + E.YEARS[1] + ' after ' + FX.sb('your practice offseason', 'the offseason so far') + ': payroll ' + U.m(N.pay, 1) + ', space ' + U.m(N.space, 2) + ' (<a href="' + U.hash('app-team', null, { t: t === FX.me() ? undefined : t, v: 'k' }) + '">Contracts</a>).</p>' : '');
   }
   function picksHtml(t) {
     var pk = FX.picksOf(t).sort(function (a, b) { return a.year - b.year || a.round - b.round; });
@@ -487,12 +487,17 @@
     var pr = FX.promised(p.id);
     if (pr) { ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><div class="callout warn small">' + esc(p.n) + ' is ' + esc(pr) + ': he can\'t be dropped until that deal is settled (approved, vetoed or backed out of).</div>'); return; }
     var dead = FX.deadOf(p), k = FX.k(p);
-    ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><p>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + '. ' + (dead.some(function (v) { return v > 0; }) ? 'Dropping a ' + esc(k.ct) + ' contract leaves ' + Math.round(DP.E.RULES.deadCapPct * 100) + '% of every remaining year on your cap: <b>' + dead.map(function (v, i) { return v > 0 ? DP.E.YEARS[i] + ' ' + U.m(v, 2) : null; }).filter(Boolean).join(', ') + '</b> (' + esc(FX.deadText(dead)) + ').' : 'No dead cap (' + esc(k.ct) + ' contracts can be dropped for free).') + '</p><p class="small muted">' + (FX.st().set.waiverHours > 0 ? 'He goes on waivers for ' + FX.st().set.waiverHours + ' hours' + (FX.st().set.autoRun === false ? ' (or until the next waiver run)' : '') + ': other teams can claim him, you can\'t, and then he is a free agent.' : 'He goes straight to free agency (the commissioner set no waiver period).') + '</p><div class="controls"><button class="btn primary" type="button" id="fxdrop-ok">Drop him</button><button class="btn" type="button" id="fxdrop-no">Keep</button></div>');
+    // the Drop button this came from: after the drop the focus goes to the next one in the same list (eleventh usability test)
+    var op = document.activeElement, opAll = op && op.dataset && op.dataset.drop ? U.qsa('[data-drop]').filter(function (x) { return x.tagName === 'BUTTON'; }) : [], opAt = opAll.indexOf(op);
+    // an offseason call made for him goes with him (eleventh usability test: the dialog didn't say)
+    var dec = FX.decOf ? FX.decOf(p) : null, decTxt = dec ? (dec.walk ? 'letting him go' : dec.release ? 'releasing him' : dec.elc ? 'signing his ELC' : dec.price ? 're-signing him at ' + U.m(dec.price, 2) + ' for ' + dec.L + ' yr' + (dec.L > 1 ? 's' : '') : 'your call on him') : '';
+    ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><p>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + '. ' + (dead.some(function (v) { return v > 0; }) ? 'Dropping ' + (k.ct === 'BID' ? 'a ' : 'an ') + esc(k.ct) + ' contract leaves ' + Math.round(DP.E.RULES.deadCapPct * 100) + '% of every remaining year on your cap: <b>' + dead.map(function (v, i) { return v > 0 ? DP.E.YEARS[i] + ' ' + U.m(v, 2) : null; }).filter(Boolean).join(', ') + '</b> (' + esc(FX.deadText(dead)) + ').' : 'No dead cap (' + esc(k.ct) + ' contracts can be dropped for free).') + '</p><p class="small muted">' + (FX.st().set.waiverHours > 0 ? 'He goes on waivers for ' + FX.st().set.waiverHours + ' hours' + (FX.st().set.autoRun === false ? ' (or until the next waiver run)' : '') + ': other teams can claim him, you can\'t, and then he is a free agent.' : 'He goes straight to free agency (the commissioner set no waiver period).') + '</p>' + (decTxt ? '<p class="small">📝 Your offseason decision on him (' + esc(decTxt) + ') no longer applies once he\'s gone.</p>' : '') + '<div class="controls"><button class="btn primary" type="button" id="fxdrop-ok">Drop him</button><button class="btn" type="button" id="fxdrop-no">Keep</button></div>');
     U.qs('#fxdrop-ok').addEventListener('click', function () {
       // a starter dropped: the best bench player who can play his spot moves up, as with Drop & add
       var t0 = FX.owner(p), sl0 = FX.slot(p), u = FX.undoable(), err = FX.drop(p), up = err ? null : FX.fillSpot(t0, sl0), undo = err ? null : u.arm(); ui.closeModal();
       FX.toast(err || p.n + ' dropped' + (FX.onWaivers(p) ? ': on waivers for ' + FX.st().set.waiverHours + ' hours' : '') + (up ? '. ' + up.n + ' moved up from the bench to take his spot' : ''), undo ? 'Undo' : null, function () { if (undo()) { FX.toast(p.n + ' is back on your roster'); FX.rerender(); } });
       FX.rerender();
+      if (!err && opAt >= 0) setTimeout(function () { var L = U.qsa('[data-drop]').filter(function (x) { return x.tagName === 'BUTTON'; }); var n = L[Math.min(opAt, L.length - 1)]; if (n) n.focus(); }, 60);
     });
     U.qs('#fxdrop-no').addEventListener('click', function () { ui.closeModal(); });
   }
@@ -822,7 +827,7 @@
       var E = DP.E, me = FX.me(), wk = FX.week(), P = DP.meta.playoffs || {}, seeds = seedOrder();
       var h = FX.head('📊 Standings &amp; schedule', 'Season standings are total category wins, losses and ties (Fantrax). The top ' + (P.teams || 8) + ' make the playoffs (weeks ' + (P.weeks || []).join(', ') + '); division winners are seeds 1-2.');
       // after a played-out season this page still shows the real standings: say where the played-out result is
-      if (FX.st().season && FX.st().season.champ) h += '<div class="callout small">🏆 You played out the rest of the season in your sandbox: <b>' + esc(U.teamName(FX.st().season.champ)) + '</b> won the title. The standings below are the real ones so far. <a href="#/app-season">See the played-out season →</a></div>';
+      if (FX.st().season && FX.st().season.champ) h += '<div class="callout small">🏆 ' + FX.sb('You played out the rest of the season in your sandbox', 'The commissioner played out the rest of the season (one draw)') + ': <b>' + esc(U.teamName(FX.st().season.champ)) + '</b> won the title. The standings below are the real ones so far. <a href="#/app-season">See the played-out season →</a></div>';
       h += '<div class="card"><h2>Standings</h2><div id="fxl-st"></div></div>';
       // weeks this app locked and scored itself: the standings it would keep (fx-score.js)
       if (FX.ownWeeks && FX.ownWeeks().length) h += '<details class="card" id="fxl-own" style="margin-top:14px"><summary><b>📒 Standings with this app keeping score</b> <span class="small muted">(week' + (FX.ownWeeks().length > 1 ? 's ' : ' ') + FX.ownWeeks().map(function (w) { return w + 1; }).join(', ') + ' scored here)</span></summary><div id="fxl-ownb"><p class="small muted">Loading the NHL game logs…</p></div></details>';

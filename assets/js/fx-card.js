@@ -213,6 +213,10 @@
     if (a && a.sold) a.sold.filter(function (x) { return x.t === me && x.at && Date.now() - x.at < 6e5 && E.byId[x.id]; }).slice(0, 3).forEach(function (x) {
       out.push({ k: 'au-won:' + x.id, ic: '🔨', t: 'You won ' + esc(E.byId[x.id].n) + ' in the auction for ' + U.m(x.price, 1) + ' (' + x.term + ' yr' + (x.term > 1 ? 's' : '') + (x.htd ? ', you pay ' + U.m(x.pay, 2) + ' with the hometown discount' : '') + ')', href: '#/app-auction', now: 1, fyi: 1, d: new Date(x.at).toISOString() });
     });
+    // the commissioner closed (or reopened) the offseason decisions: every team hears it once (eleventh usability test)
+    var OF = FX.isCommish() ? {} : s.off || {};   // (the commissioner did it)
+    if (OF.locked && OF.lockedAt) out.push({ k: 'off-closed:' + OF.lockedAt, ic: '🔒', t: 'The commissioner closed contract decisions for ' + esc(E.YEARS[1]) + ': yours stand as they are in the Offseason Center', href: '#/app-off', d: OF.lockedAt });
+    else if (!OF.locked && OF.openedAt && Date.now() - Date.parse(OF.openedAt) < 7 * 864e5) out.push({ k: 'off-open:' + OF.openedAt, ic: '🔓', t: 'The commissioner reopened contract decisions for ' + esc(E.YEARS[1]) + ': you can change yours again', href: '#/app-off', d: OF.openedAt });
     var dr = s.dr;
     if (dr && dr.run && dr.order && dr.order[dr.i] && dr.order[dr.i].owner === me) out.push({ k: 'dr:' + dr.i, ic: '🎯', t: 'You are on the clock in the prospect draft (pick ' + esc(DP.pickLabel ? DP.pickLabel(dr.i + 1) : '#' + (dr.i + 1)) + ')', href: '#/app-draft', now: 1 });
     // prospects in my queue that other teams took: the last 3 (my queue is my own; nobody else sees it)
@@ -222,7 +226,7 @@
     });
     // a pick the room made for me (auto-draft on, or my clock ran out): I may not have been there to see it
     if (dr && dr.picks) dr.picks.filter(function (x) { return x.owner === me && x.by; }).slice(-3).reverse().forEach(function (x) {
-      out.push({ k: 'drp:' + x.i, ic: '🎯', t: (x.by === 'auto' ? 'Auto-draft took ' : 'Your clock ran out: the room took ') + esc(x.name) + ' for you at ' + esc(DP.pickLabel ? DP.pickLabel(x.i + 1) : '#' + (x.i + 1)), href: '#/app-draft', now: x.at && Date.now() - x.at < 6e5 ? 1 : 0, fyi: 1, d: x.at ? new Date(x.at).toISOString() : undefined });
+      out.push({ k: 'drp:' + x.i, ic: '🎯', t: (x.by === 'auto' ? 'Auto-draft took ' : x.by === 'cm' ? 'The commissioner picked ' : 'Your clock ran out: the room took ') + esc(x.name) + ' for you at ' + esc(DP.pickLabel ? DP.pickLabel(x.i + 1) : '#' + (x.i + 1)) + (x.fq === 1 ? ' (from your queue)' : x.fq === 0 ? ' (best available: nobody in your queue was left)' : ''), href: '#/app-draft', now: x.at && Date.now() - x.at < 6e5 ? 1 : 0, fyi: 1, d: x.at ? new Date(x.at).toISOString() : undefined });
     });
     // the near-graduation watch: MNR players within 5 games of the line
     FX.roster(me).forEach(function (p) {
@@ -409,9 +413,19 @@
         var side = {}; tr.moves.forEach(function (m) { (side[m.to] = side[m.to] || []).push(m.kind === 'player' && E.byId[m.id] ? ui.plink(E.byId[m.id]) : esc(m.label)); });
         rows.push({ d: tr.date + 'T12:00:00Z', k: 'trade', t: tr.teams, html: 'Trade: ' + tr.teams.map(function (t) { return '<b>' + esc(U.teamAbbr(t)) + '</b> gets ' + (side[t] || []).join(', '); }).join(' · ') });
       });
+      // the offseason's signings and draft picks belong in the league's record too (eleventh usability test)
+      var S0 = FX.st();
+      ((S0.au && S0.au.sold) || []).forEach(function (x) {
+        var p = E.byId[x.id]; if (!p || !x.t) return;
+        rows.push({ d: new Date(x.at || S0.au.at || Date.now()).toISOString(), k: 'off', t: x.t, sb: 1, html: esc(U.teamName(x.t)) + ' won ' + ui.plink(p) + ' at the auction: ' + U.m(x.price, 1) + ', ' + x.term + ' yr' + (x.term > 1 ? 's' : '') + (x.htd ? ' (pays ' + U.m(x.pay, 2) + ' with the hometown discount)' : '') });
+      });
+      ((S0.dr && S0.dr.picks) || []).forEach(function (x) {
+        var p = x.pid ? E.byId[x.pid] : null;
+        rows.push({ d: new Date(x.at || S0.dr.at || Date.now()).toISOString(), k: 'off', ic: '🎯', t: x.owner, sb: 1, html: esc(U.teamName(x.owner)) + ' drafted ' + (p ? ui.plink(p) : esc(x.name)) + ' (' + esc(DP.pickLabel ? DP.pickLabel(x.i + 1) : '#' + (x.i + 1)) + (x.by ? ', ' + ({ auto: 'auto-draft', time: 'time ran out', cm: 'picked by the commissioner' }[x.by] || 'the room') : '') + ')' });
+      });
       rows = rows.filter(function (r) { return (!kind || r.k === kind || r.k2 === kind) && (!team || (Array.isArray(r.t) ? r.t.indexOf(team) >= 0 : r.t === team)); }).sort(function (a, b) { return a.d < b.d ? 1 : -1; });
       var h = FX.head('🧾 League activity', 'Every add, drop, claim and trade: the real league\'s this season (Fantrax) and ' + FX.sb('what happened in this sandbox (marked). In a real version this is the league\'s single record of every transaction.', 'every move in the shared league (marked “app”).'));
-      h += '<div class="controls"><label>Type <select id="fxa-k"><option value="">All</option>' + [['add', 'Adds & claims'], ['drop', 'Drops'], ['trade', 'Trades'], ['commish', 'Commissioner']].map(function (x) { return '<option value="' + x[0] + '"' + (kind === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+      h += '<div class="controls"><label>Type <select id="fxa-k"><option value="">All</option>' + [['add', 'Adds & claims'], ['drop', 'Drops'], ['trade', 'Trades'], ['off', 'Auction & draft'], ['commish', 'Commissioner']].map(function (x) { return '<option value="' + x[0] + '"' + (kind === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<label>Team <select id="fxa-t"><option value="">All teams</option>' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (team === t ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><span class="small muted">' + rows.length + ' moves</span></div>';
       // the latest 60 first (a phone screen of moves is long): "Show more" adds 100 at a time
       var lim = Math.max(60, Math.min(rows.length, +q.n || 60)), byDay = {}, days = [];
@@ -419,7 +433,7 @@
       h += '<div class="card">' + (days.length ? days.map(function (d) {
         return '<h3 class="small fxday">' + esc(new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })) + '</h3><ul class="list-plain small fxact">' + byDay[d].map(function (r) {
           var t = Array.isArray(r.t) ? r.t[0] : r.t;
-          return '<li><span class="fxact-ic" aria-hidden="true">' + ({ add: '➕', claim: '➕', drop: '➖', trade: '🔁', commish: '🛠️' }[r.k] || '•') + '</span>' + (t ? U.teamBadge(t, 'sm') : '') + '<span>' + (r.sb ? '<span class="badge warn" title="' + FX.sb('Made in this sandbox', 'Made in the shared league') + '">' + FX.sb('sandbox', 'app') + '</span> ' : '') + r.html + '</span></li>';
+          return '<li><span class="fxact-ic" aria-hidden="true">' + (r.ic || { add: '➕', claim: '➕', drop: '➖', trade: '🔁', commish: '🛠️', off: '🔨' }[r.k] || '•') + '</span>' + (t ? U.teamBadge(t, 'sm') : '') + '<span>' + (r.sb ? '<span class="badge warn" title="' + FX.sb('Made in this sandbox', 'Made in the shared league') + '">' + FX.sb('sandbox', 'app') + '</span> ' : '') + r.html + '</span></li>';
         }).join('') + '</ul>';
       }).join('') : '<p class="muted">No moves match.</p>') + (rows.length > lim ? '<p class="small faint">Showing the latest ' + lim + ' of ' + rows.length + '. <button class="btn sm" type="button" id="fxa-more">Show ' + Math.min(100, rows.length - lim) + ' more</button></p>' : '') + '</div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);

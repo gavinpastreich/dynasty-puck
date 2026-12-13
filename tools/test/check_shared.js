@@ -71,6 +71,11 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   }
   const sp = await join('SPG'), t3 = await join(T3);
   ok(await live(sp) && await live(t3), 'two managers connected');
+  // a device that hasn't joined, on a link the league server served (an alert, the commissioner's message): offered to join
+  const stray = await manager('SPG');
+  await go(stray, '#/app-auction');
+  ok(await until(stray, () => /Join the shared league/.test((document.querySelector('.fxnet-chip') || {}).textContent || ''), null, 8000), 'a device that hasn\'t joined is offered to join, not left in a practice room');
+  await stray.context().close();
   ok(await sp.evaluate(() => DP.FX.me() === 'SPG' && !DP.FX.isCommish()), 'SPG acts as SPG, no commissioner rights');
   ok(await sp.evaluate(() => DP.FX.ai('ROO') === false && DP.FX.ai('SPG') === false), 'no AI managers in a shared league');
 
@@ -237,6 +242,21 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   await cm.evaluate(() => { const a = DP.FX.st().au; a.lots.forEach((l) => { l.ends = Date.now() - 1000; }); DP.FX.save(); });
   ok(await until(sp, (id) => DP.FX.st().au.sold.some((x) => x.id === id && x.t === 'ROO'), lotId, 10000), 'the clock runs out: ROO wins him, everyone sees it');
   ok(await until(cm, (id) => DP.FX.st().au.sold.filter((x) => x.id === id).length === 1, lotId), 'sold once, not once per open app');
+  // the commissioner's time to nominate, its countdown, and nominating for (or skipping) a team that's away (eleventh test)
+  const away = await cm.evaluate(() => { const S = DP.FX.st(), a = S.au; S.set.nomSeconds = 300; const t = a.order.find((x) => x !== 'SPG' && x !== 'ROO'); a.nom = a.order.indexOf(t); a.nomAt = Date.now(); DP.FX.save(); return t; });
+  await go(cm, '#/app-auction'); await sleep(500);
+  ok(await until(sp, (t) => DP.FX.st().au.order[DP.FX.st().au.nom] === t && !!document.querySelector('#au-lots [data-nomclock]'), away), 'a manager sees whose turn it is with its countdown');
+  ok(await cm.evaluate(() => { const c = document.querySelector('#au-lots [data-nomclock]'); return !!c && /^4:5\d$|^5:00$/.test(c.textContent); }), 'the countdown runs from the commissioner\'s time to nominate (5 minutes)');
+  ok(await sp.evaluate(() => !document.querySelector('[data-cmnom]') && !document.querySelector('[data-skipnom]')), 'no skip or nominate-for buttons for a manager');
+  await cm.click('[data-cmnom]'); await sleep(300);
+  const cmNom = await cm.$('#au-pool [data-nom]');
+  ok(!!cmNom, 'the commissioner can pick the away team\'s player');
+  if (cmNom) await cmNom.click();
+  ok(await until(sp, (t) => DP.FX.st().au.lots.some((l) => l.by === t && l.nomBy === t), away), 'the commissioner\'s nomination for the away team reaches everyone');
+  const nxt = await cm.evaluate(() => { const a = DP.FX.st().au; return a.order[a.nom % a.order.length]; });
+  await go(cm, '#/app-auction'); await sleep(400);
+  await cm.click('[data-skipnom]'); await cm.click('#fxq-go');
+  ok(await until(sp, (t) => { const a = DP.FX.st().au; return a.order[a.nom % a.order.length] !== t && a.log.some((x) => /passed/.test(x)); }, nxt), 'the commissioner skips a turn: it passes on for everyone, in the room\'s log');
 
   // ---- the prospect draft: a pick, then auto-draft
   await go(cm, '#/app-draft');
@@ -255,6 +275,16 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   await cm.check('#dr-auto');
   ok(await until(sp, () => DP.FX.st().dr.picks.length === 2 && DP.FX.st().dr.picks[1].owner === 'ROO', null, 12000), 'ROO on auto-draft: the pick is made for it');
   ok(await until(t3, () => DP.FX.st().dr.picks.length === 2), 'everyone sees both picks');
+  ok(await t3.evaluate(() => { const x = DP.FX.st().dr.picks[1]; return x.by === 'auto' && (x.fq === 0 || x.fq === 1) && !DP.FX.st().board.some((b) => /Auto-draft:|Time ran out/.test(b.t || '')); }), 'the room\'s pick is marked (auto-draft, queue or not) and not posted on the board one by one');
+  // the commissioner makes the pick for a team that's away (eleventh usability test)
+  await cm.evaluate((t) => { const d = DP.FX.st().dr; d.order[2].owner = t; d.autoT = {}; d.otcAt = Date.now(); d.ends = Date.now() + 120000; DP.FX.save(); }, T3);
+  await go(cm, '#/app-draft'); await sleep(500);
+  ok(await t3.evaluate(() => !document.querySelector('[data-cmpick]')), 'no Pick for them for a manager');
+  await cm.click('[data-cmpick]'); await sleep(300);
+  const cmPk = await cm.$('#dr-pool [data-dpick]');
+  ok(!!cmPk, 'the commissioner can pick for the team on the clock');
+  if (cmPk) { await cmPk.click(); await cm.click('#fxq-go'); }
+  ok(await until(t3, (t) => { const x = DP.FX.st().dr.picks[2]; return x && x.owner === t && x.by === 'cm'; }, T3), 'the commissioner\'s pick for an away team reaches everyone, marked as the commissioner\'s');
 
   // ---- sign-in safety: a PIN, the commissioner's view, a new code that signs a team out
   await go(sp, '#/app-net');

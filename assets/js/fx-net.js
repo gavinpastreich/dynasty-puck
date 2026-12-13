@@ -243,7 +243,9 @@
     U.qsa('.fxnet-chip').forEach(function (el) { el.outerHTML = FX.netChip(); });
   }
   FX.netChip = function () {
-    if (!N.on) return '';
+    if (!N.on) return N.here ? '<a class="fxpill fxnet-chip hot" href="#/app-net" title="This page comes from the league server of ' + esc(N.here.name) + ', but this device hasn\'t joined: what you see is a practice sandbox on this device only">🌐 Join the shared league</a>' :
+      // every app page says which kind of league it is (eleventh usability test: after signing out, nothing did)
+      '<a class="fxpill fxnet-chip" href="#/app-net" title="A practice league on this device only: nothing here reaches anyone else. The League server page joins a shared league.">🧪 Sandbox</a>';
     // who's online is only known while connected (a signed-out or offline device showed its last count)
     var st = N.status, on = st === 'live' || st === 'saving' ? Object.keys(N.online || {}).length : 0;
     var ic = st === 'live' ? '🟢' : st === 'saving' ? '⏳' : st === 'offline' ? '🔴' : '⚪', word = st === 'live' ? 'Shared league' : st === 'saving' ? 'Saving…' : st === 'offline' ? 'Offline: reconnecting' : st;
@@ -264,6 +266,17 @@
     })(0);
     if (cfg.team && !U.store.get('team', null)) { U.store.set('team', cfg.team); if (DP.state) DP.state.team = cfg.team; }   // HQ reads it when it starts
     resync();
+  } else if (/^https?:$/.test(location.protocol) && !/\.github\.io$/i.test(location.hostname)) {
+    // a device that isn't in a league, on a page the league server itself served (a link from the commissioner or a phone
+    // alert): it would only see a practice sandbox, so the chip offers to join (eleventh usability test). GitHub Pages has
+    // no league server; asked once a session.
+    var here0 = null; try { here0 = JSON.parse(sessionStorage.getItem('fxnethere') || 'null'); } catch (e) { /* storage off */ }
+    if (here0 !== null) N.here = here0 || null;
+    else fetch(location.origin + '/api/status', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (b) {
+      N.here = b && b.ok && b.setup ? { name: b.name || 'the league' } : null;
+      try { sessionStorage.setItem('fxnethere', JSON.stringify(N.here || 0)); } catch (e) { /* storage off */ }
+      if (N.here && /^app/.test(U.parseHash().route || '') && DP.render) DP.render();
+    });
   }
   // a name for this device in the commissioner's list ("Safari on iPhone"): no more than the browser says anyway
   function device() {
@@ -280,12 +293,13 @@
     return req('POST', '/api/join', { code: String(code || '').trim(), pin: pin ? String(pin) : undefined, device: device() }, url).then(function (r) {
       if (r.s !== 200) { var e = (r.b && r.b.error) || 'Could not join (HTTP ' + r.s + ')'; return r.b && r.b.needPin ? { needPin: true, error: e, team: r.b.team, left: r.b.left } : e; }
       U.store.set(CFG, { url: url, token: r.b.token, team: r.b.team, commish: r.b.commish, name: r.b.name || '' });
+      try { sessionStorage.removeItem('fxnetleft'); sessionStorage.removeItem('fxnethere'); } catch (e) { /* storage off */ }
       U.store.set('team', r.b.team);   // HQ's team picker shows the same team
       location.reload(); return '';
     }, function () { return 'No league server answered at ' + url; });
   };
   FX.netLeave = function (all) {   // sign this device out on the server too (all: every device of my team), then forget it here
-    var done = function () { U.store.del(CFG); if (FX.netKey) U.store.del(FX.netKey); location.hash = '#/app-net'; location.reload(); };
+    var done = function () { try { sessionStorage.setItem('fxnetleft', JSON.stringify({ url: base(), team: N.team, all: !!all })); } catch (e) { /* storage off */ } U.store.del(CFG); if (FX.netKey) U.store.del(FX.netKey); location.hash = '#/app-net'; location.reload(); };
     if (!N.on) { done(); return; }
     req('POST', '/api/signout', { all: !!all }).then(done, done);
   };
@@ -307,7 +321,7 @@
       .then(function (r) { return r.s === 200 ? { codes: r.b.codes, url: url } : { err: (r.b && r.b.error) || 'HTTP ' + r.s }; }, function () { return { err: 'No league server answered at ' + url }; });
   };
   // ------------------------------------------------------------------ in a shared league: commissioner-only pages, the note under each page
-  var CM_ONLY = { 'app-commish': 'League settings, trade review and waivers', 'app-cmtools': 'Roster and contract overrides', 'app-sched': 'Next season\'s schedule', 'app-season': 'Playing out the season' };
+  var CM_ONLY = { 'app-commish': 'League settings, trade review and waivers', 'app-cmtools': 'Roster and contract overrides', 'app-sched': 'Next season\'s schedule' };   // the season playout is read-only for managers (fx-season.js): everyone sees the same draw
   Object.keys(CM_ONLY).forEach(function (r) {
     var pg = DP.pages[r]; if (!pg) return;
     var orig = pg.render;
@@ -342,7 +356,7 @@
   FX.sandboxNote = function () {
     if (!FX.shared()) return note0();
     if (N.status === 'signed out') return '<p class="small faint fxnote">🔒 Shared league, signed out: this device shows the league as it last saw it (' + esc(base()) + ') and can\'t make moves until you join again on the <a href="#/app-net">League server</a> page.</p>';
-    return '<p class="small faint fxnote">🌐 Shared league: every change here is saved for the whole league on the league server (' + esc(base()) + ') and shows up for everyone within a second or two. You act as ' + esc(U.teamName(N.team)) + (N.commish ? ' (commissioner)' : '') + '. <a href="#/app-net">League server</a></p>';
+    return '<p class="small faint fxnote">🌐 Shared league: every change here is saved for the whole league on the league server (' + esc(base()) + ') and shows up for everyone within a second or two, except what stays your team\'s own: waiver claims, max bids and the draft queue. You act as ' + esc(U.teamName(N.team)) + (N.commish ? ' (commissioner)' : '') + '. <a href="#/app-net">League server</a></p>';
   };
 
   // ------------------------------------------------------------------ the League server page
@@ -392,7 +406,7 @@
         if (!nw && m.pin && !confirm('Remove ' + U.poss(U.teamName(N.team)) + ' PIN? Then the join code alone signs a new device in as your team.')) return;
         reqp('POST', '/api/pin', { pin: nw, old: old }).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s); return; } U.toast(x.b.pin ? 'PIN saved: your devices stay signed in; new ones will need it' : 'PIN removed'); mySignIn(el); });
       });
-      U.qs('#net-out', box).addEventListener('click', function () { if (confirm('Sign this device out of the league?')) FX.netLeave(); });
+      U.qs('#net-out', box).addEventListener('click', function () { if (confirm('Sign this device out of the league? Your team\'s moves stay in the league. This device goes back to a practice sandbox of its own until you join again with your team\'s code' + (m.pin ? ' and PIN' : '') + '.')) FX.netLeave(); });
       U.qs('#net-outall', box).addEventListener('click', function () { if (confirm('Sign out every device that is signed in as ' + U.teamName(N.team) + ', this one included? Use it if a phone was lost or a code was shared by mistake (then ask the commissioner for a new code). Phone alerts stop too: turn them on again for a new topic.')) FX.netLeave(true); });
     });
   }
@@ -607,6 +621,9 @@
         '<li>The server checks every move against the league rules, runs the league clock (waivers, offer expiry, the auction and draft clocks) with nobody online, and keeps each team\'s waiver claims, trade offers, max bids and draft queue private.</li>' +
         '<li>No AI managers: every team is a person. The model\'s read on a trade still shows, labelled as the model\'s guess.</li></ol>' +
         '<p class="small faint">This is a working prototype. Before the league moved onto it for real it would need sign-in by email link instead of codes and a host (see docs/APP_GOING_LIVE.md).</p></details>';
+      // just signed out (Sign out this device): say where that left this device (eleventh usability test)
+      var left = null; try { left = JSON.parse(sessionStorage.getItem('fxnetleft') || 'null'); } catch (e) { left = null; }
+      if (left) h += '<div class="callout info small" id="net-left" role="status">👋 ' + (left.all ? 'Every ' + esc(U.teamAbbr(left.team || '')) + ' device was signed out' : 'This device is signed out') + ' of the shared league' + (left.url ? ' (' + esc(left.url) + ')' : '') + '. Your team\'s moves are still in the league. What this device shows now is a <b>practice sandbox</b> of its own: nothing here reaches the league. Join again below with your team\'s code.</div>';
       h += '<div class="grid g2"><div class="card"><h2>Join your league</h2><form id="net-join" class="fxform">' +
         '<label class="small" for="net-url">League server address</label><input id="net-url" type="url" placeholder="https://… or http://localhost:8800" value="' + esc(here) + '" style="width:100%">' +
         '<label class="small" for="net-code">Your team\'s join code <span class="faint">(from the commissioner)</span></label><input id="net-code" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MPQ-R3XTA" style="width:100%">' +

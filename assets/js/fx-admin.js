@@ -79,6 +79,8 @@
         // its draft's pick clock is chosen when the commissioner opens the draft, and it has no AI teams
         (FX.shared() ? f('cm-clock', 'Auction bid clock', selc('cm-clock', String(set.clock), [[20, '20 s (everyone online)'], [60, '1 min'], [300, '5 min'], [3600, '1 hour'], [28800, '8 hours'], [86400, '24 hours (a slow auction over days)']].map(function (x) { return [String(x[0]), x[1]]; }).concat([20, 60, 300, 3600, 28800, 86400].indexOf(+set.clock) < 0 ? [[String(set.clock), set.clock + ' s']] : [])), 'Each bid resets a player\'s clock to this; he is sold when it runs out') :
           f('cm-clock', 'Auction clock (seconds, practice)', num('cm-clock', set.clock, 1, 5, 120), 'A real slow auction: 8-24 hours per bid')) +
+        (FX.shared() ? f('cm-nom', 'Auction: time to nominate', selc('cm-nom', String(Math.max(60, set.nomSeconds || 0)), [[60, '1 min'], [300, '5 min'], [900, '15 min'], [3600, '1 hour'], [28800, '8 hours'], [86400, '24 hours (a slow auction)']].map(function (x) { return [String(x[0]), x[1]]; }).concat([60, 300, 900, 3600, 28800, 86400].indexOf(Math.max(60, +set.nomSeconds || 0)) < 0 ? [[String(set.nomSeconds), set.nomSeconds + ' s']] : [])), 'Then the turn passes to the next team') :
+          f('cm-nom', 'Auction: seconds before the room nominates for you (practice)', num('cm-nom', set.nomSeconds, 1, 5, 120))) +
         f('cm-step', 'Auction bid step ($M)', num('cm-step', set.bidStep, 0.05, 0.05, 1)) +
         (FX.shared() ? '' : f('cm-pace', 'AI bidding pace', selc('cm-pace', set.aiPace, [[0.5, 'Calm'], [1, 'Normal'], [2, 'Frantic']]))) +
         (FX.shared() ? '<div class="fxset"><span class="small"><b>Draft pick clock</b></span><div class="small faint">Chosen when you open the draft (2 minutes to 8 hours a pick)</div></div>' : f('cm-pick', 'Draft pick clock (seconds, practice)', num('cm-pick', set.pickClock, 1, 5, 300))) +
@@ -90,7 +92,7 @@
         '<li><b>Cap:</b> ' + E.YEARS.slice(0, 3).map(function (y, i) { return esc(y) + ' ' + U.m(E.capY(i), 1); }).join(' · ') + '. IR and Minors slots are off the current season\'s cap.</li>' +
         '<li><b>Dead cap:</b> ' + Math.round(R.deadCapPct * 100) + '% of every remaining year when a ' + (R.deadCapContracts || []).join('/') + ' contract is dropped.</li>' +
         '<li><b>MNR graduation:</b> ' + R.gradSkater + ' career NHL GP (skaters) / ' + R.gradGoalie + ' (goalies). ' + esc(R.gradNote || '') + '</li>' +
-        '<li><b>ELC:</b> ' + U.m(R.elcSalary, 1) + ' for 1 or 2 years. <b>Hometown discount:</b> ' + Math.round((R.htdPct || 0) * 100) + '% off the winning bid.</li></ul><p class="small"><a href="#/rules">Full rules and methods in HQ →</a></p></div>';
+        '<li><b>ELC:</b> ' + U.m(R.elcSalary, 1) + ' for 1 or 2 years. <b>Hometown discount:</b> ' + Math.round((R.htdPct || 0) * 100) + '% off the winning bid (not below the ' + U.m(R.minSalary, 1) + ' minimum).</li></ul><p class="small"><a href="#/rules">Full rules and methods in HQ →</a></p></div>';
       // health check
       h += '<div class="card" style="margin-top:14px"><h2>Roster health check</h2><div class="tbl-wrap"><table class="t fxhealth stackm"><thead><tr><th>Team</th><th class="num">Roster</th><th class="num">Cap space</th><th>Issues</th></tr></thead><tbody>' + E.teams.map(function (t) {
         var iss = FX.issues(t).filter(function (x) { return x.lvl !== 'info'; }), c = FX.cap(t);
@@ -136,7 +138,7 @@
       });
       on('#cm-wv', function () { FX.runWaiversAsk(); });
       // settings changes: each one listed, a reason asked, logged for the league and undoable from the commissioner log
-      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', offerHours: 'offer expiry in hours', autoRun: 'league clock', aiTrades: 'AI trade offers', faSalary: 'FA salary in $M', lots: 'auction lots at once', clock: 'auction bid clock in seconds', bidStep: 'bid step in $M', aiPace: 'AI pace', pickClock: 'draft pick clock in seconds', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
+      var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', offerHours: 'offer expiry in hours', autoRun: 'league clock', aiTrades: 'AI trade offers', faSalary: 'FA salary in $M', lots: 'auction lots at once', clock: 'auction bid clock in seconds', bidStep: 'bid step in $M', nomSeconds: 'time to nominate in seconds', aiPace: 'AI pace', pickClock: 'draft pick clock in seconds', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
       var flat = function (o) { var f = {}; Object.keys(LBL).forEach(function (k) { f[k] = k === 'lineup.BN' ? (o.lineup || {}).BN : o[k]; }); return f; };
       var applySet = function (next, what) {
         var a = flat(s.set), b = flat(next), ch = Object.keys(LBL).filter(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); });
@@ -156,7 +158,7 @@
       on('#cm-save', function () {
         var v = function (id) { return U.qs('#' + id, el).value; }, n = JSON.parse(JSON.stringify(set));
         n.rosterMax = +v('cm-ros'); n.lineup.BN = +v('cm-bn'); n.waivers = v('cm-wvt'); n.waiverHours = +v('cm-wvh'); n.tradeReview = v('cm-tr'); n.reviewHours = +v('cm-trh'); n.offerHours = Math.max(0, +v('cm-offh') || 0); n.autoRun = v('cm-auto') !== 'off'; if (U.qs('#cm-aitr', el)) n.aiTrades = v('cm-aitr') !== 'off';
-        n.faSalary = +v('cm-fa'); n.lots = Math.max(1, +v('cm-lots')); n.clock = Math.max(5, +v('cm-clock')); n.bidStep = Math.max(0.05, +v('cm-step')); if (U.qs('#cm-pace', el)) n.aiPace = +v('cm-pace'); if (U.qs('#cm-pick', el)) n.pickClock = Math.max(5, +v('cm-pick')); n.deadline = v('cm-dl') !== 'off';
+        n.faSalary = +v('cm-fa'); n.lots = Math.max(1, +v('cm-lots')); n.clock = Math.max(5, +v('cm-clock')); n.bidStep = Math.max(0.05, +v('cm-step')); n.nomSeconds = Math.max(5, +v('cm-nom') || 20); if (U.qs('#cm-pace', el)) n.aiPace = +v('cm-pace'); if (U.qs('#cm-pick', el)) n.pickClock = Math.max(5, +v('cm-pick')); n.deadline = v('cm-dl') !== 'off';
         var dd = v('cm-dld'); n.deadlineAt = dd && dd !== dlDay(R.tradeDeadline) ? dd + (R.tradeDeadline ? String(R.tradeDeadline).slice(10) : 'T23:59:00-05:00') : '';
         if (!n.deadlineAt) delete n.deadlineAt;
         applySet(n, 'Save these settings?');
@@ -274,7 +276,7 @@
           '<b>RFA1</b>: re-signed restricted free agent. A player whose contract ends before he turns ' + R.rfaAge + ' (on June 30) can be re-signed for 2-6 years at his base salary × ' + (R.rfaPrem || []).slice(1).map(function (x, i) { return (i + 2) + 'y ' + x + '×'; }).join(', ') + '; the base can\'t go down. ' + R.rfaAge + ' or older: unrestricted, back to the auction.',
           'Contracts that trace back to an auction bid (BID, and RFA1 deals signed off them) use the formula multiplier × salary + add-on instead, for 1 to 6 years: ' + (DP.E.initFormula() ? (DP.E.initFormula().mult || []).map(function (m, i) { return (i + 1) + 'y ' + m + '× + ' + U.m(DP.E.initFormula().base[i] || 0, (DP.E.initFormula().base[i] || 0) % 1 ? 2 : 0); }).join(', ') : '') + ' (the formula from the 2026 contract sheet, as the commissioner ruled on 2026-09-26).',
           '<b>MNR</b>: minor-league contract at $0 until he graduates (next section). <b>FA</b>: signed in season as a free agent.',
-          'Hometown discount: the team that had a player from the trade deadline to the end of the season pays ' + pct(R.htdPct) + ' less than its winning bid when it wins him back at the auction (the bid still sets the length).'
+          'Hometown discount: the team that had a player from the trade deadline to the end of the season pays ' + pct(R.htdPct) + ' less than its winning bid when it wins him back at the auction (the bid still sets the length). The app doesn\'t take a salary below the league minimum (' + U.m(R.minSalary, 1) + '): the rules don\'t say, so a minimum bid stays at the minimum.'
         ]],
         ['grad', '🎓 MNR graduation', [
           'An MNR player graduates at <b>' + R.gradSkater + '</b> career NHL games (skaters) or <b>' + R.gradGoalie + '</b> (goalies).' + src('commissioner 2026-09-26'),

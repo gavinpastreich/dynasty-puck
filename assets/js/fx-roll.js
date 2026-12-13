@@ -77,11 +77,11 @@
     return out;
   };
   FX.rollFreeze = function () {
-    var s = FX.st(), P = FX.rollPlan(), again = !!s.roll;
+    var s = FX.st(), P = FX.rollPlan(), again = !!s.roll, chg = again && FX.rollChanged ? FX.rollChanged() : [];
     P.at = new Date(Date.now() + ((FX.net && FX.net.skew) || 0)).toISOString();
     P.open = FX.rollOpen();   // what was still open when it was frozen: shown again when the season starts
     s.roll = P;
-    FX.post('', '🧊 The commissioner ' + (again ? 'froze the ' + P.season + ' opening rosters again' : 'froze the ' + P.season + ' opening rosters') + ': every team\'s players and contracts as the offseason leaves them (Offseason Center). The new season starts from them.', 1);
+    FX.post('', '🧊 The commissioner froze the ' + P.season + ' opening rosters' + (again ? ' again' + (chg.length ? ' (changed since the last freeze: ' + chg.map(U.teamAbbr).join(', ') + ')' : ' (no team had changed)') : '') + ': every team\'s players and contracts as the offseason leaves them, in the Offseason Center. The new season starts from them' + (P.open && P.open.length ? '; still open: ' + P.open.join('; ') : '') + '.', 1);
     FX.save();
     return P;
   };
@@ -222,7 +222,7 @@
     var E = DP.E, on = function (sel, fn) { var b = U.qs(sel, el); if (b) b.addEventListener('click', fn); };
     on('#fxr-freeze', function () {
       var open = FX.rollOpen(), again = !!FX.st().roll;
-      FX.ask((again ? 'Freeze again' : 'Freeze') + ' the ' + E.YEARS[1] + ' opening rosters?', '<p class="small">Every team\'s players and contracts as the offseason leaves them now' + (again ? ' replace the ones frozen before' : '') + '. The new season starts from them once the site\'s data moves to ' + esc(E.YEARS[1]) + '; until then you can freeze again or unfreeze.</p>' + (open.length ? '<p class="small"><b>Still open:</b> ' + esc(open.join('; ')) + '.</p>' : ''), again ? 'Freeze again' : 'Freeze the rosters', function () {
+      FX.ask('Freeze the ' + E.YEARS[1] + ' opening rosters' + (again ? ' again?' : '?'), '<p class="small">Every team\'s players and contracts as the offseason leaves them now' + (again ? ' replace the ones frozen before' : '') + '. The new season starts from them once the site\'s data moves to ' + esc(E.YEARS[1]) + '; until then you can freeze again or unfreeze.</p>' + (open.length ? '<p class="small"><b>Still open:</b> ' + esc(open.join('; ')) + '.</p>' : ''), again ? 'Freeze again' : 'Freeze the rosters', function () {
         FX.rollFreeze(); FX.toast('The ' + E.YEARS[1] + ' opening rosters are frozen (posted on the board)'); DP.render();
       });
     });

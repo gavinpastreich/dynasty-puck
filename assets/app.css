@@ -1041,7 +1041,7 @@ table.fxdec select { max-width: 260px; }
 .fxbid { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .fxlot-h2 { margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fxclock { display: inline-grid; justify-items: end; gap: 2px; font-variant-numeric: tabular-nums; font-weight: 700; }
-.fxclock span.low { color: var(--bad); }
+.fxclock span.low, [data-nomclock].low { color: var(--bad); }
 .fxclock.big { font-size: 2rem; }
 .fxring { width: 60px; height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; display: block; }
 .fxring i { display: block; height: 100%; background: var(--accent); }

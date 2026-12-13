@@ -38,7 +38,7 @@
     return s;
   }
   function seed() {
-    var E = DP.E, set = FX.defaults(), s = { v: 1, at: now(), built: DP.meta.built, slot: {}, own: {}, k: {}, dead: {}, capX: {}, bnote: {}, log: [], board: [], claims: [], trades: [], block: {}, watch: {}, set: set, off: { dec: {} }, au: null, dr: null, n: 0, msgN: 0 };
+    var E = DP.E, set = FX.defaults(), s = { v: 1, yr: E.YEARS[0], at: now(), built: DP.meta.built, slot: {}, own: {}, k: {}, dead: {}, capX: {}, bnote: {}, log: [], board: [], claims: [], trades: [], block: {}, watch: {}, set: set, off: { dec: {} }, au: null, dr: null, n: 0, msgN: 0 };
     E.teams.forEach(function (t) {
       var cnt = {};
       E.rosters[t].slice().sort(function (a, b) { return (a.fd ? 1 : 0) - (b.fd ? 1 : 0); }).forEach(function (p) { var sl = initSlot(p, cnt, set.lineup); s.slot[p.id] = sl; cnt[sl] = (cnt[sl] || 0) + 1; });
@@ -116,6 +116,16 @@
   };
   FX.freshDoc = function () { var s = seed(); s.set = Object.assign(FX.defaults(), s.set || {}); return s; };   // the real league, untouched
   FX.stale = function () { return FX.st().built !== DP.meta.built; };
+  // the league's season and the site's data out of step (eleventh usability test): the data moved to the new season
+  // but the commissioner hasn't started it from the frozen opening rosters yet ('roll'), or the league was started for
+  // another season than the data's ('yr'; leagues made before the field was kept have none)
+  FX.seasonGap = function () { var s = FX.st(), y = DP.E.YEARS[0]; return s.roll && s.roll.season === y ? 'roll' : s.yr && s.yr !== y ? 'yr' : ''; };
+  function gapHtml() {
+    var g = FX.seasonGap(); if (!g) return '';
+    var s = FX.st(), y = DP.E.YEARS[0];
+    if (g === 'roll') return '<div class="callout warn small" id="fxgap">📅 The site\'s data has moved to ' + esc(y) + ', but this league is still in ' + esc(s.roll.from || 'last season') + '. ' + (FX.isCommish() ? 'Start the new season from the frozen opening rosters: <a href="#/app-off">Offseason Center → Opening night</a>.' : 'Until the commissioner starts the new season, the rosters and contracts here are last season\'s, while projections, schedules and stats are ' + esc(y) + '\'s.') + '</div>';
+    return '<div class="callout warn small" id="fxgap">📅 This league was started for ' + esc(s.yr) + ' but the site\'s data is ' + esc(y) + ': schedules, projections and stats are ' + esc(y) + '\'s. ' + (FX.isCommish() ? 'Freeze the opening rosters and start the season in the <a href="#/app-off">Offseason Center</a>, or start the league over from the real league.' : 'The commissioner sorts this out from the Offseason Center.') + '</div>';
+  }
   // re-seed rosters, slots and contracts from the latest real data; keep settings, the board, the watch list and the offseason work
   FX.resync = function () {
     if (FX.shared()) { U.toast('This is the shared league: the commissioner re-syncs it with the real league from the League server page (Start the league over, from the real league)'); return false; }
@@ -870,7 +880,7 @@
     return '<div class="fxbar"><div class="fxbrand"><span class="fxlogo" aria-hidden="true">🏒</span><div><b>Dynasty Puck</b> <span class="fxtag">app prototype</span><div class="small muted">A possible replacement for Fantrax, built around our rules</div></div></div>' +
       '<div class="fxbar-r">' + (FX.netChip ? FX.netChip() : '') + lock + (pend ? '<a class="fxpill hot" href="#/app-trades">🔁 ' + pend + ' trade offer' + (pend > 1 ? 's' : '') + '</a>' : '') +
       (me ? (FX.unseen ? (function () { var n = FX.unseen(me); return '<button class="fxpill fxbell" type="button" data-fx="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">🔔' + (n ? '<b>' + n + '</b>' : '') + '</button>'; })() : '') + '<span class="fxpill fxmepill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' + (FX.tabbar ? FX.tabbar() : '') +
-      (FX.stale() && FX.isCommish() && !FX.shared() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
+      gapHtml() + (FX.stale() && FX.isCommish() && !FX.shared() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
       '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>';
   };
   FX.wire = function (el) {
