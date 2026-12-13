@@ -30,9 +30,13 @@
     var oppSet = E.setLineupIds(opp), B = oppSet ? E.teamWeek(E.rosters[opp], wi, { only: oppSet, injuries: true }) : E.teamWeek(E.rosters[opp], wi, { injuries: true });
     var T = DP.tunedLineup(me, wi, B), mySet = E.setLineupIds(me), A = mySet ? E.teamWeek(E.rosters[me], wi, { only: mySet, injuries: true }) : null;
     var P = E.matchupProbs(T.tuned, B), a = E.catVec(T.tuned), b = E.catVec(B);
-    var bi = ids(T.base.lu), ti = ids(T.tuned.lu);
-    var start = Object.keys(ti).filter(function (k) { return !bi[k]; }).map(function (k) { return ti[k]; });
-    var sit = Object.keys(bi).filter(function (k) { return !ti[k]; }).map(function (k) { return bi[k]; });
+    // Start / Sit: the changes from the lineup as set in Fantrax (what to change there), as on the Team Hub; with no
+    // lineup set, from the best lineup against the league. (Compared with the best-vs-league lineup it could say "start
+    // X, sit Y" while the Team Hub said the opposite about the same near-tie. HQ usability test)
+    var ti = ids(T.tuned.lu), bi = ids(T.base.lu), ref = bi;
+    if (mySet) { ref = {}; E.rosters[me].forEach(function (p) { if (mySet[p.id]) ref[p.id] = p; }); }
+    var start = Object.keys(ti).filter(function (k) { return !ref[k]; }).map(function (k) { return ti[k]; });
+    var sit = Object.keys(ref).filter(function (k) { return !ti[k]; }).map(function (k) { return ref[k]; });
     var games = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).N || 0; })); };
     var H = E.history();
     return { me: me, opp: opp, wi: wi, B: B, oppSet: !!oppSet, T: T, P: P, a: a, b: b, start: start, sit: sit, set: A, eSet: A ? expCats(E.matchupProbs(A, B)) : null,
@@ -68,7 +72,7 @@
       var gain = X.T.eTuned - X.T.eBase, nm = function (p) { return ui.pcell(p, { pos: 1 }) + ' <span class="faint small">' + (E.games(p, wi).N || 0) + 'G</span>'; };
       h += '<div class="card"><h2>🎯 Lineup to beat ' + esc(U.teamName(opp)) + '</h2><div class="hint">Your best lineup against the league puts every stat on the same footing. Against this opponent, categories you\'ll win or lose by a mile hardly matter and the close ones matter most, so the lineup is re-optimized for this matchup.</div>' +
         '<div class="stats" style="margin:6px 0 10px">' + DP.statTile('Best vs the league', U.fmt(X.T.eBase, 1), 'expected cats vs them') + DP.statTile('Tuned for them', U.fmt(X.T.eTuned, 1), gain > 0.005 ? U.sgn(gain, 2) + ' cats' : 'same lineup') + (X.eSet !== null ? DP.statTile('As set in Fantrax', U.fmt(X.eSet, 1), 'expected cats vs them') : '') + '</div>' +
-        (X.start.length ? '<div class="grid g2"><div><h3 class="small">⬆ Start</h3><ul class="list-plain">' + X.start.map(function (p) { return '<li>' + nm(p) + '</li>'; }).join('') + '</ul></div><div><h3 class="small">⬇ Sit</h3><ul class="list-plain">' + X.sit.map(function (p) { return '<li>' + nm(p) + '</li>'; }).join('') + '</ul></div></div>' : '<div class="callout good">✓ Your best lineup against the league is also your best against this team.</div>') +
+        (X.start.length ? '<p class="small muted" style="margin:0 0 6px">' + (X.set ? 'Changes from your lineup as set in Fantrax.' : 'No lineup set in Fantrax yet: changes from your best lineup against the league.') + ' The Team Hub\'s lineup check aims at the whole league, so on a near-tie it can prefer the other player.</p><div class="grid g2"><div><h3 class="small">⬆ Start</h3><ul class="list-plain">' + X.start.map(function (p) { return '<li>' + nm(p) + '</li>'; }).join('') + '</ul></div><div><h3 class="small">⬇ Sit</h3><ul class="list-plain">' + X.sit.map(function (p) { return '<li>' + nm(p) + '</li>'; }).join('') + '</ul></div></div>' : '<div class="callout good">✓ ' + (X.set ? 'Your lineup as set in Fantrax is already the one tuned for this team.' : 'Your best lineup against the league is also your best against this team.') + '</div>') +
         '<p class="small muted">Injured players left out (Daily Faceoff). Lineups lock ' + esc(DP.lockText(wi).replace(/^locks /, '')) + '.</p></div></div>';
       // what they do well this season (real weekly results)
       var H = X.hist;

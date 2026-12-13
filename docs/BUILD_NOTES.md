@@ -1889,3 +1889,29 @@ carries on), all of it in NHL players (prospects: -0.03) and not the season runn
 partialled out and each date's league-wide move removed). It explains about 1% of the next move's variance, so
 nothing is corrected: the values move close to the way an unbiased forecast should (changes that can't be predicted
 from the last one). Worth a recheck at the end of the season, with 25 weeks instead of 9.
+
+## Second usability pass on the HQ (2026-12-13)
+
+A fresh-eyes walk through the HQ as an owner turned up twelve problems. What changed, and the reasoning:
+- **Contract sheet signed years.** Six rows (Crouse, Hart, McMann, Fehervary, Heineman, Podkolzin) carry a number like
+  71.06 in Contract Signed: a spreadsheet value, not a year. The loader now takes Contract Signed only when it is a whole
+  year from 2000 to 2100. Otherwise, for a BID contract with no 2025-26 salary and a 2026-27 salary, it uses 2026 (the
+  2026 auction); any other case is left blank. Each case is logged in the build report. These six were dropping out of
+  the count of 2026 BID contracts, so that count is no longer hard-coded on the Cap page (`E.auction.n`).
+- **Final projection on player pages.** The column was "Season proj", a full season at rest-of-season rates, so a
+  player's projected PIM could be below what he already has. It is now "Final proj": what he has so far plus his
+  projected games left at the rest-of-season rates (`p26[i]/p26[0]` per game). Games keep the projected total; GAA and
+  SV% keep the rest-of-season rate (a weighted final rate would need minutes, which the projection doesn't carry).
+- **Expected categories with the goalie minimum.** Matchup previews showed the other side as 15 minus this side. Under
+  the goalie minimum, when both teams miss it both lose GAA and SV%, so the two sides can add up to less than 15. Each
+  side is now `E.matchupProbs()` from its own seat (Weekly previews, Simulations header and the All-matchups table, which
+  also uses the same injury and set-lineup settings as the matchup above it).
+- **Pickup Planner pool.** The candidate list was the top 80 by weekly value, which left out goalies and most
+  defensemen. It is now the top N plus the best max(10, N/4) defensemen and goalies, said in the table's hint.
+- **Opponent Scouting start/sit.** It compared the tuned lineup against the best lineup for the whole league, so it could
+  tell an owner to start a player already in their set lineup. It now compares against the lineup as set in Fantrax (the
+  best-vs-league lineup only when none is set), with a note that the Team Hub's check aims at the whole league.
+- Also: graduated MNR players are counted with the projected ones in the ELC notes (Team Hub, Prospects); Needs never
+  shows a negative; the War Room's Fit for one's own players is what the lineup would lose without him, and one's own
+  players are not offered to nominate; day-by-day odds no longer ask for week files that don't exist (404s); the
+  Planner shows "N over" instead of a negative count of open spots; Home's Today link opens this week's calendar (the calendar on its own opens on the week being planned).

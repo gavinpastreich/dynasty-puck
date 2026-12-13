@@ -177,7 +177,7 @@
       foot('Cap', function (o) { return '$' + o.cap + 'M'; }) +
       foot('Cap space', function (o) { return '<b class="' + (o.space < 0 ? 'bad' : 'good') + '">' + U.m(o.space, 1) + '</b>'; }) +
       foot('Players on the roster <span class="faint small">of ' + ROSTER + ' Active + Bench</span>', function (o) { return '<span class="' + (o.n > ROSTER ? 'bad' : '') + '">' + o.n + '</span>'; }) +
-      foot('Open spots', function (o) { return o.open; }) +
+      foot('Open spots', function (o) { return o.open < 0 ? '<span class="bad" title="More players than Active + Bench spots: some go to the minors (MNR) or are let go">' + (-o.open) + ' over</span>' : o.open; }) +
       foot('F · D · G', function (o) { return ['F', 'D', 'G'].map(function (k) { return '<span class="' + (o.y > 0 && o.pos[k] < need[k] ? 'warn' : '') + '">' + (o.pos[k] || 0) + '</span>'; }).join(' · '); }) +
       foot('MNR prospects <span class="faint small">$0</span>', function (o) { return o.mnr; }) + '</tfoot></table></div>' +
       '<p class="small muted" style="padding:0 14px">2026-27 is the roster as it stands in Fantrax (Active and Bench slots count against the cap; IR and Minors slots don\'t). Later seasons count every contract, because nobody knows yet who will be on IR or in the minors. A graduated MNR signs his ELC the summer after he graduates: $' + E.RULES.elcSalary + 'M for 1 or 2 years, your choice. Re-sign prices follow the league rules; decisions after the first one on each player follow the model. Auction prices are projections.</p></div>';

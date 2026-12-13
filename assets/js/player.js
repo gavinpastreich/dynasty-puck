@@ -122,7 +122,7 @@
     // key numbers
     var grad = p.ct === 'MNR' ? E.graduation(p) : null;
     h += '<div class="stats" style="margin-top:14px">';
-    h += stat('Season value (WAR)', p.r ? U.fmt(p.WAR, 1) : '–', p.r ? U.ord(p.posRank) + ' among ' + p.slot + (p.slot === 'F' ? 's' : '') : 'no 2026-27 NHL projection', 'Projected 2026-27 category wins above a replacement ' + p.slot + ' (see Rules & Methods).');
+    h += stat('Season value (WAR)', p.r ? U.fmt(p.WAR, 1) : '–', p.r ? U.ord(p.posRank) + ' among ' + p.slot + (p.slot === 'F' ? 's' : '') + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' · the games he plays (the Dynasty outlook fills the rest)' : '') : 'no 2026-27 NHL projection', 'Projected 2026-27 category wins above a replacement ' + p.slot + ' (see Rules & Methods).');
     h += stat('Market value', U.m(p.mkt), 'at ' + U.m(E.dollarPerWAR, 2) + ' per WAR', 'What the league pays per win above replacement, applied to this player.');
     h += stat(p.gm ? 'Contract surplus' : 'Pickup value', U.sm(p.surplus), p.gm ? 'market − salary (2026-27)' : 'vs a $1M signing', '');
     var rng = E.dvRange ? E.dvRange(p) : null;
@@ -136,10 +136,18 @@
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
-    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? '2026-27 so far vs projection' : '2025-26 actual vs 2026-27 projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. The projection is now <b>rest-of-season</b>: the preseason projection blended with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official 2025-26 and Fantrax 2026-27 projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = per-game rate vs ' + p.slot + ' with 30+ projected GP.</div>';
-    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="2025-26 season">25-26</th>' + (Y ? '<th class="num" title="2026-27 so far">So far</th><th class="num">Preseason</th><th class="num" title="Projected full 2026-27 season (not just the games left): every game he is expected to play, those so far included, at the rest-of-season rates">Season proj</th>' : '<th class="num">2026-27 proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
+    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? '2026-27 so far vs projection' : '2025-26 actual vs 2026-27 projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate). The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official 2025-26 and Fantrax 2026-27 projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = per-game rate vs ' + p.slot + ' with 30+ projected GP.</div>';
+    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="2025-26 season">25-26</th>' + (Y ? '<th class="num" title="2026-27 so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his 2026-27 season ends up: so far plus his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate)">Final proj</th>' : '<th class="num">2026-27 proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
+    // in season the final projection is what he has plus the rest of the season: p26 is a full season at the
+    // rest-of-season rates (GP = games so far + games left), so it could sit below what he already has (24 PIM so
+    // far, "season proj" 19. HQ usability test). GAA and SV% stay the rest-of-season rate.
+    var fin = function (i) {
+      var t = p.p26[i];
+      if (!Y || i === 0 || (p.G && (i === 2 || i === 3)) || !(p.p26[0] > 0)) return t;
+      return (Y[i] || 0) + t / p.p26[0] * Math.max(0, p.p26[0] - (Y[0] || 0));
+    };
     labels.forEach(function (l, i) {
-      var a = p.s25[i], b = p.p26[i], war = '', pc = null;
+      var a = p.s25[i], b = Y ? fin(i) : p.p26[i], war = '', pc = null;
       var fmt = function (v) { return l === 'GAA' ? (v ? v.toFixed(2) : '–') : l === 'SV%' ? (v ? U.rate(v > 1 ? v / 1000 : v) : '–') : U.fmt(v, (l === 'Tk' || l === 'Cor') && i === 9 || i === 10 ? 0 : 0); };
       if (p.war) {
         var key = p.G ? { W: 'W', GAA: 'GAA', 'SV%': 'SV', SHO: 'SHO' }[l] : { 'Pt-D': 'PtD', G: 'G', A: 'A', PIM: 'PIM', SOG: 'SOG', STP: 'STP', Hit: 'Hit', Blk: 'Blk', Tk: 'Tk', Cor: 'Cor' }[l];
@@ -150,7 +158,7 @@
       if (l === 'Pt-D' && !p.D && !p.fd) { war = '<span class="faint">D only</span>'; pc = null; }
       h += '<tr><td><b>' + esc(l) + '</b></td><td class="num">' + fmt(a) + '</td>' + (Y ? '<td class="num"><b>' + fmt(Y[i]) + '</b></td><td class="num muted">' + fmt(PRE[i]) + '</td>' : '') + '<td class="num">' + fmt(b) + '</td><td class="num">' + war + '</td><td>' + (pc === null ? '' : '<div class="pbar">' + ui.meter(pc, pc >= .75 ? 'good' : pc < .25 ? 'bad' : '', U.pct(pc) + ' percentile') + '<span class="small muted num" style="width:34px">' + Math.round(pc * 100) + '</span></div>') + '</td></tr>';
       if (l === 'A' && !p.G) {
-        var ga = 2 * p.s25[2] + p.s25[3], gb = 2 * p.p26[2] + p.p26[3];
+        var ga = 2 * p.s25[2] + p.s25[3], gb = Y ? 2 * fin(2) + fin(3) : 2 * p.p26[2] + p.p26[3];
         h += '<tr><td><b>2G+A</b></td><td class="num">' + U.fmt(ga) + '</td>' + (Y ? '<td class="num"><b>' + U.fmt(2 * Y[2] + Y[3]) + '</b></td><td class="num muted">' + U.fmt(2 * PRE[2] + PRE[3]) + '</td>' : '') + '<td class="num">' + U.fmt(gb) + '</td><td class="num">' + (p.war ? ui.delta(p.war.GA2, 2) : '') + '</td><td></td></tr>';
       }
     });

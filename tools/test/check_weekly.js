@@ -67,7 +67,11 @@ if (fs.existsSync(wf)) {
   ok(!st.goalie || st.goalie.p.G, 'goalie of the week is a goalie');
 }
 const X = W.nowBits(last.n);
-ok(!X.next || (X.next.n === last.n + 1 && X.next.marquee && near(X.next.marquee.ea + X.next.marquee.eb, E.NC, 1e-6)), 'next week: projected categories add up to 15');
+// each side from its own seat: under the goalie minimum both teams missing it both lose GAA and SV%, so the two can add
+// up to less than 15 (never more), and B's side is A's computed with the teams swapped
+const exC = (P) => E.sum(P.map((z) => z.w + z.t / 2)), mq = X.next && X.next.marquee, nwi = last.n;
+ok(!X.next || (X.next.n === last.n + 1 && mq && mq.ea + mq.eb <= E.NC + 1e-6 && mq.ea + mq.eb > E.NC - 2.5 &&
+  near(mq.eb, exC(E.matchupProbs(E.baseline[mq.b][nwi], E.baseline[mq.a][nwi])), 1e-9)), 'next week: projected categories add up to 15 or less, each side from its own seat');
 
 // ---- Opponent factors in the weekly projections (DP.nhl.opp from the build, E.om / E.omDay in the engine)
 const O = DP.nhl.opp;

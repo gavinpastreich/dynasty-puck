@@ -114,8 +114,9 @@
     var wi = n, wk = E.weeks[wi];
     if (wk && !wk.po) {
       var gs = DP.meta.h2h.filter(function (g) { return g[0] === n + 1; }).map(function (g) {
-        var pr = E.matchupProbs(E.baseline[g[1]][wi], E.baseline[g[2]][wi]), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
-        return { a: g[1], b: g[2], ea: ea, eb: E.NC - ea };
+        var x = E.baseline[g[1]][wi], y = E.baseline[g[2]][wi], ex = function (P) { return E.sum(P.map(function (z) { return z.w + z.t / 2; })); };
+        // each side's own (both missing the goalie minimum both lose GAA and SV%, so they needn't add up to 15)
+        return { a: g[1], b: g[2], ea: ex(E.matchupProbs(x, y)), eb: ex(E.matchupProbs(y, x)) };
       });
       var st = standingsAfter(E.history(), n).by;
       out.next = { n: n + 1, start: wk.start, live: E.nowWeek() === wi, marquee: gs.slice().sort(function (x, y) { return (st[x.a].rank + st[x.b].rank) - (st[y.a].rank + st[y.b].rank); })[0], closest: gs.slice().sort(function (x, y) { return Math.abs(x.ea - x.eb) - Math.abs(y.ea - y.eb); })[0] };
@@ -192,6 +193,9 @@
   DP.weekDetail = DP.weekDetail || {};
   function loadWeek(n, done) {
     if (DP.weekDetail[n]) return done(DP.weekDetail[n]);
+    // only weeks in the build's history have a file (data/weeks/wNN.js): none for the week in progress, so don't ask
+    // (each "Day by day" click logged a 404. HQ usability test)
+    if (DP.league && DP.league.hist && !DP.league.hist.some(function (h) { return h.n === n; })) return done(null);
     var s = document.createElement('script');
     s.src = 'data/weeks/w' + (n < 10 ? '0' : '') + n + '.js';
     s.onload = function () { done(DP.weekDetail[n] || null); }; s.onerror = function () { done(null); };

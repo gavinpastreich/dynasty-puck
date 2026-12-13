@@ -26,8 +26,14 @@
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, how: hurt(p) ? 'IR' : p.ct === 'MNR' ? 'minors' : 'drop', free: hurt(p) || p.ct === 'MNR' ? p.sal26 || 0 : (p.sal26 || 0) * (1 - dead), dead: hurt(p) || p.ct === 'MNR' ? 0 : (p.sal26 || 0) * dead };
     }).sort(function (a, b) { return (a.how === 'IR' ? 0 : a.how === 'minors' ? 1 : 2) - (b.how === 'IR' ? 0 : b.how === 'minors' ? 1 : 2) || (a.p.DV || 0) - (b.p.DV || 0); }).slice(0, 4);
-    var cands = E.P.filter(function (p) { return !p.gm && p.r && !E.injuredOut(p, wi) && (E.games(p, wi).N || 0) > 0; })
-      .map(function (p) { return { p: p, wv: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.wv - a.wv; }).slice(0, n || 80);
+    var pool = E.P.filter(function (p) { return !p.gm && p.r && !E.injuredOut(p, wi) && (E.games(p, wi).N || 0) > 0; })
+      .map(function (p) { return { p: p, wv: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.wv - a.wv; });
+    // the top free agents by weekly value, plus the best defensemen and goalies even when no skater ranks below them
+    // (the top 80 were all forwards and D, so "Pos: G" listed nobody while a team risked the goalie minimum. HQ usability test)
+    var N = n || 80, per = Math.max(10, Math.round(N / 4)), cands = pool.slice(0, N);
+    [function (p) { return p.slot === 'D' || p.fd; }, function (p) { return p.G; }].forEach(function (is) {
+      pool.filter(function (c) { return is(c.p); }).slice(0, per).forEach(function (c) { if (cands.indexOf(c) < 0) cands.push(c); });
+    });
     var rows = cands.map(function (c) {
       var p = c.p, A1 = E.teamWeek(ros.concat([p]), wi, { injuries: true }), P1 = E.matchupProbs(A1, B), e1 = expCats(P1);
       var starts = A1.lu.F.concat(A1.lu.D, A1.lu.G).some(function (x) { return x.p === p; });
@@ -36,7 +42,7 @@
       var sal = DP.faSalary(p), room = onR.length < lim ? space - sal : drops.length ? space + drops[0].free - sal : space - sal;
       return { p: p, g: E.games(p, wi).N || 0, gain: e1 - e0, starts: starts, bumped: bumped, by: by, sal: sal, room: room, A1: A1 };
     }).sort(function (a, b) { return b.gain - a.gain; });
-    return { me: me, opp: opp, wi: wi, B: B, A0: A0, e0: e0, oppSet: !!oppSet, rows: rows, drops: drops, full: onR.length >= lim, n: onR.length, lim: lim, space: space };
+    return { me: me, opp: opp, wi: wi, B: B, A0: A0, e0: e0, oppSet: !!oppSet, rows: rows, nTop: N, per: per, drops: drops, full: onR.length >= lim, n: onR.length, lim: lim, space: space };
   };
 
   DP.pages.pickup = {
@@ -68,7 +74,7 @@
             return '<li>' + ui.pcell(d.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + (d.how === 'IR' ? 'injured: move to IR' : d.how === 'minors' ? 'MNR: move to a Minors slot' : 'drop (' + esc(d.p.ct) + ' ' + U.m(d.p.sal26) + ')') + '<br>frees ' + U.m(d.free) + (d.dead ? ' · ' + U.m(d.dead) + ' dead cap' : '') + '</span></li>';
           }).join('') + '</ul>' : '') + '</div></div>';
       } else h += '<div class="callout">No free agent with games that week raises your expected category wins against ' + esc(U.teamName(X.opp)) + '. Your lineup is already as good as the pool allows.</div>';
-      h += '<div class="card flush" style="margin-top:14px"><h2>Every free agent with games that week</h2><div class="hint">Δ cats = change in expected category wins against ' + esc(U.teamName(X.opp)) + ' with him added and your lineup re-optimized (0 = he wouldn\'t crack your lineup). "Cap after" assumes the first move under Making room when your roster is full.</div><div id="pk-t" style="padding:0 12px 12px"></div></div>';
+      h += '<div class="card flush" style="margin-top:14px"><h2>Free agents with games that week</h2><div class="hint">The ' + X.nTop + ' with the most weekly value, plus the best ' + X.per + ' defensemen and ' + X.per + ' goalies. Δ cats = change in expected category wins against ' + esc(U.teamName(X.opp)) + ' with him added and your lineup re-optimized (0 = he wouldn\'t crack your lineup). "Cap after" assumes the first move under Making room when your roster is full.</div><div id="pk-t" style="padding:0 12px 12px"></div></div>';
       el.innerHTML = h;
       var fc = q.cat !== undefined && q.cat !== '' && E.CATS[+q.cat] ? +q.cat : null;
       var focusCol = fc === null ? [] : [{ k: 'fc', l: 'Δ ' + E.CATS[fc].l + ' win', cls: 'num', v: function (r) { return r.by[fc]; }, f: function (r) { return Math.abs(r.by[fc]) >= 0.005 ? '<b>' + ui.delta(r.by[fc] * 100, 0) + '%</b>' : '<span class="faint">0</span>'; } }];
