@@ -2362,10 +2362,10 @@
     var src = DP.league.hist || [], sc = DP.league.score;
     if (E._hist && E._hist.v === E.version && E._hist.src === src && E._hist.sc === sc) return E._hist.d;
     var teams = E.teams, nT = teams.length, NC = E.NC;
-    var list = src.map(function (h) { return { n: h.n, from: h.from, to: h.to, final: h.final, tot: h.teams }; });
+    var list = src.map(function (h) { return { n: h.n, from: h.from, to: h.to, final: h.final, cor: h.cor, tot: h.teams }; });
     if (sc && sc.final && sc.teams && !list.some(function (w) { return w.n === sc.week; })) {   // just ended, not archived yet
       var tt = {}; Object.keys(sc.teams).forEach(function (t) { tt[t] = sc.teams[t].tot; });
-      list.push({ n: sc.week, from: sc.from, to: sc.to, final: false, tot: tt });
+      list.push({ n: sc.week, from: sc.from, to: sc.to, final: false, cor: sc.cor, tot: tt });
     }
     list = list.filter(function (w) { return teams.every(function (t) { return w.tot[t]; }); }).sort(function (a, b) { return a.n - b.n; });
     var rec = {}, ap = {}, sumTot = {}, wl = {}, wlRb = {}, exp = {}, fxW = DP.league.fxWeeks || {}, nFx = 0, nOff = 0;

@@ -472,7 +472,7 @@ def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, 
                         json.dump(rec, f, separators=(",", ":"), sort_keys=True)
         if rec:
             out.append({"n": rec["n"], "from": rec["from"], "to": rec["to"], "final": bool(rec.get("final")),
-                        "teams": {c: t["tot"] for c, t in rec["teams"].items()}})
+                        "cor": rec.get("cor") or "model", "teams": {c: t["tot"] for c, t in rec["teams"].items()}})
     if out:
         log(f"Weekly history: {len(out)} finished weeks ({sum(1 for x in out if x['final'])} frozen) in {os.path.relpath(raw_dir, ROOT)}")
     return out
