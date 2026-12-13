@@ -293,7 +293,7 @@
         got.forEach(function (m) {
           var a = m.asset;
           rows.push(a.kind === 'player' ? { kind: 'team', t: m.from, text: a.p.n + ' · ' + (a.p.fd ? 'F/D' : a.p.pos) + ' · ' + (a.p.t || ''), right: a.p.ct + ' ' + U.m(a.p.sal26) }
-            : a.kind === 'pick' ? { kind: 'team', t: m.from, text: E.pickLabel(a.pk) + ' pick (' + U.teamName(a.pk.orig) + '\'s)', right: '~#' + E.pickOverall(a.pk) }
+            : a.kind === 'pick' ? { kind: 'team', t: m.from, text: E.pickLabel(a.pk) + ' pick (' + U.poss(U.teamName(a.pk.orig)) + ')', right: '~#' + E.pickOverall(a.pk) }
             : { kind: 'team', t: m.from, text: 'Cap space, 2026-27', right: U.m(a.amt, 1) });
         });
       });

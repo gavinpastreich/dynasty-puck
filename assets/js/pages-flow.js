@@ -110,7 +110,7 @@
           var F = DP.matchFlow(n, a, b);
           if (!F || F.pts.length < 2) { box.innerHTML = '<p class="small muted">No finished days to show yet.</p>'; return; }
           var sw = DP.flowSwing(F);
-          box.innerHTML = DP.flowChart(F) + '<p class="small muted">' + esc(U.teamName(a)) + '\'s chance to win the matchup after each day (above the line = ' + esc(U.teamAbbr(a)) + ' favored), from the totals so far plus the rest of the week simulated with the locked lineups and today\'s projections. Numbers under the days = categories each side led.' +
+          box.innerHTML = DP.flowChart(F) + '<p class="small muted">' + esc(U.poss(U.teamName(a))) + ' chance to win the matchup after each day (above the line = ' + esc(U.teamAbbr(a)) + ' favored), from the totals so far plus the rest of the week simulated with the locked lineups and today\'s projections. Numbers under the days = categories each side led.' +
             (sw && sw.low ? ' <b>' + esc(U.teamName(sw.t)) + '</b> was at ' + U.pct(sw.low.p) + ' ' + (sw.low.d === null ? 'before the week' : 'after ' + esc(dayLab(sw.low.d))) + ' at the lowest.' : '') +
             (F.ok ? '' : ' <b>The days don\'t add up to the week\'s final totals yet</b> (a day may be missing), so read it as approximate.') + '</p>';
         }, 10);
