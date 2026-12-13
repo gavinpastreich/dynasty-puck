@@ -1198,6 +1198,14 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const btxt = await page.$eval('#fxboard', (e) => e.innerText);
     ok(bd.opts === 'Yes/No/Later' && bd.v === 0 && bd.closed && /Poll closed/.test(bd.res) && /Yes 1/.test(bd.res), 'ux3: a poll takes one vote per team, changeable, and posts its result when closed (' + JSON.stringify(bd).slice(0, 120) + ')');
     ok(bd.rx === 'ROO' && bd.re === 'Yes, a week later' && /Yes, a week later/.test(btxt) && /1 of 14 teams voted/.test(btxt), 'ux3: board reactions and replies show (' + bd.rx + ' / ' + bd.re + ')');
+    // a commissioner's announcement: pinned at the top of League home, on the board, and a note for every other team
+    await page.click('#fxann-new'); await page.waitForTimeout(300);
+    await page.fill('#an-t', 'The auction is Saturday.\nLock your decisions by Friday.'); await page.click('#an-go'); await page.waitForTimeout(600);
+    const an = await run(() => { const FX = DP.FX, b = FX.st().board, p = b[b.length - 1], other = DP.E.teams.find((t) => t !== FX.me()); return { cm: p.cm, ann: p.ann, box: (document.querySelector('#fxann') || {}).innerText || '', pin: /pinned/.test(document.querySelector('#fxboard').innerText), noteO: FX.notes(other).some((n) => /^ann:/.test(n.k) && n.now && /Commissioner:/.test(n.t)), noteMe: FX.notes(FX.me()).some((n) => /^ann:/.test(n.k)), id: p.id }; });
+    ok(an.cm && an.ann && /From the commissioner/.test(an.box) && /Saturday\.\nLock your decisions/.test(an.box) && an.pin && an.noteO && !an.noteMe, 'an announcement is pinned on League home (line breaks kept), marked on the board, and notifies every other team (' + JSON.stringify(an).slice(0, 180) + ')');
+    await page.click('#fxann [data-unpin]'); await page.waitForTimeout(500);
+    const an2 = await run((k) => ({ box: !!document.querySelector('#fxann'), still: DP.FX.st().board.some((p) => p.id === k), note: DP.FX.notes(DP.E.teams.find((t) => t !== DP.FX.me())).some((n) => /^ann:/.test(n.k)) }), an.id);
+    ok(!an2.box && an2.still && !an2.note, 'unpinned: off the top of League home and out of the notifications, still on the board (' + JSON.stringify(an2) + ')');
     await run(() => DP.FX.reset());
   }
   // ---- cap space in trades (this season only, like the real league's traded cap)

@@ -1448,3 +1448,14 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
   .fxdm-back { display: inline; }
   .fxdm-msgs { max-height: 55vh; }
 }
+
+/* the commissioner's pinned announcements (League home) */
+.fxann { margin-bottom: 14px; border-left: 4px solid var(--accent); }
+.fxann-i + .fxann-i { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line2); }
+.fxann-t { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+.fxpost[hidden] { display: none; }   /* a post's reply box stays closed until Reply is tapped */
+#an-t { font: inherit; padding: 8px 10px; }
+@media (max-width: 600px) {
+  #fxpost { flex-wrap: wrap; }
+  #fxpost input { flex-basis: 100%; }
+}

@@ -177,6 +177,12 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   await refused(SPG, (FX) => { FX.post('', '🛠️ Commissioner: every trade this week is cancelled', 1); }, 'SPG posts a fake message from the league');
   await refused(SPG, (FX) => { FX.post('SPG', 'x'.repeat(5000)); }, 'SPG posts 5,000 characters');
   await allowed(SPG, (FX) => { FX.post('SPG', 'Anyone want a goalie?'); }, 'SPG posts an ordinary message');
+  // announcements (pinned at the top of League home, a note for every team) are the commissioner's
+  const lastPost = (FX) => FX.st().board[FX.st().board.length - 1];
+  await refused(SPG, (FX) => { FX.post('SPG', 'Pinned by SPG'); lastPost(FX).ann = 1; }, 'SPG pins its own post as an announcement');
+  await allowed(ROO, (FX) => { FX.post('ROO', 'The auction is Saturday at 8 pm.'); Object.assign(lastPost(FX), { cm: 1, ann: 1, by: 'ROO' }); }, 'the commissioner posts an announcement');
+  await refused(SPG, (FX) => { const p = FX.st().board.find((b) => b.ann); delete p.ann; }, 'SPG unpins the commissioner\'s announcement');
+  await refused(SPG, (FX) => { const p = FX.st().board.find((b) => b.ann); p.t = 'The auction is cancelled.'; }, 'SPG rewrites the announcement');
   // a made-up undo record on SPG's own log line, pointing at another team's player: the commissioner's Reverse would move him
   await refused(SPG, (FX) => { const st = FX.pState(rooP.id), b = Object.assign({}, st, { own: 'SPG', slot: 'BN' }); FX.log('add', 'SPG', 'SPG added a player', { rev: { ps: [{ id: rooP.id, b: b, a: st }] } }); }, 'SPG writes a forged undo record into the log');
   await refused(SPG, (FX) => { FX.st().slot[spgF[0].id] = 'G'; }, 'SPG puts a forward in a goalie slot');
@@ -558,6 +564,13 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     await allowed(M4, (FX) => { FX.post(T4, 'hello'); }, T4 + ' posts on the board');
     await sleep(500);
     ok(toSPG().length === k1, 'nothing for SPG in ' + T4 + '\'s post: no buzz (' + (toSPG().length - k1) + ')');
+    // the commissioner's announcement buzzes every team with alerts on (once), not the commissioner's own team
+    await allowed(ROO, (FX) => { FX.post('ROO', 'Trade deadline moved to Feb 26.\nPlan ahead!'); Object.assign(FX.st().board[FX.st().board.length - 1], { cm: 1, ann: 1, by: 'ROO' }); }, 'the commissioner pins an announcement');
+    ok(await until(async () => toSPG().some((m) => /^📌 Commissioner: Trade deadline moved to Feb 26\./.test(m.message)), 3000), 'SPG\'s phone: the announcement (' + toSPG().slice(-2).map((m) => m.message).join(' | ') + ')');
+    const kAnn = toSPG().length;
+    await allowed(M4, (FX) => { FX.post(T4, 'noted'); }, T4 + ' posts again');
+    await sleep(500);
+    ok(toSPG().length === kAnn, 'the announcement buzzes once, not again on the next change (' + (toSPG().length - kAnn) + ')');
     ok(!pushed.some((m) => m.topic !== topic && !m.bad), 'teams without alerts get nothing (' + pushed.filter((m) => m.topic !== topic).length + ')');
     a = await req('POST', 'alerts', { test: true }, tok.SPG);
     ok(a.s === 200 && await until(async () => toSPG().some((m) => /Test alert/.test(m.message)), 2000), 'a test alert reaches the topic (' + a.s + ')');

@@ -201,7 +201,7 @@
       h += '<div class="card"><h2>Side by side</h2><div class="tbl-wrap"><table class="t fxcmp stackm"><thead><tr><th>What</th><th>Fantrax today</th><th>Our app (this prototype)</th><th>Edge</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td><b>' + esc(r[0]) + '</b></td><td class="small" data-l="Fantrax">' + esc(r[1]) + '</td><td class="small" data-l="Our app">' + esc(r[2]) + '</td><td><span class="badge ' + (r[3] === 'Ours' ? 'good' : r[3] === 'Fantrax' ? 'info' : '') + '">' + esc(r[3]) + '</span></td></tr>'; }).join('') + '</tbody></table></div><p class="small faint">Edge = our read, not a measurement.</p></div>';
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>What the prototype already does</h2><ul class="small">' +
         '<li>Starts from the real league every night: Fantrax rosters and slots, the contract sheet, picks, the schedule, NHL stats.</li>' +
-        '<li>League home with live matchups, standings, moves and a message board.</li>' +
+        '<li>League home with live matchups, standings, moves and a message board (polls, league votes, and commissioner announcements pinned at the top that notify every team).</li>' +
         '<li>Lineup editor with the league\'s slot rules, cap checks, MNR graduation lock, IR eligibility and a one-tap optimizer.</li>' +
         '<li>Matchups: live, final or projected, category by category, with win odds. The app keeps score itself: it locks every lineup at the weekly lock and scores the week from the NHL game logs.</li>' +
         '<li>News: injuries, line and power-play moves, headlines, hot and cold streaks and value swings for your players, your watch list or free agents, with a lineup check for the week.</li>' +

@@ -65,6 +65,7 @@
       // first visit: where to start (the Rulebook is far along the tab row); hidden once closed, on this device
       var hideNew = false; try { hideNew = !!U.store.get('fxnewhere', false); } catch (e) { /* storage off */ }
       if (!hideNew) h += '<div class="callout info fxnewhere" id="fxnew"><b>New here?</b> Three places to start: <a href="#/app-team">My team</a> (your lineup, cap and contracts), <a href="#/app-players">Players</a> (free agents, waivers and your watch list) and the <a href="#/app-rules">Rulebook</a> (the league\'s rules and the words the app uses). ' + (FX.shared() ? 'This is the shared league: every manager sees the same moves (Fantrax isn\'t changed).' : 'Nothing here changes the real league on Fantrax: it\'s a practice copy on this device.') + ' <button class="btn sm ghost" type="button" id="fxnew-x" aria-label="Hide the New here? tips">Got it</button></div>';
+      h += annBox();
       h += '<div class="grid g2 fxtop"><div class="card"><h2>📺 Week ' + n + ' matchups</h2><div class="hint">' + esc(fmtRange(n)) + (FX.weekNote(n - 1) ? ' (' + esc(FX.weekNote(n - 1)) + ')' : '') + '. Live = categories each team leads right now; the bar is the chance to win the week (live simulation).</div><div class="fxmatches">' +
         weekGames(n).map(function (g) { return matchCard(g[1], g[2], n, me); }).join('') + '</div></div>';
       // on a phone the to-do list comes before the week's matchup cards (it was two screens down)
@@ -73,7 +74,7 @@
       h += '<div class="card"><h2>🧾 Latest moves</h2>' + movesList(12) + '<p class="small"><a href="#/app-trades">Trades →</a> · <a href="#/app-players">Free agents →</a></p></div></div>';
       h += '<div class="card" style="margin-top:14px" id="fxboard"><h2>💬 Message board</h2>' + board(me) + '</div>';
       h += FX.sandboxNote();
-      el.innerHTML = h; FX.wire(el);
+      el.innerHTML = h; FX.wire(el); wireAnn(el);
       standingsTable(U.qs('#fxh-st', el), true);
       wireBoard(el, me);
       var nx = U.qs('#fxnew-x', el); if (nx) nx.addEventListener('click', function () { try { U.store.set('fxnewhere', 1); } catch (e) { /* storage off */ } var c = U.qs('#fxnew', el); if (c) c.remove(); var h1 = U.qs('h1', el); if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus(); } });
@@ -172,6 +173,23 @@
   function findPost(k) { var B = FX.st().board; for (var i = 0; i < B.length; i++) if (pkey(B[i]) === k) return B[i]; return null; }
   function author(p) { return p.cm ? '<span class="fxav sys" aria-hidden="true">🛠️</span>' : p.sys || !p.who ? '<span class="fxav sys" aria-hidden="true">📣</span>' : U.teamBadge(p.who, 'sm'); }
   function authorName(p) { return p.cm ? 'Commissioner' : p.sys || !p.who ? 'League' : esc(U.teamName(p.who)); }
+  // the commissioner's announcements (board posts with ann): pinned at the top of League home until unpinned; every
+  // team gets a note (and a phone alert, with alerts on) when one is posted
+  function annBox() {
+    var A = FX.st().board.filter(function (p) { return p.cm && p.ann; }).slice(-3).reverse();
+    if (!A.length) return '';
+    return '<section class="card fxann" id="fxann" aria-label="Announcements from the commissioner">' + A.map(function (p) {
+      return '<div class="fxann-i"><div class="small"><b>📌 From the commissioner</b> <span class="faint">' + esc(FX.ago(p.d)) + '</span>' + (FX.isCommish() ? ' <button type="button" class="btn sm ghost" data-unpin="' + esc(pkey(p)) + '">Unpin</button>' : '') + '</div><div class="fxann-t">' + esc(p.t) + '</div></div>';
+    }).join('') + '</section>';
+  }
+  function wireAnn(el) {
+    var box = U.qs('#fxann', el); if (!box) return;
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-unpin]'); if (!b || !FX.isCommish()) return;
+      var p = findPost(b.dataset.unpin); if (!p) return;
+      delete p.ann; FX.save(); FX.toast('Unpinned: it stays on the message board'); DP.render();
+    });
+  }
   function pollHtml(p, k, me) {
     var P = p.poll, V = P.votes || {}, n = Object.keys(V).length, mine = me ? V[me] : undefined, tot = DP.E.teams.length;
     var h = '<div class="fxpoll-q"><b>📊 ' + esc(P.q) + '</b>' + (P.closed ? ' <span class="badge">closed</span>' : '') + '</div><ul class="list-plain fxpoll">';
@@ -185,14 +203,14 @@
   }
   function board(me) {
     var s = FX.st(), posts = s.board.slice(-25).reverse();
-    return '<form class="fxpost" id="fxpost"><label class="sr-only" for="fxpost-t">Message</label><input id="fxpost-t" maxlength="400" placeholder="' + (me ? 'Say something to the league…' : 'Pick your team to post') + '"' + (me ? '' : ' disabled') + '><button class="btn primary sm" type="submit"' + (me ? '' : ' disabled') + '>Post</button><button class="btn sm" type="button" id="fxpoll-new"' + (me ? '' : ' disabled') + ' title="Ask the league a question with choices">📊 Poll</button></form>' +
+    return '<form class="fxpost" id="fxpost"><label class="sr-only" for="fxpost-t">Message</label><input id="fxpost-t" maxlength="400" placeholder="' + (me ? 'Say something to the league…' : 'Pick your team to post') + '"' + (me ? '' : ' disabled') + '><button class="btn primary sm" type="submit"' + (me ? '' : ' disabled') + '>Post</button><button class="btn sm" type="button" id="fxpoll-new"' + (me ? '' : ' disabled') + ' title="Ask the league a question with choices">📊 Poll</button>' + (me && FX.isCommish() ? '<button class="btn sm" type="button" id="fxann-new" title="Commissioner: an announcement pinned at the top of League home that notifies every team">📌 Announce</button>' : '') + '</form>' +
       '<ul class="list-plain fxposts">' + posts.map(function (p) {
         var k = pkey(p), re = p.re || [];
         var rx = '<div class="fxrx">' + RX.map(function (e) {
           var who = (p.rx || {})[e] || [], on = me && who.indexOf(me) >= 0;
           return '<button type="button" class="fxrx-b' + (on ? ' on' : '') + '" data-rx="' + esc(k) + '" data-e="' + e + '" aria-pressed="' + !!on + '" aria-label="' + e + ' reaction' + (who.length ? ', ' + who.length : '') + '"' + (who.length ? ' title="' + esc(who.map(function (t) { return U.teamAbbr(t); }).join(', ')) + '"' : '') + (me ? '' : ' disabled') + '>' + e + (who.length ? ' <span class="num">' + who.length + '</span>' : '') + '</button>';
         }).join('') + (me ? '<button type="button" class="fxrx-b" data-reply="' + esc(k) + '">↩ Reply' + (re.length ? ' · ' + re.length : '') + '</button>' : '') + (FX.isCommish() && FX.shared() ? '<button type="button" class="fxrx-b" data-pdel="' + esc(k) + '" title="Commissioner: remove this post for everyone">🗑️ Remove</button>' : '') + '</div>';
-        return '<li>' + author(p) + '<div><div class="small"><b>' + authorName(p) + '</b> <span class="faint">' + esc(FX.ago(p.d)) + '</span></div>' + (p.poll ? pollHtml(p, k, me) : '<div>' + esc(p.t) + '</div>') + rx +
+        return '<li>' + author(p) + '<div><div class="small"><b>' + authorName(p) + '</b> <span class="faint">' + esc(FX.ago(p.d)) + '</span>' + (p.cm && p.ann ? ' <span class="badge info">📌 pinned</span>' : '') + '</div>' + (p.poll ? pollHtml(p, k, me) : '<div' + (p.cm ? ' class="fxann-t"' : '') + '>' + esc(p.t) + '</div>') + rx +
           (re.length ? '<ul class="list-plain fxreplies">' + re.map(function (r) { return '<li>' + U.teamBadge(r.who, 'sm') + '<div><div class="small"><b>' + esc(U.teamName(r.who)) + '</b> <span class="faint">' + esc(FX.ago(r.d)) + '</span></div><div>' + esc(r.t) + '</div></div></li>'; }).join('') + '</ul>' : '') +
           '<form class="fxpost fxreply" data-rform="' + esc(k) + '" hidden><label class="sr-only" for="rp-' + esc(k.replace(/[^A-Za-z0-9]/g, '')) + '">Reply</label><input id="rp-' + esc(k.replace(/[^A-Za-z0-9]/g, '')) + '" maxlength="300" placeholder="Reply…"><button class="btn sm primary" type="submit">Reply</button></form></div></li>';
       }).join('') + '</ul>';
@@ -203,6 +221,18 @@
     f.addEventListener('submit', function (e) {
       e.preventDefault(); var inp = U.qs('#fxpost-t', f), t = (inp.value || '').trim(); if (!t || !me) return;
       FX.post(me, t); FX.save(); DP.render();
+    });
+    var an = U.qs('#fxann-new', f); if (an) an.addEventListener('click', function () {
+      var body = ui.modal('<h2 style="margin-top:0">📌 Announcement</h2><label class="small" for="an-t">To every team, from the commissioner</label><textarea id="an-t" maxlength="1000" rows="5" style="width:100%" placeholder="e.g. The auction is Saturday, July 18 at 8 pm Eastern. Lock your contract decisions by Friday."></textarea>' +
+        '<p class="small muted">It is pinned at the top of League home until you unpin it, posted on the message board, and every team gets a notification' + FX.sb(' (in a shared league, also on phones with alerts on).', ' (and a phone alert, if they turned alerts on).') + '</p><p><button class="btn primary" type="button" id="an-go">Post the announcement</button> <button class="btn" type="button" id="an-no">Cancel</button></p>');
+      var ta = U.qs('#an-t', body); ta.focus();
+      U.qs('#an-no', body).addEventListener('click', function () { ui.closeModal(); });
+      U.qs('#an-go', body).addEventListener('click', function () {
+        var t = ta.value.trim().slice(0, 1000);
+        if (t.length < 3) { FX.toast('Write the announcement first'); ta.focus(); return; }
+        FX.post(me, t); var P = FX.st().board[FX.st().board.length - 1]; P.cm = 1; P.ann = 1; P.by = me;
+        FX.save(); ui.closeModal(); FX.toast('Announcement posted and pinned'); DP.render();
+      });
     });
     var pn = U.qs('#fxpoll-new', f); if (pn) pn.addEventListener('click', function () {
       var body = ui.modal('<h2 style="margin-top:0">📊 New poll</h2><label class="small" for="pl-q">Question</label><input id="pl-q" maxlength="200" style="width:100%" placeholder="e.g. Move the trade deadline to Feb 5?">' +

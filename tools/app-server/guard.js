@@ -9,7 +9,8 @@
  *               goes through on his yes (no review window) and could go through (FX.tradeBlock)
  *   claims      add and take back his own waiver claims (not on a player he dropped himself while he's on waivers)
  *   trades      offer trades from his team; answer, accept, withdraw from, and vote on trades as the rules allow him
- *   board       post as himself, reply, react, vote in polls as himself; close his own polls
+ *   board       post as himself, reply, react, vote in polls as himself; close his own polls (league votes and pinned
+ *               announcements are the commissioner's)
  *   auction     nominate on his turn, bid as himself (a rival's standing max bid may answer in the same change), set his
  *               own max bids and targets; never close a lot, sell a player or change a budget (the server's clock does)
  *   draft       pick on his own turn from the pool, keep his own queue and auto-draft setting
@@ -261,6 +262,7 @@ function make(app) {
         if (!ok) return 'messages from the league come from the league itself, not from a manager';
       }
       if (a.cm) return 'only the commissioner can post a league vote';
+      if (a.ann) return 'only the commissioner can post an announcement';
       if (long(a.t, a.who === '' ? 2000 : 400)) return 'a post is at most 400 characters';
       if (a.poll) {
         if (Object.keys(a.poll.votes || {}).length || a.poll.closed) return 'a new poll starts with no votes';

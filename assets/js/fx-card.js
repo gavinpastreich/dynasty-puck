@@ -287,6 +287,8 @@
       if (b.poll && !b.poll.closed && !Object.prototype.hasOwnProperty.call(b.poll.votes || {}, me)) out.push({ k: 'poll:' + (b.id || b.d), ic: '📊', t: 'Poll: ' + esc(b.poll.q) + ' (your vote)', href: '#/app', now: 1, d: b.d });
       if (b.who === me && b.re) b.re.forEach(function (r) { if (r.who !== me) out.push({ k: 're:' + r.d + r.who, ic: '💬', t: esc(U.teamName(r.who)) + ' replied: ' + esc(r.t.slice(0, 90)), href: '#/app', d: r.d }); });
     });
+    // the commissioner's pinned announcements from the last 30 days (not for the team that posted it)
+    s.board.slice(-60).forEach(function (b) { if (b.cm && b.ann && !b.poll && b.who !== me && Date.now() - Date.parse(b.d) < 30 * 864e5) out.push({ k: 'ann:' + (b.id || b.d), ic: '📌', t: '<b>Commissioner:</b> ' + esc(String(b.t).slice(0, 140)) + (String(b.t).length > 140 ? '…' : ''), href: '#/app', now: 1, d: b.d }); });
     // the commissioner's reminders to this team (Commissioner → This week → Notify)
     s.log.filter(function (e) { return e.kind === 'nudge' && e.team === me; }).slice(0, 3).forEach(function (e) { out.push({ k: 'ng:' + e.d, ic: '📣', t: esc(e.t), href: '#/app-team', d: e.d, now: Date.now() - Date.parse(e.d) < 2 * 864e5 ? 1 : 0 }); });
     s.log.filter(function (e) { return e.kind === 'claimlost' && e.team === me; }).slice(0, 3).forEach(function (e) { out.push({ k: 'cl:' + e.d + e.t.length, ic: '⏳', t: esc(e.t), href: '#/app-players', d: e.d }); });

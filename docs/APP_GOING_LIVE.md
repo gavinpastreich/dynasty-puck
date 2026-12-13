@@ -89,6 +89,9 @@ league between 14 managers today, what is still prototype, and what moving the l
   buzzes the other team's phone (at most once a minute per conversation, the text as typed). Sent as plain text (shown
   as typed, never as markup); 1 to 1,000 characters, 20 a minute per team, the last 500 per conversation kept. Tested by
   `tools/test/check_dm.js` (39 checks, no browser) and a part of `check_shared.js` (two managers in two browsers).
+* **Commissioner announcements.** The commissioner's 📌 Announce (League home's message board) posts to every team:
+  pinned at the top of League home until unpinned, marked on the board, and a notification for every other team (a
+  phone alert with alerts on, once). A manager can't post, pin, unpin or edit one (the server's rule check refuses it).
 * **The record.** Every accepted change is appended to `changes.jsonl` with the team, time and a label, shown as
   League activity on `#/app-net`; the server snapshots `league.json` and keeps 30 backups.
 
