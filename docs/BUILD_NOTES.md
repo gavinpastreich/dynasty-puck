@@ -669,6 +669,10 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   again one at a time after a pause recovered none (tested in the real job, Dec 11 08:37), so it depends on which
   runner GitHub hands out, and the scraper was left as it was. The Prospect Radar lists them as unreachable those
   nights; the other 36 sources carry the headlines.
+  Update 2026-12-13: it isn't the runner. Those 14 sites moved to another network around Dec 7 (their robots.txt now
+  reads "ForFansNetwork"); the old /rss/index.xml addresses forward to /feed/, which answers 403 from outside GitHub
+  too, and the runs that "reached" them got 0 entries. Since the new owner refuses automated reads, they're off the
+  list (`_dropped` in feeds.json names them); the newest headline any of them gave was dated Dec 3. 36/36 sources reachable again.
 - tools/test/check_live.py (21 checks, fake clock, no network) covers the loop: one refresh 20 min after the final,
   none from a late-starting run or a night without games, none before the last of two games ends, a failed pass,
   the 4 AM rollover, out of time while waiting (refresh, then successor), out of time mid-game (successor only), the
