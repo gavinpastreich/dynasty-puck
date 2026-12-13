@@ -12,6 +12,30 @@
     return '<span class="small fxvote" title="' + (v.real ? 'Votes cast by the managers of the other teams (' + (v.ok || []).length + ' let it through so far); a majority of them vetoes' : 'AI managers veto when the HQ model has one side ahead by more than about 30% of the value changing hands (model gap here: ' + Math.round(v.lop * 100) + '%)') + '">🗳️ ' + v.veto.length + ' of ' + v.voters.length + ' to veto' + (v.veto.length ? ' <span class="faint">(' + v.veto.map(function (x) { return esc(U.teamAbbr(x)); }).join(', ') + ')</span>' : '') + '</span>' +
       '<button class="btn sm ' + (v.pass ? 'primary' : '') + '" type="button" data-' + (v.pass ? 'ok' : 'veto') + '="' + t.id + '"' + (v.pass ? '' : ' data-vote="' + v.veto.length + ' of ' + v.voters.length + '"') + '>Close the vote: ' + (v.pass ? 'it passes' : 'vetoed') + '</button>';
   }
+  // the commissioner's week on one card: the lock, what waits on them, and the teams to chase (with a reminder that
+  // lands in that team's notifications)
+  function weekly(review) {
+    var E = DP.E, s = FX.st(), set = s.set, wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, li = [];
+    li.push('🔒 ' + (wk.lockAt ? 'Week ' + (wk.lock + 1) + ' lineups lock <b>' + esc(FX.etTime(wk.lockAt)) + '</b> (in ' + FX.until(wk.lockAt) + ')' + (FX.weekNote(wk.lock) ? '; ' + esc(FX.weekNote(wk.lock)) : '') : 'No lineup lock left this season'));
+    li.push('⚖️ ' + (review.length ? '<b>' + review.length + ' trade' + (review.length > 1 ? 's' : '') + ' waiting for review</b> (below)' : 'No trades waiting for review') + (set.tradeReview === 'vote' ? ' · reviews are a league vote' : set.tradeReview === 'none' ? ' · trade review is off' : ''));
+    var wvN = Object.keys(s.wv || {}).length;
+    li.push('⏳ ' + s.claims.length + ' waiver claim' + (s.claims.length === 1 ? '' : 's') + ' pending, ' + wvN + ' player' + (wvN === 1 ? '' : 's') + ' dropped here on waivers' + (set.autoRun === false ? (s.claims.length || wvN ? ' · <b>the league clock is off: run waivers</b> (Waivers, below)' : ' · the league clock is off') : ' · claims settle on their own'));
+    var polls = s.board.filter(function (b) { return b.poll && !b.poll.closed; }).length;
+    if (polls) li.push('📊 ' + polls + ' poll' + (polls > 1 ? 's' : '') + ' open on the message board');
+    var grads = []; E.teams.forEach(function (t) { FX.roster(t).forEach(function (p) { if (FX.graduated(p) && FX.slot(p) !== 'MIN') grads.push(p); }); });
+    if (grads.length) li.push('🌱 ' + grads.length + ' MNR player' + (grads.length > 1 ? 's' : '') + ' past the graduation line ' + (grads.length > 1 ? 'are' : 'is') + ' on an active roster (they stay at $0 this season and can\'t be sent back down): ' + grads.slice(0, 4).map(function (p) { return esc(p.n) + ' (' + esc(U.teamAbbr(FX.owner(p))) + ')'; }).join(', ') + (grads.length > 4 ? ' +' + (grads.length - 4) : ''));
+    if (FX.stale()) li.push('🔄 The real league has newer data (' + esc(U.builtText()) + '): re-sync rosters (top of the page)');
+    var nud = s.nudged || {}, chase = E.teams.map(function (t) { return { t: t, iss: FX.issues(t).filter(function (x) { return x.lvl !== 'info'; }) }; }).filter(function (x) { return x.iss.length; });
+    var rowsA = chase.map(function (x) {
+      var sent = nud[x.t] === wi;
+      return '<li><span class="fxch-t">' + FX.chip(x.t) + ' <span class="small">' + x.iss.slice(0, 2).map(function (i) { return i.t.replace(/: players listed that way.*$/, ''); }).join(' · ') + (x.iss.length > 2 ? ' · +' + (x.iss.length - 2) + ' more' : '') + '</span></span><span class="grow"></span>' +
+        (sent ? '<span class="small good">✓ Notified</span>' : '<button class="btn sm" type="button" data-nudge="' + esc(x.t) + '" aria-label="Notify ' + esc(U.teamName(x.t)) + '">📣 Notify</button>') + '</li>';
+    });
+    // the first five teams show; the rest open under them (a long list pushed the trade review off a phone screen)
+    var rows = rowsA.slice(0, 5).join('') + (rowsA.length > 5 ? '</ul><details class="fxchase-more"><summary class="small">' + (rowsA.length - 5) + ' more team' + (rowsA.length > 6 ? 's' : '') + '</summary><ul class="list-plain fxchase">' + rowsA.slice(5).join('') : '');
+    return '<div class="card fxweekly"><h2>📋 This week</h2><ul class="list-plain fxwk-list">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+      '<h3 class="small" style="margin:10px 0 4px">Lineups to chase before the lock</h3>' + (rows ? '<ul class="list-plain fxchase">' + rows + '</ul>' + (rowsA.length > 5 ? '</details>' : '') + '<p class="small faint">📣 Notify puts a reminder with the problem in that team\'s 🔔 notifications' + (FX.shared() ? '.' : '; in this sandbox an AI-run team then fixes what it can from its bench.') + '</p>' : '<p class="small muted">Every lineup is legal, with no injured starters.</p>') + '</div>';
+  }
   DP.pages['app-commish'] = {
     title: 'Commissioner · app prototype',
     render: function (el) {
@@ -19,6 +43,7 @@
       var h = FX.head('🧑‍⚖️ Commissioner', 'League settings, trade review, waivers and a health check of every roster. In a real version only the commissioner sees this page and every change is logged for the league.');
       h += '<p class="small"><a href="#/app-lab">🧪 Rules lab</a>: this season\'s real results under other categories, formats or playoff sizes, before a rule change goes to a vote. · <a href="#/app-sched">📅 Schedule maker</a>: draw next season\'s head-to-head schedule and check it. · <a href="#/app-cmtools">🛠️ Commissioner tools</a>: put a player on any team, change a contract, add or waive a penalty, move a pick, or reverse a manager\'s add, drop, claim or trade (logged, with undo).</p>';
       var review = s.trades.filter(function (t) { return t.status === 'review'; });
+      h += weekly(review);
       h += '<div class="grid g2"><div class="card"><h2>Trades waiting for review</h2>' + (review.length ? '<ul class="list-plain fxrv">' + review.map(function (t) {
         var lb = function (ks) { return ks.map(function (k) { return esc(FX.assetLabel(k)); }).join(', '); };
         var who = t.legs ? FX.parties(t).map(function (x) { return U.teamBadge(x, 'sm') + ' <b>' + esc(U.teamAbbr(x)) + '</b> gets ' + FX.legs(t).filter(function (l) { return l.t === x; }).map(function (l) { return esc(FX.assetLabel(l.k)) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span>'; }).join(', '); }).join('<br>')
@@ -26,7 +51,7 @@
         var end = t.reviewUntil && set.autoRun !== false ? '<div class="small faint">' + (set.tradeReview === 'vote' ? 'The vote closes' : 'Goes through on its own') + ' in ' + FX.until(new Date(t.reviewUntil)) + (set.tradeReview === 'vote' ? '' : ' unless you veto it') + '.</div>' : '';
         return '<li><span class="small">' + who + FX.tradeLine(t) + end + '</span><span class="grow"></span><span class="fxrv-act">' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</span></li>';
       }).join('') + '</ul>' : '<p class="small muted">Nothing to review.</p>') + '</div>';
-      h += '<div class="card"><h2>Waivers</h2><p class="small">' + s.claims.length + ' claim' + (s.claims.length === 1 ? '' : 's') + ' pending. Priority: ' + FX.priority().map(function (t) { return esc(U.teamAbbr(t)); }).join(' › ') + ' (' + (set.waivers === 'rolling' ? 'rolling: a winning claim sends the team to the back' : 'reverse standings, reset weekly') + ').</p><button class="btn" type="button" id="cm-wv">Process waivers now</button></div></div>';
+      h += '<div class="card"><h2>Waivers</h2><p class="small">' + s.claims.length + ' claim' + (s.claims.length === 1 ? '' : 's') + ' pending. Priority: ' + FX.priority().map(function (t) { return esc(U.teamAbbr(t)); }).join(' › ') + ' (' + (set.waivers === 'rolling' ? 'rolling: a winning claim sends the team to the back' : 'reverse standings, reset weekly') + ').</p><button class="btn" type="button" id="cm-wv">' + (set.autoRun === false ? 'Run waivers now' : 'End every waiver period now') + '</button><p class="small faint">' + (set.autoRun === false ? 'The league clock is off: claims wait for this run, which also makes every unclaimed player on waivers a free agent.' : 'The league clock settles each player\'s claims when his own waiver period ends. This button ends every waiver period at once: claims are settled now and everyone else on waivers becomes a free agent.') + '</p></div></div>';
       // settings
       var f = function (id, label, input, note) { return '<div class="fxset"><label for="' + id + '">' + label + '</label>' + input + (note ? '<div class="small faint">' + note + '</div>' : '') + '</div>'; };
       var num = function (id, v, step, min, max) { return '<input id="' + id + '" type="number" value="' + v + '" step="' + (step || 1) + '" min="' + (min || 0) + '"' + (max ? ' max="' + max + '"' : '') + '>'; };
@@ -71,6 +96,13 @@
       var on = function (id, fn) { var b = U.qs(id, el); if (b) b.addEventListener('click', fn); };
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.nudge) {
+          var nt = b.dataset.nudge, wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, iss = FX.issues(nt).filter(function (x) { return x.lvl !== 'info'; });
+          FX.log('nudge', nt, 'Commissioner: please fix your lineup' + (wk.lockAt ? ' before the week ' + (wk.lock + 1) + ' lock (' + FX.etTime(wk.lockAt) + ')' : '') + ': ' + iss.map(function (x) { return x.t.replace(/<[^>]+>/g, '').replace(/: players listed that way.*$/, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); }).join('; '), { priv: 1 });
+          s.nudged = s.nudged || {}; s.nudged[nt] = wi;
+          var fixed = FX.ai(nt) && wk.lock !== null ? FX.aiLineups(wk.lock, nt) : 0;
+          FX.save(); FX.toast('Reminder sent to ' + U.teamName(nt) + (FX.ai(nt) ? (fixed ? '. Its AI manager benched ' + fixed + ' injured starter' + (fixed > 1 ? 's' : '') + ' for a healthy player' : '. Its AI manager left the lineup as it is (no healthy bench player projects more)') : '')); FX.rerender(); return;
+        }
         var t = b.dataset.ok ? b.dataset.ok : b.dataset.veto; if (!t) return;
         var tr = s.trades.filter(function (x) { return x.id === t; })[0]; if (!tr) return;
         var nm = FX.parties(tr).map(U.teamAbbr).join('–');
@@ -204,7 +236,7 @@
           'Lineups lock once a week, at the first puck drop of the fantasy week (Monday). Whoever is in a starting slot then counts for the whole week; nobody can be swapped in or out until next week.',
           'Active roster and bench: at most ' + set.rosterMax + ' players.' + app + ' Injured reserve and Minors slots are on top of that.',
           'MNR (minor-league contract) players can be started like anyone else.',
-          'Free agents sign for ' + U.m(set.faSalary, 1) + ' (the league minimum).' + app + ' Waivers run by ' + (set.waivers === 'reverse' ? 'reverse standings' : 'rolling priority') + ' and last ' + set.waiverHours + ' hours. ' + (set.autoRun === false ? 'Claims are settled when the commissioner runs waivers.' : 'Claims on a player settle on their own when his waiver period ends, in waiver order.') + app,
+          'Free agents sign for ' + U.m(set.faSalary, 1) + ' (the league minimum).' + app + ' Waivers last ' + set.waiverHours + ' hours and claims go ' + FX.wvOrder() + '. ' + (set.autoRun === false ? 'Claims are settled when the commissioner runs waivers.' : 'Claims on a player settle on their own when his waiver period ends, in waiver order.') + app,
           'A dropped player goes on waivers for ' + set.waiverHours + ' hours' + (set.autoRun === false ? ' (or until the next waiver run)' : '') + ': other teams can claim him, nobody can sign him outright, and the team that dropped him can\'t take him back.' + app,
           'Minors slots are for players under the MNR games line (' + R.gradSkater + ' career NHL games for skaters, ' + R.gradGoalie + ' for goalies), so a veteran can\'t be parked there to get his salary off this season\'s cap. The commissioner can make an exception.' + app,
           'Adding a player while dropping one: the dropped player\'s salary comes off and his dead cap goes on, and the new contract has to fit in what is left.'

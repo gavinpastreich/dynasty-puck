@@ -82,6 +82,15 @@
     return E.YEARS.slice(0, 5).map(function (yr, i) {
       var v = k.cy[i], st = !mine && p.yStatus ? p.yStatus[i] : null, txt;
       if (typeof v === 'number') txt = k.ct === 'MNR' && !v ? '$0 (MNR)' : U.m(v, 2);
+      // the contract sheet's own word for a year (RFA / UFA), as the team's Contracts tab shows it, then what the model
+      // expects there: re-signed at a price, let go (re-signing costs more than he's worth), or a UFA by age
+      else if (typeof v === 'string' && v) {
+        var dec = mine ? null : (p.yDec || []).filter(function (d) { return d.y === i; })[0], note = '';
+        if (v === 'RFA' && dec && dec.why === 'age') note = ' · UFA by age (27+ on June 30)';
+        else if (v === 'RFA' && st === 'UFA') note = ' · model: let him go';
+        else if (v === 'RFA' && st && /^(RFA|ELC ext)/.test(st) && p.yCost && typeof p.yCost[i] === 'number') note = ' · model: re-sign ' + U.m(p.yCost[i], 1) + (st === 'ELC ext' ? ' (ELC ext)' : '');
+        txt = '<span class="faint">' + esc(v) + note + '</span>';
+      }
       else if (st) txt = '<span class="faint">' + esc(st) + (p.yCost && typeof p.yCost[i] === 'number' && st !== 'UFA' ? ' · model ' + U.m(p.yCost[i], 1) : '') + '</span>';
       else txt = '<span class="faint">–</span>';
       return '<tr><td>' + esc(yr) + '</td><td class="num">' + txt + '</td></tr>';
@@ -107,12 +116,18 @@
       h += '<p class="small">🌱 MNR: ' + (p.cgp || 0) + ' of ' + thr + ' career NHL games' + (FX.graduated(p) ? ' · <b>graduated</b> (signs his ELC or is released in the offseason)' : gy !== null && gy !== undefined ? ' · projected to graduate in ' + esc(E.YEARS[gy]) : '') + '.</p>';
     }
     h += '<div class="grid g2" style="margin-top:10px"><div><h3 class="small">Contract</h3><div class="tbl-wrap"><table class="t compact"><tbody><tr><td>Type</td><td class="num">' + ui.pill(k.ct) + '</td></tr>' + contractRows(p) + '</tbody></table></div>' +
-      (o && FX.deadOf(p).some(function (v) { return v > 0; }) ? '<p class="small faint">Dropping him leaves ' + U.m(FX.deadOf(p)[0], 2) + ' of dead cap this season.</p>' : '') + '</div>';
+      (o && FX.deadOf(p).some(function (v) { return v > 0; }) ? '<p class="small faint">Dropping him leaves dead cap: ' + FX.deadOf(p).map(function (v, i) { return v > 0 ? U.m(v, 2) + ' in ' + E.YEARS[i] : ''; }).filter(Boolean).join(', ') + '.</p>' : '') + '</div>';
     // what you can do
     var acts = [];
     if (me && o === me) {
       var legal = ['F', 'D', 'G', 'BN', 'IR', 'MIN'].filter(function (x) { return x !== sl && !FX.canSlot(p, x); });
       acts.push('<label class="small">Move to <select id="fxc-mv" aria-label="Move to slot"><option value="">…</option>' + legal.map(function (x) { return '<option value="' + x + '">' + FX.SLOT_NAME[x] + '</option>'; }).join('') + '</select></label>');
+      // in IR or the minors with a full roster: say so and offer the swaps that work (the Move list would only fail)
+      var rm = FX.roomFor(p);
+      if (rm) acts.push('<div class="callout small" style="flex-basis:100%">Your roster is full (' + rm.n + ' of ' + rm.max + '), so bringing him up needs a spot. ' +
+        (rm.swaps.length ? 'Swap him with a player who can take his ' + FX.SLOT_NAME[rm.from].toLowerCase() + ' spot:<div class="controls" style="margin-top:6px">' + rm.swaps.slice(0, 4).map(function (q) { return '<button class="btn sm" type="button" data-cswap="' + esc(q.id) + '">⇄ ' + esc(q.n) + ' (' + FX.SLOT_SHORT[FX.slot(q)] + ')</button>'; }).join('') + '</div>' :
+          'Nobody on your active roster can take his ' + FX.SLOT_NAME[rm.from].toLowerCase() + ' spot' + (rm.from === 'MIN' ? ' (minors slots are for players under the career-games line)' : ' (IR is for injured players)') + '. ') +
+        (rm.toIR.length ? ' Or move an injured player to IR: ' + rm.toIR.slice(0, 3).map(function (q) { return esc(q.n); }).join(', ') + '.' : '') + ' Or drop someone first on <a href="#/app-team">My team</a>.</div>');
       acts.push('<button class="btn sm" type="button" id="fxc-blk">' + (s.block[p.id] ? '✓ On the trading block' : '📣 Put on the trading block') + '</button>');
       acts.push('<button class="btn sm ghost" type="button" id="fxc-drop">Drop</button>');
     } else if (me && !o) {
@@ -138,6 +153,10 @@
     });
     var bk = U.qs('#fxc-blk'); if (bk) bk.addEventListener('click', function () { if (s.block[p.id]) delete s.block[p.id]; else s.block[p.id] = { d: new Date().toISOString() }; FX.save(); ui.closeModal(); U.toast(s.block[p.id] ? p.n + ' is on the trading block (see Trades → Trading block for offers)' : p.n + ' is off the block'); DP.render(); });
     var dr = U.qs('#fxc-drop'); if (dr) dr.addEventListener('click', function () { ui.closeModal(); FX.dropDialog(p); });
+    U.qsa('[data-cswap]').forEach(function (b) { b.addEventListener('click', function () {
+      var q = DP.E.byId[b.dataset.cswap], to = FX.slot(q), err = FX.move(p, to, q); ui.closeModal();
+      U.toast(err ? err.replace(/<[^>]+>/g, '') : p.n + ' → ' + FX.SLOT_NAME[to] + ', ' + q.n + ' → ' + FX.SLOT_NAME[FX.slot(q)]); DP.render();
+    }); });
     var ad = U.qs('#fxc-add'); if (ad) ad.addEventListener('click', function () { ui.closeModal(); FX.addDialog(me, p, FX.onWaivers(p)); });
     var wt = U.qs('#fxc-watch'); if (wt) wt.addEventListener('click', function () { if (s.watch[p.id]) delete s.watch[p.id]; else s.watch[p.id] = 1; FX.save(); wt.textContent = s.watch[p.id] ? '★ Watching' : '☆ Watch'; wt.setAttribute('aria-pressed', !!s.watch[p.id]); });
   };
@@ -188,6 +207,8 @@
       if (b.poll && !b.poll.closed && !Object.prototype.hasOwnProperty.call(b.poll.votes || {}, me)) out.push({ k: 'poll:' + (b.id || b.d), ic: '📊', t: 'Poll: ' + esc(b.poll.q) + ' (your vote)', href: '#/app', now: 1, d: b.d });
       if (b.who === me && b.re) b.re.forEach(function (r) { if (r.who !== me) out.push({ k: 're:' + r.d + r.who, ic: '💬', t: esc(U.teamName(r.who)) + ' replied: ' + esc(r.t.slice(0, 90)), href: '#/app', d: r.d }); });
     });
+    // the commissioner's reminders to this team (Commissioner → This week → Notify)
+    s.log.filter(function (e) { return e.kind === 'nudge' && e.team === me; }).slice(0, 3).forEach(function (e) { out.push({ k: 'ng:' + e.d, ic: '📣', t: esc(e.t), href: '#/app-team', d: e.d, now: Date.now() - Date.parse(e.d) < 2 * 864e5 ? 1 : 0 }); });
     s.log.filter(function (e) { return e.kind === 'claimlost' && e.team === me; }).slice(0, 3).forEach(function (e) { out.push({ k: 'cl:' + e.d + e.t.length, ic: '⏳', t: esc(e.t), href: '#/app-players', d: e.d }); });
     // the commissioner's changes to my team, and league-wide ones (settings: no team)
     s.log.filter(function (e) { return e.kind === 'commish' && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me || e.team === ''); }).slice(0, 5).forEach(function (e) { out.push({ k: 'cm:' + e.d, ic: '🛠️', t: esc(e.t), href: '#/app-moves?k=commish', d: e.d }); });
@@ -279,7 +300,7 @@
     render: function (el, hsh) {
       var E = DP.E, s = FX.st(), q = hsh.q, kind = q.k || '', team = q.t || '';
       var rows = [];
-      s.log.filter(function (e) { return !e.priv; }).forEach(function (e) { rows.push({ d: e.d, k: e.kind === 'claim' ? 'add' : e.kind, t: e.team, sb: 1, html: esc(e.t) + (e.rev && e.rev.done ? ' <span class="badge">reversed by the commissioner</span>' : '') }); });
+      FX.logPublic().forEach(function (e) { rows.push({ d: e.d, k: e.kind === 'claim' ? 'add' : e.kind, k2: (e.kind === 'add' || e.kind === 'claim') && / and dropped /.test(e.t) ? 'drop' : '', t: e.team, sb: 1, html: esc(e.t) + (e.rev && e.rev.done ? ' <span class="badge">reversed by the commissioner</span>' : '') }); });
       (DP.league.moves || []).forEach(function (m) {
         if (m.type !== 'add' && m.type !== 'drop' && m.type !== 'claim') return;
         var p = E.byId[m.id], tm = m.to || m.from;
@@ -289,7 +310,7 @@
         var side = {}; tr.moves.forEach(function (m) { (side[m.to] = side[m.to] || []).push(m.kind === 'player' && E.byId[m.id] ? ui.plink(E.byId[m.id]) : esc(m.label)); });
         rows.push({ d: tr.date + 'T12:00:00Z', k: 'trade', t: tr.teams, html: 'Trade: ' + tr.teams.map(function (t) { return '<b>' + esc(U.teamAbbr(t)) + '</b> gets ' + (side[t] || []).join(', '); }).join(' · ') });
       });
-      rows = rows.filter(function (r) { return (!kind || r.k === kind) && (!team || (Array.isArray(r.t) ? r.t.indexOf(team) >= 0 : r.t === team)); }).sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+      rows = rows.filter(function (r) { return (!kind || r.k === kind || r.k2 === kind) && (!team || (Array.isArray(r.t) ? r.t.indexOf(team) >= 0 : r.t === team)); }).sort(function (a, b) { return a.d < b.d ? 1 : -1; });
       var h = FX.head('🧾 League activity', 'Every add, drop, claim and trade: the real league\'s this season (Fantrax) and what happened in this sandbox (marked). In a real version this is the league\'s single record of every transaction.');
       h += '<div class="controls"><label>Type <select id="fxa-k"><option value="">All</option>' + [['add', 'Adds & claims'], ['drop', 'Drops'], ['trade', 'Trades'], ['commish', 'Commissioner']].map(function (x) { return '<option value="' + x[0] + '"' + (kind === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<label>Team <select id="fxa-t"><option value="">All teams</option>' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (team === t ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><span class="small muted">' + rows.length + ' moves</span></div>';

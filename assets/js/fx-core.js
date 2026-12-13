@@ -61,7 +61,20 @@
     S = s; FX._idx = null;
     return S;
   };
-  FX.save = function () { S.n = (S.n || 0) + 1; FX._idx = null; try { U.store.set(key(), S); } catch (e) { U.toast('Could not save on this device (storage full?)'); } if (FX.onSave) FX.onSave(); };
+  // a save the browser refuses (storage full, a private window, blocked site data) used to fail without a word: now it
+  // says so (once a minute at most) and FX.saveFailed stays true until a save works again
+  FX.save = function () {
+    S.n = (S.n || 0) + 1; FX._idx = null;
+    var ok = U.store.set(key(), S);
+    if (ok === false) {
+      FX.saveFailed = true;
+      if (!FX._saveWarn || Date.now() - FX._saveWarn > 60000) {
+        FX._saveWarn = Date.now();
+        FX.toast('⚠️ Not saved: this browser refused to store the app (storage full, a private window, or site data blocked). Changes will be lost when you reload. Download a copy from Commissioner → Sandbox → Export.', 'Open', function () { DP.go('app-commish'); }, 12000);
+      }
+    } else FX.saveFailed = false;
+    if (FX.onSave) FX.onSave();
+  };
   // a save by a clock rather than a person (an auction lot closing, an auto-pick): in a shared league several apps may
   // try it at once and the ones that lose say nothing
   // undo for a manager's own move (an add, a drop): call before the move, then .arm() right after it; the undo puts the
@@ -85,7 +98,7 @@
   FX.saveQuiet = function () { FX._quiet = true; try { FX.save(); } finally { FX._quiet = false; } };
   FX.reset = function () {
     if (FX.shared()) { U.toast('This is the shared league: the commissioner starts it over from the League server page'); return; }
-    U.store.del(KEY); S = null; FX._idx = null; FX.st(); FX.save();
+    U.store.del(KEY); S = null; FX._idx = null; FX._aiWv = 0; FX.st(); FX.save();
   };
   FX.freshDoc = function () { var s = seed(); s.set = Object.assign(FX.defaults(), s.set || {}); return s; };   // the real league, untouched
   FX.stale = function () { return FX.st().built !== DP.meta.built; };
@@ -94,11 +107,12 @@
     var old = FX.st(), s = seed();
     ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'msgN'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
     s.board.push({ d: now(), who: '', sys: 1, t: 'Rosters re-synced with the real league (data of ' + U.builtText() + '). Sandbox moves, trades and claims were cleared.' });
-    S = s; FX.save();
+    S = s; FX._aiWv = 0; FX.save();
   };
 
   // ------------------------------------------------------------------ who owns whom, and on what contract
-  FX.owner = function (p) { var s = FX.st(); return Object.prototype.hasOwnProperty.call(s.own, p.id) ? s.own[p.id] : p.gm || null; };
+  FX.ownerIn = function (s, p) { return Object.prototype.hasOwnProperty.call(s.own, p.id) ? s.own[p.id] : p.gm || null; };
+  FX.owner = function (p) { return FX.ownerIn(FX.st(), p); };
   FX.slot = function (p) { return FX.st().slot[p.id] || null; };
   // contract in the sandbox: {ct, cy: [salary by season, $M], term}
   FX.k = function (p) {
@@ -212,8 +226,24 @@
     });
     return out;
   };
-  // move a player to a slot (swap with the player in it when the slot is full and `swap` is given)
-  FX.move = function (p, sl, swapWith) {
+  // move a player to a slot (swap with the player in it when the slot is full and `swap` is given); FX.tryMove says
+  // whether the same move would work ('' or why not) without making it
+  FX.move = function (p, sl, swapWith) { return moveCore(p, sl, swapWith, false); };
+  FX.tryMove = function (p, sl, swapWith) { return moveCore(p, sl, swapWith, true); };
+  // bringing a player up from IR or the minors when the active roster is full: who could swap places with him (they
+  // go down to his IR or minors slot and he takes theirs), lowest projected value first, and who on the active roster
+  // could go to IR (injured) to make room. Null when he isn't in IR/minors or the roster has room.
+  FX.roomFor = function (p) {
+    var t = FX.owner(p), from = FX.slot(p), s = FX.st();
+    if (!t || (from !== 'IR' && from !== 'MIN') || FX.nonMinors(t) < s.set.rosterMax) return null;
+    var E = DP.E, wk = FX.week(), wi = wk.lock !== null ? wk.lock : Math.max(0, wk.cur);
+    var val = function (q) { return E.weeklyValue ? E.weeklyValue(q, wi) : (q.WAR || 0); };
+    var up = FX.roster(t).filter(function (q) { var sl = FX.slot(q); return sl !== 'IR' && sl !== 'MIN'; });
+    var swaps = up.filter(function (q) { return !FX.tryMove(p, FX.slot(q), q); }).sort(function (a, b) { return val(a) - val(b); });
+    var toIR = from === 'IR' ? [] : up.filter(function (q) { return !FX.canSlot(q, 'IR'); });
+    return { t: t, from: from, n: FX.nonMinors(t), max: s.set.rosterMax, swaps: swaps, toIR: toIR };
+  };
+  function moveCore(p, sl, swapWith, dry) {
     var why = FX.canSlot(p, sl); if (why) return why;
     var s = FX.st(), from = s.slot[p.id], t = FX.owner(p), cap0 = FX.cap(t).space, nm0 = FX.nonMinors(t);
     if (swapWith) {
@@ -227,10 +257,11 @@
     // before and after: a move may not take the team over the cap or past the roster limit, or further past them
     var cap1 = FX.cap(t).space, nm1 = FX.nonMinors(t), back = function () { s.slot[p.id] = from; if (swapWith) s.slot[swapWith.id] = sl; };
     if (cap1 < 0 && cap1 < cap0 - 1e-9) { var up = swapWith && !FX.countsToCap(sl) ? swapWith : p; back(); return 'Moving ' + esc(up.n) + ' up would put ' + esc(U.teamName(t)) + ' over the cap'; }
-    if (nm1 > s.set.rosterMax && nm1 > nm0) { back(); return 'The active roster is full (' + s.set.rosterMax + ')'; }
+    if (nm1 > s.set.rosterMax && nm1 > nm0) { back(); return 'The active roster is full (' + s.set.rosterMax + ' on the active roster and bench): swap him with a player who can go down, move an injured player to IR, or drop someone first'; }
+    if (dry) { back(); return ''; }
     FX.save();
     return '';
-  };
+  }
   // the best legal lineup this week (HQ's lineup optimizer: projected category value x games this week)
   // the slots the optimizer would pick this week, without saving them ({id: slot})
   FX.bestSlots = function (t, wi) { return optimize(t, wi, true); };
@@ -240,6 +271,37 @@
     FX.roster(t).forEach(function (p) { var cur = FX.slot(p), nx = b[p.id] || cur; if (st(nx) && !st(cur)) ins.push(p); if (st(cur) && !st(nx)) outs.push(p); });
     var gain = ins.reduce(function (a, p) { return a + E.weeklyValue(p, wi); }, 0) - outs.reduce(function (a, p) { return a + E.weeklyValue(p, wi); }, 0);
     return { ins: ins, outs: outs, gain: gain };
+  };
+  // minors players who would make this week's best lineup, each with the starter he beats (Optimize keeps to the
+  // active roster: calling a prospect up is the manager's call, since one who reaches the MNR games line on the active
+  // roster can't be sent back down). Only gains worth noting (0.05 of a category win or more, HQ model).
+  FX.minorsBetter = function (t, wi) {
+    var E = DP.E, all = FX.roster(t), L = FX.st().set.lineup, val = function (q) { return E.weeklyValue(q, wi); };
+    var act = all.filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; }), mn = all.filter(function (p) { return FX.slot(p) === 'MIN'; });
+    if (!mn.length) return [];
+    var lu = E.lineup(act.concat(mn), wi, { injuries: true }), pick = {}, used = {}, out = [];
+    ['F', 'D', 'G'].forEach(function (k) { lu[k].forEach(function (x) { pick[x.p.id] = k; }); });
+    mn.filter(function (p) { return pick[p.id]; }).sort(function (a, b) { return val(b) - val(a); }).forEach(function (p) {
+      var k = pick[p.id], here = act.filter(function (x) { return FX.slot(x) === k; });
+      var q = here.filter(function (x) { return !pick[x.id] && !used[x.id]; }).sort(function (a, b) { return val(a) - val(b); })[0];
+      if (!q && here.length >= L[k]) return;
+      var gain = val(p) - (q ? val(q) : 0); if (gain < 0.05) return;
+      if (q) used[q.id] = 1;
+      var left = p.ct === 'MNR' && !FX.overLine(p) ? (p.G ? E.RULES.gradGoalie : E.RULES.gradSkater) - (p.cgp || 0) : null;
+      out.push({ p: p, over: q || null, slot: k, gain: gain, left: left });
+    });
+    return out;
+  };
+  // a matchup longer than a week, in words: Fantrax joins weeks around an NHL break (from the NHL schedule: the days in
+  // it with no games). '' for an ordinary week.
+  FX.weekNote = function (wi) {
+    var E = DP.E, w = E.weeks[wi]; if (!w || w.days <= 7) return '';
+    var on = {}; Object.keys((DP.nhl && DP.nhl.sched) || {}).forEach(function (t) { DP.nhl.sched[t].forEach(function (r) { if (r[0] >= w.d0 && r[0] < w.d0 + w.days) on[r[0]] = 1; }); });
+    var runs = [], a = null;
+    for (var d = w.d0; d <= w.d0 + w.days; d++) { if (d < w.d0 + w.days && !on[d]) { if (a === null) a = d; } else if (a !== null) { if (d - a >= 2) runs.push([a, d - 1]); a = null; } }
+    var day = function (k) { var x = new Date(Date.parse(w.start + 'T12:00:00Z') + (k - w.d0) * 864e5); return x.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+    var span = function (r) { var a0 = day(r[0]), b0 = day(r[1]); return a0.split(' ')[0] === b0.split(' ')[0] ? a0 + '–' + b0.split(' ')[1] : a0 + '–' + b0; };
+    return Math.round(w.days / 7) + ' weeks long' + (runs.length ? ': it takes in an NHL break (no games ' + runs.map(span).join(', ') + ')' : '');
   };
   FX.optimize = function (t, wi) { return optimize(t, wi, false); };
   function optimize(t, wi, dry) {
@@ -268,6 +330,15 @@
     var s = FX.st(), e = Object.assign({ d: now(), kind: kind, team: team, t: text }, extra || {});
     s.log.unshift(e); if (s.log.length > 400) s.log.length = 400;
     return e;
+  };
+  // the public log, once per move: a drop made to add someone is part of that add ("… added X and dropped Y"), so its
+  // own line is left out (it was listed twice)
+  FX.logPublic = function () {
+    var L = FX.st().log.filter(function (e) { return !e.priv; }), ms = function (d) { return Date.parse(d) || 0; };
+    return L.filter(function (e) {
+      if (e.kind !== 'drop') return true;
+      return !L.some(function (x) { return (x.kind === 'add' || x.kind === 'claim') && x.team === e.team && Math.abs(ms(x.d) - ms(e.d)) < 5000 && / and dropped /.test(x.t); });
+    });
   };
   FX.post = function (who, text, sys) { var s = FX.st(); s.board.push({ id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: now(), who: who || '', t: text, sys: sys ? 1 : 0 }); if (s.board.length > 300) s.board.splice(0, s.board.length - 300); };
   FX.deadOf = function (p) { return DP.E.deadCapCounts({ ct: FX.k(p).ct }) ? FX.k(p).cy.map(function (v) { return typeof v === 'number' && v > 0 ? v * DP.E.RULES.deadCapPct : 0; }) : []; };
@@ -300,6 +371,7 @@
     // (the team that dropped him can't), so dropping a long contract and re-adding him at the FA minimum is closed
     if (s.set.waiverHours > 0) (s.wv = s.wv || {})[p.id] = { until: new Date(Date.now() + s.set.waiverHours * 3600e3).toISOString(), from: t };
     FX._idx = null;
+    if (s.wv && s.wv[p.id]) FX.aiClaims(p);   // the AI teams look at him now (one action: undoing the drop takes their claims back)
     FX.log('drop', t, U.teamName(t) + ' dropped ' + p.n + (dead[0] ? ' (dead cap ' + U.m(dead[0], 2) + ' this season)' : ''), { id: p.id, why: why || '', rev: { ps: [{ id: p.id, b: before, a: FX.pState(p.id) }], dead: did ? [{ t: t, id: did }] : [] } });
     FX.save();
     return '';
@@ -339,11 +411,33 @@
   FX.toast = function (msg, act, fn, ms) {
     var t = U.qs('#fxtoast');
     if (!t) { t = document.createElement('div'); t.id = 'fxtoast'; t.className = 'fxtoast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
-    t.innerHTML = '<span>' + esc(msg) + '</span>' + (act ? '<button type="button" class="btn sm">' + esc(act) + '</button>' : '');
+    var undo = act && /^undo$/i.test(act);
+    t.innerHTML = '<span>' + esc(msg) + '</span>' + (act ? '<button type="button" class="btn sm"' + (undo ? ' aria-keyshortcuts="Control+Z Meta+Z" title="Undo (Ctrl+Z)"' : '') + '>' + esc(act) + (undo ? '<span class="faint fx-wide small"> Ctrl+Z</span>' : '') + '</button>' : '');
     t.style.display = 'flex';
-    if (act) U.qs('button', t).addEventListener('click', function () { t.style.display = 'none'; fn(); });
-    clearTimeout(FX._tt); FX._tt = setTimeout(function () { t.style.display = 'none'; }, ms || (act ? 6000 : 3200));
+    FX._toastAct = null;
+    if (act) {
+      var run = function () { FX._toastAct = null; t.style.display = 'none'; fn(); };
+      U.qs('button', t).addEventListener('click', run);
+      if (undo) FX._toastAct = run;
+    }
+    // a message with a button stays 10 s, and while the pointer or keyboard focus is on it (Tab can take a while to get
+    // there); Ctrl+Z (Cmd+Z) works its Undo from anywhere outside a text box
+    var hide = function () { t.style.display = 'none'; FX._toastAct = null; };
+    clearTimeout(FX._tt); FX._tt = setTimeout(hide, ms || (act ? 10000 : 3200));
+    if (act && !t._hold) {
+      t._hold = 1;
+      var hold = function () { clearTimeout(FX._tt); }, go = function () { if (t.style.display !== 'none' && !t.matches(':hover') && !t.contains(document.activeElement)) { clearTimeout(FX._tt); FX._tt = setTimeout(hide, 4000); } };
+      t.addEventListener('mouseenter', hold); t.addEventListener('focusin', hold);
+      t.addEventListener('mouseleave', go); t.addEventListener('focusout', function () { setTimeout(go, 0); });
+    }
   };
+  document.addEventListener('keydown', function (e) {
+    if (!FX._toastAct || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== 'z' && e.key !== 'Z')) return;
+    var a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type) || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
+    var mb = U.qs('#modal-bg'); if (mb && mb.classList.contains('open')) return;
+    e.preventDefault(); FX._toastAct();
+  });
   // inside the app one message box: the site-wide toast hands its messages to the app's (two boxes showed the same news)
   var siteToast = U.toast;
   U.toast = function (msg, ms) { if (document.body && document.body.classList.contains('fxapp')) return FX.toast(msg, null, null, ms); return siteToast(msg, ms); };
@@ -363,7 +457,7 @@
   // sign a free agent: an FA contract at the minimum salary for the rest of the season (the league's in-season rule)
   FX.canAdd = function (t, p, drop, viaClaim) {
     if (FX.owner(p)) return esc(p.n) + ' is on ' + esc(U.teamName(FX.owner(p)));
-    if (!viaClaim && FX.onWaivers(p)) return esc(p.n) + ' is on waivers: put in a claim (claims are awarded in the waiver run)';
+    if (!viaClaim && FX.onWaivers(p)) return esc(p.n) + ' is on waivers: put in a claim (claims are awarded ' + FX.wvWhen() + ', ' + FX.wvOrder() + ')';
     // an MNR prospect (not yet past the games line) goes to the minors at $0 and needs no room or cap; a graduate signs
     // a normal FA contract like anyone else
     var set = FX.st().set, mnr = (p.ct === 'MNR' && !FX.overLine(p)) || (p.rk && !p.cgp);
@@ -402,6 +496,58 @@
     FX.log(viaClaim ? 'claim' : 'add', t, U.teamName(t) + (viaClaim ? ' won the waiver claim on ' : ' added ') + p.n + ' (' + (mnr ? 'MNR, $0' : 'FA, ' + U.m(set.faSalary, 1)) + ')' + (drop ? ' and dropped ' + drop.n : ''), { id: p.id, rev: { ps: [{ id: p.id, b: before, a: FX.pState(p.id) }].concat(up ? [{ id: up.id, b: upB, a: FX.pState(up.id) }] : []).concat(dRev ? dRev.ps : []), dead: dRev ? dRev.dead : [] } });
     FX.save();
     return '';
+  };
+  // the AI teams (in the sandbox, every team but yours) put in a waiver claim on a player who goes on waivers when he
+  // is clearly worth more to them than what they could get without one. A claimed player signs an FA contract for the
+  // rest of the season (prospects stay on MNR at $0), so the yardstick is this season's projected WAR for a signed
+  // player and dynasty value (DV) for a prospect: at least FX.AI_CLAIM_MARGIN more than the best free agent of his kind
+  // (who needs no claim) and than the player they would drop for him. They drop only players on FA contracts (no dead
+  // cap), a goalie only for a goalie, and never claim a player they dropped. The waiver order decides between them, and you, when his period ends.
+  FX.AI_CLAIM_MARGIN = { war: 1, dv: 0.5 };
+  FX.aiClaims = function (p) {
+    var s = FX.st(), w = (s.wv || {})[p.id]; if (!FX.onWaivers(p) || FX.owner(p) || FX.shared()) return [];
+    // on Fantrax's waiver list: the team that dropped him is the last real drop of him in the move log
+    if (!w) { var md = (DP.league.moves || []).filter(function (m) { return m.id === p.id && m.type === 'drop'; }).pop(); w = { from: md ? md.from : null }; }
+    var E = DP.E, mnr = p.ct === 'MNR' && !FX.graduated(p), M = mnr ? FX.AI_CLAIM_MARGIN.dv : FX.AI_CLAIM_MARGIN.war, out = [];
+    var val = function (q) { return (mnr ? q.DV : q.WAR) || 0; }, v = val(p), alt = 0;
+    E.P.forEach(function (q) { if (q !== p && q.r && !FX.owner(q) && !FX.onWaivers(q) && (q.ct === 'MNR' && !FX.graduated(q)) === mnr && val(q) > alt) alt = val(q); });
+    if (v < alt + M) return [];
+    E.teams.forEach(function (t) {
+      if (!FX.ai(t) || t === w.from || FX.claimWhy(t, p)) return;
+      var drop = null;
+      if (!mnr && FX.nonMinors(t) >= s.set.rosterMax) {
+        drop = FX.roster(t).filter(function (q) { var sl = FX.slot(q); return sl !== 'IR' && sl !== 'MIN' && FX.k(q).ct === 'FA' && !q.G === !p.G && !s.claims.some(function (c) { return c.team === t && c.drop === q.id; }); }).sort(function (a, b) { return (a.WAR || 0) - (b.WAR || 0); })[0] || null;
+        if (!drop || v < (drop.WAR || 0) + M) return;
+      }
+      if (FX.canAdd(t, p, drop, true)) return;
+      if (!FX.claim(t, p, drop)) out.push(t);
+    });
+    return out;
+  };
+  // a starter's spot left empty (a plain drop): the best bench player who can play it moves up. Returns him, or null.
+  FX.fillSpot = function (t, sl) {
+    if (sl !== 'F' && sl !== 'D' && sl !== 'G') return null;
+    var s = FX.st(), L = s.set.lineup; if (FX.inSlot(t, sl).length >= L[sl]) return null;
+    var E = DP.E, wk = FX.week(), wi = wk.lock !== null ? wk.lock : Math.max(0, wk.cur);
+    var up = FX.inSlot(t, 'BN').filter(function (q) { return !FX.canSlot(q, sl); }).sort(function (a, b) { return (E.weeklyValue(b, wi) || 0) - (E.weeklyValue(a, wi) || 0); })[0] || null;
+    if (up) { s.slot[up.id] = sl; FX._idx = null; FX.save(); }
+    return up;
+  };
+  // the AI managers' lineups: once per lineup week, a starter listed out (IR / O on the injury report) whose bench
+  // has a healthy player projecting more this week (HQ model) goes to the bench and that player starts, as a manager
+  // would before the lock. Returns the number of swaps.
+  FX.aiLineups = function (wi, only) {
+    var E = DP.E, s = FX.st(), n = 0, val = function (q) { return E.weeklyValue(q, wi) || 0; };
+    E.teams.forEach(function (t) {
+      if (!FX.ai(t) || (only && t !== only)) return;
+      FX.roster(t).forEach(function (p) {
+        var sl = FX.slot(p); if ((sl !== 'F' && sl !== 'D' && sl !== 'G') || !p.inj || !/IR|O/.test(p.inj[0] || '')) return;
+        var up = FX.inSlot(t, 'BN').filter(function (q) { return !FX.canSlot(q, sl) && !(q.inj && /IR|O/.test(q.inj[0] || '')) && val(q) > val(p); }).sort(function (a, b) { return val(b) - val(a); })[0];
+        if (!up) return;
+        s.slot[up.id] = sl; s.slot[p.id] = 'BN'; FX._idx = null; n++;
+      });
+    });
+    return n;
   };
   // why this team can't put in a claim on him ('' = it can; the roster and cap are checked when the claim is awarded)
   FX.claimWhy = function (t, p) {
@@ -447,6 +593,13 @@
     var first = Infinity; s.claims.forEach(function (c) { if (c.add === id) first = Math.min(first, Date.parse(c.d) || Infinity); });
     return first < Infinity && t0 - first >= (+s.set.waiverHours || 0) * 3600e3;
   };
+  // when the claims on this player settle, in words ('' when the commissioner runs waivers by hand)
+  FX.claimWhen = function (id) {
+    var s = FX.st(), w = (s.wv || {})[id], t = w ? Date.parse(w.until) : NaN;
+    if (s.set.autoRun === false) return 'at the next waiver run';
+    if (!w) { var first = Infinity; s.claims.forEach(function (c) { if (c.add === id) first = Math.min(first, Date.parse(c.d) || Infinity); }); t = first + (+s.set.waiverHours || 0) * 3600e3; }
+    return isFinite(t) ? (t > Date.now() ? 'settles in ' + FX.until(new Date(t)) : 'settles at the next look') : '';
+  };
   FX.processClaims = function (onlyDue) {
     var s = FX.st(), pr = FX.priority().slice(), out = [], byP = {}, t0 = Date.now(), wv0 = s.wv || {}, dd = {};
     Object.keys(wv0).concat(s.claims.map(function (c) { return c.add; })).forEach(function (id) { if (!(id in dd)) dd[id] = FX.wvDue(id, t0); });
@@ -464,6 +617,7 @@
         if (!FX.add(c.team, p, drop, true)) {
           out.push(U.teamName(c.team) + ' won the claim on ' + p.n);
           won = c.team;
+          if (wv0[id] && wv0[id].from && wv0[id].from !== won) FX.log('claimlost', wv0[id].from, U.teamName(won) + ' claimed ' + p.n + ' off waivers (you dropped him)', { priv: 1 });
           pr.splice(pr.indexOf(c.team), 1); pr.push(c.team); // rolling priority: the winner goes to the back
           break;
         }
@@ -485,9 +639,25 @@
   // app is open runs it (on every app page and once a minute), and in a shared league a second app trying the same
   // thing finds it done. Returns what it did.
   // when waiver claims settle, in words (the league clock settles them at the end of each player's waiver period)
+  // the live feed (score.json) is fresh while its last reading is under 30 minutes old: an older "in progress" is history
+  FX.liveStale = function () { var sc = DP.league.score, t = sc && sc.asOf ? Date.parse(sc.asOf) : NaN; return !(t > Date.now() - 30 * 60e3); };
+  FX.asOfTime = function () { var sc = DP.league.score, t = sc && sc.asOf ? new Date(sc.asOf) : null; return t && !isNaN(t) ? t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : 'the last update'; };
   FX.wvWhen = function () { return FX.st().set.autoRun === false ? 'at the next waiver run' : 'when his waiver period ends'; };
+  // the waiver order in words, the same on every page (the claim dialog, Players, the Rulebook, Commissioner)
+  FX.wvOrder = function () {
+    return FX.st().set.waivers === 'reverse' ? 'worst team in the standings first' : 'by rolling waiver priority (it starts worst team in the standings first, and a team that wins a claim goes to the back)';
+  };
   FX.runDue = function (fromTimer) {
     var s = FX.st(), set = s.set, out = [];
+    // players on Fantrax's own waiver list: the AI teams look at each once per sandbox (even with the clock off)
+    if (!FX._aiWv && FX.execTrade && !FX.shared()) {
+      FX._aiWv = 1; var seen = s.aiSeen = s.aiSeen || {}, nC0 = s.claims.length, looked = 0;
+      DP.E.P.forEach(function (q) { if (q.wv && !seen[q.id] && !FX.owner(q)) { seen[q.id] = 1; looked++; FX.aiClaims(q); } });
+      if (looked && s.claims.length === nC0) FX.saveQuiet();
+    }
+    // the AI managers set their lineups for the week being set, once per week (not the week already locked)
+    var wkA = FX.week();
+    if (!FX.shared() && wkA.lock !== null && s.aiLu !== wkA.lock) { s.aiLu = wkA.lock; FX.aiLineups(wkA.lock); FX.saveQuiet(); }
     if (set.autoRun === false || FX._dueBusy || !FX.execTrade) return out;
     if (FX.shared() && !(FX.net && FX.net.team)) return out;
     FX._dueBusy = true; var q0 = FX._quiet; FX._quiet = true;
@@ -606,11 +776,11 @@
   // the strip at the top of every app page: app name, sandbox badge, team, quick status
   FX.head = function (title, sub) {
     var me = FX.me(), s = FX.st(), wk = FX.week();
-    var lock = wk.lockAt ? '<span class="fxpill" title="Lineups lock weekly at the first puck drop of the fantasy week">🔒 Week ' + (wk.lock + 1) + ' locks in ' + FX.until(wk.lockAt) + '</span>' : '';
+    var lock = wk.lockAt ? '<span class="fxpill" title="Lineups lock weekly at the first puck drop of the fantasy week">🔒 Week ' + (wk.lock + 1) + ' <span class="fxlk-w">locks in</span><span class="fxlk-n" aria-hidden="true">·</span> ' + FX.until(wk.lockAt) + '</span>' : '';
     var pend = me ? s.trades.filter(function (x) { return FX.tradeAwaits(x, me); }).length : 0;
     return '<div class="fxbar"><div class="fxbrand"><span class="fxlogo" aria-hidden="true">🏒</span><div><b>Dynasty Puck</b> <span class="fxtag">app prototype</span><div class="small muted">A possible replacement for Fantrax, built around our rules</div></div></div>' +
       '<div class="fxbar-r">' + (FX.netChip ? FX.netChip() : '') + lock + (pend ? '<a class="fxpill hot" href="#/app-trades">🔁 ' + pend + ' trade offer' + (pend > 1 ? 's' : '') + '</a>' : '') +
-      (me ? (FX.unseen ? (function () { var n = FX.unseen(me); return '<button class="fxpill fxbell" type="button" data-fx="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">🔔' + (n ? '<b>' + n + '</b>' : '') + '</button>'; })() : '') + '<span class="fxpill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' + (FX.tabbar ? FX.tabbar() : '') +
+      (me ? (FX.unseen ? (function () { var n = FX.unseen(me); return '<button class="fxpill fxbell" type="button" data-fx="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">🔔' + (n ? '<b>' + n + '</b>' : '') + '</button>'; })() : '') + '<span class="fxpill fxmepill">' + U.teamBadge(me, 'sm') + ' ' + esc(U.teamName(me)) + '</span>' : '<button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>') + '</div></div>' + (FX.tabbar ? FX.tabbar() : '') +
       (FX.stale() && FX.isCommish() ? '<div class="callout warn small">The real league has newer data (' + esc(U.builtText()) + ') than this sandbox. <button class="btn sm" type="button" data-fx="resync">Re-sync rosters</button> (keeps settings, the message board and your offseason work)</div>' : '') +
       '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>';
   };

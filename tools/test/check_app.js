@@ -567,7 +567,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     // waivers: a dropped player can't be signed outright, his old team can't claim him, the waiver run awards him
     FX.reset(); s = FX.st();
     const wp = FX.roster(me).filter((p) => FX.k(p).ct === 'BID' && FX.slot(p) === 'BN')[0] || FX.roster(me).filter((p) => FX.k(p).ct === 'BID')[0];
-    FX.drop(wp);
+    FX.drop(wp); s.claims = s.claims.filter((c) => c.add !== wp.id);   // (the AI teams' own claims on him: tested in the sixth-test block)
     const cl = E.teams.find((t) => t !== me && FX.nonMinors(t) < s.set.rosterMax && FX.cap(t).space > 2);
     o.wv = { on: FX.onWaivers(wp), outright: FX.canAdd(cl, wp, null), self: FX.claim(me, wp, null), other: FX.claim(cl, wp, null) };
     o.wv.run = FX.processClaims(); o.wv.owner = FX.owner(wp); o.wv.cl = cl; o.wv.k = FX.k(wp).ct; o.wv.after = FX.onWaivers(wp);
@@ -751,12 +751,12 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const id = await run(() => window._wp);
     await page.click('[data-claim="' + id + '"]'); await page.waitForTimeout(300);
     const dlg = await page.evaluate(() => ({ n: document.querySelectorAll('#modal-body [data-go]:not([disabled])').length, txt: document.querySelector('#modal-body').innerText }));
-    ok(dlg.n > 0 && /waiver run/.test(dlg.txt) && /No room/.test(dlg.txt), 'ux: the claim dialog offers working drops and explains the waiver run (' + dlg.n + ' buttons)');
+    ok(dlg.n > 0 && /waiver (run|period)/.test(dlg.txt) && /No room/.test(dlg.txt), 'ux: the claim dialog offers working drops and explains the waiver run (' + dlg.n + ' buttons)');
     await page.click('#modal-body [data-go]:not([disabled])'); await page.waitForTimeout(400);
     // a drop that leaves dead cap asks for a second click
     if (await page.evaluate(() => !!document.querySelector('#modal-body [data-go].danger, #modal-body [data-go][data-sure]'))) { await page.click('#modal-body [data-go].danger, #modal-body [data-go][data-sure]'); await page.waitForTimeout(400); }
     const tst = await page.evaluate(() => (document.querySelector('#fxtoast') || {}).innerText || '');
-    const cl = await run(() => DP.FX.st().claims.length);
+    const cl = await run(() => DP.FX.st().claims.filter((c) => c.team === 'ROO').length);   // AI teams may claim him too
     ok(cl === 1 && /Claim on/.test(tst), 'ux: the claim goes in and the message says when it is awarded (' + tst.slice(0, 80) + ')');
     await run(() => DP.FX.reset());
   }
@@ -846,8 +846,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const fid2 = await run(() => DP.FX.inSlot('ROO', 'F')[1].id);
     await page.click('[data-cancel], [data-sel="' + fid + '"]'); await page.waitForTimeout(400);
     await page.focus('button[data-sel="' + fid2 + '"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
-    const foc = await page.evaluate(() => { const a = document.activeElement; return a && a.dataset ? a.dataset.sel || a.dataset.swap || a.tagName : ''; });
-    ok(foc === fid2, 'ux2: focus stays on the Move control after the lineup redraws (' + foc + ')');
+    // (since the sixth usability test, picking a player up sends focus to the first place he can go)
+    const foc = await page.evaluate(() => { const a = document.activeElement; return !a || !a.dataset ? '' : a.dataset.swap ? 'swap' : a.dataset.to ? 'to' : a.classList.contains('fxselbar') ? 'bar' : a.dataset.sel ? 'sel:' + a.dataset.sel : a.tagName; });
+    ok(['swap', 'to', 'bar'].indexOf(foc) >= 0, 'ux2: after Move, focus is on the first place he can go after the lineup redraws (' + foc + ')');
     await page.keyboard.press('Escape');
     // a page that doesn't exist says so
     await go('#/app-playoffs');
@@ -1262,6 +1263,186 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await page.evaluate(() => { location.hash = '#/app-commish'; }); await page.waitForTimeout(900);
     ok(!!(await page.$('#cm-aitr')), 'AI offers: the commissioner settings have the switch (sandbox)');
   }
+  // ---- sixth usability test (2026-12-12, an ordinary in-season week): each of these was a finding
+  {
+    const u6 = await run(() => {
+      const FX = DP.FX, o = {}; FX.reset();
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function () { throw new Error('QuotaExceededError'); };
+      FX._saveWarn = 0; FX.save(); o.failed = FX.saveFailed === true;
+      o.toast = (document.querySelector('#fxtoast') || {}).textContent || '';
+      Storage.prototype.setItem = orig; FX.save(); o.recovered = FX.saveFailed === false;
+      return o;
+    });
+    ok(u6.failed && /Not saved/.test(u6.toast), 'sixth test: a save the browser refuses says so (' + u6.toast.slice(0, 80) + ')');
+    ok(u6.recovered, 'sixth test: the next save that works clears the warning state');
+    // bringing a player up from the minors or IR with a full roster: the app says why and offers swaps that work
+    const rm = await run(() => {
+      const FX = DP.FX, E = DP.E, o = { teams: 0, full: 0, swapsOk: 0, swapsBad: 0, unchanged: true, card: '' }; FX.reset();
+      E.teams.forEach((t) => {
+        const S = FX.st(), down = FX.roster(t).filter((p) => FX.slot(p) === 'MIN' || FX.slot(p) === 'IR'); if (!down.length) return; o.teams++;
+        const p = down[0];
+        // fill the roster to the limit from the free agents onto the bench is not needed: count how full it is
+        if (FX.nonMinors(t) < S.set.rosterMax) return;
+        o.full++;
+        const before = JSON.stringify(S.slot), r = FX.roomFor(p);
+        if (!r) { o.swapsBad++; return; }
+        r.swaps.forEach((q) => { if (FX.tryMove(p, FX.slot(q), q)) o.swapsBad++; else o.swapsOk++; });
+        if (JSON.stringify(S.slot) !== before) o.unchanged = false;
+        if (!o.pick && r.swaps.length) o.pick = { t: t, id: p.id, from: FX.slot(p) };
+      });
+      if (o.pick) {
+        const was = DP.state.team; DP.state.team = o.pick.t;
+        FX.card(o.pick.id);
+        const m = document.getElementById('modal-bg'); o.card = m ? m.innerText : '';
+        const btn = m && m.querySelector('[data-cswap]'); o.btn = !!btn;
+        if (btn) { const q = E.byId[btn.dataset.cswap], qs = FX.slot(q); btn.click(); o.moved = FX.slot(E.byId[o.pick.id]) === qs && FX.slot(q) === o.pick.from; }
+        DP.state.team = was; FX.reset();
+      }
+      return o;
+    });
+    ok(!rm.pick || (/roster is full/.test(rm.card) && rm.btn && rm.moved), 'sixth test: the player card of a minors/IR player on a full roster explains it and its swap button works (' + (rm.card || '').match(/Your roster is full[^.]*\./) + ')');
+    ok(rm.full > 0 && rm.swapsBad === 0 && rm.unchanged, `sixth test: full rosters with a player down list only swaps that work, and checking changes nothing (${rm.full} full teams, ${rm.swapsOk} swaps)`);
+    // the card's contract years say what the team's Contracts tab says (the sheet's RFA / UFA), with the model's view
+    // as a note; the dead cap line covers every season the contract still runs
+    const kc = await run(() => {
+      const FX = DP.FX, E = DP.E, o = { n: 0, bad: [], letGo: 0, dead: null }; FX.reset();
+      const was = DP.state.team;
+      E.P.filter((p) => p.gm && (p.cy || []).slice(0, 5).some((v) => v === 'RFA' || v === 'UFA')).slice(0, 400).forEach((p) => {
+        DP.state.team = p.gm; FX.card(p.id);
+        const m = document.getElementById('modal-bg'), rows = m ? [...m.querySelectorAll('table.t tr')].map((r) => r.innerText) : [];
+        E.YEARS.slice(0, 5).forEach((yr, i) => {
+          const v = FX.k(p).cy[i]; if (v !== 'RFA' && v !== 'UFA') return; o.n++;
+          const row = rows.find((r) => r.indexOf(yr) === 0) || '';
+          if (row.replace(yr, '').trim().indexOf(v) !== 0) o.bad.push(p.n + ' ' + yr + ': ' + row);
+          if (/let him go/.test(row)) o.letGo++;
+        });
+      });
+      const multi = E.P.find((p) => p.gm && E.deadCapCounts({ ct: FX.k(p).ct }) && FX.deadOf(p).filter((v) => v > 0).length >= 2);
+      if (multi) {
+        DP.state.team = multi.gm; FX.card(multi.id);
+        const m = document.getElementById('modal-bg'), t = m ? m.innerText : '';
+        o.dead = { line: (t.match(/Dropping him leaves[^\n]*/) || [''])[0], want: FX.deadOf(multi).filter((v) => v > 0).length };
+      }
+      DP.state.team = was; FX.reset(); DP.ui.closeModal(true);
+      return o;
+    });
+    ok(kc.n > 20 && !kc.bad.length, `sixth test: the card's contract years show the sheet's RFA / UFA, as the Contracts tab does (${kc.n} years; ${kc.bad.slice(0, 3).join(' | ')})`);
+    ok(kc.letGo > 0, `sixth test: where the model expects a team to let an RFA go, the card says so (${kc.letGo})`);
+    ok(kc.dead && (kc.dead.line.match(/ in 20\d\d-\d\d/g) || []).length === kc.dead.want, 'sixth test: the dead cap line lists each season it hits (' + (kc.dead && kc.dead.line) + ')');
+    // waivers: the AI teams claim a player worth having (and not one who isn't), the waiver order decides, the team that
+    // dropped him hears who took him; every page tells the same waiver story
+    const wv = await run(() => {
+      const FX = DP.FX, E = DP.E, o = {}; FX.reset();
+      const me = 'ROO', mine = FX.roster(me).filter((p) => FX.slot(p) !== 'IR' && FX.slot(p) !== 'MIN' && !p.G);
+      const best = mine.slice().sort((a, b) => (b.WAR || 0) - (a.WAR || 0))[0], low = mine.filter((p) => FX.k(p).ct === 'FA').sort((a, b) => (a.WAR || 0) - (b.WAR || 0))[0];
+      const was = DP.state.team; DP.state.team = me;
+      FX.drop(best); o.best = best.n; o.claims = FX.st().claims.filter((c) => c.add === best.id);
+      o.badDrop = o.claims.filter((c) => c.drop && (FX.k(E.byId[c.drop]).ct !== 'FA' || !E.byId[c.drop].G !== !best.G)).length;
+      o.notMine = o.claims.every((c) => c.team !== me);
+      if (low) { FX.drop(low); o.low = FX.st().claims.filter((c) => c.add === low.id).length; }
+      const pr = FX.priority(); o.run = FX.processClaims(); o.owner = FX.owner(best);
+      o.first = pr.filter((t) => o.claims.some((c) => c.team === t))[0];
+      o.note = FX.notes(me).some((n) => n.t.indexOf(best.n) >= 0 && /claimed/.test(n.t));
+      // the claim dialog, the Players intro and the Rulebook say the same order
+      FX.reset(); const q = E.P.find((x) => x.gm && x.gm !== me && !x.G && FX.slot(x) === 'BN') || E.P.find((x) => x.gm && x.gm !== me && !x.G);
+      FX.drop(q); FX.st().claims = FX.st().claims.filter((c) => c.add !== q.id);
+      FX.addDialog(me, q, true); o.dlg = (document.querySelector('.fxwvnote') || {}).innerText || ''; DP.ui.closeModal(true);
+      o.order = FX.wvOrder(); DP.state.team = was; FX.reset();
+      return o;
+    });
+    ok(wv.claims.length > 0 && wv.notMine && !wv.badDrop, `sixth test: AI teams claim ${wv.best} when he is dropped (${wv.claims.length} claims), dropping only FA contracts of his kind`);
+    ok(wv.low === 0, 'sixth test: nobody claims a low-value player');
+    ok(wv.owner === wv.first && wv.note, `sixth test: the first team in the waiver order with a claim gets him (${wv.owner}), and the team that dropped him is told`);
+    ok(wv.dlg.indexOf(wv.order) >= 0 && !/commissioner starts the run/.test(wv.dlg), 'sixth test: the claim dialog says the waiver order the league uses (' + wv.dlg.slice(0, 120) + ')');
+    // a plain drop of a starter: the best bench player who can play his spot moves up
+    const fs = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset(); const me = 'ROO';
+      const bn = FX.inSlot(me, 'BN').filter((p) => !p.G)[0]; if (!bn) return { skip: 1 };
+      const sl = FX.canSlot(bn, 'F') ? 'D' : 'F', st = FX.inSlot(me, sl)[0];
+      FX.drop(st); const up = FX.fillSpot(me, sl), n = FX.inSlot(me, sl).length; FX.reset();
+      return { up: up && up.n, full: n === FX.st().set.lineup[sl] };
+    });
+    ok(fs.skip || (fs.up && fs.full), 'sixth test: dropping a starter moves a bench player up to his spot (' + fs.up + ')');
+  }
+  // ---- sixth usability test, keyboard: picking a player up moves focus to his first target, Escape puts him down,
+  // one Move stop per row, Ctrl+Z undoes a swap, and Tab stays inside a dialog
+  {
+    await page.evaluate(() => { DP.FX.reset(); DP.state.team = 'ROO'; location.hash = '#/app-team'; });
+    await page.waitForTimeout(500);
+    const ae = () => page.evaluate(() => { const a = document.activeElement; return (a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 80); });
+    const nm = await page.evaluate(() => { const FX = DP.FX; const p = FX.inSlot('ROO', 'BN').filter((q) => !q.G)[0]; return p && p.n; });
+    const stops = await page.evaluate((n) => { const tr = [...document.querySelectorAll('#main table.fxros tbody tr')].find((r) => r.innerText.indexOf(n) >= 0); return [...tr.querySelectorAll('button')].filter((x) => x.tabIndex >= 0 && x.getClientRects().length && /^Move /.test(x.getAttribute('aria-label') || '')).length; }, nm);
+    ok(stops === 1, `keyboard: one Move stop per roster row (${stops})`);
+    await page.locator('#main button.fx-wide[aria-label="Move ' + nm + '"]').focus();
+    await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+    const f1 = await ae();
+    ok(/^Swap .* with /.test(f1) || /Moving/.test(f1), 'keyboard: after Move, focus is on a place he can go (' + f1 + ')');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    const f2 = await ae(), selbar = await page.locator('.fxselbar').count();
+    ok(f2 === 'Move ' + nm && selbar === 0, 'keyboard: Escape cancels the move and focus goes back to his Move button (' + f2 + ')');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+    const s0 = await page.evaluate(() => JSON.stringify(DP.FX.st().slot));
+    await page.keyboard.press('Enter'); await page.waitForTimeout(250);
+    const s1 = await page.evaluate(() => JSON.stringify(DP.FX.st().slot)), tst = await page.evaluate(() => (document.querySelector('#fxtoast') || {}).innerText || '');
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(250);
+    const s2 = await page.evaluate(() => JSON.stringify(DP.FX.st().slot));
+    ok(s0 !== s1 && /Undo/.test(tst) && s2 === s0, 'keyboard: a swap\'s message has Undo and Ctrl+Z works it (' + tst.replace(/\n/g, ' ').slice(0, 80) + ')');
+    // Tab stays in a dialog
+    await page.evaluate(() => { const E = DP.E, FX = DP.FX; const q = E.P.find((x) => !FX.owner(x) && x.r && !FX.onWaivers(x)); FX.addDialog('ROO', q, false); });
+    await page.waitForTimeout(150);
+    let out = 0; for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (await page.evaluate(() => !document.getElementById('modal-bg').contains(document.activeElement))) out++; }
+    ok(out === 0, `keyboard: Tab stays inside an open dialog (${out} of 40 left it)`);
+    await page.evaluate(() => { DP.ui.closeModal(true); DP.FX.reset(); });
+  }
+  // ---- sixth usability test, smaller findings: pending claims on My team, minors call-up hint, the two-week matchup,
+  // the team picker's figures, AI lineups, and the commissioner's week
+  {
+    const u6 = await run(() => {
+      const FX = DP.FX, E = DP.E, o = {}; FX.reset(); const was = DP.state.team; DP.state.team = 'ROO';
+      // a claim shows on My team with Cancel
+      const q = E.P.find((x) => x.gm && x.gm !== 'ROO' && !x.G && x.r);
+      FX.drop(q); FX.st().claims = FX.st().claims.filter((c) => c.add !== q.id);
+      FX.claim('ROO', q, null);
+      location.hash = '#/app-team'; DP.render();
+      const box = document.querySelector('.fxtclaims'); o.claimBox = box ? box.innerText : '';
+      const cb = box && box.querySelector('[data-unclaim]'); if (cb) cb.click();
+      o.claimLeft = FX.st().claims.filter((c) => c.team === 'ROO' && c.add === q.id).length;
+      FX.reset();
+      // a minors player who beats a starter is named, with the starter he beats
+      o.mb = E.teams.map((t) => FX.minorsBetter(t, FX.week().lock !== null ? FX.week().lock : FX.week().cur)).reduce((a, x) => a.concat(x), []);
+      o.mbOk = o.mb.every((x) => FX.slot(x.p) === 'MIN' && x.gain >= 0.05 && (!x.over || FX.slot(x.over) === x.slot));
+      // the long week says why
+      o.long = E.weeks.map((w, i) => w.days > 7 ? FX.weekNote(i) : null).filter((x) => x !== null);
+      o.short = FX.weekNote(0);
+      // the team picker inside the app follows the app's league
+      const p0 = FX.roster('ROO').find((x) => FX.k(x).ct === 'FA' || FX.sal(x, 0) > 0);
+      FX.drop(p0); DP.openPicker();
+      const btn = document.querySelector('#picker-teams [data-team="ROO"]'); o.pick = btn ? btn.innerText : '';
+      o.pickWant = DP.U.m(FX.cap('ROO').used); o.pickN = FX.roster('ROO').length;
+      document.getElementById('picker-bg').classList.remove('open'); FX.reset();
+      // AI managers bench an injured starter when a healthy bench player projects more
+      const wi = FX.week().lock !== null ? FX.week().lock : FX.week().cur, val = (x) => E.weeklyValue(x, wi) || 0, out = (x) => x.inj && /IR|O/.test(x.inj[0] || '');
+      const mine0 = JSON.stringify(FX.roster('ROO').map((x) => FX.slot(x)));
+      FX.st().aiLu = null; FX.aiLineups(wi);
+      o.aiLeft = E.teams.filter((t) => FX.ai(t)).map((t) => FX.roster(t).filter((x) => /^[FDG]$/.test(FX.slot(x)) && out(x) && FX.inSlot(t, 'BN').some((b) => !FX.canSlot(b, FX.slot(x)) && !out(b) && val(b) > val(x)))).reduce((a, x) => a.concat(x), []).map((x) => x.n);
+      o.mineTouched = JSON.stringify(FX.roster('ROO').map((x) => FX.slot(x))) !== mine0;
+      FX.reset();
+      // the commissioner's week: a card with the lock, and Notify puts a note in that team's bell
+      location.hash = '#/app-commish'; DP.render();
+      const wk = document.querySelector('.fxweekly'); o.week = wk ? wk.innerText : '';
+      const nb = document.querySelector('[data-nudge]'); o.nt = nb && nb.dataset.nudge; if (nb) nb.click();
+      o.nudge = o.nt ? FX.notes(o.nt).filter((n) => /^ng:/.test(n.k)).map((n) => n.t) : [];
+      o.public = FX.logPublic().some((e) => e.kind === 'nudge');
+      FX.reset(); DP.state.team = was; return o;
+    });
+    ok(/Waiver claim pending/.test(u6.claimBox) && /Cancel claim/.test(u6.claimBox) && u6.claimLeft === 0, 'sixth test: a pending claim shows on My team and Cancel there takes it back (' + u6.claimBox.slice(0, 80).replace(/\n/g, ' ') + ')');
+    ok(u6.mbOk, `sixth test: minors players who would start name the starter they beat (${u6.mb.length} league-wide)`);
+    ok(u6.long.length > 0 && u6.long.every((x) => /weeks long/.test(x)) && u6.short === '', 'sixth test: a matchup longer than a week says so (' + u6.long[0] + ')');
+    ok(u6.pick.indexOf('cap hit ' + u6.pickWant) >= 0 && u6.pick.indexOf(u6.pickN + ' players') >= 0, 'sixth test: the team picker in the app shows its own roster and a labelled cap hit (' + u6.pick.replace(/\n/g, ' ') + ')');
+    ok(u6.aiLeft.length === 0 && !u6.mineTouched, 'sixth test: AI managers bench injured starters for better healthy bench players, and leave your team alone (' + u6.aiLeft.join(', ') + ')');
+    ok(/This week/.test(u6.week) && /lineups lock|No lineup lock/.test(u6.week) && (!u6.nt || (u6.nudge.length === 1 && /^Commissioner: please fix your lineup/.test(u6.nudge[0]))) && !u6.public, 'sixth test: the commissioner\'s week card, and Notify reaches that team\'s notifications only (' + (u6.nudge[0] || 'no team to chase').slice(0, 80) + ')');
+  }
   // ---- fifth usability test (2026-12-12, trades): each of these was a finding
   {
     const u5 = await run(() => {
@@ -1339,7 +1520,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await run(() => DP.FX.reset());
     await page.evaluate(() => { location.hash = '#/app-rules'; }); await page.waitForTimeout(900);
     const rb = await page.$eval('#main', (e) => e.textContent);
-    ok(/Any team in the deal can back out/.test(rb) && /Waivers run by/.test(rb) && !/hours: claims/.test(rb), 'rulebook: trade and waiver lines read cleanly');
+    ok(/Any team in the deal can back out/.test(rb) && /Waivers last \d+ hours and claims go by rolling waiver priority/.test(rb) && !/hours: claims/.test(rb), 'rulebook: trade and waiver lines read cleanly');
     await run(() => DP.FX.reset());
   }
   // ---- fourth usability test (2026-12-12): a new manager, season end to new season, keyboard only

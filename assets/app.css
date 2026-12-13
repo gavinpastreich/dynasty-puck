@@ -1370,3 +1370,29 @@ table.fxros .avtag { display: inline-block; margin-left: 5px; padding: 0 4px; bo
 @media (max-width: 640px) { td.fxs-po, td.fxs-po * { white-space: normal; } td.fxs-po { min-width: 92px; } }
 .fxreads { margin: 4px 0 6px; padding-left: 0; }
 .fxreads li { margin: 2px 0; }
+/* app home on a phone or narrow window: the to-do list comes before the week's matchup cards (it sat two screens down) */
+@media (max-width: 860px) { .fxtop > .fxtodo-col { display: contents; } .fxtop .fxtodo { order: -1; } }
+/* matchup categories: the chance to win under each bar, and close ones marked */
+.fxcpn { font-weight: 400; line-height: 1.1; }
+.fxcpn.fxclose { color: var(--warn, #d29922); font-weight: 600; }
+/* while a player is being moved, the sticky "Moving…" banner covers the top of the screen: focus scrolls rows clear of it */
+html:has(.fxselbar) { scroll-padding-top: calc(64px + var(--fxsel-h, 90px)); }
+/* phones: the app strip in one row (the top bar already shows your team; "locks in" shortens to a dot) */
+.fxlk-n { display: none; }
+@media (max-width: 700px) {
+  .fxbar .fxbrand b, .fxbar .fxlogo { display: none; }
+  .fxbar .fxmepill { display: none; }
+  .fxbar .fxtag { font-size: .6rem; letter-spacing: .03em; padding: 1px 5px; }
+  .fxbar { column-gap: 8px; }
+  .fxlab-row > .small.muted:first-child { min-width: 0; }
+  .fxlab-row > select { flex: 1 1 160px; min-width: 0; max-width: 100%; }
+  .fxbar .fxbar-r { margin-left: auto; }
+  .fxbar .fxlk-w { display: none; }
+  .fxbar .fxlk-n { display: inline; }
+}
+/* commissioner: this week */
+.list-plain.fxwk-list li { display: block; }
+.list-plain.fxchase li .fxch-t { flex: 1 1 auto; min-width: 0; }
+.list-plain.fxchase li > .btn, .list-plain.fxchase li > .good { flex: none; }
+.fxchase-more summary { cursor: pointer; padding: 6px 0; color: var(--link); }
+.list-plain.fxchase li .fxch-t > .small { display: block; margin-top: 2px; }
