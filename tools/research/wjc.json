@@ -1,5 +1,5 @@
 {
-  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'status' notes are shown on the page as written.",
+  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'status' notes are shown on the page as written. 'games' = the group games (date, start time in Eastern time, the two countries, the city), 'playoffs' = the playoff slots.",
   "name": "2027 IIHF World Junior Championship",
   "start": "2026-12-26",
   "end": "2027-01-05",
@@ -296,5 +296,204 @@
       "name": "Leijonauutiset: Finland's World Juniors camp group (Finnish)",
       "url": "https://leijonauutiset.fi/maajoukkueet/nuoret-leijonat-suuntaavat-kanadaan-tassa-suomen-mm-leirille-valitut-25-pelaajaa/"
     }
-  ]
+  ],
+  "games": [
+    {
+      "d": "2026-12-26",
+      "t": "13:00",
+      "a": "CZE",
+      "b": "NOR",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-26",
+      "t": "15:30",
+      "a": "SWE",
+      "b": "FIN",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-26",
+      "t": "18:00",
+      "a": "CAN",
+      "b": "CHE",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-26",
+      "t": "20:30",
+      "a": "USA",
+      "b": "DEU",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-27",
+      "t": "13:00",
+      "a": "LVA",
+      "b": "CZE",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-27",
+      "t": "15:30",
+      "a": "SVK",
+      "b": "SWE",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-27",
+      "t": "18:00",
+      "a": "CHE",
+      "b": "NOR",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-27",
+      "t": "20:30",
+      "a": "DEU",
+      "b": "FIN",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-28",
+      "t": "15:30",
+      "a": "SVK",
+      "b": "USA",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-28",
+      "t": "18:00",
+      "a": "CAN",
+      "b": "LVA",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-29",
+      "t": "13:00",
+      "a": "CHE",
+      "b": "CZE",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-29",
+      "t": "15:30",
+      "a": "FIN",
+      "b": "USA",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-29",
+      "t": "18:00",
+      "a": "NOR",
+      "b": "CAN",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-29",
+      "t": "20:30",
+      "a": "SWE",
+      "b": "DEU",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-30",
+      "t": "14:00",
+      "a": "NOR",
+      "b": "LVA",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-30",
+      "t": "17:30",
+      "a": "DEU",
+      "b": "SVK",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-31",
+      "t": "13:00",
+      "a": "LVA",
+      "b": "CHE",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-31",
+      "t": "15:30",
+      "a": "FIN",
+      "b": "SVK",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-31",
+      "t": "18:00",
+      "a": "CZE",
+      "b": "CAN",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-31",
+      "t": "20:30",
+      "a": "USA",
+      "b": "SWE",
+      "v": "Red Deer"
+    }
+  ],
+  "playoffs": [
+    {
+      "d": "2027-01-02",
+      "t": "11:00",
+      "g": "Relegation game",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-02",
+      "t": "13:00",
+      "g": "Quarterfinal 1",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2027-01-02",
+      "t": "15:30",
+      "g": "Quarterfinal 2",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-02",
+      "t": "18:00",
+      "g": "Quarterfinal 3",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2027-01-02",
+      "t": "20:30",
+      "g": "Quarterfinal 4",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-04",
+      "t": "16:30",
+      "g": "Semifinal 1",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-04",
+      "t": "20:30",
+      "g": "Semifinal 2",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-05",
+      "t": "16:30",
+      "g": "Third-place game",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-05",
+      "t": "20:30",
+      "g": "Championship game",
+      "v": "Edmonton"
+    }
+  ],
+  "gamesNote": "Start times are Eastern (ET), as NHL.com lists them (September 22). The top four in each group reach the quarterfinals; the pairings aren't set until the group stage ends."
 }

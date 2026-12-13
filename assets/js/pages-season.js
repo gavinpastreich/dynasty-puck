@@ -366,13 +366,45 @@
     E.P.forEach(function (p) { if (p.gm && !seen[p.id] && p.dob && p.dob >= cut) rows.push(row(p, null, true, true)); });
     return { W: W, rows: rows, teams: teams };
   };
+  // the tournament's games (W.games: start times in Eastern time, as NHL.com lists them; late December = EST, UTC-5)
+  var etDate = function (g) { return new Date(g.d + 'T' + g.t + ':00-05:00'); };
+  var etTime = function (t) { var hr = +t.slice(0, 2), mi = t.slice(3, 5); return (hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET'; };
+  var dayName = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+  function gamesCard(W, rows, me) {
+    if (!(W.games || []).length) return '';
+    var R = W.rosters || {};
+    // league-owned players who could be in the game: named to the country's roster, or (before it's added) eligible and not in the NHL
+    var side = function (c) {
+      var rs = rows.filter(function (r) { return r.owned && r.nat === c && (R[c] ? r.named === c : !r.nhl); });
+      var mine = rs.filter(function (r) { return me && r.p.gm === me; }).map(function (r) { return r.p.n.split(' ').slice(-1)[0]; });
+      return (FLAG[c] || '') + ' ' + esc(NATION[c] || c) + ': ' + (rs.length ? rs.length + (R[c] ? ' named' : ' eligible') : (R[c] ? 'none named' : 'none eligible')) + (mine.length ? ' <b>(yours: ' + esc(mine.join(', ')) + ')</b>' : '');
+    };
+    var days = {}, order = [];
+    W.games.forEach(function (g) { if (!days[g.d]) { days[g.d] = []; order.push(g.d); } days[g.d].push(g); });
+    var h = '<div class="card" style="margin-top:14px"><h2>Games</h2><div class="hint">' + esc(W.gamesNote || '') + ' Under each game: league-owned players on each side (named to the roster where it has been added; before that, those eligible by age and not in the NHL).</div>';
+    h += order.map(function (d) {
+      return '<h3 class="small" style="margin:12px 0 4px">' + esc(dayName(d)) + '</h3><ul class="list-plain">' + days[d].map(function (g) {
+        var mineIn = me && rows.some(function (r) { return r.owned && r.p.gm === me && (r.nat === g.a || r.nat === g.b) && (R[r.nat] ? r.named === r.nat : !r.nhl); });
+        return '<li style="flex-wrap:wrap' + (mineIn ? ';font-weight:500' : '') + '"><span class="nw small muted" style="min-width:86px">' + esc(etTime(g.t)) + '</span><span style="flex:1 1 240px">' + (FLAG[g.a] || '') + ' ' + esc(NATION[g.a] || g.a) + ' vs ' + (FLAG[g.b] || '') + ' ' + esc(NATION[g.b] || g.b) + ' <span class="faint small">' + esc(g.v) + '</span></span>' +
+          '<span class="small faint" style="flex-basis:100%;font-weight:400">' + side(g.a) + ' · ' + side(g.b) + '</span></li>';
+      }).join('') + '</ul>';
+    }).join('');
+    if ((W.playoffs || []).length) {
+      var pd = {}, po = [];
+      W.playoffs.forEach(function (g) { if (!pd[g.d]) { pd[g.d] = []; po.push(g.d); } pd[g.d].push(g); });
+      h += '<h3 class="small" style="margin:14px 0 4px">Playoffs</h3><ul class="list-plain">' + po.map(function (d) {
+        return '<li style="flex-wrap:wrap"><span class="nw" style="min-width:86px"><b>' + esc(dayName(d)) + '</b></span><span class="small">' + pd[d].map(function (g) { return esc(g.g) + ' ' + esc(etTime(g.t)) + ' <span class="faint">(' + esc(g.v) + ')</span>'; }).join(' · ') + '</span></li>';
+      }).join('') + '</ul>';
+    }
+    return h + '</div>';
+  }
   DP.pages.wjc = {
     title: 'World Juniors',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, D = DP.wjcRows(), q = hsh.q;
       var h = '<div class="page-head"><h1>🌍 World Juniors</h1><p class="sub">League prospects who are young enough for the tournament, by country, with where they are playing now. A big tournament moves a prospect\'s stock; this page is the watch list. Facts from the sources listed below; national rosters are added when they are named.</p></div>';
       if (!D) { el.innerHTML = h + '<div class="callout">Tournament details aren\'t loaded yet (tools/research/wjc.json).</div>'; return; }
-      var W = D.W, st = new Date(W.start + 'T17:00:00Z'), en = new Date(W.end + 'T23:59:00-07:00'), now = E.now();
+      var W = D.W, g0 = (W.games || [])[0], st = g0 ? etDate(g0) : new Date(W.start + 'T17:00:00Z'), en = new Date(W.end + 'T23:59:00-07:00'), now = E.now();
       var cd = st > now ? countdown(st) : null, live = !cd && now <= en;
       h += '<div class="countdown">' + (cd ? '<div><div class="cd-n num">' + cd.d + '</div><div class="cd-l">days</div></div>' : '<div><div class="cd-n">' + (live ? '🔴' : '🏁') + '</div><div class="cd-l">' + (live ? 'on now' : 'over') + '</div></div>') +
         '<div class="cd-t"><b>' + esc(W.name) + '</b>: ' + esc(U.date(new Date(W.start + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(W.end + 'T12:00:00Z'))) + ', ' + esc((W.venues || []).join(' and ')) + '. ' + esc(W.eligibility || '') + '</div></div>';
@@ -394,6 +426,7 @@
             '<span class="small faint" style="flex-basis:100%">' + (rn ? 'Roster: ' + esc(rn) + ' · ' + nm + ' named prospect' + (nm === 1 ? '' : 's') + ' on the site' : 'Roster not added yet') + '</span></li>';
         }).join('') + '</ul></div>';
       }).join('') + '</div>';
+      h += gamesCard(W, rows, me);
       h += '<div class="card flush" style="margin-top:14px"><h2>The watch list</h2><div class="hint">Every prospect born ' + W.born + ' or later, with his country and where he plays now. "In the NHL" players usually stay with their NHL team. Stock = the Prospect Radar\'s score.</div><div id="wj-t" style="padding:0 12px 12px"></div></div>';
       h += '<p class="small muted">Sources (checked ' + esc(W.checked || '') + '): ' + (W.sources || []).map(function (x) { return '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join(' · ') + '.</p>';
       el.innerHTML = h;
