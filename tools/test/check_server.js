@@ -1,0 +1,273 @@
+// The league server on its own (staging app prototype), no browser: the server runs the league clock
+// (tools/app-server/clock.js), so waiver claims settle, auction lots close and draft picks are made at the buzzer with
+// nobody's app open. Managers here are the app's own code with no page (the same sandbox the server uses), each
+// sending its moves to the server as a manager's app would.
+//   node tools/test/check_server.js
+const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process');
+const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..');
+const C = require(path.join(ROOT, 'tools', 'app-server', 'clock.js'));
+const PORT = +(process.env.PORT_SERVER || 8823), B = 'http://localhost:' + PORT;
+let fails = 0, n = 0;
+const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if (process.env.VERBOSE) console.log('ok  ', m); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const procs = [];
+process.on('exit', () => procs.forEach((p) => { try { p.kill('SIGTERM'); } catch (e) { /* gone */ } }));
+
+async function start(port, extra) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-srv-'));
+  const p = spawn(process.execPath, [path.join(ROOT, 'tools', 'app-server', 'server.js'), '--port', String(port), '--dir', dir, '--root', ROOT].concat(extra || []), { stdio: ['ignore', 'pipe', 'inherit'] });
+  procs.push(p);
+  let out = ''; p.stdout.on('data', (d) => { out += d; });
+  for (let i = 0; i < 100 && !/setup key: (\S+)/.test(out); i++) await sleep(100);
+  return { p, key: (out.match(/setup key: (\S+)/) || [])[1], out: () => out };
+}
+function api(base) {
+  return (method, route, body, tok) => fetch(base + '/api/' + route, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })
+    .then((r) => r.json().then((j) => ({ s: r.status, b: j }), () => ({ s: r.status, b: null })));
+}
+const req = api(B);
+// a manager's app: the league as the server has it, a move, and the move sent as operations
+function manager(team, tok) {
+  const sb = C.make(ROOT, { team, commish: team === 'ROO' }), DP = sb.app(), FX = DP.FX, SY = DP.FXSYNC;
+  let v = 0;
+  return {
+    DP, FX,
+    async pull() { const r = await req('GET', 'doc', null, tok); v = r.b.v; FX._set(SY.clone(r.b.doc)); return r.b; },
+    // do(fn): on the latest league, then commit what changed
+    async act(fn, label) {
+      await this.pull(); const before = sb.strip(SY.clone(FX.st())); const why = fn(FX, DP);
+      const ops = SY.diff(before, sb.strip(FX.st()));
+      if (!ops.length) return { s: 0, why };
+      const r = await req('POST', 'commit', { base: v, ops, label: label || team }, tok); r.why = why; r.ops = ops; return r;
+    },
+    async raw(ops, base) { return req('POST', 'commit', { base: base === undefined ? v : base, ops, label: team }, tok); },
+    v: () => v
+  };
+}
+const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 8000)) { if (await fn()) return true; await sleep(250); } return false; };
+
+(async () => {
+  const S = await start(PORT, ['--clock-due', '1500']);
+  if (!S.key) { console.log('FAIL the league server did not start'); process.exit(1); }
+  const boot = C.make(ROOT, { team: 'ROO', commish: true }).app();
+  const doc = (() => { const d = boot.FXSYNC.clone(boot.FX.freshDoc()); ['n', 'watch', 'seen', 'msgN'].forEach((k) => delete d[k]); return d; })();
+  const teams = boot.E.teams.slice();
+  let r = await req('POST', 'setup', { key: S.key, doc, teams, commish: 'ROO', name: 'Server clock test' });
+  ok(r.s === 200 && r.b.codes, 'setup');
+  const codes = r.b.codes, tok = {};
+  for (const t of ['ROO', 'SPG', teams.filter((x) => x !== 'ROO' && x !== 'SPG')[0]]) { const j = await req('POST', 'join', { code: codes[t], device: 'test' }); tok[t] = j.b.token; }
+  const st = await req('GET', 'status');
+  ok(st.b.clock === 'server', 'the server runs the league clock (status says "server": ' + st.b.clock + ')');
+  const ROO = manager('ROO', tok.ROO), SPG = manager('SPG', tok.SPG);
+  const d0 = await ROO.pull();
+  ok(d0.clock === 'server', '/api/doc tells the apps the server runs the clock');
+  // the apps stop running the clocks themselves once they know
+  ok(ROO.FX.clockHere() === false && ROO.FX.runDue(true).length === 0, 'an app in a server-clock league runs no clock of its own');
+
+  // ---- nothing due: the clock saves nothing (no empty changes every few seconds)
+  await sleep(3500);
+  let log = (await req('GET', 'log?n=50', null, tok.ROO)).b;
+  ok(!log.some((c) => c.team === 'clock'), 'nothing due: no change from the clock (' + log.filter((c) => c.team === 'clock').length + ')');
+
+  // ---- waivers: SPG drops a player, ROO claims him; when his waiver period ends the server settles it
+  const drop = SPG.DP.E.P.find((x) => x.gm === 'SPG' && !x.G && SPG.FX.slot(x) !== 'MIN' && SPG.FX.slot(x) !== 'IR');
+  r = await SPG.act((FX) => FX.drop(drop), 'drop');
+  ok(r.s === 200, 'SPG drops ' + drop.n + ' (' + r.s + ')');
+  const wv = (await ROO.pull()).doc.wv || {};
+  ok(wv[drop.id] && Date.parse(wv[drop.id].until) > Date.now(), 'he is on waivers until ' + (wv[drop.id] || {}).until);
+  const mine = ROO.DP.E.P.filter((x) => ROO.FX.owner(x) === 'ROO' && ROO.FX.slot(x) !== 'MIN' && ROO.FX.slot(x) !== 'IR').sort((a, b) => (a.dv || 0) - (b.dv || 0))[0];
+  r = await ROO.act((FX) => FX.claim('ROO', drop, mine), 'claim');
+  ok(r.s === 200, 'ROO claims him (dropping ' + mine.n + ')');
+  await sleep(2000);
+  ok(!(await ROO.pull()).doc.wv || (await ROO.pull()).doc.wv[drop.id], 'the claim waits for the end of his waiver period');
+  r = await ROO.raw([{ o: 'set', p: ['wv', drop.id, 'until'], v: new Date(Date.now() - 1000).toISOString() }]);
+  ok(r.s === 200, 'the commissioner ends his waiver period now');
+  ok(await until(async () => { const d = (await ROO.pull()).doc; return !(d.wv || {})[drop.id] && !d.claims.some((c) => c.add === drop.id); }, 6000), 'the server settled the claim with no app running the clock');
+  const dW = (await ROO.pull()).doc;
+  ok(dW.own[drop.id] === 'ROO', drop.n + ' is ROO\'s now (' + dW.own[drop.id] + ')');
+  log = (await req('GET', 'log?n=50', null, tok.ROO)).b;
+  const cW = log.find((c) => c.team === 'clock');
+  ok(cW && /waivers/.test(cW.label), 'the transaction log credits the league clock: ' + (cW && cW.label));
+  ok(log.filter((c) => c.team === 'clock').length === 1, 'one change for it, not one every run (' + log.filter((c) => c.team === 'clock').length + ')');
+
+  // ---- the prospect draft: a 2-second pick clock, nobody picks: the server picks at the buzzer
+  r = await ROO.act((FX) => { FX._room.startDraft(); const d = FX.st().dr; d.pc = 2; d.ends = Date.now() + 2000; d.otcAt = Date.now(); d.q = []; }, 'draft');
+  ok(r.s === 200, 'the commissioner opens the draft (2 s a pick)');
+  ok(await until(async () => ((await ROO.pull()).doc.dr.picks || []).length >= 2, 9000), 'picks made at the buzzer by the server (' + ((await ROO.pull()).doc.dr.picks || []).length + ')');
+  // a manager's queue decides his pick when time runs out
+  let dd = (await ROO.pull()).doc.dr, otc = dd.order[dd.i].owner, M = manager(otc, tok[otc] || tok.ROO);
+  const want = ROO.FX._room.avail().slice(-1)[0];   // the least valued prospect still there: the room would never take him on its own
+  r = await ROO.raw([{ o: 'set', p: ['dr', 'qT', otc], v: [want.key] }], ROO.v());
+  if (r.s !== 200) { await ROO.pull(); r = await ROO.raw([{ o: 'set', p: ['dr', 'qT', otc], v: [want.key] }], ROO.v()); }
+  ok(r.s === 200, 'a queue for ' + otc + ' (' + want.name + ')');
+  ok(await until(async () => { const d = (await ROO.pull()).doc.dr; return d.picks.some((x) => x.key === want.key && x.owner === otc); }, 6000), 'at the buzzer the server took the first prospect in his queue');
+  r = await ROO.act((FX) => { FX.st().dr.run = 0; }, 'pause');
+  const nP = (await ROO.pull()).doc.dr.picks.length; await sleep(3000);
+  ok((await ROO.pull()).doc.dr.picks.length === nP, 'paused: no more picks');
+
+  // ---- the auction: a 2-second bid clock; the lot closes and the player is signed with no app open
+  r = await ROO.act((FX) => { FX.st().set.clock = 2; FX._room.startAuction(); }, 'auction');
+  ok(r.s === 200, 'the commissioner opens the auction');
+  let a = (await ROO.pull()).doc.au, nomT = a.order[a.nom];
+  const NM = manager(nomT, tok[nomT] || tok.ROO);
+  await NM.pull();
+  const pick = NM.DP.E.byId[a.pool[0]];
+  r = await NM.act((FX) => FX._room.nominate(nomT, pick), 'nominate');
+  ok(r.s === 200, nomT + ' nominates ' + pick.n);
+  const vLot = NM.v();
+  ok(await until(async () => (await ROO.pull()).doc.au.sold.some((x) => x.id === pick.id), 10000), 'the lot closed when its clock ran out and the server signed him');
+  a = (await ROO.pull()).doc.au;
+  const sale = a.sold.find((x) => x.id === pick.id);
+  ok(sale && sale.t === nomT && Math.abs(sale.price - (ROO.DP.E.RULES.minSalary || 1)) < 1e-9, 'to the only bidder at the opening bid (' + (sale && sale.t + ' ' + sale.price) + ')');
+  // a bid sent on the old league, on the lot the clock just closed: refused, and the app is told it was the clock
+  r = await NM.raw([{ o: 'set', p: ['au', 'lots', 0, 'bid'], v: 5 }], vLot);
+  ok(r.s === 409 && r.b.by === 'clock', 'a late bid on a closed lot is refused, credited to the league clock (' + r.s + ' ' + (r.b && r.b.by) + ')');
+  r = await ROO.act((FX) => { FX.st().au.run = 0; }, 'pause');
+
+  // ---- the league's rules, checked again by the server: a manager's change that breaks them is refused (403)
+  const st3 = await req('GET', 'status');
+  ok(st3.b.rules === 'server', 'the server checks the league rules (' + st3.b.rules + ')');
+  const T3 = teams.filter((x) => x !== 'ROO' && x !== 'SPG')[0], M3 = manager(T3, tok[T3]);
+  const refused = async (who, fn, what) => { const r = await who.act(fn, what); ok(r.s === 403, what + ': refused (' + r.s + (r.b && r.b.error ? ': ' + r.b.error : '') + ')'); return r; };
+  const allowed = async (who, fn, what) => { const r = await who.act(fn, what); ok(r.s === 200, what + ': saved (' + r.s + (r.b && r.b.error ? ': ' + r.b.error : '') + (r.why ? ' / ' + r.why : '') + ')'); return r; };
+  await SPG.pull();
+  const E2 = SPG.DP.E, own = (t) => E2.P.filter((x) => SPG.FX.owner(x) === t);
+  const rooP = own('ROO').find((x) => SPG.FX.slot(x) !== 'MIN');
+  const spgF = own('SPG').filter((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F');
+  await refused(SPG, (FX) => { FX.st().own[rooP.id] = 'SPG'; FX.st().slot[rooP.id] = 'BN'; }, 'SPG takes a ROO player');
+  await refused(SPG, (FX) => { FX.st().k[spgF[0].id] = { ct: 'BID', cy: [0.5] }; }, 'SPG cuts its own player\'s salary');
+  await refused(SPG, (FX) => { FX.st().slot[rooP.id] = 'BN'; }, 'SPG benches a ROO player');
+  await refused(SPG, (FX) => { FX.st().set.waiverHours = 0; }, 'SPG changes a league setting');
+  await refused(SPG, (FX) => { FX.st().dead.SPG = []; }, 'SPG wipes its dead cap');
+  await refused(SPG, (FX) => { FX.st().capX = Object.assign({}, FX.st().capX, { SPG: 50 }); }, 'SPG gives itself cap space');
+  await refused(SPG, (FX) => { FX.st().wprio = (FX.st().wprio || teams.slice()).filter((t) => t !== 'SPG').concat([]).concat(['SPG']).reverse(); }, 'SPG moves itself up the waiver order');
+  await refused(SPG, (FX) => { FX.post(T3, 'posting as ' + T3); }, 'SPG posts as another team');
+  await refused(SPG, (FX) => { FX.st().log.unshift({ d: new Date().toISOString(), kind: 'add', team: T3, t: 'made up' }); }, 'SPG writes another team\'s line in the log');
+  await refused(SPG, (FX) => { FX.st().log.splice(0, 1); }, 'SPG deletes a line from the log');
+  await refused(SPG, (FX) => { FX.post('', '🛠️ Commissioner: every trade this week is cancelled', 1); }, 'SPG posts a fake message from the league');
+  await refused(SPG, (FX) => { FX.post('SPG', 'x'.repeat(5000)); }, 'SPG posts 5,000 characters');
+  await allowed(SPG, (FX) => { FX.post('SPG', 'Anyone want a goalie?'); }, 'SPG posts an ordinary message');
+  // a made-up undo record on SPG's own log line, pointing at another team's player: the commissioner's Reverse would move him
+  await refused(SPG, (FX) => { const st = FX.pState(rooP.id), b = Object.assign({}, st, { own: 'SPG', slot: 'BN' }); FX.log('add', 'SPG', 'SPG added a player', { rev: { ps: [{ id: rooP.id, b: b, a: st }] } }); }, 'SPG writes a forged undo record into the log');
+  await refused(SPG, (FX) => { FX.st().slot[spgF[0].id] = 'G'; }, 'SPG puts a forward in a goalie slot');
+  const healthy = own('SPG').find((x) => !x.inj && SPG.FX.slot(x) === 'F');
+  if (healthy) await refused(SPG, (FX) => { FX.st().slot[healthy.id] = 'IR'; }, 'SPG puts a healthy player on IR (off the cap)');
+  // a waiver claim: mine to make and take back, not someone else's
+  const fa = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && !x.G && x.r);
+  await allowed(M3, (FX) => FX.claim(T3, fa, null), T3 + ' claims a player');
+  await refused(SPG, (FX) => { FX.st().claims = FX.st().claims.filter((c) => c.team !== T3); }, 'SPG deletes ' + T3 + '\'s claim');
+  await refused(SPG, (FX) => { FX.st().claims.push({ team: T3, add: fa.id, drop: null, d: new Date().toISOString() }); }, 'SPG claims for ' + T3);
+  // the board: polls and votes as yourself only
+  await allowed(M3, (FX) => { FX.post(T3, 'Move the deadline?'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Move the deadline?', opts: ['Yes', 'No'], votes: {} }; }, T3 + ' posts a poll');
+  const pollAt = (FX) => FX.st().board.filter((b) => b.poll && b.poll.q === 'Move the deadline?')[0];
+  await refused(SPG, (FX) => { pollAt(FX).poll.votes[T3] = 0; }, 'SPG votes as ' + T3);
+  await allowed(SPG, (FX) => { pollAt(FX).poll.votes.SPG = 1; }, 'SPG votes as itself');
+  await refused(SPG, (FX) => { pollAt(FX).poll.closed = new Date().toISOString(); }, 'SPG closes ' + T3 + '\'s poll');
+  await refused(SPG, (FX) => { pollAt(FX).t = 'edited'; }, 'SPG edits ' + T3 + '\'s post');
+  await allowed(SPG, (FX) => { const P = pollAt(FX); (P.re = P.re || []).push({ d: new Date().toISOString(), who: 'SPG', t: 'no' }); }, 'SPG replies');
+  // a trade: offered by SPG, answered only by the other team
+  const t3F = own(T3).filter((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F').sort((a, b) => SPG.FX.sal(a) - SPG.FX.sal(b));
+  const spgCheap = spgF.slice().sort((a, b) => SPG.FX.sal(a) - SPG.FX.sal(b));
+  let tid = null;
+  await allowed(SPG, (FX) => { const tr = FX.send({ from: 'SPG', to: T3, give: ['p:' + spgCheap[0].id], get: ['p:' + t3F[0].id] }); tid = tr.id; }, 'SPG offers ' + T3 + ' a trade');
+  const trOf = (FX) => FX.st().trades.filter((x) => x.id === tid)[0];
+  await refused(SPG, (FX) => { trOf(FX).status = 'done'; }, 'SPG marks its own offer done');
+  await refused(SPG, (FX) => { const tr = trOf(FX); FX.execTrade(tr); }, 'SPG pushes its own offer through');
+  await refused(SPG, (FX) => { trOf(FX).get = ['p:' + t3F[1].id]; }, 'SPG changes the offer after sending it');
+  await refused(SPG, (FX) => { FX.send({ from: T3, to: 'SPG', give: ['p:' + t3F[1].id], get: [] }); }, 'SPG sends an offer in ' + T3 + '\'s name');
+  await allowed(M3, (FX) => { const r = FX.acceptTrade(trOf(FX)); return r.err || (r.review ? 'review' : 'done'); }, T3 + ' accepts (it goes to the commissioner\'s review)');
+  ok((await ROO.pull()).doc.trades.find((x) => x.id === tid).status === 'review', 'the trade waits for review');
+  await refused(M3, (FX) => { trOf(FX).status = 'done'; }, T3 + ' skips the review');
+  // a three-team trade with no review window: the last team to say yes makes it go through, players moving between the
+  // other two teams included
+  await ROO.act((FX) => { FX.st().set.tradeReview = 'none'; }, 'no review');
+  await SPG.pull();
+  const rooF = own('ROO').filter((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F').sort((a, b) => SPG.FX.sal(a) - SPG.FX.sal(b));
+  const t3F2 = own(T3).filter((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F' && x.id !== t3F[0].id).sort((a, b) => SPG.FX.sal(a) - SPG.FX.sal(b));
+  const legs3 = [{ f: 'SPG', t: T3, k: 'p:' + spgCheap[1].id }, { f: T3, t: 'ROO', k: 'p:' + t3F2[0].id }, { f: 'ROO', t: 'SPG', k: 'p:' + rooF[0].id }];
+  let tid3 = null;
+  const r3 = await allowed(SPG, (FX) => { const tr = FX.send({ from: 'SPG', to: T3, teams: ['SPG', T3, 'ROO'], legs: legs3, give: [], get: [] }); tid3 = tr.id; }, 'SPG offers a three-team trade');
+  const tr3 = (FX) => FX.st().trades.filter((x) => x.id === tid3)[0];
+  await refused(M3, (FX) => { const tr = tr3(FX); tr.acc = { [T3]: 1, ROO: 1 }; FX.acceptTrade(tr); }, T3 + ' says yes for ROO too');
+  await ROO.act((FX) => { const tr = tr3(FX); tr.acc = Object.assign({}, tr.acc, { ROO: 1 }); }, 'ROO says yes');
+  await allowed(M3, (FX) => { const tr = tr3(FX); tr.acc = Object.assign({}, tr.acc, { [T3]: 1 }); const r = FX.acceptTrade(tr); return r.err || (r.review ? 'review' : 'done'); }, T3 + ' says yes last: the trade goes through');
+  const d3 = (await ROO.pull()).doc;
+  ok(d3.trades.find((x) => x.id === tid3).status === 'done' && d3.own[rooF[0].id] === 'SPG' && d3.own[t3F2[0].id] === 'ROO' && d3.own[spgCheap[1].id] === T3, 'all three players moved');
+  await ROO.act((FX) => { FX.st().set.tradeReview = 'commish'; }, 'review back on');
+  // the draft: only the team on the clock picks
+  await ROO.act((FX) => { const d = FX.st().dr; d.run = 1; d.pc = 120; d.ends = Date.now() + 120000; d.otcAt = Date.now(); }, 'resume');
+  let dr1 = (await ROO.pull()).doc.dr;
+  const notOtc = ['SPG', T3].find((t) => t !== dr1.order[dr1.i].owner), MN = notOtc === 'SPG' ? SPG : M3;
+  await refused(MN, (FX) => { const x = FX._room.avail()[0], d = FX.st().dr; d.picks.push({ i: d.i, owner: notOtc, key: x.key, name: x.name, pos: x.pos, team: x.team, v: x.v, src: x.src, pid: x.p ? x.p.id : null }); d.i++; }, notOtc + ' picks out of turn');
+  await refused(MN, (FX) => { FX.st().dr.ends = Date.now() - 1000; }, notOtc + ' runs out the clock on the team picking');
+  await refused(MN, (FX) => { const d = FX.st().dr; d.qT = d.qT || {}; d.qT[dr1.order[dr1.i].owner] = []; }, notOtc + ' empties another team\'s queue');
+  await allowed(MN, (FX) => { const d = FX.st().dr; d.autoT = d.autoT || {}; d.autoT[notOtc] = 1; }, notOtc + ' turns on its own auto-draft');
+  await ROO.act((FX) => { FX.st().dr.run = 0; }, 'pause');
+  // the auction: bid as yourself, your own max bids; the clock closes lots
+  await ROO.act((FX) => { FX.st().set.clock = 600; FX.st().au.run = 1; const a = FX.st().au; const t = a.order[a.nom % a.order.length]; FX._room.nominate(t, ROO.DP.E.byId[a.pool.filter((id) => !a.sold.some((x) => x.id === id))[0]]); }, 'resume + nominate');
+  let au1 = (await ROO.pull()).doc.au, lot = au1.lots[0];
+  ok(!!lot, 'a lot is up (' + (lot && SPG.DP.E.byId[lot.id].n) + ')');
+  if (lot) {
+    const bidder = lot.by === 'SPG' ? M3 : SPG, me2 = lot.by === 'SPG' ? T3 : 'SPG', other = me2 === 'SPG' ? T3 : 'SPG';
+    await refused(bidder, (FX) => { const l = FX.st().au.lots[0]; l.bid += 1; l.by = other === lot.by ? 'ROO' : other; }, me2 + ' bids in another team\'s name');
+    await refused(bidder, (FX) => { FX.st().au.lots.splice(0, 1); }, me2 + ' closes the lot');
+    await refused(bidder, (FX) => { FX.st().au.lots[0].ends = Date.now(); }, me2 + ' runs out the lot\'s clock');
+    await refused(bidder, (FX) => { FX.st().au.bud[me2] += 50; }, me2 + ' raises its own budget');
+    await refused(bidder, (FX) => { const a = FX.st().au; a.mxT = a.mxT || {}; a.mxT[other] = { [lot.id]: 1 }; }, me2 + ' sets another team\'s max bid');
+    await allowed(bidder, (FX) => { const a = FX.st().au, l = a.lots[0]; return FX._room.bid(l, me2, l.bid + 0.5); }, me2 + ' bids as itself');
+    await allowed(bidder, (FX) => { const a = FX.st().au; a.mxT = a.mxT || {}; a.mxT[me2] = Object.assign({}, a.mxT[me2], { [lot.id]: 3 }); }, me2 + ' sets its own max bid');
+    // max bids are private: the other managers' apps never get them (league document, live stream, log)
+    const otherM = me2 === 'SPG' ? M3 : SPG, otherT = me2 === 'SPG' ? T3 : 'SPG';
+    const seen = await otherM.pull();
+    ok(!((seen.doc.au.mxT || {})[me2]) && seen.priv === true, otherT + ' doesn\'t get ' + me2 + '\'s max bids in the league document');
+    ok(!!(((await bidder.pull()).doc.au.mxT || {})[me2] || {})[lot.id], me2 + ' gets its own');
+    const lg = (await req('GET', 'log?n=20', null, tok[otherT])).b;
+    ok(lg.some((c) => c.paths.some((x) => /au\.mxT \(private\)/.test(x))) && !lg.some((c) => c.paths.some((x) => x.indexOf('au.mxT.' + me2) >= 0)), 'the log shows ' + otherT + ' only that a private part changed');
+    // the live stream: open it as the other team, then change the max bid again
+    const tk = (await req('POST', 'ticket', null, tok[otherT])).b.ticket;
+    let streamed = '';
+    const ac = new AbortController();
+    const sr = await fetch(B + '/api/events?since=' + otherM.v() + '&ticket=' + tk, { signal: ac.signal });
+    const rd = sr.body.getReader(); const pump = (async () => { try { for (;;) { const x = await rd.read(); if (x.done) break; streamed += Buffer.from(x.value).toString('utf8'); } } catch (e) { /* closed */ } })();
+    await sleep(300);
+    await allowed(bidder, (FX) => { FX.st().au.mxT[me2][lot.id] = 7.7; }, me2 + ' raises its max bid to 7.7');
+    await sleep(800); ac.abort(); await pump;
+    if (process.env.VERBOSE) console.log(JSON.stringify(streamed).slice(0, 600));
+    const evs = streamed.split('\n').filter((l) => l.startsWith('data: {"v"')).map((l) => JSON.parse(l.slice(6)));
+    ok(evs.length && evs.every((c) => !JSON.stringify(c.ops).includes('7.7') && !c.ops.some((o) => o.p[1] === 'mxT' && o.p[2] === me2)), otherT + '\'s live stream carries the change without the amount (' + evs.length + ' change(s))');
+    // and the server answers with it: the other team bids, the private max outbids it at once
+    const lb = (await otherM.pull()).doc.au.lots[0];
+    await allowed(otherM, (FX) => FX._room.bid(FX.st().au.lots[0], otherT, lb.bid + 0.1), otherT + ' bids ' + (lb.bid + 0.1).toFixed(1));
+    const la = (await ROO.pull()).doc.au.lots[0];
+    ok(la.by === me2 && Math.abs(la.bid - (lb.bid + 0.2)) < 1e-6, 'the league server answers with ' + me2 + '\'s private max at once (' + la.by + ' ' + la.bid + ')');
+    log = (await req('GET', 'log?n=5', null, tok.ROO)).b;
+    ok(log[0].team === 'clock' && /max bids/.test(log[0].label), 'credited to the league clock: ' + log[0].label);
+  }
+  await ROO.act((FX) => { FX.st().au.run = 0; }, 'pause');
+  // ordinary moves go through: a lineup swap, a drop, and taking that drop back
+  await SPG.pull();
+  const bn = own('SPG').find((x) => !x.G && !x.D && SPG.FX.slot(x) === 'BN'), fst = own('SPG').find((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F');
+  if (bn && fst) await allowed(SPG, (FX) => FX.move(SPG.DP.E.byId[bn.id], 'F', SPG.DP.E.byId[fst.id]), 'SPG swaps a bench forward into the lineup');
+  const dropMe = own('SPG').filter((x) => SPG.FX.slot(x) === 'BN' || SPG.FX.slot(x) === 'F').sort((a, b) => SPG.FX.sal(a) - SPG.FX.sal(b))[0];
+  const docBefore = (await SPG.pull()).doc;
+  const rD = await allowed(SPG, (FX) => FX.drop(dropMe), 'SPG drops ' + dropMe.n);
+  const docAfter = (await SPG.pull()).doc;
+  const strip2 = (d) => { const o = Object.assign({}, d); ['n', 'watch', 'seen', 'msgN'].forEach((k) => delete o[k]); return o; };
+  let rU = await SPG.raw(SPG.DP.FXSYNC.diff(strip2(docAfter), strip2(docBefore)));
+  ok(rU.s === 200, 'SPG takes the drop back (undo) (' + rU.s + (rU.b && rU.b.error ? ': ' + rU.b.error : '') + ')');
+  const docU = (await SPG.pull()).doc;
+  ok(SPG.FX.owner(dropMe) === 'SPG' && !(docU.wv || {})[dropMe.id], 'he is back on SPG, off waivers');
+  rU = await M3.raw(M3.DP.FXSYNC.diff(strip2(docU), strip2(docAfter)), (await M3.pull()).v);
+  ok(rU.s === 403, 'another team can\'t replay the drop as an "undo" (' + rU.s + ')');
+
+  // ---- the app's own code still runs its clocks where the server doesn't: the sandbox, and --no-clock
+  const S2 = await start(PORT + 1, ['--no-clock']);
+  const st2 = await api('http://localhost:' + (PORT + 1))('GET', 'status');
+  ok(st2.b.clock === 'clients', 'with --no-clock the apps run the clock (' + st2.b.clock + ')');
+  const sand = C.make(ROOT, {}).app(); sand.FX.net = null;   // no league server: the sandbox
+  ok(sand.FX.clockHere() === true, 'the sandbox runs its own clock');
+  S2.p.kill('SIGTERM');
+
+  console.log((fails ? 'FAILED ' + fails + ' of ' : 'passed ') + n + ' checks (league server clock)');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log('FAIL', e.stack); process.exit(1); });

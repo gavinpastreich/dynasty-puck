@@ -33,10 +33,35 @@ league between 14 managers today, what is still prototype, and what moving the l
 * **Live.** Accepted changes go out to every open app over a server-sent event stream within a second or two; pages
   redraw (held while you are typing in a box), the auction and draft rooms repaint in place, and you get a toast when you
   are outbid, win a player or go on the clock.
-* **Clocks.** Every open app runs the room's clock on the **server's** time (the app measures the gap when it loads
-  the league). When a lot's clock runs out, a team's nomination time runs out (60 s minimum) or a pick clock runs out,
-  any open app makes the move; the others' identical attempts are refused as conflicts without a message, so it happens
-  once.
+* **Clocks run on the server** (`tools/app-server/clock.js`). The server loads the app's own league code (`fx-core.js`,
+  `fx-off.js`, `engine.js` and the data files) once, with no page, and runs it on a timer: every 30 seconds the league
+  clock (`FX.runDue`: waiver periods that ended, trade review windows that closed, offers with no answer in
+  `set.offerHours`), and every second while the auction or the draft is running, the rooms' own clocks (a lot closing,
+  a team's nomination time running out, a pick at the buzzer or on auto-draft). What changed is saved like any
+  manager's change, by the team `clock`, and shown as "🕐 League clock" in the activity log. So the league keeps
+  moving with nobody online, and the apps stop running these clocks themselves (`/api/doc` says `clock: "server"`;
+  `FX.clockHere()` in the app). The data files are read again when the nightly build changes them. With `--no-clock`
+  the server leaves the clocks to the open apps, as the first version did (any open app makes the move on the server's
+  time; the others' identical attempts are refused as conflicts without a message).
+* **The rules, checked again on the server** (`tools/app-server/guard.js`). Every manager's change is compared, part by
+  part, with the league before it, using the app's own rule functions (`FX.canAdd`, `FX.onWaivers`, `FX.tradeBlock`,
+  `FX.canSlot`, the auction's `maxBid`, the draft pool). A manager may change only his own players (drop, add a free
+  agent who isn't on waivers at the league's terms with room and cap space, set slots a player can play, IR only for an
+  injured player), move other teams' players and picks only as a trade he is part of says when it goes through on his
+  yes (and only when the league has no review window), make and take back only his own claims, offer trades only from
+  his team and answer only those waiting for him, vote and post only as himself, nominate on his turn, bid as himself
+  within his budget, pick on his own turn from the pool, and decide only his own players' offseason contracts. Contracts,
+  dead cap, budgets, the waiver order, traded cap outside a trade and the log's history are never a manager's to edit.
+  He can undo his own last change while nothing else has happened since. Anything else is refused (403) with the rule
+  in words ("Not saved: Cale Makar is on Kalamazoo Kangaroo: only a trade they agree to can move him"); the app shows
+  it and reloads the league. Refusals are in the sign-in record with the parts the change touched. The commissioner
+  and the league clock are not checked. On whenever the server runs the clock (`--no-rules` turns it off).
+* **Private max bids and queues.** With the server running the clock, each team's auction max bids and targets
+  (`au.mxT`, `au.tgT`) and its draft queue (`dr.qT`) are sent only to that team: in `/api/doc`, in the live stream and
+  its catch-up, and in the log (which says only that a private part changed). The server answers bids itself: right
+  after any auction change, the best standing max on each lot bids (`FX.auProxy`), and the leader's own max answers in
+  turn, so a max bid works with its owner offline and nobody else can read it. A pick at the buzzer takes the first
+  prospect still in that team's (private) queue.
 * **The record.** Every accepted change is appended to `changes.jsonl` with the team, time and a label, shown as
   League activity on `#/app-net`; the server snapshots `league.json` and keeps 30 backups.
 
@@ -50,9 +75,10 @@ site, so `http://localhost:8800/#/app-net` is the app.
 | `POST /api/setup {key, doc, teams, commish, name}` | commissioner | start the league (the setup key is printed when the server starts); returns a join code per team plus a commissioner code. Starting over also needs the commissioner signed in |
 | `POST /api/join {code, pin, device}` | anyone with a code | returns a device key for that team |
 | `GET /api/doc` | signed in | the league and its version |
-| `POST /api/commit {base, ops, label, cid}` | signed in | a change made on version `base`: 200, 409 (conflict), 403 (settings by a manager), 400 (a bad path) |
+| `POST /api/commit {base, ops, label, cid}` | signed in | a change made on version `base`: 200, 409 (conflict, with `by`, `clock` for the league clock), 403 (against the league rules, with the rule in `error`), 400 (a bad path) |
 | `POST /api/ticket`, `GET /api/events?since&ticket` | signed in | the live stream (a one-use, 60-second ticket, so the device key never goes in an address) |
 | `GET /api/log`, `GET /api/who` | signed in | the activity log; who joined and who is online |
+| `GET /api/status` | anyone | set up or not, the version, the server's time, `clock` (`server` or `clients`), `rules` (`server` or `apps`) and how many changes were checked and refused |
 | `GET /api/me`, `POST /api/pin`, `POST /api/signout` | signed in | my device and team PIN; set or change the PIN; sign out this device or every device of my team |
 | `GET /api/security`, `POST /api/reissue` | commissioner | every team's devices (no keys) and PIN status, the sign-in record; a new join code for a team (optionally signing its devices out and clearing its PIN) |
 
@@ -71,8 +97,9 @@ site, so `http://localhost:8800/#/app-net` is the app.
 * Paths in a change may only name plain keys and array positions (no `__proto__` and the like), a change is at most
   5,000 operations, and responses carry `X-Frame-Options: DENY`, `nosniff` and `no-referrer`. The data folder and
   `.git` are never served.
-* Tested by `tools/test/check_shared.js` (three managers in three browsers) and the server-only checks it was built
-  with.
+* Tested by `tools/test/check_shared.js` (three managers in three browsers; it also checks that no ordinary move was
+  refused by the rule check) and `tools/test/check_server.js` (no browser: the server's clocks, 30-odd attempts to break
+  the rules through the API, private max bids in the document, the stream and the log, and the proxy bid).
 
 ## What is still prototype (needed before the league lives on it)
 
@@ -80,17 +107,12 @@ site, so `http://localhost:8800/#/app-net` is the app.
    commissioner; co-managers as extra accounts on one team. Needs an email-sending service or an OAuth app.
 2. **HTTPS only**, with HSTS, from a host that terminates TLS (all of the options below do). Run the server with
    `--trust-proxy` behind it so the rate limits see real addresses, and set `--origin` to the site's address.
-3. **The rules checked on the server.** Today the server trusts each app to follow the league rules (it only checks
-   that settings are the commissioner's). A crafted request could, for example, move another team's player. The fix is
-   to run the same rule code the app uses (`fx-core.js`, `fx-trade.js`, `engine.js`) on the server against each change:
-   a team may only change its own lineup, add or drop for itself, send offers from itself, accept offers sent to it, vote
-   once, bid within its budget.
-4. **Secret max bids.** Each team's auction max bids (`au.mxT`) are in the shared league, so a manager who opens the
-   browser's developer tools could read them. In production the server keeps them and runs the proxy bidding itself.
-5. **Clocks that run with nobody online.** Auction lots, nominations, pick clocks and the league clock
-   (`FX.runDue` in `fx-core.js`: waiver periods that ended, trade review windows that ended, offers nobody answered
-   in `set.offerHours`) run today only while someone has the app open: on every app page and once a minute. A small
-   timer on the server (or a scheduled job) should call the same code.
+3. **The rules checked on the server: built (December 2026)**, see above. What a production version would still add:
+   a full audit by someone other than its author, and the same checks for the commissioner's own moves where the league
+   wants them (today the commissioner is trusted, as in Fantrax).
+4. **Secret max bids: built (December 2026)**, see above.
+5. **Clocks that run with nobody online: built (December 2026)**, see above. In production the server needs to stay up
+   (an always-on host, below): the clocks are only as reliable as the machine running them.
 6. **Notifications.** Email or web push for a trade offer, being outbid, going on the clock, a waiver result. What the
    prototype has today: each manager can switch on browser alerts on a device (the Notifications panel; `FX.checkAlerts`
    in `fx-card.js`), which pop up what needs them while the app is open in a background tab, checked every 15 s and
@@ -126,4 +148,4 @@ server, not Fantrax, is the record. Live scoring keeps coming from the NHL's API
 1. Try the shared league with two or three managers on a test server (this prototype).
 2. Use it for one offseason event first: the auction or the prospect draft (the rooms work with nobody else's app), with
    Fantrax still the record for rosters.
-3. Fix what that shows, add items 1 to 5 above, and run a full season in parallel with Fantrax before dropping it.
+3. Fix what that shows, add items 1, 2, 6 and 7 above, and run a full season in parallel with Fantrax before dropping it.

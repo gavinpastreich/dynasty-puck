@@ -175,7 +175,7 @@
       h += '<li><button type="button" class="btn sm' + (mine === i ? ' primary' : '') + '" data-vote="' + esc(k) + '" data-i="' + i + '" aria-pressed="' + (mine === i) + '"' + (!me || P.closed ? ' disabled' : '') + '>' + esc(o) + '</button><span class="fxpoll-bar" aria-hidden="true"><span style="width:' + Math.round(pct * 100) + '%"></span></span><span class="num small" title="' + esc(who.map(function (t) { return U.teamAbbr(t); }).join(', ')) + '">' + who.length + (n ? ' · ' + Math.round(pct * 100) + '%' : '') + '</span></li>';
     });
     h += '</ul><div class="small faint">' + n + ' of ' + tot + ' teams voted' + (P.closed ? '' : ' · one vote per team; change it until the poll closes. Other teams vote in a real league (not in this sandbox).') + '</div>';
-    if (!P.closed && me && (p.who === me || p.cm)) h += '<p class="small"><button class="btn sm ghost" type="button" data-pclose="' + esc(k) + '">Close the poll</button></p>';
+    if (!P.closed && me && (p.who === me || FX.isCommish())) h += '<p class="small"><button class="btn sm ghost" type="button" data-pclose="' + esc(k) + '">Close the poll</button></p>';
     return h;
   }
   function board(me) {

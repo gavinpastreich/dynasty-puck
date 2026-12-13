@@ -121,13 +121,15 @@
     render: function (el, hsh) {
       var E = DP.E, s = FX.st(), me = FX.me(), S = s.season, P = DP.meta.playoffs || {}, act = E.actual(), done = act ? act.done : 0;
       var h = FX.head('🏆 Playoffs & the rest of the season', 'Play out one possible rest of the season, through the playoffs to a champion, with the rosters and lineups in your sandbox. Finished weeks are the real results; the rest is drawn from the HQ weekly model.');
-      h += '<div class="card"><div class="fxseason-act"><button class="btn primary" type="button" id="fxs-go">' + (S ? '🎲 Play it again' : '▶ Play out the rest of the season') + '</button>' + (S ? ' <button class="btn ghost" type="button" id="fxs-clear">Clear</button>' : '') +
+      // in a shared league the playout is the league's (everyone sees the same one): the commissioner draws it
+      var canPlay = FX.isCommish();
+      h += '<div class="card"><div class="fxseason-act">' + (canPlay ? '<button class="btn primary" type="button" id="fxs-go">' + (S ? '🎲 Play it again' : '▶ Play out the rest of the season') + '</button>' + (S ? ' <button class="btn ghost" type="button" id="fxs-clear">Clear</button>' : '') : '<span class="small">🌐 In the shared league the commissioner plays out the season, and everyone sees the same draw.</span> ') +
         '<span class="small muted">' + (done >= E.REG_WEEKS ? 'The regular season is over: only the playoffs are drawn.' : (E.REG_WEEKS - done) + ' regular-season weeks left, then ' + (P.teams || 8) + ' teams in the playoffs (weeks ' + (P.weeks || []).join(', ') + ').') + ' One draw, not a forecast: the <a href="#/season">Season Sim</a> plays it 1,500 times for the odds.</span></div></div>';
       if (!S) {
         h += '<div class="card" style="margin-top:14px"><h2>How it works</h2><ul class="small"><li>Every matchup left on the schedule is played once: each team\'s category totals are drawn from the same model as the matchup odds (its sandbox lineup, NHL games that week, injuries out), so a team you strengthened in the sandbox plays stronger.</li><li>The week in progress keeps what has happened: each category is drawn from its live odds.</li><li>Seeds: division winners 1-2, then category win %. Bracket 1v8, 4v5, 3v6, 2v7; a tied matchup goes to the higher seed.</li><li>The 2027 prospect-draft order follows: non-playoff teams worst first, then playoff teams by the round they went out, the champion last.</li></ul></div>';
       } else h += resultsHtml(S, me);
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
-      U.qs('#fxs-go', el).addEventListener('click', function () {
+      var goB = U.qs('#fxs-go', el); if (goB) goB.addEventListener('click', function () {
         var b = this; b.disabled = true; b.textContent = 'Playing…';
         setTimeout(function () {
           var t0 = performance.now(), R = FX.playSeason((Date.now() % 2147483647) || 7);

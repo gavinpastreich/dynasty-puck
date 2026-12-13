@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 /* Dynasty Puck league server: lets the whole league share one copy of the fantasy app's league (staging prototype).
  *
- *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *]
+ *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *] [--no-clock] [--no-rules]
+ *
+ * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms), checks
+ * every manager's change against the league rules (guard.js) and keeps each team's max bids and draft queue private
+ * (only that team's app gets them; the server answers max bids). --no-clock leaves the clocks to the open apps (and
+ * then nothing can be private); --no-rules skips the rule check.
  *
  * Plain Node, nothing to install. It serves the site (so http://localhost:8800/#/app-net works) and a small API:
  *   POST /api/setup      {key, doc, name}         commissioner, once: start the league from the app's current sandbox;
@@ -30,8 +35,7 @@
  * ("set"); everything is logged with the team that did it, so any move can be traced and reversed.
  *
  * What a production version would add (docs/APP_GOING_LIVE.md): HTTPS hosting, sign-in by email link instead of join
- * codes, the league's rule checks re-run here before saving (the same JavaScript as the app: fx-core.js, engine.js),
- * timers that keep running with nobody online (auction clocks, waiver runs, lineup locks) and nightly backups. */
+ * codes, notifications with the app closed, and nightly backups off the machine. */
 'use strict';
 const U_PIN = 'this team has a PIN: type it to join';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -91,11 +95,95 @@ function backup() {
   all.slice(0, Math.max(0, all.length - 30)).forEach((x) => fs.unlinkSync(path.join(DIR, 'backups', x)));
 }
 
+// a change goes in: the league moves to the next version, the change is logged, saved and sent to every open app
+let PREV = null;   // the league before the last change and who made it (a manager may undo his own last change)
+function accept(team, label, cid, ops) {
+  PREV = { doc: SYNC.clone(L.doc), team, v: L.v + 1 };
+  L.doc = SYNC.apply(L.doc, ops); L.v += 1;
+  const c = { v: L.v, at: new Date().toISOString(), team, label: String(label || '').slice(0, 200), cid: String(cid || '').slice(0, 40), ops };
+  fs.appendFileSync(F_LOG, JSON.stringify(c) + '\n');
+  recent.push(c); if (recent.length > KEEP) recent.shift();
+  snapshot(false); if (L.v % 200 === 0) backup();
+  broadcast(c);
+  return c;
+}
+
+// ------------------------------------------------------------------ the league clock (tools/app-server/clock.js)
+// waiver runs, review windows and offer expiry every 30 s; the auction and draft rooms every second while one runs.
+// Off with --no-clock (then every open app runs the clocks, as before). If the app's code can't be loaded the server
+// says so at start and leaves the clocks to the apps.
+let CLOCK = null;
+const clockStat = { mode: 'clients', runs: 0, changes: 0, last: null, err: '', ms: 0 };
+// the league's rules, checked again here for every manager's change (tools/app-server/guard.js), in the clock's copy of
+// the app: on whenever the server runs the clock (then no manager's app has a reason to close a lot or settle a claim)
+let RULES = null;
+if (!process.argv.includes('--no-clock')) {
+  try { CLOCK = require('./clock.js').make(ROOT); CLOCK.warm(); clockStat.mode = 'server'; } catch (e) { CLOCK = null; clockStat.err = e.message; console.log('League clock left to the apps: ' + e.message); }
+  if (CLOCK && !process.argv.includes('--no-rules')) RULES = require('./guard.js').make(CLOCK.app);
+}
+const ruleStat = { checked: 0, refused: 0, ms: 0 };
+let lastDue = 0, clockBusy = false;
+const DUE_MS = Math.max(500, +arg('--clock-due', 30000));   // how often waivers and review windows are looked at (tests: shorter)
+function clockTick() {
+  if (!CLOCK || !L.doc || clockBusy) return;
+  const now = Date.now(), rooms = !!((L.doc.au && L.doc.au.run) || (L.doc.dr && L.doc.dr.run)), due = now - lastDue >= DUE_MS;
+  if (!rooms && !due) return;
+  clockBusy = true; const t0 = Date.now();
+  try {
+    if (due) lastDue = now;
+    (due ? ['due'] : []).concat(rooms ? ['rooms'] : []).forEach((what) => {
+      const r = CLOCK.run(L.doc, what); clockStat.runs++;
+      if (r) { accept('clock', 'League clock: ' + r.did.join('; '), 'clock', r.ops); clockStat.changes++; clockStat.last = new Date().toISOString(); }
+    });
+    clockStat.err = '';
+  } catch (e) { clockStat.err = String(e.message || e).slice(0, 200); console.error('league clock:', e.stack || e); }
+  finally { clockBusy = false; clockStat.ms = Date.now() - t0; }
+}
+setInterval(clockTick, 1000).unref();
+
+// ------------------------------------------------------------------ private parts: max bids, targets, draft queues
+// When the server runs the clock it also answers max bids (FX.auProxy), so no app needs another team's: each team's
+// auction max bids and targets and its draft queue go only to that team (in /api/doc, the live stream, the catch-up and
+// the log). With --no-clock the apps answer max bids themselves and need them all, so nothing is hidden.
+const PRIV = [['au', 'mxT'], ['au', 'tgT'], ['dr', 'qT']];
+const privOn = () => !!CLOCK;
+function redactDoc(doc, team) {
+  if (!doc || !privOn()) return doc;
+  let out = doc;
+  PRIV.forEach(([a, b]) => {
+    const sec = doc[a] && doc[a][b];
+    if (!sec || typeof sec !== 'object') return;
+    if (out === doc) out = Object.assign({}, doc);
+    out[a] = Object.assign({}, out[a]);
+    const mine = {}; if (team && sec[team] !== undefined) mine[team] = sec[team];
+    out[a][b] = mine;
+  });
+  return out;
+}
+const privOf = (p) => { for (const ab of PRIV) if (p[0] === ab[0] && (p.length < 2 || p[1] === ab[1])) return ab; return null; };
+function redactOps(ops, team) {
+  if (!privOn()) return ops;
+  const out = [];
+  for (const o of ops) {
+    const p = o.p || [];
+    if (!p.length) { out.push(o.o === 'set' ? Object.assign({}, o, { v: redactDoc(o.v, team) }) : o); continue; }
+    const ab = privOf(p);
+    if (!ab) { out.push(o); continue; }
+    if (p.length >= 3) { if (String(p[2]) === team) out.push(o); continue; }   // one team's own part
+    if (o.o !== 'set') { out.push(o); continue; }
+    if (p.length === 1) { const w = {}; w[p[0]] = o.v; out.push(Object.assign({}, o, { v: redactDoc(w, team)[p[0]] })); }
+    else { const mine = {}; if (team && o.v && o.v[team] !== undefined) mine[team] = o.v[team]; out.push(Object.assign({}, o, { v: mine })); }
+  }
+  return out;
+}
+const hasPriv = (c) => privOn() && (c.ops || []).some((o) => !(o.p || []).length || privOf(o.p));
+const changeFor = (c, team) => (hasPriv(c) ? Object.assign({}, c, { ops: redactOps(c.ops, team) }) : c);
+
 // ------------------------------------------------------------------ live stream
 const clients = new Set();   // {res, team}
 function broadcast(c) {
-  const msg = 'id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(c) + '\n\n';
-  clients.forEach((cl) => { try { cl.res.write(msg); } catch (e) { /* closed */ } });
+  const all = hasPriv(c) ? null : 'id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(c) + '\n\n';
+  clients.forEach((cl) => { try { cl.res.write(all || 'id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(changeFor(c, cl.team)) + '\n\n'); } catch (e) { /* closed */ } });
 }
 function presence() {
   const on = {}; clients.forEach((cl) => { on[cl.team] = (on[cl.team] || 0) + 1; });
@@ -178,7 +266,7 @@ function serveFile(req, res, url) {
 async function api(req, res, url) {
   const route = url.pathname.slice(5);
   if (req.method === 'OPTIONS') return send(res, 204, '');
-  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0 });
+  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused });
   if (route === 'setup' && req.method === 'POST') {
     const b = await body(req, 20e6);
     const ip = addr(req), lim = limited(ip);
@@ -269,7 +357,7 @@ async function api(req, res, url) {
     saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, pinCleared: !!b.clearPin });
     return send(res, 200, { ok: true, team: t, code, signedOut: n });
   }
-  if (route === 'doc') return send(res, 200, { v: L.v, doc: L.doc, name: L.name, now: Date.now() });
+  if (route === 'doc') return send(res, 200, { v: L.v, doc: redactDoc(L.doc, me.team), name: L.name, now: Date.now(), clock: clockStat.mode, priv: privOn() });
   if (route === 'who') {
     const on = {}; clients.forEach((cl) => { on[cl.team] = (on[cl.team] || 0) + 1; });
     const joined = {}; Object.values(access.keys).forEach((t) => { joined[t.team] = true; });
@@ -277,14 +365,16 @@ async function api(req, res, url) {
   }
   if (route === 'log') {
     const n = Math.min(500, +url.searchParams.get('n') || 100);
-    return send(res, 200, recent.slice(-n).reverse().map((c) => ({ v: c.v, at: c.at, team: c.team, label: c.label, n: c.ops.length, paths: c.ops.slice(0, 6).map((o) => o.o + ' ' + pathStr(o.p)) })));
+    // another team's max bids or queue: only that a private part changed, not which player
+    const shown = (o) => { const ab = privOn() && (o.p || []).length >= 2 ? privOf(o.p) : null; return ab && String(o.p[2]) !== me.team ? ab.join('.') + ' (private)' : pathStr(o.p); };
+    return send(res, 200, recent.slice(-n).reverse().map((c) => ({ v: c.v, at: c.at, team: c.team, label: c.label, n: c.ops.length, paths: c.ops.slice(0, 6).map((o) => o.o + ' ' + shown(o)) })));
   }
   if (route === 'commit' && req.method === 'POST') {
     const b = await body(req, 8e6);
     if (!Array.isArray(b.ops) || typeof b.base !== 'number') return send(res, 400, { error: 'send base and ops' });
     if (b.ops.length > 5000 || !b.ops.every(SYNC.okOp)) return send(res, 400, { error: 'bad change' });
     if (!b.ops.length) return send(res, 200, { v: L.v, rebased: b.base !== L.v });
-    if (!me.commish && b.ops.some((o) => (o.p || [])[0] === 'set' || !(o.p || []).length)) return send(res, 403, { error: 'only the commissioner can change league settings' });
+    if (!me.commish && b.ops.some((o) => (o.p || [])[0] === 'set' || !(o.p || []).length)) return send(res, 403, { error: 'Not saved: only the commissioner can change league settings.', rule: true });
     if (b.base > L.v) return send(res, 409, { v: L.v, error: 'ahead of the server', resync: true });
     const since = recent.filter((c) => c.v > b.base);
     if (b.base < L.v && (!recent.length || recent[0].v > b.base + 1)) return send(res, 409, { v: L.v, error: 'too far behind', resync: true });
@@ -293,13 +383,20 @@ async function api(req, res, url) {
       if (hit && c.team !== me.team) return send(res, 409, { v: L.v, error: 'conflict', mine: pathStr(hit.mine), theirs: pathStr(hit.theirs), by: c.team, label: c.label || '' });
       if (hit) return send(res, 409, { v: L.v, error: 'conflict with your own earlier change', resync: true });
     }
-    L.doc = SYNC.apply(L.doc, b.ops); L.v += 1;
-    const c = { v: L.v, at: new Date().toISOString(), team: me.team, label: String(b.label || '').slice(0, 200), cid: String(b.cid || '').slice(0, 40), ops: b.ops };
-    fs.appendFileSync(F_LOG, JSON.stringify(c) + '\n');
-    recent.push(c); if (recent.length > KEEP) recent.shift();
-    snapshot(false); if (L.v % 200 === 0) backup();
-    broadcast(c);
-    return send(res, 200, { v: L.v, rebased: since.length > 0 });
+    if (RULES && !me.commish) {   // the league's rules, again, on the league as it would be after this change
+      const t0 = Date.now(); let why = '';
+      try { why = RULES.check(L.doc, SYNC.apply(SYNC.clone(L.doc), b.ops), me.team, PREV && PREV.v === L.v ? PREV : null); }
+      catch (e) { why = 'the server could not check this change (' + String(e.message || e).slice(0, 120) + ')'; console.error('rule check:', e.stack || e); }
+      ruleStat.checked++; ruleStat.ms = Date.now() - t0;
+      if (why) { ruleStat.refused++; record(req, { ev: 'change refused', team: me.team, why: String(why).slice(0, 160), paths: b.ops.slice(0, 8).map((o) => o.o + ' ' + pathStr(o.p)).join('; ').slice(0, 300) }); return send(res, 403, { v: L.v, error: 'Not saved: ' + why + '.', rule: true }); }
+    }
+    accept(me.team, b.label, b.cid, b.ops);
+    const v0 = L.v;
+    // an auction move: the other teams' standing max bids answer now (they are private, so only the server can)
+    if (CLOCK && b.ops.some((o) => (o.p || [])[0] === 'au')) {
+      try { const r = CLOCK.run(L.doc, 'proxy'); if (r) accept('clock', 'League clock: ' + r.did.join('; '), 'clock', r.ops); } catch (e) { console.error('max bids:', e.stack || e); }
+    }
+    return send(res, 200, { v: v0, rebased: since.length > 0 });
   }
   if (route === 'events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'Access-Control-Allow-Origin': ORIGIN });
@@ -308,7 +405,7 @@ async function api(req, res, url) {
     if (since < L.v) {
       const miss = recent.filter((c) => c.v > since);
       if (!miss.length || miss[0].v !== since + 1) res.write('event: resync\ndata: {"v":' + L.v + '}\n\n');
-      else miss.forEach((c) => res.write('id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(c) + '\n\n'));
+      else miss.forEach((c) => res.write('id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(changeFor(c, me.team)) + '\n\n'));
     }
     const cl = { res, team: me.team }; clients.add(cl); presence();
     req.on('close', () => { clients.delete(cl); presence(); });

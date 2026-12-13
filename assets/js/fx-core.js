@@ -52,6 +52,10 @@
   // is this team run by the app's AI? In the sandbox, every team but yours; in a shared league, none (managers run them)
   FX.ai = function (t) { return !FX.shared() && t !== FX.me(); };
   FX.isCommish = function () { return !FX.shared() || !!FX.net.commish; };
+  // does this app run the league's clocks (waiver runs, review windows, the auction and draft rooms)? The sandbox: yes. A
+  // shared league: the league server runs them when it says so (clock "server", tools/app-server/clock.js), else every
+  // open app does and the first save wins
+  FX.clockHere = function () { return !FX.shared() || !!FX.serverSide || !(FX.net && FX.net.srvClock); };
   FX._set = function (doc) { S = doc; S.set = Object.assign(FX.defaults(), S.set || {}); S.n = (S.n || 0) + 1; FX._idx = null; try { U.store.set(key(), S); } catch (e) { /* cache only */ } return S; };
   FX.st = function () {
     if (S) return S;
@@ -660,6 +664,7 @@
     if (!FX.shared() && wkA.lock !== null && s.aiLu !== wkA.lock) { s.aiLu = wkA.lock; FX.aiLineups(wkA.lock); FX.saveQuiet(); }
     if (set.autoRun === false || FX._dueBusy || !FX.execTrade) return out;
     if (FX.shared() && !(FX.net && FX.net.team)) return out;
+    if (!FX.clockHere()) return out;   // the league server runs the clock
     FX._dueBusy = true; var q0 = FX._quiet; FX._quiet = true;
     try {
       var t0 = Date.now(), wv = s.wv || {};

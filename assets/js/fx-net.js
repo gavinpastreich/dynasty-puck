@@ -60,6 +60,7 @@
       N.syncing = false;
       if (r.s !== 200) { N.status = r.s === 401 ? 'signed out' : 'error'; N.err = (r.b && r.b.error) || 'HTTP ' + r.s; paintStatus(); return; }
       if (r.b.now) N.skew = Math.round(r.b.now - (t0 + Date.now()) / 2);   // the server's clock, for the auction and draft clocks
+      N.srvClock = r.b.clock === 'server';   // the server runs the league clock: this app doesn't (FX.clockHere)
       adopt(r.b.doc, r.b.v); N.status = 'live';
       if (extra && extra.length) { SY.apply(FX.st(), extra); FX._quiet = true; FX.save(); FX._quiet = false; }
       N.whole = true; redraw();
@@ -106,7 +107,7 @@
       }
       if (r.s === 409 || r.s === 403) {
         var b = r.b || {};
-        var msg = r.s === 403 ? (b.error || 'Not allowed') : b.by ? U.teamName(b.by) + ' just changed that' + (b.label ? ' (' + b.label + ')' : '') + ', so your last move wasn\'t saved. Here is the league as it stands now: try again if it still makes sense.' : 'The league changed while you were away: here it is as it stands now.';
+        var msg = r.s === 403 ? (b.error || 'Not allowed') : b.by ? (b.by === 'clock' ? 'The league clock (a lot closing, a pick at the buzzer, a waiver run)' : U.teamName(b.by)) + ' just changed that' + (b.label ? ' (' + b.label + ')' : '') + ', so your last move wasn\'t saved. Here is the league as it stands now: try again if it still makes sense.' : 'The league changed while you were away: here it is as it stands now.';
         N.queued = false;
         if (loud || r.s === 403) { if (FX.toast) FX.toast(msg, null, null, 7000); else U.toast(msg); }
         resync(); return;
@@ -334,7 +335,7 @@
         req('GET', '/api/log?n=60').then(function (r) {
           var box = U.qs('#net-log', el); if (!box || r.s !== 200) return;
           box.innerHTML = r.b.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>When</th><th>Team</th><th>What</th><th class="num">#</th></tr></thead><tbody>' + r.b.map(function (c) {
-            return '<tr><td class="small nowrap">' + esc(ago(c.at)) + '</td><td>' + (DP.E.rosters[c.team] ? FX.chip(c.team, { short: true }) : esc(c.team)) + '</td><td class="small">' + esc(c.label || '(a change)') + '</td><td class="num small faint">' + c.v + '</td></tr>';
+            return '<tr><td class="small nowrap">' + esc(ago(c.at)) + '</td><td>' + (DP.E.rosters[c.team] ? FX.chip(c.team, { short: true }) : c.team === 'clock' ? '🕐 League clock' : esc(c.team)) + '</td><td class="small">' + esc(c.label || '(a change)') + '</td><td class="num small faint">' + c.v + '</td></tr>';
           }).join('') + '</tbody></table></div>' : '<p class="muted small">No moves yet.</p>';
         });
         return;

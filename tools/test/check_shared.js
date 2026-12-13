@@ -187,7 +187,9 @@ process.on('exit', () => { try { if (srv) srv.kill('SIGTERM'); } catch (e) { /* 
   await go(cm, '#/app-auction'); await sleep(400);
   await cm.fill('[data-amt="' + lotId + '"]', '6');
   await cm.click('[data-lot="' + lotId + '"][data-max]');
-  ok(await until(sp, (id) => { const a = DP.FX.st().au, l = a.lots.find((x) => x.id === id); return l && l.by === 'ROO' && (a.mxT || {}).ROO && a.mxT.ROO[id] === 6; }, lotId), 'ROO\'s max bid leads and is in the league');
+  ok(await until(sp, (id) => { const a = DP.FX.st().au, l = a.lots.find((x) => x.id === id); return l && l.by === 'ROO'; }, lotId), 'ROO\'s max bid leads, for everyone');
+  ok(await cm.evaluate((id) => ((DP.FX.st().au.mxT || {}).ROO || {})[id] === 6, lotId), 'ROO keeps its own max bid');
+  ok(await sp.evaluate(() => !(DP.FX.st().au.mxT || {}).ROO), 'SPG can\'t see ROO\'s max bid (only the league server knows it)');
   const b0 = await sp.evaluate((id) => DP.FX.st().au.lots.find((x) => x.id === id).bid, lotId);
   await sp.click('[data-lot="' + lotId + '"][data-inc="1"]');
   ok(await until(cm, ([id, b]) => { const l = DP.FX.st().au.lots.find((x) => x.id === id); return l && l.by === 'ROO' && Math.abs(l.bid - (b + 1.1)) < 0.01; }, [lotId, b0]), 'SPG\'s +1 bid is answered at once by ROO\'s max (proxy bid)');
@@ -227,6 +229,10 @@ process.on('exit', () => { try { if (srv) srv.kill('SIGTERM'); } catch (e) { /* 
   const t3old = await t3.evaluate(async (c) => (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).status, codes[names[T3]]);
   ok(t3old === 403, 'its old code no longer joins');
 
+  // the server re-checks every manager's change against the rules (tools/app-server/guard.js): nothing the app did
+  // here may have been refused (the settings change above is refused before the rule check)
+  let refusedL = []; try { refusedL = fs.readFileSync(path.join(DIR, 'signins.jsonl'), 'utf8').split('\n').filter((l) => /change refused/.test(l)); } catch (e) { /* none */ }
+  ok(!refusedL.length, 'no ordinary move refused by the server\'s rule check' + (refusedL.length ? ': ' + refusedL.slice(0, 3).join(' / ') : ''));
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' / ') : ''));
   console.log(n - fails + '/' + n + ' checks passed');
   await browser.close(); srv.kill('SIGTERM');
