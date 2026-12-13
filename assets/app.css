@@ -1422,3 +1422,29 @@ html:has(.fxselbar) { scroll-padding-top: calc(64px + var(--fxsel-h, 90px)); }
 button.fxslot-b[aria-pressed="true"] { color: var(--on-accent) !important; }
 table.fxros tr.fxsel .faint { color: var(--muted); }
 .fxtclaims a { text-decoration: underline; }
+
+/* private messages (app prototype, shared league) */
+.fxdm-wrap { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 14px; align-items: start; }
+.fxdm-list ul { margin: 0; }
+.fxdm-list li a { display: flex; flex: 1; width: 100%; box-sizing: border-box; gap: 8px; align-items: center; padding: 7px 6px; border-radius: 8px; color: inherit; text-decoration: none; min-height: 44px; }
+.fxdm-list li a:hover, .fxdm-list li a.on { background: var(--card2); }
+.fxdm-list .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fxdm-n { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: #fff; font-size: .75rem; line-height: 20px; text-align: center; font-weight: 700; }
+.fxdm-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.fxdm-back { display: none; }
+.fxdm-tr { margin-left: auto; }
+.fxdm-msgs { display: flex; flex-direction: column; gap: 6px; min-height: 160px; max-height: 60vh; overflow-y: auto; padding: 4px 2px; }
+.fxdm-m { max-width: 80%; padding: 7px 11px; border-radius: 14px; background: var(--card2); white-space: pre-wrap; overflow-wrap: anywhere; align-self: flex-start; }
+.fxdm-m.me { align-self: flex-end; background: var(--info-bg); }
+.fxdm-t { font-size: .72rem; margin-top: 2px; }
+.fxdm-seen { align-self: flex-end; margin-top: -2px; }
+.fxdm-f { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.fxdm-f textarea { flex: 1; min-height: 44px; resize: vertical; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.fxdm b { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--bad, #d33); color: #fff; font-size: .72rem; line-height: 18px; text-align: center; }
+@media (max-width: 700px) {
+  .fxdm-wrap { grid-template-columns: 1fr; }
+  .fxdm-wrap.has-th .fxdm-list { display: none; }
+  .fxdm-wrap:not(.has-th) .fxdm-thread { display: none; }
+  .fxdm-back { display: inline; }
+  .fxdm-msgs { max-height: 55vh; }
+}

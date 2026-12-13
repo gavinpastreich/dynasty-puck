@@ -81,6 +81,14 @@ league between 14 managers today, what is still prototype, and what moving the l
 * **Offline.** A move made while the app can't reach the server (opened with no connection, or the connection dropped)
   is kept on the device, also across a reload, and sent when the server answers again, where it is checked like any
   move; the app says so when it happens. Someone else's move arriving doesn't wipe a half-written post or message.
+* **Private messages between managers** (`#/app-msgs`, and a 💬 Message button on another team's page). A conversation
+  belongs to its two teams only: it is kept in `dms.json`, outside the league document, so it is not in `/api/doc`,
+  the log, the nightly feed or the commissioner's download, and the commissioner can't read it (as on Fantrax). The live
+  stream tells only those two teams' open apps (an `event: dm`); the 💬 pill counts what's unread, a toast shows a
+  message unless that conversation is open, and the sender sees "Seen" once it is read. With phone alerts on, a message
+  buzzes the other team's phone (at most once a minute per conversation, the text as typed). Sent as plain text (shown
+  as typed, never as markup); 1 to 1,000 characters, 20 a minute per team, the last 500 per conversation kept. Tested by
+  `tools/test/check_dm.js` (39 checks, no browser) and a part of `check_shared.js` (two managers in two browsers).
 * **The record.** Every accepted change is appended to `changes.jsonl` with the team, time and a label, shown as
   League activity on `#/app-net`; the server snapshots `league.json` and keeps 30 backups.
 
@@ -102,6 +110,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
 | `GET /api/emails`, `POST /api/email/add {email, pin}`, `POST /api/email/remove {h}` | signed in | my team's sign-in addresses (masked); add one (a confirmation email goes out; the team's PIN too, if it has one); remove one |
 | `POST /api/email/link {email}`, `POST /api/email/use {token, pin, device}` | anyone | email me a sign-in link (the same answer for any address); use a link from an email (confirms an address, or signs in like `join`) |
 | `GET /api/devices`, `POST /api/device/out {h}` | signed in | my team's signed-in devices (no keys); sign one out |
+| `GET /api/dms`, `GET /api/dm?with=T`, `POST /api/dm {to, t}`, `POST /api/dm/seen {with}` | signed in | private messages: my conversations and unread counts; one conversation and when the other team last read it; send one (1 to 1,000 characters, 20 a minute); mark one read |
 | `GET /api/passkeys`, `POST /api/passkey/new {pin, label}`, `POST /api/passkey/add`, `POST /api/passkey/remove {h}` | signed in | my team's passkeys; add one on this device (the team's PIN too, if it has one); remove one |
 | `POST /api/passkey/begin`, `POST /api/passkey/signin` | anyone with a passkey | a passkey sign-in: a one-use challenge, then the signed answer; returns a device key like `join` |
 | `GET /api/security`, `POST /api/reissue` | commissioner | every team's devices (no keys) and PIN status, the sign-in record; a new join code for a team (optionally signing its devices out and clearing its PIN) |

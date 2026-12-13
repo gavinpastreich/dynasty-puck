@@ -41,6 +41,7 @@
       var r = U.parseHash().route || '';
       paintStatus();
       if (FX.checkAlerts) { try { FX.checkAlerts(); } catch (e) { /* never break the sync */ } }
+      if (r === 'app-msgs') return;   // the messages page doesn't hang on the league (and a half-typed message stays)
       if (!/^app/.test(r) || r === 'app-net') { if (r === 'app-net') DP.render(); return; }
       // the rooms repaint their own parts (the league as a whole was replaced after a resync: draw the page again)
       if (FX.repaint && !N.whole && (r === 'app-auction' || r === 'app-draft')) { FX.repaint(); return; }
@@ -231,18 +232,21 @@
     es = new EventSource(base() + '/api/events?since=' + N.v + '&ticket=' + encodeURIComponent(ticket));
     es.addEventListener('change', function (e) { try { take(JSON.parse(e.data)); } catch (x) { /* ignore a bad message */ } });
     es.addEventListener('resync', function () { resync(); });
+    es.addEventListener('dm', function (e) { try { dmTake(JSON.parse(e.data)); } catch (x) { /* ignore a bad message */ } });
     es.addEventListener('who', function (e) { try { N.online = JSON.parse(e.data); N.joined = N.joined || {}; Object.keys(N.online).forEach(function (t) { N.joined[t] = 1; }); paintStatus(); var w = U.qs('#net-who'); if (w && FX.netWho) FX.netWho(w); } catch (x) { /* ignore */ } });
     // the commissioner made a new code with "sign out every device", or the team signed its devices out: stop listening
     es.addEventListener('signedout', function () { es.close(); if (N.restarting) return; N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again'; paintStatus(); redraw(); if (FX.toast) FX.toast('🔒 This device was signed out of the league (a new join code, or signed out from another device). Join again on the League server page.', null, null, 10000); });
-    es.onopen = function () { if (N.status === 'offline') { N.status = 'live'; paintStatus(); if (!N.inflight) flush(); } };
+    es.onopen = function () { if (N.status === 'offline') { N.status = 'live'; paintStatus(); if (!N.inflight) flush(); } dmLoad(); };
     es.onerror = function () { if (N.status === 'signed out') { es.close(); return; } N.status = 'offline'; paintStatus(); es.close(); setTimeout(function () { resync(); }, 3000); };
   }
 
   // ------------------------------------------------------------------ the connection chip (top of every app page)
   function paintStatus() {
-    U.qsa('.fxnet-chip').forEach(function (el) { el.outerHTML = FX.netChip(); });
+    U.qsa('.fxnet-chip').forEach(function (el) { el.outerHTML = netChip(); });
+    dmPaint();
   }
-  FX.netChip = function () {
+  FX.netChip = function () { return netChip() + dmPill(); };
+  function netChip() {
     if (!N.on) return N.here ? '<a class="fxpill fxnet-chip hot" href="#/app-net" title="This page comes from the league server of ' + esc(N.here.name) + ', but this device hasn\'t joined: what you see is a practice sandbox on this device only">🌐 Join the shared league</a>' :
       // every app page says which kind of league it is (eleventh usability test: after signing out, nothing did)
       '<a class="fxpill fxnet-chip" href="#/app-net" title="A practice league on this device only: nothing here reaches anyone else. The League server page joins a shared league.">🧪 Sandbox</a>';
@@ -250,6 +254,102 @@
     var st = N.status, on = st === 'live' || st === 'saving' ? Object.keys(N.online || {}).length : 0;
     var ic = st === 'live' ? '🟢' : st === 'saving' ? '⏳' : st === 'offline' ? '🔴' : '⚪', word = st === 'live' ? 'Shared league' : st === 'saving' ? 'Saving…' : st === 'offline' ? 'Offline: reconnecting' : st;
     return '<a class="fxpill fxnet-chip' + (st === 'offline' ? ' hot' : '') + '" href="#/app-net" title="' + (st === 'signed out' ? 'This device is signed out of the league server ' + esc(base()) + ': join again to make moves.' : 'Connected to the league server ' + esc(base()) + ': every move is saved for the whole league. ' + on + ' team' + (on === 1 ? '' : 's') + ' online now.') + '" aria-live="polite">' + ic + ' ' + esc(word) + (on ? ' · ' + on + ' online' : '') + (held ? ' · <b>updated</b>' : '') + '</a>';
+  };
+
+  // ------------------------------------------------------------------ private messages (shared league only)
+  // conversations between two teams, kept on the league server outside the league document: only those two teams get
+  // them (not the commissioner). The 💬 pill counts unread; a message arriving pops a toast unless that conversation is open.
+  var DMS = { unread: 0, threads: null, open: null, seenBy: {} };
+  function dmPill() {
+    if (!N.on || N.status === 'signed out') return '<span class="fxdm" hidden></span>';
+    var n = DMS.unread;
+    return '<a class="fxpill fxdm' + (n ? ' hot' : '') + '" href="#/app-msgs" aria-label="Messages' + (n ? ', ' + n + ' unread' : '') + '">💬' + (n ? '<b>' + n + '</b>' : '') + '</a>';
+  }
+  function dmPaint() { U.qsa('.fxdm').forEach(function (el) { el.outerHTML = dmPill(); }); }
+  function dmLoad() {
+    if (!N.on) return Promise.resolve(null);
+    return reqp('GET', '/api/dms').then(function (r) { if (r.s !== 200) return null; DMS.threads = r.b.threads; DMS.unread = r.b.unread; dmPaint(); return r.b; });
+  }
+  FX.dmUnread = function () { return DMS.unread; };
+  // a toast for a message; while one of my own moves waits for the server its message is held for it, so this waits
+  function dmToast(m, n) {
+    if (N.due && n < 20) { setTimeout(function () { dmToast(m, n + 1); }, 300); return; }
+    FX.toast('💬 ' + U.teamName(m.from) + ': ' + String(m.t).slice(0, 90) + (m.t.length > 90 ? '…' : ''), 'Open', function () { location.hash = U.hash('app-msgs', null, { with: m.from }); }, 8000);
+  }
+  // the live stream: a message to or from my team, or one of my conversations read
+  function dmTake(d) {
+    var me = N.team, cur = U.parseHash().route === 'app-msgs' && U.qs('#dm-msgs') ? DMS.open : null;
+    if (d.m) {
+      var other = d.m.from === me ? d.to : d.m.from;
+      if (cur === other) { if (!U.qs('#dm-msgs [data-id="' + d.m.id + '"]')) dmAppend(d.m); if (d.m.from !== me && !document.hidden) reqp('POST', '/api/dm/seen', { with: other }); }
+      else if (d.m.from !== me && FX.toast) dmToast(d.m, 0);
+    }
+    if (d.seen && d.seen.by !== me && d.seen.of === me) { DMS.seenBy[d.seen.by] = d.seen.at; if (cur === d.seen.by) dmSeenLine(); }
+    dmLoad().then(function () { var l = U.qs('#dm-list'); if (l) dmList(l); });
+  }
+  var dmTime = function (iso) { var d = new Date(iso), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+  function dmBubble(m) { var mine = m.from === N.team; return '<div class="fxdm-m' + (mine ? ' me' : '') + '" data-at="' + esc(m.at) + '" data-id="' + esc(m.id) + '"><div>' + esc(m.t) + '</div><div class="fxdm-t faint">' + (mine ? '' : esc(U.teamAbbr(m.from)) + ' · ') + esc(dmTime(m.at)) + '</div></div>'; }
+  function dmAppend(m) {
+    var box = U.qs('#dm-msgs'); if (!box) return;
+    if (U.qs('[data-empty]', box)) box.innerHTML = '';
+    box.insertAdjacentHTML('beforeend', dmBubble(m)); box.scrollTop = box.scrollHeight; dmSeenLine();
+  }
+  function dmSeenLine() {
+    var box = U.qs('#dm-msgs'), w = DMS.open; if (!box || !w) return;
+    var old = U.qs('.fxdm-seen', box); if (old) old.remove();
+    var mine = U.qsa('.fxdm-m.me', box), last = mine[mine.length - 1], at = DMS.seenBy[w];
+    if (last && at && at >= last.dataset.at) last.insertAdjacentHTML('afterend', '<div class="fxdm-seen faint small">Seen</div>');
+  }
+  function dmList(box, cur) {
+    cur = cur || DMS.open;
+    var T = (DMS.threads || []).slice().sort(function (a, b) { var x = a.last ? a.last.at : '', y = b.last ? b.last.at : ''; return x === y ? U.teamName(a.with).localeCompare(U.teamName(b.with)) : (x < y ? 1 : -1); });
+    box.innerHTML = '<h2 class="small muted" style="margin:0 0 6px">Conversations</h2><ul class="list-plain">' + T.map(function (t) {
+      return '<li><a class="fxdm-li' + (t.with === cur ? ' on" aria-current="true"' : '"') + ' href="' + U.hash('app-msgs', null, { with: t.with }) + '">' + U.teamBadge(t.with, 'sm') + '<span class="grow"><b>' + esc(U.teamName(t.with)) + '</b><br><span class="faint small">' + (t.last ? esc((t.last.from === N.team ? 'You: ' : '') + String(t.last.t).slice(0, 48)) : 'No messages yet') + '</span></span>' + (t.unread ? '<span class="fxdm-n" aria-label="' + t.unread + ' unread">' + t.unread + '</span>' : '') + '</a></li>';
+    }).join('') + '</ul>';
+  }
+  function dmThread(box, w) {
+    DMS.open = w;
+    reqp('GET', '/api/dm?with=' + encodeURIComponent(w)).then(function (r) {
+      if (DMS.open !== w) return;
+      if (r.s !== 200) { box.innerHTML = '<p class="muted">' + (r.s === 404 ? 'This league server is an older version without messages.' : 'Couldn\'t load the conversation' + (r.b && r.b.error ? ': ' + esc(r.b.error) : '') + '.') + '</p>'; return; }
+      DMS.seenBy[w] = r.b.seenBy || '';
+      box.innerHTML = '<div class="fxdm-top"><a class="fxdm-back" href="#/app-msgs">← All</a> ' + FX.chip(w) + '<a class="btn sm ghost fxdm-tr" href="' + U.hash('app-trades', null, { with: w }) + '">🔁 Propose a trade</a></div>' +
+        '<div class="fxdm-msgs" id="dm-msgs" role="log" aria-live="polite" aria-label="Conversation with ' + esc(U.teamName(w)) + '">' + (r.b.list.length ? r.b.list.map(dmBubble).join('') : '<p class="muted small" data-empty>No messages yet. Say hello, talk trade, or chirp about last week.</p>') + '</div>' +
+        '<form id="dm-f" class="fxdm-f"><label for="dm-t" class="sr-only">Message to ' + esc(U.teamName(w)) + '</label><textarea id="dm-t" rows="2" maxlength="1000" placeholder="Message ' + esc(U.teamName(w)) + '…"></textarea><button class="btn primary" type="submit">Send</button></form><p id="dm-msg" class="small" role="status"></p>';
+      var msgs = U.qs('#dm-msgs', box); msgs.scrollTop = msgs.scrollHeight; dmSeenLine();
+      var ta = U.qs('#dm-t', box), f = U.qs('#dm-f', box);
+      ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true })); } });
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var t = ta.value.trim(), msg = U.qs('#dm-msg', box); if (!t) return;
+        ta.disabled = true;
+        reqp('POST', '/api/dm', { to: w, t: t }).then(function (x) {
+          ta.disabled = false;
+          if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || (x.s ? 'HTTP ' + x.s : 'No connection: not sent')); return; }
+          msg.textContent = ''; ta.value = ''; ta.focus();
+          if (!U.qs('[data-id="' + x.b.m.id + '"]', msgs)) dmAppend(x.b.m);   // the live stream may have brought it first
+        });
+      });
+      if (r.b.unread) reqp('POST', '/api/dm/seen', { with: w }).then(function () { dmLoad().then(function () { var l = U.qs('#dm-list'); if (l) dmList(l, w); }); });
+    });
+  }
+  DP.pages['app-msgs'] = {
+    title: 'Messages · app prototype',
+    render: function (el) {
+      var h = FX.head('💬 Messages', 'Private conversations with the other managers. Only the two teams see a conversation: not the other managers, not the commissioner.');
+      DMS.open = null;
+      if (!N.on || N.status === 'signed out') {
+        el.innerHTML = h + '<div class="card fxempty"><h2>' + (N.on ? 'Signed out' : 'Messages are for the shared league') + '</h2><p class="muted">' + (N.on ? 'Join again on the <a href="#/app-net">League server</a> page to read and send messages.' : 'In this sandbox the other teams are AI managers. Join the shared league on the <a href="#/app-net">League server</a> page to message the other managers.') + '</p></div>' + FX.sandboxNote();
+        FX.wire(el); return;
+      }
+      var w = (U.parseHash().q || {}).with;
+      if (w && (w === N.team || DP.E.teams.indexOf(w) < 0)) w = null;
+      el.innerHTML = h + '<div class="fxdm-wrap' + (w ? ' has-th' : '') + '"><div class="card fxdm-list" id="dm-list"><p class="muted">Loading…</p></div><div class="card fxdm-thread" id="dm-thread">' + (w ? '<p class="muted">Loading…</p>' : '<p class="muted">Pick a team to start or carry on a conversation.</p>') + '</div></div>' + FX.sandboxNote();
+      FX.wire(el);
+      var list = U.qs('#dm-list', el);
+      dmLoad().then(function (b) { if (!b) { list.innerHTML = '<p class="muted">Couldn\'t reach the league server.</p>'; return; } if (U.qs('#dm-list') === list) dmList(list, w); });
+      if (w) dmThread(U.qs('#dm-thread', el), w);
+    }
   };
 
   // ------------------------------------------------------------------ start

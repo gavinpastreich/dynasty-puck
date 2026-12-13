@@ -2,7 +2,8 @@
 // port with a throwaway data folder, and three managers in their own browsers (ROO the commissioner, SPG, and a third
 // team for the trade vote). Checks that every move reaches the others live, that two managers going for the same
 // player can't both get him, trades answered by a person, a league vote, an auction bid against a standing max bid, a
-// draft pick and auto-draft, the commissioner-only parts, and the sign-in safety (PIN, passkeys, new code, sign-out).
+// draft pick and auto-draft, private messages, the commissioner-only parts, and the sign-in safety (PIN, passkeys, new
+// code, sign-out).
 //   node tools/test/check_shared.js        (needs Playwright; PW_PATH=... to point at another install)
 const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -285,6 +286,48 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   ok(!!cmPk, 'the commissioner can pick for the team on the clock');
   if (cmPk) { await cmPk.click(); await cm.click('#fxq-go'); }
   ok(await until(t3, (t) => { const x = DP.FX.st().dr.picks[2]; return x && x.owner === t && x.by === 'cm'; }, T3), 'the commissioner\'s pick for an away team reaches everyone, marked as the commissioner\'s');
+
+  // ---- private messages: SPG writes the third team from its team page; that team's 💬 pill counts it and a toast pops;
+  // opening the conversation clears it and SPG's side says "Seen"; a reply lands in SPG's open conversation; the
+  // commissioner's app has none of it; on a phone the open conversation fills the screen
+  await go(sp, '#/app-team?t=' + T3);
+  ok(await until(sp, () => !!document.querySelector('#main a.btn[href*="app-msgs"]')), 'another team\'s page has a 💬 Message button');
+  await go(sp, '#/app-team');
+  ok(await sp.evaluate(() => !document.querySelector('#main a.btn[href*="app-msgs"]')), 'not on your own team\'s page');
+  await go(sp, '#/app-team?t=' + T3);
+  await sp.click('#main a.btn[href*="app-msgs"]');
+  ok(await until(sp, () => !!document.querySelector('#dm-t') && /No messages yet/.test(document.querySelector('#dm-msgs').textContent)), 'it opens the conversation with that team (empty so far)');
+  await go(t3, '#/app-team');
+  await sp.fill('#dm-t', 'Interested in your third-liners? <b>not bold</b>');
+  await sp.press('#dm-t', 'Enter');
+  ok(await until(sp, () => document.querySelectorAll('#dm-msgs .fxdm-m.me').length === 1 && !document.querySelector('#dm-t').value), 'Enter sends it: on SPG\'s side, the box emptied');
+  ok(await until(t3, () => /^💬1$/.test(((document.querySelector('a.fxdm') || {}).textContent || '').trim())), 'the third team\'s 💬 pill counts one unread (' + await t3.evaluate(() => ((document.querySelector('.fxdm') || {}).outerHTML || '').slice(0, 120)) + ')');
+  ok(await until(t3, () => /Interested in your third-liners/.test((document.querySelector('#fxtoast') || {}).textContent || '')), 'and a toast shows the message');
+  ok(await sp.evaluate(() => !document.querySelector('.fxdm-seen')), 'SPG: not seen yet');
+  await t3.click('a.fxdm');
+  ok(await until(t3, () => !!document.querySelector('#dm-list a[href*="with=SPG"] .fxdm-n')), 'the list shows SPG\'s conversation with an unread count');
+  await t3.click('#dm-list a[href*="with=SPG"]');
+  ok(await until(t3, () => { const m = document.querySelectorAll('#dm-msgs .fxdm-m:not(.me)'); return m.length === 1 && !m[0].firstElementChild.children.length && /<b>not bold<\/b>/.test(m[0].textContent); }), 'the third team reads it as typed (markup shown as text)');
+  ok(await until(t3, () => !/\d/.test((document.querySelector('a.fxdm') || {}).textContent || '')), 'its pill clears');
+  ok(await until(sp, () => !!document.querySelector('#dm-msgs .fxdm-seen')), 'SPG sees "Seen" under its message');
+  await t3.fill('#dm-t', 'Maybe. Who?'); await t3.click('#dm-f button[type=submit]');
+  ok(await until(sp, () => document.querySelectorAll('#dm-msgs .fxdm-m:not(.me)').length === 1), 'the reply lands in SPG\'s open conversation');
+  await sleep(800);
+  ok(await sp.evaluate(() => !/Maybe\. Who/.test((document.querySelector('#fxtoast') || {}).textContent || '') && !/\d/.test((document.querySelector('a.fxdm') || {}).textContent || '')), 'no toast and nothing unread for the conversation that\'s open');
+  ok(await until(t3, () => !!document.querySelector('#dm-msgs .fxdm-seen')), 'and the third team sees "Seen"');
+  await go(cm, '#/app-msgs');
+  ok(await until(cm, () => document.querySelectorAll('#dm-list li').length === 13) && await cm.evaluate(() => !/third-liners|Maybe/.test(document.querySelector('#main').textContent)), 'the commissioner\'s messages page lists the 13 other teams but has none of it');
+  await sp.setViewportSize({ width: 390, height: 844 }); await sleep(400);
+  ok(await sp.evaluate(() => { const l = document.querySelector('#dm-list'), t = document.querySelector('#dm-thread'); return getComputedStyle(l).display === 'none' && t.getBoundingClientRect().width > 300 && document.documentElement.scrollWidth <= 391 && getComputedStyle(document.querySelector('.fxdm-back')).display !== 'none'; }), 'on a phone the open conversation fills the screen, with a way back to the list');
+  await sp.click('.fxdm-back');
+  ok(await until(sp, () => { const l = document.querySelector('#dm-list'); return l && getComputedStyle(l).display !== 'none' && getComputedStyle(document.querySelector('#dm-thread')).display === 'none'; }), 'back: the list, on its own');
+  await sp.setViewportSize({ width: 1300, height: 900 });
+  {
+    const solo = await manager('SPG');
+    await go(solo, '#/app-msgs');
+    ok(await until(solo, () => /Messages are for the shared league/.test(document.querySelector('#main').textContent)), 'on a practice league (no server) the page explains messages are for the shared league');
+    await solo.context().close();
+  }
 
   // ---- sign-in safety: a PIN, the commissioner's view, a new code that signs a team out
   await go(sp, '#/app-net');

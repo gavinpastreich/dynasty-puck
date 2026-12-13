@@ -380,7 +380,7 @@
       '<button type="button" data-act="fxmenu" aria-label="More app pages"><span class="i" aria-hidden="true">☰</span>More</button></nav>';
   };
   // the app's own menu (its pages only, like a fantasy app's "More" tab); Dynasty Puck HQ is one link away
-  var MENU = [['League', [['app', '🏠', 'League home'], ['app-news', '📰', 'News'], ['app-league', '📊', 'Standings & schedule'], ['app-season', '🏆', 'Season & playoffs'], ['app-moves', '🧾', 'League activity'], ['app-rules', '📜', 'Rulebook']]],
+  var MENU = [['League', [['app', '🏠', 'League home'], ['app-news', '📰', 'News'], ['app-league', '📊', 'Standings & schedule'], ['app-season', '🏆', 'Season & playoffs'], ['app-moves', '🧾', 'League activity'], ['app-msgs', '💬', 'Messages'], ['app-rules', '📜', 'Rulebook']]],
     ['My team', [['app-team', '🧢', 'Lineup & roster'], ['app-match', '🥊', 'Matchup'], ['app-players', '📋', 'Players & free agents'], ['app-trades', '🔁', 'Trades']]],
     ['Offseason', [['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Prospect draft room']]],
     ['Commissioner', [['app-commish', '🧑‍⚖️', 'Settings, review, waivers'], ['app-cmtools', '🛠️', 'Commissioner tools'], ['app-lab', '🧪', 'Rules lab'], ['app-sched', '📅', 'Schedule maker']]]];

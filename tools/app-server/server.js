@@ -41,6 +41,10 @@
  *                                                  it has one: a borrowed, signed-in phone can't add one of its own)
  *   POST /api/passkey/add    {id, clientDataJSON, attestationObject}   the new passkey (passkey.js checks it)
  *   POST /api/passkey/remove {h}                   remove one of my team's passkeys
+ *   GET  /api/dms                                  my private conversations with the other teams, unread counts
+ *   GET  /api/dm?with=T, POST /api/dm {to, t}      one conversation; send a message (only the two teams see it, not
+ *                                                  the commissioner; the other team's phone buzzes with alerts on)
+ *   POST /api/dm/seen        {with}                mark a conversation read (the other team sees "seen")
  *   GET  /api/emails                               my team's sign-in addresses (masked), confirmed or not
  *   POST /api/email/add      {email, pin}          add one: the server emails it a link to confirm (the PIN, if any)
  *   POST /api/email/remove   {h}                   remove one
@@ -426,7 +430,7 @@ function ntfySend(msg) {
     .catch((e) => { pushStat.failed++; pushStat.err = String(e.message || e).slice(0, 160); return false; });
 }
 function alertMsg(a, n) {
-  const site = SITE || a.site, m = { topic: a.topic, title: (L.name || 'Dynasty Puck') + (a.abbr ? ' · ' + a.abbr : ''), message: ((n.ic ? n.ic + ' ' : '') + unHtml(n.t)).slice(0, 400), priority: n.now ? 4 : 3 };
+  const site = SITE || a.site, m = { topic: a.topic, title: (L.name || 'Dynasty Puck') + (a.abbr ? ' · ' + a.abbr : ''), message: ((n.ic ? n.ic + ' ' : '') + (n.plain ? String(n.t) : unHtml(n.t))).slice(0, 400), priority: n.now ? 4 : 3 };
   if (site) m.click = site + (n.href || '#/app');
   return m;
 }
@@ -478,6 +482,31 @@ function mailOut(to, subject, text) {
     .then(() => { mailStat.sent++; return true; }, (e) => { mailStat.failed++; mailStat.err = String(e.message || e).slice(0, 160); console.error('email:', mailStat.err); return false; });
 }
 setInterval(() => { [mailAsks, mailTo, mailAdds].forEach((m) => m.forEach((v, k) => { if (!recentOf(v, 36e5).length) m.delete(k); })); }, 6e5).unref();
+
+// ------------------------------------------------------------------ private messages between two teams
+// Kept out of the league document (dms.json): only the two teams get them: not the other managers, not the
+// commissioner (as on Fantrax), not the nightly feed or the commissioner's copy of the league. Each team's read marks
+// are kept too, so the other team sees "seen".
+const F_DM = path.join(DIR, 'dms.json');
+let DM = { th: {}, seen: {} };   // th: 'A|B' (sorted) -> [{id, at, from, t}] (the last 500); seen: team -> {other: iso}
+try { if (fs.existsSync(F_DM)) DM = JSON.parse(fs.readFileSync(F_DM, 'utf8')); } catch (e) { console.error('dms.json unreadable: starting with no messages'); }
+DM.th = DM.th || {}; DM.seen = DM.seen || {};
+const saveDM = () => { const tmp = F_DM + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(DM)); fs.renameSync(tmp, F_DM); };
+const pairOf = (a, b) => [a, b].sort().join('|');
+const leagueTeams = () => { const t = {}; Object.values(access.codes).forEach((c) => { t[c.team] = 1; }); return t; };
+const dmSeen = (team, other) => (DM.seen[team] || {})[other] || '';
+const dmUnread = (team, other) => (DM.th[pairOf(team, other)] || []).filter((m) => m.from !== team && m.at > dmSeen(team, other)).length;
+const dmSent = new Map(), dmPushed = new Map();
+function dmEvent(a, b, data) {   // the two teams' open apps, nobody else's
+  const msg = 'event: dm\ndata: ' + JSON.stringify(data) + '\n\n';
+  clients.forEach((cl) => { if (cl.team === a || cl.team === b) { try { cl.res.write(msg); } catch (e) { /* closed */ } } });
+}
+function dmPush(to, from, m) {   // the other team's phone (alerts on): one buzz a minute per conversation at most
+  const a = (access.alerts || {})[to], k = pairOf(to, from); if (!NTFY || !a) return;
+  if (Date.now() - (dmPushed.get(k) || 0) < 6e4) return;
+  dmPushed.set(k, Date.now());
+  ntfySend(alertMsg(a, { ic: '💬', t: from + ': ' + m.t.slice(0, 200), href: '#/app-msgs?with=' + encodeURIComponent(from), now: 1, plain: 1 }));
+}
 
 // a new device signed in as a team: its phone alerts say so at once (a leaked code or a copied passkey shows up here)
 function signinAlert(req, team, dev, how) {
@@ -643,6 +672,7 @@ async function api(req, res, url) {
     if (L.doc) backup();
     L = { v: 1, doc: b.doc, name: String(b.name || 'Dynasty Puck').slice(0, 80), setupAt: new Date().toISOString() };
     access.codes = {}; access.keys = {}; access.pins = {}; access.alerts = {}; access.passkeys = {}; access.emails = {}; access.mailToks = {};
+    DM = { th: {}, seen: {} }; saveDM();   // a league started over starts with no messages
     if (access.setupKey) { access.setupHash = sha(access.setupKey); delete access.setupKey; }   // used: from now on only its hash
     const codes = {}, now = new Date().toISOString();
     b.teams.forEach((t) => { const c = joinCode(); access.codes[codeKey(c)] = { team: t, commish: t === b.commish, at: now }; codes[t] = c; });
@@ -775,6 +805,34 @@ async function api(req, res, url) {
     const t = rand(18); tickets.set(t, { team: me.team, kid: me.id, until: Date.now() + 6e4 });
     tickets.forEach((v, k) => { if (v.until < Date.now()) tickets.delete(k); });
     return send(res, 200, { ticket: t });
+  }
+  if (route === 'dms') {   // my conversations: one per other team, the last message, how many I haven't read
+    const T = me.team, out = Object.keys(leagueTeams()).filter((o) => o !== T).map((o) => { const th = DM.th[pairOf(T, o)] || []; return { with: o, n: th.length, last: th.length ? th[th.length - 1] : null, unread: dmUnread(T, o) }; });
+    return send(res, 200, { threads: out, unread: out.reduce((s, x) => s + x.unread, 0) });
+  }
+  if (route === 'dm' && req.method === 'POST') {   // a message to another team
+    const b = await body(req, 8192), to = String(b.to || ''), t = String(b.t || '').replace(/\r\n?/g, '\n').trim();
+    if (!leagueTeams()[to] || to === me.team) return send(res, 400, { error: 'no such team' });
+    if (!t || t.length > 1000) return send(res, 400, { error: 'a message is 1 to 1,000 characters' });
+    const sent = recentOf(dmSent.get(me.team) || [], 6e4); if (sent.length >= 20) return send(res, 429, { error: 'Twenty messages a minute at most: wait a moment' });
+    sent.push(Date.now()); dmSent.set(me.team, sent);
+    const m = { id: rand(9), at: new Date().toISOString(), from: me.team, t }, k = pairOf(me.team, to);
+    (DM.th[k] = DM.th[k] || []).push(m); if (DM.th[k].length > 500) DM.th[k].splice(0, DM.th[k].length - 500);
+    (DM.seen[me.team] = DM.seen[me.team] || {})[to] = m.at;   // writing back: everything before it is read
+    saveDM(); dmEvent(me.team, to, { m, to }); dmPush(to, me.team, m);
+    return send(res, 200, { ok: true, m });
+  }
+  if (route === 'dm') {   // one conversation (the last 200 messages) and when the other team last read it
+    const w = String(url.searchParams.get('with') || '');
+    if (!leagueTeams()[w] || w === me.team) return send(res, 400, { error: 'no such team' });
+    return send(res, 200, { with: w, list: (DM.th[pairOf(me.team, w)] || []).slice(-200), seenBy: dmSeen(w, me.team) || null, unread: dmUnread(me.team, w) });
+  }
+  if (route === 'dm/seen' && req.method === 'POST') {   // I read the conversation: my other devices and the other team hear
+    const b = await body(req, 4096), w = String(b.with || '');
+    if (!leagueTeams()[w] || w === me.team) return send(res, 400, { error: 'no such team' });
+    const th = DM.th[pairOf(me.team, w)] || [], at = th.length ? th[th.length - 1].at : '';
+    if (at && dmSeen(me.team, w) < at) { (DM.seen[me.team] = DM.seen[me.team] || {})[w] = at; saveDM(); dmEvent(me.team, w, { seen: { by: me.team, of: w, at } }); }
+    return send(res, 200, { ok: true });
   }
   if (route === 'emails') {   // my team's sign-in addresses (shown masked; the server keeps only their hashes)
     return send(res, 200, { on: MAILON, pin: !!access.pins[me.team], list: emailsOf(me.team).map((h) => { const e = access.emails[h]; return { h: h.slice(0, 16), mask: e.mask, ok: !!e.ok, at: e.at, commish: !!e.commish }; }) });
