@@ -51,7 +51,7 @@
       h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span></div>';
       if (me) {
         var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
-        h += '<div class="callout">Weakest categories for ' + esc(me) + ': ' + order.slice(0, 5).map(function (c) { return '<b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')'; }).join(', ') + '. The fit score already weights these by how often they swing your matchups.</div><div id="fa-ctx"></div>';
+        h += '<div class="callout">Weakest categories for ' + esc(U.teamName(me)) + ': ' + order.slice(0, 5).map(function (c) { return '<b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')'; }).join(', ') + '. The fit score already weights these by how often they swing your matchups.</div><div id="fa-ctx"></div>';
       }
       h += '<div id="fa-rise"></div><div id="fa-t"></div>';
       el.innerHTML = h;
@@ -65,8 +65,8 @@
       });
       if (me) DP.getSim(function () {
         var box = U.qs('#fa-ctx', el), c = E.contention()[me]; if (!box || !c) return;
-        box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(me) + ' has ' + U.pct(c.champ, 1) + ' title odds: every 2026-27 category win here is worth ×' + U.fmt(c.k[0], 1) + ' the league average, so stream aggressively.</div>'
-          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(me) + ' has ' + U.pct(c.champ, 1) + ' title odds, so a 2026-27 category win is worth ×' + U.fmt(c.k[0], 1) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
+        box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + U.pct(c.champ, 1) + ' title odds: every 2026-27 category win here is worth ×' + U.fmt(c.k[0], 1) + ' the league average, so stream aggressively.</div>'
+          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + U.pct(c.champ, 1) + ' title odds, so a 2026-27 category win is worth ×' + U.fmt(c.k[0], 1) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
       }, 1500);
       U.qs('#fa-team', el).addEventListener('change', function (e) { DP.go('fa', null, { team: e.target.value }); });
       var draw = function () {
