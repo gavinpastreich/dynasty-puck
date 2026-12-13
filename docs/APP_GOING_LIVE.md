@@ -380,6 +380,37 @@ site, so `http://localhost:8800/#/app-net` is the app.
   `server.js`, not of the app.
 * The site itself can stay on GitHub Pages; only the league server needs a host.
 
+### Run it on a host (the container image, December 2026)
+
+`tools/app-server/Dockerfile` packs the league server with the app, so any host that runs containers (all of the
+"small always-on server" options above) runs it from this repository with no other setup:
+
+    docker build -f tools/app-server/Dockerfile -t dynasty-puck-league .
+    docker run -d --name league -p 8800:8800 -v dp-league:/league dynasty-puck-league
+    docker logs league     # the commissioner's setup key, until the league is set up
+
+* **The league** (league.json, join codes, devices, messages, backups) is on the `/league` volume: give it the host's
+  persistent disk. A new image or a restart keeps it.
+* **The data stays current by itself.** `container-start.sh` fetches the `data` folder from the repository's `main`
+  branch (only that folder, a shallow copy) at start and every hour after, and puts the changed files in place all at
+  once; the league clock reads them again when they change, so each week is scored with the nightly game logs. If the
+  repository can't be reached the server keeps the copy it has. `DP_DATA_REPO`, `DP_DATA_BRANCH` and
+  `DP_DATA_EVERY_MIN` (0: never) change this.
+* **The app's code is the image's.** A new version of the app is a new image (container hosts rebuild on a push).
+* **Settings come from the environment**, as a host's settings page sets them: `DP_ORIGIN` (the site's address),
+  `DP_TRUST_PROXY=1` behind the host's HTTPS front, `DP_NTFY` / `DP_NTFY_TOKEN` / `DP_SITE_URL` for phone alerts,
+  `DP_SMTP` / `DP_MAIL_FROM` / `DP_PUBLIC_URL` for sign-in and alert emails, `DP_BACKUP_CMD` to copy each backup off
+  the machine. Anything after the image name goes to `server.js` (`--new-setup-key`; with the server stopped,
+  `docker run --rm -v dp-league:/league dynasty-puck-league --restore latest`).
+* It runs as an ordinary user (not root), stops cleanly (the league is saved on the host's stop signal), and has a
+  health check on `/api/status`.
+
+Tested by building and running the image with `tools/test/check_container.js` (17 checks; needs Docker; 2026-12-13):
+it starts with the clock and rule check on the server, fetches the data and on the next fetch changes nothing, a
+league set up and changed in it is there after a restart (and the devices still signed in), a restart takes about a
+second, `--restore latest` works on the same volume, and it serves the app and its data but not the league's own
+files. With the repository unreachable it starts and serves the data it was built with.
+
 ## Data feeds the app already uses
 
 The app reads the same data files as the HQ site, rebuilt nightly by GitHub Actions: the NHL's public stats API
