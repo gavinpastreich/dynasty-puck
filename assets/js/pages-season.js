@@ -352,13 +352,18 @@
     Object.keys(W.groups || {}).forEach(function (g) { W.groups[g].teams.forEach(function (c) { teams[c] = g; }); });
     var norm = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
     Object.keys(W.rosters || {}).forEach(function (c) { if (Array.isArray(W.rosters[c])) W.rosters[c].forEach(function (n) { named[norm((W.aliases || {})[n] || n)] = c; }); });
+    // a player named to a roster plays for that country, even when the nationality on file differs (Boumedienne: FIN on file, Sweden's roster)
+    var row = function (p, r, owned, nhl) {
+      var nc = named[norm(p.n)] || null, nat = nc || p.nat;
+      return { p: p, r: r, nat: nat, onFile: nat !== p.nat ? p.nat : null, g: teams[nat] || null, owned: owned, nhl: nhl, named: nc };
+    };
     var V = DP.radarView ? DP.radarView() : null, seen = {}, rows = [];
     (V ? V.rows : []).forEach(function (r) {
       var p = r.p; if (!p.dob || p.dob < cut) return;
-      seen[p.id] = 1; rows.push({ p: p, r: r, nat: p.nat, g: teams[p.nat] || null, owned: !!p.gm, nhl: r.nhlNow, named: named[norm(p.n)] || null });
+      seen[p.id] = 1; rows.push(row(p, r, !!p.gm, r.nhlNow));
     });
     // young players already past prospect status (ELCs in the NHL) are eligible by age too
-    E.P.forEach(function (p) { if (p.gm && !seen[p.id] && p.dob && p.dob >= cut) rows.push({ p: p, r: null, nat: p.nat, g: teams[p.nat] || null, owned: true, nhl: true, named: named[norm(p.n)] || null }); });
+    E.P.forEach(function (p) { if (p.gm && !seen[p.id] && p.dob && p.dob >= cut) rows.push(row(p, null, true, true)); });
     return { W: W, rows: rows, teams: teams };
   };
   DP.pages.wjc = {
@@ -401,7 +406,7 @@
           { l: 'Show', opts: [['', 'All'], ['go', 'Not in the NHL'], ['nhl', 'In the NHL']], fn: function (r, v) { return v === 'nhl' ? r.nhl : !r.nhl; } }],
         cols: [
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return r.r ? '<span class="pc">' + ui.pos(r.p) + '<span class="pct"><a class="plink" href="' + U.hash('radar', null, { p: r.r.key }) + '">' + esc(r.p.n) + '</a> <span class="faint small">' + esc(r.p.t || '') + '</span></span></span>' : ui.pcell(r.p, { pos: 1 }); } },
-          { k: 'nat', l: 'Country', v: function (r) { return NATION[r.nat] || r.nat || ''; }, f: function (r) { return (FLAG[r.nat] || '') + ' ' + esc(NATION[r.nat] || r.nat || '–') + (!r.g ? ' <span class="faint small">' + (r.nat === 'RUS' ? 'can\'t play' : 'not in the top group') + '</span>' : ''); } },
+          { k: 'nat', l: 'Country', v: function (r) { return NATION[r.nat] || r.nat || ''; }, f: function (r) { return (FLAG[r.nat] || '') + ' ' + esc(NATION[r.nat] || r.nat || '–') + (!r.g ? ' <span class="faint small">' + (r.nat === 'RUS' ? 'can\'t play' : 'not in the top group') + '</span>' : '') + (r.onFile ? ' <span class="faint small">(nationality on file: ' + esc(NATION[r.onFile] || r.onFile) + ')</span>' : ''); } },
           { k: 'dob', l: 'Born', v: function (r) { return r.p.dob; }, f: function (r) { return '<span class="small nw">' + esc(r.p.dob) + '</span>'; } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return r.p.gm ? U.teamLabel(r.p.gm) : '<span class="faint">' + (r.r && r.r.x && !r.r.x.inPool ? 'not in Fantrax' : 'unowned') + '</span>'; }, asc: true },
           { k: 'where', l: 'Playing now', v: function (r) { return r.nhl ? 'NHL' : r.r && r.r.where ? r.r.where.lg : ''; }, f: function (r) { return r.nhl ? '<span class="badge info">NHL</span>' : r.r && r.r.where ? esc(r.r.where.lg) + ' <span class="faint small">' + esc(r.r.where.team || '') + '</span>' : '–'; } },

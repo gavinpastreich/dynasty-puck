@@ -51,7 +51,7 @@
   ],
   "status": [
     "Norway is in Group B: NHL.com (December 7) lists Canada's group as Czechia, Latvia, Norway and Switzerland. Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
-    "Rosters added so far: Canada (final), United States, Slovakia and Germany (preliminary; they get cut down before the tournament) and Sweden. Finland, Czechia, Switzerland, Latvia and Norway aren't added yet. A player missing from a preliminary list can still be added, and one on it can still be cut."
+    "Rosters added so far: Canada (final), Czechia (25-player nomination), Finland (camp group of 25), United States, Slovakia and Germany (preliminary; they get cut down before the tournament) and Sweden. Switzerland, Latvia and Norway aren't added yet. A player missing from a preliminary list can still be added, and one on it can still be cut."
   ],
   "rosters": {
     "CAN": [
@@ -193,6 +193,60 @@
       "Eric Nilson",
       "Gustav Hillström",
       "Casper Juustovaara Karlsson"
+    ],
+    "CZE": [
+      "Michal Oršulák",
+      "Tobiáš Tvrzník",
+      "Ondřej Štěbeták",
+      "Vladimír Dravecký",
+      "Lukáš Kachlíř",
+      "Jiří Kamas",
+      "Matyáš Michálek",
+      "Radim Mrtka",
+      "Ondřej Ruml",
+      "Jakub Vaněček",
+      "Teodor Vápeník",
+      "Vojtěch Čihař",
+      "Jakub Frolo",
+      "Tomáš Poletín",
+      "Adam Benák",
+      "Matouš Jan Kucharčík",
+      "Jakub Lev",
+      "Vít Macek",
+      "Václav Nestrašil",
+      "Adam Novotný",
+      "Dominik Řípa",
+      "Viktor Šámal",
+      "Michal Šebesta",
+      "Petr Tomek",
+      "Vít Záhejský"
+    ],
+    "FIN": [
+      "Patrik Kerkola",
+      "Jester Rossi",
+      "Jooa Sammalniemi",
+      "Lasse Boelius",
+      "Lenni Kokkonen",
+      "Jesper Kotajärvi",
+      "Max Laatikainen",
+      "Juho Piiparinen",
+      "Veeti Ruotsalainen",
+      "Julius Saari",
+      "Vertti Svensk",
+      "Paavo Fugleberg",
+      "Oscar Hemming",
+      "Atte Joki",
+      "Aapo Katavisto",
+      "Rasmus Kämäräinen",
+      "Eetu Orpana",
+      "Jesse Pärssinen",
+      "Luca Santala",
+      "Jere Somervuori",
+      "Oliver Suvanto",
+      "Anttoni Uronen",
+      "Matias Vanhanen",
+      "Jeremi Virtanen",
+      "Max Westergård"
     ]
   },
   "rosterNotes": {
@@ -200,13 +254,15 @@
     "USA": "preliminary camp roster (29), named November 30; final roster due December 24",
     "SVK": "preliminary roster, named November 26",
     "DEU": "second preliminary roster, named December 11",
-    "SWE": "as listed on Wikipedia on December 12 (not marked final)"
+    "SWE": "as listed on Wikipedia on December 12 (not marked final)",
+    "CZE": "25-player nomination reported by Czech media on December 10 (3 G, 8 D, 14 F); not marked final, and some clubs call it preliminary",
+    "FIN": "camp group of 25, named December 12 (it goes to a camp in Camrose before the tournament; not marked final)"
   },
   "aliases": {
     "Will Horcoff": "William Horcoff",
     "Mikey Berchild": "Michael Berchild"
   },
-  "checked": "2026-12-12",
+  "checked": "2026-12-13",
   "sources": [
     {
       "name": "Wikipedia: 2027 World Junior Ice Hockey Championships",
@@ -231,6 +287,14 @@
     {
       "name": "Wikipedia: 2027 World Juniors rosters",
       "url": "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships_rosters"
+    },
+    {
+      "name": "hokejzpravy.cz: Czechia's 2027 World Junior roster (Czech)",
+      "url": "https://www.hokejzpravy.cz/rubriky/reprezentace/u20/cesky-tym-na-ms-junioru-v-lednim-hokeji_4451.html"
+    },
+    {
+      "name": "Leijonauutiset: Finland's World Juniors camp group (Finnish)",
+      "url": "https://leijonauutiset.fi/maajoukkueet/nuoret-leijonat-suuntaavat-kanadaan-tassa-suomen-mm-leirille-valitut-25-pelaajaa/"
     }
   ]
 }

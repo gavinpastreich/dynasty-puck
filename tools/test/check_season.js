@@ -120,6 +120,10 @@ if (WJ) {
   ok(new Set(WJ.rows.map((r) => r.p.id)).size === WJ.rows.length, 'World Juniors: one row per player');
   ok(Object.keys(WJ.teams).length === 10 && WJ.rows.every((r) => (r.g !== null) === !!WJ.teams[r.nat]), 'World Juniors: 10 countries, grouped right');
   ok(!WJ.teams.RUS, 'World Juniors: Russia not in a group');
+  // a player named to a roster is listed under that country, with the nationality on file kept as a note
+  const nm = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const onRoster = {}; Object.keys(WJ.W.rosters || {}).forEach((c) => WJ.W.rosters[c].forEach((n) => { onRoster[nm((WJ.W.aliases || {})[n] || n)] = c; }));
+  ok(WJ.rows.every((r) => r.named === (onRoster[nm(r.p.n)] || null) && r.nat === (r.named || r.p.nat) && (r.onFile === (r.nat !== r.p.nat ? r.p.nat : null))), 'World Juniors: named players listed under the country they are named for');
 }
 
 // ---- commissioner checks
