@@ -25,7 +25,7 @@
   DP.pages.calendar = {
     title: 'Weekly Calendar',
     render: function (el, hsh) {
-      var E = DP.E, t = hsh.q.team || DP.state.team, wi0 = Math.max(0, E.nowWeek()), wi = hsh.q.w ? +hsh.q.w - 1 : wi0;
+      var E = DP.E, t = hsh.q.team || DP.state.team, wi0 = Math.max(0, E.nowWeek()), wi = hsh.q.w ? +hsh.q.w - 1 : DP.planWeek() - 1;
       var h = '<div class="page-head"><h1>📆 Weekly Calendar</h1><p class="sub">A team\'s players night by night for one fantasy week, from the NHL schedule: who plays when, back-to-backs (⚡, the second night, when goalies often sit) and how many of the projected starters play each night.</p></div>';
       h += '<div class="controls"><label>Team ' + ui.teamSelect('cl-team', t, 'Choose a team…') + '</label><label>Week <select id="cl-w">' + E.weeks.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + (i === wi0 ? ' (now)' : '') + '</option>'; }).join('') + '</select></label></div>';
       if (!t) { el.innerHTML = h + '<div class="callout">Pick a team.</div>'; U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value }); }); return; }
@@ -41,7 +41,7 @@
       h += '<p class="small muted">GP in the starters row = skater games from the projected starters (goalies left out). Starters = the optimal lineup by games played, as on the Team Hub; your Fantrax lineup may differ.</p>';
       el.innerHTML = h;
       U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value, w: hsh.q.w }); });
-      U.qs('#cl-w', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: hsh.q.team, w: +e.target.value === wi0 + 1 ? undefined : e.target.value }); });
+      U.qs('#cl-w', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: hsh.q.team, w: +e.target.value === DP.planWeek() ? undefined : e.target.value }); });
     }
   };
 })();

@@ -89,10 +89,19 @@
       return '<button data-team="' + esc(g.code) + '" style="--tc:' + U.teamColor(g.code) + '">' + U.teamBadge(g.code, 'lg') + '<span class="pt"><b>' + esc(g.name) + '</b><span>' + esc(g.code) + ' · ' + ros.length + ' players · cap hit ' + U.m(pay) + '</span></span></button>';
     }).join('');
     bg.classList.add('open');
+    // keyboard: focus moves into the dialog (your team's button, else the first) and comes back to the opener on close
+    DP._pickRet = document.activeElement;
+    setTimeout(function () { var b = U.qs('#picker-teams [data-team="' + String(DP.state.team || '').replace(/"/g, '') + '"]') || U.qs('#picker-teams button'); if (b) b.focus(); }, 30);
+  };
+  DP.closePicker = function () {
+    var bg = U.qs('#picker-bg'); if (!bg.classList.contains('open')) return;
+    bg.classList.remove('open');
+    var r = DP._pickRet; DP._pickRet = null;
+    (r && document.body.contains(r) && r !== document.body ? r : U.qs('#teambtn')).focus();
   };
   DP.setTeam = function (code) {
     DP.state.team = code; U.store.set('team', code); teamBtn();
-    U.qs('#picker-bg').classList.remove('open');
+    DP.closePicker();
     render();
   };
 
@@ -325,14 +334,16 @@
       var again = U.qs('#nav [data-grp="' + k.replace(/"/g, '') + '"]'); if (again) again.focus();
     });
     U.qs('#picker-teams').addEventListener('click', function (e) { var b = e.target.closest('[data-team]'); if (b) DP.setTeam(b.dataset.team); });
-    U.qs('#picker-skip').addEventListener('click', function () { U.qs('#picker-bg').classList.remove('open'); });
+    U.qs('#picker-skip').addEventListener('click', DP.closePicker);
+    // skip link: straight to the page content (the menu has well over a hundred stops)
+    U.qs('#skiplink').addEventListener('click', function (e) { e.preventDefault(); var m = U.qs('#main'); m.focus(); m.scrollIntoView(); });
     U.qs('#modal-close').addEventListener('click', ui.closeModal);
     U.qs('#modal-bg').addEventListener('click', function (e) { if (e.target.id === 'modal-bg') ui.closeModal(); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { ui.closeModal(); U.qs('#picker-bg').classList.remove('open'); }
+      if (e.key === 'Escape') { ui.closeModal(); DP.closePicker(); }
       // Tab stays inside an open dialog: past its last control it goes back to the first (the browser used to send it
       // out to the address bar and the page behind), and Shift+Tab from the first goes to the last
-      var mbg = U.qs('#modal-bg');
+      var mbg = U.qs('#modal-bg'); if (!mbg.classList.contains('open')) mbg = U.qs('#picker-bg');   // the player card, else the team picker
       if (e.key === 'Tab' && mbg.classList.contains('open')) {
         var fo = U.qsa('a[href], button, input, select, textarea, summary, [tabindex]', mbg).filter(function (x) { return x.tabIndex >= 0 && !x.disabled && x.getClientRects().length && !x.closest('[inert]'); });
         if (fo.length) {

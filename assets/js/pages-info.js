@@ -66,7 +66,7 @@
         body.innerHTML = gh + '</tbody></table></div><p class="small muted">Green = the two goalies the optimizer starts that week.</p>';
         U.qs('#gp-team', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'goalie', team: e.target.value }); });
       } else {
-        var wsel = +(q.w || DP.currentWeek()), wi2 = wsel - 1;
+        var wsel = +(q.w || DP.lockWeekNo()), wi2 = wsel - 1;   // a pickup plays from the next lock (as the Pickup Planner)
         var fas = E.P.filter(function (p) { return !p.gm && p.r && p.nt26; }).map(function (p) { return { p: p, g: E.games(p, wi2), v: E.weeklyValue(p, wi2) }; }).filter(function (x) { return x.g.N > 0; });
         var sh = '<div class="controls"><label>Week <select id="st-w">' + W.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === wsel ? ' selected' : '') + '>' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' · ' + U.date(new Date(w.start + 'T12:00:00Z')) + '</option>'; }).join('') + '</select></label></div>';
         var big = teams.filter(function (t) { return E.wg[t][wi2] >= Math.max(4, Math.ceil(E.avgWeekGames[wi2] + 0.5)); });
