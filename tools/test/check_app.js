@@ -540,7 +540,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const full = E.teams.find((t) => t !== me && FX.nonMinors(t) >= s.set.rosterMax - 1);
     const two = FX.roster(me).filter((p) => ['F', 'D', 'BN'].includes(FX.slot(p))).sort((a, b) => FX.sal(a) - FX.sal(b)).slice(0, 2);
     o.rosterTeam = full || 'none';
-    o.rosterBlock = full ? FX.tradeBlock({ from: me, to: full, give: two.map((p) => 'p:' + p.id).concat(FX.roster(me).filter((p) => FX.slot(p) === 'BN').slice(0, 1).filter((p) => !two.includes(p)).map((p) => 'p:' + p.id)), get: [] }) : 'skip';
+    const tr3 = full ? { from: me, to: full, give: two.map((p) => 'p:' + p.id).concat(FX.roster(me).filter((p) => FX.slot(p) === 'BN').slice(0, 1).filter((p) => !two.includes(p)).map((p) => 'p:' + p.id)), get: [] } : null;
+    // the offer can go out (the other team picks who to drop when it says yes); the deal can't go through without it
+    o.rosterBlock = tr3 ? FX.tradeBlock(tr3, true) : 'skip'; o.rosterOffer = tr3 ? FX.tradeBlock(tr3) : '';
     // minors slots are for players under the MNR games line
     const vet = FX.roster(me).find((p) => !p.G && FX.overLine(p) && FX.slot(p) !== 'MIN');
     o.vetMin = vet ? FX.canSlot(vet, 'MIN') : 'none';
@@ -624,7 +626,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   ok(au2.ids === 6, 'audit: six offers sent at once get six different ids (' + au2.ids + ')');
   ok(/deadline/.test(au2.dlBlock) && au2.dlOffers === 0 && /deadline/.test(au2.dlExec) && au2.dlOwner === 'ROO', 'audit: after the deadline no offers come in and nothing executes (' + au2.dlBlock.slice(0, 60) + ')');
   ok(/over the cap/.test(au2.capBlock), 'audit: a trade that puts a team over the cap is blocked (' + (au2.capBlock || 'allowed').slice(0, 80) + ')');
-  ok(au2.rosterTeam === 'none' || /active roster/.test(au2.rosterBlock), 'audit: a 3-for-0 to a full roster is blocked (' + au2.rosterTeam + ': ' + (au2.rosterBlock || 'allowed').slice(0, 80) + ')');
+  ok(au2.rosterTeam === 'none' || (/active roster/.test(au2.rosterBlock) && !/active roster/.test(au2.rosterOffer || '')), 'audit: a 3-for-0 to a full roster can be offered, but can\'t go through until that team makes room (' + au2.rosterTeam + ': ' + (au2.rosterBlock || 'allowed').slice(0, 80) + ')');
   ok(au2.vetMin === 'none' || /career NHL games/.test(au2.vetMin), 'audit: a veteran past the MNR line can\'t be parked in the minors (' + au2.vetMin.slice(0, 80) + ')');
   ok(au2.swap !== 'none' && (/over the cap/.test(au2.swap[2]) && au2.swap[3] === 'MIN' && au2.swap[4] === au2.swap[5]), 'audit: swapping a salaried player up from the minors is checked against the cap (' + JSON.stringify(au2.swap).slice(0, 140) + ')');
   ok(au2.deadAdd === 'none' || /cap space/.test(au2.deadAdd), 'audit: add + drop counts the dropped player\'s dead cap (' + au2.deadAdd.slice(0, 80) + ')');
@@ -1213,6 +1215,65 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await page.click('input[data-k="p:' + T.free + '"]', { force: true }); await page.waitForTimeout(400);
     await run(() => DP.render()); await page.waitForTimeout(600);
     ok(g1.on && g1.h.indexOf('get=') < 0 && await run((T) => !document.querySelector('input[data-k="p:' + T.free + '"]:checked'), T), 'trade builder: Make an offer ticks the player even when an offer with that team is open, and unticking him sticks');
+    await run(() => DP.FX.reset());
+  }
+  // ---- making room in a trade (eighth usability test): a deal that puts a team over the roster limit carries the
+  // players it drops, each team's own pick, dropped only if the deal goes through
+  {
+    const T = await run(() => {
+      const FX = DP.FX; FX.reset(); const S = FX.st(); S.set.deadline = false; S.set.tradeReview = 'none'; S.set.rosterMax = FX.nonMinors('ROO'); FX.save();
+      const b = DP.E.teams.find((t) => t !== 'ROO' && FX.nonMinors(t) >= 3);
+      const fw = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'F' || (FX.slot(q) === 'BN' && !q.G && !q.D)).sort((x, y) => (x.DV || 0) - (y.DV || 0));
+      return { b, mine: fw('ROO')[0].id, t1: fw(b)[0].id, t2: fw(b)[1].id, max: S.set.rosterMax };
+    });
+    await page.evaluate((T) => { location.hash = '#/app-trades?with=' + T.b; }, T); await page.waitForTimeout(1000);
+    for (const k of [T.mine, T.t1, T.t2]) { await page.click('input[data-k="p:' + k + '"]', { force: true }); await page.waitForTimeout(500); }
+    await page.waitForTimeout(800);
+    const d1 = await run(() => ({ box: (document.querySelector('.fxdrop') || {}).textContent || '', blk: (document.querySelector('#fxtr-blk') || {}).textContent || '', send: !!document.querySelector('#fxtr-send'), n: document.querySelectorAll('.fxdrop input[data-drop]').length }));
+    ok(/Pick 1 player to drop/.test(d1.box) && /pick a player to drop/.test(d1.blk) && !d1.send && d1.n >= 3, 'trade builder: taking two for one at the roster limit asks who to drop, and Send waits for it (' + d1.box.slice(0, 80) + ' / ' + d1.blk.slice(0, 80) + ')');
+    const dId = await run(() => document.querySelector('.fxdrop input[data-drop]').dataset.drop);
+    await page.click('.fxdrop input[data-drop="' + dId + '"]', { force: true }); await page.waitForTimeout(900);
+    const d2 = await run((id) => ({ send: !!document.querySelector('#fxtr-send'), f: document.activeElement && document.activeElement.dataset.drop === id, box: (document.querySelector('.fxdrop') || {}).textContent || '', own: DP.FX.owner(DP.E.byId[id]) }), dId);
+    ok(d2.send && d2.f && /✅/.test(d2.box) && d2.own === 'ROO', 'trade builder: with a drop picked the offer can be sent, the keyboard stays on the box, and nobody is dropped yet');
+    // an offer to me that puts me over: the card says so, the accept window asks who to drop and counts him gone
+    const T2 = await run((T) => { const FX = DP.FX, tr = FX.send({ from: T.b, to: 'ROO', give: ['p:' + T.t1, 'p:' + T.t2], get: ['p:' + T.mine] }); return { id: tr.id }; }, T);
+    await page.evaluate(() => { location.hash = '#/app-trades?tab=inbox'; }); await page.waitForTimeout(1000);
+    ok(await run(() => /you pick a player to drop when you accept/.test(document.body.textContent)), 'trade card: an offer that puts you over the roster limit says you pick a drop when you accept');
+    await page.click('[data-acc="' + T2.id + '"]'); await page.waitForTimeout(900);
+    const a1 = await run(() => ({ dis: (document.querySelector('#fxacc-go') || {}).disabled, n: document.querySelectorAll('#fxacc-drop input[data-drop]').length, ros: (Array.from(document.querySelectorAll('#fxacc-st li')).pop() || {}).textContent || '' }));
+    ok(a1.dis === true && a1.n >= 3, 'accept window: Accept waits until a drop is picked (' + a1.n + ' to choose from; ' + a1.ros + ')');
+    const aId = await run(() => document.querySelector('#fxacc-drop input[data-drop]').dataset.drop);
+    await page.click('#fxacc-drop input[data-drop="' + aId + '"]', { force: true }); await page.waitForTimeout(700);
+    const a2 = await run((T) => ({ dis: document.querySelector('#fxacc-go').disabled, ros: (Array.from(document.querySelectorAll('#fxacc-st li')).pop() || {}).textContent || '' }), T);
+    ok(a2.dis === false && new RegExp('→ ' + T.max + ' / ' + T.max).test(a2.ros), 'accept window: with the drop picked, the roster after the deal is back at the limit (' + a2.ros + ')');
+    await page.click('#fxacc-go'); await page.waitForTimeout(1200);
+    const a3 = await run((a) => { const FX = DP.FX, S = FX.st(), tr = S.trades.find((x) => x.id === a.id), l = S.log.find((e) => e.tid === a.id); return { st: tr.status, own: FX.owner(DP.E.byId[a.aId]), wv: !!(S.wv || {})[a.aId], n: FX.nonMinors('ROO'), log: l ? l.t : '' }; }, { id: T2.id, aId });
+    ok(a3.st === 'done' && a3.own === null && a3.wv && a3.n === T.max && /To make room: .*dropped/.test(a3.log), 'accept: the deal went through, the picked player was dropped onto waivers, the roster is at the limit, and the log line says so (' + a3.st + ', ' + a3.n + ')');
+    // a computer-run team at the limit drops its own least valuable player when it says yes
+    const T3 = await run(() => {
+      const FX = DP.FX; FX.reset(); const S = FX.st(); S.set.deadline = false; S.set.tradeReview = 'none';
+      const fw = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'F' || (FX.slot(q) === 'BN' && !q.G && !q.D));
+      // a two-for-one the AI would take (cheap forwards of mine for a pricier one of theirs, so the cap isn't the issue)
+      let found = null;
+      const mineAll = fw('ROO').filter((q) => FX.k(q).ct !== 'MNR').sort((x, y) => FX.sal(x) - FX.sal(y)).slice(0, 8);
+      for (const b of DP.E.teams.filter((t) => t !== 'ROO' && FX.ai(t))) {
+        S.set.rosterMax = FX.nonMinors(b);
+        for (const th of fw(b).sort((x, y) => FX.sal(y) - FX.sal(x)).slice(0, 4)) {
+          for (let i = 0; i < mineAll.length && !found; i++) for (let j = i + 1; j < mineAll.length && !found; j++) {
+            const t0 = { from: 'ROO', to: b, give: ['p:' + mineAll[i].id, 'p:' + mineAll[j].id], get: ['p:' + th.id] };
+            if (FX.aiRead(t0, b).a === 'accept') found = { b, t0 };
+          }
+          if (found) break;
+        }
+        if (found) break;
+      }
+      if (!found) return { a: 'none found' };
+      const b = found.b; S.set.rosterMax = FX.nonMinors(b); FX.save();
+      const tr = FX.send(found.t0);
+      const r = FX.answer(tr), d = ((tr.drop || {})[b] || [])[0];
+      return { b, a: r.a, why: r.why, st: tr.status, d, own: d ? FX.owner(DP.E.byId[d]) : 'none', n: FX.nonMinors(b), max: S.set.rosterMax };
+    });
+    ok(T3.a === 'accept' && T3.st === 'done' && T3.d && T3.own === null && T3.n === T3.max, 'AI manager at the roster limit says yes and drops its own least valuable player (' + T3.a + ': ' + T3.why + '; drop ' + T3.d + ', ' + T3.n + '/' + T3.max + ')');
     await run(() => DP.FX.reset());
   }
   // ---- browser alerts (this device): a background tab pops up what needs you, once, and nothing while in front

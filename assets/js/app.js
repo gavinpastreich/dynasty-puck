@@ -43,12 +43,16 @@
   // NAV for the rest of the app: one group per hub, its pages in tab order
   var NAV = HUBS.map(function (h) { return [h[2], [].concat.apply([], h[3].map(function (t) { return t[1]; })).map(function (r) { return PG[r]; })]; });
   // the tab row (and, for a tab holding several pages, the switch between them) at the top of every page
+  // a manager in a shared fantasy-app league can't use the commissioner's pages: their tab and menu entries stay hidden
+  var CM_ONLY = { 'app-commish': 1, 'app-cmtools': 1, 'app-sched': 1 };
+  function cmHidden() { var FX = DP.FX; return !!(FX && FX.shared && FX.shared() && !FX.isCommish()); }
   function famTabs(route) {
     var el = U.qs('#famtabs'); if (!el) return;
     var h = HUB_OF[route], cur = TAB_OF[route] || (route === 'player' ? h && h[3][0] : null);
     if (!h) { el.innerHTML = ''; el.hidden = true; return; }
     var sub = cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(String(PG[r][2]).replace(/ \(app\)$/, '')) + '</a>'; }).join('') + '</div>' : '';
-    el.innerHTML = '<div class="tabs1">' + h[3].map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
+    var tabs = h[0] === 'fxapp' && cmHidden() ? h[3].filter(function (t) { return t[0] !== 'Commissioner' || t === cur; }) : h[3];
+    el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
     el.hidden = false;
     // a long row scrolls sideways on a phone: bring the current tab (and page) into view
     U.qsa('.tabs1, .subtabs', el).forEach(function (row) {
@@ -78,7 +82,7 @@
         var at = here === h, open = at || !!opened[h[0]];
         return '<div class="hub' + (at ? ' here' : '') + (h[0] === 'fxapp' ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + h[1] + '</span>' + (h[0] === 'fxapp' ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">prototype</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
-          (open ? '<div class="hubp">' + NAV[i][1].map(item).join('') + '</div>' : '');
+          (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
       }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📘</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 

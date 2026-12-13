@@ -22,7 +22,10 @@ league between 14 managers today, what is still prototype, and what moving the l
   (draft room), `season`, `pk` (pick owners), `wprio` (waiver priority), `capX` (cap space traded in the app this
   season, by team), `bnote` (each team's "looking for" note on the trading block), `lus` (each week's locked lineups:
   `{week index: {at, t: {team: {player id: slot}}}}`, written only by the league clock). A two-team trade is `{from, to, give, get}`; a three-team one adds `teams`, `legs` (one
-  `{f, t, k}` per player, pick or cap amount) and `acc` (each other team's yes). Four keys stay on each device and are never
+  `{f, t, k}` per player, pick or cap amount) and `acc` (each other team's yes). Either kind can carry `drop`
+  (`{team: [player ids]}`): the players a team drops to make room if the deal goes through, each team's own choice (the
+  proposer's when it sends the offer, the others' when they say yes), dropped onto waivers, with their dead cap, by the
+  app that carries the deal out, in the trade's one log line and undo. Four keys stay on each device and are never
   shared: `n` (a save counter), `watch`, `seen`, `msgN`.
 * **Changes, not copies.** Every save in the app is turned into a short list of operations (`assets/js/fx-sync.js`):
   `set` / `del` a value at a path, `push` onto an array (the board), `unshift` onto one (the newest-first log). The app
@@ -49,7 +52,8 @@ league between 14 managers today, what is still prototype, and what moving the l
   `FX.canSlot`, the auction's `maxBid`, the draft pool). A manager may change only his own players (drop, add a free
   agent who isn't on waivers at the league's terms with room and cap space, set slots a player can play, IR only for an
   injured player), move other teams' players and picks only as a trade he is part of says when it goes through on his
-  yes (and only when the league has no review window), make and take back only his own claims, offer trades only from
+  yes (and only when the league has no review window), drop another team's players only as the drops that team chose
+  for a deal going through on his yes, make and take back only his own claims, offer trades only from
   his team and answer only those waiting for him, vote and post only as himself, nominate on his turn, bid as himself
   within his budget, pick on his own turn from the pool, and decide only his own players' offseason contracts. Contracts,
   dead cap, budgets, the waiver order, traded cap outside a trade and the log's history are never a manager's to edit.

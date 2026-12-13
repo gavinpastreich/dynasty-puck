@@ -260,10 +260,31 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   ok(await sp.evaluate(() => !document.querySelector('#net-sec') && !document.querySelector('#net-signins')), 'a manager does not');
   await cm.click('#net-sec [data-reissue="' + T3 + '"]'); await sleep(300); await cm.click('#ri-go');
   ok(await until(cm, () => /New code for/.test((document.querySelector('#net-newcode') || {}).textContent || '')), 'a new code for the third team');
+  ok(await until(sp, () => (DP.FX.st().board || []).some((m) => /issued a new join code for/.test(m.t || m.txt || JSON.stringify(m)))), 'the board tells the league a team got a new join code (the code itself isn\'t posted)');
   await t3.reload(); await sleep(2500);
   ok(await until(t3, () => DP.FX.net.status === 'signed out', null, 10000), 'that team\'s device is signed out');
   const t3old = await t3.evaluate(async (c) => (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).status, codes[names[T3]]);
   ok(t3old === 403, 'its old code no longer joins');
+  // a move on the signed-out device: taken back at once, one "Not saved" message, no stale online count
+  const so = await t3.evaluate(async () => {
+    const FX = DP.FX, me = FX.me(), p = FX.roster(me).find((q) => FX.slot(q) === 'BN') || FX.roster(me)[0], b4 = FX.st().block[p.id];
+    FX.st().block[p.id] = { d: new Date().toISOString() }; FX.save();
+    await new Promise((r) => setTimeout(r, 400));
+    return { back: JSON.stringify(FX.st().block[p.id]) === JSON.stringify(b4), toast: (document.querySelector('#fxtoast') || {}).textContent || '', chip: (document.querySelector('.fxnet-chip') || {}).textContent || '' };
+  });
+  ok(so.back && /Not saved: this device is signed out/.test(so.toast) && !/online/.test(so.chip), 'a move on a signed-out device is taken back with one message, and its chip shows no online count (' + so.toast.slice(0, 60) + ' / ' + so.chip + ')');
+
+  // ---- eighth usability test: a manager's app shows no commissioner pages; the commissioner's own trade is flagged
+  await go(sp, '#/app-league');
+  const mm = await sp.evaluate(() => { DP.FX.openMenu(); const t = (document.querySelector('#modal-bg') || {}).textContent || ''; DP.ui.closeModal(); return { menu: t, tabs: (document.querySelector('#famtabs') || {}).textContent || '' }; });
+  ok(!/Commissioner tools|Settings, review, waivers/.test(mm.menu) && /Rules lab/.test(mm.menu) && /Standings/.test(mm.tabs) && !/Commissioner/.test(mm.tabs), 'a manager\'s app menu and tabs leave out the commissioner pages (the Rules lab stays)');
+  await go(cm, '#/app-league');
+  const cmm = await cm.evaluate(() => { DP.FX.openMenu(); const t = (document.querySelector('#modal-bg') || {}).textContent || ''; DP.ui.closeModal(); return { menu: t, tabs: (document.querySelector('#famtabs') || {}).textContent || '' }; });
+  ok(/Commissioner tools/.test(cmm.menu) && /Commissioner/.test(cmm.tabs), 'the commissioner\'s menu and tabs have them');
+  if (await cm.evaluate((id) => (DP.FX.st().trades.find((x) => x.id === id) || {}).status === 'review', tid)) {
+    await go(cm, '#/app-commish');
+    ok(/Your own team is in this trade/.test(await cm.evaluate(() => document.querySelector('#main').textContent)), 'the review list tells the commissioner when their own team is in a trade');
+  }
 
   // backups: the commissioner downloads a copy of the league and starts the league over from it
   await go(cm, '#/app-net');

@@ -252,7 +252,8 @@ function privateMove(ops, doc) {
     else if (a === 'trades') {
       const items = o.p.length >= 2 ? [((doc && doc.trades) || [])[o.p[1]]] : (o.o === 'push' || o.o === 'unshift') ? o.v : [];
       (items || []).forEach((x) => { if (x && HIDE_ST[x.status]) priv = true; else pub = true; });
-    } else if (a && !privOf(o.p)) pub = true;
+    } else if (a && o.p.length >= 2 && privOf(o.p)) priv = true;   // a max bid set or a draft queue changed: not even when, for the others
+    else if (a) pub = true;
   }
   return priv && !pub;
 }
@@ -277,7 +278,7 @@ function changeFor(c, team, commish, latest) {
     ops = kept;
     if (whole.length && !latest) return null;   // catch-up: the app takes the league fresh instead
     whole.forEach((a) => ops.push({ o: 'set', p: [a], v: redArr(a, L.doc[a], team) }));
-    if (c.pv && team !== c.team) out.label = 'a private move (a waiver claim or trade offer)';
+    if (c.pv && team !== c.team) out.label = 'a private move (a waiver claim, a trade offer, a max bid or a draft queue)';
   }
   out.ops = ops;
   return out;
@@ -350,7 +351,7 @@ function serverLabel(ops) {
     if (o.p[0] === 'log' && o.o === 'unshift' && o.v && o.v[0] && o.v[0].t && !o.v[0].priv) return String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 160);
     if (o.p[0] === 'board' && o.o === 'push' && o.v && o.v[0] && o.v[0].t) return 'Board: ' + String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 140);
   }
-  const W = { slot: 'lineup', own: 'roster', trades: 'trade', claims: 'waiver claim', au: 'auction', dr: 'draft', off: 'offseason decision', set: 'settings', k: 'contract', block: 'trading block', bnote: 'trading block note', capX: 'traded cap', board: 'message board', wv: 'waivers', log: 'league log', pk: 'draft picks', dead: 'dead cap' };
+  const W = { slot: 'lineup change', own: 'roster move', trades: 'trade offer or answer', claims: 'waiver claim', au: 'auction', dr: 'draft room', off: 'offseason decision', set: 'league settings', k: 'contract change', block: 'trading block', bnote: 'trading block note', capX: 'traded cap', board: 'message board', wv: 'waiver list', log: 'activity log', pk: 'draft pick owner', dead: 'dead cap', seen: 'read notifications', lus: 'locked lineups', season: 'season schedule' };
   const tops = []; ops.forEach((o) => { const w = W[o.p[0]] || String(o.p[0] || 'league'); if (tops.indexOf(w) < 0) tops.push(w); });
   return tops.join(', ');
 }
@@ -666,7 +667,7 @@ async function api(req, res, url) {
     // another team's max bids or queue: only that a private part changed, not which player
     const shown = (o) => { const ab = privOn() && (o.p || []).length >= 2 ? privOf(o.p) : null; return ab && String(o.p[2]) !== me.team ? ab.join('.') + ' (private)' : pathStr(o.p); };
     const hid = (c) => privOn() && c.pv && !me.commish && c.team !== me.team;
-    return send(res, 200, recent.slice(-n).reverse().map((c) => (hid(c) ? { v: c.v, at: c.at, team: c.team, label: 'a private move (a waiver claim or trade offer)', n: c.ops.length, paths: [] } : { v: c.v, at: c.at, team: c.team, label: c.label, n: c.ops.length, paths: c.ops.slice(0, 6).map((o) => o.o + ' ' + shown(o)) })));
+    return send(res, 200, recent.slice(-n).reverse().map((c) => (hid(c) ? { v: c.v, at: c.at, team: c.team, label: 'a private move (a waiver claim, a trade offer, a max bid or a draft queue)', n: c.ops.length, paths: [] } : { v: c.v, at: c.at, team: c.team, label: c.label, n: c.ops.length, paths: c.ops.slice(0, 6).map((o) => o.o + ' ' + shown(o)) })));
   }
   if (route === 'commit' && req.method === 'POST') {
     const b = await body(req, 8e6);

@@ -133,7 +133,7 @@
   FX.cmWaive = function (t, i, why) {
     var s = FX.st(), L = s.dead[t] || [], x = L[i]; if (!x) return 'Not found';
     L.splice(i, 1);
-    record([t], 'waived ' + U.teamName(t) + '\'s dead cap for ' + x.n.replace(/^Penalty: /, 'the penalty "') + (x.n.indexOf('Penalty: ') === 0 ? '"' : '') + ' (' + U.m(x.amt[0] || 0, 2) + ' this season)', why, { type: 'waive', t: t, at: i, entry: clone(x) });
+    record([t], 'waived ' + U.poss(U.teamName(t)) + ' dead cap for ' + x.n.replace(/^Penalty: /, 'the penalty "') + (x.n.indexOf('Penalty: ') === 0 ? '"' : '') + ' (' + U.m(x.amt[0] || 0, 2) + ' this season)', why, { type: 'waive', t: t, at: i, entry: clone(x) });
     return '';
   };
   FX.cmPick = function (pk, to, why) {
@@ -142,7 +142,7 @@
     if (from === to) return 'He already owns it';
     if (FX.pickUsed(pk)) return 'That pick was already used in the draft';
     FX.setPickOwner(pk, to);
-    record([from, to], 'moved the ' + pk.year + ' round ' + pk.round + ' pick (' + U.teamName(pk.orig) + '\'s) from ' + U.teamName(from) + ' to ' + U.teamName(to), why, { type: 'pick', key: key, before: before, after: to, pk: { year: pk.year, round: pk.round, orig: pk.orig } });
+    record([from, to], 'moved the ' + pk.year + ' round ' + pk.round + ' pick (' + U.poss(U.teamName(pk.orig)) + ') from ' + U.teamName(from) + ' to ' + U.teamName(to), why, { type: 'pick', key: key, before: before, after: to, pk: { year: pk.year, round: pk.round, orig: pk.orig } });
     return '';
   };
 
@@ -168,7 +168,7 @@
         var mnr = (p.ct === 'MNR' || k.ct === 'MNR') && !FX.graduated(p);
         h += '<div class="fxcm-cur"><div><b>' + ui.plink(p) + '</b> ' + ui.pos(p) + ' <span class="small muted">' + esc(p.t || p.nt || 'no NHL team') + (p.age ? ' · ' + Math.floor(p.age) + ' yrs' : '') + ' · ' + (p.cgp || 0) + ' career NHL GP' + (p.ct === 'MNR' ? ' (MNR line ' + p.gradThr + ')' : '') + '</span></div>' +
           '<div class="small">Now: ' + (o ? FX.chip(o) + ' · ' + esc(FX.SLOT_NAME[sl] || sl || '–') + ' · ' + esc(kStr(k)) : 'Free agent') + '</div>' +
-          '<div class="small faint">Real league: ' + (p.gm ? esc(U.teamName(p.gm)) + ' · ' + esc(kStr(real)) : 'not rostered') + (s.k[p.id] || Object.prototype.hasOwnProperty.call(s.own, p.id) ? ' <span class="badge warn">changed in the sandbox</span>' : '') + '</div></div>';
+          '<div class="small faint">Real league: ' + (p.gm ? esc(U.teamName(p.gm)) + ' · ' + esc(kStr(real)) : 'not rostered') + (s.k[p.id] || Object.prototype.hasOwnProperty.call(s.own, p.id) ? ' <span class="badge warn">' + FX.sb('changed here', 'changed in this league') + '</span>' : '') + '</div></div>';
         h += '<div class="fxsets fxcm-f">' +
           f('cmt-team', 'Team', sel('cmt-team', o || '', [['', 'Free agent (release)']].concat(teamOpts))) +
           f('cmt-slot', 'Slot', sel('cmt-slot', sl || (mnr ? 'MIN' : 'BN'), FX.SLOTS.map(function (x) { return [x, FX.SLOT_NAME[x]]; })), 'Injured reserve and Minors are off this season\'s cap') +
@@ -195,10 +195,10 @@
       // --- cap penalties
       var deadRows = [];
       E.teams.forEach(function (t) { (s.dead[t] || []).forEach(function (x, i) { deadRows.push({ t: t, i: i, x: x }); }); });
-      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Cap penalties</h2><p class="small muted">Dead cap made in this sandbox (drops and penalties). Real penalties come from the contract sheet and the league\'s records.</p>' +
+      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Cap penalties</h2><p class="small muted">Dead cap made ' + FX.sb('here', 'in this league') + ' (drops and penalties). Real penalties come from the contract sheet and the league\'s records.</p>' +
         (deadRows.length ? '<ul class="list-plain small fxcm-dl">' + deadRows.map(function (r) {
           return '<li>' + FX.chip(r.t, { short: 1 }) + ' <span class="grow">' + esc(r.x.n) + ': ' + r.x.amt.map(function (v, y) { return v > 0 ? U.m(v, 2) + ' ' + E.YEARS[y].slice(2) : null; }).filter(Boolean).join(', ') + '</span> <button class="btn sm ghost" type="button" data-waive="' + esc(r.t) + '|' + r.i + '">Waive</button></li>';
-        }).join('') + '</ul>' : '<p class="small faint">None in the sandbox.</p>') +
+        }).join('') + '</ul>' : '<p class="small faint">None ' + FX.sb('here', 'in this league') + '.</p>') +
         '<h3 class="small">Add a penalty</h3><div class="fxsets">' + f('cmt-pt', 'Team', sel('cmt-pt', FX.me() || E.teams[0], teamOpts)) + '</div>' +
         '<fieldset class="fxcm-yrs"><legend class="small">Amount by season ($M)</legend>' + E.YEARS.slice(0, 4).map(function (y, i) { return '<label><span class="small">' + esc(y) + '</span><input type="number" inputmode="decimal" step="0.05" min="0" max="40" id="cmt-p' + i + '"></label>'; }).join('') + '</fieldset>' +
         f('cmt-pwhy', 'Reason', '<input id="cmt-pwhy" type="text" maxlength="160" placeholder="e.g. late lineup fee, illegal roster for a week" style="width:100%">') +
@@ -262,6 +262,7 @@
         FX._idx = null;   // the roster index is rebuilt on save; the check below needs the new rosters
         (teams || []).forEach(function (t, i) { if (t && teams.indexOf(t) === i) FX.issues(t).filter(function (x) { return x.lvl === 'bad'; }).forEach(function (x) { iss.push('<b>' + esc(U.teamAbbr(t)) + '</b>: ' + x.t); }); });
         FX._cmMsg = { bad: iss.length, html: (lead || 'Saved and posted for the league.') + (iss.length ? ' Now out of line (the commissioner can fix it, or the team gets the notice): ' + iss.join('; ') : '') };
+        if (!lead) U.toast('Saved and posted for the league' + (iss.length ? ': ' + iss.length + ' team' + (iss.length > 1 ? 's are' : ' is') + ' now out of line (see the note above)' : ''));   // (callers with their own words toast them)
         return true;
       };
       var why = function (id) { var v = U.qs('#' + id, el).value.trim(); if (v.length < 3) { U.toast('Give a reason: the league sees it with the change'); U.qs('#' + id, el).focus(); return null; } return v; };

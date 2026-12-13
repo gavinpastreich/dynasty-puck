@@ -537,7 +537,7 @@
         if (b.dataset.inc && lot) { var r = bid(lot, me, lot.bid + (+b.dataset.inc)); if (r) U.toast(r); paintAll(el, true); return; }
         if (b.dataset.custom && lot) { var inp = U.qs('[data-amt="' + lot.id + '"]', el), v = parseFloat(inp && inp.value); if (!(v > 0)) { U.toast('Enter an amount in $M'); return; } var r2 = bid(lot, me, v); if (r2) U.toast(r2); else inp.value = ''; paintAll(el, true); return; }
         if (b.dataset.max && lot) { var inp2 = U.qs('[data-amt="' + lot.id + '"]', el), v2 = parseFloat(inp2 && inp2.value); if (!(v2 > 0)) { U.toast('Type your auto-bid max in $M in the box first'); var ib = U.qs('[data-amt="' + lot.id + '"]', el); if (ib) ib.focus(); return; } mxSet(me, lot.id, rnd(v2)); if (lot.by !== me && v2 >= lot.bid + step()) bid(lot, me, lot.bid + step()); FX.save(); U.toast('Max bid set: ' + U.m(v2, 1) + '. The room bids for you up to it.'); paintAll(el, true); return; }
-        if (b.dataset.nom) { var p = E.byId[b.dataset.nom], t = a.order[a.nom % a.order.length]; if (t !== me) { U.toast('It\'s ' + U.teamName(t) + '\'s turn to nominate'); return; } var op = parseFloat((U.qs('#au-open', el) || {}).value) || 1; var r3 = nominate(me, p, op); if (r3) U.toast(r3); else if (!FX.shared()) a.waitMe = 0; paintAll(el, true); }
+        if (b.dataset.nom) { var p = E.byId[b.dataset.nom], t = a.order[a.nom % a.order.length]; if (t !== me) { U.toast('It\'s ' + U.poss(U.teamName(t)) + ' turn to nominate'); return; } var op = parseFloat((U.qs('#au-open', el) || {}).value) || 1; var r3 = nominate(me, p, op); if (r3) U.toast(r3); else if (!FX.shared()) a.waitMe = 0; paintAll(el, true); }
       });
     }
   };
@@ -644,7 +644,7 @@
         (mine.length ? '<ul class="list-plain small">' + mine.map(function (x) { var p = E.byId[x.id]; return '<li>' + ui.pos(p) + '<span>' + esc(p.n) + '</span><span class="grow"></span><span class="num"' + (x.htd ? ' title="Hometown discount: the bid (' + U.m(x.price, 2) + ') set the term; you pay 10% less"' : '') + '>' + (x.htd ? '🏠 pays ' + U.m(payOf(x), 2) : U.m(x.price, 1)) + ' · ' + x.term + 'y' + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">No players yet.</p>') + (a.done ? '' : targetsHtml(me));
     } else U.qs('#au-me', el).innerHTML = '<h2>Your room</h2><p class="small muted">Pick your team to bid.</p><button class="btn sm primary" type="button" data-fx="pick">Pick your team</button>';
     // teams
-    U.qs('#au-teams', el).innerHTML = '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Teams in the auction"><table class="t"><thead><tr><th>Team</th><th class="num">Left</th><th class="num">Max</th><th class="num">Spots</th><th class="num">Won</th></tr></thead><tbody>' + DP.E.teams.slice().sort(function (x, y) { return maxBid(y) - maxBid(x); }).map(function (t) { return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamAbbr(t)) + '</td><td class="num nowrap">' + U.m(a.bud[t] - spent(t), 1) + (a.live ? ' <button class="btn sm ghost" type="button" data-bud="' + esc(t) + '" aria-label="Correct ' + esc(U.teamName(t)) + '\'s budget" title="Correct the budget or open spots">✎</button>' : '') + '</td><td class="num">' + U.m(maxBid(t), 1) + '</td><td class="num">' + room(t) + '</td><td class="num">' + won(t) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    U.qs('#au-teams', el).innerHTML = '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Teams in the auction"><table class="t"><thead><tr><th>Team</th><th class="num">Left</th><th class="num">Max</th><th class="num">Spots</th><th class="num">Won</th></tr></thead><tbody>' + DP.E.teams.slice().sort(function (x, y) { return maxBid(y) - maxBid(x); }).map(function (t) { return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamAbbr(t)) + '</td><td class="num nowrap">' + U.m(a.bud[t] - spent(t), 1) + (a.live ? ' <button class="btn sm ghost" type="button" data-bud="' + esc(t) + '" aria-label="Correct ' + esc(U.poss(U.teamName(t))) + ' budget" title="Correct the budget or open spots">✎</button>' : '') + '</td><td class="num">' + U.m(maxBid(t), 1) + '</td><td class="num">' + room(t) + '</td><td class="num">' + won(t) + '</td></tr>'; }).join('') + '</tbody></table></div>';
     // sold
     U.qs('#au-sold', el).innerHTML = a.sold.length ? '<ul class="list-plain small fxsold">' + a.sold.slice(0, 40).map(function (x) { var p = E.byId[x.id]; return '<li>' + U.teamBadge(x.t, 'sm') + '<span>' + esc(p.n) + '<br><span class="faint">' + esc(U.teamAbbr(x.t)) + ' · ' + x.term + 'y' + (x.htd ? ' · pays ' + U.m(x.pay, 2) : '') + '</span></span><span class="grow"></span><b class="num">' + U.m(x.price, 1) + '</b></li>'; }).join('') + '</ul>' + (a.sold.length > 40 ? '<p class="small faint">Latest 40 of ' + a.sold.length + '.</p>' : '') + '<p class="small"><button class="btn sm" type="button" data-export="au" title="Every sale: player, team, bid, hometown discount, years. For the contract sheet.">⬇ Results (CSV)</button></p>' : '<p class="small muted">Nothing sold yet.</p>';
     var ub = U.qs('#au-undo', el); if (ub) ub.disabled = !(a.undo && a.undo.length);
@@ -747,7 +747,7 @@
     var d = dr(), o = d.order[d.i], s = FX.st();
     // the draft hands out MNR contracts: a player already past the MNR games line can't be drafted
     if (x.p && FX.overLine(x.p)) return x.p.n + ' has ' + (x.p.cgp || 0) + ' career NHL games, past the MNR line: he can\'t be drafted onto an MNR contract';
-    d.picks.push({ i: d.i, owner: o.owner, key: x.key, name: x.name, pos: x.pos, team: x.team, v: x.v, src: x.src, pid: x.p ? x.p.id : null });
+    d.picks.push({ i: d.i, owner: o.owner, key: x.key, name: x.name, pos: x.pos, team: x.team, v: x.v, src: x.src, pid: x.p ? x.p.id : null, at: nowMs() });
     if (x.p && !FX.owner(x.p)) { s.own[x.p.id] = o.owner; s.slot[x.p.id] = 'MIN'; s.k[x.p.id] = { ct: 'MNR', cy: [0] }; }
     if (FX.shared()) { var oq = (d.qT || {})[o.owner]; if (oq && oq.indexOf(x.key) >= 0) d.qT[o.owner] = oq.filter(function (k) { return k !== x.key; }); }
     else d.q = d.q.filter(function (k) { return k !== x.key; });
@@ -773,7 +773,7 @@
       if ((auto && now - (d.otcAt || 0) > 2000) || now >= d.ends) {
         var who = o.owner, n0 = d.picks.length; FX._quiet = true;
         try { aiPickNow(); } finally { FX._quiet = false; }
-        if (d.picks.length > n0) { var x = d.picks[d.picks.length - 1]; FX.post('', (auto ? '🤖 Auto-draft: ' : '⏰ Time ran out: ') + U.teamName(who) + ' took ' + x.name + ' at ' + DP.pickLabel(x.i + 1) + (auto ? '' : ' (from their queue, else the best available)'), 1); d.otcAt = now; FX.saveQuiet(); if (who === me) U.toast((auto ? 'Auto-draft' : 'Your clock ran out') + ': you took ' + x.name); }
+        if (d.picks.length > n0) { var x = d.picks[d.picks.length - 1]; x.by = auto ? 'auto' : 'time'; FX.post('', (auto ? '🤖 Auto-draft: ' : '⏰ Time ran out: the room picked for ') + U.teamName(who) + (auto ? ' took ' : ': ') + x.name + ' at ' + DP.pickLabel(x.i + 1), 1); d.otcAt = now; FX.saveQuiet(); if (who === me) U.toast((auto ? 'Auto-draft' : 'Your clock ran out') + ': you took ' + x.name); }
         return true;
       }
       return false;
@@ -851,7 +851,13 @@
         U.toast((d.picks.length - n0) + ' pick' + (d.picks.length - n0 === 1 ? '' : 's') + ' made' + (d.done ? ': the draft is complete' : d.order[d.i] ? ': you\'re on the clock' : ''));
         paintDraft(el);
       });
-      ctl('#dr-reset', 'click', function () { if (confirm('Reset the draft? Players drafted into the sandbox go back to the pool.')) { d.picks.forEach(function (x) { if (x.pid && s.own[x.pid] === x.owner) { delete s.own[x.pid]; delete s.slot[x.pid]; delete s.k[x.pid]; } }); s.dr = null; FX.save(); DP.render(); } });
+      ctl('#dr-reset', 'click', function () {
+        if (!confirm(FX.sb('Reset the draft? Players drafted here go back to the pool.', 'Reset the draft for the whole league? Every pick (' + d.picks.length + ') is undone, drafted players go back to the pool, and the league is told.'))) return;
+        d.picks.forEach(function (x) { if (x.pid && s.own[x.pid] === x.owner) { delete s.own[x.pid]; delete s.slot[x.pid]; delete s.k[x.pid]; } });
+        var nP = d.picks.length; s.dr = null;
+        if (FX.shared()) { FX.post('', '🛠️ The commissioner reset the prospect draft' + (nP ? ': all ' + nP + ' picks were undone and those players are back in the pool.' : '.'), 1); FX.log('commish', '', 'Commissioner reset the prospect draft (' + nP + ' picks undone)', {}); }
+        FX.save(); DP.render();
+      });
       paintDraft(el);
       FX.repaint = function () {   // another manager's pick arrived (shared league)
         if (dr() !== d || !document.body.contains(el)) { DP.render(); return; }
@@ -956,7 +962,7 @@
   }
   function movePickDialog(el) {
     var d = dr(), o = d.order[d.i]; if (!o || !d.run) { U.toast('Nobody is on the clock'); return; }
-    var M = ui.modal('<h2 style="margin-top:0">🔁 Pick ' + DP.pickLabel(d.i + 1) + ' was traded</h2><p class="small muted">Now ' + esc(U.teamName(o.owner)) + '\'s. Move it to the team that got it on the call (what went back, e.g. a later pick, can be moved the same way when it comes up, or in <a href="#/app-cmtools">Commissioner tools</a>).</p><div class="controls"><label class="small">To <select id="mp-t">' + DP.E.teams.filter(function (t) { return t !== o.owner; }).map(function (t) { return '<option value="' + esc(t) + '">' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><button class="btn primary" type="button" id="mp-go">Move the pick</button></div>');
+    var M = ui.modal('<h2 style="margin-top:0">🔁 Pick ' + DP.pickLabel(d.i + 1) + ' was traded</h2><p class="small muted">Now ' + esc(U.poss(U.teamName(o.owner))) + '. Move it to the team that got it on the call (what went back, e.g. a later pick, can be moved the same way when it comes up, or in <a href="#/app-cmtools">Commissioner tools</a>).</p><div class="controls"><label class="small">To <select id="mp-t">' + DP.E.teams.filter(function (t) { return t !== o.owner; }).map(function (t) { return '<option value="' + esc(t) + '">' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><button class="btn primary" type="button" id="mp-go">Move the pick</button></div>');
     M.querySelector('#mp-go').addEventListener('click', function () {
       var t = M.querySelector('#mp-t').value, from = o.owner;
       if (d.order[d.i] !== o) { U.toast('That pick has been made'); ui.closeModal(); return; }

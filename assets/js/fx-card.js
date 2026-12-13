@@ -192,6 +192,10 @@
     });
     var dr = s.dr;
     if (dr && dr.run && dr.order && dr.order[dr.i] && dr.order[dr.i].owner === me) out.push({ k: 'dr:' + dr.i, ic: '🎯', t: 'You are on the clock in the prospect draft', href: '#/app-draft', now: 1 });
+    // a pick the room made for me (auto-draft on, or my clock ran out): I may not have been there to see it
+    if (dr && dr.picks) dr.picks.filter(function (x) { return x.owner === me && x.by; }).slice(-3).reverse().forEach(function (x) {
+      out.push({ k: 'drp:' + x.i, ic: '🎯', t: (x.by === 'auto' ? 'Auto-draft took ' : 'Your clock ran out: the room took ') + esc(x.name) + ' for you at ' + esc(DP.pickLabel ? DP.pickLabel(x.i + 1) : '#' + (x.i + 1)), href: '#/app-draft', now: x.at && Date.now() - x.at < 6e5 ? 1 : 0, d: x.at ? new Date(x.at).toISOString() : undefined });
+    });
     // the near-graduation watch: MNR players within 5 games of the line
     FX.roster(me).forEach(function (p) {
       if (FX.k(p).ct !== 'MNR' || FX.graduated(p)) return;
@@ -201,7 +205,7 @@
     // activity that involves me
     // one note per event: a trade shows once (not also from the activity log and the board), and an add that dropped
     // someone shows once (not also as the drop)
-    var shownT = {}, tms = [], ms = function (d) { return new Date(d).getTime() || 0; };
+    var shownT = {}, tms = [], nT = 0, nA = 0, ms = function (d) { return new Date(d).getTime() || 0; };
     var near = function (d) { var t = ms(d); return tms.some(function (x) { return Math.abs(x - t) < 5000; }); };
     // what happened to my offers (not what I did myself: withdrawing my own offer, or backing out of it, needs no bell)
     s.trades.filter(function (x) { return x.status === 'withdrawn' && x.wdBy && x.wdBy !== me && FX.tradeIn(x, me); }).slice(0, 4).forEach(function (x) { shownT[x.id] = 1; out.push({ k: 'wd:' + x.id, ic: '❌', t: '<b>' + esc(U.teamName(x.wdBy)) + '</b> backed out of the ' + esc(FX.parties(x).map(U.teamAbbr).join('–')) + ' trade' + (/during review/.test(x.reply || '') ? ' during review' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
@@ -214,7 +218,9 @@
       if (e.kind === 'trade' && e.tid && shownT[e.tid]) { tms.push(ms(e.d)); return false; }
       if (e.kind === 'drop') return !mine.some(function (x) { return (x.kind === 'add' || x.kind === 'claim') && x.team === e.team && Math.abs(ms(x.d) - ms(e.d)) < 5000 && / and dropped /.test(x.t); });
       return true;
-    }).slice(0, 5).forEach(function (e, i) { tms.push(ms(e.d)); out.push({ k: 'log:' + e.d + i, ic: { add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[e.kind], t: esc(e.t), href: '#/app-moves', d: e.d }); });
+    }).filter(function (e) {   // the 5 latest adds and drops, and the 4 latest trades counted apart (a busy week of
+      return e.kind === 'trade' ? ++nT <= 4 : ++nA <= 5;   // adds had pushed a finished trade off the list)
+    }).forEach(function (e) { tms.push(ms(e.d)); out.push({ k: 'log:' + e.d + ':' + e.kind, ic: { add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[e.kind], t: esc(e.t), href: '#/app-moves', d: e.d }); });
     s.trades.forEach(function (x) { if (shownT[x.id] && x.status === 'done') { var e = s.log.filter(function (y) { return y.tid === x.id; })[0]; if (e) tms.push(ms(e.d)); } });
     // the board: open polls I haven't voted in, replies to my posts
     s.board.slice(-60).forEach(function (b) {
@@ -308,7 +314,9 @@
     ['Commissioner', [['app-commish', '🧑‍⚖️', 'Settings, review, waivers'], ['app-cmtools', '🛠️', 'Commissioner tools'], ['app-lab', '🧪', 'Rules lab'], ['app-sched', '📅', 'Schedule maker']]]];
   FX.openMenu = function () {
     var cur = DP._navCur;
-    var body = ui.modal('<h2 style="margin-top:0">🏟️ Fantasy app</h2><div class="fxmenu">' + MENU.map(function (g) {
+    // a manager in a shared league can't use the commissioner's pages: only the Rules lab (read-only) stays, under League
+    var menu = FX.shared() && !FX.isCommish() ? MENU.filter(function (g) { return g[0] !== 'Commissioner'; }).map(function (g) { return g[0] === 'League' ? [g[0], g[1].concat([['app-lab', '🧪', 'Rules lab']])] : g; }) : MENU;
+    var body = ui.modal('<h2 style="margin-top:0">🏟️ Fantasy app</h2><div class="fxmenu">' + menu.map(function (g) {
       return '<div><h3 class="small muted">' + esc(g[0]) + '</h3><ul class="list-plain">' + g[1].map(function (x) { return '<li><a href="#/' + x[0] + '"' + (x[0] === cur ? ' aria-current="page" class="on"' : '') + '><span aria-hidden="true">' + x[1] + '</span> ' + esc(x[2]) + '</a></li>'; }).join('') + '</ul></div>';
     }).join('') + '</div><p class="small" style="margin-top:12px"><a href="#/app-plan">How this app compares with Fantrax</a> · <button class="btn sm ghost" type="button" data-fx="notes">🔔 Notifications</button></p>' +
       '<p><a class="btn" href="#/home">📊 Dynasty Puck HQ (stats, models, tools) →</a></p>');

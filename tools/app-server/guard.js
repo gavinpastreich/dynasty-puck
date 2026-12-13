@@ -26,6 +26,8 @@ function make(app) {
   const J = (x) => JSON.stringify(x === undefined ? null : x);
   const keysOf = (...objs) => { const o = {}; objs.forEach((x) => Object.keys(x || {}).forEach((k) => { o[k] = 1; })); return Object.keys(o); };
   const same = (a, b) => J(a) === J(b);
+  // a trade's drops: {team: [player ids]}, at most 8 a team (undefined = none)
+  const badDrop = (d) => d !== undefined && (!d || typeof d !== 'object' || Array.isArray(d) || Object.keys(d).some((t) => !Array.isArray(d[t]) || d[t].length > 8 || d[t].some((x) => typeof x !== 'string' || x.length > 40)));
   const asList = (t) => (Array.isArray(t) ? t : [t]);
   const nowMs = () => Date.now();
 
@@ -57,6 +59,8 @@ function make(app) {
         if (a.from !== T) { why = 'an offer can only come from your own team'; return; }
         if (a.status !== 'pending' || a.acc || a.votes) { why = 'a new offer starts out pending'; return; }
         if (!FX.tradeIn(a, T)) { why = 'your team must be in the trade'; return; }
+        if (badDrop(a.drop)) { why = 'a trade\'s drops are a list of players for each team'; return; }
+        if (a.drop && Object.keys(a.drop).some((t) => t !== T)) { why = 'you can only choose drops for your own team'; return; }
         const blk = FX.tradeBlock(a); if (blk) { why = 'this trade can\'t happen: ' + blk; return; }
         return;
       }
@@ -77,10 +81,13 @@ function make(app) {
         if (a.status === 'expired' && b.status === 'pending') { touched[id] = a; return; }
         why = 'you are not part of that trade'; return;
       }
-      if (fields.some((k) => ['status', 'reply', 'acc', 'reviewUntil', 'done', 'auto'].indexOf(k) < 0)) { why = 'that part of a trade can\'t be changed'; return; }
+      if (fields.some((k) => ['status', 'reply', 'acc', 'reviewUntil', 'done', 'auto', 'drop'].indexOf(k) < 0)) { why = 'that part of a trade can\'t be changed'; return; }
       const ak = keysOf(a.acc, b.acc).filter((k) => !same((a.acc || {})[k], (b.acc || {})[k]));
       if (ak.some((k) => k !== T)) { why = 'you can only say yes for your own team'; return; }
       const s0 = b.status, s1 = a.status, waiting = FX.tradeAwaits(b, T);
+      // the players a team drops to make room if the deal goes through: its own choice, made when it says yes
+      const dk = keysOf(a.drop, b.drop).filter((k) => !same((a.drop || {})[k], (b.drop || {})[k]));
+      if (dk.length && (dk.some((k) => k !== T) || !waiting || s0 !== 'pending' || badDrop(a.drop))) { why = 'you can only choose your own team\'s drops, when you say yes to the deal'; return; }
       if (s0 === s1) { if (!(ak.length && waiting)) why = 'that offer isn\'t waiting for your answer'; return; }
       if (s1 === 'declined' && waiting) return;
       if (s1 === 'countered' && waiting) return;
@@ -92,8 +99,9 @@ function make(app) {
         if (others.some((t) => !(a.acc || {})[t])) { why = 'every team in the deal has to say yes first'; return; }
         if (s1 === 'done' && reviewOn) { why = 'accepted trades wait for ' + (B.set.tradeReview === 'vote' ? 'the league vote' : 'the commissioner\'s review'); return; }
         if (s1 === 'review' && !reviewOn) { why = 'trades in this league go through when accepted'; return; }
-        const blk = FX.tradeBlock(b); if (blk) { why = 'this trade can\'t go through: ' + blk; return; }
-        (s1 === 'done' ? done : accepted).push(b);
+        const b2 = Object.assign({}, b, a.drop ? { drop: a.drop } : {});
+        const blk = FX.tradeBlock(b2, true); if (blk) { why = 'this trade can\'t go through: ' + blk; return; }
+        (s1 === 'done' ? done : accepted).push(b2);
         return;
       }
       why = 'you can\'t move a trade from ' + s0 + ' to ' + s1;
@@ -106,18 +114,21 @@ function make(app) {
     done.forEach((tr) => FX.legs(tr).forEach((l) => {
       if (l.k.indexOf('p:') === 0) moves.p[l.k.slice(2)] = l; else if (l.k.indexOf('c:') === 0) moves.cap = true; else moves.pk[l.k.slice(2)] = l;
     }));
+    moves.dp = {};
+    done.forEach((tr) => Object.keys(tr.drop || {}).forEach((t) => (tr.drop[t] || []).forEach((id) => { moves.dp[id] = t; })));
 
     // ---------------------------------------------------------------- players: who owns them, their slots and contracts
     const pids = keysOf(B.own, A.own, B.slot, A.slot, B.k, A.k, B.block, A.block).filter((id) => !same((B.own || {})[id], (A.own || {})[id]) || !same((B.slot || {})[id], (A.slot || {})[id]) || !same((B.k || {})[id], (A.k || {})[id]) || !same((B.block || {})[id], (A.block || {})[id]));
     const drafted = {};
     const dB = B.dr, dA = A.dr;
     if (dA && dB && (dA.picks || []).length > (dB.picks || []).length) (dA.picks || []).slice((dB.picks || []).length).forEach((x) => { if (x.pid) drafted[x.pid] = x.owner; });
-    const adds = [], drops = [];
+    const adds = [], drops = [], xd = [];   // xd: another team's players it drops in a deal going through now
     for (const id of pids) {
       const o0 = ownerOf(B, id), o1 = ownerOf(A, id), p = E.byId[id];
       if (o0 !== o1) {
         const mv = moves.p[id];
         if (mv && mv.f === o0 && mv.t === o1) continue;
+        if (o0 && !o1 && o0 !== T && moves.dp[id] === o0) { xd.push(id); continue; }
         if (o0 === T && !o1) { drops.push(id); continue; }
         if (!o0 && o1 === T && drafted[id] === T) continue;
         if (!o0 && o1 === T) { adds.push(id); continue; }
@@ -141,22 +152,24 @@ function make(app) {
     }
     // a drop: waivers start for the period the league sets (an app that was offline sends it a little later)
     const wh = +(B.set || {}).waiverHours || 0;
-    for (const id of drops) {
-      const w = (A.wv || {})[id], u = w ? Date.parse(w.until) : NaN;
-      if (wh > 0 && !(w && w.from === T && u <= nowMs() + wh * 3600e3 + 10 * 60e3 && u >= nowMs() + wh * 1800e3)) return pn(id) + ' goes on waivers for the league\'s waiver period (' + wh + ' h) when dropped';
+    for (const id of drops.concat(xd)) {
+      const w = (A.wv || {})[id], u = w ? Date.parse(w.until) : NaN, ft = ownerOf(B, id);
+      if (wh > 0 && !(w && w.from === ft && u <= nowMs() + wh * 3600e3 + 10 * 60e3 && u >= nowMs() + wh * 1800e3)) return pn(id) + ' goes on waivers for the league\'s waiver period (' + wh + ' h) when dropped';
     }
     // dead cap: only mine, and exactly what dropping those players adds by the league's rules (the app's own FX.drop,
     // run here on the league as it was)
     if (!same(B.dead, A.dead)) {
-      if (keysOf(B.dead, A.dead).some((t) => t !== T && !same((B.dead || {})[t], (A.dead || {})[t])) || !drops.length) return 'dead cap is set by the league\'s rules, not by a manager';
-      at(B); drops.forEach((id) => { if (E.byId[id]) FX.drop(E.byId[id]); });
+      const dropT = {}; drops.forEach(() => { dropT[T] = 1; }); xd.forEach((id) => { dropT[ownerOf(B, id)] = 1; });
+      const chg = keysOf(B.dead, A.dead).filter((t) => !same((B.dead || {})[t], (A.dead || {})[t]));
+      if (!chg.length || chg.some((t) => !dropT[t])) return 'dead cap is set by the league\'s rules, not by a manager';
+      at(B); drops.concat(xd).forEach((id) => { if (E.byId[id]) FX.drop(E.byId[id]); });
       const cut = (l) => (l || []).map((x) => [x.n, (x.amt || []).map((v) => Math.round(v * 100))]);
-      if (!same(cut(FX.st().dead[T]), cut((A.dead || {})[T]))) return 'dead cap for the players you drop is set by the league\'s rules';
+      if (chg.some((t) => !same(cut(FX.st().dead[t]), cut((A.dead || {})[t])))) return 'dead cap for the players dropped is set by the league\'s rules';
     }
     // waivers: an entry appears when I drop a player, goes when he's added; nothing else
     for (const id of keysOf(B.wv, A.wv)) {
       if (same((B.wv || {})[id], (A.wv || {})[id])) continue;
-      if ((A.wv || {})[id] && drops.indexOf(id) >= 0) continue;
+      if ((A.wv || {})[id] && (drops.indexOf(id) >= 0 || xd.indexOf(id) >= 0)) continue;
       if (!(A.wv || {})[id] && (adds.indexOf(id) >= 0 || drafted[id] === T || moves.p[id])) continue;
       return 'waivers are run by the league clock';
     }
@@ -273,7 +286,7 @@ function make(app) {
         for (const x of r.ps || []) if (pids.indexOf(x.id) < 0 || !same(stB[x.id], x.b) || !same(stA[x.id], x.a)) return 'a log line\'s undo record can only describe this change';
         for (const x of r.dead || []) {
           const inA = ((A.dead || {})[x.t] || []).some((d) => d.rv === x.id), inB = ((B.dead || {})[x.t] || []).some((d) => d.rv === x.id);
-          if (x.t !== T || !inA || inB) return 'a log line\'s undo record can only describe this change';
+          if ((x.t !== T && !xd.some((id) => ownerOf(B, id) === x.t)) || !inA || inB) return 'a log line\'s undo record can only describe this change';
         }
         for (const x of r.pk || []) if (!moves.pk[x.key] || !same((B.pk || {})[x.key], x.b) || !same((A.pk || {})[x.key], x.a)) return 'a log line\'s undo record can only describe this change';
         if (r.cap) {

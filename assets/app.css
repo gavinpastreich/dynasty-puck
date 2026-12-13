@@ -1004,6 +1004,9 @@ table.fxcats td.fxwin { color: var(--good); font-weight: 700; }
 .fxtrcap input { width: 84px; }
 .fxtrcap select { margin-top: 4px; }
 .fxroute { margin-bottom: 10px; }
+.fxdrop { margin: 10px 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--warn, #c80) 45%, transparent); border-radius: 8px; }
+.fxdrop p { margin: 4px 0 6px; }
+.fxdropn, .fxtrdrop { margin: 6px 0; }
 .fxtrmsgin { display: grid; gap: 4px; margin: 8px 0; }
 .fxtrmsgin textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
 .fxtrmsg { margin: 4px 0; }

@@ -43,10 +43,16 @@
       if (!/^app/.test(r) || r === 'app-net') { if (r === 'app-net') DP.render(); return; }
       // the rooms repaint their own parts (the league as a whole was replaced after a resync: draw the page again)
       if (FX.repaint && !N.whole && (r === 'app-auction' || r === 'app-draft')) { FX.repaint(); return; }
-      if (busy()) { held = true; paintStatus(); return; }
+      if (busy()) {
+        held = true; paintStatus();
+        // on the message board, say that new posts are waiting (they show once you leave the box, or with the button)
+        var bd = U.qs('#fxboard'); if (bd && !U.qs('#fxheld', bd)) (U.qs('h2', bd) || bd).insertAdjacentHTML(U.qs('h2', bd) ? 'afterend' : 'afterbegin', '<p id="fxheld" class="callout small" role="status">New posts or moves came in while you were typing. <button class="btn sm" type="button" id="fxheld-go">Show them</button> <span class="faint">(what you typed stays)</span></p>');
+        return;
+      }
       held = false; N.whole = false; again();
     }, 120);
   }
+  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'fxheld-go') { held = false; N.whole = false; again(); } });
   // drawing the page again keeps what the manager had typed and not sent (a half-written post, a reply, an offer
   // message): someone else's move shouldn't wipe it
   function again() {
@@ -68,7 +74,12 @@
     var t0 = Date.now(); N.syncing = true;   // no sends until the fresh league is in
     return req('GET', '/api/doc').then(function (r) {
       N.syncing = false;
-      if (r.s !== 200) { N.status = r.s === 401 ? 'signed out' : 'error'; N.err = (r.b && r.b.error) || 'HTTP ' + r.s; paintStatus(); return; }
+      if (r.s !== 200) {
+        N.status = r.s === 401 ? 'signed out' : 'error'; N.err = (r.b && r.b.error) || 'HTTP ' + r.s;
+        // signed out before the league came in: what this device shows now is what a move is taken back to
+        if (r.s === 401 && !N.synced && FX.st()) N.synced = SY.clone(strip(FX.st()));
+        paintStatus(); return;
+      }
       if (r.b.now) N.skew = Math.round(r.b.now - (t0 + Date.now()) / 2);   // the server's clock, for the auction and draft clocks
       N.srvClock = r.b.clock === 'server';   // the server runs the league clock: this app doesn't (FX.clockHere)
       // who this device is comes from the server (its key), never from what this browser stored: a flag changed in the
@@ -121,6 +132,17 @@
   function warnOffline() { if (N.warned) return; N.warned = true; setTimeout(function () { var m = '📴 Offline: this move is kept on this device and sent to the league when the connection is back (until then the others don\'t see it)'; if (FX.toast) FX.toast(m, null, null, 7000); else U.toast(m, 6000); }, 400); }
   FX.onSave = function () {
     if (!N.on) return;
+    // a signed-out device can't save anything: the move is taken back at once with one message (it showed "Saved",
+    // then "Not saved" a moment later: eighth usability test)
+    if (N.status === 'signed out' && N.synced && !FX._quiet) {
+      if (N.undoT || !SY.diff(N.synced, strip(FX.st())).length) return;   // this device's own things (seen, watch list) stay
+      N.undoT = setTimeout(function () {
+        N.undoT = null; adopt(SY.clone(N.synced), N.v);
+        if (FX.toast) FX.toast('🔒 Not saved: this device is signed out of the league. Join again with your team\'s join code (League server page).', 'Join', function () { DP.go('app-net'); }, 9000);
+        redraw();
+      }, 0);
+      return;
+    }
     if (!N.synced || N.status === 'offline') {
       if (!FX._quiet) warnOffline();
       if (!N.synced) return;
@@ -157,7 +179,7 @@
         if (loud || r.s === 403) { if (FX.toast) FX.toast(msg, null, null, 7000); else U.toast(msg); }
         resync(); return;
       }
-      if (r.s === 401) { N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again. The move you just made wasn\'t saved.'; U.store.del(UNSENT()); if (es) es.close(); paintStatus(); if (FX.toast) FX.toast('🔒 Not saved: ' + N.err, null, null, 8000); return; }
+      if (r.s === 401) { N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again. The move you just made wasn\'t saved.'; U.store.del(UNSENT()); if (es) es.close(); adopt(SY.clone(N.synced), N.v); redraw(); paintStatus(); if (FX.toast) FX.toast('🔒 Not saved: ' + N.err, null, null, 8000); return; }
       // the connection dropped as the move went out (the first move offline was toasted "Saved" with nothing else:
       // eighth usability test): say so now
       N.status = 'offline'; keepUnsent(); paintStatus(); if (loud) warnOffline(); setTimeout(flush, backoff); backoff = Math.min(20000, backoff * 2);
@@ -212,9 +234,10 @@
   }
   FX.netChip = function () {
     if (!N.on) return '';
-    var on = Object.keys(N.online || {}).length, st = N.status;
+    // who's online is only known while connected (a signed-out or offline device showed its last count)
+    var st = N.status, on = st === 'live' || st === 'saving' ? Object.keys(N.online || {}).length : 0;
     var ic = st === 'live' ? '🟢' : st === 'saving' ? '⏳' : st === 'offline' ? '🔴' : '⚪', word = st === 'live' ? 'Shared league' : st === 'saving' ? 'Saving…' : st === 'offline' ? 'Offline: reconnecting' : st;
-    return '<a class="fxpill fxnet-chip' + (st === 'offline' ? ' hot' : '') + '" href="#/app-net" title="Connected to the league server ' + esc(base()) + ': every move is saved for the whole league. ' + on + ' team' + (on === 1 ? '' : 's') + ' online now." aria-live="polite">' + ic + ' ' + esc(word) + (on ? ' · ' + on + ' online' : '') + (held ? ' · <b>updated</b>' : '') + '</a>';
+    return '<a class="fxpill fxnet-chip' + (st === 'offline' ? ' hot' : '') + '" href="#/app-net" title="' + (st === 'signed out' ? 'This device is signed out of the league server ' + esc(base()) + ': join again to make moves.' : 'Connected to the league server ' + esc(base()) + ': every move is saved for the whole league. ' + on + ' team' + (on === 1 ? '' : 's') + ' online now.') + '" aria-live="polite">' + ic + ' ' + esc(word) + (on ? ' · ' + on + ' online' : '') + (held ? ' · <b>updated</b>' : '') + '</a>';
   };
 
   // ------------------------------------------------------------------ start
@@ -308,8 +331,8 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-copyone]'); if (!b) return;
       var t = b.dataset.copyone, one = 'Dynasty Puck shared league: open ' + location.origin + location.pathname + '#/app-net (server ' + r.url + ') and join as ' + U.teamName(t) + ' with this code: ' + r.codes[t] + '\nKeep it to yourself: anyone with it acts as your team. Add a PIN once you\'re in.';
-      if (navigator.share && /iPhone|iPad|Android/.test(navigator.userAgent)) navigator.share({ text: one }).catch(function () { copy(one, U.teamName(t) + '\'s code'); });
-      else copy(one, U.teamName(t) + '\'s code');
+      if (navigator.share && /iPhone|iPad|Android/.test(navigator.userAgent)) navigator.share({ text: one }).catch(function () { copy(one, U.poss(U.teamName(t)) + ' code'); });
+      else copy(one, U.poss(U.teamName(t)) + ' code');
     });
     U.qs('#net-me', box).addEventListener('click', function () { U.store.del(CFG); FX.netJoin(r.url, r.codes._commish); });
   }
@@ -330,7 +353,7 @@
         e.preventDefault();
         var msg = U.qs('#net-pmsg', box), nw = U.qs('#net-pnew', box).value, old = (U.qs('#net-pold', box) || {}).value;
         if (nw && (nw.length < 4 || nw.length > 12)) { msg.textContent = '⚠️ 4 to 12 characters'; return; }
-        if (!nw && m.pin && !confirm('Remove ' + U.teamName(N.team) + '\'s PIN? Then the join code alone signs a new device in as your team.')) return;
+        if (!nw && m.pin && !confirm('Remove ' + U.poss(U.teamName(N.team)) + ' PIN? Then the join code alone signs a new device in as your team.')) return;
         reqp('POST', '/api/pin', { pin: nw, old: old }).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s); return; } U.toast(x.b.pin ? 'PIN saved: your devices stay signed in; new ones will need it' : 'PIN removed'); mySignIn(el); });
       });
       U.qs('#net-out', box).addEventListener('click', function () { if (confirm('Sign this device out of the league?')) FX.netLeave(); });
@@ -402,6 +425,8 @@
           reqp('POST', '/api/reissue', { team: t, signOut: U.qs('#ri-out', M).checked, clearPin: !!(U.qs('#ri-pin', M) || {}).checked }).then(function (x) {
             ui.closeModal();
             if (x.s !== 200) { U.toast('⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s)); return; }
+            // the league hears about it (a lost phone, a new manager): the code itself never goes on the board
+            if (t !== '_commish' && FX.post) { FX.post('', '🛠️ The commissioner issued a new join code for ' + U.teamName(t) + ': its old code no longer works' + (x.b.signedOut ? ' and ' + x.b.signedOut + ' device' + (x.b.signedOut === 1 ? ' was' : 's were') + ' signed out' : '') + '.', 1); FX.save(); }
             security(el);
             setTimeout(function () { var nb = U.qs('#net-newcode', el); if (nb) nb.innerHTML = '<div class="callout good small" role="status">New code for <b>' + esc(nm) + '</b>: <code>' + esc(x.b.code) + '</code> (' + x.b.signedOut + ' device' + (x.b.signedOut === 1 ? '' : 's') + ' signed out). Send it to the manager; it isn\'t shown again.</div>'; }, 300);
           });

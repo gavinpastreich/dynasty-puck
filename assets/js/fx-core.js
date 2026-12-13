@@ -372,7 +372,9 @@
   };
   FX.sameState = same;
   var rid = function () { return 'R' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36); };
-  FX.drop = function (p, why) {
+  // o (optional): a drop that is part of another move (a trade that makes room): no log line or save of its own; o gets
+  // the undo record (o.ps, o.dead) and the words (o.txt) for that move's line
+  FX.drop = function (p, why, o) {
     var s = FX.st(), t = FX.owner(p); if (!t) return 'Not on a roster';
     var dead = FX.deadOf(p), before = FX.pState(p.id), did = null;
     if (dead.some(function (v) { return v > 0; })) { did = rid(); (s.dead[t] = s.dead[t] || []).push({ n: p.n, amt: dead, d: now(), rv: did }); }
@@ -383,7 +385,9 @@
     if (s.set.waiverHours > 0) (s.wv = s.wv || {})[p.id] = { until: new Date(Date.now() + s.set.waiverHours * 3600e3).toISOString(), from: t };
     FX._idx = null;
     if (s.wv && s.wv[p.id]) FX.aiClaims(p);   // the AI teams look at him now (one action: undoing the drop takes their claims back)
-    FX.log('drop', t, U.teamName(t) + ' dropped ' + p.n + (dead[0] ? ' (dead cap ' + U.m(dead[0], 2) + ' this season)' : ''), { id: p.id, why: why || '', rev: { ps: [{ id: p.id, b: before, a: FX.pState(p.id) }], dead: did ? [{ t: t, id: did }] : [] } });
+    var txt = U.teamName(t) + ' dropped ' + p.n + (dead[0] ? ' (dead cap ' + U.m(dead[0], 2) + ' this season)' : '');
+    if (o) { o.ps = [{ id: p.id, b: before }]; o.dead = did ? [{ t: t, id: did }] : []; o.txt = txt; return ''; }
+    FX.log('drop', t, txt, { id: p.id, why: why || '', rev: { ps: [{ id: p.id, b: before, a: FX.pState(p.id) }], dead: did ? [{ t: t, id: did }] : [] } });
     FX.save();
     return '';
   };
