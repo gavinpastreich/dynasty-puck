@@ -1665,6 +1665,21 @@ the live file's listings in `raw/<season>/startgoalies/<date>.json` (`--archive`
 shows how often Confirmed and Likely listings held; Likely can then get a measured probability instead of the model
 share. The first day (2026-12-12) was collected by hand every 30 minutes from 16:41 UTC on, the same way.
 
+First check (2026-12-13, one night: 13 games, 26 teams). Every listing a team had before puck drop counts, not only
+the last one:
+
+| Listing | Right | Wrong |
+|---|---|---|
+| Confirmed | 36 | 0 |
+| Likely | 12 | 0 |
+| None | 22 | 3 |
+
+The three misses were all unlabelled early listings that changed later in the day: Detroit showed Gibson with no
+strength at 16:41 and 18:59 UTC before switching to the goalie who started, and Pittsburgh showed Silovs with no strength
+at 16:41. Each team's last listing before its game was right (24 Confirmed, 2 unlabelled). One night is far too few to
+give Likely its own probability, so the rule stays the same: only Confirmed moves the odds. Rerun the check once a few
+weeks are filed.
+
 ## Draft pick curve (2026-12-12)
 
 The value of a pick slot (`E.pickCurve` in engine.js) comes from the league's own 2026 rookie draft: each of the 42
