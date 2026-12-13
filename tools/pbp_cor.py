@@ -138,7 +138,9 @@ def game_cor(gid, pbp, shifts=None, html=None, regular=True):
             for p in skaters:
                 if any(pp == per and a < t <= b for pp, a, b in on.get(p, ())):
                     cor[p] += 1 if team_of.get(p) == st else -1
-        return "shifts", cor
+        # a skater on the game's roster without a single shift didn't play (the NHL doesn't give him a game played):
+        # no entry, so range_cor's games counted match the stats API's (Zachary L'Heureux, 2026-10-13)
+        return "shifts", {p: v for p, v in cor.items() if p in on}
     evs = html_events(html) if html else []
     if not evs:
         return None
@@ -230,8 +232,13 @@ def range_cor(start, end, today=None):
             for p, v in g["pl"].items():
                 tot[int(p)] += v
                 n[int(p)] += 1
+                if v == 0:
+                    ZEROS[int(p)] = ZEROS.get(int(p), 0) + 1
         d += dt.timedelta(days=1)
     return tot, n
+
+
+ZEROS = {}   # NHL id -> games counted at Cor 0 by the last range_cor() (apply() reads it)
 
 
 def apply(sk, start, end, today=None):
@@ -239,10 +246,14 @@ def apply(sk, start, end, today=None):
     counted (games played = games counted); the others keep the model. Returns (players counted, players in sk)."""
     if not sk:
         return 0, 0
+    ZEROS.clear()
     tot, n = range_cor(start, end, today)
     k = 0
     for pid, h in sk.items():
-        if h.get("gp") and n.get(int(pid)) == h["gp"]:
+        c, gp = n.get(int(pid)), h.get("gp")
+        # more games counted than played: days stored before no-shift skaters were left out still list one dressed
+        # without a shift, at Cor 0, so the total is right when the extra games are all zeros
+        if gp and c and (c == gp or (c > gp and ZEROS.get(int(pid), 0) >= c - gp)):
             h["corx"] = tot[int(pid)]
             k += 1
     return k, len(sk)

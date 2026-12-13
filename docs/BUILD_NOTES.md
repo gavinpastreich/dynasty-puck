@@ -1860,6 +1860,12 @@ nights and engine): Cor's z variance is 1.25 with the locked lineups (1.19 with 
 when the actual weekly Cor was the model's. After the fit's shrink that is a variance multiplier of about 1.19 instead
 of 1.15, well inside the noise of 70 matchups, so `E.COR_VAR` stays 78.
 
+**Dressed without a shift (2026-12-13).** A skater on a game's roster who never took a shift (Zachary L'Heureux,
+Colorado, 2026-10-13) got a Cor 0 entry, so his games counted (4) exceeded the NHL's games played (3) and `apply()`
+fell back to the model for his whole season (21.8 instead of the counted 20; the only non-whole season Cor of 186).
+Shift-chart games now leave such a skater out, and `apply()` also accepts more games counted than played when the
+extra ones are all zeros (days stored before the fix). Checked in `tools/test/check_pbpcor.py`.
+
 ## Tonight's lines in the live file (2026-12-13)
 The live job also publishes every player's line so far tonight, not only the Fantrax lineups' totals: `live.gl` in
 score.json = {NHL id: row} in the game-log format of `tools/research/game_log.py` without the day (skaters [team,
