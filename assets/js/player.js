@@ -581,10 +581,10 @@
       var G = p.G, heads = G ? ['GP', 'W', 'GA', 'SA', 'SV%', 'SO'] : ['GP', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
       var tot = null, cell = function (l) {
         if (!l) return heads.map(function () { return '<td class="num muted">0</td>'; }).join('');
-        if (G) return [l[0], l[1], l[2], l[3], l[3] ? U.rate(1 - l[2] / l[3]) : '–', l[4]].map(function (v) { return '<td class="num">' + v + '</td>'; }).join('');
+        if (G) return [l[0], l[1], l[2], l[3], l[3] ? U.rate(U.gSv(l)) : '–', l[4]].map(function (v) { return '<td class="num">' + v + '</td>'; }).join('');
         return l.map(function (v, i) { return '<td class="num">' + U.fmt(v, i === 9 ? 1 : 0) + '</td>'; }).join('');
       };
-      R.forEach(function (r) { if (!r.l || r.live) return; if (!tot) tot = r.l.map(function () { return 0; }); r.l.forEach(function (v, i) { tot[i] += v; }); });
+      R.forEach(function (r) { if (!r.l || r.live) return; if (!tot) tot = []; r.l.forEach(function (v, i) { tot[i] = (tot[i] || 0) + v; }); });   // a goalie line may carry a 7th field (SVx)
       card.innerHTML = '<h2>🏒 This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + R.filter(function (r) { return !r.live; }).length + ' of ' + ns.length + ' weeks played.</div>' +
         '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Week</th><th>Team</th>' + heads.map(function (x) { return '<th class="num">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
         R.map(function (r) { return '<tr><td><a href="' + U.hash('live', null, { w: r.n }) + '">W' + r.n + '</a>' + (r.live ? ' <span class="badge warn">so far</span>' : '') + '</td><td>' + U.teamLabel(r.t) + '</td>' + cell(r.l) + '</tr>'; }).join('') +

@@ -322,16 +322,18 @@ def team_totals(lineup, lookup, sk, gk, cor_est, live=None):
             h, lv = gk.get(nhl), lgk.get(nhl)
             if not ((h and h["gp"]) or lv):
                 continue
-            line = [0, 0, 0, 0, 0, 0.0]
+            line, svx = [0, 0, 0, 0, 0, 0.0], 0
             for src in (h, lv):
                 if src and src["gp"]:
                     for i, k in enumerate(("gp", "w", "ga", "sa", "sho", "toi")):
                         line[i] += src[k]
                     if src.get("svs") is not None:
-                        tot["SVx"] += src["svs"] - (src["sa"] - src["ga"])
+                        svx += src["svs"] - (src["sa"] - src["ga"])
             tot["W"] += line[1]; tot["GA"] += line[2]; tot["SA"] += line[3]; tot["SHO"] += line[4]
-            tot["GGP"] += line[0]; tot["GTOI"] += line[5]
+            tot["GGP"] += line[0]; tot["GTOI"] += line[5]; tot["SVx"] += svx
             line[5] = round(line[5], 1)
+            if svx:   # his own SVx as a 7th field, so his save % is saves / shots like the team's (U.gSv)
+                line.append(svx)
         else:
             h, lv = sk.get(nhl), lsk.get(nhl)
             if not ((h and h["gp"]) or lv):

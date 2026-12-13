@@ -1955,6 +1955,10 @@ matched Fantrax's official matchup records in 69 of 70 matchups with saves and 6
 is the one left, 7-6-2 vs Fantrax's 8-5-2). The live odds' simulation uses the same formula, so a finished week's odds end
 at its result. Still on 1 − GA/SA: the records page's single-goalie week save % (the week lines carry no saves) and the
 build's model internals (league save %, projections), where the difference is far below the model's error.
+Each goalie's own week line (`pl`) carries his SVx as a 7th field when it isn't 0 (2026-12-13), and every page that
+shows a goalie's week save % or saves (Record Book, Weekly, Wire, Lineup Regrets, Category Carriers, player pages) goes
+through `U.gSv(l)` / `U.gSaves(l)` in util.js, so a single goalie's save % is saves / shots like the team's. Lines saved
+before then have no 7th field and read as 1 - GA/SA (none of them is in a Record Book top list).
 
 ## Cap and contract audit fixes (2026-12-13)
 An independent check recomputed every team's cap from snapshot.json, the contract sheet and cap_penalties.csv: all 14

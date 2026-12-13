@@ -18,7 +18,7 @@
   function score(r) { var x = [0, 0, 0]; r.forEach(function (v) { if (v === 1) x[0]++; else if (v === -1 || v === -2) x[1]++; else x[2]++; }); return x; }
   DP.regretLine = function (p, l) {
     if (!l) return 'no games';
-    return p.G ? l[0] + ' GP, ' + l[1] + ' W, ' + (l[3] ? U.rate(1 - l[2] / l[3]) : '–') + ' SV%' : l[0] + ' GP, ' + l[1] + ' G, ' + l[2] + ' A, ' + l[4] + ' SOG, ' + (l[6] + l[7]) + ' Hit+Blk';
+    return p.G ? l[0] + ' GP, ' + l[1] + ' W, ' + (l[3] ? U.rate(U.gSv(l)) : '–') + ' SV%' : l[0] + ' GP, ' + l[1] + ' G, ' + l[2] + ' A, ' + l[4] + ' SOG, ' + (l[6] + l[7]) + ' Hit+Blk';
   };
   // every team's best single swap in week n: { t, o, s0, s1, gain, flip, inP, inL, outP, outL, from }
   DP.lineupRegrets = function (n) {
