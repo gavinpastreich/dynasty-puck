@@ -594,6 +594,13 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     ok(jS.s === 200, 'another team joins from the same place with its own code meanwhile (' + jS.s + ')');
     const bad = await req('POST', 'join', { code: 'nope', device: 'test' });
     ok(bad.s === 403 && /commissioner/.test(bad.b.error), 'an unknown code says to check it or ask the commissioner');
+    // a team with phone alerts is told at once when a new device signs in as it
+    const on = await req('POST', 'alerts', { on: true, site: 'http://site.test/dp/' }, tok.SPG);
+    const k3 = pushed.length;
+    const jN = await req('POST', 'join', { code: codes.SPG, device: 'Firefox on Linux' });
+    ok(on.s === 200 && jN.s === 200 && await until(async () => pushed.slice(k3).some((m) => m.topic === on.b.topic && /A new device signed in as .*Firefox on Linux.*join code.*sign out every device/.test(m.message) && /#\/app-net$/.test(m.click || '') && m.priority === 4), 3000), 'SPG\'s phone is told a new device signed in, with what to do if it wasn\'t them (' + JSON.stringify(pushed.slice(k3).map((m) => m.message)).slice(0, 200) + ')');
+    ok(!pushed.slice(k3).some((m) => m.topic !== on.b.topic && /new device/.test(m.message || '')), 'other teams aren\'t told');
+    await req('POST', 'alerts', { on: false }, tok.SPG);
   }
 
   // ---- the weekly lock: the server's clock keeps every team's starters for the week that locked, and nobody else can

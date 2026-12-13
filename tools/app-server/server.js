@@ -4,6 +4,7 @@
  *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *] [--no-clock] [--no-rules]
  *                                  [--ntfy https://ntfy.sh] [--ntfy-token tk_...] [--site-url https://...]
  *                                  [--backup-cmd 'rclone copy "$DP_BACKUP" remote:dp'] [--new-setup-key]
+ *                                  [--public-url https://...] [--mail-from league@example.com]   (DP_SMTP in the environment)
  *
  * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms, and each
  * week's lineup lock, after which the week is scored from the NHL game logs: assets/js/fx-score.js), checks
@@ -33,6 +34,21 @@
  *   GET  /api/alerts                               my team's phone alerts: on or off, its topic, subscribe links
  *   POST /api/alerts     {on, renew, test, site}   turn them on (a new secret topic) or off, a new topic, a test
  *                                                  (needs --ntfy <server>: phone push through ntfy, see below)
+ *   GET  /api/devices                              my team's signed-in devices: when each signed in, last used
+ *   POST /api/device/out     {h}                   sign out one of them (a phone left somewhere)
+ *   GET  /api/passkeys                             my team's passkeys: when added, from which device, last used
+ *   POST /api/passkey/new    {pin, label}          add a passkey: the options for the browser (the team's PIN too, if
+ *                                                  it has one: a borrowed, signed-in phone can't add one of its own)
+ *   POST /api/passkey/add    {id, clientDataJSON, attestationObject}   the new passkey (passkey.js checks it)
+ *   POST /api/passkey/remove {h}                   remove one of my team's passkeys
+ *   GET  /api/emails                               my team's sign-in addresses (masked), confirmed or not
+ *   POST /api/email/add      {email, pin}          add one: the server emails it a link to confirm (the PIN, if any)
+ *   POST /api/email/remove   {h}                   remove one
+ *   POST /api/email/link     {email}               (not signed in) email me a sign-in link (same answer for any address)
+ *   POST /api/email/use      {token, pin, device}  a link from an email: confirms the address, or signs in like join
+ *   POST /api/passkey/begin                        (not signed in) a passkey sign-in starts: a challenge to sign
+ *   POST /api/passkey/signin {id, clientDataJSON, authenticatorData, signature, device}
+ *                                                  -> {token, team, commish}, like join, with no code or PIN
  *   commissioner only:
  *   GET  /api/security                             every team's devices (no keys), PIN or not, the sign-in record
  *   POST /api/reissue    {team, signOut, clearPin} a new join code for a team (the old one stops working), and
@@ -48,8 +64,13 @@
  * use (a device signed out or given a new code loses its live stream at once); unknown codes are rate-limited per
  * address and wrong PINs per team (a valid code isn't held up by someone else's typos on the same network); every
  * sign-in, failure, reissue and sign-out
- * is in the sign-in record (signins.jsonl, addresses shortened). Only the commissioner may change league settings
+ * is in the sign-in record (signins.jsonl, addresses shortened); a team with phone alerts on is told at once when a new
+ * device signs in as it. Only the commissioner may change league settings
  * ("set"); everything is logged with the team that did it, so any move can be traced and reversed.
+ * Passkeys (passkey.js): a signed-in manager can add the device's own sign-in (Face ID, a fingerprint, Windows Hello, a
+ * security key) and from then on sign in with it, no code or PIN; the server keeps only public keys and checks a fresh
+ * signature, the site and the signature counter at every sign-in. Signing out every device of a team, or a new code
+ * with its devices signed out, removes the team's passkeys too. They need https (or localhost).
  *
  * Phone alerts (--ntfy https://ntfy.sh [--ntfy-token tk_...] [--site-url https://...]): a team that turns them on
  * gets a secret ntfy topic, and the server sends it what needs the team (trade offers and answers, reviews and votes,
@@ -58,13 +79,16 @@
  * Backups: backups/ holds the last 30 copies (on setup, every 200 changes, once a day when the league changed);
  * --backup-cmd runs a shell command after each one with DP_BACKUP set to the file, to copy it off the machine.
  *
- * What a production version would add (docs/APP_GOING_LIVE.md): HTTPS hosting and sign-in by email link instead of
- * join codes. */
+ * Sign-in by email link (DP_SMTP, --mail-from, --site-url, --public-url): see "sign-in by email link" below.
+ *
+ * What a production version would add (docs/APP_GOING_LIVE.md): HTTPS hosting and a mail account for the sign-in emails. */
 'use strict';
 const U_PIN = 'this team has a PIN: type it to join';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const SYNC = require(path.join(__dirname, '..', '..', 'assets', 'js', 'fx-sync.js'));
 const FEED = require('./feed.js');
+const PK = require('./passkey.js');
+const MAIL = require('./mail.js');
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = +arg('--port', process.env.PORT || 8800);
@@ -81,8 +105,11 @@ const F_STATE = path.join(DIR, 'league.json'), F_LOG = path.join(DIR, 'changes.j
 // ------------------------------------------------------------------ state: snapshot + change log replayed on start
 let L = { v: 0, doc: null, name: '', setupAt: null };
 // access: codes and device keys by their SHA-256 hash only. codes: hash -> {team, commish, at}; keys: hash -> {team,
-// commish, at, used, dev}; pins: team -> {salt, hash}
-let access = { ver: 2, setupKey: null, codes: {}, keys: {}, pins: {} };
+// commish, at, used, dev}; pins: team -> {salt, hash}; passkeys: credential id -> {team, commish, rp, alg, jwk, count,
+// at, used, dev, uv} (public keys only: passkey.js); emails: hash of the address -> {team, commish, at, ok, mask} (the
+// address itself isn't kept: a sign-in email goes to the address typed in, when its hash is on a team); mailToks: hash
+// of a link's token -> {kind: confirm|signin, eh, team, until}
+let access = { ver: 2, setupKey: null, codes: {}, keys: {}, pins: {}, passkeys: {}, emails: {}, mailToks: {} };
 const recent = [];   // {v, at, team, label, cid, ops}
 const rand = (n) => crypto.randomBytes(n).toString('base64url');
 // a team's join code: 10 letters and digits that can't be mixed up when typed on a phone (no 0/O, 1/I/L), shown as
@@ -102,6 +129,7 @@ function load() {
     const codes = {}; Object.keys(access.codes || {}).forEach((c) => { codes[sha(c)] = access.codes[c]; });
     access = { ver: 2, setupKey: access.setupKey, codes, keys: {}, pins: {} }; saveKeys();
   }
+  access.passkeys = access.passkeys || {}; access.emails = access.emails || {}; access.mailToks = access.mailToks || {};
   if (fs.existsSync(F_STATE)) L = JSON.parse(fs.readFileSync(F_STATE, 'utf8'));
   // the setup key: in the clear only until the league is set up (it is printed at each start until then); after that
   // only its hash is kept, for starting the league over. A lost one: start the server once with --new-setup-key.
@@ -426,6 +454,37 @@ const alertView = (team) => {
     web: a ? NTFY + '/' + a.topic : undefined, app: a && u ? 'ntfy://' + u.host + u.pathname.replace(/\/$/, '') + '/' + a.topic + (u.protocol === 'http:' ? '?secure=false' : '') : undefined };
 };
 
+// ------------------------------------------------------------------ sign-in by email link (mail.js sends)
+// DP_SMTP=smtps://you%40gmail.com:app-password@smtp.gmail.com:465 (in the environment: it holds a password), --mail-from,
+// --site-url (where the link opens the app) and --public-url (this server's own address, carried in the link). A
+// manager adds an address on a signed-in device and confirms it from the email; from then on "Email me a sign-in link"
+// signs a new device in (the team's PIN too, if it has one). Links work once: 15 minutes to sign in, a day to confirm.
+const SMTP = process.env.DP_SMTP || arg('--smtp', '');
+const MAIL_FROM = arg('--mail-from', process.env.DP_MAIL_FROM || (() => { try { return decodeURIComponent(new URL(SMTP).username || ''); } catch (e) { return ''; } })());
+const PUBLIC = okSite(arg('--public-url', process.env.DP_PUBLIC_URL || '')).replace(/\/+$/, '');
+const MAILON = !!(SMTP && SITE && PUBLIC && MAIL.okAddr(MAIL_FROM));
+const mailStat = { sent: 0, failed: 0, err: '' };
+const emailKey = (em) => sha('email:' + String(em).trim().toLowerCase());
+const maskAddr = (em) => { const [u, d] = String(em).trim().toLowerCase().split('@'); return u.slice(0, 1) + '•••@' + d; };
+const emailsOf = (team) => Object.keys(access.emails).filter((h) => access.emails[h].team === team);
+const mailAsks = new Map(), mailTo = new Map(), mailAdds = new Map();
+function mailTok(kind, eh, team, ms) {
+  const now = Date.now(); Object.keys(access.mailToks).forEach((k) => { if (access.mailToks[k].until < now) delete access.mailToks[k]; });
+  const tok = rand(24); access.mailToks[sha(tok)] = { kind, eh, team, until: now + ms }; saveKeys(); return tok;
+}
+const mailLink = (tok) => SITE + '#/app-net?srv=' + encodeURIComponent(PUBLIC) + '&ml=' + tok;
+function mailOut(to, subject, text) {
+  return MAIL.send(SMTP, { from: MAIL_FROM, fromName: L.name || 'Dynasty Puck', to, subject, text })
+    .then(() => { mailStat.sent++; return true; }, (e) => { mailStat.failed++; mailStat.err = String(e.message || e).slice(0, 160); console.error('email:', mailStat.err); return false; });
+}
+setInterval(() => { [mailAsks, mailTo, mailAdds].forEach((m) => m.forEach((v, k) => { if (!recentOf(v, 36e5).length) m.delete(k); })); }, 6e5).unref();
+
+// a new device signed in as a team: its phone alerts say so at once (a leaked code or a copied passkey shows up here)
+function signinAlert(req, team, dev, how) {
+  const a = (access.alerts || {})[team]; if (!NTFY || !a) return;
+  ntfySend(alertMsg(a, { ic: '🔐', t: 'A new device signed in as ' + (a.abbr || team) + ': ' + (String(dev || '').slice(0, 60) || 'a browser') + (how ? ' (' + how + ')' : '') + ', from ' + shortAddr(addr(req)) + '. Not you? Open the League server page and sign out every device.', href: '#/app-net', now: 1 }));
+}
+
 // ------------------------------------------------------------------ live stream
 const clients = new Set();   // {res, team, commish, kid}
 function broadcast(c) {
@@ -524,6 +583,37 @@ function newKey(team, commish, dev) {
   access.keys[sha(tok)] = { team, commish: !!commish, at: now, used: now, dev: String(dev || '').slice(0, 60) };
   saveKeys(); return tok;
 }
+// ------------------------------------------------------------------ passkeys (passkey.js does the checking)
+// the site a passkey request comes from: the page's Origin (browsers send it with every POST). Passkeys work only on
+// https (or localhost) and on a name, not a bare IP address; with --origin, only that site or the server's own address.
+function pageOrigin(req) {
+  const o = String(req.headers.origin || ''); let u;
+  try { u = new URL(o); } catch (e) { return { err: 'Passkeys need the app opened from a web address (this request said where it came from)' }; }
+  if (u.origin !== o || !/^https?:$/.test(u.protocol)) return { err: 'Passkeys need the app opened from a web address' };
+  const local = u.hostname === 'localhost' || u.hostname.endsWith('.localhost');
+  if (u.protocol === 'http:' && !local) return { err: 'Passkeys need the app opened over https (or on this computer, at localhost)' };
+  if (/^[\d.]+$/.test(u.hostname) || u.hostname.startsWith('[')) return { err: 'Passkeys need a web address with a name, not a number (open the app at localhost or the league\'s https address)' };
+  const host = String(req.headers.host || ''), fwd = TRUST_PROXY ? String(req.headers['x-forwarded-host'] || '').split(',')[0].trim() : '';
+  if (ORIGIN !== '*' && o !== ORIGIN && u.host !== host && u.host !== fwd) return { err: 'Passkeys for this league are added on its own site (' + ORIGIN + ')' };
+  return { origin: o, rp: u.hostname };
+}
+// challenges: one use each, 5 minutes. A sign-in challenge is handed to anyone who asks (that's how a passkey sign-in
+// starts), so each address may ask 30 times in 5 minutes and the server holds 2,000 at most.
+const pkChal = new Map(), pkAsks = new Map();
+function pkNew(rec) {
+  const now = Date.now();
+  pkChal.forEach((v, k) => { if (v.until < now) pkChal.delete(k); });
+  while (pkChal.size >= 2000) pkChal.delete(pkChal.keys().next().value);
+  const c = rand(32); pkChal.set(c, Object.assign({ challenge: c, until: now + 5 * 6e4 }, rec)); return c;
+}
+function pkTake(b, kind) {
+  let c = ''; try { c = String(JSON.parse(PK.unb64u(b.clientDataJSON).toString('utf8')).challenge || ''); } catch (e) { return null; }
+  const r = pkChal.get(c); if (r) pkChal.delete(c);
+  return r && r.kind === kind && r.until > Date.now() ? r : null;
+}
+const pkH = (id) => sha(id).slice(0, 16);   // a passkey's handle in lists (its id stays on the server)
+const pkOf = (team) => Object.keys(access.passkeys).filter((id) => access.passkeys[id].team === team);
+setInterval(() => { const now = Date.now(); pkChal.forEach((v, k) => { if (v.until < now) pkChal.delete(k); }); pkAsks.forEach((v, k) => { if (!recentOf(v, 5 * 6e4).length) pkAsks.delete(k); }); }, 6e5).unref();
 const pathStr = (p) => (p || []).join('.');
 function serveFile(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
@@ -541,7 +631,7 @@ function serveFile(req, res, url) {
 async function api(req, res, url) {
   const route = url.pathname.slice(5);
   if (req.method === 'OPTIONS') return send(res, 204, '');
-  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused, push: NTFY && CLOCK ? 'ntfy' : '', pushSent: pushStat.sent, pushFailed: pushStat.failed || undefined, pushErr: pushStat.err || undefined });
+  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused, push: NTFY && CLOCK ? 'ntfy' : '', mail: MAILON, mailSent: mailStat.sent || undefined, mailFailed: mailStat.failed || undefined, pushSent: pushStat.sent, pushFailed: pushStat.failed || undefined, pushErr: pushStat.err || undefined });
   if (route === 'setup' && req.method === 'POST') {
     const b = await body(req, 20e6);
     const ip = addr(req), lim = limited(ip);
@@ -552,7 +642,7 @@ async function api(req, res, url) {
     if (!b.doc || !b.doc.slot || !Array.isArray(b.teams) || !b.teams.length) return send(res, 400, { error: 'send the league document and its teams' });
     if (L.doc) backup();
     L = { v: 1, doc: b.doc, name: String(b.name || 'Dynasty Puck').slice(0, 80), setupAt: new Date().toISOString() };
-    access.codes = {}; access.keys = {}; access.pins = {}; access.alerts = {};
+    access.codes = {}; access.keys = {}; access.pins = {}; access.alerts = {}; access.passkeys = {}; access.emails = {}; access.mailToks = {};
     if (access.setupKey) { access.setupHash = sha(access.setupKey); delete access.setupKey; }   // used: from now on only its hash
     const codes = {}, now = new Date().toISOString();
     b.teams.forEach((t) => { const c = joinCode(); access.codes[codeKey(c)] = { team: t, commish: t === b.commish, at: now }; codes[t] = c; });
@@ -585,7 +675,78 @@ async function api(req, res, url) {
     }
     const tok = newKey(c.team, c.commish, b.device);
     record(req, { ev: 'joined', team: c.team, commish: !!c.commish, dev: String(b.device || '').slice(0, 60) });
+    signinAlert(req, c.team, b.device, c.cm ? 'the commissioner code' : 'the join code');
     return send(res, 200, { token: tok, team: c.team, commish: !!c.commish, name: L.name, pin: !!pin, days: KEY_DAYS });
+  }
+  if (route === 'passkey/begin' && req.method === 'POST') {   // a passkey sign-in starts: a challenge to sign
+    const ip = addr(req), lim = limited(ip); if (lim) return send(res, 429, { error: lim });
+    const asks = recentOf(pkAsks.get(ip) || [], 5 * 6e4); asks.push(Date.now()); pkAsks.set(ip, asks);
+    if (asks.length > 30) return send(res, 429, { error: 'Too many passkey sign-ins started from here: wait 5 minutes' });
+    if (!L.doc) return send(res, 409, { error: 'the commissioner has not set up the league yet' });
+    const po = pageOrigin(req); if (po.err) return send(res, 400, { error: po.err });
+    const challenge = pkNew({ kind: 'get', origin: po.origin, rp: po.rp });
+    return send(res, 200, { options: { challenge, rpId: po.rp, timeout: 120000, userVerification: 'preferred', allowCredentials: [] } });
+  }
+  if (route === 'passkey/signin' && req.method === 'POST') {
+    const b = await body(req, 16384), ip = addr(req), lim = limited(ip);
+    if (lim) { record(req, { ev: 'join blocked', why: 'too many failed sign-ins' }); return send(res, 429, { error: lim }); }
+    const ch = pkTake(b, 'get'), cred = access.passkeys[String(b.id || '')];
+    const bad = (why, msg) => { failed(ip); record(req, { ev: 'join failed', team: cred ? cred.team : undefined, why: 'passkey: ' + why }); return send(res, 403, { error: msg || 'That passkey didn\'t work: ' + why }); };
+    if (!ch) return bad('challenge expired or used', 'That sign-in took too long or was already used: try again');
+    if (!cred) return bad('unknown passkey', 'This league server doesn\'t know that passkey (it was removed, or the team\'s devices were all signed out). Join with your team\'s code, then add a passkey again.');
+    let v; try { v = PK.verifyAssertion(b, ch, cred); } catch (e) { return bad(e.message); }
+    cred.count = v.count; cred.used = new Date().toISOString();
+    const tok = newKey(cred.team, cred.commish, b.device);
+    record(req, { ev: 'joined', how: 'passkey', team: cred.team, commish: !!cred.commish, dev: String(b.device || '').slice(0, 60) });
+    signinAlert(req, cred.team, b.device, 'a passkey');
+    return send(res, 200, { token: tok, team: cred.team, commish: !!cred.commish, name: L.name, pin: !!access.pins[cred.team], days: KEY_DAYS });
+  }
+  if (route === 'email/link' && req.method === 'POST') {   // "Email me a sign-in link": the same answer whatever the address
+    const b = await body(req, 4096), ip = addr(req);
+    if (!MAILON) return send(res, 409, { error: 'this league server doesn\'t send sign-in emails' });
+    if (!L.doc) return send(res, 409, { error: 'the commissioner has not set up the league yet' });
+    const lim = limited(ip); if (lim) return send(res, 429, { error: lim });
+    const asks = recentOf(mailAsks.get(ip) || [], 15 * 6e4); asks.push(Date.now()); mailAsks.set(ip, asks);
+    if (asks.length > 10) return send(res, 429, { error: 'Too many sign-in emails asked for from here: wait 15 minutes' });
+    const em = String(b.email || '').trim();
+    if (!MAIL.okAddr(em)) return send(res, 400, { error: 'That isn\'t an email address' });
+    const eh = emailKey(em), e = access.emails[eh], same200 = { ok: true, msg: 'If that address is on a team in this league, a sign-in link is on its way. It works once, for 15 minutes.' };
+    if (!e || !e.ok) { record(req, { ev: 'email link asked', why: 'not a confirmed address on a team' }); return send(res, 200, same200); }
+    const sent = recentOf(mailTo.get(eh) || [], 36e5);
+    if (sent.length >= 3) { record(req, { ev: 'email link held back', team: e.team, why: '3 an hour to one address' }); return send(res, 200, same200); }
+    sent.push(Date.now()); mailTo.set(eh, sent);
+    const tok = mailTok('signin', eh, e.team, 15 * 6e4);
+    mailOut(em, 'Your sign-in link for ' + (L.name || 'Dynasty Puck'), 'Someone (you, we hope) asked to sign in to "' + (L.name || 'Dynasty Puck') + '" as ' + e.team + '.\n\nOpen this link on the phone or computer you want to sign in on. It works once, for 15 minutes:\n\n' + mailLink(tok) + '\n\nDidn\'t ask for it? Ignore this email: nobody signs in without the link' + (access.pins[e.team] ? ' (and your team\'s PIN)' : '') + '.\n');
+    record(req, { ev: 'email link sent', team: e.team });
+    return send(res, 200, same200);
+  }
+  if (route === 'email/use' && req.method === 'POST') {   // a link from an email: confirm the address, or sign this device in
+    const b = await body(req, 4096), ip = addr(req), lim = limited(ip);
+    if (lim) return send(res, 429, { error: lim });
+    const th = sha(String(b.token || '').slice(0, 100)), t = access.mailToks[th];
+    if (!t || t.until < Date.now()) {
+      failed(ip); record(req, { ev: 'email link failed', why: t ? 'expired' : 'unknown or already used' });
+      if (t) { delete access.mailToks[th]; saveKeys(); }
+      return send(res, 403, { error: 'That link has expired or was already used: ask for a new one' });
+    }
+    const e = access.emails[t.eh];
+    if (!e || e.team !== t.team) { delete access.mailToks[th]; saveKeys(); return send(res, 403, { error: 'That address was taken off the team since the email was sent' }); }
+    if (t.kind === 'confirm') {
+      e.ok = true; e.okAt = new Date().toISOString(); delete access.mailToks[th]; saveKeys();
+      record(req, { ev: 'email confirmed', team: e.team });
+      return send(res, 200, { confirmed: true, team: e.team, mask: e.mask });
+    }
+    const pin = access.pins[e.team];
+    if (pin) {   // a forwarded email or an inbox read over a shoulder isn't enough on its own
+      const l2 = pinLimited(ip, e.team); if (l2) return send(res, 429, { error: l2 });
+      if (!b.pin) return send(res, 401, { error: U_PIN, needPin: true, team: e.team });
+      if (!same(pinHash(b.pin, pin.salt), pin.hash)) { pinFailed(ip, e.team); record(req, { ev: 'join failed', team: e.team, why: 'email link: wrong PIN' }); return send(res, 403, { error: 'wrong PIN', needPin: true, team: e.team, left: pinLeft(ip, e.team) }); }
+    }
+    delete access.mailToks[th];
+    const tok = newKey(e.team, e.commish, b.device);
+    record(req, { ev: 'joined', how: 'email link', team: e.team, commish: !!e.commish, dev: String(b.device || '').slice(0, 60) });
+    signinAlert(req, e.team, b.device, 'an email link');
+    return send(res, 200, { token: tok, team: e.team, commish: !!e.commish, name: L.name, pin: !!pin, days: KEY_DAYS });
   }
   if (route === 'feed') {   // the nightly data build's copy of the rosters, contracts, picks and standings (feed.js)
     const h = req.headers.authorization || '', tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '', ip = addr(req);
@@ -609,11 +770,88 @@ async function api(req, res, url) {
   }
   if (!me) return send(res, 401, { error: 'sign in with your join code first' });
   if (!L.doc) return send(res, 409, { error: 'the commissioner has not set up the league yet' });
-  if (route === 'me') return send(res, 200, { team: me.team, commish: !!me.commish, dev: me.dev || '', since: me.at, pin: !!access.pins[me.team], expires: new Date(Math.min(Date.parse(me.used || me.at) + KEY_DAYS * DAY, Date.parse(me.at) + KEY_MAX_DAYS * DAY)).toISOString() });
+  if (route === 'me') return send(res, 200, { team: me.team, commish: !!me.commish, dev: me.dev || '', since: me.at, pin: !!access.pins[me.team], passkeys: pkOf(me.team).length, expires: new Date(Math.min(Date.parse(me.used || me.at) + KEY_DAYS * DAY, Date.parse(me.at) + KEY_MAX_DAYS * DAY)).toISOString() });
   if (route === 'ticket' && req.method === 'POST') {
     const t = rand(18); tickets.set(t, { team: me.team, kid: me.id, until: Date.now() + 6e4 });
     tickets.forEach((v, k) => { if (v.until < Date.now()) tickets.delete(k); });
     return send(res, 200, { ticket: t });
+  }
+  if (route === 'emails') {   // my team's sign-in addresses (shown masked; the server keeps only their hashes)
+    return send(res, 200, { on: MAILON, pin: !!access.pins[me.team], list: emailsOf(me.team).map((h) => { const e = access.emails[h]; return { h: h.slice(0, 16), mask: e.mask, ok: !!e.ok, at: e.at, commish: !!e.commish }; }) });
+  }
+  if (route === 'email/add' && req.method === 'POST') {
+    if (!MAILON) return send(res, 409, { error: 'this league server doesn\'t send emails (whoever runs it sets up DP_SMTP, --site-url and --public-url)' });
+    const b = await body(req, 4096), em = String(b.email || '').trim(), pin = access.pins[me.team], dk = 'dev:' + me.id;
+    if (!MAIL.okAddr(em)) return send(res, 400, { error: 'That isn\'t an email address' });
+    if (pin) {   // as for passkeys: a borrowed, signed-in phone can't add a way in of its own
+      const lim = pinLimited(dk, me.team); if (lim) return send(res, 429, { error: lim });
+      if (!b.pin) return send(res, 401, { error: 'type your team\'s PIN to add an email', needPin: true });
+      if (!same(pinHash(b.pin, pin.salt), pin.hash)) { pinFailed(dk, me.team); record(req, { ev: 'email add failed', team: me.team, why: 'wrong PIN' }); return send(res, 403, { error: 'that isn\'t the team\'s PIN', needPin: true }); }
+    }
+    const eh = emailKey(em), was = access.emails[eh];
+    if (was && was.team !== me.team) return send(res, 409, { error: 'That address is already on a team in this league' });
+    if (was && was.ok) return send(res, 200, { ok: true, already: true, mask: was.mask });
+    if (!was && emailsOf(me.team).length >= 5) return send(res, 400, { error: 'your team has 5 addresses: remove one first' });
+    const adds = recentOf(mailAdds.get(me.team) || [], 36e5);
+    if (adds.length >= 5) return send(res, 429, { error: 'Five confirmation emails an hour per team: try again later' });
+    adds.push(Date.now()); mailAdds.set(me.team, adds);
+    access.emails[eh] = { team: me.team, commish: !!me.commish, at: new Date().toISOString(), ok: false, mask: maskAddr(em) };
+    const tok = mailTok('confirm', eh, me.team, DAY);
+    const okSent = await mailOut(em, 'Confirm your email for ' + (L.name || 'Dynasty Puck'), 'Someone signed in as ' + me.team + ' in "' + (L.name || 'Dynasty Puck') + '" added this address for sign-in links.\n\nIf that was you, confirm it (the link works once, for a day):\n\n' + mailLink(tok) + '\n\nIf it wasn\'t you, ignore this email: the address stays off the team, and you may want to tell your commissioner.\n');
+    if (!okSent) { delete access.emails[eh]; saveKeys(); return send(res, 502, { error: 'The email couldn\'t be sent (' + mailStat.err + ')' }); }
+    record(req, { ev: 'email added (to confirm)', team: me.team });
+    return send(res, 200, { ok: true, sent: true, mask: access.emails[eh].mask });
+  }
+  if (route === 'email/remove' && req.method === 'POST') {
+    const b = await body(req, 4096), h = emailsOf(me.team).filter((x) => x.slice(0, 16) === String(b.h || ''))[0];
+    if (!h) return send(res, 404, { error: 'no such address on your team' });
+    delete access.emails[h]; Object.keys(access.mailToks).forEach((k) => { if (access.mailToks[k].eh === h) delete access.mailToks[k]; });
+    saveKeys(); record(req, { ev: 'email removed', team: me.team });
+    return send(res, 200, { ok: true });
+  }
+  if (route === 'devices') {   // my team's signed-in devices (no keys): when each signed in and was last used
+    return send(res, 200, { list: Object.keys(access.keys).filter((id) => access.keys[id].team === me.team).map((id) => { const k = access.keys[id]; return { h: pkH(id), since: k.at, used: k.used, dev: k.dev || '', commish: !!k.commish, me: id === me.id }; }).sort((x, y) => String(y.used).localeCompare(String(x.used))) });
+  }
+  if (route === 'device/out' && req.method === 'POST') {   // sign out one of my team's other devices (a phone left somewhere)
+    const b = await body(req, 4096), id = Object.keys(access.keys).filter((i) => access.keys[i].team === me.team && pkH(i) === String(b.h || ''))[0];
+    if (!id) return send(res, 404, { error: 'no such device on your team (it may have signed out already)' });
+    const dev = access.keys[id].dev; delete access.keys[id];
+    saveKeys(); record(req, { ev: id === me.id ? 'signed out' : 'signed out a device', team: me.team, dev, n: 1 }); dropRevoked();
+    return send(res, 200, { ok: true });
+  }
+  if (route === 'passkeys') {   // my team's passkeys (who added them, from which device, last used)
+    const po = pageOrigin(req);
+    return send(res, 200, { list: pkOf(me.team).map((id) => { const k = access.passkeys[id]; return { h: pkH(id), at: k.at, used: k.used || null, dev: k.dev || '', commish: !!k.commish, site: k.rp, here: !po.err && po.rp === k.rp }; }), pin: !!access.pins[me.team] });
+  }
+  if (route === 'passkey/new' && req.method === 'POST') {   // adding a passkey: the options for navigator.credentials.create
+    const b = await body(req, 4096), po = pageOrigin(req), pin = access.pins[me.team], dk = 'dev:' + me.id;
+    if (po.err) return send(res, 400, { error: po.err });
+    if (pin) {   // a borrowed, signed-in phone can't quietly add a passkey of its own: the team's PIN is asked
+      const lim = pinLimited(dk, me.team); if (lim) return send(res, 429, { error: lim });
+      if (!b.pin) return send(res, 401, { error: 'type your team\'s PIN to add a passkey', needPin: true });
+      if (!same(pinHash(b.pin, pin.salt), pin.hash)) { pinFailed(dk, me.team); record(req, { ev: 'passkey add failed', team: me.team, why: 'wrong PIN' }); return send(res, 403, { error: 'that isn\'t the team\'s PIN', needPin: true }); }
+    }
+    const mine = pkOf(me.team);
+    if (mine.length >= 20) return send(res, 400, { error: 'your team has 20 passkeys: remove some first' });
+    const label = String(b.label || me.team).replace(/[\u0000-\u001f<>]/g, '').slice(0, 50) || me.team;
+    const challenge = pkNew({ kind: 'reg', origin: po.origin, rp: po.rp, kid: me.id });
+    return send(res, 200, { options: PK.regOptions({ challenge, rp: po.rp, rpName: L.name || 'Dynasty Puck', userName: label + (me.commish ? ' (commissioner)' : ''), displayName: label + ' · ' + (L.name || 'Dynasty Puck'), exclude: mine.filter((id) => access.passkeys[id].rp === po.rp) }) });
+  }
+  if (route === 'passkey/add' && req.method === 'POST') {
+    const b = await body(req, 16384), ch = pkTake(b, 'reg');
+    if (!ch || ch.kid !== me.id) return send(res, 400, { error: 'that passkey request expired (5 minutes) or was already used: start again' });
+    let v; try { v = PK.verifyRegistration(b, ch); } catch (e) { record(req, { ev: 'passkey add failed', team: me.team, why: e.message }); return send(res, 400, { error: 'The passkey wasn\'t added: ' + e.message }); }
+    if (access.passkeys[v.id]) return send(res, 409, { error: 'that passkey is already on the server' });
+    access.passkeys[v.id] = { team: me.team, commish: !!me.commish, rp: ch.rp, alg: v.alg, jwk: v.jwk, count: v.count, uv: v.uv, at: new Date().toISOString(), used: null, dev: String(me.dev || '').slice(0, 60) };
+    saveKeys(); record(req, { ev: 'passkey added', team: me.team, dev: String(me.dev || '').slice(0, 60) });
+    return send(res, 200, { ok: true, h: pkH(v.id), n: pkOf(me.team).length });
+  }
+  if (route === 'passkey/remove' && req.method === 'POST') {
+    const b = await body(req, 4096), id = pkOf(me.team).filter((i) => pkH(i) === String(b.h || ''))[0];
+    if (!id) return send(res, 404, { error: 'no such passkey on your team' });
+    const dev = access.passkeys[id].dev; delete access.passkeys[id];
+    saveKeys(); record(req, { ev: 'passkey removed', team: me.team, dev });
+    return send(res, 200, { ok: true, n: pkOf(me.team).length });
   }
   if (route === 'pin' && req.method === 'POST') {
     const b = await body(req, 4096), cur = access.pins[me.team], pin = String(b.pin || ''), dk = 'dev:' + me.id;
@@ -629,15 +867,17 @@ async function api(req, res, url) {
     const b = await body(req, 4096); let n = 0;
     Object.keys(access.keys).forEach((id) => { if (id === me.id || (b.all && access.keys[id].team === me.team)) { delete access.keys[id]; n++; } });
     if (b.all && access.alerts) delete access.alerts[me.team];   // a lost phone stops getting the team's alerts too
-    saveKeys(); record(req, { ev: b.all ? 'signed out every device' : 'signed out', team: me.team, n }); dropRevoked();
-    return send(res, 200, { ok: true, n });
+    let np = 0, ne = 0; if (b.all) pkOf(me.team).forEach((id) => { delete access.passkeys[id]; np++; });   // and its passkeys stop working
+    if (b.all) emailsOf(me.team).forEach((h) => { delete access.emails[h]; ne++; });   // and its sign-in emails (one may be a stranger's)
+    saveKeys(); record(req, { ev: b.all ? 'signed out every device' : 'signed out', team: me.team, n, passkeys: np || undefined, emails: ne || undefined }); dropRevoked();
+    return send(res, 200, { ok: true, n, passkeys: np, emails: ne });
   }
   if (route === 'security') {
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });
     const teams = {};
     Object.values(access.codes).forEach((c) => { if (!c.cm) { teams[c.team] = teams[c.team] || { devices: [] }; teams[c.team].codeAt = c.at || ''; } });
     Object.values(access.keys).forEach((k) => { (teams[k.team] = teams[k.team] || { devices: [] }).devices.push({ since: k.at, used: k.used, dev: k.dev || '', commish: !!k.commish }); });
-    Object.keys(teams).forEach((t) => { teams[t].pin = !!access.pins[t]; });
+    Object.keys(teams).forEach((t) => { teams[t].pin = !!access.pins[t]; teams[t].passkeys = pkOf(t).length; teams[t].emails = emailsOf(t).filter((h) => access.emails[h].ok).length; });
     let log = [];
     try { log = fs.readFileSync(F_SIGN, 'utf8').trim().split('\n').slice(-200).reverse().map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); } catch (e) { /* none yet */ }
     return send(res, 200, { teams, log, keyDays: KEY_DAYS, backup: bkStat });
@@ -653,9 +893,11 @@ async function api(req, res, url) {
     let n = 0;
     if (b.signOut) Object.keys(access.keys).forEach((id) => { if (access.keys[id].team === t && id !== me.id) { delete access.keys[id]; n++; } });
     if (b.signOut && !cmc && access.alerts) delete access.alerts[t];
+    let np = 0, ne = 0; if (b.signOut) pkOf(t).forEach((id) => { if (!cmc || access.passkeys[id].commish) { delete access.passkeys[id]; np++; } });
+    if (b.signOut) emailsOf(t).forEach((h) => { if (!cmc || access.emails[h].commish) { delete access.emails[h]; ne++; } });
     if (b.clearPin && !cmc) delete access.pins[t];
-    saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, pinCleared: !!b.clearPin && !cmc, cm: cmc ? 1 : undefined }); dropRevoked();
-    return send(res, 200, { ok: true, team: t, code, signedOut: n });
+    saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, passkeysRemoved: np || undefined, emailsRemoved: ne || undefined, pinCleared: !!b.clearPin && !cmc, cm: cmc ? 1 : undefined }); dropRevoked();
+    return send(res, 200, { ok: true, team: t, code, signedOut: n, passkeysRemoved: np, emailsRemoved: ne });
   }
   if (route === 'feedkey') {   // the key the nightly build reads the feed with: shown once, stored as a hash
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });

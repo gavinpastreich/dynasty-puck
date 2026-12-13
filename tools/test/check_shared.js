@@ -2,7 +2,7 @@
 // port with a throwaway data folder, and three managers in their own browsers (ROO the commissioner, SPG, and a third
 // team for the trade vote). Checks that every move reaches the others live, that two managers going for the same
 // player can't both get him, trades answered by a person, a league vote, an auction bid against a standing max bid, a
-// draft pick and auto-draft, the commissioner-only parts, and the sign-in safety (PIN, new code, sign-out).
+// draft pick and auto-draft, the commissioner-only parts, and the sign-in safety (PIN, passkeys, new code, sign-out).
 //   node tools/test/check_shared.js        (needs Playwright; PW_PATH=... to point at another install)
 const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -298,6 +298,52 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   ok(await sp.evaluate(() => { const c = document.querySelector('#net-alerts'); return c && c.scrollWidth <= c.clientWidth + 1; }), 'the phone alerts card fits');
   await sp.fill('#net-pnew', '2468'); await sp.click('#net-pinf button[type=submit]');
   ok(await until(sp, () => /on/.test((document.querySelector('#net-mine') || {}).textContent || '') && !!document.querySelector('#net-pold')), 'PIN set');
+  // ---- passkeys: SPG adds one with Chromium's virtual authenticator (the team's PIN is asked first), then a new device
+  // that has the same passkey (a synced one: copied across here) signs in with it, no code or PIN
+  {
+    const cdp = await sp.context().newCDPSession(sp);
+    await cdp.send('WebAuthn.enable');
+    const va = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+    await go(sp, '#/app-net');
+    ok(await until(sp, () => !!document.querySelector('#net-pkadd') && !document.querySelector('#net-pkpin').hidden && /None yet/.test(document.querySelector('#net-pks').textContent)), 'SPG sees the passkeys section (none yet; the team PIN asked for, as SPG has one)');
+    await sp.click('#net-pkadd');
+    ok(await until(sp, () => /PIN first/.test(document.querySelector('#net-pkmsg').textContent)), 'adding without the PIN: asked for it');
+    await sp.fill('#net-pkp', '2468'); await sp.click('#net-pkadd');
+    ok(await until(sp, () => document.querySelectorAll('#net-pks [data-pkdel]').length === 1, null, 10000), 'SPG adds a passkey on this device (' + await sp.evaluate(() => document.querySelector('#net-pks').textContent.slice(0, 160)) + ')');
+    const creds = (await cdp.send('WebAuthn.getCredentials', { authenticatorId: va.authenticatorId })).credentials;
+    ok(creds.length === 1 && creds[0].isResidentCredential && creds[0].rpId === 'localhost', 'the authenticator holds one passkey for localhost that can sign in by itself');
+    // a second device of SPG's with the synced passkey
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx2.route('https://www.fantrax.com/**', (r) => r.abort());
+    const p2 = await ctx2.newPage();
+    p2.on('pageerror', (e) => errs.push('SPG phone: ' + e.message));
+    p2.on('dialog', (d) => d.accept());
+    await p2.goto(B + '/index.html#/app-net'); await p2.waitForFunction(() => window.DP && DP.FX && DP.pages && DP.pages['app-net'], null, { timeout: 30000 }); await sleep(800);
+    const cdp2 = await ctx2.newCDPSession(p2);
+    await cdp2.send('WebAuthn.enable');
+    const va2 = await cdp2.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+    ok(await until(p2, () => !!document.querySelector('#net-pk')), 'the join form offers "Sign in with a passkey"');
+    await p2.click('#net-pk');
+    ok(await until(p2, () => /⚠️/.test(document.querySelector('#net-jmsg').textContent), null, 10000), 'a device without the passkey: a message, no sign-in (' + await p2.evaluate(() => document.querySelector('#net-jmsg').textContent) + ')');
+    await cdp2.send('WebAuthn.addCredential', { authenticatorId: va2.authenticatorId, credential: Object.assign({}, creds[0], { signCount: creds[0].signCount }) });
+    await p2.click('#net-pk');
+    await p2.waitForLoadState('load'); await sleep(1500);
+    ok(await live(p2), 'the device with the passkey signs in: live');
+    ok(await p2.evaluate(() => DP.FX.me() === 'SPG' && !DP.FX.isCommish()), 'as SPG, without the code or the PIN');
+    const sec = await cm.evaluate(async () => (await (await fetch('/api/security', { headers: { Authorization: 'Bearer ' + DP.FX.netCfg().token } })).json()).teams.SPG);
+    ok(sec && sec.passkeys === 1, 'the commissioner\'s list counts SPG\'s passkey');
+    await go(p2, '#/app-net');
+    ok(await until(p2, () => /used/.test((document.querySelector('#net-pks') || {}).textContent || '')), 'SPG\'s list shows the passkey was just used');
+    await p2.click('#net-pks [data-pkdel]');
+    ok(await until(p2, () => /None yet/.test((document.querySelector('#net-pks') || {}).textContent || '')), 'SPG removes it');
+    // the team's devices: the first one signs the phone out (a phone left somewhere)
+    await go(sp, '#/app-net');
+    ok(await until(sp, () => document.querySelectorAll('#net-devs li').length === 2 && document.querySelectorAll('#net-devs [data-devout]').length === 1 && /this one/.test(document.querySelector('#net-devs').textContent)), 'SPG\'s list of its devices: this one and the phone (' + await sp.evaluate(() => (document.querySelector('#net-devs') || {}).textContent.slice(0, 160)) + ')');
+    await sp.click('#net-devs [data-devout]');
+    ok(await until(p2, () => DP.FX.net.status === 'signed out', null, 10000), 'signed out from the other device, the phone is signed out at once');
+    await ctx2.close();
+    await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId: va.authenticatorId });
+  }
   await go(cm, '#/app-net');
   ok(await until(cm, () => document.querySelectorAll('#net-sec [data-reissue]').length === 15 && document.querySelectorAll('#net-signins tbody tr').length > 3), 'the commissioner sees every team\'s access and the sign-in record');
   ok(await sp.evaluate(() => !document.querySelector('#net-sec') && !document.querySelector('#net-signins')), 'a manager does not');

@@ -99,6 +99,11 @@ site, so `http://localhost:8800/#/app-net` is the app.
 | `GET /api/log`, `GET /api/who` | signed in | the activity log; who joined and who is online |
 | `GET /api/status` | anyone | set up or not, the version, the server's time, `clock` (`server` or `clients`), `rules` (`server` or `apps`) and how many changes were checked and refused |
 | `GET /api/me`, `POST /api/pin`, `POST /api/signout` | signed in | my device and team PIN; set or change the PIN; sign out this device or every device of my team |
+| `GET /api/emails`, `POST /api/email/add {email, pin}`, `POST /api/email/remove {h}` | signed in | my team's sign-in addresses (masked); add one (a confirmation email goes out; the team's PIN too, if it has one); remove one |
+| `POST /api/email/link {email}`, `POST /api/email/use {token, pin, device}` | anyone | email me a sign-in link (the same answer for any address); use a link from an email (confirms an address, or signs in like `join`) |
+| `GET /api/devices`, `POST /api/device/out {h}` | signed in | my team's signed-in devices (no keys); sign one out |
+| `GET /api/passkeys`, `POST /api/passkey/new {pin, label}`, `POST /api/passkey/add`, `POST /api/passkey/remove {h}` | signed in | my team's passkeys; add one on this device (the team's PIN too, if it has one); remove one |
+| `POST /api/passkey/begin`, `POST /api/passkey/signin` | anyone with a passkey | a passkey sign-in: a one-use challenge, then the signed answer; returns a device key like `join` |
 | `GET /api/security`, `POST /api/reissue` | commissioner | every team's devices (no keys) and PIN status, the sign-in record; a new join code for a team (optionally signing its devices out and clearing its PIN) |
 | `GET /api/feedkey`, `POST /api/feedkey {off}` | commissioner | is there a feed key, when it was made and last read; make a new one (shown once) or remove it |
 | `GET /api/feed` | the feed key or the commissioner | rosters, contracts (seven seasons), lineup slots, picks, team caps, standings and each week's locked starters in Fantrax's snapshot shape, for the nightly data build (item 9 below) |
@@ -119,9 +124,43 @@ site, so `http://localhost:8800/#/app-net` is the app.
   team an hour. A valid code is never held up by someone else's typos on the same home or office network. A wrong PIN
   says how many tries are left.
 * **Optional team PIN:** once a manager sets one, a leaked join code alone can't sign anyone in as that team.
+* **Passkeys (December 2026):** a signed-in manager can add a passkey on the device (Face ID, a fingerprint, Windows
+  Hello, a security key; synced passkeys follow the manager's other devices) and from then on press "Sign in with a
+  passkey": no code, no PIN. The server (`tools/app-server/passkey.js`, plain Node) keeps each passkey's **public key
+  only**, and at every sign-in checks a one-use challenge it handed out in the last 5 minutes, the page's origin and
+  the passkey's site (a passkey made for the league's address can't be used from another site, so it can't be
+  phished), that someone was at the device, the signature over the authenticator data and the client data, and that
+  the signature counter moved forward (a counter that goes back means a copy of the key may exist: refused). ES256,
+  RS256 and Ed25519 keys; attestation isn't asked for (any passkey the manager's device makes is fine for a league).
+  Adding one asks for the team's PIN when it has one (a borrowed, signed-in phone can't quietly add its own), and a
+  team's passkeys are listed with the device that added each, so a stranger's would stand out. "Sign out every
+  device" and a new code with its devices signed out remove the team's passkeys. Passkeys need https (or localhost)
+  and a site name, not a bare address like 192.168.1.5; with `--origin` set, only that site gets them. Tested by
+  `tools/test/check_passkey.js` (a stand-in authenticator made with Node's crypto: 59 checks, every refusal tried) and
+  in a real browser by `tools/test/check_shared.js` (Chromium's virtual authenticator).
+* **Sign-in by email link (December 2026):** a signed-in manager adds an address and confirms it from the email; from
+  then on "Email me a sign-in link" on the join page signs a new phone or computer in, no code needed (the team's PIN is
+  still asked if it has one, so a forwarded email isn't enough). The server keeps **a hash of the address and a masked
+  form** (`g•••@gmail.com`), never the address itself: a sign-in email goes to the address typed in, when its hash is on
+  a team. Links work **once**, 15 minutes to sign in (a day to confirm), and are kept only as hashes. Asking for a link
+  gets the same answer whether or not the address is on a team (nobody can probe which addresses are), at most 3 links
+  an hour go to one address, and 10 asks per 15 minutes from one place. Adding an address asks for the team's PIN; an
+  address belongs to one team; "Sign out every device" and a new code with sign-out remove the team's addresses. Sending
+  is `tools/app-server/mail.js` (plain Node SMTP: TLS from the start on port 465, or STARTTLS; a password is never
+  sent without TLS; no line breaks in addresses or the subject). Turn it on with `DP_SMTP` in the environment (it holds
+  the mail password: never on the command line or in a file in the repository), `--mail-from`, `--site-url` (where the
+  link opens the app) and `--public-url` (the server's own address, carried in the link: both come from the server's
+  settings, never from a request, so a link can't be pointed at another site). Gmail: an app password and
+  `smtps://you%40gmail.com:APP-PASSWORD@smtp.gmail.com:465`. Tested by `tools/test/check_maillink.js` (a stand-in mail
+  server catches the emails: 47 checks, a browser opening a link included).
+* **Your team's devices:** the sign-in card lists every device signed in as the team (which browser, since when, last
+  used), and any one of them can be signed out from another. With phone alerts on, the team's phone is told **at once
+  when a new device signs in** as the team (which browser, a code or a passkey, from where), with what to do if it
+  wasn't them.
 * **The commissioner can reissue** any team's code (the old one stops at once) and sign out all that team's devices, or
   clear a forgotten PIN. A manager can sign out every device of their own team (a lost phone).
-* **Sign-in record** (`signins.jsonl`): every join, failure, PIN change, new code and sign-out, with the address
+* **Sign-in record** (`signins.jsonl`): every join (with a code or a passkey), failure, PIN change, passkey added or
+  removed, new code and sign-out, with the address
   shortened (last part dropped) and the browser, shown to the commissioner.
 * Paths in a change may only name plain keys and array positions (no `__proto__` and the like), a change is at most
   5,000 operations, and responses carry `X-Frame-Options: DENY`, `nosniff` and `no-referrer`. The data folder and
@@ -134,8 +173,10 @@ site, so `http://localhost:8800/#/app-net` is the app.
 
 ## What is still prototype (needed before the league lives on it)
 
-1. **Real sign-in.** Email link or Google sign-in instead of join codes, each account tied to a team by the
-   commissioner; co-managers as extra accounts on one team. Needs an email-sending service or an OAuth app.
+1. **Real sign-in: built (December 2026)**, see above: join codes (with an optional team PIN) for a manager's first
+   device, then passkeys or email links. What's left is a mail account for the league's sign-in emails (an app password
+   on a league Gmail, or any SMTP service) set on the host. Co-managers already work: each adds their own address or
+   passkey to the same team.
 2. **HTTPS only**, with HSTS, from a host that terminates TLS (all of the options below do). Run the server with
    `--trust-proxy` behind it so the rate limits see real addresses, and set `--origin` to the site's address.
 3. **The rules checked on the server: built (December 2026)**, see above. What a production version would still add:
