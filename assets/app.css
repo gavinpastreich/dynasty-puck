@@ -1396,3 +1396,7 @@ html:has(.fxselbar) { scroll-padding-top: calc(64px + var(--fxsel-h, 90px)); }
 .list-plain.fxchase li > .btn, .list-plain.fxchase li > .good { flex: none; }
 .fxchase-more summary { cursor: pointer; padding: 6px 0; color: var(--link); }
 .list-plain.fxchase li .fxch-t > .small { display: block; margin-top: 2px; }
+/* the pressed slot pill (moving this player) keeps readable text: the per-slot colors outrank the pressed rule */
+button.fxslot-b[aria-pressed="true"] { color: var(--on-accent) !important; }
+table.fxros tr.fxsel .faint { color: var(--muted); }
+.fxtclaims a { text-decoration: underline; }
