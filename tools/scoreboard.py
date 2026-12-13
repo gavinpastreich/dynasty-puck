@@ -7,8 +7,10 @@
   history()     every finished week, saved to raw/<season>/weekly/week_NN.json so builds reproduce offline.
 
 Lineups lock weekly, and Fantrax's public API returns the locked lineup of any period, so both are a straight
-lookup: who was Active that week x what those players did in NHL games that week. Checked against the Fantrax
-standings after six weeks: 99% of category decisions agree (the misses are near-ties in Cor, which is estimated).
+lookup: who was Active that week x what those players did in NHL games that week. Cor is counted from NHL
+play-by-play (tools/pbp_cor.py: on-ice shot attempts at 5-on-5 and with a goalie pulled), with the season model as
+the fallback; Fantrax's own count differs by a little, so a near-tie in Cor can still come out the other way. With
+it the rebuilt score of weeks 1-10 matches Fantrax's official one in 68 of 70 matchups (61 with the model alone).
 
 Used by build_data.py (nightly). Run directly for the small live file, without a full data build:
     python tools/scoreboard.py --out score.json                 one pass
@@ -24,6 +26,7 @@ import sys
 from collections import defaultdict
 
 import nhl_api as API
+import pbp_cor as PC
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -68,6 +71,22 @@ def goalie_rows(gsum):
                             "ga": r["goalsAgainst"], "sa": r["shotsAgainst"], "sho": r["shutouts"],
                             "gaa": r["goalsAgainstAverage"], "sv": r["savePct"], "toi": (r.get("timeOnIce") or 0) / 60.0,
                             "team": r.get("teamAbbrevs")} for r in gsum}
+
+
+def cor_fn(cor_model):
+    """A skater row's Cor: counted from play-by-play when the row carries it ("corx", from count_cor), else the
+    season model from the stats API's shot attempts and PP / PK minutes."""
+    return lambda h: h["corx"] if "corx" in h else cor_model[0] * h["sat"] + cor_model[1] * h["pp"] + cor_model[2] * h["shtoi"] + cor_model[3] * h["gp"]
+
+
+def count_cor(sk, start, end, today=None):
+    """Counted Cor on the skater rows of the stats-API range start..end, but only when every game day in the range is
+    counted (else every row keeps the model, so a week and its days always use the same Cor). Returns "pbp" or
+    "model" (what was used), for the saved files."""
+    if API.OFFLINE or not sk or not PC.days_counted(start, end, today):
+        return "model"
+    PC.apply(sk, start, end, today)
+    return "pbp"
 
 
 def range_stats(start, end, max_age_days=0.02):
@@ -130,7 +149,7 @@ def add_bench(weeks, lookup, cor_model, teams, raw_dir=None, log=print):
     if not raw_dir:
         with open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8") as f:
             raw_dir = os.path.join(ROOT, *json.load(f).get("rawFolder", "raw/2026-27").split("/"), "weekly")
-    cor_est = lambda h: cor_model[0] * h["sat"] + cor_model[1] * h["pp"] + cor_model[2] * h["shtoi"] + cor_model[3] * h["gp"]
+    cor_est = cor_fn(cor_model)
     n = 0
     for w in weeks:
         path = os.path.join(raw_dir, f"week_{w['n']:02d}.json")
@@ -146,6 +165,8 @@ def add_bench(weeks, lookup, cor_model, teams, raw_dir=None, log=print):
         sk, gk = range_stats(rec["from"], rec["to"], max_age_days=3650 if rec.get("final") else 0.25)
         if not sk:
             continue
+        if rec.get("cor") == "pbp":
+            count_cor(sk, rec["from"], rec["to"])
         for c, b in bench_lines(bench, lookup, sk, gk, cor_est).items():
             if c in rec["teams"]:
                 rec["teams"][c].update(b)
@@ -169,10 +190,10 @@ def _fresh(url, key):
     return API.get(url, key, max_age_days=0)
 
 
-def live_game(gid, cor_k):
+def live_game(gid):
     """Per-player lines for one started game from the live feeds. Skaters: g a pim sog stp hit blk tk cor;
-    goalies: w ga sa sho toi. Cor is the 5v5 on-ice shot-attempt differential rebuilt from play-by-play and shift
-    charts (x the model's SAT coefficient): an estimate that the stats API replaces the next morning."""
+    goalies: w ga sa sho toi. Cor is counted from the play-by-play (tools/pbp_cor.py), the same way the finished
+    days are, so the number a player has at the final horn stays the next morning."""
     box = _fresh(f"{API.WEB}/gamecenter/{gid}/boxscore", f"live_box_{gid}")
     if not box or "playerByGameStats" not in box:
         return None
@@ -210,39 +231,25 @@ def live_game(gid, cor_k):
         for k in ("scoringPlayerId", "assist1PlayerId", "assist2PlayerId"):
             if d.get(k) in sk:
                 sk[d[k]]["stp"] += 1
-    # Cor: 5v5 shot attempts for minus against while each skater is on the ice
-    shifts = None
+    # Cor: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled (tools/pbp_cor.py), with the
+    # skaters on the ice from the shift charts, or from the NHL's HTML play-by-play report when it has no shift charts
+    res = None
     try:
         sd = _fresh(f"{API.STATS}/shiftcharts?cayenneExp=gameId={gid}", f"live_shifts_{gid}")
-        rows = [r for r in (sd or {}).get("data", []) if r.get("typeCode") == 517 and r.get("startTime") and r.get("endTime")]
-        if len(rows) > 40:
-            shifts = defaultdict(list)
-            for r in rows:
-                shifts[r["playerId"]].append((r["period"], _sec(r["startTime"]), _sec(r["endTime"])))
+        rows = (sd or {}).get("data") or []
+        html = None
+        if sum(1 for r in rows if r.get("typeCode") == 517) <= 40:
+            html = PC._text(PC.html_url(gid), f"live_html_{gid}", max_age_days=0)
+        res = PC.game_cor(gid, pbp, rows, html, regular=(pbp.get("gameType") or box.get("gameType")) != 3) if pbp.get("rosterSpots") else None
     except Exception:
-        shifts = None
-    if shifts:
-        last = max((p, b) for lst in shifts.values() for p, a, b in lst)   # shift data can trail the play-by-play
-        sat = defaultdict(int)
-        for e in plays:
-            if e.get("typeDescKey") not in ("shot-on-goal", "missed-shot", "blocked-shot", "goal") or e.get("situationCode") != "1551":
-                continue
-            pd = e.get("periodDescriptor") or {}
-            if pd.get("periodType") == "SO":
-                continue
-            per, t, d = pd.get("number"), _sec(e.get("timeInPeriod")), e.get("details") or {}
-            if (per, t) > last:
-                continue
-            st = team_of.get(d.get("shootingPlayerId") or d.get("scoringPlayerId")) or d.get("eventOwnerTeamId")
-            for pid in sk:
-                if any(pp == per and a < t <= b for pp, a, b in shifts.get(pid, ())):
-                    sat[pid] += 1 if team_of[pid] == st else -1
+        res = None
+    if res:
         for pid in sk:
-            sk[pid]["cor"] = cor_k * sat[pid]
-    return {"sk": sk, "gk": gk, "cor": bool(shifts)}
+            sk[pid]["cor"] = res[1].get(pid, 0)
+    return {"sk": sk, "gk": gk, "cor": bool(res)}
 
 
-def live_day(day, cor_k, cache=None, now=None):
+def live_day(day, cache=None, now=None):
     """Everything started on one NHL game day: per-player lines plus the state of each game. `cache` (a dict kept by
     the long-running live job) holds finished games so they are not downloaded again every few minutes; a game is
     re-read for 20 minutes after it goes final, because the scorers still correct things."""
@@ -272,7 +279,7 @@ def live_day(day, cor_k, cache=None, now=None):
             if st in DONE and c and (now - c["final_at"]).total_seconds() > 1200 and (c["at"] - c["final_at"]).total_seconds() > 900:
                 lg = c["lg"]
             else:
-                lg = live_game(g["id"], cor_k)
+                lg = live_game(g["id"])
                 if cache is not None and lg and st in DONE:
                     cache[g["id"]] = {"lg": lg, "at": now, "final_at": c["final_at"] if c else now}
             if lg:
@@ -345,7 +352,7 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
         if weeks and not any(x.get("lock") for x in weeks):
             log("  ! Scoreboard: no lineup-lock times on the weeks (Fantrax periods missing), so no week can be scored")
         return None
-    cor_est = lambda h: cor_model[0] * h["sat"] + cor_model[1] * h["pp"] + cor_model[2] * h["shtoi"] + cor_model[3] * h["gp"]
+    cor_est = cor_fn(cor_model)
     day = game_day(now)
     last_done = min(dt.date.fromisoformat(w["end"]), day - dt.timedelta(days=1))   # finished days: exact stats
     start = dt.date.fromisoformat(w["start"])
@@ -357,7 +364,7 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
             cache["lineups"] = {"n": w["n"], "v": lineups}
     base = {"week": w["n"], "from": w["start"], "to": None, "asOf": now.isoformat(timespec="minutes"), "test": bool(os.environ.get("DP_NOW")),
             "period": w["n"], "final": day > dt.date.fromisoformat(w["end"]), "live": None, "teams": {},
-            "corNote": "Cor estimated from NHL shot attempts (model, R² 0.975 vs Fantrax)"}
+            "corNote": "Cor counted from NHL play-by-play (on-ice shot attempts at 5-on-5 and with a goalie pulled); Fantrax's own count can differ by a little"}
     if not lineups:
         log(f"  ! Scoreboard: no Fantrax lineups for period {w['n']}")
         return base
@@ -365,10 +372,11 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
     if last_done >= start:
         sk, gk = range_stats(w["start"], str(last_done), max_age_days=0.25 if base["final"] else 0.02)
         base["to"] = str(last_done)
+        base["cor"] = count_cor(sk, w["start"], str(last_done), day)
     live = None
     if start <= day <= dt.date.fromisoformat(w["end"]) and not API.OFFLINE:
         try:
-            live = live_day(day, cor_model[0], cache.setdefault("games", {}) if cache is not None else None, now)
+            live = live_day(day, cache.setdefault("games", {}) if cache is not None else None, now)
         except Exception as e:   # the live feeds are a bonus: never lose the finished days over them
             log(f"  ! Scoreboard: live feeds failed ({e}); showing finished days only")
             live = None
@@ -426,14 +434,15 @@ def starting_goalies(live, now, cache, log=print):
 
 # ----------------------------------------------------------------------------- finished weeks
 def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, log=print):
-    """[{n, from, to, final, teams: {code: totals}}] for every finished week. A week's file is recomputed until two
-    days after it ends (stat corrections), then frozen."""
+    """[{n, from, to, final, teams: {code: totals}}] for every finished week. A week's file is recomputed until three
+    days after it ends (stat corrections), then frozen. A frozen file from before Cor was counted from play-by-play
+    (no "cor" field) is recomputed once."""
     now = now or now_utc()
     cur = current_week(weeks, now)
     if not cur:
         return []
     day = game_day(now)
-    cor_est = lambda h: cor_model[0] * h["sat"] + cor_model[1] * h["pp"] + cor_model[2] * h["shtoi"] + cor_model[3] * h["gp"]
+    cor_est = cor_fn(cor_model)
     if not raw_dir:
         with open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8") as f:
             raw_dir = os.path.join(ROOT, *json.load(f).get("rawFolder", "raw/2026-27").split("/"), "weekly")
@@ -447,13 +456,13 @@ def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, 
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
                 rec = json.load(f)
-        if not (rec and rec.get("final")) and not API.OFFLINE:
+        if not (rec and rec.get("final") and rec.get("cor")) and not API.OFFLINE:
             lineups = period_lineups(w["n"], teams, snap)
             if lineups:
                 sk, gk = range_stats(w["start"], w["end"], max_age_days=0.25)
                 if sk:
                     rec = {"n": w["n"], "from": w["start"], "to": w["end"], "final": (day - end).days >= 3,
-                           "computed": now.isoformat(timespec="minutes"),
+                           "computed": now.isoformat(timespec="minutes"), "cor": count_cor(sk, w["start"], w["end"], day),
                            "teams": {c: team_totals(lu, lookup, sk, gk, cor_est)[0] for c, lu in lineups.items()}}
                     for c, b in bench_lines(period_bench(w["n"], teams), lookup, sk, gk, cor_est).items():
                         if c in rec["teams"]:
@@ -485,23 +494,30 @@ def week_days(w, lookup, cor_model, teams, snap=None, raw_dir=None, now=None, fr
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             rec = json.load(f)
-    cor_est = lambda h: cor_model[0] * h["sat"] + cor_model[1] * h["pp"] + cor_model[2] * h["shtoi"] + cor_model[3] * h["gp"]
+    cor_est = cor_fn(cor_model)
     end = dt.date.fromisoformat(w["end"])
     d, last = dt.date.fromisoformat(w["start"]), min(end, today - dt.timedelta(days=1))
     week_open = (today - end).days <= freeze_after   # history() freezes the week's totals after this too
-    lineups, changed = None, False
+    redo = week_open or not rec.get("cor")   # a file from before Cor was counted from play-by-play: once more
+    lineups, changed, mode = None, False, None
     while d <= last and not API.OFFLINE:
         key = str(d)
-        if key not in rec["days"] or week_open:
+        if key not in rec["days"] or redo:
             if lineups is None:
                 lineups = period_lineups(w["n"], teams, snap) or {}
             if not lineups:
                 break
+            if mode is None:   # the same rule as the week's totals: counted Cor only if every day of it is counted
+                mode = "pbp" if PC.days_counted(w["start"], str(last), today) else "model"
             sk, gk = range_stats(key, key, max_age_days=0.25)
             if sk or gk:
+                if mode == "pbp":
+                    PC.apply(sk, key, key, today)
                 rec["days"][key] = {c: team_totals(lu, lookup, sk, gk, cor_est)[0]["tot"] for c, lu in lineups.items()}
                 changed = True
         d += dt.timedelta(days=1)
+    if changed and redo and d > last:
+        rec["cor"] = mode
     if changed:
         rec["days"] = dict(sorted(rec["days"].items()))
         os.makedirs(raw_dir, exist_ok=True)

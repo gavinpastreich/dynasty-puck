@@ -16,7 +16,8 @@ Decisions made with the commissioner on 2026-09-25 (cloud session):
 Data facts:
 - Fantrax is the source of truth for rosters + current salary (56 rostered players are newer than the contract sheet).
 - Contract sheet supplies multi-year terms. 6 BID $1M signings have no sheet row -> assumed 1 year (listed in build report).
-- Cor model: Fantrax Cor ≈ 1.045·SAT(5v5) + 0.103·PPmin − 0.070·SHmin − 0.027·GP (R² 0.975, n=773).
+- Cor model: Fantrax Cor ≈ 1.045·SAT(5v5) + 0.103·PPmin − 0.070·SHmin − 0.027·GP (R² 0.975, n=773). Used for
+  projections and older seasons; this season's games are counted from play-by-play (see "Cor from play-by-play").
 - Tk == NHL takeaways exactly (773/773).
 
 Sources that work from the container: api.nhle.com, api-web.nhle.com, search.d3.nhle.com, tankathon.com (HTML),
@@ -121,8 +122,8 @@ Scoreboard + weekly history (2026-11-09):
   6 weeks: 26 of 1,260 team-category decisions differ (near-ties in estimated Cor).
 - Game day in progress (until 4 AM Eastern): NHL live feeds. Box score = G, A, PIM, SOG, hits, blocks, takeaways,
   goalie lines (all exact vs the stats API on an 11-game night); play-by-play = special-teams points (a goal with
-  more players on the ice than the opponent); Cor = 5v5 on-ice shot attempts rebuilt from play-by-play + shift
-  charts x the model's SAT coefficient (mean abs error ~4 per team per night; replaced by the stats API next morning).
+  more players on the ice than the opponent); Cor = counted from the play-by-play like every finished day
+  (tools/pbp_cor.py, since 2026-12-13; before that 5v5 attempts x the model's SAT coefficient).
 - Neither NHL API sends CORS headers, so the browser can't read them. The "Live scoreboard" Action runs
   `python tools/scoreboard.py --out score.json` every 10 minutes and force-pushes a one-commit `live-data` branch;
   the page polls raw.githubusercontent.com (CORS *) every 2.5 minutes and takes the file when it is newer than the
@@ -1768,3 +1769,42 @@ for that matchup.
   job starts 20 minutes after the night's last final still gets that night's games, and a refresh during the games
   stops at the night before. If the scores can't be read, the night doesn't count. DP_TODAY still overrides it. The
   rerun at 03:45 UTC (9 of 13 games final) built from Dec 11 and passed every check.
+
+
+## Cor from play-by-play (2026-12-13)
+
+Question: Fantrax's Cor isn't the NHL's 5-on-5 SAT. Which count from the NHL's own data comes closest, and is it
+better than the stats-API model (1.045·SAT5v5 + 0.103·PPmin − 0.070·SHmin − 0.027·GP) for this season's games?
+
+Test 1, season totals. Every 2025-26 regular-season game of three teams (CAR, EDM, NJD: 246 games), on-ice shot
+attempts (shots on goal, missed, blocked, goals) for minus against per skater, under several strength definitions,
+against Fantrax's 2025-26 Cor for the 81 skaters who played every game of theirs for that team. Mean absolute
+difference per player-season (CAR / EDM / NJD):
+- 5-on-5 only: 10.5 / 12.7 / 19.3. All even strength (4v4, 3v3 too): 10.3 / 11.6 / 17.1.
+- **5-on-5 plus a goalie pulled at equal numbers of players** (6 skaters vs 5 + goalie, ...): **7.3 / 7.2 / 8.1**,
+  bias −0.09 / −0.00 / +0.09 attempts a game, so no scaling.
+- Even strength plus pulled goalie: 9.9 / 7.8 / 8.3. The stats-API model on the same players: 11.5 / 11.4 / 16.5.
+- No definition matches exactly (0-3 exact players a team): Fantrax's stats provider keeps its own event and
+  on-ice records. The model's PP (+) and SH (−) terms were standing in for the pulled-goalie minutes (6-on-5 is
+  mostly played by a team that is behind, which is attacking).
+
+On-ice skaters: the NHL's shift charts (api.nhle.com/stats/rest/en/shiftcharts) are **empty for 201 of this season's
+523 games** (the report returns `total: 0`, retried days later). The NHL's official HTML play-by-play report
+(www.nhl.com/scores/htmlreports/20262027/PLxxxxxx.HTM, allowed by robots.txt, ~42 KB gzipped) lists the skaters on the
+ice for every event, so it fills them. The two sources agree closely (2025-26 test above from the HTML: 6.8 / 10.2 /
+8.9), and both are kept: shift charts first.
+
+Test 2, the real target: rebuild this season's weeks 1-10 with counted Cor and compare each rebuilt matchup score
+with Fantrax's official one (DP.league.fxWeeks). Model Cor: 9 of 70 matchups off. Counted Cor: **2 of 70** (week 4
+ROO-SPG and week 7 mertin-ROO, where Cor isn't the near-tie: another category is), from the full build pipeline.
+
+Adopted (tools/pbp_cor.py): finished game days are counted once and stored in raw/2026-27/cor/<date>.json (513 games
+through Dec 11, 416 KB; re-read while 3 days old or less), and `count_cor()` in tools/scoreboard.py puts the counted
+number on every stats-API row whose games are all counted, for the week in progress, the finished weeks and their
+days, season to date (`p.ytd`, so the rest-of-season Cor blend too), the last 14 days and the game logs. A week (and
+its days) uses counted Cor only if every game day of it is counted, else the model for everyone, so the days always
+add up to the week. Weeks and day files saved before this had no "cor" field and were recomputed once
+(raw/2026-27/weekly). The live in-game number is counted the same way (shift charts, or the HTML report when a game
+has none), so a player's Cor at the final horn is the number he keeps. The model stays for projections and older
+seasons. Checks: tools/test/check_pbpcor.py (strength rules, a made-up game from each source, the stored days).
+

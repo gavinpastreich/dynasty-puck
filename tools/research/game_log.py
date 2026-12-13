@@ -3,7 +3,9 @@
 The NHL stats API's per-game rows (isAggregate=false) for one game day at a time, from the same four skater reports
 and one goalie report the live scoreboard reads, give every game's line with the league's categories in it (goals,
 assists, PIM, shots, special-teams points, hits, blocks, takeaways, and the shot attempts / PP / PK ice time that Cor
-is estimated from with the published Cor model), plus the team, opponent and home/road of the game. The NHL web API's
+is estimated from with the published Cor model), plus the team, opponent and home/road of the game. A game's Cor is
+the one counted from its play-by-play (tools/pbp_cor.py, raw/<season>/cor/<date>.json) when that day is counted, else
+the model's estimate. The NHL web API's
 own game log has no hits, blocks or takeaways, and browsers can't read either API directly (no CORS header).
 
     python tools/research/game_log.py              fetch the days not stored yet (and re-read the last few)
@@ -30,6 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import nhl_api as API  # noqa: E402
 import scoreboard as SB  # noqa: E402
+import pbp_cor as PC  # noqa: E402
 
 CFG = json.load(open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8"))
 RAW = os.path.join(ROOT, *CFG.get("rawFolder", "raw/2026-27").split("/"), "gamelog")
@@ -100,6 +103,11 @@ def fetch(meta, nhl, today):
         key = d.isoformat()
         path = os.path.join(RAW, key + ".json")
         fresh = (today - d).days <= REFETCH
+        if key in games_on and not API.OFFLINE:
+            try:   # the day's Cor counted from play-by-play (stored once; re-read while the day is recent)
+                PC.day_cor(key, today)
+            except Exception as e:
+                print(f"  ! Cor from play-by-play for {key}: {e}")
         if (not os.path.exists(path) or fresh) and key in games_on and not API.OFFLINE:
             rs, rg = day_rows(key)
             if rs or rg:
@@ -125,12 +133,17 @@ def publish(meta, players, nhl):
         key = fn[:-5]
         di = (dt.date.fromisoformat(key) - day0).days
         rec = json.load(open(os.path.join(RAW, fn), encoding="utf-8"))
+        cp = os.path.join(PC.raw_dir(), fn)
+        counted = {}
+        if os.path.exists(cp):   # one game a day per player: his counted Cor that day
+            for g in json.load(open(cp, encoding="utf-8")).values():
+                counted.update(g["pl"])
         for pid, r in rec.get("s", {}).items():
             p = by_nhl.get(int(pid))
             if not p or p.get("pos") == "G":
                 continue
             h = dict(zip(COLS_S, r))
-            c = cor[0] * h["sat"] + cor[1] * h["pp"] + cor[2] * h["shtoi"] + cor[3] * 1
+            c = counted[pid] if pid in counted else cor[0] * h["sat"] + cor[1] * h["pp"] + cor[2] * h["shtoi"] + cor[3] * 1
             logs.setdefault(p["id"], []).append([di, h["team"], h["opp"], h["home"], h["g"], h["a"], h["pim"], h["sog"], h["stp"], h["hit"], h["blk"], h["tk"], round(c, 1), round(h["toi"], 1)])
         for pid, r in rec.get("g", {}).items():
             p = by_nhl.get(int(pid))
