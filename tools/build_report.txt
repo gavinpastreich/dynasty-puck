@@ -1,6 +1,7 @@
-Dynasty Puck HQ build 2026-12-13T03:33:36
+Dynasty Puck HQ build 2026-12-13T03:55:59
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
-Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
+Fantrax: 1 roster changes since 2026-12-13T03:33:37+00:00
+Fantrax: synced 624 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
   > Jeremy Lauzon: FA -> ROO (Fantrax)
   > Jaccob Slavin: FA -> ROO (Fantrax)
@@ -10,7 +11,6 @@ Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   > Sidney Crosby: M.M -> ROO (Fantrax)
   > Dustin Wolf: ROO -> M.M (Fantrax)
   > Josh Norris: nbracken -> M.M (Fantrax)
-  > Chandler Stephenson: FA -> M.M (Fantrax)
   > Jalen Chatfield: FA -> M.M (Fantrax)
   > Hampus Lindholm: FA -> M.M (Fantrax)
   > Zeev Buium: nbracken -> M.M (Fantrax)
@@ -94,11 +94,12 @@ Fantrax: synced 625 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-13T03:33:37+00:00): 625 rostered; changes vs CSV: {'owner': 69, 'dropped': 24}
+Fantrax sync (2026-12-13T03:56:01+00:00): 624 rostered; changes vs CSV: {'owner': 68, 'dropped': 24}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
-Universe: 1311 players (625 rostered)
+Universe: 1311 players (624 rostered)
 NHL id match: {'index': 1186, 'search': 122, None: 3}; unmatched 3 (rostered: 0)
+Build day: 2026-12-12 (NHL game day 2026-12-12: 10/13 games final)
 Landing pages: 1296/1296
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
 Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for 772/772 matched skaters
@@ -120,7 +121,7 @@ Payroll check (2026-27): Fantrax salary vs contract sheet column
   SPG       Fantrax $102.25M  sheet $100.25M  {'BID': 16, 'RFA1': 5, 'FA': 2, 'MNR': 21}   <- differs by +2.00M (Fantrax is current)  (IR relief $6.85M)
   BHHC      Fantrax $101.40M  sheet $ 96.40M  {'BID': 18, 'MNR': 22, 'FA': 5, 'ELC1': 1}   <- differs by +5.00M (Fantrax is current)  (IR relief $9.40M)
   nebsnave  Fantrax $100.41M  sheet $ 98.81M  {'BID': 15, 'FA': 6, 'RFA1': 1, 'ELC1': 2, 'MNR': 20}   <- differs by +1.60M (Fantrax is current)  (IR relief $5.10M)
-  M.M       Fantrax $102.52M  sheet $103.32M  {'BID': 17, 'RFA1': 1, 'FA': 4, 'ELC1': 3, 'MNR': 19}   <- differs by -0.80M (Fantrax is current)  (IR relief $11.18M)
+  M.M       Fantrax $101.52M  sheet $103.32M  {'BID': 17, 'RFA1': 1, 'FA': 3, 'ELC1': 3, 'MNR': 19}   <- differs by -1.80M (Fantrax is current)  (IR relief $3.50M)
   mcianfra  Fantrax $ 99.55M  sheet $ 95.55M  {'BID': 16, 'RFA1': 2, 'FA': 4, 'MNR': 22}   <- differs by +4.00M (Fantrax is current)  (IR relief $1.00M)
   btsay45   Fantrax $ 92.80M  sheet $ 93.10M  {'BID': 14, 'ELC1': 4, 'RFA1': 1, 'FA': 3, 'MNR': 18}   <- differs by -0.30M (Fantrax is current)  (IR relief $1.00M)
   PuckLuck  Fantrax $ 96.70M  sheet $ 89.50M  {'BID': 17, 'FA': 4, 'MNR': 22, 'RFA1': 2}   <- differs by +7.20M (Fantrax is current)  (IR relief $17.60M)
@@ -153,13 +154,13 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
   Tk   Fantrax 2025-26 == NHL: 934/934
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
-Opponent factors: 520 games this season, 1312 last; SD across teams {'SOG': 0.06, 'Hit': 0.062, 'Blk': 0.07, 'G': 0.1, 'SF': 0.067, 'GF': 0.08, 'W': 0.181}
+Opponent factors: 522 games this season, 1312 last; SD across teams {'SOG': 0.061, 'Hit': 0.063, 'Blk': 0.071, 'G': 0.099, 'SF': 0.068, 'GF': 0.08, 'W': 0.181}
 Depth (Daily Faceoff, 2026-12-13): 1208 line/PP/goalie tags; injuries matched 101/101
-Availability: 1058 players from weekly games (10 weeks, 10 stored), 167 with no NHL games yet; 997 injured player-weeks left out (+574 day-to-day weeks for the long run); lineups from 32 depth charts
-Season to date (20262027): 902 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.872 vs 20252026; preseason SOG x0.955, Blk x0.959, goalies goals/shot x1.089 GAA x1.026; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
-  rest-of-season games: 99 injured players expected to miss 1225 more games in all (curves from tools/research/injury_return.json)
-Recent form 2026-11-29..2026-12-12: 742 players with games
-Scoreboard: week 11 2026-12-07..2026-12-11 + live 2026-12-12 (13 games, 4 in progress): ROO 51 skater GP, M.M 48 skater GP, mertin 51 skater GP, BHHC 48 skater GP …
+Availability: 1058 players from weekly games (10 weeks, 10 stored), 166 with no NHL games yet; 997 injured player-weeks left out (+573 day-to-day weeks for the long run); lineups from 32 depth charts
+Season to date (20262027): 902 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.873 vs 20252026; preseason SOG x0.956, Blk x0.960, goalies goals/shot x1.090 GAA x1.028; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
+  rest-of-season games: 99 injured players expected to miss 1228 more games in all (curves from tools/research/injury_return.json)
+Recent form 2026-11-28..2026-12-11: 753 players with games
+Scoreboard: week 11 2026-12-07..2026-12-11 + live 2026-12-12 (13 games, 3 in progress): ROO 51 skater GP, M.M 48 skater GP, mertin 51 skater GP, BHHC 48 skater GP …
 Weekly history: 10 finished weeks (10 frozen) in raw/2026-27/weekly
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']

@@ -346,7 +346,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2026-12-13T03:33:37+00:00",
+"fetched": "2026-12-13T03:56:01+00:00",
 "league": {
 "end": "2027-04-10",
 "id": "cbufqc8umo5xrjzu",
@@ -708,11 +708,6 @@
 "n": "Lindell, Esa",
 "pos": "D",
 "t": "DAL"
-},
-"02nq2": {
-"n": "Stephenson, Chandler",
-"pos": "C",
-"t": "SEA"
 },
 "02nq3": {
 "n": "Gostisbehere, Shayne",
@@ -4864,13 +4859,6 @@
 "sal": 1000000,
 "slot": "A"
 },
-"02nq2": {
-"ct": "FA",
-"gm": "M.M",
-"pos": "F",
-"sal": 1000000,
-"slot": "A"
-},
 "02nq3": {
 "ct": "BID",
 "gm": "SPG",
@@ -6990,7 +6978,7 @@
 "gm": "M.M",
 "pos": "F",
 "sal": 7680000,
-"slot": "IR"
+"slot": "A"
 },
 "05y7m": {
 "ct": "RFA1",
