@@ -140,5 +140,42 @@ ok(gSame / Math.max(1, games) >= 0.85, 'matchup records match Fantrax\'s officia
   }
 }
 
+// tonight's games from the live file (score.json live.gl): a day after the logs counts on top of them, a day the logs
+// already have is taken from the logs, and the logs' last day doesn't move (a week isn't final on live lines)
+{
+  const thru0 = FX.glThru(), d = thru0 + 1, wl = E.weeks.findIndex((wk) => E.dayIndex(wk.start) <= d && d <= E.dayIndex(wk.end));
+  const sk = E.P.filter((p) => !p.G && p.nhl && p.nt).slice(0, 2), gk = E.P.filter((p) => p.G && p.nhl && p.nt)[0];
+  if (wl >= 0 && sk.length === 2 && gk) {
+    const lu = {}; sk.forEach((p) => { lu[p.id] = 'F'; }); lu[gk.id] = 'G';
+    const base = FX.scoreTeam(lu, wl).tot, keep = DP.league.score;
+    const iso = (x) => E.dateOfDay(x).toISOString().slice(0, 10);
+    const gl = {}; gl[sk[0].nhl] = [sk[0].nt, 'XXX', 1, 2, 1, 0, 4, 1, 3, 1, 0, 5]; gl[sk[1].nhl] = [sk[1].nt, 'XXX', 0, 0, 0, 2, 1, 0, 0, 2, 1, -3];
+    gl[gk.nhl] = [gk.nt, 'XXX', 1, 1, 1, 2, 30, 0, 60];
+    DP.league.score = { week: wl + 1, asOf: new Date().toISOString(), teams: {}, live: { date: iso(d), games: [{ st: 'live' }], gl: gl } };
+    const t1 = FX.scoreTeam(lu, wl).tot, lv = FX.glLive();
+    ok(lv && lv.d === d && lv.n === 3 && lv.live === 1, 'the live lines are read (' + JSON.stringify(lv) + ')');
+    ok(t1.G === base.G + 2 && t1.A === base.A + 1 && t1.SOG === base.SOG + 5 && t1.Cor === Math.round((base.Cor + 2) * 100) / 100 && t1.SGP === base.SGP + 2 &&
+       t1.W === base.W + 1 && t1.GA === base.GA + 2 && t1.SA === base.SA + 30 && t1.GGP === base.GGP + 1, 'tonight\'s lines add to the week');
+    ok(FX.glThru() === thru0, 'the logs\' last day doesn\'t move (a week isn\'t final on live lines)');
+    const sw = FX.scoreWeek(wl, { t: { [E.teams[0]]: lu } });
+    ok(sw.live && sw.live.d === d && !sw.final, 'the week says it has live lines and isn\'t final');
+    // a day the logs already have: the logs win, nothing is added twice
+    const g2 = {}; Object.keys(gl).forEach((k) => { g2[k] = gl[k].slice(); });
+    const old = Object.keys(DP.gl).map((t) => DP.gl[t]).find((f) => f && f.p && Object.keys(f.p).length);
+    const pid = old && Object.keys(old.p).find((id) => E.byId[id] && !E.byId[id].G && E.byId[id].nhl), row = pid && old.p[pid][old.p[pid].length - 1];
+    if (row) {
+      const dd = row[0] + E.dayIndex(old.day0), w2 = E.weeks.findIndex((wk) => E.dayIndex(wk.start) <= dd && dd <= E.dayIndex(wk.end)), lu2 = { [pid]: 'F' };
+      DP.league.score = null; const b2 = FX.scoreTeam(lu2, w2).tot;
+      const g3 = {}; g3[E.byId[pid].nhl] = [row[1], row[2], row[3], 9, 9, 9, 9, 9, 9, 9, 9, 9];
+      DP.league.score = { week: w2 + 1, asOf: new Date(Date.now() + 1000).toISOString(), teams: {}, live: { date: iso(dd), games: [{ st: 'final' }], gl: g3 } };
+      ok(JSON.stringify(FX.scoreTeam(lu2, w2).tot) === JSON.stringify(b2) && FX.glLive() === null, 'a game the logs already have isn\'t counted twice (the logs win)');
+    }
+    DP.league.score = { week: wl + 1, asOf: new Date(Date.now() + 2000).toISOString(), test: true, teams: {}, live: { date: iso(d), games: [], gl: gl } };
+    ok(FX.glLive() === null, 'a test file\'s lines are ignored');
+    DP.league.score = keep;
+    ok(JSON.stringify(FX.scoreTeam(lu, wl).tot) === JSON.stringify(base), 'without the live file the week is the logs\' alone');
+  }
+}
+
 console.log((fails ? 'FAILED ' + fails + ' of ' : 'passed ') + n + ' checks (the app\'s own scoring)');
 process.exit(fails ? 1 : 0);

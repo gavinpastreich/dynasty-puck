@@ -61,7 +61,7 @@
   feed.tick = function () {
     if (typeof document === 'undefined' || document.hidden) return;
     var route = U.parseHash().route || 'home';
-    if (route !== 'live' && route !== 'home') return;
+    if (route !== 'live' && route !== 'home' && route !== 'app' && route !== 'app-match') return;   // the app's own scoring reads tonight's lines too
     feed.pull(function (changed) {
       var r2 = U.parseHash().route || 'home', busy = document.querySelector('.modal-bg.open') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
       if (r2 !== route) return;

@@ -32,10 +32,14 @@
       s.onload = end; s.onerror = end; document.head.appendChild(s);
     });
   };
-  // every player's games across the team files (a player traded in the NHL is in two), on the league's day numbers
-  var idx = null, idxN = -1;
+  // tonight's games: the live file (score.json, rewritten every few minutes on game nights) carries every player's line
+  // so far tonight in the same row format (live.gl, {NHL id: row without the day}; tools/scoreboard.py live_day)
+  function liveFeed() { var sc = DP.league.score, lv = sc && !sc.test && sc.live; return lv && lv.gl && lv.date ? lv : null; }
+  // every player's games across the team files (a player traded in the NHL is in two), on the league's day numbers,
+  // then tonight's live lines for a day the files don't have yet (the nightly log replaces them once it has the day)
+  var idx = null, idxN = '';
   function index() {
-    var files = DP.gl || {}, n = Object.keys(files).length;
+    var files = DP.gl || {}, lv = liveFeed(), n = Object.keys(files).length + '|' + (lv ? DP.league.score.asOf + '|' + lv.date : '');
     if (idx && idxN === n) return idx;
     var E = DP.E, o = {}, seen = {}, last = null;
     Object.keys(files).forEach(function (t) {
@@ -48,9 +52,26 @@
         });
       });
     });
-    idx = o; idxN = n; idx._last = last;
+    idx = o; idxN = n; idx._last = last; idx._live = null;
+    if (lv) {
+      var d = E.dayIndex(lv.date), byNhl = {}, got = 0;
+      E.P.forEach(function (p) { if (p.nhl) byNhl[p.nhl] = p.id; });
+      Object.keys(lv.gl).forEach(function (nhl) {
+        var id = byNhl[nhl], row = lv.gl[nhl]; if (!id || !row) return;
+        var k = id + '|' + d + '|' + row[1]; if (seen[k]) return; seen[k] = 1;
+        (o[id] = o[id] || []).push({ d: d, r: [d].concat(row), live: 1 }); got++;
+      });
+      if (got) {
+        var gs = lv.games || [];
+        idx._live = { d: d, date: lv.date, asOf: DP.league.score.asOf, n: got, live: gs.filter(function (g) { return g.st === 'live'; }).length,
+          final: gs.filter(function (g) { return g.st === 'final'; }).length, games: gs.length };
+      }
+    }
     return idx;
   }
+  // tonight's live lines in the scoring ({d, date, asOf, n players, live / final / games}), or null: none, or the
+  // nightly logs already have that day
+  FX.glLive = function () { return index()._live || null; };
   // the last day (league day number) with games in the logs: a week is final once its last day is in
   FX.glThru = function () { var x = index(); return x._last === undefined ? null : x._last; };
 
@@ -90,7 +111,8 @@
     var E = DP.E, mine = !lus; lus = lus || ((FX.st().lus || {})[w]);
     if (!lus || !lus.t || !E.weeks[w]) return null;
     var left = lus.out || (mine ? FX.lusOut(w) : {});
-    var out = { w: w, at: lus.at || '', tot: {}, pl: {}, vec: {}, games: [], thru: FX.glThru(), left: left };
+    var lvx = FX.glLive(), wk0 = E.dayIndex(E.weeks[w].start), wk1 = E.dayIndex(E.weeks[w].end);
+    var out = { w: w, at: lus.at || '', tot: {}, pl: {}, vec: {}, games: [], thru: FX.glThru(), left: left, live: lvx && lvx.d >= wk0 && lvx.d <= wk1 ? lvx : null };
     Object.keys(lus.t).forEach(function (t) {
       var cut = {}; Object.keys(left).forEach(function (id) { if (left[id][0] === t) cut[id] = left[id][1]; });
       var x = FX.scoreTeam(lus.t[t], w, cut); out.tot[t] = x.tot; out.pl[t] = x.pl; out.vec[t] = E.weekVec(x.tot);
