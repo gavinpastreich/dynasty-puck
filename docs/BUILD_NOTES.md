@@ -1931,8 +1931,9 @@ An audit checked numbers on the HQ against the NHL's own reports. Seven fixes ca
   report each (`patch_saves()` in `tools/research/game_log.py`); rows without saves fall back to shots minus goals.
 - **Ice time in the game logs** is kept to the second (minutes to two decimals), not rounded to the minute.
 - **Labels.** Regulation wins are "the first tiebreaker between clubs level on points and games played"; SAT% is described as the
-  share of shot attempts in the club's games as the NHL's team reports give it (whether that is 5-on-5 isn't confirmed, so the
-  label doesn't say); the percentile hint on player pages says it ranks the projected rate, not what he has done so far.
+  share of shot attempts in the club's games as the NHL's team reports give it. Confirmed 2026-12-13 that it is 5-on-5:
+  for all 32 clubs the realtime report's `satPct` equals `satFor / (satFor + satAgainst)` from the 5-on-5 shooting report
+  (`team/summaryshooting`, whose `satFor` is below the all-situations attempts: Dallas 1,261 vs 1,649), so the label says 5-on-5; the percentile hint on player pages says it ranks the projected rate, not what he has done so far.
 - **Ice Time page:** the last-14-days columns show "–" for a player with fewer than 2 games in that span.
 - **Line & PP Changes** counts changes, players and night-to-night moves separately.
 - **Ties.** Records' individual weekly highs say "+N more tied" when others share third place (earlier week first among ties),

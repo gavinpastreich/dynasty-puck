@@ -88,7 +88,7 @@
             { k: 'sa', l: 'SA/G', cls: 'num', v: function (r) { return r.t.sag; }, f: function (r) { return r.t.sag.toFixed(1); } },
             { k: 'pp', l: 'PP%', cls: 'num', v: function (r) { return r.t.pp; }, f: function (r) { return pct(r.t.pp); } },
             { k: 'pk', l: 'PK%', cls: 'num', v: function (r) { return r.t.pk; }, f: function (r) { return pct(r.t.pk); } },
-            { k: 'sat', l: 'SAT%', cls: 'num', title: 'Shot-attempt share (SAT%): this club\'s share of the shot attempts in its games, as the NHL\'s team reports give it', v: function (r) { return r.t.sat; }, f: function (r) { return pct(r.t.sat); } },
+            { k: 'sat', l: 'SAT% 5v5', cls: 'num', title: 'Shot-attempt share at 5-on-5 (SAT%): this club\'s share of the shot attempts (on goal, missed or blocked) at even strength 5-on-5 in its games, from the NHL\'s team reports', v: function (r) { return r.t.sat; }, f: function (r) { return pct(r.t.sat); } },
             { k: 'fo', l: 'FO%', cls: 'num', v: function (r) { return r.t.fo; }, f: function (r) { return pct(r.t.fo); } },
             { k: 'hit', l: 'Hit/G', cls: 'num', v: function (r) { return per(r, 'hit'); }, f: function (r) { return per(r, 'hit').toFixed(1); } },
             { k: 'blk', l: 'Blk/G', cls: 'num', v: function (r) { return per(r, 'blk'); }, f: function (r) { return per(r, 'blk').toFixed(1); } },
