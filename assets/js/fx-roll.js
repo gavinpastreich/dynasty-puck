@@ -162,7 +162,8 @@
   // league has no schedule for the data's season (another league loaded, a restore).
   FX.useSched = function (s) {
     var E = DP.E, S = s && s.sched, h2h = null;
-    if (S && S.season === E.YEARS[0] && S.weeks && S.weeks.length) { h2h = []; S.weeks.forEach(function (wk, i) { (wk || []).forEach(function (m) { h2h.push([i + 1, m[0], m[1]]); }); }); }
+    // (regular-season weeks only: a saved schedule longer than the season's regular weeks stops at the playoffs)
+    if (S && S.season === E.YEARS[0] && S.weeks && S.weeks.length) { h2h = []; S.weeks.slice(0, E.REG_WEEKS).forEach(function (wk, i) { (wk || []).forEach(function (m) { h2h.push([i + 1, m[0], m[1]]); }); }); }
     else if (DP.meta.h2hData) h2h = DP.meta.h2hData;
     if (!h2h || JSON.stringify(h2h) === JSON.stringify(DP.meta.h2h || [])) return false;
     if (!DP.meta.h2hData) DP.meta.h2hData = DP.meta.h2h;
