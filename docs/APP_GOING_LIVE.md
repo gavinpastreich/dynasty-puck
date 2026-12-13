@@ -370,7 +370,9 @@ site, so `http://localhost:8800/#/app-net` is the app.
    stops counting it as needing you (`FX.freeAct`). A player dropped in the last three days and still free comes first in
    News (it sat under the day's injury notes). NHL moves in News use club names, as the bell does. A trade opened from a
    trading block note (`?get=`) says at the top whom it asks for (on a phone that side is far below), and the full deal
-   is summed up by the Send offer button. Checked by `check_app.js` (m14).
+   is summed up by the Send offer button. Checked by `check_app.js` (m14). Later the same day the add/claim dialog got
+   shorter on a phone: the WAR definition and the drop and dead-cap rules fold into "About WAR, drops and dead cap"
+   below the list, so the first drop choice shows on the first screen (it started 759px down at 390px wide, now 607px).
 
    **Going back to a backup (restore drill, 2026-12-13).** A drill on a test league found two problems: copying a
    backup over `league.json` by hand is undone at the next start (the server plays `changes.jsonl` over
