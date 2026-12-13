@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-13T15:19+00:00",
+"fetched": "2026-12-13T20:00+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -525,6 +525,14 @@
 ],
 "d28:maddoxschultz": [
 {
+"d": "2026-12-13",
+"k": [],
+"s": "The Hockey News",
+"t": "What To Expect Of Maddox Schultz And How Other 16-Year-Old Canadians Fared At The World Juniors",
+"u": "https://thehockeynews.com/news/latest-news/what-to-expect-of-maddox-schultz-and-how-other-16-year-old-canadians-fared-at-the-world-juniors",
+"w": 2
+},
+{
 "d": "2026-12-10",
 "k": [],
 "s": "CHL (Canadian Hockey League)",
@@ -610,6 +618,16 @@
 "s": "Daily Faceoff",
 "t": "Flyers acquire Erik Portillo from Kings for Riley Thompson",
 "u": "https://www.dailyfaceoff.com/news/philadelphia-flyers-los-angeles-kings-erik-portillo-riley-thompson-2027-draft-picks-ahl-minor-league",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Flyers Recall Erik Portillo, Reassign Aleksei Kolosov",
+"u": "https://www.prohockeyrumors.com/2026/12/flyers-recall-erik-portillo-reassign-aleksei-kolosov.html",
 "w": 2
 },
 {
@@ -842,6 +860,24 @@
 }
 ],
 "n8482515": [
+{
+"d": "2026-12-13",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Maple Leafs Place Oliver Ekman-Larsson On IR, Recall Artur Akhtyamov",
+"u": "https://www.prohockeyrumors.com/2026/12/maple-leafs-place-oliver-ekman-larsson-on-ir-recall-artur-akhtyamov.html",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs call up Artur Akhtyamov, place Oliver Ekman-Larsson on IR",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-call-up-artur-akhtyamov-ekman-larson-ir",
+"w": 2
+},
 {
 "d": "2026-12-02",
 "k": [],
@@ -1872,6 +1908,14 @@
 }
 ],
 "n8484148": [
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Flyers Recall Erik Portillo, Reassign Aleksei Kolosov",
+"u": "https://www.prohockeyrumors.com/2026/12/flyers-recall-erik-portillo-reassign-aleksei-kolosov.html",
+"w": 1
+},
 {
 "d": "2026-12-11",
 "k": [
@@ -3941,6 +3985,14 @@
 "w": 2
 },
 {
+"d": "2026-12-13",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Which Hutson brother is better?",
+"u": "https://www.dailyfaceoff.com/news/which-lane-cole-hutson-brother-is-better-montreal-canadiens-washington-capitals",
+"w": 2
+},
+{
 "d": "2026-12-11",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -3994,14 +4046,6 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Fifteen defensemen were selected before Cole Hutson in the 2024 NHL Draft. He now has more points than every single one of them.",
 "u": "https://russianmachineneverbreaks.com/2026/12/08/cole-hutson-2024-nhl-draft-15-defensemen-general-managers/",
-"w": 2
-},
-{
-"d": "2026-12-09",
-"k": [],
-"s": "The Hockey News",
-"t": "Capitals' Cole Hutson Is Living Up To NHL Family Name With Dominant Rookie Season",
-"u": "https://thehockeynews.com/news/latest-news/capitals-cole-hutson-is-living-up-to-nhl-family-name-with-dominant-first-season",
 "w": 2
 }
 ],
@@ -6009,7 +6053,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -6023,7 +6067,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6044,7 +6088,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6114,14 +6158,14 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "4 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },

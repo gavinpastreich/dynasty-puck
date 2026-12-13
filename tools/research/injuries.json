@@ -51,6 +51,18 @@
    "holdout": false
   },
   {
+   "name": "Hampus Lindholm",
+   "team": "BOS",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Lindholm (undisclosed) will not play on Sunday.",
+   "date": "2026-12-13",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Nikita Zadorov",
    "team": "BOS",
    "status": "IR",
@@ -96,18 +108,6 @@
    "date": "2026-11-28",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Nikolaj Ehlers",
-   "team": "CAR",
-   "status": "DTD",
-   "injury": "lower body",
-   "ret": "",
-   "detail": "Ehlers (lower body) will be a game-time decision on Sunday.",
-   "date": "2026-12-12",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/carolina-hurricanes/line-combinations",
    "holdout": false
   },
   {
@@ -450,10 +450,10 @@
    "name": "Matthew Tkachuk",
    "team": "FLA",
    "status": "DTD",
-   "injury": "upper body",
-   "ret": "",
-   "detail": "Tkachuk (upper body) left Saturday's game and will not return.",
-   "date": "2026-12-12",
+   "injury": "upper-body",
+   "ret": "Day-to-day",
+   "detail": "Tkachuk (upper-body) is considered day-to-day with the injury he suffered Saturday in Detroit.",
+   "date": "2026-12-13",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/florida-panthers/line-combinations",
    "holdout": false
@@ -1086,10 +1086,10 @@
    "name": "Oliver Ekman-Larsson",
    "team": "TOR",
    "status": "DTD",
-   "injury": "upper-body",
-   "ret": "Practicing",
-   "detail": "Ekman-Larsson (upper-body) returned to practice in a non-contact jersey on Friday.",
-   "date": "2026-12-11",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-13",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false

@@ -72,8 +72,8 @@
   },
   "BOS": {
    "team": "Boston Bruins",
-   "updated": "2026-12-12",
-   "source": "Jack Studley",
+   "updated": "2026-12-13",
+   "source": "@CanesPR",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "pp1": [
     "Morgan Geekie",
@@ -85,24 +85,24 @@
    "pp2": [
     "Matthew Poitras",
     "Fraser Minten",
-    "James Hagens",
-    "Hampus Lindholm",
-    "Mason Lohrei"
+    "Marat Khusnutdinov",
+    "Mason Lohrei",
+    "James Hagens"
    ],
    "pk1": [
     "Fraser Minten",
     "Marat Khusnutdinov",
-    "Hampus Lindholm",
+    "Will Borgen",
     "Charlie McAvoy"
    ],
    "pk2": [
     "Sean Kuraly",
     "Mark Kastelic",
-    "Will Borgen",
+    "Jonathan Aspirot",
     "Connor Clifton"
    ],
    "f1": [
-    "Casey Mittelstadt",
+    "James Hagens",
     "Pavel Zacha",
     "Morgan Geekie"
    ],
@@ -112,9 +112,9 @@
     "Matthew Poitras"
    ],
    "f3": [
-    "Marat Khusnutdinov",
+    "Casey Mittelstadt",
     "Ivan Ivan",
-    "James Hagens"
+    "Marat Khusnutdinov"
    ],
    "f4": [
     "Tanner Jeannot",
@@ -126,12 +126,12 @@
     "Charlie McAvoy"
    ],
    "d2": [
-    "Hampus Lindholm",
+    "Jonathan Aspirot",
     "Will Borgen"
    ],
    "d3": [
-    "Connor Clifton",
-    "Mason Lohrei"
+    "Mason Lohrei",
+    "Connor Clifton"
    ],
    "goalies": [
     "Michael DiPietro",
@@ -276,8 +276,8 @@
   },
   "CAR": {
    "team": "Carolina Hurricanes",
-   "updated": "2026-12-12",
-   "source": "Ryan Henkel",
+   "updated": "2026-12-13",
+   "source": "Walt Ruff",
    "url": "https://www.dailyfaceoff.com/teams/carolina-hurricanes/line-combinations",
    "pp1": [
     "Andrei Svechnikov",
@@ -289,9 +289,9 @@
    "pp2": [
     "Taylor Hall",
     "Mark Jankowski",
-    "Logan Stankoven",
     "Seth Jarvis",
-    "Alexander Nikishin"
+    "Alexander Nikishin",
+    "Logan Stankoven"
    ],
    "pk1": [
     "Jordan Staal",
@@ -321,9 +321,9 @@
     "Seth Jarvis"
    ],
    "f4": [
-    "Eric Robinson",
+    "Jordan Martinook",
     "Mark Jankowski",
-    "Jordan Martinook"
+    "Nicolas Deslauriers"
    ],
    "d1": [
     "Jaccob Slavin",
