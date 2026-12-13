@@ -69,7 +69,7 @@
       h += '<div class="card"><h2>Auction bands (2026 & 2027 offseasons)</h2><div class="hint">The winning bid sets the contract length. Commissioner, 2026-09-26 ($104M-cap bands; the 2025 initial auction used $95.5M bands: $1-2.49M 1 yr … $12.5M+ 6 yrs).</div>' + bandsTable(1) + '</div>';
       h += '<div class="card"><h2>2027 auction market</h2><div class="hint">Projected price model, calibrated on the 2026 offseason auction.</div><div id="cap-mkt"></div></div>';
       h += '<div class="card span2"><h2>Expiring contracts & RFA / UFA timeline</h2><div class="hint">Last season of each current deal and what happens next under league rules: <b>ELC up</b> (ELC menu), <b>RFA</b> (under 27 on June 30: re-sign at formula prices), <b>UFA</b> (back to the auction; 27+ lose RFA rights). The model call is the option with the best projected surplus.</div><div id="cap-exp"></div></div>';
-      h += '<div class="card span2"><h2>2027 offseason action list</h2><div class="hint">From the contract sheet ("27 Offseason Action Required"). Decide to re-sign (at the price for the chosen term) or drop. <a href="#/offseason">Open the 2027 planner →</a></div><div id="cap-act"></div></div>';
+      h += '<div class="card span2"><h2>2027 offseason action list</h2><div class="hint">Who: the contract sheet ("27 Offseason Action Required"). Decide to re-sign (at the price for the chosen term) or drop. Prices by term follow the league\'s formulas, as on player pages and the Planner: auction-lineage RFAs at mult × salary + $1M-$5M (the sheet\'s tab adds $1.5M-$6M), ELCs from the ELC menu. <a href="#/offseason">Open the 2027 planner →</a></div><div id="cap-act"></div></div>';
       h += '<div class="card span2"><h2>Cap hit penalties</h2><div class="hint">Dead cap already on the books: dropped BID, RFA1 and ELC contracts keep ' + Math.round(E.RULES.deadCapPct * 100) + '% of each remaining season (dropping an FA contract is free). From the contract sheet (deals no longer on that roster), drops seen in Fantrax, and the commissioner\'s <code>cap_penalties.csv</code> (edit it to match Fantrax\'s "Cap hit penalties"). Included in every cap-space number.</div><div id="cap-pen"></div></div>';
       h += '<div class="card span2"><h2>Dead-cap calculator</h2><div class="controls"><label>Player <select id="dc-p"><option value="">Choose a contract…</option>' + E.P.filter(function (p) { return p.gm && p.sal26 > 0; }).sort(U.by(function (p) { return p.sal26; }, true)).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.n + ' (' + p.gm + ') ' + U.m(p.sal26)) + '</option>'; }).join('') + '</select></label></div><div id="dc-out" class="small muted">Dropping a BID, RFA1 or ELC contract keeps 50% of each remaining season\'s salary on your cap; dropping an FA contract costs nothing (commissioner, 2026-09-25/26).</div></div>';
       h += '</div>';
@@ -148,23 +148,37 @@
       U.qs('#cap-mkt', el).innerHTML = DP.marketHtml();
       U.qs('#dc-p', el).addEventListener('change', function (e) {
         var p = E.byId[e.target.value]; if (!p) return;
-        var d = E.deadCap(p);
-        U.qs('#dc-out', el).innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + E.YEARS.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '<th class="num">Total</th></tr></thead><tbody><tr><td>Salary</td>' + p.cy.map(function (v) { return '<td class="num">' + (typeof v === 'number' ? U.m(v) : '<span class="faint">' + esc(v || '–') + '</span>') + '</td>'; }).join('') + '<td></td></tr><tr><td><b>Dead cap if dropped</b></td>' + d.map(function (v) { return '<td class="num bad">' + (v ? U.m(v) : '–') + '</td>'; }).join('') + '<td class="num bad"><b>' + U.m(E.sum(d)) + '</b></td></tr><tr><td>Cap saved</td>' + p.cy.map(function (v, i) { return '<td class="num good">' + (typeof v === 'number' && v ? U.m(v - d[i]) : '–') + '</td>'; }).join('') + '<td></td></tr></tbody></table></div><p class="small muted">' + esc(p.n) + ' projects ' + U.fmt(p.WAR, 1) + ' WAR (market ' + U.m(p.mkt) + '). ' + (p.fs === 'IR' && E.RULES.irCapExempt !== false ? 'He is on IR, so his salary is already off the 2026-27 cap; dropping him would add ' + U.m(d[0]) + ' of dead cap this season.' : 'Dropping frees ' + U.m(p.sal26 - d[0]) + ' this season.') + '</p>';
+        // a player in an IR or Minors slot is already off this season's cap, so dropping him frees nothing now (the
+        // calculator said "frees $0.50M" for a Minors player and "Cap saved $8.10M" for one on IR: cap audit 2026-12-13)
+        var d = E.deadCap(p), off = E.offCap(p);
+        U.qs('#dc-out', el).innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + E.YEARS.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '<th class="num">Total</th></tr></thead><tbody><tr><td>Salary</td>' + p.cy.map(function (v) { return '<td class="num">' + (typeof v === 'number' ? U.m(v) : '<span class="faint">' + esc(v || '–') + '</span>') + '</td>'; }).join('') + '<td></td></tr><tr><td><b>Dead cap if dropped</b></td>' + d.map(function (v) { return '<td class="num bad">' + (v ? U.m(v) : '–') + '</td>'; }).join('') + '<td class="num bad"><b>' + U.m(E.sum(d)) + '</b></td></tr><tr><td>Cap saved</td>' + p.cy.map(function (v, i) { var sv = typeof v === 'number' && v ? (i === 0 && off ? 0 : v) - d[i] : null; return sv === null ? '<td class="num">–</td>' : '<td class="num ' + (sv < 0 ? 'bad' : sv > 0 ? 'good' : '') + '">' + U.m(sv) + '</td>'; }).join('') + '<td></td></tr></tbody></table></div><p class="small muted">' + esc(p.n) + ' projects ' + U.fmt(p.WAR, 1) + ' WAR (market ' + U.m(p.mkt) + '). ' + (off ? 'He is ' + (off === 'IR' ? 'in an IR slot' : 'in a Minors slot') + ', so his salary is already off the 2026-27 cap: dropping him frees nothing this season' + (d[0] ? ' and adds ' + U.m(d[0]) + ' of dead cap.' : ' (no dead cap on his contract).') : 'Dropping frees ' + U.m(p.sal26 - d[0]) + ' this season.') + '</p>';
       });
     }
   };
 
+  // the sheet's spelling of a name -> Fantrax's (as tools/build_data.py's aliases)
+  var ALIAS = { matthewsavoie: 'mattsavoie' };
   DP.actionTable = function (box, team) {
     var E = DP.E, acts = (DP.offseason.act27 || []).filter(function (a) { return !team || a.gm === team; });
     var norm = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
-    var rows = acts.map(function (a) { var p = E.P.find(function (x) { return norm(x.n) === norm(a.name) && x.gm; }) || E.P.find(function (x) { return norm(x.n) === norm(a.name); }); return { a: a, p: p }; });
+    var rows = acts.map(function (a) { var p = E.P.find(function (x) { return norm(x.n) === norm(a.name) && x.gm; }) || E.P.find(function (x) { return norm(x.n) === norm(a.name); }) || (ALIAS[norm(a.name)] && E.P.find(function (x) { return norm(x.n) === ALIAS[norm(a.name)]; })); return { a: a, p: p }; });
+    // the price for each term: the league's own formulas, as the Model call, the option calculator, the Planner and the
+    // player pages use them (BID/RFA1: mult x salary + $1M style, commissioner 2026-09-26; ELCs: the ELC menu; post-ELC
+    // RFAs: base x premium). The sheet's 2027 tab adds $1.5M (config: initialAuctionRfa.sheet2027Tab) and prices ELCs
+    // like auction contracts, so its numbers disagreed with the Model call on the same row (cap audit 2026-12-13). Only
+    // a player the model can't match keeps the sheet's number, marked *.
+    var price = function (r, L) {
+      var d = r.p && E.nextDecision(r.p);
+      if (d && d.y === 1) { var o = (d.opts || []).filter(function (x) { return x.L === L; })[0]; return { v: o ? o.price : null }; }
+      var e = r.a.ext[L - 1]; return { v: e !== null && e !== undefined ? +e : null, sheet: true };
+    };
     ui.table(box, {
       rows: rows, sort: 'gm', desc: false, csv: '2027-offseason-actions.csv',
       cols: [{ k: 'n', l: 'Player', v: function (r) { return r.a.name; }, f: function (r) { return r.p ? ui.pcell(r.p) : esc(r.a.name); } }, { k: 'gm', l: 'GM', v: function (r) { return r.p && r.p.gm ? r.p.gm : r.a.gm; } },
         { k: 'ct', l: 'Contract', v: function (r) { return r.a.ct; }, f: function (r) { return ui.pill(r.a.ct); } },
         { k: 'sal', l: 'Salary', cls: 'num', v: function (r) { return r.a.sal; }, f: function (r) { return U.m(r.a.sal / 1e6); } },
         { k: 'to', l: '2027-28', v: function (r) { return r.a.y2728; } }]
-        .concat([1, 2, 3, 4, 5, 6].map(function (y, i) { return { k: 'e' + y, l: y + 'yr', cls: 'num', v: function (r) { return r.a.ext[i]; }, f: function (r) { return r.a.ext[i] !== null && r.a.ext[i] !== undefined ? U.m(+r.a.ext[i]) : '–'; } }; }))
+        .concat([1, 2, 3, 4, 5, 6].map(function (y) { return { k: 'e' + y, l: y + 'yr', cls: 'num', v: function (r) { return price(r, y).v; }, f: function (r) { var x = price(r, y); return x.v === null ? '–' : x.sheet ? '<span title="The contract sheet\'s 2027 tab (its +$1.5M version): this player isn\'t matched to the model">' + U.m(x.v) + '*</span>' : U.m(x.v); } }; }))
         .concat([{ k: 'war', l: 'WAR 27-28', cls: 'num', v: function (r) { return r.p ? r.p.yWar[1] : null; }, f: function (r) { return r.p ? U.fmt(r.p.yWar[1], 1) : '–'; } },
           { k: 'rec', l: 'Model call', v: function (r) { return r.p ? DP.resignCall(r.p, r.a).label : ''; }, f: function (r) { if (!r.p) return '–'; var c = DP.resignCall(r.p, r.a); return '<span class="badge ' + c.cls + '">' + esc(c.label) + '</span>'; } }])
     });
@@ -247,12 +261,15 @@
           var st = p.yStatus[1];
           if (st === 'ELC' && p.ct === 'MNR') elc += c; else if (/^(RFA|ELC ext)/.test(st) && E.nextDecision(p) && E.nextDecision(p).y === 1) re += c; else base += c;
         });
-        var tot = base + elc + re;
-        return { t: tm, base: base, elc: elc, re: re, tot: tot, space: E.capY(1) - tot };
+        // dead cap from drops counts against 2027-28 too, as on the Roster planner and League outlook tabs (it was left
+        // out here: three teams' totals ran $1.25M-$3.3M low. Cap audit 2026-12-13)
+        var dead = E.sum(E.penaltiesOf(tm).map(function (d) { return d.amt[1] || 0; }));
+        var tot = base + elc + re + dead;
+        return { t: tm, base: base, elc: elc, re: re, dead: dead, tot: tot, space: (E.capOf ? E.capOf(tm, 1) : E.capY(1)) - tot };
       });
-      U.qs('#os-cap', el).innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Committed</th><th class="num">+ ELCs</th><th class="num">+ re-signs</th><th class="num">Total</th><th class="num">Space</th></tr></thead><tbody>' + capRows.sort(function (a, b) { return b.space - a.space; }).map(function (r) {
-        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td><b>' + esc(r.t) + '</b></td><td class="num">' + U.m(r.base, 1) + '</td><td class="num">' + U.m(r.elc, 1) + '</td><td class="num">' + U.m(r.re, 1) + '</td><td class="num"><b>' + U.m(r.tot, 1) + '</b></td><td class="num ' + (r.space < 0 ? 'bad' : 'good') + '">' + U.m(r.space, 1) + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="small muted">2027-28 cap $' + E.capY(1) + 'M (NHL/NHLPA agreement). ELCs follow this season\'s projected graduations; re-signs follow the model calls above.</p>';
+      U.qs('#os-cap', el).innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Committed</th><th class="num">+ ELCs</th><th class="num">+ re-signs</th><th class="num">+ dead cap</th><th class="num">Total</th><th class="num">Space</th></tr></thead><tbody>' + capRows.sort(function (a, b) { return b.space - a.space; }).map(function (r) {
+        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td><b>' + esc(r.t) + '</b></td><td class="num">' + U.m(r.base, 1) + '</td><td class="num">' + U.m(r.elc, 1) + '</td><td class="num">' + U.m(r.re, 1) + '</td><td class="num">' + U.m(r.dead, 1) + '</td><td class="num"><b>' + U.m(r.tot, 1) + '</b></td><td class="num ' + (r.space < 0 ? 'bad' : 'good') + '">' + U.m(r.space, 1) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="small muted">2027-28 cap $' + E.capY(1) + 'M (NHL/NHLPA agreement). ELCs follow this season\'s projected graduations; re-signs follow the model calls above; dead cap is what earlier drops still charge in 2027-28.</p>';
 
       // UFA preview
       var ufa = E.P.filter(function (p) { return mine(p) && p.yStatus && p.yStatus[1] === 'UFA'; });

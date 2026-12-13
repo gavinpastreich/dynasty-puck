@@ -1984,6 +1984,11 @@ def main():
             if p["gm"] and isinstance(yrs[0], (int, float)) and abs(yrs[0] - cur) > 0.001 and p["ct"] not in ("MNR",):
                 log(f"  ~ salary differs {p['n']}: sheet {yrs[0]} vs Fantrax {cur}")
             p["c"] = {"y": yrs, "signed": r["signed"], "term": r["term"], "src": "sheet"}
+            if r["gm"] == p["gm"] and r["ct"] != p["ct"]:
+                # Fantrax's contract type wins, but the commissioner should see the disagreement (Commissioner Checks):
+                # e.g. Colby Barlow, BID $0 on Fantrax (below the $1M minimum) and MNR on the sheet (cap audit 2026-12-13)
+                p["c"]["sct"] = r["ct"]
+                log(f"  ! contract type differs {p['n']} ({p['gm']}): Fantrax {p['ct']} ${p['sal'] / 1e6:.2f}M, sheet {r['ct']} (using Fantrax)")
             if r["act27"]:
                 p["act27"] = 1
         elif p["gm"]:

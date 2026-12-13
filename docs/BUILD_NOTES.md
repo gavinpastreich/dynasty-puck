@@ -1948,3 +1948,27 @@ matched Fantrax's official matchup records in 69 of 70 matchups with saves and 6
 is the one left, 7-6-2 vs Fantrax's 8-5-2). The live odds' simulation uses the same formula, so a finished week's odds end
 at its result. Still on 1 − GA/SA: the records page's single-goalie week save % (the week lines carry no saves) and the
 build's model internals (league save %, projections), where the difference is far below the model's error.
+
+## Cap and contract audit fixes (2026-12-13)
+An independent check recomputed every team's cap from snapshot.json, the contract sheet and cap_penalties.csv: all 14
+teams' 2026-27 totals, traded cap, IR and Minors relief, 2027-28/2028-29 commitments, the 12 dead-cap rows, MNR
+graduation (84/42, career GP checked against the NHL), the 126 future picks and 30 player contracts all matched. Fixed:
+- Offseason Planner, Decisions tab: the 2027-28 cap outlook left out dead cap (Wags8210 $3.30M, BULLIES $2.00M, CGN
+  $1.25M), so those teams showed that much more space than the Roster planner and League outlook tabs. It now has a
+  "+ dead cap" column and uses each team's own cap line (`E.capOf`).
+- Cap page, 2027 offseason action list: the 1yr–6yr prices came from the sheet's "27 Offseason Action" tab, which adds
+  $1.5M-$6M to auction-lineage RFAs and prices ELC players like auction contracts. Everything else (Model call, option
+  calculator, Planner, player pages) uses `initialAuctionRfa.formula` (+$1M style, commissioner 2026-09-26) and the ELC
+  menu, so the row disagreed with its own Model call (Gauthier 4yr $8.35M vs "@ $7.35M"). The columns now come from the
+  engine's own options (`E.nextDecision(p).opts`); a player the model can't match keeps the sheet's number, marked *.
+  "Matthew Savoie" (sheet) is matched to "Matt Savoie" (Fantrax), as the build does.
+- Cap page, dead-cap calculator: a player in a Minors or IR slot is already off this season's cap (`E.offCap`), so
+  dropping him frees nothing now; it said "frees $0.50M" (Hinds, Minors) and "Cap saved $8.10M" (MacKinnon, IR).
+- Draft Picks: the subtitle said ownership is replayed from the trade history; it comes from Fantrax's pick list (the
+  replay differs on 5 of 126 picks and Fantrax wins, `apply_fantrax_league`).
+- A contract type Fantrax and the sheet disagree on is now kept (`p.c.sct`, logged by the build) and shown on
+  Commissioner Checks. One today: Colby Barlow (Wags8210), BID $0 on Fantrax (below the $1M minimum) and MNR on the
+  sheet. The site follows Fantrax, so he shows as a 2027 UFA; which is right is the commissioner's call.
+Not changed (rules the repo doesn't settle): the sheet sends Elias Pettersson (D, RFA1 off a BID) to UFA at 24, and 14
+under-27 BID deals signed in 2026 end as UFA on the sheet; a second post-ELC RFA deal's "base that can't drop" is read
+as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID is below the $1M minimum on the sheet.
