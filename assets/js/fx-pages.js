@@ -452,7 +452,7 @@
       '<ul class="small fxk-end">' + (rfa.length ? '<li><span class="badge info">RFA</span> ' + names(rfa) + '</li>' : '') + (ufa.length ? '<li><span class="badge warn">UFA</span> ' + names(ufa) + '</li>' : '') +
       (grad.length ? '<li><span class="badge warn">ELC</span> ' + grad.map(function (p) { return ui.plink(p); }).join(', ') + ' <span class="faint">(graduated: sign his ELC or drop him)</span></li>' : '') + '</ul>' +
       (t === FX.me() && FX.st().off && FX.offLocked && FX.offLocked(t) ? '<p class="small">🔒 Your decisions for these players are locked in: see or change them in the <a href="' + U.hash('app-off') + '">Offseason Center</a>.</p>' : t === FX.me() ? '<p class="small">Decide on them in the <a href="' + U.hash('app-off') + '">Offseason Center</a>: RFA and ELC prices come from the league formulas.</p>' : '<p class="small faint">Their team decides on them in the Offseason Center (RFA and ELC prices come from the league formulas).</p>') : '<p class="small muted">No contracts end this season.</p>') +
-      '<p class="small faint">Salaries and end years are the league contract sheet\'s (plus any changes made in this sandbox). This season, IR and minors players (greyed) don\'t count against the cap.</p></div>';
+      '<p class="small faint">Salaries and end years are the league contract sheet\'s (plus any changes made in ' + FX.sb('this sandbox', 'the app') + '). This season, IR and minors players (greyed) don\'t count against the cap.</p></div>';
     // the grid above is the contract sheet as it stands; the practice offseason (decisions, auction, draft) is next season's
     var N = practiced(t);
     if (N) {

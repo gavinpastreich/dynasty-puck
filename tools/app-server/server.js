@@ -3,7 +3,7 @@
  *
  *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *] [--no-clock] [--no-rules]
  *                                  [--ntfy https://ntfy.sh] [--ntfy-token tk_...] [--site-url https://...]
- *                                  [--backup-cmd 'rclone copy "$DP_BACKUP" remote:dp']
+ *                                  [--backup-cmd 'rclone copy "$DP_BACKUP" remote:dp'] [--new-setup-key]
  *
  * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms, and each
  * week's lineup lock, after which the week is scored from the NHL game logs: assets/js/fx-score.js), checks
@@ -82,14 +82,20 @@ const rand = (n) => crypto.randomBytes(n).toString('base64url');
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const setupOk = (k) => (access.setupKey ? same(String(k || ''), access.setupKey) : !!access.setupHash && same(sha(String(k || '')), access.setupHash));
+let NEWKEY = false;   // --new-setup-key: a fresh key, printed this once (kept in the clear until it is used)
 function load() {
   if (fs.existsSync(F_KEYS)) access = JSON.parse(fs.readFileSync(F_KEYS, 'utf8'));
   if (access.ver !== 2) {   // an older file kept codes and keys in the clear: keep the codes (hashed), sign every device out
     const codes = {}; Object.keys(access.codes || {}).forEach((c) => { codes[sha(c)] = access.codes[c]; });
     access = { ver: 2, setupKey: access.setupKey, codes, keys: {}, pins: {} }; saveKeys();
   }
-  if (!access.setupKey) { access.setupKey = rand(9); saveKeys(); }
   if (fs.existsSync(F_STATE)) L = JSON.parse(fs.readFileSync(F_STATE, 'utf8'));
+  // the setup key: in the clear only until the league is set up (it is printed at each start until then); after that
+  // only its hash is kept, for starting the league over. A lost one: start the server once with --new-setup-key.
+  if (process.argv.includes('--new-setup-key')) { access.setupKey = rand(9); delete access.setupHash; saveKeys(); NEWKEY = true; }
+  if (!access.setupKey && !access.setupHash) { access.setupKey = rand(9); saveKeys(); }
+  if (L.doc && access.setupKey && !NEWKEY) { access.setupHash = sha(access.setupKey); delete access.setupKey; saveKeys(); }
   if (fs.existsSync(F_LOG)) {
     fs.readFileSync(F_LOG, 'utf8').split('\n').forEach((line) => {
       if (!line.trim()) return;
@@ -526,13 +532,14 @@ async function api(req, res, url) {
     const b = await body(req, 20e6);
     const ip = addr(req), lim = limited(ip);
     if (lim) { record(req, { ev: 'setup blocked', why: 'too many wrong keys' }); return send(res, 429, { error: lim }); }
-    if (!same(String(b.key || ''), access.setupKey)) { failed(ip); record(req, { ev: 'setup failed' }); return send(res, 403, { error: 'wrong setup key (printed when the server started)' }); }
+    if (!setupOk(b.key)) { failed(ip); record(req, { ev: 'setup failed' }); return send(res, 403, { error: 'wrong setup key (printed when the server started)' }); }
     if (L.doc && !b.restart) return send(res, 409, { error: 'the league is already set up (send restart: true to start over; the old league is kept in backups/)' });
     if (L.doc) { const cm = who(req); if (!cm || !cm.commish) return send(res, 403, { error: 'starting the league over takes the setup key and the commissioner signed in' }); }
     if (!b.doc || !b.doc.slot || !Array.isArray(b.teams) || !b.teams.length) return send(res, 400, { error: 'send the league document and its teams' });
     if (L.doc) backup();
     L = { v: 1, doc: b.doc, name: String(b.name || 'Dynasty Puck').slice(0, 80), setupAt: new Date().toISOString() };
     access.codes = {}; access.keys = {}; access.pins = {}; access.alerts = {};
+    if (access.setupKey) { access.setupHash = sha(access.setupKey); delete access.setupKey; }   // used: from now on only its hash
     const codes = {}, now = new Date().toISOString();
     b.teams.forEach((t) => { const c = rand(6); access.codes[sha(c)] = { team: t, commish: t === b.commish, at: now }; codes[t] = c; });
     const cc = rand(6); access.codes[sha(cc)] = { team: b.commish || b.teams[0], commish: true, at: now, cm: 1 }; codes._commish = cc;
@@ -740,7 +747,7 @@ const server = http.createServer((req, res) => {
 });
 server.listen(PORT, () => {
   console.log('Dynasty Puck league server on http://localhost:' + PORT + '/#/app-net   (data in ' + DIR + ')');
-  console.log(L.doc ? 'League "' + L.name + '" at version ' + L.v : 'Not set up yet. Commissioner setup key: ' + access.setupKey);
+  console.log(L.doc ? 'League "' + L.name + '" at version ' + L.v + (NEWKEY ? '. New setup key (for starting the league over; shown once): ' + access.setupKey : '') : 'Not set up yet. Commissioner setup key: ' + access.setupKey);
 });
 const stop = () => { snapshot(true); process.exit(0); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);

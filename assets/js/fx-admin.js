@@ -73,10 +73,13 @@
         f('cm-dld', 'Deadline date', '<input id="cm-dld" type="date" value="' + esc(dlDay(set.deadlineAt || R.tradeDeadline)) + '">', set.deadlineAt ? 'Sandbox date (league: ' + esc(dlDay(R.tradeDeadline) || 'none') + ')' : 'Same time of day as the league\'s (ET)') +
         f('cm-fa', 'FA contract salary ($M)', num('cm-fa', set.faSalary, 0.1, 0.5, 5), 'League minimum: ' + U.m(R.minSalary, 1)) +
         f('cm-lots', 'Auction: players up at once', num('cm-lots', set.lots, 1, 1, 8), 'CouchManagers leagues often run 3-10') +
-        f('cm-clock', 'Auction clock (seconds, practice)', num('cm-clock', set.clock, 1, 5, 120), 'A real slow auction: 8-24 hours per bid') +
+        // a shared league's auction runs for real: its bid clock from seconds (a live night) to a day (a slow auction);
+        // its draft's pick clock is chosen when the commissioner opens the draft, and it has no AI teams
+        (FX.shared() ? f('cm-clock', 'Auction bid clock', selc('cm-clock', String(set.clock), [[20, '20 s (everyone online)'], [60, '1 min'], [300, '5 min'], [3600, '1 hour'], [28800, '8 hours'], [86400, '24 hours (a slow auction over days)']].map(function (x) { return [String(x[0]), x[1]]; }).concat([20, 60, 300, 3600, 28800, 86400].indexOf(+set.clock) < 0 ? [[String(set.clock), set.clock + ' s']] : [])), 'Each bid resets a player\'s clock to this; he is sold when it runs out') :
+          f('cm-clock', 'Auction clock (seconds, practice)', num('cm-clock', set.clock, 1, 5, 120), 'A real slow auction: 8-24 hours per bid')) +
         f('cm-step', 'Auction bid step ($M)', num('cm-step', set.bidStep, 0.05, 0.05, 1)) +
-        f('cm-pace', 'AI bidding pace', selc('cm-pace', set.aiPace, [[0.5, 'Calm'], [1, 'Normal'], [2, 'Frantic']])) +
-        f('cm-pick', 'Draft pick clock (seconds, practice)', num('cm-pick', set.pickClock, 1, 5, 300)) +
+        (FX.shared() ? '' : f('cm-pace', 'AI bidding pace', selc('cm-pace', set.aiPace, [[0.5, 'Calm'], [1, 'Normal'], [2, 'Frantic']]))) +
+        (FX.shared() ? '<div class="fxset"><span class="small"><b>Draft pick clock</b></span><div class="small faint">Chosen when you open the draft (2 minutes to 8 hours a pick)</div></div>' : f('cm-pick', 'Draft pick clock (seconds, practice)', num('cm-pick', set.pickClock, 1, 5, 300))) +
         '</div><button class="btn primary" type="button" id="cm-save">Save settings</button> <button class="btn ghost" type="button" id="cm-def">Back to defaults</button></div>';
       // league rules reference
       h += '<div class="card" style="margin-top:14px"><h2>League rules in force</h2><ul class="small fxrules">' +
@@ -114,7 +117,7 @@
           FX.ask('Approve the ' + nm + ' trade?', '<p class="small">' + esc(FX.tradeSummary(tr)) + '</p>' + drT + '<p class="small">It goes through at once and is posted for the league.' + (FX.parties(tr).indexOf(FX.me()) >= 0 ? ' Your own team is in it: the board will say the commissioner approved it.' : '') + '</p>', 'Approve', function () { b.dataset.sure = 1; b.click(); delete b.dataset.sure; });
           return;
         }
-        if (b.dataset.ok) { var er = FX.execTrade(tr); if (!er && FX.shared() && FX.parties(tr).indexOf(FX.me()) >= 0) { FX.post('', '🛠️ The commissioner approved the ' + nm + ' trade, which includes their own team.', 1); FX.save(); } FX.toast(er ? 'Could not go through: ' + er : 'Approved: the ' + nm + ' trade is done and posted for the league', er ? null : 'See it', function () { DP.go('app-moves', null, { k: 'trade' }); }, 6000); } else {
+        if (b.dataset.ok) { tr.okBy = 'commish'; var er = FX.execTrade(tr); if (er) delete tr.okBy; if (!er && FX.shared() && FX.parties(tr).indexOf(FX.me()) >= 0) { FX.post('', '🛠️ The commissioner approved the ' + nm + ' trade, which includes their own team.', 1); FX.save(); } FX.toast(er ? 'Could not go through: ' + er : 'Approved: the ' + nm + ' trade is done and posted for the league', er ? null : 'See it', function () { DP.go('app-moves', null, { k: 'trade' }); }, 6000); } else {
           // a veto ends a deal two teams agreed to: confirm, with a reason the league sees (a closed vote gives its own)
           var veto = function (why) {
             if (tr.status !== 'review') { FX.toast('That trade is no longer under review'); FX.rerender(); return; }
@@ -149,7 +152,7 @@
       on('#cm-save', function () {
         var v = function (id) { return U.qs('#' + id, el).value; }, n = JSON.parse(JSON.stringify(set));
         n.rosterMax = +v('cm-ros'); n.lineup.BN = +v('cm-bn'); n.waivers = v('cm-wvt'); n.waiverHours = +v('cm-wvh'); n.tradeReview = v('cm-tr'); n.reviewHours = +v('cm-trh'); n.offerHours = Math.max(0, +v('cm-offh') || 0); n.autoRun = v('cm-auto') !== 'off'; if (U.qs('#cm-aitr', el)) n.aiTrades = v('cm-aitr') !== 'off';
-        n.faSalary = +v('cm-fa'); n.lots = Math.max(1, +v('cm-lots')); n.clock = Math.max(5, +v('cm-clock')); n.bidStep = Math.max(0.05, +v('cm-step')); n.aiPace = +v('cm-pace'); n.pickClock = Math.max(5, +v('cm-pick')); n.deadline = v('cm-dl') !== 'off';
+        n.faSalary = +v('cm-fa'); n.lots = Math.max(1, +v('cm-lots')); n.clock = Math.max(5, +v('cm-clock')); n.bidStep = Math.max(0.05, +v('cm-step')); if (U.qs('#cm-pace', el)) n.aiPace = +v('cm-pace'); if (U.qs('#cm-pick', el)) n.pickClock = Math.max(5, +v('cm-pick')); n.deadline = v('cm-dl') !== 'off';
         var dd = v('cm-dld'); n.deadlineAt = dd && dd !== dlDay(R.tradeDeadline) ? dd + (R.tradeDeadline ? String(R.tradeDeadline).slice(10) : 'T23:59:00-05:00') : '';
         if (!n.deadlineAt) delete n.deadlineAt;
         applySet(n, 'Save these settings?');

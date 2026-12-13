@@ -174,7 +174,7 @@
       }
       if (r.s === 409 || r.s === 403) {
         var b = r.b || {};
-        var msg = r.s === 403 ? (b.error || 'Not allowed') : b.by ? (b.by === 'clock' ? 'The league clock (a lot closing, a pick at the buzzer, a waiver run)' : U.teamName(b.by)) + ' just changed that' + (b.label ? ' (' + b.label + ')' : '') + ', so your last move wasn\'t saved. Here is the league as it stands now: try again if it still makes sense.' : 'The league changed while you were away: here it is as it stands now.';
+        var msg = r.s === 403 ? (b.error || 'Not allowed') : b.by ? (b.by === 'clock' ? 'The league clock (a lot closing, a pick at the buzzer, a waiver run)' : U.teamName(b.by)) + ' just changed that' + (b.label ? ' (' + b.label + ')' : '') + ', so your last move wasn\'t saved. Here is the league as it stands now: try again if it still makes sense.' : /own earlier change/.test(b.error || '') ? 'Your team changed this a moment ago from another device or tab, so this move wasn\'t saved. Here is the league as it stands now: try again if it still makes sense.': 'The league changed while you were away: here it is as it stands now.';
         N.queued = false; U.store.del(UNSENT());   // refused or overtaken: not sent again later
         if (loud || r.s === 403) { if (FX.toast) FX.toast(msg, null, null, 7000); else U.toast(msg); }
         resync(); return;
@@ -414,8 +414,8 @@
       box.innerHTML = '<p class="hint">A new code replaces the team\'s old one at once (send it to the manager). Signing the team\'s devices out and clearing its PIN are for a lost phone or a forgotten PIN.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Devices</th><th>Last used</th><th>PIN</th><th></th></tr></thead><tbody>' +
         DP.E.teams.slice().sort(function (a, b) { return U.teamName(a).localeCompare(U.teamName(b)); }).map(function (t) {
           var x = T[t] || { devices: [] }, last = x.devices.map(function (d) { return d.used || d.since; }).sort().pop();
-          return '<tr><td>' + FX.chip(t, { short: true }) + '</td><td class="num">' + x.devices.length + '</td><td class="small">' + (last ? esc(ago(last)) : '<span class="faint">never</span>') + '</td><td>' + (x.pin ? '🔒' : '<span class="faint">–</span>') + '</td><td><button class="btn sm ghost" type="button" data-reissue="' + esc(t) + '">New code</button></td></tr>';
-        }).join('') + '<tr><td><b>Commissioner code</b></td><td></td><td></td><td></td><td><button class="btn sm ghost" type="button" data-reissue="_commish">New code</button></td></tr></tbody></table></div><div id="net-newcode"></div>';
+          return '<tr><td>' + FX.chip(t, { short: true }) + '</td><td class="num">' + x.devices.length + '</td><td class="small">' + (last ? esc(ago(last)) : '<span class="faint">never</span>') + '</td><td>' + (x.pin ? '🔒' : '<span class="faint">–</span>') + '</td><td><button class="btn sm ghost" type="button" data-reissue="' + esc(t) + '" aria-label="New join code for ' + esc(U.teamName(t)) + '">New code</button></td></tr>';
+        }).join('') + '<tr><td><b>Commissioner code</b></td><td></td><td></td><td></td><td><button class="btn sm ghost" type="button" data-reissue="_commish" aria-label="New commissioner code">New code</button></td></tr></tbody></table></div><div id="net-newcode"></div>';
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-reissue]'); if (!b) return;
         var t = b.dataset.reissue, nm = t === '_commish' ? 'the commissioner code' : U.teamName(t);
@@ -428,7 +428,16 @@
             // the league hears about it (a lost phone, a new manager): the code itself never goes on the board
             if (t !== '_commish' && FX.post) { FX.post('', '🛠️ The commissioner issued a new join code for ' + U.teamName(t) + ': its old code no longer works' + (x.b.signedOut ? ' and ' + x.b.signedOut + ' device' + (x.b.signedOut === 1 ? ' was' : 's were') + ' signed out' : '') + '.', 1); FX.save(); }
             security(el);
-            setTimeout(function () { var nb = U.qs('#net-newcode', el); if (nb) nb.innerHTML = '<div class="callout good small" role="status">New code for <b>' + esc(nm) + '</b>: <code>' + esc(x.b.code) + '</code> (' + x.b.signedOut + ' device' + (x.b.signedOut === 1 ? '' : 's') + ' signed out). Send it to the manager; it isn\'t shown again.</div>'; }, 300);
+            setTimeout(function () {
+              var nb = U.qs('#net-newcode', el); if (!nb) return;
+              nb.innerHTML = '<div class="callout good small" role="status">New code for <b>' + esc(nm) + '</b>: <code>' + esc(x.b.code) + '</code> (' + x.b.signedOut + ' device' + (x.b.signedOut === 1 ? '' : 's') + ' signed out). ' + (t === '_commish' ? 'Keep it to yourself; it isn\'t shown again.' : 'Send it to the manager, privately; it isn\'t shown again. <button class="btn sm" type="button" id="net-ncopy">Copy message</button>') + '</div>';
+              var cb = U.qs('#net-ncopy', nb); if (!cb) return;
+              // the same message as the codes sent out when the league started: the link, the server, the code
+              var one = 'Dynasty Puck shared league: open ' + location.origin + location.pathname + '#/app-net (server ' + base() + ') and join as ' + U.teamName(t) + ' with this new code: ' + x.b.code + '\nYour old code no longer works. Keep this one to yourself: anyone with it acts as your team. Add a PIN once you\'re in.';
+              cb.addEventListener('click', function () {
+                (navigator.clipboard ? navigator.clipboard.writeText(one) : Promise.reject()).then(function () { U.toast('Copied ' + U.poss(U.teamName(t)) + ' message'); }, function () { ui.modal('<h2 style="margin-top:0">Copy the message</h2><textarea readonly rows="6" style="width:100%" aria-label="Message with the new code">' + esc(one) + '</textarea><p><button class="btn" type="button" onclick="DP.ui.closeModal()">Done</button></p>'); var ta = U.qs('#modal textarea'); if (ta) ta.select(); });
+              });
+            }, 300);
           });
         });
       });
@@ -450,14 +459,17 @@
           var why = String(N.err || '').replace(/^This device was signed out\s*/, '').replace(/:?\s*join again\b.*$/i, '').replace(/^\((.*)\)$/, '$1').trim();
           h += '<div class="callout warn" role="alert"><b>🔒 This device is signed out</b>' + (why ? ' (' + esc(why) + ')' : '') + '. Join again with your team\'s join code. <button class="btn sm" type="button" id="net-rejoin">Join again</button></div>';
         }
-        h += '<div class="grid g2"><div class="card"><h2>Connected</h2><ul class="list-plain small">' +
+        // signed out: only what this device knows (no "Connected", no cards that need a sign-in to load)
+        var so = N.status === 'signed out';
+        h += '<div class="grid g2"><div class="card"><h2>' + (so ? 'This device' : 'Connected') + '</h2><ul class="list-plain small">' +
           '<li><span>League</span><span class="grow"></span><b>' + esc(cfg.name || 'Dynasty Puck') + '</b></li>' +
           '<li><span>Server</span><span class="grow"></span><code>' + esc(base()) + '</code></li>' +
           '<li><span>You are</span><span class="grow"></span>' + U.teamBadge(N.team, 'sm') + ' ' + esc(U.teamName(N.team)) + (N.commish ? ' <span class="badge good">commissioner</span>' : '') + '</li>' +
           '<li><span>Status</span><span class="grow"></span>' + FX.netChip() + '</li>' +
           '<li><span>League version</span><span class="grow"></span>' + N.v + ' <span class="faint">(every saved move adds one)</span></li>' +
-          '<li><span>Saved from this device</span><span class="grow"></span>' + N.changes + ' move' + (N.changes === 1 ? '' : 's') + ' this visit</li></ul>' +
+          (so ? '' : '<li><span>Saved from this device</span><span class="grow"></span>' + N.changes + ' move' + (N.changes === 1 ? '' : 's') + ' this visit</li>') + '</ul>' +
           '<p class="small"><button class="btn sm ghost" type="button" id="net-leave">Leave this league on this device</button> <span class="faint">(goes back to your own sandbox; join again with your code)</span></p></div>' +
+          (so ? '</div>' :
           '<div class="card"><h2>Who\'s here</h2><div id="net-who" class="small"><p class="muted">Loading…</p></div></div></div>' +
           '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🔒 Your sign-in</h2><div id="net-mine" class="small"><p class="muted">Loading…</p></div></div>' +
           '<div class="card" id="net-alerts"><h2>📲 Phone alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
@@ -465,7 +477,7 @@
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (Start the league over, below). Other teams\' max bids and draft queues aren\'t in it.</p></div>' : '') +
           (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label><br><label><input type="radio" name="net-ofrom" value="file"> a copy you downloaded (below: 💾 Backups)</label> <input type="file" id="net-ofile" accept=".json,application/json" aria-label="The downloaded copy of the league"></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>Sign-in record</h2><div class="hint">Every join, failed attempt, PIN change, new code and sign-out (newest first; addresses shortened).</div><div id="net-signins"><p class="muted small">Loading…</p></div></div>' : '') +
-          '<div class="card" style="margin-top:14px"><h2>League activity</h2><div class="hint">Every saved move, newest first, with the team that made it. The server keeps them all, so any move can be traced and reversed.</div><div id="net-log"><p class="muted small">Loading…</p></div></div>';
+          '<div class="card" style="margin-top:14px"><h2>League activity</h2><div class="hint">Every saved move, newest first, with the team that made it. The server keeps them all, so any move can be traced and reversed.</div><div id="net-log"><p class="muted small">Loading…</p></div></div>');
         el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
         U.qs('#net-leave', el).addEventListener('click', function () { if (confirm('Leave the shared league on this device? Your moves stay saved on the server; you can join again with your code.')) FX.netLeave(); });
         var rj = U.qs('#net-rejoin', el); if (rj) rj.addEventListener('click', function () { U.store.del(CFG); if (FX.netKey) U.store.del(FX.netKey); location.reload(); });

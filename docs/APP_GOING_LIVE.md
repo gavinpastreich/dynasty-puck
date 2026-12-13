@@ -104,7 +104,9 @@ site, so `http://localhost:8800/#/app-net` is the app.
 ## Login safety in the prototype
 
 * Join codes, device keys and PINs are stored **only as hashes** (SHA-256 for random codes and keys, scrypt with a salt
-  for PINs): `access.json` never holds anything that signs anyone in.
+  for PINs): `access.json` never holds anything that signs anyone in. The setup key is kept in the clear only until the
+  league is set up (the server prints it at each start until then); after that only its hash is kept, for starting the
+  league over. A lost one: start the server once with `--new-setup-key`, which prints a fresh key that one time.
 * Device keys **expire** 60 days after their last use (a year at most). A device signed out, or whose team got a new
   code with "sign out", loses its live stream at once (it can't keep watching the league).
 * **Rate limits:** 20 unknown codes per address in 15 minutes and 200 on the whole server (a code is 48 random bits:
@@ -159,6 +161,12 @@ site, so `http://localhost:8800/#/app-net` is the app.
    league over: from a downloaded copy; every team gets a new code). Other teams' max bids and draft queues aren't in
    the download. What production would still add: a restore drill on a schedule, and keeping `access.json` (codes and
    device keys, hashed) in the off-machine copy too, so a restore doesn't need new codes.
+8. **The season rollover.** Nothing in the app yet moves the shared league from one season to the next: the offseason
+   center (contract decisions, the auction, the prospect draft) runs on the current data, and the new season's rosters,
+   contracts and schedule come in when the site's data moves to 2027-28 (the nightly build, as for HQ). Before the league
+   lives on the app it needs commissioner steps that close the season (final standings and draft order frozen), open
+   the offseason, and start the new season from the offseason's results (decisions, auction contracts, draft picks into
+   the minors), with the matchup schedule from the schedule maker.
 
 ## Hosting options (decision for the league, not made here)
 
@@ -202,5 +210,5 @@ moves. The Matchup card lists each starter's line for the week, with the day any
 1. Try the shared league with two or three managers on a test server (this prototype).
 2. Use it for one offseason event first: the auction or the prospect draft (the rooms work with nobody else's app), with
    Fantrax still the record for rosters.
-3. Fix what that shows, add items 1 and 2 above (and the production extras listed under 3, 6 and 7), choose a host, and
+3. Fix what that shows, add items 1, 2 and 8 above (and the production extras listed under 3, 6 and 7), choose a host, and
    run a full season in parallel with Fantrax before dropping it.

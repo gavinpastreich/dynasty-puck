@@ -180,7 +180,7 @@
     if (!me) return [];
     var E = DP.E, s = FX.st(), out = [], wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur;
     // needs action
-    s.trades.filter(function (x) { return FX.tradeAwaits(x, me); }).forEach(function (x) { out.push({ k: 'to:' + x.id, ic: '🔁', t: (x.legs ? FX.parties(x).length + '-team trade offer from <b>' : 'Trade offer from <b>') + esc(U.teamName(x.from)) + '</b>' + (x.legs ? ' (with ' + esc(FX.partyNames(x, me)) + ')' : '') + (x.note ? ': ' + esc(x.note) : '') + (x.msg ? ' 💬 “' + esc(x.msg.length > 60 ? x.msg.slice(0, 57) + '…' : x.msg) + '”' : ''), href: U.hash('app-trades', null, { tab: 'inbox' }), now: 1, d: x.d }); });
+    s.trades.filter(function (x) { return FX.tradeAwaits(x, me); }).forEach(function (x) { out.push({ k: 'to:' + x.id, ic: '🔁', t: (x.legs ? FX.parties(x).length + '-team trade offer from <b>' : 'Trade offer from <b>') + esc(U.teamName(x.from)) + '</b>' + (x.legs ? ' (with ' + esc(FX.partyNames(x, [me, x.from])) + ')' : '') + (x.note ? ': ' + esc(x.note) : '') + (x.msg ? ' 💬 “' + esc(x.msg.length > 60 ? x.msg.slice(0, 57) + '…' : x.msg) + '”' : ''), href: U.hash('app-trades', null, { tab: 'inbox' }), now: 1, d: x.d }); });
     // accepted deals waiting on the commissioner (review) or on this team's vote
     var rv = s.set.tradeReview;
     s.trades.filter(function (x) { return x.status === 'review'; }).forEach(function (x) {
@@ -200,6 +200,8 @@
       var mx = a.lots.filter(function (l) { return l.by !== me && (myMx[l.id] || (l.hist || []).some(function (x) { return x[0] === me; })); });
       if (mx.length) out.push({ k: 'au-out:' + mx.map(function (l) { return l.id + l.bid; }).join(','), ic: '🔨', t: 'Outbid in the auction on ' + mx.map(function (l) { return esc(E.byId[l.id].n) + ' (' + esc(U.teamAbbr(l.by)) + ' ' + U.m(l.bid, 1) + ')'; }).join(', '), href: '#/app-auction', now: 1 });
       if (a.order[a.nom % a.order.length] === me && a.lots.length < ((s.set || {}).lots || 1)) out.push({ k: 'au-nom:' + a.sold.length + ':' + (a.nomAt || 0), ic: '🔨', t: 'Your turn to nominate in the auction', href: '#/app-auction', now: 1 });
+      // turns to nominate that passed while I wasn't there (the room moves on after the nomination clock)
+      var sk = (a.skips || {})[me]; if (sk) out.push({ k: 'au-skip:' + sk, ic: '⏭', t: 'Your time to nominate ran out ' + (sk > 1 ? sk + ' times' : 'once') + ': the turn passed to the next team (you can still bid on every player)', href: '#/app-auction', now: 1 });
     }
     // a player I bid on (or set a max on) and another team won: the last day's, newest first (private to my team)
     if (a && a.lostT && a.lostT[me]) a.lostT[me].filter(function (x) { return x.at && Date.now() - x.at < 864e5 && E.byId[x.id]; }).slice(0, 4).forEach(function (x) {
@@ -210,7 +212,12 @@
       out.push({ k: 'au-won:' + x.id, ic: '🔨', t: 'You won ' + esc(E.byId[x.id].n) + ' in the auction for ' + U.m(x.price, 1) + ' (' + x.term + ' yr' + (x.term > 1 ? 's' : '') + (x.htd ? ', you pay ' + U.m(x.pay, 2) + ' with the hometown discount' : '') + ')', href: '#/app-auction', now: 1 });
     });
     var dr = s.dr;
-    if (dr && dr.run && dr.order && dr.order[dr.i] && dr.order[dr.i].owner === me) out.push({ k: 'dr:' + dr.i, ic: '🎯', t: 'You are on the clock in the prospect draft', href: '#/app-draft', now: 1 });
+    if (dr && dr.run && dr.order && dr.order[dr.i] && dr.order[dr.i].owner === me) out.push({ k: 'dr:' + dr.i, ic: '🎯', t: 'You are on the clock in the prospect draft (pick ' + esc(DP.pickLabel ? DP.pickLabel(dr.i + 1) : '#' + (dr.i + 1)) + ')', href: '#/app-draft', now: 1 });
+    // prospects in my queue that other teams took: the last 3 (my queue is my own; nobody else sees it)
+    var myQ = dr ? (FX.shared() ? ((dr.qT || {})[me] || []) : (dr.q || [])) : [];
+    if (dr && dr.picks && myQ.length) dr.picks.filter(function (x) { return x.owner !== me && myQ.indexOf(x.key) >= 0; }).slice(-3).reverse().forEach(function (x) {
+      out.push({ k: 'drq:' + x.i, ic: '🎯', t: '<b>' + esc(U.teamName(x.owner)) + '</b> took ' + esc(x.name) + ' from your queue (pick ' + esc(DP.pickLabel ? DP.pickLabel(x.i + 1) : '#' + (x.i + 1)) + ')', href: '#/app-draft', d: x.at ? new Date(x.at).toISOString() : undefined });
+    });
     // a pick the room made for me (auto-draft on, or my clock ran out): I may not have been there to see it
     if (dr && dr.picks) dr.picks.filter(function (x) { return x.owner === me && x.by; }).slice(-3).reverse().forEach(function (x) {
       out.push({ k: 'drp:' + x.i, ic: '🎯', t: (x.by === 'auto' ? 'Auto-draft took ' : 'Your clock ran out: the room took ') + esc(x.name) + ' for you at ' + esc(DP.pickLabel ? DP.pickLabel(x.i + 1) : '#' + (x.i + 1)), href: '#/app-draft', now: x.at && Date.now() - x.at < 6e5 ? 1 : 0, d: x.at ? new Date(x.at).toISOString() : undefined });
@@ -229,7 +236,20 @@
     // what happened to my offers (not what I did myself: withdrawing my own offer, or backing out of it, needs no bell)
     s.trades.filter(function (x) { return x.status === 'withdrawn' && x.wdBy && x.wdBy !== me && FX.tradeIn(x, me); }).slice(0, 4).forEach(function (x) { shownT[x.id] = 1; out.push({ k: 'wd:' + x.id, ic: '❌', t: '<b>' + esc(U.teamName(x.wdBy)) + '</b> backed out of the ' + esc(FX.parties(x).map(U.teamAbbr).join('–')) + ' trade' + (/during review/.test(x.reply || '') ? ' during review' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
     // (a veto is in the league's log below, with its reason)
-    s.trades.filter(function (x) { return x.from === me && x.status !== 'pending' && !(x.status === 'withdrawn' && (x.wdBy === me || !x.wdBy || shownT[x.id])) && x.status !== 'vetoed'; }).slice(0, 8).forEach(function (x) { shownT[x.id] = 1; out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : x.status === 'expired' ? '⌛' : '❌', t: esc(FX.partyNames(x, me)) + ' ' + ({ done: 'accepted your trade', review: 'accepted your trade (commissioner review)', countered: 'countered your offer', declined: 'declined your offer', vetoed: 'trade was vetoed', withdrawn: 'offer withdrawn', failed: 'trade could not go through', expired: /^No answer/.test(x.reply || '') ? 'didn\'t answer your offer in time: it expired' : 'offer closed: ' + esc(x.reply || 'part of it went in another deal') }[x.status] || x.status) + (x.reply && x.status !== 'expired' ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
+    // what my team gets and gives in a deal, in words ("you get A for B, C")
+    var mySide = function (x) {
+      var L = FX.legs(x), lb = function (l) { return esc(FX.assetLabel(l.k)); }, get = L.filter(function (l) { return l.t === me; }).map(lb), give = L.filter(function (l) { return l.f === me; }).map(lb);
+      return get.length ? 'you get ' + get.join(', ') + (give.length ? ' for ' + give.join(', ') : '') : give.length ? 'you give ' + give.join(', ') : '';
+    };
+    var revW = (s.set || {}).tradeReview === 'vote' ? 'the league vote' : 'commissioner review';
+    s.trades.filter(function (x) { return x.from === me && x.status !== 'pending' && !(x.status === 'withdrawn' && (x.wdBy === me || !x.wdBy || shownT[x.id])) && x.status !== 'vetoed'; }).slice(0, 8).forEach(function (x) {
+      shownT[x.id] = 1;
+      var how = x.status === 'done' ? (x.okBy === 'commish' ? 'The commissioner approved your trade with ' : x.auto ? 'Your trade with ' : '') : '';
+      var t = x.status === 'done' && how ? how + esc(FX.partyNames(x, me)) + (x.auto ? ' went through (its review ended with no veto)' : '') :
+        esc(FX.partyNames(x, me)) + ' ' + ({ done: 'accepted your trade: it\'s done', review: 'accepted your trade: it now waits on ' + revW, countered: 'countered your offer', declined: 'declined your offer', withdrawn: 'offer withdrawn', failed: 'trade could not go through', expired: /^No answer/.test(x.reply || '') ? 'didn\'t answer your offer in time: it expired' : 'offer closed: ' + esc(x.reply || 'part of it went in another deal') }[x.status] || x.status);
+      var side = x.status === 'done' || x.status === 'review' ? mySide(x) : '';
+      out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : x.status === 'expired' ? '⌛' : '❌', t: t + (side ? ' (' + side + ')' : '') + (x.reply && x.status !== 'expired' ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d });
+    });
     // offers to me that ran out of time before I answered
     s.trades.filter(function (x) { return x.status === 'expired' && x.from !== me && FX.tradeIn(x, me) && /^No answer/.test(x.reply || ''); }).slice(0, 3).forEach(function (x) { out.push({ k: 'tx:' + x.id, ic: '⌛', t: 'An offer from <b>' + esc(U.teamName(x.from)) + '</b> expired before you answered', href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
     var mine = s.log.filter(function (e) { return !e.priv && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me) && (e.kind === 'add' || e.kind === 'claim' || e.kind === 'drop' || e.kind === 'trade'); });
@@ -298,7 +318,8 @@
   FX.checkAlerts = function () {
     var me = FX.me(); if (!me) return 0;
     var ns = FX.notes(me).filter(function (n) { return n.now || /^(to|tr):/.test(n.k); }), seen = FX.st().seen || {};
-    if (!alerted || alerted._me !== me) { alerted = { _me: me }; ns.forEach(function (n) { alerted[n.k] = 1; }); return 0; }
+    // what was already there when the app opened isn't news, except a turn that is yours now (to nominate, on the clock)
+    if (!alerted || alerted._me !== me) { alerted = { _me: me }; ns.forEach(function (n) { if (!/^(au-nom|dr):/.test(n.k)) alerted[n.k] = 1; }); }
     var fresh = ns.filter(function (n) { return !alerted[n.k] && !seen[n.k]; });
     fresh.forEach(function (n) { alerted[n.k] = 1; });
     if (!fresh.length) return 0;
@@ -350,7 +371,7 @@
     render: function (el, hsh) {
       var E = DP.E, s = FX.st(), q = hsh.q, kind = q.k || '', team = q.t || '';
       var rows = [];
-      FX.logPublic().forEach(function (e) { rows.push({ d: e.d, k: e.kind === 'claim' ? 'add' : e.kind, k2: (e.kind === 'add' || e.kind === 'claim') && / and dropped /.test(e.t) ? 'drop' : '', t: e.team, sb: 1, html: esc(e.t) + (e.rev && e.rev.done ? ' <span class="badge">reversed by the commissioner</span>' : '') }); });
+      FX.logPublic().forEach(function (e) { rows.push({ d: e.d, k: e.kind === 'claim' ? 'add' : e.kind, k2: ((e.kind === 'add' || e.kind === 'claim') && / and dropped /.test(e.t)) || (e.kind === 'trade' && /To make room: /.test(e.t)) ? 'drop' : '', t: e.team, sb: 1, html: esc(e.t) + (e.rev && e.rev.done ? ' <span class="badge">reversed by the commissioner</span>' : '') }); });
       (DP.league.moves || []).forEach(function (m) {
         if (m.type !== 'add' && m.type !== 'drop' && m.type !== 'claim') return;
         var p = E.byId[m.id], tm = m.to || m.from;

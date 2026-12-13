@@ -62,6 +62,8 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   const teams = boot.E.teams.slice();
   let r = await req('POST', 'setup', { key: S.key, doc, teams, commish: 'ROO', name: 'Server clock test' });
   ok(r.s === 200 && r.b.codes, 'setup');
+  { const ac = JSON.parse(fs.readFileSync(path.join(S.dir, 'access.json'), 'utf8')); ok(!ac.setupKey && /^[0-9a-f]{64}$/.test(ac.setupHash || '') && !JSON.stringify(ac).includes(S.key), 'after setup the server keeps only a hash of the setup key'); }
+  ok((await req('POST', 'setup', { key: 'wrong-key', doc, teams, commish: 'ROO', restart: true })).s === 403, 'a wrong setup key is still refused');
   const codes = r.b.codes, tok = {};
   for (const t of ['ROO', 'SPG'].concat(teams.filter((x) => x !== 'ROO' && x !== 'SPG').slice(0, 2))) { const j = await req('POST', 'join', { code: codes[t], device: 'test' }); tok[t] = j.b.token; }
   ok(await until(async () => fs.existsSync(path.join(OFF, 'copy.json')), 4000) && JSON.parse(fs.readFileSync(path.join(OFF, 'copy.json'), 'utf8')).v === 1, 'the setup backup is copied off the machine by --backup-cmd');

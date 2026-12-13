@@ -186,7 +186,7 @@
   function focusMark(root) {
     var a = document.activeElement;
     if (!a || a === document.body || !root || !root.contains(a)) return null;
-    var m = { id: a.id, tag: a.tagName, txt: (a.textContent || '').trim().slice(0, 60), attrs: [] };
+    var m = { id: a.id, tag: a.tagName, txt: (a.textContent || '').trim().slice(0, 60), attrs: [], ti: a.tabIndex };
     for (var i = 0; i < a.attributes.length; i++) { var at = a.attributes[i]; if (/^data-/.test(at.name) && at.value && at.value.length < 120) m.attrs.push([at.name, at.value]); }
     // what is being typed in a box survives the page drawing itself again (a bid amount while the auction runs)
     if (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type) || a.tagName === 'TEXTAREA') { m.val = a.value; try { m.sel = [a.selectionStart, a.selectionEnd]; } catch (e) { /* number inputs have none */ } }
@@ -197,14 +197,20 @@
     var mb = U.qs('#modal-bg'); if (mb && mb.classList.contains('open')) return;   // a dialog opened: it takes the focus
     var a = document.activeElement; if (a && a !== document.body && root.contains(a)) return; // the page already put focus somewhere
     var cand = m.id ? document.getElementById(m.id) : null, css = window.CSS && CSS.escape ? CSS.escape : function (x) { return String(x).replace(/["\\]/g, '\\$&'); };
+    // only a control the keyboard can reach: not a hidden twin of it (a slot pill that leaves the Tab order where the
+    // row's own Move button shows: ninth usability test)
+    var reach = function (x) { return x && !x.disabled && x.offsetParent !== null && (x.tabIndex >= 0 || m.ti < 0) && !x.closest('[aria-hidden="true"]'); };
+    var first = function (sel) { return U.qsa(sel, root).filter(reach)[0] || null; };
+    if (cand && !reach(cand)) cand = null;
     // the same control: every data- attribute alike first (+0.5 on a lot, not that lot's +0.1), then any one of them
-    if (!cand && m.attrs.length) cand = root.querySelector(m.tag.toLowerCase() + m.attrs.map(function (x) { return '[' + x[0] + '="' + css(x[1]) + '"]'; }).join(''));
-    for (var i = 0; !cand && i < m.attrs.length; i++) cand = root.querySelector('[' + m.attrs[i][0] + '="' + css(m.attrs[i][1]) + '"]');
+    if (!cand && m.attrs.length) cand = first(m.tag.toLowerCase() + m.attrs.map(function (x) { return '[' + x[0] + '="' + css(x[1]) + '"]'; }).join(''));
+    for (var i = 0; !cand && i < m.attrs.length; i++) cand = first('[' + m.attrs[i][0] + '="' + css(m.attrs[i][1]) + '"]');
     if (!cand && m.attrs.length) {
       var vals = m.attrs.map(function (x) { return x[1]; });
-      cand = U.qsa('button, a[href], input, select', root).filter(function (b) { for (var j = 0; j < b.attributes.length; j++) if (/^data-/.test(b.attributes[j].name) && vals.indexOf(b.attributes[j].value) >= 0) return true; return false; })[0] || null;
+      var hit = function (b) { if (!reach(b)) return false; for (var j = 0; j < b.attributes.length; j++) if (/^data-/.test(b.attributes[j].name) && vals.indexOf(b.attributes[j].value) >= 0) return true; return false; };
+      cand = U.qsa(m.tag === 'BUTTON' ? 'button' : 'button, a[href], input, select', root).filter(hit)[0] || U.qsa('button, a[href], input, select', root).filter(hit)[0] || null;   // a button for a button (his Move, not his name)
     }
-    if (!cand && m.txt) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
+    if (!cand && m.txt) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return reach(b) && (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
     if (cand && !cand.disabled && cand.offsetParent !== null) {
       try { cand.focus({ preventScroll: true }); } catch (e) { cand.focus(); }
       if (keepVal && m.val !== undefined && cand.value !== m.val) { cand.value = m.val; if (m.sel && m.sel[0] !== null) { try { cand.setSelectionRange(m.sel[0], m.sel[1]); } catch (e) { /* number inputs */ } } }

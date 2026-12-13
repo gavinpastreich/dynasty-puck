@@ -177,7 +177,7 @@
   FX.tradeAwaits = function (tr, t) { return !!t && tr.status === 'pending' && t !== tr.from && FX.tradeIn(tr, t) && !(tr.acc || {})[t]; };
   // "Team A", "Team A and Team B", "A, B and C" (leaving out one team, e.g. the reader's)
   FX.partyNames = function (tr, skip, abbr) {
-    var L = FX.parties(tr).filter(function (t) { return t !== skip; }).map(function (t) { return abbr ? U.teamAbbr(t) : U.teamName(t); });
+    var L = FX.parties(tr).filter(function (t) { return Array.isArray(skip) ? skip.indexOf(t) < 0 : t !== skip; }).map(function (t) { return abbr ? U.teamAbbr(t) : U.teamName(t); });
     return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
   };
   FX.nonMinors = function (t) { return FX.roster(t).filter(function (p) { var sl = FX.slot(p); return sl !== 'MIN' && sl !== 'IR'; }).length; };
