@@ -285,8 +285,41 @@ function changeFor(c, team, commish, latest) {
 // a manager's change, sent from a league with stand-ins in it: the real items go back in their place. A stand-in that
 // no longer matches anything was settled since (a claim processed): it is left out. A change to a part of a hidden
 // item, or a new item made to look like a stand-in, is refused.
+// a stand-in compared key by key (the app's change can rebuild one field by field, in another order)
+const canon = (x) => JSON.stringify(Object.keys(x).sort().map((k) => [k, x[k] === undefined ? null : x[k]]));
 function unhide(ops, team) {
   if (!privOn()) return { ops };
+  // a list changed item by item across stand-ins (a manager's own claim taken out from between two of other teams' and
+  // put in again at the end shifts their stand-ins along): the list as that manager's app now has it, each stand-in
+  // back as the real item, sent as one change. A stand-in has to come back exactly as it went out, once at most.
+  const whole = {};
+  for (const o of ops) {
+    const a = (o.p || [])[0]; if (!PARR[a] || o.p.length < 2) continue;
+    const x = (Array.isArray(L.doc[a]) ? L.doc[a] : [])[o.p[1]];
+    if ((x && hideItem(a, x, team)) || (o.o === 'set' && o.p.length === 2 && o.v && o.v.hid)) whole[a] = 1;
+  }
+  if (Object.keys(whole).length) {
+    const out0 = [], done = {};
+    for (const o of ops) {
+      const a = (o.p || [])[0];
+      if (!whole[a]) { out0.push(o); continue; }
+      if (done[a]) continue;
+      done[a] = 1;
+      const cur = Array.isArray(L.doc[a]) ? L.doc[a] : [], view = redArr(a, cur, team), sent = {}, real = {};
+      cur.forEach((x, i) => { const h = view[i]; if (h && h.hid && h !== x) { sent[h.hid] = canon(h); real[h.hid] = x; } });
+      let now;
+      try { const d = {}; d[a] = SYNC.clone(view); now = SYNC.apply(d, ops.filter((q) => (q.p || [])[0] === a))[a]; } catch (e) { return { err: 'that isn\'t yours to change' }; }
+      if (!Array.isArray(now)) return { err: 'that isn\'t yours to change' };
+      const seen = {};
+      for (const x of now) {
+        if (!x || !x.hid) continue;
+        if (!sent[x.hid] || canon(x) !== sent[x.hid] || seen[x.hid]) return { err: 'that isn\'t yours to change' };
+        seen[x.hid] = 1;
+      }
+      out0.push({ o: 'set', p: [a], v: now.map((x) => (x && x.hid ? real[x.hid] : x)) });
+    }
+    ops = out0;
+  }
   const out = [];
   for (const o0 of ops) {
     const a = (o0.p || [])[0];
@@ -300,7 +333,9 @@ function unhide(ops, team) {
     }
     if (o0.o === 'push' || o0.o === 'unshift') { if ((o0.v || []).some((x) => x && x.hid)) return { err: 'that isn\'t yours to change' }; out.push(o0); continue; }
     if (o0.o === 'set' && Array.isArray(o0.v)) {
-      const byHid = {}; cur.forEach((x) => { const h = hideItem(a, x, team); if (h) byHid[h.hid] = x; });
+      const byHid = {}, sent = {}, seen = {}; cur.forEach((x) => { const h = hideItem(a, x, team); if (h) { byHid[h.hid] = x; sent[h.hid] = canon(h); } });
+      // a stand-in still in the league comes back as it went out, once at most (one that's gone was settled since)
+      if (o0.v.some((x) => x && x.hid && byHid[x.hid] && (canon(x) !== sent[x.hid] || (seen[x.hid] = (seen[x.hid] || 0) + 1) > 1))) return { err: 'that isn\'t yours to change' };
       out.push(Object.assign({}, o0, { v: o0.v.filter((x) => !(x && x.hid) || byHid[x.hid]).map((x) => (x && x.hid ? byHid[x.hid] : x)) }));
       continue;
     }

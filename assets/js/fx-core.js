@@ -574,6 +574,14 @@
     FX.log('claim', t, U.teamName(t) + ' put in a waiver claim', { id: p.id, priv: 1 });
     FX.save(); return '';
   };
+  // a new drop on a claim already in: it keeps its place in the list
+  FX.reclaim = function (t, pid, drop) {
+    var s = FX.st(), c = s.claims.filter(function (x) { return x.team === t && x.add === pid; })[0];
+    if (!c) return 'No claim to change';
+    c.drop = drop ? drop.id : null;
+    FX.log('claim', t, U.teamName(t) + ' changed the drop on a waiver claim', { id: pid, priv: 1 });
+    FX.save(); return '';
+  };
   // take back a claim before the waiver run
   FX.unclaim = function (t, pid) {
     var s = FX.st(), n = s.claims.length;

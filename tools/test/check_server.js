@@ -200,6 +200,31 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     ok(/event: change/.test(got) && !got.includes(fa5.id) && !got.includes(fa5.n), T4 + '\'s live stream carries SPG\'s claim as a stand-in (no player)');
     await allowed(SPG, (FX) => FX.unclaim('SPG', fa5.id), 'SPG takes the claim back');
   }
+  // a new drop on SPG's claim while it sits between other teams' claims (stand-ins in SPG's copy). The old app took
+  // the claim out and put it back at the end, which moved the stand-ins along: refused as "that isn't yours to change"
+  // (eighth usability test). Now the server takes the list as SPG's app has it, real claims back in place.
+  {
+    await SPG.pull();
+    const fa5 = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && !x.G && x.r && [fa.id, fa4.id].indexOf(x.id) < 0 && !SPG.FX.st().claims.some((c) => c.add === x.id));
+    await allowed(SPG, (FX) => FX.claim('SPG', fa5, null), 'SPG claims ' + fa5.n);
+    const fa6 = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && !x.G && x.r && [fa.id, fa4.id, fa5.id].indexOf(x.id) < 0);
+    await allowed(M3, (FX) => FX.claim(T3, fa6, null), T3 + ' claims ' + fa6.n + ' (after SPG\'s claim in the list)');
+    const sp = (await SPG.pull()).doc.claims, mi = sp.findIndex((c) => c.team === 'SPG' && c.add === fa5.id);
+    ok(mi > 0 && mi < sp.length - 1 && sp[0].hid && sp[sp.length - 1].hid, 'SPG\'s claim sits between stand-ins (' + sp.map((c) => (c.hid ? 'H' : c.team)).join(' ') + ')');
+    const d1 = own('SPG').filter((x) => !x.G && SPG.FX.slot(x) === 'BN')[0] || spgF[spgF.length - 1], d2 = spgF[spgF.length - 2];
+    await allowed(SPG, (FX) => { const st = FX.st(), m = st.claims.find((c) => c.team === 'SPG' && c.add === fa5.id); st.claims = st.claims.filter((c) => c !== m); st.claims.push(Object.assign({}, m, { drop: d1.id })); }, 'SPG changes the drop on its claim the old way (out of the middle, in at the end)');
+    let rc = (await ROO.pull()).doc.claims;
+    ok(rc.filter((c) => c.team === T3).length === 2 && rc.some((c) => c.team === T4 && c.add === fa4.id) && rc.some((c) => c.team === 'SPG' && c.add === fa5.id && c.drop === d1.id) && !rc.some((c) => c.hid), '...the other teams\' real claims are all kept, SPG\'s has the new drop');
+    await SPG.pull();
+    await allowed(SPG, (FX) => { const st = FX.st(), m = st.claims.find((c) => c.team === 'SPG' && c.add === fa5.id); st.claims.splice(st.claims.indexOf(m), 1); st.claims.splice(1, 0, m); }, 'SPG moves its claim up the list past a stand-in (the list order is only the order claims came in)');
+    await allowed(SPG, (FX) => FX.reclaim('SPG', fa5.id, d2), 'SPG changes the drop in place (FX.reclaim, as the app now does)');
+    rc = (await ROO.pull()).doc.claims;
+    ok(rc.some((c) => c.team === 'SPG' && c.add === fa5.id && c.drop === d2.id) && rc.filter((c) => c.team === T3).length === 2, '...saved, other claims kept');
+    await refused(SPG, (FX) => { const st = FX.st(), h = st.claims.find((c) => c.hid), m = st.claims.findIndex((c) => c.team === 'SPG'); st.claims[m] = Object.assign({}, h); }, 'SPG copies a stand-in over its own claim (one hidden claim twice)');
+    await refused(SPG, (FX) => { const st = FX.st(), h = st.claims.findIndex((c) => c.hid); st.claims[h] = Object.assign({}, st.claims[h], { drop: d1.id }); st.claims.push({ team: 'SPG', add: fa6.id, drop: null, d: new Date().toISOString() }); }, 'SPG edits a stand-in while adding a claim');
+    await refused(SPG, (FX) => { const st = FX.st(); st.claims = st.claims.filter((c, i) => !(c.hid && i === 0)).concat([]); const m = st.claims.find((c) => c.team === 'SPG'); m.drop = d1.id; }, 'SPG leaves out another team\'s claim while changing its own');
+  }
+
   // the server writes the label of a manager's move, whatever the app sends
   await SPG.pull();
   rq = await req('POST', 'commit', { base: SPG.v(), ops: [{ o: 'set', p: ['bnote', 'SPG'], v: 'open for business' }], label: 'Kalamazoo Kangaroo (commissioner) tidied the log' }, tok.SPG);

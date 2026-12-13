@@ -546,12 +546,31 @@
       var r = g.r[c]; if (fl && (r === 1 || r === -1)) r = -r;
       return '<tr><td class="num ' + (r === 1 ? 'fxwin' : '') + '">' + fmtCat(c, va[c]) + '</td><th title="' + esc(cat.name) + '">' + cat.l + '</th><td class="num ' + (r === -1 ? 'fxwin' : '') + '">' + fmtCat(c, vb[c]) + '</td></tr>';
     }).join('');
+    var nLeft = Object.keys(s.left || {}).filter(function (id) { return s.left[id][0] === a || s.left[id][0] === b; }).length;
     var lockAt = s.at ? new Date(s.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : '';
     return '<details class="card fxown" open><summary><b>📒 The league\'s own scoring</b> <span class="badge ' + (s.final ? '' : 'bad') + '">' + (s.final ? 'Final' : 'So far') + '</span> ' +
       '<b>' + esc(U.teamAbbr(a)) + ' ' + ra.W + '-' + ra.L + '-' + ra.T + '</b> <span class="faint">vs</span> <b>' + esc(U.teamAbbr(b)) + ' ' + rb.W + '-' + rb.L + '-' + rb.T + '</b></summary>' +
       '<div class="tbl-wrap"><table class="t fxcats"><thead><tr><th class="num">' + U.teamBadge(a, 'sm') + '</th><th>Cat</th><th class="num">' + U.teamBadge(b, 'sm') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<p class="small faint">This app locked both lineups ' + (lockAt ? 'at ' + esc(lockAt) : 'at the lock') + ' and scores the week itself: every game a locked starter played, from the NHL game logs' + (thru ? ' through ' + esc(thru) : '') + ' (Cor estimated from shot attempts, as on the live scoreboard). ' +
+      '<details class="fxownpl"><summary class="small"><b>Starters\' lines</b>' + (nLeft ? ' <span class="faint">(' + nLeft + ' left mid-week)</span>' : '') + '</summary>' + ownLines(s, a, n) + ownLines(s, b, n) + '</details>' +
+      '<p class="small faint">This app locked both lineups ' + (lockAt ? 'at ' + esc(lockAt) : 'at the lock') + ' and scores the week itself: every game a locked starter played (one dropped or traded mid-week counts through the day of the move), from the NHL game logs' + (thru ? ' through ' + esc(thru) : '') + ' (Cor estimated from shot attempts, as on the live scoreboard). ' +
       'Checked on weeks 1–10 of this season (Dec 2026): the same totals as the live scoreboard in every category, and the same matchup records as Fantrax\'s official ones in 61 of 70 (the other 9 were near-ties in a category, mostly Cor).</p></details>';
+  }
+  // each locked starter's week for one team (the app's scoring): his line, and the day he left if he was dropped or
+  // traded mid-week (his games after it don't count)
+  function ownLines(s, t, n) {
+    var E = DP.E, lu = ((FX.st().lus || {})[n - 1] || {}).t || {}, mine = lu[t] || {}, pl = s.pl[t] || {}, left = s.left || {};
+    var ord = { F: 0, D: 1, G: 2 }, f1 = function (x) { return U.fmt(x, x % 1 ? 1 : 0); };
+    var day = function (d) { return E.dateOfDay(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+    var ids = Object.keys(mine).filter(function (id) { return E.byId[id]; }).sort(function (x, y) { return ord[mine[x]] - ord[mine[y]] || E.byId[x].n.localeCompare(E.byId[y].n); });
+    var row = function (id) {
+      var p = E.byId[id], L = pl[id], txt;
+      if (!L) txt = '<span class="faint">no games</span>';
+      else if (p.G) txt = L[0] + ' GP · ' + L[1] + ' W · ' + (L[5] > 0 ? (L[2] * 60 / L[5]).toFixed(2) : '–') + ' GAA · ' + (L[3] > 0 ? U.rate((L[3] - L[2]) / L[3]) : '–') + ' SV%' + (L[4] ? ' · ' + L[4] + ' SO' : '');
+      else txt = L[0] + ' GP · ' + L[1] + 'G ' + L[2] + 'A · ' + L[4] + ' SOG · ' + L[6] + ' H · ' + L[7] + ' B · ' + L[8] + ' Tk · ' + f1(L[9]) + ' Cor' + (L[3] ? ' · ' + L[3] + ' PIM' : '') + (L[5] ? ' · ' + L[5] + ' STP' : '');
+      var lf = left[id] && left[id][0] === t ? ' <span class="badge bad" title="His games after that day don\'t count">' + esc(left[id][2]) + ' ' + esc(day(left[id][1])) + '</span>' : '';
+      return '<tr><td><span class="faint">' + mine[id] + '</span> ' + esc(p.n) + lf + '</td><td class="small">' + txt + '</td></tr>';
+    };
+    return '<h4 class="small" style="margin:.6rem 0 .2rem">' + U.teamBadge(t, 'sm') + ' ' + esc(U.teamName(t)) + '</h4><div class="tbl-wrap"><table class="t"><tbody>' + ids.map(row).join('') + '</tbody></table></div>';
   }
   function recOf(t) { var r = (DP.league.standings || []).filter(function (x) { return x.t === t; })[0]; return r ? r.W + '-' + r.L + '-' + r.T + ' · ' + U.ord(r.rank) : ''; }
   function wireMatch(el, n, t) {
@@ -701,10 +720,13 @@
   function addDialog(me, p, claim, all, change) {
     var E = DP.E, s = FX.st(), set = s.set, wk = FX.week();
     var mine = claim && s.claims.filter(function (c) { return c.team === me && c.add === p.id; })[0];
-    if (change && mine) s.claims = s.claims.filter(function (c) { return c !== mine; });   // judged without the old claim
+    // a change of drop is judged without the old claim, which then goes back in its place (put back at the end, it
+    // moved the other teams' claims along, and the league server refused the change)
+    var at = change && mine ? s.claims.indexOf(mine) : -1;
+    if (at >= 0) s.claims.splice(at, 1);
     var stop = claim ? FX.claimWhy(me, p) : '';   // a claim this team can't make at all
     var err = stop || FX.canAdd(me, p, null, claim);
-    if (change && mine) s.claims.push(mine);
+    if (at >= 0) s.claims.splice(at, 0, mine);
     var mnr = (p.ct === 'MNR' && !FX.overLine(p)) || (p.rk && !p.cgp);
     // drop candidates: cheapest to lose first. What a drop costs: this season's value (WAR), the value in the years
     // ahead (dynasty value, when above 0) and any dead cap, turned into wins at the auction's price per win (E.auction.k,
@@ -734,14 +756,13 @@
         var drop = b.dataset.go ? E.byId[b.dataset.go] : null;
         // a drop that leaves dead cap takes a second click
         if (drop && !b.dataset.armed && FX.deadText(FX.deadOf(drop))) { b.dataset.armed = '1'; b.textContent = 'Confirm: dead cap'; b.classList.add('danger'); b.setAttribute('aria-label', 'Confirm dropping ' + drop.n + ' with dead cap ' + FX.deadText(FX.deadOf(drop))); return; }
-        if (change && mine) FX.unclaim(me, p.id);
         var u = claim ? null : FX.undoable();
-        var r = claim ? FX.claim(me, p, drop) : FX.add(me, p, drop), undo = !r && u ? u.arm() : null;
-        if (r && change && mine) { s.claims.push(mine); FX.save(); }
+        var r = claim ? (change && mine ? FX.reclaim(me, p.id, drop) : FX.claim(me, p, drop)) : FX.add(me, p, drop), undo = !r && u ? u.arm() : null;
         ui.closeModal();
         if (r) { FX.toast(r.replace(/<[^>]+>/g, '')); return; }
         var sl = claim ? '' : FX.slot(p), where = { F: ' into your lineup at forward', D: ' into your lineup on defense', G: ' into your lineup in goal', BN: ' to your bench', MIN: ' to your minors', IR: ' to injured reserve' }[sl] || '';
-        FX.toast(claim ? 'Claim on ' + p.n + ' put in' + (drop ? ' (dropping ' + drop.n + ' if it wins)' : '') + ': awarded ' + FX.wvWhen()
+        FX.toast(claim && change && mine ? 'Claim on ' + p.n + ' changed: ' + (drop ? 'it drops ' + drop.n + ' if it wins' : 'no drop') + '. Awarded ' + FX.wvWhen()
+          : claim ? 'Claim on ' + p.n + ' put in' + (drop ? ' (dropping ' + drop.n + ' if it wins)' : '') + ': awarded ' + FX.wvWhen()
           : p.n + ' added' + where + (drop ? '; ' + drop.n + ' is on waivers' : '') + (FX.lastAddUp ? '; ' + FX.lastAddUp.n + ' moved up from the bench to take his spot' : '') + '.', claim ? null : 'Undo', function () { if (undo && undo()) { FX.toast(p.n + ' is off your roster again' + (drop ? ' and ' + drop.n + ' is back' : '')); FX.rerender(); } });
         FX.rerender();
       });

@@ -93,5 +93,52 @@ ok(gSame / Math.max(1, games) >= 0.85, 'matchup records match Fantrax\'s officia
   ok(FX.lockLineups().length === 0 && !(FX.st().lus || {})[w], 'a league begun after the lock doesn\'t take that week\'s lineups (they were set elsewhere)');
 }
 
+// ---- a locked starter who leaves mid-week counts through the day of the move, not after (a finished week)
+{
+  const wq = E.nowWeek() - 1;
+  if (wq >= 0) {
+    const s = FX.freshDoc(); s.at = '2026-09-01T00:00:00Z'; FX._set(s);
+    const t = {}; E.teams.forEach((tm) => { const o = {}; FX.roster(tm).forEach((p) => { const sl = FX.slot(p); if (sl === 'F' || sl === 'D' || sl === 'G') o[p.id] = sl; }); t[tm] = o; });
+    s.lus = { [wq]: { at: E.lockTime(wq).toISOString(), t } };
+    const d0 = E.dayIndex(E.weeks[wq].start), dCut = d0 + 2, day = (k) => new Date(Date.parse(E.weeks[wq].start + 'T17:00:00Z') + (k - d0) * 864e5).toISOString();
+    let pick = null;
+    for (const tm of E.teams) {
+      for (const id of Object.keys(t[tm])) {
+        const p = E.byId[id]; if (!p || p.G) continue;
+        const full = FX.scoreTeam({ [id]: t[tm][id] }, wq).pl[id], part = FX.scoreTeam({ [id]: t[tm][id] }, wq, { [id]: dCut }).pl[id];
+        if (full && part && part[0] > 0 && part[0] < full[0]) { pick = { p, tm, full, part }; break; }
+      }
+      if (pick) break;
+    }
+    ok(!!pick, 'a starter with games on both sides of the move day (' + (pick ? pick.p.n : 'none') + ')');
+    if (pick) {
+      const { p, tm } = pick, cutTot = FX.scoreTeam(t[tm], wq, { [p.id]: dCut }).tot;
+      ok(FX.etDay('2026-12-02T04:30:00Z') === E.dayIndex('2026-12-01') && FX.etDay('2026-12-02T05:30:00Z') === E.dayIndex('2026-12-02'), 'the league\'s days are Eastern time');
+      FX.drop(p); const e = FX.st().log[0]; e.d = day(dCut);
+      let sc = FX.scoreWeek(wq);
+      ok(sc.left[p.id] && sc.left[p.id][0] === tm && sc.left[p.id][1] === dCut && sc.left[p.id][2] === 'dropped', 'the drop is read from the log: team, day, how (' + JSON.stringify(sc.left[p.id]) + ')');
+      ok(sc.pl[tm][p.id][0] === pick.part[0] && JSON.stringify(sc.tot[tm]) === JSON.stringify(cutTot), 'his games after the drop day don\'t count (' + pick.part[0] + ' of ' + pick.full[0] + ' games)');
+      ok(FX.reverse(e, 'test') === '' && !FX.scoreWeek(wq).left[p.id] && FX.scoreWeek(wq).pl[tm][p.id][0] === pick.full[0], 'a move the commissioner reversed doesn\'t count: all his games are back');
+      FX.drop(p); FX.st().log[0].d = E.lockTime(wq + 1 < E.NW ? wq + 1 : wq).toISOString();
+      ok(!FX.scoreWeek(wq).left[p.id], 'a move after the week\'s last lock doesn\'t touch that week');
+      FX.st().log[0].d = day(dCut);
+      // a commissioner's roster change (and its undo)
+      const fake = { d: day(dCut + 1), kind: 'commish', team: tm, t: 'test', cm: { type: 'p', id: p.id, before: { own: tm }, after: { own: null } } };
+      FX.st().log.splice(1, 0, fake);
+      ok(FX.scoreWeek(wq).left[p.id][1] === dCut, 'the first move that took him away counts');
+      FX.st().log.shift();
+      ok(FX.scoreWeek(wq).left[p.id][2] === 'moved by the commissioner' && FX.scoreWeek(wq).left[p.id][1] === dCut + 1, 'a commissioner\'s roster change counts too');
+      fake.cm.undone = '2026-12-01T00:00:00Z';
+      ok(!FX.scoreWeek(wq).left[p.id], '...unless the commissioner undid it');
+      delete fake.cm.undone;
+      // kept at the next lock: the log can lose it after that
+      const lk = FX.lockLineups(), kept = (FX.st().lus[wq] || {}).out;
+      ok(lk.length === 1 && kept && kept[p.id] && kept[p.id][1] === dCut + 1, 'the next lock keeps who left the week before (' + JSON.stringify(kept && kept[p.id]) + ')');
+      FX.st().log = [];
+      ok(FX.scoreWeek(wq).left[p.id] && FX.scoreWeek(wq).left[p.id][1] === dCut + 1, 'with the log emptied, the week still knows');
+    }
+  }
+}
+
 console.log((fails ? 'FAILED ' + fails + ' of ' : 'passed ') + n + ' checks (the app\'s own scoring)');
 process.exit(fails ? 1 : 0);

@@ -7,7 +7,7 @@
  * published Cor model, the same as the live scoreboard), the way tools/scoreboard.py scores Fantrax's locked lineups:
  * every game a locked starter plays that week counts, Pt-D counts points from D slots only, goalies' games count toward
  * the goalie minimum, GAA and SV% come from the week's goals, shots and minutes. Matchups are E.catResults on E.weekVec,
- * as in the standings. Weeks that locked before the league started in the app have no lineups here and keep Fantrax's
+ * as in the standings. A starter dropped or traded mid-week counts through the day of the move (FX.lusOut). Weeks that locked before the league started in the app have no lineups here and keep Fantrax's
  * official results. Checked against Fantrax's real weeks by tools/test/check_appscore.js. */
 (function () {
   'use strict';
@@ -57,15 +57,15 @@
   // ------------------------------------------------------------------ scoring
   // one team's week from its locked starters ({player id: slot}): the totals the standings use and each player's line
   // (skaters [GP, G, A, PIM, SOG, STP, Hit, Blk, Tk, Cor], goalies [GP, W, GA, SA, SHO, minutes])
-  FX.scoreTeam = function (lu, w) {
-    var E = DP.E, wk = E.weeks[w], tot = {}, pl = {}, ix = index();
+  FX.scoreTeam = function (lu, w, cut) {
+    var E = DP.E, wk = E.weeks[w], tot = {}, pl = {}, ix = index(); cut = cut || {};
     KEYS.forEach(function (k) { tot[k] = 0; });
     if (!wk) return { tot: tot, pl: pl };
     var a = E.dayIndex(wk.start), b = E.dayIndex(wk.end);
     Object.keys(lu || {}).forEach(function (id) {
       var p = E.byId[id], slot = lu[id], line = null; if (!p) return;
       (ix[id] || []).forEach(function (x) {
-        if (x.d < a || x.d > b) return;
+        if (x.d < a || x.d > b || (cut[id] !== undefined && x.d > cut[id])) return;
         var r = x.r;
         if (p.G) { line = line || [0, 0, 0, 0, 0, 0]; line[0]++; line[1] += r[5]; line[2] += r[6]; line[3] += r[7]; line[4] += r[8]; line[5] += r[9]; }
         else { line = line || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; line[0]++; for (var i = 1; i <= 9; i++) line[i] += r[i + 3] || 0; }
@@ -87,10 +87,14 @@
   FX.wlt = function (r, side) { var o = { W: 0, L: 0, T: 0 }; r.forEach(function (x) { var y = x === -2 ? -2 : x * side; if (y === 1) o.W++; else if (y === -1 || y === -2) o.L++; else o.T++; }); return o; };
   // a week scored from locked lineups (default: the app's own for that week); null when the app didn't lock it
   FX.scoreWeek = function (w, lus) {
-    var E = DP.E; lus = lus || ((FX.st().lus || {})[w]);
+    var E = DP.E, mine = !lus; lus = lus || ((FX.st().lus || {})[w]);
     if (!lus || !lus.t || !E.weeks[w]) return null;
-    var out = { w: w, at: lus.at || '', tot: {}, pl: {}, vec: {}, games: [], thru: FX.glThru() };
-    Object.keys(lus.t).forEach(function (t) { var x = FX.scoreTeam(lus.t[t], w); out.tot[t] = x.tot; out.pl[t] = x.pl; out.vec[t] = E.weekVec(x.tot); });
+    var left = lus.out || (mine ? FX.lusOut(w) : {});
+    var out = { w: w, at: lus.at || '', tot: {}, pl: {}, vec: {}, games: [], thru: FX.glThru(), left: left };
+    Object.keys(lus.t).forEach(function (t) {
+      var cut = {}; Object.keys(left).forEach(function (id) { if (left[id][0] === t) cut[id] = left[id][1]; });
+      var x = FX.scoreTeam(lus.t[t], w, cut); out.tot[t] = x.tot; out.pl[t] = x.pl; out.vec[t] = E.weekVec(x.tot);
+    });
     (DP.meta.h2h || []).forEach(function (m) {
       if (m[0] !== w + 1 || !out.vec[m[1]] || !out.vec[m[2]]) return;
       var r = E.catResults(out.vec[m[1]], out.vec[m[2]]);
@@ -122,6 +126,41 @@
     return { rows: rows, own: own, nFx: nFx };
   };
 
+  // ------------------------------------------------------------------ moves in the middle of a week
+  // A locked starter who leaves his team mid-week (dropped, traded, or moved by the commissioner) stops counting for it
+  // after the day of the move (the league's days are Eastern time): his games that day still count, later ones don't,
+  // and he doesn't count for a team that gets him (its lineup is locked too) until the next lock. A move the
+  // commissioner reversed or undid, or a manager undid, doesn't count. Read from the transaction log while the week is
+  // on and kept with the week's lineups at the next lock (s.lus[w].out = {player id: [team, last day, how]}), since the
+  // log keeps only the latest 400 moves.
+  var etFmt = null;
+  FX.etDay = function (iso) {
+    var d = new Date(iso); if (isNaN(d.getTime())) return null;
+    try {
+      etFmt = etFmt || new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+      var o = {}; etFmt.formatToParts(d).forEach(function (x) { o[x.type] = x.value; });
+      return DP.E.dayIndex(o.year + '-' + o.month + '-' + o.day);
+    } catch (e) { return DP.E.dayIndex(new Date(d.getTime() - 5 * 3600e3).toISOString().slice(0, 10)); }
+  };
+  FX.lusOut = function (w) {
+    var s = FX.st(), lu = (s.lus || {})[w], E = DP.E; if (!lu || !lu.t) return {};
+    if (lu.out) return lu.out;
+    var a = E.lockTime(w).getTime(), b = w + 1 < E.NW ? E.lockTime(w + 1).getTime() : Infinity, team = {}, out = {}, when = {};
+    Object.keys(lu.t).forEach(function (t) { Object.keys(lu.t[t]).forEach(function (id) { team[id] = t; }); });
+    var own = function (st, id) { return st && st.own !== undefined ? st.own : (E.byId[id] && E.byId[id].gm) || null; };
+    (s.log || []).forEach(function (e) {   // the first move that took him away
+      var at = Date.parse(e.d || ''); if (!(at >= a && at < b)) return;
+      var ch = [];
+      if (e.rev && !e.rev.done) (e.rev.ps || []).forEach(function (x) { ch.push([x.id, x.b, x.a]); });
+      if (e.cm && e.cm.type === 'p' && !e.cm.undone) ch.push([e.cm.id, e.cm.before, e.cm.after]);
+      ch.forEach(function (x) {
+        var id = x[0], t = team[id]; if (!t || (when[id] !== undefined && when[id] <= at)) return;
+        if (own(x[1], id) === t && own(x[2], id) !== t) { when[id] = at; out[id] = [t, FX.etDay(e.d), e.kind === 'trade' ? 'traded' : e.kind === 'commish' ? 'moved by the commissioner' : 'dropped']; }
+      });
+    });
+    return out;
+  };
+
   // ------------------------------------------------------------------ the lock
   // the week that locked most recently gets each team's starters as they are now, once. A week that locked before this
   // league began in the app (s.at) isn't taken: its lineups were set elsewhere. Run by the league clock (FX.runDue).
@@ -131,6 +170,8 @@
     var lt = E.lockTime(w); if (!lt || lt.getTime() > now || lt.getTime() < born) return made;
     s.lus = s.lus || {};
     if (s.lus[w]) return made;
+    // the weeks before keep who left them mid-week, while the log still has it
+    Object.keys(s.lus).forEach(function (k) { if (+k < w && s.lus[k] && s.lus[k].t && !s.lus[k].out) s.lus[k].out = FX.lusOut(+k); });
     var t = {};
     E.teams.forEach(function (tm) { var o = {}; FX.roster(tm).forEach(function (p) { var sl = FX.slot(p); if (sl === 'F' || sl === 'D' || sl === 'G') o[p.id] = sl; }); t[tm] = o; });
     s.lus[w] = { at: new Date(now).toISOString(), t: t }; made.push(w);

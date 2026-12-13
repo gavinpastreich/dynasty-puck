@@ -186,8 +186,11 @@ scoreboard's in all 2,100 team-week counting categories and all 1,050 category r
 Fantrax's official ones in 61 of 70 (the other 9 are near-ties in one category, mostly Cor, which is estimated from
 NHL shot attempts; once the app is the record, its Cor is the league's Cor). What production would add: the week in
 progress scored from the live feed between nightly builds (the live scoreboard already reads it), stat corrections
-after a week ends (the nightly game log re-reads recent days), and a player dropped mid-week leaving the locked
-lineup from the drop on (today a locked starter counts for the whole week).
+after a week ends (the nightly game log re-reads recent days). A locked starter dropped, traded or moved by the
+commissioner mid-week counts through the day of the move (Eastern time) and not after, and doesn't count for a team
+that gets him until the next lock; a reversed or undone move doesn't count. It's read from the transaction log while the
+week is on and kept with the week's lineups at the next lock (`lus[w].out`), since the log keeps only the latest 400
+moves. The Matchup card lists each starter's line for the week, with the day any of them left.
 
 ## A sensible way to switch
 
