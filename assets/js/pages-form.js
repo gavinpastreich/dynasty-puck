@@ -71,7 +71,7 @@
           { k: 'qs', l: 'QS', cls: 'num', v: function (r) { return r.v[1]; } },
           { k: 'pct', l: 'QS%', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return '<b class="' + (lq && r.pct >= lq ? 'good' : 'bad') + '">' + Math.round(100 * r.pct) + '%</b>'; } },
           { k: 'rbs', l: 'RBS', cls: 'num', v: function (r) { return -r.v[2]; }, f: function (r) { return r.v[2]; }, title: 'Really bad starts (under .850)' },
-          { k: 'l5', l: 'Last 5', cls: 'num', v: function (r) { return r.v[5] / (r.v[4] || 1); }, f: function (r) { return r.v[5] + '/' + r.v[4] + ' QS <span class="faint small">' + (r.v[6] ? U.rate(1 - r.v[7] / r.v[6]) : '–') + '</span>'; }, title: 'Quality starts in his last 5 starts, then his save % in them' },
+          { k: 'l5', l: 'Last 5', cls: 'num', v: function (r) { return r.v[5] / (r.v[4] || 1); }, f: function (r) { return r.v[5] + '/' + r.v[4] + ' QS <span class="faint small">' + (r.v[6] ? U.rate((r.v[9] != null ? r.v[9] : r.v[6] - r.v[7]) / r.v[6]) : '–') + '</span>'; }, title: 'Quality starts in his last 5 starts, then his save % in them' },
           { k: 'ws', l: 'W streak', cls: 'num', v: function (r) { return r.v[3]; }, f: function (r) { return r.v[3] || '<span class="faint">–</span>'; }, title: 'Wins in a row in his latest starts' }
         ]
       });

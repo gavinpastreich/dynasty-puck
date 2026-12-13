@@ -1919,3 +1919,25 @@ A fresh-eyes walk through the HQ as an owner turned up twelve problems. What cha
   only the right edge, because the name column stays put on the left), and the matchup page's take-out ✕ is
   34 x 32 px on touch screens (was 23 x 21); the player links in those lineups are 33 px tall there (were 19; the
   row stays the same height).
+
+## Data audit fixes (2026-12-13)
+An audit checked numbers on the HQ against the NHL's own reports. Seven fixes came out of it:
+- **Goals a game (NHL Teams, player pages).** The standings' goalFor/goalAgainst count a shootout win or loss as a goal; the
+  NHL's team summary (goalsFor/goalsAgainst) doesn't. `tools/research/nhl_teams.py` now keeps the summary's figures as `gfs`/`gas`,
+  and goals a game are worked out from them. The GF/GA columns still show the standings' figures and say so.
+- **Goalie save % in the game logs.** A goalie row now carries saves (the NHL's `saves`, column 11, `SV` in the header), and the
+  log, totals, splits, last five, quality starts and really bad starts use saves/shots, as the NHL does. 1 − GA/SA isn't the same:
+  a goal isn't always a shot on goal, so saves + goals against can be more than shots. Older days were patched with one goalie
+  report each (`patch_saves()` in `tools/research/game_log.py`); rows without saves fall back to shots minus goals.
+- **Ice time in the game logs** is kept to the second (minutes to two decimals), not rounded to the minute.
+- **Labels.** Regulation wins are "the first tiebreaker between clubs level on points and games played"; SAT% is described as the
+  share of shot attempts in the club's games as the NHL's team reports give it (whether that is 5-on-5 isn't confirmed, so the
+  label doesn't say); the percentile hint on player pages says it ranks the projected rate, not what he has done so far.
+- **Ice Time page:** the last-14-days columns show "–" for a player with fewer than 2 games in that span.
+- **Line & PP Changes** counts changes, players and night-to-night moves separately.
+- **Ties.** Records' individual weekly highs say "+N more tied" when others share third place (earlier week first among ties),
+  and Trade History's "Most active" includes every team tied at the cutoff.
+
+Still on 1 − GA/SA (weekly lines don't carry saves): the live scoreboard (`tools/scoreboard.py`), the weekly records' save %, and
+the build's model internals. It rarely matters: 6 of the season's first 1,112 goalie games had saves + goals against
+different from shots, but in a short week one of those can move save % by up to .024.

@@ -41,7 +41,7 @@
           var poG = po.reduce(function (s, i) { return s + (g[i] || 0); }, 0), poB = po.reduce(function (s, i) { return s + (bb[i] || 0); }, 0);
           return { a: a, t: t, g0: g[wi] || 0, g1: wn !== null ? g[wn] || 0 : null, poG: poG, poB: poB, own: owned[a] || 0, mine: mine[a] || 0, pros: pros[a] || 0 };
         });
-        var h = head + '<div class="callout small">Standings as of <b>' + esc(U.date(new Date(N.asOf + 'T12:00:00Z'))) + '</b>. Points: 2 for a win, 1 for an overtime or shootout loss (OTL). P% = points per point available. RW = regulation wins (the first tiebreaker). Sources: ' + N.src.map(function (s) { return esc(s.name); }).join(', ') + '.</div>';
+        var h = head + '<div class="callout small">Standings as of <b>' + esc(U.date(new Date(N.asOf + 'T12:00:00Z'))) + '</b>. Points: 2 for a win, 1 for an overtime or shootout loss (OTL). P% = points per point available. RW = regulation wins (the first tiebreaker between clubs level on points and games played). GF and GA here are the standings\' (a shootout win counts as one goal for); the Team stats tab\'s goals a game leave shootouts out. Sources: ' + N.src.map(function (s) { return esc(s.name); }).join(', ') + '.</div>';
         h += '<div class="controls"><div class="seg" role="group" aria-label="View">' + [['div', 'Divisions'], ['wc', 'Wild card'], ['league', 'League'], ['stats', 'Team stats']].map(function (x) { return '<button type="button" data-v="' + x[0] + '" aria-pressed="' + (view === x[0]) + '" class="' + (view === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
         var cols = ['Team', 'GP', 'W', 'L', 'OTL', 'PTS', 'P%', 'RW', 'GF', 'GA', 'Diff', 'L10', 'Strk', 'Home', 'Road'];
         var tr = function (r, rank, cls) {
@@ -67,14 +67,15 @@
             }
           });
         } else if (view === 'league') {
-          h += table('League', rows.slice().sort(bySeq('lgSeq')), 0, 'All 32 clubs by points percentage order as the NHL ranks them.');
+          h += table('League', rows.slice().sort(bySeq('lgSeq')), 0, 'All 32 clubs in the NHL\'s league order (by points).');
         } else {
-          h += '<div class="card flush" style="margin-top:14px"><h2 style="padding:12px 12px 0">Team stats and fantasy schedule</h2><div class="hint" style="padding:0 12px">Per game this season. PP% feeds STP (power-play points); SF and SA per game are shots for and against (a club that allows many shots means more shots and saves for both sides); hits, blocks and takeaways are the club\'s own. Wk = NHL games in that fantasy week; Playoffs = games in our playoff weeks (' + po.map(function (i) { return i + 1; }).join(', ') + '), with back-to-backs in them. Owned = this club\'s players on Dynasty Puck rosters outside the minors slot; Prospects = those in it.</div><div id="nt-t" style="padding:0 12px 12px"></div></div>';
+          h += '<div class="card flush" style="margin-top:14px"><h2 style="padding:12px 12px 0">Team stats and fantasy schedule</h2><div class="hint" style="padding:0 12px">Per game this season; goals a game leave out shootout goals, as the NHL\'s team stats do. PP% feeds STP (power-play points); SF and SA per game are shots for and against (a club that allows many shots means more shots and saves for both sides); hits, blocks and takeaways are the club\'s own. Wk = NHL games in that fantasy week; Playoffs = games in our playoff weeks (' + po.map(function (i) { return i + 1; }).join(', ') + '), with back-to-backs in them. Owned = this club\'s players on Dynasty Puck rosters outside the minors slot; Prospects = those in it.</div><div id="nt-t" style="padding:0 12px 12px"></div></div>';
         }
         el.innerHTML = h;
         U.qsa('[data-v]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('nhlteams', null, { v: b.dataset.v === 'div' ? undefined : b.dataset.v }); }); });
         if (view !== 'stats') return;
-        var per = function (r, k) { var n = k === 'hit' || k === 'blk' || k === 'tk' ? r.t.rgp : r.t.gp; return n ? r.t[k] / n : 0; };
+        // goals a game from the NHL's team summary (no shootout goals); the standings' GF/GA only for an older data file
+        var per = function (r, k) { var t = r.t; if ((k === 'gf' || k === 'ga') && t[k + 's'] != null) return t.sgp ? t[k + 's'] / t.sgp : 0; var n = k === 'hit' || k === 'blk' || k === 'tk' ? t.rgp : t.gp; return n ? t[k] / n : 0; };
         ui.table(U.qs('#nt-t', el), {
           rows: rows, sort: 'ppct', csv: 'nhl-team-stats.csv', search: function (r) { return r.a + ' ' + r.t.n; },
           rowCls: function (r) { return r.mine ? 'mine' : ''; },
@@ -87,7 +88,7 @@
             { k: 'sa', l: 'SA/G', cls: 'num', v: function (r) { return r.t.sag; }, f: function (r) { return r.t.sag.toFixed(1); } },
             { k: 'pp', l: 'PP%', cls: 'num', v: function (r) { return r.t.pp; }, f: function (r) { return pct(r.t.pp); } },
             { k: 'pk', l: 'PK%', cls: 'num', v: function (r) { return r.t.pk; }, f: function (r) { return pct(r.t.pk); } },
-            { k: 'sat', l: 'SAT%', cls: 'num', title: 'Share of all shot attempts (for and against) taken by this club', v: function (r) { return r.t.sat; }, f: function (r) { return pct(r.t.sat); } },
+            { k: 'sat', l: 'SAT%', cls: 'num', title: 'Shot-attempt share (SAT%): this club\'s share of the shot attempts in its games, as the NHL\'s team reports give it', v: function (r) { return r.t.sat; }, f: function (r) { return pct(r.t.sat); } },
             { k: 'fo', l: 'FO%', cls: 'num', v: function (r) { return r.t.fo; }, f: function (r) { return pct(r.t.fo); } },
             { k: 'hit', l: 'Hit/G', cls: 'num', v: function (r) { return per(r, 'hit'); }, f: function (r) { return per(r, 'hit').toFixed(1); } },
             { k: 'blk', l: 'Blk/G', cls: 'num', v: function (r) { return per(r, 'blk'); }, f: function (r) { return per(r, 'blk').toFixed(1); } },
