@@ -58,7 +58,7 @@
       });
       var rows = pool.map(function (p) {
         var pr = price(p), ap = E.auctionPrice(p, 1), term = E.bandTerm(pr.mid, 1);
-        return { p: p, pr: pr, term: term, val: E.auctionValue(p, 1), sur: surplusAt(p, pr.mid, term), fit: me ? E.quickGain(me, p) : 0, sold: st.sold[p.id], base: ap };
+        return { p: p, pr: pr, term: term, val: E.auctionValue(p, 1), sur: surplusAt(p, pr.mid, term), fit: me && p.r ? E.gain(me, [p], []).total : 0, sold: st.sold[p.id], base: ap };
       });
       // plan
       if (me) {
@@ -89,7 +89,7 @@
           { k: 'term', l: 'Band', cls: 'num', v: function (r) { return r.term; }, f: function (r) { return r.term + ' yr'; } },
           { k: 'htd', l: 'Hometown', v: function (r) { return E.htdTeam(r.p) || ''; }, f: function (r) { var t = E.htdTeam(r.p); return t ? '<span class="small">' + esc(t) + ' pays ' + U.m(E.htdPrice(r.pr.mid)) + '</span>' : '<span class="faint">–</span>'; }, title: 'Team with the hometown discount (had him from the trade deadline to season end) and what it would pay for the projected winning bid' },
           { k: 'sur', l: 'Surplus', cls: 'num', v: function (r) { return r.sur; }, f: function (r) { return ui.delta(r.sur, 1); } },
-          me ? { k: 'fit', l: 'Fit for ' + me, cls: 'num', v: function (r) { return r.fit; }, f: function (r) { return U.fmt(r.fit, 2); }, title: 'Category wins this player would add to your lineup (2026-27 rates)' } : null,
+          me ? { k: 'fit', l: 'Fit for ' + me, cls: 'num', v: function (r) { return r.fit; }, f: function (r) { return ui.delta(r.fit, 1); }, title: 'Change in your expected 2026-27 category wins if he were in your lineup now (the lineup re-optimized every week, replacing whoever he beats out): this season\'s rates, as a guide to how he fits next season. It used to show a quick estimate on another scale (about 7 times larger).' } : null,
           { k: 'sold', l: 'Tracker', v: function (r) { return r.sold ? r.sold.price : -1; }, f: function (r) { return r.sold ? '<span class="small">' + esc(r.sold.t) + ' @ ' + U.m(r.sold.price) + '</span> <button class="btn sm ghost" data-unsell="' + esc(r.p.id) + '">undo</button>' : '<button class="btn sm" data-sell="' + esc(r.p.id) + '">Mark sold</button>'; } }]
       });
       el.addEventListener('click', function (e) {

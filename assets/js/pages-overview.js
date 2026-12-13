@@ -471,7 +471,7 @@
     // FA targets: rank by quick gain, then exact
     var fas = E.P.filter(function (p) { return !p.gm && p.r && p.projGP >= 10; });
     fas.forEach(function (p) { p._q = E.quickGain(t, p); });
-    var cand = fas.sort(U.by(function (p) { return p._q; }, true)).slice(0, 40).map(function (p) { return { p: p, g: E.gain(t, [p], []) }; }).sort(function (a, b) { return b.g.total - a.g.total; }).slice(0, 5);
+    var cand = fas.sort(U.by(function (p) { return p._q; }, true)).slice(0, 80).map(function (p) { return { p: p, g: E.gain(t, [p], []) }; }).sort(function (a, b) { return b.g.total - a.g.total; }).slice(0, 5);
     h += '<h3>Free-agent targets</h3><ul class="list-plain">' + cand.map(function (x) {
       var best = x.g.byCat.map(function (v, c) { return [c, v]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (y) { return y[1] > 0.05; });
       return '<li>' + ui.pos(x.p) + '<span>' + ui.pcell(x.p) + '<br><span class="small muted">helps ' + best.map(function (y) { return E.CATS[y[0]].l; }).join(', ') + '</span></span><span class="num" style="margin-left:auto">' + ui.delta(x.g.total, 1) + ' cat W</span></li>';

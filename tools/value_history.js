@@ -20,14 +20,8 @@ const HIST = path.join(RAW, 'history.json'), OUT = path.join(ROOT, 'data', 'valu
 const ENGINE = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8');
 const ENGINE_V = crypto.createHash('sha1').update(ENGINE).digest('hex').slice(0, 10);
 const DAILY_DAYS = 21, SERIES = ['v', 'w', 'o', 'c'], WINDOWS = [1, 7, 30];
-// Projection-model changes in the data build (tools/build_data.py, not engine.js) move many values on the night they
-// ship, and old nights can't be rebuilt with the new build. So for data/values.js every value and WAR before a break is
-// shifted by that player's step from the night before the break to the break night: the lines stay continuous and the
-// change is booked to the model, not to the player (that one night's real news goes with it). history.json keeps the
-// raw numbers; both nights around a break survive thinning.
-const BREAKS = [
-  { date: '2026-12-12', note: 'Projection update: availability from recent weeks and tonight\'s lineup; takeaways, shots, blocks and goalie save % on this season\'s level; every category\'s rest-of-season rate pulled toward the average by how much it regressed in testing; Corsi from mostly last season' },
-];
+// Projection-model changes in the data build: see tools/model_breaks.js (the Prospect Radar shifts its history the same way)
+const BREAKS = require('./model_breaks.js');
 const r2 = (x) => Math.round(x * 100) / 100;
 
 // one night's data files -> { date, rows: { id: [DV, WAR, owner, contract + salary] } }

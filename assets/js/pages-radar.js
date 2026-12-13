@@ -128,7 +128,7 @@
       var okSrc = R ? R.sources.filter(function (s) { return s.ok; }).length : 0;
       var h = '<div class="page-head"><h1>📡 Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: rostered MNR players, unowned players 22 or under, and 2026 NHL draft picks Fantrax hasn\'t added yet. ' +
         'Re-scored every night from this season\'s games in every league; headlines from NHL.com and ' + (R ? R.sources.length - 1 : 'public') + ' public feeds.' +
-        (R ? ' History: ' + esc(day(R.dates[0])) + ' to ' + esc(day(R.dates[V.n - 1])) + ', every night scored with today\'s model.' : '') + '</p></div>';
+        (R ? ' History: ' + esc(day(R.dates[0])) + ' to ' + esc(day(R.dates[V.n - 1])) + ', every night scored with today\'s model' + ((R.breaks || []).length ? ' (projection updates in the data build are booked to the model, as on Market Movers)' : '') + '.' : '') + '</p></div>';
       if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) haven\'t been built yet, so trends and news are empty. Rankings below come straight from the model.</div>';
       else if (R.stale) h += '<div class="callout warn">The prospect model changed since the history was built, so older ranks are not fully comparable until it is rebuilt.</div>';
       h += '<div class="stats">' + DP.statTile('Prospects tracked', String(rows.length), rows.filter(function (r) { return r.x.owned; }).length + ' rostered · ' + rows.filter(function (r) { return !r.x.owned; }).length + ' unowned') +
@@ -150,6 +150,10 @@
     var E = DP.E, R = V.R, rows = V.rows.filter(function (r) { return inScope(r, scope, me); });
     var h = '<div class="controls"><div class="seg" role="group" aria-label="Window">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x[0] === w ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + scopeSelect(scope, me) +
       (R ? '<span class="small muted">Change since ' + esc(day(R.dates[R.ref[REF[w]]])) + '</span>' : '') + '</div>';
+    // projection updates in the data build inside this window: their one-night step is booked to the model (as on Market Movers)
+    if (R) (R.breaks || []).filter(function (b) { return b.date > R.dates[R.ref[REF[w]]] && b.date <= R.dates[R.dates.length - 1]; }).forEach(function (b) {
+      h += '<p class="small muted">🔧 ' + esc(day(b.date)) + ': ' + esc(b.note) + '. Stock moved that night because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
+    });
     var moved = rows.filter(function (r) { return r.d[w]; });
     var mv = function (r) {
       var d = r.d[w];

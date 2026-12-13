@@ -1044,6 +1044,12 @@ moved 3.2 places on average; established stars came down against prospects (the 
 fringe, and the top is pulled in), the top player about 13%. `tools/value_history.js` now has model breaks: values and
 WAR before 2026-12-12 are shifted by each player's step that night in data/values.js, so Market Movers and the pages
 that read it do not show the model change as a crash (history.json keeps the raw numbers).
+The breaks live in `tools/model_breaks.js` (2026-12-13) and the Prospect Radar uses them too: data/radar.js shifts each
+prospect's stock before a break by his step across it, ranks on the shifted stock and shows the break's note, and
+`tools/prospect_radar.js` re-scores its whole history when engine.js changes (an engine hash in history.json), as
+value_history.js does. Before that the Radar's 7-day moves disagreed with Market Movers (Martone -23.2 vs -3.1). After,
+for the 295 prospects on both pages the 7-, 14- and 30-day moves match (median gap 0, 95% within 0.25; the largest is
+Cole Hutson's 30 days, +32.9 stock vs +29.1 value, which are different measures).
 The weekly odds' variance settings were re-checked on top of the pull (tools/research/calib_weeks.py --fit on a
 calib_weeks.js run with SHRINK/SHRINKG): the refitted multipliers moved by 0.05 or less from the ones fitted before
 (Pt-D 1.04 -> 1.09, A 1.07 -> 1.11, SV% 1.13 -> 1.08, the rest within 0.03) and the loadings by 0.03 or less, and every
