@@ -870,3 +870,23 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
   .controls label:has(> input[type="checkbox"]), .controls label:has(> input[type="radio"]) { min-height: 40px; }
   .controls input[type="checkbox"], .controls input[type="radio"] { width: 20px; height: 20px; }
 }
+/* Live scoreboard categories: the win meter column (narrower on a phone so both teams' numbers fit) */
+.lv-cats th.lv-m, .lv-cats td.lv-m { min-width: 120px; }
+@media (max-width: 520px) { .lv-cats th.lv-m, .lv-cats td.lv-m { min-width: 70px; } table.t.lv-cats thead th, table.t.lv-cats tbody td { padding-left: 4px; padding-right: 4px; } table.t.lv-cats thead th { white-space: normal; } table.t.lv-cats td.num { white-space: nowrap; } }
+/* the dialog's ✕ sits over the top right corner: keep a card's first heading clear of it (it covered the end of long names) */
+.modal .mbody > h2:first-child, .modal .mbody .phead h2 { padding-right: 44px; }
+/* phone: the header search was about 54px wide while typing, with its results cut off at the right. While it has the
+   focus it spreads across the header, results under it at full width (third HQ usability test) */
+@media (max-width: 520px) {
+  .search:focus-within { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 60; }
+  .search:focus-within input { background: var(--card); }
+  .search:focus-within .results { left: 0; right: 0; width: auto; max-width: none; }
+}
+/* phone: the menu button, menu rows and their stars were 26-34px tall: at least 40px to tap */
+@media (pointer: coarse) {
+  .menubtn { min-width: 40px; min-height: 40px; }
+  nav.side a { min-height: 40px; }
+  nav.side .navi .fav { min-width: 36px; min-height: 36px; }
+}
+/* Pickup Planner: the category moves stay on a line or two */
+.pk-moves { display: inline-block; min-width: 150px; }

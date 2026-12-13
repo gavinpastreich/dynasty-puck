@@ -81,10 +81,10 @@
             { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR); } },
             { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Hot & Cold page.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
             { k: 'gp', l: 'Proj GP', cls: 'num', v: function (p) { return p.projGP; } },
-            { k: 'g', l: 'G', cls: 'num', v: function (p) { return p.G ? p.p26[1] : p.p26[2]; }, title: 'Goals (goalies: wins)' },
-            { k: 'a', l: 'A', cls: 'num', v: function (p) { return p.G ? null : p.p26[3]; } },
-            { k: 'hit', l: 'Hit', cls: 'num', v: function (p) { return p.G ? null : p.p26[7]; } },
-            { k: 'blk', l: 'Blk', cls: 'num', v: function (p) { return p.G ? null : p.p26[8]; } },
+            { k: 'g', l: 'G', cls: 'num', v: function (p) { return p.G ? DP.finProj(p, 1) : DP.finProj(p, 2); }, title: 'Projected season total: goals so far plus the rest of the season (goalies: wins)' },
+            { k: 'a', l: 'A', cls: 'num', title: 'Projected season total: assists so far plus the rest of the season', v: function (p) { return p.G ? null : DP.finProj(p, 3); } },
+            { k: 'hit', l: 'Hit', cls: 'num', title: 'Projected season total', v: function (p) { return p.G ? null : DP.finProj(p, 7); } },
+            { k: 'blk', l: 'Blk', cls: 'num', title: 'Projected season total', v: function (p) { return p.G ? null : DP.finProj(p, 8); } },
             { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age; }, f: function (p) { return U.fmt(p.age, 1); } },
             { k: 'mkt', l: 'Market $', cls: 'num', v: function (p) { return p.mkt; }, f: function (p) { return U.m(p.mkt); } }
           ].filter(Boolean)
@@ -143,12 +143,12 @@
       if (skaters) {
         ['Pt-D', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].forEach(function (l, j) {
           var i = j + 1;
-          h += row(l + ' (proj)', function (p) { return p.G ? null : Math.round(p.p26[i]); }, 'max');
+          h += row(l + ' (proj)', function (p) { return p.G ? null : Math.round(DP.finProj(p, i)); }, 'max');   // season-end totals, as on the player cards
         });
-        h += row('2G+A (proj)', function (p) { return p.G ? null : Math.round(2 * p.p26[2] + p.p26[3]); }, 'max');
+        h += row('2G+A (proj)', function (p) { return p.G ? null : Math.round(2 * DP.finProj(p, 2) + DP.finProj(p, 3)); }, 'max');
       }
       if (goalies) {
-        h += row('W (proj)', function (p) { return p.G ? p.p26[1] : null; }, 'max') + row('GAA (proj)', function (p) { return p.G ? p.p26[2] : null; }, 'min') + row('SV% (proj)', function (p) { return p.G ? p.p26[3] : null; }, 'max') + row('SHO (proj)', function (p) { return p.G ? p.p26[4] : null; }, 'max');
+        h += row('W (proj)', function (p) { return p.G ? DP.finProj(p, 1) : null; }, 'max') + row('GAA (proj)', function (p) { return p.G ? p.p26[2] : null; }, 'min') + row('SV% (proj)', function (p) { return p.G ? p.p26[3] : null; }, 'max') + row('SHO (proj)', function (p) { return p.G ? DP.finProj(p, 4) : null; }, 'max');
       }
       h += '</tbody></table></div><p class="small muted">Green = best in the row.</p></div>';
       h += '<div class="card" style="margin-top:14px"><h2>Dynasty curves</h2><div class="hint">Projected WAR per season.</div>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), ps.map(function (p, i) { return { name: p.n, values: p.yWar.map(function (x) { return +x.toFixed(2); }), color: C.SERIES[i] }; }), { height: 240, width: 900, title: 'Projected WAR by season' }) + '</div>';

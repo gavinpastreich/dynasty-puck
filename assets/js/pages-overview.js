@@ -77,7 +77,9 @@
     var head = '<b>' + lab + '</b> ' + esc(DP.lockText(wi)) + (chk && chk.opp ? ' · vs ' + esc(U.teamName(chk.opp)) : '');
     if (!chk) return compact ? '' : '<p class="small">' + head + '</p><p class="small muted">No Fantrax lineup found for this team yet (no players in Active slots).</p>';
     var gap = chk.eOpt - chk.eSet, fine = gap < 0.05 && !chk.hurt.length && !chk.dead.length;
-    var nm = function (x) { var p = x.p || x; return ui.plink(p) + DP.fsTag(p) + ' <span class="faint small">' + (E.games(p, wi).N || 0) + 'G</span>'; };
+    // a listed injury (DTD too) shows on the suggestion, with the games the model expects him to play: the expected cats
+    // already count it, but a manager deciding needs to see it (third HQ usability test: a DTD player suggested bare)
+    var nm = function (x) { var p = x.p || x, g = E.games(p, wi), N = g.N || 0, m = g.m; return ui.plink(p) + DP.fsTag(p) + (p.inj ? ' ' + ui.injBadge(p) : '') + ' <span class="faint small">' + N + 'G' + (p.inj && m !== undefined && m !== null && m < N - 0.2 ? ', about ' + U.fmt(m, 1) + ' expected' : '') + '</span>'; };
     var why = function (p) { return E.injuredOut(p, wi) ? ' <span class="bad small">' + esc(p.inj[0]) + '</span>' : !E.games(p, wi).N ? ' <span class="bad small">no games</span>' : !p.r ? ' <span class="bad small">no projection</span>' : ''; };
     if (compact) {
       if (fine && !chk.start.length) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' matches the optimal lineup (' + U.fmt(chk.eSet, 1) + ' expected cats).</div>';
@@ -91,7 +93,7 @@
       DP.statTile('Left on the table', U.fmt(Math.max(0, gap), 2), 'expected category wins') + '</div>';
     if (fine && !chk.start.length) h += '<div class="callout good">✓ Your Fantrax lineup is optimal for this week.</div>';
     if (chk.start.length) h += '<div class="grid g2"><div><h3 class="small">⬆ Start</h3><ul class="list-plain">' + chk.start.map(function (x) { return '<li>' + ui.pos(x.p) + '<span>' + nm(x) + '</span></li>'; }).join('') + '</ul></div>' +
-      '<div><h3 class="small">⬇ Sit</h3><ul class="list-plain">' + chk.sit.map(function (x) { return '<li>' + ui.pos(x.p) + '<span>' + nm(x) + why(x.p) + '</span></li>'; }).join('') + '</ul></div></div>';
+      '<div><h3 class="small">⬇ Sit</h3><ul class="list-plain">' + chk.sit.map(function (x) { return '<li>' + ui.pos(x.p) + '<span>' + nm(x) + (x.p.inj && E.injuredOut(x.p, wi) ? '' : why(x.p)) + '</span></li>'; }).join('') + '</ul></div></div>';   // nm has the injury badge
     var extra = chk.hurt.concat(chk.dead).filter(function (p, i, a) { return a.indexOf(p) === i && !chk.sit.some(function (x) { return x.p === p; }); });
     if (extra.length) h += '<p class="small warn">Active in Fantrax but not expected to play: ' + extra.map(function (p) { return ui.plink(p) + why(p); }).join(', ') + '.</p>';
     if (chk.gFailSet > 0.12) h += '<p class="small bad">Goalie minimum: your set lineup has a ' + U.pct(chk.gFailSet) + ' chance of fewer than 2 goalie GP (optimal: ' + U.pct(chk.gFailOpt) + ').</p>';
@@ -289,8 +291,11 @@
       U.qs('#topfa', el).innerHTML = list(fas, function (p) { return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">proj ' + p.projGP + ' GP' + (p.wv ? ' · on waivers' : '') + '</span></span><span style="margin-left:auto" class="num"><b>' + U.fmt(p.WAR, 1) + '</b> WAR</span></li>'; });
 
       // leaders
-      var cats = [['Pt-D', function (p) { return p.D ? p.p26[1] : null; }], ['G', function (p) { return p.p26[2]; }], ['A', function (p) { return p.p26[3]; }], ['2G+A', function (p) { return 2 * p.p26[2] + p.p26[3]; }], ['PIM', function (p) { return p.p26[4]; }], ['SOG', function (p) { return p.p26[5]; }], ['STP', function (p) { return p.p26[6]; }], ['Hit', function (p) { return p.p26[7]; }], ['Blk', function (p) { return p.p26[8]; }], ['Tk', function (p) { return p.p26[9]; }], ['Cor', function (p) { return p.p26[10]; }]];
-      var gcats = [['W', function (p) { return p.p26[1]; }], ['GAA', function (p) { return p.p26[0] >= 30 ? -p.p26[2] : null; }, function (v) { return (-v).toFixed(2); }], ['SV%', function (p) { return p.p26[0] >= 30 ? p.p26[3] : null; }, function (v) { return U.rate(v); }], ['SHO', function (p) { return p.p26[4]; }]];
+      // season-end totals: so far plus the rest of the season, as the player cards show them (p26 alone is a full season
+      // at the rest-of-season rate, so the two disagreed: third HQ usability test)
+      var F = function (p, i) { return DP.finProj ? DP.finProj(p, i) : p.p26[i]; };
+      var cats = [['Pt-D', function (p) { return p.D ? F(p, 1) : null; }], ['G', function (p) { return F(p, 2); }], ['A', function (p) { return F(p, 3); }], ['2G+A', function (p) { return 2 * F(p, 2) + F(p, 3); }], ['PIM', function (p) { return F(p, 4); }], ['SOG', function (p) { return F(p, 5); }], ['STP', function (p) { return F(p, 6); }], ['Hit', function (p) { return F(p, 7); }], ['Blk', function (p) { return F(p, 8); }], ['Tk', function (p) { return F(p, 9); }], ['Cor', function (p) { return F(p, 10); }]];
+      var gcats = [['W', function (p) { return F(p, 1); }], ['GAA', function (p) { return F(p, 0) >= 30 ? -F(p, 2) : null; }, function (v) { return (-v).toFixed(2); }], ['SV%', function (p) { return F(p, 0) >= 30 ? F(p, 3) : null; }, function (v) { return U.rate(v); }], ['SHO', function (p) { return F(p, 4); }]];
       var lh = '';
       cats.concat(gcats).forEach(function (c, ci) {
         var pool = E.P.filter(function (p) { return ci < cats.length ? !p.G : p.G; });

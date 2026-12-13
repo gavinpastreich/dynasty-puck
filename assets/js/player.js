@@ -100,6 +100,13 @@
       });
     });
   }
+  // where a player's 2026-27 ends up, category i of p26: what he has so far plus his projected games left at the
+  // rest-of-season rates (GAA, SV% and GP: p26 as is). Player cards and the dashboard's leaders both use it
+  DP.finProj = function (p, i) {
+    var t = p.p26 ? p.p26[i] : null, Y = p.ytd;
+    if (t === null || t === undefined || !Y || i === 0 || (p.G && (i === 2 || i === 3)) || !(p.p26[0] > 0)) return t;
+    return (Y[i] || 0) + t / p.p26[0] * Math.max(0, p.p26[0] - (Y[0] || 0));
+  };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -141,11 +148,7 @@
     // in season the final projection is what he has plus the rest of the season: p26 is a full season at the
     // rest-of-season rates (GP = games so far + games left), so it could sit below what he already has (24 PIM so
     // far, "season proj" 19. HQ usability test). GAA and SV% stay the rest-of-season rate.
-    var fin = function (i) {
-      var t = p.p26[i];
-      if (!Y || i === 0 || (p.G && (i === 2 || i === 3)) || !(p.p26[0] > 0)) return t;
-      return (Y[i] || 0) + t / p.p26[0] * Math.max(0, p.p26[0] - (Y[0] || 0));
-    };
+    var fin = function (i) { return DP.finProj(p, i); };
     labels.forEach(function (l, i) {
       var a = p.s25[i], b = Y ? fin(i) : p.p26[i], war = '', pc = null;
       var fmt = function (v) { return l === 'GAA' ? (v ? v.toFixed(2) : '–') : l === 'SV%' ? (v ? U.rate(v > 1 ? v / 1000 : v) : '–') : U.fmt(v, (l === 'Tk' || l === 'Cor') && i === 9 || i === 10 ? 0 : 0); };
