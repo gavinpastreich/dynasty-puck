@@ -147,7 +147,22 @@ if (lw !== null) ['M.M', 'ROO', 'SPG'].forEach((t) => {
   X.rows.slice(0, 3).forEach((r) => ok(near(r.gain, exp(E.matchupProbs(E.teamWeek(ros.concat([r.p]), lw, { injuries: true }), B)) - X.e0, 1e-9), `${t}: ${r.p.n} gain = expected cats with him − without`));
   ok(X.drops.every((d) => !(d.p.ct === 'MNR' && d.p.cgp >= d.p.gradThr) || d.how === 'IR'), `${t}: never suggests sending a graduated player down`);
   ok(X.drops.every((d) => near(d.free + d.dead, d.how === 'drop' ? d.p.sal26 || 0 : d.free)), `${t}: drop frees salary minus dead cap`);
+  ok(X.need === Math.max(0, X.n + 1 - X.lim), `${t}: spots a pickup needs = roster + 1 - limit (${X.need})`);
+  const freed = X.drops.slice(0, X.need).reduce((a, d) => a + d.free, 0);
+  ok(X.rows.every((r) => near(r.room, X.space + freed - r.sal, 1e-9)), `${t}: cap after = space + what the first ${X.need} drop(s) free - his salary`);
 });
+// a roster already over the limit (a player back from IR) needs two spots freed for a pickup, not one
+if (lw !== null) (function () {
+  const t = 'SPG', extra = E.rosters[t].filter((p) => p.fs !== 'A' && p.fs !== 'R' && !p.G).slice(0, 2), was = extra.map((p) => p.fs);
+  const X0 = DP.pickupData(t, lw); if (!X0 || X0.n + extra.length <= X0.lim) return;
+  const add = X0.lim - X0.n + 1; if (add > extra.length) return;
+  extra.slice(0, add).forEach((p) => { p.fs = 'A'; });
+  try {
+    const X = DP.pickupData(t, lw);
+    ok(X.n === X0.lim + 1 && X.need === 2, `over the limit: ${X.n} of ${X.lim} needs 2 spots (${X.need})`);
+    ok(X.drops.length >= 2 && X.rows.every((r) => near(r.room, X.space + X.drops[0].free + X.drops[1].free - r.sal, 1e-9)), 'over the limit: cap after counts both spots freed');
+  } finally { extra.forEach((p, i) => { p.fs = was[i]; }); }
+})();
 
 // ---- Hot & Cold (last 14 days, published nightly as p.l14)
 if (DP.league.form) {
