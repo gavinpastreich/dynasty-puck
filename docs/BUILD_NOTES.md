@@ -1938,6 +1938,13 @@ An audit checked numbers on the HQ against the NHL's own reports. Seven fixes ca
 - **Ties.** Records' individual weekly highs say "+N more tied" when others share third place (earlier week first among ties),
   and Trade History's "Most active" includes every team tied at the cutoff.
 
-Still on 1 − GA/SA (weekly lines don't carry saves): the live scoreboard (`tools/scoreboard.py`), the weekly records' save %, and
-the build's model internals. It rarely matters: 6 of the season's first 1,112 goalie games had saves + goals against
-different from shots, but in a short week one of those can move save % by up to .024.
+**Weekly save % from saves (the same day).** The scoreboard (`tools/scoreboard.py`) keeps the NHL's saves for every goalie line
+and adds `SVx` to each team's totals: saves minus (shots − goals against). Save % is 1 − (GA − SVx)/SA, which is saves/shots;
+totals without it (older files) count it as 0. Finished weeks saved before were re-read once (`"svx"` in week_NN.json) and
+the day files got it from one goalie report a day (`"svx"` in days_NN.json); nothing else in them changed. Only 6 of the
+season's first 1,112 goalie games had saves + goals against different from shots, and two team-weeks moved (week 4 SPG,
+week 8 nebsnave, each by one save). That is what Fantrax does: the staging app's own scoring, which reads the game logs,
+matched Fantrax's official matchup records in 69 of 70 matchups with saves and 68 of 70 with 1 − GA/SA (week 7 mertin–ROO
+is the one left, 7-6-2 vs Fantrax's 8-5-2). The live odds' simulation uses the same formula, so a finished week's odds end
+at its result. Still on 1 − GA/SA: the records page's single-goalie week save % (the week lines carry no saves) and the
+build's model internals (league save %, projections), where the difference is far below the model's error.
