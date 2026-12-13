@@ -15,7 +15,7 @@
  * nothing can be private); --no-rules skips the rule check.
  *
  * Plain Node, nothing to install. It serves the site (so http://localhost:8800/#/app-net works) and a small API:
- *   POST /api/setup      {key, doc, name}         commissioner, once: start the league from the app's current sandbox;
+ *   POST /api/setup      {key, doc, name}         (key first: it's checked before the rest is read) commissioner, once: start the league from the app's current sandbox;
  *                                                  answers with a join code for every team (the key is printed at start)
  *   POST /api/join       {code, pin, device}       a manager joins with their team's code (and its PIN if it has one)
  *                                                  -> {token, team, commish}; a device key, valid 60 days from last use
@@ -49,7 +49,7 @@
  *   POST /api/email/add      {email, pin}          add one: the server emails it a link to confirm (the PIN, if any)
  *   POST /api/email/remove   {h}                   remove one
  *   POST /api/email/link     {email}               (not signed in) email me a sign-in link (same answer for any address)
- *   POST /api/email/use      {token, pin, device}  a link from an email: confirms the address, or signs in like join
+ *   POST /api/email/use      {token, pin, device, kind}  a link from an email: confirms the address, or signs in like join (kind: what the link said it was, 'confirm' or 'signin')
  *   POST /api/passkey/begin                        (not signed in) a passkey sign-in starts: a challenge to sign
  *   POST /api/passkey/signin {id, clientDataJSON, authenticatorData, signature, device}
  *                                                  -> {token, team, commish}, like join, with no code or PIN
@@ -99,6 +99,8 @@ const PORT = +arg('--port', process.env.PORT || 8800);
 const ROOT = path.resolve(arg('--root', path.join(__dirname, '..', '..')));
 const ROOT_REAL = fs.realpathSync(ROOT);
 const DIR = path.resolve(arg('--dir', path.join(process.cwd(), 'league-data')));
+// macOS and Windows disks don't care about letter case: '/League-Data/' is the same folder there
+const FOLD = process.platform === 'darwin' || process.platform === 'win32' ? (x) => x.toLowerCase() : (x) => x;
 const ORIGIN = arg('--origin', '*');
 const TRUST_PROXY = process.argv.includes('--trust-proxy');   // behind a proxy that sets X-Forwarded-For (a host's HTTPS front)
 const DAY = 864e5, KEY_DAYS = 60, KEY_MAX_DAYS = 365;          // device keys: 60 days from last use, a year at most
@@ -471,12 +473,16 @@ const mailStat = { sent: 0, failed: 0, err: '' };
 const emailKey = (em) => sha('email:' + String(em).trim().toLowerCase());
 const maskAddr = (em) => { const [u, d] = String(em).trim().toLowerCase().split('@'); return u.slice(0, 1) + '•••@' + d; };
 const emailsOf = (team) => Object.keys(access.emails).filter((h) => access.emails[h].team === team);
+function dropUnconfirmed() {   // an address nobody confirmed within the day its link lasts comes off the team
+  let n = 0; Object.keys(access.emails).forEach((h) => { const e = access.emails[h]; if (!e.ok && Date.now() - Date.parse(e.at) > DAY) { delete access.emails[h]; n++; } });
+  if (n) saveKeys();
+}
 const mailAsks = new Map(), mailTo = new Map(), mailAdds = new Map();
 function mailTok(kind, eh, team, ms) {
   const now = Date.now(); Object.keys(access.mailToks).forEach((k) => { if (access.mailToks[k].until < now) delete access.mailToks[k]; });
   const tok = rand(24); access.mailToks[sha(tok)] = { kind, eh, team, until: now + ms }; saveKeys(); return tok;
 }
-const mailLink = (tok) => SITE + '#/app-net?srv=' + encodeURIComponent(PUBLIC) + '&ml=' + tok;
+const mailLink = (tok, kind) => SITE + '#/app-net?srv=' + encodeURIComponent(PUBLIC) + '&ml=' + tok + '&k=' + (kind === 'confirm' ? 'c' : 's');
 function mailOut(to, subject, text) {
   return MAIL.send(SMTP, { from: MAIL_FROM, fromName: L.name || 'Dynasty Puck', to, subject, text })
     .then(() => { mailStat.sent++; return true; }, (e) => { mailStat.failed++; mailStat.err = String(e.message || e).slice(0, 160); console.error('email:', mailStat.err); return false; });
@@ -493,7 +499,7 @@ try { if (fs.existsSync(F_DM)) DM = JSON.parse(fs.readFileSync(F_DM, 'utf8')); }
 DM.th = DM.th || {}; DM.seen = DM.seen || {};
 const saveDM = () => { const tmp = F_DM + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(DM)); fs.renameSync(tmp, F_DM); };
 const pairOf = (a, b) => [a, b].sort().join('|');
-const leagueTeams = () => { const t = {}; Object.values(access.codes).forEach((c) => { t[c.team] = 1; }); return t; };
+const leagueTeams = () => { const t = Object.create(null); Object.values(access.codes).forEach((c) => { t[c.team] = 1; }); return t; };
 const dmSeen = (team, other) => (DM.seen[team] || {})[other] || '';
 const dmUnread = (team, other) => (DM.th[pairOf(team, other)] || []).filter((m) => m.from !== team && m.at > dmSeen(team, other)).length;
 const dmSent = new Map(), dmPushed = new Map();
@@ -536,10 +542,15 @@ setInterval(() => {   // keys that expired with nobody using them
   if (gone) saveKeys();
   dropRevoked();
 }, 6e4).unref();
-function presence() {
-  const on = {}; clients.forEach((cl) => { on[cl.team] = (on[cl.team] || 0) + 1; });
-  const msg = 'event: who\ndata: ' + JSON.stringify(on) + '\n\n';
-  clients.forEach((cl) => { try { cl.res.write(msg); } catch (e) { /* closed */ } });
+let presT = null;
+function presence() {   // who's online, to every open app: at most every quarter second (a burst of connects is one update)
+  if (presT) return;
+  presT = setTimeout(() => {
+    presT = null;
+    const on = {}; clients.forEach((cl) => { on[cl.team] = (on[cl.team] || 0) + 1; });
+    const msg = 'event: who\ndata: ' + JSON.stringify(on) + '\n\n';
+    clients.forEach((cl) => { try { cl.res.write(msg); } catch (e) { /* closed */ } });
+  }, 250);
 }
 setInterval(() => { clients.forEach((cl) => { try { cl.res.write(': keep-alive\n\n'); } catch (e) { /* closed */ } }); }, 25000).unref();
 
@@ -552,12 +563,26 @@ function send(res, code, obj, extra) {
   res.writeHead(code, Object.assign({ 'Content-Type': typeof obj === 'string' ? 'text/plain; charset=utf-8' : 'application/json', 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Cache-Control': 'no-store' }, SEC, extra || {}));
   res.end(body);
 }
-function body(req, max) {
+// a request's JSON body, max bytes at most. first(head): a check on the first bytes before the rest is read (setup sends
+// its key first, so a stranger's 20 MB never gets read or parsed)
+let setupBusy = false;
+function body(req, max, first) {
   return new Promise((ok, bad) => {
-    const parts = []; let n = 0;
-    req.on('data', (d) => { n += d.length; if (n > max) { bad(new Error('too large')); req.destroy(); } else parts.push(d); });
-    req.on('end', () => { try { ok(parts.length ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}); } catch (e) { bad(new Error('bad JSON')); } });
-    req.on('error', bad);
+    const parts = []; let n = 0, checked = !first, done = false;
+    const stop = (e) => { if (done) return; done = true; bad(e); };   // the rest is read and thrown away (or cut off past max)
+    const check = () => { checked = true; if (!first(Buffer.concat(parts).toString('utf8', 0, 512))) stop(new Error('wrong key')); };
+    req.on('data', (d) => {
+      n += d.length;
+      if (n > max) { if (!done) bad(new Error('too large')); done = true; req.destroy(); return; }
+      if (done) return;
+      parts.push(d); if (!checked && n >= 512) check();
+    });
+    req.on('end', () => {
+      if (!done && !checked) check();
+      if (done) return; done = true;
+      try { ok(parts.length ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}); } catch (e) { bad(new Error('bad JSON')); }
+    });
+    req.on('error', (e) => stop(e));
   });
 }
 function who(req) {
@@ -572,13 +597,22 @@ function who(req) {
 }
 // ------------------------------------------------------------------ sign-in safety
 // the address a request came from, shortened for the record (the last part dropped: enough to tell places apart)
-function addr(req) {
-  const xf = TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
+function addr(req) {   // behind a proxy: the entry the proxy added (the last), not one the browser sent ahead of it
+  const xf = TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : '';
   return (xf || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+}
+// the place an attempt counts against: an IPv4 address, or an IPv6 /64 (one home or phone has a whole /64 to pick from)
+function place(req) {
+  const a = addr(req);
+  if (!a.includes(':')) return a;
+  const [h, t] = a.split('::'), H = h ? h.split(':') : [], T = t ? t.split(':') : [];
+  const full = a.includes('::') ? H.concat(Array(Math.max(0, 8 - H.length - T.length)).fill('0'), T) : H;
+  return full.slice(0, 4).map((x) => (x || '0').toLowerCase().replace(/^0+(?=.)/, '')).join(':') + '::/64';
 }
 const shortAddr = (a) => a.includes(':') ? a.split(':').slice(0, 3).join(':') + '::' : a.split('.').slice(0, 3).join('.') + '.x';
 function record(req, e) {
   const line = Object.assign({ at: new Date().toISOString(), from: shortAddr(addr(req)), ua: String(req.headers['user-agent'] || '').slice(0, 90) }, e);
+  try { if (fs.statSync(F_SIGN).size > 2e6) fs.renameSync(F_SIGN, F_SIGN.replace(/\.jsonl$/, '.1.jsonl')); } catch (e) { /* none yet */ }
   fs.appendFile(F_SIGN, JSON.stringify(line) + '\n', () => {});
 }
 // failed attempts. Unknown join codes and setup keys: 20 per address in 15 minutes, 200 on the whole server (a code is
@@ -588,11 +622,11 @@ function record(req, e) {
 const fails = { ip: new Map(), pin: new Map(), team: new Map(), all: [] };
 const recentOf = (arr, ms) => arr.filter((t) => Date.now() - t < ms);
 const IP_MAX = 20, PIN_MAX = 5, TEAM_MAX = 10;
-function limited(ip) {
+function limited(ip, local) {   // local: only this place's own failures count (passkeys, email links: nothing to guess)
   const a = recentOf(fails.ip.get(ip) || [], 15 * 6e4); fails.ip.set(ip, a);
   fails.all = recentOf(fails.all, 15 * 6e4);
-  if (a.length >= IP_MAX) return 'Too many unknown codes from here: wait 15 minutes';
-  if (fails.all.length >= 200) return 'Too many failed sign-ins on this server just now: wait a few minutes';
+  if (a.length >= IP_MAX) return local ? 'Too many failed sign-ins from here: wait 15 minutes' : 'Too many unknown codes from here: wait 15 minutes';
+  if (!local && fails.all.length >= 200) return 'Too many failed sign-ins on this server just now: wait a few minutes';
   return '';
 }
 function pinLimited(ip, team) {
@@ -603,14 +637,17 @@ function pinLimited(ip, team) {
   return '';
 }
 const pinLeft = (ip, team) => Math.max(0, Math.min(PIN_MAX - recentOf(fails.pin.get(ip + '|' + team) || [], 15 * 6e4).length, TEAM_MAX - recentOf(fails.team.get(team) || [], 36e5).length));
-function failed(ip) { (fails.ip.get(ip) || fails.ip.set(ip, []).get(ip)).push(Date.now()); fails.all.push(Date.now()); }
+function failed(ip, local) { (fails.ip.get(ip) || fails.ip.set(ip, []).get(ip)).push(Date.now()); if (!local) fails.all.push(Date.now()); }
 function pinFailed(ip, team) { const k = ip + '|' + team; (fails.pin.get(k) || fails.pin.set(k, []).get(k)).push(Date.now()); (fails.team.get(team) || fails.team.set(team, []).get(team)).push(Date.now()); }
 setInterval(() => { [fails.ip, fails.pin].forEach((m) => m.forEach((v, k) => { if (!recentOf(v, 15 * 6e4).length) m.delete(k); })); }, 6e5).unref();
 const tickets = new Map();   // one-use passes for the live stream: ticket -> {team, until}
+const KEYS_PER_TEAM = 40;
 function newKey(team, commish, dev) {
   const tok = rand(24), now = new Date().toISOString();
+  const mine = Object.keys(access.keys).filter((id) => access.keys[id].team === team).sort((a, b) => String(access.keys[a].used || access.keys[a].at).localeCompare(String(access.keys[b].used || access.keys[b].at)));
+  mine.slice(0, Math.max(0, mine.length - KEYS_PER_TEAM + 1)).forEach((id) => { delete access.keys[id]; });   // the oldest devices sign out
   access.keys[sha(tok)] = { team, commish: !!commish, at: now, used: now, dev: String(dev || '').slice(0, 60) };
-  saveKeys(); return tok;
+  saveKeys(); if (mine.length >= KEYS_PER_TEAM) dropRevoked(); return tok;
 }
 // ------------------------------------------------------------------ passkeys (passkey.js does the checking)
 // the site a passkey request comes from: the page's Origin (browsers send it with every POST). Passkeys work only on
@@ -627,12 +664,13 @@ function pageOrigin(req) {
   return { origin: o, rp: u.hostname };
 }
 // challenges: one use each, 5 minutes. A sign-in challenge is handed to anyone who asks (that's how a passkey sign-in
-// starts), so each address may ask 30 times in 5 minutes and the server holds 2,000 at most.
-const pkChal = new Map(), pkAsks = new Map();
+// starts), so each address (an IPv6 /64) may ask 30 times in 5 minutes and the server holds 20,000 at most. When it's
+// full, new sign-ins wait: one already started is never pushed out by strangers' asks.
+const pkChal = new Map(), pkAsks = new Map(), PK_HELD = 20000;
 function pkNew(rec) {
   const now = Date.now();
-  pkChal.forEach((v, k) => { if (v.until < now) pkChal.delete(k); });
-  while (pkChal.size >= 2000) pkChal.delete(pkChal.keys().next().value);
+  if (pkChal.size >= PK_HELD) pkChal.forEach((v, k) => { if (v.until < now) pkChal.delete(k); });
+  if (pkChal.size >= PK_HELD) return '';
   const c = rand(32); pkChal.set(c, Object.assign({ challenge: c, until: now + 5 * 6e4 }, rec)); return c;
 }
 function pkTake(b, kind) {
@@ -642,16 +680,20 @@ function pkTake(b, kind) {
 }
 const pkH = (id) => sha(id).slice(0, 16);   // a passkey's handle in lists (its id stays on the server)
 const pkOf = (team) => Object.keys(access.passkeys).filter((id) => access.passkeys[id].team === team);
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;   // a name typed by someone, looked up safely ('constructor' is no team or passkey)
 setInterval(() => { const now = Date.now(); pkChal.forEach((v, k) => { if (v.until < now) pkChal.delete(k); }); pkAsks.forEach((v, k) => { if (!recentOf(v, 5 * 6e4).length) pkAsks.delete(k); }); }, 6e5).unref();
 const pathStr = (p) => (p || []).join('.');
+const DIR_REAL = fs.realpathSync(DIR);   // the data folder by its real name (made at the start)
+const inDir = (f) => { const x = FOLD(f) + path.sep; return x.startsWith(FOLD(DIR_REAL) + path.sep) || x.startsWith(FOLD(DIR) + path.sep); };
 function serveFile(req, res, url) {
-  let rel = decodeURIComponent(url.pathname);
+  let rel; try { rel = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, 'bad address'); }
+  if (rel.includes('\0')) return send(res, 400, 'bad address');
   if (rel.endsWith('/')) rel += 'index.html';
   const f = path.resolve(ROOT, '.' + rel);
   if (!f.startsWith(ROOT + path.sep) && f !== ROOT) return send(res, 403, 'forbidden');
-  if (/(^|[\\/])\.(git|env)/.test(path.relative(ROOT, f)) || f.startsWith(DIR)) return send(res, 404, 'not found');
-  fs.realpath(f, (e0, real) => fs.stat(f, (err, st) => {   // a link may not lead outside the site
-    if (e0 || err || !st.isFile() || !(real.startsWith(ROOT_REAL + path.sep))) return send(res, 404, 'not found');
+  if (path.relative(ROOT, f).split(/[\\/]/).some((seg) => seg.startsWith('.') && seg.toLowerCase() !== '.well-known') || inDir(f)) return send(res, 404, 'not found');
+  fs.realpath(f, (e0, real) => fs.stat(f, (err, st) => {   // a link may not lead outside the site, or into the league's data
+    if (e0 || err || !st.isFile() || !(real.startsWith(ROOT_REAL + path.sep)) || inDir(real)) return send(res, 404, 'not found');
     res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' }, SEC));
     fs.createReadStream(f).pipe(res);
   }));
@@ -660,11 +702,15 @@ function serveFile(req, res, url) {
 async function api(req, res, url) {
   const route = url.pathname.slice(5);
   if (req.method === 'OPTIONS') return send(res, 204, '');
-  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused, push: NTFY && CLOCK ? 'ntfy' : '', mail: MAILON, mailSent: mailStat.sent || undefined, mailFailed: mailStat.failed || undefined, pushSent: pushStat.sent, pushFailed: pushStat.failed || undefined, pushErr: pushStat.err || undefined });
+  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused, push: NTFY && CLOCK ? 'ntfy' : '', mail: MAILON, pushSent: pushStat.sent, pushFailed: pushStat.failed || undefined, pushErr: pushStat.err || undefined });
   if (route === 'setup' && req.method === 'POST') {
-    const b = await body(req, 20e6);
-    const ip = addr(req), lim = limited(ip);
+    const ip = place(req), lim = limited(ip);
     if (lim) { record(req, { ev: 'setup blocked', why: 'too many wrong keys' }); return send(res, 429, { error: lim }); }
+    if (setupBusy) return send(res, 429, { error: 'another setup is being read: try again in a moment' });
+    setupBusy = true; let b;
+    try { b = await body(req, 20e6, (head) => { const m = /^\s*\{\s*"key"\s*:\s*"([^"\\]{0,200})"/.exec(head); return !!m && setupOk(m[1]); }); }
+    catch (e) { if (e.message !== 'wrong key') throw e; b = { key: '' }; }
+    finally { setupBusy = false; }
     if (!setupOk(b.key)) { failed(ip); record(req, { ev: 'setup failed' }); return send(res, 403, { error: 'wrong setup key (printed when the server started)' }); }
     if (L.doc && !b.restart) return send(res, 409, { error: 'the league is already set up (send restart: true to start over; the old league is kept in backups/)' });
     if (L.doc) { const cm = who(req); if (!cm || !cm.commish) return send(res, 403, { error: 'starting the league over takes the setup key and the commissioner signed in' }); }
@@ -684,7 +730,7 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true, v: 1, codes });
   }
   if (route === 'join' && req.method === 'POST') {
-    const b = await body(req, 4096), ip = addr(req), code = String(b.code || '').trim();
+    const b = await body(req, 4096), ip = place(req), code = String(b.code || '').trim();
     const c = code && code.length < 100 ? access.codes[sha(code)] || access.codes[codeKey(code)] : null;
     if (!c) {
       const lim = limited(ip);
@@ -709,19 +755,20 @@ async function api(req, res, url) {
     return send(res, 200, { token: tok, team: c.team, commish: !!c.commish, name: L.name, pin: !!pin, days: KEY_DAYS });
   }
   if (route === 'passkey/begin' && req.method === 'POST') {   // a passkey sign-in starts: a challenge to sign
-    const ip = addr(req), lim = limited(ip); if (lim) return send(res, 429, { error: lim });
+    const ip = place(req), lim = limited(ip, true); if (lim) return send(res, 429, { error: lim });
     const asks = recentOf(pkAsks.get(ip) || [], 5 * 6e4); asks.push(Date.now()); pkAsks.set(ip, asks);
     if (asks.length > 30) return send(res, 429, { error: 'Too many passkey sign-ins started from here: wait 5 minutes' });
     if (!L.doc) return send(res, 409, { error: 'the commissioner has not set up the league yet' });
     const po = pageOrigin(req); if (po.err) return send(res, 400, { error: po.err });
     const challenge = pkNew({ kind: 'get', origin: po.origin, rp: po.rp });
+    if (!challenge) return send(res, 503, { error: 'The server is busy with sign-ins just now: try again in a few minutes' });
     return send(res, 200, { options: { challenge, rpId: po.rp, timeout: 120000, userVerification: 'preferred', allowCredentials: [] } });
   }
   if (route === 'passkey/signin' && req.method === 'POST') {
-    const b = await body(req, 16384), ip = addr(req), lim = limited(ip);
+    const b = await body(req, 16384), ip = place(req), lim = limited(ip, true);
     if (lim) { record(req, { ev: 'join blocked', why: 'too many failed sign-ins' }); return send(res, 429, { error: lim }); }
-    const ch = pkTake(b, 'get'), cred = access.passkeys[String(b.id || '')];
-    const bad = (why, msg) => { failed(ip); record(req, { ev: 'join failed', team: cred ? cred.team : undefined, why: 'passkey: ' + why }); return send(res, 403, { error: msg || 'That passkey didn\'t work: ' + why }); };
+    const ch = pkTake(b, 'get'), cred = own(access.passkeys, String(b.id || ''));
+    const bad = (why, msg) => { failed(ip, true); record(req, { ev: 'join failed', team: cred ? cred.team : undefined, why: 'passkey: ' + why }); return send(res, 403, { error: msg || 'That passkey didn\'t work: ' + why }); };
     if (!ch) return bad('challenge expired or used', 'That sign-in took too long or was already used: try again');
     if (!cred) return bad('unknown passkey', 'This league server doesn\'t know that passkey (it was removed, or the team\'s devices were all signed out). Join with your team\'s code, then add a passkey again.');
     let v; try { v = PK.verifyAssertion(b, ch, cred); } catch (e) { return bad(e.message); }
@@ -732,10 +779,10 @@ async function api(req, res, url) {
     return send(res, 200, { token: tok, team: cred.team, commish: !!cred.commish, name: L.name, pin: !!access.pins[cred.team], days: KEY_DAYS });
   }
   if (route === 'email/link' && req.method === 'POST') {   // "Email me a sign-in link": the same answer whatever the address
-    const b = await body(req, 4096), ip = addr(req);
+    const b = await body(req, 4096), ip = place(req);
     if (!MAILON) return send(res, 409, { error: 'this league server doesn\'t send sign-in emails' });
     if (!L.doc) return send(res, 409, { error: 'the commissioner has not set up the league yet' });
-    const lim = limited(ip); if (lim) return send(res, 429, { error: lim });
+    const lim = limited(ip, true); if (lim) return send(res, 429, { error: lim });
     const asks = recentOf(mailAsks.get(ip) || [], 15 * 6e4); asks.push(Date.now()); mailAsks.set(ip, asks);
     if (asks.length > 10) return send(res, 429, { error: 'Too many sign-in emails asked for from here: wait 15 minutes' });
     const em = String(b.email || '').trim();
@@ -746,19 +793,20 @@ async function api(req, res, url) {
     if (sent.length >= 3) { record(req, { ev: 'email link held back', team: e.team, why: '3 an hour to one address' }); return send(res, 200, same200); }
     sent.push(Date.now()); mailTo.set(eh, sent);
     const tok = mailTok('signin', eh, e.team, 15 * 6e4);
-    mailOut(em, 'Your sign-in link for ' + (L.name || 'Dynasty Puck'), 'Someone (you, we hope) asked to sign in to "' + (L.name || 'Dynasty Puck') + '" as ' + e.team + '.\n\nOpen this link on the phone or computer you want to sign in on. It works once, for 15 minutes:\n\n' + mailLink(tok) + '\n\nDidn\'t ask for it? Ignore this email: nobody signs in without the link' + (access.pins[e.team] ? ' (and your team\'s PIN)' : '') + '.\n');
+    mailOut(em, 'Your sign-in link for ' + (L.name || 'Dynasty Puck'), 'Someone (you, we hope) asked to sign in to "' + (L.name || 'Dynasty Puck') + '" as ' + e.team + '.\n\nOpen this link on the phone or computer you want to sign in on. It works once, for 15 minutes:\n\n' + mailLink(tok, 'signin') + '\n\nDidn\'t ask for it? Ignore this email: nobody signs in without the link' + (access.pins[e.team] ? ' (and your team\'s PIN)' : '') + '.\n');
     record(req, { ev: 'email link sent', team: e.team });
     return send(res, 200, same200);
   }
   if (route === 'email/use' && req.method === 'POST') {   // a link from an email: confirm the address, or sign this device in
-    const b = await body(req, 4096), ip = addr(req), lim = limited(ip);
+    const b = await body(req, 4096), ip = place(req), lim = limited(ip, true);
     if (lim) return send(res, 429, { error: lim });
     const th = sha(String(b.token || '').slice(0, 100)), t = access.mailToks[th];
     if (!t || t.until < Date.now()) {
-      failed(ip); record(req, { ev: 'email link failed', why: t ? 'expired' : 'unknown or already used' });
+      failed(ip, true); record(req, { ev: 'email link failed', why: t ? 'expired' : 'unknown or already used' });
       if (t) { delete access.mailToks[th]; saveKeys(); }
       return send(res, 403, { error: 'That link has expired or was already used: ask for a new one' });
     }
+    if (b.kind && b.kind !== t.kind) { failed(ip, true); record(req, { ev: 'email link failed', why: 'not the kind of link it said' }); return send(res, 403, { error: 'That link isn\'t what it says it is: ask for a new one' }); }
     const e = access.emails[t.eh];
     if (!e || e.team !== t.team) { delete access.mailToks[th]; saveKeys(); return send(res, 403, { error: 'That address was taken off the team since the email was sent' }); }
     if (t.kind === 'confirm') {
@@ -779,7 +827,7 @@ async function api(req, res, url) {
     return send(res, 200, { token: tok, team: e.team, commish: !!e.commish, name: L.name, pin: !!pin, days: KEY_DAYS });
   }
   if (route === 'feed') {   // the nightly data build's copy of the rosters, contracts, picks and standings (feed.js)
-    const h = req.headers.authorization || '', tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '', ip = addr(req);
+    const h = req.headers.authorization || '', tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '', ip = place(req);
     const okFeed = !!(tok && tok.length < 200 && access.feed && access.feed.hash && same(sha(tok), access.feed.hash));
     const m = okFeed ? null : who(req);
     if (!okFeed && !(m && m.commish)) {
@@ -846,16 +894,17 @@ async function api(req, res, url) {
       if (!b.pin) return send(res, 401, { error: 'type your team\'s PIN to add an email', needPin: true });
       if (!same(pinHash(b.pin, pin.salt), pin.hash)) { pinFailed(dk, me.team); record(req, { ev: 'email add failed', team: me.team, why: 'wrong PIN' }); return send(res, 403, { error: 'that isn\'t the team\'s PIN', needPin: true }); }
     }
+    dropUnconfirmed();
     const eh = emailKey(em), was = access.emails[eh];
-    if (was && was.team !== me.team) return send(res, 409, { error: 'That address is already on a team in this league' });
-    if (was && was.ok) return send(res, 200, { ok: true, already: true, mask: was.mask });
-    if (!was && emailsOf(me.team).length >= 5) return send(res, 400, { error: 'your team has 5 addresses: remove one first' });
+    if (was && was.team === me.team && was.ok) return send(res, 200, { ok: true, already: true, mask: was.mask });
     const adds = recentOf(mailAdds.get(me.team) || [], 36e5);
-    if (adds.length >= 5) return send(res, 429, { error: 'Five confirmation emails an hour per team: try again later' });
-    adds.push(Date.now()); mailAdds.set(me.team, adds);
+    if (adds.length >= 5) return send(res, 429, { error: 'Five tries an hour per team at adding an email: try again later' });
+    adds.push(Date.now()); mailAdds.set(me.team, adds);   // a try counts whatever its answer (no free checks of other teams' addresses)
+    if (was && was.team !== me.team) return send(res, 409, { error: 'That address is already on a team in this league' });
+    if (!was && emailsOf(me.team).length >= 5) return send(res, 400, { error: 'your team has 5 addresses: remove one first' });
     access.emails[eh] = { team: me.team, commish: !!me.commish, at: new Date().toISOString(), ok: false, mask: maskAddr(em) };
     const tok = mailTok('confirm', eh, me.team, DAY);
-    const okSent = await mailOut(em, 'Confirm your email for ' + (L.name || 'Dynasty Puck'), 'Someone signed in as ' + me.team + ' in "' + (L.name || 'Dynasty Puck') + '" added this address for sign-in links.\n\nIf that was you, confirm it (the link works once, for a day):\n\n' + mailLink(tok) + '\n\nIf it wasn\'t you, ignore this email: the address stays off the team, and you may want to tell your commissioner.\n');
+    const okSent = await mailOut(em, 'Confirm your email for ' + (L.name || 'Dynasty Puck'), 'Someone signed in as ' + me.team + ' in "' + (L.name || 'Dynasty Puck') + '" added this address for sign-in links.\n\nIf that was you, confirm it (the link works once, for a day):\n\n' + mailLink(tok, 'confirm') + '\n\nIf it wasn\'t you, ignore this email: the address stays off the team, and you may want to tell your commissioner.\n');
     if (!okSent) { delete access.emails[eh]; saveKeys(); return send(res, 502, { error: 'The email couldn\'t be sent (' + mailStat.err + ')' }); }
     record(req, { ev: 'email added (to confirm)', team: me.team });
     return send(res, 200, { ok: true, sent: true, mask: access.emails[eh].mask });
@@ -893,6 +942,7 @@ async function api(req, res, url) {
     if (mine.length >= 20) return send(res, 400, { error: 'your team has 20 passkeys: remove some first' });
     const label = String(b.label || me.team).replace(/[\u0000-\u001f<>]/g, '').slice(0, 50) || me.team;
     const challenge = pkNew({ kind: 'reg', origin: po.origin, rp: po.rp, kid: me.id });
+    if (!challenge) return send(res, 503, { error: 'The server is busy with sign-ins just now: try again in a few minutes' });
     return send(res, 200, { options: PK.regOptions({ challenge, rp: po.rp, rpName: L.name || 'Dynasty Puck', userName: label + (me.commish ? ' (commissioner)' : ''), displayName: label + ' · ' + (L.name || 'Dynasty Puck'), exclude: mine.filter((id) => access.passkeys[id].rp === po.rp) }) });
   }
   if (route === 'passkey/add' && req.method === 'POST') {
@@ -938,7 +988,7 @@ async function api(req, res, url) {
     Object.keys(teams).forEach((t) => { teams[t].pin = !!access.pins[t]; teams[t].passkeys = pkOf(t).length; teams[t].emails = emailsOf(t).filter((h) => access.emails[h].ok).length; });
     let log = [];
     try { log = fs.readFileSync(F_SIGN, 'utf8').trim().split('\n').slice(-200).reverse().map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); } catch (e) { /* none yet */ }
-    return send(res, 200, { teams, log, keyDays: KEY_DAYS, backup: bkStat });
+    return send(res, 200, { teams, log, keyDays: KEY_DAYS, backup: bkStat, mailSent: mailStat.sent, mailFailed: mailStat.failed, mailErr: mailStat.err || undefined });
   }
   if (route === 'reissue' && req.method === 'POST') {
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });
@@ -1065,7 +1115,10 @@ async function api(req, res, url) {
       if (!miss.length || miss[0].v !== since + 1 || view.some((c) => !c)) res.write('event: resync\ndata: {"v":' + L.v + '}\n\n');
       else view.forEach((c) => res.write('id: ' + c.v + '\nevent: change\ndata: ' + JSON.stringify(c) + '\n\n'));
     }
-    const cl = { res, team: me.team, commish: !!me.commish, kid: me.id }; clients.add(cl); presence();
+    const cl = { res, team: me.team, commish: !!me.commish, kid: me.id };
+    const same = (k) => [...clients].filter((c) => c[k] === cl[k]);
+    [['kid', 6], ['team', 40]].forEach(([k, max]) => { const a = same(k); a.slice(0, Math.max(0, a.length - max + 1)).forEach((c) => { try { c.res.end(); } catch (e) { /* closed */ } clients.delete(c); }); });
+    clients.add(cl); presence();
     req.on('close', () => { clients.delete(cl); presence(); });
     return;
   }
@@ -1078,10 +1131,12 @@ try {   // the newest backup already there: the daily one counts from it
   if (lastF) Object.assign(bkStat, { last: fs.statSync(path.join(DIR, 'backups', lastF)).mtime.toISOString(), v: +((lastF.match(/league-v(\d+)/) || [])[1] || 0), file: lastF });
 } catch (e) { /* none yet */ }
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  if (url.pathname.startsWith('/api/')) api(req, res, url).catch((e) => send(res, 400, { error: e.message }));
-  else if (req.method === 'GET' || req.method === 'HEAD') serveFile(req, res, url);
-  else send(res, 405, 'method not allowed');
+  let url; try { url = new URL(req.url, 'http://localhost'); } catch (e) { return send(res, 400, 'bad address'); }
+  try {
+    if (url.pathname.startsWith('/api/')) api(req, res, url).catch((e) => { try { send(res, 400, { error: e.message }); } catch (e2) { /* answered already */ } });
+    else if (req.method === 'GET' || req.method === 'HEAD') serveFile(req, res, url);
+    else send(res, 405, 'method not allowed');
+  } catch (e) { console.error('request:', e.stack || e); try { send(res, 500, 'server error'); } catch (e2) { /* answered already */ } }
 });
 server.listen(PORT, () => {
   console.log('Dynasty Puck league server on http://localhost:' + PORT + '/#/app-net   (data in ' + DIR + ')');

@@ -9,7 +9,9 @@
 'use strict';
 const net = require('net'), tls = require('tls'), crypto = require('crypto');
 
-const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9.-]{1,180}\.[A-Za-z]{2,24}$/;
+// plain ASCII only (letters, digits and the usual marks): no control characters, nothing that lower-cases into another
+// address (the Kelvin sign is a K that becomes "k")
+const EMAIL = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}@[A-Za-z0-9.-]{1,180}\.[A-Za-z]{2,24}$/;
 const okAddr = (a) => typeof a === 'string' && a.length <= 200 && EMAIL.test(a);
 const local = (h) => h === 'localhost' || h === '127.0.0.1' || h === '::1';
 // a header value: plain ASCII as it is, anything else as UTF-8 base64 (RFC 2047)

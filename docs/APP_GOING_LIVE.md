@@ -134,7 +134,14 @@ site, so `http://localhost:8800/#/app-net` is the app.
 * **Rate limits:** 20 unknown codes per address in 15 minutes and 200 on the whole server (a code is 48 random bits:
   guessing one is hopeless anyway); wrong PINs, the strict one, 5 per team from one address in 15 minutes and 10 per
   team an hour. A valid code is never held up by someone else's typos on the same home or office network. A wrong PIN
-  says how many tries are left.
+  says how many tries are left. Passkey and email-link sign-ins count only each place's own failures (nothing to
+  guess there, so strangers' junk can't switch them off for everyone). An IPv6 /64 counts as one place (a home or a
+  phone has a whole /64 to pick from). Behind `--trust-proxy` the address is the proxy's own entry in
+  X-Forwarded-For (the last), never one the browser wrote ahead of it.
+* **Other limits:** 40 signed-in devices a team (the least recently used signs out first), 6 live streams a device
+  and 40 a team, the setup key read and checked before the rest of a setup is (a stranger's 20 MB is cut off at the
+  key), 20,000 passkey sign-ins pending at once (when full, new ones wait; one already started is never pushed out).
+  A request whose address can't be read is answered 400: nothing a request sends can stop the server.
 * **Optional team PIN:** once a manager sets one, a leaked join code alone can't sign anyone in as that team.
 * **Passkeys (December 2026):** a signed-in manager can add a passkey on the device (Face ID, a fingerprint, Windows
   Hello, a security key; synced passkeys follow the manager's other devices) and from then on press "Sign in with a
@@ -155,8 +162,13 @@ site, so `http://localhost:8800/#/app-net` is the app.
   still asked if it has one, so a forwarded email isn't enough). The server keeps **a hash of the address and a masked
   form** (`g•••@gmail.com`), never the address itself: a sign-in email goes to the address typed in, when its hash is on
   a team. Links work **once**, 15 minutes to sign in (a day to confirm), and are kept only as hashes. Asking for a link
-  gets the same answer whether or not the address is on a team (nobody can probe which addresses are), at most 3 links
-  an hour go to one address, and 10 asks per 15 minutes from one place. Adding an address asks for the team's PIN; an
+  gets the same answer whether or not the address is on a team (nobody can probe which addresses are; the server's
+  email counters are on the commissioner's security page, not its public status), at most 3 links an hour go to one
+  address, and 10 asks per 15 minutes from one place. Addresses are plain ASCII (no control characters, nothing that
+  lower-cases into another address). A link says what it is for (`k=c` confirm, `k=s` sign in) and the server refuses
+  one used as the other. Anyone can make a link, so the app names a league server this device has never used and
+  sends nothing to it (no PIN) until the manager says it's theirs, and asks before a link replaces this device's
+  sign-in. An address nobody confirms comes off the team after a day. Adding an address asks for the team's PIN; an
   address belongs to one team; "Sign out every device" and a new code with sign-out remove the team's addresses. Sending
   is `tools/app-server/mail.js` (plain Node SMTP: TLS from the start on port 465, or STARTTLS; a password is never
   sent without TLS; no line breaks in addresses or the subject). Turn it on with `DP_SMTP` in the environment (it holds
@@ -164,7 +176,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
   link opens the app) and `--public-url` (the server's own address, carried in the link: both come from the server's
   settings, never from a request, so a link can't be pointed at another site). Gmail: an app password and
   `smtps://you%40gmail.com:APP-PASSWORD@smtp.gmail.com:465`. Tested by `tools/test/check_maillink.js` (a stand-in mail
-  server catches the emails: 47 checks, a browser opening a link included).
+  server catches the emails: 58 checks, a browser opening a link included, and a link with a stranger's server in it).
 * **Your team's devices:** the sign-in card lists every device signed in as the team (which browser, since when, last
   used), and any one of them can be signed out from another. With phone alerts on, the team's phone is told **at once
   when a new device signs in** as the team (which browser, a code or a passkey, from where), with what to do if it
@@ -175,8 +187,17 @@ site, so `http://localhost:8800/#/app-net` is the app.
   removed, new code and sign-out, with the address
   shortened (last part dropped) and the browser, shown to the commissioner.
 * Paths in a change may only name plain keys and array positions (no `__proto__` and the like), a change is at most
-  5,000 operations, and responses carry `X-Frame-Options: DENY`, `nosniff` and `no-referrer`. The data folder and
-  `.git` are never served.
+  5,000 operations, and responses carry `X-Frame-Options: DENY`, `nosniff` and `no-referrer`. The data folder is never
+  served (checked by its real name, so a link or another letter case can't reach it), nor any hidden file or folder
+  (`.git`, `.env`). Even so, keep `--dir` outside the site folder in production. Team names typed into a request are
+  looked up safely (`constructor` is no team), and what a server sends is drawn as text: numbers as numbers, links only
+  to https or ntfy.
+* **Security review (2026-12-13):** an independent review of sign-in, devices, messages and the app's drawing of what
+  the server sends found ten problems (one request could stop the server; a made-up email link could point a new
+  device at someone else's server and ask for the PIN there; the data folder could be downloaded when `--dir` was a
+  link into the site; and seven smaller ones). All ten are fixed and each is tried again by
+  `tools/test/check_hardening.js` (42 checks, which fail on the code before the fixes) and
+  `tools/test/check_maillink.js`.
 * Tested by `tools/test/check_shared.js` (three managers in three browsers; it also checks that no ordinary move was
   refused by the rule check, a flag changed in the browser, a move made offline, a draft surviving a redraw) and
   `tools/test/check_server.js` (no browser: the server's clocks, 30-odd attempts to break the rules through the API,
