@@ -139,6 +139,8 @@
     var PS = typeof window !== 'undefined' && window.innerWidth <= 700 ? Math.min(o.page || 25, 25) : o.page || 60;
     var st = { sort: o.sort || null, desc: o.desc !== undefined ? o.desc : true, q: '', f: {}, shown: PS };
     (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; });
+    // o.start = {filter index: value}: a link can open the table on one filter (the app's watch-list alerts)
+    if (o.start) Object.keys(o.start).forEach(function (i) { var f = (o.filters || [])[i], v = o.start[i]; if (f && v != null && f.opts.some(function (op) { return op[0] === v; })) st.f[i] = v; });
     // Back / Forward to a page: the table comes back as it was left (sort, search, filters, rows shown). The key is
     // the page address plus the table's place on the page; app.js sets ui.restore only while re-rendering for Back/Forward.
     var tkey = location.hash + '|' + (ui._tn = (ui._tn || 0) + 1), sig = o.cols.map(function (c) { return c.k; }).join(','), old = ui.restore && ui._tstate[tkey];

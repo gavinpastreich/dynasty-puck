@@ -110,6 +110,9 @@
     } };
   };
   FX.saveQuiet = function () { FX._quiet = true; try { FX.save(); } finally { FX._quiet = false; } };
+  // star or unstar a player (the watch list): kept on this device, and in a shared league also for the team on the server
+  // (fx-net.js FX.netWatch), so the team's other devices have it and its alerts can say when a watched player is dropped
+  FX.watchSet = function (id, on) { var s = FX.st(); s.watch = s.watch || {}; if (on) s.watch[id] = 1; else delete s.watch[id]; FX.save(); if (FX.netWatch) FX.netWatch(id, !!on); return !!on; };
   FX.reset = function () {
     if (FX.shared()) { U.toast('This is the shared league: the commissioner starts it over from the Shared league page'); return false; }
     U.store.del(KEY); S = null; FX._idx = null; FX._aiWv = 0; FX.st(); FX.save();

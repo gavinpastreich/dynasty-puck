@@ -320,6 +320,19 @@ site, so `http://localhost:8800/#/app-net` is the app.
    with its own keys; each sign-in alert has its own tag (a later one can't replace it); leaving the league ends the
    browser's subscription even when the server doesn't answer; `access.json` and `dms.json` are written owner-only
    (0600); and only the push services' own push-address paths are allowed (not, say, Apple's app-push API).
+
+   **The watch list alerts too (2026-12-13).** A manager's ☆ stars used to live only on one device. In a shared league the
+   league server now keeps each team's watch list (in `access.json`, never in the league file anyone downloads: no other
+   team sees who you watch), so the team's other devices get the same stars, and when another team drops a watched player
+   the team hears about it: a ⭐ note in the bell (on waivers: put in a claim; else a free agent: add him) that opens
+   Players on *My watch list*; and when another team puts a watched player on its trading block, a ⭐ note that opens a
+   trade offer to that team asking for him. Both go to the phone, device and email with the other alerts (their own
+   *Watch list* row in *What gets sent*). It counts drops from the last 3 days of players still unsigned, and block marks
+   from the last 7 days; starring a player who is already on waivers or a block doesn't buzz for it. `GET /api/watch` gives the team's
+   list, `POST /api/watch {add, del}` changes it (at most 300 players). A device's own stars join the team's list the
+   first time it connects, and a star that couldn't be sent is merged at the next connection. Tested in
+   `check_server.js` (privacy, the alert, the choice to mute it, the cap) and `tools/test/check_watch.js` (two devices of
+   one team in browsers, a third team dropping the player).
 7. **Backups off the machine: built (December 2026).** The server keeps its last 30 backups in `league-data/backups/`
    (on setup, every 200 changes and once a day when the league changed), and `--backup-cmd '<command>'` runs after each
    one with `DP_BACKUP` set to the new file, to copy it elsewhere (for example `rclone copy "$DP_BACKUP" remote:dp` or

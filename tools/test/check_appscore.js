@@ -21,7 +21,7 @@ const thru = FX.glThru();
 const EXACT = ['G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'W', 'GA', 'SA', 'SHO', 'GGP', 'PtD'];
 const cnt = { cells: 0, same: 0, off: {} }, cor = [], toi = [];
 let weeks = 0, games = 0, gSame = 0, cats = 0, cSame = 0;
-const worst = [];
+const worst = [], svx = [];
 for (const f of files) {
   const wk = JSON.parse(fs.readFileSync(path.join(WDIR, f), 'utf8'));
   const w = wk.n - 1;
@@ -40,6 +40,7 @@ for (const f of files) {
       else { cnt.off[k] = (cnt.off[k] || 0) + 1; if (worst.length < 12) worst.push('wk' + wk.n + ' ' + t + ' ' + k + ' app ' + a[k] + ' vs ' + b[k]); }
     }
     cor.push(Math.abs(a.Cor - (b.Cor || 0))); toi.push(Math.abs(a.GTOI - (b.GTOI || 0)));
+    if (a.SVx) svx.push(a);
   }
   // each matchup's category record against Fantrax's official one
   const fx = (DP.league.fxWeeks || {})[wk.n] || {};
@@ -65,6 +66,9 @@ ok(cnt.same / Math.max(1, cnt.cells) >= 0.97, 'the app\'s totals match the score
 ok(avg(cor) < 3, 'Cor within 3 a team-week on average (' + avg(cor).toFixed(2) + ')');
 ok(cSame / Math.max(1, cats) >= 0.97, 'category results match the scoreboard\'s on 97%+ (' + pct(cSame, cats) + ')');
 ok(gSame / Math.max(1, games) >= 0.85, 'matchup records match Fantrax\'s official ones on 85%+ (' + pct(gSame, games) + ')');
+// save %: the NHL's saves over shots (a goal isn't always a shot on goal), as Fantrax scores it, not 1 - GA/SA
+ok(svx.length >= 1 && svx.every((a) => a.SVx > 0 && Math.abs(E.weekVec(a)[13] - (a.SA - a.GA + a.SVx) / a.SA) < 1e-12), 'save % from the NHL\'s saves where a goal wasn\'t a shot (' + svx.length + ' team-weeks)');
+ok(E.weekVec({ GA: 10, SA: 100, GTOI: 120 })[13] === 0.9, 'a week without saves kept scores 1 - GA/SA');
 
 // ---- the lock: a league begun before a week's lock keeps its lineups at the lock, once; Pt-D from D slots only
 {

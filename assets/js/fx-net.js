@@ -99,11 +99,33 @@
       adopt(r.b.doc, r.b.v); N.status = 'live';
       var more = (extra || []).concat(off);
       if (more.length) { SY.apply(FX.st(), more); if (off.length) { N.loud = true; U.toast('Back online: sending the move' + (off.length > 1 ? 's' : '') + ' you made offline', 4000); } FX._quiet = !off.length; FX.save(); FX._quiet = false; }
-      N.whole = true; redraw();
+      N.whole = true; redraw(); syncWatch();
       if (!es || es.readyState === 2) listen();
       if (N.queued) { N.queued = false; flush(); }
     }, function () { N.syncing = false; N.status = 'offline'; paintStatus(); setTimeout(function () { resync(extra); }, 4000); });
   }
+  // ------------------------------------------------------------------ the watch list, shared by the team's devices
+  // The server keeps each team's list (only that team's devices see it) so its alerts can say when a watched player is
+  // dropped. The first time a device connects as a team, its own stars join the team's list; after that the server's list
+  // is the one (a star or unstar on any device is sent at once; one that couldn't be sent is merged at the next connection).
+  var WSYNC = function () { return (FX.netKey || 'fxnet') + '_wsync_' + (N.team || ''); };
+  function syncWatch() {
+    if (!N.on || !N.team) return;
+    req('GET', '/api/watch').then(function (r) {
+      var s = FX.st(); if (r.s !== 200 || !r.b || !Array.isArray(r.b.ids) || !s) return;
+      var srv = {}, mine = s.watch || {}, add = [];
+      r.b.ids.forEach(function (id) { srv[id] = 1; });
+      if (!U.store.get(WSYNC(), false)) Object.keys(mine).forEach(function (id) { if (!srv[id]) { add.push(id); srv[id] = 1; } });
+      if (add.length) req('POST', '/api/watch', { add: add }).then(function (x) { if (x.s === 200) U.store.set(WSYNC(), true); }, function () {});
+      else U.store.set(WSYNC(), true);
+      if (Object.keys(srv).sort().join() !== Object.keys(mine).sort().join()) { s.watch = srv; FX.saveQuiet(); redraw(); }
+    }, function () {});
+  }
+  FX.netWatch = function (id, on) {
+    if (!N.on || !N.team) return;
+    var miss = function () { U.store.set(WSYNC(), false); };
+    req('POST', '/api/watch', on ? { add: [id] } : { del: [id] }).then(function (x) { if (x.s !== 200) miss(); }, miss);
+  };
   // ------------------------------------------------------------------ moves made offline
   // N.cache0: the league as this device last had it, before any move made since without the server. Unsent changes
   // are also kept in this browser (UNSENT), so closing the app offline doesn't lose them either.
@@ -841,7 +863,7 @@
   // to a secret ntfy topic, with the app closed. One topic per team, shared by its managers.
   function phoneAlerts(el) {
     var box = U.qs('#net-push', el); if (!box) return;
-    var KL = { trade: 'Trades: offers, answers, reviews and votes', lineup: 'Lineup: problems, injured starters, starters with no games, near graduation', auction: 'Auction: outbid, your turn to nominate, won and lost', draft: 'Prospect draft: on the clock, your picks', waiver: 'Waivers: claims you lost', league: 'League: the commissioner\'s notes and announcements, polls, replies to your posts', msg: 'Private messages' };
+    var KL = { watch: 'Watch list: a player you star dropped by another team (on waivers or a free agent)', trade: 'Trades: offers, answers, reviews and votes', lineup: 'Lineup: problems, injured starters, starters with no games, near graduation', auction: 'Auction: outbid, your turn to nominate, won and lost', draft: 'Prospect draft: on the clock, your picks', waiver: 'Waivers: claims you lost', league: 'League: the commissioner\'s notes and announcements, polls, replies to your posts', msg: 'Private messages' };
     var choices = function (a) {
       // one 'push' choice covers the ntfy app and this browser's own notifications
       var cols = [a.avail || a.wp ? ['push', a.avail && a.wp ? '📲 Phone, 🔔 devices' : a.wp ? '🔔 Notifications' : '📲 Phone'] : null, a.mail ? ['mail', '✉️ Email'] : null].filter(Boolean), mute = a.mute || {};

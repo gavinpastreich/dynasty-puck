@@ -49,7 +49,7 @@
       var d0 = Date.parse(G.day0 + 'T12:00:00Z'), L = rows.slice(-5).reverse();
       var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
       var line = function (r) {
-        if (p.G) return (r[5] ? '<b>W</b> · ' : '') + r[6] + ' GA on ' + r[7] + ' shots' + (r[7] ? ' (' + U.rate(1 - r[6] / r[7]) + ')' : '') + (r[8] ? ' · <b>shutout</b>' : '');
+        if (p.G) return (r[5] ? '<b>W</b> · ' : '') + r[6] + ' GA on ' + r[7] + ' shots' + (r[7] ? ' (' + U.rate((r[10] != null ? r[10] : r[7] - r[6]) / r[7]) + ')' : '') + (r[8] ? ' · <b>shutout</b>' : '');
         var bits = [r[4] + 'G ' + r[5] + 'A', r[7] + ' SOG', r[9] + ' Hit', r[10] + ' Blk'];
         if (r[6]) bits.push(r[6] + ' PIM'); if (r[8]) bits.push(r[8] + ' STP'); if (r[11]) bits.push(r[11] + ' Tk');
         return bits.map(function (x) { return x.replace(/ /g, '\u00a0'); }).join(' · ');
@@ -172,7 +172,7 @@
       U.toast(err ? err.replace(/<[^>]+>/g, '') : p.n + ' → ' + FX.SLOT_NAME[to] + ', ' + q.n + ' → ' + FX.SLOT_NAME[FX.slot(q)]); DP.render();
     }); });
     var ad = U.qs('#fxc-add'); if (ad) ad.addEventListener('click', function () { ui.closeModal(); FX.addDialog(me, p, FX.onWaivers(p)); });
-    var wt = U.qs('#fxc-watch'); if (wt) wt.addEventListener('click', function () { if (s.watch[p.id]) delete s.watch[p.id]; else s.watch[p.id] = 1; FX.save(); wt.textContent = s.watch[p.id] ? '★ Watching' : '☆ Watch'; wt.setAttribute('aria-pressed', !!s.watch[p.id]); });
+    var wt = U.qs('#fxc-watch'); if (wt) wt.addEventListener('click', function () { FX.watchSet(p.id, !s.watch[p.id]); wt.textContent = s.watch[p.id] ? '★ Watching' : '☆ Watch'; wt.setAttribute('aria-pressed', !!s.watch[p.id]); });
   };
 
   // ------------------------------------------------------------------ notifications
@@ -282,6 +282,20 @@
       return e.kind === 'trade' ? ++nT <= 4 : ++nA <= 5;   // adds had pushed a finished trade off the list)
     }).forEach(function (e) { tms.push(ms(e.d)); out.push({ k: 'log:' + e.d + ':' + e.kind, ic: { add: '➕', claim: '➕', drop: '➖', trade: '🔁' }[e.kind], t: esc(e.t), href: '#/app-moves', d: e.d }); });
     s.trades.forEach(function (x) { if (shownT[x.id] && x.status === 'done') { var e = s.log.filter(function (y) { return y.tid === x.id; })[0]; if (e) tms.push(ms(e.d)); } });
+    // my watch list: a watched player another team dropped in the last 3 days who is still free (on waivers: claim him;
+    // else a free agent: add him). The watch list is kept for the team by the league server, so this buzzes the team's
+    // phones too (server.js, kind 'watch').
+    var wl = s.watch || {}, wlSeen = {};
+    if (me) s.log.filter(function (e) { return e.kind === 'drop' && e.id && wl[e.id] && e.team !== me && Date.now() - ms(e.d) < 3 * 864e5; }).forEach(function (e) {
+      var p = E.byId[e.id]; if (!p || wlSeen[e.id] || FX.owner(p)) return; wlSeen[e.id] = 1;
+      var wv = FX.onWaivers(p), wt = wv && FX.waiverText ? FX.waiverText(p).replace(/; dropped by .*$/, '') : '';
+      out.push({ k: 'wl:' + e.id + ':' + e.d, ic: '⭐', t: '<b>' + esc(p.n) + '</b> (on your watch list) was dropped by ' + esc(U.teamName(e.team)) + (wv ? ': on waivers' + (wt ? ', ' + esc(wt) : '') + '. Put in a claim' : ' and is a free agent: add him'), href: '#/app-players?f=watch', d: e.d });
+    });
+    // ... and a watched player another team put on its trading block in the last 7 days (a mark without a date: while he's on it)
+    if (me) Object.keys(s.block || {}).forEach(function (id) {
+      var p = wl[id] && E.byId[id], t = p && FX.owner(p), b = s.block[id], bd = b && b.d; if (!p || !t || t === me || (bd && Date.now() - ms(bd) > 7 * 864e5)) return;
+      out.push({ k: 'wl:b:' + id + ':' + (bd || ''), ic: '⭐', t: '<b>' + esc(p.n) + '</b> (on your watch list) is on ' + esc(U.teamName(t)) + '\'s trading block: make an offer', href: U.hash('app-trades', null, { with: t, get: id }), d: bd || undefined });
+    });
     // the board: open polls I haven't voted in, replies to my posts
     s.board.slice(-60).forEach(function (b) {
       if (b.poll && !b.poll.closed && !Object.prototype.hasOwnProperty.call(b.poll.votes || {}, me)) out.push({ k: 'poll:' + (b.id || b.d), ic: '📊', t: 'Poll: ' + esc(b.poll.q) + ' (your vote)', href: '#/app', now: 1, d: b.d });
@@ -308,7 +322,7 @@
       (act.length ? '<h3 class="small">Needs you</h3><ul class="list-plain fxnotes">' + act.map(row).join('') + '</ul>' : '<p class="small muted">Nothing needs you right now.</p>') +
       (rest.length ? '<h3 class="small">Recent</h3><ul class="list-plain fxnotes">' + rest.map(row).join('') + '</ul>' : '') +
       // what the league server already does, not what "a real version would" (it sends phone alerts: tenth usability test)
-      '<details class="small" style="margin-top:10px"><summary>Alerts on your phone</summary><p>' + (FX.shared() ? 'With the app closed, the league server can send what needs your team (trade offers and answers, reviews and votes, outbids, your turn in the auction and draft, waiver results, lineup problems) to your phone through the free ntfy app: turn it on under <a href="#/app-net">Shared league → 📲 Phone alerts</a>.' : 'In a shared league the league server can send what needs your team (trade offers and answers, outbids, your turn in the auction and draft, waiver results, lineup problems) to your phone through the free ntfy app, with the app closed.') + ' Not built yet: an email digest.</p></details>');
+      '<details class="small" style="margin-top:10px"><summary>Alerts on your phone</summary><p>' + (FX.shared() ? 'With the app closed, the league server can send what needs your team (trade offers and answers, reviews and votes, outbids, your turn in the auction and draft, waiver results, lineup problems, a player on your watch list dropped) as this device\'s own notifications, through the free ntfy app, or by email: choose under <a href="#/app-net">Shared league → 📲 Phone and email alerts</a>.' : 'In a shared league the league server can send what needs your team (trade offers and answers, outbids, your turn in the auction and draft, waiver results, lineup problems, a player on your watch list dropped) to your phone or by email, with the app closed.') + '</p></details>');
     var can = 'Notification' in window;
     if (me) h += '<div class="fxalrow small"><button class="btn sm" type="button" id="fxal-tog" aria-pressed="' + FX.alertsOn() + '"' + (can ? '' : ' disabled') + '>' + (FX.alertsOn() ? '🔔 Pop-ups while the app is open: on' : '🔕 Pop-ups while the app is open: off') + '</button> <span class="muted">' + (can ? 'While the app is open in another tab or window, trade offers, answers to your offers, outbids, your turn in the auction or draft and new polls pop up as notifications. ' + FX.sb('Phone push for the real league today: <a href="#/alerts">HQ Alerts</a>.', 'With the app closed: <a href="#/app-net">phone alerts</a> on the Shared league page.') : 'This browser can\'t show notifications (on an iPhone, add the site to the Home Screen first).') + '</span></div>';
     if (me && FX.shared() && FX.netReq) h += '<p class="small" id="fxal-ph" style="margin:6px 0 0"></p>';

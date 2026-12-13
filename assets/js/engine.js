@@ -2220,7 +2220,7 @@
   };
   var CUR_KEYS = ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W', null, null, 'SHO'];
   E.curRatios = function (t) {
-    return { GAA: t.GTOI > 0 ? t.GA * 60 / t.GTOI : null, SV: t.SA > 0 ? 1 - t.GA / t.SA : null };
+    return { GAA: t.GTOI > 0 ? t.GA * 60 / t.GTOI : null, SV: t.SA > 0 ? 1 - (t.GA - (t.SVx || 0)) / t.SA : null };
   };
   // current totals + a Monte Carlo of the rest of the week -> projected finals, per-category and matchup win odds
   E.liveOdds = function (a, b, sc, n) {
@@ -2312,7 +2312,9 @@
     var v = HKEYS.map(function (k) { return k ? (tot[k] || 0) : null; });
     v[10] = Math.round(v[10]);
     v[12] = tot.GTOI > 0 ? tot.GA * 60 / tot.GTOI : null;
-    v[13] = tot.SA > 0 ? 1 - tot.GA / tot.SA : null;
+    // SVx = the NHL's saves minus (shots - goals): a goal isn't always a shot on goal, so saves/shots can sit a bit above
+    // 1 - GA/SA. Totals scored from game logs that carry saves have it; the rest count it as 0.
+    v[13] = tot.SA > 0 ? 1 - (tot.GA - (tot.SVx || 0)) / tot.SA : null;
     v.ggp = tot.GGP || 0;
     return v;
   };

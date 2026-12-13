@@ -13,7 +13,7 @@
   'use strict';
   var DP = window.DP, U = DP.U, FX = DP.FX;
   if (!FX) return;
-  var KEYS = ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W', 'GA', 'SA', 'SHO', 'GGP', 'GTOI', 'SGP'];
+  var KEYS = ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W', 'GA', 'SA', 'SHO', 'GGP', 'GTOI', 'SGP', 'SVx'];
   var SK = ['G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
 
   // ------------------------------------------------------------------ the game logs
@@ -84,15 +84,15 @@
     if (!wk) return { tot: tot, pl: pl };
     var a = E.dayIndex(wk.start), b = E.dayIndex(wk.end);
     Object.keys(lu || {}).forEach(function (id) {
-      var p = E.byId[id], slot = lu[id], line = null; if (!p) return;
+      var p = E.byId[id], slot = lu[id], line = null, svx = 0; if (!p) return;
       (ix[id] || []).forEach(function (x) {
         if (x.d < a || x.d > b || (cut[id] !== undefined && x.d > cut[id])) return;
         var r = x.r;
-        if (p.G) { line = line || [0, 0, 0, 0, 0, 0]; line[0]++; line[1] += r[5]; line[2] += r[6]; line[3] += r[7]; line[4] += r[8]; line[5] += r[9]; }
+        if (p.G) { line = line || [0, 0, 0, 0, 0, 0]; line[0]++; line[1] += r[5]; line[2] += r[6]; line[3] += r[7]; line[4] += r[8]; line[5] += r[9]; if (r[10] != null) svx += r[10] - (r[7] - r[6]); }
         else { line = line || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; line[0]++; for (var i = 1; i <= 9; i++) line[i] += r[i + 3] || 0; }
       });
       if (!line) return;
-      if (p.G) { tot.W += line[1]; tot.GA += line[2]; tot.SA += line[3]; tot.SHO += line[4]; tot.GGP += line[0]; tot.GTOI += line[5]; line[5] = Math.round(line[5] * 10) / 10; }
+      if (p.G) { tot.W += line[1]; tot.GA += line[2]; tot.SA += line[3]; tot.SHO += line[4]; tot.GGP += line[0]; tot.GTOI += line[5]; tot.SVx += svx; line[5] = Math.round(line[5] * 10) / 10; }
       else {
         if (slot === 'D' || (!slot && p.D)) tot.PtD += line[1] + line[2];   // Pt-D: points from the D slots
         SK.forEach(function (k, i) { tot[k] += line[i + 1]; });

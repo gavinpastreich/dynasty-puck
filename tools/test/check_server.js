@@ -70,7 +70,7 @@ const mails = [], SMTP_PORT = PORT + 3, smtpFail = { n: 0 }, smtp = require('net
   });
   s.on('error', () => {});
 });
-const KINDS_ALL = ['trade', 'lineup', 'auction', 'draft', 'waiver', 'league', 'msg'];
+const KINDS_ALL = ['trade', 'lineup', 'auction', 'draft', 'waiver', 'watch', 'league', 'msg'];
 const subj = (m) => { const x = /^Subject: (.*)$/m.exec((m && m.data) || ''); return x ? x[1].replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (a, b) => Buffer.from(b, 'base64').toString('utf8')) : ''; };
 
 (async () => {
@@ -610,10 +610,64 @@ const subj = (m) => { const x = /^Subject: (.*)$/m.exec((m && m.data) || ''); re
     ok((await req('POST', 'alerts', { on: true }, tok[T4])).b.on, T4 + ' turns alerts on (signed out below: they stop)');
   }
 
+  // ---- the watch list: kept for each team on the server (private to it); a watched player dropped buzzes the team
+  {
+    ok((await req('GET', 'watch')).s === 401, 'the watch list needs a signed-in team');
+    let w = await req('GET', 'watch', null, tok[T4]);
+    ok(w.s === 200 && Array.isArray(w.b.ids) && !w.b.ids.length, 'watch list: empty to start');
+    await SPG.pull();
+    const busy = {}; (await ROO.pull()).doc.trades.forEach((x) => { if (x.status === 'review' || x.status === 'pending') JSON.stringify(x).replace(/p:([^"]+)/g, (m0, id) => { busy[id] = 1; }); });
+    const cands = own(T3).filter((x) => !x.G && SPG.FX.slot(x) !== 'MIN' && !busy[x.id]).sort((p1, p2) => SPG.FX.sal(p1) - SPG.FX.sal(p2));
+    const tg = cands[0], tg2 = cands[1];
+    w = await req('POST', 'watch', { add: [tg.id, 'no such id!', 42, { x: 1 }] }, tok[T4]);
+    ok(w.s === 200 && w.b.ids.join() === tg.id, T4 + ' stars ' + tg.n + ' (one of ' + T3 + '\'s); ids that aren\'t ids are dropped (' + JSON.stringify(w.b.ids) + ')');
+    ok((await req('GET', 'watch', null, tok[T3])).b.ids.length === 0, T3 + ' doesn\'t see ' + T4 + '\'s watch list');
+    const d3 = (await req('GET', 'doc', null, tok[T3])).b.doc, d4 = (await req('GET', 'doc', null, tok[T4])).b.doc;
+    ok(!('watch' in d3) && !('watch' in d4), 'the watch list is never in the league anyone downloads');
+    const topic4 = (await req('GET', 'alerts', null, tok[T4])).b.topic, toT4 = () => pushed.filter((m) => m.topic === topic4);
+    await allowed(M3, (FX) => FX.drop(tg, ''), T3 + ' drops ' + tg.n);
+    ok(await until(async () => toT4().some((m) => /^⭐ /.test(m.message) && m.message.indexOf(tg.n) >= 0), 3000), T4 + '\'s phone: the watched player was dropped (' + toT4().slice(-2).map((m) => m.message).join(' | ') + ')');
+    const mw = toT4().find((m) => /^⭐ /.test(m.message)) || {};
+    ok(/on your watch list\) was dropped by /.test(mw.message || '') && /(on waivers.*claim|free agent: add him)/.test(mw.message || ''), 'it says who dropped him and what to do (' + mw.message + ')');
+    ok(mw.click === 'http://site.test/dp/#/app-players?f=watch', 'it opens the Players page on the watch list (' + mw.click + ')');
+    ok(!pushed.some((m) => m.topic !== topic4 && /^⭐ /.test(m.message || '')), 'nobody else hears about ' + T4 + '\'s watched player');
+    const kw = toT4().length;
+    await allowed(M4, (FX) => { FX.post(T4, 'watching'); }, T4 + ' posts on the board');
+    await sleep(500);
+    ok(!toT4().slice(kw).some((m) => /^⭐ /.test(m.message)), 'the drop buzzes once (' + toT4().slice(kw).map((m) => m.message).join(' | ') + ')');
+    // a team can keep watch-list news off its phone
+    ok((await req('POST', 'alerts', { mute: { push: ['watch'] } }, tok[T4])).b.mute.push.join() === 'watch', T4 + ' keeps watch-list news off its phone');
+    await req('POST', 'watch', { add: [tg2.id] }, tok[T4]);
+    await allowed(M3, (FX) => FX.drop(tg2, ''), T3 + ' drops ' + tg2.n);
+    await sleep(700);
+    ok(!toT4().some((m) => m.message.indexOf(tg2.n) >= 0), 'muted: no buzz for ' + tg2.n);
+    await req('POST', 'alerts', { mute: { push: [] } }, tok[T4]);
+    // a player starred when he has already been dropped doesn't buzz for that drop (only what comes after)
+    const tg3 = cands[2], tg4 = cands[3];
+    await allowed(M3, (FX) => FX.drop(tg3, ''), T3 + ' drops ' + tg3.n + ' (nobody watching him)');
+    await sleep(400);
+    await req('POST', 'watch', { add: [tg3.id] }, tok[T4]);
+    await allowed(M3, (FX) => { FX.post(T3, 'anyone need a forward?'); }, T3 + ' posts on the board');
+    await sleep(700);
+    ok(!toT4().some((m) => m.message.indexOf(tg3.n) >= 0), 'starring a player already on waivers doesn\'t buzz for the earlier drop');
+    // a watched player put on another team's trading block
+    await req('POST', 'watch', { add: [tg4.id] }, tok[T4]);
+    await allowed(M3, (FX) => { FX.st().block[tg4.id] = { d: new Date().toISOString() }; }, T3 + ' puts ' + tg4.n + ' on its trading block');
+    ok(await until(async () => toT4().some((m) => m.message.indexOf(tg4.n) >= 0 && /trading block: make an offer/.test(m.message)), 3000), T4 + '\'s phone: a watched player on ' + T3 + '\'s trading block (' + toT4().slice(-2).map((m) => m.message).join(' | ') + ')');
+    const mb = toT4().find((m) => /trading block/.test(m.message)) || {};
+    ok(mb.click === 'http://site.test/dp/#/app-trades?with=' + encodeURIComponent(T3) + '&get=' + encodeURIComponent(tg4.id), 'it opens a trade offer to ' + T3 + ' asking for him (' + mb.click + ')');
+    // unstar; at most 300 players
+    w = await req('POST', 'watch', { del: [tg.id, tg2.id, tg3.id, tg4.id] }, tok[T4]);
+    ok(w.s === 200 && !w.b.ids.length, T4 + ' unstars them all');
+    const many = []; for (let i = 0; i < 300; i++) many.push('x' + i);
+    ok((await req('POST', 'watch', { add: many }, tok[T4])).b.ids.length === 300 && (await req('POST', 'watch', { add: ['x300'] }, tok[T4])).s === 400, 'a watch list holds at most 300 players');
+    ok((await req('POST', 'watch', { del: many }, tok[T4])).b.ids.length === 0, 'and empties again');
+  }
+
   // ---- what reaches the phone and the email, by kind; alerts by email in batches
   {
     let a = await req('GET', 'alerts', null, tok.SPG);
-    ok(a.s === 200 && a.b.kinds && a.b.kinds.length === 7 && a.b.mute.push.length === 0 && a.b.mute.mail.length === 0 && a.b.mail === true && a.b.mailTo === 0, 'alert choices: seven kinds, everything on, email available, no address yet (' + JSON.stringify(a.b.mute) + ')');
+    ok(a.s === 200 && a.b.kinds && a.b.kinds.length === 8 && a.b.mute.push.length === 0 && a.b.mute.mail.length === 0 && a.b.mail === true && a.b.mailTo === 0, 'alert choices: eight kinds, everything on, email available, no address yet (' + JSON.stringify(a.b.mute) + ')');
     a = await req('POST', 'alerts', { mute: { push: ['league'], mail: ['auction', 'bogus', 'league'] } }, tok.SPG);
     ok(a.s === 200 && a.b.mute.push.join() === 'league' && a.b.mute.mail.join() === 'auction,league', 'SPG keeps league news off its phone, auction and league news off its email (an unknown kind is dropped): ' + JSON.stringify(a.b.mute));
     ok((await req('GET', 'alerts', null, tok[T3])).b.mute.push.length === 0, T3 + '\'s choices are its own');

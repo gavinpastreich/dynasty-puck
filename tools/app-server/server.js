@@ -477,7 +477,7 @@ function serverLabel(ops) {
 const NTFY = String(arg('--ntfy', process.env.DP_NTFY || '')).replace(/\/+$/, '');
 const NTFY_TOKEN = arg('--ntfy-token', process.env.DP_NTFY_TOKEN || '');
 const pushStat = { sent: 0, failed: 0, last: null, err: '', ms: 0, runs: 0 };
-const BUZZ = (n) => !!n.now || /^(to|tr|wd|tx|cl|re|ng|cm):/.test(n.k);   // needs you, or an answer about your own deal or claim
+const BUZZ = (n) => !!n.now || /^(to|tr|wd|tx|cl|re|ng|cm|wl):/.test(n.k);   // needs you, an answer about your own deal or claim, or a watched player dropped
 const pushKey = (n) => (/^au-out:/.test(n.k) ? 'au-out:' + n.t : n.k);   // outbid: the lots, not every raise while you're out
 const unHtml = (h) => String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const teamCommish = (t) => Object.values(access.codes).some((c) => c.team === t && c.commish);
@@ -494,12 +494,22 @@ function alertMsg(a, n) {
   if (site) m.click = site + (n.href || '#/app');
   return m;
 }
-function teamNotes(team) { const cm = teamCommish(team); return CLOCK.notes(docFor(L.doc, team, cm), team, cm).filter(BUZZ); }
+// the team's watch list goes into its own view for the bell (the ⭐ note: a watched player dropped); it is never in the league
+// the team's bell as it is now counts as sent on every channel, so a change of its own (a star) doesn't buzz it
+function quietSync(team) {
+  if (!CLOCK || !L.doc) return;
+  let keys; try { keys = Array.from(new Set(teamNotes(team).map(pushKey))); } catch (e) { return; }
+  [(access.alerts || {})[team], (access.wp || {})[team], (access.mailq || {})[team]].forEach((o) => { if (o) o.sent = Array.from(new Set((o.sent || []).concat(keys))); });
+}
+function teamNotes(team) { const cm = teamCommish(team), d = docFor(L.doc, team, cm), wl = watchOf(team); if (wl.length) { d.watch = {}; wl.forEach((id) => { d.watch[id] = 1; }); } return CLOCK.notes(d, team, cm).filter(BUZZ); }
+// each team's watch list, kept here for the team's devices and its alerts (access.json, 0600): the other managers never see it
+const WATCH_MAX = 300, okPid = (x) => typeof x === 'string' && /^[\w*.-]{1,24}$/.test(x);
+const watchOf = (team) => ((access.watch || {})[team] || []).filter(okPid);
 // what kind of alert a note is: each team picks which kinds reach its phone and which its email (the Shared league
 // page). A new device signing in as the team ('sec') always goes to both.
-const KINDS = ['trade', 'lineup', 'auction', 'draft', 'waiver', 'league', 'msg'];
+const KINDS = ['trade', 'lineup', 'auction', 'draft', 'waiver', 'watch', 'league', 'msg'];
 const kindOf = (n) => (/^(to|tr|wd|wdr|tx|rv|vt):/.test(n.k) ? 'trade' : /^(iss|zero|hurt|grad):/.test(n.k) ? 'lineup' : /^au-/.test(n.k) ? 'auction'
-  : /^(dr|drq|drp):/.test(n.k) ? 'draft' : /^(cl|log):/.test(n.k) ? 'waiver' : /^dm:/.test(n.k) ? 'msg' : /^sec:/.test(n.k) ? 'sec' : 'league');
+  : /^(dr|drq|drp):/.test(n.k) ? 'draft' : /^(cl|log):/.test(n.k) ? 'waiver' : /^wl:/.test(n.k) ? 'watch' : /^dm:/.test(n.k) ? 'msg' : /^sec:/.test(n.k) ? 'sec' : 'league');
 const muted = (team, ch, kind) => kind !== 'sec' && (((access.prefs || {})[team] || {})[ch] || []).indexOf(kind) >= 0;
 const freshOf = (ns, sent) => { const had = new Set(sent || []); return ns.filter((n) => !had.has(pushKey(n))).filter((n, i, all) => all.findIndex((x) => pushKey(x) === pushKey(n)) === i); };
 function alertsAfter(author) {
@@ -943,7 +953,7 @@ async function api(req, res, url) {
     if (!b.doc || !b.doc.slot || !Array.isArray(b.teams) || !b.teams.length) return send(res, 400, { error: 'send the league document and its teams' });
     if (L.doc) backup();
     L = { v: 1, doc: b.doc, name: String(b.name || 'Dynasty Puck').slice(0, 80), setupAt: new Date().toISOString() };
-    access.codes = {}; access.keys = {}; access.pins = {}; access.alerts = {}; access.passkeys = {}; access.emails = {}; access.mailToks = {}; access.prefs = {}; access.mailq = {};
+    access.codes = {}; access.keys = {}; access.pins = {}; access.alerts = {}; access.passkeys = {}; access.emails = {}; access.mailToks = {}; access.prefs = {}; access.mailq = {}; access.watch = {};
     DM = { th: {}, seen: {} }; saveDM();   // a league started over starts with no messages
     if (access.setupKey) { access.setupHash = sha(access.setupKey); delete access.setupKey; }   // used: from now on only its hash
     const codes = {}, now = new Date().toISOString();
@@ -1297,6 +1307,21 @@ async function api(req, res, url) {
     return send(res, 200, { kind: 'dynasty-puck-league', name: L.name, v: L.v, at: new Date().toISOString(), setupAt: L.setupAt, doc: docFor(L.doc, me.team, true) });
   }
   if (route === 'doc') return send(res, 200, { v: L.v, doc: docFor(L.doc, me.team, me.commish), name: L.name, now: Date.now(), clock: clockStat.mode, priv: privOn(), me: { team: me.team, commish: !!me.commish } });
+  if (route === 'watch') {   // the team's watch list, shared by its devices: GET it, or POST {add: [ids], del: [ids]}
+    access.watch = access.watch || {};
+    if (req.method !== 'POST') return send(res, 200, { ids: watchOf(me.team) });
+    const b = await body(req, 16384), add = Array.isArray(b.add) ? b.add.filter(okPid).slice(0, WATCH_MAX) : [], del = Array.isArray(b.del) ? b.del.filter(okPid) : [];
+    const cur = watchOf(me.team), set = new Set(cur); del.forEach((id) => set.delete(id)); add.forEach((id) => set.add(id));
+    if (set.size > WATCH_MAX) return send(res, 400, { error: 'a watch list holds at most ' + WATCH_MAX + ' players' });
+    const ids = Array.from(set);
+    if (ids.join() !== cur.join()) {
+      if (ids.length) access.watch[me.team] = ids; else delete access.watch[me.team];
+      // a player starred now who is already on waivers or a trading block doesn't buzz for it: only what comes after
+      quietSync(me.team);
+      saveKeys();
+    }
+    return send(res, 200, { ids });
+  }
   if (route === 'alerts') {
     if (req.method !== 'POST') return send(res, 200, alertView(me.team));
     const b = await body(req, 4096);

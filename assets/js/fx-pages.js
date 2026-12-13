@@ -724,6 +724,7 @@
             return '<a class="btn sm ghost" href="' + U.hash('app-trades', null, { with: o, get: p.id }) + '">Trade</a>';
       };
       ui.table(U.qs('#fxp-t', el), {
+        start: hsh.q.f ? { 0: hsh.q.f } : null,   // #/app-players?f=watch (the watch-list alert) or f=wv
         rows: rows, sort: view ? (view[0] === 'g' ? 'cW' : 'cG') : 'war', page: 50, search: function (p) { return p.n + ' ' + (p.t || '') + ' ' + (FX.owner(p) || 'FA'); }, searchPh: 'Search players…',
         rowCls: function (p) { return FX.owner(p) === me && me ? 'mine' : ''; },
         filters: [{ l: 'Status', def: 'fa', empty: { wv: function () { var h = FX.st().set.waiverHours; return 'Nobody is on waivers right now. ' + (h > 0 ? 'A player a team drops waits here for ' + h + ' hours' + (FX.st().set.autoRun === false ? ' (or until the next waiver run)' : '') + ' before he becomes a free agent.' : 'The commissioner set no waiver period, so dropped players go straight to free agency.') + (DP.E.P.some(function (q) { return q.wv; }) ? '' : ' Fantrax listed nobody on waivers at the last data update (' + U.builtText() + '), so players the real league dropped before then are free agents here, as they are there.'); }, watch: 'Your watch list is empty: tap ☆ next to a player to follow him.' }, opts: [['fa', 'Available'], ['wv', 'On waivers'], ['mnr', 'Available prospects (sign at $0, MNR)'], ['own', 'Rostered'], ['watch', 'My watch list'], ['', 'All']], fn: function (p, v) { var o = FX.owner(p); return v === 'fa' ? !o : v === 'wv' ? FX.onWaivers(p) : v === 'mnr' ? !o && (p.ct === 'MNR' || (p.rk && !p.cgp)) && !FX.graduated(p) : v === 'own' ? !!o : v === 'watch' ? !!s.watch[p.id] : true; } },
@@ -744,7 +745,7 @@
       });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
-        if (b.dataset.watch) { if (s.watch[b.dataset.watch]) delete s.watch[b.dataset.watch]; else s.watch[b.dataset.watch] = 1; FX.save(); b.textContent = s.watch[b.dataset.watch] ? '★' : '☆'; b.setAttribute('aria-pressed', !!s.watch[b.dataset.watch]); return; }
+        if (b.dataset.watch) { FX.watchSet(b.dataset.watch, !s.watch[b.dataset.watch]); b.textContent = s.watch[b.dataset.watch] ? '★' : '☆'; b.setAttribute('aria-pressed', !!s.watch[b.dataset.watch]); return; }
         if (b.dataset.add || b.dataset.claim) { addDialog(me, E.byId[b.dataset.add || b.dataset.claim], !!b.dataset.claim); return; }
         if (b.dataset.unclaim) { var up = E.byId[b.dataset.unclaim], ur = FX.unclaim(me, b.dataset.unclaim); FX.toast(ur || 'Claim on ' + up.n + ' cancelled'); FX.rerender(); return; }
         if (b.dataset.reclaim) { addDialog(me, E.byId[b.dataset.reclaim], true, false, true); return; }
