@@ -165,6 +165,9 @@
       console.error(e);
       main.innerHTML = '<div class="callout bad"><b>Something went wrong rendering this page.</b><br><span class="small">' + esc(e.message) + '</span></div>';
     }
+    // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
+    // (fresh-eyes test)
+    if (h.route && !DP.pages[h.route]) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There\'s no page called “' + esc(h.route) + '”, so here\'s the dashboard. The menu (☰) and its search find every page.</div>');
     if (current !== route) window.scrollTo(0, 0);
     current = route;
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');

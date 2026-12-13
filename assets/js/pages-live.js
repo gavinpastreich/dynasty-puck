@@ -201,6 +201,9 @@
           '<td class="num ' + (lead < 0 ? 'good' : '') + '">' + (lead < 0 ? '<b>' + fmt(c, x.b) + '</b>' : fmt(c, x.b)) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     var gm = E.RULES.goalieMinGP;
+    // a team with no goalie games yet has no GAA or SV%: those count as even in the score above until it has one, and
+    // the goalie minimum settles them when the week ends (fresh-eyes test: it read as a tie with no reason given)
+    if (!fin && o.cats.some(function (x, c) { return E.GMIN[c] && (x.a === null || x.b === null); })) h += '<p class="small muted" style="margin:6px 0 0">GAA and SV% count as even while a team has no goalie games yet (–). At the end of the week the goalie minimum (' + gm + ' GP) decides them: a team short of it loses both.</p>';
     // the categories still in the balance (25-75%), closest first, with the current gap in the counting ones
     var swing = fin ? [] : o.cats.map(function (x, c) { return { x: x, c: c }; }).filter(function (s) { return s.x.pw > 0.25 && s.x.pw < 0.75; }).sort(function (p, q) { return Math.abs(p.x.pw - 0.5) - Math.abs(q.x.pw - 0.5); });
     if (swing.length) h += '<p class="small lv-swing" style="margin:6px 0 0"><b>Up for grabs</b> (25–75%): ' + swing.map(function (s) {
