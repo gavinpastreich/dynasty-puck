@@ -54,6 +54,10 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   mock draft, auction tracker, search, team picker, theme, CSV upload + reset, phone menu).
 - `node tools/test/interact_check.js`: fuzz; uses every select / tab / slider / button / sort on every route and
   flags page errors, render failures and junk text (NaN, undefined, [object Object]). Slow (~25 min).
+- `node tools/test/check_monkey.js --hq [--steps 2000] [--seed 4] [--width 390|1360|both]`: monkey test; random
+  clicks, typing, options and dialogs in long sequences over every page, with the steps that led to any script error
+  and any page wider than the screen. Without `--hq` it runs the staging app's pages. 2026-12-13: 2,000 steps at each
+  width, no errors, nothing too wide (~10 min a width).
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
 
