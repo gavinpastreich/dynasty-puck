@@ -52,6 +52,20 @@ E.P.filter((p) => p.gm && DP.pendingUFA(p)).slice(0, 60).forEach((p) => {
   ok(p.yStatus[1] === 'UFA' && p.ct !== 'MNR', `${p.n}: pending free agent`);
 });
 
+// the team that holds a player from the deadline (11:59 PM ET) on: a trade dated the deadline's own day (Eastern) still
+// counts, one dated the next day doesn't (the deadline is already the next day in UTC: that day was counted as before)
+if (E.RULES.tradeDeadline) {
+  const hp = E.P.find((p) => p.gm && !(DP.league.trades || []).some((t) => t.moves.some((m) => m.id === p.id)) && !(DP.league.moves || []).some((m) => m.id === p.id));
+  const dlDay = new Date(E.RULES.tradeDeadline).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const next = new Date(Date.parse(dlDay + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+  const tr0 = DP.league.trades; DP.league.trades = (tr0 || []).concat([{ date: dlDay, moves: [{ id: hp.id }] }]);
+  ok(E.htdTeam(hp) === hp.gm, `hometown discount: a trade on the deadline day (${dlDay}) is before the deadline`);
+  DP.league.trades = (tr0 || []).concat([{ date: next, moves: [{ id: hp.id }] }]);
+  ok(E.htdTeam(hp) === null, `hometown discount: a trade the day after (${next}) is after the deadline`);
+  DP.league.trades = tr0;
+  ok(E.htdTeam(hp) === hp.gm, 'hometown discount: back to the real trades');
+}
+
 // ---- playoff math: today (mid-season) and a finished season
 const M = DP.playoffMath(), act = E.actual();
 ok(M && E.teams.every((t) => M[t] && M[t].left === (E.REG_WEEKS - act.done) * E.NC), 'decisions left = weeks left x 15');
