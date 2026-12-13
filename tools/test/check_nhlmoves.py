@@ -89,5 +89,29 @@ M.main()
 body4 = json.loads(open(M.OUT).read().split("DP.nhlmoves=")[1].rstrip(";\n"))
 ok(len(body4["ev"]) == 3, "the next good night has no fake moves")
 
+# the first day: a re-run later that day logs what changed since the day's first snapshot (2026-12-12 lost six)
+tmp2 = tempfile.mkdtemp()
+M.RAW, M.LAST, M.LOG, M.OUT = tmp2, os.path.join(tmp2, "last.json"), os.path.join(tmp2, "log.json"), os.path.join(tmp2, "nhlmoves.js")
+night = {t: [k * 100 + 1, k * 100 + 2] for k, t in enumerate(teams, start=1)}
+os.environ["DP_TODAY"] = "2026-12-20"
+M.main()
+night[teams[4]] = [501, 502, 555]
+M.main()
+night[teams[5]] = [601]
+M.main()
+b5 = json.loads(open(M.OUT).read().split("DP.nhlmoves=")[1].rstrip(";\n"))
+got5 = sorted((m[0], m[1], m[4], m[5]) for m in b5["ev"])
+ok(got5 == [("2026-12-20", 555, "", teams[4]), ("2026-12-20", 602, teams[5], "")], "first day: re-runs log the day's moves against its first snapshot (" + str(got5) + ")")
+os.environ["DP_TODAY"] = "2026-12-21"
+night[teams[6]] = [701, 702, 777]
+M.main()
+b6 = json.loads(open(M.OUT).read().split("DP.nhlmoves=")[1].rstrip(";\n"))
+ok(sorted((m[0], m[1]) for m in b6["ev"]) == [("2026-12-20", 555), ("2026-12-20", 602), ("2026-12-21", 777)], "the next day compares with the first day's last snapshot")
+# --publish rewrites the page file from the log alone
+open(M.OUT, "w").write("")
+sys.argv.append("--publish"); M.main(); sys.argv.remove("--publish")
+b7 = json.loads(open(M.OUT).read().split("DP.nhlmoves=")[1].rstrip(";\n"))
+ok(b7["ev"] == b6["ev"] and b7["updated"] == "2026-12-21", "--publish: the same moves from the log, no fetch")
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

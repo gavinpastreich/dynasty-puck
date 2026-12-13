@@ -867,6 +867,13 @@ compares with the same previous night again. Shown on Line & PP Changes ("NHL ro
 in the last 30 days) and in the owners' daily alerts. Tracking started 2026-12-12 (the API has no roster history), so
 the first moves appear with the next night's run. Tests: `python tools/test/check_nhlmoves.py`. The snapshots also
 give the availability model a roster signal to test once there are a few weeks of them.
+Update 2026-12-13: the first day's moves were never logged. Every run on 2026-12-12 (four of them) had no night
+before to compare with and replaced the day's snapshot, so the six moves made that day (Pitlick to MIN, Harris to
+BOS, Danford to TOR, Postava to DET; Ottavainen and Kokko off SEA's roster) vanished. Now a day with no night before
+compares with its own first snapshot, which stays the base for the rest of the day; the 2026-12-12 moves were
+backfilled into log.json from the snapshots the nightly runs had committed (first 04:01 UTC, last 23:06 UTC), and
+`--publish` rewrites data/nhlmoves.js from the log without fetching. Note "a day" is a UTC day: the last run before
+midnight UTC (7 PM ET) is the next day's base.
 
 ## Game logs (2026-12-12)
 `tools/research/game_log.py` (nightly, after the data build) asks the NHL stats API for the same four skater reports and
