@@ -167,8 +167,8 @@
         if (wiL !== null) {
           var wl = E.weeks[wiL], wlab = wl.po ? 'Playoffs round ' + wl.po : 'Week ' + wl.n;
           if (!chk) todo.push(['warn', '🔒', 'No Fantrax lineup found for ' + wlab + ' yet.', '#/team/' + encodeURIComponent(me)]);
-          else if (chk.start.length) todo.push([chk.eOpt - chk.eSet > 0.3 ? 'bad' : 'warn', '🔒', wlab + ' lineup: ' + chk.start.length + ' change' + (chk.start.length > 1 ? 's' : '') + ' worth ' + U.sgn(chk.eOpt - chk.eSet, 1) + ' expected cats (start ' + chk.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + ')', '#/team/' + encodeURIComponent(me)]);
-          else todo.push(['good', '✓', wlab + ' lineup is optimal (' + U.fmt(chk.eSet, 1) + ' expected cats)', '#/team/' + encodeURIComponent(me)]);
+          else if (chk.start.length) todo.push([chk.eOpt - chk.eSet > 0.3 ? 'bad' : 'warn', '🔒', wlab + ' lineup: ' + chk.start.length + ' change' + (chk.start.length > 1 ? 's' : '') + ' worth ' + U.sgn(chk.eOpt - chk.eSet, 1) + ' expected cats (' + U.fmt(chk.eSet, 1) + ' → ' + U.fmt(chk.eOpt, 1) + (chk.opp ? ' vs their lineup as set' : '') + '; start ' + chk.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + ')', '#/team/' + encodeURIComponent(me)]);
+          else todo.push(['good', '✓', wlab + ' lineup is optimal (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.opp ? ' vs their lineup as set' : '') + ')', '#/team/' + encodeURIComponent(me)]);
           if (chk && chk.irCap && chk.irCap.space < 0) todo.push(['bad', '💰', 'Activating those players puts you ' + U.m(-chk.irCap.space) + ' over the cap: clear room first', '#/team/' + encodeURIComponent(me)]);
           if (chk && chk.gFailSet > 0.12) todo.push(['bad', '🥅', U.pct(chk.gFailSet) + ' chance of missing the 2-goalie-GP minimum with your set lineup', '#/team/' + encodeURIComponent(me)]);
         }
@@ -188,7 +188,7 @@
         if (dlDays !== null && dlDays <= 75) todo.push([dlDays <= 14 ? 'warn' : '', '⏳', 'Trade deadline in ' + dlDays + ' day' + (dlDays === 1 ? '' : 's') + ' (' + esc(E.deadlineText()) + ')', '#/finder']);
         h += '<div class="hero yw" style="--tc:' + U.teamColor(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
           '<p class="sub">' + (arec ? '<b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of 14 · ' : '') + 'dynasty power #' + s.prank + '</p>' +
-          '<p class="sub">' + (wiL !== null ? '🔒 ' + (E.weeks[wiL].po ? 'Playoffs R' + E.weeks[wiL].po : 'Week ' + E.weeks[wiL].n) + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · vs ' + esc(U.teamName(opp)) + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
+          '<p class="sub">' + (wiL !== null ? '🔒 ' + (E.weeks[wiL].po ? 'Playoffs R' + E.weeks[wiL].po : 'Week ' + E.weeks[wiL].n) + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · vs ' + esc(U.teamName(opp)) + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
           live + '<ul class="yw-todo">' + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + x[1] + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
           '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a><a href="#/scout">🔭 Scout your opponent</a><a href="' + U.hash('matchup', null, { w: nm ? nm[0] : 1, a: me, b: opp }) + '">Matchup sim</a><a href="#/weekly">🗞️ Last week\'s recap</a><a href="#/fa">Best FA fits</a><a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a><a href="#/alerts">🔔 Alerts</a></p></div>';
         h += '<div class="stats stats6">' +

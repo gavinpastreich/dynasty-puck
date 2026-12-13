@@ -55,8 +55,8 @@
       var last = X.rows.slice(-3).map(function (r) { return '<span class="wkchip ' + r.res + '"><span class="wk">W' + r.n + '</span><b>' + r.res + '</b> <span class="num">' + r.W + '-' + r.L + '-' + r.T + '</span> ' + U.teamBadge(r.opp, 'sm') + '</span>'; }).join('');
       var act = E.actual(), rec = act && !act.odd ? act.rec[opp] : null;
       h += '<div class="hero" style="--tc:' + U.teamColor(opp) + '"><div class="hero-id">' + U.teamBadge(opp, 'xl') + '<div class="hero-tx"><h1>' + esc(U.teamName(opp)) + '</h1><p class="sub">' + esc(lab) + ' opponent' + (rec ? ' · ' + rec.W + '-' + rec.L + '-' + rec.T : '') + ' · ' + DP.tierBadge(opp) + '</p>' + (last ? '<div class="wkchips">' + last + '</div>' : '') + '</div></div>' +
-        '<div class="hero-rec"><div class="big num">' + U.pct(X.odds.win) + '</div><div class="small">your chance to win the week · ' + U.fmt(X.T.eTuned, 1) + ' of 15 cats expected</div></div>' +
-        '<div class="hero-sel small"><a href="' + U.hash('matchup', null, { w: wi + 1, a: me, b: opp }) + '">Full matchup sim →</a> · <a href="#/team/' + encodeURIComponent(opp) + '">Their Team Hub →</a></div></div>';
+        '<div class="hero-rec"><div class="big num">' + U.pct(X.odds.win) + '</div><div class="small">your chance to win the week · ' + U.fmt(X.T.eTuned, 1) + ' of 15 cats expected</div><div class="small muted">your tuned lineup vs their lineup as set in Fantrax</div></div>' +
+        '<div class="hero-sel small"><a href="' + U.hash('matchup', null, { w: wi + 1, a: me, b: opp }) + '" title="The simulator starts both teams\' best lineups, so its odds can differ from these">Full matchup sim (both best lineups) →</a> · <a href="#/team/' + encodeURIComponent(opp) + '">Their Team Hub →</a></div></div>';
       // the categories in play
       var tag = function (p) { return p >= 0.8 ? ['good', 'safe'] : p >= 0.6 ? ['good', 'lean yours'] : p > 0.4 ? ['warn', 'swing'] : p > 0.2 ? ['bad', 'lean theirs'] : ['bad', 'uphill']; };
       var fmtV = function (c, v) { return v === null || v === undefined ? '–' : c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : U.fmt(v, c === 10 ? 0 : 1); };
@@ -84,7 +84,7 @@
       h += '<div class="card" style="margin-top:14px"><h2>Their lineup this week</h2><div class="hint">' + (X.oppSet ? 'As set in Fantrax right now (it can still change before the lock)' : 'No Fantrax lineup set yet: their best lineup') + ', busiest first.</div><div class="lineup">' +
         top.map(function (p) { return '<div class="slot">' + ui.pos(p) + ui.plink(p) + ui.injBadge(p) + '<span class="gms">' + (E.games(p, wi).N || 0) + 'G</span></div>'; }).join('') + '</div>' +
         (hurt.length ? '<p class="small warn">Injured but active in Fantrax: ' + hurt.map(function (p) { return ui.plink(p) + ' (' + esc(p.inj[0]) + ')'; }).join(', ') + '.</p>' : '') +
-        '<p class="small ' + (X.B.r.gFail > 0.12 ? 'warn' : 'muted') + '">Goalie minimum: they have a ' + U.pct(X.B.r.gFail) + ' chance of fewer than 2 goalie GP' + (X.B.r.gFail > 0.12 ? ', which would hand you ' + esc(DP.E.gMinLabel()) : '') + '.</p></div>';
+        '<p class="small ' + (X.B.r.gFail > 0.12 ? 'warn' : 'muted') + '">Goalie minimum: with their goalies as set in Fantrax, they have a ' + U.pct(X.B.r.gFail) + ' chance of fewer than 2 goalie GP' + (X.B.r.gFail > 0.12 ? ', which would hand you ' + esc(DP.E.gMinLabel()) : '') + '.</p></div>';
       el.innerHTML = h;
       U.qs('#sc-team', el).addEventListener('change', function (e) { DP.go('scout', null, { team: e.target.value === DP.state.team ? undefined : e.target.value }); });
       U.qs('#sc-w', el).addEventListener('change', function (e) { DP.go('scout', null, { team: q.team, w: e.target.value }); });

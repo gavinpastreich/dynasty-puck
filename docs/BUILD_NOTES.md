@@ -1786,6 +1786,10 @@ for that matchup.
   job starts 20 minutes after the night's last final still gets that night's games, and a refresh during the games
   stops at the night before. If the scores can't be read, the night doesn't count. DP_TODAY still overrides it. The
   rerun at 03:45 UTC (9 of 13 games final) built from Dec 11 and passed every check.
+- game_log.py now uses the same day (`evidence_day()`): on the plain game day, the refresh started when a night ended
+  (before 4 AM Eastern) left that night out of the game logs and streaks until the 10:17 UTC run, while the season lines
+  already had it (seen 2026-12-13: Makar's log ended Dec 8 though he played Dec 12). A night read right after the horn
+  is read again on the next three days' runs (REFETCH), so a stats report that trails the final catches up.
 
 
 ## Cor from play-by-play (2026-12-13)
