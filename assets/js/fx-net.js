@@ -347,7 +347,7 @@
       DMS.seenBy[w] = r.b.seenBy || '';
       box.innerHTML = '<div class="fxdm-top"><a class="fxdm-back" href="#/app-msgs">← All</a> ' + FX.chip(w) + '<a class="btn sm ghost fxdm-tr" href="' + U.hash('app-trades', null, { with: w }) + '">🔁 Propose a trade</a></div>' +
         '<div class="fxdm-msgs" id="dm-msgs" role="log" aria-live="polite" aria-label="Conversation with ' + esc(U.teamName(w)) + '">' + (r.b.list.length ? r.b.list.map(dmBubble).join('') : '<p class="muted small" data-empty>No messages yet. Say hello, talk trade, or chirp about last week.</p>') + '</div>' +
-        '<form id="dm-f" class="fxdm-f"><label for="dm-t" class="sr-only">Message to ' + esc(U.teamName(w)) + '</label><textarea id="dm-t" rows="2" maxlength="1000" enterkeyhint="send" placeholder="Message ' + esc(U.teamName(w)) + '…"></textarea><button class="btn primary" type="submit">Send</button></form><p id="dm-msg" class="small" role="status"></p>';
+        '<form novalidate id="dm-f" class="fxdm-f"><label for="dm-t" class="sr-only">Message to ' + esc(U.teamName(w)) + '</label><textarea id="dm-t" rows="2" maxlength="1000" enterkeyhint="send" placeholder="Message ' + esc(U.teamName(w)) + '…"></textarea><button class="btn primary" type="submit">Send</button></form><p id="dm-msg" class="small" role="status"></p>';
       var msgs = U.qs('#dm-msgs', box); msgs.scrollTop = msgs.scrollHeight; dmSeenLine();
       var ta = U.qs('#dm-t', box), f = U.qs('#dm-f', box);
       // from a trade offer's 💬 button: the message starts with what it's about (twelfth usability test)
@@ -428,8 +428,15 @@
   }
   // a league server address: http(s) only (a page opened from a file has no server to ask)
   var badUrl = function (url) { return /^https?:\/\/[^\s/]+/i.test(url) ? '' : 'Type the league server\'s address, like https://dp-league.example.com or http://localhost:8800'; };
+  // an address typed without its scheme works too: http:// for this machine or the home network (localhost, 192.168.x.x,
+  // 10.x.x.x), https:// for anything else
+  var cleanUrl = function (u) {
+    u = String(u || '').trim().replace(/\/+$/, '');
+    if (u && !/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\]|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(u) ? 'http://' : 'https://') + u;
+    return u;
+  };
   FX.netJoin = function (url, code, pin) {
-    url = String(url || '').trim().replace(/\/+$/, '');
+    url = cleanUrl(url);
     if (badUrl(url)) return Promise.resolve(badUrl(url));
     if (!String(code || '').trim()) return Promise.resolve('Type your team\'s join code');
     return req('POST', '/api/join', { code: String(code || '').trim(), pin: pin ? String(pin) : undefined, device: device() }, url).then(function (r) {
@@ -483,7 +490,7 @@
     var known = (cfg && cfg.url === srv) || srv === location.origin, host = srv.replace(/^https?:\/\//i, '');
     var M = ui.modal('<h2 style="margin-top:0">✉️ Your email link</h2><p class="small faint">League server: <b>' + esc(srv || '(none in the link)') + '</b></p><p id="ml-msg" class="small" role="status">Checking the link…</p>' +
       '<p id="ml-ask" hidden><button class="btn primary" type="button" id="ml-yes">Continue</button></p>' +
-      '<form id="ml-f" class="fxform" hidden><label class="small" for="ml-pin">Your team\'s PIN <span class="faint">(it goes to ' + esc(host) + ')</span></label><input id="ml-pin" type="password" autocomplete="current-password" style="width:100%"><p><button class="btn primary" type="submit">Sign in</button></p></form><p><button class="btn ghost" type="button" id="ml-no">Close</button></p>');
+      '<form novalidate id="ml-f" class="fxform" hidden><label class="small" for="ml-pin">Your team\'s PIN <span class="faint">(it goes to ' + esc(host) + ')</span></label><input id="ml-pin" type="password" autocomplete="current-password" style="width:100%"><p><button class="btn primary" type="submit">Sign in</button></p></form><p><button class="btn ghost" type="button" id="ml-no">Close</button></p>');
     var msg = U.qs('#ml-msg', M), f = U.qs('#ml-f', M), ask = U.qs('#ml-ask', M);
     U.qs('#ml-no', M).addEventListener('click', function () { ui.closeModal(); });
     if (badUrl(srv) || !tok) { msg.textContent = '⚠️ This link has no league server in it: ask for a new one'; return; }
@@ -510,13 +517,13 @@
     go('');
   }
   FX.netMailLink = function (url, email) {
-    url = String(url || '').trim().replace(/\/+$/, '');
+    url = cleanUrl(url);
     if (badUrl(url)) return Promise.resolve({ err: badUrl(url) });
     if (!/^\S+@\S+\.\S+$/.test(String(email || '').trim())) return Promise.resolve({ err: 'Type your email address' });
     return req('POST', '/api/email/link', { email: String(email).trim() }, url).then(function (r) { return r.s === 200 ? { msg: r.b.msg } : { err: (r.b && r.b.error) || 'HTTP ' + r.s }; }, function () { return { err: 'No league server answered at ' + url }; });
   };
   FX.netPasskeySignIn = function (url) {
-    url = String(url || '').trim().replace(/\/+$/, '');
+    url = cleanUrl(url);
     if (badUrl(url)) return Promise.resolve(badUrl(url));
     if (!pkCan()) return Promise.resolve('This browser or address can\'t use passkeys (they need https, or localhost)');
     return req('POST', '/api/passkey/begin', {}, url).then(function (r) {
@@ -539,7 +546,7 @@
     req('POST', '/api/signout', { all: !!all }).then(done, done);
   };
   FX.netSetup = function (url, key, name, restart, fresh, cm, src, savedAt) {
-    url = String(url || '').trim().replace(/\/+$/, '');
+    url = cleanUrl(url);
     if (badUrl(url)) return Promise.resolve({ err: badUrl(url) });
     if (!String(key || '').trim()) return Promise.resolve({ err: 'Type the setup key (the server prints it when it starts)' });
     var me = cm || DP.state.team, doc = strip(SY.clone(src || (fresh ? FX.freshDoc() : FX.st())));
@@ -572,11 +579,11 @@
   // a signed-out device joins the same league again with its team's (new) code, and the team PIN if it has one
   FX.netRejoin = function () {
     var M = ui.modal('<h2 style="margin-top:0">Join again</h2><p class="small">Type the join code the commissioner sent ' + esc(U.teamName(N.team)) + ' (a new code replaces the old one). Until then this device shows the league as it last saw it and can\'t make moves.</p>' +
-      '<form id="rj-f" class="fxform"><label class="small" for="rj-code">Join code</label><input id="rj-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MPQ-R3XTA" style="width:100%">' +
+      '<form novalidate id="rj-f" class="fxform"><label class="small" for="rj-code">Join code</label><input id="rj-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MPQ-R3XTA" style="width:100%">' +
       '<div id="rj-pinw" hidden><label class="small" for="rj-pin">' + esc(U.teamName(N.team)) + '\'s PIN</label><input id="rj-pin" type="password" autocomplete="off" style="width:100%"></div>' +
       '<p style="margin-top:10px"><button class="btn primary" type="submit">Join</button> ' + (pkCan() ? '<button class="btn" type="button" id="rj-pk">🔑 Use a passkey</button> ' : '') + '<button class="btn ghost" type="button" id="rj-no">Cancel</button></p><p id="rj-msg" class="small" role="status"></p></form>' +
       // no code to hand: a sign-in link to an address confirmed for the team (twelfth usability test)
-      '<details class="small" id="rj-ml"><summary>✉️ No code? Email me a sign-in link</summary><form id="rj-mlf" class="fxform"><label for="rj-mle">Your email <span class="faint">(one you confirmed in the app)</span></label><input id="rj-mle" type="email" autocomplete="email" style="width:100%"><p style="margin-top:8px"><button class="btn" type="submit">Send the link</button></p><p id="rj-mlm" class="small" role="status"></p></form></details>');
+      '<details class="small" id="rj-ml"><summary>✉️ No code? Email me a sign-in link</summary><form novalidate id="rj-mlf" class="fxform"><label for="rj-mle">Your email <span class="faint">(one you confirmed in the app)</span></label><input id="rj-mle" type="email" autocomplete="email" style="width:100%"><p style="margin-top:8px"><button class="btn" type="submit">Send the link</button></p><p id="rj-mlm" class="small" role="status"></p></form></details>');
     var code = U.qs('#rj-code', M), msg = U.qs('#rj-msg', M), rpk = U.qs('#rj-pk', M);
     if (rpk) rpk.addEventListener('click', function () { msg.textContent = 'Follow your device\'s prompt…'; FX.netPasskeySignIn(base()).then(function (err) { if (err) msg.textContent = '⚠️ ' + err; }); });
     setTimeout(function () { code.focus(); }, 60);
@@ -639,7 +646,7 @@
       if (r.s !== 200) { box.innerHTML = '<p class="muted">Couldn\'t reach the server.</p>'; return; }
       var m = r.b; N.pinOn = !!m.pin;
       box.innerHTML = '<ul class="list-plain"><li><span>This device</span><span class="grow"></span>' + esc(m.dev || 'this browser') + '</li><li><span>Signed in since</span><span class="grow"></span>' + when(m.since) + '</li><li><span>Stays signed in until</span><span class="grow"></span>' + when(m.expires) + ' <span class="faint">(60 days from last use)</span></li><li><span>Team PIN</span><span class="grow"></span>' + (m.pin ? '<span class="badge good">on</span>' : '<span class="badge">off</span>') + '</li></ul>' +
-        '<form id="net-pinf" class="fxform" style="margin-top:8px"><p class="small">' + (m.pin ? 'Your team needs this PIN, as well as its join code, to sign in on a new device. Change or remove it:' : 'Add a PIN so a leaked join code alone can\'t sign anyone in as your team (asked once per device):') + '</p>' +
+        '<form novalidate id="net-pinf" class="fxform" style="margin-top:8px"><p class="small">' + (m.pin ? 'Your team needs this PIN, as well as its join code, to sign in on a new device. Change or remove it:' : 'Add a PIN so a leaked join code alone can\'t sign anyone in as your team (asked once per device):') + '</p>' +
         (m.pin ? '<label for="net-pold">Current PIN</label><input id="net-pold" type="password" autocomplete="current-password" style="width:100%">' : '') +
         '<label for="net-pnew">' + (m.pin ? 'New PIN (empty removes it)' : 'New PIN (4 to 12 characters)') + '</label><input id="net-pnew" type="password" autocomplete="new-password" style="width:100%">' +
         '<p><button class="btn sm" type="submit">' + (m.pin ? 'Save' : 'Set the PIN') + '</button> <span id="net-pmsg" role="status"></span></p></form>' +
@@ -710,7 +717,7 @@
       var list = L.length ? '<ul class="list-plain">' + L.map(function (e) { return '<li><span>' + esc(e.mask) + ' ' + (e.ok ? '<span class="badge good">confirmed</span>' : '<span class="badge warn">check your inbox</span>') + (e.commish ? ' <span class="badge">commissioner</span>' : '') + '</span><span class="grow"></span><span class="faint">added ' + when(e.at) + '</span> <button class="btn sm ghost" type="button" data-emdel="' + esc(e.h) + '" aria-label="Remove ' + esc(e.mask) + '">Remove</button></li>'; }).join('') + '</ul>' : '';
       if (!r.b.on) { box.innerHTML = list + '<p class="faint">This league server doesn\'t send emails (whoever runs it can turn that on: docs/APP_GOING_LIVE.md).</p>'; }
       else box.innerHTML = '<p class="small">Add your email and confirm it from your inbox: then on a new phone or computer, “Email me a sign-in link” signs you in, no code needed' + (r.b.pin ? ' (your team\'s PIN is still asked)' : '') + '. The server keeps only a scrambled copy of the address.</p>' + list +
-        '<form id="net-emf" class="fxform"><label for="net-eme">Email</label><input id="net-eme" type="email" autocomplete="email" style="width:100%">' +
+        '<form novalidate id="net-emf" class="fxform"><label for="net-eme">Email</label><input id="net-eme" type="email" autocomplete="email" style="width:100%">' +
         (r.b.pin ? '<label for="net-emp">Your team\'s PIN</label><input id="net-emp" type="password" autocomplete="current-password" style="width:100%">' : '') +
         '<p><button class="btn sm" type="submit">Send me a link to confirm it</button> <span id="net-emmsg" role="status"></span></p></form>';
       var f = U.qs('#net-emf', box);
@@ -881,7 +888,7 @@
       if (r.s !== 200) { rbl.innerHTML = '<p class="muted">' + esc((r.b && r.b.error) || 'Couldn\'t reach the server') + '</p>'; return; }
       var list = r.b.list || [], rs = r.b.restored;
       rbl.innerHTML = (rs ? '<p>Last restore: ' + esc(ago(rs.at)) + ', back to version ' + num(rs.v) + '.</p>' : '') +
-        (list.length ? '<form id="net-rbf" class="fxform"><fieldset><legend>The server\'s backups, newest first</legend>' + list.map(function (b, i) {
+        (list.length ? '<form novalidate id="net-rbf" class="fxform"><fieldset><legend>The server\'s backups, newest first</legend>' + list.map(function (b, i) {
           return '<label style="display:block;padding:5px 0"><input type="radio" name="net-rbp" value="' + esc(b.file) + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(whenT(b.at)) + ' <span class="faint">(' + esc(ago(b.at)) + ', version ' + num(b.v) + (b.v === r.b.v ? ': the league as it is now' : '') + (b.before ? ': the league just before a restore' : '') + ')</span></label>';
         }).join('') + '</fieldset><label class="small" for="net-rbk">Setup key <span class="faint">(printed when the server was first started)</span></label><input id="net-rbk" type="password" autocomplete="off" style="width:100%"><p><button class="btn sm danger" type="submit">Go back to this copy</button> <span id="net-rbm" role="status"></span></p></form>' : '<p class="muted">No backups on the server yet.</p>') +
         '<p class="faint">If the app itself can\'t be opened, whoever runs the server can do the same with it stopped: <code>--restore latest</code> (docs/APP_GOING_LIVE.md).</p>';
@@ -1001,7 +1008,7 @@
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (set the league up from a saved copy). Other teams\' max bids and draft queues aren\'t in it.</p><details id="net-rb" style="margin-top:8px"><summary><b>Go back to an earlier copy</b> <span class="small muted">(undoes every move made since; everyone stays signed in)</span></summary><div id="net-rbl" class="small" style="margin-top:8px"><p class="muted">Loading…</p></div></details></div>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>📡 Nightly data build <span class="badge">commissioner</span></h2><div id="net-feed" class="small"><p class="muted">Loading…</p></div></div>' : '') +
-          (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label><br><label><input type="radio" name="net-ofrom" value="file"> a saved copy (downloaded under 💾 Backups, or a file from the server\'s backups folder)</label> <input type="file" id="net-ofile" accept=".json,application/json" aria-label="The saved copy of the league"></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
+          (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form novalidate id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label><br><label><input type="radio" name="net-ofrom" value="file"> a saved copy (downloaded under 💾 Backups, or a file from the server\'s backups folder)</label> <input type="file" id="net-ofile" accept=".json,application/json" aria-label="The saved copy of the league"></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>Sign-in record</h2><div class="hint">Every join (with a code, a passkey or an email link), failed attempt, PIN change, passkey or email added or removed, new code and sign-out (newest first; addresses shortened).</div><div id="net-signins"><p class="muted small">Loading…</p></div></div>' : '') +
           '<div class="card" style="margin-top:14px"><h2>League activity</h2><div class="hint">Every saved move, newest first, with the team that made it. The server keeps them all, so any move can be traced and reversed.</div><div id="net-log"><p class="muted small">Loading…</p></div></div>');
         el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
@@ -1064,14 +1071,14 @@
       // just signed out (Sign out this device): say where that left this device (eleventh usability test)
       var left = null; try { left = JSON.parse(sessionStorage.getItem('fxnetleft') || 'null'); } catch (e) { left = null; }
       if (left) h += '<div class="callout info small" id="net-left" role="status">👋 ' + (left.all ? 'Every ' + esc(U.teamAbbr(left.team || '')) + ' device was signed out' : 'This device is signed out') + ' of the shared league' + (left.url ? ' (' + esc(left.url) + ')' : '') + '. Your team\'s moves are still in the league. What this device shows now is a <b>practice sandbox</b> of its own: nothing here reaches the league. Join again below with your team\'s code.</div>';
-      h += '<div class="grid g2"><div class="card"><h2>Join your league</h2><form id="net-join" class="fxform">' +
+      h += '<div class="grid g2"><div class="card"><h2>Join your league</h2><form novalidate id="net-join" class="fxform">' +
         '<label class="small" for="net-url">League server address</label><input id="net-url" type="url" placeholder="https://… or http://localhost:8800" value="' + esc(here) + '" style="width:100%">' +
         '<label class="small" for="net-code">Your team\'s join code <span class="faint">(from the commissioner)</span></label><input id="net-code" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MPQ-R3XTA" style="width:100%">' +
         '<div id="net-pinrow" hidden><label class="small" for="net-pin">Your team\'s PIN</label><input id="net-pin" type="password" autocomplete="current-password" inputmode="text" style="width:100%"></div>' +
         '<p><button class="btn primary" type="submit">Join</button> <span id="net-jmsg" class="small" role="status"></span></p></form>' +
         (pkCan() ? '<p class="small" id="net-pkrow">Added a passkey before? <button class="btn sm" type="button" id="net-pk">🔑 Sign in with a passkey</button> <span class="faint">(no code needed)</span><br><span id="net-pkmsg2" role="status"></span></p>' : '') +
-        '<details class="small" id="net-mlbox" hidden><summary>✉️ Email me a sign-in link</summary><form id="net-mlf" class="fxform"><label for="net-mle">Your email <span class="faint">(one you confirmed in the app)</span></label><input id="net-mle" type="email" autocomplete="email" style="width:100%"><p><button class="btn sm" type="submit">Send the link</button> <span id="net-mlmsg" role="status"></span></p></form></details></div>' +
-        '<details class="card" id="net-setupc" open><summary><b>Commissioner: start the shared league</b></summary><form id="net-setup" class="fxform" style="margin-top:8px">' +
+        '<details class="small" id="net-mlbox" hidden><summary>✉️ Email me a sign-in link</summary><form novalidate id="net-mlf" class="fxform"><label for="net-mle">Your email <span class="faint">(one you confirmed in the app)</span></label><input id="net-mle" type="email" autocomplete="email" style="width:100%"><p><button class="btn sm" type="submit">Send the link</button> <span id="net-mlmsg" role="status"></span></p></form></details></div>' +
+        '<details class="card" id="net-setupc" open><summary><b>Commissioner: start the shared league</b></summary><form novalidate id="net-setup" class="fxform" style="margin-top:8px">' +
         '<label class="small" for="net-surl">League server address</label><input id="net-surl" type="url" value="' + esc(here) + '" style="width:100%">' +
         '<label class="small" for="net-key">Setup key <span class="faint">(the server prints it when it starts)</span></label><input id="net-key" type="password" autocomplete="off" spellcheck="false" style="width:100%">' +
         '<label class="small" for="net-name">League name</label><input id="net-name" type="text" value="Dynasty Puck" style="width:100%">' +

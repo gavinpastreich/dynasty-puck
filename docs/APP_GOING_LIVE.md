@@ -234,6 +234,14 @@ site, so `http://localhost:8800/#/app-net` is the app.
   race, a vote cast as the clock closed that trade's review) and an offseason run (76 players sold, all 42 picks) saved
   every other move. A save (read, the app's move, the server's check) takes about 60 ms (median) on a league whose log
   (400 lines) and board (300 posts) are full, under 0.5 s at most.
+* **Monkey test (2026-12-13):** `tools/test/check_monkey.js` clicks, types, picks options and answers dialogs at
+  random on every app page in a real browser (desktop and phone width, 2,500 steps each), and records any script error
+  with the steps that led to it and any page wider than the screen (`--hq` does the same over the HQ site's pages).
+  The app's pages threw no script error and none was wider than a phone. It found one silent failure: the Shared league
+  page's forms let the browser's own address check block a submit with no message when it couldn't point at the field
+  (Start the shared league did nothing). The forms now use the app's own checks, whose messages show in the page, and
+  a server address typed without `https://` (or `http://` for localhost) gets it added. The same run over the HQ site (`--hq`, 2,000 steps
+  at each width) found no script error and no page wider than the screen.
 * Tested by `tools/test/check_shared.js` (three managers in three browsers; it also checks that no ordinary move was
   refused by the rule check, a flag changed in the browser, a move made offline, a draft surviving a redraw) and
   `tools/test/check_server.js` (no browser: the server's clocks, 30-odd attempts to break the rules through the API,
