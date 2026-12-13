@@ -107,7 +107,7 @@
   function label(ops) {
     for (var i = 0; i < ops.length; i++) {
       var o = ops[i];
-      if (o.p[0] === 'log' && o.o === 'unshift' && o.v[0] && o.v[0].t) return String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 160);
+      if (o.p[0] === 'log' && o.o === 'unshift' && o.v[0] && o.v[0].t && !o.v[0].priv) return String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 160);
       if (o.p[0] === 'board' && o.o === 'push' && o.v[0] && o.v[0].t) return 'Board: ' + String(o.v[0].t).replace(/<[^>]+>/g, '').slice(0, 140);
     }
     var tops = {}; ops.forEach(function (o) { tops[o.p[0]] = 1; });

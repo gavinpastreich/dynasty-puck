@@ -630,7 +630,7 @@
         acceptDialog(tr, me);
         return;
       } else if (b.dataset.dec) { tr.status = 'declined'; if (tr.legs) tr.reply = U.teamName(me) + ' said no'; FX.save(); FX.toast('Declined'); }
-      else if (b.dataset.wd) { var wasRev = tr.status === 'review', out = wasRev || tr.from !== me; tr.status = 'withdrawn'; tr.reply = out ? U.teamName(me) + ' backed out' + (wasRev ? ' during review' : '') : ''; if (wasRev) FX.post('', U.teamName(me) + ' backed out of a trade with ' + FX.partyNames(tr, me) + ' during review.', 1); FX.save(); FX.toast(out ? 'You backed out of the deal' : 'Offer withdrawn'); }
+      else if (b.dataset.wd) { var wasRev = tr.status === 'review', out = wasRev || tr.from !== me; tr.status = 'withdrawn'; tr.wdBy = me; tr.reply = out ? U.teamName(me) + ' backed out' + (wasRev ? ' during review' : '') : ''; if (wasRev) FX.post('', U.teamName(me) + ' backed out of a trade with ' + FX.partyNames(tr, me) + ' during review.', 1); FX.save(); FX.toast(out ? 'You backed out of the deal' : 'Offer withdrawn'); }
       FX.rerender();
     });
   }
