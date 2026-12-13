@@ -33,7 +33,7 @@
   }
   FX.decisionsOf = decisionsOf;
   // before the trade deadline the hometown team is only who would hold it if nothing changes
-  FX.htdWord = function () { var dl = FX.deadlineDate(); return dl && !isNaN(dl) && nowMs() < dl.getTime() ? 'you\'re on track for the hometown discount (if he\'s still yours after the ' + dl.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' deadline)' : 'you hold the hometown discount'; };
+  FX.htdWord = function () { var dl = FX.deadlineDate(); return dl && !isNaN(dl) && nowMs() < dl.getTime() ? 'you\'re on track for the hometown discount (if he\'s still yours after the ' + dl.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) + ' deadline)' : 'you hold the hometown discount'; };
   // a decision's 2027-28 cost: the team's choice, else the model's call
   function choiceOf(x) {
     var c = FX.st().off.dec[x.p.id];
