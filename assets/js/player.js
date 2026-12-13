@@ -250,8 +250,15 @@
     var has = {}; sc.forEach(function (r) { has[r[0]] = 1; });
     return '<div class="pc-next small"><span class="pct-k">📅 Next 7 days</span>' + (g.length ? g.map(function (r) {
       return '<span class="pc-g' + (has[r[0] - 1] ? ' b2b' : '') + '" title="' + (has[r[0] - 1] ? 'Second night of a back-to-back' : '') + '">' + esc(day(r[0])) + ' ' + (r[2] ? 'vs' : '@') + ' <b>' + esc(r[1]) + '</b>' + (has[r[0] - 1] ? ' <span class="faint">B2B</span>' : '') + '</span>';
-    }).join('') : '<span class="muted">no games</span>') + '</div>';
+    }).join('') : '<span class="muted">no games</span>') + wkGames(sc) + '</div>';
   };
+  // the fantasy week being planned (the next lock) can straddle "the next 7 days" (on a Sunday it starts tomorrow)
+  function wkGames(sc) {
+    var E = DP.E, wi = DP.planWeek ? DP.planWeek() - 1 : -1, w = E.weeks[wi]; if (!w || !w.start || !w.end) return '';
+    var a = E.dayIndex(w.start), b = E.dayIndex(w.end), n = sc.filter(function (r) { return r[0] >= a && r[0] <= b; }).length;
+    var md = function (iso) { var t = new Date(iso + 'T12:00:00Z'); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
+    return ' <span class="faint" title="Games in the fantasy week being planned (the next lineup lock)">· ' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' (' + md(w.start) + '–' + md(w.end) + '): <b>' + n + '</b> game' + (n === 1 ? '' : 's') + '</span>';
+  }
   DP.openPlayer = function (id) {
     var p = DP.E.byId[id];
     if (!p) return;
