@@ -244,6 +244,26 @@ async function signin(A, opts) {
     ok((await req('GET', 'me', null, jA.b.token)).s === 200, 'the iPad stays signed in');
   }
 
+  // ---- a lost phone: signing it out can take the passkeys that came with it (added on it, or the one it signed in with)
+  {
+    const jL = await req('POST', 'join', { code: codes.ROO, device: 'Safari on lost iPhone' }), jK = await req('POST', 'join', { code: codes.ROO, device: 'Chrome on laptop' });
+    const AL = authenticator('ec'), AK = authenticator('ec');
+    ok((await add(AL, jL.b.token)).s === 200 && (await add(AK, jK.b.token)).s === 200, 'the phone and the laptop each add a passkey');
+    const pL = await req('GET', 'passkeys', null, jL.b.token, null), pK = await req('GET', 'passkeys', null, jK.b.token, null);
+    ok(pL.s === 200 && pL.b.list.filter((x) => x.mine).length === 1 && pK.b.list.filter((x) => x.mine).length === 1 && pL.b.list.filter((x) => x.mine)[0].h !== pK.b.list.filter((x) => x.mine)[0].h, 'each device\'s list marks the passkey made on it ("this device")');
+    ok(pL.b.list.length >= 2 && pL.b.list.every((x) => x.here), 'a same-origin request (no Origin header) still knows the passkeys are for this site (were all labelled with the server name)');
+    const sP = await signin(AK);   // a third device signs in with the laptop's passkey (a synced one)
+    ok(sP.s === 200 && sP.b.token, 'a third device signs in with the laptop\'s passkey');
+    const dv = await req('GET', 'devices', null, jK.b.token), lost = dv.b.list.filter((d) => d.dev === 'Safari on lost iPhone')[0], third = dv.b.list.filter((d) => d.h && d.pk === 1 && d.dev !== 'Safari on lost iPhone' && d.dev !== 'Chrome on laptop')[0];
+    ok(lost && lost.pk === 1 && typeof lost.from === 'string' && lost.from.length > 0, 'the device list shows the lost phone\'s passkey count (1) and where it signed in from (' + (lost && lost.from) + ')');
+    ok(!!third, 'the device that signed in with a passkey shows it too');
+    const lo = await req('POST', 'device/out', { h: lost.h, passkeys: true }, jK.b.token);
+    ok(lo.s === 200 && lo.b.passkeys === 1 && (await req('GET', 'me', null, jL.b.token)).s === 401, 'the laptop signs the lost phone out with its passkey: 1 removed, its key stops working');
+    ok((await signin(AL)).s === 403 && (await signin(AK)).s === 200, 'the lost phone\'s passkey no longer signs in; the laptop\'s still does');
+    const lo2 = await req('POST', 'device/out', { h: third.h }, jK.b.token);
+    ok(lo2.s === 200 && lo2.b.passkeys === 0 && (await signin(AK)).s === 200, 'signing a device out without "passkeys" leaves the passkey it used');
+  }
+
   // ---- where passkeys can be used: https or localhost, a name not a number, the --origin site
   ok((await req('POST', 'passkey/begin', {}, null, 'http://192.168.1.5:8800')).s === 400, 'plain http on a home network address: no passkeys (browsers refuse them there)');
   ok((await req('POST', 'passkey/begin', {}, null, null)).s === 400, 'no Origin: no passkey sign-in');

@@ -112,7 +112,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
 | `GET /api/me`, `POST /api/pin`, `POST /api/signout` | signed in | my device and team PIN; set or change the PIN; sign out this device or every device of my team |
 | `GET /api/emails`, `POST /api/email/add {email, pin}`, `POST /api/email/remove {h}` | signed in | my team's sign-in addresses (masked); add one (a confirmation email goes out; the team's PIN too, if it has one); remove one |
 | `POST /api/email/link {email}`, `POST /api/email/use {token, pin, device}` | anyone | email me a sign-in link (the same answer for any address); use a link from an email (confirms an address, or signs in like `join`) |
-| `GET /api/devices`, `POST /api/device/out {h}` | signed in | my team's signed-in devices (no keys); sign one out |
+| `GET /api/devices`, `POST /api/device/out {h, passkeys, topic}` | signed in | my team's signed-in devices (no keys; where each signed in from, how many passkeys came with it); sign one out, and for a lost phone also remove the passkeys that came with it and move the team's phone alerts to a new topic |
 | `GET /api/dms`, `GET /api/dm?with=T`, `POST /api/dm {to, t}`, `POST /api/dm/seen {with}` | signed in | private messages: my conversations and unread counts; one conversation and when the other team last read it; send one (1 to 1,000 characters, 20 a minute); mark one read |
 | `GET /api/passkeys`, `POST /api/passkey/new {pin, label}`, `POST /api/passkey/add`, `POST /api/passkey/remove {h}` | signed in | my team's passkeys; add one on this device (the team's PIN too, if it has one); remove one |
 | `POST /api/passkey/begin`, `POST /api/passkey/signin` | anyone with a passkey | a passkey sign-in: a one-use challenge, then the signed answer; returns a device key like `join` |
@@ -155,7 +155,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
   team's passkeys are listed with the device that added each, so a stranger's would stand out. "Sign out every
   device" and a new code with its devices signed out remove the team's passkeys. Passkeys need https (or localhost)
   and a site name, not a bare address like 192.168.1.5; with `--origin` set, only that site gets them. Tested by
-  `tools/test/check_passkey.js` (a stand-in authenticator made with Node's crypto: 59 checks, every refusal tried) and
+  `tools/test/check_passkey.js` (a stand-in authenticator made with Node's crypto: 74 checks, every refusal tried) and
   in a real browser by `tools/test/check_shared.js` (Chromium's virtual authenticator).
 * **Sign-in by email link (December 2026):** a signed-in manager adds an address and confirms it from the email; from
   then on "Email me a sign-in link" on the join page signs a new phone or computer in, no code needed (the team's PIN is
@@ -178,7 +178,12 @@ site, so `http://localhost:8800/#/app-net` is the app.
   `smtps://you%40gmail.com:APP-PASSWORD@smtp.gmail.com:465`. Tested by `tools/test/check_maillink.js` (a stand-in mail
   server catches the emails: 58 checks, a browser opening a link included, and a link with a stranger's server in it).
 * **Your team's devices:** the sign-in card lists every device signed in as the team (which browser, since when, last
-  used), and any one of them can be signed out from another. With phone alerts on, the team's phone is told **at once
+  used, roughly where from, 🔑 when a passkey came with it), and any one of them can be signed out from another. For a
+  **lost phone** the sign-out dialog also offers to remove the passkeys that came with it (made on it, or the one it
+  signed in with) and to move the team's phone alerts to a new topic (the lost phone was subscribed to the old one;
+  the team's other phones subscribe again). A new join code with sign-out turns the team's phone alerts off, and the
+  dialog and the sign-in record say so. Once a device is signed out it forgets the team's private items (claims, offers,
+  messages) and stops asking the server for them. With phone alerts on, the team's phone is told **at once
   when a new device signs in** as the team (which browser, a code or a passkey, from where), with what to do if it
   wasn't them.
 * **The commissioner can reissue** any team's code (the old one stops at once) and sign out all that team's devices, or
@@ -223,7 +228,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
    background tab. With the app closed, the league server sends phone push through ntfy (the free app HQ's Alerts page
    already uses for the real league): run it with `--ntfy https://ntfy.sh` (or the league's own ntfy server, with
    `--ntfy-token` if publishing needs one, and `--site-url` for where a tapped alert opens). A team turns alerts on in
-   the League server page (#/app-net): the server makes it a random topic, and after every change works out that team's
+   the Shared league page (#/app-net): the server makes it a random topic, and after every change works out that team's
    bell (`FX.notes`, run in the clock's copy of the app on the league as that team's app sees it, so nothing private of
    another team) and sends what is new: trade offers and answers, reviews and votes, outbid, your turn in the auction or
    draft, waiver results, lineup problems, replies, the commissioner's notes. A team's own moves don't buzz its own
@@ -235,7 +240,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
 7. **Backups off the machine: built (December 2026).** The server keeps its last 30 backups in `league-data/backups/`
    (on setup, every 200 changes and once a day when the league changed), and `--backup-cmd '<command>'` runs after each
    one with `DP_BACKUP` set to the new file, to copy it elsewhere (for example `rclone copy "$DP_BACKUP" remote:dp` or
-   `aws s3 cp "$DP_BACKUP" s3://bucket/`; whether the last copy worked shows on the commissioner's League server page).
+   `aws s3 cp "$DP_BACKUP" s3://bucket/`; whether the last copy worked shows on the commissioner's Shared league page).
    The commissioner can also download a copy of the league at any time and start a new server from it (Start the
    league over: from a downloaded copy; every team gets a new code). Other teams' max bids and draft queues aren't in
    the download. What production would still add: a restore drill on a schedule, and keeping `access.json` (codes and
@@ -267,7 +272,7 @@ site, so `http://localhost:8800/#/app-net` is the app.
    knows added: each contract's seven seasons (the app is the contract sheet, so the build takes the years from it
    instead of the sheet) and the starters each week locked (the HQ scoreboard and weekly history score those instead of
    Fantrax's period lineups). Nothing private is in it (no max bids, queues, claims, offers or messages). The feed takes
-   its own key, read-only, which the commissioner makes on the League server page (shown once, stored as a hash; a new
+   its own key, read-only, which the commissioner makes on the Shared league page (shown once, stored as a hash; a new
    one replaces it); the commissioner's own sign-in reads it too. To switch: add the key as the repository secret
    `DP_LEAGUE_KEY` and the server's https address as the variable `DP_LEAGUE_SERVER`; the nightly build and the live
    scoreboard (`refresh-data.yml`, `live-score.yml`) then read the server, and HQ's in-browser Fantrax sync turns itself

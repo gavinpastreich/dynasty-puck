@@ -35,7 +35,7 @@
  *   POST /api/alerts     {on, renew, test, site}   turn them on (a new secret topic) or off, a new topic, a test
  *                                                  (needs --ntfy <server>: phone push through ntfy, see below)
  *   GET  /api/devices                              my team's signed-in devices: when each signed in, last used
- *   POST /api/device/out     {h}                   sign out one of them (a phone left somewhere)
+ *   POST /api/device/out     {h, passkeys, topic}  sign out one of them (a phone left somewhere; passkeys: also the passkeys that came with it; topic: a new phone-alerts topic)
  *   GET  /api/passkeys                             my team's passkeys: when added, from which device, last used
  *   POST /api/passkey/new    {pin, label}          add a passkey: the options for the browser (the team's PIN too, if
  *                                                  it has one: a borrowed, signed-in phone can't add one of its own)
@@ -517,7 +517,7 @@ function dmPush(to, from, m) {   // the other team's phone (alerts on): one buzz
 // a new device signed in as a team: its phone alerts say so at once (a leaked code or a copied passkey shows up here)
 function signinAlert(req, team, dev, how) {
   const a = (access.alerts || {})[team]; if (!NTFY || !a) return;
-  ntfySend(alertMsg(a, { ic: '🔐', t: 'A new device signed in as ' + (a.abbr || team) + ': ' + (String(dev || '').slice(0, 60) || 'a browser') + (how ? ' (' + how + ')' : '') + ', from ' + shortAddr(addr(req)) + '. Not you? Open the League server page and sign out every device.', href: '#/app-net', now: 1 }));
+  ntfySend(alertMsg(a, { ic: '🔐', t: 'A new device signed in as ' + (a.abbr || team) + ': ' + (String(dev || '').slice(0, 60) || 'a browser') + (how ? ' (' + how + ')' : '') + ', from ' + shortAddr(addr(req)) + '. Not you? Open the Shared league page and sign out every device.', href: '#/app-net', now: 1 }));
 }
 
 // ------------------------------------------------------------------ live stream
@@ -642,11 +642,11 @@ function pinFailed(ip, team) { const k = ip + '|' + team; (fails.pin.get(k) || f
 setInterval(() => { [fails.ip, fails.pin].forEach((m) => m.forEach((v, k) => { if (!recentOf(v, 15 * 6e4).length) m.delete(k); })); }, 6e5).unref();
 const tickets = new Map();   // one-use passes for the live stream: ticket -> {team, until}
 const KEYS_PER_TEAM = 40;
-function newKey(team, commish, dev) {
+function newKey(team, commish, dev, extra) {   // extra: {from: where it signed in from (shortened), pk: the passkey it used}
   const tok = rand(24), now = new Date().toISOString();
   const mine = Object.keys(access.keys).filter((id) => access.keys[id].team === team).sort((a, b) => String(access.keys[a].used || access.keys[a].at).localeCompare(String(access.keys[b].used || access.keys[b].at)));
   mine.slice(0, Math.max(0, mine.length - KEYS_PER_TEAM + 1)).forEach((id) => { delete access.keys[id]; });   // the oldest devices sign out
-  access.keys[sha(tok)] = { team, commish: !!commish, at: now, used: now, dev: String(dev || '').slice(0, 60) };
+  access.keys[sha(tok)] = Object.assign({ team, commish: !!commish, at: now, used: now, dev: String(dev || '').slice(0, 60) }, extra || {});
   saveKeys(); if (mine.length >= KEYS_PER_TEAM) dropRevoked(); return tok;
 }
 // ------------------------------------------------------------------ passkeys (passkey.js does the checking)
@@ -679,6 +679,8 @@ function pkTake(b, kind) {
   return r && r.kind === kind && r.until > Date.now() ? r : null;
 }
 const pkH = (id) => sha(id).slice(0, 16);   // a passkey's handle in lists (its id stays on the server)
+// the passkeys that came with a device: added on it, or the one it signed in with
+const pkOfDevice = (kid) => { const k = access.keys[kid] || {}; return Object.keys(access.passkeys).filter((x) => access.passkeys[x].kid === kid || (k.pk && pkH(x) === k.pk)); };
 const pkOf = (team) => Object.keys(access.passkeys).filter((id) => access.passkeys[id].team === team);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;   // a name typed by someone, looked up safely ('constructor' is no team or passkey)
 setInterval(() => { const now = Date.now(); pkChal.forEach((v, k) => { if (v.until < now) pkChal.delete(k); }); pkAsks.forEach((v, k) => { if (!recentOf(v, 5 * 6e4).length) pkAsks.delete(k); }); }, 6e5).unref();
@@ -749,7 +751,7 @@ async function api(req, res, url) {
         return send(res, 403, { error: 'wrong PIN', needPin: true, team: c.team, left });
       }
     }
-    const tok = newKey(c.team, c.commish, b.device);
+    const tok = newKey(c.team, c.commish, b.device, { from: shortAddr(addr(req)) });
     record(req, { ev: 'joined', team: c.team, commish: !!c.commish, dev: String(b.device || '').slice(0, 60) });
     signinAlert(req, c.team, b.device, c.cm ? 'the commissioner code' : 'the join code');
     return send(res, 200, { token: tok, team: c.team, commish: !!c.commish, name: L.name, pin: !!pin, days: KEY_DAYS });
@@ -773,7 +775,7 @@ async function api(req, res, url) {
     if (!cred) return bad('unknown passkey', 'This league server doesn\'t know that passkey (it was removed, or the team\'s devices were all signed out). Join with your team\'s code, then add a passkey again.');
     let v; try { v = PK.verifyAssertion(b, ch, cred); } catch (e) { return bad(e.message); }
     cred.count = v.count; cred.used = new Date().toISOString();
-    const tok = newKey(cred.team, cred.commish, b.device);
+    const tok = newKey(cred.team, cred.commish, b.device, { from: shortAddr(addr(req)), pk: pkH(String(b.id)) });
     record(req, { ev: 'joined', how: 'passkey', team: cred.team, commish: !!cred.commish, dev: String(b.device || '').slice(0, 60) });
     signinAlert(req, cred.team, b.device, 'a passkey');
     return send(res, 200, { token: tok, team: cred.team, commish: !!cred.commish, name: L.name, pin: !!access.pins[cred.team], days: KEY_DAYS });
@@ -821,7 +823,7 @@ async function api(req, res, url) {
       if (!same(pinHash(b.pin, pin.salt), pin.hash)) { pinFailed(ip, e.team); record(req, { ev: 'join failed', team: e.team, why: 'email link: wrong PIN' }); return send(res, 403, { error: 'wrong PIN', needPin: true, team: e.team, left: pinLeft(ip, e.team) }); }
     }
     delete access.mailToks[th];
-    const tok = newKey(e.team, e.commish, b.device);
+    const tok = newKey(e.team, e.commish, b.device, { from: shortAddr(addr(req)) });
     record(req, { ev: 'joined', how: 'email link', team: e.team, commish: !!e.commish, dev: String(b.device || '').slice(0, 60) });
     signinAlert(req, e.team, b.device, 'an email link');
     return send(res, 200, { token: tok, team: e.team, commish: !!e.commish, name: L.name, pin: !!pin, days: KEY_DAYS });
@@ -833,7 +835,7 @@ async function api(req, res, url) {
     if (!okFeed && !(m && m.commish)) {
       const lim = limited(ip); if (lim) return send(res, 429, { error: lim });
       if (tok && !m) { failed(ip); record(req, { ev: 'feed refused', why: 'unknown key' }); }   // a manager's own key isn't a guess
-      return send(res, 401, { error: 'the feed takes the league\'s feed key (the commissioner makes one on the League server page)' });
+      return send(res, 401, { error: 'the feed takes the league\'s feed key (the commissioner makes one on the Shared league page)' });
     }
     if (!L.doc) return send(res, 409, { error: 'the commissioner has not set up the league yet' });
     if (!CLOCK) return send(res, 409, { error: 'this league server runs without its clock (--no-clock), so it has no feed' });
@@ -916,19 +918,25 @@ async function api(req, res, url) {
     saveKeys(); record(req, { ev: 'email removed', team: me.team });
     return send(res, 200, { ok: true });
   }
-  if (route === 'devices') {   // my team's signed-in devices (no keys): when each signed in and was last used
-    return send(res, 200, { list: Object.keys(access.keys).filter((id) => access.keys[id].team === me.team).map((id) => { const k = access.keys[id]; return { h: pkH(id), since: k.at, used: k.used, dev: k.dev || '', commish: !!k.commish, me: id === me.id }; }).sort((x, y) => String(y.used).localeCompare(String(x.used))) });
+  if (route === 'devices') {   // my team's signed-in devices (no keys): when each signed in and was last used, from where, its passkeys
+    return send(res, 200, { alerts: !!(access.alerts && access.alerts[me.team]), list: Object.keys(access.keys).filter((id) => access.keys[id].team === me.team).map((id) => { const k = access.keys[id]; return { h: pkH(id), since: k.at, used: k.used, dev: k.dev || '', from: k.from || '', commish: !!k.commish, me: id === me.id, pk: pkOfDevice(id).length }; }).sort((x, y) => String(y.used).localeCompare(String(x.used))) });
   }
   if (route === 'device/out' && req.method === 'POST') {   // sign out one of my team's other devices (a phone left somewhere)
     const b = await body(req, 4096), id = Object.keys(access.keys).filter((i) => access.keys[i].team === me.team && pkH(i) === String(b.h || ''))[0];
     if (!id) return send(res, 404, { error: 'no such device on your team (it may have signed out already)' });
+    // a lost phone: also the passkeys that came with it (added on it, or the one it signed in with), and a new alerts
+    // topic (it was subscribed to the old one); the team's other phones subscribe to the new topic
+    let np = 0, topic = false;
+    if (b.passkeys) pkOfDevice(id).forEach((x) => { delete access.passkeys[x]; np++; });
+    if (b.topic && access.alerts && access.alerts[me.team]) { Object.assign(access.alerts[me.team], { topic: 'dp-' + rand(18), at: new Date().toISOString() }); topic = true; }
     const dev = access.keys[id].dev; delete access.keys[id];
-    saveKeys(); record(req, { ev: id === me.id ? 'signed out' : 'signed out a device', team: me.team, dev, n: 1 }); dropRevoked();
-    return send(res, 200, { ok: true });
+    saveKeys(); record(req, { ev: id === me.id ? 'signed out' : 'signed out a device', team: me.team, dev, n: 1, passkeys: np || undefined, topic: topic || undefined }); dropRevoked();
+    return send(res, 200, { ok: true, passkeys: np, topic });
   }
   if (route === 'passkeys') {   // my team's passkeys (who added them, from which device, last used)
-    const po = pageOrigin(req);
-    return send(res, 200, { list: pkOf(me.team).map((id) => { const k = access.passkeys[id]; return { h: pkH(id), at: k.at, used: k.used || null, dev: k.dev || '', commish: !!k.commish, site: k.rp, here: !po.err && po.rp === k.rp }; }), pin: !!access.pins[me.team] });
+    const po = pageOrigin(req);   // a same-origin GET carries no Origin: then the site is the address the request was sent to
+    const site = po.err ? String((TRUST_PROXY && String(req.headers['x-forwarded-host'] || '').split(',')[0].trim()) || req.headers.host || '').replace(/:\d+$/, '').toLowerCase() : po.rp;
+    return send(res, 200, { list: pkOf(me.team).map((id) => { const k = access.passkeys[id]; return { h: pkH(id), at: k.at, used: k.used || null, dev: k.dev || '', commish: !!k.commish, site: k.rp, here: site === k.rp, mine: pkOfDevice(me.id).indexOf(id) >= 0 }; }), pin: !!access.pins[me.team] });
   }
   if (route === 'passkey/new' && req.method === 'POST') {   // adding a passkey: the options for navigator.credentials.create
     const b = await body(req, 4096), po = pageOrigin(req), pin = access.pins[me.team], dk = 'dev:' + me.id;
@@ -950,7 +958,7 @@ async function api(req, res, url) {
     if (!ch || ch.kid !== me.id) return send(res, 400, { error: 'that passkey request expired (5 minutes) or was already used: start again' });
     let v; try { v = PK.verifyRegistration(b, ch); } catch (e) { record(req, { ev: 'passkey add failed', team: me.team, why: e.message }); return send(res, 400, { error: 'The passkey wasn\'t added: ' + e.message }); }
     if (access.passkeys[v.id]) return send(res, 409, { error: 'that passkey is already on the server' });
-    access.passkeys[v.id] = { team: me.team, commish: !!me.commish, rp: ch.rp, alg: v.alg, jwk: v.jwk, count: v.count, uv: v.uv, at: new Date().toISOString(), used: null, dev: String(me.dev || '').slice(0, 60) };
+    access.passkeys[v.id] = { team: me.team, commish: !!me.commish, rp: ch.rp, alg: v.alg, jwk: v.jwk, count: v.count, uv: v.uv, at: new Date().toISOString(), used: null, dev: String(me.dev || '').slice(0, 60), kid: me.id };
     saveKeys(); record(req, { ev: 'passkey added', team: me.team, dev: String(me.dev || '').slice(0, 60) });
     return send(res, 200, { ok: true, h: pkH(v.id), n: pkOf(me.team).length });
   }
@@ -984,7 +992,7 @@ async function api(req, res, url) {
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });
     const teams = {};
     Object.values(access.codes).forEach((c) => { if (!c.cm) { teams[c.team] = teams[c.team] || { devices: [] }; teams[c.team].codeAt = c.at || ''; } });
-    Object.values(access.keys).forEach((k) => { (teams[k.team] = teams[k.team] || { devices: [] }).devices.push({ since: k.at, used: k.used, dev: k.dev || '', commish: !!k.commish }); });
+    Object.values(access.keys).forEach((k) => { (teams[k.team] = teams[k.team] || { devices: [] }).devices.push({ since: k.at, used: k.used, dev: k.dev || '', from: k.from || '', commish: !!k.commish }); });
     Object.keys(teams).forEach((t) => { teams[t].pin = !!access.pins[t]; teams[t].passkeys = pkOf(t).length; teams[t].emails = emailsOf(t).filter((h) => access.emails[h].ok).length; });
     let log = [];
     try { log = fs.readFileSync(F_SIGN, 'utf8').trim().split('\n').slice(-200).reverse().map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); } catch (e) { /* none yet */ }
@@ -1000,12 +1008,13 @@ async function api(req, res, url) {
     const code = joinCode(); access.codes[codeKey(code)] = Object.assign({}, was, { at: new Date().toISOString() });
     let n = 0;
     if (b.signOut) Object.keys(access.keys).forEach((id) => { if (access.keys[id].team === t && id !== me.id) { delete access.keys[id]; n++; } });
-    if (b.signOut && !cmc && access.alerts) delete access.alerts[t];
+    const alertsOff = !!(b.signOut && !cmc && access.alerts && access.alerts[t]);
+    if (alertsOff) delete access.alerts[t];
     let np = 0, ne = 0; if (b.signOut) pkOf(t).forEach((id) => { if (!cmc || access.passkeys[id].commish) { delete access.passkeys[id]; np++; } });
     if (b.signOut) emailsOf(t).forEach((h) => { if (!cmc || access.emails[h].commish) { delete access.emails[h]; ne++; } });
     if (b.clearPin && !cmc) delete access.pins[t];
-    saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, passkeysRemoved: np || undefined, emailsRemoved: ne || undefined, pinCleared: !!b.clearPin && !cmc, cm: cmc ? 1 : undefined }); dropRevoked();
-    return send(res, 200, { ok: true, team: t, code, signedOut: n, passkeysRemoved: np, emailsRemoved: ne });
+    saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, passkeysRemoved: np || undefined, emailsRemoved: ne || undefined, alertsOff: alertsOff || undefined, pinCleared: !!b.clearPin && !cmc, cm: cmc ? 1 : undefined }); dropRevoked();
+    return send(res, 200, { ok: true, team: t, code, signedOut: n, passkeysRemoved: np, emailsRemoved: ne, alertsOff });
   }
   if (route === 'feedkey') {   // the key the nightly build reads the feed with: shown once, stored as a hash
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });

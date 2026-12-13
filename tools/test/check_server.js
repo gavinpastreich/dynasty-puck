@@ -473,7 +473,7 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     const fk2 = await req('POST', 'feedkey', {}, tok.ROO);
     ok((await req('GET', 'feed', null, fk.b.key)).s === 401 && (await req('GET', 'feed', null, fk2.b.key)).s === 200, 'a new feed key replaces the old one');
     const fst = await req('GET', 'feedkey', null, tok.ROO);
-    ok(fst.s === 200 && fst.b.on === true && !fst.b.key && fst.b.used, 'the League server page shows the key is on and was read, never the key itself');
+    ok(fst.s === 200 && fst.b.on === true && !fst.b.key && fst.b.used, 'the Shared league page shows the key is on and was read, never the key itself');
     ok((await req('POST', 'feedkey', { off: true }, tok.ROO)).b.on === false && (await req('GET', 'feed', null, fk2.b.key)).s === 401, 'a removed key stops working');
     const lg = (await req('GET', 'log?n=20', null, tok[otherT])).b;
     ok(lg.length && !lg.some((c) => c.team === me2 && /^a private move/.test(c.label)) && !lg.some((c) => c.paths.some((x) => x.indexOf('au.mxT') >= 0 || x.indexOf('au.mxAtT') >= 0)), 'the log doesn\'t show ' + otherT + ' that ' + me2 + ' set a max bid');
@@ -595,6 +595,7 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     await sleep(300);
     const ri = await req('POST', 'reissue', { team: T4, signOut: true }, tok.ROO);
     ok(ri.s === 200 && ri.b.signedOut >= 1, 'the commissioner gives ' + T4 + ' a new code and signs its devices out');
+    ok(ri.b.alertsOff === true, 'the answer says ' + T4 + '\'s phone alerts were turned off (the dialog tells the commissioner)');
     await until(async () => ended, 3000); ac.abort(); await pump;
     ok(ended && /event: signedout/.test(got), 'the signed-out device\'s live stream is told and closed at once');
     ok(!(JSON.parse(fs.readFileSync(path.join(S.dir, 'access.json'), 'utf8')).alerts || {})[T4], T4 + '\'s phone alerts stop with its devices signed out (a lost phone gets nothing more)');
@@ -613,6 +614,12 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     const jN = await req('POST', 'join', { code: codes.SPG, device: 'Firefox on Linux' });
     ok(on.s === 200 && jN.s === 200 && await until(async () => pushed.slice(k3).some((m) => m.topic === on.b.topic && /A new device signed in as .*Firefox on Linux.*join code.*sign out every device/.test(m.message) && /#\/app-net$/.test(m.click || '') && m.priority === 4), 3000), 'SPG\'s phone is told a new device signed in, with what to do if it wasn\'t them (' + JSON.stringify(pushed.slice(k3).map((m) => m.message)).slice(0, 200) + ')');
     ok(!pushed.slice(k3).some((m) => m.topic !== on.b.topic && /new device/.test(m.message || '')), 'other teams aren\'t told');
+    // that device was a lost phone: signing it out can also move the team's alerts to a new topic (it was subscribed)
+    const dvs = await req('GET', 'devices', null, tok.SPG), lostD = dvs.b.list.filter((d) => d.dev === 'Firefox on Linux')[0];
+    ok(dvs.b.alerts === true && lostD && typeof lostD.from === 'string', 'the device list says alerts are on and where each device signed in from');
+    const lo = await req('POST', 'device/out', { h: lostD.h, topic: true }, tok.SPG), av = await req('GET', 'alerts', null, tok.SPG);
+    ok(lo.s === 200 && lo.b.topic === true && av.b.on && av.b.topic && av.b.topic !== on.b.topic, 'signing the lost phone out with "new alerts topic": alerts stay on, on a new topic');
+    ok((await req('GET', 'me', null, jN.b.token)).s === 401, '... and the lost phone is signed out');
     await req('POST', 'alerts', { on: false }, tok.SPG);
   }
 

@@ -41,6 +41,7 @@
     render: function (el) {
       var E = DP.E, s = FX.st(), set = s.set, R = E.RULES;
       var h = FX.head('🧑‍⚖️ Commissioner', 'League settings, trade review, waivers and a health check of every roster. ' + FX.sb('In a real version only the commissioner sees this page and every change is logged for the league.', 'Only the commissioner sees this page; every change is logged for the league.'));
+      if (FX.me()) h += '<p><button class="btn" type="button" id="cm-ann" title="Pinned at the top of League home, posted on the board, and every team gets a notification">📌 Announce to the league</button></p>';
       h += '<p class="small"><a href="#/app-lab">🧪 Rules lab</a>: this season\'s real results under other categories, formats or playoff sizes, before a rule change goes to a vote. · <a href="#/app-sched">📅 Schedule maker</a>: draw next season\'s head-to-head schedule and check it. · <a href="#/app-cmtools">🛠️ Commissioner tools</a>: put a player on any team, change a contract, add or waive a penalty, move a pick, or reverse a manager\'s add, drop, claim or trade (logged, with undo).</p>';
       var review = s.trades.filter(function (t) { return t.status === 'review'; });
       h += weekly(review);
@@ -99,10 +100,11 @@
         return '<tr><td>' + FX.chip(t) + '</td><td class="num" data-l="Roster">' + FX.nonMinors(t) + '/' + set.rosterMax + '</td><td class="num ' + (c.space < 0 ? 'bad' : '') + '" data-l="Cap space">' + U.m(c.space, 2) + '</td><td class="small">' + (iss.length ? iss.map(function (x) { return '<span class="' + (x.lvl === 'bad' ? 'bad' : 'warn') + '">' + x.t + '</span>'; }).join('<br>') : '<span class="good">OK</span>') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small faint">Uses the lineups in this app. The real Fantrax lineups are checked nightly on <a href="#/commish">Commissioner Checks</a> in HQ.</p></div>';
       // sandbox tools
-      if (FX.shared()) h += '<div class="card" style="margin-top:14px"><h2>🌐 Shared league</h2><p class="small">This league lives on the league server (' + s.log.length + ' moves, ' + s.trades.length + ' trades, ' + s.board.length + ' posts so far). Starting it over, or from the real league\'s latest rosters, is on the <a href="#/app-net">League server</a> page; any one move can be reversed from Commissioner tools.</p></div>';
+      if (FX.shared()) h += '<div class="card" style="margin-top:14px"><h2>🌐 Shared league</h2><p class="small">This league lives on the league server (' + s.log.length + ' moves, ' + s.trades.length + ' trades, ' + s.board.length + ' posts so far). Starting it over, or from the real league\'s latest rosters, is on the <a href="#/app-net">Shared league</a> page; any one move can be reversed from Commissioner tools.</p></div>';
       else h += '<div class="card" style="margin-top:14px"><h2>Sandbox</h2><p class="small">Saved on this device: ' + s.log.length + ' moves, ' + s.trades.length + ' trades, ' + s.board.length + ' posts' + (s.au ? ', an auction' : '') + (s.dr ? ', a draft' : '') + '. Started ' + esc(FX.ago(s.at)) + ' from data of ' + esc(s.built ? FX.etTime(new Date(String(s.built).slice(0, 16) + ':00Z')) || String(s.built).replace('T', ' ') : '?') + '.</p><div class="controls"><button class="btn" type="button" id="cm-sync">Re-sync rosters with the real league</button><button class="btn" type="button" id="cm-exp">⬇ Export (JSON)</button><label class="btn" for="cm-imp">⬆ Import</label><input id="cm-imp" type="file" accept="application/json" class="sr-only"><button class="btn ghost" type="button" id="cm-reset">Start over</button></div></div>';
       h += FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
+      var cma = U.qs('#cm-ann', el); if (cma) cma.addEventListener('click', function () { if (FX.announce) FX.announce(FX.me()); });
       var on = function (id, fn) { var b = U.qs(id, el); if (b) b.addEventListener('click', fn); };
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;

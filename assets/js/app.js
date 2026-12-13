@@ -19,7 +19,7 @@
     ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates']]]
   ];
   PAGES.push(['More', [['preview', '📰', 'Weekly Preview']]]);
-  PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'League server (app)']]]);
+  PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'Shared league (app)']]]);
   var PG = {}; PAGES.forEach(function (g) { g[1].forEach(function (x) { PG[x[0]] = x; }); });
   // The menu: nine hubs. Each hub's pages share a row of tabs at the top; a tab can hold a few closely related
   // pages, switched with a second, smaller row (Form = Hot & Cold + Ice Time). [key, icon, name, [[tab, [routes]]]]
@@ -119,10 +119,19 @@
       var ros = app ? FX.roster(g.code) : E.rosters[g.code] || [], pay = app ? FX.cap(g.code).used : E.teamCap(g.code)[0].total;
       return '<button data-team="' + esc(g.code) + '" style="--tc:' + U.teamColor(g.code) + '">' + U.teamBadge(g.code, 'lg') + '<span class="pt"><b>' + esc(g.name) + '</b><span>' + esc(g.code) + ' · ' + ros.length + ' players · cap hit ' + U.m(pay) + '</span></span></button>';
     }).join('');
+    // a page the league server served to a device that hasn't joined it: picking a team here only changes what HQ
+    // shows; acting for the team (bids, trades, messages) needs the team's code, so that comes first (twelfth usability test)
+    DP.pickerJoin();
     bg.classList.add('open');
     // keyboard: focus moves into the dialog (your team's button, else the first) and comes back to the opener on close
     DP._pickRet = document.activeElement;
     setTimeout(function () { var b = U.qs('#picker-teams [data-team="' + String(DP.state.team || '').replace(/"/g, '') + '"]') || U.qs('#picker-teams button'); if (b) b.focus(); }, 30);
+  };
+  DP.pickerJoin = function () {
+    var FXn = DP.FX && DP.FX.net, jn = U.qs('#picker-join');
+    if (!jn) return;
+    jn.innerHTML = FXn && FXn.here && !FXn.on ? '<div class="card" style="margin:8px 0;border-color:var(--accent)"><b>🔑 Joining ' + esc(FXn.here.name || 'the league') + '?</b> Picking a team below only changes what this site shows you. To bid, trade and message for your team, use the code or sign-in link your commissioner sent. <p style="margin:8px 0 0"><a class="btn primary" href="#/app-net" id="picker-joinbtn">Join with your code</a></p></div>' : '';
+    var jb = U.qs('#picker-joinbtn'); if (jb) jb.addEventListener('click', function () { DP.closePicker(); });
   };
   DP.closePicker = function () {
     var bg = U.qs('#picker-bg'); if (!bg.classList.contains('open')) return;

@@ -3,7 +3,7 @@
  * Today the nightly build (tools/build_data.py) takes the league's rosters, contracts, lineup slots, picks, team caps
  * and standings from Fantrax (tools/fantrax_api.py, a snapshot in raw/<season>/fantrax/snapshot.json). A league living
  * on the app has them on the league server instead, so the server hands them out in the same shape:
- *   GET /api/feed   (Authorization: Bearer <feed key>; the commissioner makes the key on the League server page)
+ *   GET /api/feed   (Authorization: Bearer <feed key>; the commissioner makes the key on the Shared league page)
  * and tools/fantrax_api.py reads it instead of Fantrax when DP_LEAGUE_SERVER (the server's address) and DP_LEAGUE_KEY
  * are set. Everything in it is public in any fantasy league (who owns whom, on what contract, in which slot; picks,
  * caps, standings, the lineups each week locked); nothing private (max bids, queues, claims, offers, messages).

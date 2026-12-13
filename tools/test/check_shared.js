@@ -343,7 +343,18 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   // phone alerts: on, a test, the subscribe link
   ok(await until(sp, () => !!document.querySelector('#net-pon')), 'phone alerts: a button to turn them on');
   await sp.click('#net-pon');
-  ok(await until(sp, () => !!document.querySelector('#net-ptest') && /^ntfy:\/\/localhost:\d+\/dp-/.test((document.querySelector('#net-push a.btn.primary') || {}).getAttribute ? document.querySelector('#net-push a.btn.primary').getAttribute('href') : '')), 'on: the topic and an ntfy subscribe link');
+  // on a computer: the topic to copy and the web page (the ntfy:// Subscribe link is for Android, App Store steps for iPhone)
+  ok(await until(sp, () => !!document.querySelector('#net-ptest') && !!document.querySelector('#net-pcopy') && Array.from(document.querySelectorAll('#net-push a.btn')).some((a) => /^http:\/\/localhost:\d+\/dp-/.test(a.getAttribute('href') || '') && /Open on the web/.test(a.textContent)) && !document.querySelector('#net-push a[href^="ntfy:"]')), 'on (a computer): the topic to copy and the web page, no Android-only subscribe link');
+  {   // the same card on Android and on an iPhone (the page reads the browser's name when it draws the card)
+    for (const [ua, name] of [['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36', 'Android'], ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', 'iPhone']]) {
+      await sp.evaluate((u) => { Object.defineProperty(navigator, 'userAgent', { get: () => u, configurable: true }); DP.render(); }, ua);
+      await until(sp, () => !!document.querySelector('#net-ptest'));
+      const got = await sp.evaluate(() => ({ sub: (document.querySelector('#net-push a[href^="ntfy:"]') || {}).textContent || '', store: Array.from(document.querySelectorAll('#net-push a')).map((a) => a.getAttribute('href')).filter((h) => /apps\.apple|play\.google/.test(h || '')), copyPrimary: !!document.querySelector('#net-pcopy.primary'), web: Array.from(document.querySelectorAll('#net-push a')).some((a) => /Open on the web/.test(a.textContent)) }));
+      ok(name === 'Android' ? /Subscribe/.test(got.sub) && got.store.length === 1 && /play\.google/.test(got.store[0]) && !got.web : !got.sub && got.store.length === 1 && /apps\.apple/.test(got.store[0]) && got.copyPrimary && !got.web, 'phone alerts on ' + name + ': only that phone\'s steps (' + JSON.stringify(got) + ')');
+    }
+    await sp.evaluate(() => { delete navigator.userAgent; DP.render(); });
+    await until(sp, () => !!document.querySelector('#net-ptest'));
+  }
   await sp.click('#net-ptest');
   ok(await until(sp, () => /Sent/.test((document.querySelector('#net-pmsg2') || {}).textContent || '')) && pushed.some((m) => /^dp-/.test(m.topic) && /Test alert/.test(m.message) && /#\/app$/.test(m.click || '')), 'a test alert reaches the topic and opens the app (' + pushed.map((m) => m.click).join(' ') + ')');
   ok(await sp.evaluate(() => { const c = document.querySelector('#net-alerts'); return c && c.scrollWidth <= c.clientWidth + 1; }), 'the phone alerts card fits');
@@ -375,7 +386,7 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
     const va2 = await cdp2.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
     ok(await until(p2, () => !!document.querySelector('#net-pk')), 'the join form offers "Sign in with a passkey"');
     await p2.click('#net-pk');
-    ok(await until(p2, () => /⚠️/.test(document.querySelector('#net-jmsg').textContent), null, 10000), 'a device without the passkey: a message, no sign-in (' + await p2.evaluate(() => document.querySelector('#net-jmsg').textContent) + ')');
+    ok(await until(p2, () => /⚠️ No passkey was used/.test(document.querySelector('#net-pkmsg2').textContent), null, 10000), 'a device without the passkey: says so beside the passkey button (not "Cancelled"), no sign-in (' + await p2.evaluate(() => document.querySelector('#net-pkmsg2').textContent) + ')');
     await cdp2.send('WebAuthn.addCredential', { authenticatorId: va2.authenticatorId, credential: Object.assign({}, creds[0], { signCount: creds[0].signCount }) });
     await p2.click('#net-pk');
     await p2.waitForLoadState('load'); await sleep(1500);
@@ -391,6 +402,8 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
     await go(sp, '#/app-net');
     ok(await until(sp, () => document.querySelectorAll('#net-devs li').length === 2 && document.querySelectorAll('#net-devs [data-devout]').length === 1 && /this one/.test(document.querySelector('#net-devs').textContent)), 'SPG\'s list of its devices: this one and the phone (' + await sp.evaluate(() => (document.querySelector('#net-devs') || {}).textContent.slice(0, 160)) + ')');
     await sp.click('#net-devs [data-devout]');
+    ok(await until(sp, () => !!document.querySelector('#do-go') && /Lost or stolen/.test(document.querySelector('#modal-body').textContent) && !!document.querySelector('#do-top')), 'signing a device out asks first, with the lost-phone options (its passkeys, a new alerts topic)');
+    await sp.click('#do-go');
     ok(await until(p2, () => DP.FX.net.status === 'signed out', null, 10000), 'signed out from the other device, the phone is signed out at once');
     await ctx2.close();
     await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId: va.authenticatorId });

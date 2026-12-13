@@ -3,7 +3,7 @@
  * sent to the server as a short list of changes (fx-sync.js), other managers' changes arrive live and redraw the page,
  * and a move that collides with someone else's (two claims on the same player, two bids on the same lot at once) is
  * refused for the second team with a message, never silently lost. Each manager joins with their team's code and acts
- * only as that team; the AI managers are off (every team is a person). The League server page (#/app-net) sets it up.
+ * only as that team; the AI managers are off (every team is a person). The Shared league page (#/app-net) sets it up.
  * Kept on this device only: the watch list, which notifications you have seen, and the cache of the league. */
 (function () {
   'use strict';
@@ -21,13 +21,16 @@
   var hash = function (s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
   var base = function () { return ((cfg && cfg.url) || '').replace(/\/+$/, ''); };
   function req(method, path, body, url) {
+    // a signed-out device doesn't keep asking its server for what needs a sign-in (the cards, alerts, messages): the
+    // answer would be 401 each time (twelfth usability test counted 16). Joining again reloads the page.
+    if (method === 'GET' && url === undefined && N.status === 'signed out' && path !== '/api/status') return Promise.resolve({ s: 401, b: { error: 'This device is signed out: join again' } });
     var h = { 'Content-Type': 'application/json' };
     if (cfg && cfg.token) h.Authorization = 'Bearer ' + cfg.token;
     return fetch((url !== undefined ? url : base()) + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, b: j }; }, function () { return { s: r.status, b: null }; }); });
   }
   FX.netReq = req;
-  // the League server page's own requests: no connection is an answer like any other (status 0), not an error
+  // the Shared league page's own requests: no connection is an answer like any other (status 0), not an error
   var reqp = function (m, p, b, u) { return req(m, p, b, u).catch(function () { return { s: 0, b: null }; }); };
   FX.netCfg = function () { return cfg; };
 
@@ -143,7 +146,7 @@
       if (N.undoT || !SY.diff(N.synced, strip(FX.st())).length) return;   // this device's own things (seen, watch list) stay
       N.undoT = setTimeout(function () {
         N.undoT = null; adopt(SY.clone(N.synced), N.v);
-        if (FX.toast) FX.toast('🔒 Not saved: this device is signed out of the league. Join again with your team\'s join code (League server page).', 'Join', function () { DP.go('app-net'); }, 9000);
+        if (FX.toast) FX.toast('🔒 Not saved: this device is signed out of the league. Join again with your team\'s join code (Shared league page).', 'Join', function () { DP.go('app-net'); }, 9000);
         redraw();
       }, 0);
       return;
@@ -236,23 +239,49 @@
     es.addEventListener('change', function (e) { try { take(JSON.parse(e.data)); } catch (x) { /* ignore a bad message */ } });
     es.addEventListener('resync', function () { resync(); });
     es.addEventListener('dm', function (e) { try { dmTake(JSON.parse(e.data)); } catch (x) { /* ignore a bad message */ } });
-    es.addEventListener('who', function (e) { try { N.online = JSON.parse(e.data); N.joined = N.joined || {}; Object.keys(N.online).forEach(function (t) { N.joined[t] = 1; }); paintStatus(); var w = U.qs('#net-who'); if (w && FX.netWho) FX.netWho(w); } catch (x) { /* ignore */ } });
+    es.addEventListener('who', function (e) { try { N.online = JSON.parse(e.data); N.joined = N.joined || {}; Object.keys(N.online).forEach(function (t) { N.joined[t] = 1; }); paintStatus(); var w = U.qs('#net-who'); if (w && FX.netWho) FX.netWho(w); var dv = U.qs('#net-devs'); if (dv) devices(dv); } catch (x) { /* ignore */ } });
     // the commissioner made a new code with "sign out every device", or the team signed its devices out: stop listening
-    es.addEventListener('signedout', function () { es.close(); if (N.restarting) return; N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again'; paintStatus(); redraw(); if (FX.toast) FX.toast('🔒 This device was signed out of the league (a new join code, or signed out from another device). Join again on the League server page.', null, null, 10000); });
+    es.addEventListener('signedout', function () { es.close(); if (N.restarting) return; N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again'; paintStatus(); redraw(); if (FX.toast) FX.toast('🔒 This device was signed out of the league (a new join code, or signed out from another device). Join again on the Shared league page.', null, null, 10000); });
     es.onopen = function () { if (N.status === 'offline') { N.status = 'live'; paintStatus(); if (!N.inflight) flush(); } dmLoad(); };
     es.onerror = function () { if (N.status === 'signed out') { es.close(); return; } N.status = 'offline'; paintStatus(); es.close(); setTimeout(function () { resync(); }, 3000); };
   }
 
   // ------------------------------------------------------------------ the connection chip (top of every app page)
   function paintStatus() {
+    if (N.status === 'signed out' && !N.forgot) forgetPrivate();
     U.qsa('.fxnet-chip').forEach(function (el) { el.outerHTML = netChip(); });
     dmPaint();
+  }
+  // signed out (from another device, a new code, a key that expired): what only this team may see leaves this device,
+  // which may be a lost phone. Offers and claims in progress, max bids and targets, draft queues, private notices and the
+  // conversations go; the rest of the league stays on screen as this device last saw it (twelfth usability test: a phone
+  // signed out remotely still showed the team's offers and the open conversation, even after a reload)
+  function forgetPrivate() {
+    N.forgot = true;
+    var s = FX.st();
+    if (s && FX.netKey) {
+      [['au', 'mxT'], ['au', 'tgT'], ['au', 'mxAtT'], ['au', 'lostT'], ['dr', 'qT'], ['dr', 'autoT'], ['dq', 'qT']].forEach(function (ab) { if (s[ab[0]] && s[ab[0]][ab[1]]) s[ab[0]][ab[1]] = {}; });
+      var HIDE = { pending: 1, countered: 1, declined: 1, withdrawn: 1, expired: 1 };
+      var gone = function (a, x) {
+        if (!x || typeof x !== 'object' || x.hid) return x;
+        if (a === 'claims') return { hid: 'gone', team: '', add: '', drop: null, d: '' };
+        if (a === 'log') return x.priv ? { hid: 'gone', d: '', kind: 'hidden', team: '', t: '', priv: 1 } : x;
+        return HIDE[x.status] ? { hid: 'gone', id: x.id, d: '', status: 'hidden', teams: [], give: [], get: [] } : x;
+      };
+      ['claims', 'log', 'trades'].forEach(function (a) { if (Array.isArray(s[a])) s[a] = s[a].map(function (x) { return gone(a, x); }); });
+      s.n = (s.n || 0) + 1; FX._idx = null;
+      try { U.store.set(FX.netKey, s); } catch (e) { /* cache only */ }
+      N.synced = SY.clone(strip(s));
+    }
+    if (DMS) { DMS.threads = null; DMS.unread = 0; DMS.open = null; DMS.seenBy = {}; }
+    try { U.store.del(UNSENT()); } catch (e) { /* storage off */ }
+    if ((U.parseHash().route || '') === 'app-msgs') setTimeout(function () { DP.render(); }, 0); else redraw();
   }
   FX.netChip = function () { return netChip() + dmPill(); };
   function netChip() {
     if (!N.on) return N.here ? '<a class="fxpill fxnet-chip hot" href="#/app-net" title="This page comes from the league server of ' + esc(N.here.name) + ', but this device hasn\'t joined: what you see is a practice sandbox on this device only">🌐 Join the shared league</a>' :
       // every app page says which kind of league it is (eleventh usability test: after signing out, nothing did)
-      '<a class="fxpill fxnet-chip" href="#/app-net" title="A practice league on this device only: nothing here reaches anyone else. The League server page joins a shared league.">🧪 Sandbox</a>';
+      '<a class="fxpill fxnet-chip" href="#/app-net" title="A practice league on this device only: nothing here reaches anyone else. The Shared league page joins a shared league.">🧪 Sandbox</a>';
     // who's online is only known while connected (a signed-out or offline device showed its last count)
     var st = N.status, on = st === 'live' || st === 'saving' ? Object.keys(N.online || {}).length : 0;
     var ic = st === 'live' ? '🟢' : st === 'saving' ? '⏳' : st === 'offline' ? '🔴' : '⚪', word = st === 'live' ? 'Shared league' : st === 'saving' ? 'Saving…' : st === 'offline' ? 'Offline: reconnecting' : st;
@@ -310,7 +339,7 @@
       return '<li><a class="fxdm-li' + (t.with === cur ? ' on" aria-current="true"' : '"') + ' href="' + U.hash('app-msgs', null, { with: t.with }) + '">' + U.teamBadge(t.with, 'sm') + '<span class="grow"><b>' + esc(U.teamName(t.with)) + '</b><br><span class="faint small">' + (t.last ? esc((t.last.from === N.team ? 'You: ' : '') + String(t.last.t).slice(0, 48)) : 'No messages yet') + '</span></span>' + (num(t.unread) ? '<span class="fxdm-n" aria-label="' + num(t.unread) + ' unread">' + num(t.unread) + '</span>' : '') + '</a></li>';
     }).join('') + '</ul>';
   }
-  function dmThread(box, w) {
+  function dmThread(box, w, pre) {
     DMS.open = w;
     reqp('GET', '/api/dm?with=' + encodeURIComponent(w)).then(function (r) {
       if (DMS.open !== w) return;
@@ -318,9 +347,18 @@
       DMS.seenBy[w] = r.b.seenBy || '';
       box.innerHTML = '<div class="fxdm-top"><a class="fxdm-back" href="#/app-msgs">← All</a> ' + FX.chip(w) + '<a class="btn sm ghost fxdm-tr" href="' + U.hash('app-trades', null, { with: w }) + '">🔁 Propose a trade</a></div>' +
         '<div class="fxdm-msgs" id="dm-msgs" role="log" aria-live="polite" aria-label="Conversation with ' + esc(U.teamName(w)) + '">' + (r.b.list.length ? r.b.list.map(dmBubble).join('') : '<p class="muted small" data-empty>No messages yet. Say hello, talk trade, or chirp about last week.</p>') + '</div>' +
-        '<form id="dm-f" class="fxdm-f"><label for="dm-t" class="sr-only">Message to ' + esc(U.teamName(w)) + '</label><textarea id="dm-t" rows="2" maxlength="1000" placeholder="Message ' + esc(U.teamName(w)) + '…"></textarea><button class="btn primary" type="submit">Send</button></form><p id="dm-msg" class="small" role="status"></p>';
+        '<form id="dm-f" class="fxdm-f"><label for="dm-t" class="sr-only">Message to ' + esc(U.teamName(w)) + '</label><textarea id="dm-t" rows="2" maxlength="1000" enterkeyhint="send" placeholder="Message ' + esc(U.teamName(w)) + '…"></textarea><button class="btn primary" type="submit">Send</button></form><p id="dm-msg" class="small" role="status"></p>';
       var msgs = U.qs('#dm-msgs', box); msgs.scrollTop = msgs.scrollHeight; dmSeenLine();
       var ta = U.qs('#dm-t', box), f = U.qs('#dm-f', box);
+      // from a trade offer's 💬 button: the message starts with what it's about (twelfth usability test)
+      if (pre && !ta.value) { ta.value = String(pre).slice(0, 300); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* older browser */ } }
+      // a team nobody has joined for yet gets the message when they first sign in: say so, rather than leave the
+      // sender waiting for a reply that can't come (twelfth usability test)
+      reqp('GET', '/api/who').then(function (x) {
+        if (x.s !== 200 || DMS.open !== w || !x.b) return;
+        N.joined = {}; (x.b.joined || []).forEach(function (t) { N.joined[t] = 1; });
+        if (!N.joined[w] && !U.qs('.fxdm-nj', box)) f.insertAdjacentHTML('beforebegin', '<p class="small fxdm-nj" style="margin:8px 0 0">ℹ️ ' + esc(U.teamName(w)) + ' hasn\'t joined the shared league yet. They\'ll see your message when they first sign in, so a reply may take a while.</p>');
+      });
       ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true })); } });
       f.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -342,7 +380,7 @@
       var h = FX.head('💬 Messages', 'Private conversations with the other managers. Only the two teams see a conversation: not the other managers, not the commissioner.');
       DMS.open = null;
       if (!N.on || N.status === 'signed out') {
-        el.innerHTML = h + '<div class="card fxempty"><h2>' + (N.on ? 'Signed out' : 'Messages are for the shared league') + '</h2><p class="muted">' + (N.on ? 'Join again on the <a href="#/app-net">League server</a> page to read and send messages.' : 'In this sandbox the other teams are AI managers. Join the shared league on the <a href="#/app-net">League server</a> page to message the other managers.') + '</p></div>' + FX.sandboxNote();
+        el.innerHTML = h + '<div class="card fxempty"><h2>' + (N.on ? 'Signed out' : 'Messages are for the shared league') + '</h2><p class="muted">' + (N.on ? 'Join again on the <a href="#/app-net">Shared league</a> page to read and send messages.' : 'In this sandbox the other teams are AI managers. Join the shared league on the <a href="#/app-net">Shared league</a> page to message the other managers.') + '</p></div>' + FX.sandboxNote();
         FX.wire(el); return;
       }
       var w = (U.parseHash().q || {}).with;
@@ -351,7 +389,7 @@
       FX.wire(el);
       var list = U.qs('#dm-list', el);
       dmLoad().then(function (b) { if (!b) { list.innerHTML = '<p class="muted">Couldn\'t reach the league server.</p>'; return; } if (U.qs('#dm-list') === list) dmList(list, w); });
-      if (w) dmThread(U.qs('#dm-thread', el), w);
+      if (w) dmThread(U.qs('#dm-thread', el), w, (U.parseHash().q || {}).t);
     }
   };
 
@@ -379,6 +417,7 @@
       N.here = b && b.ok && b.setup ? { name: b.name || 'the league' } : null;
       try { sessionStorage.setItem('fxnethere', JSON.stringify(N.here || 0)); } catch (e) { /* storage off */ }
       if (N.here && /^app/.test(U.parseHash().route || '') && DP.render) DP.render();
+      if (N.here && DP.pickerJoin) DP.pickerJoin();   // the picker may already be open (first visit)
     });
   }
   // a name for this device in the commissioner's list ("Safari on iPhone"): no more than the browser says anyway
@@ -452,7 +491,7 @@
     var go = function (pin) {
       ask.hidden = true;
       req('POST', '/api/email/use', { token: tok, pin: pin || undefined, device: device(), kind: kind }, srv).then(function (r) {
-        if (r.s === 200 && r.b.confirmed) { f.hidden = true; msg.innerHTML = '✅ <b>' + esc(r.b.mask) + '</b> is confirmed for ' + esc(U.teamName(r.b.team)) + '. From now on, “Email me a sign-in link” on the League server page signs a new phone or computer in.'; if (N.on) { var b = U.qs('#net-ems'); if (b) emails(b); } return; }
+        if (r.s === 200 && r.b.confirmed) { f.hidden = true; msg.innerHTML = '✅ <b>' + esc(r.b.mask) + '</b> is confirmed for ' + esc(U.teamName(r.b.team)) + '. From now on, “Email me a sign-in link” on the Shared league page signs a new phone or computer in.'; if (N.on) { var b = U.qs('#net-ems'); if (b) emails(b); } return; }
         if (r.s === 200 && r.b.token && kind !== 'confirm') { msg.textContent = '✅ Signed in as ' + U.teamName(r.b.team) + '…'; joined(srv, r.b); return; }
         if (r.b && r.b.needPin) { f.hidden = false; msg.textContent = '🔒 ' + (U.teamName(r.b.team) || 'This team') + ' has a PIN: ' + (/wrong/.test(r.b.error) ? 'that one was wrong' + (r.b.left !== undefined ? ' (' + num(r.b.left) + ' more ' + (r.b.left === 1 ? 'try' : 'tries') + ' before a wait)' : '') : 'type it to finish signing in'); U.qs('#ml-pin', M).focus(); return; }
         f.hidden = true; msg.textContent = '⚠️ ' + ((r.b && r.b.error) || 'HTTP ' + r.s);
@@ -464,7 +503,7 @@
       msg.innerHTML = '⚠️ This link uses a league server this device hasn\'t used before: <b>' + esc(host) + '</b>. Only continue if that is your league\'s server (your commissioner told you its address). If you didn\'t ask for this email, close this: someone may be trying to get your team\'s PIN.';
       ask.hidden = false; U.qs('#ml-yes', M).focus(); return;
     }
-    if (N.on && N.team && kind !== 'confirm') {   // signed in already: a sign-in link replaces that, so ask
+    if (N.on && N.team && N.status !== 'signed out' && kind !== 'confirm') {   // signed in already: a sign-in link replaces that, so ask
       msg.innerHTML = 'This device is signed in as <b>' + esc(U.teamName(N.team)) + '</b>. ' + (kind === 'signin' ? 'This is a sign-in link: it signs this device in again, as the team the email was for.' : 'This link may sign this device in again, as another team.') + ' Continue only if you asked for it.';
       ask.hidden = false; U.qs('#ml-yes', M).focus(); return;
     }
@@ -486,7 +525,12 @@
       return navigator.credentials.get({ publicKey: o }).then(function (c) {
         return req('POST', '/api/passkey/signin', { id: toB64u(c.rawId), clientDataJSON: toB64u(c.response.clientDataJSON), authenticatorData: toB64u(c.response.authenticatorData), signature: toB64u(c.response.signature), device: device() }, url)
           .then(function (x) { return x.s === 200 ? joined(url, x.b) : (x.b && x.b.error) || 'HTTP ' + x.s; });
-      }, pkWhy);
+      }, function (e) {
+        // signing in, "not allowed" is mostly a device with no passkey for this league (twelfth usability test: it said
+        // "Cancelled" to someone who hadn't cancelled anything)
+        if (e && e.name === 'NotAllowedError') return 'No passkey was used: this device may not have one for this league (or the prompt was closed). Use “Email me a sign-in link” below, or your team\'s join code.';
+        return pkWhy(e);
+      });
     }, function () { return 'No league server answered at ' + url; });
   };
   FX.netLeave = function (all) {   // sign this device out on the server too (all: every device of my team), then forget it here
@@ -518,7 +562,7 @@
     var orig = pg.render;
     pg.render = function (el, hsh) {
       if (FX.shared() && !FX.isCommish()) {
-        el.innerHTML = FX.head('🔒 Commissioner only', '') + '<div class="card fxempty"><h2>' + esc(CM_ONLY[r]) + '</h2><p>In the shared league only the commissioner uses this page. Everything the commissioner changes is posted on the <a href="#/app">league home</a> with a reason, and the league\'s history is on the <a href="#/app-net">League server</a> page.</p></div>';
+        el.innerHTML = FX.head('🔒 Commissioner only', '') + '<div class="card fxempty"><h2>' + esc(CM_ONLY[r]) + '</h2><p>In the shared league only the commissioner uses this page. Everything the commissioner changes is posted on the <a href="#/app">league home</a> with a reason, and the league\'s history is on the <a href="#/app-net">Shared league</a> page.</p></div>';
         FX.wire(el); return;
       }
       return orig.apply(this, arguments);
@@ -530,11 +574,19 @@
     var M = ui.modal('<h2 style="margin-top:0">Join again</h2><p class="small">Type the join code the commissioner sent ' + esc(U.teamName(N.team)) + ' (a new code replaces the old one). Until then this device shows the league as it last saw it and can\'t make moves.</p>' +
       '<form id="rj-f" class="fxform"><label class="small" for="rj-code">Join code</label><input id="rj-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MPQ-R3XTA" style="width:100%">' +
       '<div id="rj-pinw" hidden><label class="small" for="rj-pin">' + esc(U.teamName(N.team)) + '\'s PIN</label><input id="rj-pin" type="password" autocomplete="off" style="width:100%"></div>' +
-      '<p style="margin-top:10px"><button class="btn primary" type="submit">Join</button> ' + (pkCan() ? '<button class="btn" type="button" id="rj-pk">🔑 Use a passkey</button> ' : '') + '<button class="btn ghost" type="button" id="rj-no">Cancel</button></p><p id="rj-msg" class="small" role="status"></p></form>');
+      '<p style="margin-top:10px"><button class="btn primary" type="submit">Join</button> ' + (pkCan() ? '<button class="btn" type="button" id="rj-pk">🔑 Use a passkey</button> ' : '') + '<button class="btn ghost" type="button" id="rj-no">Cancel</button></p><p id="rj-msg" class="small" role="status"></p></form>' +
+      // no code to hand: a sign-in link to an address confirmed for the team (twelfth usability test)
+      '<details class="small" id="rj-ml"><summary>✉️ No code? Email me a sign-in link</summary><form id="rj-mlf" class="fxform"><label for="rj-mle">Your email <span class="faint">(one you confirmed in the app)</span></label><input id="rj-mle" type="email" autocomplete="email" style="width:100%"><p style="margin-top:8px"><button class="btn" type="submit">Send the link</button></p><p id="rj-mlm" class="small" role="status"></p></form></details>');
     var code = U.qs('#rj-code', M), msg = U.qs('#rj-msg', M), rpk = U.qs('#rj-pk', M);
     if (rpk) rpk.addEventListener('click', function () { msg.textContent = 'Follow your device\'s prompt…'; FX.netPasskeySignIn(base()).then(function (err) { if (err) msg.textContent = '⚠️ ' + err; }); });
     setTimeout(function () { code.focus(); }, 60);
     U.qs('#rj-no', M).addEventListener('click', function () { ui.closeModal(); });
+    U.qs('#rj-mlf', M).addEventListener('submit', function (e) {
+      e.preventDefault(); var mm = U.qs('#rj-mlm', M), em = U.qs('#rj-mle', M).value;
+      if (!/@/.test(em)) { mm.textContent = '⚠️ Type the email you confirmed for ' + U.teamName(N.team) + '.'; return; }
+      mm.textContent = 'Sending…';
+      FX.netMailLink(base(), em).then(function (x) { mm.textContent = x.err ? '⚠️ ' + x.err : '✉️ ' + x.msg; });
+    });
     U.qs('#rj-f', M).addEventListener('submit', function (e) {
       e.preventDefault(); msg.textContent = 'Joining…';
       var pinw = U.qs('#rj-pinw', M);
@@ -547,11 +599,11 @@
   };
   FX.sandboxNote = function () {
     if (!FX.shared()) return note0();
-    if (N.status === 'signed out') return '<p class="small faint fxnote">🔒 Shared league, signed out: this device shows the league as it last saw it (' + esc(base()) + ') and can\'t make moves until you join again on the <a href="#/app-net">League server</a> page.</p>';
-    return '<p class="small faint fxnote">🌐 Shared league: every change here is saved for the whole league on the league server (' + esc(base()) + ') and shows up for everyone within a second or two, except what stays your team\'s own: waiver claims, max bids and the draft queue. You act as ' + esc(U.teamName(N.team)) + (N.commish ? ' (commissioner)' : '') + '. <a href="#/app-net">League server</a></p>';
+    if (N.status === 'signed out') return '<p class="small faint fxnote">🔒 Shared league, signed out: this device shows the league as it last saw it (' + esc(base()) + ') and can\'t make moves until you join again on the <a href="#/app-net">Shared league</a> page.</p>';
+    return '<p class="small faint fxnote">🌐 Shared league: every change here is saved for the whole league on the league server (' + esc(base()) + ') and shows up for everyone within a second or two, except what stays your team\'s own: waiver claims, max bids and the draft queue. You act as ' + esc(U.teamName(N.team)) + (N.commish ? ' (commissioner)' : '') + '. <a href="#/app-net">Shared league</a></p>';
   };
 
-  // ------------------------------------------------------------------ the League server page
+  // ------------------------------------------------------------------ the Shared league page
   var ago = function (iso) { return FX.ago ? FX.ago(iso) : iso; };
   // who's here: online from the live stream (the same count as the chip), redrawn when someone comes or goes
   FX.netWho = function (box) {
@@ -584,7 +636,7 @@
     reqp('GET', '/api/me').then(function (r) {
       var box = U.qs('#net-mine', el); if (!box) return;
       if (r.s !== 200) { box.innerHTML = '<p class="muted">Couldn\'t reach the server.</p>'; return; }
-      var m = r.b;
+      var m = r.b; N.pinOn = !!m.pin;
       box.innerHTML = '<ul class="list-plain"><li><span>This device</span><span class="grow"></span>' + esc(m.dev || 'this browser') + '</li><li><span>Signed in since</span><span class="grow"></span>' + when(m.since) + '</li><li><span>Stays signed in until</span><span class="grow"></span>' + when(m.expires) + ' <span class="faint">(60 days from last use)</span></li><li><span>Team PIN</span><span class="grow"></span>' + (m.pin ? '<span class="badge good">on</span>' : '<span class="badge">off</span>') + '</li></ul>' +
         '<form id="net-pinf" class="fxform" style="margin-top:8px"><p class="small">' + (m.pin ? 'Your team needs this PIN, as well as its join code, to sign in on a new device. Change or remove it:' : 'Add a PIN so a leaked join code alone can\'t sign anyone in as your team (asked once per device):') + '</p>' +
         (m.pin ? '<label for="net-pold">Current PIN</label><input id="net-pold" type="password" autocomplete="current-password" style="width:100%">' : '') +
@@ -600,12 +652,54 @@
         var msg = U.qs('#net-pmsg', box), nw = U.qs('#net-pnew', box).value, old = (U.qs('#net-pold', box) || {}).value;
         if (nw && (nw.length < 4 || nw.length > 12)) { msg.textContent = '⚠️ 4 to 12 characters'; return; }
         if (!nw && m.pin && !confirm('Remove ' + U.poss(U.teamName(N.team)) + ' PIN? Then the join code alone signs a new device in as your team.')) return;
-        reqp('POST', '/api/pin', { pin: nw, old: old }).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s); return; } U.toast(x.b.pin ? 'PIN saved: your devices stay signed in; new ones will need it' : 'PIN removed'); mySignIn(el); });
+        reqp('POST', '/api/pin', { pin: nw, old: old }).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s); return; } U.toast(x.b.pin ? 'PIN saved: your devices stay signed in; new ones will need it' : 'PIN removed'); mySignIn(el); todo(U.qs('#main')); });
       });
       U.qs('#net-out', box).addEventListener('click', function () { if (confirm('Sign this device out of the league? Your team\'s moves stay in the league. This device goes back to a practice sandbox of its own until you join again with your team\'s code' + (m.pin ? ' and PIN' : '') + '.')) FX.netLeave(); });
       U.qs('#net-outall', box).addEventListener('click', function () { if (confirm('Sign out every device that is signed in as ' + U.teamName(N.team) + ', this one included? Use it if a phone was lost or a code was shared by mistake (then ask the commissioner for a new code). Phone alerts stop too (turn them on again for a new topic), and your team\'s passkeys and sign-in emails are removed' + (m.passkeys ? ' (' + m.passkeys + ' passkey' + (m.passkeys === 1 ? '' : 's') + ')' : '') + '.')) FX.netLeave(true); });
     });
   }
+  // what to set up after joining (twelfth usability test: nothing said what to do next, and after a new code took the
+  // team's passkeys and alerts away nothing said to set them up again): a team PIN, a passkey on this device, phone
+  // alerts. Shown until they're done or the manager hides it (on this device).
+  function todo(el) {
+    var box = U.qs('#net-todo', el); if (!box || !N.team) return;
+    var hk = 'fxnet_todo_' + N.team;
+    if (U.store.get(hk, null)) { box.hidden = true; return; }
+    Promise.all([reqp('GET', '/api/me'), reqp('GET', '/api/passkeys'), reqp('GET', '/api/alerts')]).then(function (a) {
+      var me = a[0].s === 200 ? a[0].b : null; if (!me) return;
+      var pkMine = a[1].s === 200 && (a[1].b.list || []).some(function (k) { return k.mine; });
+      var al = a[2].s === 200 ? a[2].b : null;
+      var items = [
+        { done: !!me.pin, t: '🔒 A team PIN', why: 'a leaked join code alone can\'t sign anyone in', go: '#net-pnew' },
+        pkCan() ? { done: pkMine, t: '🔑 A passkey on this device', why: 'sign in again with Face ID or a fingerprint, no code', go: '#net-pkadd' } : null,
+        al && al.avail ? { done: !!al.on, t: '📲 Phone alerts', why: 'offers, outbids and your turn reach your phone with the app closed', go: '#net-alerts' } : null
+      ].filter(Boolean);
+      var left = items.filter(function (x) { return !x.done; }).length;
+      if (!left) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = '<h2>✅ You\'re in as ' + esc(U.teamName(N.team)) + '</h2><p class="small">' + (items.length - left ? (items.length - left) + ' of ' + items.length + ' done. ' : '') + 'A minute now makes signing in safer and handier:</p><ul class="list-plain small">' + items.map(function (x) { return '<li><span>' + x.t + ' <span class="faint">(' + x.why + ')</span></span><span class="grow"></span>' + (x.done ? '<span class="badge good">✓ done</span>' : '<button class="btn sm" type="button" style="flex-shrink:0;white-space:nowrap" data-todo="' + x.go + '">Set up</button>') + '</li>'; }).join('') + '</ul><p class="small"><button class="btn sm ghost" type="button" id="net-todo-x">Hide this</button></p>';
+    });
+    if (box.dataset.wired) return; box.dataset.wired = 1;
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-todo]');
+      if (b) { var t = U.qs(b.dataset.todo); if (t) { t.scrollIntoView({ block: 'center' }); setTimeout(function () { var f = t.matches('input, button') ? t : U.qs('button, input', t); if (f) f.focus(); }, 60); } return; }
+      if (e.target.id === 'net-todo-x') { U.store.set(hk, 1); box.hidden = true; }
+    });
+  }
+  // the sign-in cards keep up by themselves: when this tab comes back, or a device connects or leaves (twelfth usability
+  // test: a new device and an email confirmed in another tab showed only after a reload)
+  var cardsAt = 0;
+  function refreshCards() {
+    if ((U.parseHash().route || '') !== 'app-net' || !N.on || N.status === 'signed out' || Date.now() - cardsAt < 3000) return;
+    var m = U.qs('#main'); if (!m || !U.qs('#net-mine', m)) return;
+    cardsAt = Date.now();
+    devices(U.qs('#net-devs', m)); emails(U.qs('#net-ems', m));
+    var pk = U.qs('#net-pks', m); if (pk) passkeys(pk, {});
+    if (N.commish && U.qs('#net-sec', m)) security(m);
+    todo(m);
+  }
+  window.addEventListener('focus', refreshCards);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshCards(); });
   // my team's sign-in emails: an address confirmed here can get a sign-in link on a new device (no code needed)
   function emails(box) {
     if (!box) return;
@@ -631,6 +725,7 @@
           emails(box);
         });
       });
+      if (box.dataset.wired) return; box.dataset.wired = 1;
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-emdel]'); if (!b) return;
         if (!confirm('Remove this address? Sign-in links stop going to it.')) return;
@@ -643,13 +738,30 @@
     if (!box) return;
     reqp('GET', '/api/devices').then(function (r) {
       if (r.s !== 200) { box.innerHTML = '<p class="muted">' + (r.s === 404 ? 'This league server is an older version without the device list.' : 'Couldn\'t load them.') + '</p>'; return; }
-      var L = r.b.list || [];
-      box.innerHTML = '<ul class="list-plain">' + L.map(function (d) { return '<li><span>' + esc(d.dev || 'a browser') + (d.me ? ' <span class="badge good">this one</span>' : '') + (d.commish ? ' <span class="badge">commissioner</span>' : '') + '</span><span class="grow"></span><span class="faint">since ' + when(d.since) + ' · used ' + esc(ago(d.used || d.since)) + '</span>' + (d.me ? '' : ' <button class="btn sm ghost" type="button" data-devout="' + esc(d.h) + '" aria-label="Sign out ' + esc(d.dev || 'that browser') + '">Sign out</button>') + '</li>'; }).join('') + '</ul>' +
+      var L = r.b.list || [], byH = {};
+      L.forEach(function (d) { byH[d.h] = d; });
+      box.dataset.n = L.length; box._byH = byH; box._alerts = !!r.b.alerts;
+      box.innerHTML = '<ul class="list-plain">' + L.map(function (d) { return '<li><span>' + esc(d.dev || 'a browser') + (d.me ? ' <span class="badge good">this one</span>' : '') + (d.commish ? ' <span class="badge">commissioner</span>' : '') + (num(d.pk) ? ' <span title="a passkey came with it">🔑</span>' : '') + '</span><span class="grow"></span><span class="faint">since ' + when(d.since) + ' · used ' + esc(ago(d.used || d.since)) + (d.from ? ' · from ' + esc(d.from) : '') + '</span>' + (d.me ? '' : ' <button class="btn sm ghost" type="button" data-devout="' + esc(d.h) + '" aria-label="Sign out ' + esc(d.dev || 'that browser') + '">Sign out</button>') + '</li>'; }).join('') + '</ul>' +
         '<p class="faint">Don\'t recognize one? Sign it out, and if a code got around, sign out every device below and ask the commissioner for a new code. With phone alerts on, your phone is told whenever a new device signs in as your team.</p>';
+      if (box.dataset.wired) return; box.dataset.wired = 1;
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-devout]'); if (!b) return;
-        if (!confirm('Sign that device out? It can join again only with your team\'s code (or a passkey it has).')) return;
-        reqp('POST', '/api/device/out', { h: b.dataset.devout }).then(function (x) { if (x.s !== 200) { U.toast('⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s)); return; } U.toast('Signed out'); devices(box); });
+        var d = box._byH[b.dataset.devout] || {}, alerts = box._alerts;
+        // a lost or stolen phone: the passkey that came with it and the alerts topic it subscribed to go too (twelfth
+        // usability test: the passkey still worked and the phone still got the team's alerts)
+        var M = ui.modal('<h2 style="margin-top:0">Sign out ' + esc(d.dev || 'that device') + '?</h2><p class="small">It stops at once and can join again only with your team\'s code' + (N.pinOn ? ' and PIN' : '') + '. Lost or stolen? Tick these too:</p>' +
+          '<p><label class="small"><input type="checkbox" id="do-pk"' + (num(d.pk) ? '' : ' disabled') + '> Remove the passkey that came with it' + (num(d.pk) ? ' (' + num(d.pk) + ')' : ' <span class="faint">(none)</span>') + '</label></p>' +
+          '<p><label class="small"><input type="checkbox" id="do-top"' + (alerts ? '' : ' disabled') + '> A new phone-alerts topic' + (alerts ? ' <span class="faint">(that device stops getting your alerts; your other phones subscribe to the new topic)</span>' : ' <span class="faint">(alerts are off)</span>') + '</label></p>' +
+          '<p><button class="btn primary" type="button" id="do-go">Sign it out</button> <button class="btn ghost" type="button" id="do-no">Cancel</button> <span id="do-msg" class="small" role="status"></span></p>');
+        U.qs('#do-no', M).addEventListener('click', function () { ui.closeModal(); });
+        U.qs('#do-go', M).addEventListener('click', function () {
+          reqp('POST', '/api/device/out', { h: d.h, passkeys: U.qs('#do-pk', M).checked, topic: U.qs('#do-top', M).checked }).then(function (x) {
+            if (x.s !== 200) { U.qs('#do-msg', M).textContent = '⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s); return; }
+            ui.closeModal();
+            U.toast('Signed out' + (x.b.passkeys ? ', its passkey removed' : '') + (x.b.topic ? ', a new alerts topic: subscribe your phone to it (Phone alerts)' : ''), 6000);
+            devices(box); var pk = U.qs('#net-pks'); if (pk) passkeys(pk, {}); if (x.b.topic) phoneAlerts(U.qs('#main'));
+          });
+        });
       });
     });
   }
@@ -660,7 +772,7 @@
       if (r.s !== 200) { box.innerHTML = '<p class="muted">' + (r.s === 404 ? 'This league server is an older version without passkeys.' : 'Couldn\'t load them.') + '</p>'; return; }
       var L = r.b.list || [], can = pkCan();
       box.innerHTML = '<p class="small">Sign in with this device\'s own lock (Face ID, a fingerprint, Windows Hello or a security key) instead of the code and PIN. A passkey can\'t be guessed or typed into a fake site, and the server keeps only its public half.</p>' +
-        (L.length ? '<ul class="list-plain">' + L.map(function (k) { return '<li><span>' + esc(k.dev || 'a device') + (k.commish ? ' <span class="badge">commissioner</span>' : '') + (k.here ? '' : ' <span class="faint">(' + esc(k.site) + ')</span>') + '</span><span class="grow"></span><span class="faint">added ' + when(k.at) + (k.used ? ' · used ' + esc(ago(k.used)) : '') + '</span> <button class="btn sm ghost" type="button" data-pkdel="' + esc(k.h) + '" aria-label="Remove the passkey added on ' + esc(k.dev || 'a device') + '">Remove</button></li>'; }).join('') + '</ul>' : '<p class="faint">None yet.</p>') +
+        (L.length ? '<ul class="list-plain">' + L.map(function (k) { return '<li><span>' + esc(k.dev || 'a device') + (k.mine ? ' <span class="badge good">this device</span>' : '') + (k.commish ? ' <span class="badge">commissioner</span>' : '') + (k.here ? '' : ' <span class="faint">(made on ' + esc(k.site) + ')</span>') + '</span><span class="grow"></span><span class="faint">added ' + when(k.at) + (k.used ? ' · used ' + esc(ago(k.used)) : '') + '</span> <button class="btn sm ghost" type="button" data-pkdel="' + esc(k.h) + '" aria-label="Remove the passkey added on ' + esc(k.dev || 'a device') + '">Remove</button></li>'; }).join('') + '</ul>' : '<p class="faint">None yet.</p>') +
         (can ? '<div id="net-pkpin" hidden><label for="net-pkp">Your team\'s PIN <span class="faint">(asked before adding a passkey)</span></label><input id="net-pkp" type="password" autocomplete="current-password" style="width:100%"></div>' +
           '<p><button class="btn sm" type="button" id="net-pkadd">Add a passkey on this device</button> <span id="net-pkmsg" role="status"></span></p>'
           : '<p class="faint">This browser or address can\'t make passkeys: they need the app opened over https (or at localhost).</p>');
@@ -674,12 +786,14 @@
           add.disabled = false;
           if (x.err) { msg.textContent = '⚠️ ' + x.err; if (x.needPin) { var pr2 = U.qs('#net-pkpin', box); if (pr2) { pr2.hidden = false; U.qs('#net-pkp', box).focus(); } } return; }
           U.toast('🔑 Passkey added: next time, "Sign in with a passkey" on the Shared league page');
-          passkeys(box, m);
+          passkeys(box, m); todo(U.qs('#main'));
         });
       });
+      box._pin = !!r.b.pin;
+      if (box.dataset.wired) return; box.dataset.wired = 1;   // one handler, however often the list is drawn again (a remove asked twice)
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-pkdel]'); if (!b) return;
-        if (!confirm('Remove this passkey? That device (and any device it syncs to) will need the join code' + (r.b.pin ? ' and PIN' : '') + ' to sign in again. Devices signed in now stay signed in.')) return;
+        if (!confirm('Remove this passkey? That device (and any device it syncs to) will need the join code' + (box._pin ? ' and PIN' : '') + ' to sign in again. Devices signed in now stay signed in.')) return;
         reqp('POST', '/api/passkey/remove', { h: b.dataset.pkdel }).then(function (x) { if (x.s !== 200) { U.toast('⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s)); return; } U.toast('Passkey removed'); passkeys(box, m); });
       });
     });
@@ -695,17 +809,24 @@
         box.innerHTML = '<p>Get what needs ' + esc(U.teamName(N.team)) + ' on your phone with the app closed, through the free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> app (no account).</p>' + what +
           '<p><button class="btn sm primary" type="button" id="net-pon">Turn on phone alerts</button> <span id="net-pmsg2" role="status"></span></p>';
       } else {
+        // the steps for this phone only (twelfth usability test: an iPhone was shown both sets, and the orange Subscribe
+        // button opens ntfy only on Android; on an iPhone the topic is pasted into the app)
+        var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), droid = /Android/.test(ua);
+        var srvOwn = a.server && !/^https:\/\/ntfy\.sh\/?$/i.test(a.server);
+        var topicLi = '<code style="word-break:break-all">' + esc(a.topic) + '</code> <button class="btn sm' + (ios ? ' primary' : ' ghost') + '" type="button" id="net-pcopy">Copy the topic</button>';
+        var steps = ios ? '<li>Install <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">ntfy from the App Store</a>.</li><li>Copy your team\'s topic: ' + topicLi + '</li><li>In ntfy tap <b>+</b>, paste the topic' + (srvOwn ? ', turn on <b>Use another server</b> and type <code>' + esc(a.server) + '</code>' : '') + ', then <b>Subscribe</b>.</li><li>Send a test.</li>'
+          : droid ? '<li>Install <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">ntfy from Google Play</a>.</li><li>Tap <a class="btn sm primary" href="' + esc(href(a.app)) + '">Subscribe</a> (it opens ntfy with your team\'s topic).</li><li>Send a test.</li>'
+          : '<li>On your phone, install ntfy: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a>.</li><li>Open this page on the phone for one-tap steps, or add the topic in ntfy by hand' + (srvOwn ? ' (server <code>' + esc(a.server) + '</code>)' : '') + ': ' + topicLi + '</li><li>Send a test.</li>';
         box.innerHTML = '<p class="good">✓ On for ' + esc(U.teamName(N.team)) + ' since ' + esc(when(a.at)) + '.</p>' +
-          '<ol style="padding-left:18px"><li>Install ntfy: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a></li>' +
-          '<li>On Android tap <b>Subscribe</b>; on an iPhone add the topic in the app (server <code>' + esc(a.server) + '</code>): <code style="word-break:break-all">' + esc(a.topic) + '</code> <button class="btn sm ghost" type="button" id="net-pcopy">Copy</button></li>' +
-          '<li>Send a test.</li></ol>' +
-          '<p><a class="btn sm primary" href="' + esc(href(a.app)) + '">Subscribe</a> <a class="btn sm" href="' + esc(href(a.web)) + '" target="_blank" rel="noopener">Open on the web</a> <button class="btn sm" type="button" id="net-ptest">Send a test</button> <span id="net-pmsg2" role="status"></span></p>' + what +
+          '<ol style="padding-left:18px">' + steps + '</ol>' +
+          (droid && !ios ? '<p class="small faint">Topic: ' + topicLi + '</p>' : '') +
+          '<p>' + (ios || droid ? '' : '<a class="btn sm" href="' + esc(href(a.web)) + '" target="_blank" rel="noopener">Open on the web</a> ') + '<button class="btn sm" type="button" id="net-ptest">Send a test</button> <span id="net-pmsg2" role="status"></span></p>' + what +
           '<p class="faint">Anyone with the topic can read your alerts: keep it to ' + esc(U.teamAbbr(N.team)) + '\'s managers. <button class="btn sm ghost" type="button" id="net-pnewt">New topic</button> <button class="btn sm ghost" type="button" id="net-poff">Turn off</button></p>';
       }
       var msg = U.qs('#net-pmsg2', box), go = function (b, done) {
         reqp('POST', '/api/alerts', b).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'); return; } done(x.b); });
       };
-      var on = U.qs('#net-pon', box); if (on) on.addEventListener('click', function () { go({ on: true, site: location.origin + location.pathname }, function (b) { paint(b); U.toast('Phone alerts on: subscribe to the topic in ntfy'); }); });
+      var on = U.qs('#net-pon', box); if (on) on.addEventListener('click', function () { go({ on: true, site: location.origin + location.pathname }, function (b) { paint(b); todo(U.qs('#main')); U.toast('Phone alerts on: subscribe to the topic in ntfy'); }); });
       var off = U.qs('#net-poff', box); if (off) off.addEventListener('click', function () { if (confirm('Turn off phone alerts for ' + U.teamName(N.team) + '? Every phone subscribed to the topic stops getting them.')) go({ on: false }, function (b) { paint(b); U.toast('Phone alerts off'); }); });
       var nt = U.qs('#net-pnewt', box); if (nt) nt.addEventListener('click', function () { if (confirm('Make a new topic? Phones subscribed to the old one stop getting alerts: subscribe again with the new one.')) go({ renew: true, site: location.origin + location.pathname }, function (b) { paint(b); U.toast('New topic: subscribe to it in ntfy'); }); });
       var ts = U.qs('#net-ptest', box); if (ts) ts.addEventListener('click', function () { msg.textContent = 'Sending…'; go({ test: true }, function () { msg.textContent = '✓ Sent: it should show up on every phone subscribed to the topic.'; }); });
@@ -741,7 +862,7 @@
   function security(el) {
     feedCard(el);
     var dl = U.qs('#net-dl', el);
-    if (dl) dl.addEventListener('click', function () {
+    if (dl) dl.onclick = function () {   // one handler, however often this runs
       var msg = U.qs('#net-dlmsg', el); msg.textContent = 'Getting it…';
       reqp('GET', '/api/export').then(function (x) {
         if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'); return; }
@@ -752,7 +873,7 @@
           msg.textContent = '✓ Saved (version ' + x.b.v + ')';
         } catch (err) { msg.textContent = '⚠️ This browser couldn\'t save the file'; }
       });
-    });
+    };
     reqp('GET', '/api/security').then(function (r) {
       var bk = U.qs('#net-bk', el), b = r.s === 200 ? r.b.backup : null;
       if (bk && b) bk.innerHTML = '<ul class="list-plain"><li><span>Last backup on the server</span><span class="grow"></span>' + (b.last ? esc(ago(b.last)) + ' <span class="faint">(version ' + num(b.v) + ')</span>' : '<span class="faint">none yet</span>') + '</li>' +
@@ -761,15 +882,16 @@
         '<p class="faint">The server keeps the last 30 (on setup, every 200 moves and once a day).' + (!b.cmd ? ' Whoever runs it can add <code>--backup-cmd</code> to copy each one elsewhere (docs/APP_GOING_LIVE.md).' : '') + '</p>';
       var box = U.qs('#net-sec', el), lg = U.qs('#net-signins', el); if (!box || r.s !== 200) return;
       var T = r.b.teams || {};
-      box.innerHTML = '<p class="hint">A new code replaces the team\'s old one at once (send it to the manager). Signing the team\'s devices out and clearing its PIN are for a lost phone or a forgotten PIN.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Devices</th><th>Last used</th><th>PIN, passkeys, emails</th><th></th></tr></thead><tbody>' +
+      box.innerHTML = '<p class="hint">A new code replaces the team\'s old one at once (send it to the manager). Signing the team\'s devices out and clearing its PIN are for a lost phone or a forgotten PIN.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Devices</th><th>Last used</th><th>PIN, passkeys, emails</th><th></th></tr></thead><tbody>' +
         DP.E.teams.slice().sort(function (a, b) { return U.teamName(a).localeCompare(U.teamName(b)); }).map(function (t) {
           var x = T[t] || { devices: [] }, last = x.devices.map(function (d) { return d.used || d.since; }).sort().pop();
-          return '<tr><td>' + FX.chip(t, { short: true }) + '</td><td class="num">' + num((x.devices || []).length) + '</td><td class="small">' + (last ? esc(ago(last)) : '<span class="faint">never</span>') + '</td><td>' + (x.pin ? '<span title="team PIN on">🔒</span>' : '<span class="faint">–</span>') + (num(x.passkeys) ? ' <span title="' + num(x.passkeys) + ' passkey' + (x.passkeys === 1 ? '' : 's') + '">🔑' + num(x.passkeys) + '</span>' : '') + (num(x.emails) ? ' <span title="' + num(x.emails) + ' sign-in email' + (x.emails === 1 ? '' : 's') + '">✉️' + num(x.emails) + '</span>' : '') + '</td><td><button class="btn sm ghost" type="button" data-reissue="' + esc(t) + '" aria-label="New join code for ' + esc(U.teamName(t)) + '">New code</button></td></tr>';
+          var dv = (x.devices || []).slice().sort(function (p, q) { return String(q.used || q.since).localeCompare(String(p.used || p.since)); });
+          return '<tr><td>' + FX.chip(t, { resp: true }) + '</td><td>' + (dv.length ? '<details class="fxdevs"><summary>' + dv.length + ' device' + (dv.length === 1 ? '' : 's') + '</summary><ul class="list-plain small">' + dv.map(function (d) { return '<li>' + esc(d.dev || 'a browser') + (d.commish ? ' <span class="badge">commissioner</span>' : '') + '<br><span class="faint">used ' + esc(ago(d.used || d.since)) + (d.from ? ' · from ' + esc(d.from) : '') + '</span></li>'; }).join('') + '</ul></details>' : '<span class="faint">none</span>') + '</td><td class="small">' + (last ? esc(ago(last)) : '<span class="faint">never</span>') + '</td><td>' + (x.pin ? '<span title="team PIN on">🔒</span>' : '<span class="faint">–</span>') + (num(x.passkeys) ? ' <span title="' + num(x.passkeys) + ' passkey' + (x.passkeys === 1 ? '' : 's') + '">🔑' + num(x.passkeys) + '</span>' : '') + (num(x.emails) ? ' <span title="' + num(x.emails) + ' sign-in email' + (x.emails === 1 ? '' : 's') + '">✉️' + num(x.emails) + '</span>' : '') + '</td><td><button class="btn sm ghost" type="button" data-reissue="' + esc(t) + '" aria-label="New join code for ' + esc(U.teamName(t)) + '">New code</button></td></tr>';
         }).join('') + '<tr><td><b>Commissioner code</b></td><td></td><td></td><td></td><td><button class="btn sm ghost" type="button" data-reissue="_commish" aria-label="New commissioner code">New code</button></td></tr></tbody></table></div><div id="net-newcode"></div>';
-      box.addEventListener('click', function (e) {
+      box.onclick = function (e) {   // one handler, however often the table is drawn again (after a new code, a tab coming back)
         var b = e.target.closest('[data-reissue]'); if (!b) return;
         var t = b.dataset.reissue, nm = t === '_commish' ? 'the commissioner code' : U.teamName(t);
-        var M = ui.modal('<h2 style="margin-top:0">New join code: ' + esc(nm) + '</h2><p class="small">The old code stops working at once.</p><label class="small"><input type="checkbox" id="ri-out" checked> Also sign out every device signed in with it' + (t === N.team ? ' (not this one)' : '') + ' and remove ' + (t === '_commish' ? 'the commissioner\'s passkeys and sign-in emails' : 'the team\'s passkeys and sign-in emails') + '</label><br>' + (t === '_commish' ? '' : '<label class="small"><input type="checkbox" id="ri-pin"> Also clear the team\'s PIN (a forgotten PIN)</label>') + '<p><button class="btn primary" type="button" id="ri-go">Make the new code</button> <button class="btn ghost" type="button" id="ri-no">Cancel</button></p>');
+        var M = ui.modal('<h2 style="margin-top:0">New join code: ' + esc(nm) + '</h2><p class="small">The old code stops working at once.</p><label class="small"><input type="checkbox" id="ri-out" checked> Also sign out every device signed in with it' + (t === N.team ? ' (not this one)' : '') + ' and remove ' + (t === '_commish' ? 'the commissioner\'s passkeys and sign-in emails' : 'the team\'s passkeys and sign-in emails, and turn off its phone alerts (its manager turns them on again, for a new topic)') + '</label><br>' + (t === '_commish' ? '' : '<label class="small"><input type="checkbox" id="ri-pin"> Also clear the team\'s PIN (a forgotten PIN)</label>') + '<p><button class="btn primary" type="button" id="ri-go">Make the new code</button> <button class="btn ghost" type="button" id="ri-no">Cancel</button></p>');
         U.qs('#ri-no', M).addEventListener('click', function () { ui.closeModal(); });
         U.qs('#ri-go', M).addEventListener('click', function () {
           reqp('POST', '/api/reissue', { team: t, signOut: U.qs('#ri-out', M).checked, clearPin: !!(U.qs('#ri-pin', M) || {}).checked }).then(function (x) {
@@ -781,7 +903,7 @@
             security(el);
             setTimeout(function () {
               var nb = U.qs('#net-newcode', el); if (!nb) return;
-              nb.innerHTML = '<div class="callout good small" role="status">New code for <b>' + esc(nm) + '</b>: <code>' + esc(x.b.code) + '</code> (' + num(x.b.signedOut) + ' device' + (x.b.signedOut === 1 ? '' : 's') + ' signed out' + (x.b.passkeysRemoved ? ', ' + num(x.b.passkeysRemoved) + ' passkey' + (x.b.passkeysRemoved === 1 ? '' : 's') + ' removed' : '') + (x.b.emailsRemoved ? ', ' + num(x.b.emailsRemoved) + ' email' + (x.b.emailsRemoved === 1 ? '' : 's') + ' removed' : '') + '). ' + (t === '_commish' ? 'Keep it to yourself; it isn\'t shown again.' : 'Send it to the manager, privately; it isn\'t shown again. <button class="btn sm" type="button" id="net-ncopy">Copy message</button>') + '</div>';
+              nb.innerHTML = '<div class="callout good small" role="status">New code for <b>' + esc(nm) + '</b>: <code>' + esc(x.b.code) + '</code> (' + num(x.b.signedOut) + ' device' + (x.b.signedOut === 1 ? '' : 's') + ' signed out' + (x.b.passkeysRemoved ? ', ' + num(x.b.passkeysRemoved) + ' passkey' + (x.b.passkeysRemoved === 1 ? '' : 's') + ' removed' : '') + (x.b.alertsOff ? ', phone alerts turned off' : '') + (x.b.emailsRemoved ? ', ' + num(x.b.emailsRemoved) + ' email' + (x.b.emailsRemoved === 1 ? '' : 's') + ' removed' : '') + '). ' + (t === '_commish' ? 'Keep it to yourself; it isn\'t shown again.' : 'Send it to the manager, privately; it isn\'t shown again. <button class="btn sm" type="button" id="net-ncopy">Copy message</button>') + '</div>';
               var cb = U.qs('#net-ncopy', nb); if (!cb) return;
               // the same message as the codes sent out when the league started: the link, the server, the code
               var one = 'Dynasty Puck shared league: open ' + location.origin + location.pathname + '#/app-net (server ' + base() + ') and join as ' + U.teamName(t) + ' with this new code: ' + x.b.code + '\nYour old code no longer works. Keep this one to yourself: anyone with it acts as your team. Add a PIN once you\'re in.';
@@ -791,33 +913,34 @@
             }, 300);
           });
         });
-      });
+      };
       if (lg) lg.innerHTML = (r.b.log || []).length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>When</th><th>What</th><th>Team</th><th>From</th></tr></thead><tbody>' + r.b.log.slice(0, 80).map(function (x) {
         var bad = /failed|blocked/.test(x.ev);
-        return '<tr><td class="small nowrap">' + esc(ago(x.at)) + '</td><td class="small">' + (bad ? '⚠️ ' : '') + esc(x.ev) + (x.ev === 'joined' && x.how === 'passkey' ? ' with a passkey 🔑' : x.ev === 'joined' && x.how === 'email link' ? ' with an email link ✉️' : '') + (x.ev === 'joined' && x.commish ? ' <span class="badge">commissioner</span>' : '') + (x.passkeysRemoved || x.passkeys ? ' <span class="faint">(' + num(x.passkeysRemoved || x.passkeys) + ' passkey' + ((x.passkeysRemoved || x.passkeys) === 1 ? '' : 's') + ' removed)</span>' : '') + (x.cm ? ' (the commissioner code)' : '') + (x.why ? ' <span class="faint">(' + esc(x.why) + ')</span>' : '') + (x.ev === 'new join code' ? ' <span class="faint">(' + num(x.signedOut) + ' device' + (x.signedOut === 1 ? '' : 's') + ' signed out' + (x.pinCleared ? ', PIN cleared' : '') + ')</span>' : '') + (x.n !== undefined && /signed out/.test(x.ev) ? ' <span class="faint">(' + num(x.n) + ' device' + (x.n === 1 ? '' : 's') + ')</span>' : '') + (x.dev ? ' <span class="faint">' + esc(x.dev) + '</span>' : '') + (x.paths ? '<br><span class="faint">' + esc(x.paths) + '</span>' : '') + '</td><td>' + (x.team && DP.E.rosters[x.team] ? FX.chip(x.team, { short: true }) : '') + '</td><td class="small faint">' + esc(x.from || '') + '</td></tr>';
+        return '<tr><td class="small nowrap">' + esc(ago(x.at)) + '</td><td class="small">' + (bad ? '⚠️ ' : '') + esc(x.ev) + (x.ev === 'joined' && x.how === 'passkey' ? ' with a passkey 🔑' : x.ev === 'joined' && x.how === 'email link' ? ' with an email link ✉️' : '') + (x.ev === 'joined' && x.commish ? ' <span class="badge">commissioner</span>' : '') + (x.passkeysRemoved || x.passkeys ? ' <span class="faint">(' + num(x.passkeysRemoved || x.passkeys) + ' passkey' + ((x.passkeysRemoved || x.passkeys) === 1 ? '' : 's') + ' removed)</span>' : '') + (x.cm ? ' (the commissioner code)' : '') + (x.why ? ' <span class="faint">(' + esc(x.why) + ')</span>' : '') + (x.ev === 'new join code' ? ' <span class="faint">(' + num(x.signedOut) + ' device' + (x.signedOut === 1 ? '' : 's') + ' signed out' + (x.pinCleared ? ', PIN cleared' : '') + (x.alertsOff ? ', phone alerts off' : '') + ')</span>' : '') + (x.n !== undefined && /signed out/.test(x.ev) ? ' <span class="faint">(' + num(x.n) + ' device' + (x.n === 1 ? '' : 's') + ')</span>' : '') + (x.topic ? ' <span class="faint">(new alerts topic)</span>' : '') + (x.dev ? ' <span class="faint">' + esc(x.dev) + '</span>' : '') + (x.paths ? '<br><span class="faint">' + esc(x.paths) + '</span>' : '') + '</td><td>' + (x.team && DP.E.rosters[x.team] ? FX.chip(x.team, { short: true }) : '') + '</td><td class="small faint">' + esc(x.from || '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted small">Nothing yet.</p>';
     });
   }
   DP.pages['app-net'] = {
-    title: 'League server · app prototype',
+    title: 'Shared league · app prototype',
     render: function (el) {
       var E = DP.E, me = DP.state.team, q = U.parseHash().q || {};
       if (q.ml) {
         try { history.replaceState(null, '', location.pathname + location.search + '#/app-net'); } catch (e) { /* old browser */ }
         setTimeout(function () { mailUse(q.srv, q.ml, q.k); }, 0);
       }
-      var h = FX.head('🌐 League server', 'One shared league that every manager joins from their own phone or computer, instead of a sandbox on each device.');
+      var h = FX.head('🌐 Shared league', 'One shared league that every manager joins from their own phone or computer, instead of a sandbox on each device.');
       if (FX.shared()) {
         var on = N.online || {};
         if (N.status === 'signed out') {
           // the reason alone ("This device was signed out (…): join again" read twice next to the heading and the button)
           var why = String(N.err || '').replace(/^This device was signed out\s*/, '').replace(/:?\s*join again\b.*$/i, '').replace(/^\((.*)\)$/, '$1').trim();
-          h += '<div class="callout warn" role="alert"><b>🔒 This device is signed out</b>' + (why ? ' (' + esc(why) + ')' : '') + '. Join again with your team\'s join code. <button class="btn sm" type="button" id="net-rejoin">Join again</button></div>';
+          h += '<div class="callout warn" role="alert"><b>🔒 This device is signed out</b>' + (why ? ' (' + esc(why) + ')' : '') + '. Join again with your team\'s join code, a passkey, or an emailed sign-in link. <button class="btn sm" type="button" id="net-rejoin">Join again</button></div>';
         }
         // signed out: only what this device knows (no "Connected", no cards that need a sign-in to load)
         var so = N.status === 'signed out';
         var nc = null; try { nc = N.commish && JSON.parse(sessionStorage.getItem(NEWCODES) || 'null'); } catch (x) { nc = null; }
         if (nc && nc.codes && Date.now() - nc.at < 6 * 3600e3) h += '<div class="card" style="margin-top:0;border-color:var(--good)" id="net-newc"><h2>🔑 The new join codes</h2><p class="small">You started the league over: every team has a new code and every device was signed out. This device is signed back in as the commissioner. Send each manager their code now; once you hide this card the codes aren\'t shown again (a lost one is replaced with New code on this page).</p><div id="net-newcodes"></div><p><button class="btn sm" type="button" id="net-newhide">I\'ve sent them: hide the codes</button></p></div>';
+        if (!so) h += '<div class="card" id="net-todo" hidden style="margin-top:0;border-color:var(--good)"></div>';
         h += '<div class="grid g2"><div class="card"><h2>' + (so ? 'This device' : 'Connected') + '</h2><ul class="list-plain small">' +
           '<li><span>League</span><span class="grow"></span><b>' + esc(cfg.name || 'Dynasty Puck') + '</b></li>' +
           '<li><span>Server</span><span class="grow"></span><code>' + esc(base()) + '</code></li>' +
@@ -825,23 +948,24 @@
           '<li><span>Status</span><span class="grow"></span>' + FX.netChip() + '</li>' +
           '<li><span>League version</span><span class="grow"></span>' + num(N.v) + ' <span class="faint">(' + (so ? 'the last this device saw' : 'every saved move adds one') + ')</span></li>' +
           (so ? '' : '<li><span>Saved from this device</span><span class="grow"></span>' + N.changes + ' move' + (N.changes === 1 ? '' : 's') + ' this visit</li>') + '</ul>' +
-          '<p class="small"><button class="btn sm ghost" type="button" id="net-leave">Leave this league on this device</button> <span class="faint">(goes back to your own sandbox; join again with your code)</span></p></div>' +
+          (so ? '<p class="small"><button class="btn sm ghost" type="button" id="net-leave">Leave this league on this device</button> <span class="faint">(goes back to your own sandbox; join again with your code)</span></p>' : '<p class="small faint">Signing out is under 🔒 Your sign-in.</p>') + '</div>' +
           (so ? '</div>' :
+          '<div class="card"><h2>🔒 Your sign-in</h2><div id="net-mine" class="small"><p class="muted">Loading…</p></div></div></div>' +
+          '<div class="grid g2" style="margin-top:14px"><div class="card" id="net-alerts"><h2>📲 Phone alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
           '<div class="card"><h2>Who\'s here</h2><div id="net-who" class="small"><p class="muted">Loading…</p></div></div></div>' +
-          '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🔒 Your sign-in</h2><div id="net-mine" class="small"><p class="muted">Loading…</p></div></div>' +
-          '<div class="card" id="net-alerts"><h2>📲 Phone alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
-          (N.commish ? '<div class="card"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') + '</div>' +
+          (N.commish ? '<div class="card" style="margin-top:14px"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (Start the league over, below). Other teams\' max bids and draft queues aren\'t in it.</p></div>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>📡 Nightly data build <span class="badge">commissioner</span></h2><div id="net-feed" class="small"><p class="muted">Loading…</p></div></div>' : '') +
           (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label><br><label><input type="radio" name="net-ofrom" value="file"> a copy you downloaded (below: 💾 Backups)</label> <input type="file" id="net-ofile" accept=".json,application/json" aria-label="The downloaded copy of the league"></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>Sign-in record</h2><div class="hint">Every join (with a code, a passkey or an email link), failed attempt, PIN change, passkey or email added or removed, new code and sign-out (newest first; addresses shortened).</div><div id="net-signins"><p class="muted small">Loading…</p></div></div>' : '') +
           '<div class="card" style="margin-top:14px"><h2>League activity</h2><div class="hint">Every saved move, newest first, with the team that made it. The server keeps them all, so any move can be traced and reversed.</div><div id="net-log"><p class="muted small">Loading…</p></div></div>');
         el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
-        U.qs('#net-leave', el).addEventListener('click', function () { if (confirm('Leave the shared league on this device? Your moves stay saved on the server; you can join again with your code.')) FX.netLeave(); });
+        if (U.qs('#net-leave', el)) U.qs('#net-leave', el).addEventListener('click', function () { if (confirm('Leave the shared league on this device? Your moves stay saved on the server; you can join again with your code.')) FX.netLeave(); });
         // join again right here: the device stays a (signed-out) member of this league until the new code works; it
         // never falls back to a private sandbox that looks like the league (tenth usability test)
         var rj = U.qs('#net-rejoin', el); if (rj) rj.addEventListener('click', function () { FX.netRejoin(); });
         mySignIn(el); phoneAlerts(el); if (N.commish) security(el);
+        if (!so) todo(el);
         if (U.qs('#net-newcodes', el)) {
           showCodes(U.qs('#net-newcodes', el), nc, nc.cm, true);
           U.qs('#net-newhide', el).addEventListener('click', function () { if (!confirm('Hide the new codes? They aren\'t shown again.')) return; try { sessionStorage.removeItem(NEWCODES); } catch (x) { /* ignore */ } var c = U.qs('#net-newc', el); if (c) c.remove(); var f = U.qs('#main'); if (f) f.focus(); });
@@ -857,7 +981,7 @@
             N.restarting = true;   // the server signs every device out: not a "you were signed out" screen for this one
             FX.netSetup(base(), U.qs('#net-okey', el).value, cfg.name, true, fresh, N.team, src ? src.doc : null, src ? src.at : null).then(function (r) {
               if (r.err) { N.restarting = false; m.textContent = '⚠️ ' + r.err; return; }
-              // keep the new codes for this tab (they're shown once, on the League server page, until the commissioner
+              // keep the new codes for this tab (they're shown once, on the Shared league page, until the commissioner
               // hides them), then sign this device back in with the commissioner code. The page used to redraw as signed
               // out at once and the codes were never seen: nobody could join. Eleventh usability test.
               try { sessionStorage.setItem(NEWCODES, JSON.stringify({ codes: r.codes, url: r.url, cm: N.team, at: Date.now() })); } catch (x) { /* private mode: shown below instead */ }
@@ -907,7 +1031,7 @@
         '<label class="small" for="net-code">Your team\'s join code <span class="faint">(from the commissioner)</span></label><input id="net-code" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MPQ-R3XTA" style="width:100%">' +
         '<div id="net-pinrow" hidden><label class="small" for="net-pin">Your team\'s PIN</label><input id="net-pin" type="password" autocomplete="current-password" inputmode="text" style="width:100%"></div>' +
         '<p><button class="btn primary" type="submit">Join</button> <span id="net-jmsg" class="small" role="status"></span></p></form>' +
-        (pkCan() ? '<p class="small" id="net-pkrow">Added a passkey before? <button class="btn sm" type="button" id="net-pk">🔑 Sign in with a passkey</button> <span class="faint">(no code needed)</span></p>' : '') +
+        (pkCan() ? '<p class="small" id="net-pkrow">Added a passkey before? <button class="btn sm" type="button" id="net-pk">🔑 Sign in with a passkey</button> <span class="faint">(no code needed)</span><br><span id="net-pkmsg2" role="status"></span></p>' : '') +
         '<details class="small" id="net-mlbox" hidden><summary>✉️ Email me a sign-in link</summary><form id="net-mlf" class="fxform"><label for="net-mle">Your email <span class="faint">(one you confirmed in the app)</span></label><input id="net-mle" type="email" autocomplete="email" style="width:100%"><p><button class="btn sm" type="submit">Send the link</button> <span id="net-mlmsg" role="status"></span></p></form></details></div>' +
         '<details class="card" id="net-setupc" open><summary><b>Commissioner: start the shared league</b></summary><form id="net-setup" class="fxform" style="margin-top:8px">' +
         '<label class="small" for="net-surl">League server address</label><input id="net-surl" type="url" value="' + esc(here) + '" style="width:100%">' +
@@ -939,7 +1063,7 @@
       });
       var pkb = U.qs('#net-pk', el);
       if (pkb) pkb.addEventListener('click', function () {
-        var m = U.qs('#net-jmsg', el); m.textContent = 'Follow your device\'s prompt…'; pkb.disabled = true;
+        var m = U.qs('#net-pkmsg2', el) || U.qs('#net-jmsg', el); m.textContent = 'Follow your device\'s prompt…'; pkb.disabled = true;
         FX.netPasskeySignIn(U.qs('#net-url', el).value).then(function (err) { pkb.disabled = false; if (err) m.textContent = '⚠️ ' + err; });
       });
       U.qs('#net-setup', el).addEventListener('submit', function (e) {

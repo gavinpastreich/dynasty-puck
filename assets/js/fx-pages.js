@@ -222,18 +222,7 @@
       e.preventDefault(); var inp = U.qs('#fxpost-t', f), t = (inp.value || '').trim(); if (!t || !me) return;
       FX.post(me, t); FX.save(); DP.render();
     });
-    var an = U.qs('#fxann-new', f); if (an) an.addEventListener('click', function () {
-      var body = ui.modal('<h2 style="margin-top:0">📌 Announcement</h2><label class="small" for="an-t">To every team, from the commissioner</label><textarea id="an-t" maxlength="1000" rows="5" style="width:100%" placeholder="e.g. The auction is Saturday, July 18 at 8 pm Eastern. Lock your contract decisions by Friday."></textarea>' +
-        '<p class="small muted">It is pinned at the top of League home until you unpin it, posted on the message board, and every team gets a notification' + FX.sb(' (in a shared league, also on phones with alerts on).', ' (and a phone alert, if they turned alerts on).') + '</p><p><button class="btn primary" type="button" id="an-go">Post the announcement</button> <button class="btn" type="button" id="an-no">Cancel</button></p>');
-      var ta = U.qs('#an-t', body); ta.focus();
-      U.qs('#an-no', body).addEventListener('click', function () { ui.closeModal(); });
-      U.qs('#an-go', body).addEventListener('click', function () {
-        var t = ta.value.trim().slice(0, 1000);
-        if (t.length < 3) { FX.toast('Write the announcement first'); ta.focus(); return; }
-        FX.post(me, t); var P = FX.st().board[FX.st().board.length - 1]; P.cm = 1; P.ann = 1; P.by = me;
-        FX.save(); ui.closeModal(); FX.toast('Announcement posted and pinned'); DP.render();
-      });
-    });
+    var an = U.qs('#fxann-new', f); if (an) an.addEventListener('click', function () { FX.announce(me); });
     var pn = U.qs('#fxpoll-new', f); if (pn) pn.addEventListener('click', function () {
       var body = ui.modal('<h2 style="margin-top:0">📊 New poll</h2><label class="small" for="pl-q">Question</label><input id="pl-q" maxlength="200" style="width:100%" placeholder="e.g. Move the trade deadline to Feb 5?">' +
         '<p class="small" style="margin:10px 0 4px">Choices (2 to 6)</p>' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<input class="pl-o" maxlength="80" style="width:100%;margin-bottom:6px" aria-label="Choice ' + (i + 1) + '" placeholder="' + (i === 0 ? 'Yes' : i === 1 ? 'No' : 'Choice ' + (i + 1) + ' (optional)') + '">'; }).join('') +
@@ -305,6 +294,21 @@
 
   // ================================================================== My team: roster & lineup
   var sel = null;   // the player picked to move (id)
+  // the commissioner's announcement: pinned at the top of League home, on the board, and a notification to every team.
+  // Opened from the board and from the Commissioner tab (twelfth usability test: it was only on the board)
+  FX.announce = function (me) {
+      var body = ui.modal('<h2 style="margin-top:0">📌 Announcement</h2><label class="small" for="an-t">To every team, from the commissioner</label><textarea id="an-t" maxlength="1000" rows="5" style="width:100%" placeholder="e.g. The auction is Saturday, July 18 at 8 pm Eastern. Lock your contract decisions by Friday."></textarea>' +
+        '<p class="small muted">It is pinned at the top of League home until you unpin it, posted on the message board, and every team gets a notification' + FX.sb(' (in a shared league, also on phones with alerts on).', ' (and a phone alert, if they turned alerts on).') + '</p><p><button class="btn primary" type="button" id="an-go">Post the announcement</button> <button class="btn" type="button" id="an-no">Cancel</button></p>');
+      var ta = U.qs('#an-t', body); ta.focus();
+      U.qs('#an-no', body).addEventListener('click', function () { ui.closeModal(); });
+      U.qs('#an-go', body).addEventListener('click', function () {
+        var t = ta.value.trim().slice(0, 1000);
+        if (t.length < 3) { FX.toast('Write the announcement first'); ta.focus(); return; }
+        FX.post(me, t); var P = FX.st().board[FX.st().board.length - 1]; P.cm = 1; P.ann = 1; P.by = me;
+        FX.save(); ui.closeModal(); FX.toast('Announcement posted and pinned'); DP.render();
+      });
+  };
+
   DP.pages['app-team'] = {
     title: 'My team · app prototype',
     render: function (el, hsh) {

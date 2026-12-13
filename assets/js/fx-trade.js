@@ -514,7 +514,11 @@
         if (q.get && E.byId[q.get]) { draft.get['p:' + q.get] = 1; try { history.replaceState(null, '', U.hash('app-trades', null, { with: q.with })); } catch (e) {} }
       }
       if (!draft.with || draft.with === me) draft = nd(E.teams.filter(function (t) { return t !== me; })[0]);
-      var tab = q.tab || 'build', inc = s.trades.filter(function (x) { return FX.tradeAwaits(x, me); });
+      var inc = s.trades.filter(function (x) { return FX.tradeAwaits(x, me); });
+      // the Trades button opens on Offers when one is waiting for you (twelfth usability test: it opened the builder)
+      var tab = q.tab || (inc.length && !q.with && !q.get ? 'inbox' : 'build');
+      // the address keeps the tab it opened on, so an offer arriving while you build doesn't switch the page under you
+      if (!q.tab) { try { var q2 = U.parseHash().q || {}; q2.tab = tab; history.replaceState(history.state, '', U.hash('app-trades', null, q2)); } catch (e) { /* no history API */ } }   // the address as it is now (a ?get= already used is gone)
       var dl = FX.deadlineDate();
       var dlTxt = dl ? (FX.tradesClosed() ? '<div class="callout warn small">⏰ The trade deadline (' + esc(FX.deadlineText()) + ') has passed: trades are closed until the offseason.</div>' : dl > E.now() ? '<p class="small">⏰ Trade deadline: <b>' + esc(FX.deadlineText()) + '</b> (' + FX.until(dl) + ' left). After it, the hometown discount goes to the team holding a player.</p>' : '') : '';
       var h = FX.head('🔁 Trades', 'Build a trade with players, picks and cap space, with one or two other teams. Before you send it you see what it does to both teams\' cap and roster and what the HQ models think of it; ' + FX.sb('the other team\'s AI manager then accepts, counters or declines.', 'the other manager then accepts, counters or declines.') + ' Accepted trades go through commissioner review (' + (s.set.tradeReview === 'none' ? 'off' : s.set.reviewHours + ' h') + ').');
@@ -522,7 +526,7 @@
       if (FX._trMsg) { h += '<div class="callout ' + FX._trMsg.cls + ' small" role="status" id="fxtr-flash" tabindex="-1">' + esc(FX._trMsg.t) + ' <a href="' + U.hash('app-trades', null, { tab: FX._trMsg.tab }) + '">' + (FX._trMsg.tab === 'inbox' ? 'See Offers' : 'See History') + ' →</a></div>'; FX._trMsg = null; }
       h += dlTxt + '<div class="tabs" role="tablist">' + [['build', 'New trade'], ['inbox', 'Offers' + (inc.length ? ' (' + inc.length + ')' : '')], ['block', 'Trading block'], ['hist', 'History']].map(function (x) { return '<button type="button" role="tab" data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="fxtr"></div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
-      U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('app-trades', null, { tab: b.dataset.tab === 'build' ? undefined : b.dataset.tab }); }); });
+      U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('app-trades', null, { tab: b.dataset.tab }); }); });
       var box = U.qs('#fxtr', el);
       if (tab === 'build') build(box, me); else if (tab === 'inbox') inbox(box, me); else if (tab === 'block') block(box, me); else hist(box, me);
       // keyboard and screen-reader users land on what just happened: the answer to an offer, or the counter banner
@@ -756,7 +760,7 @@
     // the proposer withdraws an offer; a team that said yes can back out until the deal is done
     if ((tr.status === 'pending' && (tr.from === me || (tr.acc || {})[me])) || (tr.status === 'review' && FX.tradeIn(tr, me))) acts += ' <button class="btn sm" type="button" data-wd="' + tr.id + '">' + (tr.status === 'review' || tr.from !== me ? 'Back out' : 'Withdraw') + '</button>';
     // a shared league: talk it over with the other side(s) in private messages (fx-net.js)
-    if ((tr.status === 'pending' || tr.status === 'declined') && me && FX.tradeIn(tr, me) && FX.shared() && FX.net && FX.net.on) P.forEach(function (o) { if (o !== me && !FX.ai(o)) acts += ' <a class="btn sm ghost" href="' + U.hash('app-msgs', null, { with: o }) + '" aria-label="Message ' + esc(U.teamName(o)) + '">💬 ' + esc(U.teamAbbr(o)) + '</a>'; });
+    if ((tr.status === 'pending' || tr.status === 'declined') && me && FX.tradeIn(tr, me) && FX.shared() && FX.net && FX.net.on) P.forEach(function (o) { if (o !== me && !FX.ai(o)) acts += ' <a class="btn sm ghost" href="' + U.hash('app-msgs', null, { with: o, t: ('About the offer (' + FX.tradeSummary(tr) + '): ').slice(0, 280) }) + '" aria-label="Message ' + esc(U.teamName(o)) + ' about this offer">💬 Message ' + esc(U.teamAbbr(o)) + '</a>'; });
     if (tr.status === 'review' && FX.shared() && FX.st().set.tradeReview === 'vote' && me && !FX.tradeIn(tr, me)) {
       var mv0 = (tr.votes || {})[me], tv = FX.tradeVotes(tr);
       acts += '<span class="small">🗳️ Your vote' + (mv0 ? ': <b>' + (mv0 === 'veto' ? 'veto' : 'let it through') + '</b>' : '') + ' </span><button class="btn sm' + (mv0 === 'ok' ? ' primary' : '') + '" type="button" data-vote="ok" data-tid="' + tr.id + '" aria-pressed="' + (mv0 === 'ok') + '">✅ Let it through</button> <button class="btn sm' + (mv0 === 'veto' ? ' primary' : '') + '" type="button" data-vote="veto" data-tid="' + tr.id + '" aria-pressed="' + (mv0 === 'veto') + '">❌ Veto</button> <span class="small faint">' + tv.veto.length + ' of ' + tv.voters.length + ' to veto so far (a majority vetoes)</span>';
