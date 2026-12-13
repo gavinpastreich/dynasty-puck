@@ -862,3 +862,11 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 /* skip link: off screen until it has keyboard focus */
 .skip { position: absolute; left: -9999px; top: 8px; z-index: 1000; padding: 8px 14px; background: var(--card); color: var(--ink); border: 2px solid var(--accent); border-radius: var(--radius); font-weight: 600; text-decoration: none; }
 .skip:focus { left: 8px; }
+
+/* touch screens: small buttons, option toggles and checkbox labels are thumb-sized (phone usability tests, December 2026) */
+@media (pointer: coarse) {
+  .btn.sm { min-height: 36px; padding: 6px 10px; }
+  .seg button { min-height: 40px; }
+  .controls label:has(> input[type="checkbox"]), .controls label:has(> input[type="radio"]) { min-height: 40px; }
+  .controls input[type="checkbox"], .controls input[type="radio"] { width: 20px; height: 20px; }
+}
