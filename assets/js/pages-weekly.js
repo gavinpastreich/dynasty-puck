@@ -145,7 +145,7 @@
   function lineTxt(x) {
     if (!x) return '';
     var l = x.l;
-    return x.p.G ? pl(l[1], 'win', 'wins') + (l[3] ? ', ' + U.rate(1 - l[2] / l[3]) + ' on ' + l[3] + ' shots' : '') + (l[4] ? ', ' + pl(l[4], 'shutout', 'shutouts') : '')
+    return x.p.G ? pl(l[1], 'win', 'wins') + (l[3] ? ', ' + U.rate(U.gSv(l)) + ' on ' + l[3] + ' shots' : '') + (l[4] ? ', ' + pl(l[4], 'shutout', 'shutouts') : '')
       : l[1] + 'G ' + l[2] + 'A in ' + l[0] + ' GP, ' + l[4] + ' SOG' + (l[6] + l[7] ? ', ' + pl(l[6], 'hit', 'hits') + ', ' + pl(l[7], 'block', 'blocks') : '');
   }
   // A team's season so far, week by week: the result, the opponent, its place in the standings after the week (rebuilt

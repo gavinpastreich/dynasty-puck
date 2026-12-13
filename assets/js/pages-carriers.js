@@ -8,7 +8,7 @@
   // category -> how to read it from a weekly line (skater: [GP, G, A, PIM, SOG, STP, Hit, Blk, Tk, Cor]; goalie: [GP, W, GA, SA, SHO, TOI])
   var SK = [['PtD', function (l, p) { return p.pos === 'D' ? l[1] + l[2] : 0; }], ['G', function (l) { return l[1]; }], ['A', function (l) { return l[2]; }], ['GA2', function (l) { return 2 * l[1] + l[2]; }],
     ['PIM', function (l) { return l[3]; }], ['SOG', function (l) { return l[4]; }], ['STP', function (l) { return l[5]; }], ['Hit', function (l) { return l[6]; }], ['Blk', function (l) { return l[7]; }], ['Tk', function (l) { return l[8]; }], ['Cor', function (l) { return l[9]; }]];
-  var GK = [['W', function (l) { return l[1]; }], ['SHO', function (l) { return l[4]; }], ['Saves', function (l) { return l[3] - l[2]; }]];
+  var GK = [['W', function (l) { return l[1]; }], ['SHO', function (l) { return l[4]; }], ['Saves', function (l) { return U.gSaves(l); }]];
 
   DP.carriers = function (t, details) {
     var E = DP.E, by = {}, weeks = 0;

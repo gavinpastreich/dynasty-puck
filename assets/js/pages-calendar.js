@@ -18,7 +18,7 @@
       var g = days.filter(function (d) { return by[d]; });
       return { p: p, start: !!start[p.id], ir: p.fs === 'IR' && !start[p.id], by: by, b2b: g.filter(function (d) { return has[d - 1]; }), n: g.length };
     }).sort(function (a, b) { return (b.start - a.start) || ((a.p.G ? 2 : a.p.pos === 'D' ? 1 : 0) - (b.p.G ? 2 : b.p.pos === 'D' ? 1 : 0)) || b.n - a.n || (b.p.WAR || 0) - (a.p.WAR || 0); });
-    var perDay = days.map(function (d) { return rows.filter(function (r) { return r.start && r.by[d]; }).length; });
+    var perDay = days.map(function (d) { return rows.filter(function (r) { return r.start && !r.p.G && r.by[d]; }).length; });   // skaters, like the GP total beside them (the days counted goalies too, so they added up to more: third HQ usability test)
     return { w: w, wi: wi, days: days, rows: rows, perDay: perDay, starts: E.sum(rows.filter(function (r) { return r.start && !r.p.G; }).map(function (r) { return r.n; })), gStarts: E.sum(rows.filter(function (r) { return r.start && r.p.G; }).map(function (r) { return r.n; })) };
   };
 
@@ -36,7 +36,7 @@
           C.days.map(function (d) { var g = r.by[d]; return g ? '<td class="cal-g' + (r.b2b.indexOf(d) >= 0 ? ' b2b' : '') + '" title="' + esc((g[2] ? 'vs ' : '@ ') + g[1]) + (r.b2b.indexOf(d) >= 0 ? ' (second night of a back-to-back)' : '') + '">' + (g[2] ? '' : '@') + esc(g[1]) + (r.b2b.indexOf(d) >= 0 ? '⚡' : '') + '</td>' : '<td class="cal-x"></td>'; }).join('') + '</tr>';
       };
       h += '<div class="card flush"><div class="tbl-wrap"><table class="t small cal"><thead><tr><th>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</th><th class="num">GP</th>' + C.days.map(function (d) { return '<th class="cal-d">' + dayLab(d) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        '<tr class="cal-sum"><td><b>Projected starters playing</b>' + (C.gStarts ? ' <span class="faint small">(GP: skaters only; the starting goalies\' teams have ' + C.gStarts + ' games between them)</span>' : '') + '</td><td class="num"><b>' + C.starts + '</b></td>' + C.perDay.map(function (n) { return '<td class="num"><b>' + n + '</b></td>'; }).join('') + '</tr>' +
+        '<tr class="cal-sum"><td><b>Projected starters playing</b>' + (C.gStarts ? ' <span class="faint small">(skaters only, each night too; the starting goalies\' teams have ' + C.gStarts + ' games between them)</span>' : '') + '</td><td class="num"><b>' + C.starts + '</b></td>' + C.perDay.map(function (n) { return '<td class="num"><b>' + n + '</b></td>'; }).join('') + '</tr>' +
         C.rows.filter(function (r) { return r.start; }).map(row).join('') + '<tr><td colspan="' + (C.days.length + 2) + '" class="small muted" style="padding-top:10px">Bench, minors and IR</td></tr>' + C.rows.filter(function (r) { return !r.start; }).map(row).join('') + '</tbody></table></div></div>';
       h += '<p class="small muted">GP in the starters row = skater games from the projected starters; goalies are left out of it, since goalies play only the nights they start. Players in a Fantrax IR slot are listed with their NHL team\'s games, but they do not play while hurt. Starters = the optimal lineup by games played, as on the Team Hub; your Fantrax lineup may differ.</p>';
       el.innerHTML = h;

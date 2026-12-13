@@ -2033,6 +2033,12 @@ nights and engine): Cor's z variance is 1.25 with the locked lineups (1.19 with 
 when the actual weekly Cor was the model's. After the fit's shrink that is a variance multiplier of about 1.19 instead
 of 1.15, well inside the noise of 70 matchups, so `E.COR_VAR` stays 78.
 
+**Dressed without a shift (2026-12-13).** A skater on a game's roster who never took a shift (Zachary L'Heureux,
+Colorado, 2026-10-13) got a Cor 0 entry, so his games counted (4) exceeded the NHL's games played (3) and `apply()`
+fell back to the model for his whole season (21.8 instead of the counted 20; the only non-whole season Cor of 186).
+Shift-chart games now leave such a skater out, and `apply()` also accepts more games counted than played when the
+extra ones are all zeros (days stored before the fix). Checked in `tools/test/check_pbpcor.py`.
+
 ## Tonight's lines in the live file (2026-12-13)
 The live job also publishes every player's line so far tonight, not only the Fantrax lineups' totals: `live.gl` in
 score.json = {NHL id: row} in the game-log format of `tools/research/game_log.py` without the day (skaters [team,
@@ -2104,8 +2110,9 @@ An audit checked numbers on the HQ against the NHL's own reports. Seven fixes ca
   report each (`patch_saves()` in `tools/research/game_log.py`); rows without saves fall back to shots minus goals.
 - **Ice time in the game logs** is kept to the second (minutes to two decimals), not rounded to the minute.
 - **Labels.** Regulation wins are "the first tiebreaker between clubs level on points and games played"; SAT% is described as the
-  share of shot attempts in the club's games as the NHL's team reports give it (whether that is 5-on-5 isn't confirmed, so the
-  label doesn't say); the percentile hint on player pages says it ranks the projected rate, not what he has done so far.
+  share of shot attempts in the club's games as the NHL's team reports give it. Confirmed 2026-12-13 that it is 5-on-5:
+  for all 32 clubs the realtime report's `satPct` equals `satFor / (satFor + satAgainst)` from the 5-on-5 shooting report
+  (`team/summaryshooting`, whose `satFor` is below the all-situations attempts: Dallas 1,261 vs 1,649), so the label says 5-on-5; the percentile hint on player pages says it ranks the projected rate, not what he has done so far.
 - **Ice Time page:** the last-14-days columns show "–" for a player with fewer than 2 games in that span.
 - **Line & PP Changes** counts changes, players and night-to-night moves separately.
 - **Ties.** Records' individual weekly highs say "+N more tied" when others share third place (earlier week first among ties),
@@ -2121,6 +2128,12 @@ matched Fantrax's official matchup records in 69 of 70 matchups with saves and 6
 is the one left, 7-6-2 vs Fantrax's 8-5-2). The live odds' simulation uses the same formula, so a finished week's odds end
 at its result. Still on 1 − GA/SA: the records page's single-goalie week save % (the week lines carry no saves) and the
 build's model internals (league save %, projections), where the difference is far below the model's error.
+Each goalie's own week line (`pl`) carries his SVx as a 7th field when it isn't 0 (2026-12-13), and every page that
+shows a goalie's week save % or saves (Record Book, Weekly, Wire, Lineup Regrets, Category Carriers, player pages) goes
+through `U.gSv(l)` / `U.gSaves(l)` in util.js, so a single goalie's save % is saves / shots like the team's. Lines saved
+before then have no 7th field and read as 1 - GA/SA (none of them is in a Record Book top list).
+The projections keep 1 - GA/SA: over this season's 1,112 goalie games (game logs, 2026-12-13) saves differ from shots
+minus goals in 6 games, 6 saves on 28,598 shots, so league save % is .89118 by saves vs .89097 by 1 - GA/SA (0.0002).
 
 ## Cap and contract audit fixes (2026-12-13)
 An independent check recomputed every team's cap from snapshot.json, the contract sheet and cap_penalties.csv: all 14

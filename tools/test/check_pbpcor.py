@@ -64,6 +64,10 @@ src, cor = PC.game_cor(1, pbp, rows)
 ok(src == "shifts", "made-up game: counted from the shift charts")
 ok(cor == {1: 1, 2: 0, 3: -1, 4: -1, 5: 1}, f"made-up game, shift charts: {cor}")
 ok(set(cor) == {1, 2, 3, 4, 5}, "every dressed skater gets an entry (goalies none)")
+# a skater on the roster without a single shift didn't play (the NHL gives him no game): no entry (L'Heureux, 2026-10-13)
+pbp6 = dict(pbp, rosterSpots=spots + [{"playerId": 6, "teamId": HM, "positionCode": "C", "sweaterNumber": 66}])
+src6, cor6 = PC.game_cor(1, pbp6, rows)
+ok(src6 == "shifts" and 6 not in cor6 and cor6 == cor, f"a dressed skater with no shift gets no entry: {cor6}")
 
 # ---- the same game from an HTML report (on-ice players listed on each event)
 
@@ -125,6 +129,26 @@ if files:
     sk = {pid: {"gp": 2}}
     PC.apply(sk, day, day, today=dt.date.fromisoformat(day) + dt.timedelta(days=30))
     ok("corx" not in sk[pid], "apply(): more games played than counted -> the model")
+    # more games counted than played: fine when the extra ones are zeros (a stored day that still lists a skater
+    # dressed without a shift, at Cor 0); not when they aren't
+    zp = next((int(p) for g in rec.values() for p, v in g["pl"].items() if v == 0), None)
+    if zp is not None:
+        zv = sum(g["pl"].get(str(zp), 0) for g in rec.values()); zn = sum(1 for g in rec.values() if str(zp) in g["pl"])
+        sk = {zp: {"gp": zn}}
+        PC.ZEROS.clear()
+        PC.apply(sk, day, day, today=dt.date.fromisoformat(day) + dt.timedelta(days=30))
+        ok(sk[zp].get("corx") == zv, "apply(): games counted = games played -> counted")
+    nz = next((int(p) for g in rec.values() for p, v in g["pl"].items() if v != 0), None)
+    if nz is not None:
+        sk = {nz: {"gp": 0.5}}   # fewer played than counted, and the extra game isn't a zero
+        PC.apply(sk, day, day, today=dt.date.fromisoformat(day) + dt.timedelta(days=30))
+        ok("corx" not in sk[nz], "apply(): an extra counted game that isn't a zero -> the model")
+# the season: L'Heureux (3 NHL games) was listed dressed on 2026-10-13 without a shift; his counted Cor is used
+tot, cnt = PC.range_cor("2026-10-07", "2026-10-13", today=dt.date(2026, 12, 13))
+if cnt.get(8482742):
+    sk = {8482742: {"gp": 3}}
+    PC.apply(sk, "2026-10-07", "2026-10-13", today=dt.date(2026, 12, 13))
+    ok(sk[8482742].get("corx") == tot[8482742], f"apply(): a skater dressed once without a shift keeps his counted Cor ({sk[8482742].get('corx')}, {cnt[8482742]} counted for 3 played)")
 
 print(f"{n - fails}/{n} pbp-Cor checks passed")
 sys.exit(1 if fails else 0)

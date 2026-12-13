@@ -234,5 +234,14 @@ try:
 finally:
     SB._fresh, SB.PC.game_cor, SB.PC._text = real_fresh, real_gc, real_text
 
+# ---- a goalie's week line carries his own SVx (saves - (shots - goals)) as a 7th field when it isn't 0, and the team
+# total adds it, so his save % on the site is saves / shots like Fantrax's (U.gSv)
+look = {"g1": ("A", 101, True, False), "g2": ("B", 102, True, False)}.get
+gk = {101: {"gp": 2, "w": 1, "ga": 5, "sa": 60, "sho": 0, "toi": 120.0, "svs": 56},   # 1 goal wasn't a shot on goal
+      102: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}}
+r, _ = SB.team_totals([("g1", "G"), ("g2", "G")], look, {}, gk, lambda h: 0)
+ok(r["pl"]["A"] == [2, 1, 5, 60, 0, 120.0, 1] and r["pl"]["B"] == [1, 1, 2, 30, 0, 60.0], f"goalie lines carry SVx when it isn't 0: {r['pl']}")
+ok(r["tot"]["SVx"] == 1 and r["tot"]["GA"] == 7 and r["tot"]["SA"] == 90, f"team total adds it: {r['tot']['SVx']}")
+
 print(f"check_live: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

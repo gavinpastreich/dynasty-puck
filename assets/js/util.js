@@ -50,6 +50,10 @@
   };
 
   // teams
+  // a goalie's week line [GP, W, GA, SA, SHO, TOI, SVx?]: saves and save % as the NHL and Fantrax count them (saves /
+  // shots; SVx = saves - (shots - goals), a goal that wasn't a shot on goal; lines saved before it was kept have none)
+  U.gSaves = function (l) { return (l[3] || 0) - (l[2] || 0) + (l[6] || 0); };
+  U.gSv = function (l) { return l[3] ? 1 - ((l[2] || 0) - (l[6] || 0)) / l[3] : null; };
   U.teamName = function (code) { return (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
   // possessive: "Bethesda Bullies'" (a plural team name), "Cake Eaters'", "South Philly Gravy's"
   U.poss = function (s) { s = String(s == null ? '' : s); return s + (/s$/i.test(s) ? '\'' : '\'s'); };

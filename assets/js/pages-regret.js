@@ -18,7 +18,7 @@
   function score(r) { var x = [0, 0, 0]; r.forEach(function (v) { if (v === 1) x[0]++; else if (v === -1 || v === -2) x[1]++; else x[2]++; }); return x; }
   DP.regretLine = function (p, l) {
     if (!l) return 'no games';
-    return p.G ? l[0] + ' GP, ' + l[1] + ' W, ' + (l[3] ? U.rate(1 - l[2] / l[3]) : '–') + ' SV%' : l[0] + ' GP, ' + l[1] + ' G, ' + l[2] + ' A, ' + l[4] + ' SOG, ' + (l[6] + l[7]) + ' Hit+Blk';
+    return p.G ? l[0] + ' GP, ' + l[1] + ' W, ' + (l[3] ? U.rate(U.gSv(l)) : '–') + ' SV%' : l[0] + ' GP, ' + l[1] + ' G, ' + l[2] + ' A, ' + l[4] + ' SOG, ' + (l[6] + l[7]) + ' Hit+Blk';
   };
   // every team's best single swap in week n: { t, o, s0, s1, gain, flip, inP, inL, outP, outL, from }
   DP.lineupRegrets = function (n) {
@@ -53,7 +53,7 @@
     return out.sort(function (a, b) { return (b.flip - a.flip) || b.gain - a.gain; });
   };
   DP.regretText = function (r, opt) {
-    var res = function (s) { return s[0] + '-' + s[1] + (s[2] ? '-' + s[2] : ''); };
+    var tie = (r.s0 && r.s0[2]) || (r.s1 && r.s1[2]), res = function (s) { return s[0] + '-' + s[1] + (tie ? '-' + (s[2] || 0) : ''); };   // "14-1-0 instead of 13-1-1", not "14-1 instead of 13-1-1"
     return (opt && opt.team === false ? '' : '<b>' + esc(U.teamName(r.t)) + '</b>: ') + 'starting ' + ui.plink(r.inP) + ' (' + esc(DP.regretLine(r.inP, r.inL)) + (r.from === 'minors' ? ', in the minors' : ', on the bench') + ') instead of ' + ui.plink(r.outP) + ' (' + esc(DP.regretLine(r.outP, r.outL)) + ') would have made it ' + res(r.s1) + ' instead of ' + res(r.s0) + (r.gmin ? ' (the swap gets the team to the ' + ((DP.E.RULES && DP.E.RULES.goalieMinGP) || 2) + '-start goalie minimum)' : '') + (r.flip ?' and <b>won the matchup</b>' : '') + '.';
   };
   // a team's regrets over every finished week (needs the week files loaded)

@@ -80,8 +80,8 @@
           var l = T.pl[id], p = E.byId[id], row = { id: id, p: p, t: t, n: d.n, l: l };
           if (!p) return;
           if (p.G) {
-            push(gk[0], l[1], row); push(gk[1], (l[3] || 0) - (l[2] || 0), row); push(gk[2], l[4], row);
-            if (l[0] >= 2 && l[3] > 0) push(gk[3], 1 - l[2] / l[3], row);
+            push(gk[0], l[1], row); push(gk[1], U.gSaves(l), row); push(gk[2], l[4], row);
+            if (l[0] >= 2 && l[3] > 0) push(gk[3], U.gSv(l), row);
           } else sk.forEach(function (r) { push(r, r.i < 0 ? l[1] + l[2] : l[r.i], row); });
         });
       });
@@ -129,7 +129,7 @@
         (T.active || []).forEach(function (id) {
           var p = E.byId[id], l = (T.pl || {})[id]; if (!p || !l) return;
           var v;
-          if (p.G) v = l[1] / sd.W + l[4] / sd.SHO + 2 * ((l[3] - l[2]) - l[3] * lg) / sd.GSAX;
+          if (p.G) v = l[1] / sd.W + l[4] / sd.SHO + 2 * (U.gSaves(l) - l[3] * lg) / sd.GSAX;
           else {
             v = l[1] / sd.G + l[2] / sd.A + (2 * l[1] + l[2]) / sd.GA2 + l[3] / sd.PIM + l[4] / sd.SOG + l[5] / sd.STP + l[6] / sd.Hit + l[7] / sd.Blk + l[8] / sd.Tk + l[9] / sd.Cor;
             if (p.pos === 'D') v += (l[1] + l[2]) / sd.PtD;
