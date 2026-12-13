@@ -412,7 +412,7 @@
   },
   "COL": {
    "team": "Colorado Avalanche",
-   "updated": "2026-12-11",
+   "updated": "2026-12-13",
    "source": "Evan Rawal",
    "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
    "pp1": [
@@ -1771,8 +1771,8 @@
   },
   "TOR": {
    "team": "Toronto Maple Leafs",
-   "updated": "2026-12-12",
-   "source": "Dave McCarthy",
+   "updated": "2026-12-13",
+   "source": "DFO Projections",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "pp1": [
     "Kirill Marchenko",
@@ -1798,7 +1798,7 @@
     "Nick Paul",
     "Brandon Duhaime",
     "Morgan Rielly",
-    "Dakota Mermis"
+    "Ben Danford"
    ],
    "f1": [
     "Easton Cowan",
@@ -1829,8 +1829,8 @@
     "Troy Stecher"
    ],
    "d3": [
-    "Dakota Mermis",
-    "Nick Blankenburg"
+    "Nick Blankenburg",
+    "Ben Danford"
    ],
    "goalies": [
     "Anthony Stolarz",

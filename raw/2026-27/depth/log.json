@@ -5239,6 +5239,8 @@
     {"d": "2026-12-13", "t": "LAK", "n": "Erik Gustafsson", "k": "pp", "from": "", "to": "PP1", "up": true},
     {"d": "2026-12-13", "t": "LAK", "n": "Samuel Helenius", "k": "line", "from": "F4", "to": "", "up": false},
     {"d": "2026-12-13", "t": "LAK", "n": "Trevor Moore", "k": "pp", "from": "PP2", "to": "", "up": false},
+    {"d": "2026-12-13", "t": "TOR", "n": "Ben Danford", "k": "line", "from": "", "to": "D3", "up": true},
+    {"d": "2026-12-13", "t": "TOR", "n": "Dakota Mermis", "k": "line", "from": "D3", "to": "", "up": false},
     {"d": "2026-12-13", "t": "VGK", "n": "Marc Gatcomb", "k": "line", "from": "", "to": "F4", "up": true},
     {"d": "2026-12-13", "t": "VGK", "n": "Raphael Lavoie", "k": "line", "from": "F4", "to": "", "up": false}
   ]
