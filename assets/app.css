@@ -1481,3 +1481,10 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 
 /* option toggles (.seg) are thumb-sized on touch screens (13th usability test: News's scope buttons were 30px) */
 @media (pointer: coarse) { .seg button { min-height: 40px; padding: 8px 12px; } }
+/* touch screens: small buttons, option toggles and checkbox labels are thumb-sized (phone usability tests, December 2026) */
+@media (pointer: coarse) {
+  .btn.sm { min-height: 36px; padding: 6px 10px; }
+  .seg button { min-height: 40px; }
+  .controls label:has(> input[type="checkbox"]), .controls label:has(> input[type="radio"]) { min-height: 40px; }
+  .controls input[type="checkbox"], .controls input[type="radio"] { width: 20px; height: 20px; }
+}
