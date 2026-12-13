@@ -193,6 +193,10 @@
   FX.overLine = function (p) { return (p.cgp || 0) >= (p.G ? DP.E.RULES.gradGoalie : DP.E.RULES.gradSkater); };
   // graduated: on an MNR contract in the sandbox and past the line
   FX.graduated = function (p) { return FX.k(p).ct === 'MNR' && FX.overLine(p); };
+  // a free agent who signs on an MNR contract ($0, the minors): an MNR player short of the graduation line, or a ranked
+  // prospect with no NHL games. One test everywhere: the add checked another one and signed such a prospect to an FA
+  // contract on the bench after the room and cap checks had passed him as MNR (eighth usability test)
+  FX.mnrAdd = function (p) { return (p.ct === 'MNR' && !FX.overLine(p)) || (!!p.rk && !p.cgp); };
   FX.canSlot = function (p, sl) {
     if (sl === 'F') return !p.G && (!p.D || p.fd) ? '' : 'Only forwards (or F/D players) can play a forward slot';
     if (sl === 'D') return !p.G && (p.D || p.fd) ? '' : 'Only defensemen (or F/D players) can play a defense slot';
@@ -467,7 +471,7 @@
     if (!viaClaim && FX.onWaivers(p)) return esc(p.n) + ' is on waivers: put in a claim (claims are awarded ' + FX.wvWhen() + ', ' + FX.wvOrder() + ')';
     // an MNR prospect (not yet past the games line) goes to the minors at $0 and needs no room or cap; a graduate signs
     // a normal FA contract like anyone else
-    var set = FX.st().set, mnr = (p.ct === 'MNR' && !FX.overLine(p)) || (p.rk && !p.cgp);
+    var set = FX.st().set, mnr = FX.mnrAdd(p);
     var room = FX.nonMinors(t) - (drop && FX.slot(drop) !== 'MIN' && FX.slot(drop) !== 'IR' ? 1 : 0) + 1 <= set.rosterMax;
     if (!room && !mnr) return 'No room: the active roster and bench are full (' + set.rosterMax + '). Pick someone to drop.';
     // the dropped player's salary comes off (if it counts this season) but his dead cap goes on
@@ -483,12 +487,13 @@
       // one move: the add's reverse also brings back the player dropped for it (and takes his dead cap off)
       var de = FX.st().log[0]; if (de && de.kind === 'drop' && de.rev) { dRev = de.rev; delete de.rev; }
     }
-    var s = FX.st(), set = s.set, mnr = p.ct === 'MNR' && !FX.graduated(p);
+    var s = FX.st(), set = s.set, mnr = FX.mnrAdd(p);
     s.own[p.id] = t;
     s.k[p.id] = mnr ? { ct: 'MNR', cy: [0] } : { ct: 'FA', cy: [set.faSalary] };
     // he takes the dropped player's lineup spot when he can play it (a forward for a forward); else the bench
     var starter = dslot === 'F' || dslot === 'D' || dslot === 'G';
-    s.slot[p.id] = starter && !FX.canSlot(p, dslot) ? dslot : mnr && FX.nonMinors(t) >= set.rosterMax ? 'MIN' : FX.inSlot(t, 'BN').length < set.lineup.BN ? 'BN' : mnr ? 'MIN' : 'BN';
+    // an MNR signing goes to the minors (no roster spot or cap), as the add dialog says
+    s.slot[p.id] = mnr ? 'MIN' : starter && !FX.canSlot(p, dslot) ? dslot : 'BN';
     if (s.wv) delete s.wv[p.id];   // off waivers once he's on a team (a claim)
     FX._idx = null;
     // the dropped starter's spot, when the new man can't play it: the best bench player who can moves up (else the
@@ -515,7 +520,7 @@
     var s = FX.st(), w = (s.wv || {})[p.id]; if (!FX.onWaivers(p) || FX.owner(p) || FX.shared()) return [];
     // on Fantrax's waiver list: the team that dropped him is the last real drop of him in the move log
     if (!w) { var md = (DP.league.moves || []).filter(function (m) { return m.id === p.id && m.type === 'drop'; }).pop(); w = { from: md ? md.from : null }; }
-    var E = DP.E, mnr = p.ct === 'MNR' && !FX.graduated(p), M = mnr ? FX.AI_CLAIM_MARGIN.dv : FX.AI_CLAIM_MARGIN.war, out = [];
+    var E = DP.E, mnr = FX.mnrAdd(p), M = mnr ? FX.AI_CLAIM_MARGIN.dv : FX.AI_CLAIM_MARGIN.war, out = [];
     var val = function (q) { return (mnr ? q.DV : q.WAR) || 0; }, v = val(p), alt = 0;
     E.P.forEach(function (q) { if (q !== p && q.r && !FX.owner(q) && !FX.onWaivers(q) && (q.ct === 'MNR' && !FX.graduated(q)) === mnr && val(q) > alt) alt = val(q); });
     if (v < alt + M) return [];

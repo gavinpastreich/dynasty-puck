@@ -224,6 +224,17 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     await refused(SPG, (FX) => { const st = FX.st(), h = st.claims.findIndex((c) => c.hid); st.claims[h] = Object.assign({}, st.claims[h], { drop: d1.id }); st.claims.push({ team: 'SPG', add: fa6.id, drop: null, d: new Date().toISOString() }); }, 'SPG edits a stand-in while adding a claim');
     await refused(SPG, (FX) => { const st = FX.st(); st.claims = st.claims.filter((c, i) => !(c.hid && i === 0)).concat([]); const m = st.claims.find((c) => c.team === 'SPG'); m.drop = d1.id; }, 'SPG leaves out another team\'s claim while changing its own');
   }
+  // an MNR free agent signs at $0 and goes to the minors, as the add dialog says (he went to the bench: eighth
+  // usability test)
+  {
+    await SPG.pull();
+    const pr = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && SPG.FX.mnrAdd(x) && !SPG.FX.st().claims.some((c) => c.add === x.id));
+    if (pr) {
+      await allowed(SPG, (FX) => FX.add('SPG', pr, null), 'SPG adds ' + pr.n + ' (MNR, ' + (pr.cgp || 0) + ' NHL games)');
+      const dd = (await ROO.pull()).doc;
+      ok(dd.own[pr.id] === 'SPG' && dd.slot[pr.id] === 'MIN' && dd.k[pr.id] && dd.k[pr.id].ct === 'MNR' && dd.k[pr.id].cy[0] === 0, '...on an MNR contract ($0) in the minors (' + dd.slot[pr.id] + ', ' + JSON.stringify(dd.k[pr.id]) + ')');
+    } else ok(true, 'no unowned ranked prospect to add (skipped)');
+  }
 
   // the server writes the label of a manager's move, whatever the app sends
   await SPG.pull();

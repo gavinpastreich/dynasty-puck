@@ -84,6 +84,27 @@
     return res;
   }
   // where an incoming player goes: the bench if there's room, the minors for MNR prospects, else the bench (flagged)
+  // a person's team after a trade: each player who came in takes a starting slot left open that he can play (the
+  // slots of the players who went the other way), best first, else the bench; a starting slot still open (more went
+  // out than came in) takes the best healthy bench player who can play it, on the team whose app makes the trade (only
+  // its own lineup is its to change in a shared league). Players piled up on the bench over its limit, starting slots
+  // left empty: eighth usability test.
+  function settle(t, tr, rev) {
+    var s = FX.st(), L = s.set.lineup || {}, E = DP.E, wk = FX.week(), wi = wk.lock !== null ? wk.lock : Math.max(0, wk.cur);
+    var n = function (sl) { return FX.inSlot(t, sl).length; }, val = function (p) { return (E.weeklyValue && E.weeklyValue(p, wi)) || 0; };
+    var inc = FX.legs(tr).filter(function (l) { return l.t === t && l.k.indexOf('p:') === 0; }).map(function (l) { return E.byId[l.k.slice(2)]; })
+      .filter(function (p) { return p && s.slot[p.id] === 'BN'; }).sort(function (a, b) { return val(b) - val(a); });
+    inc.forEach(function (p) { var sl = ['G', 'D', 'F'].filter(function (x) { return L[x] !== undefined && n(x) < L[x] && !FX.canSlot(p, x); })[0]; if (sl) s.slot[p.id] = sl; });
+    if (t !== FX.me()) return;
+    ['G', 'D', 'F'].forEach(function (sl) {
+      while (L[sl] !== undefined && n(sl) < L[sl]) {
+        var up = FX.inSlot(t, 'BN').filter(function (q) { return !FX.canSlot(q, sl) && !(q.inj && /IR|O/.test(q.inj[0] || '')); }).sort(function (a, b) { return val(b) - val(a); })[0];
+        if (!up) break;
+        if (!rev.ps.some(function (x) { return x.id === up.id; })) rev.ps.push({ id: up.id, b: FX.pState(up.id) });
+        s.slot[up.id] = sl;
+      }
+    });
+  }
   function landing(p, t) {
     var s = FX.st();
     if (p.ct === 'MNR' && !FX.graduated(p)) return 'MIN';
@@ -253,10 +274,10 @@
     FX.legs(tr).forEach(function (l) { mv(l.k, l.t); });
     if (Object.keys(cf).length) { addCap(s, cf, 1); rev.cap = cf; }   // reversed by taking the same flow back out
     // the computer-run teams reset their lineup around the new players (a 2-for-1 would otherwise leave a fourth
-    // player on a three-slot bench); a person's own team is left for its manager to set
+    // player on a three-slot bench); a person's team keeps its lineup, with the players who came in placed in it
     var wk = FX.week(), me = FX.me();
     FX._idx = null;   // the roster index is rebuilt on save; the lineup reset below needs the new rosters now
-    FX.parties(tr).forEach(function (t) { if (FX.ai(t) && FX.optimize) FX.optimize(t, wk.lock !== null ? wk.lock : wk.cur); });
+    FX.parties(tr).forEach(function (t) { if (FX.ai(t) && FX.optimize) FX.optimize(t, wk.lock !== null ? wk.lock : wk.cur); else settle(t, tr, rev); });
     tr.status = 'done'; tr.done = new Date().toISOString();
     expireClashes(tr);
     rev.ps.forEach(function (x) { x.a = FX.pState(x.id); }); rev.pk.forEach(function (x) { x.a = s.pk[x.key]; });

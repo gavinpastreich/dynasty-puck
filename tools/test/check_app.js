@@ -1234,11 +1234,13 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
       const FX = DP.FX, b = DP.E.teams.find((t) => t !== 'ROO'), mn = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'MIN' && FX.k(q).ct === 'MNR');
       FX.send({ from: b, to: 'ROO', give: ['p:' + mn(b)[1].id], get: ['p:' + mn('ROO')[1].id] });
       window.__hid = true; const n1 = FX.checkAlerts(), n2 = FX.checkAlerts();
-      window.__hid = false; FX.send({ from: b, to: 'ROO', give: ['p:' + mn(b)[2].id], get: ['p:' + mn('ROO')[2].id] }); const n3 = FX.checkAlerts();
-      return { n1, n2, n3, c: window.__nt.length, body: window.__nt[0] && window.__nt[0].o.body, title: window.__nt[0] && window.__nt[0].t };
+      window.__hid = false; const tb = document.querySelector('#fxtoast'); if (tb) tb.style.display = 'none';
+      FX.send({ from: b, to: 'ROO', give: ['p:' + mn(b)[2].id], get: ['p:' + mn('ROO')[2].id] }); const n3 = FX.checkAlerts();
+      const ts = document.querySelector('#fxtoast'), toast = ts && ts.style.display !== 'none' ? ts.textContent : '';
+      return { n1, n2, n3, toast, c: window.__nt.length, body: window.__nt[0] && window.__nt[0].o.body, title: window.__nt[0] && window.__nt[0].t };
     });
     ok(al1.n1 === 1 && al1.n2 === 0 && al1.c === 1 && /^Trade offer from /.test(al1.body) && !/[<&]/.test(al1.body) && /KK/.test(al1.title), 'alerts: a new offer pops up once while the page is in the background, as plain text (' + al1.body + ')');
-    ok(al1.n3 === 0 && al1.c === 1, 'alerts: nothing pops up while the page is in front (the bell shows it)');
+    ok(al1.n3 === 1 && al1.c === 1 && /Trade offer from /.test(al1.toast), 'alerts: no browser popup while the page is in front; the app shows a toast instead (' + al1.toast + ')');
     await page.click('#fxal-tog'); await page.waitForTimeout(400);
     ok(await run(() => !DP.FX.alertsOn() && /off$/.test(document.querySelector('#fxal-tog').textContent)), 'alerts: the same switch turns them off');
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);

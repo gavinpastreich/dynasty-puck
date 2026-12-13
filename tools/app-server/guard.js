@@ -136,7 +136,7 @@ function make(app) {
       if (FX.onWaivers(p)) return pn(id) + ' is on waivers: put in a claim';
       const drop = drops.length === 1 ? E.byId[drops[0]] : null;
       const w = FX.canAdd(T, p, drop, false); if (w) return String(w).replace(/<[^>]+>/g, '');
-      const k1 = (A.k || {})[id], set = B.set || {}, mnr = p.ct === 'MNR' && !FX.graduated(p);
+      const k1 = (A.k || {})[id], set = B.set || {}, mnr = FX.mnrAdd(p);
       if (!k1 || (mnr ? !(k1.ct === 'MNR' && same(k1.cy, [0])) : !(k1.ct === 'FA' && same(k1.cy, [set.faSalary])))) return 'a free agent signs at the league\'s terms (' + (mnr ? 'MNR, $0' : 'FA, the minimum') + ')';
     }
     // a drop: waivers start for the period the league sets (an app that was offline sends it a little later)

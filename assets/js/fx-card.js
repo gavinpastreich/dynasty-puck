@@ -184,8 +184,12 @@
     if (a && a.run) {
       var mx = a.lots.filter(function (l) { return a.mx[l.id] && l.by !== me; });
       if (mx.length) out.push({ k: 'au-out:' + mx.map(function (l) { return l.id + l.bid; }).join(','), ic: '🔨', t: 'Outbid in the auction on ' + mx.map(function (l) { return esc(E.byId[l.id].n); }).join(', '), href: '#/app-auction', now: 1 });
-      if (a.order[a.nom % a.order.length] === me) out.push({ k: 'au-nom:' + a.sold.length, ic: '🔨', t: 'Your turn to nominate in the auction', href: '#/app-auction', now: 1 });
+      if (a.order[a.nom % a.order.length] === me && a.lots.length < ((s.set || {}).lots || 1)) out.push({ k: 'au-nom:' + a.sold.length + ':' + (a.nomAt || 0), ic: '🔨', t: 'Your turn to nominate in the auction', href: '#/app-auction', now: 1 });
     }
+    // a player won in the last 10 minutes (a max bid can win him while you're on another page, or away)
+    if (a && a.sold) a.sold.filter(function (x) { return x.t === me && x.at && Date.now() - x.at < 6e5 && E.byId[x.id]; }).slice(0, 3).forEach(function (x) {
+      out.push({ k: 'au-won:' + x.id, ic: '🔨', t: 'You won ' + esc(E.byId[x.id].n) + ' in the auction for ' + U.m(x.price, 1) + ' (' + x.term + ' yr' + (x.term > 1 ? 's' : '') + (x.htd ? ', you pay ' + U.m(x.pay, 2) + ' with the hometown discount' : '') + ')', href: '#/app-auction', now: 1 });
+    });
     var dr = s.dr;
     if (dr && dr.run && dr.order && dr.order[dr.i] && dr.order[dr.i].owner === me) out.push({ k: 'dr:' + dr.i, ic: '🎯', t: 'You are on the clock in the prospect draft', href: '#/app-draft', now: 1 });
     // the near-graduation watch: MNR players within 5 games of the line
@@ -263,13 +267,22 @@
     try { var pr = Notification.requestPermission(got); if (pr && pr.then) pr.then(got); } catch (e) { got('default'); }
   };
   var plain = function (html) { try { return new DOMParser().parseFromString('<p>' + html + '</p>', 'text/html').body.textContent; } catch (e) { return String(html).replace(/<[^>]+>/g, ''); } };
+  // something new that needs you: a browser notification while the app is in another tab (alerts on), and a message
+  // on screen while you're in the app on another page (a manager on the Team page missed his turn to nominate: eighth
+  // usability test)
   FX.checkAlerts = function () {
-    var me = FX.me(); if (!me || !FX.alertsOn()) return 0;
+    var me = FX.me(); if (!me) return 0;
     var ns = FX.notes(me).filter(function (n) { return n.now || /^(to|tr):/.test(n.k); }), seen = FX.st().seen || {};
     if (!alerted || alerted._me !== me) { alerted = { _me: me }; ns.forEach(function (n) { alerted[n.k] = 1; }); return 0; }
     var fresh = ns.filter(function (n) { return !alerted[n.k] && !seen[n.k]; });
     fresh.forEach(function (n) { alerted[n.k] = 1; });
-    if (!fresh.length || !document.hidden) return 0;
+    if (!fresh.length) return 0;
+    if (!document.hidden) {
+      var r = U.parseHash().route || '', here = fresh.filter(function (n) { return /^app/.test(r) && (n.href || '').replace(/^#\//, '').split('?')[0] !== r; })[0];
+      if (here && FX.toast) FX.toast('🔔 ' + plain(here.t) + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ' more in 🔔)' : ''), 'Open', function () { location.hash = here.href || '#/app'; }, 9000);
+      return fresh.length;
+    }
+    if (!FX.alertsOn()) return 0;
     fresh.slice(0, 3).forEach(function (n) {
       try {
         var nt = new Notification('Dynasty Puck · ' + U.teamAbbr(me), { body: plain(n.t), tag: n.k });
@@ -278,7 +291,7 @@
     });
     return fresh.length;
   };
-  setInterval(function () { try { FX.checkAlerts(); } catch (e) { /* never break the page */ } }, 15000);
+  setInterval(function () { try { if (FX.me() && (FX.shared() || FX.alertsOn())) FX.checkAlerts(); } catch (e) { /* never break the page */ } }, 15000);
 
   // ------------------------------------------------------------------ the phone tab bar
   FX.tabbar = function () {

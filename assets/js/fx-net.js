@@ -117,10 +117,12 @@
   var flushT = null;
   // a save by the room's own clock (a lot closing, a pick at the buzzer) is "quiet": every open app tries it, one wins,
   // and the others take the winner's version without a message
+  // once per spell offline: the move the manager just made is kept here, not saved for the league yet
+  function warnOffline() { if (N.warned) return; N.warned = true; setTimeout(function () { var m = '📴 Offline: this move is kept on this device and sent to the league when the connection is back (until then the others don\'t see it)'; if (FX.toast) FX.toast(m, null, null, 7000); else U.toast(m, 6000); }, 400); }
   FX.onSave = function () {
     if (!N.on) return;
     if (!N.synced || N.status === 'offline') {
-      if (!FX._quiet && !N.warned) { N.warned = true; setTimeout(function () { U.toast('📴 Offline: this move is kept on this device and sent to the league when the connection is back (until then the others don\'t see it)', 6000); }, 400); }
+      if (!FX._quiet) warnOffline();
       if (!N.synced) return;
     }
     if (!FX._quiet) N.loud = true; clearTimeout(flushT); flushT = setTimeout(flush, 0);
@@ -156,9 +158,11 @@
         resync(); return;
       }
       if (r.s === 401) { N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again. The move you just made wasn\'t saved.'; U.store.del(UNSENT()); if (es) es.close(); paintStatus(); if (FX.toast) FX.toast('🔒 Not saved: ' + N.err, null, null, 8000); return; }
-      N.status = 'offline'; keepUnsent(); paintStatus(); setTimeout(flush, backoff); backoff = Math.min(20000, backoff * 2);
+      // the connection dropped as the move went out (the first move offline was toasted "Saved" with nothing else:
+      // eighth usability test): say so now
+      N.status = 'offline'; keepUnsent(); paintStatus(); if (loud) warnOffline(); setTimeout(flush, backoff); backoff = Math.min(20000, backoff * 2);
     }, function () {
-      N.inflight = false; N.status = 'offline'; keepUnsent(); paintStatus();
+      N.inflight = false; N.status = 'offline'; keepUnsent(); paintStatus(); if (loud) warnOffline();
       setTimeout(flush, backoff); backoff = Math.min(20000, backoff * 2);
     });
   }
@@ -186,7 +190,7 @@
     asking = true;
     req('POST', '/api/ticket').then(function (r) {
       asking = false;
-      if (r.s === 401) { N.status = 'signed out'; N.err = 'This device was signed out (or its key expired): join again'; paintStatus(); return; }
+      if (r.s === 401) { N.status = 'signed out'; N.err = 'This device was signed out (its key was revoked or expired): join again'; paintStatus(); return; }
       if (r.s !== 200) { N.status = 'offline'; paintStatus(); setTimeout(listen, 5000); return; }
       open(r.b.ticket);
     }, function () { asking = false; N.status = 'offline'; paintStatus(); setTimeout(listen, 5000); });
@@ -416,7 +420,11 @@
       var h = FX.head('🌐 League server', 'One shared league that every manager joins from their own phone or computer, instead of a sandbox on each device.');
       if (FX.shared()) {
         var on = N.online || {};
-        if (N.status === 'signed out') h += '<div class="callout warn" role="alert"><b>🔒 This device is signed out.</b> ' + esc(N.err || 'Its key expired or was revoked.') + ' <button class="btn sm" type="button" id="net-rejoin">Join again</button></div>';
+        if (N.status === 'signed out') {
+          // the reason alone ("This device was signed out (…): join again" read twice next to the heading and the button)
+          var why = String(N.err || '').replace(/^This device was signed out\s*/, '').replace(/:?\s*join again\b.*$/i, '').replace(/^\((.*)\)$/, '$1').trim();
+          h += '<div class="callout warn" role="alert"><b>🔒 This device is signed out</b>' + (why ? ' (' + esc(why) + ')' : '') + '. Join again with your team\'s join code. <button class="btn sm" type="button" id="net-rejoin">Join again</button></div>';
+        }
         h += '<div class="grid g2"><div class="card"><h2>Connected</h2><ul class="list-plain small">' +
           '<li><span>League</span><span class="grow"></span><b>' + esc(cfg.name || 'Dynasty Puck') + '</b></li>' +
           '<li><span>Server</span><span class="grow"></span><code>' + esc(base()) + '</code></li>' +

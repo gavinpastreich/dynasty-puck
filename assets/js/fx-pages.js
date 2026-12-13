@@ -727,7 +727,7 @@
     var stop = claim ? FX.claimWhy(me, p) : '';   // a claim this team can't make at all
     var err = stop || FX.canAdd(me, p, null, claim);
     if (at >= 0) s.claims.splice(at, 0, mine);
-    var mnr = (p.ct === 'MNR' && !FX.overLine(p)) || (p.rk && !p.cgp);
+    var mnr = FX.mnrAdd(p);
     // drop candidates: cheapest to lose first. What a drop costs: this season's value (WAR), the value in the years
     // ahead (dynasty value, when above 0) and any dead cap, turned into wins at the auction's price per win (E.auction.k,
     // $M per win over three seasons). Ranking on dynasty value alone put a starting goalie on a long deal (below 0 net of
