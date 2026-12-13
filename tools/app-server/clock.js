@@ -83,6 +83,7 @@ function make(ROOT, opts) {
       if (what === 'rooms' && doc.dr && doc.dr.run && FX.drTick()) did.push('draft room');
     }
     if (!did.length) return null;
+    if (FX.stampTrades) FX.stampTrades();   // when each trade it changed did so (the bell's times)
     const ops = SY.diff(before, strip(FX.st()));
     return ops.length ? { ops, did } : null;
   }

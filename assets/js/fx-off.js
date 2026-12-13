@@ -548,10 +548,23 @@
         U.qs('#aus-mine', M).addEventListener('click', function () { go(false); });
         var ab = U.qs('#aus-auto', M); if (ab) ab.addEventListener('click', function () { go(true); });
       });
-      ctl('#au-reset', function () { if (confirm('Reset the auction? All sales in it are cleared.')) { s.au = null; FX.save(); DP.render(); } });
+      ctl('#au-reset', function () {
+        var nS = a.sold.length, sh2 = FX.shared();
+        FX.ask('Reset the auction?', '<p>' + (nS ? 'All ' + nS + ' sale' + (nS > 1 ? 's' : '') + ' in it are taken back and every budget is restored' + (sh2 ? '; the winning teams are told and the board says so' : '') + '.' : 'Nothing has sold yet.') + ' Players up now go back to the pool. This can\'t be undone.</p>', 'Reset the auction', function () {
+          if (sh2) {
+            var by = {}; a.sold.forEach(function (x) { var p = DP.E.byId[x.id]; if (x.t && p) (by[x.t] = by[x.t] || []).push(p.n + ' (' + U.m(x.price, 1) + ')'); });
+            Object.keys(by).forEach(function (t) { FX.log('commish', t, 'The commissioner reset the auction: your win' + (by[t].length > 1 ? 's' : '') + ' (' + by[t].join(', ') + ') ' + (by[t].length > 1 ? 'were' : 'was') + ' taken back', {}); });
+            FX.post('', '🛠️ The commissioner reset the auction' + (nS ? ': all ' + nS + ' sale' + (nS > 1 ? 's were' : ' was') + ' taken back' + (a.done ? ', so the auction is no longer over' : '') + '. It starts again from the beginning.' : '.'), 1);
+          }
+          s.au = null; FX.save(); DP.render(); U.toast('Auction reset');
+        }, { danger: 1 });
+      });
       ctl('#au-undo', function () { if (undoAu()) { U.toast('Undone'); DP.render(); } });
       ctl('#au-big', function () { bigFlip(a); DP.render(); });
-      ctl('#au-close', function () { if (!confirm('Close the auction? ' + (a.lots.length ? a.lots.length + ' player(s) still up go unsold. ' : '') + (a.live ? 'You can undo it.' : 'This can\'t be undone.'))) return; snap(); a.lots = []; a.run = 0; a.done = nowMs(); FX.post('', '🔨 The auction is over: ' + a.sold.length + ' players signed for ' + U.m(a.sold.reduce(function (x, y) { return x + payOf(y); }, 0), 1) + '.', 1); FX.save(); DP.render(); });
+      ctl('#au-close', function () {
+        var nL = a.lots.length;
+        FX.ask('Close the auction?', '<p>' + (nL ? nL + ' player' + (nL > 1 ? 's' : '') + ' still up go' + (nL > 1 ? '' : 'es') + ' unsold. ' : '') + 'Nobody can nominate or bid after this' + (a.live ? '; Undo brings the auction back.' : '.') + '</p>', 'Close the auction', function () { snap(); a.lots = []; a.run = 0; a.done = nowMs(); FX.post('', '🔨 The auction is over: ' + a.sold.length + ' players signed for ' + U.m(a.sold.reduce(function (x, y) { return x + payOf(y); }, 0), 1) + '.', 1); FX.save(); DP.render(); }, { danger: 1 });
+      });
       paintAll(el);
       // another manager's move arrived (shared league): repaint the room, and say so when it touches my team
       FX.repaint = function () {
@@ -887,7 +900,7 @@
       var ctl = function (id, ev, fn) { var b = U.qs(id, el); if (b) b.addEventListener(ev, fn); };
       ctl('#dr-pause', 'click', function () { d.run = d.run ? 0 : 1; d.ends = nowMs() + pclock() * 1000; d.over = 0; if (!sh) d.last = nowMs(); FX.save(); DP.render(); });
       ctl('#dr-big', 'click', function () { if (sh) U.store.set('fxbigd', U.store.get('fxbigd', 0) ? 0 : 1); else { d.big = d.big ? 0 : 1; FX.save(); } DP.render(); });
-      ctl('#dr-undo', 'click', function () { var x = d.picks[d.picks.length - 1]; if (x && confirm('Take back pick ' + DP.pickLabel(x.i + 1) + ' (' + x.name + ', ' + U.teamName(x.owner) + ')?')) { undoPick(); DP.render(); } });
+      ctl('#dr-undo', 'click', function () { var x = d.picks[d.picks.length - 1]; if (x) FX.ask('Take back pick ' + DP.pickLabel(x.i + 1) + '?', '<p>' + esc(x.name) + ' goes back to the pool and ' + esc(U.teamName(x.owner)) + ' is on the clock again.</p>', 'Take it back', function () { undoPick(); DP.render(); }); });
       ctl('#dr-write', 'click', function () { writeInDialog(el); });
       ctl('#dr-move', 'click', function () { movePickDialog(el); });
       ctl('#dr-auto', 'change', function (e) { if (sh) { d.autoT = d.autoT || {}; if (e.target.checked) d.autoT[me] = 1; else delete d.autoT[me]; } else d.auto = e.target.checked ? 1 : 0; FX.save(); });
@@ -901,12 +914,14 @@
         paintDraft(el);
       });
       ctl('#dr-reset', 'click', function () {
-        if (!confirm(FX.sb('Reset the draft? Players drafted here go back to the pool.', 'Reset the draft for the whole league? Every pick (' + d.picks.length + ') is undone, drafted players go back to the pool, and the league is told.'))) return;
+        FX.ask(FX.sb('Reset the draft?', 'Reset the draft for the whole league?'), '<p>' + FX.sb('Players drafted here go back to the pool.', 'Every pick (' + d.picks.length + ') is undone, drafted players go back to the pool, and the league is told.') + ' This can\'t be undone.</p>', 'Reset the draft', resetDr, { danger: 1 });
+      });
+      var resetDr = function () {
         d.picks.forEach(function (x) { if (x.pid && s.own[x.pid] === x.owner) { delete s.own[x.pid]; delete s.slot[x.pid]; delete s.k[x.pid]; } });
         var nP = d.picks.length; s.dr = null;
         if (FX.shared()) { FX.post('', '🛠️ The commissioner reset the prospect draft' + (nP ? ': all ' + nP + ' picks were undone and those players are back in the pool.' : '.'), 1); FX.log('commish', '', 'Commissioner reset the prospect draft (' + nP + ' picks undone)', {}); }
         FX.save(); DP.render();
-      });
+      };
       paintDraft(el);
       FX.repaint = function () {   // another manager's pick arrived (shared league)
         if (dr() !== d || !document.body.contains(el)) { DP.render(); return; }

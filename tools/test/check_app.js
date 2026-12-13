@@ -170,7 +170,10 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const a = FX.roster('ROO').filter((p) => FX.slot(p) === 'BN')[0], b = FX.roster('SPG').filter((p) => FX.slot(p) === 'BN')[0];
     const t2 = FX.send({ from: 'ROO', to: 'SPG', give: ['p:' + a.id], get: ['p:' + b.id] });
     t2.status = 'review';
-    FX.drop(b, 'test');
+    // dropping a player promised in a deal under review is refused (tenth usability test); the commissioner's editor
+    // (or a change made before this rule) can still move him, so the trade checks again when it runs
+    o.promised = FX.drop(b, 'test');
+    const st0 = FX.st(); st0.own[b.id] = null; delete st0.slot[b.id]; FX._idx = null;
     const r = FX.execTrade(t2);
     o.stale = { ret: r, status: t2.status, ownerA: FX.owner(a), ownerB: FX.owner(b) };
     return o;
@@ -178,6 +181,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   ok(tr.swap[0] === 'SPG' && tr.swap[1] === 'ROO', 'a completed trade swaps the players');
   ok(tr.pick === 'SPG', 'a traded pick changes hands');
   ok(tr.status === 'done', 'the trade is marked done');
+  ok(/under review: he can't be dropped/.test(tr.promised || ''), 'a player in a trade under review can\'t be dropped (' + tr.promised + ')');
   ok(tr.stale.status !== 'done' && tr.stale.ownerA === 'ROO' && tr.stale.ownerB === null, 'a trade in review whose player was dropped since does not go through (' + tr.stale.status + ')');
 
   // ---- auction: winning bid sets the term from the league's bands, hometown discount 10%
@@ -394,7 +398,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(await run(() => { const d = DP.FX.st().dr, x = d.picks[1]; return d.i === 2 && x.name === 'Qqq Writein' && x.pos === 'G' && /Qqq Writein/.test(document.querySelector('#dr-board').innerText); }), 'league night draft: a written-in pick lands on the board');
     await page.click('#dr-move'); await page.waitForTimeout(300); const mt = await page.$eval('#mp-t', (x) => x.options[0].value); await page.click('#mp-go'); await page.waitForTimeout(300);
     ok(await run((t) => { const d = DP.FX.st().dr; return d.order[d.i].owner === t && DP.FX.pickOwner({ year: 2027, round: d.order[d.i].r, orig: d.order[d.i].orig }) === t; }, mt), 'league night draft: a traded pick moves to its new owner (room and the sandbox\'s picks)');
-    await page.click('#dr-undo'); await page.waitForTimeout(400);
+    await page.click('#dr-undo'); await page.waitForTimeout(200); await page.click('#fxq-go'); await page.waitForTimeout(400);
     ok(await run(() => { const d = DP.FX.st().dr; return d.i === 1 && d.picks.length === 1; }), 'league night draft: undo takes back the last pick');
     await page.evaluate(() => { DP.FX.reset(); });
   } catch (e) { ok(false, 'league night: ' + e.message.split('\n')[0]); }

@@ -69,8 +69,16 @@
   };
   // a save the browser refuses (storage full, a private window, blocked site data) used to fail without a word: now it
   // says so (once a minute at most) and FX.saveFailed stays true until a save works again
+  // when each trade last changed status (at), for the bell and the history: stamped by the app (or the server's
+  // clock) that makes the change. Offers sent before this was added have no atS and show their sent time. In a shared
+  // league a manager's app stamps only its own team's trades (the server takes no other team's trade from it)
+  FX.stampTrades = function () {
+    var me0 = FX.shared() && !FX.isCommish() ? FX.me() : null;
+    ((S && S.trades) || []).forEach(function (x) { if (x && x.atS !== undefined && x.atS !== x.status && (!me0 || !FX.tradeIn || FX.tradeIn(x, me0))) { x.atS = x.status; x.at = now(); } });
+  };
   FX.save = function () {
     S.n = (S.n || 0) + 1; FX._idx = null;
+    FX.stampTrades();
     var ok = U.store.set(key(), S);
     if (ok === false) {
       FX.saveFailed = true;
@@ -376,6 +384,8 @@
   // the undo record (o.ps, o.dead) and the words (o.txt) for that move's line
   FX.drop = function (p, why, o) {
     var s = FX.st(), t = FX.owner(p); if (!t) return 'Not on a roster';
+    var pr = !o && FX.promised ? FX.promised(p.id) : '';   // (o: a trade carrying out its own drops)
+    if (pr) return p.n + ' is ' + pr + ': he can\'t be dropped until that deal is settled';
     var dead = FX.deadOf(p), before = FX.pState(p.id), did = null;
     if (dead.some(function (v) { return v > 0; })) { did = rid(); (s.dead[t] = s.dead[t] || []).push({ n: p.n, amt: dead, d: now(), rv: did }); }
     s.own[p.id] = null; delete s.slot[p.id]; delete s.block[p.id];
@@ -473,6 +483,8 @@
   FX.canAdd = function (t, p, drop, viaClaim) {
     if (FX.owner(p)) return esc(p.n) + ' is on ' + esc(U.teamName(FX.owner(p)));
     if (!viaClaim && FX.onWaivers(p)) return esc(p.n) + ' is on waivers: put in a claim (claims are awarded ' + FX.wvWhen() + ', ' + FX.wvOrder() + ')';
+    var pr = drop && FX.promised ? FX.promised(drop.id) : '';
+    if (pr) return esc(drop.n) + ' is ' + esc(pr) + ': he can\'t be dropped until that deal is settled';
     // an MNR prospect (not yet past the games line) goes to the minors at $0 and needs no room or cap; a graduate signs
     // a normal FA contract like anyone else
     var set = FX.st().set, mnr = FX.mnrAdd(p);
@@ -624,6 +636,13 @@
     if (!w) { var first = Infinity; s.claims.forEach(function (c) { if (c.add === id) first = Math.min(first, Date.parse(c.d) || Infinity); }); t = first + (+s.set.waiverHours || 0) * 3600e3; }
     return isFinite(t) ? (t > Date.now() ? 'settles in ' + FX.until(new Date(t)) : 'settles at the next look') : '';
   };
+  // the commissioner's "run waivers now" / "end every waiver period now", asked first: it settles every claim at once
+  FX.runWaiversAsk = function (msg) {
+    var s = FX.st(), off = s.set.autoRun === false, nC = s.claims.length, nW = Object.keys(s.wv || {}).filter(function (id) { var w = s.wv[id], p = DP.E.byId[id]; return w && p && !FX.owner(p) && Date.parse(w.until) > Date.now(); }).length;
+    FX.ask(off ? 'Run waivers now?' : 'End every waiver period now?', '<p>' + nC + ' claim' + (nC === 1 ? '' : 's') + ' settle' + (nC === 1 ? 's' : '') + ' now, in waiver order, and ' + (nW ? 'the ' + nW + ' other player' + (nW === 1 ? '' : 's') + ' on waivers become' + (nW === 1 ? 's' : '') + ' a free agent' + (nW === 1 ? '' : 's') : 'every other player on waivers becomes a free agent') + (off ? '.' : ', without waiting for their waiver periods to end.') + ' This can\'t be undone.</p>', off ? 'Run waivers' : 'End them now', function () {
+      var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: ' + (msg || 'no claim went through'), null, null, 6000); FX.rerender();
+    }, { danger: 1 });
+  };
   FX.processClaims = function (onlyDue) {
     var s = FX.st(), pr = FX.priority().slice(), out = [], byP = {}, t0 = Date.now(), wv0 = s.wv || {}, dd = {};
     Object.keys(wv0).concat(s.claims.map(function (c) { return c.add; })).forEach(function (id) { if (!(id in dd)) dd[id] = FX.wvDue(id, t0); });
@@ -638,7 +657,9 @@
       for (var i = 0; i < cl.length; i++) {
         var c = cl[i], drop = c.drop ? DP.E.byId[c.drop] : null;
         if (drop && FX.owner(drop) !== c.team) drop = null;
-        if (!FX.add(c.team, p, drop, true)) {
+        var cw = FX.add(c.team, p, drop, true);
+        if (cw) c.why = String(cw).replace(/<[^>]+>/g, '');
+        if (!cw) {
           out.push(U.teamName(c.team) + ' won the claim on ' + p.n);
           won = c.team;
           if (wv0[id] && wv0[id].from && wv0[id].from !== won) FX.log('claimlost', wv0[id].from, U.teamName(won) + ' claimed ' + p.n + ' off waivers (you dropped him)', { priv: 1 });
@@ -647,7 +668,7 @@
         }
       }
       // the teams whose claims didn't win hear about it (their notifications only)
-      cl.forEach(function (c) { if (c.team !== won) FX.log('claimlost', c.team, 'Your waiver claim on ' + p.n + (won ? ' lost: ' + U.teamName(won) + ' was ahead in the waiver order' : ' failed: it no longer fit your roster or cap'), { priv: 1 }); });
+      cl.forEach(function (c) { if (c.team !== won) FX.log('claimlost', c.team, 'Your waiver claim on ' + p.n + (won ? ' lost: ' + U.teamName(won) + ' was ahead in the waiver order' : ' failed: ' + (c.why ? c.why.charAt(0).toLowerCase() + c.why.slice(1) : 'it no longer fit your roster or cap')), { priv: 1 }); });
     });
     s.claims = s.claims.filter(function (c) { return !byP[c.add]; });
     if (s.set.waivers !== 'reverse') s.wprio = pr;
@@ -770,13 +791,21 @@
     var E = DP.E, cur = E.nowWeek(), lw = E.lockWeek();
     return { cur: Math.max(0, cur), lock: lw, lockAt: lw !== null ? E.lockTime(lw) : null, started: cur >= 0 };
   };
-  FX.until = function (d) {
-    var ms = d - Date.now(); if (!(ms > 0)) return 'now';
+  FX.until = function (d) {   // d: a Date, a time in ms or an ISO string
+    var ms = (typeof d === 'string' ? Date.parse(d) : +d) - Date.now(); if (!(ms > 0)) return 'now';
     var m = Math.round(ms / 60000), h = Math.floor(m / 60), dd = Math.floor(h / 24);
     return dd >= 2 ? dd + ' days' : h >= 1 ? h + ' h ' + (m % 60) + ' min' : m + ' min';
   };
   // a time in the league's clock (Eastern): "Mon, Dec 14, 7:00 PM ET"
   FX.etTime = function (d) { return d && !isNaN(d) ? new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : ''; };
+  // what dropping a player costs his team (HQ model): this season's value (WAR), the value in the years ahead (dynasty
+  // value, when above 0) and any dead cap, turned into wins at the auction's price per win (E.auction.k, $M per win
+  // over three seasons). Ranking on dynasty value alone (net of salary) put a starting goalie on a long deal, or a
+  // young star on a big contract, at the top of a "cheapest to lose" list
+  FX.dropCost = function (q) {
+    var E = DP.E, perWin = Math.max(0.25, (E.auction && E.auction.k) || 1);
+    return Math.max(0, q.WAR || 0) + Math.max(0, q.DV || 0) + FX.deadOf(q).reduce(function (a, v) { return a + (v > 0 ? v : 0); }, 0) / perWin;
+  };
   // dead cap in words: "$0.75M a season for 3 seasons", "$0.50M this season"
   FX.deadText = function (dead) {
     var yrs = (dead || []).filter(function (v) { return v > 0; }); if (!yrs.length) return '';

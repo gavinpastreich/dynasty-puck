@@ -63,10 +63,10 @@
         f('cm-ros', 'Active roster + bench', num('cm-ros', set.rosterMax, 1, 18, 30), 'Fantrax: ' + (((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23)) +
         f('cm-bn', 'Bench slots', num('cm-bn', set.lineup.BN, 1, 0, 8), 'Lineup: ' + set.lineup.F + ' F / ' + set.lineup.D + ' D / ' + set.lineup.G + ' G') +
         f('cm-wvt', 'Waivers', selc('cm-wvt', set.waivers, [['rolling', 'Rolling priority'], ['reverse', 'Reverse standings']])) +
-        f('cm-wvh', 'Waiver period (hours)', num('cm-wvh', set.waiverHours, 1, 0, 96)) +
+        f('cm-wvh', 'Waiver period (hours)', num('cm-wvh', set.waiverHours, 'any', 0, 96)) +
         f('cm-tr', 'Trade review', selc('cm-tr', set.tradeReview, [['commish', 'Commissioner approves'], ['vote', 'League vote (veto by majority)'], ['none', 'None: trades go through at once']])) +
-        f('cm-trh', 'Review period (hours)', num('cm-trh', set.reviewHours, 1, 0, 72)) +
-        f('cm-offh', 'Offers expire after (hours)', num('cm-offh', set.offerHours, 1, 0, 336), '0 = offers stay open until answered') +
+        f('cm-trh', 'Review period (hours)', num('cm-trh', set.reviewHours, 'any', 0, 72)) +
+        f('cm-offh', 'Offers expire after (hours)', num('cm-offh', set.offerHours, 'any', 0, 336), '0 = offers stay open until answered') +
         f('cm-auto', 'League clock', selc('cm-auto', set.autoRun === false ? 'off' : 'on', [['on', 'On: waivers, reviews and expiries settle on their own'], ['off', 'Off: the commissioner runs them']])) +
         (FX.shared() ? '' : f('cm-aitr', 'AI trade offers', selc('cm-aitr', set.aiTrades === false ? 'off' : 'on', [['on', 'On: now and then an AI team makes you an offer'], ['off', 'Off: only when you ask']]), 'Sandbox only: about one every day or two, for a player of yours that team would use')) +
         f('cm-dl', 'Trade deadline', selc('cm-dl', set.deadline === false ? 'off' : 'on', [['on', 'Enforced'], ['off', FX.sb('Off (this device only)', 'Off (for the whole league)')]]), E.deadlineText() ? 'League setting: ' + esc(E.deadlineText()) : 'No deadline in the league settings') +
@@ -132,7 +132,7 @@
         }
         FX.rerender();
       });
-      on('#cm-wv', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through', null, null, 6000); FX.rerender(); });
+      on('#cm-wv', function () { FX.runWaiversAsk(); });
       // settings changes: each one listed, a reason asked, logged for the league and undoable from the commissioner log
       var LBL = { rosterMax: 'roster size', 'lineup.BN': 'bench spots', waivers: 'waiver type', waiverHours: 'waiver hours', tradeReview: 'trade review', reviewHours: 'review hours', offerHours: 'offer expiry (hours)', autoRun: 'league clock', aiTrades: 'AI trade offers', faSalary: 'FA salary ($M)', lots: 'auction lots at once', clock: 'auction clock (s)', bidStep: 'bid step ($M)', aiPace: 'AI pace', pickClock: 'pick clock (s)', deadline: 'trade deadline', deadlineAt: 'trade deadline date' };
       var flat = function (o) { var f = {}; Object.keys(LBL).forEach(function (k) { f[k] = k === 'lineup.BN' ? (o.lineup || {}).BN : o[k]; }); return f; };
@@ -141,7 +141,9 @@
         if (!ch.length) { FX.toast('No settings changed'); return; }
         var word = function (k, v) { return k === 'autoRun' || k === 'aiTrades' ? (v === false ? 'Off' : 'On') : k === 'deadline' ? (v === false ? 'Off' : 'Enforced') : k === 'deadlineAt' ? (v ? String(v).slice(0, 10) : 'the league\'s (' + String(DP.E.RULES.tradeDeadline || '').slice(0, 10) + ')') : k === 'tradeReview' ? ({ commish: 'commissioner approves', vote: 'league vote', none: 'none' }[v] || v) : v; };
         var list = ch.map(function (k) { return LBL[k] + ': ' + word(k, a[k]) + ' → ' + word(k, b[k]); }).join('; ');
-        FX.askReason(what, '<p class="small">' + esc(list) + '</p><p class="small muted">Posted for the league with your reason; you can undo it from the commissioner log.</p>', 'Save', function (why) {
+        var keepN = ch.indexOf('waiverHours') >= 0 && Object.keys(s.wv || {}).length ? '<p class="small">Players already on waivers keep the end time they got when dropped; the new period counts for drops from now on.</p>' : '';
+        keepN += ch.indexOf('reviewHours') >= 0 && s.trades.some(function (x) { return x.status === 'review'; }) ? '<p class="small">Deals already under review keep their review end time; the new period counts for deals accepted from now on.</p>' : '';
+        FX.askReason(what, '<p class="small">' + esc(list) + '</p>' + keepN + '<p class="small muted">Posted for the league with your reason; you can undo it from the commissioner log.</p>', 'Save', function (why) {
           var before = JSON.parse(JSON.stringify(s.set));
           s.set = next;
           if (FX.cmRecord) FX.cmRecord([], 'changed the settings (' + list + ')', why, { type: 'set', before: before, after: JSON.parse(JSON.stringify(next)) });
@@ -158,9 +160,9 @@
         applySet(n, 'Save these settings?');
       });
       on('#cm-def', function () { applySet(FX.defaults(), 'Back to the default settings?'); });
-      if (!FX.shared()) on('#cm-sync', function () { if (confirm('Re-sync rosters, slots and contracts with the real league? Sandbox moves and trades are cleared; settings, the board and offseason work stay.')) { FX.resync(); DP.render(); } });
+      if (!FX.shared()) on('#cm-sync', function () { FX.ask('Re-sync with the real league?', '<p>Rosters, slots and contracts go back to the real league\'s. Sandbox moves and trades are cleared; settings, the board and offseason work stay.</p>', 'Re-sync', function () { FX.resync(); DP.render(); }, { danger: 1 }); });
       if (!FX.shared()) on('#cm-exp', function () { U.download('dynasty-puck-app-sandbox.json', JSON.stringify(s), 'application/json'); });
-      if (!FX.shared()) on('#cm-reset', function () { if (confirm('Start the sandbox over from the real league? Everything here is cleared.')) { FX.reset(); DP.render(); } });
+      if (!FX.shared()) on('#cm-reset', function () { FX.ask('Start the sandbox over?', '<p>It starts again from the real league. Everything here is cleared.</p>', 'Start over', function () { FX.reset(); DP.render(); }, { danger: 1 }); });
       var imp = U.qs('#cm-imp', el);
       if (imp) imp.addEventListener('change', function () {
         var f0 = imp.files && imp.files[0]; if (!f0) return;

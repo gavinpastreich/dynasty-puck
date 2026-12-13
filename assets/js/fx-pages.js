@@ -481,6 +481,8 @@
     return '<div class="fxpicks">' + pk.map(function (x) { return '<span class="fxpk" title="' + esc(x.year + ' round ' + x.round + (x.orig !== t ? ', from ' + U.teamName(x.orig) : '')) + '">' + x.year + ' R' + x.round + (x.orig !== t ? ' <span class="faint">' + esc(U.teamAbbr(x.orig)) + '</span>' : '') + '</span>'; }).join('') + '</div>';
   }
   function dropDialog(p) {
+    var pr = FX.promised(p.id);
+    if (pr) { ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><div class="callout warn small">' + esc(p.n) + ' is ' + esc(pr) + ': he can\'t be dropped until that deal is settled (approved, vetoed or backed out of).</div>'); return; }
     var dead = FX.deadOf(p), k = FX.k(p);
     ui.modal('<h2>Drop ' + esc(p.n) + '?</h2><p>' + ui.pill(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(k.cy[0] || 0, 2)) + '. ' + (dead.some(function (v) { return v > 0; }) ? 'Dropping a ' + esc(k.ct) + ' contract leaves ' + Math.round(DP.E.RULES.deadCapPct * 100) + '% of every remaining year on your cap: <b>' + dead.map(function (v, i) { return v > 0 ? DP.E.YEARS[i] + ' ' + U.m(v, 2) : null; }).filter(Boolean).join(', ') + '</b> (' + esc(FX.deadText(dead)) + ').' : 'No dead cap (' + esc(k.ct) + ' contracts can be dropped for free).') + '</p><p class="small muted">' + (FX.st().set.waiverHours > 0 ? 'He goes on waivers for ' + FX.st().set.waiverHours + ' hours' + (FX.st().set.autoRun === false ? ' (or until the next waiver run)' : '') + ': other teams can claim him, you can\'t, and then he is a free agent.' : 'He goes straight to free agency (the commissioner set no waiver period).') + '</p><div class="controls"><button class="btn primary" type="button" id="fxdrop-ok">Drop him</button><button class="btn" type="button" id="fxdrop-no">Keep</button></div>');
     U.qs('#fxdrop-ok').addEventListener('click', function () {
@@ -665,7 +667,7 @@
         '<li>Contract words (BID, ELC, MNR, RFA, UFA…) are in the <a href="#/app-rules">Rulebook</a> under "Words used in the app".</li></ul></details></div>' + FX.sandboxNote();
       el.innerHTML = h; FX.wire(el);
       U.qs('#fxp-v', el).addEventListener('change', function (e) { DP.go('app-players', null, { v: e.target.value || undefined }); });
-      var pb = U.qs('#fxp-proc', el); if (pb) pb.addEventListener('click', function () { var r = FX.processClaims(); FX.toast(r.length ? 'Waiver run: ' + r.join('; ') : 'Waiver run: no claim went through (the roster or cap no longer fit, or a team ahead in the order won)', null, null, 6000); FX.rerender(); });
+      var pb = U.qs('#fxp-proc', el); if (pb) pb.addEventListener('click', function () { FX.runWaiversAsk('no claim went through (the roster or cap no longer fit, or a team ahead in the order won)'); });
       var rows = E.P.filter(function (p) { return (p.r || FX.owner(p)) && (!view || (view[0] === 'g') === !!p.G) && (view !== 's-pg' || (p.nt26 && ((p.projGP || 0) >= 10 || (p.ytd && p.ytd[0] >= 10)))); });
       // star (watch list) and the add / claim / drop / trade button sit in the player cell, the sticky first column on phones
       var watchBtn = function (p) {var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-watch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(p.n) + ' from' : 'Add ' + esc(p.n) + ' to') + ' your watch list" title="Watch list">' + (on ? '★' : '☆') + '</button>'; };
@@ -753,17 +755,13 @@
     var err = stop || FX.canAdd(me, p, null, claim);
     if (at >= 0) s.claims.splice(at, 0, mine);
     var mnr = FX.mnrAdd(p);
-    // drop candidates: cheapest to lose first. What a drop costs: this season's value (WAR), the value in the years
-    // ahead (dynasty value, when above 0) and any dead cap, turned into wins at the auction's price per win (E.auction.k,
-    // $M per win over three seasons). Ranking on dynasty value alone put a starting goalie on a long deal (below 0 net of
-    // salary) at the top. Players on IR free no roster spot or cap, so they aren't offered
-    var perWin = Math.max(0.25, (E.auction && E.auction.k) || 1);
-    var dropCost = function (q) { return Math.max(0, q.WAR || 0) + Math.max(0, q.DV || 0) + E.sum(FX.deadOf(q)) / perWin; };
+    // drop candidates: cheapest to lose first (FX.dropCost). Players on IR free no roster spot or cap, so they aren't offered
+    var dropCost = FX.dropCost;
     var cands = FX.roster(me).filter(function (q) { var sl = FX.slot(q); return sl !== 'MIN' && sl !== 'IR'; }).sort(function (a, b) { return dropCost(a) - dropCost(b) || (a.DV || 0) - (b.DV || 0); });
     var nAll = cands.length; if (!all) cands = cands.slice(0, 12);
-    var when = wk.lock !== null ? 'He can play from week ' + (wk.lock + 1) + ' (' + esc(fmtRange(wk.lock + 1)) + '): lineups lock ' + esc(FX.etTime(wk.lockAt)) + '.' : 'The season\'s last lineup lock has passed.';
+    var when = wk.lock === null ? 'The season\'s last lineup lock has passed.' : mnr ? 'To play him, move him up to your active roster: the earliest he can play is week ' + (wk.lock + 1) + ' (' + esc(fmtRange(wk.lock + 1)) + '), whose lineups lock ' + esc(FX.etTime(wk.lockAt)) + '.' : 'He can play from week ' + (wk.lock + 1) + ' (' + esc(fmtRange(wk.lock + 1)) + '): lineups lock ' + esc(FX.etTime(wk.lockAt)) + '.';
     var addSal = mnr ? 0 : +set.faSalary || 0, cs = FX.cap(me).space;
-    var h = '<h2>' + (claim ? 'Claim ' : 'Add ') + esc(p.n) + '</h2><p class="small muted">' + esc(FX.nhlClub(p)) + ' · ' + esc(p.pos) + ' · projected value ' + U.fmt(p.WAR || 0, 1) + ' WAR this season <span class="faint">(WAR: wins in our 15 categories above a replacement-level player, HQ model; below 0, a typical pickup would give more over the season)</span> · ' +
+    var h = '<h2>' + (claim ? 'Claim ' : 'Add ') + esc(p.n) + '</h2><p class="small muted">' + esc(FX.nhlClub(p)) + ' · ' + esc(p.pos) + (p.projGP > 0 ? ' · projected value ' + U.fmt(p.WAR || 0, 1) + ' WAR this season <span class="faint">(WAR: wins in our 15 categories above a replacement-level player, HQ model; below 0, a typical pickup would give more over the season)</span> · ' : ' · no NHL games projected for him this season (HQ model) · ') +
       (mnr ? 'comes in on an MNR contract ($0)' : 'signs an FA contract at ' + U.m(set.faSalary, 1) + ' for the rest of the season' + (p.ct === 'MNR' ? ' (he was on an MNR contract, but he is past the MNR line of ' + (p.gradThr || (p.G ? 42 : 84)) + ' career NHL games, so he can\'t come in at $0)' : '')) + '</p>' +
       '<p class="small">💰 Your cap space: ' + U.m(cs, 2) + ' now, ' + U.m(cs - addSal, 2) + ' after ' + (claim ? 'the claim, if it wins' : 'adding him') + ' (before any drop; each drop below shows the space it leaves).</p>';
     h += '<p class="small">' + (mnr ? 'He goes to your minors (no roster spot or cap needed)' : 'He goes to your bench, or into the starting spot of the player you drop if he plays that position') + '. ' + when + '</p>';

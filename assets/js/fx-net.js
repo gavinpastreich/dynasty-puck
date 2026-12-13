@@ -471,8 +471,9 @@
           reqp('POST', '/api/reissue', { team: t, signOut: U.qs('#ri-out', M).checked, clearPin: !!(U.qs('#ri-pin', M) || {}).checked }).then(function (x) {
             ui.closeModal();
             if (x.s !== 200) { U.toast('⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s)); return; }
-            // the league hears about it (a lost phone, a new manager): the code itself never goes on the board
-            if (t !== '_commish' && FX.post) { FX.post('', '🛠️ The commissioner issued a new join code for ' + U.teamName(t) + ': its old code no longer works' + (x.b.signedOut ? ' and ' + x.b.signedOut + ' device' + (x.b.signedOut === 1 ? ' was' : 's were') + ' signed out' : '') + '.', 1); FX.save(); }
+            // the league hears about it (a lost phone, a new manager): the code itself, and how many of the team's devices
+            // were signed in, never go on the board
+            if (t !== '_commish' && FX.post) { FX.post('', '🛠️ The commissioner issued a new join code for ' + U.teamName(t) + ': its old code no longer works.', 1); FX.save(); }
             security(el);
             setTimeout(function () {
               var nb = U.qs('#net-newcode', el); if (!nb) return;

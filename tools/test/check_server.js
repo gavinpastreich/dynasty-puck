@@ -290,9 +290,17 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   await refused(M3, (FX) => { const tr = FX.st().trades.find((x) => x.id === tidW); tr.status = 'withdrawn'; tr.wdBy = T3; }, T3 + ' "withdraws" an offer it hasn\'t answered');
   await allowed(SPG, (FX) => FX.withdraw(FX.st().trades.find((x) => x.id === tidW), 'SPG'), 'SPG withdraws its unanswered offer');
   ok((await M3.pull()).doc.trades.find((x) => x.id === tidW).status === 'withdrawn', T3 + ' sees it withdrawn');
+  // when it was withdrawn: stamped with the change by the app that made it (the bell's times), and not made up
+  const xW2 = (await M3.pull()).doc.trades.find((x) => x.id === tidW);
+  ok(xW2.atS === 'withdrawn' && Math.abs(Date.parse(xW2.at) - Date.now()) < 120e3, 'the withdrawn offer carries the time it was withdrawn (' + xW2.atS + ', ' + xW2.at + ')');
+  await refused(SPG, (FX) => { FX.st().trades.find((x) => x.id === tidW).at = '2026-10-01T12:00:00.000Z'; }, 'SPG backdates the time it withdrew the offer');
   // the same deal once more, left in review, so the checks below find the league as before
   await allowed(SPG, (FX) => { const tr = FX.send({ from: 'SPG', to: T3, give: ['p:' + spgCheap[0].id], get: ['p:' + t3F[0].id] }); tid = tr.id; }, 'SPG offers it once more');
+  // a one-for-one leaves T3's roster as it was: a drop "to make room" would only cut a player loose (tenth usability test)
+  await refused(M3, (FX) => { const tr = trOf(FX); tr.drop = {}; tr.drop[T3] = [t3F[t3F.length - 1].id]; tr.status = 'review'; tr.reviewUntil = new Date(Date.now() + 24 * 3600e3).toISOString(); }, T3 + ' accepts with a drop it doesn\'t need');
   await allowed(M3, (FX) => { const r = FX.acceptTrade(trOf(FX)); return r.err || (r.review ? 'review' : 'done'); }, T3 + ' accepts again (review)');
+  const xR = (await ROO.pull()).doc.trades.find((x) => x.id === tid);
+  ok(xR.atS === 'review' && Math.abs(Date.parse(xR.at) - Date.now()) < 120e3, 'the accepted deal carries the time it was accepted');
   // a three-team trade with no review window: the last team to say yes makes it go through, players moving between the
   // other two teams included
   await ROO.act((FX) => { FX.st().set.tradeReview = 'none'; }, 'no review');
@@ -468,7 +476,9 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   await SPG.pull();
   const bn = own('SPG').find((x) => !x.G && !x.D && SPG.FX.slot(x) === 'BN'), fst = own('SPG').find((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F');
   if (bn && fst) await allowed(SPG, (FX) => FX.move(SPG.DP.E.byId[bn.id], 'F', SPG.DP.E.byId[fst.id]), 'SPG swaps a bench forward into the lineup');
-  const dropMe = own('SPG').filter((x) => SPG.FX.slot(x) === 'BN' || SPG.FX.slot(x) === 'F').sort((a, b) => SPG.FX.sal(a) - SPG.FX.sal(b))[0];
+  const promised = own('SPG').find((x) => SPG.FX.promised(x.id));
+  if (promised) await refused(SPG, (FX) => { const s = FX.st(); s.own[promised.id] = null; delete s.slot[promised.id]; }, 'SPG drops ' + promised.n + ', who is ' + SPG.FX.promised(promised.id));
+  const dropMe = own('SPG').filter((x) => (SPG.FX.slot(x) === 'BN' || SPG.FX.slot(x) === 'F') && !SPG.FX.promised(x.id)).sort((a, b) => SPG.FX.sal(a) - SPG.FX.sal(b))[0];
   const docBefore = (await SPG.pull()).doc;
   const rD = await allowed(SPG, (FX) => FX.drop(dropMe), 'SPG drops ' + dropMe.n);
   const docAfter = (await SPG.pull()).doc;

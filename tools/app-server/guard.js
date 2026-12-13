@@ -57,7 +57,7 @@ function make(app) {
       const a = tA[id], b = tB[id];
       if (!b) {   // a new offer: from my team, pending, and able to go through as things stand
         if (a.from !== T) { why = 'an offer can only come from your own team'; return; }
-        if (a.status !== 'pending' || a.acc || a.votes) { why = 'a new offer starts out pending'; return; }
+        if (a.status !== 'pending' || a.acc || a.votes || (a.atS !== undefined && a.atS !== 'pending') || a.at !== undefined) { why = 'a new offer starts out pending'; return; }
         if (!FX.tradeIn(a, T)) { why = 'your team must be in the trade'; return; }
         if (badDrop(a.drop)) { why = 'a trade\'s drops are a list of players for each team'; return; }
         if (a.drop && Object.keys(a.drop).some((t) => t !== T)) { why = 'you can only choose drops for your own team'; return; }
@@ -81,7 +81,11 @@ function make(app) {
         if (a.status === 'expired' && b.status === 'pending') { touched[id] = a; return; }
         why = 'you are not part of that trade'; return;
       }
-      if (fields.some((k) => ['status', 'reply', 'acc', 'reviewUntil', 'done', 'auto', 'drop', 'wdBy'].indexOf(k) < 0)) { why = 'that part of a trade can\'t be changed'; return; }
+      if (fields.some((k) => ['status', 'reply', 'acc', 'reviewUntil', 'done', 'auto', 'drop', 'wdBy', 'at', 'atS'].indexOf(k) < 0)) { why = 'that part of a trade can\'t be changed'; return; }
+      // when the trade last changed status: stamped by the app making the change, with the status it changed to, now
+      if ((fields.indexOf('at') >= 0 || fields.indexOf('atS') >= 0) && (a.atS !== a.status || !(Math.abs(Date.parse(a.at) - nowMs()) < 15 * 60e3))) { why = 'a trade\'s time of change is set when its status changes'; return; }
+      // only the time stamped (a change the server's clock made, e.g. an offer it closed, seen by a team in the deal)
+      if (fields.every((k) => k === 'at' || k === 'atS')) return;
       if (fields.indexOf('wdBy') >= 0 && (a.wdBy !== T || a.status !== 'withdrawn')) { why = 'only the team that withdraws or backs out is named as doing it'; return; }
       const ak = keysOf(a.acc, b.acc).filter((k) => !same((a.acc || {})[k], (b.acc || {})[k]));
       if (ak.some((k) => k !== T)) { why = 'you can only say yes for your own team'; return; }
@@ -151,6 +155,8 @@ function make(app) {
       const k1 = (A.k || {})[id], set = B.set || {}, mnr = FX.mnrAdd(p);
       if (!k1 || (mnr ? !(k1.ct === 'MNR' && same(k1.cy, [0])) : !(k1.ct === 'FA' && same(k1.cy, [set.faSalary])))) return 'a free agent signs at the league\'s terms (' + (mnr ? 'MNR, $0' : 'FA, the minimum') + ')';
     }
+    // a player promised in a deal under review (traded in it, or one of its drops) stays until the deal is settled
+    if (drops.length) { at(B); for (const id of drops) { const pr = FX.promised(id); if (pr) return pn(id) + ' is ' + pr + ': he can\'t be dropped until that deal is settled'; } }
     // a drop: waivers start for the period the league sets (an app that was offline sends it a little later)
     const wh = +(B.set || {}).waiverHours || 0;
     for (const id of drops.concat(xd)) {

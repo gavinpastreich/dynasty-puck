@@ -184,7 +184,7 @@
     // accepted deals waiting on the commissioner (review) or on this team's vote
     var rv = s.set.tradeReview;
     s.trades.filter(function (x) { return x.status === 'review'; }).forEach(function (x) {
-      var nm = FX.parties(x).map(U.teamAbbr).join('–'), left = x.reviewUntil ? ' (goes through on its own in ' + FX.until(x.reviewUntil) + ' unless ' + (rv === 'vote' ? 'the league votes it down' : 'vetoed') + ')' : '';
+      var nm = FX.parties(x).map(U.teamAbbr).join('–'), ru = x.reviewUntil ? FX.until(x.reviewUntil) : '', left = ru ? ' (goes through on its own ' + (ru === 'now' ? 'any moment now' : 'in ' + ru) + ' unless ' + (rv === 'vote' ? 'the league votes it down' : 'vetoed') + ')' : '';
       if (rv === 'commish' && FX.isCommish() && FX.shared()) out.push({ k: 'rv:' + x.id, ic: '⚖️', t: '<b>Trade to review:</b> ' + esc(nm) + left, href: '#/app-commish', now: 1 });
       else if (rv === 'vote' && FX.shared() && !FX.tradeIn(x, me) && !(x.votes || {})[me]) out.push({ k: 'vt:' + x.id, ic: '🗳️', t: '<b>League vote:</b> the ' + esc(nm) + ' trade' + left, href: '#/app-trades', now: 1 });
     });
@@ -234,7 +234,16 @@
     var shownT = {}, tms = [], nT = 0, nA = 0, ms = function (d) { return new Date(d).getTime() || 0; };
     var near = function (d) { var t = ms(d); return tms.some(function (x) { return Math.abs(x - t) < 5000; }); };
     // what happened to my offers (not what I did myself: withdrawing my own offer, or backing out of it, needs no bell)
-    s.trades.filter(function (x) { return x.status === 'withdrawn' && x.wdBy && x.wdBy !== me && FX.tradeIn(x, me); }).slice(0, 4).forEach(function (x) { shownT[x.id] = 1; out.push({ k: 'wd:' + x.id, ic: '❌', t: '<b>' + esc(U.teamName(x.wdBy)) + '</b> backed out of the ' + esc(FX.parties(x).map(U.teamAbbr).join('–')) + ' trade' + (/during review/.test(x.reply || '') ? ' during review' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
+    // (x.at: when the trade last changed status; offers from before it was kept show their sent time)
+    s.trades.filter(function (x) { return x.status === 'withdrawn' && x.wdBy && x.wdBy !== me && FX.tradeIn(x, me); }).slice(0, 4).forEach(function (x) {
+      shownT[x.id] = 1;
+      var nm = esc(FX.parties(x).map(U.teamAbbr).join('–'));
+      out.push({ k: 'wd:' + x.id, ic: '❌', t: '<b>' + esc(U.teamName(x.wdBy)) + '</b> ' + (x.reply ? 'backed out of the ' + nm + ' trade' + (/during review/.test(x.reply) ? ' during review' : '') : 'withdrew its offer (the ' + nm + ' trade)'), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.at || x.d });
+    });
+    // the commissioner: a deal under review that a team backed out of (nothing left to review)
+    if (FX.shared() && FX.isCommish() && (s.set || {}).tradeReview === 'commish') s.trades.filter(function (x) { return x.status === 'withdrawn' && x.wdBy && /during review/.test(x.reply || '') && !FX.tradeIn(x, me); }).slice(0, 3).forEach(function (x) {
+      out.push({ k: 'wdr:' + x.id, ic: '⚖️', t: '<b>' + esc(U.teamName(x.wdBy)) + '</b> backed out of the ' + esc(FX.parties(x).map(U.teamAbbr).join('–')) + ' trade during review: nothing left to review', href: '#/app-commish', d: x.at || x.d });
+    });
     // (a veto is in the league's log below, with its reason)
     // what my team gets and gives in a deal, in words ("you get A for B, C")
     var mySide = function (x) {
@@ -248,10 +257,16 @@
       var t = x.status === 'done' && how ? how + esc(FX.partyNames(x, me)) + (x.auto ? ' went through (its review ended with no veto)' : '') :
         esc(FX.partyNames(x, me)) + ' ' + ({ done: 'accepted your trade: it\'s done', review: 'accepted your trade: it now waits on ' + revW, countered: 'countered your offer', declined: 'declined your offer', withdrawn: 'offer withdrawn', failed: 'trade could not go through', expired: /^No answer/.test(x.reply || '') ? 'didn\'t answer your offer in time: it expired' : 'offer closed: ' + esc(x.reply || 'part of it went in another deal') }[x.status] || x.status);
       var side = x.status === 'done' || x.status === 'review' ? mySide(x) : '';
-      out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : x.status === 'expired' ? '⌛' : '❌', t: t + (side ? ' (' + side + ')' : '') + (x.reply && x.status !== 'expired' ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d });
+      out.push({ k: 'tr:' + x.id + ':' + x.status, ic: x.status === 'done' ? '✅' : x.status === 'review' ? '⚖️' : x.status === 'countered' ? '↩️' : x.status === 'expired' ? '⌛' : '❌', t: t + (side ? ' (' + side + ')' : '') + (x.reply && x.status !== 'expired' ? ': “' + esc(x.reply) + '”' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.at || x.d });
+    });
+    // a deal I accepted (not mine to start) that went through after its review: approved, or no veto in time
+    s.trades.filter(function (x) { return x.from !== me && x.status === 'done' && (x.okBy === 'commish' || x.auto) && FX.tradeIn(x, me) && !shownT[x.id]; }).slice(0, 4).forEach(function (x) {
+      shownT[x.id] = 1;
+      var side = mySide(x);
+      out.push({ k: 'tr:' + x.id + ':done', ic: '✅', t: (x.okBy === 'commish' ? 'The commissioner approved your trade with ' + esc(FX.partyNames(x, me)) : 'Your trade with ' + esc(FX.partyNames(x, me)) + ' went through (its review ended with no veto)') + (side ? ' (' + side + ')' : ''), href: U.hash('app-trades', null, { tab: 'hist' }), d: x.at || x.done || x.d });
     });
     // offers to me that ran out of time before I answered
-    s.trades.filter(function (x) { return x.status === 'expired' && x.from !== me && FX.tradeIn(x, me) && /^No answer/.test(x.reply || ''); }).slice(0, 3).forEach(function (x) { out.push({ k: 'tx:' + x.id, ic: '⌛', t: 'An offer from <b>' + esc(U.teamName(x.from)) + '</b> expired before you answered', href: U.hash('app-trades', null, { tab: 'hist' }), d: x.d }); });
+    s.trades.filter(function (x) { return x.status === 'expired' && x.from !== me && FX.tradeIn(x, me) && /^No answer/.test(x.reply || ''); }).slice(0, 3).forEach(function (x) { out.push({ k: 'tx:' + x.id, ic: '⌛', t: 'An offer from <b>' + esc(U.teamName(x.from)) + '</b> expired before you answered', href: U.hash('app-trades', null, { tab: 'hist' }), d: x.at || x.d }); });
     var mine = s.log.filter(function (e) { return !e.priv && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me) && (e.kind === 'add' || e.kind === 'claim' || e.kind === 'drop' || e.kind === 'trade'); });
     mine.filter(function (e) {
       if (e.kind === 'trade' && e.tid && shownT[e.tid]) { tms.push(ms(e.d)); return false; }
@@ -271,7 +286,8 @@
     s.log.filter(function (e) { return e.kind === 'claimlost' && e.team === me; }).slice(0, 3).forEach(function (e) { out.push({ k: 'cl:' + e.d + e.t.length, ic: '⏳', t: esc(e.t), href: '#/app-players', d: e.d }); });
     // the commissioner's changes to my team, and league-wide ones (settings: no team)
     s.log.filter(function (e) { return e.kind === 'commish' && (Array.isArray(e.team) ? e.team.indexOf(me) >= 0 : e.team === me || e.team === ''); }).slice(0, 5).forEach(function (e) { out.push({ k: 'cm:' + e.d, ic: '🛠️', t: esc(e.t), href: '#/app-moves?k=commish', d: e.d }); });
-    s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0 && b.t.indexOf('🛠️ Commissioner') !== 0 && !near(b.d); }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
+    // (a back-out during review is the ❌ note above, not again from the board)
+    s.board.filter(function (b) { return b.sys && b.t.indexOf(U.teamName(me)) >= 0 && b.t.indexOf('🛠️ Commissioner') !== 0 && !/ backed out of a trade with /.test(b.t) && !near(b.d); }).slice(-4).reverse().forEach(function (b) { out.push({ k: 'b:' + b.d, ic: '📣', t: esc(b.t), href: '#/app', d: b.d }); });
     return out;
   };
   FX.unseen = function (me) { var seen = FX.st().seen || {}; return FX.notes(me).filter(function (n) { return !seen[n.k]; }).length; };
