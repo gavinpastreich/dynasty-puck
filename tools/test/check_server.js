@@ -54,7 +54,8 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
 
 (async () => {
   await new Promise((r) => fakeNtfy.listen(NTFY_PORT, r)); fakeNtfy.unref();
-  const S = await start(PORT, ['--clock-due', '1500', '--ntfy', 'http://localhost:' + NTFY_PORT + '/', '--site-url', 'http://site.test/dp/']);
+  const OFF = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-off-'));   // "off the machine": a backup copy command's target
+  const S = await start(PORT, ['--clock-due', '1500', '--ntfy', 'http://localhost:' + NTFY_PORT + '/', '--site-url', 'http://site.test/dp/', '--backup-cmd', 'cp "$DP_BACKUP" "' + OFF + '/copy.json"']);
   if (!S.key) { console.log('FAIL the league server did not start'); process.exit(1); }
   const boot = C.make(ROOT, { team: 'ROO', commish: true }).app();
   const doc = (() => { const d = boot.FXSYNC.clone(boot.FX.freshDoc()); ['n', 'watch', 'seen', 'msgN'].forEach((k) => delete d[k]); return d; })();
@@ -63,6 +64,9 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   ok(r.s === 200 && r.b.codes, 'setup');
   const codes = r.b.codes, tok = {};
   for (const t of ['ROO', 'SPG'].concat(teams.filter((x) => x !== 'ROO' && x !== 'SPG').slice(0, 2))) { const j = await req('POST', 'join', { code: codes[t], device: 'test' }); tok[t] = j.b.token; }
+  ok(await until(async () => fs.existsSync(path.join(OFF, 'copy.json')), 4000) && JSON.parse(fs.readFileSync(path.join(OFF, 'copy.json'), 'utf8')).v === 1, 'the setup backup is copied off the machine by --backup-cmd');
+  const bk = (await req('GET', 'security', null, tok.ROO)).b.backup || {};
+  ok(bk.cmd === true && bk.cmdOk === true && bk.v === 1 && /^league-v1-/.test(bk.file), 'the commissioner sees the last backup and that its copy worked (' + JSON.stringify(bk).slice(0, 160) + ')');
   const st = await req('GET', 'status');
   ok(st.b.clock === 'server', 'the server runs the league clock (status says "server": ' + st.b.clock + ')');
   const ROO = manager('ROO', tok.ROO), SPG = manager('SPG', tok.SPG);
@@ -275,6 +279,10 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     const seen = await otherM.pull();
     ok(!((seen.doc.au.mxT || {})[me2]) && seen.priv === true, otherT + ' doesn\'t get ' + me2 + '\'s max bids in the league document');
     ok(!!(((await bidder.pull()).doc.au.mxT || {})[me2] || {})[lot.id], me2 + ' gets its own');
+    // the commissioner's download of the league: everything but other teams' max bids
+    const ex = await req('GET', 'export', null, tok.ROO);
+    ok(ex.s === 200 && ex.b.kind === 'dynasty-puck-league' && ex.b.v > 1 && Array.isArray(ex.b.doc.trades) && ex.b.doc.claims.every((c) => !c.hid) && !((ex.b.doc.au.mxT || {})[me2]), 'the commissioner downloads the league (claims and offers in, ' + me2 + '\'s max bids out)');
+    ok((await req('GET', 'export', null, tok.SPG)).s === 403, 'a manager can\'t download the whole league');
     const lg = (await req('GET', 'log?n=20', null, tok[otherT])).b;
     ok(lg.some((c) => c.paths.some((x) => /au\.mxT \(private\)/.test(x))) && !lg.some((c) => c.paths.some((x) => x.indexOf('au.mxT.' + me2) >= 0)), 'the log shows ' + otherT + ' only that a private part changed');
     // the live stream: open it as the other team, then change the max bid again

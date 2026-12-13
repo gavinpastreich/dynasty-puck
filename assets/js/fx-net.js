@@ -252,14 +252,14 @@
     if (!N.on) { done(); return; }
     req('POST', '/api/signout', { all: !!all }).then(done, done);
   };
-  FX.netSetup = function (url, key, name, restart, fresh, cm) {
+  FX.netSetup = function (url, key, name, restart, fresh, cm, src) {
     url = String(url || '').trim().replace(/\/+$/, '');
     if (badUrl(url)) return Promise.resolve({ err: badUrl(url) });
     if (!String(key || '').trim()) return Promise.resolve({ err: 'Type the setup key (the server prints it when it starts)' });
-    var me = cm || DP.state.team, doc = strip(SY.clone(fresh ? FX.freshDoc() : FX.st()));
+    var me = cm || DP.state.team, doc = strip(SY.clone(src || (fresh ? FX.freshDoc() : FX.st())));
     // the sandbox's welcome post said everything stays on the device: not in the shared league
     doc.board = (doc.board || []).map(function (b) { return b.sys && /stays on this device/.test(b.t || '') ? Object.assign({}, b, { t: String(b.t).replace(/Everything you do here stays on this device\.?/, 'This is the shared league: every move is saved for the whole league.') }) : b; });
-    doc.board = doc.board.concat([{ id: 'b' + Date.now().toString(36), d: new Date().toISOString(), who: '', sys: 1, t: '🏟️ The shared league is open: every manager joins with their team\'s code, every move is saved for the whole league.' }]);
+    doc.board = doc.board.concat([{ id: 'b' + Date.now().toString(36), d: new Date().toISOString(), who: '', sys: 1, t: src ? '🛟 The league was restored from the commissioner\'s saved copy: every manager joins again with their team\'s new code.' : '🏟️ The shared league is open: every manager joins with their team\'s code, every move is saved for the whole league.' }]);
     return req('POST', '/api/setup', { key: String(key || '').trim(), doc: doc, teams: DP.E.teams, commish: me, name: name || 'Dynasty Puck', restart: !!restart }, url)
       .then(function (r) { return r.s === 200 ? { codes: r.b.codes, url: url } : { err: (r.b && r.b.error) || 'HTTP ' + r.s }; }, function () { return { err: 'No league server answered at ' + url }; });
   };
@@ -363,7 +363,25 @@
     reqp('GET', '/api/alerts').then(function (r) { if (r.s === 200) paint(r.b); else box.innerHTML = '<p class="muted">Couldn\'t reach the server.</p>'; });
   }
   function security(el) {
+    var dl = U.qs('#net-dl', el);
+    if (dl) dl.addEventListener('click', function () {
+      var msg = U.qs('#net-dlmsg', el); msg.textContent = 'Getting it…';
+      reqp('GET', '/api/export').then(function (x) {
+        if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'); return; }
+        try {
+          var a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(x.b)], { type: 'application/json' }));
+          a.href = url; a.download = 'dynasty-puck-league-v' + x.b.v + '-' + String(x.b.at).slice(0, 10) + '.json';
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          msg.textContent = '✓ Saved (version ' + x.b.v + ')';
+        } catch (err) { msg.textContent = '⚠️ This browser couldn\'t save the file'; }
+      });
+    });
     reqp('GET', '/api/security').then(function (r) {
+      var bk = U.qs('#net-bk', el), b = r.s === 200 ? r.b.backup : null;
+      if (bk && b) bk.innerHTML = '<ul class="list-plain"><li><span>Last backup on the server</span><span class="grow"></span>' + (b.last ? esc(ago(b.last)) + ' <span class="faint">(version ' + b.v + ')</span>' : '<span class="faint">none yet</span>') + '</li>' +
+        '<li><span>Copy off the machine</span><span class="grow"></span>' + (!b.cmd ? '<span class="faint">not set up</span>' : b.cmdOk === true ? '✓ ' + esc(ago(b.cmdAt)) : b.cmdOk === false ? '<span class="bad">⚠️ failed</span>' : '<span class="faint">waiting</span>') + '</li></ul>' +
+        (b.cmdOk === false ? '<p class="bad">' + esc(b.cmdErr || '') + '</p>' : '') +
+        '<p class="faint">The server keeps the last 30 (on setup, every 200 moves and once a day).' + (!b.cmd ? ' Whoever runs it can add <code>--backup-cmd</code> to copy each one elsewhere (docs/APP_GOING_LIVE.md).' : '') + '</p>';
       var box = U.qs('#net-sec', el), lg = U.qs('#net-signins', el); if (!box || r.s !== 200) return;
       var T = r.b.teams || {};
       box.innerHTML = '<p class="hint">A new code replaces the team\'s old one at once (send it to the manager). Signing the team\'s devices out and clearing its PIN are for a lost phone or a forgotten PIN.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Devices</th><th>Last used</th><th>PIN</th><th></th></tr></thead><tbody>' +
@@ -411,7 +429,8 @@
           '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🔒 Your sign-in</h2><div id="net-mine" class="small"><p class="muted">Loading…</p></div></div>' +
           '<div class="card" id="net-alerts"><h2>📲 Phone alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
           (N.commish ? '<div class="card"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') + '</div>' +
-          (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
+          (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (Start the league over, below). Other teams\' max bids and draft queues aren\'t in it.</p></div>' : '') +
+          (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label><br><label><input type="radio" name="net-ofrom" value="file"> a copy you downloaded (below: 💾 Backups)</label> <input type="file" id="net-ofile" accept=".json,application/json" aria-label="The downloaded copy of the league"></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>Sign-in record</h2><div class="hint">Every join, failed attempt, PIN change, new code and sign-out (newest first; addresses shortened).</div><div id="net-signins"><p class="muted small">Loading…</p></div></div>' : '') +
           '<div class="card" style="margin-top:14px"><h2>League activity</h2><div class="hint">Every saved move, newest first, with the team that made it. The server keeps them all, so any move can be traced and reversed.</div><div id="net-log"><p class="muted small">Loading…</p></div></div>';
         el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
@@ -421,14 +440,26 @@
         var of = U.qs('#net-over', el);
         if (of) of.addEventListener('submit', function (e) {
           e.preventDefault();
-          var m = U.qs('#net-omsg', el), fresh = (U.qs('input[name=net-ofrom]:checked', el) || {}).value === 'fresh';
-          if (!confirm('Start the league over for everyone? Every device is signed out and every team gets a new code.')) return;
-          m.textContent = 'Starting over…';
-          FX.netSetup(base(), U.qs('#net-okey', el).value, cfg.name, true, fresh, N.team).then(function (r) {
-            if (r.err) { m.textContent = '⚠️ ' + r.err; return; }
-            m.textContent = '✅ Started over. This device was signed out too: join with the commissioner code below.';
-            showCodes(U.qs('#net-ocodes', el), r, N.team);
-          });
+          var m = U.qs('#net-omsg', el), from = (U.qs('input[name=net-ofrom]:checked', el) || {}).value, fresh = from === 'fresh', f = (U.qs('#net-ofile', el).files || [])[0];
+          if (from === 'file' && !f) { m.textContent = '⚠️ Choose the downloaded copy first'; return; }
+          var go = function (src) {
+            if (!confirm('Start the league over for everyone' + (src ? ' from the copy saved ' + when(src.at) + ' (version ' + src.v + ')' : '') + '? Every device is signed out and every team gets a new code.')) return;
+            m.textContent = 'Starting over…';
+            FX.netSetup(base(), U.qs('#net-okey', el).value, cfg.name, true, fresh, N.team, src ? src.doc : null).then(function (r) {
+              if (r.err) { m.textContent = '⚠️ ' + r.err; return; }
+              m.textContent = '✅ Started over. This device was signed out too: join with the commissioner code below.';
+              showCodes(U.qs('#net-ocodes', el), r, N.team);
+            });
+          };
+          if (from !== 'file') { go(null); return; }
+          var rd = new FileReader();
+          rd.onload = function () {
+            var x = null; try { x = JSON.parse(rd.result); } catch (err) { /* not JSON */ }
+            if (!x || x.kind !== 'dynasty-puck-league' || !x.doc || !x.doc.slot) { m.textContent = '⚠️ That file isn\'t a downloaded copy of the league'; return; }
+            go(x);
+          };
+          rd.onerror = function () { m.textContent = '⚠️ Couldn\'t read the file'; };
+          rd.readAsText(f);
         });
         reqp('GET', '/api/who').then(function (r) {
           var box = U.qs('#net-who', el); if (!box || r.s !== 200) return;

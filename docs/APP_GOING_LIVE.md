@@ -146,8 +146,14 @@ site, so `http://localhost:8800/#/app-net` is the app.
    would still add: a topic is a secret only by obscurity (anyone who learns it can read the alerts), so a private
    league would run its own ntfy server with access control (iPhone push from a self-hosted ntfy server goes through
    ntfy.sh's relay, see ntfy's docs); email for managers who don't want an app; and a choice per manager of what buzzes.
-7. **Backups off the machine** (nightly copy of `league.json`, `changes.jsonl` and `access.json` to storage elsewhere)
-   and a restore drill.
+7. **Backups off the machine: built (December 2026).** The server keeps its last 30 backups in `league-data/backups/`
+   (on setup, every 200 changes and once a day when the league changed), and `--backup-cmd '<command>'` runs after each
+   one with `DP_BACKUP` set to the new file, to copy it elsewhere (for example `rclone copy "$DP_BACKUP" remote:dp` or
+   `aws s3 cp "$DP_BACKUP" s3://bucket/`; whether the last copy worked shows on the commissioner's League server page).
+   The commissioner can also download a copy of the league at any time and start a new server from it (Start the
+   league over: from a downloaded copy; every team gets a new code). Other teams' max bids and draft queues aren't in
+   the download. What production would still add: a restore drill on a schedule, and keeping `access.json` (codes and
+   device keys, hashed) in the off-machine copy too, so a restore doesn't need new codes.
 
 ## Hosting options (decision for the league, not made here)
 

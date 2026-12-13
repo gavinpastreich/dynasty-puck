@@ -3,6 +3,7 @@
  *
  *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *] [--no-clock] [--no-rules]
  *                                  [--ntfy https://ntfy.sh] [--ntfy-token tk_...] [--site-url https://...]
+ *                                  [--backup-cmd 'rclone copy "$DP_BACKUP" remote:dp']
  *
  * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms), checks
  * every manager's change against the league rules (guard.js) and keeps what is a team's own business private: its max
@@ -35,6 +36,7 @@
  *   GET  /api/security                             every team's devices (no keys), PIN or not, the sign-in record
  *   POST /api/reissue    {team, signOut, clearPin} a new join code for a team (the old one stops working), and
  *                                                  optionally sign out all its devices and clear its PIN
+ *   GET  /api/export                               a copy of the league to keep (to start over from, with setup)
  * Signed-in requests send "Authorization: Bearer <key>". Login safety in this prototype: join codes, device keys and
  * PINs are stored only as hashes (access.json never holds one that works); device keys expire 60 days after their last
  * use (a device signed out or given a new code loses its live stream at once); unknown codes are rate-limited per
@@ -47,8 +49,11 @@
  * gets a secret ntfy topic, and the server sends it what needs the team (trade offers and answers, reviews and votes,
  * outbid, on the clock, waiver results, lineup problems, replies), the same list as the app's bell, with the app closed.
  *
- * What a production version would add (docs/APP_GOING_LIVE.md): HTTPS hosting, sign-in by email link instead of join
- * codes, and nightly backups off the machine. */
+ * Backups: backups/ holds the last 30 copies (on setup, every 200 changes, once a day when the league changed);
+ * --backup-cmd runs a shell command after each one with DP_BACKUP set to the file, to copy it off the machine.
+ *
+ * What a production version would add (docs/APP_GOING_LIVE.md): HTTPS hosting and sign-in by email link instead of
+ * join codes. */
 'use strict';
 const U_PIN = 'this team has a PIN: type it to join';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -101,12 +106,29 @@ function snapshot(now) {
   if (now) { if (snapTimer) clearTimeout(snapTimer); write(); return; }
   if (!snapTimer) snapTimer = setTimeout(write, 400);
 }
+// backups: on setup, every 200 changes and once a day when the league changed (the last 30 are kept in backups/).
+// --backup-cmd '<shell command>' runs after each one with DP_BACKUP set to the new file, to copy it off the machine
+// (e.g. rclone copy "$DP_BACKUP" remote:dp, aws s3 cp "$DP_BACKUP" s3://bucket/, scp "$DP_BACKUP" host:backups/)
+const BACKUP_CMD = arg('--backup-cmd', process.env.DP_BACKUP_CMD || '');
+const bkStat = { last: null, v: 0, file: '', cmd: !!BACKUP_CMD, cmdAt: null, cmdOk: null, cmdErr: '' };
+const backupsByTime = () => fs.readdirSync(path.join(DIR, 'backups')).filter((x) => x.endsWith('.json'))
+  .map((x) => ({ x, t: fs.statSync(path.join(DIR, 'backups', x)).mtimeMs })).sort((a, b) => a.t - b.t || (a.x < b.x ? -1 : 1)).map((o) => o.x);
 function backup() {
   const f = path.join(DIR, 'backups', 'league-v' + L.v + '-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json');
   fs.writeFileSync(f, JSON.stringify(L));
-  const all = fs.readdirSync(path.join(DIR, 'backups')).filter((x) => x.endsWith('.json')).sort();
+  const all = backupsByTime();   // oldest first (by time: "v1000" sorts before "v200" by name)
   all.slice(0, Math.max(0, all.length - 30)).forEach((x) => fs.unlinkSync(path.join(DIR, 'backups', x)));
+  Object.assign(bkStat, { last: new Date().toISOString(), v: L.v, file: path.basename(f) });
+  if (BACKUP_CMD) {
+    let err = '';
+    const p = require('child_process').spawn('sh', ['-c', BACKUP_CMD], { env: Object.assign({}, process.env, { DP_BACKUP: f, DP_BACKUP_DIR: path.join(DIR, 'backups') }), stdio: ['ignore', 'ignore', 'pipe'] });
+    p.stderr.on('data', (d) => { err = (err + d).slice(-300); });
+    const kill = setTimeout(() => { try { p.kill('SIGTERM'); } catch (e) { /* gone */ } }, 10 * 6e4); kill.unref();
+    p.on('error', (e) => { bkStat.cmdOk = false; bkStat.cmdErr = String(e.message || e).slice(0, 200); });
+    p.on('close', (code) => { clearTimeout(kill); bkStat.cmdAt = new Date().toISOString(); bkStat.cmdOk = code === 0; bkStat.cmdErr = code === 0 ? '' : ('exit ' + code + ': ' + err.trim()).slice(0, 300); if (code) console.error('backup copy failed: ' + bkStat.cmdErr); });
+  }
 }
+setInterval(() => { if (L.doc && L.v !== bkStat.v && (!bkStat.last || Date.now() - Date.parse(bkStat.last) >= DAY)) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, 36e5).unref();
 
 // a change goes in: the league moves to the next version, the change is logged, saved and sent to every open app
 let PREV = null;   // the league before the last change and who made it (a manager may undo his own last change)
@@ -541,7 +563,7 @@ async function api(req, res, url) {
     Object.keys(teams).forEach((t) => { teams[t].pin = !!access.pins[t]; });
     let log = [];
     try { log = fs.readFileSync(F_SIGN, 'utf8').trim().split('\n').slice(-200).reverse().map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); } catch (e) { /* none yet */ }
-    return send(res, 200, { teams, log, keyDays: KEY_DAYS });
+    return send(res, 200, { teams, log, keyDays: KEY_DAYS, backup: bkStat });
   }
   if (route === 'reissue' && req.method === 'POST') {
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });
@@ -557,6 +579,11 @@ async function api(req, res, url) {
     if (b.clearPin && !cmc) delete access.pins[t];
     saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, pinCleared: !!b.clearPin && !cmc, cm: cmc ? 1 : undefined }); dropRevoked();
     return send(res, 200, { ok: true, team: t, code, signedOut: n });
+  }
+  if (route === 'export') {   // the commissioner's copy of the league (other teams' max bids and queues stay out)
+    if (!me.commish) return send(res, 403, { error: 'commissioner only' });
+    record(req, { ev: 'league downloaded', team: me.team, v: L.v });
+    return send(res, 200, { kind: 'dynasty-puck-league', name: L.name, v: L.v, at: new Date().toISOString(), setupAt: L.setupAt, doc: docFor(L.doc, me.team, true) });
   }
   if (route === 'doc') return send(res, 200, { v: L.v, doc: docFor(L.doc, me.team, me.commish), name: L.name, now: Date.now(), clock: clockStat.mode, priv: privOn(), me: { team: me.team, commish: !!me.commish } });
   if (route === 'alerts') {
@@ -659,6 +686,10 @@ async function api(req, res, url) {
 }
 
 load();
+try {   // the newest backup already there: the daily one counts from it
+  const lastF = backupsByTime().pop();
+  if (lastF) Object.assign(bkStat, { last: fs.statSync(path.join(DIR, 'backups', lastF)).mtime.toISOString(), v: +((lastF.match(/league-v(\d+)/) || [])[1] || 0), file: lastF });
+} catch (e) { /* none yet */ }
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) api(req, res, url).catch((e) => send(res, 400, { error: e.message }));
