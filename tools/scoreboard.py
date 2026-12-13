@@ -31,7 +31,9 @@ import pbp_cor as PC
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SK_REPORTS = ("summary", "realtime", "summaryshooting", "timeonice")
-TOT_KEYS = ("PtD", "G", "A", "GA2", "PIM", "SOG", "STP", "Hit", "Blk", "Tk", "Cor", "W", "GA", "SA", "SHO", "GGP", "GTOI", "SGP")
+# SVx = the NHL's saves minus (shots - goals against). A goal isn't always a shot on goal, so saves / shots (the NHL's and
+# Fantrax's save %) can sit above 1 - GA/SA; SV% = 1 - (GA - SVx) / SA. Weeks saved before it existed count it as 0.
+TOT_KEYS = ("PtD", "G", "A", "GA2", "PIM", "SOG", "STP", "Hit", "Blk", "Tk", "Cor", "W", "GA", "SA", "SHO", "GGP", "GTOI", "SGP", "SVx")
 STARTED = ("LIVE", "CRIT", "FINAL", "OFF")   # NHL gameState values for a game that has begun
 DONE = ("FINAL", "OFF")
 DAY_ROLLOVER_H = 4   # the "game day" runs until 4 AM Eastern, so late West-coast games stay on their own day
@@ -69,7 +71,7 @@ def skater_rows(summ, real, shot, toi):
 def goalie_rows(gsum):
     return {r["playerId"]: {"gp": r["gamesPlayed"], "gs": r.get("gamesStarted"), "w": r["wins"],
                             "ga": r["goalsAgainst"], "sa": r["shotsAgainst"], "sho": r["shutouts"],
-                            "gaa": r["goalsAgainstAverage"], "sv": r["savePct"], "toi": (r.get("timeOnIce") or 0) / 60.0,
+                            "gaa": r["goalsAgainstAverage"], "sv": r["savePct"], "svs": r.get("saves"), "toi": (r.get("timeOnIce") or 0) / 60.0,
                             "team": r.get("teamAbbrevs")} for r in gsum}
 
 
@@ -223,7 +225,8 @@ def live_game(gid):
                 gs.add(g["playerId"])
             ga = g.get("goalsAgainst") or 0
             gk[g["playerId"]] = {"gp": 1, "w": 1 if g.get("decision") == "W" else 0, "ga": ga, "sa": g.get("shotsAgainst") or 0,
-                                 "sho": 1 if final and ga == 0 and len(played) == 1 else 0, "toi": _sec(g.get("toi")) / 60.0}
+                                 "sho": 1 if final and ga == 0 and len(played) == 1 else 0, "toi": _sec(g.get("toi")) / 60.0,
+                                 "svs": g.get("saves")}
     # special-teams points: a goal scored with more players on the ice than the other side is a PP goal, fewer = SH
     plays = pbp.get("plays") or []
     for e in plays:
@@ -327,6 +330,8 @@ def team_totals(lineup, lookup, sk, gk, cor_est, live=None):
                 if src and src["gp"]:
                     for i, k in enumerate(("gp", "w", "ga", "sa", "sho", "toi")):
                         line[i] += src[k]
+                    if src.get("svs") is not None:
+                        tot["SVx"] += src["svs"] - (src["sa"] - src["ga"])
             tot["W"] += line[1]; tot["GA"] += line[2]; tot["SA"] += line[3]; tot["SHO"] += line[4]
             tot["GGP"] += line[0]; tot["GTOI"] += line[5]
             line[5] = round(line[5], 1)
@@ -454,7 +459,7 @@ def starting_goalies(live, now, cache, log=print):
 def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, log=print):
     """[{n, from, to, final, teams: {code: totals}}] for every finished week. A week's file is recomputed until three
     days after it ends (stat corrections), then frozen. A frozen file from before Cor was counted from play-by-play
-    (no "cor" field) is recomputed once."""
+    (no "cor" field) or from before goalie saves were kept (no "svx" field) is recomputed once."""
     now = now or now_utc()
     cur = current_week(weeks, now)
     if not cur:
@@ -474,13 +479,13 @@ def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, 
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
                 rec = json.load(f)
-        if not (rec and rec.get("final") and rec.get("cor")) and not API.OFFLINE:
+        if not (rec and rec.get("final") and rec.get("cor") and rec.get("svx")) and not API.OFFLINE:
             lineups = period_lineups(w["n"], teams, snap)
             if lineups:
                 sk, gk = range_stats(w["start"], w["end"], max_age_days=0.25)
                 if sk:
                     rec = {"n": w["n"], "from": w["start"], "to": w["end"], "final": (day - end).days >= 3,
-                           "computed": now.isoformat(timespec="minutes"), "cor": count_cor(sk, w["start"], w["end"], day),
+                           "computed": now.isoformat(timespec="minutes"), "cor": count_cor(sk, w["start"], w["end"], day), "svx": True,
                            "teams": {c: team_totals(lu, lookup, sk, gk, cor_est)[0] for c, lu in lineups.items()}}
                     for c, b in bench_lines(period_bench(w["n"], teams), lookup, sk, gk, cor_est).items():
                         if c in rec["teams"]:
@@ -536,6 +541,20 @@ def week_days(w, lookup, cor_model, teams, snap=None, raw_dir=None, now=None, fr
         d += dt.timedelta(days=1)
     if changed and redo and d > last:
         rec["cor"] = mode
+    # goalie saves (SVx, see TOT_KEYS) for days saved before they were kept: one goalie report a day, nothing else re-read
+    if not rec.get("svx") and rec["days"] and not API.OFFLINE:
+        if lineups is None:
+            lineups = period_lineups(w["n"], teams, snap) or {}
+        if lineups:
+            for key, day in rec["days"].items():
+                if all("SVx" in t for t in day.values()):
+                    continue
+                gk = goalie_rows(API.range_report("goalie", "summary", key, key, max_age_days=0.25))
+                for c, lu in lineups.items():
+                    if c in day:
+                        day[c]["SVx"] = team_totals(lu, lookup, {}, gk, cor_est)[0]["tot"]["SVx"]
+            rec["svx"] = True
+            changed = True
     if changed:
         rec["days"] = dict(sorted(rec["days"].items()))
         os.makedirs(raw_dir, exist_ok=True)

@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-13T11:15+00:00",
+"fetched": "2026-12-13T15:19+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -2358,6 +2358,16 @@
 "w": 2
 }
 ],
+"n8484183": [
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Dobber Prospects",
+"t": "December AHL Report: Building Momentum",
+"u": "https://dobberprospects.com/2026/12/13/december-ahl-report-building-momentum/",
+"w": 1
+}
+],
 "n8484197": [
 {
 "d": "2026-11-12",
@@ -3706,6 +3716,16 @@
 ],
 "n8484805": [
 {
+"d": "2026-12-13",
+"k": [
+"call-up"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs’ Ben Danford reportedly will make NHL debut vs. Ducks",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-ben-danford-nhl-debut-anaheim-ducks",
+"w": 2
+},
+{
 "d": "2026-12-12",
 "k": [],
 "s": "Sportsnet",
@@ -3800,16 +3820,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Maple Leafs reportedly call up Ben Danford from AHL’s Toronto Marlies",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-call-up-ben-danford-toronto-marlies",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [
-"honor"
-],
-"s": "Sportsnet",
-"t": "Maple Leafs calling up top prospect Ben Danford",
-"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-calling-up-top-prospect-ben-danford/",
 "w": 2
 }
 ],
@@ -3923,6 +3933,14 @@
 "w": 2
 },
 {
+"d": "2026-12-13",
+"k": [],
+"s": "Sportsnet",
+"t": "Sunday Overreactions: Cole Hutson emerging as NHL’s most creative player",
+"u": "https://www.sportsnet.ca/nhl/article/sunday-overreactions-cole-hutson-emerging-as-nhls-most-creative-player/",
+"w": 2
+},
+{
 "d": "2026-12-11",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -3984,14 +4002,6 @@
 "s": "The Hockey News",
 "t": "Capitals' Cole Hutson Is Living Up To NHL Family Name With Dominant Rookie Season",
 "u": "https://thehockeynews.com/news/latest-news/capitals-cole-hutson-is-living-up-to-nhl-family-name-with-dominant-first-season",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [],
-"s": "Pro Hockey Rumors",
-"t": "Cole Hutson Is Dominating His Rookie Year",
-"u": "https://www.prohockeyrumors.com/2026/12/cole-hutson-is-dominating-his-rookie-year.html",
 "w": 2
 }
 ],
@@ -4279,6 +4289,14 @@
 }
 ],
 "n8485362": [
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Dobber Prospects",
+"t": "December AHL Report: Building Momentum",
+"u": "https://dobberprospects.com/2026/12/13/december-ahl-report-building-momentum/",
+"w": 1
+},
 {
 "d": "2026-12-01",
 "k": [
@@ -5996,10 +6014,10 @@
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 0,
+"n": 8,
 "name": "The Hockey Writers",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
@@ -6185,7 +6203,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 11,
+"n": 0,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,

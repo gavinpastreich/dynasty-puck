@@ -597,7 +597,7 @@
     render: function (el) {
       var E = DP.E, me = DP.state.team, P = DP.league.picks.filter(function (p) { return p.year >= 2027; });
       var years = U.uniq(P.map(function (p) { return p.year; })).sort();
-      var h = '<div class="page-head"><h1>🎟️ League Draft Picks</h1><p class="sub">3-round league draft; picks exist through ' + years[years.length - 1] + ' and a new year is added after each draft. Ownership is replayed from the Fantrax trade history (each team starts with its own picks; confirmed by the commissioner for M.M). Order: reverse standings, champion picks 14th.</p></div>';
+      var h = '<div class="page-head"><h1>🎟️ League Draft Picks</h1><p class="sub">3-round league draft; picks exist through ' + years[years.length - 1] + ' and a new year is added after each draft. Ownership comes from Fantrax\'s own list of every future pick, refreshed each night; the trade history (each team starts with its own picks) is replayed only to show how each pick moved, and Fantrax wins where the two differ. Order: reverse standings, champion picks 14th.</p></div>';
       h += '<div class="grid g2"><div class="card span2"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover for value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '<th class="num">Exp. 2027 slot</th></tr></thead><tbody>';
       E.teams.forEach(function (t) {
         h += '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { b: 1 }) + '</td>';

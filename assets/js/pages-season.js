@@ -325,6 +325,11 @@
           }).join('') + '</ul>' : '<p class="small muted">✓ Every team has a lineup with healthy, playing starters.</p>';
         })() : '') + '</div>';
       h += '</div>';
+      // a contract type Fantrax and the contract sheet disagree on (the site follows Fantrax; tools/build_data.py marks it)
+      var ctd = E.P.filter(function (p) { return p.gm && p.c && p.c.sct && p.c.sct !== p.ct; });
+      if (ctd.length) h += '<div class="callout warn" style="margin-top:14px"><b>Fantrax and the contract sheet disagree on a contract type:</b> ' + ctd.map(function (p) {
+        return ui.plink(p) + ' (' + esc(U.teamName(p.gm)) + '): Fantrax ' + esc(p.ct) + ' ' + U.m(p.sal26) + ', the sheet ' + esc(p.c.sct) + (p.ct === 'BID' && p.sal26 < E.RULES.minSalary ? ' (a BID contract below the ' + U.m(E.RULES.minSalary) + ' minimum)' : '');
+      }).join('; ') + '. The site follows Fantrax, so his contract years, RFA/UFA status and cap numbers come from the Fantrax type: fix whichever is wrong.</div>';
       if (X.late.length) h += '<div class="callout bad" style="margin-top:14px"><b>Trades dated after the deadline:</b> ' + X.late.map(function (tr) { return esc(tr.date) + ' ' + tr.teams.map(esc).join(' / '); }).join('; ') + '.</div>';
       el.innerHTML = h;
       ui.table(U.qs('#cm-cap', el), {

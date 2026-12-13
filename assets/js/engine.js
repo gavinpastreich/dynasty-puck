@@ -2258,7 +2258,7 @@
         var ga = cur.GA + (g ? Math.max(0, m.GA * sc2 + Math.sqrt(v.GA * sc2) * nrm()) : 0), sa = cur.SA + (g ? Math.max(1, m.SA * sc2 + Math.sqrt(v.SA * sc2) * nrm()) : 0);
       }
       var mins = cur.GTOI / 60 + g;
-      out[12] = mins > 0 ? ga / mins : null; out[13] = sa > 0 ? 1 - ga / sa : null;
+      out[12] = mins > 0 ? ga / mins : null; out[13] = sa > 0 ? 1 - (ga - (cur.SVx || 0)) / sa : null;   // SVx: E.weekVec
       out[14] = cur.SHO + (g ? Math.max(0, Math.round(m.SHO * sc2 + Math.sqrt((gv ? gv.SHO : v.SHO) * sc2) * nrm())) : 0);
       out.ggp = ggp;
       return out;
@@ -2312,8 +2312,8 @@
     var v = HKEYS.map(function (k) { return k ? (tot[k] || 0) : null; });
     v[10] = Math.round(v[10]);
     v[12] = tot.GTOI > 0 ? tot.GA * 60 / tot.GTOI : null;
-    // SVx = the NHL's saves minus (shots - goals): a goal isn't always a shot on goal, so saves/shots can sit a bit above
-    // 1 - GA/SA. Totals scored from game logs that carry saves have it; the rest count it as 0.
+    // SVx = the NHL's saves minus (shots - goals): a goal isn't always a shot on goal, so saves/shots (what the NHL and
+    // Fantrax score) can sit a bit above 1 - GA/SA. Weeks saved before it was kept count it as 0.
     v[13] = tot.SA > 0 ? 1 - (tot.GA - (tot.SVx || 0)) / tot.SA : null;
     v.ggp = tot.GGP || 0;
     return v;
