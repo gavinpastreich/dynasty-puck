@@ -49,9 +49,10 @@
     var E = DP.E, s = FX.st(), next = E.YEARS[1], y0 = +String(next).slice(0, 4), teams = {}, picks = {};
     E.teams.forEach(function (t) { teams[t] = rowsOf(t); });
     (DP.league.picks || []).forEach(function (pk) { if (pk.year > y0) picks[E.pickKey(pk)] = FX.pickOwner(pk); });
-    var st = FX.ownStandings ? FX.ownStandings().rows.map(function (r) { return { t: r.t, W: r.W, L: r.L, T: r.T }; }) : [];
+    var st = FX.ownStandings ? FX.ownStandings(E.REG_WEEKS - 1).rows.map(function (r) { return { t: r.t, W: r.W, L: r.L, T: r.T }; }) : [];
+    var PO = FX.ownPlayoffs ? FX.ownPlayoffs() : null;
     var d = s.dr, draft = d && d.picks ? d.picks.map(function (x) { return { i: x.i, t: x.owner, n: x.name, pos: x.pos }; }) : [];
-    return { season: next, from: E.YEARS[0], seasons: seasonsFrom(next), teams: teams, picks: picks, standings: st, draft: draft };
+    return { season: next, from: E.YEARS[0], seasons: seasonsFrom(next), teams: teams, picks: picks, standings: st, champ: PO && PO.champ || null, draft: draft };
   };
   // teams whose opening roster isn't what was frozen any more (a decision, a sale or a pick changed since)
   FX.rollChanged = function () {
@@ -145,7 +146,7 @@
     });
     s.pk = {};
     Object.keys(R.picks || {}).forEach(function (key) { var pk = E.pickByKey(key); if (pk && pk.owner !== R.picks[key]) s.pk[key] = R.picks[key]; });
-    s.hist = (old.hist || []).concat([{ season: R.from, at: R.at, standings: R.standings, draft: R.draft }]);
+    s.hist = (old.hist || []).concat([{ season: R.from, at: R.at, standings: R.standings, champ: R.champ || null, draft: R.draft }]);
     s.board = (s.board || []).concat([{ id: 'b' + Date.now().toString(36), d: new Date().toISOString(), who: '', sys: 1, t: '🏁 The ' + R.season + ' season starts: every roster and contract comes from the opening rosters the commissioner froze. ' + R.from + ' is in the league\'s history.' + (missing.length ? ' Not found in the new data yet: ' + missing.map(function (m) { return m.n + ' (' + U.teamAbbr(m.t) + ')'; }).join(', ') + '.' : '') }]);
     FX._set(s); FX.save();
     return { missing: missing };
@@ -156,10 +157,10 @@
   function histHtml() {
     var H = FX.st().hist || []; if (!H.length) return '';
     return '<details style="margin-top:10px"><summary>📜 Past seasons (' + H.length + ')</summary>' + H.slice().reverse().map(function (x) {
-      return '<h3 class="small" style="margin:10px 0 4px">' + esc(x.season) + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W-L-T</th></tr></thead><tbody>' +
+      return '<h3 class="small" style="margin:10px 0 4px">' + esc(x.season) + (x.champ ? ' · 🏆 ' + esc(U.teamName(x.champ)) : '') + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W-L-T</th></tr></thead><tbody>' +
         (x.standings || []).map(function (r, i) { return '<tr><td class="num">' + (i + 1) + '</td><td>' + FX.chip(r.t, { resp: 1 }) + '</td><td class="num">' + r.W + '-' + r.L + '-' + r.T + '</td></tr>'; }).join('') + '</tbody></table></div>' +
         (x.draft && x.draft.length ? '<p class="small">Prospect draft: ' + x.draft.slice(0, 14).map(function (d) { return esc(DP.pickLabel(d.i + 1)) + ' ' + esc(d.n) + ' (' + esc(U.teamAbbr(d.t)) + ')'; }).join(', ') + (x.draft.length > 14 ? ', and ' + (x.draft.length - 14) + ' more' : '') + '.</p>' : '') +
-        '<p class="small faint">Standings as of ' + esc(FX.ago(x.at)) + ', when the next season\'s rosters were frozen.</p>';
+        '<p class="small faint">Regular-season standings' + (x.champ ? ' and the champion as this app scored the playoffs' : '') + ', as of ' + esc(FX.ago(x.at)) + ' (when the next season\'s rosters were frozen).</p>';
     }).join('') + '</details>';
   }
   function card() {

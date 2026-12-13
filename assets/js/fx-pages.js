@@ -503,7 +503,19 @@
       var g = games.filter(function (x) { return x[1] === t || x[2] === t; })[0];
       var h = FX.head('🥊 Matchup', 'Head to head in all 15 categories. Live during the week (NHL stats, updated through the night), final once it ends, projected for weeks ahead (each team\'s lineup in this app × games that week).');
       h += '<div class="controls"><button class="btn sm" type="button" data-wk="' + (n - 1) + '"' + (n <= 1 ? ' disabled' : '') + ' aria-label="Previous week">◀</button><b>Week ' + n + '</b> <span class="small muted">' + esc(fmtRange(n)) + '</span><button class="btn sm" type="button" data-wk="' + (n + 1) + '"' + (n >= E.NW ? ' disabled' : '') + ' aria-label="Next week">▶</button><label>Team ' + ui.teamSelect('fxm-team', t) + '</label></div>' + (FX.weekNote(n - 1) ? '<p class="small muted">📅 Week ' + n + ' is ' + esc(FX.weekNote(n - 1)) + '.</p>' : '');
-      if (!g) { h += '<div class="card"><p class="muted">' + esc(U.teamName(t)) + ' has no regular-season matchup in week ' + n + (E.weeks[n - 1] && E.weeks[n - 1].po ? ' (playoffs: see the bracket on Standings)' : '') + '.</p></div>'; el.innerHTML = h; wireMatch(el, n, t); return; }
+      if (!g) {
+        // a playoff week: this team's playoff matchup as the app scores it (FX.ownPlayoffs), when it has one
+        var pg = null, PO = E.weeks[n - 1] && E.weeks[n - 1].po && FX.ownPlayoffs && FX.glReady() ? FX.ownPlayoffs() : null;
+        (PO ? PO.rounds : []).forEach(function (rd) { if (rd.w === n - 1) rd.games.forEach(function (x) { if (x.a === t || x.b === t) pg = x; }); });
+        if (pg && !pg.pending) {
+          var sd = function (x) { return PO.seeds.indexOf(x) + 1; };
+          h += '<div class="card"><h2>🏆 Playoffs, week ' + n + '</h2><p>' + sd(pg.a) + '. ' + FX.chip(pg.a) + ' vs ' + sd(pg.b) + '. ' + FX.chip(pg.b) + (pg.win ? ' · <b>' + esc(U.teamName(pg.win)) + ' go through</b>' + (pg.sa.W === pg.sb.W ? ' (tied, the higher seed)' : '') : '') + '</p><p class="small"><a href="#/app-league">The bracket →</a></p></div>' + ownCard(pg.a, pg.b, n);
+        } else if (E.weeks[n - 1] && E.weeks[n - 1].po && FX.ownPlayoffs && !FX.glReady()) h += '<div class="card fxown" id="fxown-wait"><p class="small muted">📒 Loading the NHL game logs for the playoff scoring…</p></div>';
+        else h += '<div class="card"><p class="muted">' + esc(U.teamName(t)) + ' has no ' + (E.weeks[n - 1] && E.weeks[n - 1].po ? 'playoff matchup scored by this app' : 'regular-season matchup') + ' in week ' + n + (E.weeks[n - 1] && E.weeks[n - 1].po ? ' (see the bracket on <a href="#/app-league">Standings</a>)' : '') + '.</p></div>';
+        el.innerHTML = h; FX.wire(el); wireMatch(el, n, t);
+        if (U.qs('#fxown-wait', el)) FX.glLoad(function () { if (U.qs('#fxown-wait', el)) FX.rerender(); });
+        return;
+      }
       var a = g[1] === t ? g[1] : g[2], b = g[1] === t ? g[2] : g[1], Lv = liveFor(a, b, n), P = null;
       if (!Lv) P = projFor(a, b, n - 1);
       var sa = Lv ? Lv.sa : U.fmt(P.ea, 1), sb = Lv ? Lv.sb : U.fmt(15 - P.ea, 1);
@@ -545,7 +557,10 @@
   // the league's own scoring of a week this app locked: both locked lineups x the NHL game logs
   function ownCard(a, b, n) {
     var E = DP.E, s = FX.scoreWeek(n - 1); if (!s) return '';
-    var g = s.games.filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0]; if (!g) return '';
+    var g = s.games.filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0];
+    // a playoff matchup isn't in the regular-season schedule: the two locked lineups head to head
+    if (!g && E.weeks[n - 1] && E.weeks[n - 1].po && s.vec[a] && s.vec[b]) { var r0 = E.catResults(s.vec[a], s.vec[b]); g = { a: a, b: b, r: r0, sa: FX.wlt(r0, 1), sb: FX.wlt(r0, -1) }; }
+    if (!g) return '';
     var fl = g.a !== a, ra = fl ? g.sb : g.sa, rb = fl ? g.sa : g.sb, va = s.vec[a], vb = s.vec[b];
     var thru = s.thru !== null ? E.dateOfDay(Math.min(s.thru, E.dayIndex(E.weeks[n - 1].end))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
     var rows = E.CATS.map(function (cat, c) {
@@ -779,6 +794,24 @@
     });
   }
 
+  // the playoffs as this app scores them (FX.ownPlayoffs): each round's matchups with the category record, the winner,
+  // a round in progress (live) or not scored by the app (its lineups weren't locked here)
+  function poHtml(PO, me) {
+    var P = DP.meta.playoffs || {}, ROUND = ['Quarterfinals', 'Semifinals', 'Final'];
+    if (!PO) return '<h2>🏆 Playoffs</h2><p class="muted">The regular season isn\'t over.</p>';
+    var seed = function (t) { return PO.seeds.indexOf(t) + 1; }, nR = Math.ceil(Math.log2(Math.max(2, PO.seeds.length)));
+    var side = function (g, t, x) { var w = g.win === t, l = g.win && !w; return '<div class="' + (w ? 'fxs-w' : l ? 'fxs-l' : '') + '"><span class="faint">' + seed(t) + '</span> ' + FX.chip(t, { short: 1 }) + (x ? ' <b>' + x.W + '</b>' : '') + '</div>'; };
+    var h = '<h2>🏆 Playoffs' + (PO.champ ? ': ' + esc(U.teamName(PO.champ)) + ' win the title' : '') + '</h2><div class="hint">Seeds from the regular season (division winners 1-2), each round scored by this app from the lineups it locked that week; a tied matchup goes to the higher seed. ' + esc(P.note || '') + '</div>';
+    if (PO.champ) h += '<div class="callout good small">🏆 <b>' + esc(U.teamName(PO.champ)) + '</b> are the champions' + (PO.champ === me ? ': that\'s you!' : '.') + '</div>';
+    h += '<div class="fxs-br">' + PO.rounds.map(function (rd, ri) {
+      return '<div class="fxs-rd"><h3 class="small">' + (ROUND[ri + 3 - nR] || 'Round ' + (ri + 1)) + ' · week ' + (rd.w + 1) + '</h3>' + rd.games.map(function (g) {
+        var note = g.pending ? 'Not scored here: the app didn\'t lock this week\'s lineups' : g.live ? 'In progress: ' + g.sa.W + '-' + g.sb.W + '-' + g.sa.T + ' so far' : g.sa.W === g.sb.W ? 'Tied ' + g.sa.W + '-' + g.sb.W + ': the higher seed goes through' : '';
+        return '<div class="fxs-m">' + side(g, g.a, g.pending ? null : g.sa) + side(g, g.b, g.pending ? null : g.sb) + (note ? '<div class="small faint">' + esc(note) + '</div>' : '') + (g.pending ? '' : '<a class="btn sm ghost" href="' + U.hash('app-match', null, { w: rd.w + 1, t: g.a }) + '" aria-label="Matchup: ' + esc(U.teamName(g.a)) + ' vs ' + esc(U.teamName(g.b)) + ', week ' + (rd.w + 1) + '">Matchup</a>') + '</div>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
+    return h;
+  }
+  FX.poHtml = poHtml;
   // ================================================================== Standings, schedule, playoffs
   DP.pages['app-league'] = {
     title: 'Standings · app prototype',
@@ -791,7 +824,9 @@
       // weeks this app locked and scored itself: the standings it would keep (fx-score.js)
       if (FX.ownWeeks && FX.ownWeeks().length) h += '<details class="card" id="fxl-own" style="margin-top:14px"><summary><b>📒 Standings with this app keeping score</b> <span class="small muted">(week' + (FX.ownWeeks().length > 1 ? 's ' : ' ') + FX.ownWeeks().map(function (w) { return w + 1; }).join(', ') + ' scored here)</span></summary><div id="fxl-ownb"><p class="small muted">Loading the NHL game logs…</p></div></details>';
       var br = (P.bracket || []).map(function (m) { var a = seeds[m[0] - 1], b = seeds[m[1] - 1]; return '<div class="fxbr"><span>' + m[0] + '. ' + FX.chip(a, { resp: 1 }) + '</span><span>' + m[1] + '. ' + FX.chip(b, { resp: 1 }) + '</span></div>'; }).join('');
-      h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🏆 If the playoffs started today</h2><div class="hint">Quarterfinals in week ' + ((P.weeks || [])[0] || '') + ', then the semis and the final. ' + esc(P.note || '') + '</div><div class="fxbrs">' + br + '</div><p class="small"><a href="#/playoffs">Odds, clinching and magic numbers in HQ →</a></p></div>';
+      var inPO = FX.ownPlayoffs && E.nowWeek() >= E.REG_WEEKS && E.REG_WEEKS < E.NW;
+      if (inPO) h += '<div class="grid g2" style="margin-top:14px"><div class="card" id="fxl-po"><h2>🏆 Playoffs</h2><p class="muted small">Scoring the playoff weeks…</p></div>';
+      else h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🏆 If the playoffs started today</h2><div class="hint">Quarterfinals in week ' + ((P.weeks || [])[0] || '') + ', then the semis and the final. ' + esc(P.note || '') + '</div><div class="fxbrs">' + br + '</div><p class="small"><a href="#/playoffs">Odds, clinching and magic numbers in HQ →</a></p></div>';
       var ns = FX.st().nextSched;
       h += '<div class="card"><h2>📅 Schedule</h2><div class="controls"><label>Team ' + ui.teamSelect('fxl-team', me || E.teams[0]) + '</label></div><div id="fxl-sch"></div><p class="small">' + (ns ? '📅 ' + esc(ns.season) + ' schedule drafted ' + esc(FX.ago(ns.at)) + ' (' + esc(ns.label) + '): <a href="' + esc(ns.link) + '">see it in the schedule maker</a>' + (me ? ' · ' + esc(U.teamName(me)) + ' opens with ' + ns.weeks.slice(0, 3).map(function (wk) { var g = wk.filter(function (x) { return x[0] === me || x[1] === me; })[0]; return g ? esc(U.teamAbbr(g[0] === me ? g[1] : g[0])) : '?'; }).join(', ') : '') : 'Next season: <a href="#/app-sched">draw a schedule in the schedule maker</a> (commissioner).') + '</p></div></div>';
       h += FX.sandboxNote();
@@ -805,6 +840,8 @@
           o.rows.map(function (r) { return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + FX.chip(r.t, { short: window.innerWidth < 500 }) + '</td><td class="num">' + r.W + '</td><td class="num">' + r.L + '</td><td class="num">' + r.T + '</td><td class="num">' + U.fmt(r.pct, 3).replace(/^0/, '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
           '<p class="small faint">Fantrax\'s official records for the ' + o.nFx + ' finished week' + (o.nFx === 1 ? '' : 's') + ' before this app kept score, then this app\'s own scoring of the lineups it locked (the week in progress so far). The table above is Fantrax\'s.</p>';
       });
+      var poB = U.qs('#fxl-po', el);
+      if (poB) FX.glLoad(function () { if (document.body.contains(poB)) poB.innerHTML = poHtml(FX.ownPlayoffs(), me); });
       var draw = function (t) {
         var rows = E.weeks.map(function (w, i) {
           var o = E.opponent(t, i), L = o ? liveFor(t, o, i + 1) : null;

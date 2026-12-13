@@ -310,6 +310,49 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await run(() => DP.FX.reset());
   } catch (e) { ok(false, 'handover: ' + e.message.split('\n')[0]); }
 
+  // ---- the playoffs with the app keeping score (FX.ownPlayoffs): seeds from the regular season, each round from the
+  // week the app locked, ties to the higher seed. The week's scoring is stubbed here (the season isn't that far yet).
+  try {
+    const po = await run(() => {
+      const E = DP.E, FX = DP.FX, R0 = E.REG_WEEKS, nw = E.nowWeek, sw = FX.scoreWeek; FX.reset();
+      const order = FX.ownStandings(R0 - 1).rows.map((x) => x.t), str = {}; order.forEach((t, i) => { str[t] = i; });
+      let mode = 'upset', liveW = 99, lockW = 99;
+      E.nowWeek = () => R0 + 2;
+      FX.scoreWeek = function (w) {
+        if (w < R0) return sw(w);
+        if (w > lockW) return null;
+        const vec = {}; E.teams.forEach((t) => { const k = mode === 'tie' ? 1 : str[t]; const v = E.CATS.map((c) => (c.low ? 10 - k : k)); v.ggp = 3; vec[t] = v; });
+        return { w, vec, games: [], final: w < liveW, thru: 0, left: {}, pl: {}, tot: {} };
+      };
+      try {
+        const A = FX.ownPlayoffs();
+        mode = 'tie'; const T = FX.ownPlayoffs();
+        mode = 'upset'; liveW = R0 + 1; const L = FX.ownPlayoffs();
+        liveW = 99; lockW = R0; const Pn = FX.ownPlayoffs();
+        E.nowWeek = () => R0 - 1; const pre = FX.ownPlayoffs();
+        const div = (DP.league.fantrax || {}).divisions || {};
+        return { R0, seeds: A.seeds, divTop: !!div[A.seeds[0]] && div[A.seeds[0]] !== div[A.seeds[1]], champ: A.champ, last: A.seeds[A.seeds.length - 1], qf: A.rounds[0].games.map((g) => [A.seeds.indexOf(g.a) + 1, A.seeds.indexOf(g.b) + 1]), nR: A.rounds.length,
+          tChamp: T.champ, tTop: T.seeds[0], lLive: L.rounds.length === 2 && L.rounds[1].games.every((g) => g.live && !g.win) && !L.champ, pPend: Pn.rounds.length === 2 && Pn.rounds[1].games.every((g) => g.pending) && !Pn.champ, pre: pre === null };
+      } finally { E.nowWeek = nw; FX.scoreWeek = sw; }
+    });
+    ok(po.seeds.length === 8 && po.divTop && JSON.stringify(po.qf) === '[[1,8],[4,5],[3,6],[2,7]]', 'playoffs: 8 seeds, division winners first, quarterfinals 1v8 4v5 3v6 2v7 (' + JSON.stringify(po.qf) + ')');
+    ok(po.nR === 3 && po.champ === po.last, 'playoffs: three rounds, the winners go through (the 8 seed, strongest here, wins it all)');
+    ok(po.tChamp === po.tTop, 'playoffs: tied matchups go to the higher seed (the 1 seed wins every tie)');
+    ok(po.lLive, 'playoffs: a round still being played has no winner and nothing after it');
+    ok(po.pPend, 'playoffs: a week the app didn\'t lock is pending, not decided');
+    ok(po.pre, 'playoffs: none during the regular season');
+    // the pages: the bracket on Standings and a playoff matchup
+    await run(() => { const E = DP.E, FX = DP.FX, R0 = E.REG_WEEKS, sw = FX.scoreWeek; window.__poRestore = [E.nowWeek, sw]; const order = FX.ownStandings(R0 - 1).rows.map((x) => x.t), str = {}; order.forEach((t, i) => { str[t] = i; }); E.nowWeek = () => R0 + 2; FX.scoreWeek = function (w) { if (w < R0) return sw(w); const vec = {}; E.teams.forEach((t) => { const v = E.CATS.map((c) => (c.low ? 10 - str[t] : str[t])); v.ggp = 3; vec[t] = v; }); return { w, vec, games: [], final: true, thru: 0, left: {}, pl: {}, tot: {} }; }; location.hash = '#/app-league'; });
+    await page.waitForTimeout(2500);
+    const lg = await run(() => (document.querySelector('#fxl-po') || {}).innerText || '');
+    const champName = await run((t) => DP.U.teamName(t), po.last);
+    ok(lg.indexOf(champName + ' win the title') >= 0 && /Quarterfinals · week 25/.test(lg) && /Final · week 27/.test(lg), 'playoffs: Standings shows the bracket and the champion (' + lg.slice(0, 60).replace(/\n/g, ' ') + ')');
+    await run((t) => { location.hash = '#/app-match?w=25&t=' + t; }, po.last); await page.waitForTimeout(2500);
+    const mt = await run(() => document.querySelector('#main').innerText);
+    ok(/Playoffs, week 25/.test(mt) && /go through/.test(mt) && /The league's own scoring/.test(mt), 'playoffs: the matchup page shows the playoff matchup with the app\'s own scoring');
+    await run(() => { DP.E.nowWeek = window.__poRestore[0]; DP.FX.scoreWeek = window.__poRestore[1]; DP.FX.reset(); });
+  } catch (e) { ok(false, 'playoffs: ' + e.message.split('\n')[0]); }
+
   // ---- league night: one screen runs the real auction and draft for every team (no AI, undo, write-ins, budgets, pick moves)
   try {
     await page.evaluate(() => { DP.FX.reset(); location.hash = '#/app-auction'; }); await page.waitForTimeout(1500);

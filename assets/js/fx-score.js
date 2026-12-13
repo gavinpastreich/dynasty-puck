@@ -130,8 +130,8 @@
 
   // the season's standings with the app keeping score: Fantrax's official record for each finished week the app didn't
   // lock, the app's own scoring (so far, for the week in progress) for each week it did
-  FX.ownStandings = function () {
-    var E = DP.E, own = FX.ownWeeks(), fx = DP.league.fxWeeks || {}, rec = {}, last = E.nowWeek(), nFx = 0;
+  FX.ownStandings = function (upTo) {
+    var E = DP.E, own = FX.ownWeeks(), fx = DP.league.fxWeeks || {}, rec = {}, last = Math.min(E.nowWeek(), upTo === undefined ? 1e9 : upTo), nFx = 0;
     E.teams.forEach(function (t) { rec[t] = { t: t, W: 0, L: 0, T: 0, wk: 0 }; });
     for (var w = 0; w <= last && w < E.NW; w++) {
       if (own.indexOf(w) >= 0) {
@@ -146,6 +146,39 @@
       .sort(function (a, b) { return b.pct - a.pct || b.W - a.W; });
     rows.forEach(function (r, i) { r.rank = i + 1; });
     return { rows: rows, own: own, nFx: nFx };
+  };
+
+  // the playoffs with the app keeping score: seeds from the regular season's standings (FX.ownStandings, division
+  // winners first when the league says so, the same order as the standings page), each round from the lineups the app
+  // locked that week; the higher seed takes a tied matchup (the league's rule). A round the app didn't lock is pending,
+  // and a round still being played has no winner yet. Null during the regular season.
+  FX.ownPlayoffs = function () {
+    var E = DP.E, P = DP.meta.playoffs || {}, R0 = E.REG_WEEKS, nP = P.teams || 8;
+    if (E.nowWeek() < R0 || R0 >= E.NW) return null;
+    var st = FX.ownStandings(R0 - 1).rows, order = st.map(function (r) { return r.t; }), div = ((DP.league.fantrax || {}).divisions) || {}, seeds = order;
+    if (P.divisionWinnersTopSeeds) { var won = {}, top = []; order.forEach(function (t) { var d = div[t]; if (d && !won[d]) { won[d] = 1; top.push(t); } }); seeds = top.concat(order.filter(function (t) { return top.indexOf(t) < 0; })); }
+    seeds = seeds.slice(0, nP);
+    var seedOf = function (t) { return seeds.indexOf(t); };
+    var round = (P.bracket || [[1, 8], [4, 5], [3, 6], [2, 7]]).map(function (m) { return [seeds[m[0] - 1], seeds[m[1] - 1]]; }), out = { seeds: seeds, rounds: [], champ: null, exit: {} };
+    for (var wi = R0; round.length && wi < E.NW; wi++) {
+      var sc = FX.scoreWeek(wi), done = true;
+      var games = round.map(function (m) {
+        var a = m[0], b = m[1], g = { a: a, b: b, w: wi };
+        if (!sc || !sc.vec[a] || !sc.vec[b]) { g.pending = 1; done = false; return g; }
+        g.r = E.catResults(sc.vec[a], sc.vec[b]); g.sa = FX.wlt(g.r, 1); g.sb = FX.wlt(g.r, -1);
+        if (!sc.final) { g.live = 1; done = false; return g; }
+        g.win = g.sb.W > g.sa.W ? b : a;   // a tie goes to the higher seed (a)
+        out.exit[g.win === a ? b : a] = out.rounds.length + 1;
+        return g;
+      });
+      out.rounds.push({ w: wi, games: games });
+      if (!done) break;
+      if (games.length === 1) { out.champ = games[0].win; break; }
+      var nx = [];
+      for (var k = 0; k + 1 < games.length; k += 2) { var p1 = games[k].win, p2 = games[k + 1].win; nx.push(seedOf(p1) < seedOf(p2) ? [p1, p2] : [p2, p1]); }
+      round = nx;
+    }
+    return out;
   };
 
   // ------------------------------------------------------------------ moves in the middle of a week
