@@ -1147,9 +1147,11 @@
     if (!p.gm) return null;
     var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
     if (dl && !isNaN(dl)) {
-      var day = dl.toISOString().slice(0, 10), after = new Date(dl.getTime() + 864e5).toISOString().slice(0, 10);
-      // the nightly Fantrax log dates a move the morning after it happened, so anything logged the day after the
-      // deadline is still counted as before it; trades in the Fantrax trade export carry their real date
+      // trades in the Fantrax trade export carry the league's (Eastern) date, so the deadline's day is its Eastern date
+      // (11:59 PM ET Jan 29 is already Jan 30 in UTC: a trade dated Jan 30 was counted as before the deadline). The
+      // moves log is dated by its UTC fetch, the night's run landing after midnight UTC, so anything logged up to the
+      // day after the deadline's UTC date is still counted as before it
+      var day = dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), after = new Date(dl.getTime() + 864e5).toISOString().slice(0, 10);
       var moved = (DP.league.moves || []).some(function (m) { return m.id === p.id && m.d > after && (m.type === 'move' || m.type === 'add'); }) ||
         (DP.league.trades || []).some(function (t) { return t.date > day && t.moves.some(function (m) { return m.id === p.id; }); });
       if (moved) return null;
