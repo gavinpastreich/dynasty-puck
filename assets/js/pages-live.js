@@ -160,7 +160,8 @@
   DP.goalieWatchHtml = function (W) {
     if (!W.length) return '';
     return '<div class="callout ' + (W.some(function (x) { return x.risk === 'high'; }) ? 'warn' : 'info') + ' small" style="margin-bottom:12px"><b>🥅 Goalie minimum watch</b> (' + (DP.E.RULES.goalieMinGP || 2) + ' GP or ' + esc(DP.E.gMinLabel()) + (DP.E.nGMIN === 1 ? ' is' : ' are') + ' lost): ' + W.map(function (x) {
-      return '<b>' + esc(U.teamName(x.t)) + '</b> ' + x.gp + ' GP, needs ' + x.need + ', about ' + U.fmt(x.left, 1) + ' start' + (Math.abs(x.left - 1) < 0.05 ? '' : 's') + ' left' + (x.risk === 'high' ? ' <span class="badge bad">at risk</span>' : x.risk === 'some' ? ' <span class="badge warn">tight</span>' : '');
+      // "1 GP, needs 1 more; its goalies are projected to start about 0.9 more games this week (HQ model)"
+      return '<b>' + esc(U.teamName(x.t)) + '</b> ' + x.gp + ' GP, needs ' + x.need + ' more; its goalies project for about ' + U.fmt(x.left, 1) + ' more start' + (Math.abs(x.left - 1) < 0.05 ? '' : 's') + ' this week' + (x.risk === 'high' ? ' <span class="badge bad">at risk</span>' : x.risk === 'some' ? ' <span class="badge warn">tight</span>' : '');
     }).join(' · ') + '.</div>';
   };
 

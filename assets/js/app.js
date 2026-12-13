@@ -86,7 +86,7 @@
     // alphabetical by team name, so managers find their own team quickly
     U.qs('#picker-teams').innerHTML = DP.meta.gms.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (g) {
       var ros = E.rosters[g.code] || [], pay = E.teamCap(g.code)[0].total;
-      return '<button data-team="' + esc(g.code) + '" style="--tc:' + U.teamColor(g.code) + '">' + U.teamBadge(g.code, 'lg') + '<span class="pt"><b>' + esc(g.name) + '</b><span>' + esc(g.code) + ' · ' + ros.length + ' players · ' + U.m(pay) + '</span></span></button>';
+      return '<button data-team="' + esc(g.code) + '" style="--tc:' + U.teamColor(g.code) + '">' + U.teamBadge(g.code, 'lg') + '<span class="pt"><b>' + esc(g.name) + '</b><span>' + esc(g.code) + ' · ' + ros.length + ' players · cap hit ' + U.m(pay) + '</span></span></button>';
     }).join('');
     bg.classList.add('open');
   };
@@ -330,6 +330,18 @@
     U.qs('#modal-bg').addEventListener('click', function (e) { if (e.target.id === 'modal-bg') ui.closeModal(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { ui.closeModal(); U.qs('#picker-bg').classList.remove('open'); }
+      // Tab stays inside an open dialog: past its last control it goes back to the first (the browser used to send it
+      // out to the address bar and the page behind), and Shift+Tab from the first goes to the last
+      var mbg = U.qs('#modal-bg');
+      if (e.key === 'Tab' && mbg.classList.contains('open')) {
+        var fo = U.qsa('a[href], button, input, select, textarea, summary, [tabindex]', mbg).filter(function (x) { return x.tabIndex >= 0 && !x.disabled && x.getClientRects().length && !x.closest('[inert]'); });
+        if (fo.length) {
+          var first = fo[0], last = fo[fo.length - 1], ae = document.activeElement;
+          if (!mbg.contains(ae) || ae === mbg) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+          else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
+          else if (e.shiftKey && ae === first) { e.preventDefault(); last.focus(); }
+        }
+      }
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); U.qs('#gsearch').focus(); }
     });
     // player links open the modal (ctrl/cmd-click opens the full page in a new tab)
