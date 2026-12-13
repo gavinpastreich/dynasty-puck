@@ -514,7 +514,7 @@
       // that team. The get is dropped from the address once used, so unticking it sticks.
       if (q.with && E.rosters[q.with]) {
         if (draft.with !== q.with) draft = nd(q.with);
-        if (q.get && E.byId[q.get]) { draft.get['p:' + q.get] = 1; try { history.replaceState(null, '', U.hash('app-trades', null, { with: q.with })); } catch (e) {} }
+        if (q.get && E.byId[q.get]) { draft.get['p:' + q.get] = 1; draft.pin = 'p:' + q.get; try { history.replaceState(null, '', U.hash('app-trades', null, { with: q.with })); } catch (e) {} }
       }
       if (!draft.with || draft.with === me) draft = nd(E.teams.filter(function (t) { return t !== me; })[0]);
       var inc = s.trades.filter(function (x) { return FX.tradeAwaits(x, me); });
@@ -540,7 +540,8 @@
   };
 
   function side(t, sel, who) {
-    var E = DP.E, ps = FX.roster(t).slice().sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); }), pk = FX.picksOf(t);
+    // the player a "make an offer" link asked for comes first (he was last of 53 in a box that scrolls: 13th usability test)
+    var E = DP.E, pin = draft.pin && sel[draft.pin] ? draft.pin : '', ps = FX.roster(t).slice().sort(function (a, b) { return (pin === 'p:' + b.id) - (pin === 'p:' + a.id) || (b.DV || 0) - (a.DV || 0); }), pk = FX.picksOf(t);
     var item = function (k, html) { return '<label class="fxtri' + (sel[k] ? ' on' : '') + '"><input type="checkbox" data-k="' + esc(k) + '" data-side="' + who + '"' + (sel[k] ? ' checked' : '') + '>' + html + '</label>'; };
     return '<div class="fxtrl">' + ps.map(function (p) { return item('p:' + p.id, ui.pos(p) + '<span class="fxtrn">' + esc(p.n) + ' <span class="faint small">' + FX.SLOT_SHORT[FX.slot(p)] + ' · ' + esc(FX.k(p).ct) + ' ' + (FX.k(p).ct === 'MNR' ? '$0' : U.m(FX.sal(p), 1)) + '</span></span><span class="num small">' + U.fmt(p.DV || 0, 1) + '</span>'); }).join('') +
       (pk.length ? '<div class="fxtrsub small muted">Draft picks</div>' + pk.map(function (x) { return item('k:' + E.pickKey(x), '<span class="pos">🎟️</span><span class="fxtrn">' + esc(FX.pickName(x)) + '</span><span class="num small">' + U.fmt(E.pickValue(x), 1) + '</span>'); }).join('') : '') + '</div>' +
@@ -669,7 +670,9 @@
         }, 20);
       });
     };
-    if (tr.legs ? tr.legs.length < 2 : !tr.give.length || !tr.get.length) { ev.innerHTML = what + '<p class="muted small">' + (tr.legs ? 'Tick what each team gives (players, picks, or cap space this season), then pick where each piece goes.' : 'Tick what you give and what you get (players, picks, or cap space this season).') + '</p>'; wireWhat(); return; }
+    // half a deal: say what is ticked so far (a player ticked from a link was out of sight: 13th usability test)
+    var half = !tr.legs && (tr.give.length || tr.get.length) ? '<p class="small">' + (tr.get.length ? 'You get <b>' + esc(tr.get.map(label).join(', ')) + '</b>. ' : '') + (tr.give.length ? 'You give <b>' + esc(tr.give.map(label).join(', ')) + '</b>. ' : '') + '</p>' : '';
+    if (tr.legs ? tr.legs.length < 2 : !tr.give.length || !tr.get.length) { ev.innerHTML = what + half + '<p class="muted small">' + (tr.legs ? 'Tick what each team gives (players, picks, or cap space this season), then pick where each piece goes.' : tr.get.length ? 'Now tick what you give (players, picks, or cap space this season).' : tr.give.length ? 'Now tick what you get (players, picks, or cap space this season).' : 'Tick what you give and what you get (players, picks, or cap space this season).') + '</p>'; wireWhat(); return; }
     var focusK = evalBox.focusK; evalBox.focusK = null;
     var focusDrop = evalBox.focusDrop; evalBox.focusDrop = null;
     ev.innerHTML = '<p class="muted small">Evaluating…</p>';

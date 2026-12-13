@@ -714,7 +714,7 @@
       // star (watch list) and the add / claim / drop / trade button sit in the player cell, the sticky first column on phones
       // a toggle keeps one name and aria-pressed says whether it is on (the name used to flip to "Remove X from…", read
       // as "Remove X, pressed", and went stale after a click: tenth usability test)
-      var watchBtn = function (p) {var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-watch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="Watch ' + esc(p.n) + '" title="Watch list (on your watch list when filled)">' + (on ? '★' : '☆') + '</button>'; };
+      var watchBtn = function (p) {var on = !!s.watch[p.id]; return '<button class="btn sm ghost" type="button" data-fxwatch="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="Watch ' + esc(p.n) + '" title="Watch list (on your watch list when filled)">' + (on ? '★' : '☆') + '</button>'; };
       var actBtn = function (p) {
             var o = FX.owner(p);
             if (!me) return '';
@@ -745,7 +745,7 @@
       });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
-        if (b.dataset.watch) { FX.watchSet(b.dataset.watch, !s.watch[b.dataset.watch]); b.textContent = s.watch[b.dataset.watch] ? '★' : '☆'; b.setAttribute('aria-pressed', !!s.watch[b.dataset.watch]); return; }
+        if (b.dataset.fxwatch) { FX.watchSet(b.dataset.fxwatch, !s.watch[b.dataset.fxwatch]); b.textContent = s.watch[b.dataset.fxwatch] ? '★' : '☆'; b.setAttribute('aria-pressed', !!s.watch[b.dataset.fxwatch]); return; }
         if (b.dataset.add || b.dataset.claim) { addDialog(me, E.byId[b.dataset.add || b.dataset.claim], !!b.dataset.claim); return; }
         if (b.dataset.unclaim) { var up = E.byId[b.dataset.unclaim], ur = FX.unclaim(me, b.dataset.unclaim); FX.toast(ur || 'Claim on ' + up.n + ' cancelled'); FX.rerender(); return; }
         if (b.dataset.reclaim) { addDialog(me, E.byId[b.dataset.reclaim], true, false, true); return; }
@@ -785,10 +785,7 @@
     return cols;
   }
   // change: replace this team's claim on p (a new drop, or none)
-  // NHL clubs by their code: the add window spelled "MIN" (Minnesota), which read like the minors slot (eighth
-  // usability test)
-  var NHLN = { ANA: 'Anaheim Ducks', BOS: 'Boston Bruins', BUF: 'Buffalo Sabres', CAR: 'Carolina Hurricanes', CBJ: 'Columbus Blue Jackets', CGY: 'Calgary Flames', CHI: 'Chicago Blackhawks', COL: 'Colorado Avalanche', DAL: 'Dallas Stars', DET: 'Detroit Red Wings', EDM: 'Edmonton Oilers', FLA: 'Florida Panthers', LAK: 'Los Angeles Kings', MIN: 'Minnesota Wild', MTL: 'Montréal Canadiens', NJD: 'New Jersey Devils', NSH: 'Nashville Predators', NYI: 'New York Islanders', NYR: 'New York Rangers', OTT: 'Ottawa Senators', PHI: 'Philadelphia Flyers', PIT: 'Pittsburgh Penguins', SEA: 'Seattle Kraken', SJS: 'San Jose Sharks', STL: 'St. Louis Blues', TBL: 'Tampa Bay Lightning', TOR: 'Toronto Maple Leafs', UTA: 'Utah Mammoth', VAN: 'Vancouver Canucks', VGK: 'Vegas Golden Knights', WPG: 'Winnipeg Jets', WSH: 'Washington Capitals' };
-  FX.nhlClub = function (p) { var c = p.nt || p.t || ''; return NHLN[c] || c; };
+  // NHL clubs by their name: FX.nhlClub / FX.nhlName (fx-core.js)
   function addDialog(me, p, claim, all, change) {
     var E = DP.E, s = FX.st(), set = s.set, wk = FX.week();
     var mine = claim && s.claims.filter(function (c) { return c.team === me && c.add === p.id; })[0];

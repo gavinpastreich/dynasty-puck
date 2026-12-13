@@ -333,6 +333,15 @@ site, so `http://localhost:8800/#/app-net` is the app.
    first time it connects, and a star that couldn't be sent is merged at the next connection. Tested in
    `check_server.js` (privacy, the alert, the choice to mute it, the cap) and `tools/test/check_watch.js` (two devices of
    one team in browsers, a third team dropping the player).
+
+   **NHL call-ups, send-downs and trades (2026-12-13).** The nightly NHL roster-moves file (`data/nhlmoves.js`, from
+   `tools/research/nhl_moves.py`) now reaches the bell: when one of your players, in any slot, is added to an NHL roster
+   (called up, claimed or signed), taken off one (sent down, waived or released) or moves between NHL teams, a 🚌 note
+   says so, with "(in your lineup)" or "(in your minors)", and opens News on the NHL moves; a watched player's move gets
+   the same note, marked "(on your watch list)". Moves from the last 3 days count. The server reads the file with the
+   other data (it re-reads it when the nightly build changes it) and checks every 5 minutes, so the buzz goes out
+   within minutes of the build: your players' moves under *Lineup* in *What gets sent*, a watched player's under
+   *Watch list*. Tested in `check_server.js`.
 7. **Backups off the machine: built (December 2026).** The server keeps its last 30 backups in `league-data/backups/`
    (on setup, every 200 changes and once a day when the league changed), and `--backup-cmd '<command>'` runs after each
    one with `DP_BACKUP` set to the new file, to copy it elsewhere (for example `rclone copy "$DP_BACKUP" remote:dp` or
@@ -340,6 +349,16 @@ site, so `http://localhost:8800/#/app-net` is the app.
    The commissioner can also download a copy of the league at any time and start a new server from it (Start the
    league over: from a downloaded copy; every team gets a new code). Other teams' max bids and draft queues aren't in
    the download.
+
+   **Watch list and alerts, 13th usability test (2026-12-13).** The app's star (`data-fxwatch`) no longer also answers
+   the HQ Prospect Radar's watchlist handler: both toggled on the same tap, so when the two lists disagreed the button and
+   the message showed the opposite of what happened. News on the watch list (and free agents) now lists league moves
+   too: a watched player dropped by another team in the last 14 days (on waivers or a free agent, with a link to claim or
+   add him) and a watched player on another team's trading block (with a link that opens a trade for him). A trade link
+   with `?get=` puts that player first and the summary says "You get X. Now tick what you give". The bell's "alerts"
+   link opens the alert settings (`#/app-net?go=alerts`), which now say they are team-wide and say so when nothing is being sent yet;
+   a watched player's drop is under "Needs you"; "Rats's" is "Rats'"; the pop-up toggle says
+   what it does on a phone; option toggles are 40px tall on touch screens.
 
    **Going back to a backup (restore drill, 2026-12-13).** A drill on a test league found two problems: copying a
    backup over `league.json` by hand is undone at the next start (the server plays `changes.jsonl` over

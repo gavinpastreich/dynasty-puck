@@ -551,8 +551,38 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   await page.evaluate(() => { location.hash = '#/app-players?v=s-ytd'; }); await page.waitForTimeout(1500);
   {
     // a toggle keeps its name; aria-pressed carries on/off (tenth usability test)
-    const ws = await page.evaluate(() => { const b = document.querySelector('[data-watch]'); if (!b) return null; const l0 = b.getAttribute('aria-label'), p0 = b.getAttribute('aria-pressed'); b.click(); const l1 = b.getAttribute('aria-label'), p1 = b.getAttribute('aria-pressed'); b.click(); return { l0, l1, p0, p1 }; });
+    const ws = await page.evaluate(() => { const b = document.querySelector('[data-fxwatch]'); if (!b) return null; const l0 = b.getAttribute('aria-label'), p0 = b.getAttribute('aria-pressed'); b.click(); const l1 = b.getAttribute('aria-label'), p1 = b.getAttribute('aria-pressed'); b.click(); return { l0, l1, p0, p1 }; });
     ok(ws && ws.l0 === ws.l1 && /^Watch /.test(ws.l0) && ws.p0 !== ws.p1, 'm18: the watch star keeps its name and toggles aria-pressed (' + JSON.stringify(ws) + ')');
+    // one list: the app's star leaves the HQ Prospect Radar watchlist alone (both answered the same tap, so when the two
+    // lists disagreed the button and the message showed the opposite of what happened: 13th usability test)
+    const one = await page.evaluate(() => {
+      const b = document.querySelector('[data-fxwatch]'), id = b.dataset.fxwatch, hq = () => !!(DP.watch && DP.watch.has(id));
+      const hq0 = hq(), app0 = !!DP.FX.st().watch[id]; b.click();
+      const r = { hq0, hq1: hq(), app0, app1: !!DP.FX.st().watch[id], btn: b.textContent, pr: b.getAttribute('aria-pressed'), toast: (document.querySelector('#toast') || {}).innerText || '' };
+      b.click(); return r;
+    });
+    ok(one.hq0 === one.hq1 && one.app1 === !one.app0 && one.btn === (one.app1 ? '★' : '☆') && one.pr === String(one.app1) && !/Prospect Radar/.test(one.toast), 'm13: the star changes only the app\'s watch list, and shows what it did (' + JSON.stringify(one) + ')');
+    // News, watch list: league moves too (a watched player dropped by another team, or on another team's trading block),
+    // as the bell shows them (13th usability test)
+    const lm = await page.evaluate(() => {
+      const E = DP.E, FX = DP.FX, s = FX.st(), me = FX.me();
+      const others = Object.keys(E.rosters).filter((t) => t !== me), a = FX.roster(others[0]).find((p) => !p.G && FX.slot(p) === 'BN') || FX.roster(others[0])[0];
+      const b = FX.roster(others[1]).find((p) => p.id !== a.id && !p.G) ;
+      s.watch[a.id] = s.watch[b.id] = 1; s.block[b.id] = { d: new Date().toISOString() };
+      const r = FX.drop(a, 'test');
+      return { a: a.id, an: a.n, b: b.id, bn: b.n, bt: others[1], dropped: r === true || r === undefined || r === '' || !FX.owner(a) };
+    });
+    await page.evaluate(() => { location.hash = '#/app-news?s=watch'; }); await page.waitForTimeout(1800);
+    const lmT = await page.evaluate((x) => {
+      const L = document.querySelector('#nw-list'), li = [...L.querySelectorAll('li')];
+      const da = li.find((e) => e.textContent.indexOf(x.an) >= 0 && /dropped by/.test(e.textContent)), bl = li.find((e) => e.textContent.indexOf(x.bn) >= 0 && /trading block/.test(e.textContent));
+      const off = bl && bl.querySelector('a[href*="app-trades"]');
+      const btn = document.querySelector('.seg [data-s]'), foot = [...document.querySelectorAll('p.faint')].map((e) => e.textContent).join(' ');
+      return { drop: da ? da.textContent : '', block: bl ? bl.textContent : '', offer: off ? off.getAttribute('href') : '', foot: /real app would/i.test(foot) ? 'old' : 'ok', h: btn ? btn.getBoundingClientRect().height : 0 };
+    }, lm);
+    ok(lm.dropped && /dropped by .+: (on waivers|a free agent)/.test(lmT.drop) && /trading block/.test(lmT.block) && lmT.offer.indexOf('get=' + lm.b) >= 0 && lmT.offer.indexOf('with=' + lm.bt) >= 0 && lmT.foot === 'ok', 'm13: News (watch list) shows a watched player dropped by another team and one on a trading block, with a link to offer (' + JSON.stringify(lmT) + ')');
+    await page.evaluate((x) => { const s = DP.FX.st(); delete s.watch[x.a]; delete s.watch[x.b]; delete s.block[x.b]; }, lm);
+    await page.evaluate(() => { location.hash = '#/app-players?v=s-ytd'; }); await page.waitForTimeout(1500);
     // Alt+O jumps to the message's button
     await page.evaluate(() => { document.querySelector('#main').focus(); DP.FX.toast('Test message', 'Open', function () {}); });
     await page.keyboard.press('Alt+KeyO');

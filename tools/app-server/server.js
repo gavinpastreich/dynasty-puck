@@ -477,7 +477,8 @@ function serverLabel(ops) {
 const NTFY = String(arg('--ntfy', process.env.DP_NTFY || '')).replace(/\/+$/, '');
 const NTFY_TOKEN = arg('--ntfy-token', process.env.DP_NTFY_TOKEN || '');
 const pushStat = { sent: 0, failed: 0, last: null, err: '', ms: 0, runs: 0 };
-const BUZZ = (n) => !!n.now || /^(to|tr|wd|tx|cl|re|ng|cm|wl):/.test(n.k);   // needs you, an answer about your own deal or claim, or a watched player dropped
+const BUZZ = (n) => !!n.now || /^(to|tr|wd|tx|cl|re|ng|cm|wl|mv):/.test(n.k);   // needs you, an answer about your own deal or claim, news of a
+// watched player (dropped, on a trading block, an NHL move) or an NHL call-up, send-down or trade of one of yours
 const pushKey = (n) => (/^au-out:/.test(n.k) ? 'au-out:' + n.t : n.k);   // outbid: the lots, not every raise while you're out
 const unHtml = (h) => String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const teamCommish = (t) => Object.values(access.codes).some((c) => c.team === t && c.commish);
@@ -508,7 +509,7 @@ const watchOf = (team) => ((access.watch || {})[team] || []).filter(okPid);
 // what kind of alert a note is: each team picks which kinds reach its phone and which its email (the Shared league
 // page). A new device signing in as the team ('sec') always goes to both.
 const KINDS = ['trade', 'lineup', 'auction', 'draft', 'waiver', 'watch', 'league', 'msg'];
-const kindOf = (n) => (/^(to|tr|wd|wdr|tx|rv|vt):/.test(n.k) ? 'trade' : /^(iss|zero|hurt|grad):/.test(n.k) ? 'lineup' : /^au-/.test(n.k) ? 'auction'
+const kindOf = (n) => (/^(to|tr|wd|wdr|tx|rv|vt):/.test(n.k) ? 'trade' : /^(iss|zero|hurt|grad|mv):/.test(n.k) ? 'lineup' : /^au-/.test(n.k) ? 'auction'
   : /^(dr|drq|drp):/.test(n.k) ? 'draft' : /^(cl|log):/.test(n.k) ? 'waiver' : /^wl:/.test(n.k) ? 'watch' : /^dm:/.test(n.k) ? 'msg' : /^sec:/.test(n.k) ? 'sec' : 'league');
 const muted = (team, ch, kind) => kind !== 'sec' && (((access.prefs || {})[team] || {})[ch] || []).indexOf(kind) >= 0;
 const freshOf = (ns, sent) => { const had = new Set(sent || []); return ns.filter((n) => !had.has(pushKey(n))).filter((n, i, all) => all.findIndex((x) => pushKey(x) === pushKey(n)) === i); };

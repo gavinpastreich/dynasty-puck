@@ -13,9 +13,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const procs = [];
 process.on('exit', () => procs.forEach((p) => { try { p.kill('SIGTERM'); } catch (e) { /* gone */ } }));
 
-async function start(port, extra) {
+async function start(port, extra, root) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-srv-'));
-  const p = spawn(process.execPath, [path.join(ROOT, 'tools', 'app-server', 'server.js'), '--port', String(port), '--dir', dir, '--root', ROOT].concat(extra || []), { stdio: ['ignore', 'pipe', 'inherit'] });
+  const p = spawn(process.execPath, [path.join(ROOT, 'tools', 'app-server', 'server.js'), '--port', String(port), '--dir', dir, '--root', root || ROOT].concat(extra || []), { stdio: ['ignore', 'pipe', 'inherit'] });
   procs.push(p);
   let out = ''; p.stdout.on('data', (d) => { out += d; });
   for (let i = 0; i < 100 && !/setup key: (\S+)/.test(out); i++) await sleep(100);
@@ -27,20 +27,21 @@ function api(base) {
 }
 const req = api(B);
 // a manager's app: the league as the server has it, a move, and the move sent as operations
-function manager(team, tok) {
+function manager(team, tok, rq) {
+  const req1 = rq || req;
   const sb = C.make(ROOT, { team, commish: team === 'ROO' }), DP = sb.app(), FX = DP.FX, SY = DP.FXSYNC;
   let v = 0;
   return {
     DP, FX,
-    async pull() { const r = await req('GET', 'doc', null, tok); v = r.b.v; FX._set(SY.clone(r.b.doc)); return r.b; },
+    async pull() { const r = await req1('GET', 'doc', null, tok); v = r.b.v; FX._set(SY.clone(r.b.doc)); return r.b; },
     // do(fn): on the latest league, then commit what changed
     async act(fn, label) {
       await this.pull(); const before = sb.strip(SY.clone(FX.st())); const why = fn(FX, DP);
       const ops = SY.diff(before, sb.strip(FX.st()));
       if (!ops.length) return { s: 0, why };
-      const r = await req('POST', 'commit', { base: v, ops, label: label || team }, tok); r.why = why; r.ops = ops; return r;
+      const r = await req1('POST', 'commit', { base: v, ops, label: label || team }, tok); r.why = why; r.ops = ops; return r;
     },
-    async raw(ops, base) { return req('POST', 'commit', { base: base === undefined ? v : base, ops, label: team }, tok); },
+    async raw(ops, base) { return req1('POST', 'commit', { base: base === undefined ? v : base, ops, label: team }, tok); },
     v: () => v
   };
 }
@@ -811,6 +812,66 @@ const subj = (m) => { const x = /^Subject: (.*)$/m.exec((m && m.data) || ''); re
       const sc = SPG.FX.scoreWeek(wNow);
       ok(sc && sc.games.length === 7, 'every app can score the week from it (' + (sc && sc.games.length) + ' matchups)');
     }
+  }
+
+  // ---- NHL roster moves (data/nhlmoves.js, nightly): a call-up, send-down or trade of one of a team's players, or of a
+  // player it watches, buzzes the team. A server of its own on a copy of the site whose moves file the test writes (the
+  // real file's dates go stale), the rest of the site linked in.
+  {
+    const R4 = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-root-'));
+    fs.readdirSync(ROOT).filter((f) => f !== 'data' && f !== '.git').forEach((f) => fs.symlinkSync(path.join(ROOT, f), path.join(R4, f)));
+    fs.mkdirSync(path.join(R4, 'data'));
+    fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f !== 'nhlmoves.js').forEach((f) => fs.symlinkSync(path.join(ROOT, 'data', f), path.join(R4, 'data', f)));
+    const MV = path.join(R4, 'data', 'nhlmoves.js');
+    const writeMoves = (ev) => fs.writeFileSync(MV, 'window.DP=window.DP||{};DP.nhlmoves=' + JSON.stringify({ since: '2026-12-01', updated: '', ev }) + ';');
+    writeMoves([]);
+    const P4 = PORT + 4, B4 = 'http://localhost:' + P4, req4 = api(B4);
+    const S4 = await start(P4, ['--clock-due', '1500', '--ntfy', 'http://localhost:' + NTFY_PORT + '/', '--site-url', 'http://site.test/dp/'], R4);
+    ok(!!S4.key, 'a server on a copy of the site with its own NHL moves file');
+    const r4 = await req4('POST', 'setup', { key: S4.key, doc, teams, commish: 'ROO', name: 'NHL moves test' }), t4 = {};
+    for (const t of ['ROO', 'SPG', T3]) t4[t] = (await req4('POST', 'join', { code: r4.b.codes[t], device: 'test' })).b.token;
+    const topic = (await req4('POST', 'alerts', { on: true }, t4.SPG)).b.topic, toS = () => pushed.filter((m) => m.topic === topic && /^🚌 /.test(m.message || ''));
+    const RM = manager('ROO', t4.ROO, req4), poke = (t) => RM.act((FX) => { FX.post('ROO', t); }, 'ROO');   // any move: the server re-reads the bells
+    const sb = C.make(ROOT, { team: 'SPG' }).app(); sb.FX._set(sb.FXSYNC.clone((await req4('GET', 'doc', null, t4.SPG)).b.doc));
+    const mine = sb.FX.roster('SPG'), down = mine.find((p) => sb.FX.slot(p) === 'MIN') || mine[0], up = mine.find((p) => p !== down && ['F', 'D', 'G'].indexOf(sb.FX.slot(p)) >= 0);
+    const rest = mine.filter((p) => p !== down && p !== up), theirs = sb.FX.roster(T3), watched = theirs[0], other = theirs[1];
+    await req4('POST', 'watch', { add: [watched.id] }, t4.SPG);
+    const day = (k) => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
+    writeMoves([[day(0), 1, down.n, 'C', '', 'MIN', down.id], [day(1), 2, up.n, 'C', 'SEA', '', up.id], [day(0), 3, watched.n, 'D', 'SEA', 'CHI', watched.id],
+      [day(0), 4, other.n, 'D', 'BOS', '', other.id], [day(5), 5, rest[0].n, 'C', '', 'TOR', rest[0].id]]);
+    const pk = await poke('moves tonight');
+    ok(pk.s === 200, 'a move on the server (' + pk.s + ')');
+    const got = await until(async () => toS().length >= 3, 15000);
+    const msgs = toS().map((m) => m.message);
+    ok(got && msgs.length === 3, 'SPG\'s phone: three NHL roster moves (' + msgs.join(' | ') + ')');
+    const m1 = toS().find((m) => m.message.indexOf(down.n) >= 0) || {}, m2 = toS().find((m) => m.message.indexOf(up.n) >= 0) || {}, m3 = toS().find((m) => m.message.indexOf(watched.n) >= 0) || {};
+    ok(/was added to the Minnesota Wild roster \(called up, claimed or signed\)/.test(m1.message || '') && (sb.FX.slot(down) !== 'MIN' || /\(in your minors\)/.test(m1.message)), 'a call-up of his player, and where he sits (' + m1.message + ')');
+    ok(m1.click === 'http://site.test/dp/#/app-news?k=nhl', 'it opens News on the NHL moves (' + m1.click + ')');
+    ok(/\(in your lineup\) is off the Seattle Kraken roster \(sent down, waived or released\): check your lineup/.test(m2.message || ''), 'a starter sent down: check your lineup (' + m2.message + ')');
+    ok(/\(on your watch list\) moved from the Seattle Kraken to the Chicago Blackhawks \(traded or claimed\)/.test(m3.message || '') && m3.click === 'http://site.test/dp/#/app-news?s=watch&k=nhl', 'a watched player traded, opening News on the watch list (' + m3.message + ' ' + m3.click + ')');
+    ok(!msgs.some((x) => x.indexOf(other.n) >= 0 || x.indexOf(rest[0].n) >= 0), 'not another team\'s player nobody watches, nor a move older than 3 days');
+    const nT3 = pushed.filter((m) => m.topic !== topic && /^🚌 /.test(m.message || '')).length;
+    ok(nT3 === 0, 'nobody else is buzzed (their phones are off here: ' + nT3 + ')');
+    await poke('again');
+    await sleep(800);
+    ok(toS().length === 3, 'each move buzzes once (' + toS().length + ')');
+    // a team can keep its players' moves (lineup news) off its phone; a watched player's move is watch-list news
+    const base = [[day(0), 1, down.n, 'C', '', 'MIN', down.id], [day(1), 2, up.n, 'C', 'SEA', '', up.id], [day(0), 3, watched.n, 'D', 'SEA', 'CHI', watched.id]];
+    await req4('POST', 'alerts', { mute: { push: ['lineup'] } }, t4.SPG);
+    writeMoves(base.concat([[day(0), 6, rest[1].n, 'C', 'SEA', '', rest[1].id]]));
+    await poke('muted');
+    await sleep(1500);
+    ok(!toS().some((m) => m.message.indexOf(rest[1].n) >= 0), 'lineup news muted: no buzz for his own player\'s move');
+    // starring a player whose move is already out doesn't buzz for it; his next move does
+    writeMoves(base.concat([[day(0), 6, rest[1].n, 'C', 'SEA', '', rest[1].id], [day(1), 8, theirs[3].n, 'C', '', 'NYR', theirs[3].id]]));
+    await req4('POST', 'watch', { add: [theirs[3].id] }, t4.SPG);
+    await poke('starred');
+    await sleep(1500);
+    ok(!toS().some((m) => m.message.indexOf(theirs[3].n) >= 0), 'starring a player whose move is already out doesn\'t buzz for it');
+    writeMoves(base.concat([[day(0), 6, rest[1].n, 'C', 'SEA', '', rest[1].id], [day(1), 8, theirs[3].n, 'C', '', 'NYR', theirs[3].id], [day(0), 9, theirs[3].n, 'C', 'NYR', '', theirs[3].id]]));
+    await poke('next move');
+    ok(await until(async () => toS().some((m) => m.message.indexOf(theirs[3].n) >= 0 && /is off the New York Rangers roster/.test(m.message)), 8000), 'a watched player\'s next move buzzes (watch-list news, not muted): ' + toS().slice(-1).map((m) => m.message).join(''));
+    S4.p.kill('SIGTERM');
   }
 
   // ---- the app's own code still runs its clocks where the server doesn't: the sandbox, and --no-clock

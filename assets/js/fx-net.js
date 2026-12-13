@@ -863,14 +863,16 @@
   // to a secret ntfy topic, with the app closed. One topic per team, shared by its managers.
   function phoneAlerts(el) {
     var box = U.qs('#net-push', el); if (!box) return;
-    var KL = { watch: 'Watch list: a player you star dropped by another team (on waivers or a free agent)', trade: 'Trades: offers, answers, reviews and votes', lineup: 'Lineup: problems, injured starters, starters with no games, near graduation', auction: 'Auction: outbid, your turn to nominate, won and lost', draft: 'Prospect draft: on the clock, your picks', waiver: 'Waivers: claims you lost', league: 'League: the commissioner\'s notes and announcements, polls, replies to your posts', msg: 'Private messages' };
+    var KL = { watch: 'Watch list: a player you star dropped by another team, put on a trading block, or called up, sent down or traded in the NHL', trade: 'Trades: offers, answers, reviews and votes', lineup: 'Lineup: problems, injured starters, starters with no games, near graduation, your players called up, sent down or traded in the NHL', auction: 'Auction: outbid, your turn to nominate, won and lost', draft: 'Prospect draft: on the clock, your picks', waiver: 'Waivers: claims you lost', league: 'League: the commissioner\'s notes and announcements, polls, replies to your posts', msg: 'Private messages' };
     var choices = function (a) {
       // one 'push' choice covers the ntfy app and this browser's own notifications
       var cols = [a.avail || a.wp ? ['push', a.avail && a.wp ? '📲 Phone, 🔔 devices' : a.wp ? '🔔 Notifications' : '📲 Phone'] : null, a.mail ? ['mail', '✉️ Email'] : null].filter(Boolean), mute = a.mute || {};
       if (!cols.length || !a.kinds) return '';
-      return '<details id="net-pkinds" class="small" style="margin-top:8px"' + (box.dataset.kopen ? ' open' : '') + '><summary><b>What gets sent</b></summary><table class="t"><thead><tr><th>Alert</th>' + cols.map(function (c) { return '<th class="c">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        a.kinds.map(function (k) { return '<tr><td>' + esc(KL[k] || k) + '</td>' + cols.map(function (c) { return '<td class="c"><input type="checkbox" data-ak="' + esc(k) + '" data-ch="' + c[0] + '"' + ((mute[c[0]] || []).indexOf(k) < 0 ? ' checked' : '') + ' aria-label="' + esc(c[1].slice(c[1].indexOf(' ') + 1) + ': ' + (KL[k] || k)) + '"></td>'; }).join('') + '</tr>'; }).join('') +
-        '</tbody></table><p class="faint">' + (a.avail && !a.on && !a.wp ? 'Phone: once alerts are on. ' : '') + (a.mail ? (a.mailTo ? 'Email: to ' + a.mailTo + ' address' + (a.mailTo > 1 ? 'es' : '') + ', in batches. ' : 'Email: turn it on for one of your confirmed sign-in emails (✉️ Sign-in emails, on this page). ') : '') + 'A new device signing in as your team always alerts.</p> <span id="net-akmsg" role="status" class="faint"></span></details>';
+      // the choices are the team's (every device and email of it), "✓ Saved" next to them (it was below the table, off a
+      // phone's screen), and nothing goes out before a channel is on (13th usability test)
+      return '<details id="net-pkinds" class="small" style="margin-top:8px"' + (box.dataset.kopen ? ' open' : '') + '><summary><b>What gets sent</b></summary><p class="faint" style="margin:4px 0">For all of ' + esc(U.teamName(N.team)) + ': every device and email of the team follows these. ' + (!a.on && !a.mailTo ? 'Nothing is sent yet: these apply once you turn on phone alerts, notifications on a device, or email alerts. ' : '') + '<span id="net-akmsg" role="status"></span></p><table class="t"><thead><tr><th>Alert</th>' + cols.map(function (c) { return '<th class="c">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        a.kinds.map(function (k) { return '<tr><td>' + esc(KL[k] || k) + '</td>' + cols.map(function (c) { return '<td class="c"><label class="fxak"><input type="checkbox" data-ak="' + esc(k) + '" data-ch="' + c[0] + '"' + ((mute[c[0]] || []).indexOf(k) < 0 ? ' checked' : '') + ' aria-label="' + esc(c[1].slice(c[1].indexOf(' ') + 1) + ': ' + (KL[k] || k)) + '"></label></td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table><p class="faint">' + (a.avail && !a.on && !a.wp ? 'Phone: once alerts are on. ' : '') + (a.mail ? (a.mailTo ? 'Email: to ' + a.mailTo + ' address' + (a.mailTo > 1 ? 'es' : '') + ', in batches. ' : 'Email: turn it on for one of your confirmed sign-in emails (✉️ Sign-in emails, on this page). ') : '') + 'A new device signing in as your team always alerts.</p></details>';
     };
     var wireChoices = function (a) {
       var d = U.qs('#net-pkinds', box); if (!d) return;
@@ -885,7 +887,7 @@
     var paint = function (a) {
       if (a && !a.avail && (a.mail || a.wp)) { box.innerHTML = '<p class="muted">This league server doesn\'t send alerts through the ntfy app (whoever runs it starts it with <code>--ntfy</code> for that)' + (a.mail ? ', but it can email them: turn that on for one of your confirmed sign-in emails.' : '.') + '</p>' + choices(a); wireChoices(a); return; }
       if (!a || !a.avail) { box.innerHTML = '<p class="muted">This league server doesn\'t send phone alerts (whoever runs it starts it with <code>--ntfy</code> for that). The 🔔 alerts in the bell still pop up while the app is open in another tab.</p>'; return; }
-      var what = '<p class="faint">What buzzes: trade offers and answers, reviews and votes, being outbid, your turn in the auction or draft, waiver results, lineup problems, replies to your posts and the commissioner\'s notes, and a new device signing in as your team (choose below). Your own moves don\'t buzz your phone.</p>';
+      var what = '<p class="faint">What buzzes: trade offers and answers, reviews and votes, being outbid, your turn in the auction or draft, waiver results, lineup problems, NHL call-ups, send-downs and trades of your players, news of a player on your watch list (dropped, on a trading block, an NHL move), replies to your posts and the commissioner\'s notes, and a new device signing in as your team (choose below). Your own moves don\'t buzz your phone.</p>';
       if (!a.on) {
         box.innerHTML = '<p>Get what needs ' + esc(U.teamName(N.team)) + ' on your phone with the app closed, through the free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> app (no account).</p>' + what +
           '<p><button class="btn sm primary" type="button" id="net-pon">Turn on phone alerts</button> <span id="net-pmsg2" role="status"></span></p>' + choices(a);
@@ -1192,6 +1194,14 @@
         var rj = U.qs('#net-rejoin', el); if (rj) rj.addEventListener('click', function () { FX.netRejoin(); });
         mySignIn(el); devicePush(el); phoneAlerts(el); if (N.commish) security(el);
         if (!so) todo(el);
+        // ?go=alerts (the bell's link): straight to the alerts card with its choices open; it sat 2,300 px down a phone,
+        // under the sign-in cards (13th usability test). Again once the cards above have loaded and grown.
+        if (q.go === 'alerts' && U.qs('#net-alerts', el)) {
+          var pk = U.qs('#net-push', el); if (pk) pk.dataset.kopen = 1;
+          var toAl = function () { var c = U.qs('#net-alerts', el); if (c && c.isConnected) c.scrollIntoView({ block: 'start' }); };
+          setTimeout(toAl, 30); setTimeout(toAl, 900);
+          try { history.replaceState(null, '', location.pathname + location.search + '#/app-net'); } catch (e) { /* old browser */ }
+        }
         if (U.qs('#net-newcodes', el)) {
           showCodes(U.qs('#net-newcodes', el), nc, nc.cm, true);
           U.qs('#net-newhide', el).addEventListener('click', function () { if (!confirm('Hide the new codes? They aren\'t shown again.')) return; try { sessionStorage.removeItem(NEWCODES); } catch (x) { /* ignore */ } var c = U.qs('#net-newc', el); if (c) c.remove(); var f = U.qs('#main'); if (f) f.focus(); });

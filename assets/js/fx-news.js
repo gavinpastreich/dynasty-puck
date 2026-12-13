@@ -8,7 +8,7 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
   var FX = DP.FX;
-  var KINDS = [['inj', '🩹', 'Injuries'], ['nhl', '🚌', 'NHL roster moves'], ['line', '🔀', 'Lines & PP'], ['news', '📰', 'Headlines'], ['form', '🔥', 'Hot & cold'], ['value', '📈', 'Value'], ['grad', '🌱', 'MNR']];
+  var KINDS = [['league', '🔁', 'League moves'], ['inj', '🩹', 'Injuries'], ['nhl', '🚌', 'NHL roster moves'], ['line', '🔀', 'Lines & PP'], ['news', '📰', 'Headlines'], ['form', '🔥', 'Hot & cold'], ['value', '📈', 'Value'], ['grad', '🌱', 'MNR']];
   var KIC = {}; KINDS.forEach(function (k) { KIC[k[0]] = k[1]; });
   var DAY = 864e5;
   function iso(t) { return new Date(t).toISOString().slice(0, 10); }
@@ -108,6 +108,20 @@
         out.push({ d: V.dates[last], k: 'value', p: p, w: 2, html: ui.plink(p) + ': dynasty value ' + '<b class="' + (b > a ? 'good' : 'bad') + '">' + U.sgn(b - a, 1) + '</b> since ' + esc(U.date(new Date(V.dates[from] + 'T12:00:00Z'))) + ' (now ' + U.fmt(b, 1) + ') <a class="small" style="text-decoration:underline" href="#/movers">why?</a>' });
       });
     }
+    // league moves (watch list and free agents): dropped by another team in the last 14 days and still free, and on
+    // another team's trading block. The bell had them and News didn't (13th usability test)
+    if (scope !== 'mine') {
+      var st = FX.st(), me0 = FX.me(), ms = function (d) { return Date.parse(d) || 0; }, seenD = {};
+      (st.log || []).filter(function (e) { return e.kind === 'drop' && e.id && ids[e.id] && e.team !== me0 && Date.now() - ms(e.d) < 14 * DAY; }).forEach(function (e) {
+        var p = ids[e.id]; if (seenD[e.id] || FX.owner(p)) return; seenD[e.id] = 1;
+        var wv = FX.onWaivers(p), wt = wv && FX.waiverText ? FX.waiverText(p).replace(/; dropped by .*$/, '') : '';
+        out.push({ d: iso(ms(e.d)), k: 'league', ic: '➖', p: p, w: 9, html: ui.plink(p) + ' was <b>dropped by ' + esc(U.teamName(e.team)) + '</b>: ' + (wv ? 'on waivers' + (wt ? ', ' + esc(wt) : '') + ' · <a href="#/app-players?f=' + (scope === 'watch' ? 'watch' : 'fa') + '">put in a claim</a>' : 'a free agent · <a href="#/app-players?f=' + (scope === 'watch' ? 'watch' : 'fa') + '">add him</a>') });
+      });
+      if (scope === 'watch') Object.keys(st.block || {}).forEach(function (id) {
+        var p = ids[id], t = p && FX.owner(p), b = st.block[id]; if (!p || !t || t === me0) return;
+        out.push({ d: b && b.d ? iso(ms(b.d)) : t0, k: 'league', ic: '🏷️', p: p, w: 8, html: ui.plink(p) + ' is on <b>' + esc(U.poss(U.teamName(t))) + ' trading block</b>' + (b && b.note ? ': "' + esc(String(b.note).slice(0, 80)) + '"' : '') + ' · <a href="' + U.hash('app-trades', null, { with: t, get: id }) + '">make an offer</a>' });
+      });
+    }
     // MNR graduation
     players.forEach(function (p) {
       var k = FX.k(p); if (k.ct !== 'MNR' || FX.graduated(p)) return;
@@ -145,7 +159,7 @@
       h += '<div class="controls"><div class="seg" role="group" aria-label="Whose news">' + [['mine', 'My team'], ['watch', 'Watch list'], ['fa', 'Free agents']].map(function (x) { return '<button type="button" data-s="' + x[0] + '" class="' + (x[0] === scope ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<label>Show <select id="nw-k"><option value="">Everything</option>' + KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === kind ? ' selected' : '') + '>' + k[1] + ' ' + k[2] + '</option>'; }).join('') + '</select></label></div>';
       h += '<div id="nw-list"><p class="small muted">Loading…</p></div>';
-      h += '<p class="small faint">Sources: injuries and depth charts from Daily Faceoff (nightly), headlines from the Prospect Radar\'s news wire (NHL.com and public RSS feeds), form from NHL game logs, values from the HQ model. A real app would push these as alerts.</p>';
+      h += '<p class="small faint">Sources: injuries and depth charts from Daily Faceoff (nightly), headlines from the Prospect Radar\'s news wire (NHL.com and public RSS feeds), form from NHL game logs, values from the HQ model, league moves from this league. In a shared league the league server also sends the ones that need you (a watched player dropped or on a trading block, your players\' NHL moves) to your phone, devices or email: <a href="#/app-net?go=alerts">choose what</a>.</p>';
       el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
       U.qsa('[data-s]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('app-news', null, { s: b.dataset.s, k: kind }); }); });
       U.qs('#nw-k', el).addEventListener('change', function (e) { DP.go('app-news', null, { s: scope, k: e.target.value }); });
@@ -155,7 +169,7 @@
         var players = pool(scope, me), all = items(players, L, V, scope, gotM, gotS).filter(function (x) { return !kind || x.k === kind; });
         // free agents: the 150 newest items, plus every NHL call-up or claim and every point streak (the pickup news that matters most)
         var cnt = 0;
-        if (scope === 'fa') all = all.filter(function (x) { return x.k !== 'value' || x.html.indexOf('class="good"') >= 0; }).filter(function (x) { return x.k === 'nhl' || x.keep || cnt++ < 150; });
+        if (scope === 'fa') all = all.filter(function (x) { return x.k !== 'value' || x.html.indexOf('class="good"') >= 0; }).filter(function (x) { return x.k === 'nhl' || x.k === 'league' || x.keep || cnt++ < 150; });
         if (!players.length) { box.innerHTML = '<p class="muted">' + (scope === 'watch' ? 'Your watch list is empty: star players on the Players page to follow them here.' : 'No players.') + '</p>'; return; }
         var html = '', lastD = null;
         all.forEach(function (x) {

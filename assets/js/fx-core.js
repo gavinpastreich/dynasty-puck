@@ -372,6 +372,11 @@
       return !L.some(function (x) { return (x.kind === 'add' || x.kind === 'claim') && x.team === e.team && Math.abs(ms(x.d) - ms(e.d)) < 5000 && / and dropped /.test(x.t); });
     });
   };
+  // NHL clubs by their code: the add window spelled "MIN" (Minnesota), which read like the minors slot (eighth
+  // usability test). Here (not fx-pages.js) so the league server's copy has them: the bell's NHL roster moves
+  var NHLN = { ANA: 'Anaheim Ducks', BOS: 'Boston Bruins', BUF: 'Buffalo Sabres', CAR: 'Carolina Hurricanes', CBJ: 'Columbus Blue Jackets', CGY: 'Calgary Flames', CHI: 'Chicago Blackhawks', COL: 'Colorado Avalanche', DAL: 'Dallas Stars', DET: 'Detroit Red Wings', EDM: 'Edmonton Oilers', FLA: 'Florida Panthers', LAK: 'Los Angeles Kings', MIN: 'Minnesota Wild', MTL: 'Montréal Canadiens', NJD: 'New Jersey Devils', NSH: 'Nashville Predators', NYI: 'New York Islanders', NYR: 'New York Rangers', OTT: 'Ottawa Senators', PHI: 'Philadelphia Flyers', PIT: 'Pittsburgh Penguins', SEA: 'Seattle Kraken', SJS: 'San Jose Sharks', STL: 'St. Louis Blues', TBL: 'Tampa Bay Lightning', TOR: 'Toronto Maple Leafs', UTA: 'Utah Mammoth', VAN: 'Vancouver Canucks', VGK: 'Vegas Golden Knights', WPG: 'Winnipeg Jets', WSH: 'Washington Capitals' };
+  FX.nhlName = function (c) { return NHLN[c] || c || ''; };
+  FX.nhlClub = function (p) { return FX.nhlName(p.nt || p.t || ''); };
   FX.post = function (who, text, sys) { var s = FX.st(); s.board.push({ id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: now(), who: who || '', t: text, sys: sys ? 1 : 0 }); if (s.board.length > 300) s.board.splice(0, s.board.length - 300); };
   FX.deadOf = function (p) { return DP.E.deadCapCounts({ ct: FX.k(p).ct }) ? FX.k(p).cy.map(function (v) { return typeof v === 'number' && v > 0 ? v * DP.E.RULES.deadCapPct : 0; }) : []; };
   // ------------------------------------------------------------------ one player's sandbox state (undefined = as in the

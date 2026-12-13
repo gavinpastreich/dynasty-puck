@@ -289,13 +289,33 @@
     if (me) s.log.filter(function (e) { return e.kind === 'drop' && e.id && wl[e.id] && e.team !== me && Date.now() - ms(e.d) < 3 * 864e5; }).forEach(function (e) {
       var p = E.byId[e.id]; if (!p || wlSeen[e.id] || FX.owner(p)) return; wlSeen[e.id] = 1;
       var wv = FX.onWaivers(p), wt = wv && FX.waiverText ? FX.waiverText(p).replace(/; dropped by .*$/, '') : '';
-      out.push({ k: 'wl:' + e.id + ':' + e.d, ic: '⭐', t: '<b>' + esc(p.n) + '</b> (on your watch list) was dropped by ' + esc(U.teamName(e.team)) + (wv ? ': on waivers' + (wt ? ', ' + esc(wt) : '') + '. Put in a claim' : ' and is a free agent: add him'), href: '#/app-players?f=watch', d: e.d });
+      out.push({ k: 'wl:' + e.id + ':' + e.d, ic: '⭐', t: '<b>' + esc(p.n) + '</b> (on your watch list) was dropped by ' + esc(U.teamName(e.team)) + (wv ? ': on waivers' + (wt ? ', ' + esc(wt) : '') + '. Put in a claim' : ' and is a free agent: add him'), href: '#/app-players?f=watch', d: e.d, now: 1 });   // a claim or an add to make: under "Needs you" (13th usability test)
     });
     // ... and a watched player another team put on its trading block in the last 7 days (a mark without a date: while he's on it)
     if (me) Object.keys(s.block || {}).forEach(function (id) {
       var p = wl[id] && E.byId[id], t = p && FX.owner(p), b = s.block[id], bd = b && b.d; if (!p || !t || t === me || (bd && Date.now() - ms(bd) > 7 * 864e5)) return;
-      out.push({ k: 'wl:b:' + id + ':' + (bd || ''), ic: '⭐', t: '<b>' + esc(p.n) + '</b> (on your watch list) is on ' + esc(U.teamName(t)) + '\'s trading block: make an offer', href: U.hash('app-trades', null, { with: t, get: id }), d: bd || undefined });
+      out.push({ k: 'wl:b:' + id + ':' + (bd || ''), ic: '⭐', t: '<b>' + esc(p.n) + '</b> (on your watch list) is on ' + esc(U.poss(U.teamName(t))) + ' trading block: make an offer', href: U.hash('app-trades', null, { with: t, get: id }), d: bd || undefined });
     });
+    // NHL roster moves (data/nhlmoves.js, nightly) in the last 3 days: one of my players, or a watched player, called up,
+    // sent down (or waived, released) or traded. The league server buzzes them like the rest: mine as lineup news
+    // ('mv:'), the watch list's as watch-list news ('wl:mv:'). A browser loads the file once, after the app opens.
+    var M = DP.nhlmoves;
+    if (!M && DP.loadMoves && !FX.serverSide && !FX._mvAsked) { FX._mvAsked = 1; DP.loadMoves(function (x) { if (x) bellCount(); }); }
+    if (me && M && M.ev) {
+      var cut = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10), mine0 = {}, mvSeen = {};
+      FX.roster(me).forEach(function (p) { mine0[p.id] = p; });
+      M.ev.forEach(function (m) {
+        if (!m || m[0] < cut || !m[6]) return;
+        var id = m[6], p = mine0[id] || (wl[id] ? E.byId[id] : null), own = !!mine0[id];
+        if (!p || mvSeen[id + m[0]]) return; mvSeen[id + m[0]] = 1;
+        var nm = '<b>' + esc(p.n) + '</b>' + (own ? '' : ' (on your watch list)'), sl = own ? FX.slot(p) : '', where = sl === 'MIN' ? ' (in your minors)' : sl === 'F' || sl === 'D' || sl === 'G' ? ' (in your lineup)' : '';
+        var club = function (c) { return esc(FX.nhlName ? FX.nhlName(c) : c); };   // "Minnesota Wild": "MIN" reads like the minors slot
+        var t = m[4] && m[5] ? nm + where + ' moved from the ' + club(m[4]) + ' to the ' + club(m[5]) + ' (traded or claimed)'
+          : m[5] ? nm + where + ' was added to the ' + club(m[5]) + ' roster (called up, claimed or signed)'
+          : nm + where + ' is off the ' + club(m[4]) + ' roster (sent down, waived or released)' + (where === ' (in your lineup)' ? ': check your lineup' : '');
+        out.push({ k: (own ? 'mv:' : 'wl:mv:') + id + ':' + m[0] + ':' + (m[4] || '') + '>' + (m[5] || ''), ic: '🚌', t: t, href: own ? '#/app-news?k=nhl' : '#/app-news?s=watch&k=nhl', d: m[0] + 'T12:00:00Z' });
+      });
+    }
     // the board: open polls I haven't voted in, replies to my posts
     s.board.slice(-60).forEach(function (b) {
       if (b.poll && !b.poll.closed && !Object.prototype.hasOwnProperty.call(b.poll.votes || {}, me)) out.push({ k: 'poll:' + (b.id || b.d), ic: '📊', t: 'Poll: ' + esc(b.poll.q) + ' (your vote)', href: '#/app', now: 1, d: b.d });
@@ -313,6 +333,13 @@
     return out;
   };
   FX.unseen = function (me) { var seen = FX.st().seen || {}; return FX.notes(me).filter(function (n) { return !seen[n.k]; }).length; };
+  // the bell's count, in place (a data file that arrives after the page was drawn: NHL roster moves)
+  function bellCount() {
+    var me = FX.me(), btn = U.qs('.fxbell'); if (!me || !btn) return;
+    var n = FX.unseen(me), b = U.qs('b', btn);
+    if (n) { if (!b) { b = document.createElement('b'); btn.appendChild(b); } b.textContent = n; } else if (b) b.remove();
+    btn.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' new' : ''));
+  }
   FX.openNotes = function () {
     var me = FX.me(), s = FX.st(), ns = FX.notes(me), seen = s.seen || {};
     var row = function (n) { return '<li class="' + (seen[n.k] ? '' : 'fxunseen') + '"><span aria-hidden="true">' + n.ic + '</span><a href="' + esc(n.href || '#/app') + '">' + n.t + '</a>' + (n.d ? '<span class="faint small nowrap">' + esc(FX.ago(n.d)) + '</span>' : '') + '</li>'; };
@@ -322,9 +349,9 @@
       (act.length ? '<h3 class="small">Needs you</h3><ul class="list-plain fxnotes">' + act.map(row).join('') + '</ul>' : '<p class="small muted">Nothing needs you right now.</p>') +
       (rest.length ? '<h3 class="small">Recent</h3><ul class="list-plain fxnotes">' + rest.map(row).join('') + '</ul>' : '') +
       // what the league server already does, not what "a real version would" (it sends phone alerts: tenth usability test)
-      '<details class="small" style="margin-top:10px"><summary>Alerts on your phone</summary><p>' + (FX.shared() ? 'With the app closed, the league server can send what needs your team (trade offers and answers, reviews and votes, outbids, your turn in the auction and draft, waiver results, lineup problems, a player on your watch list dropped) as this device\'s own notifications, through the free ntfy app, or by email: choose under <a href="#/app-net">Shared league → 📲 Phone and email alerts</a>.' : 'In a shared league the league server can send what needs your team (trade offers and answers, outbids, your turn in the auction and draft, waiver results, lineup problems, a player on your watch list dropped) to your phone or by email, with the app closed.') + '</p></details>');
+      '<details class="small" style="margin-top:10px"><summary>Alerts on your phone</summary><p>' + (FX.shared() ? 'With the app closed, the league server can send what needs your team (trade offers and answers, reviews and votes, outbids, your turn in the auction and draft, waiver results, lineup problems, NHL call-ups, send-downs and trades of your players, news of a player on your watch list) as this device\'s own notifications, through the free ntfy app, or by email: choose under <a href="#/app-net?go=alerts">Shared league → 📲 Phone and email alerts</a>.' : 'In a shared league the league server can send what needs your team (trade offers and answers, outbids, your turn in the auction and draft, waiver results, lineup problems, NHL call-ups, send-downs and trades of your players, news of a player on your watch list) to your phone or by email, with the app closed.') + '</p></details>');
     var can = 'Notification' in window;
-    if (me) h += '<div class="fxalrow small"><button class="btn sm" type="button" id="fxal-tog" aria-pressed="' + FX.alertsOn() + '"' + (can ? '' : ' disabled') + '>' + (FX.alertsOn() ? '🔔 Pop-ups while the app is open: on' : '🔕 Pop-ups while the app is open: off') + '</button> <span class="muted">' + (can ? 'While the app is open in another tab or window, trade offers, answers to your offers, outbids, your turn in the auction or draft and new polls pop up as notifications. ' + FX.sb('Phone push for the real league today: <a href="#/alerts">HQ Alerts</a>.', 'With the app closed: <a href="#/app-net">phone alerts</a> on the Shared league page.') : 'This browser can\'t show notifications (on an iPhone, add the site to the Home Screen first).') + '</span></div>';
+    if (me) h += '<div class="fxalrow small"><button class="btn sm" type="button" id="fxal-tog" aria-pressed="' + FX.alertsOn() + '"' + (can ? '' : ' disabled') + '>' + (FX.alertsOn() ? '🔔 Pop-ups while the app is open: on' : '🔕 Pop-ups while the app is open: off') + '</button> <span class="muted">' + (can ? 'On this device, while the app is open but not in front (you are in another tab, window or app), trade offers, answers to your offers, outbids, your turn in the auction or draft and new polls pop up as notifications. A phone pauses a page it isn\'t showing, so on a phone use the alerts that come with the app closed. ' + FX.sb('Phone push for the real league today: <a href="#/alerts">HQ Alerts</a>.', 'With the app closed: <a href="#/app-net">phone alerts</a> on the Shared league page.') : 'This browser can\'t show notifications (on an iPhone, add the site to the Home Screen first).') + '</span></div>';
     if (me && FX.shared() && FX.netReq) h += '<p class="small" id="fxal-ph" style="margin:6px 0 0"></p>';
     var body = ui.modal(h);
     var ph = U.qs('#fxal-ph', body);

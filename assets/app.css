@@ -1473,3 +1473,11 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
   #fxpost { flex-wrap: wrap; }
   #fxpost input { flex-basis: 100%; }
 }
+
+/* alert choices on the Shared league page: the whole cell is the tap target, the summary a full row (13th usability test) */
+#net-pkinds > summary { padding: 10px 0; min-height: 40px; box-sizing: border-box; cursor: pointer; }
+#net-pkinds label.fxak { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; cursor: pointer; }
+#net-pkinds label.fxak input { width: 20px; height: 20px; margin: 0; }
+
+/* option toggles (.seg) are thumb-sized on touch screens (13th usability test: News's scope buttons were 30px) */
+@media (pointer: coarse) { .seg button { min-height: 40px; padding: 8px 12px; } }

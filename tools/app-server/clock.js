@@ -17,7 +17,8 @@
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path');
 
-const DATA = ['data/league.js', 'data/prospects.js', 'data/radar.js', 'data/draft.js'];
+const DATA = ['data/league.js', 'data/prospects.js', 'data/radar.js', 'data/draft.js',
+  'data/nhlmoves.js'];   // NHL call-ups, send-downs and trades (nightly): the bell's roster-move notes
 const CODE = ['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js',
   'assets/js/fx-core.js', 'assets/js/fx-trade.js', 'assets/js/fx-off.js', 'assets/js/fx-season.js', 'assets/js/fx-sync.js',
   'assets/js/fx-card.js',    // the bell (FX.notes), for phone alerts
