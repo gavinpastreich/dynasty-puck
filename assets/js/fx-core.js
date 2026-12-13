@@ -113,6 +113,22 @@
   // star or unstar a player (the watch list): kept on this device, and in a shared league also for the team on the server
   // (fx-net.js FX.netWatch), so the team's other devices have it and its alerts can say when a watched player is dropped
   FX.watchSet = function (id, on) { var s = FX.st(); s.watch = s.watch || {}; if (on) s.watch[id] = 1; else delete s.watch[id]; FX.save(); if (FX.netWatch) FX.netWatch(id, !!on); return !!on; };
+  // the star buttons (player card and Players rows): toggle, show it on every star for this player on screen, and say so
+  // (14th usability test: a star changed on the card stayed stale on the row underneath, and nothing said it worked)
+  FX.watchToggle = function (id) {
+    var s = FX.st(), on = FX.watchSet(id, !(s.watch && s.watch[id])), p = DP.E.byId[id], n = p ? p.n : 'Player';
+    U.qsa('[data-fxwatch="' + String(id).replace(/["\\]/g, '') + '"]').forEach(function (b) { b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on); });
+    var wt = U.qs('#fxc-watch'); if (wt) { wt.textContent = on ? '★ Watching' : '☆ Watch'; wt.setAttribute('aria-pressed', on); }
+    FX.toast(on ? n + ' is on your watch list: News and the bell tell you if he is dropped or moved' : n + ' is off your watch list');
+    return on;
+  };
+  // what a team can do about a free player in News and the bell: put in a claim / add him (the link opens his dialog on
+  // Players), or, when its claim is already in, say so (14th usability test: both kept saying "put in a claim")
+  FX.freeAct = function (p, me) {
+    var s = FX.st(), wv = FX.onWaivers(p);
+    if (me && wv && (s.claims || []).some(function (c) { return c.team === me && c.add === p.id; })) return { done: 1, t: 'your claim is in', href: '#/app-players?f=wv' };
+    return { t: wv ? 'put in a claim' : 'add him', href: '#/app-players?f=' + (wv ? 'wv' : 'fa') + '&add=' + encodeURIComponent(p.id) };
+  };
   FX.reset = function () {
     if (FX.shared()) { U.toast('This is the shared league: the commissioner starts it over from the Shared league page'); return false; }
     U.store.del(KEY); S = null; FX._idx = null; FX._aiWv = 0; FX.st(); FX.save();

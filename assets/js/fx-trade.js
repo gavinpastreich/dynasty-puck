@@ -514,7 +514,7 @@
       // that team. The get is dropped from the address once used, so unticking it sticks.
       if (q.with && E.rosters[q.with]) {
         if (draft.with !== q.with) draft = nd(q.with);
-        if (q.get && E.byId[q.get]) { draft.get['p:' + q.get] = 1; draft.pin = 'p:' + q.get; try { history.replaceState(null, '', U.hash('app-trades', null, { with: q.with })); } catch (e) {} }
+        if (q.get && E.byId[q.get]) { draft.get['p:' + q.get] = 1; draft.pin = 'p:' + q.get; try { history.replaceState(history.state, '', U.hash('app-trades', null, { with: q.with })); } catch (e) {} }   // keep the state: it numbers the history entries (app.js)
       }
       if (!draft.with || draft.with === me) draft = nd(E.teams.filter(function (t) { return t !== me; })[0]);
       var inc = s.trades.filter(function (x) { return FX.tradeAwaits(x, me); });
@@ -612,6 +612,10 @@
     if (co && (co.from !== w || !FX.tradeAwaits(co, me))) co = null;
     if (!co) draft.counterOf = null;
     var ctrB = co ? '<div class="callout info small fxctrb" role="status" tabindex="-1">↩️ <b>Counter to ' + esc(U.poss(U.teamName(w))) + ' offer</b> (' + esc(FX.ago(co.d)) + '). It starts as their offer: change what you like and send it back. Their offer then closes as countered. <button class="btn sm ghost" type="button" id="fxtr-ctrx" title="Drops the counter: their offer stays open in Offers">Start from scratch (not a counter)</button></div>' : '';
+    // the player a link asked for (a trading block note: ?get=): said at the top, since on a phone "You give" comes first
+    // and his side is far below (14th usability test)
+    var pinP = !w2 && draft.pin && draft.get[draft.pin] && E.byId[draft.pin.slice(2)];
+    if (pinP) ctrB += '<p class="callout info small fxtrpin">Asking ' + esc(U.teamName(w)) + ' for <b>' + esc(pinP.n) + '</b>. Tick what you give' + (window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? ' just below; the deal and its odds come after it' : ' on the left; the deal and its odds are in the middle') + '.</p>';
     var h = ctrB + '<div class="controls"><label>Trade with ' + '<select id="fxtr-with" aria-label="Trade partner">' + E.teams.filter(function (t) { return t !== me; }).map(function (t) { return '<option value="' + esc(t) + '"' + (t === w ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label><label>Third team <select id="fxtr-with2" aria-label="Third team (optional)"><option value="">None</option>' + E.teams.filter(function (t) { return t !== me && t !== w; }).map(function (t) { return '<option value="' + esc(t) + '"' + (t === w2 ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label>' + '<button class="btn sm ghost" type="button" id="fxtr-clr"' + (busy() ? '' : ' hidden') + '>Clear all</button>' + '<span class="small muted">Numbers = dynasty value (HQ model); picks valued on the league\'s own draft curve.</span></div>';
     if (!w2) h += '<div class="grid g3 fxtrg"><div class="card"><h3>You give · ' + esc(U.teamName(me)) + '</h3>' + side(me, draft.give, 'give') + '</div><div class="card fxtrev"><h3>The deal</h3><div id="fxtr-ev"></div></div><div class="card"><h3>You get · ' + esc(U.teamName(w)) + '</h3>' + wants(w) + side(w, draft.get, 'get') + '</div></div>';
     else h += '<p class="small">🔺 <b>Three-team trade.</b> Tick what each team gives; under The deal, pick where each piece goes (yours go to ' + esc(U.teamAbbr(w)) + ' and theirs to you unless you change it). All three teams must say yes.</p>' +
@@ -707,7 +711,7 @@
       // a blocked trade has no "read": the red box below says why it can't be sent
       ev.innerHTML = what + route + (tr.legs ? '<div class="grid g3">' + FX.parties(tr).map(team).join('') + '</div>' : team(me) + team(draft.with)) + read + dropH +
         (FX.tradesClosed() ? '<div class="callout warn small">Trades are closed: the deadline (' + esc(FX.deadlineText() || '') + ') has passed. They reopen after the season\'s last lineup lock. The commissioner can switch the deadline off in this sandbox.</div>'
-          : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small" tabindex="-1" id="fxtr-blk">This trade can\'t go through: ' + esc(blk) + '.' + capFixBtns(tr, me) + '</div>' : '<label class="fxtrmsgin small">Message to ' + esc(FX.partyNames(tr, me, 1)) + ' (optional)<textarea id="fxtr-msg" rows="2" maxlength="200" placeholder="e.g. Open to swapping the pick for a prospect">' + esc(draft.msg || '') + '</textarea></label><button class="btn primary" type="button" id="fxtr-send">' + (draft.counterOf ? 'Send counter' : 'Send offer') + '</button>'; })());
+          : (function () { var blk = FX.tradeBlock(tr); return blk ? '<div class="callout bad small" tabindex="-1" id="fxtr-blk">This trade can\'t go through: ' + esc(blk) + '.' + capFixBtns(tr, me) + '</div>' : (tr.legs ? '' : '<p class="small fxtrsum">You give <b>' + esc(tr.give.map(label).join(', ')) + '</b> · you get <b>' + esc(tr.get.map(label).join(', ')) + '</b></p>') + '<label class="fxtrmsgin small">Message to ' + esc(FX.partyNames(tr, me, 1)) + ' (optional)<textarea id="fxtr-msg" rows="2" maxlength="200" placeholder="e.g. Open to swapping the pick for a prospect">' + esc(draft.msg || '') + '</textarea></label><button class="btn primary" type="button" id="fxtr-send">' + (draft.counterOf ? 'Send counter' : 'Send offer') + '</button>'; })());
       wireWhat();
       U.qsa('[data-capfix]', ev).forEach(function (b) { b.addEventListener('click', function () {
         var k = b.dataset.capfix, v = +b.dataset.v;

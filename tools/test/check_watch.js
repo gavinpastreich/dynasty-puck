@@ -107,7 +107,7 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   await t3.evaluate((id) => { const r = DP.FX.drop(DP.E.byId[id], ''); DP.FX.save(); return r; }, w1.id);
   ok(await until(a1, (id) => DP.FX.notes('SPG').some((x) => /^wl:/.test(x.k) && x.k.indexOf(id) > 0), w1.id, 8000), 'SPG\'s bell: the watched player was dropped');
   const note = await a1.evaluate(() => DP.FX.notes('SPG').filter((x) => /^wl:/.test(x.k))[0]);
-  ok(note && note.ic === '⭐' && /on your watch list\) was dropped by /.test(note.t) && note.href === '#/app-players?f=watch', 'it names the team that dropped him and links to the watch list (' + (note && note.t) + ')');
+  ok(note && note.ic === '⭐' && /on your watch list\) was dropped by /.test(note.t) && /^#\/app-players\?f=(wv|fa)&add=/.test(note.href), 'it names the team that dropped him and links to his claim/add dialog (' + (note && note.t) + ')');
   ok(await new Promise(async (res) => { for (let i = 0; i < 30; i++) { if (pushed.some((m) => m.topic === al.topic && /^⭐ /.test(m.message) && m.message.indexOf(w1.n) >= 0)) return res(true); await sleep(300); } res(false); }), 'SPG\'s phone gets it too (' + pushed.filter((m) => m.topic === al.topic).map((m) => m.message).join(' | ') + ')');
   ok(!(await t3.evaluate(() => DP.FX.notes(DP.FX.me()).some((x) => /^wl:/.test(x.k)))), T3 + ' gets no watch-list note for SPG\'s player');
 

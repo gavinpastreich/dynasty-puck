@@ -743,9 +743,16 @@
           return base.concat(statCols(view));
         })()
       });
+      // #/app-players?add=<id> (News and the bell: "put in a claim", "add him"): open that player's dialog once. The
+      // parameter comes off the address first, so a re-render after the claim doesn't open it again (14th usability test)
+      if (hsh.q.add) {
+        var ap = E.byId[hsh.q.add];
+        try { history.replaceState(history.state, '', location.hash.replace(/([?&])add=[^&]*&?/, '$1').replace(/[?&]$/, '')); } catch (e0) { /* ignore */ }
+        if (ap && me && !FX.owner(ap)) setTimeout(function () { addDialog(me, ap, FX.onWaivers(ap)); }, 0);
+      }
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
-        if (b.dataset.fxwatch) { FX.watchSet(b.dataset.fxwatch, !s.watch[b.dataset.fxwatch]); b.textContent = s.watch[b.dataset.fxwatch] ? '★' : '☆'; b.setAttribute('aria-pressed', !!s.watch[b.dataset.fxwatch]); return; }
+        if (b.dataset.fxwatch) { FX.watchToggle(b.dataset.fxwatch); return; }
         if (b.dataset.add || b.dataset.claim) { addDialog(me, E.byId[b.dataset.add || b.dataset.claim], !!b.dataset.claim); return; }
         if (b.dataset.unclaim) { var up = E.byId[b.dataset.unclaim], ur = FX.unclaim(me, b.dataset.unclaim); FX.toast(ur || 'Claim on ' + up.n + ' cancelled'); FX.rerender(); return; }
         if (b.dataset.reclaim) { addDialog(me, E.byId[b.dataset.reclaim], true, false, true); return; }

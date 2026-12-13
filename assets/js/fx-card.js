@@ -166,13 +166,13 @@
       var err = FX.move(p, mv.value); ui.closeModal(); U.toast(err ? err.replace(/<[^>]+>/g, '') : p.n + ' moved to ' + FX.SLOT_NAME[mv.value]); DP.render();
     });
     var bk = U.qs('#fxc-blk'); if (bk) bk.addEventListener('click', function () { if (s.block[p.id]) delete s.block[p.id]; else s.block[p.id] = { d: new Date().toISOString() }; FX.save(); ui.closeModal(); U.toast(s.block[p.id] ? p.n + ' is on the trading block (see Trades → Trading block for offers)' : p.n + ' is off the block'); DP.render(); });
-    var dr = U.qs('#fxc-drop'); if (dr) dr.addEventListener('click', function () { ui.closeModal(); FX.dropDialog(p); });
+    var dr = U.qs('#fxc-drop'); if (dr) dr.addEventListener('click', function () { FX.dropDialog(p); });   // in place of the card: closing it first let its history step close the new dialog (14th usability test)
     U.qsa('[data-cswap]').forEach(function (b) { b.addEventListener('click', function () {
       var q = DP.E.byId[b.dataset.cswap], to = FX.slot(q), err = FX.move(p, to, q); ui.closeModal();
       U.toast(err ? err.replace(/<[^>]+>/g, '') : p.n + ' → ' + FX.SLOT_NAME[to] + ', ' + q.n + ' → ' + FX.SLOT_NAME[FX.slot(q)]); DP.render();
     }); });
-    var ad = U.qs('#fxc-add'); if (ad) ad.addEventListener('click', function () { ui.closeModal(); FX.addDialog(me, p, FX.onWaivers(p)); });
-    var wt = U.qs('#fxc-watch'); if (wt) wt.addEventListener('click', function () { FX.watchSet(p.id, !s.watch[p.id]); wt.textContent = s.watch[p.id] ? '★ Watching' : '☆ Watch'; wt.setAttribute('aria-pressed', !!s.watch[p.id]); });
+    var ad = U.qs('#fxc-add'); if (ad) ad.addEventListener('click', function () { FX.addDialog(me, p, FX.onWaivers(p)); });
+    var wt = U.qs('#fxc-watch'); if (wt) wt.addEventListener('click', function () { FX.watchToggle(p.id); });
   };
 
   // ------------------------------------------------------------------ notifications
@@ -289,7 +289,8 @@
     if (me) s.log.filter(function (e) { return e.kind === 'drop' && e.id && wl[e.id] && e.team !== me && Date.now() - ms(e.d) < 3 * 864e5; }).forEach(function (e) {
       var p = E.byId[e.id]; if (!p || wlSeen[e.id] || FX.owner(p)) return; wlSeen[e.id] = 1;
       var wv = FX.onWaivers(p), wt = wv && FX.waiverText ? FX.waiverText(p).replace(/; dropped by .*$/, '') : '';
-      out.push({ k: 'wl:' + e.id + ':' + e.d, ic: '⭐', t: '<b>' + esc(p.n) + '</b> (on your watch list) was dropped by ' + esc(U.teamName(e.team)) + (wv ? ': on waivers' + (wt ? ', ' + esc(wt) : '') + '. Put in a claim' : ' and is a free agent: add him'), href: '#/app-players?f=watch', d: e.d, now: 1 });   // a claim or an add to make: under "Needs you" (13th usability test)
+      var fa = FX.freeAct(p, me);   // the link opens his claim/add dialog; once the claim is in it says so and stops needing you
+      out.push({ k: 'wl:' + e.id + ':' + e.d + (fa.done ? ':in' : ''), ic: '⭐', t: '<b>' + esc(p.n) + '</b> (on your watch list) was dropped by ' + esc(U.teamName(e.team)) + (fa.done ? ': on waivers, and your claim is in' : wv ? ': on waivers' + (wt ? ', ' + esc(wt) : '') + '. Put in a claim' : ' and is a free agent: add him'), href: fa.href, d: e.d, now: fa.done ? 0 : 1 });   // a claim or an add to make: under "Needs you" (13th usability test)
     });
     // ... and a watched player another team put on its trading block in the last 7 days (a mark without a date: while he's on it)
     if (me) Object.keys(s.block || {}).forEach(function (id) {

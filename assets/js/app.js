@@ -167,6 +167,9 @@
       if (!s || typeof s.i !== 'number') return; // a new page (hash link): numbered in onHash
       var dir = s.i < nav.i ? -1 : 1, open = U.qs('#modal-bg').classList.contains('open');
       nav.i = s.i; nav.want = nav.pos[s.i] === undefined ? null : nav.pos[s.i];
+      // the Back that closing a dialog made itself: a dialog opened right after it (a card's Add opens the claim dialog)
+      // is a new one, so it gets its own history entry instead of being closed by this Back (14th usability test)
+      if (ui.selfBack) { ui.selfBack = false; if (open && ui.onModal) ui.onModal(); return; }
       if (open) ui.closeModal(true);
       else if (s.dpModal) { try { if (dir < 0) history.back(); else history.forward(); } catch (e) { /* ignore */ } } // a closed card's leftover entry: step over it
     });

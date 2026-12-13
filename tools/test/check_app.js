@@ -581,8 +581,37 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
       return { drop: da ? da.textContent : '', block: bl ? bl.textContent : '', offer: off ? off.getAttribute('href') : '', foot: /real app would/i.test(foot) ? 'old' : 'ok', h: btn ? btn.getBoundingClientRect().height : 0 };
     }, lm);
     ok(lm.dropped && /dropped by .+: (on waivers|a free agent)/.test(lmT.drop) && /trading block/.test(lmT.block) && lmT.offer.indexOf('get=' + lm.b) >= 0 && lmT.offer.indexOf('with=' + lm.bt) >= 0 && lmT.foot === 'ok', 'm13: News (watch list) shows a watched player dropped by another team and one on a trading block, with a link to offer (' + JSON.stringify(lmT) + ')');
+    // 14th usability test: News's "put in a claim"/"add him" opens that player's dialog, and the dialog stays open
+    const nl = await page.evaluate((x) => { const li = [...document.querySelectorAll('#nw-list li')].find((e) => e.textContent.indexOf(x.an) >= 0 && /dropped by/.test(e.textContent)); const a = li && li.querySelector('a[href*="add="]'); if (a) a.click(); return a ? a.getAttribute('href') : ''; }, lm);
+    await page.waitForTimeout(1800);
+    const nlD = await page.evaluate(() => ({ open: document.querySelector('#modal-bg').classList.contains('open'), t: (document.querySelector('#modal-body') || {}).innerText || '', h: location.hash }));
+    ok(nl.indexOf('add=' + lm.a) >= 0 && nlD.open && new RegExp(lm.an.split(' ').pop()).test(nlD.t) && !/add=/.test(nlD.h), 'm14: News "put in a claim" opens that player\'s dialog and it stays open (' + JSON.stringify({ nl, open: nlD.open, h: nlD.h, t: nlD.t.slice(0, 60) }) + ')');
+    await page.evaluate(() => DP.ui.closeModal()); await page.waitForTimeout(400);
     await page.evaluate((x) => { const s = DP.FX.st(); delete s.watch[x.a]; delete s.watch[x.b]; delete s.block[x.b]; }, lm);
     await page.evaluate(() => { location.hash = '#/app-players?v=s-ytd'; }); await page.waitForTimeout(1500);
+    // 14th usability test: a card's "+ Add" / "Put in a claim" / "Drop" opened nothing (closing the card first let its
+    // history step close the new dialog); and a star changed on the card stayed stale on the row underneath
+    {
+      const fa = await page.evaluate(() => { const b = document.querySelector('[data-fxwatch]'); return b ? b.dataset.fxwatch : null; });
+      await page.evaluate((id) => DP.FX.card(id), fa); await page.waitForTimeout(500);
+      const st = await page.evaluate((id) => { const w = document.querySelector('#fxc-watch'), w0 = !!DP.FX.st().watch[id]; w.click(); const row = document.querySelector('[data-fxwatch="' + id + '"]'); return { w0, w1: !!DP.FX.st().watch[id], row: row ? row.textContent : '', pr: row ? row.getAttribute('aria-pressed') : '', toast: (document.querySelector('#fxtoast') || {}).innerText || '' }; }, fa);
+      ok(st.w1 === !st.w0 && st.row === (st.w1 ? '★' : '☆') && st.pr === String(st.w1) && /watch list/.test(st.toast), 'm14: the card\'s star updates the row\'s star and says what it did (' + JSON.stringify(st) + ')');
+      await page.evaluate((id) => { if (DP.FX.st().watch[id]) DP.FX.watchSet(id, false); }, fa);
+      const ad = await page.evaluate(() => { const b = document.querySelector('#fxc-add'); if (b) b.click(); return !!b; });
+      await page.waitForTimeout(900);
+      const adD = await page.evaluate(() => ({ open: document.querySelector('#modal-bg').classList.contains('open'), card: !!document.querySelector('#fxc-add'), t: ((document.querySelector('#modal-body') || {}).innerText || '').slice(0, 80), st: history.state }));
+      ok(ad && adD.open && !adD.card && adD.st && adD.st.dpModal, 'm14: the card\'s "+ Add" opens the add dialog in its place and it stays open (' + JSON.stringify(adD) + ')');
+      await page.goBack(); await page.waitForTimeout(700);
+      const bk = await page.evaluate(() => ({ open: document.querySelector('#modal-bg').classList.contains('open'), h: location.hash }));
+      ok(!bk.open && /app-players/.test(bk.h), 'm14: Back closes that dialog and stays on Players (' + JSON.stringify(bk) + ')');
+      const mine = await page.evaluate(() => { const FX = DP.FX, p = FX.roster(FX.me()).find((q) => FX.slot(q) === 'BN') || FX.roster(FX.me())[0]; FX.card(p.id); return p.n; });
+      await page.waitForTimeout(500);
+      await page.evaluate(() => { const b = document.querySelector('#fxc-drop'); if (b) b.click(); });
+      await page.waitForTimeout(900);
+      const drD = await page.evaluate(() => ({ open: document.querySelector('#modal-bg').classList.contains('open'), t: ((document.querySelector('#modal-body') || {}).innerText || '').slice(0, 80) }));
+      ok(drD.open && /drop/i.test(drD.t), 'm14: the card\'s "Drop" opens the drop dialog and it stays open (' + mine + ': ' + JSON.stringify(drD) + ')');
+      await page.evaluate(() => DP.ui.closeModal()); await page.waitForTimeout(400);
+    }
     // Alt+O jumps to the message's button
     await page.evaluate(() => { document.querySelector('#main').focus(); DP.FX.toast('Test message', 'Open', function () {}); });
     await page.keyboard.press('Alt+KeyO');

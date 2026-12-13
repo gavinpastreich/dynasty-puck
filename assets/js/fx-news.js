@@ -55,7 +55,8 @@
       var cutM = iso(Date.parse(t0 + 'T12:00:00Z') - 30 * DAY);
       M.ev.forEach(function (m) {
         var p = byNhl[m[1]]; if (!p || m[0] < cutM || (scope === 'fa' && !m[5])) return;
-        out.push({ d: m[0], k: 'nhl', p: p, w: 8, html: ui.plink(p) + ': ' + DP.moveText(m) });
+        var mn = m.slice(); mn[4] = m[4] && FX.nhlName(m[4]); mn[5] = m[5] && FX.nhlName(m[5]);   // club names, as the bell says them (14th usability test: "MIN's roster")
+        out.push({ d: m[0], k: 'nhl', p: p, w: 8, html: ui.plink(p) + ': ' + DP.moveText(mn) });
       });
     }
     // headlines from the news wire, last 30 days
@@ -115,7 +116,8 @@
       (st.log || []).filter(function (e) { return e.kind === 'drop' && e.id && ids[e.id] && e.team !== me0 && Date.now() - ms(e.d) < 14 * DAY; }).forEach(function (e) {
         var p = ids[e.id]; if (seenD[e.id] || FX.owner(p)) return; seenD[e.id] = 1;
         var wv = FX.onWaivers(p), wt = wv && FX.waiverText ? FX.waiverText(p).replace(/; dropped by .*$/, '') : '';
-        out.push({ d: iso(ms(e.d)), k: 'league', ic: '➖', p: p, w: 9, html: ui.plink(p) + ' was <b>dropped by ' + esc(U.teamName(e.team)) + '</b>: ' + (wv ? 'on waivers' + (wt ? ', ' + esc(wt) : '') + ' · <a href="#/app-players?f=' + (scope === 'watch' ? 'watch' : 'fa') + '">put in a claim</a>' : 'a free agent · <a href="#/app-players?f=' + (scope === 'watch' ? 'watch' : 'fa') + '">add him</a>') });
+        var fa = FX.freeAct(p, me0);
+        out.push({ d: iso(ms(e.d)), k: 'league', ic: '➖', p: p, w: 9, html: ui.plink(p) + ' was <b>dropped by ' + esc(U.teamName(e.team)) + '</b>: ' + (wv ? 'on waivers' + (wt ? ', ' + esc(wt) : '') : 'a free agent') + ' · ' + (fa.done ? '<a href="' + fa.href + '">' + fa.t + '</a> ✓' : '<a href="' + fa.href + '">' + fa.t + '</a>') });
       });
       if (scope === 'watch') Object.keys(st.block || {}).forEach(function (id) {
         var p = ids[id], t = p && FX.owner(p), b = st.block[id]; if (!p || !t || t === me0) return;
@@ -129,6 +131,12 @@
       if (left > 0 && left <= 8) out.push({ d: t0, k: 'grad', p: p, w: 7, html: ui.plink(p) + ' is <b>' + left + '</b> NHL game' + (left > 1 ? 's' : '') + ' from graduating (' + thr + ')' + (FX.owner(p) && FX.slot(p) !== 'MIN' && FX.slot(p) !== 'IR' ? '; on the active roster he can\'t be sent down after that' : '') });
     });
     out.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.w - a.w; });
+    // a player dropped in the last 3 days who is still free goes first: it is the one item here you can act on before
+    // someone else does (14th usability test: under "Everything" fresh drops sat below the day's injury notes)
+    if (scope !== 'mine') {
+      var hot = function (x) { return x.k === 'league' && x.ic === '➖' && Date.now() - (Date.parse(x.d) || 0) < 3 * DAY; };
+      out = out.filter(hot).concat(out.filter(function (x) { return !hot(x); }));
+    }
     return out;
   }
 

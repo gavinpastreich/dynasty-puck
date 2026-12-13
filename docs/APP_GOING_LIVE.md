@@ -360,6 +360,18 @@ site, so `http://localhost:8800/#/app-net` is the app.
    a watched player's drop is under "Needs you"; "Rats's" is "Rats'"; the pop-up toggle says
    what it does on a phone; option toggles are 40px tall on touch screens.
 
+   **Player card buttons and alert links, 14th usability test (2026-12-13).** The card's "+ Add", "Put in a claim" and
+   "Drop" did nothing: they closed the card first, and the card's own history step (`history.back()`) then closed the
+   dialog that had just opened. They now open the dialog in the card's place, and `ui.closeModal` marks its own Back
+   (`ui.selfBack`) so a dialog opened right after another one gets its own history entry instead of being closed by it.
+   Stars stay in step: `FX.watchToggle` updates every star for that player on screen (card and Players rows) and says
+   what it did. News's and the bell's "put in a claim" / "add him" open that player's dialog on Players
+   (`#/app-players?add=<id>`, taken off the address once used), and once the team's claim is in they say so and the bell
+   stops counting it as needing you (`FX.freeAct`). A player dropped in the last three days and still free comes first in
+   News (it sat under the day's injury notes). NHL moves in News use club names, as the bell does. A trade opened from a
+   trading block note (`?get=`) says at the top whom it asks for (on a phone that side is far below), and the full deal
+   is summed up by the Send offer button. Checked by `check_app.js` (m14).
+
    **Going back to a backup (restore drill, 2026-12-13).** A drill on a test league found two problems: copying a
    backup over `league.json` by hand is undone at the next start (the server plays `changes.jsonl` over
    `league.json`, so every later move came back), and an open app that was ahead of the restored league got no

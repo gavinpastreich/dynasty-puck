@@ -630,7 +630,7 @@ const subj = (m) => { const x = /^Subject: (.*)$/m.exec((m && m.data) || ''); re
     ok(await until(async () => toT4().some((m) => /^⭐ /.test(m.message) && m.message.indexOf(tg.n) >= 0), 3000), T4 + '\'s phone: the watched player was dropped (' + toT4().slice(-2).map((m) => m.message).join(' | ') + ')');
     const mw = toT4().find((m) => /^⭐ /.test(m.message)) || {};
     ok(/on your watch list\) was dropped by /.test(mw.message || '') && /(on waivers.*claim|free agent: add him)/.test(mw.message || ''), 'it says who dropped him and what to do (' + mw.message + ')');
-    ok(mw.click === 'http://site.test/dp/#/app-players?f=watch', 'it opens the Players page on the watch list (' + mw.click + ')');
+    ok(/^http:\/\/site\.test\/dp\/#\/app-players\?f=(wv|fa)&add=/.test(mw.click || '') && mw.click.indexOf(encodeURIComponent(tg.id)) > 0, 'it opens the Players page on that player\'s claim/add dialog (' + mw.click + ')');   // 14th usability test
     ok(!pushed.some((m) => m.topic !== topic4 && /^⭐ /.test(m.message || '')), 'nobody else hears about ' + T4 + '\'s watched player');
     const kw = toT4().length;
     await allowed(M4, (FX) => { FX.post(T4, 'watching'); }, T4 + ' posts on the board');
