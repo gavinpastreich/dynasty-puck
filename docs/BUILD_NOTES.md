@@ -1917,4 +1917,5 @@ A fresh-eyes walk through the HQ as an owner turned up twelve problems. What cha
   Planner shows "N over" instead of a negative count of open spots; Home's Today link opens this week's calendar (the calendar on its own opens on the week being planned).
 - Phones: a table with more columns off to the right fades at that edge (`edgeFade()` in app.js, class `more-r`;
   only the right edge, because the name column stays put on the left), and the matchup page's take-out ✕ is
-  34 x 32 px on touch screens (was 23 x 21).
+  34 x 32 px on touch screens (was 23 x 21); the player links in those lineups are 33 px tall there (were 19; the
+  row stays the same height).

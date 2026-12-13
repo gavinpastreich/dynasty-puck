@@ -242,7 +242,7 @@ table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 .lineup .slot .gms { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lineup .slot .xout { padding: 0 5px; min-height: 20px; }
 /* phones: the take-out ✕ was 23 x 21 px, too small to hit with a thumb (HQ usability test) */
-@media (hover: none), (max-width: 700px) { .lineup .slot .xout { min-width: 34px; min-height: 32px; margin: -4px -4px -4px 0; } }
+@media (hover: none), (max-width: 700px) { .lineup .slot .xout { min-width: 34px; min-height: 32px; margin: -4px -4px -4px 0; } .lineup .slot .plink { padding: 7px 0; margin: -4px 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 .probrow { display: grid; grid-template-columns: 64px 1fr 60px; gap: 8px; align-items: center; font-size: .82rem; margin: 3px 0; }
 .probbar { display: flex; height: 16px; border-radius: 5px; overflow: hidden; gap: 2px; background: var(--card2); }
