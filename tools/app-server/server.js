@@ -85,6 +85,12 @@ let L = { v: 0, doc: null, name: '', setupAt: null };
 let access = { ver: 2, setupKey: null, codes: {}, keys: {}, pins: {} };
 const recent = [];   // {v, at, team, label, cid, ops}
 const rand = (n) => crypto.randomBytes(n).toString('base64url');
+// a team's join code: 10 letters and digits that can't be mixed up when typed on a phone (no 0/O, 1/I/L), shown as
+// "K7MPQ-R3XTA" (about 49 bits; wrong guesses are rate-limited). Kept as the hash of the bare letters, so the dash,
+// spaces and lower case don't matter when typed; codes made before this (base64url) still work as they were given
+const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const joinCode = () => { let s = ''; for (let i = 0; i < 10; i++) s += CODE_ABC[crypto.randomInt(CODE_ABC.length)]; return s.slice(0, 5) + '-' + s.slice(5); };
+const codeKey = (c) => sha(String(c).toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -547,8 +553,8 @@ async function api(req, res, url) {
     access.codes = {}; access.keys = {}; access.pins = {}; access.alerts = {};
     if (access.setupKey) { access.setupHash = sha(access.setupKey); delete access.setupKey; }   // used: from now on only its hash
     const codes = {}, now = new Date().toISOString();
-    b.teams.forEach((t) => { const c = rand(6); access.codes[sha(c)] = { team: t, commish: t === b.commish, at: now }; codes[t] = c; });
-    const cc = rand(6); access.codes[sha(cc)] = { team: b.commish || b.teams[0], commish: true, at: now, cm: 1 }; codes._commish = cc;
+    b.teams.forEach((t) => { const c = joinCode(); access.codes[codeKey(c)] = { team: t, commish: t === b.commish, at: now }; codes[t] = c; });
+    const cc = joinCode(); access.codes[codeKey(cc)] = { team: b.commish || b.teams[0], commish: true, at: now, cm: 1 }; codes._commish = cc;
     saveKeys(); recent.length = 0; record(req, { ev: 'league set up', team: b.commish || '' }); dropRevoked();
     fs.writeFileSync(F_LOG, JSON.stringify({ setup: true, at: L.setupAt, v: 1 }) + '\n');
     snapshot(true); backup();
@@ -557,7 +563,7 @@ async function api(req, res, url) {
   }
   if (route === 'join' && req.method === 'POST') {
     const b = await body(req, 4096), ip = addr(req), code = String(b.code || '').trim();
-    const c = code && code.length < 100 ? access.codes[sha(code)] : null;
+    const c = code && code.length < 100 ? access.codes[sha(code)] || access.codes[codeKey(code)] : null;
     if (!c) {
       const lim = limited(ip);
       if (lim) { record(req, { ev: 'join blocked', why: 'too many unknown codes' }); return send(res, 429, { error: lim }); }
@@ -641,7 +647,7 @@ async function api(req, res, url) {
     if (!old) return send(res, 400, { error: 'no such team' });
     const was = access.codes[old], t = was.team;
     delete access.codes[old];
-    const code = rand(6); access.codes[sha(code)] = Object.assign({}, was, { at: new Date().toISOString() });
+    const code = joinCode(); access.codes[codeKey(code)] = Object.assign({}, was, { at: new Date().toISOString() });
     let n = 0;
     if (b.signOut) Object.keys(access.keys).forEach((id) => { if (access.keys[id].team === t && id !== me.id) { delete access.keys[id]; n++; } });
     if (b.signOut && !cmc && access.alerts) delete access.alerts[t];

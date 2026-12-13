@@ -574,7 +574,7 @@
       : 'Your roster fits without a drop now: untick to keep ' + (n > 1 ? 'them' : 'him') + '.';
     var li = function (x) { var on = chosen.indexOf(x.p.id) >= 0, k = FX.k(x.p), id = 'fxdr-' + esc(String(x.p.id));
       return '<li><label class="fxtri' + (on ? ' on' : '') + '" style="flex:1" for="' + id + '"><input type="checkbox" id="' + id + '" data-drop="' + esc(x.p.id) + '"' + (on ? ' checked' : '') + '>' + ui.pos(x.p) + '<span class="fxtrn">' + esc(x.p.n) + ' <span class="faint small">' + esc(k.ct) + ' ' + (k.ct === 'MNR' ? '$0' : U.m(FX.sal(x.p), 1)) + ' · ' + U.fmt(x.p.WAR || 0, 1) + ' WAR · dynasty ' + U.fmt(x.p.DV || 0, 1) + dead(x) + '</span></span></label></li>'; };
-    return '<fieldset class="fxdrop"><legend class="small"><b>✂️ Make room</b></legend><p class="small" role="status">' + head + '</p><p class="small faint">Nothing is dropped unless the deal goes through; then ' + (n > 1 || need > 1 ? 'they go' : 'he goes') + ' on waivers as usual. Cheapest to lose first (HQ model): little value this season, little in the years ahead, and no dead cap.</p><ul class="list-plain">' +
+    return '<fieldset class="fxdrop"><legend class="small"><b>✂️ Make room</b></legend><p class="small fxdrop-st" role="status" tabindex="-1">' + head + '</p><p class="small faint">Nothing is dropped unless the deal goes through; then ' + (n > 1 || need > 1 ? 'they go' : 'he goes') + ' on waivers as usual. Cheapest to lose first (HQ model): little value this season, little in the years ahead, and no dead cap.</p><ul class="list-plain">' +
       show.map(li).join('') + '</ul>' + (more.length ? '<details><summary class="small">Show all ' + cands.length + ' players who could go</summary><ul class="list-plain">' + more.map(li).join('') + '</ul></details>' : '') + '</fieldset>';
   }
   function draftTrade0(me) {
@@ -830,7 +830,7 @@
       '<ul class="list-plain small fxacc" id="fxacc-st">' + stats() + '</ul>' + (need > 0 ? '<div id="fxacc-drop">' + dropPicker(tNo, me, chosen, need, aNo) + '</div>' : '') +
       (wait3.length ? '<p class="small muted">After you say yes, it still waits for ' + esc(wait3.map(U.teamName).join(' and ')) + '. Once every team has said yes, ' + (set.tradeReview !== 'none' ? 'it waits ' + set.reviewHours + ' h for ' + (set.tradeReview === 'vote' ? 'the league vote' : 'the commissioner') + ' (any team in the deal can back out until then)' : 'it goes through at once') + ' and other open offers with these players or picks close.</p>'
         : set.tradeReview !== 'none' ? '<p class="small muted">After you accept, the deal waits ' + set.reviewHours + ' h for ' + (set.tradeReview === 'vote' ? 'the league vote' : 'the commissioner') + '; ' + (tr.legs ? 'any team in the deal' : 'either team') + ' can back out until then. Other open offers with these players or picks close.</p>' : '<p class="small muted">The trade goes through at once. Other open offers with these players or picks close.</p>') +
-      '<div class="controls"><button class="btn primary" type="button" id="fxacc-go"' + (chosen.length !== need ? ' disabled' : '') + '>Accept</button><button class="btn" type="button" id="fxacc-no">Not yet</button></div>');
+      '<div class="controls"><button class="btn primary" type="button" id="fxacc-go"' + (chosen.length !== need ? ' aria-disabled="true"' : '') + '>Accept</button><button class="btn" type="button" id="fxacc-no">Not yet</button></div>');
     U.qs('#fxacc-no', body).addEventListener('click', function () { ui.closeModal(); });
     var wireDrop = function () {
       U.qsa('input[data-drop]', body).forEach(function (c) { c.addEventListener('change', function () {
@@ -839,12 +839,13 @@
         U.qs('#fxacc-st', body).innerHTML = stats();
         U.qs('#fxacc-drop', body).innerHTML = dropPicker(tNo, me, chosen, need, aNo); wireDrop();
         var f = U.qsa('input[data-drop]', body).filter(function (x) { return x.dataset.drop === id; })[0]; if (f) f.focus();
-        U.qs('#fxacc-go', body).disabled = chosen.length !== need;
+        // not ready: aria-disabled, not disabled, so a keyboard can still reach it and hear why (tenth usability test)
+        var gb = U.qs('#fxacc-go', body); if (chosen.length !== need) gb.setAttribute('aria-disabled', 'true'); else gb.removeAttribute('aria-disabled');
       }); });
     };
     wireDrop();
     U.qs('#fxacc-go', body).addEventListener('click', function () {
-      if (chosen.length !== need) return;
+      if (chosen.length !== need) { var hs = U.qs('#fxacc-drop .fxdrop-st', body); if (hs) hs.focus(); FX.toast(chosen.length < need ? 'Pick ' + (need - chosen.length) + ' more player' + (need - chosen.length > 1 ? 's' : '') + ' to drop first' : 'Untick ' + (chosen.length - need) + ': you picked more drops than you need'); return; }
       ui.closeModal();
       if (tr.legs && !FX.tradeAwaits(tr, me)) { FX.toast('That offer is no longer waiting for you'); FX.rerender(); return; }
       var prevD = tr.drop, hadAcc = !!(tr.acc || {})[me];

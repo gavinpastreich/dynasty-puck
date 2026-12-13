@@ -109,6 +109,9 @@ site, so `http://localhost:8800/#/app-net` is the app.
   for PINs): `access.json` never holds anything that signs anyone in. The setup key is kept in the clear only until the
   league is set up (the server prints it at each start until then); after that only its hash is kept, for starting the
   league over. A lost one: start the server once with `--new-setup-key`, which prints a fresh key that one time.
+* Join codes are 10 characters, like `K7MPQ-R3XTA`, from 31 letters and digits with the look-alikes (0/O, 1/I/L)
+  left out: about 50 bits, read out loud or typed on a phone without mix-ups. Case, spaces and the dash don't matter
+  when typing one. Codes handed out before this format still work.
 * Device keys **expire** 60 days after their last use (a year at most). A device signed out, or whose team got a new
   code with "sign out", loses its live stream at once (it can't keep watching the league).
 * **Rate limits:** 20 unknown codes per address in 15 minutes and 200 on the whole server (a code is 48 random bits:

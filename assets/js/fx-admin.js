@@ -46,8 +46,8 @@
       h += weekly(review);
       h += '<div class="grid g2"><div class="card"><h2>Trades waiting for review</h2>' + (review.length ? '<ul class="list-plain fxrv">' + review.map(function (t) {
         var lb = function (ks) { return ks.map(function (k) { return esc(FX.assetLabel(k)); }).join(', '); };
-        var who = t.legs ? FX.parties(t).map(function (x) { return U.teamBadge(x, 'sm') + ' <b>' + esc(U.teamAbbr(x)) + '</b> gets ' + FX.legs(t).filter(function (l) { return l.t === x; }).map(function (l) { return esc(FX.assetLabel(l.k)) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span>'; }).join(', '); }).join('<br>')
-          : U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get);
+        var who = t.legs ? FX.parties(t).map(function (x) { return U.teamBadge(x, 'sm') + ' <b>' + esc(U.teamName(x)) + '</b> gets ' + FX.legs(t).filter(function (l) { return l.t === x; }).map(function (l) { return esc(FX.assetLabel(l.k)) + ' <span class="faint">from ' + esc(U.teamAbbr(l.f)) + '</span>'; }).join(', '); }).join('<br>')
+          : U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamName(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamName(t.to)) + '</b> gives ' + lb(t.get);
         var end = t.reviewUntil && set.autoRun !== false ? '<div class="small faint">' + (set.tradeReview === 'vote' ? 'The vote closes' : 'Goes through on its own') + ' in ' + FX.until(new Date(t.reviewUntil)) + (set.tradeReview === 'vote' ? '' : ' unless you veto it') + '.</div>' : '';
         var own = FX.shared() && FX.me() && FX.parties(t).indexOf(FX.me()) >= 0 ? '<div class="small" style="color:var(--warn,#b45309)">⚠️ Your own team is in this trade. Approving your own deal is allowed, but the league sees it: a vote, or another manager looking first, is fairer.</div>' : '';
         var drp = FX.dropText(t) ? '<div class="small fxtrdrop">✂️ To make room if it goes through: ' + esc(FX.dropText(t)) + '</div>' : '';

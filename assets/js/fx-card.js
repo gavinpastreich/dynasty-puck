@@ -103,7 +103,8 @@
     var body = ui.modal('<h2>' + esc(title) + '</h2>' + (html || '') + (o.input ? '<label class="small" for="fxq-in">' + esc(o.input) + '</label><input id="fxq-in" type="text" maxlength="200" style="width:100%" placeholder="' + esc(o.ph || '') + '">' : '') +
       '<p style="margin-top:12px"><button class="btn ' + (o.danger ? 'danger' : 'primary') + '" type="button" id="fxq-go">' + esc(go) + '</button> <button class="btn ghost" type="button" id="fxq-no">' + esc(o.cancel || 'Cancel') + '</button></p>');
     var inp = U.qs('#fxq-in', body), goB = U.qs('#fxq-go', body);
-    setTimeout(function () { var f = inp || goB; if (f && document.activeElement !== f) f.focus(); }, 60);   // the modal focuses its close button first
+    // the modal focuses its close button first; a dialog that can't be undone starts on Cancel, so Enter doesn't do it
+    setTimeout(function () { var f = inp || (o.danger ? U.qs('#fxq-no', body) : goB); if (f && document.activeElement !== f) f.focus(); }, 60);
     U.qs('#fxq-no', body).addEventListener('click', function () { ui.closeModal(); });
     var done = function () { var v = inp ? inp.value.trim().slice(0, 200) : ''; ui.closeModal(); fn(v); };
     goB.addEventListener('click', done);

@@ -1350,11 +1350,11 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     await page.evaluate(() => { location.hash = '#/app-trades?tab=inbox'; }); await page.waitForTimeout(1000);
     ok(await run(() => /you pick a player to drop when you accept/.test(document.body.textContent)), 'trade card: an offer that puts you over the roster limit says you pick a drop when you accept');
     await page.click('[data-acc="' + T2.id + '"]'); await page.waitForTimeout(900);
-    const a1 = await run(() => ({ dis: (document.querySelector('#fxacc-go') || {}).disabled, n: document.querySelectorAll('#fxacc-drop input[data-drop]').length, ros: (Array.from(document.querySelectorAll('#fxacc-st li')).pop() || {}).textContent || '' }));
+    const a1 = await run(() => ({ dis: (document.querySelector('#fxacc-go') || { getAttribute() {} }).getAttribute('aria-disabled') === 'true', n: document.querySelectorAll('#fxacc-drop input[data-drop]').length, ros: (Array.from(document.querySelectorAll('#fxacc-st li')).pop() || {}).textContent || '' }));
     ok(a1.dis === true && a1.n >= 3, 'accept window: Accept waits until a drop is picked (' + a1.n + ' to choose from; ' + a1.ros + ')');
     const aId = await run(() => document.querySelector('#fxacc-drop input[data-drop]').dataset.drop);
     await page.click('#fxacc-drop input[data-drop="' + aId + '"]', { force: true }); await page.waitForTimeout(700);
-    const a2 = await run((T) => ({ dis: document.querySelector('#fxacc-go').disabled, ros: (Array.from(document.querySelectorAll('#fxacc-st li')).pop() || {}).textContent || '' }), T);
+    const a2 = await run((T) => ({ dis: document.querySelector('#fxacc-go').getAttribute('aria-disabled') === 'true', ros: (Array.from(document.querySelectorAll('#fxacc-st li')).pop() || {}).textContent || '' }), T);
     ok(a2.dis === false && new RegExp('→ ' + T.max + ' / ' + T.max).test(a2.ros), 'accept window: with the drop picked, the roster after the deal is back at the limit (' + a2.ros + ')');
     await page.click('#fxacc-go'); await page.waitForTimeout(1200);
     const a3 = await run((a) => { const FX = DP.FX, S = FX.st(), tr = S.trades.find((x) => x.id === a.id), l = S.log.find((e) => e.tid === a.id); return { st: tr.status, own: FX.owner(DP.E.byId[a.aId]), wv: !!(S.wv || {})[a.aId], n: FX.nonMinors('ROO'), log: l ? l.t : '' }; }, { id: T2.id, aId });

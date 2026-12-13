@@ -66,6 +66,10 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   ok((await req('POST', 'setup', { key: 'wrong-key', doc, teams, commish: 'ROO', restart: true })).s === 403, 'a wrong setup key is still refused');
   const codes = r.b.codes, tok = {};
   for (const t of ['ROO', 'SPG'].concat(teams.filter((x) => x !== 'ROO' && x !== 'SPG').slice(0, 2))) { const j = await req('POST', 'join', { code: codes[t], device: 'test' }); tok[t] = j.b.token; }
+  // join codes a manager can type on a phone: letters and digits that can't be mixed up, the dash and case optional
+  ok(Object.keys(codes).every((t) => /^[A-HJKMNP-Z2-9]{5}-[A-HJKMNP-Z2-9]{5}$/.test(codes[t])), 'join codes look like K7MPQ-R3XTA (' + codes.ROO + ')');
+  { const t5 = teams.filter((x) => x !== 'ROO' && x !== 'SPG')[2], typed = ' ' + codes[t5].replace('-', '').toLowerCase() + ' ';
+    const j5 = await req('POST', 'join', { code: typed, device: 'typed' }); ok(j5.s === 200 && j5.b.team === t5, 'a code typed in lower case without the dash still joins (' + j5.s + ')'); }
   ok(await until(async () => fs.existsSync(path.join(OFF, 'copy.json')), 4000) && JSON.parse(fs.readFileSync(path.join(OFF, 'copy.json'), 'utf8')).v === 1, 'the setup backup is copied off the machine by --backup-cmd');
   const bk = (await req('GET', 'security', null, tok.ROO)).b.backup || {};
   ok(bk.cmd === true && bk.cmdOk === true && bk.v === 1 && /^league-v1-/.test(bk.file), 'the commissioner sees the last backup and that its copy worked (' + JSON.stringify(bk).slice(0, 160) + ')');

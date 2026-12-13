@@ -307,7 +307,7 @@
   // a signed-out device joins the same league again with its team's (new) code, and the team PIN if it has one
   FX.netRejoin = function () {
     var M = ui.modal('<h2 style="margin-top:0">Join again</h2><p class="small">Type the join code the commissioner sent ' + esc(U.teamName(N.team)) + ' (a new code replaces the old one). Until then this device shows the league as it last saw it and can\'t make moves.</p>' +
-      '<form id="rj-f" class="fxform"><label class="small" for="rj-code">Join code</label><input id="rj-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%">' +
+      '<form id="rj-f" class="fxform"><label class="small" for="rj-code">Join code</label><input id="rj-code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MPQ-R3XTA" style="width:100%">' +
       '<div id="rj-pinw" hidden><label class="small" for="rj-pin">' + esc(U.teamName(N.team)) + '\'s PIN</label><input id="rj-pin" type="password" autocomplete="off" style="width:100%"></div>' +
       '<p style="margin-top:10px"><button class="btn primary" type="submit">Join</button> <button class="btn ghost" type="button" id="rj-no">Cancel</button></p><p id="rj-msg" class="small" role="status"></p></form>');
     var code = U.qs('#rj-code', M), msg = U.qs('#rj-msg', M);
@@ -581,7 +581,7 @@
         '<p class="small faint">This is a working prototype. Before the league moved onto it for real it would need sign-in by email link instead of codes and a host (see docs/APP_GOING_LIVE.md).</p></details>';
       h += '<div class="grid g2"><div class="card"><h2>Join your league</h2><form id="net-join" class="fxform">' +
         '<label class="small" for="net-url">League server address</label><input id="net-url" type="url" placeholder="https://… or http://localhost:8800" value="' + esc(here) + '" style="width:100%">' +
-        '<label class="small" for="net-code">Your team\'s join code <span class="faint">(from the commissioner)</span></label><input id="net-code" type="text" autocomplete="off" spellcheck="false" style="width:100%">' +
+        '<label class="small" for="net-code">Your team\'s join code <span class="faint">(from the commissioner)</span></label><input id="net-code" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. K7MPQ-R3XTA" style="width:100%">' +
         '<div id="net-pinrow" hidden><label class="small" for="net-pin">Your team\'s PIN</label><input id="net-pin" type="password" autocomplete="current-password" inputmode="text" style="width:100%"></div>' +
         '<p><button class="btn primary" type="submit">Join</button> <span id="net-jmsg" class="small" role="status"></span></p></form></div>' +
         '<details class="card" id="net-setupc" open><summary><b>Commissioner: start the shared league</b></summary><form id="net-setup" class="fxform" style="margin-top:8px">' +
