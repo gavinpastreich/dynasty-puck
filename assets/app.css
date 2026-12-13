@@ -1476,6 +1476,8 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 }
 
 /* alert choices on the Shared league page: the whole cell is the tap target, the summary a full row (13th usability test) */
+/* status messages can quote a typed server address: a long one stretched the page to 2444px (monkey test) */
+#net-jmsg, #net-pkmsg2, [role="status"] { overflow-wrap: anywhere; }
 #net-pkinds > summary { padding: 10px 0; min-height: 40px; box-sizing: border-box; cursor: pointer; }
 #net-pkinds label.fxak { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; cursor: pointer; }
 #net-pkinds label.fxak input { width: 20px; height: 20px; margin: 0; }

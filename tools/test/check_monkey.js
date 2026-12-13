@@ -92,7 +92,13 @@ async function run(width) {
       errs.slice(n0).forEach((e) => { if (!found.some((f) => f.e === e)) { found.push({ e, here, trail: trail.slice() }); console.log('ERROR at step ' + step + ' (' + width + ' px, ' + here + '): ' + e + '\n  after: ' + trail.join('\n         ')); } });
     }
     if (step % 25 === 0) {
-      const w = await page.evaluate(() => { const r = location.hash.split('?')[0]; return document.documentElement.scrollWidth > innerWidth + 1 ? r + ' (' + document.documentElement.scrollWidth + ' px)' : ''; }).catch(() => '');
+      // a wide page also names the innermost elements that stick out past the screen, to find the culprit
+      const w = await page.evaluate(() => {
+        const r = location.hash.split('?')[0]; if (document.documentElement.scrollWidth <= innerWidth + 1) return '';
+        const out = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 2 && ![...e.children].some((c) => c.getBoundingClientRect().right > innerWidth + 2))
+          .slice(0, 3).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : '') + ' "' + (e.innerText || '').slice(0, 60).replace(/\s+/g, ' ') + '"');
+        return r + ' (' + document.documentElement.scrollWidth + ' px)' + (out.length ? ' sticking out: ' + out.join(' | ') : '');
+      }).catch(() => '');
       if (w && !wide[w.split(' ')[0]]) { wide[w.split(' ')[0]] = w; console.log('WIDE at step ' + step + ' (' + width + ' px): ' + w + '\n  after: ' + trail.join('\n         ')); }
     }
   }
