@@ -489,7 +489,7 @@
     if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in 2026-27.</span>');
     flags.push('2027-28 commitments ' + U.m(nextYr.total) + ' of a $' + E.capY(1) + 'M cap (' + U.m(nextYr.space) + ' space before re-signings and ELCs).');
     var acts = ros.filter(function (p) { return p.act27; });
-    if (acts.length) flags.push(acts.length + ' player' + (acts.length > 1 ? 's' : '') + ' on the 2027 offseason action list: ' + acts.map(function (p) { return ui.plink(p); }).join(', ') + '. <a href="#/offseason">Plan it →</a>');
+    if (acts.length) flags.push(acts.length + ' player' + (acts.length > 1 ? 's' : '') + ' on the 2027 offseason action list: ' + acts.map(function (p) { var d = DP.nextLabel ? DP.nextLabel(p) : null; return ui.plink(p) + (d && /^UFA/.test(d.t) ? ' <span class="faint small" title="No RFA rights (27 or older on June 30, or the deal ends in UFA): the Offseason Planner lists this player under the UFA auction, not the decisions">(UFA, no decision)</span>' : ''); }).join(', ') + '. <a href="#/offseason">Plan it →</a>');
     var grads = ros.filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].week !== null; });
     if (grads.length) flags.push(grads.length + ' MNR player' + (grads.length > 1 ? 's' : '') + ' projected to graduate this season. Each ELC adds $1.5M: ' + U.m(grads.length * 1.5) + ' total.');
     var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
