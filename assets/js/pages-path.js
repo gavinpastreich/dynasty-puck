@@ -62,7 +62,7 @@
             draw(); return setTimeout(step, 20);
           }
           go.disabled = false;
-          out.insertAdjacentHTML('beforeend', '<p class="small muted">Title odds and playoffs: the change in ' + esc(U.teamName(t)) + '\'s odds with him added (percentage points; the same simulated luck as the baseline, so small differences are noise at ' + n + ' seasons). His old team: their title odds without him. Title pts per value: title-odds points per point of his dynasty value, a rough "bang for the buck" for a win-now move.</p>');
+          out.insertAdjacentHTML('beforeend', '<p class="small muted">Title odds and playoffs: the change in ' + esc(U.poss(U.teamName(t))) + ' odds with him added (percentage points; the same simulated luck as the baseline, so small differences are noise at ' + n + ' seasons). His old team: their title odds without him. Title pts per value: title-odds points per point of his dynasty value, a rough "bang for the buck" for a win-now move.</p>');
         };
         setTimeout(step, 30);
       });

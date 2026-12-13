@@ -51,6 +51,8 @@
 
   // teams
   U.teamName = function (code) { return (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
+  // possessive: "Bethesda Bullies'" (a plural team name), "Cake Eaters'", "South Philly Gravy's"
+  U.poss = function (s) { s = String(s == null ? '' : s); return s + (/s$/i.test(s) ? '\'' : '\'s'); };
   // team colors and badge letters come from config/league.json (teams[].color / .abbr); a team without one gets a neutral grey
   var tstyle = null, tfor = null;
   function ts(code) {

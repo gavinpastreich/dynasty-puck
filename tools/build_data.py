@@ -95,6 +95,36 @@ def log(msg):
 
 
 # ----------------------------------------------------------------------------- helpers
+_TODAY = []
+
+
+def league_today():
+    """The first day whose NHL games are not all in: the build's evidence runs through the day before (DP_TODAY wins).
+    Not the UTC date: from 7 PM Eastern the UTC date is already tomorrow while tonight's games are still on, and a
+    build then counted tonight's games as games every player had missed (2026-12-13, 01:58 UTC: 61 healthy regulars
+    under 80% availability). Tonight is the NHL game day (Eastern, rolling over at 4 AM, as the live job and the game
+    logs count it); it counts as played once every game that night is final, e.g. the refresh the live job starts
+    when the night's last game ends. If the NHL's scores can't be read, tonight doesn't count."""
+    if _TODAY:
+        return _TODAY[0]
+    env = os.environ.get("DP_TODAY")
+    if env:
+        day = dt.date.fromisoformat(env)
+    else:
+        gd = SB.game_day(SB.now_utc())
+        day = gd
+        try:
+            d = API.get(f"{API.WEB}/score/{gd}", f"build_score_{gd}", max_age_days=0.005) or {}
+            games = [g for g in d.get("games", []) if g.get("gameType") in (2, 3) and g.get("gameScheduleState") in (None, "OK")]
+            if games and all(g.get("gameState") in SB.DONE for g in games):
+                day = gd + dt.timedelta(days=1)
+            log(f"Build day: {day} (NHL game day {gd}: {sum(g.get('gameState') in SB.DONE for g in games)}/{len(games)} games final)")
+        except Exception as e:
+            log(f"  ! NHL scores for {gd} not read ({e}): evidence through {gd - dt.timedelta(days=1)}")
+    _TODAY.append(day)
+    return day
+
+
 NICK = {
     "matt": "matthew", "mitch": "mitchell", "alex": "alexander", "zach": "zachary", "nick": "nicholas",
     "mike": "michael", "jake": "jacob", "josh": "joshua", "max": "maxim", "sam": "samuel", "tom": "thomas",
@@ -889,7 +919,7 @@ def availability(players, sched, season_start, weeks, today):
 def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, avail_long=None, avail_inj=None):
     """2026-27 NHL stats so far -> p['ytd'] (Fantrax category order) and a rest-of-season projection that replaces
     p['p26'] (the preseason projection is kept in p['pre']). Nothing changes before the first game."""
-    today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
+    today = league_today()
     if ROS_SEASON == SEASON_ID:
         # Through yesterday, from the NHL's per-game totals: the same reports and end date as recent_form(), so the
         # season line always holds the 14-day one. The NHL's season report can trail them by a game for hours after a
@@ -1188,7 +1218,7 @@ def opponent_factors(season=SEASON_ID):
 def recent_form(players, cor_est, days=14):
     """Each player's NHL games over the last `days` days through yesterday -> p['l14'] (skaters in the ytd order,
     goalies [GP, W, GAA, SV%, SHO, GA, SA]), for Hot & Cold. Same NHL reports and parsers as the live scoreboard."""
-    today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
+    today = league_today()
     end = today - dt.timedelta(days=1)
     start = end - dt.timedelta(days=days - 1)
     try:
@@ -1825,7 +1855,7 @@ def main():
     cur_gp = set()
     if ROS_SEASON == SEASON_ID:
         try:
-            end = (dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat())) - dt.timedelta(days=1)).isoformat()
+            end = (league_today() - dt.timedelta(days=1)).isoformat()
             if end >= f"{SEASON_ID // 10000}-10-01":
                 sk_now, gk_now = SB.range_stats(f"{SEASON_ID // 10000}-09-01", end, max_age_days=0.5)
                 cur_gp = {k for d in (sk_now, gk_now) for k, h in d.items() if h.get("gp")}
@@ -2056,7 +2086,7 @@ def main():
 
     opp = opponent_factors()
     attach_depth(players)
-    today = dt.date.fromisoformat(os.environ.get("DP_TODAY", dt.date.today().isoformat()))
+    today = league_today()
     avail, avail_long, avail_inj = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else ({}, {}, {})
     ros_n = season_to_date(players, sk, cor_est, sched, season_start, avail, avail_long, avail_inj)
     # an estimated career (no landing page) counts at least this season's games

@@ -1754,3 +1754,17 @@ for that matchup.
   day-by-day chart (`DP.matchFlow`) ends at the official result. Lineup regrets shift both scores by the offset.
 - Weeks 1-10: 9 of 70 matchups differ by one category; two had the wrong outcome (week 4 ROO-SPG: official 6-8-1, the
   rebuild a 7-7-1 tie; week 6 ROO-CGN: official 7-7-1, the rebuild CGN 7-6-2).
+
+## The build's "today": the NHL game day, not the UTC date (2026-12-13)
+- Every "through yesterday" in the build (availability, the 14-day form, season totals, this season's games for the
+  landing pages) counted from the UTC date. From 7 PM Eastern the UTC date is already tomorrow while that night's games
+  are still being played, so the scheduled refresh that started at 01:58 UTC on 2026-12-13 (8:58 PM ET on Saturday the
+  12th) counted the Saturday games as team games played while the NHL's reports didn't have them yet. Every player on a
+  team that was mid-game looked like he had missed a game in the week weighted most, and 61 of 422 lineup regulars fell
+  under 80% availability (Svechkov 0.51, Mark Stone 0.64, Leo Carlsson 0.70); check_weekly stopped the run. Rest-of-season
+  games were short by the same game.
+- `league_today()` in build_data.py: the NHL game day (Eastern, rolling over at 4 AM, as the live job and game_log.py
+  count it), moved to the next day once every game that night is final (the NHL's /score/<day>). So the refresh the live
+  job starts 20 minutes after the night's last final still gets that night's games, and a refresh during the games
+  stops at the night before. If the scores can't be read, the night doesn't count. DP_TODAY still overrides it. The
+  rerun at 03:45 UTC (9 of 13 games final) built from Dec 11 and passed every check.
