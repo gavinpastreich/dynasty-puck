@@ -52,10 +52,33 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   let b = ''; rq.on('data', (d) => { b += d; }); rq.on('end', () => { try { pushed.push(JSON.parse(b)); } catch (e) { pushed.push({ bad: b }); } rs.writeHead(200, { 'Content-Type': 'application/json' }); rs.end('{}'); });
 });
 
+// a stand-in mail server (email alerts): keeps every message
+const mails = [], SMTP_PORT = PORT + 3, smtp = require('net').createServer((s) => {
+  s.write('220 stand-in ESMTP\r\n'); let buf = '', data = false, msg = '', env = {};
+  s.on('data', (d) => {
+    buf += d; let i;
+    while ((i = buf.indexOf('\r\n')) >= 0) {
+      const l = buf.slice(0, i); buf = buf.slice(i + 2); let m;
+      if (data) { if (l === '.') { data = false; mails.push(Object.assign({ data: msg, t: Date.now() }, env)); msg = ''; env = {}; s.write('250 queued\r\n'); } else msg += l + '\n'; continue; }
+      if (/^EHLO/i.test(l)) s.write('250-stand-in\r\n250 AUTH PLAIN\r\n');
+      else if ((m = /^MAIL FROM:<(.*)>/i.exec(l))) { env.from = m[1]; s.write('250 ok\r\n'); }
+      else if ((m = /^RCPT TO:<(.*)>/i.exec(l))) { env.to = m[1]; s.write('250 ok\r\n'); }
+      else if (/^DATA/i.test(l)) { data = true; s.write('354 go ahead\r\n'); }
+      else if (/^QUIT/i.test(l)) { s.write('221 bye\r\n'); s.end(); }
+      else s.write('502 not here\r\n');
+    }
+  });
+  s.on('error', () => {});
+});
+const KINDS_ALL = ['trade', 'lineup', 'auction', 'draft', 'waiver', 'league', 'msg'];
+const subj = (m) => { const x = /^Subject: (.*)$/m.exec((m && m.data) || ''); return x ? x[1].replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (a, b) => Buffer.from(b, 'base64').toString('utf8')) : ''; };
+
 (async () => {
   await new Promise((r) => fakeNtfy.listen(NTFY_PORT, r)); fakeNtfy.unref();
+  await new Promise((r) => smtp.listen(SMTP_PORT, r)); smtp.unref();
+  process.env.DP_SMTP = 'smtp://localhost:' + SMTP_PORT;   // email alerts (and sign-in emails) on the first server only: it alone has --public-url
   const OFF = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-off-'));   // "off the machine": a backup copy command's target
-  const S = await start(PORT, ['--clock-due', '1500', '--ntfy', 'http://localhost:' + NTFY_PORT + '/', '--site-url', 'http://site.test/dp/', '--backup-cmd', 'cp "$DP_BACKUP" "' + OFF + '/copy.json"']);
+  const S = await start(PORT, ['--clock-due', '1500', '--ntfy', 'http://localhost:' + NTFY_PORT + '/', '--site-url', 'http://site.test/dp/', '--public-url', B, '--mail-from', 'league@example.com', '--mail-gap-ms', '1500', '--backup-cmd', 'cp "$DP_BACKUP" "' + OFF + '/copy.json"']);
   if (!S.key) { console.log('FAIL the league server did not start'); process.exit(1); }
   const boot = C.make(ROOT, { team: 'ROO', commish: true }).app();
   const doc = (() => { const d = boot.FXSYNC.clone(boot.FX.freshDoc()); ['n', 'watch', 'seen', 'msgN'].forEach((k) => delete d[k]); return d; })();
@@ -585,6 +608,86 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     await sleep(500);
     ok(pushed.length === k2, 'alerts off: nothing more (' + (pushed.length - k2) + ')');
     ok((await req('POST', 'alerts', { on: true }, tok[T4])).b.on, T4 + ' turns alerts on (signed out below: they stop)');
+  }
+
+  // ---- what reaches the phone and the email, by kind; alerts by email in batches
+  {
+    let a = await req('GET', 'alerts', null, tok.SPG);
+    ok(a.s === 200 && a.b.kinds && a.b.kinds.length === 7 && a.b.mute.push.length === 0 && a.b.mute.mail.length === 0 && a.b.mail === true && a.b.mailTo === 0, 'alert choices: seven kinds, everything on, email available, no address yet (' + JSON.stringify(a.b.mute) + ')');
+    a = await req('POST', 'alerts', { mute: { push: ['league'], mail: ['auction', 'bogus', 'league'] } }, tok.SPG);
+    ok(a.s === 200 && a.b.mute.push.join() === 'league' && a.b.mute.mail.join() === 'auction,league', 'SPG keeps league news off its phone, auction and league news off its email (an unknown kind is dropped): ' + JSON.stringify(a.b.mute));
+    ok((await req('GET', 'alerts', null, tok[T3])).b.mute.push.length === 0, T3 + '\'s choices are its own');
+    const on = await req('POST', 'alerts', { on: true }, tok.SPG), topic = on.b.topic, toSPG = () => pushed.filter((m) => m.topic === topic);
+    await allowed(M3, (FX) => { FX.post(T3, 'Move the deadline?'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Move the deadline?', opts: ['Yes', 'No'], votes: {} }; }, T3 + ' posts a poll');
+    await sleep(700);
+    ok(!toSPG().some((m) => /Move the deadline/.test(m.message)), 'a poll is league news: it doesn\'t buzz SPG\'s phone now (' + toSPG().map((m) => m.message).join(' | ') + ')');
+    // an address, confirmed from the inbox, then alerts for it (typed again)
+    let k = mails.length;
+    const ad = await req('POST', 'email/add', { email: 'spg.gm@example.com' }, tok.SPG);
+    ok(ad.s === 200 && await until(async () => mails.length > k, 3000), 'SPG adds a sign-in email (' + ad.s + ')');
+    const ml = /&ml=([A-Za-z0-9_-]+)/.exec(mails[mails.length - 1].data);
+    ok(ml && (await req('POST', 'email/use', { token: ml[1], kind: 'confirm' })).s === 200, '... and confirms it from the email');
+    let el = await req('GET', 'emails', null, tok.SPG);
+    ok(el.b.alerts === true && el.b.list.length === 1 && el.b.list[0].ok && el.b.list[0].alerts === false, 'listed as confirmed, email alerts available but off');
+    ok(!/spg\.gm@example\.com/i.test(fs.readFileSync(path.join(S.dir, 'access.json'), 'utf8')), 'before alerts the server keeps no copy of the address');
+    ok((await req('POST', 'email/alerts', { email: 'someone.else@example.com', on: true }, tok.SPG)).s === 404, 'alerts to an address that isn\'t a confirmed sign-in email of the team: refused');
+    ok((await req('POST', 'email/alerts', { email: 'spg.gm@example.com', on: true }, tok[T3])).s === 404, '... nor to another team\'s address');
+    k = mails.length;
+    a = await req('POST', 'email/alerts', { email: 'SPG.GM@example.com', on: true }, tok.SPG);
+    ok(a.s === 200 && a.b.on && await until(async () => mails.slice(k).some((m) => m.to === 'SPG.GM@example.com' && /email alerts are on for SPG/.test(subj(m))), 3000), 'SPG turns email alerts on for it: a first email says so (' + mails.slice(k).map(subj).join(' | ') + ')');
+    ok((await req('GET', 'alerts', null, tok.SPG)).b.mailTo === 1 && (await req('GET', 'emails', null, tok.SPG)).b.list[0].alerts === true, 'the alerts card counts one address, the email card marks it');
+    ok(/SPG\.GM@example\.com/.test(fs.readFileSync(path.join(S.dir, 'access.json'), 'utf8')), 'with alerts on, the server keeps the address (it has to write to it)');
+    for (let i = 0; i < 4; i++) { const h = (await req('GET', 'emails', null, tok.SPG)).b.list[0].h; await req('POST', 'email/alerts', { h, on: false }, tok.SPG); await req('POST', 'email/alerts', { email: 'SPG.GM@example.com', on: true }, tok.SPG); }
+    await sleep(2000);
+    { const nOn = mails.filter((m) => /email alerts are on/.test(subj(m))).length; ok(nOn === 3, 'switching email alerts off and on can\'t flood the inbox: three "alerts are on" emails an hour at most (' + nOn + ')'); }
+    const toMail = () => mails.filter((m) => m.to === 'SPG.GM@example.com' && !/alerts are on/.test(subj(m)));
+    ok(!toMail().length, 'what was already in SPG\'s bell isn\'t emailed when alerts start (' + toMail().map(subj).join(' | ') + ')');
+    // a trade offer is emailed (it needs SPG), with a link to it
+    const busy = {}; (await ROO.pull()).doc.trades.forEach((x) => { if (x.status === 'review' || x.status === 'pending') JSON.stringify(x).replace(/p:([^"]+)/g, (m0, id) => { busy[id] = 1; }); });
+    const spgF = own('SPG').filter((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F' && !busy[x.id]).sort((p1, p2) => SPG.FX.sal(p1) - SPG.FX.sal(p2));
+    const t3F = own(T3).filter((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F' && !busy[x.id]).sort((p1, p2) => SPG.FX.sal(p1) - SPG.FX.sal(p2));
+    await allowed(M3, (FX) => { FX.send({ from: T3, to: 'SPG', give: ['p:' + t3F[1].id], get: ['p:' + spgF[1].id], msg: 'by email' }); }, T3 + ' offers SPG a trade');
+    ok(await until(async () => toMail().some((m) => /Trade offer from/.test(subj(m))), 4000), 'SPG\'s email: the trade offer (' + toMail().map(subj).join(' | ') + ')');
+    const e1 = toMail().filter((m) => /Trade offer from/.test(subj(m)))[0] || { data: '' };
+    ok(e1.from === 'league@example.com' && e1.data.indexOf('http://site.test/dp/#/app-trades?tab=inbox') >= 0 && /by email/.test(e1.data) && /Choose what is sent, or stop them/.test(e1.data) && !/<b>|&amp;/.test(e1.data), 'it links the trade inbox on the league\'s site, in plain text, and says how to stop them');
+    ok(toSPG().some((m) => /Trade offer from/.test(m.message)), '... and the phone buzzes for it too');
+    // a private message right after: held for the gap between emails, then sent (both messages, one line)
+    const nE = toMail().length, tE = Date.now();
+    await req('POST', 'dm', { to: 'SPG', t: 'Did you see my offer?' }, tok[T3]);
+    await req('POST', 'dm', { to: 'SPG', t: 'It expires soon.' }, tok[T3]);
+    await sleep(400);
+    ok(toMail().length === nE, 'a message straight after the last email waits for the gap between emails');
+    ok(await until(async () => toMail().length > nE, 4000), 'then it is sent');
+    const e2 = toMail()[nE] || { data: '', t: 0 };
+    ok(e2.data.indexOf('💬 ' + T3 + ': It expires soon. (2 messages)') >= 0 && e2.data.indexOf('#/app-msgs?with=' + T3) >= 0 && e2.t - e1.t >= 1400, 'one line for the conversation: the latest message, how many, a link; at least the gap after the last email (' + (e2.t - e1.t) + ' ms) ' + JSON.stringify(e2.data.split('\n\n').slice(1, 3)));
+    // the kinds SPG left off its email aren't sent; its own moves aren't either
+    await allowed(M3, (FX) => { FX.post(T3, 'Another poll'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Another poll?', opts: ['Yes', 'No'], votes: {} }; }, T3 + ' posts another poll');
+    await allowed(SPG, (FX) => { FX.post('SPG', 'Our own poll'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Our own poll?', opts: ['Yes', 'No'], votes: {} }; }, 'SPG posts a poll');
+    await sleep(3500);
+    ok(!toMail().some((m) => /Another poll|Our own poll/.test(m.data)), 'league news left off SPG\'s email, and SPG\'s own poll, aren\'t emailed (' + toMail().slice(nE + 1).map(subj).join(' | ') + ')');
+    // a message read in the app before its email goes isn't sent
+    const nR = toMail().length;
+    await req('POST', 'dm', { to: 'SPG', t: 'read me in the app' }, tok[T3]);
+    await req('POST', 'dm/seen', { with: T3 }, tok.SPG);
+    await sleep(3500);
+    ok(!toMail().slice(nR).some((m) => /read me in the app/.test(m.data)), 'a message SPG read in the app first isn\'t emailed (' + toMail().slice(nR).map(subj).join(' | ') + ')');
+    // a new device signing in: emailed at once, whatever the choices
+    await req('POST', 'alerts', { mute: { push: KINDS_ALL, mail: KINDS_ALL } }, tok.SPG);
+    const nS = mails.length, jN = await req('POST', 'join', { code: codes.SPG, device: 'Edge on Windows' });
+    ok(jN.s === 200 && await until(async () => mails.slice(nS).some((m) => m.to === 'SPG.GM@example.com' && /a new device signed in as SPG/.test(subj(m)) && /Edge on Windows/.test(m.data) && /sign out every device/.test(m.data)), 3000), 'a new device signing in as SPG is emailed at once, even with every kind off (' + mails.slice(nS).map(subj).join(' | ') + ')');
+    ok(!mails.some((m) => m.to !== 'SPG.GM@example.com' && /alert|device signed in/.test(subj(m))), 'no other address gets alerts');
+    await req('POST', 'device/out', { h: (await req('GET', 'devices', null, tok.SPG)).b.list.filter((d) => d.dev === 'Edge on Windows')[0].h }, tok.SPG);
+    // stopping: the address is forgotten and nothing more is sent
+    await req('POST', 'alerts', { mute: { push: [], mail: [] } }, tok.SPG);
+    el = await req('GET', 'emails', null, tok.SPG);
+    a = await req('POST', 'email/alerts', { h: el.b.list[0].h, on: false }, tok.SPG);
+    ok(a.s === 200 && a.b.on === false && !/spg\.gm@example\.com/i.test(fs.readFileSync(path.join(S.dir, 'access.json'), 'utf8')), 'SPG stops email alerts: the server forgets the address (the hash stays, for sign-in links)');
+    const nX = mails.length;
+    await allowed(M3, (FX) => { const x = FX.st().trades.filter((y) => y.from === T3 && y.to === 'SPG' && y.status === 'pending' && y.msg === 'by email')[0]; if (x) return FX.withdraw(x, T3); }, T3 + ' withdraws the offer');
+    await req('POST', 'dm', { to: 'SPG', t: 'never mind' }, tok[T3]);
+    await sleep(3500);
+    ok(mails.length === nX, 'alerts off: no more emails (' + mails.slice(nX).map(subj).join(' | ') + ')');
+    await req('POST', 'alerts', { on: false }, tok.SPG);
   }
 
   // ---- sign-in safety: a device signed out loses its live stream at once; wrong PINs don't lock out other teams

@@ -273,10 +273,21 @@ site, so `http://localhost:8800/#/app-net` is the app.
    another team) and sends what is new: trade offers and answers, reviews and votes, outbid, your turn in the auction or
    draft, waiver results, lineup problems, replies, the commissioner's notes. A team's own moves don't buzz its own
    phone. Signing out every device of a team (or the commissioner's new code with sign-out) stops its alerts, and a team
-   can ask for a new topic. Tested in `tools/test/check_server.js` against a stand-in ntfy server. What production
-   would still add: a topic is a secret only by obscurity (anyone who learns it can read the alerts), so a private
-   league would run its own ntfy server with access control (iPhone push from a self-hosted ntfy server goes through
-   ntfy.sh's relay, see ntfy's docs); email for managers who don't want an app; and a choice per manager of what buzzes.
+   can ask for a new topic. Tested in `tools/test/check_server.js` against a stand-in ntfy server.
+
+   **What gets sent, and alerts by email (2026-12-13).** Under *What gets sent* each team ticks which kinds reach its
+   phone and which its email: trades (offers, answers, reviews, votes), lineup (problems, injured starters, starters
+   with no games, near graduation), auction, prospect draft, waivers, league news (the commissioner's notes and
+   announcements, polls, replies) and private messages. A new device signing in as the team always alerts. A manager
+   who doesn't want the ntfy app turns on **Email me alerts** for one of the team's confirmed sign-in emails (typing
+   the address again: the server keeps only a hash of a sign-in address, so for alerts it keeps the address itself,
+   until they're stopped or the address is removed). Emails go out in batches so a busy night isn't a flood: what
+   needs the team at most every 10 minutes, news (answers, results) at most hourly and after a quarter of an hour, 24
+   emails a team a day; a turn that passed or an offer that was withdrawn before its email goes is left out, and so is a
+   private message already read in the app. It uses the same mail account as the sign-in emails. Tested in
+   `check_server.js` against a stand-in mail server. What production would still add: a topic is a secret only by
+   obscurity (anyone who learns it can read the alerts), so a private league would run its own ntfy server with access
+   control (iPhone push from a self-hosted ntfy server goes through ntfy.sh's relay, see ntfy's docs).
 7. **Backups off the machine: built (December 2026).** The server keeps its last 30 backups in `league-data/backups/`
    (on setup, every 200 changes and once a day when the league changed), and `--backup-cmd '<command>'` runs after each
    one with `DP_BACKUP` set to the new file, to copy it elsewhere (for example `rclone copy "$DP_BACKUP" remote:dp` or

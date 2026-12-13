@@ -4,7 +4,8 @@
  *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *] [--no-clock] [--no-rules]
  *                                  [--ntfy https://ntfy.sh] [--ntfy-token tk_...] [--site-url https://...]
  *                                  [--backup-cmd 'rclone copy "$DP_BACKUP" remote:dp'] [--new-setup-key]
- *                                  [--public-url https://...] [--mail-from league@example.com]   (DP_SMTP in the environment)
+ *                                  [--public-url https://...] [--mail-from league@example.com] [--mail-gap-ms 600000]
+ *                                  (DP_SMTP in the environment)
  *   node tools/app-server/server.js [--dir league-data] --restore <backup file | latest | path to a saved copy>
  *
  * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms, and each
@@ -80,6 +81,8 @@
  * Phone alerts (--ntfy https://ntfy.sh [--ntfy-token tk_...] [--site-url https://...]): a team that turns them on
  * gets a secret ntfy topic, and the server sends it what needs the team (trade offers and answers, reviews and votes,
  * outbid, on the clock, waiver results, lineup problems, replies), the same list as the app's bell, with the app closed.
+ * Each team picks which kinds reach its phone and which its email; email alerts go to a confirmed sign-in address the
+ * team turns them on for, in batches (see "alerts by email"; --mail-gap-ms sets the shortest gap, 10 minutes).
  *
  * Backups: backups/ holds the last 30 copies (on setup, every 200 changes, once a day when the league changed);
  * --backup-cmd runs a shell command after each one with DP_BACKUP set to the file, to copy it off the machine.
@@ -490,17 +493,35 @@ function alertMsg(a, n) {
   return m;
 }
 function teamNotes(team) { const cm = teamCommish(team); return CLOCK.notes(docFor(L.doc, team, cm), team, cm).filter(BUZZ); }
+// what kind of alert a note is: each team picks which kinds reach its phone and which its email (the Shared league
+// page). A new device signing in as the team ('sec') always goes to both.
+const KINDS = ['trade', 'lineup', 'auction', 'draft', 'waiver', 'league', 'msg'];
+const kindOf = (n) => (/^(to|tr|wd|wdr|tx|rv|vt):/.test(n.k) ? 'trade' : /^(iss|zero|hurt|grad):/.test(n.k) ? 'lineup' : /^au-/.test(n.k) ? 'auction'
+  : /^(dr|drq|drp):/.test(n.k) ? 'draft' : /^(cl|log):/.test(n.k) ? 'waiver' : /^dm:/.test(n.k) ? 'msg' : 'league');
+const muted = (team, ch, kind) => kind !== 'sec' && (((access.prefs || {})[team] || {})[ch] || []).indexOf(kind) >= 0;
+const freshOf = (ns, sent) => { const had = new Set(sent || []); return ns.filter((n) => !had.has(pushKey(n))).filter((n, i, all) => all.findIndex((x) => pushKey(x) === pushKey(n)) === i); };
 function alertsAfter(author) {
-  if (!NTFY || !CLOCK || !L.doc || !access.alerts) return;
+  if (!CLOCK || !L.doc) return;
+  const push = NTFY ? Object.keys(access.alerts || {}) : [], mail = MAILON ? mailTeams() : [];
+  if (!push.length && !mail.length) return;
   const t0 = Date.now(); let dirty = false;
-  Object.keys(access.alerts).forEach((team) => {
-    const a = access.alerts[team]; let ns;
-    try { ns = teamNotes(team); } catch (e) { pushStat.err = 'notes: ' + String(e.message || e).slice(0, 140); console.error('phone alerts:', e.stack || e); return; }
-    const had = new Set(a.sent || []), keys = Array.from(new Set(ns.map(pushKey)));
-    const fresh = author === team ? [] : ns.filter((n) => !had.has(pushKey(n))).filter((n, i, all) => all.findIndex((x) => pushKey(x) === pushKey(n)) === i);
-    if (keys.join('\n') !== (a.sent || []).join('\n')) { a.sent = keys; dirty = true; }
-    fresh.slice(0, 3).forEach((n) => ntfySend(alertMsg(a, n)));
-    if (fresh.length > 3) ntfySend(alertMsg(a, { ic: '🔔', t: (fresh.length - 3) + ' more in the app', href: '#/app', now: 0 }));
+  Array.from(new Set(push.concat(mail))).forEach((team) => {
+    let ns;
+    try { ns = teamNotes(team); } catch (e) { pushStat.err = 'notes: ' + String(e.message || e).slice(0, 140); console.error('alerts:', e.stack || e); return; }
+    const keys = Array.from(new Set(ns.map(pushKey)));
+    const a = push.indexOf(team) >= 0 && access.alerts[team];
+    if (a) {   // phone
+      const fresh = author === team ? [] : freshOf(ns, a.sent).filter((n) => !muted(team, 'push', kindOf(n)));
+      if (keys.join('\n') !== (a.sent || []).join('\n')) { a.sent = keys; dirty = true; }
+      fresh.slice(0, 3).forEach((n) => ntfySend(alertMsg(a, n)));
+      if (fresh.length > 3) ntfySend(alertMsg(a, { ic: '🔔', t: (fresh.length - 3) + ' more in the app', href: '#/app', now: 0 }));
+    }
+    if (mail.indexOf(team) >= 0) {   // email: queued, sent in batches by flushMail
+      const q = mailQ(team, keys), fresh = author === team ? [] : freshOf(ns, q.sent).filter((n) => !muted(team, 'mail', kindOf(n)));
+      if (keys.join('\n') !== q.sent.join('\n')) { q.sent = keys; dirty = true; }
+      fresh.forEach((n) => { const k = pushKey(n); if (!q.pend.some((x) => x.k === k)) { q.pend.push({ k, ic: n.ic || '', t: (n.plain ? String(n.t) : unHtml(n.t)).replace(/\s+/g, ' ').slice(0, 300), href: n.href || '#/app', now: n.now ? 1 : 0, fyi: n.fyi ? 1 : 0, at: Date.now() }); dirty = true; } });
+      if (q.pend.length > 40) q.pend = q.pend.slice(-40);
+    }
   });
   if (dirty) saveKeys();
   pushStat.runs++; pushStat.ms = Date.now() - t0;
@@ -508,8 +529,8 @@ function alertsAfter(author) {
 // the bell also changes with no one's move (the nightly data: an injured starter, a week with no games)
 setInterval(() => { try { alertsAfter(null); } catch (e) { console.error('phone alerts:', e.stack || e); } }, 5 * 6e4).unref();
 const alertView = (team) => {
-  const a = (access.alerts || {})[team], u = NTFY ? new URL(NTFY) : null;
-  return { avail: !!NTFY && !!CLOCK, on: !!a, server: NTFY || undefined, topic: a ? a.topic : undefined, at: a ? a.at : undefined,
+  const a = (access.alerts || {})[team], u = NTFY ? new URL(NTFY) : null, pf = (access.prefs || {})[team] || {};
+  return { avail: !!NTFY && !!CLOCK, on: !!a, kinds: KINDS, mute: { push: pf.push || [], mail: pf.mail || [] }, mail: MAILON && !!CLOCK, mailTo: MAILON ? mailAddrs(team).length : 0, server: NTFY || undefined, topic: a ? a.topic : undefined, at: a ? a.at : undefined,
     web: a ? NTFY + '/' + a.topic : undefined, app: a && u ? 'ntfy://' + u.host + u.pathname.replace(/\/$/, '') + '/' + a.topic + (u.protocol === 'http:' ? '?secure=false' : '') : undefined };
 };
 
@@ -540,7 +561,48 @@ function mailOut(to, subject, text) {
   return MAIL.send(SMTP, { from: MAIL_FROM, fromName: L.name || 'Dynasty Puck', to, subject, text })
     .then(() => { mailStat.sent++; return true; }, (e) => { mailStat.failed++; mailStat.err = String(e.message || e).slice(0, 160); console.error('email:', mailStat.err); return false; });
 }
-setInterval(() => { [mailAsks, mailTo, mailAdds].forEach((m) => m.forEach((v, k) => { if (!recentOf(v, 36e5).length) m.delete(k); })); }, 6e5).unref();
+setInterval(() => { [mailAsks, mailTo, mailAdds, mailOns].forEach((m) => m.forEach((v, k) => { if (!recentOf(v, 36e5).length) m.delete(k); })); }, 6e5).unref();
+
+// ------------------------------------------------------------------ alerts by email (for managers without the ntfy app)
+// A confirmed sign-in address can be set to get the team's alerts: the manager types it again (the server keeps only a
+// hash of a sign-in address, so it needs the address itself to write to it, and keeps it while alerts are on). Alerts
+// go out in batches: what needs the team at most every 10 minutes (--mail-gap-ms), news (answers, results) at most
+// hourly and after a quarter of an hour, 24 emails a team a day. A needs-you note that no longer needs the team before
+// its email goes (the turn passed, the offer was withdrawn) is left out; so is a private message already read.
+const MAIL_GAP = Math.max(200, +arg('--mail-gap-ms', process.env.DP_MAIL_GAP_MS || 6e5)), MAIL_DAY = 24;
+const mailAddrs = (team) => emailsOf(team).map((h) => access.emails[h]).filter((e) => e.ok && e.to).map((e) => e.to);
+const mailTeams = () => Array.from(new Set(Object.values(access.emails).filter((e) => e.ok && e.to).map((e) => e.team)));
+function mailQ(team, keys) {   // a team's email queue; what is in its bell when alerts start isn't sent
+  access.mailq = access.mailq || {};
+  if (!access.mailq[team]) { let k = keys; if (!k && CLOCK && L.doc) { try { k = Array.from(new Set(teamNotes(team).map(pushKey))); } catch (e) { k = []; } } access.mailq[team] = { sent: k || [], pend: [], last: 0, day: '', n: 0 }; }
+  return access.mailq[team];
+}
+const mailFoot = (team) => 'You get this because a manager of ' + team + ' turned on email alerts for this address in "' + (L.name || 'Dynasty Puck') + '". Choose what is sent, or stop them, on the Shared league page: ' + SITE + '#/app-net';
+const mailBusy = new Set(), mailOns = new Map();
+function flushMail() {
+  if (!MAILON || !access.mailq) return;
+  const now = Date.now(), today = new Date().toISOString().slice(0, 10); let dirty = false;
+  Object.keys(access.mailq).forEach((team) => {
+    const q = access.mailq[team], to = mailAddrs(team);
+    if (!to.length) { delete access.mailq[team]; dirty = true; return; }
+    if (!q.pend.length || mailBusy.has(team)) return;
+    const live = new Set(q.sent), pend = q.pend.filter((x) => (x.dm ? dmUnread(team, x.dm) > 0 : !x.now || x.fyi || live.has(x.k)) && !muted(team, 'mail', x.dm ? 'msg' : kindOf(x)));
+    if (pend.length !== q.pend.length) { q.pend = pend; dirty = true; }
+    if (!pend.length) return;
+    if (q.day !== today) { q.day = today; q.n = 0; dirty = true; }
+    if (q.n >= MAIL_DAY) return;
+    const urgent = pend.some((x) => x.now), oldest = Math.min.apply(null, pend.map((x) => x.at));
+    if (now < (urgent ? (q.last || 0) + MAIL_GAP : Math.max((q.last || 0) + 6 * MAIL_GAP, oldest + 1.5 * MAIL_GAP))) return;
+    const nm = L.name || 'Dynasty Puck', one = pend.length === 1, clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+    const subject = clip(nm + ' · ' + team + ': ' + (one ? pend[0].t : pend.length + ' alerts (' + pend[0].t + ')'), 150);
+    const text = 'What needs ' + team + ' in "' + nm + '":\n\n' + pend.slice(0, 25).map((x) => (x.ic ? x.ic + ' ' : '') + x.t + (x.n > 1 ? ' (' + x.n + ' messages)' : '') + '\n   ' + SITE + x.href).join('\n\n') +
+      (pend.length > 25 ? '\n\n…and ' + (pend.length - 25) + ' more in the app: ' + SITE + '#/app' : '') + '\n\n--\n' + mailFoot(team) + '\n';
+    q.pend = []; q.last = now; q.n++; dirty = true; mailBusy.add(team);
+    Promise.all(to.map((addr) => mailOut(addr, subject, text))).then(() => { mailBusy.delete(team); });
+  });
+  if (dirty) saveKeys();
+}
+setInterval(() => { try { flushMail(); } catch (e) { console.error('email alerts:', e.stack || e); } }, Math.min(6e4, Math.max(200, MAIL_GAP / 4))).unref();
 
 // ------------------------------------------------------------------ private messages between two teams
 // Kept out of the league document (dms.json): only the two teams get them: not the other managers, not the
@@ -561,7 +623,12 @@ function dmEvent(a, b, data) {   // the two teams' open apps, nobody else's
   clients.forEach((cl) => { if (cl.team === a || cl.team === b) { try { cl.res.write(msg); } catch (e) { /* closed */ } } });
 }
 function dmPush(to, from, m) {   // the other team's phone (alerts on): one buzz a minute per conversation at most
-  const a = (access.alerts || {})[to], k = pairOf(to, from); if (!NTFY || !a) return;
+  if (MAILON && CLOCK && mailAddrs(to).length && !muted(to, 'mail', 'msg')) {   // email: one line per conversation, the latest message
+    const q = mailQ(to), k = 'dm:' + from, x = q.pend.filter((y) => y.k === k)[0], t = from + ': ' + String(m.t).replace(/\s+/g, ' ').slice(0, 200);
+    if (x) { x.t = t; x.n = (x.n || 1) + 1; } else q.pend.push({ k, dm: from, ic: '💬', t, href: '#/app-msgs?with=' + encodeURIComponent(from), now: 1, at: Date.now() });
+    saveKeys();
+  }
+  const a = (access.alerts || {})[to], k = pairOf(to, from); if (!NTFY || !a || muted(to, 'push', 'msg')) return;
   if (Date.now() - (dmPushed.get(k) || 0) < 6e4) return;
   dmPushed.set(k, Date.now());
   ntfySend(alertMsg(a, { ic: '💬', t: from + ': ' + m.t.slice(0, 200), href: '#/app-msgs?with=' + encodeURIComponent(from), now: 1, plain: 1 }));
@@ -569,8 +636,10 @@ function dmPush(to, from, m) {   // the other team's phone (alerts on): one buzz
 
 // a new device signed in as a team: its phone alerts say so at once (a leaked code or a copied passkey shows up here)
 function signinAlert(req, team, dev, how) {
-  const a = (access.alerts || {})[team]; if (!NTFY || !a) return;
-  ntfySend(alertMsg(a, { ic: '🔐', t: 'A new device signed in as ' + (a.abbr || team) + ': ' + (String(dev || '').slice(0, 60) || 'a browser') + (how ? ' (' + how + ')' : '') + ', from ' + shortAddr(addr(req)) + '. Not you? Open the Shared league page and sign out every device.', href: '#/app-net', now: 1 }));
+  const a = (access.alerts || {})[team], t = 'A new device signed in as ' + ((a && a.abbr) || team) + ': ' + (String(dev || '').slice(0, 60) || 'a browser') + (how ? ' (' + how + ')' : '') + ', from ' + shortAddr(addr(req)) + '.';
+  if (MAILON) mailAddrs(team).forEach((to) => mailOut(to, (L.name || 'Dynasty Puck') + ': a new device signed in as ' + team, t + '\n\nNot you? Open the Shared league page and sign out every device:\n' + SITE + '#/app-net\n\n' + mailFoot(team)));
+  if (!NTFY || !a) return;
+  ntfySend(alertMsg(a, { ic: '🔐', t: t + ' Not you? Open the Shared league page and sign out every device.', href: '#/app-net', now: 1 }));
 }
 
 // ------------------------------------------------------------------ live stream
@@ -938,7 +1007,28 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (route === 'emails') {   // my team's sign-in addresses (shown masked; the server keeps only their hashes)
-    return send(res, 200, { on: MAILON, pin: !!access.pins[me.team], list: emailsOf(me.team).map((h) => { const e = access.emails[h]; return { h: h.slice(0, 16), mask: e.mask, ok: !!e.ok, at: e.at, commish: !!e.commish }; }) });
+    return send(res, 200, { on: MAILON, pin: !!access.pins[me.team], list: emailsOf(me.team).map((h) => { const e = access.emails[h]; return { h: h.slice(0, 16), mask: e.mask, ok: !!e.ok, at: e.at, commish: !!e.commish, alerts: !!e.to }; }), alerts: MAILON && !!CLOCK });
+  }
+  if (route === 'email/alerts' && req.method === 'POST') {   // a confirmed address gets the team's alerts (typed again), or stops
+    const b = await body(req, 4096);
+    if (b.on === false) {
+      const h = emailsOf(me.team).filter((x) => x.slice(0, 16) === String(b.h || ''))[0];
+      if (!h) return send(res, 404, { error: 'no such address on your team' });
+      delete access.emails[h].to; if (!mailAddrs(me.team).length && access.mailq) delete access.mailq[me.team];
+      saveKeys(); record(req, { ev: 'email alerts off', team: me.team });
+      return send(res, 200, { ok: true, on: false });
+    }
+    if (!MAILON || !CLOCK) return send(res, 409, { error: 'this league server doesn\'t send email alerts' });
+    const em = String(b.email || '').trim(), e = MAIL.okAddr(em) ? access.emails[emailKey(em)] : null;
+    if (!e || e.team !== me.team || !e.ok) return send(res, 404, { error: 'That isn\'t one of your team\'s confirmed sign-in emails: add it and confirm it from your inbox first' });
+    const was = !!e.to; e.to = em; mailQ(me.team); saveKeys();
+    const ons = recentOf(mailOns.get(me.team) || [], 36e5);
+    if (!was) record(req, { ev: 'email alerts on', team: me.team });
+    if (!was && ons.length < 3) {   // switching off and on can't flood the inbox: three of these an hour at most
+      ons.push(Date.now()); mailOns.set(me.team, ons);
+      mailOut(em, (L.name || 'Dynasty Puck') + ': email alerts are on for ' + me.team, 'From now on what needs ' + me.team + ' in "' + (L.name || 'Dynasty Puck') + '" comes to this address too: trade offers and answers, your turn in the auction or draft, lineup problems and more, in batches (at most one email every 10 minutes, and 24 a day).\n\n' + mailFoot(me.team) + '\n');
+    }
+    return send(res, 200, { ok: true, on: true, mask: e.mask });
   }
   if (route === 'email/add' && req.method === 'POST') {
     if (!MAILON) return send(res, 409, { error: 'this league server doesn\'t send emails (whoever runs it sets up DP_SMTP, --site-url and --public-url)' });
@@ -1106,6 +1196,12 @@ async function api(req, res, url) {
   if (route === 'alerts') {
     if (req.method !== 'POST') return send(res, 200, alertView(me.team));
     const b = await body(req, 4096);
+    if (b.mute) {   // what reaches the team's phone and its email, by kind
+      const pick = (x) => (Array.isArray(x) ? KINDS.filter((k) => x.indexOf(k) >= 0) : []);
+      access.prefs = access.prefs || {}; access.prefs[me.team] = { push: pick(b.mute.push), mail: pick(b.mute.mail) };
+      saveKeys(); record(req, { ev: 'alert choices changed', team: me.team });
+      return send(res, 200, alertView(me.team));
+    }
     if (!NTFY || !CLOCK) return send(res, 409, { error: 'this league server doesn\'t send phone alerts (it runs with --ntfy for that)' });
     access.alerts = access.alerts || {};
     let a = access.alerts[me.team];

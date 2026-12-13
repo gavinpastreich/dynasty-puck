@@ -714,9 +714,11 @@
     reqp('GET', '/api/emails').then(function (r) {
       if (r.s !== 200) { box.innerHTML = '<p class="muted">' + (r.s === 404 ? 'This league server is an older version without sign-in emails.' : 'Couldn\'t load them.') + '</p>'; return; }
       var L = r.b.list || [];
-      var list = L.length ? '<ul class="list-plain">' + L.map(function (e) { return '<li><span>' + esc(e.mask) + ' ' + (e.ok ? '<span class="badge good">confirmed</span>' : '<span class="badge warn">check your inbox</span>') + (e.commish ? ' <span class="badge">commissioner</span>' : '') + '</span><span class="grow"></span><span class="faint">added ' + when(e.at) + '</span> <button class="btn sm ghost" type="button" data-emdel="' + esc(e.h) + '" aria-label="Remove ' + esc(e.mask) + '">Remove</button></li>'; }).join('') + '</ul>' : '';
+      var list = L.length ? '<ul class="list-plain">' + L.map(function (e) { return '<li style="flex-wrap:wrap;row-gap:4px"><span>' + esc(e.mask) + ' ' + (e.ok ? '<span class="badge good">confirmed</span>' : '<span class="badge warn">check your inbox</span>') + (e.commish ? ' <span class="badge">commissioner</span>' : '') + (e.alerts ? ' <span class="badge">🔔 alerts</span>' : '') + '</span><span class="grow"></span><span class="faint">added ' + when(e.at) + '</span> ' +
+        (e.ok && r.b.alerts ? (e.alerts ? '<button class="btn sm ghost" type="button" data-emaoff="' + esc(e.h) + '" aria-label="Stop email alerts to ' + esc(e.mask) + '">Stop alerts</button> ' : '<button class="btn sm" type="button" data-emaon="' + esc(e.mask) + '" aria-label="Email alerts to ' + esc(e.mask) + '">Email me alerts</button> ') : '') +
+        '<button class="btn sm ghost" type="button" data-emdel="' + esc(e.h) + '" aria-label="Remove ' + esc(e.mask) + '">Remove</button></li>'; }).join('') + '</ul>' : '';
       if (!r.b.on) { box.innerHTML = list + '<p class="faint">This league server doesn\'t send emails (whoever runs it can turn that on: docs/APP_GOING_LIVE.md).</p>'; }
-      else box.innerHTML = '<p class="small">Add your email and confirm it from your inbox: then on a new phone or computer, “Email me a sign-in link” signs you in, no code needed' + (r.b.pin ? ' (your team\'s PIN is still asked)' : '') + '. The server keeps only a scrambled copy of the address.</p>' + list +
+      else box.innerHTML = '<p class="small">Add your email and confirm it from your inbox: then on a new phone or computer, “Email me a sign-in link” signs you in, no code needed' + (r.b.pin ? ' (your team\'s PIN is still asked)' : '') + '. The server keeps only a scrambled copy of the address' + (r.b.alerts ? ' (unless you turn on email alerts for it: it then keeps the address to write to it, until you stop them)' : '') + '.</p>' + list +
         '<form novalidate id="net-emf" class="fxform"><label for="net-eme">Email</label><input id="net-eme" type="email" autocomplete="email" style="width:100%">' +
         (r.b.pin ? '<label for="net-emp">Your team\'s PIN</label><input id="net-emp" type="password" autocomplete="current-password" style="width:100%">' : '') +
         '<p><button class="btn sm" type="submit">Send me a link to confirm it</button> <span id="net-emmsg" role="status"></span></p></form>';
@@ -735,6 +737,32 @@
       });
       if (box.dataset.wired) return; box.dataset.wired = 1;
       box.addEventListener('click', function (e) {
+        var on = e.target.closest('[data-emaon]'), off = e.target.closest('[data-emaoff]');
+        if (off) {
+          if (!confirm('Stop email alerts to this address? It stays a sign-in email.')) return;
+          reqp('POST', '/api/email/alerts', { h: off.dataset.emaoff, on: false }).then(function (x) { if (x.s !== 200) { U.toast('⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s)); return; } U.toast('Email alerts stopped'); emails(box); phoneAlerts(U.qs('#main')); });
+          return;
+        }
+        if (on) {
+          // the server keeps only a scrambled copy of a sign-in address: to write to it, it needs the address itself
+          var M = ui.modal('<h2 style="margin-top:0">✉️ Email alerts</h2><p class="small">What needs ' + esc(U.teamName(N.team)) + ' (offers, your turn, lineup problems…) comes to this address too, in batches: at most one email every 10 minutes, 24 a day. Choose which kinds under <b>Phone and email alerts</b>.</p>' +
+            '<form novalidate id="ema-f" class="fxform"><label for="ema-e">Type the address (' + esc(on.dataset.emaon) + ') to confirm it</label><input id="ema-e" type="email" autocomplete="email" style="width:100%">' +
+            '<p><button class="btn primary" type="submit">Email me alerts</button> <button class="btn ghost" type="button" id="ema-no">Cancel</button> <span id="ema-msg" role="status"></span></p></form>');
+          var mf = U.qs('#ema-f', M), mm = U.qs('#ema-msg', M);
+          U.qs('#ema-no', M).addEventListener('click', ui.closeModal);
+          setTimeout(function () { var i = U.qs('#ema-e', M); if (i) i.focus(); }, 50);
+          mf.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var em = U.qs('#ema-e', M).value.trim();
+            if (!/^\S+@\S+\.\S+$/.test(em)) { mm.textContent = '⚠️ Type the email address'; return; }
+            mm.textContent = 'Turning them on…';
+            reqp('POST', '/api/email/alerts', { email: em, on: true }).then(function (x) {
+              if (x.s !== 200) { mm.textContent = '⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s); return; }
+              ui.closeModal(); U.toast('✉️ Email alerts on for ' + x.b.mask + ': a first email is on its way', 6000); emails(box); phoneAlerts(U.qs('#main'));
+            });
+          });
+          return;
+        }
         var b = e.target.closest('[data-emdel]'); if (!b) return;
         if (!confirm('Remove this address? Sign-in links stop going to it.')) return;
         reqp('POST', '/api/email/remove', { h: b.dataset.emdel }).then(function (x) { if (x.s !== 200) { U.toast('⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s)); return; } U.toast('Address removed'); emails(box); });
@@ -810,12 +838,31 @@
   // to a secret ntfy topic, with the app closed. One topic per team, shared by its managers.
   function phoneAlerts(el) {
     var box = U.qs('#net-push', el); if (!box) return;
+    var KL = { trade: 'Trades: offers, answers, reviews and votes', lineup: 'Lineup: problems, injured starters, starters with no games, near graduation', auction: 'Auction: outbid, your turn to nominate, won and lost', draft: 'Prospect draft: on the clock, your picks', waiver: 'Waivers: claims you lost', league: 'League: the commissioner\'s notes and announcements, polls, replies to your posts', msg: 'Private messages' };
+    var choices = function (a) {
+      var cols = [a.avail ? ['push', '📲 Phone'] : null, a.mail ? ['mail', '✉️ Email'] : null].filter(Boolean), mute = a.mute || {};
+      if (!cols.length || !a.kinds) return '';
+      return '<details id="net-pkinds" class="small" style="margin-top:8px"' + (box.dataset.kopen ? ' open' : '') + '><summary><b>What gets sent</b></summary><table class="t"><thead><tr><th>Alert</th>' + cols.map(function (c) { return '<th class="c">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        a.kinds.map(function (k) { return '<tr><td>' + esc(KL[k] || k) + '</td>' + cols.map(function (c) { return '<td class="c"><input type="checkbox" data-ak="' + esc(k) + '" data-ch="' + c[0] + '"' + ((mute[c[0]] || []).indexOf(k) < 0 ? ' checked' : '') + ' aria-label="' + esc(c[1].slice(c[1].indexOf(' ') + 1) + ': ' + (KL[k] || k)) + '"></td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table><p class="faint">' + (a.avail && !a.on ? 'Phone: once alerts are on. ' : '') + (a.mail ? (a.mailTo ? 'Email: to ' + a.mailTo + ' address' + (a.mailTo > 1 ? 'es' : '') + ', in batches. ' : 'Email: turn it on for one of your confirmed sign-in emails (✉️ Sign-in emails, on this page). ') : '') + 'A new device signing in as your team always alerts.</p> <span id="net-akmsg" role="status" class="faint"></span></details>';
+    };
+    var wireChoices = function (a) {
+      var d = U.qs('#net-pkinds', box); if (!d) return;
+      d.addEventListener('toggle', function () { if (d.open) box.dataset.kopen = 1; else delete box.dataset.kopen; });
+      d.addEventListener('change', function () {
+        var mute = { push: [], mail: [] };
+        U.qsa('[data-ak]', d).forEach(function (c) { if (!c.checked) mute[c.dataset.ch].push(c.dataset.ak); });
+        var pm = U.qs('#net-akmsg', d); pm.textContent = 'Saving…';
+        reqp('POST', '/api/alerts', { mute: mute }).then(function (x) { if (x.s !== 200) { pm.textContent = '⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'); return; } a.mute = x.b.mute; pm.textContent = '✓ Saved'; });
+      });
+    };
     var paint = function (a) {
+      if (a && !a.avail && a.mail) { box.innerHTML = '<p class="muted">This league server doesn\'t send phone alerts (whoever runs it starts it with <code>--ntfy</code> for that), but it can email them: turn that on for one of your confirmed sign-in emails.</p>' + choices(a); wireChoices(a); return; }
       if (!a || !a.avail) { box.innerHTML = '<p class="muted">This league server doesn\'t send phone alerts (whoever runs it starts it with <code>--ntfy</code> for that). The 🔔 alerts in the bell still pop up while the app is open in another tab.</p>'; return; }
-      var what = '<p class="faint">What buzzes: trade offers and answers, reviews and votes, being outbid, your turn in the auction or draft, waiver results, lineup problems, replies to your posts and the commissioner\'s notes, and a new device signing in as your team. Your own moves don\'t buzz your phone.</p>';
+      var what = '<p class="faint">What buzzes: trade offers and answers, reviews and votes, being outbid, your turn in the auction or draft, waiver results, lineup problems, replies to your posts and the commissioner\'s notes, and a new device signing in as your team (choose below). Your own moves don\'t buzz your phone.</p>';
       if (!a.on) {
         box.innerHTML = '<p>Get what needs ' + esc(U.teamName(N.team)) + ' on your phone with the app closed, through the free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> app (no account).</p>' + what +
-          '<p><button class="btn sm primary" type="button" id="net-pon">Turn on phone alerts</button> <span id="net-pmsg2" role="status"></span></p>';
+          '<p><button class="btn sm primary" type="button" id="net-pon">Turn on phone alerts</button> <span id="net-pmsg2" role="status"></span></p>' + choices(a);
       } else {
         // the steps for this phone only (twelfth usability test: an iPhone was shown both sets, and the orange Subscribe
         // button opens ntfy only on Android; on an iPhone the topic is pasted into the app)
@@ -829,8 +876,9 @@
           '<ol style="padding-left:18px">' + steps + '</ol>' +
           (droid && !ios ? '<p class="small faint">Topic: ' + topicLi + '</p>' : '') +
           '<p>' + (ios || droid ? '' : '<a class="btn sm" href="' + esc(href(a.web)) + '" target="_blank" rel="noopener">Open on the web</a> ') + '<button class="btn sm" type="button" id="net-ptest">Send a test</button> <span id="net-pmsg2" role="status"></span></p>' + what +
-          '<p class="faint">Anyone with the topic can read your alerts: keep it to ' + esc(U.teamAbbr(N.team)) + '\'s managers. <button class="btn sm ghost" type="button" id="net-pnewt">New topic</button> <button class="btn sm ghost" type="button" id="net-poff">Turn off</button></p>';
+          '<p class="faint">Anyone with the topic can read your alerts: keep it to ' + esc(U.teamAbbr(N.team)) + '\'s managers. <button class="btn sm ghost" type="button" id="net-pnewt">New topic</button> <button class="btn sm ghost" type="button" id="net-poff">Turn off</button></p>' + choices(a);
       }
+      wireChoices(a);
       var msg = U.qs('#net-pmsg2', box), go = function (b, done) {
         reqp('POST', '/api/alerts', b).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'); return; } done(x.b); });
       };
@@ -1003,7 +1051,7 @@
           (so ? '<p class="small"><button class="btn sm ghost" type="button" id="net-leave">Leave this league on this device</button> <span class="faint">(goes back to your own sandbox; join again with your code)</span></p>' : '<p class="small faint">Signing out is under 🔒 Your sign-in.</p>') + '</div>' +
           (so ? '</div>' :
           '<div class="card"><h2>🔒 Your sign-in</h2><div id="net-mine" class="small"><p class="muted">Loading…</p></div></div></div>' +
-          '<div class="grid g2" style="margin-top:14px"><div class="card" id="net-alerts"><h2>📲 Phone alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
+          '<div class="grid g2" style="margin-top:14px"><div class="card" id="net-alerts"><h2>📲 Phone and email alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
           '<div class="card"><h2>Who\'s here</h2><div id="net-who" class="small"><p class="muted">Loading…</p></div></div></div>' +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (set the league up from a saved copy). Other teams\' max bids and draft queues aren\'t in it.</p><details id="net-rb" style="margin-top:8px"><summary><b>Go back to an earlier copy</b> <span class="small muted">(undoes every move made since; everyone stays signed in)</span></summary><div id="net-rbl" class="small" style="margin-top:8px"><p class="muted">Loading…</p></div></details></div>' : '') +
