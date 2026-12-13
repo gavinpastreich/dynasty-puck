@@ -55,7 +55,7 @@ async function send(url, m) {
     if (!secure && r.some((l) => /STARTTLS/i.test(l))) {
       want(await c.cmd('STARTTLS'), 220);
       c.off();
-      sock = await new Promise((ok, bad) => { const s = tls.connect({ socket: sock, servername: host }, () => ok(s)); s.once('error', bad); });
+      sock = await new Promise((ok, bad) => { const s = tls.connect({ socket: sock, servername: host }, () => { s.setTimeout(0); ok(s); }); s.once('error', bad); s.setTimeout(20000, () => { s.destroy(); bad(new Error('the mail server didn\'t finish starting TLS')); }); });
       c = lineClient(sock); safe = true;
       want(await c.cmd('EHLO dynasty-puck'), 250);
     }

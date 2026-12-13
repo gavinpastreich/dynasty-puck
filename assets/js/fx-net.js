@@ -850,8 +850,8 @@
       var d = U.qs('#net-pkinds', box); if (!d) return;
       d.addEventListener('toggle', function () { if (d.open) box.dataset.kopen = 1; else delete box.dataset.kopen; });
       d.addEventListener('change', function () {
-        var mute = { push: [], mail: [] };
-        U.qsa('[data-ak]', d).forEach(function (c) { if (!c.checked) mute[c.dataset.ch].push(c.dataset.ak); });
+        var mute = {};   // only the channels shown here (the server keeps the other's choices)
+        U.qsa('[data-ak]', d).forEach(function (c) { mute[c.dataset.ch] = mute[c.dataset.ch] || []; if (!c.checked) mute[c.dataset.ch].push(c.dataset.ak); });
         var pm = U.qs('#net-akmsg', d); pm.textContent = 'Saving…';
         reqp('POST', '/api/alerts', { mute: mute }).then(function (x) { if (x.s !== 200) { pm.textContent = '⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'); return; } a.mute = x.b.mute; pm.textContent = '✓ Saved'; });
       });

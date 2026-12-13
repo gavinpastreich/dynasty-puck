@@ -6,6 +6,8 @@
 // server should take all of them: a refusal is a false refusal. It also times each save, so a slow rule check on a
 // league whose log and board are full shows up.
 //   node tools/test/check_soak.js [--offseason] [--n 1500] [--seed 7] [--port 8890] [--pace 25 (ms between moves)] [--verbose]
+//   --alerts: every team's phone alerts (a stand-in ntfy server) and email alerts (a stand-in mail server) are on, so
+//   the server works out every team's bell after each change; the run reports what went out and fails on an alert error.
 // Exit 1 on any refusal of an app-made move, a server error, or a save slower than --slow ms (default 4000).
 'use strict';
 const L = require('./guard/lib.js');
@@ -177,9 +179,38 @@ const bag = mkBag(W), bagA = mkBag(WA), bagD = mkBag(WD);
 const OFFSEASON = argv.includes('--offseason');
 Object.keys(OFF).forEach((k) => { MOVES[k] = OFF[k]; });
 
+const ALERTS = argv.includes('--alerts'), pushed = [], mails = [];
+function standIns() {   // a stand-in ntfy server and mail server for --alerts
+  const nt = require('http').createServer((q, s2) => { let b = ''; q.on('data', (d) => { b += d; }); q.on('end', () => { try { pushed.push(JSON.parse(b)); } catch (e) { pushed.push({ bad: b }); } s2.writeHead(200); s2.end('{}'); }); });
+  const sm = require('net').createServer((so) => {
+    so.write('220 x\r\n'); let buf = '', data = false, msg = '', env = {};
+    so.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\r\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 2); let m;
+      if (data) { if (l === '.') { data = false; mails.push(Object.assign({ data: msg }, env)); msg = ''; env = {}; so.write('250 q\r\n'); } else msg += l + '\n'; continue; }
+      if (/^EHLO/i.test(l)) so.write('250-x\r\n250 AUTH PLAIN\r\n'); else if ((m = /^MAIL FROM:<(.*)>/i.exec(l))) { env.from = m[1]; so.write('250 ok\r\n'); } else if ((m = /^RCPT TO:<(.*)>/i.exec(l))) { env.to = m[1]; so.write('250 ok\r\n'); }
+      else if (/^DATA/i.test(l)) { data = true; so.write('354 go\r\n'); } else if (/^QUIT/i.test(l)) { so.write('221 bye\r\n'); so.end(); } else so.write('502 no\r\n'); } });
+    so.on('error', () => {});
+  });
+  return Promise.all([new Promise((r) => nt.listen(PORT + 3, r)), new Promise((r) => sm.listen(PORT + 4, r))]).then(() => { nt.unref(); sm.unref(); });
+}
+
 L.main(async () => {
   const t0 = Date.now();
-  const lg = await L.league(PORT, { due: 1000, set: { waiverHours: 0.002, reviewHours: 0.002, offerHours: 0.01, tradeReview: 'none' } });
+  if (ALERTS) { await standIns(); process.env.DP_SMTP = 'smtp://localhost:' + (PORT + 4); }
+  const lg = await L.league(PORT, { due: 1000, set: { waiverHours: 0.002, reviewHours: 0.002, offerHours: 0.01, tradeReview: 'none' },
+    extra: ALERTS ? ['--ntfy', 'http://localhost:' + (PORT + 3), '--site-url', 'http://site.test/dp/', '--public-url', 'http://localhost:' + PORT, '--mail-from', 'league@example.com', '--mail-gap-ms', '2000'] : [] });
+  if (ALERTS) {   // every team: phone alerts on, a confirmed address with email alerts on
+    for (let i = 0; i < lg.teams.length; i++) {
+      const t = lg.teams[i], em = 'gm' + i + '@example.com', k = mails.length;
+      await lg.req('POST', 'alerts', { on: true }, lg.tok[t]);
+      await lg.req('POST', 'email/add', { email: em }, lg.tok[t]);
+      await L.until(async () => mails.length > k, 5000);
+      const tk = (/&ml=([A-Za-z0-9_-]+)/.exec((mails[mails.length - 1] || {}).data || '') || [])[1];
+      const c = await lg.req('POST', 'email/use', { token: tk, kind: 'confirm' });
+      const a = await lg.req('POST', 'email/alerts', { email: em, on: true }, lg.tok[t]);
+      if (c.s !== 200 || a.s !== 200) throw new Error('alerts setup failed for ' + t + ': ' + c.s + ' / ' + a.s);
+    }
+    pushed.length = 0; mails.length = 0;
+  }
   const Ms = lg.teams.map((t) => lg.manager(t));
   const res = { ok: 0, none: 0, conflict: 0, refused: [], err: [], ms: [], byKind: {} };
   const ROO = lg.manager('ROO');
@@ -230,6 +261,18 @@ L.main(async () => {
     ['done', 'review', 'pending', 'declined', 'withdrawn', 'vetoed', 'expired', 'failed'].map((s) => s + ' ' + (doc.trades || []).filter((t) => t.status === s).length).join(', ') + '), claims ' + (doc.claims || []).length +
     ', ' + Math.round(JSON.stringify(doc).length / 1024) + ' KB; ' + Math.round((Date.now() - t0) / 1000) + ' s');
   if (OFFSEASON) console.log('auction: ' + ((doc.au || {}).sold || []).length + ' players sold, ' + ((doc.au || {}).lots || []).length + ' still up; draft: ' + ((doc.dr || {}).picks || []).length + ' of ' + ((doc.dr || {}).order || []).length + ' picks (' + ((doc.dr || {}).picks || []).filter((x) => x.by === 'time' || x.by === 'auto').length + ' by the clock or auto-draft)');
+  if (ALERTS) {
+    await L.sleep(4500);   // the last batch of emails
+    const batches = mails.filter((m) => !/email alerts are on/.test(m.data)), perTeam = {}; batches.forEach((m) => { perTeam[m.to] = (perTeam[m.to] || 0) + 1; });
+    const nums = Object.values(perTeam).sort((x, y) => x - y);
+    console.log('alerts: ' + pushed.length + ' phone pushes, ' + batches.length + ' emails (per address: ' + (nums[0] || 0) + ' to ' + (nums[nums.length - 1] || 0) + ', at most 24 a day)');
+    if (nums[nums.length - 1] > 24) res.err.push('more than 24 alert emails to one address in a day');
+    const st = (await lg.req('GET', 'status')).b || {};
+    if (st.pushFailed) res.err.push('phone alerts failed: ' + st.pushFailed + ' (' + st.pushErr + ')');
+    const errs = (lg.S.err() || '').split('\n').filter((l) => /alerts:|email:|notes:/.test(l));
+    errs.slice(0, 5).forEach((l) => res.err.push('server: ' + l.slice(0, 200)));
+    if (!pushed.length || !mails.length) res.err.push('no alerts went out at all');
+  }
   res.err.forEach((e) => console.log('ERROR', e));
   const slow = ms.filter((x) => x > SLOW).length;
   const bad = res.refused.length + res.err.length + (slow ? 1 : 0);

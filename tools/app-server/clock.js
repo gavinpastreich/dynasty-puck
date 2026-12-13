@@ -95,7 +95,7 @@ function make(ROOT, opts) {
     FX.net = Object.assign({}, was, { team, commish: !!commish });
     try {
       FX._set(SY.clone(view));
-      return (FX.notes(team) || []).map((n) => ({ k: n.k, ic: n.ic || '', t: n.t || '', href: n.href || '', now: n.now ? 1 : 0 }));
+      return (FX.notes(team) || []).map((n) => ({ k: n.k, ic: n.ic || '', t: n.t || '', href: n.href || '', now: n.now ? 1 : 0, fyi: n.fyi ? 1 : 0 }));
     } finally { FX.net = was; }
   }
   return { run, notes, warm: ensure, app: () => { ensure(); return ctx.DP; }, strip, info: () => ({ boots, players: ctx ? ctx.DP.E.P.length : 0, built: ctx && ctx.DP.meta ? ctx.DP.meta.built : '' }) };

@@ -233,7 +233,9 @@ site, so `http://localhost:8800/#/app-net` is the app.
   $1.25M max could open at $1.3M. After the fixes, three runs of 3,000 in-season moves (about 2,500 saves each; one
   race, a vote cast as the clock closed that trade's review) and an offseason run (76 players sold, all 42 picks) saved
   every other move. A save (read, the app's move, the server's check) takes about 60 ms (median) on a league whose log
-  (400 lines) and board (300 posts) are full, under 0.5 s at most.
+  (400 lines) and board (300 posts) are full, under 0.5 s at most. With every team's phone and email alerts on
+  (`--alerts`: the server works out all 14 bells after each change), 2,000 moves were all saved, 1,078 pushes and 337
+  emails went out (24 to each address, the daily cap) and a save took about 115 ms (median), 0.33 s at most.
 * **Monkey test (2026-12-13):** `tools/test/check_monkey.js` clicks, types, picks options and answers dialogs at
   random on every app page in a real browser (desktop and phone width, 2,500 steps each), and records any script error
   with the steps that led to it and any page wider than the screen (`--hq` does the same over the HQ site's pages).
@@ -284,7 +286,11 @@ site, so `http://localhost:8800/#/app-net` is the app.
    until they're stopped or the address is removed). Emails go out in batches so a busy night isn't a flood: what
    needs the team at most every 10 minutes, news (answers, results) at most hourly and after a quarter of an hour, 24
    emails a team a day; a turn that passed or an offer that was withdrawn before its email goes is left out, and so is a
-   private message already read in the app. It uses the same mail account as the sign-in emails. Tested in
+   private message already read in the app. A batch the mail server refuses goes again a gap later. A new device
+   signing in is emailed at once, but one such email per gap at most: more sign-ins in between go in the team's next
+   alert email, so someone using a leaked code can't flood the inbox or use up the league's mail account. It uses the
+   same mail account as the sign-in emails (an independent review of this part found six problems, all fixed and
+   tested, December 2026). Tested in
    `check_server.js` against a stand-in mail server. What production would still add: a topic is a secret only by
    obscurity (anyone who learns it can read the alerts), so a private league would run its own ntfy server with access
    control (iPhone push from a self-hosted ntfy server goes through ntfy.sh's relay, see ntfy's docs).

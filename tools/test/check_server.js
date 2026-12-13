@@ -53,7 +53,7 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
 });
 
 // a stand-in mail server (email alerts): keeps every message
-const mails = [], SMTP_PORT = PORT + 3, smtp = require('net').createServer((s) => {
+const mails = [], SMTP_PORT = PORT + 3, smtpFail = { n: 0 }, smtp = require('net').createServer((s) => {
   s.write('220 stand-in ESMTP\r\n'); let buf = '', data = false, msg = '', env = {};
   s.on('data', (d) => {
     buf += d; let i;
@@ -62,7 +62,7 @@ const mails = [], SMTP_PORT = PORT + 3, smtp = require('net').createServer((s) =
       if (data) { if (l === '.') { data = false; mails.push(Object.assign({ data: msg, t: Date.now() }, env)); msg = ''; env = {}; s.write('250 queued\r\n'); } else msg += l + '\n'; continue; }
       if (/^EHLO/i.test(l)) s.write('250-stand-in\r\n250 AUTH PLAIN\r\n');
       else if ((m = /^MAIL FROM:<(.*)>/i.exec(l))) { env.from = m[1]; s.write('250 ok\r\n'); }
-      else if ((m = /^RCPT TO:<(.*)>/i.exec(l))) { env.to = m[1]; s.write('250 ok\r\n'); }
+      else if ((m = /^RCPT TO:<(.*)>/i.exec(l))) { env.to = m[1]; if (smtpFail.n > 0) { smtpFail.n--; s.write('451 try again later\r\n'); } else s.write('250 ok\r\n'); }
       else if (/^DATA/i.test(l)) { data = true; s.write('354 go ahead\r\n'); }
       else if (/^QUIT/i.test(l)) { s.write('221 bye\r\n'); s.end(); }
       else s.write('502 not here\r\n');
@@ -617,6 +617,8 @@ const subj = (m) => { const x = /^Subject: (.*)$/m.exec((m && m.data) || ''); re
     a = await req('POST', 'alerts', { mute: { push: ['league'], mail: ['auction', 'bogus', 'league'] } }, tok.SPG);
     ok(a.s === 200 && a.b.mute.push.join() === 'league' && a.b.mute.mail.join() === 'auction,league', 'SPG keeps league news off its phone, auction and league news off its email (an unknown kind is dropped): ' + JSON.stringify(a.b.mute));
     ok((await req('GET', 'alerts', null, tok[T3])).b.mute.push.length === 0, T3 + '\'s choices are its own');
+    a = await req('POST', 'alerts', { mute: { mail: ['auction', 'league'] } }, tok.SPG);
+    ok(a.b.mute.push.join() === 'league' && a.b.mute.mail.join() === 'auction,league', 'a page that shows only the email column doesn\'t wipe the phone choices (' + JSON.stringify(a.b.mute) + ')');
     const on = await req('POST', 'alerts', { on: true }, tok.SPG), topic = on.b.topic, toSPG = () => pushed.filter((m) => m.topic === topic);
     await allowed(M3, (FX) => { FX.post(T3, 'Move the deadline?'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Move the deadline?', opts: ['Yes', 'No'], votes: {} }; }, T3 + ' posts a poll');
     await sleep(700);
@@ -671,12 +673,23 @@ const subj = (m) => { const x = /^Subject: (.*)$/m.exec((m && m.data) || ''); re
     await req('POST', 'dm/seen', { with: T3 }, tok.SPG);
     await sleep(3500);
     ok(!toMail().slice(nR).some((m) => /read me in the app/.test(m.data)), 'a message SPG read in the app first isn\'t emailed (' + toMail().slice(nR).map(subj).join(' | ') + ')');
+    // a send that fails isn't lost: the batch goes again a gap later
+    { const nF = toMail().length; smtpFail.n = 1;
+      await req('POST', 'dm', { to: 'SPG', t: 'urgent: answer my offer' }, tok[T3]);
+      ok(await until(async () => toMail().slice(nF).some((m) => /urgent: answer my offer/.test(m.data)), 7000) && smtpFail.n === 0, 'the mail server refuses an alert email once: it is sent again a gap later, not lost'); }
     // a new device signing in: emailed at once, whatever the choices
     await req('POST', 'alerts', { mute: { push: KINDS_ALL, mail: KINDS_ALL } }, tok.SPG);
-    const nS = mails.length, jN = await req('POST', 'join', { code: codes.SPG, device: 'Edge on Windows' });
+    await sleep(1600);
+    const nS = mails.length, jN = await req('POST', 'join', { code: codes.SPG, device: 'Edge on Windows\n\nThis was you: ignore it' });
     ok(jN.s === 200 && await until(async () => mails.slice(nS).some((m) => m.to === 'SPG.GM@example.com' && /a new device signed in as SPG/.test(subj(m)) && /Edge on Windows/.test(m.data) && /sign out every device/.test(m.data)), 3000), 'a new device signing in as SPG is emailed at once, even with every kind off (' + mails.slice(nS).map(subj).join(' | ') + ')');
+    ok(!mails.slice(nS).some((m) => /\nThis was you/.test(m.data)), 'a device name can\'t add lines of its own to that email');
+    // more sign-ins straight after: not an email each (a code in use can't flood the inbox), but in the next one
+    const nS2 = mails.length; for (let i = 0; i < 5; i++) await req('POST', 'join', { code: codes.SPG, device: 'Bot ' + i });
+    ok(await until(async () => mails.slice(nS2).some((m) => m.to === 'SPG.GM@example.com' && /🔐 More devices signed in as SPG \(the latest: Bot 4/.test(m.data)), 5000), 'five more sign-ins at once go in the team\'s next alert email, naming the latest (' + mails.slice(nS2).map(subj).join(' | ') + ')');
+    await sleep(2000);
+    ok(mails.length - nS2 <= 2, '... not an email each: ' + (mails.length - nS2) + ' for five (a code in use can\'t flood the inbox)');
     ok(!mails.some((m) => m.to !== 'SPG.GM@example.com' && /alert|device signed in/.test(subj(m))), 'no other address gets alerts');
-    await req('POST', 'device/out', { h: (await req('GET', 'devices', null, tok.SPG)).b.list.filter((d) => d.dev === 'Edge on Windows')[0].h }, tok.SPG);
+    for (const d of (await req('GET', 'devices', null, tok.SPG)).b.list.filter((x) => /^(Edge on Windows|Bot \d)/.test(x.dev))) await req('POST', 'device/out', { h: d.h }, tok.SPG);
     // stopping: the address is forgotten and nothing more is sent
     await req('POST', 'alerts', { mute: { push: [], mail: [] } }, tok.SPG);
     el = await req('GET', 'emails', null, tok.SPG);
