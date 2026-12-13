@@ -449,8 +449,11 @@
     if (a.lots.some(function (l) { return l.id === p.id; }) || a.sold.some(function (x) { return x.id === p.id; })) return 'Already nominated';
     var minB = DP.E.RULES.minSalary || 1;
     if (open && open < minB) return 'The opening bid is at least ' + U.m(minB, 1) + ' (the league minimum salary)';
-    if (maxBid(t) < (open || minB)) return 'No room to bid that';
-    var lot = { id: p.id, bid: rnd(open || minB), by: t, nomBy: t, ends: nowMs() + clockS() * 1000 + 4000, hist: [[t, rnd(open || minB)]], n: 0 };
+    // bids are in tenths: the opening bid is rounded first, then held to the max bid (a $1.25M max can't open at $1.3M)
+    var ob = rnd(open || minB);
+    if (ob < minB - 1e-9) ob = minB;
+    if (maxBid(t) < ob - 1e-9) return 'No room to bid that' + (maxBid(t) >= minB ? ': ' + U.teamAbbr(t) + '\'s max bid is ' + U.m(maxBid(t), 2) + ' and bids go in steps of $0.1M' : '');
+    var lot = { id: p.id, bid: ob, by: t, nomBy: t, ends: nowMs() + clockS() * 1000 + 4000, hist: [[t, ob]], n: 0 };
     if (a.live && !a.clock) lot.noclk = 1;
     if (typeof a.gap === 'number' && a.gap >= 0 && a.gap <= a.lots.length) a.lots.splice(a.gap, 0, lot); else a.lots.push(lot);
     a.gap = -1;

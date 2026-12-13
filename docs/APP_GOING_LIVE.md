@@ -219,6 +219,21 @@ site, so `http://localhost:8800/#/app-net` is the app.
   by `tools/test/check_guard.js` (one script per finding in `tools/test/guard/`, each on its own test server; a
   script passes only when the change is refused for the right reason, and the honest version of the same move is
   still accepted).
+* **Soak test (2026-12-13):** `tools/test/check_soak.js` has a bot for every team make thousands of ordinary moves
+  the way the app makes them (lineups, adds, drops, claims, offers with players, picks and cap space, accepts with
+  drops, declines, back-outs, league votes, posts, replies, reactions; `--offseason`: nominations, bids, max bids and
+  targets in the auction, then picks, queues and auto-draft in the prospect draft) against a real server whose clock
+  runs waivers, reviews and offer expiry on short periods. Every move is one the app's own check allows, so a refusal
+  is a false refusal, unless the clock changed the league between that manager's read and save (counted as a race:
+  the server is right to refuse, the app shows why and reloads). It found three bugs, all fixed: (1) adding a player
+  when the bench was full put a fourth player on it, which the server refused; he now goes into an open lineup spot
+  he can play, or the add says why it can't be made; (2) a manager's league-log line sent while the clock was adding
+  its own cut the clock's lines off the end of the log (the sync layer sent the app's own log length as the cut; it now
+  cuts only when the app's log was full); (3) an opening bid was held to the max bid before rounding to $0.1M, so a
+  $1.25M max could open at $1.3M. After the fixes, three runs of 3,000 in-season moves (about 2,500 saves each; one
+  race, a vote cast as the clock closed that trade's review) and an offseason run (76 players sold, all 42 picks) saved
+  every other move. A save (read, the app's move, the server's check) takes about 60 ms (median) on a league whose log
+  (400 lines) and board (300 posts) are full, under 0.5 s at most.
 * Tested by `tools/test/check_shared.js` (three managers in three browsers; it also checks that no ordinary move was
   refused by the rule check, a flag changed in the browser, a move made offline, a draft surviving a redraw) and
   `tools/test/check_server.js` (no browser: the server's clocks, 30-odd attempts to break the rules through the API,

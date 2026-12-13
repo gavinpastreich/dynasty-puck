@@ -3,7 +3,7 @@
  *   { o: 'set', p: path, v: value }      replace the value at path (creating parents)
  *   { o: 'del', p: path }                remove the key at path
  *   { o: 'push', p: path, v: [items], cut: m }      append items to the array at path (then drop m from the front)
- *   { o: 'unshift', p: path, v: [items], n: len }   put items at the front of the array (then cut it to len)
+ *   { o: 'unshift', p: path, v: [items], n: len }   put items at the front of the array (then cut it to len, when n is given)
  * The server applies each team's operations in order and refuses an operation that touches what another team changed
  * since that app last heard from the server (two teams claiming the same player, two bids on the same lot), so nobody's
  * move silently overwrites someone else's. Plain functions, no page access: the same file runs in the browser
@@ -41,7 +41,9 @@
     // new items at the front (and maybe cut at the end: the newest-first league log that keeps 400)
     for (k = 1; k <= Math.min(20, b.length - 1); k++) {
       var rest = b.length - k;
-      if (rest <= a.length && same(a, 0, b, k, rest)) { out.push({ o: 'unshift', p: path, v: clone(b.slice(0, k)), n: b.length }); return; }
+      // n (the length to cut to) only when the app did cut: the server may hold lines the app hasn't seen yet (the
+      // league clock's), and cutting to the app's own length would drop them (found by the soak test, December 2026)
+      if (rest <= a.length && same(a, 0, b, k, rest)) { var op = { o: 'unshift', p: path, v: clone(b.slice(0, k)) }; if (rest < a.length) op.n = b.length; out.push(op); return; }
     }
     // same length: element by element, unless most of it changed
     if (a.length === b.length) {

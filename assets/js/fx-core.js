@@ -506,6 +506,20 @@
     var w = (FX.st().wv || {})[p.id];
     return !!p.wv || !!(w && Date.parse(w.until) > Date.now());
   };
+  // where an added player goes: the minors (an MNR prospect); the dropped starter's spot when he can play it; the bench
+  // (when the dropped starter's spot goes to a bench player who can play it, the bench keeps its count); else the bench
+  // when it has room; else an open lineup spot he can play. '' = nowhere: the bench is full and no open spot fits him
+  // (the league server refuses a fourth bench player, so the app doesn't make one: the soak test of December 2026)
+  FX.addLanding = function (t, p, drop) {
+    if (FX.mnrAdd(p)) return 'MIN';
+    var L = FX.st().set.lineup || {}, ds = drop ? FX.slot(drop) : null, st = function (sl) { return sl === 'F' || sl === 'D' || sl === 'G'; };
+    var n = function (sl) { return FX.inSlot(t, sl).filter(function (q) { return q !== drop && q !== p; }).length; };
+    if (st(ds) && !FX.canSlot(p, ds)) return ds;
+    if (st(ds) && FX.inSlot(t, 'BN').some(function (q) { return q !== p && !FX.canSlot(q, ds); })) return 'BN';
+    if (L.BN === undefined || n('BN') < L.BN) return 'BN';
+    var open = (p.G ? ['G'] : p.D ? ['D', 'F'] : ['F', 'D']).filter(function (sl) { return !FX.canSlot(p, sl) && L[sl] !== undefined && n(sl) < L[sl]; });
+    return open[0] || '';
+  };
   // sign a free agent: an FA contract at the minimum salary for the rest of the season (the league's in-season rule)
   FX.canAdd = function (t, p, drop, viaClaim) {
     if (FX.owner(p)) return esc(p.n) + ' is on ' + esc(U.teamName(FX.owner(p)));
@@ -517,6 +531,7 @@
     var set = FX.st().set, mnr = FX.mnrAdd(p);
     var room = FX.nonMinors(t) - (drop && FX.slot(drop) !== 'MIN' && FX.slot(drop) !== 'IR' ? 1 : 0) + 1 <= set.rosterMax;
     if (!room && !mnr) return 'No room: the active roster and bench are full (' + set.rosterMax + '). Pick someone to drop.';
+    if (!FX.addLanding(t, p, drop)) return 'Your bench is full (' + (set.lineup || {}).BN + ') and ' + esc(p.n) + ' has no open spot in your lineup: move a bench player into the lineup first, or pick someone to drop.';
     // the dropped player's salary comes off (if it counts this season) but his dead cap goes on
     var c = FX.cap(t), dsal = drop ? (FX.countsToCap(FX.slot(drop)) ? FX.sal(drop) : 0) - (FX.deadOf(drop)[0] || 0) : 0;
     if (!mnr && c.space + dsal - set.faSalary < 0) return 'Not enough cap space: ' + U.m(c.space + dsal, 2) + ' left' + (drop ? ' after dropping ' + esc(drop.n) + (FX.deadOf(drop)[0] ? ' (his dead cap stays on)' : '') : '') + ', an FA contract costs ' + U.m(set.faSalary, 1);
@@ -524,7 +539,7 @@
   };
   FX.add = function (t, p, drop, viaClaim) {
     var why = FX.canAdd(t, p, drop, viaClaim); if (why) return why;
-    var dslot = drop ? FX.slot(drop) : null, before = FX.pState(p.id), dRev = null;
+    var dslot = drop ? FX.slot(drop) : null, before = FX.pState(p.id), dRev = null, landing = FX.addLanding(t, p, drop);
     if (drop) {
       FX.drop(drop, 'to add ' + p.n);
       // one move: the add's reverse also brings back the player dropped for it (and takes his dead cap off)
@@ -536,7 +551,7 @@
     // he takes the dropped player's lineup spot when he can play it (a forward for a forward); else the bench
     var starter = dslot === 'F' || dslot === 'D' || dslot === 'G';
     // an MNR signing goes to the minors (no roster spot or cap), as the add dialog says
-    s.slot[p.id] = mnr ? 'MIN' : starter && !FX.canSlot(p, dslot) ? dslot : 'BN';
+    s.slot[p.id] = mnr ? 'MIN' : starter && !FX.canSlot(p, dslot) ? dslot : landing === 'F' || landing === 'D' || landing === 'G' ? landing : 'BN';
     if (s.wv) delete s.wv[p.id];   // off waivers once he's on a team (a claim)
     FX._idx = null;
     // the dropped starter's spot, when the new man can't play it: the best bench player who can moves up (else the
