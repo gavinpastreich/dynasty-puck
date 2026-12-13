@@ -202,6 +202,7 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   ok(await sp.evaluate(() => !document.querySelector('#au-openroom') && /Waiting for the commissioner/.test(document.querySelector('#main').textContent)), 'a manager waits for the commissioner to open the room');
   await go(cm, '#/app-auction');
   await cm.click('#au-openroom');
+  await cm.click('#fxq-go');   // the app's own are-you-sure dialog
   ok(await until(sp, () => !!(DP.FX.st().au && DP.FX.st().au.run)), 'the room opens for everyone');
   await cm.evaluate(() => { const a = DP.FX.st().au; a.order = ['SPG', 'ROO'].concat(a.order.filter((t) => t !== 'SPG' && t !== 'ROO')); a.nom = 0; a.nomAt = Date.now(); DP.FX.save(); });
   ok(await until(sp, () => DP.FX.st().au.order[0] === 'SPG'), 'nomination order set');
@@ -230,6 +231,7 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   await go(cm, '#/app-draft');
   await cm.selectOption('#dr-pc', '120');
   await cm.click('#dr-openroom');
+  await cm.click('#fxq-go');
   ok(await until(sp, () => !!(DP.FX.st().dr && DP.FX.st().dr.run && DP.FX.st().dr.pc === 120)), 'the draft opens for everyone with a 2-minute clock');
   await cm.evaluate(() => { const d = DP.FX.st().dr; d.order[0].owner = 'SPG'; d.order[1].owner = 'ROO'; d.otcAt = Date.now(); DP.FX.save(); });
   await go(sp, '#/app-draft'); await sleep(500);

@@ -78,6 +78,16 @@
     return out;
   }
   FX.dropList = dropList;
+  // take back an offer I sent, or back out of a deal I accepted (until it goes through): '' or why not
+  FX.withdraw = function (tr, me) {
+    if (!tr || !(tr.status === 'pending' || tr.status === 'review')) return 'That deal is no longer open';
+    if (FX.parties(tr).indexOf(me) < 0) return 'That deal isn\'t yours';
+    var wasRev = tr.status === 'review', out = wasRev || tr.from !== me;
+    if (!wasRev && tr.from !== me && !(tr.acc || {})[me]) return 'That offer is waiting for your answer: decline it instead';
+    tr.status = 'withdrawn'; tr.wdBy = me; tr.reply = out ? U.teamName(me) + ' backed out' + (wasRev ? ' during review' : '') : '';
+    if (wasRev) FX.post('', U.teamName(me) + ' backed out of a trade with ' + FX.partyNames(tr, me) + ' during review.', 1);
+    FX.save(); return '';
+  };
   // "ROO drops A, B · SPG drops C" ('' if none)
   FX.dropText = function (tr) {
     var by = {}; dropList(tr).forEach(function (x) { var p = DP.E.byId[x.id]; (by[x.t] = by[x.t] || []).push(p ? p.n : 'a player'); });
@@ -761,14 +771,22 @@
         return;
       } else if (b.dataset.dec) {
         // in a shared league a person reads the answer: a reason is optional (Cancel keeps the offer open)
-        var why0 = '';
-        if (FX.shared()) { why0 = prompt('Decline the offer from ' + FX.partyNames(tr, me) + '? A reason for them (optional):', ''); if (why0 === null) return; why0 = String(why0).trim().slice(0, 200); }
-        if (FX.tradeAwaits && !FX.tradeAwaits(tr, me)) { FX.toast('That offer is no longer waiting for you'); FX.rerender(); return; }
-        tr.status = 'declined'; if (tr.legs) tr.reply = U.teamName(me) + ' said no' + (why0 ? ': ' + why0 : ''); else if (why0) tr.reply = why0;
-        FX.save(); FX.toast('Declined');
+        var decline = function (why0) {
+          if (FX.tradeAwaits && !FX.tradeAwaits(tr, me)) { FX.toast('That offer is no longer waiting for you'); FX.rerender(); return; }
+          tr.status = 'declined'; if (tr.legs) tr.reply = U.teamName(me) + ' said no' + (why0 ? ': ' + why0 : ''); else if (why0) tr.reply = why0;
+          FX.save(); FX.toast('Declined'); FX.rerender();
+        };
+        if (FX.shared()) FX.ask('Decline the offer from ' + FX.partyNames(tr, me) + '?', '<p class="small">' + esc(FX.tradeSummary(tr)) + '</p>', 'Decline it', decline, { input: 'A reason for them (optional)', ph: 'e.g. need a right-shot D' });
+        else decline('');
+        return;
       }
-      else if (b.dataset.wd) { var wasRev = tr.status === 'review', out = wasRev || tr.from !== me;
-        if (out && !confirm('Back out of this deal with ' + FX.partyNames(tr, me) + '?' + (wasRev ? ' It is waiting for review: backing out cancels it for every team, and the league is told.' : ' You accepted it; backing out cancels it.'))) return; tr.status = 'withdrawn'; tr.wdBy = me; tr.reply = out ? U.teamName(me) + ' backed out' + (wasRev ? ' during review' : '') : ''; if (wasRev) FX.post('', U.teamName(me) + ' backed out of a trade with ' + FX.partyNames(tr, me) + ' during review.', 1); FX.save(); FX.toast(out ? 'You backed out of the deal' : 'Offer withdrawn'); }
+      else if (b.dataset.wd) {
+        var wasRev = tr.status === 'review', out = wasRev || tr.from !== me;
+        var go = function () { var r = FX.withdraw(tr, me); if (r) FX.toast(r); else FX.toast(out ? 'You backed out of the deal' : 'Offer withdrawn'); FX.rerender(); };
+        if (out) FX.ask('Back out of this deal with ' + FX.partyNames(tr, me) + '?', '<p class="small">' + esc(FX.tradeSummary(tr)) + '</p><p class="small">' + (wasRev ? 'It is waiting for review: backing out cancels it for every team, and the league is told.' : 'You accepted it; backing out cancels it.') + '</p>', 'Back out', go, { danger: 1, cancel: 'Keep the deal' });
+        else go();
+        return;
+      }
       FX.rerender();
     });
   }

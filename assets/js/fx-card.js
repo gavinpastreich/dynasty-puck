@@ -96,6 +96,19 @@
       return '<tr><td>' + esc(yr) + '</td><td class="num">' + txt + '</td></tr>';
     }).join('');
   }
+  // the app's own yes/no dialog (instead of the browser's): fn(text) on yes; o.input = a label for an optional text
+  // box (o.ph its placeholder), o.danger for a red button
+  FX.ask = function (title, html, go, fn, o) {
+    o = o || {};
+    var body = ui.modal('<h2>' + esc(title) + '</h2>' + (html || '') + (o.input ? '<label class="small" for="fxq-in">' + esc(o.input) + '</label><input id="fxq-in" type="text" maxlength="200" style="width:100%" placeholder="' + esc(o.ph || '') + '">' : '') +
+      '<p style="margin-top:12px"><button class="btn ' + (o.danger ? 'danger' : 'primary') + '" type="button" id="fxq-go">' + esc(go) + '</button> <button class="btn ghost" type="button" id="fxq-no">' + esc(o.cancel || 'Cancel') + '</button></p>');
+    var inp = U.qs('#fxq-in', body), goB = U.qs('#fxq-go', body);
+    setTimeout(function () { var f = inp || goB; if (f && document.activeElement !== f) f.focus(); }, 60);   // the modal focuses its close button first
+    U.qs('#fxq-no', body).addEventListener('click', function () { ui.closeModal(); });
+    var done = function () { var v = inp ? inp.value.trim().slice(0, 200) : ''; ui.closeModal(); fn(v); };
+    goB.addEventListener('click', done);
+    if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); done(); } });
+  };
   FX.card = function (id) {
     var E = DP.E, p = E.byId[id]; if (!p) return;
     var me = FX.me(), o = FX.owner(p), sl = FX.slot(p), s = FX.st(), wk = FX.week(), wi = wk.lock !== null ? wk.lock : wk.cur, k = FX.k(p);
@@ -182,10 +195,16 @@
     if (hurt.length) out.push({ k: 'hurt:' + hurt.map(function (p) { return p.id; }).join(','), ic: '🩹', t: 'Injured starter' + (hurt.length > 1 ? 's' : '') + ': ' + hurt.map(function (p) { return esc(p.n) + ' (' + esc(p.inj[0]) + ')'; }).join(', '), href: '#/app-team', now: 1 });
     var a = s.au;
     if (a && a.run) {
-      var mx = a.lots.filter(function (l) { return a.mx[l.id] && l.by !== me; });
-      if (mx.length) out.push({ k: 'au-out:' + mx.map(function (l) { return l.id + l.bid; }).join(','), ic: '🔨', t: 'Outbid in the auction on ' + mx.map(function (l) { return esc(E.byId[l.id].n); }).join(', '), href: '#/app-auction', now: 1 });
+      // lots I bid on or set a max on that another team now leads (in a shared league my max bids are a.mxT[me])
+      var myMx = FX.shared() ? ((a.mxT || {})[me] || {}) : (a.mx || {});
+      var mx = a.lots.filter(function (l) { return l.by !== me && (myMx[l.id] || (l.hist || []).some(function (x) { return x[0] === me; })); });
+      if (mx.length) out.push({ k: 'au-out:' + mx.map(function (l) { return l.id + l.bid; }).join(','), ic: '🔨', t: 'Outbid in the auction on ' + mx.map(function (l) { return esc(E.byId[l.id].n) + ' (' + esc(U.teamAbbr(l.by)) + ' ' + U.m(l.bid, 1) + ')'; }).join(', '), href: '#/app-auction', now: 1 });
       if (a.order[a.nom % a.order.length] === me && a.lots.length < ((s.set || {}).lots || 1)) out.push({ k: 'au-nom:' + a.sold.length + ':' + (a.nomAt || 0), ic: '🔨', t: 'Your turn to nominate in the auction', href: '#/app-auction', now: 1 });
     }
+    // a player I bid on (or set a max on) and another team won: the last day's, newest first (private to my team)
+    if (a && a.lostT && a.lostT[me]) a.lostT[me].filter(function (x) { return x.at && Date.now() - x.at < 864e5 && E.byId[x.id]; }).slice(0, 4).forEach(function (x) {
+      out.push({ k: 'au-lost:' + x.id + ':' + x.at, ic: '🔨', t: '<b>' + esc(U.teamName(x.by)) + '</b> won ' + esc(E.byId[x.id].n) + ' for ' + U.m(x.price, 1) + ' (your top bid or max: ' + U.m(x.mx, 1) + ')', href: '#/app-auction', now: Date.now() - x.at < 6e5 ? 1 : 0, d: new Date(x.at).toISOString() });
+    });
     // a player won in the last 10 minutes (a max bid can win him while you're on another page, or away)
     if (a && a.sold) a.sold.filter(function (x) { return x.t === me && x.at && Date.now() - x.at < 6e5 && E.byId[x.id]; }).slice(0, 3).forEach(function (x) {
       out.push({ k: 'au-won:' + x.id, ic: '🔨', t: 'You won ' + esc(E.byId[x.id].n) + ' in the auction for ' + U.m(x.price, 1) + ' (' + x.term + ' yr' + (x.term > 1 ? 's' : '') + (x.htd ? ', you pay ' + U.m(x.pay, 2) + ' with the hometown discount' : '') + ')', href: '#/app-auction', now: 1 });

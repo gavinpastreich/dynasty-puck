@@ -81,7 +81,8 @@ function make(app) {
         if (a.status === 'expired' && b.status === 'pending') { touched[id] = a; return; }
         why = 'you are not part of that trade'; return;
       }
-      if (fields.some((k) => ['status', 'reply', 'acc', 'reviewUntil', 'done', 'auto', 'drop'].indexOf(k) < 0)) { why = 'that part of a trade can\'t be changed'; return; }
+      if (fields.some((k) => ['status', 'reply', 'acc', 'reviewUntil', 'done', 'auto', 'drop', 'wdBy'].indexOf(k) < 0)) { why = 'that part of a trade can\'t be changed'; return; }
+      if (fields.indexOf('wdBy') >= 0 && (a.wdBy !== T || a.status !== 'withdrawn')) { why = 'only the team that withdraws or backs out is named as doing it'; return; }
       const ak = keysOf(a.acc, b.acc).filter((k) => !same((a.acc || {})[k], (b.acc || {})[k]));
       if (ak.some((k) => k !== T)) { why = 'you can only say yes for your own team'; return; }
       const s0 = b.status, s1 = a.status, waiting = FX.tradeAwaits(b, T);
@@ -305,9 +306,12 @@ function make(app) {
       const a0 = B.au, a1 = A.au;
       if (!a0 || !a1) return 'only the commissioner opens or closes the auction';
       const f = keysOf(a0, a1).filter((x) => !same(a0[x], a1[x]));
-      const free = ['lots', 'nom', 'nomAt', 'mxT', 'tgT', 'log', 'gap'];
+      const free = ['lots', 'nom', 'nomAt', 'mxT', 'tgT', 'mxAtT', 'lostT', 'log', 'gap'];
       if (f.some((x) => free.indexOf(x) < 0)) return 'only the league clock and the commissioner can change that part of the auction (' + f.filter((x) => free.indexOf(x) < 0)[0] + ')';
-      for (const x of ['mxT', 'tgT']) for (const t of keysOf(a0[x], a1[x])) if (!same((a0[x] || {})[t], (a1[x] || {})[t]) && t !== T) return 'you can only set your own team\'s max bids';
+      for (const x of ['mxT', 'tgT', 'mxAtT', 'lostT']) for (const t of keysOf(a0[x], a1[x])) if (!same((a0[x] || {})[t], (a1[x] || {})[t]) && t !== T) return 'you can only set your own team\'s max bids';
+      // when a max bid was set breaks a tie between equal maxes: it has to be now, not a time the app made up
+      const at0 = (a0.mxAtT || {})[T] || {}, at1 = (a1.mxAtT || {})[T] || {};
+      for (const id of keysOf(at0, at1)) if (at1[id] !== undefined && at1[id] !== at0[id] && !(Math.abs(at1[id] - nowMs()) < 60000)) return 'a max bid\'s time comes from the league clock';
       if (!a0.run) { if (f.some((x) => x === 'lots' || x === 'nom')) return 'the room is paused'; }
       at(B);
       const R = FX._room, lots0 = {}; (a0.lots || []).forEach((l) => { lots0[l.id] = l; });
@@ -374,8 +378,9 @@ function make(app) {
     // ---------------------------------------------------------------- the offseason decisions: my players, until locked
     if (!same(B.off, A.off)) {
       const o0 = B.off || {}, o1 = A.off || {};
-      if (keysOf(o0, o1).some((x) => x !== 'dec' && !same(o0[x], o1[x]))) return 'only the commissioner can lock or unlock the offseason decisions';
-      if (o0.locked) return 'the commissioner has locked the offseason decisions';
+      if (keysOf(o0, o1).some((x) => x !== 'dec' && x !== 'lk' && !same(o0[x], o1[x]))) return 'only the commissioner can close or reopen the offseason decisions for every team';
+      if (o0.locked) return 'the commissioner has closed the offseason decisions';
+      if (keysOf(o0.lk, o1.lk).some((t) => t !== T && !same((o0.lk || {})[t], (o1.lk || {})[t]))) return 'you can lock in or unlock only your own team\'s decisions';
       for (const id of keysOf(o0.dec, o1.dec)) if (!same((o0.dec || {})[id], (o1.dec || {})[id]) && ownerOf(B, id) !== T) return pn(id) + ' isn\'t yours to decide on';
     }
     return '';

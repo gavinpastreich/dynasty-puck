@@ -185,9 +185,9 @@ setInterval(clockTick, 1000).unref();
 
 // ------------------------------------------------------------------ private parts: max bids, targets, draft queues
 // When the server runs the clock it also answers max bids (FX.auProxy), so no app needs another team's: each team's
-// auction max bids and targets and its draft queue go only to that team (in /api/doc, the live stream, the catch-up and
-// the log). With --no-clock the apps answer max bids themselves and need them all, so nothing is hidden.
-const PRIV = [['au', 'mxT'], ['au', 'tgT'], ['dr', 'qT']];
+// auction max bids (and when each was set), targets and notes on players it lost, and its draft queue and auto-draft
+// switch go only to that team (in /api/doc, the live stream, the catch-up and the log). With --no-clock the apps answer max bids themselves and need them all, so nothing is hidden.
+const PRIV = [['au', 'mxT'], ['au', 'tgT'], ['au', 'mxAtT'], ['au', 'lostT'], ['dr', 'qT'], ['dr', 'autoT']];
 const privOn = () => !!CLOCK;
 function redactDoc(doc, team) {
   if (!doc || !privOn()) return doc;
@@ -666,8 +666,9 @@ async function api(req, res, url) {
     const n = Math.min(500, +url.searchParams.get('n') || 100);
     // another team's max bids or queue: only that a private part changed, not which player
     const shown = (o) => { const ab = privOn() && (o.p || []).length >= 2 ? privOf(o.p) : null; return ab && String(o.p[2]) !== me.team ? ab.join('.') + ' (private)' : pathStr(o.p); };
+    // another team's private move (a claim, an offer, a max bid, its queue): not even that it happened, for a manager
     const hid = (c) => privOn() && c.pv && !me.commish && c.team !== me.team;
-    return send(res, 200, recent.slice(-n).reverse().map((c) => (hid(c) ? { v: c.v, at: c.at, team: c.team, label: 'a private move (a waiver claim, a trade offer, a max bid or a draft queue)', n: c.ops.length, paths: [] } : { v: c.v, at: c.at, team: c.team, label: c.label, n: c.ops.length, paths: c.ops.slice(0, 6).map((o) => o.o + ' ' + shown(o)) })));
+    return send(res, 200, recent.slice(-n).reverse().filter((c) => !hid(c)).map((c) => ({ v: c.v, at: c.at, team: c.team, label: c.label, n: c.ops.length, paths: c.ops.slice(0, 6).map((o) => o.o + ' ' + shown(o)) })));
   }
   if (route === 'commit' && req.method === 'POST') {
     const b = await body(req, 8e6);

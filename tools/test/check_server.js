@@ -176,7 +176,7 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   ok((await ROO.pull()).doc.claims.some((c) => c.team === T3 && c.add === fa.id), 'the commissioner sees the claim');
   ok((await M3.pull()).doc.claims.some((c) => c.team === T3 && c.add === fa.id), T3 + ' sees its own');
   const lg4 = (await req('GET', 'log?n=40', null, tok[T4])).b;
-  ok(lg4.some((c) => c.team === T3 && /^a private move/.test(c.label)) && !JSON.stringify(lg4).includes(fa.n), T4 + '\'s transaction log shows only that ' + T3 + ' made a private move');
+  ok(lg4.length && !lg4.some((c) => c.team === T3 && /private move|claim/i.test(c.label || '')) && !JSON.stringify(lg4).includes(fa.n), T4 + '\'s transaction log doesn\'t show ' + T3 + '\'s private move at all (not even that there was one)');
   // a whole new list of claims from T4's copy: the stand-in is swapped back for the real claim
   const fa4 = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && !x.G && x.r && x.id !== fa.id);
   const stand = v4.doc.claims.filter((c) => c.hid);
@@ -272,6 +272,19 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   ok(x4 && x4.status === 'review' && x4.from === 'SPG', 'once accepted, the league sees the deal (' + T4 + ': ' + (x4 && x4.status) + ')');
   ok(await until(async () => ((await ROO.pull()).doc.trades.find((x) => x.id === tid4) || {}).status === 'expired', 3000), 'the server closed ' + T4 + '\'s offer for the same player');
   await refused(M3, (FX) => { trOf(FX).status = 'done'; }, T3 + ' skips the review');
+  // backing out during review (ninth usability test: it was refused) and withdrawing an open offer
+  await refused(M4, (FX) => { const tr = trOf(FX); tr.status = 'withdrawn'; tr.wdBy = 'SPG'; }, T4 + ' calls off the SPG–' + T3 + ' deal in SPG\'s name');
+  await allowed(M3, (FX) => FX.withdraw(trOf(FX), T3), T3 + ' backs out of the deal during review');
+  const xw = (await ROO.pull()).doc.trades.find((x) => x.id === tid);
+  ok(xw.status === 'withdrawn' && xw.wdBy === T3, 'the deal is off, and the league knows who backed out (' + xw.status + ', ' + xw.wdBy + ')');
+  let tidW = null;
+  await allowed(SPG, (FX) => { const tr = FX.send({ from: 'SPG', to: T3, give: ['p:' + spgCheap[0].id], get: ['p:' + t3F[0].id] }); tidW = tr.id; }, 'SPG makes the offer again');
+  await refused(M3, (FX) => { const tr = FX.st().trades.find((x) => x.id === tidW); tr.status = 'withdrawn'; tr.wdBy = T3; }, T3 + ' "withdraws" an offer it hasn\'t answered');
+  await allowed(SPG, (FX) => FX.withdraw(FX.st().trades.find((x) => x.id === tidW), 'SPG'), 'SPG withdraws its unanswered offer');
+  ok((await M3.pull()).doc.trades.find((x) => x.id === tidW).status === 'withdrawn', T3 + ' sees it withdrawn');
+  // the same deal once more, left in review, so the checks below find the league as before
+  await allowed(SPG, (FX) => { const tr = FX.send({ from: 'SPG', to: T3, give: ['p:' + spgCheap[0].id], get: ['p:' + t3F[0].id] }); tid = tr.id; }, 'SPG offers it once more');
+  await allowed(M3, (FX) => { const r = FX.acceptTrade(trOf(FX)); return r.err || (r.review ? 'review' : 'done'); }, T3 + ' accepts again (review)');
   // a three-team trade with no review window: the last team to say yes makes it go through, players moving between the
   // other two teams included
   await ROO.act((FX) => { FX.st().set.tradeReview = 'none'; }, 'no review');
@@ -335,6 +348,15 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   ok(((dD.dead || {})[T4] || []).length === dead0 + (deadExp ? 1 : 0), 'dead cap on ' + T4 + '\'s books as the rules set it (' + (deadExp ? 'a BID/RFA1/ELC contract' : 'none for this contract') + ')');
   await ROO.act((FX) => { FX.st().set.rosterMax = rMax0; }, 'roster limit back');
   await ROO.act((FX) => { FX.st().set.tradeReview = 'commish'; }, 'review back on');
+  // contract decisions: each manager locks in or unlocks their own; closing them for every team is the commissioner's
+  await allowed(SPG, (FX) => { (FX.st().off.lk = FX.st().off.lk || {}).SPG = 1; }, 'SPG locks in its own contract decisions');
+  await refused(SPG, (FX) => { (FX.st().off.lk = FX.st().off.lk || {})[T3] = 1; }, 'SPG locks in ' + T3 + '\'s decisions');
+  await refused(SPG, (FX) => { FX.st().off.locked = 1; }, 'SPG closes decisions for every team');
+  await allowed(SPG, (FX) => { delete FX.st().off.lk.SPG; }, 'SPG unlocks its own decisions');
+  await ROO.act((FX) => { FX.st().off.locked = 1; }, 'the commissioner closes decisions');
+  await refused(SPG, (FX) => { (FX.st().off.lk = FX.st().off.lk || {}).SPG = 1; }, 'SPG locks in after the commissioner closed decisions');
+  ok((await SPG.pull()).doc.off.locked === 1 && SPG.FX.offLocked('SPG') && SPG.FX.offLocked(T3), 'closed for every team');
+  await ROO.act((FX) => { FX.st().off.locked = 0; }, 'the commissioner reopens decisions');
   // the draft: only the team on the clock picks
   await ROO.act((FX) => { const d = FX.st().dr; d.run = 1; d.pc = 120; d.ends = Date.now() + 120000; d.otcAt = Date.now(); }, 'resume');
   let dr1 = (await ROO.pull()).doc.dr;
@@ -343,6 +365,7 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   await refused(MN, (FX) => { FX.st().dr.ends = Date.now() - 1000; }, notOtc + ' runs out the clock on the team picking');
   await refused(MN, (FX) => { const d = FX.st().dr; d.qT = d.qT || {}; d.qT[dr1.order[dr1.i].owner] = []; }, notOtc + ' empties another team\'s queue');
   await allowed(MN, (FX) => { const d = FX.st().dr; d.autoT = d.autoT || {}; d.autoT[notOtc] = 1; }, notOtc + ' turns on its own auto-draft');
+  { const oM = notOtc === 'SPG' ? M3 : SPG, oT = notOtc === 'SPG' ? T3 : 'SPG'; ok(!(((await oM.pull()).doc.dr.autoT || {})[notOtc]) && !!(((await MN.pull()).doc.dr.autoT || {})[notOtc]), 'auto-draft is private: ' + oT + ' doesn\'t see ' + notOtc + '\'s'); }
   await ROO.act((FX) => { FX.st().dr.run = 0; }, 'pause');
   // the auction: bid as yourself, your own max bids; the clock closes lots
   await ROO.act((FX) => { FX.st().set.clock = 600; FX.st().au.run = 1; const a = FX.st().au; const t = a.order[a.nom % a.order.length]; FX._room.nominate(t, ROO.DP.E.byId[a.pool.filter((id) => !a.sold.some((x) => x.id === id))[0]]); }, 'resume + nominate');
@@ -367,7 +390,7 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     ok(ex.s === 200 && ex.b.kind === 'dynasty-puck-league' && ex.b.v > 1 && Array.isArray(ex.b.doc.trades) && ex.b.doc.claims.every((c) => !c.hid) && !((ex.b.doc.au.mxT || {})[me2]), 'the commissioner downloads the league (claims and offers in, ' + me2 + '\'s max bids out)');
     ok((await req('GET', 'export', null, tok.SPG)).s === 403, 'a manager can\'t download the whole league');
     const lg = (await req('GET', 'log?n=20', null, tok[otherT])).b;
-    ok(lg.some((c) => c.team === me2 && /^a private move/.test(c.label) && !c.paths.length) && !lg.some((c) => c.paths.some((x) => x.indexOf('au.mxT') >= 0)), 'the log shows ' + otherT + ' only that ' + me2 + ' made a private move (a max bid looks like a claim or an offer)');
+    ok(lg.length && !lg.some((c) => c.team === me2 && /^a private move/.test(c.label)) && !lg.some((c) => c.paths.some((x) => x.indexOf('au.mxT') >= 0 || x.indexOf('au.mxAtT') >= 0)), 'the log doesn\'t show ' + otherT + ' that ' + me2 + ' set a max bid');
     // the live stream: open it as the other team, then change the max bid again
     const tk = (await req('POST', 'ticket', null, tok[otherT])).b.ticket;
     let streamed = '';
@@ -387,6 +410,21 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
     ok(la.by === me2 && Math.abs(la.bid - (lb.bid + 0.2)) < 1e-6, 'the league server answers with ' + me2 + '\'s private max at once (' + la.by + ' ' + la.bid + ')');
     log = (await req('GET', 'log?n=5', null, tok.ROO)).b;
     ok(log[0].team === 'clock' && /max bids/.test(log[0].label), 'credited to the league clock: ' + log[0].label);
+    // equal max bids: the earlier one wins (a max bid's time is the league's, not one the app makes up)
+    await refused(otherM, (FX) => { const a = FX.st().au; a.mxT = a.mxT || {}; a.mxT[otherT] = { [lot.id]: 7.7 }; a.mxAtT = a.mxAtT || {}; a.mxAtT[otherT] = { [lot.id]: Date.now() - 3600e3 }; }, otherT + ' sets a max bid with a made-up earlier time');
+    await allowed(otherM, (FX) => { const a = FX.st().au; a.mxT = a.mxT || {}; a.mxT[otherT] = { [lot.id]: 7.7 }; a.mxAtT = a.mxAtT || {}; a.mxAtT[otherT] = { [lot.id]: Date.now() }; }, otherT + ' sets the same max bid as ' + me2 + ', later');
+    const lt = (await ROO.pull()).doc.au.lots[0];
+    ok(lt.by === me2 && Math.abs(lt.bid - 7.7) < 1e-6, 'equal maxes: ' + me2 + '\'s, set first, leads at 7.7 (' + lt.by + ' ' + lt.bid + ')');
+    ok(!(((await otherM.pull()).doc.au.mxAtT || {})[me2]) && !!(((await otherM.pull()).doc.au.mxAtT || {})[otherT] || {})[lot.id], 'when a max bid was set is private too');
+    // the clock closes the lot: the team that lost him gets a private note, with its max
+    await ROO.act((FX) => { FX.st().au.lots[0].ends = Date.now() - 1000; }, 'the lot\'s clock runs out');
+    ok(await until(async () => (await ROO.pull()).doc.au.sold.some((x) => x.id === lot.id), 8000), 'the server signs him to ' + me2);
+    const dO = (await otherM.pull()).doc.au, dW = (await bidder.pull()).doc.au;
+    const lo = ((dO.lostT || {})[otherT] || [])[0];
+    ok(lo && lo.id === lot.id && lo.by === me2 && Math.abs(lo.mx - 7.7) < 1e-6 && Math.abs(lo.price - 7.7) < 1e-6, otherT + ' has a note: ' + me2 + ' won him at 7.7, its max was 7.7');
+    ok(!((dW.lostT || {})[otherT]), me2 + ' doesn\'t get ' + otherT + '\'s note');
+    ok(otherM.FX.notes(otherT).some((n) => /^au-lost:/.test(n.k) && /won/.test(n.t)), otherT + '\'s 🔔 says who won him');
+    ok(!dO.mxAtT || !Object.values(dO.mxAtT).some((m) => m && m[lot.id]), 'the sold lot\'s max-bid times are cleared');
   }
   await ROO.act((FX) => { FX.st().au.run = 0; }, 'pause');
   // ordinary moves go through: a lineup swap, a drop, and taking that drop back

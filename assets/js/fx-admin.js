@@ -50,7 +50,8 @@
           : U.teamBadge(t.from, 'sm') + ' <b>' + esc(U.teamAbbr(t.from)) + '</b> gives ' + lb(t.give) + '<br>' + U.teamBadge(t.to, 'sm') + ' <b>' + esc(U.teamAbbr(t.to)) + '</b> gives ' + lb(t.get);
         var end = t.reviewUntil && set.autoRun !== false ? '<div class="small faint">' + (set.tradeReview === 'vote' ? 'The vote closes' : 'Goes through on its own') + ' in ' + FX.until(new Date(t.reviewUntil)) + (set.tradeReview === 'vote' ? '' : ' unless you veto it') + '.</div>' : '';
         var own = FX.shared() && FX.me() && FX.parties(t).indexOf(FX.me()) >= 0 ? '<div class="small" style="color:var(--warn,#b45309)">⚠️ Your own team is in this trade. Approving your own deal is allowed, but the league sees it: a vote, or another manager looking first, is fairer.</div>' : '';
-        return '<li><span class="small">' + who + FX.tradeLine(t) + end + own + '</span><span class="grow"></span><span class="fxrv-act">' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</span></li>';
+        var drp = FX.dropText(t) ? '<div class="small fxtrdrop">✂️ To make room if it goes through: ' + esc(FX.dropText(t)) + '</div>' : '';
+        return '<li><span class="small">' + who + drp + FX.tradeLine(t) + end + own + '</span><span class="grow"></span><span class="fxrv-act">' + (set.tradeReview === 'vote' ? voteHtml(t) : '<button class="btn sm primary" type="button" data-ok="' + t.id + '">Approve</button><button class="btn sm" type="button" data-veto="' + t.id + '">Veto</button>') + '</span></li>';
       }).join('') + '</ul>' : '<p class="small muted">Nothing to review.</p>') + '</div>';
       h += '<div class="card"><h2>Waivers</h2><p class="small">' + s.claims.length + ' claim' + (s.claims.length === 1 ? '' : 's') + ' pending. Priority: ' + FX.priority().map(function (t) { return esc(U.teamAbbr(t)); }).join(' › ') + ' (' + (set.waivers === 'rolling' ? 'rolling: a winning claim sends the team to the back' : 'reverse standings, reset weekly') + ').</p><button class="btn" type="button" id="cm-wv">' + (set.autoRun === false ? 'Run waivers now' : 'End every waiver period now') + '</button><p class="small faint">' + (set.autoRun === false ? 'The league clock is off: claims wait for this run, which also makes every unclaimed player on waivers a free agent.' : 'The league clock settles each player\'s claims when his own waiver period ends. This button ends every waiver period at once: claims are settled now and everyone else on waivers becomes a free agent.') + '</p></div></div>';
       // settings
@@ -108,7 +109,11 @@
         var t = b.dataset.ok ? b.dataset.ok : b.dataset.veto; if (!t) return;
         var tr = s.trades.filter(function (x) { return x.id === t; })[0]; if (!tr) return;
         var nm = FX.parties(tr).map(U.teamAbbr).join('–');
-        if (b.dataset.ok && FX.shared() && !confirm('Approve the ' + nm + ' trade? It goes through at once and is posted for the league.' + (FX.parties(tr).indexOf(FX.me()) >= 0 ? ' Your own team is in it: the board will say the commissioner approved it.' : ''))) return;
+        var drT = FX.dropText(tr) ? '<p class="small fxtrdrop">✂️ To make room: ' + esc(FX.dropText(tr)) + ' (dropped onto waivers when it goes through).</p>' : '';
+        if (b.dataset.ok && FX.shared() && !b.dataset.sure) {
+          FX.ask('Approve the ' + nm + ' trade?', '<p class="small">' + esc(FX.tradeSummary(tr)) + '</p>' + drT + '<p class="small">It goes through at once and is posted for the league.' + (FX.parties(tr).indexOf(FX.me()) >= 0 ? ' Your own team is in it: the board will say the commissioner approved it.' : '') + '</p>', 'Approve', function () { b.dataset.sure = 1; b.click(); delete b.dataset.sure; });
+          return;
+        }
         if (b.dataset.ok) { var er = FX.execTrade(tr); if (!er && FX.shared() && FX.parties(tr).indexOf(FX.me()) >= 0) { FX.post('', '🛠️ The commissioner approved the ' + nm + ' trade, which includes their own team.', 1); FX.save(); } FX.toast(er ? 'Could not go through: ' + er : 'Approved: the ' + nm + ' trade is done and posted for the league', er ? null : 'See it', function () { DP.go('app-moves', null, { k: 'trade' }); }, 6000); } else {
           // a veto ends a deal two teams agreed to: confirm, with a reason the league sees (a closed vote gives its own)
           var veto = function (why) {
@@ -119,7 +124,7 @@
             FX.save(); FX.toast('Vetoed: the ' + nm + ' trade is off and ' + (tr.legs ? 'all ' + FX.parties(tr).length + ' teams were' : 'both teams were') + ' told'); FX.rerender();
           };
           if (b.dataset.vote) veto('league vote, ' + b.dataset.vote + ' teams to veto');
-          else FX.askReason('Veto this trade?', '<p>' + esc(FX.tradeSummary(tr)) + '</p><p class="small muted">The trade is called off: its players and picks stay where they are, and other offers can include them again. Both teams and the league see your reason.</p>', 'Veto it', veto, 'e.g. one side gets far too little, collusion');
+          else FX.askReason('Veto this trade?', '<p>' + esc(FX.tradeSummary(tr)) + '</p>' + drT.replace('(dropped onto waivers when it goes through)', '(nobody is dropped if you veto it)') + '<p class="small muted">The trade is called off: its players and picks stay where they are, and other offers can include them again. Both teams and the league see your reason.</p>', 'Veto it', veto, 'e.g. one side gets far too little, collusion');
           return;
         }
         FX.rerender();
