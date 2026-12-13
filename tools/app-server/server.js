@@ -319,6 +319,16 @@ function redactOps(ops, team) {
 // the list still match; a change sent back with a stand-in in it gets the real item put back (unhide). The
 // commissioner sees everything here (as on Fantrax), but not the max bids or queues above.
 const PARR = { claims: 1, trades: 1, log: 1 };
+// what each device keeps for itself (seen, the watch list, its counters): never part of the league everyone downloads
+// (fx-net.js leaves it out of every change; one that sends it was made by hand: the rules audit of December 2026)
+const PERSONAL = { n: 1, watch: 1, seen: 1, msgN: 1 };
+// a key that reaches an object's prototype, anywhere in a change's values (fx-sync.js refuses it in a path already)
+function protoKey(v, depth) {
+  if (!v || typeof v !== 'object') return false;
+  if (depth > 60) return true;
+  for (const k of Object.keys(v)) if (k === '__proto__' || k === 'constructor' || k === 'prototype' || protoKey(v[k], depth + 1)) return true;
+  return false;
+}
 const HIDE_ST = { pending: 1, countered: 1, declined: 1, withdrawn: 1, expired: 1 };
 const hidOf = (x) => sha(JSON.stringify(x)).slice(0, 16);
 function hideItem(arr, x, team) {
@@ -1141,7 +1151,11 @@ async function api(req, res, url) {
     if (!Array.isArray(b.ops) || typeof b.base !== 'number') return send(res, 400, { error: 'send base and ops' });
     if (b.ops.length > 5000 || !b.ops.every(SYNC.okOp)) return send(res, 400, { error: 'bad change' });
     if (!b.ops.length) return send(res, 200, { v: L.v, rebased: b.base !== L.v });
+    if (b.ops.some((o) => protoKey(o.v, 0))) return send(res, 400, { error: 'bad change' });
     if (!me.commish && b.ops.some((o) => (o.p || [])[0] === 'set' || !(o.p || []).length)) return send(res, 403, { error: 'Not saved: only the commissioner can change league settings.', rule: true });
+    if (!me.commish && b.ops.some((o) => PERSONAL[(o.p || [])[0]])) return send(res, 400, { error: 'bad change: that part is kept on each device, not in the league' });
+    // a manager's move is small (the whole league log or board at most): megabytes from one team would go to every app
+    if (!me.commish && JSON.stringify(b.ops).length > 1.5e6) return send(res, 413, { error: 'Not saved: that change is too big.', rule: true });
     if (b.base > L.v) return send(res, 409, { v: L.v, error: 'ahead of the server', resync: true });
     const since = recent.filter((c) => c.v > b.base);
     if (b.base < L.v && (!recent.length || recent[0].v > b.base + 1)) return send(res, 409, { v: L.v, error: 'too far behind', resync: true });

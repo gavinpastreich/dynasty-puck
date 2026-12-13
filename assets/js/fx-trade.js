@@ -248,8 +248,11 @@
       if (k.indexOf('p:') === 0) { var p = DP.E.byId[k.slice(2)]; if (!p || FX.owner(p) !== from) bad.push((p ? p.n : 'a player') + ' is no longer on ' + U.teamName(from)); }
       else { var pk = DP.E.pickByKey(k.slice(2)); if (!pk || FX.pickOwner(pk) !== from) bad.push((pk ? FX.pickName(pk) : 'a pick') + ' no longer belongs to ' + U.teamName(from)); else if (FX.pickUsed(pk)) bad.push(FX.pickName(pk) + ' was already used in the draft'); }
     };
-    FX.legs(tr).forEach(function (l) { chk(l.k, l.f); });
     var keys = FX.tradeKeys(tr), P = FX.parties(tr);
+    // every player, pick and cap amount moves between the teams in the deal (a hand-made offer could take one from a
+    // team that was never asked: the rules audit of December 2026)
+    if (FX.legs(tr).some(function (l) { return P.indexOf(l.f) < 0 || P.indexOf(l.t) < 0 || l.f === l.t; })) bad.push('everything in a trade moves between the teams in it');
+    FX.legs(tr).forEach(function (l) { chk(l.k, l.f); });
     dropList(tr).forEach(function (x) {
       var p = DP.E.byId[x.id];
       if (P.indexOf(x.t) < 0) bad.push('only the teams in the deal can drop players with it');

@@ -204,6 +204,21 @@ site, so `http://localhost:8800/#/app-net` is the app.
   link into the site; and seven smaller ones). All ten are fixed and each is tried again by
   `tools/test/check_hardening.js` (42 checks, which fail on the code before the fixes) and
   `tools/test/check_maillink.js`.
+* **Rule-check audit (2026-12-13):** an independent audit of the server's rule check (`tools/app-server/guard.js`)
+  tried hand-made changes a manager's browser could send instead of the app's own, and found 28 that got through:
+  removing another team's dead cap, taking another team's player or pick inside an offer to someone else, changing
+  contracts, capX or the review window, writing trade lines in the log or posts under the league's name, bidding
+  below the minimum or for another team, an auction or draft clock moved, a pick made before the clock had run, an
+  undo of a trade, pick or bid, floods of posts, claims or log lines, and duplicate ids. All 28 are fixed. The guard
+  now replays what the change claims happened (the trades it completes and the pick it makes) in the server's copy
+  of the app, and judges the rest of the change against that replay: players, contracts, dead cap, waivers, cap and
+  rosters, the log, the board, the auction and the draft. The commit route also refuses (400) any key named
+  `__proto__`, `constructor` or `prototype` anywhere in a change, a manager's change to what each device keeps for
+  itself (`n`, `watch`, `seen`, `msgN`), and (413) a manager's change over 1.5 MB. The app's own trade check
+  (`FX.tradeStale`) refuses an offer that moves anything to or from a team outside the deal. Every finding is replayed
+  by `tools/test/check_guard.js` (one script per finding in `tools/test/guard/`, each on its own test server; a
+  script passes only when the change is refused for the right reason, and the honest version of the same move is
+  still accepted).
 * Tested by `tools/test/check_shared.js` (three managers in three browsers; it also checks that no ordinary move was
   refused by the rule check, a flag changed in the browser, a move made offline, a draft surviving a redraw) and
   `tools/test/check_server.js` (no browser: the server's clocks, 30-odd attempts to break the rules through the API,
@@ -219,8 +234,9 @@ site, so `http://localhost:8800/#/app-net` is the app.
 2. **HTTPS only**, with HSTS, from a host that terminates TLS (all of the options below do). Run the server with
    `--trust-proxy` behind it so the rate limits see real addresses, and set `--origin` to the site's address.
 3. **The rules checked on the server: built (December 2026)**, see above. What a production version would still add:
-   a full audit by someone other than its author, and the same checks for the commissioner's own moves where the league
-   wants them (today the commissioner is trusted, as in Fantrax).
+   a review by someone outside the league (an independent audit of the rule check was done and its 28 findings fixed,
+   see above), and the same checks for the commissioner's own moves where the league wants them (today the
+   commissioner is trusted, as in Fantrax).
 4. **Secret max bids: built (December 2026)**, see above.
 5. **Clocks that run with nobody online: built (December 2026)**, see above. In production the server needs to stay up
    (an always-on host, below): the clocks are only as reliable as the machine running them.
