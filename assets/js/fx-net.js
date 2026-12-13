@@ -542,8 +542,11 @@
   };
   FX.netLeave = function (all) {   // sign this device out on the server too (all: every device of my team), then forget it here
     var done = function () { try { sessionStorage.setItem('fxnetleft', JSON.stringify({ url: base(), team: N.team, all: !!all })); } catch (e) { /* storage off */ } U.store.del(CFG); if (FX.netKey) U.store.del(FX.netKey); location.hash = '#/app-net'; location.reload(); };
-    if (!N.on) { done(); return; }
-    req('POST', '/api/signout', { all: !!all }).then(done, done);
+    // this browser's notifications end too, whatever the server answers (signing out while it's down or offline would
+    // otherwise leave them coming until the device key expires; security review, 2026-12-13)
+    var unsub = function () { try { return wpCan() ? wpSub().then(function (x) { return x && x.unsubscribe(); }).catch(function () { /* no subscription */ }) : Promise.resolve(); } catch (e) { return Promise.resolve(); } };
+    if (!N.on) { unsub().then(done, done); return; }
+    req('POST', '/api/signout', { all: !!all }).then(function () { return unsub(); }, function () { return unsub(); }).then(done, done);
   };
   FX.netSetup = function (url, key, name, restart, fresh, cm, src, savedAt) {
     url = cleanUrl(url);
@@ -777,7 +780,7 @@
       var L = r.b.list || [], byH = {};
       L.forEach(function (d) { byH[d.h] = d; });
       box.dataset.n = L.length; box._byH = byH; box._alerts = !!r.b.alerts;
-      box.innerHTML = '<ul class="list-plain">' + L.map(function (d) { return '<li><span>' + esc(d.dev || 'a browser') + (d.me ? ' <span class="badge good">this one</span>' : '') + (d.commish ? ' <span class="badge">commissioner</span>' : '') + (num(d.pk) ? ' <span title="a passkey came with it">🔑</span>' : '') + '</span><span class="grow"></span><span class="faint">since ' + when(d.since) + ' · used ' + esc(ago(d.used || d.since)) + (d.from ? ' · from ' + esc(d.from) : '') + '</span>' + (d.me ? '' : ' <button class="btn sm ghost" type="button" data-devout="' + esc(d.h) + '" aria-label="Sign out ' + esc(d.dev || 'that browser') + '">Sign out</button>') + '</li>'; }).join('') + '</ul>' +
+      box.innerHTML = '<ul class="list-plain">' + L.map(function (d) { return '<li><span>' + esc(d.dev || 'a browser') + (d.me ? ' <span class="badge good">this one</span>' : '') + (d.commish ? ' <span class="badge">commissioner</span>' : '') + (num(d.pk) ? ' <span title="a passkey came with it">🔑</span>' : '') + (d.wp ? ' <span title="notifications on">🔔</span>' : '') + '</span><span class="grow"></span><span class="faint">since ' + when(d.since) + ' · used ' + esc(ago(d.used || d.since)) + (d.from ? ' · from ' + esc(d.from) : '') + '</span>' + (d.me ? '' : ' <button class="btn sm ghost" type="button" data-devout="' + esc(d.h) + '" aria-label="Sign out ' + esc(d.dev || 'that browser') + '">Sign out</button>') + '</li>'; }).join('') + '</ul>' +
         '<p class="faint">Don\'t recognize one? Sign it out, and if a code got around, sign out every device below and ask the commissioner for a new code. With phone alerts on, your phone is told whenever a new device signs in as your team.</p>';
       if (box.dataset.wired) return; box.dataset.wired = 1;
       box.addEventListener('click', function (e) {
@@ -840,11 +843,12 @@
     var box = U.qs('#net-push', el); if (!box) return;
     var KL = { trade: 'Trades: offers, answers, reviews and votes', lineup: 'Lineup: problems, injured starters, starters with no games, near graduation', auction: 'Auction: outbid, your turn to nominate, won and lost', draft: 'Prospect draft: on the clock, your picks', waiver: 'Waivers: claims you lost', league: 'League: the commissioner\'s notes and announcements, polls, replies to your posts', msg: 'Private messages' };
     var choices = function (a) {
-      var cols = [a.avail ? ['push', '📲 Phone'] : null, a.mail ? ['mail', '✉️ Email'] : null].filter(Boolean), mute = a.mute || {};
+      // one 'push' choice covers the ntfy app and this browser's own notifications
+      var cols = [a.avail || a.wp ? ['push', a.avail && a.wp ? '📲 Phone, 🔔 devices' : a.wp ? '🔔 Notifications' : '📲 Phone'] : null, a.mail ? ['mail', '✉️ Email'] : null].filter(Boolean), mute = a.mute || {};
       if (!cols.length || !a.kinds) return '';
       return '<details id="net-pkinds" class="small" style="margin-top:8px"' + (box.dataset.kopen ? ' open' : '') + '><summary><b>What gets sent</b></summary><table class="t"><thead><tr><th>Alert</th>' + cols.map(function (c) { return '<th class="c">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
         a.kinds.map(function (k) { return '<tr><td>' + esc(KL[k] || k) + '</td>' + cols.map(function (c) { return '<td class="c"><input type="checkbox" data-ak="' + esc(k) + '" data-ch="' + c[0] + '"' + ((mute[c[0]] || []).indexOf(k) < 0 ? ' checked' : '') + ' aria-label="' + esc(c[1].slice(c[1].indexOf(' ') + 1) + ': ' + (KL[k] || k)) + '"></td>'; }).join('') + '</tr>'; }).join('') +
-        '</tbody></table><p class="faint">' + (a.avail && !a.on ? 'Phone: once alerts are on. ' : '') + (a.mail ? (a.mailTo ? 'Email: to ' + a.mailTo + ' address' + (a.mailTo > 1 ? 'es' : '') + ', in batches. ' : 'Email: turn it on for one of your confirmed sign-in emails (✉️ Sign-in emails, on this page). ') : '') + 'A new device signing in as your team always alerts.</p> <span id="net-akmsg" role="status" class="faint"></span></details>';
+        '</tbody></table><p class="faint">' + (a.avail && !a.on && !a.wp ? 'Phone: once alerts are on. ' : '') + (a.mail ? (a.mailTo ? 'Email: to ' + a.mailTo + ' address' + (a.mailTo > 1 ? 'es' : '') + ', in batches. ' : 'Email: turn it on for one of your confirmed sign-in emails (✉️ Sign-in emails, on this page). ') : '') + 'A new device signing in as your team always alerts.</p> <span id="net-akmsg" role="status" class="faint"></span></details>';
     };
     var wireChoices = function (a) {
       var d = U.qs('#net-pkinds', box); if (!d) return;
@@ -857,7 +861,7 @@
       });
     };
     var paint = function (a) {
-      if (a && !a.avail && a.mail) { box.innerHTML = '<p class="muted">This league server doesn\'t send phone alerts (whoever runs it starts it with <code>--ntfy</code> for that), but it can email them: turn that on for one of your confirmed sign-in emails.</p>' + choices(a); wireChoices(a); return; }
+      if (a && !a.avail && (a.mail || a.wp)) { box.innerHTML = '<p class="muted">This league server doesn\'t send alerts through the ntfy app (whoever runs it starts it with <code>--ntfy</code> for that)' + (a.mail ? ', but it can email them: turn that on for one of your confirmed sign-in emails.' : '.') + '</p>' + choices(a); wireChoices(a); return; }
       if (!a || !a.avail) { box.innerHTML = '<p class="muted">This league server doesn\'t send phone alerts (whoever runs it starts it with <code>--ntfy</code> for that). The 🔔 alerts in the bell still pop up while the app is open in another tab.</p>'; return; }
       var what = '<p class="faint">What buzzes: trade offers and answers, reviews and votes, being outbid, your turn in the auction or draft, waiver results, lineup problems, replies to your posts and the commissioner\'s notes, and a new device signing in as your team (choose below). Your own moves don\'t buzz your phone.</p>';
       if (!a.on) {
@@ -889,6 +893,106 @@
       var cp = U.qs('#net-pcopy', box); if (cp) cp.addEventListener('click', function () { U.copy(a.topic, 'Topic copied'); });
     };
     reqp('GET', '/api/alerts').then(function (r) { if (r.s === 200) paint(r.b); else box.innerHTML = '<p class="muted">Couldn\'t reach the server.</p>'; });
+  }
+  // notifications on this device (Web Push): the browser's own, no app to install. assets/push-sw.js shows them (a
+  // scope of its own, so it never touches sw.js or the server's /api); the server encrypts each for this device only.
+  var WP_SW = 'assets/push-sw.js', WP_SCOPE = 'assets/push/';
+  var wpCan = function () { return typeof window !== 'undefined' && window.isSecureContext && 'serviceWorker' in navigator && typeof window.PushManager !== 'undefined' && typeof window.Notification !== 'undefined'; };
+  var wpB64 = function (u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  var wpU8 = function (b64) { var s = atob(String(b64).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(b64).length + 3) % 4)), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+  var wpReg = function () { return navigator.serviceWorker.getRegistration(WP_SCOPE).then(function (r) { return r && r.scope.indexOf('/' + WP_SCOPE) > 0 ? r : null; }); };
+  function wpActive() {   // the helper registered and running (subscribing needs an active worker)
+    return navigator.serviceWorker.register(WP_SW, { scope: WP_SCOPE }).then(function (reg) {
+      if (reg.active) return reg;
+      return new Promise(function (res, rej) {
+        var w = reg.installing || reg.waiting; if (!w) return rej(new Error('the notification helper didn\'t start'));
+        w.addEventListener('statechange', function () { if (w.state === 'activated') res(reg); else if (w.state === 'redundant') rej(new Error('the notification helper didn\'t install')); });
+      });
+    });
+  }
+  var wpSub = function () { return wpReg().then(function (r) { return r ? r.pushManager.getSubscription() : null; }); };
+  // blocked or not: the Permissions API where there is one (some browsers' Notification.permission says "denied" for
+  // a site that was never asked)
+  var wpPerm = function () { try { return navigator.permissions.query({ name: 'notifications' }).then(function (x) { return x.state === 'prompt' ? 'default' : x.state; }, function () { return Notification.permission; }); } catch (e) { return Promise.resolve(Notification.permission); } };
+  // a tap on a notification with the app already open: the helper says which page to show
+  if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', function (e) {
+    var u = e.data && e.data.dpOpen; if (typeof u === 'string' && /^#\/[\w\-./?=&%+~,:]*$/.test(u)) location.hash = u;
+  });
+  var wpSeq = 0;   // the page redraws on live updates: an answer from before the latest action or load is dropped
+  function devicePush(el) {
+    var box = U.qs('#net-wpush', el); if (!box) return;
+    var cur = function () { var b = U.qs('#net-wpush'); return b && document.contains(b) ? b : box; };
+    var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var home = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    var head = '<h3 style="margin:0 0 4px">🔔 Notifications on this device</h3>';
+    var say = function (t, cls) { var m = U.qs('#net-wpmsg', cur()); if (m) { m.className = cls || ''; m.textContent = t; } };
+    var paint = function (w, local, perm) {
+      box = cur();
+      if (!w || !w.avail) { box.innerHTML = ''; return; }   // this server doesn't send them: the ntfy and email parts say what it does
+      var devs = (w.devs || []).filter(function (d) { return !d.me; }), others = devs.length ? '<p class="faint">Also on for ' + devs.length + ' other device' + (devs.length > 1 ? 's' : '') + ' of your team: ' + devs.map(function (d) { return esc(d.dev || 'a browser'); }).join(', ') + '.</p>' : '';
+      if (!wpCan()) {
+        box.innerHTML = head + (ios && !home ? '<p>On an iPhone or iPad, notifications come to the app on the home screen: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>, open the app from the home screen and turn them on here.</p>'
+          : '<p class="muted">This browser can\'t show notifications from the league' + (window.isSecureContext ? '' : ' (the page isn\'t on https)') + '. The ntfy app or email (below) can.</p>') + others;
+        return;
+      }
+      var denied = perm === 'denied', on = w.on && !!local;
+      box.innerHTML = head + (on ? '<p class="good">✓ On for this device: what needs ' + esc(U.teamName(N.team)) + ' shows up here with the app closed.</p>' +
+          '<p><button class="btn sm" type="button" id="net-wptest">Send a test</button> <button class="btn sm ghost" type="button" id="net-wpoff">Turn off on this device</button> <span id="net-wpmsg" role="status"></span></p>'
+        : denied ? '<p class="warn">Notifications are blocked for this site in this browser\'s settings. Allow them there (the site settings, Notifications), then reload this page.</p>'
+        : '<p>The browser\'s own notifications, no app to install: what needs ' + esc(U.teamName(N.team)) + ' (the same choices as the phone alerts below), with the app closed. One device at a time: turn them on on each phone or computer you want them on.</p>' +
+          '<p><button class="btn sm primary" type="button" id="net-wpon">Turn on for this device</button> <span id="net-wpmsg" role="status"></span></p>') + others +
+        '<hr style="border:0;border-top:1px solid var(--line2);margin:12px 0">';
+      var bOn = U.qs('#net-wpon', box), bOff = U.qs('#net-wpoff', box), bTest = U.qs('#net-wptest', box);
+      if (bOn) bOn.addEventListener('click', function () {
+        bOn.disabled = true; say('Asking the browser…'); ++wpSeq;
+        Notification.requestPermission().then(function (p) {
+          if (p !== 'granted') throw new Error(p === 'denied' ? 'Not allowed: the browser blocked notifications for this site' : 'Not turned on: the browser didn\'t allow notifications');
+          return wpActive();
+        }).then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (old) {   // one made with another league server's key can't be used
+            var k = old && old.options && old.options.applicationServerKey;
+            if (old && k && wpB64(new Uint8Array(k)) !== w.key) return old.unsubscribe().then(function () { return null; });
+            return old;
+          }).then(function (old) { return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wpU8(w.key) }); });
+        }).then(function (sub) {
+          return reqp('POST', '/api/webpush', { sub: sub.toJSON() }).then(function (x) {
+            if (x.s !== 200) { sub.unsubscribe(); throw new Error((x.b && x.b.error) || 'Couldn\'t reach the server'); }
+            wpSeq++; paint(x.b, sub, 'granted'); U.toast('🔔 Notifications on for this device: send a test');
+          });
+        }).catch(function (e) { bOn.disabled = false; say('⚠️ ' + (e && e.message ? e.message : 'Couldn\'t turn them on'), 'bad'); });
+      });
+      if (bOff) bOff.addEventListener('click', function () {
+        bOff.disabled = true; ++wpSeq;
+        wpSub().then(function (s) { return s ? s.unsubscribe() : null; }).catch(function () { /* gone already */ }).then(function () {
+          return reqp('POST', '/api/webpush', { off: true });
+        }).then(function (x) { if (x.s !== 200) { bOff.disabled = false; say('⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'), 'bad'); return; } wpSeq++; paint(x.b, null, 'granted'); U.toast('Notifications off on this device'); });
+      });
+      if (bTest) bTest.addEventListener('click', function () {
+        say('Sending…');
+        reqp('POST', '/api/webpush', { test: true }).then(function (x) {
+          if (x.s === 200) say('✓ Sent: it should show up on this device in a few seconds.', 'good');
+          else if (x.s === 410) { load(); U.toast('⚠️ ' + x.b.error); }
+          else say('⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'), 'bad');
+        });
+      });
+    };
+    var load = function () {
+      var seq = ++wpSeq;
+      reqp('GET', '/api/webpush').then(function (r) {
+        if (seq !== wpSeq) return;
+        if (r.s !== 200) { cur().innerHTML = ''; return; }
+        if (!r.b.avail || !wpCan()) { paint(r.b, null); return; }
+        Promise.all([wpSub().catch(function () { return null; }), wpPerm()]).then(function (a) {
+          var local = a[0], perm = a[1];
+          if (seq !== wpSeq) return;
+          // the server has this device on but the browser no longer has the subscription (cleared, or notifications
+          // blocked since): off on the server too, so nothing is sent into the void
+          if (r.b.on && !local) reqp('POST', '/api/webpush', { off: true }).then(function (x) { paint(x.s === 200 ? x.b : r.b, null, perm); });
+          else paint(r.b, local, perm);
+        });
+      });
+    };
+    load();
   }
   // the nightly build's feed (tools/app-server/feed.js): today the site's build reads the league from Fantrax; with
   // DP_LEAGUE_SERVER and DP_LEAGUE_KEY set it reads this server instead. The key is shown once and only reads the feed.
@@ -986,7 +1090,7 @@
         DP.E.teams.slice().sort(function (a, b) { return U.teamName(a).localeCompare(U.teamName(b)); }).map(function (t) {
           var x = T[t] || { devices: [] }, last = x.devices.map(function (d) { return d.used || d.since; }).sort().pop();
           var dv = (x.devices || []).slice().sort(function (p, q) { return String(q.used || q.since).localeCompare(String(p.used || p.since)); });
-          return '<tr><td>' + FX.chip(t, { resp: true }) + '</td><td>' + (dv.length ? '<details class="fxdevs"><summary>' + dv.length + ' device' + (dv.length === 1 ? '' : 's') + '</summary><ul class="list-plain small">' + dv.map(function (d) { return '<li>' + esc(d.dev || 'a browser') + (d.commish ? ' <span class="badge">commissioner</span>' : '') + '<br><span class="faint">used ' + esc(ago(d.used || d.since)) + (d.from ? ' · from ' + esc(d.from) : '') + '</span></li>'; }).join('') + '</ul></details>' : '<span class="faint">none</span>') + '</td><td class="small">' + (last ? esc(ago(last)) : '<span class="faint">never</span>') + '</td><td>' + (x.pin ? '<span title="team PIN on">🔒</span>' : '<span class="faint">–</span>') + (num(x.passkeys) ? ' <span title="' + num(x.passkeys) + ' passkey' + (x.passkeys === 1 ? '' : 's') + '">🔑' + num(x.passkeys) + '</span>' : '') + (num(x.emails) ? ' <span title="' + num(x.emails) + ' sign-in email' + (x.emails === 1 ? '' : 's') + '">✉️' + num(x.emails) + '</span>' : '') + '</td><td><button class="btn sm ghost" type="button" data-reissue="' + esc(t) + '" aria-label="New join code for ' + esc(U.teamName(t)) + '">New code</button></td></tr>';
+          return '<tr><td>' + FX.chip(t, { resp: true }) + '</td><td>' + (dv.length ? '<details class="fxdevs"><summary>' + dv.length + ' device' + (dv.length === 1 ? '' : 's') + '</summary><ul class="list-plain small">' + dv.map(function (d) { return '<li>' + esc(d.dev || 'a browser') + (d.commish ? ' <span class="badge">commissioner</span>' : '') + (d.wp ? ' <span title="notifications on">🔔</span>' : '') + '<br><span class="faint">used ' + esc(ago(d.used || d.since)) + (d.from ? ' · from ' + esc(d.from) : '') + '</span></li>'; }).join('') + '</ul></details>' : '<span class="faint">none</span>') + '</td><td class="small">' + (last ? esc(ago(last)) : '<span class="faint">never</span>') + '</td><td>' + (x.pin ? '<span title="team PIN on">🔒</span>' : '<span class="faint">–</span>') + (num(x.passkeys) ? ' <span title="' + num(x.passkeys) + ' passkey' + (x.passkeys === 1 ? '' : 's') + '">🔑' + num(x.passkeys) + '</span>' : '') + (num(x.emails) ? ' <span title="' + num(x.emails) + ' sign-in email' + (x.emails === 1 ? '' : 's') + '">✉️' + num(x.emails) + '</span>' : '') + '</td><td><button class="btn sm ghost" type="button" data-reissue="' + esc(t) + '" aria-label="New join code for ' + esc(U.teamName(t)) + '">New code</button></td></tr>';
         }).join('') + '<tr><td><b>Commissioner code</b></td><td></td><td></td><td></td><td><button class="btn sm ghost" type="button" data-reissue="_commish" aria-label="New commissioner code">New code</button></td></tr></tbody></table></div><div id="net-newcode"></div>';
       box.onclick = function (e) {   // one handler, however often the table is drawn again (after a new code, a tab coming back)
         var b = e.target.closest('[data-reissue]'); if (!b) return;
@@ -1051,7 +1155,7 @@
           (so ? '<p class="small"><button class="btn sm ghost" type="button" id="net-leave">Leave this league on this device</button> <span class="faint">(goes back to your own sandbox; join again with your code)</span></p>' : '<p class="small faint">Signing out is under 🔒 Your sign-in.</p>') + '</div>' +
           (so ? '</div>' :
           '<div class="card"><h2>🔒 Your sign-in</h2><div id="net-mine" class="small"><p class="muted">Loading…</p></div></div></div>' +
-          '<div class="grid g2" style="margin-top:14px"><div class="card" id="net-alerts"><h2>📲 Phone and email alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
+          '<div class="grid g2" style="margin-top:14px"><div class="card" id="net-alerts"><h2>📲 Phone and email alerts</h2><div id="net-wpush" class="small"></div><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
           '<div class="card"><h2>Who\'s here</h2><div id="net-who" class="small"><p class="muted">Loading…</p></div></div></div>' +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>💾 Backups <span class="badge">commissioner</span></h2><div id="net-bk" class="small"><p class="muted">Loading…</p></div><p><button class="btn sm" type="button" id="net-dl">⬇️ Download a copy of the league</button> <span id="net-dlmsg" class="small" role="status"></span></p><p class="small faint">Keep one somewhere safe now and then: if the server\'s machine is lost, a new server starts from it (set the league up from a saved copy). Other teams\' max bids and draft queues aren\'t in it.</p><details id="net-rb" style="margin-top:8px"><summary><b>Go back to an earlier copy</b> <span class="small muted">(undoes every move made since; everyone stays signed in)</span></summary><div id="net-rbl" class="small" style="margin-top:8px"><p class="muted">Loading…</p></div></details></div>' : '') +
@@ -1064,7 +1168,7 @@
         // join again right here: the device stays a (signed-out) member of this league until the new code works; it
         // never falls back to a private sandbox that looks like the league (tenth usability test)
         var rj = U.qs('#net-rejoin', el); if (rj) rj.addEventListener('click', function () { FX.netRejoin(); });
-        mySignIn(el); phoneAlerts(el); if (N.commish) security(el);
+        mySignIn(el); devicePush(el); phoneAlerts(el); if (N.commish) security(el);
         if (!so) todo(el);
         if (U.qs('#net-newcodes', el)) {
           showCodes(U.qs('#net-newcodes', el), nc, nc.cm, true);

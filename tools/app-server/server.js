@@ -3,6 +3,7 @@
  *
  *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *] [--no-clock] [--no-rules]
  *                                  [--ntfy https://ntfy.sh] [--ntfy-token tk_...] [--site-url https://...]
+ *                                  [--no-web-push] [--vapid-subject mailto:...] [--push-hosts host:port]
  *                                  [--backup-cmd 'rclone copy "$DP_BACKUP" remote:dp'] [--new-setup-key]
  *                                  [--public-url https://...] [--mail-from league@example.com] [--mail-gap-ms 600000]
  *                                  (DP_SMTP in the environment)
@@ -158,7 +159,8 @@ function load() {
     });
   }
 }
-function saveKeys() { const t = F_KEYS + '.tmp'; fs.writeFileSync(t, JSON.stringify(access, null, 1)); fs.renameSync(t, F_KEYS); }
+// owner-only (0600): device keys, alert topics, push subscriptions and the push signing key (security review, 2026-12-13)
+function saveKeys() { const t = F_KEYS + '.tmp'; fs.writeFileSync(t, JSON.stringify(access, null, 1), { mode: 0o600 }); fs.chmodSync(t, 0o600); fs.renameSync(t, F_KEYS); }
 let snapTimer = null;
 function snapshot(now) {
   const write = () => { snapTimer = null; const t = F_STATE + '.tmp'; fs.writeFileSync(t, JSON.stringify(L)); fs.renameSync(t, F_STATE); };
@@ -502,10 +504,10 @@ const muted = (team, ch, kind) => kind !== 'sec' && (((access.prefs || {})[team]
 const freshOf = (ns, sent) => { const had = new Set(sent || []); return ns.filter((n) => !had.has(pushKey(n))).filter((n, i, all) => all.findIndex((x) => pushKey(x) === pushKey(n)) === i); };
 function alertsAfter(author) {
   if (!CLOCK || !L.doc) return;
-  const push = NTFY ? Object.keys(access.alerts || {}) : [], mail = MAILON ? mailTeams() : [];
-  if (!push.length && !mail.length) return;
+  const push = NTFY ? Object.keys(access.alerts || {}) : [], mail = MAILON ? mailTeams() : [], web = wpOn() ? wpTeams() : [];
+  if (!push.length && !mail.length && !web.length) return;
   const t0 = Date.now(); let dirty = false;
-  Array.from(new Set(push.concat(mail))).forEach((team) => {
+  Array.from(new Set(push.concat(mail, web))).forEach((team) => {
     let ns;
     try { ns = teamNotes(team); } catch (e) { pushStat.err = 'notes: ' + String(e.message || e).slice(0, 140); console.error('alerts:', e.stack || e); return; }
     const keys = Array.from(new Set(ns.map(pushKey)));
@@ -513,8 +515,13 @@ function alertsAfter(author) {
     if (a) {   // phone
       const fresh = author === team ? [] : freshOf(ns, a.sent).filter((n) => !muted(team, 'push', kindOf(n)));
       if (keys.join('\n') !== (a.sent || []).join('\n')) { a.sent = keys; dirty = true; }
-      fresh.slice(0, 3).forEach((n) => ntfySend(alertMsg(a, n)));
-      if (fresh.length > 3) ntfySend(alertMsg(a, { ic: '🔔', t: (fresh.length - 3) + ' more in the app', href: '#/app', now: 0 }));
+      buzz(team, 'ntfy', fresh, (n) => ntfySend(alertMsg(a, n)));
+    }
+    const w = web.indexOf(team) >= 0 && access.wp[team];
+    if (w) {   // the devices with notifications on: the same choices as the phone (ntfy)
+      const fresh = author === team ? [] : freshOf(ns, w.sent).filter((n) => !muted(team, 'push', kindOf(n)));
+      if (keys.join('\n') !== (w.sent || []).join('\n')) { w.sent = keys; dirty = true; }
+      buzz(team, 'web', fresh, (n) => wpTeam(team, wpMsg(team, n)));
     }
     if (mail.indexOf(team) >= 0) {   // email: queued, sent in batches by flushMail
       const q = mailQ(team, keys), fresh = author === team ? [] : freshOf(ns, q.sent).filter((n) => !muted(team, 'mail', kindOf(n)));
@@ -526,11 +533,27 @@ function alertsAfter(author) {
   if (dirty) saveKeys();
   pushStat.runs++; pushStat.ms = Date.now() - t0;
 }
+// at most 3 alerts at once and BUZZ_MAX a minute per team and channel, the rest folded into one "N more in the app": a
+// manager sending another team twenty offers in a row buzzes its phone a few times, not twenty times on every device
+// (security review, 2026-12-13). What didn't buzz is still in the app's bell; the count goes with the next alert that
+// fits (the clock's run every 5 minutes at the latest).
+const BUZZ_MAX = 6, buzzLog = new Map(), buzzHeld = new Map();
+function buzz(team, ch, fresh, send) {
+  const k = team + '|' + ch, now = Date.now(), log = (buzzLog.get(k) || []).filter((t) => now - t < 6e4), held = buzzHeld.get(k) || 0;
+  const room = BUZZ_MAX - log.length;
+  if (!fresh.length && !held) { buzzLog.set(k, log); return; }
+  if (room <= 0) { buzzHeld.set(k, held + fresh.length); buzzLog.set(k, log); return; }
+  const one = !held && fresh.length <= Math.min(3, room) ? fresh : fresh.slice(0, Math.max(0, Math.min(3, room - 1)));
+  one.forEach((n) => { send(n); log.push(now); });
+  const more = held + fresh.length - one.length;
+  if (more > 0) { send({ ic: '🔔', t: more + ' more in the app', href: '#/app', now: 0 }); log.push(now); }
+  buzzHeld.delete(k); buzzLog.set(k, log);
+}
 // the bell also changes with no one's move (the nightly data: an injured starter, a week with no games)
 setInterval(() => { try { alertsAfter(null); } catch (e) { console.error('phone alerts:', e.stack || e); } }, 5 * 6e4).unref();
 const alertView = (team) => {
   const a = (access.alerts || {})[team], u = NTFY ? new URL(NTFY) : null, pf = (access.prefs || {})[team] || {};
-  return { avail: !!NTFY && !!CLOCK, on: !!a, kinds: KINDS, mute: { push: pf.push || [], mail: pf.mail || [] }, mail: MAILON && !!CLOCK, mailTo: MAILON ? mailAddrs(team).length : 0, server: NTFY || undefined, topic: a ? a.topic : undefined, at: a ? a.at : undefined,
+  return { avail: !!NTFY && !!CLOCK, wp: wpOn(), on: !!a, kinds: KINDS, mute: { push: pf.push || [], mail: pf.mail || [] }, mail: MAILON && !!CLOCK, mailTo: MAILON ? mailAddrs(team).length : 0, server: NTFY || undefined, topic: a ? a.topic : undefined, at: a ? a.at : undefined,
     web: a ? NTFY + '/' + a.topic : undefined, app: a && u ? 'ntfy://' + u.host + u.pathname.replace(/\/$/, '') + '/' + a.topic + (u.protocol === 'http:' ? '?secure=false' : '') : undefined };
 };
 
@@ -610,6 +633,60 @@ function flushMail() {
 }
 setInterval(() => { try { flushMail(); } catch (e) { console.error('email alerts:', e.stack || e); } }, Math.min(6e4, Math.max(200, MAIL_GAP / 4))).unref();
 
+// ------------------------------------------------------------------ notifications on the device itself (Web Push)
+// For a manager without the ntfy app: on the Shared league page a phone or computer turns on notifications for itself.
+// The browser subscribes with its own push service (Chrome and Android: Google; Firefox: Mozilla; Safari and iPhone
+// home-screen apps: Apple) and the server sends that device what needs the team, encrypted so only that device can read
+// it (webpush.js: RFC 8291 and 8292, the server's own signing key kept in the keys file). The same choices as the ntfy
+// alerts (the 📲 Phone column). A device's notifications belong to its sign-in: signing the device out ends them, and a
+// push service that says a subscription is gone (404, 410) has it forgotten. Only the browsers' push services are
+// written to (--push-hosts adds one, for a test or a league's own). On while the league clock runs; --no-web-push for
+// off. --vapid-subject names the sender to the push services (default: the site's https address, else the mail sender).
+const WP = require('./webpush.js');
+const WP_SUBJECT = (() => {
+  const s = String(arg('--vapid-subject', process.env.DP_VAPID_SUBJECT || ''));
+  if (/^(mailto:[^\s@]+@[^\s@]+|https:\/\/[^\s]+)$/.test(s)) return s;
+  const u = SITE || PUBLIC; if (/^https:/.test(u)) return new URL(u).origin;
+  return MAIL.okAddr(MAIL_FROM) ? 'mailto:' + MAIL_FROM : '';
+})();
+const WP_HOSTS = String((() => { const v = arg('--push-hosts', process.env.DP_PUSH_HOSTS || ''); return v == null || /^--/.test(v) ? '' : v; })()).split(',').map((x) => x.trim()).filter(Boolean);
+const WP_MAX = 8;   // devices a team can have notifications on
+const wpOn = () => !!CLOCK && !!WP_SUBJECT && !process.argv.includes('--no-web-push');
+const wpStat = { sent: 0, failed: 0, gone: 0, err: '' };
+const wpTested = new Map(), wpSubLog = new Map();   // device key -> its last test; its subscribe calls in the last minute
+function wpKeys() { if (!access.vapid || !access.vapid.d) { access.vapid = WP.newKeys(); saveKeys(); } return access.vapid; }
+// a team's subscriptions whose device is still signed in (the rest are dropped here)
+function wpLive(team) {
+  const w = (access.wp || {})[team]; if (!w) return [];
+  const live = (w.subs || []).filter((x) => access.keys[x.kid] && access.keys[x.kid].team === team);
+  if (live.length !== (w.subs || []).length) { w.subs = live; if (!live.length) delete access.wp[team]; saveKeys(); }
+  return live;
+}
+const wpTeams = () => Object.keys(access.wp || {}).filter((t) => wpLive(t).length);
+const wpKids = () => { const k = new Set(); Object.values(access.wp || {}).forEach((w) => (w.subs || []).forEach((x) => k.add(x.kid))); return k; };   // devices with them on
+// what the device shows: the service worker (push-sw.js) opens `url` (a page of the app, '#/...') on its own site
+function wpMsg(team, n) {
+  const w = (access.wp || {})[team] || {}, k = n.k ? pushKey(n) : 'x:' + rand(6);
+  return { title: (L.name || 'Dynasty Puck') + (w.abbr ? ' · ' + w.abbr : ''), body: ((n.ic ? n.ic + ' ' : '') + (n.plain ? String(n.t) : unHtml(n.t))).replace(/\s+/g, ' ').slice(0, 300),
+    url: /^#\/[\w\-./?=&%+~,:]*$/.test(n.href || '') ? n.href : '#/app', tag: sha(team + '|' + k).slice(0, 24), now: n.now ? 1 : 0 };
+}
+// to every device of a team that has them on (but `skipKid`, the device that did it). Resolves the number delivered.
+function wpTeam(team, msg, skipKid) {
+  const subs = wpLive(team).filter((x) => x.kid !== skipKid);
+  if (!subs.length) return Promise.resolve(0);
+  return Promise.all(subs.map((x) => WP.send(x, msg, { keys: wpKeys(), subject: WP_SUBJECT, urgent: !!msg.now }).then((r) => {
+    if (r.ok) { wpStat.sent++; x.last = new Date().toISOString(); return 1; }
+    wpStat.failed++; wpStat.err = (r.err || 'push service answered ' + r.status).slice(0, 160);
+    if (r.gone) { wpStat.gone++; const w = access.wp[team]; if (w) { w.subs = w.subs.filter((y) => y.endpoint !== x.endpoint); if (!w.subs.length) delete access.wp[team]; saveKeys(); } }
+    return 0;
+  }))).then((a) => a.reduce((s, x) => s + x, 0));
+}
+const wpView = (me) => {
+  const on = wpOn(), live = on ? wpLive(me.team) : [];
+  return { avail: on, key: on ? WP.pubOf(wpKeys()) : undefined, on: live.some((x) => x.kid === me.id), n: live.length, max: WP_MAX,
+    devs: live.map((x) => ({ me: x.kid === me.id, dev: (access.keys[x.kid] || {}).dev || '', at: x.at, last: x.last || null })) };
+};
+
 // ------------------------------------------------------------------ private messages between two teams
 // Kept out of the league document (dms.json): only the two teams get them: not the other managers, not the
 // commissioner (as on Fantrax), not the nightly feed or the commissioner's copy of the league. Each team's read marks
@@ -618,7 +695,7 @@ const F_DM = path.join(DIR, 'dms.json');
 let DM = { th: {}, seen: {} };   // th: 'A|B' (sorted) -> [{id, at, from, t}] (the last 500); seen: team -> {other: iso}
 try { if (fs.existsSync(F_DM)) DM = JSON.parse(fs.readFileSync(F_DM, 'utf8')); } catch (e) { console.error('dms.json unreadable: starting with no messages'); }
 DM.th = DM.th || {}; DM.seen = DM.seen || {};
-const saveDM = () => { const tmp = F_DM + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(DM)); fs.renameSync(tmp, F_DM); };
+const saveDM = () => { const tmp = F_DM + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(DM), { mode: 0o600 }); fs.chmodSync(tmp, 0o600); fs.renameSync(tmp, F_DM); };
 const pairOf = (a, b) => [a, b].sort().join('|');
 const leagueTeams = () => { const t = Object.create(null); Object.values(access.codes).forEach((c) => { t[c.team] = 1; }); return t; };
 const dmSeen = (team, other) => (DM.seen[team] || {})[other] || '';
@@ -634,10 +711,13 @@ function dmPush(to, from, m) {   // the other team's phone (alerts on): one buzz
     if (x) { x.t = t; x.n = (x.n || 1) + 1; } else q.pend.push({ k, dm: from, ic: '💬', t, href: '#/app-msgs?with=' + encodeURIComponent(from), now: 1, at: Date.now() });
     saveKeys();
   }
-  const a = (access.alerts || {})[to], k = pairOf(to, from); if (!NTFY || !a || muted(to, 'push', 'msg')) return;
+  const a = (access.alerts || {})[to], k = pairOf(to, from), web = wpOn() && wpLive(to).length;
+  if ((!(NTFY && a) && !web) || muted(to, 'push', 'msg')) return;
   if (Date.now() - (dmPushed.get(k) || 0) < 6e4) return;
   dmPushed.set(k, Date.now());
-  ntfySend(alertMsg(a, { ic: '💬', t: from + ': ' + m.t.slice(0, 200), href: '#/app-msgs?with=' + encodeURIComponent(from), now: 1, plain: 1 }));
+  const n = { k: 'dm:' + from, ic: '💬', t: from + ': ' + m.t.slice(0, 200), href: '#/app-msgs?with=' + encodeURIComponent(from), now: 1, plain: 1 };
+  if (NTFY && a) ntfySend(alertMsg(a, n));
+  if (web) wpTeam(to, wpMsg(to, n));
 }
 
 // a new device signed in as a team: its phone alerts say so at once (a leaked code or a copied passkey shows up here)
@@ -657,8 +737,11 @@ function signinAlert(req, team, dev, how) {
       saveKeys();
     }
   }
+  const n = { k: 'sec:signin', ic: '🔐', t: t + ' Not you? Open the Shared league page and sign out every device.', href: '#/app-net', now: 1 };
+  // its own tag: a later sign-in (the manager's own laptop) mustn't replace the alert for an earlier one on the screen
+  if (wpOn()) wpTeam(team, wpMsg(team, Object.assign({}, n, { k: 'sec:signin:' + Date.now() + ':' + rand(4) })));   // the new device has none on yet: the team's other devices
   if (!NTFY || !a) return;
-  ntfySend(alertMsg(a, { ic: '🔐', t: t + ' Not you? Open the Shared league page and sign out every device.', href: '#/app-net', now: 1 }));
+  ntfySend(alertMsg(a, n));
 }
 
 // ------------------------------------------------------------------ live stream
@@ -845,7 +928,7 @@ function serveFile(req, res, url) {
 async function api(req, res, url) {
   const route = url.pathname.slice(5);
   if (req.method === 'OPTIONS') return send(res, 204, '');
-  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused, push: NTFY && CLOCK ? 'ntfy' : '', mail: MAILON, pushSent: pushStat.sent, pushFailed: pushStat.failed || undefined, pushErr: pushStat.err || undefined });
+  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused, push: NTFY && CLOCK ? 'ntfy' : '', mail: MAILON, pushSent: pushStat.sent, pushFailed: pushStat.failed || undefined, pushErr: pushStat.err || undefined, webPush: wpOn(), webSent: wpStat.sent, webFailed: wpStat.failed || undefined, webErr: wpStat.err || undefined });
   if (route === 'setup' && req.method === 'POST') {
     const ip = place(req), lim = limited(ip);
     if (lim) { record(req, { ev: 'setup blocked', why: 'too many wrong keys' }); return send(res, 429, { error: lim }); }
@@ -1081,7 +1164,8 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (route === 'devices') {   // my team's signed-in devices (no keys): when each signed in and was last used, from where, its passkeys
-    return send(res, 200, { alerts: !!(access.alerts && access.alerts[me.team]), list: Object.keys(access.keys).filter((id) => access.keys[id].team === me.team).map((id) => { const k = access.keys[id]; return { h: pkH(id), since: k.at, used: k.used, dev: k.dev || '', from: k.from || '', commish: !!k.commish, me: id === me.id, pk: pkOfDevice(id).length }; }).sort((x, y) => String(y.used).localeCompare(String(x.used))) });
+    const wk = wpKids();
+    return send(res, 200, { alerts: !!(access.alerts && access.alerts[me.team]), list: Object.keys(access.keys).filter((id) => access.keys[id].team === me.team).map((id) => { const k = access.keys[id]; return { h: pkH(id), since: k.at, used: k.used, dev: k.dev || '', from: k.from || '', commish: !!k.commish, me: id === me.id, pk: pkOfDevice(id).length, wp: wk.has(id) }; }).sort((x, y) => String(y.used).localeCompare(String(x.used))) });
   }
   if (route === 'device/out' && req.method === 'POST') {   // sign out one of my team's other devices (a phone left somewhere)
     const b = await body(req, 4096), id = Object.keys(access.keys).filter((i) => access.keys[i].team === me.team && pkH(i) === String(b.h || ''))[0];
@@ -1154,7 +1238,8 @@ async function api(req, res, url) {
     if (!me.commish) return send(res, 403, { error: 'commissioner only' });
     const teams = {};
     Object.values(access.codes).forEach((c) => { if (!c.cm) { teams[c.team] = teams[c.team] || { devices: [] }; teams[c.team].codeAt = c.at || ''; } });
-    Object.values(access.keys).forEach((k) => { (teams[k.team] = teams[k.team] || { devices: [] }).devices.push({ since: k.at, used: k.used, dev: k.dev || '', from: k.from || '', commish: !!k.commish }); });
+    const wk = wpKids();
+    Object.keys(access.keys).forEach((id) => { const k = access.keys[id]; (teams[k.team] = teams[k.team] || { devices: [] }).devices.push({ since: k.at, used: k.used, dev: k.dev || '', from: k.from || '', commish: !!k.commish, wp: wk.has(id) }); });
     Object.keys(teams).forEach((t) => { teams[t].pin = !!access.pins[t]; teams[t].passkeys = pkOf(t).length; teams[t].emails = emailsOf(t).filter((h) => access.emails[h].ok).length; });
     let log = [];
     try { log = fs.readFileSync(F_SIGN, 'utf8').trim().split('\n').slice(-200).reverse().map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); } catch (e) { /* none yet */ }
@@ -1248,6 +1333,65 @@ async function api(req, res, url) {
       return send(res, 200, alertView(me.team));
     }
     return send(res, 400, { error: 'send on, renew or test' });
+  }
+  if (route === 'webpush') {   // notifications on this device (Web Push): the key to subscribe with, on, off, test
+    if (req.method !== 'POST') return send(res, 200, wpView(me));
+    const b = await body(req, 8192);
+    if (!wpOn()) return send(res, 409, { error: 'this league server doesn\'t send notifications (it needs the league clock running)' });
+    access.wp = access.wp || {};
+    let w = access.wp[me.team];
+    if (b.off) {   // this device (or, with all, every device of the team)
+      const n0 = w ? (w.subs || []).length : 0;
+      if (w) { w.subs = (w.subs || []).filter((x) => !(b.all ? true : x.kid === me.id || (typeof b.endpoint === 'string' && x.endpoint === b.endpoint))); if (!w.subs.length) delete access.wp[me.team]; saveKeys(); }
+      // a line in the sign-in log only when something was on (sending "off" over and over mustn't push the log's
+      // older lines off the commissioner's Security card)
+      if (w && w.subs.length < n0) record(req, { ev: b.all ? 'notifications off on every device' : 'notifications off on a device', team: me.team });
+      return send(res, 200, wpView(me));
+    }
+    if (b.test) {
+      const mine = wpLive(me.team).filter((x) => x.kid === me.id)[0];
+      if (!mine) return send(res, 409, { error: 'turn notifications on for this device first' });
+      // by the device's sign-in, not the subscription: turning notifications on again doesn't reset it
+      if (Date.now() - (wpTested.get(me.id) || 0) < 10000) return send(res, 429, { error: 'one test every 10 seconds' });
+      wpTested.set(me.id, Date.now()); mine.tested = Date.now();
+      let nm = me.team; try { nm = CLOCK.app().U.teamName(me.team) || nm; } catch (e) { /* the code then */ }
+      const r = await WP.send(mine, wpMsg(me.team, { ic: '✅', t: 'Test notification for ' + nm + ': you\'re all set', href: '#/app-net', now: 1 }), { keys: wpKeys(), subject: WP_SUBJECT, urgent: true });
+      if (r.ok) { wpStat.sent++; return send(res, 200, { ok: true }); }
+      wpStat.failed++; wpStat.err = (r.err || 'push service answered ' + r.status).slice(0, 160);
+      if (r.gone) {   // read again after the wait: another device may have turned its own on (or all off) meanwhile
+        const w2 = access.wp[me.team];
+        if (w2) { w2.subs = (w2.subs || []).filter((x) => x.endpoint !== mine.endpoint); if (!w2.subs.length) delete access.wp[me.team]; saveKeys(); }
+        return send(res, 410, { error: 'this device\'s subscription has ended: turn notifications on again', gone: true });
+      }
+      return send(res, 502, { error: 'the push service didn\'t take it (' + wpStat.err + ')' });
+    }
+    if (b.sub) {
+      const sub = WP.okSub(b.sub, WP_HOSTS);
+      if (!sub) return send(res, 400, { error: 'that isn\'t a subscription from a browser\'s push service' });
+      const tl = (wpSubLog.get(me.id) || []).filter((t) => Date.now() - t < 6e4);
+      if (tl.length >= 10) return send(res, 429, { error: 'too many tries: wait a minute' });
+      tl.push(Date.now()); wpSubLog.set(me.id, tl);
+      // a push address already on the server moves only with its own keys (a browser subscribing again sends the same
+      // ones): knowing another device's address isn't enough to take its notifications away
+      const same = [].concat.apply([], Object.keys(access.wp).map((t) => access.wp[t].subs || [])).filter((x) => x.endpoint === sub.endpoint);
+      if (same.some((x) => x.keys.p256dh !== sub.keys.p256dh || x.keys.auth !== sub.keys.auth)) return send(res, 409, { error: 'that push address is already in use by another device' });
+      const again = w && (w.subs || []).some((x) => x.kid === me.id && x.endpoint === sub.endpoint);
+      if (!w) {   // what is already in the bell doesn't buzz when notifications start: only what comes after
+        let sent = [], abbr = '';
+        try { sent = Array.from(new Set(teamNotes(me.team).map(pushKey))); } catch (e) { /* the clock will try again */ }
+        try { abbr = String(CLOCK.app().U.teamAbbr(me.team) || '').slice(0, 6); } catch (e) { /* no abbreviation then */ }
+        w = access.wp[me.team] = { subs: [], sent, abbr };
+      }
+      // one subscription per device; the same subscription moving to another sign-in leaves the old one
+      w.subs = (w.subs || []).filter((x) => x.kid !== me.id && x.endpoint !== sub.endpoint);
+      w.subs.push(Object.assign(sub, { kid: me.id, at: new Date().toISOString() }));
+      if (w.subs.length > WP_MAX) w.subs = w.subs.slice(-WP_MAX);   // the oldest goes
+      // the same push address on another team (a shared computer signed in as another team): only the latest team
+      Object.keys(access.wp).forEach((t) => { if (t !== me.team) { const o = access.wp[t]; o.subs = (o.subs || []).filter((x) => x.endpoint !== sub.endpoint); if (!o.subs.length) delete access.wp[t]; } });
+      saveKeys(); if (!again) record(req, { ev: 'notifications on for a device', team: me.team, host: new URL(sub.endpoint).host });
+      return send(res, 200, wpView(me));
+    }
+    return send(res, 400, { error: 'send sub, off or test' });
   }
   if (route === 'who') {
     const on = {}; clients.forEach((cl) => { on[cl.team] = (on[cl.team] || 0) + 1; });

@@ -236,8 +236,18 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   ok(await sp.evaluate(() => !document.querySelector('#au-pause') && !document.querySelector('#au-reset') && !document.querySelector('#au-sim')), 'no pause, reset or sim for a manager');
   const nomBtn = await sp.$('#au-pool [data-nom]');
   ok(!!nomBtn, 'SPG can nominate');
-  if (nomBtn) await nomBtn.click();
-  ok(await until(cm, () => DP.FX.st().au.lots.length === 1 && DP.FX.st().au.lots[0].by === 'SPG'), 'the nomination shows up for the commissioner');
+  // (as with the order above: a nomination saved at the moment the server's clock writes the room is refused as a
+  // conflict, and the manager is told to try again; the test tries again, up to three times)
+  let nominated = false;
+  for (let i = 0; i < 3 && !nominated; i++) {
+    const b = i ? await sp.$('#au-pool [data-nom]') : nomBtn;
+    if (i && await sp.evaluate(() => DP.FX.st().au.lots.length)) { nominated = await until(cm, () => DP.FX.st().au.lots.length === 1 && DP.FX.st().au.lots[0].by === 'SPG'); break; }
+    if (b) await b.click();
+    nominated = await until(cm, () => DP.FX.st().au.lots.length === 1 && DP.FX.st().au.lots[0].by === 'SPG');
+    if (!nominated && process.env.VERBOSE) console.log('  nomination try ' + (i + 1) + ' didn\'t show:', await sp.evaluate(() => (document.querySelector('.toast, [role=alert]') || {}).textContent || ''));
+  }
+  ok(nominated, 'the nomination shows up for the commissioner');
+  if (!nominated) { console.log(fails + ' of ' + n + ' checks FAILED (stopped: no nomination)'); process.exit(1); }
   const lotId = await cm.evaluate(() => DP.FX.st().au.lots[0].id);
   await go(cm, '#/app-auction'); await sleep(400);
   await cm.fill('[data-amt="' + lotId + '"]', '6');

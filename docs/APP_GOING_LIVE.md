@@ -293,7 +293,33 @@ site, so `http://localhost:8800/#/app-net` is the app.
    tested, December 2026). Tested in
    `check_server.js` against a stand-in mail server. What production would still add: a topic is a secret only by
    obscurity (anyone who learns it can read the alerts), so a private league would run its own ntfy server with access
-   control (iPhone push from a self-hosted ntfy server goes through ntfy.sh's relay, see ntfy's docs).
+   control (iPhone push from a self-hosted ntfy server goes through ntfy.sh's relay, see ntfy's docs). Or the browser's
+   own notifications, below, which need neither.
+
+   **Notifications on the device itself, no app to install (Web Push, 2026-12-13).** On the Shared league page each
+   phone or computer can turn on 🔔 *Notifications on this device*: the browser subscribes with its own push service
+   (Chrome and Android: Google; Firefox: Mozilla; Safari on a Mac, and on an iPhone or iPad the app added to the home
+   screen: Apple) and the league server sends that device what needs the team, with the same *What gets sent* choices
+   as the 📲 phone column. Each message is encrypted for that one device (RFC 8291) and signed with the server's own key
+   (RFC 8292, VAPID; made once and kept in `access.json`), in `tools/app-server/webpush.js` with Node's crypto only. A
+   small helper, `assets/push-sw.js`, shows them and opens the right page on a tap; it has a scope of its own
+   (`assets/push/`, no pages), so it never touches the offline copy (`sw.js`) or the server's `/api`. Unlike an ntfy
+   topic, nobody else can read them. A device's notifications belong to its sign-in: signing the device out ends them,
+   and a subscription the push service says is gone (404/410) is forgotten. The server writes only to the browsers'
+   push services (a signed-in device can't point it at any other address; `--push-hosts` adds one, for a test or a
+   league's own). On whenever the league clock runs; `--no-web-push` turns it off, and `--vapid-subject
+   mailto:you@example.com` names the sender to the push services (default: the site's https address). Tested in
+   `tools/test/check_webpush.js`: the RFC's worked example byte for byte, then the server against a stand-in push service
+   that checks each request's signature and headers and decrypts the message with the device's key (tests, messages,
+   announcements, a new device signing in, the choices, a team's own moves, 410, sign-out, a restart), then a browser
+   that turns them on and shows one. Not tested here: the real push services (no route to them from the test machine)
+   and a real phone; the first real check is a manager's *Send a test*. An independent security review (same day) found
+   nothing serious and eight smaller things, all fixed and tested: at most 3 alerts at once and 6 a minute per team (ntfy
+   too; the rest fold into "N more in the app", so twenty trade offers in a row don't buzz twenty times on every device);
+   tests and subscribe calls limited per device sign-in; a push address already on the server moves to another team only
+   with its own keys; each sign-in alert has its own tag (a later one can't replace it); leaving the league ends the
+   browser's subscription even when the server doesn't answer; `access.json` and `dms.json` are written owner-only
+   (0600); and only the push services' own push-address paths are allowed (not, say, Apple's app-push API).
 7. **Backups off the machine: built (December 2026).** The server keeps its last 30 backups in `league-data/backups/`
    (on setup, every 200 changes and once a day when the league changed), and `--backup-cmd '<command>'` runs after each
    one with `DP_BACKUP` set to the new file, to copy it elsewhere (for example `rclone copy "$DP_BACKUP" remote:dp` or
