@@ -57,7 +57,7 @@ const avg = (v) => (v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0);
 console.log('weeks scored: ' + weeks + ' (game logs through league day ' + thru + ')');
 console.log('team-week totals equal to the scoreboard\'s: ' + cnt.same + ' of ' + cnt.cells + ' (' + pct(cnt.same, cnt.cells) + ')' + (Object.keys(cnt.off).length ? ', differences in ' + JSON.stringify(cnt.off) : ''));
 if (worst.length && process.env.VERBOSE) console.log('  ' + worst.join('\n  '));
-console.log('Cor: mean absolute difference ' + avg(cor).toFixed(2) + ' (estimated: per game here, per week there); goalie minutes ' + avg(toi).toFixed(2));
+console.log('Cor: mean absolute difference ' + avg(cor).toFixed(2) + ' (both counted from play-by-play when the days are; else the model); goalie minutes ' + avg(toi).toFixed(2));
 console.log('category results equal to the scoreboard\'s: ' + cSame + ' of ' + cats + ' (' + pct(cSame, cats) + ')');
 console.log('matchup records equal to Fantrax\'s official ones: ' + gSame + ' of ' + games + ' (' + pct(gSame, games) + ')');
 ok(weeks >= 5, 'at least five finished weeks to check (' + weeks + ')');
