@@ -13,7 +13,8 @@
  *   auction     nominate on his turn, bid as himself (a rival's standing max bid may answer in the same change), set his
  *               own max bids and targets; never close a lot, sell a player or change a budget (the server's clock does)
  *   draft       pick on his own turn from the pool, keep his own queue and auto-draft setting
- *   offseason   decide on his own players' contracts until the commissioner locks the decisions
+ *   offseason   decide on his own players' contracts, one of the options the app offers at the league's prices, until
+ *               he locks them in (unlocking is a change of its own) or the commissioner closes the decisions
  *   undo        take back his own last change while nothing else has happened since
  * Everything else (league settings, other teams' players, contracts, dead cap, budgets, the log's history) is the
  * commissioner's. The commissioner and the league clock are not checked here. */
@@ -398,7 +399,30 @@ function make(app) {
       if (keysOf(o0, o1).some((x) => x !== 'dec' && x !== 'lk' && !same(o0[x], o1[x]))) return 'only the commissioner can close or reopen the offseason decisions for every team';
       if (o0.locked) return 'the commissioner has closed the offseason decisions';
       if (keysOf(o0.lk, o1.lk).some((t) => t !== T && !same((o0.lk || {})[t], (o1.lk || {})[t]))) return 'you can lock in or unlock only your own team\'s decisions';
-      for (const id of keysOf(o0.dec, o1.dec)) if (!same((o0.dec || {})[id], (o1.dec || {})[id]) && ownerOf(B, id) !== T) return pn(id) + ' isn\'t yours to decide on';
+      const chgd = keysOf(o0.dec, o1.dec).filter((id) => !same((o0.dec || {})[id], (o1.dec || {})[id]));
+      for (const id of chgd) if (ownerOf(B, id) !== T) return pn(id) + ' isn\'t yours to decide on';
+      // locked in: nothing changes until the team unlocks (its own change, on its own)
+      if (chgd.length && (o0.lk || {})[T] && (o1.lk || {})[T]) return 'your decisions are locked in: unlock them first';
+      // each call is one of the options the app offers for that player (the league's prices, not a typed one)
+      if (chgd.length) {
+        at(B); const xs = {}; FX.decisionsOf(T).forEach((x) => { xs[x.p.id] = x; });
+        const near = (a, b) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 0.0005;
+        const okCall = (x, c) => {
+          if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
+          if (Object.keys(c).some((k) => ['walk', 'release', 'elc', 'L', 'price', 't'].indexOf(k) < 0)) return false;
+          if (c.t !== undefined && c.t !== T) return false;
+          const n = Object.keys(c).filter((k) => k !== 't').sort().join(',');
+          if (x.kind === 'rfa' || x.kind === 'elc') return (n === 'walk' && c.walk === 1) || (n === 'L,price' && x.d.opts.some((o) => o.L === c.L && near(o.price, c.price)));
+          if (x.kind === 'grad') return (n === 'release' && c.release === 1) || (n === 'elc' && (c.elc === 1 || c.elc === 2));
+          return false;   // a free agent-to-be has no call to make: he goes to the auction
+        };
+        for (const id of chgd) {
+          const c = (o1.dec || {})[id];
+          if (c === undefined) continue;   // a call taken back: the model's stands
+          if (!xs[id]) return pn(id) + ' has no contract decision to make this offseason';
+          if (!okCall(xs[id], c)) return 'that isn\'t one of the contract options for ' + pn(id) + ' (the league\'s prices only)';
+        }
+      }
     }
     return '';
   }

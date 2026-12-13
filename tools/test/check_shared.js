@@ -320,9 +320,12 @@ const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = '';
   await cm.evaluate(() => { document.querySelector('#net-over').closest('details').open = true; });
   await cm.fill('#net-okey', key); await cm.check('input[name=net-ofrom][value=file]'); await cm.setInputFiles('#net-ofile', saved);
   await cm.click('#net-over button[type=submit]');
-  ok(await until(cm, () => !!document.querySelector('#net-ocodes code'), null, 15000), 'started over from the downloaded copy: new codes');
+  // the server signs every device out; this one signs itself back in with the new commissioner code and keeps the
+  // new codes on the page until the commissioner hides them (eleventh usability test: they used to vanish)
+  ok(await until(cm, () => !!document.querySelector('#net-newcodes code') && DP.FX.net.status !== 'signed out', null, 20000), 'started over from the downloaded copy: signed back in, the new codes on the page');
+  ok(await cm.evaluate(() => !/signed out/i.test((document.querySelector('.netbar, #net-status') || {}).textContent || '') && DP.FX.net.commish), 'the commissioner\'s device is the commissioner again, not signed out');
   const after = await cm.evaluate(async (k) => { const s = await (await fetch('/api/status')).json(); return s; }, key);
-  const jn = await cm.evaluate(async (c) => (await (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).json()).token, await cm.evaluate(() => document.querySelector('#net-ocodes code').textContent));
+  const jn = await cm.evaluate(async (c) => (await (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).json()).token, await cm.evaluate(() => document.querySelector('#net-newcodes code').textContent));
   const rest = await cm.evaluate(async (t) => (await (await fetch('/api/doc', { headers: { Authorization: 'Bearer ' + t } })).json()).doc, jn);
   ok(after.v === 1 && rest && rest.trades.length === nTrades && rest.board.length === nPosts + 1 && /restored/.test(rest.board[rest.board.length - 1].t), 'the restored league has the copy\'s trades and posts, plus a note that it was restored (' + (rest && rest.trades.length) + '/' + nTrades + ')');
 

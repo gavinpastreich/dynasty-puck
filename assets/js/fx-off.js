@@ -20,11 +20,19 @@
   var FX = DP.FX;
 
   // ------------------------------------------------------------------ decisions (summer 2027)
+  // a contract changed in the app (a pickup, a drop and re-sign, the commissioner's editor) governs instead of the
+  // Fantrax data's: its RFA / ELC call no longer applies (eleventh usability test)
+  function appContract(p) {
+    var a = FX.st().k[p.id]; if (!a) return false;
+    var cy0 = p.cy || [p.sal / 1e6], cy1 = a.cy || [];
+    return a.ct !== p.ct || cy1.length !== cy0.length || cy1.some(function (v, i) { return typeof v === 'number' && typeof cy0[i] === 'number' ? Math.abs(v - cy0[i]) > 0.005 : v !== cy0[i]; });
+  }
   function decisionsOf(t) {
     var E = DP.E;
     return FX.roster(t).map(function (p) {
-      var d = E.nextDecision(p);
+      var own = appContract(p), d = own ? null : E.nextDecision(p);
       if (d && d.y === 1) return { p: p, kind: d.kind === 'elcUp' ? 'elc' : 'rfa', d: d };
+      if (own && FX.k(p).ct !== 'MNR') return typeof FX.k(p).cy[0] === 'number' && typeof FX.k(p).cy[1] !== 'number' ? { p: p, kind: 'ufa' } : null;   // his app deal ends: a free agent
       // MNR graduates: past the line already, or projected to reach it by season's end (proj: he stays at $0 if he doesn't)
       if (FX.k(p).ct === 'MNR' && E.gradYear(p) === 0) return { p: p, kind: 'grad', proj: !FX.overLine(p) };
       if (p.yStatus && p.yStatus[1] === 'UFA' && typeof FX.k(p).cy[0] === 'number' && typeof FX.k(p).cy[1] !== 'number' && FX.k(p).ct !== 'MNR') return { p: p, kind: 'ufa' };
@@ -35,8 +43,13 @@
   // before the trade deadline the hometown team is only who would hold it if nothing changes
   FX.htdWord = function () { var dl = FX.deadlineDate(); return dl && !isNaN(dl) && nowMs() < dl.getTime() ? 'you\'re on track for the hometown discount (if he\'s still yours after the ' + dl.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) + ' deadline)' : 'you hold the hometown discount'; };
   // a decision's 2027-28 cost: the team's choice, else the model's call
+  // a team's own call on a player: one made by the team that held him before a trade doesn't bind his new team
+  FX.decOf = function (p) {
+    var c = (FX.st().off.dec || {})[p.id];
+    return c && (!c.t || c.t === FX.owner(p)) ? c : null;
+  };
   function choiceOf(x) {
-    var c = FX.st().off.dec[x.p.id];
+    var c = FX.decOf(x.p);
     if (c) return c;
     if (x.kind === 'grad') return { elc: DP.E.RULES.elcYears || 2, model: 1 };
     if (x.kind === 'ufa') return { walk: 1, model: 1 };
@@ -192,13 +205,14 @@
       else {
         if (xs.some(function (x) { return x.kind === 'ufa' && htdOf(x.p) === me; })) h += '<p class="small">🏠 = ' + esc(FX.htdWord()) + ': you pay 10% less than your winning bid (the bid still sets the term).</p>';
         h += '<div class="tbl-wrap"><table class="t fxdec stackm"><thead><tr><th>Player</th><th>Now</th><th>Decision</th><th>Your call</th><th class="num">' + E.YEARS[1] + '</th></tr></thead><tbody>';
+        var auOver = !!(s.au && s.au.done);
         xs.forEach(function (x) {
           var p = x.p, c = choiceOf(x), opts = '';
           if (x.kind === 'rfa' || x.kind === 'elc') {
-            opts = '<select data-dec="' + esc(p.id) + '" aria-label="Decision for ' + esc(p.n) + '"' + (lkMe ? ' disabled' : '') + '><option value="walk"' + (c.walk ? ' selected' : '') + '>Let him go (to the auction)</option>' + x.d.opts.map(function (o) { return '<option value="' + o.L + '"' + (c.L === o.L ? ' selected' : '') + '>' + esc(o.label) + ' · ' + U.m(o.price, 2) + (x.d.model && x.d.model.L === o.L ? ' (model)' : '') + '</option>'; }).join('') + '</select>';
+            opts = '<select data-dec="' + esc(p.id) + '" aria-label="Decision for ' + esc(p.n) + '"' + (lkMe ? ' disabled' : '') + '><option value="walk"' + (c.walk ? ' selected' : '') + '>' + (auOver ? 'Let him go (a free agent: the auction is over)' : 'Let him go (to the auction)') + '</option>' + x.d.opts.map(function (o) { return '<option value="' + o.L + '"' + (c.L === o.L ? ' selected' : '') + '>' + esc(o.label) + ' · ' + U.m(o.price, 2) + (x.d.model && x.d.model.L === o.L ? ' (model)' : '') + '</option>'; }).join('') + '</select>';
           } else if (x.kind === 'grad') {
             opts = '<select data-dec="' + esc(p.id) + '" aria-label="Decision for ' + esc(p.n) + '"' + (lkMe ? ' disabled' : '') + '><option value="elc2"' + (c.elc === 2 ? ' selected' : '') + '>Sign ELC, 2 years · ' + U.m(E.RULES.elcSalary, 1) + '</option><option value="elc1"' + (c.elc === 1 ? ' selected' : '') + '>Sign ELC, 1 year · ' + U.m(E.RULES.elcSalary, 1) + '</option><option value="release"' + (c.release ? ' selected' : '') + '>Release him</option></select>';
-          } else opts = '<span class="small">Goes to the auction' + (htdOf(p) === me ? ' · <b title="' + esc(FX.htdWord()) + '">🏠 hometown discount</b>' : '') + '</span>';
+          } else opts = '<span class="small">' + (auOver ? 'A free agent (the auction is over)' : 'Goes to the auction') + (!auOver && htdOf(p) === me ? ' · <b title="' + esc(FX.htdWord()) + '">🏠 hometown discount</b>' : '') + '</span>';
           var line = p.G ? E.RULES.gradGoalie : E.RULES.gradSkater;
           var kindTxt = x.kind === 'grad' && x.proj ? 'Projected MNR graduate<br><span class="faint">' + (p.cgp || 0) + ' of ' + line + ' NHL GP now; if he stays under ' + line + ' he stays at $0 and this goes away</span>' : { rfa: 'RFA re-sign', elc: 'ELC is up', grad: 'MNR graduate', ufa: 'Contract ends (UFA)' }[x.kind];
           h += '<tr><td>' + ui.pcell(p, { pos: true }) + '</td><td>' + FX.kTxt(p) + '</td><td class="small">' + kindTxt + (x.d && x.d.model ? '<br><span class="faint">model: ' + x.d.model.L + 'y @ ' + U.m(x.d.model.price, 2) + '</span>' : x.d ? '<br><span class="faint">model: let go</span>' : '') + '</td><td>' + opts + '</td><td class="num" data-l="' + esc(E.YEARS[1]) + ' cap hit">' + (cost27(x) ? U.m(cost27(x), 2) : '<span class="faint">–</span>') + '</td></tr>';
@@ -219,6 +233,7 @@
           var v = sl.value, id = sl.dataset.dec, x = xs.filter(function (y) { return y.p.id === id; })[0];
           if (v === 'walk') s.off.dec[id] = { walk: 1 }; else if (v === 'release') s.off.dec[id] = { release: 1 }; else if (/^elc/.test(v)) s.off.dec[id] = { elc: +v.slice(3) };
           else { var o = x.d.opts.filter(function (q) { return q.L === +v; })[0]; s.off.dec[id] = { L: o.L, price: o.price }; }
+          s.off.dec[id].t = me;   // whose call it is (a trade hands the player's decision to his new team)
           FX.save(); FX.toast('Saved: ' + x.p.n + ' · ' + sl.selectedOptions[0].textContent); DP.render();
         });
       });
@@ -230,7 +245,13 @@
           s.off.locked = 1; FX.post('', '🛠️ The commissioner closed contract decisions for ' + E.YEARS[1] + ' (' + nL + ' of ' + E.teams.length + ' teams had locked in).', 1); FX.save(); FX.toast('Contract decisions closed for every team'); DP.render();
         });
       });
-      var co = U.qs('#fxo-reopen', el); if (co) co.addEventListener('click', function () { s.off.locked = 0; FX.post('', '🛠️ The commissioner reopened contract decisions for ' + E.YEARS[1] + '.', 1); FX.save(); FX.toast('Contract decisions reopened'); DP.render(); });
+      var co = U.qs('#fxo-reopen', el); if (co) co.addEventListener('click', function () {
+        // a reopened decision moves budgets: say so when the auction has already begun (eleventh usability test)
+        var late = s.au && s.au.done ? 'The auction is already over: a player let go now becomes a free agent, not an auction lot, and a re-signing now has to fit next season\'s cap as the auction left it.' : s.au ? 'The auction has started: changing a decision now moves that team\'s budget in the middle of it.' : '';
+        FX.ask('Reopen contract decisions for every team?', '<p class="small">Every team can change its decisions again until you close them; teams that locked in stay locked until they unlock.</p>' + (late ? '<p class="small"><b>' + esc(late) + '</b></p>' : ''), 'Reopen', function () {
+          s.off.locked = 0; FX.post('', '🛠️ The commissioner reopened contract decisions for ' + E.YEARS[1] + '.', 1); FX.save(); FX.toast('Contract decisions reopened'); DP.render();
+        });
+      });
     }
   };
 

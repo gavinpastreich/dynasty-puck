@@ -10,6 +10,7 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, FX = DP.FX, SY = DP.FXSYNC;
   DP.pages = DP.pages || {};
   var CFG = 'fxnet';
+  var NEWCODES = 'fxnet-newcodes';   // sessionStorage: the codes from "Start the league over", until the commissioner hides them
   var PERSONAL = { n: 1, watch: 1, seen: 1, msgN: 1 };
   var N = FX.net = { on: false, v: 0, synced: null, inflight: false, queued: false, buf: [], online: {}, status: 'off', err: '', changes: 0 };
   var cfg = U.store.get(CFG, null);
@@ -232,7 +233,7 @@
     es.addEventListener('resync', function () { resync(); });
     es.addEventListener('who', function (e) { try { N.online = JSON.parse(e.data); N.joined = N.joined || {}; Object.keys(N.online).forEach(function (t) { N.joined[t] = 1; }); paintStatus(); var w = U.qs('#net-who'); if (w && FX.netWho) FX.netWho(w); } catch (x) { /* ignore */ } });
     // the commissioner made a new code with "sign out every device", or the team signed its devices out: stop listening
-    es.addEventListener('signedout', function () { es.close(); N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again'; paintStatus(); redraw(); if (FX.toast) FX.toast('🔒 This device was signed out of the league (a new join code, or signed out from another device). Join again on the League server page.', null, null, 10000); });
+    es.addEventListener('signedout', function () { es.close(); if (N.restarting) return; N.status = 'signed out'; N.err = 'This device was signed out (a new join code, or signed out from another device): join again'; paintStatus(); redraw(); if (FX.toast) FX.toast('🔒 This device was signed out of the league (a new join code, or signed out from another device). Join again on the League server page.', null, null, 10000); });
     es.onopen = function () { if (N.status === 'offline') { N.status = 'live'; paintStatus(); if (!N.inflight) flush(); } };
     es.onerror = function () { if (N.status === 'signed out') { es.close(); return; } N.status = 'offline'; paintStatus(); es.close(); setTimeout(function () { resync(); }, 3000); };
   }
@@ -288,14 +289,20 @@
     if (!N.on) { done(); return; }
     req('POST', '/api/signout', { all: !!all }).then(done, done);
   };
-  FX.netSetup = function (url, key, name, restart, fresh, cm, src) {
+  FX.netSetup = function (url, key, name, restart, fresh, cm, src, savedAt) {
     url = String(url || '').trim().replace(/\/+$/, '');
     if (badUrl(url)) return Promise.resolve({ err: badUrl(url) });
     if (!String(key || '').trim()) return Promise.resolve({ err: 'Type the setup key (the server prints it when it starts)' });
     var me = cm || DP.state.team, doc = strip(SY.clone(src || (fresh ? FX.freshDoc() : FX.st())));
+    // a league carried over or restored from a copy: an auction or draft that was running starts paused, its clocks
+    // holding the time they had when the copy was made (a copy's deadlines are in the past: the server's clock closed
+    // lots and made picks the moment it started. Eleventh usability test)
+    var held = [], at = Date.parse(savedAt || '') || Date.now();
+    if (doc.au && doc.au.run && !doc.au.done) { doc.au.run = 0; doc.au.pausedAt = at; held.push('auction'); }
+    if (doc.dr && doc.dr.run && !doc.dr.done) { doc.dr.run = 0; doc.dr.over = 0; held.push('prospect draft'); }
     // the sandbox's welcome post said everything stays on the device: not in the shared league
     doc.board = (doc.board || []).map(function (b) { return b.sys && /stays on this device/.test(b.t || '') ? Object.assign({}, b, { t: String(b.t).replace(/Everything you do here stays on this device\.?/, 'This is the shared league: every move is saved for the whole league.') }) : b; });
-    doc.board = doc.board.concat([{ id: 'b' + Date.now().toString(36), d: new Date().toISOString(), who: '', sys: 1, t: src ? '🛟 The league was restored from the commissioner\'s saved copy: every manager joins again with their team\'s new code.' : '🏟️ The shared league is open: every manager joins with their team\'s code, every move is saved for the whole league.' }]);
+    doc.board = doc.board.concat([{ id: 'b' + Date.now().toString(36), d: new Date().toISOString(), who: '', sys: 1, t: (src ? '🛟 The league was restored from the commissioner\'s saved copy: every manager joins again with their team\'s new code.' : '🏟️ The shared league is open: every manager joins with their team\'s code, every move is saved for the whole league.') + (held.length ? ' The ' + held.join(' and the ') + ' start' + (held.length > 1 ? '' : 's') + ' paused, the clocks where they stood; the commissioner resumes ' + (held.length > 1 ? 'them' : 'it') + '.' : '') }]);
     return req('POST', '/api/setup', { key: String(key || '').trim(), doc: doc, teams: DP.E.teams, commish: me, name: name || 'Dynasty Puck', restart: !!restart }, url)
       .then(function (r) { return r.s === 200 ? { codes: r.b.codes, url: url } : { err: (r.b && r.b.error) || 'HTTP ' + r.s }; }, function () { return { err: 'No league server answered at ' + url }; });
   };
@@ -348,13 +355,13 @@
     }).join('') + '</ul>';
   };
   // the join codes, once, right after the league starts: for the commissioner to send out
-  function showCodes(box, r, cm) {
+  function showCodes(box, r, cm, joined) {   // joined: this device is already signed in with the new commissioner code
     var rows = DP.E.teams.slice().sort(function (a, b) { return U.teamName(a).localeCompare(U.teamName(b)); }).map(function (t) { return [U.teamName(t), r.codes[t], t]; });
     var txt = 'Dynasty Puck shared league: open ' + location.origin + location.pathname + '#/app-net, server ' + r.url + ', then your team\'s code (keep it to yourself: anyone with it acts as your team):\n' + rows.map(function (x) { return x[0] + ': ' + x[1]; }).join('\n');
     box.innerHTML = '<h3>Join codes</h3><p class="small">Send each manager their own code, privately (anyone with a code acts as that team; a team can add a PIN once it joins). The commissioner code joins as ' + esc(U.teamName(cm)) + ' with the commissioner\'s rights; your own team\'s code has them too. The codes aren\'t shown again: a lost one is replaced with New code on this page.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Code</th><th><span class="sr-only">Send</span></th></tr></thead><tbody>' +
       rows.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td><code>' + esc(x[1]) + '</code></td><td><button class="btn sm ghost" type="button" data-copyone="' + esc(x[2]) + '">Copy message</button></td></tr>'; }).join('') + '<tr><td><b>Commissioner</b></td><td><code>' + esc(r.codes._commish) + '</code></td><td><span class="faint small">yours: don\'t send it</span></td></tr></tbody></table></div>' +
       '<p class="small">Each <b>Copy message</b> holds one team\'s code and the link: paste it in a private message to that manager, never in the group chat.</p>' +
-      '<p><button class="btn sm primary" type="button" id="net-me">Join now as ' + esc(U.teamName(cm)) + '</button> <button class="btn sm ghost" type="button" id="net-copy">Copy every code (for your records)</button></p>';
+      '<p>' + (joined ? '' : '<button class="btn sm primary" type="button" id="net-me">Join now as ' + esc(U.teamName(cm)) + '</button> ') + '<button class="btn sm ghost" type="button" id="net-copy">Copy every code (for your records)</button></p>';
     var copy = function (t, what) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { U.toast('Copied ' + what); }, function () { ui.modal('<h2 style="margin-top:0">Copy ' + esc(what) + '</h2><textarea readonly rows="8" style="width:100%">' + esc(t) + '</textarea><p><button class="btn" type="button" onclick="DP.ui.closeModal()">Done</button></p>'); var ta = U.qs('#modal textarea'); if (ta) ta.select(); }); };
     U.qs('#net-copy', box).addEventListener('click', function () { if (confirm('Copy every team\'s code in one list? Keep it to yourself: anyone who sees a code can act as that team. To send managers their codes, use each team\'s own Copy button.')) copy(txt, 'every code'); });
     box.addEventListener('click', function (e) {
@@ -363,7 +370,7 @@
       if (navigator.share && /iPhone|iPad|Android/.test(navigator.userAgent)) navigator.share({ text: one }).catch(function () { copy(one, U.poss(U.teamName(t)) + ' code'); });
       else copy(one, U.poss(U.teamName(t)) + ' code');
     });
-    U.qs('#net-me', box).addEventListener('click', function () { U.store.del(CFG); FX.netJoin(r.url, r.codes._commish); });
+    var jm = U.qs('#net-me', box); if (jm) jm.addEventListener('click', function () { U.store.del(CFG); FX.netJoin(r.url, r.codes._commish); });
   }
   // ------------------------------------------------------------------ sign-in safety (app-net page)
   function when(iso) { return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '–'; }
@@ -517,6 +524,8 @@
         }
         // signed out: only what this device knows (no "Connected", no cards that need a sign-in to load)
         var so = N.status === 'signed out';
+        var nc = null; try { nc = N.commish && JSON.parse(sessionStorage.getItem(NEWCODES) || 'null'); } catch (x) { nc = null; }
+        if (nc && nc.codes && Date.now() - nc.at < 6 * 3600e3) h += '<div class="card" style="margin-top:0;border-color:var(--good)" id="net-newc"><h2>🔑 The new join codes</h2><p class="small">You started the league over: every team has a new code and every device was signed out. This device is signed back in as the commissioner. Send each manager their code now; once you hide this card the codes aren\'t shown again (a lost one is replaced with New code on this page).</p><div id="net-newcodes"></div><p><button class="btn sm" type="button" id="net-newhide">I\'ve sent them: hide the codes</button></p></div>';
         h += '<div class="grid g2"><div class="card"><h2>' + (so ? 'This device' : 'Connected') + '</h2><ul class="list-plain small">' +
           '<li><span>League</span><span class="grow"></span><b>' + esc(cfg.name || 'Dynasty Puck') + '</b></li>' +
           '<li><span>Server</span><span class="grow"></span><code>' + esc(base()) + '</code></li>' +
@@ -541,6 +550,10 @@
         // never falls back to a private sandbox that looks like the league (tenth usability test)
         var rj = U.qs('#net-rejoin', el); if (rj) rj.addEventListener('click', function () { FX.netRejoin(); });
         mySignIn(el); phoneAlerts(el); if (N.commish) security(el);
+        if (U.qs('#net-newcodes', el)) {
+          showCodes(U.qs('#net-newcodes', el), nc, nc.cm, true);
+          U.qs('#net-newhide', el).addEventListener('click', function () { if (!confirm('Hide the new codes? They aren\'t shown again.')) return; try { sessionStorage.removeItem(NEWCODES); } catch (x) { /* ignore */ } var c = U.qs('#net-newc', el); if (c) c.remove(); var f = U.qs('#main'); if (f) f.focus(); });
+        }
         var of = U.qs('#net-over', el);
         if (of) of.addEventListener('submit', function (e) {
           e.preventDefault();
@@ -549,10 +562,16 @@
           var go = function (src) {
             if (!confirm('Start the league over for everyone' + (src ? ' from the copy saved ' + when(src.at) + ' (version ' + src.v + ')' : '') + '? Every device is signed out and every team gets a new code.')) return;
             m.textContent = 'Starting over…';
-            FX.netSetup(base(), U.qs('#net-okey', el).value, cfg.name, true, fresh, N.team, src ? src.doc : null).then(function (r) {
-              if (r.err) { m.textContent = '⚠️ ' + r.err; return; }
-              m.textContent = '✅ Started over. This device was signed out too: join with the commissioner code below.';
+            N.restarting = true;   // the server signs every device out: not a "you were signed out" screen for this one
+            FX.netSetup(base(), U.qs('#net-okey', el).value, cfg.name, true, fresh, N.team, src ? src.doc : null, src ? src.at : null).then(function (r) {
+              if (r.err) { N.restarting = false; m.textContent = '⚠️ ' + r.err; return; }
+              // keep the new codes for this tab (they're shown once, on the League server page, until the commissioner
+              // hides them), then sign this device back in with the commissioner code. The page used to redraw as signed
+              // out at once and the codes were never seen: nobody could join. Eleventh usability test.
+              try { sessionStorage.setItem(NEWCODES, JSON.stringify({ codes: r.codes, url: r.url, cm: N.team, at: Date.now() })); } catch (x) { /* private mode: shown below instead */ }
+              m.textContent = '✅ Started over. Signing this device back in as the commissioner…';
               showCodes(U.qs('#net-ocodes', el), r, N.team);
+              FX.netJoin(r.url, r.codes._commish).then(function (e) { if (e) { N.restarting = false; m.textContent = '✅ Started over. Join with the commissioner code below (' + (e.error || e) + ').'; } });
             });
           };
           if (from !== 'file') { go(null); return; }

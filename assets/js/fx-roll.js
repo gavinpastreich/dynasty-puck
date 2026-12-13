@@ -30,7 +30,7 @@
       if (r.au) { out.ct = 'BID'; out.cy = deal(r.sal, r.thru || 1, endMark(p, r.thru || 1)); return out; }
       if (r.how === 'ELC') { out.ct = 'ELC1'; out.cy = deal(r.sal, r.thru || 1, 'RFA'); return out; }
       if (/re-sign/.test(r.how)) {
-        var x = dec[p.id], c = (s.off.dec || {})[p.id] || (x && x.d && x.d.model ? { L: x.d.model.L } : {}), o = x && x.d ? x.d.opts.filter(function (q) { return q.L === c.L; })[0] : null;
+        var x = dec[p.id], c = FX.decOf(p) || (x && x.d && x.d.model ? { L: x.d.model.L } : {}), o = x && x.d ? x.d.opts.filter(function (q) { return q.L === c.L; })[0] : null;
         var ext = o && o.next === 'ufa';   // the one-year ELC extension, then a UFA
         out.ct = ext ? 'ELC1' : 'RFA1'; out.cy = deal(r.sal, r.thru || 1, ext ? 'UFA' : endMark(p, r.thru || 1)); return out;
       }
@@ -52,7 +52,12 @@
     var st = FX.ownStandings ? FX.ownStandings(E.REG_WEEKS - 1).rows.map(function (r) { return { t: r.t, W: r.W, L: r.L, T: r.T }; }) : [];
     var PO = FX.ownPlayoffs ? FX.ownPlayoffs() : null;
     var d = s.dr, draft = d && d.picks ? d.picks.map(function (x) { return { i: x.i, t: x.owner, n: x.name, pos: x.pos }; }) : [];
-    return { season: next, from: E.YEARS[0], seasons: seasonsFrom(next), teams: teams, picks: picks, standings: st, champ: PO && PO.champ || null, draft: draft };
+    // the champion: as this app scored the playoffs, else the commissioner's played-out season (one simulated draw,
+    // labelled as such in the history; it used to be lost. Eleventh usability test)
+    var sim = !(PO && PO.champ) && s.season && s.season.champ ? s.season.champ : null;
+    // this summer's picks that no draft used: they don't carry into the new season
+    var nNow = (DP.league.picks || []).filter(function (pk) { return pk.year === y0; }).length;
+    return { season: next, from: E.YEARS[0], seasons: seasonsFrom(next), teams: teams, picks: picks, standings: st, champ: (PO && PO.champ) || sim || null, champSim: sim ? 1 : 0, draft: draft, unusedPicks: Math.max(0, nNow - draft.length) };
   };
   // teams whose opening roster isn't what was frozen any more (a decision, a sale or a pick changed since)
   FX.rollChanged = function () {
@@ -74,6 +79,7 @@
   FX.rollFreeze = function () {
     var s = FX.st(), P = FX.rollPlan(), again = !!s.roll;
     P.at = new Date(Date.now() + ((FX.net && FX.net.skew) || 0)).toISOString();
+    P.open = FX.rollOpen();   // what was still open when it was frozen: shown again when the season starts
     s.roll = P;
     FX.post('', '🧊 The commissioner ' + (again ? 'froze the ' + P.season + ' opening rosters again' : 'froze the ' + P.season + ' opening rosters') + ': every team\'s players and contracts as the offseason leaves them (Offseason Center). The new season starts from them.', 1);
     FX.save();
@@ -150,7 +156,7 @@
     });
     s.pk = {};
     Object.keys(R.picks || {}).forEach(function (key) { var pk = E.pickByKey(key); if (pk && pk.owner !== R.picks[key]) s.pk[key] = R.picks[key]; });
-    s.hist = (old.hist || []).concat([{ season: R.from, at: R.at, standings: R.standings, champ: R.champ || null, draft: R.draft }]);
+    s.hist = (old.hist || []).concat([{ season: R.from, at: R.at, standings: R.standings, champ: R.champ || null, champSim: R.champSim || 0, draft: R.draft }]);
     s.board = (s.board || []).concat([{ id: 'b' + Date.now().toString(36), d: new Date().toISOString(), who: '', sys: 1, t: '🏁 The ' + R.season + ' season starts: every roster and contract comes from the opening rosters the commissioner froze. ' + R.from + ' is in the league\'s history.' + (s.sched ? ' The matchups follow the schedule the commissioner saved (' + s.sched.label + ').' : '') + (missing.length ? ' Not found in the new data yet: ' + missing.map(function (m) { return m.n + ' (' + U.teamAbbr(m.t) + ')'; }).join(', ') + '.' : '') }]);
     FX._set(s); FX.save();
     return { missing: missing };
@@ -183,10 +189,10 @@
   function histHtml() {
     var H = FX.st().hist || []; if (!H.length) return '';
     return '<details style="margin-top:10px"><summary>📜 Past seasons (' + H.length + ')</summary>' + H.slice().reverse().map(function (x) {
-      return '<h3 class="small" style="margin:10px 0 4px">' + esc(x.season) + (x.champ ? ' · 🏆 ' + esc(U.teamName(x.champ)) : '') + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W-L-T</th></tr></thead><tbody>' +
+      return '<h3 class="small" style="margin:10px 0 4px">' + esc(x.season) + (x.champ ? ' · 🏆 ' + esc(U.teamName(x.champ)) + (x.champSim ? ' (played out)' : '') : '') + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W-L-T</th></tr></thead><tbody>' +
         (x.standings || []).map(function (r, i) { return '<tr><td class="num">' + (i + 1) + '</td><td>' + FX.chip(r.t, { resp: 1 }) + '</td><td class="num">' + r.W + '-' + r.L + '-' + r.T + '</td></tr>'; }).join('') + '</tbody></table></div>' +
         (x.draft && x.draft.length ? '<p class="small">Prospect draft: ' + x.draft.slice(0, 14).map(function (d) { return esc(DP.pickLabel(d.i + 1)) + ' ' + esc(d.n) + ' (' + esc(U.teamAbbr(d.t)) + ')'; }).join(', ') + (x.draft.length > 14 ? ', and ' + (x.draft.length - 14) + ' more' : '') + '.</p>' : '') +
-        '<p class="small faint">Regular-season standings' + (x.champ ? ' and the champion as this app scored the playoffs' : '') + ', as of ' + esc(FX.ago(x.at)) + ' (when the next season\'s rosters were frozen).</p>';
+        '<p class="small faint">Regular-season standings' + (x.champ ? (x.champSim ? ' and the champion from the commissioner\'s played-out season (one simulated draw, not real games)' : ' and the champion as this app scored the playoffs') : '') + ', as of ' + esc(FX.ago(x.at)) + ' (when the next season\'s rosters were frozen).</p>';
     }).join('') + '</details>';
   }
   function card() {
@@ -224,7 +230,13 @@
     on('#fxr-csv', function () { var R = FX.st().roll; if (R) U.download('dynasty-puck-opening-rosters-' + R.season + '.csv', FX.rollCsv(R)); });
     on('#fxr-start', function () {
       var R = FX.st().roll;
-      FX.ask('Start the ' + R.season + ' season?', '<p class="small">Every team\'s roster and contracts become the frozen opening rosters. This season\'s moves, trades, claims and the offseason rooms are cleared; the standings go into the league\'s history. Settings, the board and next season\'s schedule stay. This can\'t be undone (download a copy of the league first).</p>', 'Start the season', function () {
+      // what the start leaves behind, before it's too late: what was open when the rosters were frozen, this summer's
+      // picks no draft used, the champion going into the history (eleventh usability test: none of it was said)
+      var notes = [];
+      if (R.open && R.open.length) notes.push('<b>Still open when the rosters were frozen:</b> ' + esc(R.open.join('; ')) + '.');
+      if (R.unusedPicks) notes.push(R.unusedPicks + ' of this summer\'s draft picks weren\'t used in the prospect draft; they don\'t carry into the new season.');
+      notes.push(R.champ ? 'Champion in the history: ' + esc(U.teamName(R.champ)) + (R.champSim ? ' (from the played-out season, a simulated draw)' : '') + '.' : 'No champion goes into the history: the playoffs weren\'t scored or played out.');
+      FX.ask('Start the ' + R.season + ' season?', '<p class="small">Every team\'s roster and contracts become the frozen opening rosters. This season\'s moves, trades, claims and the offseason rooms are cleared; the standings go into the league\'s history. Settings, the board and next season\'s schedule stay. This can\'t be undone (download a copy of the league first).</p><ul class="small">' + notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul>', 'Start the season', function () {
         var r = FX.rollStart();
         if (r.err) { FX.toast(r.err); return; }
         FX.toast('🏁 The ' + R.season + ' season has started' + (r.missing.length ? ': ' + r.missing.length + ' player' + (r.missing.length === 1 ? '' : 's') + ' not found (see the board)' : ''), null, null, 8000);

@@ -1100,6 +1100,23 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     });
     ok(dk.stub === 'Test Prospect|mnr', 'ux3: a drafted prospect with no player page is on next season\'s roster as MNR (' + dk.stub + ')');
     ok(dk.sal === 7.25 && dk.thru === 2, 'ux3: a commissioner\'s contract edit sets next season\'s salary and term (' + dk.sal + ', through ' + dk.thru + ')');
+    // eleventh test: a team's call stays with that team (a traded player's new team starts from the model call), and a
+    // contract changed in the app governs instead of the data's RFA / ELC call
+    const fol = await run(() => {
+      const FX = DP.FX, E = DP.E; FX.reset();
+      const A = E.teams.find((t) => FX.decisionsOf(t).some((x) => x.kind === 'rfa' || x.kind === 'elc')); if (!A) return { skip: 1 };
+      const x = FX.decisionsOf(A).find((y) => y.kind === 'rfa' || y.kind === 'elc'), Bt = E.teams.find((t) => t !== A), id = x.p.id, s = FX.st();
+      s.off.dec[id] = { walk: 1, t: A }; FX.save();
+      const mine = !!FX.decOf(x.p);
+      s.own[id] = Bt; FX.save();
+      const theirs = FX.decOf(x.p), atB = FX.decisionsOf(Bt).find((y) => y.p.id === id);
+      s.k[id] = { ct: 'BID', cy: [2.5] }; FX.save();
+      const after = FX.decisionsOf(Bt).find((y) => y.p.id === id);
+      FX.reset();
+      return { mine: mine, theirs: theirs, atB: atB ? atB.kind : null, after: after ? after.kind : null };
+    });
+    ok(fol.skip || (fol.mine && fol.theirs === null && (fol.atB === 'rfa' || fol.atB === 'elc')), 'eleventh: a decision stays with the team that made it; the new team starts from the model call (' + JSON.stringify(fol) + ')');
+    ok(fol.skip || fol.after === 'ufa', 'eleventh: a contract changed in the app (a one-year deal) makes him a free agent-to-be, not the data\'s RFA call (' + JSON.stringify(fol) + ')');
     // a released MNR graduate goes into the auction pool
     const gr = await run(() => { const FX = DP.FX; FX.reset(); const g = DP.E.teams.map((t) => FX.decisionsOf(t).find((x) => x.kind === 'grad')).find(Boolean); if (!g) return { skip: 1 }; FX.st().off.dec[g.p.id] = { release: 1 }; FX.save(); return { id: g.p.id, team: FX.owner(g.p), proj: !!g.proj, line: DP.FX.overLine(g.p) }; });
     if (!gr.skip) { await run((t) => { DP.FX.st().me = DP.FX.st().me; }, gr.team); await go('#/app-auction'); await page.click('#au-start'); await page.waitForTimeout(900); }

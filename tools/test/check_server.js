@@ -182,6 +182,22 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   await refused(SPG, (FX) => { FX.st().slot[spgF[0].id] = 'G'; }, 'SPG puts a forward in a goalie slot');
   const healthy = own('SPG').find((x) => !x.inj && SPG.FX.slot(x) === 'F');
   if (healthy) await refused(SPG, (FX) => { FX.st().slot[healthy.id] = 'IR'; }, 'SPG puts a healthy player on IR (off the cap)');
+  // offseason contract decisions: one of the options at the league's prices, own players only, not while locked in
+  const decX = SPG.FX.decisionsOf('SPG').find((x) => (x.kind === 'rfa' || x.kind === 'elc') && x.d.opts.length);
+  const rooX = SPG.FX.decisionsOf('ROO').find((x) => x.kind === 'rfa' || x.kind === 'elc');
+  ok(!!decX, 'SPG has a re-signing decision to test with');
+  if (decX) {
+    const o = decX.d.opts[decX.d.opts.length - 1], id = decX.p.id;
+    await allowed(SPG, (FX) => { FX.st().off.dec[id] = { L: o.L, price: o.price, t: 'SPG' }; }, 'SPG re-signs ' + decX.p.n + ' at a listed option');
+    await refused(SPG, (FX) => { FX.st().off.dec[id] = { L: o.L, price: Math.round(o.price * 50) / 100, t: 'SPG' }; }, 'SPG re-signs him at half the league\'s price');
+    await refused(SPG, (FX) => { FX.st().off.dec[id] = { L: 9, price: 1, t: 'SPG' }; }, 'SPG re-signs him for a term the rules don\'t offer');
+    await refused(SPG, (FX) => { FX.st().off.dec[id] = { walk: 1, t: 'ROO' }; }, 'SPG files its call under another team');
+    await allowed(SPG, (FX) => { (FX.st().off.lk = FX.st().off.lk || {}).SPG = 1; }, 'SPG locks in its decisions');
+    await refused(SPG, (FX) => { FX.st().off.dec[id] = { walk: 1, t: 'SPG' }; }, 'SPG changes a decision while locked in');
+    await allowed(SPG, (FX) => { delete FX.st().off.lk.SPG; }, 'SPG unlocks its decisions');
+    await allowed(SPG, (FX) => { FX.st().off.dec[id] = { walk: 1, t: 'SPG' }; }, 'SPG lets him go after unlocking');
+  }
+  if (rooX) await refused(SPG, (FX) => { FX.st().off.dec[rooX.p.id] = { walk: 1, t: 'SPG' }; }, 'SPG decides on a ROO player');
   // a waiver claim: mine to make and take back, not someone else's
   const fa = E2.P.find((x) => !SPG.FX.owner(x) && !SPG.FX.onWaivers(x) && !x.G && x.r);
   await allowed(M3, (FX) => FX.claim(T3, fa, null), T3 + ' claims a player');
