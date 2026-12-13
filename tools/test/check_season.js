@@ -62,6 +62,9 @@ if (E.RULES.tradeDeadline) {
   ok(E.htdTeam(hp) === hp.gm, `hometown discount: a trade on the deadline day (${dlDay}) is before the deadline`);
   DP.league.trades = (tr0 || []).concat([{ date: next, moves: [{ id: hp.id }] }]);
   ok(E.htdTeam(hp) === null, `hometown discount: a trade the day after (${next}) is after the deadline`);
+  ok(DP.commishChecks().late.some((t) => t.date === next), 'commissioner checks: a trade the day after the deadline is flagged');
+  DP.league.trades = (tr0 || []).concat([{ date: dlDay, moves: [{ id: hp.id }] }]);
+  ok(!DP.commishChecks().late.some((t) => t.date === dlDay), 'commissioner checks: a trade on the deadline day is not');
   DP.league.trades = tr0;
   ok(E.htdTeam(hp) === hp.gm, 'hometown discount: back to the real trades');
 }

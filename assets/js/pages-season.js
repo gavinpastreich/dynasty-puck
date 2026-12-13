@@ -287,7 +287,10 @@
       DP.irCheck(t).rows.forEach(function (r) { if (r.st === 'healthy') irHealthy.push({ t: t, p: r.p }); });
       E.rosters[t].forEach(function (p) { if (p.ct === 'MNR' && (p.cgp || 0) >= p.gradThr) grads.push({ t: t, p: p }); });
     });
-    var late = dl && !isNaN(dl) ? (DP.league.trades || []).filter(function (tr) { return tr.date > dl.toISOString().slice(0, 10); }) : [];
+    // trades dated after the deadline's day (the Fantrax export's dates are the league's, Eastern; 11:59 PM ET is the
+    // next day in UTC, so the UTC date let a trade made the day after through)
+    var dlDay = dl && !isNaN(dl) ? dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : '';
+    var late = dlDay ? (DP.league.trades || []).filter(function (tr) { return tr.date > dlDay; }) : [];
     var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
