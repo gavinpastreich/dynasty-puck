@@ -330,8 +330,37 @@
         reqp('POST', '/api/pin', { pin: nw, old: old }).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'HTTP ' + x.s); return; } U.toast(x.b.pin ? 'PIN saved: your devices stay signed in; new ones will need it' : 'PIN removed'); mySignIn(el); });
       });
       U.qs('#net-out', box).addEventListener('click', function () { if (confirm('Sign this device out of the league?')) FX.netLeave(); });
-      U.qs('#net-outall', box).addEventListener('click', function () { if (confirm('Sign out every device that is signed in as ' + U.teamName(N.team) + ', this one included? Use it if a phone was lost or a code was shared by mistake (then ask the commissioner for a new code).')) FX.netLeave(true); });
+      U.qs('#net-outall', box).addEventListener('click', function () { if (confirm('Sign out every device that is signed in as ' + U.teamName(N.team) + ', this one included? Use it if a phone was lost or a code was shared by mistake (then ask the commissioner for a new code). Phone alerts stop too: turn them on again for a new topic.')) FX.netLeave(true); });
     });
+  }
+  // phone alerts: the server sends what needs the team (the bell's "needs you" list, answers about its deals and claims)
+  // to a secret ntfy topic, with the app closed. One topic per team, shared by its managers.
+  function phoneAlerts(el) {
+    var box = U.qs('#net-push', el); if (!box) return;
+    var paint = function (a) {
+      if (!a || !a.avail) { box.innerHTML = '<p class="muted">This league server doesn\'t send phone alerts (whoever runs it starts it with <code>--ntfy</code> for that). The 🔔 alerts in the bell still pop up while the app is open in another tab.</p>'; return; }
+      var what = '<p class="faint">What buzzes: trade offers and answers, reviews and votes, being outbid, your turn in the auction or draft, waiver results, lineup problems, replies to your posts and the commissioner\'s notes. Your own moves don\'t buzz your phone.</p>';
+      if (!a.on) {
+        box.innerHTML = '<p>Get what needs ' + esc(U.teamName(N.team)) + ' on your phone with the app closed, through the free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> app (no account).</p>' + what +
+          '<p><button class="btn sm primary" type="button" id="net-pon">Turn on phone alerts</button> <span id="net-pmsg2" role="status"></span></p>';
+      } else {
+        box.innerHTML = '<p class="good">✓ On for ' + esc(U.teamName(N.team)) + ' since ' + esc(when(a.at)) + '.</p>' +
+          '<ol style="padding-left:18px"><li>Install ntfy: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a></li>' +
+          '<li>On Android tap <b>Subscribe</b>; on an iPhone add the topic in the app (server <code>' + esc(a.server) + '</code>): <code style="word-break:break-all">' + esc(a.topic) + '</code> <button class="btn sm ghost" type="button" id="net-pcopy">Copy</button></li>' +
+          '<li>Send a test.</li></ol>' +
+          '<p><a class="btn sm primary" href="' + esc(a.app) + '">Subscribe</a> <a class="btn sm" href="' + esc(a.web) + '" target="_blank" rel="noopener">Open on the web</a> <button class="btn sm" type="button" id="net-ptest">Send a test</button> <span id="net-pmsg2" role="status"></span></p>' + what +
+          '<p class="faint">Anyone with the topic can read your alerts: keep it to ' + esc(U.teamAbbr(N.team)) + '\'s managers. <button class="btn sm ghost" type="button" id="net-pnewt">New topic</button> <button class="btn sm ghost" type="button" id="net-poff">Turn off</button></p>';
+      }
+      var msg = U.qs('#net-pmsg2', box), go = function (b, done) {
+        reqp('POST', '/api/alerts', b).then(function (x) { if (x.s !== 200) { msg.textContent = '⚠️ ' + ((x.b && x.b.error) || 'Couldn\'t reach the server'); return; } done(x.b); });
+      };
+      var on = U.qs('#net-pon', box); if (on) on.addEventListener('click', function () { go({ on: true, site: location.origin + location.pathname }, function (b) { paint(b); U.toast('Phone alerts on: subscribe to the topic in ntfy'); }); });
+      var off = U.qs('#net-poff', box); if (off) off.addEventListener('click', function () { if (confirm('Turn off phone alerts for ' + U.teamName(N.team) + '? Every phone subscribed to the topic stops getting them.')) go({ on: false }, function (b) { paint(b); U.toast('Phone alerts off'); }); });
+      var nt = U.qs('#net-pnewt', box); if (nt) nt.addEventListener('click', function () { if (confirm('Make a new topic? Phones subscribed to the old one stop getting alerts: subscribe again with the new one.')) go({ renew: true, site: location.origin + location.pathname }, function (b) { paint(b); U.toast('New topic: subscribe to it in ntfy'); }); });
+      var ts = U.qs('#net-ptest', box); if (ts) ts.addEventListener('click', function () { msg.textContent = 'Sending…'; go({ test: true }, function () { msg.textContent = '✓ Sent: it should show up on every phone subscribed to the topic.'; }); });
+      var cp = U.qs('#net-pcopy', box); if (cp) cp.addEventListener('click', function () { U.copy(a.topic, 'Topic copied'); });
+    };
+    reqp('GET', '/api/alerts').then(function (r) { if (r.s === 200) paint(r.b); else box.innerHTML = '<p class="muted">Couldn\'t reach the server.</p>'; });
   }
   function security(el) {
     reqp('GET', '/api/security').then(function (r) {
@@ -380,6 +409,7 @@
           '<p class="small"><button class="btn sm ghost" type="button" id="net-leave">Leave this league on this device</button> <span class="faint">(goes back to your own sandbox; join again with your code)</span></p></div>' +
           '<div class="card"><h2>Who\'s here</h2><div id="net-who" class="small"><p class="muted">Loading…</p></div></div></div>' +
           '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🔒 Your sign-in</h2><div id="net-mine" class="small"><p class="muted">Loading…</p></div></div>' +
+          '<div class="card" id="net-alerts"><h2>📲 Phone alerts</h2><div id="net-push" class="small"><p class="muted">Loading…</p></div></div>' +
           (N.commish ? '<div class="card"><h2>🔑 Teams\' access <span class="badge">commissioner</span></h2><div id="net-sec" class="small"><p class="muted">Loading…</p></div></div>' : '') + '</div>' +
           (N.commish ? '<details class="card" style="margin-top:14px"><summary><b>Start the league over</b> <span class="small muted">(new codes for every team; the old league is kept in the server\'s backups)</span></summary><form id="net-over" class="fxform" style="margin-top:8px"><label class="small" for="net-okey">Setup key <span class="faint">(printed when the server started)</span></label><input id="net-okey" type="password" autocomplete="off" style="width:100%"><fieldset class="small" style="margin-top:8px"><legend>Start from</legend><label><input type="radio" name="net-ofrom" value="fresh" checked> the real league as of ' + esc(U.builtText()) + '</label><br><label><input type="radio" name="net-ofrom" value="now"> the shared league as it is now (only the codes change)</label></fieldset><p><button class="btn sm" type="submit">Start over</button> <span id="net-omsg" class="small" role="status"></span></p></form><div id="net-ocodes"></div></details>' : '') +
           (N.commish ? '<div class="card" style="margin-top:14px"><h2>Sign-in record</h2><div class="hint">Every join, failed attempt, PIN change, new code and sign-out (newest first; addresses shortened).</div><div id="net-signins"><p class="muted small">Loading…</p></div></div>' : '') +
@@ -387,7 +417,7 @@
         el.innerHTML = h + FX.sandboxNote(); FX.wire(el);
         U.qs('#net-leave', el).addEventListener('click', function () { if (confirm('Leave the shared league on this device? Your moves stay saved on the server; you can join again with your code.')) FX.netLeave(); });
         var rj = U.qs('#net-rejoin', el); if (rj) rj.addEventListener('click', function () { U.store.del(CFG); if (FX.netKey) U.store.del(FX.netKey); location.reload(); });
-        mySignIn(el); if (N.commish) security(el);
+        mySignIn(el); phoneAlerts(el); if (N.commish) security(el);
         var of = U.qs('#net-over', el);
         if (of) of.addEventListener('submit', function (e) {
           e.preventDefault();

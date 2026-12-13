@@ -2,6 +2,7 @@
 /* Dynasty Puck league server: lets the whole league share one copy of the fantasy app's league (staging prototype).
  *
  *   node tools/app-server/server.js [--port 8800] [--dir league-data] [--root .] [--origin *] [--no-clock] [--no-rules]
+ *                                  [--ntfy https://ntfy.sh] [--ntfy-token tk_...] [--site-url https://...]
  *
  * The server runs the league's clocks itself (clock.js: waivers, review windows, the auction and draft rooms), checks
  * every manager's change against the league rules (guard.js) and keeps what is a team's own business private: its max
@@ -25,7 +26,11 @@
  *   GET  /api/status                               is the league set up, its version, the server's time
  *   GET  /api/me                                   my team, my device, does my team have a PIN
  *   POST /api/pin        {pin, old}                set or change my team's PIN (4-12 characters; old PIN to change it)
- *   POST /api/signout    {all}                     forget this device's key (all: every device of my team)
+ *   POST /api/signout    {all}                     forget this device's key (all: every device of my team, and
+ *                                                  its phone alerts)
+ *   GET  /api/alerts                               my team's phone alerts: on or off, its topic, subscribe links
+ *   POST /api/alerts     {on, renew, test, site}   turn them on (a new secret topic) or off, a new topic, a test
+ *                                                  (needs --ntfy <server>: phone push through ntfy, see below)
  *   commissioner only:
  *   GET  /api/security                             every team's devices (no keys), PIN or not, the sign-in record
  *   POST /api/reissue    {team, signOut, clearPin} a new join code for a team (the old one stops working), and
@@ -38,8 +43,12 @@
  * is in the sign-in record (signins.jsonl, addresses shortened). Only the commissioner may change league settings
  * ("set"); everything is logged with the team that did it, so any move can be traced and reversed.
  *
+ * Phone alerts (--ntfy https://ntfy.sh [--ntfy-token tk_...] [--site-url https://...]): a team that turns them on
+ * gets a secret ntfy topic, and the server sends it what needs the team (trade offers and answers, reviews and votes,
+ * outbid, on the clock, waiver results, lineup problems, replies), the same list as the app's bell, with the app closed.
+ *
  * What a production version would add (docs/APP_GOING_LIVE.md): HTTPS hosting, sign-in by email link instead of join
- * codes, notifications with the app closed, and nightly backups off the machine. */
+ * codes, and nightly backups off the machine. */
 'use strict';
 const U_PIN = 'this team has a PIN: type it to join';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -110,6 +119,7 @@ function accept(team, label, cid, ops) {
   recent.push(c); if (recent.length > KEEP) recent.shift();
   snapshot(false); if (L.v % 200 === 0) backup();
   broadcast(c);
+  alertsAfter(team);
   return c;
 }
 
@@ -283,6 +293,56 @@ function serverLabel(ops) {
   return tops.join(', ');
 }
 
+// ------------------------------------------------------------------ phone alerts (ntfy): what needs a team, app closed
+// --ntfy https://ntfy.sh (or the league's own ntfy server; --ntfy-token tk_... when publishing needs a token). A team
+// turns alerts on in the app (#/app-net): the server makes it a secret topic, and after every change works out that
+// team's bell (FX.notes, run in the clock's copy of the app on the league as that team's app sees it, so nothing private
+// of another team) and sends what is new and worth a buzz. A team's own moves never buzz its own phone. A key is
+// "sent" while its note is still in the bell, so a note that goes away and comes back (outbid again) buzzes again.
+const NTFY = String(arg('--ntfy', process.env.DP_NTFY || '')).replace(/\/+$/, '');
+const NTFY_TOKEN = arg('--ntfy-token', process.env.DP_NTFY_TOKEN || '');
+const pushStat = { sent: 0, failed: 0, last: null, err: '', ms: 0, runs: 0 };
+const BUZZ = (n) => !!n.now || /^(to|tr|wd|tx|cl|re|ng|cm):/.test(n.k);   // needs you, or an answer about your own deal or claim
+const pushKey = (n) => (/^au-out:/.test(n.k) ? 'au-out:' + n.t : n.k);   // outbid: the lots, not every raise while you're out
+const unHtml = (h) => String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const teamCommish = (t) => Object.values(access.codes).some((c) => c.team === t && c.commish);
+const okSite = (u) => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) && String(u).length < 300 ? x.origin + x.pathname : ''; } catch (e) { return ''; } };
+const SITE = okSite(arg('--site-url', process.env.DP_SITE_URL || ''));   // where a tapped alert opens (else the address the team turned alerts on from)
+function ntfySend(msg) {
+  const h = { 'Content-Type': 'application/json' }; if (NTFY_TOKEN) h.Authorization = 'Bearer ' + NTFY_TOKEN;
+  return fetch(NTFY + '/', { method: 'POST', headers: h, body: JSON.stringify(msg), signal: AbortSignal.timeout(10000) })
+    .then((r) => { if (!r.ok) throw new Error('ntfy answered ' + r.status); pushStat.sent++; pushStat.last = new Date().toISOString(); return true; })
+    .catch((e) => { pushStat.failed++; pushStat.err = String(e.message || e).slice(0, 160); return false; });
+}
+function alertMsg(a, n) {
+  const site = SITE || a.site, m = { topic: a.topic, title: (L.name || 'Dynasty Puck') + (a.abbr ? ' · ' + a.abbr : ''), message: ((n.ic ? n.ic + ' ' : '') + unHtml(n.t)).slice(0, 400), priority: n.now ? 4 : 3 };
+  if (site) m.click = site + (n.href || '#/app');
+  return m;
+}
+function teamNotes(team) { const cm = teamCommish(team); return CLOCK.notes(docFor(L.doc, team, cm), team, cm).filter(BUZZ); }
+function alertsAfter(author) {
+  if (!NTFY || !CLOCK || !L.doc || !access.alerts) return;
+  const t0 = Date.now(); let dirty = false;
+  Object.keys(access.alerts).forEach((team) => {
+    const a = access.alerts[team]; let ns;
+    try { ns = teamNotes(team); } catch (e) { pushStat.err = 'notes: ' + String(e.message || e).slice(0, 140); console.error('phone alerts:', e.stack || e); return; }
+    const had = new Set(a.sent || []), keys = Array.from(new Set(ns.map(pushKey)));
+    const fresh = author === team ? [] : ns.filter((n) => !had.has(pushKey(n))).filter((n, i, all) => all.findIndex((x) => pushKey(x) === pushKey(n)) === i);
+    if (keys.join('\n') !== (a.sent || []).join('\n')) { a.sent = keys; dirty = true; }
+    fresh.slice(0, 3).forEach((n) => ntfySend(alertMsg(a, n)));
+    if (fresh.length > 3) ntfySend(alertMsg(a, { ic: '🔔', t: (fresh.length - 3) + ' more in the app', href: '#/app', now: 0 }));
+  });
+  if (dirty) saveKeys();
+  pushStat.runs++; pushStat.ms = Date.now() - t0;
+}
+// the bell also changes with no one's move (the nightly data: an injured starter, a week with no games)
+setInterval(() => { try { alertsAfter(null); } catch (e) { console.error('phone alerts:', e.stack || e); } }, 5 * 6e4).unref();
+const alertView = (team) => {
+  const a = (access.alerts || {})[team], u = NTFY ? new URL(NTFY) : null;
+  return { avail: !!NTFY && !!CLOCK, on: !!a, server: NTFY || undefined, topic: a ? a.topic : undefined, at: a ? a.at : undefined,
+    web: a ? NTFY + '/' + a.topic : undefined, app: a && u ? 'ntfy://' + u.host + u.pathname.replace(/\/$/, '') + '/' + a.topic + (u.protocol === 'http:' ? '?secure=false' : '') : undefined };
+};
+
 // ------------------------------------------------------------------ live stream
 const clients = new Set();   // {res, team, commish, kid}
 function broadcast(c) {
@@ -398,7 +458,7 @@ function serveFile(req, res, url) {
 async function api(req, res, url) {
   const route = url.pathname.slice(5);
   if (req.method === 'OPTIONS') return send(res, 204, '');
-  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused });
+  if (route === 'status') return send(res, 200, { ok: true, setup: !!L.doc, v: L.v, name: L.name, now: new Date().toISOString(), teams: L.doc ? Object.keys(access.codes).length : 0, clock: clockStat.mode, clockErr: clockStat.err || undefined, clockLast: clockStat.last || undefined, rules: RULES ? 'server' : 'apps', rulesChecked: ruleStat.checked, rulesRefused: ruleStat.refused, push: NTFY && CLOCK ? 'ntfy' : '', pushSent: pushStat.sent, pushFailed: pushStat.failed || undefined, pushErr: pushStat.err || undefined });
   if (route === 'setup' && req.method === 'POST') {
     const b = await body(req, 20e6);
     const ip = addr(req), lim = limited(ip);
@@ -409,7 +469,7 @@ async function api(req, res, url) {
     if (!b.doc || !b.doc.slot || !Array.isArray(b.teams) || !b.teams.length) return send(res, 400, { error: 'send the league document and its teams' });
     if (L.doc) backup();
     L = { v: 1, doc: b.doc, name: String(b.name || 'Dynasty Puck').slice(0, 80), setupAt: new Date().toISOString() };
-    access.codes = {}; access.keys = {}; access.pins = {};
+    access.codes = {}; access.keys = {}; access.pins = {}; access.alerts = {};
     const codes = {}, now = new Date().toISOString();
     b.teams.forEach((t) => { const c = rand(6); access.codes[sha(c)] = { team: t, commish: t === b.commish, at: now }; codes[t] = c; });
     const cc = rand(6); access.codes[sha(cc)] = { team: b.commish || b.teams[0], commish: true, at: now, cm: 1 }; codes._commish = cc;
@@ -469,6 +529,7 @@ async function api(req, res, url) {
   if (route === 'signout' && req.method === 'POST') {
     const b = await body(req, 4096); let n = 0;
     Object.keys(access.keys).forEach((id) => { if (id === me.id || (b.all && access.keys[id].team === me.team)) { delete access.keys[id]; n++; } });
+    if (b.all && access.alerts) delete access.alerts[me.team];   // a lost phone stops getting the team's alerts too
     saveKeys(); record(req, { ev: b.all ? 'signed out every device' : 'signed out', team: me.team, n }); dropRevoked();
     return send(res, 200, { ok: true, n });
   }
@@ -492,11 +553,42 @@ async function api(req, res, url) {
     const code = rand(6); access.codes[sha(code)] = Object.assign({}, was, { at: new Date().toISOString() });
     let n = 0;
     if (b.signOut) Object.keys(access.keys).forEach((id) => { if (access.keys[id].team === t && id !== me.id) { delete access.keys[id]; n++; } });
+    if (b.signOut && !cmc && access.alerts) delete access.alerts[t];
     if (b.clearPin && !cmc) delete access.pins[t];
     saveKeys(); record(req, { ev: 'new join code', team: t, by: me.team, signedOut: n, pinCleared: !!b.clearPin && !cmc, cm: cmc ? 1 : undefined }); dropRevoked();
     return send(res, 200, { ok: true, team: t, code, signedOut: n });
   }
   if (route === 'doc') return send(res, 200, { v: L.v, doc: docFor(L.doc, me.team, me.commish), name: L.name, now: Date.now(), clock: clockStat.mode, priv: privOn(), me: { team: me.team, commish: !!me.commish } });
+  if (route === 'alerts') {
+    if (req.method !== 'POST') return send(res, 200, alertView(me.team));
+    const b = await body(req, 4096);
+    if (!NTFY || !CLOCK) return send(res, 409, { error: 'this league server doesn\'t send phone alerts (it runs with --ntfy for that)' });
+    access.alerts = access.alerts || {};
+    let a = access.alerts[me.team];
+    if (b.test) {
+      if (!a) return send(res, 409, { error: 'turn alerts on first' });
+      if (a.tested && Date.now() - a.tested < 10000) return send(res, 429, { error: 'one test every 10 seconds' });
+      a.tested = Date.now();
+      let nm = me.team; try { nm = CLOCK.app().U.teamName(me.team) || nm; } catch (e) { /* the code then */ }
+      const ok = await ntfySend(alertMsg(a, { ic: '✅', t: 'Test alert for ' + nm + ': you\'re all set', href: '#/app', now: 0 }));
+      return send(res, ok ? 200 : 502, ok ? { ok: true } : { error: 'the alert server didn\'t take it (' + pushStat.err + ')' });
+    }
+    if (b.on === false) { if (a) { delete access.alerts[me.team]; saveKeys(); record(req, { ev: 'phone alerts off', team: me.team }); } return send(res, 200, alertView(me.team)); }
+    if (b.on || b.renew) {
+      if (!a || b.renew) {
+        const was = !!a; let sent = [], abbr = '';
+        try { abbr = String(CLOCK.app().U.teamAbbr(me.team) || '').slice(0, 6); } catch (e) { /* no abbreviation then */ }
+        try { sent = Array.from(new Set(teamNotes(me.team).map(pushKey))); } catch (e) { /* the clock will try again */ }
+        // what is already in the bell doesn't buzz when alerts start: only what comes after
+        a = access.alerts[me.team] = { topic: 'dp-' + rand(18), at: new Date().toISOString(), sent, abbr };
+        record(req, { ev: was ? 'phone alerts: new topic' : 'phone alerts on', team: me.team });
+      }
+      const site = okSite(b.site); if (site) a.site = site;
+      saveKeys();
+      return send(res, 200, alertView(me.team));
+    }
+    return send(res, 400, { error: 'send on, renew or test' });
+  }
   if (route === 'who') {
     const on = {}; clients.forEach((cl) => { on[cl.team] = (on[cl.team] || 0) + 1; });
     const joined = {}; Object.values(access.keys).forEach((t) => { joined[t.team] = true; });

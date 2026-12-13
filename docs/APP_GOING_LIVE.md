@@ -132,14 +132,20 @@ site, so `http://localhost:8800/#/app-net` is the app.
 4. **Secret max bids: built (December 2026)**, see above.
 5. **Clocks that run with nobody online: built (December 2026)**, see above. In production the server needs to stay up
    (an always-on host, below): the clocks are only as reliable as the machine running them.
-6. **Notifications.** Email or web push for a trade offer, being outbid, going on the clock, a waiver result. What the
-   prototype has today: each manager can switch on browser alerts on a device (the Notifications panel; `FX.checkAlerts`
-   in `fx-card.js`), which pop up what needs them while the app is open in a background tab, checked every 15 s and
-   whenever a league update arrives. With the app closed nothing arrives: that needs the server to send web push
-   (a service worker `push` handler plus VAPID keys) or email, built from the same list (`FX.notes`). The cheapest
-   route is the one HQ already uses for the real league: phone push through ntfy topics (`.github/workflows/alerts.yml`,
-   the Alerts page). The server would post each team's new notes to that team's topic. Anyone who knows a topic name
-   can read it, so a private league would want ntfy's access tokens or its own ntfy server.
+6. **Notifications: built for phones (December 2026).** Each manager can switch on browser alerts on a device (the
+   Notifications panel; `FX.checkAlerts` in `fx-card.js`), which pop up what needs them while the app is open in a
+   background tab. With the app closed, the league server sends phone push through ntfy (the free app HQ's Alerts page
+   already uses for the real league): run it with `--ntfy https://ntfy.sh` (or the league's own ntfy server, with
+   `--ntfy-token` if publishing needs one, and `--site-url` for where a tapped alert opens). A team turns alerts on in
+   the League server page (#/app-net): the server makes it a random topic, and after every change works out that team's
+   bell (`FX.notes`, run in the clock's copy of the app on the league as that team's app sees it, so nothing private of
+   another team) and sends what is new: trade offers and answers, reviews and votes, outbid, your turn in the auction or
+   draft, waiver results, lineup problems, replies, the commissioner's notes. A team's own moves don't buzz its own
+   phone. Signing out every device of a team (or the commissioner's new code with sign-out) stops its alerts, and a team
+   can ask for a new topic. Tested in `tools/test/check_server.js` against a stand-in ntfy server. What production
+   would still add: a topic is a secret only by obscurity (anyone who learns it can read the alerts), so a private
+   league would run its own ntfy server with access control (iPhone push from a self-hosted ntfy server goes through
+   ntfy.sh's relay, see ntfy's docs); email for managers who don't want an app; and a choice per manager of what buzzes.
 7. **Backups off the machine** (nightly copy of `league.json`, `changes.jsonl` and `access.json` to storage elsewhere)
    and a restore drill.
 

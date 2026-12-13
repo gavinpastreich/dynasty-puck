@@ -15,8 +15,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let srv = null;
 process.on('exit', () => { try { if (srv) srv.kill('SIGTERM'); } catch (e) { /* gone */ } });
+// a stand-in for an ntfy server (phone alerts)
+const pushed = [], NTFY = require('http').createServer((rq, rs) => { let b = ''; rq.on('data', (d) => { b += d; }); rq.on('end', () => { try { pushed.push(JSON.parse(b)); } catch (e) { /* not JSON */ } rs.end('{}'); }); });
 (async () => {
-  srv = spawn(process.execPath, [path.join(ROOT, 'tools', 'app-server', 'server.js'), '--port', String(PORT), '--dir', DIR, '--root', ROOT], { stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((r) => NTFY.listen(PORT + 3, r)); NTFY.unref();
+  srv = spawn(process.execPath, [path.join(ROOT, 'tools', 'app-server', 'server.js'), '--port', String(PORT), '--dir', DIR, '--root', ROOT, '--ntfy', 'http://localhost:' + (PORT + 3)], { stdio: ['ignore', 'pipe', 'inherit'] });
   let out = ''; srv.stdout.on('data', (d) => { out += d; });
   for (let i = 0; i < 60 && !/setup key: (\S+)/.test(out); i++) await sleep(100);
   const key = (out.match(/setup key: (\S+)/) || [])[1];
@@ -243,6 +246,13 @@ process.on('exit', () => { try { if (srv) srv.kill('SIGTERM'); } catch (e) { /* 
   // ---- sign-in safety: a PIN, the commissioner's view, a new code that signs a team out
   await go(sp, '#/app-net');
   ok(await until(sp, () => !!document.querySelector('#net-pinf')), 'a manager sees their sign-in and the PIN form');
+  // phone alerts: on, a test, the subscribe link
+  ok(await until(sp, () => !!document.querySelector('#net-pon')), 'phone alerts: a button to turn them on');
+  await sp.click('#net-pon');
+  ok(await until(sp, () => !!document.querySelector('#net-ptest') && /^ntfy:\/\/localhost:\d+\/dp-/.test((document.querySelector('#net-push a.btn.primary') || {}).getAttribute ? document.querySelector('#net-push a.btn.primary').getAttribute('href') : '')), 'on: the topic and an ntfy subscribe link');
+  await sp.click('#net-ptest');
+  ok(await until(sp, () => /Sent/.test((document.querySelector('#net-pmsg2') || {}).textContent || '')) && pushed.some((m) => /^dp-/.test(m.topic) && /Test alert/.test(m.message) && /#\/app$/.test(m.click || '')), 'a test alert reaches the topic and opens the app (' + pushed.map((m) => m.click).join(' ') + ')');
+  ok(await sp.evaluate(() => { const c = document.querySelector('#net-alerts'); return c && c.scrollWidth <= c.clientWidth + 1; }), 'the phone alerts card fits');
   await sp.fill('#net-pnew', '2468'); await sp.click('#net-pinf button[type=submit]');
   ok(await until(sp, () => /on/.test((document.querySelector('#net-mine') || {}).textContent || '') && !!document.querySelector('#net-pold')), 'PIN set');
   await go(cm, '#/app-net');

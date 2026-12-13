@@ -8,6 +8,8 @@
  *          time to nominate ran out, a pick at the buzzer or on auto-draft (the rooms' own tick)
  *   proxy  right after a manager's change to the auction: every team's standing max bids and targets answer (FX.auProxy;
  *          only the server knows them all, each app sees its own)
+ *   clash  right after a trade is accepted: other open offers with the same players or picks close
+ * notes(view, team) is a team's bell (FX.notes) on its own view of the league, for phone alerts.
  * Each run starts from a copy of the league, and what changed comes back as the same short list of operations a
  * manager's app sends (assets/js/fx-sync.js), which the server saves as a change by "clock". So the league keeps moving
  * with nobody online, and the apps stop running these clocks themselves (they are told by /api/doc: clock "server").
@@ -17,7 +19,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 
 const DATA = ['data/league.js', 'data/prospects.js', 'data/radar.js', 'data/draft.js'];
 const CODE = ['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js',
-  'assets/js/fx-core.js', 'assets/js/fx-trade.js', 'assets/js/fx-off.js', 'assets/js/fx-season.js', 'assets/js/fx-sync.js'];
+  'assets/js/fx-core.js', 'assets/js/fx-trade.js', 'assets/js/fx-off.js', 'assets/js/fx-season.js', 'assets/js/fx-sync.js',
+  'assets/js/fx-card.js'];   // the bell (FX.notes), for phone alerts
 const PERSONAL = { n: 1, watch: 1, seen: 1, msgN: 1 };   // kept on each device, never part of the league (fx-net.js)
 const strip = (d) => { const o = {}; Object.keys(d || {}).forEach((k) => { if (!PERSONAL[k]) o[k] = d[k]; }); return o; };
 
@@ -78,6 +81,17 @@ function make(ROOT, opts) {
     const ops = SY.diff(before, strip(FX.st()));
     return ops.length ? { ops, did } : null;
   }
-  return { run, warm: ensure, app: () => { ensure(); return ctx.DP; }, strip, info: () => ({ boots, players: ctx ? ctx.DP.E.P.length : 0, built: ctx && ctx.DP.meta ? ctx.DP.meta.built : '' }) };
+  // a team's notifications (the app's bell, FX.notes) on the league as that team's app sees it: the server sends the new
+  // ones to the team's phone (server.js, phone alerts). The sandbox acts as that team for the call, then as the clock again.
+  function notes(view, team, commish) {
+    ensure();
+    const was = FX.net;
+    FX.net = Object.assign({}, was, { team, commish: !!commish });
+    try {
+      FX._set(SY.clone(view));
+      return (FX.notes(team) || []).map((n) => ({ k: n.k, ic: n.ic || '', t: n.t || '', href: n.href || '', now: n.now ? 1 : 0 }));
+    } finally { FX.net = was; }
+  }
+  return { run, notes, warm: ensure, app: () => { ensure(); return ctx.DP; }, strip, info: () => ({ boots, players: ctx ? ctx.DP.E.P.length : 0, built: ctx && ctx.DP.meta ? ctx.DP.meta.built : '' }) };
 }
 module.exports = { make };

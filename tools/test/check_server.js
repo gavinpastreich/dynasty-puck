@@ -19,7 +19,7 @@ async function start(port, extra) {
   procs.push(p);
   let out = ''; p.stdout.on('data', (d) => { out += d; });
   for (let i = 0; i < 100 && !/setup key: (\S+)/.test(out); i++) await sleep(100);
-  return { p, key: (out.match(/setup key: (\S+)/) || [])[1], out: () => out };
+  return { p, dir, key: (out.match(/setup key: (\S+)/) || [])[1], out: () => out };
 }
 function api(base) {
   return (method, route, body, tok) => fetch(base + '/api/' + route, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })
@@ -46,8 +46,15 @@ function manager(team, tok) {
 }
 const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 8000)) { if (await fn()) return true; await sleep(250); } return false; };
 
+// a stand-in for an ntfy server (phone alerts): keeps what the league server sends
+const pushed = [];
+const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => {
+  let b = ''; rq.on('data', (d) => { b += d; }); rq.on('end', () => { try { pushed.push(JSON.parse(b)); } catch (e) { pushed.push({ bad: b }); } rs.writeHead(200, { 'Content-Type': 'application/json' }); rs.end('{}'); });
+});
+
 (async () => {
-  const S = await start(PORT, ['--clock-due', '1500']);
+  await new Promise((r) => fakeNtfy.listen(NTFY_PORT, r)); fakeNtfy.unref();
+  const S = await start(PORT, ['--clock-due', '1500', '--ntfy', 'http://localhost:' + NTFY_PORT + '/', '--site-url', 'http://site.test/dp/']);
   if (!S.key) { console.log('FAIL the league server did not start'); process.exit(1); }
   const boot = C.make(ROOT, { team: 'ROO', commish: true }).app();
   const doc = (() => { const d = boot.FXSYNC.clone(boot.FX.freshDoc()); ['n', 'watch', 'seen', 'msgN'].forEach((k) => delete d[k]); return d; })();
@@ -307,6 +314,54 @@ const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < 
   rU = await M3.raw(M3.DP.FXSYNC.diff(strip2(docU), strip2(docAfter)), (await M3.pull()).v);
   ok(rU.s === 403, 'another team can\'t replay the drop as an "undo" (' + rU.s + ')');
 
+  // ---- phone alerts (ntfy): what needs a team reaches its phone with the app closed; its own moves don't
+  {
+    let a = await req('GET', 'alerts', null, tok.SPG);
+    ok(a.s === 200 && a.b.avail === true && a.b.on === false, 'phone alerts: available on this server, off until a team turns them on');
+    ok((await req('GET', 'status')).b.push === 'ntfy', 'status says the server sends phone alerts');
+    const n0 = pushed.length;
+    a = await req('POST', 'alerts', { on: true, site: 'http://evil.test/x' }, tok.SPG);
+    const topic = a.b.topic;
+    ok(a.s === 200 && a.b.on && /^dp-[\w-]{20,}$/.test(topic || '') && a.b.app === 'ntfy://localhost:' + NTFY_PORT + '/' + topic + '?secure=false' && a.b.web === 'http://localhost:' + NTFY_PORT + '/' + topic, 'SPG turns alerts on: a secret topic and subscribe links (' + a.b.app + ')');
+    { const a3 = (await req('GET', 'alerts', null, tok[T3])).b; ok(a3.on === false && !a3.topic, T3 + ' doesn\'t get SPG\'s topic'); }
+    await sleep(400);
+    ok(pushed.length === n0, 'what was already in SPG\'s bell doesn\'t buzz when alerts start (' + (pushed.length - n0) + ')');
+    const toSPG = () => pushed.filter((m) => m.topic === topic);
+    // a team's own move that rings its own bell (a poll it hasn't voted in) doesn't buzz its phone
+    await allowed(SPG, (FX) => { FX.post('SPG', 'Who wins the Cup?'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Who wins the Cup?', opts: ['Us', 'Them'], votes: {} }; }, 'SPG posts a poll');
+    await sleep(500);
+    ok(!toSPG().length, 'SPG\'s own poll doesn\'t buzz SPG\'s phone (' + toSPG().length + ')');
+    // another team's poll and trade offer do
+    await allowed(M3, (FX) => { FX.post(T3, 'Rename the league?'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Rename the league?', opts: ['Yes', 'No'], votes: {} }; }, T3 + ' posts a poll');
+    ok(await until(async () => toSPG().some((m) => /Poll: Rename the league\? \(your vote\)/.test(m.message)), 3000), 'SPG\'s phone: ' + T3 + '\'s poll (' + toSPG().map((m) => m.message).join(' | ') + ')');
+    const busy = {}; (await ROO.pull()).doc.trades.forEach((x) => { if (x.status === 'review' || x.status === 'pending') JSON.stringify(x).replace(/p:([^"]+)/g, (m0, id) => { busy[id] = 1; }); });
+    const spgCheap2 = own('SPG').filter((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F' && !busy[x.id]).sort((p1, p2) => SPG.FX.sal(p1) - SPG.FX.sal(p2));
+    const t3F3 = own(T3).filter((x) => !x.G && !x.D && SPG.FX.slot(x) === 'F' && !busy[x.id]).sort((p1, p2) => SPG.FX.sal(p1) - SPG.FX.sal(p2));
+    await allowed(M3, (FX) => { FX.send({ from: T3, to: 'SPG', give: ['p:' + t3F3[0].id], get: ['p:' + spgCheap2[0].id], msg: 'fair & square <b>' }); }, T3 + ' offers SPG a trade');
+    ok(await until(async () => toSPG().some((m) => /Trade offer from/.test(m.message)), 3000), 'SPG\'s phone: the trade offer');
+    const m1 = toSPG().find((m) => /Trade offer from/.test(m.message)) || {};
+    ok(m1.click === 'http://site.test/dp/#/app-trades?tab=inbox' && m1.priority === 4 && /fair & square <b>/.test(m1.message) && !/&amp;|&lt;|<\/b>/.test(m1.message), 'it opens the trade inbox on the league\'s site (--site-url, not the address a client sent), in plain text (' + m1.click + ' / ' + m1.message + ')');
+    ok(/SPG$/.test(m1.title || '') || / · /.test(m1.title || ''), 'its title names the league and the team (' + m1.title + ')');
+    const k1 = toSPG().length;
+    await allowed(M4, (FX) => { FX.post(T4, 'hello'); }, T4 + ' posts on the board');
+    await sleep(500);
+    ok(toSPG().length === k1, 'nothing for SPG in ' + T4 + '\'s post: no buzz (' + (toSPG().length - k1) + ')');
+    ok(!pushed.some((m) => m.topic !== topic && !m.bad), 'teams without alerts get nothing (' + pushed.filter((m) => m.topic !== topic).length + ')');
+    a = await req('POST', 'alerts', { test: true }, tok.SPG);
+    ok(a.s === 200 && await until(async () => toSPG().some((m) => /Test alert/.test(m.message)), 2000), 'a test alert reaches the topic (' + a.s + ')');
+    ok((await req('POST', 'alerts', { test: true }, tok.SPG)).s === 429, 'one test every 10 seconds');
+    const old = topic;
+    a = await req('POST', 'alerts', { renew: true }, tok.SPG);
+    ok(a.s === 200 && a.b.topic && a.b.topic !== old, 'a new topic when the old one got around');
+    a = await req('POST', 'alerts', { on: false }, tok.SPG);
+    ok(a.s === 200 && a.b.on === false, 'SPG turns alerts off');
+    const k2 = pushed.length;
+    await allowed(M3, (FX) => { FX.post(T3, 'Last call?'); FX.st().board[FX.st().board.length - 1].poll = { q: 'Last call?', opts: ['Yes', 'No'], votes: {} }; }, T3 + ' posts another poll');
+    await sleep(500);
+    ok(pushed.length === k2, 'alerts off: nothing more (' + (pushed.length - k2) + ')');
+    ok((await req('POST', 'alerts', { on: true }, tok[T4])).b.on, T4 + ' turns alerts on (signed out below: they stop)');
+  }
+
   // ---- sign-in safety: a device signed out loses its live stream at once; wrong PINs don't lock out other teams
   {
     const tk = (await req('POST', 'ticket', null, tok[T4])).b.ticket; let got = '', ended = false; const ac = new AbortController();
@@ -317,6 +372,7 @@ const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < 
     ok(ri.s === 200 && ri.b.signedOut >= 1, 'the commissioner gives ' + T4 + ' a new code and signs its devices out');
     await until(async () => ended, 3000); ac.abort(); await pump;
     ok(ended && /event: signedout/.test(got), 'the signed-out device\'s live stream is told and closed at once');
+    ok(!(JSON.parse(fs.readFileSync(path.join(S.dir, 'access.json'), 'utf8')).alerts || {})[T4], T4 + '\'s phone alerts stop with its devices signed out (a lost phone gets nothing more)');
     const j4 = await req('POST', 'join', { code: ri.b.code, device: 'test' });
     await req('POST', 'pin', { pin: '4321' }, j4.b.token);
     let last = null;
