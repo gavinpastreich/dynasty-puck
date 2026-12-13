@@ -1819,3 +1819,11 @@ Weekly odds re-checked with counted Cor as what happened (tools/research/calib_w
 nights and engine): Cor's z variance is 1.25 with the locked lineups (1.19 with the optimizer's), against 1.19 (1.14)
 when the actual weekly Cor was the model's. After the fit's shrink that is a variance multiplier of about 1.19 instead
 of 1.15, well inside the noise of 70 matchups, so `E.COR_VAR` stays 78.
+
+## Tonight's lines in the live file (2026-12-13)
+The live job also publishes every player's line so far tonight, not only the Fantrax lineups' totals: `live.gl` in
+score.json = {NHL id: row} in the game-log format of `tools/research/game_log.py` without the day (skaters [team,
+opponent, home, g, a, pim, sog, stp, hit, blk, tk, cor], goalies [team, opponent, home, started, w, ga, sa, sho,
+minutes]; Cor counted from the play-by-play like everything else live). The staging app scores its own lineups from
+it between nightly builds (the nightly game log takes over a day once it has it). A busy night (13 games, ~500
+players) adds about 22 KB to the file. Checked in `tools/test/check_live.py` on a made-up game.

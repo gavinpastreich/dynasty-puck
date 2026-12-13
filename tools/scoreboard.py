@@ -193,14 +193,15 @@ def _fresh(url, key):
 def live_game(gid):
     """Per-player lines for one started game from the live feeds. Skaters: g a pim sog stp hit blk tk cor;
     goalies: w ga sa sho toi. Cor is counted from the play-by-play (tools/pbp_cor.py), the same way the finished
-    days are, so the number a player has at the final horn stays the next morning."""
+    days are, so the number a player has at the final horn stays the next morning. "home" = {player: 1 home, 0 road},
+    "gs" = the goalies who started."""
     box = _fresh(f"{API.WEB}/gamecenter/{gid}/boxscore", f"live_box_{gid}")
     if not box or "playerByGameStats" not in box:
         return None
     pbp = _fresh(f"{API.WEB}/gamecenter/{gid}/play-by-play", f"live_pbp_{gid}") or {}
     final = box.get("gameState") in DONE
     away_id, home_id = (pbp.get("awayTeam") or box.get("awayTeam") or {}).get("id"), (pbp.get("homeTeam") or box.get("homeTeam") or {}).get("id")
-    sk, gk, team_of = {}, {}, {}
+    sk, gk, team_of, home, gs = {}, {}, {}, {}, set()
     for side, tid in (("awayTeam", away_id), ("homeTeam", home_id)):
         st = box["playerByGameStats"].get(side) or {}
         for grp in ("forwards", "defense"):
@@ -208,11 +209,15 @@ def live_game(gid):
                 if _sec(r.get("toi")) <= 0:
                     continue
                 team_of[r["playerId"]] = tid
+                home[r["playerId"]] = 1 if side == "homeTeam" else 0
                 sk[r["playerId"]] = {"gp": 1, "g": r.get("goals") or 0, "a": r.get("assists") or 0, "pim": r.get("pim") or 0,
                                      "sog": r.get("sog") or 0, "stp": 0, "hit": r.get("hits") or 0, "blk": r.get("blockedShots") or 0,
                                      "tk": r.get("takeaways") or 0, "cor": None}
         played = [g for g in st.get("goalies", []) if _sec(g.get("toi")) > 0]
         for g in played:
+            home[g["playerId"]] = 1 if side == "homeTeam" else 0
+            if g.get("starter"):
+                gs.add(g["playerId"])
             ga = g.get("goalsAgainst") or 0
             gk[g["playerId"]] = {"gp": 1, "w": 1 if g.get("decision") == "W" else 0, "ga": ga, "sa": g.get("shotsAgainst") or 0,
                                  "sho": 1 if final and ga == 0 and len(played) == 1 else 0, "toi": _sec(g.get("toi")) / 60.0}
@@ -246,15 +251,18 @@ def live_game(gid):
     if res:
         for pid in sk:
             sk[pid]["cor"] = res[1].get(pid, 0)
-    return {"sk": sk, "gk": gk, "cor": bool(res)}
+    return {"sk": sk, "gk": gk, "cor": bool(res), "home": home, "gs": gs}
 
 
 def live_day(day, cache=None, now=None):
     """Everything started on one NHL game day: per-player lines plus the state of each game. `cache` (a dict kept by
     the long-running live job) holds finished games so they are not downloaded again every few minutes; a game is
-    re-read for 20 minutes after it goes final, because the scorers still correct things."""
+    re-read for 20 minutes after it goes final, because the scorers still correct things.
+    "gl" = every player's line so far tonight, {NHL id: row} in the game-log format of tools/research/game_log.py
+    without the day: skaters [team, opponent, home, g, a, pim, sog, stp, hit, blk, tk, cor], goalies [team, opponent,
+    home, started, w, ga, sa, sho, minutes] (the app scores its own lineups from them between nightly builds)."""
     d = _fresh(f"{API.WEB}/score/{day}", f"live_score_{day}")
-    games, left, sk, gk, cor_ok = [], {}, {}, {}, True
+    games, left, sk, gk, cor_ok, gl = [], {}, {}, {}, True, {}
     now = now or now_utc()
     for g in (d or {}).get("games", []):
         if g.get("gameType") not in (2, 3):
@@ -285,8 +293,15 @@ def live_day(day, cache=None, now=None):
             if lg:
                 sk.update(lg["sk"]); gk.update(lg["gk"]); cor_ok = cor_ok and lg["cor"]
                 row["box"] = True
+                hm = lg.get("home") or {}
+                for pid, x in lg["sk"].items():
+                    t, o = (h, a) if hm.get(pid) else (a, h)
+                    gl[str(pid)] = [t, o, 1 if hm.get(pid) else 0] + [x[k] for k in ("g", "a", "pim", "sog", "stp", "hit", "blk", "tk")] + [round(x["cor"] or 0, 1)]
+                for pid, x in lg["gk"].items():
+                    t, o = (h, a) if hm.get(pid) else (a, h)
+                    gl[str(pid)] = [t, o, 1 if hm.get(pid) else 0, 1 if pid in (lg.get("gs") or ()) else 0] + [x[k] for k in ("w", "ga", "sa", "sho")] + [round(x["toi"], 1)]
         games.append(row)
-    return {"date": str(day), "games": games, "left": left, "sk": sk, "gk": gk, "cor": cor_ok}
+    return {"date": str(day), "games": games, "left": left, "sk": sk, "gk": gk, "cor": cor_ok, "gl": gl}
 
 
 # ----------------------------------------------------------------------------- team totals
@@ -389,7 +404,7 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
         on_all += on
     if live:
         base["live"] = {"date": live["date"], "games": live["games"], "left": live["left"], "on": sorted(set(on_all)),
-                        "corEst": True, "corOk": live["cor"]}
+                        "corEst": True, "corOk": live["cor"], "gl": live.get("gl") or {}}
         sg = starting_goalies(live, now, cache, log)
         if sg:
             base["live"]["sg"] = sg
