@@ -255,6 +255,61 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     ok(badP.length === 0, 'draft CSV: pick number, team, traded-from and player match the room (' + badP.slice(0, 2).map((r) => r.join(' ')).join(' | ') + ')');
   } catch (e) { ok(false, 'exports: ' + e.message.split('\n')[0]); }
 
+  // ---- the season handover (fx-roll.js): the commissioner freezes next season's opening rosters from the offseason's
+  // results, everyone downloads them, and the new season starts from them once the data moves to that season
+  try {
+    await run(() => { const s = DP.FX.st(); s.off.locked = 1; DP.FX.save(); location.hash = '#/app-off'; }); await page.waitForTimeout(1500);
+    const c0 = await run(() => (document.querySelector('#fx-roll') || {}).innerText || '');
+    ok(/Opening night: the 2027-28 rosters/.test(c0) && /Freeze the 2027-28 rosters/.test(c0), 'handover: the Offseason Center offers to freeze the 2027-28 rosters');
+    await page.click('#fxr-freeze'); await page.waitForTimeout(300); await page.click('#fxq-go'); await page.waitForTimeout(1200);
+    const R = await run(() => { const R = DP.FX.st().roll, E = DP.E; return { season: R.season, teams: E.teams.map((t) => { const T = R.teams[t], N = DP.FX.next27(t); return [t, T.rows.length, N.rows.length, T.pay, Math.round(N.pay * 1000) / 1000, Math.round(T.rows.filter((r) => r.ct !== 'MNR').reduce((a, r) => a + (r.cy[0] || 0), 0) * 1000) / 1000, T.n, N.n]; }), board: DP.FX.st().board.slice(-1)[0].t, cts: [...new Set(E.teams.flatMap((t) => R.teams[t].rows.map((r) => r.ct)))] }; });
+    ok(R.season === '2027-28' && /froze the 2027-28 opening rosters/.test(R.board), 'handover: frozen, and posted on the board');
+    const badT = R.teams.filter(([t, a, b, p1, p2, p3, n1, n2]) => a !== b || Math.abs(p1 - p2) > 0.001 || Math.abs(p1 - p3) > 0.011 || n1 !== n2);
+    ok(badT.length === 0, 'handover: each team\'s frozen roster = its roster after the offseason (players, payroll, count; ' + badT.slice(0, 2).join(' | ') + ')');
+    ok(R.cts.every((c) => ['BID', 'RFA1', 'ELC1', 'MNR', 'FA', 'ELC'].indexOf(c) >= 0), 'handover: contract codes are the league\'s (' + R.cts.join(' ') + ')');
+    const f = await grab('#fxr-csv'), ix = (l) => f.head.indexOf(l);
+    const nRows = await run(() => { const R = DP.FX.st().roll; return DP.E.teams.reduce((a, t) => a + R.teams[t].rows.length + R.teams[t].dead.length, 0); });
+    ok(f.name === 'dynasty-puck-opening-rosters-2027-28.csv' && f.rows.length === nRows && ix('2027-28 ($M)') === 5 && ix('2033-34 ($M)') === 11, 'handover CSV: one row per player and piece of dead cap (' + f.rows.length + ' of ' + nRows + '), a column for each season');
+    const TN = await run(() => DP.E.teamName), payCsv = {};
+    f.rows.forEach((r) => { if (r[ix('Contract')] !== 'MNR' && r[ix('Contract')] !== 'Dead cap') payCsv[r[0]] = (payCsv[r[0]] || 0) + (+r[ix('2027-28 ($M)')] || 0); });
+    const badC = R.teams.filter((x) => Math.abs((payCsv[TN[x[0]] || x[0]] || 0) - x[3]) > 0.011);
+    ok(badC.length === 0, 'handover CSV: each team\'s 2027-28 salaries add up to its frozen payroll (' + badC.map((x) => x[0]).join(' ') + ')');
+    // a change after the freeze shows up as a changed team
+    const chg = await run(() => { const FX = DP.FX, me = FX.me(), x = FX.decisionsOf(me).find((y) => (y.kind === 'rfa' || y.kind === 'elc' || y.kind === 'grad') && FX.st().roll.teams[me].rows.some((r) => r.id === y.p.id)); if (!x) return null; const s = FX.st(); s.off.dec[x.p.id] = x.kind === 'grad' ? { release: 1 } : { walk: 1 }; FX.save(); return FX.rollChanged(); });
+    if (chg !== null) {
+      await run(() => DP.render()); await page.waitForTimeout(600);
+      const cw = await run(() => (document.querySelector('#fx-roll .callout') || {}).innerText || '');
+      ok(chg.length === 1 && chg[0] === 'ROO' && /changed since: KK/.test(cw), 'handover: a decision changed after the freeze flags that team (' + chg.join(' ') + ' / ' + cw.slice(0, 60) + ')');
+    }
+    // not before the data moves on: starting the season is refused
+    const early = await run(() => DP.FX.rollStart());
+    ok(early.err && /still 2026-27/.test(early.err), 'handover: the season can\'t start while the data is still 2026-27');
+    // the new season: the data's season moved on (faked here by shifting DP.E.YEARS)
+    await run(() => { DP.FX.rollFreeze(); });
+    const st = await run(() => {
+      const E = DP.E, Y = E.YEARS.slice(), FX = DP.FX, R = FX.st().roll; E.YEARS = Y.slice(1).concat(['2033-34']);
+      try {
+        const r = FX.rollStart(), bad = [];
+        E.teams.forEach((t) => {
+          const T = R.teams[t], want = {}; T.rows.forEach((x) => { if (x.id) want[x.id] = x; });
+          FX.roster(t).forEach((p) => { const w = want[p.id]; if (!w) { if (!T.rows.some((x) => !x.id && x.n === p.n)) bad.push(t + ' has ' + p.n); } else if (Math.abs(FX.sal(p, 0) - (w.cy[0] || 0)) > 1e-9 || FX.k(p).ct !== w.ct) bad.push(t + ' contract ' + p.n); });
+          Object.keys(want).forEach((id) => { if (FX.owner(E.byId[id]) !== t) bad.push(t + ' lost ' + E.byId[id].n); });
+          if (Math.abs(FX.cap(t, 0).pay - T.pay) > 0.011) bad.push(t + ' payroll ' + FX.cap(t, 0).pay + ' vs ' + T.pay);
+          FX.roster(t).forEach((p) => { if (FX.k(p).ct === 'MNR' && FX.slot(p) !== 'MIN') bad.push(t + ' MNR not in the minors ' + p.n); });
+        });
+        const s = FX.st(), missOk = r.missing.every((m) => m.ct === 'MNR' && R.teams[m.t].rows.some((x) => !x.id && x.n === m.n));
+        return { bad, missOk, nMiss: r.missing.length, hist: (s.hist || []).length, hs: ((s.hist || [])[0] || {}).season, gone: !s.roll && !s.au && !s.dr && !s.trades.length && !s.claims.length, board: s.board.slice(-1)[0].t };
+      } finally { E.YEARS = Y; }
+    });
+    ok(st.bad.length === 0, 'handover: the new season starts with every frozen player on his team, his contract and the payroll (' + st.bad.slice(0, 3).join(' | ') + ')');
+    ok(st.missOk, 'handover: only drafted prospects without a page in the data are left for the commissioner (' + st.nMiss + ')');
+    ok(st.hist === 1 && st.hs === '2026-27' && st.gone && /2027-28 season starts/.test(st.board), 'handover: last season goes into the history, the offseason rooms and this season\'s deals are cleared, the board says so');
+    await run(() => { location.hash = '#/app-off'; DP.render(); }); await page.waitForTimeout(1200);
+    const ph = await run(() => (document.querySelector('#fx-roll details summary') || {}).textContent || '');
+    ok(/Past seasons \(1\)/.test(ph), 'handover: the Offseason Center lists the past season (' + ph + ')');
+    await run(() => DP.FX.reset());
+  } catch (e) { ok(false, 'handover: ' + e.message.split('\n')[0]); }
+
   // ---- league night: one screen runs the real auction and draft for every team (no AI, undo, write-ins, budgets, pick moves)
   try {
     await page.evaluate(() => { DP.FX.reset(); location.hash = '#/app-auction'; }); await page.waitForTimeout(1500);

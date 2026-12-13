@@ -20,7 +20,7 @@
 'use strict';
 const PERSONAL = { n: 1, watch: 1, seen: 1, msgN: 1 };
 const MANAGER_KEYS = { slot: 1, own: 1, k: 1, dead: 1, wv: 1, log: 1, board: 1, claims: 1, trades: 1, block: 1, bnote: 1, au: 1, dr: 1, off: 1, pk: 1, capX: 1 };
-const WORDS = { set: 'league settings', wprio: 'the waiver priority', season: 'the season playout', nudged: 'lineup reminders', nextSched: 'next season\'s schedule' };
+const WORDS = { set: 'league settings', wprio: 'the waiver priority', season: 'the season playout', nudged: 'lineup reminders', nextSched: 'next season\'s schedule', roll: 'the opening rosters for next season', hist: 'the league\'s history' };
 
 function make(app) {
   const J = (x) => JSON.stringify(x === undefined ? null : x);

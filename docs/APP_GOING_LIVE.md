@@ -161,12 +161,22 @@ site, so `http://localhost:8800/#/app-net` is the app.
    league over: from a downloaded copy; every team gets a new code). Other teams' max bids and draft queues aren't in
    the download. What production would still add: a restore drill on a schedule, and keeping `access.json` (codes and
    device keys, hashed) in the off-machine copy too, so a restore doesn't need new codes.
-8. **The season rollover.** Nothing in the app yet moves the shared league from one season to the next: the offseason
-   center (contract decisions, the auction, the prospect draft) runs on the current data, and the new season's rosters,
-   contracts and schedule come in when the site's data moves to 2027-28 (the nightly build, as for HQ). Before the league
-   lives on the app it needs commissioner steps that close the season (final standings and draft order frozen), open
-   the offseason, and start the new season from the offseason's results (decisions, auction contracts, draft picks into
-   the minors), with the matchup schedule from the schedule maker.
+8. **The season handover: built (December 2026), the new season's own data still to come.** At the bottom of the
+   Offseason Center the commissioner freezes next season's opening rosters once the offseason is over: every team's
+   players and contracts as the offseason leaves them (contracts that run on, the contract decisions, the auction's
+   signings with the hometown discount, the drafted prospects in the minors), its dead cap, and who holds each pick
+   still to come (`s.roll`; managers can't change it, the server refuses it). The card lists what is still open first
+   (decisions not closed, the auction or the draft not finished, a team over the cap or the roster limit), flags any
+   team whose roster changed after the freeze, and everyone can download the frozen rosters as one CSV for the contract
+   sheet (contract codes BID, RFA1, ELC1, MNR; a season after a deal ends reads RFA or UFA by the age rule). When the
+   site's data moves to that season (`DP.E.YEARS[0]`), the commissioner starts it: owners, contracts and dead cap from
+   the frozen rosters, the minors for MNR contracts and the best players by projected value in the lineup, the
+   standings and the prospect draft kept in the league's history (`s.hist`, "Past seasons"), this season's moves,
+   trades, claims and the offseason rooms cleared; settings, the board and next season's schedule stay. A drafted
+   prospect is found by name in the new data; anyone not found is listed on the board for the commissioner to add.
+   Still needed: the new season's own data (the NHL schedule and stats arrive with the nightly build as for HQ; the
+   app's matchups still come from Fantrax's schedule in the data, not from the schedule maker's saved schedule), and
+   the playoffs scored by the app itself (today the history keeps the regular-season standings at the freeze).
 
 ## Hosting options (decision for the league, not made here)
 
@@ -210,5 +220,5 @@ moves. The Matchup card lists each starter's line for the week, with the day any
 1. Try the shared league with two or three managers on a test server (this prototype).
 2. Use it for one offseason event first: the auction or the prospect draft (the rooms work with nobody else's app), with
    Fantrax still the record for rosters.
-3. Fix what that shows, add items 1, 2 and 8 above (and the production extras listed under 3, 6 and 7), choose a host, and
+3. Fix what that shows, add items 1 and 2 above, finish item 8 (the app's matchups from its own schedule, its own playoff scoring) (and the production extras listed under 3, 6 and 7), choose a host, and
    run a full season in parallel with Fantrax before dropping it.

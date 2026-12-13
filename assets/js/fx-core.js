@@ -112,7 +112,7 @@
   FX.resync = function () {
     if (FX.shared()) { U.toast('This is the shared league: the commissioner re-syncs it with the real league from the League server page (Start the league over, from the real league)'); return false; }
     var old = FX.st(), s = seed();
-    ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'msgN', 'lus'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
+    ['set', 'board', 'watch', 'block', 'off', 'au', 'dr', 'msgN', 'lus', 'nextSched', 'roll', 'hist'].forEach(function (k) { if (old[k] !== undefined) s[k] = old[k]; });
     s.board.push({ d: now(), who: '', sys: 1, t: 'Rosters re-synced with the real league (data of ' + U.builtText() + '). Sandbox moves, trades and claims were cleared.' });
     S = s; FX._aiWv = 0; FX.save();
   };

@@ -152,6 +152,12 @@ const NTFY_PORT = PORT + 2, fakeNtfy = require('http').createServer((rq, rs) => 
   await refused(SPG, (FX) => { FX.st().k[spgF[0].id] = { ct: 'BID', cy: [0.5] }; }, 'SPG cuts its own player\'s salary');
   await refused(SPG, (FX) => { FX.st().slot[rooP.id] = 'BN'; }, 'SPG benches a ROO player');
   await refused(SPG, (FX) => { FX.st().set.waiverHours = 0; }, 'SPG changes a league setting');
+  // the season handover (assets/js/fx-roll.js) is the commissioner's: a manager can't freeze, change or wipe it
+  const rf = await refused(SPG, (FX) => { FX.st().roll = { season: '2027-28', teams: {} }; }, 'SPG freezes next season\'s opening rosters');
+  ok(/only the commissioner can change the opening rosters for next season/.test((rf.b && rf.b.error) || ''), 'the refusal names the opening rosters (' + ((rf.b && rf.b.error) || '') + ')');
+  await refused(SPG, (FX) => { FX.st().hist = [{ season: '2026-27', standings: [{ t: 'SPG', W: 300, L: 0, T: 0 }] }]; }, 'SPG writes the league\'s history');
+  await allowed(ROO, (FX) => { FX.st().roll = { season: '2027-28', from: '2026-27', at: new Date().toISOString(), teams: {}, picks: {}, standings: [], draft: [] }; }, 'the commissioner freezes the opening rosters');
+  await allowed(ROO, (FX) => { delete FX.st().roll; }, 'and unfreezes them');
   await refused(SPG, (FX) => { FX.st().dead.SPG = []; }, 'SPG wipes its dead cap');
   await refused(SPG, (FX) => { FX.st().capX = Object.assign({}, FX.st().capX, { SPG: 50 }); }, 'SPG gives itself cap space');
   await refused(SPG, (FX) => { FX.st().wprio = (FX.st().wprio || teams.slice()).filter((t) => t !== 'SPG').concat([]).concat(['SPG']).reverse(); }, 'SPG moves itself up the waiver order');
