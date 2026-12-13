@@ -1390,7 +1390,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     const T = await run(() => {
       const FX = DP.FX; FX.reset(); const S = FX.st(); S.set.deadline = false; S.set.tradeReview = 'none'; S.set.rosterMax = FX.nonMinors('ROO'); FX.save();
       const b = DP.E.teams.find((t) => t !== 'ROO' && FX.nonMinors(t) >= 3);
-      const fw = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'F' || (FX.slot(q) === 'BN' && !q.G && !q.D)).sort((x, y) => (x.DV || 0) - (y.DV || 0));
+      // healthy forwards: an injured one who comes in can land in an open IR slot and not count against the limit
+      const fw = (t) => FX.roster(t).filter((q) => !q.inj && (FX.slot(q) === 'F' || (FX.slot(q) === 'BN' && !q.G && !q.D))).sort((x, y) => (x.DV || 0) - (y.DV || 0));
       return { b, mine: fw('ROO')[0].id, t1: fw(b)[0].id, t2: fw(b)[1].id, max: S.set.rosterMax };
     });
     await page.evaluate((T) => { location.hash = '#/app-trades?with=' + T.b; }, T); await page.waitForTimeout(1000);
@@ -1421,7 +1422,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     // a computer-run team at the limit drops its own least valuable player when it says yes
     const T3 = await run(() => {
       const FX = DP.FX; FX.reset(); const S = FX.st(); S.set.deadline = false; S.set.tradeReview = 'none';
-      const fw = (t) => FX.roster(t).filter((q) => FX.slot(q) === 'F' || (FX.slot(q) === 'BN' && !q.G && !q.D));
+      const fw = (t) => FX.roster(t).filter((q) => !q.inj && (FX.slot(q) === 'F' || (FX.slot(q) === 'BN' && !q.G && !q.D))); // healthy (an injured one can land on IR)
       // a two-for-one the AI would take (cheap forwards of mine for a pricier one of theirs, so the cap isn't the issue)
       let found = null;
       const mineAll = fw('ROO').filter((q) => FX.k(q).ct !== 'MNR').sort((x, y) => FX.sal(x) - FX.sal(y)).slice(0, 8);

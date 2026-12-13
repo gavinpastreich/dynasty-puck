@@ -1,5 +1,5 @@
 {
-  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'status' notes are shown on the page as written.",
+  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'status' notes are shown on the page as written. 'games' = the group games (date, start time in Eastern time, the two countries, the city), 'playoffs' = the playoff slots.",
   "name": "2027 IIHF World Junior Championship",
   "start": "2026-12-26",
   "end": "2027-01-05",
@@ -51,7 +51,7 @@
   ],
   "status": [
     "Norway is in Group B: NHL.com (December 7) lists Canada's group as Czechia, Latvia, Norway and Switzerland. Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
-    "Rosters added so far: Canada (final), United States, Slovakia and Germany (preliminary; they get cut down before the tournament) and Sweden. Finland, Czechia, Switzerland, Latvia and Norway aren't added yet. A player missing from a preliminary list can still be added, and one on it can still be cut."
+    "Rosters added so far: Canada (final), Czechia (25-player nomination), Finland (camp group of 25), United States, Slovakia and Germany (preliminary; they get cut down before the tournament) and Sweden. Switzerland, Latvia and Norway aren't added yet. A player missing from a preliminary list can still be added, and one on it can still be cut."
   ],
   "rosters": {
     "CAN": [
@@ -193,6 +193,60 @@
       "Eric Nilson",
       "Gustav Hillström",
       "Casper Juustovaara Karlsson"
+    ],
+    "CZE": [
+      "Michal Oršulák",
+      "Tobiáš Tvrzník",
+      "Ondřej Štěbeták",
+      "Vladimír Dravecký",
+      "Lukáš Kachlíř",
+      "Jiří Kamas",
+      "Matyáš Michálek",
+      "Radim Mrtka",
+      "Ondřej Ruml",
+      "Jakub Vaněček",
+      "Teodor Vápeník",
+      "Vojtěch Čihař",
+      "Jakub Frolo",
+      "Tomáš Poletín",
+      "Adam Benák",
+      "Matouš Jan Kucharčík",
+      "Jakub Lev",
+      "Vít Macek",
+      "Václav Nestrašil",
+      "Adam Novotný",
+      "Dominik Řípa",
+      "Viktor Šámal",
+      "Michal Šebesta",
+      "Petr Tomek",
+      "Vít Záhejský"
+    ],
+    "FIN": [
+      "Patrik Kerkola",
+      "Jester Rossi",
+      "Jooa Sammalniemi",
+      "Lasse Boelius",
+      "Lenni Kokkonen",
+      "Jesper Kotajärvi",
+      "Max Laatikainen",
+      "Juho Piiparinen",
+      "Veeti Ruotsalainen",
+      "Julius Saari",
+      "Vertti Svensk",
+      "Paavo Fugleberg",
+      "Oscar Hemming",
+      "Atte Joki",
+      "Aapo Katavisto",
+      "Rasmus Kämäräinen",
+      "Eetu Orpana",
+      "Jesse Pärssinen",
+      "Luca Santala",
+      "Jere Somervuori",
+      "Oliver Suvanto",
+      "Anttoni Uronen",
+      "Matias Vanhanen",
+      "Jeremi Virtanen",
+      "Max Westergård"
     ]
   },
   "rosterNotes": {
@@ -200,13 +254,15 @@
     "USA": "preliminary camp roster (29), named November 30; final roster due December 24",
     "SVK": "preliminary roster, named November 26",
     "DEU": "second preliminary roster, named December 11",
-    "SWE": "as listed on Wikipedia on December 12 (not marked final)"
+    "SWE": "as listed on Wikipedia on December 12 (not marked final)",
+    "CZE": "25-player nomination reported by Czech media on December 10 (3 G, 8 D, 14 F); not marked final, and some clubs call it preliminary",
+    "FIN": "camp group of 25, named December 12 (it goes to a camp in Camrose before the tournament; not marked final)"
   },
   "aliases": {
     "Will Horcoff": "William Horcoff",
     "Mikey Berchild": "Michael Berchild"
   },
-  "checked": "2026-12-12",
+  "checked": "2026-12-13",
   "sources": [
     {
       "name": "Wikipedia: 2027 World Junior Ice Hockey Championships",
@@ -231,6 +287,213 @@
     {
       "name": "Wikipedia: 2027 World Juniors rosters",
       "url": "https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships_rosters"
+    },
+    {
+      "name": "hokejzpravy.cz: Czechia's 2027 World Junior roster (Czech)",
+      "url": "https://www.hokejzpravy.cz/rubriky/reprezentace/u20/cesky-tym-na-ms-junioru-v-lednim-hokeji_4451.html"
+    },
+    {
+      "name": "Leijonauutiset: Finland's World Juniors camp group (Finnish)",
+      "url": "https://leijonauutiset.fi/maajoukkueet/nuoret-leijonat-suuntaavat-kanadaan-tassa-suomen-mm-leirille-valitut-25-pelaajaa/"
     }
-  ]
+  ],
+  "games": [
+    {
+      "d": "2026-12-26",
+      "t": "13:00",
+      "a": "CZE",
+      "b": "NOR",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-26",
+      "t": "15:30",
+      "a": "SWE",
+      "b": "FIN",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-26",
+      "t": "18:00",
+      "a": "CAN",
+      "b": "CHE",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-26",
+      "t": "20:30",
+      "a": "USA",
+      "b": "DEU",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-27",
+      "t": "13:00",
+      "a": "LVA",
+      "b": "CZE",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-27",
+      "t": "15:30",
+      "a": "SVK",
+      "b": "SWE",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-27",
+      "t": "18:00",
+      "a": "CHE",
+      "b": "NOR",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-27",
+      "t": "20:30",
+      "a": "DEU",
+      "b": "FIN",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-28",
+      "t": "15:30",
+      "a": "SVK",
+      "b": "USA",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-28",
+      "t": "18:00",
+      "a": "CAN",
+      "b": "LVA",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-29",
+      "t": "13:00",
+      "a": "CHE",
+      "b": "CZE",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-29",
+      "t": "15:30",
+      "a": "FIN",
+      "b": "USA",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-29",
+      "t": "18:00",
+      "a": "NOR",
+      "b": "CAN",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-29",
+      "t": "20:30",
+      "a": "SWE",
+      "b": "DEU",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-30",
+      "t": "14:00",
+      "a": "NOR",
+      "b": "LVA",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-30",
+      "t": "17:30",
+      "a": "DEU",
+      "b": "SVK",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-31",
+      "t": "13:00",
+      "a": "LVA",
+      "b": "CHE",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-31",
+      "t": "15:30",
+      "a": "FIN",
+      "b": "SVK",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2026-12-31",
+      "t": "18:00",
+      "a": "CZE",
+      "b": "CAN",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2026-12-31",
+      "t": "20:30",
+      "a": "USA",
+      "b": "SWE",
+      "v": "Red Deer"
+    }
+  ],
+  "playoffs": [
+    {
+      "d": "2027-01-02",
+      "t": "11:00",
+      "g": "Relegation game",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-02",
+      "t": "13:00",
+      "g": "Quarterfinal 1",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2027-01-02",
+      "t": "15:30",
+      "g": "Quarterfinal 2",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-02",
+      "t": "18:00",
+      "g": "Quarterfinal 3",
+      "v": "Red Deer"
+    },
+    {
+      "d": "2027-01-02",
+      "t": "20:30",
+      "g": "Quarterfinal 4",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-04",
+      "t": "16:30",
+      "g": "Semifinal 1",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-04",
+      "t": "20:30",
+      "g": "Semifinal 2",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-05",
+      "t": "16:30",
+      "g": "Third-place game",
+      "v": "Edmonton"
+    },
+    {
+      "d": "2027-01-05",
+      "t": "20:30",
+      "g": "Championship game",
+      "v": "Edmonton"
+    }
+  ],
+  "gamesNote": "Start times are Eastern (ET), as NHL.com lists them (September 22). The top four in each group reach the quarterfinals; the pairings aren't set until the group stage ends."
 }

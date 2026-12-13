@@ -147,7 +147,8 @@ ok(gSame / Math.max(1, games) >= 0.85, 'matchup records match Fantrax\'s officia
   const sk = E.P.filter((p) => !p.G && p.nhl && p.nt).slice(0, 2), gk = E.P.filter((p) => p.G && p.nhl && p.nt)[0];
   if (wl >= 0 && sk.length === 2 && gk) {
     const lu = {}; sk.forEach((p) => { lu[p.id] = 'F'; }); lu[gk.id] = 'G';
-    const base = FX.scoreTeam(lu, wl).tot, keep = DP.league.score;
+    // the baseline without any live file: the real score.json may already carry lines for that night
+    const keep = DP.league.score; DP.league.score = null; const base = FX.scoreTeam(lu, wl).tot;
     const iso = (x) => E.dateOfDay(x).toISOString().slice(0, 10);
     const gl = {}; gl[sk[0].nhl] = [sk[0].nt, 'XXX', 1, 2, 1, 0, 4, 1, 3, 1, 0, 5]; gl[sk[1].nhl] = [sk[1].nt, 'XXX', 0, 0, 0, 2, 1, 0, 0, 2, 1, -3];
     gl[gk.nhl] = [gk.nt, 'XXX', 1, 1, 1, 2, 30, 0, 60];
@@ -172,8 +173,9 @@ ok(gSame / Math.max(1, games) >= 0.85, 'matchup records match Fantrax\'s officia
     }
     DP.league.score = { week: wl + 1, asOf: new Date(Date.now() + 2000).toISOString(), test: true, teams: {}, live: { date: iso(d), games: [], gl: gl } };
     ok(FX.glLive() === null, 'a test file\'s lines are ignored');
-    DP.league.score = keep;
+    DP.league.score = null;
     ok(JSON.stringify(FX.scoreTeam(lu, wl).tot) === JSON.stringify(base), 'without the live file the week is the logs\' alone');
+    DP.league.score = keep;
   }
 }
 

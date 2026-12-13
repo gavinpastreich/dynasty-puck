@@ -14,6 +14,15 @@
     var nw = DP.E.nowWeek(); return nw < 0 ? 1 : nw + 1;
   }
   DP.currentWeek = currentWeek;
+  // the week the next lineup lock applies to (1-based; the last week after the final lock)
+  DP.lockWeekNo = function () { var lw = DP.E.lockWeek(); return lw === null ? DP.E.NW : lw + 1; };
+  // the week to plan for: the week in progress, but on its last day (Sunday, Eastern) the next one, whose lock is hours away
+  DP.planWeek = function () {
+    var E = DP.E, nw = E.nowWeek(), wk = nw >= 0 ? E.weeks[nw] : null;
+    if (!wk) return currentWeek();
+    var today = E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+    return wk.end && today >= wk.end ? DP.lockWeekNo() : nw + 1;
+  };
   function catFmt(c, v) {
     if (v === null || v === undefined) return '–';
     if (c === 12) return v.toFixed(2);
@@ -26,7 +35,7 @@
     title: 'Weekly Matchup',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
-      var w = +(q.w || currentWeek()), wi = w - 1;
+      var w = +(q.w || DP.planWeek()), wi = w - 1;
       var games = DP.meta.h2h.filter(function (g) { return g[0] === w; });
       var a = q.a || me, b = q.b;
       if (a && !b) { var g0 = games.find(function (g) { return g[1] === a || g[2] === a; }); if (g0) b = g0[1] === a ? g0[2] : g0[1]; }
@@ -55,7 +64,7 @@
         var tip = '<div class="tv">' + esc(a) + ' ' + U.pct(x.w) + ' · tie ' + U.pct(x.t) + ' · ' + esc(b) + ' ' + U.pct(x.l) + '</div><div class="tl">' + esc(cat.name) + ': ' + catFmt(c, ca.mu[c]) + ' vs ' + catFmt(c, cb.mu[c]) + '</div>';
         h += '<div class="probrow" data-tip="' + esc(tip) + '"><b>' + esc(cat.l) + '</b><div class="probbar"><span style="width:' + (x.w * 100).toFixed(1) + '%;background:var(--s1)"></span><span style="width:' + (x.t * 100).toFixed(1) + '%;background:var(--line)"></span><span style="width:' + (x.l * 100).toFixed(1) + '%;background:var(--s2)"></span></div><span class="num small">' + catFmt(c, ca.mu[c]) + ' – ' + catFmt(c, cb.mu[c]) + '</span></div>';
       });
-      h += '<p class="small muted">Goalie minimum risk: ' + esc(a) + ' ' + U.pct(ca.gFail) + ' · ' + esc(b) + ' ' + U.pct(cb.gFail) + ' chance of fewer than 2 goalie GP.</p>';
+      h += '<p class="small muted">Goalie minimum risk: ' + esc(a) + ' ' + U.pct(ca.gFail) + ' · ' + esc(b) + ' ' + U.pct(cb.gFail) + ' chance of fewer than 2 goalie GP' + (useSet ? ' (lineups as set in Fantrax)' : ' (each side\'s best lineup)') + '.</p>';
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
       h += '<p class="small muted">Most likely final scores (' + esc(a) + '–' + esc(b) + '): ' + dist.map(function (d) { return d[0] + ' (' + U.pct(d[1] / 6000) + ')'; }).join(', ') + '</p></div>';
       h += '<div class="card"><h2>Locked lineups</h2><div class="hint">G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, excl, q) + side(B, b, wi, excl, q) + '</div></div></div>';

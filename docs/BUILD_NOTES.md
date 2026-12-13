@@ -755,6 +755,10 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   again one at a time after a pause recovered none (tested in the real job, Dec 11 08:37), so it depends on which
   runner GitHub hands out, and the scraper was left as it was. The Prospect Radar lists them as unreachable those
   nights; the other 36 sources carry the headlines.
+  Update 2026-12-13: it isn't the runner. Those 14 sites moved to another network around Dec 7 (their robots.txt now
+  reads "ForFansNetwork"); the old /rss/index.xml addresses forward to /feed/, which answers 403 from outside GitHub
+  too, and the runs that "reached" them got 0 entries. Since the new owner refuses automated reads, they're off the
+  list (`_dropped` in feeds.json names them); the newest headline any of them gave was dated Dec 3. 36/36 sources reachable again.
 - tools/test/check_live.py (21 checks, fake clock, no network) covers the loop: one refresh 20 min after the final,
   none from a late-starting run or a night without games, none before the last of two games ends, a failed pass,
   the 4 AM rollover, out of time while waiting (refresh, then successor), out of time mid-game (successor only), the
@@ -1036,6 +1040,13 @@ compares with the same previous night again. Shown on Line & PP Changes ("NHL ro
 in the last 30 days) and in the owners' daily alerts. Tracking started 2026-12-12 (the API has no roster history), so
 the first moves appear with the next night's run. Tests: `python tools/test/check_nhlmoves.py`. The snapshots also
 give the availability model a roster signal to test once there are a few weeks of them.
+Update 2026-12-13: the first day's moves were never logged. Every run on 2026-12-12 (four of them) had no night
+before to compare with and replaced the day's snapshot, so the six moves made that day (Pitlick to MIN, Harris to
+BOS, Danford to TOR, Postava to DET; Ottavainen and Kokko off SEA's roster) vanished. Now a day with no night before
+compares with its own first snapshot, which stays the base for the rest of the day; the 2026-12-12 moves were
+backfilled into log.json from the snapshots the nightly runs had committed (first 04:01 UTC, last 23:06 UTC), and
+`--publish` rewrites data/nhlmoves.js from the log without fetching. Note "a day" is a UTC day: the last run before
+midnight UTC (7 PM ET) is the next day's base.
 
 ## Game logs (2026-12-12)
 `tools/research/game_log.py` (nightly, after the data build) asks the NHL stats API for the same four skater reports and
@@ -1206,6 +1217,12 @@ moved 3.2 places on average; established stars came down against prospects (the 
 fringe, and the top is pulled in), the top player about 13%. `tools/value_history.js` now has model breaks: values and
 WAR before 2026-12-12 are shifted by each player's step that night in data/values.js, so Market Movers and the pages
 that read it do not show the model change as a crash (history.json keeps the raw numbers).
+The breaks live in `tools/model_breaks.js` (2026-12-13) and the Prospect Radar uses them too: data/radar.js shifts each
+prospect's stock before a break by his step across it, ranks on the shifted stock and shows the break's note, and
+`tools/prospect_radar.js` re-scores its whole history when engine.js changes (an engine hash in history.json), as
+value_history.js does. Before that the Radar's 7-day moves disagreed with Market Movers (Martone -23.2 vs -3.1). After,
+for the 295 prospects on both pages the 7-, 14- and 30-day moves match (median gap 0, 95% within 0.25; the largest is
+Cole Hutson's 30 days, +32.9 stock vs +29.1 value, which are different measures).
 The weekly odds' variance settings were re-checked on top of the pull (tools/research/calib_weeks.py --fit on a
 calib_weeks.js run with SHRINK/SHRINKG): the refitted multipliers moved by 0.05 or less from the ones fitted before
 (Pt-D 1.04 -> 1.09, A 1.07 -> 1.11, SV% 1.13 -> 1.08, the rest within 0.03) and the loadings by 0.03 or less, and every
@@ -1942,6 +1959,10 @@ for that matchup.
   job starts 20 minutes after the night's last final still gets that night's games, and a refresh during the games
   stops at the night before. If the scores can't be read, the night doesn't count. DP_TODAY still overrides it. The
   rerun at 03:45 UTC (9 of 13 games final) built from Dec 11 and passed every check.
+- game_log.py now uses the same day (`evidence_day()`): on the plain game day, the refresh started when a night ended
+  (before 4 AM Eastern) left that night out of the game logs and streaks until the 10:17 UTC run, while the season lines
+  already had it (seen 2026-12-13: Makar's log ended Dec 8 though he played Dec 12). A night read right after the horn
+  is read again on the next three days' runs (REFETCH), so a stats report that trails the final catches up.
 
 
 ## Cor from play-by-play (2026-12-13)

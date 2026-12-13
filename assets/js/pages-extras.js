@@ -155,7 +155,7 @@
   DP.pages.preview = {
     title: 'Weekly Preview',
     render: function (el, hsh) {
-      var E = DP.E, w = +(hsh.q.w || DP.currentWeek()), wi = w - 1, wk = E.weeks[wi];
+      var E = DP.E, w = +(hsh.q.w || DP.lockWeekNo()), wi = w - 1, wk = E.weeks[wi];   // next week: the one the next lock applies to
       var h = '<div class="page-head"><h1>📰 Weekly Preview</h1><p class="sub">Auto-written previews of every matchup: favorite, win probability, the categories most likely to swing, schedule edges, injuries and graduation watch. Copy the text version into the league chat.</p></div>';
       h += '<div class="controls"><label>Week <select id="pv-w">' + E.weeks.map(function (x, i) { return x.po ? '' : '<option value="' + (i + 1) + '"' + (i + 1 === w ? ' selected' : '') + '>Week ' + x.n + ' · ' + U.date(new Date(x.start + 'T12:00:00Z')) + '</option>'; }).join('') + '</select></label><button class="btn" id="pv-copy">📋 Copy text version</button></div><div id="pv-out"><p class="muted">Writing previews…</p></div>';
       el.innerHTML = h;
@@ -178,7 +178,7 @@
           var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).N; })); };
           var gA = ng(A), gB = ng(B);
           var inj = E.rosters[g[1]].concat(E.rosters[g[2]]).filter(function (p) { return p.inj && p.r && p.WAR > 2 && E.injuredOut(p, wi); });
-          var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : 'coin flip';
+          var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
           var lines = [
             (gi + 1) + '. ' + U.teamName(g[1]) + ' at ' + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.pct(mc.win) + ' / ' + U.pct(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(15 - ea, 1) + '.',
             '   Edges: ' + g[1] + ' in ' + edgeA.join('/') + '; ' + g[2] + ' in ' + edgeB.join('/') + '. Swing cats: ' + swing.join(', ') + '.',

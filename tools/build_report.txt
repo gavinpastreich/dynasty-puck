@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-13T04:55:37
+Dynasty Puck HQ build 2026-12-13T08:29:00
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 624 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
@@ -93,13 +93,13 @@ Fantrax: synced 624 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-13T04:55:39+00:00): 624 rostered; changes vs CSV: {'owner': 68, 'dropped': 24}
+Fantrax sync (2026-12-13T08:29:01+00:00): 624 rostered; changes vs CSV: {'owner': 68, 'dropped': 24}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
-Universe: 1311 players (624 rostered)
-NHL id match: {'index': 1186, 'search': 122, None: 3}; unmatched 3 (rostered: 0)
-Build day: 2026-12-12 (NHL game day 2026-12-12: 11/13 games final)
-Landing pages: 1296/1296
+Universe: 1312 players (624 rostered)
+NHL id match: {'index': 1187, 'search': 122, None: 3}; unmatched 3 (rostered: 0)
+Build day: 2026-12-13 (NHL game day 2026-12-12: 13/13 games final)
+Landing pages: 1297/1297
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
 Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for 772/772 matched skaters
 Role prior F (n=473): Tk/GP R^2=0.44, Cor/GP R^2=0.30
@@ -153,14 +153,14 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
   Tk   Fantrax 2025-26 == NHL: 934/934
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
-Opponent factors: 523 games this season, 1312 last; SD across teams {'SOG': 0.061, 'Hit': 0.062, 'Blk': 0.071, 'G': 0.099, 'SF': 0.067, 'GF': 0.08, 'W': 0.182}
-Depth (Daily Faceoff, 2026-12-13): 1208 line/PP/goalie tags; injuries matched 101/101
-Availability: 1058 players from weekly games (10 weeks, 10 stored), 166 with no NHL games yet; 997 injured player-weeks left out (+573 day-to-day weeks for the long run); lineups from 32 depth charts
+Opponent factors: 526 games this season, 1312 last; SD across teams {'SOG': 0.061, 'Hit': 0.063, 'Blk': 0.071, 'G': 0.099, 'SF': 0.067, 'GF': 0.079, 'W': 0.179}
+Depth (Daily Faceoff, 2026-12-13): 1209 line/PP/goalie tags; injuries matched 102/102
+Availability: 1059 players from weekly games (10 weeks, 10 stored), 167 with no NHL games yet; 997 injured player-weeks left out (+574 day-to-day weeks for the long run); lineups from 32 depth charts
 Season to date: Cor pbp
-Season to date (20262027): 902 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.873 vs 20252026; preseason SOG x0.956, Blk x0.960, goalies goals/shot x1.090 GAA x1.028; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
-  rest-of-season games: 99 injured players expected to miss 1228 more games in all (curves from tools/research/injury_return.json)
-Recent form 2026-11-28..2026-12-11: 753 players with games
-Scoreboard: week 11 2026-12-07..2026-12-11 + live 2026-12-12 (13 games, 2 in progress): ROO 51 skater GP, M.M 48 skater GP, mertin 51 skater GP, BHHC 48 skater GP …
+Season to date (20262027): 903 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.871 vs 20252026; preseason SOG x0.956, Blk x0.958, goalies goals/shot x1.090 GAA x1.027; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
+  rest-of-season games: 100 injured players expected to miss 1231 more games in all (curves from tools/research/injury_return.json)
+Recent form 2026-11-29..2026-12-12: 748 players with games
+Scoreboard: week 11 2026-12-07..2026-12-11 + live 2026-12-12 (13 games, 0 in progress): ROO 51 skater GP, M.M 48 skater GP, mertin 51 skater GP, BHHC 48 skater GP …
 Weekly history: 10 finished weeks (10 frozen) in raw/2026-27/weekly
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
@@ -192,14 +192,14 @@ Trades: 3 new trade(s) picked up from the Fantrax nightly log
 2025 draft: a departed owner's picks credited to PuckLuck (inferred from where their picks are today)
 2025 draft: a departed owner's picks credited to CGN (inferred from where their picks are today)
 2025 initial draft: 280 picks; matched to current player file: 279
-Leagues seen in player histories (top 40): NHL:8487, AHL:3894, NCAA:921, WHL:872, OHL:862, WC:728, WJC-20:701, USHL:668, QMJHL:436, WJC-18:410, KHL:334, SHL:321, WHC-17:292, QC Int PW:257, EHT:239, MHL:226, WJC-A:223, WC-A:221, Hlinka Gretzky Cup:198, ECHL:184, OG:183, J20 Nationell:175, Liiga:174, Brick Invitational:161, NTDP:157, Champions HL:145, WJ18-A:136, WSI U15:134, J18 Elit:132, U16 Div.1:125, J20 SuperElit:122, Swe-U18:120, Swe-Jr.:115, J18 Region:115, VHL:112, USHS-Prep:111, U16 SM:109, J18 Allsvenskan:109, AMBHL:107, USHS-MN:106
-Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 'WHC-17', 'QC Int PW', 'EHT', 'WJC-A', 'WC-A', 'Hlinka Gretzky Cup', 'OG', 'Brick Invitational', 'Champions HL', 'WJ18-A', 'WSI U15', 'J18 Elit', 'U16 Div.1', 'Swe-U18', 'USHS-Prep', 'U16 SM', 'J18 Allsvenskan', 'AMBHL', 'USHS-MN', 'Russia U16', 'USA-S15', '4 Nations', 'TV-Pucken', 'WSI U12', 'WJAC-19', 'Memorial Cup', 'Russia U17', 'USA-S17', 'J18 Nationell', 'WSI U13', 'U16 Elit', 'CSSHL U15', 'International', 'WCup', 'U-18', 'Ivan Hlinka Memorial', 'CSSHL U18', 'Russia U18', 'QMAAA', 'U16 SM-sarja', 'High-MN', 'USA-S16', 'AMHL', 'Minor-ON', 'WSI U14', 'U-17', 'GTHL U16']
+Leagues seen in player histories (top 40): NHL:8488, AHL:3900, NCAA:921, WHL:872, OHL:862, WC:728, WJC-20:703, USHL:668, QMJHL:436, WJC-18:410, KHL:334, SHL:321, WHC-17:292, QC Int PW:258, EHT:239, MHL:226, WJC-A:223, WC-A:221, Hlinka Gretzky Cup:198, ECHL:185, OG:183, J20 Nationell:175, Liiga:174, Brick Invitational:161, NTDP:157, Champions HL:145, WJ18-A:136, WSI U15:134, J18 Elit:132, U16 Div.1:125, J20 SuperElit:122, Swe-U18:120, Swe-Jr.:115, J18 Region:115, VHL:112, USHS-Prep:111, U16 SM:109, J18 Allsvenskan:109, AMBHL:107, USHS-MN:106
+Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 'WHC-17', 'QC Int PW', 'EHT', 'WJC-A', 'WC-A', 'Hlinka Gretzky Cup', 'OG', 'Brick Invitational', 'Champions HL', 'WJ18-A', 'WSI U15', 'J18 Elit', 'U16 Div.1', 'Swe-U18', 'USHS-Prep', 'U16 SM', 'J18 Allsvenskan', 'AMBHL', 'USHS-MN', 'Russia U16', 'USA-S15', '4 Nations', 'TV-Pucken', 'WSI U12', 'WJAC-19', 'Memorial Cup', 'Russia U17', 'USA-S17', 'J18 Nationell', 'WSI U13', 'U16 Elit', 'CSSHL U15', 'International', 'WCup', 'U-18', 'Ivan Hlinka Memorial', 'CSSHL U18', 'Russia U18', 'QMAAA', 'U16 SM-sarja', 'High-MN', 'USA-S16', 'AMHL', 'WSI U14', 'Minor-ON', 'U-17', 'GTHL U16']
 2026 draft: 223 picks, 99 with scouting notes, 36 on league rosters, 219 with histories
   ~ 2026 draft: dropped a wrong name match: Kent Sauer (#136) matched NHL id 8467413, born 1979-05-10, drafted 1998
   ~ 2026 draft: dropped a wrong name match: Ryan Brown (#155) matched NHL id 8459531, born 1974-09-19, drafted 1993
   ~ scouted pre-draft but not drafted / name mismatch: ['ripa zajic', 'braidy wassilyn', 'jean cristoph lemieux', 'viktor fyodorov', 'landon amrhein', 'maxim isaksson', 'casper juustovaara karlsson', 'parker vaughan', 'alexey vlasov', 'ossi tukio', 'callum croskery', 'niko tournas', 'dayne beuker', 'axel brongel larsson', 'layne gallacher', 'cameron chartrand']
-wrote data/league.js (1.58 MB, 1311 players)
-wrote data/career.js (0.50 MB, 1151 players)
+wrote data/league.js (1.60 MB, 1312 players)
+wrote data/career.js (0.50 MB, 1152 players)
 wrote data/cal/*.ics (14 team feeds + league feed)
 Aging curves: 1138 skaters and 104 goalies over 10 seasons, 5188 skater / 423 goalie season pairs
 Historical comps: 709 skaters and 64 goalies, 6205 skater / 523 goalie candidate seasons

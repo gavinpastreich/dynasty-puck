@@ -58,7 +58,7 @@
       });
       var rows = pool.map(function (p) {
         var pr = price(p), ap = E.auctionPrice(p, 1), term = E.bandTerm(pr.mid, 1);
-        return { p: p, pr: pr, term: term, val: E.auctionValue(p, 1), sur: surplusAt(p, pr.mid, term), fit: me ? E.quickGain(me, p) : 0, sold: st.sold[p.id], base: ap };
+        return { p: p, pr: pr, term: term, val: E.auctionValue(p, 1), sur: surplusAt(p, pr.mid, term), fit: me && p.r ? E.gain(me, [p], []).total : 0, sold: st.sold[p.id], base: ap };
       });
       // plan
       if (me) {
@@ -89,7 +89,7 @@
           { k: 'term', l: 'Band', cls: 'num', v: function (r) { return r.term; }, f: function (r) { return r.term + ' yr'; } },
           { k: 'htd', l: 'Hometown', v: function (r) { return E.htdTeam(r.p) || ''; }, f: function (r) { var t = E.htdTeam(r.p); return t ? '<span class="small">' + esc(t) + ' pays ' + U.m(E.htdPrice(r.pr.mid)) + '</span>' : '<span class="faint">–</span>'; }, title: 'Team with the hometown discount (had him from the trade deadline to season end) and what it would pay for the projected winning bid' },
           { k: 'sur', l: 'Surplus', cls: 'num', v: function (r) { return r.sur; }, f: function (r) { return ui.delta(r.sur, 1); } },
-          me ? { k: 'fit', l: 'Fit for ' + me, cls: 'num', v: function (r) { return r.fit; }, f: function (r) { return U.fmt(r.fit, 2); }, title: 'Category wins this player would add to your lineup (2026-27 rates)' } : null,
+          me ? { k: 'fit', l: 'Fit for ' + me, cls: 'num', v: function (r) { return r.fit; }, f: function (r) { return ui.delta(r.fit, 1); }, title: 'Change in your expected 2026-27 category wins if he were in your lineup now (the lineup re-optimized every week, replacing whoever he beats out): this season\'s rates, as a guide to how he fits next season. It used to show a quick estimate on another scale (about 7 times larger).' } : null,
           { k: 'sold', l: 'Tracker', v: function (r) { return r.sold ? r.sold.price : -1; }, f: function (r) { return r.sold ? '<span class="small">' + esc(r.sold.t) + ' @ ' + U.m(r.sold.price) + '</span> <button class="btn sm ghost" data-unsell="' + esc(r.p.id) + '">undo</button>' : '<button class="btn sm" data-sell="' + esc(r.p.id) + '">Mark sold</button>'; } }]
       });
       el.addEventListener('click', function (e) {
@@ -144,13 +144,14 @@
       h += '<div class="card"><h2>🏆 MVP race</h2><div class="hint">Most category wins above replacement (season projection, including games played).</div><ul class="list-plain">' + top(own, function (p) { return p.WAR; }).map(function (p) { return li(p, '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'); }).join('') + '</ul></div>';
       h += '<div class="card"><h2>💸 Contract of the year</h2><div class="hint">Biggest 2026-27 surplus: market value minus salary (MNR excluded).</div><ul class="list-plain">' + top(own.filter(function (p) { return p.ct !== 'MNR'; }), function (p) { return p.surplus; }).map(function (p) { return li(p, '<b class="good">' + U.sm(p.surplus) + '</b>'); }).join('') + '</ul></div>';
       h += '<div class="card"><h2>🌟 Rookie of the year</h2><div class="hint">MNR and ELC players by WAR.</div><ul class="list-plain">' + top(own.filter(function (p) { return p.ct === 'MNR' || p.ct === 'ELC1'; }), function (p) { return p.WAR; }).map(function (p) { return li(p, '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'); }).join('') + '</ul></div>';
-      var tn = tradeNets(), best = null;
+      // this season's trades only (from July 1, the offseason it began with): the list goes back to 2025-26 (fresh-eyes test)
+      var y0 = String(E.YEARS[0]).slice(0, 4) + '-07-01', tn = tradeNets().filter(function (x) { return String(x.tr.date || '') >= y0; }), best = null;
       tn.forEach(function (x) { Object.keys(x.net).forEach(function (t) { if (!best || x.net[t] > best.v) best = { t: t, v: x.net[t], tr: x.tr }; }); });
-      h += '<div class="card"><h2>🤝 Trade of the year</h2><div class="hint">The biggest value win in any single trade (today\'s dynasty values).</div>' + (best ? '<p>' + U.teamChip(best.t, { b: 1 }) + ' won the ' + esc(best.tr.date) + ' deal by <b>' + U.fmt(best.v, 1) + '</b> dynasty value.</p><p class="small muted">' + best.tr.moves.map(function (m) { return esc(m.label) + ' → ' + esc(m.to); }).join(' · ') + '</p><p><a href="#/history">All trades →</a></p>' : '<p class="muted">No trades yet.</p>') + '</div>';
+      h += '<div class="card"><h2>🤝 Trade of the year</h2><div class="hint">The biggest value win in any single ' + esc(E.YEARS[0]) + ' trade (since July 1, at today\'s dynasty values).</div>' + (best ? '<p>' + U.teamChip(best.t, { b: 1 }) + ' won the ' + esc(U.date(new Date(best.tr.date + 'T12:00:00Z'))) + ' deal by <b>' + U.fmt(best.v, 1) + '</b> dynasty value.</p><p class="small muted">' + best.tr.moves.map(function (m) { return esc(m.label) + ' → ' + esc(m.to); }).join(' · ') + '</p><p><a href="#/history">All trades →</a></p>' : '<p class="muted">No trades yet.</p>') + '</div>';
       var adds = (DP.league.moves || []).filter(function (m) { return m.type === 'add' && E.byId[m.id] && E.byId[m.id].gm === m.to; }).map(function (m) { return E.byId[m.id]; });
       h += '<div class="card"><h2>🛒 Pickup of the year</h2><div class="hint">Players added from free agency this season (Fantrax log), by WAR.</div>' + (adds.length ? '<ul class="list-plain">' + top(adds, function (p) { return p.WAR; }).map(function (p) { return li(p, '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'); }).join('') + '</ul>' : '<p class="muted small">Fills in as GMs add free agents (logged nightly from Fantrax).</p>') + '</div>';
       var L = luck();
-      h += '<div class="card"><h2>🍀 Luck meter</h2><div class="hint">Category wins so far minus what the projections expected for those matchups.</div>' + (L ? '<ul class="list-plain">' + [L[0], L[1], L[L.length - 2], L[L.length - 1]].map(function (x, i) { return '<li><span>' + U.teamChip(x.t, { b: 1 }) + '<br><span class="small muted">' + U.fmt(x.act, 0) + ' cat wins vs ' + U.fmt(x.exp, 1) + ' expected</span></span><span class="num ' + (x.luck >= 0 ? 'good' : 'bad') + '" style="margin-left:auto">' + U.sgn(x.luck, 1) + (i < 2 ? ' 🍀' : ' 🌧️') + '</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Starts after week 1.</p>') + '</div>';
+      h += '<div class="card"><h2>🍀 Luck meter (vs projections)</h2><div class="hint">Category points so far (W + ½T) minus what the weekly projections expected for those matchups: luck plus whatever the projections missed. Not the same number as <a href="#/elo">schedule luck</a>, which compares each week\'s results with what the same numbers would earn against the average opponent.</div>' + (L ? '<ul class="list-plain">' + [L[0], L[1], L[L.length - 2], L[L.length - 1]].map(function (x, i) { return '<li><span>' + U.teamChip(x.t, { b: 1 }) + '<br><span class="small muted">' + U.fmt(x.act, 0) + ' cat wins vs ' + U.fmt(x.exp, 1) + ' expected</span></span><span class="num ' + (x.luck >= 0 ? 'good' : 'bad') + '" style="margin-left:auto">' + U.sgn(x.luck, 1) + (i < 2 ? ' 🍀' : ' 🌧️') + '</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Starts after week 1.</p>') + '</div>';
       h += '</div>';
       h += '<div class="card" style="margin-top:14px"><h2>🎁 Team Wrapped</h2><div class="controls"><label>Team ' + ui.teamSelect('aw-team', me, 'Choose a team…') + '</label></div><div id="aw-wrap"></div></div>';
       el.innerHTML = h;
@@ -175,7 +176,7 @@
       tile('MVP', mvp ? esc(mvp.n) : '–', mvp ? U.fmt(mvp.WAR, 1) + ' WAR' : '') + tile('Best bargain', bargain ? esc(bargain.n) : '–', bargain ? U.sm(bargain.surplus) + ' surplus' : '') +
       tile('Top prospect', prospect ? esc(prospect.n) : '–', prospect ? 'DV ' + U.fmt(prospect.DV, 1) : '') + tile('Trades', myTrades.length, myTrades.length ? 'net ' + U.sgn(net, 1) + ' value' : 'none yet') +
       tile('Roster moves', mv.length, 'adds, drops, contract changes') + tile('Graduations', grads, 'MNR players reaching the line') +
-      tile('Cap used', U.m(s.pay, 1), U.m(s.space, 1) + ' left') + (lk ? tile('Luck', U.sgn(lk.luck, 1), 'cat wins vs expected') : '') + '</div>' +
+      tile('Cap used', U.m(s.pay, 1), U.m(s.space, 1) + ' left') + (lk ? tile('Luck vs projections', U.sgn(lk.luck, 1), 'cat points vs expected') : '') + '</div>' +
       '<p class="small">Best categories: <b>' + strengths.slice(0, 3).map(function (x) { return esc(x[0]) + ' (' + U.ord(x[1]) + ')'; }).join(', ') + '</b> · needs work: ' + strengths.slice(-3).reverse().map(function (x) { return esc(x[0]) + ' (' + U.ord(x[1]) + ')'; }).join(', ') + '.</p>' +
       '<p class="small muted">Share it: <a href="' + U.hash('awards', null, { team: t }) + '">link to this card</a>. At season\'s end this becomes the final recap.</p>';
   }

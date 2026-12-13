@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-13T04:59+00:00",
+"fetched": "2026-12-13T08:32+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -3907,6 +3907,22 @@
 "w": 2
 },
 {
+"d": "2026-12-13",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "The fake-shot assist: Cole Hutson uses a little magic to set up Ilya Protas’ game-winning goal against Avalanche",
+"u": "https://russianmachineneverbreaks.com/2026/12/13/cole-hutson-fake-shot-assist-ilya-protas-game-winning-goal-avalanche/",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Sportsnet",
+"t": "Capitals’ Hutson fools Avalanche with deft shot fake on Protas goal",
+"u": "https://www.sportsnet.ca/nhl/video/capitals-hutson-fools-avalanche-with-deft-shot-fake-on-protas-goal/",
+"w": 2
+},
+{
 "d": "2026-12-11",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -3976,24 +3992,6 @@
 "s": "Pro Hockey Rumors",
 "t": "Cole Hutson Is Dominating His Rookie Year",
 "u": "https://www.prohockeyrumors.com/2026/12/cole-hutson-is-dominating-his-rookie-year.html",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "More magic from Cole Hutson and Ryan Leonard pushes Capitals to season-series sweep of Canucks",
-"u": "https://russianmachineneverbreaks.com/2026/12/07/more-magic-cole-hutson-ryan-leonard-capitals-season-series-sweep-canucks/",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [
-"hot"
-],
-"s": "Sportsnet",
-"t": "Rookie Cole Hutson extends point streak as Capitals down struggling Canucks",
-"u": "https://www.sportsnet.ca/nhl/article/rookie-cole-hutson-extends-point-streak-as-capitals-down-struggling-canucks/",
 "w": 2
 }
 ],
@@ -4167,6 +4165,30 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Capitals vs. Avalanche live updates: Ilya Protas opens scoring, Cole Hutson extends point streak to nine games",
 "u": "https://russianmachineneverbreaks.com/2026/12/12/capitals-avalanche-live-updates-alex-ovechkin-farewell-colorado/",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "The fake-shot assist: Cole Hutson uses a little magic to set up Ilya Protas’ game-winning goal against Avalanche",
+"u": "https://russianmachineneverbreaks.com/2026/12/13/cole-hutson-fake-shot-assist-ilya-protas-game-winning-goal-avalanche/",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Ilya Protas is now doing the same considerate thing as his older brother Aliaksei: crouching during intermission interviews with Al Koken",
+"u": "https://russianmachineneverbreaks.com/2026/12/13/ilya-protas-aliaksei-protas-crouching-intermission-interviews-al-koken/",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Sportsnet",
+"t": "Capitals’ Hutson fools Avalanche with deft shot fake on Protas goal",
+"u": "https://www.sportsnet.ca/nhl/video/capitals-hutson-fools-avalanche-with-deft-shot-fake-on-protas-goal/",
 "w": 2
 },
 {
@@ -6016,46 +6038,11 @@
 "url": "https://www.fantraxhq.com/feed/"
 },
 {
-"n": 0,
-"name": "Broad Street Hockey (PHI)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.broadstreethockey.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Second City Hockey (CHI)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.secondcityhockey.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Habs Eyes on the Prize (MTL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.habseyesontheprize.com/rss/index.xml"
-},
-{
 "n": 10,
 "name": "Pensburgh (PIT)",
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.pensburgh.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Arctic Ice Hockey (WPG)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.arcticicehockey.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Fear the Fin (SJS)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.fearthefin.com/rss/index.xml"
 },
 {
 "n": 10,
@@ -6070,20 +6057,6 @@
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.milehighhockey.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Defending Big D (DAL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.defendingbigd.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Winging It in Motown (DET)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.wingingitinmotown.com/rss/index.xml"
 },
 {
 "n": 10,
@@ -6105,55 +6078,6 @@
 "note": "0 new matches",
 "ok": true,
 "url": "https://www.canescountry.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Raw Charge (TBL)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.rawcharge.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Litter Box Cats (FLA)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.litterboxcats.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Die by the Blade (BUF)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.diebytheblade.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "On the Forecheck (NSH)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.ontheforecheck.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Knights on Ice (VGK)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.knightsonice.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "Davy Jones Locker Room (SEA)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.davyjoneslockerroom.com/rss/index.xml"
-},
-{
-"n": 0,
-"name": "The Cannon (CBJ)",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
-"url": "https://www.jacketscannon.com/rss/index.xml"
 },
 {
 "n": 15,
@@ -6261,7 +6185,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 11,
+"n": 0,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,

@@ -207,6 +207,18 @@
    "holdout": false
   },
   {
+   "name": "Brock Nelson",
+   "team": "COL",
+   "status": "DTD",
+   "injury": "upper-body",
+   "ret": "",
+   "detail": "Nelson (upper-body) left Saturday’s game vs. Washington and did not return.",
+   "date": "2026-12-13",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Josh Manson",
    "team": "COL",
    "status": "IR",
@@ -294,10 +306,10 @@
    "name": "Tyler Myers",
    "team": "DAL",
    "status": "DTD",
-   "injury": "lower body",
+   "injury": "lower-body",
    "ret": "",
-   "detail": "Myers (lower body) left Saturday's game and will not return.",
-   "date": "2026-12-12",
+   "detail": "Myers (lower-body) is expected to be out for at least a week.",
+   "date": "2026-12-13",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -1065,7 +1077,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-12",
+   "date": "2026-12-13",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false

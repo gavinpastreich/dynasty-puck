@@ -107,7 +107,7 @@
     if (r.worstTr && r.worstTr.v <= -0.5 && r.worstTr !== r.bestTr) out.push('Costliest trade: ' + dt(r.worstTr.tr.date) + ' with ' + others(r.worstTr.tr, r.t) + ' (' + U.fmt(r.worstTr.v, 1) + ').');
     if (r.linWorst) out.push('Costliest lineup call: week ' + r.linWorst.n + ', ' + DP.regretText(r.linWorst, { team: false }));
     else if (r.linWeeks) out.push('No week where a bench swap would have helped. A clean sheet.');
-    if (r.luck !== undefined && Math.abs(r.luck) >= 2) out.push((r.luck > 0 ? 'Lucky: ' : 'Unlucky: ') + U.fmt(Math.abs(r.luck), 1) + ' category points ' + (r.luck > 0 ? 'above' : 'below') + ' what the projections expected (not graded).');
+    if (r.luck !== undefined && Math.abs(r.luck) >= 2) out.push('Luck vs projections: ' + U.fmt(Math.abs(r.luck), 1) + ' category points ' + (r.luck > 0 ? 'above' : 'below') + ' what the projections expected (not graded).');
     return out;
   }
   function num(r, k) {
@@ -133,7 +133,7 @@
           var box = U.qs('.lz', el); if (!box) return;
           var G = DP.gmReport(details);
           var hh = '<div class="controls"><button class="btn sm" id="gr-img">🖼️ Share as image</button><button class="btn sm" id="gr-copy">📋 Copy for the chat</button><span class="small muted">' + G.weeks + ' week' + (G.weeks === 1 ? '' : 's') + ' played' + (G.from ? ' · values since ' + dt(G.from) : '') + '</span></div>';
-          hh += '<div class="card flush"><div class="tbl-wrap"><table class="t grtab"><thead><tr><th>#</th><th>GM</th><th>Overall</th>' + KEYS.map(function (k) { return '<th>' + k[2] + ' ' + esc(k[1]) + '</th>'; }).join('') + '<th title="Category points vs what the projections expected; not graded">🍀 Luck</th></tr></thead><tbody>' +
+          hh += '<div class="card flush"><div class="tbl-wrap"><table class="t grtab"><thead><tr><th>#</th><th>GM</th><th>Overall</th>' + KEYS.map(function (k) { return '<th>' + k[2] + ' ' + esc(k[1]) + '</th>'; }).join('') + '<th title="Category points (W + ½T) vs what the weekly projections expected: luck plus projection misses; not graded. Schedule luck on Elo &amp; Luck is a different measure.">🍀 Luck vs proj.</th></tr></thead><tbody>' +
             G.rows.map(function (r) {
               return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + '</td><td>' + DP.gradeChip(r.overall) + ' <span class="small muted num">' + (r.gpa !== null ? U.fmt(r.gpa, 2) : '') + '</span></td>' +
                 KEYS.map(function (k) { return '<td class="nw">' + gl(r.g[k[0]]) + ' <span class="small num">' + num(r, k[0]) + '</span></td>'; }).join('') +

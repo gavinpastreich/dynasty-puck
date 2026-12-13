@@ -76,7 +76,7 @@
             { l: 'Status', opts: [['', 'All'], ['wv', 'On waivers'], ['young', 'Age ≤ 23']], fn: function (p, v) { return v === 'wv' ? p.wv : (p.age || 30) <= 23; } }],
           cols: [
             { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'pos', l: 'Pos', v: function (p) { return p.slot; }, f: ui.pos },
-            me ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected 2026-27 category wins for your team', v: function (p) { return p._fit !== undefined ? p._fit : p._q; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint">~' + U.fmt(p._q, 1) + '</span>'; } } : null,
+            me ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected 2026-27 category wins for your team', v: function (p) { return p._fit !== undefined ? p._fit : null; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint" title="Being worked out">…</span>'; } } : null,
             me ? { k: 'helps', l: 'Helps most', v: null, f: function (p) { if (!p._by) return ''; return '<span class="small">' + p._by.map(function (x, c) { return [c, x]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
             { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR); } },
             { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Hot & Cold page.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
@@ -91,15 +91,24 @@
         });
       };
       if (!me) { draw(); return; }
-      // quick linear ranking, then an exact re-optimized pass for the top 80
+      // the exact fit (lineup re-optimized every week) for every free agent, in chunks so the page stays responsive,
+      // the likeliest fits first. (It used to stop at the quick estimate's top 80 and show the rest as that estimate,
+      // which is on another scale (~10 vs ~1.5: it counts every game the player plays, not the starter he replaces), so
+      // the estimates sorted above every exact fit and the best pickup sat at row 323. HQ usability test, 2026-12-13.)
       fas.forEach(function (p) { p._q = E.quickGain(me, p); delete p._fit; delete p._by; });
+      var queue = fas.slice().sort(U.by(function (p) { return p._q; }, true)), done = 0, tok = el._faTok = {};
       draw();
-      U.qs('#fa-status', el).textContent = 'Computing exact fit…';
-      setTimeout(function () {
-        fas.slice().sort(U.by(function (p) { return p._q; }, true)).slice(0, 80).forEach(function (p) { var g = E.gain(me, [p], []); p._fit = g.total; p._by = g.byCat; });
+      U.qs('#fa-status', el).textContent = 'Working out each player\'s fit…';
+      var step = function () {
+        if (el._faTok !== tok || !U.qs('#fa-t', el)) return;   // the page was left or drawn again (another team)
+        queue.slice(done, done + 60).forEach(function (p) { var g = E.gain(me, [p], []); p._fit = g.total; p._by = g.byCat; });
+        done += 60;
+        var st = U.qs('#fa-status', el);
+        if (done < queue.length) { if (st) st.textContent = 'Working out each player\'s fit: ' + done + ' of ' + queue.length + '…'; setTimeout(step, 15); return; }
         draw();
-        var st = U.qs('#fa-status', el); if (st) st.textContent = 'Exact fit for the top 80; others show a quick estimate (~).';
-      }, 40);
+        if (st) st.textContent = 'Fit worked out for all ' + queue.length + ' free agents.';
+      };
+      setTimeout(step, 40);
     }
   };
 
@@ -117,9 +126,10 @@
       var row = function (label, f, best) {
         var vals = ps.map(f), nums = vals.map(function (v) { return typeof v === 'number' ? v : null; });
         var valid = nums.filter(function (v) { return v !== null; }), top = best === 'min' ? Math.min.apply(null, valid) : Math.max.apply(null, valid);
+        var dec = /\$M/.test(label) ? 2 : /^(Dynasty|WAR)/.test(label) ? 1 : null;   // values keep their decimals at 10 and up (66.5, not 67)
         return '<tr><td>' + esc(label) + '</td>' + vals.map(function (v, i) {
           var isBest = best && valid.length > 1 && nums[i] === top;
-          return '<td class="num' + (isBest ? ' hot' : '') + '">' + (typeof v === 'number' ? U.fmt(v, Math.abs(v) < 10 && v % 1 ? (label.indexOf('SV') >= 0 ? 3 : 1) : 0) : (v || '–')) + '</td>';
+          return '<td class="num' + (isBest ? ' hot' : '') + '">' + (typeof v === 'number' ? U.fmt(v, dec !== null ? dec : Math.abs(v) < 10 && v % 1 ? (label.indexOf('SV') >= 0 ? 3 : 1) : 0) : (v || '–')) + '</td>';
         }).join('') + '</tr>';
       };
       h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + ps.map(function (p) { return '<th class="num" style="min-width:150px">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm || 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove">✕</button></th>'; }).join('') + '</tr></thead><tbody>';

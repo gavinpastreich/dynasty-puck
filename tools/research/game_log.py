@@ -293,11 +293,30 @@ def streak_test(logs, players):
     return {"minGp": BT_MIN_GP, "scorer": SCORER, "pts": [rnd(b) for b in pts], "dry": [rnd(b) for b in dry]}
 
 
+def evidence_day():
+    """The first day whose games are not all in, as tools/build_data.py league_today() counts it: the NHL game day
+    (Eastern, rolling over at 4 AM), or the next day once every game that night is final. The refresh the live job
+    starts when a night's last game ends runs before 4 AM; on the game day alone that night stayed out of the game logs
+    and the streaks until the next run, while the season totals already had it (2026-12-13: logs through Dec 11 next to
+    season lines through Dec 12). A night read right after the horn is read again on the next runs (REFETCH)."""
+    gd = SB.game_day(SB.now_utc())
+    if API.OFFLINE:
+        return gd
+    try:
+        d = API.get(f"{API.WEB}/score/{gd}", f"build_score_{gd}", max_age_days=0.005) or {}
+        games = [g for g in d.get("games", []) if g.get("gameType") in (2, 3) and g.get("gameScheduleState") in (None, "OK")]
+        if games and all(g.get("gameState") in SB.DONE for g in games):
+            return gd + dt.timedelta(days=1)
+    except Exception as e:
+        print(f"  ! NHL scores for {gd} not read ({e}): game logs through {gd - dt.timedelta(days=1)}")
+    return gd
+
+
 def main():
     if "--offline" in sys.argv:
         API.OFFLINE = True
     meta, players, nhl = published()
-    today = SB.game_day(SB.now_utc()) if "DP_TODAY" not in os.environ else dt.date.fromisoformat(os.environ["DP_TODAY"])
+    today = evidence_day() if "DP_TODAY" not in os.environ else dt.date.fromisoformat(os.environ["DP_TODAY"])
     got, skipped = fetch(meta, nhl, today)
     n, rows, nf = publish(meta, players, nhl)
     print(f"Game logs: {got} days read{' (no rows for ' + ', '.join(skipped) + ': kept out)' if skipped else ''}; "

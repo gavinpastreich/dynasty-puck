@@ -1137,7 +1137,10 @@
     var out = {}, tot = 0;
     E.teams.forEach(function (t) {
       var c = sum(E.rosters[t].map(function (p) { return p.yCost && typeof p.yCost[y] === 'number' ? p.yCost[y] : 0; }));
-      out[t] = E.capY(y) - c; tot += Math.max(0, out[t]);
+      // dead cap and the commissioner's penalties count, and traded cap moves the line, as on the Offseason Planner
+      // (the War Room's budgets left them out: three teams' 2027-28 budgets ran $1.25M-$3.3M high. HQ usability test)
+      var dead = sum(E.penaltiesOf(t).map(function (d) { return d.amt[y] || 0; }));
+      out[t] = E.capOf(t, y) - c - dead; tot += Math.max(0, out[t]);
     });
     return { byTeam: out, total: tot };
   };

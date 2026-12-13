@@ -68,7 +68,7 @@
       } else if (tab === 'opp') {
         DP.oppTab(body, q);
       } else {
-        var wsel = +(q.w || DP.currentWeek()), wi2 = wsel - 1;
+        var wsel = +(q.w || DP.lockWeekNo()), wi2 = wsel - 1;   // a pickup plays from the next lock (as the Pickup Planner)
         var fas = E.P.filter(function (p) { return !p.gm && p.r && p.nt26; }).map(function (p) { return { p: p, g: E.games(p, wi2), v: E.weeklyValue(p, wi2) }; }).filter(function (x) { return x.g.N > 0; });
         var sh = '<div class="controls"><label>Week <select id="st-w">' + W.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === wsel ? ' selected' : '') + '>' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' · ' + U.date(new Date(w.start + 'T12:00:00Z')) + '</option>'; }).join('') + '</select></label></div>';
         var big = teams.filter(function (t) { return E.wg[t][wi2] >= Math.max(4, Math.ceil(E.avgWeekGames[wi2] + 0.5)); });
@@ -108,8 +108,8 @@
           { k: 'own', l: 'League', v: function (x) { return x.p && x.p.gm ? x.p.gm : 'zz'; }, f: function (x) { return x.p ? ui.owner(x.p) : '<span class="faint">–</span>'; }, asc: true },
           { k: 'status', l: 'Status', v: function (x) { return x.status; }, f: function (x) { return '<span class="badge ' + (/out|ir|lt/i.test(x.status) ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>'; } },
           { k: 'injury', l: 'Injury', v: function (x) { return x.injury; } }, { k: 'ret', l: 'Expected return', v: function (x) { return x.ret || ''; } },
-          { k: 'war', l: 'WAR', cls: 'num', v: function (x) { return x.p ? x.p.WAR : null; }, f: function (x) { return x.p && x.p.r ? U.fmt(x.p.WAR, 1) : '–'; } },
-          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + esc(x.date) : '') + '</span>'; } }]
+          { k: 'war', l: 'WAR', cls: 'num', title: 'Projected wins above replacement this season: how much the absence costs a fantasy team', v: function (x) { return x.p ? x.p.WAR : null; }, f: function (x) { return x.p && x.p.r ? U.fmt(x.p.WAR, 1) : '–'; } },
+          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + esc(x.date) + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
       });
       if (dep && dep.teams) {
         // one compact table (it was 32 cards): the NHL teams your players are on, or every team

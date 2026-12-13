@@ -58,7 +58,7 @@
     render: function (box, o, t) {
       var E = DP.E, wi = E.nowWeek(); if (wi === null || wi < 0 || !DP.calendarData) { box.innerHTML = H.list([], 'No fantasy week in progress.'); return; }
       var iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(E.now()), d = E.dayIndex(iso);
-      var C = DP.calendarData(t, wi), R = C ? C.rows.filter(function (r) { return r.by[d]; }) : [];
+      var C = DP.calendarData(t, wi), R = C ? C.rows.filter(function (r) { return r.by[d] && !r.ir; }) : [];
       var nStart = R.filter(function (r) { return r.start; }).length;
       box.innerHTML = (R.length ? '<p class="small muted" style="margin:0 0 4px">' + nStart + ' projected starter' + (nStart === 1 ? '' : 's') + ' and ' + (R.length - nStart) + ' other' + (R.length - nStart === 1 ? '' : 's') + ' play today.</p>' : '') +
         H.list(R.slice(0, o.n || 12).map(function (r) { var g = r.by[d]; return H.li(ui.plink(r.p) + (r.start ? '' : ' <span class="faint small">bench</span>'), esc((g[2] ? 'vs ' : '@ ') + g[1]) + (r.b2b.indexOf(d) >= 0 ? ' ⚡' : '')); }), 'Nobody on this roster plays today.');
