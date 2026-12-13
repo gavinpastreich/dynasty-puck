@@ -188,8 +188,8 @@
     var h = '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
       (sc.final ? ' · <b>final</b>' : (sc.to ? ' · finished days through <b>' + esc(U.date(new Date(sc.to + 'T12:00:00Z'))) + '</b> are exact' : '') +
         (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + ' in progress</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
-      (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '. Cor is estimated from NHL shot attempts' + (L && !sc.final ? ', and for games still being played from play-by-play and shift charts until the NHL posts the final numbers' : '') + '.' +
-      (L && !sc.final && L.corOk === false && nLive ? ' <b>Cor for tonight\'s games in progress isn\'t all in yet</b>: the NHL posts the shift data it is counted from partway through each game, so Cor can trail the other categories.' : '') + '</div>';
+      (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '. Cor is counted from the NHL play-by-play: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled, which lands within 7-8 attempts a season per player of Fantrax\'s own count (tested on 2025-26)' + (L && !sc.final ? ', the same way for games still being played' : '') + '.' +
+      (L && !sc.final && L.corOk === false && nLive ? ' <b>Cor for tonight\'s games in progress isn\'t all in yet</b>: the NHL\'s record of who was on the ice can trail the play-by-play during a game, so Cor can trail the other categories.' : '') + '</div>';
     h += ticker(sc);
     return h + '<div id="live-games"' + (me ? ' class="lv-fold"' : '') + '><p class="muted">Simulating the rest of the week…</p></div>';
   }

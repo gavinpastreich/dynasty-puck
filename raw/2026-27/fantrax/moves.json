@@ -1587,5 +1587,14 @@
 "ct": "FA",
 "sal": 1000000,
 "n": "Marino, John"
+},
+{
+"d": "2026-12-13",
+"id": "02nq2",
+"type": "drop",
+"from": "M.M",
+"ct": "FA",
+"sal": 1000000,
+"n": "Stephenson, Chandler"
 }
 ]
