@@ -21,7 +21,8 @@ const DATA = ['data/league.js', 'data/prospects.js', 'data/radar.js', 'data/draf
 const CODE = ['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js',
   'assets/js/fx-core.js', 'assets/js/fx-trade.js', 'assets/js/fx-off.js', 'assets/js/fx-season.js', 'assets/js/fx-sync.js',
   'assets/js/fx-card.js',    // the bell (FX.notes), for phone alerts
-  'assets/js/fx-score.js'];  // the lineups locked at each weekly lock, and the week scored from the NHL game logs
+  'assets/js/fx-score.js',   // the lineups locked at each weekly lock, and the week scored from the NHL game logs
+  'assets/js/fx-roll.js'];   // a season started from the handover plays the schedule the commissioner saved for it
 const PERSONAL = { n: 1, watch: 1, seen: 1, msgN: 1 };   // kept on each device, never part of the league (fx-net.js)
 const strip = (d) => { const o = {}; Object.keys(d || {}).forEach((k) => { if (!PERSONAL[k]) o[k] = d[k]; }); return o; };
 
