@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-14T04:15+00:00",
+"fetched": "2026-12-14T12:11+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -2884,6 +2884,14 @@
 ],
 "n8484390": [
 {
+"d": "2026-12-14",
+"k": [],
+"s": "NHL.com",
+"t": "Rookie Watch: Kantserov excelling for Blackhawks ahead of Global Series",
+"u": "https://www.nhl.com/news/rookie-watch-roman-kantserov-excelling-for-chicago-blackhawks-ahead-of-global-series",
+"w": 2
+},
+{
 "d": "2026-12-08",
 "k": [],
 "s": "NHL.com",
@@ -2977,14 +2985,6 @@
 "s": "RotoWire NHL player news",
 "t": "Roman Kantserov: Pops off with four points",
 "u": "https://www.rotowire.com//hockey/player/roman-kantserov-6987",
-"w": 2
-},
-{
-"d": "2026-11-08",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL: CULLEN – 20 FANTASY POINTS – Roman Kantserov, Tristan Luneau, Matt Coronato, and Jake Evans are making a difference while Tom Wilson struggles to find his form, and much more!",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-roman-kantserov-tristan-luneau-matt-coronato-jake-evans-making-difference-tom-wilson-struggles-find-form-more/",
 "w": 2
 }
 ],
@@ -3808,6 +3808,24 @@
 "w": 2
 },
 {
+"d": "2026-12-14",
+"k": [
+"call-up"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs’ Auston Matthews, Gavin McKenna speak highly of Ben Danford following NHL debut",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-auston-matthews-gavin-mckenna-speak-highly-danford",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "4 takeaways from Maple Leafs-Ducks: A lack of discipline overshadows Danford’s debut, McKenna magic",
+"u": "https://theleafsnation.com/news/4-takeaways-toronto-maple-leafs-ducks-lack-of-discipline-danford-debut-mckenna-magic",
+"w": 2
+},
+{
 "d": "2026-12-13",
 "k": [
 "call-up"
@@ -3881,24 +3899,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Leafs lineup news: Stolarz to start vs. Golden Knights, Jim Hiller doesn’t confirm plan for Ben Danford",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-stolarz-start-golden-knights-jim-hiller-doesnt-confirm-plan-ben-danford",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [
-"call-up"
-],
-"s": "Sportsnet",
-"t": "Danford, Maple Leafs see benefits to call-up even if he doesn’t see action",
-"u": "https://www.sportsnet.ca/nhl/video/danford-maple-leafs-see-benefits-to-call-up-even-if-he-doesnt-see-action/",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Easton Cowan believes Ben Danford’s offensive ability is ‘slept on’",
-"u": "https://theleafsnation.com/news/easton-cowan-believes-ben-danford-offensive-ability-slept-on",
 "w": 2
 }
 ],
@@ -4099,62 +4099,6 @@
 "s": "Pro Hockey Rumors",
 "t": "Mammoth Reassign Gregor Biber",
 "u": "https://www.prohockeyrumors.com/2026/12/mammoth-reassign-gregor-biber.html",
-"w": 1
-}
-],
-"n8484987": [
-{
-"d": "2026-11-27",
-"k": [
-"call-up"
-],
-"s": "NHL.com (team site)",
-"t": "Silayev, Rittich Recalled | TRANSACTION 11.27.26",
-"u": "https://www.nhl.com/news/silayev-rittich-recalled-transaction-11-27-26",
-"w": 2
-},
-{
-"d": "2026-11-27",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Silaev, Rittich Recalled | TRANSACTION 11.27.26",
-"u": "https://www.nhl.com/news/silaev-rittich-recalled-transaction-11-27-26",
-"w": 1
-},
-{
-"d": "2026-11-20",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Silaev Loaned to Utica | TRANSACTIONS",
-"u": "https://www.nhl.com/news/silaev-loaned-to-utica-transactions-11-20-26",
-"w": 1
-},
-{
-"d": "2026-11-14",
-"k": [
-"call-up"
-],
-"s": "The Hockey Writers",
-"t": "Devils Recall Defenseman Anton Silayev From Utica",
-"u": "https://thehockeywriters.com/devils-recall-defenseman-anton-silayev-from-utica/",
-"w": 2
-},
-{
-"d": "2026-11-13",
-"k": [
-"call-up"
-],
-"s": "Pro Hockey Rumors",
-"t": "Devils Place Jonathan Kovacevic On IR, Recall Anton Silayev",
-"u": "https://www.prohockeyrumors.com/2026/11/devils-place-jonathan-kovacevic-on-ir-recall-anton-silayev.html",
-"w": 2
-},
-{
-"d": "2026-11-13",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Silaev Recalled from Utica, Kovacevic to IR | TRANSACTIONS",
-"u": "https://www.nhl.com/news/silaev-recalled-transactions-11-13-26",
 "w": 1
 }
 ],
@@ -5597,6 +5541,16 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-14",
+"k": [
+"call-up"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs’ Auston Matthews, Gavin McKenna speak highly of Ben Danford following NHL debut",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-auston-matthews-gavin-mckenna-speak-highly-danford",
+"w": 2
+},
+{
 "d": "2026-12-13",
 "k": [
 "hot"
@@ -5686,14 +5640,6 @@
 "s": "Sportsnet",
 "t": "‘It’s definitely tough’: Maple Leafs’ McKenna talks recovery process",
 "u": "https://www.sportsnet.ca/nhl/video/its-definitely-tough-maple-leafs-mckenna-talks-recovery-process/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Pro Hockey Rumors",
-"t": "Maple Leafs To Activate Gavin McKenna; Reassign Noah Chadwick, Luke Haymes",
-"u": "https://www.prohockeyrumors.com/2026/12/maple-leafs-to-activate-gavin-mckenna-reassign-noah-chadwick-luke-haymes.html",
 "w": 2
 }
 ],
@@ -6103,9 +6049,9 @@
 },
 "sources": [
 {
-"n": 63,
+"n": 62,
 "name": "NHL.com stories by player",
-"note": "489 players asked",
+"note": "487 players asked",
 "ok": true,
 "url": "https://www.nhl.com/news"
 },
@@ -6231,7 +6177,7 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -6287,7 +6233,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6355,5 +6301,5 @@
 "url": "https://recruitscouting.com/feed/"
 }
 ],
-"tracked": 640
+"tracked": 639
 }

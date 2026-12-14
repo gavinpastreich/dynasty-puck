@@ -2,7 +2,7 @@
 "caps": {
 "BHHC": 104000000,
 "BULLIES": 100000000,
-"CGN": 104000000,
+"CGN": 94800000,
 "M.M": 104000000,
 "PuckLuck": 100500000,
 "ROO": 104000000,
@@ -11,7 +11,7 @@
 "Wags8210": 104000000,
 "btsay45": 107500000,
 "mcianfra": 104000000,
-"mertin": 104000000,
+"mertin": 113200000,
 "nbracken": 108000000,
 "nebsnave": 104000000
 },
@@ -346,7 +346,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2026-12-14T04:13:00+00:00",
+"fetched": "2026-12-14T12:04:36+00:00",
 "league": {
 "end": "2027-04-10",
 "id": "cbufqc8umo5xrjzu",
@@ -1178,11 +1178,6 @@
 "n": "Gustavsson, Filip",
 "pos": "G",
 "t": "MIN"
-},
-"042t2": {
-"n": "Stanley, Logan",
-"pos": "D",
-"t": "NYI"
 },
 "042t5": {
 "n": "Thompson, Tage",
@@ -3707,7 +3702,7 @@
 },
 {
 "orig": "mertin",
-"owner": "mertin",
+"owner": "CGN",
 "round": 1,
 "year": 2027
 },
@@ -5176,7 +5171,7 @@
 },
 "03ec6": {
 "ct": "FA",
-"gm": "CGN",
+"gm": "mertin",
 "pos": "D",
 "sal": 1000000,
 "slot": "A"
@@ -5470,10 +5465,10 @@
 },
 "03wpm": {
 "ct": "BID",
-"gm": "CGN",
+"gm": "mertin",
 "pos": "D",
 "sal": 9200000,
-"slot": "A"
+"slot": "R"
 },
 "03y7l": {
 "ct": "FA",
@@ -5516,13 +5511,6 @@
 "pos": "G",
 "sal": 6500000,
 "slot": "IR"
-},
-"042t2": {
-"ct": "FA",
-"gm": "mertin",
-"pos": "D",
-"sal": 1000000,
-"slot": "R"
 },
 "042t5": {
 "ct": "BID",
@@ -5988,7 +5976,7 @@
 },
 "04xjf": {
 "ct": "RFA1",
-"gm": "mertin",
+"gm": "CGN",
 "pos": "D",
 "sal": 4600000,
 "slot": "A"
@@ -8801,7 +8789,7 @@
 "gb": 14.5,
 "pct": 0.585,
 "rank": 4,
-"t": "nebsnave"
+"t": "nbracken"
 },
 {
 "L": 59,
@@ -8810,7 +8798,7 @@
 "gb": 14.5,
 "pct": 0.585,
 "rank": 5,
-"t": "nbracken"
+"t": "nebsnave"
 },
 {
 "L": 63,
@@ -8968,6 +8956,6 @@
 },
 "waivers": [
 "02nq2",
-"03rip"
+"042t2"
 ]
 }

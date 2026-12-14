@@ -1596,5 +1596,59 @@
 "ct": "FA",
 "sal": 1000000,
 "n": "Stephenson, Chandler"
+},
+{
+"d": "2026-12-14",
+"id": "03ec6",
+"type": "move",
+"from": "CGN",
+"to": "mertin",
+"ct": "FA",
+"sal": 1000000
+},
+{
+"d": "2026-12-14",
+"id": "03wpm",
+"type": "move",
+"from": "CGN",
+"to": "mertin",
+"ct": "BID",
+"sal": 9200000
+},
+{
+"d": "2026-12-14",
+"id": "042t2",
+"type": "drop",
+"from": "mertin",
+"ct": "FA",
+"sal": 1000000,
+"n": "Stanley, Logan"
+},
+{
+"d": "2026-12-14",
+"id": "04xjf",
+"type": "move",
+"from": "mertin",
+"to": "CGN",
+"ct": "RFA1",
+"sal": 4600000
+},
+{
+"d": "2026-12-14",
+"id": "pick-2027-1-mertin",
+"type": "pick",
+"year": 2027,
+"round": 1,
+"orig": "mertin",
+"from": "mertin",
+"to": "CGN"
+},
+{
+"d": "2026-12-14",
+"id": "cap-2026-12-14-CGN-mertin",
+"type": "cap",
+"from": "CGN",
+"to": "mertin",
+"amt": 9200000
 }
 ]
