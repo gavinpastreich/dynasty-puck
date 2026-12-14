@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-14T12:11+00:00",
+"fetched": "2026-12-14T22:43+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1839,6 +1839,14 @@
 ],
 "n8483703": [
 {
+"d": "2026-12-14",
+"k": [],
+"s": "Pensburgh (PIT)",
+"t": "The week ahead: Time for even more Sergei Murashov for Penguins",
+"u": "https://www.pensburgh.com/analysis/84410/the-week-ahead-time-for-even-more-sergei-murashov-for-penguins",
+"w": 2
+},
+{
 "d": "2026-12-06",
 "k": [],
 "s": "RotoWire NHL player news",
@@ -2758,6 +2766,44 @@
 ],
 "n8484234": [
 {
+"d": "2026-12-14",
+"k": [
+"hot"
+],
+"s": "The AHL",
+"t": "Wranglers’ Suniev named AHL Player of the Week",
+"u": "https://theahl.com/news/suniev-ahl-player-week?utm_source=rss&utm_medium=rss&utm_campaign=suniev-ahl-player-week",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [
+"sent down"
+],
+"s": "Daily Hive Offside (VAN)",
+"t": "Aydar Suniev has been incredible since being sent down by Calgary Flames",
+"u": "https://dailyhive.com/offside/aydar-suniev-incredible-sent-down-calgary-flames",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [
+"hot"
+],
+"s": "Flames Nation (CGY)",
+"t": "Flames prospect Aydar Suniev named AHL’s Player of the Week",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-aydar-suniev-named-ahl-player-of-the-week-2026",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Recap: Aydar Suniev’s two goal game leads the Wranglers to sixth straight win",
+"u": "https://flamesnation.ca/news/calgary-flames-wranglers-coachella-valley-firebirds-recap-4-1-win-dec-13-2026-2",
+"w": 2
+},
+{
 "d": "2026-12-09",
 "k": [],
 "s": "Flames Nation (CGY)",
@@ -3027,6 +3073,14 @@
 }
 ],
 "n8484759": [
+{
+"d": "2026-12-14",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Senators Recall Three Players",
+"u": "https://www.prohockeyrumors.com/2026/12/senators-recall-three-players.html",
+"w": 1
+},
 {
 "d": "2026-12-08",
 "k": [
@@ -3347,6 +3401,22 @@
 }
 ],
 "n8484797": [
+{
+"d": "2026-12-14",
+"k": [],
+"s": "NHL.com",
+"t": "Helenius scores in OT, Sabres rally to defeat Senators",
+"u": "https://www.nhl.com/news/buffalo-sabres-ottawa-senators-game-recap-december-14-2026",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [],
+"s": "Sportsnet",
+"t": "Helenius scores in overtime as Sabres beat Senators",
+"u": "https://www.sportsnet.ca/nhl/article/helenius-scores-in-overtime-as-sabres-beat-senators/",
+"w": 2
+},
 {
 "d": "2026-11-13",
 "k": [
@@ -3826,6 +3896,42 @@
 "w": 2
 },
 {
+"d": "2026-12-14",
+"k": [],
+"s": "The AHL",
+"t": "Danford shows promise in Maple Leafs debut",
+"u": "https://www.sportsnet.ca/nhl/article/dream-come-true-ben-danford-shows-promise-in-maple-leafs-debut/#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=danford-shows-promise-in-maple-leafs-debut",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [
+"call-up"
+],
+"s": "Editor in Leaf (TOR)",
+"t": "What Ben Danford's NHL debut revealed about his potential",
+"u": "https://editorinleaf.com/what-ben-danford-s-nhl-debut-revealed-about-his-potential?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [
+"call-up"
+],
+"s": "Editor in Leaf (TOR)",
+"t": "Ben Danford's NHL debut has Maple Leafs teammates all saying the same thing",
+"u": "https://editorinleaf.com/ben-danford-s-nhl-debut-has-maple-leafs-teammates-all-saying-the-same-thing?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [],
+"s": "The Hockey News",
+"t": "Victor Hedman Plays Forward For Lightning Amid Injuries And Shines: The Hockey News Morning Skate",
+"u": "https://thehockeynews.com/news/latest-news/victor-hedman-plays-forward-for-lightning-amid-injuries-and-shines-the-hockey-news-morning-skate",
+"w": 1
+},
+{
 "d": "2026-12-13",
 "k": [
 "call-up"
@@ -3863,42 +3969,6 @@
 "s": "Sportsnet",
 "t": "Maple Leafs’ Danford takes rookie lap ahead of NHL debut vs. Ducks",
 "u": "https://www.sportsnet.ca/nhl/video/maple-leafs-danford-takes-rookie-lap-ahead-of-nhl-debut-vs-ducks/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [
-"call-up"
-],
-"s": "Sportsnet",
-"t": "Maple Leafs’ Ben Danford makes NHL debut vs. Ducks",
-"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-ben-danford-to-make-nhl-debut-vs-ducks/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [
-"hot"
-],
-"s": "Sportsnet",
-"t": "Maple Leafs’ Danford notches first NHL point on McKenna’s goal",
-"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-danford-notches-first-nhl-point-on-mckennas-goal/",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "Sportsnet",
-"t": "Quick Shifts: Time for Maple Leafs to give Ben Danford a shot",
-"u": "https://www.sportsnet.ca/nhl/article/quick-shifts-time-for-maple-leafs-to-give-ben-danford-a-shot/",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Leafs lineup news: Stolarz to start vs. Golden Knights, Jim Hiller doesn’t confirm plan for Ben Danford",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-lineup-news-stolarz-start-golden-knights-jim-hiller-doesnt-confirm-plan-ben-danford",
 "w": 2
 }
 ],
@@ -3986,6 +4056,32 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-14",
+"k": [],
+"s": "NHL.com",
+"t": "NHL EDGE stats: Cole Hutson’s case for Calder Trophy",
+"u": "https://www.nhl.com/news/nhl-edge-stats-cole-hutson-washington-capitals-2026-27",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [
+"honor"
+],
+"s": "Daily Faceoff",
+"t": "NHL power rankings: Cole Hutson elevates Capitals in tight Metro Division race",
+"u": "https://www.dailyfaceoff.com/news/nhl-power-rankings-cole-hutson-washington-capitals-oilers-hurricanes-devils-canucks",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [],
+"s": "Sportsnet",
+"t": "‘So next level’: Breaking down latest highlight-reel move from Captials’ Hutson",
+"u": "https://www.sportsnet.ca/nhl/video/so-next-level-breaking-down-latest-highlight-reel-move-from-capitals'-hutson/",
+"w": 2
+},
+{
 "d": "2026-12-13",
 "k": [
 "hot"
@@ -4057,30 +4153,6 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Cole Hutson’s ascendance carries Caps over Kraken",
 "u": "https://russianmachineneverbreaks.com/2026/12/11/cole-hutsons-ascendance-carries-caps-over-kraken/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Capitals vs. Kraken: Cole Hutson and Boone Jenner score twice in 6-3 win as Seattle bids farewell to Alex Ovechkin",
-"u": "https://russianmachineneverbreaks.com/2026/12/10/capitals-kraken-live-updates-alex-ovechkin-seattle-farewell/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Sportsnet",
-"t": "NHL roundup: Cole Hutson stays hot as Capitals beat Kraken",
-"u": "https://www.sportsnet.ca/nhl/article/nhl-roundup-cole-hutson-stays-hot-as-capitals-beat-kraken/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Sportsnet",
-"t": "Does filthy snipe put Capitals’ Hutson ahead of field in Calder race?",
-"u": "https://www.sportsnet.ca/nhl/video/does-filthy-snipe-put-capitals-hutson-ahead-of-field-in-calder-race/",
 "w": 2
 }
 ],
@@ -4340,6 +4412,16 @@
 }
 ],
 "n8485371": [
+{
+"d": "2026-12-14",
+"k": [
+"honor"
+],
+"s": "Daily Faceoff",
+"t": "Flames’ Cole Reschny ‘really excited’ to play leading role for Canada’s World Junior team",
+"u": "https://www.dailyfaceoff.com/news/calgary-flames-team-canada-cole-reschny-excited-2027-world-junior-championship",
+"w": 2
+},
 {
 "d": "2026-12-09",
 "k": [],
@@ -4609,6 +4691,16 @@
 ],
 "n8485399": [
 {
+"d": "2026-12-14",
+"k": [
+"honor"
+],
+"s": "Sportsnet",
+"t": "Ivankovic’s big-game resume key to Canada’s world junior hockey hopes",
+"u": "https://www.sportsnet.ca/world-juniors/article/ivankovics-big-game-resume-key-to-canadas-world-junior-hockey-hopes/",
+"w": 2
+},
+{
 "d": "2026-12-10",
 "k": [
 "honor"
@@ -4846,6 +4938,16 @@
 "s": "Last Word on Hockey",
 "t": "Benjamin Kindel Potential With Pittsburgh Penguins Just Keeps Rising",
 "u": "https://lastwordonsports.com/hockey/2026/12/04/benjamin-kindel-potential/",
+"w": 2
+}
+],
+"n8485415": [
+{
+"d": "2026-12-14",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Will Horcoff To Miss 2027 World Juniors",
+"u": "https://www.prohockeyrumors.com/2026/12/will-horcoff-to-miss-2027-world-juniors.html",
 "w": 2
 }
 ],
@@ -5551,6 +5653,16 @@
 "w": 2
 },
 {
+"d": "2026-12-14",
+"k": [
+"injury"
+],
+"s": "NHL.com",
+"t": "Gavin McKenna Watch: No. 1 pick in 2026 Draft returns from injury",
+"u": "https://www.nhl.com/news/gavin-mckenna-watch-first-pick-in-2026-draft-returns-from-injury",
+"w": 2
+},
+{
 "d": "2026-12-13",
 "k": [
 "hot"
@@ -5632,14 +5744,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Maple Leafs lineup news: Easton Cowan joins 1st line, Gavin McKenna placed with Kirill Marchenko",
 "u": "https://theleafsnation.com/news/maple-leafs-lineup-news-easton-cowan-joins-1st-line-gavin-mckenna-placed-with-kirill-marchenko",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Sportsnet",
-"t": "‘It’s definitely tough’: Maple Leafs’ McKenna talks recovery process",
-"u": "https://www.sportsnet.ca/nhl/video/its-definitely-tough-maple-leafs-mckenna-talks-recovery-process/",
 "w": 2
 }
 ],
@@ -6049,7 +6153,7 @@
 },
 "sources": [
 {
-"n": 62,
+"n": 65,
 "name": "NHL.com stories by player",
 "note": "487 players asked",
 "ok": true,
@@ -6058,7 +6162,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -6072,7 +6176,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "2 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -6086,7 +6190,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6107,7 +6211,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6121,7 +6225,7 @@
 {
 "n": 10,
 "name": "Pensburgh (PIT)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.pensburgh.com/rss/index.xml"
 },
@@ -6170,14 +6274,14 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "10 new matches",
+"note": "12 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -6191,7 +6295,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -6205,7 +6309,7 @@
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -6233,7 +6337,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },

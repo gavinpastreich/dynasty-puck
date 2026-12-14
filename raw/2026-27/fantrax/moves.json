@@ -1650,5 +1650,31 @@
 "from": "CGN",
 "to": "mertin",
 "amt": 9200000
+},
+{
+"d": "2026-12-14",
+"id": "00qnu",
+"type": "drop",
+"from": "mertin",
+"ct": "FA",
+"sal": 1000000,
+"n": "Doughty, Drew"
+},
+{
+"d": "2026-12-14",
+"id": "02nou",
+"type": "drop",
+"from": "BHHC",
+"ct": "FA",
+"sal": 1000000,
+"n": "Skjei, Brady"
+},
+{
+"d": "2026-12-14",
+"id": "05r3q",
+"type": "add",
+"to": "mertin",
+"ct": "FA",
+"sal": 1000000
 }
 ]

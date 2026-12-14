@@ -22,19 +22,19 @@
 "01skr",
 "01zs1",
 "02b76",
-"02nou",
+"03as8",
 "03e1n",
-"03mkm",
+"03mqg",
 "03rae",
 "03rag",
 "03rf2",
 "03rmx",
-"03w5m",
 "049ph",
 "04kyn",
 "04uql",
 "04zb4",
 "051um",
+"051v4",
 "051yz",
 "05lu8",
 "05xrx"
@@ -66,15 +66,14 @@
 "024lv",
 "02np7",
 "02npz",
-"03ec6",
 "03wpi",
-"03wpm",
 "03ynu",
 "048x9",
 "04bdb",
 "04lcf",
 "04mto",
 "04mv2",
+"04xjf",
 "04y8g",
 "05g42",
 "05mx8",
@@ -90,7 +89,6 @@
 "01f6d",
 "01ud1",
 "02nof",
-"02nq2",
 "03924",
 "03e7p",
 "03ecl",
@@ -102,6 +100,7 @@
 "05gdo",
 "05nzz",
 "05rjd",
+"05y3a",
 "06axy",
 "06cl1"
 ],
@@ -157,18 +156,18 @@
 "02nq3",
 "031pl",
 "03d09",
-"03dms",
 "03mn8",
 "03rih",
 "049k7",
 "04alw",
+"04lc5",
 "04qve",
 "04ymt",
 "04yu6",
+"05k8c",
 "05tau",
 "05w9c",
 "0644b",
-"06bdr",
 "06lv6"
 ],
 "TommyG10": [
@@ -244,6 +243,7 @@
 "02ybk",
 "03de2",
 "03l0t",
+"042vk",
 "0457f",
 "0457k",
 "048vf",
@@ -255,12 +255,10 @@
 "05r1c",
 "05tv0",
 "05x9t",
-"05xcm",
-"05y7m",
+"066on",
 "06hco"
 ],
 "mertin": [
-"00qnu",
 "015pv",
 "0222k",
 "02b3o",
@@ -271,35 +269,36 @@
 "03161",
 "031of",
 "039ch",
+"03ec6",
 "03kra",
 "03mn9",
+"03wpm",
 "04f0u",
 "04xec",
-"04xjf",
 "04yla",
 "04z51",
 "051uw",
-"06imq"
+"05r3q"
 ],
 "nbracken": [
 "0045k",
-"01mzc",
+"01zvf",
 "02oar",
-"02wy5",
 "031p0",
 "039cg",
-"03rfl",
+"03rew",
 "03rjq",
-"03uzr",
 "03v70",
 "04f2d",
 "04mtp",
 "04qzc",
+"04yu5",
 "04znw",
 "051m4",
 "051tx",
 "059e0",
 "059e5",
+"05r3d",
 "05yn2",
 "06pyw"
 ],
@@ -322,11 +321,11 @@
 "05kua",
 "05ltl",
 "05mwh",
-"060jl",
+"067y1",
 "06amv"
 ]
 },
-"period": 11
+"period": 12
 },
 "elig": {
 "003ic": "D,F",
@@ -346,7 +345,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2026-12-14T12:04:36+00:00",
+"fetched": "2026-12-14T22:39:08+00:00",
 "league": {
 "end": "2027-04-10",
 "id": "cbufqc8umo5xrjzu",
@@ -408,11 +407,6 @@
 "n": "Marchand, Brad",
 "pos": "LW",
 "t": "FLA"
-},
-"00qnu": {
-"n": "Doughty, Drew",
-"pos": "D",
-"t": "LAK"
 },
 "00qru": {
 "n": "Stamkos, Steven",
@@ -688,11 +682,6 @@
 "n": "Matheson, Mike",
 "pos": "D",
 "t": "MTL"
-},
-"02nou": {
-"n": "Skjei, Brady",
-"pos": "D",
-"t": "NSH"
 },
 "02np7": {
 "n": "Stolarz, Anthony",
@@ -1948,6 +1937,11 @@
 "n": "Doan, Josh",
 "pos": "RW",
 "t": "BUF"
+},
+"05r3q": {
+"n": "Viel, Jeffrey",
+"pos": "LW",
+"t": "TBL"
 },
 "05ra8": {
 "n": "Brzustewicz, Hunter",
@@ -3495,7 +3489,7 @@
 "t": "CGY"
 }
 },
-"period": 12,
+"period": 13,
 "periods": [
 {
 "end": "2026-10-05T18:59:59.0-0400",
@@ -4434,13 +4428,6 @@
 "sal": 4200000,
 "slot": "A"
 },
-"00qnu": {
-"ct": "FA",
-"gm": "mertin",
-"pos": "D",
-"sal": 1000000,
-"slot": "A"
-},
 "00qru": {
 "ct": "BID",
 "gm": "ROO",
@@ -4824,14 +4811,7 @@
 "gm": "nebsnave",
 "pos": "D",
 "sal": 2500000,
-"slot": "IR"
-},
-"02nou": {
-"ct": "FA",
-"gm": "BHHC",
-"pos": "D",
-"sal": 1000000,
-"slot": "A"
+"slot": "R"
 },
 "02np7": {
 "ct": "BID",
@@ -5139,7 +5119,7 @@
 "gm": "SPG",
 "pos": "F",
 "sal": 3600000,
-"slot": "A"
+"slot": "R"
 },
 "03duf": {
 "ct": "BID",
@@ -5265,7 +5245,7 @@
 "gm": "BHHC",
 "pos": "G",
 "sal": 4200000,
-"slot": "A"
+"slot": "R"
 },
 "03mm6": {
 "ct": "BID",
@@ -5293,7 +5273,7 @@
 "gm": "BHHC",
 "pos": "D",
 "sal": 5700000,
-"slot": "IR"
+"slot": "A"
 },
 "03pim": {
 "ct": "FA",
@@ -5468,7 +5448,7 @@
 "gm": "mertin",
 "pos": "D",
 "sal": 9200000,
-"slot": "R"
+"slot": "A"
 },
 "03y7l": {
 "ct": "FA",
@@ -5524,7 +5504,7 @@
 "gm": "mcianfra",
 "pos": "D",
 "sal": 1000000,
-"slot": "R"
+"slot": "A"
 },
 "042vl": {
 "ct": "BID",
@@ -5769,7 +5749,7 @@
 "gm": "SPG",
 "pos": "F",
 "sal": 3000000,
-"slot": "R"
+"slot": "A"
 },
 "04lcf": {
 "ct": "FA",
@@ -6112,7 +6092,7 @@
 "gm": "nebsnave",
 "pos": "F",
 "sal": 2800000,
-"slot": "R"
+"slot": "IR"
 },
 "04zop": {
 "ct": "MNR",
@@ -6182,7 +6162,7 @@
 "gm": "BHHC",
 "pos": "G",
 "sal": 1500000,
-"slot": "R"
+"slot": "A"
 },
 "051wf": {
 "ct": "BID",
@@ -6371,7 +6351,7 @@
 "gm": "SPG",
 "pos": "F",
 "sal": 3000000,
-"slot": "R"
+"slot": "A"
 },
 "05k9b": {
 "ct": "MNR",
@@ -6588,6 +6568,13 @@
 "gm": "nbracken",
 "pos": "F",
 "sal": 3420000,
+"slot": "A"
+},
+"05r3q": {
+"ct": "FA",
+"gm": "mertin",
+"pos": "F",
+"sal": 1000000,
 "slot": "A"
 },
 "05ra8": {
@@ -6945,7 +6932,7 @@
 "gm": "mcianfra",
 "pos": "F",
 "sal": 0,
-"slot": "A"
+"slot": "M"
 },
 "05xct": {
 "ct": "ELC1",
@@ -6973,7 +6960,7 @@
 "gm": "mcianfra",
 "pos": "D",
 "sal": 3800000,
-"slot": "A"
+"slot": "R"
 },
 "05yfk": {
 "ct": "MNR",
@@ -7043,7 +7030,7 @@
 "gm": "mertin",
 "pos": "D",
 "sal": 1500000,
-"slot": "IR"
+"slot": "R"
 },
 "05yms": {
 "ct": "MNR",
@@ -7099,7 +7086,7 @@
 "gm": "nebsnave",
 "pos": "F",
 "sal": 1000000,
-"slot": "A"
+"slot": "R"
 },
 "060jm": {
 "ct": "MNR",
@@ -7358,7 +7345,7 @@
 "gm": "mcianfra",
 "pos": "F",
 "sal": 0,
-"slot": "M"
+"slot": "A"
 },
 "066pa": {
 "ct": "MNR",
@@ -7428,7 +7415,7 @@
 "gm": "nebsnave",
 "pos": "F",
 "sal": 1500000,
-"slot": "R"
+"slot": "A"
 },
 "067yd": {
 "ct": "MNR",
@@ -7631,7 +7618,7 @@
 "gm": "mertin",
 "pos": "F",
 "sal": 0,
-"slot": "R"
+"slot": "M"
 },
 "06bap": {
 "ct": "MNR",
@@ -7652,7 +7639,7 @@
 "gm": "SPG",
 "pos": "F",
 "sal": 0,
-"slot": "A"
+"slot": "R"
 },
 "06bma": {
 "ct": "MNR",
@@ -7911,7 +7898,7 @@
 "gm": "mertin",
 "pos": "F",
 "sal": 0,
-"slot": "A"
+"slot": "M"
 },
 "06ims": {
 "ct": "MNR",
@@ -8955,6 +8942,8 @@
 }
 },
 "waivers": [
+"00qnu",
+"02nou",
 "02nq2",
 "042t2"
 ]
