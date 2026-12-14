@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-14T01:55+00:00",
+"fetched": "2026-12-14T04:15+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -3788,6 +3788,26 @@
 ],
 "n8484805": [
 {
+"d": "2026-12-14",
+"k": [
+"call-up"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Ben Danford was arguably Maple Leafs’ best defenceman in NHL debut",
+"u": "https://theleafsnation.com/news/ben-danford-toronto-maple-leafs-best-defenceman-nhl-debut",
+"w": 2
+},
+{
+"d": "2026-12-14",
+"k": [
+"call-up"
+],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Jim Hiller on Ben Danford’s NHL debut in the Leafs’ 4-3 loss to Anaheim: “He didn’t carry himself like that was his first NHL game… There are a lot of arrows pointing straight up with him”",
+"u": "https://mapleleafshotstove.com/2026/12/14/jim-hiller-on-ben-danfords-nhl-debut-in-the-leafs-4-3-loss-to-anaheim/",
+"w": 2
+},
+{
 "d": "2026-12-13",
 "k": [
 "call-up"
@@ -3838,6 +3858,16 @@
 "w": 2
 },
 {
+"d": "2026-12-13",
+"k": [
+"hot"
+],
+"s": "Sportsnet",
+"t": "Maple Leafs’ Danford notches first NHL point on McKenna’s goal",
+"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-danford-notches-first-nhl-point-on-mckennas-goal/",
+"w": 2
+},
+{
 "d": "2026-12-12",
 "k": [],
 "s": "Sportsnet",
@@ -3870,32 +3900,6 @@
 "t": "Easton Cowan believes Ben Danford’s offensive ability is ‘slept on’",
 "u": "https://theleafsnation.com/news/easton-cowan-believes-ben-danford-offensive-ability-slept-on",
 "w": 2
-},
-{
-"d": "2026-12-12",
-"k": [
-"call-up"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "Jim Hiller noncommittal on when Ben Danford will make his NHL debut",
-"u": "https://theleafsnation.com/news/jim-hiller-noncommittal-when-ben-danford-make-nhl-debut",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Jim Hiller on calling up Danford, Haymes, and Chadwick only for them to sit: “We would like to get them into a game, but they benefit from their experience anyway… We’ll see if that happens with Danford”",
-"u": "https://mapleleafshotstove.com/2026/12/12/jim-hiller-on-calling-up-danford-haymes-and-chadwick-only-for-them-to-sit/",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
-"w": 1
 }
 ],
 "n8484806": [
@@ -5593,6 +5597,16 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-13",
+"k": [
+"hot"
+],
+"s": "Sportsnet",
+"t": "Maple Leafs’ Danford notches first NHL point on McKenna’s goal",
+"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-danford-notches-first-nhl-point-on-mckennas-goal/",
+"w": 2
+},
+{
 "d": "2026-12-12",
 "k": [],
 "s": "Editor in Leaf (TOR)",
@@ -5680,14 +5694,6 @@
 "s": "Pro Hockey Rumors",
 "t": "Maple Leafs To Activate Gavin McKenna; Reassign Noah Chadwick, Luke Haymes",
 "u": "https://www.prohockeyrumors.com/2026/12/maple-leafs-to-activate-gavin-mckenna-reassign-noah-chadwick-luke-haymes.html",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Sportsnet",
-"t": "Gavin McKenna nears return as Maple Leafs seek offensive boost",
-"u": "https://www.sportsnet.ca/nhl/article/hopefully-ready-to-go-mckenna-nears-return-as-maple-leafs-seek-boost/",
 "w": 2
 }
 ],
@@ -6106,7 +6112,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -6120,7 +6126,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "3 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -6155,7 +6161,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6218,7 +6224,7 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "9 new matches",
+"note": "10 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -6267,7 +6273,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6281,7 +6287,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "3 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
