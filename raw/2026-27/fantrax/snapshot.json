@@ -346,7 +346,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2026-12-13T19:56:09+00:00",
+"fetched": "2026-12-14T01:52:51+00:00",
 "league": {
 "end": "2027-04-10",
 "id": "cbufqc8umo5xrjzu",
@@ -2367,7 +2367,7 @@
 "0618l": {
 "n": "Sidorov, Yegor",
 "pos": "RW",
-"t": "ANA"
+"t": "NYR"
 },
 "061a1": {
 "n": "Engstrom, Adam",
@@ -4738,7 +4738,7 @@
 "gm": "BHHC",
 "pos": "F",
 "sal": 15200000,
-"slot": "R"
+"slot": "IR"
 },
 "02b76": {
 "ct": "BID",
@@ -5095,7 +5095,7 @@
 "gm": "BHHC",
 "pos": "F",
 "sal": 5000000,
-"slot": "R"
+"slot": "A"
 },
 "03as9": {
 "ct": "BID",
@@ -5445,7 +5445,7 @@
 "gm": "BHHC",
 "pos": "F",
 "sal": 3300000,
-"slot": "A"
+"slot": "R"
 },
 "03wky": {
 "ct": "FA",
@@ -6698,7 +6698,7 @@
 "gm": "BHHC",
 "pos": "F",
 "sal": 0,
-"slot": "IR"
+"slot": "R"
 },
 "05rjh": {
 "ct": "MNR",
@@ -8966,5 +8966,8 @@
 "name": "mcianfrani"
 }
 },
-"waivers": []
+"waivers": [
+"02nq2",
+"03rip"
+]
 }

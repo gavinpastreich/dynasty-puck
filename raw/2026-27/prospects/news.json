@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-13T20:00+00:00",
+"fetched": "2026-12-14T01:55+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -2988,6 +2988,34 @@
 "w": 2
 }
 ],
+"n8484396": [
+{
+"d": "2026-12-13",
+"k": [
+"trade"
+],
+"s": "Daily Faceoff",
+"t": "Ducks trade Yegor Sidorov to Rangers for Dylan Roobroeck",
+"u": "https://www.dailyfaceoff.com/news/yegor-sidorov-dylan-roobroeck-nhl-ahl-trade-new-york-rangers-anaheim-ducks",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Ducks, Rangers Swap Yegor Sidorov, Dylan Roobroeck",
+"u": "https://www.prohockeyrumors.com/2026/12/ducks-rangers-swap-yegor-sidorov-dylan-roobroeck.html",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [],
+"s": "The AHL",
+"t": "Ducks, Rangers trade AHL forwards",
+"u": "https://theahl.com/news/ducks-rangers-trade-ahl-forwards?utm_source=rss&utm_medium=rss&utm_campaign=ducks-rangers-trade-ahl-forwards",
+"w": 1
+}
+],
 "n8484417": [
 {
 "d": "2026-11-03",
@@ -3770,6 +3798,46 @@
 "w": 2
 },
 {
+"d": "2026-12-13",
+"k": [
+"call-up"
+],
+"s": "The Leafs Nation (TOR)",
+"t": "Jim Hiller confirms Ben Danford will make NHL debut vs. Ducks, Sergei Bobrovsky to start",
+"u": "https://theleafsnation.com/news/jim-hiller-confirms-ben-danford-will-make-nhl-debut-ducks-bobrovsky-start",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [
+"call-up"
+],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Jim Hiller on John Gruden’s backing of Ben Danford ahead of his NHL debut: “He’ll be ride or die with him forever”",
+"u": "https://mapleleafshotstove.com/2026/12/13/jim-hiller-on-john-grudens-backing-of-ben-danford-ahead-of-his-nhl-debut-hell-be-ride-or-die-with-him-forever/",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [
+"call-up"
+],
+"s": "Sportsnet",
+"t": "Maple Leafs’ Danford takes rookie lap ahead of NHL debut vs. Ducks",
+"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-danford-takes-rookie-lap-ahead-of-nhl-debut-vs-ducks/",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [
+"call-up"
+],
+"s": "Sportsnet",
+"t": "Maple Leafs’ Ben Danford makes NHL debut vs. Ducks",
+"u": "https://www.sportsnet.ca/nhl/article/maple-leafs-ben-danford-to-make-nhl-debut-vs-ducks/",
+"w": 2
+},
+{
 "d": "2026-12-12",
 "k": [],
 "s": "Sportsnet",
@@ -3828,43 +3896,6 @@
 "t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
 "w": 1
-},
-{
-"d": "2026-12-11",
-"k": [
-"call-up",
-"honor"
-],
-"s": "Daily Faceoff",
-"t": "Report: Leafs call up top prospect Ben Danford to make NHL debut",
-"u": "https://www.dailyfaceoff.com/news/toronto-maple-leafs-call-up-top-prospect-ben-danford-nhl-debut-news",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [
-"call-up"
-],
-"s": "Pro Hockey Rumors",
-"t": "Maple Leafs To Recall Ben Danford",
-"u": "https://www.prohockeyrumors.com/2026/12/maple-leafs-to-recall-ben-danford.html",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Maple Leafs finally call up Ben Danford for much-needed blue-line help",
-"u": "https://editorinleaf.com/maple-leafs-finally-call-up-ben-danford-for-much-needed-blue-line-help?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs reportedly call up Ben Danford from AHL’s Toronto Marlies",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-call-up-ben-danford-toronto-marlies",
-"w": 2
 }
 ],
 "n8484806": [
@@ -3993,6 +4024,22 @@
 "w": 2
 },
 {
+"d": "2026-12-13",
+"k": [],
+"s": "NHL.com",
+"t": "Assist of the Season? Capitals rookie Hutson sets up goal with sweet no-look pass",
+"u": "https://www.nhl.com/news/capitals-rookie-cole-hutson-no-look-assist",
+"w": 2
+},
+{
+"d": "2026-12-13",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson showed why he’s drawing Cale Makar comparisons in head-to-head matchup with superstar Avalanche defenseman",
+"u": "https://russianmachineneverbreaks.com/2026/12/13/cole-hutson-cale-makar-comparisons-capitals-avalanche-spencer-carbery/",
+"w": 2
+},
+{
 "d": "2026-12-11",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -4030,22 +4077,6 @@
 "s": "Sportsnet",
 "t": "Does filthy snipe put Capitals’ Hutson ahead of field in Calder race?",
 "u": "https://www.sportsnet.ca/nhl/video/does-filthy-snipe-put-capitals-hutson-ahead-of-field-in-calder-race/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "NHL.com",
-"t": "NHL EDGE stats: Cole Hutson’s case for Calder Trophy",
-"u": "https://www.nhl.com/news/nhl-edge-stats-cole-hutson-washington-capitals-2026-27",
-"w": 2
-},
-{
-"d": "2026-12-09",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Fifteen defensemen were selected before Cole Hutson in the 2024 NHL Draft. He now has more points than every single one of them.",
-"u": "https://russianmachineneverbreaks.com/2026/12/08/cole-hutson-2024-nhl-draft-15-defensemen-general-managers/",
 "w": 2
 }
 ],
@@ -4246,6 +4277,14 @@
 "w": 2
 },
 {
+"d": "2026-12-13",
+"k": [],
+"s": "NHL.com",
+"t": "Assist of the Season? Capitals rookie Hutson sets up goal with sweet no-look pass",
+"u": "https://www.nhl.com/news/capitals-rookie-cole-hutson-no-look-assist",
+"w": 1
+},
+{
 "d": "2026-12-10",
 "k": [],
 "s": "NHL.com",
@@ -4436,6 +4475,16 @@
 ],
 "n8485385": [
 {
+"d": "2026-12-13",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Canucks Assign Braeden Cootes To AHL Ahead Of 2027 World Juniors",
+"u": "https://www.prohockeyrumors.com/2026/12/canucks-assign-braeden-cootes-to-ahl-ahead-of-2027-world-juniors.html",
+"w": 2
+},
+{
 "d": "2026-12-12",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -4523,14 +4572,6 @@
 "s": "Sportsnet",
 "t": "Canucks call up star prospect Braeden Cootes, place Zeev Buium on IR",
 "u": "https://www.sportsnet.ca/nhl/article/canucks-call-up-star-prospect-braeden-cootes-place-zeev-buium-on-ir/",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "Cootes getting quality linemates for season debut with Canucks",
-"u": "https://dailyhive.com/offside/called-up-cootes-quality-linemates-canucks",
 "w": 2
 }
 ],
@@ -4722,6 +4763,16 @@
 ],
 "n8485405": [
 {
+"d": "2026-12-13",
+"k": [
+"honor"
+],
+"s": "Sportsnet",
+"t": "Brady Martin to be full participant in Canada’s WJC camp despite late arrival",
+"u": "https://www.sportsnet.ca/world-juniors/article/brady-martin-to-be-full-participant-in-canadas-wjc-camp-despite-late-arrival/",
+"w": 2
+},
+{
 "d": "2026-12-07",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -4731,6 +4782,14 @@
 }
 ],
 "n8485406": [
+{
+"d": "2026-12-14",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Metropolitan Notes: Martone, Bowness, Pulock",
+"u": "https://www.prohockeyrumors.com/2026/12/metropolitan-notes-martone-bowness-pulock.html",
+"w": 2
+},
 {
 "d": "2026-12-03",
 "k": [],
@@ -5149,6 +5208,14 @@
 }
 ],
 "n8486029": [
+{
+"d": "2026-12-13",
+"k": [],
+"s": "The Hockey News",
+"t": "Steer The Course: Carson Carels Is Ready To 'Bring Canada Hockey Back'",
+"u": "https://thehockeynews.com/news/latest-news/steer-the-course-carson-carels-is-ready-to-bring-canada-hockey-back",
+"w": 2
+},
 {
 "d": "2026-12-07",
 "k": [
@@ -6039,7 +6106,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -6053,7 +6120,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "2 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -6165,7 +6232,7 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "3 new matches",
+"note": "4 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -6200,7 +6267,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6214,7 +6281,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },

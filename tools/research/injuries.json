@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages, read nightly. Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -81,7 +81,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-12",
+   "date": "2026-12-13",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -655,9 +655,9 @@
    "team": "NYI",
    "status": "OUT",
    "injury": "shoulder",
-   "ret": "Practicing",
-   "detail": "Pulock (shoulder) was a full participant in Sunday's practice but will not play on Monday.",
-   "date": "2026-12-06",
+   "ret": "",
+   "detail": "Pulock (shoulder) will not travel on the Islanders' three-game road trip.",
+   "date": "2026-12-13",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "holdout": false
@@ -771,6 +771,18 @@
    "holdout": false
   },
   {
+   "name": "Cam York",
+   "team": "PHI",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "York missed Sunday's practice due to an undisclosed injury and will be a game-time decision on Monday.",
+   "date": "2026-12-13",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Dan Vladar",
    "team": "PHI",
    "status": "IR",
@@ -807,6 +819,18 @@
    "holdout": false
   },
   {
+   "name": "Travis Konecny",
+   "team": "PHI",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Konecny missed Sunday's practice due to illness and will be a game-time decision on Monday.",
+   "date": "2026-12-13",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Egor Chinakhov",
    "team": "PIT",
    "status": "IR",
@@ -837,7 +861,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-12",
+   "date": "2026-12-13",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -922,18 +946,6 @@
    "ret": "",
    "detail": "Dube will be re-evaluated in eight weeks after suffering a neck injury vs. San Jose.",
    "date": "2026-10-10",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/st-louis-blues/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Robert Thomas",
-   "team": "STL",
-   "status": "DTD",
-   "injury": "lower body",
-   "ret": "Day-to-day",
-   "detail": "Thomas (lower body) is day-to-day and will not play on Saturday.",
-   "date": "2026-12-12",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/st-louis-blues/line-combinations",
    "holdout": false
