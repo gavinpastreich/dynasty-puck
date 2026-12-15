@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-15T06:01:49
+Dynasty Puck HQ build 2026-12-15T07:38:13
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
@@ -94,7 +94,7 @@ Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2026-12-15T06:01:51+00:00): 622 rostered; changes vs CSV: {'owner': 68, 'dropped': 25}
+Fantrax sync (2026-12-15T07:38:15+00:00): 622 rostered; changes vs CSV: {'owner': 68, 'dropped': 25}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
   ~ contract sheet: Lawson Crouse's Contract Signed is 71.06, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Carter Hart's Contract Signed is 76.73, not a year: 2026 (a BID deal first paid in 2026-27)
@@ -163,13 +163,13 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
   Tk   Fantrax 2025-26 == NHL: 934/934
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
-Opponent factors: 534 games this season, 1312 last; SD across teams {'SOG': 0.062, 'Hit': 0.061, 'Blk': 0.07, 'G': 0.099, 'SF': 0.067, 'GF': 0.079, 'W': 0.177}
+Opponent factors: 535 games this season, 1312 last; SD across teams {'SOG': 0.062, 'Hit': 0.061, 'Blk': 0.07, 'G': 0.099, 'SF': 0.067, 'GF': 0.079, 'W': 0.177}
 Depth (Daily Faceoff, 2026-12-15): 1210 line/PP/goalie tags; injuries matched 97/97
 Availability: 1057 players from weekly games (10 weeks, 11 stored), 171 with no NHL games yet; 1073 injured player-weeks left out (+600 day-to-day weeks for the long run); lineups from 32 depth charts
 Season to date: Cor pbp
-Season to date (20262027): 903 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.871 vs 20252026; preseason SOG x0.954, Blk x0.956, goalies goals/shot x1.092 GAA x1.027; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
+Season to date (20262027): 903 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.870 vs 20252026; preseason SOG x0.955, Blk x0.955, goalies goals/shot x1.092 GAA x1.027; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
   rest-of-season games: 96 injured players expected to miss 1219 more games in all (curves from tools/research/injury_return.json)
-Recent form 2026-12-01..2026-12-14: 746 players with games
+Recent form 2026-12-01..2026-12-14: 747 players with games
 Scoreboard: week 12 2026-12-14..- + live 2026-12-14 (5 games, 0 in progress): ROO 4 skater GP, M.M 6 skater GP, mertin 4 skater GP, BHHC 1 skater GP …
 Weekly history: 11 finished weeks (10 frozen) in raw/2026-27/weekly
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
