@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14",
+ "updated": "2026-12-15",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages, read nightly. Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -699,18 +699,6 @@
    "holdout": false
   },
   {
-   "name": "Cam York",
-   "team": "PHI",
-   "status": "DTD",
-   "injury": "undisclosed",
-   "ret": "",
-   "detail": "York (undisclosed) is expected to be good to play vs. Florida on Monday.",
-   "date": "2026-12-14",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Dan Vladar",
    "team": "PHI",
    "status": "IR",
@@ -741,18 +729,6 @@
    "injury": "illness",
    "ret": "",
    "detail": "Martone (illness) will be a game-time decision vs. Florida on Monday.",
-   "date": "2026-12-14",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Travis Konecny",
-   "team": "PHI",
-   "status": "DTD",
-   "injury": "illness",
-   "ret": "",
-   "detail": "Konecny (illness) is expected to play vs. Florida on Monday.",
    "date": "2026-12-14",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
@@ -1116,6 +1092,18 @@
    "date": "2026-12-07",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Brett Howden",
+   "team": "VGK",
+   "status": "IR",
+   "injury": "",
+   "ret": "Week-to-week",
+   "detail": "Howden is week-to-week with an upper-body injury.",
+   "date": "2026-12-14",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "holdout": false
   },
   {
