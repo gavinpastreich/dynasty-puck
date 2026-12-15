@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-15T07:42+00:00",
+"fetched": "2026-12-15T12:41+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -3858,6 +3858,14 @@
 ],
 "n8484805": [
 {
+"d": "2026-12-15",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Ben Danford just made the Maple Leafs' next decision much harder",
+"u": "https://editorinleaf.com/ben-danford-just-made-the-maple-leafs-next-decision-much-harder?utm_source=RSS",
+"w": 2
+},
+{
 "d": "2026-12-14",
 "k": [
 "call-up"
@@ -3959,16 +3967,6 @@
 "s": "Maple Leafs Hot Stove (TOR)",
 "t": "Jim Hiller on John Gruden’s backing of Ben Danford ahead of his NHL debut: “He’ll be ride or die with him forever”",
 "u": "https://mapleleafshotstove.com/2026/12/13/jim-hiller-on-john-grudens-backing-of-ben-danford-ahead-of-his-nhl-debut-hell-be-ride-or-die-with-him-forever/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [
-"call-up"
-],
-"s": "Sportsnet",
-"t": "Maple Leafs’ Danford takes rookie lap ahead of NHL debut vs. Ducks",
-"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-danford-takes-rookie-lap-ahead-of-nhl-debut-vs-ducks/",
 "w": 2
 }
 ],
@@ -4171,6 +4169,24 @@
 "s": "Pro Hockey Rumors",
 "t": "Mammoth Reassign Gregor Biber",
 "u": "https://www.prohockeyrumors.com/2026/12/mammoth-reassign-gregor-biber.html",
+"w": 1
+}
+],
+"n8484987": [
+{
+"d": "2026-11-27",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Silaev, Rittich Recalled | TRANSACTION 11.27.26",
+"u": "https://www.nhl.com/news/silaev-rittich-recalled-transaction-11-27-26",
+"w": 1
+},
+{
+"d": "2026-11-20",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Silaev Loaned to Utica | TRANSACTIONS",
+"u": "https://www.nhl.com/news/silaev-loaned-to-utica-transactions-11-20-26",
 "w": 1
 }
 ],
@@ -6177,9 +6193,9 @@
 },
 "sources": [
 {
-"n": 63,
+"n": 65,
 "name": "NHL.com stories by player",
-"note": "487 players asked",
+"note": "488 players asked",
 "ok": true,
 "url": "https://www.nhl.com/news"
 },
@@ -6298,7 +6314,7 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "10 new matches",
+"note": "11 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
