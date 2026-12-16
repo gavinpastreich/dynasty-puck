@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-16T04:47+00:00",
+"fetched": "2026-12-16T12:13+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -2379,6 +2379,36 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-16",
+"k": [
+"hot"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson extends point streak to 10 games and now leads all NHL defensemen in goals after another highlight-reel marker against Stars",
+"u": "https://russianmachineneverbreaks.com/2026/12/16/cole-hutson-extends-point-streak-10-games-leads-nhl-defensemen-goals-capitals-stars/",
+"w": 2
+},
+{
+"d": "2026-12-16",
+"k": [
+"hot"
+],
+"s": "Sportsnet",
+"t": "Cole Hutson scores to extend point streak, Capitals surge past Stars",
+"u": "https://www.sportsnet.ca/nhl/article/cole-hutson-scores-to-extend-point-streak-capitals-surge-past-stars/",
+"w": 2
+},
+{
+"d": "2026-12-15",
+"k": [
+"hot"
+],
+"s": "RotoWire NHL player news",
+"t": "Cole Hutson: Riding 10-game point streak",
+"u": "https://www.rotowire.com//hockey/player/cole-hutson-7187",
+"w": 2
+},
+{
 "d": "2026-12-14",
 "k": [],
 "s": "NHL.com",
@@ -2452,30 +2482,6 @@
 "s": "NHL.com",
 "t": "Assist of the Season? Capitals rookie Hutson sets up goal with sweet no-look pass",
 "u": "https://www.nhl.com/news/capitals-rookie-cole-hutson-no-look-assist",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson showed why he’s drawing Cale Makar comparisons in head-to-head matchup with superstar Avalanche defenseman",
-"u": "https://russianmachineneverbreaks.com/2026/12/13/cole-hutson-cale-makar-comparisons-capitals-avalanche-spencer-carbery/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson scores unbelievable solo goal against Kraken, continues historic rookie season scoring pace",
-"u": "https://russianmachineneverbreaks.com/2026/12/11/cole-hutson-highlight-reel-goal-rookie-defenseman-nhl-history-30-points-capitals-kraken/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson’s ascendance carries Caps over Kraken",
-"u": "https://russianmachineneverbreaks.com/2026/12/11/cole-hutsons-ascendance-carries-caps-over-kraken/",
 "w": 2
 }
 ],
@@ -3829,6 +3835,14 @@
 "w": 2
 },
 {
+"d": "2026-12-16",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs’ Jim Hiller explains why Gavin McKenna received limited ice time in 3rd period vs. Wild",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-jim-hiller-explains-why-gavin-mckenna-limited-ice-time-wild",
+"w": 2
+},
+{
 "d": "2026-12-15",
 "k": [],
 "s": "The Leafs Nation (TOR)",
@@ -3913,14 +3927,6 @@
 "t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
 "w": 1
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "NHL.com",
-"t": "McKenna could return for Maple Leafs against Golden Knights",
-"u": "https://www.nhl.com/news/maple-leafs-gavin-mckenna-could-return-against-golden-knights",
-"w": 2
 }
 ],
 "n8486072": [
@@ -4339,7 +4345,7 @@
 {
 "n": 43,
 "name": "NHL.com stories by player",
-"note": "404 players asked",
+"note": "405 players asked",
 "ok": true,
 "url": "https://www.nhl.com/news"
 },
@@ -4465,14 +4471,14 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "5 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -4507,7 +4513,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -4521,7 +4527,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -4570,7 +4576,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
@@ -4589,5 +4595,5 @@
 "url": "https://recruitscouting.com/feed/"
 }
 ],
-"tracked": 555
+"tracked": 556
 }
