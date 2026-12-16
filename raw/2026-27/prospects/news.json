@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-16T12:13+00:00",
+"fetched": "2026-12-16T16:02+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -3889,6 +3889,14 @@
 "w": 2
 },
 {
+"d": "2026-12-13",
+"k": [],
+"s": "NHL.com",
+"t": "McKenna back for Maple Leafs against Golden Knights",
+"u": "https://www.nhl.com/news/maple-leafs-gavin-mckenna-could-return-against-golden-knights",
+"w": 2
+},
+{
 "d": "2026-12-12",
 "k": [],
 "s": "Editor in Leaf (TOR)",
@@ -3919,14 +3927,6 @@
 "t": "Maple Leafs fans come alive as McKenna gets first overtime shift in NHL",
 "u": "https://www.sportsnet.ca/nhl/video/maple-leafs-fans-come-alive-as-mckenna-gets-first-overtime-shift-in-nhl/",
 "w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
-"w": 1
 }
 ],
 "n8486072": [
@@ -4471,7 +4471,7 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -4527,7 +4527,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -4576,7 +4576,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
