@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-16T15:58:24
+Dynasty Puck HQ build 2026-12-16T19:54:43
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 0 rostered players, 0 future picks, 0 teams in standings
   < Evan Bouchard: dropped by nebsnave since the CSV export (Fantrax)
@@ -597,7 +597,7 @@ Fantrax: synced 0 rostered players, 0 future picks, 0 teams in standings
   < Semyon Vyazovoy: dropped by BHHC since the CSV export (Fantrax)
   < Mikhail Yegorov: dropped by nebsnave since the CSV export (Fantrax)
   < Yegor Zavragin: dropped by SPG since the CSV export (Fantrax)
-Fantrax sync (2026-12-16T15:58:24+00:00): 0 rostered; changes vs CSV: {'dropped': 596}
+Fantrax sync (2026-12-16T19:54:43+00:00): 0 rostered; changes vs CSV: {'dropped': 596}
 Fantrax ADP: 0 players drafted on average before pick 280 (of 1 listed)
   ~ contract sheet: Lawson Crouse's Contract Signed is 71.06, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Carter Hart's Contract Signed is 76.73, not a year: 2026 (a BID deal first paid in 2026-27)
@@ -607,7 +607,7 @@ Fantrax ADP: 0 players drafted on average before pick 280 (of 1 listed)
   ~ contract sheet: Vasily Podkolzin's Contract Signed is 66.92, not a year: 2026 (a BID deal first paid in 2026-27)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1277 players (0 rostered)
-NHL id match: {'index': 1177, None: 3, 'search': 97}; unmatched 3 (rostered: 0)
+NHL id match: {'index': 1176, None: 3, 'search': 98}; unmatched 3 (rostered: 0)
 Build day: 2026-12-16 (NHL game day 2026-12-16: 0/4 games final)
 Landing pages: 1118/1118
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
