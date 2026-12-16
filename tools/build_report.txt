@@ -1,6 +1,5 @@
-Dynasty Puck HQ build 2026-12-16T01:11:19
+Dynasty Puck HQ build 2026-12-16T04:44:30
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
-Fantrax: 622 roster changes since 2026-12-15T12:32:56+00:00
 Fantrax: synced 0 rostered players, 0 future picks, 0 teams in standings
   < Evan Bouchard: dropped by nebsnave since the CSV export (Fantrax)
   < Moritz Seider: dropped by BHHC since the CSV export (Fantrax)
@@ -598,7 +597,7 @@ Fantrax: synced 0 rostered players, 0 future picks, 0 teams in standings
   < Semyon Vyazovoy: dropped by BHHC since the CSV export (Fantrax)
   < Mikhail Yegorov: dropped by nebsnave since the CSV export (Fantrax)
   < Yegor Zavragin: dropped by SPG since the CSV export (Fantrax)
-Fantrax sync (2026-12-16T01:11:20+00:00): 0 rostered; changes vs CSV: {'dropped': 596}
+Fantrax sync (2026-12-16T04:44:30+00:00): 0 rostered; changes vs CSV: {'dropped': 596}
 Fantrax ADP: 0 players drafted on average before pick 280 (of 1 listed)
   ~ contract sheet: Lawson Crouse's Contract Signed is 71.06, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Carter Hart's Contract Signed is 76.73, not a year: 2026 (a BID deal first paid in 2026-27)
@@ -609,7 +608,7 @@ Fantrax ADP: 0 players drafted on average before pick 280 (of 1 listed)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1277 players (0 rostered)
 NHL id match: {'index': 1177, None: 3, 'search': 97}; unmatched 3 (rostered: 0)
-Build day: 2026-12-15 (NHL game day 2026-12-15: 0/11 games final)
+Build day: 2026-12-15 (NHL game day 2026-12-15: 9/11 games final)
 Landing pages: 1118/1118
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
 Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for 772/772 matched skaters
@@ -1166,7 +1165,7 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
   Tk   Fantrax 2025-26 == NHL: 934/934
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
-Opponent factors: 535 games this season, 1312 last; SD across teams {'SOG': 0.062, 'Hit': 0.061, 'Blk': 0.07, 'G': 0.099, 'SF': 0.067, 'GF': 0.079, 'W': 0.177}
+Opponent factors: 544 games this season, 1312 last; SD across teams {'SOG': 0.063, 'Hit': 0.061, 'Blk': 0.071, 'G': 0.099, 'SF': 0.066, 'GF': 0.08, 'W': 0.177}
 Depth (Daily Faceoff, 2026-12-16): 1210 line/PP/goalie tags; injuries matched 90/90
 Availability: 1059 players from weekly games (10 weeks, 11 stored), 172 with no NHL games yet; 1073 injured player-weeks left out (+601 day-to-day weeks for the long run); lineups from 32 depth charts
 Season to date: Cor pbp
@@ -1465,7 +1464,7 @@ Picks: Fantrax lists 0 future picks; 0 differ from the trade-history replay
 2025 draft: a departed owner's picks credited to None (inferred from where their picks are today)
 2025 draft: a departed owner's picks credited to None (inferred from where their picks are today)
 2025 initial draft: 280 picks; matched to current player file: 279
-Leagues seen in player histories (top 40): NHL:8479, AHL:3707, NCAA:782, OHL:754, WC:723, WHL:714, WJC-20:617, USHL:593, QMJHL:385, WJC-18:308, SHL:269, KHL:269, EHT:235, WJC-A:223, WC-A:221, QC Int PW:220, WHC-17:214, OG:181, ECHL:173, MHL:152, Liiga:144, WJ18-A:136, Champions HL:129, J18 Elit:126, Hlinka Gretzky Cup:122, Swe-U18:120, J20 SuperElit:119, Brick Invitational:119, J20 Nationell:118, Swe-Jr.:115, NTDP:109, J18 Allsvenskan:104, AMBHL:102, USHS-Prep:101, WSI U15:99, U16 Div.1:94, USHS-MN:91, U16 SM:89, 4 Nations:88, BCHL:81
+Leagues seen in player histories (top 40): NHL:8481, AHL:3707, NCAA:782, OHL:754, WC:723, WHL:714, WJC-20:617, USHL:593, QMJHL:385, WJC-18:308, SHL:269, KHL:269, EHT:235, WJC-A:223, WC-A:221, QC Int PW:220, WHC-17:214, OG:181, ECHL:173, MHL:152, Liiga:144, WJ18-A:136, Champions HL:129, J18 Elit:126, Hlinka Gretzky Cup:122, Swe-U18:120, J20 SuperElit:119, Brick Invitational:119, J20 Nationell:118, Swe-Jr.:115, NTDP:109, J18 Allsvenskan:104, AMBHL:102, USHS-Prep:101, WSI U15:99, U16 Div.1:94, USHS-MN:91, U16 SM:89, 4 Nations:88, BCHL:81
 Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 'EHT', 'WJC-A', 'WC-A', 'QC Int PW', 'WHC-17', 'OG', 'WJ18-A', 'Champions HL', 'J18 Elit', 'Hlinka Gretzky Cup', 'Swe-U18', 'Brick Invitational', 'J18 Allsvenskan', 'AMBHL', 'USHS-Prep', 'WSI U15', 'U16 Div.1', 'USHS-MN', 'U16 SM', '4 Nations', 'International', 'USA-S15', 'WCup', 'U-18', 'USA-S17', 'Ivan Hlinka Memorial', 'TV-Pucken', 'Memorial Cup', 'WJAC-19', 'U16 Elit', 'WSI U13', 'High-MN', 'QMAAA', 'Russia U17', 'Russia U16', 'Minor-ON', 'AMHL', 'U-17', 'WSI U12', 'CSSHL U18', 'M-Cup', 'GTHL', 'Olympics', 'OGQ', 'USA-S16']
 2026 draft: 223 picks, 99 with scouting notes, 0 on league rosters, 218 with histories
   ~ 2026 draft: dropped a wrong name match: Kent Sauer (#136) matched NHL id 8467413, born 1979-05-10, drafted 1998
