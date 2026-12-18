@@ -61,7 +61,8 @@ The room is three parts:
 8. **🔔 Alerts** (the button in the room; a note at the top suggests it until you turn them on): get told with the
    room closed when you're outbid, when a player you set a max on is put up (and whether your max leads), when a
    player on your ★ list is put up, when you win
-   a player, when it's your turn to nominate, when one of your hometown-discount players is put up, and when the
+   a player, when it's your turn to nominate (or, in a slow auction, when you get a nomination back after having none
+   left), when one of your hometown-discount players is put up, and when the
    auction starts, pauses (with the reason), runs again or ends. Two ways, either or both:
    - **Notifications on this device**: **Turn on**, then allow notifications when the browser asks. Each phone or
      computer turns them on for itself, and signing a device out stops them there. On an iPhone or iPad they work
@@ -462,7 +463,7 @@ Run these before any change to the room goes out:
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
-- `node tools/test/check_auction_alerts.js`: alerts with the room closed (77 checks), against a stand-in push service
+- `node tools/test/check_auction_alerts.js`: alerts with the room closed (80 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
   - turning notifications on (an unknown push host or a bad key refused), two devices of one team, one browser
@@ -470,7 +471,7 @@ Run these before any change to the room goes out:
   - outbid (who, the price, the end in league time), a player you set a max on put up (leading or not), a
     hometown-discount player put up (with the league's discount), a player on the ★ list put up (not to the team that
     put him up; one alert, not two, when there's also a max), a win with its years, the auction opening, pausing with
-    its reason, running again;
+    its reason, running again; a nomination back after having none (and not when a team already had some);
   - a kind turned off stays off; a device signed out, a team given a new password, or a sign-in that ran out gets
     nothing more; a device the push service says is gone is forgotten;
   - email: the six-digit code (wrong codes counted, the code never kept), two outbids in one email, an outbid fixed

@@ -264,6 +264,16 @@ function setupDoc() {
   ok(v.status === 200 && !v.mail.ok && !v.mail.to, 'email alerts off');
   v = await al(tok.ROO, { off: 'web' });
   ok(v.status === 200 && !v.web.on && v.web.n === 0, 'notifications off for this device');
+  // ---- a slow auction: a team with no nominations left gets one back (here the commissioner gives it)
+  const d14 = device('t14'); await al(tok.T14, { sub: d14.sub });
+  ok((await act(cm, { type: 'cm.team', team: 'T14', tok: 0 })).ok, 'the commissioner sets T14\'s nominations to 0');
+  k0 = got.length;
+  await act(cm, { type: 'cm.team', team: 'T14', tok: 2 });
+  await until(() => bodies('t14', k0).length); await sleep(200);
+  ok(bodies('t14', k0).some((b) => /^🎯 You can put a player up again \(2 nominations\)$/.test(b)), 'a nomination back: the team is told it can put a player up again: ' + bodies('t14', k0).join(' | '));
+  k0 = got.length;
+  await act(cm, { type: 'cm.team', team: 'T14', tok: 3 }); await sleep(400);
+  ok(!bodies('t14', k0).length, '... only when it had none (2 to 3 says nothing)');
   // ---- a lost password: the email alerts go with the sign-ins (whoever had it may have pointed them anywhere)
   const mailOn = async (tk, addr) => {
     const m1 = mails.length; await al(tk, { email: addr });

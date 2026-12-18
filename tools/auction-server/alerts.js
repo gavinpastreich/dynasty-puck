@@ -26,7 +26,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
 
-const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', won: 'Players you win', turn: 'Your turn to nominate', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends' };
+const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', won: 'Players you win', turn: 'Your turn to nominate, or a nomination back', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends' };
 const DEF = { bids: true, want: true, won: true, turn: true, home: true, room: true };
 const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200;
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
@@ -78,7 +78,7 @@ function make(o) {
   let prev = null;
   function snap(X) {
     return { id: X.id, v: X.v, status: X.status, paused: !!X.paused, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
-      lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), done: new Set(X.done.map((d) => d.id + ':' + d.soldAt)) };
+      lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), done: new Set(X.done.map((d) => d.id + ':' + d.soldAt)), tok: Object.assign({}, X.tok) };
   }
   function reset() { prev = S() ? snap(S()) : null; }
   // a lot's alert, said as it stands now (when it is sent, and again when an email goes later)
@@ -121,6 +121,14 @@ function make(o) {
       ev.push([d.by, 'won', { k: 'won:' + d.id, ic: '✅', t: 'You won ' + pn(d.pid) + ' for ' + fm(d.bid) + (d.htd ? ' (you pay ' + fm(d.pay) + ' with the hometown discount)' : '') + ': ' + d.term + (d.term === 1 ? ' year' : ' years') }]);
     });
     if (cur.turn && cur.turn !== P.turn && cur.status === 'live' && inLeague(cur.turn)) ev.push([cur.turn, 'turn', { k: 'turn', ic: '🎯', t: 'Your turn to nominate' + (X.turn.ends ? ', by ' + when(X.turn.ends) : '') }]);
+    // a slow auction (nominations): a team that had none left gets one back (a lot closed, or the commissioner gave one),
+    // so it can put a player up again; the auction moves on as fast as teams hear about it
+    if (X.settings.nomMode === 'tokens' && cur.status === 'live' && P.status === 'live') {
+      X.teams.forEach((x) => {
+        const a = (P.tok || {})[x.t] || 0, b = cur.tok[x.t] || 0;
+        if (a === 0 && b > 0) ev.push([x.t, 'turn', { k: 'tok', form: 'tok', ic: '🎯', t: 'You can put a player up again (' + b + ' nomination' + (b === 1 ? '' : 's') + ')' }]);
+      });
+    }
     const all = (it) => X.teams.forEach((x) => ev.push([x.t, 'room', Object.assign({}, it)]));
     if (cur.status === 'live' && P.status === 'setup') all({ k: 'room', ic: '🔨', t: 'The auction is open: players can be put up and bid on' });
     if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
@@ -176,6 +184,7 @@ function make(o) {
       if (!d || d.by === t) return null;
       return Object.assign({}, it, { ic: '🔨', t: pn(d.pid) + ' went to ' + nm(d.by) + ' for ' + fm(d.bid) });
     }
+    if (it.form === 'tok') return X.status === 'live' && (X.tok[t] || 0) > 0 ? it : null;   // used already: nothing to say
     if (it.kind === 'turn') return X.turn && X.order[X.turn.i] === t && X.status === 'live' ? it : null;
     return it;
   }
