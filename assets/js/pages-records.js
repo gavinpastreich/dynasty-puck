@@ -195,9 +195,12 @@
         box.innerHTML = '<ul class="list-plain recind">' + P.sk.map(function (r) { return one(r); }).join('') + P.gk.map(function (r, i) { return one(r, i === 3 ? U.rate : null); }).join('') + '</ul>';
         var rgb = U.qs('#rb-regret', el);
         if (rgb && DP.lineupRegrets) {
-          var all = []; R.weeks.forEach(function (w) { (DP.lineupRegrets(w.n) || []).forEach(function (x) { all.push(x); }); });
-          all.sort(function (a, b) { return (b.flip - a.flip) || b.gain - a.gain || b.n - a.n; });
-          rgb.innerHTML = all.length ? '<ul class="list-plain">' + all.slice(0, 6).map(function (x) { return '<li><span class="small">' + DP.regretText(x) + '</span><span class="small muted" style="margin-left:auto;white-space:nowrap">' + wk(x.n) + '</span></li>'; }).join('') + '</ul><p class="small muted">' + all.filter(function (x) { return x.flip; }).length + ' matchups this season would have flipped with one different start.</p>' : '<p class="small muted">Bench lines aren\'t published for these weeks yet.</p>';
+          // a week (14 team-weeks of swaps) per turn: the whole season in one go froze a phone-speed CPU for 0.16 s
+          var all = [];
+          U.inTurns(R.weeks, function (w) { (DP.lineupRegrets(w.n) || []).forEach(function (x) { all.push(x); }); }, function () {
+            all.sort(function (a, b) { return (b.flip - a.flip) || b.gain - a.gain || b.n - a.n; });
+            rgb.innerHTML = all.length ? '<ul class="list-plain">' + all.slice(0, 6).map(function (x) { return '<li><span class="small">' + DP.regretText(x) + '</span><span class="small muted" style="margin-left:auto;white-space:nowrap">' + wk(x.n) + '</span></li>'; }).join('') + '</ul><p class="small muted">' + all.filter(function (x) { return x.flip; }).length + ' matchups this season would have flipped with one different start.</p>' : '<p class="small muted">Bench lines aren\'t published for these weeks yet.</p>';
+          }, function () { return document.body.contains(rgb); });
         }
         var mb = U.qs('#rb-mvp', el);
         if (mb) {

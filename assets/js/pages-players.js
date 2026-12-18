@@ -97,19 +97,21 @@
       // which is on another scale (~10 vs ~1.5: it counts every game the player plays, not the starter he replaces), so
       // the estimates sorted above every exact fit and the best pickup sat at row 323. HQ usability test, 2026-12-13.)
       fas.forEach(function (p) { p._q = E.quickGain(me, p); delete p._fit; delete p._by; });
-      var queue = fas.slice().sort(U.by(function (p) { return p._q; }, true)), done = 0, tok = el._faTok = {};
+      var queue = fas.slice().sort(U.by(function (p) { return p._q; }, true)), tok = el._faTok = {};
       draw();
       U.qs('#fa-status', el).textContent = 'Working out each player\'s fit…';
-      var step = function () {
-        if (el._faTok !== tok || !U.qs('#fa-t', el)) return;   // the page was left or drawn again (another team)
-        queue.slice(done, done + 60).forEach(function (p) { var g = E.gain(me, [p], []); p._fit = g.total; p._by = g.byCat; });
-        done += 60;
-        var st = U.qs('#fa-status', el);
-        if (done < queue.length) { if (st) st.textContent = 'Working out each player\'s fit: ' + done + ' of ' + queue.length + '…'; setTimeout(step, 15); return; }
-        draw();
-        if (st) st.textContent = 'Fit worked out for all ' + queue.length + ' free agents.';
-      };
-      setTimeout(step, 40);
+      // about 40 ms of fits a turn (U.inTurns; fixed 60-player batches took 0.15 s each on a phone-speed CPU)
+      var alive = function () { return el._faTok === tok && !!U.qs('#fa-t', el); };   // the page was left or drawn again (another team)
+      setTimeout(function () {
+        U.inTurns(queue, function (p, i) {
+          var g = E.gain(me, [p], []); p._fit = g.total; p._by = g.byCat;
+          if ((i + 1) % 20 === 0 && i + 1 < queue.length) { var st = U.qs('#fa-status', el); if (st) st.textContent = 'Working out each player\'s fit: ' + (i + 1) + ' of ' + queue.length + '…'; }
+        }, function () {
+          draw();
+          var st = U.qs('#fa-status', el);
+          if (st) st.textContent = 'Fit worked out for all ' + queue.length + ' free agents.';
+        }, alive);
+      }, 40);
     }
   };
 

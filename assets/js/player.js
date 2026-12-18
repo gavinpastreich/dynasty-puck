@@ -96,7 +96,7 @@
         var cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
         var ev = (M.ev || []).filter(function (m) { return m[1] === p.nhl && m[0] >= cut; });
         if (!ev.length) return;
-        box.innerHTML = '<p style="margin-top:6px"><b>🚌 NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ' on ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines">All moves →</a></p>';
+        box.innerHTML = '<p style="margin-top:6px"><b>🚌 NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ', seen ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines">All moves →</a></p>';
       });
     });
   }

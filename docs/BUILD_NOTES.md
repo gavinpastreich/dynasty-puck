@@ -1081,6 +1081,10 @@ compares with the same previous night again. Shown on Line & PP Changes ("NHL ro
 in the last 30 days) and in the owners' daily alerts. Tracking started 2026-12-12 (the API has no roster history), so
 the first moves appear with the next night's run. Tests: `python tools/test/check_nhlmoves.py`. The snapshots also
 give the availability model a roster signal to test once there are a few weeks of them.
+Dates (third data audit, 2026-12-18): a move's date is the UTC day of the refresh that first saw it; the roster lists
+carry no times. Most refreshes run after midnight Eastern, so an afternoon or evening move usually shows under the next
+day. The pages now say "seen <date>" (Line & PP Changes, player pages, the World Juniors "off the NHL roster" note).
+Against the game logs, none of the 12 players added to a roster (with a game log) had played for the new team before the move's date.
 Update 2026-12-13: the first day's moves were never logged. Every run on 2026-12-12 (four of them) had no night
 before to compare with and replaced the day's snapshot, so the six moves made that day (Pitlick to MIN, Harris to
 BOS, Danford to TOR, Postava to DET; Ottavainen and Kokko off SEA's roster) vanished. Now a day with no night before
@@ -2385,6 +2389,18 @@ Race's "What a win costs" had six of them, the first inside the page's own draw)
 the same numbers (`opts.step` keeps a fixed count for tests). Draft Race's longest freeze at CPU 4x went from 0.21 s
 to 0.08-0.09 s, and freezes in all from 1.04 s to under 0.1 s. Title Path, the Scenario Builder, Season Sims and the
 trade page's playoff odds use the same call. `check_season.js` runs it on a fake clock against the one-go result.
+
+With a team chosen (2026-12-18). The phone-speed timings above were taken without a team, so work the site does only
+for your team went unmeasured. Timed again with one: the Trade Value Chart's "Worth to you" column worked out 40
+assets a turn (0.15-0.26 s each) and kept running after you left the page (it checked the page's frame, which stays
+when another page is drawn; it now checks its own table); the Free-Agent Finder's exact fits ran 60 players a turn
+(0.14-0.17 s each); the Pickup Planner ran six 2,500-week simulations inside its first draw; Records worked out the
+whole season's lineup regrets in one go. Now: about 40 ms of work a turn (`U.inTurns`), and the Pickup Planner's win
+chances fill in after the page is drawn (seeded by the week, so the same numbers). Pickup Planner's first draw 0.24-0.30
+s to 0.16-0.19 s, Records 0.18 s to 0.11 s, Free Agents' longest turn 0.17 s to 0.14 s (its final redraw), and nothing
+runs on after the Trade Value Chart. The settled text of each (Trade Value Chart, Free Agents, three Pickup Planner
+views, Records, Grades) is the same as before. Left as is: the Trade Value Chart's first draw (0.2-0.4 s on a first
+visit: every player's floor and ceiling and the league-lens fit, both kept afterwards) and Breakout Watch's (0.23 s).
 
 ### Line change log fixes (third data audit, 2026-12-18)
 
