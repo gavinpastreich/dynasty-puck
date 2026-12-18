@@ -19,6 +19,8 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: false
+  # every run waits its turn: by default a deploy queued behind this group's running job cancels a waiting refresh
+  queue: max
 jobs:
   refresh:
     runs-on: ubuntu-latest
