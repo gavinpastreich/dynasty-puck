@@ -276,6 +276,26 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 9999 }, true), 'assign over the max refused', /over the limit/);
   must(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 250, why: 'phoned in' }, true), 'assign p4 to A at $2.5M');
   eq([A.sale(S, 'p4').by, A.sale(S, 'p4').term], ['A', 1], 'p4 is A\'s on a 1-year band');
+  {
+    // nominations go to the winner: a reopened sale takes back the one its close gave; one the commissioner entered gave none
+    const W = mk({ settings: { openSecs: 3600, extSecs: 600, nomPerTeam: 2, tokenTo: 'winner' } });
+    go(W, T0, null, { type: 'cm.start' }, true);
+    must(go(W, T0, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 250 }, true), 'winner tokens: a sale entered for A');
+    const a0 = W.tok.A;
+    must(go(W, T0 + M, null, { type: 'cm.unsell', lot: A.sale(W, 'p4').id, how: 'reopen' }, true), '...reopened');
+    eq(W.tok.A, a0, '...takes no nomination from A (the entered sale gave none)');
+    A.tick(W, T0 + H);
+    eq([A.sale(W, 'p4') && A.sale(W, 'p4').by, W.tok.A], ['A', a0], '...and closing again gives none (nobody nominated it)');
+    go(W, T0 + H, 'B', { type: 'nominate', pid: 'p5', amt: 100 });
+    must(go(W, T0 + H + M, 'C', { type: 'bid', lot: lotFor(W, 'p5').id, amt: 150 }), 'C outbids B on p5');
+    A.tick(W, T0 + 3 * H);
+    const c0 = W.tok.C, b0 = W.tok.B;
+    eq(A.sale(W, 'p5').tok, 'C', 'p5\'s close gave the winner C a nomination');
+    must(go(W, T0 + 3 * H, null, { type: 'cm.unsell', lot: A.sale(W, 'p5').id, how: 'reopen' }, true), 'p5 reopened');
+    eq([W.tok.C, W.tok.B], [c0 - 1, b0], '...C\'s nomination taken back, B\'s untouched');
+    A.tick(W, T0 + 5 * H);
+    eq(W.tok.C, c0, '...and given back when it closes again');
+  }
   // pool edits
   must(go(S, T0 + 4 * H, null, { type: 'cm.pool', add: { id: 'x1', n: 'Late Signing', pos: 'D' } }, true), 'a player added to the pool');
   must(go(S, T0 + 4 * H, null, { type: 'cm.pool', pid: 'x1', htd: 'B' }, true), 'hometown team set');

@@ -495,7 +495,10 @@
     S.done.push(d);
     logE(S, at, { k: 'sold', t: L.by, p: L.pid, l: L.id, a: L.bid, pay: pay, term: term });
     S.teams.forEach(function (x) { delete S.maxes[x.t][L.pid]; });
-    if (S.settings.nomMode === 'tokens') { var to = S.settings.tokenTo === 'winner' ? L.by : L.nomBy; if (teamOf(S, to)) S.tok[to] = (S.tok[to] || 0) + 1; }
+    // a closed lot gives a nomination back (to its nominator or its winner); the sale notes whose it was, so a reopen
+    // takes back exactly that one. A lot reopened from a sale the commissioner entered was never nominated: none
+    if (L.noTok) d.noTok = 1;
+    else if (S.settings.nomMode === 'tokens') { var to = S.settings.tokenTo === 'winner' ? L.by : L.nomBy; d.tok = ''; if (teamOf(S, to)) { S.tok[to] = (S.tok[to] || 0) + 1; d.tok = to; } }
     return d;
   }
   // the clock moves: a scheduled start, lots whose time is up, a turn that ran out. true if anything changed
@@ -800,10 +803,13 @@
           if (openLotOfPid(S, d.pid)) return 'He is already up again';
           d.ret = 1;
           var R = { id: d.id, pid: d.pid, nomBy: d.nomBy, at: d.at, bid: d.bid, by: d.by, leadAt: d.leadAt || d.soldAt, ends: A.addAwake(set, at, set.extSecs * 1000), n: d.n || 1 };
+          if (d.cm || d.noTok) R.noTok = 1;
           S.done.splice(S.done.indexOf(d), 1);
           S.lots.push(R);
           // closing it gave a nomination back; it closes again later and gives one back then, so take this one back now
-          if (set.nomMode === 'tokens') { var tt = set.tokenTo === 'winner' ? d.by : d.nomBy; if (teamOf(S, tt)) S.tok[tt] = Math.max(0, (S.tok[tt] || 0) - 1); }
+          // (a sale the commissioner entered gave none; one saved before sales noted it: whoever the rule says)
+          var tt = d.tok != null ? d.tok : d.cm || d.noTok || set.nomMode !== 'tokens' ? '' : set.tokenTo === 'winner' ? d.by : d.nomBy;
+          if (teamOf(S, tt)) S.tok[tt] = Math.max(0, (S.tok[tt] || 0) - 1);
           logE(S, at, { k: 'reopen', cm: 1, l: R.id, p: R.pid, t: R.by, a: R.bid });
         } else {
           d.ret = 1;
