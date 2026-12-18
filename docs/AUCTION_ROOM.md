@@ -368,7 +368,7 @@ Run these before any change to the room goes out:
   - every auction page at phone width, and no console errors.
 
   Needs Playwright.
-- `node tools/test/check_auction_container.js`: the container image (30 checks):
+- `node tools/test/check_auction_container.js`: the container image (31 checks):
   - setup, bids and restarts;
   - `--restore latest`;
   - no files of its own served;

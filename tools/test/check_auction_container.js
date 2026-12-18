@@ -79,16 +79,25 @@ const setupDoc = () => ({ id: 'ctest', settings: { name: 'Container test', openS
     ok(idx.ok && /auction-core\.js/.test(html), 'AUCTION_SITE=1 serves the site copy too');
     const core = await fetch(URL0 + '/assets/js/auction-core.js');
     ok(core.ok, 'and its scripts');
-    // a host's disk mounted owned by root (Fly.io volumes, Render disks): handed to the node user at the start
-    const hostDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auc-host-')); fs.chmodSync(hostDir, 0o755);
+    // a host's disk mounted owned by root (Fly.io volumes, Render disks): handed to the node user at the start. The
+    // folder is made root's from inside a container, so this holds when the test itself isn't run as root (CI)
+    const hostTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auc-host-')), hostDir = path.join(hostTmp, 'disk');
+    fs.mkdirSync(hostDir);
+    const asRoot = (cmd) => dk('run', '--rm', '-v', hostDir + ':/disk', '--entrypoint', 'sh', IMG, '-c', cmd);
     try {
+      asRoot('chown 0:0 /disk && chmod 755 /disk');
+      ok(asRoot('stat -c %u /disk').trim() === '0', 'the host folder is owned by root before the start');
       dk('rm', '-f', NAME);
       dk('run', '-d', '--name', NAME, '--network', 'host', '-e', 'PORT=' + PORT, '-v', hostDir + ':/auction', IMG); await up();
-      const af = path.join(hostDir, 'access.json');
-      ok(fs.existsSync(af) && fs.statSync(af).uid !== 0, 'a root-owned disk: the server writes its files there, as node (uid ' + (fs.existsSync(af) ? fs.statSync(af).uid : '?') + ')');
+      const own = dk('exec', NAME, 'sh', '-c', 'stat -c %U /auction /auction/access.json').trim().split(/\s+/);
+      ok(own.length === 2 && own.every((u) => u === 'node'), 'a root-owned disk: the server writes its files there, as node (' + own.join(', ') + ')');
       ok(/SETUP KEY/.test(dk('logs', NAME)), 'and starts normally (setup key printed)');
       ok(/^\s*node\s/.test(dk('exec', NAME, 'sh', '-c', "ps -o user,args | grep '[s]erver.js'")), 'still as node');
-    } finally { try { dk('rm', '-f', NAME); } catch (e) { /* gone */ } fs.rmSync(hostDir, { recursive: true, force: true }); }
+    } finally {
+      try { dk('rm', '-f', NAME); } catch (e) { /* gone */ }
+      try { asRoot('rm -rf /disk/* /disk/.[!.]* 2>/dev/null; chmod 777 /disk'); } catch (e) { /* left for the OS */ }
+      fs.rmSync(hostTmp, { recursive: true, force: true });
+    }
   } catch (e) {
     fails++; console.log('FAIL', e.message);
   } finally {
