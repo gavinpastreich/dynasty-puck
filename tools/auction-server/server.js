@@ -220,14 +220,23 @@ setInterval(() => { const now = nowMs(); hits.forEach((a, k) => { const b = a.fi
 const streams = new Set();   // {res, t, c, sid}
 const tickets = new Map();   // ticket -> {sid, exp}
 function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; return v; }
+// the heartbeat on every live stream (below). Each change on a stream says so (hb), so a room knows from the first message
+// that a quiet stream is a dead one
+const HB_MS = 10000;
 function push(c) {
   if (!c.res.writable || c.res.writableLength > 4e6) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); return; }
   const log = A.logAfter(S, c.seq, 500);
   if (log.length) c.seq = log[log.length - 1].s;
-  c.res.write('event: s\ndata: ' + JSON.stringify({ view: viewFor(c.t, c.c), log, more: c.seq < S.seq }) + '\n\n');
+  c.res.write('event: s\ndata: ' + JSON.stringify({ view: viewFor(c.t, c.c), log, more: c.seq < S.seq, hb: HB_MS }) + '\n\n');
 }
-function broadcast() { streams.forEach((c) => { try { push(c); } catch (e) { streams.delete(c); } }); }
-setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c.res.end(); streams.delete(c); return; } c.res.write(': ping ' + nowMs() + '\n\n'); } catch (e) { streams.delete(c); } }); }, 20000).unref();
+// a stream that can't be written to is ended as well as forgotten: one only forgotten stayed open in the browser, "live"
+// with nothing coming
+function broadcast() { streams.forEach((c) => { try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }
+// a heartbeat every 10 s, as an event the page can see (a ": comment" never reaches the page's code): a room that hears
+// nothing for 25 s opens a new stream. A stream can die without either end being told (a proxy or a phone network that
+// drops it, a server stopped while its last packets are lost): the room showed "live" and got no bids. Signed-out
+// sessions' streams end here too
+setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c.res.end(); streams.delete(c); return; } c.res.write('event: hb\ndata: ' + nowMs() + '\n\n'); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }, HB_MS).unref();
 
 // ------------------------------------------------------------------ changes: tick, apply, save, tell everyone
 // A change counts once its record is on disk. If the record can't be written (a full or failing disk), the change is

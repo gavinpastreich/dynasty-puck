@@ -324,14 +324,27 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(/✅ Restored/.test(rs), 'docker compose run --rm auction --restore latest: ' + rs.trim().split('\n').pop().slice(0, 110));
     dc('start', 'auction');
     // the restored auction in every room, and its live stream open again (a room that sees the restore reloads and then
-    // reopens its stream: it says "live" through the moment between, so the stream itself is what's waited for)
-    await Promise.all([cm, ...M].map((pg) => pg.waitForFunction((v) => DP.AU.live === 'live' && DP.AU.v.v > v && DP.AU.es && DP.AU.es.readyState === 1, vDone, { timeout: 60000 })));
+    // reopens its stream: it says "live" through the moment between, so the stream itself is what's waited for). The
+    // version to wait for is the restored one: the chat above already put every room past vDone, so "> vDone" let a room
+    // still on its pre-restore copy through (the likely way CI saw 14 streams for 15 rooms)
+    let vR = 0;
+    for (let i = 0; i < 100 && !vR; i++) { try { const r = await call(SRV + '/api/status'); if (r.status === 200 && r.json.v) vR = r.json.v; } catch (e) { /* starting */ } if (!vR) await sleep(300); }
+    ok(vR > vDone, `the server is back with the restored auction (version ${vR})`);
+    await Promise.all([cm, ...M].map((pg) => pg.waitForFunction((v) => DP.AU.live === 'live' && DP.AU.v.v >= v && DP.AU.es && DP.AU.es.readyState === 1, vR, { timeout: 60000 })));
     down = false;
     const afterRs = await cm.evaluate(() => ({ done: DP.AU.v.done.length, last: (DP.AU.log[DP.AU.log.length - 1] || {}).x || '' }));
     ok(afterRs.done === nSold && /Restored from a backup/.test(afterRs.last), `after the restore every browser reloads it: ${afterRs.done} sales, "${afterRs.last.slice(0, 60)}"`);
     const v3 = (await call(SRV + '/api/status')).json;
     ok(v3.status === 'live' && v3.records >= 0, 'status after the drill: ' + JSON.stringify({ status: v3.status, paused: v3.paused, sold: v3.sold, streams: v3.streams }));
-    ok(v3.streams >= 15, `${v3.streams} live streams open (every browser)`);
+    ok(v3.streams === 15, `${v3.streams} live streams open (one per browser)`);
+    if (v3.streams !== 15) {
+      // which rooms the server has no stream for, and what each room thinks it has
+      const tok = await cm.evaluate(() => DP.AU.conn.token);
+      const dv = (await call(SRV + '/api/devices', tok)).json || {};
+      console.log('  devices with no live stream: ' + JSON.stringify((dv.devices || []).filter((d) => !d.live).map((d) => d.c ? 'commissioner' : d.t)));
+      for (const pg of [cm, ...M]) console.log('  ' + pg._name + ': ' + JSON.stringify(await pg.evaluate(() => ({ live: DP.AU.live, v: DP.AU.v && DP.AU.v.v, seq: DP.AU.seq, es: DP.AU.es ? DP.AU.es.readyState : null, hb: DP.AU.es ? DP.AU.es._hb : null, quiet: DP.AU.es ? Date.now() - DP.AU.es._last : null }))));
+      try { console.log('  server log tail:\n' + dc('logs', '--tail', '20', 'auction').split('\n').map((l) => '    ' + l).join('\n')); } catch (e2) { /* down */ }
+    }
   } catch (e) {
     fails++; console.log('FAIL', e.stack || e.message);
     // what each page showed when it stopped (the commissioner's first, then up to three managers)

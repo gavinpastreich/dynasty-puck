@@ -162,6 +162,36 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ---- a manager reloads mid-auction and comes back signed in, on the same state
   await M[5].reload(); await M[5].waitForFunction(() => DP.AU.live === 'live', null, { timeout: 15000 });
   ok(await M[5].evaluate((v) => DP.AU.v.v === v, v2.v), 'a reload keeps the sign-in and the state');
+  // ---- a live stream that dies without a word: a proxy or a phone network drops it and neither end is told, so the
+  // browser still calls it open. One more device signs in through a relay that can go quiet on the live streams it
+  // carries (the bytes stop, the connections stay up). The room must notice the missing heartbeats and open a new one
+  const net = require('net'), RPORT = PORT + 1, conns = new Set();
+  const relay = net.createServer((a) => {
+    const b = net.connect(PORT, '127.0.0.1'), c = { stream: false, quiet: false };
+    conns.add(c);
+    a.on('data', (d) => { const s0 = d.toString('latin1', 0, 32); if (/^[A-Z]+ \//.test(s0)) c.stream = /^GET \/api\/events/.test(s0); b.write(d); });
+    b.on('data', (d) => { if (!c.quiet) a.write(d); });
+    const end = () => { conns.delete(c); a.destroy(); b.destroy(); };
+    a.on('close', end); b.on('close', end); a.on('error', end); b.on('error', end);
+  });
+  await new Promise((r) => relay.listen(RPORT, '127.0.0.1', r));
+  const far = await mk('relay', { width: 390, height: 844 });
+  await far.goto('http://localhost:' + RPORT + '/#/auction-setup'); await far.waitForSelector('#aur-lt');
+  await far.selectOption('#aur-lt', teams[0][0]); await far.fill('#aur-lp', pwOf(teams[0][1]));
+  await far.click('#aur-lf2 button');
+  await far.waitForFunction(() => DP.AU.live === 'live' && DP.AU.es && DP.AU.es.readyState === 1, null, { timeout: 30000 });
+  // the stream's first message says the server sends heartbeats, so a stream that goes quiet before the first one (10 s)
+  // counts as dead too: the relay goes quiet straight away
+  ok(await far.evaluate(() => !!DP.AU.es._hb), 'the stream says from its first message that the server sends a heartbeat');
+  const firstEs = await far.evaluate(() => { window.__firstEs = DP.AU.es; return true; });
+  conns.forEach((c) => { if (c.stream) c.quiet = true; });
+  const tQ = Date.now();
+  const vQ = (await cm.evaluate(() => DP.AU.act({ type: 'chat', text: 'Anyone there?' })), await cm.evaluate(() => DP.AU.v.v));
+  await sleep(1500);
+  ok(firstEs && await far.evaluate((v) => DP.AU.v.v < v && DP.AU.es === window.__firstEs && DP.AU.es.readyState === 1, vQ), 'the quiet stream still looks open and has missed the new message (as a dropped connection would)');
+  const back2 = await far.waitForFunction((v) => DP.AU.v.v >= v && DP.AU.es && DP.AU.es !== window.__firstEs && DP.AU.es.readyState === 1 && DP.AU.live === 'live', vQ, { timeout: 50000 }).then(() => true, () => false);
+  ok(back2, `the room notices the silence and opens a new stream by itself, with the message (${((Date.now() - tQ) / 1000).toFixed(1)} s)`);
+  await far.context().close(); relay.close();
   // ---- server restart: state comes back from disk, browsers reconnect by themselves
   srv.kill(); await sleep(800);
   const srv2 = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '250'], { stdio: ['ignore', 'pipe', 'pipe'] });

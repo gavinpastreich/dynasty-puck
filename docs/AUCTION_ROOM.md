@@ -414,7 +414,9 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
    - Back up now, and check the off-machine copy arrived.
 3. **During**
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
-   - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts.
+   - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts. The server
+     sends a heartbeat on each room's live stream every 10 seconds; a room that hears nothing for 25 seconds opens a new
+     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute.
    - A bid sent just as a phone switches networks (Wi-Fi to cell) is sent again by itself, up to twice. Each move carries
      a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
      works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
@@ -490,6 +492,8 @@ Run these before any change to the room goes out:
   - a burst of bids;
   - a bid whose answer is dropped on the way back, sent again by the room and counted once;
   - every browser agreeing with the server;
+  - a live stream that goes quiet without closing, before its first heartbeat (a relay stops passing it on): the room
+    notices the silence and opens a new one by itself;
   - a server restart mid-auction;
   - no console errors.
 

@@ -75,7 +75,7 @@ function stream(ticket) {
   S.req = https.request({ host: HOST, port: P443, path: '/api/events?ticket=' + ticket, method: 'GET', headers: { Accept: 'text/event-stream', 'Accept-Encoding': 'gzip, zstd' }, ca: CA, servername: HOST, lookup, agent: false }, (res) => {
     S.headers = res.headers; let buf = '';
     res.setEncoding('utf8');
-    res.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const m = /^data: (.*)$/m.exec(blk); if (m) { try { S.events.push(JSON.parse(m[1])); S.times.push(Date.now()); } catch (e) { /* ping */ } } } });
+    res.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const m = /^data: (.*)$/m.exec(blk); if (m && !/^event: hb$/m.test(blk)) { try { S.events.push(JSON.parse(m[1])); S.times.push(Date.now()); } catch (e) { /* not JSON */ } } else if (m) S.hb = (S.hb || 0) + 1; } });
     res.on('end', () => { S.closed = true; }); res.on('error', () => { S.closed = true; });
   });
   S.req.on('error', () => { S.closed = true; }); S.req.end();

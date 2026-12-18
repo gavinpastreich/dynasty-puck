@@ -12,7 +12,7 @@
   // ================================================================== the connection and the live copy of the auction
   var CK = 'aur_conn', PK = 'aur_practice';
   var AU = DP.AU = { conn: U.store.get(CK, null), v: null, pool: {}, pv: -1, log: [], seq: 0, off: 0, live: 'off', err: '', S: null };
-  var subs = [], gen = 0, pollT = null, retryT = null, backoff = 1000, practT = null, saveT = null;
+  var subs = [], gen = 0, pollT = null, wdT = null, retryT = null, backoff = 1000, practT = null, saveT = null;
   AU.now = function () { return Date.now() + AU.off; };
   AU.on = function (fn) { subs.push(fn); };
   function emit() { AU.S = null; subs = subs.filter(function (f) { try { return f() !== false; } catch (e) { console.error(e); return true; } }); }
@@ -124,18 +124,33 @@
       return Promise.all(steps).then(function () { if (my !== gen) return false; if (AU.live !== 'live') AU.live = AU.es ? 'live' : 'polling'; AU.err = ''; emit(); return true; });
     });
   }
+  // one live stream per room at a time. The retry timer and the 20-second check can both find the stream gone and both
+  // ask for one while the first ticket is on its way: the room then held two streams, each getting every bid (the dress
+  // rehearsal, 15 browsers behind Caddy, found a room with two open after a server restart)
+  var opening = 0;
+  function streamUp() { return !!AU.es && AU.es.readyState !== 2; }
   function openStream(my) {
-    if (!window.EventSource || my !== gen) return;
+    if (!window.EventSource || my !== gen || opening === my || streamUp()) return;
+    opening = my;
+    var done = function () { if (opening === my) opening = 0; };
     api('POST', '/api/ticket', {}).then(function (j) {
-      if (my !== gen) return;
+      done();
+      if (my !== gen || streamUp()) return;
       if (!j.ok) { retry(my); return; }
       var es = new EventSource(AU.conn.url + '/api/events?ticket=' + encodeURIComponent(j.ticket) + '&seq=' + AU.seq);
       AU.es = es;
+      // when this stream last said anything: the server's heartbeat (every 10 s) or a change. _hb: this server sends
+      // heartbeats, said in its first message (an older one doesn't, and its quiet stream is fine)
+      es._last = Date.now(); es._hb = 0;
+      es.addEventListener('open', function () { es._last = Date.now(); });
+      es.addEventListener('hb', function () { es._last = Date.now(); es._hb = 1; });
       es.addEventListener('s', function (ev) {
         if (my !== gen) { es.close(); return; }
+        es._last = Date.now();
         var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+        if (d.hb) es._hb = 1;
         backoff = 1000;
-        if (setView(d.view, d.log, true) === 'reset') { es.close(); AU.es = null; refresh(my).then(function (ok) { if (ok) openStream(my); }); return; }
+        if (setView(d.view, d.log, true) === 'reset') { es.close(); if (AU.es === es) AU.es = null; refresh(my).then(function (ok) { if (ok && my === gen) openStream(my); else if (my === gen) retry(my); }); return; }
         AU.live = 'live'; AU.err = '';
         var steps = [];
         if (d.more) steps.push(catchUp(my));
@@ -144,21 +159,25 @@
         emit();
       });
       es.onerror = function () {
-        es.close(); if (AU.es === es) AU.es = null;
+        es.close();
+        if (AU.es !== es) return;   // a stream already replaced: the room's own stream is fine
+        AU.es = null;
         if (my !== gen) return;
         AU.live = 'reconnecting'; emit(); retry(my);
       };
-    });
+    }, function () { done(); if (my === gen) retry(my); });
   }
+  // the server answered: open the stream (openStream does nothing if one is up); it didn't: try again later. (It used to
+  // try again when a stream was already up too, refreshing every 30 seconds for good)
   function retry(my) {
     clearTimeout(retryT);
-    retryT = setTimeout(function () { if (my !== gen) return; refresh(my).then(function (ok) { if (ok && my === gen && !AU.es) openStream(my); else if (my === gen) retry(my); }); }, backoff);
+    retryT = setTimeout(function () { if (my !== gen) return; refresh(my).then(function (ok) { if (my !== gen) return; if (ok) openStream(my); else retry(my); }); }, backoff);
     backoff = Math.min(30000, backoff * 2);
   }
   function stop() {
     gen++;
     if (AU.es) { AU.es.close(); AU.es = null; }
-    clearInterval(pollT); clearTimeout(retryT); clearInterval(practT); pollT = practT = null;
+    clearInterval(pollT); clearInterval(wdT); clearTimeout(retryT); clearInterval(practT); pollT = wdT = practT = null;
   }
   AU.start = function () {
     stop();
@@ -171,9 +190,22 @@
     // a check every 20 s whatever happens: a phone that slept, a proxy that cut the stream without saying so
     pollT = setInterval(function () {
       if (my !== gen) return;
-      if (!AU.es || AU.es.readyState === 2) refresh(my).then(function (ok) { if (ok && my === gen && !AU.es) openStream(my); });
+      if (!AU.es || AU.es.readyState === 2) refresh(my).then(function (ok) { if (ok && my === gen) openStream(my); });
       else if (Date.now() - (AU.lastFull || 0) > 60000) { AU.lastFull = Date.now(); refresh(my); }
     }, 20000);
+    // a stream that has gone quiet (no heartbeat for 25 s) is dead even though the browser still calls it open: a proxy
+    // or phone network dropped it without a word, or the server stopped and its goodbye was lost. The room said "live"
+    // and showed no bids until the 60-second check (the likely cause of the dress rehearsal's rare "14 streams for 15
+    // rooms" after a restore, tools/test/auction_https_rehearsal.js). Close it and open a new one
+    wdT = setInterval(function () {
+      var es = AU.es;
+      if (my !== gen || !es || es.readyState === 2) return;
+      // still connecting after 30 s (a request a proxy holds) counts as dead too
+      var quiet = Date.now() - es._last, dead = es.readyState === 0 ? quiet > 30000 : es._hb && quiet > 25000;
+      if (!dead) return;
+      es.close(); AU.es = null; AU.live = 'reconnecting'; emit();
+      refresh(my).then(function (ok) { if (my !== gen) return; if (ok) openStream(my); else retry(my); });
+    }, 5000);
   };
   // what this device has seen of the auction: marked when the page is hidden (the phone locked, the tab closed), so the
   // room can say what happened since when it's back (manager usability test: coming back after hours said nothing)
