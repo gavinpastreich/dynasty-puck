@@ -219,7 +219,10 @@
     });
     // a fade at the edge while more buttons sit off-screen (a phone shows only the first few)
     var edge = function () { nav.classList.toggle('more-r', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4); };
-    nav.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge); edge();
+    nav.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge);
+    // checked once the page is laid out: read in the middle of a render, scrollWidth laid out the whole page early (a
+    // tenth of a second on a phone-speed CPU, done again once the rest went in)
+    (window.requestAnimationFrame || setTimeout)(edge);
     if (!('IntersectionObserver' in window)) return;
     var seen = {};
     var io = new IntersectionObserver(function (ents) {

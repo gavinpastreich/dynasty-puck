@@ -43,6 +43,17 @@
   U.qsa = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   U.debounce = function (fn, ms) { var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); }; };
   U.by = function (f, desc) { return function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); }; };
+  // fn(item, i) for each item in order, a slice at a time (about 40 ms, then the page gets a turn), then done(); stops
+  // when alive() turns false (the page moved on). In one loop a phone-speed CPU froze for a third of a second or more
+  U.inTurns = function (list, fn, done, alive) {
+    var i = 0, n = list.length;
+    (function step() {
+      if (alive && !alive()) return;
+      var t0 = Date.now();
+      while (i < n) { fn(list[i], i); i++; if (Date.now() - t0 > 40) break; }
+      if (i < n) setTimeout(step, 0); else if (done) done();
+    })();
+  };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it

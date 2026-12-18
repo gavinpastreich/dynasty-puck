@@ -2170,3 +2170,13 @@ needs no odds at all now. First load of the Dashboard at CPU 4x:
 
 What's left in that freeze is `E.init` itself (about 0.6 s: the 2 calibration passes over every team-week, the dynasty
 values), which every page needs before it can draw.
+
+The Team Hub was the heaviest page after that (first visit at CPU 4x: a 0.46 s freeze, 1.9 s of freezes in all). Its
+jump bar read `scrollWidth` in the middle of the render, which laid out the whole page early and again once the rest
+went in: it now checks its edge fade in the next animation frame. The Prospect Radar card goes in a turn after the page
+(the first one builds the whole radar). The free-agent targets, the trade strategy's buy and sell shortlists and the
+punt check work through their candidates a slice at a time (`U.inTurns`: about 40 ms, then the page gets a turn, in the
+same order, so the same answers), and the trophy case asks for this team's badges only (the other 13 teams' lineup
+regrets were worked out just for their clean-sheet badges). Now the longest freeze is about 0.2 s and they add up to
+about 1 s; the text of all 14 Team Hubs, the Dashboard and the Trophy Case is unchanged. `check_season.js` checks
+`U.inTurns` and that one team's trophy case matches the full set.
