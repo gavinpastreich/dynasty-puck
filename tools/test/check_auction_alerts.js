@@ -4,7 +4,8 @@
    device's own key) and a stand-in mail server:
    what each team is told (outbid, a max put up, a hometown player, a win, the room opening, pausing and running again),
    to which devices (only signed-in ones of that team; a push service's "gone" forgets one), the team's choices, the
-   email code, batched emails that leave out what's no longer true, and what survives a restart.
+   email code, batched emails that leave out what's no longer true, and what survives a restart; a team's ★ list; what a
+   lost password or a new auction clears; a disk that can't be written and a file that can't be read.
    Usage: node tools/test/check_auction_alerts.js */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
@@ -64,7 +65,7 @@ function setupDoc() {
   // ---- what a team sees, and who may see it
   let v = await al(tok.ROO);
   ok(v.status === 200 && v.web.avail && v.web.on === false && v.web.n === 0 && WP.unb64u(v.web.key).length === 65 && v.mail.avail && !v.mail.ok, 'a team: notifications and email available, off, with the server\'s public key');
-  ok(Object.keys(v.kinds).join() === 'bids,won,turn,home,room' && Object.values(v.kinds).every((x) => x === true), 'every kind of alert is on to start');
+  ok(Object.keys(v.kinds).join() === 'bids,want,won,turn,home,room' && Object.values(v.kinds).every((x) => x === true), 'every kind of alert is on to start');
   ok((await al(cm)).status === 403 && (await al(null)).status === 401, 'the commissioner (no team) and no sign-in get no alert settings');
   // ---- devices
   const dR1 = device('roo1'), dR2 = device('roo2'), dT = device('tommy'), dW = device('wags'), d10 = device('t10');
@@ -76,6 +77,11 @@ function setupDoc() {
   ok(v.web.on === true && v.web.n === 2, 'a second device of the same team');
   ok((await al(tok.TommyG10)).web.n === 0, 'another team doesn\'t count ROO\'s devices');
   await al(tok.TommyG10, { sub: dT.sub }); await al(tok.Wags8210, { sub: dW.sub }); await al(tok.T10, { sub: d10.sub });
+  // one browser, two teams (a shared computer): its alerts follow the team that signed in last, never both
+  const dS = device('shared');
+  await al(tok.T13, { sub: dS.sub }); v = await al(tok.T12, { sub: dS.sub });
+  ok(v.web.n === 1 && (await al(tok.T13)).web.n === 0, 'a browser turned on for a second team stops getting the first team\'s alerts');
+  await al(tok.T12, { off: 'web' });
   let k0 = got.length;
   v = await al(tok.ROO, { test: 'web' });
   await until(() => to('roo1', k0).length);
@@ -112,7 +118,21 @@ function setupDoc() {
   k0 = got.length;
   await act(tok.ROO, { type: 'nominate', pid: 'p9', amt: 100 });
   await until(() => bodies('t10', k0).length);
-  ok(bodies('t10', k0).some((b) => /^🏠 Player 9 is up for bids, and you have his hometown discount/.test(b)), 'T10: his hometown-discount player is up: ' + bodies('t10', k0).join(' | '));
+  ok(bodies('t10', k0).some((b) => /^🏠 Player 9 is up for bids, and you have his hometown discount \(you pay 10% less than your bid\)/.test(b)), 'T10: his hometown-discount player is up: ' + bodies('t10', k0).join(' | '));
+  // ---- ★ lists: a player on a team's list put up by another team
+  v = await al(tok.TommyG10, { want: { p6: true, p7: true, nobody: true, p8: 'yes' } });
+  ok(v.status === 200 && v.want.join() === 'p6,p7', 'a team saves its ★ list (players not in the pool, and anything but true/false, ignored): ' + v.want);
+  ok((await al(tok.ROO)).want.length === 0, '... which is its own: another team\'s list is empty');
+  await al(tok.ROO, { want: { p6: true } });
+  ok((await act(tok.TommyG10, { type: 'max', pid: 'p7', amt: 300 })).ok, 'Tommy also sets a max on p7');
+  k0 = got.length;
+  await act(tok.ROO, { type: 'nominate', pid: 'p6', amt: 100 }); await act(tok.ROO, { type: 'nominate', pid: 'p7', amt: 100 });
+  await until(() => bodies('tommy', k0).length >= 2); await sleep(300);
+  ok(bodies('tommy', k0).some((b) => /^★ Player 6 \(on your list\) is up for bids: Team ROO leads at \$1\.0M, ends /.test(b)), 'Tommy: a player on his list is up, who leads and the price: ' + bodies('tommy', k0).join(' | '));
+  ok(bodies('tommy', k0).filter((b) => /Player 7/.test(b)).length === 1 && bodies('tommy', k0).some((b) => /^🤖 Player 7 is up: your max bid leads/.test(b)), 'a player on the list he also has a max on: one alert (the max\'s)');
+  ok(!bodies('roo1', k0).some((b) => /on your list/.test(b)), 'the team that put him up isn\'t told about its own list');
+  v = await al(tok.TommyG10, { want: { p7: false } });
+  ok(v.want.join() === 'p6', 'a player taken off the list');
   // ---- the team's choices: Tommy turns off wins
   v = await al(tok.TommyG10, { kinds: { won: false, bogus: true } });
   ok(v.status === 200 && v.kinds.won === false && v.kinds.bids === true && !('bogus' in v.kinds), 'a team turns one kind off (unknown kinds ignored)');
@@ -200,17 +220,41 @@ function setupDoc() {
   v = await al(tok.ROO, { test: 'mail' });
   await until(() => mails.length > m0);
   ok(v.status === 200 && mails[m0] && /Test: the auction's alerts for Team ROO come to this address/.test(textOf(mails[m0])), 'a test email');
+  ok(mails[m0] && /^From: "Alert test" <auction@example\.test>$/m.test(mails[m0].data), 'the sender\'s name is quoted (an auction name can have a colon): ' + (mails[m0] && (/^From: .*$/m.exec(mails[m0].data) || [''])[0]));
+  // a max that leads, and a player on the list, in an email: said as they are, not as "Outbid"
+  await act(tok.ROO, { type: 'max', pid: 'p40', amt: 300 }); await al(tok.ROO, { want: { p41: true } });
+  await sleep(1600); m0 = mails.length;
+  await act(tok.TommyG10, { type: 'nominate', pid: 'p40', amt: 100 }); await act(tok.TommyG10, { type: 'nominate', pid: 'p41', amt: 100 });
+  await until(() => mails.slice(m0).some((m) => m.to === 'roo.manager@example.com'), 5000);
+  const e3 = mails.slice(m0).find((m) => m.to === 'roo.manager@example.com'), e3t = e3 ? textOf(e3) : '';
+  ok(/🤖 Player 40 is up: your max bid leads at \$1\.1M/.test(e3t) && !/Outbid on Player 40/.test(e3t), 'emailed: a max that leads says so (not "Outbid"): ' + e3t.split('\n').slice(2, 5).join(' / '));
+  ok(/★ Player 41 \(on your list\) is up for bids: Team TommyG10 leads at \$1\.0M/.test(e3t), 'emailed: a player on the list is up');
+  // a mail server's refusal: the team is told; the commissioner sees what went wrong without the address in it
+  v = await al(tok.T9, { email: 'nobody@example.com' });
+  ok(v.status === 502 && /\(address\)/.test(v.err) && !/nobody@/.test(v.err), 'an address the mail server refuses: the team is told, without the address echoed: ' + v.err);
   // ---- the commissioner sees who has alerts on (counts, never the address)
   const dv = await call('GET', '/api/devices', cm);
-  ok(dv.status === 200 && dv.alerts && dv.alerts.by && dv.alerts.by.ROO && dv.alerts.by.ROO.web === 1 && dv.alerts.by.ROO.mail === true && !dv.alerts.by.T14 && dv.alerts.sent > 0 && dv.alerts.mails > 0,
+  ok(dv.status === 200 && dv.alerts && dv.alerts.by && dv.alerts.by.ROO && dv.alerts.by.ROO.web === 1 && dv.alerts.by.ROO.mail === true && !dv.alerts.by.T14,
     'the commissioner\'s Devices view: which teams have alerts on, and how: ' + JSON.stringify(dv.alerts && dv.alerts.by && dv.alerts.by.ROO));
-  ok(!/example\.com|@/.test(JSON.stringify(dv.alerts)), '... with no email addresses in it');
+  ok(!/example\.com|@/.test(JSON.stringify(dv.alerts)), '... with no email addresses in it, the mail server\'s refusal included: ' + dv.alerts.err);
+  ok(['sent', 'mails', 'failed', 'push', 'mail'].every((k2) => !(k2 in dv.alerts) || typeof dv.alerts[k2] === 'boolean') && dv.alerts.errAt > 0, '... and no running counts (one that ticks when a player is put up would show who had a max on him)');
+  // a disk that can't take alerts.json: logged, and the room goes on
+  fs.mkdirSync(path.join(DIR, 'alerts.json.tmp'));
+  v = await al(tok.SPG, { kinds: { room: false } });
+  ok(v.status === 200 && /alerts\.json not saved \(EISDIR\)/.test(out) && (await call('GET', '/api/status')).ok, 'alerts.json can\'t be written: logged, the server carries on');
+  k0 = got.length;
+  r = await act(tok.ROO, { type: 'nominate', pid: 'p31', amt: 100 }); await act(tok.T7, { type: 'bid', lot: r.view.lots.find((l) => l.pid === 'p31').id, amt: 110 });
+  await until(() => bodies('roo1', k0).length);
+  ok(bodies('roo1', k0).some((b) => /Outbid on Player 31/.test(b)) && proc.exitCode === null, '... and alerts still go');
+  fs.rmdirSync(path.join(DIR, 'alerts.json.tmp'));
+  await al(tok.SPG, { kinds: { room: true } });
   ok((await call('GET', '/api/devices', tok.ROO)).status === 403, '... and only for the commissioner');
   // ---- a restart keeps the devices, the address and the server's key
   const key1 = (await al(tok.ROO)).web.key;
   await kill(); await start();
   v = await al(tok.ROO);
   ok(v.web.key === key1 && v.web.n === 1 && v.mail.ok, 'after a restart: the same server key, the device and the address');
+  ok((await al(tok.TommyG10)).want.join() === 'p6', '... and the ★ lists');
   k0 = got.length;
   r = await act(tok.ROO, { type: 'nominate', pid: 'p30', amt: 100 }); const L30 = r.view.lots.find((l) => l.pid === 'p30').id;
   await act(tok.T7, { type: 'bid', lot: L30, amt: 110 });
@@ -220,6 +264,54 @@ function setupDoc() {
   ok(v.status === 200 && !v.mail.ok && !v.mail.to, 'email alerts off');
   v = await al(tok.ROO, { off: 'web' });
   ok(v.status === 200 && !v.web.on && v.web.n === 0, 'notifications off for this device');
+  // ---- a lost password: the email alerts go with the sign-ins (whoever had it may have pointed them anywhere)
+  const mailOn = async (tk, addr) => {
+    const m1 = mails.length; await al(tk, { email: addr });
+    await until(() => mails.slice(m1).some((m) => m.to === addr));
+    const c = (/: (\d{6})/.exec(textOf(mails.slice(m1).find((m) => m.to === addr))) || [])[1];
+    return (await al(tk, { code: c })).mail.ok;
+  };
+  ok(await mailOn(tok.BULLIES, 'bullies@example.com') && await mailOn(tok.T7, 't7@example.com') && await mailOn(tok.T8, 't8@example.com'), 'three teams turn email alerts on');
+  const np = await call('POST', '/api/team-password', cm, { team: 'BULLIES' });
+  const bu2 = (await call('POST', '/api/login', null, { team: 'BULLIES', password: np.password })).token;
+  ok(np.ok && !(await al(bu2)).mail.ok && !(await al(bu2)).mail.to, 'a new password from the commissioner: the team\'s email alerts are off');
+  r = await call('POST', '/api/password', tok.T7, { old: su.passwords.T7, password: 'a-new-password-7', others: false });
+  ok(r.ok && !r.mailOff && (await al(tok.T7)).mail.ok, 'a password changed without signing the others out: email alerts stay');
+  r = await call('POST', '/api/password', tok.T7, { old: 'a-new-password-7', password: 'a-newer-password-7', others: true });
+  ok(r.ok && r.mailOff === true && !(await al(tok.T7)).mail.ok && (await al(tok.T7)).status === 200, '... with the others signed out: email alerts off (this device stays signed in, and is told)');
+  r = await call('POST', '/api/logout', tok.T8, { all: true });
+  const t8b = (await call('POST', '/api/login', null, { team: 'T8', password: su.passwords.T8 })).token;
+  ok(r.ok && r.mailOff === true && !(await al(t8b)).mail.ok, '"sign out everywhere": email alerts off');
+  // ---- a sign-in that ran out (120 days unused) gets no more alerts, even if it never comes back to be turned away
+  const d11 = device('t11'); await al(tok.T11, { sub: d11.sub });
+  await kill();
+  const AJ = path.join(DIR, 'access.json'), ac = JSON.parse(fs.readFileSync(AJ, 'utf8'));
+  Object.values(ac.sessions).forEach((x) => { if (x.t === 'T11') x.used = Date.now() - 121 * 864e5; });
+  fs.writeFileSync(AJ, JSON.stringify(ac));
+  await start();
+  k0 = got.length;
+  await act(cm, { type: 'cm.pause', why: 'z' });
+  await until(() => bodies('tommy', k0).length); await sleep(300);
+  ok(bodies('tommy', k0).some((b) => /paused: z/.test(b)) && !to('t11', k0).length, 'a device whose sign-in ran out gets nothing (another team\'s still does)');
+  await act(cm, { type: 'cm.resume' });
+  // ---- a new auction: no team's alerts carry over (not the devices, the addresses, the lists or the choices)
+  const keyOld = (await al(tok.ROO)).web.key;
+  const doc2 = setupDoc(); doc2.id = 'alerts28';
+  const su2 = await call('POST', '/api/setup', cm, { key, setup: doc2, commishPassword: 'commish-secret-2', confirm: 'START OVER' });
+  const roo3 = su2.ok && (await call('POST', '/api/login', null, { team: 'ROO', password: su2.passwords.ROO })).token;
+  const tg3 = su2.ok && (await call('POST', '/api/login', null, { team: 'TommyG10', password: su2.passwords.TommyG10 })).token;
+  v = roo3 && await al(roo3);
+  const aj = JSON.parse(fs.readFileSync(path.join(DIR, 'alerts.json'), 'utf8'));
+  ok(su2.ok && v && v.web.n === 0 && !v.mail.to && !v.mail.ok && v.want.length === 0 && Object.keys(aj.teams).length === 0, 'a new auction set up: no team has alerts on, an address or a list');
+  ok(v && v.web.key === keyOld && (await al(tg3)).kinds.won === true, '... the server key stays, and every team\'s choices start over');
+  // ---- an alerts.json that can't be read: kept aside, never written over
+  await kill();
+  fs.writeFileSync(path.join(DIR, 'alerts.json'), '{"teams": {"ROO": {"web": [');
+  await start();
+  const bad = fs.readdirSync(DIR).filter((f) => /^alerts\.json\.bad-/.test(f));
+  ok(bad.length === 1 && fs.readFileSync(path.join(DIR, bad[0]), 'utf8').startsWith('{"teams"') && /alerts\.json could not be read/.test(out), 'an alerts.json that can\'t be read is kept as ' + bad[0] + ' and the server starts');
+  v = await al(roo3);
+  ok(v.status === 200 && v.web.avail && v.web.key !== keyOld, '... with alerts working (a new key: devices turn alerts on again)');
   ok(!got.some((x) => x.why.length), 'every push the server sent passed the push service\'s checks' + (got.filter((x) => x.why.length).map((x) => ' ' + x.name + ': ' + x.why.join(',')).join('')));
   await kill(); PS.close(); MS.close();
   console.log((fail ? '❌' : '✅') + ' auction alerts: ' + pass + ' checks passed, ' + fail + ' failed');

@@ -236,6 +236,27 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await cm.click('[data-srv=devices]'); await cm.waitForSelector('#aur-srv table', { timeout: 5000 }).catch(() => {});
   const alTxt = await cm.$eval('#aur-srv', (x) => x.innerText).catch(() => '');
   ok(/Alerts with the room closed \(notifications and email\): 1 of 14 teams/.test(alTxt) && /None yet:/.test(alTxt) && !/manager\.b@/.test(alTxt), 'the commissioner\'s Devices view says which teams have alerts on: ' + alTxt.split('\n')[0].slice(0, 120));
+  // ---------------------------------------------------------------- ★ my list: saved on the server, said when he's put up
+  const wp = await b2.$eval('#aur-nom [data-want]', (x) => x.dataset.want);
+  await b2.click('#aur-nom [data-want="' + wp + '"]');
+  await b2.waitForFunction((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return x && x.getAttribute('aria-pressed') === 'true'; }, wp, { timeout: 5000 }).catch(() => {});
+  await b2.waitForTimeout(500);
+  const srvWant = await b2.evaluate(() => DP.AU.api('GET', '/api/alerts').then((j) => j.want));
+  ok(Array.isArray(srvWant) && srvWant.indexOf(wp) >= 0, 'tap ☆ in Nominate: the player is on the team\'s list, on the server (' + srvWant + ')');
+  // the list follows the team: this phone's own copy wiped, a reload brings it back from the server
+  await b2.evaluate(() => Object.keys(localStorage).filter((k) => /aur_want_/.test(k)).forEach((k) => localStorage.removeItem(k)));
+  await b2.reload(); await b2.waitForSelector('.aur-lot');
+  await b2.waitForFunction((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return x && x.getAttribute('aria-pressed') === 'true'; }, wp, { timeout: 5000 }).catch(() => {});
+  ok(await b2.evaluate((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return !!x && x.getAttribute('aria-pressed') === 'true'; }, wp), '... and after a reload with this device\'s copy gone, the star is still on (the list is the team\'s, on the server)');
+  // another team puts him up with B's room closed: B's phone is told
+  await b2.goto('about:blank');
+  k0 = PS.got.length;
+  r = await c.evaluate((pid) => DP.AU.act({ type: 'nominate', pid: pid, amt: 100 }), wp);
+  await (async () => { for (let i = 0; i < 80 && !PS.bodies('phoneB', k0).some((x) => /on your list/.test(x)); i++) await wait(50); })();
+  ok(r && r.ok && PS.bodies('phoneB', k0).some((x) => /^★ .+ \(on your list\) is up for bids: .+ leads at \$/.test(x)), 'another team puts him up with the room closed: the phone is told: ' + (r && r.err ? r.err : PS.bodies('phoneB', k0).join(' | ')));
+  await b2.goto(URL0 + '/#/auction-room'); await b2.waitForSelector('.aur-lot');
+  const wLot = await b2.evaluate((p) => { const L = DP.AU.v.lots.find((x) => x.pid === p); const card = L && document.querySelector('.aur-lot [data-want="' + p + '"]'); return [!!L, !!card && card.getAttribute('aria-pressed')]; }, wp);
+  ok(wLot[0] && wLot[1] === 'true', 'back in the room, his card has the ★ on');
   // ---------------------------------------------------------------- a pause: the reason in the toast, the buttons off
   r = await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'checking a contract' }));
   await b2.waitForFunction(() => DP.AU.v.paused);

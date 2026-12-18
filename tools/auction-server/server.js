@@ -199,7 +199,7 @@ const VAPID_SUBJECT = (() => {
 const NO_ALERTS = flag('--no-alerts') || process.env.AUCTION_ALERTS === '0';
 // --push-hosts 127.0.0.1:9999: an extra push service (a test's stand-in; plain http only on this machine)
 const PUSH_HOSTS = String(arg('--push-hosts', process.env.AUCTION_PUSH_HOSTS || '')).split(',').map((x) => x.trim()).filter(Boolean);
-const AL = require('./alerts.js')({ dir: DIR, A, getS: () => S, sessOk: (sid, t) => !!(acc.sessions[sid] && acc.sessions[sid].t === t),
+const AL = require('./alerts.js')({ dir: DIR, A, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
@@ -398,7 +398,7 @@ const routes = {
     if (fs.existsSync(F_REC)) fs.renameSync(F_REC, F('records-' + stamp() + '.jsonl'));
     fs.writeFileSync(F_REC, '');
     writeAtomic(F_BASE, JSON.stringify(strip(N)));
-    S = N; saveAcc(); saveState(); backup('setup'); AL.reset();
+    S = N; saveAcc(); saveState(); backup('setup'); AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
     const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
     lastSetup = mid ? { mid, key: sha(b.key), at: nowMs(), resp } : null;
@@ -427,8 +427,10 @@ const routes = {
   'POST /api/logout': async (req, res, sess) => {
     if (!sess) return send(res, 200, { ok: true });
     const b = await body(req, 1024);
-    const n = b.all && sess.t ? dropSessions((s) => s.t === sess.t, 'your team signed out of every device') : dropSessions((s, k) => k === sess.sid);
-    send(res, 200, { ok: true, signedOut: n });
+    const all = !!(b.all && sess.t);
+    const n = all ? dropSessions((s) => s.t === sess.t, 'your team signed out of every device') : dropSessions((s, k) => k === sess.sid);
+    // every device out: the email alerts go too (a lost phone may have set them up)
+    send(res, 200, { ok: true, signedOut: n, mailOff: all ? AL.forget(sess.t) : false });
   },
   'POST /api/password': async (req, res, sess, ip) => {
     if (!sess || !sess.t) return send(res, 401, { ok: false, err: 'Sign in as your team first' });
@@ -440,7 +442,7 @@ const routes = {
     acc.teams[sess.t] = setPw(nw);
     const n = b.others ? dropSessions((s, kk) => s.t === sess.t && kk !== sess.sid, 'your team\'s password was changed on another device') : 0;
     saveAcc();
-    send(res, 200, { ok: true, signedOut: n });
+    send(res, 200, { ok: true, signedOut: n, mailOff: b.others ? AL.forget(sess.t) : false });
   },
   'GET /api/me': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
@@ -519,6 +521,7 @@ const routes = {
     if (!acc.teams[t]) return send(res, 400, { ok: false, err: 'No such team' });
     const pw = newPassword(); acc.teams[t] = setPw(pw);
     const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team');
+    AL.forget(t);   // whoever had the old password may have pointed the team's email alerts somewhere
     // the new password works at once, even from a device that was locked out after wrong guesses at the old one
     Array.from(hits.keys()).forEach((k) => { if (/^pw:/.test(k) && k.slice(k.lastIndexOf(':') + 1) === t) hits.delete(k); });
     saveAcc();

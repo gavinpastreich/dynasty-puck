@@ -19,6 +19,11 @@ The room is three parts:
    **max bid**: it bids for you only as far as it must (one step over the next best), like eBay. Nobody else sees your
    max, not even the commissioner; the history shows a max only when it bids.
 3. **Nominate** when you have a nomination (tokens) or it's your turn (turns), with an opening bid of at least the minimum.
+   **★ My list**: tap ☆ by any player (in Nominate, or on a lot) to follow him. Under **My team** the list shows each
+   one: up now (the price, who leads, when it closes), not put up yet (with a Nominate button when you can), or sold (to
+   whom, for what). **★ My list** above the lots shows only theirs. It's private to your team, like a max bid, and
+   follows you to your other devices (in the practice room it stays on this device); with 🔔 Alerts on you're told when
+   another team puts one up.
 4. The **most you can bid** (in the bar at the top) is your cap space left, keeping the minimum bid for each of your other open spots (and the
    top bid on one player, if the league sets one). The room refuses anything over it and says why. While you type a
    bid, the line under it says how many years it buys, through which season, what you'd pay with a hometown discount,
@@ -49,7 +54,8 @@ The room is three parts:
    continuously from the trade deadline until he became a free agent pays 10% less than its bid (never under the league
    minimum); the bid still sets the term.
 8. **🔔 Alerts** (the button in the room; a note at the top suggests it until you turn them on): get told with the
-   room closed when you're outbid, when a player you set a max on is put up (and whether your max leads), when you win
+   room closed when you're outbid, when a player you set a max on is put up (and whether your max leads), when a
+   player on your ★ list is put up, when you win
    a player, when it's your turn to nominate, when one of your hometown-discount players is put up, and when the
    auction starts, pauses (with the reason), runs again or ends. Two ways, either or both:
    - **Notifications on this device**: **Turn on**, then allow notifications when the browser asks. Each phone or
@@ -63,7 +69,7 @@ The room is three parts:
    Untick what you don't want under **What to send** (for the whole team: every device and the email). **Send a
    test** checks each way.
 
-The **practice room** (Sign in & setup → Try the practice room) runs a short auction on your device against bots that
+The **practice room** (Sign in & setup → Practice room → **Start a practice auction**) runs a short auction on your device against bots that
 bid off HQ's values. Use it to learn the buttons before the real one.
 
 ## For the commissioner
@@ -307,15 +313,27 @@ Managers turn them on in the room (🔔 Alerts, see "For the managers"). On the 
 - **Check**: the server's log says at the start what is on ("Alerts with the room closed: notifications on (sender
   …), email on (from …), room at …"), and `/api/status` has `alerts: {web, mail}`. On the Commissioner page,
   **Signed-in devices** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
-  the teams with none yet, and how many were sent.
+  the teams with none yet, and the last problem sending, if there was one (what the push or mail server said, with
+  any address taken out). It shows no running count of what was sent: one that went up each time a player was put up
+  would tell the commissioner who had a hidden max on him.
 - **Off**: `AUCTION_ALERTS=0` or `--no-alerts`. Without `AUCTION_SMTP` email is simply not offered.
 
 What it keeps (`alerts.json`, readable only by the server): the signing keys; each team's notification addresses
-(the push service's, one per signed-in device, at most 8 a team), dropped when that device signs out or the push
-service says it's gone; the email address once its code was typed (the code itself is kept only as a hash, for a
-day); and each team's choices. A new setup keeps the email addresses and choices (a dress rehearsal's carry over to
-the real auction); devices sign in again, so notifications are turned on again. A new setup or a restore doesn't send
-alerts for what it changed.
+(the push service's, one per signed-in device, at most 8 a team; a browser gets one team's alerts, so a shared
+computer signed in for a second team stops getting the first's), dropped when that device signs out, its sign-in
+runs out (120 days unused) or the push service says it's gone; the email address once its code was typed (the code
+itself is kept only as a keyed hash, for a day); each team's ★ list (up to 200 players); and each team's choices.
+
+What clears it: a team's **email alerts** go off when the commissioner gives the team a new password, when the team
+signs out everywhere, and when its password is changed with "sign the other devices out" (whoever had the old
+password may have pointed them at their own address; the manager is told and turns them on again in 🔔 Alerts).
+A **new setup** (a new auction, "START OVER") starts every team over: no devices, addresses, lists or choices carry
+over (the signing keys stay). A restore keeps them. A new setup or a restore doesn't send alerts for what it changed.
+
+If the disk can't take `alerts.json`, the server logs "alerts.json not saved" and carries on (the auction's own files
+are looked after separately). If `alerts.json` can't be read at the start (a damaged file), it is kept as
+`alerts.json.bad-<time>` and never written over, and the server starts with new keys: managers turn notifications on
+again.
 
 ### The container by itself
 
@@ -369,7 +387,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them) |
 | `access.json` | password hashes, device key hashes, the setup key |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
-| `alerts.json` | the push signing keys, each team's notification addresses, alert email and choices (see Alerts) |
+| `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore |
 | `alive` | when the server last ran |
 
@@ -439,17 +457,26 @@ Run these before any change to the room goes out:
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
-- `node tools/test/check_auction_alerts.js`: alerts with the room closed (51 checks), against a stand-in push service
+- `node tools/test/check_auction_alerts.js`: alerts with the room closed (77 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
-  - turning notifications on (an unknown push host or a bad key refused), two devices of one team, a test;
+  - turning notifications on (an unknown push host or a bad key refused), two devices of one team, one browser
+    moved from one team to another, a test;
   - outbid (who, the price, the end in league time), a player you set a max on put up (leading or not), a
-    hometown-discount player put up, a win with its years, the auction opening, pausing with its reason, running again;
-  - a kind turned off stays off; a device signed out, or a team given a new password, gets nothing more; a device
-    the push service says is gone is forgotten;
+    hometown-discount player put up (with the league's discount), a player on the ★ list put up (not to the team that
+    put him up; one alert, not two, when there's also a max), a win with its years, the auction opening, pausing with
+    its reason, running again;
+  - a kind turned off stays off; a device signed out, a team given a new password, or a sign-in that ran out gets
+    nothing more; a device the push service says is gone is forgotten;
   - email: the six-digit code (wrong codes counted, the code never kept), two outbids in one email, an outbid fixed
-    in time left out, a player sold since told as sold, a test;
-  - the commissioner's view of who has alerts on (no addresses in it); a restart keeps the keys, devices and address.
+    in time left out, a player sold since told as sold, a max that leads and a ★ player said as they are (not as
+    "Outbid"), a test, the sender's name quoted, an address the mail server refuses (not echoed back);
+  - the commissioner's view of who has alerts on (no addresses, no running counts); a restart keeps the keys,
+    devices, address and lists;
+  - email alerts off after a new team password, "sign out everywhere" and a password change that signs the others
+    out (not after one that doesn't); a new auction starts every team over;
+  - a disk that can't take `alerts.json` (logged, alerts still go) and a damaged `alerts.json` (kept aside, a new
+    start).
 - `node tools/test/auction_browser_check.js`: 15 real browsers (14 managers + the commissioner) against one server:
   - simultaneous nominations;
   - a 13-way race for one bid;
@@ -474,7 +501,7 @@ Run these before any change to the room goes out:
 
   Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
-  (43 checks):
+  (47 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;
   - before the start: when nominations open and how many each team gets; 16 px fields on a phone;
   - typing in the search box while the room repaints keeps the letters in order and the caret at the end;
@@ -486,6 +513,8 @@ Run these before any change to the room goes out:
     reaches the phone (through the stand-in push service), a kind unticked, the email code, the note gone, then an
     outbid with the room closed reaching the phone and, a moment later, the email; the commissioner's view of who
     has alerts on;
+  - ★ My list: a star tapped in Nominate is saved on the server, comes back after a reload with the phone's own copy
+    gone, the phone is told when another team puts him up with the room closed, and his card has the star on;
   - a pause with its reason; the overnight stop (clocks "stopped", Bid buttons off, the reopening time) and the morning;
   - Results on a phone: the sales first, then the downloads;
   - no console errors.

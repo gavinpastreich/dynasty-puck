@@ -16,6 +16,8 @@ const okAddr = (a) => typeof a === 'string' && a.length <= 200 && EMAIL.test(a);
 const local = (h) => h === 'localhost' || h === '127.0.0.1' || h === '::1';
 // a header value: plain ASCII as it is, anything else as UTF-8 base64 (RFC 2047)
 const hdr = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + Buffer.from(s, 'utf8').toString('base64') + '?=');
+// a display name ("Dynasty Puck: 2027 auction" has a colon, which a bare name can't): plain ASCII in quotes, anything else encoded
+const nameHdr = (s) => (/^[\x20-\x7e]*$/.test(s) ? '"' + s.replace(/[\\"]/g, '\\$&') + '"' : hdr(s));
 
 function lineClient(sock) {
   let buf = ''; const lines = [], waiters = []; let dead = null;
@@ -68,7 +70,7 @@ async function send(url, m) {
     want(await c.cmd('RCPT TO:<' + m.to + '>'), 250, 251);
     want(await c.cmd('DATA'), 354);
     const domain = m.from.split('@')[1];
-    const head = ['From: ' + (m.fromName ? hdr(m.fromName) + ' ' : '') + '<' + m.from + '>', 'To: <' + m.to + '>', 'Subject: ' + hdr(m.subject || ''),
+    const head = ['From: ' + (m.fromName ? nameHdr(String(m.fromName)) + ' ' : '') + '<' + m.from + '>', 'To: <' + m.to + '>', 'Subject: ' + hdr(m.subject || ''),
       'Date: ' + new Date().toUTCString().replace('GMT', '+0000'), 'Message-ID: <' + crypto.randomBytes(12).toString('hex') + '@' + domain + '>',
       'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: 8bit', 'Auto-Submitted: auto-generated'];
     const text = String(m.text || '').replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');

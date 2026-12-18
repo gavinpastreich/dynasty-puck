@@ -26,18 +26,37 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
 
-const KINDS = { bids: 'Outbid, and players you have a max on put up', won: 'Players you win', turn: 'Your turn to nominate', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends' };
-const DEF = { bids: true, won: true, turn: true, home: true, room: true };
-const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5;
+const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', won: 'Players you win', turn: 'Your turn to nominate', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends' };
+const DEF = { bids: true, want: true, won: true, turn: true, home: true, room: true };
+const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200;
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const mask = (em) => { const [u, d] = String(em).split('@'); return u.slice(0, 1) + '•••@' + d; };
 
 function make(o) {
   const F = path.join(o.dir, 'alerts.json');
-  let D;
-  try { D = JSON.parse(fs.readFileSync(F, 'utf8')); } catch (e) { D = {}; }
+  // a file that can't be read is kept aside, never written over: it holds the push signing keys every device was made with
+  let D = {}, noSave = false;
+  try { D = JSON.parse(fs.readFileSync(F, 'utf8')); } catch (e) {
+    if (e.code === 'ENOENT') D = {};
+    else if (e instanceof SyntaxError) {
+      const bad = F + '.bad-' + new Date().toISOString().replace(/[:.]/g, '-');
+      try { fs.renameSync(F, bad); console.error('alerts.json could not be read (' + e.message + '): kept as ' + path.basename(bad) + ', starting over (managers turn alerts on again)'); } catch (e2) { noSave = true; }
+    } else { noSave = true; console.error('alerts.json could not be read (' + (e.code || e.message) + '): alerts run without saving until the server restarts'); }
+  }
+  if (!D || typeof D !== 'object') D = {};
   D.teams = D.teams || {};
-  const save = () => { const t = F + '.tmp'; fs.writeFileSync(t, JSON.stringify(D), { mode: 0o600 }); fs.renameSync(t, F); };
+  // never throws: a full or read-only disk must not take the auction down with it (the auction itself has its own care)
+  const save = () => {
+    if (noSave) return false;
+    const t = F + '.tmp';
+    try { const fd = fs.openSync(t, 'w', 0o600); try { fs.writeSync(fd, JSON.stringify(D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, F); return true; }
+    catch (e) { console.error('alerts.json not saved (' + (e.code || e.message) + ')'); return false; }
+  };
+  // a server secret for the email codes' hashes (a 6-digit code hashed plainly is undone in a second)
+  if (!D.secret) { D.secret = crypto.randomBytes(32).toString('hex'); save(); }
+  const hm = (x) => crypto.createHmac('sha256', D.secret).update(String(x)).digest('hex');
+  // what a mail or push server said, without an address in it (the commissioner sees it)
+  const scrub = (x) => String(x || '').replace(/[^\s<>@"',;:]+@[^\s<>"',;:]+/g, '(address)').slice(0, 160);
   const webOn = !!o.subject, mailOn = !!(o.smtp && MAIL.okAddr(o.mailFrom));
   const GAP = Math.max(200, +o.gapMs || 6e5);
   const stat = { push: 0, pushFail: 0, gone: 0, mail: 0, mailFail: 0, err: '' };
@@ -62,6 +81,13 @@ function make(o) {
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), done: new Set(X.done.map((d) => d.id + ':' + d.soldAt)) };
   }
   function reset() { prev = S() ? snap(S()) : null; }
+  // a lot's alert, said as it stands now (when it is sent, and again when an email goes later)
+  function lotText(form, t, L) {
+    const lead = L.by === t, at = fm(L.bid) + ', ends ' + when(L.ends);
+    if (form === 'max') return lead ? { ic: '🤖', t: pn(L.pid) + ' is up: your max bid leads at ' + at } : { ic: '⚠️', t: pn(L.pid) + ' is up and your max bid doesn\'t lead: ' + nm(L.by) + ' is at ' + at };
+    if (form === 'want') return { ic: '★', t: pn(L.pid) + ' (on your list) is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
+    return { ic: '⚠️', t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + at };
+  }
   function scan() {
     const X = S(); if (!X) { prev = null; return; }
     const cur = snap(X);
@@ -74,15 +100,20 @@ function make(o) {
       if (!p) {
         // put up: the hometown team, and every team that had set a max on him before
         const ht = o.A.htdTeam(X, c.pid);
-        if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', { k: 'home:' + id, ic: '🏠', t: pn(c.pid) + ' is up for bids, and you have his hometown discount (you pay 10% less than your bid). ' + (c.by === ht ? 'You lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
+        if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', { k: 'home:' + id, ic: '🏠', t: pn(c.pid) + ' is up for bids, and you have his hometown discount (you pay ' + (X.settings.htdPct || 10) + '% less than your bid). ' + (c.by === ht ? 'You lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
         X.teams.forEach((x) => {
           const m = (X.maxes[x.t] || {})[c.pid];
           if (!m || x.t === L.nomBy || x.t === ht) return;
-          ev.push([x.t, 'bids', c.by === x.t ? { k: 'ob:' + id, lot: id, ic: '🤖', t: pn(c.pid) + ' is up: your max bid leads at ' + fm(c.bid) + ', ends ' + when(L.ends) }
-            : { k: 'ob:' + id, lot: id, ic: '⚠️', t: pn(c.pid) + ' is up and your max bid doesn\'t lead: ' + nm(c.by) + ' is at ' + fm(c.bid) + ', ends ' + when(L.ends) }]);
+          ev.push([x.t, 'bids', Object.assign({ k: 'ob:' + id, lot: id, form: 'max' }, lotText('max', x.t, L))]);
+        });
+        // ★ on a team's list, put up by another team (a max or the hometown alert says it already)
+        X.teams.forEach((x) => {
+          const w = (D.teams[x.t] || {}).want;
+          if (!w || w.indexOf(c.pid) < 0 || x.t === L.nomBy || x.t === ht || (X.maxes[x.t] || {})[c.pid]) return;
+          ev.push([x.t, 'want', Object.assign({ k: 'want:' + id, lot: id, form: 'want' }, lotText('want', x.t, L))]);
         });
       } else if (p.by && p.by !== c.by && inLeague(p.by)) {
-        ev.push([p.by, 'bids', { k: 'ob:' + id, lot: id, ic: '⚠️', t: 'Outbid on ' + pn(c.pid) + ': ' + nm(c.by) + ' leads at ' + fm(c.bid) + ', ends ' + when(L.ends) }]);
+        ev.push([p.by, 'bids', Object.assign({ k: 'ob:' + id, lot: id, form: 'out' }, lotText('out', p.by, L))]);
       }
     });
     X.done.forEach((d) => {
@@ -116,15 +147,15 @@ function make(o) {
     let subs = live(t); if (only) subs = subs.filter((s) => s.sid === only);
     if (!subs.length) return Promise.resolve(0);
     const now = Date.now(), recent = (sent.get(t) || []).filter((x) => now - x < 6e5);
-    if (recent.length >= 60 && !it.test) return Promise.resolve(0);
+    if (recent.length >= 60 && !it.test) { console.error('alerts: over 60 notifications in 10 minutes for ' + t + ', the rest held back'); return Promise.resolve(0); }
     recent.push(now); sent.set(t, recent);
     const msg = { title: ((S() && S().settings.name) || 'Auction') + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, 300), url: '#/auction-room', tag: sha(t + '|' + it.k).slice(0, 24) };
     return Promise.all(subs.map((s) => WP.send(s, msg, { keys: vapid(), subject: o.subject, urgent: it.kind !== 'room', ttl: 2 * 864e5 }).then((r) => {
       if (r.ok) { stat.push++; s.last = Date.now(); return 1; }
-      stat.pushFail++; stat.err = (r.err || 'push service answered ' + r.status).slice(0, 160);
-      if (r.gone) { stat.gone++; const x = D.teams[t]; x.web = (x.web || []).filter((y) => y.endpoint !== s.endpoint); save(); }
+      stat.pushFail++; stat.err = scrub(r.err || 'push service answered ' + r.status); stat.errAt = Date.now();
+      if (r.gone) { stat.gone++; const x = D.teams[t]; if (x) { x.web = (x.web || []).filter((y) => y.endpoint !== s.endpoint); save(); } }
       return 0;
-    }))).then((a) => a.reduce((n, x) => n + x, 0));
+    }, (e) => { stat.pushFail++; stat.err = scrub(e && e.message); stat.errAt = Date.now(); return 0; }))).then((a) => a.reduce((n, x) => n + x, 0));
   }
 
   // ---------------------------------------------------------------- email: batches
@@ -139,7 +170,8 @@ function make(o) {
     const X = S(); if (!X) return null;
     if (it.lot) {
       const L = X.lots.find((l) => l.id === it.lot);
-      if (L) return L.by === t ? null : Object.assign({}, it, { t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + fm(L.bid) + ', ends ' + when(L.ends) });
+      // an outbid fixed since is left out; a max or list alert is said as it stands
+      if (L) return (it.form || 'out') === 'out' && L.by === t ? null : Object.assign({}, it, lotText(it.form || 'out', t, L));
       const d = X.done.filter((y) => y.id === it.lot && !y.ret && !y.void).pop();
       if (!d || d.by === t) return null;
       return Object.assign({}, it, { ic: '🔨', t: pn(d.pid) + ' went to ' + nm(d.by) + ' for ' + fm(d.bid) });
@@ -151,7 +183,7 @@ function make(o) {
   function mailOut(to, subject, text) {
     return Promise.race([MAIL.send(o.smtp, { from: o.mailFrom, fromName: (S() && S().settings.name) || 'Dynasty Puck auction', to, subject, text }),
       new Promise((r, j) => setTimeout(() => j(new Error('the mail server took over a minute')), 6e4).unref())])
-      .then(() => { stat.mail++; return true; }, (e) => { stat.mailFail++; stat.err = String(e.message || e).slice(0, 160); console.error('email:', stat.err); return false; });
+      .then(() => { stat.mail++; return true; }, (e) => { stat.mailFail++; stat.err = scrub(e && (e.message || e)); stat.errAt = Date.now(); console.error('email:', stat.err); return false; });
   }
   const roomLink = () => (o.siteUrl ? o.siteUrl + '#/auction-room' : 'the Auction room page');
   function flush() {
@@ -175,11 +207,11 @@ function make(o) {
         '\n\n--\nYou get this because a manager of ' + nm(t) + ' turned on email alerts for this address in the auction room. Choose what is sent, or stop them, from the room\'s 🔔 Alerts.\n';
       q.last = now; q.n++; busy.add(t); save();
       mailOut(x.mail.to, subject, text).then((okd) => {
-        busy.delete(t);
         if (okd || D.teams[t] !== x || !x.q) return;
-        // not sent: back in the queue, to go with the next batch a gap later
-        x.q.pend = was.filter((y) => !x.q.pend.some((z) => z.k === y.k)).concat(x.q.pend).slice(-60); x.q.n = Math.max(0, x.q.n - 1); save();
-      });
+        // not sent: back in the queue, to go with the next batch a gap later (it still counts toward the day's 40, so an
+        // address that keeps bouncing isn't tried all day)
+        x.q.pend = was.filter((y) => !x.q.pend.some((z) => z.k === y.k)).concat(x.q.pend).slice(-60); save();
+      }).catch((e) => console.error('email alerts:', e.stack || e)).then(() => busy.delete(t));
     });
   }
   if (mailOn) setInterval(() => { try { flush(); } catch (e) { console.error('email alerts:', e.stack || e); } }, Math.min(6e4, Math.max(100, GAP / 4))).unref();
@@ -189,7 +221,7 @@ function make(o) {
     const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
     return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
       mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
-      kinds: kindsOf(sess.t), names: KINDS };
+      kinds: kindsOf(sess.t), names: KINDS, want: (x.want || []).slice() };
   }
   const asks = new Map();   // team -> times a code or a test email went out (a team can't make the server spam an address)
   const askOk = (t, n) => { const now = Date.now(), a = (asks.get(t) || []).filter((x) => now - x < 36e5); if (a.length >= n) return false; a.push(now); asks.set(t, a); return true; };
@@ -200,10 +232,20 @@ function make(o) {
       team(t).kinds = Object.assign(kindsOf(t), k); save();
       return done('Saved');
     }
+    if (b.want && typeof b.want === 'object' && !Array.isArray(b.want)) {
+      const X = S(), pool = (X && X.pool) || {}, x = team(t), w = new Set(x.want || []);
+      const ks = Object.keys(b.want).slice(0, WANT_MAX);
+      ks.forEach((pid) => { if (b.want[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) w.add(pid); else if (b.want[pid] === false) w.delete(pid); });
+      if (w.size > WANT_MAX) return fail(400, 'A list holds up to ' + WANT_MAX + ' players');
+      x.want = Array.from(w); save();
+      return done('Saved');
+    }
     if (b.sub) {
       if (!webOn) return fail(409, 'This auction server doesn\'t send notifications (it needs a push sender address: --vapid-subject)');
       const s = WP.okSub(b.sub, o.pushHosts);
       if (!s) return fail(400, 'That isn\'t a notification subscription this server can use');
+      // a browser gets one team's alerts: the same push address under another team (a shared computer) is dropped there
+      Object.keys(D.teams).forEach((u) => { const y = D.teams[u]; if (u !== t && y.web) y.web = y.web.filter((z) => z.endpoint !== s.endpoint); });
       const x = team(t); x.web = (x.web || []).filter((y) => y.endpoint !== s.endpoint && y.sid !== sess.sid);
       x.web.push(Object.assign(s, { sid: sess.sid, at: Date.now(), dev: String(b.dev || '').replace(/[^\w .,()/-]/g, '').slice(0, 60) }));
       x.web = x.web.slice(-WEB_MAX); save();
@@ -224,7 +266,7 @@ function make(o) {
       const code = String(crypto.randomInt(1e6)).padStart(6, '0');
       const okd = await mailOut(to, (S().settings.name || 'Auction') + ': your code ' + code, 'Your code for the auction\'s email alerts (' + nm(t) + '): ' + code + '\n\nType it in the room\'s 🔔 Alerts box. It works for a day.\nIf you didn\'t ask for this, ignore this email: nothing is sent to you without the code.\n');
       if (!okd) return fail(502, 'The email didn\'t go (' + stat.err + '). Check the address, or tell the commissioner');
-      x.mail = { to, ok: false, code: sha(code + '|' + to), at: Date.now(), tries: 0 }; delete x.q; save();
+      x.mail = { to, ok: false, code: hm(code + '|' + to), at: Date.now(), tries: 0 }; delete x.q; save();
       return done('Code sent to ' + mask(to));
     }
     if (typeof b.code === 'string') {
@@ -232,7 +274,7 @@ function make(o) {
       if (!m || m.ok) return fail(409, 'No code is waiting: type your address first');
       if (Date.now() - m.at > CODE_MS || m.tries >= 6) { delete x.mail; save(); return fail(410, 'That code ran out: ask for a new one'); }
       m.tries++;
-      if (sha(b.code.replace(/\D/g, '') + '|' + m.to) !== m.code) { save(); return fail(403, 'That isn\'t the code (' + (6 - m.tries) + ' tries left)'); }
+      if (hm(b.code.replace(/\D/g, '') + '|' + m.to) !== m.code) { save(); return fail(403, 'That isn\'t the code (' + (6 - m.tries) + ' tries left)'); }
       m.ok = true; delete m.code; delete m.tries; x.q = { pend: [], last: 0, day: '', n: 0 }; save();
       return done('Email alerts on for ' + mask(m.to));
     }
@@ -249,9 +291,16 @@ function make(o) {
   const status = () => {
     const by = {};
     Object.keys(D.teams).forEach((t) => { const w = live(t).length, m = !!(D.teams[t].mail && D.teams[t].mail.ok); if (w || m) by[t] = { web: w, mail: m }; });
-    return { web: webOn, mail: mailOn, teams: Object.keys(by).length, by, sent: stat.push, mails: stat.mail, failed: stat.pushFail + stat.mailFail, err: stat.err || undefined };
+    return { web: webOn, mail: mailOn, teams: Object.keys(by).length, by, err: stat.err || undefined, errAt: stat.errAt || undefined };
   };
+  // access cut (a new team password, "sign out everywhere", another device's password change): the email set up from
+  // some device goes too (whoever had the password may have set it), and with a new auction, everything a team set
+  function forget(t) {
+    const x = D.teams[t]; if (!x || !(x.mail || x.q)) return false;
+    delete x.mail; delete x.q; save(); return true;
+  }
+  function newAuction() { D.teams = {}; asks.clear(); sent.clear(); busy.clear(); save(); reset(); }
   reset();
-  return { scan, reset, view, post, status, flush, KINDS };
+  return { scan, reset, view, post, status, flush, forget, newAuction, KINDS };
 }
 module.exports = make;

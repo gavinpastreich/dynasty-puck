@@ -39,7 +39,8 @@ function pushService(port, subject) {
     to: (name, k0) => got.slice(k0 || 0).filter((x) => x.name === name), bodies: (name, k0) => got.slice(k0 || 0).filter((x) => x.name === name).map((x) => (x.msg || {}).body || '') };
 }
 
-// a mail server on 127.0.0.1:port (no TLS, no password: mail.js allows that to this machine only)
+// a mail server on 127.0.0.1:port (no TLS, no password: mail.js allows that to this machine only); a recipient that starts with
+// "nobody@" is refused the way real ones are, naming the address (so a check can see it doesn't reach the commissioner)
 function mailServer(port) {
   const mails = [];
   const srv = net.createServer((s) => {
@@ -52,7 +53,7 @@ function mailServer(port) {
         let m;
         if (/^EHLO/i.test(l)) s.write('250-stand-in\r\n250 AUTH PLAIN\r\n');
         else if ((m = /^MAIL FROM:<(.*)>/i.exec(l))) { env.from = m[1]; s.write('250 ok\r\n'); }
-        else if ((m = /^RCPT TO:<(.*)>/i.exec(l))) { env.to = m[1]; s.write('250 ok\r\n'); }
+        else if ((m = /^RCPT TO:<(.*)>/i.exec(l))) { if (/^nobody@/i.test(m[1])) s.write('550 5.1.1 <' + m[1] + '>: Recipient address rejected: User unknown\r\n'); else { env.to = m[1]; s.write('250 ok\r\n'); } }
         else if (/^DATA/i.test(l)) { data = true; s.write('354 go ahead\r\n'); }
         else if (/^QUIT/i.test(l)) { s.write('221 bye\r\n'); s.end(); }
         else s.write('502 not here\r\n');
