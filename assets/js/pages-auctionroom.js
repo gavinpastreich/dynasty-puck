@@ -224,7 +224,7 @@
     U.toast(msgs[0] + (msgs.length > 1 ? ' (+' + (msgs.length - 1) + ' more)' : ''), 6000);
     if (document.hidden) {
       if (document.title.charAt(0) !== '•') document.title = '• ' + document.title;
-      if (AU.notify()) msgs.slice(0, 3).forEach(function (m) { try { new Notification('Auction room', { body: m, tag: 'aur-' + m.slice(0, 30) }); } catch (e) { /* not on this phone */ } });
+      if (AU.notify() && !U.store.get('aur_push', false)) msgs.slice(0, 3).forEach(function (m) { try { new Notification('Auction room', { body: m, tag: 'aur-' + m.slice(0, 30) }); } catch (e) { /* not on this phone */ } });
     }
   }
 
@@ -556,12 +556,15 @@
     render: function (el, hsh) {
       ensureStarted();
       el.innerHTML = pageHead('🔨 Auction room', 'The league\'s own free-agent auction: bid from anywhere, set a private max and let it bid for you, nominate when it\'s your turn. Everyone sees every bid the moment it\'s made.') +
-        '<div class="aur"><div class="aur-main"><div id="aur-since"></div><div id="aur-turn"></div><div class="controls aur-filter" role="group" aria-label="Show lots"><span class="small muted">Show</span>' +
+        '<div class="aur"><div class="aur-main"><div id="aur-since"></div><div id="aur-alhint"></div><div id="aur-turn"></div><div class="controls aur-filter" role="group" aria-label="Show lots"><span class="small muted">Show</span>' +
         ['all', 'mine', 'lead', 'soon'].map(function (k) { return '<button type="button" class="btn sm' + ((AU.filter || 'all') === k ? ' on' : '') + '" data-filter="' + k + '" aria-pressed="' + ((AU.filter || 'all') === k) + '">' + { all: 'All', mine: 'Bid on', lead: 'I lead', soon: 'Ending soon' }[k] + '</button>'; }).join('') +
         '<span class="grow"></span><button type="button" class="btn sm ghost" data-act="notify">🔔 Alerts</button></div><div id="aur-lots"></div><div id="aur-done"></div></div>' +
         '<aside class="aur-side"><div class="card" id="aur-nom"></div><div class="card" id="aur-mine"></div><div class="card" id="aur-feed"></div></aside></div>';
       var q = '';
       AU.lotSig = null;
+      // this team's alert settings, once a sign-in (for the "turn on alerts" note)
+      var tk = AU.conn && AU.conn.mode === 'server' ? AU.conn.token : '';
+      if (tk && AU.alTok !== tk) { AU.alTok = tk; AU.alertsLoad().then(function () { if (document.contains(el)) draw(); }); }
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
         var v = AU.v, S = AU.state(), me = AU.me().t, now = AU.now();
@@ -590,6 +593,10 @@
         lots.forEach(function (L, i) { sig[L.id] = i + ':' + A.nextBid(S, L) + ':' + L.by; if (AU.lotSig && AU.lotSig[L.id] !== sig[L.id]) AU.lotMoved[L.id] = tnow; });
         AU.lotSig = sig;
         drawSince(S, v, me);
+        // alerts with the room closed: a note until this device or the team's email gets them (or "Not now")
+        var al = AU.al, alOff = me && U.store.get('aur_alhint_' + v.id + '_' + me, false);
+        paint(U.qs('#aur-alhint', el), me && al && (al.web.avail || al.mail.avail) && !al.web.on && !al.mail.ok && !alOff && v.status !== 'done'
+          ? '<div class="callout aur-alnote"><b>🔔 Get told when you\'re outbid,</b> with the room closed: ' + [al.web.avail ? 'notifications on this ' + (/Mobi|Android|iPhone/.test(navigator.userAgent) ? 'phone' : 'device') : '', al.mail.avail ? 'email' : ''].filter(Boolean).join(' or ') + '. <span class="controls" style="display:inline-flex;margin:4px 0 0"><button type="button" class="btn sm primary" data-act="notify">Turn on alerts</button><button type="button" class="btn sm ghost" data-act="alhintoff">Not now</button></span></div>' : '');
         var lh = '<h2 class="aur-h">Up for bids <span class="faint">(' + v.lots.length + ')</span></h2>';
         if (!v.lots.length) lh += '<div class="card muted">' + (v.status === 'setup' ? 'Nothing yet: nominations open when the auction starts.' : v.status === 'done' ? 'The auction is over.' : 'No players are up right now.' + (me && !A.canNominate(S, me, now) ? ' Put one up from <b>Nominate</b>.' : '')) + '</div>';
         else if (!lots.length) lh += '<div class="card muted">No lots match. <button class="btn sm" data-filter="all">Show all</button></div>';
@@ -687,6 +694,7 @@
         if (d.clear) { if (confirm('Clear your max bid on ' + pn(d.clear) + '? It stops bidding for you (a lead you have now stays).')) act({ type: 'max', pid: d.clear, amt: 0 }, 'Max bid cleared', b); return; }
         if (d.act === 'pass') { if (confirm('Pass your turn to nominate?')) act({ type: 'pass' }, 'Passed', b); return; }
         if (d.act === 'notify') { notifySetup(); return; }
+        if (d.act === 'alhintoff') { var mt = AU.me().t; if (v && mt) U.store.set('aur_alhint_' + v.id + '_' + mt, true); draw(); return; }
         if (v && d.act === 'nomhelp') { e.preventDefault(); var qi = U.qs('#aur-q', el); if (qi) qi.focus(); }
       });
       el.addEventListener('submit', function (e) {
@@ -812,13 +820,140 @@
       act({ type: 'max', pid: pid, amt: m }, m ? 'Max saved: ' + fm(m) + ' (only you can see it)' : 'Max cleared', U.qs('#aur-mxok')).then(function (r) { if (r.ok) ui.closeModal(); });
     });
   }
+  // ------------------------------------------------------------------ 🔔 Alerts: with the room closed, from the server
+  // Notifications on this device (Web Push: assets/push-sw.js under a scope of its own, assets/aupush/, so it never
+  // meets the league server's or the offline copy's), email with a code, what to send, and the in-page pop-ups.
+  // The server sends them (tools/auction-server/alerts.js); a practice room only has the in-page ones.
+  var AP_SW = 'assets/push-sw.js', AP_SCOPE = 'assets/aupush/';
+  var apCan = function () { return window.isSecureContext && 'serviceWorker' in navigator && typeof window.PushManager !== 'undefined' && typeof window.Notification !== 'undefined'; };
+  var apB64 = function (u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  var apU8 = function (b64) { var s = atob(String(b64).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(b64).length + 3) % 4)), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+  var apReg = function () { return navigator.serviceWorker.getRegistration(AP_SCOPE).then(function (r) { return r && r.scope.indexOf('/' + AP_SCOPE) > 0 ? r : null; }); };
+  var apSub = function () { return apReg().then(function (r) { return r ? r.pushManager.getSubscription() : null; }); };
+  function apActive() {   // the helper registered and running (subscribing needs an active worker)
+    return navigator.serviceWorker.register(AP_SW, { scope: AP_SCOPE }).then(function (reg) {
+      if (reg.active) return reg;
+      return new Promise(function (res, rej) {
+        var w = reg.installing || reg.waiting; if (!w) return rej(new Error('the notification helper didn\'t start'));
+        w.addEventListener('statechange', function () { if (w.state === 'activated') res(reg); else if (w.state === 'redundant') rej(new Error('the notification helper didn\'t install')); });
+      });
+    });
+  }
+  // blocked or not: the Permissions API where there is one (some browsers' Notification.permission says "denied" for a
+  // site that was never asked)
+  var apPerm = function () { try { return navigator.permissions.query({ name: 'notifications' }).then(function (x) { return x.state === 'prompt' ? 'default' : x.state; }, function () { return Notification.permission; }); } catch (e) { return Promise.resolve(window.Notification ? Notification.permission : 'denied'); } };
+  var apDev = function () { var u = navigator.userAgent || ''; return (/iPhone|iPad/.test(u) ? 'iPhone or iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Computer') + ', ' + (/Edg\//.test(u) ? 'Edge' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'browser'); };
+  // the team's alert settings, kept for the room's "turn on alerts" note (fetched once a sign-in)
+  AU.alertsLoad = function () {
+    var c = AU.conn; if (!c || c.mode !== 'server' || !c.token || !AU.me().t) { AU.al = null; return Promise.resolve(null); }
+    return api('GET', '/api/alerts').then(function (j) { AU.al = j && j.ok ? j : null; return AU.al; });
+  };
   function notifySetup() {
-    var on = AU.notify();
-    if (!window.Notification) { ui.modal('<h2>Alerts</h2><p>This browser can\'t show notifications. The room still shows a message at the bottom of the screen when you\'re outbid, win a player, or it\'s your turn, and a dot in the tab title.</p><p><button class="btn" onclick="DP.ui.closeModal()">OK</button></p>'); return; }
-    if (on) { U.store.set('aur_notify', false); U.toast('Alerts off on this device'); return; }
-    Notification.requestPermission().then(function (p) {
-      if (p === 'granted') { U.store.set('aur_notify', true); U.toast('Alerts on: outbid, won, your turn (while this page is open)'); }
-      else U.toast('The browser said no to notifications. You can allow them in its site settings.', 6000);
+    var srv = AU.conn && AU.conn.mode === 'server' && AU.me().t;
+    ui.modal('<h2>🔔 Alerts</h2><div id="aur-al"><p class="muted">' + (srv ? 'Asking the auction server…' : '') + '</p></div>');
+    var box = U.qs('#aur-al'); if (!box) return;
+    var st = { v: null, local: null, perm: window.Notification ? Notification.permission : 'denied', busy: false };
+    var say = function (t, cls) { var m = U.qs('#aur-almsg', box); if (m) { m.className = 'small ' + (cls || ''); m.textContent = t; } };
+    var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var home = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    function pageBit() {
+      return '<h3 class="aur-alh">While the room is open</h3>' + (window.Notification ? '<label class="aur-alk"><input type="checkbox" data-alp="1"' + (AU.notify() ? ' checked' : '') + '> Pop up a notification when this tab is in the background' + (srv ? ' (not needed on a device with the ones above on)' : '') + '</label>'
+        : '<p class="small muted">This browser can\'t show notifications. The room shows a message at the bottom of the screen, and a dot in the tab title.</p>');
+    }
+    var gapTxt = function (ms) { var m = Math.round((ms || 6e5) / 6e4); return m >= 2 ? m + ' minutes' : m === 1 ? 'minute' : 'few seconds'; };
+    function draw() {
+      var v = st.v, h = '';
+      if (!srv) h += '<p class="small muted">' + (AU.conn && AU.conn.mode === 'practice' ? 'A practice room runs on this device only: just the pop-ups while it\'s open.' : 'Sign in as your team to get alerts with the room closed.') + '</p>';
+      else if (!v || !v.ok) h += '<p class="bad">' + esc((v && v.err) || 'Couldn\'t reach the auction server') + '</p>';
+      else {
+        var on = v.web.on && !!st.local;
+        h += '<p class="small muted">Outbid, a player you won, your turn, your hometown players put up, the auction pausing: what ' + esc(tname(AU.me().t)) + ' needs to know, with the room closed. Pick below.</p>';
+        h += '<h3 class="aur-alh">Notifications on this device</h3>';
+        if (!v.web.avail) h += '<p class="small muted">This auction server doesn\'t send notifications (the commissioner turns them on: docs/AUCTION_ROOM.md, "Alerts"). Email may work below.</p>';
+        else if (!apCan()) h += ios && !home ? '<p class="small">On an iPhone or iPad they come to the site saved to the home screen: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>, open it from there, sign in, and come back here. Or use email below.</p>'
+          : '<p class="small muted">This browser can\'t get notifications' + (window.isSecureContext ? '' : ' (the page isn\'t on https)') + '. Email below works anywhere.</p>';
+        else if (on) h += '<p class="good small">✓ On for this device.</p><p class="controls"><button type="button" class="btn sm" data-al="wtest">Send a test</button><button type="button" class="btn sm ghost" data-al="woff">Turn off on this device</button></p>';
+        else if (st.perm === 'denied') h += '<p class="warn small">Notifications are blocked for this site in this browser\'s settings. Allow them there (site settings, Notifications), then reload.</p>';
+        else h += '<p class="small">The browser\'s own notifications, no app to install. Turn them on on each phone or computer you use.</p><p><button type="button" class="btn primary" data-al="won">Turn on for this device</button></p>';
+        if (v.web.avail && v.web.n > (on ? 1 : 0)) h += '<p class="small faint">On for ' + v.web.n + ' device' + (v.web.n === 1 ? '' : 's') + ' of your team' + (on ? ', this one included' : '') + '.</p>';
+        h += '<h3 class="aur-alh">By email</h3>';
+        if (!v.mail.avail) h += '<p class="small muted">This auction server doesn\'t send email (it needs a mail account: docs/AUCTION_ROOM.md, "Alerts").</p>';
+        else if (v.mail.ok) h += '<p class="good small">✓ To <b>' + esc(v.mail.to) + '</b>: what happened, at most one email every ' + gapTxt(v.mail.gap) + ' (an outbid that\'s fixed by then is left out).</p><p class="controls"><button type="button" class="btn sm" data-al="mtest">Send a test</button><button type="button" class="btn sm ghost" data-al="moff">Stop email alerts</button></p>';
+        else if (v.mail.wait) h += '<form class="aur-form" data-alf="code"><p class="small">A six-digit code went to <b>' + esc(v.mail.to) + '</b>.</p><label>Code <input type="text" id="aur-alc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false"></label><p class="controls"><button class="btn primary">Turn on</button><button type="button" class="btn ghost" data-al="moff">Use another address</button></p></form>';
+        else h += '<form class="aur-form" data-alf="mail"><label>Email address <input type="email" id="aur-alm" autocomplete="email" spellcheck="false"></label><p><button class="btn">Send me a code</button></p></form>';
+        h += '<h3 class="aur-alh">What to send</h3>' + Object.keys(v.names).map(function (k) { return '<label class="aur-alk"><input type="checkbox" data-alk="' + esc(k) + '"' + (v.kinds[k] ? ' checked' : '') + '> ' + esc(v.names[k]) + '</label>'; }).join('');
+      }
+      h += pageBit() + '<p id="aur-almsg" role="status" class="small"></p><p><button type="button" class="btn" data-al="close">Done</button></p>';
+      box.innerHTML = h;
+    }
+    var post = function (b, okMsg) {
+      return api('POST', '/api/alerts', b).then(function (j) {
+        if (j && j.ok && j.web) { st.v = j; AU.al = j; draw(); emit(); say(j.msg || okMsg || 'Saved', 'good'); }
+        else say('⚠️ ' + ((j && j.err) || 'Couldn\'t reach the auction server'), 'bad');
+        return j;
+      });
+    };
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-al]'); if (!b || st.busy) return;
+      var k = b.dataset.al;
+      if (k === 'close') { ui.closeModal(); return; }
+      if (k === 'won') {
+        st.busy = true; b.disabled = true; say('Asking the browser…');
+        Notification.requestPermission().then(function (p) {
+          st.perm = p;
+          if (p !== 'granted') throw new Error(p === 'denied' ? 'Not allowed: the browser blocked notifications for this site' : 'Not turned on: the browser didn\'t allow notifications');
+          return apActive();
+        }).then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (old) {   // one made with another server's key can't be used
+            var kk = old && old.options && old.options.applicationServerKey;
+            if (old && kk && apB64(new Uint8Array(kk)) !== st.v.web.key) return old.unsubscribe().then(function () { return null; });
+            return old;
+          }).then(function (old) { return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: apU8(st.v.web.key) }); });
+        }).then(function (sub) {
+          st.local = sub;
+          return post({ sub: sub.toJSON(), dev: apDev() }).then(function (j) {
+            if (!j || !j.ok) { st.local = null; try { sub.unsubscribe(); } catch (er) { /* gone */ } return; }
+            U.store.set('aur_push', true); U.toast('🔔 Notifications on for this device: send a test');
+          });
+        }).catch(function (er) { say('⚠️ ' + (er && er.message ? er.message : 'Couldn\'t turn them on'), 'bad'); b.disabled = false; })
+          .then(function () { st.busy = false; });
+        return;
+      }
+      if (k === 'woff') {
+        st.busy = true;
+        apSub().then(function (x) { return x ? x.unsubscribe() : null; }).catch(function () { /* gone already */ }).then(function () {
+          st.local = null; U.store.set('aur_push', false); return post({ off: 'web' });
+        }).then(function () { st.busy = false; });
+        return;
+      }
+      if (k === 'wtest') { say('Sending…'); post({ test: 'web' }, 'Sent: it should show up on this device in a few seconds'); return; }
+      if (k === 'mtest') { say('Sending…'); post({ test: 'mail' }); return; }
+      if (k === 'moff') { post({ email: '' }); return; }
+    });
+    box.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.dataset.alk) { var o = {}; o[t.dataset.alk] = t.checked; post({ kinds: o }); return; }
+      if (t.dataset.alp) {
+        if (!t.checked) { U.store.set('aur_notify', false); say('Pop-ups off on this device'); return; }
+        Notification.requestPermission().then(function (p) {
+          if (p === 'granted') { U.store.set('aur_notify', true); say('Pop-ups on while the room is open on this device', 'good'); }
+          else { t.checked = false; say('The browser said no to notifications. You can allow them in its site settings.', 'bad'); }
+        });
+      }
+    });
+    box.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target;
+      if (f.dataset.alf === 'mail') { say('Sending a code…'); post({ email: U.qs('#aur-alm', f).value }); }
+      if (f.dataset.alf === 'code') post({ code: U.qs('#aur-alc', f).value });
+    });
+    if (!srv) { draw(); return; }
+    Promise.all([api('GET', '/api/alerts'), apCan() ? apSub().catch(function () { return null; }) : null, apCan() ? apPerm() : 'denied']).then(function (r) {
+      st.v = r[0]; st.local = r[1]; st.perm = r[2]; if (r[0] && r[0].ok) AU.al = r[0];
+      // the server forgot this device (signed out, the push service said it's gone): the local subscription is stale
+      if (st.local && st.v && st.v.ok && !st.v.web.on) U.store.set('aur_push', false);
+      draw();
+      var m = U.qs('#aur-alm', box); if (m && !('ontouchstart' in window)) m.focus();
     });
   }
 
@@ -1398,9 +1533,19 @@
       return;
     }
     if (k === 'devices') {
+      // who will hear about things with the room closed (the server's alerts), so the commissioner can nudge the rest
+      var alertsLine = function (al) {
+        if (!al || (!al.web && !al.mail)) return '<p class="small muted">Alerts with the room closed are off on this server (docs/AUCTION_ROOM.md, "Alerts").</p>';
+        var V = AU.v, ts = V && V.teams ? V.teams.map(function (x) { return x.t; }) : Object.keys(al.by || {}), by = al.by || {};
+        var on = ts.filter(function (t) { return by[t]; }), off = ts.filter(function (t) { return !by[t]; });
+        return '<p class="small"><b>🔔 Alerts with the room closed</b> (' + [al.web ? 'notifications' : '', al.mail ? 'email' : ''].filter(Boolean).join(' and ') + '): ' + on.length + ' of ' + ts.length + ' teams. ' +
+          on.map(function (t) { return chip(t) + ' <span class="faint">' + [by[t].web ? '📱' + (by[t].web > 1 ? '×' + by[t].web : '') : '', by[t].mail ? '✉️' : ''].join(' ') + '</span>'; }).join(' · ') +
+          (off.length ? '<br><span class="muted">None yet:</span> ' + off.map(function (t) { return chip(t); }).join(' ') : '') +
+          '<br><span class="faint">Sent so far: ' + al.sent + ' notifications, ' + al.mails + ' emails' + (al.failed ? ', ' + al.failed + ' didn\'t go' + (al.err ? ' (last: ' + esc(al.err) + ')' : '') : '') + '.</span></p>';
+      };
       api('GET', '/api/devices').then(function (j) {
         if (!j.ok) { U.toast(j.err); return; }
-        box.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Who</th><th>Signed in</th><th>Last used</th><th>Device</th></tr></thead><tbody>' + j.devices.map(function (d) { return '<tr><td>' + (d.c && !d.t ? 'Commissioner' : chip(d.t)) + (d.c && d.t ? ' + commissioner' : '') + '</td><td class="small">' + esc(when(d.at)) + '</td><td class="small">' + esc(when(d.used)) + '</td><td class="small faint">' + esc(d.ua || '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+        box.innerHTML = alertsLine(j.alerts) + '<div class="tbl-wrap"><table class="t"><thead><tr><th>Who</th><th>Signed in</th><th>Last used</th><th>Device</th></tr></thead><tbody>' + j.devices.map(function (d) { return '<tr><td>' + (d.c && !d.t ? 'Commissioner' : chip(d.t)) + (d.c && d.t ? ' + commissioner' : '') + '</td><td class="small">' + esc(when(d.at)) + '</td><td class="small">' + esc(when(d.used)) + '</td><td class="small faint">' + esc(d.ua || '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
       });
       return;
     }

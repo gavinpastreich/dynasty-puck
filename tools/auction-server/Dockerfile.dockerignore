@@ -12,6 +12,8 @@ auction-data
 league-data
 tools/*
 !tools/auction-server
+!tools/app-server/webpush.js
+!tools/app-server/mail.js
 **/node_modules
 **/__pycache__
 tools/auction-server/deploy

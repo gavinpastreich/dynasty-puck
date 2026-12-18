@@ -1,6 +1,6 @@
 name: Auction room checks
 # Runs the auction room's tests (docs/AUCTION_ROOM.md, "Tests") on every push that touches the room: the rules, the
-# server, 15 browsers, the container image, the HTTPS compose stack, the VPS setup script and a whole mock auction.
+# server, its alerts, 15 browsers, the container image, the HTTPS compose stack, the VPS setup script and a whole mock auction.
 on:
   push:
     branches: [claude/happy-lamport-cxojhx]
@@ -8,6 +8,9 @@ on:
       - 'assets/js/auction-core.js'
       - 'assets/js/pages-auction*.js'
       - 'tools/auction-server/**'
+      - 'tools/app-server/webpush.js'      # the auction server's alerts use these two
+      - 'tools/app-server/mail.js'
+      - 'assets/push-sw.js'
       - 'tools/test/*auction*'
       - '.github/workflows/auction-checks.yml'
   workflow_dispatch:
@@ -29,6 +32,7 @@ jobs:
           node-version: '22'
       - run: node tools/test/check_auction_core.js
       - run: node tools/test/check_auction_server.js
+      - run: node tools/test/check_auction_alerts.js
 
   browsers:
     name: 15 browsers, bid rules, the cap, a manager's side

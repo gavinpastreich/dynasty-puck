@@ -43,11 +43,21 @@ const ENV = Object.assign({}, process.env, { AUCTION_DOMAIN: 'auction.localhost'
 const dc = (...a) => execFileSync('docker', ['compose', '-p', PROJ, '-f', path.join(DEPLOY, 'docker-compose.yml'), '-f', path.join(TMP, 'override.yml'), ...a], { encoding: 'utf8', env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // open a page and wait for `sel`, reloading once if it never gets there: on GitHub's runners Docker's network changes
-// can drop one of the page's script requests (net::ERR_NETWORK_CHANGED), and a person would reload. Counted and printed.
+// can drop one of the page's script requests (net::ERR_NETWORK_CHANGED), and a person would reload. Counted and printed,
+// with the requests that failed. The abandoned load's page errors don't count (once one script is lost, every script
+// after it fails on load); the reload's do, so a real error still fails the check.
 let reloads = 0;
+const errs = [], lost = [], dropped = [];
 const load = async (pg, url, sel) => {
+  const e0 = errs.length, l0 = lost.length;
   await pg.goto(url);
-  try { await pg.waitForSelector(sel, { timeout: 20000 }); } catch (e) { reloads++; await pg.reload(); await pg.waitForSelector(sel, { timeout: 30000 }); }
+  try { await pg.waitForSelector(sel, { timeout: 20000 }); } catch (e) {
+    reloads++;
+    if (lost.slice(l0).some((x) => x.startsWith(pg._name + ': '))) {
+      for (let i = errs.length - 1; i >= e0; i--) if (errs[i].startsWith(pg._name + ': ') || errs[i].startsWith(pg._name + ' pageerror: ')) dropped.unshift(errs.splice(i, 1)[0]);
+    }
+    await pg.reload(); await pg.waitForSelector(sel, { timeout: 30000 });
+  }
 };
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
@@ -66,7 +76,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
 
 (async () => {
   let browser;
-  const errs = [], PAGES = [];
+  const PAGES = [];
   // while the server is down on purpose, Caddy answers 502 with no CORS headers, which the browser reports as a CORS
   // error on the room's retries: expected then, and only then
   let down = false;
@@ -87,6 +97,9 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
       // (the service worker won't install from a test certificate authority; on the real site it is Let's Encrypt)
       pg.on('console', (m) => { if (m.type() === 'error' && !downOk(m.text()) && !/status of 409|Failed to load resource|assets\.nhle|ERR_CONNECTION|net::ERR|SSL certificate error occurred when fetching the script/.test(m.text())) errs.push(name + ': ' + m.text()); });
       pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+      pg.on('requestfailed', (q) => { if (/\.js(\?|$)/.test(q.url())) lost.push(name + ': ' + q.url().replace(SITE, '') + ' ' + ((q.failure() || {}).errorText || '')); });
+      pg.on('response', (r) => { if (r.status() >= 400 && /\.js(\?|$)/.test(r.url())) lost.push(name + ': ' + r.url().replace(SITE, '') + ' HTTP ' + r.status()); });
+      pg._name = name;
       PAGES.push([name, pg]);
       // requests still open, for the failure dump (a page stuck on "Loading" names the file it waits for)
       const open = new Map(); pg._open = open;
@@ -333,7 +346,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     try { console.log('  server log tail:\n' + dc('logs', '--tail', '30', 'auction').split('\n').map((l) => '    ' + l).join('\n')); } catch (e2) { /* down */ }
   } finally {
     console.log('console/page errors:', errs.length ? errs.slice(0, 15).join('\n') : 'none');
-    if (reloads) console.log('pages reloaded after a lost request:', reloads);
+    if (reloads) console.log('pages reloaded after a lost request:', reloads, '| scripts that failed to load:', lost.slice(0, 5).join(', ') || 'none', dropped.length ? '| page errors of the abandoned load, not counted: ' + dropped.length + ' (' + dropped[0] + ')' : '');
     ok(errs.length === 0, 'no console or page errors in 15 browsers');
     try { if (browser) await browser.close(); } catch (e) { /* closed */ }
     try { dc('down', '-v', '--remove-orphans'); } catch (e) { console.log('cleanup:', e.message); }

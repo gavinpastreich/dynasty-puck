@@ -21,7 +21,14 @@
    Other flags: --new-setup-key (print a new setup key, for starting over), --verify (replay and compare, then stop),
    --restore <backups/file.json|latest> (go back to a backup, then stop), --backup-cmd '<shell>' (run after each
    backup with AUCTION_BACKUP set to the file, to copy it off the machine), --site (also serve the HQ site from the
-   repository, so the room is at http://host:port/#/auction-room). */
+   repository, so the room is at http://host:port/#/auction-room).
+
+   Alerts with the room closed (alerts.js; kept in alerts.json): Web Push to the managers' phones and computers needs a
+   sender address for the push services (--vapid-subject mailto:you@example.com or https://..., AUCTION_VAPID_SUBJECT;
+   by default the site's https address from --site-url or --origin); email needs a mail account in the environment
+   (AUCTION_SMTP=smtps://you%40gmail.com:app-password@smtp.gmail.com:465, never on the command line). --site-url is
+   where the room is (for the link in emails), --mail-gap-ms the least time between two emails to a team (10 minutes),
+   --no-alerts turns both off. */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
@@ -178,6 +185,24 @@ if (S && S.status === 'live' && !S.paused) {
     if (A.apply(S, r).ok) { record(r); saveState(); console.log('Paused: ' + why); }
   }
 }
+// ------------------------------------------------------------------ alerts with the room closed (alerts.js)
+const MAIL_URL = process.env.AUCTION_SMTP || process.env.DP_SMTP || '';
+const MAIL_FROM = arg('--mail-from', process.env.AUCTION_MAIL_FROM || (() => { try { return decodeURIComponent(new URL(MAIL_URL).username || ''); } catch (e) { return ''; } })());
+const SITE_URL = ((u) => (/^https?:\/\/[^\s"'<>]+$/.test(u) ? u.replace(/#.*$/, '').replace(/\/*$/, '/') : ''))(String(arg('--site-url', process.env.AUCTION_SITE_URL || '')));
+const VAPID_SUBJECT = (() => {
+  const s = String(arg('--vapid-subject', process.env.AUCTION_VAPID_SUBJECT || ''));
+  if (/^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/.test(s)) return s;
+  if (/^https:\/\//.test(SITE_URL)) return new URL(SITE_URL).origin;
+  const o = ORIGIN.split(',')[0]; if (/^https:\/\/[^\s/]+$/.test(o)) return o;
+  return /^[^\s@]+@[^\s@]+$/.test(MAIL_FROM) ? 'mailto:' + MAIL_FROM : '';
+})();
+const NO_ALERTS = flag('--no-alerts') || process.env.AUCTION_ALERTS === '0';
+// --push-hosts 127.0.0.1:9999: an extra push service (a test's stand-in; plain http only on this machine)
+const PUSH_HOSTS = String(arg('--push-hosts', process.env.AUCTION_PUSH_HOSTS || '')).split(',').map((x) => x.trim()).filter(Boolean);
+const AL = require('./alerts.js')({ dir: DIR, A, getS: () => S, sessOk: (sid, t) => !!(acc.sessions[sid] && acc.sessions[sid].t === t),
+  subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL,
+  gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
+
 const heartbeat = () => { try { fs.writeFileSync(F_ALIVE, String(nowMs())); } catch (e) { /* disk trouble shows elsewhere */ } };
 heartbeat(); setInterval(heartbeat, 10000).unref();
 
@@ -241,7 +266,11 @@ function durably(fn) {
   }
 }
 // the state file is only a shortcut for the start-up (the records are what count): failing to write it is logged, not fatal
-function commit() { try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); } broadcast(); }
+function commit() {
+  try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); }
+  broadcast();
+  try { AL.scan(); } catch (e) { console.error('alerts:', e.stack || e); }   // what to tell teams with the room closed
+}
 setInterval(() => { try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
 setInterval(() => { if (S && S.v !== lastBackupV && nowMs() - lastBackupAt >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
 function act(sess, a, ip) {
@@ -343,7 +372,7 @@ const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr:
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
-  'GET /api/status': (req, res, sess, ip) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip, status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S._rn || 0 : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null }),
+  'GET /api/status': (req, res, sess, ip) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip, status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S._rn || 0 : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -369,7 +398,7 @@ const routes = {
     if (fs.existsSync(F_REC)) fs.renameSync(F_REC, F('records-' + stamp() + '.jsonl'));
     fs.writeFileSync(F_REC, '');
     writeAtomic(F_BASE, JSON.stringify(strip(N)));
-    S = N; saveAcc(); saveState(); backup('setup');
+    S = N; saveAcc(); saveState(); backup('setup'); AL.reset();
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
     const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
     lastSetup = mid ? { mid, key: sha(b.key), at: nowMs(), resp } : null;
@@ -444,6 +473,17 @@ const routes = {
     }
     send(res, r.ok ? 200 : r.disk ? 503 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
   },
+  // alerts with the room closed: this team's devices, email and choices (alerts.js)
+  'GET /api/alerts': (req, res, sess) => {
+    if (!sess || !sess.t) return send(res, sess ? 403 : 401, { ok: false, err: 'Sign in as your team to set up alerts' });
+    send(res, 200, AL.view(sess));
+  },
+  'POST /api/alerts': async (req, res, sess) => {
+    if (!sess || !sess.t) return send(res, sess ? 403 : 401, { ok: false, err: 'Sign in as your team to set up alerts' });
+    if (limited('alerts:' + sess.sid, 30, 60000)) return send(res, 429, { ok: false, err: 'Too many changes: wait a minute' });
+    const b = await body(req, 8192), r = await AL.post(sess, b && typeof b === 'object' ? b : {});
+    send(res, r.code, r.body);
+  },
   'POST /api/ticket': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
     const tk = rand(24); tickets.set(tk, { sid: sess.sid, exp: nowMs() + 60000 });
@@ -471,7 +511,7 @@ const routes = {
   'GET /api/devices': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
     const out = Object.keys(acc.sessions).map((k) => { const s = acc.sessions[k]; return { t: s.t, c: s.c, at: s.at, used: s.used, ua: s.ua, live: Array.from(streams).some((x) => x.sid === k), me: k === sess.sid }; });
-    send(res, 200, { ok: true, devices: out, pwChanged: Object.keys(acc.teams).reduce((o, t) => { o[t] = acc.teams[t].at; return o; }, {}) });
+    send(res, 200, { ok: true, alerts: AL.status(), devices: out, pwChanged: Object.keys(acc.teams).reduce((o, t) => { o[t] = acc.teams[t].at; return o; }, {}) });
   },
   'POST /api/team-password': async (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
@@ -515,7 +555,7 @@ const routes = {
     if (!/^[\w.-]+\.json$/.test(f) || backupsByTime().indexOf(f) < 0) return send(res, 400, { ok: false, err: 'No such backup' });
     const B = readJson(path.join(DIR, 'backups', f), null);
     if (!B || !B.teams || !B.settings) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });
-    restoreTo(B, f); broadcast();
+    restoreTo(B, f); AL.reset(); broadcast();
     send(res, 200, { ok: true, v: S.v });
   },
   // the auction as a file for safekeeping: the max bids are left out while it is still running (they stay private)
@@ -577,6 +617,9 @@ server.listen(PORT, () => {
   if (!S && acc.setupKey) console.log('\n  SETUP KEY: ' + acc.setupKey + '\n  (the commissioner types it on the Auction room page to set the auction up)\n');
   else if (S) console.log('Auction "' + S.settings.name + '": ' + S.status + (S.paused ? ' (paused)' : '') + ', version ' + S.v + ', ' + (S._rn || 0) + ' records');
   if (acc.setupKey && S) console.log('\n  NEW SETUP KEY (for starting over): ' + acc.setupKey + '\n');
+  const al = AL.status();
+  if (NO_ALERTS) console.log('Alerts with the room closed: off (--no-alerts or AUCTION_ALERTS=0)');
+  else console.log('Alerts with the room closed: notifications ' + (al.web ? 'on (sender ' + VAPID_SUBJECT + ')' : 'off (no --vapid-subject, https --site-url or https --origin)') + ', email ' + (al.mail ? 'on (from ' + MAIL_FROM + ')' : 'off (no AUCTION_SMTP)') + (SITE_URL ? ', room at ' + SITE_URL : ''));
 });
 function stop() { try { if (S) saveState(); heartbeat(); } catch (e) { /* best effort */ } process.exit(0); }
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

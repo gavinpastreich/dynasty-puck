@@ -30,3 +30,7 @@ services:
         value: CF-Connecting-IP
       - key: AUCTION_DOWN_PAUSE_SECS
         value: "60"
+      - key: AUCTION_SITE_URL          # the room, for the link in alert emails
+        value: https://gavinpastreich.github.io/dynasty-puck/staging/
+      - key: AUCTION_SMTP              # alerts by email (optional): asked for when the Blueprint is created; leave empty for none
+        sync: false

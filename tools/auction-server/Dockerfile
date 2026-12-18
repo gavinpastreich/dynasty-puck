@@ -15,6 +15,8 @@ COPY index.html manifest.json ./
 COPY assets ./assets
 COPY data ./data
 COPY tools/auction-server ./tools/auction-server
+# Web Push and email for the alerts (shared with the league server)
+COPY tools/app-server/webpush.js tools/app-server/mail.js ./tools/app-server/
 RUN mkdir -p /auction && chown -R node:node /auction && chmod 755 /app/tools/auction-server/entrypoint.sh
 ENV PORT=8810 AUCTION_DIR=/auction
 EXPOSE 8810

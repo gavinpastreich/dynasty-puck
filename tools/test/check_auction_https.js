@@ -38,7 +38,9 @@ fs.writeFileSync(OVR, [
   '      - auction:/auction:ro',
   '      - ' + OFF + ':/offsite',
   ''].join('\n'));
-const ENV = Object.assign({}, process.env, { AUCTION_DOMAIN: HOST, AUCTION_ORIGIN: SITE, RCLONE_DEST: '/offsite' });
+// the alert settings as .env would hold them (a mail server that isn't there: only the settings are checked here)
+const ENV = Object.assign({}, process.env, { AUCTION_DOMAIN: HOST, AUCTION_ORIGIN: SITE, RCLONE_DEST: '/offsite',
+  AUCTION_SITE_URL: 'https://site.example/dp/staging/', AUCTION_SMTP: 'smtp://auction%40league.test:pw@127.0.0.1:2', AUCTION_MAIL_FROM: 'auction@league.test' });
 const dc = (...a) => execFileSync('docker', ['compose', '-p', PROJ, '-f', path.join(DEPLOY, 'docker-compose.yml'), '-f', OVR, ...a], { encoding: 'utf8', env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let n = 0, fails = 0;
@@ -113,6 +115,9 @@ const setupDoc = () => ({ id: 'https-test', settings: { name: 'HTTPS test', open
     const key = (/SETUP KEY: (\S+)/.exec(dc('logs', 'auction')) || [])[1];
     ok(!!key, 'the setup key is in `docker compose logs auction`');
     ok(/Visitor addresses: X-Forwarded-For, 1 from the right/.test(dc('logs', 'auction')), 'the log says where visitor addresses come from');
+    const alLine = (/Alerts with the room closed: .*/.exec(dc('logs', 'auction')) || [''])[0];
+    ok(/notifications on \(sender https:\/\/site\.example\), email on \(from auction@league\.test\), room at https:\/\/site\.example\/dp\/staging\//.test(alLine) && !/pw@/.test(dc('logs', 'auction')),
+      'the compose file passes the alert settings from .env (and the log never shows the mail password): ' + alLine.slice(0, 140));
     const su = await api('POST', '/api/setup', null, { key, setup: setupDoc(), commishPassword: 'commish-secret-1' });
     ok(su.ok && Object.keys(su.passwords).length === 4, 'set up over HTTPS');
     const CM = su.token;

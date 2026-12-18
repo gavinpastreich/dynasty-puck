@@ -1,0 +1,257 @@
+'use strict';
+/* Alerts with the auction room closed: what a team needs to know in a slow auction (days of 24-hour clocks), sent to
+   its phones and computers (Web Push: the browser's own notifications, no app to install) and, for a manager who
+   wants it, by email.
+
+   What is sent (each team picks which, on the room's 🔔 Alerts):
+     bids   outbid on a player it led (its max bid topped included); a player it had a max on put up, and whether
+            that max leads
+     won    a player it won, the price, the years (and what it pays with a hometown discount)
+     turn   its turn to nominate (turns)
+     home   a player it has the hometown discount on put up by another team
+     room   the auction starts, pauses (and why), runs again, ends
+
+   Web Push: the page subscribes with the browser's push service (Chrome and Android: Google; Firefox: Mozilla; Safari
+   and iPhone home-screen apps: Apple) and the server sends each message encrypted for that device only (RFC 8291,
+   signed with the server's own key, RFC 8292: tools/app-server/webpush.js). A device's notifications belong to its
+   sign-in: signed out (by itself, a new team password, the commissioner) and nothing more goes to it. A push service
+   that says a subscription is gone has it forgotten.
+   Email (the server needs a mail account: AUCTION_SMTP, see docs/AUCTION_ROOM.md): a manager adds an address, gets a
+   six-digit code there, types it in the room. Alerts go in batches, at most one email per team every --mail-gap-ms
+   (10 minutes), 40 a day; an outbid that's no longer true when the email goes (the team leads again) is left out, and
+   one on a player sold since says who got him.
+   Kept in alerts.json in the data folder (the server's push key, each team's devices and address): not part of the
+   auction, so not in its records or backups. */
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
+const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
+
+const KINDS = { bids: 'Outbid, and players you have a max on put up', won: 'Players you win', turn: 'Your turn to nominate', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends' };
+const DEF = { bids: true, won: true, turn: true, home: true, room: true };
+const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5;
+const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
+const mask = (em) => { const [u, d] = String(em).split('@'); return u.slice(0, 1) + '•••@' + d; };
+
+function make(o) {
+  const F = path.join(o.dir, 'alerts.json');
+  let D;
+  try { D = JSON.parse(fs.readFileSync(F, 'utf8')); } catch (e) { D = {}; }
+  D.teams = D.teams || {};
+  const save = () => { const t = F + '.tmp'; fs.writeFileSync(t, JSON.stringify(D), { mode: 0o600 }); fs.renameSync(t, F); };
+  const webOn = !!o.subject, mailOn = !!(o.smtp && MAIL.okAddr(o.mailFrom));
+  const GAP = Math.max(200, +o.gapMs || 6e5);
+  const stat = { push: 0, pushFail: 0, gone: 0, mail: 0, mailFail: 0, err: '' };
+  const team = (t) => { if (!D.teams[t]) D.teams[t] = {}; return D.teams[t]; };
+  const kindsOf = (t) => Object.assign({}, DEF, (D.teams[t] || {}).kinds || {});
+  function vapid() { if (!D.vapid || !D.vapid.d) { D.vapid = WP.newKeys(); save(); } return D.vapid; }
+  const S = () => o.getS();
+  const pn = (pid) => ((S().pool || {})[pid] || {}).n || 'A player';
+  const nm = (t) => o.A.name(S(), t);
+  const fm = (x) => o.A.fmtM(x);
+  // a time in the league's own zone (the overnight pause's): the server doesn't know each manager's
+  function when(ms) {
+    const tz = ((S().settings || {}).sleep || {}).tz || 'America/New_York';
+    try { return new Date(ms).toLocaleString('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).replace(',', ''); }
+    catch (e) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
+  }
+
+  // ---------------------------------------------------------------- what changed: compared with the last look
+  let prev = null;
+  function snap(X) {
+    return { id: X.id, v: X.v, status: X.status, paused: !!X.paused, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
+      lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), done: new Set(X.done.map((d) => d.id + ':' + d.soldAt)) };
+  }
+  function reset() { prev = S() ? snap(S()) : null; }
+  function scan() {
+    const X = S(); if (!X) { prev = null; return; }
+    const cur = snap(X);
+    if (!prev || prev.id !== X.id || cur.v < prev.v) { prev = cur; return; }
+    if (cur.v === prev.v) return;
+    const ev = [], P = prev; prev = cur;
+    const inLeague = (t) => !!t && X.teams.some((x) => x.t === t);
+    cur.lots.forEach((c, id) => {
+      const p = P.lots.get(id), L = X.lots.find((x) => x.id === id);
+      if (!p) {
+        // put up: the hometown team, and every team that had set a max on him before
+        const ht = o.A.htdTeam(X, c.pid);
+        if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', { k: 'home:' + id, ic: '🏠', t: pn(c.pid) + ' is up for bids, and you have his hometown discount (you pay 10% less than your bid). ' + (c.by === ht ? 'You lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
+        X.teams.forEach((x) => {
+          const m = (X.maxes[x.t] || {})[c.pid];
+          if (!m || x.t === L.nomBy || x.t === ht) return;
+          ev.push([x.t, 'bids', c.by === x.t ? { k: 'ob:' + id, lot: id, ic: '🤖', t: pn(c.pid) + ' is up: your max bid leads at ' + fm(c.bid) + ', ends ' + when(L.ends) }
+            : { k: 'ob:' + id, lot: id, ic: '⚠️', t: pn(c.pid) + ' is up and your max bid doesn\'t lead: ' + nm(c.by) + ' is at ' + fm(c.bid) + ', ends ' + when(L.ends) }]);
+        });
+      } else if (p.by && p.by !== c.by && inLeague(p.by)) {
+        ev.push([p.by, 'bids', { k: 'ob:' + id, lot: id, ic: '⚠️', t: 'Outbid on ' + pn(c.pid) + ': ' + nm(c.by) + ' leads at ' + fm(c.bid) + ', ends ' + when(L.ends) }]);
+      }
+    });
+    X.done.forEach((d) => {
+      if (P.done.has(d.id + ':' + d.soldAt) || d.ret || d.void || !inLeague(d.by)) return;
+      ev.push([d.by, 'won', { k: 'won:' + d.id, ic: '✅', t: 'You won ' + pn(d.pid) + ' for ' + fm(d.bid) + (d.htd ? ' (you pay ' + fm(d.pay) + ' with the hometown discount)' : '') + ': ' + d.term + (d.term === 1 ? ' year' : ' years') }]);
+    });
+    if (cur.turn && cur.turn !== P.turn && cur.status === 'live' && inLeague(cur.turn)) ev.push([cur.turn, 'turn', { k: 'turn', ic: '🎯', t: 'Your turn to nominate' + (X.turn.ends ? ', by ' + when(X.turn.ends) : '') }]);
+    const all = (it) => X.teams.forEach((x) => ev.push([x.t, 'room', Object.assign({}, it)]));
+    if (cur.status === 'live' && P.status === 'setup') all({ k: 'room', ic: '🔨', t: 'The auction is open: players can be put up and bid on' });
+    if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
+    else if (cur.paused && !P.paused) all({ k: 'room', ic: '⏸', t: 'The auction is paused' + (X.paused.why ? ': ' + X.paused.why : '') + '. Clocks are stopped' });
+    else if (!cur.paused && P.paused && cur.status === 'live') all({ k: 'room', ic: '▶️', t: 'The auction is running again: the clocks have restarted' });
+    ev.forEach((e) => deliver(e[0], e[1], e[2]));
+  }
+  function deliver(t, kind, it) {
+    if (!D.teams[t] || !kindsOf(t)[kind]) return;
+    it.kind = kind; it.at = Date.now();
+    if (webOn) webSend(t, it, null);
+    if (mailOn && D.teams[t].mail && D.teams[t].mail.ok) queue(t, it);
+  }
+
+  // ---------------------------------------------------------------- Web Push
+  const live = (t) => {
+    const x = D.teams[t]; if (!x || !x.web) return [];
+    const ok = x.web.filter((s) => o.sessOk(s.sid, t));
+    if (ok.length !== x.web.length) { x.web = ok; save(); }
+    return ok;
+  };
+  const sent = new Map();   // team -> times of the last pushes (a runaway loop can't flood a phone)
+  function webSend(t, it, only) {
+    let subs = live(t); if (only) subs = subs.filter((s) => s.sid === only);
+    if (!subs.length) return Promise.resolve(0);
+    const now = Date.now(), recent = (sent.get(t) || []).filter((x) => now - x < 6e5);
+    if (recent.length >= 60 && !it.test) return Promise.resolve(0);
+    recent.push(now); sent.set(t, recent);
+    const msg = { title: ((S() && S().settings.name) || 'Auction') + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, 300), url: '#/auction-room', tag: sha(t + '|' + it.k).slice(0, 24) };
+    return Promise.all(subs.map((s) => WP.send(s, msg, { keys: vapid(), subject: o.subject, urgent: it.kind !== 'room', ttl: 2 * 864e5 }).then((r) => {
+      if (r.ok) { stat.push++; s.last = Date.now(); return 1; }
+      stat.pushFail++; stat.err = (r.err || 'push service answered ' + r.status).slice(0, 160);
+      if (r.gone) { stat.gone++; const x = D.teams[t]; x.web = (x.web || []).filter((y) => y.endpoint !== s.endpoint); save(); }
+      return 0;
+    }))).then((a) => a.reduce((n, x) => n + x, 0));
+  }
+
+  // ---------------------------------------------------------------- email: batches
+  function queue(t, it) {
+    const x = team(t), q = x.q = x.q || { pend: [], last: 0, day: '', n: 0 };
+    q.pend = q.pend.filter((y) => y.k !== it.k).concat([it]).slice(-60);
+    save();
+  }
+  // an alert as it stands when the email goes: an outbid that's no longer true is dropped, one on a player sold since
+  // says who got him (a team's own win has its own line), a turn that has passed is dropped
+  function fresh(t, it) {
+    const X = S(); if (!X) return null;
+    if (it.lot) {
+      const L = X.lots.find((l) => l.id === it.lot);
+      if (L) return L.by === t ? null : Object.assign({}, it, { t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + fm(L.bid) + ', ends ' + when(L.ends) });
+      const d = X.done.filter((y) => y.id === it.lot && !y.ret && !y.void).pop();
+      if (!d || d.by === t) return null;
+      return Object.assign({}, it, { ic: '🔨', t: pn(d.pid) + ' went to ' + nm(d.by) + ' for ' + fm(d.bid) });
+    }
+    if (it.kind === 'turn') return X.turn && X.order[X.turn.i] === t && X.status === 'live' ? it : null;
+    return it;
+  }
+  const busy = new Set();
+  function mailOut(to, subject, text) {
+    return Promise.race([MAIL.send(o.smtp, { from: o.mailFrom, fromName: (S() && S().settings.name) || 'Dynasty Puck auction', to, subject, text }),
+      new Promise((r, j) => setTimeout(() => j(new Error('the mail server took over a minute')), 6e4).unref())])
+      .then(() => { stat.mail++; return true; }, (e) => { stat.mailFail++; stat.err = String(e.message || e).slice(0, 160); console.error('email:', stat.err); return false; });
+  }
+  const roomLink = () => (o.siteUrl ? o.siteUrl + '#/auction-room' : 'the Auction room page');
+  function flush() {
+    if (!mailOn || !S()) return;
+    const now = Date.now(), today = new Date().toISOString().slice(0, 10);
+    Object.keys(D.teams).forEach((t) => {
+      const x = D.teams[t], q = x.q;
+      if (!q || !q.pend.length || busy.has(t)) return;
+      if (!x.mail || !x.mail.ok) { delete x.q; save(); return; }
+      if (q.day !== today) { q.day = today; q.n = 0; }
+      if (q.n >= MAIL_DAY) return;
+      const oldest = Math.min.apply(null, q.pend.map((y) => y.at));
+      if (now < (q.last || 0) + GAP || now - oldest < Math.min(GAP, 6e4)) return;   // a burst goes in one email
+      const k = kindsOf(t), pend = q.pend.filter((y) => k[y.kind]).map((y) => fresh(t, y)).filter(Boolean);
+      const was = q.pend; q.pend = [];
+      if (!pend.length) { save(); return; }
+      const name = S().settings.name || 'Auction', one = pend.length === 1, clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+      const subject = clip(name + ' · ' + nm(t) + ': ' + (one ? pend[0].t : pend.length + ' alerts (' + pend[0].t + ')'), 150);
+      const text = 'The auction for ' + nm(t) + ':\n\n' + pend.slice(0, 30).map((y) => (y.ic ? y.ic + ' ' : '') + y.t).join('\n\n') +
+        (pend.length > 30 ? '\n\n…and ' + (pend.length - 30) + ' more' : '') + '\n\nThe room: ' + roomLink() +
+        '\n\n--\nYou get this because a manager of ' + nm(t) + ' turned on email alerts for this address in the auction room. Choose what is sent, or stop them, from the room\'s 🔔 Alerts.\n';
+      q.last = now; q.n++; busy.add(t); save();
+      mailOut(x.mail.to, subject, text).then((okd) => {
+        busy.delete(t);
+        if (okd || D.teams[t] !== x || !x.q) return;
+        // not sent: back in the queue, to go with the next batch a gap later
+        x.q.pend = was.filter((y) => !x.q.pend.some((z) => z.k === y.k)).concat(x.q.pend).slice(-60); x.q.n = Math.max(0, x.q.n - 1); save();
+      });
+    });
+  }
+  if (mailOn) setInterval(() => { try { flush(); } catch (e) { console.error('email alerts:', e.stack || e); } }, Math.min(6e4, Math.max(100, GAP / 4))).unref();
+
+  // ---------------------------------------------------------------- what the room shows, and changes
+  function view(sess) {
+    const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
+    return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
+      mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
+      kinds: kindsOf(sess.t), names: KINDS };
+  }
+  const asks = new Map();   // team -> times a code or a test email went out (a team can't make the server spam an address)
+  const askOk = (t, n) => { const now = Date.now(), a = (asks.get(t) || []).filter((x) => now - x < 36e5); if (a.length >= n) return false; a.push(now); asks.set(t, a); return true; };
+  async function post(sess, b) {
+    const t = sess.t, fail = (code, err) => ({ code, body: { ok: false, err } }), done = (msg) => ({ code: 200, body: Object.assign(view(sess), msg ? { msg } : {}) });
+    if (b.kinds && typeof b.kinds === 'object') {
+      const k = {}; Object.keys(DEF).forEach((n) => { if (typeof b.kinds[n] === 'boolean') k[n] = b.kinds[n]; });
+      team(t).kinds = Object.assign(kindsOf(t), k); save();
+      return done('Saved');
+    }
+    if (b.sub) {
+      if (!webOn) return fail(409, 'This auction server doesn\'t send notifications (it needs a push sender address: --vapid-subject)');
+      const s = WP.okSub(b.sub, o.pushHosts);
+      if (!s) return fail(400, 'That isn\'t a notification subscription this server can use');
+      const x = team(t); x.web = (x.web || []).filter((y) => y.endpoint !== s.endpoint && y.sid !== sess.sid);
+      x.web.push(Object.assign(s, { sid: sess.sid, at: Date.now(), dev: String(b.dev || '').replace(/[^\w .,()/-]/g, '').slice(0, 60) }));
+      x.web = x.web.slice(-WEB_MAX); save();
+      return done('On for this device');
+    }
+    if (b.off === 'web') { const x = team(t); x.web = (x.web || []).filter((y) => y.sid !== sess.sid); save(); return done('Off for this device'); }
+    if (b.test === 'web') {
+      if (!live(t).some((s) => s.sid === sess.sid)) return fail(409, 'Notifications aren\'t on for this device');
+      const n = await webSend(t, { k: 'test', test: 1, ic: '🔔', t: 'Test: alerts for ' + nm(t) + ' come to this device, with the room closed' }, sess.sid);
+      return n ? done('Sent') : fail(502, 'The browser\'s push service didn\'t take it' + (stat.err ? ' (' + stat.err + ')' : '') + ': turn notifications off and on again on this device');
+    }
+    if (typeof b.email === 'string') {
+      if (!mailOn) return fail(409, 'This auction server doesn\'t send email (it needs a mail account: AUCTION_SMTP)');
+      const x = team(t), to = b.email.trim().toLowerCase();
+      if (!to) { delete x.mail; delete x.q; save(); return done('Email alerts off'); }
+      if (!MAIL.okAddr(to)) return fail(400, 'That doesn\'t look like an email address');
+      if (!askOk(t, 5)) return fail(429, 'That\'s a lot of codes: wait an hour');
+      const code = String(crypto.randomInt(1e6)).padStart(6, '0');
+      const okd = await mailOut(to, (S().settings.name || 'Auction') + ': your code ' + code, 'Your code for the auction\'s email alerts (' + nm(t) + '): ' + code + '\n\nType it in the room\'s 🔔 Alerts box. It works for a day.\nIf you didn\'t ask for this, ignore this email: nothing is sent to you without the code.\n');
+      if (!okd) return fail(502, 'The email didn\'t go (' + stat.err + '). Check the address, or tell the commissioner');
+      x.mail = { to, ok: false, code: sha(code + '|' + to), at: Date.now(), tries: 0 }; delete x.q; save();
+      return done('Code sent to ' + mask(to));
+    }
+    if (typeof b.code === 'string') {
+      const x = team(t), m = x.mail;
+      if (!m || m.ok) return fail(409, 'No code is waiting: type your address first');
+      if (Date.now() - m.at > CODE_MS || m.tries >= 6) { delete x.mail; save(); return fail(410, 'That code ran out: ask for a new one'); }
+      m.tries++;
+      if (sha(b.code.replace(/\D/g, '') + '|' + m.to) !== m.code) { save(); return fail(403, 'That isn\'t the code (' + (6 - m.tries) + ' tries left)'); }
+      m.ok = true; delete m.code; delete m.tries; x.q = { pend: [], last: 0, day: '', n: 0 }; save();
+      return done('Email alerts on for ' + mask(m.to));
+    }
+    if (b.test === 'mail') {
+      const m = (D.teams[t] || {}).mail;
+      if (!mailOn || !m || !m.ok) return fail(409, 'Email alerts aren\'t on');
+      if (!askOk(t, 5)) return fail(429, 'That\'s a lot of test emails: wait an hour');
+      const okd = await mailOut(m.to, (S().settings.name || 'Auction') + ' · ' + nm(t) + ': test', '🔔 Test: the auction\'s alerts for ' + nm(t) + ' come to this address.\n\nThe room: ' + roomLink() + '\n');
+      return okd ? done('Test email sent') : fail(502, 'The email didn\'t go (' + stat.err + ')');
+    }
+    return fail(400, 'Nothing to change');
+  }
+  // for the commissioner's Devices view: how many teams will hear about things, and how (counts, never the addresses)
+  const status = () => {
+    const by = {};
+    Object.keys(D.teams).forEach((t) => { const w = live(t).length, m = !!(D.teams[t].mail && D.teams[t].mail.ok); if (w || m) by[t] = { web: w, mail: m }; });
+    return { web: webOn, mail: mailOn, teams: Object.keys(by).length, by, sent: stat.push, mails: stat.mail, failed: stat.pushFail + stat.mailFail, err: stat.err || undefined };
+  };
+  reset();
+  return { scan, reset, view, post, status, flush, KINDS };
+}
+module.exports = make;

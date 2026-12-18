@@ -22,6 +22,12 @@ services:
       AUCTION_TRUST_PROXY: "1"       # Caddy in front: the visitor's address is the last X-Forwarded-For entry
       AUCTION_PROXY_HOPS: "1"
       AUCTION_DOWN_PAUSE_SECS: ${AUCTION_DOWN_PAUSE_SECS:-60}
+      # alerts with the room closed (env.example)
+      AUCTION_SITE_URL: ${AUCTION_SITE_URL:-}
+      AUCTION_SMTP: ${AUCTION_SMTP:-}
+      AUCTION_MAIL_FROM: ${AUCTION_MAIL_FROM:-}
+      AUCTION_VAPID_SUBJECT: ${AUCTION_VAPID_SUBJECT:-}
+      AUCTION_ALERTS: ${AUCTION_ALERTS:-1}
     volumes:
       - auction:/auction
     expose:

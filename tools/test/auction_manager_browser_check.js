@@ -1,7 +1,9 @@
 // node tools/test/auction_manager_browser_check.js   (needs Playwright; PORT=8823 by default; screenshots go to a temp folder)
 // a manager's side of a slow auction, against a real auction server serving the site: signing in, the room before the
 // start, a phone's fields (no iPhone zoom), the search box while the room repaints, a tap on a card that just moved,
-// plain bids vs max bids, a max with no room, "since you were last here", pauses, the overnight stop, and Results on a phone
+// plain bids vs max bids, a max with no room, "since you were last here", alerts with the room closed (notifications on
+// the phone through a stand-in push service, email with a code through a stand-in mail server), pauses, the overnight
+// stop, and Results on a phone
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -12,8 +14,15 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
-  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '300'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  // the stand-ins for a browser's push service and a mail server (tools/test/auction_test_fakes.js)
+  const FK = require(path.join(__dirname, 'auction_test_fakes.js')), FP = PORT + 40, MP = PORT + 41;
+  const PS = FK.pushService(FP, 'mailto:auction@example.test'), MS = FK.mailServer(MP);
+  await PS.listen(); await MS.listen();
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '300',
+    '--push-hosts', '127.0.0.1:' + FP, '--vapid-subject', 'mailto:auction@example.test', '--mail-gap-ms', '1500', '--site-url', URL0 + '/'],
+  { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { AUCTION_SMTP: 'smtp://localhost:' + MP, AUCTION_MAIL_FROM: 'auction@example.test' }) });
   let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
+  process.on('exit', () => { try { srv.kill(); } catch (e) { /* gone */ } });   // a crash mid-test leaves no server behind
   for (let i = 0; i < 50 && !/SETUP KEY: (\S+)/.test(out); i++) await wait(100);
   const key = /SETUP KEY: (\S+)/.exec(out)[1];
   const browser = await chromium.launch();
@@ -159,6 +168,74 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(!(await b2.$('.aur-since')), '"Got it" clears it');
   await b2.reload(); await b2.waitForSelector('.aur-lot'); await b2.waitForTimeout(1200);
   ok(!(await b2.$('.aur-since')), 'and it stays cleared after a reload');
+  // ---------------------------------------------------------------- alerts with the room closed
+  // the phone's push service is the stand-in: PushManager.subscribe() hands back that device's subscription (headless
+  // Chromium has no push service of its own); the rest is real: the page's helper (assets/push-sw.js) registers, the
+  // server encrypts each alert for the device and signs it, and the stand-in reads it with the device's key
+  const dB = PS.device('phoneB');
+  await bCtx.grantPermissions(['notifications'], { origin: URL0 });
+  await bCtx.addInitScript((sub) => {
+    const K = 'test_push_sub', mk = (key) => ({ endpoint: sub.endpoint, expirationTime: null, options: { applicationServerKey: key }, toJSON: () => sub, unsubscribe: () => { localStorage.removeItem(K); return Promise.resolve(true); } });
+    if (window.PushManager) {
+      PushManager.prototype.subscribe = function (o) { localStorage.setItem(K, '1'); return Promise.resolve(mk(o.applicationServerKey)); };
+      PushManager.prototype.getSubscription = function () { return Promise.resolve(localStorage.getItem(K) ? mk(null) : null); };
+    }
+  }, dB.sub);
+  await b2.reload(); await b2.waitForSelector('.aur-lot');
+  await b2.waitForSelector('.aur-alnote', { timeout: 5000 }).catch(() => {});
+  const note = await b2.evaluate(() => (document.querySelector('.aur-alnote') || {}).innerText || '');
+  ok(/Get told when you're outbid/.test(note) && /notifications on this (phone|device) or email/.test(note), 'the room suggests alerts with the room closed: ' + note.replace(/\n+/g, ' / '));
+  await b2.click('.aur-alnote [data-act=notify]');
+  await b2.waitForSelector('#aur-al [data-al=won]', { timeout: 8000 }).catch(async () => console.log('    alerts window:', await b2.evaluate(() => [(document.querySelector('#aur-al') || {}).innerText, window.isSecureContext, typeof window.PushManager, 'serviceWorker' in navigator, window.Notification && Notification.permission])));
+  await b2.screenshot({ path: path.join(SP, 'aur-mgr-alerts.png') });
+  await b2.click('#aur-al [data-al=won]');
+  await b2.waitForSelector('#aur-al [data-al=wtest]', { timeout: 8000 }).catch(() => {});
+  const on1 = await b2.evaluate(() => [document.querySelector('#aur-al').innerText, navigator.serviceWorker.getRegistration('assets/aupush/').then((r) => r && r.scope)]);
+  const scope = await b2.evaluate(() => navigator.serviceWorker.getRegistration('assets/aupush/').then((r) => (r ? r.scope : '')));
+  ok(/On for this device/.test(on1[0]) && /\/assets\/aupush\/$/.test(scope), 'Turn on for this device: on, with the helper under its own scope (' + scope + ')');
+  let k0 = PS.got.length;
+  await b2.click('#aur-al [data-al=wtest]');
+  await (async () => { for (let i = 0; i < 60 && !PS.to('phoneB', k0).length; i++) await wait(50); })();
+  const tp = PS.to('phoneB', k0)[0];
+  ok(tp && !tp.why.length && /^🔔 Test: alerts for /.test(tp.msg.body) && tp.msg.url === '#/auction-room', 'Send a test: the push reaches the phone, signed and readable only by it: ' + (tp && tp.msg.body));
+  // what to send: wins off
+  await b2.click('#aur-al [data-alk=won]');
+  await b2.waitForTimeout(500);
+  const kinds = await b2.evaluate(() => DP.AU.api('GET', '/api/alerts').then((j) => j.kinds));
+  ok(kinds && kinds.won === false && kinds.bids === true, 'unticking "Players you win" is saved on the server');
+  await b2.click('#aur-al [data-alk=won]'); await b2.waitForTimeout(400);
+  // email with a code
+  let m0 = MS.mails.length;
+  await b2.fill('#aur-alm', 'manager.b@example.com');
+  await b2.click('#aur-al form[data-alf=mail] button');
+  await (async () => { for (let i = 0; i < 60 && MS.mails.length <= m0; i++) await wait(50); })();
+  const code = MS.mails[m0] && (/: (\d{6})/.exec(MS.text(MS.mails[m0])) || [])[1];
+  await b2.waitForSelector('#aur-alc');
+  ok(!!code && MS.mails[m0].to === 'manager.b@example.com', 'Send me a code: a six-digit code by email');
+  await b2.fill('#aur-alc', code);
+  await b2.click('#aur-al form[data-alf=code] button');
+  await b2.waitForSelector('#aur-al [data-al=mtest]', { timeout: 5000 }).catch(() => {});
+  ok(/✓ To m•••@example\.com/.test(await b2.$eval('#aur-al', (x) => x.innerText)), 'the code turns email alerts on (the address shown masked)');
+  await b2.screenshot({ path: path.join(SP, 'aur-mgr-alerts-on.png') });
+  await b2.click('#aur-al [data-al=close]');
+  await b2.waitForTimeout(400);
+  ok(!(await b2.$('.aur-alnote')), 'with alerts on, the room\'s note is gone');
+  // an outbid with the room closed: a push to the phone, then one email
+  const bLead = await b2.evaluate(() => { const me = DP.AU.me().t; const L = DP.AU.v.lots.find((x) => x.by !== me); return L ? L.id : ''; });
+  r = await b2.evaluate((l) => DP.AU.act({ type: 'bid', lot: l, amt: window.DPA.nextBid(DP.AU.state(), DP.AU.v.lots.find((x) => x.id === l)) }), bLead);
+  await b2.goto('about:blank');
+  k0 = PS.got.length; m0 = MS.mails.length;
+  const nb = await c.evaluate((l) => { const L = DP.AU.v.lots.find((x) => x.id === l); return DP.AU.act({ type: 'bid', lot: l, amt: window.DPA.nextBid(DP.AU.state(), L) }); }, bLead);
+  await (async () => { for (let i = 0; i < 80 && !PS.bodies('phoneB', k0).some((x) => /Outbid/.test(x)); i++) await wait(50); })();
+  ok(r.ok && nb.ok && PS.bodies('phoneB', k0).some((x) => /^⚠️ Outbid on .*: .* leads at \$/.test(x)), 'outbid with the room closed: the phone gets it: ' + PS.bodies('phoneB', k0).join(' | '));
+  await (async () => { for (let i = 0; i < 100 && MS.mails.length <= m0; i++) await wait(50); })();
+  ok(MS.mails.length > m0 && /Outbid on/.test(MS.text(MS.mails[m0])) && MS.text(MS.mails[m0]).indexOf(URL0 + '/#/auction-room') >= 0, '... and an email a moment later, with the link to the room');
+  await b2.goto(URL0 + '/#/auction-room'); await b2.waitForSelector('.aur-lot');
+  // the commissioner sees who has alerts on, to nudge the rest
+  await cm.goto(URL0 + '/#/auction-admin'); await cm.waitForSelector('[data-srv=devices]');
+  await cm.click('[data-srv=devices]'); await cm.waitForSelector('#aur-srv table', { timeout: 5000 }).catch(() => {});
+  const alTxt = await cm.$eval('#aur-srv', (x) => x.innerText).catch(() => '');
+  ok(/Alerts with the room closed \(notifications and email\): 1 of 14 teams/.test(alTxt) && /None yet:/.test(alTxt) && !/manager\.b@/.test(alTxt), 'the commissioner\'s Devices view says which teams have alerts on: ' + alTxt.split('\n')[0].slice(0, 120));
   // ---------------------------------------------------------------- a pause: the reason in the toast, the buttons off
   r = await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'checking a contract' }));
   await b2.waitForFunction(() => DP.AU.v.paused);
@@ -191,6 +268,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   console.log('\nscreenshots in ' + SP);
   console.log((fail ? '❌ ' : '✅ ') + pass + ' passed, ' + fail + ' failed');
-  await browser.close(); srv.kill();
+  await browser.close(); srv.kill(); PS.close(); MS.close();
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

@@ -2,6 +2,8 @@
 // scope of its own (assets/push/, where there are no pages), so it never handles the site's pages or requests: the
 // offline copy (sw.js) and the league server's /api are untouched. It only shows what the server sends and opens the
 // app on a tap. The server sends { title, body, url: '#/...', tag } (tools/app-server/server.js, wpMsg).
+// The auction room registers the same file under another scope (assets/aupush/), for the auction server's alerts
+// (tools/auction-server/alerts.js): a scope holds one subscription, and each server signs with its own key.
 var ROOT = new URL('../', self.location.href).href;   // the app: this file is in its assets/ folder
 var page = function (u) { return ROOT + (/^#\/[\w\-./?=&%+~,:]*$/.test(String(u || '')) ? u : '#/app'); };
 

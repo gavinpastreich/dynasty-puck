@@ -48,6 +48,20 @@ The room is three parts:
 7. The winning bid sets the contract's term (the league's bands, shown on **Rules**). The team that held a player
    continuously from the trade deadline until he became a free agent pays 10% less than its bid (never under the league
    minimum); the bid still sets the term.
+8. **🔔 Alerts** (the button in the room; a note at the top suggests it until you turn them on): get told with the
+   room closed when you're outbid, when a player you set a max on is put up (and whether your max leads), when you win
+   a player, when it's your turn to nominate, when one of your hometown-discount players is put up, and when the
+   auction starts, pauses (with the reason), runs again or ends. Two ways, either or both:
+   - **Notifications on this device**: **Turn on**, then allow notifications when the browser asks. Each phone or
+     computer turns them on for itself, and signing a device out stops them there. On an iPhone or iPad they work
+     only from the site saved to the home screen (Safari → Share → Add to Home Screen, open it from there, sign in):
+     that's Apple's rule. Android phones and computers work in the browser.
+   - **Email**: type an address, then the six-digit code sent to it (good for a day). At most one email per team
+     every 10 minutes, with everything since the last one: an outbid you've fixed by then is left out, and a player
+     who sold since is told as sold.
+
+   Untick what you don't want under **What to send** (for the whole team: every device and the email). **Send a
+   test** checks each way.
 
 The **practice room** (Sign in & setup → Try the practice room) runs a short auction on your device against bots that
 bid off HQ's values. Use it to learn the buttons before the real one.
@@ -183,7 +197,7 @@ Three setups are ready in `tools/auction-server/deploy/`:
 
 | Setup | What it takes | Tested here |
 | --- | --- | --- |
-| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js` (37 checks), `check_auction_setup_script.js` (13) and a full mock auction in 15 browsers, `auction_https_rehearsal.js` (50) |
+| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js` (38 checks), `check_auction_setup_script.js` (13) and a full mock auction in 15 browsers, `auction_https_rehearsal.js` (50) |
 | **Fly.io**: `fly.toml` | a Fly account, the `fly` command | the image and a root-owned disk like Fly's volumes (`check_auction_container.js`); not on Fly itself |
 | **Render**: `render.yaml` | a paid Render instance with a disk | the image; not on Render itself |
 
@@ -273,6 +287,36 @@ where the visitor's address is. If it isn't, every manager looks like the same v
 **Check it on any host**: open `https://<server>/api/status` on a phone with Wi-Fi off and on a computer. Each answer's
 `ip` should be that device's own public address, and the two should differ.
 
+### Alerts with the room closed
+
+Managers turn them on in the room (🔔 Alerts, see "For the managers"). On the server:
+
+- **Notifications on phones and computers (Web Push)** need no account and no setting. At its first start the server
+  makes its own signing keys (kept in `alerts.json`), signs each notification itself and encrypts it so only that
+  device can read it. The push services (Google's, Apple's, Mozilla's, Microsoft's) want a contact address: the
+  server gives the room's address (`AUCTION_SITE_URL`, or the https address in `AUCTION_ORIGIN`). To give an email
+  instead, set `AUCTION_VAPID_SUBJECT=mailto:you@example.com`. The site must be on https (GitHub Pages is).
+- **Email** needs an account to send from, in `AUCTION_SMTP`, and only in the environment: the `.env` file (setup
+  script and compose; it is readable only by root), `fly secrets set` on Fly, the dashboard on Render. Never on the
+  command line or in a committed file. For Gmail: turn on 2-step verification, make an app password (Google account
+  → Security → App passwords), and write it as `smtps://you%40gmail.com:the-app-password@smtp.gmail.com:465` (the
+  `@` in the address as `%40`). `AUCTION_MAIL_FROM` sets the From address if it isn't the account's. A team gets at
+  most one email every 10 minutes (`--mail-gap-ms`) and 40 a day.
+- **`AUCTION_SITE_URL`**: where the room is, for the link in each email:
+  `https://gavinpastreich.github.io/dynasty-puck/staging/` while the room is on the preview site.
+- **Check**: the server's log says at the start what is on ("Alerts with the room closed: notifications on (sender
+  …), email on (from …), room at …"), and `/api/status` has `alerts: {web, mail}`. On the Commissioner page,
+  **Signed-in devices** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
+  the teams with none yet, and how many were sent.
+- **Off**: `AUCTION_ALERTS=0` or `--no-alerts`. Without `AUCTION_SMTP` email is simply not offered.
+
+What it keeps (`alerts.json`, readable only by the server): the signing keys; each team's notification addresses
+(the push service's, one per signed-in device, at most 8 a team), dropped when that device signs out or the push
+service says it's gone; the email address once its code was typed (the code itself is kept only as a hash, for a
+day); and each team's choices. A new setup keeps the email addresses and choices (a dress rehearsal's carry over to
+the real auction); devices sign in again, so notifications are turned on again. A new setup or a restore doesn't send
+alerts for what it changed.
+
 ### The container by itself
 
 ```sh
@@ -306,6 +350,13 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `--site` | `AUCTION_SITE=1` | also serve the site itself, for a test with no GitHub Pages |
 | `--down-pause-secs` | `AUCTION_DOWN_PAUSE_SECS` | after a server outage longer than this (default 60 s), the auction starts paused |
 | `--backup-cmd '<shell>'` | `AUCTION_BACKUP_CMD` | run after each backup with `AUCTION_BACKUP` set to the file, to copy it off the machine |
+| `--site-url` | `AUCTION_SITE_URL` | where the room is, for the link in alert emails (and the push contact address) |
+| | `AUCTION_SMTP` | the mail account alert emails go from (environment only; see Alerts) |
+| `--mail-from` | `AUCTION_MAIL_FROM` | the From address of alert emails (default: the account's) |
+| `--vapid-subject` | `AUCTION_VAPID_SUBJECT` | the contact the push services get (`mailto:` or `https:`; default the room's address) |
+| `--mail-gap-ms` | `AUCTION_MAIL_GAP_MS` | the least time between two alert emails to a team (default 600000, 10 minutes) |
+| `--no-alerts` | `AUCTION_ALERTS=0` | no alerts with the room closed |
+| `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
 | `--verify` | | replay the record file, compare it with the saved state, then stop |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop |
@@ -318,6 +369,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them) |
 | `access.json` | password hashes, device key hashes, the setup key |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
+| `alerts.json` | the push signing keys, each team's notification addresses, alert email and choices (see Alerts) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore |
 | `alive` | when the server last ran |
 
@@ -330,7 +382,8 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
      2. choose a commissioner password;
      3. review the pool and budgets.
    - Send the passwords and the sign-in link.
-   - Have every manager sign in and confirm.
+   - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Signed-in
+     devices** on the Commissioner page shows who hasn't.
 2. **The day before**
    - Check settings and the Rules page.
    - Set an automatic start time, or plan to press Start.
@@ -386,6 +439,17 @@ Run these before any change to the room goes out:
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
+- `node tools/test/check_auction_alerts.js`: alerts with the room closed (51 checks), against a stand-in push service
+  that checks every notification the way the real ones do (the signature, the contact address, the encryption only
+  that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
+  - turning notifications on (an unknown push host or a bad key refused), two devices of one team, a test;
+  - outbid (who, the price, the end in league time), a player you set a max on put up (leading or not), a
+    hometown-discount player put up, a win with its years, the auction opening, pausing with its reason, running again;
+  - a kind turned off stays off; a device signed out, or a team given a new password, gets nothing more; a device
+    the push service says is gone is forgotten;
+  - email: the six-digit code (wrong codes counted, the code never kept), two outbids in one email, an outbid fixed
+    in time left out, a player sold since told as sold, a test;
+  - the commissioner's view of who has alerts on (no addresses in it); a restart keeps the keys, devices and address.
 - `node tools/test/auction_browser_check.js`: 15 real browsers (14 managers + the commissioner) against one server:
   - simultaneous nominations;
   - a 13-way race for one bid;
@@ -410,7 +474,7 @@ Run these before any change to the room goes out:
 
   Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
-  (33 checks):
+  (43 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;
   - before the start: when nominations open and how many each team gets; 16 px fields on a phone;
   - typing in the search box while the room repaints keeps the letters in order and the caret at the end;
@@ -418,6 +482,10 @@ Run these before any change to the room goes out:
   - a plain bid isn't "Your max"; a max with no open spots says it can't bid yet, and why;
   - "Since you were last here" after a while away (a win, an outbid lot, a player put up, a chat), cleared by Got it
     and still cleared after a reload;
+  - 🔔 Alerts on a phone: the room's note, notifications turned on under their own helper scope, a test that
+    reaches the phone (through the stand-in push service), a kind unticked, the email code, the note gone, then an
+    outbid with the room closed reaching the phone and, a moment later, the email; the commissioner's view of who
+    has alerts on;
   - a pause with its reason; the overnight stop (clocks "stopped", Bid buttons off, the reopening time) and the morning;
   - Results on a phone: the sales first, then the downloads;
   - no console errors.
@@ -430,11 +498,12 @@ Run these before any change to the room goes out:
   - a root-owned disk (like Fly's or Render's), still run as `node`.
 
   Needs Docker.
-- `node tools/test/check_auction_https.js`: the compose file and Caddyfile, over HTTPS (37 checks):
+- `node tools/test/check_auction_https.js`: the compose file and Caddyfile, over HTTPS (38 checks):
   - the certificate, HTTP to HTTPS, HSTS, CORS for the site;
   - the visitor's address (a forged X-Forwarded-For ignored) and the lockout per address;
   - a bid on another room's live stream within a second, through the proxy;
-  - compressed answers, a restart, a stop and start, and the off-machine copy.
+  - compressed answers, a restart, a stop and start, and the off-machine copy;
+  - the alert settings in `.env` reach the server (and its log never shows the mail password).
 
   Needs Docker and the caddy and rclone images.
 - `node tools/test/check_auction_setup_script.js`: `setup-vps.sh` on this machine, twice (13 checks). It needs Ubuntu
