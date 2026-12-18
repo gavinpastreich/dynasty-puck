@@ -169,8 +169,13 @@ function main() {
   const back = (days) => { let b = 0; hist.dates.forEach((d, i) => { if (new Date(d + 'T12:00:00Z').getTime() <= lastT - days * 864e5) b = i; }); return b; };
   const ref = [n - 1].concat(WINDOWS.map(back)).concat([0]);
   const P = {};
-  Object.keys(today.rows).forEach((id) => {
-    const o = hist.p[id];
+  // tonight's players, plus anyone a team owned on one of the comparison nights: a player dropped since and now worth
+  // under 0.5 isn't scored tonight, but his old team's total that night counted him (V.teams, the chart), so the team
+  // table's "then" (DP.teamValueMoves) needs him too
+  const ids = new Set(Object.keys(today.rows));
+  Object.keys(hist.p).forEach((id) => { const o = hist.p[id]; if (ref.some((i) => o.o[i] && o.v[i] !== null)) ids.add(id); });
+  ids.forEach((id) => {
+    const o = hist.p[id]; if (!o) return;
     P[id] = { v: o.v, m: ref.map((i) => (o.v[i] === null ? null : [o.w[i], o.o[i], o.c[i]])) };
   });
   // each team's total value on every kept night (the players it owned that night)

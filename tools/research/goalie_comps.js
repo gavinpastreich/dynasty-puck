@@ -33,9 +33,10 @@ G.forEach((q) => {
   }
   DP.meta.seasonId = S0;
   if (!snaps.length) return;
-  const nhl = q.car.filter((s) => s[1] === 'NHL' && s[3] > 0 && s[6] > 0.5), gp = nhl.reduce((a, s) => a + s[3], 0);
+  // NHL save % through 2025-26, the same span as the career games (the landing pages also hold this season's lines)
+  const nhl = q.car.filter((s) => s[0] <= 20252026 && s[1] === 'NHL' && s[3] > 0 && s[6] > 0.5), gp = nhl.reduce((a, s) => a + s[3], 0);
   const sv = gp ? Math.round(1000 * nhl.reduce((a, s) => a + s[3] * s[6], 0) / gp) / 1000 : null;
-  out.push([q.name, q.year, q.ov, q.cgp || 0, sv, snaps]);
+  out.push([q.name, q.year, q.ov, q.cgp || 0, sv, snaps, q.id]);
 });
 
 // ---- the matching (the same as DP.gcompsFor in pages-comps.js): one snapshot per past goalie, the nearest
@@ -79,7 +80,7 @@ if (process.argv.includes('--check')) {
 const doc = {
   v: 1, built: new Date().toISOString().slice(0, 10), drafts: [2005, 2016], careerThrough: '2025-26', W: W0, K: 20, undrafted: UND,
   note: 'Goalie draft picks 2005-2016 as the prospect model saw them after each of their first six seasons after the draft (age on Jan 1, save % vs league bases as E.goalieForm scores it, evidence games, pro-league share, main league that season, NHL games then), and what they became (career NHL games through 2025-26, NHL save % weighted by games). Source: NHL.com player pages (api-web landing).',
-  fields: ['name', 'draftYear', 'overall', 'careerGP', 'nhlSvPct', 'snaps: [seasonAfterDraft, age, svScore, evidenceGames, proShare, leagueIdx, nhlGPthen]'],
+  fields: ['name', 'draftYear', 'overall', 'careerGP', 'nhlSvPct', 'snaps: [seasonAfterDraft, age, svScore, evidenceGames, proShare, leagueIdx, nhlGPthen]', 'nhlId (a re-drafted goalie has two rows: the page keeps his nearer one)'],
   lgs, g: out
 };
 const txt = 'window.DP = window.DP || {}; DP.gcomps = ' + JSON.stringify(doc) + ';\n';
