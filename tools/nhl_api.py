@@ -18,6 +18,11 @@ OFFLINE = os.environ.get("DP_OFFLINE") == "1"
 REFRESH = set()  # cache-key prefixes to force-refresh
 
 
+def redact(url):
+    """The address with any key parameter's value blanked (apiKey=...), for printing: a Fantrax request carries its API key."""
+    return re.sub(r"(?i)([?&][a-z_-]*key=)[^&#]*", r"\1***", str(url))
+
+
 def _path(key):
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", key)
     return os.path.join(CACHE, safe + ".json")
@@ -54,7 +59,7 @@ def get(url, key, max_age_days=None, retries=3):
     if os.path.exists(p):  # stale cache beats nothing
         with open(p, encoding="utf-8") as f:
             return json.load(f)
-    print(f"  ! fetch failed {url}: {last}")
+    print(f"  ! fetch failed {redact(url)}: {last}")
     return None
 
 

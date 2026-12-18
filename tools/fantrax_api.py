@@ -51,6 +51,10 @@ MIN_ROSTERED = 100  # a whole league rosters 600+ players: a feed with fewer is 
 API_KEY = os.environ.get("FANTRAX_API_KEY", "").strip()
 KEY_PARAM = (os.environ.get("FANTRAX_KEY_PARAM") or "").strip() or "apiKey"   # an unset repository variable arrives as ""
 KEY_HEADER = (os.environ.get("FANTRAX_KEY_HEADER") or "").strip() or "X-API-Key"
+if API_KEY and os.environ.get("GITHUB_ACTIONS") == "true":
+    # GitHub hides the secret in the job logs only as written; the address carries it URL-encoded, so hide that form too
+    for _form in {urllib.parse.quote_plus(API_KEY), urllib.parse.quote(API_KEY, safe="")} - {API_KEY}:
+        print(f"::add-mask::{_form}")
 
 
 class FantraxRefused(RuntimeError):
