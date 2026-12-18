@@ -1,0 +1,798 @@
+# Work summary: what Claude has done on Dynasty Puck
+
+**Period:** Sep 26 – Dec 18, 2026, in one long working session, with breaks.
+**Last updated:** Dec 18, 2026, 20:43 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 283 on `main` (the live site) and 174 more that are only on the staging branch
+(`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
+
+## In one minute
+
+- **The live site** ([gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/)):
+  - Dynasty Puck HQ went live on Sep 26 and replaced the two old R apps (FA app and Prospect app).
+  - It has grown to about 85 pages: team, trade, matchup, prospect, draft, cap, offseason and league-history tools.
+  - It rebuilds itself every night from Fantrax, the NHL and a few public sources.
+  - During games a live job updates the scoreboard every 15 minutes.
+- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) runs the same site
+  with three larger pieces you haven't approved for the live site yet:
+  - a simpler menu (nine hubs);
+  - a full fantasy-app prototype, the "Potential fantasy app replacement" tab;
+  - **the auction room that replaces CouchManagers**, due for the summer 2027 auction.
+- **Everything is tested before it's pushed.** Each change runs the build, a set of automated rule and data checks, and
+  browser runs of every page on a desktop and a phone. On top of that come repeated usability tests, data audits and
+  security reviews.
+- **What needs you** is in the next section. The most urgent item is the **Fantrax API key**: without it the roster
+  data has been frozen since Dec 15.
+
+## What needs you
+
+| # | What | Why it matters | Where it's explained |
+|---|---|---|---|
+| 1 | **Add the Fantrax API key** as the GitHub secret `FANTRAX_API_KEY` (repo Settings → Secrets → Actions). | Since Dec 16, Fantrax's API answers only with a key. Until then the site keeps the last good rosters (Dec 15) and says so on every page. Everything else keeps updating. With the key, the next build fills in the missed weeks by itself. | `docs/COMMISSIONER.md` |
+| 2 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign, the app prototype and the auction room reach the live site only when you say so. | staging site; this document |
+| 3 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | `docs/AUCTION_ROOM.md` → Hosting, on the staging branch |
+| 4 | **Confirm the auction's rule settings.** | Each has a labelled default. The open ones: clock lengths, overnight hours, nomination tokens or turns, overnight bids, the roster-spot reserve, the player pool, bid steps and units, a top bid, and a warning or a refusal for a bid over a later season's cap. | `docs/AUCTION_ROOM.md` → Not done yet |
+| 5 | **Let the managers try staging.** | The auction room and the app were tested by scripts and up to 15 automated browsers, not yet by the 14 managers. A practice room with bot teams is on the staging site. | staging → Auction room → Practice |
+
+## Where things are
+
+| Thing | Where |
+|---|---|
+| Live site | https://gavinpastreich.github.io/dynasty-puck/ (deployed from `main`) |
+| Staging site | https://gavinpastreich.github.io/dynasty-puck/staging/ (`main`'s data with the staging branch's code) |
+| League settings (cap, rules, deadline, playoffs) | `config/league.json`. Edit it on GitHub and the site rebuilds itself. |
+| Commissioner upkeep | `docs/COMMISSIONER.md` |
+| How every number is made (methods, backtests, what was tried and left out) | `docs/BUILD_NOTES.md` |
+| League guide PDF for the group chat | `assets/Dynasty-Puck-HQ-Guide.pdf` (also in the site menu), rebuilt Dec 18 |
+| Auction room manual, hosting and runbook | `docs/AUCTION_ROOM.md` (staging branch) |
+| The fantasy app prototype, and what going live would take | `docs/APP_GOING_LIVE.md` (staging branch) |
+| Ideas list, with what has been built | `docs/IDEAS.md` |
+
+## The live site, step by step
+
+**Sep 26 — launch.** HQ went live with:
+
+- trade tools: Trade Machine, Trade Value Chart, Trade Finder;
+- planning: contention windows, the weekly preview, the punt check;
+- live Fantrax rosters, standings and lineup checks, refreshed nightly;
+- league settings and contract rules: the cap by season, auction bands, ELC/RFA rules, the hometown discount, dead cap,
+  IR off the cap;
+- auctions and drafts: the auction War Room and the Mock Draft;
+- alerts by phone push, calendar and weekly email;
+- trades detected automatically;
+- the league guide PDF.
+
+**Nov 10–14 — the season starts.**
+
+- The live scoreboard was fixed and now updates during games.
+- New pages: Category Insights and the Prospect Radar (prospects re-scored nightly, news headlines).
+- Traded cap space.
+- The Offseason Planner: rosters by season, with ELC and re-signing what-ifs.
+- The Draft Center, with the 2027 class tracked nightly.
+- Buy Low / Sell High and The Weekly.
+
+**Nov 19–21 — a design pass and about 50 new pages and features.**
+
+- Team colors and badges, a new dashboard and Team Hub.
+- In-season tools: the Trade Deadline, Playoff Picture, Opponent Scouting, Pickup Planner, Hot & Cold, Rivalries and the
+  Record Book.
+- Value tracking: Market Movers, Line & PP Changes, matchups day by day, playoff odds through the season.
+- League pages: Power Rankings, GM report cards, the Model Scorecard, My Page (build your own), Title Path, the Scenario
+  Builder, Elo & Luck and the Breakout Watch.
+- Model pages: Ice Time, Aging Curves (ten NHL seasons), historical comps on player pages, Market Check against Fantrax
+  ADP, and the Punt Planner.
+- An accessibility pass, link previews for the group chat, home-screen icons, and two guide rebuilds.
+
+**Dec 2–13 — models, data and usability.**
+
+- New data, read nightly:
+  - NHL game logs, from which come streaks, splits and goalie quality starts;
+  - NHL standings and team stats;
+  - NHL roster moves;
+  - NHL EDGE tracking (skating speed, shot speed, high-danger chances);
+  - MoneyPuck shot quality, credited "Data: MoneyPuck.com";
+  - Daily Faceoff starting goalies;
+  - official weekly matchup scores from Fantrax.
+- **Cor is now counted from NHL play-by-play**, the way Fantrax counts it, instead of estimated.
+- A long series of model fixes, each backtested before it was adopted (next section).
+- World Juniors 2027: every country's roster, the game schedule, and each league prospect's tournament line.
+- The first HQ usability tests, the first data audit and a cap/contract audit, and the fixes they led to.
+
+**Dec 18 — two outside breakages fixed, then quality work.**
+
+- **Fantrax started requiring an API key on Dec 16**, and one nightly build wiped the rosters.
+  - The fix: keep the last good data, say on every page when the Fantrax data is old, and recover the missed weeks once
+    the key is in.
+  - The live job now publishes rosters during games (`fx.json`). The site itself never calls Fantrax, so the key stays
+    secret.
+- **The NHL stats API changed its query format.** All queries now go through one helper that builds them the NHL's way.
+- **Hometown discount**: a player must be held continuously from the trade deadline until he becomes a free agent. Each
+  roster move is placed by the snapshot window it was seen in.
+- **Speed on a phone**: no page freezes for seconds any more. Heavy work, such as the season sims, runs in small slices
+  and gives the same numbers.
+- Three more usability tests and three more data audits, with their fixes.
+
+## Models: what was measured
+
+Every change below was backtested on real results first. The method and numbers for each are in `docs/BUILD_NOTES.md`.
+
+**Adopted:**
+
+- **Rest-of-season projection:** blend weights fitted on this season's games.
+- **Weekly matchup win odds:**
+  - calibrated spreads, and categories that move together;
+  - opponent strength per game, from NHL team game logs;
+  - goalie wins that scale with the opponent;
+  - mid-week odds that replay at a calibration slope of 0.98.
+- **Goals:** they lean on shots. Rest-of-season goals = 0.3 × goals + 0.7 × shots × normal SH%. Normal SH% now carries
+  300 shots of league weight (was 120), fitted on four seasons.
+- **Takeaways, Cor, shots, blocks and goalie SV%/GAA:** each moved to this season's scale. Cor is pulled toward the
+  average.
+- **Injuries:**
+  - return curves by injury listing;
+  - the chance a player is back for each game of the week;
+  - availability from recent weeks and NHL roster status.
+- **Dynasty values:**
+  - only part of this season's missed games carries into future seasons;
+  - long absences are filled at replacement level;
+  - an injured goalie's missed games count as an injury, not a smaller role;
+  - the age curve scales part of the production, not only the WAR;
+  - floors and ceilings are calibrated to real outcomes.
+- **Prospects:**
+  - draft-slot odds and the scoring evidence measured on 12 real drafts;
+  - goalie prospects' career odds measured on 261 real draft picks;
+  - career odds by age, and past prospects like him;
+  - when prospects who make it really arrive.
+- **Veteran goalies:** a steeper decline, measured over twenty NHL seasons.
+- **Draft pick value curve:** smoothed, without cliffs.
+
+**Tried and left out** (each measured no help, or too little):
+
+- a goalie back-to-back split;
+- the power-play role as extra scoring;
+- arena scorer bias and home ice;
+- back-to-back effects on skaters;
+- recent form and recent ice time beyond the season blend;
+- EDGE tracking as a predictor (a small effect, not used);
+- a new auction price model: the straight-line one stays.
+
+## Quality work on the live site
+
+- **Usability tests:** six were done with fresh eyes, each playing a real manager, and every confirmed finding was fixed.
+  The seventh is running now. The six were:
+  1. Sunday planning;
+  2. mid-week and prospects;
+  3. lineup-lock eve on a phone;
+  4. a holiday week with stale Fantrax data and World Juniors;
+  5. commissioner upkeep;
+  6. a rebuilding team before the deadline and the draft.
+- **Data audits** compare what the site shows with the sources:
+  - The first five covered goals a game, save %, ice time, prospect lines, EDGE, MoneyPuck, World Juniors, ADP, the line
+    log, roster moves, form, availability, schedules, live lines, Cor, streaks, NHL standings, injuries, the draft
+    tracker, weekly results and records.
+  - A separate audit checked the cap and contracts.
+  - The sixth (aging curves, comps, Market Movers) is running now.
+- **Speed:** each page was timed on a phone slowed four times. First load, the Team Hub, the trade odds, the season sims,
+  the Weekly Preview, the Draft Center and the Trade Value Chart were all made responsive, with the same numbers as
+  before.
+- **Accessibility:** contrast, labels and keyboard access were fixed on every page, plus phone tap targets and wide
+  tables that show they scroll sideways.
+
+## Staging: the redesign, the fantasy app and the auction room
+
+### A simpler menu
+Nine hubs with tab rows, shorter phone pages, folded long text, and the same data as the live site.
+
+### Fantasy app prototype ("Potential fantasy app replacement" tab)
+A complete fantasy app for this league:
+
+- the season: lineups, adds and drops, waivers, trades (with review or a league vote, three-team trades, counter-offers),
+  the trade deadline, the goalie minimum;
+- its own weekly scoring from the NHL game logs, playoffs, and a season handover;
+- the Offseason Center: contract decisions, the auction, the prospect draft;
+- commissioner tools, a schedule maker and the Rules lab (this season's real results under other scoring rules).
+
+It runs in two modes:
+
+- **Sandbox:** your browser only, with AI managers.
+- **Shared league:** a small league server with sign-in by passkey or email link, private messages, announcements, and
+  alerts by phone push and email.
+
+How it was checked: fourteen usability tests, three rules audits, a rule-guard audit, two security reviews, soak and
+monkey tests. 452 automated checks pass. `docs/APP_GOING_LIVE.md` says what moving the league onto it would take.
+
+### The auction room (to replace CouchManagers)
+Built for the summer 2027 auction, as you asked:
+
+- **14 managers at once:** tested with 15 browsers, plus a full-size soak (hundreds of lots, 14 bot teams, a slowed
+  phone).
+- **Small, simple sign-in:** a password for each team, made by the server at setup; managers can change their own. There
+  is a separate commissioner password, and rate limits on wrong passwords.
+- **Settings updatable during the auction**, and **bid rules set before it starts**: steps, units, a top bid, clocks,
+  overnight hours, nomination tokens. The rules lock when the auction starts.
+- **Bid history** for every lot.
+- **Results export:** winner, amount and contract years, as a CSV and in the contract-sheet layout.
+- **Hometown discount:** the team that held a player from the trade deadline to free agency pays 10% less than its
+  winning bid.
+- **Cap insight going in:** the season's cap, what each team has committed, its space and future years. Every bid shows
+  what it would leave and warns before it overspends.
+- **Extras:**
+  - alerts with the room closed (phone notifications and email);
+  - a ★ My list that alerts you when a player is put up;
+  - an outage pause;
+  - a commissioner undo and fix tools;
+  - a practice room with bot teams.
+
+Hosting (Docker with HTTPS through Caddy, a one-script VPS setup, Fly.io, Render) was tested end to end on this machine,
+including a full mock auction through HTTPS with an outage and a restore. It is not on a real host yet: see "What needs
+you" #3.
+
+## How each change was checked
+
+- **Before every push to `main`:**
+  - the data build;
+  - about 20 automated check suites: trade, scoreboard, radar, draft, weekly, season, Fantrax, Cor, availability, Daily
+    Faceoff, line log, roster moves, game logs, NHL teams, live;
+  - browser runs of every page on a desktop and a phone, with no console errors and no page-wide sideways scroll.
+- **Staging** adds 452 app rule checks and a dozen auction checks, including the browser and HTTPS rehearsals.
+- **Nightly**, the site re-checks standings, rosters and every owned player's NHL totals against the sources. The result
+  is on the Data & Updates page.
+
+## Rules followed throughout
+
+- **No invented stats.** Every number comes from the raw files, a public source or a documented model, and estimates
+  are labelled.
+- **Sources:** only public, permitted ones. Sites that refuse automated reads were left alone (for example iihf.com,
+  EliteProspects and PuckPedia). Fantrax is used only through its public API, and MoneyPuck only through its listed
+  season files, with credit.
+- **Secrets:** the Fantrax key and the email password live only in GitHub secrets.
+- **Privacy:** no owner names or payment handles in the published data.
+- **Repositories:** work stayed in this one.
+
+## Running now / next
+
+- **Running now:** the seventh HQ usability test (a bubble team deciding to buy, hold or sell) and the sixth data audit.
+  Their fixes go to `main` and are merged into staging.
+- **Scheduled check-ins:**
+  - the nightly refresh;
+  - Dec 24: the World Juniors final rosters;
+  - Dec 26.
+- **Next:** more usability passes, audits and model checks until you redirect the work. This document is updated as
+  each batch lands.
+
+## Appendix: every commit
+
+Format: date, then the commit title. Full details: `git log` on each branch.
+
+### Sat Sep 26, 2026
+
+Live site (`main`), 20:
+
+- Launch Dynasty Puck HQ: one static app replacing the R/shinylive FA and Prospect apps
+- Add 2027-2029 draft boards, injury report and depth charts; league drafts and trades
+- Add trade value chart, contention windows, weekly preview, punt check, trade balancer, nightly refresh
+- Checklist: mark push to main done
+- Sync with Fantrax: nightly + live rosters, lineup check, real standings
+- Contract rules v2: cap by season, auction bands, ELC/RFA rules, 2027 auction prices
+- Commissioner settings file, cap hit penalties, division seeding, RFA2 rule
+- Opt-in alerts: phone push (ntfy), calendar feeds, weekly email digest
+- Live scoreboard and rest-of-season projections
+- Auction War Room, Mock Draft, Awards & Team Wrapped, GM trade personas
+- Contract rules round 4: auction-contract RFAs, hometown discount, dead cap confirmed
+- League guide PDF for the group chat, linked from the site menu
+- Trade deadline Jan 29, 2027 11:59 PM ET; email sign-up on (league Gmail)
+- Alerts: emailtest mode sends this week's digest to the league inbox only
+- Detect trades automatically from the nightly Fantrax log
+- Players on IR don't count against the current season's cap
+- Team-context trade model, contention status, and a bug sweep
+- Trade Machine: 'fair by market value' uses the same 10% line as the Fair badge
+- Trade Value Chart "Worth to you" column; gentler future win-now weights
+- MNR graduation is now 84 career GP for skaters and 42 for goalies
+
+### Tue Nov 10, 2026
+
+Live site (`main`), 7:
+
+- Fix the Live Scoreboard (empty all season) and make it update during games
+- Live job that covers a whole game night, reliable alerts, Category Insights, steadier prospect model
+- Prospect Radar: nightly re-score of every prospect, risers and fallers, news scraper
+- In-season fixes: injured players in the lineup check, graduation dates, guide
+- Graduation year no longer double counts games already played
+- Live scoreboard: wait up to 14 hours for the evening's first puck drop
+- Workflows: survive a push landing mid-build and a deployment still finishing
+
+### Wed Nov 11, 2026
+
+Live site (`main`), 3:
+
+- Live Scoreboard: say when tonight's Cor is still waiting on NHL shift data
+- Don't nudge the live scoreboard when it is already running
+- Live Scoreboard: read the score through GitHub's API so it isn't 5 minutes stale
+
+### Fri Nov 13, 2026
+
+Live site (`main`), 4:
+
+- Traded cap space: each team's own cap from Fantrax, cap as a trade asset
+- Quality-of-life pass: Back closes a card, search finds pages and teams, phone bar and pinned names
+- Offseason Planner: roster by season with ELC and re-sign what-ifs; minors salaries off this season's cap
+- Moves log: the Oct 14 cap move was part of the Skinner trade (commissioner)
+
+### Sat Nov 14, 2026
+
+Live site (`main`), 2:
+
+- Draft Center and Mock Draft: the 2027 class tracked nightly, risers and fallers, headlines, queue and odds
+- Add Buy Low / Sell High and The Weekly
+
+### Thu Nov 19, 2026
+
+Live site (`main`), 2:
+
+- Design pass and in-season tools: team colors, new dashboard and Team Hub, deadline, playoffs, scouting
+- Fix NHL stats fetch: page through reports (the API now caps responses at 100 rows)
+
+### Fri Nov 20, 2026
+
+Live site (`main`), 23:
+
+- Pickup Planner, Hot & Cold, Rivalries, Record Book, watchlist and "since your last visit"
+- Market Movers, Line & PP Changes, Tale of the Tape, Start Here
+- Every matchup day by day, team value through the season, value trends on player cards
+- Transactions page, value since each trade, best single days, value trends on Compare
+- Power Rankings, your matchup day by day on the Dashboard
+- Player season logs in the league, closest calls
+- "Plays like": similar players on every player page
+- MVP race in the Record Book, each week's swing on the Team Hub
+- Pickup Planner category focus, your Power Ranking in "since your last visit"
+- League guide refreshed: four new pages and every screenshot re-shot
+- Games left in every live matchup, the next 7 days on every player card
+- Value trends in the Trade Machine, last 14 days on Free Agents
+- This week's stakes: playoff and title odds if you win vs lose
+- Weekly Preview: what each matchup is worth
+- Line changes in "since your last visit"
+- Playoff odds through the season
+- Playoff-odds movers in The Weekly and the Power Rankings
+- Standings: playoff odds over the last 30 days
+- Team Hub: your playoff odds through the season; Playoff Picture in Start Here
+- Lineup regrets: the bench swap that would have changed each matchup
+- GM Report Cards, a player's moves in the league, category streaks, MNR in the NHL now
+- Record each week's pre-lock matchup odds for a model scorecard; trade network and scorecard pages in progress
+- Model Scorecard, who trades with whom, live swing categories
+
+### Sat Nov 21, 2026
+
+Live site (`main`), 42:
+
+- My Page (build your own), Title Path, NHL Team Stacks, League Feed
+- Trophy Case, trade grades, category carriers, faster first load
+- Menu favorites, custom phone tabs, Season Grid, Player Rater, Weekly Calendar, goalie watch
+- Scenario Builder: pick winners, see everyone's odds
+- Dynasty floors and ceilings, Elo & Luck, Breakout Watch, Rankings Hub, Category Outlook
+- Ice Time, Aging Curves, development curves, ahead-of-the-curve list
+- League guide: 26 pages with this week's features
+- Draft Race, team dynasty range, category maps, age drift, tidier menu
+- Accessibility pass: contrast, links and labels on every page
+- Punt Planner module, docs and guide note (wired into the pages in the next commit)
+- Punt Planner: re-value every player without the categories you give up
+- Flow test: skip the precomputed-sim check when data/sim.js is from another Eastern day
+- Punt Planner links to the Trade Finder; a page stuck on Loading after an error says so
+- My Page widgets for this week's pages (module; wired in the next commit) and the widget registration note
+- Seven My Page widgets for this week's pages; fix widgets that never registered
+- Flow test: every widget key in the source must be registered in the browser
+- Home-screen PNG icons and a 1200x630 link preview card (referenced in the next commit)
+- Link previews for the group chat and PNG home-screen icons
+- Dashboard: how many of your projected starters have a game today
+- Daily alerts: line and power-play moves for your own players
+- Free Agents: free agents on the rise (the Breakout Watch signal for every age)
+- Weekly Preview: waiver-watch line with the free agents on the rise
+- Punt Planner: swap ideas for the build (punted-category producers for kept-category ones)
+- Ice Time: points per 60 minutes and underused scorers
+- Season Simulator: open on tonight's run (instant, same odds as the other pages)
+- Market Check: our categories vs Fantrax ADP (nightly getAdp -> p.adp)
+- My Page: underused scorers and market check widgets
+- Player pages: linemates and power-play unit from the depth chart
+- Guide: Market Check, punt swaps and underused scorers page (27 pages)
+- Accessibility: readable small text on tinted callouts, keyboard access to the player stats table
+- Aging curves: ten NHL seasons and goalie curves; contrast fixes
+- Fantrax ADP: ignore an error payload instead of failing the build
+- Guide: Aging Curves caption (ten seasons, goalies)
+- Player pages: historical comps (similar seasons at the same age and what happened next)
+- Breakout Watch: history column (how many of each player's comps broke out the next season)
+- Historical comps for goalies (save % against the league, wins a game, workload)
+- Comps: 'Comps fell' for your veterans on Aging Curves, History says widget
+- Guide: historical comps and goalie aging page (28 pages)
+- Player pages: section chips to jump between cards
+- Aging Curves: option to count players who leave the NHL (survivor-bias correction)
+- History: fill a missing season into raw/nhl-history at the season rollover (nightly commits it)
+- Docs: README feature overview, What's New, tour and methods for today's additions
+
+### Wed Dec 2, 2026
+
+Live site (`main`), 1:
+
+- Nightly: fix the two failing sanity checks
+
+### Fri Dec 11, 2026
+
+Live site (`main`), 19:
+
+- Preview site at /staging/ for reviewing changes; nightly: count tonight's game once
+- Test: the scorecard check counts rows behind "Show more"
+- Accessibility: readable LIVE badge, named logo link on phones
+- Faster first load all day: precompute the season sim for the next two days too
+- Deploy: the preview at /staging/ loads the app as one minified file
+- Nightly source check: tonight's numbers against Fantrax and the NHL
+- Offline copy: a versioned file replaces its older copies
+- interact_check: DP_PHONE=1 runs it at phone width
+- Lighter first load: old career lines load only when a page shows them
+- Source check card on Data & Updates; commissioner guide catches up
+- Accessibility sweep: keyboard access to scrolling tables, MNR tag contrast
+- Data refresh right after each game night; one retry for refused web requests
+- Prospect news: try refused feeds again one at a time
+- Revert the prospect-news feed retry: the refusals depend on the runner
+- Fix the Offseason Planner's season columns stacking on top of each other
+- browser_check flags table cells that stopped being table cells
+- Live scoreboard keeps watch between game nights (live.waitHours 14 -> 20)
+- browser_check flags internal links that lead nowhere
+- Player pages: the percentile numbers are back in view on desktop
+
+Staging only, 24:
+
+- Preview: nine-hub menu, tab rows, and shorter pages
+- Preview: views for Category Insights and Leaderboards, phone-friendly lists
+- Preview: view switch styled as section pills; accessibility fixes
+- Preview: long page intros clamp to three lines on phones
+- Preview: shorter phone pages, round 3; source check on Data & Updates
+- Preview: shorter phone pages, round 4 (player pages, Scorecard, Record Book)
+- Preview: "More about this page" button at least 26px tall (tap target)
+- Preview: shorter phone dashboard
+- Preview: phone news wires start at 20 headlines; text columns keep rows short
+- Preview: shorter rows on the Offseason Planner, Pickup Planner and injury report
+- Preview: news wires start at 50 headlines on desktop too
+- Preview: Live Scoreboard folds the other matchups on desktop too
+- Preview: team pipelines show each team's top three on a phone
+- Preview: what's-new entry mentions the news-wire caps, short table rows and the folded scoreboard
+- Preview: a player's week-by-week log shows the last five weeks on a phone
+- Preview: folded scoreboard matchups sit two to a row on wide screens
+- Preview: Models and Players tab rows get shorter
+- Preview: no empty Central Scouting column on the Draft Center
+- Preview: long scouting notes show three lines with a "more" button
+- Preview: what's-new entry mentions the three-line scouting notes
+- Preview: the contention badge's column is "Title window"
+- Preview: summer decisions' pricing rules fold under "How each option is priced"
+- Preview: a note cut off after the window narrows gets its "more" button
+- Preview: text-column minimum widths stop at 1300 px
+
+### Sat Dec 12, 2026
+
+Live site (`main`), 77:
+
+- Rest-of-season blend: weights fitted on this season's games; fill a .000 projected SV%
+- Weekly matchup odds: calibrated spreads and categories that move together
+- Goal projections lean on shots: rest-of-season goals blend 0.3 x goals + 0.7 x shots x normal SH%
+- Nightly shot-quality file from MoneyPuck.com's public season summaries (data/mp.js)
+- Weekly projections account for the opponent: per-game factors from NHL team game logs
+- Checks for the opponent factors: plausible ranges, season-average multipliers exactly 1, weekly and rest-of-week averaging, skater and goalie use, no-data fallback
+- Availability from recent weeks and tonight's lineup; NHL roster moves nightly
+- Takeaway projections on today's scale (the NHL's 2024-25 tracking change)
+- Cor projections pulled toward the average; source check compares next week's rosters
+- Shots and blocks scaled to how the preseason projections have done this season
+- Goalie SV% and GAA moved to this season's level before the blend
+- Fix the nightly build on Python 3.11 (no nested quotes inside an f-string)
+- Rest-of-season rates pulled toward each category's average; model breaks in Market Movers
+- Contention test checks what must hold; notes on the variance re-check
+- Player pages say how the rest-of-season projection is pulled toward the average
+- Game logs on player pages, from the NHL's per-game reports, nightly
+- Streaks and goalie quality starts from the game logs
+- Splits on player pages: home/road, back-to-back, last 10, by month
+- NHL Standings page: standings, team stats and each club's fantasy schedule
+- Player game logs show his NHL club's record and team numbers; streak lists use the phone show-all
+- Hot & Cold tests whether streaks carry on, against projections and season rates
+- flows_check: measure phone sideways scroll against clientWidth
+- Goalie starts: a team's two main goalies split back-to-backs
+- Goalie back-to-back split: tried and left out again; engine restored
+- Season totals: NHL per-game totals through yesterday, like the 14-day form
+- Dynasty values: this season's missed games carry into future seasons only in part
+- Future seasons: normal season from preseason games, not tonight's availability
+- Rest-of-season games: injury listings, then the long-run share
+- MNR graduation tracker: the build's games left, injury absence first
+- Injuries week by week: the chance he is back by each game
+- Injuries page: drop the preseason wording
+- Injuries in the weekly model: what managers know before the list does
+- Injury badges and player pages: this week's games by the list and locked in
+- IDEAS.md: mark what has been built since
+- Trade Finder: punt lens
+- Dynasty model: long absences are filled at replacement level
+- Research: power-play role vs the scoring rates (tried, left out)
+- Dynasty model: this season's missed games are filled too
+- IDEAS.md: the title-odds search is Title Path
+- Dynasty model: an injured goalie's missed games are an injury, not a smaller role
+- Dynasty model: the age curve scales part of the production, not only the WAR
+- Dynasty floor and ceiling: calibrated to real outcomes
+- Prospect model: draft-slot odds and peak prior measured on 12 real drafts
+- Prospect model: scoring evidence backtested on 12 real drafts
+- Goalie prospects: career odds measured on 261 real draft picks
+- Prospects: career odds by age, and past prospects like him
+- Build: real career games for players who've only played this season
+- Goalie prospects: age in the career odds, and past goalies like him
+- Goalie prospects: when the ones who make it really play
+- Veteran goalies: a steeper decline, measured on twenty NHL seasons
+- Data: NHL EDGE tracking numbers, nightly (data/edge.js)
+- Research: arena scorer bias and home ice, measured and left out
+- Normal shooting %: 300 shots of league weight (was 120), fitted on four seasons
+- Weekly odds: goalie wins scale with the opponent (W factor)
+- Research: back-to-back effects measured (left out of the projection)
+- Matchup odds: set lineups place F/D players right; goalie minimum in the final live score
+- World Juniors rosters, the league guide rebuilt, past-prospect comps fix
+- Live week odds: keep whole-week samples; season sim ties go to more wins
+- Corsi projection: weight older seasons far less (backtested); takeaways unchanged
+- BUILD_NOTES: the new Corsi prior in the rest-of-season blend (checked, settings kept)
+- Research: recent form and recent ice time don't beat the season blend (left out)
+- IDEAS: iihf.com blocks automated reads (live World Juniors stats stay out)
+- Team picker A-Z, "1 row"/"1 player", sturdier planner test
+- Traded players use their new NHL team's schedule; Daily Faceoff starting goalies in the live odds
+- Signed numbers that round to zero show 0.0, not -0.0
+- Draft pick curve without cliffs; "Clear search and filters" in empty tables
+- Market Movers rebuilt after the merge with tonight's refresh
+- Game-log check: count today's teams when an afternoon build ran before puck drop
+- Live odds: goalie totals drawn per start, goals against with the shots
+- Market Movers rebuilt with the new engine after tonight's refresh
+- Mid-week odds replay: calibration slopes with matchup resampling (whole matchup 0.98, no tempering)
+- Auction prices backtested on the 2026 auction: the straight-line price model stays
+- Numbers that round to zero show 0.0 and $0.00M, not -0.0 or -$0.00M
+- Goalie minimum: lose GAA and SV% only, as Fantrax scores it
+- Weekly matchup scores are Fantrax's official ones
+- Data: the official weekly scores in league.js; Market Movers re-scored with the new engine
+- U.store.set says whether the browser saved it (true/false)
+
+Staging only, 66:
+
+- Preview: a fantasy app prototype ("Potential fantasy app replacement")
+- Preview app: player cards, notifications, league activity, phone tab bar
+- Preview app: auction targets and a report card
+- Preview app: trade deadline, league-vote review, goalie minimum
+- Preview app: next season's roster after the offseason
+- Preview app: accessibility fixes in the auction and draft rooms
+- Preview: Shot Quality page (expected goals, chances, goalie GSAx from MoneyPuck.com)
+- Preview app: play out the rest of the season to a champion
+- Preview app: trade picks on draft day
+- Preview: Opponents tab in Schedule Tools and soft/tough matchup marks on player pages; sidebar prototype badge fits
+- Preview app: rules test (check_app.js) and fixes it found: rolling waiver priority carries over, stale trades fail instead of executing, pickups take the dropped starter's slot; back-to-back goalie note in the Goalie planner
+- Preview app: News page (injuries, line/PP moves, headlines, form, value swings, MNR watch, lineup check), compact app header on phones
+- Preview: soft/tough opponent marks next to weekly games in lineups (team page, Matchup, Scouting, Pickup Planner, app team and players)
+- Preview: availability tags in lineups; NHL roster moves and part-time starter warnings on the app's News page
+- Preview: app matchup lists every locked starter with games left this week
+- Preview: app player card shows every league category and the player's role
+- Preview: "Tonight in the NHL" on the app's league home
+- Preview: last five games on the app's player card
+- Preview: lineup slot pills move and swap players (works at phone width)
+- Preview: app player card shows his streak or quality starts
+- Preview: app free-agent list puts the watch and add buttons in the player cell (phone-friendly)
+- Preview: fix the matchup category table on phones (class clash with the card strip); tonight sub-line on its own line
+- Preview: offseason decisions stack as cards on phones; bracket shows team abbreviations on phones
+- Preview: roster health check stacks on phones; browser check lets .stackm tables stack on purpose
+- Preview: phone fixes for the app roster, cap table and Fantrax comparison
+- Preview: app News carries point streaks, goal droughts and goalie runs from the game logs
+- Preview: app standings fit a phone (team abbreviations, no division column under 640px)
+- Preview: the open auction room no longer scrolls sideways on phones
+- Preview: Contracts view on the app's team page
+- Preview: auction results and draft picks as CSV files
+- Preview: app standings and offseason tables fit a phone
+- App prototype: a rulebook page read from the league file
+- App prototype: a seeded random-click test
+- monkey_app.js: PHONE=1 runs it on a phone-sized screen
+- App prototype: injured starters with this week's games
+- App prototype: an IR slot without a listing is a warning, not an error
+- App: news headlines don't repeat the player's name; activity shows 60 moves, then more
+- Injured players show this week's expected games (~0.6) next to the games count, in the app lineup and the Dashboard
+- App: Rules lab, this season's real results under other rules
+- Monkey test: include the Rules lab
+- App prototype: schedule maker and commissioner tools
+- App prototype: accessibility fixes from an axe sweep of all 19 app pages
+- App prototype: category stat views on the Players page
+- App prototype: league night, to run the real auction and draft from one screen
+- Staging: NHL EDGE tracking on player pages and the Shot Quality page
+- App prototype: seven rule fixes from a rules audit
+- Staging: goalie wins in the Opponents tab, soft/tough tags and the player card
+- Staging: player card works without the schedule page's helpers loaded
+- App prototype: second rules audit fixes (lineups, waivers, trades, scoring)
+- App prototype: say when a dropped player clears waivers
+- App: fixes from the third rules audit (playout, schedule, rules lab, commissioner tools)
+- App: fixes from the phone usability test
+- BUILD_NOTES: the app's phone usability fixes
+- Fantasy app: fixes from the second usability test
+- App: third usability test fixes (offseason rosters, auction and draft follow-through, board polls and replies, deadline date)
+- App: shared league (league server, live sync, login safety)
+- App: fourth usability test fixes (new manager, keyboard, phone)
+- App: cap space and three-team trades
+- App: league clock, offer messages, trading block notes
+- App: "What would it take?" in the trade builder
+- App: counter-offers start from the offer; Clear all in the trade builder
+- App: browser alerts on a device; AI teams make offers now and then
+- Staging: home-screen shortcuts into the fantasy app
+- App: fix the fifth usability test's findings (trades)
+- Tests: the rulebook wording check starts from the default settings
+- App: goalie minimum and official weekly scores, as on the main site
+
+### Sun Dec 13, 2026
+
+Live site (`main`), 42:
+
+- Dialogs keep the keyboard inside; the team picker labels the cap hit; goalie-minimum wording
+- Starting goalies 2026-12-12: add 8 earlier sightings from a local collector
+- Build: count through the NHL game day, not the UTC date (fixes the failed nightly); plural team possessives
+- Cor counted from NHL play-by-play instead of estimated
+- Cor wording: weeks, Category Insights, Hot & Cold, game logs say Cor is counted; ROS Cor blend re-checked
+- Build notes: weekly Cor variance re-checked with counted Cor (no change)
+- Live file: every player's line so far tonight (live.gl, game-log format) for the app's own live scoring
+- Hometown discount: compare trade dates with the deadline's Eastern date
+- Commissioner checks: trades after the deadline compared with its Eastern date (a trade the day after wasn't flagged)
+- Prospect news: drop the 14 former SB Nation blogs whose new feeds refuse automated reads
+- NHL roster moves: log the first day's moves (six were lost on Dec 12) and backfill them
+- World Juniors: Czechia's 25-player roster and Finland's camp group; a player is listed under the country he's named for
+- World Juniors: the tournament's games, with the league's players on each side
+- World Juniors: rebuild data/research.js with the Czech and Finnish rosters and the game schedule
+- Free Agents fit for every free agent; War Room budgets count dead cap; Radar trend matches Market Movers
+- Sunday opens next week; clearer trade and player labels; skip link and team-picker focus
+- Game logs include the night the refresh was started for; label which lineups expected cats use
+- HQ usability: calendar IR/goalie games, unknown-page notice, live goalie-min note, awards trade window
+- HQ usability: phone section bar, trade impact columns, luck labels, MNR graduation step, injury news age
+- Team Hub: mark action-list players who go to the UFA auction without a decision
+- Player card: games in the fantasy week being planned next to the next 7 days
+- Research: the dynasty values don't overreact to a hot or cold week
+- Alerts job starts a missed morning data refresh
+- Notes: first check of Daily Faceoff's starting-goalie listings
+- Fix "Clear search and filters" in empty tables (PS is not defined)
+- Tests: monkey test of the HQ pages (check_monkey.js --hq)
+- HQ usability: goalies in the Pickup Planner, graduated MNR ELCs, War Room own players, contract-sheet signed years, Scout start/sit baseline, final projections, matchup expected cats, day-by-day 404s
+- HQ phones: wide tables fade at the edge with more columns; bigger take-out buttons on the matchup page
+- HQ phones: taller tap area for the player links in the matchup lineups
+- HQ data audit: goals a game without shootout goals, goalie save % from saves, ice time to the second, honest labels
+- Weekly save % from the NHL's saves, as Fantrax scores it
+- Cap audit fixes: 2027-28 outlook counts dead cap, re-sign prices from the league formulas
+- Phone: thumb-sized small buttons, option toggles and checkbox labels on touch screens
+- Matchup: team names, not Fantrax codes, in the result tiles, legend and notes
+- NHL Teams: SAT% is the 5-on-5 shot-attempt share (confirmed), labelled so
+- Cor from play-by-play: a skater dressed without a shift isn't a game played
+- Goalie save %: each goalie's week line carries his saves, one helper everywhere
+- Build notes: saves vs 1 - GA/SA measured for the projections (6 saves on 28,598 shots; no change)
+- HQ: lineup-day phone fixes (third HQ usability test)
+- HQ: matchup bar percentages; Pickup Planner counts every spot to free
+- HQ: contract legend on the team roster; team names in prose
+- Tests: the monkey test names what sticks out on a wide page
+
+Staging only, 49:
+
+- App: sixth usability test (an ordinary in-season week), findings fixed
+- App: readable pressed slot pill, selected-row notes and the claims link (accessibility sweep)
+- App server: the server runs the league clock, checks every move, hides max bids
+- App server: private claims and offers, offline moves kept, sign-out cuts the live stream
+- App bell: say who backed out of a trade, no bell for your own withdrawals, vetoes once (from the log)
+- App server: phone alerts through ntfy with the app closed (offers, outbid, on the clock, waiver results)
+- App server: download the league, start over from a saved copy, daily backups copied off the machine
+- App: its own weekly scoring (lineups locked at each lock, scored from the NHL game logs)
+- App: mid-week roster moves in the app's scoring; fix the refused 'Change drop' on a waiver claim
+- App: eighth usability test fixes (offline warning, paused room badge, nomination turn passes, MNR adds to minors, trade lineup fill, draft queue taken marks, in-app alerts)
+- App: trades can carry drops; the rest of the eighth usability test's fixes
+- check_appscore: Cor is counted on both sides now (label)
+- App: 'Fantrax vs our own app' and the scoring notes catch up (league server built; Cor counted, 68 of 70)
+- App: live scoring between nightly builds (tonight's lines from the live file)
+- App: ninth usability test fixes, part 1 (withdraw and back out, per-team offseason lock, the app's own dialogs, private lost-player notes, earlier max wins ties)
+- App: ninth usability test fixes, part 2 (turn alerts, clearer trade notes, make-room list, signed-out page, setup key hashed)
+- App: season handover (freeze next season's opening rosters, download them, start the new season from them)
+- App: playoffs scored by the app itself (bracket on Standings, playoff matchup pages, champion in the history)
+- App: a new season plays the schedule the commissioner saved for it
+- League server: its clock plays the season's saved schedule too (loads fx-roll.js)
+- App: a saved schedule longer than the season's regular weeks stops at the playoffs
+- App server: the nightly build can read the league from the league server
+- App: fixes from the tenth usability test (trades, waivers, auction, bell)
+- App: the hometown-discount note gives the deadline's Eastern date (a UTC browser showed Jan 30)
+- App: readable join codes, keyboard-reachable trade Accept, safer danger dialogs, team names in the review list
+- App: rest of the tenth usability test (draft queue before the room opens, phone auction, keyboard, pop-ups)
+- App: start-over keeps the commissioner in, decisions stay with their team, server checks decision prices and lock-in
+- App: the rest of the eleventh usability test (shared league wording, nomination clock, commissioner turns, notices)
+- League server sign-in: passkeys, email links, device list, new-device alerts
+- App: private messages between managers (shared league)
+- App plan page: live scoring during games is built; messages listed
+- App: message the other team from a trade offer; auction test race fixed
+- App: commissioner announcements; message board reply box stays closed
+- App server: fix the ten problems the security review found
+- App: fix the twelfth usability test's findings (sign-in, messages, announcements)
+- App server: restore drill, and going back to a backup that works
+- App server: fix the rule-guard audit's 28 findings
+- App: soak test of the rule check, and the three bugs it found
+- App: monkey test of every page, and a silent form failure it found
+- App server: choose what each alert reaches, and alerts by email
+- App server: fix the alert review's six findings; soak test with alerts on
+- App plan page: email alerts and the alerts review
+- App server: a container image that runs on any host and keeps its data current
+- App server: notifications on the device itself (Web Push, no ntfy app)
+- App: watch-list alerts (a watched player dropped or on a trading block), the team's watch list on the server, save % from saves
+- App: NHL roster-move alerts, and the 13th usability test's fixes (staging)
+- App: card add/claim/drop open their dialog, stars stay in step, claim-aware alerts (14th usability test)
+- App: shorter add/claim dialog on a phone
+- App: status messages wrap (a long server address stretched the page)
+
+### Fri Dec 18, 2026
+
+Live site (`main`), 41:
+
+- Fix the blank rosters: keep the last good Fantrax data, new NHL stats queries
+- Hometown discount: held continuously from the trade deadline until free agency
+- Say on every page when the Fantrax data is older than the rest of the build
+- Nightly fixes: Daily Faceoff's team list moved; leave the Dec 16 lost-roster night out of the histories
+- check_weekly: compare a locked lineup's goalie wins with locked-lineup starts
+- Hometown discount: place each roster move by its snapshot window
+- Live scoreboard: estimate a week whose Fantrax lineups can't be read
+- Alerts and lineup checks: say when Fantrax lineups are old
+- Fantrax key: recover the weeks missed without it, watch for the renewed league
+- World Juniors: each prospect's tournament line, read nightly while it's on
+- World Juniors: all ten rosters, and players who withdrew or got hurt
+- Home: a World Juniors line in your to-do list, two weeks out to the final
+- Fantrax key: never print it in a log
+- Live Fantrax rosters come from the live job (fx.json); the site never calls Fantrax
+- A new page starts at the top even when a banner goes in above it
+- Ask for the live Fantrax file only once a build has read Fantrax with the key
+- Fourth HQ usability test, first fixes: free-agent totals, team labels, unsigned players, opponent lineup dates
+- Fourth HQ usability test, remaining fixes: holiday week, old Fantrax data, World Juniors, team labels, phone taps
+- Fifth HQ usability test: deadline day, the season's end, the commissioner's list; team names instead of Fantrax codes
+- League guide PDF: fresh screenshots, hometown discount wording, Minors and the cap
+- Prospects: count Sweden's renamed junior leagues (U20 Nationell, U18 Region)
+- HQ pages stay responsive on a phone: no more multi-second freezes
+- HQ buttons that run simulations stay responsive on a phone; War Room keeps its table on Back
+- HQ faster on a phone: formatters kept, Dashboard scores before odds
+- HQ Team Hub stays responsive on a phone: work in slices, layout read once
+- HQ Weekly Preview and Draft Center stay responsive on a phone
+- Trade Analyzer: league-lens fit reuses each asset's value (same fit, faster)
+- HQ matchup day-by-day flows work a few days per turn (same numbers)
+- Line & PP Changes: log every chart change, and never lose a night
+- Season simulations in ~40 ms slices (Draft Race win cost, same numbers)
+- NHL roster moves: dates say "seen", as the refresh that first saw them
+- With a team chosen: Values, Free Agents, Pickups, Records in short turns
+- Player page: trade market card a few teams per turn (same text)
+- Trade Value Chart: floor and ceiling filled in after the first draw
+- Availability: re-read finished weeks for 3 days, teams from the game logs, keep a 0
+- Deploy: publish main as it is when the job runs, not the commit that queued it
+- Team Hub: trophy case and GM report card a turn each, filled into this render's boxes
+- Deploy: queue every run in the pages group instead of replacing the waiting one
+- Nightly refresh: wait in the pages queue instead of being replaced by a deploy
+- Fifth data audit fixes: same-named players, injury labels, goalie last played
+- Sixth usability pass: a rebuilding team's sell, trade and draft pages
+
+Staging only, 35:
+
+- Auction room: the league's own live auction, to replace CouchManagers (staging)
+- Auction room: container image, docs, practice room keeps every bot move
+- Auction sign-in page: look for a server on the site's own address only when a server serves the site
+- Auction room: bid rules before the start, the cap going in, results and contract-sheet export
+- Auction server hosting: Caddy HTTPS compose stack, Fly.io and Render configs, VPS setup script
+- setup-vps.sh: don't stop when the domain doesn't resolve yet
+- Auction room: full HTTPS dress rehearsal, setup-script test, CI for the room, cleanup
+- Rehearsal: read the pause callout, not the Fantrax-snapshot banner
+- Auction room: an outage pause shows how long the server was down in each viewer's own time
+- Container test: make the disk root's from inside a container, so the check holds when CI isn't root
+- Rehearsal: refused-bid checks use a lot the bidding team didn't nominate (order differs on CI)
+- Rules browser test: sell the $12M player to a team without his hometown discount (the first player depends on the night's data)
+- Rehearsal: on a failure, screenshot each open page and print what it shows and the server's log
+- Auction rehearsal: print the setup call's toasts and network results when the passwords don't show
+- Auction rehearsal: name the requests a stuck page is still waiting for
+- Auction room: moves, setup and sign-in survive a network change
+- Auction room: fixes from a fresh-eyes test of a whole auction
+- Auction room: reopening a sale takes back only the nomination its close gave
+- Auction room: amounts typed in dollars or thousands, and slips refused
+- Auction room docs: amounts in dollars, tokens on a reopened entered sale
+- Auction server: a change counts only once it's on disk
+- Auction room: fixes from a manager-side test (phone, slow auction)
+- Auction room: alerts with the room closed (notifications and email)
+- Auction room: ★ My list, and the alerts security review's fixes
+- Auction room: what the ★ list would cost; rehearsal waits for each live stream
+- Auction room: say when waiting max bids add up to more than the team has
+- Auction alerts: tell a team when it gets a nomination back
+- Auction room: the activity list scrolls, so a keyboard can reach it (axe sweep of every room view)
+- App scoring check: a goalie-minimum category both teams lose when both are short
+- Preview: hide the old-Fantrax banner in the fantasy app; app check skips players on waivers
+- Auction room: one live stream per room, and a heartbeat so a silent stream is replaced
+- Auction room: a full-size soak, and a room that keeps up on a slow phone
+- CLAUDE.md: list the auction soak with the auction checks
+- Auction CI: run the soak with the phone slowed four times, as locally
+- Auction room: setup and rules pages stay responsive on a slow phone
