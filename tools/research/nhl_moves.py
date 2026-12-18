@@ -14,6 +14,11 @@ Writes raw/<season>/rosters/last.json (tonight's rosters), raw/<season>/rosters/
 data/nhlmoves.js (DP.nhlmoves: the last 45 days, with Fantrax ids for players in data/league.js).
 A night where fewer than 30 rosters load is skipped (no moves logged, last.json kept), so a failed fetch never looks
 like a mass send-down.
+
+A move's date is the (UTC) day of the refresh that first saw it, not when the team made it: the roster lists carry no
+times. Most refreshes run after midnight Eastern (1:17 and 5:17 AM ET), so an afternoon or evening move usually shows
+under the next day; the pages say "seen <date>". Checked against the game logs (2026-12-18): no player had played for
+his new team before the date of his call-up.
 """
 import datetime as dt
 import json

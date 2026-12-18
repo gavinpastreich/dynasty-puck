@@ -908,6 +908,10 @@ compares with the same previous night again. Shown on Line & PP Changes ("NHL ro
 in the last 30 days) and in the owners' daily alerts. Tracking started 2026-12-12 (the API has no roster history), so
 the first moves appear with the next night's run. Tests: `python tools/test/check_nhlmoves.py`. The snapshots also
 give the availability model a roster signal to test once there are a few weeks of them.
+Dates (third data audit, 2026-12-18): a move's date is the UTC day of the refresh that first saw it; the roster lists
+carry no times. Most refreshes run after midnight Eastern, so an afternoon or evening move usually shows under the next
+day. The pages now say "seen <date>" (Line & PP Changes, player pages, the World Juniors "off the NHL roster" note).
+Against the game logs, none of the 12 players added to a roster (with a game log) had played for the new team before the move's date.
 Update 2026-12-13: the first day's moves were never logged. Every run on 2026-12-12 (four of them) had no night
 before to compare with and replaced the day's snapshot, so the six moves made that day (Pitlick to MIN, Harris to
 BOS, Danford to TOR, Postava to DET; Ottavainen and Kokko off SEA's roster) vanished. Now a day with no night before
