@@ -203,9 +203,12 @@ their rosters (mid-December), add them under `"rosters"`: a country code and the
 `"CAN": ["Gavin McKenna", "Michael Misa"]`. The page then marks those players as named. Country codes: CAN, USA, SWE, FIN,
 CZE, SVK, DEU, CHE, LVA, NOR. Say how final each list is under `"rosterNotes"` (e.g. `"USA": "preliminary camp roster,
 named November 30"`), shown under the country on the page. If a roster uses a nickname the site doesn't (Will vs William),
-add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then the site's name). As of 2026-12-12 the
-file has Canada (final), the United States, Slovakia and Germany (preliminary) and Sweden; Finland, Czechia, Switzerland,
-Latvia and Norway are still to add. Replace a preliminary list with the final one when it's named (USA: December 24).
+add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then the site's name). A player who was on a
+list and then withdrew or got hurt goes under `"out"` (and comes off the roster list):
+`"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew` or `injured`); the page keeps him
+under that country, marked out. As of 2026-12-18 all ten countries are in: Canada, Sweden, Norway and Czechia final, the
+rest camp lists. Replace each camp list with the final one when it's named (Germany Dec 21, Switzerland Dec 23, USA and
+Finland by Dec 24, Latvia Dec 25, Slovakia no date given). The nightly build copies the file into `data/research.js`.
 
 ## Commissioner Checks page
 

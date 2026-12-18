@@ -191,7 +191,21 @@ if (WJ) {
   // a player named to a roster is listed under that country, with the nationality on file kept as a note
   const nm = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
   const onRoster = {}; Object.keys(WJ.W.rosters || {}).forEach((c) => WJ.W.rosters[c].forEach((n) => { onRoster[nm((WJ.W.aliases || {})[n] || n)] = c; }));
-  ok(WJ.rows.every((r) => r.named === (onRoster[nm(r.p.n)] || null) && r.nat === (r.named || r.p.nat) && (r.onFile === (r.nat !== r.p.nat ? r.p.nat : null))), 'World Juniors: named players listed under the country they are named for');
+  // W.out: on a list, then withdrew or ruled out; listed under that country and marked out, never also named
+  const outs = {}; Object.keys(WJ.W.out || {}).forEach((n) => { outs[nm((WJ.W.aliases || {})[n] || n)] = WJ.W.out[n]; });
+  ok(Object.keys(WJ.W.out || {}).every((n) => { const o = WJ.W.out[n]; return WJ.teams[o.c] && /^\d{4}-\d\d-\d\d$/.test(o.d) && o.d <= WJ.W.start && ['withdrew', 'injured'].indexOf(o.why) >= 0 && onRoster[nm((WJ.W.aliases || {})[n] || n)] !== o.c; }), 'World Juniors: each player out has a country in the tournament, a date, a reason, and is off that roster');
+  ok(WJ.rows.every((r) => r.named === (onRoster[nm(r.p.n)] || null) && r.out === (r.named ? null : outs[nm(r.p.n)] || null) && r.nat === (r.named || (r.out && r.out.c) || r.p.nat) && (r.onFile === (r.nat !== r.p.nat ? r.p.nat : null))), 'World Juniors: named players listed under the country they are named for, players out under the country they left');
+  // home to-do line: only from two weeks before to the end, only for teams with a prospect named (or out), and today's games are that day's
+  if (DP.wjcTodo) {
+    const save = DP.nowOverride, has = (t) => WJ.rows.some((r) => r.p.gm === t && (r.named || r.out));
+    DP.nowOverride = '2026-12-10T12:00:00Z'; ok(E.teams.every((t) => DP.wjcTodo(t) === null), 'World Juniors to-do: nothing more than two weeks out');
+    DP.nowOverride = '2027-01-07T12:00:00Z'; ok(E.teams.every((t) => DP.wjcTodo(t) === null), 'World Juniors to-do: nothing after the final');
+    DP.nowOverride = '2026-12-20T12:00:00Z'; ok(E.teams.every((t) => { const x = DP.wjcTodo(t); return has(t) ? x && x[3] === '#/wjc' && /^World Juniors in 6 days: /.test(x[2]) : x === null; }), 'World Juniors to-do: the countdown, in Eastern calendar days');
+    DP.nowOverride = '2026-12-27T15:00:00Z';
+    const day = WJ.W.games.filter((g) => g.d === '2026-12-27');
+    ok(E.teams.every((t) => { const x = DP.wjcTodo(t); if (!has(t)) return x === null; const c = new Set(WJ.rows.filter((r) => r.p.gm === t && r.named).map((r) => r.nat)); return day.some((g) => c.has(g.a) || c.has(g.b)) ? /^World Juniors today: /.test(x[2]) : /no games for them today|^World Juniors: /.test(x[2]); }), 'World Juniors to-do: today\'s games for the countries your prospects are named to');
+    DP.nowOverride = save;
+  }
 }
 
 // ---- commissioner checks
