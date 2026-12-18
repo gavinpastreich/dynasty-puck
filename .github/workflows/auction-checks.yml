@@ -1,0 +1,82 @@
+name: Auction room checks
+# Runs the auction room's tests (docs/AUCTION_ROOM.md, "Tests") on every push that touches the room: the rules, the
+# server, 15 browsers, the container image, the HTTPS compose stack, the VPS setup script and a whole mock auction.
+on:
+  push:
+    branches: [claude/happy-lamport-cxojhx]
+    paths:
+      - 'assets/js/auction-core.js'
+      - 'assets/js/pages-auction*.js'
+      - 'tools/auction-server/**'
+      - 'tools/test/*auction*'
+      - '.github/workflows/auction-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: auction-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Rules and server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/test/check_auction_core.js
+      - run: node tools/test/check_auction_server.js
+
+  browsers:
+    name: 15 browsers, bid rules and the cap
+    needs: rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playwright and Chromium
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node tools/test/auction_browser_check.js
+      - run: node tools/test/auction_rules_browser_check.js
+
+  hosting:
+    name: Container, HTTPS, setup script, mock auction
+    needs: rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playwright and Chromium
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Images
+        run: |
+          docker build -q -f tools/auction-server/Dockerfile -t dynasty-puck-auction .
+          docker pull -q caddy:2.11-alpine
+          docker pull -q rclone/rclone:1.76
+      - run: node tools/test/check_auction_container.js
+      - run: node tools/test/check_auction_https.js
+      - name: setup-vps.sh, run twice as root
+        run: |
+          sudo git config --global --add safe.directory '*'
+          sudo -E env "PATH=$PATH" node tools/test/check_auction_setup_script.js
+      - name: Mock auction over HTTPS
+        run: node tools/test/auction_https_rehearsal.js
+        env:
+          SHOTS_DIR: ${{ runner.temp }}/rehearsal-shots
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal-screenshots
+          path: ${{ runner.temp }}/rehearsal-shots
+          if-no-files-found: ignore
+          retention-days: 14

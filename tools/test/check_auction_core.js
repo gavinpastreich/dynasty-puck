@@ -208,9 +208,15 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   // pause at 10 PM for two days, resume: same clock time left
   must(go(S, T0 + 10 * H, null, { type: 'cm.pause', why: 'test' }, true), 'pause');
   no(go(S, T0 + 11 * H, 'C', { type: 'bid', lot: L.id, amt: 300 }), 'no bids while paused', /paused/);
+  eq(A.view(S, 'C').paused.auto, 0, "a commissioner's pause isn't labelled automatic");
   ok(!A.tick(S, T0 + 40 * H), 'nothing closes while paused');
   const left = A.awakeBetween(S.settings, T0 + 10 * H, T0 + 32 * H);
   must(go(S, T0 + 58 * H, null, { type: 'cm.resume' }, true), 'resume two days later at 10 PM');
+  { const S2 = JSON.parse(JSON.stringify(S));   // the server's own pause (an outage, a restore) says so
+    must(go(S2, T0 + 58 * H + 1000, null, { type: 'cm.pause', why: 'The server was down', auto: 1 }, true), 'an automatic pause');
+    eq(A.view(S2, 'C').paused.auto, 1, 'an automatic pause is labelled automatic');
+    must(go(S2, T0 + 58 * H + 2000, null, { type: 'cm.resume' }, true), 'resume the automatic pause');
+    eq(A.view(S2, 'C').paused, null, 'resumed: no pause in the view'); }
   eq(A.awakeBetween(S.settings, T0 + 58 * H, L.ends), left, 'the lot kept the clock time it had');
   // bids overnight off
   must(go(S, T0 + 58 * H, null, { type: 'cm.settings', patch: { sleepBids: false } }, true), 'bids overnight off');

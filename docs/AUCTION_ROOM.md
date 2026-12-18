@@ -148,13 +148,108 @@ a plain-HTTP server.
 
 The server needs to be:
 
-- **always on** for the whole auction, which runs for days;
-- on a **disk that survives restarts**.
+- **always on** for the whole auction, which runs for days (the clocks run on the server);
+- on a **disk that survives restarts and updates**.
 
 It needs no database and no packages. It uses little CPU or memory: 14 managers are a few requests a minute, and 15
-open browsers were tested at once.
+open browsers were tested at once. Anything that sleeps when idle or has no lasting disk won't do (free tiers usually
+have one or both).
 
-### The container (recommended)
+Three setups are ready in `tools/auction-server/deploy/`:
+
+| Setup | What it takes | Tested here |
+| --- | --- | --- |
+| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js` (37 checks), `check_auction_setup_script.js` (13) and a full mock auction in 15 browsers, `auction_https_rehearsal.js` (49) |
+| **Fly.io**: `fly.toml` | a Fly account, the `fly` command | the image and a root-owned disk like Fly's volumes (`check_auction_container.js`); not on Fly itself |
+| **Render**: `render.yaml` | a paid Render instance with a disk | the image; not on Render itself |
+
+### A server of your own (recommended)
+
+1. **Get a machine**: Ubuntu 24.04 (or 22.04, or Debian 12), 1 GB of memory, from any provider. Note its IP address.
+   Open ports 80 and 443 (and 22 for SSH) in the provider's firewall.
+2. **Give it a name**: a DNS "A" record such as `auction.<your domain>` pointing at that address. Any domain works;
+   a free dynamic-DNS name works too.
+3. **Run the setup script** on the machine (read it first; it is short):
+   ```sh
+   curl -fsSLO https://raw.githubusercontent.com/gavinpastreich/dynasty-puck/claude/happy-lamport-cxojhx/tools/auction-server/deploy/setup-vps.sh
+   sudo bash setup-vps.sh auction.example.com
+   ```
+   It installs Docker (from Docker's own repository) if it isn't there, puts the code in `/opt/dynasty-puck`, writes
+   `tools/auction-server/deploy/.env`, starts the server with Caddy in front, and waits until
+   `https://<name>/api/status` answers. Caddy gets the certificate from Let's Encrypt and renews it by itself. The
+   script prints the **setup key**.
+4. **On the site**: Auction room → Sign in & setup → the server address `https://<name>` → the setup key.
+
+Running the script again updates the code and restarts the server. That takes seconds, and the auction and every
+sign-in are kept, but **don't update during the auction**.
+
+| Task | Command (in `/opt/dynasty-puck/tools/auction-server/deploy`) |
+| --- | --- |
+| Logs | `docker compose logs -f auction` |
+| Status | `curl https://<name>/api/status` |
+| Backups on the machine | `docker compose exec auction ls /auction/backups` |
+| Stop / start | `docker compose stop` / `docker compose up -d` |
+| Restore the latest backup | `docker compose stop auction && docker compose run --rm auction --restore latest && docker compose up -d` |
+| Replay check | `docker compose run --rm auction --verify` |
+
+**Off-machine copies.** Fill in the `RCLONE_` lines in `.env` for any storage rclone knows (Backblaze B2, S3, Google
+Drive, Dropbox, SFTP to another machine), then:
+
+```sh
+docker compose --profile offsite up -d
+```
+
+From then on, every backup is copied there within 10 minutes. The commissioner's page can also download the auction
+at any time.
+
+What Caddy adds: HTTPS with automatic renewal, HTTP sent to HTTPS, HSTS, compressed answers. The live stream is never
+compressed or held back: the HTTPS test measured a bid reaching another room through Caddy in under 10 ms.
+
+### Fly.io
+
+From the repository's top folder, once:
+
+```sh
+fly apps create <app name>
+fly volumes create auction_data --region ord --size 1 -a <app name>
+fly deploy . --config tools/auction-server/deploy/fly.toml --dockerfile tools/auction-server/Dockerfile -a <app name>
+fly logs -a <app name>          # the setup key
+```
+
+The address is `https://<app name>.fly.dev`. `fly.toml` sets the things that matter:
+
+- the machine never stops for being idle;
+- the volume is mounted at `/auction`;
+- the visitor's address comes from `Fly-Client-IP`;
+- the proxy allows hundreds of open rooms (Fly's default of 25 would turn rooms away).
+
+Deploying again restarts the machine, so don't deploy during the auction.
+
+### Render
+
+Dashboard → New → Blueprint → this repository, Blueprint path `tools/auction-server/deploy/render.yaml`.
+
+- It needs a paid instance with a disk: the free one sleeps and has no disk.
+- Automatic deploys are off, so a push never restarts the auction.
+- After the first deploy, check the visitor addresses (below). Render's proxy keeps whatever a visitor puts in
+  X-Forwarded-For, so the blueprint reads `CF-Connecting-IP` instead.
+
+### Visitor addresses (behind an HTTPS front)
+
+The rate limits and the wrong-password lockout count per visitor address. Behind a front, the server must be told
+where the visitor's address is. If it isn't, every manager looks like the same visitor and they share one lockout.
+
+| Front | Settings |
+| --- | --- |
+| Caddy or nginx on the same machine (the compose file) | `AUCTION_TRUST_PROXY=1` (the last X-Forwarded-For entry) |
+| Fly.io | `AUCTION_TRUST_PROXY=1`, `AUCTION_IP_HEADER=Fly-Client-IP` |
+| Cloudflare in front | `AUCTION_TRUST_PROXY=1`, `AUCTION_IP_HEADER=CF-Connecting-IP` |
+| Two proxies that both append (e.g. a load balancer, then nginx) | `AUCTION_TRUST_PROXY=1`, `AUCTION_PROXY_HOPS=2` |
+
+**Check it on any host**: open `https://<server>/api/status` on a phone with Wi-Fi off and on a computer. Each answer's
+`ip` should be that device's own public address, and the two should differ.
+
+### The container by itself
 
 ```sh
 docker build -f tools/auction-server/Dockerfile -t dynasty-puck-auction .
@@ -163,14 +258,10 @@ docker run -d --name auction --restart unless-stopped -p 8810:8810 -v dp-auction
 docker logs auction          # the setup key
 ```
 
-Put an HTTPS front in front of port 8810. Any host that gives a container a lasting volume and an HTTPS address works:
+Put an HTTPS front in front of port 8810. Keep `AUCTION_TRUST_PROXY=1` only behind such a front.
 
-- a small cloud VM with Caddy (automatic HTTPS certificates);
-- a container host with a volume;
-- a home computer behind a tunnel.
-
-Keep `AUCTION_TRUST_PROXY=1` only behind such a front: it makes the rate limits use the visitor's address from
-`X-Forwarded-For`.
+- The image starts as root only to hand a host's disk to the `node` user, then runs the server as `node`.
+- Any arguments go to the server, e.g. `docker run --rm -v dp-auction:/auction dynasty-puck-auction --verify`.
 
 ### Without Docker
 
@@ -185,7 +276,9 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `--port` | `PORT` | port (default 8810) |
 | `--dir` | `AUCTION_DIR` | where everything is kept (default `./auction-data`) |
 | `--origin` | `AUCTION_ORIGIN` | the site's address, so only it can call the server (default `*`) |
-| `--trust-proxy` | `AUCTION_TRUST_PROXY=1` | behind an HTTPS front |
+| `--trust-proxy` | `AUCTION_TRUST_PROXY=1` | behind an HTTPS front: the visitor's address comes from the front (see Visitor addresses) |
+| `--ip-header` | `AUCTION_IP_HEADER` | the header the front puts the visitor's address in (`Fly-Client-IP`, `CF-Connecting-IP`) |
+| `--proxy-hops` | `AUCTION_PROXY_HOPS` | without a header: how many proxies append to X-Forwarded-For (default 1) |
 | `--site` | `AUCTION_SITE=1` | also serve the site itself, for a test with no GitHub Pages |
 | `--down-pause-secs` | `AUCTION_DOWN_PAUSE_SECS` | after a server outage longer than this (default 60 s), the auction starts paused |
 | `--backup-cmd '<shell>'` | `AUCTION_BACKUP_CMD` | run after each backup with `AUCTION_BACKUP` set to the file, to copy it off the machine |
@@ -239,7 +332,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_core.js`: the rules. 281 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. 286 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -249,12 +342,12 @@ Run these before any change to the room goes out:
   - results and the contract-sheet rows;
   - every commissioner tool;
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (91 checks):
+- `node tools/test/check_auction_server.js`: the server (92 checks):
   - sign-in, wrong passwords and rate limits;
   - private max bids;
   - the record file and `--verify`;
   - backups and `--restore`;
-  - outage pause, CORS and file serving.
+  - the outage pause (marked as the server's, not the commissioner's), CORS and file serving.
 - `node tools/test/auction_browser_check.js`: 15 real browsers (14 managers + the commissioner) against one server:
   - simultaneous nominations;
   - a 13-way race for one bid;
@@ -275,12 +368,38 @@ Run these before any change to the room goes out:
   - every auction page at phone width, and no console errors.
 
   Needs Playwright.
-- `node tools/test/check_auction_container.js`: the container image:
+- `node tools/test/check_auction_container.js`: the container image (30 checks):
   - setup, bids and restarts;
   - `--restore latest`;
-  - no files of its own served.
+  - no files of its own served;
+  - a root-owned disk (like Fly's or Render's), still run as `node`.
 
   Needs Docker.
+- `node tools/test/check_auction_https.js`: the compose file and Caddyfile, over HTTPS (37 checks):
+  - the certificate, HTTP to HTTPS, HSTS, CORS for the site;
+  - the visitor's address (a forged X-Forwarded-For ignored) and the lockout per address;
+  - a bid on another room's live stream within a second, through the proxy;
+  - compressed answers, a restart, a stop and start, and the off-machine copy.
+
+  Needs Docker and the caddy and rclone images.
+- `node tools/test/check_auction_setup_script.js`: `setup-vps.sh` on this machine, twice (13 checks). It needs Ubuntu
+  or Debian with Docker, and ports 80 and 443 free. It stands in for apt-get and the image build only.
+- `node tools/test/auction_https_rehearsal.js`: a whole auction, the way league night would run it (49 checks). The real
+  compose file and Caddyfile serve both the site and the room over HTTPS; 15 browsers (14 managers and the commissioner)
+  do everything from the site:
+  - setup with bid rules and the cap on (a $0.1M unit, a $30M top bid, a $0.5M step from $5M, future-cap refusals,
+    locked rules), the pool, settings and the start;
+  - every manager signs in from the `?server=` link; 14 nominations; refused moves (off the unit, over the top bid,
+    over a team's cap, a step too small) with the reason shown;
+  - a 13-way race for one bid, 14 private maxes, a burst of bids;
+  - a container restart mid-auction; clocks run down and every lot sells;
+  - a second round with a real outage: the room notices, the server comes back paused ("Paused automatically", the
+    server was down), bids are refused until the commissioner resumes;
+  - Results, the CSV, the contract-sheet rows, the history CSV, every page at phone width;
+  - a backup on demand, `--verify`, `--restore latest`, and every browser reloading into the restored auction;
+  - no console errors in any browser.
+
+  Needs Docker, Playwright and the caddy image. Screenshots go to a temp folder it prints.
 
 ## Timeline to summer 2027
 
@@ -295,7 +414,8 @@ Run these before any change to the room goes out:
 
 ## Not done yet (to iron out)
 
-- **A host**: the prototype runs anywhere, but the league needs one always-on HTTPS address.
+- **A host**: three setups are ready and tested (above). The league still has to pick one, pay for it and point a
+  name at it. That takes about 20 minutes with `setup-vps.sh`.
 - **Manager feedback**: the room was tested by scripts and 15 automated browsers, not by the 14 managers.
 - **League rules to confirm**:
   - default clock lengths;

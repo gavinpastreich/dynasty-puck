@@ -442,7 +442,7 @@
     }
     h += '</div>';
     if (!v) return h + (AU.live === 'practice' ? '<div class="callout">No practice auction yet. <a href="#/auction-setup">Start one</a>.</div>' : '');
-    if (v.paused) h += '<div class="callout warn"><b>Paused by the commissioner.</b> ' + esc(v.paused.why || '') + ' Clocks are stopped; nothing closes until it resumes.</div>';
+    if (v.paused) h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(v.paused.why || '') + (/clock/i.test(v.paused.why || '') ? '' : ' Clocks are stopped; nothing closes until it resumes.') + '</div>';
     var set = v.settings;
     if (v.status === 'live' && A.asleep(set, now)) h += '<div class="callout"><b>🌙 Overnight pause.</b> Clocks are stopped until ' + esc(A.hhmm(set.sleep.to)) + ' ' + esc(tzName(set.sleep.tz)) + ' time (' + esc(clock(A.wakeAt(set, now))) + ' your time). ' + (set.sleepBids ? 'Bids still count; nothing closes overnight.' : 'Bidding is closed until then.') + '</div>';
     if (me.t && S) {
@@ -690,7 +690,7 @@
       el.innerHTML = pageHead('📜 Bid history', 'Every bid, sale and commissioner change, in order, for everyone to see. Max bids show when they bid, never before. Who won what, for how much and how long, is on Results.') + '<div id="aur-res"></div><div class="card"><h2>Bid history</h2><div class="controls" id="aur-lf"></div><div id="aur-lt"></div></div>';
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
-        var v = AU.v, S = AU.state();
+        var v = AU.v;
         if (!v) { U.qs('#aur-res', el).innerHTML = ''; U.qs('#aur-lt', el).innerHTML = ''; return; }
         var sold = v.done.filter(function (d) { return !d.ret && !d.void; });
         var tot = sold.reduce(function (s, d) { return s + d.pay; }, 0);
@@ -926,7 +926,7 @@
           var mode = U.qs('[name=mode]', f).value;
           if (mode === 'sell') act({ type: 'cm.assign', pid: pid, team: tm, amt: amt, force: U.qs('[name=force]', f).checked, why: U.qs('[name=why]', f).value }, 'Sale entered', U.qs('button', f));
           else act({ type: 'cm.nominate', team: tm, pid: pid, amt: amt }, 'Nominated for ' + tname(tm), U.qs('button', f));
-        } else if (id === 'aur-pool') poolAction(f);
+        }   // aur-pool: Enter in its search box does nothing (its rows have their own buttons)
       });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
@@ -1227,7 +1227,6 @@
       box.addEventListener('change', function (e) { var s = e.target.closest('[data-htd]'); if (s) act({ type: 'cm.pool', pid: s.dataset.htd, htd: s.value || null }, 'Hometown discount set'); });
     }
   }
-  function poolAction() { /* the pool form's own buttons do the work */ }
   // ---------------- the server's tools
   function serverTool(k, b) {
     var box = U.qs('#aur-srv');

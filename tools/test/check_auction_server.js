@@ -186,6 +186,7 @@ function setupDoc() {
   await start();
   const paused = (await call('GET', '/api/state', CM)).view;
   ok(!!paused.paused && /was down/.test(paused.paused.why), 'after 6.5 s down: paused, saying why (' + (paused.paused && paused.paused.why) + ')');
+  ok(!!paused.paused && paused.paused.auto === 1, 'the outage pause is marked as the server\'s own');
   ok((await act(tok.SPG, { type: 'bid', lot: (paused.lots[0] || {}).id, amt: 9999 })).status === 409, 'no bids while paused');
   const r1 = await act(CM, { type: 'cm.resume', minSecs: 60 });
   ok(r1.ok, 'the commissioner resumes');

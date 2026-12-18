@@ -704,6 +704,7 @@
         if (S.status === 'done') return 'The auction is over';
         if (S.paused) return 'Already paused';
         S.paused = { at: at, why: str(a.why, 200) ? a.why : '', rem: {}, turn: 0 };
+        if (a.auto) S.paused.auto = 1;   // the server paused it (an outage, a restore), not the commissioner
         S.lots.forEach(function (l) { S.paused.rem[l.id] = A.awakeBetween(set, at, l.ends); });
         if (S.turn && S.turn.ends) S.paused.turn = A.awakeBetween(set, at, S.turn.ends);
         logE(S, at, { k: 'pause', cm: a.auto ? undefined : 1, x: S.paused.why });
@@ -903,7 +904,7 @@
   // everything but the other teams' max bids and the undo points; the pool and the log go separately
   A.view = function (S, t) {
     var v = { fmt: S.fmt, id: S.id, v: S.v, seq: S.seq, pv: S.pv, status: S.status, settings: S.settings, order: S.order, turn: S.turn, tok: S.tok, created: S.created,
-      paused: S.paused ? { at: S.paused.at, why: S.paused.why } : null,
+      paused: S.paused ? { at: S.paused.at, why: S.paused.why, auto: S.paused.auto ? 1 : 0 } : null,
       teams: S.teams.map(function (x) {
         var r = A.room(S, x.t);
         var o = { t: x.t, name: x.name, abbr: x.abbr, color: x.color, budget: x.budget, spots: x.spots, won: r.won, paid: r.paid, leads: r.leads, lead: r.lead, money: r.money, spotsLeft: r.spotsLeft, maxNow: A.capFor(S, x.t, '') };
