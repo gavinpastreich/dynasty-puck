@@ -331,5 +331,24 @@ for cfg_dl, runs in (("2027-01-29T23:59:00-05:00", ("2027-01-30T03:17:00+00:00",
 ok(DE.minutes_left({}, U("2027-01-30T04:17:00+00:00")) is None and DE.minutes_left({"hometownDiscount": {"tradeDeadline": "2027-01-29"}}, U("2027-01-30T04:17:00+00:00")) is None,
    "deadline eve: no deadline, or one without a time zone: nothing runs")
 
+# the API key never shows in a printed address (a failed fetch prints its address)
+import nhl_api as NA  # noqa: E402
+for raw in ("abc123", "a+b/c=="):
+    u = FX.BASE + "getAdp?sport=NHL&" + __import__("urllib.parse").parse.urlencode({"apiKey": raw})
+    r = NA.redact(u)
+    ok(raw not in r and __import__("urllib.parse").parse.quote_plus(raw) not in r and r.endswith("apiKey=***") and "sport=NHL" in r, f"redact: the key is blanked ({r})")
+ok(NA.redact(FX.BASE + "getStandings?leagueId=x&apiKey=k1&period=3") == FX.BASE + "getStandings?leagueId=x&apiKey=***&period=3", "redact: only the key's value goes")
+ok(NA.redact("https://api-web.nhle.com/v1/player/8478402/landing") == "https://api-web.nhle.com/v1/player/8478402/landing", "redact: an address without a key is unchanged")
+import contextlib, io, tempfile  # noqa: E401,E402
+_open, _cache = NA.urllib.request.urlopen, NA.CACHE
+def _down(*a, **k):
+    raise OSError("network down")
+NA.urllib.request.urlopen, NA.CACHE = _down, tempfile.mkdtemp()
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    got = NA.get(FX.BASE + "getPlayerIds?sport=NHL&apiKey=SECRET%2Bkey", "redact_test", retries=1)
+NA.urllib.request.urlopen, NA.CACHE = _open, _cache
+ok(got is None and "fetch failed" in buf.getvalue() and "SECRET" not in buf.getvalue(), f"a failed fetch prints its address without the key ({buf.getvalue().strip()})")
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)
