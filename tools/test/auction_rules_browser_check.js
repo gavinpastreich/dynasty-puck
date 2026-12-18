@@ -202,6 +202,18 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await b.screenshot({ path: path.join(SP, 'aur-results-phone.png'), fullPage: true });
   await b.goto(URL0 + '/#/auction-rules'); await b.waitForTimeout(600);
   await b.screenshot({ path: path.join(SP, 'aur-rules-phone.png'), fullPage: true });
+  // the practice room (rules run in this browser, no server): a player the commissioner adds by hand goes into the same
+  // pool, and Nominate (which keeps the pool sorted between bids) shows him at once
+  const pr = await mk('practice');
+  await pr.goto(URL0 + '/#/auction-room'); await pr.waitForFunction(() => window.DP && DP.AU && DP.AU.practice && DP.E && DP.E.P && DP.E.P.length);
+  await pr.evaluate(() => DP.AU.practice());
+  await pr.waitForSelector('#aur-q');
+  await pr.fill('#aur-q', 'Practiceman'); await pr.waitForTimeout(300);
+  const pr0 = await pr.$$eval('#aur-nom .aur-pl li', (xs) => xs.length);
+  const pa = await pr.evaluate(() => DP.AU.act({ type: 'cm.pool', add: { id: 'xpractice1', n: 'Zed Practiceman', pos: 'C', nhl: 'TST' } }));
+  await pr.fill('#aur-q', ''); await pr.fill('#aur-q', 'Practiceman'); await pr.waitForTimeout(300);
+  const pr1 = await pr.$$eval('#aur-nom .aur-pl li', (xs) => xs.map((x) => x.innerText));
+  ok(pa && pa.ok && pr0 === 0 && pr1.length === 1 && /Zed Practiceman/.test(pr1[0]), 'practice room: a player added by hand can be nominated at once (' + (pa && pa.err ? pa.err : pr0 + ' before, ' + pr1.length + ' after') + ')');
   ok(!errs.length, 'no console errors' + (errs.length ? ':\n' + errs.join('\n') : ''));
   console.log(`\n${fail ? '❌' : '✅'} ${pass} passed, ${fail} failed`);
   await browser.close(); srv.kill();

@@ -464,15 +464,23 @@
     var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
     return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + pad(m) + 'm' : m ? m + 'm ' + pad(x) + 's' : x + 's';
   }
-  function when(ms) { return new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
-  // a time of day, with the day when it isn't today (a slow auction's lots close days out: "Fri 9:00 PM", not "9:00 PM")
+  // the date formats, made once: toLocaleTimeString() builds a new formatter every time, and the room formats a time for
+  // every lot and feed row on every bid (on a phone-speed CPU that was a third of the room's work: the full-size soak,
+  // tools/test/auction_soak.js)
+  var FMT = {};
+  function fmt(k, o) { return FMT[k] || (FMT[k] = new Intl.DateTimeFormat([], o)); }
+  function when(ms) { return fmt('when', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(ms)); }
+  // a time of day, with the day when it isn't today (a slow auction's lots close days out: "Fri 9:00 PM", not "9:00 PM").
+  // Kept by the minute and today's date, so a repaint doesn't work the same times out again
+  var CLOCK = {}, CLOCKN = 0;
   function clock(ms) {
-    var d = new Date(ms), n = new Date(AU.now()), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    var d = new Date(ms), n = new Date(AU.now()), key = Math.floor(ms / 60000) + '|' + n.getFullYear() + '-' + n.getMonth() + '-' + n.getDate();
+    if (CLOCK[key] !== undefined) return CLOCK[key];
+    if (++CLOCKN > 3000) { CLOCK = {}; CLOCKN = 1; }
+    var t = fmt('t', { hour: 'numeric', minute: '2-digit' }).format(d);
     var days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
-    if (!days) return t;
-    if (days === 1) return 'tomorrow ' + t;
-    if (days === -1) return 'yesterday ' + t;
-    return Math.abs(days) < 7 ? d.toLocaleDateString([], { weekday: 'short' }) + ' ' + t : when(ms);
+    var out = !days ? t : days === 1 ? 'tomorrow ' + t : days === -1 ? 'yesterday ' + t : Math.abs(days) < 7 ? fmt('wd', { weekday: 'short' }).format(d) + ' ' + t : when(ms);
+    return (CLOCK[key] = out);
   }
   function tzName(tz) { return String(tz || '').replace(/^.*\//, '').replace(/_/g, ' '); }
   function years(n) { return n + ' yr' + (n === 1 ? '' : 's'); }
@@ -493,15 +501,32 @@
       el.classList.toggle('now', ms < 300e3);
     });
   }, 1000);
-  // a region that redraws on every change: what's typed in its boxes (data-keep) and the focus stay put
+  // the pool by HQ's estimate (then name), sorted once for each version of the pool rather than on every bid (the
+  // practice room adds a player to the same pool object, so its version number counts too)
+  var POOLS = { of: null, pv: null, list: [] };
+  function poolByValue() {
+    if (POOLS.of !== AU.pool || POOLS.pv !== AU.pv) POOLS = { of: AU.pool, pv: AU.pv, list: Object.keys(AU.pool).map(function (pid) { return AU.pool[pid]; }).sort(function (a, b) { return (b.v || 0) - (a.v || 0) || a.n.localeCompare(b.n); }) };
+    return POOLS.list;
+  }
+  // a region that redraws on every change: what's typed in its boxes (data-keep) and the focus stay put. When nothing in
+  // it changed (the running clocks aside: the 1-second ticker keeps those) it's left as it is and only the hints under
+  // typed amounts are worked out again: repainting every region on every bid was most of a phone's work in a busy room
+  // (the full-size soak). A region something else emptied or replaced is painted again
+  var CLK_TXT = /(<span class="aur-clk[^"]*"[^>]*>)[^<]*/g;
   function paint(box, html) {
     if (!box) return;
+    var pk = html.indexOf('aur-clk') >= 0 ? html.replace(CLK_TXT, '$1') : html;
+    if (box._pk === pk && box._pf === box.firstChild && box._pn === box.childNodes.length) {
+      U.qsa('[data-keep]', box).forEach(function (i) { if (i.value) hintFor(i); });
+      return;
+    }
     var keep = {};
     U.qsa('[data-keep]', box).forEach(function (i) { if (i.value && i.value !== i.defaultValue) keep[i.getAttribute('data-keep')] = i.value; });
     DP.keepFocus(box, function () {
       box.innerHTML = html;
       U.qsa('[data-keep]', box).forEach(function (i) { var k = i.getAttribute('data-keep'); if (keep[k] != null) { i.value = keep[k]; hintFor(i); } });
     });
+    box._pk = pk; box._pf = box.firstChild; box._pn = box.childNodes.length;
   }
   // what a bid would mean for your team, under the box as you type: years, what you'd pay, the cap space it leaves this
   // season and any later season it would put you over
@@ -529,7 +554,21 @@
     out.innerHTML = typedHint(S, me, pid, inp.value);
   }
   // keep a page drawn while the auction changes; stops when the page is left
-  function live(el, draw) { AU.on(function () { if (!document.body.contains(el)) return false; draw(); }); }
+  // a page that follows the auction: redrawn after each change, but no more often than this device keeps up with. A change
+  // after a quiet spell, or on a device that draws the page within a frame (16 ms), draws at once; otherwise changes that
+  // come close together (a burst of bids on a live night) wait and get one redraw, at least 0.1 s and twice the last
+  // draw's time after the one before, so a slow phone spends at most about half its time on the room (the full-size soak,
+  // tools/test/auction_soak.js: a phone at a quarter of a laptop's speed redrew on every bid and stalled for up to 2 s)
+  function live(el, draw) {
+    var t = null, last = 0, cost = 0;
+    function run() { t = null; if (!document.body.contains(el)) return; var t0 = Date.now(); draw(); last = Date.now(); cost = last - t0; }
+    AU.on(function () {
+      if (!document.body.contains(el)) { clearTimeout(t); return false; }
+      if (t) return;
+      var wait = cost < 16 ? 0 : last + Math.max(100, 2 * cost) - Date.now();
+      if (wait <= 0) run(); else t = setTimeout(run, wait);
+    });
+  }
   // ok: the message when it goes through, or a function that writes it from the room as it is right after
   function act(a, ok, btn) {
     if (btn) btn.disabled = true;
@@ -709,11 +748,10 @@
       function drawNom(S, v, me, now) {
         var box = U.qs('#aur-nom', el);
         if (!me) { paint(box, '<h2>Nominate</h2><p class="muted small">' + (AU.me().c ? 'Signed in as the commissioner: nominate or bid for a team from the Commissioner page.' : 'Sign in as your team to nominate.') + '</p>'); return; }
-        var why = A.canNominate(S, me, now), avail = Object.keys(AU.pool).filter(function (pid) { return A.available(S, pid); });
+        var why = A.canNominate(S, me, now);
         // before the start: when, in this phone's own time (the rules engine says it in UTC)
         if (why && v.status === 'setup') why = v.settings.startAt ? 'Nominations open when the auction does: ' + clock(v.settings.startAt) + ' your time' : 'Nominations open when the commissioner starts the auction';
-        var ql = q.trim().toLowerCase(), list = avail.map(function (pid) { return AU.pool[pid]; }).filter(function (p) { return !ql || p.n.toLowerCase().indexOf(ql) >= 0 || (p.nhl || '').toLowerCase() === ql || (p.pos || '').toLowerCase() === ql; })
-          .sort(function (a, b) { return (b.v || 0) - (a.v || 0) || a.n.localeCompare(b.n); });
+        var ql = q.trim().toLowerCase(), list = poolByValue().filter(function (p) { return A.available(S, p.id) && (!ql || p.n.toLowerCase().indexOf(ql) >= 0 || (p.nhl || '').toLowerCase() === ql || (p.pos || '').toLowerCase() === ql); });
         var h = '<h2>Nominate</h2>' + (why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>') +
           '<input type="search" id="aur-q" placeholder="Find a player, NHL team or position" aria-label="Find a player to nominate" value="' + esc(q) + '" autocomplete="off">' +
           '<ul class="aur-pl">' + list.slice(0, 10).map(function (p) {

@@ -209,7 +209,7 @@ Three setups are ready in `tools/auction-server/deploy/`:
 
 | Setup | What it takes | Tested here |
 | --- | --- | --- |
-| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js` (38 checks), `check_auction_setup_script.js` (13) and a full mock auction in 15 browsers, `auction_https_rehearsal.js` (50) |
+| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js` (38 checks), `check_auction_setup_script.js` (13) and a full mock auction in 15 browsers, `auction_https_rehearsal.js` (51) |
 | **Fly.io**: `fly.toml` | a Fly account, the `fly` command | the image and a root-owned disk like Fly's volumes (`check_auction_container.js`); not on Fly itself |
 | **Render**: `render.yaml` | a paid Render instance with a disk | the image; not on Render itself |
 
@@ -498,7 +498,7 @@ Run these before any change to the room goes out:
   - no console errors.
 
   Needs Playwright.
-- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (38 checks):
+- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (39 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;
   - locked rules ask before a change and the history says so;
@@ -507,7 +507,9 @@ Run these before any change to the room goes out:
   - a decimal-comma bid, an amount in dollars, a slip that can't be read, the "Outbid at once" message, and the
     question before a bid far over the going price;
   - Results, the CSV, the contract-sheet rows and the copy for Google Sheets;
-  - every auction page at phone width, and no console errors.
+  - every auction page at phone width;
+  - in the practice room, a player the commissioner adds by hand can be nominated at once;
+  - no console errors.
 
   Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
@@ -548,7 +550,7 @@ Run these before any change to the room goes out:
   Needs Docker and the caddy and rclone images.
 - `node tools/test/check_auction_setup_script.js`: `setup-vps.sh` on this machine, twice (13 checks). It needs Ubuntu
   or Debian with Docker, and ports 80 and 443 free. It stands in for apt-get and the image build only.
-- `node tools/test/auction_https_rehearsal.js`: a whole auction, the way league night would run it (50 checks). The real
+- `node tools/test/auction_https_rehearsal.js`: a whole auction, the way league night would run it (51 checks). The real
   compose file and Caddyfile serve both the site and the room over HTTPS; 15 browsers (14 managers and the commissioner)
   do everything from the site:
   - setup with bid rules and the cap on (a $0.1M unit, a $30M top bid, a $0.5M step from $5M, future-cap refusals,
@@ -564,6 +566,33 @@ Run these before any change to the room goes out:
   - no console errors in any browser.
 
   Needs Docker, Playwright and the caddy image. Screenshots go to a temp folder it prints.
+- `node tools/test/auction_soak.js`: a whole auction at full size, start to finish (21 checks, about 4 minutes):
+  - the commissioner sets it up in a browser from HQ's data: every unowned player (about 780), each team's real cap
+    space and open spots (about 110);
+  - 14 bot managers nominate and bid through the API until nobody can put anyone else up: plain bids, bids with a max,
+    maxes set early, chat; each team prices players at HQ's value times its own taste;
+  - the commissioner and three managers keep the room open the whole time (two on phones, one of them with its CPU
+    slowed four times, like a mid-range phone); one reloads part way;
+  - the server is killed and started again mid-auction.
+
+  It checks every rule at the end (spots, money, terms, hometown discounts), that every browser agrees with the
+  server, the results export, and that `--verify` rebuilds the same auction. It also sets limits on:
+  - the server's memory (under 300 MB) and answer time (95% under half a second);
+  - a restart with the full record (under 5 s);
+  - each browser's memory (under 150 MB);
+  - stalls (at most 5 over 200 ms);
+  - page switches on the slowed phone (under 1.5 s).
+
+  Measured on 2026-12-18: 111 players sold in about 3 minutes; the server used 66-110 MB and answered 95% of moves in
+  about 20 ms; a restart took about 0.1 s. On the slowed phone the longest stall was 172 ms, with none over 200 ms.
+  Before the fixes it found, that phone froze for up to 2.1 s at a time. The fixes:
+  - dates formatted once a minute, not on every redraw;
+  - the pool sorted once;
+  - parts of the page that haven't changed are left alone;
+  - redraws merged while bids arrive in bursts.
+
+  `SOAK_SECS` sets each lot's clock (20 s), `SOAK_CPU` the phone's slowdown (4), `SEED` the bots' tastes. CI runs it
+  with the phone slowed two times, since its machines are already slower.
 
 ## Timeline to summer 2027
 

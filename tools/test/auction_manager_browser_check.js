@@ -257,7 +257,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.goto(URL0 + '/#/auction-room'); await b2.waitForSelector('.aur-lot');
   const wLot = await b2.evaluate((p) => { const L = DP.AU.v.lots.find((x) => x.pid === p); const card = L && document.querySelector('.aur-lot [data-want="' + p + '"]'); return [!!L, !!card && card.getAttribute('aria-pressed')]; }, wp);
   ok(wLot[0] && wLot[1] === 'true', 'back in the room, his card has the ★ on');
-  const wc = await b2.$eval('#aur-wcost', (x) => x.innerText).catch(() => '');
+  // redraws that arrive together are merged (at most one every 100 ms or so), so the line can land a moment after the lot
+  const wc = await b2.waitForSelector('#aur-wcost', { timeout: 3000 }).then((x) => x.innerText()).catch(() => '');
   ok(/^To win the one not yours yet at (HQ estimates|your max bids): about \$[\d.]+M of the \$[\d.]+M you have left, for 1 of your \d+ open spots?\.$/.test(wc), 'under My team, what the list would cost against the money and spots left: ' + wc);
   // max bids waiting for a nomination that add up to more than the team has: said, in amber
   const wm = await b2.evaluate(async () => { const S = DP.AU.state(), me = DP.AU.me().t, room = window.DPA.room(S, me).money; const ps = Object.keys(DP.AU.pool).filter((p) => window.DPA.available(S, p) && !(DP.AU.v.my.maxes || {})[p]).slice(-3); const rs = []; for (const p of ps) rs.push(await DP.AU.act({ type: 'max', pid: p, amt: Math.round(room * 0.6 / 10) * 10 })); return { ok: rs.every((x) => x.ok), ps }; });

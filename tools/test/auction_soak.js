@@ -1,0 +1,271 @@
+// node tools/test/auction_soak.js   (needs Playwright; PORT=8836 by default; SOAK_SECS=20 for each new lot's clock;
+//   SOAK_CPU=4 slows the first phone's CPU that many times; SEED picks the bots' tastes; SOAK_LIMIT_MIN=25 caps the run)
+// A whole auction, start to finish, at full size: the commissioner sets it up in a browser from HQ's real data (every
+// unowned player in the pool, each team's real cap space and open spots), then 14 bot managers nominate and bid
+// through the server's API until no one can put anyone else up: bids, bids with a max, max bids set early, chat. Four
+// browsers (the commissioner and three managers, two of them on phones) keep the room open the whole time, one reloads
+// part way, and the server is killed and started again mid-auction. Measured: the server's memory and CPU, how long
+// each move takes to answer, the size of its files, how long a restart takes with the full record, and each browser's
+// memory, page size and long tasks with the full history. Checked: every rule held at the end (spots, money, terms,
+// hometown discounts), every browser agrees with the server, the results export matches, and replaying the records
+// rebuilds the same auction (--verify).
+'use strict';
+const { chromium } = require('playwright');
+const { spawn, execFileSync } = require('child_process');
+const fs = require('fs'), path = require('path'), os = require('os');
+const REPO = path.join(__dirname, '..', '..');
+const A = require(path.join(REPO, 'assets', 'js', 'auction-core.js'));
+const SERVER = path.join(REPO, 'tools', 'auction-server', 'server.js');
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-soak-'));
+const PORT = +(process.env.PORT || 8836), URL0 = 'http://localhost:' + PORT;
+const CPU = Math.max(1, +(process.env.SOAK_CPU || 4));
+const OPEN = +(process.env.SOAK_SECS || 20), EXT = Math.max(4, Math.round(OPEN / 3));
+let fails = 0, n = 0;
+const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// a seeded random number generator, so a failure can be run again the same way (the timing still varies)
+let seed = +(process.env.SEED || 20270701);
+const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const pct = (xs, q) => { if (!xs.length) return 0; const s = xs.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+
+let srv = null, out = '';
+function startServer() {
+  out = '';
+  srv = spawn(process.execPath, [SERVER, '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '250', '--backup-every-ms', '30000', '--down-pause-secs', '5'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
+  return srv;
+}
+async function waitUp() { for (let i = 0; i < 300; i++) { try { const r = await fetch(URL0 + '/api/status'); if (r.ok) return true; } catch (e) { /* not yet */ } await sleep(50); } return false; }
+// the server's memory and CPU, from /proc (Linux)
+const procStat = (pid) => {
+  try {
+    const st = fs.readFileSync('/proc/' + pid + '/stat', 'utf8').split(') ')[1].split(' ');
+    const rss = +(/VmRSS:\s+(\d+)/.exec(fs.readFileSync('/proc/' + pid + '/status', 'utf8')) || [0, 0])[1];
+    return { cpu: (+st[11] + +st[12]) / 100, rssMB: rss / 1024 };
+  } catch (e) { return null; }
+};
+const lat = [], refusedWhy = {};
+let calls = 0;
+async function call(method, p, tok, body) {
+  const h = {}; if (tok) h.Authorization = 'Bearer ' + tok; if (body) h['Content-Type'] = 'application/json';
+  const t0 = Date.now();
+  try {
+    const r = await fetch(URL0 + p, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (method === 'POST' && p === '/api/act') { lat.push(Date.now() - t0); calls++; }
+    j.httpStatus = r.status; return j;
+  } catch (e) { return { ok: false, err: 'network: ' + e.message, httpStatus: 0 }; }
+}
+
+(async () => {
+  startServer();
+  for (let i = 0; i < 80 && !/SETUP KEY: (\S+)/.test(out); i++) await sleep(100);
+  const key = /SETUP KEY: (\S+)/.exec(out)[1];
+  const browser = await chromium.launch();
+  const errs = [];
+  const mk = async (name, vp) => {
+    const ctx = await browser.newContext({ viewport: vp || { width: 1280, height: 900 } });
+    const pg = await ctx.newPage();
+    pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|assets\.nhle|ERR_CONNECTION_REFUSED|net::ERR/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+    pg.on('dialog', (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
+    // long tasks (over 50 ms) while the room is open: what a manager feels as a stuck page
+    await pg.addInitScript(() => {
+      window.__long = [];
+      try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: true }); } catch (e) { /* not here */ }
+    });
+    return pg;
+  };
+  // ---- the commissioner sets it up from HQ's data
+  const cm = await mk('commish');
+  await cm.goto(URL0 + '/#/auction-setup?setup=1');
+  await cm.waitForSelector('#aur-sf');
+  await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
+  await cm.fill('#aur-skey', key);
+  await cm.fill('#aur-scp', 'commish-pass-1');
+  await cm.check('#aur-sall');
+  await cm.click('#aur-sf button.btn.primary');
+  await cm.waitForSelector('.aur-pw');
+  const pws = await cm.$$eval('#modal-body tr, .modal-body tr', (rs) => rs.filter((r) => r.cells.length > 1).map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
+  await cm.click('text=Done');
+  await cm.goto(URL0 + '/#/auction-admin');
+  await cm.waitForSelector('[data-cm="start"]');
+  let r = await cm.evaluate((o) => DP.AU.act({ type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, openSecs: o.open, extSecs: o.ext, nomPerTeam: 2, tokenTo: 'nominator' } }), { open: OPEN, ext: EXT });
+  ok(r && r.ok, `the commissioner sets ${OPEN}-second clocks (${EXT} s after a new high bid), two nominations a team, no overnight pause`);
+  await cm.click('[data-cm="start"]');
+  await cm.waitForSelector('[data-cm="pause"]');
+  const teams = await cm.evaluate(() => DP.AU.v.teams.map((x) => ({ t: x.t, name: x.name, budget: x.budget, spots: x.spots })));
+  const pool0 = await cm.evaluate(() => Object.values(DP.AU.pool).filter((p) => !p.out).map((p) => ({ id: p.id, n: p.n, v: p.v || 0, htd: p.htd || null })));
+  ok(teams.length === 14 && pool0.length > 200, `14 teams, ${pool0.length} players in the pool, ${teams.reduce((a, x) => a + x.spots, 0)} open spots, $${(teams.reduce((a, x) => a + x.budget, 0) / 100).toFixed(1)}M of cap space`);
+  const pwOf = (name) => (pws.find((x) => x[0] === name) || [])[1];
+  const CM = (await call('POST', '/api/login', null, { team: '*commish*', password: 'commish-pass-1' })).token;
+  // ---- three managers keep the room open in browsers (two phones)
+  const watch = async (i, vp) => {
+    const pg = await mk(teams[i].t, vp);
+    await pg.goto(URL0 + '/#/auction-setup');
+    await pg.waitForSelector('#aur-lt');
+    await pg.selectOption('#aur-lt', teams[i].t);
+    await pg.fill('#aur-lp', pwOf(teams[i].name));
+    await pg.click('#aur-lf2 button');
+    await pg.waitForSelector('#aur-nom', { timeout: 30000 });
+    await pg.waitForFunction(() => DP.AU.live === 'live', null, { timeout: 30000 });
+    return pg;
+  };
+  const W = [await watch(0, { width: 390, height: 844 }), await watch(5, { width: 390, height: 844 }), await watch(9)];
+  await cm.goto(URL0 + '/#/auction-room');
+  ok(true, 'the commissioner and three managers (two on phones) have the room open');
+  // the first phone runs at a quarter of this machine's speed (a mid-range phone; SOAK_CPU changes it); long tasks count
+  // from here, not the page's first load
+  const cdp = await W[0].context().newCDPSession(W[0]);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+  await Promise.all([cm].concat(W).map((pg) => pg.evaluate(() => { window.__long = []; })));
+  // ---- the bots: each team values each player at HQ's price times its own taste, with some noise per player
+  const bots = {};
+  for (const x of teams) {
+    const lg = await call('POST', '/api/login', null, { team: x.t, password: pwOf(x.name) });
+    bots[x.t] = { tok: lg.token, f: 0.75 + rnd() * 0.5, worth: {}, moves: 0, refused: 0 };
+  }
+  ok(Object.values(bots).every((b) => b.tok), '14 bot managers signed in through the API');
+  const worth = (t, p) => {
+    const b = bots[t];
+    if (b.worth[p.id] == null) b.worth[p.id] = Math.max(100, Math.round(Math.max(100, p.v) * b.f * Math.exp(0.3 * gauss()) / 10) * 10);
+    return b.worth[p.id];
+  };
+  const P = {}; pool0.forEach((p) => { P[p.id] = p; });
+  let stop = false, paused = false, restartAt = 0;
+  const act = async (t, a) => {
+    const res = await call('POST', '/api/act', bots[t].tok, { a, mid: 'soak-' + t + '-' + (++bots[t].moves) });
+    if (!res.ok) { bots[t].refused++; const k = String(res.err || res.httpStatus).replace(/\$[\d.]+M|[A-Z][a-z]+ [A-Z][a-zA-Z'-]+/g, '…').slice(0, 60); refusedWhy[k] = (refusedWhy[k] || 0) + 1; }
+    return res;
+  };
+  const bot = async (t) => {
+    let early = 0;
+    while (!stop) {
+      await sleep(400 + rnd() * 1400);
+      if (stop || paused) continue;
+      const s = await call('GET', '/api/state', bots[t].tok); const v = s.view;
+      if (!v) continue;
+      if (v.status === 'done') return;
+      if (v.paused) continue;
+      const me = v.teams.find((x) => x.t === t);
+      // bid on a lot someone else leads, if he's worth more to us than the next bid and we can afford it
+      const lots = v.lots.filter((L) => L.by !== t && L.ends > v.now + 600);
+      let moved = false;
+      for (const L of lots.sort(() => rnd() - 0.5)) {
+        const nb = L.bid + A.stepAt(v.settings, L.bid), w = worth(t, P[L.pid] || { id: L.pid, v: 100 });
+        if (nb > w || nb > me.maxNow || rnd() < 0.3) continue;
+        const a = { type: 'bid', lot: L.id, amt: nb };
+        if (rnd() < 0.3) a.max = Math.min(w, me.maxNow);
+        await act(t, a); moved = true; break;
+      }
+      if (moved) continue;
+      // put someone up: one of the players we like most that is still out there
+      if ((v.tok[t] || 0) >= 1 && me.spotsLeft >= 1 && me.maxNow >= v.settings.minBid) {
+        const taken = new Set(v.lots.map((L) => L.pid).concat(v.done.map((d) => d.pid)));
+        const cand = pool0.filter((p) => !taken.has(p.id)).sort((a, b) => worth(t, b) - worth(t, a)).slice(0, 25);
+        if (cand.length) {
+          const p = cand[Math.floor(rnd() * cand.length)], a = { type: 'nominate', pid: p.id, amt: v.settings.minBid };
+          if (rnd() < 0.3) a.max = Math.max(a.amt, Math.min(worth(t, p), me.maxNow));
+          await act(t, a); continue;
+        }
+      }
+      // now and then: a max bid on someone not up yet, or a word in the chat
+      const out = new Set(v.lots.map((L) => L.pid).concat(v.done.map((d) => d.pid)));
+      if (early < 3 && rnd() < 0.05) { const p = pool0.filter((x) => !out.has(x.id))[Math.floor(rnd() * 60)]; if (!p) continue; early++; await act(t, { type: 'max', pid: p.id, amt: Math.min(worth(t, p), Math.max(v.settings.minBid, me.maxNow)) }); }
+      else if (rnd() < 0.02) await act(t, { type: 'chat', text: 'Soak chat from ' + t + ' #' + bots[t].moves });
+    }
+  };
+  // ---- run it: sample the server every 2 s; part way, one phone reloads and the server is killed and restarted
+  const samples = [], t0 = Date.now();
+  let cpu0 = procStat(srv.pid), cpuAcc = 0, restartMs = 0, restartLog = 0, reloadDone = false, restarted = false, quietSince = 0, lastSold = 0;
+  const running = Object.keys(bots).map((t) => bot(t));
+  const LIMIT = +(process.env.SOAK_LIMIT_MIN || 25) * 60000;
+  for (;;) {
+    await sleep(2000);
+    const ps = procStat(srv.pid); if (ps) samples.push(ps.rssMB);
+    const st = await call('GET', '/api/state', CM), v = st.view;
+    if (!v) continue;
+    const sold = v.done.filter((d) => !d.void && !d.ret).length;
+    if (sold !== lastSold) { lastSold = sold; if (sold % 10 === 0 || sold < 3) console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)} s: ${sold} sold, ${v.lots.length} up, ${v.seq} history entries, ${calls} moves, server ${ps ? ps.rssMB.toFixed(0) : '?'} MB`); }
+    if (!reloadDone && sold >= 25) { reloadDone = true; await W[1].reload(); await W[1].waitForFunction(() => DP.AU.live === 'live', null, { timeout: 30000 }).catch(() => null); console.log('  a phone reloaded the room'); }
+    if (!restarted && sold >= 45) {
+      restarted = true; paused = true;
+      const before = await call('GET', '/api/state', CM);
+      const pc = procStat(srv.pid); if (pc && cpu0) cpuAcc += pc.cpu - cpu0.cpu;
+      restartLog = fs.readFileSync(path.join(DIR, 'records.jsonl'), 'utf8').split('\n').length - 1;
+      await new Promise((res) => { srv.once('exit', res); srv.kill('SIGKILL'); });
+      const tr = Date.now(); startServer(); const up = await waitUp(); restartMs = Date.now() - tr;
+      cpu0 = procStat(srv.pid);
+      const after = await call('GET', '/api/state', CM);
+      ok(up && after.view && after.view.seq >= before.view.seq && after.view.done.length === before.view.done.length, `killed mid-auction and started again with ${restartLog} records: back in ${restartMs} ms with nothing lost`);
+      if (after.view && after.view.paused) { const rr = await call('POST', '/api/act', CM, { a: { type: 'cm.resume' } }); ok(rr.ok, 'the commissioner resumes after the restart'); }
+      paused = false;
+    }
+    // the end: nothing up and nobody able to put anyone up for 10 s
+    const canNom = v.teams.some((x) => (v.tok[x.t] || 0) >= 1 && x.spotsLeft >= 1 && x.maxNow >= v.settings.minBid);
+    if (!v.lots.length && !canNom) { if (!quietSince) quietSince = Date.now(); else if (Date.now() - quietSince > 10000) break; } else quietSince = 0;
+    if (Date.now() - t0 > LIMIT) { console.log('  time limit reached'); break; }
+  }
+  stop = true; await Promise.all(running);
+  // close what's still up (the time limit) and end it
+  const left = ((await call('GET', '/api/state', CM)).view || { lots: [] }).lots;
+  for (const L of left) await call('POST', '/api/act', CM, { a: { type: 'cm.clock', lot: L.id, secs: 0 } });
+  for (let i = 0; i < 40; i++) { const v = (await call('GET', '/api/state', CM)).view; if (v && !v.lots.length) break; await sleep(500); }
+  const endR = await call('POST', '/api/act', CM, { a: { type: 'cm.end' } });
+  ok(endR.ok, 'the commissioner ends the auction');
+  const wall = (Date.now() - t0) / 1000;
+  const pe = procStat(srv.pid); if (pe && cpu0) cpuAcc += pe.cpu - cpu0.cpu;
+  const fin = (await call('GET', '/api/state', CM)).view;
+  const sold = fin.done.filter((d) => !d.void && !d.ret);
+  const nBids = fin.seq;
+  console.log(`  ${sold.length} players sold in ${(wall / 60).toFixed(1)} minutes; ${calls} moves sent, ${Object.values(bots).reduce((a, b) => a + b.refused, 0)} refused by the rules; ${nBids} history entries`);
+  console.log('  refusals:', Object.entries(refusedWhy).sort((a, b) => b[1] - a[1]).slice(0, 6).map((x) => x[1] + ' × ' + x[0]).join(' | '));
+  ok(sold.length >= 60, `a full-size auction: ${sold.length} players sold (last summer: 62)`);
+  // ---- the rules held
+  const S = { settings: fin.settings, pool: {}, done: fin.done, lots: [], teams: fin.teams, maxes: {} };
+  pool0.forEach((p) => { S.pool[p.id] = p; });
+  const pids = sold.map((d) => d.pid);
+  ok(new Set(pids).size === pids.length, 'no player sold twice');
+  const over = fin.teams.filter((x) => x.won > x.spots || x.paid > x.budget);
+  ok(!over.length, `no team over its spots or its cap space (${over.map((x) => x.t).join(', ') || 'none'})`);
+  const badTerm = sold.filter((d) => d.term !== A.term({ settings: fin.settings }, d.bid));
+  ok(!badTerm.length, `every contract's length follows its winning bid (${badTerm.length} wrong)`);
+  const htd = sold.filter((d) => P[d.pid] && P[d.pid].htd && P[d.pid].htd === d.by);
+  const badHtd = htd.filter((d) => d.pay !== A.payFor({ settings: fin.settings, pool: S.pool }, d.by, d.pid, d.bid));
+  ok(!badHtd.length, `${htd.length} hometown-discount wins paid ${fin.settings.htdPct}% less (${badHtd.length} wrong)`);
+  const csv = await fetch(URL0 + '/api/results.csv', { headers: { Authorization: 'Bearer ' + CM } }).then((x) => x.text());
+  ok(csv.trim().split('\n').length - 1 === sold.length, `the results export has one row per sale (${csv.trim().split('\n').length - 1})`);
+  // ---- every browser agrees, and how the room holds up with the whole history
+  await sleep(1500);
+  const pages = [cm].concat(W);
+  const bv = await Promise.all(pages.map((pg) => pg.evaluate(() => ({ v: DP.AU.v.v, done: DP.AU.v.done.length, status: DP.AU.v.status, log: DP.AU.log.length, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, nodes: document.getElementsByTagName('*').length, long: window.__long.length, longMax: Math.max(0, ...window.__long), long200: window.__long.filter((x) => x > 200).length }))));
+  ok(bv.every((x) => x.v === fin.v && x.done === fin.done.length && x.status === 'done'), `all four browsers show the server's final auction (${bv.map((x) => x.v).join('/')} vs ${fin.v})`);
+  bv.forEach((x, i) => console.log(`  browser ${i ? teams[[0, 5, 9][i - 1]].t + (i === 1 ? ' (phone, CPU at 1/' + CPU + ')' : i === 2 ? ' (phone)' : '') : 'commissioner'}: history ${x.log}, JS heap ${x.heap} MB, ${x.nodes} elements, ${x.long} long tasks (longest ${x.longMax} ms, ${x.long200} over 200 ms)`));
+  ok(bv.every((x) => x.heap < 150), `browser memory stays small (largest heap ${Math.max(...bv.map((x) => x.heap))} MB)`);
+  ok(bv.every((x) => x.long200 <= 5), `no browser stuck for long: at most ${Math.max(...bv.map((x) => x.long200))} tasks over 200 ms each`);
+  // the history and results pages with the whole auction, on a phone
+  const phone = W[0], timings = [];
+  for (const rt of ['auction-log', 'auction-results', 'auction-teams', 'auction-room']) {
+    const ms = await phone.evaluate((h) => new Promise((res) => { const t1 = performance.now(); location.hash = '#/' + h; requestAnimationFrame(() => setTimeout(() => res(Math.round(performance.now() - t1)), 0)); }), rt);
+    timings.push(rt + ' ' + ms + ' ms');
+  }
+  console.log('  phone page switches with the full history: ' + timings.join(', '));
+  ok(timings.every((x) => +x.split(' ')[1] < 1500), 'each page opens on a phone in under 1.5 s with the full history');
+  // ---- the server: memory, CPU, answers, files
+  const recBytes = fs.statSync(path.join(DIR, 'records.jsonl')).size, stBytes = fs.statSync(path.join(DIR, 'state.json')).size;
+  console.log(`  server: memory ${Math.min(...samples).toFixed(0)}-${Math.max(...samples).toFixed(0)} MB, CPU ${cpuAcc.toFixed(1)} s over ${wall.toFixed(0)} s (${(100 * cpuAcc / wall).toFixed(1)}%), moves answered in ${pct(lat, 0.5)} ms (median) / ${pct(lat, 0.95)} ms (95%) / ${Math.max(...lat)} ms (slowest); records.jsonl ${(recBytes / 1024).toFixed(0)} KB, state.json ${(stBytes / 1024).toFixed(0)} KB`);
+  ok(Math.max(...samples) < 300, `server memory stays under 300 MB (peak ${Math.max(...samples).toFixed(0)} MB)`);
+  ok(pct(lat, 0.95) < 500, `95% of moves answered within half a second (${pct(lat, 0.95)} ms)`);
+  ok(restartMs < 5000, `a restart with the full record takes under 5 s (${restartMs} ms)`);
+  ok(!errs.length, 'no console or page errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
+  await browser.close();
+  await new Promise((res) => { srv.once('exit', res); srv.kill('SIGTERM'); });
+  // replaying every record rebuilds the same auction
+  let ver = '';
+  try { ver = execFileSync(process.execPath, [SERVER, '--dir', DIR, '--verify'], { encoding: 'utf8', timeout: 60000 }); } catch (e) { ver = String(e.stdout || '') + String(e.stderr || '') + ' (exit ' + e.status + ')'; }
+  ok(/rebuilds state\.json exactly; sums: fine/.test(ver), 'replaying the records rebuilds the same auction (--verify): ' + ver.trim().split('\n').pop());
+  console.log(`\n${n - fails}/${n} soak checks passed`);
+  try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { /* left behind */ }
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); try { srv && srv.kill('SIGKILL'); } catch (e2) { /* gone */ } process.exit(2); });

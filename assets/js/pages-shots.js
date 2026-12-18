@@ -69,19 +69,22 @@
   var ord = function (v) { var n = Math.round(v * 100), s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; return n + s; };
   var pc = function (v) { return v === null || v === undefined ? '' : ' <span class="faint">(' + ord(v) + ' pct)</span>'; };
 
+  // when a file was fetched, for the player-page lines: they can be a game behind the rest of the page (the second data
+  // audit, 2026-12-18: a fetch before the night's games ended is kept until the next one, 12-20 hours later)
+  var asOf = function (X) { var d = X && X.fetched ? new Date(X.fetched) : null; return d && !isNaN(d) ? ' <span class="faint small">(as of ' + U.esc(d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ')</span>' : ''; };
   // the one-line summary on a player page / card
   DP.shotLine = function (p) {
     var R = DP.mpRows(), x = R && R.byId[p.id]; if (!x) return '';
     if (p.G) {
       return '<span class="pct-k">🎯 Shot quality</span> <b class="' + dCls(x.gsax, 3) + '">' + sgn(x.gsax) + '</b> goals saved above expected on ' + x.sa + ' shots (' + x.ga + ' allowed, ' + U.fmt(x.xga, 1) + ' expected from where the shots came from)' + pc(x.pc_per100) +
-        '; high-danger chances: ' + x.hdga + ' goals on ' + U.fmt(x.hdxga, 1) + ' expected. ' + CREDIT;
+        '; high-danger attempts against (MoneyPuck\'s count: unblocked, misses included): ' + x.hdga + ' goals on ' + U.fmt(x.hdxga, 1) + ' expected' + asOf(DP.mp) + '. ' + CREDIT;
     }
     var bits = ['<b>' + x.g + '</b> goals on <b>' + U.fmt(x.xg, 1) + '</b> expected (<b class="' + dCls(x.d, 3) + '">' + sgn(x.d) + '</b>)',
       U.fmt(x.xg60, 2) + ' expected goals per 60 min' + pc(x.pc_xg60),
-      U.fmt(x.hdpg, 2) + ' high-danger shots a game' + pc(x.pc_hdpg)];
+      U.fmt(x.hdpg, 2) + ' high-danger attempts a game <span class="faint">(MoneyPuck\'s count: unblocked, misses included)</span>' + pc(x.pc_hdpg)];
     if (x.gp >= 5) bits.push('on-ice share of expected goals at 5 on 5 <b>' + U.pct(x.xgf) + '</b>');
     if (x.ppxg >= 0.5) bits.push('power play ' + U.fmt(x.ppxg, 1) + ' xG');
-    return '<span class="pct-k">🎯 Shot quality</span> ' + bits.join(' · ') + '. ' + CREDIT;
+    return '<span class="pct-k">🎯 Shot quality</span> ' + bits.join(' · ') + asOf(DP.mp) + '. ' + CREDIT;
   };
   DP.fillShots = function (root) {
     if (!root) return;
@@ -115,7 +118,7 @@
     var r = p.G ? X.gk[p.id] : X.sk[p.id]; if (!r || !r[0]) return '';
     var bits = [];
     if (p.G) {
-      if (r[1] !== null && r[3]) bits.push('high-danger save % <b>' + U.rate(r[1]) + '</b> on ' + r[3] + ' chances' + epc(r[2]));
+      if (r[1] !== null && r[3]) bits.push('high-danger save % <b>' + U.rate(r[1]) + '</b> on ' + r[3] + ' shots on goal from the slot and crease' + epc(r[2]));
       if (r[4] !== null) bits.push('goal support <b>' + U.fmt(r[4], 2) + '</b> a game' + epc(r[5]) + ' <span class="faint">= the goals his team scores for him, which drive Wins</span>');
       if (r[6] !== null) bits.push('<b>' + U.pct(r[6]) + '</b> of starts at .900 or better' + epc(r[7]));
     } else {
@@ -123,9 +126,9 @@
       if (r[3] !== null) bits.push('<b>' + r[3] + '</b> bursts over 20 mph, ' + U.fmt(r[3] / r[0], 1) + ' a game' + epc(r[4]));
       if (r[5]) bits.push('hardest shot <b>' + U.fmt(r[5], 1) + ' mph</b>' + epc(r[6]));
       if (r[7] !== null) bits.push('<b>' + U.pct(r[7]) + '</b> of even-strength time in the offensive zone' + epc(r[8]));
-      if (r[9] !== null) bits.push('<b>' + r[9] + '</b> high-danger shots on goal' + epc(r[10]) + ', <b>' + r[11] + '</b> goal' + (r[11] === 1 ? '' : 's') + ' from there');
+      if (r[9] !== null) bits.push('<b>' + r[9] + '</b> high-danger shots on goal <span class="faint">(EDGE\'s count: the slot and crease, on goal only)</span>' + epc(r[10]) + ', <b>' + r[11] + '</b> goal' + (r[11] === 1 ? '' : 's') + ' from there');
     }
-    return bits.length ? '<span class="pct-k">⚡ NHL EDGE</span> ' + bits.join(' · ') + '. ' + ECREDIT : '';
+    return bits.length ? '<span class="pct-k">⚡ NHL EDGE</span> ' + bits.join(' · ') + asOf(X) + '. ' + ECREDIT : '';
   };
   DP.fillEdge = function (root) {
     if (!root) return;
