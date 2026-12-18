@@ -1975,6 +1975,16 @@ for that matchup.
   that next week's change; a week with a negative change is skipped.
 - Build: `fx_week_scores()` -> `DP.league.fxWeeks` ({week: {team: [W, L, T]}}), kept only for weeks where both sides
   of every scheduled matchup mirror (all 70 so far).
+- Weeks between two snapshots that are more than a week apart (no API key from Dec 16, 2026) can't be told apart in
+  the standings. Once Fantrax answers again, `fill_weeks()` asks `getMatchupScores?period=N` for each finished week
+  with no score (one request per week, once) and `matchup_record()` reads each team's categoryWins / categoryLosses /
+  categoryTies into raw/2026-27/fantrax/matchup_weeks.json, which `fx_week_scores()` adds under the same mirror check.
+  Fantrax's page (2026-12-18) names those fields but doesn't show the layout, so the reader takes any object holding
+  them with a team id and returns nothing unless every team is there once with 15 results; an answer it can't read is
+  saved in matchup_unread.json and not asked again for 20 hours. The scoring period number is taken as the week number;
+  a wrong guess fails the mirror check against that week's schedule instead of filing a wrong week.
+- `newer_season()` asks `getLeagueSeasons` each night; a newer season's league id goes into the snapshot (`newer`) and
+  Data & Updates shows it for the commissioner (config/league.json `fantraxLeagueId`).
 - `E.history()`: a matchup with an official score on file uses it as `sa`/`sb` (so `wl`, records, streaks, luck,
   Elo, rivalries, The Weekly and the app's schedule add up to the standings); the categories `r` stay rebuilt, and
   when the two disagree the rebuilt score is kept as `rb` with `off: 1`. `H.check` still compares the rebuilt

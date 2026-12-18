@@ -1,17 +1,21 @@
 """Fantrax sync for Dynasty Puck (league cbufqc8umo5xrjzu) via Fantrax's public read-only API.
 
-Endpoints (no login needed for this league; verified 2026-09-26):
+Endpoints (no login; since Dec 16, 2026 every request needs an API key, the apiKey parameter, and a User-Agent naming
+the program: https://www.fantrax.com/developer, checked 2026-12-18):
   /fxea/general/getLeagueInfo?leagueId=    teams + divisions, H2H matchups by period, lock times, roster rules
   /fxea/general/getTeamRosters?leagueId=   every rostered player: Fantrax id, slot, contract type, salary;
                                            plus each team's own salary cap (it moves when cap space is traded)
   /fxea/general/getDraftPicks?leagueId=    future league draft picks: current + original owner
   /fxea/general/getStandings?leagueId=     category W-L-T, rank, games back
   /fxea/general/getPlayerIds?sport=NHL     Fantrax id -> name, NHL team, position (for players added after the CSV exports)
+  /fxea/general/getMatchupScores?leagueId=&period=   each matchup's category results (weeks the standings can't score)
+  /fxea/general/getLeagueSeasons?leagueId=  the league's seasons and their ids (a renewed league gets a new id)
 
 sync() writes a committed snapshot to raw/2026-27/fantrax/snapshot.json (so offline builds reproduce the
 same data) and appends roster changes versus the previous snapshot to raw/2026-27/fantrax/moves.json. It also keeps
 the standings as they stood after each finished week in raw/2026-27/fantrax/standings_weeks.json: one week's change in
-a team's W-L-T is Fantrax's official score for its matchup that week (archive_week, week_scores).
+a team's W-L-T is Fantrax's official score for its matchup that week (archive_week, week_scores). Weeks that can't be
+scored that way (several weeks between two snapshots) come from getMatchupScores into matchup_weeks.json (fill_weeks).
 
 A league that lives on the app's league server instead (tools/app-server): set DP_LEAGUE_SERVER to the server's
 address and DP_LEAGUE_KEY to its feed key (the commissioner makes it on the app's League server page), and sync() reads
@@ -37,6 +41,8 @@ DIR = os.path.join(os.path.dirname(HERE), *_CFG.get("rawFolder", "raw/2026-27").
 SNAP = os.path.join(DIR, "snapshot.json")
 MOVES = os.path.join(DIR, "moves.json")
 WEEKS = os.path.join(DIR, "standings_weeks.json")
+MATCHUPS = os.path.join(DIR, "matchup_weeks.json")          # weeks scored from getMatchupScores (fill_weeks)
+MATCHUPS_UNREAD = os.path.join(DIR, "matchup_unread.json")  # the last such answer that couldn't be read, to fix the reader
 NCAT = 15  # category results per team per week (11 skater + 4 goalie categories)
 SLOT = {"ACTIVE": "A", "RESERVE": "R", "MINORS": "M", "INJURED_RESERVE": "IR"}
 # the app's league server, when the league lives there (see above); empty = Fantrax
@@ -373,6 +379,100 @@ def week_scores(weeks, ncat=NCAT):
     return out
 
 
+def matchup_record(data, code, nteams, ncat=NCAT):
+    """getMatchupScores (one scoring period) -> {team code: [W, L, T]}, Fantrax's category record of each team in its
+    matchup (categoryWins / categoryLosses / categoryTies), or None unless every team is there once with a whole week
+    (ncat results). Fantrax's page names those fields but doesn't show where they sit, so any object that holds them
+    with a team id (its own "id"/"teamId", or a "team" object's) counts."""
+    out, bad = {}, []
+
+    def walk(x):
+        if isinstance(x, list):
+            for v in x:
+                walk(v)
+        elif isinstance(x, dict):
+            if "categoryWins" in x:
+                team = x["team"] if isinstance(x.get("team"), dict) else {}
+                tid = x.get("id") or x.get("teamId") or team.get("id")
+                try:
+                    rec = [int(x["categoryWins"]), int(x["categoryLosses"]), int(x["categoryTies"])]
+                except (KeyError, TypeError, ValueError):
+                    bad.append(x)
+                    return
+                if not tid or (code(tid) in out and out[code(tid)] != rec):
+                    bad.append(x)
+                    return
+                out[code(tid)] = rec
+                return
+            for v in x.values():
+                walk(v)
+
+    walk(data)
+    if bad or len(out) != nteams or any(sum(v) != ncat or min(v) < 0 for v in out.values()):
+        return None
+    return out
+
+
+def missing_weeks(snap, weeks, have, ncat=NCAT):
+    """Finished weeks (the snapshot's standings cover them) with no official score on file: neither the change in the
+    standings (week_scores, which needs the week before on file too) nor a matchup-scores answer (`have`)."""
+    done = standings_week((snap or {}).get("standings"), ncat) or 0
+    sc = week_scores(weeks, ncat)
+    return [n for n in range(1, done + 1) if n not in sc and str(n) not in have]
+
+
+def fill_weeks(snap, weeks, log=print, fetch=None, now=None):
+    """Fantrax's matchup scores for the finished weeks the standings can't score. The standings are filed once a night,
+    so after nights with no snapshot (an outage; no API key from Dec 16, 2026) several weeks land in one change and
+    can't be told apart: getMatchupScores?period=N gives each week's result on its own. One request per missing week,
+    once; an answer that can't be read is kept in MATCHUPS_UNREAD and not asked again for 20 hours."""
+    have = _load(MATCHUPS, {})
+    todo = missing_weeks(snap, weeks, have)
+    if not todo:
+        return have
+    now = now or dt.datetime.now(dt.timezone.utc)
+    unread = _load(MATCHUPS_UNREAD, {})
+    if unread.get("at") and (now - _ts(unread["at"])).total_seconds() < 20 * 3600:
+        return have
+    code = lambda tid: ((snap.get("teams") or {}).get(tid) or {}).get("code") or tid
+    got = []
+    for n in todo[:30]:
+        try:
+            data = (fetch or _fetch)(f"getMatchupScores?leagueId={LEAGUE_ID}&period={n}")
+        except Exception as e:  # refused, down: the standings route still works for later weeks
+            log(f"  ! Fantrax matchup scores for week {n}: {e}")
+            break
+        rec = matchup_record(data, code, len(snap.get("teams") or {}))
+        if rec is None:
+            log(f"  ! Fantrax matchup scores for week {n} couldn't be read; the answer is in {os.path.relpath(MATCHUPS_UNREAD)}")
+            with open(MATCHUPS_UNREAD, "w", encoding="utf-8") as f:
+                json.dump({"at": now.isoformat(timespec="seconds"), "week": n, "answer": data}, f, indent=0)
+            break
+        have[str(n)] = {"at": snap["fetched"], "sc": rec}
+        got.append(n)
+    if got:
+        with open(MATCHUPS, "w", encoding="utf-8") as f:
+            json.dump(have, f, indent=0, sort_keys=True)
+        log(f"Fantrax: matchup scores for week{'s' if len(got) > 1 else ''} {', '.join(map(str, got))} (no standings on file to score them)")
+    return have
+
+
+def newer_season(fetch=None):
+    """{year, leagueId} when Fantrax lists a newer season of this league than the one in config/league.json (a league
+    renewed for a new season gets a new id: getLeagueSeasons), else None. Never raises."""
+    try:
+        data = (fetch or _fetch)(f"getLeagueSeasons?leagueId={LEAGUE_ID}")
+    except Exception:
+        return None
+    seasons = [s for s in (data.get("seasons") if isinstance(data, dict) else None) or []
+               if isinstance(s, dict) and s.get("leagueId") and isinstance(s.get("year"), int)]
+    mine = [s["year"] for s in seasons if s["leagueId"] == LEAGUE_ID]
+    if not mine:
+        return None
+    new = max(seasons, key=lambda s: s["year"])
+    return {"year": new["year"], "leagueId": new["leagueId"]} if new["year"] > mine[0] else None
+
+
 def sync(offline=False, log=print):
     """Return the league snapshot (live if reachable, else the committed one) and the moves log."""
     prev = _load(SNAP, None)
@@ -405,6 +505,10 @@ def sync(offline=False, log=print):
         if new:
             log(f"{src}: {len(new)} roster changes since {prev['fetched']}")
             moves.extend(new)
+    new_id = None if LEAGUE_SERVER else newer_season()  # a league on the server has no Fantrax seasons
+    if new_id:  # shown on Data & Updates: the commissioner moves the site to it in config/league.json
+        snap["newer"] = new_id
+        log(f"  ! Fantrax lists a newer season of this league: {new_id['year']}, league id {new_id['leagueId']} (config/league.json has {LEAGUE_ID})")
     os.makedirs(DIR, exist_ok=True)
     with open(SNAP, "w", encoding="utf-8") as f:
         json.dump(snap, f, indent=0, sort_keys=True)
@@ -414,6 +518,8 @@ def sync(offline=False, log=print):
     if archive_week(snap, weeks):
         with open(WEEKS, "w", encoding="utf-8") as f:
             json.dump(weeks, f, indent=0, sort_keys=True)
+    if not LEAGUE_SERVER:  # Fantrax's matchup scores (a league on the server has its own weekly results)
+        fill_weeks(snap, weeks, log=log)
     log(f"{src}: synced {len(snap['rosters'])} rostered players, {len(snap['picks'])} future picks, "
         f"{len(snap['standings'])} teams in standings")
     return snap, moves

@@ -1752,6 +1752,8 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
                          "divisions": {t["code"]: t["div"] for t in snap["teams"].values() if t.get("code")},
                          "roster": snap["league"].get("roster"), "playoffs": snap["league"].get("playoffs"),
                          "source": snap.get("source") or "fantrax"}
+    if snap.get("newer"):  # Fantrax lists a renewed season of the league (FX.newer_season): Data & Updates says so
+        league["fantrax"]["newer"] = snap["newer"]
     attach_locks(weeks, snap)
 
 
@@ -2739,6 +2741,8 @@ def fx_week_scores(h2h):
     standings filed after each week (tools/fantrax_api.py week_scores). A week is kept only when both sides of every
     matchup on the schedule mirror each other (one's wins are the other's losses)."""
     sc = FX.week_scores(FX._load(FX.WEEKS, {}))
+    for k, v in FX._load(FX.MATCHUPS, {}).items():  # weeks the standings can't score (fill_weeks): Fantrax's matchup scores
+        sc.setdefault(int(k), v["sc"])
     out = {}
     for n, d in sc.items():
         games = [g for g in h2h if g[0] == n]

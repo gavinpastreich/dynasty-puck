@@ -189,6 +189,7 @@ ok(SB.period_lineups(11, {}, feed()) == {"A": [("p000", "F"), ("p002", "D")], "B
 
 # Dec 16, 2026: Fantrax started answering requests without a key with {"error": ...}; the build took that for an empty
 # league and logged 622 drops. A refusal or a feed without a whole league must keep the last good snapshot.
+import datetime as dt  # noqa: E402
 import json  # noqa: E402
 import tempfile  # noqa: E402
 KEYMSG = {"error": {"onScreen": False, "code": "WARNING", "message": "This API requires an API key. Request one at https://www.fantrax.com/developer"}}
@@ -211,8 +212,10 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(FX.cached("getAdp?sport=NHL", "fx_y") == [{"id": "a1", "ADP": 3}], "cached: a real answer comes back")
     FX.API.get, FX.API._path = _get, _path
     # sync() against a refusing or empty feed: the committed snapshot and moves stay as they were
-    paths = (FX.SNAP, FX.MOVES, FX.WEEKS)
-    FX.SNAP, FX.MOVES, FX.WEEKS = (os.path.join(tmp, f) for f in ("snap.json", "moves.json", "weeks.json"))
+    paths = (FX.SNAP, FX.MOVES, FX.WEEKS, FX.MATCHUPS, FX.MATCHUPS_UNREAD)
+    FX.SNAP, FX.MOVES, FX.WEEKS, FX.MATCHUPS, FX.MATCHUPS_UNREAD = (os.path.join(tmp, f) for f in ("snap.json", "moves.json", "weeks.json", "mw.json", "mu.json"))
+    _ns = FX.newer_season
+    FX.newer_season = lambda fetch=None: None  # no network in the tests
     prev = {"fetched": "2026-12-15T12:32:56+00:00", "rosters": {"p%d" % i: {"team": "A"} for i in range(600)}, "teams": {"A": {}}}
     json.dump(prev, open(FX.SNAP, "w"))
     json.dump([{"d": "2026-12-14", "type": "add"}], open(FX.MOVES, "w"))
@@ -246,7 +249,75 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(json.load(open(FX.MOVES)) == mv, "... both kept in the moves log with their times")
     FX.archive_week = _aw
     FX.fetch_snapshot, FX.API.OFFLINE = _fs, _off
-    FX.SNAP, FX.MOVES, FX.WEEKS = paths
+    FX.SNAP, FX.MOVES, FX.WEEKS, FX.MATCHUPS, FX.MATCHUPS_UNREAD = paths
+    FX.newer_season = _ns
+
+# weeks the standings can't score (several weeks passed between two snapshots: no key from Dec 16, 2026) come from
+# Fantrax's matchup scores, one request per missing week, read from categoryWins / categoryLosses / categoryTies
+CODES = {"t1": {"code": "A"}, "t2": {"code": "B"}, "t3": {"code": "C"}, "t4": {"code": "D"}}
+cd = lambda tid: (CODES.get(tid) or {}).get("code") or tid
+side = lambda tid, w, l, t, **kw: dict({"id": tid, "name": "x", "score": w, "categoryWins": w, "categoryLosses": l, "categoryTies": t}, **kw)
+MS = {"period": 12, "matchups": [{"away": side("t1", 8, 6, 1), "home": side("t2", 6, 8, 1),
+                                  "categories": [{"name": "G", "away": {"value": 9, "outcome": "WIN"}, "home": {"value": 7, "outcome": "LOSS"}}]},
+                                 {"away": side("t3", 7, 7, 1), "home": side("t4", 7, 7, 1), "categories": []}]}
+ok(FX.matchup_record(MS, cd, 4) == {"A": [8, 6, 1], "B": [6, 8, 1], "C": [7, 7, 1], "D": [7, 7, 1]}, "matchup_record: each team's category record")
+nest = {"matchups": [{"away": {"team": {"id": "t1"}, "categoryWins": "8", "categoryLosses": "6", "categoryTies": "1"},
+                      "home": {"team": {"id": "t2"}, "categoryWins": "6", "categoryLosses": "8", "categoryTies": "1"}}]}
+ok(FX.matchup_record(nest, cd, 2) == {"A": [8, 6, 1], "B": [6, 8, 1]}, "matchup_record: the team id inside a team object, numbers as text")
+ok(FX.matchup_record(MS, cd, 5) is None, "matchup_record: a team missing -> None")
+bad = json.loads(json.dumps(MS)); bad["matchups"][0]["away"]["categoryTies"] = 2
+ok(FX.matchup_record(bad, cd, 4) is None, "matchup_record: not a whole week (16 results) -> None")
+dup = json.loads(json.dumps(MS)); dup["matchups"][1]["away"]["id"] = "t1"
+ok(FX.matchup_record(dup, cd, 4) is None, "matchup_record: one team with two different records -> None")
+noid = json.loads(json.dumps(MS)); del noid["matchups"][0]["away"]["id"]
+ok(FX.matchup_record(noid, cd, 4) is None, "matchup_record: a record with no team -> None")
+ok(FX.matchup_record(KEYMSG, cd, 4) is None and FX.matchup_record({"matchups": []}, cd, 4) is None and FX.matchup_record(None, cd, 4) is None,
+   "matchup_record: a refusal or nothing -> None")
+lay = {"matchups": [{"awayTeamId": "t1", "awayCategoryWins": 8}]}
+ok(FX.matchup_record(lay, cd, 2) is None, "matchup_record: a layout it doesn't know -> None, never a guess")
+
+st11 = {str(k): {"at": "x", "st": {"A": [k * 8, k * 6, k], "B": [k * 6, k * 8, k], "C": [k * 7, k * 7, k], "D": [k * 7, k * 7, k]}} for k in range(1, 12)}
+snap14 = {"fetched": "2027-01-05T10:20:00+00:00", "teams": CODES,
+          "standings": [{"t": "A", "W": 14 * 8, "L": 14 * 6, "T": 14}, {"t": "B", "W": 14 * 6, "L": 14 * 8, "T": 14},
+                        {"t": "C", "W": 14 * 7, "L": 14 * 7, "T": 14}, {"t": "D", "W": 14 * 7, "L": 14 * 7, "T": 14}]}
+wk14 = dict(st11); FX.archive_week(snap14, wk14)
+ok(FX.missing_weeks(snap14, wk14, {}) == [12, 13, 14], "missing_weeks: the weeks between two snapshots three weeks apart")
+ok(FX.missing_weeks(snap14, wk14, {"12": {}}) == [13, 14], "missing_weeks: a week already on file isn't asked again")
+ok(FX.missing_weeks(snap14, st11, {}) == [12, 13, 14] and FX.missing_weeks({"standings": []}, st11, {}) == [], "missing_weeks: none before the first whole week")
+with tempfile.TemporaryDirectory() as tmp:
+    paths = (FX.MATCHUPS, FX.MATCHUPS_UNREAD)
+    FX.MATCHUPS, FX.MATCHUPS_UNREAD = os.path.join(tmp, "mw.json"), os.path.join(tmp, "mu.json")
+    asked, said = [], []
+    def fetch(ep):
+        asked.append(ep)
+        return MS
+    have = FX.fill_weeks(snap14, wk14, log=said.append, fetch=fetch)
+    ok([a.split("period=")[1] for a in asked] == ["12", "13", "14"] and all(a.startswith("getMatchupScores?leagueId=" + FX.LEAGUE_ID + "&") for a in asked),
+       f"fill_weeks: one matchup-scores request per missing week ({asked})")
+    ok(sorted(have) == ["12", "13", "14"] and have["13"]["sc"]["A"] == [8, 6, 1] and json.load(open(FX.MATCHUPS)) == have, "fill_weeks: each week's record is kept")
+    asked.clear()
+    FX.fill_weeks(snap14, wk14, log=said.append, fetch=fetch)
+    ok(asked == [], "fill_weeks: nothing asked again once the weeks are on file")
+    os.remove(FX.MATCHUPS); asked.clear()
+    FX.fill_weeks(snap14, wk14, log=said.append, fetch=lambda ep: asked.append(ep) or lay)
+    u = json.load(open(FX.MATCHUPS_UNREAD))
+    ok(len(asked) == 1 and not os.path.exists(FX.MATCHUPS) and u["week"] == 12 and u["answer"] == lay, "fill_weeks: an answer it can't read is kept for a fix and nothing is filed")
+    asked.clear()
+    FX.fill_weeks(snap14, wk14, log=said.append, fetch=fetch, now=FX._ts(u["at"]) + dt.timedelta(hours=19))
+    ok(asked == [], "... and not asked again for 20 hours")
+    FX.fill_weeks(snap14, wk14, log=said.append, fetch=fetch, now=FX._ts(u["at"]) + dt.timedelta(hours=21))
+    ok(len(asked) == 3, "... then tried again")
+    os.remove(FX.MATCHUPS); os.remove(FX.MATCHUPS_UNREAD); asked.clear()
+    have = FX.fill_weeks(snap14, wk14, log=said.append, fetch=lambda ep: (_ for _ in ()).throw(FX.FantraxRefused("This API requires an API key")))
+    ok(have == {} and not os.path.exists(FX.MATCHUPS), "fill_weeks: a refusal files nothing")
+    FX.MATCHUPS, FX.MATCHUPS_UNREAD = paths
+
+# a league renewed for a new season gets a new id (getLeagueSeasons): the Data page tells the commissioner
+NEW = {"seasons": [{"year": 2027, "leagueId": "newid2027"}, {"year": 2026, "leagueId": FX.LEAGUE_ID}]}
+ok(FX.newer_season(lambda ep: NEW) == {"year": 2027, "leagueId": "newid2027"}, "newer_season: a renewed season")
+ok(FX.newer_season(lambda ep: {"seasons": [{"year": 2026, "leagueId": FX.LEAGUE_ID}, {"year": 2025, "leagueId": "old"}]}) is None, "newer_season: this is the newest")
+ok(FX.newer_season(lambda ep: {"seasons": [{"year": 2027, "leagueId": "a"}, {"year": 2026, "leagueId": "b"}]}) is None, "newer_season: this league not in the list -> None")
+ok(FX.newer_season(lambda ep: KEYMSG) is None and FX.newer_season(lambda ep: (_ for _ in ()).throw(OSError("down"))) is None, "newer_season: refused or down -> None")
 
 # the deadline's night: the extra refresh starts only from the run that lands less than 75 minutes before the deadline
 import datetime as dt  # noqa: E402
