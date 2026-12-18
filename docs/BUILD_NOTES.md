@@ -2217,6 +2217,18 @@ the same numbers (`opts.step` keeps a fixed count for tests). Draft Race's longe
 to 0.08-0.09 s, and freezes in all from 1.04 s to under 0.1 s. Title Path, the Scenario Builder, Season Sims and the
 trade page's playoff odds use the same call. `check_season.js` runs it on a fake clock against the one-go result.
 
+With a team chosen (2026-12-18). The phone-speed timings above were taken without a team, so work the site does only
+for your team went unmeasured. Timed again with one: the Trade Value Chart's "Worth to you" column worked out 40
+assets a turn (0.15-0.26 s each) and kept running after you left the page (it checked the page's frame, which stays
+when another page is drawn; it now checks its own table); the Free-Agent Finder's exact fits ran 60 players a turn
+(0.14-0.17 s each); the Pickup Planner ran six 2,500-week simulations inside its first draw; Records worked out the
+whole season's lineup regrets in one go. Now: about 40 ms of work a turn (`U.inTurns`), and the Pickup Planner's win
+chances fill in after the page is drawn (seeded by the week, so the same numbers). Pickup Planner's first draw 0.24-0.30
+s to 0.16-0.19 s, Records 0.18 s to 0.11 s, Free Agents' longest turn 0.17 s to 0.14 s (its final redraw), and nothing
+runs on after the Trade Value Chart. The settled text of each (Trade Value Chart, Free Agents, three Pickup Planner
+views, Records, Grades) is the same as before. Left as is: the Trade Value Chart's first draw (0.2-0.4 s on a first
+visit: every player's floor and ceiling and the league-lens fit, both kept afterwards) and Breakout Watch's (0.23 s).
+
 ### Line change log fixes (third data audit, 2026-12-18)
 
 An independent audit compared the newer nightly feeds with the NHL's own data. The game logs matched across 531

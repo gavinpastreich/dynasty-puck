@@ -45,21 +45,21 @@
       // "worth to you": exact roster-fit use value, filled in small batches so the page stays responsive
       var rel = null; // this team's median (worth to you / market) ratio, set when every asset is priced
       if (me) {
-        var i = 0, step = function () {
-          if (!document.body.contains(el)) return; // navigated away
-          for (var end = Math.min(assets.length, i + 40); i < end; i++) {
-            var a = assets[i], u = a.kind === 'pick' ? E.pickValue(a.pk, L) : a.p.gm === me ? -E.useValue(me, [], [a.p], L).total : E.useValue(me, [a.p], [], L).total;
+        // a few assets per turn (U.inTurns: about 40 ms, then the page gets a turn; fixed 40-asset batches took 0.15-0.26 s
+        // each on a phone-speed CPU), and it stops when the table is gone: `el` is the page's frame, which stays when
+        // another page is drawn, so checking it kept the work going on the next page
+        var box = U.qs('#v-t', el), alive = function () { return document.body.contains(box); };
+        setTimeout(function () {
+          U.inTurns(assets, function (a, i) {
+            var u = a.kind === 'pick' ? E.pickValue(a.pk, L) : a.p.gm === me ? -E.useValue(me, [], [a.p], L).total : E.useValue(me, [a.p], [], L).total;
             a.you = Math.round(u / top * 1000) / 10;
-          }
-          if (i < assets.length) setTimeout(step, 0);
-          else {
+            if ((i + 1) % 200 === 0 && i + 1 < assets.length) tbl.update();
+          }, function () {
             var rs = assets.filter(function (a) { return a.pts > 2; }).map(function (a) { return a.you / a.pts; }).sort(function (x, y) { return x - y; });
             rel = rs.length ? rs[Math.floor(rs.length / 2)] : 1;
             tbl.update();
-          }
-          if (i % 200 === 0) tbl.update();
-        };
-        setTimeout(step, 30);
+          }, alive);
+        }, 30);
       }
     }
   };

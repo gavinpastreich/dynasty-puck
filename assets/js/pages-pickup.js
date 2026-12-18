@@ -63,15 +63,13 @@
       var X = DP.pickupData(me, wi);
       if (!X) { el.innerHTML = h + '<div class="callout">No opponent that week.</div>'; return; }
       var w = E.weeks[wi], best = X.rows.filter(function (r) { return r.gain > 0.01; }).slice(0, 5);
-      var odds0 = E.simWeek(X.A0, X.B, 2500, 21 + wi);
       h += '<div class="hero" style="--tc:' + U.teamColor(X.opp) + '"><div class="hero-id">' + U.teamBadge(X.opp, 'xl') + '<div class="hero-tx"><h1>vs ' + esc(U.teamName(X.opp)) + '</h1><p class="sub">' + (w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n) + ' · ' + esc(DP.lockText(wi)) + '</p></div></div>' +
-        '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · ' + U.pct(odds0.win) + ' to win the week</div><div class="small muted">vs ' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</div></div>' +
+        '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · <span data-pk-o0>…</span> to win the week</div><div class="small muted">vs ' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</div></div>' +
         '<div class="hero-sel small"><a href="' + U.hash('scout', null, { w: wi + 1 }) + '">🔭 Scouting report →</a></div></div>';
       if (best.length) {
         h += '<div class="grid g2"><div class="card"><h2>Best adds this week</h2><div class="hint">Win chance with each one added (2,500 simulated weeks against their lineup).</div><ul class="list-plain" id="pk-best">' +
-          best.map(function (r) {
-            var o = E.simWeek(r.A1, X.B, 2500, 21 + wi);
-            return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + r.g + ' games · <b class="good">' + U.sgn(r.gain, 2) + ' cats</b><br>win ' + U.pct(odds0.win) + ' → <b>' + U.pct(o.win) + '</b></span></li>';
+          best.map(function (r, k) {
+            return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + r.g + ' games · <b class="good">' + U.sgn(r.gain, 2) + ' cats</b><br>win <span data-pk-o0>…</span> → <b data-pk-o="' + k + '">…</b></span></li>';
           }).join('') + '</ul></div>';
         h += '<div class="card"><h2>Making room</h2><div class="hint">' + (X.full ? (X.need > 1 ? 'Your Active + Bench has ' + X.n + ' of ' + X.lim + ', already over the limit, so a pickup needs ' + X.need + ' spots freed (Cap after counts the first ' + X.need + ' below).' : 'Your Active + Bench is full (' + X.n + ' of ' + X.lim + '), so a pickup needs a spot.') + ' Cheapest first:' : 'You have ' + (X.lim - X.n) + ' open Active + Bench spot' + (X.lim - X.n > 1 ? 's' : '') + ': no drop needed.') + ' Cap space now ' + U.m(X.space) + '; a free agent costs his Fantrax salary (' + U.m(E.RULES.minSalary || 1) + ' minimum).</div>' +
           (X.full ? '<ul class="list-plain">' + X.drops.map(function (d) {
@@ -98,6 +96,13 @@
           { k: 'war', l: 'Season WAR', cls: 'num', v: function (r) { return r.p.WAR; }, f: function (r) { return ui.warCell(r.p.WAR); } }
         ])
       });
+      // the win chances (2,500 simulated weeks each, seeded by the week, so the same numbers in any order) are filled in
+      // after the page is drawn, a few per turn: six of them in the first draw froze a phone-speed CPU for 0.25-0.3 s
+      var box = U.qs('#pk-t', el), sims = [X.A0].concat(best.map(function (r) { return r.A1; }));
+      U.inTurns(sims, function (A, k) {
+        var o = E.simWeek(A, X.B, 2500, 21 + wi);
+        U.qsa(k ? '[data-pk-o="' + (k - 1) + '"]' : '[data-pk-o0]', el).forEach(function (x) { x.textContent = U.pct(o.win); });
+      }, null, function () { return document.body.contains(box); });
       U.qs('#pk-cat', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: q.team, w: q.w, cat: e.target.value || undefined }); });
       U.qs('#pk-team', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: e.target.value === DP.state.team ? undefined : e.target.value }); });
       U.qs('#pk-w', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: q.team, w: e.target.value, cat: q.cat }); });
