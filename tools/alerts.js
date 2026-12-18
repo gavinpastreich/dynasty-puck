@@ -47,8 +47,8 @@ async function alreadySent(topic, title, since) {
   } catch (e) { return false; }
 }
 
-async function syncFantrax(period) { // same live overlay the website applies on load
-  const FX = DP.league.fantrax; if (!FX) return;
+async function syncFantrax(period) { // same live overlay the website applies on load; true when Fantrax answered
+  const FX = DP.league.fantrax; if (!FX) return false;
   try {
     // Fantrax needs an API key since Dec 16, 2026 (tools/fantrax_api.py); without one it refuses and DP.live.apply throws
     const key = process.env.FANTRAX_API_KEY || '', kp = process.env.FANTRAX_KEY_PARAM || 'apiKey', kh = process.env.FANTRAX_KEY_HEADER || 'X-API-Key';
@@ -56,11 +56,16 @@ async function syncFantrax(period) { // same live overlay the website applies on
     const res = DP.live.apply(await r.json());
     if (res.changes.length) E.init();
     console.log(`Fantrax: ${res.changes.length} roster changes, ${res.slots} lineup-slot changes since the nightly build`);
-  } catch (e) { console.log('Fantrax sync failed, using the nightly data:', e.message); }
+    return true;
+  } catch (e) { console.log('Fantrax sync failed, using the nightly data:', e.message); return false; }
 }
+// the lineups here are Fantrax's as of the last snapshot; when that is more than a day behind the build (no API key,
+// Fantrax down) and the live read failed too, a lineup check would judge an old lineup: say so instead (U.fxStale)
+const lineupsStale = (synced) => !synced && U.fxStale();
 
 // ------------------------------------------------------------------ lineup-lock reminders
-function lockMessage(team, wi) {
+function lockMessage(team, wi, stale) {
+  if (stale) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: `Set your 12 F / 6 D / 2 G in Fantrax before the lock. The site's Fantrax data is from ${U.fxText()} (Fantrax's API needs a key now), so it can't check the lineup you've set this time.` };
   const c = E.lineupCheck(team, wi), lines = [];
   if (!c) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: 'No lineup set in Fantrax yet. Set your 12 F / 6 D / 2 G before puck drop.' };
   const gap = c.eOpt - c.eSet;
@@ -82,10 +87,10 @@ async function doLock() {
   // "last call" goes out in the final 90 minutes only to teams whose lineup still has something to fix.
   const hrs = (E.lockTime(wi) - now()) / 36e5, H = Math.max(A.lockReminderHours || 3, 8);
   if (FORCE !== 'lock' && !(hrs <= H && hrs > 0.05)) return;
-  await syncFantrax(wi + 1);
-  const last = hrs <= 1.5;
+  const stale = lineupsStale(await syncFantrax(wi + 1));
+  const last = hrs <= 1.5 && !stale;   // no "last call" built on an old lineup
   for (const t of E.teams) {
-    const msg = lockMessage(t, wi), topic = topicOf(t);
+    const msg = lockMessage(t, wi, stale), topic = topicOf(t);
     if (FORCE !== 'lock' && !await alreadySent(topic, msg.title, '12h')) { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t)); continue; }
     if (FORCE === 'lock') { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t)); continue; }
     const c = E.lineupCheck(t, wi), fix = c && (c.eOpt - c.eSet >= 0.3 || c.hurt.length || c.dead.length || c.gFailSet > 0.25);
@@ -182,7 +187,8 @@ async function doWeekly() {
     });
     H('</ul>'); T('');
   }
-  const watch = E.teams.map((t) => ({ t, c: E.lineupCheck(t, wi) })).filter((x) => x.c && x.c.eOpt - x.c.eSet >= 0.1);
+  // lineups as set in Fantrax: only when the site's copy is current (the digest goes out before the live read)
+  const watch = U.fxStale() ? [] : E.teams.map((t) => ({ t, c: E.lineupCheck(t, wi) })).filter((x) => x.c && x.c.eOpt - x.c.eSet >= 0.1);
   if (watch.length) {
     H('<h3>Lineup watch</h3><p style="color:#59636e;margin:0">Lineups as set in Fantrax right now vs the best possible lineup.</p><ul style="padding-left:18px">'); T('LINEUP WATCH');
     watch.sort((a, b) => (b.c.eOpt - b.c.eSet) - (a.c.eOpt - a.c.eSet)).forEach((x) => {
@@ -190,6 +196,9 @@ async function doWeekly() {
       H(`<li>${esc(line)}</li>`); T('- ' + line);
     });
     H('</ul>'); T('');
+  } else if (U.fxStale()) {
+    const why = `Lineup watch is off this week: the site's Fantrax data is from ${U.fxText()} (Fantrax's API needs a key now), so it can't see the lineups you've set.`;
+    H(`<h3>Lineup watch</h3><p style="color:#59636e;margin:0">${esc(why)}</p>`); T('LINEUP WATCH\n' + why + '\n');
   }
   const grads = E.P.filter((p) => p.gm && p.ct === 'MNR').map((p) => [p, E.graduation(p)]).filter((x) => x[1].week !== null && x[1].week <= wi + 1 && x[1].status !== 'graduated');
   if (grads.length) {
