@@ -45,14 +45,22 @@
 
   // net change per player and kind over the window: where he started and where he is now (a flip-flop nets out)
   var RANK = { F1: 1, F2: 2, F3: 3, F4: 4, D1: 1, D2: 2, D3: 3, PP1: 1, PP2: 2, G1: 1, G2: 2 }, TOP = { F1: 1, F2: 1, D1: 1, D2: 1, F3: 0, F4: 0, D3: 0 };
-  DP.lineNet = function (evs) {
+  // all (optional, the whole log): a window that opens with a return from "out" (injury, healthy scratch) is measured
+  // from where he was before he went out, so coming back to the same spot is no move and coming back higher is a
+  // promotion. Breakout Watch passes it (eighth data audit: Sennecke's Nov 19 returns to F2 and PP1 undid a Nov 18
+  // scratch just outside the 30 days and counted as two promotions); the Line & PP Changes page shows the raw moves.
+  DP.lineNet = function (evs, all) {
     var by = {}, out = [];
     evs.forEach(function (e) { var k = e.t + '|' + e.n + '|' + e.k; (by[k] = by[k] || []).push(e); });
     Object.keys(by).forEach(function (k) {
-      var a = by[k], f = a[0], l = a[a.length - 1];
-      if (f.from === l.to) return;
-      if (f.k === 'line' && f.from && l.to && TOP[f.from] === TOP[l.to]) return;  // net shuffle inside the top six / top four, or inside the bottom
-      out.push(Object.assign({}, l, { from: f.from, to: l.to, n0: a.length, d0: f.d, up: !!l.to && (!f.from || (RANK[l.to] || 9) < (RANK[f.from] || 9)) }));
+      var a = by[k], f = a[0], l = a[a.length - 1], from = f.from;
+      if (all && !from && f.k !== 'g') {
+        var pe = null; all.forEach(function (e) { if (e.d < f.d && e.t === f.t && e.n === f.n && e.k === f.k) pe = e; });
+        if (pe && !pe.to && pe.from) from = pe.from;
+      }
+      if (from === l.to) return;
+      if (f.k === 'line' && from && l.to && TOP[from] === TOP[l.to]) return;  // net shuffle inside the top six / top four, or inside the bottom
+      out.push(Object.assign({}, l, { from: from, to: l.to, n0: a.length, d0: f.d, up: !!l.to && (!from || (RANK[l.to] || 9) < (RANK[from] || 9)) }));
     });
     return out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
   };

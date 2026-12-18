@@ -89,6 +89,7 @@
       var v = 0;
       if (m.kind === 'player' && m.id && E.byId[m.id]) v = E.dvWith(E.byId[m.id]);
       else if (m.kind === 'pick' && m.year >= 2027) v = E.pickValue({ year: m.year, round: m.round, orig: m.orig });
+      else if (m.kind === 'pick' && U.draftee(m.year, m.round, m.orig)) v = E.dvWith(U.draftee(m.year, m.round, m.orig));   // used: the player taken with it
       else if (m.kind === 'cap') v = E.assetValue({ kind: 'cap', amt: m.amt, cur: tr.season === DP.meta.season });
       got[m.to] = (got[m.to] || 0) + v;
     });

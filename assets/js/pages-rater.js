@@ -13,6 +13,24 @@
   function sk(p, i) { var y = p.ytd; return i === -1 ? 2 * y[2] + y[3] : y[i] || 0; }
   function stats(xs) { var n = xs.length || 1, m = xs.reduce(function (a, b) { return a + b; }, 0) / n; return { m: m, sd: Math.sqrt(xs.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / n) || 1 }; }
 
+  // The preseason projection per game (p.pre: the build keeps it once a player has NHL games; p26 is then blended with
+  // this season's stats), on this season's scoring level the way the build's rest-of-season projection uses it
+  // (DP.league.ros.tk: SOG and Blk projection level, the takeaway environment, goalies' goals per shot and GAA). Null
+  // with no preseason projection: he is then measured against the average regular. (Until 2026-12-18 this used p26,
+  // so "vs preseason" was against a projection that already had most of his season in it: eighth data audit.)
+  function lvl() { var t = (DP.league && DP.league.ros && DP.league.ros.tk) || {}, j = t.proj || {}; return { SOG: j.SOG || 1, Blk: j.Blk || 1, Tk: t.env || 1, gps: j.GoalsPerShot || 1, gaa: j.GAA || 1 }; }
+  function preS(p) {
+    var q = p.pre || (p.ytd ? null : p.p26); if (!q || !(q[0] > 0)) return null;
+    var L = lvl(), m = [1, 1, 1, 1, 1, L.SOG, 1, 1, L.Blk, L.Tk, 1];
+    return q.map(function (x, i) { return i ? x / q[0] * m[i] : x; });
+  }
+  function preG(p) {
+    var q = p.pre || (p.ytd ? null : p.p26); if (!q || !(q[0] > 0)) return null;
+    var L = lvl(), sv = q[3] <= 1 ? q[3] : q[3] / 1000; if (!(sv > 0 && sv < 1)) return null;
+    return [q[0], q[1] / q[0], q[2] * L.gaa, 1 - (1 - sv) * L.gps, q[4] / q[0]];
+  }
+  DP.raterPre = { S: preS, G: preG };
+
   DP.raterData = function () {
     var E = DP.E; if (cache.v === E.version) return cache.d;
     var S = E.P.filter(function (p) { return !p.G && p.ytd && p.ytd[0] >= MIN_SHOW; }), G = E.P.filter(function (p) { return p.G && p.ytd && p.ytd[0] >= MIN_SHOW; });
@@ -28,8 +46,8 @@
         if (c[0] === 'PtD' && p.pos !== 'D') { z.PtD = 0; zp.PtD = 0; return; }
         var x = sk(p, c[2]); z[c[0]] = (x - st[c[0]].tot.m) / st[c[0]].tot.sd; zp[c[0]] = (x / gp - st[c[0]].pg.m) / st[c[0]].pg.sd;
       });
-      var pr = p.p26 && p.p26[0] > 0 ? p.p26 : null, projPg = 0;
-      if (pr) SKC.forEach(function (c) { if (c[0] === 'PtD' && p.pos !== 'D') return; var x = c[2] === -1 ? 2 * pr[2] + pr[3] : pr[c[2]] || 0; projPg += (x / pr[0] - st[c[0]].pg.m) / st[c[0]].pg.sd; });
+      var pr = preS(p), projPg = 0;
+      if (pr) SKC.forEach(function (c) { if (c[0] === 'PtD' && p.pos !== 'D') return; var x = c[2] === -1 ? 2 * pr[2] + pr[3] : pr[c[2]] || 0; projPg += (x - st[c[0]].pg.m) / st[c[0]].pg.sd; });
       var pgS = E.sum(Object.keys(zp).map(function (k) { return zp[k]; }));
       return { p: p, gp: gp, z: z, zp: zp, tot: E.sum(Object.keys(z).map(function (k) { return z[k]; })), pg: pgS, projPg: projPg, hasProj: !!pr, vs: pgS - projPg, kind: 'S' };
     });
@@ -43,8 +61,8 @@
     G.forEach(function (p) {
       var x = gx(p), gp = p.ytd[0], z = {}, zp = {};
       GKC.forEach(function (c) { z[c[0]] = (x[c[0]] - stg[c[0]].tot.m) / stg[c[0]].tot.sd; zp[c[0]] = (x[c[0]] / gp - stg[c[0]].pg.m) / stg[c[0]].pg.sd; });
-      var pr = p.p26 && p.p26[0] > 0 && p.p26[3] > 0 && p.p26[3] < 1 ? p.p26 : null, projPg = 0;
-      if (pr) { var pga = pr[2], psa = pga / Math.max(0.01, 1 - pr[3]), px = { W: pr[1] / pr[0], SHO: pr[4] / pr[0], GAA: lgGAA - pga, SV: (pr[3] - lgSV) * psa }; GKC.forEach(function (c) { projPg += (px[c[0]] - stg[c[0]].pg.m) / stg[c[0]].pg.sd; }); }
+      var pr = preG(p), projPg = 0;
+      if (pr) { var pga = pr[2], psa = pga / Math.max(0.01, 1 - pr[3]), px = { W: pr[1], SHO: pr[4], GAA: lgGAA - pga, SV: (pr[3] - lgSV) * psa }; GKC.forEach(function (c) { projPg += (px[c[0]] - stg[c[0]].pg.m) / stg[c[0]].pg.sd; }); }
       var pgG = E.sum(Object.keys(zp).map(function (k) { return zp[k]; }));
       rows.push({ p: p, gp: gp, z: z, zp: zp, tot: E.sum(Object.keys(z).map(function (k) { return z[k]; })), pg: pgG, projPg: projPg, hasProj: !!pr, vs: pgG - projPg, kind: 'G' });
     });
@@ -61,8 +79,8 @@
     title: 'Player Rater',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team, per = q.per === '1', D = DP.raterData();
-      var h = '<div class="page-head"><h1>⭐ Player Rater</h1><p class="sub">Who has actually produced the most in our categories this season: real 2026-27 NHL stats, each category scored against the league\'s regulars (a z-score) and added up. ' + (per ? 'Per game, so part-timers and injured players are judged on their games.' : 'Season totals, so games played count.') + ' A record of what happened, not a projection: the dynasty values look ahead. <b>vs preseason</b> = value per game minus what the preseason projection implied per game, on the same scale: sort by it for the season\'s over- and under-achievers.</p></div>';
-      h += '<div class="controls"><div class="seg"><button data-per="0" class="' + (per ? '' : 'on') + '">Season totals</button><button data-per="1" class="' + (per ? 'on' : '') + '">Per game</button></div><span class="small muted">Skaters with ' + MIN_SHOW + '+ GP; z-scores against skaters with ' + MIN_REF + '+ GP. League save % ' + U.rate(D.lgSV) + ', GAA ' + U.fmt(D.lgGAA, 2) + '.</span></div><div id="rt-t"></div>';
+      var h = '<div class="page-head"><h1>⭐ Player Rater</h1><p class="sub">Who has actually produced the most in our categories this season: real 2026-27 NHL stats, each category scored against the league\'s regulars (a z-score) and added up. ' + (per ? 'Per game, so part-timers and injured players are judged on their games.' : 'Season totals, so games played count.') + ' A record of what happened, not a projection: the dynasty values look ahead. <b>vs preseason</b> = value per game minus what the preseason projection implied per game (at this season\'s scoring level), on the same scale: sort by it for the season\'s over- and under-achievers; * = no preseason projection, measured against the average regular.</p></div>';
+      h += '<div class="controls"><div class="seg"><button data-per="0" class="' + (per ? '' : 'on') + '">Season totals</button><button data-per="1" class="' + (per ? 'on' : '') + '">Per game</button></div><span class="small muted">Players with ' + MIN_SHOW + '+ GP; z-scores against skaters with ' + MIN_REF + '+ GP and goalies with 5+ GP. League save % ' + U.rate(D.lgSV) + ', GAA ' + U.fmt(D.lgGAA, 2) + '.</span></div><div id="rt-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-per]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('rater', null, { per: b.dataset.per === '1' ? '1' : undefined }); }); });
       var k = per ? 'pg' : 'tot';

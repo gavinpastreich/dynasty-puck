@@ -15,11 +15,13 @@
     return o.v[V.dates.length - 1];
   };
   // a player's lines in one team's locked lineups over the finished weeks starting on or after `from`
-  DP.startsFor = function (id, team, from, details) {
+  // (until: the day he left that team after this add; a later re-add counts its own weeks, not this one's: eighth data
+  // audit, a week counted twice after a drop and a re-add)
+  DP.startsFor = function (id, team, from, details, until) {
     var E = DP.E, out = { wk: 0, line: null };
     details.forEach(function (W) {
       var w = E.weeks[W.n - 1], T = W.teams && W.teams[team];
-      if (!w || w.end < from || !T || (T.active || []).indexOf(id) < 0) return;
+      if (!w || w.end < from || (until && w.start > until) || !T || (T.active || []).indexOf(id) < 0) return;
       out.wk++;
       var l = T.pl && T.pl[id]; if (!l) return;
       if (!out.line) out.line = l.map(function () { return 0; });
@@ -36,8 +38,13 @@
   DP.transactions = function (details) {
     var E = DP.E, M = (DP.league.moves || []).slice(), V = DP.values, n = V ? V.dates.length - 1 : 0;
     var now = function (id) { var o = V && V.p[id]; return o ? o.v[n] : null; };
+    var left = function (m) {   // the first move that took him off m.to after this add (a drop or a trade)
+      var i = M.indexOf(m), out = null;
+      M.forEach(function (x, j) { if (x.id === m.id && x.from === m.to && (x.d > m.d || (x.d === m.d && j > i)) && (!out || x.d < out)) out = x.d; });
+      return out;
+    };
     var adds = M.filter(function (m) { return m.type === 'add'; }).map(function (m) {
-      var p = E.byId[m.id], v0 = DP.valueAt(m.id, m.d), v1 = now(m.id), st = DP.startsFor(m.id, m.to, m.d, details);
+      var p = E.byId[m.id], v0 = DP.valueAt(m.id, m.d), v1 = now(m.id), st = DP.startsFor(m.id, m.to, m.d, details, left(m));
       return { m: m, p: p, v0: v0, v1: v1, d: v0 !== null && v1 !== null ? v1 - v0 : null, st: st, kept: p && p.gm === m.to };
     });
     var drops = M.filter(function (m) { return m.type === 'drop'; }).map(function (m) {

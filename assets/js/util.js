@@ -228,6 +228,14 @@
   };
   // before the trade deadline the hometown team is only today's owner if it keeps him through the deadline: said next to
   // every hometown price (ninth HQ usability test: "you pay 90%" read as settled 41 days before the deadline)
+  // the player taken with a draft pick that has been used (DP.league.drafts, from the league's draft files): a traded
+  // 2026 pick is that player now. Null when the draft isn't on file or he isn't in the data any more. Trade grades
+  // valued every used pick at 0 until 2026-12-18 (eighth data audit: BULLIES' Jul 24 haul included Keaton Verhoeff).
+  U.draftee = function (year, round, orig) {
+    var D = DP.league && DP.league.drafts && DP.league.drafts[String(year)], E = DP.E;
+    var pk = D && D.picks ? D.picks.filter(function (x) { return x.rd === round && x.orig === orig; })[0] : null;
+    return pk && pk.id && E && E.byId[pk.id] ? E.byId[pk.id] : null;
+  };
   U.htdIf = function (short) {
     var E = DP.E, d = E && E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
     if (!d || isNaN(d) || E.now() >= d) return '';

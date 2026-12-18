@@ -559,13 +559,13 @@
         var assets = tr.moves.map(function (m) {
           var a = null;
           if (m.kind === 'player') a = m.id && E.byId[m.id] ? { kind: 'player', p: E.byId[m.id] } : { kind: 'gone', label: m.label };
-          else if (m.kind === 'pick') a = m.year >= 2027 ? { kind: 'pick', pk: { year: m.year, round: m.round, orig: m.orig, owner: m.to } } : { kind: 'usedpick', label: m.label, round: m.round };
+          else if (m.kind === 'pick') a = m.year >= 2027 ? { kind: 'pick', pk: { year: m.year, round: m.round, orig: m.orig, owner: m.to } } : { kind: 'usedpick', label: m.label, round: m.round, dp: U.draftee(m.year, m.round, m.orig) };
           else a = { kind: 'cap', amt: m.amt, cur: tr.season === DP.meta.season };
           return { m: m, a: a };
         });
         var v = function (x, L) {
           if (x.a.kind === 'gone') return 0;
-          if (x.a.kind === 'usedpick') { var c = E.pickCurve(), n = E.teams.length; return c[Math.round((x.a.round - 1) * n + n / 2)] * L.pick; }
+          if (x.a.kind === 'usedpick') { if (x.a.dp) return E.assetValue({ kind: 'player', p: x.a.dp }, L); var c = E.pickCurve(), n = E.teams.length; return c[Math.round((x.a.round - 1) * n + n / 2)] * L.pick; }   // the player taken with it, else a mid-round slot
           return E.assetValue(x.a, L);
         };
         var sides = {};
@@ -613,7 +613,7 @@
               var a = x.a, val = c.v(x, DP.E.LENS_MODEL), frm = ts.length > 2 && x.m.from ? 'from ' + x.m.from : '';
               var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + a.p.gm : 'now FA') : '';
               var sub = function (bits) { bits = bits.filter(Boolean); return bits.length ? ' <span class="faint small">' + esc(bits.join(' · ')) + '</span>' : ''; };
-              var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + sub([frm, 'used']) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + x.m.from, tr.season === DP.meta.season ? '2026-27 cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
+              var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + a.dp.gm : 'now FA']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + x.m.from, tr.season === DP.meta.season ? '2026-27 cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
               return '<div class="pl"><span>' + name + '</span><span class="num" style="margin-left:auto">' + U.fmt(val, 1) + '</span></div>';
             }).join('') + '<div class="small muted" style="margin-top:6px">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';
