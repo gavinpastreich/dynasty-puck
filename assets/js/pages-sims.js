@@ -56,8 +56,8 @@
       var eCats = function (X, Y) { return E.sum(E.matchupProbs(X, Y).map(function (x) { return x.w + x.t / 2; })); };
       var expA = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), expB = eCats(B, A), mc = E.simWeek(A, B, 6000, w * 31 + 7);
       var wk = E.weeks[wi];
-      h += '<div class="stats">' + DP.statTile(esc(U.teamName(a)) + ' expected cats', U.fmt(expA, 1), 'of 15') + DP.statTile(esc(U.teamName(b)) + ' expected cats', U.fmt(expB, 1), 'of 15') +
-        DP.statTile(esc(U.teamName(a)) + ' wins the week', U.pct(mc.win), 'Monte Carlo, 6,000 sims') + DP.statTile(esc(U.teamName(b)) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie)) +
+      h += '<div class="stats">' + DP.statTile(U.teamName(a) + ' expected cats', U.fmt(expA, 1), 'of 15') + DP.statTile(U.teamName(b) + ' expected cats', U.fmt(expB, 1), 'of 15') +
+        DP.statTile(U.teamName(a) + ' wins the week', U.pct(mc.win), 'Monte Carlo, 6,000 sims') + DP.statTile(U.teamName(b) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie)) +
         DP.statTile('Week length', wk.days + ' days', U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z'))) + '</div>';
       if (Object.keys(excl).length) h += '<div class="callout warn">What-if: ' + Object.keys(excl).map(function (id) { return ui.plink(E.byId[id]); }).join(', ') + ' removed from lineups. <a href="' + U.hash('matchup', null, { w: w, a: a, b: b }) + '">Reset</a></div>';
       h += '<div class="grid g2"><div class="card"><h2>Category win probabilities</h2><div class="hint">Normal approximation on each weekly difference (±0.5 continuity correction for count stats). Goalie rule: fewer than ' + E.RULES.goalieMinGP + ' goalie GP loses ' + esc(E.gMinLabel()) + '.</div>';

@@ -1086,6 +1086,13 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             p["ig"] = round(ig, 1)
         return a * max(0.0, left - miss)
 
+    # the NHL lists no team for him (his NHL page was read: "nt" is there and empty) and he hasn't played this season:
+    # an unsigned free agent. No games until he signs (Evander Kane, unsigned all season, kept his preseason 74 GP and
+    # led the dashboard's free agents in December; HQ usability test, 2026-12-18). A signing gives him a team in the
+    # next build, and the usual projection from there.
+    def no_team(p):
+        return "nt" in p and not p["nt"]
+
     n = 0
     rates = []   # (player, blended per-game rates in cats order, projected GP, GP so far) for the ROS_SHRINK pull below
     g_rates = []  # goalies: (player, [W per GP, GAA, SV%, SHO per GP], projected GP, GP so far) for ROS_SHRINK_G
@@ -1100,8 +1107,10 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         if p["kind"] == "S":
             h = sk.get(nid)
             if not h or not h["gp"]:
-                if (avail or {}).get(nid) is not None and pre[0]:   # no NHL games yet: same rates, fewer games
-                    av = avail[nid]
+                av = (avail or {}).get(nid)
+                if av is None and no_team(p):
+                    av = 0.0
+                if av is not None and pre[0]:   # no NHL games yet: same rates, fewer games
                     p["pre"], p["av"] = pre, av
                     tg_ = round(ros_gp(p, nid, av, left), 1)   # stats from the rounded GP: per-game rates stay the preseason ones
                     p["p26"] = [tg_] + [round(pre[c] / pre[0] * tg_ * lvl_mult[c - 1], 2) for c in range(1, 11)]
@@ -1135,8 +1144,10 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         else:
             h = gk.get(nid)
             if not h or not h["gp"]:
-                if (avail or {}).get(nid) is not None and pre[0]:
-                    av = avail[nid]
+                av = (avail or {}).get(nid)
+                if av is None and no_team(p):
+                    av = 0.0
+                if av is not None and pre[0]:
                     p["pre"], p["av"] = pre, av
                     tg_ = round(ros_gp(p, nid, av, left), 1)
                     sv0 = pre[3] if pre[3] <= 1 else pre[3] / 1000
