@@ -469,8 +469,8 @@
       if (v[7] >= 3 && v[7] > v[1]) bits.push('season-best point streak ' + v[7] + ' games');
       if (!bits.length) bits.push(v[1] === 1 ? 'a point in his last game' : 'no point in his last game');
     }
-    var idle = DP.streakIdle(p, S, v[v.length - 1]);
-    if (idle > 0) bits.push('<span class="muted">last played ' + esc(date(v[v.length - 1])) + '</span>');
+    var idle = DP.streakIdle(p, S, v[8]);
+    if (idle > 0) bits.push('<span class="muted">last played ' + esc(date(v[8])) + '</span>');
     return bits.join(' · ');
   };
   function gameLog(p, el) {

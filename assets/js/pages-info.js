@@ -115,7 +115,7 @@
       });
       if (dep && dep.teams) {
         U.qs('#dep', el).innerHTML = '<div class="grid g3">' + Object.keys(dep.teams).sort().map(function (t) {
-          var d = dep.teams[t], nm = function (n) { var p = idx[norm(n)]; return p ? ui.plink(p) + (p.gm ? ' ' + U.teamLabel(p.gm) : '') : esc(n); };
+          var d = dep.teams[t], nm = function (n) { var p = (d.ids && d.ids[n] && E.byId[d.ids[n]]) || idx[norm(n)]; return p ? ui.plink(p) + (p.gm ? ' ' + U.teamLabel(p.gm) : '') : esc(n); };
           return '<div class="card"><h3>' + esc(t) + '</h3>' + (d.pp1 ? '<p class="small"><b>PP1:</b> ' + d.pp1.map(nm).join(', ') + '</p>' : '') + (d.pp2 ? '<p class="small"><b>PP2:</b> ' + d.pp2.map(nm).join(', ') + '</p>' : '') + (d.goalies ? '<p class="small"><b>Goalies:</b> ' + d.goalies.map(nm).join(' / ') + '</p>' : '') + (d.note ? '<p class="small muted">' + esc(d.note) + '</p>' : '') + (d.url ? '<p class="small"><a target="_blank" rel="noopener" href="' + esc(d.url) + '">source</a></p>' : '') + '</div>';
         }).join('') + '</div>';
       }

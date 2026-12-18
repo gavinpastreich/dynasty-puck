@@ -68,7 +68,31 @@
    "goalies": [
     "Ville Husso",
     "Lukas Dostal"
-   ]
+   ],
+   "pos": {
+    "Anton Wahlberg": "F",
+    "Leo Carlsson": "F",
+    "Cutter Gauthier": "F",
+    "Alex Killorn": "F",
+    "Mikael Granlund": "F",
+    "Beckett Sennecke": "F",
+    "Jeff Malott": "F",
+    "Ryan Poehling": "F",
+    "Judd Caulfield": "F",
+    "A.J. Greer": "F",
+    "Nikita Nesterenko": "F",
+    "Sam Colangelo": "F",
+    "Jackson Lacombe": "D",
+    "Ian Moore": "D",
+    "Stian Solberg": "D",
+    "Tristan Luneau": "D",
+    "Pavel Mintyukov": "D",
+    "Drew Helleson": "D",
+    "Ville Husso": "G",
+    "Lukas Dostal": "G",
+    "Tim Washe": "F",
+    "Troy Terry": "F"
+   }
   },
   "BOS": {
    "team": "Boston Bruins",
@@ -136,7 +160,33 @@
    "goalies": [
     "Jeremy Swayman",
     "Michael DiPietro"
-   ]
+   ],
+   "pos": {
+    "Marat Khusnutdinov": "F",
+    "Fraser Minten": "F",
+    "David Pastrnak": "F",
+    "Morgan Geekie": "F",
+    "Pavel Zacha": "F",
+    "James Hagens": "F",
+    "Casey Mittelstadt": "F",
+    "Ivan Ivan": "F",
+    "JJ Peterka": "F",
+    "Tanner Jeannot": "F",
+    "Matthew Poitras": "F",
+    "Mark Kastelic": "F",
+    "Jonathan Aspirot": "D",
+    "Charlie McAvoy": "D",
+    "Frederic Brunet": "D",
+    "Connor Clifton": "D",
+    "Jordan Harris": "D",
+    "Mason Lohrei": "D",
+    "Jeremy Swayman": "G",
+    "Michael DiPietro": "G",
+    "Elias Lindholm": "F",
+    "Hampus Lindholm": "D",
+    "Nikita Zadorov": "D",
+    "Will Borgen": "D"
+   }
   },
   "BUF": {
    "team": "Buffalo Sabres",
@@ -204,7 +254,31 @@
    "goalies": [
     "Colten Ellis",
     "Ukko-Pekka Luukkonen"
-   ]
+   ],
+   "pos": {
+    "Zach Benson": "F",
+    "Tage Thompson": "F",
+    "Josh Doan": "F",
+    "Jason Zucker": "F",
+    "Jiri Kulich": "F",
+    "Jack Quinn": "F",
+    "Peyton Krebs": "F",
+    "Josh Norris": "F",
+    "Konsta Helenius": "F",
+    "Beck Malenstyn": "F",
+    "Tyson Kozak": "F",
+    "Sam Carrick": "F",
+    "Olen Zellweger": "D",
+    "Rasmus Dahlin": "D",
+    "Owen Power": "D",
+    "Braden Schneider": "D",
+    "Conor Timmins": "D",
+    "Louis Crevier": "D",
+    "Colten Ellis": "G",
+    "Ukko-Pekka Luukkonen": "G",
+    "Mattias Samuelsson": "D",
+    "Noah Ostlund": "F"
+   }
   },
   "CGY": {
    "team": "Calgary Flames",
@@ -272,7 +346,30 @@
    "goalies": [
     "Devin Cooley",
     "Dustin Wolf"
-   ]
+   ],
+   "pos": {
+    "Joel Farabee": "F",
+    "Morgan Frost": "F",
+    "Matt Coronato": "F",
+    "Jonathan Huberdeau": "F",
+    "Martin Pospisil": "F",
+    "Matvei Gridin": "F",
+    "Yegor Sharangovich": "F",
+    "Mikael Backlund": "F",
+    "Ryan Strome": "F",
+    "Aydar Suniev": "F",
+    "Jonathan Castagna": "F",
+    "Adam Klapka": "F",
+    "Jacob Middleton": "D",
+    "Zach Whitecloud": "D",
+    "Andreas Englund": "D",
+    "Simon Nemec": "D",
+    "Yan Kuznetsov": "D",
+    "Zayne Parekh": "D",
+    "Devin Cooley": "G",
+    "Dustin Wolf": "G",
+    "Brennan Othmann": "F"
+   }
   },
   "CAR": {
    "team": "Carolina Hurricanes",
@@ -340,7 +437,29 @@
    "goalies": [
     "Pyotr Kochetkov",
     "Brandon Bussi"
-   ]
+   ],
+   "pos": {
+    "William Carrier": "F",
+    "Sebastian Aho": "F",
+    "Andrei Svechnikov": "F",
+    "Taylor Hall": "F",
+    "Logan Stankoven": "F",
+    "Jackson Blake": "F",
+    "Nikolaj Ehlers": "F",
+    "Jordan Staal": "F",
+    "Seth Jarvis": "F",
+    "Eric Robinson": "F",
+    "Mark Jankowski": "F",
+    "Jordan Martinook": "F",
+    "Jaccob Slavin": "D",
+    "Jalen Chatfield": "D",
+    "K'Andre Miller": "D",
+    "Sean Walker": "D",
+    "Shayne Gostisbehere": "D",
+    "Alexander Nikishin": "D",
+    "Pyotr Kochetkov": "G",
+    "Brandon Bussi": "G"
+   }
   },
   "CHI": {
    "team": "Chicago Blackhawks",
@@ -408,12 +527,37 @@
    "goalies": [
     "Spencer Knight",
     "Drew Commesso"
-   ]
+   ],
+   "pos": {
+    "Anton Frondell": "F",
+    "Roman Kantserov": "F",
+    "Tyler Bertuzzi": "F",
+    "Oliver Moore": "F",
+    "Frank Nazar": "F",
+    "Ryan Donato": "F",
+    "Jordan Greenway": "F",
+    "Ryan Greene": "F",
+    "Teuvo Teravainen": "F",
+    "Cole Smith": "F",
+    "Luke Glendening": "F",
+    "Andrew Mangiapane": "F",
+    "Alex Vlasic": "D",
+    "Sam Rinzel": "D",
+    "Wyatt Kaiser": "D",
+    "Ian Cole": "D",
+    "Ethan Del Mastro": "D",
+    "Artyom Levshunov": "D",
+    "Spencer Knight": "G",
+    "Drew Commesso": "G",
+    "Bowen Byram": "D",
+    "Connor Bedard": "F",
+    "Patrick Kane": "F"
+   }
   },
   "COL": {
    "team": "Colorado Avalanche",
    "updated": "2026-12-18",
-   "source": "Projected",
+   "source": "Aarif Deen",
    "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
    "pp1": [
     "Gabriel Landeskog",
@@ -454,12 +598,12 @@
    "f3": [
     "Jaden Schwartz",
     "Fedor Svechkov",
-    "Fabian Lysell"
+    "Nicolas Roy"
    ],
    "f4": [
     "Zachary L'Heureux",
-    "Nicolas Roy",
-    "Parker Kelly"
+    "Parker Kelly",
+    "Fabian Lysell"
    ],
    "d1": [
     "Brett Kulak",
@@ -470,13 +614,38 @@
     "Sam Malinski"
    ],
    "d3": [
-    "Noah Juulsen",
+    "Mike Reilly",
     "Brent Burns"
    ],
    "goalies": [
     "Scott Wedgewood",
     "Ilya Nabokov"
-   ]
+   ],
+   "pos": {
+    "Artturi Lehkonen": "F",
+    "Brock Nelson": "F",
+    "T.J. Hughes": "F",
+    "Gabriel Landeskog": "F",
+    "Nazem Kadri": "F",
+    "Martin Necas": "F",
+    "Jaden Schwartz": "F",
+    "Fedor Svechkov": "F",
+    "Nicolas Roy": "F",
+    "Zachary L'Heureux": "F",
+    "Parker Kelly": "F",
+    "Fabian Lysell": "F",
+    "Brett Kulak": "D",
+    "Cale Makar": "D",
+    "Devon Toews": "D",
+    "Sam Malinski": "D",
+    "Mike Reilly": "D",
+    "Brent Burns": "D",
+    "Scott Wedgewood": "G",
+    "Ilya Nabokov": "G",
+    "Mackenzie Blackwood": "G",
+    "Logan O'Connor": "F",
+    "Nathan MacKinnon": "F"
+   }
   },
   "CBJ": {
    "team": "Columbus Blue Jackets",
@@ -544,7 +713,30 @@
    "goalies": [
     "Cam Talbot",
     "Jet Greaves"
-   ]
+   ],
+   "pos": {
+    "Matthew Knies": "F",
+    "Adam Fantilli": "F",
+    "Charlie Coyle": "F",
+    "Dmitri Voronkov": "F",
+    "Sean Monahan": "F",
+    "Valeri Nichushkin": "F",
+    "Cole Sillinger": "F",
+    "Luca Del Bel Belluz": "F",
+    "Kent Johnson": "F",
+    "Mikael Pyyhtia": "F",
+    "Isac Lundestrom": "F",
+    "Jack Williams": "F",
+    "Zach Werenski": "D",
+    "Damon Severson": "D",
+    "Ivan Provorov": "D",
+    "Denton Mateychuk": "D",
+    "Jake Christiansen": "D",
+    "Dante Fabbro": "D",
+    "Cam Talbot": "G",
+    "Jet Greaves": "G",
+    "Mathieu Olivier": "F"
+   }
   },
   "DAL": {
    "team": "Dallas Stars",
@@ -612,7 +804,32 @@
    "goalies": [
     "Jake Oettinger",
     "Casey DeSmith"
-   ]
+   ],
+   "pos": {
+    "Justin Hryckowian": "F",
+    "Wyatt Johnston": "F",
+    "Mikko Rantanen": "F",
+    "Jason Robertson": "F",
+    "Roope Hintz": "F",
+    "Arttu Hyry": "F",
+    "Tyler Seguin": "F",
+    "Sam Steel": "F",
+    "Jamie Benn": "F",
+    "Joel Kiviranta": "F",
+    "Oskar Back": "F",
+    "Colin Blackwell": "F",
+    "Thomas Harley": "D",
+    "Miro Heiskanen": "D",
+    "Esa Lindell": "D",
+    "Nils Lundkvist": "D",
+    "Kyle Capobianco": "D",
+    "Kyle Burroughs": "D",
+    "Jake Oettinger": "G",
+    "Casey DeSmith": "G",
+    "Lian Bichsel": "D",
+    "Radek Faksa": "F",
+    "Tyler Myers": "D"
+   }
   },
   "DET": {
    "team": "Detroit Red Wings",
@@ -680,7 +897,32 @@
    "goalies": [
     "Daniil Tarasov",
     "Michal Postava"
-   ]
+   ],
+   "pos": {
+    "Alex DeBrincat": "F",
+    "Emmitt Finnie": "F",
+    "Michael Brandsegg-Nygård": "F",
+    "Viktor Arvidsson": "F",
+    "Andrew Copp": "F",
+    "Lucas Raymond": "F",
+    "Marco Kasper": "F",
+    "Nate Danielson": "F",
+    "Carter Mazur": "F",
+    "J.T. Compher": "F",
+    "Kirby Dach": "F",
+    "Keegan Kolesar": "F",
+    "Albert Johansson": "D",
+    "Moritz Seider": "D",
+    "Simon Edvinsson": "D",
+    "Justin Faulk": "D",
+    "Ben Chiarot": "D",
+    "William Wallinder": "D",
+    "Daniil Tarasov": "G",
+    "Michal Postava": "G",
+    "John Gibson": "G",
+    "Mason Appleton": "F",
+    "Michael Rasmussen": "F"
+   }
   },
   "EDM": {
    "team": "Edmonton Oilers",
@@ -748,7 +990,32 @@
    "goalies": [
     "Devon Levi",
     "Tristan Jarry"
-   ]
+   ],
+   "pos": {
+    "Vasily Podkolzin": "F",
+    "Connor McDavid": "F",
+    "Leon Draisaitl": "F",
+    "Colton Dach": "F",
+    "Ryan Nugent-Hopkins": "F",
+    "Kasperi Kapanen": "F",
+    "Alex Formenton": "F",
+    "Jason Dickinson": "F",
+    "Mathieu Joseph": "F",
+    "Justin Brazeau": "F",
+    "Owen Michaels": "F",
+    "Matthew Savoie": "F",
+    "Mattias Ekholm": "D",
+    "Evan Bouchard": "D",
+    "Ryan Shea": "D",
+    "Connor Murphy": "D",
+    "Shakir Mukhamadullin": "D",
+    "Jake Walman": "D",
+    "Devon Levi": "G",
+    "Tristan Jarry": "G",
+    "Frederik Andersen": "G",
+    "Filip Hallander": "F",
+    "Zach Hyman": "F"
+   }
   },
   "FLA": {
    "team": "Florida Panthers",
@@ -816,7 +1083,30 @@
    "goalies": [
     "Jacob Markstrom",
     "Akira Schmid"
-   ]
+   ],
+   "pos": {
+    "Carter Verhaeghe": "F",
+    "Aleksander Barkov": "F",
+    "Sam Reinhart": "F",
+    "Brady Tkachuk": "F",
+    "Sam Bennett": "F",
+    "Sandis Vilmanis": "F",
+    "Eetu Luostarinen": "F",
+    "Anton Lundell": "F",
+    "Brad Marchand": "F",
+    "Bokondji Imama": "F",
+    "Lars Eller": "F",
+    "Garnet Hathaway": "F",
+    "Gustav Forsling": "D",
+    "Aaron Ekblad": "D",
+    "Niko Mikkola": "D",
+    "Seth Jones": "D",
+    "Uvis Balinskis": "D",
+    "Dmitry Kulikov": "D",
+    "Jacob Markstrom": "G",
+    "Akira Schmid": "G",
+    "Matthew Tkachuk": "F"
+   }
   },
   "LAK": {
    "team": "Los Angeles Kings",
@@ -884,7 +1174,30 @@
    "goalies": [
     "Anton Forsberg",
     "Carter George"
-   ]
+   ],
+   "pos": {
+    "Artemi Panarin": "F",
+    "Alex Laferriere": "F",
+    "Adrian Kempe": "F",
+    "Kevin Fiala": "F",
+    "Quinton Byfield": "F",
+    "Mats Zuccarello": "F",
+    "Trevor Moore": "F",
+    "Erik Haula": "F",
+    "Joel Armia": "F",
+    "Andre Lee": "F",
+    "Scott Laughton": "F",
+    "Alex Turcotte": "F",
+    "Erik Gustafsson": "D",
+    "Brandt Clarke": "D",
+    "Joel Edmundson": "D",
+    "Drew Doughty": "D",
+    "Mikey Anderson": "D",
+    "Brian Dumoulin": "D",
+    "Anton Forsberg": "G",
+    "Carter George": "G",
+    "Darcy Kuemper": "G"
+   }
   },
   "MIN": {
    "team": "Minnesota Wild",
@@ -952,7 +1265,31 @@
    "goalies": [
     "Jesper Wallstedt",
     "Filip Gustavsson"
-   ]
+   ],
+   "pos": {
+    "Blake Coleman": "F",
+    "Joel Eriksson Ek": "F",
+    "Matt Boldy": "F",
+    "Maxim Shabanov": "F",
+    "Ryan Hartman": "F",
+    "Bobby Brink": "F",
+    "Marcus Foligno": "F",
+    "Danila Yurov": "F",
+    "Michael McCarron": "F",
+    "Nico Sturm": "F",
+    "Dylan Gambrell": "F",
+    "Nick Foligno": "F",
+    "Quinn Hughes": "D",
+    "Brock Faber": "D",
+    "Jonas Brodin": "D",
+    "Jared Spurgeon": "D",
+    "Olli Maatta": "D",
+    "Zach Bogosian": "D",
+    "Jesper Wallstedt": "G",
+    "Filip Gustavsson": "G",
+    "Kirill Kaprizov": "F",
+    "Yakov Trenin": "F"
+   }
   },
   "MTL": {
    "team": "Montreal Canadiens",
@@ -1020,7 +1357,31 @@
    "goalies": [
     "Jakub Dobes",
     "Jacob Fowler"
-   ]
+   ],
+   "pos": {
+    "Cole Caufield": "F",
+    "Nick Suzuki": "F",
+    "Juraj Slafkovsky": "F",
+    "Alex Newhook": "F",
+    "Dylan Larkin": "F",
+    "Oliver Kapanen": "F",
+    "Owen Beck": "F",
+    "Jake Evans": "F",
+    "Josh Anderson": "F",
+    "Zack Bolduc": "F",
+    "Phillip Danault": "F",
+    "Alexandre Texier": "F",
+    "Lane Hutson": "D",
+    "Noah Dobson": "D",
+    "Mike Matheson": "D",
+    "Alexandre Carrier": "D",
+    "Arber Xhekaj": "D",
+    "Adam Engstrom": "D",
+    "Jakub Dobes": "G",
+    "Jacob Fowler": "G",
+    "Chris Kreider": "F",
+    "Ivan Demidov": "F"
+   }
   },
   "NSH": {
    "team": "Nashville Predators",
@@ -1088,7 +1449,29 @@
    "goalies": [
     "Justus Annunen",
     "Juuse Saros"
-   ]
+   ],
+   "pos": {
+    "Steven Stamkos": "F",
+    "Ryan O'Reilly": "F",
+    "Mavrik Bourque": "F",
+    "Filip Forsberg": "F",
+    "Shane Wright": "F",
+    "Nils Hoglander": "F",
+    "Nino Niederreiter": "F",
+    "Alex Kerfoot": "F",
+    "Jonathan Marchessault": "F",
+    "Ross Colton": "F",
+    "Jack Drury": "F",
+    "Adam Edstrom": "F",
+    "Roman Josi": "D",
+    "Adam Wilsby": "D",
+    "Brady Skjei": "D",
+    "Nick Perbix": "D",
+    "Nicolas Hague": "D",
+    "Jayden Struble": "D",
+    "Justus Annunen": "G",
+    "Juuse Saros": "G"
+   }
   },
   "NJD": {
    "team": "New Jersey Devils",
@@ -1156,7 +1539,32 @@
    "goalies": [
     "Connor Hellebuyck",
     "Jake Allen"
-   ]
+   ],
+   "pos": {
+    "Timo Meier": "F",
+    "Jack Hughes": "F",
+    "Connor Brown": "F",
+    "Arseny Gritsyuk": "F",
+    "Nico Hischier": "F",
+    "Luke Evangelista": "F",
+    "Anthony Mantha": "F",
+    "Evan Rodrigues": "F",
+    "Jesper Bratt": "F",
+    "Jesper Boqvist": "F",
+    "Amadeus Lombardi": "F",
+    "Lenni Hameenaho": "F",
+    "Jonas Siegenthaler": "D",
+    "Luke Hughes": "D",
+    "Anton Silaev": "D",
+    "Dougie Hamilton": "D",
+    "Declan Chisholm": "D",
+    "Brenden Dillon": "D",
+    "Connor Hellebuyck": "G",
+    "Jake Allen": "G",
+    "Brett Pesce": "D",
+    "Cody Glass": "F",
+    "Johnathan Kovacevic": "D"
+   }
   },
   "NYI": {
    "team": "New York Islanders",
@@ -1224,7 +1632,33 @@
    "goalies": [
     "Ilya Sorokin",
     "Semyon Varlamov"
-   ]
+   ],
+   "pos": {
+    "Simon Holmstrom": "F",
+    "Bo Horvat": "F",
+    "Mathew Barzal": "F",
+    "Emil Heineman": "F",
+    "Brayden Schenn": "F",
+    "Victor Eklund": "F",
+    "Ondrej Palat": "F",
+    "Jean-Gabriel Pageau": "F",
+    "Matias Maccelli": "F",
+    "Quinn Finley": "F",
+    "Casey Cizikas": "F",
+    "Mitchell Chaffee": "F",
+    "Logan Stanley": "D",
+    "Matthew Schaefer": "D",
+    "Adam Pelech": "D",
+    "Matthew Kessel": "D",
+    "Ben Hutton": "D",
+    "Scott Mayfield": "D",
+    "Ilya Sorokin": "G",
+    "Semyon Varlamov": "G",
+    "Anthony Duclair": "F",
+    "Kyle Palmieri": "F",
+    "Ryan Pulock": "D",
+    "Tony DeAngelo": "D"
+   }
   },
   "NYR": {
    "team": "New York Rangers",
@@ -1292,7 +1726,34 @@
    "goalies": [
     "Joonas Korpisalo",
     "Dylan Garand"
-   ]
+   ],
+   "pos": {
+    "Vladimir Tarasenko": "F",
+    "Mika Zibanejad": "F",
+    "Alexis Lafrenière": "F",
+    "Tye Kartye": "F",
+    "J.T. Miller": "F",
+    "Will Cuylle": "F",
+    "Max Sasson": "F",
+    "Ryan McLeod": "F",
+    "Jaroslav Chmelar": "F",
+    "Taylor Raddysh": "F",
+    "Noah Laba": "F",
+    "Matt Rempe": "F",
+    "Vladislav Gavrikov": "D",
+    "Adam Fox": "D",
+    "Marcus Pettersson": "D",
+    "Sean Durzi": "D",
+    "Matthew Robertson": "D",
+    "Scott Morrow": "D",
+    "Joonas Korpisalo": "G",
+    "Dylan Garand": "G",
+    "Igor Shesterkin": "G",
+    "Eeli Tolvanen": "F",
+    "Gabriel Perreault": "F",
+    "Oliver Bjorkstrand": "F",
+    "Pavel Dorofeyev": "F"
+   }
   },
   "OTT": {
    "team": "Ottawa Senators",
@@ -1360,7 +1821,30 @@
    "goalies": [
     "Linus Ullmark",
     "Samuel Ersson"
-   ]
+   ],
+   "pos": {
+    "Andre Burakovsky": "F",
+    "Tim Stützle": "F",
+    "Dylan Cozens": "F",
+    "Fabian Zetterlund": "F",
+    "Shane Pinto": "F",
+    "Drake Batherson": "F",
+    "Michael Amadio": "F",
+    "Ridly Greig": "F",
+    "Claude Giroux": "F",
+    "Nick Cousins": "F",
+    "Stephen Halliday": "F",
+    "Hayden Hodgson": "F",
+    "Jake Sanderson": "D",
+    "Artem Zub": "D",
+    "Thomas Chabot": "D",
+    "Jordan Spence": "D",
+    "Tyler Kleven": "D",
+    "Nikolas Matinpalo": "D",
+    "Linus Ullmark": "G",
+    "Samuel Ersson": "G",
+    "Warren Foegele": "F"
+   }
   },
   "PHI": {
    "team": "Philadelphia Flyers",
@@ -1428,7 +1912,30 @@
    "goalies": [
     "Joseph Woll",
     "Aleksei Kolosov"
-   ]
+   ],
+   "pos": {
+    "Michael Bunting": "F",
+    "Noah Cates": "F",
+    "Matvei Michkov": "F",
+    "Trevor Zegras": "F",
+    "Christian Dvorak": "F",
+    "Owen Tippett": "F",
+    "Tyson Foerster": "F",
+    "Denver Barkey": "F",
+    "Cole Knuble": "F",
+    "Travis Konecny": "F",
+    "Sean Couturier": "F",
+    "Porter Martone": "F",
+    "Travis Sanheim": "D",
+    "Rasmus Ristolainen": "D",
+    "Simon Benoit": "D",
+    "Jamie Drysdale": "D",
+    "Cam York": "D",
+    "Nick Seeler": "D",
+    "Joseph Woll": "G",
+    "Aleksei Kolosov": "G",
+    "Dan Vladar": "G"
+   }
   },
   "PIT": {
    "team": "Pittsburgh Penguins",
@@ -1496,7 +2003,32 @@
    "goalies": [
     "Arturs Silovs",
     "Sergei Murashov"
-   ]
+   ],
+   "pos": {
+    "Rickard Rakell": "F",
+    "Sidney Crosby": "F",
+    "Bryan Rust": "F",
+    "Tommy Novak": "F",
+    "Ben Kindel": "F",
+    "Evgeni Malkin": "F",
+    "Rutger McGroarty": "F",
+    "Hendrix Lapierre": "F",
+    "Ville Koivunen": "F",
+    "Nicholas Robertson": "F",
+    "Connor Dewar": "F",
+    "Atley Calvert": "F",
+    "Spencer Stastney": "D",
+    "Erik Karlsson": "D",
+    "Samuel Girard": "D",
+    "Kaedan Korczak": "D",
+    "Declan Carlile": "D",
+    "Kris Letang": "D",
+    "Arturs Silovs": "G",
+    "Sergei Murashov": "G",
+    "Blake Lizotte": "F",
+    "Egor Chinakhov": "F",
+    "Trevor van Riemsdyk": "D"
+   }
   },
   "SJS": {
    "team": "San Jose Sharks",
@@ -1564,7 +2096,29 @@
    "goalies": [
     "Yaroslav Askarov",
     "Alex Nedeljkovic"
-   ]
+   ],
+   "pos": {
+    "Ivar Stenberg": "F",
+    "Macklin Celebrini": "F",
+    "Will Smith": "F",
+    "Tyler Toffoli": "F",
+    "Alexander Wennberg": "F",
+    "Collin Graf": "F",
+    "Mason Marchment": "F",
+    "Michael Misa": "F",
+    "Kiefer Sherwood": "F",
+    "Barclay Goodrow": "F",
+    "Zack Ostapchuk": "F",
+    "Ty Dellandrea": "F",
+    "Darnell Nurse": "D",
+    "Michael Kesselring": "D",
+    "Sam Dickinson": "D",
+    "Jacob Trouba": "D",
+    "Dmitry Orlov": "D",
+    "Luca Cagnoni": "D",
+    "Yaroslav Askarov": "G",
+    "Alex Nedeljkovic": "G"
+   }
   },
   "SEA": {
    "team": "Seattle Kraken",
@@ -1632,7 +2186,31 @@
    "goalies": [
     "Joey Daccord",
     "Philipp Grubauer"
-   ]
+   ],
+   "pos": {
+    "Kaapo Kakko": "F",
+    "Matty Beniers": "F",
+    "Jordan Eberle": "F",
+    "Bobby McMann": "F",
+    "Chandler Stephenson": "F",
+    "Frederick Gaudreau": "F",
+    "Ryan Winterton": "F",
+    "Matthew Wood": "F",
+    "Jagger Firkus": "F",
+    "Ben Meyers": "F",
+    "Oscar Fisker Mølgaard": "F",
+    "Jacob Melanson": "F",
+    "Vince Dunn": "D",
+    "Ryker Evans": "D",
+    "Joshua Mahura": "D",
+    "Brandon Montour": "D",
+    "Ryan Lindgren": "D",
+    "Adam Larsson": "D",
+    "Joey Daccord": "G",
+    "Philipp Grubauer": "G",
+    "Berkly Catton": "F",
+    "Mackie Samoskevich": "F"
+   }
   },
   "STL": {
    "team": "St Louis Blues",
@@ -1700,7 +2278,29 @@
    "goalies": [
     "Joel Hofer",
     "Jordan Binnington"
-   ]
+   ],
+   "pos": {
+    "Jake Neighbours": "F",
+    "Robert Thomas": "F",
+    "Jimmy Snuggerud": "F",
+    "Connor McMichael": "F",
+    "Mason McTavish": "F",
+    "Jonatan Berggren": "F",
+    "Aleksanteri Kaskimaki": "F",
+    "Dylan Holloway": "F",
+    "Pavel Buchnevich": "F",
+    "Alexey Toropchenko": "F",
+    "Pius Suter": "F",
+    "Ross Johnston": "F",
+    "Philip Broberg": "D",
+    "Colton Parayko": "D",
+    "Cam Fowler": "D",
+    "Brandon Carlo": "D",
+    "Justin Barron": "D",
+    "Logan Mailloux": "D",
+    "Joel Hofer": "G",
+    "Jordan Binnington": "G"
+   }
   },
   "TBL": {
    "team": "Tampa Bay Lightning",
@@ -1768,7 +2368,34 @@
    "goalies": [
     "Dennis Hildeby",
     "Mads Sogaard"
-   ]
+   ],
+   "pos": {
+    "Gage Goncalves": "F",
+    "Brayden Point": "F",
+    "Nikita Kucherov": "F",
+    "Anthony Cirelli": "F",
+    "Sam O'Reilly": "F",
+    "Jake Guentzel": "F",
+    "Ilya Mikheyev": "F",
+    "Zemgus Girgensons": "F",
+    "Victor Hedman": "F",
+    "Jeffrey Viel": "F",
+    "Yanni Gourde": "F",
+    "Scott Sabourin": "F",
+    "Charle-Edouard D'Astous": "D",
+    "John Carlson": "D",
+    "Ryan McDonagh": "D",
+    "Erik Cernak": "D",
+    "J.J. Moser": "D",
+    "Maxwell Crozier": "D",
+    "Dennis Hildeby": "G",
+    "Mads Sogaard": "G",
+    "Andrei Vasilevskiy": "G",
+    "Brandon Hagel": "F",
+    "Conor Geekie": "F",
+    "Emil Lilleberg": "D",
+    "Pontus Holmberg": "F"
+   }
   },
   "TOR": {
    "team": "Toronto Maple Leafs",
@@ -1836,7 +2463,31 @@
    "goalies": [
     "Anthony Stolarz",
     "Sergei Bobrovsky"
-   ]
+   ],
+   "pos": {
+    "Easton Cowan": "F",
+    "Auston Matthews": "F",
+    "Kirill Marchenko": "F",
+    "Gavin McKenna": "F",
+    "John Tavares": "F",
+    "Jack Roslovic": "F",
+    "Nick Paul": "F",
+    "Colton Sissons": "F",
+    "William Nylander": "F",
+    "Brandon Duhaime": "F",
+    "Teddy Blueger": "F",
+    "Dakota Joshua": "F",
+    "Jake McCabe": "D",
+    "Darren Raddysh": "D",
+    "Morgan Rielly": "D",
+    "Troy Stecher": "D",
+    "Oliver Ekman-Larsson": "D",
+    "Ben Danford": "D",
+    "Anthony Stolarz": "G",
+    "Sergei Bobrovsky": "G",
+    "Elvis Merzlikins": "G",
+    "Chris Tanev": "D"
+   }
   },
   "UTA": {
    "team": "Utah Mammoth",
@@ -1904,7 +2555,30 @@
    "goalies": [
     "Karel Vejmelka",
     "Sebastian Cossa"
-   ]
+   ],
+   "pos": {
+    "Clayton Keller": "F",
+    "Vincent Trocheck": "F",
+    "Nick Schmaltz": "F",
+    "Anders Lee": "F",
+    "Logan Cooley": "F",
+    "Dylan Guenther": "F",
+    "Jack McBain": "F",
+    "Barrett Hayton": "F",
+    "Lawson Crouse": "F",
+    "Yegor Borikov": "F",
+    "Kevin Stenlund": "F",
+    "Kailer Yamamoto": "F",
+    "Mikhail Sergachev": "D",
+    "Andrew Peeke": "D",
+    "Dmitri Simashev": "D",
+    "MacKenzie Weegar": "D",
+    "Nate Schmidt": "D",
+    "John Marino": "D",
+    "Karel Vejmelka": "G",
+    "Sebastian Cossa": "G",
+    "Michael Carcone": "F"
+   }
   },
   "VAN": {
    "team": "Vancouver Canucks",
@@ -1972,7 +2646,33 @@
    "goalies": [
     "Leevi Merilainen",
     "Kevin Lankinen"
-   ]
+   ],
+   "pos": {
+    "Paul Cotter": "F",
+    "Elias Pettersson": "F",
+    "Brock Boeser": "F",
+    "Liam Ohgren": "F",
+    "Marco Rossi": "F",
+    "Jonathan Lekkerimaki": "F",
+    "Drew O'Connor": "F",
+    "Ty Mueller": "F",
+    "Linus Karlsson": "F",
+    "Jacob Quillan": "F",
+    "Chase Wouters": "F",
+    "Brendan Gallagher": "F",
+    "Elias Nils Pettersson": "D",
+    "Filip Hronek": "D",
+    "Jamie Oleksiak": "D",
+    "Cameron Crotty": "D",
+    "Kirill Kudryavtsev": "D",
+    "Luke Schenn": "D",
+    "Leevi Merilainen": "G",
+    "Kevin Lankinen": "G",
+    "Thatcher Demko": "G",
+    "Filip Chytil": "F",
+    "Jake DeBrusk": "F",
+    "Zeev Buium": "D"
+   }
   },
   "VGK": {
    "team": "Vegas Golden Knights",
@@ -2040,7 +2740,31 @@
    "goalies": [
     "Carter Hart",
     "Adin Hill"
-   ]
+   ],
+   "pos": {
+    "Ivan Barbashev": "F",
+    "Jack Eichel": "F",
+    "Mark Stone": "F",
+    "Trevor Connelly": "F",
+    "William Karlsson": "F",
+    "Mitch Marner": "F",
+    "Raphael Lavoie": "F",
+    "Tomas Hertl": "F",
+    "Braeden Bowman": "F",
+    "Jonas Rondbjerg": "F",
+    "Nic Dowd": "F",
+    "Marc Gatcomb": "F",
+    "Brayden McNabb": "D",
+    "Shea Theodore": "D",
+    "Parker Wotherspoon": "D",
+    "Rasmus Andersson": "D",
+    "Jeremy Lauzon": "D",
+    "Noah Hanifin": "D",
+    "Carter Hart": "G",
+    "Adin Hill": "G",
+    "Brett Howden": "F",
+    "Victor Olofsson": "F"
+   }
   },
   "WSH": {
    "team": "Washington Capitals",
@@ -2108,7 +2832,31 @@
    "goalies": [
     "Logan Thompson",
     "Charlie Lindgren"
-   ]
+   ],
+   "pos": {
+    "Aliaksei Protas": "F",
+    "Pierre-Luc Dubois": "F",
+    "Jordan Kyrou": "F",
+    "Ryan Leonard": "F",
+    "Ilya Protas": "F",
+    "Alex Tuch": "F",
+    "Alex Ovechkin": "F",
+    "Dylan Strome": "F",
+    "Anthony Beauvillier": "F",
+    "Ethen Frank": "F",
+    "Justin Sourdif": "F",
+    "Tom Wilson": "F",
+    "Rasmus Sandin": "D",
+    "Matt Roy": "D",
+    "Martin Fehervary": "D",
+    "Vincent Desharnais": "D",
+    "Cole Hutson": "D",
+    "Timothy Liljegren": "D",
+    "Logan Thompson": "G",
+    "Charlie Lindgren": "G",
+    "Boone Jenner": "F",
+    "Jakob Chychrun": "D"
+   }
   },
   "WPG": {
    "team": "Winnipeg Jets",
@@ -2176,7 +2924,30 @@
    "goalies": [
     "Stuart Skinner",
     "Nico Daws"
-   ]
+   ],
+   "pos": {
+    "Kyle Connor": "F",
+    "Mark Scheifele": "F",
+    "Viggo Björck": "F",
+    "Cole Perfetti": "F",
+    "Morgan Barron": "F",
+    "Gabriel Vilardi": "F",
+    "Alex Iafallo": "F",
+    "Adam Lowry": "F",
+    "Dawson Mercer": "F",
+    "Cole Koepke": "F",
+    "Brayden Yager": "F",
+    "Tyrel Bauer": "F",
+    "Josh Morrissey": "D",
+    "Elias Salomonsson": "D",
+    "Dylan Samberg": "D",
+    "Neal Pionk": "D",
+    "Haydn Fleury": "D",
+    "Mario Ferraro": "D",
+    "Stuart Skinner": "G",
+    "Nico Daws": "G",
+    "Dylan DeMelo": "D"
+   }
   }
  }
 }

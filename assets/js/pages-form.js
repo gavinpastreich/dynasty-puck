@@ -50,11 +50,12 @@
     var E = DP.E, d0 = Date.parse(S.day0 + 'T12:00:00Z');
     var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
     var active = function (p, last) { var idle = DP.streakIdle(p, S, last); return idle !== null && idle <= 7; };
+    var gone = function (p, last) { var idle = DP.streakIdle(p, S, last); return idle !== null && idle > 7; };
     var who = function (p) { return p.gm && p.gm !== me ? ' · ' + U.teamLabel(p.gm) : !p.gm ? ' · <span class="faint">free agent</span>' : ''; };
     // phones show 5 a list where the site has the "show all" helpers (ui.xm / ui.xmore)
     var li = function (p, sub, big, unit, i) { return '<li class="' + (ui.xm ? ui.xm(i || 0, 5) : '') + '"><div class="fml">' + ui.pcell(p, { pos: 1 }) + '<div class="fmd"><span class="small muted">' + sub + '</span>' + who(p) + '</div></div><span class="num fmr"><b>' + big + '</b><br><span class="small muted">' + unit + '</span></span></li>'; };
     var list = function (title, hint, L) { return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (L.length ? '<ul class="list-plain fmlist">' + L.join('') + '</ul>' + (ui.xmore ? ui.xmore(L.length, 5) : '') : '<p class="small muted">Nobody right now.</p>') + '</div>'; };
-    var h = '<h2 style="margin:18px 0 4px">Streaks</h2><p class="small muted" style="margin:0 0 10px">From every NHL game this season (the game logs on player pages), through ' + esc(date(Math.max.apply(null, Object.keys(S.teamLast).map(function (t) { return S.teamLast[t]; })))) + '. A streak says what happened, not what comes next: most end at random. Players out 7+ days are left out.</p>';
+    var h = '<h2 style="margin:18px 0 4px">Streaks</h2><p class="small muted" style="margin:0 0 10px">From every NHL game this season (the game logs on player pages), through ' + esc(date(Math.max.apply(null, Object.keys(S.teamLast).map(function (t) { return S.teamLast[t]; })))) + '. A streak says what happened, not what comes next: most end at random. ' + (k === 'G' ? 'Goalies who haven\'t played in 7+ days stay in the season table, marked with their last game.' : 'Players out 7+ days are left out.') + '</p>';
     if (k === 'G') {
       var rows = E.P.filter(function (p) { var v = p.G && S.gk[p.id]; return v && v[0] >= 3; }).map(function (p) { var v = S.gk[p.id]; return { p: p, v: v, pct: v[1] / v[0] }; });
       var lq = DP.lgQsPct(S);
@@ -65,7 +66,7 @@
         rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
         filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'owned' ? !!r.p.gm : !r.p.gm; } }],
         cols: [
-          { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
+          { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }) + (!gone(r.p, r.v[8]) ? '' : ' <span class="faint small">last played ' + esc(date(r.v[8])) + '</span>'); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); }, asc: true },
           { k: 'gs', l: 'GS', cls: 'num', v: function (r) { return r.v[0]; } },
           { k: 'qs', l: 'QS', cls: 'num', v: function (r) { return r.v[1]; } },

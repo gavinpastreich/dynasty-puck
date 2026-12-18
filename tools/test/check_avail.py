@@ -35,13 +35,18 @@ sched = {"AAA": [[d] for d in (0, 2, 4, 6, 7, 9, 11, 13, 14, 16)], "BBB": [[d] f
 # player 1: 2 of AAA's 4 games in week 1, traded, then all 3 of BBB's in week 2. Player 2: AAA all along, every game.
 # Player 3: no games in week 1, then games for both teams in week 2.
 players = {
-    "p1": {"nhl": 1, "nt": "BBB", "t": "AAA", "kind": "S", "n": "One Player", "p26": [84] + [0] * 10},
-    "p2": {"nhl": 2, "nt": "AAA", "t": "AAA", "kind": "S", "n": "Two Player", "p26": [84] + [0] * 10},
-    "p3": {"nhl": 3, "nt": "AAA", "t": "AAA", "kind": "S", "n": "Three Player", "p26": [84] + [0] * 10},
+    "p1": {"id": "p1", "nhl": 1, "nt": "BBB", "t": "AAA", "kind": "S", "n": "One Player", "pos": "C", "p26": [84] + [0] * 10},
+    "p2": {"id": "p2", "nhl": 2, "nt": "AAA", "t": "AAA", "kind": "S", "n": "Two Player", "pos": "C", "p26": [84] + [0] * 10},
+    "p3": {"id": "p3", "nhl": 3, "nt": "AAA", "t": "AAA", "kind": "S", "n": "Three Player", "pos": "C", "p26": [84] + [0] * 10},
+    # one name, one club, a forward and a defenseman (as Vancouver's Elias Petterssons): the same games
+    "p4": {"id": "p4", "nhl": 4, "nt": "AAA", "t": "AAA", "kind": "S", "n": "Twin Name", "pos": "C", "p26": [84] + [0] * 10},
+    "p5": {"id": "p5", "nhl": 5, "nt": "AAA", "t": "AAA", "kind": "S", "n": "Twin Name", "pos": "D", "p26": [84] + [0] * 10},
 }
 games = {1: [(0, "AAA"), (2, "AAA"), (8, "BBB"), (10, "BBB"), (12, "BBB")],
          2: [(d, "AAA") for d in (0, 2, 4, 6, 7, 9, 11, 13, 14, 16)],
-         3: [(8, "BBB"), (9, "AAA"), (11, "AAA")]}
+         3: [(8, "BBB"), (9, "AAA"), (11, "AAA")],
+         4: [(d, "AAA") for d in (7, 9, 11, 13)],
+         5: [(d, "AAA") for d in (7, 9, 11, 13)]}
 
 tmp = tempfile.mkdtemp()
 B.AV_DIR, B.GL_DIR, B.RESEARCH = os.path.join(tmp, "avail"), os.path.join(tmp, "gl"), os.path.join(tmp, "research")
@@ -123,6 +128,20 @@ ok(stored()["2"]["gp"] == W["2"]["gp"], "an empty answer leaves the stored week 
 # weeks 1 (0.25) and 2 (0.5) from the store, 4 of 4 each; week 3 (weight 1) unread: 0 of AAA's 2 so far
 ok(abs(out[2] - round((2 + 0.25 * 4 + 0.5 * 4) / (2 + 0.25 * 4 + 0.5 * 4 + 2), 3)) < 1e-9, "the stored week is still used (%s)" % out.get(2))
 answer["on"] = True
+
+# the injury history: a listed week is left out for the player the listing means. Since 2026-12-18 an entry carries
+# DFO's position group, which tells the two Twin Names apart; older three-field entries still count (fifth data audit)
+base, _, _ = run(D(2026, 10, 22))
+ok(base[4] == base[5], "the two Twin Names start equal (%s, %s)" % (base[4], base[5]))
+json.dump({"2026-10-06": [["Twin Name", "AAA", "IR", "F"], ["One Player", "BBB", "IR"]],
+           "2026-10-08": [["Twin Name", "AAA", "IR", "F"]]}, open(os.path.join(B.AV_DIR, "injury_days.json"), "w"))
+out, _, _ = run(D(2026, 10, 22))
+ok(out[4] > base[4], "the forward's hurt week 1 is left out (%s -> %s)" % (base[4], out[4]))
+ok(out[5] == base[5], "the defenseman's isn't (%s -> %s)" % (base[5], out[5]))
+ok(out[1] != base[1], "a three-field entry still counts (%s -> %s)" % (base[1], out[1]))
+json.dump({"2026-10-06": [["Twin Name", "AAA", "IR"]]}, open(os.path.join(B.AV_DIR, "injury_days.json"), "w"))
+out, _, _ = run(D(2026, 10, 22))
+ok(out[4] == base[4] and out[5] == base[5], "a listing that can't say which Twin Name counts for neither")
 
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

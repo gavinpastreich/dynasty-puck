@@ -49,12 +49,12 @@ def main():
     stat = defaultdict(dict)
     for day, items in inj.items():
         wn = next((n for n, (s, e) in wk_days.items() if s <= day <= e), None)
-        for nm, team, st in items:
+        for nm, team, st, *_ in items:     # a 4th field (F/D/G) since 2026-12-18
             k = "out" if re.search(r"\b(IR|LTIR|OUT|Injured)\b", st or "", re.I) else "dtd" if re.search(r"DTD|day", st or "", re.I) else None
             if k and wn:
                 prev = stat[nm.lower()].get(wn)
                 stat[nm.lower()][wn] = "out" if "out" in (prev, k) else k
-    on_list = {d: {nm.lower() for nm, _, st in items} for d, items in inj.items()}
+    on_list = {d: {it[0].lower() for it in items} for d, items in inj.items()}
     gp = {n: v["gp"] for n, v in weeks}
     order = [n for n, _ in weeks]
     last = order[-1]
