@@ -2130,7 +2130,7 @@
     var T0 = teams.map(function (t) { return act && act.rec[t] ? act.rec[t].T : 0; });
     var res = teams.map(function () {
       return { W: 0, L: 0, T: 0, seed: new Array(nt).fill(0), po: 0, r2: 0, fin: 0, champ: 0, first: 0, last: 0, slot: new Array(nt).fill(0),
-        lvW: 0, lvWpo: 0, lvWch: 0, lvL: 0, lvLpo: 0, lvLch: 0, lv2W: 0, lv2Wpo: 0, lv2L: 0, lv2Lpo: 0 };
+        lvW: 0, lvWpo: 0, lvWch: 0, lvL: 0, lvLpo: 0, lvLch: 0, lv2W: 0, lv2Wpo: 0, lv2L: 0, lv2Lpo: 0, opp: [] };
     });
     // stakes: playoff and title odds conditional on winning or losing the first unplayed week's matchup (and playoff odds
     // for the week after it, for the Weekly Preview)
@@ -2239,7 +2239,11 @@
         var nonPO = order.filter(function (ti) { return seeds.indexOf(ti) < 0; }).reverse();
         nonPO.forEach(function (ti, k) { res[ti].slot[k]++; });
         var slotNext = nonPO.length;
+        var rn = 0;
         while (round.length >= 1) {
+          // who each team meets in each round (Playoff Picture's likeliest opponents; no random draw, so the numbers stay the same)
+          round.forEach(function (m) { [0, 1].forEach(function (j) { var o = res[m[j]].opp; (o[rn] = o[rn] || new Array(nt).fill(0))[m[1 - j]]++; }); });
+          rn++;
           var winners = round.map(function (m) { return play(m[0], m[1], Math.min(wk, E.NW - 1)); });
           var losers = round.map(function (m, k) { return m[0] === winners[k] ? m[1] : m[0]; })
             .sort(function (x, y) { return order.indexOf(y) - order.indexOf(x); });
@@ -2262,6 +2266,8 @@
         return { t: t, W: r.W / N, L: r.L / N, T: r.T / N, pct: (r.W + 0.5 * r.T) / Math.max(1, r.W + r.L + r.T),
           seed: r.seed.map(function (x) { return x / N; }), po: r.po / N, r2: r.r2 / N, fin: r.fin / N, champ: r.champ / N,
           first: r.first / N, last: r.last / N, slot: r.slot.map(function (x) { return x / N; }),
+          // opp[round] = { team: chance of meeting it in that round } (round 0 = the first playoff week), 0.5% and up
+          opp: r.opp.map(function (o) { var m = {}; o.forEach(function (x, j) { if (x / N >= 0.005) m[teams[j]] = Math.round(x / N * 1e4) / 1e4; }); return m; }),
           avgSeed: r.seed.reduce(function (a, x, k) { return a + x * (k + 1); }, 0) / N,
           stakes: lev >= 0 && r.lvW && r.lvL ? { wk: lev, pW: r.lvW / N, pL: r.lvL / N, poW: r.lvWpo / r.lvW, poL: r.lvLpo / r.lvL, chW: r.lvWch / r.lvW, chL: r.lvLch / r.lvL } : null,
           stakesNext: lev2 >= 0 && r.lv2W && r.lv2L ? { wk: lev2, pW: r.lv2W / N, poW: r.lv2Wpo / r.lv2W, poL: r.lv2Lpo / r.lv2L, chW: 0, chL: 0 } : null };

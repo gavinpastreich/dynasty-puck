@@ -424,8 +424,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await go('stacks', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('.stk tbody tr').length === DP.stacksData(false).clubs.length && document.querySelectorAll('.stk thead .stk-t').length === DP.E.teams.length), 'nhl team stacks: a row per club, a column per team');
   await go('path?n=500', 2500);
-  await page.click('#pt-go'); await page.waitForFunction(() => /Done:/.test((document.querySelector('#pt-prog') || {}).innerText || ''), null, { timeout: 90000 }).catch(() => {});
-  ok(await page.evaluate(() => document.querySelectorAll('#pt-tab tbody tr').length === 36 && /Baseline:/.test(document.querySelector('#pt-prog').innerText)), 'title path: the search runs and ranks 36 players');
+  await page.click('#pt-go'); await page.waitForFunction(() => /Done:/.test((document.querySelector('#pt-prog') || {}).innerText || ''), null, { timeout: 120000 }).catch(() => {});
+  // 12 free agents, 24 players on other teams and up to 8 more whose salary fits the cap space, each with a cap-fit cell
+  ok(await page.evaluate(() => { const n = DP.pathCandidates(DP.state.team, 12, 24, 8).length, rows = [...document.querySelectorAll('#pt-tab tbody tr')]; return n >= 36 && rows.length === n && rows.every((r) => /fits|over/.test(r.cells[4].innerText)) && /Baseline:/.test(document.querySelector('#pt-prog').innerText); }), 'title path: the search runs and ranks every candidate, with salary and cap fit');
   await go('moves', 4500);
   ok(await page.evaluate(() => document.querySelectorAll('.fmlist li').length >= 3 && document.querySelectorAll('#mv-log tbody tr').length > 10), 'transactions: best pickups and the full log');
   await go('history', 3500);

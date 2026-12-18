@@ -59,7 +59,7 @@
       var expA = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), expB = eCats(B, A), mc = E.simWeek(A, B, 6000, w * 31 + 7);
       var wk = E.weeks[wi];
       h += '<div class="stats">' + DP.statTile(U.teamName(a) + ' expected cats', U.fmt(expA, 1), 'of 15') + DP.statTile(U.teamName(b) + ' expected cats', U.fmt(expB, 1), 'of 15') +
-        DP.statTile(U.teamName(a) + ' wins the week', U.pct(mc.win), (useSet ? 'lineups as set' : 'both best lineups') + ' · 6,000 simulated weeks') + DP.statTile(U.teamName(b) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie)) +
+        DP.statTile(U.teamName(a) + ' wins the week', U.pct(mc.win), (useSet ? 'lineups as set' : 'both best lineups') + ' · 6,000 simulated weeks') + DP.statTile(U.teamName(b) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie) + (wk.po ? ': in the playoffs a tie goes to the higher seed (the site\'s assumption, Rules)' : '')) +
         DP.statTile('Week length', wk.days + ' days', U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z'))) + '</div>';
       var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
       if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
@@ -153,9 +153,9 @@
                 { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
                 { k: 'first', l: '1st place', v: function (r) { return r.first; }, f: function (r) { return U.pct(r.first, 1); }, cls: 'num' },
                 { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },
-                { k: 'r2', l: 'Semis', v: function (r) { return r.r2; }, f: function (r) { return U.pct(r.r2); }, cls: 'num' },
+                { k: 'r2', l: 'Round 2', title: 'Chance to reach round 2 (the last four), as on the Playoff Picture', v: function (r) { return r.r2; }, f: function (r) { return U.pct(r.r2); }, cls: 'num' },
                 { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return U.pct(r.fin, 1); }, cls: 'num' },
-                { k: 'champ', l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' },
+                { k: 'champ', ph: 1, l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' },
                 { k: 'last', l: 'Last', v: function (r) { return r.last; }, f: function (r) { return U.pct(r.last, 1); }, cls: 'num' },
                 { k: 'slot', l: '2027 pick', title: 'Expected league-draft slot', v: function (r) { return E.sum(r.slot.map(function (x, k) { return x * (k + 1); })); }, f: function (r) { return '#' + U.fmt(E.sum(r.slot.map(function (x, k) { return x * (k + 1); })), 1); }, cls: 'num' }
               ]

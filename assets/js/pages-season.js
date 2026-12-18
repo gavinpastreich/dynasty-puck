@@ -124,7 +124,7 @@
       h += '<div class="card flush" style="margin-top:14px"><h2>🏷️ Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the 2027 auction) on non-contenders, by projected 2026-27 WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" style="padding:0 12px 12px"></div></div>';
       if (me) h += '<div class="card flush" style="margin-top:14px"><h2>🏠 Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the 2027 auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the 2027 auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" style="padding:0 12px 12px"></div></div>';
       el.innerHTML = h;
-      var weak = function (t) { var r = TS[t].rank; return r.map(function (x, c) { return [x, c]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 3).map(function (x) { return E.CATS[x[1]].l; }); };
+      var weak = function (t) { return DP.weakCats(TS[t], 3).map(function (c) { return E.CATS[c].l; }); };
       var chips = function (t) {
         return E.rosters[t].filter(function (p) { return p.ct !== 'MNR' && p.r && p.yStatus && (p.yStatus[1] === 'UFA' || p.yStatus[2] === 'UFA'); }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 2);
       };
@@ -134,7 +134,7 @@
         cols: [
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
           { k: 'tier', l: 'Status', v: function (r) { return r.c.k[0]; }, f: function (r) { return DP.tierBadge(r.t); } },
-          { k: 'champ', l: 'Title', cls: 'num', v: function (r) { return r.c.champ; }, f: function (r) { return U.pct(r.c.champ, 1); } },
+          { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.c.champ; }, f: function (r) { return U.pct(r.c.champ, 1); } },
           { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.c.po; }, f: function (r) { return U.pct(r.c.po); } },
           { k: 'sp', ph: 1, l: 'Cap space', cls: 'num', v: function (r) { return r.sp; }, f: function (r) { return '<span class="' + (r.sp < 1 ? 'bad' : '') + '">' + U.m(r.sp) + '</span>' + DP.irBackNote(r.ir); } },
           { k: 'weak', l: 'Weakest cats', v: null, f: function (r) { return '<span class="small">' + weak(r.t).map(esc).join(', ') + '</span>'; } },
@@ -174,8 +174,54 @@
   // ------------------------------------------------------------ Playoff picture
   // What can still be ruled in or out for sure, from the official standings: every team has 15 category decisions left
   // per regular-season week; points = W + T/2. Out: at least 8 others already have more points than this team can reach
-  // and it can't catch its division leader. In: so few teams can still reach its points that, even if both division
-  // titles went to teams below it, it stays in the top 8.
+  // and it can't catch its division leader. In: so few teams can still reach its points that it can't miss.
+  // DP.missAbove(t): the fewest others that must finish above a team for it to miss. With division winners as top seeds,
+  // a team that doesn't win its division always has that division's winner above it; a winner of another division can
+  // only be below it if that whole division is, so with two divisions of 7 and 8 places a team misses only when 8 others
+  // finish above it, the same as with no divisions (eighth usability test: it used 6, so "clinch on its own" read ~18
+  // points too high and "clinched" came late).
+  // Why title odds can trail a team's place in the standings (eighth HQ usability test: a first-place team, 3rd in title
+  // odds, found the reason nowhere). The standings only set the seeds; the title is three one-week matchups, decided by
+  // the rosters' strength in those weeks. Playoff-week strength = all-play: expected categories a week against every
+  // other team's projected optimal lineup (E.baseline, rosters as they are today), averaged over the playoff weeks.
+  DP.poStrength = function () {
+    var E = DP.E; if (DP._poS && DP._poS.v === E.version) return DP._poS.r;
+    var wks = ((DP.meta.playoffs || {}).weeks || [25, 26, 27]).map(function (n) { return n - 1; }).filter(function (wi) { return wi < E.NW; });
+    var ap = {}, rank = {};
+    E.teams.forEach(function (t) {
+      var s = 0, n = 0;
+      wks.forEach(function (wi) { var A = E.baseline[t][wi]; if (A) E.teams.forEach(function (u) { if (u !== t && E.baseline[u][wi]) { s += E.sum(E.matchupProbs(A, E.baseline[u][wi]).map(function (x) { return x.w + x.t / 2; })); n++; } }); });
+      ap[t] = n ? s / n : null;
+    });
+    E.teams.forEach(function (t) { rank[t] = 1 + E.teams.filter(function (u) { return ap[u] > ap[t]; }).length; });
+    DP._poS = { v: E.version, r: { ap: ap, rank: rank, wks: wks } };
+    return DP._poS.r;
+  };
+  DP.titleWhy = function (t, sim) {
+    var E = DP.E, by = {}; sim.forEach(function (r) { by[r.t] = r; });
+    var r = by[t]; if (!r || r.po < 0.5 || !E.baseline[t]) return '';
+    var S = DP.poStrength(); if (S.ap[t] === null || !S.wks.length) return '';
+    var tr = 1 + sim.filter(function (x) { return x.champ > r.champ; }).length, sr = 1 + sim.filter(function (x) { return x.avgSeed < r.avgSeed; }).length;
+    var fav = sim.slice().sort(function (a, b) { return b.champ - a.champ; })[0].t;
+    var top = E.teams.slice().sort(function (a, b) { return S.ap[b] - S.ap[a]; }).slice(0, 3);
+    var wF = S.wks[S.wks.length - 1], h2h = fav !== t && E.baseline[fav][wF] ? E.simWeek(E.baseline[t][wF], E.baseline[fav][wF], 3000, 4127) : null;
+    var nw = ['', 'one', 'two', 'three', 'four'][S.wks.length] || S.wks.length;
+    return 'Title odds ' + U.ord(tr) + ' (' + U.pct(r.champ, 1) + ') with the ' + (sr === 1 ? 'best' : U.ord(sr) + '-best') + ' average seed (' + U.fmt(r.avgSeed, 1) + '): the standings only set the seeds, and the title is ' + nw + ' one-week matchup' + (S.wks.length === 1 ? '' : 's') + '. ' +
+      'In the playoff weeks ' + (t === (DP.state || {}).team ? 'your' : esc(U.teamName(t)) + '\'s') + ' roster as it stands projects <b>' + U.ord(S.rank[t]) + ' of ' + E.teams.length + '</b> (' + U.fmt(S.ap[t], 1) + ' of ' + E.NC + ' categories a week against the average team; strongest: ' +
+      top.map(function (u) { return esc(U.teamAbbr(u)) + ' ' + U.fmt(S.ap[u], 1); }).join(', ') + ').' +
+      (h2h ? ' A final against ' + esc(U.teamName(fav)) + ', the title favorite: ' + U.pct(h2h.win) + ' to win (both best lineups, week ' + (wF + 1) + ').' : t === fav ? ' That makes it the title favorite.' : '');
+  };
+  DP.missAbove = function (t, divs, nPO) {
+    var keys = Object.keys(divs || {}); if (!(DP.meta.playoffs || {}).divisionWinnersTopSeeds || !keys.length || !divs[t]) return nPO;
+    var size = {}; keys.forEach(function (u) { size[divs[u]] = (size[divs[u]] || 0) + 1; });
+    var others = Object.keys(size).filter(function (d) { return d !== divs[t]; }).map(function (d) { return size[d] - 1; }).sort(function (a, b) { return b - a; });
+    var atLarge = nPO - Object.keys(size).length, room = size[divs[t]] - 2;   // at-large places, own division's non-winners above it
+    for (var k = 0; k <= others.length; k++) {   // k other division winners above it too, with their divisions' teams
+      if (room >= atLarge) return Math.min(nPO, 1 + k + atLarge);
+      room += others[k] || 0;
+    }
+    return nPO;
+  };
   DP.playoffMath = function () {
     var E = DP.E, act = E.actual(); if (!act || act.odd) return null;
     var left = Math.max(0, E.REG_WEEKS - act.done) * E.NC, divs = (DP.league.fantrax || {}).divisions || {}, nPO = (DP.meta.playoffs || {}).teams || 8;
@@ -183,6 +229,7 @@
     var pts = {}; E.teams.forEach(function (t) { var r = act.rec[t] || { W: 0, T: 0 }; pts[t] = r.W + r.T / 2; });
     var out = {};
     E.teams.forEach(function (t) {
+      var miss = DP.missAbove(t, divs, nPO);
       var mx = pts[t] + left, others = E.teams.filter(function (u) { return u !== t; });
       var ahead = others.filter(function (u) { return pts[u] > mx; }).length;
       var canCatch = others.filter(function (u) { return pts[u] + left >= pts[t]; }).length;
@@ -190,10 +237,11 @@
       var divOut = !divs[t] || rivals.some(function (u) { return pts[u] > mx; });
       var divIn = !!divs[t] && rivals.every(function (u) { return pts[u] + left < pts[t]; });
       // a clinched division title is a top seed, so a playoff place too
-      var st = ahead >= nPO && divOut ? 'out' : canCatch + divSeeds <= nPO - 1 || (divSeeds && divIn) ? 'in' : 'alive';
-      // points still needed to be sure of a top-8 place on points alone: pass the 9th-best possible finish among the others
+      var st = ahead >= nPO && divOut ? 'out' : canCatch <= miss - 1 || (divSeeds && divIn) ? 'in' : 'alive';
+      // points still needed to be sure of a playoff place on points alone: pass the miss-th best possible finish among the
+      // others (the 8th: at most 7 can then reach it)
       var maxes = others.map(function (u) { return pts[u] + left; }).sort(function (a, b) { return b - a; });
-      out[t] = { pts: pts[t], max: mx, st: st, div: divIn ? 'clinched' : null, need: Math.max(0, maxes[nPO - 1 - divSeeds] - pts[t] + 0.5), left: left };
+      out[t] = { pts: pts[t], max: mx, st: st, div: divIn ? 'clinched' : null, need: Math.max(0, maxes[miss - 1] - pts[t] + 0.5), left: left };
     });
     return out;
   };
@@ -271,7 +319,8 @@
       h += '<div class="card" style="margin-top:14px"><h2>🎯 This week\'s stakes</h2><div class="hint">Each matchup of the week being decided: both teams\' playoff odds if they win it and if they lose it (from the same simulated seasons), and the title odds for teams that have any. Sorted by how much is riding on it and how open it still is.</div><div id="po-stakes"><p class="small muted">Simulating…</p></div></div>';
       h += '<div class="card" style="margin-top:14px"><h2>📈 Playoff odds through the season</h2><div class="hint">Every team\'s playoff odds on each night on file: the same season simulation run with that night\'s standings, rosters and projections (re-run with today\'s model, so the nights compare). Hover a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div><div id="po-hist"><p class="small muted">Loading…</p></div></div>';
       h += '<div class="card flush" style="margin-top:14px"><h2>Odds by round</h2><div class="hint">' + (act && !act.odd ? act.done + ' of ' + E.REG_WEEKS + ' weeks played, ' + (M ? M[E.teams[0]].left : 0) + ' category decisions left for every team. ' : '') + (DP.midWeekNote() ? esc(DP.midWeekNote()) + ' ' : '') + '"Settled" only when the math rules it in or out no matter what happens. "Clinch on its own" = category points (W + ½T) that would guarantee a top-' + (PO.teams || 8) + ' finish whatever the other teams do.</div><div id="po-tbl" style="padding:0 12px 12px"><p class="muted small">…</p></div></div>';
-      h += '<div class="card flush" style="margin-top:14px"><h2>📅 Playoff-week schedule</h2><div class="hint">NHL games for each team\'s current optimal lineup (12F / 6D / 2G) in the playoff weeks, from the real NHL schedule. More games = more counting stats in a one-week matchup. Rosters as they are today.</div><div id="po-sch" style="padding:0 12px 12px"></div></div>';
+      h += '<div class="card flush" style="margin-top:14px"><h2>📅 Playoff-week schedule</h2><div class="hint">NHL games for each team\'s current optimal lineup (12F / 6D / 2G) in the playoff weeks, from the real NHL schedule: the goalies\' team games count too, so these run above the Calendar\'s, which counts skaters only. More games = more counting stats in a one-week matchup. Rosters as they are today.</div><div id="po-sch" style="padding:0 12px 12px"></div></div>';
+      if (me && E.rosters[me]) h += '<div class="card flush" style="margin-top:14px"><h2>📅 Your players in the playoff weeks</h2><div class="hint">NHL games for each player on ' + esc(U.teamName(me)) + ' in each playoff week, from the real NHL schedule (players not in the NHL left out). ★ = in the current optimal lineup for the final week.</div><div id="po-mine" style="padding:0 12px 12px"></div></div>';
       el.innerHTML = h;
       // schedule edge
       var sch = E.teams.map(function (t) {
@@ -283,8 +332,22 @@
         rows: sch, sort: 'tot', csv: 'playoff-week-games.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1 }); } }]
           .concat(wks.map(function (wi, k) { return { k: 'g' + k, l: (k === wks.length - 1 ? 'Final' : 'Round ' + (k + 1)) + ' (wk ' + (wi + 1) + ')', cls: 'num', v: function (r) { return r.g[k]; } }; }))
-          .concat([{ k: 'tot', l: 'Total', cls: 'num', v: function (r) { return r.tot; }, f: function (r) { var x = (r.tot - lo) / Math.max(1, hi - lo); return '<b class="' + (x > 0.75 ? 'good' : x < 0.25 ? 'bad' : '') + '">' + r.tot + '</b>'; } }])
+          .concat([{ k: 'tot', ph: 1, l: 'Total', cls: 'num', v: function (r) { return r.tot; }, f: function (r) { var x = (r.tot - lo) / Math.max(1, hi - lo); return '<b class="' + (x > 0.75 ? 'good' : x < 0.25 ? 'bad' : '') + '">' + r.tot + '</b>'; } }])
       });
+      // per player (eighth HQ usability test: the team totals only, so finding who plays most meant flipping three weeks)
+      if (U.qs('#po-mine', el)) {
+        var luF = E.baseline[me][wks[wks.length - 1]] && E.baseline[me][wks[wks.length - 1]].lu, inLu = {};
+        if (luF) luF.F.concat(luF.D, luF.G).forEach(function (x) { inLu[x.p.id] = 1; });
+        var mrows = E.rosters[me].filter(function (p) { return p.r && p.nt26; }).map(function (p) {
+          var g = wks.map(function (wi) { return E.games(p, wi).N || 0; }); return { p: p, g: g, tot: E.sum(g) };
+        });
+        ui.table(U.qs('#po-mine', el), {
+          rows: mrows, sort: 'tot', csv: 'my-playoff-week-games.csv',
+          cols: [{ k: 'n', l: 'Player', ph: 1, v: function (r) { return r.p.n; }, f: function (r) { return (inLu[r.p.id] ? '★ ' : '') + ui.pcell(r.p, { pos: 1 }); } }]
+            .concat(wks.map(function (wi, k) { return { k: 'g' + k, l: (k === wks.length - 1 ? 'Final' : 'R' + (k + 1)) + ' (wk ' + (wi + 1) + ')', cls: 'num', v: function (r) { return r.g[k]; } }; }))
+            .concat([{ k: 'tot', l: 'Total', ph: 1, cls: 'num', v: function (r) { return r.tot; }, f: function (r) { return '<b>' + r.tot + '</b>'; } }])
+        });
+      }
       if (DP.loadValues) DP.loadValues(function (V) { var hb = U.qs('#po-hist', el); if (!hb) return; hb.innerHTML = V && V.odds && Object.keys(V.odds).length ? DP.oddsChart(me) : '<p class="small muted">The odds history comes with the nightly build.</p>'; });
       DP.getSim(function (sim) {
         if (!U.qs('#po-br', el)) return;
@@ -311,8 +374,26 @@
         var cell = function (t, key, lab) { return '<div class="bt' + (t === me ? ' mine' : '') + '">' + U.teamChip(t, { link: 1 }) + '<span class="num small muted" title="' + esc(lab) + '">' + U.pct(by[t][key]) + '</span></div>'; };
         b += '<div class="bcol"><div class="bh">Round 2 · week ' + (wks[1] + 1) + '</div>' + r2p.map(function (pr) { return '<div class="bm">' + cell(pr[0], 'r2', 'chance to reach round 2') + cell(pr[1], 'r2', 'chance to reach round 2') + '</div>'; }).join('') + '</div>';
         b += '<div class="bcol"><div class="bh">Final · week ' + (wks[2] + 1) + '</div><div class="bm">' + cell(fin[0], 'fin', 'chance to reach the final') + cell(fin[1], 'fin', 'chance to reach the final') + '</div></div>';
-        b += '<div class="bcol"><div class="bh">Champion</div><div class="bm champ">' + cell(champ, 'champ', 'title odds') + '</div></div></div>';
-        b += '<p class="small muted">Seeds follow the projected standings' + (PO.divisionWinnersTopSeeds ? ', with each division\'s projected leader in seeds 1-2' : '') + '. Later rounds show the more likely team from each pair, with its chance to get that far; a projection, not a forecast of any one matchup.</p>';
+        // the likeliest champions wherever they sit (eighth HQ usability test: the bracket moved on the likelier team of each
+        // pair and crowned the 3rd favorite, with the favorite out in round 2)
+        var favs = sim.slice().sort(function (x, y) { return y.champ - x.champ; }).slice(0, 3);
+        b += '<div class="bcol"><div class="bh">Title odds</div><div class="bm champ">' + favs.map(function (x) { return cell(x.t, 'champ', 'title odds'); }).join('') + '</div></div></div>';
+        b += '<p class="small muted">Seeds follow the projected standings' + (PO.divisionWinnersTopSeeds ? ', with each division\'s projected leader in seeds 1-2' : '') + '. Later rounds show the more likely team from each pair, with its chance to get that far; a projection, not a forecast of any one matchup. Title odds: the three likeliest champions, wherever they sit in the bracket' + (favs[0].t !== champ ? ' (' + esc(U.teamName(favs[0].t)) + ' is the favorite though the pairs above don\'t carry it to the final)' : '') + '.</p>';
+        // my path: seed, likeliest opponents round by round (when the simulation counted them), and why the title odds
+        // sit where they do
+        var mine = me && by[me];
+        if (mine && mine.po >= 0.005) {
+          var labs = ['Round 1', 'Round 2', 'Final'], reach = [mine.po, mine.r2, mine.fin];
+          var sd = mine.seed.map(function (x, k) { return [k, x]; }).filter(function (x) { return x[0] < (PO.teams || 8) && x[1] >= 0.005; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3);
+          b += '<div class="callout small" style="margin-top:10px"><b>' + U.teamBadge(me) + ' Your path</b>' +
+            '<p style="margin:4px 0">' + DP.titleWhy(me, sim) + '</p>' +
+            (sd.length ? '<p style="margin:4px 0">Seed: ' + sd.map(function (x) { return U.ord(x[0] + 1) + ' ' + U.pct(x[1]); }).join(', ') + '.</p>' : '') +
+            (mine.opp && mine.opp.length ? '<ul class="list-plain">' + mine.opp.map(function (o, k) {
+              var tot = reach[k]; if (!o || !(tot >= 0.005)) return '';
+              var top = Object.keys(o).sort(function (x, y) { return o[y] - o[x]; }).slice(0, 3);
+              return '<li><b>' + (labs[k] || 'Round ' + (k + 1)) + '</b> (' + U.pct(tot) + ' to get there): likeliest opponents ' + top.map(function (u) { return esc(U.teamAbbr(u)) + ' ' + U.pct(o[u] / tot); }).join(', ') + '</li>';
+            }).join('') + '</ul><p class="faint" style="margin:2px 0 0">Opponent shares are of the seasons in which you reach that round.</p>' : '') + '</div>';
+        }
         U.qs('#po-br', el).innerHTML = b;
         var ST = DP.stakes(sim), sb = U.qs('#po-stakes', el);
         if (sb) sb.innerHTML = !ST || !ST.games.length ? '<p class="small muted">No regular-season week left to decide.</p>' :
@@ -333,7 +414,7 @@
             { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', v: function (r) { return r.s.po; }, f: function (r) { return '<b>' + U.pct(r.s.po) + '</b>'; } },
             { k: 'r2', l: 'Round 2', cls: 'num', v: function (r) { return r.s.r2; }, f: function (r) { return U.pct(r.s.r2); } },
             { k: 'fin', l: 'Final', cls: 'num', v: function (r) { return r.s.fin; }, f: function (r) { return U.pct(r.s.fin, 1); } },
-            { k: 'champ', l: 'Title', cls: 'num', v: function (r) { return r.s.champ; }, f: function (r) { return U.pct(r.s.champ, 1); } },
+            { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.s.champ; }, f: function (r) { return U.pct(r.s.champ, 1); } },
             { k: 'st', l: 'Settled', v: function (r) { return r.m ? (r.m.st === 'in' ? 2 : r.m.st === 'out' ? 0 : 1) : null; }, f: function (r) { return !r.m ? '–' : r.m.st === 'in' ? '<span class="badge good">clinched</span>' + (r.m.div ? ' <span class="badge good">division</span>' : '') : r.m.st === 'out' ? '<span class="badge bad">eliminated</span>' : '<span class="faint small">not yet</span>'; } },
             { k: 'need', l: 'Clinch on its own', cls: 'num', v: function (r) { return r.m ? r.m.need : null; }, f: function (r) { return r.m ? (r.m.st === 'in' ? '✓' : r.m.need > r.m.left ? '<span class="faint small">needs help</span>' : U.fmt(r.m.need, 1) + ' <span class="faint small">of ' + r.m.left + ' left</span>') : '–'; }, title: 'Category points (W + T/2) it would still need to be sure of a top-8 finish whatever anyone else does. "Needs help" = it can\'t be sure on its own results alone; it needs other teams to lose too.' }
           ]
