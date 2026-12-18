@@ -52,7 +52,9 @@
     if (prev && prev.by[t]) { var d = prev.by[t].rank - r.rank; if (Math.abs(d) >= 3) bits.push(d > 0 ? 'Up ' + d + ' spots.' : 'Down ' + (-d) + ' spots.'); }
     if (O && O[t] && Math.abs(O[t].d) >= 0.05) bits.push('Playoff odds ' + U.pct(O[t].a) + ' → ' + U.pct(O[t].b) + ' over the week.');
     var nx = DP.meta.h2h.filter(function (m) { return m[0] === n + 1 && (m[1] === t || m[2] === t); })[0];
-    if (nx && E.baseline && E.baseline[t] && E.weeks[n]) {
+    // only for the latest week: for an older one, week n+1 has been played and today's rosters didn't play it (seventh data audit)
+    var act = E.actual ? E.actual() : null;
+    if (nx && E.baseline && E.baseline[t] && E.weeks[n] && (!act || n + 1 > act.done)) {
       var o = nx[1] === t ? nx[2] : nx[1], pr = E.matchupProbs(E.baseline[t][n], E.baseline[o][n]), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
       bits.push('Next: ' + esc(U.teamName(o)) + ' (projected ' + U.fmt(ex, 1) + ' of 15 categories).');
     }
@@ -84,7 +86,7 @@
       if (DP.loadWeek) DP.loadWeek(n, function (W) {
         var fill = function (O) { U.qsa('[data-blurb]', el).forEach(function (b) { b.innerHTML = DP.powerBlurb(b.dataset.blurb, n, P, prev, W, O); }); };
         fill(null);
-        if (DP.loadValues && DP.oddsBetween) DP.loadValues(function () { if (U.qs('[data-blurb]', el)) fill(DP.oddsBetween(addD(wk.start, -1), addD(wk.end, 1))); });
+        if (DP.loadValues && DP.oddsBetween) DP.loadValues(function () { if (U.qs('[data-blurb]', el)) fill(DP.oddsBetween(wk.start, addD(wk.end, 1), true)); });
       });
       var mvTxt = function (r) { var d = prev && prev.by[r.t] ? prev.by[r.t].rank - r.rank : 0; return !prev ? '' : d > 0 ? ' (▲' + d + ')' : d < 0 ? ' (▼' + (-d) + ')' : ' (–)'; };
       U.qs('#pw-copy', el).addEventListener('click', function () {

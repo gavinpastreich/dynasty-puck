@@ -2638,3 +2638,42 @@ A tester played Wags8210, a bubble team (36% playoffs, 5.3% title), a week befor
   number, that this season's win-now weights are `E.winNowWeights` of the title shares, and that `DP.bestOdds` is the
   Weekly Preview's seeded run from either side and the number Scouting shows. data/sim.js was regenerated with
   `node tools/presim.js` on the same build so the presim comparison holds (the nightly redoes it).
+
+### Seventh data audit: league pages (2026-12-18)
+An independent check of the league pages (Power Rankings, Elo & Luck, Category Insights, Rivalries, Tale of the Tape,
+Standings, Season Grid, Trade History, Transactions, Picks) against the Fantrax files on disk and the weekly results:
+about 1,400 numbers. The all-play %, Elo ratings, schedule luck, all 210 category records, the 182 rivalry cells, the
+154 grid cells, the standings and every trade row matched. What was wrong, and the fixes:
+- **"Playoff odds X → Y over the week" counted the week before too.** The window started at the last nightly run on or
+  before the Sunday before the week. That run is before Sunday's games, so the previous week wasn't booked yet: Wags'
+  week-10 drop (74 → 37) showed again as week 11's "70 → 37". `DP.oddsBetween(from, to, fromAfter)` can now start at
+  the first night on or after the week's Monday (that run comes after the week before is booked and before Monday's
+  games). Power Rankings and The Weekly use it. Week 11 now reads nebsnave 90 → 99 (was 66 → 99), and Wags shows no move.
+- **Separate trades on the same night were one trade.** Fantrax's trade export has no trade number, and the build joined
+  every team that moved an asset on a date. `split_trades()` in tools/build_data.py now groups by date, period and
+  objection count (Fantrax counts objections per trade), then by connected teams. A hub (one team swapping with two or
+  more others that send each other nothing, each swap going both ways) is split into its swaps. A real three-team deal
+  sends something between the other teams too, or has a one-way leg, and stays whole: the Nov 12, 2026 deal is one
+  trade. The nightly-log trades use the same rule. The exports go from 17 trades to 24 (Jul 24, 2026 and Dec 18, 2025
+  differ in objections; Nov 21 and Dec 31, 2025 and Feb 2, 2026 are hubs). The history goes from 21 to 28, and KK is in
+  13. The Trade History page says how same-night trades are told apart. This shows after the nightly rebuilds
+  data/league.js.
+- **Tale of the Tape: the rank beside "per week so far" was the blended rank.** Each number now has its own rank, from
+  the so-far numbers alone (Wags G 10.2 14th, not 13th). The bars and the highlight stay on the blended strength, and the
+  hint says so. The meeting card shows the week being played with the live odds and the score so far, as on the Live
+  page, instead of the pre-week projection.
+- **Category Insights.** "Rebuilt record" printed the official record, so it now says "Record". The check note counted
+  each flipped result twice: a flip moves one team's W and L by one each. It now says "4 of 2310 team-category results"
+  (was 8). Exact ties share a rank: four teams with no shutouts are all 11th, not 11th to 14th in config order. This
+  covers the strength ranks (`E.catStrength`) and the so-far ranks shown (`H.rankT`). `H.rank` stays a strict order
+  for sorting.
+- **Smaller.**
+  - Buy Low / Sell High's "Normal" tooltip said 120 shots; it now reads the model's `LUCK.shPrior` (300).
+  - Season Grid's column is "Matchups W-L-T" (the standings count categories).
+  - The race charts on Rivalries and Standings say their places come from Fantrax's official weekly scores.
+  - Transactions' date column is "Date seen".
+  - Power Rankings for an older week no longer end each line with a "Next:" projection made from today's rosters.
+- **Checks.**
+  - check_fantrax.py tests `split_trades` on hubs, a three-team deal with a one-way leg, a cycle and separate swaps.
+  - check_scoreboard.js checks that strength ranks follow the strengths with exact ties shared, that the shown so-far
+    ranks share exact ties, and that the check note counts whole results.

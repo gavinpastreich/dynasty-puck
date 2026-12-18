@@ -90,7 +90,7 @@
             filters: [{ l: 'Type', opts: [['', 'All'], ['add', 'Adds'], ['drop', 'Drops'], ['move', 'Trades'], ['pick', 'Picks'], ['cap', 'Cap space']], fn: function (m, v) { return m.type === v; } },
               { l: 'Team', opts: [['', 'Everyone']].concat(E.teams.map(function (t) { return [t, U.teamName(t)]; })), fn: function (m, v) { return m.to === v || m.from === v; }, def: q.team || '' }],
             cols: [
-              { k: 'd', l: 'Date', v: function (m) { return m.d; }, f: function (m) { return '<span class="small nw">' + esc(day(m.d)) + '</span>'; } },
+              { k: 'd', l: 'Date seen', title: 'The night the nightly sync saw the move (Fantrax\'s own time can be the day before)', v: function (m) { return m.d; }, f: function (m) { return '<span class="small nw">' + esc(day(m.d)) + '</span>'; } },
               { k: 'type', l: 'Type', v: function (m) { return m.type; }, f: function (m) { var k = KIND[m.type] || [m.type, '']; return '<span class="badge ' + k[1] + '">' + esc(k[0]) + '</span>'; } },
               { k: 'n', l: 'What', v: function (m) { return m.n; }, f: function (m) { var p = DP.E.byId[m.id]; return p ? ui.pcell(p, { pos: 1 }) : esc(U.fxLabel(m.n)); } },
               { k: 'from', l: 'From', v: function (m) { return m.from || ''; }, f: function (m) { return m.from ? U.teamLabel(m.from) : '<span class="muted">FA</span>'; } },

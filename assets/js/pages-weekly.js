@@ -278,7 +278,7 @@
         if (rli && rg && rg.gain >= 2) { rli.hidden = false; rli.innerHTML = '<b>Lineup regret of the week:</b> ' + DP.regretText(rg) + ' <span class="muted">(' + RG.filter(function (x) { return x.flip; }).length + ' matchup' + (RG.filter(function (x) { return x.flip; }).length === 1 ? '' : 's') + ' a single swap would have flipped)</span>'; }
         // playoff odds movers over the week (odds history in data/values.js)
         if (DP.loadValues && DP.oddsBetween) DP.loadValues(function () {
-          var oi = U.qs('#wk-odds', el), O = DP.oddsBetween(addDays(D.w.from, -1), addDays(D.w.to, 1)); if (!oi || !O) return;
+          var oi = U.qs('#wk-odds', el), O = DP.oddsBetween(D.w.from, addDays(D.w.to, 1), true); if (!oi || !O) return;
           var mv = E.teams.filter(function (t) { return O[t]; }).map(function (t) { return { t: t, o: O[t] }; }).sort(function (a, b) { return b.o.d - a.o.d; });
           var up = mv.filter(function (x) { return x.o.d >= 0.05; }).slice(0, 2), dn = mv.filter(function (x) { return x.o.d <= -0.05; }).reverse().slice(0, 2);
           if (!up.length && !dn.length) return;

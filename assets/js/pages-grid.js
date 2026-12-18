@@ -79,7 +79,7 @@
         if (!document.body.contains(box)) return;
         var G = DP.gridData(), rows = G.rows.slice();
         rows.sort(sort === 'sos' ? function (a, b) { return (b.sos === null ? -1 : b.sos) - (a.sos === null ? -1 : a.sos); } : sort === 'name' ? function (a, b) { return U.teamName(a.t).localeCompare(U.teamName(b.t)); } : function (a, b) { return (b.rec.W - b.rec.L) - (a.rec.W - a.rec.L) || b.rec.W - a.rec.W; });
-        var hh = '<div class="card flush"><div class="tbl-wrap"><table class="t small sgrid"><thead><tr><th>Team</th><th class="num">W-L-T</th><th class="num" title="Average projected chance to win the matchups left">Left</th>' + Array.apply(null, { length: G.weeks }).map(function (_, i) { return '<th class="num">' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        var hh = '<div class="card flush"><div class="tbl-wrap"><table class="t small sgrid"><thead><tr><th>Team</th><th class="num" title="Matchups won, lost and tied (the standings count categories)">Matchups W-L-T</th><th class="num" title="Average projected chance to win the matchups left">Left</th>' + Array.apply(null, { length: G.weeks }).map(function (_, i) { return '<th class="num">' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' +
           rows.map(function (r) {
             return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nw">' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num nw">' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + '</td><td class="num">' + (r.sos === null ? '–' : U.pct(r.sos)) + '</td>' +
               r.cells.map(function (c) {

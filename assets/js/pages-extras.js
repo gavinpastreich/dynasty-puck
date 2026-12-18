@@ -120,7 +120,7 @@
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
       else h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.</div>';
       h += '<div class="card flush"><div id="st-table" style="padding:12px"></div></div><div class="grid g2" style="margin-top:14px" id="st-divs"></div>';
-      if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="card" style="margin-top:14px"><h2>📈 The race so far <a class="btn sm" href="#/rivals" style="margin-left:auto">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (rebuilt from the weekly category results). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
+      if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="card" style="margin-top:14px"><h2>📈 The race so far <a class="btn sm" href="#/rivals" style="margin-left:auto">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
       // projected final record: the expected one the dashboard and Team Hub show (E.expStandings), not the sim's average, which
       // differed by a category from Monte Carlo noise (174-153-33 here, 175-153-32 there: fourth HQ usability test)

@@ -2561,18 +2561,20 @@
         w.ap[t].forEach(function (x, c) { ap[t][c] += x; exp[t] += x; });
       });
     });
-    var avg = {}, rank = {}, z = {};
+    var avg = {}, rank = {}, rankT = {}, z = {};
     teams.forEach(function (t) {
       var S = sumTot[t], n = list.length || 1;
       avg[t] = HKEYS.map(function (k) { return k ? (S[k] || 0) / n : null; });
       avg[t][12] = S.GTOI > 0 ? S.GA * 60 / S.GTOI : null;
       avg[t][13] = S.SA > 0 ? 1 - (S.GA - (S.SVx || 0)) / S.SA : null;   // saves / shots, as the weekly vectors (fifth data audit)
-      rank[t] = new Array(NC); z[t] = new Array(NC);
+      rank[t] = new Array(NC); rankT[t] = new Array(NC); z[t] = new Array(NC);
       if (nReg) ap[t] = ap[t].map(function (x) { return x / nReg; });
     });
     for (var c = 0; c < NC; c++) {
       var low = E.CATS[c].low, val = function (t) { var x = avg[t][c]; return x === null ? (low ? Infinity : -Infinity) : x; };
       teams.slice().sort(function (a, b) { return low ? val(a) - val(b) : val(b) - val(a); }).forEach(function (t, i) { rank[t][c] = i + 1; });
+      // the rank to show: teams with exactly the same number share it (rank above is a strict order, for sorting)
+      teams.forEach(function (t) { rankT[t][c] = 1 + teams.filter(function (u) { return low ? val(u) < val(t) : val(u) > val(t); }).length; });
       var vals = teams.map(function (t) { return avg[t][c]; }).filter(function (x) { return x !== null; });
       var m = sum(vals) / (vals.length || 1), sd = Math.sqrt(sum(vals.map(function (q) { return (q - m) * (q - m); })) / (vals.length || 1)) || 1;
       teams.forEach(function (t) { var x = avg[t][c]; z[t][c] = x === null ? 0 : (low ? m - x : x - m) / sd; });
@@ -2584,10 +2586,11 @@
     if (st.length && nReg) {
       var d = 0, played = 0;
       st.forEach(function (r) { var x = wlRb[r.t]; if (x) { d += Math.abs(x.W - r.W) + Math.abs(x.L - r.L) + Math.abs(x.T - r.T); played += r.W + r.L + r.T; } });
-      if (played === nReg * NC * nT) chk = { diff: d, of: played, fx: nFx, off: nOff };
+      // a flipped result moves one team's W and L by one each: |dW| + |dL| = 2 for each team-category result that differs
+      if (played === nReg * NC * nT) chk = { diff: d / 2, of: played, fx: nFx, off: nOff };
     }
     var luck = {}; teams.forEach(function (t) { luck[t] = nReg ? wl[t].W + wl[t].T / 2 - exp[t] : 0; });
-    var res = { weeks: list, n: list.length, nReg: nReg, rec: rec, avg: avg, rank: rank, z: z, ap: ap, wl: wl, wlRb: wlRb, allPlay: exp, luck: luck, check: chk, nFx: nFx, nOff: nOff };
+    var res = { weeks: list, n: list.length, nReg: nReg, rec: rec, avg: avg, rank: rank, rankT: rankT, z: z, ap: ap, wl: wl, wlRb: wlRb, allPlay: exp, luck: luck, check: chk, nFx: nFx, nOff: nOff };
     E._hist = { v: E.version, src: src, sc: sc, d: res };
     return res;
   };
@@ -2603,7 +2606,9 @@
     if (mode === 'act' && !n) wA = 0;
     var z = {}, rank = {};
     E.teams.forEach(function (t) { z[t] = P.z[t].map(function (zp, c) { return wA * H.z[t][c] + (1 - wA) * zp; }); rank[t] = new Array(E.NC); });
-    for (var c = 0; c < E.NC; c++) E.teams.slice().sort(function (a, b) { return z[b][c] - z[a][c]; }).forEach(function (t, i) { rank[t][c] = i + 1; });
+    // teams with exactly the same strength share a rank (four teams with no shutouts all rank 11th, not 11th-14th in
+    // config order: seventh data audit)
+    for (var c = 0; c < E.NC; c++) E.teams.forEach(function (t) { rank[t][c] = 1 + E.teams.filter(function (u) { return z[u][c] > z[t][c]; }).length; });
     return (E._cs[key] = { mode: mode || 'blend', wA: wA, z: z, rank: rank, proj: P, hist: H });
   };
   // how well two teams' category strengths complement each other, and what each side has that the other needs.

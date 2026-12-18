@@ -8,7 +8,7 @@
 
   function weeksPlayed() { var H = DP.E.history(); return { H: H, W: H.weeks.filter(function (w) { return w.games && w.games.length; }) }; }
 
-  // place after each week for every team (rebuilt from the weekly results, like The Weekly)
+  // place after each week for every team (from the weekly results, Fantrax's official scores where on file, like The Weekly)
   DP.raceData = function () {
     var X = weeksPlayed(), E = DP.E;
     var place = {}; E.teams.forEach(function (t) { place[t] = []; });
@@ -65,7 +65,7 @@
       var E = DP.E, me = DP.state.team, A = DP.allPlayH2H(), T = E.teams;
       var h = '<div class="page-head"><h1>⚔️ Rivalries</h1><p class="sub">The standings race week by week, and every pair of teams compared as if they had played each other every week: each team\'s real weekly category totals against the other\'s, all ' + A.weeks + ' weeks played. Who has whose number, from the real results.</p></div>';
       if (!A.weeks) { el.innerHTML = h + '<div class="callout">This starts after week 1.</div>'; return; }
-      h += '<div class="card"><h2>📈 The standings race</h2><div class="hint">Place after each week (category win %, rebuilt from the weekly results). Dashed line = the playoff cut. Hover a line for a team\'s path' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.bumpChart(me) + '</div>';
+      h += '<div class="card"><h2>📈 The standings race</h2><div class="hint">Place after each week (category win %, from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut. Hover a line for a team\'s path' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.bumpChart(me) + '</div>';
       if (me) {
         var opp = T.filter(function (t) { return t !== me; }).map(function (t) { return { t: t, c: A.M[me][t] }; }).sort(function (a, b) { return a.c.pct - b.c.pct; });
         var meet = A.real.filter(function (g) { return g.a === me || g.b === me; });
