@@ -32,6 +32,7 @@
       if (q >= 1.2) o.up++; else if (q <= 0.8) o.down++;
     });
     rs.sort(function (a, b) { return a - b; });
+    o.nmed = rs.length;   // the median is over the comps who played 20+ games the next season
     if (rs.length) o.med = rs.length % 2 ? rs[(rs.length - 1) / 2] : (rs[rs.length / 2 - 1] + rs[rs.length / 2]) / 2;
     return o;
   };
@@ -64,12 +65,12 @@
         return '<tr><td>' + (q ? ui.plink(q) : esc(nm)) + '</td><td class="nw">' + esc(U.season(r[1])) + ' <span class="faint small">' + r[2] + 'y' + (r[6] ? ' · ' + esc(r[6]) : '') + '</span></td><td class="num">' + num(r[3]) + '</td><td class="num nw">' + cell(r[3], r[4], G) + '</td><td class="num nw">' + cell(r[3], r[5], G) + '</td></tr>';
       }).join('');
       holder.innerHTML = '<div class="card" style="margin-top:14px"><h2>📜 History: seasons like his</h2><div class="hint">The ' + c.c.length + ' NHL seasons since ' + esc(U.season(C.seasons[0])) + ' most like his ' + esc(last) + ' (' + (G ? svs(c.sv) + ' save %, ' + svd(c.svr) + ' vs the league' : U.fmt(c.pts, 2) + ' points a game') + ' in ' + c.gp + ' games at ' + c.age + '): ' + (G ? 'goalies within a year of his age, by save % and wins a game (each relative to the league that season) and workload; save % is shown against the league\'s that season, so a league-wide drop doesn\'t look like decline' : 'same position, age within a year, per-game rates in our categories and ice time, each relative to the league that season') + '. What those players did next is a record, not a projection.</div>' +
-        '<p class="small">The next season: ' + (S.med === null ? '' : G ? 'median <b class="' + (S.med >= 0.003 ? 'good' : S.med <= -0.003 ? 'bad' : '') + '">' + svd(S.med) + '</b> in save %; ' : 'median <b class="' + (S.med >= 1.05 ? 'good' : S.med <= 0.95 ? 'bad' : '') + '">' + chg(S.med) + '</b> in points per game; ') + '<b class="good">' + S.up + '</b> ' + (G ? 'improved by .005+' : 'rose 20%+') + ', <b class="bad">' + S.down + '</b> ' + (G ? 'dropped by .005+' : 'fell 20%+') + (S.out ? ', <b class="bad">' + S.out + '</b> played under 20 games or left the NHL' : '') + ' (of ' + S.known + ').</p>' +
+        '<p class="small">The next season: ' + (S.med === null ? '' : G ? 'median' + (S.nmed < S.known ? ' of the ' + S.nmed + ' who played 20+ games' : '') + ' <b class="' + (S.med >= 0.003 ? 'good' : S.med <= -0.003 ? 'bad' : '') + '">' + svd(S.med) + '</b> in save %; ' : 'median' + (S.nmed < S.known ? ' of the ' + S.nmed + ' who played 20+ games' : '') + ' <b class="' + (S.med >= 1.05 ? 'good' : S.med <= 0.95 ? 'bad' : '') + '">' + chg(S.med) + '</b> in points per game; ') + '<b class="good">' + S.up + '</b> ' + (G ? 'improved by .005+' : 'rose 20%+') + ', <b class="bad">' + S.down + '</b> ' + (G ? 'dropped by .005+' : 'fell 20%+') + (S.out ? ', <b class="bad">' + S.out + '</b> played under 20 games or left the NHL' : '') + ' (of ' + S.known + ').</p>' +
         '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Historical comparables"><table class="t small"><thead><tr><th>Player</th><th>Season</th><th class="num" title="' + (G ? 'Save % minus the league\'s that season' : 'Points per game that season') + '">' + (G ? 'SV% vs lg' : 'P/GP') + '</th><th class="num">Next season</th><th class="num">Two seasons on</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     });
   };
   // ---- Past prospects like him (data/pcomps.js, tools/research/prospect_comps.js): the 2005-2016 skater picks as the
-  // prospect model saw them after each of their first four seasons after the draft, nearest first by NHL-equivalent
+  // prospect model saw them after each of their first six seasons after the draft, nearest first by NHL-equivalent
   // scoring (E.nhleBlend's age-adjusted peak, log, scale 0.25), draft slot (log, 0.5), age (0.5 years) and NHL games
   // (log 1+GP, 1; his to the end of this season, pr.gEnd, as the past picks' are season totals), same position, one
   // season per player. Checked leaving each draft class out (k = 1-2 seasons
@@ -82,6 +83,12 @@
     s.src = 'data/pcomps.js';
     s.onload = function () { done(DP.pcomps || null); }; s.onerror = function () { done(null); };
     document.head.appendChild(s);
+  };
+  // a player drafted twice (re-entered the draft) has two entries: keep his nearer one (rows carry the NHL id at index
+  // idx since 2026-12-18; older files without it are left as they are)
+  DP.compsOnce = function (sorted, idx) {
+    var seen = {};
+    return sorted.filter(function (x) { var id = x.q[idx]; if (!id) return true; if (seen[id]) return false; seen[id] = 1; return true; });
   };
   DP.pcompsFor = function (p, pr, C) {
     var E = DP.E, bl = pr && pr.blend, K = DP.PCOMP, S = K.sc;
@@ -101,6 +108,7 @@
       if (bs) all.push({ d: bd, q: q, s: bs });
     });
     all.sort(function (a, b) { return a.d - b.d; });
+    all = DP.compsOnce(all, 7);
     var nb = all.slice(0, K.k), reg = nb.filter(function (x) { return x.q[4] >= 200; }), some = nb.filter(function (x) { return x.q[4] > 0 && x.q[4] < 200; });
     var pk = reg.map(function (x) { return x.q[5]; }).filter(function (v) { return v !== null; }).sort(function (a, b) { return a - b; });
     var med = pk.length ? (pk.length % 2 ? pk[(pk.length - 1) / 2] : (pk[pk.length / 2 - 1] + pk[pk.length / 2]) / 2) : null;
@@ -164,6 +172,7 @@
       if (bs) all.push({ d: bd, q: q, s: bs });
     });
     all.sort(function (a, b) { return a.d - b.d; });
+    all = DP.compsOnce(all, 6);
     var nb = all.slice(0, C.K || 20), made = nb.filter(function (x) { return x.q[3] >= 100; }), some = nb.filter(function (x) { return x.q[3] > 0 && x.q[3] < 100; });
     var sv = made.map(function (x) { return x.q[4]; }).filter(function (v) { return v !== null; }).sort(function (a, b) { return a - b; });
     var med = sv.length ? (sv.length % 2 ? sv[(sv.length - 1) / 2] : (sv[sv.length / 2 - 1] + sv[sv.length / 2]) / 2) : null;

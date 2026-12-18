@@ -15,6 +15,10 @@
     document.head.appendChild(s);
   };
   function day(d) { return U.date(new Date(d + 'T12:00:00Z')); }
+  // how far back window j really reaches: the history keeps every night for three weeks, then Mondays only, and a night
+  // whose build failed is missing, so "30 days" can start 32 days back and "1 day" 3 days back. Labels say what it is.
+  DP.valueDays = function (j) { var V = DP.values; if (!V) return null; return Math.round((Date.parse(V.dates[V.dates.length - 1] + 'T12:00:00Z') - Date.parse(V.dates[V.ref[j]] + 'T12:00:00Z')) / 864e5); };
+  DP.valueWin = function (j, short) { var d = DP.valueDays(j); return d === null ? '' : short ? d + 'd' : d === 1 ? '1 day' : d + ' days'; };
   // value change of one player over a window, with what changed: owner, contract, this-season projection, injury
   DP.moverRow = function (id, j) {
     var V = DP.values, o = V && V.p[id], E = DP.E; if (!o) return null;
@@ -85,7 +89,7 @@
   DP.teamValueChart = function (me) {
     var V = DP.values; if (!V || !V.teams || V.dates.length < 2) return '';
     var j30 = V.ref[3];
-    return DP.teamLinesChart(V.dates, V.teams, { me: me, title: 'Total dynasty value of every team, night by night', tip: function (t, v) { var n = v.length - 1; return Math.round(v[n]) + ' now · ' + U.sgn(v[n] - v[j30], 1) + ' in 30 days · ' + U.sgn(v[n] - v[0], 1) + ' since ' + day(V.dates[0]); } });
+    return DP.teamLinesChart(V.dates, V.teams, { me: me, title: 'Total dynasty value of every team, night by night', tip: function (t, v) { var n = v.length - 1; return Math.round(v[n]) + ' now · ' + U.sgn(v[n] - v[j30], 1) + ' in ' + DP.valueWin(3) + ' · ' + U.sgn(v[n] - v[0], 1) + ' since ' + day(V.dates[0]); } });
   };
   // playoff odds of every team on the nights nearest two dates (from the odds history): {team: {a, b, d}}
   DP.oddsBetween = function (from, to) {
@@ -102,14 +106,14 @@
     var V = DP.values; if (!V || !V.odds || V.dates.length < 2) return '';
     var ser = {}; Object.keys(V.odds).forEach(function (t) { ser[t] = V.odds[t][key || 'po'].map(function (x) { return x === null ? null : x * 100; }); });
     return DP.teamLinesChart(V.dates, ser, { me: me, lo: 0, hi: 100, step: 25, title: 'Playoff odds of every team, night by night', fmt: function (v) { return Math.round(v) + '%'; },
-      tip: function (t, v) { var n = v.length - 1, j = V.ref[3]; return Math.round(v[n]) + '% now' + (v[j] !== null ? ' · ' + Math.round(v[j]) + '% 30 days ago' : '') + (v[0] !== null ? ' · ' + Math.round(v[0]) + '% on ' + day(V.dates[0]) : ''); } });
+      tip: function (t, v) { var n = v.length - 1, j = V.ref[3]; return Math.round(v[n]) + '% now' + (v[j] !== null ? ' · ' + Math.round(v[j]) + '% ' + DP.valueWin(3) + ' ago' : '') + (v[0] !== null ? ' · ' + Math.round(v[0]) + '% on ' + day(V.dates[0]) : ''); } });
   };
-  // fills the Team Hub's dynasty value tile with the 30-day change
+  // fills the Team Hub's dynasty value tile with the change since the night nearest 30 days back
   DP.teamValueTrend = function (t, box) {
     DP.loadValues(function (V) {
       if (!V || !V.teams || !V.teams[t] || !box || !document.body.contains(box)) return;
       var v = V.teams[t], n = v.length - 1, j = V.ref[3];
-      box.innerHTML = '<br><a href="#/movers?w=30">30 days ' + ui.delta(v[n] - v[j], 1) + '</a> ' + spark(v, 64, 16);
+      box.innerHTML = '<br><a href="#/movers?w=30">' + DP.valueWin(3) + ' ' + ui.delta(v[n] - v[j], 1) + '</a> ' + spark(v, 64, 16);
     });
   };
   // player card / page: value trend (data/values.js) and recent line moves (data/depthlog.js), both loaded on demand
@@ -121,7 +125,7 @@
       DP.loadValues(function (V) {
         var o = V && V.p[id]; if (!o) return;
         var n = V.dates.length - 1, now = o.v[n], at = function (j) { var x = o.v[V.ref[j]]; return x === null || x === undefined ? null : now - x; };
-        var bits = [[2, '7 days'], [3, '30 days'], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
+        var bits = [[2, DP.valueWin(2)], [3, DP.valueWin(3)], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
         parts.v = '<div class="pct-row"><span class="pct-k">📈 Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">Market Movers</a></div>';
         show();
       });
@@ -147,8 +151,8 @@
       U.qsa('[data-vt]', root).forEach(function (b) {
         var o = V.p[b.dataset.vt]; if (!o || o.v[j] === null || o.v[n] === null) return;
         var d = o.v[n] - o.v[j], pct = Math.abs(o.v[j]) > 1 ? d / Math.abs(o.v[j]) : null;
-        if (Math.abs(d) < 0.1) { b.innerHTML = '· <span class="faint">steady over 30 days</span>'; return; }
-        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(o.v[n], 1) + ' over 30 days (Market Movers)">30d ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
+        if (Math.abs(d) < 0.1) { b.innerHTML = '· <span class="faint">steady over ' + DP.valueWin(3) + '</span>'; return; }
+        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(o.v[n], 1) + ' over ' + DP.valueWin(3) + ' (Market Movers)">' + DP.valueWin(3, 1) + ' ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
       });
     });
   };
@@ -177,7 +181,7 @@
         (V.breaks || []).filter(function (b) { return b.date > from && b.date <= to; }).forEach(function (b) {
           hh += '<p class="small muted">🔧 ' + esc(day(b.date)) + ': ' + esc(b.note) + '. The values that night moved because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
         });
-        hh += '<div class="controls"><div class="seg" role="group">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x === wk ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><span class="small muted">' + esc(day(from)) + ' → ' + esc(day(to)) + ' · ' + V.dates.length + ' nights on file since ' + esc(day(V.dates[0])) + '</span></div>';
+        hh += '<div class="controls"><div class="seg" role="group">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x === wk ? 'on' : '') + '"' + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? ' title="The nearest night on file: ' + esc(day(V.dates[V.ref[x[2]]])) + ', ' + DP.valueWin(x[2]) + ' back"' : '') + '>' + x[1] + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? '<sup>*</sup>' : '') + '</button>'; }).join('') + '</div><span class="small muted">' + esc(day(from)) + ' → ' + esc(day(to)) + ' · ' + V.dates.length + ' nights on file since ' + esc(day(V.dates[0])) + '</span></div>';
         var li = function (r) {
           return '<li><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd small muted">' + U.fmt(r.v0, 1) + ' → <b>' + U.fmt(r.v1, 1) + '</b>' + (r.own1 ? ' · ' + U.teamLabel(r.own1) : ' · FA') + (r.why.length ? ' · ' + esc(r.why.join('; ')) : '') + '</div></div><span class="fmr">' + DP.valueSpark(r.id, 70, 20) + '<br><b class="' + (r.d > 0 ? 'good' : 'bad') + '">' + U.sgn(r.d, 1) + '</b></span></li>';
         };

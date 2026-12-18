@@ -1302,7 +1302,7 @@ the model saw him after each of his first six seasons after the draft, while sti
 ## Past prospects like him (2026-12-12)
 `data/pcomps.js` (`tools/research/prospect_comps.js`, rebuilt by hand like injury_return.json): the 2005-2016 skater
 picks as the model saw them after each of their first six seasons (age on Jan 1, `E.nhleBlend` peak, evidence games,
-main league, NHL games then; 12,603 looks at 2,286 players, 353 KB, loaded only on a prospect's player page or radar
+main league, NHL games then; 12,588 looks at 2,282 players, 371 KB with each one's NHL id, loaded only on a prospect's player page or radar
 report) and what they became (career GP through 2025-26, peak pts/82 at peak ages in today's scoring). `DP.pcompsFor`
 (pages-comps.js) takes the 20 nearest of the same position by log NHLe peak (scale 0.25), log draft slot (0.5; undrafted
 = 230), age (0.5 years) and log(1 + NHL games) (1), one look per player, and the card shows the 8 closest with what they
@@ -2384,3 +2384,37 @@ second ran into disagreeing numbers. Fixes:
   eligible prospect you own.
 - **Phone tap targets.** The Dashboard's quick links under the team card and the "New on the site" Open links are at
   least 32px tall on touch screens.
+
+### Sixth data audit: aging curves, comps, Market Movers (2026-12-18)
+An independent check of data/aging.js, data/comps.js, data/pcomps.js, data/gcomps.js and data/values.js against the raw
+history files and the NHL API (19 requests). What matched:
+- five aging-curve cells recomputed to 4 decimals;
+- all 6,184 comp rows;
+- the whole 2012 and 2014 draft classes in the prospect comps;
+- ten landing pages;
+- all 659 "now" values in Market Movers.
+
+What was wrong, and the fixes:
+- **Ages a year too old for Jan 1 birthdays.** `age_on()` rounds to 2 decimals, so `int(age_on())` made 24.997 into 25.
+  The aging curves and the comps now group by `years_old()`, whole years by the calendar. Four comp headers move (Savoie
+  22 → 21, Perfetti 24 → 23, Middleton 30 → 29, Vaakanainen 27 → 26), with 36 comp rows and 38 of 7,509 aging seasons.
+- **Age outlooks one curve-age too young for fall birthdays.** The curves group players by age on Dec 31 of the season,
+  but `DP.agingNext` used `p.age` (Sep 16). It now looks up the Dec 31 age, which affects 127 rostered players: Makar
+  "from 28" goals −2.5% (was 27, −4.5%).
+- **Past-prospect comps showed the season before's league.** `prospect_comps.js` took the last of `E.nhleBlend`'s
+  seasons, which are listed this season first. It now takes this season's main league: 4,562 of 12,588 looks change,
+  e.g. Kerfoot 2017-18 NHL (was NCAA).
+- **Players drafted twice could count twice** among a prospect's 20 nearest (Alan Quine for Lombardi). The rows now
+  carry the NHL id (pcomps index 7, gcomps index 6), and `DP.compsOnce` keeps each player's nearer entry.
+- **Goalie comps' NHL save % included 2026-27.** It now covers careers through 2025-26, like the games (22 of 252
+  move by .001-.003; Grubauer .908).
+- **Market Movers' team table left out players dropped since.** It counted only players scored tonight, so a dropped
+  player now worth under 0.5 fell out of "Then". data/values.js now carries every player a team owned on one of the
+  comparison nights, and the table matches the chart for every team and window (Wags8210, 30 days: then 205.5, change
+  −17.4, moves +5.9; was 209.8, −21.7, +1.6).
+- **Window labels.** "30 days" starts at the kept night at least 30 days back. Past three weeks the history keeps only
+  Mondays, so that can be 32 days, and "1 day" was 3 days after the lost Dec 16-17 nights. The player value row, the
+  Team Hub tile, the chart tips and the Standings odds column now print the real span (`DP.valueWin`). The window
+  buttons keep their names, with a * and a tooltip giving the night they start from.
+- **Labels.** The comps' "median" says it counts the comps who played 20+ games the next season, when some didn't. The
+  aging note says dropouts fall to the next season's bottom quarter, capped at their own rate.

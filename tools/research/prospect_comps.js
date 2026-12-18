@@ -37,18 +37,20 @@ picks.forEach((q) => {
     const age = E.ageOn(q.dob, (yr + 1) + '-01-01');
     const bl = E.nhleBlend(car, q.dob, age);
     if (!bl || !(bl.peak > 0)) continue;
-    const last = bl.seasons[bl.seasons.length - 1];
+    // this season's main league (E.nhleBlend lists seasons by how far back, this season first); the season before only
+    // when he has no counted line this season
+    const last = bl.seasons.find((x) => x.back === 0) || bl.seasons[0];
     snaps.push([k, r1(age), r1(bl.peak), Math.round(bl.n), li(last.lg), cgp]);
   }
   DP.meta.seasonId = SEASON0;
   if (!snaps.length) return;
   nSnap += snaps.length;
-  out.push([q.name, q.slot, q.year, q.ov, q.cgp || 0, q.peak_gp >= 82 && q.peak82 > 0 ? r1(q.peak82) : null, snaps]);
+  out.push([q.name, q.slot, q.year, q.ov, q.cgp || 0, q.peak_gp >= 82 && q.peak82 > 0 ? r1(q.peak82) : null, snaps, q.id]);
 });
 const doc = {
   v: 1, built: new Date().toISOString().slice(0, 10), drafts: [2005, 2016], careerThrough: '2025-26',
   note: 'Skater draft picks 2005-2016 as the prospect model saw them after each of their first six seasons after the draft (age on Jan 1, NHL-equivalent points per 82 age-adjusted from this season and last, evidence games, main league, NHL games so far), and what they became: career NHL games through 2025-26 and peak points per 82 at ages 24-28 (F) / 25-29 (D), scaled to 2023-26 scoring (null: under 82 games at those ages). tools/research/prospect_comps.js',
-  fields: ['name', 'pos', 'draftYear', 'overall', 'careerGP', 'peakPts82', 'snaps: [seasonAfterDraft, age, nhlePeak, evidenceGames, leagueIdx, nhlGPthen]'],
+  fields: ['name', 'pos', 'draftYear', 'overall', 'careerGP', 'peakPts82', 'snaps: [seasonAfterDraft, age, nhlePeak, evidenceGames, leagueIdx, nhlGPthen]', 'nhlId (a re-drafted player has two rows: the page keeps his nearer one)'],
   lgs, p: out
 };
 const txt = 'window.DP = window.DP || {}; DP.pcomps = ' + JSON.stringify(doc) + ';\n';

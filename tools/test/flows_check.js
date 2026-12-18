@@ -232,7 +232,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   ok(/w=30/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => document.querySelector('[data-w="30"]').classList.contains('on')), 'market movers: 30-day window');
   ok(await page.evaluate(() => !DP.values || !DP.values.teams || document.querySelectorAll('svg.bump g.bl').length === DP.E.teams.length), 'market movers: team value chart, one line per team');
   await go('team/ROO', 3500);
-  ok(await page.evaluate(() => !DP.values || /30 days/.test([...document.querySelectorAll('.stat')].find((x) => /Dynasty value/.test(x.innerText)).innerText)), 'team hub: dynasty value tile shows the 30-day change');
+  ok(await page.evaluate(() => !DP.values || [...document.querySelectorAll('.stat')].find((x) => /Dynasty value/.test(x.innerText)).innerText.indexOf(DP.valueWin(3)) >= 0), 'team hub: dynasty value tile shows the change since the night on file nearest 30 days back');
   await page.evaluate(() => { const p = DP.E.P.filter((x) => DP.values && DP.values.p[x.id])[0]; if (p) DP.openPlayer(p.id); }); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => !DP.values || /Value/.test((document.querySelector('#modal-bg .pc-trend.on') || {}).innerText || '')), 'player card: value trend');
   ok(await page.evaluate(() => /Next 7 days/.test((document.querySelector('#modal-bg .pc-next') || {}).innerText || '')), 'player card: next 7 days');
@@ -253,7 +253,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await go('fa', 2500);
   ok(await page.evaluate(() => [...document.querySelectorAll('th')].some((t) => /Last 14 days/.test(t.innerText))), 'free agents: last 14 days column');
   await go('trade?t=M.M,ROO&a=p:*04lc0*>M.M', 3500);
-  ok(await page.evaluate(() => !DP.values || /30d|steady/.test((document.querySelector('#tr-cols [data-vt]') || {}).innerText || '')), 'trade machine: 30-day value trend on each player');
+  ok(await page.evaluate(() => !DP.values || new RegExp(DP.valueWin(3, 1) + '|steady').test((document.querySelector('#tr-cols [data-vt]') || {}).innerText || '')), 'trade machine: 30-day value trend on each player (its real span)');
   await go('pickup?cat=7', 3500);
   ok(await page.evaluate(() => { const th = [...document.querySelectorAll('#pk-t th')].map((x) => x.innerText); return th.some((t) => /Δ Hit win/.test(t)); }), 'pickup planner: category focus column');
   await go('standings', 4000);

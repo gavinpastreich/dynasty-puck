@@ -261,6 +261,14 @@ def age_on(dob, on="2026-09-16"):
     return round((d - b).days / 365.2425, 2)
 
 
+def years_old(dob, on):
+    """Whole years old on a date, by the calendar. age_on() rounds to 2 decimals, so int(age_on()) made a Jan 1 birthday
+    a year older (24.997 -> 25.00 -> 25): the aging curves and the comps group by this instead."""
+    b = dt.date.fromisoformat(dob)
+    d = dt.date.fromisoformat(on)
+    return d.year - b.year - ((d.month, d.day) < (b.month, b.day))
+
+
 def pos_group(code):
     code = (code or "").upper()
     if code in ("G",):
@@ -2609,12 +2617,12 @@ def write_aging(sk, bios, gk=None, min_gp=20):
                 ra = [x[k] / x["gp"] / la[i] if la[i] else 0 for i, k in enumerate(AGING_KEYS)]
                 # never better than he was: fringe players pile up hits and PIM, so replacement level is capped at his own
                 rb = [min(ra[i], r) for i, r in enumerate(repl[(s + 10001, pos)])]
-                add_drop(pos, int(age_on(b["dob"], f"{s // 10000}-12-31")), 2.0 / (1.0 / x["gp"] + 1.0 / min_gp), ra, rb)
+                add_drop(pos, years_old(b["dob"], f"{s // 10000}-12-31"), 2.0 / (1.0 / x["gp"] + 1.0 / min_gp), ra, rb)
                 n_drop += 1
             if not x or not y or x["gp"] < min_gp or y["gp"] < min_gp:
                 continue
             la, lb = lg[(s, pos)], lg[(s + 10001, pos)]
-            add(pos, int(age_on(b["dob"], f"{s // 10000}-12-31")), 2.0 / (1.0 / x["gp"] + 1.0 / y["gp"]),
+            add(pos, years_old(b["dob"], f"{s // 10000}-12-31"), 2.0 / (1.0 / x["gp"] + 1.0 / y["gp"]),
                 [x[k] / x["gp"] / la[i] if la[i] else 0 for i, k in enumerate(AGING_KEYS)],
                 [y[k] / y["gp"] / lb[i] if lb[i] else 0 for i, k in enumerate(AGING_KEYS)])
             seen.add(pid)
@@ -2649,7 +2657,7 @@ def write_aging(sk, bios, gk=None, min_gp=20):
             rs, rg = x["sa"] / (x["sa"] + AGING_G_KSHOTS), x["gp"] / (x["gp"] + AGING_G_KGP)
             a1 = grel(ra, glg[s])
             a1 = [1 + rg * (a1[0] - 1), 1 + rs * (a1[1] - 1)]
-            add("G", int(age_on(b["dob"], f"{s // 10000}-12-31")), 2.0 / (1.0 / x["gp"] + 1.0 / y["gp"]), a1, grel(rb, glg[s + 10001]))
+            add("G", years_old(b["dob"], f"{s // 10000}-12-31"), 2.0 / (1.0 / x["gp"] + 1.0 / y["gp"]), a1, grel(rb, glg[s + 10001]))
             seen_g.add(pid)
     for pos in out:
         for t in out[pos].values():
@@ -2704,7 +2712,7 @@ def write_comps(players, sk, bios, gk=None, min_gp=20):
                 continue
             f = feats(x, s, pos)
             if f:
-                cand[pos].append((pid, s, int(age_on(b["dob"], f"{s // 10000}-12-31")), f, round(x["pts"] / x["gp"], 3),
+                cand[pos].append((pid, s, years_old(b["dob"], f"{s // 10000}-12-31"), f, round(x["pts"] / x["gp"], 3),
                                   outcome(by, s + 10001), outcome(by, s + 20002), x.get("team")))
     stat = {}
     for pos, C in cand.items():
@@ -2721,7 +2729,7 @@ def write_comps(players, sk, bios, gk=None, min_gp=20):
         if not x or x["gp"] < min_gp or not b.get("dob") or b.get("pos") in (None, "G"):
             continue
         pos = "D" if b.get("pos") == "D" else "F"
-        f, age = feats(x, base, pos), int(age_on(b["dob"], f"{base // 10000}-12-31"))
+        f, age = feats(x, base, pos), years_old(b["dob"], f"{base // 10000}-12-31")
         if not f:
             continue
         m, sd = stat[pos]
@@ -2783,7 +2791,7 @@ def write_comps(players, sk, bios, gk=None, min_gp=20):
                 continue
             f = gfeats(x, s)
             if f:
-                gc.append((pid, s, int(age_on(b["dob"], f"{s // 10000}-12-31")), f, round(1 - x["ga"] / x["sa"] - glg[s]["sv"], 4),
+                gc.append((pid, s, years_old(b["dob"], f"{s // 10000}-12-31"), f, round(1 - x["ga"] / x["sa"] - glg[s]["sv"], 4),
                            gout(by, s + 10001), gout(by, s + 20002), x.get("team")))
     ng = len(gc) or 1
     gm = [sum(c[3][i] for c in gc) / ng for i in range(3)]
@@ -2796,7 +2804,7 @@ def write_comps(players, sk, bios, gk=None, min_gp=20):
         x, b = gk_all[nid].get(base), bio.get(nid) or {}
         if not x or x.get("gp", 0) < min_gp or not b.get("dob"):
             continue
-        f, age = gfeats(x, base), int(age_on(b["dob"], f"{base // 10000}-12-31"))
+        f, age = gfeats(x, base), years_old(b["dob"], f"{base // 10000}-12-31")
         if not f:
             continue
         z = [(f[i] - gm[i]) / gsd[i] for i in range(3)]
