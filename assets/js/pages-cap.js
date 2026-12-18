@@ -45,7 +45,7 @@
       if (!d.pick) h += '<p class="small bad">No option projects positive surplus: the model lets him walk.</p>';
     }
     var ap = d.y === 1 ? E.auctionPrice(p, 1) : null;
-    if (ap) h += '<p class="small muted">If he reaches the 2027 UFA auction instead: ~<b>' + U.m(ap.mid) + '</b> (middle half of outcomes ' + U.m(ap.lo) + '–' + U.m(ap.hi) + ', a ' + ap.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(E.htdTeam(p)) + ' would pay ' + U.m(E.htdPrice(ap.mid)) + ' with the hometown discount' : '') + '.</p>';
+    if (ap) h += '<p class="small muted">If he reaches the 2027 UFA auction instead: ~<b>' + U.m(ap.mid) + '</b> (middle half of outcomes ' + U.m(ap.lo) + '–' + U.m(ap.hi) + ', a ' + ap.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(E.htdTeam(p)) + ' would pay ' + U.m(E.htdPrice(ap.mid)) + ' with the hometown discount' + U.htdQ(p) : '') + '.</p>';
     return h + '</div>';
   };
   function bandsTable(y) {
@@ -243,7 +243,7 @@
           { k: 'war', l: 'WAR 27-28', cls: 'num', v: function (p) { return p.yWar[1]; }, f: function (p) { return U.fmt(p.yWar[1], 1); } },
           { k: 'call', l: 'Model call', v: function (p) { var d = E.nextDecision(p); return d.pick ? d.pick.v : -1; }, f: function (p) { var c = DP.resignCall(p); return '<span class="badge ' + c.cls + '">' + esc(c.label) + '</span>'; } },
           { k: 'sur', l: 'Surplus', cls: 'num', v: function (p) { var d = E.nextDecision(p); return d.pick ? d.pick.v : 0; }, f: function (p) { var d = E.nextDecision(p); return d.pick ? ui.delta(d.pick.v, 1) : '–'; } },
-          { k: 'auc', l: 'If auctioned', cls: 'num', title: 'Projected 2027 auction price if he is let go (and what his team would pay with the 10% hometown discount)', v: function (p) { var a = E.auctionPrice(p, 1); return a ? a.mid : 0; }, f: function (p) { var a = E.auctionPrice(p, 1); return a ? U.m(a.mid) + ' <span class="faint small">' + a.term + 'y</span>' + (E.htdTeam(p) ? '<br><span class="small good" title="Hometown discount">HTD ' + U.m(E.htdPrice(a.mid)) + '</span>' : '') : '–'; } }]
+          { k: 'auc', l: 'If auctioned', cls: 'num', title: 'Projected 2027 auction price if he is let go (and what his team would pay with the 10% hometown discount)', v: function (p) { var a = E.auctionPrice(p, 1); return a ? a.mid : 0; }, f: function (p) { var a = E.auctionPrice(p, 1); return a ? U.m(a.mid) + ' <span class="faint small">' + a.term + 'y</span>' + (E.htdTeam(p) ? '<br><span class="small good" title="Hometown discount">HTD ' + U.m(E.htdPrice(a.mid)) + '</span>' + U.htdQ(p) : '') : '–'; } }]
       });
 
       // graduations
@@ -286,7 +286,7 @@
           { k: 'w27', l: 'Proj WAR 27-28', cls: 'num', v: function (p) { return p.yWar[1]; }, f: function (p) { return U.fmt(p.yWar[1], 1); } },
           { k: 'auc', l: 'Proj price', cls: 'num', v: function (p) { return E.auctionPrice(p, 1).mid; }, f: function (p) { var a = E.auctionPrice(p, 1); return '<b>' + U.m(a.mid) + '</b><br><span class="faint small">' + U.m(a.lo) + '–' + U.m(a.hi) + '</span>'; } },
           { k: 'term', l: 'Band', cls: 'num', v: function (p) { return E.auctionPrice(p, 1).term; }, f: function (p) { return E.auctionPrice(p, 1).term + ' yr'; } },
-          { k: 'htd', l: 'Hometown price', cls: 'num', title: 'What his current team would pay for the same winning bid (10% hometown discount; the bid still sets the term)', v: function (p) { return E.htdTeam(p) ? E.htdPrice(E.auctionPrice(p, 1).mid) : null; }, f: function (p) { var t = E.htdTeam(p); return t ? U.m(E.htdPrice(E.auctionPrice(p, 1).mid)) + ' <span class="faint small">' + esc(t) + '</span>' : '–'; } }]
+          { k: 'htd', l: 'Hometown price', cls: 'num', title: 'What his current team would pay for the same winning bid (10% hometown discount; the bid still sets the term)', v: function (p) { return E.htdTeam(p) ? E.htdPrice(E.auctionPrice(p, 1).mid) : null; }, f: function (p) { var t = E.htdTeam(p); return t ? U.m(E.htdPrice(E.auctionPrice(p, 1).mid)) + ' <span class="faint small">' + esc(t) + '</span>' + U.htdQ(p) : '–'; } }]
       });
     }
   };

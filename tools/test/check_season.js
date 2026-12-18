@@ -88,8 +88,48 @@ if (E.RULES.tradeDeadline) {
   const rp = Object.assign({}, hp);
   DP.league.moves = (mv0 || []).concat([{ id: rp.id, d: mid, type: 'drop', from: rp.gm }, { id: rp.id, d: dayAfter(mid, 1), type: 'add', to: rp.gm }]);
   ok(E.htdTeam(rp) === null, 'hometown discount: on the roster now, but dropped and re-added after the deadline: none');
+  // moves logged with the snapshot before them (prev) and the one that showed them (seen) are placed by that window:
+  // before the deadline, after it, or can't be told (it takes in the deadline: no snapshot for nights, or the first run
+  // after the deadline). The holder keeps the discount when it can't be told, marked unconfirmed
+  const dlT = Date.parse(E.RULES.tradeDeadline), iso = (ms) => new Date(ms).toISOString(), H = 36e5;
+  const at = (a, b, x) => Object.assign({ id: rp.id, prev: iso(dlT + a * H), seen: iso(dlT + b * H), d: iso(dlT + b * H).slice(0, 10) }, x);
+  const htdWith = (ms, trs) => { DP.league.moves = (mv0 || []).concat(ms); DP.league.trades = (tr0 || []).concat(trs || []); const r = E.htdInfo(rp); DP.league.moves = mv0; DP.league.trades = tr0; return r; };
+  let r = htdWith([at(-24 * 5, 24 * 4, { type: 'add', to: rp.gm })]);
+  ok(r.t === rp.gm && r.unsure, 'hometown discount: added in a gap in the record that takes in the deadline: kept, unconfirmed');
+  DP.league.moves = (mv0 || []).concat([at(-24 * 5, 24 * 4, { type: 'add', to: rp.gm })]);
+  ok(U.htdQ(rp).indexOf('unconfirmed') >= 0, '... and the pages say "unconfirmed" next to it');
   DP.league.moves = mv0;
-  ok(E.htdTeam(hp) === hp.gm, 'hometown discount: back to the real moves');
+  r = htdWith([at(-19, 0.3, { type: 'drop', from: rp.gm }), at(-19, 0.3, { type: 'add', to: rp.gm })]);
+  ok(r.t === rp.gm && r.unsure, 'hometown discount: a drop and re-add seen by the first run after the deadline (18 min past it): unconfirmed');
+  r = htdWith([at(-0.7, 0.3, { type: 'add', to: rp.gm })]);
+  ok(r.t === rp.gm && r.unsure, '... also with a run 40 minutes before the deadline (a 1-hour window)');
+  r = htdWith([at(-19, -0.7, { type: 'add', to: rp.gm })]);
+  ok(r.t === rp.gm && !r.unsure, 'hometown discount: added and seen before the deadline (the run 40 minutes before it): sure, kept');
+  r = htdWith([at(0.3, 5.3, { type: 'add', to: rp.gm })]);
+  ok(r.t === null && !r.unsure, 'hometown discount: a window that starts after the deadline: the move is after it, none');
+  r = htdWith([at(-24 * 5, 24 * 4, { type: 'add', to: rp.gm }), at(24 * 6, 24 * 7, { type: 'drop', from: rp.gm }), at(24 * 7, 24 * 8, { type: 'add', to: rp.gm })]);
+  ok(r.t === null && !r.unsure, 'hometown discount: unconfirmed, then a sure drop and re-add after the deadline: none');
+  r = htdWith([at(-24 * 15, -24 * 12, { type: 'drop', from: rp.gm }), at(24 * 2, 24 * 3, { type: 'move', from: 'X', to: rp.gm })]);
+  ok(r.t === null, 'hometown discount: a team-to-team move after the deadline with no trade logged (a claim): none');
+  // trades are closed from the deadline until the season is over: a trade in a window that takes in the deadline came
+  // before it (the first run after the deadline sees the night's last trades), unless the window runs into the offseason
+  const trd = (a, b) => ({ date: iso(dlT + b * H).slice(0, 10), prev: iso(dlT + a * H), seen: iso(dlT + b * H), moves: [{ id: rp.id }] });
+  r = htdWith([at(-19, 0.3, { type: 'move', from: 'X', to: rp.gm })], [trd(-19, 0.3)]);
+  ok(r.t === rp.gm && !r.unsure, 'hometown discount: a deadline-night trade seen by the first run after the deadline: before it, kept, sure');
+  r = htdWith([at(-24 * 5, 24 * 4, { type: 'move', from: 'X', to: rp.gm })], [trd(-24 * 5, 24 * 4)]);
+  ok(r.t === rp.gm && !r.unsure, '... also after nights with no snapshot (trades were closed after the deadline)');
+  const faT = Date.parse(E.htdFreeAgency() + 'T12:00:00Z'), far = Math.ceil((faT - dlT) / H) + 24;
+  r = htdWith([], [trd(-24 * 5, far)]);
+  ok(r.t === rp.gm && r.unsure, '... but a window that runs into the offseason (trades open again): unconfirmed');
+  r = htdWith([at(-19, 0.3, { type: 'move', from: 'X', to: rp.gm })], [{ date: dlDay, moves: [{ id: rp.id }] }]);
+  ok(r.t === rp.gm && !r.unsure, '... and one in the uploaded trade export (Eastern date, a day before the log\'s): the same');
+  r = htdWith([], [trd(24 * 100, far)]);
+  ok(r.t === null && !r.unsure, 'hometown discount: a logged trade wholly after the deadline: none');
+  DP.league.trades = (tr0 || []).concat([Object.assign(trd(-24 * 5, 24 * 4), { date: next })]);
+  ok(E.htdTeam(hp) === hp.gm && !E.htdUnsure(hp), 'hometown discount: a logged trade is placed by its window, not by its date (seen the day after)');
+  DP.league.trades = tr0;
+  DP.league.moves = mv0;
+  ok(E.htdTeam(hp) === hp.gm && !E.htdUnsure(hp) && U.htdQ(hp) === '', 'hometown discount: back to the real moves (no "unconfirmed")');
 }
 
 // ---- playoff math: today (mid-season) and a finished season

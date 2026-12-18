@@ -175,6 +175,8 @@
   U.fxText = function () { var d = U.fxDate(); return d ? d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
   // hours the Fantrax snapshot is behind the build (0 when there is none to compare)
   U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
+  // next to a hometown discount that a gap in the Fantrax record leaves unconfirmed (E.htdUnsure)
+  U.htdQ = function (p) { return DP.E && DP.E.htdUnsure && DP.E.htdUnsure(p) ? ' <span class="warn small" title="A roster move for him came between two Fantrax snapshots taken on either side of the trade deadline, so it may have come before the deadline or after: check its date in Fantrax\'s transaction log">(unconfirmed)</span>' : ''; };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);
