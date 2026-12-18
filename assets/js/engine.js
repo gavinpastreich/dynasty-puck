@@ -2540,7 +2540,7 @@
       var S = sumTot[t], n = list.length || 1;
       avg[t] = HKEYS.map(function (k) { return k ? (S[k] || 0) / n : null; });
       avg[t][12] = S.GTOI > 0 ? S.GA * 60 / S.GTOI : null;
-      avg[t][13] = S.SA > 0 ? 1 - S.GA / S.SA : null;
+      avg[t][13] = S.SA > 0 ? 1 - (S.GA - (S.SVx || 0)) / S.SA : null;   // saves / shots, as the weekly vectors (fifth data audit)
       rank[t] = new Array(NC); z[t] = new Array(NC);
       if (nReg) ap[t] = ap[t].map(function (x) { return x / nReg; });
     });

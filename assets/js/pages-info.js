@@ -120,11 +120,12 @@
         var mine = {}; (E.rosters[me] || []).forEach(function (p) { if (p.nt) mine[p.nt] = 1; });
         var depMode = Object.keys(mine).length && U.store.get('depAll', false) !== true ? 'mine' : 'all';
         var drawDep = function () {
-          var nm = function (n) { var p = idx[norm(n)]; return p ? ui.plink(p) + (p.gm ? ' ' + U.teamLabel(p.gm) : '') : esc(n); };
+          // a depth chart's own ids first: two players with one name on one club (Vancouver's Elias Petterssons)
+          var nmOf = function (d) { return function (n) { var p = (d.ids && d.ids[n] && E.byId[d.ids[n]]) || idx[norm(n)]; return p ? ui.plink(p) + (p.gm ? ' ' + U.teamLabel(p.gm) : '') : esc(n); }; };
           var ts = Object.keys(dep.teams).sort().filter(function (t) { return depMode === 'all' || mine[t]; });
           U.qs('#dep', el).innerHTML = (Object.keys(mine).length ? '<div class="seg" role="group" aria-label="Which teams" style="margin-bottom:8px"><button type="button" data-dep="mine" class="' + (depMode === 'mine' ? 'on' : '') + '">Teams with your players (' + Object.keys(mine).length + ')</button><button type="button" data-dep="all" class="' + (depMode === 'all' ? 'on' : '') + '">All ' + Object.keys(dep.teams).length + ' teams</button></div>' : '') +
             '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Depth notes"><table class="t small"><thead><tr><th>Team</th><th>PP1</th><th>PP2</th><th>Goalies</th><th>Note</th></tr></thead><tbody>' + ts.map(function (t) {
-              var d = dep.teams[t];
+              var d = dep.teams[t], nm = nmOf(d);
               return '<tr><td class="nw"><b>' + esc(t) + '</b>' + (d.url ? ' <a target="_blank" rel="noopener" href="' + esc(d.url) + '" class="small">source</a>' : '') + '</td><td class="cw-l">' + (d.pp1 ? d.pp1.map(nm).join(', ') : '–') + '</td><td class="cw-l">' + (d.pp2 ? d.pp2.map(nm).join(', ') : '–') + '</td><td class="cw-m">' + (d.goalies ? d.goalies.map(nm).join(' / ') : '–') + '</td><td class="muted cw-m">' + esc(d.note || '') + '</td></tr>';
             }).join('') + '</tbody></table></div>';
           U.qsa('[data-dep]', el).forEach(function (b) { b.addEventListener('click', function () { depMode = b.dataset.dep; U.store.set('depAll', depMode === 'all'); drawDep(); }); });

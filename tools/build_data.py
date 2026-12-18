@@ -185,8 +185,23 @@ def fix_text(s):
     return s
 
 
+# letters NFKD doesn't split into a plain letter and a mark: dropped before, so "Mølgaard" was "mlgaard" and missed
+# "Molgaard" (fifth data audit, 2026-12-18)
+FOLD = str.maketrans({"ø": "o", "Ø": "O", "æ": "ae", "Æ": "AE", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ð": "d", "þ": "th",
+                      "ß": "ss", "œ": "oe", "Œ": "OE"})
+
+
 def strip_accents(s):
-    return unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
+    return unicodedata.normalize("NFKD", str(s).translate(FOLD)).encode("ascii", "ignore").decode()
+
+
+# one player, two names in the sources (normalised): the NHL's or Daily Faceoff's -> the site's (Fantrax export). Daily
+# Faceoff's "Elias Nils Pettersson" is Vancouver's defenseman; the build tells him from the forward by position.
+# (Fifth data audit, 2026-12-18: these had no NHL stats or no lineup / injury data.)
+NAME_ALIAS = {
+    "jack st ivany": "john st ivany", "bo groulx": "benoit olivier groulx", "atley calvert": "atlee calvert",
+    "bokondji imama": "boko imama", "nico daws": "nicolas daws", "elias nils pettersson": "elias pettersson",
+}
 
 
 def name_keys(s):
@@ -206,7 +221,8 @@ def norm_name(s):
     if not parts:
         return ""
     parts[0] = NICK.get(parts[0], parts[0])
-    return " ".join(parts)
+    s = " ".join(parts)
+    return NAME_ALIAS.get(s, s)
 
 
 def last_key(s):
@@ -856,6 +872,38 @@ def _missed_in(curve, n):
     return sum(curve[:n]) + (curve[-1] * (n - len(curve)) if n > len(curve) else 0)
 
 
+def dfo_matcher(players, depth=None):
+    """find(team, name, pos=None) -> the one player a Daily Faceoff name stands for, or None. Matches by NHL team
+    (Fantrax's or the NHL's current) and normalized name first, then by name alone if only one player has it. Two
+    players with one name (Vancouver's Elias Petterssons, F and D) are told apart by DFO's position group (F/D/G),
+    from the listing or from depth.json's "pos" map (fifth data audit, 2026-12-18)."""
+    by_tn, by_n = defaultdict(list), defaultdict(list)
+    for p in players.values():
+        k = norm_name(p["n"])
+        for t in {p.get("t"), p.get("nt")}:
+            if t:
+                by_tn[(t, k)].append(p)
+        by_n[k].append(p)
+    dpos = {(t, nm): g for t, d in ((depth or {}).get("teams") or {}).items() for nm, g in (d.get("pos") or {}).items()}
+
+    def grp(p):
+        return "G" if p.get("kind") == "G" else pos_group(p.get("pos"))
+
+    def pick(c, pos):
+        if len(c) > 1 and pos:
+            c = [p for p in c if grp(p) == pos]
+        return c[0] if len(c) == 1 else None
+
+    def find(team, name, pos=None):
+        pos = pos or dpos.get((team, name))
+        k = norm_name(name)
+        c = by_tn.get((team, k), [])
+        if c:
+            return pick(c, pos)
+        return pick(by_n.get(k, []), pos)
+    return find
+
+
 def availability(players, sched, season_start, weeks, today):
     """({nhl id: availability}, {nhl id: long-run availability}) from weekly NHL games played (see AV_SK and INJ_CURVES).
     Completed weeks are stored in raw/<season>/avail/weeks.json (fetched once); the week in progress is fetched each
@@ -897,7 +945,8 @@ def availability(players, sched, season_start, weeks, today):
     ijson = os.path.join(RESEARCH, "injuries.json")
     if os.path.exists(ijson):
         cur = json.load(open(ijson, encoding="utf-8"))
-        inj_days[today.isoformat()] = [[it["name"], it.get("team", ""), it.get("status", "")] for it in cur.get("items", [])]
+        inj_days[today.isoformat()] = [[it["name"], it.get("team", ""), it.get("status", ""), it.get("pos", "")]
+                                       for it in cur.get("items", [])]
     cutoff = (today - dt.timedelta(days=200)).isoformat()
     inj_days = {d: v for d, v in inj_days.items() if d >= cutoff}
     json.dump(inj_days, open(ipath, "w", encoding="utf-8"), separators=(",", ":"), sort_keys=True)
@@ -908,16 +957,25 @@ def availability(players, sched, season_start, weeks, today):
         while d <= dt.date.fromisoformat(w["end"]):
             wk_of[d.isoformat()] = w["n"]
             d += dt.timedelta(days=1)
+    dpath = os.path.join(RESEARCH, "depth.json")
+    dep = json.load(open(dpath, encoding="utf-8")) if os.path.exists(dpath) else {}
+    find, who = dfo_matcher(players, dep), {}
     hurt, dtd = defaultdict(set), defaultdict(set)
     for d, items in inj_days.items():
         if d in wk_of:
-            for nm, team, st in items:
+            for it in items:
+                nm, team, st = it[0], it[1], it[2]
+                ps = it[3] if len(it) > 3 else ""        # position group (F/D/G), kept since 2026-12-18
+                key = (team, nm, ps)
+                if key not in who:
+                    p = find(team, nm, ps or None)
+                    who[key] = p["id"] if p else None
+                if not who[key]:
+                    continue
                 if _inj_out(st):
-                    hurt[(team, norm_name(nm))].add(wk_of[d])
-                    hurt[("", norm_name(nm))].add(wk_of[d])
+                    hurt[who[key]].add(wk_of[d])
                 elif _inj_dtd(st):
-                    dtd[(team, norm_name(nm))].add(wk_of[d])
-                    dtd[("", norm_name(nm))].add(wk_of[d])
+                    dtd[who[key]].add(wk_of[d])
     # team games per fantasy week (games already played)
     tg = {}
     for t, rows in sched.items():
@@ -929,9 +987,7 @@ def availability(players, sched, season_start, weeks, today):
                     c[wk_of[dd]] += 1
         tg[t] = c
     depth_ok = set()
-    dpath = os.path.join(RESEARCH, "depth.json")
-    if os.path.exists(dpath):
-        dep = json.load(open(dpath, encoding="utf-8"))
+    if dep:
         for t, d in (dep.get("teams") or {}).items():
             upd = d.get("updated") or dep.get("updated") or ""
             if upd and (today - dt.date.fromisoformat(upd[:10])).days <= 4 and d.get("f1"):
@@ -954,8 +1010,8 @@ def availability(players, sched, season_start, weeks, today):
         P = AV_G if goalie else AV_SK
         pre = p.get("pre") or p["p26"]
         a0 = min(1.0, (pre[0] or 0) / NHL_GAMES)
-        hw = hurt.get((team, norm_name(p["n"]))) or hurt.get(("", norm_name(p["n"]))) or set()
-        dw = set() if goalie else (dtd.get((team, norm_name(p["n"]))) or dtd.get(("", norm_name(p["n"]))) or set())
+        hw = hurt.get(p["id"], set())
+        dw = set() if goalie else dtd.get(p["id"], set())
         num = den = num2 = den2 = 0.0
         played_any = False
         for i, w in enumerate(order):
@@ -999,8 +1055,8 @@ def availability(players, sched, season_start, weeks, today):
         n_ev += 1
         n_zero += not played_any
     log(f"Availability: {n_ev} players from weekly games ({len(order)} weeks, {len(stored)} stored), {n_zero} with no NHL games yet; "
-        f"{sum(len(v) for v in hurt.values()) // 2} injured player-weeks left out "
-        f"(+{sum(len(v) for v in dtd.values()) // 2} day-to-day weeks for the long run); lineups from {len(depth_ok)} depth charts")
+        f"{sum(len(v) for v in hurt.values())} injured player-weeks left out "
+        f"(+{sum(len(v) for v in dtd.values())} day-to-day weeks for the long run); lineups from {len(depth_ok)} depth charts")
     return out, out_long, out_inj
 
 
@@ -1471,21 +1527,7 @@ def attach_depth(players):
         return
     depth = json.load(open(dpath, encoding="utf-8"))
     inj = json.load(open(ipath, encoding="utf-8")) if os.path.exists(ipath) else {"items": []}
-    by_team_name = {}
-    for p in players.values():
-        for t in {p.get("t"), p.get("nt")}:
-            if t:
-                by_team_name[(t, norm_name(p["n"]))] = p
-    by_name = defaultdict(list)
-    for p in players.values():
-        by_name[norm_name(p["n"])].append(p)
-
-    def find(team, name):
-        p = by_team_name.get((team, norm_name(name)))
-        if p:
-            return p
-        c = by_name.get(norm_name(name), [])
-        return c[0] if len(c) == 1 else None
+    find = dfo_matcher(players, depth)
     tagged = 0
     for team, d in depth.get("teams", {}).items():
         for key in ("f1", "f2", "f3", "f4", "d1", "d2", "d3", "pp1", "pp2", "pk1", "pk2", "goalies"):
@@ -1505,7 +1547,7 @@ def attach_depth(players):
                 tagged += 1
     n_inj = 0
     for it in inj.get("items", []):
-        p = find(it["team"], it["name"])
+        p = find(it["team"], it["name"], it.get("pos"))
         if p:
             p["inj"] = [it["status"], it.get("injury", ""), it.get("ret", ""), it.get("date", ""), 1 if it.get("holdout") else 0]
             n_inj += 1
@@ -2360,6 +2402,24 @@ def build_prospects(players, act27, hist26, bios, leagues):
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
                 extra[nm] = json.load(f)
+    # the player each Daily Faceoff name stands for, so the Injuries & Depth page doesn't match by name alone (two
+    # Elias Petterssons in Vancouver); depth charts publish an id only for names more than one player has
+    find = dfo_matcher(players, extra.get("depth"))
+    for it in (extra.get("injuries") or {}).get("items", []):
+        p = find(it.get("team", ""), it.get("name", ""), it.get("pos"))
+        if p:
+            it["id"] = p["id"]
+    n_name = Counter(norm_name(p["n"]) for p in players.values())
+    for t, d in ((extra.get("depth") or {}).get("teams") or {}).items():
+        pos = d.pop("pos", None) or {}
+        ids = {}
+        for nm in pos:
+            if n_name[norm_name(nm)] > 1:
+                p = find(t, nm, pos[nm])
+                if p:
+                    ids[nm] = p["id"]
+        if ids:
+            d["ids"] = ids
 
     out = {"nhle": NHLE, "nhleAlias": NHLE_ALIASES, "draft2026": picks, "boards": boards}
     with open(os.path.join(OUT, "prospects.js"), "w", encoding="utf-8") as f:

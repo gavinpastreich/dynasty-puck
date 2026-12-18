@@ -2460,3 +2460,46 @@ old events that are gone were each a move undone the same day, logged without it
 on Nov 20, Zuccarello PP2 to PP1 and back on Nov 23). `check_depthlog.py` covers both fixes, and checks that every
 power-play and goalie move in the published log starts where the player's last one ended.
 
+
+### Fifth data audit fixes (2026-12-18)
+
+A fifth independent audit checked the streaks, the NHL standings and team stats, the injury and depth data, the
+draft tracker, and the weekly results and records against their sources. The standings, team stats, streak numbers,
+draft picks and boards, weekly results, Records and Rivals all matched. These were fixed:
+
+- **Goalie "last played" on player pages** read the last field of the goalie's streak row, which is his saves in his
+  last five starts, not the day he last played (index 8, as for skaters). Nine goalies showed a wrong date and 35
+  idle goalies showed none (`player.js`). Hot & Cold's quality-start table now says it keeps goalies who haven't
+  played in 7+ days and marks them with their last game. The skater lists still leave them out.
+- **Vancouver's two Elias Petterssons.** The forward and the defenseman share a Fantrax name. The build matched Daily
+  Faceoff names by club and name, so the forward's line, PP1 and day-to-day listing all went to the defenseman, and
+  the injury history mixed the two. The forward's availability came out 0.758 when it should be about 0.94. Every
+  Daily Faceoff name now goes through one resolver, `dfo_matcher()` in `build_data.py`, which tells same-named
+  players apart by DFO's position group (F/D/G). The group comes from the listing or from depth.json's new `pos` map,
+  and a name it still can't place matches nobody instead of the wrong player. The scraper fills `pos` from the lines
+  and the goalies. For other players on the page it uses goalie stat lines, then last night's chart, so a player who
+  drops onto injured reserve keeps his position. The positions of the 58 players injured on Dec 18 were seeded from
+  the last 90 committed charts; 22 long-term absences still have none. The injury history (raw/2026-27/avail/
+  injury_days.json) now stores the group as a fourth field and is keyed by player, not by name.
+  `tools/research/ros_games.py` reads both the old and new forms. research.js now carries each injury's player id,
+  and the ids of depth-chart names that more than one player has, so the Injuries & Depth page no longer matches by
+  name alone.
+- **Names.** A few names are spelled differently by the NHL, DFO and Fantrax. Those now normalize alike: Bo / Benoit-Olivier
+  Groulx, Jack / John St. Ivany, Atley / Atlee Calvert, Bokondji / Boko Imama, Nico / Nicolas Daws, and "Elias Nils"
+  Pettersson. Letters that NFKD drops are folded first (ø to o, æ to ae, ł to l, and so on), so Oscar Fisker Mølgaard
+  matches. Groulx and St. Ivany get NHL ids and their game logs. Imama and Mølgaard get their line credit.
+- **Expected-return labels.** Season-ending listings ("will miss the remainder of the 2026-27 season", "Season Ending
+  Injury Reserve", "sidelined for the rest of the season") read as no estimate or "Months"; they are "Season" now
+  ("avoided a season-ending injury" is not). A bare "month" ("before the end of the month") no longer means
+  "Months". It now takes a number of months, "several months", "at least a month" or month-to-month. The injury text
+  ignores a bare position marker ("Pettersson (F) left ...") and accents ("Šmits (upper-body)").
+- **Draft Center "Last 30 days"** counted back from the board's last update, which reached before the November board
+  and made it the same as "Since September". It counts from today now.
+- **Season SV% in the league history** (Category Insights' "So far") divided goals by shots. The weekly numbers use
+  the NHL's saves, as Fantrax does. It uses saves now, which moves M.M from .8911 to .8919.
+
+The injury return curves (`tools/research/injury_return.json`) were fitted on the old labels, so a few listings now
+fall in different groups (Season instead of Months, no estimate instead of Months). Rerun
+`python tools/research/injury_return.py --write` in a full clone once a few weeks of new labels are in.
+`tools/test/check_dfo.py` covers the labels, the injury text, the names and the resolver, and `check_avail.py`
+covers the same-name injury history.

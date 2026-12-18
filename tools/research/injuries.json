@@ -5,6 +5,7 @@
   {
    "name": "Tim Washe",
    "team": "ANA",
+   "pos": "F",
    "status": "IR",
    "injury": "hamstring/laceration",
    "ret": "",
@@ -17,6 +18,7 @@
   {
    "name": "Troy Terry",
    "team": "ANA",
+   "pos": "F",
    "status": "OUT",
    "injury": "",
    "ret": "Week-to-week",
@@ -29,6 +31,7 @@
   {
    "name": "Charlie McAvoy",
    "team": "BOS",
+   "pos": "D",
    "status": "Game-time decision",
    "injury": "undisclosed",
    "ret": "",
@@ -41,6 +44,7 @@
   {
    "name": "Elias Lindholm",
    "team": "BOS",
+   "pos": "F",
    "status": "IR",
    "injury": "",
    "ret": "Months",
@@ -53,6 +57,7 @@
   {
    "name": "Hampus Lindholm",
    "team": "BOS",
+   "pos": "D",
    "status": "DTD",
    "injury": "undisclosed",
    "ret": "Week-to-week",
@@ -65,6 +70,7 @@
   {
    "name": "Nikita Zadorov",
    "team": "BOS",
+   "pos": "D",
    "status": "IR",
    "injury": "right forearm fracture",
    "ret": "Months",
@@ -77,6 +83,7 @@
   {
    "name": "Will Borgen",
    "team": "BOS",
+   "pos": "D",
    "status": "DTD",
    "injury": "undisclosed",
    "ret": "",
@@ -89,6 +96,7 @@
   {
    "name": "Matt Grzelcyk",
    "team": "BUF",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "",
@@ -101,6 +109,7 @@
   {
    "name": "Mattias Samuelsson",
    "team": "BUF",
+   "pos": "D",
    "status": "OUT",
    "injury": "",
    "ret": "Months",
@@ -113,6 +122,7 @@
   {
    "name": "Noah Ostlund",
    "team": "BUF",
+   "pos": "F",
    "status": "DTD",
    "injury": "undisclosed",
    "ret": "Months",
@@ -125,6 +135,7 @@
   {
    "name": "Mathieu Olivier",
    "team": "CBJ",
+   "pos": "F",
    "status": "IR",
    "injury": "",
    "ret": "Week-to-week",
@@ -137,6 +148,7 @@
   {
    "name": "Brayden Pachal",
    "team": "CGY",
+   "pos": "",
    "status": "DTD",
    "injury": "illness",
    "ret": "",
@@ -149,6 +161,7 @@
   {
    "name": "Brennan Othmann",
    "team": "CGY",
+   "pos": "F",
    "status": "DTD",
    "injury": "undisclosed",
    "ret": "Day-to-day",
@@ -161,6 +174,7 @@
   {
    "name": "Kevin Bahl",
    "team": "CGY",
+   "pos": "",
    "status": "IR",
    "injury": "Achilles",
    "ret": "Season",
@@ -173,6 +187,7 @@
   {
    "name": "Bowen Byram",
    "team": "CHI",
+   "pos": "D",
    "status": "IR",
    "injury": "upper-body",
    "ret": "",
@@ -185,6 +200,7 @@
   {
    "name": "Connor Bedard",
    "team": "CHI",
+   "pos": "F",
    "status": "OUT",
    "injury": "shoulder",
    "ret": "Months",
@@ -197,6 +213,7 @@
   {
    "name": "Patrick Kane",
    "team": "CHI",
+   "pos": "F",
    "status": "OUT",
    "injury": "lower-body",
    "ret": "",
@@ -209,6 +226,7 @@
   {
    "name": "Josh Manson",
    "team": "COL",
+   "pos": "",
    "status": "IR",
    "injury": "ankle",
    "ret": "Practicing",
@@ -221,6 +239,7 @@
   {
    "name": "Logan O'Connor",
    "team": "COL",
+   "pos": "F",
    "status": "OUT",
    "injury": "",
    "ret": "Week-to-week",
@@ -233,6 +252,7 @@
   {
    "name": "Mackenzie Blackwood",
    "team": "COL",
+   "pos": "G",
    "status": "OUT",
    "injury": "ankle",
    "ret": "Week-to-week",
@@ -245,9 +265,10 @@
   {
    "name": "Nathan MacKinnon",
    "team": "COL",
+   "pos": "F",
    "status": "IR",
    "injury": "lower-body",
-   "ret": "Months",
+   "ret": "",
    "detail": "MacKinnon (lower-body) has a good chance to return for the Winter Classic on December 31st.",
    "date": "2026-12-15",
    "source": "Daily Faceoff",
@@ -257,9 +278,10 @@
   {
    "name": "Lian Bichsel",
    "team": "DAL",
+   "pos": "D",
    "status": "IR",
    "injury": "lower-body",
-   "ret": "Months",
+   "ret": "",
    "detail": "Bichsel (lower-body) has a chance to return around Christmas.",
    "date": "2026-12-11",
    "source": "Daily Faceoff",
@@ -269,6 +291,7 @@
   {
    "name": "Matt Duchene",
    "team": "DAL",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "Months",
@@ -281,6 +304,7 @@
   {
    "name": "Radek Faksa",
    "team": "DAL",
+   "pos": "F",
    "status": "IR",
    "injury": "lower-body",
    "ret": "Months",
@@ -293,6 +317,7 @@
   {
    "name": "Tyler Myers",
    "team": "DAL",
+   "pos": "D",
    "status": "DTD",
    "injury": "lower-body",
    "ret": "Day-to-day",
@@ -305,6 +330,7 @@
   {
    "name": "John Gibson",
    "team": "DET",
+   "pos": "G",
    "status": "DTD",
    "injury": "",
    "ret": "Day-to-day",
@@ -317,6 +343,7 @@
   {
    "name": "Mason Appleton",
    "team": "DET",
+   "pos": "F",
    "status": "OUT",
    "injury": "undisclosed",
    "ret": "",
@@ -329,6 +356,7 @@
   {
    "name": "Michael Rasmussen",
    "team": "DET",
+   "pos": "F",
    "status": "OUT",
    "injury": "lower-body",
    "ret": "Day-to-day",
@@ -341,6 +369,7 @@
   {
    "name": "Alec Regula",
    "team": "EDM",
+   "pos": "",
    "status": "IR",
    "injury": "undisclosed",
    "ret": "Months",
@@ -353,6 +382,7 @@
   {
    "name": "Filip Hallander",
    "team": "EDM",
+   "pos": "F",
    "status": "OUT",
    "injury": "lower-body",
    "ret": "",
@@ -365,6 +395,7 @@
   {
    "name": "Frederik Andersen",
    "team": "EDM",
+   "pos": "G",
    "status": "IR",
    "injury": "undisclosed",
    "ret": "",
@@ -377,6 +408,7 @@
   {
    "name": "Zach Hyman",
    "team": "EDM",
+   "pos": "F",
    "status": "DTD",
    "injury": "concussion",
    "ret": "",
@@ -389,6 +421,7 @@
   {
    "name": "Jonah Gadjovich",
    "team": "FLA",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "",
@@ -401,6 +434,7 @@
   {
    "name": "Matthew Tkachuk",
    "team": "FLA",
+   "pos": "F",
    "status": "DTD",
    "injury": "upper-body",
    "ret": "",
@@ -413,10 +447,11 @@
   {
    "name": "Darcy Kuemper",
    "team": "LAK",
+   "pos": "G",
    "status": "DTD",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Kuemper (lower-body) left Thursday's game vs. Pittsburgh and did not return.",
+   "detail": "Kuemper (lower-body) has been placed on IR.",
    "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
@@ -425,6 +460,7 @@
   {
    "name": "Kirill Kaprizov",
    "team": "MIN",
+   "pos": "F",
    "status": "IR",
    "injury": "lower body",
    "ret": "",
@@ -437,6 +473,7 @@
   {
    "name": "Yakov Trenin",
    "team": "MIN",
+   "pos": "F",
    "status": "OUT",
    "injury": "lower body",
    "ret": "",
@@ -449,6 +486,7 @@
   {
    "name": "Chris Kreider",
    "team": "MTL",
+   "pos": "F",
    "status": "IR",
    "injury": "lower body",
    "ret": "",
@@ -461,6 +499,7 @@
   {
    "name": "Ivan Demidov",
    "team": "MTL",
+   "pos": "F",
    "status": "DTD",
    "injury": "undisclosed",
    "ret": "",
@@ -473,6 +512,7 @@
   {
    "name": "Brett Pesce",
    "team": "NJD",
+   "pos": "D",
    "status": "IR",
    "injury": "",
    "ret": "Week-to-week",
@@ -485,6 +525,7 @@
   {
    "name": "Cody Glass",
    "team": "NJD",
+   "pos": "F",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -497,6 +538,7 @@
   {
    "name": "Johnathan Kovacevic",
    "team": "NJD",
+   "pos": "D",
    "status": "IR",
    "injury": "ankle sprain",
    "ret": "",
@@ -509,6 +551,7 @@
   {
    "name": "Alexander Romanov",
    "team": "NYI",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "Months",
@@ -521,6 +564,7 @@
   {
    "name": "Anthony Duclair",
    "team": "NYI",
+   "pos": "F",
    "status": "OUT",
    "injury": "",
    "ret": "",
@@ -533,9 +577,10 @@
   {
    "name": "Kyle Palmieri",
    "team": "NYI",
+   "pos": "F",
    "status": "IR",
    "injury": "torn ACL and meniscus",
-   "ret": "Months",
+   "ret": "Season",
    "detail": "Palmieri (torn ACL and meniscus) is expected to miss the 6-8 months and the remainder of the 2026-27 season.",
    "date": "2026-11-27",
    "source": "Daily Faceoff",
@@ -545,6 +590,7 @@
   {
    "name": "Ryan Pulock",
    "team": "NYI",
+   "pos": "D",
    "status": "OUT",
    "injury": "shoulder",
    "ret": "",
@@ -557,6 +603,7 @@
   {
    "name": "Tony DeAngelo",
    "team": "NYI",
+   "pos": "D",
    "status": "DTD",
    "injury": "undisclosed",
    "ret": "",
@@ -569,8 +616,9 @@
   {
    "name": "Alberts Smits",
    "team": "NYR",
+   "pos": "",
    "status": "IR",
-   "injury": "",
+   "injury": "upper-body",
    "ret": "Months",
    "detail": "Šmits (upper-body) will miss 2-to-3 months.",
    "date": "2026-11-21",
@@ -581,6 +629,7 @@
   {
    "name": "Eeli Tolvanen",
    "team": "NYR",
+   "pos": "F",
    "status": "IR",
    "injury": "",
    "ret": "Months",
@@ -593,6 +642,7 @@
   {
    "name": "Gabriel Perreault",
    "team": "NYR",
+   "pos": "F",
    "status": "IR",
    "injury": "lower-body",
    "ret": "Practicing",
@@ -605,9 +655,10 @@
   {
    "name": "Igor Shesterkin",
    "team": "NYR",
+   "pos": "G",
    "status": "IR",
    "injury": "lower-body",
-   "ret": "",
+   "ret": "Season",
    "detail": "Shesterkin (lower-body) has been placed on Season Ending Injury Reserve.",
    "date": "2026-11-15",
    "source": "Daily Faceoff",
@@ -617,6 +668,7 @@
   {
    "name": "Joe Veleno",
    "team": "NYR",
+   "pos": "",
    "status": "IR",
    "injury": "lower-body",
    "ret": "Months",
@@ -629,6 +681,7 @@
   {
    "name": "Oliver Bjorkstrand",
    "team": "NYR",
+   "pos": "F",
    "status": "IR",
    "injury": "upper-body",
    "ret": "Months",
@@ -641,6 +694,7 @@
   {
    "name": "Pavel Dorofeyev",
    "team": "NYR",
+   "pos": "F",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -653,6 +707,7 @@
   {
    "name": "Warren Foegele",
    "team": "OTT",
+   "pos": "F",
    "status": "OUT",
    "injury": "",
    "ret": "",
@@ -665,6 +720,7 @@
   {
    "name": "William Eklund",
    "team": "OTT",
+   "pos": "",
    "status": "IR",
    "injury": "ankle",
    "ret": "",
@@ -677,6 +733,7 @@
   {
    "name": "Dan Vladar",
    "team": "PHI",
+   "pos": "G",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -689,6 +746,7 @@
   {
    "name": "Nikita Grebenkin",
    "team": "PHI",
+   "pos": "",
    "status": "IR",
    "injury": "upper-body",
    "ret": "",
@@ -701,6 +759,7 @@
   {
    "name": "Blake Lizotte",
    "team": "PIT",
+   "pos": "F",
    "status": "IR",
    "injury": "lower-body",
    "ret": "Week-to-week",
@@ -713,6 +772,7 @@
   {
    "name": "Egor Chinakhov",
    "team": "PIT",
+   "pos": "F",
    "status": "IR",
    "injury": "",
    "ret": "Week-to-week",
@@ -725,11 +785,12 @@
   {
    "name": "Elmer Soderblom",
    "team": "PIT",
+   "pos": "",
    "status": "IR",
    "injury": "upper-body",
-   "ret": "Practicing",
-   "detail": "Soderblom (upper-body) returned to practice in a non-contact jersey on Friday.",
-   "date": "2026-12-04",
+   "ret": "",
+   "detail": "Soderblom (upper-body) has been activated from IR.",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -737,6 +798,7 @@
   {
    "name": "Rickard Rakell",
    "team": "PIT",
+   "pos": "F",
    "status": "IR",
    "injury": "upper-body",
    "ret": "Week-to-week",
@@ -749,6 +811,7 @@
   {
    "name": "Ryan Graves",
    "team": "PIT",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "",
@@ -761,6 +824,7 @@
   {
    "name": "Trevor van Riemsdyk",
    "team": "PIT",
+   "pos": "D",
    "status": "DTD",
    "injury": "",
    "ret": "",
@@ -773,9 +837,10 @@
   {
    "name": "Berkly Catton",
    "team": "SEA",
+   "pos": "F",
    "status": "IR",
    "injury": "fractured patella",
-   "ret": "Months",
+   "ret": "Season",
    "detail": "Catton (fractured patella) will be out for the next 5+ months as he recovers from a successful surgery.",
    "date": "2026-12-02",
    "source": "Daily Faceoff",
@@ -785,6 +850,7 @@
   {
    "name": "Jared McCann",
    "team": "SEA",
+   "pos": "",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -797,6 +863,7 @@
   {
    "name": "Mackie Samoskevich",
    "team": "SEA",
+   "pos": "F",
    "status": "IR",
    "injury": "",
    "ret": "Week-to-week",
@@ -809,6 +876,7 @@
   {
    "name": "Igor Chernyshov",
    "team": "SJS",
+   "pos": "",
    "status": "IR",
    "injury": "upper-body",
    "ret": "",
@@ -821,6 +889,7 @@
   {
    "name": "Quentin Musty",
    "team": "SJS",
+   "pos": "",
    "status": "IR",
    "injury": "upper-body",
    "ret": "Week-to-week",
@@ -833,6 +902,7 @@
   {
    "name": "Dillon Dube",
    "team": "STL",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "",
@@ -845,6 +915,7 @@
   {
    "name": "Andrei Vasilevskiy",
    "team": "TBL",
+   "pos": "G",
    "status": "DTD",
    "injury": "",
    "ret": "",
@@ -857,6 +928,7 @@
   {
    "name": "Brandon Hagel",
    "team": "TBL",
+   "pos": "F",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -869,6 +941,7 @@
   {
    "name": "Conor Geekie",
    "team": "TBL",
+   "pos": "F",
    "status": "IR",
    "injury": "",
    "ret": "Months",
@@ -881,6 +954,7 @@
   {
    "name": "Emil Lilleberg",
    "team": "TBL",
+   "pos": "D",
    "status": "IR",
    "injury": "",
    "ret": "",
@@ -893,6 +967,7 @@
   {
    "name": "Pontus Holmberg",
    "team": "TBL",
+   "pos": "F",
    "status": "IR",
    "injury": "undisclosed",
    "ret": "",
@@ -905,6 +980,7 @@
   {
    "name": "Chris Tanev",
    "team": "TOR",
+   "pos": "D",
    "status": "IR",
    "injury": "",
    "ret": "Week-to-week",
@@ -917,6 +993,7 @@
   {
    "name": "Elvis Merzlikins",
    "team": "TOR",
+   "pos": "G",
    "status": "IR",
    "injury": "shoulder",
    "ret": "Months",
@@ -929,6 +1006,7 @@
   {
    "name": "Marshall Rifai",
    "team": "TOR",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "Week-to-week",
@@ -941,6 +1019,7 @@
   {
    "name": "Max Domi",
    "team": "TOR",
+   "pos": "",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -953,6 +1032,7 @@
   {
    "name": "Miles Wood",
    "team": "TOR",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "",
@@ -965,6 +1045,7 @@
   {
    "name": "Michael Carcone",
    "team": "UTA",
+   "pos": "F",
    "status": "OUT",
    "injury": "upper-body",
    "ret": "Months",
@@ -977,11 +1058,12 @@
   {
    "name": "Elias Pettersson",
    "team": "VAN",
+   "pos": "F",
    "status": "DTD",
-   "injury": "F",
+   "injury": "",
    "ret": "",
-   "detail": "Pettersson (F) left Wednesday's game after a collision with Paul Cotter and will not return.",
-   "date": "2026-12-16",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-17",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "holdout": false
@@ -989,6 +1071,7 @@
   {
    "name": "Filip Chytil",
    "team": "VAN",
+   "pos": "F",
    "status": "IR",
    "injury": "",
    "ret": "",
@@ -1001,6 +1084,7 @@
   {
    "name": "Jake DeBrusk",
    "team": "VAN",
+   "pos": "F",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -1013,6 +1097,7 @@
   {
    "name": "Thatcher Demko",
    "team": "VAN",
+   "pos": "G",
    "status": "IR",
    "injury": "hip",
    "ret": "",
@@ -1025,6 +1110,7 @@
   {
    "name": "Zeev Buium",
    "team": "VAN",
+   "pos": "D",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -1037,6 +1123,7 @@
   {
    "name": "Brett Howden",
    "team": "VGK",
+   "pos": "F",
    "status": "IR",
    "injury": "",
    "ret": "Week-to-week",
@@ -1049,6 +1136,7 @@
   {
    "name": "Victor Olofsson",
    "team": "VGK",
+   "pos": "F",
    "status": "DTD",
    "injury": "undisclosed",
    "ret": "",
@@ -1061,6 +1149,7 @@
   {
    "name": "Dylan DeMelo",
    "team": "WPG",
+   "pos": "D",
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
@@ -1073,6 +1162,7 @@
   {
    "name": "Nick Bjugstad",
    "team": "WPG",
+   "pos": "",
    "status": "IR",
    "injury": "",
    "ret": "",
@@ -1085,6 +1175,7 @@
   {
    "name": "Boone Jenner",
    "team": "WSH",
+   "pos": "F",
    "status": "OUT",
    "injury": "finger",
    "ret": "",
@@ -1097,6 +1188,7 @@
   {
    "name": "Jakob Chychrun",
    "team": "WSH",
+   "pos": "D",
    "status": "IR",
    "injury": "upper-body",
    "ret": "",

@@ -48,7 +48,9 @@
           slug: r.slug, b: b, p: p || null, gm: r.gm || null, news: (D.news && D.news['d27:' + r.k]) || [], grp: lgGroup(r.lg || (b && b.league)), age: ageOn(r.dob || (b && b.dob), '2027-09-15') };
       });
     }
-    var refs = { pre: D ? D.seeded : null, '30': last ? addDays(last, -30) : null, up: prev };
+    // "Last 30 days" counts back from today, not from the board's last update (fifth data audit: from the update it
+    // reached back before the November board and matched "Since September")
+    var refs = { pre: D ? D.seeded : null, '30': last ? addDays(E.now().toISOString().slice(0, 10), -30) : null, up: prev };
     rows.forEach(function (x) {
       x.m = {};
       Object.keys(refs).forEach(function (w) {
