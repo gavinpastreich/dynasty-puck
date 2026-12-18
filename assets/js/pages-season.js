@@ -427,6 +427,32 @@
     }
     return h + '</div>';
   }
+  // home page to-do line, two weeks before the tournament until it ends: your named prospects, and today's games for them
+  DP.wjcTodo = function (me) {
+    var D = me ? DP.wjcRows() : null; if (!D || !(D.W.games || []).length) return null;
+    var W = D.W, E = DP.E, now = E.now(), st = etDate(W.games[0]), en = new Date(W.end + 'T23:59:00-07:00');
+    if (now > en || st - now > 14 * 864e5) return null;
+    var mine = D.rows.filter(function (r) { return r.p.gm === me && r.named; }), out = D.rows.filter(function (r) { return r.p.gm === me && r.out; });
+    if (!mine.length && !out.length) return null;
+    var last = function (r) { return r.p.n.split(' ').slice(-1)[0]; };
+    var names = function (rs, k) { return rs.slice(0, k).map(function (r) { return esc(last(r)) + ' ' + (FLAG[r.nat] || ''); }).join(', ') + (rs.length > k ? ' +' + (rs.length - k) : ''); };
+    var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why === 'injured' ? 'injured' : 'withdrew') + ')'; }).join(', ') : '';
+    var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    if (today < W.games[0].d) { // calendar days (Eastern) to opening day
+      var dd = Math.round((Date.parse(W.games[0].d + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5);
+      return ['', '🌍', 'World Juniors ' + (dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ': ' + (mine.length ? mine.length + ' of your prospects named (' + names(mine, 4) + ')' : 'none of your prospects named') + outTxt, '#/wjc'];
+    }
+    var g = W.games.filter(function (x) { return x.d === today; }).map(function (x) {
+      var who = mine.filter(function (r) { return r.nat === x.a || r.nat === x.b; });
+      return who.length ? (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + ' ' + esc(etTime(x.t)) + ' (' + who.map(function (r) { return esc(last(r)); }).join(', ') + ')' : '';
+    }).filter(Boolean);
+    var po = (W.playoffs || []).filter(function (x) { return x.d === today; });
+    var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);
+    var tail = pts ? ' · ' + pts + ' points so far' : '';
+    if (g.length) return ['', '🌍', 'World Juniors today: ' + g.join(' · ') + tail, '#/wjc'];
+    if (po.length) return ['', '🌍', 'World Juniors today: ' + esc(po.map(function (x) { return x.g.replace(/ \d+$/, 's'); }).filter(function (x, i, A) { return A.indexOf(x) === i; }).join(', ')) + (mine.length ? ' · ' + mine.length + ' of your prospects were named' : '') + tail, '#/wjc'];
+    return ['', '🌍', 'World Juniors: ' + mine.length + ' of your prospects named (' + names(mine, 4) + '), no games for them today' + tail, '#/wjc'];
+  };
   DP.pages.wjc = {
     title: 'World Juniors',
     render: function (el, hsh) {

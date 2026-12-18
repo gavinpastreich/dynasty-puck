@@ -175,6 +175,7 @@
           if (chk && chk.gFailSet > 0.12) todo.push(['bad', '🥅', U.pct(chk.gFailSet) + ' chance of missing the 2-goalie-GP minimum with your set lineup', '#/team/' + encodeURIComponent(me)]);
         }
         if (DP.irTodo) todo = todo.concat(DP.irTodo(me));
+        if (DP.wjcTodo) { var wj = DP.wjcTodo(me); if (wj) todo.push(wj); }
         if (DP.calendarData && E.nowWeek() !== null && E.nowWeek() >= 0) { // who plays today (Eastern date), during a fantasy week
           var tday = E.dayIndex(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(E.now()));
           var cal = DP.calendarData(me, E.nowWeek()), on = cal ? cal.rows.filter(function (r) { return r.by[tday]; }) : [], st = on.filter(function (r) { return r.start; }).length;
