@@ -2189,3 +2189,10 @@ that column, the pool is built a turn later and the mocks run a slice at a time,
 kept, so a second visit draws it straight away; the player report still works it out in one go). Longest freeze: Preview
 0.44 s to 0.08 s, Draft Center 0.43 s to 0.08 s, the same text on both. `check_draft.js` checks the sliced projection
 against the one-go one.
+
+The league-lens fit (`E.fitLeagueLens`, behind the Trade Analyzer's "League-implied" lens) tries 900 lens settings on
+every real trade, and valued every player in those trades again for each one. A player's value only moves with three of
+the four settings (lam, disc, now) and a pick's with two (disc, pick), so each asset now keeps its value per setting it
+depends on and the 900 tries reuse them: the same fit (same lens, same error), about 2-5x faster (desktop: 60-83 ms to
+11-39 ms), and the Trade Analyzer's first draw at CPU 4x went from 0.20 s to 0.17 s. The kept values live on that
+call's own asset list, so a data change can't leave old ones behind.
