@@ -1637,3 +1637,9 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-star[aria-pressed=true] { color: var(--warn); }
 .aur-star:hover { color: var(--warn); }
 .aur-want li { align-items: center; }
+/* touch screens: the dashboard's quick links under the team card (19px) and the "New on the site" Open links (16px)
+   are at least 32px tall to tap (sixth HQ usability test) */
+@media (pointer: coarse) {
+  .yw-links a { display: inline-flex; align-items: center; min-height: 32px; }
+  #newscard li > a { display: inline-block; padding: 8px 4px; margin: -8px -4px; }
+}

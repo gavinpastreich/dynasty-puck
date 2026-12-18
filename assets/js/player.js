@@ -255,8 +255,29 @@
   DP.statTile = stat;
 
   // his NHL team's games in the next 7 days (Eastern dates), back-to-backs marked
+  // on no NHL roster now: the nightly snapshot of the 32 current rosters (p.nros, as of meta.nrosDate), then any NHL
+  // roster move seen after it (data/nhlmoves.js). null when there's no snapshot to go by
+  DP.offNhl = function (p) {
+    var nd = DP.meta.nrosDate, off = !!p.nros, mv = DP.nhlmoves;
+    if (!nd || !p.nhl) return null;
+    if (mv && mv.ev) mv.ev.forEach(function (e) { if (e[1] === p.nhl && e[0] > nd) off = !e[5]; });
+    return off;
+  };
+  // his club this season outside the NHL (the last such line on his NHL.com page; tournaments left out)
+  DP.clubNow = function (p) {
+    var sid = DP.meta.seasonId, c = null;
+    (p.car || []).forEach(function (s) { if (s[0] === sid && s[1] !== 'NHL' && !/Champions HL|WJC|Hlinka|Prospects|Olympic|Spengler/i.test(s[1])) c = s; });
+    return c;
+  };
   DP.nextGames = function (p) {
     var E = DP.E, sc = p.nt26 && DP.nhl.sched[p.nt26]; if (!sc) return '';
+    // a junior, college or AHL player: his NHL club's games aren't his (sixth HQ usability test: Chase Reid, at Michigan
+    // State, listed Seattle's week)
+    if (DP.offNhl(p)) {
+      var cl = DP.clubNow(p);
+      return '<div class="pc-next small"><span class="pct-k">📅 Next 7 days</span><span class="muted">Not on ' + esc(U.poss(p.nt26)) + ' NHL roster' +
+        (cl ? ': playing for ' + esc(cl[2]) + ' (' + esc(cl[1]) + ')' : '') + ', so no NHL games until a call-up.</span> <span class="faint" title="The NHL\'s current team rosters, checked nightly, and the roster moves seen since">(NHL rosters, ' + esc(U.date(new Date(DP.meta.nrosDate + 'T12:00:00Z'))) + ')</span></div>';
+    }
     var today = E.dayIndex(E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }));
     var g = sc.filter(function (r) { return r[0] >= today && r[0] < today + 7; });
     var day = function (d) { var t = new Date(E.seasonStart + d * 864e5); return t.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + ' ' + (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };

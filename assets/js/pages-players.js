@@ -36,7 +36,7 @@
         filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } }, ownerF],
         rowCls: function (p) { return DP.state.team && p.gm === DP.state.team ? 'mine' : ''; },
         cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'pos', l: 'Pos', v: function (p) { return p.slot; }, f: ui.pos }, { k: 'gm', l: 'Owner', v: function (p) { return p.gm || 'zz'; }, f: ui.owner }]
-          .concat(skCols(arr, view === 'rates')).concat([{ k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.r ? p.WAR : null; }, f: function (p) { return p.r ? ui.warCell(p.WAR) : '–'; } }])
+          .concat(skCols(arr, view === 'rates')).concat([{ k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.r ? p.WAR : null; }, f: function (p) { return p.r ? ui.warCell(p.WAR, p) : '–'; } }])
       });
     }
   };
@@ -78,7 +78,7 @@
             { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'pos', l: 'Pos', v: function (p) { return p.slot; }, f: ui.pos },
             me ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected 2026-27 category wins for your team', v: function (p) { return p._fit !== undefined ? p._fit : null; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint" title="Being worked out">…</span>'; } } : null,
             me ? { k: 'helps', l: 'Helps most', v: null, f: function (p) { if (!p._by) return ''; return '<span class="small">' + p._by.map(function (x, c) { return [c, x]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
-            { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR); } },
+            { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); } },
             { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Hot & Cold page.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
             // season totals are expected values (82.2 games, 14.28 goals): shown whole, sorted on the exact figure
             { k: 'gp', l: 'Proj GP', cls: 'num', v: function (p) { return p.projGP; }, f: function (p) { return U.fmt(p.projGP, 0); } },

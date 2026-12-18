@@ -67,7 +67,7 @@
             { k: 'proj', l: 'Proj GP 26-27', cls: 'num', v: function (x) { return x.p.projGP; } },
             { k: 'wk', l: 'Proj. graduation', cls: 'num', v: function (x) { return x.g.status === 'graduated' ? -1 : x.g.week !== null ? x.g.week : x.g.status === 'stays MNR' ? 99 : 100; }, f: function (x) { return x.g.week === null ? '<span class="faint">' + esc(x.g.status) + '</span>' : '<b>Wk ' + (x.g.week + 1) + '</b> <span class="small muted">' + U.date(x.g.date) + '</span>' + (x.p.inj ? ' <span class="badge warn" title="Currently injured or holding out: graduation likely delayed">delay?</span>' : ''); } },
             { k: 'prob', l: 'P(grad 26-27)', cls: 'num', v: function (x) { return x.g.prob; }, f: function (x) { return U.pct(x.g.prob); } },
-            { k: 'war', l: 'WAR', cls: 'num', v: function (x) { return x.p.r ? x.p.WAR : null; }, f: function (x) { return x.p.r ? ui.warCell(x.p.WAR) : '–'; } },
+            { k: 'war', l: 'WAR', cls: 'num', v: function (x) { return x.p.r ? x.p.WAR : null; }, f: function (x) { return x.p.r ? ui.warCell(x.p.WAR, x.p) : '–'; } },
             { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }]
         });
       } else {

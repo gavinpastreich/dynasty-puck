@@ -130,7 +130,7 @@
           { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.c.po; }, f: function (r) { return U.pct(r.c.po); } },
           { k: 'sp', l: 'Cap space', cls: 'num', v: function (r) { return r.sp; }, f: function (r) { return '<span class="' + (r.sp < 1 ? 'bad' : '') + '">' + U.m(r.sp) + '</span>'; } },
           { k: 'weak', l: 'Weakest cats', v: null, f: function (r) { return '<span class="small">' + weak(r.t).map(esc).join(', ') + '</span>'; } },
-          { k: 'chips', l: 'Sellers\' chips', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + '</span>'; }).join(', ') + '</span>' : '<span class="faint small">buying</span>'; } },
+          { k: 'chips', l: 'Sellers\' chips', title: 'A non-contender\'s two best players whose deals end within two seasons (then UFA), with projected 2026-27 WAR', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ui.injBadge(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + ' WAR</span>'; }).join(', ') + '</span>' : '<span class="faint small">buying</span>'; } },
           { k: 'go', l: '', v: null, f: function (r) { return r.t === me ? '' : '<a class="btn sm" href="' + U.hash('trade', null, { t: me ? me + ',' + r.t : r.t }) + '">' + (E.tradesClosed() ? 'Plan an offseason trade' : 'Build a trade') + '</a>'; }, csv: false }
         ]
       });
@@ -141,16 +141,22 @@
           { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p, { pos: 1 }); } },
           { k: 'gm', l: 'Owner', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } },
           { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return U.m(p.sal26); } },
-          { k: 'war', l: 'WAR 26-27', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR); }, title: 'Projected 2026-27 WAR (model)' },
-          { k: 'price', l: '2027 price', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.price : null; }, f: function (p) { var x = DP.htdValue(p); return x ? U.m(x.price, 1) + ' <span class="faint small">' + x.term + 'y</span>' : '–'; }, title: 'Model estimate of his 2027 auction price (middle) and the term that price sets' },
-          { k: 'htd', l: 'Hometown discount', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.total : null; }, f: function (p) { var x = DP.htdValue(p); return x ? '<b>' + U.m(x.total, 1) + '</b> <span class="faint small">' + U.m(x.perYr, 2) + '/yr</span>' : '–'; } }
+          { k: 'war', ph: 1, l: 'WAR 26-27', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); }, title: 'Projected 2026-27 WAR (model)' },
+          { k: 'price', ph: 1, l: '2027 price', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.price : null; }, f: function (p) { var x = DP.htdValue(p); return x ? U.m(x.price, 1) + ' <span class="faint small">' + x.term + 'y</span>' : '–'; }, title: 'Model estimate of his 2027 auction price (middle) and the term that price sets' },
+          { k: 'htd', ph: 1, l: 'Hometown discount', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.total : null; }, f: function (p) { var x = DP.htdValue(p); return x ? '<b>' + U.m(x.total, 1) + '</b> <span class="faint small">' + U.m(x.perYr, 2) + '/yr</span>' : '–'; } }
         ].concat(extra || []);
       };
+      // buyers with the cap room for him: a column only when it differs between rentals (it read 9 on all 40, since every
+      // rental fit the tightest buyer. HQ usability test); otherwise one line under the table
+      var fitN = function (p) { return contenders.filter(function (t) { return E.teamCap(t)[0].space >= p.sal26; }).length; };
+      var fitAll = rent.length && rent.every(function (p) { return fitN(p) === contenders.length; });
+      var fitCol = fitAll ? [] : [{ k: 'fit', l: 'Contenders with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space right now' }];
       ui.table(U.qs('#dl-rent', el), {
         rows: rent, sort: 'war', csv: 'deadline-rentals.csv', empty: 'No pending free agents on non-contending teams.',
-        cols: htdCols([{ k: 'fit', l: 'Contenders with room', cls: 'num', v: function (p) { return contenders.filter(function (t) { return E.teamCap(t)[0].space >= p.sal26; }).length; }, title: 'Contending or bubble teams with at least his salary in cap space right now' },
-          { k: 'go', l: '', v: null, csv: false, f: function (p) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '">What would it take?</a>'; } }])
+        cols: htdCols(fitCol.concat([
+          { k: 'go', l: '', v: null, csv: false, f: function (p) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '">What would it take?</a>'; } }]))
       });
+      if (fitAll) U.qs('#dl-rent', el).insertAdjacentHTML('afterend', '<p class="small muted" style="padding:0 12px 12px">Every rental here fits under the cap of all ' + contenders.length + ' contending or bubble teams right now.</p>');
       if (me) {
         var mine = E.rosters[me].filter(function (p) { return p.r && DP.pendingUFA(p); }).sort(U.by(function (p) { return p.WAR; }, true));
         ui.table(U.qs('#dl-mine', el), { rows: mine, sort: 'htd', empty: 'None of your players\' contracts end after this season.', cols: htdCols() });
@@ -236,7 +242,16 @@
       DP.getSim(function (sim) {
         if (!U.qs('#po-br', el)) return;
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
-        var order = sim.slice().sort(function (a, b) { return a.avgSeed - b.avgSeed; }), seeds = order.slice(0, PO.teams || 8).map(function (r) { return r.t; });
+        // projected seeds: the projected standings (category win %), with each division's leader in the top seeds when
+        // the league says so, as the simulation seeds every season (sixth HQ usability test: sorting by average seed put
+        // two East teams in seeds 1-2)
+        var order = sim.slice().sort(function (a, b) { return b.pct - a.pct || a.avgSeed - b.avgSeed; }).map(function (r) { return r.t; });
+        var divs = (DP.league.fantrax || {}).divisions || {};
+        if (PO.divisionWinnersTopSeeds && order.some(function (t) { return divs[t]; })) {
+          var seenD = {}, winners = order.filter(function (t) { var d = divs[t]; if (!d || seenD[d]) return false; seenD[d] = 1; return true; });
+          order = winners.concat(order.filter(function (t) { return winners.indexOf(t) < 0; }));
+        }
+        var seeds = order.slice(0, PO.teams || 8);
         var br = PO.bracket || [[1, 8], [4, 5], [3, 6], [2, 7]];
         var tm = function (t, k) { var r = by[t]; return '<div class="bt' + (t === me ? ' mine' : '') + '"><span class="sd">' + (k + 1) + '</span>' + U.teamChip(t, { link: 1 }) + '<span class="num small muted">' + U.pct(r.po) + '</span></div>'; };
         var b = '<div class="bracket"><div class="bcol"><div class="bh">Round 1 · week ' + (wks[0] + 1) + '</div>' + br.map(function (m) {
@@ -250,7 +265,7 @@
         b += '<div class="bcol"><div class="bh">Round 2 · week ' + (wks[1] + 1) + '</div>' + r2p.map(function (pr) { return '<div class="bm">' + cell(pr[0], 'r2', 'chance to reach round 2') + cell(pr[1], 'r2', 'chance to reach round 2') + '</div>'; }).join('') + '</div>';
         b += '<div class="bcol"><div class="bh">Final · week ' + (wks[2] + 1) + '</div><div class="bm">' + cell(fin[0], 'fin', 'chance to reach the final') + cell(fin[1], 'fin', 'chance to reach the final') + '</div></div>';
         b += '<div class="bcol"><div class="bh">Champion</div><div class="bm champ">' + cell(champ, 'champ', 'title odds') + '</div></div></div>';
-        b += '<p class="small muted">Later rounds show the more likely team from each pair, with its chance to get that far; a projection, not a forecast of any one matchup.</p>';
+        b += '<p class="small muted">Seeds follow the projected standings' + (PO.divisionWinnersTopSeeds ? ', with each division\'s projected leader in seeds 1-2' : '') + '. Later rounds show the more likely team from each pair, with its chance to get that far; a projection, not a forecast of any one matchup.</p>';
         U.qs('#po-br', el).innerHTML = b;
         var ST = DP.stakes(sim), sb = U.qs('#po-stakes', el);
         if (sb) sb.innerHTML = !ST || !ST.games.length ? '<p class="small muted">No regular-season week left to decide.</p>' :
@@ -479,7 +494,11 @@
       if (!D) { el.innerHTML = h + '<div class="callout">Tournament details aren\'t loaded yet (tools/research/wjc.json).</div>'; return; }
       var W = D.W, g0 = (W.games || [])[0], st = g0 ? etDate(g0) : new Date(W.start + 'T17:00:00Z'), en = new Date(W.end + 'T23:59:00-07:00'), now = E.now();
       var cd = st > now ? countdown(st) : null, live = !cd && now <= en;
-      h += '<div class="countdown">' + (cd ? '<div><div class="cd-n num">' + cd.d + '</div><div class="cd-l">days</div></div>' : '<div><div class="cd-n">' + (live ? '🔴' : '🏁') + '</div><div class="cd-l">' + (live ? 'on now' : 'over') + '</div></div>') +
+      // calendar days (Eastern) to opening day, as the dashboard counts them (the whole days left read 7 here and 8 there.
+      // HQ usability test); the exact time to the first game is in the tooltip
+      var etToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+      var cdays = cd && g0 ? Math.round((Date.parse(g0.d + 'T12:00:00Z') - Date.parse(etToday + 'T12:00:00Z')) / 864e5) : cd ? cd.d : 0;
+      h += '<div class="countdown">' + (cd ? '<div title="' + esc('Days to opening day; first game in ' + cd.text) + '"><div class="cd-n num">' + cdays + '</div><div class="cd-l">' + (cdays === 1 ? 'day' : 'days') + '</div></div>' : '<div><div class="cd-n">' + (live ? '🔴' : '🏁') + '</div><div class="cd-l">' + (live ? 'on now' : 'over') + '</div></div>') +
         '<div class="cd-t"><b>' + esc(W.name) + '</b>: ' + esc(U.date(new Date(W.start + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(W.end + 'T12:00:00Z'))) + ', ' + esc((W.venues || []).join(' and ')) + '. ' + esc(W.eligibility || '') + '</div></div>';
       (W.status || []).forEach(function (t) { h += '<div class="callout warn small">' + esc(t) + '</div>'; });
       var rows = D.rows, owned = rows.filter(function (r) { return r.owned; });
@@ -488,7 +507,12 @@
         DP.statTile('On league rosters', String(owned.length), owned.filter(inT).length + ' from a country in the tournament') +
         DP.statTile('Already in the NHL', String(rows.filter(function (r) { return r.nhl && r.owned; }).length), 'owned; NHL teams rarely release them') +
         DP.statTile('On a roster or camp list', String(rows.filter(function (r) { return r.named; }).length), Object.keys(W.rosters || {}).length ? rows.filter(function (r) { return r.named && DP.wjcFinal(W, r.named); }).length + ' on final rosters, ' + rows.filter(function (r) { return r.named && !DP.wjcFinal(W, r.named); }).length + ' on camp lists' : 'rosters not named yet') +
-        (me ? DP.statTile('Yours', String(owned.filter(function (r) { return r.p.gm === me; }).length), owned.filter(function (r) { return r.p.gm === me && inT(r) && !r.nhl; }).length + ' outside the NHL, from a country in it') : '') + '</div>';
+        (me ? (function () {
+          // yours on a roster or camp list, as the dashboard counts them (this read 8 against the dashboard's 7: it counted
+          // every eligible prospect you own. HQ usability test)
+          var my = owned.filter(function (r) { return r.p.gm === me; }), myN = my.filter(function (r) { return r.named; });
+          return DP.statTile('Yours', String(myN.length), (Object.keys(W.rosters || {}).length ? myN.filter(function (r) { return DP.wjcFinal(W, r.named); }).length + ' on final rosters, ' + myN.filter(function (r) { return !DP.wjcFinal(W, r.named); }).length + ' on camp lists; ' : 'on a roster or camp list; ') + my.length + ' eligible by age');
+        })() : '') + '</div>';
       // groups
       h += '<div class="grid g2">' + Object.keys(W.groups || {}).map(function (g) {
         var G = W.groups[g];
