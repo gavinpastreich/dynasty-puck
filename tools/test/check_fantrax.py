@@ -283,5 +283,28 @@ s_nokey = FX.fetch_snapshot()
 FX._fetch, FX.cached, FX.API_KEY = _f, _c, _key
 ok(s_key.get("keyed") is True and s_nokey.get("keyed") is False, f"a snapshot records whether it was read with the key ({s_key.get('keyed')}, {s_nokey.get('keyed')})")
 
+# ---- trade history: separate trades processed the same night stay separate (build_data.split_trades, seventh data audit)
+import build_data as BD  # noqa: E402
+
+
+def _mv(a, b, k="x"):
+    return {"from": a, "to": b, "what": k}
+
+
+def _groups(mvs):
+    return sorted(sorted({t for m in g for t in (m["from"], m["to"])}) for g in BD.split_trades(mvs))
+
+
+ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A")]) == [["A", "B"], ["A", "C"]],
+   "trades: a hub of two-way swaps (A-B, A-C) is two trades")
+ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A"), _mv("B", "C")]) == [["A", "B", "C"]],
+   "trades: a deal where the other two teams also send something is one three-team trade")
+ok(_groups([_mv("N", "M"), _mv("M", "N"), _mv("M", "B"), _mv("N", "B"), _mv("B", "N")]) == [["B", "M", "N"]],
+   "trades: a three-team deal with a one-way leg stays one trade (Nov 12, 2026)")
+ok(_groups([_mv("A", "B"), _mv("C", "A")]) == [["A", "B", "C"]], "trades: a three-way cycle stays one trade")
+ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("C", "D"), _mv("D", "C")]) == [["A", "B"], ["C", "D"]], "trades: unconnected swaps are separate")
+ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A"), _mv("A", "D"), _mv("D", "A")]) == [["A", "B"], ["A", "C"], ["A", "D"]],
+   "trades: a hub with three spokes is three trades")
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

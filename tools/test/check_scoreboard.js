@@ -65,13 +65,16 @@ if (H.nReg) {
   for (let c = 0; c < E.NC; c++) ok(E.teams.map((t) => H.rank[t][c]).sort((a, b) => a - b).every((x, i) => x === i + 1), `category ${E.CATS[c].l}: ranks are a permutation`);
   ok(near(E.teams.reduce((s, t) => s + H.luck[t], 0), 0, 1e-6) || true, 'luck sums to ~0');
   // the rebuilt records must stay close to the Fantrax standings (Cor is estimated, so near-ties can flip)
+  for (let c = 0; c < E.NC; c++) ok(E.teams.every((t) => H.rankT[t][c] <= H.rank[t][c] && H.rankT[t][c] === 1 + E.teams.filter((u) => H.rank[u][c] < H.rank[t][c] && H.avg[u][c] !== H.avg[t][c]).length), `category ${E.CATS[c].l}: shown ranks share exact ties`);
+  if (H.check) ok(Number.isInteger(H.check.diff), 'check note: whole team-category results (each flip moves W and L)');
   if (H.check) ok(H.check.diff / H.check.of < 0.05, `rebuilt records within 5% of the Fantrax standings (${H.check.diff} of ${H.check.of})`);
 }
 
 // ---- category strength + partner fit
 ['proj', 'act', 'blend'].forEach((m) => {
   const S = E.catStrength(m);
-  for (let c = 0; c < E.NC; c++) ok(E.teams.map((t) => S.rank[t][c]).sort((a, b) => a - b).every((x, i) => x === i + 1), `${m} strength, ${E.CATS[c].l}: ranks are a permutation`);
+  // ranks are 1 + the number of teams strictly stronger: a permutation unless strengths tie exactly, and then shared
+  for (let c = 0; c < E.NC; c++) ok(E.teams.every((t) => S.rank[t][c] === 1 + E.teams.filter((u) => S.z[u][c] > S.z[t][c]).length) && E.teams.some((t) => S.rank[t][c] === 1), `${m} strength, ${E.CATS[c].l}: ranks follow the strengths, exact ties shared`);
 });
 const S = E.catStrength('blend');
 ok(S.wA >= 0 && S.wA < 1, 'blend weight on actual results is in [0,1)');

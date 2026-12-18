@@ -58,8 +58,13 @@
     var E = DP.E, act = E.actual(), done = act ? act.done : 0, H = DP.allPlayH2H ? DP.allPlayH2H() : null;
     var real = H ? H.real.filter(function (g) { return (g.a === a && g.b === b) || (g.a === b && g.b === a); }).map(function (g) { return { n: g.n, s: g.a === a ? g.sa : g.sb }; }) : [];
     var next = DP.meta.h2h.filter(function (m) { return m[0] > done && ((m[1] === a && m[2] === b) || (m[1] === b && m[2] === a)); }).map(function (m) { return m[0]; });
-    var sim = null;
-    if (next.length) {
+    var sim = null, sc = DP.league.score;
+    if (next.length && sc && sc.teams && sc.week === next[0] && !sc.final && DP.liveOdds) {
+      // the week being played: odds from the score so far (as on the Live page), not the pre-week projection (seventh data audit)
+      var o = DP.liveOdds(a, b);
+      if (o) sim = { n: next[0], live: 1, win: o.win, loss: o.loss, tie: o.tie, ls: E.liveScore(o) };
+    }
+    if (next.length && !sim) {
       var wi = next[0] - 1, s = E.simWeek(E.baseline[a][wi], E.baseline[b][wi], 3000, 11), pr = E.matchupProbs(E.baseline[a][wi], E.baseline[b][wi]);
       sim = { n: next[0], win: s.win, loss: s.loss, tie: s.tie, cats: pr.map(function (x) { return x.w + x.t / 2; }) };
     }
@@ -87,20 +92,21 @@
       }).join('') + '</div></div>';
       // categories
       var S = E.catStrength('blend'), Hh = S.hist, P = S.proj, nT = T.length, catEdge = [0, 0];
-      h += '<div class="card tp-card" style="margin-top:14px"><h2>Category by category</h2><div class="hint">Bars = category strength rank in the league (actual results so far blended with the rest-of-season projection, as on Category Insights). Numbers = ' + (Hh.nReg ? 'per week so far' : 'projected per week') + ' and league rank.</div><div class="tp-rows">' + E.CATS.map(function (cat, c) {
+      h += '<div class="card tp-card" style="margin-top:14px"><h2>Category by category</h2><div class="hint">Bars = category strength rank in the league (actual results so far blended with the rest-of-season projection, as on Category Insights); the highlighted side ranks higher there. Numbers = ' + (Hh.nReg ? 'per week so far and the league rank on those alone' : 'projected per week and league rank') + '.</div><div class="tp-rows">' + E.CATS.map(function (cat, c) {
         var ra = S.rank[a][c], rb = S.rank[b][c], va = Hh.nReg ? Hh.avg[a][c] : P.avg[a][c], vb = Hh.nReg ? Hh.avg[b][c] : P.avg[b][c];
+        var na = Hh.nReg ? Hh.rankT[a][c] : ra, nb = Hh.nReg ? Hh.rankT[b][c] : rb;   // the rank that goes with the number shown (seventh data audit)
         if (ra < rb) catEdge[0]++; else if (rb < ra) catEdge[1]++;
-        var bar = function (r, side) { return '<span class="tp-bar ' + side + '"><i style="width:' + Math.round((nT - r + 1) / nT * 100) + '%;background:' + U.teamColor(side === 'l' ? a : b) + '"></i></span>'; };
-        return '<div class="tp-row cat"><span class="tp-v l' + (ra < rb ? ' win' : '') + '">' + catFmt(c, va) + ' <span class="faint">' + U.ord(ra) + '</span></span>' + bar(ra, 'l') + '<span class="tp-l" title="' + esc(cat.name) + '">' + esc(cat.l) + '</span>' + bar(rb, 'r') + '<span class="tp-v r' + (rb < ra ? ' win' : '') + '"><span class="faint">' + U.ord(rb) + '</span> ' + catFmt(c, vb) + '</span></div>';
+        var bar = function (r, side) { return '<span class="tp-bar ' + side + '" title="Strength rank (blend): ' + U.ord(r) + '"><i style="width:' + Math.round((nT - r + 1) / nT * 100) + '%;background:' + U.teamColor(side === 'l' ? a : b) + '"></i></span>'; };
+        return '<div class="tp-row cat"><span class="tp-v l' + (ra < rb ? ' win' : '') + '">' + catFmt(c, va) + ' <span class="faint">' + U.ord(na) + '</span></span>' + bar(ra, 'l') + '<span class="tp-l" title="' + esc(cat.name) + '">' + esc(cat.l) + '</span>' + bar(rb, 'r') + '<span class="tp-v r' + (rb < ra ? ' win' : '') + '"><span class="faint">' + U.ord(nb) + '</span> ' + catFmt(c, vb) + '</span></div>';
       }).join('') + '</div><p class="small muted" style="margin-top:8px">' + esc(U.teamName(a)) + ' ranks higher in <b>' + catEdge[0] + '</b>, ' + esc(U.teamName(b)) + ' in <b>' + catEdge[1] + '</b> of 15.</p></div>';
       // meetings
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Head to head</h2>';
       if (M.real.length) h += '<ul class="list-plain">' + M.real.map(function (g) { var res = g.s.W > g.s.L ? 'W' : g.s.W < g.s.L ? 'L' : 'T'; return '<li><span class="wkchip ' + res + '"><span class="wk">W' + g.n + '</span><b>' + res + '</b> <span class="num">' + g.s.W + '-' + g.s.L + '-' + g.s.T + '</span></span> <span class="small muted">' + esc(U.poss(U.teamName(a))) + ' result</span></li>'; }).join('') + '</ul>';
       else h += '<p class="small muted">They haven\'t met yet this season.</p>';
       if (M.all && M.weeks) h += '<p class="small">All-play, every week played (' + M.weeks + '): <b>' + esc(U.teamName(a)) + ' ' + M.all.W + '-' + M.all.L + '-' + M.all.T + '</b> in categories, ' + M.all.wk[0] + '-' + M.all.wk[1] + '-' + M.all.wk[2] + ' in weeks. <a href="#/rivals">Rivalries</a></p>';
-      if (M.sim) h += '<div class="tp-sim"><div class="small muted">Next meeting: Week ' + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
+      if (M.sim) h += '<div class="tp-sim"><div class="small muted">' + (M.sim.live ? 'This week, being played: Week ' : 'Next meeting: Week ') + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
         '<div class="tp-odds"><span style="width:' + (M.sim.win * 100).toFixed(1) + '%;background:' + U.teamColor(a) + '"></span><span style="width:' + (M.sim.tie * 100).toFixed(1) + '%" class="tie"></span><span style="width:' + (M.sim.loss * 100).toFixed(1) + '%;background:' + U.teamColor(b) + '"></span></div>' +
-        '<div class="small"><b>' + U.pct(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.pct(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">(projected lineups, 3,000 simulated weeks)</span></div></div>';
+        '<div class="small"><b>' + U.pct(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.pct(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live page</a>)' : '(projected lineups, 3,000 simulated weeks)') + '</span></div></div>';
       else h += '<p class="small muted">No more scheduled meetings in the regular season.</p>';
       var fit = E.partnerFit(a, b), cl = function (x) { return x.map(function (y) { return E.CATS[y.c].l; }).join(', '); };
       h += '</div><div class="card"><h2>Trade fit</h2><div class="hint">Categories one side is strong in and the other needs (from the category ranks above).</div>' +
@@ -123,7 +129,7 @@
           var plain = function (v, X) { var d = document.createElement('div'); d.innerHTML = r.f(v, X); return d.textContent; };
           rows.push({ kind: 'text', text: r.l + ':  ' + plain(r.a, A) + (r.win === 'a' ? ' ◀' : '') + '   vs   ' + plain(r.b, B) + (r.win === 'b' ? ' ◀' : '') });
         });
-        if (M.sim) rows.push({ kind: 'text', text: 'Next meeting (Week ' + M.sim.n + '): ' + U.pct(M.sim.win, 0) + ' / ' + U.pct(M.sim.tie, 0) + ' tie / ' + U.pct(M.sim.loss, 0) + ' (model)', muted: true });
+        if (M.sim) rows.push({ kind: 'text', text: (M.sim.live ? 'This week (Week ' + M.sim.n + ', being played): ' : 'Next meeting (Week ' + M.sim.n + '): ') + U.pct(M.sim.win, 0) + ' / ' + U.pct(M.sim.tie, 0) + ' tie / ' + U.pct(M.sim.loss, 0) + (M.sim.live ? ' (score ' + M.sim.ls.join('-') + ' so far)' : ' (model)'), muted: true });
         DP.shareCard({ title: 'Tale of the Tape', sub: U.teamName(a) + ' vs ' + U.teamName(b), accent: U.teamColor(a), rows: rows, foot: ((DP.meta.alerts || {}).siteUrl || '') + U.hash('tape', null, { a: a, b: b }) }, 'dynasty-puck-tape-' + a + '-' + b + '.png');
       });
     }

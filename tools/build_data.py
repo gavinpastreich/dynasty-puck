@@ -1591,6 +1591,37 @@ def attach_depth(players):
 
 
 # ----------------------------------------------------------------------------- league trades & draft picks
+def split_trades(mvs):
+    """One day's asset moves (each {"from", "to", ...}) -> trades. Teams joined by moves form one trade, except a hub:
+    one team swapping with two or more others that send each other nothing, every swap going both ways. Fantrax's
+    trade export has no trade id, and that is how separate trades processed the same night look (Jul 24, 2026 and
+    Dec 18, 2025 differ in objection count, so they are known to be separate), so each swap is its own trade.
+    A real three-team deal sends something between the other teams too, or has a one-way leg (Nov 12, 2026)."""
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for mv in mvs:
+        parent[find(mv["from"])] = find(mv["to"])
+    groups = defaultdict(list)
+    for mv in mvs:
+        groups[find(mv["from"])].append(mv)
+    out = []
+    for g in groups.values():
+        pairs = defaultdict(set)
+        for mv in g:
+            pairs[frozenset((mv["from"], mv["to"]))].add(mv["from"])
+        if len(pairs) >= 2 and len(set.intersection(*[set(p) for p in pairs])) == 1 and all(len(d) == 2 for d in pairs.values()):
+            out += [[mv for mv in g if frozenset((mv["from"], mv["to"])) == p] for p in pairs]
+        else:
+            out.append(g)
+    return out
+
+
 def load_trades(players):
     """Fantrax trade history -> trades (grouped) + current draft-pick ownership (replayed from pick trades)."""
     folder = os.path.join(RAW, "league")
@@ -1636,27 +1667,15 @@ def load_trades(players):
             if cands:
                 mv["id"] = cands[0]["id"]
         moves.append(mv)
-    # group into trades: same date + connected teams
+    # group into trades: same date, period and objection count (Fantrax counts objections per trade), then connected
+    # teams, with a hub of two-way swaps split into its swaps (split_trades)
     trades = []
     by_date = defaultdict(list)
     for mv in moves:
-        by_date[mv["date"]].append(mv)
-    for date in sorted(by_date):
-        mvs = by_date[date]
-        parent = {}
-
-        def find(x):
-            parent.setdefault(x, x)
-            while parent[x] != x:
-                parent[x] = parent[parent[x]]
-                x = parent[x]
-            return x
-        for mv in mvs:
-            parent[find(mv["from"])] = find(mv["to"])
-        groups = defaultdict(list)
-        for mv in mvs:
-            groups[find(mv["from"])].append(mv)
-        for g in groups.values():
+        by_date[(mv["date"], mv["period"], mv["obj"])].append(mv)
+    for key in sorted(by_date):
+        date = key[0]
+        for g in split_trades(by_date[key]):
             teams = sorted(set([m["from"] for m in g] + [m["to"] for m in g]))
             trades.append({"date": date, "period": g[0]["period"], "teams": teams, "moves": g,
                            "obj": max(m["obj"] for m in g),
@@ -1784,20 +1803,7 @@ def add_logged_trades(league, moves):
             by_day[e["d"]].append(e)
     added = 0
     for day, evs in sorted(by_day.items()):
-        parent = {}
-
-        def find(x):
-            parent.setdefault(x, x)
-            while parent[x] != x:
-                parent[x] = parent[parent[x]]
-                x = parent[x]
-            return x
-        for e in evs:
-            parent[find(e["from"])] = find(e["to"])
-        groups = defaultdict(list)
-        for e in evs:
-            groups[find(e["from"])].append(e)
-        for g in groups.values():
+        for g in split_trades(evs):
             dirs = {(e["from"], e["to"]) for e in g}
             if not any((b, a) in dirs for a, b in dirs) and not any(e["type"] in ("pick", "cap") for e in g):
                 continue  # one-way player move: waiver claim

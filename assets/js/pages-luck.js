@@ -1,7 +1,7 @@
 /* Dynasty Puck HQ - Buy Low / Sell High: who is scoring (or stopping pucks) above or below his own normal rate this
  * season, the classic regression signal for trades and pickups.
  *   Skaters: goals vs expected goals = this season's shots x his normal shooting % (his last three NHL seasons, shrunk
- *     toward the league rate for his position with 120 shots of weight).
+ *     toward the league rate for his position with LUCK.shPrior (300) shots of weight).
  *   Goalies: goals saved vs his normal save % (last three seasons, shrunk toward the league with 1,500 shots) on an
  *     estimate of this season's shots against (GAA x games / (1 - SV%)).
  * Only facts go in (NHL stats); the "normal" rate and the flags are a documented model, shown as such. */
@@ -118,7 +118,7 @@
         { k: 'gp', l: 'GP', cls: 'num' },
         { k: 'G', l: 'G', cls: 'num' }, { k: 'S', l: 'SOG', cls: 'num' },
         { k: 'sh', l: 'Sh%', cls: 'num', v: function (r) { return r.sh; }, f: function (r) { return U.pct(r.sh, 1); } },
-        { k: 'base', l: 'Normal', cls: 'num', title: 'His normal shooting %: last three seasons, pulled toward the league with 120 shots', v: function (r) { return r.base; }, f: function (r) { return U.pct(r.base, 1) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
+        { k: 'base', l: 'Normal', cls: 'num', title: 'His normal shooting %: last three seasons, pulled toward the league with ' + LUCK.shPrior + ' shots', v: function (r) { return r.base; }, f: function (r) { return U.pct(r.base, 1) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
         { k: 'd', l: 'Goals vs expected', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return ui.delta(r.d, 1); } },
         { k: 'z', l: 'How unusual', cls: 'num', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
         { k: 'ros', l: 'Projection assumes', cls: 'num', v: function (r) { return r.ros; }, f: function (r) { return r.ros === null ? '–' : U.pct(r.ros, 1); } },

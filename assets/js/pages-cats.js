@@ -88,13 +88,13 @@
           var avgR = E.sum(S.rank[t]) / E.NC;
           return '<tr class="' + (t === me ? 'mine' : '') + '"><td><a href="#/team/' + encodeURIComponent(t) + '">' + U.teamBadge(t) + ' <b>' + esc(U.teamName(t)) + '</b></a></td>' + E.CATS.map(function (cat, c) {
             var tip = '<div class="tv">' + esc(U.teamName(t)) + ' · ' + esc(cat.l) + '</div><div class="tl">' + esc(MODES.filter(function (m) { return m[0] === mode; })[0][1]) + ': ' + U.ord(S.rank[t][c]) + ' of ' + nT +
-              (H.nReg ? '<br>So far: ' + fmt(c, H.avg[t][c]) + (E.CATS[c].ratio ? '' : '/wk') + ' (' + U.ord(H.rank[t][c]) + '), record ' + recTxt(H.rec[t][c]) + ', beats ' + U.pct(H.ap[t][c]) + ' of the league' : '') +
+              (H.nReg ? '<br>So far: ' + fmt(c, H.avg[t][c]) + (E.CATS[c].ratio ? '' : '/wk') + ' (' + U.ord(H.rankT[t][c]) + '), record ' + recTxt(H.rec[t][c]) + ', beats ' + U.pct(H.ap[t][c]) + ' of the league' : '') +
               '<br>Rest of season: ' + fmt(c, P.avg[t][c]) + (E.CATS[c].ratio ? '' : '/wk') + ' (' + U.ord(P.rank[t][c]) + ')</div>';
             var txt = show === 'rank' ? S.rank[t][c] : show === 'val' ? fmt(c, valOf(t, c)) : recTxt(H.rec[t][c]);
             return '<td class="hc" style="background:' + cellBg(S.z[t][c]) + '" data-tip="' + esc(tip) + '">' + txt + '</td>';
           }).join('') + '<td class="num"><b>' + U.fmt(avgR, 1) + '</b></td></tr>';
         }).join('') + '</tbody></table></div>' +
-        (H.check ? '<p class="small muted" style="padding:0 14px 12px;margin:0">Check: the rebuilt category records differ from the Fantrax standings on ' + H.check.diff + ' of ' + H.check.of + ' team-category decisions (Cor is counted from the NHL play-by-play, not Fantrax\'s own records, so near-ties in Cor can flip).' + (H.check.fx ? ' Weekly scores and the standings use Fantrax\'s official score for each matchup (' + H.check.fx + ' on file; ' + H.check.off + ' differ from the rebuild by a category or so).' : '') + '</p>' : '') + '</div>';
+        (H.check ? '<p class="small muted" style="padding:0 14px 12px;margin:0">Check: the rebuilt category records differ from the Fantrax standings on ' + H.check.diff + ' of ' + H.check.of + ' team-category results (Cor is counted from the NHL play-by-play, not Fantrax\'s own records, so near-ties in Cor can flip).' + (H.check.fx ? ' Weekly scores and the standings use Fantrax\'s official score for each matchup (' + H.check.fx + ' on file; ' + H.check.off + ' differ from the rebuild by a category or so).' : '') + '</p>' : '') + '</div>';
 
       // ---------------- my team
       if (me && E.rosters[me]) h += myTeam(me, S) + partners(me, S);
@@ -128,12 +128,12 @@
         var call = x.r >= weakN ? others.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ')
           : x.r <= strongN ? others.slice().sort(function (a, b) { return S.rank[b][c] - S.rank[a][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ') : '';
         return '<tr><td><a class="catlnk" href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
-          (H.nReg ? '<td class="num">' + fmt(c, H.avg[me][c]) + '</td><td class="num">' + U.ord(H.rank[me][c]) + '</td><td class="num">' + recTxt(H.rec[me][c]) + '</td><td class="num">' + U.pct(H.ap[me][c]) + '</td>' : '') +
+          (H.nReg ? '<td class="num">' + fmt(c, H.avg[me][c]) + '</td><td class="num">' + U.ord(H.rankT[me][c]) + '</td><td class="num">' + recTxt(H.rec[me][c]) + '</td><td class="num">' + U.pct(H.ap[me][c]) + '</td>' : '') +
           '<td class="num">' + fmt(c, P.avg[me][c]) + '</td><td class="num">' + U.ord(P.rank[me][c]) + '</td><td class="small">' + (call ? (x.r >= weakN ? 'has it: ' : 'needs it: ') + call : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     if (H.nReg) {
       var w = H.wl[me], lk = H.luck[me];
-      h += '<p class="small muted">Rebuilt record ' + w.W + '-' + w.L + '-' + w.T + ' over ' + H.nReg + ' weeks. Against the whole league each week you would have averaged ' + U.fmt(H.allPlay[me] / H.nReg, 1) + ' category wins a week; the schedule has been worth ' + U.sgn(lk, 1) + ' category wins to you so far (' + (lk > 1.5 ? 'lucky draws' : lk < -1.5 ? 'tough draws' : 'about neutral') + ').</p>';
+      h += '<p class="small muted">Record ' + w.W + '-' + w.L + '-' + w.T + ' over ' + H.nReg + ' weeks. Against the whole league each week you would have averaged ' + U.fmt(H.allPlay[me] / H.nReg, 1) + ' category wins a week; the schedule has been worth ' + U.sgn(lk, 1) + ' category wins to you so far (' + (lk > 1.5 ? 'lucky draws' : lk < -1.5 ? 'tough draws' : 'about neutral') + ').</p>';
     }
     return h + '</div>';
   }
