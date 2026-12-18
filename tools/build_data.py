@@ -1774,7 +1774,10 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     league["fantrax"] = {"id": snap["league"]["id"], "url": snap["league"]["url"], "fetched": snap["fetched"],
                          "period": snap.get("period"), "teamIds": {tid: t["code"] for tid, t in snap["teams"].items()},
                          "divisions": {t["code"]: t["div"] for t in snap["teams"].values() if t.get("code")},
-                         "roster": snap["league"].get("roster"), "playoffs": snap["league"].get("playoffs")}
+                         "roster": snap["league"].get("roster"), "playoffs": snap["league"].get("playoffs"),
+                         # Fantrax read with the key (fx.json exists or soon will): the page asks for it only then, so a
+                         # league without a key doesn't send every visitor a request that can only answer 404
+                         "keyed": bool(snap.get("keyed"))}
     if snap.get("newer"):  # Fantrax lists a renewed season of the league (FX.newer_season): Data & Updates says so
         league["fantrax"]["newer"] = snap["newer"]
     attach_locks(weeks, snap)

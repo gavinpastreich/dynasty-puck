@@ -45,10 +45,12 @@ lineup set for that period), getDraftPicks (future picks with original owner), g
   (`fx_refresh()` in tools/scoreboard.py) and publishes them as fx.json next to score.json on the
   live-data branch, only when they changed. assets/js/live.js reads fx.json on each visit and applies the changes when
   it's newer than the nightly build and for the coming lock; otherwise the page stays on the nightly data and the chip
-  says "Nightly" (no fx.json yet, nothing newer, or rosters from before the last lock).
+  says "Nightly" (no fx.json yet, nothing newer, or rosters from before the last lock). The page asks for fx.json only
+  once a nightly build has read Fantrax with the key (the snapshot's `keyed`, passed on as `DP.league.fantrax.keyed`):
+  before that the file can't exist, and asking would put a 404 in every visitor's console.
 - Headless Chromium in the cloud sandbox doesn't trust the proxy CA; tools/test/browser_check.js relays
   raw.githubusercontent.com requests (score.json, fx.json) through curl instead of loosening TLS.
-  tools/test/live_fx_check.js covers the four fx.json cases in a browser and that the page makes no Fantrax requests.
+  tools/test/live_fx_check.js covers no key yet and the four fx.json cases in a browser and that the page makes no Fantrax requests.
 
 Tests (run before pushing; the browser ones need Playwright via PW_PATH):
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.

@@ -198,6 +198,8 @@ def fetch_snapshot():
             current["active"][code(tid)] = sorted(it["id"] for it in t.get("rosterItems", []) if it.get("status") == "ACTIVE")
     return {
         "fetched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "period": rosters.get("period"), "current": current,
+        # read with the API key: the live job (same key) publishes fx.json from now on, so the site looks for it
+        "keyed": bool(API_KEY),
         "league": {"id": LEAGUE_ID, "name": info.get("leagueName"), "url": LEAGUE_URL, "season": info.get("seasonYear"),
                    "start": info.get("startDate"), "end": info.get("endDate"), "playoffs": info.get("playoffs"),
                    "roster": info.get("rosterInfo")},

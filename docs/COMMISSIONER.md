@@ -143,7 +143,7 @@ Fantrax's page says every request carries the key as the `apiKey` parameter, whi
 User-Agent, which the build, the alerts and the source check do. The site itself never calls Fantrax (a key in a
 public page would be anyone's). Once the key is saved, the live scoreboard job also reads the rosters and standings
 on game days (every 15 minutes while games are on, every half hour before) and publishes them next to the scores (fx.json on the `live-data` branch); every visit picks them up,
-and the dot next to search turns from "Nightly" to "Live". Without the key it stays "Nightly".
+and the dot next to search turns from "Nightly" to "Live" (from the first nightly build after the key is saved). Without the key it stays "Nightly".
 
 **Fantrax's API terms** (same page): keys are for personal, non-commercial use or for tools that support leagues hosted
 on Fantrax, and the API and its data may not be used to copy or recreate a league (settings, rosters, contracts, picks,

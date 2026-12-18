@@ -109,6 +109,9 @@
     if (!force && U.store.get('liveOff', false)) { live.state = 'off'; chip(); return; }
     var url = live.url();
     if (!url) { live.state = 'nightly'; live.why = 'off'; chip(); return; }
+    // the nightly build hasn't read Fantrax with a key yet, so the live job (same key) has published nothing: no
+    // request that can only answer 404 (a console error on every visit)
+    if (!FX.keyed) { live.state = 'nightly'; live.why = 'nokey'; chip(); return; }
     live.state = 'loading'; chip();
     var E = DP.E, lw = E.lockWeek(), period = lw === null ? E.NW : lw + 1;
     getFx(url).then(function (fx) {
@@ -164,7 +167,7 @@
     } else if (live.state === 'fail' || live.state === 'nightly') {
       h += live.state === 'fail' ? '<p class="small bad">The latest Fantrax rosters could not be loaded' + (live.err ? ' (' + esc(live.err) + ')' : '') + '. Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '.</p>'
         : '<p class="small">Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '. ' +
-          (live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
+          (live.why === 'nokey' ? 'Live reads start once the league\'s Fantrax key is in place (below).' : live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
       h += '<p class="small muted">The site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The Fantrax data is ' + (U.fxLag() < 48 ? 'over a day' : Math.floor(U.fxLag() / 24) + ' days') + ' old, so the key is probably missing or refused (docs/COMMISSIONER.md).' : '') + '</p>';
     }
     else if (live.state === 'off') h += '<p class="small">Live sync is off on this device.</p>';
