@@ -249,7 +249,7 @@
         { l: 'Event', opts: [['', 'All']].concat(Object.keys(EVENT).map(function (k) { return [k, EVENT[k]]; })), fn: function (x, v) { return x.e.type === v; } }],
       rowCls: function (x) { return x.p.gm === me ? 'mine' : ''; },
       cols: [{ k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p); } },
-        { k: 'gm', l: 'GM', v: function (x) { return x.p.gm; } },
+        { k: 'gm', l: 'GM', v: function (x) { return x.p.gm; }, f: function (x) { return U.teamLabel(x.p.gm); } },
         { k: 'now', l: 'Now', v: function (x) { return x.p.sal26; }, f: function (x) { var d = DP.dealText(x.p); return ui.pill(x.p.ct) + ' ' + (x.p.ct === 'MNR' ? '' : U.m(x.p.sal26)) + (d ? '<br><span class="faint small">' + esc(d) + '</span>' : ''); }, csv: function (x) { return x.p.ct + ' ' + x.p.sal26; } },
         { k: 'ev', l: 'Event', v: function (x) { return EVENT[x.e.type]; }, f: function (x) { return '<span class="pk ' + ({ ufa: 'c-ufa', rfa: 'c-re', elcup: 'c-elc', sign: 'c-mnr' })[x.e.type] + '">' + esc(EVENT[x.e.type]) + '</span>' + (x.e.d && x.e.d.why === 'age' ? ' <span class="faint small">27+</span>' : ''); } },
         { k: 'age', l: 'Age that June 30', cls: 'num', v: function (x) { return E.ageJune30(x.p, s); }, f: function (x) { return U.fmt(E.ageJune30(x.p, s), 1); } },

@@ -14,6 +14,14 @@
   function day(d) { return U.date(new Date(d + 'T12:00:00Z')); }
   function tagHtml(k) { return '<span class="badge ' + (TAGCLS[k] || 'info') + '">' + esc(k) + '</span>'; }
 
+  // his latest NHL roster move (data/nhlmoves.js, nightly, the last 45 days): one sent down after his last NHL game isn't
+  // in the NHL now, though he played there in the last two weeks (fourth HQ usability test: Cootes, sent down Dec 13)
+  var lastMv = null;
+  DP.lastMove = function (id) {
+    if (!DP.nhlmoves) return null;
+    if (!lastMv) { lastMv = {}; (DP.nhlmoves.ev || []).forEach(function (m) { if (m[6] && (!lastMv[m[6]] || m[0] >= lastMv[m[6]][0])) lastMv[m[6]] = m; }); }
+    return lastMv[id] || null;
+  };
   // ---------------------------------------------------------------- the view model (cached per engine version)
   var cache = null;
   DP.radarView = function () {
@@ -32,7 +40,9 @@
       var d = row.d['14'] || row.d['7'], other = row.lines.filter(function (l) { return l[0] !== 'NHL'; })[0];
       var sp = d ? split(row, d) : null;
       row.nhlNow = !!(sp && sp.nhl > 0);
-      row.where = row.nhlNow ? { lg: 'NHL', team: p.t } : sp && sp.other > 0 && other ? { lg: other[0], team: other[1] } : row.lines[0] ? { lg: row.lines[0][0], team: row.lines[0][1] } : null;
+      var mv = DP.lastMove(p.id);
+      if (mv && mv[4] && !mv[5]) { row.down = mv[0]; if (row.nhlNow) row.nhlNow = false; }
+      row.where = row.nhlNow ? { lg: 'NHL', team: p.t } : sp && sp.other > 0 && other ? { lg: other[0], team: other[1] } : row.down && other ? { lg: other[0], team: other[1] } : row.lines[0] && !(row.down && row.lines[0][0] === 'NHL') ? { lg: row.lines[0][0], team: row.lines[0][1] } : null;
       row.grp = lgGroup(row.where && row.where.lg);
       row.news14 = row.news.filter(function (it) { return R && it.d >= R.dates[R.ref[2]]; });
       return row;
@@ -46,7 +56,7 @@
     return row.x.inPool ? '<span class="muted">unowned</span>' : '<span class="faint" title="A 2026 NHL draft pick Fantrax has not added to its player pool yet. He can\'t be rostered until it does.">not in Fantrax</span>';
   }
   function nameHtml(row, plain) {
-    var p = row.p, sub = [esc(p.t || ''), p.age ? Math.floor(p.age) + 'y' : ''].filter(Boolean).join(' · ');
+    var p = row.p, sub = [esc(p.t || ''), p.age ? Math.floor(U.ageNow(p)) + 'y' : ''].filter(Boolean).join(' · ');
     return '<a class="plink" href="' + U.hash('radar', null, { p: row.key }) + '">' + esc(p.n) + '</a>' + (row.x.inPool ? ui.injBadge(p) : '') + (plain ? '' : ' <span class="faint small">' + sub + '</span>');
   }
   function lineTxt(p, l) {
@@ -105,7 +115,7 @@
   }
   function newsLi(it, rows) {
     return '<li class="newsitem"><span class="faint small nd">' + esc(day(it.d)) + '</span><div><a href="' + esc(it.u) + '" target="_blank" rel="noopener">' + esc(it.t) + '</a> ' + (it.k || []).map(tagHtml).join(' ') +
-      '<div class="small faint">' + esc(it.s) + (rows ? ' · ' + rows.map(function (r) { return nameHtml(r, true) + (r.x.owned ? ' <span class="faint">(' + esc(r.p.gm) + ')</span>' : ''); }).join(', ') : '') + '</div></div></li>';
+      '<div class="small faint">' + esc(it.s) + (rows ? ' · ' + rows.map(function (r) { return nameHtml(r, true) + (r.x.owned ? ' ' + U.teamLabel(r.p.gm) : ''); }).join(', ') : '') + '</div></div></li>';
   }
   // headlines across prospects: one entry per story, with every tracked prospect it is filed under
   function wire(rows) {
@@ -245,12 +255,12 @@
     var p = row.p, pr = row.pros, G = p.slot === 'G', dr = p.dr;
     document.title = p.n + ' · Prospect Radar · Dynasty Puck HQ';
     var bio = [];
-    if (p.age) bio.push('Age ' + U.fmt(p.age, 1));
+    if (p.age) bio.push('Age ' + U.fmt(U.ageNow(p), 1));
     if (p.ht) bio.push(Math.floor(p.ht / 12) + '\'' + (p.ht % 12) + '"' + (p.wt ? ', ' + p.wt + ' lb' : ''));
     if (p.nat) bio.push(p.nat);
     bio.push(dr && dr[2] ? 'Drafted ' + dr[0] + ' #' + dr[2] + ' (R' + dr[1] + ')' : 'Undrafted');
     var h = '<p><a href="#/radar">← Prospect Radar</a></p><div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
-      '<div style="margin-top:6px">' + (row.x.owned ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' (' + esc(p.gm) + ') ' + ui.pill('MNR') : row.x.inPool ? '<span class="badge info">Unowned</span> in the Fantrax pool' : '<span class="badge warn">Not in Fantrax yet</span> 2026 NHL draft pick; can\'t be rostered until Fantrax adds him') +
+      '<div style="margin-top:6px">' + (row.x.owned ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill('MNR') : row.x.inPool ? '<span class="badge info">Unowned</span> in the Fantrax pool' : '<span class="badge warn">Not in Fantrax yet</span> 2026 NHL draft pick; can\'t be rostered until Fantrax adds him') +
       (row.where ? ' · playing in <b>' + esc(row.where.lg) + '</b>' + (row.where.team && row.where.lg !== 'NHL' ? ' (' + esc(row.where.team) + ')' : '') : '') + '</div></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (DP.watch ? DP.watch.btn(key) : '') + (row.x.inPool ? '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full player page</a>' : '') + (p.nhl ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.nhl.com/player/' + p.nhl + '">NHL.com</a>' : '') + '</div></div>';
     var dtile = function (w, lab) { var d = row.d[w]; return DP.statTile(lab, d ? '<span class="' + (d.dv > 0.05 ? 'good' : d.dv < -0.05 ? 'bad' : '') + '">' + U.sgn(d.dv, 1) + '</span>' : '–', d ? (d.dr > 0 ? 'up ' + d.dr : d.dr < 0 ? 'down ' + (-d.dr) : 'same rank') + ' (was #' + d.r0 + ')' : 'not tracked then'); };

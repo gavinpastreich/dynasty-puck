@@ -268,7 +268,7 @@
   reg('prospects', { name: 'Top prospects', ic: '📡', cat: 'prospects', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Prospects by the model\'s rank, for one team or everyone (Everyone = unowned only).', link: function () { return '#/radar'; },
     render: function (box, o, t) {
       var R = E0().P.filter(function (p) { return p._pros && p.prRank && (o.team === '*' ? !p.gm : p.gm === t); }).sort(function (a, b) { return a.prRank - b.prRank; });
-      box.innerHTML = list(R.slice(0, o.n || 6).map(function (p) { return li('<span class="num faint mw-rk">#' + p.prRank + '</span>' + ui.plink(p) + ' <span class="faint small">' + (p.age ? Math.floor(p.age) + 'y' : '') + '</span>', 'value ' + U.fmt(p.DV, 1)); }), 'No ranked prospects.');
+      box.innerHTML = list(R.slice(0, o.n || 6).map(function (p) { return li('<span class="num faint mw-rk">#' + p.prRank + '</span>' + ui.plink(p) + ' <span class="faint small">' + (p.age ? Math.floor(U.ageNow(p)) + 'y' : '') + '</span>', 'value ' + U.fmt(p.DV, 1)); }), 'No ranked prospects.');
     } });
   reg('mnr', { name: 'MNR in the NHL', ic: '🌱', cat: 'prospects', team: 1, desc: 'Your MNR players with NHL games in the last 14 days and their graduation clock.', link: function () { return '#/prospects?nhl=now'; },
     render: function (box, o, t) {

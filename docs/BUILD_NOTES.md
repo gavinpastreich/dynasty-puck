@@ -141,7 +141,10 @@ Scoreboard + weekly history (2026-11-09):
   Pre-season testing used DP_SCORE_TEST, which skipped that branch. Fixed by `attach_locks` before anything asks for
   the current week; the build now logs `!!` and check_scoreboard.js fails if the season has started with no score.
 - tools/scoreboard.py: `scoreboard()` (week in progress) and `history()` (finished weeks -> raw/2026-27/weekly/
-  week_NN.json, frozen 3 days after the week ends; data/weeks/wNN.js holds the player lines for the page).
+  week_NN.json, frozen 3 days after the week ends; data/weeks/wNN.js holds the player lines for the page). When
+  Fantrax can't be read at the 3-day re-count (no API key), it runs from the locked lineups the week's own record kept
+  (`stored_lineups()`; the record gets `"lineups": "stored"`, slots from each player's position): Weeks 10-11
+  re-counted that way matched the Fantrax-slot count exactly (fourth HQ usability test: Week 11 sat "provisional").
   Fantrax's public API returns the locked lineup of any period (`getTeamRosters&period=N`), so a week = Active slots
   x NHL date-range stats. Pt-D counts points from players in D slots. Checked against the Fantrax standings after
   6 weeks: 26 of 1,260 team-category decisions differ (near-ties in estimated Cor).
@@ -2041,3 +2044,21 @@ as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID 
 - World Juniors page: `DP.wjcLine(p)` -> the "At the tournament" column and card (skaters GP · G-A-P, goalies GP, W, SV%,
   GAA). Nothing shows before the first games.
 
+
+## Fourth usability pass on the HQ (2026-12-18)
+A test run through the holiday week on a phone, with the Fantrax copy three days old. What changed, and where:
+- **Ages.** `p.age` is the age on Sep 16, 2026 (`age_on()` in the build): the models' season-start age, and it stays that
+  way. What the pages print is `U.ageNow(p)`, today's age from the birth date (falls back to `p.age`). The player page's
+  by-season row is labelled "Age on Sep 16".
+- **Projected record.** Standings' "Proj final" is `E.expStandings` (the real record plus the expected categories in the
+  weeks left), as on the dashboard and Team Hub. It used to be the season sim's average, which differed by a category from
+  Monte Carlo noise. The sim still gives the seed, playoff and title odds.
+- **Trade deadline days** on the dashboard count Eastern calendar days to the deadline's day (was hours / 24, rounded up).
+- **Team labels.** `U.teamLabel()` (every "Owner"/"Team"/"GM" column) shows the team's badge with the full name for screen
+  readers, not the Fantrax code; free text uses `U.teamName()`. Chips that print the code next to the name (`opts.code`)
+  are left as they are.
+- **Locked lineups.** Once a week locks, the Calendar and the dashboard's "Today" line count the starters in Fantrax's
+  Active slots (`E.setLineupIds`), not the projected optimal lineup. `DP.idleDays(wi)` lists days with no NHL games.
+- **Weeks Fantrax can't give lineups for** (no API key): `history()` in tools/scoreboard.py re-counts a week from the
+  starters stored in raw/2026-27/weekly/week_NN.json once it is 3 days past its end (`rec["lineups"] = "stored"`).
+  Weeks 10 and 11 re-counted this way match the Fantrax-slot counts exactly.

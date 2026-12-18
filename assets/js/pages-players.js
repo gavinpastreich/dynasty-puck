@@ -86,7 +86,7 @@
             { k: 'a', l: 'A', cls: 'num', title: 'Projected season total: assists so far plus the rest of the season', v: function (p) { return p.G ? null : DP.finProj(p, 3); }, f: function (p) { return p.G ? '' : U.fmt(DP.finProj(p, 3), 0); } },
             { k: 'hit', l: 'Hit', cls: 'num', title: 'Projected season total', v: function (p) { return p.G ? null : DP.finProj(p, 7); }, f: function (p) { return p.G ? '' : U.fmt(DP.finProj(p, 7), 0); } },
             { k: 'blk', l: 'Blk', cls: 'num', title: 'Projected season total', v: function (p) { return p.G ? null : DP.finProj(p, 8); }, f: function (p) { return p.G ? '' : U.fmt(DP.finProj(p, 8), 0); } },
-            { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age; }, f: function (p) { return U.fmt(p.age, 1); } },
+            { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age; }, f: function (p) { return U.fmt(U.ageNow(p), 1); } },
             { k: 'mkt', l: 'Market $', cls: 'num', v: function (p) { return p.mkt; }, f: function (p) { return U.m(p.mkt); } }
           ].filter(Boolean)
         });

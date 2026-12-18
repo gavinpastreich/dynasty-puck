@@ -86,7 +86,7 @@
       });
       var sc = E.P.filter(function (p) { return p.gm && p.ct !== 'MNR' && p.r && p.sal26 > 0; });
       U.qs('#cap-scatter', el).innerHTML = C.scatter(sc.map(function (p) {
-        return { x: p.sal26, y: p.WAR, hl: p.gm === me, pid: p.id, label: p.n, tip: '<div class="tv">' + esc(p.n) + '</div><div class="tl">' + esc(p.gm) + ' · ' + U.m(p.sal26) + ' · WAR ' + U.fmt(p.WAR, 1) + ' · surplus ' + U.sm(p.surplus) + '</div>' };
+        return { x: p.sal26, y: p.WAR, hl: p.gm === me, pid: p.id, label: p.n, tip: '<div class="tv">' + esc(p.n) + '</div><div class="tl">' + esc(U.teamName(p.gm)) + ' · ' + U.m(p.sal26) + ' · WAR ' + U.fmt(p.WAR, 1) + ' · surplus ' + U.sm(p.surplus) + '</div>' };
       }), { width: 980, height: 380, xFmt: function (v) { return '$' + v + 'M'; }, yFmt: function (v) { return U.fmt(v); }, xLabel: '2026-27 salary', yLabel: 'Projected WAR', line: { a: -E.RULES.minSalary / E.dollarPerWAR, b: 1 / E.dollarPerWAR, label: 'market rate' }, title: 'Salary vs WAR',
         legend: me ? '<span><span class="k" style="background:var(--accent);border-radius:50%"></span>' + esc(U.teamName(me)) + '</span><span><span class="k" style="background:var(--s1);border-radius:50%"></span>other teams</span>' : '' });
       // team chart
@@ -131,7 +131,7 @@
         rows: exp, sort: 'last', desc: false, csv: 'expiring-contracts.csv', search: function (p) { return p.n + ' ' + p.gm; },
         filters: [{ l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.code]; })), def: me || '', fn: function (p, v) { return p.gm === v; } },
           { l: 'Next', opts: [['', 'All'], ['RFA', 'RFA / ELC up'], ['UFA', 'UFA']], fn: function (p, v) { var t = DP.nextLabel(p).t; return v === 'UFA' ? t.indexOf('UFA') === 0 : t && t.indexOf('UFA') !== 0; } }],
-        cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'Team', v: function (p) { return p.gm; } }, { k: 'ct', l: 'Contract', v: function (p) { return p.ct; }, f: function (p) { return ui.pill(p.ct); } },
+        cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'Team', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } }, { k: 'ct', l: 'Contract', v: function (p) { return p.ct; }, f: function (p) { return ui.pill(p.ct); } },
           { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return U.m(p.sal26); } },
           { k: 'last', l: 'Last season', cls: 'num', v: function (p) { return lastYear(p); }, f: function (p) { return E.YEARS[lastYear(p)]; } },
           { k: 'next', l: 'Then', v: function (p) { return DP.nextLabel(p).t; }, f: function (p) { var x = DP.nextLabel(p); return x.t ? '<span class="badge ' + x.cls + '">' + esc(x.t) + '</span>' : '<span class="faint">–</span>'; } },
@@ -141,7 +141,7 @@
       });
       var pen = (DP.league.penalties || []).filter(function (x) { return !me || true; });
       U.qs('#cap-pen', el).innerHTML = pen.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Player</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '<th>Source</th></tr></thead><tbody>' + pen.map(function (x) {
-        return '<tr class="' + (x.gm === me ? 'mine' : '') + '"><td><b>' + esc(x.gm) + '</b></td><td>' + esc(x.n) + '</td>' + x.amt.map(function (a) { return '<td class="num bad">' + (a ? U.m(a) : '<span class="faint">–</span>') + '</td>'; }).join('') + '<td class="small muted">' + esc(x.src) + (x.note ? ': ' + esc(x.note) : '') + '</td></tr>';
+        return '<tr class="' + (x.gm === me ? 'mine' : '') + '"><td>' + U.teamLabel(x.gm) + '</td><td>' + esc(x.n) + '</td>' + x.amt.map(function (a) { return '<td class="num bad">' + (a ? U.m(a) : '<span class="faint">–</span>') + '</td>'; }).join('') + '<td class="small muted">' + esc(x.src) + (x.note ? ': ' + esc(x.note) : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="small muted">No cap hit penalties on record.</p>';
       // action list
       DP.actionTable(U.qs('#cap-act', el));
@@ -174,7 +174,7 @@
     };
     ui.table(box, {
       rows: rows, sort: 'gm', desc: false, csv: '2027-offseason-actions.csv',
-      cols: [{ k: 'n', l: 'Player', v: function (r) { return r.a.name; }, f: function (r) { return r.p ? ui.pcell(r.p) : esc(r.a.name); } }, { k: 'gm', l: 'GM', v: function (r) { return r.p && r.p.gm ? r.p.gm : r.a.gm; } },
+      cols: [{ k: 'n', l: 'Player', v: function (r) { return r.a.name; }, f: function (r) { return r.p ? ui.pcell(r.p) : esc(r.a.name); } }, { k: 'gm', l: 'GM', v: function (r) { return r.p && r.p.gm ? r.p.gm : r.a.gm; }, f: function (r) { return U.teamLabel(r.p && r.p.gm ? r.p.gm : r.a.gm); } },
         { k: 'ct', l: 'Contract', v: function (r) { return r.a.ct; }, f: function (r) { return ui.pill(r.a.ct); } },
         { k: 'sal', l: 'Salary', cls: 'num', v: function (r) { return r.a.sal; }, f: function (r) { return U.m(r.a.sal / 1e6); } },
         { k: 'to', l: '2027-28', v: function (r) { return r.a.y2728; } }]
@@ -231,7 +231,7 @@
       var dec = E.P.filter(function (p) { var d = E.nextDecision(p); return mine(p) && d && d.y === 1; });
       ui.table(U.qs('#os-dec', el), {
         rows: dec, sort: 'war', csv: '2027-decisions.csv', search: function (p) { return p.n + ' ' + p.gm; },
-        cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'GM', v: function (p) { return p.gm; } },
+        cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'GM', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } },
           { k: 'now', l: 'Now', v: function (p) { return p.sal26; }, f: function (p) { return ui.pill(p.ct) + ' ' + U.m(p.sal26); } },
           { k: 'age', l: 'Age 6/30/27', cls: 'num', v: function (p) { return E.ageJune30(p, 1); }, f: function (p) { var a = E.ageJune30(p, 1); return '<span class="' + (a >= 27 ? 'bad' : '') + '">' + U.fmt(a, 1) + '</span>'; } },
           { k: 'kind', l: 'Situation', v: function (p) { return DP.nextLabel(p).t; }, f: function (p) { var x = DP.nextLabel(p); return '<span class="badge ' + x.cls + '">' + esc(x.t) + '</span>'; } },
@@ -245,7 +245,7 @@
       var grads = E.P.filter(function (p) { return mine(p) && p.ct === 'MNR'; }).map(function (p) { return { p: p, g: E.graduation(p) }; }).filter(function (x) { return x.g.status === 'graduated' || x.g.week !== null; });
       ui.table(U.qs('#os-elc', el), {
         rows: grads, sort: 'wk', desc: false, page: 30,
-        cols: [{ k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p) + (x.p.fs === 'A' ? ' <span title="Active in Fantrax now: locked to the active roster once he graduates">🔒</span>' : ''); } }, { k: 'gm', l: 'GM', v: function (x) { return x.p.gm; } },
+        cols: [{ k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p) + (x.p.fs === 'A' ? ' <span title="Active in Fantrax now: locked to the active roster once he graduates">🔒</span>' : ''); } }, { k: 'gm', l: 'GM', v: function (x) { return x.p.gm; }, f: function (x) { return U.teamLabel(x.p.gm); } },
           { k: 'gp', l: 'Career GP', cls: 'num', v: function (x) { return x.g.cgp; }, f: function (x) { return x.g.cgp + '/' + x.g.thr; } },
           { k: 'wk', l: 'Grad week', cls: 'num', v: function (x) { return x.g.week === null ? -1 : x.g.week; }, f: function (x) { return x.g.status === 'graduated' ? 'already' : 'wk ' + (x.g.week + 1); } },
           { k: 'w27', l: 'WAR 27-28', cls: 'num', v: function (x) { return x.p.yWar[1]; }, f: function (x) { return U.fmt(x.p.yWar[1], 1); } },
@@ -275,7 +275,7 @@
       var ufa = E.P.filter(function (p) { return mine(p) && p.yStatus && p.yStatus[1] === 'UFA'; });
       ui.table(U.qs('#os-ufa', el), {
         rows: ufa, sort: 'auc', csv: '2027-ufa-preview.csv', search: function (p) { return p.n + ' ' + p.gm; },
-        cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'Current GM', v: function (p) { return p.gm; } }, { k: 'sal', l: '2026-27', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return ui.pill(p.ct) + ' ' + U.m(p.sal26); } },
+        cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'Current GM', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } }, { k: 'sal', l: '2026-27', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return ui.pill(p.ct) + ' ' + U.m(p.sal26); } },
           { k: 'why', l: 'Why', v: function (p) { var d = E.nextDecision(p); return d ? (d.why === 'age' ? 'age' : 'walk') : 'ends'; }, f: function (p) { var d = E.nextDecision(p); return d && d.y === 1 ? (d.why === 'age' ? '<span class="small">27+</span>' : '<span class="small">model lets go</span>') : '<span class="small">UFA | BID</span>'; } },
           { k: 'age', l: 'Age next fall', cls: 'num', v: function (p) { return (p.age || 0) + 1; }, f: function (p) { return U.fmt((p.age || 0) + 1, 0); } },
           { k: 'w27', l: 'Proj WAR 27-28', cls: 'num', v: function (p) { return p.yWar[1]; }, f: function (p) { return U.fmt(p.yWar[1], 1); } },

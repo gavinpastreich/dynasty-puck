@@ -1600,7 +1600,7 @@ def cap_penalties(players, sheet, moves):
         if any(q["ct"] == r["ct"] and cur is not None and abs(q["sal"] / 1e6 - cur) < 0.001 for q in by_name.get(key, [])):
             continue  # traded with his contract
         out[(gm, key)] = {"gm": gm, "n": r["name"], "amt": amt, "src": "contract sheet",
-                          "note": f"{r['ct']} ${cur or 0:.2f}M, no longer on the {gm} roster"}
+                          "note": f"{r['ct']} ${cur or 0:.2f}M, no longer on that roster"}
     for e in moves or []:
         if e.get("type") != "drop" or e.get("ct") not in counts or not e.get("sal"):
             continue

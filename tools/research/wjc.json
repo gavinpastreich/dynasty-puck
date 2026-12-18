@@ -1,5 +1,5 @@
 {
-  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'out' = players who were on a list and then withdrew or were ruled out (name -> country, date, why: 'withdrew' or 'injured'); the page shows them as out. 'status' notes are shown on the page as written. 'games' = the group games (date, start time in Eastern time, the two countries, the city), 'playoffs' = the playoff slots.",
+  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'final' = the countries whose list is the tournament roster; any other country's list is a camp or preliminary list, and the page says so. 'out' = players who were on a list and then withdrew or were ruled out (name -> country, date, why: 'withdrew' or 'injured'); the page shows them as out. 'status' notes are shown on the page as written. 'games' = the group games (date, start time in Eastern time, the two countries, the city), 'playoffs' = the playoff slots.",
   "name": "2027 IIHF World Junior Championship",
   "start": "2026-12-26",
   "end": "2027-01-05",
@@ -51,7 +51,7 @@
   ],
   "status": [
     "Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
-    "All ten rosters are in. Final: Canada, Sweden, Norway and Czechia (the federation's nomination for the tournament). Still camp or preliminary lists, cut down before December 26: the United States, Finland, Slovakia, Germany, Switzerland and Latvia. A player missing from a camp list can still be added, and one on it can still be cut."
+    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway and Czechia (the federation's nomination for the tournament). Still camp or preliminary lists, cut down before December 26: the United States, Finland, Slovakia, Germany, Switzerland and Latvia. A player missing from a camp list can still be added, and one on it can still be cut."
   ],
   "rosters": {
     "CAN": [
@@ -334,6 +334,7 @@
       "Linus Loob Trygg"
     ]
   },
+  "final": ["CAN", "SWE", "NOR", "CZE"],
   "rosterNotes": {
     "CAN": "final roster, named December 7",
     "USA": "preliminary camp roster, named November 30; 27 left after Will Horcoff (December 14) and Charlie Trethewey (December 17) withdrew; final 25 due by December 24",

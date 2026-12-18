@@ -566,14 +566,23 @@ def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, 
             with open(path, encoding="utf-8") as f:
                 rec = json.load(f)
         if not (rec and rec.get("final") and rec.get("cor") and rec.get("svx")) and not API.OFFLINE:
-            lineups = period_lineups(w["n"], teams, snap)
+            lineups, bench = period_lineups(w["n"], teams, snap), None
+            if not lineups and rec and (day - end).days >= 3 and stored_lineups(raw_dir, w["n"]):
+                # Fantrax can't be read (no API key): the 3-day re-count, for NHL stat corrections, runs from the locked
+                # lineups this record kept when it was first counted (site ids "*abc*" -> Fantrax ids; slot from the
+                # player's position, as the nightly snapshot's ids are counted; Weeks 10-11 re-counted this way match
+                # the Fantrax-slot count exactly), the bench and minors likewise
+                lineups = stored_lineups(raw_dir, w["n"])
+                bench = {c: {k: [(a.strip("*"), None) for a in (t.get(k) or {})] for k in ("bench", "minors")} for c, t in rec["teams"].items()}
             if lineups:
                 sk, gk = range_stats(w["start"], w["end"], max_age_days=0.25)
                 if sk:
                     rec = {"n": w["n"], "from": w["start"], "to": w["end"], "final": (day - end).days >= 3,
                            "computed": now.isoformat(timespec="minutes"), "cor": count_cor(sk, w["start"], w["end"], day), "svx": True,
                            "teams": {c: team_totals(lu, lookup, sk, gk, cor_est)[0] for c, lu in lineups.items()}}
-                    for c, b in bench_lines(period_bench(w["n"], teams), lookup, sk, gk, cor_est).items():
+                    if bench is not None:
+                        rec["lineups"] = "stored"
+                    for c, b in bench_lines(bench if bench is not None else period_bench(w["n"], teams), lookup, sk, gk, cor_est).items():
                         if c in rec["teams"]:
                             rec["teams"][c].update(b)
                     os.makedirs(raw_dir, exist_ok=True)
@@ -585,6 +594,20 @@ def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, 
     if out:
         log(f"Weekly history: {len(out)} finished weeks ({sum(1 for x in out if x['final'])} frozen) in {os.path.relpath(raw_dir, ROOT)}")
     return out
+
+
+def stored_lineups(raw_dir, n):
+    """The locked lineups a finished week's record (week_NN.json) kept when it was counted, as [(Fantrax id, None)]
+    (slot from the player's position): what the re-counts use when Fantrax can't be read (no API key)."""
+    path = os.path.join(raw_dir, f"week_{n:02d}.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        rec = json.load(f)
+    T = rec.get("teams") or {}
+    if not T or not all(t.get("active") for t in T.values()):
+        return None
+    return {c: [(a.strip("*"), None) for a in t["active"]] for c, t in T.items()}
 
 
 def week_days(w, lookup, cor_model, teams, snap=None, raw_dir=None, now=None, freeze_after=3, log=print):
@@ -613,7 +636,7 @@ def week_days(w, lookup, cor_model, teams, snap=None, raw_dir=None, now=None, fr
         key = str(d)
         if key not in rec["days"] or redo:
             if lineups is None:
-                lineups = period_lineups(w["n"], teams, snap) or {}
+                lineups = period_lineups(w["n"], teams, snap) or stored_lineups(raw_dir, w["n"]) or {}
             if not lineups:
                 break
             if mode is None:   # the same rule as the week's totals: counted Cor only if every day of it is counted

@@ -54,6 +54,12 @@
   // shots; SVx = saves - (shots - goals), a goal that wasn't a shot on goal; lines saved before it was kept have none)
   U.gSaves = function (l) { return (l[3] || 0) - (l[2] || 0) + (l[6] || 0); };
   U.gSv = function (l) { return l[3] ? 1 - ((l[2] || 0) - (l[6] || 0)) / l[3] : null; };
+  // a player's age today, from his birth date. p.age is his age on Sep 16 (the models' season-start age), which read
+  // "18y" for a player who had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
+  U.ageNow = function (p) {
+    var b = p && p.dob ? Date.parse(p.dob + 'T12:00:00Z') : NaN;
+    return isNaN(b) ? (p ? p.age : null) : ((DP.E ? DP.E.now() : new Date()).getTime() - b) / (365.2425 * 864e5);
+  };
   U.teamName = function (code) { return (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
   // possessive: "Bethesda Bullies'" (a plural team name), "Cake Eaters'", "South Philly Gravy's"
   U.poss = function (s) { s = String(s == null ? '' : s); return s + (/s$/i.test(s) ? '\'' : '\'s'); };
@@ -77,7 +83,9 @@
   U.teamLabel = function (code) {
     if (!code) return '<span class="muted">FA</span>';
     var n = U.teamName(code);
-    return '<span class="teamtag" style="--tc:' + U.teamColor(code) + '" title="' + esc(n + ' (' + code + ')') + '"><i class="tdot" aria-hidden="true"></i>' + esc(code) + '</span>';
+    // the team's badge (its color and letters, as on standings and chips) with the full name for screen readers; it used
+    // to print the Fantrax code ("btsay45", "M.M"), which the fourth HQ usability test couldn't place
+    return '<span class="teamtag" title="' + esc(n) + '">' + U.teamBadge(code, 'sm') + '<span class="sr-only">' + esc(n) + '</span></span>';
   };
   // badge + full team name (lists, standings, headers); opts.code adds the short code after the name, opts.link links to the Team Hub, opts.b = bold
   U.teamChip = function (code, opts) {

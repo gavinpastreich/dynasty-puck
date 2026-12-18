@@ -95,7 +95,7 @@
     }).filter(function (x) { return x.l >= 0.3; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 3);
     var cur = U.parseHash().q, base = cur.a || encode(moves);
     if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + esc(U.teamName(giver)) + ' makes this a gain for ' + esc(U.teamName(loser)) + '. It needs a bigger reshuffle.</p>';
-    return '<p class="small"><b>Counteroffer that ' + esc(U.teamName(loser)) + ' could say yes to:</b> ' + esc(giver) + ' adds ' + ok.map(function (x) {
+    return '<p class="small"><b>Counteroffer that ' + esc(U.teamName(loser)) + ' could say yes to:</b> ' + esc(U.teamName(giver)) + ' adds ' + ok.map(function (x) {
       return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|' + x.c.k + '>' + loser, p: '' })) + '">' + esc(x.c.lab) + '</a> <span class="faint">(' + esc(loser) + ' ' + U.sgn(x.l, 1) + ', ' + esc(giver) + ' ' + U.sgn(x.g, 1) + ')</span>';
     }).join(' · or ') + '. Numbers = what the whole deal is then worth to each team.</p>';
   }
@@ -336,8 +336,8 @@
       var ros = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
       if (E.teamCap(giver, ros[giver])[0].space >= capAmt) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
     }
-    if (!cands.length) return '<p class="small muted">No single ' + esc(giver) + ' asset closes the gap of ' + U.fmt(gap, 1) + '. Try two smaller pieces' + (capTxt ? ', or ' + capTxt : '') + '.</p>';
-    return '<p class="small"><b>Balance it:</b> ' + esc(giver) + ' could add one of ' + cands.map(function (c) {
+    if (!cands.length) return '<p class="small muted">No single ' + esc(U.teamName(giver)) + ' asset closes the gap of ' + U.fmt(gap, 1) + '. Try two smaller pieces' + (capTxt ? ', or ' + capTxt : '') + '.</p>';
+    return '<p class="small"><b>Balance it:</b> ' + esc(U.teamName(giver)) + ' could add one of ' + cands.map(function (c) {
       var a2 = base + '|' + c.k + '>' + getter;
       return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: a2, p: '' })) + '">' + esc(c.lab) + ' (' + U.fmt(c.v, 1) + ')</a>';
     }).join(', ') + (capTxt ? ', or ' + capTxt : '') + ' to cover the ' + U.fmt(gap, 1) + ' gap.</p>';

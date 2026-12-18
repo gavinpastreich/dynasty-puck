@@ -204,7 +204,8 @@ Forwarding and POP/IMAP).
 their rosters (mid-December), add them under `"rosters"`: a country code and the player names as listed, e.g.
 `"CAN": ["Gavin McKenna", "Michael Misa"]`. The page then marks those players as named. Country codes: CAN, USA, SWE, FIN,
 CZE, SVK, DEU, CHE, LVA, NOR. Say how final each list is under `"rosterNotes"` (e.g. `"USA": "preliminary camp roster,
-named November 30"`), shown under the country on the page. If a roster uses a nickname the site doesn't (Will vs William),
+named November 30"`), shown under the country on the page, and list the countries whose list is the tournament roster
+under `"final"` (e.g. `["CAN", "SWE"]`): the page marks everyone else's as a camp list. If a roster uses a nickname the site doesn't (Will vs William),
 add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then the site's name). A player who was on a
 list and then withdrew or got hurt goes under `"out"` (and comes off the roster list):
 `"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew` or `injured`); the page keeps him

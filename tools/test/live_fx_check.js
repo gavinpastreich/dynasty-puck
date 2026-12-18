@@ -29,20 +29,22 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   let visit = 0; // a new query each time: going to the same address with only a # doesn't reload the page
   const load = async () => {
     await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && ['ok', 'nightly', 'fail', 'off'].indexOf(DP.live.state) >= 0, null, { timeout: 15000 });
-    return page.evaluate(() => ({ state: DP.live.state, why: DP.live.why, changes: DP.live.changes.length, chip: (document.querySelector('#livebtn .lt') || {}).textContent }));
+    return page.evaluate(() => ({ state: DP.live.state, why: DP.live.why, changes: DP.live.changes.length, chip: (document.querySelector('#livebtn .lt') || {}).textContent, stale: DP.U.fxStale() }));
   };
 
   // 0. no Fantrax key yet: the page doesn't ask for fx.json (it could only answer 404, a console error on every visit)
   let r = await load();
   const p0 = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
-  ok(r.state === 'nightly' && r.why === 'nokey' && r.chip === 'Nightly' && fxAsks === 0, `no key: no fx.json request, stays on the nightly data (${JSON.stringify(r)}, ${fxAsks} requests)`);
+  // the chip says "Nightly", or the day of the Fantrax copy ("Fantrax Dec 15") once that copy is over 30 hours old
+  const nightlyChip = (r) => r.stale ? /^Fantrax [A-Z][a-z]{2} \d{1,2}$/.test(r.chip) : r.chip === 'Nightly';
+  ok(r.state === 'nightly' && r.why === 'nokey' && nightlyChip(r) && fxAsks === 0, `no key: no fx.json request, stays on the nightly data (${JSON.stringify(r)}, ${fxAsks} requests)`);
   ok(/Live reads start once the league's Fantrax key is in place/.test(p0), 'no key: the panel says live reads start with the key (' + (p0.match(/Showing[^\n]*/) || [''])[0].slice(0, 160) + ')');
   await page.keyboard.press('Escape');
 
   // 1. read with the key, nothing published yet
   keyed = true;
   r = await load();
-  ok(r.state === 'nightly' && r.why === 'none' && r.chip === 'Nightly' && fxAsks > 0, `no fx.json: stays on the nightly data (${JSON.stringify(r)})`);
+  ok(r.state === 'nightly' && r.why === 'none' && nightlyChip(r) && fxAsks > 0, `no fx.json: stays on the nightly data (${JSON.stringify(r)})`);
 
   // the league as the nightly build has it, in Fantrax's roster shape
   const base = await page.evaluate(() => {

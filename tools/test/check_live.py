@@ -5,6 +5,7 @@ failure.
     python tools/test/check_live.py
 """
 import datetime as dt
+import json
 import os
 import sys
 import time
@@ -275,6 +276,22 @@ try:
         SB.API.OFFLINE = False
         hist = SB.history(weeks, look, [1, 0, 0, 0], {}, snap, raw_dir=tmp, now=dt.datetime(2026, 12, 30, 15, tzinfo=dt.timezone.utc), log=lambda *a: None)
         ok(not any(h["n"] == 13 for h in hist) and not os.path.exists(os.path.join(tmp, "week_13.json")), "the saved weekly history never uses the estimate")
+    # a finished week counted the morning after (provisional) whose 3-day re-count can't read Fantrax: it re-counts from the
+    # locked lineups its own record kept (fourth HQ usability test: Week 11 still "provisional" five days on)
+    with tempfile.TemporaryDirectory() as tmp:
+        look2 = {"g1": ("*g1*", 101, True, False)}.get
+        SB.range_stats = lambda a, b, max_age_days=0.02: ({555: {"gp": 1}}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}})
+        with open(os.path.join(tmp, "week_12.json"), "w") as f:
+            json.dump({"n": 12, "from": "2026-12-14", "to": "2026-12-20", "final": False, "cor": "pbp", "svx": True,
+                       "teams": {"AAA": {"active": ["*g1*"], "tot": {"GA": 9}, "pl": {}, "bench": {}, "minors": {}}}}, f)
+        h2 = SB.history(weeks, look2, [1, 0, 0, 0], {}, None, raw_dir=tmp, now=dt.datetime(2026, 12, 22, 15, tzinfo=dt.timezone.utc), log=lambda *a: None)
+        ok([x["final"] for x in h2 if x["n"] == 12] == [False] and h2[0]["teams"]["AAA"]["GA"] == 9, "inside 3 days: no stored-lineup re-count yet")
+        h2 = SB.history(weeks, look2, [1, 0, 0, 0], {}, None, raw_dir=tmp, now=dt.datetime(2026, 12, 24, 15, tzinfo=dt.timezone.utc), log=lambda *a: None)
+        with open(os.path.join(tmp, "week_12.json")) as f:
+            r12 = json.load(f)
+        ok([x["final"] for x in h2 if x["n"] == 12] == [True] and h2[0]["teams"]["AAA"]["GA"] == 2 and r12.get("lineups") == "stored"
+           and r12["teams"]["AAA"]["active"] == ["*g1*"], f"3 days on, no Fantrax: re-counted from the record's own lineups and final ({r12.get('lineups')}, GA {h2[0]['teams']['AAA'].get('GA')})")
+        ok(SB.stored_lineups(tmp, 12) == {"AAA": [("g1", None)]} and SB.stored_lineups(tmp, 13) is None, "stored_lineups: the record's ids as Fantrax ids; none without a record")
 finally:
     SB.period_lineups, SB.range_stats, SB.count_cor, SB.API.OFFLINE, SB.period_bench = real
 

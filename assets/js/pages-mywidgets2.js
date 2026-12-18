@@ -13,7 +13,7 @@
       if (!DP.breakoutData || !DP.loadDepthLog) { box.innerHTML = H.list([]); return; }
       DP.loadDepthLog(function (L) {
         var B = DP.breakoutData(L).filter(function (x) { return o.team === '*' ? true : x.p.gm === t; });
-        box.innerHTML = H.list(B.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + Math.floor(x.p.age) + 'y' + (o.team === '*' ? ' · ' + esc(x.p.gm || 'FA') : '') + '</span>', 'signal <b>' + U.fmt(x.score, 1) + '</b>'); }), o.team === '*' ? 'No signals yet.' : 'None of your young skaters is flashing yet.');
+        box.innerHTML = H.list(B.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + Math.floor(U.ageNow(x.p)) + 'y' + (o.team === '*' ? ' · ' + esc(x.p.gm || 'FA') : '') + '</span>', 'signal <b>' + U.fmt(x.score, 1) + '</b>'); }), o.team === '*' ? 'No signals yet.' : 'None of your young skaters is flashing yet.');
       });
     } });
 
