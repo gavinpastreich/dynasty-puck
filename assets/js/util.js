@@ -168,6 +168,14 @@
     var d = new Date(String(DP.meta.built).slice(0, 16) + ':00Z');
     return isNaN(d) ? String(DP.meta.built).replace('T', ' ') : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
+  // the Fantrax part of the data: the last time Fantrax answered the nightly build (raw/<season>/fantrax/snapshot.json).
+  // Since Dec 16, 2026 Fantrax's API needs a key; without one the build keeps that snapshot while everything else
+  // (NHL stats, games, projections) stays current, so the two dates can drift apart
+  U.fxDate = function () { var f = ((DP.league || {}).fantrax || {}).fetched, d = f ? new Date(f) : null; return d && !isNaN(d) ? d : null; };
+  U.fxText = function () { var d = U.fxDate(); return d ? d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+  // hours the Fantrax snapshot is behind the build (0 when there is none to compare)
+  U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
+  U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);
     history.replaceState(history.state, '', U.hash(cur.route, cur.arg, nq)); // keep the entry's state (app.js numbers the entries)

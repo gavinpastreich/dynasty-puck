@@ -929,5 +929,16 @@ if (DP.comps) {
 const navSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'app.js'), 'utf8');
 DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === 'install' || navSrc.indexOf("['" + x[0] + "', '") >= 0, `tour: ${x[0]} is a page in the menu`)));
 
+// ---- Fantrax snapshot age: the build keeps the last snapshot when Fantrax refuses (no API key), and every page says so
+{
+  const U = DP.U, fx = DP.league.fantrax || {}, saveF = fx.fetched, saveB = DP.meta.built, saveL = DP.live;
+  DP.live = { state: 'fail' };
+  fx.fetched = '2026-12-15T12:32:56+00:00'; DP.meta.built = '2026-12-18T01:27';
+  ok(U.fxLag() > 60 && U.fxLag() < 62 && U.fxStale(), `a Fantrax snapshot 61 h older than the build is stale (${U.fxLag().toFixed(1)} h)`);
+  DP.live = { state: 'ok' }; ok(!U.fxStale(), 'a live Fantrax sync in the browser is never stale');
+  DP.live = { state: 'fail' }; fx.fetched = '2026-12-17T10:20:00+00:00'; ok(!U.fxStale(), 'last night\'s snapshot is not stale');
+  fx.fetched = saveF; DP.meta.built = saveB; DP.live = saveL;
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
