@@ -31,7 +31,7 @@ jobs:
       - run: node tools/test/check_auction_server.js
 
   browsers:
-    name: 15 browsers, bid rules and the cap
+    name: 15 browsers, bid rules, the cap, a manager's side
     needs: rules
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -44,6 +44,7 @@ jobs:
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: node tools/test/auction_browser_check.js
       - run: node tools/test/auction_rules_browser_check.js
+      - run: node tools/test/auction_manager_browser_check.js
 
   hosting:
     name: Container, HTTPS, setup script, mock auction

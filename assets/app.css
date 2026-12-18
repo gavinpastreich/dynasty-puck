@@ -1612,3 +1612,5 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
   .aur-lot .btn, .aur-pl .btn, .aur-adm .btn { min-height: 40px; }
   .aur-f input { min-height: 40px; }
 }
+/* iPhones zoom the page into any field under 16 px when it's tapped, and an auction room that zooms on every bid is unusable */
+@media (max-width: 600px) { body.aurapp input:not([type=checkbox]):not([type=radio]), body.aurapp select, body.aurapp textarea { font-size: 16px; } }

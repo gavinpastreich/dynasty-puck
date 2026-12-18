@@ -29,6 +29,17 @@ The room is three parts:
    twice HQ's estimate or the current bid (and $3M over it) asks first, with the years it buys, so a slip like `55`
    for `5.5` doesn't go through. If another team's max bid tops yours the moment it lands, the room says so ("Outbid
    at once: … still leads at …") instead of "Bid in", and a lot you set a max on says when that max has been topped.
+   A max you can't afford yet (no open spots, or not enough cap space) is kept and says so ("It can't bid yet: …");
+   it bids for you as soon as you have room, while he's up. Only a max shows as "Your max" on a card, not a plain bid.
+   A quick **Bid** tap on a card that moved or changed price in the last moment and a half (a rival's bid re-sorted
+   the lots under your thumb) is held back with "That lot just changed": look, and tap again if you still want it.
+   While the auction is paused, or overnight when the league takes no bids overnight, the Bid buttons are off and the
+   card says why and when they come back; the clocks read "🌙 stopped" and start counting again in the morning.
+   Back in the room after a while away, a box at the top says what happened since you were last on that device: what
+   you won, the lots you were outbid on, players that went to other teams that you'd bid on, your hometown-discount
+   players put up, how many players were put up and how many chat messages. **Got it** clears it. Before the start,
+   the bar shows the nominations each team starts with and Nominate says when it opens (in your own time). Fields are
+   16 px on a phone, so an iPhone doesn't zoom in on every tap.
 5. **Bid history** shows every bid, sale and commissioner change, in order. **Teams & cap** shows every team's cap
    space, spots, max bid and next season's room, live; tap a team for its cap sheet: the cap for each season, every
    contract already on the books (HQ's projection marked "~ projected" for an ELC or RFA call not made yet), dead cap,
@@ -118,7 +129,8 @@ Everything is editable before and during the auction (unless the rules are locke
 The **Results** page lists every sale: player, team, winning bid, what he pays after a hometown discount 🏠, years,
 the seasons, what he is after the deal (RFA if he's under 27 on June 30 as it ends, from HQ's birth dates, else UFA),
 who nominated him and how many bids. A team filter, three orders, and a by-team table (players, salary won, biggest
-deal, cap space left, next season's room, open spots). Exports:
+deal, cap space left, next season's room, open spots). The downloads are under the sales (a button at the top goes
+straight to them), so a phone shows the sales first. Exports:
 
 - **⬇ Results CSV**: one row a sale (sale #, player, position, NHL team, fantasy team, winning bid, hometown discount,
   pays, years, contract, first and last season, time sold, nominated by, bids).
@@ -395,6 +407,20 @@ Run these before any change to the room goes out:
     question before a bid far over the going price;
   - Results, the CSV, the contract-sheet rows and the copy for Google Sheets;
   - every auction page at phone width, and no console errors.
+
+  Needs Playwright.
+- `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
+  (33 checks):
+  - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;
+  - before the start: when nominations open and how many each team gets; 16 px fields on a phone;
+  - typing in the search box while the room repaints keeps the letters in order and the caret at the end;
+  - a quick bid a moment after the lot changed is held back, and the same tap a moment later bids;
+  - a plain bid isn't "Your max"; a max with no open spots says it can't bid yet, and why;
+  - "Since you were last here" after a while away (a win, an outbid lot, a player put up, a chat), cleared by Got it
+    and still cleared after a reload;
+  - a pause with its reason; the overnight stop (clocks "stopped", Bid buttons off, the reopening time) and the morning;
+  - Results on a phone: the sales first, then the downloads;
+  - no console errors.
 
   Needs Playwright.
 - `node tools/test/check_auction_container.js`: the container image (31 checks):

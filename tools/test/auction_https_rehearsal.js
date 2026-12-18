@@ -183,6 +183,8 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     // ---------------------------------------------------------------- a 13-way race on lot 1
     await Promise.all(M.map((pg) => pg.goto(SITE + '/#/auction-room')));
     await Promise.all(M.map((pg) => pg.waitForFunction(() => DP.AU.live === 'live' && document.querySelector('.aur-lots'), null, { timeout: 20000 })));
+    // the tap guard holds back a quick bid within 1.5 s of a lot appearing or moving: let the room settle first, as a person would
+    await Promise.all(M.map((pg) => pg.waitForFunction(() => Object.values(DP.AU.lotMoved || {}).every((t) => Date.now() - t > 1600), null, { timeout: 15000 })));
     const L1 = L.find((x) => x.nomBy === teams[0][0]).id;
     const race = await Promise.all(M.slice(1).map((pg) => pg.evaluate((lot) => { const b = document.querySelector('[data-quick="' + lot + '"]'); if (!b) return 'no button'; b.click(); return 'clicked'; }, L1)));
     ok(race.filter((x) => x === 'clicked').length >= 12, `13 managers press Bid on the same player together (${race.filter((x) => x === 'clicked').length} buttons)`);

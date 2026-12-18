@@ -81,6 +81,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const L1 = await cm.evaluate(() => DP.AU.v.lots.find((L) => L.nomBy === DP.AU.v.teams[0].t).id);
   await Promise.all(M.map((pg) => pg.goto(URL0 + '/#/auction-room')));
   await Promise.all(M.map((pg) => pg.waitForFunction(() => DP.AU.live === 'live' && document.querySelector('.aur-lots'), null, { timeout: 15000 })));
+  // the tap guard holds back a quick bid within 1.5 s of a lot appearing or moving: let the room settle first, as a person would
+  await Promise.all(M.map((pg) => pg.waitForFunction(() => Object.values(DP.AU.lotMoved || {}).every((t) => Date.now() - t > 1600), null, { timeout: 15000 })));
   const race = await Promise.all(M.slice(1).map((pg) => pg.evaluate((lot) => { const b = document.querySelector('[data-quick="' + lot + '"]'); if (!b) return 'no button'; b.click(); return 'clicked'; }, L1)));
   ok(race.every((x) => x === 'clicked'), '13 managers press "Bid" on the same player together');
   await sleep(2500);

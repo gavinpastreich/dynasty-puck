@@ -867,7 +867,7 @@
         }
         if (a.spots != null) { if (!intIn(a.spots, 0, 99)) return 'Open spots: 0 to 99'; if (a.spots !== T.spots) { ch.push('open spots ' + T.spots + ' → ' + a.spots); T.spots = a.spots; } }
         if (a.tok != null) { if (!intIn(a.tok, 0, 99)) return 'Nominations: 0 to 99'; if (a.tok !== (S.tok[T.t] || 0)) { ch.push('nominations ' + (S.tok[T.t] || 0) + ' → ' + a.tok); S.tok[T.t] = a.tok; } }
-        if (a.name != null) { if (!str(a.name, 60) || !a.name.trim()) return 'A team name is 1-60 characters'; if (a.name.trim() !== T.name) { ch.push('name → ' + a.name.trim()); T.name = a.name.trim(); } }
+        if (a.name != null) { if (!str(a.name, 60) || !a.name.trim()) return 'A team name is 1-60 characters'; if (a.name.trim() !== T.name) { ch.push('renamed from ' + T.name + ' to ' + a.name.trim()); T.name = a.name.trim(); } }
         if (!ch.length) return 'Nothing changed';
         logE(S, at, { k: 'team', cm: 1, t: T.t, x: ch.join(', ') });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);

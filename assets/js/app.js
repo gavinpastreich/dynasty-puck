@@ -237,7 +237,9 @@
     if (!cand && m.txt) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return reach(b) && (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
     if (cand && !cand.disabled && cand.offsetParent !== null) {
       try { cand.focus({ preventScroll: true }); } catch (e) { cand.focus(); }
-      if (keepVal && m.val !== undefined && cand.value !== m.val) { cand.value = m.val; if (m.sel && m.sel[0] !== null) { try { cand.setSelectionRange(m.sel[0], m.sel[1]); } catch (e) { /* number inputs */ } } }
+      // the text, and where the cursor was in it: a box drawn again with the same text puts the cursor at its start, and
+      // the next letter typed lands in front ("pospi" came out "ipsop": auction usability test)
+      if (keepVal && m.val !== undefined) { if (cand.value !== m.val) cand.value = m.val; if (m.sel && m.sel[0] !== null) { try { cand.setSelectionRange(m.sel[0], m.sel[1]); } catch (e) { /* number inputs */ } } }
       // the control moved off screen (a player swapped to another row): bring it into view, as little as needed
       var r = cand.getBoundingClientRect(); if (r.bottom > window.innerHeight || r.top < 0) { try { cand.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browser */ } }
     }
@@ -262,6 +264,7 @@
     U.qs('#nav').classList.remove('open');
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
     document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
+    document.body.classList.toggle('aurapp', /^auction-/.test(route));
     tabbar(route); ui._tn = 0;
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages
@@ -538,7 +541,8 @@
     try { if (!DP.STAGING && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* ignore */ }
     // the preview copy says what it is, with a way back to the live site
     if (DP.STAGING) document.body.insertAdjacentHTML('afterbegin', '<div class="staging-bar" role="note">Preview: the next version of Dynasty Puck HQ, for review. Your settings here are separate. <a href="../">Live site →</a></div>');
-    var offMsg = function () { U.toast('Offline: showing the copy saved on this device (data from ' + U.builtText() + ')', 6000); };
+    // (not on the auction room's pages: they say themselves when the auction server can't be reached)
+    var offMsg = function () { if (/^#\/auction-/.test(location.hash)) return; U.toast('Offline: showing the copy saved on this device (data from ' + U.builtText() + ')', 6000); };
     if (navigator.onLine === false) offMsg();
     window.addEventListener('offline', offMsg);
     window.addEventListener('online', function () { U.toast('Back online', 2000); });

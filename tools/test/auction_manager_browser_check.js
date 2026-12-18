@@ -1,0 +1,196 @@
+// node tools/test/auction_manager_browser_check.js   (needs Playwright; PORT=8823 by default; screenshots go to a temp folder)
+// a manager's side of a slow auction, against a real auction server serving the site: signing in, the room before the
+// start, a phone's fields (no iPhone zoom), the search box while the room repaints, a tap on a card that just moved,
+// plain bids vs max bids, a max with no room, "since you were last here", pauses, the overnight stop, and Results on a phone
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const fs = require('fs'), path = require('path');
+const REPO = path.resolve(__dirname, '../..'), SP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-auction-mgr-'));
+const DIR = path.join(SP, 'data'); fs.mkdirSync(DIR);
+const PORT = +process.env.PORT || 8823, URL0 = 'http://localhost:' + PORT;
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '300'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
+  for (let i = 0; i < 50 && !/SETUP KEY: (\S+)/.test(out); i++) await wait(100);
+  const key = /SETUP KEY: (\S+)/.exec(out)[1];
+  const browser = await chromium.launch();
+  const errs = [];
+  // every toast a page shows, in order (one #toast element, rewritten each time)
+  const toasts = async (pg) => pg.evaluate(() => (window._toasts || []).join(' | '));
+  const TOASTS = "window._toasts = []; document.addEventListener('DOMContentLoaded', () => { const t = document.getElementById('toast'); if (t) new MutationObserver(() => window._toasts.push(t.textContent)).observe(t, { childList: true, characterData: true, subtree: true }); });";
+  const newCtx = async (name, vp) => {
+    const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 1280, height: 900 } }, vp && vp.width < 500 ? { isMobile: true, hasTouch: true } : {}));
+    await ctx.addInitScript(TOASTS);
+    ctx.on('page', (pg) => {
+      pg.on('console', (m) => { if (m.type() === 'error' && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
+      pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+      pg.on('dialog', (d) => d.accept());
+    });
+    return ctx;
+  };
+  // ---------------------------------------------------------------- the commissioner sets it up (not started yet)
+  const cmCtx = await newCtx('cm'), cm = await cmCtx.newPage();
+  await cm.goto(URL0 + '/#/auction-setup?setup=1');
+  await cm.waitForSelector('#aur-sf');
+  await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
+  await cm.fill('#aur-skey', key);
+  await cm.fill('#aur-scp', 'commish-pass-1');
+  await cm.click('#aur-sf button.btn.primary');
+  await cm.waitForSelector('.aur-pw');
+  const pws = await cm.$$eval('.modal-body tr, #modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
+  await cm.click('text=Done');
+  await cm.waitForFunction(() => /auction-admin/.test(location.hash), null, { timeout: 5000 }).catch(() => {});
+  ok(/auction-admin/.test(await cm.evaluate(() => location.hash)), 'Done after setup lands on the commissioner page (' + await cm.evaluate(() => location.hash) + ')');
+  let r = await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, openSecs: 3600, extSecs: 60, nomPerTeam: 3 } }));
+  ok(r && r.ok, 'commissioner: clocks of an hour, no overnight pause, 3 nominations each');
+  const teams = await cm.evaluate(() => DP.AU.v.teams.map((x) => [x.t, x.name]));
+  const pwOf = (name) => pws.filter((x) => x[0] === name)[0][1];
+  // ---------------------------------------------------------------- sign-in: the team list starts empty
+  const aCtx = await newCtx('A'), a = await aCtx.newPage();
+  await a.goto(URL0 + '/#/auction-setup');
+  await a.waitForSelector('#aur-lt');
+  const sel0 = await a.$eval('#aur-lt', (s) => [s.value, s.options[0].textContent]);
+  ok(sel0[0] === '' && sel0[1] === 'Pick your team', `the team list starts at "Pick your team" (${sel0})`);
+  await a.fill('#aur-lp', pwOf(teams[0][1]));
+  await a.click('#aur-lf2 button');
+  await a.waitForTimeout(300);
+  ok(/Pick your team first/.test(await toasts(a)) && !(await a.evaluate(() => DP.AU.conn && DP.AU.conn.token)), 'signing in without a team says "Pick your team first" and sends nothing');
+  // the per-team link from the commissioner (…&team=XXX) picks the team
+  const bCtx = await newCtx('B', { width: 390, height: 844 }), b = await bCtx.newPage();
+  await b.goto(URL0 + '/#/auction-setup?server=' + encodeURIComponent(URL0) + '&team=' + teams[1][0]);
+  await b.waitForSelector('#aur-lt');
+  ok(await b.$eval('#aur-lt', (s) => s.value) === teams[1][0], 'a link with &team= picks that team');
+  await b.fill('#aur-lp', pwOf(teams[1][1]));
+  await b.click('#aur-lf2 button');
+  await b.waitForSelector('#aur-nom');
+  ok(new RegExp('Signed in as ' + teams[1][1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(await toasts(b)), 'the sign-in toast names the team: ' + (await toasts(b)).slice(0, 60));
+  await a.selectOption('#aur-lt', teams[0][0]);
+  await a.click('#aur-lf2 button');
+  await a.waitForSelector('#aur-nom');
+  await Promise.all([a, b].map((pg) => pg.waitForFunction(() => DP.AU.live === 'live')));
+  // ---------------------------------------------------------------- before the start
+  const pre = await b.evaluate(() => [document.querySelector('#aur-nom').innerText, document.querySelector('#aur-bar').innerText]);
+  ok(/Nominations open when the commissioner starts the auction/.test(pre[0]), 'before the start, Nominate says when it opens: ' + (pre[0].match(/Nominations open[^\n]*/) || [''])[0]);
+  ok(/Nominations\s*3\s*at the start/.test(pre[1]), 'before the start, the bar shows the nominations each team will have: ' + (pre[1].match(/Nominations[^\n]*/) || [''])[0]);
+  // a phone's fields are 16 px, so an iPhone doesn't zoom the page on every tap
+  const fsz = await b.evaluate(() => { const q = document.querySelector('#aur-q'); return q ? getComputedStyle(q).fontSize : 'none'; });
+  ok(fsz === '16px', 'phone: the search box is 16 px (no iPhone zoom): ' + fsz);
+  await cm.click('[data-cm="start"]');
+  await cm.waitForSelector('[data-cm="pause"]');
+  await b.waitForFunction(() => DP.AU.v.status === 'live');
+  // ---------------------------------------------------------------- the search box while the room repaints
+  const pool = await cm.evaluate(() => Object.keys(DP.AU.pool).filter((p) => window.DPA.available(DP.AU.state(), p)).sort((x, y) => DP.AU.pool[y].v - DP.AU.pool[x].v).slice(0, 8));
+  r = await a.evaluate((pid) => DP.AU.act({ type: 'nominate', pid: pid, amt: 100 }), pool[0]);
+  ok(r && r.ok, 'A puts a player up');
+  await b.waitForFunction(() => DP.AU.v.lots.length === 1);
+  const typed = 'mcd';
+  const noise = (async () => { for (let i = 0; i < 6; i++) { await a.evaluate(() => DP.AU.act({ type: 'chat', text: 'noise ' + Date.now() })); await wait(120); } })();
+  await b.click('#aur-q');
+  await b.locator('#aur-q').pressSequentially(typed, { delay: 140 });
+  await noise;
+  await b.waitForTimeout(300);
+  const qv = await b.$eval('#aur-q', (i) => [i.value, i.selectionStart, document.activeElement === i]);
+  ok(qv[0] === typed && qv[1] === typed.length && qv[2], `typing "${typed}" while the room repaints keeps the letters in order, the caret at the end and the focus (${qv})`);
+  await b.fill('#aur-q', '');
+  // ---------------------------------------------------------------- a tap on a card that just changed is held back
+  const L1 = await b.evaluate(() => DP.AU.v.lots[0].id);
+  await b.waitForFunction(() => Object.values(DP.AU.lotMoved || {}).every((t) => Date.now() - t > 1600), null, { timeout: 10000 });
+  const cCtx = await newCtx('C'), c = await cCtx.newPage();
+  await c.goto(URL0 + '/#/auction-setup');
+  await c.waitForSelector('#aur-lt');
+  await c.selectOption('#aur-lt', teams[2][0]); await c.fill('#aur-lp', pwOf(teams[2][1])); await c.click('#aur-lf2 button');
+  await c.waitForSelector('#aur-nom'); await c.waitForFunction(() => DP.AU.live === 'live');
+  r = await c.evaluate((l) => DP.AU.act({ type: 'bid', lot: l, amt: 110 }), L1);
+  await b.waitForFunction((l) => DP.AU.v.lots.find((x) => x.id === l).bid === 110, L1);
+  await b.click(`[data-quick="${L1}"]`);
+  await b.waitForTimeout(400);
+  const held = await b.evaluate((l) => DP.AU.v.lots.find((x) => x.id === l).by, L1);
+  ok(r.ok && held === teams[2][0] && /just changed/.test(await toasts(b)), 'a quick bid a moment after the price changed is held back ("That lot just changed")');
+  await b.waitForTimeout(1700);
+  await b.click(`[data-quick="${L1}"]`);
+  await b.waitForFunction((l) => DP.AU.v.lots.find((x) => x.id === l).by === DP.AU.me().t, L1, { timeout: 5000 }).catch(() => {});
+  const lb = await b.evaluate((l) => { const L = DP.AU.v.lots.find((x) => x.id === l); return [L.bid, L.by]; }, L1);
+  ok(lb[1] === teams[1][0], `after a moment the same tap bids (${lb})`);
+  // a plain bid is not "Your max"
+  await b.waitForTimeout(300);
+  const card1 = await b.$eval(`[data-quick="${L1}"], .aur-lot`, () => document.querySelector('.aur-lot').innerText);
+  // (the max box's label for screen readers says "Your max bid on … in $M": the meta line is what counts)
+  ok(!/Your max:? \$/.test(card1), 'a plain bid isn\'t shown as "Your max"' + (/Your max:? \$/.test(card1) ? ': ' + card1.replace(/\n+/g, ' / ') : ''));
+  r = await b.evaluate((l) => DP.AU.act({ type: 'max', pid: DP.AU.v.lots.find((x) => x.id === l).pid, amt: 300 }), L1);
+  await b.waitForTimeout(500);
+  ok(r.ok && /Your max: \$3\.0M/.test(await b.$eval('.aur-lot', (x) => x.innerText)), 'a max bid shows as "Your max: $3.0M"');
+  // ---------------------------------------------------------------- a max with no open spots says it can't bid yet
+  r = await cm.evaluate((t) => DP.AU.act({ type: 'cm.team', team: t, spots: 0 }), teams[2][0]);
+  ok(r && r.ok, 'commissioner sets C\'s open spots to 0');
+  await c.waitForFunction((t) => DP.AU.v.teams.find((x) => x.t === t).spots === 0, teams[2][0]);
+  await c.waitForSelector(`.aur-lot form[data-form=max] input`);
+  await c.fill('.aur-lot form[data-form=max] input', '5');
+  await c.click('.aur-lot form[data-form=max] button');
+  await c.waitForTimeout(800);
+  const cT = await toasts(c);
+  ok(/can't bid yet/.test(cT) && /open spots|spots/.test(cT), 'C\'s max with no open spots: "It can\'t bid yet … no open spots": ' + cT.slice(0, 160));
+  const cMeta = await c.$eval('.aur-lot', (x) => x.innerText);
+  ok(/no open spots/.test(cMeta), 'C\'s card says why it can\'t bid (no open spots)');
+  // C takes the max back first: once C has room again it would bid at once (as it should) and outbid B before B leaves
+  r = await c.evaluate((l) => DP.AU.act({ type: 'max', pid: DP.AU.v.lots.find((x) => x.id === l).pid, amt: 0 }), L1);
+  ok(r && r.ok, 'C clears the max');
+  await cm.evaluate((t) => DP.AU.act({ type: 'cm.team', team: t, spots: 6 }), teams[2][0]);
+  // ---------------------------------------------------------------- since you were last here
+  await b.waitForFunction(() => DP.AU.seq >= DP.AU.v.seq);
+  await b.goto('about:blank');   // B puts the phone away (the page saves what B has seen)
+  await c.waitForFunction((t) => DP.AU.v.teams.find((x) => x.t === t).spots === 6, teams[2][0]);
+  r = await c.evaluate((l) => DP.AU.act({ type: 'bid', lot: l, amt: 400 }), L1);   // over B's $3M max
+  const r2 = await cm.evaluate(([p, t]) => DP.AU.act({ type: 'cm.assign', pid: p, team: t, amt: 250, why: 'test' }), [pool[1], teams[1][0]]);
+  const r3 = await a.evaluate((pid) => DP.AU.act({ type: 'nominate', pid: pid, amt: 100 }), pool[2]);
+  const r4 = await c.evaluate(() => DP.AU.act({ type: 'chat', text: 'see you all tomorrow' }));
+  ok(r.ok && r2.ok && r3.ok && r4.ok, 'while B is away: C outbids B, B is entered as winning a player, A puts one up, C chats');
+  const b2 = await bCtx.newPage();
+  await b2.goto(URL0 + '/#/auction-room');
+  await b2.waitForSelector('.aur-since', { timeout: 10000 }).catch(() => {});
+  const since = await b2.evaluate(() => (document.querySelector('.aur-since') || {}).innerText || '');
+  console.log('    since:', since.replace(/\n+/g, ' / '));
+  ok(/Since you were last here/.test(since), 'back in the room, B gets "Since you were last here"');
+  ok(/You won/.test(since) && /Outbid on/.test(since) && /1 player put up/.test(since) && /message/.test(since), 'it lists the win, the outbid lot, the player put up and the chat');
+  await b2.click('.aur-since [data-act=seen]');
+  await b2.waitForTimeout(300);
+  ok(!(await b2.$('.aur-since')), '"Got it" clears it');
+  await b2.reload(); await b2.waitForSelector('.aur-lot'); await b2.waitForTimeout(1200);
+  ok(!(await b2.$('.aur-since')), 'and it stays cleared after a reload');
+  // ---------------------------------------------------------------- a pause: the reason in the toast, the buttons off
+  r = await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'checking a contract' }));
+  await b2.waitForFunction(() => DP.AU.v.paused);
+  await b2.waitForTimeout(300);
+  ok(r.ok && /Auction paused: checking a contract/.test(await toasts(b2)), 'a pause tells managers why: ' + (await toasts(b2)).slice(0, 80));
+  const pb = await b2.$$eval('.aur-lot .aur-quick, .aur-lot form[data-form=bid] button', (bs) => bs.map((x) => x.disabled));
+  ok(pb.length > 0 && pb.every(Boolean), `while paused the Bid buttons are off (${pb})`);
+  await cm.evaluate(() => DP.AU.act({ type: 'cm.resume' }));
+  await b2.waitForFunction(() => !DP.AU.v.paused);
+  // ---------------------------------------------------------------- the overnight stop (bids closed overnight)
+  const nowMin = await cm.evaluate(() => { const d = new Date(); return d.getUTCHours() * 60 + d.getUTCMinutes(); });
+  r = await cm.evaluate(([f, t]) => DP.AU.act({ type: 'cm.settings', force: true, patch: { sleep: { on: true, from: f, to: t, tz: 'UTC' }, sleepBids: false } }), [(nowMin + 1440 - 30) % 1440, (nowMin + 60) % 1440]);
+  ok(r && r.ok, 'commissioner: an overnight stop that covers now, bids closed overnight' + (r && r.err ? ' (' + r.err + ')' : ''));
+  await b2.waitForFunction(() => document.querySelector('.aur-clk[data-wake]'), null, { timeout: 5000 }).catch(() => {});
+  const night = await b2.evaluate(() => [Array.from(document.querySelectorAll('.aur-lot .aur-clk')).map((x) => x.textContent), Array.from(document.querySelectorAll('.aur-lot .aur-quick, .aur-lot form[data-form=bid] button')).map((x) => x.disabled), (document.querySelector('.aur-lot .aur-meta') || {}).innerText || '']);
+  ok(night[0].length && night[0].every((x) => /stopped/.test(x)), `overnight, the lot clocks say "stopped" (${night[0]})`);
+  ok(night[1].length && night[1].every(Boolean) && /Overnight/.test(night[2]), 'overnight, the Bid buttons are off and the card says when bidding opens: ' + (night[2].match(/Overnight[^\n]*/) || [''])[0]);
+  await b2.screenshot({ path: path.join(SP, 'aur-mgr-night.png'), fullPage: true });
+  r = await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', force: true, patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, sleepBids: true } }));
+  await b2.waitForFunction(() => !document.querySelector('.aur-clk[data-wake]') && document.querySelector('.aur-lot .aur-clk[data-ends]'), null, { timeout: 5000 }).catch(() => {});
+  ok(await b2.evaluate(() => Array.from(document.querySelectorAll('.aur-lot .aur-clk')).every((x) => /\d/.test(x.textContent))), 'morning: the clocks count down again');
+  // ---------------------------------------------------------------- Results on a phone: the sales first, downloads after
+  await b2.goto(URL0 + '/#/auction-results');
+  await b2.waitForSelector('#aur-rs table');
+  const ord = await b2.evaluate(() => { const s = document.querySelector('#aur-rs table'), x = document.querySelector('#aur-exp'); return [!!(s.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING), s.getBoundingClientRect().top, x.getBoundingClientRect().top]; });
+  ok(ord[0] && ord[1] < ord[2], `Results on a phone: the sales come before the downloads (${ord.slice(1).map(Math.round)})`);
+  await b2.click('[data-act=toexp]'); await b2.waitForTimeout(900);
+  ok(await b2.evaluate(() => { const t = document.querySelector('#aur-exp').getBoundingClientRect().top; return t >= -2 && t < innerHeight / 2; }), 'the "Downloads" button at the top scrolls to them');
+  await b2.screenshot({ path: path.join(SP, 'aur-mgr-results.png'), fullPage: true });
+  ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
+  console.log('\nscreenshots in ' + SP);
+  console.log((fail ? '❌ ' : '✅ ') + pass + ' passed, ' + fail + ' failed');
+  await browser.close(); srv.kill();
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
