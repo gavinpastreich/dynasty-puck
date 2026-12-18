@@ -155,6 +155,7 @@
 
   live.panel = function () {
     var h = '<h2>Fantrax live sync</h2>';
+    if (!FX) return h + '<p class="small">No Fantrax league is set up.</p>';
     if (live.state === 'ok') {
       h += '<p class="small">As Fantrax had them at ' + esc(live.at.toLocaleString()) + ' (lineups for Fantrax period ' + live.period + '; read by the live scoreboard job on game days: every 15 minutes while games are on, every half hour before). ' +
         (live.changes.length ? live.changes.length + ' change' + (live.changes.length > 1 ? 's' : '') + ' since the nightly build:' : 'Nothing changed since the nightly build.') + '</p>';

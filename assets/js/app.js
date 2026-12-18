@@ -156,6 +156,12 @@
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages
     var old = U.qs('#main'), main = old.cloneNode(false);
+    // a new page starts at the top. Scrolled there before the new content goes in, as well as after: left at the old
+    // page's spot while the new one is laid out, the browser's scroll anchoring (it keeps what was on screen in place)
+    // later moved the page down when something went in above, such as the "Fantrax data out of date" banner
+    // (flows: a new page starts at the top)
+    var fresh = current !== route;
+    if (fresh) window.scrollTo(0, 0);
     old.parentNode.replaceChild(main, old);
     ui.tipHide();
     try {
@@ -168,12 +174,12 @@
     // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
     // (fresh-eyes test)
     if (h.route && !DP.pages[h.route]) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There\'s no page called “' + esc(h.route) + '”, so here\'s the dashboard. The menu (☰) and its search find every page.</div>');
-    if (current !== route) window.scrollTo(0, 0);
     current = route;
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
     // lineups, contracts and standings then miss every move since that date
     if (U.fxStale()) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">⚠️ <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are current (' + esc(U.builtText()) + ').' + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key). NHL stats are current.') + ' <a href="#/data">More</a></div>');
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
+    if (fresh) window.scrollTo(0, 0);
   }
   DP.render = render;
   // keyboard access to tables that scroll sideways (axe scrollable-region-focusable): a .tbl-wrap that overflows and has
