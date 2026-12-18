@@ -672,9 +672,15 @@
     if (ov <= 3) return 0.97; if (ov <= 10) return 0.88; if (ov <= 20) return 0.70; if (ov <= 32) return 0.48;
     if (ov <= 64) return 0.36; if (ov <= 96) return 0.22; if (ov <= 128) return 0.17; return 0.11;
   };
+  // leagues the NHL's player pages now call by a new name: Sweden's junior series are U20/U18 from 2025-26 (J20 Nationell
+  // is U20 Nationell, J18 Region is U18 Region). Here and not only in the build's alias table, so re-scoring older nights
+  // (tools/prospect_radar.js --backfill) counts their lines too. Until 2026-12-18 those lines had no factor and were left
+  // out (second data audit): 10 rostered prospects' Swedish junior seasons were missing
+  E.NHLE_RENAMED = { 'U20 Nationell': 'J20 Nationell', 'U18 Region': 'J18 Region' };
   E.nhleFactor = function (lg) {
     var N = (DP.prospects && DP.prospects.nhle) || {}, A = (DP.prospects && DP.prospects.nhleAlias) || {};
     if (!lg) return null;
+    if (E.NHLE_RENAMED[lg]) lg = E.NHLE_RENAMED[lg];
     if (N[lg] !== undefined) return N[lg];
     if (A[lg] && N[A[lg]] !== undefined) return N[A[lg]];
     return null;
@@ -1359,7 +1365,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 12;
+  E.PROSPECT_MODEL = 13;   // 13 (2026-12-18): Sweden's renamed junior leagues (U20 Nationell, U18 Region) count
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the

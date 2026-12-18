@@ -116,7 +116,7 @@ def goalie_row(d, gp):
            r3(g(st, "goalSupportAvg", "percentile")),
            r3(g(st, "gamesAbove900", "value")), r3(g(st, "gamesAbove900", "percentile")),
            r3(al.get("savePctg")), r3(al.get("savePctgPercentile"))]
-    lg = [None, r3(hd.get("savePctgLeagueAvg")), None, None, r1(g(st, "goalSupportAvg", "leagueAvg")), None,
+    lg = [None, r3(hd.get("savePctgLeagueAvg")), None, None, (round(float(g(st, "goalSupportAvg", "leagueAvg")), 2) if g(st, "goalSupportAvg", "leagueAvg") is not None else None), None,
           r3(g(st, "gamesAbove900", "leagueAvg")), None, r3(al.get("savePctgLeagueAvg")), None]
     return row, lg
 

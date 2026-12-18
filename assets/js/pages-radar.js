@@ -9,7 +9,7 @@
   var TAGCLS = { 'call-up': 'good', hot: 'good', honor: 'info', contract: 'info', trade: 'info', 'sent down': 'warn', injury: 'bad' };
   var WIN = [['7', '7 days'], ['14', '14 days'], ['30', '30 days'], ['s', 'Season']];
   var REF = { '7': 1, '14': 2, '30': 3, s: 4 };   // position in DP.radar.ref
-  var CHL = { OHL: 1, WHL: 1, QMJHL: 1 }, EURO = { KHL: 1, SHL: 1, Liiga: 1, NL: 1, Czechia: 1, Czech: 1, ELH: 1, DEL: 1, HockeyAllsvenskan: 1, Allsvenskan: 1, Mestis: 1, VHL: 1, MHL: 1, Slovakia: 1, 'J20 Nationell': 1, J20: 1, 'U20 SM-sarja': 1 };
+  var CHL = { OHL: 1, WHL: 1, QMJHL: 1 }, EURO = { KHL: 1, SHL: 1, Liiga: 1, NL: 1, Czechia: 1, Czech: 1, ELH: 1, DEL: 1, HockeyAllsvenskan: 1, Allsvenskan: 1, Mestis: 1, VHL: 1, MHL: 1, Slovakia: 1, 'J20 Nationell': 1, 'U20 Nationell': 1, J20: 1, 'U20 SM-sarja': 1 };
   function lgGroup(lg) { return !lg ? 'none' : lg === 'NHL' || lg === 'AHL' || lg === 'NCAA' || lg === 'USHL' ? lg : CHL[lg] ? 'CHL' : EURO[lg] ? 'Europe' : 'Other'; }
   function day(d) { return U.date(new Date(d + 'T12:00:00Z')); }
   function tagHtml(k) { return '<span class="badge ' + (TAGCLS[k] || 'info') + '">' + esc(k) + '</span>'; }
