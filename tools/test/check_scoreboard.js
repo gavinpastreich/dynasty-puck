@@ -140,6 +140,16 @@ if (sc && sc.teams && sc.week) {
   ok(s3[0] === nS + rA && s3[1] === rB && s3[2] === 0, `final week, both short: ${E.gMinLabel()} count for neither (${s3})`);
   if (sc && sc.teams) { const g = DP.meta.h2h.find((m) => m[0] === sc.week), o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
 }
+// ---- the score drawn before the odds (E.liveNow, the home page): the same score as the full simulation's, every matchup,
+// in a live week, a final one and either order of the two teams
+if (sc && sc.teams && sc.week) {
+  let same = 0, tot = 0;
+  DP.meta.h2h.filter((m) => m[0] === sc.week).forEach((g) => [sc, Object.assign({}, sc, { final: true, live: null })].forEach((s) => [[g[1], g[2]], [g[2], g[1]]].forEach(([a, b]) => {
+    const nw = E.liveNow(a, b, s), od = E.liveOdds(a, b, s, 60); tot++;
+    if (JSON.stringify(E.liveScore(nw)) === JSON.stringify(E.liveScore(od)) && nw.cats.every((x, c) => x.a === od.cats[c].a && x.b === od.cats[c].b) && nw.ggpA === od.ggpA && nw.ggpB === od.ggpB && nw.final === od.final && nw.win === undefined) same++;
+  })));
+  ok(tot > 0 && same === tot, `liveNow: the score as the full odds have it (${same}/${tot})`);
+}
 // ---- tonight's listed starting goalies (sc.live.sg): a confirmed one is a sure start, his teammates sure non-starts
 {
   const gw = Math.min(E.REG_WEEKS - 1, Math.max(0, E.openFrom())), gwk = E.weeks[gw];
