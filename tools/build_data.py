@@ -11,6 +11,7 @@ Run:  python tools/build_data.py            (uses cache, fetches what's missing)
 """
 import csv
 import datetime as dt
+import functools
 import json
 import math
 import os
@@ -123,6 +124,34 @@ def league_today():
             log(f"  ! NHL scores for {gd} not read ({e}): evidence through {gd - dt.timedelta(days=1)}")
     _TODAY.append(day)
     return day
+
+
+@functools.lru_cache(maxsize=4)
+def wjc_window(path=None):
+    """The World Juniors from tools/research/wjc.json: {from, to, born} (the day before it starts to three days after it
+    ends, and the earliest birth date that can play), or None when the file can't be read."""
+    try:
+        with open(path or os.path.join(RESEARCH, "wjc.json"), encoding="utf-8") as f:
+            W = json.load(f)
+        start, end = dt.date.fromisoformat(W["start"]), dt.date.fromisoformat(W["end"])
+        return {"from": start - dt.timedelta(days=1), "to": end + dt.timedelta(days=3), "born": f"{int(W.get('born', 2007))}-01-01"}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def landing_age(pid, days, today=None, window=None):
+    """How many days a cached NHL player page may be: `days`, or less than one for a player young enough for the World
+    Juniors while it's on, so the tournament lines in his page (seasonTotals "WJC-20", World Juniors page) are a
+    night old at most. His birth date comes from the copy on file; a player with no copy is fetched anyway."""
+    W = window if window is not None else wjc_window()
+    if not W or not (W["from"] <= (today or league_today()) <= W["to"]):
+        return days
+    try:
+        with open(API._path(f"landing_{pid}"), encoding="utf-8") as f:
+            dob = json.load(f).get("birthDate") or ""
+    except (OSError, ValueError):
+        return days
+    return 0.9 if dob >= W["born"] else days
 
 
 NICK = {
@@ -1901,7 +1930,7 @@ def main():
         except Exception as e:  # season_to_date reads the same report and stops the build if it is really missing
             log(f"  ! this season's games for landing pages: {e}")
     need = [p for p in players.values() if p.get("nhl") and (p["gm"] or p["wv"] or p["s25"][0] > 0 or p["p26"][0] > 0 or p["nhl"] in cur_gp)]
-    lands = API.get_many([(f"{API.WEB}/player/{p['nhl']}/landing", f"landing_{p['nhl']}", 7) for p in need], workers=10)
+    lands = API.get_many([(f"{API.WEB}/player/{p['nhl']}/landing", f"landing_{p['nhl']}", landing_age(p["nhl"], 7)) for p in need], workers=10)
     leagues = Counter()
     for p, d in zip(need, lands):
         if not d:
@@ -2208,7 +2237,7 @@ def build_prospects(players, act27, hist26, bios, leagues):
             if norm_name(r["name"]) == norm_name(rec["n"]):
                 rec["nhl"] = int(r["playerId"])
                 break
-    lands = API.get_many([(f"{API.WEB}/player/{r['nhl']}/landing", f"landing_{r['nhl']}", 14) for r in picks if r.get("nhl")], workers=10)
+    lands = API.get_many([(f"{API.WEB}/player/{r['nhl']}/landing", f"landing_{r['nhl']}", landing_age(r["nhl"], 14)) for r in picks if r.get("nhl")], workers=10)
     it = iter(lands)
     wrong = []
     for rec in picks:

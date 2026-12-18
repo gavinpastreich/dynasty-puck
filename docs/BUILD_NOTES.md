@@ -2014,3 +2014,16 @@ graduation (84/42, career GP checked against the NHL), the 126 future picks and 
 Not changed (rules the repo doesn't settle): the sheet sends Elias Pettersson (D, RFA1 off a BID) to UFA at 24, and 14
 under-27 BID deals signed in 2026 end as UFA on the sheet; a second post-ELC RFA deal's "base that can't drop" is read
 as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID is below the $1M minimum on the sheet.
+
+## World Juniors tournament lines (2026-12-18)
+- The NHL's player pages (api-web landing, `seasonTotals`) list international tournaments as season lines of their own:
+  `leagueAbbrev` "WJC-20" (top division; "WJC-20 D1A" etc. for the lower ones), `gameTypeId` 2, the season of the
+  tournament's December. The 2027 Division I A lines were in the pages by Dec 13, the week it was played.
+- The build keeps them in `p.car` like any line. The prospect model and the Radar don't read them: `E.nhleFactor` has no
+  factor for "WJC-20", so `E.nhle`, `E.nhleBlend` and `E.seasonLines` skip them.
+- `landing_age()` in the build: from the day before the tournament to three days after it (`wjc_window()`, from
+  tools/research/wjc.json), a player born in the eligible years whose page is on file is read again after 0.9 days instead
+  of 7 (14 for draft picks), so the lines are a night old at most.
+- World Juniors page: `DP.wjcLine(p)` -> the "At the tournament" column and card (skaters GP · G-A-P, goalies GP, W, SV%,
+  GAA). Nothing shows before the first games.
+
