@@ -45,7 +45,9 @@ ok(get("Scratch", "line") and get("Scratch", "line")[0]["to"] == "" and not get(
 ok(get("New", "line") and get("New", "line")[0]["from"] == "" and get("New", "line")[0]["up"], "into the lineup")
 ok(get("Dee", "line") and get("Dee", "line")[0]["to"] == "D2", "D3 -> D2 crosses into the top four")
 ok(get("Backup", "g") and get("Backup", "g")[0]["to"] == "G1" and get("Gone", "g")[0]["to"] == "G2", "goalie order swap")
-ok(not [e for e in ev if e["t"] == "YYY"], "a team whose chart was not refreshed is skipped")
+yy = [e for e in ev if e["t"] == "YYY"]
+ok(len(yy) == 2 and {(e["n"], e["to"]) for e in yy} == {("Same", ""), ("Other", "F1")}, "a chart edited without a new 'updated' date still counts")
+ok(D.diff(prev, prev, "2026-11-02") == [], "the same chart twice: nothing")
 # inside the top six / bottom of the lineup: noise
 p2 = {"teams": {"Z": team("1", f1=["S1"], f2=["S2"], f3=["S3"], f4=["S4"], d1=["E1"], d2=["E2"])}}
 c2 = {"teams": {"Z": team("2", f1=["S2"], f2=["S1"], f3=["S4"], f4=["S3"], d1=["E2"], d2=["E1"])}}
@@ -60,6 +62,17 @@ ok(m == [], "a move undone the same day is dropped")
 m = D.merge([{"d": "d", "t": "T", "n": "P", "k": "line", "from": "F4", "to": "F2", "up": True},
              {"d": "d", "t": "T", "n": "P", "k": "line", "from": "F2", "to": "", "up": False}])
 ok(len(m) == 1 and m[0]["from"] == "F4" and m[0]["to"] == "" and not m[0]["up"], "same-day moves merge into start and end of the day")
+# tonight: compared with the last chart the log took in, not with the last committed one
+n1 = {"updated": "2026-12-16", "teams": {"T": team("2026-12-15", f1=["A"], f3=["B"], pp1=["A"], goalies=["G1x", "G2x"])}}
+n2 = {"updated": "2026-12-18", "teams": {"T": team("2026-12-15", f1=["B"], f3=["A"], pp1=["B"], goalies=["G2x", "G1x"])}}
+log = D.tonight({"events": [], "last": D.snapshot(n1)}, n2, head=n2)  # n2 was committed by hand before tonight's run
+ok(len(log["events"]) == 6 and all(e["d"] == "2026-12-18" for e in log["events"]), "a chart committed without a run of the log can't hide its changes (%d events)" % len(log["events"]))
+ok(log["last"] == D.snapshot(n2), "tonight's chart is kept as the last one")
+ok(len(D.tonight(log, n2)["events"]) == 6, "the same chart again adds nothing")
+ok(len(D.tonight({"events": []}, n2, head=n1)["events"]) == 6, "before the log kept a chart: the last committed one")
+ok(D.tonight({"events": []}, n2)["events"] == [] and D.tonight({"events": []}, n2)["last"] == D.snapshot(n2), "the very first night: nothing to compare, the chart is kept")
+ok(D.diff(D.snapshot(prev), cur, "x") == D.diff(prev, cur, "x"), "the kept chart compares like the full one")
+ok(set(k for t in D.snapshot(cur)["teams"].values() for k in t) <= set(D.KEYS), "the kept chart holds only lines, power plays and goalies")
 # the published log
 path = os.path.join(ROOT, "data", "depthlog.js")
 if os.path.exists(path):
@@ -73,5 +86,18 @@ if os.path.exists(path):
     keys = [(e["d"], e["t"], e["n"], e["k"]) for e in evs]
     ok(len(keys) == len(set(keys)), "one event per player, kind and day")
     ok(all(e["up"] == (bool(e["to"]) and (not e["from"] or D.RANK.get(e["to"], 9) < D.RANK.get(e["from"], 9))) for e in evs), "up/down matches the move")
+    # power-play and goalie moves are all logged, so each one starts where the player's last one ended
+    last, broken = {}, []
+    for e in evs:
+        if e["k"] == "line":
+            continue  # line shuffles inside the top six / bottom six are left out on purpose
+        k = (e["t"], e["n"], e["k"])
+        if k in last and last[k] != e["from"]:
+            broken.append(e)
+        last[k] = e["to"]
+    ok(not broken, "power-play and goalie moves chain (%d don't%s)" % (len(broken), ", e.g. " + json.dumps(broken[0]) if broken else ""))
+    lg = os.path.join(ROOT, *D.CFG.get("rawFolder", "raw/2026-27").split("/"), "depth", "log.json")
+    if os.path.exists(lg):
+        ok(bool(json.load(open(lg, encoding="utf-8")).get("last", {}).get("teams")), "log.json keeps the last chart it took in")
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

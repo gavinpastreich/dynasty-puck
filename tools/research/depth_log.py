@@ -3,10 +3,17 @@
 Each night's depth.json is committed by the nightly refresh, so the changes are the differences between consecutive
 nights: a skater's line (F1-F4, D1-D3), power-play unit (PP1, PP2) and a goalie's place in the tandem (G1, G2).
 
-    python tools/research/depth_log.py              tonight: compare depth.json with the last committed one (HEAD)
+    python tools/research/depth_log.py              tonight: compare depth.json with the last chart the log took in
     python tools/research/depth_log.py --backfill   rebuild the log from every night in git (needs a full clone)
 
-Writes raw/<season>/depth/log.json (60 days) and data/depthlog.js (30 days) for the Line Changes page.
+Writes raw/<season>/depth/log.json (60 days, plus the last chart it took in) and data/depthlog.js (30 days) for the
+Line Changes page.
+
+Tonight's chart is compared with the last one this log took in (log.json "last"), not with the last committed
+depth.json: a depth.json refreshed and committed without a run of this script (a hand re-scrape, 2026-12-18) used to
+hide that night's changes for good. Every team's chart is compared, whatever its "updated" date: Daily Faceoff edits a
+chart without moving the date (a goalie swap or a morning-skate change the same day), and skipping those left moves
+that didn't chain (a third audit, 2026-12-18: 362 PP and goalie moves; none without the skip).
 """
 import datetime as dt
 import json
@@ -22,6 +29,7 @@ LOG = os.path.join(RAW, "log.json")
 OUT = os.path.join(ROOT, "data", "depthlog.js")
 REL = "tools/research/depth.json"
 KEEP_DAYS, PUBLISH_DAYS = 60, 30
+KEYS = ("f1", "f2", "f3", "f4", "d1", "d2", "d3", "pp1", "pp2", "goalies")  # the parts of a chart the log compares
 TOP = {"F1", "F2", "D1", "D2"}  # top-six forwards, top-four defensemen
 RANK = {"F1": 1, "F2": 2, "F3": 3, "F4": 4, "D1": 1, "D2": 2, "D3": 3, "PP1": 1, "PP2": 2, "G1": 1, "G2": 2}
 
@@ -45,11 +53,11 @@ def roles(team):
 
 
 def diff(prev, cur, date):
-    """Events between two nights' depth charts. A team whose chart wasn't refreshed (same 'updated') is skipped."""
+    """Events between two nights' depth charts (every team, whether or not its 'updated' date moved)."""
     ev = []
     for code, t1 in (cur.get("teams") or {}).items():
         t0 = (prev.get("teams") or {}).get(code)
-        if not t0 or t0.get("updated") == t1.get("updated"):
+        if not t0:
             continue
         r0, r1 = roles(t0), roles(t1)
         for name in sorted(set(r0) | set(r1)):
@@ -87,6 +95,22 @@ def merge(events):
     return out
 
 
+def snapshot(charts):
+    """The part of a night's depth charts the log compares: kept in log.json as the last chart taken in."""
+    return {"updated": charts.get("updated"),
+            "teams": {c: {k: t[k] for k in KEYS if t.get(k)} for c, t in sorted((charts.get("teams") or {}).items())}}
+
+
+def tonight(log, cur, head=None, today=None):
+    """Add tonight's events: the changes since the last chart this log took in (or, before the log kept one, since
+    the last committed depth.json `head`), dated by the chart's 'updated' day. Then keep tonight's as the last one."""
+    prev = log.get("last") or head
+    if prev:
+        log["events"] += diff(prev, cur, cur.get("updated") or today or dt.date.today().isoformat())
+    log["last"] = snapshot(cur)
+    return log
+
+
 def load():
     if os.path.exists(LOG):
         with open(LOG, encoding="utf-8") as f:
@@ -99,7 +123,10 @@ def save(log):
     log["events"] = evs = merge([e for e in log["events"] if e["d"] >= cut])
     os.makedirs(RAW, exist_ok=True)
     with open(LOG, "w", encoding="utf-8") as f:
-        f.write('{\n  "_what": "Line / power-play / goalie-order changes between consecutive nights of Daily Faceoff depth charts (tools/research/depth_log.py). k: line, pp or g; up = moved up.",\n  "events": [\n')
+        f.write('{\n  "_what": "Line / power-play / goalie-order changes between consecutive nights of Daily Faceoff depth charts (tools/research/depth_log.py). k: line, pp or g; up = moved up. last = the last chart taken in (tonight is compared with it).",\n')
+        if log.get("last"):
+            f.write('  "last": ' + json.dumps(log["last"], ensure_ascii=False, separators=(",", ":")) + ',\n')
+        f.write('  "events": [\n')
         f.write(",\n".join("    " + json.dumps(e, ensure_ascii=False) for e in evs))
         f.write("\n  ]\n}\n")
     pub_cut = (dt.date.today() - dt.timedelta(days=PUBLISH_DAYS)).isoformat()
@@ -133,14 +160,16 @@ def main():
             prev = snap
         if prev is not None:
             log["events"] += diff(prev, cur, cur.get("updated") or dt.date.today().isoformat())
+        log["last"] = snapshot(cur)
         print(f"  backfill: {len(order)} nights")
     else:
-        try:
-            prev = json.loads(git("show", f"HEAD:{REL}"))
-        except Exception:
-            prev = None
-        if prev:
-            log["events"] += diff(prev, cur, cur.get("updated") or dt.date.today().isoformat())
+        head = None
+        if not log.get("last"):  # before the log kept its last chart: the last committed one
+            try:
+                head = json.loads(git("show", f"HEAD:{REL}"))
+            except Exception:
+                head = None
+        tonight(log, cur, head)
     save(log)
 
 
