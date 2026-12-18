@@ -248,7 +248,7 @@
     render: function (box, o) {
       var T = ((DP.league && DP.league.trades) || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       box.innerHTML = list(T.slice(0, o.n || 4).map(function (tr) {
-        return '<li class="small"><span class="faint">' + esc(dt(tr.date)) + '</span> ' + tr.teams.map(function (t) { return U.teamChip(t, { link: 1 }) + ' got ' + esc(tr.moves.filter(function (m) { return m.to === t; }).map(function (m) { return m.label; }).slice(0, 3).join(', ') || '–') + (tr.moves.filter(function (m) { return m.to === t; }).length > 3 ? '…' : ''); }).join('; ') + '</li>';
+        return '<li class="small"><span class="faint">' + esc(dt(tr.date)) + '</span> ' + tr.teams.map(function (t) { return U.teamChip(t, { link: 1 }) + ' got ' + esc(tr.moves.filter(function (m) { return m.to === t; }).map(function (m) { return U.fxLabel(m.label); }).slice(0, 3).join(', ') || '–') + (tr.moves.filter(function (m) { return m.to === t; }).length > 3 ? '…' : ''); }).join('; ') + '</li>';
       }));
     } });
   reg('moves', { name: 'Latest adds & drops', ic: '🧾', cat: 'trades', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'The newest adds and drops, for one team or everyone.', link: function () { return '#/moves'; },

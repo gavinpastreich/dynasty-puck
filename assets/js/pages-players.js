@@ -13,7 +13,7 @@
       h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', '2026-27 projection'], ['last', '2025-26 actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div><div id="pl-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
-      var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.code]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
+      var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
       if (view === 'value') { DP.rosterTable(U.qs('#pl-t', el), E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF] }); return; }
       var skCols = function (arr, per) {
         var f = function (i, d) { return function (p) { var v = p[arr][i]; if (per) v = p[arr][0] ? v / p[arr][0] : null; return v; }; };

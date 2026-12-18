@@ -142,7 +142,7 @@
             rows: res, sort: 'pct', csv: 'season-sim.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
             cols: [
               { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
-              { k: 'rec', l: 'Avg W-L-T', v: function (r) { return r.W; }, f: function (r) { return U.fmt(r.W, 0) + '-' + U.fmt(r.L, 0) + '-' + U.fmt(r.T, 0); }, cls: 'num' },
+              { k: 'rec', l: 'Avg W-L-T', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
               { k: 'pct', l: 'Win%', v: function (r) { return r.pct; }, f: function (r) { return U.rate(r.pct); }, cls: 'num' },
               { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
               { k: 'first', l: '1st place', v: function (r) { return r.first; }, f: function (r) { return U.pct(r.first, 1); }, cls: 'num' },
@@ -156,7 +156,7 @@
           });
           var nt = E.teams.length, sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
           res.forEach(function (r) {
-            sh += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + esc(r.t) + '</td>' + r.seed.map(function (x, k) {
+            sh += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamChip(r.t) + '</td>' + r.seed.map(function (x, k) {
               var t = Math.min(1, x / 0.45);
               return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.pct(x, 1) + '</div><div class="tl">' + U.teamName(r.t) + ' finishes ' + U.ord(k + 1) + '</div>') + '">' + (x >= 0.005 ? Math.round(x * 100) : '') + '</td>';
             }).join('') + '</tr>';

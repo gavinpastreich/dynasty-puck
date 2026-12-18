@@ -86,8 +86,8 @@
   // ------------------------------------------------------------ Trade deadline hub
   function countdown(d) {
     var ms = d - DP.E.now(); if (ms <= 0) return null;
-    var dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5);
-    return { d: dd, h: hh, text: (dd ? dd + ' day' + (dd === 1 ? '' : 's') + ' ' : '') + hh + ' hour' + (hh === 1 ? '' : 's') };
+    var dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4);
+    return { d: dd, h: hh, m: mm, text: (dd ? dd + ' day' + (dd === 1 ? '' : 's') + ' ' : '') + hh + ' hour' + (hh === 1 ? '' : 's') };
   }
   // what a player's 10% hometown discount would be worth at the 2027 auction, on the model's price (bid sets the term)
   DP.htdValue = function (p) {
@@ -95,19 +95,26 @@
     var pctOff = E.RULES.htdPct || 0, yrs = A.term || 1;
     return { price: A.mid, lo: A.lo, hi: A.hi, term: yrs, perYr: A.mid * pctOff, total: A.mid * pctOff * yrs };
   };
-  DP.pendingUFA = function (p) { return p.yStatus && p.yStatus[1] === 'UFA' && p.ct !== 'MNR'; };
+  // a contract that ends this season with no rights left: an RFA or ELC whose team can re-sign him (his first decision is
+  // next summer and not the 27+ age rule) isn't a rental, even when the model's call is to let him walk (fifth HQ usability test)
+  DP.pendingUFA = function (p) {
+    if (!(p.yStatus && p.yStatus[1] === 'UFA' && p.ct !== 'MNR')) return false;
+    var d = DP.E.nextDecision(p); return !(d && d.y === 1 && d.why !== 'age');
+  };
   DP.pages.deadline = {
     title: 'Trade Deadline',
     render: function (el) {
       var E = DP.E, me = DP.state.team, TS = DP.teamSummary(), C = E.contention();
       var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, cd = dl && !isNaN(dl) ? countdown(dl) : null;
       var h = '<div class="page-head"><h1>⏳ Trade Deadline</h1><p class="sub">Who is buying, who is selling, the rentals on the market and what the hometown discount is worth. Status and odds come from the season sim; auction prices are the Auction War Room\'s model (estimates).</p></div>';
-      if (cd) h += '<div class="countdown"><div><div class="cd-n num">' + cd.d + '</div><div class="cd-l">days</div></div><div><div class="cd-n num">' + cd.h + '</div><div class="cd-l">hours</div></div><div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
+      // on the last day: hours and minutes ("0 days 0 hours" at 11:30 PM said nothing)
+      var cdBox = function (n, l) { return '<div><div class="cd-n num">' + n + '</div><div class="cd-l">' + l + '</div></div>'; };
+      if (cd) h += '<div class="countdown">' + (cd.d ? cdBox(cd.d, cd.d === 1 ? 'day' : 'days') + cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') : cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') + cdBox(cd.m, cd.m === 1 ? 'minute' : 'minutes')) + '<div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
         'Trades made after it wait for the offseason, and a player traded after it loses his new team\'s hometown discount at the 2027 auction.</div></div>';
       else h += DP.deadlineNote ? DP.deadlineNote() : '<div class="callout warn">The trade deadline has passed.</div>';
       h += '<div class="card flush"><h2>Buyers and sellers</h2><div class="hint">Every team\'s status from its title odds (contender / bubble / not contending), cap space right now and its three weakest categories this season. Sellers\' chips = their best players on deals that end within two seasons.</div><div id="dl-teams" style="padding:0 12px 12px"></div></div>';
-      h += '<div class="card flush" style="margin-top:14px"><h2>🏷️ Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season (he goes to the 2027 auction) on non-contenders, by projected 2026-27 WAR. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" style="padding:0 12px 12px"></div></div>';
-      if (me) h += '<div class="card flush" style="margin-top:14px"><h2>🏠 Your pending free agents</h2><div class="hint">Keep them past the deadline and you pay 10% less than your winning bid at the 2027 auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.</div><div id="dl-mine" style="padding:0 12px 12px"></div></div>';
+      h += '<div class="card flush" style="margin-top:14px"><h2>🏷️ Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the 2027 auction) on non-contenders, by projected 2026-27 WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" style="padding:0 12px 12px"></div></div>';
+      if (me) h += '<div class="card flush" style="margin-top:14px"><h2>🏠 Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the 2027 auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the 2027 auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" style="padding:0 12px 12px"></div></div>';
       el.innerHTML = h;
       var weak = function (t) { var r = TS[t].rank; return r.map(function (x, c) { return [x, c]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 3).map(function (x) { return E.CATS[x[1]].l; }); };
       var chips = function (t) {
@@ -124,7 +131,7 @@
           { k: 'sp', l: 'Cap space', cls: 'num', v: function (r) { return r.sp; }, f: function (r) { return '<span class="' + (r.sp < 1 ? 'bad' : '') + '">' + U.m(r.sp) + '</span>'; } },
           { k: 'weak', l: 'Weakest cats', v: null, f: function (r) { return '<span class="small">' + weak(r.t).map(esc).join(', ') + '</span>'; } },
           { k: 'chips', l: 'Sellers\' chips', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + '</span>'; }).join(', ') + '</span>' : '<span class="faint small">buying</span>'; } },
-          { k: 'go', l: '', v: null, f: function (r) { return r.t === me ? '' : '<a class="btn sm" href="' + U.hash('trade', null, { t: me ? me + ',' + r.t : r.t }) + '">Build a trade</a>'; }, csv: false }
+          { k: 'go', l: '', v: null, f: function (r) { return r.t === me ? '' : '<a class="btn sm" href="' + U.hash('trade', null, { t: me ? me + ',' + r.t : r.t }) + '">' + (E.tradesClosed() ? 'Plan an offseason trade' : 'Build a trade') + '</a>'; }, csv: false }
         ]
       });
       var rent = E.P.filter(function (p) { return p.gm && p.r && DP.pendingUFA(p) && C[p.gm] && C[p.gm].tier === 'out'; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 40);
@@ -293,7 +300,9 @@
     // trades dated after the deadline's day (the Fantrax export's dates are the league's, Eastern; 11:59 PM ET is the
     // next day in UTC, so the UTC date let a trade made the day after through)
     var dlDay = dl && !isNaN(dl) ? dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : '';
-    var late = dlDay ? (DP.league.trades || []).filter(function (tr) { return tr.date > dlDay; }) : [];
+    // ... and on or before the season's last day: offseason trades are allowed again
+    var endDay = E.seasonEnd() ? E.weeks[E.weeks.length - 1].end : '9999';
+    var late = dlDay ? (DP.league.trades || []).filter(function (tr) { return tr.date > dlDay && tr.date <= endDay; }) : [];
     var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
@@ -302,15 +311,18 @@
     render: function (el) {
       var E = DP.E, X = DP.commishChecks(), me = DP.state.team;
       var flags = X.teams.filter(function (r) { return r.space < 0 || r.ar > X.lim; }).length + X.late.length;
+      // with old Fantrax rosters the cap and roster checks are as of that day, not now: no green light on them
+      var stale = U.fxStale(), fxDay = stale && U.fxDate() ? U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
       var h = '<div class="page-head"><h1>🧑‍⚖️ Commissioner Checks</h1><p class="sub">The league rules, watched from the nightly Fantrax sync, the weekly results and Daily Faceoff\'s injury lists. These are flags to look at, not rulings: Fantrax enforces most limits itself and a flag can have a good reason.</p></div>';
       h += '<div class="stats stats6">' +
-        DP.statTile('Over the cap', String(X.teams.filter(function (r) { return r.space < 0; }).length), 'teams right now') +
+        DP.statTile('Over the cap', String(X.teams.filter(function (r) { return r.space < 0; }).length), stale ? 'teams on Fantrax, ' + fxDay : 'teams right now') +
         DP.statTile('Roster over ' + X.lim, String(X.teams.filter(function (r) { return r.ar > X.lim; }).length), 'Active + Bench') +
         DP.statTile('Goalie minimum misses', String(X.gmiss.length), 'this season (' + X.minGP + ' GP a week)') +
         DP.statTile('IR, not on injury list', String(X.irHealthy.length), X.asOf ? 'Daily Faceoff ' + U.date(new Date(X.asOf + 'T12:00:00Z')) : 'injury list') +
         DP.statTile('Graduated MNR', String(X.grads.length), 'stay at $0 this season') +
         DP.statTile('Trades after deadline', String(X.late.length), E.deadlineText() || 'no deadline set') + '</div>';
-      if (!flags) h += '<div class="callout good">✓ No team is over the cap or the roster limit' + (X.late.length ? '' : ', and no trade is dated after the deadline') + '.</div>';
+      if (stale) h += '<div class="callout warn"><b>To do: the Fantrax API key.</b> The cap and roster checks here use Fantrax\'s rosters from ' + esc(U.fxText()) + ', the last time Fantrax answered: ' + (flags ? '' : 'no team was over the cap or the roster limit then, but ') + 'moves since then aren\'t checked. Fantrax\'s league API has needed a key since Dec 16: save it as the GitHub secret <code>FANTRAX_API_KEY</code> (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>) and the next refresh brings everything up to date.</div>';
+      else if (!flags) h += '<div class="callout good">✓ No team is over the cap or the roster limit' + (X.late.length ? '' : ', and no trade is dated after the deadline') + '.</div>';
       h += '<div class="card flush"><h2>💰 Cap and roster, every team</h2><div class="hint">2026-27 cap space against each team\'s own cap (traded cap included), what IR and Minors slots take off it, dead cap from dropped contracts, and Active + Bench count (limit ' + X.lim + ').</div><div id="cm-cap" style="padding:0 12px 12px"></div></div>';
       h += '<div class="grid g2" style="margin-top:14px">';
       h += '<div class="card"><h2>🥅 Goalie minimum misses</h2><div class="hint">Weeks a team\'s locked lineup had fewer than ' + X.minGP + ' goalie games, which loses ' + esc(E.gMinLabel()) + ' (' + esc(E.gMinWhy()) + ').</div>' +

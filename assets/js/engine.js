@@ -1211,10 +1211,15 @@
     var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
     return d && !isNaN(d) ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : null;
   };
-  // trades closed: after the deadline until the season's last lineup lock has passed (the offseason reopens them)
+  // the end of the season: the last day of the last week (the final), 11:59 PM ET (April, so EDT)
+  E.seasonEnd = function () {
+    var w = E.weeks && E.weeks[E.weeks.length - 1]; return w && w.end ? new Date(w.end + 'T23:59:59-04:00') : null;
+  };
+  // trades closed: after the deadline until the season is over (the offseason reopens them). It used to stop at the
+  // last lineup lock (Apr 5), so finals week read as open (fifth HQ usability test)
   E.tradesClosed = function () {
-    var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
-    return !!(d && !isNaN(d) && E.now() > d && E.lockWeek() !== null);
+    var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, end = E.seasonEnd();
+    return !!(d && !isNaN(d) && E.now() > d && (!end || E.now() <= end));
   };
   E.htdPrice = function (bid) { return bid * (1 - (E.RULES.htdPct || 0)); };
   // projected price at the 2027 auction (y = 1), or what he'd have gone for in the 2026 auction (y = 0)
@@ -1436,13 +1441,16 @@
     // then his long-run share of each game; before the season, p.avail with the weekly injury rule
     var rem = E.remGP(p), inSeason = !!p.pre, mis = inSeason ? Math.min(games.length, p.mis || 0) : 0;
     var share = inSeason ? (games.length - mis > 0.5 ? Math.min(1, rem / (games.length - mis)) : 0) : p.avail;
-    var cum = 0, skipped = {};
+    var cum = 0, skipped = {}, line = rem >= need - 1e-9 ? need - 0.5 : need;
     for (var i = 0; i < games.length; i++) {
       var wi = E.dayWeek[games[i][0]];
       if (wi === undefined) wi = games[i][0] < 0 ? 0 : E.NW - 1;
       if (inSeason ? i < mis - 0.5 : E.injuredOut(p, wi)) { skipped[wi] = 1; continue; }   // injured / holding out
       cum += inSeason && i < mis ? share * (i + 1 - mis) : share;   // a part-game of absence: the rest of that game
-      if (cum >= need - 1e-9) { res.week = wi; res.date = E.dateOfDay(games[i][0]); break; }   // expected-value approximation
+      // the likeliest game: where the expected count rounds up to the line (a binomial's median is within a game of its mean).
+      // "cum >= need" put a player 1 game short with a 0.97 share on his second game, not his next (fifth HQ usability test)
+      // Only when his games left cover the line (the contract model's test for graduating this season)
+      if (cum >= line - 1e-9) { res.week = wi; res.date = E.dateOfDay(games[i][0]); break; }
     }
     res.delayed = Object.keys(skipped).length;
     // P(games still to come >= need): expected remaining GP ~ Normal(mean, sd = 30% + 4 games scaled to the season left)
@@ -1869,7 +1877,8 @@
     var a = k.split('-');
     return (DP.league.picks || []).find(function (p) { return p.year === +a[0] && p.round === +a[1] && p.orig === a.slice(2).join('-'); });
   };
-  E.pickLabel = function (pk) { return pk.year + ' R' + pk.round + (pk.orig !== pk.owner ? ' (' + pk.orig + ')' : ''); };
+  // a traded pick names its original team in full ("2028 R1 (Milwaukee Musketeers)"); it printed the Fantrax code ("M.M", "mertin")
+  E.pickLabel = function (pk) { return pk.year + ' R' + pk.round + (pk.orig !== pk.owner ? ' (' + ((E.teamName && E.teamName[pk.orig]) || pk.orig) + ')' : ''); };
 
   // value of an asset under a lens: {kind:'player', p} | {kind:'pick', pk} | {kind:'cap', amt}
   E.assetValue = function (a, L) {

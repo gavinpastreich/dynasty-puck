@@ -61,6 +61,18 @@
     return isNaN(b) ? (p ? p.age : null) : ((DP.E ? DP.E.now() : new Date()).getTime() - b) / (365.2425 * 864e5);
   };
   U.teamName = function (code) { return (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
+  // a Fantrax move label with a team code in brackets ("2027 R1 (mertin)") gets the team's name ("2027 R1 (Ulysses' Dynasty)")
+  U.fxLabel = function (s) {
+    return String(s == null ? '' : s).replace(/\(([^()]+)\)\s*$/, function (all, c) { return DP.E && DP.E.teamName[c] ? '(' + DP.E.teamName[c] + ')' : all; });
+  };
+  // a projected W-L-T, rounded so the three still add up to the whole (W and L rounded, T the rest): rounding each one on
+  // its own gave 203-129-27 = 359 of 360 decisions (fifth HQ usability test)
+  U.wlt = function (x) {
+    if (!x) return '–';
+    var n = Math.round(x.W + x.L + x.T), w = Math.round(x.W), l = Math.round(x.L), t = n - w - l;
+    if (t < 0) { l += t; t = 0; }
+    return w + '-' + l + '-' + t;
+  };
   // possessive: "Bethesda Bullies'" (a plural team name), "Cake Eaters'", "South Philly Gravy's"
   U.poss = function (s) { s = String(s == null ? '' : s); return s + (/s$/i.test(s) ? '\'' : '\'s'); };
   // team colors and badge letters come from config/league.json (teams[].color / .abbr); a team without one gets a neutral grey

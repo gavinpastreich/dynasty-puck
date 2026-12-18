@@ -22,7 +22,7 @@
     if (v0 === null || v1 === null || v0 === undefined || v1 === undefined) return null;
     var m0 = o.m[j], m1 = o.m[0], p = E.byId[id], why = [];
     if (m0 && m1) {
-      if (m0[1] !== m1[1]) why.push(!m0[1] ? 'picked up by ' + m1[1] : !m1[1] ? 'dropped by ' + m0[1] : 'moved ' + m0[1] + ' → ' + m1[1]);
+      if (m0[1] !== m1[1]) why.push(!m0[1] ? 'picked up by ' + U.teamName(m1[1]) : !m1[1] ? 'dropped by ' + U.teamName(m0[1]) : 'moved ' + U.teamName(m0[1]) + ' → ' + U.teamName(m1[1]));
       if (m0[2] !== m1[2] && m0[1] === m1[1]) why.push('contract ' + (m0[2] || '–') + ' → ' + (m1[2] || '–'));
       if (Math.abs(m1[0] - m0[0]) >= 0.3) why.push('2026-27 projection ' + U.sgn(m1[0] - m0[0], 1) + ' WAR');
     }

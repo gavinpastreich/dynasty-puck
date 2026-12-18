@@ -48,7 +48,9 @@
   DP.pages.calendar = {
     title: 'Weekly Calendar',
     render: function (el, hsh) {
-      var E = DP.E, t = hsh.q.team || DP.state.team, wi0 = Math.max(0, E.nowWeek()), wi = hsh.q.w ? +hsh.q.w - 1 : DP.planWeek() - 1;
+      // after the final no week is "now" (the calendar opened on "Playoffs 3 (now)" ten days after it: fifth HQ usability test)
+      var over = !!(DP.E.seasonEnd() && DP.E.now() > DP.E.seasonEnd());
+      var E = DP.E, t = hsh.q.team || DP.state.team, wi0 = over ? -1 : Math.max(0, E.nowWeek()), wi = hsh.q.w ? +hsh.q.w - 1 : DP.planWeek() - 1;
       var h = '<div class="page-head"><h1>📆 Weekly Calendar</h1><p class="sub">A team\'s players night by night for one fantasy week, from the NHL schedule: who plays when, back-to-backs (⚡, the second night, when goalies often sit) and how many of the projected starters play each night.</p></div>';
       h += '<div class="controls"><label>Team ' + ui.teamSelect('cl-team', t, 'Choose a team…') + '</label><label>Week <select id="cl-w">' + E.weeks.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + (i === wi0 ? ' (now)' : '') + '</option>'; }).join('') + '</select></label></div>';
       if (!t) { el.innerHTML = h + '<div class="callout">Pick a team.</div>'; U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value }); }); return; }

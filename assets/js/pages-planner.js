@@ -165,7 +165,7 @@
       h += '<tr class="grp"><td colspan="' + (3 + Y.length) + '">' + g[1] + ' <span class="faint small">' + P.yrs.slice(0, 4).map(function (o) { return Y[o.y].slice(2) + ': ' + (o.pos[g[0]] || 0); }).join(' · ') + ' (lineup needs ' + need[g[0]] + ')</span></td></tr>';
       rs.forEach(function (r) {
         var p = r.p, ch = r.ch, gr = p.ct === 'MNR' ? E.graduation(p) : null, deal = DP.dealText(p);
-        h += '<tr><td>' + ui.pos(p) + ' ' + ui.plink(p) + ' <span class="faint small">' + Math.floor(p.age || 0) + 'y</span></td>' +
+        h += '<tr><td>' + ui.pos(p) + ' ' + ui.plink(p) + ' <span class="faint small">' + Math.floor(U.ageNow(p) || 0) + 'y</span></td>' +
           '<td class="nw">' + ui.pill(p.ct) + ' ' + (p.ct === 'MNR' ? '<span class="small muted">' + gr.cgp + '/' + gr.thr + ' GP</span>' : U.m(p.sal26)) + (deal ? ' <span class="faint small" title="' + esc(deal) + '">' + p.c.term + 'y</span>' : '') + (DP.fsTag ? DP.fsTag(p) : '') + '</td><td class="nw">' +
           (ch ? '<span class="faint small">' + yr(ch.y) + '</span> <select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="' + ch.y + '" data-model="' + esc(ch.model) + '" aria-label="Decision for ' + esc(p.n) + '">' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === ch.cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' : '') + '</td>' +
           Y.map(function (_, y) { return cell(r, y); }).join('') + '</tr>';
@@ -245,7 +245,7 @@
     ui.table(U.qs('#lg-ev', box), {
       rows: ev.filter(function (x) { return x.e.y === s; }), sort: 'war', csv: 'contract-events-' + yr(s) + '.csv', search: function (x) { return x.p.n + ' ' + x.p.gm; }, page: 40,
       empty: 'Nothing due that summer.',
-      filters: [{ l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.code]; })), fn: function (x, v) { return x.p.gm === v; } },
+      filters: [{ l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (x, v) { return x.p.gm === v; } },
         { l: 'Event', opts: [['', 'All']].concat(Object.keys(EVENT).map(function (k) { return [k, EVENT[k]]; })), fn: function (x, v) { return x.e.type === v; } }],
       rowCls: function (x) { return x.p.gm === me ? 'mine' : ''; },
       cols: [{ k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p); } },

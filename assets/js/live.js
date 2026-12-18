@@ -39,7 +39,8 @@
     var old = st !== 'ok' && st !== 'loading' && U.fxStale() && U.fxDate();
     b.className = 'livebtn ' + st + (old ? ' stale' : '');
     var lab = st === 'ok' ? 'Live' : st === 'loading' ? 'Syncing' : old ? 'Fantrax ' + U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Nightly';
-    b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="lt">' + esc(lab) + '</span>';
+    // "Fantrax " hides on a phone, where the full label squeezed the search box to 18px (fifth HQ usability test)
+    b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="lt">' + (old ? '<span class="lt-pre">Fantrax </span>' + esc(lab.replace(/^Fantrax /, '')) : esc(lab)) + '</span>';
     b.setAttribute('aria-label', old ? 'Fantrax data from ' + U.fxText() + ' (details)' : 'Fantrax sync: ' + lab);
     b.title = st === 'ok' ? 'Rosters, contracts, lineups and standings as Fantrax had them at ' + t + '. ' +
       (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly build (click for details).' : 'No changes since the nightly build.')
@@ -155,10 +156,10 @@
   live.describe = function (c) {
     if (c.type === 'cap') return '<span class="pos">$</span> ' + esc(U.teamName(c.to)) + (c.adj > c.was ? ' took in ' : ' sent ') + U.m(Math.abs(c.adj - c.was), 1) + ' of cap space: its 2026-27 cap is now ' + U.m(c.cap, 1);
     var p = c.p, money = function (s) { return c.ct === 'MNR' ? 'MNR' : c.ct + ' ' + U.m(s / 1e6); };
-    if (c.type === 'add') return esc(c.to) + ' added ' + DP.ui.plink(p) + ' (' + money(c.sal) + ')';
-    if (c.type === 'drop') return esc(c.from) + ' dropped ' + DP.ui.plink(p);
-    if (c.type === 'move') return DP.ui.plink(p) + ': ' + esc(c.from) + ' → ' + esc(c.to);
-    return DP.ui.plink(p) + ' (' + esc(c.to) + '): ' + esc(c.was[0]) + ' ' + U.m(c.was[1] / 1e6) + ' → ' + money(c.sal);
+    if (c.type === 'add') return esc(U.teamName(c.to)) + ' added ' + DP.ui.plink(p) + ' (' + money(c.sal) + ')';
+    if (c.type === 'drop') return esc(U.teamName(c.from)) + ' dropped ' + DP.ui.plink(p);
+    if (c.type === 'move') return DP.ui.plink(p) + ': ' + esc(U.teamName(c.from)) + ' → ' + esc(U.teamName(c.to));
+    return DP.ui.plink(p) + ' (' + esc(U.teamName(c.to)) + '): ' + esc(c.was[0]) + ' ' + U.m(c.was[1] / 1e6) + ' → ' + money(c.sal);
   };
 
   // how long ago Fantrax was last read, from now (not from the build: Tue to Fri is 3 days, not "2 days")
@@ -189,7 +190,7 @@
         : '<p class="small">Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '. ' +
           (live.why === 'nokey' ? 'Live reads start once the league\'s Fantrax key is in place (below).' : live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
       if (U.fxStale()) h += live.meaning();
-      h += '<p class="small muted"><b>For the commissioner:</b> the site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The last Fantrax read is ' + esc(live.ago()) + ' old, so the key is probably missing or refused (docs/COMMISSIONER.md).' : '') + '</p>';
+      h += '<p class="small muted"><b>For the commissioner:</b> the site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The last Fantrax read is ' + esc(live.ago()) + ' old, so the key is probably missing or refused (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>).' : '') + '</p>';
     }
     else if (live.state === 'off') h += '<p class="small">Live sync is off on this device.</p>';
     else h += '<p class="small muted">Syncing…</p>';
