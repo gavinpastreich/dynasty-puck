@@ -143,11 +143,13 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(true, `every browser shows all 14 within ${((Date.now() - tSeen) / 1000).toFixed(1)} s`);
     // ---------------------------------------------------------------- refused moves, with the reason
     const L = await cm.evaluate(() => DP.AU.v.lots.map((x) => ({ id: x.id, pid: x.pid, nomBy: x.nomBy })));
-    const offUnit = await M[3].evaluate((lot) => DP.AU.act({ type: 'bid', lot: lot, amt: 115 }), L[0].id);
+    // a lot the bidding team didn't nominate (a nominator already leads its own lot, so its bids are refused for that)
+    const notBy = (i) => L.find((x) => x.nomBy !== teams[i][0]), A = notBy(3), B = notBy(12);
+    const offUnit = await M[3].evaluate((lot) => DP.AU.act({ type: 'bid', lot: lot, amt: 115 }), A.id);
     ok(!offUnit.ok && /0\.1|step|whole/i.test(offUnit.err), 'a $1.15M bid (off the $0.1M unit) is refused: ' + offUnit.err);
-    const tooHigh = await M[3].evaluate((lot) => DP.AU.act({ type: 'bid', lot: lot, amt: 3100 }), L[0].id);
+    const tooHigh = await M[3].evaluate((lot) => DP.AU.act({ type: 'bid', lot: lot, amt: 3100 }), A.id);
     ok(!tooHigh.ok && /\$30\.0M|most/.test(tooHigh.err), 'a $31M bid is refused (past the top bid, or past what the team can bid): ' + tooHigh.err);
-    const maxTop = await M[3].evaluate((pid) => DP.AU.act({ type: 'max', pid: pid, amt: 3500 }), L[0].pid);
+    const maxTop = await M[3].evaluate((pid) => DP.AU.act({ type: 'max', pid: pid, amt: 3500 }), A.pid);
     ok(!maxTop.ok && /30/.test(maxTop.err), 'a $35M max is refused too: ' + maxTop.err);
     // a capped-out team: the commissioner's cap sheet leaves team 13 with $2M of room
     const capT = teams[12][0];
@@ -155,8 +157,8 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(capOut && capOut.ok, 'the commissioner trims ' + capT + "'s cap sheet to $2M of room (rules locked: \"anyway\")" + (capOut.ok ? '' : ': ' + capOut.err));
     await M[12].waitForFunction(() => { const S = DP.AU.state(), me = DP.AU.v.me.t; return window.DPA.room(S, me).money <= 200; }, null, { timeout: 10000 }).catch(() => {});
     const money12 = await M[12].evaluate(() => window.DPA.room(DP.AU.state(), DP.AU.v.me.t).money);
-    const overAmt = await cm.evaluate(([lot, m]) => { const x = DP.AU.v.lots.find((y) => y.id === lot); return Math.min(3000, Math.max(window.DPA.nextBid(DP.AU.state(), x), Math.ceil((m + 100) / 10) * 10)); }, [L[1].id, money12]);
-    const over = await M[12].evaluate(([lot, amt]) => DP.AU.act({ type: 'bid', lot: lot, amt: amt }), [L[1].id, overAmt]);
+    const overAmt = await cm.evaluate(([lot, m]) => { const x = DP.AU.v.lots.find((y) => y.id === lot); return Math.min(3000, Math.max(window.DPA.nextBid(DP.AU.state(), x), Math.ceil((m + 100) / 10) * 10)); }, [B.id, money12]);
+    const over = await M[12].evaluate(([lot, amt]) => DP.AU.act({ type: 'bid', lot: lot, amt: amt }), [B.id, overAmt]);
     ok(!over.ok && /money|afford|cap|budget|room|spend/i.test(over.err), `${capT} (${fm(money12)} to spend) can't bid ${fm(overAmt)}: ${over.err}`);
     // ---------------------------------------------------------------- a 13-way race on lot 1
     await Promise.all(M.map((pg) => pg.goto(SITE + '/#/auction-room')));
