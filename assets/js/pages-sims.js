@@ -131,38 +131,45 @@
       // first view on the default settings: tonight's run (E.baseSim, the one every other page uses; instant when the
       // precomputed data/sim.js is current). "Run again" or any other setting draws a fresh simulation.
       var first = true;
+      var runId = 0;   // "Run again" while a run is going starts over
       var run = function () {
-        var base = first && n === 1500 && po === 8 && noise === 3.5; first = false;
+        var base = first && n === 1500 && po === 8 && noise === 3.5, myRun = ++runId; first = false;
         U.qs('#s-status', el).textContent = 'Running ' + n + ' seasons…';
+        // a fresh run is simulated a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
         var draw = function () {
-          var t0 = Date.now(), res = base ? E.baseSim() : E.simSeason({ n: n, playoffTeams: po, noise: noise / 100, seed: (Date.now() % 100000) });
-          if (!base && po === 8 && n >= 1500 && noise === 3.5) DP.simCache = { v: E.version, n: n, res: res };
-          U.qs('#s-status', el).textContent = base ? n.toLocaleString() + ' seasons: tonight\'s run, the one the other pages use. Run again for a fresh draw.' : n.toLocaleString() + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
-          ui.table(U.qs('#s-table', el), {
-            rows: res, sort: 'pct', csv: 'season-sim.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
-            cols: [
-              { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
-              { k: 'rec', l: 'Avg W-L-T', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
-              { k: 'pct', l: 'Win%', v: function (r) { return r.pct; }, f: function (r) { return U.rate(r.pct); }, cls: 'num' },
-              { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
-              { k: 'first', l: '1st place', v: function (r) { return r.first; }, f: function (r) { return U.pct(r.first, 1); }, cls: 'num' },
-              { k: 'po', l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },
-              { k: 'r2', l: 'Semis', v: function (r) { return r.r2; }, f: function (r) { return U.pct(r.r2); }, cls: 'num' },
-              { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return U.pct(r.fin, 1); }, cls: 'num' },
-              { k: 'champ', l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' },
-              { k: 'last', l: 'Last', v: function (r) { return r.last; }, f: function (r) { return U.pct(r.last, 1); }, cls: 'num' },
-              { k: 'slot', l: '2027 pick', title: 'Expected league-draft slot', v: function (r) { return E.sum(r.slot.map(function (x, k) { return x * (k + 1); })); }, f: function (r) { return '#' + U.fmt(E.sum(r.slot.map(function (x, k) { return x * (k + 1); })), 1); }, cls: 'num' }
-            ]
-          });
-          var nt = E.teams.length, sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
-          res.forEach(function (r) {
-            sh += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamChip(r.t) + '</td>' + r.seed.map(function (x, k) {
-              var t = Math.min(1, x / 0.45);
-              return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.pct(x, 1) + '</div><div class="tl">' + U.teamName(r.t) + ' finishes ' + U.ord(k + 1) + '</div>') + '">' + (x >= 0.005 ? Math.round(x * 100) : '') + '</td>';
-            }).join('') + '</tr>';
-            void nt;
-          });
-          U.qs('#s-seeds', el).innerHTML = sh + '</tbody></table></div><p class="small muted">Cells show % of seasons; more intense shading = more likely. Top ' + po + ' make the playoffs.</p>';
+          var t0 = Date.now(), so = { n: n, playoffTeams: po, noise: noise / 100, seed: (Date.now() % 100000) }, box = U.qs('#s-table', el);
+          if (base) return show(E.baseSim());
+          so.alive = function () { return runId === myRun && document.body.contains(box); }; so.then = show;
+          E.simSeason(so);
+          function show(res) {
+            if (!base && po === 8 && n >= 1500 && noise === 3.5) DP.simCache = { v: E.version, n: n, res: res };
+            U.qs('#s-status', el).textContent = base ? n.toLocaleString() + ' seasons: tonight\'s run, the one the other pages use. Run again for a fresh draw.' : n.toLocaleString() + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
+            ui.table(U.qs('#s-table', el), {
+              rows: res, sort: 'pct', csv: 'season-sim.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
+              cols: [
+                { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
+                { k: 'rec', l: 'Avg W-L-T', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
+                { k: 'pct', l: 'Win%', v: function (r) { return r.pct; }, f: function (r) { return U.rate(r.pct); }, cls: 'num' },
+                { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
+                { k: 'first', l: '1st place', v: function (r) { return r.first; }, f: function (r) { return U.pct(r.first, 1); }, cls: 'num' },
+                { k: 'po', l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },
+                { k: 'r2', l: 'Semis', v: function (r) { return r.r2; }, f: function (r) { return U.pct(r.r2); }, cls: 'num' },
+                { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return U.pct(r.fin, 1); }, cls: 'num' },
+                { k: 'champ', l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' },
+                { k: 'last', l: 'Last', v: function (r) { return r.last; }, f: function (r) { return U.pct(r.last, 1); }, cls: 'num' },
+                { k: 'slot', l: '2027 pick', title: 'Expected league-draft slot', v: function (r) { return E.sum(r.slot.map(function (x, k) { return x * (k + 1); })); }, f: function (r) { return '#' + U.fmt(E.sum(r.slot.map(function (x, k) { return x * (k + 1); })), 1); }, cls: 'num' }
+              ]
+            });
+            var nt = E.teams.length, sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
+            res.forEach(function (r) {
+              sh += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamChip(r.t) + '</td>' + r.seed.map(function (x, k) {
+                var t = Math.min(1, x / 0.45);
+                return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.pct(x, 1) + '</div><div class="tl">' + U.teamName(r.t) + ' finishes ' + U.ord(k + 1) + '</div>') + '">' + (x >= 0.005 ? Math.round(x * 100) : '') + '</td>';
+              }).join('') + '</tr>';
+              void nt;
+            });
+            U.qs('#s-seeds', el).innerHTML = sh + '</tbody></table></div><p class="small muted">Cells show % of seasons; more intense shading = more likely. Top ' + po + ' make the playoffs.</p>';
+          }
         };
         if (base && E._bsim && E._bsim.v === E.version) draw(); else setTimeout(draw, 30);
       };

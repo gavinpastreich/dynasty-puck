@@ -14,10 +14,14 @@
   // each pool player's fit for your team (E.gain: the whole rest of the season re-optimised with him added) is kept for
   // the same data, team and open weeks, so marking a sale (which redraws the page) doesn't work them all out again
   var FIT = { k: null, m: {} };
-  function fitFor(me, p) {
+  function fitKnown(me, p) {
     var E = DP.E, k = E.version + '|' + me + '|' + E.openFrom();
     if (FIT.k !== k) FIT = { k: k, m: {} };
-    if (!(p.id in FIT.m)) FIT.m[p.id] = p.gm === me ? -E.gain(me, [], [p]).total : E.gain(me, [p], []).total;
+    return p.id in FIT.m;
+  }
+  function fitFor(me, p) {
+    var E = DP.E;
+    if (!fitKnown(me, p)) FIT.m[p.id] = p.gm === me ? -E.gain(me, [], [p]).total : E.gain(me, [p], []).total;
     return FIT.m[p.id];
   }
   function auctionPool() {
@@ -65,16 +69,21 @@
           { k: 'max', l: 'Max bid', cls: 'num', v: function (r) { return r.max; }, f: function (r) { return '<b>' + U.m(r.max, 1) + '</b>'; } },
           { k: 'n', l: 'Bought', cls: 'num', v: function (r) { return r.n; }, f: function (r) { return r.n ? r.n + ' · ' + U.m(r.spent, 1) : '–'; } }]
       });
-      // the first time, the fits are worked out a few players per turn (all at once froze a phone-speed CPU for most of a
-      // second), then the plan and the pool are drawn
-      var need = me ? pool.filter(function (p) { return p.r; }) : [], wait = U.qs('#au-plan', el), fi = 0;
-      if (need.length) { wait.innerHTML = '<p class="muted small">Working out how each player fits your roster…</p>'; U.qs('#au-pool', el).innerHTML = '<p class="muted small">Pricing the pool…</p>'; }
-      (function warm() {
-        if (!document.body.contains(wait)) return;
-        for (var e = fi + 6; fi < need.length && fi < e; fi++) fitFor(me, need[fi]);
-        if (fi < need.length) return setTimeout(warm, 0);
-        draw();
-      })();
+      // the fits not worked out yet are done a few players per turn (all at once froze a phone-speed CPU for most of a
+      // second), then the plan and the pool are drawn. Once they're known (a sale logged, Back to the page) the page is
+      // drawn at once, so the pool keeps its place, sort and search
+      var need = me ? pool.filter(function (p) { return p.r && !fitKnown(me, p); }) : [], wait = U.qs('#au-plan', el), fi = 0, restore = ui.restore;
+      if (!need.length) draw();
+      else {
+        wait.innerHTML = '<p class="muted small">Working out how each player fits your roster…</p>'; U.qs('#au-pool', el).innerHTML = '<p class="muted small">Pricing the pool…</p>';
+        (function warm() {
+          if (!document.body.contains(wait)) return;
+          for (var e = fi + 6; fi < need.length && fi < e; fi++) fitFor(me, need[fi]);
+          if (fi < need.length) return setTimeout(warm, 0);
+          var was = ui.restore; ui.restore = restore;   // Back/Forward: the table comes back as it was left (ui.table)
+          try { draw(); } finally { ui.restore = was; }
+        })();
+      }
       function draw() {
         var htd = {}, htdT = function (p) { return p.id in htd ? htd[p.id] : (htd[p.id] = E.htdTeam(p)); };   // asked several times per player
         var rows = pool.map(function (p) {

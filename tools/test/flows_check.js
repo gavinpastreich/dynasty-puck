@@ -504,6 +504,26 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   else ok(false, 'auction: sell button');
   page.off('dialog', onDialog);
   await page.evaluate(() => localStorage.removeItem('dp_auction27'));
+  // Back to the War Room keeps the pool's sort and search (its fits are worked out over a few turns the first time).
+  // Another team's page, not the same address again: a page.goto to the address already open replaces its history entry
+  await go('auction?team=ROO', 1500);
+  await page.waitForSelector('#au-pool table', { timeout: 20000 });
+  await page.click('#au-pool th:has-text("Fit for")'); await page.fill('#au-pool input[type=search]', 'a'); await page.waitForTimeout(400);
+  const wrState = () => page.evaluate(() => ({ sort: [...document.querySelectorAll('#au-pool th')].map((t) => t.getAttribute('aria-sort')).join(','), q: (document.querySelector('#au-pool input[type=search]') || {}).value, first: (document.querySelector('#au-pool tbody tr') || {}).innerText }));
+  const wr1 = await wrState();
+  await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(1200);
+  await page.evaluate(() => { DP.E.version++; });   // fits not cached: the late draw must still restore the table
+  await page.goBack(); await page.waitForSelector('#au-pool table', { timeout: 20000 }); await page.waitForTimeout(300);
+  const wr2 = await wrState();
+  ok(wr1.sort === wr2.sort && /ending/.test(wr2.sort) && wr2.q === 'a' && wr1.first === wr2.first, 'auction: Back keeps the pool table\'s sort, search and rows');
+  // logging a sale redraws the page at once (no placeholders, so the page keeps its scroll)
+  const wr3 = await page.evaluate(() => {
+    const p0 = window.prompt; window.prompt = (m) => (/Team code/.test(m) ? 'SPG' : '3.5');
+    try { document.querySelector('#au-pool [data-sell]').click(); } finally { window.prompt = p0; }
+    return !!document.querySelector('#au-pool table') && !/Pricing the pool/.test(document.querySelector('#au-pool').innerText);
+  });
+  ok(wr3, 'auction: a logged sale redraws the pool at once');
+  await page.evaluate(() => localStorage.removeItem('dp_auction27'));
 
   // ---- Global search → player page
   await go('home', 2000);

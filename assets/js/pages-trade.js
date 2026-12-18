@@ -317,15 +317,17 @@
       });
       DP.shareCard({ title: 'Trade proposal', sub: teams.map(U.teamName).join(' · '), rows: rows, foot: location.href.length < 110 ? location.href : ((DP.meta.alerts || {}).siteUrl || '') + ' · Trade Machine' }, 'dynasty-puck-trade.png');
     });
+    var oddsRun = null;
     U.qs('#tr-odds', box).addEventListener('click', function () {
-      var o = U.qs('#tr-odds-out', box); o.textContent = 'Simulating 1,000 seasons twice…';
-      setTimeout(function () {
-        var before = E.simSeason({ n: 1000, seed: 4242 }), after = E.simSeason({ n: 1000, seed: 4242, weeks: weeksA });
+      // the two seasons a slice at a time (in one go a phone-speed CPU froze for nearly two seconds; same numbers)
+      var o = U.qs('#tr-odds-out', box), mine = oddsRun = {}, alive = function () { return oddsRun === mine && document.body.contains(o); };
+      o.textContent = 'Simulating 1,000 seasons twice…';
+      E.simSeason({ n: 1000, seed: 4242, alive: alive, then: function (before) { E.simSeason({ n: 1000, seed: 4242, weeks: weeksA, alive: alive, then: function (after) {
         o.innerHTML = teams.map(function (t) {
           var b = before.find(function (r) { return r.t === t; }), a2 = after.find(function (r) { return r.t === t; });
           return '<b>' + esc(U.teamName(t)) + '</b> playoffs ' + U.pct(b.po) + ' → ' + U.pct(a2.po) + ' (' + ui.delta((a2.po - b.po) * 100, 0) + ' pts), title ' + U.pct(b.champ, 1) + ' → ' + U.pct(a2.champ, 1);
         }).join(' · ') + '<div class="small muted">1,000 simulated seasons before and after, on the same random draws. Moves of about a point or less are within the simulation\'s noise, which is also why title odds on other pages can differ by that much.</div>';
-      }, 30);
+      } }); } });
     });
   }
   // suggest single assets that even out a 2-team trade

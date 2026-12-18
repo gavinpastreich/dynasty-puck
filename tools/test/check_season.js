@@ -636,6 +636,18 @@ if (DP.values && DP.values.calls) {
   ok(isFinite(r1.dCh) && isFinite(r1.dPo) && r1.from && r1.from.t === C[3].gm && near(r1.po - r1.dPo, base.ROO.po), 'title path: odds with him, his old team without him');
   ok(near(DP.pathEval('ROO', C[3], base, 200).dCh, r1.dCh), 'title path: same seed, same answer');
   ok(E.rosters.ROO.every((p) => p.id !== C[3].id) && E.rosters[C[3].gm].some((p) => p.id === C[3].id), 'title path: the real rosters are left alone');
+  // the sliced forms (a phone keeps responding) give exactly the same answers as the one-go forms
+  const q = [], st = global.setTimeout; global.setTimeout = (f) => q.push(f);
+  const drain = () => { while (q.length) q.shift()(); };
+  let b2 = null, r2 = null; DP.pathBase(200, (x) => { b2 = x; }, () => true); drain();
+  DP.pathEval('ROO', C[3], base, 200, (x) => { r2 = x; }, () => true); drain();
+  ok(b2 && JSON.stringify(b2) === JSON.stringify(base) && r2 && JSON.stringify(r2) === JSON.stringify(r1), 'title path: in slices = in one go');
+  if (DP.runScenario && DP.scenarioWeeks().length) {
+    const n0 = DP.scenarioWeeks()[0], g0 = DP.meta.h2h.filter((x) => x[0] === n0)[0], P0 = {}; P0[n0 + '|' + g0[1] + '|' + g0[2]] = 1;
+    let s2 = null; DP.runScenario(P0, 200, (x) => { s2 = x; }, () => true); drain();
+    ok(s2 && JSON.stringify(s2) === JSON.stringify(DP.runScenario(P0, 200)), 'scenario builder: in slices = in one go');
+  }
+  global.setTimeout = st;
 }
 
 // ---- League Feed: every trade, every team-day of adds and drops, every finished matchup; newest first

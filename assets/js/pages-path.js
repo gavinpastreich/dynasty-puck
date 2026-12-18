@@ -17,17 +17,28 @@
     return fa.concat(own);
   };
   // one candidate: { p, po, ch, dPo, dCh, from: {t, dPo, dCh} }
-  DP.pathEval = function (t, p, base, n) {
+  // done given (both): the season is simulated a slice at a time, so a phone keeps responding (one candidate in one go
+  // froze a phone-speed CPU for over a second; the numbers are the same); alive() false stops it
+  DP.pathEval = function (t, p, base, n, done, alive) {
     var E = DP.E, R = {}, teams = [t];
     R[t] = E.rosters[t].concat([p]);
     if (p.gm && p.gm !== t) { R[p.gm] = E.rosters[p.gm].filter(function (q) { return q.id !== p.id; }); teams.push(p.gm); }
-    var res = E.simSeason({ n: n, seed: SEED, weeks: E.weeksFor(R, teams) }), by = {};
-    res.forEach(function (r) { by[r.t] = r; });
-    var out = { p: p, po: by[t].po, ch: by[t].champ, dPo: by[t].po - base[t].po, dCh: by[t].champ - base[t].champ };
-    if (teams[1]) out.from = { t: teams[1], dPo: by[teams[1]].po - base[teams[1]].po, dCh: by[teams[1]].champ - base[teams[1]].champ };
-    return out;
+    var fin = function (res) {
+      var by = {};
+      res.forEach(function (r) { by[r.t] = r; });
+      var out = { p: p, po: by[t].po, ch: by[t].champ, dPo: by[t].po - base[t].po, dCh: by[t].champ - base[t].champ };
+      if (teams[1]) out.from = { t: teams[1], dPo: by[teams[1]].po - base[teams[1]].po, dCh: by[teams[1]].champ - base[teams[1]].champ };
+      return out;
+    };
+    var o = { n: n, seed: SEED, weeks: E.weeksFor(R, teams) };
+    if (!done) return fin(E.simSeason(o));
+    o.alive = alive; o.then = function (res) { done(fin(res)); }; E.simSeason(o);
   };
-  DP.pathBase = function (n) { var by = {}; DP.E.simSeason({ n: n, seed: SEED }).forEach(function (r) { by[r.t] = r; }); return by; };
+  DP.pathBase = function (n, done, alive) {
+    var fin = function (res) { var by = {}; res.forEach(function (r) { by[r.t] = r; }); return by; }, o = { n: n, seed: SEED };
+    if (!done) return fin(DP.E.simSeason(o));
+    o.alive = alive; o.then = function (res) { done(fin(res)); }; DP.E.simSeason(o);
+  };
 
   DP.pages.path = {
     title: 'Title Path',
@@ -53,13 +64,17 @@
               '<td class="small">' + (r.from ? U.teamChip(r.from.t, { link: 1 }) + ' ' + ui.delta(r.from.dCh * 100, 1) + ' title' : '<span class="faint">free agent</span>') + '</td><td class="num">' + (v > 0.5 && r.dCh > 0 ? U.fmt(r.dCh * 100 / v, 2) : '–') + '</td></tr>';
           }).join('');
         };
+        // one simulated season a slice at a time (a candidate in one go froze a phone-speed CPU for over a second)
+        var alive = function () { return document.body.contains(out); };
         var step = function () {
-          if (!document.body.contains(out)) return;
-          if (!base) { base = DP.pathBase(n); var pr = U.qs('#pt-prog', out); if (pr) pr.innerHTML = 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(base[t].champ, 1) + ' title, ' + U.pct(base[t].po) + ' playoffs. Checking players: 0 of ' + C.length + '…'; return setTimeout(step, 20); }
+          if (!alive()) return;
+          if (!base) return DP.pathBase(n, function (b) { base = b; var pr = U.qs('#pt-prog', out); if (pr) pr.innerHTML = 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(base[t].champ, 1) + ' title, ' + U.pct(base[t].po) + ' playoffs. Checking players: 0 of ' + C.length + '…'; return setTimeout(step, 20); }, alive);
           if (i < C.length) {
-            rows.push(DP.pathEval(t, C[i], base, n)); i++;
-            var pr2 = U.qs('#pt-prog', out); if (pr2) pr2.innerHTML = 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(base[t].champ, 1) + ' title, ' + U.pct(base[t].po) + ' playoffs. ' + (i < C.length ? 'Checking players: ' + i + ' of ' + C.length + '…' : 'Done: ' + C.length + ' players, ' + n + ' seasons each.');
-            draw(); return setTimeout(step, 20);
+            return DP.pathEval(t, C[i], base, n, function (r) {
+              rows.push(r); i++;
+              var pr2 = U.qs('#pt-prog', out); if (pr2) pr2.innerHTML = 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(base[t].champ, 1) + ' title, ' + U.pct(base[t].po) + ' playoffs. ' + (i < C.length ? 'Checking players: ' + i + ' of ' + C.length + '…' : 'Done: ' + C.length + ' players, ' + n + ' seasons each.');
+              draw(); setTimeout(step, 20);
+            }, alive);
           }
           go.disabled = false;
           out.insertAdjacentHTML('beforeend', '<p class="small muted">Title odds and playoffs: the change in ' + esc(U.poss(U.teamName(t))) + ' odds with him added (percentage points; the same simulated luck as the baseline, so small differences are noise at ' + n + ' seasons). His old team: their title odds without him. Title pts per value: title-odds points per point of his dynasty value, a rough "bang for the buck" for a win-now move.</p>');

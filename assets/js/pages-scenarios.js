@@ -16,11 +16,20 @@
   // they are URI-encoded)
   DP.encodePicks = function (P) { return Object.keys(P).map(function (k) { var x = k.split('|'); return [x[0], encodeURIComponent(x[1]), encodeURIComponent(x[2]), P[k]].join('!'); }).join('~'); };
   DP.decodePicks = function (s) { var P = {}; String(s || '').split('~').forEach(function (x) { var y = x.split('!'); if (y.length === 4 && (+y[3] === 1 || +y[3] === -1)) P[y[0] + '|' + decodeURIComponent(y[1]) + '|' + decodeURIComponent(y[2])] = +y[3]; }); return P; };
-  DP.runScenario = function (P, n) {
-    var E = DP.E, base = E.simSeason({ n: n || N, seed: SEED }), sc = E.simSeason({ n: n || N, seed: SEED, force: P }), by = {};
-    base.forEach(function (r) { by[r.t] = { t: r.t, po0: r.po, ch0: r.champ, seed0: r.avgSeed }; });
-    sc.forEach(function (r) { var o = by[r.t]; o.po = r.po; o.ch = r.champ; o.seed = r.avgSeed; o.dPo = r.po - o.po0; o.dCh = r.champ - o.ch0; });
-    return E.teams.map(function (t) { return by[t]; }).sort(function (a, b) { return b.po - a.po || b.ch - a.ch; });
+  // done(result) given: both seasons are simulated a slice at a time (in one go a phone-speed CPU froze for about five
+  // seconds; the numbers are the same), and alive() false stops it. Without done it answers at once.
+  DP.runScenario = function (P, n, done, alive) {
+    var E = DP.E, o1 = { n: n || N, seed: SEED }, o2 = { n: n || N, seed: SEED, force: P };
+    var fin = function (base, sc) {
+      var by = {};
+      base.forEach(function (r) { by[r.t] = { t: r.t, po0: r.po, ch0: r.champ, seed0: r.avgSeed }; });
+      sc.forEach(function (r) { var o = by[r.t]; o.po = r.po; o.ch = r.champ; o.seed = r.avgSeed; o.dPo = r.po - o.po0; o.dCh = r.champ - o.ch0; });
+      return E.teams.map(function (t) { return by[t]; }).sort(function (a, b) { return b.po - a.po || b.ch - a.ch; });
+    };
+    if (!done) return fin(E.simSeason(o1), E.simSeason(o2));
+    o1.alive = o2.alive = alive;
+    o1.then = function (base) { o2.then = function (sc) { done(fin(base, sc)); }; E.simSeason(o2); };
+    E.simSeason(o1);
   };
 
   DP.pages.scenarios = {
@@ -46,15 +55,14 @@
       U.qsa('.scn-b', el).forEach(function (b) { b.addEventListener('click', function () { var P2 = Object.assign({}, P); if (+b.dataset.v) P2[b.dataset.k] = +b.dataset.v; else delete P2[b.dataset.k]; set(P2); }); });
       if (U.qs('#sc-clear', el)) U.qs('#sc-clear', el).addEventListener('click', function () { set({}); });
       if (U.qs('#sc-copy', el)) U.qs('#sc-copy', el).addEventListener('click', function () { U.copy(location.href, 'Scenario link copied.'); });
+      var cur = null;   // the run in progress: pressing Simulate again starts over
       var run = function () {
-        var out = U.qs('#sc-out', el); out.innerHTML = '<p class="small muted">Simulating…</p>';
-        setTimeout(function () {
-          if (!document.body.contains(out)) return;
-          var R = DP.runScenario(P);
+        var out = U.qs('#sc-out', el), me2 = cur = {}; out.innerHTML = '<p class="small muted">Simulating…</p>';
+        DP.runScenario(P, null, function (R) {
           out.innerHTML = '<div class="card flush" style="margin-top:12px"><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Playoffs</th><th class="num">change</th><th class="num">Title</th><th class="num">change</th><th class="num">Avg seed</th></tr></thead><tbody>' + R.map(function (r) {
             return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num"><b>' + U.pct(r.po) + '</b></td><td class="num">' + (np ? ui.delta(Math.round(r.dPo * 100) || 0, 0) : '') + '</td><td class="num">' + U.pct(r.ch, 1) + '</td><td class="num">' + (np ? ui.delta(Math.round(r.dCh * 1000) / 10 || 0, 1) : '') + '</td><td class="num">' + U.fmt(r.seed, 1) + '</td></tr>';
           }).join('') + '</tbody></table></div></div><p class="small muted">Changes = with your picks minus without them, both ' + N.toLocaleString() + ' seasons with the same random seed; differences under 1 point are noise. The percentages on each pick are that team\'s projected chance to win the matchup.</p>';
-        }, 30);
+        }, function () { return cur === me2 && document.body.contains(out); });
       };
       U.qs('#sc-go', el).addEventListener('click', run);
       if (np) run();
