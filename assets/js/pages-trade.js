@@ -94,6 +94,13 @@
         (n > 1 ? 'the ' + n + ' IR players the projection brings back this season are activated' : esc(b0.p.n) + ' (' + U.m(b0.sal) + ', ' + esc(DP.irBackWhen(b0)) + ') comes off IR') +
         (n > 1 && alone ? ' (' + esc(alone.p.n) + ' alone, ' + esc(DP.irBackWhen(alone)) + ': ' + U.m(x.ir.space - alone.sal) + ')' : '') + (x.was.low < -0.0005 ? '; it is ' + U.m(x.was.low) + ' that way before this deal too' : '') + '.';
     }).join(' ') + ' The projections and playoff odds count on those players playing, so plan the room: salary going back, cap space in the deal, or a move before they return.</div>';
+    // a pending free agent traded before the deadline takes his hometown discount to the new team (ninth HQ usability
+    // test: a deadline sale with nothing said about it)
+    var pend = U.htdIf() && DP.pendingUFA ? moves.filter(function (m) { return m.asset.kind === 'player' && DP.pendingUFA(m.asset.p); }) : [];
+    if (pend.length) h += '<div class="callout info">🏠 Hometown discount moves with ' + (pend.length > 1 ? 'them' : 'him') + ': ' + pend.map(function (m) {
+      var p = m.asset.p, A = E.auctionPrice(p, 1);
+      return esc(p.n) + ' to ' + esc(U.teamName(m.to)) + (A ? ' (about ' + U.m(A.mid * (E.RULES.htdPct || 0)) + ' a year off a ' + A.term + '-year deal at the model\'s ' + U.m(A.mid) + ')' : '');
+    }).join('; ') + '. Contract' + (pend.length > 1 ? 's end' : ' ends') + ' this season: the team that has him at the trade deadline (' + esc(E.deadlineText()) + ') and keeps him until he becomes a free agent pays ' + Math.round((E.RULES.htdPct || 0) * 100) + '% less than its winning bid at the 2027 auction.</div>';
     if (teams.length === 2 && fairMkt && cls === 'good') h += '<div class="callout good">Fair by market value <b>and</b> good for both teams\' situations: the kind of deal that gets accepted.</div>';
     else if (teams.length === 2 && cls === 'good') h += '<div class="callout">Good for both teams\' situations even though the market value isn\'t even: the team getting less on paper may still say yes.</div>';
     if (teams.length === 2) h += counterOffer(teams, moves, L, UV);
@@ -496,17 +503,17 @@
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' is worth <b>' + U.fmt(vx, 1) + '</b> on the market (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] < 0.4 * Math.max(0.1, E.sum(x.yVal.slice(1))) ? ' (most of his value is in later seasons, which count about the same for every team)' : '') + '.</div>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' is worth <b>' + U.fmt(vx, 1) + '</b> on the market (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + '<div id="f-t"></div>';
     ui.table(U.qs('#f-t', box), {
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
         { k: 'n', l: 'You get', v: function (c) { return c.kind === 'player' ? c.p.n : E.pickLabel(c.picks[0]); }, f: function (c) { return c.kind === 'player' ? ui.pcell(c.p) : '<span class="pos">PK</span> ' + c.picks.map(function (pk) { return esc(E.pickLabel(pk)) + ' <span class="faint small">~#' + E.pickOverall(pk) + '</span>'; }).join(' + '); } },
-        { k: 't', l: 'From', v: function (c) { return c.t; }, f: function (c) { return U.teamLabel(c.t) + ' ' + DP.tierBadge(c.t); } },
+        { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return U.teamLabel(c.t) + ' ' + DP.tierBadge(c.t); } },
         { k: 'v', l: 'Market value', cls: 'num', v: function (c) { return c.v; }, f: function (c) { return U.fmt(c.v, 1); } },
         { k: 'war', l: 'WAR', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.WAR : null; }, f: function (c) { return c.kind !== 'player' ? '' : c.p.WAR < 0 ? ui.warCell(c.p.WAR, c.p) : U.fmt(c.p.WAR, 1); } },
         { k: 'sal', l: 'Salary', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.sal26 : 0; }, f: function (c) { return (c.kind === 'player' ? U.m(c.p.sal26) + ' ' + ui.pill(c.p.ct) : '') + capBadge(c.fit, c.t); } },
-        { k: 'mine', ph: 1, l: 'For you', cls: 'num', title: 'Your use value: roster fit x your win-now weight, all seasons', v: function (c) { return c.mine; }, f: function (c) { return ui.delta(c.mine, 1); } },
-        { k: 'theirs', ph: 1, l: 'For them', cls: 'num', title: 'Their use value: roster fit x their win-now weight, all seasons', v: function (c) { return c.theirs; }, f: function (c) { return ui.delta(c.theirs, 1); } },
+        { k: 'mine', l: 'For you', cls: 'num', title: 'Your use value: roster fit x your win-now weight, all seasons', v: function (c) { return c.mine; }, f: function (c) { return ui.delta(c.mine, 1); } },
+        { k: 'theirs', l: 'For them', cls: 'num', title: 'Their use value: roster fit x their win-now weight, all seasons', v: function (c) { return c.theirs; }, f: function (c) { return ui.delta(c.theirs, 1); } },
         { k: 'score', ph: 1, l: 'Mutual fit', cls: 'num', v: function (c) { return c.score; }, f: function (c) { return '<b>' + U.fmt(c.score, 1) + '</b>'; } },
         { k: 'go', ph: 1, l: '', v: null, f: function (c) { return '<a class="btn sm" href="' + U.hash('trade', null, { t: me + ',' + c.t, a: ['p:' + x.id + '>' + c.t].concat(c.kind === 'player' ? ['p:' + c.p.id + '>' + me] : c.picks.map(function (pk) { return 'k:' + E.pickKey(pk) + '>' + me; })).join('|') }) + '">Open</a>'; } }
       ]

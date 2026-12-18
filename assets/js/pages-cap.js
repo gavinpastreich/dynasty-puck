@@ -21,13 +21,14 @@
     var d = E.nextDecision(p), h = '', yr = function (y) { return 'summer ' + (2026 + y); };
     // an MNR player's ELC signing comes first (it isn't an option menu, so it isn't in p.yDec)
     var gi = p.ct === 'MNR' && p.yStatus ? p.yStatus.indexOf('ELC') : -1;
-    var grad = gi > 0 && (!d || gi < d.y) ? '<div class="callout small">First, ' + esc(yr(gi)) + ': projected to have passed ' + (p.G ? E.RULES.gradGoalie : E.RULES.gradSkater) + ' career NHL games (the MNR graduation line) by then, so the $1.5M ELC (1 or 2 years) gets signed, or the player is dropped. <a href="#/offseason">Offseason Planner →</a></div>' : '';
+    var gst = gi > 0 ? E.graduation(p) : null;
+    var grad = gi > 0 && (!d || gi < d.y) ? '<div class="callout small">First, ' + esc(yr(gi)) + ': ' + (gst && gst.status === 'graduated' ? 'already past ' + gst.thr + ' career NHL games (the MNR graduation line; he has ' + gst.cgp + '),' : 'projected to have passed ' + (p.G ? E.RULES.gradGoalie : E.RULES.gradSkater) + ' career NHL games (the MNR graduation line) by then,') + ' so the $1.5M ELC (1 or 2 years) gets signed, or the player is dropped. <a href="#/offseason">Offseason Planner →</a></div>' : '';
     h += grad;
     if (!d) {
       var i = p.yStatus.indexOf('UFA');
       if (i < 0) return h;
       var ap1 = i === 1 ? E.auctionPrice(p, 1) : null;
-      return h + '<div class="callout small">Contract ends after ' + E.YEARS[i - 1] + ': goes back to the UFA auction in ' + yr(i) + '.' + (ap1 ? ' Projected auction price ~<b>' + U.m(ap1.mid) + '</b> (' + U.m(ap1.lo) + '–' + U.m(ap1.hi) + ', a ' + ap1.term + '-year band).' : '') + '</div>';
+      return h + '<div class="callout small">Contract ends after ' + E.YEARS[i - 1] + ': goes back to the UFA auction in ' + yr(i) + '.' + (ap1 ? ' Projected auction price ~<b>' + U.m(ap1.mid) + '</b> (' + U.m(ap1.lo) + '–' + U.m(ap1.hi) + ', a ' + ap1.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(U.teamName(E.htdTeam(p))) + ' would pay ' + U.m(E.htdPrice(ap1.mid)) + ' with the hometown discount' + U.htdIf() + U.htdQ(p) : '') + '.' : '') + '</div>';
     }
     h += '<div class="card" style="margin-top:12px"><h3>Next contract decision · ' + esc(yr(d.y)) + '</h3>';
     if (d.why === 'age') {
@@ -43,7 +44,7 @@
       if (!d.pick) h += '<p class="small bad">No option projects positive surplus: the model lets him walk.</p>';
     }
     var ap = d.y === 1 ? E.auctionPrice(p, 1) : null;
-    if (ap) h += '<p class="small muted">If he reaches the 2027 UFA auction instead: ~<b>' + U.m(ap.mid) + '</b> (middle half of outcomes ' + U.m(ap.lo) + '–' + U.m(ap.hi) + ', a ' + ap.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(E.htdTeam(p)) + ' would pay ' + U.m(E.htdPrice(ap.mid)) + ' with the hometown discount' + U.htdQ(p) : '') + '.</p>';
+    if (ap) h += '<p class="small muted">If he reaches the 2027 UFA auction instead: ~<b>' + U.m(ap.mid) + '</b> (middle half of outcomes ' + U.m(ap.lo) + '–' + U.m(ap.hi) + ', a ' + ap.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(U.teamName(E.htdTeam(p))) + ' would pay ' + U.m(E.htdPrice(ap.mid)) + ' with the hometown discount' + U.htdIf() + U.htdQ(p) : '') + '.</p>';
     return h + '</div>';
   };
   function bandsTable(y) {
@@ -185,7 +186,7 @@
         // what happens next under league rules (ELC up / RFA / UFA), as the expiring-contracts table says it; the sheet's
         // column called ELCs "RFA"
         { k: 'to', l: '2027-28', v: function (r) { return r.p && DP.nextLabel(r.p).t || r.a.y2728; } }]
-        .concat([1, 2, 3, 4, 5, 6].map(function (y) { return { k: 'e' + y, l: y + 'yr', cls: 'num', v: function (r) { return price(r, y).v; }, f: function (r) { var x = price(r, y); return x.v === null ? '–' : x.sheet ? '<span title="The contract sheet\'s 2027 tab (its +$1.5M version): this player isn\'t matched to the model">' + U.m(x.v) + '*</span>' : U.m(x.v); } }; }))
+        .concat([1, 2, 3, 4, 5, 6].map(function (y) { return { k: 'e' + y, ph: 1, l: y + 'yr', cls: 'num', v: function (r) { return price(r, y).v; }, f: function (r) { var x = price(r, y); return x.v === null ? '–' : x.sheet ? '<span title="The contract sheet\'s 2027 tab (its +$1.5M version): this player isn\'t matched to the model">' + U.m(x.v) + '*</span>' : U.m(x.v); } }; }))
         .concat([{ k: 'war', l: 'WAR 27-28', cls: 'num', v: function (r) { return r.p ? r.p.yWar[1] : null; }, f: function (r) { return r.p ? U.fmt(r.p.yWar[1], 1) : '–'; } },
           { k: 'rec', l: 'Model call', v: function (r) { return r.p ? DP.resignCall(r.p, r.a).label : ''; }, f: function (r) { if (!r.p) return '–'; var c = DP.resignCall(r.p, r.a); return '<span class="badge ' + c.cls + '">' + esc(c.label) + '</span>'; } }])
     });
@@ -226,7 +227,7 @@
       var E = DP.E, me = DP.state.team, t = hsh.q.team || me;
       var h = '<div class="page-head"><h1>📅 2027 Offseason Planner</h1><p class="sub">Every contract decision coming next summer under the league rules (ELC menu, RFA formulas, the 27-and-over UFA cutoff), the model\'s call on each, MNR graduations and ELCs, the 2027-28 cap ($' + E.capY(1) + 'M), and a priced preview of the 2027 UFA auction.</p></div>';
       h += '<div class="controls"><label>Team ' + ui.teamSelect('os-team', t, 'All teams') + '</label></div>';
-      h += '<div class="card"><h2>Decisions for summer 2027</h2><div class="hint">Players whose current deal ends after 2026-27. <b>ELC up</b>: 2y $2.5M · 3y $4.0M · 4y $5.5M · 5y $7.0M · 6y $9.0M · 1 more ELC year at $1.75M (then UFA) · release. <b>RFA (auction formula)</b>: players on BID or RFA1 deals, priced with the league sheet formula (this past summer\'s +$1M version; the sheet\'s 2027 tab used +$1.5M). <b>RFA (post-ELC)</b>: 2-6 yrs at 1.5x/1.75x of a base that can\'t drop. Hometown discount: the current owner pays 10% less than its winning bid at the auction. <b>UFA (27+)</b>: 27 or older on June 30, 2027, so no RFA rights. Model call = the option with the best projected surplus (market value − AAV, discounted); click a player for the full option table.</div><div id="os-dec"></div></div>';
+      h += '<div class="card"><h2>Decisions for summer 2027</h2><div class="hint">Players whose current deal ends after 2026-27. <b>ELC up</b>: 2y $2.5M · 3y $4.0M · 4y $5.5M · 5y $7.0M · 6y $9.0M · 1 more ELC year at $1.75M (then UFA) · release. <b>RFA (auction formula)</b>: players on BID or RFA1 deals, priced with the league sheet formula (this past summer\'s +$1M version; the sheet\'s 2027 tab used +$1.5M). <b>RFA (post-ELC)</b>: 2-6 yrs at 1.5x/1.75x of a base that can\'t drop. Hometown discount: the team that has him continuously from the trade deadline until he becomes a free agent pays 10% less than its winning bid at the auction' + (U.htdIf() ? ' (until the deadline, ' + esc(E.deadlineText()) + ', the hometown prices here assume his current team keeps him)' : '') + '. <b>UFA (27+)</b>: 27 or older on June 30, 2027, so no RFA rights. Model call = the option with the best projected surplus (market value − AAV, discounted); click a player for the full option table.</div><div id="os-dec"></div></div>';
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>MNR graduations & ELCs</h2><div class="hint">Players who have reached, or are projected to reach, ' + E.RULES.gradSkater + ' career NHL GP (' + E.RULES.gradGoalie + ' for goalies) this season. They stay at $0 for the rest of 2026-27 and sign a $1.5M ELC this coming offseason (or are dropped). 🔒 = in an Active slot in Fantrax now: if he graduates there he can\'t be sent back to the minors (graduating in the minors he can stay down, but once promoted he can\'t return).</div><div id="os-elc"></div></div>';
       h += '<div class="card"><h2>2027-28 cap outlook</h2><div class="hint">Committed deals + new ELCs + the model\'s re-sign calls, against the $' + E.capY(1) + 'M cap.</div><div id="os-cap"></div></div></div>';
       h += '<div class="card" style="margin-top:14px"><h2>2027 UFA auction preview</h2><div class="hint">Rostered players whose rights end after this season (contract up, 27+, or projected to be let go), with a projected auction price and the band term that price implies. Plus the ' + E.P.filter(function (p) { return !p.gm && p.r; }).length + ' players unowned today, who are also in the pool.</div>' + DP.marketHtml() + '<div id="os-ufa"></div></div>';
@@ -243,9 +244,9 @@
           { k: 'age', l: 'Age 6/30/27', cls: 'num', v: function (p) { return E.ageJune30(p, 1); }, f: function (p) { var a = E.ageJune30(p, 1); return '<span class="' + (a >= 27 ? 'bad' : '') + '">' + U.fmt(a, 1) + '</span>'; } },
           { k: 'kind', l: 'Situation', v: function (p) { return DP.nextLabel(p).t; }, f: function (p) { var x = DP.nextLabel(p); return '<span class="badge ' + x.cls + '">' + esc(x.t) + '</span>'; } },
           { k: 'war', l: 'WAR 27-28', cls: 'num', v: function (p) { return p.yWar[1]; }, f: function (p) { return U.fmt(p.yWar[1], 1); } },
-          { k: 'call', l: 'Model call', v: function (p) { var d = E.nextDecision(p); return d.pick ? d.pick.v : -1; }, f: function (p) { var c = DP.resignCall(p); return '<span class="badge ' + c.cls + '">' + esc(c.label) + '</span>'; } },
+          { k: 'call', ph: 1, l: 'Model call', v: function (p) { var d = E.nextDecision(p); return d.pick ? d.pick.v : -1; }, f: function (p) { var c = DP.resignCall(p); return '<span class="badge ' + c.cls + '">' + esc(c.label) + '</span>'; } },
           { k: 'sur', l: 'Surplus', cls: 'num', v: function (p) { var d = E.nextDecision(p); return d.pick ? d.pick.v : 0; }, f: function (p) { var d = E.nextDecision(p); return d.pick ? ui.delta(d.pick.v, 1) : '–'; } },
-          { k: 'auc', l: 'If auctioned', cls: 'num', title: 'Projected 2027 auction price if he is let go (and what his team would pay with the 10% hometown discount)', v: function (p) { var a = E.auctionPrice(p, 1); return a ? a.mid : 0; }, f: function (p) { var a = E.auctionPrice(p, 1); return a ? U.m(a.mid) + ' <span class="faint small">' + a.term + 'y</span>' + (E.htdTeam(p) ? '<br><span class="small good" title="Hometown discount">HTD ' + U.m(E.htdPrice(a.mid)) + '</span>' + U.htdQ(p) : '') : '–'; } }]
+          { k: 'auc', ph: 1, l: 'If auctioned', cls: 'num', title: 'Projected 2027 auction price if he is let go (and what his team would pay with the 10% hometown discount)', v: function (p) { var a = E.auctionPrice(p, 1); return a ? a.mid : 0; }, f: function (p) { var a = E.auctionPrice(p, 1); return a ? U.m(a.mid) + ' <span class="faint small">' + a.term + 'y</span>' + (E.htdTeam(p) ? '<br><span class="small good" title="Hometown discount">HTD ' + U.m(E.htdPrice(a.mid)) + '</span>' + U.htdQ(p) : '') : '–'; } }]
       });
 
       // graduations
@@ -274,8 +275,8 @@
         var tot = base + elc + re + dead;
         return { t: tm, base: base, elc: elc, re: re, dead: dead, tot: tot, space: (E.capOf ? E.capOf(tm, 1) : E.capY(1)) - tot };
       });
-      U.qs('#os-cap', el).innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Committed</th><th class="num">+ ELCs</th><th class="num">+ re-signs</th><th class="num">+ dead cap</th><th class="num">Total</th><th class="num">Space</th></tr></thead><tbody>' + capRows.sort(function (a, b) { return b.space - a.space; }).map(function (r) {
-        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td><b>' + esc(U.teamName(r.t)) + '</b></td><td class="num">' + U.m(r.base, 1) + '</td><td class="num">' + U.m(r.elc, 1) + '</td><td class="num">' + U.m(r.re, 1) + '</td><td class="num">' + U.m(r.dead, 1) + '</td><td class="num"><b>' + U.m(r.tot, 1) + '</b></td><td class="num ' + (r.space < 0 ? 'bad' : 'good') + '">' + U.m(r.space, 1) + '</td></tr>';
+      U.qs('#os-cap', el).innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Space</th><th class="num">Total</th><th class="num" title="Deals already signed for 2027-28 (the Team Hub and Contracts &amp; Cap pages\' &quot;committed&quot; also counts dead cap)">Signed deals</th><th class="num">+ ELCs</th><th class="num">+ re-signs</th><th class="num">+ dead cap</th></tr></thead><tbody>' + capRows.sort(function (a, b) { return b.space - a.space; }).map(function (r) {
+        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td><b>' + esc(U.teamName(r.t)) + '</b></td><td class="num ' + (r.space < 0 ? 'bad' : 'good') + '"><b>' + U.m(r.space, 1) + '</b></td><td class="num">' + U.m(r.tot, 1) + '</td><td class="num">' + U.m(r.base, 1) + '</td><td class="num">' + U.m(r.elc, 1) + '</td><td class="num">' + U.m(r.re, 1) + '</td><td class="num">' + U.m(r.dead, 1) + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small muted">2027-28 cap $' + E.capY(1) + 'M (NHL/NHLPA agreement). ELCs follow this season\'s projected graduations; re-signs follow the model calls above; dead cap is what earlier drops still charge in 2027-28.</p>';
 
       // UFA preview
@@ -283,12 +284,12 @@
       ui.table(U.qs('#os-ufa', el), {
         rows: ufa, sort: 'auc', csv: '2027-ufa-preview.csv', search: function (p) { return p.n + ' ' + p.gm; },
         cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'Current GM', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } }, { k: 'sal', l: '2026-27', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return ui.pill(p.ct) + ' ' + U.m(p.sal26); } },
-          { k: 'why', l: 'Why', v: function (p) { var d = E.nextDecision(p); return d ? (d.why === 'age' ? 'age' : 'walk') : 'ends'; }, f: function (p) { var d = E.nextDecision(p); return d && d.y === 1 ? (d.why === 'age' ? '<span class="small">27+</span>' : '<span class="small">model lets go</span>') : '<span class="small">UFA | BID</span>'; } },
-          { k: 'age', l: 'Age next fall', cls: 'num', v: function (p) { return (p.age || 0) + 1; }, f: function (p) { return U.fmt((p.age || 0) + 1, 0); } },
+          { k: 'why', l: 'Why', v: function (p) { var d = E.nextDecision(p); return d ? (d.why === 'age' ? 'age' : 'walk') : 'ends'; }, f: function (p) { var d = E.nextDecision(p); return d && d.y === 1 ? (d.why === 'age' ? '<span class="small">27+</span>' : '<span class="small">model lets go</span>') : '<span class="small" title="' + (p.ct === 'FA' ? 'An FA contract ends in the UFA auction' : 'The contract sheet ends this deal in the UFA auction (its &quot;UFA | BID&quot; mark): no RFA rights at any age, as for the deals won at the 2026 auction') + '">' + (p.ct === 'FA' ? 'FA deal ends' : 'deal ends, no RFA rights') + '</span>'; } },
+          { k: 'age', l: 'Age 6/30/27', cls: 'num', title: 'Age on June 30, 2027, the date the RFA age limit is checked (under 27 keeps RFA rights)', v: function (p) { return E.ageJune30(p, 1); }, f: function (p) { return U.fmt(E.ageJune30(p, 1), 1); } },
           { k: 'w27', l: 'Proj WAR 27-28', cls: 'num', v: function (p) { return p.yWar[1]; }, f: function (p) { return U.fmt(p.yWar[1], 1); } },
           { k: 'auc', l: 'Proj price', cls: 'num', v: function (p) { return E.auctionPrice(p, 1).mid; }, f: function (p) { var a = E.auctionPrice(p, 1); return '<b>' + U.m(a.mid) + '</b><br><span class="faint small">' + U.m(a.lo) + '–' + U.m(a.hi) + '</span>'; } },
           { k: 'term', l: 'Band', cls: 'num', v: function (p) { return E.auctionPrice(p, 1).term; }, f: function (p) { return E.auctionPrice(p, 1).term + ' yr'; } },
-          { k: 'htd', l: 'Hometown price', cls: 'num', title: 'What his current team would pay for the same winning bid (10% hometown discount; the bid still sets the term)', v: function (p) { return E.htdTeam(p) ? E.htdPrice(E.auctionPrice(p, 1).mid) : null; }, f: function (p) { var t = E.htdTeam(p); return t ? U.m(E.htdPrice(E.auctionPrice(p, 1).mid)) + ' <span class="faint small">' + esc(t) + '</span>' + U.htdQ(p) : '–'; } }]
+          { k: 'htd', l: 'Hometown price', cls: 'num', title: 'What his current team would pay for the same winning bid (10% hometown discount; the bid still sets the term)', v: function (p) { return E.htdTeam(p) ? E.htdPrice(E.auctionPrice(p, 1).mid) : null; }, f: function (p) { var t = E.htdTeam(p); return t ? U.m(E.htdPrice(E.auctionPrice(p, 1).mid)) + ' ' + U.teamLabel(t) + U.htdQ(p) : '–'; } }]
       });
     }
   };

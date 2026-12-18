@@ -2553,3 +2553,45 @@ playoff weeks, and who would most raise my title odds for the cap room I have. W
   - The playoff-week schedule says its counts include the goalies' games (the Calendar counts skaters).
 - **Checks.** check_season.js: the clinch brute force, `DP.missAbove`, playoff opponents adding up to each round's odds,
   no team meeting itself, the playoff-week all-play range, the title-odds sentence, and Title Path's affordable extras.
+
+### Ninth usability pass on the HQ (2026-12-18)
+
+A test run as Bethesda Bullies, a team out of the playoff race planning its summer on a phone: the 2027 draft, the
+contracts that end, the 2027 auction and a deadline sale. The draft, auction and sale questions were answered; the
+contract question mostly; the phone only partly. What changed:
+
+- **Ages for next season.** The UFA auction preview ("Age next fall") and the War Room pool rounded `age + 1`, so a
+  26.4-year-old showed as 27, the RFA cutoff (Korczak, Lohrei). Both now show the age on June 30, 2027 to one decimal
+  (`E.ageJune30(p, 1)`), the date the 27-and-over rule is checked.
+- **Hometown discount before the deadline.** The Decisions hint, the War Room heading ("you pay 90%"), the planner's
+  win-back option and the player pages read as settled 41 days before the trade deadline it depends on. `U.htdIf()`
+  adds "if he is still on the roster at the trade deadline (Jan 29, 2027, 11:59 PM ET)" (or "if kept through the
+  deadline") until the deadline passes; the Decisions hint states the rule (from the deadline until he becomes a free
+  agent). UFA player pages now show the hometown price too, and the War Room names teams instead of Fantrax codes.
+- **Trade Machine.** A pending free agent in a deal before the deadline gets a note: his hometown discount moves to
+  the team that has him at the deadline, with its size at the model's price.
+- **Trade Finder.** "Most of his value is in later seasons" was printed for a player whose value is negative now and
+  zero later (Binnington); a negative-value player now gets "moving him usually means adding a pick or a prospect". The
+  From column (who is offering) and the Open button are phone columns; the two use-value columns are not.
+- **Team Hub sell candidates.** The best fit is now the buyer that gains most among those with the cap room for him
+  once their IR players are back (`E.capWithIR`); all six had pointed at a team that would be over the cap. When no
+  buyer has the room, the line says how much salary has to come back.
+- **Draft Race "What a win costs"** uses the first week whose lineups aren't locked (it used the week in progress).
+- **Contract labels.** Team Hub's Thru column says "ELC up" for an ELC that ends (it said "RFA"); the auction preview's
+  "Why" says "deal ends, no RFA rights" / "FA deal ends" with a hover note instead of the sheet's raw "UFA | BID".
+  Rules: auction-contract RFAs are the 2025 initial auction's BID deals (and RFA1 deals signed off them); the contract
+  sheet ends deals won at the 2026 auction in the UFA auction, even under 27 (counted: 14 such deals for players under
+  27, all signed in 2026; 26 of the 27 RFA-ending BIDs were signed in 2025), and the site follows the sheet's mark.
+- **Hometown under the minimum.** 10% off a $1.0M bid is $0.90M, under the $1M minimum. The rule as written allows it,
+  so the site keeps it and the Rules page now says so (the commissioner's call).
+- **Draft rules text.** Playoff teams pick by the round they went out in; pick ownership is Fantrax's own list (the
+  trade replay only shows how picks moved); 2028 and 2029 picks are valued halfway and three quarters of the way to
+  the middle of the board (`E.expSlot`).
+- **Phones.** The planner's decision dropdown sits next to the player (before "Now"); the Decisions tab's Model call
+  and If auctioned are phone columns; the 2027-28 cap table leads with Space and Total; the Contracts & Cap action
+  list's 1y-6y prices come right after the player.
+- **Smaller.** The War Room lists the hometown players past the top 8 by name; Draft Race's column is "Picks value,
+  R1-3" (and says the Value Chart rescales it to 100); the 2027-28 table's first column is "Signed deals" (Team Hub's
+  "committed" also counts dead cap); the planner shows "UFA" after an FA contract; a graduated MNR's player page says
+  "already past 84 career NHL games" instead of "projected to have passed"; Market Check links to the War Room.
+- **Checks.** check_season.js: Draft Race's win cost is for the first week whose lineups aren't locked.

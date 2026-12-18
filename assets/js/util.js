@@ -226,6 +226,13 @@
       (wk && wk.po ? 'playoffs round ' + wk.po : 'Week ' + e.period) + '\'s' + (f && !isNaN(f) ? ', as of ' + f.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') +
       '. Anyone moved into or out of a lineup since then is wrong here, so it is an estimate: Fantrax has the real score, and this week won\'t count in the standings or records here.';
   };
+  // before the trade deadline the hometown team is only today's owner if it keeps him through the deadline: said next to
+  // every hometown price (ninth HQ usability test: "you pay 90%" read as settled 41 days before the deadline)
+  U.htdIf = function (short) {
+    var E = DP.E, d = E && E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
+    if (!d || isNaN(d) || E.now() >= d) return '';
+    return short ? ' if kept through the deadline' : ' if he is still on the roster at the trade deadline (' + E.deadlineText() + ')';
+  };
   // next to a hometown discount that a gap in the Fantrax record leaves unconfirmed (E.htdUnsure)
   U.htdQ = function (p) { return DP.E && DP.E.htdUnsure && DP.E.htdUnsure(p) ? ' <span class="warn small" title="A roster move for him came between two Fantrax snapshots taken on either side of the trade deadline, so it may have come before the deadline or after: check its date in Fantrax\'s transaction log">(unconfirmed)</span>' : ''; };
   // after "as set in Fantrax" when the site's Fantrax copy is old: lineups people have set since aren't in it
