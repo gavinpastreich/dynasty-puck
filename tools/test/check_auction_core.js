@@ -316,15 +316,155 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq(S.order[S.turn.i], 'A', 'C has no open spot (he won p1): skipped back to A');
 })();
 
-// ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
+// ------------------------------------------------------------------ bid rules set before the start: steps, units, the top bid, the lock
 (function () {
-  let seed = 7;
+  const d = A.defaults();
+  ok(!!A.cleanSettings({ unit: 10, step: 25 }, d).err, 'rules: a step that is not a whole number of units is refused');
+  ok(!!A.cleanSettings({ stepTiers: [[1000, 50], [500, 20]] }, d).err, 'rules: bigger steps out of order are refused');
+  ok(!!A.cleanSettings({ maxBid: 50 }, d).err, 'rules: a top bid under the minimum bid is refused');
+  ok(!!A.cleanSettings({ futureCap: 'maybe' }, d).err, 'rules: unknown future-cap rule refused');
+  ok(!!A.cleanSettings({ caps: [11350, -5] }, d).err, 'rules: a negative cap is refused');
+  eq(A.cleanSettings({ stepTiers: [[500, 20], [1000, 50]], unit: 10 }, d).set.stepTiers, [[500, 20], [1000, 50]], 'rules: bigger steps kept');
+  const set = A.cleanSettings({ step: 10, stepTiers: [[500, 20], [1000, 50]] }, d).set;
+  eq([A.stepAt(set, 100), A.stepAt(set, 499), A.stepAt(set, 500), A.stepAt(set, 999), A.stepAt(set, 1000), A.stepAt(set, 3000)], [10, 10, 20, 20, 50, 50], 'rules: the step at each price');
+
+  let S = mk({ settings: { unit: 10, step: 10, stepTiers: [[500, 20], [1000, 50]] } });
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'tiers: start');
+  no(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 105 }), 'units: an opening bid off the unit is refused', /whole steps of \$0\.1M/);
+  must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 480 }), 'tiers: nominate at $4.8M');
+  let L = lotFor(S, 'p1');
+  no(go(S, T0 + 2, 'B', { type: 'bid', lot: L.id, amt: 485 }), 'units: a bid off the unit is refused', /whole steps|at least/);
+  must(go(S, T0 + 2, 'B', { type: 'bid', lot: L.id, amt: 490 }), 'tiers: under $5.0M the step is $0.1M');
+  must(go(S, T0 + 3, 'C', { type: 'bid', lot: L.id, amt: 500 }), 'tiers: $5.0M');
+  no(go(S, T0 + 4, 'A', { type: 'bid', lot: L.id, amt: 510 }), 'tiers: from $5.0M a $0.1M raise is too small', /at least \$5\.2M/);
+  must(go(S, T0 + 4, 'A', { type: 'bid', lot: L.id, amt: 520 }), 'tiers: from $5.0M the step is $0.2M');
+  no(go(S, T0 + 5, 'B', { type: 'max', pid: 'p1', amt: 555 }), 'units: a max off the unit is refused', /whole steps/);
+  // proxy: B's max $9.0M against C's $7.0M: B leads at $7.0M + the $0.2M step there
+  must(go(S, T0 + 5, 'C', { type: 'max', pid: 'p1', amt: 700 }), 'tiers: C max $7.0M');
+  must(go(S, T0 + 6, 'B', { type: 'max', pid: 'p1', amt: 900 }), 'tiers: B max $9.0M');
+  L = lotFor(S, 'p1'); eq([L.by, L.bid], ['B', 720], 'tiers: the proxy bids one tier step over the next best');
+  must(go(S, T0 + 7, 'D', { type: 'max', pid: 'p1', amt: 1500 }), 'tiers: D max $15.0M');
+  L = lotFor(S, 'p1'); eq([L.by, L.bid], ['D', 920], 'tiers: over $9.0M with a $0.2M step');
+  must(go(S, T0 + 8, 'B', { type: 'max', pid: 'p1', amt: 1200 }), 'tiers: B raises its max to $12.0M');
+  L = lotFor(S, 'p1'); eq([L.by, L.bid], ['D', 1250], 'tiers: from $10.0M the step is $0.5M');
+  ok(A.audit(S).length === 0, 'tiers: sums ' + A.audit(S).join('; '));
+
+  // the most anyone can bid on one player
+  S = mk({ settings: { maxBid: 1500 } });
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'top bid: start');
+  eq(A.capFor(S, 'A', 'p2'), 1500, 'top bid: a $20.0M budget can bid at most $15.0M on one player');
+  eq(A.capInfo(S, 'A', 'p2').why, 'max', 'top bid: says why');
+  must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'top bid: nominate');
+  no(go(S, T0 + 2, 'B', { type: 'bid', lot: lotFor(S, 'p2').id, amt: 1510 }), 'top bid: over it is refused', /most anyone can bid on one player is \$15\.0M/);
+  no(go(S, T0 + 3, 'B', { type: 'max', pid: 'p2', amt: 1800 }), 'top bid: a max over it is refused', /most anyone can bid on one player is \$15\.0M/);
+  no(go(S, T0 + 3, 'B', { type: 'bid', lot: lotFor(S, 'p2').id, amt: 200, max: 1800 }), 'top bid: a bid with a max over it is refused', /most anyone can bid/);
+  no(go(S, T0 + 3, 'D', { type: 'nominate', pid: 'p3', amt: 100, max: 1600 }), 'top bid: a nomination with a max over it is refused', /most anyone can bid/);
+  must(go(S, T0 + 3, 'B', { type: 'max', pid: 'p2', amt: 1500 }), 'top bid: a max at the top bid stands');
+  must(go(S, T0 + 4, 'C', { type: 'max', pid: 'p2', amt: 1500 }), 'top bid: C too');
+  eq(lotFor(S, 'p2').bid, 1500, 'top bid: the proxy stops at the top bid (the earlier max leads)');
+  eq(lotFor(S, 'p2').by, 'B', 'top bid: equal at the top, the earlier max leads');
+
+  // locked rules
+  S = mk({ settings: { lockRules: true } });
+  must(go(S, T0, null, { type: 'cm.settings', patch: { minBid: 120 } }, 1), 'lock: before the start the rules change freely');
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'lock: start');
+  no(go(S, T0 + 1, null, { type: 'cm.settings', patch: { minBid: 150 } }, 1), 'lock: after the start a rule change is refused', /locked/);
+  must(go(S, T0 + 1, null, { type: 'cm.settings', patch: { name: 'Renamed' } }, 1), 'lock: the name can still change');
+  must(go(S, T0 + 2, null, { type: 'cm.settings', patch: { minBid: 150 }, force: true }, 1), 'lock: "anyway" changes it');
+  ok(/rules were locked/.test(S.log[S.log.length - 1].x), 'lock: the history says it was changed after the start');
+})();
+
+// ------------------------------------------------------------------ the cap: budgets from the cap number, later seasons
+(function () {
+  const capTeams = (com, adj) => ['A', 'B', 'C', 'D'].map((t, i) => ({ t, name: 'Team ' + t, budget: 0, spots: 5, cap: { com: com(i), adj: adj ? adj(i) : [], sheet: [{ n: 'Signed ' + t, pos: 'C', ct: 'BID', c: com(i) }] } }));
+  const pool = []; for (let i = 1; i <= 20; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: 'F', age: 25 + (i % 8), nhl: 'TOR', htd: i === 3 ? 'A' : undefined });
+  const mkc = (settings, com, adj) => A.create({ id: 'cap', settings: Object.assign({ sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, caps: [2000, 2200, 2400] }, settings || {}), teams: capTeams(com, adj), pool }, T0);
+  // A: $10.0M committed next season, $19.0M the one after; trades gave it $1.0M of room
+  let S = mkc({}, (i) => i === 0 ? [1000, 1900, 300] : [500, 500, 500], (i) => i === 0 ? [100, 0, 0] : []);
+  eq(S.teams.map((x) => x.budget), [1100, 1500, 1500, 1500], 'cap: budget = cap + adjustments - committed');
+  eq(A.seasonRoom(S, 'A', 1), 300, 'cap: room in the second season (cap $22.0M - $19.0M)');
+  ok(A.audit(S).length === 0, 'cap: sums ' + A.audit(S).join('; '));
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'cap: start');
+  // warn (the default): a 2-year deal over next-next season's room is taken, and futureShort says by how much
+  eq(A.term(S, 450), 3, 'cap: $4.5M is a 3-year deal');
+  const sh = A.futureShort(S, 'A', 'p1', 450);
+  eq(sh.map((x) => [x.season, x.room, x.over]), [['2028-29', 300, 150]], 'cap: a $4.5M 3-year deal runs $1.5M over 2028-29 (2029-30 has room)');
+  must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 450 }), 'cap warn: the bid is taken (warned on the page)');
+  eq(A.seasonRoom(S, 'A', 1), -150, 'cap: the lead counts against later seasons');
+  eq(A.room(S, 'A').money, 650, 'cap: and against the first season');
+  // the commissioner moves the cap: every budget follows; lowering it under what a team already has needs "anyway"
+  must(go(S, T0 + 2, null, { type: 'cm.settings', patch: { caps: [2100, 2200, 2400] } }, 1), 'cap: a higher cap');
+  eq(S.teams.map((x) => x.budget), [1200, 1600, 1600, 1600], 'cap: budgets follow the cap');
+  no(go(S, T0 + 3, null, { type: 'cm.settings', patch: { caps: [1300, 2200, 2400] } }, 1), 'cap: a cap that puts a team under what it leads is refused', /Team A/);
+  eq(S.teams[0].budget, 1200, 'cap: a refused cap change leaves the budgets alone');
+  must(go(S, T0 + 4, null, { type: 'cm.team', team: 'B', budget: 1800 }, 1), 'cap: a budget change on a team with a cap sheet');
+  eq([S.teams[1].budget, S.teams[1].cap.adj[0]], [1800, 200], 'cap: it becomes a $2.0M adjustment to the first season');
+  must(go(S, T0 + 5, null, { type: 'cm.team', team: 'C', cap: { com: [800, 500, 500] } }, 1), 'cap: the commissioner edits committed salaries');
+  eq(S.teams[2].budget, 1300, 'cap: the budget follows the cap sheet');
+  ok(S.teams[2].cap.sheet && S.teams[2].cap.sheet.length === 1, 'cap: the player list stays');
+  ok(A.audit(S).length === 0, 'cap: sums after the changes ' + A.audit(S).join('; '));
+  const v = A.view(S, 'B');
+  ok(v.teams[0].cap && v.teams[0].cap.com[1] === 1900 && v.teams[0].cap.sheet[0].n === 'Signed A', 'cap: every team sees every cap sheet');
+  const F = A.fromView(v, S.pool);
+  eq(['A', 'B', 'C', 'D'].map((t) => A.capFor(F, t, 'p5')), ['A', 'B', 'C', 'D'].map((t) => A.capFor(S, t, 'p5')), 'cap: the page works out the same max bids from the view');
+
+  // block: later seasons over the cap are refused
+  S = mkc({ futureCap: 'block' }, (i) => i === 0 ? [1000, 1900, 300] : [500, 500, 500]);
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'block: start');
+  // A has $10.0M now but only $3.0M in 2028-29: a 1-year deal (to $2.9M) is fine, $3.0M+ runs into 2028-29 at $3.0M+
+  eq(A.capFor(S, 'A', 'p1'), 300, 'block: A can bid $3.0M (2 years, $3.0M fits 2028-29 exactly)');
+  eq(A.capInfo(S, 'A', 'p1').why, 'future', 'block: says a later season is the limit');
+  no(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 310 }), 'block: $3.1M is refused', /2028-29/);
+  must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 300 }), 'block: $3.0M is taken');
+  eq(A.capFor(S, 'A', 'p2'), 299, 'block: with that lead, only 1-year deals fit (under $3.0M)');
+  // the hometown team can bid more (it pays 90%): p3's discount is A's
+  must(go(S, T0 + 2, null, { type: 'cm.void', lot: lotFor(S, 'p1').id }, 1), 'block: lot taken down');
+  eq([A.capFor(S, 'A', 'p3'), A.payFor(S, 'A', 'p3', 333)], [333, 300], 'block: on its hometown player A can bid $3.33M (pays $3.0M)');
+  // undo can't put a team back over a later season's cap
+  S = mkc({ futureCap: 'block' }, (i) => i === 0 ? [1000, 1700, 300] : [500, 500, 500]);
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'block undo: start');
+  must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 450 }), 'block undo: A $4.5M (3 years) on p1');
+  must(go(S, T0 + 2, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 460 }), 'block undo: B outbids');
+  must(go(S, T0 + 3, 'A', { type: 'nominate', pid: 'p2', amt: 450 }), 'block undo: A uses that room on p2');
+  no(go(S, T0 + 4, null, { type: 'cm.undo', lot: lotFor(S, 'p1').id }, 1), 'block undo: undoing B\'s bid would put A over 2028-29', /later seasons/);
+  ok(A.audit(S).length === 0, 'block undo: sums ' + A.audit(S).join('; '));
+})();
+
+// ------------------------------------------------------------------ results: who won whom, for how much, for how long
+(function () {
+  const S = mk({ htd: { 4: 'C' }, settings: { firstSeason: '2027-28' } });
+  S.pool.p4.age = 26; S.pool.p4.pos = 'D'; S.pool.p5.pos = 'G';
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'results: start');
+  must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p4', amt: 500 }), 'results: p4 at $5.0M');
+  must(go(S, T0 + 2, 'C', { type: 'bid', lot: lotFor(S, 'p4').id, amt: 520 }), 'results: C (hometown) $5.2M');
+  must(go(S, T0 + 3, 'B', { type: 'nominate', pid: 'p5', amt: 150 }), 'results: p5 at $1.5M');
+  A.tick(S, T0 + 3 * 86400e3);
+  const R = A.results(S);
+  eq(R.map((r) => [r.n, r.t, r.bid, r.pay, r.term, r.last, r.htd]), [['Player 4', 'C', 520, 468, 3, '2029-30', true], ['Player 5', 'B', 150, 150, 1, '2027-28', false]], 'results: winner, bid, pay after the discount, years, last season');
+  const C = A.contractRows(S);
+  eq(C[0].slice(0, 11), ['Player', 'Team', 'Position', 'GM', 'Age', 'Salary', 'Contract', 'Contract Signed', 'Term Length', '28 Offseason Action Required', '2027-28'], 'results: the contract sheet\'s columns');
+  eq(C[1], ['Player 4', 'TOR', 'D', 'C', 26, 4680000, 'BID', 2027, 3, '', 4.68, 4.68, 4.68, '', '', ''], 'results: a contract sheet row (salary in dollars, one column per season)');
+  // laid out like the league's 2026-27 sheet: seasons from 2025-26 to 2032-33, RFA or UFA after the deal
+  const C2 = A.contractRows(S, { from: '2025-26', to: '2032-33', after: (r) => (r.age == null ? '' : r.age < 25 ? 'RFA' : 'UFA | BID') });
+  eq(C2[0].slice(9), ['28 Offseason Action Required', '2025-26', '2026-27', '2027-28', '2028-29', '2029-30', '2030-31', '2031-32', '2032-33'], 'results: the sheet\'s season columns from 2025-26');
+  eq(C2[1].slice(9), ['', '', '', 4.68, 4.68, 4.68, 'UFA | BID', '', ''], 'results: blank before the deal, the salary for its years, then what he is after it');
+  eq(C2[2].slice(10), ['', '', 1.5, '', '', '', '', ''], 'results: no status after when after() gives none');
+  eq(C[2].slice(2, 4), ['G', 'B'], 'results: goalie and team code');
+  ok(/^Sale,Player/.test(A.resultsCsv(S)) && A.resultsCsv(S).trim().split('\n').length === 3, 'results: CSV has a header and the 2 sales');
+  ok(A.toTsv([['a\tb', 'c\nd']]) === 'a b\tc d\n', 'results: tabs and line breaks in a cell become spaces for pasting');
+})();
+
+// ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
+// (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
+// enforced, the commissioner moving the cap and the cap sheets now and then)
+function soak(label, cfg) {
+  let seed = cfg.seed;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const teams = ['ROO', 'TG', 'WA', 'BB', 'CE', 'SPG', 'G', 'H', 'I', 'J', 'K', 'L', 'MM', 'N'];
   const htd = {}; for (let i = 1; i <= 200; i += 7) htd[i] = teams[i % 14];
-  const setup = { id: 'soak', settings: { openSecs: 6 * 3600, extSecs: 2 * 3600, nomPerTeam: 2, tokenTo: 'winner', maxLots: 25, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' } },
-    teams: teams.map((t, i) => ({ t, name: 'Team ' + t, budget: 800 + i * 150, spots: 3 + (i % 5) })), pool: [] };
+  const setup = { id: 'soak', settings: Object.assign({ openSecs: 6 * 3600, extSecs: 2 * 3600, nomPerTeam: 2, tokenTo: 'winner', maxLots: 25, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' } }, cfg.settings || {}),
+    teams: teams.map((t, i) => Object.assign({ t, name: 'Team ' + t, budget: 800 + i * 150, spots: 3 + (i % 5) }, cfg.caps ? { cap: { com: [10000 - 800 - i * 150, 10500 - 600 - i * 170, 11000 - 200 * (i % 7), 0], adj: [] } } : {})), pool: [] };
   for (let i = 1; i <= 200; i++) setup.pool.push({ id: 'p' + i, n: 'Player ' + i, pos: 'F', htd: htd[i] });
   const S = A.create(JSON.parse(JSON.stringify(setup)), T0), recs = [];
   const run = (rec) => { recs.push(rec); return rec.tick ? A.tick(S, rec.at) : A.apply(S, rec); };
@@ -336,12 +476,14 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     const t = pick(teams), r = rnd();
     let a;
     if (r < 0.25) { const p = 'p' + (1 + Math.floor(rnd() * 200)); a = { type: 'nominate', pid: p, amt: 100 + 10 * Math.floor(rnd() * 20), max: rnd() < 0.5 ? 100 + 10 * Math.floor(rnd() * 80) : undefined }; }
+    else if (r < 0.3 && cfg.caps && S.lots.length) { const L = pick(S.lots); a = { type: 'bid', lot: L.id, amt: A.capFor(S, t, L.pid) }; }
     else if (r < 0.6 && S.lots.length) { const L = pick(S.lots); a = { type: 'bid', lot: L.id, amt: L.bid + 10 * (1 + Math.floor(rnd() * 15)) }; }
     else if (r < 0.85) { const L = S.lots.length && rnd() < 0.8 ? pick(S.lots) : null; a = { type: 'max', pid: L ? L.pid : 'p' + (1 + Math.floor(rnd() * 200)), amt: rnd() < 0.1 ? 0 : (L ? L.bid : 100) + 10 * Math.floor(rnd() * 60) }; }
     else if (r < 0.9 && S.lots.length) { a = { type: 'cm.undo', lot: pick(S.lots).id }; }
     else if (r < 0.92 && S.lots.length) { a = { type: 'cm.void', lot: pick(S.lots).id }; }
     else if (r < 0.94) { const d = S.done.filter((x) => !x.ret && !x.void); if (d.length) a = { type: 'cm.unsell', lot: pick(d).id, how: rnd() < 0.5 ? 'pool' : 'reopen' }; }
-    else if (r < 0.95) { a = { type: 'cm.team', team: t, budget: 500 + Math.floor(rnd() * 2000) }; }
+    else if (r < 0.95) { a = cfg.caps && rnd() < 0.5 ? { type: 'cm.team', team: t, cap: { com: [10000 - 400 - Math.floor(rnd() * 2000), 9000 + Math.floor(rnd() * 1500), 10000 + Math.floor(rnd() * 1000), 0] } } : { type: 'cm.team', team: t, budget: 500 + Math.floor(rnd() * 2000) }; }
+    else if (cfg.caps && r < 0.955) { a = { type: 'cm.settings', patch: { caps: [10000 + 10 * Math.floor(rnd() * 40), 10500, 11000, 11000] } }; }
     else if (r < 0.96) { a = { type: S.paused ? 'cm.resume' : 'cm.pause' }; }
     else if (r < 0.97) { a = { type: 'cm.settings', patch: { extSecs: 3600 + Math.floor(rnd() * 4) * 1800 } }; }
     else a = { type: 'chat', text: 'msg ' + k };
@@ -352,33 +494,38 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     const res = run({ at: now, by: { t: cm ? null : t, c: cm ? 1 : 0 }, a: JSON.parse(JSON.stringify(a)) });
     if (res.ok) okN++; else refused++;
     const bad = A.audit(S);
-    if (bad.length) { ok(false, 'soak step ' + k + ' ' + JSON.stringify(a) + ': ' + bad.join('; ')); break; }
-    if (!cm) S.lots.forEach((L) => { if (lastBid[L.id] !== undefined && L.bid < lastBid[L.id]) ok(false, 'soak: price fell on ' + L.id + ' at step ' + k); });
+    if (bad.length) { ok(false, label + ' step ' + k + ' ' + JSON.stringify(a) + ': ' + bad.join('; ')); break; }
+    if (cfg.caps && res.ok && !cm && a.amt && S.settings.unit > 1) S.lots.forEach((L) => { if (L.bid % S.settings.unit) ok(false, label + ': a price off the unit on ' + L.id + ' at step ' + k); });
+    if (!cm) S.lots.forEach((L) => { if (lastBid[L.id] !== undefined && L.bid < lastBid[L.id]) ok(false, label + ': price fell on ' + L.id + ' at step ' + k); });
     // nobody's standing max can beat the leader (the proxy settled every lot) unless the room is paused or asleep
     if (!S.paused && (S.settings.sleepBids || !A.asleep(S.settings, now))) S.lots.forEach((L) => {
       teams.forEach((u) => {
         if (u === L.by) return;
         const m = A.myMax(S, u, L.pid), eff = Math.min(m, A.capFor(S, u, L.pid));
-        if (eff > L.bid) ok(false, 'soak step ' + k + ': ' + u + ' max ' + eff + ' beats ' + L.by + ' at ' + L.bid + ' on ' + L.id);
+        if (eff > L.bid) ok(false, label + ' step ' + k + ': ' + u + ' max ' + eff + ' beats ' + L.by + ' at ' + L.bid + ' on ' + L.id);
       });
     });
   }
   // close everything, then the sums
   run({ at: now + 30 * 86400e3, tick: 1 });
   if (S.paused) { run({ at: now + 30 * 86400e3, by: { c: 1 }, a: { type: 'cm.resume' } }); run({ at: now + 60 * 86400e3, tick: 1 }); }
-  ok(S.lots.length === 0, 'soak: every lot closed in the end');
-  ok(A.audit(S).length === 0, 'soak: final sums: ' + A.audit(S).join('; '));
+  ok(S.lots.length === 0, label + ': every lot closed in the end');
+  ok(A.audit(S).length === 0, label + ': final sums: ' + A.audit(S).join('; '));
   const sold = S.done.filter((d) => !d.ret && !d.void);
-  ok(sold.length > 30, 'soak: ' + sold.length + ' players sold (' + okN + ' moves taken, ' + refused + ' refused)');
-  ok(okN > SOAK / 4, 'soak: most moves were real');
+  ok(sold.length > 30, label + ': ' + sold.length + ' players sold (' + okN + ' moves taken, ' + refused + ' refused)');
+  ok(okN > SOAK / 4, label + ': most moves were real');
   // replay: the records rebuild the same state
   const R = A.create(JSON.parse(JSON.stringify(setup)), T0);
   recs.forEach((rec) => { if (rec.tick) A.tick(R, rec.at); else A.apply(R, rec); });
-  ok(JSON.stringify(R) === JSON.stringify(S), 'soak: replaying ' + recs.length + ' records rebuilds the same state');
+  ok(JSON.stringify(R) === JSON.stringify(S), label + ': replaying ' + recs.length + ' records rebuilds the same state');
   // and a JSON round trip (the server's save) changes nothing
   const J = JSON.parse(JSON.stringify(S)); A.tick(J, now + 61 * 86400e3);
-  ok(J.done.length === S.done.length, 'soak: a saved copy carries on');
-})();
+  ok(J.done.length === S.done.length, label + ': a saved copy carries on');
+  ok(rulesHit(S, cfg), label + ': the run used the rules it was given');
+}
+function rulesHit(S, cfg) { return !cfg.caps || S.done.some((d) => !d.ret && !d.void && d.term > 1); }
+soak('soak', { seed: 7 });
+soak('soak (bid rules + cap)', { seed: 11, caps: true, settings: { unit: 10, stepTiers: [[500, 20], [1000, 50]], maxBid: 1800, futureCap: 'block', caps: [10000, 10500, 11000, 11000] } });
 
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

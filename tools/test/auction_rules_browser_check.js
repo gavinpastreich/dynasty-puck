@@ -1,0 +1,177 @@
+// node tools/test/auction_rules_browser_check.js   (needs Playwright; PORT=8817 by default; screenshots go to a temp folder)
+// bid rules set before the start, the cap going in, results and exports: against a real auction server serving the site
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const fs = require('fs'), path = require('path');
+const REPO = path.resolve(__dirname, '../..'), SP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-auction-rules-'));
+const DIR = path.join(SP, 'data'); fs.mkdirSync(DIR);
+const PORT = +process.env.PORT || 8817, URL0 = 'http://localhost:' + PORT;
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
+(async () => {
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '300'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
+  for (let i = 0; i < 50 && !/SETUP KEY: (\S+)/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
+  const key = /SETUP KEY: (\S+)/.exec(out)[1];
+  const browser = await chromium.launch();
+  const errs = [], dialogs = [];
+  const mk = async (name, vp) => {
+    const ctx = await browser.newContext({ viewport: vp || { width: 1280, height: 900 }, acceptDownloads: true });
+    const pg = await ctx.newPage();
+    // a refused move (a rule said no) comes back 409: expected here, the test makes some on purpose
+    pg.on('console', (m) => { if (m.type() === 'error' && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+    pg.on('dialog', (d) => { dialogs.push(d.message()); d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined); });
+    return pg;
+  };
+  const cm = await mk('cm');
+  await cm.goto(URL0 + '/#/auction-setup?setup=1');
+  await cm.waitForSelector('#aur-sf');
+  await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
+  const hq = await cm.evaluate(() => { const s = DP.AU.hqSetup(); return { caps: s.settings.caps, teams: s.teams.map((x) => [x.t, x.budget, x.cap.com[0], x.cap.adj[0]]), roo: DP.E.leagueSpace(1).byTeam }; });
+  console.log('HQ caps', hq.caps.join(' '), 'first team', hq.teams[0]);
+  ok(hq.teams.every((x) => x[1] === hq.caps[0] + x[3] - x[2]), 'every setup budget = cap + traded cap - on the books');
+  const ls = hq.roo, t0 = hq.teams.find((x) => x[0] === 'ROO') || hq.teams[0];
+  if (ls && ls[t0[0]] != null) ok(Math.abs(t0[1] / 100 - (ls[t0[0]])) < 0.02, t0[0] + ' budget ' + t0[1] / 100 + ' matches HQ next-season space ' + JSON.stringify(ls[t0[0]]).slice(0, 80));
+  // the bid rules, set in the setup form before the auction exists
+  await cm.fill('#aur-sf [name=unit]', '0.1');
+  await cm.fill('#aur-sf [name=maxBid]', '30');
+  await cm.click('#aur-sf [data-rows=tiers]');
+  const tr = '#aur-sf [data-rowsof=tiers] tbody tr:last-child input';
+  await cm.locator(tr).nth(0).fill('5');
+  await cm.locator(tr).nth(1).fill('0.5');
+  const b0 = await cm.$eval('#aur-sf [data-sb]', (i) => i.value);
+  await cm.fill('#aur-sf [name=cap0]', String(hq.caps[0] / 100 + 6.5));
+  await cm.$eval('#aur-sf [name=cap0]', (i) => i.dispatchEvent(new Event('change', { bubbles: true })));
+  const b1 = await cm.$eval('#aur-sf [data-sb]', (i) => i.value);
+  ok(Math.abs(+b1 - +b0 - 6.5) < 0.001, `a higher first-season cap moves the budgets with it (${b0} -> ${b1})`);
+  await cm.selectOption('#aur-sf [name=futureCap]', 'block');
+  await cm.check('#aur-sf [name=lockRules]');
+  await cm.screenshot({ path: path.join(SP, 'aur-setup-rules.png'), fullPage: true });
+  await cm.fill('#aur-skey', key);
+  await cm.fill('#aur-scp', 'commish-pass-1');
+  await cm.click('#aur-sf button.btn.primary');
+  await cm.waitForSelector('.aur-pw');
+  const pws = await cm.$$eval('.modal-body tr, #modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
+  await cm.click('text=Done');
+  const st = await cm.evaluate(() => { const S = DP.AU.state(); return { set: S.settings, b: S.teams.map((x) => [x.t, x.budget]) }; });
+  ok(st.set.unit === 10 && st.set.maxBid === 3000 && JSON.stringify(st.set.stepTiers) === '[[500,50]]', 'the server has the bid rules: units of $0.1M, top bid $30M, $0.5M steps from $5M');
+  ok(st.set.caps[0] === hq.caps[0] + 650 && st.set.futureCap === 'block' && st.set.lockRules === true, 'the server has the cap, the future-season rule and the lock');
+  ok(st.b[0][1] === hq.teams[0][1] + 650, `first team's budget on the server follows the new cap (${st.b[0][1]})`);
+  // the commissioner page before the start: the rules card first
+  await cm.goto(URL0 + '/#/auction-admin');
+  await cm.waitForSelector('[data-cm="start"]');
+  ok(await cm.evaluate(() => document.querySelector('#aur-cm .card').id === 'aur-setc'), 'before the start, Bid rules and settings is the first card');
+  await cm.screenshot({ path: path.join(SP, 'aur-admin-setup.png'), fullPage: true });
+  let r = await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, openSecs: 3600, extSecs: 60, nomPerTeam: 2 } }));
+  ok(r && r.ok, 'settings change before the start (not locked yet)');
+  await cm.click('[data-cm="start"]');
+  await cm.waitForSelector('[data-cm="pause"]');
+  // locked now: a change asks, then goes through with "anyway" and the history says so
+  await cm.goto(URL0 + '/#/auction-teams'); await cm.goto(URL0 + '/#/auction-admin');
+  await cm.waitForSelector('#aur-set [name=force]');
+  ok(true, 'after the start the settings form says the rules are locked');
+  await cm.fill('#aur-set [name=minBid]', '1.1');
+  dialogs.length = 0;
+  await cm.click('#aur-set button.btn.primary');
+  await cm.waitForTimeout(1500);
+  const minNow = await cm.evaluate(() => DP.AU.v.settings.minBid);
+  ok(dialogs.some((d) => /locked/.test(d)) && minNow === 110, `a locked-rules change asks first, then goes through (min bid ${minNow}; asked: ${dialogs[0] && dialogs[0].slice(0, 70)})`);
+  ok(await cm.evaluate(() => DP.AU.log.some((e) => e.k === 'set' && /after the start/.test(e.x || ''))), 'the history says the rules changed after the start');
+  // the cap sheet editor: $1M less on the books = $1M more budget
+  const T0 = st.b[0][0], bud0 = await cm.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).budget, T0);
+  await cm.click(`[data-tcap="${T0}"]`);
+  await cm.waitForSelector('#aur-capf');
+  const com0 = await cm.$eval('[data-ccom="0"]', (i) => i.value);
+  await cm.fill('[data-ccom="0"]', String((+com0 - 1).toFixed(2)));
+  await cm.click('#aur-capok');
+  await cm.waitForTimeout(1200);
+  const bud1 = await cm.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).budget, T0);
+  ok(bud1 === bud0 + 100, `cap sheet: $1M less on the books gives $1M more budget (${bud0} -> ${bud1})`);
+  // a manager: hints while typing, and the rules show
+  const teams = await cm.evaluate(() => DP.AU.v.teams.map((x) => [x.t, x.name]));
+  const pwOf = (name) => pws.filter((x) => x[0] === name)[0][1];
+  const mgr = async (i, vp) => {
+    const pg = await mk(teams[i][0], vp);
+    await pg.goto(URL0 + '/#/auction-setup');
+    await pg.waitForSelector('#aur-lt');
+    await pg.selectOption('#aur-lt', teams[i][0]);
+    await pg.fill('#aur-lp', pwOf(teams[i][1]));
+    await pg.click('#aur-lf2 button');
+    await pg.waitForSelector('#aur-nom');
+    await pg.waitForFunction(() => DP.AU.live === 'live');
+    return pg;
+  };
+  const a = await mgr(0), b = await mgr(1, { width: 390, height: 844 });
+  await a.click('#aur-nom [data-nom]');
+  await a.waitForSelector('#aur-nomf');
+  await a.fill('#aur-nm', '5.05');
+  await a.waitForTimeout(200);
+  const hint1 = await a.evaluate(() => (document.querySelector('#aur-nt') || {}).textContent || '');
+  console.log('    hint at 5.05:', hint1);
+  await a.click('#aur-nok');
+  await a.waitForTimeout(800);
+  ok(await a.evaluate(() => !DP.AU.v.lots.length), 'an opening bid off the $0.1M units is refused');
+  await a.fill('#aur-nm', '5.1');
+  await a.waitForTimeout(200);
+  const hint2 = await a.evaluate(() => (document.querySelector('#aur-nt') || {}).textContent || '');
+  console.log('    hint at 5.1:', hint2);
+  ok(/yr|year/.test(hint2), 'the bid hint gives the contract years');
+  ok(/whole steps of \$0\.1M/.test(hint1), 'the hint at $5.05M says bids go in $0.1M steps');
+  await a.click('#aur-nok');
+  await a.waitForSelector('.aur-lot');
+  await b.waitForSelector('.aur-lot');
+  r = await b.evaluate(() => DP.AU.act({ type: 'max', pid: DP.AU.v.lots[0].pid, amt: 600 }));
+  await b.waitForTimeout(600);
+  const lt = await b.evaluate(() => [DP.AU.v.lots[0].bid, DP.AU.v.lots[0].by, DP.AU.me().t]);
+  ok(r.ok && lt[0] === 560 && lt[1] === lt[2], `B's $6M max over A's $5.1M max leads at $5.6M with the $0.5M step (${lt})`);
+  await b.fill('.aur-lot input[type=text]', '5.6'); await b.waitForTimeout(250);
+  const hint3 = await b.evaluate(() => (document.querySelector('.aur-lot .aur-hint') || {}).textContent || '');
+  console.log('    lot hint at 5.6:', hint3);
+  ok(hint3.length > 0, 'the lot card shows a hint for the typed bid');
+  r = await b.evaluate(() => DP.AU.act({ type: 'max', pid: DP.AU.v.lots[0].pid, amt: 3100 }));
+  ok(r && !r.ok && /most anyone can bid/.test(r.err), 'a max over the $30M top bid is refused: ' + (r && r.err));
+  // two sales: one entered by the commissioner, one run down
+  const pool = await cm.evaluate(() => Object.keys(DP.AU.pool).filter((p) => window.DPA.available(DP.AU.state(), p)).slice(0, 3));
+  r = await cm.evaluate(([p, t]) => DP.AU.act({ type: 'cm.assign', pid: p, team: t, amt: 1200, why: 'test' }), [pool[0], teams[2][0]]);
+  ok(r && r.ok, 'commissioner enters a $12M sale');
+  const lid = await cm.evaluate(() => DP.AU.v.lots[0].id);
+  await cm.evaluate((l) => DP.AU.act({ type: 'cm.clock', lot: l, secs: 10 }), lid);
+  await cm.waitForFunction(() => DP.AU.v.done.filter((d) => !d.ret && !d.void).length >= 2, null, { timeout: 20000 });
+  // results page
+  await a.goto(URL0 + '/#/auction-results');
+  await a.waitForSelector('#aur-rs table');
+  const rows = await a.$$eval('#aur-rs .card:first-child tbody tr', (rs) => rs.map((r) => Array.from(r.cells).map((c) => c.textContent.trim())));
+  console.log('    results rows', JSON.stringify(rows));
+  ok(rows.length === 2 && rows.some((x) => /12\.0|12\.00/.test(x[3]) && x[5] === '5'), 'Results: the $12M sale shows 5 years');
+  const [dl] = await Promise.all([a.waitForEvent('download'), a.click('[data-dl=sheet]')]);
+  const csv = fs.readFileSync(await dl.path(), 'utf8');
+  console.log('    contract sheet CSV:\n' + csv.split('\n').slice(0, 3).map((l) => '      ' + l).join('\n'));
+  ok(/^Player,Team,Position,GM,Age,Salary,Contract,Contract Signed,Term Length,28 Offseason Action Required,2025-26,2026-27,2027-28,2028-29,2029-30,2030-31,2031-32,2032-33\n/.test(csv), 'contract-sheet CSV has the 2026-27 sheet\'s columns (seasons 2025-26 to 2032-33)');
+  ok(/,12000000,BID,2027,5,,,,12,12,12,12,12,UFA \| BID\n/.test(csv), 'the $12M deal (age 31): blank before 2027-28, 5 seasons at $12M, then UFA | BID in 2032-33');
+  ok(/,5600000,BID,2027,3,,,,5\.6,5\.6,5\.6,(RFA|UFA \| BID),,/.test(csv), 'the $5.6M deal: 3 seasons, then RFA or UFA | BID');
+  const [dl2] = await Promise.all([a.waitForEvent('download'), a.click('[data-dl=results]')]);
+  ok(/Winning bid/.test(fs.readFileSync(await dl2.path(), 'utf8')), 'results CSV downloads');
+  await a.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 });
+  await a.click('[data-cp=sheet]'); await a.waitForTimeout(400);
+  const clip = await a.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+  ok(clip.split('\n').filter(Boolean).length === 2 && clip.indexOf('\t12000000\tBID\t2027\t5\t\t\t\t12\t') > 0 && !/^Player/.test(clip), 'copy for Google Sheets: 2 tab-separated rows, no header');
+  await a.screenshot({ path: path.join(SP, 'aur-results.png'), fullPage: true });
+  // teams & cap
+  await a.goto(URL0 + '/#/auction-teams'); await a.waitForTimeout(700);
+  await a.screenshot({ path: path.join(SP, 'aur-teams-cap.png'), fullPage: true });
+  // phone width: no sideways scroll on any auction page
+  for (const rt of ['auction-room', 'auction-results', 'auction-log', 'auction-teams', 'auction-rules', 'auction-admin', 'auction-setup']) {
+    await b.goto(URL0 + '/#/' + rt); await b.waitForTimeout(700);
+    const o2 = await b.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    ok(o2[0] <= o2[1], `phone ${rt}: no sideways scroll (${o2})`);
+  }
+  await b.goto(URL0 + '/#/auction-results'); await b.waitForTimeout(600);
+  await b.screenshot({ path: path.join(SP, 'aur-results-phone.png'), fullPage: true });
+  await b.goto(URL0 + '/#/auction-rules'); await b.waitForTimeout(600);
+  await b.screenshot({ path: path.join(SP, 'aur-rules-phone.png'), fullPage: true });
+  ok(!errs.length, 'no console errors' + (errs.length ? ':\n' + errs.join('\n') : ''));
+  console.log(`\n${fail ? '❌' : '✅'} ${pass} passed, ${fail} failed`);
+  await browser.close(); srv.kill();
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('FAILED', e); process.exit(1); });

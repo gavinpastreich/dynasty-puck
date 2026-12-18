@@ -64,10 +64,11 @@
     decisionsOf(t).forEach(function (x) { base -= cost27(x); });
     return base;
   };
-  // the hometown team: HQ's rule (who held him from the trade deadline to season's end, E.htdTeam), as long as that team
+  // the hometown team: HQ's rule (on his roster continuously from the trade deadline until he became a free agent,
+  // E.htdTeam), as long as that team
   // still has him in the sandbox. A player dropped or traded here has none (a sandbox trade made before the deadline
   // is not tracked, so it loses the discount too).
-  // the hometown discount goes to the team holding the player from the trade deadline to the end of the season. A trade
+  // the hometown discount goes to the team holding the player continuously from the trade deadline until free agency. A trade
   // made in this app before the deadline moves it to the new team; one after the deadline voids it (E.htdTeam reads the
   // real Fantrax moves; FX.lastMove the app's own)
   function htdOf(p) {
@@ -190,7 +191,7 @@
       var h = FX.head('📅 Offseason Center', 'Everything between the final and opening night, in one place: contract decisions, the free-agent auction and the prospect draft. ' + FX.sb('In a real version each step opens and closes on the commissioner\'s dates; here every room is open for practice.', 'The commissioner opens and closes each step.'));
       var d = function (iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
       var steps = [
-        ['🏁', 'Regular season ends', lastReg ? d(lastReg.end) : '', 'Standings final; the hometown-discount teams are set (who held each player from the trade deadline).'],
+        ['🏁', 'Regular season ends', lastReg ? d(lastReg.end) : '', 'Standings final. The hometown-discount teams are the ones still holding a player they had continuously since the trade deadline when he becomes a free agent.'],
         ['🏆', 'Playoffs', fin ? 'through ' + d(fin.end) : '', (P.teams || 8) + ' teams, weeks ' + (P.weeks || []).join('-') + '.'],
         // where each step stands now, not only its proposed date (eleventh usability test: the dates read as fixed)
         ['✍️', 'Contract decisions', s.off && s.off.locked ? 'closed by the commissioner' + (s.off.lockedAt ? ' ' + FX.ago(s.off.lockedAt) : '') : 'open now (proposed close: 7 days after the final)', 'RFA and ELC re-signings at the sheet prices, MNR graduates sign their ELC or are released. Everyone not kept goes to the auction.'],
@@ -304,7 +305,7 @@
     var end = new Date(w.end + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
     return '<p class="small">⚠️ The ' + esc(E.YEARS[0]) + ' season isn\'t over: the playoffs end ' + esc(end) + '. ' + (what === 'draft'
       ? 'The draft order now is ' + (FX.st().season && FX.st().season.draft ? 'the played-out season\'s' : 'the HQ season sim\'s expected order') + ', not the final standings.'
-      : what === 'auction' ? 'Rosters can still change, and the hometown discount (the team that holds a player from the trade deadline to the end of the season) isn\'t settled until then.'
+      : what === 'auction' ? 'Rosters can still change, and the hometown discount (the team that holds a player continuously from the trade deadline until he becomes a free agent) isn\'t settled until then.'
       : 'Trades and drops can still move players whose decisions are made.') + '</p>';
   };
   // a team's standing max bids (lot id -> $M) and its maxes set before a player is nominated (targets). In the sandbox

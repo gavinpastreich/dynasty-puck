@@ -1571,7 +1571,18 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-form input[type=text], .aur-form input[type=url], .aur-form input[type=password], .aur-form input[type=search], .aur-form select { width: 100%; }
 .aur-form p { margin: 4px 0 0; }
 .aur-setg { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; align-items: end; }
-#aur-bands input { width: 80px; }
+#aur-bands input, .aur-rows input { width: 80px; }
+.aur-form .aur-rows input[type=text], .aur-form .aur-rows input[type=number], .aur-form .aur-tedit input[type=text] { width: 84px; }
+.aur-form .aur-tedit input[type=text] { text-align: right; }
+.aur-rows { width: auto; }
+.aur-sec { border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; }
+.aur-sec > summary { cursor: pointer; padding: 2px 0; }
+.aur-sec[open] > summary { margin-bottom: 8px; }
+.aur-form label.aur-inl { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-size: inherit; }
+.aur-form label.aur-lock { margin-top: 10px; font-weight: 600; }
+.aur-res-tot td { font-weight: 600; }
+@media (max-width: 640px) { .aur-res .teamchip .tn { display: none; } .aur-res td, .aur-res th { padding-left: 5px; padding-right: 5px; } }
+@media print { .aur-noprint, .aur-bar, .aur-me { display: none !important; } }
 .aur-adm { list-style: none; margin: 0; padding: 0; }
 .aur-adm li { padding: 8px 0; border-top: 1px solid var(--line2); }
 .aur-adm li:first-child { border-top: 0; }

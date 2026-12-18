@@ -15,6 +15,10 @@
      site. Of two equal maxes the earlier one leads. Max bids are private to their team (the commissioner can't see them).
    - A team can bid only what its budget allows while keeping the minimum bid for every other open roster spot.
    - Overnight pause ("sleep"): the clocks stop between two times of day; bids overnight can be allowed or not.
+   - Bid rules set before the auction (and lockable once it starts): the minimum bid, the step (one step, or bigger steps
+     from a price up), bids in whole units, the most anyone can bid on one player.
+   - The cap: with a cap number per season and each team's committed salaries, a team's budget is its cap space for the
+     first season; later seasons are checked against the contracts it wins (warned, or refused when futureCap = 'block').
    - The winning bid sets the contract's term (the league's bands). The team holding the hometown discount on a player
      pays less than its bid (10%, never under the league minimum); the bid still sets the term.
    - The commissioner can change any setting at any time, pause, undo a lot's last bid, take a lot down, give a sale back
@@ -49,7 +53,13 @@
       htdPct: 10,                  // hometown discount, percent off the winning bid
       minSalary: 100,              // the discount never takes a salary under this
       bands: [[100, 290, 1], [300, 440, 2], [450, 740, 3], [750, 990, 4], [1000, 1390, 5], [1400, null, 6]],
-      startAt: 0                   // when nominations open on their own (0 = when the commissioner starts it)
+      startAt: 0,                  // when nominations open on their own (0 = when the commissioner starts it)
+      stepTiers: [],               // bigger steps from a price up: [[from, step], ...] (e.g. [[500, 25]]: $0.25M from $5.0M)
+      unit: 1,                     // bids in whole multiples of this ($0.01M = any amount)
+      maxBid: 0,                   // the most anyone can bid on one player (0 = no limit)
+      lockRules: false,            // once the auction starts, settings change only with "anyway" (and the log says so)
+      caps: [],                    // the salary cap for each season from firstSeason on; empty = budgets typed in directly
+      futureCap: 'warn'            // later seasons over the cap: 'off', 'warn' (the room says so) or 'block' (refused)
     };
   };
   var TZ_OK = {};
@@ -73,7 +83,25 @@
       if (ints[k]) { if (!intIn(v, ints[k][0], ints[k][1])) return { err: 'Setting ' + k + ' must be a whole number from ' + ints[k][0] + ' to ' + ints[k][1] }; s[k] = v; }
       else if (k === 'name') { if (!str(v, 80) || !v.trim()) return { err: 'The auction needs a name (up to 80 characters)' }; s.name = v.trim(); }
       else if (k === 'firstSeason') { if (!/^\d{4}-\d{2}$/.test(String(v))) return { err: 'First season looks like 2027-28' }; s.firstSeason = v; }
-      else if (k === 'sleepBids' || k === 'reserve') s[k] = !!v;
+      else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules') s[k] = !!v;
+      else if (k === 'unit') { if (!intIn(v, 1, 10000)) return { err: 'Bids in units of $0.01M to $100M' }; s.unit = v; }
+      else if (k === 'maxBid') { if (!intIn(v, 0, 1e6)) return { err: 'The most anyone can bid is $0 (no limit) to $10,000M' }; s.maxBid = v; }
+      else if (k === 'futureCap') { if (v !== 'off' && v !== 'warn' && v !== 'block') return { err: 'Later seasons over the cap: off, warn or block' }; s.futureCap = v; }
+      else if (k === 'stepTiers') {
+        if (!Array.isArray(v) || v.length > 10) return { err: 'Bigger steps: up to 10 rows' };
+        var lf = 0, st = [];
+        for (var j = 0; j < v.length; j++) {
+          var r = v[j];
+          if (!Array.isArray(r) || !intIn(r[0], 1, 1e6) || !intIn(r[1], 1, 10000)) return { err: 'Bigger steps row ' + (j + 1) + ' is not [from, step]' };
+          if (r[0] <= lf) return { err: 'Bigger steps go up in order of price' };
+          lf = r[0]; st.push([r[0], r[1]]);
+        }
+        s.stepTiers = st;
+      } else if (k === 'caps') {
+        if (!Array.isArray(v) || v.length > 15) return { err: 'Caps: up to 15 seasons' };
+        for (var c = 0; c < v.length; c++) if (!intIn(v[c], 0, 1e6)) return { err: 'The cap for season ' + (c + 1) + ' is not an amount' };
+        s.caps = v.slice();
+      }
       else if (k === 'nomMode') { if (v !== 'tokens' && v !== 'turns') return { err: 'Nominations are by tokens or turns' }; s.nomMode = v; }
       else if (k === 'tokenTo') { if (v !== 'nominator' && v !== 'winner') return { err: 'A closed lot gives its nomination back to the nominator or the winner' }; s.tokenTo = v; }
       else if (k === 'startAt') { if (!(v === 0 || intIn(v, 1e12, 1e13))) return { err: 'Start time is not a time' }; s.startAt = v; }
@@ -98,6 +126,11 @@
       // unknown keys are ignored
     }
     if (s.step < 1) s.step = 1;
+    // every amount the rules make has to be a whole number of units, or no bid could ever meet them
+    var u = s.unit || 1, bad = [['minimum bid', s.minBid], ['step', s.step]].concat((s.stepTiers || []).map(function (r) { return ['step from ' + A.fmtM(r[0]), r[1]]; }), (s.stepTiers || []).map(function (r) { return ['bigger steps start', r[0]]; }), s.maxBid ? [['most anyone can bid', s.maxBid]] : [])
+      .filter(function (x) { return x[1] % u; })[0];
+    if (bad) return { err: 'With bids in units of ' + A.fmtM(u) + ', the ' + bad[0] + ' (' + A.fmtM(bad[1]) + ') has to be a whole number of units' };
+    if (s.maxBid && s.maxBid < s.minBid) return { err: 'The most anyone can bid is under the minimum bid' };
     return { set: s };
   };
 
@@ -183,8 +216,10 @@
       if (!intIn(x.budget, -1e6, 1e6)) throw new Error('Team ' + x.t + ': budget must be a whole number of $0.01M');
       if (!intIn(x.spots, 0, 99)) throw new Error('Team ' + x.t + ': open spots must be 0 to 99');
       have[x.t] = 1;
-      teams.push({ t: x.t, name: str(x.name, 60) && x.name ? x.name : x.t, abbr: str(x.abbr, 4) && x.abbr ? x.abbr : String(x.t).slice(0, 3).toUpperCase(),
-        color: /^#[0-9a-fA-F]{6}$/.test(x.color || '') ? x.color : '#555555', budget: x.budget, spots: x.spots });
+      var tm = { t: x.t, name: str(x.name, 60) && x.name ? x.name : x.t, abbr: str(x.abbr, 4) && x.abbr ? x.abbr : String(x.t).slice(0, 3).toUpperCase(),
+        color: /^#[0-9a-fA-F]{6}$/.test(x.color || '') ? x.color : '#555555', budget: x.budget, spots: x.spots };
+      if (x.cap != null) { var cc = cleanCap(x.cap); if (cc.err) throw new Error('Team ' + x.t + ': ' + cc.err); tm.cap = cc.cap; }
+      teams.push(tm);
     });
     if (!Array.isArray(setup.pool) || setup.pool.length > 6000) throw new Error('The player pool is a list of up to 6,000 players');
     var pool = {};
@@ -193,11 +228,52 @@
     var S = { fmt: A.FORMAT, id: str(setup.id, 40) && setup.id ? setup.id : 'auction', v: 1, seq: 0, created: at, status: 'setup', settings: cs.set,
       teams: teams, order: order, pool: pool, pv: 1, lots: [], done: [], maxes: {}, tok: {}, turn: null, paused: null, nl: 0, ng: 0, log: [] };
     teams.forEach(function (x) { S.maxes[x.t] = {}; S.tok[x.t] = 0; });
+    recap(S);
     logE(S, at, { k: 'setup', x: teams.length + ' teams, ' + setup.pool.length + ' players in the pool' });
     if (S.settings.startAt) logE(S, at, { k: 'note', x: 'Scheduled to open ' + new Date(S.settings.startAt).toISOString() });
     return S;
   };
 
+  // a team's cap sheet: com = what it has committed for each season from firstSeason on (salaries, dead cap), adj = cap
+  // moved by trades and the commissioner's adjustments (+ more room), sheet = the players behind com (for the page)
+  function cleanCap(c) {
+    if (!c || typeof c !== 'object') return { err: 'cap sheet is not an object' };
+    var arr = function (a, nm) {
+      if (a == null) return [];
+      if (!Array.isArray(a) || a.length > 15) return nm + ': up to 15 seasons';
+      for (var i = 0; i < a.length; i++) if (!intIn(a[i], -1e6, 1e6)) return nm + ' for season ' + (i + 1) + ' is not an amount';
+      return a.slice();
+    };
+    var com = arr(c.com, 'committed'), adj = arr(c.adj, 'adjustment');
+    if (typeof com === 'string') return { err: com };
+    if (typeof adj === 'string') return { err: adj };
+    var out = { com: com, adj: adj };
+    if (c.sheet != null) {
+      if (!Array.isArray(c.sheet) || c.sheet.length > 120) return { err: 'cap sheet: up to 120 players' };
+      out.sheet = [];
+      for (var j = 0; j < c.sheet.length; j++) {
+        var r = c.sheet[j];
+        if (!r || !str(r.n, 60) || !Array.isArray(r.c) || r.c.length > 15 || !r.c.every(function (x) { return x === null || intIn(x, 0, 1e6); })) return { err: 'cap sheet row ' + (j + 1) + ' is not {n, c: [amounts]}' };
+        var row = { n: r.n, c: r.c.slice() };
+        if (str(r.pos, 12) && r.pos) row.pos = r.pos;
+        if (str(r.ct, 20) && r.ct) row.ct = r.ct;
+        if (r.est) row.est = 1;
+        out.sheet.push(row);
+      }
+      if (c.dead != null) { var dd = arr(c.dead, 'dead cap'); if (typeof dd === 'string') return { err: dd }; out.dead = dd; }
+    }
+    return { cap: out };
+  }
+  // budgets follow the cap: cap + adjustments - committed, for the first season (teams without a cap sheet keep theirs)
+  function recap(S) {
+    var caps = S.settings.caps || [];
+    if (!caps.length) return;
+    S.teams.forEach(function (x) { if (x.cap) x.budget = caps[0] + (x.cap.adj[0] || 0) - (x.cap.com[0] || 0); });
+  }
+  A.capsOn = function (S) { return !!(S.settings.caps && S.settings.caps.length); };
+  // the step over a bid: the base step, or a bigger one from a price up
+  A.stepAt = function (set, bid) { var s = set.step; (set.stepTiers || []).forEach(function (r) { if (bid >= r[0]) s = r[1]; }); return s; };
+  A.nextBid = function (S, L) { return L.bid + A.stepAt(S.settings, L.bid); };
   // ------------------------------------------------------------------ reading the state
   function teamOf(S, t) { for (var i = 0; i < S.teams.length; i++) if (S.teams[i].t === t) return S.teams[i]; return null; }
   A.team = teamOf;
@@ -214,6 +290,39 @@
     return bid >= S.settings.minSalary ? Math.max(S.settings.minSalary, v) : v;
   };
   A.thru = function (S, term) { var y = +String(S.settings.firstSeason).slice(0, 4) + term - 1; return y + '-' + String(y + 1).slice(2); };
+  A.season = function (S, k) { return A.thru(S, k + 1); };
+  // cap room in season k (0 = the first) after what team t has committed, won and leads; null without a cap for it.
+  // skipLot: leave that lot out (the team's own lot when it bids on it again)
+  A.seasonRoom = function (S, t, k, skipLot) {
+    var tm = teamOf(S, t), caps = S.settings.caps || [];
+    if (!tm || !tm.cap || caps[k] == null || !caps.length) return null;
+    var r = caps[k] + (tm.cap.adj[k] || 0) - (tm.cap.com[k] || 0);
+    S.done.forEach(function (d) { if (d.by === t && !d.ret && !d.void && d.term > k) r -= d.pay; });
+    S.lots.forEach(function (l) { if (l.by === t && l !== skipLot && A.term(S, l.bid) > k) r -= A.payFor(S, t, l.pid, l.bid); });
+    return r;
+  };
+  // the later seasons team t is already over the cap in (what it won and leads): [k]
+  A.futureOver = function (S, t) {
+    var out = [], n = (S.settings.caps || []).length;
+    for (var k = 1; k < n; k++) { var r = A.seasonRoom(S, t, k); if (r != null && r < 0) out.push(k); }
+    return out;
+  };
+  // the teams over their budget (first season) or, with futureCap = 'block', over a later season's cap
+  function overTeams(S) {
+    return S.teams.filter(function (x) {
+      var r = A.room(S, x.t);
+      return (r.money < 0 && x.budget >= 0) || (S.settings.futureCap === 'block' && A.futureOver(S, x.t).length);
+    }).map(function (x) { return x.t; });
+  }
+  // later seasons a winning bid of `bid` would put team t over the cap: [{k, season, room, pay, over}]
+  A.futureShort = function (S, t, pid, bid) {
+    var caps = S.settings.caps || [], term = A.term(S, bid), pay = A.payFor(S, t, pid, bid), lot = openLotOfPid(S, pid), out = [];
+    for (var k = 1; k < term && k < caps.length; k++) {
+      var room = A.seasonRoom(S, t, k, lot && lot.by === t ? lot : null);
+      if (room != null && pay > room) out.push({ k: k, season: A.season(S, k), room: room, pay: pay, over: pay - room });
+    }
+    return out;
+  };
   // a team's money and spots: sold (won, paid), leading (open lots it leads, at what they'd pay), what is left
   A.room = function (S, t, skipLot) {
     var tm = teamOf(S, t), won = 0, paid = 0, leads = 0, lead = 0;
@@ -224,17 +333,34 @@
   };
   // the most team t can bid on player pid right now (bid terms): money left, less the minimum bid for every other open
   // spot, with the player's own lot freed if t leads it; a hometown-discount team can bid up to what it can pay
-  A.capFor = function (S, t, pid) {
-    var lot = openLotOfPid(S, pid), r = A.room(S, t, lot && lot.by === t ? lot : null);
-    if (!r || r.spotsLeft < 1) return 0;
-    var room = r.money - (S.settings.reserve ? (r.spotsLeft - 1) * S.settings.minBid : 0);
-    if (room <= 0) return 0;
-    if (A.htdTeam(S, pid) !== t || !S.settings.htdPct) return room;
-    // the highest bid whose discounted pay fits (pay is rounded to $0.01M, so look a little above the plain division)
-    var b = Math.floor(room * 100 / (100 - Math.min(99, S.settings.htdPct))) + 3;
-    while (b > 0 && A.payFor(S, t, pid, b) > room) b--;
-    return Math.max(room, b);
-  };
+  A.capFor = function (S, t, pid) { return capInfo(S, t, pid).cap; };
+  // the most team t can bid on pid and what limits it: 'spots', 'money' (first-season budget, keeping the reserve),
+  // 'max' (the most anyone can bid), 'future' (a later season's cap, futureCap = 'block')
+  function capInfo(S, t, pid) {
+    var set = S.settings, lot = openLotOfPid(S, pid), r = A.room(S, t, lot && lot.by === t ? lot : null), u = set.unit || 1;
+    if (!r) return { cap: 0, why: 'team' };
+    if (r.spotsLeft < 1) return { cap: 0, why: 'spots' };
+    var room = r.money - (set.reserve ? (r.spotsLeft - 1) * set.minBid : 0);
+    if (room <= 0) return { cap: 0, why: 'money' };
+    var b = room;
+    if (pid && A.htdTeam(S, pid) === t && set.htdPct) {
+      // the highest bid whose discounted pay fits (pay is rounded to $0.01M, so look a little above the plain division)
+      b = Math.floor(room * 100 / (100 - Math.min(99, set.htdPct))) + 3;
+      while (b > 0 && A.payFor(S, t, pid, b) > room) b--;
+      b = Math.max(room, b);
+    }
+    var why = 'money';
+    if (set.maxBid && b > set.maxBid) { b = set.maxBid; why = 'max'; }
+    b -= b % u;
+    if (set.futureCap === 'block' && A.capsOn(S) && b > 0 && A.futureShort(S, t, pid, b).length) {
+      // the highest bid whose contract fits every later season it runs into (fewer years and less pay only help)
+      var lo = 0, hi = b;
+      while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); if (A.futureShort(S, t, pid, mid).length) hi = mid - 1; else lo = mid; }
+      b = lo - lo % u; why = 'future';
+    }
+    return { cap: Math.max(0, b), why: why };
+  }
+  A.capInfo = capInfo;
   A.myMax = function (S, t, pid) { var m = (S.maxes[t] || {})[pid]; return m ? m.a : 0; };
   A.available = function (S, pid) { var p = S.pool[pid]; return !!p && !p.out && !openLotOfPid(S, pid) && !soldOf(S, pid); };
   A.openBy = function (S, t) { return S.lots.filter(function (l) { return l.nomBy === t; }).length; };
@@ -309,20 +435,20 @@
   function bidLog(S, L, at, t, a, k, g, cm) { L.n = (L.n || 0) + 1; var e = { k: k, t: t, p: L.pid, l: L.id, a: a, g: g }; if (cm) e.cm = 1; logE(S, at, e); }
   // settle one lot against the standing max bids; true if it moved
   function resolve(S, L, at, g) {
-    var c = cands(S, L), step = S.settings.step;
+    var c = cands(S, L), st = function (b) { return A.stepAt(S.settings, b); };
     if (!c.length) return false;
     var W = c[0], s2 = c[1];
     if (W.t === L.by) {
       if (!s2 || s2.eff <= L.bid) return false;
       touch(S, L, g);
-      var p = s2.eff === W.eff ? W.eff : Math.min(W.eff, s2.eff + step);
+      var p = s2.eff === W.eff ? W.eff : Math.min(W.eff, s2.eff + st(s2.eff));
       bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
       if (p > s2.eff || W.t !== s2.t) bidLog(S, L, at, W.t, p, 'auto', g);
       L.bid = p; bump(S, L, at);
       return true;
     }
     touch(S, L, g);
-    var old = L.bid, p2 = s2 && s2.eff === W.eff ? W.eff : Math.min(W.eff, Math.max(old + step, (s2 ? s2.eff : old) + step));
+    var old = L.bid, p2 = s2 && s2.eff === W.eff ? W.eff : Math.min(W.eff, Math.max(old + st(old), s2 ? s2.eff + st(s2.eff) : 0));
     if (s2 && s2.eff > old) bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
     bidLog(S, L, at, W.t, p2, 'auto', g);
     L.by = W.t; L.bid = p2; L.leadAt = at; bump(S, L, at);
@@ -418,15 +544,25 @@
     var set = S.settings;
     if (!isInt(amt) || amt <= 0) return 'Type a bid in $M';
     if (L.by === t) return 'You already lead at ' + A.fmtM(L.bid) + '. To go higher only if someone bids, set a max bid instead';
-    if (amt < L.bid + set.step) return 'Bid at least ' + A.fmtM(L.bid + set.step) + ' (the bid is ' + A.fmtM(L.bid) + ', steps of ' + A.fmtM(set.step) + ')';
-    var cap = A.capFor(S, t, L.pid);
-    if (amt > cap) return 'That is over ' + (cap > 0 ? 'the most this team can bid: ' + A.fmtM(cap) : 'what this team can bid') + capWhy(S, t);
+    var nx = A.nextBid(S, L);
+    if (amt < nx) return 'Bid at least ' + A.fmtM(nx) + ' (the bid is ' + A.fmtM(L.bid) + ', steps of ' + A.fmtM(A.stepAt(set, L.bid)) + ')';
+    if (amt % (set.unit || 1)) return unitWhy(set);
+    var ci = capInfo(S, t, L.pid);
+    if (amt > ci.cap) return 'That is over ' + (ci.cap > 0 ? 'the most this team can bid: ' + A.fmtM(ci.cap) : 'what this team can bid') + capWhy(S, t, ci, L.pid);
     if (mx != null && mx !== 0 && (!isInt(mx) || mx < amt)) return 'A max bid can\'t be under your bid';
+    if (mx && mx % (set.unit || 1)) return unitWhy(set);
+    if (mx && set.maxBid && mx > set.maxBid) return topWhy(set);
     return '';
   }
-  function capWhy(S, t) {
+  function unitWhy(set) { return 'Bids are in whole steps of ' + A.fmtM(set.unit) + ' (e.g. ' + A.fmtM(set.minBid + set.unit) + ')'; }
+  function capWhy(S, t, ci, pid) {
     var r = A.room(S, t);
     if (!r) return '';
+    if (ci && ci.why === 'max') return ' (the most anyone can bid on one player is ' + A.fmtM(S.settings.maxBid) + ')';
+    if (ci && ci.why === 'future') {
+      var sh = A.futureShort(S, t, pid, ci.cap + (S.settings.unit || 1))[0];
+      return sh ? ' (a bigger bid runs into ' + sh.season + ', where the cap room left is ' + A.fmtM(Math.max(0, sh.room)) + ')' : ' (later seasons\' cap)';
+    }
     if (r.spotsLeft < 1) return ' (no open roster spots left, counting the lots it leads)';
     return S.settings.reserve && r.spotsLeft > 1 ? ' (its money left, ' + A.fmtM(r.money) + ', keeps ' + A.fmtM(S.settings.minBid) + ' for each of its ' + (r.spotsLeft - 1) + ' other open spot' + (r.spotsLeft === 2 ? '' : 's') + ')' : ' (its money left is ' + A.fmtM(r.money) + ')';
   }
@@ -438,6 +574,7 @@
     L.by = t; L.bid = amt; L.leadAt = at; bump(S, L, at);
     resolveAll(S, at, g);
   }
+  function topWhy(set) { return 'The most anyone can bid on one player is ' + A.fmtM(set.maxBid) + ': a max over that can never be used'; }
   function nomCheck(S, at, t, pid, amt, mx, isCm) {
     var set = S.settings, p = S.pool[pid];
     if (!p) return 'That player isn\'t in the auction\'s pool';
@@ -447,9 +584,12 @@
     var why = isCm ? open(S, at, true) || (set.maxLots && S.lots.length >= set.maxLots ? 'The board is full' : '') : A.canNominate(S, t, at);
     if (why) return why;
     if (!isInt(amt) || amt < set.minBid) return 'The opening bid is at least ' + A.fmtM(set.minBid);
-    var cap = A.capFor(S, t, pid);
-    if (amt > cap) return 'That is over the most this team can bid: ' + A.fmtM(Math.max(0, cap)) + capWhy(S, t);
+    if (amt % (set.unit || 1)) return unitWhy(set);
+    var ci = capInfo(S, t, pid);
+    if (amt > ci.cap) return 'That is over the most this team can bid: ' + A.fmtM(Math.max(0, ci.cap)) + capWhy(S, t, ci, pid);
     if (mx != null && mx !== 0 && (!isInt(mx) || mx < amt)) return 'A max bid can\'t be under the opening bid';
+    if (mx && mx % (set.unit || 1)) return unitWhy(set);
+    if (mx && set.maxBid && mx > set.maxBid) return topWhy(set);
     return '';
   }
   function doNominate(S, at, t, pid, amt, mx, g, cm) {
@@ -501,9 +641,11 @@
           why = open(S, at, false); if (why) return why;
           if (L.ends <= at) return 'Time is up on this lot';
           if (L.by === t) { if (amt && amt < L.bid) return 'You lead at ' + A.fmtM(L.bid) + ': a max can\'t be under that'; if (!amt) amt = 0; }
-          else if (amt && amt < L.bid + set.step) return 'To count, a max has to be at least ' + A.fmtM(L.bid + set.step) + ' (the bid plus a step)';
+          else if (amt && amt < A.nextBid(S, L)) return 'To count, a max has to be at least ' + A.fmtM(A.nextBid(S, L)) + ' (the bid plus a step)';
         } else if (amt && amt < set.minBid) return 'A max is at least the minimum bid, ' + A.fmtM(set.minBid);
         if (amt > 1e6) return 'That max is too high';
+        if (amt % (set.unit || 1)) return unitWhy(set);
+        if (amt && set.maxBid && amt > set.maxBid) return topWhy(set);
         g = ++S.ng;
         if (L) touch(S, L, g);
         setMax(S, t, pid, amt, at);
@@ -527,6 +669,18 @@
         var cs = A.cleanSettings(a.patch || {}, set); if (cs.err) return cs.err;
         var old = set, nw = cs.set, keys = Object.keys(a.patch || {}).filter(function (k) { return JSON.stringify(old[k]) !== JSON.stringify(nw[k]); });
         if (!keys.length) return 'Nothing changed';
+        // locked rules: once the auction has started they change only when the commissioner says "anyway"
+        var locked = old.lockRules && S.status !== 'setup' && keys.some(function (k) { return k !== 'name'; });
+        if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change ' + keys.join(', ');
+        // a new cap (or bands, discount, future rule) can put a team over with what it has already won and leads
+        var pre = overTeams(S), bud = S.teams.map(function (x) { return x.budget; });
+        S.settings = nw; recap(S);
+        var newly = overTeams(S).filter(function (q) { return pre.indexOf(q) < 0; });
+        if (newly.length && !a.force) {
+          S.settings = old; S.teams.forEach(function (x, i) { x.budget = bud[i]; });
+          return 'That puts ' + newly.map(function (q) { return nameOf(S, q); }).join(', ') + ' over the cap with what ' + (newly.length === 1 ? 'it has' : 'they have') + ' already won and lead: tick "change anyway" to do it';
+        }
+        S.settings = old;
         // clocks keep the clock time they had left under the old overnight pause / extension rules
         if (S.status === 'live' && !S.paused && keys.some(function (k) { return k === 'sleep'; })) {
           S.lots.forEach(function (l) { l.ends = A.addAwake(nw, at, A.awakeBetween(old, at, l.ends)); });
@@ -537,8 +691,9 @@
           else { S.settings = nw; nextTurn(S, at, -1); }
         }
         S.settings = nw;
+        if (keys.indexOf('caps') >= 0) recap(S);
         if (S.turn && keys.indexOf('nomSecs') >= 0) armTurn(S, at);
-        logE(S, at, { k: 'set', cm: 1, x: keys.join(', '), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
+        logE(S, at, { k: 'set', cm: 1, x: keys.join(', ') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
@@ -583,11 +738,11 @@
           if (!u.post || sameMax(cur, post)) { if (u.pre[x.t]) S.maxes[x.t][L.pid] = { a: u.pre[x.t].a, at: u.pre[x.t].at }; else delete S.maxes[x.t][L.pid]; }
         });
         // the team put back in the lead may have spent that money (or used that spot) since: then it can't be undone
-        var back = A.room(S, L.by), tmB = teamOf(S, L.by);
-        if (back.spotsLeft < 0 || (back.money < 0 && tmB.budget >= 0)) {
+        var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).length > 0;
+        if (back.spotsLeft < 0 || (back.money < 0 && tmB.budget >= 0) || futOver) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
           S.teams.forEach(function (x) { if (keep.mx[x.t]) S.maxes[x.t][L.pid] = keep.mx[x.t]; else delete S.maxes[x.t][L.pid]; });
-          return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : 'money') + ' on other players since. Take the lot down, or bid for a team, instead';
+          return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take the lot down, or bid for a team, instead';
         }
         L._u.pop();
         var us = []; S.log.forEach(function (e) { if (e.g === u.g && e.l === L.id && !e.u) { e.u = 1; us.push(e.s); } });
@@ -648,7 +803,30 @@
           var rr = A.room(S, T.t), used = rr.paid + rr.lead;
           if (a.budget < used && !a.force) return T.name + ' has ' + A.fmtM(used) + ' in players won and lots it leads: a budget under that needs "anyway" ticked (or take back a sale or a bid first)';
         }
-        if (a.budget != null) { if (a.budget !== T.budget) { ch.push('budget ' + A.fmtM(T.budget) + ' → ' + A.fmtM(a.budget)); T.budget = a.budget; } }
+        if (a.cap != null) {
+          var cc = cleanCap(Object.assign({}, T.cap || {}, a.cap)); if (cc.err) return cc.err;
+          if (T.cap && T.cap.sheet && !a.cap.sheet) { cc.cap.sheet = T.cap.sheet; if (T.cap.dead) cc.cap.dead = T.cap.dead; }
+          var before = T.cap ? JSON.stringify([T.cap.com, T.cap.adj]) : '', nb = S.settings.caps.length ? S.settings.caps[0] + (cc.cap.adj[0] || 0) - (cc.cap.com[0] || 0) : T.budget;
+          if (before !== JSON.stringify([cc.cap.com, cc.cap.adj])) {
+            var ru = A.room(S, T.t);
+            if (nb < ru.paid + ru.lead && !a.force) return T.name + ' has ' + A.fmtM(ru.paid + ru.lead) + ' in players won and lots it leads: a cap sheet that leaves less needs "anyway" ticked';
+            if (set.futureCap === 'block' && !a.force) {
+              var oc = T.cap, was = A.futureOver(S, T.t); T.cap = cc.cap;
+              var now = A.futureOver(S, T.t).filter(function (k) { return was.indexOf(k) < 0; }); T.cap = oc;
+              if (now.length) return 'That cap sheet puts ' + T.name + ' over the ' + A.season(S, now[0]) + ' cap with the players it has won and leads: tick "anyway" to do it';
+            }
+            var fm = function (arr) { return arr.slice(0, 6).map(function (x) { return A.fmtM(x || 0); }).join(' / '); };
+            ch.push('cap sheet: committed ' + fm(cc.cap.com) + ', adjustments ' + fm(cc.cap.adj));
+            T.cap = cc.cap; var b0 = T.budget; recap(S);
+            if (T.budget !== b0) ch.push('budget ' + A.fmtM(b0) + ' → ' + A.fmtM(T.budget));
+          }
+        }
+        if (a.budget != null && a.budget !== T.budget) {
+          ch.push('budget ' + A.fmtM(T.budget) + ' → ' + A.fmtM(a.budget));
+          // with a cap sheet the difference is an adjustment to the first season's cap (so the cap sums still add up)
+          if (T.cap && S.settings.caps.length) T.cap.adj[0] = (T.cap.adj[0] || 0) + a.budget - T.budget;
+          T.budget = a.budget;
+        }
         if (a.spots != null) { if (!intIn(a.spots, 0, 99)) return 'Open spots: 0 to 99'; if (a.spots !== T.spots) { ch.push('open spots ' + T.spots + ' → ' + a.spots); T.spots = a.spots; } }
         if (a.tok != null) { if (!intIn(a.tok, 0, 99)) return 'Nominations: 0 to 99'; if (a.tok !== (S.tok[T.t] || 0)) { ch.push('nominations ' + (S.tok[T.t] || 0) + ' → ' + a.tok); S.tok[T.t] = a.tok; } }
         if (a.name != null) { if (!str(a.name, 60) || !a.name.trim()) return 'A team name is 1-60 characters'; if (a.name.trim() !== T.name) { ch.push('name → ' + a.name.trim()); T.name = a.name.trim(); } }
@@ -728,7 +906,9 @@
       paused: S.paused ? { at: S.paused.at, why: S.paused.why } : null,
       teams: S.teams.map(function (x) {
         var r = A.room(S, x.t);
-        return { t: x.t, name: x.name, abbr: x.abbr, color: x.color, budget: x.budget, spots: x.spots, won: r.won, paid: r.paid, leads: r.leads, lead: r.lead, money: r.money, spotsLeft: r.spotsLeft, cap: A.capFor(S, x.t, '') };
+        var o = { t: x.t, name: x.name, abbr: x.abbr, color: x.color, budget: x.budget, spots: x.spots, won: r.won, paid: r.paid, leads: r.leads, lead: r.lead, money: r.money, spotsLeft: r.spotsLeft, maxNow: A.capFor(S, x.t, '') };
+        if (x.cap) o.cap = x.cap;
+        return o;
       }),
       lots: S.lots.map(function (l) { return { id: l.id, pid: l.pid, nomBy: l.nomBy, at: l.at, bid: l.bid, by: l.by, leadAt: l.leadAt, ends: l.ends, n: l.n, undo: !!(l._u && l._u.length) }; }),
       done: S.done.map(function (d) { var o = {}; for (var k in d) if (k.charAt(0) !== '_') o[k] = d[k]; return o; }),
@@ -743,25 +923,57 @@
     S.log = [];
     return S;
   };
-  // the results as CSV rows for the contract sheet
-  A.resultsCsv = function (S) {
-    var q = function (x) { x = x == null ? '' : String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
-    var rows = [['Sale', 'Player', 'Pos', 'NHL team', 'Fantasy team', 'Winning bid ($M)', 'Hometown discount', 'Pays ($M)', 'Years', 'Contract', 'First season', 'Last season', 'Sold at (UTC)', 'Nominated by', 'Bids']];
-    S.done.filter(function (d) { return !d.ret && !d.void; }).forEach(function (d, i) {
+  // ------------------------------------------------------------------ the results
+  // every sale, in order: who won him, the winning bid, what the team pays (after the hometown discount), the years
+  A.results = function (S) {
+    return S.done.filter(function (d) { return !d.ret && !d.void; }).map(function (d, i) {
       var p = S.pool[d.pid] || { n: d.pid }, T = teamOf(S, d.by);
-      rows.push([i + 1, p.n, p.pos || '', p.nhl || '', T ? T.name : d.by, (d.bid / 100).toFixed(2), d.htd ? 'yes' : '', (d.pay / 100).toFixed(2), d.term, 'BID', S.settings.firstSeason, A.thru(S, d.term), new Date(d.soldAt).toISOString().replace('T', ' ').slice(0, 16), d.nomBy ? nameOf(S, d.nomBy) : 'commissioner', d.n || 0]);
+      return { i: i + 1, id: d.id, pid: d.pid, n: p.n, pos: p.pos || '', nhl: p.nhl || '', age: p.age, t: d.by, team: T ? T.name : d.by, bid: d.bid, htd: !!d.htd,
+        pay: d.pay, term: d.term, first: S.settings.firstSeason, last: A.thru(S, d.term), soldAt: d.soldAt, nomBy: d.nomBy ? nameOf(S, d.nomBy) : 'commissioner', bids: d.n || 0, cm: !!d.cm };
     });
-    return rows.map(function (r) { return r.map(q).join(','); }).join('\n') + '\n';
+  };
+  var cell = function (x) { x = x == null ? '' : String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  A.toCsv = function (rows) { return rows.map(function (r) { return r.map(cell).join(','); }).join('\n') + '\n'; };
+  // tab-separated, for pasting into Google Sheets or Excel (tabs and line breaks inside a cell become spaces)
+  A.toTsv = function (rows) { return rows.map(function (r) { return r.map(function (x) { return String(x == null ? '' : x).replace(/[\t\r\n]+/g, ' '); }).join('\t'); }).join('\n') + '\n'; };
+  A.resultsRows = function (S) {
+    var rows = [['Sale', 'Player', 'Pos', 'NHL team', 'Fantasy team', 'Winning bid ($M)', 'Hometown discount', 'Pays ($M)', 'Years', 'Contract', 'First season', 'Last season', 'Sold at (UTC)', 'Nominated by', 'Bids']];
+    A.results(S).forEach(function (r) {
+      rows.push([r.i, r.n, r.pos, r.nhl, r.team, (r.bid / 100).toFixed(2), r.htd ? 'yes' : '', (r.pay / 100).toFixed(2), r.term, 'BID', r.first, r.last, new Date(r.soldAt).toISOString().replace('T', ' ').slice(0, 16), r.nomBy, r.bids]);
+    });
+    return rows;
+  };
+  A.resultsCsv = function (S) { return A.toCsv(A.resultsRows(S)); };
+  // the league's contract sheet columns (Player, Team, Position, GM, Age, Salary, Contract, Contract Signed, Term Length,
+  // the offseason-action column, then one column per season in $M), so the rows paste straight under the sheet's own.
+  // o.from: the sheet's first season column (default the auction's first season); o.to: its last (default 6 seasons on);
+  // o.after(r): what the sheet writes the season after the deal ends ('RFA' or 'UFA | BID'; blank without it)
+  A.sheetPos = function (pos) { var p = String(pos || '').toUpperCase(); return /(^|[^A-Z])G($|[^A-Z])/.test(p) || p === 'G' ? 'G' : /^D($|[^A-Z])/.test(p) || p === 'D' ? 'D' : p ? 'F' : ''; };
+  A.contractRows = function (S, o) {
+    o = o || {};
+    var y0 = +String(S.settings.firstSeason).slice(0, 4), res = A.results(S);
+    var f0 = /^\d{4}-\d{2}$/.test(o.from || '') ? +o.from.slice(0, 4) : y0, f1 = /^\d{4}-\d{2}$/.test(o.to || '') ? +o.to.slice(0, 4) : y0 + 5;
+    res.forEach(function (r) { if (!o.to) f1 = Math.max(f1, y0 + r.term - 1); });
+    if (f0 > y0) f0 = y0;
+    var head = ['Player', 'Team', 'Position', 'GM', 'Age', 'Salary', 'Contract', 'Contract Signed', 'Term Length', String(y0 + 1).slice(2) + ' Offseason Action Required'];
+    for (var y = f0; y <= f1; y++) head.push(y + '-' + String(y + 1).slice(2));
+    var rows = [head];
+    res.forEach(function (r) {
+      var row = [r.n, r.nhl, A.sheetPos(r.pos), r.t, r.age != null ? r.age : '', r.pay * 10000, 'BID', y0, r.term, ''];
+      var aft = o.after ? o.after(r) || '' : '';
+      for (var y = f0; y <= f1; y++) row.push(y >= y0 && y < y0 + r.term ? +(r.pay / 100).toFixed(2) : y === y0 + r.term ? aft : '');
+      rows.push(row);
+    });
+    return rows;
   };
   A.historyCsv = function (S) {
-    var q = function (x) { x = x == null ? '' : String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
     var rows = [['#', 'Time (UTC)', 'What', 'Team', 'Player', 'Lot', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
     S.log.forEach(function (e) {
       if (e.k === 'chat') return;
       var p = e.p && S.pool[e.p];
       rows.push([e.s, new Date(e.at).toISOString().replace('T', ' ').slice(0, 19), e.k, e.t ? nameOf(S, e.t) : '', p ? p.n : '', e.l || '', e.a != null ? (e.a / 100).toFixed(2) : '', e.u ? 'yes' : '', e.cm ? 'yes' : '', e.x || '']);
     });
-    return rows.map(function (r) { return r.map(q).join(','); }).join('\n') + '\n';
+    return A.toCsv(rows);
   };
   // checks the state's own sums (tests and the server's self-check): [] or a list of problems
   A.audit = function (S) {
@@ -770,6 +982,8 @@
       var r = A.room(S, x.t);
       if (r.spotsLeft < 0) bad.push(x.t + ' has more players than open spots');
       if (r.money < 0 && x.budget >= 0) bad.push(x.t + ' is over its budget by ' + A.fmtM(-r.money));
+      if (x.cap && A.capsOn(S) && x.budget !== S.settings.caps[0] + (x.cap.adj[0] || 0) - (x.cap.com[0] || 0)) bad.push(x.t + '\'s budget doesn\'t match its cap sheet');
+      if (S.settings.futureCap === 'block') A.futureOver(S, x.t).forEach(function (k) { bad.push(x.t + ' is over the ' + A.season(S, k) + ' cap'); });
     });
     var seen = {};
     S.lots.forEach(function (l) { if (seen[l.pid]) bad.push(l.pid + ' is up twice'); seen[l.pid] = 1; if (!teamOf(S, l.by)) bad.push(l.id + ' has no leader'); });

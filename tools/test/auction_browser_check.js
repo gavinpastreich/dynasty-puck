@@ -123,8 +123,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const views = await Promise.all(M.map((pg) => pg.evaluate(() => ({ v: DP.AU.v.v, lots: DP.AU.v.lots.map((L) => [L.id, L.bid, L.by, L.ends]) }))));
   ok(views.every((x) => x.v === sv.v), `all 14 browsers are on the server's version ${sv.v} (${[...new Set(views.map((x) => x.v))].join(',')})`);
   ok(views.every((x) => JSON.stringify(x.lots) === sig(sv)), 'all 14 browsers show the same bids, leaders and clocks as the server');
-  // the money adds up: each team's "leading" money = the sum of the lots it leads
-  const money = sv.teams.every((t) => t.lead === sv.lots.filter((L) => L.by === t.t).reduce((a, L) => a + L.bid, 0) && t.leads === sv.lots.filter((L) => L.by === t.t).length);
+  // the money adds up: each team's "leading" money = what it would pay for the lots it leads (the bid, less the
+  // hometown discount on its own players)
+  const money = await cm.evaluate((sv) => { const S = DP.AU.state(); return sv.teams.every((t) => t.lead === sv.lots.filter((L) => L.by === t.t).reduce((a, L) => a + window.DPA.payFor(S, t.t, L.pid, L.bid), 0) && t.leads === sv.lots.filter((L) => L.by === t.t).length); }, sv);
   ok(money, "every team's leading count and money match the lots it leads");
   // ---- the commissioner runs every clock down to 3 seconds; everything sells, everywhere
   const lotIds = sv.lots.map((L) => L.id);
