@@ -1166,6 +1166,7 @@
     // the day after the fantasy season's last day
     return new Date(Date.parse(w.start + 'T12:00:00Z') + (w.days || 7) * 864e5).toISOString().slice(0, 10);
   };
+  var DLDAY = { k: null, v: null };   // the trade deadline's Eastern date (E.htdInfo)
   // the team with a player's hometown discount, and whether a gap in the roster record leaves it unconfirmed: a move first
   // seen after nights without a Fantrax snapshot (no key, an outage) carries `since`, the last good snapshot's date; one
   // whose window [since, seen] holds the deadline may have come before it or after, so it is counted as before (the
@@ -1177,7 +1178,8 @@
     // (11:59 PM ET Jan 29 is already Jan 30 in UTC: a trade dated Jan 30 was counted as before the deadline). The
     // moves log is dated by its UTC fetch, the night's run landing after midnight UTC, so anything logged up to the
     // day after the deadline's UTC date is still counted as before it
-    var day = dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), after = new Date(dl.getTime() + 864e5).toISOString().slice(0, 10);
+    if (DLDAY.k !== +dl) DLDAY = { k: +dl, v: dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) };   // asked once per player: kept
+    var day = DLDAY.v, after = new Date(dl.getTime() + 864e5).toISOString().slice(0, 10);
     // entries logged since Dec 2026 also carry the times of the snapshot before (prev) and the one that showed them
     // (seen): the change happened in between, so it was plainly before the deadline, plainly after it, or can't be told
     // ('maybe': the window takes in the deadline, as the first run after it always does, and a gap of nights with no
@@ -2308,29 +2310,45 @@
   E.curRatios = function (t) {
     return { GAA: t.GTOI > 0 ? t.GA * 60 / t.GTOI : null, SV: t.SA > 0 ? 1 - (t.GA - (t.SVx || 0)) / t.SA : null };
   };
+  // each side's totals so far this week (E.liveOdds, E.liveNow)
+  var liveCur = function (a, b, sc) {
+    var TA = sc.teams[a] || { tot: {}, active: [] }, TB = sc.teams[b] || { tot: {}, active: [] };
+    var zero = { PtD: 0, G: 0, A: 0, GA2: 0, PIM: 0, SOG: 0, STP: 0, Hit: 0, Blk: 0, Tk: 0, Cor: 0, W: 0, GA: 0, SA: 0, SHO: 0, GGP: 0, GTOI: 0 };
+    return { TA: TA, TB: TB, ca: Object.assign({}, zero, TA.tot), cb: Object.assign({}, zero, TB.tot) };
+  };
+  var nowCat = function (t, r, c) { return c === 12 ? r.GAA : c === 13 ? r.SV : t[CUR_KEYS[c]]; };
+  // the score as it stands, without simulating the rest of the week: what E.liveScore reads (who leads each category
+  // now, and the goalie games for the minimum once the week is over). Pages draw it first and add the odds after
+  E.liveNow = function (a, b, sc) {
+    var L = liveCur(a, b, sc), rA = E.curRatios(L.ca), rB = E.curRatios(L.cb);
+    return { cats: E.CATS.map(function (cat, c) { return { a: nowCat(L.ca, rA, c), b: nowCat(L.cb, rB, c) }; }), ggpA: L.ca.GGP, ggpB: L.cb.GGP, final: !!sc.final };
+  };
   // current totals + a Monte Carlo of the rest of the week -> projected finals, per-category and matchup win odds
   E.liveOdds = function (a, b, sc, n) {
     var wi = sc.week - 1, d0 = sc.to ? E.dayIndex(sc.to) + 1 : E.weeks[wi].d0, today = null;
     if (sc.final) d0 = E.weeks[wi].d0 + E.weeks[wi].days;            // week over: nothing left to simulate
     else if (sc.live && sc.live.date) { today = { d: E.dayIndex(sc.live.date), left: sc.live.left || {}, sg: sc.live.sg || null }; d0 = today.d + 1; }
-    var TA = sc.teams[a] || { tot: {}, active: [] }, TB = sc.teams[b] || { tot: {}, active: [] };
-    var zero = { PtD: 0, G: 0, A: 0, GA2: 0, PIM: 0, SOG: 0, STP: 0, Hit: 0, Blk: 0, Tk: 0, Cor: 0, W: 0, GA: 0, SA: 0, SHO: 0, GGP: 0, GTOI: 0 };
-    var ca = Object.assign({}, zero, TA.tot), cb = Object.assign({}, zero, TB.tot);
+    var L = liveCur(a, b, sc), TA = L.TA, TB = L.TB, ca = L.ca, cb = L.cb;
     var ra = E.restWeek(a, wi, d0, TA.active, today, sc.hist), rb = E.restWeek(b, wi, d0, TB.active, today, sc.hist);
     var rand = E.rng(sc.week * 1009 + 17), nrm = E.normalSampler(rand), minGP = E.RULES.goalieMinGP;
     n = n || 4000;
     var cdf = function (pm) { var acc = 0; return pm.map(function (x) { acc += x; return acc; }); };
     var cda = cdf(ra.gpmf), cdb = cdf(rb.gpmf);
-    var draw = function (cur, rest, cd) {
-      var m = rest.m, v = rest.v, out = [], u = rand(), g = 0;
+    // the skater categories' spreads, worked out once per team (this loop runs thousands of times per matchup); the same
+    // numbers in the same order as before, so the same odds
+    var SK7 = ['PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
+    var sdOf = function (v) { return { G: Math.sqrt(v.G), A: Math.sqrt(v.A), PtD: Math.sqrt(v.PtD), k: SK7.map(function (k) { return Math.sqrt(v[k]); }) }; };
+    var sdA = sdOf(ra.v), sdB = sdOf(rb.v);
+    var draw = function (cur, rest, cd, sd) {
+      var m = rest.m, out = [], u = rand(), g = 0;
       while (g < cd.length - 1 && u > cd[g]) g++;
       var z = E.catZ(nrm);   // the rest of the week's skater categories move together (E.CAT_LOAD)
-      var G = cur.G + Math.max(0, Math.round(m.G + Math.sqrt(v.G) * z[1])), A = cur.A + Math.max(0, Math.round(m.A + Math.sqrt(v.A) * z[2]));
+      var G = cur.G + Math.max(0, Math.round(m.G + sd.G * z[1])), A = cur.A + Math.max(0, Math.round(m.A + sd.A * z[2]));
       out[1] = G; out[2] = A; out[3] = cur.GA2 - 2 * cur.G - cur.A + 2 * G + A;
-      out[0] = cur.PtD + Math.max(0, Math.round(m.PtD + Math.sqrt(v.PtD) * z[0]));
-      ['PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].forEach(function (k, i) {
-        var x = m[k] + Math.sqrt(v[k]) * z[4 + i]; out[4 + i] = cur[k] + (k === 'Cor' ? x : Math.max(0, Math.round(x)));
-      });
+      out[0] = cur.PtD + Math.max(0, Math.round(m.PtD + sd.PtD * z[0]));
+      for (var i = 0; i < 7; i++) {
+        var k = SK7[i], x = m[k] + sd.k[i] * z[4 + i]; out[4 + i] = cur[k] + (i === 6 ? x : Math.max(0, Math.round(x)));   // 6 = Cor
+      }
       var sc2 = m.GGP > 0 ? g / m.GGP : 0, ggp = cur.GGP + g, gv = E.LIVE_GS && rest.gs ? rest.gs : null;
       // g starts drawn above, so the goalie totals use the per-start spread (gs) and goals against follow the shots
       // against drawn with them (the weekly model's covariance); E.LIVE_GS = false: the old independent draws
@@ -2352,7 +2370,7 @@
     var catW = new Array(E.NC).fill(0), catT = new Array(E.NC).fill(0), sumA = new Array(E.NC).fill(0), sumB = new Array(E.NC).fill(0), cntA = new Array(E.NC).fill(0), cntB = new Array(E.NC).fill(0);
     var win = 0, loss = 0, tie = 0, catL = new Array(E.NC).fill(0), samp = [];
     for (var s = 0; s < n; s++) {
-      var x = draw(ca, ra, cda), y = draw(cb, rb, cdb), wa = 0, wb = 0, fa = x.ggp < minGP, fb = y.ggp < minGP, rv = [];
+      var x = draw(ca, ra, cda, sdA), y = draw(cb, rb, cdb, sdB), wa = 0, wb = 0, fa = x.ggp < minGP, fb = y.ggp < minGP, rv = [];
       for (var c = 0; c < E.NC; c++) {
         if (x[c] !== null) { sumA[c] += x[c]; cntA[c]++; }
         if (y[c] !== null) { sumB[c] += y[c]; cntB[c]++; }
@@ -2363,8 +2381,7 @@
       if (wa > wb) win++; else if (wb > wa) loss++; else tie++;
       if (samp.length < 400) samp.push(rv);
     }
-    var rA = E.curRatios(ca), rB = E.curRatios(cb);
-    var now = function (t, r, c) { return c === 12 ? r.GAA : c === 13 ? r.SV : t[CUR_KEYS[c]]; };
+    var rA = E.curRatios(ca), rB = E.curRatios(cb), now = nowCat;
     return {
       cats: E.CATS.map(function (cat, c) {
         return { a: now(ca, rA, c), b: now(cb, rB, c), pa: cntA[c] ? sumA[c] / cntA[c] : null, pb: cntB[c] ? sumB[c] / cntB[c] : null, pw: catW[c] / n, pt: catT[c] / n, pl: catL[c] / n };

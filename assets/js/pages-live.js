@@ -16,11 +16,19 @@
     return U.fmt(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
   }
   DP.liveOddsCache = {};
+  var oddsKey = function (a, b, sc) { return a + '|' + b + '|' + DP.E.version + '|' + (sc && sc.asOf); };
   DP.liveOdds = function (a, b) {
-    var sc = DP.league.score, E = DP.E, k = a + '|' + b + '|' + E.version + '|' + (sc && sc.asOf);
+    var sc = DP.league.score, E = DP.E, k = oddsKey(a, b, sc);
     if (!sc || !sc.teams) return null;
     if (!DP.liveOddsCache[k]) DP.liveOddsCache[k] = E.liveOdds(a, b, sc, 3000);
     return DP.liveOddsCache[k];
+  };
+  // the score as it stands without the rest of the week simulated (instant): the full odds when they're already worked
+  // out, otherwise E.liveNow (no .win). The home page draws this first and adds the odds a matchup per turn
+  DP.liveNow = function (a, b) {
+    var sc = DP.league.score, E = DP.E;
+    if (!sc || !sc.teams) return null;
+    return DP.liveOddsCache[oddsKey(a, b, sc)] || E.liveNow(a, b, sc);
   };
 
   // ------------------------------------------------------------ live feed (published by the GitHub job between builds)

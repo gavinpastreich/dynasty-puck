@@ -147,7 +147,16 @@
       if (!me) h += '<div class="callout info">New here? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what the site does and when to use each page. Then pick your team at the top right.</div>';
       var sc = DP.league.score, scGames = sc && sc.week && sc.teams ? DP.meta.h2h.filter(function (m) { return m[0] === sc.week; }) : [];
       // categories each side leads right now (the scoreboard's own count) and the odds with the rest of the week simulated
-      var liveOf = function (a, b) { var od = DP.liveOdds ? DP.liveOdds(a, b) : null; return od ? { od: od, ls: E.liveScore(od) } : null; };
+      // the score is drawn at once (DP.liveNow); the win odds simulate the rest of each week 3,000 times a matchup (a
+      // quarter of a second for the seven on a phone-speed CPU), so they are added a matchup per turn once the page is up
+      // (od null until then), unless they are already worked out
+      var oddsLater = [], yOdds = null, stakesLine = function () {};
+      var mpText = function (g, lv) {   // the mini-board line under a matchup: categories tied, the favourite's odds
+        var x = lv ? lv.ls : [0, 0, E.NC], fav = lv && lv.od && lv.od.win >= lv.od.loss;
+        var odds = lv && lv.od && !sc.final ? esc(U.teamName(fav ? g[1] : g[2])) + ' ' + U.pct(fav ? lv.od.win : lv.od.loss) + ' to win' : '';
+        return [x[2] ? x[2] + ' tied' : '', odds].filter(Boolean).join(' · ') + '&nbsp;';
+      };
+      var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: E.liveScore(nw) } : null; };
 
       if (me) {
         // why the odds are what they are when the goalie minimum is in doubt (fourth HQ usability test: BULLIES at 8% with
@@ -167,10 +176,12 @@
         var lg = scGames.filter(function (m) { return m[1] === me || m[2] === me; })[0], live = '';
         if (lg && DP.liveOdds) {
           var lo = lg[1] === me ? lg[2] : lg[1], lv = liveOf(me, lo), od = lv && lv.od, ls = lv ? lv.ls : [0, 0, E.NC], nLv = DP.scoreFeed ? DP.scoreFeed.nLive() : 0;
+          yOdds = function (od) { return od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + U.pct(od.win) + ' to win the week</div>' + gmLine(sc, me) : ''; };
+          if (lv && !od && !sc.final) oddsLater.push({ a: me, b: lo, hero: 1 });
           live = '<a class="yw-live" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + 'Week ' + sc.week + (sc.final ? ' final' : ' so far') + U.scEst(sc) + '</div>' +
             '<div class="yw-score">' + U.teamBadge(me) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(lo) + '</div>' +
             '<div class="small">vs ' + esc(U.teamName(lo)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</div>' +
-            (od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + U.pct(od.win) + ' to win the week</div>' + gmLine(sc, me) : '') +
+            '<div data-yodds>' + yOdds(od) + '</div>' +
             '<div class="yw-flow" data-ywf="' + sc.week + '|' + esc(me) + '|' + esc(lo) + '"></div><div class="small" data-stakes></div></a>';
         }
         // next lock + to-do list
@@ -220,12 +231,12 @@
       // every matchup this week, at a glance
       if (scGames.length) {
         h += '<div class="card" style="margin-bottom:14px"><h2>📺 Week ' + sc.week + (sc.final ? ' final' : ' around the league') + ' <a class="btn sm" href="' + U.hash('live', null, { w: sc.week }) + '" style="margin-left:auto">Scoreboard →</a></h2><div class="mini-board">' + scGames.map(function (g) {
-          var lv = liveOf(g[1], g[2]), x = lv ? lv.ls : [0, 0, E.NC], mine2 = g[1] === me || g[2] === me, fav = lv && lv.od.win >= lv.od.loss;
-          var odds = lv && !sc.final ? esc(U.teamName(fav ? g[1] : g[2])) + ' ' + U.pct(fav ? lv.od.win : lv.od.loss) + ' to win' : '';
+          var lv = liveOf(g[1], g[2]), x = lv ? lv.ls : [0, 0, E.NC], mine2 = g[1] === me || g[2] === me;
+          if (lv && !lv.od && !sc.final) oddsLater.push({ a: g[1], b: g[2] });
           return '<a class="mg' + (mine2 ? ' mine' : '') + '" href="' + U.hash('live', null, { w: sc.week }) + '" data-mg="' + esc(g[1] + '|' + g[2]) + '">' +
             '<span class="mt' + (x[0] > x[1] ? ' lead' : '') + '">' + U.teamBadge(g[1], 'sm') + '<span class="tn">' + esc(U.teamName(g[1])) + '</span><b class="num">' + x[0] + '</b></span>' +
             '<span class="mt' + (x[1] > x[0] ? ' lead' : '') + '">' + U.teamBadge(g[2], 'sm') + '<span class="tn">' + esc(U.teamName(g[2])) + '</span><b class="num">' + x[1] + '</b></span>' +
-            '<span class="mp small muted">' + [x[2] ? x[2] + ' tied' : '', odds].filter(Boolean).join(' · ') + '&nbsp;</span></a>';
+            '<span class="mp small muted">' + mpText(g, lv) + '</span></a>';
         }).join('') + '</div></div>';
       }
 
@@ -240,13 +251,27 @@
       h += '</div>';
       el.innerHTML = h;
       if (DP.fillSinceLines) DP.fillSinceLines(el, me);
-      // what this week is worth: playoff odds if you win it vs lose it (season sim)
+      // the win odds left out above: a matchup per turn, yours first (the same odds and cache as before, only later). The
+      // card at the top goes last: its goalie-minimum line (DP.goalieWatch) reads every matchup's odds
+      var mineFirst = function (x) { return x.hero ? 2 : x.a === me || x.b === me ? 0 : 1; };
+      oddsLater.sort(function (x, y) { return mineFirst(x) - mineFirst(y); });
+      var next = function () {
+        var pr = oddsLater.shift(); if (!pr || !document.body.contains(el)) return;
+        var od = DP.liveOdds(pr.a, pr.b), lv = od ? { od: od, ls: E.liveScore(od) } : null;
+        if (pr.hero) { var yo = U.qs('[data-yodds]', el); if (yo) yo.innerHTML = yOdds(od); }
+        else U.qsa('[data-mg]', el).forEach(function (a) { if (a.dataset.mg === pr.a + '|' + pr.b) U.qs('.mp', a).innerHTML = mpText([0, pr.a, pr.b], lv); });
+        if (oddsLater.length) setTimeout(next, 0); else stakesLine();
+      };
+      if (oddsLater.length) setTimeout(next, 0);
+      // what this week is worth: playoff odds if you win it vs lose it (season sim). It reads every matchup's win odds, so
+      // it comes after them (the odds chain above calls it when done)
       var stb = U.qs('[data-stakes]', el);
-      if (stb && DP.stakes) DP.getSim(function (sim) {
+      stakesLine = function () { if (stb && DP.stakes) DP.getSim(function (sim) {
         if (!document.body.contains(stb)) return;
         var ST = DP.stakes(sim), g = ST && ST.games.filter(function (x) { return x.a.t === me || x.b.t === me; })[0], x = g && (g.a.t === me ? g.a : g.b);
         if (x && ST.n === sc.week && x.sw >= 0.03) stb.innerHTML = 'Stakes: win → <b class="good">' + U.pct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + U.pct(x.poL) + '</b>';
-      });
+      }); };
+      if (!oddsLater.length) stakesLine();
       // your matchup day by day (win chance after each day, from data/weeks/dNN.js)
       var ywf = U.qs('[data-ywf]', el);
       if (ywf && DP.loadDays && DP.matchFlow) {

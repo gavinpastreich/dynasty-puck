@@ -2143,3 +2143,30 @@ A page drawn a little later than its first turn (the War Room's pool, once the f
 table back as it was left on Back/Forward: the page keeps `ui.restore` from when it was opened and sets it again while
 it draws. Once the fits are known (a sale logged, Back to the page) the War Room draws in one go, so it keeps its
 scroll. `flows_check.js` checks both.
+
+### Number and date formatting, and the first load (2026-12-18)
+
+`U.fmt` and `U.date` called `toLocaleString` / `toLocaleDateString` with options, which builds a new locale formatter
+on every call: 15 µs a number and 40 µs a date on a desktop (four times that on a phone), against 0.4 µs with the
+formatter kept. Every table goes through them, so they now keep one `Intl.NumberFormat` per number of decimals and one
+`Intl.DateTimeFormat` (the same text: checked over 24,000 numbers and 800 dates, and on every page). `E.htdInfo` keeps
+the trade deadline's Eastern date instead of working it out for each player. Over all 127 pages at CPU 4x the longest
+freezes add up to 6.3 s instead of 8.2 s (Live 0.24 s to under 0.05 s, the league's offseason tab 0.23 to 0.08 s, Cap
+0.19 to 0.14 s); the text of every page is unchanged.
+
+The live odds (`E.liveOdds`, 3,000 simulated rest-of-weeks a matchup) work out each category's spread once per team
+instead of on every draw: 20% faster, the same random draws in the same order, so the same odds. The Dashboard used to
+work out all seven matchups' odds before it drew anything. The score doesn't need them (who leads each category now:
+`E.liveNow`, checked in `check_scoreboard.js` to give the full odds' score for every matchup, either order, live and
+final), so it draws the scores at once and adds the odds a matchup per turn (`DP.liveNow`, the same cache as
+`DP.liveOdds`), your matchup's line first, the card at the top and the week's stakes once they are all in. A final week
+needs no odds at all now. First load of the Dashboard at CPU 4x:
+
+| | Before | After |
+|---|---|---|
+| Content on screen (no team chosen) | 1.9 s | 1.6 s |
+| Longest freeze (no team chosen) | 1.46 s | 0.90 s |
+| Longest freeze (team chosen) | 1.40 s | 0.95 s |
+
+What's left in that freeze is `E.init` itself (about 0.6 s: the 2 calibration passes over every team-week, the dynasty
+values), which every page needs before it can draw.
