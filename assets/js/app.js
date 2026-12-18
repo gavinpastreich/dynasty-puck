@@ -282,10 +282,13 @@
     if (current !== route) window.scrollTo(0, 0);
     current = route;
     clampIntro(main);
+    // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
+    // lineups, contracts and standings then miss every move since that date
+    if (U.fxStale()) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">⚠️ <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are current (' + esc(U.builtText()) + ').' : ' (Fantrax now needs an API key). NHL stats are current.') + ' <a href="#/data">More</a></div>');
     if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
-    main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
+    main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
   }
   DP.render = render;
   // the skip button (first Tab stop): to the page's heading (the app's pages: the content under its tab row)

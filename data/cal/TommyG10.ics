@@ -445,9 +445,9 @@ DTSTAMP:20260701T000000Z
 DTSTART:20270130T045900Z
 DTEND:20270130T050000Z
 SUMMARY:Dynasty Puck trade deadline (11:59 PM ET)
-DESCRIPTION:Last chance to trade this season. Players you hold from now to
-  the end of the season get the 10% hometown discount at the auction. Trad
- e tools: https://gavinpastreich.github.io/dynasty-puck/#/finder
+DESCRIPTION:Last chance to trade this season. Players you hold from now un
+ til they become free agents get the 10% hometown discount at the auction.
+  Trade tools: https://gavinpastreich.github.io/dynasty-puck/#/finder
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dynasty Puck trade deadline (11:59 PM ET)

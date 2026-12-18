@@ -33,7 +33,7 @@
     b.title = st === 'ok' ? 'Rosters, contracts, lineups and standings synced live from Fantrax at ' + t + '. ' +
       (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly build (click for details).' : 'No changes since the nightly build.')
       : st === 'loading' ? 'Syncing with Fantrax…'
-      : st === 'fail' ? 'Could not sync with Fantrax' + (live.err ? ' (' + live.err + ')' : '') + '; showing the nightly build from ' + U.builtText() + '. Click to retry.'
+      : st === 'fail' ? 'Could not sync with Fantrax' + (live.err ? ' (' + live.err + ')' : '') + '; showing Fantrax data from ' + (U.fxText() || U.builtText()) + '. Click to retry.'
       : 'Live sync is off; showing the nightly build. Click to turn it on.';
   }
 
@@ -146,7 +146,8 @@
         (live.changes.length ? live.changes.length + ' change' + (live.changes.length > 1 ? 's' : '') + ' since the nightly build:' : 'Nothing changed since the nightly build.') + '</p>';
       if (live.changes.length) h += '<ul class="small">' + live.changes.map(function (c) { return '<li>' + live.describe(c) + '</li>'; }).join('') + '</ul>';
       if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly build; they appear after the next build.</p>';
-    } else if (live.state === 'fail') h += '<p class="small bad">Fantrax could not be reached. Showing the nightly build.</p>';
+    } else if (live.state === 'fail') h += '<p class="small bad">Fantrax could not be reached' + (live.err ? ' (' + esc(live.err) + ')' : '') + '. Showing the rosters and standings Fantrax last sent' + (U.fxText() ? ', on ' + esc(U.fxText()) : '') + '.</p>' +
+      (U.fxLag() > 30 ? '<p class="small">Fantrax\'s league API has needed an API key since Dec 16, 2026. The commissioner gets one from the league owner\'s Fantrax account (fantrax.com/developer) and saves it as the GitHub secret <code>FANTRAX_API_KEY</code> (docs/COMMISSIONER.md); the next nightly build then brings everything up to date. A key can\'t go in the site itself (anyone could copy it), so the live sync on this page stays on the nightly data.</p>' : '');
     else if (live.state === 'off') h += '<p class="small">Live sync is off on this device.</p>';
     else h += '<p class="small muted">Syncing…</p>';
     h += '<p><button class="btn sm" data-live="sync">↻ Sync now</button> <button class="btn sm ghost" data-live="toggle">' + (U.store.get('liveOff', false) ? 'Turn live sync on' : 'Turn live sync off') + '</button> <a class="btn sm ghost" href="' + esc(FX.url) + '" target="_blank" rel="noopener">Open Fantrax ↗</a></p>';

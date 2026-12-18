@@ -129,6 +129,10 @@ parameter or header, add a repository **variable** (not secret) `FANTRAX_KEY_PAR
 name; no code change is needed. The in-browser live sync (the dot next to search) stays off without a key in the page,
 which a public site can't hold; the nightly and hourly jobs carry it.
 
+Until the key is in, every page shows a yellow note with the date of the last Fantrax snapshot (rosters, lineups,
+contracts and standings are from then; NHL stats and projections stay current). It goes away by itself after the first
+build that reaches Fantrax.
+
 ## Turning on the weekly email (5 minutes, once)
 
 The league inbox is **dynastypucknotifications@gmail.com** (already set in `config/league.json` → `alerts.emailAddress`,
