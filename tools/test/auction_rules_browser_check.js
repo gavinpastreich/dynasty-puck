@@ -133,7 +133,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(r && !r.ok && /most anyone can bid/.test(r.err), 'a max over the $30M top bid is refused: ' + (r && r.err));
   // two sales: one entered by the commissioner, one run down
   const pool = await cm.evaluate(() => Object.keys(DP.AU.pool).filter((p) => window.DPA.available(DP.AU.state(), p)).slice(0, 3));
-  r = await cm.evaluate(([p, t]) => DP.AU.act({ type: 'cm.assign', pid: p, team: t, amt: 1200, why: 'test' }), [pool[0], teams[2][0]]);
+  // sold to a team without his hometown discount, so the sheet shows the full $12M (which player is first depends
+  // on tonight's data)
+  const htd0 = await cm.evaluate((p) => window.DPA.htdTeam(DP.AU.state(), p), pool[0]);
+  const saleT = teams.slice(2).map((x) => x[0]).find((t) => t !== htd0);
+  r = await cm.evaluate(([p, t]) => DP.AU.act({ type: 'cm.assign', pid: p, team: t, amt: 1200, why: 'test' }), [pool[0], saleT]);
   ok(r && r.ok, 'commissioner enters a $12M sale');
   const lid = await cm.evaluate(() => DP.AU.v.lots[0].id);
   await cm.evaluate((l) => DP.AU.act({ type: 'cm.clock', lot: l, secs: 10 }), lid);
@@ -148,7 +152,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const csv = fs.readFileSync(await dl.path(), 'utf8');
   console.log('    contract sheet CSV:\n' + csv.split('\n').slice(0, 3).map((l) => '      ' + l).join('\n'));
   ok(/^Player,Team,Position,GM,Age,Salary,Contract,Contract Signed,Term Length,28 Offseason Action Required,2025-26,2026-27,2027-28,2028-29,2029-30,2030-31,2031-32,2032-33\n/.test(csv), 'contract-sheet CSV has the 2026-27 sheet\'s columns (seasons 2025-26 to 2032-33)');
-  ok(/,12000000,BID,2027,5,,,,12,12,12,12,12,UFA \| BID\n/.test(csv), 'the $12M deal (age 31): blank before 2027-28, 5 seasons at $12M, then UFA | BID in 2032-33');
+  ok(/,12000000,BID,2027,5,,,,12,12,12,12,12,UFA \| BID\n/.test(csv), 'the $12M deal: blank before 2027-28, 5 seasons at $12M, then UFA | BID in 2032-33');
   ok(/,5600000,BID,2027,3,,,,5\.6,5\.6,5\.6,(RFA|UFA \| BID),,/.test(csv), 'the $5.6M deal: 3 seasons, then RFA or UFA | BID');
   const [dl2] = await Promise.all([a.waitForEvent('download'), a.click('[data-dl=results]')]);
   ok(/Winning bid/.test(fs.readFileSync(await dl2.path(), 'utf8')), 'results CSV downloads');
