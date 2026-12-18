@@ -144,6 +144,11 @@ Until the key is in, the Live Scoreboard can't read each week's locked lineups a
 snapshot): it scores the week with each team's Week 12 lineup and says "estimated lineups" at the top and on Home, and
 those weeks don't count in the site's standings, records or history. Fantrax has the real scores.
 
+The lineup alerts can't see lineups either. The lock reminder still goes out, but it says the site can't check the lineup
+this time (rather than judge the Dec 15 lineup), there's no last-hour "still not set" follow-up, and the weekly digest's
+lineup watch is off with a line saying why. Lineup checks on the site (Home, Team, Opponent Scouting) say
+"as of Dec 15, the last time Fantrax answered".
+
 Until the key is in, every page shows a yellow note with the date of the last Fantrax snapshot (rosters, lineups,
 contracts and standings are from then; NHL stats and projections stay current). It goes away by itself after the first
 build that reaches Fantrax.

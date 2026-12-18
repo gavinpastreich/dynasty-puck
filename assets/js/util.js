@@ -186,6 +186,8 @@
   };
   // next to a hometown discount that a gap in the Fantrax record leaves unconfirmed (E.htdUnsure)
   U.htdQ = function (p) { return DP.E && DP.E.htdUnsure && DP.E.htdUnsure(p) ? ' <span class="warn small" title="A roster move for him came between two Fantrax snapshots taken on either side of the trade deadline, so it may have come before the deadline or after: check its date in Fantrax\'s transaction log">(unconfirmed)</span>' : ''; };
+  // after "as set in Fantrax" when the site's Fantrax copy is old: lineups people have set since aren't in it
+  U.fxAsOf = function () { return U.fxStale() ? ' (as of ' + U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', the last time Fantrax answered)' : ''; };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);
