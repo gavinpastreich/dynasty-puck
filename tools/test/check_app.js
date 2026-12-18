@@ -109,7 +109,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
     E.teams.some((tm) => { v = FX.roster(tm).find((p) => FX.k(p).ct === 'BID' && FX.sal(p, 0) > 1 && FX.sal(p, 1) > 0 && ['F', 'D'].indexOf(FX.slot(p)) >= 0); if (v) { t = tm; return true; } return false; });
     if (!v) return null;
     const c0 = FX.cap(t, 0).space, c1 = FX.cap(t, 1).space, s0 = FX.sal(v, 0), s1 = FX.sal(v, 1), sl = FX.slot(v);
-    const fa = E.P.filter((p) => !FX.owner(p) && p.r && !p.G && (sl === 'D' ? p.D : !p.D) && p.ct !== 'MNR').sort((a, b) => b.WAR - a.WAR)[0];
+    const fa = E.P.filter((p) => !FX.owner(p) && p.r && !p.G && (sl === 'D' ? p.D : !p.D) && p.ct !== 'MNR' && !FX.onWaivers(p)).sort((a, b) => b.WAR - a.WAR)[0];   // a free agent, not one on waivers (Fantrax put Doughty there Dec 18)
     const err = FX.add(t, fa, v);
     const pct = E.RULES.deadCapPct;
     return { t, n: v.n, sl, err, d0: FX.cap(t, 0).space - c0, d1: FX.cap(t, 1).space - c1, e0: s0 - s0 * pct - FX.st().set.faSalary, e1: s1 - s1 * pct,
