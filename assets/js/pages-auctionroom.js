@@ -416,14 +416,18 @@
     // the pool: players whose rights end entering the auction's season (still on a roster, or already let go) and the
     // unowned players HQ values; the hometown team is HQ's (E.htdTeam: on its roster from the trade deadline until he
     // became a free agent)
+    if (o.noPool) return { id: 'dp-' + set.firstSeason, settings: set, teams: teams, pool: [] };   // (for pages that only show the rules)
+    // each player's hometown team once (E.htdInfo reads the season's moves and trades; asked twice per player it was
+    // most of a second on a phone-speed CPU)
+    var htdM = {}, htdTeam = function (p) { return p.id in htdM ? htdM[p.id] : (htdM[p.id] = E.htdTeam(p)); };
     var pool = E.P.filter(function (p) {
       if (p.gm) return p.yStatus && p.yStatus[1] === 'UFA';
-      return p.r && (o.all || E.auctionValue(p, 1) > 1 || !!E.htdTeam(p));
+      return p.r && (o.all || E.auctionValue(p, 1) > 1 || !!htdTeam(p));
     }).map(function (p) {
       var ap = E.auctionPrice(p, 1), x = { id: String(p.id), n: String(p.n).slice(0, 60), pos: String(p.pos || '').slice(0, 12), nhl: String(p.nt || p.t || '').slice(0, 12) };
       if (typeof p.age === 'number') x.age = Math.floor(p.age);
       if (ap) x.v = Math.round(ap.mid * 100);
-      var h = E.htdTeam(p); if (h) x.htd = h;
+      var h = htdTeam(p); if (h) x.htd = h;
       if (p.gm) x.from = p.gm; else if (h) x.from = h;
       return x;
     }).sort(function (a, b) { return (b.v || 0) - (a.v || 0); });
@@ -1286,7 +1290,7 @@
       el.innerHTML = pageHead('📖 How the auction works', 'The rules below come from this auction\'s settings, so they\'re always the ones in force.') + '<div id="aur-rl"></div>';
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
-        var set = AU.v ? AU.v.settings : hqSetup().settings, S = AU.state(), sl = set.sleep;
+        var set = AU.v ? AU.v.settings : hqSetup({ noPool: 1 }).settings, S = AU.state(), sl = set.sleep;
         var h = '<div class="grid g2"><div class="card"><h2>Bidding</h2><ul class="aur-rules">' +
           '<li>A nomination opens a player at the nominator\'s opening bid (at least <b>' + fm(set.minBid) + '</b>). The nominator leads.</li>' +
           '<li>Each bid is at least <b>' + fm(set.step) + '</b> over the current one' + ((set.stepTiers || []).length ? ', and bigger from: ' + set.stepTiers.map(function (r) { return fm(r[0]) + ' (+' + fm(r[1]) + ')'; }).join(', ') : '') + '. You can\'t outbid yourself.</li>' +
@@ -1748,8 +1752,8 @@
             return '<tr><td>' + U.teamChip(x.t) + '</td><td class="num">' + fm(x.cap.com[0] || 0) + '</td><td class="num">' + (x.cap.adj[0] ? (x.cap.adj[0] > 0 ? '+' : '') + fm(x.cap.adj[0]) : '<span class="faint">none</span>') + '</td><td class="num"><input type="text" inputmode="decimal" data-sb="' + esc(x.t) + '" value="' + inM(x.budget) + '" aria-label="' + esc(x.name) + ' budget"></td><td class="num"><input type="number" min="0" max="99" data-ss="' + esc(x.t) + '" value="' + x.spots + '" aria-label="' + esc(x.name) + ' open spots"></td></tr>';
           }).join('') + '</tbody></table></div><p class="small muted">With "Budgets are cap space" ticked, a new first-season cap moves every budget with it, and a budget typed here is kept as an adjustment to that team\'s cap. Each team\'s cap sheet (every contract, season by season) is on the auction\'s Teams & cap page.</p></details><p class="small muted" id="aur-spool"></p>' +
           '<p class="controls"><button class="btn primary">Create the auction</button><button type="button" class="btn ghost" data-si="setupfile">⬇ Download this setup (JSON)</button></p></form></details>';
-        var cnt = function () { var n = hqSetup({ all: U.qs('#aur-sall', box).checked }).pool; U.qs('#aur-spool', box).textContent = n.length + ' players in the pool (' + n.filter(function (p) { return p.from; }).length + ' coming off league contracts, ' + n.filter(function (p) { return p.htd; }).length + ' with a hometown discount).'; };
-        cnt(); U.qs('#aur-sall', box).addEventListener('change', cnt);
+        var cnt = function (pool) { var n = pool || hqSetup({ all: U.qs('#aur-sall', box).checked }).pool; U.qs('#aur-spool', box).textContent = n.length + ' players in the pool (' + n.filter(function (p) { return p.from; }).length + ' coming off league contracts, ' + n.filter(function (p) { return p.htd; }).length + ' with a hometown discount).'; };
+        cnt(U.qs('#aur-sall', box).checked ? null : s.pool); U.qs('#aur-sall', box).addEventListener('change', function () { cnt(); });   // the pool just worked out, first
         // a new first-season cap moves every budget by the same amount (what's typed stays an adjustment)
         var capIn = U.qs('[name="cap0"]', box), capOn = U.qs('[name="capsOn"]', box);
         capIn.dataset.was = capIn.value;

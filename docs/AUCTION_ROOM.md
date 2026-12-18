@@ -594,6 +594,10 @@ Run these before any change to the room goes out:
   `SOAK_SECS` sets each lot's clock (20 s), `SOAK_CPU` the phone's slowdown (4), `SEED` the bots' tastes. CI runs it
   as it is. Its machines are faster than the one the limits were set on: with the phone slowed only twice, CI's
   longest stall was 67 ms.
+- **The other pages on a slowed phone** (2026-12-18, CPU slowed four times). Sign in & setup froze for 0.7 s, working
+  out each player's hometown team twice and the whole pool twice; it now takes 0.34 s. The Rules page, which redraws
+  with the room, built the whole pool just to read the settings: 0.32 s, now 0.05 s. The setup and the rules read
+  exactly as before. Every other auction and app page stays under 0.2 s.
 
 ## Timeline to summer 2027
 
