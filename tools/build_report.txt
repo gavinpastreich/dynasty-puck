@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-18T17:10:57
+Dynasty Puck HQ build 2026-12-18T19:10:18
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
   ! Fantrax sync failed (This API requires an API key. Request one at https://www.fantrax.com/developer); using snapshot from 2026-12-15T12:32:56+00:00
   > Sidney Crosby: M.M -> ROO (Fantrax)
@@ -105,7 +105,7 @@ Fantrax ADP: 281 players drafted on average before pick 280 (of 281 listed)
   ~ contract sheet: Vasily Podkolzin's Contract Signed is 66.92, not a year: 2026 (a BID deal first paid in 2026-27)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
 Universe: 1313 players (622 rostered)
-NHL id match: {'index': 1187, 'search': 123, None: 3}; unmatched 3 (rostered: 0)
+NHL id match: {'index': 1188, 'search': 122, None: 3}; unmatched 3 (rostered: 0)
 Build day: 2026-12-18 (NHL game day 2026-12-18: 0/8 games final)
 Landing pages: 1298/1298
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
@@ -164,13 +164,13 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
 Opponent factors: 558 games this season, 1312 last; SD across teams {'SOG': 0.063, 'Hit': 0.061, 'Blk': 0.072, 'G': 0.098, 'SF': 0.066, 'GF': 0.079, 'W': 0.174}
-Depth (Daily Faceoff, 2026-12-18): 1209 line/PP/goalie tags; injuries matched 90/90
-Availability: 1060 players from weekly games (10 weeks, 11 stored), 169 with no NHL games yet; 1075 injured player-weeks left out (+608 day-to-day weeks for the long run); lineups from 32 depth charts
+Depth (Daily Faceoff, 2026-12-18): 1209 line/PP/goalie tags; injuries matched 92/92
+Availability: 1060 players from weekly games (10 weeks, 11 stored), 169 with no NHL games yet; 1077 injured player-weeks left out (+608 day-to-day weeks for the long run); lineups from 32 depth charts
 Season to date: Cor pbp
 Season to date (20262027): 907 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.873 vs 20252026; preseason SOG x0.956, Blk x0.955, goalies goals/shot x1.089 GAA x1.025; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
-  rest-of-season games: 88 injured players expected to miss 1144 more games in all (curves from tools/research/injury_return.json)
+  rest-of-season games: 90 injured players expected to miss 1165 more games in all (curves from tools/research/injury_return.json)
 Recent form 2026-12-04..2026-12-17: 739 players with games
-Scoreboard: week 12 2026-12-14..2026-12-17 + live 2026-12-18 (8 games, 0 in progress): BHHC 31 skater GP, BULLIES 31 skater GP, CGN 33 skater GP, M.M 28 skater GP …
+Scoreboard: week 12 2026-12-14..2026-12-17 + live 2026-12-18 (8 games, 1 in progress): BHHC 31 skater GP, BULLIES 31 skater GP, CGN 34 skater GP, M.M 29 skater GP …
 Weekly history: 11 finished weeks (11 frozen) in raw/2026-27/weekly
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
