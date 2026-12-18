@@ -12,6 +12,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (/\/staging\//.test(new URL(req.url).pathname)) return; // the preview copy is always fetched fresh
+  if (/\/api\//.test(new URL(req.url).pathname)) return; // a server's live data (the auction room's stream) is never saved
   e.respondWith(caches.open(CACHE).then(function (cache) {
     var net = fetch(req).then(function (res) {
       if (res && res.ok && res.type === 'basic') cache.put(req, res.clone()).then(function () { return prune(cache, req); }).catch(function () {});

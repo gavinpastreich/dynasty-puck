@@ -1,0 +1,474 @@
+#!/usr/bin/env node
+/* Dynasty Puck auction room: the server. Plain Node (22+), nothing to install.
+
+   node tools/auction-server/server.js --port 8810 --dir auction-data [--origin https://...] [--trust-proxy] [--site]
+
+   It keeps one auction (the rules: assets/js/auction-core.js), signs each team in with its own password, takes every
+   bid and nomination, runs the clocks, and sends every open room the change within a second (server-sent events).
+   The commissioner sets the auction up from the Auction room page with the setup key this prints at its first start.
+
+   Files in --dir (keep it on a disk that survives restarts):
+     state.json      the auction now (written after every change, all at once)
+     base.json       the auction as it started (or as a restore left it); records.jsonl is every change since,
+                     so `--verify` can replay them and check state.json
+     records.jsonl   one line per change: who, when, what (and the clock's own moves)
+     access.json     password hashes, signed-in devices (hashes of their keys), the setup key's hash
+     refused.jsonl   moves the rules refused (the last 5,000), for questions afterwards
+     backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore
+     alive           the time the server last ran: after a gap of more than --down-pause-secs (default 60) at a
+                     start, the auction is paused at that time, so nobody loses a lot while the server was down
+
+   Other flags: --new-setup-key (print a new setup key, for starting over), --verify (replay and compare, then stop),
+   --restore <backups/file.json|latest> (go back to a backup, then stop), --backup-cmd '<shell>' (run after each
+   backup with AUCTION_BACKUP set to the file, to copy it off the machine), --site (also serve the HQ site from the
+   repository, so the room is at http://host:port/#/auction-room). */
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+const VERSION = '2026-12-18';
+
+const argv = process.argv.slice(2);
+const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv.length && !/^--/.test(argv[i + 1]) ? argv[i + 1] : d; };
+const flag = (k) => argv.indexOf(k) >= 0;
+const PORT = +arg('--port', process.env.PORT || 8810);
+const DIR = path.resolve(arg('--dir', process.env.AUCTION_DIR || path.join(process.cwd(), 'auction-data')));
+const ORIGIN = arg('--origin', process.env.AUCTION_ORIGIN || '*');
+const TRUST_PROXY = flag('--trust-proxy') || process.env.AUCTION_TRUST_PROXY === '1';
+const SITE = flag('--site') || process.env.AUCTION_SITE === '1';
+const ROOT = path.resolve(path.join(__dirname, '..', '..'));
+const DOWN_PAUSE = Math.max(5, +arg('--down-pause-secs', process.env.AUCTION_DOWN_PAUSE_SECS || 60)) * 1000;
+const BACKUP_CMD = arg('--backup-cmd', process.env.AUCTION_BACKUP_CMD || '');
+const BACKUP_MS = Math.max(1000, +arg('--backup-every-ms', 600000));
+const TICK_MS = Math.max(100, +arg('--tick-ms', 1000));
+const SESSION_DAYS = 120, SESSIONS_PER_TEAM = 30;
+
+fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true, mode: 0o700 });
+const F = (n) => path.join(DIR, n);
+let lastBackupV = 0, lastBackupAt = 0;   // the last timed backup (set before anything can call backup())
+const F_STATE = F('state.json'), F_BASE = F('base.json'), F_REC = F('records.jsonl'), F_ACC = F('access.json'), F_REF = F('refused.jsonl'), F_ALIVE = F('alive');
+
+// ------------------------------------------------------------------ small helpers
+const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
+const rand = (n) => crypto.randomBytes(n).toString('base64url');
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L
+const newPassword = () => { let s = ''; for (let i = 0; i < 8; i++) s += ABC[crypto.randomInt(ABC.length)]; return s.slice(0, 4) + '-' + s.slice(4); };
+const norm = (pw) => String(pw || '').trim();
+// generated passwords can be typed in any case, with or without the dash; a team's own password is taken as typed
+const variants = (pw) => { const p = norm(pw), v = [p], g = p.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (/^[A-Z0-9]{8}$/.test(g)) v.push(g.slice(0, 4) + '-' + g.slice(4)); return v; };
+const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
+const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+function pwOk(rec, pw) { if (!rec || !rec.salt) return false; return variants(pw).some((v) => same(hashPw(v, rec.salt), rec.hash)); }
+function setPw(pw) { const salt = rand(16); return { salt, hash: hashPw(norm(pw), salt), at: Date.now() }; }
+function writeAtomic(f, s, mode) { const t = f + '.tmp'; const fd = fs.openSync(t, 'w', mode || 0o600); try { fs.writeSync(fd, s); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, f); }
+const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
+const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+
+// ------------------------------------------------------------------ access: setup key, passwords, devices
+let acc = readJson(F_ACC, null) || { setupKey: null, setupHash: null, teams: {}, commish: null, sessions: {} };
+acc.sessions = acc.sessions || {}; acc.teams = acc.teams || {};
+function saveAcc() { writeAtomic(F_ACC, JSON.stringify(acc, null, 1), 0o600); }
+let S = null;
+if (fs.existsSync(F_STATE)) S = readJson(F_STATE, null);
+if (!S && (flag('--new-setup-key') || !acc.setupHash)) {
+  if (!acc.setupKey || flag('--new-setup-key')) acc.setupKey = rand(18);
+  saveAcc();
+}
+if (S && flag('--new-setup-key')) { acc.setupKey = rand(18); saveAcc(); }
+const setupOk = (k) => (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
+
+// ------------------------------------------------------------------ the auction on disk: base + records = state
+function recLines() { try { return fs.readFileSync(F_REC, 'utf8').split('\n').filter(Boolean); } catch (e) { return []; } }
+function replay(base, lines) { const R = JSON.parse(JSON.stringify(base)); lines.forEach((l) => { const r = JSON.parse(l); if (r.tick) A.tick(R, r.at); else A.apply(R, r); }); return R; }
+function strip(x) { const o = Object.assign({}, x); delete o._rn; return o; }
+
+if (flag('--verify')) {
+  const base = readJson(F_BASE, null), cur = readJson(F_STATE, null);
+  if (!base || !cur) { console.log('Nothing to verify (no auction in ' + DIR + ')'); process.exit(0); }
+  const lines = recLines(), R = replay(base, lines);
+  const okSame = JSON.stringify(strip(R)) === JSON.stringify(strip(cur)), bad = A.audit(R);
+  console.log((okSame ? '✅' : '❌') + ' replaying ' + lines.length + ' records ' + (okSame ? 'rebuilds state.json exactly' : 'does NOT match state.json') + '; sums: ' + (bad.length ? bad.join('; ') : 'fine'));
+  process.exit(okSame && !bad.length ? 0 : 1);
+}
+const RESTORE = arg('--restore', '');
+if (RESTORE) {
+  let f = RESTORE;
+  if (f === 'latest') { const all = backupsByTime(); f = all.length ? path.join(DIR, 'backups', all[all.length - 1]) : ''; }
+  else if (!path.isAbsolute(f)) f = fs.existsSync(path.join(DIR, 'backups', f)) ? path.join(DIR, 'backups', f) : path.resolve(f);
+  const B = readJson(f, null);
+  if (!B || !B.teams || !B.settings) { console.error('Not an auction backup: ' + f); process.exit(1); }
+  restoreTo(B, path.basename(f));
+  console.log('✅ Restored ' + path.basename(f) + ' (version ' + B.v + '). The auction is paused: the commissioner resumes it.');
+  process.exit(0);
+}
+
+if (S) {
+  // finish what a crash cut off: records written after the last state save are played on top
+  const lines = recLines(), rn = S._rn || 0;
+  if (lines.length > rn) { lines.slice(rn).forEach((l) => { const r = JSON.parse(l); if (r.tick) A.tick(S, r.at); else A.apply(S, r); }); S._rn = lines.length; saveState(); console.log('Played ' + (lines.length - rn) + ' records the last save missed'); }
+}
+function saveState() { writeAtomic(F_STATE, JSON.stringify(S)); }
+function record(r) { fs.appendFileSync(F_REC, JSON.stringify(r) + '\n'); S._rn = (S._rn || 0) + 1; }
+function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x)).sort(); } catch (e) { return []; } }
+function backup(tag) {
+  if (!S) return '';
+  const name = 'auction-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
+  writeAtomic(f, JSON.stringify(S));
+  lastBackupV = S.v; lastBackupAt = Date.now();
+  const all = backupsByTime(); all.slice(0, Math.max(0, all.length - 300)).forEach((x) => { try { fs.unlinkSync(path.join(DIR, 'backups', x)); } catch (e) { /* gone */ } });
+  if (BACKUP_CMD) {
+    const p = require('child_process').spawn('sh', ['-c', BACKUP_CMD], { env: Object.assign({}, process.env, { AUCTION_BACKUP: f }), stdio: 'ignore' });
+    p.on('error', (e) => console.error('backup copy failed:', e.message));
+    p.on('close', (code) => { if (code) console.error('backup copy exited ' + code); });
+  }
+  return name;
+}
+// a backup becomes the auction: the records since the old base are kept beside it, the new base is the backup, paused
+function restoreTo(B, name) {
+  if (S) backup('before-restore');
+  const ts = stamp();
+  if (fs.existsSync(F_REC)) fs.renameSync(F_REC, F('records-before-restore-' + ts + '.jsonl'));
+  if (fs.existsSync(F_BASE)) fs.renameSync(F_BASE, F('base-before-restore-' + ts + '.json'));
+  const R = JSON.parse(JSON.stringify(B)); delete R._rn;
+  const now = Math.max(Date.now(), (R.log.length ? R.log[R.log.length - 1].at : 0));
+  if (R.status === 'live' && !R.paused) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.pause', why: 'Restored from a backup (' + name + ')', auto: 1 } });
+  else A.apply(R, { at: now, by: { c: 1 }, a: { type: 'chat', text: 'Restored from a backup (' + name + ')', note: 1 } });
+  R.v = Math.max(R.v, (S && S.v) || 0) + 1;
+  R._rn = 0;
+  writeAtomic(F_BASE, JSON.stringify(strip(R)));
+  fs.writeFileSync(F_REC, '');
+  S = R; saveState();
+}
+
+// ------------------------------------------------------------------ the downtime pause (at start)
+const nowMs = () => Date.now();
+if (S && S.status === 'live' && !S.paused) {
+  const alive = +(fs.existsSync(F_ALIVE) ? fs.readFileSync(F_ALIVE, 'utf8') : 0) || 0, lastRec = S.log.length ? S.log[S.log.length - 1].at : 0;
+  const was = Math.max(alive, lastRec), gap = nowMs() - was;
+  if (was && gap > DOWN_PAUSE) {
+    // the clock as it stood when the server stopped: lots due by then close, everything else waits for the commissioner
+    if (A.tick(S, was)) record({ at: was, tick: 1 });
+    const why = 'The auction server was down from ' + new Date(was).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC. Clocks stopped when it went down; the commissioner resumes the auction.';
+    const r = { at: was, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1 } };
+    if (A.apply(S, r).ok) { record(r); saveState(); console.log('Paused: ' + why); }
+  }
+}
+const heartbeat = () => { try { fs.writeFileSync(F_ALIVE, String(nowMs())); } catch (e) { /* disk trouble shows elsewhere */ } };
+heartbeat(); setInterval(heartbeat, 10000).unref();
+
+// ------------------------------------------------------------------ rate limits
+const hits = new Map();
+function limited(key, max, ms) {   // true when `key` has hit `max` in the last `ms` (and counts this one)
+  const now = nowMs(), a = (hits.get(key) || []).filter((t) => now - t < ms);
+  if (a.length >= max) { hits.set(key, a); return true; }
+  a.push(now); hits.set(key, a); return false;
+}
+const peek = (key, max, ms) => (hits.get(key) || []).filter((t) => nowMs() - t < ms).length >= max;
+setInterval(() => { const now = nowMs(); hits.forEach((a, k) => { const b = a.filter((t) => now - t < 36e5); if (b.length) hits.set(k, b); else hits.delete(k); }); }, 6e5).unref();
+
+// ------------------------------------------------------------------ live: the event stream
+const streams = new Set();   // {res, t, c, sid}
+const tickets = new Map();   // ticket -> {sid, exp}
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; return v; }
+function push(c) {
+  if (!c.res.writable || c.res.writableLength > 4e6) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); return; }
+  const log = A.logAfter(S, c.seq, 500);
+  if (log.length) c.seq = log[log.length - 1].s;
+  c.res.write('event: s\ndata: ' + JSON.stringify({ view: viewFor(c.t, c.c), log, more: c.seq < S.seq }) + '\n\n');
+}
+function broadcast() { streams.forEach((c) => { try { push(c); } catch (e) { streams.delete(c); } }); }
+setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c.res.end(); streams.delete(c); return; } c.res.write(': ping ' + nowMs() + '\n\n'); } catch (e) { streams.delete(c); } }); }, 20000).unref();
+
+// ------------------------------------------------------------------ changes: tick, apply, save, tell everyone
+function tickNow() {
+  if (!S) return false;
+  const at = nowMs();
+  if (A.tick(S, at)) { record({ at, tick: 1 }); return true; }
+  return false;
+}
+function commit() { saveState(); broadcast(); }
+setInterval(() => { try { if (tickNow()) commit(); } catch (e) { console.error('clock:', e.stack || e); } }, TICK_MS).unref();
+setInterval(() => { if (S && S.v !== lastBackupV && nowMs() - lastBackupAt >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
+function act(sess, a, ip) {
+  const ticked = tickNow();
+  const r = { at: nowMs(), by: { t: sess.t || null, c: sess.c ? 1 : 0 }, a };
+  const res = A.apply(S, r);
+  if (res.ok) { record(r); commit(); }
+  else {
+    if (ticked) commit();
+    try { fs.appendFileSync(F_REF, JSON.stringify({ at: r.at, by: r.by, a, err: res.err, ip: sha(ip).slice(0, 12) }) + '\n'); } catch (e) { /* only a record */ }
+  }
+  return res;
+}
+// keep refused.jsonl to its last 5,000 lines
+setInterval(() => { try { const l = fs.readFileSync(F_REF, 'utf8').split('\n').filter(Boolean); if (l.length > 6000) fs.writeFileSync(F_REF, l.slice(-5000).join('\n') + '\n'); } catch (e) { /* none yet */ } }, 36e5).unref();
+
+// ------------------------------------------------------------------ HTTP
+function ipOf(req) {
+  let ip = req.socket.remoteAddress || '';
+  if (TRUST_PROXY) { const x = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean); if (x.length) ip = x[x.length - 1]; }
+  return ip.replace(/^::ffff:/, '');
+}
+function cors(req, res) {
+  const o = req.headers.origin;
+  res.setHeader('Access-Control-Allow-Origin', ORIGIN === '*' ? '*' : (o && ORIGIN.split(',').indexOf(o) >= 0 ? o : ORIGIN.split(',')[0]));
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Max-Age', '600');
+}
+function send(res, code, obj, type) {
+  const body = type ? obj : JSON.stringify(obj);
+  res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(body);
+}
+function body(req, max) {
+  return new Promise((resolve, reject) => {
+    let n = 0; const parts = [];
+    let over = false;
+    req.on('data', (d) => {
+      if (over) return;   // the rest is read and thrown away, so the 413 answer reaches the browser
+      n += d.length; if (n > max) { over = true; parts.length = 0; reject(Object.assign(new Error('Too big'), { code: 413 })); return; }
+      parts.push(d);
+    });
+    req.on('end', () => { if (over) return; try { resolve(n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
+    req.on('error', reject);
+  });
+}
+function sessionOf(req) {
+  const h = String(req.headers.authorization || ''), m = /^Bearer ([A-Za-z0-9_-]{20,100})$/.exec(h);
+  if (!m) return null;
+  const sid = sha(m[1]), s = acc.sessions[sid];
+  if (!s) return null;
+  if (nowMs() - s.used > SESSION_DAYS * 864e5) { delete acc.sessions[sid]; saveAcc(); return null; }
+  if (s.t && !acc.teams[s.t]) return null;
+  if (nowMs() - s.used > 6e4) { s.used = nowMs(); accDirty = true; }
+  return Object.assign({ sid }, s);
+}
+let accDirty = false;
+setInterval(() => { if (accDirty) { accDirty = false; try { saveAcc(); } catch (e) { console.error('access save:', e.message); } } }, 30000).unref();
+function newSession(t, c, req) {
+  const token = rand(32), sid = sha(token);
+  acc.sessions[sid] = { t: t || null, c: !!c, at: nowMs(), used: nowMs(), ua: String(req.headers['user-agent'] || '').slice(0, 120) };
+  if (t) {   // the least recently used devices of a team sign out past the limit
+    const mine = Object.keys(acc.sessions).filter((k) => acc.sessions[k].t === t).sort((a, b) => acc.sessions[a].used - acc.sessions[b].used);
+    mine.slice(0, Math.max(0, mine.length - SESSIONS_PER_TEAM)).forEach((k) => { delete acc.sessions[k]; });
+  }
+  saveAcc();
+  return token;
+}
+function dropSessions(pred) { let n = 0; Object.keys(acc.sessions).forEach((k) => { if (pred(acc.sessions[k], k)) { delete acc.sessions[k]; n++; } }); streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } }); return n; }
+const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
+
+const routes = {
+  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
+  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S._rn || 0 : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null }),
+  'POST /api/setup': async (req, res, sess, ip) => {
+    if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
+    const b = await body(req, 4e6);
+    if (!setupOk(b.key)) return send(res, 403, { ok: false, err: 'That isn\'t the setup key (the server prints it when it starts with no auction, or with --new-setup-key)' });
+    if (S && !(sess && sess.c) ) return send(res, 403, { ok: false, err: 'An auction is already set up: sign in as the commissioner to start over' });
+    if (S && b.confirm !== 'START OVER') return send(res, 409, { ok: false, err: 'Type START OVER to replace the auction that is set up (it is kept in the backups)' });
+    let N;
+    try { N = A.create(b.setup, nowMs()); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
+    if (S) backup('before-start-over');
+    const pws = {}, teams = {};
+    N.teams.forEach((x) => { pws[x.t] = newPassword(); teams[x.t] = setPw(pws[x.t]); });
+    const cpw = typeof b.commishPassword === 'string' && norm(b.commishPassword).length >= 8 ? norm(b.commishPassword) : newPassword() + '-' + newPassword();
+    acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {};
+    // the setup key is only kept as a hash from now on (for starting over)
+    if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
+    N.v = Math.max(N.v, (S && S.v) || 0) + 1;
+    N._rn = 0;
+    if (fs.existsSync(F_REC)) fs.renameSync(F_REC, F('records-' + stamp() + '.jsonl'));
+    fs.writeFileSync(F_REC, '');
+    writeAtomic(F_BASE, JSON.stringify(strip(N)));
+    S = N; saveAcc(); saveState(); backup('setup');
+    streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
+    const token = newSession(null, true, req);
+    send(res, 200, { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } });
+  },
+  'POST /api/login': async (req, res, sess, ip) => {
+    const b = await body(req, 4096);
+    if (!S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
+    const team = String(b.team || ''), isC = team === '*commish*';
+    if (!isC && !acc.teams[team]) return send(res, 400, { ok: false, err: 'Pick your team' });
+    const kT = 'pw:' + ip + ':' + team, kIp = 'pwip:' + ip;
+    if (peek(kT, 8, 9e5) || peek(kIp, 40, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords from here: wait 15 minutes, or ask the commissioner for a new one' });
+    const good = isC ? pwOk(acc.commish, b.password) : pwOk(acc.teams[team], b.password);
+    if (!good) { limited(kT, 8, 9e5); limited(kIp, 40, 9e5); return send(res, 403, { ok: false, err: 'Wrong password for ' + (isC ? 'the commissioner' : A.name(S, team)) }); }
+    const token = newSession(isC ? null : team, isC, req);
+    send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC } });
+  },
+  'POST /api/elevate': async (req, res, sess, ip) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Sign in first' });
+    const b = await body(req, 4096), k = 'cpw:' + ip;
+    if (peek(k, 8, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords: wait 15 minutes' });
+    if (!pwOk(acc.commish, b.password)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'Wrong commissioner password' }); }
+    acc.sessions[sess.sid].c = true; saveAcc();
+    send(res, 200, { ok: true, me: { t: sess.t, c: true } });
+  },
+  'POST /api/logout': async (req, res, sess) => {
+    if (!sess) return send(res, 200, { ok: true });
+    const b = await body(req, 1024);
+    const n = b.all && sess.t ? dropSessions((s) => s.t === sess.t) : dropSessions((s, k) => k === sess.sid);
+    send(res, 200, { ok: true, signedOut: n });
+  },
+  'POST /api/password': async (req, res, sess, ip) => {
+    if (!sess || !sess.t) return send(res, 401, { ok: false, err: 'Sign in as your team first' });
+    const b = await body(req, 4096), k = 'pwc:' + ip + ':' + sess.t;
+    if (peek(k, 8, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords: wait 15 minutes' });
+    if (!pwOk(acc.teams[sess.t], b.old)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'Your current password is wrong' }); }
+    const nw = norm(b.password);
+    if (nw.length < 6 || nw.length > 100) return send(res, 400, { ok: false, err: 'A password is 6 to 100 characters' });
+    acc.teams[sess.t] = setPw(nw);
+    const n = b.others ? dropSessions((s, kk) => s.t === sess.t && kk !== sess.sid) : 0;
+    saveAcc();
+    send(res, 200, { ok: true, signedOut: n });
+  },
+  'GET /api/me': (req, res, sess) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
+    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : 'Commissioner' });
+  },
+  'GET /api/state': (req, res, sess) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
+    tickNow() && commit();
+    send(res, 200, { ok: true, view: viewFor(sess.t, sess.c) });
+  },
+  'GET /api/pool': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, { ok: true, pv: S.pv, pool: S.pool }); },
+  'GET /api/log': (req, res, sess, ip, q) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
+    const after = Math.max(0, +q.get('after') || 0), log = A.logAfter(S, after, 5000);
+    send(res, 200, { ok: true, log, seq: S.seq, more: log.length ? log[log.length - 1].s < S.seq : false });
+  },
+  'POST /api/act': async (req, res, sess, ip) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
+    if (limited('act:' + sess.sid, 60, 10000)) return send(res, 429, { ok: false, err: 'Slow down: too many moves in a few seconds' });   // a runaway script, not a person
+    const b = await body(req, 512000), a = b && b.a;
+    if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
+    if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
+    const r = act(sess, a, ip);
+    send(res, r.ok ? 200 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
+  },
+  'POST /api/ticket': (req, res, sess) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
+    const tk = rand(24); tickets.set(tk, { sid: sess.sid, exp: nowMs() + 60000 });
+    tickets.forEach((v, k) => { if (v.exp < nowMs()) tickets.delete(k); });
+    send(res, 200, { ok: true, ticket: tk });
+  },
+  'GET /api/events': (req, res, sess, ip, q) => {
+    const tk = tickets.get(String(q.get('ticket') || ''));
+    if (tk) tickets.delete(String(q.get('ticket')));
+    const s = tk && tk.exp >= nowMs() && acc.sessions[tk.sid];
+    if (!s || !S) return send(res, 401, { ok: false, err: 'Not signed in' });
+    const mine = Array.from(streams).filter((c) => c.sid === tk.sid);
+    if (mine.length >= 6) { try { mine[0].res.end(); } catch (e) { /* gone */ } streams.delete(mine[0]); }
+    if (streams.size >= 400) return send(res, 503, { ok: false, err: 'Too many open rooms' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 3000\n\n');
+    const c = { res, t: s.t, c: s.c, sid: tk.sid, seq: Math.max(0, Math.min(S.seq, +q.get('seq') || 0)) };
+    streams.add(c);
+    req.on('close', () => streams.delete(c));
+    push(c);
+  },
+  'GET /api/results.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, A.resultsCsv(S), 'text/csv; charset=utf-8'); },
+  'GET /api/history.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, A.historyCsv(S), 'text/csv; charset=utf-8'); },
+  // ---------------------------------------------------------------- the commissioner
+  'GET /api/devices': (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    const out = Object.keys(acc.sessions).map((k) => { const s = acc.sessions[k]; return { t: s.t, c: s.c, at: s.at, used: s.used, ua: s.ua, live: Array.from(streams).some((x) => x.sid === k), me: k === sess.sid }; });
+    send(res, 200, { ok: true, devices: out, pwChanged: Object.keys(acc.teams).reduce((o, t) => { o[t] = acc.teams[t].at; return o; }, {}) });
+  },
+  'POST /api/team-password': async (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    const b = await body(req, 4096), t = String(b.team || '');
+    if (!acc.teams[t]) return send(res, 400, { ok: false, err: 'No such team' });
+    const pw = newPassword(); acc.teams[t] = setPw(pw);
+    const n = dropSessions((s) => s.t === t && !s.c);
+    saveAcc();
+    tickNow();
+    const r = { at: nowMs(), by: { c: 1 }, a: { type: 'chat', note: 1, text: 'The commissioner gave ' + A.name(S, t) + ' a new password' + (n ? ' (its ' + n + ' signed-in device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.' } };
+    if (A.apply(S, r).ok) record(r);
+    commit();
+    send(res, 200, { ok: true, team: t, password: pw, signedOut: n });
+  },
+  'POST /api/commish-password': async (req, res, sess, ip) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    const b = await body(req, 4096), k = 'cpwc:' + ip;
+    if (peek(k, 8, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords: wait 15 minutes' });
+    if (!pwOk(acc.commish, b.old)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'The current commissioner password is wrong' }); }
+    const nw = norm(b.password); if (nw.length < 8 || nw.length > 100) return send(res, 400, { ok: false, err: 'The commissioner password is 8 to 100 characters' });
+    acc.commish = setPw(nw);
+    const n = dropSessions((s, k2) => s.c && k2 !== sess.sid);   // other commissioner sign-ins end
+    saveAcc(); send(res, 200, { ok: true, signedOut: n });
+  },
+  'GET /api/backups': (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    const all = backupsByTime().reverse().slice(0, 100).map((x) => { const st = fs.statSync(path.join(DIR, 'backups', x)); return { file: x, at: st.mtimeMs, size: st.size }; });
+    send(res, 200, { ok: true, backups: all, records: S ? S._rn || 0 : 0 });
+  },
+  'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
+  'POST /api/restore': async (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    const b = await body(req, 4096), f = String(b.file || '');
+    if (!/^[\w.-]+\.json$/.test(f) || backupsByTime().indexOf(f) < 0) return send(res, 400, { ok: false, err: 'No such backup' });
+    const B = readJson(path.join(DIR, 'backups', f), null);
+    if (!B || !B.teams || !B.settings) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });
+    restoreTo(B, f); broadcast();
+    send(res, 200, { ok: true, v: S.v });
+  },
+  // the auction as a file for safekeeping: the max bids are left out while it is still running (they stay private)
+  'GET /api/export': (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    const X = JSON.parse(JSON.stringify(S)); delete X._rn;
+    if (X.status !== 'done') { Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; }); X.note = 'Max bids left out: the auction is still running'; }
+    send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
+  }
+};
+
+// ------------------------------------------------------------------ the site (optional, --site)
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json' };
+const ROOT_REAL = fs.realpathSync(ROOT), DIR_REAL = fs.realpathSync(DIR);
+function serveSite(req, res, pathname) {
+  let p; try { p = decodeURIComponent(pathname); } catch (e) { return send(res, 400, 'bad path', 'text/plain'); }
+  if (p === '/' || p === '') p = '/index.html';
+  if (p.indexOf('\0') >= 0 || /(^|\/)\./.test(p) || !/^\/(index\.html|manifest\.json|sw\.js|assets\/|data\/)/.test(p)) return send(res, 404, 'not found', 'text/plain');
+  const f = path.join(ROOT, p);
+  fs.realpath(f, (e0, real) => {
+    if (e0 || !real.startsWith(ROOT_REAL + path.sep) || real.startsWith(DIR_REAL + path.sep) || real === DIR_REAL) return send(res, 404, 'not found', 'text/plain');
+    fs.stat(real, (e1, st) => {
+      if (e1 || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(real)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      fs.createReadStream(real).pipe(res);
+    });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  let u;
+  try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { ok: false, err: 'Bad address' }); }
+  const ip = ipOf(req);
+  if (!ip) return send(res, 400, { ok: false, err: 'No address' });
+  if (u.pathname.startsWith('/api/')) {
+    cors(req, res);
+    if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    const h = routes[req.method + ' ' + u.pathname];
+    if (!h) return send(res, 404, { ok: false, err: 'No such call' });
+    if (limited('req:' + ip, 3000, 60000)) return send(res, 429, { ok: false, err: 'Too many requests from here: wait a minute' });   // a whole league on one Wi-Fi fits well under this
+    const needsAuction = !/^(GET \/api\/(hello|status)|POST \/api\/(setup|login))$/.test(req.method + ' ' + u.pathname);
+    if (needsAuction && !S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
+    try { await h(req, res, sessionOf(req), ip, u.searchParams); }
+    catch (e) { if (!res.headersSent) send(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { ok: false, err: e.code ? e.message : 'Server error' }); if (!e.code) console.error(e.stack || e); }
+    return;
+  }
+  if (SITE && (req.method === 'GET' || req.method === 'HEAD')) return serveSite(req, res, u.pathname);
+  send(res, 404, { ok: false, err: 'This is the Dynasty Puck auction server: open the Auction room page and connect to this address' });
+});
+server.headersTimeout = 20000; server.requestTimeout = 60000; server.keepAliveTimeout = 30000;
+server.listen(PORT, () => {
+  console.log('Dynasty Puck auction server ' + VERSION + ' on port ' + PORT + ', data in ' + DIR + (SITE ? ', serving the site' : ''));
+  if (!S && acc.setupKey) console.log('\n  SETUP KEY: ' + acc.setupKey + '\n  (the commissioner types it on the Auction room page to set the auction up)\n');
+  else if (S) console.log('Auction "' + S.settings.name + '": ' + S.status + (S.paused ? ' (paused)' : '') + ', version ' + S.v + ', ' + (S._rn || 0) + ' records');
+  if (acc.setupKey && S) console.log('\n  NEW SETUP KEY (for starting over): ' + acc.setupKey + '\n');
+});
+function stop() { try { if (S) saveState(); heartbeat(); } catch (e) { /* best effort */ } process.exit(0); }
+process.on('SIGTERM', stop); process.on('SIGINT', stop);

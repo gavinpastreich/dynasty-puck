@@ -1,0 +1,252 @@
+#!/usr/bin/env node
+/* Checks the auction room's server (tools/auction-server/server.js) end to end, with 14 teams signed in at once:
+   setup with the setup key, team passwords and the commissioner's, wrong-password limits, the live stream to every
+   room, what each team may see (no one else's max bids), 14 teams bidding on the same lot at the same instant (one
+   wins each price), a storm of random moves from all 14, a hard crash and restart (nothing lost; replaying the records
+   rebuilds the state), the pause after downtime, new passwords signing devices out, backups and a restore, the site's
+   files (and nothing else) with --site, and CORS. Usage: node tools/test/check_auction_server.js */
+'use strict';
+const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
+const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-'));
+const PORT = 8840 + Math.floor(Math.random() * 100), URL0 = 'http://127.0.0.1:' + PORT;
+let pass = 0, fail = 0, proc = null, out = '';
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function start(extra) {
+  out = '';
+  proc = cp.spawn(process.execPath, [SERVER, '--port', String(PORT), '--dir', DIR, '--tick-ms', '200', '--down-pause-secs', '5', '--backup-every-ms', '1500', '--site'].concat(extra || []), { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc.stdout.on('data', (d) => { out += d; }); proc.stderr.on('data', (d) => { out += d; });
+  return waitUp();
+}
+async function waitUp() { for (let i = 0; i < 100; i++) { try { const r = await fetch(URL0 + '/api/status'); if (r.ok) return; } catch (e) { /* not yet */ } await sleep(100); } throw new Error('server did not start: ' + out); }
+function kill(sig) { return new Promise((r) => { if (!proc || proc.exitCode !== null) return r(); proc.once('exit', r); proc.kill(sig || 'SIGTERM'); }); }
+async function call(method, p, tok, bodyObj) {
+  const h = {}; if (tok) h.Authorization = 'Bearer ' + tok; if (bodyObj) h['Content-Type'] = 'application/json';
+  const r = await fetch(URL0 + p, { method, headers: h, body: bodyObj ? JSON.stringify(bodyObj) : undefined });
+  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) { j = { raw: txt }; }
+  if (j.status !== undefined) j.astatus = j.status;   // the auction's own status field
+  j.status = r.status; return j;
+}
+const act = (tok, a) => call('POST', '/api/act', tok, { a });
+// a live stream reader (server-sent events over fetch)
+function stream(tok) {
+  const st = { views: 0, last: null, log: [], err: null, ctl: new AbortController() };
+  (async () => {
+    const t = await call('POST', '/api/ticket', tok);
+    if (!t.ok) { st.err = t.err; return; }
+    try {
+      const r = await fetch(URL0 + '/api/events?ticket=' + t.ticket, { signal: st.ctl.signal });
+      st.status = r.status;
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf('\n\n')) >= 0) {
+          const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+          const ev = /^event: (\w+)/m.exec(chunk), data = /^data: (.*)$/m.exec(chunk);
+          if (ev && ev[1] === 's' && data) { const m = JSON.parse(data[1]); st.views++; st.last = m.view; st.log.push(...m.log); }
+        }
+      }
+    } catch (e) { if (e.name !== 'AbortError') st.err = e.message; }
+  })();
+  return st;
+}
+
+const TEAMS = ['ROO', 'TommyG10', 'Wags8210', 'BULLIES', 'nbracken', 'SPG', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14'];
+function setupDoc() {
+  const pool = [];
+  for (let i = 1; i <= 120; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: ['C', 'LW', 'RW', 'D', 'G'][i % 5], nhl: 'TOR', age: 20 + (i % 15), v: 100 + (i * 7) % 900, htd: i % 9 === 0 ? TEAMS[i % 14] : undefined });
+  return { id: 'test27', settings: { name: 'Test auction', openSecs: 600, extSecs: 120, nomPerTeam: 3, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
+    teams: TEAMS.map((t, i) => ({ t, name: 'Team ' + t, abbr: t.slice(0, 3).toUpperCase(), color: '#2255aa', budget: 1500 + i * 100, spots: 4 + (i % 4) })), pool };
+}
+
+(async function main() {
+  await start();
+  const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1];
+  ok(!!key, 'the setup key is printed at the first start');
+  let h = await call('GET', '/api/hello');
+  ok(h.ok && h.setup === false && h.astatus === 'none', 'hello before setup');
+  ok((await call('POST', '/api/login', null, { team: 'ROO', password: 'x' })).status === 409, 'no sign-in before setup');
+  ok((await call('POST', '/api/setup', null, { key: 'nope', setup: setupDoc() })).status === 403, 'setup with a wrong key refused');
+  const bad = await call('POST', '/api/setup', null, { key, setup: Object.assign(setupDoc(), { teams: [{ t: 'A', budget: 1, spots: 1 }] }) });
+  ok(bad.status === 400 && /2 to 40 teams/.test(bad.err), 'a bad setup is refused with the reason');
+  const su = await call('POST', '/api/setup', null, { key, setup: setupDoc(), commishPassword: 'commish-secret-1' });
+  ok(su.ok && Object.keys(su.passwords).length === 14 && su.token, 'setup: 14 team passwords and a commissioner sign-in');
+  const again = await call('POST', '/api/setup', su.token, { key, setup: setupDoc() });
+  ok(again.status === 409 && /START OVER/.test(again.err), 'setting up again needs START OVER typed (' + again.status + ')');
+  const accRaw = fs.readFileSync(path.join(DIR, 'access.json'), 'utf8');
+  ok(Object.values(su.passwords).every((pw) => accRaw.indexOf(pw) < 0) && accRaw.indexOf(su.token) < 0 && accRaw.indexOf(key) < 0, 'access.json holds no password, key or sign-in in the clear');
+  const CM = su.token;
+  h = await call('GET', '/api/hello');
+  ok(h.setup && h.teams.length === 14 && h.astatus === 'setup', 'hello lists the teams for the sign-in page');
+
+  // sign-ins
+  const tok = {};
+  for (const t of TEAMS) {
+    const pw = su.passwords[t], typed = t === 'SPG' ? pw.toLowerCase().replace('-', '') : pw;
+    const r = await call('POST', '/api/login', null, { team: t, password: typed });
+    ok(r.ok && r.me.t === t && !r.me.c, 'sign in as ' + t + (t === 'SPG' ? ' (typed in lower case, no dash)' : ''));
+    tok[t] = r.token;
+  }
+  ok((await call('POST', '/api/login', null, { team: 'ROO', password: su.passwords.SPG })).status === 403, 'another team\'s password doesn\'t work');
+  let lim = null;
+  for (let i = 0; i < 9; i++) lim = await call('POST', '/api/login', null, { team: 'T14', password: 'guess' + i });
+  ok(lim.status === 429, 'wrong passwords are limited (8 in 15 minutes)');
+  ok((await call('POST', '/api/login', null, { team: 'T14', password: su.passwords.T14 })).status === 429, '...even the right one waits, from that address');
+  const c2 = await call('POST', '/api/login', null, { team: '*commish*', password: 'commish-secret-1' });
+  ok(c2.ok && c2.me.c && !c2.me.t, 'the commissioner signs in on another device');
+  const el = await call('POST', '/api/elevate', tok.ROO, { password: 'commish-secret-1' });
+  ok(el.ok && el.me.t === 'ROO' && el.me.c, 'a team device unlocks the commissioner tools with the commissioner password');
+  ok((await act(tok.SPG, { type: 'cm.start' })).status === 409, 'a manager can\'t start the auction');
+
+  // live streams for all 14 teams plus the commissioner
+  const S14 = TEAMS.map((t) => stream(tok[t])), SC = stream(CM);
+  await sleep(500);
+  ok(S14.every((s) => s.views >= 1), 'every room got the auction on connecting');
+  ok((await act(CM, { type: 'cm.start' })).ok, 'the commissioner starts the auction');
+  // a max set before the auction opened stays private
+  ok((await act(tok.BULLIES, { type: 'max', pid: 'p7', amt: 777 })).ok, 'BULLIES sets a $7.77M max on p7 before he is up');
+  const vSpg = await call('GET', '/api/state', tok.SPG), vB = await call('GET', '/api/state', tok.BULLIES);
+  ok(JSON.stringify(vSpg).indexOf('777') < 0, 'another team\'s view has no trace of the max');
+  ok(vB.view.my.maxes.p7 === 777, 'BULLIES sees his own max');
+  const vCm = await call('GET', '/api/state', CM);
+  ok(JSON.stringify(vCm).indexOf('777') < 0, 'the commissioner doesn\'t see max bids either');
+
+  // everyone nominates at the same instant
+  const noms = await Promise.all(TEAMS.map((t, i) => act(tok[t], { type: 'nominate', pid: 'p' + (i + 1), amt: 100 })));
+  ok(noms.every((r) => r.ok), '14 nominations at once all land (' + noms.filter((r) => !r.ok).map((r) => r.err).join('; ') + ')');
+  const st1 = await call('GET', '/api/state', CM);
+  ok(st1.view.lots.length === 14, '14 lots open');
+  const p7 = st1.view.lots.find((l) => l.pid === 'p7');
+  ok(p7 && p7.by === 'BULLIES' && p7.bid === 110, 'the early max bid answered p7\'s opening bid at $1.1M');
+  // all 14 bid the same next price on one lot at the same instant: exactly one wins it
+  const L1 = st1.view.lots.find((l) => l.pid === 'p1');
+  const same = await Promise.all(TEAMS.filter((t) => t !== L1.by).map((t) => act(tok[t], { type: 'bid', lot: L1.id, amt: L1.bid + 10 })));
+  ok(same.filter((r) => r.ok).length === 1, 'thirteen identical bids at once: exactly one taken (' + same.filter((r) => r.ok).length + ')');
+  ok(same.filter((r) => !r.ok).every((r) => /Bid at least/.test(r.err)), 'the others are told to bid higher');
+  await sleep(600);
+  const lastV = (await call('GET', '/api/state', CM)).view.v;
+  ok(S14.every((s) => s.last && s.last.v === lastV), 'every room is at the latest version within a moment');
+  ok(S14.every((s) => s.log.some((e) => e.k === 'bid' && e.l === L1.id)), 'every room has the bid in its history');
+
+  // a storm: every team makes random moves at once for a few seconds
+  let seed = 11; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  let took = 0, refused = 0, errs = 0;
+  const t0 = Date.now();
+  await Promise.all(TEAMS.map(async (t) => {
+    while (Date.now() - t0 < 12000) {
+      const sv = await call('GET', '/api/state', tok[t]); if (!sv.ok) { errs++; await sleep(100); continue; }
+      const v = sv.view; const r = rnd(); let a;
+      if (r < 0.2) a = { type: 'nominate', pid: 'p' + (1 + Math.floor(rnd() * 120)), amt: 100 + 10 * Math.floor(rnd() * 10) };
+      else if (r < 0.7 && v.lots.length) { const L = v.lots[Math.floor(rnd() * v.lots.length)]; a = { type: 'bid', lot: L.id, amt: L.bid + 10 * (1 + Math.floor(rnd() * 5)) }; }
+      else if (v.lots.length) { const L = v.lots[Math.floor(rnd() * v.lots.length)]; a = { type: 'max', pid: L.pid, amt: L.bid + 10 * Math.floor(rnd() * 40) }; }
+      else a = { type: 'chat', text: 'hi from ' + t };
+      const res = await act(tok[t], a);
+      if (res.ok) took++; else if (res.status === 409) refused++; else { errs++; if (errs < 4) console.log('storm error', res.status, res.err); }
+      await sleep(250 + Math.floor(rnd() * 300));   // a frantic human: two to four moves a second each
+    }
+  }));
+  ok(errs === 0, 'storm: no server errors or limits (' + took + ' moves taken, ' + refused + ' refused by the rules)');
+  ok(took > 100, 'storm: plenty of moves went through (' + took + ')');
+  await sleep(800);
+  const fin = (await call('GET', '/api/state', CM)).view;
+  ok(S14.every((s) => s.last && s.last.v === fin.v), 'storm: every room caught up to version ' + fin.v);
+  const disk = JSON.parse(fs.readFileSync(path.join(DIR, 'state.json'), 'utf8'));
+  ok(A.audit(disk).length === 0, 'storm: the saved auction\'s sums check out: ' + A.audit(disk).join('; '));
+  ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'storm: replaying the records rebuilds state.json exactly');
+  // the stream's copy of the history matches the server's
+  const lg = await call('GET', '/api/log?after=0', CM);
+  ok(lg.log.length === disk.log.length || lg.more, 'the whole history can be read back (' + lg.log.length + ' entries)');
+  const sp = S14[5];
+  ok(sp.log.length === disk.log.length && sp.log[sp.log.length - 1].s === disk.seq, 'a room\'s live history has every entry (' + sp.log.length + ' of ' + disk.log.length + ')');
+
+  // CSV, results
+  const csv = await fetch(URL0 + '/api/results.csv', { headers: { Authorization: 'Bearer ' + tok.ROO } }).then((r) => r.text());
+  ok(/^Sale,Player,Pos/.test(csv), 'results CSV');
+  const hcsv = await fetch(URL0 + '/api/history.csv', { headers: { Authorization: 'Bearer ' + tok.ROO } }).then((r) => r.text());
+  ok(hcsv.split('\n').length > 50, 'history CSV');
+  ok((await fetch(URL0 + '/api/results.csv')).status === 401, 'results need a sign-in');
+
+  // a hard crash and restart: nothing lost
+  S14.forEach((s) => s.ctl.abort()); SC.ctl.abort();
+  const vBefore = JSON.parse(fs.readFileSync(path.join(DIR, 'state.json'), 'utf8')).v;
+  await kill('SIGKILL');
+  await start();
+  const after = (await call('GET', '/api/state', CM)).view;
+  ok(after.v >= vBefore && after.status === 'live' && !after.paused, 'after a crash and a quick restart: same auction (v' + after.v + '), still running');
+  ok((await call('GET', '/api/me', tok.SPG)).ok, 'sign-ins survive the restart');
+
+  // downtime: a stop longer than --down-pause-secs pauses the auction at the moment it went down
+  const lotsBefore = after.lots.map((l) => [l.id, l.ends]);
+  await kill('SIGKILL');
+  await sleep(6500);
+  await start();
+  const paused = (await call('GET', '/api/state', CM)).view;
+  ok(!!paused.paused && /was down/.test(paused.paused.why), 'after 6.5 s down: paused, saying why (' + (paused.paused && paused.paused.why) + ')');
+  ok((await act(tok.SPG, { type: 'bid', lot: (paused.lots[0] || {}).id, amt: 9999 })).status === 409, 'no bids while paused');
+  const r1 = await act(CM, { type: 'cm.resume', minSecs: 60 });
+  ok(r1.ok, 'the commissioner resumes');
+  const resumed = (await call('GET', '/api/state', CM)).view;
+  ok(resumed.lots.every((l) => l.ends - Date.now() >= 55000), 'every lot has at least the minute the commissioner gave on resume');
+  ok(lotsBefore.length === 0 || resumed.lots.length > 0, 'lots survived the downtime');
+  ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replay still matches after the downtime pause');
+
+  // new passwords sign devices out
+  const np = await call('POST', '/api/team-password', CM, { team: 'nbracken' });
+  ok(np.ok && np.password && np.signedOut >= 1, 'commissioner gives nbracken a new password (' + np.signedOut + ' device signed out)');
+  ok((await call('GET', '/api/state', tok.nbracken)).status === 401, 'nbracken\'s old sign-in ended');
+  ok((await call('POST', '/api/login', null, { team: 'nbracken', password: su.passwords.nbracken })).status === 403, 'the old password is gone');
+  const nb = await call('POST', '/api/login', null, { team: 'nbracken', password: np.password });
+  ok(nb.ok, 'the new password works');
+  const ch = await call('POST', '/api/password', nb.token, { old: np.password, password: 'my-own-pw', others: true });
+  ok(ch.ok, 'a manager changes his own password');
+  ok((await call('POST', '/api/login', null, { team: 'nbracken', password: 'my-own-pw' })).ok, 'his own password works');
+  ok((await call('POST', '/api/password', tok.SPG, { old: 'wrong', password: 'abcdefg' })).status === 403, 'changing a password needs the current one');
+  const dev = await call('GET', '/api/devices', CM);
+  ok(dev.ok && dev.devices.length >= 14 && JSON.stringify(dev).indexOf(tok.ROO) < 0, 'the device list has no sign-in keys in it');
+  ok((await call('GET', '/api/devices', tok.SPG)).status === 403, 'a manager can\'t read the device list');
+
+  // backups and a restore
+  const bn = await call('POST', '/api/backup-now', CM);
+  ok(bn.ok && /\.json$/.test(bn.file), 'a backup on demand');
+  const bl = await call('GET', '/api/backups', CM);
+  ok(bl.ok && bl.backups.length >= 2, 'backups listed (' + bl.backups.length + ')');
+  await act(tok.ROO, { type: 'chat', text: 'after the backup' });
+  const vNow = (await call('GET', '/api/state', CM)).view.v;
+  const rs = await call('POST', '/api/restore', CM, { file: bn.file });
+  ok(rs.ok && rs.v > vNow, 'restored the backup under a newer version (' + rs.v + ' > ' + vNow + ')');
+  const rv = (await call('GET', '/api/state', CM)).view;
+  ok(!!rv.paused && /Restored/.test(rv.paused.why), 'a restored auction starts paused');
+  const rlog = (await call('GET', '/api/log?after=0', CM)).log;
+  ok(!rlog.some((e) => e.x === 'after the backup'), 'the restore took the auction back');
+  ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replay matches after the restore');
+  ok((await call('POST', '/api/restore', CM, { file: '../access.json' })).status === 400, 'restore only takes a backup by its name');
+  const ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((r) => r.json());
+  ok(ex.teams && Object.values(ex.maxes).every((m) => Object.keys(m).length === 0), 'the commissioner\'s download leaves the max bids out while the auction runs');
+
+  // starting over needs the key, the commissioner and the words
+  ok((await call('POST', '/api/setup', tok.SPG, { key, setup: setupDoc(), confirm: 'START OVER' })).status === 403, 'a manager can\'t start over, even with the key');
+  ok((await call('POST', '/api/setup', CM, { key: 'wrong', setup: setupDoc(), confirm: 'START OVER' })).status === 403, 'starting over needs the setup key');
+
+  // the site: its own files only
+  ok((await fetch(URL0 + '/index.html')).status === 200, '--site serves index.html');
+  ok((await fetch(URL0 + '/assets/js/auction-core.js')).status === 200, '--site serves the room\'s scripts');
+  for (const p of ['/tools/auction-server/server.js', '/assets/../tools/auction-server/server.js', '/%2e%2e/%2e%2e/etc/passwd', '/.git/config', '/data/../' + path.basename(DIR) + '/access.json', '/raw/2026-27/league/cap_penalties.csv']) {
+    const r = await fetch(URL0 + p); ok(r.status === 404, '--site refuses ' + p + ' (' + r.status + ')');
+  }
+  // CORS
+  const pre = await fetch(URL0 + '/api/act', { method: 'OPTIONS', headers: { Origin: 'https://example.github.io', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type' } });
+  ok(pre.status === 204 && /Authorization/.test(pre.headers.get('access-control-allow-headers') || ''), 'CORS preflight answered');
+  // junk
+  ok((await fetch(URL0 + '/api/act', { method: 'POST', headers: { Authorization: 'Bearer ' + tok.ROO, 'Content-Type': 'application/json' }, body: '{nope' })).status === 400, 'bad JSON: 400');
+  ok((await fetch(URL0 + '/api/act', { method: 'POST', headers: { Authorization: 'Bearer ' + tok.ROO }, body: 'x'.repeat(600000) })).status === 413, 'a huge body: 413');
+  ok((await call('POST', '/api/act', 'garbage-token-that-is-long-enough', { a: { type: 'chat', text: 'x' } })).status === 401, 'a made-up sign-in: 401');
+
+  await kill('SIGTERM');
+  fs.rmSync(DIR, { recursive: true, force: true });
+  console.log((fail ? '❌' : '✅') + ' auction server: ' + pass + ' checks passed, ' + fail + ' failed');
+  process.exit(fail ? 1 : 0);
+})().catch(async (e) => { console.error(e.stack || e); console.error(out.slice(-2000)); await kill('SIGKILL'); process.exit(1); });
