@@ -64,7 +64,7 @@
       if (!X) { el.innerHTML = h + '<div class="callout">No opponent that week.</div>'; return; }
       var w = E.weeks[wi], best = X.rows.filter(function (r) { return r.gain > 0.01; }).slice(0, 5);
       h += '<div class="hero" style="--tc:' + U.teamColor(X.opp) + '"><div class="hero-id">' + U.teamBadge(X.opp, 'xl') + '<div class="hero-tx"><h1>vs ' + esc(U.teamName(X.opp)) + '</h1><p class="sub">' + (w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n) + ' · ' + esc(DP.lockText(wi)) + '</p></div></div>' +
-        '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · <span data-pk-o0>…</span> to win the week</div><div class="small muted">vs ' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</div></div>' +
+        '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · <span data-pk-o0>…</span> to win the week</div><div class="small">vs <b>' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</b></div>' + (X.oppSet && DP.bestOdds ? '<div class="small" style="margin-top:4px" title="' + esc(DP.bestOddsNote) + '">Both teams\' best lineups, as on the Weekly Preview: <b data-pk-best>…</b></div>' : '') + '</div>' +
         '<div class="hero-sel small"><a href="' + U.hash('scout', null, { w: wi + 1 }) + '">🔭 Scouting report →</a></div></div>';
       if (best.length) {
         h += '<div class="grid g2"><div class="card"><h2>Best adds this week</h2><div class="hint">Win chance with each one added (2,500 simulated weeks against their lineup).</div><ul class="list-plain" id="pk-best">' +
@@ -98,8 +98,9 @@
       });
       // the win chances (2,500 simulated weeks each, seeded by the week, so the same numbers in any order) are filled in
       // after the page is drawn, a few per turn: six of them in the first draw froze a phone-speed CPU for 0.25-0.3 s
-      var box = U.qs('#pk-t', el), sims = [X.A0].concat(best.map(function (r) { return r.A1; }));
+      var box = U.qs('#pk-t', el), sims = [X.A0].concat(best.map(function (r) { return r.A1; })).concat(U.qs('[data-pk-best]', el) ? ['best'] : []);
       U.inTurns(sims, function (A, k) {
+        if (A === 'best') { var bo = DP.bestOdds(wi, me); U.qsa('[data-pk-best]', el).forEach(function (x) { x.textContent = bo ? U.pct(bo.win) : '–'; }); return; }
         var o = E.simWeek(A, X.B, 2500, 21 + wi);
         U.qsa(k ? '[data-pk-o="' + (k - 1) + '"]' : '[data-pk-o0]', el).forEach(function (x) { x.textContent = U.pct(o.win); });
       }, null, function () { return document.body.contains(box); });

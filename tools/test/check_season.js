@@ -1066,5 +1066,35 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   fx.fetched = saveF; DP.meta.built = saveB; DP.live = saveL;
 }
 
+// ---- seventh HQ usability pass: cap room once IR players return, the live score in the playoff odds, one week's odds
+{
+  const lw = E.lockWeek();
+  E.teams.forEach((t) => {
+    const R = E.capWithIR(t), c = E.teamCap(t)[0];
+    ok(near(R.space, c.space, 1e-9) && R.back.every((x) => x.w >= lw && x.w < E.REG_WEEKS && E.offCap(x.p) === 'IR' && x.sal > 0), `IR back ${t}: weeks from the next lock, IR-slot players only`);
+    ok(R.back.every((x, i) => i === 0 || R.back[i - 1].w <= x.w) && near(R.low, R.space - E.sum(R.back.map((x) => x.sal)), 1e-6), `IR back ${t}: in return order, the low is room minus every returning salary`);
+  });
+  const Cn = E.contention(), k0 = E.winNowWeights(E.teams.map((t) => Cn[t].share[0]));
+  ok(E.teams.every((t, i) => near(Cn[t].k[0], k0[i], 1e-12)), 'win-now weights: this season\'s are E.winNowWeights of the title shares');
+  const sim = E.baseSim(), rows = sim.filter((r) => r.stakes);
+  ok(rows.length > 0 && rows.every((r) => r.stakes.pL >= 0 && r.stakes.pW + r.stakes.pL <= 1 + 1e-9), 'stakes: chances of a win and a loss are probabilities that sum to at most 1');
+  rows.forEach((r) => {
+    const x = r.stakes, pT = 1 - x.pW - x.pL;
+    if (pT > 0.01) ok(near(DP.liveMix(x, r.po, x.pW, x.pL, pT), r.po, 1e-6), `live mix ${r.t}: the sim's own chances give back its playoff odds`);
+    ok(DP.liveMix(x, r.po, 1, 0, 0) >= DP.liveMix(x, r.po, 0, 1, 0) - 1e-9, `live mix ${r.t}: a sure win is worth at least a sure loss`);
+  });
+  const old = Object.assign({}, rows[0].stakes); delete old.pL;
+  ok(DP.liveMix(old, 0.5, 0.5, 0.4, 0.1) === null, 'live mix: an old data/sim.js without pL shows only the sim number');
+  // the Weekly Preview's seeded week is the same number from either side, and what Scouting and Pickups show
+  const wi = lw, gs = DP.meta.h2h.filter((g) => g[0] === wi + 1);
+  if (gs.length && wi < E.REG_WEEKS) {
+    const g = gs[0], a = DP.bestOdds(wi, g[1]), b = DP.bestOdds(wi, g[2]);
+    const mc = DP.bestWeekSim(E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), E.teamWeek(E.rosters[g[2]], wi, { injuries: true }), wi + 1, 0);
+    ok(a && b && a.win === mc.win && b.win === mc.loss && near(a.tie, b.tie, 0), 'best-lineup week odds: the Preview\'s seeded run, from either side');
+    const X = DP.scoutData(g[1], wi);
+    ok(!X || (X.best && X.best.win === a.win), 'Opponent Scouting carries the Preview\'s both-best number');
+  }
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
