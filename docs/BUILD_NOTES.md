@@ -2228,6 +2228,8 @@ s to 0.16-0.19 s, Records 0.18 s to 0.11 s, Free Agents' longest turn 0.17 s to 
 runs on after the Trade Value Chart. The settled text of each (Trade Value Chart, Free Agents, three Pickup Planner
 views, Records, Grades) is the same as before. Left as is: the Trade Value Chart's first draw (0.2-0.4 s on a first
 visit: every player's floor and ceiling and the league-lens fit, both kept afterwards) and Breakout Watch's (0.23 s).
+A player page's trade market card (what he's worth to each of the other 13 teams) did all 14 teams in one turn about
+0.3 s after the page was drawn (0.10-0.16 s); it now does a few teams a turn (at most 0.05 s), with the same text.
 
 ### Line change log fixes (third data audit, 2026-12-18)
 

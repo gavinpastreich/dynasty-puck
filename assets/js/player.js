@@ -595,10 +595,15 @@
     });
   }
   // what the player is worth to each team (roster fit x window) vs to his current team
+  // (a few teams per turn: all 14 in one went 0.16 s on a phone-speed CPU)
   function market(p, box) {
     if (!box) return;
-    var E = DP.E, me = DP.state.team, own = -E.useValue(p.gm, [], [p]).total;
-    var rows = E.teams.filter(function (t) { return t !== p.gm; }).map(function (t) { return { t: t, v: E.useValue(t, [p], []).total }; }).sort(function (a, b) { return b.v - a.v; });
+    var E = DP.E, me = DP.state.team, own = 0, rows = [], others = E.teams.filter(function (t) { return t !== p.gm; });
+    U.inTurns([p.gm].concat(others), function (t, i) {
+      if (!i) own = -E.useValue(p.gm, [], [p]).total; else rows.push({ t: t, v: E.useValue(t, [p], []).total });
+    }, function () { rows.sort(function (a, b) { return b.v - a.v; }); marketHtml(p, box, me, own, rows); }, function () { return document.body.contains(box); });
+  }
+  function marketHtml(p, box, me, own, rows) {
     var top = rows.slice(0, 5), mine = me && me !== p.gm ? rows.find(function (r) { return r.t === me; }) : null;
     var h = '<p class="small muted">Use value: what adding him does for each team\'s lineup (depth, positions, categories) across the seasons it would control him, × that team\'s win-now weight, minus cap cost. Market value (same for everyone): <b>' + U.fmt(p.DV, 1) + '</b>.</p>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th><th class="num">Worth to them</th><th class="num">vs ' + esc(U.teamAbbr(p.gm)) + '</th></tr></thead><tbody>' +
