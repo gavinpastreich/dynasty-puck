@@ -796,6 +796,30 @@ AV_SK = {"k": 2, "lam": 0.5, "lineup": 1}
 AV_G = {"k": 5, "lam": 0.9, "lineup": 0}
 AV_WEEKS = 10            # weeks of evidence (0.5^10 < 0.1%; goalies 0.9^10 = 35%, so they use the whole season)
 AV_DIR = os.path.join(RAW, "avail")
+# a finished week is kept for good once it was read this many days after it ended. The NHL's report can miss a late game
+# the first night: the build of 2026-12-14 04:15 UTC stored week 11 one game short for the 38 players in TBL @ STL on
+# Dec 13, and every later build reused it (fourth data audit, 2026-12-18). The game logs re-read their last 3 days too.
+AV_SETTLE = 3
+GL_DIR = os.path.join(RAW, "gamelog")   # tools/research/game_log.py: one file a day, each player's team in every game
+
+
+def _gl_teams(start, end):
+    """{nhl id: team} over a date range from the nightly game logs ("A,B" for a player who played for two teams). The
+    NHL's summary report has no team, so this is how a traded player's weeks are measured against the team he played
+    for. The logs are written after the build, so last night's games aren't there yet: a week's last day counts from
+    the next build on."""
+    teams = defaultdict(set)
+    d = start
+    while d <= end:
+        path = os.path.join(GL_DIR, d.isoformat() + ".json")
+        if os.path.exists(path):
+            x = json.load(open(path, encoding="utf-8"))
+            for k in ("s", "g"):
+                for pid, r in (x.get(k) or {}).items():
+                    if r and r[0]:
+                        teams[pid].add(r[0])
+        d += dt.timedelta(days=1)
+    return {pid: ",".join(sorted(t)) for pid, t in teams.items()}
 
 
 def _inj_out(status):
@@ -846,24 +870,28 @@ def availability(players, sched, season_start, weeks, today):
     reg = [w for w in weeks if not w.get("po") and dt.date.fromisoformat(w["start"]) <= last]
     if not reg:
         return {}, {}, {}
-    gp = {}
+    gp, wteam = {}, {}
     for w in reg:
         s, e = dt.date.fromisoformat(w["start"]), dt.date.fromisoformat(w["end"])
         done = e <= last
         key = str(w["n"])
-        if done and key in stored and stored[key].get("e") == w["end"]:
-            gp[w["n"]] = stored[key]["gp"]
+        wteam[w["n"]] = _gl_teams(s, min(e, last))
+        st = stored.get(key)
+        # stored for good once read AV_SETTLE+ days after the week ended ("f": the build date that read it)
+        if done and st and st.get("e") == w["end"] and st.get("f", "") >= (e + dt.timedelta(days=AV_SETTLE)).isoformat():
+            gp[w["n"]] = st["gp"]
             continue
         e2 = min(e, last)
-        rows = (API.range_report("skater", "summary", s.isoformat(), e2.isoformat(), max_age_days=None if done else 0.02)
-                + API.range_report("goalie", "summary", s.isoformat(), e2.isoformat(), max_age_days=None if done else 0.02))
-        if not rows and not done:
-            gp[w["n"]] = {}
+        rows = (API.range_report("skater", "summary", s.isoformat(), e2.isoformat(), max_age_days=0.02)
+                + API.range_report("goalie", "summary", s.isoformat(), e2.isoformat(), max_age_days=0.02))
+        if not rows:
+            # nothing back (the API down): a stored copy of a finished week is still good
+            gp[w["n"]] = st["gp"] if done and st and st.get("e") == w["end"] else {}
             continue
         g = {str(r["playerId"]): [r.get("gamesPlayed") or 0, r.get("teamAbbrevs") or ""] for r in rows}
         gp[w["n"]] = g
         if done and g:
-            stored[key] = {"s": w["start"], "e": w["end"], "gp": g}
+            stored[key] = {"s": w["start"], "e": w["end"], "gp": g, "f": today.isoformat()}
     json.dump(stored, open(wpath, "w", encoding="utf-8"), separators=(",", ":"), sort_keys=True)
     # tonight's injury list joins the history (name, team, status) under today's date
     ijson = os.path.join(RESEARCH, "injuries.json")
@@ -909,6 +937,13 @@ def availability(players, sched, season_start, weeks, today):
             if upd and (today - dt.date.fromisoformat(upd[:10])).days <= 4 and d.get("f1"):
                 depth_ok.add(t)
     order = sorted(gp)[-AV_WEEKS:]
+
+    def week_team(w, nid, row, team):
+        """The team whose games a week is measured against: the one he played for that week (game logs), else the
+        report's (empty since the NHL dropped it), else his team now. Two teams in a week: his team now, as before."""
+        t = wteam.get(w, {}).get(str(nid)) or (row[1] if row else "")
+        return t if t and "," not in t and t in tg else team
+
     out, out_long, out_inj, n_ev, n_zero = {}, {}, {}, 0, 0
     for p in players.values():
         nid = p.get("nhl")
@@ -926,7 +961,7 @@ def availability(players, sched, season_start, weeks, today):
         for i, w in enumerate(order):
             row = gp[w].get(str(nid))
             g = row[0] if row else 0
-            tt = row[1] if row and row[1] and "," not in row[1] and row[1] in tg else team
+            tt = week_team(w, nid, row, team)
             t_games = tg[tt].get(w, 0)
             if not t_games:
                 continue
@@ -951,7 +986,7 @@ def availability(players, sched, season_start, weeks, today):
                 continue
             row = gp[w].get(str(nid))
             g = row[0] if row else 0
-            tt = row[1] if row and row[1] and "," not in row[1] and row[1] in tg else team
+            tt = week_team(w, nid, row, team)
             t_games = tg[tt].get(w, 0)
             if t_games and g < t_games:
                 lost += max(0.0, out_long[nid] * t_games - g)
@@ -1075,7 +1110,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
     n_mis = [0, 0.0]
 
     def ros_gp(p, nid, av, left):
-        a = min(1.0, (avail_long or {}).get(nid, av))
+        a = 0.0 if no_team(p) else min(1.0, (avail_long or {}).get(nid, av))
         g = _inj_group(p.get("inj")) if curves else None
         miss = min(left, _missed_in(curves[g], left)) if g in curves else 0
         if miss:
@@ -1089,10 +1124,12 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             p["ig"] = round(ig, 1)
         return a * max(0.0, left - miss)
 
-    # the NHL lists no team for him (his NHL page was read: "nt" is there and empty) and he hasn't played this season:
-    # an unsigned free agent. No games until he signs (Evander Kane, unsigned all season, kept his preseason 74 GP and
-    # led the dashboard's free agents in December; HQ usability test, 2026-12-18). A signing gives him a team in the
-    # next build, and the usual projection from there.
+    # the NHL lists no team for him (his NHL page was read: "nt" is there and empty): an unsigned free agent. No games
+    # until he signs (Evander Kane, unsigned all season, kept his preseason 74 GP and led the dashboard's free agents in
+    # December; HQ usability test, 2026-12-18). A signing gives him a team in the next build, and the usual projection
+    # from there. This holds whether or not he has played this season and whatever team the preseason export gave him:
+    # released players (Jonas Johansson, 4 GP for OTT, was still down for 7.8 more games, his TBL export team's) and
+    # export teams (Safonov VAN, Tynan COL) had kept small projections (fourth data audit, 2026-12-18).
     def no_team(p):
         return "nt" in p and not p["nt"]
 
@@ -1110,9 +1147,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         if p["kind"] == "S":
             h = sk.get(nid)
             if not h or not h["gp"]:
-                av = (avail or {}).get(nid)
-                if av is None and no_team(p):
-                    av = 0.0
+                av = 0.0 if no_team(p) else (avail or {}).get(nid)
                 if av is not None and pre[0]:   # no NHL games yet: same rates, fewer games
                     p["pre"], p["av"] = pre, av
                     tg_ = round(ros_gp(p, nid, av, left), 1)   # stats from the rounded GP: per-game rates stay the preseason ones
@@ -1126,7 +1161,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             if p["pos"] != "D":
                 base[0] = 0.0
             base = [b * m for b, m in zip(base, lvl_mult)]   # takeaway level, SOG and Blk projection level
-            av = (avail or {}).get(nid)
+            av = 0.0 if no_team(p) else (avail or {}).get(nid)
             if av is None:
                 av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
             av = min(1.0, av)
@@ -1147,9 +1182,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         else:
             h = gk.get(nid)
             if not h or not h["gp"]:
-                av = (avail or {}).get(nid)
-                if av is None and no_team(p):
-                    av = 0.0
+                av = 0.0 if no_team(p) else (avail or {}).get(nid)
                 if av is not None and pre[0]:
                     p["pre"], p["av"] = pre, av
                     tg_ = round(ros_gp(p, nid, av, left), 1)
@@ -1161,7 +1194,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             gp0 = pre[0]
             b = [pre[1] / gp0, pre[2], pre[3] if pre[3] <= 1 else pre[3] / 1000, pre[4] / gp0] if gp0 else [0.4, 3.1, 0.895, 0.05]
             b[1], b[2] = b[1] * g_gaa, 1 - (1 - b[2]) * g_sv   # this season's goalie level (G_LEVEL_K)
-            av = (avail or {}).get(nid)
+            av = 0.0 if no_team(p) else (avail or {}).get(nid)
             if av is None:
                 av = ((AVAIL_K * min(1.0, gp0 / NHL_GAMES) + h["gp"]) / (AVAIL_K + tp)) if tp else min(1.0, gp0 / NHL_GAMES)
             av = min(1.0, av)
@@ -2863,6 +2896,11 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
                   "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "mis", "al", "ig", "l14", "ice", "i14", "adp", "svFill"):
             if p.get(k) not in (None, 0, [], ""):
                 o[k] = p[k]
+        # a worked-out availability of 0 (sent down with no recent games, or no NHL team) is kept: without it the engine
+        # falls back to projected GP / 84 (Cole Beaudoin and Zach Dean, sent down after 4 and 3 games, were getting 3-5%
+        # of their team's games a week; fourth data audit, 2026-12-18)
+        if p.get("av") == 0:
+            o["av"] = 0
         o["s25"] = [round(x, 3) for x in o["s25"]]
         o["p26"] = [round(x, 3) for x in o["p26"]]
         plist.append(o)
