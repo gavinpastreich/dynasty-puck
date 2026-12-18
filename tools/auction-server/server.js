@@ -228,6 +228,8 @@ function cors(req, res) {
   res.setHeader('Access-Control-Max-Age', '600');
 }
 function send(res, code, obj, type) {
+  // a device whose sign-in was ended is told why (a new password for its team, signed out elsewhere), not just "sign in"
+  if (code === 401 && res.goneWhy && obj && !type) obj = Object.assign({}, obj, { err: 'Your sign-in on this device ended: ' + res.goneWhy + '. Sign in again with your team\'s password' });
   const body = type ? obj : JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
@@ -267,7 +269,14 @@ function newSession(t, c, req) {
   saveAcc();
   return token;
 }
-function dropSessions(pred) { let n = 0; Object.keys(acc.sessions).forEach((k) => { if (pred(acc.sessions[k], k)) { delete acc.sessions[k]; n++; } }); streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } }); return n; }
+// sign-ins ended on purpose, and why (for the 401 those devices get next; kept in memory for a week, 5,000 at most)
+const gone = new Map();
+function ended(sid, why) { gone.set(sid, { why, at: nowMs() }); if (gone.size > 5000) gone.delete(gone.keys().next().value); }
+function goneWhy(req) {
+  const m = /^Bearer ([A-Za-z0-9_-]{20,100})$/.exec(String(req.headers.authorization || '')), g = m && gone.get(sha(m[1]));
+  return g && nowMs() - g.at < 7 * 864e5 && !acc.sessions[sha(m[1])] ? g.why : null;
+}
+function dropSessions(pred, why) { let n = 0; Object.keys(acc.sessions).forEach((k) => { if (pred(acc.sessions[k], k)) { delete acc.sessions[k]; n++; if (why) ended(k, why); } }); streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } }); return n; }
 let lastSetup = null;   // the last setup's answer, for a resend of the same request (POST /api/setup)
 const moved = new Map();   // session:request id -> the answer to that move, for resends (POST /api/act)
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
@@ -291,6 +300,7 @@ const routes = {
     const pws = {}, teams = {};
     N.teams.forEach((x) => { pws[x.t] = newPassword(); teams[x.t] = setPw(pws[x.t]); });
     const cpw = typeof b.commishPassword === 'string' && norm(b.commishPassword).length >= 8 ? norm(b.commishPassword) : newPassword() + '-' + newPassword();
+    Object.keys(acc.sessions).forEach((k) => ended(k, 'the auction was set up again from the start'));
     acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {};
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
@@ -328,7 +338,7 @@ const routes = {
   'POST /api/logout': async (req, res, sess) => {
     if (!sess) return send(res, 200, { ok: true });
     const b = await body(req, 1024);
-    const n = b.all && sess.t ? dropSessions((s) => s.t === sess.t) : dropSessions((s, k) => k === sess.sid);
+    const n = b.all && sess.t ? dropSessions((s) => s.t === sess.t, 'your team signed out of every device') : dropSessions((s, k) => k === sess.sid);
     send(res, 200, { ok: true, signedOut: n });
   },
   'POST /api/password': async (req, res, sess, ip) => {
@@ -339,7 +349,7 @@ const routes = {
     const nw = norm(b.password);
     if (nw.length < 6 || nw.length > 100) return send(res, 400, { ok: false, err: 'A password is 6 to 100 characters' });
     acc.teams[sess.t] = setPw(nw);
-    const n = b.others ? dropSessions((s, kk) => s.t === sess.t && kk !== sess.sid) : 0;
+    const n = b.others ? dropSessions((s, kk) => s.t === sess.t && kk !== sess.sid, 'your team\'s password was changed on another device') : 0;
     saveAcc();
     send(res, 200, { ok: true, signedOut: n });
   },
@@ -407,7 +417,9 @@ const routes = {
     const b = await body(req, 4096), t = String(b.team || '');
     if (!acc.teams[t]) return send(res, 400, { ok: false, err: 'No such team' });
     const pw = newPassword(); acc.teams[t] = setPw(pw);
-    const n = dropSessions((s) => s.t === t && !s.c);
+    const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team');
+    // the new password works at once, even from a device that was locked out after wrong guesses at the old one
+    Array.from(hits.keys()).forEach((k) => { if (/^pw:/.test(k) && k.slice(k.lastIndexOf(':') + 1) === t) hits.delete(k); });
     saveAcc();
     tickNow();
     const r = { at: nowMs(), by: { c: 1 }, a: { type: 'chat', note: 1, text: 'The commissioner gave ' + A.name(S, t) + ' a new password' + (n ? ' (its ' + n + ' signed-in device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.' } };
@@ -422,7 +434,7 @@ const routes = {
     if (!pwOk(acc.commish, b.old)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'The current commissioner password is wrong' }); }
     const nw = norm(b.password); if (nw.length < 8 || nw.length > 100) return send(res, 400, { ok: false, err: 'The commissioner password is 8 to 100 characters' });
     acc.commish = setPw(nw);
-    const n = dropSessions((s, k2) => s.c && k2 !== sess.sid);   // other commissioner sign-ins end
+    const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed');   // other commissioner sign-ins end
     saveAcc(); send(res, 200, { ok: true, signedOut: n });
   },
   'GET /api/backups': (req, res, sess) => {
@@ -444,7 +456,10 @@ const routes = {
   'GET /api/export': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
     const X = JSON.parse(JSON.stringify(S)); delete X._rn;
-    if (X.status !== 'done') { Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; }); X.note = 'Max bids left out: the auction is still running'; }
+    // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
+    // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
+    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; });
+    X.note = 'Max bids are left out: they are private (the bids they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }
 };
@@ -480,7 +495,9 @@ const server = http.createServer(async (req, res) => {
     if (limited('req:' + ip, 3000, 60000)) return send(res, 429, { ok: false, err: 'Too many requests from here: wait a minute' });   // a whole league on one Wi-Fi fits well under this
     const needsAuction = !/^(GET \/api\/(hello|status)|POST \/api\/(setup|login))$/.test(req.method + ' ' + u.pathname);
     if (needsAuction && !S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
-    try { await h(req, res, sessionOf(req), ip, u.searchParams); }
+    const sess = sessionOf(req);
+    if (!sess) res.goneWhy = goneWhy(req);
+    try { await h(req, res, sess, ip, u.searchParams); }
     catch (e) { if (!res.headersSent) send(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { ok: false, err: e.code ? e.message : 'Server error' }); if (!e.code) console.error(e.stack || e); }
     return;
   }

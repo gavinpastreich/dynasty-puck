@@ -529,6 +529,31 @@
   // ------------------------------------------------------------------ actions
   var MGR = { nominate: 1, bid: 1, max: 1, pass: 1, chat: 1 };
   function money(x) { return isInt(x) ? x : NaN; }
+  // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
+  var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new lot',
+    extSecs: 'time after a new high bid', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
+    tokenTo: 'a closed lot\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
+    htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
+    unit: 'bid unit', maxBid: 'top bid', lockRules: 'locked rules', caps: 'caps', futureCap: 'a later season over the cap' };
+  function secsTxt(x) { return !x ? 'none' : x % 3600 ? Math.round(x / 60) + ' min' : x / 3600 + ' h'; }
+  function setVal(k, x) {
+    if (x == null || x === '') return 'none';
+    if (k === 'minBid' || k === 'step' || k === 'minSalary' || k === 'unit') return A.fmtM(x);
+    if (k === 'maxBid' || k === 'maxLots') return x ? (k === 'maxBid' ? A.fmtM(x) : String(x)) : 'no limit';
+    if (k === 'openSecs' || k === 'extSecs' || k === 'nomSecs') return secsTxt(x);
+    if (k === 'sleep') return x.on ? hhmm(x.from) + ' to ' + hhmm(x.to) + ' ' + String(x.tz || '').replace(/^.*\//, '').replace(/_/g, ' ') : 'off';
+    if (k === 'htdPct') return x + '%';
+    if (k === 'startAt') return x ? new Date(x).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'when started';
+    if (k === 'futureCap') return { off: 'not checked', warn: 'warned', block: 'refused' }[x] || String(x);
+    if ((k === 'caps' || k === 'stepTiers' || k === 'bands') && !Array.isArray(x)) return String(x);
+    if (k === 'caps') return x.map(A.fmtM).join(', ');
+    if (k === 'stepTiers') return x.length ? x.map(function (r) { return A.fmtM(r[1]) + ' from ' + A.fmtM(r[0]); }).join(', ') : 'none';
+    if (k === 'bands') return x.map(function (b) { return b[2] + 'y ' + A.fmtM(b[0]) + (b[1] == null ? '+' : '–' + A.fmtM(b[1])); }).join(', ');
+    if (typeof x === 'boolean') return x ? 'on' : 'off';
+    return String(x);
+  }
+  A.setName = function (k) { return SET_NAME[k] || k; };
+  A.setChange = function (k, a, b) { return A.setName(k) + ' ' + setVal(k, a) + ' → ' + setVal(k, b); };
   A.fmtM = function (c) { return '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M'; };
   function open(S, at, isCm) {
     if (S.status === 'setup') return S.settings.startAt ? 'The auction opens ' + new Date(S.settings.startAt).toUTCString() : 'The auction hasn\'t started yet';
@@ -671,7 +696,7 @@
         if (!keys.length) return 'Nothing changed';
         // locked rules: once the auction has started they change only when the commissioner says "anyway"
         var locked = old.lockRules && S.status !== 'setup' && keys.some(function (k) { return k !== 'name'; });
-        if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change ' + keys.join(', ');
+        if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change the ' + keys.map(A.setName).join(', ');
         // a new cap (or bands, discount, future rule) can put a team over with what it has already won and leads
         var pre = overTeams(S), bud = S.teams.map(function (x) { return x.budget; });
         S.settings = nw; recap(S);
@@ -693,7 +718,7 @@
         S.settings = nw;
         if (keys.indexOf('caps') >= 0) recap(S);
         if (S.turn && keys.indexOf('nomSecs') >= 0) armTurn(S, at);
-        logE(S, at, { k: 'set', cm: 1, x: keys.join(', ') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
+        logE(S, at, { k: 'set', cm: 1, x: keys.map(function (k) { return A.setChange(k, old[k], nw[k]); }).join('; ') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
@@ -749,7 +774,7 @@
         L._u.pop();
         var us = []; S.log.forEach(function (e) { if (e.g === u.g && e.l === L.id && !e.u) { e.u = 1; us.push(e.s); } });
         if (L.ends < at) L.ends = A.addAwake(set, at, set.extSecs * 1000);
-        logE(S, at, { k: 'undo', cm: 1, l: L.id, p: L.pid, t: L.by, a: L.bid, us: us, x: us.length + ' bid' + (us.length === 1 ? '' : 's') + ' undone' });
+        logE(S, at, { k: 'undo', cm: 1, l: L.id, p: L.pid, t: L.by, a: L.bid, us: us, x: us.length + ' bid' + (us.length === 1 ? '' : 's') + ' undone' + (str(a.why, 200) && a.why.trim() ? ': ' + a.why.trim() : '') });
         // standing max bids that can beat the restored lead (or now have room to) bid again
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
@@ -759,6 +784,9 @@
         S.lots.splice(S.lots.indexOf(L), 1);
         S.done.push({ id: L.id, pid: L.pid, nomBy: L.nomBy, at: L.at, by: null, bid: L.bid, pay: 0, term: 0, void: 1, ret: 1, soldAt: at });
         if (set.nomMode === 'tokens' && teamOf(S, L.nomBy)) S.tok[L.nomBy] = (S.tok[L.nomBy] || 0) + 1;
+        // the nomination set the nominator's max (at least the opening bid): a lot taken down as a mistake takes that with it,
+        // or it would bid again the next time he's up. Other teams' maxes were their own choice and stay.
+        if (S.maxes[L.nomBy]) delete S.maxes[L.nomBy][L.pid];
         var vs = []; S.log.forEach(function (e) { if (e.l === L.id && !e.u && (e.k === 'bid' || e.k === 'auto' || e.k === 'cm' || e.k === 'open')) { e.u = 1; vs.push(e.s); } });
         logE(S, at, { k: 'void', cm: 1, l: L.id, p: L.pid, us: vs, x: str(a.why, 200) ? a.why : '' });
         if (S.turn) armTurn(S, at);
@@ -774,6 +802,8 @@
           var R = { id: d.id, pid: d.pid, nomBy: d.nomBy, at: d.at, bid: d.bid, by: d.by, leadAt: d.leadAt || d.soldAt, ends: A.addAwake(set, at, set.extSecs * 1000), n: d.n || 1 };
           S.done.splice(S.done.indexOf(d), 1);
           S.lots.push(R);
+          // closing it gave a nomination back; it closes again later and gives one back then, so take this one back now
+          if (set.nomMode === 'tokens') { var tt = set.tokenTo === 'winner' ? d.by : d.nomBy; if (teamOf(S, tt)) S.tok[tt] = Math.max(0, (S.tok[tt] || 0) - 1); }
           logE(S, at, { k: 'reopen', cm: 1, l: R.id, p: R.pid, t: R.by, a: R.bid });
         } else {
           d.ret = 1;

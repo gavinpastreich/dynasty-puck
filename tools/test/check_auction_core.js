@@ -232,7 +232,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   const before = A.awakeBetween(S.settings, T0 + 69 * H, L.ends);
   must(go(S, T0 + 69 * H, null, { type: 'cm.settings', patch: { sleep: { on: true, from: 120, to: 420, tz: 'America/New_York' } } }, true), 'the pause moved to 2-7 AM');
   eq(A.awakeBetween(S.settings, T0 + 69 * H, L.ends), before, 'clock time left unchanged by the move');
-  ok(S.log.some((e) => e.k === 'set' && /sleep/.test(e.x)), 'the change is in the history');
+  ok(S.log.some((e) => e.k === 'set' && /overnight pause .+ → /.test(e.x)), 'the change is in the history, in words (' + (S.log.filter((e) => e.k === 'set').pop() || {}).x + ')');
 })();
 
 // ------------------------------------------------------------------ the commissioner's tools
@@ -255,6 +255,8 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   must(go(S, T0 + 4 * M, null, { type: 'cm.void', lot: L.id, why: 'nominated by mistake' }, true), 'the commissioner takes the lot down');
   ok(!lotFor(S, 'p1') && A.available(S, 'p1'), 'p1 is back in the pool');
   eq(S.tok.A, 2, 'A got his nomination back');
+  eq(A.myMax(S, 'A', 'p1'), 0, 'the max A\'s nomination set goes with the lot (it would bid again the next time p1 is up)');
+  eq(A.myMax(S, 'B', 'p1'), 200, '...B\'s own max on p1 stays');
   // a sale given back to the pool, and one reopened
   go(S, T0 + 5 * M, 'C', { type: 'nominate', pid: 'p2', amt: 150 });
   A.tick(S, T0 + 2 * H);
@@ -265,8 +267,9 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   ok(A.available(S, 'p2'), 'p2 is available again');
   go(S, T0 + 2 * H, 'D', { type: 'nominate', pid: 'p3', amt: 120 });
   A.tick(S, T0 + 4 * H);
-  const d3 = A.sale(S, 'p3');
+  const d3 = A.sale(S, 'p3'), tokD = S.tok.D;
   must(go(S, T0 + 4 * H, null, { type: 'cm.unsell', lot: d3.id, how: 'reopen' }, true), 'sale reopened');
+  eq(S.tok.D, tokD - 1, 'the nomination the sale gave D back is taken back while he is up again');
   const R = lotFor(S, 'p3');
   eq([R.by, R.bid, R.ends], ['D', 120, T0 + 4 * H + 600e3], 'reopened at the same bid with the extension on the clock');
   // assign: over the limit needs force
@@ -521,8 +524,9 @@ function soak(label, cfg) {
   if (S.paused) { run({ at: now + 30 * 86400e3, by: { c: 1 }, a: { type: 'cm.resume' } }); run({ at: now + 60 * 86400e3, tick: 1 }); }
   ok(S.lots.length === 0, label + ': every lot closed in the end');
   ok(A.audit(S).length === 0, label + ': final sums: ' + A.audit(S).join('; '));
-  const sold = S.done.filter((d) => !d.ret && !d.void);
-  ok(sold.length > 30, label + ': ' + sold.length + ' players sold (' + okN + ' moves taken, ' + refused + ' refused)');
+  // sales made over the run (the commissioner's random give-backs take some back, so count the sales, not what stands)
+  const sold = S.done.filter((d) => !d.ret && !d.void), sales = S.log.filter((e) => e.k === 'sold').length;
+  ok(sales > 30, label + ': ' + sales + ' sales, ' + sold.length + ' standing (' + okN + ' moves taken, ' + refused + ' refused)');
   ok(okN > SOAK / 4, label + ': most moves were real');
   // replay: the records rebuild the same state
   const R = A.create(JSON.parse(JSON.stringify(setup)), T0);

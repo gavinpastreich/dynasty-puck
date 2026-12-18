@@ -211,7 +211,15 @@ function setupDoc() {
   // new passwords sign devices out
   const np = await call('POST', '/api/team-password', CM, { team: 'nbracken' });
   ok(np.ok && np.password && np.signedOut >= 1, 'commissioner gives nbracken a new password (' + np.signedOut + ' device signed out)');
-  ok((await call('GET', '/api/state', tok.nbracken)).status === 401, 'nbracken\'s old sign-in ended');
+  const old401 = await call('GET', '/api/state', tok.nbracken);
+  ok(old401.status === 401, 'nbracken\'s old sign-in ended');
+  ok(/new password for your team/.test(old401.err || ''), 'the signed-out device is told why (' + old401.err + ')');
+  // locked out after wrong guesses, then a new password from the commissioner: it works at once
+  let lk = null;
+  for (let i = 0; i < 9; i++) lk = await call('POST', '/api/login', null, { team: 'T13', password: 'guess' + i });
+  ok(lk.status === 429, 'T13 locked out after wrong guesses');
+  const np13 = await call('POST', '/api/team-password', CM, { team: 'T13' });
+  ok((await call('POST', '/api/login', null, { team: 'T13', password: np13.password })).ok, 'the commissioner\'s new password works at once, lockout or not');
   ok((await call('POST', '/api/login', null, { team: 'nbracken', password: su.passwords.nbracken })).status === 403, 'the old password is gone');
   const nb = await call('POST', '/api/login', null, { team: 'nbracken', password: np.password });
   ok(nb.ok, 'the new password works');
@@ -239,7 +247,7 @@ function setupDoc() {
   ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replay matches after the restore');
   ok((await call('POST', '/api/restore', CM, { file: '../access.json' })).status === 400, 'restore only takes a backup by its name');
   const ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((r) => r.json());
-  ok(ex.teams && Object.values(ex.maxes).every((m) => Object.keys(m).length === 0), 'the commissioner\'s download leaves the max bids out while the auction runs');
+  ok(ex.teams && Object.values(ex.maxes).every((m) => Object.keys(m).length === 0), 'the commissioner\'s download leaves the max bids out (running or over: they stay private)');
 
   // starting over needs the key, the commissioner and the words
   ok((await call('POST', '/api/setup', tok.SPG, { key, setup: setupDoc(), confirm: 'START OVER' })).status === 403, 'a manager can\'t start over, even with the key');

@@ -19,14 +19,18 @@ The room is three parts:
    **max bid**: it bids for you only as far as it must (one step over the next best), like eBay. Nobody else sees your
    max, not even the commissioner; the history shows a max only when it bids.
 3. **Nominate** when you have a nomination (tokens) or it's your turn (turns), with an opening bid of at least the minimum.
-4. Your **max you can bid** is your cap space left, keeping the minimum bid for each of your other open spots (and the
+4. The **most you can bid** (in the bar at the top) is your cap space left, keeping the minimum bid for each of your other open spots (and the
    top bid on one player, if the league sets one). The room refuses anything over it and says why. While you type a
    bid, the line under it says how many years it buys, through which season, what you'd pay with a hometown discount,
-   the cap space it leaves, and whether it puts you over a later season's cap.
+   the cap space it leaves, and whether it puts you over a later season's cap. Bids are in $M: `5.5`, `$5.5M` and a
+   decimal comma (`5,5`, as phones set to French or most European languages type it) are all $5.5M. A bid at least
+   twice HQ's estimate or the current bid (and $3M over it) asks first, with the years it buys, so a slip like `55`
+   for `5.5` doesn't go through. If another team's max bid tops yours the moment it lands, the room says so ("Outbid
+   at once: … still leads at …") instead of "Bid in", and a lot you set a max on says when that max has been topped.
 5. **Bid history** shows every bid, sale and commissioner change, in order. **Teams & cap** shows every team's cap
    space, spots, max bid and next season's room, live; tap a team for its cap sheet: the cap for each season, every
    contract already on the books (HQ's projection marked "~ projected" for an ELC or RFA call not made yet), dead cap,
-   traded cap, what it has won and what it leads.
+   traded cap, a total, what it has won and what it leads.
 6. **Results** shows who won each player, the winning bid, what he pays and his years (see below).
 7. The winning bid sets the contract's term (the league's bands, shown on **Rules**). The team that held a player
    continuously from the trade deadline until he became a free agent pays 10% less than its bid (never under the league
@@ -72,10 +76,11 @@ Every settings change is in the public history.
 ### Fixing things
 
 - Pause or resume (with a reason everyone sees).
-- Undo a lot's last bid.
-- Take a lot down (back to the pool, no sale).
+- Undo a lot's last bid (the room asks for a reason; the history shows it).
+- Take a lot down (back to the pool, no sale). The max bid its nomination set goes with it; other teams' maxes stay.
 - Set a lot's clock.
-- Give a sale back: to the pool, or reopen the bidding at the winning bid.
+- Give a sale back: to the pool, or reopen the bidding at the winning bid. With nominations by tokens, reopening takes
+  back the token the sale gave out.
 - Enter a sale made outside the room.
 - Nominate or bid for a team (a manager with no signal).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
@@ -84,7 +89,8 @@ Every settings change is in the public history.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
 - Post announcements.
 
-Each of these is logged with who and why.
+Each of these is logged with who and why. Settings changes are logged in words, old → new (e.g. "clock for a new
+lot 24 h → 2 h").
 
 ### The player pool and budgets
 
@@ -121,14 +127,17 @@ deal, cap space left, next season's room, open spots). Exports:
 - **🖨 Print**.
 
 **Bid history → ⬇ Full history CSV** gives every bid and change. The whole auction is also a JSON download
-(Commissioner → Server → Download everything).
+(Commissioner → Server → Download everything). Max bids are never in it, even after the end: they're private, and
+the bids they made are in the history.
 
 ## Sign-in (what "small and simple" means here)
 
 - **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. It's shown once, so the
   commissioner sends it privately. It can be typed in any case, with or without the dash.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
-  The commissioner can make a team a new password, which signs its devices out.
+  The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
+  lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
+  the next time it asks.
 - **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device.
 - **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again for a
   restore.
@@ -335,7 +344,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_core.js`: the rules. 290 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. 293 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -343,10 +352,10 @@ Run these before any change to the room goes out:
   - bid rules: bigger steps, bid units, the top bid, locked rules;
   - the cap: budgets from cap sheets, later seasons warned or refused, cap-sheet edits, undo;
   - results and the contract-sheet rows;
-  - every commissioner tool;
+  - every commissioner tool (a take-down clears only the nominator's max; reopening a sale takes its token back);
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (97 checks):
-  - sign-in, wrong passwords and rate limits;
+- `node tools/test/check_auction_server.js`: the server (100 checks):
+  - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids;
   - the record file and `--verify`;
@@ -363,12 +372,13 @@ Run these before any change to the room goes out:
   - no console errors.
 
   Needs Playwright.
-- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (33 checks):
+- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (36 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;
   - locked rules ask before a change and the history says so;
   - the cap-sheet editor;
   - bid hints, $0.1M units, bigger steps and the top bid;
+  - a decimal-comma bid, the "Outbid at once" message, and the question before a bid far over the going price;
   - Results, the CSV, the contract-sheet rows and the copy for Google Sheets;
   - every auction page at phone width, and no console errors.
 

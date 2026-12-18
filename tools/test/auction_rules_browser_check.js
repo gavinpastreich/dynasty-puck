@@ -129,6 +129,25 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const hint3 = await b.evaluate(() => (document.querySelector('.aur-lot .aur-hint') || {}).textContent || '');
   console.log('    lot hint at 5.6:', hint3);
   ok(hint3.length > 0, 'the lot card shows a hint for the typed bid');
+  // B raises the max to $8M (still leads at $5.6M: nobody else bid). A types "6,1" (a decimal comma): $6.1M, not $61M;
+  // B's max answers at once at $6.6M and A is told so, not "Bid in"
+  r = await b.evaluate(() => DP.AU.act({ type: 'max', pid: DP.AU.v.lots[0].pid, amt: 800 }));
+  await a.waitForSelector('.aur-lot form[data-form=bid] input');
+  await a.fill('.aur-lot form[data-form=bid] input', '6,1');
+  await a.click('.aur-lot form[data-form=bid] button');
+  await a.waitForFunction(() => /Outbid at once|Bid in/.test(document.body.innerText), null, { timeout: 5000 }).catch(() => {});
+  const ob = await a.evaluate(() => [DP.AU.v.lots[0].bid, DP.AU.v.lots[0].by, (document.body.innerText.match(/(Outbid at once|Bid in)[^\n]*/) || [''])[0]]);
+  console.log('    after 6,1:', ob[2]);
+  ok(r.ok && ob[0] === 660 && ob[1] === lt[2], `"6,1" is read as $6.1M and B's $8M max answers at $6.6M (${ob.slice(0, 2)})`);
+  ok(/^Outbid at once: .* still leads at \$6\.6M/.test(ob[2]), 'A is told at once that B still leads, not "Bid in"');
+  // a bid far over the estimate and the current bid (a slip like 25 for 2.5) asks first; saying no sends nothing
+  await a.evaluate(() => { window._cf = []; window._oc = window.confirm; window.confirm = (m) => { window._cf.push(m); return false; }; });
+  await a.fill('.aur-lot form[data-form=bid] input', '25');
+  await a.click('.aur-lot form[data-form=bid] button');
+  await a.waitForTimeout(400);
+  const cf = await a.evaluate(() => { const c = window._cf; window.confirm = window._oc; return [c, DP.AU.v.lots[0].bid]; });
+  console.log('    asked:', JSON.stringify(cf[0]).slice(0, 200));
+  ok(cf[0].length === 1 && /\$25\.0M/.test(cf[0][0]) && /×/.test(cf[0][0]) && /6-year deal/.test(cf[0][0]) && cf[1] === 660, 'a $25M bid on a $6.6M lot asks first (with the years); "no" sends nothing');
   r = await b.evaluate(() => DP.AU.act({ type: 'max', pid: DP.AU.v.lots[0].pid, amt: 3100 }));
   ok(r && !r.ok && /most anyone can bid/.test(r.err), 'a max over the $30M top bid is refused: ' + (r && r.err));
   // two sales: one entered by the commissioner, one run down
@@ -153,7 +172,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   console.log('    contract sheet CSV:\n' + csv.split('\n').slice(0, 3).map((l) => '      ' + l).join('\n'));
   ok(/^Player,Team,Position,GM,Age,Salary,Contract,Contract Signed,Term Length,28 Offseason Action Required,2025-26,2026-27,2027-28,2028-29,2029-30,2030-31,2031-32,2032-33\n/.test(csv), 'contract-sheet CSV has the 2026-27 sheet\'s columns (seasons 2025-26 to 2032-33)');
   ok(/,12000000,BID,2027,5,,,,12,12,12,12,12,UFA \| BID\n/.test(csv), 'the $12M deal: blank before 2027-28, 5 seasons at $12M, then UFA | BID in 2032-33');
-  ok(/,5600000,BID,2027,3,,,,5\.6,5\.6,5\.6,(RFA|UFA \| BID),,/.test(csv), 'the $5.6M deal: 3 seasons, then RFA or UFA | BID');
+  ok(/,6600000,BID,2027,3,,,,6\.6,6\.6,6\.6,(RFA|UFA \| BID),,/.test(csv), 'the $6.6M deal: 3 seasons, then RFA or UFA | BID');
   const [dl2] = await Promise.all([a.waitForEvent('download'), a.click('[data-dl=results]')]);
   ok(/Winning bid/.test(fs.readFileSync(await dl2.path(), 'utf8')), 'results CSV downloads');
   await a.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 });
