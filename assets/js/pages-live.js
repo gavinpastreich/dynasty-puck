@@ -227,7 +227,8 @@
     var badge = fin ? (sNow[0] === sNow[1] ? '<span class="badge warn" style="margin-left:auto">Final: tied</span>' : '<span class="badge good" style="margin-left:auto">Final: ' + esc(sNow[0] > sNow[1] ? a : b) + ' wins</span>')
       : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(U.teamAbbr(o.win >= o.loss ? a : b)) + ' ' + U.pct(Math.max(o.win, o.loss)) + ' to win</span>';
     var h = '<div class="card lv-card' + (a === me || b === me ? ' mine-card' : '') + '" style="margin-bottom:12px"><h2 style="flex-wrap:wrap">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + ' <span class="num">' + sNow[0] + '</span><span class="muted">–</span><span class="num">' + sNow[1] + '</span> ' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + (sNow[2] ? ' <span class="small muted">(' + sNow[2] + ' tied)</span>' : '') + badge + '</h2>';
-    if (onA || onB) h += '<p class="small" style="margin:0 0 8px"><span class="bad">●</span> On the ice now: ' + esc(U.teamAbbr(a)) + ' ' + onA + ', ' + esc(U.teamAbbr(b)) + ' ' + onB + ' players.</p>';
+    // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
+    if (onA || onB) h += '<p class="small" style="margin:0 0 8px"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamAbbr(a)) + ' ' + onA + ', ' + esc(U.teamAbbr(b)) + ' ' + onB + ' players.</p>';
     // on a phone the other matchups start as their score line; the categories open with this button
     h += '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">';
     // each team's projected final sits under its number now (it had its own column): on a phone the table was 467px in a

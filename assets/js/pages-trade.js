@@ -346,7 +346,9 @@
       var withTrade = function (before) { E.simSeason({ n: 1500, weeks: weeksA, alive: alive, then: function (after) {
         o.innerHTML = teams.map(function (t) {
           var b = before.find(function (r) { return r.t === t; }), a2 = after.find(function (r) { return r.t === t; });
-          return '<b>' + esc(U.teamName(t)) + '</b> playoffs ' + U.pct(b.po) + ' → ' + U.pct(a2.po) + ' (' + ui.delta((a2.po - b.po) * 100, 0) + ' pts), title ' + U.pct(b.champ, 1) + ' → ' + U.pct(a2.champ, 1);
+          // the change between the two numbers as shown ("1% → 1% (-1 pts)" read as a contradiction: eighth HQ usability test)
+          var dpo = Math.round(a2.po * 100) - Math.round(b.po * 100);
+          return '<b>' + esc(U.teamName(t)) + '</b> playoffs ' + U.pct(b.po) + ' → ' + U.pct(a2.po) + (dpo ? ' (' + ui.delta(dpo, 0) + ' pts)' : '') + ', title ' + U.pct(b.champ, 1) + ' → ' + U.pct(a2.champ, 1);
         }).join(' · ') + '<div class="small muted">Before: the odds every page shows (1,500 simulated seasons). After: the same 1,500 seasons, on the same random draws, with the trade made. Moves of about a point or less are within the simulation\'s noise.</div>';
         // the deal moves the teams' windows too, and Team context weighs this season at each team's weight before it
         // (seventh HQ usability test: "costs Wags" next to +15 points of playoff odds). Its 2026-27 part scales with the

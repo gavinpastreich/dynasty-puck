@@ -139,7 +139,7 @@
           { k: 'seed', l: 'Avg seed', cls: 'num', v: function (r) { return r.sim ? -r.sim.avgSeed : null; }, f: function (r) { return r.sim ? U.fmt(r.sim.avgSeed, 1) : '…'; } },
           { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', title: 'Chance of a top-8 finish (season sim). ' + (DP.midWeekNote ? DP.midWeekNote() : ''), v: function (r) { return r.sim ? r.sim.po : null; }, f: function (r) { return r.sim ? U.pct(r.sim.po) : '…'; } },
           { k: 'otr', l: 'Odds, 30 days', cls: 'num', title: 'Playoff odds since the night on file nearest 30 days back (nightly season sim; Playoff Picture)', v: function (r) { return r.od; }, f: function (r) { return r.od === undefined || r.od === null ? '' : (DP.oddsSpark ? DP.oddsSpark(r.t, 30, 64, 24) : '') + ' <span class="small">' + ui.delta(r.od * 100, 0) + '</span>'; } },
-          { k: 'champ', l: 'Title', cls: 'num', v: function (r) { return r.sim ? r.sim.champ : null; }, f: function (r) { return r.sim ? U.pct(r.sim.champ, 1) : '…'; } },
+          { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.sim ? r.sim.champ : null; }, f: function (r) { return r.sim ? U.pct(r.sim.champ, 1) : '…'; } },
           { k: 'p1', l: '#1 pick', cls: 'num', v: function (r) { return r.sim ? r.sim.slot[0] : null; }, f: function (r) { return r.sim ? U.pct(r.sim.slot[0], 1) : '…'; }, title: 'Chance of the worst record = first pick in the 2027 league draft' }
         ]
       });
@@ -189,15 +189,20 @@
           var pr = E.matchupProbs(A, B), mc = DP.bestWeekSim(A, B, w, gi), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
           var fav = mc.win >= mc.loss ? g[1] : g[2], favP = Math.max(mc.win, mc.loss);
           var swing = pr.map(function (x, c) { return [c, Math.abs(x.w - x.l)]; }).sort(function (x, y) { return x[1] - y[1]; }).slice(0, 3).map(function (x) { return E.CATS[x[0]].l; });
-          var edgeA = pr.map(function (x, c) { return [c, x.w - x.l]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3).map(function (x) { return E.CATS[x[0]].l; });
-          var edgeB = pr.map(function (x, c) { return [c, x.l - x.w]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3).map(function (x) { return E.CATS[x[0]].l; });
+          // a side's edges are the categories it is more likely to win than lose; one that leads in none gets its closest
+          // ones, said as such (it showed "Edges: Bethesda Bullies in Cor/Tk/PIM" while trailing in all 15: eighth usability test)
+          var edgeOf = function (sg, t) {
+            var r = pr.map(function (x, c) { return [c, sg * (x.w - x.l)]; }).sort(function (x, y) { return y[1] - x[1]; }), up = r.filter(function (x) { return x[1] > 0; });
+            var nm = function (l) { return l.slice(0, 3).map(function (x) { return E.CATS[x[0]].l; }).join('/'); };
+            return U.teamName(t) + (up.length ? ' in ' + nm(up) : ': none (closest in ' + nm(r) + ')');
+          };
           var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).N; })); };
           var gA = ng(A), gB = ng(B);
           var inj = E.rosters[g[1]].concat(E.rosters[g[2]]).filter(function (p) { return p.inj && p.r && p.WAR > 2 && E.injuredOut(p, wi); });
           var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
           var lines = [
-            (gi + 1) + '. ' + U.teamName(g[1]) + ' at ' + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.pct(mc.win) + ' / ' + U.pct(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(15 - ea, 1) + '.',
-            '   Edges: ' + U.teamName(g[1]) + ' in ' + edgeA.join('/') + '; ' + U.teamName(g[2]) + ' in ' + edgeB.join('/') + '. Swing cats: ' + swing.join(', ') + '.',
+            (gi + 1) + '. ' + U.teamName(g[1]) + ' at ' + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.pct(mc.win) + ' / ' + U.pct(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(pr.map(function (x) { return x.l + x.t / 2; })), 1) + '.',
+            '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
             '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk: ' + U.teamName(g[1]) + ' ' + U.pct(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.pct(B.r.gFail) + '.' : '')
           ];
           if (inj.length) lines.push('   Missing: ' + inj.map(function (p) { return p.n + ' (' + U.teamName(p.gm) + ')'; }).join(', ') + '.');

@@ -36,7 +36,9 @@
     if (set) start = set;
     else if (lu) lu.F.concat(lu.D, lu.G).forEach(function (x) { start[x.p.id] = 1; });
     var rows = (E.rosters[t] || []).map(function (p) {
-      var sc = p.nt26 && DP.nhl.sched[p.nt26], by = {}, has = {};
+      // no projection = not in the NHL (a junior or minor-league prospect): his NHL club's games aren't his (eighth HQ
+      // usability test: an 18-year-old in junior had 4 games), as E.games counts them
+      var sc = p.nt26 && p.r && DP.nhl.sched[p.nt26], by = {}, has = {};
       (sc || []).forEach(function (r) { has[r[0]] = 1; if (r[0] >= d0 && r[0] <= d1) by[r[0]] = r; });
       var g = days.filter(function (d) { return by[d]; });
       return { p: p, start: !!start[p.id], ir: p.fs === 'IR' && !start[p.id], by: by, b2b: g.filter(function (d) { return has[d - 1]; }), n: g.length };

@@ -2677,3 +2677,52 @@ about 1,400 numbers. The all-play %, Elo ratings, schedule luck, all 210 categor
   - check_fantrax.py tests `split_trades` on hubs, a three-team deal with a one-way leg, a cycle and separate swaps.
   - check_scoreboard.js checks that strength ranks follow the strengths with exact ties shared, that the shown so-far
     ranks share exact ties, and that the check note counts whole results.
+
+### Eighth usability pass on the HQ (2026-12-18)
+A test run as the first-place team (mcianfrani) getting ready for the playoffs, on desktop and an iPhone 13. Its
+questions: why are my title odds only 3rd, who are my likeliest playoff opponents, which of my players play most in the
+playoff weeks, and who would most raise my title odds for the cap room I have. What was wrong, and the fixes:
+- **Clinch math ignored the division seeds.** Playoff Picture's "clinched" and "clinch on its own" counted a top-8 finish
+  as safe only with 7 or fewer teams able to pass it. With division winners in seeds 1-2, a team can be passed by more
+  than 7 and still miss, or fewer and still make it. `DP.missAbove(t, divs, nPO)` works out how many teams can finish
+  above a team before it can miss (8 in this league: two divisions of 7). check_season.js brute-forces 400 random final
+  orders with the real seeding and checks that "in" and "out" never contradict the top 8.
+- **Weekly Preview "Edges" named categories a team was losing.** Each side now lists only the categories it is favored
+  in; with none it says "none (closest in ...)".
+- **"Weakest categories" differed between Team Hub and Trade Deadline** (z-score order vs rank order). `DP.weakCats` and
+  `DP.strongCats` (bottom or top half by rank, then by z-score) are used by both.
+- **Why the title odds trail the standings.** New `DP.poStrength()`: each team's all-play in the playoff weeks
+  (expected categories a week against every other team's projected optimal lineup, E.baseline), with `DP.titleWhy()`
+  putting it in one sentence on Team Hub and Playoff Picture: the standings only set the seeds, the title is three
+  one-week matchups, where this roster projects 6th of 14; a final against the favorite is 20% to win (E.simWeek).
+- **The projected bracket crowned the wrong team.** It moved on the likelier team of each pair, so the 3rd favorite
+  ended as "Champion" with the favorite out in round 2. The last column is now "Title odds", the three likeliest
+  champions wherever they sit, with a note when the favorite isn't carried to the final.
+- **Likeliest opponents.** The season sim now counts who each team meets in each playoff round (`opp[round]` in its
+  result, no random draws added, so every other number is the same). Playoff Picture's "Your path" lists the seed
+  spread and the three likeliest opponents per round, as shares of the seasons in which you get there. The
+  precomputed data/sim.js carries them from the next nightly run.
+- **Per-player games in the playoff weeks.** Playoff Picture has a table of your players' NHL games in rounds 1-3 and
+  the total, ★ for the final week's optimal lineup.
+- **Start advice and the Minors slot.** The Dashboard to-do and Opponent Scouting's Start list now say when a player to
+  start is in a Minors slot (move him up first) and, for an MNR player, his career GP against the graduation line and
+  the lock (`DP.minorsNote`, `DP.gradText`; Team Hub's graduation watch uses the same text, which also fixes a crash
+  when the graduation week was unknown).
+- **Title Path.** Each row shows his salary this season and whether it fits the cap space ("fits" or "$X over"), and the
+  8 best players on other teams whose salary fits the cap space are checked too. The title-odds column sits next to
+  the name (it was cut off on a phone), a change under half a point reads "no change", and the footnote says the old
+  team's number is a change and why the Trade Machine can read a point or two apart (its own 1,500 seasons).
+- **Phones.** Title odds (and the playoff-week Total) are phone columns on Standings, Season Sim, Playoff Picture,
+  Trade Deadline and the Dashboard table, so they show without scrolling sideways.
+- **Smaller.**
+  - The Trade Machine's playoff change is the difference between the two numbers shown (no more "1% → 1% (-1 pts)").
+  - The Dashboard's league-activity card says when Fantrax data is old and later moves are missing.
+  - Live says "On the ice at the last update, 7 h ago" instead of "now" when the feed is old.
+  - Team Hub's lineup check shows the Fantrax time in the same format as the banner (it was UTC).
+  - Weekly Preview's opponent expected categories come from the same probabilities (it used 15 minus ours).
+  - Weekly Matchup in a playoff week says a tie goes to the higher seed (the site's assumption, as in Rules).
+  - Season Sim and the My Page widget call the 53% "Round 2", as Playoff Picture does (was "Semis").
+  - The Calendar no longer gives NHL games to prospects who aren't in the NHL (it matches E.games).
+  - The playoff-week schedule says its counts include the goalies' games (the Calendar counts skaters).
+- **Checks.** check_season.js: the clinch brute force, `DP.missAbove`, playoff opponents adding up to each round's odds,
+  no team meeting itself, the playoff-week all-play range, the title-odds sentence, and Title Path's affordable extras.

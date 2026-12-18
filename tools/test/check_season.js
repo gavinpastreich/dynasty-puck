@@ -146,9 +146,24 @@ const Mf = DP.playoffMath(), top8 = order.slice(0, 8);
 const leaders = {}; order.forEach((t) => { const d = divs[t]; if (d && !leaders[d]) leaders[d] = t; });
 const inSet = new Set(top8.concat(Object.values(leaders)));
 ok(Mf[order[0]].left === 0, 'synthetic season is over');
-// season over, no ties: the top 6 are in whatever the division titles do (2 division winners could pass them), so are
-// the division winners; 7th-8th non-winners stay "not yet" (the rule is conservative); 9th and below non-winners are out
-const want = (t) => { const rk = order.indexOf(t) + 1, lead = Object.values(leaders).indexOf(t) >= 0; return rk <= 6 || lead ? 'in' : rk <= 8 ? 'alive' : 'out'; };
+// season over, no ties: the top 8 are in (a team that doesn't win its division has its own division winner above it, and
+// the other winner can only be below it if that whole division is, so it misses only with 8 above it), so are the
+// division winners; 9th and below non-winners are out
+const want = (t) => { const rk = order.indexOf(t) + 1, lead = Object.values(leaders).indexOf(t) >= 0; return rk <= 8 || lead ? 'in' : 'out'; };
+ok(E.teams.every((t) => DP.missAbove(t, divs, 8) === 8), 'two divisions of 7, 8 places: a team misses only with 8 others above it');
+// the rule checked by brute force: random final orders seeded as the league does (division winners 1-2, then by record); a team that had at most 7
+// others at or above it is always in the top 8 seeds
+{
+  let bad = 0, rnd = E.rng(4242);
+  for (let i = 0; i < 400; i++) {
+    const ord = E.teams.slice().sort(() => rnd() - 0.5), win = Object.values(divs).filter((d, j, a) => a.indexOf(d) === j).map((d) => ord.find((t) => divs[t] === d)), seeds = win.concat(ord.filter((t) => win.indexOf(t) < 0));
+    DP.league.standings = ord.map((t, j) => ({ t: t, W: 300 - 15 * j, L: 60 + 15 * j, T: 0 }));
+    const Mr = DP.playoffMath(), top = new Set(seeds.slice(0, 8));
+    ord.forEach((t) => { if (Mr[t].st === 'in' && !top.has(t)) bad++; if (Mr[t].st === 'out' && top.has(t)) bad++; });
+  }
+  ok(bad === 0, `clinched / out never contradict the real seeding over 400 random finishes (${bad} bad)`);
+}
+DP.league.standings = order.map((t, i) => ({ t: t, W: 300 - 15 * i, L: 60 + 15 * i, T: 0 }));
 order.forEach((t) => ok(Mf[t].st === want(t), `season over: ${t} (${order.indexOf(t) + 1}th) is ${want(t)} (got ${Mf[t].st})`));
 ok(order.every((t) => Mf[t].st !== 'out' || !inSet.has(t)), 'nobody who finished in a playoff place (or won a division) is out');
 ok(order.every((t) => Mf[t].st !== 'in' || inSet.has(t)), 'nobody outside a playoff place is clinched');
@@ -646,10 +661,26 @@ if (DP.values && DP.values.calls) {
   ok(E.sum(DP.stacksData(true).clubs.map((c) => c.n)) >= act.length, 'stacks: the whole roster has at least as many');
 }
 
+// ---- the season sim's playoff opponents: each round's shares add up to the chance of playing that round
+{
+  const R = E.baseSim(), sumO = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  // shares under 0.5% are left out, so a round's shares fall short of its odds by at most 0.5% per opponent left out
+  const fits = (o, p) => { const x = sumO(o); return x <= p + 0.001 && p - x <= 0.005 * Object.keys(o || {}).length + 0.005 * (E.teams.length - 1 - Object.keys(o || {}).length) + 1e-6; };
+  ok(R.every((r) => fits(r.opp[0], r.po) && fits(r.opp[1], r.r2) && fits(r.opp[2], r.fin)), 'season sim: playoff opponents add up to the odds of each round');
+  ok(R.filter((r) => r.po > 0.9).every((r) => Math.abs(sumO(r.opp[0]) - r.po) < 0.02), 'season sim: a sure playoff team\'s round-1 opponents add up to its odds');
+  ok(R.every((r) => [0, 1, 2].every((k) => !r.opp[k] || !(r.t in r.opp[k]))), 'season sim: no team meets itself');
+  const S = DP.poStrength();
+  ok(E.teams.every((t) => S.ap[t] > 0 && S.ap[t] < E.NC && S.rank[t] >= 1 && S.rank[t] <= E.teams.length), 'playoff-week strength: all-play inside 0-15, ranks 1-14');
+  const why = DP.titleWhy(R.slice().sort((a, b) => b.po - a.po)[0].t, R);
+  ok(typeof why === 'string' && /Title odds \d+(st|nd|rd|th)/.test(why) && /one-week matchup/.test(why), 'title odds explained for a playoff team');
+}
+
 // ---- Title Path: a candidate added to the roster, same random numbers as the baseline
 {
   const base = DP.pathBase(200), C = DP.pathCandidates('ROO', 3, 3);
   ok(C.length === 6 && C.slice(0, 3).every((p) => !p.gm) && C.slice(3).every((p) => p.gm && p.gm !== 'ROO'), 'title path: free agents and other teams\' players');
+  const Cc = DP.pathCandidates('ROO', 3, 3, 4), spc = E.teamCap('ROO')[0].space;
+  ok(Cc.length <= 10 && JSON.stringify(Cc.slice(0, 6).map((p) => p.id)) === JSON.stringify(C.map((p) => p.id)) && Cc.slice(6).every((p) => p.gm && p.gm !== 'ROO' && p.sal26 <= spc + 1e-9 && C.indexOf(p) < 0), 'title path: affordable extras fit the cap space and repeat no one');
   const r1 = DP.pathEval('ROO', C[3], base, 200);
   ok(isFinite(r1.dCh) && isFinite(r1.dPo) && r1.from && r1.from.t === C[3].gm && near(r1.po - r1.dPo, base.ROO.po), 'title path: odds with him, his old team without him');
   ok(near(DP.pathEval('ROO', C[3], base, 200).dCh, r1.dCh), 'title path: same seed, same answer');
