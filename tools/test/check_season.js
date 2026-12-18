@@ -238,6 +238,10 @@ if (V) {
   ok(V.ref[0] === nD && V.ref[V.ref.length - 1] === 0, 'movers: comparison dates run from tonight back to the first night');
   V.windows.forEach((d, k) => ok(Date.parse(V.dates[V.ref[k + 1]] + 'T12:00:00Z') <= lastT - d * 864e5 || V.ref[k + 1] === 0, `movers: the ${d}-day comparison is at least ${d} days back`));
   ok(V.dates.every((d, i) => !i || d > V.dates[i - 1]), 'movers: dates in order');
+  // no empty nights (a build that lost the league's rosters, like 2026-12-16, is left out of the history)
+  const valued = (i) => Object.values(V.p).filter((o) => o.v[i] !== null).length, nTop = valued(nD);
+  const thin = V.dates.filter((d, i) => valued(i) < nTop * 0.5);
+  ok(nTop > 300 && !thin.length, `movers: every night values most players (${nTop} tonight${thin.length ? '; empty: ' + thin.join(', ') : ''})`);
   const same = V.dates[nD] === String(DP.meta.built).slice(0, 10);
   let close = 0, tot = 0;
   Object.keys(V.p).forEach((id) => {
