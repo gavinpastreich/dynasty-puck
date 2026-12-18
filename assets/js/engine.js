@@ -1932,14 +1932,23 @@
       if (a.kind === 'usedpick') return curve[Math.round((a.round - 1) * n + n / 2)] * L.pick;
       return E.assetValue(a, L);
     };
+    // a player's value moves with lam, disc and now only, a pick's with disc and pick: each kept per asset and those
+    // settings (the 900-lens grid re-valued every player 9 times over; the same numbers)
+    var LAMS = [0, 0.25, 0.5, 0.75, 1], DISCS = [0.7, 0.8, 0.85, 0.9, 0.95], PICKS = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10], NOWS = [0.5, 1, 1.5, 2];
+    var memo = function (a, L, li, di, pi, ni) {
+      var k = a.kind === 'player' ? (li * DISCS.length + di) * NOWS.length + ni : a.kind === 'pick' ? di * PICKS.length + pi : -1;
+      if (k < 0) return val(a, L);
+      var m = a._m || (a._m = []), v = m[k];
+      return v !== undefined ? v : (m[k] = val(a, L));
+    };
     var best = null, grid = [];
-    [0, 0.25, 0.5, 0.75, 1].forEach(function (lam) {
-      [0.7, 0.8, 0.85, 0.9, 0.95].forEach(function (disc) {
-        [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10].forEach(function (pick) {
-          [0.5, 1, 1.5, 2].forEach(function (now) {
+    LAMS.forEach(function (lam, li) {
+      DISCS.forEach(function (disc, di) {
+        PICKS.forEach(function (pick, pi) {
+          NOWS.forEach(function (now, ni) {
             var L = { lam: lam, disc: disc, pick: pick, now: now }, err = 0;
             usable.forEach(function (x) {
-              var vals = Object.keys(x.sides).map(function (k) { return x.sides[k].reduce(function (s, a) { return s + Math.max(0, val(a, L)); }, 0); });
+              var vals = Object.keys(x.sides).map(function (k) { return x.sides[k].reduce(function (s, a) { return s + Math.max(0, memo(a, L, li, di, pi, ni)); }, 0); });
               var tot = vals.reduce(function (s, v) { return s + v; }, 0) || 1;
               var mean = tot / vals.length;
               vals.forEach(function (v) { err += Math.pow((v - mean) / tot, 2); });

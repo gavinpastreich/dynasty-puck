@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-18T13:00+00:00",
+"fetched": "2026-12-18T16:17+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1837,11 +1837,29 @@
 ],
 "n8483669": [
 {
+"d": "2026-12-18",
+"k": [],
+"s": "Blue Seat Blogs (NYR)",
+"t": "New York Rangers forward Adam Sykora to play in Hartford this weekend",
+"u": "https://blueseatblogs.com/2026/12/18/new-york-rangers-adam-sykora-hartford/",
+"w": 2
+},
+{
 "d": "2026-12-07",
 "k": [],
 "s": "Blue Seat Blogs (NYR)",
 "t": "Adam Sykora could return this month for New York Rangers",
 "u": "https://blueseatblogs.com/2026/12/07/adam-sykora-could-return-ny-rangers/",
+"w": 2
+}
+],
+"n8483676": [
+{
+"d": "2026-12-18",
+"k": [],
+"s": "NHL.com",
+"t": "Watch: Halliday, Sanderson walk Christmas markets at Global Series",
+"u": "https://www.nhl.com/news/senators-halliday-sanderson-walk-christmas-markets-in-germany-at-nhl-global-series",
 "w": 2
 }
 ],
@@ -2463,6 +2481,14 @@
 }
 ],
 "n8484197": [
+{
+"d": "2026-12-18",
+"k": [],
+"s": "NHL.com",
+"t": "Blackhawks forwards Nazar, Moore sample best, wurst of Germany ahead of Global Series",
+"u": "https://www.nhl.com/news/blackhawks-nazar-moore-sample-german-food-at-nhl-global-series",
+"w": 2
+},
 {
 "d": "2026-11-12",
 "k": [
@@ -4074,6 +4100,14 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-18",
+"k": [],
+"s": "NHL.com",
+"t": "Hutson staying focused for Capitals despite growing Calder hype",
+"u": "https://www.nhl.com/news/cole-hutson-staying-focused-for-washington-capitals-despite-growing-calder-hype",
+"w": 2
+},
+{
 "d": "2026-12-16",
 "k": [
 "hot"
@@ -4169,14 +4203,6 @@
 "s": "Sportsnet",
 "t": "Sunday Overreactions: Cole Hutson emerging as NHL’s most creative player",
 "u": "https://www.sportsnet.ca/nhl/article/sunday-overreactions-cole-hutson-emerging-as-nhls-most-creative-player/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "Daily Faceoff",
-"t": "Which Hutson brother is better?",
-"u": "https://www.dailyfaceoff.com/news/which-lane-cole-hutson-brother-is-better-montreal-canadiens-washington-capitals",
 "w": 2
 }
 ],
@@ -6038,6 +6064,14 @@
 ],
 "n8486085": [
 {
+"d": "2026-12-18",
+"k": [],
+"s": "Sportsnet",
+"t": "Prospects Report: Canada’s Mathis Preston rides ‘roller-coaster’ to world juniors",
+"u": "https://www.sportsnet.ca/world-juniors/article/prospects-report-canadas-mathis-preston-rides-roller-coaster-to-world-juniors/",
+"w": 2
+},
+{
 "d": "2026-12-07",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -6443,7 +6477,7 @@
 },
 "sources": [
 {
-"n": 59,
+"n": 64,
 "name": "NHL.com stories by player",
 "note": "488 players asked",
 "ok": true,
@@ -6564,7 +6598,7 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "9 new matches",
+"note": "8 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -6620,14 +6654,14 @@
 {
 "n": 10,
 "name": "Blue Seat Blogs (NYR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://blueseatblogs.com/feed/"
 },
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },

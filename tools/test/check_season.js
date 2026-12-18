@@ -376,6 +376,24 @@ HW.forEach((w) => {
   });
 });
 ok(!HW.length || dfiles.length >= HW.length, 'flow: a day file for every week played');
+// worked out a few days per turn (the Weekly, the chart button, the Team Hub chips): the same flow as in one go
+HW.filter((w) => DP.weekDays[w.n]).slice(-3).forEach((w) => {
+  const g = w.games[0], D0 = DP.weekDays[w.n], q = [], st = global.setTimeout, now = Date.now; let clock = 0;
+  const F1 = DP.matchFlow(w.n, g.a, g.b, 250);
+  DP.weekDays[w.n] = Object.assign({}, D0); // a new day file: not the kept flow
+  global.setTimeout = (f) => q.push(f); Date.now = () => (clock += 15);
+  let F2 = null, calls = 0, turns = 0;
+  DP.matchFlow(w.n, g.a, g.b, 250, (F) => { F2 = F; calls++; });
+  while (q.length) { turns++; q.shift()(); }
+  ok(calls === 1 && turns >= 2 && JSON.stringify(F2) === JSON.stringify(F1), `flow week ${w.n} ${g.a}-${g.b}: a few days a turn (${turns} turns) = in one go`);
+  let F3 = null; DP.matchFlow(w.n, g.a, g.b, 250, (F) => { F3 = F; });
+  ok(F3 === F2, `flow week ${w.n}: kept, handed back at once the second time`);
+  DP.weekDays[w.n] = Object.assign({}, D0);
+  let alive = true, c4 = 0; DP.matchFlow(w.n, g.a, g.b, 250, () => c4++, () => alive); alive = false;
+  while (q.length) q.shift()();
+  ok(c4 === 0, `flow week ${w.n}: stops when the page has moved on`);
+  global.setTimeout = st; Date.now = now; DP.weekDays[w.n] = D0;
+});
 
 // ---- best single days (Record Book) = the real maximum over every day file
 const DR = DP.dayRecords(Object.values(DP.weekDays));
@@ -675,6 +693,23 @@ ok(['feed', 'catprofile', 'ranges', 'upcoming', 'outlook', 'rivals', 'topassets'
   ok(E.sum(E.teams.map((t) => T[t].filter((b) => b.k === 'totw').length)) === HW.filter((w) => w.games && w.games.length).length, 'trophies: one team of the week per week');
   ok(E.sum(E.teams.map((t) => T[t].filter((b) => b.k === 'catrec').length)) === DP.recordData().cats.filter((c) => c.best).length, 'trophies: one record holder per category');
   if (DP.values && DP.values.calls) ok(E.sum(E.teams.map((t) => T[t].filter((b) => b.k === 'heist').length)) === DP.modelCalls().filter((m) => m.res === 0 && m.pd <= 0.25).length, 'trophies: heists = upsets from 25% or less');
+  // the Team Hub asks for its own team only (the other teams' clean-sheet checks skipped): the same badges for that team
+  ok(E.teams.every((t) => JSON.stringify(DP.trophies(Object.values(DP.weekDetail || {}), t)[t]) === JSON.stringify(T[t])), 'trophies: one team\'s case = its case in the full set');
+}
+
+// ---- U.inTurns: every item once, in order, a slice at a time; done once at the end; stops when the page moves on
+{
+  const q = [], st = global.setTimeout, now = Date.now; let clock = 0;
+  global.setTimeout = (f) => q.push(f); Date.now = () => (clock += 15);
+  const seen = [], items = Array.from({ length: 50 }, (_, i) => i); let done = 0, turns = 1;
+  U.inTurns(items, (x, i) => seen.push([x, i]), () => done++);
+  while (q.length) { turns++; q.shift()(); }
+  ok(seen.length === 50 && seen.every((x, i) => x[0] === i && x[1] === i) && done === 1 && turns > 5, `inTurns: 50 items in order over ${turns} turns, done once`);
+  let alive = true, n2 = 0, d2 = 0; U.inTurns(items, () => { n2++; if (n2 === 7) alive = false; }, () => d2++, () => alive);
+  while (q.length) q.shift()();
+  ok(n2 > 0 && n2 < 50 && d2 === 0, `inTurns: stops once alive() is false (${n2} done, no finish)`);
+  let d3 = 0; U.inTurns([], () => {}, () => d3++); ok(d3 === 1 && !q.length, 'inTurns: an empty list finishes at once');
+  global.setTimeout = st; Date.now = now;
 }
 
 // ---- Category carriers: the starters' lines add up to the team's season totals

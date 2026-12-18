@@ -279,10 +279,12 @@
         var yp = ywf.dataset.ywf.split('|');
         DP.loadDays(+yp[0], function (D) {
           if (!D || !document.body.contains(ywf)) return;
-          var F = DP.matchFlow(+yp[0], yp[1], yp[2], 600); if (!F || F.pts.length < 3) return;
-          var w = 150, hh = 34, k = F.pts.length - 1, pts = F.pts.map(function (p, i) { return [(4 + i / k * (w - 8)).toFixed(1), (3 + (1 - p.win - p.tie / 2) * (hh - 6)).toFixed(1)]; });
-          ywf.innerHTML = '<svg width="' + w + '" height="' + hh + '" viewBox="0 0 ' + w + ' ' + hh + '" aria-label="Win chance after each day"><line x1="0" x2="' + w + '" y1="' + (hh / 2) + '" y2="' + (hh / 2) + '" stroke="var(--line)" stroke-dasharray="3 3"/><polyline points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="none" stroke="var(--tc, var(--accent))" stroke-width="2"/>' +
-            pts.map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.4" fill="var(--tc, var(--accent))"/>'; }).join('') + '</svg><span class="small muted">win chance day by day</span>';
+          DP.matchFlow(+yp[0], yp[1], yp[2], 600, function (F) {
+            if (!F || F.pts.length < 3 || !document.body.contains(ywf)) return;
+            var w = 150, hh = 34, k = F.pts.length - 1, pts = F.pts.map(function (p, i) { return [(4 + i / k * (w - 8)).toFixed(1), (3 + (1 - p.win - p.tie / 2) * (hh - 6)).toFixed(1)]; });
+            ywf.innerHTML = '<svg width="' + w + '" height="' + hh + '" viewBox="0 0 ' + w + ' ' + hh + '" aria-label="Win chance after each day"><line x1="0" x2="' + w + '" y1="' + (hh / 2) + '" y2="' + (hh / 2) + '" stroke="var(--line)" stroke-dasharray="3 3"/><polyline points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="none" stroke="var(--tc, var(--accent))" stroke-width="2"/>' +
+              pts.map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.4" fill="var(--tc, var(--accent))"/>'; }).join('') + '</svg><span class="small muted">win chance day by day</span>';
+          }, function () { return document.body.contains(ywf); });
         });
       }
 
@@ -364,7 +366,7 @@
       h += '<div class="card" id="tj-cap"><h2>Cap by season <a class="btn sm" href="' + U.hash('offseason', null, { team: t === DP.state.team ? undefined : t }) + '" style="margin-left:auto">Plan next season →</a></h2><div class="hint">Committed salary by contract type (Fantrax salaries; future years from the contract sheet). Red line = the cap by season ($' + E.capY(0) + 'M, $' + E.capY(1) + 'M, $' + E.capY(2) + 'M projected).</div><div id="t-cap"></div></div>';
       h += '<div class="card" id="tj-pipe"><h2>Age profile & pipeline</h2><div id="t-age"></div></div>';
       h += DP.irCard ? DP.irCard(t) : '';
-      h += DP.radarTeamCard ? DP.radarTeamCard(t) : '';
+      h += DP.radarTeamCard ? '<div id="t-radar" hidden></div>' : '';
       h += DP.luckTeamCard ? DP.luckTeamCard(t) : '';
       h += '<div class="card"><h2>Category strategy (punt check)</h2><div class="hint">If your weekly lineup ignored one category, would you win more categories overall? Each row re-optimizes every week still to lock with that category\'s weight set to zero.</div><div id="t-punt"><p class="muted small">Calculating…</p></div></div>';
       h += '<div class="card"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the optimal weekly lineup (24 regular-season weeks). Part-time starters are your streaming and trade chips.</div><div id="t-usage"></div></div>';
@@ -380,6 +382,15 @@
         c.dataset.tv = VIEW_OF[c.id] || (m ? m[1] : 'roster');
       });
       TV.wire(el);
+      // the Prospect Radar card a turn later: the first one builds the whole radar (a tenth of a second on a phone); it
+      // goes in the Roster & cap view like the card it stands in for
+      if (DP.radarTeamCard) setTimeout(function () {
+        var rb = U.qs('#t-radar', el); if (!rb) return;
+        var w = document.createElement('div'); w.innerHTML = DP.radarTeamCard(t); var c = w.firstElementChild;
+        if (!c) { rb.remove(); return; }
+        var on = U.qs('[data-tview].on', el); c.dataset.tv = 'roster'; c.classList.toggle('tv-off', !!on && on.dataset.tview !== 'roster');
+        rb.replaceWith(c);
+      }, 0);
       if (DP.fillWeekFlows) DP.fillWeekFlows(el);
       if (DP.teamRegrets && DP.loadWeeks) {
         var rns = E.history().weeks.map(function (w) { return w.n; });
@@ -388,7 +399,7 @@
           var cbx = U.qs('#t-carry', el); if (cbx && DP.carriers) cbx.innerHTML = DP.carriersHtml(DP.carriers(t, details));
           if (DP.trophies && DP.loadValues && rns.length) DP.loadValues(function () {
             var tb = U.qs('#t-troph', el); if (!tb) return;
-            var T = DP.trophies(details)[t] || []; if (!T.length) return;
+            var T = DP.trophies(details, t)[t] || []; if (!T.length) return;
             tb.hidden = false; tb.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>🏅 Trophy case:</span>' + DP.trophyHtml(T) + '<a href="#/trophies">All teams →</a></div>';
           });
           if (DP.gmReport && DP.loadValues && rns.length) DP.loadValues(function () {
@@ -462,7 +473,8 @@
 
       // recommendations (async: exact FA fits take a moment)
       // (in two turns: together they were most of a second's freeze on a phone-speed CPU)
-      setTimeout(function () { recs(t, s, U.qs('#recs', el)); setTimeout(function () { strategyCard(t, s, U.qs('#t-strat', el)); }, 0); }, 30);
+      // (each a slice at a time too: a third of a second apiece on a phone)
+      setTimeout(function () { recs(t, s, U.qs('#recs', el), function () { setTimeout(function () { strategyCard(t, s, U.qs('#t-strat', el)); }, 0); }); }, 30);
       // usage
       var starts = {}, benchW = {};
       for (var wi2 = 0; wi2 < E.REG_WEEKS; wi2++) {
@@ -477,18 +489,27 @@
       }).join('') + '</tbody></table></div>';
       setTimeout(function () {
         var box = U.qs('#t-punt', el); if (!box) return;
-        var pa = E.puntAnalysis(t).sort(function (a, b) { return b.total - a.total; });
-        var good = pa.filter(function (x) { return x.total > 0.25; });
-        box.innerHTML = (good.length ? '<p class="small"><b>Worth considering:</b> ' + good.slice(0, 3).map(function (x) { return 'ignore <b>' + esc(E.CATS[x.c].l) + '</b> (' + U.sgn(x.total, 1) + ' cat W)'; }).join(', ') + '.</p>' : '<p class="small">No single-category punt helps at the lineup level. Your best lineups already balance the categories. A real punt means trading those assets for help elsewhere.</p>') +
-          '<div class="tbl-wrap"><table class="t"><thead><tr><th>Ignore</th><th class="num">That cat</th><th class="num">Other cats</th><th class="num">Net</th></tr></thead><tbody>' + pa.map(function (x) {
-            return '<tr><td><b>' + esc(E.CATS[x.c].l) + '</b></td><td class="num">' + ui.delta(x.own, 1) + '</td><td class="num">' + ui.delta(x.others, 1) + '</td><td class="num"><b>' + ui.delta(x.total, 1) + '</b></td></tr>';
-          }).join('') + '</tbody></table></div>';
+        // a category a turn (all fifteen in one go: an eighth of a second on a phone)
+        var pa = [];
+        var base = E.baseWins(t);
+        U.inTurns(E.CATS, function (cat, c) { // one category of E.puntAnalysis
+          var m = {}; m[cat.k] = 0;
+          var res = E.withWeights(m, function () { return E.seasonCatWins(t, E.rosters[t]); });
+          pa.push({ c: c, total: res.total - base.total, own: res.byCat[c] - base.byCat[c], others: (res.total - res.byCat[c]) - (base.total - base.byCat[c]) });
+        }, function () {
+          pa.sort(function (a, b) { return b.total - a.total; });
+          var good = pa.filter(function (x) { return x.total > 0.25; });
+          box.innerHTML = (good.length ? '<p class="small"><b>Worth considering:</b> ' + good.slice(0, 3).map(function (x) { return 'ignore <b>' + esc(E.CATS[x.c].l) + '</b> (' + U.sgn(x.total, 1) + ' cat W)'; }).join(', ') + '.</p>' : '<p class="small">No single-category punt helps at the lineup level. Your best lineups already balance the categories. A real punt means trading those assets for help elsewhere.</p>') +
+            '<div class="tbl-wrap"><table class="t"><thead><tr><th>Ignore</th><th class="num">That cat</th><th class="num">Other cats</th><th class="num">Net</th></tr></thead><tbody>' + pa.map(function (x) {
+              return '<tr><td><b>' + esc(E.CATS[x.c].l) + '</b></td><td class="num">' + ui.delta(x.own, 1) + '</td><td class="num">' + ui.delta(x.others, 1) + '</td><td class="num"><b>' + ui.delta(x.total, 1) + '</b></td></tr>';
+            }).join('') + '</tbody></table></div>';
+        }, function () { return document.body.contains(box); });
       }, 60);
     }
   };
 
-  function recs(t, s, box) {
-    if (!box) return;
+  function recs(t, s, box, then) {
+    if (!box) return then && then();
     var E = DP.E, TS = DP.teamSummary(), h = '';
     var order = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
     var weak = order.slice(0, 4), strong = order.slice(-4).reverse();
@@ -496,34 +517,38 @@
     // FA targets: rank by quick gain, then exact
     var fas = E.P.filter(function (p) { return !p.gm && p.r && p.projGP >= 10; });
     fas.forEach(function (p) { p._q = E.quickGain(t, p); });
-    var cand = fas.sort(U.by(function (p) { return p._q; }, true)).slice(0, 80).map(function (p) { return { p: p, g: E.gain(t, [p], []) }; }).sort(function (a, b) { return b.g.total - a.g.total; }).slice(0, 5);
-    h += '<h3>Free-agent targets</h3><ul class="list-plain">' + cand.map(function (x) {
-      var best = x.g.byCat.map(function (v, c) { return [c, v]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (y) { return y[1] > 0.05; });
-      return '<li>' + ui.pos(x.p) + '<span>' + ui.pcell(x.p) + '<br><span class="small muted">helps ' + best.map(function (y) { return E.CATS[y[0]].l; }).join(', ') + '</span></span><span class="num" style="margin-left:auto">' + ui.delta(x.g.total, 1) + ' cat W</span></li>';
-    }).join('') + '</ul>';
-    // trade partners: complementary strengths
-    var catL = function (list) { return list.map(function (x) { return E.CATS[x.c].l; }).join(', ') || '–'; };
-    var partners = DP.partnersBrief ? DP.partnersBrief(t, 3) : [];
-    h += '<h3>Complementary trade partners</h3><ul class="list-plain">' + partners.map(function (x) {
-      return '<li><span>' + U.teamChip(x.t, { link: 1, b: 1 }) + '<br><span class="small muted">they have: ' + esc(catL(x.get)) + ' · they need: ' + esc(catL(x.give)) + '</span></span><a class="btn sm" style="margin-left:auto" href="' + U.hash('trade', null, { t: t + ',' + x.t }) + '">Build trade</a></li>';
-    }).join('') + '</ul><p class="small"><a href="' + U.hash('cats', null, { team: t, view: 'mine' }) + '">All 13 teams, category by category →</a></p>';
-    // cap / contract flags
-    var flags = [];
-    var ros = E.rosters[t];
-    var nextYr = s.cap[1];
-    if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in 2026-27.</span>');
-    flags.push('2027-28 commitments ' + U.m(nextYr.total) + ' of a $' + E.capY(1) + 'M cap (' + U.m(nextYr.space) + ' space before re-signings and ELCs).');
-    var acts = ros.filter(function (p) { return p.act27; });
-    if (acts.length) flags.push(acts.length + ' player' + (acts.length > 1 ? 's' : '') + ' on the 2027 offseason action list: ' + acts.map(function (p) { var d = DP.nextLabel ? DP.nextLabel(p) : null; return ui.plink(p) + (d && /^UFA/.test(d.t) ? ' <span class="faint small" title="No RFA rights (27 or older on June 30, or the deal ends in UFA): the Offseason Planner lists this player under the UFA auction, not the decisions">(UFA, no decision)</span>' : ''); }).join(', ') + '. <a href="#/offseason">Plan it →</a>');
-    // graduated already or projected to this season: each signs an ELC next summer (the graduated ones were left out,
-    // so this said 1 where the Offseason Planner listed 2-5. HQ usability test)
-    var grads = ros.filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].status === 'graduated' || x[1].week !== null; });
-    var nDone = grads.filter(function (x) { return x[1].status === 'graduated'; }).length, elc = E.RULES.elcSalary || 1.5;
-    if (grads.length) flags.push(grads.length + ' MNR player' + (grads.length > 1 ? 's' : '') + ' ' + (nDone === grads.length ? (grads.length > 1 ? 'have' : 'has') + ' graduated' : nDone ? 'graduated (' + nDone + ') or projected to graduate this season (' + (grads.length - nDone) + ')' : 'projected to graduate this season') + ': each signs an ELC next summer at ' + U.m(elc) + ', ' + U.m(grads.length * elc) + ' total.');
-    var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
-    if (dead.length) flags.push('Negative-value contracts: ' + dead.map(function (p) { return ui.plink(p) + ' (' + U.sm(p.surplus) + ')'; }).join(', ') + '.');
-    h += '<h3>Cap & contract notes</h3><ul>' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';
-    box.innerHTML = h;
+    var cand = [];
+    U.inTurns(fas.sort(U.by(function (p) { return p._q; }, true)).slice(0, 80), function (p) { cand.push({ p: p, g: E.gain(t, [p], []) }); }, function () {
+      cand = cand.sort(function (a, b) { return b.g.total - a.g.total; }).slice(0, 5);
+      h += '<h3>Free-agent targets</h3><ul class="list-plain">' + cand.map(function (x) {
+        var best = x.g.byCat.map(function (v, c) { return [c, v]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (y) { return y[1] > 0.05; });
+        return '<li>' + ui.pos(x.p) + '<span>' + ui.pcell(x.p) + '<br><span class="small muted">helps ' + best.map(function (y) { return E.CATS[y[0]].l; }).join(', ') + '</span></span><span class="num" style="margin-left:auto">' + ui.delta(x.g.total, 1) + ' cat W</span></li>';
+      }).join('') + '</ul>';
+      // trade partners: complementary strengths
+      var catL = function (list) { return list.map(function (x) { return E.CATS[x.c].l; }).join(', ') || '–'; };
+      var partners = DP.partnersBrief ? DP.partnersBrief(t, 3) : [];
+      h += '<h3>Complementary trade partners</h3><ul class="list-plain">' + partners.map(function (x) {
+        return '<li><span>' + U.teamChip(x.t, { link: 1, b: 1 }) + '<br><span class="small muted">they have: ' + esc(catL(x.get)) + ' · they need: ' + esc(catL(x.give)) + '</span></span><a class="btn sm" style="margin-left:auto" href="' + U.hash('trade', null, { t: t + ',' + x.t }) + '">Build trade</a></li>';
+      }).join('') + '</ul><p class="small"><a href="' + U.hash('cats', null, { team: t, view: 'mine' }) + '">All 13 teams, category by category →</a></p>';
+      // cap / contract flags
+      var flags = [];
+      var ros = E.rosters[t];
+      var nextYr = s.cap[1];
+      if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in 2026-27.</span>');
+      flags.push('2027-28 commitments ' + U.m(nextYr.total) + ' of a $' + E.capY(1) + 'M cap (' + U.m(nextYr.space) + ' space before re-signings and ELCs).');
+      var acts = ros.filter(function (p) { return p.act27; });
+      if (acts.length) flags.push(acts.length + ' player' + (acts.length > 1 ? 's' : '') + ' on the 2027 offseason action list: ' + acts.map(function (p) { var d = DP.nextLabel ? DP.nextLabel(p) : null; return ui.plink(p) + (d && /^UFA/.test(d.t) ? ' <span class="faint small" title="No RFA rights (27 or older on June 30, or the deal ends in UFA): the Offseason Planner lists this player under the UFA auction, not the decisions">(UFA, no decision)</span>' : ''); }).join(', ') + '. <a href="#/offseason">Plan it →</a>');
+      // graduated already or projected to this season: each signs an ELC next summer (the graduated ones were left out,
+      // so this said 1 where the Offseason Planner listed 2-5. HQ usability test)
+      var grads = ros.filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].status === 'graduated' || x[1].week !== null; });
+      var nDone = grads.filter(function (x) { return x[1].status === 'graduated'; }).length, elc = E.RULES.elcSalary || 1.5;
+      if (grads.length) flags.push(grads.length + ' MNR player' + (grads.length > 1 ? 's' : '') + ' ' + (nDone === grads.length ? (grads.length > 1 ? 'have' : 'has') + ' graduated' : nDone ? 'graduated (' + nDone + ') or projected to graduate this season (' + (grads.length - nDone) + ')' : 'projected to graduate this season') + ': each signs an ELC next summer at ' + U.m(elc) + ', ' + U.m(grads.length * elc) + ' total.');
+      var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
+      if (dead.length) flags.push('Negative-value contracts: ' + dead.map(function (p) { return ui.plink(p) + ' (' + U.sm(p.surplus) + ')'; }).join(', ') + '.');
+      h += '<h3>Cap & contract notes</h3><ul>' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';
+      box.innerHTML = h;
+      if (then) then();
+    }, function () { return document.body.contains(box); });
   }
 
   // Trade strategy: status from the title odds, then the players whose value differs most between this team and the
@@ -538,29 +563,36 @@
       var link = side === 'buy' ? U.hash('finder', null, { mode: 'get', p: p.id }) : U.hash('finder', null, { mode: 'give', p: p.id });
       return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who) + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + ' · market ' + U.fmt(p.DV, 1) + '</span></span><span class="num" style="margin-left:auto" title="How much more he is worth in the new team\'s roster and window than in the old one (use value)">' + ui.delta(x.gap, 1) + '</span><a class="btn sm" href="' + link + '">Deals</a></li>';
     };
-    var buy = function () {
+    var alive = function () { return document.body.contains(box); };
+    var buy = function (done) {
       var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[0] > 0.5 && C[p.gm].k[0] < c.k[0]; })
         .map(function (p) { return { p: p, q: E.valueGap(p, me) }; }).sort(function (a, b) { return b.q - a.q; }).slice(0, 24);
-      shortlist.forEach(function (x) { x.gap = E.useValue(me, [x.p], []).total + E.useValue(x.p.gm, [], [x.p]).total; });
-      return shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6);
+      U.inTurns(shortlist, function (x) { x.gap = E.useValue(me, [x.p], []).total + E.useValue(x.p.gm, [], [x.p]).total; }, function () {
+        done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
+      }, alive);
     };
-    var sell = function () {
+    var sell = function (done) {
       var buyers = E.teams.filter(function (u) { return u !== me && C[u].k[0] > c.k[0]; });
       var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[0] > 0.5; }).map(function (p) {
         var best = null; buyers.forEach(function (u) { var g = E.valueGap(p, u); if (!best || g > best.q) best = { u: u, q: g }; });
         return best ? { p: p, to: best.u, q: -best.q } : null;
       }).filter(Boolean).sort(function (a, b) { return a.q - b.q; }).slice(0, 16);
-      shortlist.forEach(function (x) { x.gap = E.useValue(x.to, [x.p], []).total + E.useValue(me, [], [x.p]).total; });
-      return shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6);
+      U.inTurns(shortlist, function (x) { x.gap = E.useValue(x.to, [x.p], []).total + E.useValue(me, [], [x.p]).total; }, function () {
+        done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
+      }, alive);
     };
-    var cols = [];
-    if (c.tier !== 'out') { var b = buy(); cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
-    if (c.tier !== 'contender') { var sl = sell(); cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you.</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
-    h += '<div class="grid g2">' + cols.join('') + '</div>';
-    var others = E.teams.filter(function (u) { return u !== me; });
-    var contenders = others.filter(function (u) { return C[u].tier === 'contender'; }), sellers = others.filter(function (u) { return C[u].tier === 'out'; });
-    h += '<p class="small muted">Contenders (buyers): ' + (contenders.map(function (u) { return esc(U.teamName(u)) + ' ' + U.pct(C[u].champ, 0) + ' · ' + U.m(DP.teamSummary()[u].space) + ' space'; }).join(', ') || 'none') + '. Not contending (sellers): ' + (sellers.map(function (u) { return esc(U.teamName(u)); }).join(', ') || 'none') + '. Value gap = the player\'s use value to the new team minus what he is worth to the old one (roster fit × win-now weight, all seasons, in discounted category wins). <a href="#/windows">How status is set →</a></p>';
-    box.innerHTML = h;
+    var b = null, sl = null, cols = [];
+    var finish = function () {
+      if (b) { cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
+      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you.</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
+      h += '<div class="grid g2">' + cols.join('') + '</div>';
+      var others = E.teams.filter(function (u) { return u !== me; });
+      var contenders = others.filter(function (u) { return C[u].tier === 'contender'; }), sellers = others.filter(function (u) { return C[u].tier === 'out'; });
+      h += '<p class="small muted">Contenders (buyers): ' + (contenders.map(function (u) { return esc(U.teamName(u)) + ' ' + U.pct(C[u].champ, 0) + ' · ' + U.m(DP.teamSummary()[u].space) + ' space'; }).join(', ') || 'none') + '. Not contending (sellers): ' + (sellers.map(function (u) { return esc(U.teamName(u)); }).join(', ') || 'none') + '. Value gap = the player\'s use value to the new team minus what he is worth to the old one (roster fit × win-now weight, all seasons, in discounted category wins). <a href="#/windows">How status is set →</a></p>';
+      box.innerHTML = h;
+    };
+    var doSell = function () { if (c.tier === 'contender') return finish(); sell(function (r) { sl = r; finish(); }); };
+    if (c.tier !== 'out') buy(function (r) { b = r; doSell(); }); else doSell();
   }
 
   // shared roster table (Team Hub, Players)

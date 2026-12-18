@@ -7,7 +7,8 @@
   DP.pages = DP.pages || {};
 
   // { team: [ { k, ic, name, why, n (week, when there is one) } ] }; needs data/values.js and the week files for all of them
-  DP.trophies = function (details) {
+  // only: just that team's badges are needed (the others' clean-sheet checks are skipped)
+  DP.trophies = function (details, only) {
     var E = DP.E, out = {}, add = function (t, b) { if (out[t]) out[t].push(b); };
     E.teams.forEach(function (t) { out[t] = []; });
     var W = E.history().weeks.filter(function (w) { return w.games && w.games.length; });
@@ -39,7 +40,7 @@
     // lineups: no regrets all season
     var ns = W.map(function (w) { return w.n; });
     if (DP.teamRegrets && DP.weekDetail && ns.length && ns.every(function (n) { return DP.weekDetail[n]; })) {
-      E.teams.forEach(function (t) { if (!DP.teamRegrets(t, ns).length) add(t, { k: 'clean', ic: '🧼', name: 'Clean sheet', why: 'No week this season where a bench or minors swap would have helped.' }); });
+      E.teams.forEach(function (t) { if (only && t !== only) return; if (!DP.teamRegrets(t, ns).length) add(t, { k: 'clean', ic: '🧼', name: 'Clean sheet', why: 'No week this season where a bench or minors swap would have helped.' }); });
     }
     // activity (this season's Fantrax logs)
     var M = DP.league.moves || [], cnt = function (f) { var c = {}; M.forEach(function (m) { var t = f(m); if (t && out[t]) c[t] = (c[t] || 0) + 1; }); return c; };

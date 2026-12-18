@@ -2343,3 +2343,37 @@ needs no odds at all now. First load of the Dashboard at CPU 4x:
 
 What's left in that freeze is `E.init` itself (about 0.6 s: the 2 calibration passes over every team-week, the dynasty
 values), which every page needs before it can draw.
+
+The Team Hub was the heaviest page after that (first visit at CPU 4x: a 0.46 s freeze, 1.9 s of freezes in all). Its
+jump bar read `scrollWidth` in the middle of the render, which laid out the whole page early and again once the rest
+went in: it now checks its edge fade in the next animation frame. The Prospect Radar card goes in a turn after the page
+(the first one builds the whole radar). The free-agent targets, the trade strategy's buy and sell shortlists and the
+punt check work through their candidates a slice at a time (`U.inTurns`: about 40 ms, then the page gets a turn, in the
+same order, so the same answers), and the trophy case asks for this team's badges only (the other 13 teams' lineup
+regrets were worked out just for their clean-sheet badges). Now the longest freeze is about 0.2 s and they add up to
+about 1 s; the text of all 14 Team Hubs, the Dashboard and the Trophy Case is unchanged. `check_season.js` checks
+`U.inTurns` and that one team's trophy case matches the full set.
+
+The same for the two next-heaviest pages. The Weekly Preview simulates each matchup's week 3,000 times: it did all
+seven in one go (0.44 s at CPU 4x) and now does one a turn (each is seeded by its week and place, so the same numbers);
+the lineup watch and waiver watch go in a turn of their own after. The Draft Center's League pick column comes from 300
+simulated league drafts, which it ran before drawing the class table (0.43 s): the table now draws at once with "…" in
+that column, the pool is built a turn later and the mocks run a slice at a time, then the column fills in (the result is
+kept, so a second visit draws it straight away; the player report still works it out in one go). Longest freeze: Preview
+0.44 s to 0.08 s, Draft Center 0.43 s to 0.08 s, the same text on both. `check_draft.js` checks the sliced projection
+against the one-go one.
+
+The league-lens fit (`E.fitLeagueLens`, behind the Trade Analyzer's "League-implied" lens) tries 900 lens settings on
+every real trade, and valued every player in those trades again for each one. A player's value only moves with three of
+the four settings (lam, disc, now) and a pick's with two (disc, pick), so each asset now keeps its value per setting it
+depends on and the 900 tries reuse them: the same fit (same lens, same error), about 2-5x faster (desktop: 60-83 ms to
+11-39 ms), and the Trade Analyzer's first draw at CPU 4x went from 0.20 s to 0.17 s. The kept values live on that
+call's own asset list, so a data change can't leave old ones behind.
+
+A matchup's day-by-day flow (`DP.matchFlow`) is one simulated week per day (the start and each finished day), and the
+Weekly's seven matchups still took 0.10-0.19 s a turn each at CPU 4x. With a callback it now works out a few days per
+turn (`U.inTurns`) and hands the flow back at the end; each day's odds are seeded by the week, so it is the same flow.
+The Weekly's comeback card, the scoreboard's "Day by day" charts, the Team Hub's week chips and the dashboard's
+sparkline use it: longest turn after the Weekly's first draw 0.19 s to 0.06 s, freezes in all 1.1 s to 0.4-0.65 s, the
+same HTML for all of them (four Weekly recaps, two Team Hubs, fourteen scoreboard charts, the dashboard).
+`check_season.js` checks the sliced flow against the one-go flow, the kept copy, and that it stops when the page goes.
