@@ -115,7 +115,7 @@
     title: 'Standings',
     render: function (el) {
       var E = DP.E, act = E.actual(), FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team;
-      var h = '<div class="page-head"><h1>📊 Standings</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + '), with projected final records (the real record plus the expected categories in the weeks left) and odds from the season sim, which starts from the real standings and simulates only the weeks left.</p></div>';
+      var h = '<div class="page-head"><h1>📊 Standings</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + '), with projected final records (the real record plus the expected categories in the weeks left) and odds from the season sim, which starts from the real standings and simulates only the weeks left.' + (DP.midWeekNote && DP.midWeekNote() ? ' ' + esc(DP.midWeekNote()) : '') + '</p></div>';
       if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until then this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
       else h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.</div>';
@@ -132,12 +132,12 @@
         cols: [
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1, code: 1 }); } },
           { k: 'div', l: 'Div', v: function (r) { return r.div; } },
-          { k: 'rec', l: 'W-L-T', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0'; } },
+          { k: 'rec', ph: 1, l: 'W-L-T', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0'; } },
           { k: 'pct', l: 'Win%', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.a ? U.rate(r.pct) : '–'; } },
           { k: 'gb', l: 'GB', cls: 'num', v: function (r) { return r.a ? r.a.gb : null; }, f: function (r) { return r.a && r.a.gb ? U.fmt(r.a.gb, 1) : '–'; }, title: 'Games back (Fantrax)' },
           { k: 'proj', l: 'Proj final', cls: 'num', v: function (r) { return r.x ? r.x.pct : null; }, f: recX, title: 'Projected final category record: the real record so far plus the expected categories in the weeks left' },
           { k: 'seed', l: 'Avg seed', cls: 'num', v: function (r) { return r.sim ? -r.sim.avgSeed : null; }, f: function (r) { return r.sim ? U.fmt(r.sim.avgSeed, 1) : '…'; } },
-          { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.sim ? r.sim.po : null; }, f: function (r) { return r.sim ? U.pct(r.sim.po) : '…'; } },
+          { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', title: 'Chance of a top-8 finish (season sim). ' + (DP.midWeekNote ? DP.midWeekNote() : ''), v: function (r) { return r.sim ? r.sim.po : null; }, f: function (r) { return r.sim ? U.pct(r.sim.po) : '…'; } },
           { k: 'otr', l: 'Odds, 30 days', cls: 'num', title: 'Playoff odds since the night on file nearest 30 days back (nightly season sim; Playoff Picture)', v: function (r) { return r.od; }, f: function (r) { return r.od === undefined || r.od === null ? '' : (DP.oddsSpark ? DP.oddsSpark(r.t, 30, 64, 24) : '') + ' <span class="small">' + ui.delta(r.od * 100, 0) + '</span>'; } },
           { k: 'champ', l: 'Title', cls: 'num', v: function (r) { return r.sim ? r.sim.champ : null; }, f: function (r) { return r.sim ? U.pct(r.sim.champ, 1) : '…'; } },
           { k: 'p1', l: '#1 pick', cls: 'num', v: function (r) { return r.sim ? r.sim.slot[0] : null; }, f: function (r) { return r.sim ? U.pct(r.sim.slot[0], 1) : '…'; }, title: 'Chance of the worst record = first pick in the 2027 league draft' }
@@ -157,8 +157,9 @@
         var divs = U.uniq(rows.map(function (r) { return r.div; }).filter(Boolean)).sort();
         box.innerHTML = divs.map(function (d) {
           var rs = rows.filter(function (r) { return r.div === d; }).sort(function (a, b) { return (b.pct || 0) - (a.pct || 0) || b.sim.pct - a.sim.pct; });
-          return '<div class="card"><h2>' + esc(d) + ' division</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">W-L-T</th><th class="num">Proj final</th><th class="num">Playoffs</th></tr></thead><tbody>' + rs.map(function (r) {
-            return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num">' + (r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0') + '</td><td class="num">' + recX(r) + '</td><td class="num">' + U.pct(r.sim.po) + '</td></tr>';
+          return '<div class="card"><h2>' + esc(d) + ' division</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">W-L-T</th><th class="num">Playoffs</th><th class="num">Proj final</th></tr></thead><tbody>' + rs.map(function (r) {
+            // Playoffs before Proj final: on a phone the last column was the one cut off (seventh HQ usability test)
+            return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num">' + (r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0') + '</td><td class="num"><b>' + U.pct(r.sim.po) + '</b></td><td class="num">' + recX(r) + '</td></tr>';
           }).join('') + '</tbody></table></div></div>';
         }).join('') + (divs.length ? '<p class="small muted span2">Divisions come from Fantrax. Playoffs: 8 teams, no byes; the two division winners are seeds 1-2, everyone else by category win%.</p>' : '');
       }, 1500);
@@ -169,7 +170,7 @@
     title: 'Weekly Preview',
     render: function (el, hsh) {
       var E = DP.E, w = +(hsh.q.w || DP.lockWeekNo()), wi = w - 1, wk = E.weeks[wi];   // next week: the one the next lock applies to
-      var h = '<div class="page-head"><h1>📰 Weekly Preview</h1><p class="sub">Auto-written previews of every matchup: favorite, win probability, the categories most likely to swing, schedule edges, injuries and graduation watch. Copy the text version into the league chat.</p></div>';
+      var h = '<div class="page-head"><h1>📰 Weekly Preview</h1><p class="sub">Auto-written previews of every matchup: favorite, win probability, the categories most likely to swing, schedule edges, injuries and graduation watch. Win chances pit both teams\' best lineups (3,000 simulated weeks each); Opponent Scouting also shows yours against the lineup they have set in Fantrax. Copy the text version into the league chat.</p></div>';
       h += '<div class="controls"><label>Week <select id="pv-w">' + E.weeks.map(function (x, i) { return x.po ? '' : '<option value="' + (i + 1) + '"' + (i + 1 === w ? ' selected' : '') + '>Week ' + x.n + ' · ' + U.date(new Date(x.start + 'T12:00:00Z')) + '</option>'; }).join('') + '</select></label><button class="btn" id="pv-copy">📋 Copy text version</button></div><div id="pv-out"><p class="muted">Writing previews…</p></div>';
       el.innerHTML = h;
       U.qs('#pv-w', el).addEventListener('change', function (e) { DP.go('preview', null, { w: e.target.value }); });
@@ -185,7 +186,7 @@
         // its week and place, so the same numbers)
         U.inTurns(games, function (g, gi) {
           var A = E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), B = E.teamWeek(E.rosters[g[2]], wi, { injuries: true });
-          var pr = E.matchupProbs(A, B), mc = E.simWeek(A, B, 3000, w * 97 + gi), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
+          var pr = E.matchupProbs(A, B), mc = DP.bestWeekSim(A, B, w, gi), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
           var fav = mc.win >= mc.loss ? g[1] : g[2], favP = Math.max(mc.win, mc.loss);
           var swing = pr.map(function (x, c) { return [c, Math.abs(x.w - x.l)]; }).sort(function (x, y) { return x[1] - y[1]; }).slice(0, 3).map(function (x) { return E.CATS[x[0]].l; });
           var edgeA = pr.map(function (x, c) { return [c, x.w - x.l]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3).map(function (x) { return E.CATS[x[0]].l; });

@@ -17,9 +17,21 @@
   }
   DP.liveOddsCache = {};
   var oddsKey = function (a, b, sc) { return a + '|' + b + '|' + DP.E.version + '|' + (sc && sc.asOf); };
+  // the same matchup asked for the other way round (the home page puts your team first) is the same simulation, seen
+  // from the other side: one run per matchup, in the schedule's order (seventh HQ usability test: home said 11% to win
+  // while Live, the Playoff Picture and Scenarios said 12%, from two runs on different random draws)
+  var flipOdds = function (o) {
+    return Object.assign({}, o, {
+      cats: o.cats.map(function (c) { return { a: c.b, b: c.a, pa: c.pb, pb: c.pa, pw: c.pl, pt: c.pt, pl: c.pw }; }),
+      samp: o.samp.map(function (rv) { return rv.map(function (x) { return x === 1 ? -1 : x === -1 ? 1 : x; }); }),
+      win: o.loss, loss: o.win, ggpA: o.ggpB, ggpB: o.ggpA, restA: o.restB, restB: o.restA, left: [o.left[1], o.left[0]]
+    });
+  };
   DP.liveOdds = function (a, b) {
     var sc = DP.league.score, E = DP.E, k = oddsKey(a, b, sc);
     if (!sc || !sc.teams) return null;
+    var g = (DP.meta.h2h || []).filter(function (m) { return m[0] === sc.week && m[1] === b && m[2] === a; })[0];
+    if (g) { if (!DP.liveOddsCache[k]) { var o = DP.liveOdds(b, a); DP.liveOddsCache[k] = o ? flipOdds(o) : null; } return DP.liveOddsCache[k]; }
     if (!DP.liveOddsCache[k]) DP.liveOddsCache[k] = E.liveOdds(a, b, sc, 3000);
     return DP.liveOddsCache[k];
   };
@@ -34,7 +46,12 @@
   // ------------------------------------------------------------ live feed (published by the GitHub job between builds)
   var feed = DP.scoreFeed = { state: 'idle', at: null, err: null };
   feed.url = function () { return ((DP.meta || {}).live || {}).url || null; };
-  feed.nLive = function () { var sc = DP.league.score; return sc && sc.live ? sc.live.games.filter(function (g) { return g.st === 'live'; }).length : 0; };
+  // games marked in progress in the newest numbers we have (nWas), and only while those numbers are fresh (nLive): the live
+  // job publishes every 15 minutes, so numbers 40+ minutes old (feed down or not reachable) aren't live, even if they
+  // caught a game mid-way (seventh HQ usability test: a red LIVE badge beside "7 h ago · live feed not reachable")
+  feed.nWas = function () { var sc = DP.league.score; return sc && sc.live ? sc.live.games.filter(function (g) { return g.st === 'live'; }).length : 0; };
+  feed.fresh = function () { var sc = DP.league.score, t = sc && Date.parse(sc.asOf); return !!t && Date.now() - t < 40 * 60000; };
+  feed.nLive = function () { return feed.fresh() ? feed.nWas() : 0; };
   // The published file sits behind GitHub's 5-minute cache, which made the board trail the games by up to 8 minutes.
   // GitHub's API serves the same file about a minute fresh, but only ~60 requests an hour per visitor without signing
   // in. So: ask the API first; when it refuses (or fails), use the cached file and stay off the API for 20 minutes.
@@ -110,12 +127,12 @@
       if (curN) opts.push({ n: curN, cur: true, final: !!sc.final });
       H.weeks.slice().reverse().forEach(function (w) { if (w.n !== curN) opts.push({ n: w.n, final: true }); });
       var want = +hsh.q.w || (curN || opts[0].n), sel = opts.filter(function (o) { return o.n === want; })[0] || opts[0];
-      var w = E.weeks[sel.n - 1], nLive = sel.cur ? feed.nLive() : 0;
+      var w = E.weeks[sel.n - 1], nLive = sel.cur ? feed.nLive() : 0, nWas = sel.cur && !nLive ? feed.nWas() : 0;
       h += '<div class="controls"><label>Week <select id="lv-week">' + opts.map(function (o) {
         var ww = E.weeks[o.n - 1];
         return '<option value="' + o.n + '"' + (o === sel ? ' selected' : '') + '>' + esc(weekLabel(ww) + ' · ' + dateRange(ww.start, ww.end) + (o.cur && !o.final ? ' · in progress' : ' · final')) + '</option>';
       }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">🖼️ Image</button>' +
-        (nLive ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
+        (nLive ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : nWas ? '<span class="badge" title="The newest numbers caught ' + nWas + ' game' + (nWas > 1 ? 's' : '') + ' in progress, but they are ' + esc(ago(sc.asOf)) + ' old: not live">⏸ Not live · ' + esc(ago(sc.asOf)) + '</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
 
       if (sel.cur) h += currentWeek(sc, w, me);
       else h += pastWeek(H.weeks.filter(function (x) { return x.n === sel.n; })[0], w, me);
@@ -186,10 +203,10 @@
   function currentWeek(sc, w, me) {
     if (!sc.teams || !Object.keys(sc.teams).length)
       return '<div class="callout warn small">⚠️ <b>' + esc(weekLabel(w)) + ' can\'t be scored here yet</b>: Fantrax\'s locked lineups for it can\'t be read (its API has needed a key since Dec 16). Fantrax has the score; the <a href="#/matchup">Matchup Simulator</a> still projects the week.</div>';
-    var L = sc.live, nPre = L ? L.games.filter(function (g) { return g.st === 'pre'; }).length : 0, nLive = feed.nLive();
+    var L = sc.live, nPre = L ? L.games.filter(function (g) { return g.st === 'pre'; }).length : 0, nLive = feed.nWas(), stale = nLive && !feed.fresh();
     var h = (sc.est ? '<div class="callout warn small">⚠️ <b>Estimated lineups.</b> ' + esc(U.scEstText(sc)) + '</div>' : '') + '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
       (sc.final ? ' · <b>final</b>' : (sc.to ? ' · finished days through <b>' + esc(U.date(new Date(sc.to + 'T12:00:00Z'))) + '</b> are exact' : '') +
-        (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + ' in progress</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
+        (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + (stale ? ' in progress at the last update, ' + esc(ago(sc.asOf)) : ' in progress') + '</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
       (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '. Cor is counted from the NHL play-by-play: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled, which lands within 7-8 attempts a season per player of Fantrax\'s own count (tested on 2025-26)' + (L && !sc.final ? ', the same way for games still being played' : '') + '.' +
       (L && !sc.final && L.corOk === false && nLive ? ' <b>Cor for tonight\'s games in progress isn\'t all in yet</b>: the NHL\'s record of who was on the ice can trail the play-by-play during a game, so Cor can trail the other categories.' : '') + '</div>';
     h += ticker(sc);

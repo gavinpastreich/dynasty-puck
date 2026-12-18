@@ -909,3 +909,6 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
   .yw-links a { display: inline-flex; align-items: center; min-height: 32px; }
   #newscard li > a { display: inline-block; padding: 8px 4px; margin: -8px -4px; }
 }
+/* a phone-only summary of the columns a wide table keeps off-screen (seventh HQ usability test) */
+.ph-only { display: none; }
+@media (max-width: 600px) { .ph-only { display: block; } }

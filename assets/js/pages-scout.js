@@ -44,7 +44,7 @@
     var oChk = oppSet && E.lineupCheck ? E.lineupCheck(opp, wi) : null, oFix = oChk && oChk.start && oChk.start.length ? oChk.start.map(function (x) { return x.p; }) : [];
     var oddsFix = oFix.length ? E.simWeek(T.tuned, E.teamWeek(E.rosters[opp], wi, { injuries: true }), 4000, 12 + wi) : null;
     return { me: me, opp: opp, wi: wi, B: B, oppSet: !!oppSet, oFix: oFix, oddsFix: oddsFix, T: T, P: P, a: a, b: b, start: start, sit: sit, set: A, eSet: A ? expCats(E.matchupProbs(A, B)) : null,
-      odds: E.simWeek(T.tuned, B, 4000, 11 + wi), gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
+      odds: E.simWeek(T.tuned, B, 4000, 11 + wi), best: DP.bestOdds ? DP.bestOdds(wi, me) : null, gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
   };
 
   DP.pages.scout = {
@@ -63,8 +63,9 @@
       var last = X.rows.slice(-3).map(function (r) { return '<span class="wkchip ' + r.res + '"><span class="wk">W' + r.n + '</span><b>' + r.res + '</b> <span class="num">' + r.W + '-' + r.L + '-' + r.T + '</span> ' + U.teamBadge(r.opp, 'sm') + '</span>'; }).join('');
       var act = E.actual(), rec = act && !act.odd ? act.rec[opp] : null;
       h += '<div class="hero" style="--tc:' + U.teamColor(opp) + '"><div class="hero-id">' + U.teamBadge(opp, 'xl') + '<div class="hero-tx"><h1>' + esc(U.teamName(opp)) + '</h1><p class="sub">' + esc(lab) + ' opponent' + (rec ? ' · ' + rec.W + '-' + rec.L + '-' + rec.T : '') + ' · ' + DP.tierBadge(opp) + '</p>' + (last ? '<div class="wkchips">' + last + '</div>' : '') + '</div></div>' +
-        '<div class="hero-rec"><div class="big num">' + U.pct(X.odds.win) + '</div><div class="small">your chance to win the week · ' + U.fmt(X.T.eTuned, 1) + ' of 15 cats expected</div><div class="small muted">your tuned lineup vs ' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</div>' +
-        (X.oddsFix ? '<div class="small" style="margin-top:4px">If they fix theirs (start ' + X.oFix.slice(0, 3).map(function (p) { return ui.plink(p) + (p.inj ? ' ' + ui.injBadge(p) : ''); }).join(', ') + (X.oFix.length > 3 ? ' +' + (X.oFix.length - 3) : '') + '): <b>' + U.pct(X.oddsFix.win) + '</b></div>' : '') + '</div>' +
+        '<div class="hero-rec"><div class="big num">' + U.pct(X.odds.win) + '</div><div class="small">your chance to win the week · ' + U.fmt(X.T.eTuned, 1) + ' of 15 cats expected</div><div class="small">your tuned lineup vs <b>' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</b></div>' +
+        (X.oddsFix ? '<div class="small" style="margin-top:4px">If they fix theirs (start ' + X.oFix.slice(0, 3).map(function (p) { return ui.plink(p) + (p.inj ? ' ' + ui.injBadge(p) : ''); }).join(', ') + (X.oFix.length > 3 ? ' +' + (X.oFix.length - 3) : '') + '): <b>' + U.pct(X.oddsFix.win) + '</b></div>' : '') +
+        (X.best && (X.oppSet || Math.abs(X.best.win - X.odds.win) >= 0.01) ? '<div class="small" style="margin-top:4px" title="' + esc(DP.bestOddsNote) + '">Both teams\' best lineups, as on the Weekly Preview: <b>' + U.pct(X.best.win) + '</b></div>' : '') + '</div>' +
         '<div class="hero-sel small"><a href="' + U.hash('matchup', null, { w: wi + 1, a: me, b: opp }) + '" title="The simulator starts both teams\' best lineups, so its odds can differ from these">Full matchup sim (both best lineups) →</a> · <a href="#/team/' + encodeURIComponent(opp) + '">Their Team Hub →</a></div></div>';
       // the categories in play
       var tag = function (p) { return p >= 0.8 ? ['good', 'safe'] : p >= 0.6 ? ['good', 'lean yours'] : p > 0.4 ? ['warn', 'swing'] : p > 0.2 ? ['bad', 'lean theirs'] : ['bad', 'uphill']; };

@@ -2418,3 +2418,50 @@ What was wrong, and the fixes:
   buttons keep their names, with a * and a tooltip giving the night they start from.
 - **Labels.** The comps' "median" says it counts the comps who played 20+ games the next season, when some didn't. The
   aging note says dropouts fall to the next season's bottom quarter, capped at their own rate.
+
+### Seventh usability pass on the HQ (2026-12-18)
+
+A tester played Wags8210, a bubble team (36% playoffs, 5.3% title), a week before the deadline. The questions were
+"buy, hold or sell?", "can I afford Matthews?" and "how much does this week's matchup matter?". Fixes:
+
+- **Cap room once injured players return.** `E.irBack(p)` gives the week an IR-slot player is projected back: the
+  first week his expected games reach half of a healthy week (`E.games`, the injury return curves), or the next lock
+  if he isn't on the injury report. `E.capWithIR(team)` takes each returning salary off this season's cap space in
+  that order and returns the lowest point. The Deadline page and the Trade Machine's impact table show "$X with IR
+  back" under cap space. When a deal is legal today but not once they return, the team context says so, with the
+  player and the week ("Legal today, but not once injured players return"). The tester's Matthews deal: $12.9M of
+  room after the deal, -$10.4M once its three IR players are back (MacKinnon alone, back by week 17: -$3.34M).
+- **This week's live score in the playoff odds.** The season sim still plays the current week from its pre-week
+  projection (so the nightly presim and phone load stay as they are), but it now records each team's playoff chance
+  if it loses the week (`stakes[].pL`, beside pW/poW/poL). `DP.liveMix` re-weights the sim's playoff odds with the
+  live scoreboard's win/tie/loss chances for the team's own matchup (`DP.poLive`). Hub, Home, Playoff Picture and
+  Standings show "X% with week N's live score" beside the sim's number, and `DP.midWeekNote()` says the sim replays
+  the week in progress from its pre-week projection. Wags: 36.2% from the sim, 32.9% with the live score. An old
+  data/sim.js without pL shows only the sim's number.
+- **One answer to buy or sell.** The Deadline's sellers list no longer offers a contender's or a bubble team's
+  players as sales without saying so: chips read "buying" or "pick a lane". "Weakest categories" everywhere are the
+  rest-of-season projections (rank of 14), and the Hub lists strengths only above the league average and weaknesses
+  only below it. Category Insights' all-play column is called "All-play" and the thresholds page's "Avg beats", each
+  with a tooltip, instead of two "Beats" columns.
+- **Why a prospect tops the sell list.** Buy and sell candidates say which season drives the gap and the win-now
+  weights behind it ("mostly 2027-28: weighted ×2.12 for A, ×0.90 for B"). Win-now weights show two decimals
+  everywhere (`E.winNowWeights`, lifted out of `E.contention` with identical numbers).
+- **Trade Finder.** When no package in the range helps both teams, it says so instead of listing deals that cost you.
+  The odds button also says when the deal moves either team's win-now window.
+- **Phone.** The deciding numbers (playoff odds, records, cap space by season, each team's total in a trade) are in
+  the first columns or in a phone-only summary line (`.ph-only`).
+- **Smaller fixes.** Team names instead of codes in the Trade Machine verdict. Live odds for a pairing are worked out
+  once and flipped for the other side, so Home and Live agree (11% vs 12% before). Title Path shows the site's own
+  baseline and measures each player against its own run (it showed 5.5%/34% vs 5.3%/36% elsewhere). No red LIVE badge
+  when the newest numbers are 40+ minutes old (`feed.fresh()`; "⏸ Not live · 2 h ago" instead). Negative WAR on the
+  trade card gets the † note. The Hub says what "dynasty power" ranks (now + dynasty + prospects) and what the dynasty
+  value rank counts.
+- **Five win chances for one week.** Opponent Scouting and Pickups pit your lineup against the one the opponent has
+  set in Fantrax; the Weekly Preview, Matchup sim and Scenario Builder start both best lineups. That basis is now in
+  the headline, not the fine print, and Scouting and Pickups also show the Weekly Preview's number itself
+  (`DP.bestOdds`, the same 3,000 seeded weeks: `DP.bestWeekSim`). The tester's week 13: 76% on all three.
+- **Checks.** tools/test/check_season.js now checks the IR-back cap room (return order, the low point), that the sim's
+  own chances fed to `DP.liveMix` give back its playoff odds, that an old data/sim.js without pL shows only the sim's
+  number, that this season's win-now weights are `E.winNowWeights` of the title shares, and that `DP.bestOdds` is the
+  Weekly Preview's seeded run from either side and the number Scouting shows. data/sim.js was regenerated with
+  `node tools/presim.js` on the same build so the presim comparison holds (the nightly redoes it).

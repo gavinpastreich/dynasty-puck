@@ -159,6 +159,8 @@
       (changed ? ' <button class="btn sm" id="pl-reset">Reset to the model\'s calls</button>' : '') + '</div>';
     var main = P.rows.filter(function (r) { return r.p.ct !== 'MNR' || (known(r.p.grad) && r.p.grad <= 1); });
     var far = P.rows.filter(function (r) { return main.indexOf(r) < 0; });
+    // phones: the season columns sit off-screen, so the footer's deciding rows first (seventh HQ usability test)
+    h += '<p class="ph-only small" style="padding:0 12px">Cap space by season: ' + P.yrs.map(function (o) { return esc(Y[o.y].slice(2)) + ' <b class="' + (o.space < 0 ? 'bad' : '') + '">' + U.m(o.space, 1) + '</b>' + (o.y > 0 ? ' (' + (o.open < 0 ? -o.open + ' over' : o.open + ' open') + ')' : ''); }).join(' · ') + '. Swipe the table for each player\'s cost by season.</p>';
     h += '<div class="tbl-wrap" style="padding:0 12px"><table class="t plan"><thead><tr><th>Player</th><th>Now</th><th>Next decision</th>' + Y.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '</tr></thead><tbody>';
     [['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']].forEach(function (g) {
       var rs = main.filter(function (r) { return r.p.slot === g[0]; }).sort(function (a, b) { return (b.p.ct === 'MNR' ? -1 : b.cost[0] || 0) - (a.p.ct === 'MNR' ? -1 : a.cost[0] || 0) || b.p.WAR - a.p.WAR; });

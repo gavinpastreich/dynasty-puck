@@ -121,7 +121,7 @@
     var E = DP.E, H = S.hist, P = S.proj, nT = E.teams.length, strongN = Math.ceil(nT * 0.3), weakN = nT - strongN + 1;
     var rows = E.CATS.map(function (cat, c) { return { c: c, cat: cat, r: S.rank[me][c] }; });
     var h = '<div class="card" style="margin-top:14px"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ', category by category</h2><div class="hint">Verdict uses the basis chosen above. "Who to call" lists the teams strongest where you need help (when you need it) or weakest where you have plenty (when it\'s a strength).</div>' +
-      '<div class="tbl-wrap"><table class="t"><thead><tr><th>Category</th><th>Verdict</th>' + (H.nReg ? '<th class="num">So far /wk</th><th class="num">Rank</th><th class="num">Record</th><th class="num" title="Share of the league your weekly number would have beaten">Beats</th>' : '') + '<th class="num">Rest of season /wk</th><th class="num">Rank</th><th>Who to call</th></tr></thead><tbody>' +
+      '<div class="tbl-wrap"><table class="t"><thead><tr><th>Category</th><th>Verdict</th>' + (H.nReg ? '<th class="num">So far /wk</th><th class="num">Rank</th><th class="num">Record</th><th class="num" title="All-play: each week, the share of the other teams your number beat that same week, averaged over the weeks played (not the same as Category Thresholds\' column, which compares your average with every team-week)">All-play</th>' : '') + '<th class="num">Rest of season /wk</th><th class="num">Rank</th><th>Who to call</th></tr></thead><tbody>' +
       rows.map(function (x) {
         var c = x.c, v = x.r <= strongN ? ['good', 'Strength'] : x.r >= weakN ? ['bad', 'Need'] : ['info', 'Middle'];
         var others = E.teams.filter(function (t) { return t !== me; });

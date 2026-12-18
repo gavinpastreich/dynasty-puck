@@ -53,14 +53,20 @@
       var go = U.qs('#pt-go', el);
       go.addEventListener('click', function () {
         go.disabled = true;
-        var out = U.qs('#pt-out', el), C = DP.pathCandidates(t, 12, 24), rows = [], i = 0, base = null;
+        var out = U.qs('#pt-out', el), C = DP.pathCandidates(t, 12, 24), rows = [], i = 0, base = null, site = null;
+        // the odds shown are the site's own (E.baseSim: 1,500 seasons, what every page shows) plus each player's change,
+        // which is measured on this page's own run with and without him on the same random draws (seventh HQ usability
+        // test: the baseline read 5.5% / 34% here and 5.3% / 36% everywhere else)
+        var byT = function (res) { var by = {}; res.forEach(function (r) { by[r.t] = r; }); return by; };
+        var cl = function (x) { return Math.max(0, Math.min(1, x)); };
+        var baseTxt = function () { return 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(site[t].champ, 1) + ' title, ' + U.pct(site[t].po) + ' playoffs (the season odds every page shows). '; };
         out.innerHTML = '<p class="small muted" id="pt-prog">Simulating the baseline…</p><div class="tbl-wrap"><table class="t" id="pt-tab"><thead><tr><th>Player</th><th>Owner</th><th class="num">WAR</th><th class="num">Value</th><th class="num">Title odds</th><th class="num">Playoffs</th><th>His old team</th><th class="num">Title pts per value</th></tr></thead><tbody></tbody></table></div>';
         var draw = function () {
           var s = rows.slice().sort(function (a, b) { return b.dCh - a.dCh || b.dPo - a.dPo; }), tb = U.qs('#pt-tab tbody', out); if (!tb) return;
           tb.innerHTML = s.map(function (r) {
             var v = r.p.DV || 0;
             return '<tr><td>' + ui.pcell(r.p, { pos: 1 }) + '</td><td>' + ui.owner(r.p) + '</td><td class="num">' + U.fmt(r.p.WAR, 1) + '</td><td class="num">' + U.fmt(v, 1) + '</td>' +
-              '<td class="num"><b>' + ui.delta(r.dCh * 100, 1) + '</b> <span class="faint">→ ' + U.pct(r.ch, 1) + '</span></td><td class="num">' + ui.delta(r.dPo * 100, 0) + ' <span class="faint">→ ' + U.pct(r.po) + '</span></td>' +
+              '<td class="num"><b>' + ui.delta(r.dCh * 100, 1) + '</b> <span class="faint">→ ' + U.pct(cl(site[t].champ + r.dCh), 1) + '</span></td><td class="num">' + ui.delta(r.dPo * 100, 0) + ' <span class="faint">→ ' + U.pct(cl(site[t].po + r.dPo)) + '</span></td>' +
               '<td class="small">' + (r.from ? U.teamChip(r.from.t, { link: 1 }) + ' ' + ui.delta(r.from.dCh * 100, 1) + ' title' : '<span class="faint">free agent</span>') + '</td><td class="num">' + (v > 0.5 && r.dCh > 0 ? U.fmt(r.dCh * 100 / v, 2) : '–') + '</td></tr>';
           }).join('');
         };
@@ -68,16 +74,20 @@
         var alive = function () { return document.body.contains(out); };
         var step = function () {
           if (!alive()) return;
-          if (!base) return DP.pathBase(n, function (b) { base = b; var pr = U.qs('#pt-prog', out); if (pr) pr.innerHTML = 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(base[t].champ, 1) + ' title, ' + U.pct(base[t].po) + ' playoffs. Checking players: 0 of ' + C.length + '…'; return setTimeout(step, 20); }, alive);
+          if (!site) {
+            if (E._bsim && E._bsim.v === E.version) site = byT(E._bsim.res);
+            else return E.simSeason({ n: 1500, alive: alive, then: function (b) { if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: b }; site = byT(b); setTimeout(step, 20); } });
+          }
+          if (!base) return DP.pathBase(n, function (b) { base = b; var pr = U.qs('#pt-prog', out); if (pr) pr.innerHTML = baseTxt() + 'Checking players: 0 of ' + C.length + '…'; return setTimeout(step, 20); }, alive);
           if (i < C.length) {
             return DP.pathEval(t, C[i], base, n, function (r) {
               rows.push(r); i++;
-              var pr2 = U.qs('#pt-prog', out); if (pr2) pr2.innerHTML = 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(base[t].champ, 1) + ' title, ' + U.pct(base[t].po) + ' playoffs. ' + (i < C.length ? 'Checking players: ' + i + ' of ' + C.length + '…' : 'Done: ' + C.length + ' players, ' + n + ' seasons each.');
+              var pr2 = U.qs('#pt-prog', out); if (pr2) pr2.innerHTML = baseTxt() + (i < C.length ? 'Checking players: ' + i + ' of ' + C.length + '…' : 'Done: ' + C.length + ' players, ' + n + ' seasons each.');
               draw(); setTimeout(step, 20);
             }, alive);
           }
           go.disabled = false;
-          out.insertAdjacentHTML('beforeend', '<p class="small muted">Title odds and playoffs: the change in ' + esc(U.poss(U.teamName(t))) + ' odds with him added (percentage points; the same simulated luck as the baseline, so small differences are noise at ' + n + ' seasons). His old team: their title odds without him. Title pts per value: title-odds points per point of his dynasty value, a rough "bang for the buck" for a win-now move.</p>');
+          out.insertAdjacentHTML('beforeend', '<p class="small muted">Title odds and playoffs: the change in ' + esc(U.poss(U.teamName(t))) + ' odds with him added (percentage points), measured on this page\'s own ' + n + ' simulated seasons with and without him on the same simulated luck (so small differences are noise), and added to the baseline above. His old team: their title odds without him. Title pts per value: title-odds points per point of his dynasty value, a rough "bang for the buck" for a win-now move.</p>');
         };
         setTimeout(step, 30);
       });
