@@ -59,7 +59,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
 
 (async () => {
   let browser;
-  const errs = [];
+  const errs = [], PAGES = [];
   // while the server is down on purpose, Caddy answers 502 with no CORS headers, which the browser reports as a CORS
   // error on the room's retries: expected then, and only then
   let down = false;
@@ -80,6 +80,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
       // (the service worker won't install from a test certificate authority; on the real site it is Let's Encrypt)
       pg.on('console', (m) => { if (m.type() === 'error' && !downOk(m.text()) && !/status of 409|Failed to load resource|assets\.nhle|ERR_CONNECTION|net::ERR|SSL certificate error occurred when fetching the script/.test(m.text())) errs.push(name + ': ' + m.text()); });
       pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+      PAGES.push([name, pg]);
       pg.on('dialog', (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
       return pg;
     };
@@ -297,6 +298,15 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(v3.streams >= 15, `${v3.streams} live streams open (every browser)`);
   } catch (e) {
     fails++; console.log('FAIL', e.stack || e.message);
+    // what each page showed when it stopped (the commissioner's first, then up to three managers)
+    for (const [name, pg] of PAGES.slice(0, 4)) {
+      try {
+        await pg.screenshot({ path: path.join(SHOTS, 'fail-' + name + '.png'), fullPage: true });
+        const said = await pg.evaluate(() => { const m = document.querySelector('main') || document.body; return location.hash + ' | ' + m.innerText.replace(/\s+/g, ' ').slice(0, 600); });
+        console.log('  ' + name + ' showed: ' + said);
+      } catch (e2) { console.log('  ' + name + ': ' + e2.message.slice(0, 120)); }
+    }
+    try { console.log('  server log tail:\n' + dc('logs', '--tail', '30', 'auction').split('\n').map((l) => '    ' + l).join('\n')); } catch (e2) { /* down */ }
   } finally {
     console.log('console/page errors:', errs.length ? errs.slice(0, 15).join('\n') : 'none');
     ok(errs.length === 0, 'no console or page errors in 15 browsers');
