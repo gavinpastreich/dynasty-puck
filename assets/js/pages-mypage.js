@@ -72,7 +72,7 @@
   reg('allgames', { name: 'Every matchup', ic: '📺', cat: 'week', size: 2, desc: 'All seven matchups this week with the live score and win chances.', link: function () { return '#/live'; },
     render: function (box) {
       var E = E0(), sc = DP.league.score; if (!sc || !sc.week || !sc.teams) { box.innerHTML = '<p class="small muted">No week in progress.</p>'; return; }
-      box.innerHTML = list(DP.meta.h2h.filter(function (m) { return m[0] === sc.week; }).map(function (m) {
+      box.innerHTML = (sc.est ? '<p class="small">' + U.scEst(sc) + '</p>' : '') + list(DP.meta.h2h.filter(function (m) { return m[0] === sc.week; }).map(function (m) {
         var od = DP.liveOdds ? DP.liveOdds(m[1], m[2]) : null, ls = od ? E.liveScore(od) : [0, 0, 0];
         return li(U.teamChip(m[1], { link: 1 }) + ' <b class="num">' + ls[0] + '–' + ls[1] + '</b> ' + U.teamChip(m[2], { link: 1 }), od && !sc.final ? esc(U.teamAbbr(od.win >= od.loss ? m[1] : m[2])) + ' ' + U.pct(Math.max(od.win, od.loss)) : sc.final ? 'final' : '', (m[1] === DP.state.team || m[2] === DP.state.team) ? 'mine' : '');
       }));

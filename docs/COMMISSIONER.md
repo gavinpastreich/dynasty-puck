@@ -140,6 +140,10 @@ first seen after nights with no snapshot that take in the deadline, can't be pla
 shown with a yellow **(unconfirmed)** note (Contracts & Cap, Offseason Planner, Auction War Room), keeping the current
 team as the likely holder. Check those players' dates in Fantrax's transaction log before the auction.
 
+Until the key is in, the Live Scoreboard can't read each week's locked lineups after Week 12 (the last one in the Dec 15
+snapshot): it scores the week with each team's Week 12 lineup and says "estimated lineups" at the top and on Home, and
+those weeks don't count in the site's standings, records or history. Fantrax has the real scores.
+
 Until the key is in, every page shows a yellow note with the date of the last Fantrax snapshot (rosters, lineups,
 contracts and standings are from then; NHL stats and projections stay current). It goes away by itself after the first
 build that reaches Fantrax.

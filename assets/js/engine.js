@@ -2414,7 +2414,7 @@
     if (E._hist && E._hist.v === E.version && E._hist.src === src && E._hist.sc === sc) return E._hist.d;
     var teams = E.teams, nT = teams.length, NC = E.NC;
     var list = src.map(function (h) { return { n: h.n, from: h.from, to: h.to, final: h.final, cor: h.cor, tot: h.teams }; });
-    if (sc && sc.final && sc.teams && !list.some(function (w) { return w.n === sc.week; })) {   // just ended, not archived yet
+    if (sc && sc.final && sc.teams && !sc.est && !list.some(function (w) { return w.n === sc.week; })) {   // just ended, not archived yet (an estimate never counts)
       var tt = {}; Object.keys(sc.teams).forEach(function (t) { tt[t] = sc.teams[t].tot; });
       list.push({ n: sc.week, from: sc.from, to: sc.to, final: false, cor: sc.cor, tot: tt });
     }

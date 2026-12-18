@@ -243,5 +243,40 @@ r, _ = SB.team_totals([("g1", "G"), ("g2", "G")], look, {}, gk, lambda h: 0)
 ok(r["pl"]["A"] == [2, 1, 5, 60, 0, 120.0, 1] and r["pl"]["B"] == [1, 1, 2, 30, 0, 60.0], f"goalie lines carry SVx when it isn't 0: {r['pl']}")
 ok(r["tot"]["SVx"] == 1 and r["tot"]["GA"] == 7 and r["tot"]["SA"] == 90, f"team total adds it: {r['tot']['SVx']}")
 
+# ---- a week whose own locked lineups can't be read (Fantrax refusing without an API key): the scoreboard scores it with
+# each team's last locked lineup from the snapshot, flagged "est" (the page says so; E.history never counts it); the
+# saved weekly history (history()) doesn't use the estimate
+real = (SB.period_lineups, SB.range_stats, SB.count_cor, SB.API.OFFLINE, SB.period_bench)
+try:
+    SB.API.OFFLINE = True
+    SB.range_stats = lambda a, b, max_age_days=0.02: ({}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}})
+    SB.count_cor = lambda *a, **k: "pbp"
+    weeks = [{"n": 12, "start": "2026-12-14", "end": "2026-12-20", "lock": "2026-12-14T14:00:00-05:00"},
+             {"n": 13, "start": "2026-12-21", "end": "2026-12-27", "lock": "2026-12-21T14:00:00-05:00"}]
+    snap = {"fetched": "2026-12-15T12:32:56+00:00", "current": {"period": 12, "active": {"AAA": ["g1"], "BBB": ["g9"]}}}
+    look = {"g1": ("A", 101, True, False), "g9": ("B", 109, True, False)}.get
+    when = dt.datetime(2026, 12, 23, 15, tzinfo=dt.timezone.utc)
+    SB.period_lineups = lambda period, teams, snap=None: None
+    sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=when, log=lambda *a: None)
+    ok(sc["week"] == 13 and sc.get("est") == {"period": 12, "fetched": "2026-12-15T12:32:56+00:00"} and set(sc["teams"]) == {"AAA", "BBB"}
+       and sc["teams"]["AAA"]["tot"]["GA"] == 2, f"no lineups for the week: scored with the last locked ones, flagged est ({sc.get('est')})")
+    cache = {}
+    sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=when, log=lambda *a: None, cache=cache)
+    ok(sc.get("est") and "lineups" not in cache, "... and the live job doesn't keep the estimate (the real lineups are tried again next pass)")
+    SB.period_lineups = lambda period, teams, snap=None: {"AAA": [("g1", "G")]} if period == 13 else None
+    sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=when, log=lambda *a: None)
+    ok("est" not in sc and set(sc["teams"]) == {"AAA"}, "with the week's own lineups: no estimate")
+    SB.period_lineups = lambda period, teams, snap=None: None
+    sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, {"fetched": "x", "current": {"period": 13, "active": {"AAA": ["g1"]}}}, now=when, log=lambda *a: None)
+    ok("est" not in sc and not sc["teams"], "a snapshot that isn't from an earlier week: no estimate")
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        SB.period_bench = lambda *a, **k: None
+        SB.API.OFFLINE = False
+        hist = SB.history(weeks, look, [1, 0, 0, 0], {}, snap, raw_dir=tmp, now=dt.datetime(2026, 12, 30, 15, tzinfo=dt.timezone.utc), log=lambda *a: None)
+        ok(not any(h["n"] == 13 for h in hist) and not os.path.exists(os.path.join(tmp, "week_13.json")), "the saved weekly history never uses the estimate")
+finally:
+    SB.period_lineups, SB.range_stats, SB.count_cor, SB.API.OFFLINE, SB.period_bench = real
+
 print(f"check_live: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

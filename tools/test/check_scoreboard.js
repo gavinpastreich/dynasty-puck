@@ -19,7 +19,17 @@ if (started) {
 
 // ---- weekly history
 const H = E.history();
-if (started && sc && sc.week > 1) ok(H.n >= sc.week - 1, `history holds every finished week (${H.n} of ${sc.week - 1})`);
+// every finished week whose lineups were locked before the last Fantrax snapshot: a later one can't be scored without
+// Fantrax's lineups (no API key), and only the live week may be estimated (sc.est), never the history
+const fxAt = Date.parse(((DP.league.fantrax || {}).fetched) || '') || Infinity;
+const scorable = DP.meta.weeks.filter((w) => sc && w.n < sc.week && w.lock && Date.parse(w.lock) <= fxAt).length;
+if (started && sc && sc.week > 1) ok(H.n >= scorable, `history holds every finished week Fantrax's lineups were read for (${H.n} of ${scorable}; ${sc.week - 1} finished)`);
+if (sc && sc.est) ok(sc.est.period < sc.week && !H.weeks.some((w) => w.n === sc.week), `the live week is an estimate (week ${sc.est.period}'s lineups), and not in the history`);
+{
+  const sc0 = DP.league.score, fin = Object.assign({}, sc0, { week: 99, final: true, est: { period: 1 } });
+  DP.league.score = fin; const Hx = E.history(); DP.league.score = Object.assign({}, fin, { est: undefined }); const Hy = E.history(); DP.league.score = sc0;
+  ok(!Hx.weeks.some((w) => w.n === 99) && (!sc0 || !sc0.teams || !Object.keys(sc0.teams).length || Hy.weeks.some((w) => w.n === 99)), 'a finished week scored with estimated lineups never counts as a result (an official one does)');
+}
 H.weeks.forEach((w) => {
   ok(E.teams.every((t) => w.vec[t] && w.vec[t].length === E.NC), `week ${w.n}: 15 categories for every team`);
   if (w.games.length) {
