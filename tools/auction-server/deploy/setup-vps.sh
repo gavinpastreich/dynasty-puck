@@ -66,7 +66,7 @@ if [ -d "$DIR/.git" ]; then
   git -C "$DIR" fetch -q --depth 1 origin "$BRANCH"
   git -C "$DIR" checkout -q -B "$BRANCH" FETCH_HEAD
 else
-  git clone -q --depth 1 --branch "$BRANCH" "$REPO" "$DIR"
+  if [ -d "$REPO" ]; then git clone -q --branch "$BRANCH" "$REPO" "$DIR"; else git clone -q --depth 1 --branch "$BRANCH" "$REPO" "$DIR"; fi
 fi
 git -C "$DIR" log -1 --format='%h %s (%cd)' --date=short
 D="$DIR/tools/auction-server/deploy"
@@ -82,7 +82,7 @@ else
 fi
 
 say "Does $DOMAIN point here?"
-NAME_IPS="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')"
+NAME_IPS="$( (getent ahostsv4 "$DOMAIN" 2>/dev/null || true) | awk '{print $1}' | sort -u | tr '\n' ' ')"
 HERE_IPS="$(hostname -I 2>/dev/null || true)"
 echo "  $DOMAIN -> ${NAME_IPS:-nothing yet}"
 echo "  this machine's addresses: ${HERE_IPS:-unknown}"
