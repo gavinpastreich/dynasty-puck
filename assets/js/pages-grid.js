@@ -8,8 +8,35 @@
   DP.pages = DP.pages || {};
   var cache = {};
 
+  var gridKey = function () { return DP.E.version + '|' + ((DP.league.score || {}).asOf || ''); };   // live score changes redraw it
+  // one week-ahead matchup's chance to win, simulated once per key (1,000 weeks)
+  function odds(n, t, o, key) {
+    var E = DP.E, key2 = n + '|' + [t, o].sort().join('|');
+    if (!cache[key2] || cache[key2].v !== key) {
+      var a = [t, o].sort(), mc = E.simWeek(E.baseline[a[0]][n - 1], E.baseline[a[1]][n - 1], 1000, (n - 1) * 31 + 7);
+      cache[key2] = { v: key, a: a[0], win: mc.win, loss: mc.loss };
+    }
+    return cache[key2];
+  }
+  // works out the weeks ahead one week per turn, then calls done (all of them at once froze a phone-speed CPU for most
+  // of a second); alive() false stops it. DP.gridData() after it finds them all ready.
+  DP.gridWarm = function (done, alive) {
+    var E = DP.E, key = gridKey(), from = E.openFrom(), sc = DP.league.score, by = {};
+    DP.meta.h2h.forEach(function (m) {
+      var n = m[0];
+      if (n - 1 < from || (sc && sc.week === n && sc.teams && DP.liveOdds) || !E.baseline[m[1]] || !E.baseline[m[1]][n - 1] || !E.baseline[m[2]] || !E.baseline[m[2]][n - 1]) return;
+      (by[n] = by[n] || []).push(m);
+    });
+    var ns = Object.keys(by), i = 0;
+    (function next() {
+      if (alive && !alive()) return;
+      if (i >= ns.length) return done();
+      by[ns[i++]].forEach(function (m) { odds(m[0], m[1], m[2], key); });
+      setTimeout(next, 0);
+    })();
+  };
   DP.gridData = function () {
-    var E = DP.E, key = E.version + '|' + ((DP.league.score || {}).asOf || ''); if (cache.k === key) return cache.d;   // live score changes redraw it
+    var E = DP.E, key = gridKey(); if (cache.k === key) return cache.d;
     var H = E.history(), played = {}, out = {};
     H.weeks.forEach(function (w) { (w.games || []).forEach(function (g) { played[w.n + '|' + g.a] = { o: g.b, s: g.sa }; played[w.n + '|' + g.b] = { o: g.a, s: g.sb }; }); });
     var from = E.openFrom();
@@ -25,12 +52,7 @@
           if (ls) { var mine = t === m[1]; cell.live = { W: mine ? ls[0] : ls[1], L: mine ? ls[1] : ls[0], p: od.final ? null : (mine ? od.win : od.loss) }; }
         }
         else if (n - 1 >= from && E.baseline[t] && E.baseline[t][n - 1]) {
-          var key2 = n + '|' + [t, o].sort().join('|');
-          if (!cache[key2] || cache[key2].v !== key) {
-            var a = [t, o].sort(), mc = E.simWeek(E.baseline[a[0]][n - 1], E.baseline[a[1]][n - 1], 1000, (n - 1) * 31 + 7);
-            cache[key2] = { v: key, a: a[0], win: mc.win, loss: mc.loss };
-          }
-          var c = cache[key2]; cell.p = c.a === t ? c.win : c.loss;
+          var c = odds(n, t, o, key); cell.p = c.a === t ? c.win : c.loss;
         }
         out[t].push(cell);
       });
@@ -52,8 +74,9 @@
       h += '<div class="controls"><div class="seg">' + [['rec', 'By record'], ['sos', 'Easiest schedule left'], ['name', 'By name']].map(function (s) { return '<button data-sort="' + s[0] + '" class="' + (s[0] === sort ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div>';
       U.qsa('[data-sort]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('fixtures', null, { sort: b.dataset.sort === 'rec' ? undefined : b.dataset.sort }); }); });
-      setTimeout(function () {
-        var box = U.qs('.lz', el); if (!box) return;
+      var box = U.qs('.lz', el);
+      DP.gridWarm(function () {
+        if (!document.body.contains(box)) return;
         var G = DP.gridData(), rows = G.rows.slice();
         rows.sort(sort === 'sos' ? function (a, b) { return (b.sos === null ? -1 : b.sos) - (a.sos === null ? -1 : a.sos); } : sort === 'name' ? function (a, b) { return U.teamName(a.t).localeCompare(U.teamName(b.t)); } : function (a, b) { return (b.rec.W - b.rec.L) - (a.rec.W - a.rec.L) || b.rec.W - a.rec.W; });
         var hh = '<div class="card flush"><div class="tbl-wrap"><table class="t small sgrid"><thead><tr><th>Team</th><th class="num">W-L-T</th><th class="num" title="Average projected chance to win the matchups left">Left</th>' + Array.apply(null, { length: G.weeks }).map(function (_, i) { return '<th class="num">' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -69,7 +92,7 @@
           }).join('') + '</tbody></table></div></div>';
         hh += '<p class="small muted">Hover a cell for the details; click a played week for its recap. "Left" is the average projected chance to win the matchups still to play: higher = an easier road from here.</p>';
         box.innerHTML = hh;
-      }, 30);
+      }, function () { return document.body.contains(box); });
     }
   };
 })();

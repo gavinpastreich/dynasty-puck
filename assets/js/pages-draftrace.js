@@ -38,18 +38,31 @@
   };
 
   // the team's next matchup as a win and as a loss: {wk, opp, win: {po, ch, exp, val}, loss: {...}} (null when none left)
-  DP.winCost = function (t, n) {
-    var E = DP.E, wks = DP.scenarioWeeks ? DP.scenarioWeeks() : [], wk = wks[0]; if (!wk) return null;
-    var g = DP.meta.h2h.filter(function (x) { return x[0] === wk && (x[1] === t || x[2] === t); })[0]; if (!g) return null;
-    var key = wk + '|' + g[1] + '|' + g[2], sideA = g[1] === t, out = { wk: wk, opp: sideA ? g[2] : g[1] };
+  // done(result) given: the two seasons are simulated a slice at a time (with them in one go a phone-speed CPU froze
+  // for about four seconds); alive() false stops it. Without done it answers at once, as before.
+  var WC = {};
+  DP.winCost = function (t, n, done, alive) {
+    var E = DP.E, wks = DP.scenarioWeeks ? DP.scenarioWeeks() : [], wk = wks[0], none = function () { return done ? done(null) : null; };
+    if (!wk) return none();
+    var g = DP.meta.h2h.filter(function (x) { return x[0] === wk && (x[1] === t || x[2] === t); })[0]; if (!g) return none();
+    var key = wk + '|' + g[1] + '|' + g[2], sideA = g[1] === t, out = { wk: wk, opp: sideA ? g[2] : g[1] }, v = E.version, ck = v + '|' + t + '|' + (n || N);
+    if (WC[ck]) return done ? done(WC[ck]) : WC[ck];
     var picks = (DP.league.picks || []).filter(function (p) { return p.year === YEAR && p.orig === t; });
-    [['win', sideA ? 1 : -1], ['loss', sideA ? -1 : 1]].forEach(function (x) {
-      var f = {}; f[key] = x[1];
-      var r = E.simSeason({ n: n || N, seed: SEED, force: f }).filter(function (y) { return y.t === t; })[0];
+    var sides = [['win', sideA ? 1 : -1], ['loss', sideA ? -1 : 1]];
+    var opts = function (x) { var f = {}; f[key] = x[1]; return { n: n || N, seed: SEED, force: f }; };
+    var put = function (x, res) {
+      var r = res.filter(function (y) { return y.t === t; })[0];
       out[x[0]] = { po: r.po, ch: r.champ, exp: expSlot(r.slot), p1: r.slot[0], val: E.sum(picks.map(function (p) { return DP.slotPickValue(r.slot, p.round); })) };
-    });
-    out.picks = picks;
-    return out;
+    };
+    if (!done) { sides.forEach(function (x) { put(x, E.simSeason(opts(x))); }); out.picks = picks; WC = {}; WC[ck] = out; return out; }
+    (function next(k) {
+      if (k === sides.length) {
+        if (E.version !== v) return DP.winCost(t, n, done, alive);   // the data was rebuilt part way: start again
+        out.picks = picks; WC = {}; WC[ck] = out; return done(out);
+      }
+      var o = opts(sides[k]); o.alive = alive; o.then = function (res) { put(sides[k], res); next(k + 1); };
+      E.simSeason(o);
+    })(0);
   };
 
   var heat = function (d) {
@@ -82,9 +95,9 @@
         box.innerHTML = hh;
         var sel = U.qs('#dr-t', el);
         sel.addEventListener('change', function () { DP.go('draftrace', null, { t: sel.value === me ? undefined : sel.value }); });
-        setTimeout(function () {
-          var W = U.qs('#dr-wc', el); if (!W) return;
-          var C = DP.winCost(wt);
+        var W = U.qs('#dr-wc', el), here = function () { return document.body.contains(W); };
+        if (W) DP.winCost(wt, null, function (C) {
+          if (!here()) return;
           if (!C) { W.innerHTML = '<p class="small muted">No regular-season matchups left.</p>'; return; }
           var dv = C.win.val - C.loss.val, dpo = C.win.po - C.loss.po;
           W.innerHTML = '<p class="small">Week ' + C.wk + ' vs ' + U.teamChip(C.opp, { link: 1 }) + '</p><table class="t small"><thead><tr><th></th><th class="num">If they win</th><th class="num">If they lose</th><th class="num">Difference</th></tr></thead><tbody>' +
@@ -95,7 +108,7 @@
             '<tr><td>Value of its own ' + YEAR + ' picks</td><td class="num">' + U.fmt(C.win.val, 2) + '</td><td class="num">' + U.fmt(C.loss.val, 2) + '</td><td class="num"><b>' + U.sgn(dv, 2) + '</b></td></tr></tbody></table>' +
             '<p class="small" style="margin-top:6px">' + (C.picks.some(function (p) { return p.owner !== wt; }) ? 'Its picks now belong to ' + C.picks.map(function (p) { return 'R' + p.round + ' ' + esc(U.teamAbbr(p.owner)); }).join(', ') + ': the pick value moves for them. ' : '') +
             (Math.abs(dv) < 0.05 ? 'This result barely moves its draft position.' : 'A win is worth ' + U.sgn(dpo * 100, 1) + ' points of playoff odds and costs ' + U.fmt(Math.max(0, -dv), 2) + ' in pick value (dynasty value units, the same scale as players).') + '</p>';
-        }, 40);
+        }, here);
       });
     }
   };

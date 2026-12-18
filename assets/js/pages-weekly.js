@@ -289,7 +289,21 @@
         // the day-by-day swings: biggest comeback and who led wire to wire (data/weeks/dNN.js)
         if (DP.loadDays) DP.loadDays(n, function (Dd) {
           var sw = U.qs('#wk-swing', el); if (!sw || !Dd) return;
-          var F = D.sorted.map(function (x) { var f = DP.matchFlow(n, x.g.a, x.g.b, 1000); return f && f.ok && f.done ? { f: f, s: DP.flowSwing(f), x: x } : null; }).filter(function (y) { return y && y.s && y.s.low; });
+          // one matchup per turn, so a phone can still scroll and tap while the seven are worked out (all at once was over
+          // a second's freeze on a phone-speed CPU)
+          var F = [], fi = 0;
+          (function next() {
+            if (!document.body.contains(sw)) return;
+            if (fi < D.sorted.length) {
+              var x = D.sorted[fi++], f = DP.matchFlow(n, x.g.a, x.g.b, 1000), y = f && f.ok && f.done ? { f: f, s: DP.flowSwing(f), x: x } : null;
+              if (y && y.s && y.s.low) F.push(y);
+              setTimeout(next, 0); return;
+            }
+            swings(F);
+          })();
+        });
+        function swings(F) {
+          var sw = U.qs('#wk-swing', el); if (!sw) return;
           if (!F.length) return;
           F.sort(function (p, q) { return p.s.low.p - q.s.low.p; });
           var cb = F[0], ww = F.filter(function (y) { return y.s.low.p >= 0.5; }).sort(function (p, q) { return q.s.low.p - p.s.low.p; })[0], g = cb.x.g, lose = cb.s.t === g.a ? g.b : g.a, sc = cb.s.t === g.a ? [g.sa.W, g.sb.W] : [g.sb.W, g.sa.W];
@@ -301,7 +315,7 @@
             : '<b>Comeback of the week:</b> ' + esc(tn(cb.s.t)) + ' was down to a ' + U.pct(cb.s.low.p) + ' chance ' + esc(when(cb.s.low.d)) + ' and still beat ' + esc(tn(lose)) + ' ' + sc[0] + '-' + sc[1] + '.') +
             (ww && ww !== cb ? ' <b>Wire to wire:</b> ' + esc(tn(ww.s.t)) + ' never dropped below ' + U.pct(ww.s.low.p) + '.' : '') + ' <span class="muted">(win odds rebuilt after each day; <a href="#/live?w=' + n + '">day by day on the scoreboard</a>)</span>';
           if (cb.s.low.p < 0.35) { var fb = U.qs('#wk-flow', el); if (fb) fb.innerHTML = '<div class="card" style="margin-top:14px"><h2>📈 ' + (cb.s.low.d === null ? 'How the upset happened' : 'How the comeback happened') + '</h2><div class="hint">' + esc(U.poss(tn(cb.f.a))) + ' chance to win after each day (above the line = ' + esc(U.teamAbbr(cb.f.a)) + ' favored). Numbers under the days = categories each side led.</div>' + DP.flowChart(cb.f) + '</div>'; }
-        });
+        }
       });
       U.qs('#wk-copy', el).addEventListener('click', function () { U.copy(chatText(D, X, starsTxt), 'The Weekly copied. Paste it in the league chat.'); });
       U.qs('#wk-img', el).addEventListener('click', function () {

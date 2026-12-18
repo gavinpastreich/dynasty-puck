@@ -11,6 +11,15 @@
     for (var k = 0; k < term; k++) { var y = Math.min(6, 1 + k); v += Math.pow(E.DISCOUNT, k) * (mn + Math.max(0, p.yWar[y]) * E.dpwY(y) - price); }
     return v;
   }
+  // each pool player's fit for your team (E.gain: the whole rest of the season re-optimised with him added) is kept for
+  // the same data, team and open weeks, so marking a sale (which redraws the page) doesn't work them all out again
+  var FIT = { k: null, m: {} };
+  function fitFor(me, p) {
+    var E = DP.E, k = E.version + '|' + me + '|' + E.openFrom();
+    if (FIT.k !== k) FIT = { k: k, m: {} };
+    if (!(p.id in FIT.m)) FIT.m[p.id] = p.gm === me ? -E.gain(me, [], [p]).total : E.gain(me, [p], []).total;
+    return FIT.m[p.id];
+  }
   function auctionPool() {
     var E = DP.E;
     return E.P.filter(function (p) {
@@ -56,42 +65,55 @@
           { k: 'max', l: 'Max bid', cls: 'num', v: function (r) { return r.max; }, f: function (r) { return '<b>' + U.m(r.max, 1) + '</b>'; } },
           { k: 'n', l: 'Bought', cls: 'num', v: function (r) { return r.n; }, f: function (r) { return r.n ? r.n + ' · ' + U.m(r.spent, 1) : '–'; } }]
       });
-      var rows = pool.map(function (p) {
-        var pr = price(p), ap = E.auctionPrice(p, 1), term = E.bandTerm(pr.mid, 1);
-        return { p: p, pr: pr, term: term, val: E.auctionValue(p, 1), sur: surplusAt(p, pr.mid, term), fit: me && p.r ? (p.gm === me ? -E.gain(me, [], [p]).total : E.gain(me, [p], []).total) : 0, sold: st.sold[p.id], base: ap };
-      });
-      // plan
-      if (me) {
-        var myB = budgets.find(function (b) { return b.t === me; }), open = rows.filter(function (r) { return !r.sold; });
-        var targets = open.filter(function (r) { return r.pr.mid <= myB.max && r.sur > 0; }).sort(function (a, b) { return (b.sur + b.fit * 3) - (a.sur + a.fit * 3); }).slice(0, 8);
-        var rich = budgets.filter(function (b) { return b.t !== me; }).sort(function (a, b) { return b.max - a.max; }).slice(0, 3).map(function (b) { return b.t; });
-        var pricey = open.filter(function (r) { return r.pr.mid >= 3; }), fits = pricey.map(function (r) { return r.fit; }).sort(function (a, b) { return a - b; });
-        var medFit = fits.length ? fits[Math.floor(fits.length / 2)] : 0;
-        var nominate = pricey.filter(function (r) { return r.fit <= medFit && targets.indexOf(r) < 0 && r.p.gm !== me && E.htdTeam(r.p) !== me; }).sort(function (a, b) { return b.pr.mid - a.pr.mid; }).slice(0, 6);
-        var li = function (r, right) { return '<li>' + ui.pos(r.p) + '<span>' + ui.pcell(r.p) + '<br><span class="small muted">~' + U.m(r.pr.mid) + ' · ' + r.term + ' yr' + (r.term > 1 ? 's' : '') + '</span></span><span class="num small" style="margin-left:auto">' + right + '</span></li>'; };
-        var home = open.filter(function (r) { return E.htdTeam(r.p) === me; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 8);
-        U.qs('#au-plan', el).innerHTML = '<div class="stats" style="margin:0 0 8px">' + DP.statTile('Your space', U.m(myB.space, 1), myB.open + ' open spots') + DP.statTile('Your max bid', U.m(myB.max, 1), 'keeps $1M per remaining spot') + '</div>' +
-          '<h3 class="small">🎯 Targets (surplus + fit, within your max bid)</h3><ul class="list-plain">' + (targets.map(function (r) { return li(r, ui.delta(r.sur, 1) + ' surplus'); }).join('') || '<li class="muted small">Nothing affordable projects a surplus.</li>') + '</ul>' +
-          (home.length ? '<h3 class="small">🏠 Your hometown players (you pay ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of your winning bid)</h3><ul class="list-plain">' + home.map(function (r) { return li(r, 'you pay ' + U.m(E.htdPrice(r.pr.mid)) + U.htdQ(r.p)); }).join('') + '</ul>' : '') +
-          '<h3 class="small">📣 Nominate early (pricey, little help to you)</h3><p class="small muted">Put these up first so the biggest budgets (' + rich.map(esc).join(', ') + ') spend on them before your targets come up.</p><ul class="list-plain">' + nominate.map(function (r) { return li(r, U.m(r.pr.mid)); }).join('') + '</ul>';
-      } else U.qs('#au-plan', el).innerHTML = '<p class="muted small">Choose your team for targets, max bid and nomination ideas.</p>';
-      ui.table(U.qs('#au-pool', el), {
-        rows: rows, sort: 'price', page: 60, csv: 'auction-2027-pool.csv', search: function (r) { return r.p.n + ' ' + (r.p.gm || '') + ' ' + r.p.t; },
-        rowCls: function (r) { return r.sold ? 'faint' : ''; },
-        filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (r, v) { return r.p.slot === v; } },
-          { l: 'Status', opts: [['', 'All'], ['open', 'Still available'], ['sold', 'Sold']], fn: function (r, v) { return v === 'sold' ? !!r.sold : !r.sold; } }],
-        cols: [{ k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
-          { k: 'pos', l: 'Pos', v: function (r) { return r.p.slot; }, f: function (r) { return ui.pos(r.p); } },
-          { k: 'from', l: 'From', v: function (r) { return r.p.gm || 'FA'; }, f: function (r) { return U.teamLabel(r.p.gm); } },
-          { k: 'age', l: 'Age', cls: 'num', v: function (r) { return r.p.age; }, f: function (r) { return U.fmt((r.p.age || 0) + 1, 0); }, title: 'Age next season' },
-          { k: 'val', l: '3-yr value', cls: 'num', v: function (r) { return r.val; }, f: function (r) { return U.fmt(r.val, 1); }, title: 'Discounted WAR over 2027-28 to 2029-30' },
-          { k: 'price', l: 'Proj price', cls: 'num', v: function (r) { return r.pr.mid; }, f: function (r) { return '<b>' + U.m(r.pr.mid) + '</b><br><span class="faint small">' + U.m(r.pr.lo) + '–' + U.m(r.pr.hi) + '</span>'; } },
-          { k: 'term', l: 'Band', cls: 'num', v: function (r) { return r.term; }, f: function (r) { return r.term + ' yr'; } },
-          { k: 'htd', l: 'Hometown', v: function (r) { return E.htdTeam(r.p) || ''; }, f: function (r) { var t = E.htdTeam(r.p); return t ? '<span class="small">' + esc(t) + ' pays ' + U.m(E.htdPrice(r.pr.mid)) + '</span>' + U.htdQ(r.p) : '<span class="faint">–</span>'; }, title: 'Team with the hometown discount (had him from the trade deadline to season end) and what it would pay for the projected winning bid' },
-          { k: 'sur', l: 'Surplus', cls: 'num', v: function (r) { return r.sur; }, f: function (r) { return ui.delta(r.sur, 1); } },
-          me ? { k: 'fit', l: 'Fit for ' + me, cls: 'num', v: function (r) { return r.fit; }, f: function (r) { return ui.delta(r.fit, 1); }, title: 'Change in your expected 2026-27 category wins if he were in your lineup now (the lineup re-optimized every week, replacing whoever he beats out): this season\'s rates, as a guide to how he fits next season. For your own players: what your lineup would lose without him. It used to show a quick estimate on another scale (about 7 times larger).' } : null,
-          { k: 'sold', l: 'Tracker', v: function (r) { return r.sold ? r.sold.price : -1; }, f: function (r) { return r.sold ? '<span class="small">' + esc(r.sold.t) + ' @ ' + U.m(r.sold.price) + '</span> <button class="btn sm ghost" data-unsell="' + esc(r.p.id) + '">undo</button>' : '<button class="btn sm" data-sell="' + esc(r.p.id) + '">Mark sold</button>'; } }]
-      });
+      // the first time, the fits are worked out a few players per turn (all at once froze a phone-speed CPU for most of a
+      // second), then the plan and the pool are drawn
+      var need = me ? pool.filter(function (p) { return p.r; }) : [], wait = U.qs('#au-plan', el), fi = 0;
+      if (need.length) { wait.innerHTML = '<p class="muted small">Working out how each player fits your roster…</p>'; U.qs('#au-pool', el).innerHTML = '<p class="muted small">Pricing the pool…</p>'; }
+      (function warm() {
+        if (!document.body.contains(wait)) return;
+        for (var e = fi + 6; fi < need.length && fi < e; fi++) fitFor(me, need[fi]);
+        if (fi < need.length) return setTimeout(warm, 0);
+        draw();
+      })();
+      function draw() {
+        var htd = {}, htdT = function (p) { return p.id in htd ? htd[p.id] : (htd[p.id] = E.htdTeam(p)); };   // asked several times per player
+        var rows = pool.map(function (p) {
+          var pr = price(p), ap = E.auctionPrice(p, 1), term = E.bandTerm(pr.mid, 1);
+          return { p: p, pr: pr, term: term, val: E.auctionValue(p, 1), sur: surplusAt(p, pr.mid, term), fit: me && p.r ? fitFor(me, p) : 0, sold: st.sold[p.id], base: ap };
+        });
+        // plan
+        if (me) {
+          var myB = budgets.find(function (b) { return b.t === me; }), open = rows.filter(function (r) { return !r.sold; });
+          var targets = open.filter(function (r) { return r.pr.mid <= myB.max && r.sur > 0; }).sort(function (a, b) { return (b.sur + b.fit * 3) - (a.sur + a.fit * 3); }).slice(0, 8);
+          var rich = budgets.filter(function (b) { return b.t !== me; }).sort(function (a, b) { return b.max - a.max; }).slice(0, 3).map(function (b) { return b.t; });
+          var pricey = open.filter(function (r) { return r.pr.mid >= 3; }), fits = pricey.map(function (r) { return r.fit; }).sort(function (a, b) { return a - b; });
+          var medFit = fits.length ? fits[Math.floor(fits.length / 2)] : 0;
+          var nominate = pricey.filter(function (r) { return r.fit <= medFit && targets.indexOf(r) < 0 && r.p.gm !== me && htdT(r.p) !== me; }).sort(function (a, b) { return b.pr.mid - a.pr.mid; }).slice(0, 6);
+          var li = function (r, right) { return '<li>' + ui.pos(r.p) + '<span>' + ui.pcell(r.p) + '<br><span class="small muted">~' + U.m(r.pr.mid) + ' · ' + r.term + ' yr' + (r.term > 1 ? 's' : '') + '</span></span><span class="num small" style="margin-left:auto">' + right + '</span></li>'; };
+          var home = open.filter(function (r) { return htdT(r.p) === me; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 8);
+          U.qs('#au-plan', el).innerHTML = '<div class="stats" style="margin:0 0 8px">' + DP.statTile('Your space', U.m(myB.space, 1), myB.open + ' open spots') + DP.statTile('Your max bid', U.m(myB.max, 1), 'keeps $1M per remaining spot') + '</div>' +
+            '<h3 class="small">🎯 Targets (surplus + fit, within your max bid)</h3><ul class="list-plain">' + (targets.map(function (r) { return li(r, ui.delta(r.sur, 1) + ' surplus'); }).join('') || '<li class="muted small">Nothing affordable projects a surplus.</li>') + '</ul>' +
+            (home.length ? '<h3 class="small">🏠 Your hometown players (you pay ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of your winning bid)</h3><ul class="list-plain">' + home.map(function (r) { return li(r, 'you pay ' + U.m(E.htdPrice(r.pr.mid)) + U.htdQ(r.p)); }).join('') + '</ul>' : '') +
+            '<h3 class="small">📣 Nominate early (pricey, little help to you)</h3><p class="small muted">Put these up first so the biggest budgets (' + rich.map(esc).join(', ') + ') spend on them before your targets come up.</p><ul class="list-plain">' + nominate.map(function (r) { return li(r, U.m(r.pr.mid)); }).join('') + '</ul>';
+        } else U.qs('#au-plan', el).innerHTML = '<p class="muted small">Choose your team for targets, max bid and nomination ideas.</p>';
+        ui.table(U.qs('#au-pool', el), {
+          rows: rows, sort: 'price', page: 60, csv: 'auction-2027-pool.csv', search: function (r) { return r.p.n + ' ' + (r.p.gm || '') + ' ' + r.p.t; },
+          rowCls: function (r) { return r.sold ? 'faint' : ''; },
+          filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (r, v) { return r.p.slot === v; } },
+            { l: 'Status', opts: [['', 'All'], ['open', 'Still available'], ['sold', 'Sold']], fn: function (r, v) { return v === 'sold' ? !!r.sold : !r.sold; } }],
+          cols: [{ k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
+            { k: 'pos', l: 'Pos', v: function (r) { return r.p.slot; }, f: function (r) { return ui.pos(r.p); } },
+            { k: 'from', l: 'From', v: function (r) { return r.p.gm || 'FA'; }, f: function (r) { return U.teamLabel(r.p.gm); } },
+            { k: 'age', l: 'Age', cls: 'num', v: function (r) { return r.p.age; }, f: function (r) { return U.fmt((r.p.age || 0) + 1, 0); }, title: 'Age next season' },
+            { k: 'val', l: '3-yr value', cls: 'num', v: function (r) { return r.val; }, f: function (r) { return U.fmt(r.val, 1); }, title: 'Discounted WAR over 2027-28 to 2029-30' },
+            { k: 'price', l: 'Proj price', cls: 'num', v: function (r) { return r.pr.mid; }, f: function (r) { return '<b>' + U.m(r.pr.mid) + '</b><br><span class="faint small">' + U.m(r.pr.lo) + '–' + U.m(r.pr.hi) + '</span>'; } },
+            { k: 'term', l: 'Band', cls: 'num', v: function (r) { return r.term; }, f: function (r) { return r.term + ' yr'; } },
+            { k: 'htd', l: 'Hometown', v: function (r) { return htdT(r.p) || ''; }, f: function (r) { var t = htdT(r.p); return t ? '<span class="small">' + esc(t) + ' pays ' + U.m(E.htdPrice(r.pr.mid)) + '</span>' + U.htdQ(r.p) : '<span class="faint">–</span>'; }, title: 'Team with the hometown discount (had him from the trade deadline to season end) and what it would pay for the projected winning bid' },
+            { k: 'sur', l: 'Surplus', cls: 'num', v: function (r) { return r.sur; }, f: function (r) { return ui.delta(r.sur, 1); } },
+            me ? { k: 'fit', l: 'Fit for ' + me, cls: 'num', v: function (r) { return r.fit; }, f: function (r) { return ui.delta(r.fit, 1); }, title: 'Change in your expected 2026-27 category wins if he were in your lineup now (the lineup re-optimized every week, replacing whoever he beats out): this season\'s rates, as a guide to how he fits next season. For your own players: what your lineup would lose without him. It used to show a quick estimate on another scale (about 7 times larger).' } : null,
+            { k: 'sold', l: 'Tracker', v: function (r) { return r.sold ? r.sold.price : -1; }, f: function (r) { return r.sold ? '<span class="small">' + esc(r.sold.t) + ' @ ' + U.m(r.sold.price) + '</span> <button class="btn sm ghost" data-unsell="' + esc(r.p.id) + '">undo</button>' : '<button class="btn sm" data-sell="' + esc(r.p.id) + '">Mark sold</button>'; } }]
+        });
+      }
       el.addEventListener('click', function (e) {
         var b = e.target.closest('[data-sell]'), u = e.target.closest('[data-unsell]');
         if (!b && !u) return;

@@ -455,7 +455,8 @@
       DP.rosterTable(U.qs('#t-roster', el), ros, { csv: 'roster-' + t + '.csv' });
 
       // recommendations (async: exact FA fits take a moment)
-      setTimeout(function () { recs(t, s, U.qs('#recs', el)); strategyCard(t, s, U.qs('#t-strat', el)); }, 30);
+      // (in two turns: together they were most of a second's freeze on a phone-speed CPU)
+      setTimeout(function () { recs(t, s, U.qs('#recs', el)); setTimeout(function () { strategyCard(t, s, U.qs('#t-strat', el)); }, 0); }, 30);
       // usage
       var starts = {}, benchW = {};
       for (var wi2 = 0; wi2 < E.REG_WEEKS; wi2++) {

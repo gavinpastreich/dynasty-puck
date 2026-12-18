@@ -2105,3 +2105,23 @@ and two categories of the aging curves (recomputed from raw/nhl-history exactly)
 - **EDGE goal support:** the league average is kept to two decimals (it was rounded to one, so "3.00" showed for 3.03).
 Two labelling points on the staging preview's shot pages went to the preview branch (MoneyPuck's "high-danger" counts
 unblocked attempts, EDGE's counts shots on goal; both lines now say which, and when the figures were fetched).
+
+## Page speed on a phone (2026-12-18)
+
+Every page was timed at phone width with the CPU slowed four times (Chrome's throttling, about a mid-range phone),
+measuring the longest stretch the page could not respond to a tap. Seven pages froze for most of a second or more.
+The fixes change no numbers: a before/after comparison of the simulations, trade lens, lineup regrets and match flows
+gave identical results, and the text of every changed page is the same as before.
+
+| Page | Before | After | What it was |
+|---|---|---|---|
+| Draft Race | 3.9 s | 0.2 s | "What a win costs" simulates the season twice (1,500 each) in one go: `E.simSeason({ then })` now runs the seasons a slice at a time (the same random stream, so the same numbers) |
+| Team page | 1.4 s | 0.3 s | lineup regrets worked out for every team to find one team's; the recommendations and strategy cards in one turn |
+| The Weekly | 1.2 s | 0.2 s | seven matchups' day-by-day odds in one turn: now one per turn, and a finished week's are kept |
+| Trade | 1.0 s | 0.2 s | each player's value re-read every lock date (`E.lockTime`): parsed once per schedule, `E.remFrac` kept |
+| Trophies | 1.0 s | 0.15 s | the same lineup regrets, 14 times: each team-week's is now kept (`DP.lineupRegrets` cache) |
+| Season Grid | 0.9 s | 0.1 s | 63 week-ahead matchups simulated in one turn: `DP.gridWarm` does a week per turn |
+| War Room (your team) | 0.7 s | 0.2 s | each pool player's fit (the rest of the season re-optimised with him) in one turn, and again after every sale logged: kept per team and data, worked out a few per turn |
+
+Everything else stays under half a second (Draft Center 0.4 s the first time, its mock projection is kept after).
+Tested: `check_season.js` checks the sliced simulation against the one-go form and that it stops when the page has gone.
