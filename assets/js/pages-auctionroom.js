@@ -742,7 +742,7 @@
       function drawFeed(v) {
         var box = U.qs('#aur-feed', el), rows = AU.log.slice(-60).reverse();
         var h = '<h2>Activity & chat</h2><form class="aur-chat" data-form="chat"><input type="text" data-keep="chat" maxlength="500" placeholder="Say something to the league" aria-label="Chat message"><button class="btn sm">Send</button></form>' +
-          '<ol class="aur-feed">' + rows.map(feedRow).join('') + '</ol><a href="#/auction-log" class="small">Full history</a>';
+          '<ol class="aur-feed" id="aur-feedl" tabindex="0" aria-label="Latest activity, newest first">' + rows.map(feedRow).join('') + '</ol><a href="#/auction-log" class="small">Full history</a>';   // it scrolls, so a keyboard can reach it
         paint(box, h);
       }
       draw(); live(el, draw);
