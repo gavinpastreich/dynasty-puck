@@ -215,6 +215,10 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   { const S2 = JSON.parse(JSON.stringify(S));   // the server's own pause (an outage, a restore) says so
     must(go(S2, T0 + 58 * H + 1000, null, { type: 'cm.pause', why: 'The server was down', auto: 1 }, true), 'an automatic pause');
     eq(A.view(S2, 'C').paused.auto, 1, 'an automatic pause is labelled automatic');
+    eq(A.view(S2, 'C').paused.back, 0, 'a pause with no outage end has no "back" time');
+    must(go(S2, T0 + 58 * H + 1500, null, { type: 'cm.resume' }, true), 'resume it');
+    must(go(S2, T0 + 58 * H + 1600, null, { type: 'cm.pause', why: 'down', auto: 1, back: T0 + 59 * H }, true), 'an outage pause with the time the server came back');
+    eq(A.view(S2, 'C').paused.back, T0 + 59 * H, 'the view carries when the server came back');
     must(go(S2, T0 + 58 * H + 2000, null, { type: 'cm.resume' }, true), 'resume the automatic pause');
     eq(A.view(S2, 'C').paused, null, 'resumed: no pause in the view'); }
   eq(A.awakeBetween(S.settings, T0 + 58 * H, L.ends), left, 'the lot kept the clock time it had');

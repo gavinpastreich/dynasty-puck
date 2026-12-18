@@ -442,7 +442,11 @@
     }
     h += '</div>';
     if (!v) return h + (AU.live === 'practice' ? '<div class="callout">No practice auction yet. <a href="#/auction-setup">Start one</a>.</div>' : '');
-    if (v.paused) h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(v.paused.why || '') + (/clock/i.test(v.paused.why || '') ? '' : ' Clocks are stopped; nothing closes until it resumes.') + '</div>';
+    if (v.paused) {
+      // an outage: the times in the viewer's own time zone (the server's note, kept in the history, says UTC)
+      var pw = v.paused.back ? 'The auction server was down for ' + left(v.paused.back - v.paused.at) + ' (' + when(v.paused.at) + ' to ' + clock(v.paused.back) + ', your time). Clocks stopped when it went down; the commissioner resumes the auction.' : v.paused.why || '';
+      h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw) + (/clock/i.test(pw) ? '' : ' Clocks are stopped; nothing closes until it resumes.') + '</div>';
+    }
     var set = v.settings;
     if (v.status === 'live' && A.asleep(set, now)) h += '<div class="callout"><b>🌙 Overnight pause.</b> Clocks are stopped until ' + esc(A.hhmm(set.sleep.to)) + ' ' + esc(tzName(set.sleep.tz)) + ' time (' + esc(clock(A.wakeAt(set, now))) + ' your time). ' + (set.sleepBids ? 'Bids still count; nothing closes overnight.' : 'Bidding is closed until then.') + '</div>';
     if (me.t && S) {

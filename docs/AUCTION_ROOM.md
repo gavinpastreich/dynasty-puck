@@ -159,7 +159,7 @@ Three setups are ready in `tools/auction-server/deploy/`:
 
 | Setup | What it takes | Tested here |
 | --- | --- | --- |
-| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js` (37 checks), `check_auction_setup_script.js` (13) and a full mock auction in 15 browsers, `auction_https_rehearsal.js` (49) |
+| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js` (37 checks), `check_auction_setup_script.js` (13) and a full mock auction in 15 browsers, `auction_https_rehearsal.js` (50) |
 | **Fly.io**: `fly.toml` | a Fly account, the `fly` command | the image and a root-owned disk like Fly's volumes (`check_auction_container.js`); not on Fly itself |
 | **Render**: `render.yaml` | a paid Render instance with a disk | the image; not on Render itself |
 
@@ -332,7 +332,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_core.js`: the rules. 286 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. 290 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -342,7 +342,7 @@ Run these before any change to the room goes out:
   - results and the contract-sheet rows;
   - every commissioner tool;
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (92 checks):
+- `node tools/test/check_auction_server.js`: the server (93 checks):
   - sign-in, wrong passwords and rate limits;
   - private max bids;
   - the record file and `--verify`;
@@ -384,7 +384,7 @@ Run these before any change to the room goes out:
   Needs Docker and the caddy and rclone images.
 - `node tools/test/check_auction_setup_script.js`: `setup-vps.sh` on this machine, twice (13 checks). It needs Ubuntu
   or Debian with Docker, and ports 80 and 443 free. It stands in for apt-get and the image build only.
-- `node tools/test/auction_https_rehearsal.js`: a whole auction, the way league night would run it (49 checks). The real
+- `node tools/test/auction_https_rehearsal.js`: a whole auction, the way league night would run it (50 checks). The real
   compose file and Caddyfile serve both the site and the room over HTTPS; 15 browsers (14 managers and the commissioner)
   do everything from the site:
   - setup with bid rules and the cap on (a $0.1M unit, a $30M top bid, a $0.5M step from $5M, future-cap refusals,
@@ -393,8 +393,8 @@ Run these before any change to the room goes out:
     over a team's cap, a step too small) with the reason shown;
   - a 13-way race for one bid, 14 private maxes, a burst of bids;
   - a container restart mid-auction; clocks run down and every lot sells;
-  - a second round with a real outage: the room notices, the server comes back paused ("Paused automatically", the
-    server was down), bids are refused until the commissioner resumes;
+  - a second round with a real outage: the room notices, the server comes back paused ("Paused automatically", how
+    long it was down, in each viewer's own time), bids are refused until the commissioner resumes;
   - Results, the CSV, the contract-sheet rows, the history CSV, every page at phone width;
   - a backup on demand, `--verify`, `--restore latest`, and every browser reloading into the restored auction;
   - no console errors in any browser.

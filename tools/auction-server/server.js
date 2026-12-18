@@ -154,7 +154,7 @@ if (S && S.status === 'live' && !S.paused) {
     if (A.tick(S, was)) record({ at: was, tick: 1 });
     const mins = Math.round(gap / 60000), long = mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : Math.round(mins / 60) + ' hours';
     const why = 'The auction server was down for ' + long + ' (' + new Date(was).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date().toISOString().slice(11, 16) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
-    const r = { at: was, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1 } };
+    const r = { at: was, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: nowMs() } };
     if (A.apply(S, r).ok) { record(r); saveState(); console.log('Paused: ' + why); }
   }
 }

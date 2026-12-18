@@ -238,8 +238,9 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(true, `back after ${((Date.now() - tO) / 1000).toFixed(1)} s: every browser reconnects and sees the auction paused`);
     const why = await cm.evaluate(() => (DP.AU.v.paused && DP.AU.v.paused.why) || JSON.stringify(DP.AU.v.paused));
     ok(/down/i.test(String(why)), 'the pause says the server was down: ' + String(why).slice(0, 120));
-    const said = await M[3].evaluate(() => { const c = document.querySelector('.callout.warn:not(.fxstale) b'); return c ? c.textContent : ''; });
-    ok(/automatically/.test(said), 'the room says it paused automatically, not the commissioner: ' + said);
+    const said = await M[3].evaluate(() => { const c = document.querySelector('.callout.warn:not(.fxstale)'); return c ? c.textContent : ''; });
+    ok(/^Paused automatically\./.test(said), 'the room says it paused automatically, not the commissioner: ' + said.slice(0, 40));
+    ok(/down for \d+s \(.+ to .+, your time\)/.test(said), 'and when the server was down, in the viewer\'s own time: ' + said.slice(20, 140));
     await M[3].screenshot({ path: path.join(SHOTS, '05-paused-desktop.png') });
     const blocked = await M[5].evaluate(() => { const x = DP.AU.v.lots[0]; return x ? DP.AU.act({ type: 'bid', lot: x.id, amt: window.DPA.nextBid(DP.AU.state(), x) }) : { ok: false, err: 'no lot' }; });
     ok(!blocked.ok && /pause/i.test(blocked.err), 'no bids while paused: ' + blocked.err);
