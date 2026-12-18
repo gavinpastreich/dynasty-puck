@@ -125,7 +125,8 @@ if (O && O.t) {
   ok(near(g.k.W, want, 1e-9), `${gk.n}: week 3 wins factor = the average over his team's ${wk.length} games of the opponent's W / its season average`);
   ok(near(E.gRates(gk, g).w, Math.min(0.9, gk.r.w * want), 1e-12), `${gk.n}: wins per start scale with it`);
   const agg = E.teamWeek([gk], 2, { only: { [gk.id]: 1 } });
-  ok(near(agg.m.W, g.m * Math.min(0.9, gk.r.w * want), 1e-9), `${gk.n}: projected wins = starts x wins per start x the factor`);
+  // teamWeek with `only` is a locked lineup: an injured goalie's starts there are E.games(.., true) (E.INJ_ADJ.set)
+  ok(near(agg.m.W, E.games(gk, 2, true).m * Math.min(0.9, gk.r.w * want), 1e-9), `${gk.n}: projected wins = starts x wins per start x the factor`);
   const days = Object.keys(E.omDay[gk.nt26]), mw = days.reduce((a, d) => a + E.omDay[gk.nt26][d].W, 0) / days.length;
   ok(near(mw, 1, 1e-9), `${gk.nt26}: wins multipliers average exactly 1 over its season`);
   DP.nhl.opp.t = JSON.parse(keep); E.init();
