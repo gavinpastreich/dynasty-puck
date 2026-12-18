@@ -10,6 +10,9 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: false
+  # every run waits its turn: by default a second waiting run cancels the first, so a deploy queued behind a deploy
+  # could cancel a waiting nightly refresh (same group) and the night's data would never be built
+  queue: max
 jobs:
   deploy:
     environment:
