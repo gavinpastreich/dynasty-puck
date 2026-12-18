@@ -95,7 +95,9 @@ Contract rules from the commissioner (2026-09-26, with screenshots of the consti
 - IR (commissioner, 2026-09-26): a player in a Fantrax IR slot doesn't count against the current season's cap
   (`irCapExempt`). The slot comes from the nightly/live Fantrax sync (`p.fs`); future seasons are unaffected.
   Lineup check + lock alerts warn when activating an IR player would put the team over the cap.
-- Hometown discount (HTD): anyone on the team's roster continuously from the trade deadline to season end; 10% off
+- Hometown discount (HTD): anyone on the team's roster continuously from the trade deadline until he becomes a free agent
+  (still on the roster, or released when his contract ran out: a drop on or after `hometownDiscount.freeAgency`, by default
+  the day after the fantasy season's last day; a cut before then, a trade, a claim or a drop and re-add loses it); 10% off
   the winning bid, the bid still sets the term (Evangelista: $3.1M bid = 2-yr band, paid $2.79M). Deadline date not
   yet known (config hometownDiscount.tradeDeadline); until then the current owner is assumed eligible.
 - ELCs: $1.5M for 1 or 2 years (Savoie, Silovs signed 1-yr). Model uses 2.

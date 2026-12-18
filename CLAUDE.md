@@ -54,7 +54,7 @@ pages-thresholds.js, pages-agedrift.js, pages-market.js (Market Check: Fantrax A
   $10-13.9M 5y, $14M+ 6y). ELC up: 2y $2.5M / 3y $4M / 4y $5.5M / 5y $7M / 6y $9M / 1-yr ELC ext $1.75M then UFA.
   Post-ELC RFA up (under 27 on June 30): 1.5x (2-4y) or 1.75x (5-6y) premium on a base that can't drop; 27+ = UFA.
   RFAs on auction contracts (BID, and RFA1 deals signed off them) use the sheet formula instead (mult x salary + add-on).
-  Hometown discount: the team that held the player from the trade deadline to season end pays 10% less than its
+  Hometown discount: the team that held the player continuously from the trade deadline until he became a free agent (E.htdTeam) pays 10% less than its
   winning bid (the bid sets the term). ELCs are $1.5M for 1 or 2 years. Dead cap: BID/RFA1/ELC drops only.
   Players in a Fantrax IR slot don't count against the current season's cap (future seasons still do).
 - League settings live in `config/league.json` (commissioner edits it on GitHub; the site rebuilds itself).

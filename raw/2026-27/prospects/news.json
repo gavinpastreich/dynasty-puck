@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-16T19:57+00:00",
+"fetched": "2026-12-18T01:16+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1311,6 +1311,14 @@
 ],
 "n8483456": [
 {
+"d": "2026-12-16",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Ex-Canucks captain Quinn Hughes reportedly dating famous model/actress",
+"u": "https://dailyhive.com/offside/quinn-hughes-kaia-gerber",
+"w": 2
+},
+{
 "d": "2026-12-12",
 "k": [
 "hot"
@@ -1488,6 +1496,24 @@
 }
 ],
 "n8483491": [
+{
+"d": "2026-12-17",
+"k": [
+"trade"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Elliotte Friedman on why Capitals may be struggling to trade Ivan Miroshnichenko: ‘[Teams] were kind of trying to steal him a bit’",
+"u": "https://russianmachineneverbreaks.com/2026/12/16/ivan-miroshnichenko-elliotte-friedman-capitals-trade-struggle-nhl-rumor/",
+"w": 2
+},
+{
+"d": "2026-12-15",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "The Capitals have a looming decision to make on Ivan Miroshnichenko",
+"u": "https://russianmachineneverbreaks.com/2026/12/15/ivan-miroshnichenko-washington-capitals-impending-decision-trade-nhl-holiday-roster-freeze/",
+"w": 2
+},
 {
 "d": "2026-11-26",
 "k": [
@@ -1680,14 +1706,6 @@
 "s": "NHL.com (team site)",
 "t": "Preds Fathers' Trip Provides Chance for Players to Reflect, Give Thanks to Dads",
 "u": "https://www.nhl.com/news/preds-fathers-trip-provides-chance-for-players-to-reflect-give-thanks-to-dads-2026-11-04",
-"w": 1
-},
-{
-"d": "2026-10-31",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Stamkos, Preds Prevail Over Lightning in Halloween Shootout",
-"u": "https://www.nhl.com/news/stamkos-preds-prevail-over-lightning-in-halloween-shootout-2026-10-31",
 "w": 1
 }
 ],
@@ -2434,6 +2452,16 @@
 ],
 "n8484201": [
 {
+"d": "2026-12-18",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Ducks Recall Nico Myatovic, Place Jeff Malott On IR",
+"u": "https://www.prohockeyrumors.com/2026/12/ducks-recall-nico-myatovic-place-jeff-malott-on-ir.html",
+"w": 2
+},
+{
 "d": "2026-11-28",
 "k": [
 "sent down"
@@ -2838,17 +2866,17 @@
 "t": "Flames Make Multiple Roster Moves",
 "u": "https://www.prohockeyrumors.com/2026/12/flames-make-multiple-roster-moves-2.html",
 "w": 1
-},
-{
-"d": "2026-11-02",
-"k": [],
-"s": "NHL.com",
-"t": "Rookie Watch: Canadiens goalie Fowler named top first-year player for October",
-"u": "https://www.nhl.com/news/rookie-watch-montreal-canadiens-goalie-jacob-fowler-named-top-first-year-player-for-october",
-"w": 1
 }
 ],
 "n8484240": [
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Last Word on Hockey",
+"t": "Vancouver Canucks Centre Faces Scary Injury, Defenceman Sidelined As Well",
+"u": "https://lastwordonsports.com/hockey/2026/12/17/canucks-injuries-pettersson/",
+"w": 1
+},
 {
 "d": "2026-12-04",
 "k": [],
@@ -2898,32 +2926,6 @@
 "t": "Wright traded to Predators by Kraken, was No. 4 pick in 2022 NHL Draft",
 "u": "https://www.nhl.com/news/shane-wright-traded-to-nashville-predators-by-seattle-kraken-for-matthew-wood",
 "w": 2
-},
-{
-"d": "2026-11-02",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Kraken Deal For Talented Forward Matthew Wood",
-"u": "https://www.nhl.com/news/seattle-kraken-acquire-matthew-wood-from-nashville-predators-in-exchange-for-shane-wright",
-"w": 2
-},
-{
-"d": "2026-11-02",
-"k": [
-"trade"
-],
-"s": "Davy Jones Locker Room (SEA)",
-"t": "Kraken trade F Shane Wright for Nashville’s Matthew Wood one for one",
-"u": "https://www.davyjoneslockerroom.com/kraken-trade-f-shane-wright-for-nashvilles-matthew-wood-one-for-one/",
-"w": 2
-},
-{
-"d": "2026-11-01",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Predators Acquire Shane Wright From Kraken",
-"u": "https://www.nhl.com/news/predators-acquire-shane-wright-from-kraken-2026-11-01",
-"w": 1
 }
 ],
 "n8484388": [
@@ -3301,14 +3303,6 @@
 "s": "NHL.com (team site)",
 "t": "Lightning recall F Sam O'Reilly from AHL Syracuse",
 "u": "https://www.nhl.com/news/tampa-bay-lightning-recall-forward-sam-o-reilly-from-ahl-syracuse-crunch",
-"w": 2
-},
-{
-"d": "2026-11-10",
-"k": [],
-"s": "Pro Hockey Rumors",
-"t": "Lightning Recall Sam O’Reilly",
-"u": "https://www.prohockeyrumors.com/2026/11/lightning-recall-sam-oreilly.html",
 "w": 2
 }
 ],
@@ -3876,6 +3870,30 @@
 ],
 "n8484805": [
 {
+"d": "2026-12-17",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Ben Danford has already given Maple Leafs every reason to keep him in the NHL",
+"u": "https://editorinleaf.com/ben-danford-has-already-given-maple-leafs-every-reason-to-keep-him-in-the-nhl?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Ryan Tverberg praises defenceman Ben Danford ‘You don’t have to worry about him’",
+"u": "https://theleafsnation.com/news/ryan-tverberg-praises-defenceman-ben-danford-dont-have-worry",
+"w": 2
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs Prospect Roundup: Ben Danford debuts, Alexander Bilecki stays hot",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-prospect-roundup-ben-danford-debut-alexander-bilecki-hot",
+"w": 2
+},
+{
 "d": "2026-12-16",
 "k": [],
 "s": "Sportsnet",
@@ -3954,54 +3972,6 @@
 "t": "What Ben Danford's NHL debut revealed about his potential",
 "u": "https://editorinleaf.com/what-ben-danford-s-nhl-debut-revealed-about-his-potential?utm_source=RSS",
 "w": 2
-},
-{
-"d": "2026-12-14",
-"k": [
-"call-up"
-],
-"s": "Editor in Leaf (TOR)",
-"t": "Ben Danford's NHL debut has Maple Leafs teammates all saying the same thing",
-"u": "https://editorinleaf.com/ben-danford-s-nhl-debut-has-maple-leafs-teammates-all-saying-the-same-thing?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-14",
-"k": [],
-"s": "The Hockey News",
-"t": "Victor Hedman Plays Forward For Lightning Amid Injuries And Shines: The Hockey News Morning Skate",
-"u": "https://thehockeynews.com/news/latest-news/victor-hedman-plays-forward-for-lightning-amid-injuries-and-shines-the-hockey-news-morning-skate",
-"w": 1
-},
-{
-"d": "2026-12-13",
-"k": [
-"call-up"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs’ Ben Danford reportedly will make NHL debut vs. Ducks",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-ben-danford-nhl-debut-anaheim-ducks",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [
-"call-up"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "Jim Hiller confirms Ben Danford will make NHL debut vs. Ducks, Sergei Bobrovsky to start",
-"u": "https://theleafsnation.com/news/jim-hiller-confirms-ben-danford-will-make-nhl-debut-ducks-bobrovsky-start",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [
-"call-up"
-],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Jim Hiller on John Gruden’s backing of Ben Danford ahead of his NHL debut: “He’ll be ride or die with him forever”",
-"u": "https://mapleleafshotstove.com/2026/12/13/jim-hiller-on-john-grudens-backing-of-ben-danford-ahead-of-his-nhl-debut-hell-be-ride-or-die-with-him-forever/",
-"w": 2
 }
 ],
 "n8484806": [
@@ -4076,14 +4046,6 @@
 "t": "Would Matvei Gridin go in the top ten of a 2024 NHL Redraft?",
 "u": "https://thewincolumn.ca/2026/11/06/would-matvei-gridin-go-in-the-top-ten-of-a-2024-nhl-redraft/",
 "w": 2
-},
-{
-"d": "2026-10-31",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL: CULLEN – 20 FANTASY POINTS – Alex Ovechkin and Sidney Crosby are battling Father Time, while Joel Farabee, Matvei Gridin, Berkly Catton, and James Hagens are among younger players emerging in offensive roles and much more!",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-alex-ovechkin-sidney-crosby-battling-father-time-joel-farabee-matvei-gridin-berkly-catton-james-hagens-younger-players-emerging-offensive-roles-more/",
-"w": 2
 }
 ],
 "n8484873": [
@@ -4105,6 +4067,14 @@
 "s": "Sportsnet",
 "t": "Cole Hutson scores to extend point streak, Capitals surge past Stars",
 "u": "https://www.sportsnet.ca/nhl/article/cole-hutson-scores-to-extend-point-streak-capitals-surge-past-stars/",
+"w": 2
+},
+{
+"d": "2026-12-16",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Enough about Cole Hutson for the Calder Trophy",
+"u": "https://russianmachineneverbreaks.com/2026/12/16/cole-hutson-calder-norris/",
 "w": 2
 },
 {
@@ -4183,38 +4153,6 @@
 "s": "Daily Faceoff",
 "t": "Which Hutson brother is better?",
 "u": "https://www.dailyfaceoff.com/news/which-lane-cole-hutson-brother-is-better-montreal-canadiens-washington-capitals",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "NHL.com",
-"t": "Assist of the Season? Capitals rookie Hutson sets up goal with sweet no-look pass",
-"u": "https://www.nhl.com/news/capitals-rookie-cole-hutson-no-look-assist",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson showed why he’s drawing Cale Makar comparisons in head-to-head matchup with superstar Avalanche defenseman",
-"u": "https://russianmachineneverbreaks.com/2026/12/13/cole-hutson-cale-makar-comparisons-capitals-avalanche-spencer-carbery/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson scores unbelievable solo goal against Kraken, continues historic rookie season scoring pace",
-"u": "https://russianmachineneverbreaks.com/2026/12/11/cole-hutson-highlight-reel-goal-rookie-defenseman-nhl-history-30-points-capitals-kraken/",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Cole Hutson’s ascendance carries Caps over Kraken",
-"u": "https://russianmachineneverbreaks.com/2026/12/11/cole-hutsons-ascendance-carries-caps-over-kraken/",
 "w": 2
 }
 ],
@@ -4493,6 +4431,70 @@
 ],
 "n8485371": [
 {
+"d": "2026-12-17",
+"k": [],
+"s": "NHL.com",
+"t": "Flames prospect Reschny named Canada captain for World Juniors",
+"u": "https://www.nhl.com/news/calgary-flames-prospect-cole-reschny-named-canada-wjc-captain",
+"w": 2
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Cole Reschny named Canada’s captain for 2027 World Juniors",
+"u": "https://www.dailyfaceoff.com/news/cole-reschny-named-canada-captain-2027-world-juniors",
+"w": 2
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "Flames prospect Cole Reschny named captain of Canada’s national junior team",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-cole-reschny-named-team-canada-captain-2027-world-juniors",
+"w": 2
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Cole Reschny named captain for Canada’s 2027 World Juniors team",
+"u": "https://thewincolumn.ca/2026/12/17/cole-reschny-named-captain-for-canadas-2027-world-juniors-team/",
+"w": 2
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "Victoria Royals alumnus Cole Reschny to captain Canada at 2027 World Juniors",
+"u": "https://chl.ca/article/royals-alumnus-reschny-to-captain-canada-at-2027-world-juniors",
+"w": 2
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Hockey News",
+"t": "Hockey Canada Announces Leadership Group For 2027 World Junior Championship",
+"u": "https://thehockeynews.com/news/latest-news/hockey-canada-announces-leadership-group-for-2027-world-junior-championship",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames prospect named captain of Canada's World Juniors team",
+"u": "https://dailyhive.com/offside/flames-prospect-named-captain-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks’ Braeden Cootes named alternate captain for Team Canada at World Juniors",
+"u": "https://canucksarmy.com/news/vancouver-canucks-braeden-cootes-alternate-captain-team-canada-world-juniors",
+"w": 1
+},
+{
 "d": "2026-12-14",
 "k": [
 "honor"
@@ -4527,25 +4529,41 @@
 "t": "Team Canada’s 2027 World Juniors roster revealed",
 "u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
 "w": 1
-},
-{
-"d": "2026-12-02",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "How all 16 Calgary Flames prospects are performing in college hockey",
-"u": "https://dailyhive.com/offside/how-calgary-flames-prospects-performing-college-hockey",
-"w": 1
-},
-{
-"d": "2026-11-18",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "These four Canucks prospects are projected to play at World Juniors",
-"u": "https://dailyhive.com/offside/four-canucks-prospects-projected-world-junior",
-"w": 1
 }
 ],
 "n8485372": [
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Cole Reschny named Canada’s captain for 2027 World Juniors",
+"u": "https://www.dailyfaceoff.com/news/cole-reschny-named-canada-captain-2027-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames prospect named captain of Canada's World Juniors team",
+"u": "https://dailyhive.com/offside/flames-prospect-named-captain-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks’ Braeden Cootes named alternate captain for Team Canada at World Juniors",
+"u": "https://canucksarmy.com/news/vancouver-canucks-braeden-cootes-alternate-captain-team-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Cole Reschny named captain for Canada’s 2027 World Juniors team",
+"u": "https://thewincolumn.ca/2026/12/17/cole-reschny-named-captain-for-canadas-2027-world-juniors-team/",
+"w": 1
+},
 {
 "d": "2026-12-07",
 "k": [],
@@ -4584,6 +4602,40 @@
 }
 ],
 "n8485385": [
+{
+"d": "2026-12-17",
+"k": [
+"honor"
+],
+"s": "Canucks Army (VAN)",
+"t": "Canucks’ Braeden Cootes named alternate captain for Team Canada at World Juniors",
+"u": "https://canucksarmy.com/news/vancouver-canucks-braeden-cootes-alternate-captain-team-canada-world-juniors",
+"w": 2
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Cole Reschny named Canada’s captain for 2027 World Juniors",
+"u": "https://www.dailyfaceoff.com/news/cole-reschny-named-canada-captain-2027-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames prospect named captain of Canada's World Juniors team",
+"u": "https://dailyhive.com/offside/flames-prospect-named-captain-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Cole Reschny named captain for Canada’s 2027 World Juniors team",
+"u": "https://thewincolumn.ca/2026/12/17/cole-reschny-named-captain-for-canadas-2027-world-juniors-team/",
+"w": 1
+},
 {
 "d": "2026-12-13",
 "k": [
@@ -4649,43 +4701,41 @@
 "t": "Canucks’ Cootes clicks with linemates in return to NHL",
 "u": "https://www.sportsnet.ca/nhl/article/canucks-cootes-clicks-with-linemates-in-return-to-nhl/",
 "w": 2
-},
-{
-"d": "2026-12-07",
-"k": [
-"call-up"
-],
-"s": "Pro Hockey Rumors",
-"t": "Canucks Recall Braeden Cootes, Place Zeev Buium On IR",
-"u": "https://www.prohockeyrumors.com/2026/12/canucks-recall-braeden-cootes-place-zeev-buium-on-ir.html",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "Vancouver Canucks call up World Juniors-bound Braeden Cootes",
-"u": "https://dailyhive.com/offside/canucks-call-up-braeden-cootes",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "Canucks call up Braeden Cootes from AHL Abbotsford",
-"u": "https://canucksarmy.com/news/vancouver-canucks-call-up-braeden-cootes-ahl-abbotsford",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Sportsnet",
-"t": "Canucks call up star prospect Braeden Cootes, place Zeev Buium on IR",
-"u": "https://www.sportsnet.ca/nhl/article/canucks-call-up-star-prospect-braeden-cootes-place-zeev-buium-on-ir/",
-"w": 2
 }
 ],
 "n8485387": [
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Cole Reschny named Canada’s captain for 2027 World Juniors",
+"u": "https://www.dailyfaceoff.com/news/cole-reschny-named-canada-captain-2027-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames prospect named captain of Canada's World Juniors team",
+"u": "https://dailyhive.com/offside/flames-prospect-named-captain-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks’ Braeden Cootes named alternate captain for Team Canada at World Juniors",
+"u": "https://canucksarmy.com/news/vancouver-canucks-braeden-cootes-alternate-captain-team-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Cole Reschny named captain for Canada’s 2027 World Juniors team",
+"u": "https://thewincolumn.ca/2026/12/17/cole-reschny-named-captain-for-canadas-2027-world-juniors-team/",
+"w": 1
+},
 {
 "d": "2026-12-07",
 "k": [],
@@ -4711,14 +4761,6 @@
 "t": "Analyzing Victor Eklund Islanders Success to Open Rookie Season",
 "u": "https://lastwordonsports.com/hockey/2026/11/22/victor-eklund-islanders-nhl/",
 "w": 2
-},
-{
-"d": "2026-11-02",
-"k": [],
-"s": "NHL.com",
-"t": "Rookie Watch: Canadiens goalie Fowler named top first-year player for October",
-"u": "https://www.nhl.com/news/rookie-watch-montreal-canadiens-goalie-jacob-fowler-named-top-first-year-player-for-october",
-"w": 1
 }
 ],
 "n8485391": [
@@ -4759,17 +4801,33 @@
 "t": "Bruins place Hagens on IR, recall Eyssimont",
 "u": "https://www.stanleycupofchowder.com/latest-news/59675/bruins-place-hagens-on-ir-recall-eyssimont",
 "w": 2
-},
-{
-"d": "2026-10-31",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL: CULLEN – 20 FANTASY POINTS – Alex Ovechkin and Sidney Crosby are battling Father Time, while Joel Farabee, Matvei Gridin, Berkly Catton, and James Hagens are among younger players emerging in offensive roles and much more!",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-alex-ovechkin-sidney-crosby-battling-father-time-joel-farabee-matvei-gridin-berkly-catton-james-hagens-younger-players-emerging-offensive-roles-more/",
-"w": 2
 }
 ],
 "n8485399": [
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames prospect named captain of Canada's World Juniors team",
+"u": "https://dailyhive.com/offside/flames-prospect-named-captain-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks’ Braeden Cootes named alternate captain for Team Canada at World Juniors",
+"u": "https://canucksarmy.com/news/vancouver-canucks-braeden-cootes-alternate-captain-team-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Cole Reschny named captain for Canada’s 2027 World Juniors team",
+"u": "https://thewincolumn.ca/2026/12/17/cole-reschny-named-captain-for-canadas-2027-world-juniors-team/",
+"w": 1
+},
 {
 "d": "2026-12-16",
 "k": [],
@@ -4869,14 +4927,6 @@
 "t": "NHL Rumors: Luke Kunin, Evgeni Malkin, Michael Misa, and the Toronto Maple Leafs",
 "u": "https://nhlrumors.com/kunin-malkin-misa-maple-leafs/2026/11/16/",
 "w": 2
-},
-{
-"d": "2026-11-01",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Sharks welcome cancer survivor to meet Misa",
-"u": "https://www.nhl.com/news/san-jose-sharks-welcome-cancer-survivor-to-meet-michael-misa-x5442",
-"w": 2
 }
 ],
 "n8485404": [
@@ -4890,6 +4940,38 @@
 }
 ],
 "n8485405": [
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Cole Reschny named Canada’s captain for 2027 World Juniors",
+"u": "https://www.dailyfaceoff.com/news/cole-reschny-named-canada-captain-2027-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames prospect named captain of Canada's World Juniors team",
+"u": "https://dailyhive.com/offside/flames-prospect-named-captain-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks’ Braeden Cootes named alternate captain for Team Canada at World Juniors",
+"u": "https://canucksarmy.com/news/vancouver-canucks-braeden-cootes-alternate-captain-team-canada-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-17",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Cole Reschny named captain for Canada’s 2027 World Juniors team",
+"u": "https://thewincolumn.ca/2026/12/17/cole-reschny-named-captain-for-canadas-2027-world-juniors-team/",
+"w": 1
+},
 {
 "d": "2026-12-13",
 "k": [
@@ -5089,6 +5171,16 @@
 ],
 "n8485614": [
 {
+"d": "2026-12-17",
+"k": [
+"honor"
+],
+"s": "Daily Faceoff",
+"t": "How Flames prospect Ethan Wyttenbach used unwavering confidence to become USA’s next top World Junior star",
+"u": "https://www.dailyfaceoff.com/news/calgary-flames-prospect-ethan-wyttenbach-2027-world-juniors-team-usa",
+"w": 2
+},
+{
 "d": "2026-12-05",
 "k": [],
 "s": "Flames Nation (CGY)",
@@ -5219,6 +5311,14 @@
 ],
 "n8486024": [
 {
+"d": "2026-12-17",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Maple Leafs Prospect Roundup: Ben Danford debuts, Alexander Bilecki stays hot",
+"u": "https://theleafsnation.com/news/toronto-maple-leafs-prospect-roundup-ben-danford-debut-alexander-bilecki-hot",
+"w": 2
+},
+{
 "d": "2026-12-09",
 "k": [
 "trade"
@@ -5316,14 +5416,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Maple Leafs sign prospect Alexander Bilecki to entry-level contract",
 "u": "https://theleafsnation.com/news/maple-leafs-sign-prospect-alexander-bilecki-to-entry-level-contract",
-"w": 2
-},
-{
-"d": "2026-11-17",
-"k": [],
-"s": "Sportsnet",
-"t": "‘Bilecki could be a steal’: Bukala ranks Maple Leafs’ prospect pool",
-"u": "https://www.sportsnet.ca/nhl/video/bilecki-could-be-a-steal-bukala-ranks-maple-leafs-prospect-pool/",
 "w": 2
 }
 ],
@@ -5863,48 +5955,6 @@
 "t": "Eric Lindros Compares His NHL Rookie Season To Maple Leafs' Gavin McKenna, Comments On 3-On-3 Usage",
 "u": "https://thehockeynews.com/news/latest-news/eric-lindros-compares-his-nhl-rookie-season-to-maple-leafs-gavin-mckenna-comments-on-3-on-3-usage",
 "w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "Sportsnet",
-"t": "Maple Leafs fans come alive as McKenna gets first overtime shift in NHL",
-"u": "https://www.sportsnet.ca/nhl/video/maple-leafs-fans-come-alive-as-mckenna-gets-first-overtime-shift-in-nhl/",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs assign Luke Haymes, Noah Chadwick to AHL’s Toronto Marlies",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-reportedly-assign-luke-haymes-noah-chadwick-ahl-marlies",
-"w": 1
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs’ Morgan Rielly on Gavin McKenna’s return: ‘He’s a big part of what we do’",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-morgan-rielly-gavin-mckenna-return-hes-a-big-part-of-what-we-do",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [
-"injury"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "Leafs’ Gavin McKenna reflects on recent injury, chemistry with Kirill Marchenko, World Juniors and more",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-gavin-mckenna-reflects-recent-injury-chemistry-kirill-marchenko-world-juniors-more",
-"w": 2
-},
-{
-"d": "2026-12-11",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs lineup news: Easton Cowan joins 1st line, Gavin McKenna placed with Kirill Marchenko",
-"u": "https://theleafsnation.com/news/maple-leafs-lineup-news-easton-cowan-joins-1st-line-gavin-mckenna-placed-with-kirill-marchenko",
-"w": 2
 }
 ],
 "n8486072": [
@@ -5997,6 +6047,16 @@
 }
 ],
 "n8486087": [
+{
+"d": "2026-12-17",
+"k": [
+"honor"
+],
+"s": "NHL.com",
+"t": "Reid resolved to take leading role, help U.S. recapture title in WJC",
+"u": "https://www.nhl.com/news/kraken-prospect-chase-reid-ready-to-take-leading-role-for-usa-at-2027-world-juniors",
+"w": 2
+},
 {
 "d": "2026-11-30",
 "k": [
@@ -6115,6 +6175,14 @@
 }
 ],
 "n8486103": [
+{
+"d": "2026-12-16",
+"k": [],
+"s": "The Hockey News",
+"t": "What Makes Ivar Stenberg A Strong Fit With The San Jose Sharks?: The Hockey News Future Watch Show",
+"u": "https://thehockeynews.com/news/podcast/what-makes-ivar-stenberg-such-a-strong-fit-with-the-san-jose-sharks-the-hockey-news-future-watch-show",
+"w": 2
+},
 {
 "d": "2026-12-15",
 "k": [],
@@ -6351,9 +6419,9 @@
 },
 "sources": [
 {
-"n": 44,
+"n": 59,
 "name": "NHL.com stories by player",
-"note": "405 players asked",
+"note": "488 players asked",
 "ok": true,
 "url": "https://www.nhl.com/news"
 },
@@ -6374,7 +6442,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -6388,7 +6456,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "6 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6409,7 +6477,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6472,56 +6540,56 @@
 {
 "n": 90,
 "name": "Editor in Leaf (TOR)",
-"note": "11 new matches",
+"note": "9 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "7 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "0 new matches",
+"note": "6 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "0 new matches",
+"note": "6 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6535,7 +6603,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6563,7 +6631,7 @@
 {
 "n": 9,
 "name": "Last Word on Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
@@ -6591,7 +6659,7 @@
 {
 "n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://chl.ca/feed/"
 },

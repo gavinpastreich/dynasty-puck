@@ -1144,22 +1144,36 @@
     });
     return { byTeam: out, total: tot };
   };
-  // hometown discount: the team that had him from the trade deadline to season's end pays (1 - htdPct) of its winning bid;
-  // the bid still sets the term. Without a deadline date in the settings, today's owner is assumed eligible.
+  // hometown discount (the league's rule, as Fantrax keeps the rosters): the team that had him on its roster
+  // continuously from the trade deadline until he became a free agent pays (1 - htdPct) of its winning bid; the bid still
+  // sets the term. A player still on that roster has it. One released when his contract ran out (dropped once the fantasy
+  // season was over, E.htdFreeAgency) keeps it for the team that released him. A trade, a claim, or a drop and re-add after
+  // the deadline ends it, and so does a cut before the season was over. Without a deadline date in the settings, today's
+  // owner is assumed eligible.
+  E.htdFreeAgency = function () {
+    var fa = E.RULES.htdFreeAgency;
+    if (fa && /^\d{4}-\d{2}-\d{2}/.test(fa)) return String(fa).slice(0, 10);
+    var w = E.weeks && E.weeks[E.weeks.length - 1];
+    if (!w || !w.start) return null;
+    // the day after the fantasy season's last day
+    return new Date(Date.parse(w.start + 'T12:00:00Z') + (w.days || 7) * 864e5).toISOString().slice(0, 10);
+  };
   E.htdTeam = function (p) {
-    if (!p.gm) return null;
     var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
-    if (dl && !isNaN(dl)) {
-      // trades in the Fantrax trade export carry the league's (Eastern) date, so the deadline's day is its Eastern date
-      // (11:59 PM ET Jan 29 is already Jan 30 in UTC: a trade dated Jan 30 was counted as before the deadline). The
-      // moves log is dated by its UTC fetch, the night's run landing after midnight UTC, so anything logged up to the
-      // day after the deadline's UTC date is still counted as before it
-      var day = dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), after = new Date(dl.getTime() + 864e5).toISOString().slice(0, 10);
-      var moved = (DP.league.moves || []).some(function (m) { return m.id === p.id && m.d > after && (m.type === 'move' || m.type === 'add'); }) ||
-        (DP.league.trades || []).some(function (t) { return t.date > day && t.moves.some(function (m) { return m.id === p.id; }); });
-      if (moved) return null;
-    }
-    return p.gm;
+    if (!dl || isNaN(dl)) return p.gm || null;
+    // trades in the Fantrax trade export carry the league's (Eastern) date, so the deadline's day is its Eastern date
+    // (11:59 PM ET Jan 29 is already Jan 30 in UTC: a trade dated Jan 30 was counted as before the deadline). The
+    // moves log is dated by its UTC fetch, the night's run landing after midnight UTC, so anything logged up to the
+    // day after the deadline's UTC date is still counted as before it
+    var day = dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), after = new Date(dl.getTime() + 864e5).toISOString().slice(0, 10);
+    if ((DP.league.trades || []).some(function (t) { return t.date > day && t.moves.some(function (m) { return m.id === p.id; }); })) return null;
+    var mv = (DP.league.moves || []).filter(function (m) { return m.id === p.id && m.d > after && (m.type === 'move' || m.type === 'add' || m.type === 'drop'); });
+    if (mv.some(function (m) { return m.type === 'move' || m.type === 'add'; })) return null;
+    if (p.gm) return mv.length ? null : p.gm;
+    // a free agent now: the team that let him go when his contract ran out, if it had him since the deadline
+    if (mv.length !== 1) return null;
+    var fa = E.htdFreeAgency();
+    return fa && mv[0].d >= fa && mv[0].from ? mv[0].from : null;
   };
   E.deadlineText = function () {
     var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;

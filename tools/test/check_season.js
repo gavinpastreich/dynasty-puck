@@ -67,6 +67,29 @@ if (E.RULES.tradeDeadline) {
   ok(!DP.commishChecks().late.some((t) => t.date === dlDay), 'commissioner checks: a trade on the deadline day is not');
   DP.league.trades = tr0;
   ok(E.htdTeam(hp) === hp.gm, 'hometown discount: back to the real trades');
+
+  // ... until he becomes a free agent: still on the roster, or released once the season was over (E.htdFreeAgency);
+  // a cut before then, a claim, a trade or a drop and re-add ends it
+  const mv0 = DP.league.moves, fa = E.htdFreeAgency(), lastW = E.weeks[E.weeks.length - 1];
+  const dayAfter = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  ok(fa === dayAfter(lastW.start, lastW.days || 7), `hometown discount: free agency starts the day after the fantasy season's last day (${fa})`);
+  const fp = { id: 'zz-htd-test', gm: null }, mid = dayAfter(next, 10);
+  const withMoves = (ms) => { DP.league.moves = (mv0 || []).concat(ms.map((m) => Object.assign({ id: fp.id }, m))); return E.htdTeam(fp); };
+  ok(withMoves([]) === null, 'hometown discount: a player nobody held since the deadline has none');
+  ok(withMoves([{ d: fa, type: 'drop', from: 'ROO' }]) === 'ROO', 'hometown discount: released when his contract ran out, the team that held him keeps it');
+  ok(withMoves([{ d: dayAfter(fa, 40), type: 'drop', from: 'ROO' }]) === 'ROO', 'hometown discount: a release later in the offseason too');
+  ok(withMoves([{ d: dayAfter(fa, -1), type: 'drop', from: 'ROO' }]) === null, 'hometown discount: a cut before the season was over loses it');
+  ok(withMoves([{ d: mid, type: 'add', to: 'ROO' }, { d: fa, type: 'drop', from: 'ROO' }]) === null, 'hometown discount: claimed after the deadline, then released: none');
+  ok(withMoves([{ d: mid, type: 'drop', from: 'CGN' }, { d: dayAfter(mid, 3), type: 'add', to: 'CGN' }, { d: fa, type: 'drop', from: 'CGN' }]) === null, 'hometown discount: a drop and re-add after the deadline ends it');
+  ok(withMoves([{ d: dlDay, type: 'drop', from: 'ROO' }]) === null, 'hometown discount: dropped by the deadline, a free agent since: none');
+  const R0 = E.RULES.htdFreeAgency; E.RULES.htdFreeAgency = dayAfter(fa, 30);
+  ok(E.htdFreeAgency() === dayAfter(fa, 30) && withMoves([{ d: dayAfter(fa, 5), type: 'drop', from: 'ROO' }]) === null && withMoves([{ d: dayAfter(fa, 30), type: 'drop', from: 'ROO' }]) === 'ROO', 'hometown discount: the commissioner\'s free-agency date (config) decides what counts as a release');
+  E.RULES.htdFreeAgency = R0;
+  const rp = Object.assign({}, hp);
+  DP.league.moves = (mv0 || []).concat([{ id: rp.id, d: mid, type: 'drop', from: rp.gm }, { id: rp.id, d: dayAfter(mid, 1), type: 'add', to: rp.gm }]);
+  ok(E.htdTeam(rp) === null, 'hometown discount: on the roster now, but dropped and re-added after the deadline: none');
+  DP.league.moves = mv0;
+  ok(E.htdTeam(hp) === hp.gm, 'hometown discount: back to the real moves');
 }
 
 // ---- playoff math: today (mid-season) and a finished season

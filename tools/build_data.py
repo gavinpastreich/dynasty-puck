@@ -2710,7 +2710,7 @@ def write_calendars(weeks, h2h):
             s_ = "Dynasty Puck trade deadline (11:59 PM ET)"
             L += ["BEGIN:VEVENT", f"UID:dp-{SEASON_ID}-{team_slug(code) if code else 'league'}-deadline@dynastypuck", f"DTSTAMP:{stamp}",
                   f"DTSTART:{t0.strftime('%Y%m%dT%H%M%SZ')}", f"DTEND:{(t0 + dt.timedelta(minutes=1)).strftime('%Y%m%dT%H%M%SZ')}",
-                  f"SUMMARY:{esc(s_)}", f"DESCRIPTION:{esc('Last chance to trade this season. Players you hold from now to the end of the season get the 10% hometown discount at the auction. Trade tools: ' + site + '#/finder')}",
+                  f"SUMMARY:{esc(s_)}", f"DESCRIPTION:{esc('Last chance to trade this season. Players you hold from now until they become free agents get the 10% hometown discount at the auction. Trade tools: ' + site + '#/finder')}",
                   "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{esc(s_)}", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"]
         L.append("END:VCALENDAR")
         return "\r\n".join(fold(x) for x in L) + "\r\n"
@@ -2756,7 +2756,7 @@ def rules_from_config():
         "elcSalary": e.get("salary", 1.5), "elcYears": e.get("years", 2), "elcNote": e.get("note", ""),
         "minSalary": C.get("minSalary", 1.0), "lineup": C.get("lineup", {"F": 12, "D": 6, "G": 2, "bench": 3}),
         "ext2027": sheet27, "ext2026": formula, "initFormula": formula,
-        "htdPct": htd.get("pct", 0.10), "tradeDeadline": htd.get("tradeDeadline"),
+        "htdPct": htd.get("pct", 0.10), "tradeDeadline": htd.get("tradeDeadline"), "htdFreeAgency": htd.get("freeAgency"),
         "elcMenu": x.get("options", {"2": 2.5, "3": 4.0, "4": 5.5, "5": 7.0, "6": 9.0}), "elcExt": x.get("extension1yr", 1.75),
         "rfaPrem": r.get("premium", [1, 1.5, 1.5, 1.5, 1.75, 1.75]), "rfaAge": r.get("ageLimit", 27),
         "bands": {str(k): {"cap": v.get("cap"), "bands": v["bands"]} for k, v in BAND_SETS.items()},

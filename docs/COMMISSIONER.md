@@ -76,7 +76,7 @@ The site rebuilds itself about 3 minutes later.
 | `playoffs` | Teams, weeks, and whether division winners take seeds 1-2. |
 | `teams`, `oldTeamNames` | Team codes and Fantrax names (codes must match Fantrax's short names). Each team can also have a `color` (any `#rrggbb`, dark enough for white letters) and `abbr` (1-3 letters on its badge); the site uses them everywhere a team appears. |
 | `alerts` | Phone-topic prefix, the league email address, reminder timing. |
-| `hometownDiscount` | Share off the winning bid for the player's own team, and the trade deadline (`"2027-01-29T23:59:00-05:00"`) that decides who qualifies. Update the deadline every season. |
+| `hometownDiscount` | Share off the winning bid for the player's own team, the trade deadline (`"2027-01-29T23:59:00-05:00"`) that decides who qualifies, and `freeAgency`: the first day a release counts as the player's free agency (empty = the day after the fantasy season's last day). A team qualifies if it had the player on its roster continuously from the deadline until he became a free agent. Update the deadline every season. |
 
 Draft tracker: nothing to do. The nightly refresh reads Tankathon's 2027 big board and NHL Central Scouting (from
 January) and keeps the history in `raw/2026-27/draft/tracker.json`. If Tankathon changes its page and the read fails,
