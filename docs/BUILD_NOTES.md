@@ -426,9 +426,10 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     `DP.moverRow` with the reason: owner change, contract change, projection ±WAR, injury; `DP.teamValueMoves` splits a
     team's change into held players vs moves; `DP.valueSpark`).
   - Line & PP changes: `tools/research/depth_log.py` (nightly, right after scrape_dfo.py) diffs tonight's Daily Faceoff
-    depth.json against the committed one (HEAD): line (F1-F4, D1-D3), PP unit and goalie order. Ignored as noise: teams
-    whose chart wasn't refreshed, F <-> D listing quirks, shuffles inside the top six F / top four D or inside the
-    bottom of the lineup. Two runs on one day merge (start of day -> end of day; an undone move drops). Keeps 60 days in
+    depth.json against the last chart the log took in (log.json "last"; was the committed one, HEAD, until 2026-12-18):
+    line (F1-F4, D1-D3), PP unit and goalie order. Ignored as noise: F <-> D listing quirks, shuffles inside the top
+    six F / top four D or inside the bottom of the lineup. (Teams whose 'updated' date hadn't moved were skipped until
+    2026-12-18; see "Line change log fixes" below.) Two runs on one day merge (start of day -> end of day; an undone move drops). Keeps 60 days in
     raw/<season>/depth/log.json, publishes 30 in data/depthlog.js. `--backfill` rebuilds from every night in git.
     Page: pages-lines.js (`lines`, `DP.lineEvents`, `DP.lineNet` = one row per player and kind over the window, a
     flip-flop nets out; `?all=1` shows each night's change).
@@ -2204,3 +2205,28 @@ The Weekly's comeback card, the scoreboard's "Day by day" charts, the Team Hub's
 sparkline use it: longest turn after the Weekly's first draw 0.19 s to 0.06 s, freezes in all 1.1 s to 0.4-0.65 s, the
 same HTML for all of them (four Weekly recaps, two Team Hubs, fourteen scoreboard charts, the dashboard).
 `check_season.js` checks the sliced flow against the one-go flow, the kept copy, and that it stops when the page goes.
+
+### Line change log fixes (third data audit, 2026-12-18)
+
+An independent audit compared the newer nightly feeds with the NHL's own data. The game logs matched across 531
+player-games against the players' NHL game logs and 3,539 against 93 boxscores. The one difference was a blocked shot
+the NHL added after the fetch, which the three-day re-fetch picks up. The streaks, NHL standings and team stats, and
+all 44 NHL roster moves also matched. The Line & PP Changes log (Daily Faceoff, so only checked against itself) had
+two faults:
+
+- It compared tonight's chart with the last committed depth.json. A depth.json committed without a run of the log
+  hid that night's changes for good. That happened on Dec 18, when Daily Faceoff's team list was fixed by hand: about
+  150 moves were missing, and only 8 of 162 were published. The log now keeps the last chart it took in (log.json
+  "last", lines, power plays and goalies only) and compares with that. The last commit is used only before the first
+  such run.
+- It skipped a team whose chart date hadn't moved. Daily Faceoff edits charts without moving the date (a goalie swap,
+  a change the same day), so those moves were lost. A move undone the same day kept only its first half. The result
+  was 84 power-play and goalie moves in the published log that didn't start where the player's last move ended (362
+  over the whole history). An example is Dostal G1 to G2 twice with no move back. Every team is now compared every
+  night.
+
+The log was rebuilt from git with `--backfill`: 5,980 events instead of 5,038, Dec 18 back to 162 moves. The 57
+old events that are gone were each a move undone the same day, logged without its undo (McGroarty F3 to F2 and back
+on Nov 20, Zuccarello PP2 to PP1 and back on Nov 23). `check_depthlog.py` covers both fixes, and checks that every
+power-play and goalie move in the published log starts where the player's last one ended.
+
