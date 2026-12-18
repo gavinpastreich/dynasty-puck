@@ -921,6 +921,13 @@ if (DP.aging) {
     const drain = () => { while (q.length) q.shift()(); };
     let got = null, steps = 0; E.simSeason({ n: 300, seed: 5, step: 7, then: (r) => { got = r; } }); steps = q.length; drain();
     ok(steps === 1 && got && JSON.stringify(got) === JSON.stringify(E.simSeason({ n: 300, seed: 5 })), 'simulation in slices = in one go');
+    { // the default: about 40 ms of seasons a slice (a fake clock: 15 ms a season, so 3 a slice)
+      const now = Date.now; let clock = 0; Date.now = () => (clock += 15);
+      let g2 = null, turns = 0; E.simSeason({ n: 300, seed: 5, then: (r) => { g2 = r; } });
+      while (q.length) { turns++; q.shift()(); }
+      Date.now = now;
+      ok(g2 && turns >= 50 && JSON.stringify(g2) === JSON.stringify(got), `simulation in timed slices (${turns} turns) = in one go`);
+    }
     let stopped = true, calls = 0; E.simSeason({ n: 300, seed: 5, step: 7, alive: () => ++calls < 3, then: () => { stopped = false; } }); drain();
     ok(stopped && calls === 3, 'simulation in slices stops when the page has gone');
     // (a different E.version for the sliced run, so it can't come from the one-go run's cache)

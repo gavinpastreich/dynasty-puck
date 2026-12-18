@@ -2289,7 +2289,7 @@ gave identical results, and the text of every changed page is the same as before
 
 | Page | Before | After | What it was |
 |---|---|---|---|
-| Draft Race | 3.9 s | 0.2 s | "What a win costs" simulates the season twice (1,500 each) in one go: `E.simSeason({ then })` now runs the seasons a slice at a time (the same random stream, so the same numbers) |
+| Draft Race | 3.9 s | 0.09 s | "What a win costs" simulates the season twice (1,500 each) in one go: `E.simSeason({ then })` now runs the seasons a slice at a time (the same random stream, so the same numbers) |
 | Team page | 1.4 s | 0.3 s | lineup regrets worked out for every team to find one team's; the recommendations and strategy cards in one turn |
 | The Weekly | 1.2 s | 0.2 s | seven matchups' day-by-day odds in one turn: now one per turn, and a finished week's are kept |
 | Trade | 1.0 s | 0.2 s | each player's value re-read every lock date (`E.lockTime`): parsed once per schedule, `E.remFrac` kept |
@@ -2378,6 +2378,13 @@ The Weekly's comeback card, the scoreboard's "Day by day" charts, the Team Hub's
 sparkline use it: longest turn after the Weekly's first draw 0.19 s to 0.06 s, freezes in all 1.1 s to 0.4-0.65 s, the
 same HTML for all of them (four Weekly recaps, two Team Hubs, fourteen scoreboard charts, the dashboard).
 `check_season.js` checks the sliced flow against the one-go flow, the kept copy, and that it stops when the page goes.
+
+`E.simSeason({ then })` first ran a fixed 100 seasons a turn, which on a phone-speed CPU is 0.13-0.18 s a turn (Draft
+Race's "What a win costs" had six of them, the first inside the page's own draw). It now runs seasons until about
+40 ms have passed and then gives the page a turn: the same seasons in the same order from the same random stream, so
+the same numbers (`opts.step` keeps a fixed count for tests). Draft Race's longest freeze at CPU 4x went from 0.21 s
+to 0.08-0.09 s, and freezes in all from 1.04 s to under 0.1 s. Title Path, the Scenario Builder, Season Sims and the
+trade page's playoff odds use the same call. `check_season.js` runs it on a fake clock against the one-go result.
 
 ### Line change log fixes (third data audit, 2026-12-18)
 

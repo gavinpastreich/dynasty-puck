@@ -72,7 +72,7 @@
   },
   "BOS": {
    "team": "Boston Bruins",
-   "updated": "2026-12-17",
+   "updated": "2026-12-18",
    "source": "Scott McLaughlin",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "pp1": [
@@ -208,8 +208,8 @@
   },
   "CGY": {
    "team": "Calgary Flames",
-   "updated": "2026-12-17",
-   "source": "Derek Wills",
+   "updated": "2026-12-18",
+   "source": "Last Game (2026-12-17)",
    "url": "https://www.dailyfaceoff.com/teams/calgary-flames/line-combinations",
    "pp1": [
     "Joel Farabee",
@@ -820,8 +820,8 @@
   },
   "LAK": {
    "team": "Los Angeles Kings",
-   "updated": "2026-12-17",
-   "source": "Zach Dooley",
+   "updated": "2026-12-18",
+   "source": "Last Game (2026-12-17)",
    "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
    "pp1": [
     "Quinton Byfield",
@@ -832,10 +832,10 @@
    ],
    "pp2": [
     "Kevin Fiala",
-    "Alex Turcotte",
+    "Erik Haula",
+    "Joel Armia",
     "Mats Zuccarello",
-    "Erik Gustafsson",
-    "Drew Doughty"
+    "Erik Gustafsson"
    ],
    "pk1": [
     "Scott Laughton",
@@ -1092,8 +1092,8 @@
   },
   "NJD": {
    "team": "New Jersey Devils",
-   "updated": "2026-12-17",
-   "source": "Amanda Stein",
+   "updated": "2026-12-18",
+   "source": "Last Game (2026-12-17)",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "pp1": [
     "Timo Meier",
@@ -1106,7 +1106,7 @@
     "Anthony Mantha",
     "Luke Evangelista",
     "Jesper Bratt",
-    "Evan Rodrigues",
+    "Arseny Gritsyuk",
     "Dougie Hamilton"
    ],
    "pk1": [
@@ -1432,8 +1432,8 @@
   },
   "PIT": {
    "team": "Pittsburgh Penguins",
-   "updated": "2026-12-17",
-   "source": "@penguins",
+   "updated": "2026-12-18",
+   "source": "Last Game (2026-12-17)",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "pp1": [
     "Bryan Rust",
@@ -1636,21 +1636,21 @@
   },
   "STL": {
    "team": "St Louis Blues",
-   "updated": "2026-12-17",
-   "source": "Jeremy Rutherford",
+   "updated": "2026-12-18",
+   "source": "Last Game (2026-12-16)",
    "url": "https://www.dailyfaceoff.com/teams/st-louis-blues/line-combinations",
    "pp1": [
     "Jake Neighbours",
     "Robert Thomas",
-    "Pius Suter",
+    "Pavel Buchnevich",
     "Jimmy Snuggerud",
     "Philip Broberg"
    ],
    "pp2": [
-    "Pavel Buchnevich",
+    "Dylan Holloway",
     "Connor McMichael",
     "Mason McTavish",
-    "Dylan Holloway",
+    "Jonatan Berggren",
     "Logan Mailloux"
    ],
    "pk1": [
@@ -1704,8 +1704,8 @@
   },
   "TBL": {
    "team": "Tampa Bay Lightning",
-   "updated": "2026-12-17",
-   "source": "Benjamin Pierce",
+   "updated": "2026-12-18",
+   "source": "Last Game (2026-12-17)",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "pp1": [
     "Jake Guentzel",
@@ -1773,7 +1773,7 @@
   "TOR": {
    "team": "Toronto Maple Leafs",
    "updated": "2026-12-18",
-   "source": "David Alter",
+   "source": "Last Game (2026-12-17)",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "pp1": [
     "Kirill Marchenko",
