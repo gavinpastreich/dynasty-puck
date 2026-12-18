@@ -91,7 +91,11 @@ ok(E.weekVec({ GA: 10, SA: 100, GTOI: 120 })[13] === 0.9, 'a week without saves 
       ok(inD.PtD === inD.G + inD.A && inF.PtD === 0 && inF.G === inD.G, 'Pt-D counts a defenseman\'s points from a D slot only (' + dman.n + ': ' + inD.PtD + ' / ' + inF.PtD + ')');
     }
     const sc = FX.scoreWeek(w);
-    ok(sc && sc.games.length === 7 && sc.games.every((g) => g.sa.W + g.sa.L + g.sa.T === 15 && g.sa.W === g.sb.L), 'the week is scored: 7 matchups, 15 categories each (' + (sc && sc.games.length) + ')');
+    // 15 categories a side; one side's wins are the other's losses, except a goalie-minimum category both teams lose
+    // when both are short (E.catResults: -2), at most E.GMIN's categories (PuckLuck and BULLIES mid-week 12)
+    const nMin = E.CATS.filter((_, c) => E.GMIN[c]).length, dbl = (g) => g.sa.L - g.sb.W;
+    ok(sc && sc.games.length === 7 && sc.games.every((g) => g.sa.W + g.sa.L + g.sa.T === 15 && g.sb.W + g.sb.L + g.sb.T === 15 && g.sa.T === g.sb.T &&
+      dbl(g) === g.sb.L - g.sa.W && dbl(g) >= 0 && dbl(g) <= nMin), 'the week is scored: 7 matchups, 15 categories each (' + (sc && sc.games.length) + ')');
   }
   const late = FX.freshDoc(); late.at = new Date().toISOString(); FX._set(late);
   ok(FX.lockLineups().length === 0 && !(FX.st().lus || {})[w], 'a league begun after the lock doesn\'t take that week\'s lineups (they were set elsewhere)');
