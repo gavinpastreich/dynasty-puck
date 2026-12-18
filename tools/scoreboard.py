@@ -118,6 +118,75 @@ def period_lineups(period, teams, snap=None):
     return None
 
 
+# ----------------------------------------------------------------------------- fx.json: fresh Fantrax rosters for the site
+# The site can't read Fantrax itself any more: the API needs a key (since Dec 16, 2026), and a key in a public page
+# would be anyone's. So this job, which holds the key, publishes what the site's live sync used to fetch: the rosters
+# for the next lineup lock and the standings, trimmed to the fields assets/js/live.js reads, next to score.json.
+FX_EVERY = 15 * 60   # seconds between Fantrax reads for fx.json
+
+
+def fx_period(snap, now):
+    """The Fantrax period whose lineups can still change (the next lock), from the nightly snapshot's periods."""
+    import fantrax_api as FX
+    ps = (snap or {}).get("periods") or []
+    for p in ps:
+        try:
+            if FX._ts(p["start"]) > now:
+                return p["n"]
+        except (KeyError, ValueError, TypeError):
+            continue
+    return ps[-1]["n"] if ps else None
+
+
+def fx_overlay(period, fetch):
+    """{period, rosters, standings} for fx.json, or None when Fantrax doesn't send a whole league."""
+    import fantrax_api as FX
+    ros = fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}" + (f"&period={period}" if period else ""))
+    teams, n = {}, 0
+    for tid, t in ((ros or {}).get("rosters") or {}).items():
+        items = [{"id": it["id"], "position": it.get("position"), "status": it.get("status"), "salary": it.get("salary"),
+                  "contract": {"name": (it.get("contract") or {}).get("name")}} for it in t.get("rosterItems") or [] if it.get("id")]
+        n += len(items)
+        teams[tid] = {"teamName": t.get("teamName"), "salaryCap": t.get("salaryCap"), "rosterItems": items}
+    if n < FX.MIN_ROSTERED:
+        return None
+    try:
+        st = fetch(f"getStandings?leagueId={FX.LEAGUE_ID}")
+        st = [{k: r.get(k) for k in ("teamId", "teamName", "rank", "points", "gamesBack", "winPercentage")} for r in st] \
+            if isinstance(st, list) and st else None
+    except Exception:
+        st = None
+    return {"period": (ros or {}).get("period") or period, "rosters": teams, "standings": st}
+
+
+def fx_refresh(path, snap, now, fetch=None, log=print):
+    """Rewrites fx.json from Fantrax (only with an API key); True when its contents changed. A read that fails or
+    sends less than a whole league leaves the file as it was."""
+    import fantrax_api as FX
+    if not FX.API_KEY or API.OFFLINE:
+        return False
+    try:
+        fx = fx_overlay(fx_period(snap, now), fetch or FX._fetch)
+    except Exception as e:
+        log(f"  ! Fantrax rosters for the site failed: {e}")
+        return False
+    if fx is None:
+        log("  ! Fantrax sent less than a whole league: fx.json left as it was")
+        return False
+    prev = None
+    try:
+        with open(path, encoding="utf-8") as f:
+            prev = json.load(f)
+    except (OSError, ValueError):
+        pass
+    fx = dict(fx, at=now.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"))
+    if prev and {k: v for k, v in prev.items() if k != "at"} == {k: v for k, v in fx.items() if k != "at"}:
+        return False
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(fx, f, separators=(",", ":"))
+    return True
+
+
 def last_lineups(snap):
     """(period, {team code: [(fantrax id, None)]}): the last locked lineups the nightly Fantrax snapshot kept. For a week
     whose own lineups can't be read (Fantrax has refused requests without an API key since Dec 16, 2026) the live
@@ -691,6 +760,8 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
     refresh_wf = os.environ.get("DP_REFRESH_WORKFLOW", "refresh-data.yml")
     settle = float(os.environ.get("DP_REFRESH_SETTLE", 20 * 60))
     live_on, over_at, refreshed = None, None, not refresh_wf
+    fx_path = os.path.join(os.path.dirname(os.path.abspath(out)), "fx.json") if out else None
+    fx_last = -FX_EVERY
 
     def refresh(why):
         nonlocal refreshed
@@ -709,18 +780,31 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
             log(f"  ! pass failed: {e}")
             sc = None
         passes += 1
-        if sc is not None and out and _write_if_changed(sc, out):
+        fx_new = False
+        if fx_path and time.time() - fx_last >= FX_EVERY:   # fresh Fantrax rosters for the site (with a key only)
+            fx_last = time.time()
+            fx_new = fx_refresh(fx_path, snap, now, log=log)
+            if fx_new:
+                log(f"{now:%H:%M:%S}Z Fantrax rosters for the site -> changed")
+        sc_new = sc is not None and bool(out) and _write_if_changed(sc, out)
+        if sc_new:
             games = ((sc.get("live") or {}).get("games")) or []
             log(f"{now:%H:%M:%S}Z week {sc['week']}: {sum(1 for g in games if g['st'] == 'live')} live, {sum(1 for g in games if g['st'] == 'final')} final, {sum(1 for g in games if g['st'] == 'pre')} to start -> changed")
-            if publish:
-                r = subprocess.run(publish, shell=True)
-                pushes += r.returncode == 0
-                if r.returncode != 0:
-                    log("  ! publish failed (will retry on the next change)")
+        if publish and (sc_new or fx_new):
+            r = subprocess.run(publish, shell=True)
+            pushes += r.returncode == 0
+            if r.returncode != 0:
+                log("  ! publish failed (will retry on the next change)")
+                # remove what changed, so the next pass counts it as a change and publishes again (only what changed:
+                # a score.json removed with it could be missing from the next publish if that pass can't score)
+                for f in (out if sc_new else None, fx_path if fx_new else None):
                     try:
-                        os.remove(out)   # so the next pass counts as a change and publishes again
+                        if f:
+                            os.remove(f)
                     except OSError:
                         pass
+                if fx_new:
+                    fx_last = -FX_EVERY
         lv = (sc or {}).get("live") or {}
         games = lv.get("games") or []
         if any(g["st"] == "live" for g in games):

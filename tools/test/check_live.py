@@ -278,5 +278,135 @@ try:
 finally:
     SB.period_lineups, SB.range_stats, SB.count_cor, SB.API.OFFLINE, SB.period_bench = real
 
+# 13. fx.json: fresh Fantrax rosters for the site, read by this job (it holds the key; a page can't)
+import tempfile  # noqa: E402
+import fantrax_api as FX  # noqa: E402
+SNAP = {"periods": [{"n": 12, "start": "2026-12-14T14:00:00.0-0500"}, {"n": 13, "start": "2026-12-21T14:00:00.0-0500"},
+                    {"n": 14, "start": "2026-12-28T14:00:00.0-0500"}]}
+ok(SB.fx_period(SNAP, dt.datetime(2026, 12, 18, 12, tzinfo=dt.timezone.utc)) == 13, "fx period: the next lock (13) mid-week 12")
+ok(SB.fx_period(SNAP, dt.datetime(2026, 12, 21, 19, 1, tzinfo=dt.timezone.utc)) == 14, "fx period: just after week 13 locks, the next is 14")
+ok(SB.fx_period(SNAP, dt.datetime(2027, 3, 1, tzinfo=dt.timezone.utc)) == 14 and SB.fx_period({}, dt.datetime(2027, 3, 1, tzinfo=dt.timezone.utc)) is None,
+   "fx period: past the last lock, the last period; no periods, none")
+
+
+def league(n_per=50, extra=None):
+    ros = {f"t{i}": {"teamName": f"Team {i}", "salaryCap": 104000000, "rosterItems": [
+        {"id": f"p{i}_{k}", "position": "F", "status": "ACTIVE" if k < 20 else "RESERVE", "salary": 1000000.0, "contract": {"name": "BID", "x": 1},
+         "secret": "dropped"} for k in range(n_per)]} for i in range(14)}
+    if extra:
+        ros["t0"]["rosterItems"].append(extra)
+    return {"period": 13, "rosters": ros}
+
+
+STAND = [{"teamId": f"t{i}", "teamName": f"Team {i}", "rank": i + 1, "points": "100-80-5", "gamesBack": 0, "winPercentage": 0.55, "extra": 1} for i in range(14)]
+asked = []
+
+
+def fake(ep, lg=None):
+    asked.append(ep)
+    if ep.startswith("getTeamRosters"):
+        return lg or league()
+    if ep.startswith("getStandings"):
+        return STAND
+    raise AssertionError(ep)
+
+
+o = SB.fx_overlay(13, fake)
+it = o["rosters"]["t0"]["rosterItems"][0]
+ok(o["period"] == 13 and len(o["rosters"]) == 14 and sum(len(t["rosterItems"]) for t in o["rosters"].values()) == 700, "fx overlay: every team and player")
+ok(set(it) == {"id", "position", "status", "salary", "contract"} and it["contract"] == {"name": "BID"} and o["rosters"]["t0"]["salaryCap"] == 104000000,
+   "fx overlay: only the fields the site reads (no extras)")
+ok(set(o["standings"][0]) == {"teamId", "teamName", "rank", "points", "gamesBack", "winPercentage"}, "fx overlay: standings trimmed too")
+ok(any("period=13" in e for e in asked), f"fx overlay: rosters asked for the next lock's period ({asked})")
+ok(SB.fx_overlay(13, lambda ep: league(n_per=5) if ep.startswith("getTeamRosters") else STAND) is None, "fx overlay: less than a whole league -> nothing")
+ok(SB.fx_overlay(13, lambda ep: league() if ep.startswith("getTeamRosters") else (_ for _ in ()).throw(OSError("x")))["standings"] is None,
+   "fx overlay: standings failing still gives the rosters")
+
+real_key, real_off = FX.API_KEY, SB.API.OFFLINE
+SB.API.OFFLINE = False
+NOW = dt.datetime(2026, 12, 18, 12, tzinfo=dt.timezone.utc)
+with tempfile.TemporaryDirectory() as tmp:
+    path = os.path.join(tmp, "fx.json")
+    try:
+        FX.API_KEY = ""
+        ok(SB.fx_refresh(path, SNAP, NOW, fetch=fake) is False and not os.path.exists(path), "fx refresh: no key, no file (and no request)")
+        FX.API_KEY = "k"
+        ok(SB.fx_refresh(path, SNAP, NOW, fetch=fake) is True and os.path.exists(path), "fx refresh: with a key, the file is written")
+        import json as _j
+        with open(path) as f:
+            first = _j.load(f)
+        ok(first["at"] == "2026-12-18T12:00:00Z" and first["period"] == 13, f"fx refresh: stamped with the read time ({first.get('at')})")
+        ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=15), fetch=fake) is False, "fx refresh: nothing changed -> not rewritten")
+        with open(path) as f:
+            ok(_j.load(f)["at"] == first["at"], "... and the old stamp stays")
+        moved = {"id": "new1", "position": "D", "status": "RESERVE", "salary": 750000, "contract": {"name": "FA"}}
+        ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=30), fetch=lambda ep: fake(ep, league(extra=moved))) is True, "fx refresh: an add -> rewritten")
+        lines = []
+        ok(SB.fx_refresh(path, SNAP, NOW, fetch=lambda ep: (_ for _ in ()).throw(FX.FantraxRefused("bad key")), log=lines.append) is False and os.path.exists(path)
+           and any("failed" in x for x in lines), "fx refresh: a refused read leaves the last file")
+        ok(SB.fx_refresh(path, SNAP, NOW, fetch=lambda ep: league(n_per=3) if ep.startswith("getTeamRosters") else STAND, log=lines.append) is False,
+           "fx refresh: half a league leaves the last file")
+        with open(path) as f:
+            ok(any(i["id"] == "new1" for i in _j.load(f)["rosters"]["t0"]["rosterItems"]), "... which still has the add")
+    finally:
+        FX.API_KEY, SB.API.OFFLINE = real_key, real_off
+
+# 14. The night loop publishes when fx.json changes, even when the scores didn't, at most every 15 minutes
+with tempfile.TemporaryDirectory() as tmp:
+    out, log_pub = os.path.join(tmp, "score.json"), os.path.join(tmp, "published.txt")
+    clock, refreshed = Clock(), []
+    real = (SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, SB.fx_refresh, time.time, time.sleep)
+
+    def fake_refresh(path, snap, now, fetch=None, log=print):
+        refreshed.append(clock.t - 1_000_000.0)
+        with open(path, "w") as f:
+            f.write(str(len(refreshed)))
+        return len(refreshed) in (1, 3)   # changed on the 1st and 3rd read
+
+    SB._published = lambda: ({"weeks": [], "corModel": [1]}, {}, SNAP)
+    SB.scoreboard = lambda *a, **k: {"week": 12, "teams": {}, "live": {"date": D, "games": [game("live")]}}   # never changes after the first pass
+    SB.redispatch = lambda log=print, wf=None: True
+    SB.now_utc, SB.next_puck_drop, SB.fx_refresh = clock.now, lambda sc, now: None, fake_refresh
+    time.time, time.sleep = clock.time, clock.sleep
+    try:
+        SB.session(out, f"echo x >> {log_pub}", every=180, budget=3600, horizon=9 * 3600, log=lambda m: None)
+    finally:
+        SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, SB.fx_refresh, time.time, time.sleep = real
+    pubs = open(log_pub).read().count("x") if os.path.exists(log_pub) else 0
+    ok(refreshed[:4] == [0, 900, 1800, 2700], f"fx refresh every 15 minutes, not every pass ({refreshed[:6]})")
+    ok(pubs == 2, f"published twice: the first pass (scores + rosters) and the 3rd roster read; not on unchanged passes ({pubs})")
+
+# 15. A failed publish when only the rosters changed removes only fx.json: score.json stays, so a following pass that
+# can't score still publishes it (with the old code it went missing from live-data until the next scored change)
+with tempfile.TemporaryDirectory() as tmp:
+    out, log_pub, cnt = os.path.join(tmp, "score.json"), os.path.join(tmp, "published.txt"), os.path.join(tmp, "n")
+    clock, reads = Clock(), [0]
+    real = (SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, SB.fx_refresh, time.time, time.sleep)
+
+    def fake_refresh(path, snap, now, fetch=None, log=print):
+        reads[0] += 1
+        changed = not os.path.exists(path) or reads[0] == 3
+        with open(path, "w") as f:
+            f.write(str(reads[0]))
+        return changed
+
+    def board(*a, **k):
+        if clock.t - 1_000_000.0 == 1980:   # the pass right after the failed publish can't score
+            raise RuntimeError("NHL feed down")
+        return {"week": 12, "teams": {}, "live": {"date": D, "games": [game("live")]}}
+
+    SB._published = lambda: ({"weeks": [], "corModel": [1]}, {}, SNAP)
+    SB.scoreboard, SB.redispatch = board, (lambda log=print, wf=None: True)
+    SB.now_utc, SB.next_puck_drop, SB.fx_refresh = clock.now, lambda sc, now: None, fake_refresh
+    time.time, time.sleep = clock.time, clock.sleep
+    pub = (f"n=$(cat {cnt} 2>/dev/null || echo 0); n=$((n+1)); echo $n > {cnt}; "
+           f"if [ -f {out} ]; then echo $n:score >> {log_pub}; else echo $n:noscore >> {log_pub}; fi; [ $n -ne 2 ]")
+    try:
+        SB.session(out, pub, every=180, budget=2400, horizon=9 * 3600, log=lambda m: None)
+    finally:
+        SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, SB.fx_refresh, time.time, time.sleep = real
+    got = open(log_pub).read().split() if os.path.exists(log_pub) else []
+    ok(got[:3] == ["1:score", "2:score", "3:score"], f"after a failed rosters-only publish, the next one still carries score.json ({got})")
+
 print(f"check_live: {n - fails}/{n} ok")
 sys.exit(1 if fails else 0)

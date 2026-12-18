@@ -1,38 +1,46 @@
 /* Dynasty Puck HQ - live Fantrax sync.
- * Fantrax's public league API allows cross-origin reads, so every visit pulls the current rosters (for the next
- * lineup lock) and standings straight from Fantrax and applies whatever changed since the nightly build:
- * owners, contracts, salaries, lineup slots, and each team's own cap (traded cap space). Values and sims recompute only
- * when ownership, contracts or a team's cap changed. */
+ * Each visit reads the freshest Fantrax rosters (for the next lineup lock) and standings and applies whatever changed
+ * since the nightly build: owners, contracts, salaries, lineup slots, and each team's own cap (traded cap space).
+ * Values and sims recompute only when ownership, contracts or a team's cap changed.
+ * Fantrax's API needs a key since Dec 16, 2026, and a key in a public page would be anyone's, so the page never calls
+ * Fantrax: the live scoreboard job (which holds the key) reads it on game days (every 15 minutes while games are
+ * on, every half hour before the first one) and publishes fx.json next to
+ * score.json (tools/scoreboard.py fx_refresh, config live.url). No fx.json, or one no newer than the nightly build:
+ * the page stays on the nightly data ("nightly"). */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
   var FX = DP.league && DP.league.fantrax;
-  var BASE = 'https://www.fantrax.com/fxea/general/';
   var SLOT = { ACTIVE: 'A', RESERVE: 'R', MINORS: 'M', INJURED_RESERVE: 'IR' };
   DP.SLOT_NAME = { A: 'Active', R: 'Bench', M: 'Minors', IR: 'IR' };
   var live = DP.live = { state: FX ? 'idle' : 'off', changes: [], unknown: [], standings: null, at: null, period: null };
 
-  function getJSON(ep, ms) {
+  // fx.json sits next to score.json on the live-data branch; GitHub serves it through a 5-minute cache, and the job
+  // rewrites it at most every 15 minutes, so the cache costs little
+  live.url = function () {
+    var u = ((DP.meta || {}).live || {}).url || '';
+    return /\/score\.json$/.test(u) ? u.replace(/score\.json$/, 'fx.json') : null;
+  };
+  function getFx(url, ms) {
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 8000);
-    return fetch(BASE + ep, { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
-      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      // Fantrax answers a refused request with 200 and {error: {message}} (since Dec 16, 2026: "This API requires an
-      // API key"): that's a failure, never an empty league
-      .then(function (j) { if (j && j.error) throw new Error((j.error && j.error.message) || 'Fantrax refused the request'); return j; });
+    return fetch(url + '?t=' + Math.floor(Date.now() / 120000), { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+      .then(function (r) { clearTimeout(timer); if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
 
   function chip() {
+    var fp = U.qs('#fx-live'); if (fp) fp.innerHTML = live.panel();   // the Data page's copy of the panel follows the state
     var b = U.qs('#livebtn'); if (!b) return;
     var st = live.state, t = live.at ? live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
     var n = live.changes.length;
     b.className = 'livebtn ' + st;
     b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="lt">' +
       (st === 'ok' ? 'Live' : st === 'loading' ? 'Syncing' : st === 'off' ? 'Nightly' : 'Nightly') + '</span>';
-    b.title = st === 'ok' ? 'Rosters, contracts, lineups and standings synced live from Fantrax at ' + t + '. ' +
+    b.title = st === 'ok' ? 'Rosters, contracts, lineups and standings as Fantrax had them at ' + t + '. ' +
       (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly build (click for details).' : 'No changes since the nightly build.')
       : st === 'loading' ? 'Syncing with Fantrax…'
-      : st === 'fail' ? 'Could not sync with Fantrax' + (live.err ? ' (' + live.err + ')' : '') + '; showing Fantrax data from ' + (U.fxText() || U.builtText()) + '. Click to retry.'
+      : st === 'fail' ? 'Could not load the latest Fantrax rosters' + (live.err ? ' (' + live.err + ')' : '') + '; showing Fantrax data from ' + (U.fxText() || U.builtText()) + '. Click to retry.'
+      : st === 'nightly' ? 'Showing Fantrax data from the nightly build (' + (U.fxText() || U.builtText()) + '): nothing newer has been published. Click for details.'
       : 'Live sync is off; showing the nightly build. Click to turn it on.';
   }
 
@@ -99,12 +107,19 @@
   live.start = function (force) {
     if (!FX || !window.fetch) { live.state = 'off'; chip(); return; }
     if (!force && U.store.get('liveOff', false)) { live.state = 'off'; chip(); return; }
+    var url = live.url();
+    if (!url) { live.state = 'nightly'; live.why = 'off'; chip(); return; }
     live.state = 'loading'; chip();
     var E = DP.E, lw = E.lockWeek(), period = lw === null ? E.NW : lw + 1;
-    Promise.all([
-      getJSON('getTeamRosters?leagueId=' + FX.id + '&period=' + period),
-      getJSON('getStandings?leagueId=' + FX.id).catch(function () { return null; })
-    ]).then(function (res) {
+    getFx(url).then(function (fx) {
+      // nothing published (no Fantrax key yet), nothing newer than the nightly build, or rosters for a lock that has
+      // passed since (the job catches up within half an hour on a game day): stay on the nightly data
+      var at = fx && Date.parse(fx.at), built = Date.parse(FX.fetched || '') || 0;
+      live.fxAt = at ? new Date(at) : null;
+      if (!fx || !fx.rosters || !at) { live.state = 'nightly'; live.why = 'none'; chip(); return; }
+      if (at <= built) { live.state = 'nightly'; live.why = 'older'; chip(); return; }
+      if (fx.period && +fx.period !== period) { live.state = 'nightly'; live.why = 'period'; chip(); return; }
+      var res = [fx, fx.standings];
       var r = live.apply(res[0]);
       live.period = res[0].period || period;
       if (Array.isArray(res[1])) {
@@ -113,7 +128,7 @@
           return { t: teamCode(x.teamId, x.teamName), rank: x.rank, W: w[0] || 0, L: w[1] || 0, T: w[2] || 0, gb: x.gamesBack, pct: x.winPercentage };
         }).filter(function (x) { return x.t; });
       }
-      live.changes = r.changes; live.unknown = r.unknown; live.at = new Date(); live.state = 'ok';
+      live.changes = r.changes; live.unknown = r.unknown; live.at = new Date(at); live.state = 'ok';
       var stChanged = live.standings && JSON.stringify(live.standings.map(function (x) { return [x.t, x.W, x.L, x.T]; })) !==
         JSON.stringify((DP.league.standings || []).map(function (x) { return [x.t, x.W, x.L, x.T]; }));
       if (r.changes.length || stChanged) { E.init(); DP._ts = null; DP.simCache = null; }
@@ -125,7 +140,7 @@
       if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since last night applied');
     }).catch(function (e) {
       live.state = 'fail'; live.err = e && e.message; chip();
-      if (window.console) console.info('Fantrax live sync unavailable:', e && e.message);
+      if (window.console) console.info('Latest Fantrax rosters unavailable:', e && e.message);
     });
   };
 
@@ -141,12 +156,16 @@
   live.panel = function () {
     var h = '<h2>Fantrax live sync</h2>';
     if (live.state === 'ok') {
-      h += '<p class="small">Synced ' + esc(live.at.toLocaleString()) + ' (lineups for Fantrax period ' + live.period + '). ' +
+      h += '<p class="small">As Fantrax had them at ' + esc(live.at.toLocaleString()) + ' (lineups for Fantrax period ' + live.period + '; read by the live scoreboard job on game days: every 15 minutes while games are on, every half hour before). ' +
         (live.changes.length ? live.changes.length + ' change' + (live.changes.length > 1 ? 's' : '') + ' since the nightly build:' : 'Nothing changed since the nightly build.') + '</p>';
       if (live.changes.length) h += '<ul class="small">' + live.changes.map(function (c) { return '<li>' + live.describe(c) + '</li>'; }).join('') + '</ul>';
       if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly build; they appear after the next build.</p>';
-    } else if (live.state === 'fail') h += '<p class="small bad">Fantrax could not be reached' + (live.err ? ' (' + esc(live.err) + ')' : '') + '. Showing the rosters and standings Fantrax last sent' + (U.fxText() ? ', on ' + esc(U.fxText()) : '') + '.</p>' +
-      (U.fxLag() > 30 ? '<p class="small">Fantrax\'s league API has needed an API key since Dec 16, 2026. The commissioner gets one from the league owner\'s Fantrax account (fantrax.com/developer) and saves it as the GitHub secret <code>FANTRAX_API_KEY</code> (docs/COMMISSIONER.md); the next nightly build then brings everything up to date. A key can\'t go in the site itself (anyone could copy it), so the live sync on this page stays on the nightly data.</p>' : '');
+    } else if (live.state === 'fail' || live.state === 'nightly') {
+      h += live.state === 'fail' ? '<p class="small bad">The latest Fantrax rosters could not be loaded' + (live.err ? ' (' + esc(live.err) + ')' : '') + '. Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '.</p>'
+        : '<p class="small">Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '. ' +
+          (live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
+      h += '<p class="small muted">The site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The Fantrax data is ' + (U.fxLag() < 48 ? 'over a day' : Math.floor(U.fxLag() / 24) + ' days') + ' old, so the key is probably missing or refused (docs/COMMISSIONER.md).' : '') + '</p>';
+    }
     else if (live.state === 'off') h += '<p class="small">Live sync is off on this device.</p>';
     else h += '<p class="small muted">Syncing…</p>';
     h += '<p><button class="btn sm" data-live="sync">↻ Sync now</button> <button class="btn sm ghost" data-live="toggle">' + (U.store.get('liveOff', false) ? 'Turn live sync on' : 'Turn live sync off') + '</button> <a class="btn sm ghost" href="' + esc(FX.url) + '" target="_blank" rel="noopener">Open Fantrax ↗</a></p>';

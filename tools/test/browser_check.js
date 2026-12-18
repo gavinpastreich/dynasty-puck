@@ -12,11 +12,15 @@ const routes = process.argv.slice(2).length ? process.argv.slice(2) : ['home', '
   for (const vp of [{ n: 'desk', w: 1360, h: 900 }, { n: 'phone', w: 390, h: 844 }]) {
     const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, deviceScaleFactor: 1 });
     await ctx.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
-    // Fantrax live sync: headless Chromium here doesn't trust the sandbox proxy's CA, so relay those
-    // requests through curl (which does) instead of loosening TLS checks.
-    if (process.env.HTTPS_PROXY) await ctx.route('https://www.fantrax.com/**', route => {
-      try { route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: require('child_process').execFileSync('curl', ['-sS', '--max-time', '20', route.request().url()]) }); }
-      catch (e) { route.abort(); }
+    // Live data (score.json, fx.json on raw.githubusercontent.com): headless Chromium here doesn't trust the sandbox
+    // proxy's CA, so relay those requests through curl (which does) instead of loosening TLS checks. The page never
+    // calls Fantrax itself (the live job reads it with the key and publishes fx.json).
+    if (process.env.HTTPS_PROXY) await ctx.route('https://raw.githubusercontent.com/**', route => {
+      try {
+        const out = require('child_process').execFileSync('curl', ['-sS', '--max-time', '20', '-w', '\n%{http_code}', route.request().url()]).toString();
+        const i = out.lastIndexOf('\n');
+        route.fulfill({ status: +out.slice(i + 1) || 502, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: out.slice(0, i) });
+      } catch (e) { route.abort(); }
     });
     const page = await ctx.newPage();
     const errs = [];
