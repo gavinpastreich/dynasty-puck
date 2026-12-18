@@ -407,20 +407,26 @@
       if (DP.fillWeekFlows) DP.fillWeekFlows(el);
       if (DP.teamRegrets && DP.loadWeeks) {
         var rns = E.history().weeks.map(function (w) { return w.n; });
+        // the boxes this render made: the page frame stays when the route changes, so a look-up by id after the week
+        // files load could find the next team's page and fill it with this team's numbers
+        var rbox = U.qs('#t-regret', el), cbx = U.qs('#t-carry', el), tbx = U.qs('#t-troph', el), gbx = U.qs('#t-grade', el);
+        var here = function (x) { return x && document.body.contains(x); };
         DP.loadWeeks(rns, function (details) {
-          var box = U.qs('#t-regret', el); if (!box) return;
-          var cbx = U.qs('#t-carry', el); if (cbx && DP.carriers) cbx.innerHTML = DP.carriersHtml(DP.carriers(t, details));
-          if (DP.trophies && DP.loadValues && rns.length) DP.loadValues(function () {
-            var tb = U.qs('#t-troph', el); if (!tb) return;
+          var box = rbox; if (!here(box)) return;
+          if (here(cbx) && DP.carriers) cbx.innerHTML = DP.carriersHtml(DP.carriers(t, details));
+          // the trophy case and the GM report card a turn each: both look at every team's season, and with the regrets
+          // in the same turn it froze a phone-speed CPU for 0.15 s
+          if (DP.trophies && DP.loadValues && rns.length) DP.loadValues(function () { setTimeout(function () {
+            var tb = tbx; if (!here(tb)) return;
             var T = DP.trophies(details, t)[t] || []; if (!T.length) return;
             tb.hidden = false; tb.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>🏅 Trophy case:</span>' + DP.trophyHtml(T) + '<a href="#/trophies">All teams →</a></div>';
-          });
-          if (DP.gmReport && DP.loadValues && rns.length) DP.loadValues(function () {
-            var gb = U.qs('#t-grade', el); if (!gb) return;
+          }, 0); });
+          if (DP.gmReport && DP.loadValues && rns.length) DP.loadValues(function () { setTimeout(function () {
+            var gb = gbx; if (!here(gb)) return;
             var G = DP.gmReport(details), r = G.by[t]; if (!r || r.gpa === null) return;
             gb.hidden = false;
             gb.innerHTML = '📝 GM report card: ' + DP.gradeChip(r.overall) + ' <span class="muted">(' + U.ord(r.rank) + ' of ' + G.rows.length + ')</span> · ' + DP.GRADE_KEYS.map(function (k) { return esc(k[1]) + ' ' + (r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '–'); }).join(' · ') + ' <a href="#/grades">All report cards →</a>';
-          });
+          }, 0); });
           var RR = DP.teamRegrets(t, rns).sort(function (a, b) { return b.n - a.n; });
           var flips = RR.filter(function (x) { return x.flip; }).length, cats = E.sum(RR.map(function (x) { return x.gain / 2; }));
           box.innerHTML = !rns.length ? '<p class="small muted">After the first week.</p>' : !RR.length ? '<p class="small">No week where a bench swap would have helped. A clean sheet.</p>' :
