@@ -2260,3 +2260,21 @@ for Fantrax codes printed as text. What changed, and where:
   badge. Team filters list names, not codes. The GM handle shown faintly beside a full team name stays.
 - **Phone header.** Below 520 px the Fantrax button drops the word "Fantrax", and below 430 px the team button shows only
   the badge, so the search box went from 18 px to 144 px wide on a 390 px phone.
+
+## Second data audit (2026-12-18)
+An independent check of the numbers the 2026-12-13 audit didn't cover, against their sources: prospects' league lines
+(26 prospects across the OHL, WHL, QMJHL, AHL, ECHL, NCAA, KHL, MHL, SHL, Liiga and NL: all match the NHL player pages
+the build reads; four Liiga lines also match Liiga's own feed), NHLe and the Radar (reproduced by hand), NHL EDGE
+(16 players) and MoneyPuck (17), the World Juniors rosters and schedule, Fantrax ADP (all 281 match the saved file),
+and two categories of the aging curves (recomputed from raw/nhl-history exactly). One real error, fixed here:
+- **Sweden's renamed junior leagues.** From 2025-26 the NHL's player pages call J20 Nationell "U20 Nationell" (and J18
+  Region "U18 Region"). Neither name had a factor, so those lines were left out of NHLe, the prospect model and the
+  Radar: 34 lines in 2025-26 and 15 so far in 2026-27, for 10 rostered prospects and 18 unsigned 2026 picks. The engine
+  now maps the new names to the old (`E.NHLE_RENAMED`, also in the build's `NHLE_ALIASES`), same factors (.05, .02).
+  Prospect model 13; the Radar history and Market Movers were re-scored on every night (`--backfill`), so the change is a
+  new level, not a fall. Biggest moves: Alexander Command 1.65 → 0.76 (#87 → #146), the 2026 pick n8486057 1.21 → 0.63.
+  Still without a factor, on purpose: international tournaments, J18 Nationell / U18 leagues other than the two above,
+  and US youth leagues (no factor in the public NHLe studies the table comes from).
+- **EDGE goal support:** the league average is kept to two decimals (it was rounded to one, so "3.00" showed for 3.03).
+Two labelling points on the staging preview's shot pages went to the preview branch (MoneyPuck's "high-danger" counts
+unblocked attempts, EDGE's counts shots on goal; both lines now say which, and when the figures were fetched).

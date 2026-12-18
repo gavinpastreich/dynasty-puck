@@ -5030,6 +5030,14 @@
     {"d": "2026-12-16", "t": "WPG", "n": "Henry Thrun", "k": "line", "from": "D3", "to": "", "up": false},
     {"d": "2026-12-16", "t": "WPG", "n": "Isak Rosen", "k": "line", "from": "F3", "to": "", "up": false},
     {"d": "2026-12-16", "t": "WPG", "n": "Isak Rosen", "k": "pp", "from": "PP2", "to": "", "up": false},
-    {"d": "2026-12-16", "t": "WPG", "n": "Tyrel Bauer", "k": "line", "from": "F4", "to": "", "up": false}
+    {"d": "2026-12-16", "t": "WPG", "n": "Tyrel Bauer", "k": "line", "from": "F4", "to": "", "up": false},
+    {"d": "2026-12-18", "t": "CHI", "n": "Bowen Byram", "k": "line", "from": "D2", "to": "", "up": false},
+    {"d": "2026-12-18", "t": "CHI", "n": "Bowen Byram", "k": "pp", "from": "PP1", "to": "", "up": false},
+    {"d": "2026-12-18", "t": "CHI", "n": "Dillon Boucher", "k": "line", "from": "F3", "to": "", "up": false},
+    {"d": "2026-12-18", "t": "CHI", "n": "Ethan Del Mastro", "k": "line", "from": "", "to": "D3", "up": true},
+    {"d": "2026-12-18", "t": "CHI", "n": "Sam Rinzel", "k": "pp", "from": "PP2", "to": "PP1", "up": true},
+    {"d": "2026-12-18", "t": "CHI", "n": "Teuvo Teravainen", "k": "line", "from": "", "to": "F3", "up": true},
+    {"d": "2026-12-18", "t": "CHI", "n": "Teuvo Teravainen", "k": "pp", "from": "", "to": "PP2", "up": true},
+    {"d": "2026-12-18", "t": "CHI", "n": "Wyatt Kaiser", "k": "line", "from": "D3", "to": "D2", "up": true}
   ]
 }

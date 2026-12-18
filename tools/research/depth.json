@@ -344,22 +344,22 @@
   },
   "CHI": {
    "team": "Chicago Blackhawks",
-   "updated": "2026-12-16",
+   "updated": "2026-12-18",
    "source": "Ben Pope",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "pp1": [
     "Tyler Bertuzzi",
     "Frank Nazar",
     "Roman Kantserov",
-    "Bowen Byram",
+    "Sam Rinzel",
     "Anton Frondell"
    ],
    "pp2": [
     "Andrew Mangiapane",
     "Ryan Donato",
     "Ryan Greene",
-    "Sam Rinzel",
-    "Artyom Levshunov"
+    "Artyom Levshunov",
+    "Teuvo Teravainen"
    ],
    "pk1": [
     "Frank Nazar",
@@ -370,8 +370,8 @@
    "pk2": [
     "Luke Glendening",
     "Jordan Greenway",
-    "Ian Cole",
-    "Artyom Levshunov"
+    "Ethan Del Mastro",
+    "Ian Cole"
    ],
    "f1": [
     "Anton Frondell",
@@ -386,7 +386,7 @@
    "f3": [
     "Jordan Greenway",
     "Ryan Greene",
-    "Dillon Boucher"
+    "Teuvo Teravainen"
    ],
    "f4": [
     "Cole Smith",
@@ -398,11 +398,11 @@
     "Sam Rinzel"
    ],
    "d2": [
-    "Bowen Byram",
+    "Wyatt Kaiser",
     "Ian Cole"
    ],
    "d3": [
-    "Wyatt Kaiser",
+    "Ethan Del Mastro",
     "Artyom Levshunov"
    ],
    "goalies": [
@@ -1296,8 +1296,8 @@
   },
   "OTT": {
    "team": "Ottawa Senators",
-   "updated": "2026-12-17",
-   "source": "Jackson Starr",
+   "updated": "2026-12-18",
+   "source": "Graeme Nichols",
    "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
    "pp1": [
     "Ridly Greig",

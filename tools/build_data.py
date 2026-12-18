@@ -1411,6 +1411,8 @@ NHLE_ALIASES = {
     # older player pages name the NCAA conference or use other codes (found by tools/research/nhle_backtest.js)
     "CCHA": "NCAA", "ECAC": "NCAA", "NCHC": "NCAA", "Big Ten": "NCAA", "Hockey East": "NCAA", "Rus-KHL": "KHL",
     "CzRep": "Czechia", "Fin-Jr.": "U20 SM-sarja", "Germany": "DEL", "Russia-2": "VHL", "H-East": "NCAA", "WCHA": "NCAA",
+    # Sweden's junior series took new names in 2025-26 (the engine maps them too: E.NHLE_RENAMED)
+    "U20 Nationell": "J20 Nationell", "U18 Region": "J18 Region",
 }
 
 
