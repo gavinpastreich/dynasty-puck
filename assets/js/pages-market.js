@@ -44,7 +44,7 @@
     title: 'Market Check',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, q = hsh.q, D = DP.marketData();
-      var h = '<div class="page-head"><h1>🏷️ Market Check</h1><p class="sub">Our 15 categories against the Fantrax market. Fantrax publishes the average draft position (ADP) of every player across its NHL drafts; most of those leagues score differently from ours. Players our categories like more than the typical drafter are the ones other managers may undervalue, and the reverse. A market signal from Fantrax, next to our model, not part of it.</p></div>';
+      var h = '<div class="page-head"><h1>🏷️ Market Check</h1><p class="sub">Our 15 categories against the Fantrax market. Fantrax publishes the average draft position (ADP) of every player across its NHL drafts; most of those leagues score differently from ours. Players our categories like more than the typical drafter are the ones other managers may undervalue, and the reverse. A market signal from Fantrax, next to our model, not part of it. Planning the 2027 auction? Prices, budgets and the pool are in the <a href="#/auction">Auction War Room</a>.</p></div>';
       if (!D.n) { el.innerHTML = h + '<div class="callout">The Fantrax ADP arrives with the next nightly update.</div>'; return; }
       var R = D.rows;
       var list = function (rows, dir) {

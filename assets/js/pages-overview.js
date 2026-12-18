@@ -613,7 +613,7 @@
     var li = function (x, side) {
       var p = x.p, who = side === 'buy' ? p.gm : x.to;
       var link = side === 'buy' ? U.hash('finder', null, { mode: 'get', p: p.id }) : U.hash('finder', null, { mode: 'give', p: p.id });
-      return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who) + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + ' · market ' + U.fmt(p.DV, 1) +
+      return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who) + (x.over > 0.0005 ? ' <span class="bad">(no buyer has the cap room: ' + U.m(x.over) + ' has to come back)</span>' : '') + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + ' · market ' + U.fmt(p.DV, 1) +
         (typeof x.now === 'number' ? ' · gap ' + U.sgn(x.now, 1) + ' this season, ' + U.sgn(x.gap - x.now, 1) + ' later' + drive(x, side) : '') + '</span></span><span class="num" style="margin-left:auto" title="How much more he is worth in the new team\'s roster and window than in the old one (use value)">' + ui.delta(x.gap, 1) + '</span><a class="btn sm" href="' + link + '">Deals</a></li>';
     };
     // the later season that drives most of the gap, with both teams' win-now weights for it (seventh HQ usability test: a
@@ -637,9 +637,16 @@
     };
     var sell = function (done) {
       var buyers = E.teams.filter(function (u) { return u !== me && C[u].k[0] > c.k[0]; });
+      // the best fit is a buyer that can take his salary with nothing coming back, counting the cap space left once its IR
+      // players are back (ninth HQ usability test: all six pointed at one team that was over the cap with its IR back);
+      // when none can, the best buyer, with the salary that has to come back
+      var room = {}; buyers.forEach(function (u) { room[u] = E.capWithIR(u).low; });
+      var salOf = function (p) { var v = p.cy && p.cy[0]; return typeof v === 'number' ? v : (p.sal26 || 0); };
       var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[0] > 0.5; }).map(function (p) {
-        var best = null; buyers.forEach(function (u) { var g = E.valueGap(p, u); if (!best || g > best.q) best = { u: u, q: g }; });
-        return best ? { p: p, to: best.u, q: -best.q } : null;
+        var best = null, bestFit = null, s = salOf(p);
+        buyers.forEach(function (u) { var g = E.valueGap(p, u); if (!best || g > best.q) best = { u: u, q: g }; if (room[u] >= s - 0.0005 && (!bestFit || g > bestFit.q)) bestFit = { u: u, q: g }; });
+        var b = bestFit || best;
+        return b ? { p: p, to: b.u, q: -b.q, over: bestFit ? 0 : s - room[b.u] } : null;
       }).filter(Boolean).sort(function (a, b) { return a.q - b.q; }).slice(0, 16);
       U.inTurns(shortlist, function (x) { var a = E.useValue(x.to, [x.p], []), m = E.useValue(me, [], [x.p]); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
         done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
@@ -648,7 +655,7 @@
     var b = null, sl = null, cols = [];
     var finish = function () {
       if (b) { cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
-      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, over every season he is signed or projected (each line splits the gap into this season and later). Rentals: <a href="#/deadline">Deadline hub</a>.</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
+      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, over every season he is signed or projected (each line splits the gap into this season and later). Best fit = the team ahead of you that gains most and has the cap room for him once its IR players are back. Rentals: <a href="#/deadline">Deadline hub</a>.</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
       h += '<div class="grid g2">' + cols.join('') + '</div>';
       var others = E.teams.filter(function (u) { return u !== me; });
       var contenders = others.filter(function (u) { return C[u].tier === 'contender'; }), sellers = others.filter(function (u) { return C[u].tier === 'out'; });
@@ -677,7 +684,7 @@
         { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age; }, f: function (p) { return p.age ? U.fmt(U.ageNow(p), 1) : '–'; } },
         { k: 'ct', l: 'Contract', v: function (p) { return p.ct; }, f: function (p) { return ui.pill(p.ct); } },
         { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.gm ? p.sal26 : null; }, f: function (p) { return p.gm ? U.m(p.sal26) : '–'; } },
-        { k: 'thru', l: 'Thru', cls: 'num', title: 'Last season under the current contract', v: function (p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return p.gm ? i : null; }, f: function (p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); if (!p.gm || i < 0) return '–'; var nx = p.cy[i + 1]; return E.YEARS[i].slice(5) + (nx === 'RFA' ? ' <span class="small warn">RFA</span>' : nx === 'UFA' ? ' <span class="small muted">UFA</span>' : ''); } },
+        { k: 'thru', l: 'Thru', cls: 'num', title: 'Last season under the current contract', v: function (p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return p.gm ? i : null; }, f: function (p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); if (!p.gm || i < 0) return '–'; var nx = p.cy[i + 1]; return E.YEARS[i].slice(5) + (nx === 'RFA' && p.ct === 'ELC1' ? ' <span class="small warn" title="The ELC ends: re-sign from the league\'s ELC menu, one more ELC year, or let him go">ELC up</span>' : nx === 'RFA' ? ' <span class="small warn">RFA</span>' : nx === 'UFA' ? ' <span class="small muted">UFA</span>' : ''); } },
         { k: 'gp', l: 'GP', cls: 'num', title: 'Projected 2026-27 GP', v: function (p) { return p.projGP; } },
         { k: 'WAR', l: 'WAR', cls: 'num', title: 'Projected 2026-27 category wins above replacement', v: function (p) { return p.r ? p.WAR : null; }, f: function (p) { return p.r ? ui.warCell(p.WAR, p) : '–'; } },
         { k: 'mkt', l: 'Market', cls: 'num', v: function (p) { return p.mkt; }, f: function (p) { return U.m(p.mkt); } },

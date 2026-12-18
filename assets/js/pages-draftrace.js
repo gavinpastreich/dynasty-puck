@@ -37,13 +37,15 @@
     return { rows: rows, by: by, holders: holders };
   };
 
-  // the team's next matchup as a win and as a loss: {wk, opp, win: {po, ch, exp, val}, loss: {...}} (null when none left)
+  // the team's next matchup as a win and as a loss: {wk, opp, win: {po, ch, exp, val}, loss: {...}} (null when none left).
+  // The next one whose lineups aren't locked yet: a week in progress is out of the manager's hands (ninth HQ usability
+  // test: it showed the locked week 12 as "the next matchup")
   // done(result) given: the two seasons are simulated a slice at a time (with them in one go a phone-speed CPU froze
   // for about four seconds); alive() false stops it. Without done it answers at once, as before.
   var WC = {};
   DP.winCost = function (t, n, done, alive) {
-    var E = DP.E, wks = DP.scenarioWeeks ? DP.scenarioWeeks() : [], wk = wks[0], none = function () { return done ? done(null) : null; };
-    if (!wk) return none();
+    var E = DP.E, wks = DP.scenarioWeeks ? DP.scenarioWeeks() : [], lw = E.lockWeek(), wk = wks[0] && Math.max(wks[0], lw === null ? E.NW + 1 : lw + 1), none = function () { return done ? done(null) : null; };
+    if (!wk || wk > (E.REG_WEEKS || 24)) return none();
     var g = DP.meta.h2h.filter(function (x) { return x[0] === wk && (x[1] === t || x[2] === t); })[0]; if (!g) return none();
     var key = wk + '|' + g[1] + '|' + g[2], sideA = g[1] === t, out = { wk: wk, opp: sideA ? g[2] : g[1] }, v = E.version, ck = v + '|' + t + '|' + (n || N);
     if (WC[ck]) return done ? done(WC[ck]) : WC[ck];
@@ -78,7 +80,7 @@
       DP.getSim(function (sim) {
         var box = U.qs('.lz', el); if (!box) return;
         var D = DP.draftRaceData(sim);
-        var hh = '<div class="card flush"><div class="tbl-wrap"><table class="t dr-t"><thead><tr><th class="num" title="Expected draft slot">Exp.</th><th>Team</th><th class="num">#1 pick</th><th class="num">Top 3</th><th class="num" title="Model value of the team\'s own ' + YEAR + ' picks, all rounds, wherever they are now">Pick value</th><th class="num">Record</th><th class="num">Playoffs</th><th>Pick 1 → 14</th><th>' + YEAR + ' 1st owned by</th></tr></thead><tbody>' +
+        var hh = '<div class="card flush"><div class="tbl-wrap"><table class="t dr-t"><thead><tr><th class="num" title="Expected draft slot">Exp.</th><th>Team</th><th class="num">#1 pick</th><th class="num">Top 3</th><th class="num" title="Model value of the team\'s own ' + YEAR + ' picks, all rounds, wherever they are now (the Trade Value Chart shows the same values rescaled to 100)">Picks value, R1–3</th><th class="num">Record</th><th class="num">Playoffs</th><th>Pick 1 → 14</th><th>' + YEAR + ' 1st owned by</th></tr></thead><tbody>' +
           D.rows.map(function (r) {
             var o1 = r.r1 ? r.r1.pk.owner : null;
             return '<tr class="' + (r.t === me ? 'mine' : o1 === me ? 'opp' : '') + '"><td class="num"><b>' + U.fmt(r.exp, 1) + '</b></td><td class="nw">' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num">' + U.pct(r.p1, 1) + '</td><td class="num">' + U.pct(r.top3) + '</td><td class="num"><b>' + U.fmt(r.tot, 1) + '</b></td><td class="num">' + (r.rec ? r.rec.W + '-' + r.rec.L + '-' + r.rec.T : '–') + '</td><td class="num">' + U.pct(r.po) + '</td><td>' + heat(r.slot) + '</td><td class="nw">' +
@@ -90,7 +92,7 @@
         }).join('') + '</ol></div>';
         // what a win costs
         var wt = q.t && E.teams.indexOf(q.t) >= 0 ? q.t : me || D.rows[0].t;
-        hh += '<div class="card"><h2>⚖️ What a win costs</h2><div class="hint">The team\'s next matchup simulated as a win and as a loss (the rest of the season the same, ' + N.toLocaleString() + ' seasons each): playoff odds against the value of its own ' + YEAR + ' picks.</div><div class="controls"><label>Team <select id="dr-t">' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (t === wt ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label></div><div id="dr-wc"><p class="small muted">Simulating…</p></div></div></div>';
+        hh += '<div class="card"><h2>⚖️ What a win costs</h2><div class="hint">The team\'s next matchup whose lineups aren\'t locked yet simulated as a win and as a loss (the rest of the season the same, ' + N.toLocaleString() + ' seasons each): playoff odds against the value of its own ' + YEAR + ' picks.</div><div class="controls"><label>Team <select id="dr-t">' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (t === wt ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label></div><div id="dr-wc"><p class="small muted">Simulating…</p></div></div></div>';
         hh += '<p class="small muted" style="margin-top:10px">A model estimate from projections and the remaining schedule, not advice to lose: lineups lock weekly and the standings are the standings. Later rounds and later years are on the <a href="#/picks">Draft Picks</a> page; the prospects are on the <a href="#/draft">Draft Center</a>.</p>';
         box.innerHTML = hh;
         var sel = U.qs('#dr-t', el);

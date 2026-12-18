@@ -943,6 +943,7 @@ if (DP.aging) {
   ok(near(E.sum(D.rows.map((r) => r.p1)), 1, 1e-9), 'draft race: one #1 pick');
   const mid = D.rows[Math.floor(D.rows.length / 2)].t, C = DP.winCost(mid, 400);
   if (C) {
+    { const lw = E.lockWeek(), first = Math.max(DP.scenarioWeeks()[0], lw === null ? E.NW + 1 : lw + 1); ok(C.wk === first, `draft race: a win's cost is for week ${C.wk}, the first whose lineups aren't locked (${first})`); }
     ok(C.win.po >= C.loss.po - 0.02 && C.win.exp >= C.loss.exp - 0.05, `draft race: a win helps ${mid}'s odds (${(C.win.po * 100).toFixed(0)}% vs ${(C.loss.po * 100).toFixed(0)}%) and doesn't move its pick up`);
     ok(C.win.val <= C.loss.val + 0.05, `draft race: and doesn't raise its pick value (${C.win.val.toFixed(2)} vs ${C.loss.val.toFixed(2)})`);
   }
