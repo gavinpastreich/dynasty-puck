@@ -111,6 +111,24 @@ What updates itself vs. what needs you:
   the offseason (RFA/ELC decisions, auction) or whenever multi-year deals change. Uploading Fantrax's trade-history
   export is optional (it only adds exact trade dates).
 
+## Fantrax API key (needed since December 16, 2026)
+
+On Dec 16, 2026 Fantrax started refusing requests without an API key ("This API requires an API key"). The nightly
+build read that as an empty league for two days (every roster blank, 622 fake drops). That's fixed: a refusal, or a
+feed without a whole league in it, now keeps the last good rosters (from Dec 15, 12:32 UTC) and the Data & Updates
+page says the sync failed. **Until a key is added, the site can't see roster moves, trades or standings changes**
+made after Dec 15; NHL stats, projections and everything else keep updating.
+
+1. Signed in to the commissioner's Fantrax account, open **https://www.fantrax.com/developer** and request a key.
+2. On GitHub: repo **Settings → Secrets and variables → Actions → New repository secret**. Name: `FANTRAX_API_KEY`,
+   value: the key. Don't paste it anywhere else; GitHub keeps it encrypted.
+3. **Actions → Nightly data refresh → Run workflow**. The build log should say "Fantrax: synced 6xx rostered players".
+
+The key goes with every request as `?apiKey=` and an `X-API-Key` header. If Fantrax's developer page names a different
+parameter or header, add a repository **variable** (not secret) `FANTRAX_KEY_PARAM` or `FANTRAX_KEY_HEADER` with that
+name; no code change is needed. The in-browser live sync (the dot next to search) stays off without a key in the page,
+which a public site can't hold; the nightly and hourly jobs carry it.
+
 ## Turning on the weekly email (5 minutes, once)
 
 The league inbox is **dynastypucknotifications@gmail.com** (already set in `config/league.json` → `alerts.emailAddress`,

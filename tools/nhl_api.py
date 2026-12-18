@@ -141,18 +141,28 @@ def get_paged(url, key, max_age_days=None, sort=None, uniq=("playerId", "seasonI
         raise
 
 
+# Since 2026-12-17 the stats API only answers queries shaped the way nhl.com/stats sends them ("Unsupported request
+# (SEASON|GAME_DATE|CANONICAL_ORDER|PARAM|PAGINATION|SORT)" otherwise): isAggregate and isGame both given, a JSON sort,
+# limit 100 at most, and the filter in nhl.com's order: "gameTypeId=2 and seasonId<=S and seasonId>=S" for a season,
+# 'gameDate<="END 23:59:59" and gameDate>="START" and gameTypeId=2' for dates. Every query goes through these two.
+def season_exp(season, game_type=2):
+    return urllib.parse.quote(f"gameTypeId={game_type} and seasonId<={season} and seasonId>={season}")
+
+
+def date_exp(start, end, game_type=2):
+    return urllib.parse.quote(f'gameDate<="{end} 23:59:59" and gameDate>="{start}" and gameTypeId={game_type}')
+
+
 def stats_report(kind, report, season, game_type=2):
     """Bulk season report, e.g. kind='skater', report='realtime', season=20252026 (every row, paged)."""
-    exp = urllib.parse.quote(f"seasonId={season} and gameTypeId={game_type}")
-    url = f"{STATS}/{kind}/{report}?cayenneExp={exp}"
+    url = f"{STATS}/{kind}/{report}?isAggregate=false&isGame=false&cayenneExp={season_exp(season, game_type)}"
     d = get_paged(url, f"stats_{kind}_{report}_{season}_{game_type}", max_age_days=None if season < 20262027 else 1)
     return (d or {}).get("data", [])
 
 
 def range_report(kind, report, start, end, game_type=2, max_age_days=0.02):
     """Per-player totals over a date range (aggregated over games), e.g. one fantasy week so far (every row, paged)."""
-    exp = urllib.parse.quote(f'gameDate>="{start}" and gameDate<="{end}" and gameTypeId={game_type}')
-    url = f"{STATS}/{kind}/{report}?isAggregate=true&isGame=true&cayenneExp={exp}"
+    url = f"{STATS}/{kind}/{report}?isAggregate=true&isGame=true&cayenneExp={date_exp(start, end, game_type)}"
     d = get_paged(url, f"range_{kind}_{report}_{start}_{end}", max_age_days=max_age_days)
     return (d or {}).get("data", [])
 
@@ -160,11 +170,16 @@ def range_report(kind, report, start, end, game_type=2, max_age_days=0.02):
 def team_games(season, report, game_type=2):
     """Per-game team rows for a season (one row per team per game), e.g. report='realtime' (hits, blocks, takeaways,
     shots, opponent, home/road) or 'summary' (goals for/against). Past seasons are cached for good."""
-    exp = urllib.parse.quote(f"seasonId={season} and gameTypeId={game_type}")
-    url = f"{STATS}/team/{report}?isAggregate=false&isGame=true&cayenneExp={exp}"
+    url = f"{STATS}/team/{report}?isAggregate=false&isGame=true&cayenneExp={season_exp(season, game_type)}"
     d = get_paged(url, f"teamgames_{report}_{season}_{game_type}", max_age_days=None if season < 20262027 else 0.25,
                   sort=("gameId", "teamId"), uniq=("gameId", "teamId"))
     return (d or {}).get("data", [])
+
+
+def team_season(season, report, key, max_age_days=None, game_type=2):
+    """One row per NHL team for a season (team summary/realtime), in the shape the stats API accepts."""
+    url = f"{STATS}/team/{report}?isAggregate=false&isGame=false&cayenneExp={season_exp(season, game_type)}"
+    return get_paged(url, key, max_age_days=max_age_days, sort=("teamId",), uniq=("teamId",))
 
 
 def landing(pid, max_age_days=7):

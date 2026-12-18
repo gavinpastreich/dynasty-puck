@@ -71,6 +71,18 @@ if N:
     for cf in ("E", "W"):
         wc = sorted(t["wc"] for t in T.values() if t["conf"] == cf and t["wc"])
         ok(wc == list(range(1, 11)), f"{cf}: wild-card places 1-10")
+# the stats API's accepted query shapes (since 2026-12-17 anything else is "Unsupported request (...)")
+import urllib.parse  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import nhl_api as API  # noqa: E402
+uq = urllib.parse.unquote
+ok(uq(API.season_exp(20262027)) == "gameTypeId=2 and seasonId<=20262027 and seasonId>=20262027", "stats API: season filter in nhl.com's order")
+ok(uq(API.date_exp("2026-12-14", "2026-12-16")) == 'gameDate<="2026-12-16 23:59:59" and gameDate>="2026-12-14" and gameTypeId=2', "stats API: date filter in nhl.com's order")
+src = "".join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", f), encoding="utf-8").read()
+              for f in ("nhl_api.py", "build_data.py", "scoreboard.py", "research/game_log.py", "research/nhl_teams.py"))
+ok("?limit=-1" not in src and "&limit=-1" not in src and not re.search(r'cayenneExp=\{?[^}&"]*seasonId=', src) and not re.search(r"quote\(f?['\"]gameDate>=", src),
+   "stats API: no old-style queries left (limit=-1, seasonId=, gameDate>= first)")
+
 for msg in fails:
     print("FAIL", msg)
 print(f"{n - len(fails)}/{n} checks passed")

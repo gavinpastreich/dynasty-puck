@@ -16,6 +16,7 @@ a team's W-L-T is Fantrax's official score for its matchup that week (archive_we
 import datetime as dt
 import json
 import os
+import urllib.parse
 import urllib.request
 
 import nhl_api as API
@@ -34,10 +35,60 @@ NCAT = 15  # category results per team per week (11 skater + 4 goalie categories
 SLOT = {"ACTIVE": "A", "RESERVE": "R", "MINORS": "M", "INJURED_RESERVE": "IR"}
 
 
+ADP_FILE = os.path.join(DIR, "adp.json")
+MIN_ROSTERED = 100  # a whole league rosters 600+ players: a feed with fewer is an error or an outage, never the league
+# Since Dec 16, 2026 Fantrax answers every fxea request without a key with HTTP 200 and
+# {"error": {"message": "This API requires an API key. Request one at https://www.fantrax.com/developer"}}.
+# The key (GitHub secret FANTRAX_API_KEY, passed to the nightly and live jobs) goes with every request, as a query
+# parameter and a header; Fantrax's developer page says which one it reads (FANTRAX_KEY_PARAM / FANTRAX_KEY_HEADER
+# change the names without a code change).
+API_KEY = os.environ.get("FANTRAX_API_KEY", "").strip()
+KEY_PARAM = (os.environ.get("FANTRAX_KEY_PARAM") or "").strip() or "apiKey"   # an unset repository variable arrives as ""
+KEY_HEADER = (os.environ.get("FANTRAX_KEY_HEADER") or "").strip() or "X-API-Key"
+
+
+class FantraxRefused(RuntimeError):
+    """Fantrax answered, but with an error instead of the data (no key, a bad key, a private league)."""
+
+
+def url(ep):
+    """The full address of a Fantrax API request, with the key when there is one."""
+    u = BASE + ep
+    if API_KEY and KEY_PARAM:
+        u += ("&" if "?" in u else "?") + urllib.parse.urlencode({KEY_PARAM: API_KEY})
+    return u
+
+
+def refused(data):
+    """The error message if this Fantrax answer is a refusal ({"error": {...}}), else ''."""
+    if isinstance(data, dict) and isinstance(data.get("error"), dict):
+        return data["error"].get("message") or "Fantrax refused the request"
+    return ""
+
+
+def cached(ep, key, max_age_days=1):
+    """API.get for a Fantrax request, without ever keeping (or returning) a refusal."""
+    data = API.get(url(ep), key, max_age_days=max_age_days)
+    if refused(data):
+        try:
+            os.remove(API._path(key))
+        except OSError:
+            pass
+        return None
+    return data
+
+
 def _fetch(ep):
-    req = urllib.request.Request(BASE + ep, headers={"User-Agent": API.UA, "Accept": "application/json"})
+    h = {"User-Agent": API.UA, "Accept": "application/json"}
+    if API_KEY and KEY_HEADER:
+        h[KEY_HEADER] = API_KEY
+    req = urllib.request.Request(url(ep), headers=h)
     with urllib.request.urlopen(req, timeout=40) as r:
-        return json.loads(r.read().decode("utf-8"))
+        data = json.loads(r.read().decode("utf-8"))
+    why = refused(data)
+    if why:
+        raise FantraxRefused(why)
+    return data
 
 
 ADP_MAX = 280  # Fantrax ADP from here up bunches at the end of drafts (rarely or never picked): not a draft position
@@ -97,7 +148,7 @@ def fetch_snapshot():
     cur_rosters = _fetch(f"getTeamRosters?leagueId={LEAGUE_ID}&period={cur}") if cur and cur != period else None
     picks = _fetch(f"getDraftPicks?leagueId={LEAGUE_ID}")
     standings = _fetch(f"getStandings?leagueId={LEAGUE_ID}")
-    ids = API.get(BASE + "getPlayerIds?sport=NHL", "fantrax_player_ids", max_age_days=1)
+    ids = cached("getPlayerIds?sport=NHL", "fantrax_player_ids")
     short = {}  # Fantrax team id -> shortName (= the GM code used everywhere in the app)
     for per in info.get("matchups", []):
         for m in per.get("matchupList", []):
@@ -258,7 +309,11 @@ def sync(offline=False, log=print):
         return prev, moves
     try:
         snap = fetch_snapshot()
-    except Exception as e:  # Fantrax down or the league went private: keep the last good snapshot
+        # an answer without a whole league in it is an outage, not 600 drops (Dec 16, 2026: the key error became an
+        # empty league, every rostered player was logged as dropped and the site showed no rosters for two days)
+        if len(snap["rosters"]) < MIN_ROSTERED or not snap["teams"]:
+            raise FantraxRefused(f"the feed holds {len(snap['rosters'])} rostered players and {len(snap['teams'])} teams, not a whole league")
+    except Exception as e:  # Fantrax down, refused (no key) or the league went private: keep the last good snapshot
         log(f"  ! Fantrax sync failed ({e}); using snapshot from {prev['fetched'] if prev else 'never'}")
         return prev, moves
     if prev:

@@ -16,7 +16,6 @@ import datetime as dt
 import json
 import os
 import sys
-import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -38,8 +37,11 @@ def name_of(x):
 
 
 def report(rep, today):
-    exp = f"seasonId={SEASON} and gameTypeId=2"
-    d = API.get(f"{API.STATS}/team/{rep}?limit=-1&cayenneExp={urllib.parse.quote(exp)}", f"nhlteams_{rep}_{today}", max_age_days=0.5)
+    try:
+        d = API.team_season(SEASON, rep, f"nhlteams_{rep}_{today}", max_age_days=0.5)
+    except API.IncompleteReport as e:
+        print(f"  ! {e}")
+        d = None
     return {r["teamFullName"]: r for r in (d or {}).get("data", [])}
 
 

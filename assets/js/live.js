@@ -16,7 +16,10 @@
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 8000);
     return fetch(BASE + ep, { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
-      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      // Fantrax answers a refused request with 200 and {error: {message}} (since Dec 16, 2026: "This API requires an
+      // API key"): that's a failure, never an empty league
+      .then(function (j) { if (j && j.error) throw new Error((j.error && j.error.message) || 'Fantrax refused the request'); return j; });
   }
 
   function chip() {
@@ -29,7 +32,7 @@
     b.title = st === 'ok' ? 'Rosters, contracts, lineups and standings synced live from Fantrax at ' + t + '. ' +
       (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly build (click for details).' : 'No changes since the nightly build.')
       : st === 'loading' ? 'Syncing with Fantrax…'
-      : st === 'fail' ? 'Could not reach Fantrax; showing the nightly build from ' + U.builtText() + '. Click to retry.'
+      : st === 'fail' ? 'Could not sync with Fantrax' + (live.err ? ' (' + live.err + ')' : '') + '; showing the nightly build from ' + U.builtText() + '. Click to retry.'
       : 'Live sync is off; showing the nightly build. Click to turn it on.';
   }
 
@@ -41,6 +44,10 @@
 
   // apply a getTeamRosters response; returns {changes, slots}
   live.apply = function (ros) {
+    // a feed without a whole league in it (an error, an outage, a half answer) changes nothing: otherwise every player
+    // missing from it would be dropped (Dec 16, 2026: the key error dropped all 622 rostered players on every visit)
+    var n = 0; Object.keys((ros && ros.rosters) || {}).forEach(function (tid) { n += ((ros.rosters[tid] || {}).rosterItems || []).length; });
+    if (n < 100) throw new Error('Fantrax sent ' + n + ' rostered players, not a whole league' + (ros && ros.error ? ': ' + (ros.error.message || '') : ''));
     var byId = {}; DP.players.forEach(function (p) { byId[p.id] = p; });
     var seen = {}, changes = [], slots = 0, unknown = [];
     Object.keys(ros.rosters || {}).forEach(function (tid) {
@@ -117,7 +124,7 @@
       }
       if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since last night applied');
     }).catch(function (e) {
-      live.state = 'fail'; chip();
+      live.state = 'fail'; live.err = e && e.message; chip();
       if (window.console) console.info('Fantrax live sync unavailable:', e && e.message);
     });
   };

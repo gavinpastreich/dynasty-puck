@@ -15,6 +15,9 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'data', 'qc.js');
 const FX = 'https://www.fantrax.com/fxea/general/';
+// Fantrax needs an API key since Dec 16, 2026 (tools/fantrax_api.py): sent the same way as the build sends it
+const FXK = process.env.FANTRAX_API_KEY || '', FXK_P = process.env.FANTRAX_KEY_PARAM || 'apiKey', FXK_H = process.env.FANTRAX_KEY_HEADER || 'X-API-Key';
+const withKey = (u) => (FXK && u.startsWith(FX) ? u + (u.includes('?') ? '&' : '?') + FXK_P + '=' + encodeURIComponent(FXK) : u);
 const UA = 'Mozilla/5.0 (DynastyPuckHQ source check; github.com/gavinpastreich/dynasty-puck)';
 
 global.window = global;
@@ -24,7 +27,7 @@ const DP = global.DP, L = DP.league, F = L.fantrax || {}, codeOf = F.teamIds || 
 async function getJSON(url, tries) {
   for (let i = 0; i < (tries || 3); i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+      const r = await fetch(withKey(url), { headers: Object.assign({ 'User-Agent': UA, Accept: 'application/json' }, FXK && url.startsWith(FX) ? { [FXK_H]: FXK } : {}), signal: AbortSignal.timeout(30000) });
       if (r.ok) return await r.json();
       if (r.status === 404) return null;
     } catch (e) { /* retry */ }

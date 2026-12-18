@@ -296,11 +296,21 @@ def fill_projected_sv(players):
 def apply_adp(players, offline=False):
     """Fantrax ADP (average draft position across Fantrax NHL drafts; public API getAdp) -> p['adp'] for players
     drafted on average before pick FX.ADP_MAX. A market signal next to our values, not part of any model."""
-    rows = None if offline else API.get(FX.BASE + "getAdp?sport=NHL", "fantrax_adp", max_age_days=1)
-    if not rows:
+    rows = None if offline else FX.cached("getAdp?sport=NHL", "fantrax_adp")
+    saved = FX._load(FX.ADP_FILE, None)
+    if rows:
+        m = FX.adp_map(rows)
+        if len(m) >= 50:   # keep the last good list: Fantrax can refuse (no key) or go down, and ADP then stays put
+            os.makedirs(FX.DIR, exist_ok=True)
+            with open(FX.ADP_FILE, "w", encoding="utf-8") as f:
+                json.dump({"fetched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "adp": m}, f, indent=0, sort_keys=True)
+    elif saved and saved.get("adp"):
+        m, rows = saved["adp"], list(saved["adp"])
+        log(f"Fantrax ADP: no answer from Fantrax; using the list saved {saved.get('fetched', '?')[:10]}")
+    else:
         log("Fantrax ADP: none" + (" (offline)" if offline else ""))
         return
-    m, n = FX.adp_map(rows), 0
+    n = 0
     for fid, a in m.items():
         p = players.get(f"*{fid}*")
         if p is not None:
@@ -2088,9 +2098,7 @@ def main():
     # ---- 2025-26 NHL team strength (for strength-of-schedule): goals for/against per game
     tstr = {}
     try:
-        exp = "seasonId=20252026 and gameTypeId=2"
-        import urllib.parse
-        d = API.get(f"{API.STATS}/team/summary?limit=-1&cayenneExp={urllib.parse.quote(exp)}", "stats_team_summary_20252026")
+        d = API.team_season(20252026, "summary", "stats_team_summary_20252026")
         abbr = {}
         tl = API.get(f"{API.STATS}/team", "stats_team_list") or {}
         for t in tl.get("data", []):
