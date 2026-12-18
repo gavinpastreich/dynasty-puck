@@ -1656,8 +1656,13 @@ def add_logged_trades(league, moves):
                 else:
                     mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "player", "id": e["id"], "label": e["n"],
                                "obj": 0, "period": 0})
-            league["trades"].append({"date": day, "period": 0, "teams": sorted({e["from"] for e in g} | {e["to"] for e in g}),
-                                     "moves": mv, "obj": 0, "season": "2026-27", "src": "Fantrax nightly log (date seen)"})
+            tr = {"date": day, "period": 0, "teams": sorted({e["from"] for e in g} | {e["to"] for e in g}),
+                  "moves": mv, "obj": 0, "season": "2026-27", "src": "Fantrax nightly log (date seen)"}
+            if all(e.get("prev") and e.get("seen") for e in g):  # made between the two snapshots (E.htdInfo)
+                tr["prev"], tr["seen"] = min(e["prev"] for e in g), max(e["seen"] for e in g)
+                if FX.gap_days(tr["prev"], tr["seen"]) > 1.5:  # seen after nights with no snapshot
+                    tr["src"] = "Fantrax nightly log (seen " + day + ", made some time after " + tr["prev"][:10] + ")"
+            league["trades"].append(tr)
             added += 1
     if added:
         league["trades"].sort(key=lambda t: t["date"], reverse=True)
@@ -1718,7 +1723,13 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     league["standings"] = snap["standings"]
     names = {p["id"]: p["n"] for p in players.values()}
     out = []
-    for e in moves[-400:]:
+    # the last 400, and every move since the week before the trade deadline: the hometown discount (E.htdInfo) needs
+    # all of them until the auction, and a busy spring would push the deadline's moves out of the last 400
+    dl = str((CFG.get("hometownDiscount") or {}).get("tradeDeadline") or "")[:10]
+    htd_from = (dt.date.fromisoformat(dl) - dt.timedelta(days=7)).isoformat() if re.match(r"\d{4}-\d{2}-\d{2}$", dl) else "9999"
+    for i, e in enumerate(moves):
+        if i < len(moves) - 400 and e.get("d", "") < htd_from:
+            continue
         e = dict(e)
         if e["type"] == "pick":
             e["n"] = f"{e['year']} R{e['round']} pick ({e['orig']})"

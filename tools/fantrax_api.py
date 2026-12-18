@@ -196,6 +196,17 @@ def fetch_snapshot():
     }
 
 
+def gap_days(a, b):
+    """Days between two snapshot times (ISO, with or without a zone); 0 when either can't be read."""
+    try:
+        x, y = (dt.datetime.fromisoformat(str(v).replace("Z", "+00:00")) for v in (a, b))
+        if (x.tzinfo is None) != (y.tzinfo is None):
+            x, y = x.replace(tzinfo=None), y.replace(tzinfo=None)
+        return (y - x).total_seconds() / 86400
+    except (TypeError, ValueError):
+        return 0
+
+
 def diff_moves(old, new, when):
     """Roster events between two snapshots: add / drop / trade-or-claim move / contract or salary change."""
     ev = []
@@ -318,6 +329,11 @@ def sync(offline=False, log=print):
         return prev, moves
     if prev:
         new = diff_moves(prev, snap, snap["fetched"][:10])
+        # each change happened some time after the last good snapshot and by this one: keep both times, so a moment
+        # that matters (the trade deadline, for the hometown discount) is checked against the real window, which after
+        # nights with no snapshot (no key, an outage) can be days long, instead of the day the change was seen
+        for e in new:
+            e["prev"], e["seen"] = prev["fetched"], snap["fetched"]
         # carry names for players who left the league so the log can still show them
         for e in new:
             if e["type"] not in ("pick", "cap") and e["id"] not in snap["names"] and e["id"] in prev.get("names", {}):

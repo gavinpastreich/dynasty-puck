@@ -43,7 +43,7 @@
     if (p.yStatus && p.yStatus[1] === 'UFA' && p.yStatus[0] !== 'UFA') { // contract up (or 27+): back to the auction next summer
       var a = E.auctionPrice(p, 1), price = E.htdTeam(p) ? E.htdPrice(a.mid) : a.mid;
       return { kind: 'rebuy', y: 1, model: '', cur: pl && pl.rebuy ? '1' : '',
-        opts: [['', 'Leaves: UFA auction'], ['1', 'Win him back ~' + U.m(price) + ' × ' + a.term + ' yr' + (a.term > 1 ? 's' : '') + (E.htdTeam(p) ? ' (hometown)' : '')]] };
+        opts: [['', 'Leaves: UFA auction'], ['1', 'Win him back ~' + U.m(price) + ' × ' + a.term + ' yr' + (a.term > 1 ? 's' : '') + (E.htdTeam(p) ? ' (hometown' + (E.htdUnsure(p) ? ', unconfirmed' : '') + ')' : '')]] };
     }
     return null;
   }

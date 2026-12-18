@@ -98,8 +98,18 @@ Contract rules from the commissioner (2026-09-26, with screenshots of the consti
 - Hometown discount (HTD): anyone on the team's roster continuously from the trade deadline until he becomes a free agent
   (still on the roster, or released when his contract ran out: a drop on or after `hometownDiscount.freeAgency`, by default
   the day after the fantasy season's last day; a cut before then, a trade, a claim or a drop and re-add loses it); 10% off
-  the winning bid, the bid still sets the term (Evangelista: $3.1M bid = 2-yr band, paid $2.79M). Deadline date not
-  yet known (config hometownDiscount.tradeDeadline); until then the current owner is assumed eligible.
+  the winning bid, the bid still sets the term (Evangelista: $3.1M bid = 2-yr band, paid $2.79M). Deadline: config
+  hometownDiscount.tradeDeadline (2027-01-29 11:59 PM ET; empty = the current owner is assumed eligible). Since Dec 18,
+  2026 each change in the nightly Fantrax log (tools/fantrax_api.py sync) carries `prev` and `seen`, the times of the
+  snapshot before it and the one that showed it, and a logged trade carries its moves' window. `E.htdInfo` places each
+  one: before the deadline (seen <= deadline), after it (prev >= deadline), or unknown (the window takes in the deadline:
+  the first run after it, or nights with no snapshot). A trade in such a window counts as before it (trades are closed
+  from the deadline until the season is over) unless the window runs into the offseason; an add or drop in it keeps the
+  holder and marks it `unsure` (pages show "(unconfirmed)" via `U.htdQ`). Older entries carry only the day seen: trade
+  export dates are Eastern (after = later than the deadline's Eastern day), moves log days are UTC (after = later than
+  the day after the deadline's UTC day). On the deadline's night `.github/workflows/deadline-eve.yml` starts the refresh
+  about 40 minutes before it (tools/deadline_eve.py), so that window is about an hour. league.js keeps the last 400
+  moves plus every move from a week before the deadline on, so the discount still sees them at the auction.
 - ELCs: $1.5M for 1 or 2 years (Savoie, Silovs signed 1-yr). Model uses 2.
 - Zacha's "RFA" cell in the contract sheet is wrong (he's 29); the age rule already sends him to the auction.
 - RFAs on auction contracts (BID -> RFA1 -> ...) keep the sheet formula; the constitution premium rule is only for

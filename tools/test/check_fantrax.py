@@ -149,8 +149,38 @@ with tempfile.TemporaryDirectory() as tmp:
         snap, mv = FX.sync(log=said.append)
         ok(snap == prev and mv == [{"d": "2026-12-14", "type": "add"}] and open(FX.SNAP).read() + open(FX.MOVES).read() == before
            and any("using snapshot from 2026-12-15" in x for x in said), f"sync keeps the last good snapshot on a {label} answer ({said})")
+    # each change carries the snapshot before it and the one that showed it: it was made in between (the hometown
+    # discount checks that window against the trade deadline instead of guessing from the night it was seen)
+    ok(abs(FX.gap_days("2026-12-15T12:32:56+00:00", "2026-12-20T01:00:00+00:00") - 4.52) < 0.01 and FX.gap_days("x", None) == 0,
+       "gap_days: days between two snapshots (0 when one can't be read)")
+    full = lambda when, team0: {"fetched": when, "rosters": dict({"p%d" % i: {"gm": "A", "ct": "BID", "sal": 1} for i in range(1, 600)}, p0={"gm": team0, "ct": "BID", "sal": 1}),
+                                "teams": {"A": {}, "B": {}}, "picks": [], "standings": [], "names": {}}
+    json.dump(full("2026-12-15T12:32:56+00:00", "A"), open(FX.SNAP, "w")); json.dump([], open(FX.MOVES, "w"))
+    _aw = FX.archive_week; FX.archive_week = lambda s_, w_: False
+    FX.fetch_snapshot = lambda: full("2026-12-20T01:00:00+00:00", "B")
+    snap, mv = FX.sync(log=lambda *a: None)
+    ok([(m["type"], m["d"], m.get("prev"), m.get("seen")) for m in mv] == [("move", "2026-12-20", "2026-12-15T12:32:56+00:00", "2026-12-20T01:00:00+00:00")],
+       f"a move seen after 4 nights with no snapshot: made between the last good snapshot and this one ({mv})")
+    FX.fetch_snapshot = lambda: full("2026-12-21T01:00:00+00:00", "A")
+    snap, mv = FX.sync(log=lambda *a: None)
+    ok([(m["type"], m.get("prev"), m.get("seen")) for m in mv[1:]] == [("move", "2026-12-20T01:00:00+00:00", "2026-12-21T01:00:00+00:00")],
+       "... and one seen the next night: a one-night window")
+    ok(json.load(open(FX.MOVES)) == mv, "... both kept in the moves log with their times")
+    FX.archive_week = _aw
     FX.fetch_snapshot, FX.API.OFFLINE = _fs, _off
     FX.SNAP, FX.MOVES, FX.WEEKS = paths
+
+# the deadline's night: the extra refresh starts only from the run that lands less than 75 minutes before the deadline
+import datetime as dt  # noqa: E402
+import deadline_eve as DE  # noqa: E402
+U = lambda s: dt.datetime.fromisoformat(s)
+for cfg_dl, runs in (("2027-01-29T23:59:00-05:00", ("2027-01-30T03:17:00+00:00", "2027-01-30T04:17:00+00:00")),   # EST
+                     ("2027-03-12T23:59:00-04:00", ("2027-03-13T03:17:00+00:00", "2027-03-13T04:17:00+00:00"))):  # EDT
+    c = {"hometownDiscount": {"tradeDeadline": cfg_dl}}
+    go = [r for r in runs + ("2027-01-29T04:17:00+00:00",) if 0 < DE.minutes_left(c, U(r)) <= DE.WINDOW]
+    ok(len(go) == 1 and 30 < DE.minutes_left(c, U(go[0])) < 50, f"deadline eve ({cfg_dl}): exactly one run starts the refresh, 40-odd minutes before ({go})")
+ok(DE.minutes_left({}, U("2027-01-30T04:17:00+00:00")) is None and DE.minutes_left({"hometownDiscount": {"tradeDeadline": "2027-01-29"}}, U("2027-01-30T04:17:00+00:00")) is None,
+   "deadline eve: no deadline, or one without a time zone: nothing runs")
 
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

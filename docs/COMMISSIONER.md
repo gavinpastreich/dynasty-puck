@@ -131,6 +131,15 @@ parameter or header, add a repository **variable** (not secret) `FANTRAX_KEY_PAR
 name; no code change is needed. The in-browser live sync (the dot next to search) stays off without a key in the page,
 which a public site can't hold; the nightly and hourly jobs carry it.
 
+**Add the key before the trade deadline (Jan 29, 2027).** The hometown discount depends on who had each player at
+the deadline, and the site works that out from its Fantrax snapshots: each move is placed between the snapshot before it
+and the one that showed it. On the deadline's night an extra refresh runs about 40 minutes before 11:59 PM ET
+(`.github/workflows/deadline-eve.yml`, from the deadline in `config/league.json`), so the window around the deadline is
+about an hour. Trades in that window count as before the deadline (trades close at it). An add or drop in it, or any move
+first seen after nights with no snapshot that take in the deadline, can't be placed: that player's hometown discount is
+shown with a yellow **(unconfirmed)** note (Contracts & Cap, Offseason Planner, Auction War Room), keeping the current
+team as the likely holder. Check those players' dates in Fantrax's transaction log before the auction.
+
 Until the key is in, every page shows a yellow note with the date of the last Fantrax snapshot (rosters, lineups,
 contracts and standings are from then; NHL stats and projections stay current). It goes away by itself after the first
 build that reaches Fantrax.

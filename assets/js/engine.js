@@ -1158,23 +1158,53 @@
     // the day after the fantasy season's last day
     return new Date(Date.parse(w.start + 'T12:00:00Z') + (w.days || 7) * 864e5).toISOString().slice(0, 10);
   };
-  E.htdTeam = function (p) {
+  // the team with a player's hometown discount, and whether a gap in the roster record leaves it unconfirmed: a move first
+  // seen after nights without a Fantrax snapshot (no key, an outage) carries `since`, the last good snapshot's date; one
+  // whose window [since, seen] holds the deadline may have come before it or after, so it is counted as before (the
+  // holder keeps the discount) and the answer is marked unconfirmed for the commissioner to check in Fantrax
+  E.htdInfo = function (p) {
     var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
-    if (!dl || isNaN(dl)) return p.gm || null;
+    if (!dl || isNaN(dl)) return { t: p.gm || null, unsure: false };
     // trades in the Fantrax trade export carry the league's (Eastern) date, so the deadline's day is its Eastern date
     // (11:59 PM ET Jan 29 is already Jan 30 in UTC: a trade dated Jan 30 was counted as before the deadline). The
     // moves log is dated by its UTC fetch, the night's run landing after midnight UTC, so anything logged up to the
     // day after the deadline's UTC date is still counted as before it
     var day = dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), after = new Date(dl.getTime() + 864e5).toISOString().slice(0, 10);
-    if ((DP.league.trades || []).some(function (t) { return t.date > day && t.moves.some(function (m) { return m.id === p.id; }); })) return null;
-    var mv = (DP.league.moves || []).filter(function (m) { return m.id === p.id && m.d > after && (m.type === 'move' || m.type === 'add' || m.type === 'drop'); });
-    if (mv.some(function (m) { return m.type === 'move' || m.type === 'add'; })) return null;
-    if (p.gm) return mv.length ? null : p.gm;
+    // entries logged since Dec 2026 also carry the times of the snapshot before (prev) and the one that showed them
+    // (seen): the change happened in between, so it was plainly before the deadline, plainly after it, or can't be told
+    // ('maybe': the window takes in the deadline, as the first run after it always does, and a gap of nights with no
+    // snapshot can make it days long). Trades are closed from the deadline until the fantasy season is over, so a
+    // trade in such a window came before it unless the window runs into the offseason
+    var fa = E.htdFreeAgency(), reopen = fa ? Date.parse(fa + 'T12:00:00Z') : Infinity, unsure = false;
+    var place = function (x, trade) {
+      var a = Date.parse(x.prev), b = Date.parse(x.seen);
+      if (isNaN(a) || isNaN(b)) return null;
+      return b <= dl.getTime() ? 'before' : a >= dl.getTime() ? 'after' : trade && b < reopen ? 'before' : 'maybe';
+    };
+    var tw = (DP.league.trades || []).filter(function (t) { return t.moves.some(function (m) { return m.id === p.id; }); })
+      .map(function (t) { return { t: t, w: place(t, true) || (t.date > day ? 'after' : 'before') }; });
+    if (tw.some(function (x) { return x.w === 'after'; })) return { t: null, unsure: false };
+    if (tw.some(function (x) { return x.w === 'maybe'; })) unsure = true;
+    // a team-to-team move the log saw is a trade's other half when a trade for him was logged by the same run, or is in
+    // the uploaded trade export within two days (its dates are Eastern, the log's are the UTC day seen)
+    var traded = function (m) {
+      return tw.some(function (x) { return x.t.seen ? x.t.seen === m.seen : Math.abs(Date.parse(x.t.date) - Date.parse(m.d)) <= 2 * 864e5; });
+    };
+    var mv = (DP.league.moves || []).filter(function (m) {
+      if (m.id !== p.id || (m.type !== 'move' && m.type !== 'add' && m.type !== 'drop')) return false;
+      var w = place(m, m.type === 'move' && traded(m));
+      if (w === 'maybe') unsure = true;
+      return w ? w === 'after' : m.d > after;
+    });
+    var res = function (t) { return { t: t, unsure: !!t && unsure }; };
+    if (mv.some(function (m) { return m.type === 'move' || m.type === 'add'; })) return res(null);
+    if (p.gm) return res(mv.length ? null : p.gm);
     // a free agent now: the team that let him go when his contract ran out, if it had him since the deadline
-    if (mv.length !== 1) return null;
-    var fa = E.htdFreeAgency();
-    return fa && mv[0].d >= fa && mv[0].from ? mv[0].from : null;
+    if (mv.length !== 1) return res(null);
+    return res(fa && mv[0].d >= fa && mv[0].from ? mv[0].from : null);
   };
+  E.htdTeam = function (p) { return E.htdInfo(p).t; };
+  E.htdUnsure = function (p) { return E.htdInfo(p).unsure; };
   E.deadlineText = function () {
     var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
     return d && !isNaN(d) ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : null;
