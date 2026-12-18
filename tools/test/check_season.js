@@ -376,6 +376,24 @@ HW.forEach((w) => {
   });
 });
 ok(!HW.length || dfiles.length >= HW.length, 'flow: a day file for every week played');
+// worked out a few days per turn (the Weekly, the chart button, the Team Hub chips): the same flow as in one go
+HW.filter((w) => DP.weekDays[w.n]).slice(-3).forEach((w) => {
+  const g = w.games[0], D0 = DP.weekDays[w.n], q = [], st = global.setTimeout, now = Date.now; let clock = 0;
+  const F1 = DP.matchFlow(w.n, g.a, g.b, 250);
+  DP.weekDays[w.n] = Object.assign({}, D0); // a new day file: not the kept flow
+  global.setTimeout = (f) => q.push(f); Date.now = () => (clock += 15);
+  let F2 = null, calls = 0, turns = 0;
+  DP.matchFlow(w.n, g.a, g.b, 250, (F) => { F2 = F; calls++; });
+  while (q.length) { turns++; q.shift()(); }
+  ok(calls === 1 && turns >= 2 && JSON.stringify(F2) === JSON.stringify(F1), `flow week ${w.n} ${g.a}-${g.b}: a few days a turn (${turns} turns) = in one go`);
+  let F3 = null; DP.matchFlow(w.n, g.a, g.b, 250, (F) => { F3 = F; });
+  ok(F3 === F2, `flow week ${w.n}: kept, handed back at once the second time`);
+  DP.weekDays[w.n] = Object.assign({}, D0);
+  let alive = true, c4 = 0; DP.matchFlow(w.n, g.a, g.b, 250, () => c4++, () => alive); alive = false;
+  while (q.length) q.shift()();
+  ok(c4 === 0, `flow week ${w.n}: stops when the page has moved on`);
+  global.setTimeout = st; Date.now = now; DP.weekDays[w.n] = D0;
+});
 
 // ---- best single days (Record Book) = the real maximum over every day file
 const DR = DP.dayRecords(Object.values(DP.weekDays));

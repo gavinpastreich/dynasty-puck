@@ -2196,3 +2196,11 @@ the four settings (lam, disc, now) and a pick's with two (disc, pick), so each a
 depends on and the 900 tries reuse them: the same fit (same lens, same error), about 2-5x faster (desktop: 60-83 ms to
 11-39 ms), and the Trade Analyzer's first draw at CPU 4x went from 0.20 s to 0.17 s. The kept values live on that
 call's own asset list, so a data change can't leave old ones behind.
+
+A matchup's day-by-day flow (`DP.matchFlow`) is one simulated week per day (the start and each finished day), and the
+Weekly's seven matchups still took 0.10-0.19 s a turn each at CPU 4x. With a callback it now works out a few days per
+turn (`U.inTurns`) and hands the flow back at the end; each day's odds are seeded by the week, so it is the same flow.
+The Weekly's comeback card, the scoreboard's "Day by day" charts, the Team Hub's week chips and the dashboard's
+sparkline use it: longest turn after the Weekly's first draw 0.19 s to 0.06 s, freezes in all 1.1 s to 0.4-0.65 s, the
+same HTML for all of them (four Weekly recaps, two Team Hubs, fourteen scoreboard charts, the dashboard).
+`check_season.js` checks the sliced flow against the one-go flow, the kept copy, and that it stops when the page goes.

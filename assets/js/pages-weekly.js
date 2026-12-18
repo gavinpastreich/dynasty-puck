@@ -289,15 +289,19 @@
         // the day-by-day swings: biggest comeback and who led wire to wire (data/weeks/dNN.js)
         if (DP.loadDays) DP.loadDays(n, function (Dd) {
           var sw = U.qs('#wk-swing', el); if (!sw || !Dd) return;
-          // one matchup per turn, so a phone can still scroll and tap while the seven are worked out (all at once was over
-          // a second's freeze on a phone-speed CPU)
-          var F = [], fi = 0;
+          // one matchup at a time, each a few days per turn, so a phone can still scroll and tap while the seven are worked
+          // out (all at once was over a second's freeze on a phone-speed CPU, one matchup a turn 0.1-0.2 s each)
+          var F = [], fi = 0, alive = function () { return document.body.contains(sw); };
           (function next() {
-            if (!document.body.contains(sw)) return;
+            if (!alive()) return;
             if (fi < D.sorted.length) {
-              var x = D.sorted[fi++], f = DP.matchFlow(n, x.g.a, x.g.b, 1000), y = f && f.ok && f.done ? { f: f, s: DP.flowSwing(f), x: x } : null;
-              if (y && y.s && y.s.low) F.push(y);
-              setTimeout(next, 0); return;
+              var x = D.sorted[fi++];
+              DP.matchFlow(n, x.g.a, x.g.b, 1000, function (f) {
+                var y = f && f.ok && f.done ? { f: f, s: DP.flowSwing(f), x: x } : null;
+                if (y && y.s && y.s.low) F.push(y);
+                setTimeout(next, 0);
+              }, alive);
+              return;
             }
             swings(F);
           })();

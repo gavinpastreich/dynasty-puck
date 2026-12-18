@@ -32,17 +32,24 @@
   // a finished week's flow is the same every time (its odds are seeded by the week), so each one is kept for the same
   // data and week files: the Team Hub, the Weekly and the week cards all draw them, and on a phone-speed CPU the Weekly's
   // seven took over a second
+  // With done, the days are worked out a slice at a time (each day's odds are one simulated week, about 15-25 ms on a
+  // phone-speed CPU) and done(F) gets the flow; alive() false stops it. Every day's odds are seeded by the week, so it
+  // is the same flow either way.
   var FC = { v: null, m: {} };
-  DP.matchFlow = function (n, a, b, sims) {
+  DP.matchFlow = function (n, a, b, sims, done, alive) {
     var E = DP.E, D = DP.weekDays[n], w = E.weeks[n - 1];
-    if (!D || !w) return null;
+    if (!D || !w) { if (done) done(null); return null; }
     if (FC.v !== E.version) FC = { v: E.version, m: {} };
-    var key = n + '|' + a + '|' + b + '|' + (sims || 1500), c = FC.m[key], wd = DP.weekDetail && DP.weekDetail[n];
-    if (c && c.D === D && c.wd === wd) return c.F;
-    var F = flow(E, D, w, n, a, b, sims);
-    if (F && F.done) FC.m[key] = { D: D, wd: wd, F: F };
-    return F;
+    var fc = FC, key = n + '|' + a + '|' + b + '|' + (sims || 1500), c = fc.m[key], wd = DP.weekDetail && DP.weekDetail[n];
+    if (c && c.D === D && c.wd === wd) { if (done) done(c.F); return c.F; }
+    var keep = function (F) { if (F && F.done) fc.m[key] = { D: D, wd: wd, F: F }; return F; };
+    var S = flow(E, D, w, n, a, b, sims);
+    if (!S) { if (done) done(null); return null; }
+    if (!done) { S.steps.forEach(function (f) { f(); }); return keep(S.end()); }
+    U.inTurns(S.steps, function (f) { f(); }, function () { done(keep(S.end())); }, alive);
+    return null;
   };
+  // the flow as steps (one per point: the start, then each finished day) and an end that checks and finishes it
   function flow(E, D, w, n, a, b, sims) {
     var A = locked(n, a), B = locked(n, b);
     if (!A || !B) return null;
@@ -59,12 +66,17 @@
       }
       pts.push({ d: d, win: o.win, loss: o.loss, tie: o.tie, ls: ls });
     };
-    at(null, null, false);
+    var steps = [function () { at(null, null, false); }];
     dates(w).forEach(function (d) {
       if (!last || d > last) return;
-      add(ca, (byD[d] || {})[a]); add(cb, (byD[d] || {})[b]);
-      at(d, d, d === w.end);
+      steps.push(function () {
+        add(ca, (byD[d] || {})[a]); add(cb, (byD[d] || {})[b]);
+        at(d, d, d === w.end);
+      });
     });
+    return { steps: steps, end: function () { return finish(E, w, n, a, b, last, ca, cb, pts); } };
+  }
+  function finish(E, w, n, a, b, last, ca, cb, pts) {
     var sc = DP.league.score, live = sc && sc.week === n && !sc.final && sc.live && sc.live.date > (last || '') && DP.liveOdds;
     if (live) { var o = DP.liveOdds(a, b); if (o) pts.push({ d: 'now', win: o.win, loss: o.loss, tie: o.tie, ls: E.liveScore(o) }); }
     // the days must add up to the week's real totals (a missing day would bend the whole line)
@@ -118,14 +130,14 @@
     var go = function () {
       DP.loadDays(n, function (D) {
         if (!D) { box.innerHTML = '<p class="small muted">Day-by-day numbers for this week aren\'t published yet (they come with the nightly build).</p>'; return; }
-        setTimeout(function () {
-          var F = DP.matchFlow(n, a, b);
+        DP.matchFlow(n, a, b, null, function (F) {
+          if (!document.body.contains(box)) return;
           if (!F || F.pts.length < 2) { box.innerHTML = '<p class="small muted">No finished days to show yet.</p>'; return; }
           var sw = DP.flowSwing(F);
           box.innerHTML = DP.flowChart(F) + '<p class="small muted">' + esc(U.poss(U.teamName(a))) + ' chance to win the matchup after each day (above the line = ' + esc(U.teamAbbr(a)) + ' favored), from the totals so far plus the rest of the week simulated with the locked lineups and today\'s projections. Numbers under the days = categories each side led.' +
             (sw && sw.low ? ' <b>' + esc(U.teamName(sw.t)) + '</b> was at ' + U.pct(sw.low.p) + ' ' + (sw.low.d === null ? 'before the week' : 'after ' + esc(dayLab(sw.low.d))) + ' at the lowest.' : '') +
             (F.ok ? '' : ' <b>The days don\'t add up to the week\'s final totals yet</b> (a day may be missing), so read it as approximate.') + '</p>';
-        }, 10);
+        }, function () { return document.body.contains(box); });
       });
     };
     if (DP.weekDetail && DP.weekDetail[n]) return go();
@@ -141,15 +153,22 @@
         if (i >= ns.length) return;
         var n = ns[i++];
         DP.loadDays(n, function (D) {
-          if (D) boxes.filter(function (b) { return +b.dataset.wf.split('|')[0] === n; }).forEach(function (b) {
-            if (!document.body.contains(b)) return;
-            var x = b.dataset.wf.split('|'), F = DP.matchFlow(n, x[1], x[2], 400); if (!F || F.pts.length < 3) return;
-            var w = 54, h = 16, k = F.pts.length - 1;
-            b.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><line x1="0" x2="' + w + '" y1="' + h / 2 + '" y2="' + h / 2 + '" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 2"/><polyline points="' +
-              F.pts.map(function (p, j) { return (1 + j / k * (w - 2)).toFixed(1) + ',' + (1 + (1 - p.win - p.tie / 2) * (h - 2)).toFixed(1); }).join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-            b.title = 'Win chance after each day';
-          });
-          setTimeout(next, 0);
+          var todo = D ? boxes.filter(function (b) { return +b.dataset.wf.split('|')[0] === n; }) : [], j = 0;
+          (function one() {
+            if (j >= todo.length) { setTimeout(next, 0); return; }
+            var b = todo[j++];
+            if (!document.body.contains(b)) return one();
+            var x = b.dataset.wf.split('|');
+            DP.matchFlow(n, x[1], x[2], 400, function (F) {
+              if (F && F.pts.length >= 3 && document.body.contains(b)) {
+                var w = 54, h = 16, k = F.pts.length - 1;
+                b.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><line x1="0" x2="' + w + '" y1="' + h / 2 + '" y2="' + h / 2 + '" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 2"/><polyline points="' +
+                  F.pts.map(function (p, i) { return (1 + i / k * (w - 2)).toFixed(1) + ',' + (1 + (1 - p.win - p.tie / 2) * (h - 2)).toFixed(1); }).join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+                b.title = 'Win chance after each day';
+              }
+              one();
+            }, function () { return document.body.contains(b); });
+          })();
         });
       })();
     });
