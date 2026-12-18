@@ -2427,6 +2427,14 @@ Trade Value Chart worked out every player's floor and ceiling (E.dvRange, ~600 p
 a first visit; when they aren't kept yet they're now filled in after the table is drawn, a few per turn. First draw 0.25-0.49
 s to 0.18-0.21 s (most of the rest is the league-lens fit, once a visit); the settled text is the same, sorted by floor
 and ceiling or not.
+Team Hub with a team chosen (traced at CPU 4x, `devtools.timeline`): the first draw is 0.16-0.20 s of script spread
+over many cards, then the browser's first layout of the ~3,900-element page, 0.22 s (style 0.04 s, layout 0.15 s),
+read by the jump bar's edge check in the next frame. A turn later the trophy case, the GM report card (every team's
+grades, 0.12 s) and the lineup regrets ran in one turn, 0.15 s; the trophy case and the report card now get a turn
+each (that turn is gone; the report card's own is 0.10-0.13 s), and the three fill the boxes this render made, so a
+quick switch to another team's page can't get this team's numbers. Same text. Tried and left out: `content-visibility:
+auto` on cards cut that layout to ~0.06 s but gives cards not yet drawn a stand-in height, so Back would restore the
+scroll position to the wrong place on a long page.
 
 ### Line change log fixes (third data audit, 2026-12-18)
 
