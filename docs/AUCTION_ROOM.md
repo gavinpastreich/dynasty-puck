@@ -592,7 +592,8 @@ Run these before any change to the room goes out:
   - redraws merged while bids arrive in bursts.
 
   `SOAK_SECS` sets each lot's clock (20 s), `SOAK_CPU` the phone's slowdown (4), `SEED` the bots' tastes. CI runs it
-  with the phone slowed two times, since its machines are already slower.
+  as it is. Its machines are faster than the one the limits were set on: with the phone slowed only twice, CI's
+  longest stall was 67 ms.
 
 ## Timeline to summer 2027
 
