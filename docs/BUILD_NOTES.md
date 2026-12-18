@@ -2125,3 +2125,21 @@ gave identical results, and the text of every changed page is the same as before
 
 Everything else stays under half a second (Draft Center 0.4 s the first time, its mock projection is kept after).
 Tested: `check_season.js` checks the sliced simulation against the one-go form and that it stops when the page has gone.
+
+The buttons that run simulations were timed the same way (the longest freeze after pressing them):
+
+| Button | Before | After |
+|---|---|---|
+| A Scenario Builder link (it simulates as it opens) | 4.8 s | 0.26 s |
+| Trade: "season odds" (1,000 seasons twice) | 1.7 s | 0.18 s |
+| Season Sims: Run again | 1.1 s | 0.08 s |
+| Title Path: each player checked (500 seasons) | 0.6 s | 0.2 s |
+
+They use the same sliced simulation; pressing the button again while one runs starts over. The results are the same
+as before (compared on the page, and `check_season.js` checks the sliced Title Path and Scenario Builder against the
+one-go forms).
+
+A page drawn a little later than its first turn (the War Room's pool, once the fits are worked out) still gets its
+table back as it was left on Back/Forward: the page keeps `ui.restore` from when it was opened and sets it again while
+it draws. Once the fits are known (a sale logged, Back to the page) the War Room draws in one go, so it keeps its
+scroll. `flows_check.js` checks both.
