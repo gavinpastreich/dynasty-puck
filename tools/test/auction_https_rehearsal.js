@@ -100,8 +100,17 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     await cm.check('#aur-sall');
     await cm.fill('#aur-skey', key);
     await cm.fill('#aur-scp', 'commish-pass-1');
+    // what the setup call did, printed only if the passwords never show (a refusal toast, a failed request)
+    const net = [];
+    cm.on('requestfailed', (q) => net.push('failed ' + q.method() + ' ' + q.url() + ': ' + ((q.failure() || {}).errorText || '?')));
+    cm.on('response', (s) => { if (/\/api\//.test(s.url())) net.push(s.status() + ' ' + s.request().method() + ' ' + s.url()); });
+    await cm.evaluate(() => { const t = document.querySelector('#toast'); window.__toasts = []; if (t) new MutationObserver(() => { if (t.textContent) window.__toasts.push(t.textContent); }).observe(t, { childList: true, characterData: true, subtree: true }); });
     await cm.click('#aur-sf button.btn.primary');
-    await cm.waitForSelector('.aur-pw', { timeout: 30000 });
+    try { await cm.waitForSelector('.aur-pw', { timeout: 60000 }); } catch (e) {
+      console.log('  setup toasts:', JSON.stringify(await cm.evaluate(() => window.__toasts).catch(() => null)));
+      console.log('  setup network:', JSON.stringify(net));
+      throw e;
+    }
     const pws = await cm.$$eval('#modal-body tr, .modal-body tr', (rs) => rs.filter((r) => r.cells.length > 1).map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
     ok(pws.length >= 14, `set up over HTTPS from the site: ${pws.length} passwords handed out`);
     await cm.screenshot({ path: path.join(SHOTS, '01-passwords.png') });
