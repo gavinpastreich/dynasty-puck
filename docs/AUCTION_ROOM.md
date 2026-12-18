@@ -314,6 +314,9 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 3. **During**
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
    - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts.
+   - A bid sent just as a phone switches networks (Wi-Fi to cell) is sent again by itself, up to twice. Each move carries
+     a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
+     works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
 4. **If the server goes down**
    - Restart it. The auction is exactly as it was: every change was on disk before it was answered.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a lot.
@@ -342,8 +345,9 @@ Run these before any change to the room goes out:
   - results and the contract-sheet rows;
   - every commissioner tool;
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (93 checks):
+- `node tools/test/check_auction_server.js`: the server (97 checks):
   - sign-in, wrong passwords and rate limits;
+  - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids;
   - the record file and `--verify`;
   - backups and `--restore`;
@@ -353,6 +357,7 @@ Run these before any change to the room goes out:
   - a 13-way race for one bid;
   - private maxes;
   - a burst of bids;
+  - a bid whose answer is dropped on the way back, sent again by the room and counted once;
   - every browser agreeing with the server;
   - a server restart mid-auction;
   - no console errors.

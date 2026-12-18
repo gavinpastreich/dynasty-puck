@@ -73,8 +73,12 @@ function setupDoc() {
   ok((await call('POST', '/api/setup', null, { key: 'nope', setup: setupDoc() })).status === 403, 'setup with a wrong key refused');
   const bad = await call('POST', '/api/setup', null, { key, setup: Object.assign(setupDoc(), { teams: [{ t: 'A', budget: 1, spots: 1 }] }) });
   ok(bad.status === 400 && /2 to 40 teams/.test(bad.err), 'a bad setup is refused with the reason');
-  const su = await call('POST', '/api/setup', null, { key, setup: setupDoc(), commishPassword: 'commish-secret-1' });
+  const su = await call('POST', '/api/setup', null, { key, setup: setupDoc(), commishPassword: 'commish-secret-1', mid: 'setup-request-000001' });
   ok(su.ok && Object.keys(su.passwords).length === 14 && su.token, 'setup: 14 team passwords and a commissioner sign-in');
+  // the browser lost the answer (a network change) and sends the same request again: the same answer, not "already set up"
+  const su2 = await call('POST', '/api/setup', null, { key, setup: setupDoc(), commishPassword: 'commish-secret-1', mid: 'setup-request-000001' });
+  ok(su2.ok && su2.token === su.token && su2.passwords.T14 === su.passwords.T14, 'the same setup sent again gets the same passwords back');
+  ok((await call('POST', '/api/setup', null, { key: 'nope', setup: setupDoc(), mid: 'setup-request-000001' })).status === 403, '...only with the setup key');
   const again = await call('POST', '/api/setup', su.token, { key, setup: setupDoc() });
   ok(again.status === 409 && /START OVER/.test(again.err), 'setting up again needs START OVER typed (' + again.status + ')');
   const accRaw = fs.readFileSync(path.join(DIR, 'access.json'), 'utf8');
@@ -127,6 +131,14 @@ function setupDoc() {
   const same = await Promise.all(TEAMS.filter((t) => t !== L1.by).map((t) => act(tok[t], { type: 'bid', lot: L1.id, amt: L1.bid + 10 })));
   ok(same.filter((r) => r.ok).length === 1, 'thirteen identical bids at once: exactly one taken (' + same.filter((r) => r.ok).length + ')');
   ok(same.filter((r) => !r.ok).every((r) => /Bid at least/.test(r.err)), 'the others are told to bid higher');
+  // a bid whose answer was lost, sent again with the same request id: one bid, the first answer twice
+  const L2 = st1.view.lots.find((l) => l.pid === 'p2'), by2 = TEAMS.find((t) => t !== L2.by);
+  const once = { a: { type: 'bid', lot: L2.id, amt: L2.bid + 10 }, mid: 'move-request-0001' };
+  const m1 = await call('POST', '/api/act', tok[by2], once), m2 = await call('POST', '/api/act', tok[by2], once);
+  const st2 = await call('GET', '/api/state', CM), L2b = st2.view.lots.find((l) => l.id === L2.id);
+  ok(m1.ok && m2.ok && L2b.bid === L2.bid + 10 && L2b.by === by2 && st2.view.v === m1.v, 'a bid sent twice with the same id counts once (' + [m1.ok, m2.ok, L2b.bid, m1.v, st2.view.v] + ')');
+  const m3 = await call('POST', '/api/act', tok[by2], { a: once.a, mid: 'move-request-0002' });
+  ok(!m3.ok && /lead|at least/i.test(m3.err), 'the same bid with a new id is a new move (refused: ' + m3.err + ')');
   await sleep(600);
   const lastV = (await call('GET', '/api/state', CM)).view.v;
   ok(S14.every((s) => s.last && s.last.v === lastV), 'every room is at the latest version within a moment');

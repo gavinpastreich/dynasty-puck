@@ -56,6 +56,16 @@
       });
   }
   AU.api = api;
+  // a request that's safe to send again (it carries a one-off id the server remembers): when the network drops it (a
+  // phone moving from Wi-Fi to cell, a laptop waking up) it goes again by itself, twice, before the error shows
+  function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12); }
+  function resend(method, path, body, url, token, waits) {
+    waits = waits || [1000, 3000];
+    return api(method, path, body, url, token).then(function (j) {
+      if (j.http !== 0 || !waits.length) return j;
+      return new Promise(function (ok) { setTimeout(ok, waits[0]); }).then(function () { return resend(method, path, body, url, token, waits.slice(1)); });
+    });
+  }
   function signedOut(why) {
     if (!AU.conn) return;
     AU.conn.token = null; AU.conn.me = null; saveConn();
@@ -176,9 +186,9 @@
       if (r.ok) { savePractice(); syncPractice(); emit(); }
       return Promise.resolve(r);
     }
-    return api('POST', '/api/act', { a: a }).then(function (j) {
+    return resend('POST', '/api/act', { a: a, mid: rid() }).then(function (j) {
       if (j.view) { setView(j.view); if (AU.seq < j.view.seq && (!AU.es || AU.es.readyState !== 1)) catchUp(gen).then(emit); emit(); }
-      if (j.http === 0) j.err = j.err + '. Your move was not sent';
+      if (j.http === 0) j.err = j.err + '. If your move reached the server, the room shows it once you\'re back';
       return { ok: !!j.ok, err: j.err };
     });
   };
@@ -1359,7 +1369,7 @@
         else if (f.id === 'aur-lf2') {
           var t = U.qs('#aur-lt', f).value, pw = U.qs('#aur-lp', f).value, btn = U.qs('button', f);
           btn.disabled = true;
-          api('POST', '/api/login', { team: t, password: pw }, url0, null).then(function (j) {
+          resend('POST', '/api/login', { team: t, password: pw }, url0, null).then(function (j) {
             btn.disabled = false;
             if (!j.ok) { U.toast(j.err || 'That didn\'t work', 6000); return; }
             AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me }; saveConn(); AU.err = '';
@@ -1377,9 +1387,9 @@
           var u = cleanUrl(U.qs('#aur-surl', f).value), key = U.qs('#aur-skey', f).value.trim(), cp = U.qs('#aur-scp', f).value;
           if (!u || !key) { U.toast('Type the server address and the setup key'); return; }
           if (cp && cp.length < 8) { U.toast('The commissioner password is at least 8 characters'); return; }
-          var body = { key: key, setup: s, commishPassword: cp || undefined }, tok = AU.conn && AU.conn.mode === 'server' && AU.conn.url === u ? AU.conn.token : null;
+          var body = { key: key, setup: s, commishPassword: cp || undefined, mid: rid() }, tok = AU.conn && AU.conn.mode === 'server' && AU.conn.url === u ? AU.conn.token : null;
           var go = function () {
-            api('POST', '/api/setup', body, u, tok).then(function (j) {
+            resend('POST', '/api/setup', body, u, tok).then(function (j) {
               if (j.http === 409 && /START OVER/.test(j.err || '')) {
                 var typed = prompt('There\'s already an auction on this server. It will be kept in a backup, but everyone\'s sign-in ends and the new one starts from scratch. Type START OVER to replace it.');
                 if (typed === 'START OVER') { body.confirm = 'START OVER'; go(); }

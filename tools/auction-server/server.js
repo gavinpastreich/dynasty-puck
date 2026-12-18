@@ -268,6 +268,8 @@ function newSession(t, c, req) {
   return token;
 }
 function dropSessions(pred) { let n = 0; Object.keys(acc.sessions).forEach((k) => { if (pred(acc.sessions[k], k)) { delete acc.sessions[k]; n++; } }); streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } }); return n; }
+let lastSetup = null;   // the last setup's answer, for a resend of the same request (POST /api/setup)
+const moved = new Map();   // session:request id -> the answer to that move, for resends (POST /api/act)
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
 
 const routes = {
@@ -276,6 +278,10 @@ const routes = {
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
+    // the same setup sent again (the browser lost the answer to a network change): the same answer, passwords included,
+    // to whoever holds the same setup key and the same one-off request id, for 10 minutes
+    const mid = typeof b.mid === 'string' && b.mid.length >= 16 ? b.mid.slice(0, 64) : null;
+    if (mid && lastSetup && lastSetup.mid === mid && lastSetup.key === sha(b.key) && nowMs() - lastSetup.at < 6e5) return send(res, 200, lastSetup.resp);
     if (!setupOk(b.key)) return send(res, 403, { ok: false, err: 'That isn\'t the setup key (the server prints it when it starts with no auction, or with --new-setup-key)' });
     if (S && !(sess && sess.c) ) return send(res, 403, { ok: false, err: 'An auction is already set up: sign in as the commissioner to start over' });
     if (S && b.confirm !== 'START OVER') return send(res, 409, { ok: false, err: 'Type START OVER to replace the auction that is set up (it is kept in the backups)' });
@@ -295,8 +301,9 @@ const routes = {
     writeAtomic(F_BASE, JSON.stringify(strip(N)));
     S = N; saveAcc(); saveState(); backup('setup');
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
-    const token = newSession(null, true, req);
-    send(res, 200, { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } });
+    const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
+    lastSetup = mid ? { mid, key: sha(b.key), at: nowMs(), resp } : null;
+    send(res, 200, resp);
   },
   'POST /api/login': async (req, res, sess, ip) => {
     const b = await body(req, 4096);
@@ -357,7 +364,13 @@ const routes = {
     const b = await body(req, 512000), a = b && b.a;
     if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
     if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
-    const r = act(sess, a, ip);
+    // a move sent again with the same id (the answer was lost, so the browser tried again): the first answer, not a second move
+    const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? sess.sid + ':' + b.mid.slice(0, 64) : null;
+    let r = mid && moved.get(mid);
+    if (!r) {
+      r = act(sess, a, ip); r = { ok: r.ok, err: r.err };
+      if (mid) { moved.set(mid, r); if (moved.size > 5000) moved.delete(moved.keys().next().value); }
+    }
     send(res, r.ok ? 200 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
   },
   'POST /api/ticket': (req, res, sess) => {

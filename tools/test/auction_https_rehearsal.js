@@ -42,6 +42,13 @@ fs.writeFileSync(path.join(TMP, 'override.yml'), [
 const ENV = Object.assign({}, process.env, { AUCTION_DOMAIN: 'auction.localhost', AUCTION_ORIGIN: SITE, AUCTION_DOWN_PAUSE_SECS: '5' });
 const dc = (...a) => execFileSync('docker', ['compose', '-p', PROJ, '-f', path.join(DEPLOY, 'docker-compose.yml'), '-f', path.join(TMP, 'override.yml'), ...a], { encoding: 'utf8', env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// open a page and wait for `sel`, reloading once if it never gets there: on GitHub's runners Docker's network changes
+// can drop one of the page's script requests (net::ERR_NETWORK_CHANGED), and a person would reload. Counted and printed.
+let reloads = 0;
+const load = async (pg, url, sel) => {
+  await pg.goto(url);
+  try { await pg.waitForSelector(sel, { timeout: 20000 }); } catch (e) { reloads++; await pg.reload(); await pg.waitForSelector(sel, { timeout: 30000 }); }
+};
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const fm = (x) => '$' + (x / 100).toFixed(2) + 'M';
@@ -91,8 +98,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     };
     // ---------------------------------------------------------------- setup from the site, rules first
     const cm = await mk('commish');
-    await cm.goto(SITE + '/#/auction-setup?setup=1');
-    await cm.waitForSelector('#aur-sf');
+    await load(cm, SITE + '/#/auction-setup?setup=1', '#aur-sf');
     await cm.fill('#aur-surl', SRV);
     await cm.fill('#aur-sf [name=unit]', '0.1');
     await cm.fill('#aur-sf [name=maxBid]', '30');
@@ -137,8 +143,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     const t0 = Date.now();
     const mgr = async (i) => {
       const pg = await mk(teams[i][0], i % 2 ? { width: 390, height: 844 } : null);
-      await pg.goto(link);
-      await pg.waitForSelector('#aur-lt', { timeout: 30000 });
+      await load(pg, link, '#aur-lt');
       await pg.selectOption('#aur-lt', teams[i][0]);
       await pg.fill('#aur-lp', pwOf(teams[i][1]));
       await pg.click('#aur-lf2 button');
@@ -326,6 +331,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     try { console.log('  server log tail:\n' + dc('logs', '--tail', '30', 'auction').split('\n').map((l) => '    ' + l).join('\n')); } catch (e2) { /* down */ }
   } finally {
     console.log('console/page errors:', errs.length ? errs.slice(0, 15).join('\n') : 'none');
+    if (reloads) console.log('pages reloaded after a lost request:', reloads);
     ok(errs.length === 0, 'no console or page errors in 15 browsers');
     try { if (browser) await browser.close(); } catch (e) { /* closed */ }
     try { dc('down', '-v', '--remove-orphans'); } catch (e) { console.log('cleanup:', e.message); }

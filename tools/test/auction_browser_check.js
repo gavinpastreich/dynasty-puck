@@ -101,6 +101,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     && await M[13].evaluate((top) => JSON.stringify((DP.AU.v.my || {}).maxes || {}).indexOf(String(top)) >= 0, maxes[maxes.length - 1])
     && await cm.evaluate((top) => !new RegExp('[:,\\[]' + top + '[,\\]}]').test(JSON.stringify(DP.AU.v)), maxes[maxes.length - 1]);
   ok(privacy, "a manager's view carries no one else's max bids");
+  // ---- a phone changes networks mid-bid: the bid reaches the server, its answer is lost, the room sends it again by itself
+  let dropped = 0;
+  await M[0].route('**/api/act', async (rt) => {
+    if (dropped++) return rt.continue();
+    await rt.fetch();   // the server takes the bid...
+    await rt.abort('internetdisconnected');   // ...and the answer never comes back
+  });
+  const lost = await M[0].evaluate(async (skip) => {
+    const me = DP.AU.me().t, L = DP.AU.v.lots.find((x) => x.by !== me && x.id !== skip), was = L.n;   // not the lot with the max bids
+    const r = await DP.AU.act({ type: 'bid', lot: L.id, amt: L.bid + 10 });
+    await new Promise((ok) => setTimeout(ok, 800));
+    const L2 = DP.AU.v.lots.find((x) => x.id === L.id);
+    return { ok: r.ok, err: r.err, by: L2.by === me, bid: L2.bid - L.bid, n: L2.n - was };
+  }, L2);
+  await M[0].unroute('**/api/act');
+  ok(lost.ok && lost.by && lost.bid === 10 && lost.n === 1 && dropped === 2, `a bid whose answer was lost is sent again by itself and counts once (${JSON.stringify(lost)}, ${dropped} sends)`);
   // ---- a burst: every manager fires 6 bids on random players as fast as they can
   const burst = await Promise.all(M.map((pg, i) => pg.evaluate(async (seed) => {
     let s = seed, res = { ok: 0, no: 0, errs: {} };
