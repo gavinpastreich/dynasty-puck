@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-18T17:14+00:00",
+"fetched": "2026-12-18T19:13+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1079,6 +1079,18 @@
 "t": "Blues Make Multiple Roster Moves",
 "u": "https://www.prohockeyrumors.com/2026/11/blues-make-multiple-roster-moves.html",
 "w": 1
+}
+],
+"n8482763": [
+{
+"d": "2026-12-18",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Avalanche Recall Fabian Lysell",
+"u": "https://www.prohockeyrumors.com/2026/12/avalanche-recall-fabian-lysell.html",
+"w": 2
 }
 ],
 "n8483424": [
@@ -2627,6 +2639,14 @@
 ],
 "n8484220": [
 {
+"d": "2026-12-18",
+"k": [],
+"s": "Sportsnet",
+"t": "Defenceman David Reinbacher in lineup for Canadiens against Sabres",
+"u": "https://www.sportsnet.ca/nhl/article/defenceman-david-reinbacher-in-lineup-for-canadiens-against-sabres/",
+"w": 2
+},
+{
 "d": "2026-12-03",
 "k": [],
 "s": "Habs Eyes on the Prize (MTL)",
@@ -2722,16 +2742,6 @@
 "s": "Pro Hockey Rumors",
 "t": "Canadiens Reassign Brett Berard, David Reinbacher",
 "u": "https://www.prohockeyrumors.com/2026/11/canadiens-reassign-brett-berard-david-reinbacher.html",
-"w": 2
-},
-{
-"d": "2026-11-22",
-"k": [
-"sent down"
-],
-"s": "Sportsnet",
-"t": "Canadiens loan Brett Berard, David Reinbacher to AHL",
-"u": "https://www.sportsnet.ca/nhl/article/canadiens-loan-brett-berard-david-reinbacher-to-ahl/",
 "w": 2
 }
 ],
@@ -2843,6 +2853,14 @@
 }
 ],
 "n8484234": [
+{
+"d": "2026-12-18",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Aydar Suniev looks like he's here to stay with the Calgary Flames",
+"u": "https://dailyhive.com/offside/aydar-suniev-here-to-stay-calgary-flames",
+"w": 2
+},
 {
 "d": "2026-12-15",
 "k": [
@@ -4428,6 +4446,16 @@
 "s": "Habs Eyes on the Prize (MTL)",
 "t": "Lava @ Utica recap and highlights: Mandolese and Pickford steer Rocket to a win",
 "u": "https://www.habseyesontheprize.com/lava-rocket-utica-comets-2026-11-27-recap-score-highlights-kevin-mandolese-bryce-pickford-steer-rocket-to-a-win/",
+"w": 2
+}
+],
+"n8485351": [
+{
+"d": "2026-12-18",
+"k": [],
+"s": "Pensburgh (PIT)",
+"t": "Penguins place Rakell, Lizotte on IR, call Bill Zonnon up from AHL",
+"u": "https://www.pensburgh.com/general/84668/penguins-place-rakell-lizotte-on-ir-call-bill-zonnon-up-from-ahl",
 "w": 2
 }
 ],
@@ -6535,7 +6563,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6549,7 +6577,7 @@
 {
 "n": 10,
 "name": "Pensburgh (PIT)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.pensburgh.com/rss/index.xml"
 },
@@ -6619,7 +6647,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -6661,7 +6689,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },

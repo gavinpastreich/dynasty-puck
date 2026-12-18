@@ -17,7 +17,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      # Publish main as it is when this job runs, not the commit that queued it: a deploy waits in the "pages" queue
+      # behind the nightly job, which commits fresh data and deploys it, and a deploy of the older push would then put
+      # the older data back on the site (it did on 2026-12-18: the 19:09 nightly's data replaced by the push's).
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Assemble site (app only; raw data and tools stay out of the published site)
         run: bash tools/assemble_site.sh   # the live app, plus the preview at /staging/ (see the script)
       - uses: actions/configure-pages@v5
