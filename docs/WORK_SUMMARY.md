@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 18, 2026, in one long working session, with breaks.
-**Last updated:** Dec 18, 2026, 20:43 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 283 on `main` (the live site) and 174 more that are only on the staging branch
+**Last updated:** Dec 18, 2026, 21:43 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 286 on `main` (the live site) and 174 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## In one minute
@@ -109,7 +109,7 @@
   roster move is placed by the snapshot window it was seen in.
 - **Speed on a phone**: no page freezes for seconds any more. Heavy work, such as the season sims, runs in small slices
   and gives the same numbers.
-- Three more usability tests and three more data audits, with their fixes.
+- Four more usability tests and five more data audits, with their fixes.
 
 ## Models: what was measured
 
@@ -157,20 +157,36 @@ Every change below was backtested on real results first. The method and numbers 
 
 ## Quality work on the live site
 
-- **Usability tests:** six were done with fresh eyes, each playing a real manager, and every confirmed finding was fixed.
-  The seventh is running now. The six were:
+- **Usability tests:** seven were done with fresh eyes, each playing a real manager, and every confirmed finding was
+  fixed. The seven were:
   1. Sunday planning;
   2. mid-week and prospects;
   3. lineup-lock eve on a phone;
   4. a holiday week with stale Fantrax data and World Juniors;
   5. commissioner upkeep;
-  6. a rebuilding team before the deadline and the draft.
+  6. a rebuilding team before the deadline and the draft;
+  7. a bubble team deciding whether to buy, hold or sell at the deadline.
+- **What the seventh test changed:**
+  - The Trade Machine and the Deadline page now show cap room once injured players return. A deal for Matthews that
+    fit today ($12.9M of room) would leave the team $10.4M over once its three IR players come back, and the page now
+    says so.
+  - Playoff odds also show a version that counts this week's live score ("33% with week 12's live score" next to the
+    season sim's 36%).
+  - Buy/sell advice agrees across pages, "weakest categories" mean the same thing everywhere, and the sell list says
+    which season and which weights put a prospect at the top.
+  - The deciding numbers are visible on a phone without swiping.
+  - Opponent Scouting and Pickups show the Weekly Preview's win chance next to their own (76% on all three for the
+    tested week), with the lineup each one assumes in the headline.
+  - Smaller fixes: team names instead of codes, no red LIVE badge on old numbers, Title Path's baseline matches every
+    other page, and the † note on negative WAR in trades.
 - **Data audits** compare what the site shows with the sources:
   - The first five covered goals a game, save %, ice time, prospect lines, EDGE, MoneyPuck, World Juniors, ADP, the line
     log, roster moves, form, availability, schedules, live lines, Cor, streaks, NHL standings, injuries, the draft
     tracker, weekly results and records.
   - A separate audit checked the cap and contracts.
-  - The sixth (aging curves, comps, Market Movers) is running now.
+  - The sixth covered aging curves, historical and past-prospect comps, and Market Movers. It confirmed most numbers
+    exactly. It also found ages a year too old for Jan 1 birthdays, past-prospect comps showing the season before's
+    league, and a Market Movers team table that left out dropped players. All are fixed.
 - **Speed:** each page was timed on a phone slowed four times. First load, the Team Hub, the trade odds, the season sims,
   the Weekly Preview, the Draft Center and the Trade Value Chart were all made responsive, with the same numbers as
   before.
@@ -250,8 +266,8 @@ you" #3.
 
 ## Running now / next
 
-- **Running now:** the seventh HQ usability test (a bubble team deciding to buy, hold or sell) and the sixth data audit.
-  Their fixes go to `main` and are merged into staging.
+- **Just finished:** the seventh HQ usability test (a bubble team at the deadline) and the sixth data audit. Both are
+  on `main` and merged into staging.
 - **Scheduled check-ins:**
   - the nightly refresh;
   - Dec 24: the World Juniors final rosters;
@@ -715,7 +731,7 @@ Staging only, 49:
 
 ### Fri Dec 18, 2026
 
-Live site (`main`), 41:
+Live site (`main`), 44:
 
 - Fix the blank rosters: keep the last good Fantrax data, new NHL stats queries
 - Hometown discount: held continuously from the trade deadline until free agency
@@ -758,6 +774,9 @@ Live site (`main`), 41:
 - Nightly refresh: wait in the pages queue instead of being replaced by a deploy
 - Fifth data audit fixes: same-named players, injury labels, goalie last played
 - Sixth usability pass: a rebuilding team's sell, trade and draft pages
+- Work summary for the owner: what was built, tested and still needs a decision (docs/WORK_SUMMARY.md + PDF)
+- Sixth data audit fixes: ages by calendar years, comps' league and duplicates, goalie SV% through 2025-26, Market Movers team table and real window spans
+- Seventh usability pass: a bubble team at the deadline (cap room once IR players return, live score in the playoff odds, one week's odds, phone columns)
 
 Staging only, 35:
 
