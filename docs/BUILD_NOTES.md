@@ -2226,10 +2226,13 @@ whole season's lineup regrets in one go. Now: about 40 ms of work a turn (`U.inT
 chances fill in after the page is drawn (seeded by the week, so the same numbers). Pickup Planner's first draw 0.24-0.30
 s to 0.16-0.19 s, Records 0.18 s to 0.11 s, Free Agents' longest turn 0.17 s to 0.14 s (its final redraw), and nothing
 runs on after the Trade Value Chart. The settled text of each (Trade Value Chart, Free Agents, three Pickup Planner
-views, Records, Grades) is the same as before. Left as is: the Trade Value Chart's first draw (0.2-0.4 s on a first
-visit: every player's floor and ceiling and the league-lens fit, both kept afterwards) and Breakout Watch's (0.23 s).
+views, Records, Grades) is the same as before. Left as is: Breakout Watch's first draw (0.11-0.16 s with a team chosen).
 A player page's trade market card (what he's worth to each of the other 13 teams) did all 14 teams in one turn about
-0.3 s after the page was drawn (0.10-0.16 s); it now does a few teams a turn (at most 0.05 s), with the same text.
+0.3 s after the page was drawn (0.10-0.16 s); it now does a few teams a turn (at most 0.05 s), with the same text. The
+Trade Value Chart worked out every player's floor and ceiling (E.dvRange, ~600 players, 0.15 s) inside its first draw on
+a first visit; when they aren't kept yet they're now filled in after the table is drawn, a few per turn. First draw 0.25-0.49
+s to 0.18-0.21 s (most of the rest is the league-lens fit, once a visit); the settled text is the same, sorted by floor
+and ceiling or not.
 
 ### Line change log fixes (third data audit, 2026-12-18)
 
