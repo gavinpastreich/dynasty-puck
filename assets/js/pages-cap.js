@@ -136,7 +136,7 @@
           { k: 'last', l: 'Last season', cls: 'num', v: function (p) { return lastYear(p); }, f: function (p) { return E.YEARS[lastYear(p)]; } },
           { k: 'next', l: 'Then', v: function (p) { return DP.nextLabel(p).t; }, f: function (p) { var x = DP.nextLabel(p); return x.t ? '<span class="badge ' + x.cls + '">' + esc(x.t) + '</span>' : '<span class="faint">–</span>'; } },
           { k: 'call', l: 'Model call', v: function (p) { var d = E.nextDecision(p); return d && d.pick ? d.pick.price : -1; }, f: function (p) { var d = E.nextDecision(p); if (!d || d.why) return '<span class="faint">–</span>'; return d.pick ? '<span class="small">' + d.pick.L + 'y @ ' + U.m(d.pick.price) + '</span>' : '<span class="small bad">let walk</span>'; } },
-          { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR); } },
+          { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); } },
           { k: 'DV', l: 'Dynasty', cls: 'num', v: function (p) { return p.DV; }, f: function (p) { return U.fmt(p.DV, 1); } }]
       });
       var pen = (DP.league.penalties || []).filter(function (x) { return !me || true; });
@@ -275,7 +275,7 @@
         return { t: tm, base: base, elc: elc, re: re, dead: dead, tot: tot, space: (E.capOf ? E.capOf(tm, 1) : E.capY(1)) - tot };
       });
       U.qs('#os-cap', el).innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Committed</th><th class="num">+ ELCs</th><th class="num">+ re-signs</th><th class="num">+ dead cap</th><th class="num">Total</th><th class="num">Space</th></tr></thead><tbody>' + capRows.sort(function (a, b) { return b.space - a.space; }).map(function (r) {
-        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td><b>' + esc(r.t) + '</b></td><td class="num">' + U.m(r.base, 1) + '</td><td class="num">' + U.m(r.elc, 1) + '</td><td class="num">' + U.m(r.re, 1) + '</td><td class="num">' + U.m(r.dead, 1) + '</td><td class="num"><b>' + U.m(r.tot, 1) + '</b></td><td class="num ' + (r.space < 0 ? 'bad' : 'good') + '">' + U.m(r.space, 1) + '</td></tr>';
+        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td><b>' + esc(U.teamName(r.t)) + '</b></td><td class="num">' + U.m(r.base, 1) + '</td><td class="num">' + U.m(r.elc, 1) + '</td><td class="num">' + U.m(r.re, 1) + '</td><td class="num">' + U.m(r.dead, 1) + '</td><td class="num"><b>' + U.m(r.tot, 1) + '</b></td><td class="num ' + (r.space < 0 ? 'bad' : 'good') + '">' + U.m(r.space, 1) + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small muted">2027-28 cap $' + E.capY(1) + 'M (NHL/NHLPA agreement). ELCs follow this season\'s projected graduations; re-signs follow the model calls above; dead cap is what earlier drops still charge in 2027-28.</p>';
 
       // UFA preview

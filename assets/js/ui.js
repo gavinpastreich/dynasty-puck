@@ -27,6 +27,8 @@
     var pos = opts.pos ? ui.pos(p) : '';
     return av || pos ? '<span class="pc">' + pos + av + '<span class="pct">' + txt + '</span></span>' : txt;
   };
+  // the badge's word alone, for plain-text places (the share image)
+  ui.injWord = function (p) { return !p.inj ? '' : p.inj[4] ? 'HOLD' : /OUT|IR|Injured/i.test(p.inj[0]) ? 'OUT' : 'DTD'; };
   ui.injBadge = function (p) {
     if (!p.inj) return '';
     var st = p.inj[0], hold = p.inj[4], bad = /OUT|IR|Injured/i.test(st);
@@ -44,7 +46,20 @@
     return parts.length ? ' <span class="chip" title="Daily Faceoff projected deployment">' + esc(parts.join(' · ')) + '</span>' : '';
   };
   ui.owner = function (p) { return p.gm ? U.teamLabel(p.gm) : (p.wv ? '<span class="pill W">Waivers</span>' : '<span class="muted">FA</span>'); };
-  ui.warCell = function (x) {
+  // p (optional): season WAR is a total against a replacement-level regular's games (about 77), so a player projected for
+  // far fewer reads as one of the league's worst (Mrtka -14.9 on 1.6 projected games; HQ usability test). When the
+  // missing games cost him at least 2 WAR, the cell gets a † and, on hover, his WAR over a replacement's games at his
+  // projected rates; its color follows that rate. Tables with one get a footnote (ui.table)
+  ui.warCell = function (x, p) {
+    var E = DP.E, rep = x < 0 && p && p.r && E && E.repl ? E.repl[p.slot] : null, at = null;
+    if (rep && rep.gp > 0 && p.projGP < rep.gp) {
+      var w = E.warOf(p, E.seasonTotals({ projGP: rep.gp, r: p.r, G: p.G }), rep);
+      if (w && w.total - x >= 2) at = w.total;
+    }
+    if (at !== null) {
+      var t = 'Projected for ' + U.fmt(p.projGP, p.projGP < 10 ? 1 : 0) + ' NHL games this season. Season WAR is a total, measured against a replacement-level player\'s ' + U.fmt(rep.gp, 0) + ' games, so the missing games cost him about ' + U.fmt(at - x, 1) + '. Over ' + U.fmt(rep.gp, 0) + ' games at his projected rates: ' + U.sgn(at, 1) + '.';
+      return '<span class="' + (at < 0 ? 'bad' : 'faint') + '" title="' + esc(t) + '" aria-label="' + esc(U.fmt(x, 1) + '. ' + t) + '">' + U.fmt(x, 1) + '<sup>†</sup></span>';
+    }
     var cls = x >= 8 ? 'good' : x >= 2 ? '' : x < 0 ? 'bad' : 'muted';
     return '<span class="' + cls + '">' + U.fmt(x, 1) + '</span>';
   };
@@ -103,6 +118,13 @@
   // cols: [{k, l, v(row)->sort value, f(row)->html, cls, title, csv(row), hide}]
   ui.table = function (el, o) {
     o.cols = o.cols.filter(Boolean);
+    // phones: columns marked ph (the ones a decision turns on) move up next to the name column, so they show without
+    // scrolling sideways (sixth HQ usability test: the Trade Finder's For you / Mutual fit sat 669-887px across a 358px screen)
+    if (o.cols.some(function (c) { return c.ph; }) && window.matchMedia && window.matchMedia('(max-width: 600px)').matches) {
+      var s0 = Math.max(0, o.cols.findIndex(function (c) { return c.l !== '#' && c.l !== ''; })); if (s0 > 1) s0 = 0;
+      var rest = o.cols.slice(s0 + 1);
+      o.cols = o.cols.slice(0, s0 + 1).concat(rest.filter(function (c) { return c.ph; }), rest.filter(function (c) { return !c.ph; }));
+    }
     // the column that stays in view when a wide table is scrolled sideways on a phone: the first one that isn't a rank number
     var stick = Math.max(0, o.cols.findIndex(function (c) { return c.l !== '#' && c.l !== ''; }));
     if (stick > 1) stick = 0;
@@ -110,7 +132,7 @@
     (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; });
     // Back / Forward to a page: the table comes back as it was left (sort, search, filters, rows shown). The key is
     // the page address plus the table's place on the page; app.js sets ui.restore only while re-rendering for Back/Forward.
-    var tkey = location.hash + '|' + (ui._tn = (ui._tn || 0) + 1), sig = o.cols.map(function (c) { return c.k; }).join(','), old = ui.restore && ui._tstate[tkey];
+    var tkey = location.hash + '|' + (ui._tn = (ui._tn || 0) + 1), sig = o.cols.map(function (c) { return c.k; }).join(','), old = (ui.restore && ui._tstate[tkey]) || o.state;   // o.state: a state from api.state() to start from (a page redrawn with a new setting)
     if (old && old.sig === sig) { st.sort = old.sort; st.desc = old.desc; st.q = o.search ? old.q : ''; st.shown = old.shown; (o.filters || []).forEach(function (f, i) { if (old.f[i] !== undefined && f.opts.some(function (op) { return op[0] === old.f[i]; })) st.f[i] = old.f[i]; }); }
     var id = 't' + Math.random().toString(36).slice(2, 8);
     var tools = '';
@@ -170,6 +192,8 @@
       if (!rows.length) h = '<tr><td colspan="' + o.cols.length + '" class="muted">' + (narrowed && o.rows.length ? 'Nothing matches this search and these filters. <button class="btn sm" type="button" data-r="clear">Clear search and filters</button>' : esc(o.empty || 'Nothing to show.')) + '</td></tr>';
       tbody.innerHTML = h;
       more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > (o.page || 60) && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
+      // the footnote for greyed WAR cells (ui.warCell): phones can't hover for the reason
+      if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="small faint" style="margin:6px 0 0">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (hover for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
@@ -206,6 +230,7 @@
     });
     hdr(); body();
     api.update = function (rows) { if (rows) o.rows = rows; body(); };
+    api.state = function () { return ui._tstate[tkey]; };
     return api;
   };
 

@@ -901,6 +901,37 @@ def dfo_matcher(players, depth=None):
     return find
 
 
+NROS = {}  # date of the NHL roster snapshot behind p["nros"] (meta.nrosDate)
+
+
+def nhl_roster_flags(players, today):
+    """Mark players with an NHL id who are on none of the 32 current NHL rosters (p["nros"] = 1), from the snapshot
+    tools/research/nhl_moves.py saves each night (raw/<season>/rosters/last.json: the NHL's roster/{team}/current lists,
+    injured players included). Pages use it so a junior, college or AHL player isn't shown his NHL club's games
+    (sixth HQ usability test: Chase Reid, at Michigan State, listed Seattle's week). Returns the snapshot's date, or None
+    when it is missing or more than 3 days old (then nothing is marked)."""
+    path = os.path.join(RAW, "rosters", "last.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            snap = json.load(fh)
+        d = dt.date.fromisoformat(snap["date"])
+        on = {int(i) for ids in snap["teams"].values() for i in ids}
+    except Exception as e:
+        log(f"  ! NHL roster snapshot: {e}")
+        return None
+    if len(snap["teams"]) < 30 or abs((today - d).days) > 3:
+        log(f"  ! NHL roster snapshot from {d} ({len(snap['teams'])} teams): not used")
+        return None
+    n = 0
+    for p in players.values():
+        p.pop("nros", None)
+        if p.get("nhl") and int(p["nhl"]) not in on:
+            p["nros"] = 1
+            n += p["gm"] is not None
+    log(f"NHL roster snapshot {d}: {len(on)} players on NHL rosters; {n} owned players on none")
+    return d.isoformat()
+
+
 def availability(players, sched, season_start, weeks, today):
     """({nhl id: availability}, {nhl id: long-run availability}) from weekly NHL games played (see AV_SK and INJ_CURVES).
     Completed weeks are stored in raw/<season>/avail/weeks.json (fetched once); the week in progress is fetched each
@@ -2250,6 +2281,7 @@ def main():
     attach_depth(players)
     today = league_today()
     avail, avail_long, avail_inj = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else ({}, {}, {})
+    NROS["date"] = nhl_roster_flags(players, today) if ROS_SEASON == SEASON_ID else None
     ros_n = season_to_date(players, sk, cor_est, sched, season_start, avail, avail_long, avail_inj)
     # an estimated career (no landing page) counts at least this season's games
     for p in players.values():
@@ -2939,7 +2971,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
         for k in ("nhl", "fd", "wv", "rk", "dob", "sh", "ht", "wt", "nat", "hs", "nt", "slug", "dr", "car", "h", "tkc",
-                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "mis", "al", "ig", "l14", "ice", "i14", "adp", "svFill"):
+                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "mis", "al", "ig", "l14", "ice", "i14", "adp", "svFill", "nros"):
             if p.get(k) not in (None, 0, [], ""):
                 o[k] = p[k]
         # a worked-out availability of 0 (sent down with no recent games, or no NHL team) is kept: without it the engine
@@ -2954,7 +2986,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
     meta = {
         "built": dt.datetime.now().isoformat(timespec="minutes"), "season": SEASON_LABEL, "seasonId": SEASON_ID,
         "cap": CAP, "capByYear": CAP_BY_YEAR, "years": YEARS, "nhlGames": NHL_GAMES,
-        "capNote": CFG.get("capNote", ""), "alerts": CFG.get("alerts", {}), "live": {"url": (CFG.get("live") or {}).get("url") or ""},
+        "capNote": CFG.get("capNote", ""), "nrosDate": NROS.get("date"), "alerts": CFG.get("alerts", {}), "live": {"url": (CFG.get("live") or {}).get("url") or ""},
         "gms": [dict({"code": t["code"], "name": t["name"]}, **{k: t[k] for k in ("color", "abbr") if t.get(k)}) for t in CFG["teams"]],
         "weeks": weeks, "h2h": h2h,
         "playoffs": dict(CFG.get("playoffs", {}), source="config/league.json (Fantrax schedule pasted by the commissioner 2026-09-25)"),

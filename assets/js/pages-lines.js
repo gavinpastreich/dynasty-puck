@@ -148,7 +148,7 @@
             { k: 'k', l: 'What', v: function (e) { return KIND[e.k]; } },
             { k: 'ch', l: 'Change', v: function (e) { return e.up ? 1 : 0; }, f: chip },
             { k: 'n0', l: 'Moves', cls: 'num', v: function (e) { return e.n0 || 1; }, f: function (e) { return String(e.n0 || 1); } },
-            { k: 'war', l: 'WAR', cls: 'num', v: function (e) { return e.p.WAR; }, f: function (e) { return ui.warCell(e.p.WAR); } }
+            { k: 'war', l: 'WAR', cls: 'num', v: function (e) { return e.p.WAR; }, f: function (e) { return ui.warCell(e.p.WAR, e.p); } }
           ]
         });
       });

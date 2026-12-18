@@ -28,7 +28,9 @@
       var mnr = ros.filter(function (p) { return p.ct === 'MNR'; });
       out[t] = {
         t: t, n: ros.length, pay: cap[0].total, space: cap[0].space, ir: cap[0].ir, nIR: cap[0].irP.length, cap: cap,
-        dv: E.sum(ros.map(function (p) { return Math.max(0, p.DV); })),
+        // every contract counts as it is, bad ones included (they carry dead cap if dropped), as on Contention Windows
+        // and Market Movers (sixth HQ usability test: negatives counted as zero here moved some teams up a place)
+        dv: E.sum(ros.map(function (p) { return p.DV || 0; })),
         war: E.sum(starters.map(function (p) { return p.WAR; })),
         pros: E.sum(mnr.map(function (p) { return Math.max(0, p.DV); })), nMnr: mnr.length,
         age: E.sum(starters.map(function (p) { return p.age || 27; })) / Math.max(1, starters.length),
@@ -545,8 +547,13 @@
       // trade partners: complementary strengths
       var catL = function (list) { return list.map(function (x) { return E.CATS[x.c].l; }).join(', ') || '–'; };
       var partners = DP.partnersBrief ? DP.partnersBrief(t, 3) : [];
-      h += '<h3>Complementary trade partners</h3><ul class="list-plain">' + partners.map(function (x) {
-        return '<li><span>' + U.teamChip(x.t, { link: 1, b: 1 }) + '<br><span class="small muted">they have: ' + esc(catL(x.get)) + ' · they need: ' + esc(catL(x.give)) + '</span></span><a class="btn sm" style="margin-left:auto" href="' + U.hash('trade', null, { t: t + ',' + x.t }) + '">Build trade</a></li>';
+      // in no category's top third, nobody needs what this team has: say so instead of three "they need: –" rows (the
+      // last-place team got that. HQ usability test)
+      var S0 = E.catStrength('blend'), topN = Math.ceil(E.teams.length * 0.36);
+      var strongAt = E.CATS.filter(function (c, i) { return S0.rank[t][i] <= topN; });
+      if (!strongAt.length) partners = [];
+      h += '<h3>Complementary trade partners</h3>' + (strongAt.length ? '' : '<p class="small muted">You aren\'t in the top ' + topN + ' in any category, so no team needs what you\'re strong in: there\'s no category-for-category swap. Trade for picks and prospects instead (the sell candidates under Trade strategy).</p>') + '<ul class="list-plain">' + partners.map(function (x) {
+        return '<li><span>' + U.teamChip(x.t, { link: 1, b: 1 }) + '<br><span class="small muted">they have: ' + esc(catL(x.get)) + ' · they need: ' + esc(x.give.length ? catL(x.give) : 'nothing you\'re strong in') + '</span></span><a class="btn sm" style="margin-left:auto" href="' + U.hash('trade', null, { t: t + ',' + x.t }) + '">Build trade</a></li>';
       }).join('') + '</ul><p class="small"><a href="' + U.hash('cats', null, { team: t }) + '">All 13 teams, category by category →</a></p>';
       // cap / contract flags
       var flags = [];
@@ -579,7 +586,8 @@
     var li = function (x, side) {
       var p = x.p, who = side === 'buy' ? p.gm : x.to;
       var link = side === 'buy' ? U.hash('finder', null, { mode: 'get', p: p.id }) : U.hash('finder', null, { mode: 'give', p: p.id });
-      return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who) + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + ' · market ' + U.fmt(p.DV, 1) + '</span></span><span class="num" style="margin-left:auto" title="How much more he is worth in the new team\'s roster and window than in the old one (use value)">' + ui.delta(x.gap, 1) + '</span><a class="btn sm" href="' + link + '">Deals</a></li>';
+      return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who) + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + ' · market ' + U.fmt(p.DV, 1) +
+        (typeof x.now === 'number' ? ' · gap ' + U.sgn(x.now, 1) + ' this season, ' + U.sgn(x.gap - x.now, 1) + ' later' : '') + '</span></span><span class="num" style="margin-left:auto" title="How much more he is worth in the new team\'s roster and window than in the old one (use value)">' + ui.delta(x.gap, 1) + '</span><a class="btn sm" href="' + link + '">Deals</a></li>';
     };
     var alive = function () { return document.body.contains(box); };
     var buy = function (done) {
@@ -595,14 +603,14 @@
         var best = null; buyers.forEach(function (u) { var g = E.valueGap(p, u); if (!best || g > best.q) best = { u: u, q: g }; });
         return best ? { p: p, to: best.u, q: -best.q } : null;
       }).filter(Boolean).sort(function (a, b) { return a.q - b.q; }).slice(0, 16);
-      U.inTurns(shortlist, function (x) { x.gap = E.useValue(x.to, [x.p], []).total + E.useValue(me, [], [x.p]).total; }, function () {
+      U.inTurns(shortlist, function (x) { var a = E.useValue(x.to, [x.p], []), m = E.useValue(me, [], [x.p]); x.gap = a.total + m.total; x.now = a.now + m.now; }, function () {
         done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
       }, alive);
     };
     var b = null, sl = null, cols = [];
     var finish = function () {
       if (b) { cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
-      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you.</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
+      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, over every season he is signed or projected (each line splits the gap into this season and later). Rentals: <a href="#/deadline">Deadline hub</a>.</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
       h += '<div class="grid g2">' + cols.join('') + '</div>';
       var others = E.teams.filter(function (u) { return u !== me; });
       var contenders = others.filter(function (u) { return C[u].tier === 'contender'; }), sellers = others.filter(function (u) { return C[u].tier === 'out'; });
@@ -633,7 +641,7 @@
         { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.gm ? p.sal26 : null; }, f: function (p) { return p.gm ? U.m(p.sal26) : '–'; } },
         { k: 'thru', l: 'Thru', cls: 'num', title: 'Last season under the current contract', v: function (p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return p.gm ? i : null; }, f: function (p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); if (!p.gm || i < 0) return '–'; var nx = p.cy[i + 1]; return E.YEARS[i].slice(5) + (nx === 'RFA' ? ' <span class="small warn">RFA</span>' : nx === 'UFA' ? ' <span class="small muted">UFA</span>' : ''); } },
         { k: 'gp', l: 'GP', cls: 'num', title: 'Projected 2026-27 GP', v: function (p) { return p.projGP; } },
-        { k: 'WAR', l: 'WAR', cls: 'num', title: 'Projected 2026-27 category wins above replacement', v: function (p) { return p.r ? p.WAR : null; }, f: function (p) { return p.r ? ui.warCell(p.WAR) : '–'; } },
+        { k: 'WAR', l: 'WAR', cls: 'num', title: 'Projected 2026-27 category wins above replacement', v: function (p) { return p.r ? p.WAR : null; }, f: function (p) { return p.r ? ui.warCell(p.WAR, p) : '–'; } },
         { k: 'mkt', l: 'Market', cls: 'num', v: function (p) { return p.mkt; }, f: function (p) { return U.m(p.mkt); } },
         { k: 'sur', l: 'Surplus', cls: 'num', v: function (p) { return p.surplus; }, f: function (p) { return ui.delta(p.surplus, 1); } },
         { k: 'DV', l: 'Dynasty', cls: 'num', title: 'Dynasty value: discounted wins over 7 seasons net of cap cost', v: function (p) { return p.DV; }, f: function (p) { return '<b>' + U.fmt(p.DV, 1) + '</b>'; } },

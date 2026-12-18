@@ -111,7 +111,7 @@
   function inScope(row, scope, me) { return !scope || (scope === 'mine' ? row.p.gm === me && row.x.owned : scope === 'un' ? !row.x.owned : scope === 'owned' ? row.x.owned : row.p.gm === scope && row.x.owned); }
   function scopeSelect(scope, me) {
     return '<label>Show <select id="rd-scope" aria-label="Which prospects">' + [['', 'All prospects'], me ? ['mine', 'My team'] : null, ['owned', 'Rostered (MNR)'], ['un', 'Unowned']].filter(Boolean).map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === scope ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
-      DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === scope ? ' selected' : '') + '>' + esc(g.code) + '</option>'; }).join('') + '</select></label>';
+      DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === scope ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select></label>';
   }
   function newsLi(it, rows) {
     return '<li class="newsitem"><span class="faint small nd">' + esc(day(it.d)) + '</span><div><a href="' + esc(it.u) + '" target="_blank" rel="noopener">' + esc(it.t) + '</a> ' + (it.k || []).map(tagHtml).join(' ') +

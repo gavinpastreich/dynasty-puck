@@ -2330,3 +2330,57 @@ fall in different groups (Season instead of Months, no estimate instead of Month
 `python tools/research/injury_return.py --write` in a full clone once a few weeks of new labels are in.
 `tools/test/check_dfo.py` covers the labels, the injury text, the names and the resolver, and `check_avail.py`
 covers the same-name injury history.
+
+### Sixth usability pass on the HQ (2026-12-18)
+
+A tester played the last-place team (Bethesda Bullies) a week before the trade deadline. Their questions were "am I
+out of it?", "whom do I sell, and to whom?" and "what does 2027 look like?". The first and third were quick. The
+second ran into disagreeing numbers. Fixes:
+
+- **Playoff Picture bracket.** Seeds now follow the projected standings (win % in the 1,500-season sim, then average
+  seed). When `divisionWinnersTopSeeds` is on, each division's projected leader takes a top-two seed. The bracket had
+  been seeded by a different order than the table beside it.
+- **Trade Machine odds.** "Before" is the same 1,500-season sim every page shows (E.baseSim, the nightly presim when
+  it matches). "After" uses the same random draws with the trade made, so the gap is the trade and not sampling
+  noise. It used to run its own 1,000-season "before" with another seed: a team at 12.0% read 14.8% there.
+- **Team dynasty value counts bad contracts.** Team value is now the plain sum of a roster's dynasty values,
+  negatives included, on every page (it had floored them at 0 on the Dashboard and Team Hub only). BID/RFA1 deals
+  that are under water cost dead cap if dropped, so they belong in the total. Four teams moved by 16-31 points.
+  Rules section 26 says so.
+- **Value Chart.** The filters and sort survive a lens switch (ui.table's new `o.state` / `api.state()`). Age is
+  age today, and "Worth to you" names the team. A note explains the 100-point scale: the top asset is 100, and other
+  pages show dynasty value itself, which shows when you hover a cell.
+- **Sell candidates (Team Hub).** The list ranks by the use-value gap over every season he is signed or projected,
+  and each line now splits that gap into this season and later. The strategy text says why young regulars show up:
+  a team projected to be out next season too (win-now weight under 0.9 in 2027-28) values both seasons below a
+  contender, so "players whose value comes in those two seasons" fetch more than they add. It used to say "veterans
+  on short deals" above a list led by 22-year-olds. Rentals point to the Deadline hub.
+- **Trade partners.** A team in no category's top third gets a sentence (no category-for-category swap; sell for
+  picks and prospects) instead of three partners that "need: –". Elsewhere an empty "need" reads "nothing you're
+  strong in".
+- **Injuries in the Trade Machine.** The asset cards carry the OUT/DTD badge, and the share image puts it after the
+  name (`ui.injWord`).
+- **Minor-leaguers' schedules.** The build marks players with an NHL id who are on none of the 32 current NHL
+  rosters (`p.nros`, from the snapshot `tools/research/nhl_moves.py` saves in raw/2026-27/rosters/last.json, with
+  its date in `meta.nrosDate`; not used when more than three days old). Any NHL roster move seen after the snapshot
+  wins (`DP.offNhl`). Their player cards say "Not on SEA's NHL roster: playing for Michigan State Univ. (NCAA)"
+  instead of listing the NHL club's games (`DP.clubNow`: this season's last non-NHL line, tournaments left out).
+- **Negative WAR from missing games.** Season WAR is a total against a replacement-level regular's games (about 77),
+  so a prospect projected for 1.6 NHL games shows about -15 and a part-timer on 31 games about -10. `ui.warCell(x, p)`
+  works out his WAR over a replacement's games at his projected rates (`E.warOf` on `E.seasonTotals` with that many
+  games). When the missing games cost at least 2 WAR, the cell gets a †, the hover gives both numbers, and the color
+  follows the rate (Mrtka: -14.9 for the season, +4.5 over 77 games; Hinds: -10.6 and -3.3). Any table with a † gets
+  a footnote, since phones can't hover. 486 of the 736 players below zero are marked; 110 of them are owned.
+- **Phones: the deciding columns first.** ui.table columns marked `ph` move next to the name column at widths up to
+  600px: the Trade Finder's For you / For them / Mutual fit / open button, the Value Chart's value and Worth to you,
+  the Deadline's WAR, 2027 price and hometown discount. On the Draft Race the #1 pick, Top 3 and Pick value columns
+  now come right after the team at every width.
+- **Team codes.** The Trade Machine's verdict ("Leans …"), needle legend, other-lens line, multi-year cap rows and
+  the Finder's over-cap badge, the Radar's team picker and the Planner's 2027-28 cap rows show team names.
+- **Deadline.** "Sellers' chips" numbers say WAR (with injury badges). "Contenders with room" only shows when it
+  differs between rentals; when every rental fits every buyer, one line under the table says so.
+- **World Juniors.** The page counts calendar days to opening day, as the dashboard does; the exact time is in the
+  tooltip. Its "Yours" tile counts your prospects on a roster or camp list, as the dashboard does, rather than every
+  eligible prospect you own.
+- **Phone tap targets.** The Dashboard's quick links under the team card and the "New on the site" Open links are at
+  least 32px tall on touch screens.

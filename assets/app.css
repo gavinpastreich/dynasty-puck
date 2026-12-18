@@ -903,3 +903,9 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 @media (pointer: coarse) { table.t thead th a, a.catlnk { display: inline-block; min-width: 30px; padding: 9px 4px; margin: -9px -4px; text-align: center; } }
 /* Pickup Planner: the category moves stay on a line or two */
 .pk-moves { display: inline-block; min-width: 150px; }
+/* touch screens: the dashboard's quick links under the team card (19px) and the "New on the site" Open links (16px)
+   are at least 32px tall to tap (sixth HQ usability test) */
+@media (pointer: coarse) {
+  .yw-links a { display: inline-flex; align-items: center; min-height: 32px; }
+  #newscard li > a { display: inline-block; padding: 8px 4px; margin: -8px -4px; }
+}
