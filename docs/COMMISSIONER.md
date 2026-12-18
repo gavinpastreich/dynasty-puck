@@ -229,3 +229,11 @@ everyone re-subscribes.
    official stats + the new projections, same file names as before) and the H2H schedule text.
 4. After the league draft, add the new year to `leagueDraft.pickYears` (Fantrax's pick list is used automatically).
 5. Commit, then watch **Actions → Nightly data refresh** go green.
+
+Before the first 2027-28 build, plan a code pass too (checked 2026-12-18): about 170 lines of code still name 2026-27 or
+its dates. Most are labels ("2026-27 projection"), but some are logic: the contract sheet's season column names in
+`tools/build_data.py` (`"2026-27"`, `"2027-28"`), `E.YEARS` in `assets/js/engine.js` (index 0 = 2026-27, which the cap and
+contract arrays follow), `NHL_GAMES`, the 2026 rookie draft, and dates in pages-trade/cap/overview/info. Do it in a
+scratch copy with the new season's files, list what changes with
+`grep -rn "2026-27\|2027-28" tools assets/js`, and run every check before the new folder goes live. Run the auction
+before that pass or after it, not during: the auction room reads the same data.

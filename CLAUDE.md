@@ -29,7 +29,7 @@ the live scoreboard (`tools/scoreboard.py`, the `live-data` branch), Category In
 tracker behind the Draft Center and Mock Draft (`tools/research/draft_tracker.py`). Added 2026-11-19: team colors/badges
 (`config/league.json` teams[].color/abbr), the offline copy (`sw.js`), share-as-image (`assets/js/share.js`), and
 `assets/js/pages-season.js` (IR check, Trade Deadline, Playoff Picture, Commissioner Checks, World Juniors from
-`tools/research/wjc.json`) and `assets/js/pages-scout.js` (Opponent Scouting). Added 2026-11-20: pages-pickup.js, pages-form.js (last 14 days =
+`tools/research/wjc.json`; tournament lines = the NHL player pages' "WJC-20" season lines, `DP.wjcLine`, read nightly while it's on: `landing_age()` in the build) and `assets/js/pages-scout.js` (Opponent Scouting). Added 2026-11-20: pages-pickup.js, pages-form.js (last 14 days =
 `p.l14` from `recent_form()` in the build), pages-rivals.js, pages-records.js, pages-me.js (watchlist, last visit). Added later on 2026-11-20: Market Movers
 (`tools/value_history.js` -> data/values.js; re-scores the whole history itself when engine.js changes), Line & PP
 Changes (`tools/research/depth_log.py` -> data/depthlog.js), pages-tape.js (Tale of the Tape), pages-tour.js (Start Here), pages-flow.js (day-by-day win odds from
