@@ -323,7 +323,9 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     const rs = dc('run', '--rm', '--no-deps', 'auction', '--restore', 'latest');
     ok(/✅ Restored/.test(rs), 'docker compose run --rm auction --restore latest: ' + rs.trim().split('\n').pop().slice(0, 110));
     dc('start', 'auction');
-    await Promise.all([cm, ...M].map((pg) => pg.waitForFunction((v) => DP.AU.live === 'live' && DP.AU.v.v > v, vDone, { timeout: 60000 })));
+    // the restored auction in every room, and its live stream open again (a room that sees the restore reloads and then
+    // reopens its stream: it says "live" through the moment between, so the stream itself is what's waited for)
+    await Promise.all([cm, ...M].map((pg) => pg.waitForFunction((v) => DP.AU.live === 'live' && DP.AU.v.v > v && DP.AU.es && DP.AU.es.readyState === 1, vDone, { timeout: 60000 })));
     down = false;
     const afterRs = await cm.evaluate(() => ({ done: DP.AU.v.done.length, last: (DP.AU.log[DP.AU.log.length - 1] || {}).x || '' }));
     ok(afterRs.done === nSold && /Restored from a backup/.test(afterRs.last), `after the restore every browser reloads it: ${afterRs.done} sales, "${afterRs.last.slice(0, 60)}"`);

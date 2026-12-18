@@ -257,6 +257,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.goto(URL0 + '/#/auction-room'); await b2.waitForSelector('.aur-lot');
   const wLot = await b2.evaluate((p) => { const L = DP.AU.v.lots.find((x) => x.pid === p); const card = L && document.querySelector('.aur-lot [data-want="' + p + '"]'); return [!!L, !!card && card.getAttribute('aria-pressed')]; }, wp);
   ok(wLot[0] && wLot[1] === 'true', 'back in the room, his card has the ★ on');
+  const wc = await b2.$eval('#aur-wcost', (x) => x.innerText).catch(() => '');
+  ok(/^To win the one not yours yet at (HQ estimates|your max bids): about \$[\d.]+M of the \$[\d.]+M you have left, for 1 of your \d+ open spots?\.$/.test(wc), 'under My team, what the list would cost against the money and spots left: ' + wc);
   // ---------------------------------------------------------------- a pause: the reason in the toast, the buttons off
   r = await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'checking a contract' }));
   await b2.waitForFunction(() => DP.AU.v.paused);

@@ -21,7 +21,9 @@ The room is three parts:
 3. **Nominate** when you have a nomination (tokens) or it's your turn (turns), with an opening bid of at least the minimum.
    **★ My list**: tap ☆ by any player (in Nominate, or on a lot) to follow him. Under **My team** the list shows each
    one: up now (the price, who leads, when it closes), not put up yet (with a Nominate button when you can), or sold (to
-   whom, for what). **★ My list** above the lots shows only theirs. It's private to your team, like a max bid, and
+   whom, for what), and under it what winning the rest would cost (at your max where you set one, else the HQ estimate,
+   with your hometown discount) against the money and open spots you have left, in amber when it's more than you have.
+   **★ My list** above the lots shows only theirs. It's private to your team, like a max bid, and
    follows you to your other devices (in the practice room it stays on this device); with 🔔 Alerts on you're told when
    another team puts one up.
 4. The **most you can bid** (in the bar at the top) is your cap space left, keeping the minimum bid for each of your other open spots (and the
@@ -501,7 +503,7 @@ Run these before any change to the room goes out:
 
   Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
-  (47 checks):
+  (48 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;
   - before the start: when nominations open and how many each team gets; 16 px fields on a phone;
   - typing in the search box while the room repaints keeps the letters in order and the caret at the end;
@@ -514,7 +516,8 @@ Run these before any change to the room goes out:
     outbid with the room closed reaching the phone and, a moment later, the email; the commissioner's view of who
     has alerts on;
   - ★ My list: a star tapped in Nominate is saved on the server, comes back after a reload with the phone's own copy
-    gone, the phone is told when another team puts him up with the room closed, and his card has the star on;
+    gone, the phone is told when another team puts him up with the room closed, his card has the star on, and My
+    team says what the list would cost;
   - a pause with its reason; the overnight stop (clocks "stopped", Bid buttons off, the reopening time) and the morning;
   - Results on a phone: the sales first, then the downloads;
   - no console errors.

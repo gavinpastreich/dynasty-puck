@@ -711,6 +711,19 @@
           return '<li' + (d ? ' class="faint"' : '') + '><span class="aur-pn">' + star(pid) + '<b>' + esc(pn(pid)) + '</b><br><span class="small">' + st + '</span></span>' +
             (!L && !d && !A.canNominate(S, me, AU.now()) ? '<span class="aur-pb"><button class="btn sm primary" data-nom="' + esc(pid) + '">Nominate</button></span>' : '') + '</li>';
         }).join('') + '</ul>' : '<p class="small muted">Tap ☆ by a player (in Nominate, or on a lot) to follow him here' + (AU.conn && AU.conn.mode === 'server' ? ' and get told when he\'s put up' : '') + '.</p>');
+        // what the list would cost: the ones not yours yet, at your max where you set one, else the HQ estimate (at least
+        // the next bid if he's up), with a hometown discount where you have one, against the money and spots you have left
+        var plan = wl.filter(function (pid) { var L = A.openLot(S, pid); return !A.sale(S, pid) && !(L && L.by === me); }), rm = A.room(S, me);
+        if (plan.length && rm) {
+          var byMax = 0, cost = plan.reduce(function (sum, pid) {
+            var L = A.openLot(S, pid), amt = maxes[pid] || (AU.pool[pid] || {}).v || S.settings.minBid;
+            if (maxes[pid]) byMax++;
+            if (L) amt = Math.max(amt, A.nextBid(S, L));
+            return sum + A.payFor(S, me, pid, amt);
+          }, 0), over = cost > rm.money, many = plan.length > rm.spotsLeft;
+          h += '<p class="small ' + (over || many ? 'warn' : 'muted') + '" id="aur-wcost">To win the ' + (plan.length === 1 ? 'one' : plan.length) + ' not yours yet at ' + (byMax === plan.length ? 'your max bids' : byMax ? 'your max bids and HQ estimates' : 'HQ estimates') +
+            ': about ' + fm(cost) + ' of the ' + fm(Math.max(0, rm.money)) + ' you have left' + (over ? ' (' + fm(cost - rm.money) + ' over)' : '') + ', for ' + plan.length + ' of your ' + rm.spotsLeft + ' open spot' + (rm.spotsLeft === 1 ? '' : 's') + (many ? ' (more players than spots)' : '') + '.</p>';
+        }
         if (pre.length) h += '<h3 class="aur-h3">Max bids waiting for a nomination</h3><ul class="aur-pl">' + pre.map(function (pid) {
           return '<li><span class="aur-pn">' + esc(pn(pid)) + ' <span class="num">' + fm(maxes[pid]) + '</span></span><span class="aur-pb"><button class="btn sm" data-pre="' + esc(pid) + '">Change</button></span></li>';
         }).join('') + '</ul>';
