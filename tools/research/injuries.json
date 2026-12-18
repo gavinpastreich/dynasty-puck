@@ -27,18 +27,6 @@
    "holdout": false
   },
   {
-   "name": "David Pastrnak",
-   "team": "BOS",
-   "status": "IR",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Pastrnak (lower-body) is on the ice for warmups and is expected to play Thursday.",
-   "date": "2026-12-17",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Elias Lindholm",
    "team": "BOS",
    "status": "IR",
@@ -411,6 +399,18 @@
    "holdout": false
   },
   {
+   "name": "Darcy Kuemper",
+   "team": "LAK",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-18",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Kirill Kaprizov",
    "team": "MIN",
    "status": "IR",
@@ -729,7 +729,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-17",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -741,7 +741,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-17",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -763,9 +763,9 @@
    "team": "SEA",
    "status": "IR",
    "injury": "lower-body",
-   "ret": "Practicing",
-   "detail": "McCann (lower-body) was a full participant in Wednesday's practice.",
-   "date": "2026-12-16",
+   "ret": "",
+   "detail": "McCann (lower-body) will be a game-time decision vs. Pittsburgh on Friday.",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "holdout": false
@@ -825,7 +825,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-17",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "holdout": false
@@ -1076,8 +1076,8 @@
    "status": "IR",
    "injury": "upper-body",
    "ret": "",
-   "detail": "Chychrun (upper-body) has been placed on IR.",
-   "date": "2026-11-30",
+   "detail": "Chychrun (upper-body) skated in a non-contact jersey on Friday.",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
    "holdout": false
