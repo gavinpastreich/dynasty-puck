@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 18, 2026, in one long working session, with breaks.
-**Last updated:** Dec 18, 2026, 22:10 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 287 on `main` (the live site) and 174 more that are only on the staging branch
+**Last updated:** Dec 18, 2026, 22:41 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 290 on `main` (the live site) and 174 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## In one minute
@@ -109,7 +109,7 @@
   roster move is placed by the snapshot window it was seen in.
 - **Speed on a phone**: no page freezes for seconds any more. Heavy work, such as the season sims, runs in small slices
   and gives the same numbers.
-- Four more usability tests and six more data audits, with their fixes.
+- Five more usability tests and six more data audits, with their fixes.
 
 ## Models: what was measured
 
@@ -157,15 +157,16 @@ Every change below was backtested on real results first. The method and numbers 
 
 ## Quality work on the live site
 
-- **Usability tests:** seven were done with fresh eyes, each playing a real manager, and every confirmed finding was
-  fixed. The seven were:
+- **Usability tests:** eight were done with fresh eyes, each playing a real manager, and every confirmed finding was
+  fixed. The eight were:
   1. Sunday planning;
   2. mid-week and prospects;
   3. lineup-lock eve on a phone;
   4. a holiday week with stale Fantrax data and World Juniors;
   5. commissioner upkeep;
   6. a rebuilding team before the deadline and the draft;
-  7. a bubble team deciding whether to buy, hold or sell at the deadline.
+  7. a bubble team deciding whether to buy, hold or sell at the deadline;
+  8. the first-place team getting ready for the playoffs.
 - **What the seventh test changed:**
   - The Trade Machine and the Deadline page now show cap room once injured players return. A deal for Matthews that
     fit today ($12.9M of room) would leave the team $10.4M over once its three IR players come back, and the page now
@@ -179,6 +180,25 @@ Every change below was backtested on real results first. The method and numbers 
     tested week), with the lineup each one assumes in the headline.
   - Smaller fixes: team names instead of codes, no red LIVE badge on old numbers, Title Path's baseline matches every
     other page, and the † note on negative WAR in trades.
+- **What the eighth test changed:**
+  - "Clinched" on the Playoff Picture now allows for the division winners taking seeds 1-2. The "clinch on its own"
+    target had been about 18 points too high.
+  - Team Hub and the Playoff Picture now say in one sentence why the first-place team is only 3rd in title odds. The
+    standings only set the seeds; the title is three one-week matchups, where its roster projects 6th of 14. A final
+    against the favorite is 20% to win.
+  - The bracket's last column lists the three likeliest champions. It used to crown the 3rd favorite.
+  - A new "Your path" box shows the likeliest opponent in each round. The season sim now counts these, and every
+    other number stays the same.
+  - A new table counts each of your players' NHL games in the playoff weeks.
+  - Title Path shows each player's salary and whether he fits your cap space. It also checks 8 cheaper players.
+  - Start advice on the Dashboard and Opponent Scouting says when a player is in a Minors slot and close to
+    graduating.
+  - Title odds now show on a phone without swiping on six pages.
+  - Smaller fixes:
+    - Weekly Preview's "edges" no longer names categories a team trails in.
+    - "Live now" no longer shows on old data.
+    - Timestamps use one format.
+    - Prospects outside the NHL no longer get NHL games on the Calendar.
 - **Data audits** compare what the site shows with the sources:
   - The first five covered goals a game, save %, ice time, prospect lines, EDGE, MoneyPuck, World Juniors, ADP, the line
     log, roster moves, form, availability, schedules, live lines, Cor, streaks, NHL standings, injuries, the draft
@@ -275,10 +295,8 @@ you" #3.
 
 ## Running now / next
 
-- **Just finished:** the seventh data audit (league pages). Its fixes are on `main` and merged into staging.
-- **Running now:** fixing what the eighth HQ usability test found (the first-place team preparing for the playoffs):
-  the "clinch on its own" target on Playoff Picture is about 18 points too high, and the Weekly Preview's "edges" line
-  can name categories a team trails in.
+- **Just finished:** the eighth HQ usability test (the first-place team getting ready for the playoffs). Its fixes are
+  on `main` and merged into staging.
 - **Scheduled check-ins:**
   - the nightly refresh;
   - Dec 24: the World Juniors final rosters;
@@ -742,7 +760,7 @@ Staging only, 49:
 
 ### Fri Dec 18, 2026
 
-Live site (`main`), 45:
+Live site (`main`), 48:
 
 - Fix the blank rosters: keep the last good Fantrax data, new NHL stats queries
 - Hometown discount: held continuously from the trade deadline until free agency
@@ -789,6 +807,9 @@ Live site (`main`), 45:
 - Sixth data audit fixes: ages by calendar years, comps' league and duplicates, goalie SV% through 2025-26, Market Movers team table and real window spans
 - Seventh usability pass: a bubble team at the deadline (cap room once IR players return, live score in the playoff odds, one week's odds, phone columns)
 - Work summary: the seventh usability test and the sixth data audit
+- Seventh data audit fixes: weekly odds window, same-night trades, Tape ranks, tied ranks, labels
+- Work summary: the seventh data audit
+- Eighth usability pass: clinch math with division seeds, why title odds trail, likeliest opponents, playoff-week games, Title Path cap fit
 
 Staging only, 35:
 
