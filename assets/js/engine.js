@@ -1468,12 +1468,19 @@
 
   // ---------------------------------------------------------------- calendar: which week is live / next to lock
   E.now = function () { return DP.nowOverride ? new Date(DP.nowOverride) : new Date(); };
+  // the lock times, read once for each schedule: lockWeek runs inside every trade valuation (remFrac), and reading the
+  // date strings again each time was most of the Trade page's work on a phone-speed CPU
+  var LOCKS = { of: null, n: 0, ms: [] };
+  function lockMs() {
+    if (LOCKS.of !== E.weeks || LOCKS.n !== E.weeks.length) LOCKS = { of: E.weeks, n: E.weeks.length, ms: E.weeks.map(function (w) { return new Date(w.lock || (w.start + 'T19:00:00-04:00')).getTime(); }) };
+    return LOCKS.ms;
+  }
   E.lockTime = function (wi) { // lineups lock when the Fantrax period starts (first puck drop); fallback 7 PM ET
-    var w = E.weeks[wi]; return w ? new Date(w.lock || (w.start + 'T19:00:00-04:00')) : null;
+    return E.weeks[wi] ? new Date(lockMs()[wi]) : null;
   };
   E.lockWeek = function () { // week index your lineup changes apply to now (null after the last lock)
-    var t = E.now().getTime();
-    for (var i = 0; i < E.NW; i++) if (E.lockTime(i).getTime() > t) return i;
+    var t = E.now().getTime(), ms = lockMs();
+    for (var i = 0; i < E.NW; i++) if (ms[i] > t) return i;
     return null;
   };
   E.nowWeek = function () { // week in progress (-1 before the season starts)
@@ -1639,10 +1646,13 @@
   // weeks a roster move can still affect: from the next lineup lock on (weeks already locked or played are settled)
   E.openFrom = function () { var lw = E.lockWeek(); return lw === null ? E.NW : lw; };
   // share of the regular season's NHL games still ahead of the next lock (1 before the season, 0 after the last lock)
+  var REM = { from: null, of: null, games: null, v: 1 };   // kept until the next lock passes or the schedule changes
   E.remFrac = function () {
     var from = E.openFrom(), all = 0, left = 0;
+    if (REM.from === from && REM.of === E.weeks && REM.games === E.avgWeekGames) return REM.v;
     E.weeks.forEach(function (w, wi) { if (w.po) return; all += E.avgWeekGames[wi]; if (wi >= from) left += E.avgWeekGames[wi]; });
-    return all ? left / all : 1;
+    REM = { from: from, of: E.weeks, games: E.avgWeekGames, v: all ? left / all : 1 };
+    return REM.v;
   };
   // expected regular-season category wins (W + T/2) for one team given a roster, over the weeks still open
   // (exact: re-optimises every week)
@@ -2139,7 +2149,7 @@
     };
     E.seedTeams = function (codes) { return seedTeams(codes.map(function (c) { return idx[c]; })).map(function (i) { return teams[i]; }); };
     var eps = new Array(nt);
-    for (var s = 0; s < N; s++) {
+    var season = function () { // one simulated season (a function so the async form below can run it in slices)
       for (var t = 0; t < nt; t++) eps[t] = noise * nrm();
       var W = W0.slice(), L = L0.slice(), T = T0.slice();
       levRes.fill(0); levRes2.fill(0);
@@ -2184,7 +2194,7 @@
           res[f1].fin++; res[f2].fin++;
           var ch6 = seeds.indexOf(f1) < seeds.indexOf(f2) ? play(f1, f2, w0 + 2) : play(f2, f1, w0 + 2);
           res[ch6].champ++;
-          continue;
+          return;
         }
         var round = br.map(function (m) { return [seeds[m[0]], seeds[m[1]]]; }), wk = w0, elim = [];
         // league draft order: non-playoff teams 1..(n-nPO) worst first, then playoff teams by round of elimination
@@ -2208,18 +2218,33 @@
           round = nxt; wk++;
         }
       }
+    };
+    var finish = function () {
+      var out = teams.map(function (t, i) {
+        var r = res[i];
+        return { t: t, W: r.W / N, L: r.L / N, T: r.T / N, pct: (r.W + 0.5 * r.T) / Math.max(1, r.W + r.L + r.T),
+          seed: r.seed.map(function (x) { return x / N; }), po: r.po / N, r2: r.r2 / N, fin: r.fin / N, champ: r.champ / N,
+          first: r.first / N, last: r.last / N, slot: r.slot.map(function (x) { return x / N; }),
+          avgSeed: r.seed.reduce(function (a, x, k) { return a + x * (k + 1); }, 0) / N,
+          stakes: lev >= 0 && r.lvW && r.lvL ? { wk: lev, pW: r.lvW / N, poW: r.lvWpo / r.lvW, poL: r.lvLpo / r.lvL, chW: r.lvWch / r.lvW, chL: r.lvLch / r.lvL } : null,
+          stakesNext: lev2 >= 0 && r.lv2W && r.lv2L ? { wk: lev2, pW: r.lv2W / N, poW: r.lv2Wpo / r.lv2W, poL: r.lv2Lpo / r.lv2L, chW: 0, chL: 0 } : null };
+      }).sort(function (a, b) { return b.pct - a.pct; });
+      out.done = done;
+      return out;
+    };
+    // opts.then: run the seasons a slice at a time and hand the result to opts.then (a phone stays responsive; the
+    // random stream, and so every number, is the same as the one-go form). opts.alive: return false to give up.
+    if (opts.then) {
+      var s0 = 0, step = opts.step || 100;
+      (function slice() {
+        if (opts.alive && !opts.alive()) return;   // the page that asked has gone: stop
+        for (var e = Math.min(N, s0 + step); s0 < e; s0++) season();
+        if (s0 < N) setTimeout(slice, 0); else opts.then(finish());
+      })();
+      return null;
     }
-    var out = teams.map(function (t, i) {
-      var r = res[i];
-      return { t: t, W: r.W / N, L: r.L / N, T: r.T / N, pct: (r.W + 0.5 * r.T) / Math.max(1, r.W + r.L + r.T),
-        seed: r.seed.map(function (x) { return x / N; }), po: r.po / N, r2: r.r2 / N, fin: r.fin / N, champ: r.champ / N,
-        first: r.first / N, last: r.last / N, slot: r.slot.map(function (x) { return x / N; }),
-        avgSeed: r.seed.reduce(function (a, x, k) { return a + x * (k + 1); }, 0) / N,
-        stakes: lev >= 0 && r.lvW && r.lvL ? { wk: lev, pW: r.lvW / N, poW: r.lvWpo / r.lvW, poL: r.lvLpo / r.lvL, chW: r.lvWch / r.lvW, chL: r.lvLch / r.lvL } : null,
-        stakesNext: lev2 >= 0 && r.lv2W && r.lv2L ? { wk: lev2, pW: r.lv2W / N, poW: r.lv2Wpo / r.lv2W, poL: r.lv2Lpo / r.lv2L, chW: 0, chL: 0 } : null };
-    }).sort(function (a, b) { return b.pct - a.pct; });
-    out.done = done;
-    return out;
+    for (var s = 0; s < N; s++) season();
+    return finish();
   };
 
   // ---------------------------------------------------------------- live scoreboard (week in progress)

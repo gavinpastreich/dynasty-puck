@@ -29,9 +29,21 @@
     return null;
   }
   // { pts: [{ d (null = before the week, 'now' = live), win, loss, tie, ls: [cats a leads, b leads, tied] }], ok }
+  // a finished week's flow is the same every time (its odds are seeded by the week), so each one is kept for the same
+  // data and week files: the Team Hub, the Weekly and the week cards all draw them, and on a phone-speed CPU the Weekly's
+  // seven took over a second
+  var FC = { v: null, m: {} };
   DP.matchFlow = function (n, a, b, sims) {
     var E = DP.E, D = DP.weekDays[n], w = E.weeks[n - 1];
     if (!D || !w) return null;
+    if (FC.v !== E.version) FC = { v: E.version, m: {} };
+    var key = n + '|' + a + '|' + b + '|' + (sims || 1500), c = FC.m[key], wd = DP.weekDetail && DP.weekDetail[n];
+    if (c && c.D === D && c.wd === wd) return c.F;
+    var F = flow(E, D, w, n, a, b, sims);
+    if (F && F.done) FC.m[key] = { D: D, wd: wd, F: F };
+    return F;
+  };
+  function flow(E, D, w, n, a, b, sims) {
     var A = locked(n, a), B = locked(n, b);
     if (!A || !B) return null;
     var byD = {}; D.days.forEach(function (x) { byD[x.d] = x.teams; });
@@ -66,7 +78,7 @@
       lp.ls = [oa.W, ob.W, oa.T]; lp.win = oa.W > ob.W ? 1 : 0; lp.loss = ob.W > oa.W ? 1 : 0; lp.tie = oa.W === ob.W ? 1 : 0; lp.official = true; fixed = true;
     }
     return { n: n, a: a, b: b, pts: pts, done: last === w.end, ok: ok, days: dates(w).length, official: fixed };
-  };
+  }
   // the winner's lowest odds along the way (before the last day's result was in) and where they were
   DP.flowSwing = function (F) {
     var fin = F.pts[F.pts.length - 1], winA = fin.ls[0] > fin.ls[1], winB = fin.ls[1] > fin.ls[0];

@@ -868,6 +868,20 @@ if (DP.aging) {
     ok(C.win.po >= C.loss.po - 0.02 && C.win.exp >= C.loss.exp - 0.05, `draft race: a win helps ${mid}'s odds (${(C.win.po * 100).toFixed(0)}% vs ${(C.loss.po * 100).toFixed(0)}%) and doesn't move its pick up`);
     ok(C.win.val <= C.loss.val + 0.05, `draft race: and doesn't raise its pick value (${C.win.val.toFixed(2)} vs ${C.loss.val.toFixed(2)})`);
   }
+  // the sliced form (a slice of seasons per turn, so a phone stays responsive) gives exactly the same numbers
+  {
+    const q = [], st = global.setTimeout; global.setTimeout = (f) => q.push(f);
+    const drain = () => { while (q.length) q.shift()(); };
+    let got = null, steps = 0; E.simSeason({ n: 300, seed: 5, step: 7, then: (r) => { got = r; } }); steps = q.length; drain();
+    ok(steps === 1 && got && JSON.stringify(got) === JSON.stringify(E.simSeason({ n: 300, seed: 5 })), 'simulation in slices = in one go');
+    let stopped = true, calls = 0; E.simSeason({ n: 300, seed: 5, step: 7, alive: () => ++calls < 3, then: () => { stopped = false; } }); drain();
+    ok(stopped && calls === 3, 'simulation in slices stops when the page has gone');
+    // (a different E.version for the sliced run, so it can't come from the one-go run's cache)
+    const t2 = D.rows[1].t, B = DP.winCost(t2, 300), v0 = E.version; let A = null;
+    E.version = 'sliced-' + v0; DP.winCost(t2, 300, (x) => { A = x; }, () => true); drain(); E.version = v0;
+    ok(A && A !== B && JSON.stringify(A) === JSON.stringify(B), `draft race: win cost in slices = in one go (${t2})`);
+    global.setTimeout = st;
+  }
 }
 
 // ---- team dynasty range: the expected value is the roster's total; independent players narrow the range

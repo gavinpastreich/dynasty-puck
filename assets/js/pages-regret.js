@@ -20,38 +20,50 @@
     if (!l) return 'no games';
     return p.G ? l[0] + ' GP, ' + l[1] + ' W, ' + (l[3] ? U.rate(U.gSv(l)) : '–') + ' SV%' : l[0] + ' GP, ' + l[1] + ' G, ' + l[2] + ' A, ' + l[4] + ' SOG, ' + (l[6] + l[7]) + ' Hit+Blk';
   };
-  // every team's best single swap in week n: { t, o, s0, s1, gain, flip, inP, inL, outP, outL, from }
-  DP.lineupRegrets = function (n) {
+  // every team's best single swap in week n: { t, o, s0, s1, gain, flip, inP, inL, outP, outL, from }; only: just that
+  // team's. Each team-week is worked out once and kept (for the same data and week file): Trophies, the Team Hub, the
+  // Weekly, Grades and Records all ask, Trophies once per team, and on a phone-speed CPU that took a second or more
+  var RC = { v: null, m: {} };
+  DP.lineupRegrets = function (n, only) {
     var E = DP.E, W = DP.weekDetail && DP.weekDetail[n], w = E.history().weeks.filter(function (x) { return x.n === n; })[0];
     if (!W || !w || !w.games) return null;
-    var out = [], minG = (E.RULES && E.RULES.goalieMinGP) || 2;
+    if (RC.v !== E.version) RC = { v: E.version, m: {} };
+    var out = [];
     w.games.forEach(function (g) {
       [[g.a, g.b], [g.b, g.a]].forEach(function (pr) {
-        var t = pr[0], o = pr[1], T = W.teams[t]; if (!T || !T.bench) return;
-        // the official (Fantrax) score when it differs from the rebuilt categories: both scores move by the same offset
-        var ofs = g.off && g.rb ? (t === g.a ? [g.sa.W - g.rb.a.W, g.sa.L - g.rb.a.L, g.sa.T - g.rb.a.T] : [g.sb.W - g.rb.b.W, g.sb.L - g.rb.b.L, g.sb.T - g.rb.b.T]) : [0, 0, 0];
-        var adj = function (x) { return [x[0] + ofs[0], x[1] + ofs[1], x[2] + ofs[2]]; };
-        var s0 = adj(score(E.catResults(w.vec[t], w.vec[o]))), best = null;
-        ['bench', 'minors'].forEach(function (from) {
-          Object.keys(T[from] || {}).forEach(function (bid) {
-            var pb = E.byId[bid], lb = T[from][bid]; if (!pb || !lb || !lb[0]) return;
-            var gb = grp(pb);
-            (T.active || []).forEach(function (sid) {
-              var ps = E.byId[sid]; if (!ps || grp(ps) !== gb) return;
-              var ls = (T.pl || {})[sid] || null, tot = Object.assign({}, w.tot[t]);
-              var din = delta(pb, lb, gb === 'D'), dout = ls ? delta(ps, ls, gb === 'D') : {};
-              Object.keys(din).forEach(function (k) { tot[k] = (tot[k] || 0) + din[k]; });
-              Object.keys(dout).forEach(function (k) { tot[k] = (tot[k] || 0) - dout[k]; });
-              var s1 = adj(score(E.catResults(E.weekVec(tot), w.vec[o]))), gain = (s1[0] - s1[1]) - (s0[0] - s0[1]);
-              if (gain > 0 && (!best || gain > best.gain || (gain === best.gain && from === 'bench' && best.from !== 'bench'))) best = { gain: gain, s1: s1, inP: pb, inL: lb, outP: ps, outL: ls, from: from, gmin: (w.tot[t].GGP || 0) < minG && (tot.GGP || 0) >= minG };
-            });
-          });
-        });
-        if (best) out.push(Object.assign({ n: n, t: t, o: o, s0: s0, flip: (s0[0] <= s0[1]) && best.s1[0] > best.s1[1] }, best));
+        if (only && pr[0] !== only) return;
+        var k = n + '|' + pr[0] + '|' + pr[1], c = RC.m[k];
+        if (!c || c.W !== W || c.w !== w || c.g !== g) c = RC.m[k] = { W: W, w: w, g: g, r: bestSwap(E, n, W, w, g, pr[0], pr[1]) };
+        if (c.r) out.push(c.r);
       });
     });
     return out.sort(function (a, b) { return (b.flip - a.flip) || b.gain - a.gain; });
   };
+  // team t's best single swap against o in week n (null when no swap would have helped)
+  function bestSwap(E, n, W, w, g, t, o) {
+    var minG = (E.RULES && E.RULES.goalieMinGP) || 2;
+    var T = W.teams[t]; if (!T || !T.bench) return null;
+    // the official (Fantrax) score when it differs from the rebuilt categories: both scores move by the same offset
+    var ofs = g.off && g.rb ? (t === g.a ? [g.sa.W - g.rb.a.W, g.sa.L - g.rb.a.L, g.sa.T - g.rb.a.T] : [g.sb.W - g.rb.b.W, g.sb.L - g.rb.b.L, g.sb.T - g.rb.b.T]) : [0, 0, 0];
+    var adj = function (x) { return [x[0] + ofs[0], x[1] + ofs[1], x[2] + ofs[2]]; };
+    var s0 = adj(score(E.catResults(w.vec[t], w.vec[o]))), best = null;
+    ['bench', 'minors'].forEach(function (from) {
+      Object.keys(T[from] || {}).forEach(function (bid) {
+        var pb = E.byId[bid], lb = T[from][bid]; if (!pb || !lb || !lb[0]) return;
+        var gb = grp(pb);
+        (T.active || []).forEach(function (sid) {
+          var ps = E.byId[sid]; if (!ps || grp(ps) !== gb) return;
+          var ls = (T.pl || {})[sid] || null, tot = Object.assign({}, w.tot[t]);
+          var din = delta(pb, lb, gb === 'D'), dout = ls ? delta(ps, ls, gb === 'D') : {};
+          Object.keys(din).forEach(function (k) { tot[k] = (tot[k] || 0) + din[k]; });
+          Object.keys(dout).forEach(function (k) { tot[k] = (tot[k] || 0) - dout[k]; });
+          var s1 = adj(score(E.catResults(E.weekVec(tot), w.vec[o]))), gain = (s1[0] - s1[1]) - (s0[0] - s0[1]);
+          if (gain > 0 && (!best || gain > best.gain || (gain === best.gain && from === 'bench' && best.from !== 'bench'))) best = { gain: gain, s1: s1, inP: pb, inL: lb, outP: ps, outL: ls, from: from, gmin: (w.tot[t].GGP || 0) < minG && (tot.GGP || 0) >= minG };
+        });
+      });
+    });
+    return best ? Object.assign({ n: n, t: t, o: o, s0: s0, flip: (s0[0] <= s0[1]) && best.s1[0] > best.s1[1] }, best) : null;
+  }
   DP.regretText = function (r, opt) {
     var tie = (r.s0 && r.s0[2]) || (r.s1 && r.s1[2]), res = function (s) { return s[0] + '-' + s[1] + (tie ? '-' + (s[2] || 0) : ''); };   // "14-1-0 instead of 13-1-1", not "14-1 instead of 13-1-1"
     return (opt && opt.team === false ? '' : '<b>' + esc(U.teamName(r.t)) + '</b>: ') + 'starting ' + ui.plink(r.inP) + ' (' + esc(DP.regretLine(r.inP, r.inL)) + (r.from === 'minors' ? ', in the minors' : ', on the bench') + ') instead of ' + ui.plink(r.outP) + ' (' + esc(DP.regretLine(r.outP, r.outL)) + ') would have made it ' + res(r.s1) + ' instead of ' + res(r.s0) + (r.gmin ? ' (the swap gets the team to the ' + ((DP.E.RULES && DP.E.RULES.goalieMinGP) || 2) + '-start goalie minimum)' : '') + (r.flip ?' and <b>won the matchup</b>' : '') + '.';
@@ -59,7 +71,7 @@
   // a team's regrets over every finished week (needs the week files loaded)
   DP.teamRegrets = function (t, ns) {
     var out = [];
-    ns.forEach(function (n) { var R = DP.lineupRegrets(n); if (R) R.forEach(function (r) { if (r.t === t) out.push(r); }); });
+    ns.forEach(function (n) { var R = DP.lineupRegrets(n, t); if (R) R.forEach(function (r) { out.push(r); }); });
     return out;
   };
 })();
