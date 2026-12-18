@@ -1,5 +1,5 @@
 {
-  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'status' notes are shown on the page as written. 'games' = the group games (date, start time in Eastern time, the two countries, the city), 'playoffs' = the playoff slots.",
+  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'out' = players who were on a list and then withdrew or were ruled out (name -> country, date, why: 'withdrew' or 'injured'); the page shows them as out. 'status' notes are shown on the page as written. 'games' = the group games (date, start time in Eastern time, the two countries, the city), 'playoffs' = the playoff slots.",
   "name": "2027 IIHF World Junior Championship",
   "start": "2026-12-26",
   "end": "2027-01-05",
@@ -50,8 +50,8 @@
     ]
   ],
   "status": [
-    "Norway is in Group B: NHL.com (December 7) lists Canada's group as Czechia, Latvia, Norway and Switzerland. Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
-    "Rosters added so far: Canada (final), Czechia (25-player nomination), Finland (camp group of 25), United States, Slovakia and Germany (preliminary; they get cut down before the tournament) and Sweden. Switzerland, Latvia and Norway aren't added yet. A player missing from a preliminary list can still be added, and one on it can still be cut."
+    "Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
+    "All ten rosters are in. Final: Canada, Sweden, Norway and Czechia (the federation's nomination for the tournament). Still camp or preliminary lists, cut down before December 26: the United States, Finland, Slovakia, Germany, Switzerland and Latvia. A player missing from a camp list can still be added, and one on it can still be cut."
   ],
   "rosters": {
     "CAN": [
@@ -80,7 +80,6 @@
     ],
     "USA": [
       "Wyatt Cullen",
-      "Will Horcoff",
       "Victor Plante",
       "Teddy Mutryn",
       "Sammy Nelson",
@@ -101,7 +100,6 @@
       "Henry Brzustewicz",
       "Drew Schock",
       "Chase Reid",
-      "Charlie Trethewey",
       "Carter Amico",
       "Blake Fiddler",
       "Asher Barnett",
@@ -110,34 +108,33 @@
       "Brady Knowling"
     ],
     "SVK": [
-      "Luka Radivojevič",
-      "Adam Goljer",
-      "Filip Kovalčík",
-      "Michal Čapoš",
-      "Adam Kalman",
-      "Matúš Lisý",
-      "Patrik Rusznyák",
-      "Jakub Floris",
-      "Patryk Zubek",
-      "Tomáš Chrenko",
-      "Adam Nemec",
-      "Ján Chovan",
-      "Michal Svrček",
-      "Lucian Bernát",
-      "Tobias Tomík",
-      "Andreas Straka",
-      "Ivan Matta",
-      "Jakub Dubravík",
-      "Lukáš Tomka",
-      "Ivan Bercik",
-      "Samuel Hybský",
-      "Samuel Karsay",
-      "Maxim Simko",
-      "Samuel Murín",
-      "Timothy Kazda",
-      "Michal Prádel",
+      "Patrik Brezáni",
       "Samuel Hrenák",
-      "Patrik Brezáni"
+      "Michal Prádel",
+      "Michal Čapoš",
+      "Jakub Floriš",
+      "Adam Goljer",
+      "Adam Kalman",
+      "Filip Kovalčík",
+      "Luka Radivojevič",
+      "Patrik Rusznyák",
+      "Patryk Zubek",
+      "Ivan Berčík",
+      "Lucian Bernat",
+      "Jakub Dubravík",
+      "Samuel Hybský",
+      "Ján Chovan",
+      "Tomáš Chrenko",
+      "Timothy Kazda",
+      "Samuel Karšay",
+      "Ivan Matta",
+      "Samuel Murín",
+      "Adam Nemec",
+      "Michal Svrček",
+      "Andreas Straka",
+      "Maxim Šimko",
+      "Tobias Tomík",
+      "Lukáš Tomka"
     ],
     "DEU": [
       "Max Bleicher",
@@ -147,7 +144,7 @@
       "Felix Krüger",
       "Gordejs Radionovs",
       "Gregor Stocker",
-      "Mortiz Warnecke",
+      "Moritz Warnecke",
       "Max Calce",
       "Luis Becker",
       "Rihards Griva",
@@ -210,7 +207,7 @@
       "Jakub Frolo",
       "Tomáš Poletín",
       "Adam Benák",
-      "Matouš Jan Kucharčík",
+      "Jan Matouš Kucharčík",
       "Jakub Lev",
       "Vít Macek",
       "Václav Nestrašil",
@@ -247,22 +244,135 @@
       "Matias Vanhanen",
       "Jeremi Virtanen",
       "Max Westergård"
+    ],
+    "CHE": [
+      "Matia Birchler",
+      "Gian-Andri Steinmann",
+      "Jovin Trachsel",
+      "Lou Bächler",
+      "Simon Bär",
+      "Finn Bichsel",
+      "Laurin Fuhrer",
+      "Gaël Haas",
+      "Nik Lehmann",
+      "Luca Nappiot",
+      "Elia Pedrotti",
+      "Guus van der Kaaij",
+      "Dennis van Gessel",
+      "Niklas Aebli",
+      "Mike Aeschlimann",
+      "Thierry Andrey",
+      "Anton Besanidis",
+      "Marc Bissig",
+      "Lionel Dedial",
+      "Flavien Etter",
+      "Noah Franzina",
+      "Sol Fueter",
+      "Cyrill Henry",
+      "Jan Kneubühler",
+      "Elia Liniger",
+      "Jonah Neuenschwander",
+      "Maxime Sauthier",
+      "Florian Schenk",
+      "Lars Steiner"
+    ],
+    "LVA": [
+      "Ivans Kufterins",
+      "Patriks Plūmiņš",
+      "Iļja Ņikitins",
+      "Krišjānis Sārts",
+      "Rolands Naglis",
+      "Reinis Auziņš",
+      "Oskars Lūks",
+      "Adrians Kļaviņš",
+      "Reinholds Circenis",
+      "Herberts Laugalis",
+      "Leonards Aleksandrs Grundmanis",
+      "Ričards Lisovskis",
+      "Markuss Saviels",
+      "Daniels Serkins",
+      "Roberts Jānis Polis",
+      "Kārlis Flugins",
+      "Roberts Naudiņš",
+      "Rūdolfs Bērzkalns",
+      "Martins Klaucāns",
+      "Stefans Rots",
+      "Davids Tarvids",
+      "Daniels Reidzāns",
+      "Henrijs Ģirts Upenieks",
+      "Kristers Obuks",
+      "Magnuss Avotiņš",
+      "Roberts Freidenfelds",
+      "Kārlis Tamenieks",
+      "Andrejs Losāns"
+    ],
+    "NOR": [
+      "Maximillian Vatn Aas",
+      "Olivers Freimanis",
+      "Felix Timraz-Westin",
+      "Sondre Berg",
+      "Axel Eker Christoffersen",
+      "Noah Sandø Gagnås",
+      "Alexander Moltu Kiønig",
+      "Fredrik Tunge Lunde",
+      "Marius Määttänen",
+      "Nils Sunde",
+      "Philip Tollefsen",
+      "Niklas Aaram-Olsen",
+      "Niclas Kylevik Ekeland",
+      "Mikkel Eriksen",
+      "Jonas Frostestad Gulbrandsen",
+      "Tor Elis Viking Hansson",
+      "Birk Hjelmås",
+      "Ola Hyldmo",
+      "August Jones-Nilsson",
+      "Casper Kjølmoen",
+      "Tinus Luc Koblar",
+      "Mathias Wetlesen Lierhagen",
+      "Tobias Aase Stensland",
+      "Romeo Edvardsen Sørensen",
+      "Linus Loob Trygg"
     ]
   },
   "rosterNotes": {
     "CAN": "final roster, named December 7",
-    "USA": "preliminary camp roster (29), named November 30; final roster due December 24",
-    "SVK": "preliminary roster, named November 26",
-    "DEU": "second preliminary roster, named December 11",
-    "SWE": "as listed on Wikipedia on December 12 (not marked final)",
-    "CZE": "25-player nomination reported by Czech media on December 10 (3 G, 8 D, 14 F); not marked final, and some clubs call it preliminary",
-    "FIN": "camp group of 25, named December 12 (it goes to a camp in Camrose before the tournament; not marked final)"
+    "USA": "preliminary camp roster, named November 30; 27 left after Will Horcoff (December 14) and Charlie Trethewey (December 17) withdrew; final 25 due by December 24",
+    "SVK": "preliminary list for the final preparation phase, named November 26; 27 left after defenceman Matúš Lisý was ruled out injured (December 16); no final roster yet",
+    "DEU": "second camp list (26), named December 11; one more cut before the tournament (final list reported for December 21)",
+    "SWE": "final 25, named December 4; Karl Annborn replaced the injured Ola Palme on December 9",
+    "CZE": "the federation's 25-player nomination for the tournament (December 2), with reserves on standby; some outlets still call it a camp roster",
+    "FIN": "camp group of 25, named December 12; the tournament roster is named at the end of camp (by December 24)",
+    "CHE": "29-player camp list, named December 1; cut to 25, final roster expected December 23",
+    "LVA": "28 candidates for the camp in Lloydminster, named December 16; final roster due December 25",
+    "NOR": "final 25-player squad (3 G, 8 D, 14 F) from the Norwegian federation"
+  },
+  "out": {
+    "Will Horcoff": {
+      "c": "USA",
+      "d": "2026-12-14",
+      "why": "withdrew"
+    },
+    "Charlie Trethewey": {
+      "c": "USA",
+      "d": "2026-12-17",
+      "why": "withdrew"
+    },
+    "Matúš Lisý": {
+      "c": "SVK",
+      "d": "2026-12-16",
+      "why": "injured"
+    },
+    "Ola Palme": {
+      "c": "SWE",
+      "d": "2026-12-09",
+      "why": "injured"
+    }
   },
   "aliases": {
-    "Will Horcoff": "William Horcoff",
-    "Mikey Berchild": "Michael Berchild"
+    "Mikey Berchild": "Michael Berchild",
+    "Will Horcoff": "William Horcoff"
   },
-  "checked": "2026-12-13",
+  "checked": "2026-12-18",
   "sources": [
     {
       "name": "Wikipedia: 2027 World Junior Ice Hockey Championships",
@@ -295,6 +405,54 @@
     {
       "name": "Leijonauutiset: Finland's World Juniors camp group (Finnish)",
       "url": "https://leijonauutiset.fi/maajoukkueet/nuoret-leijonat-suuntaavat-kanadaan-tassa-suomen-mm-leirille-valitut-25-pelaajaa/"
+    },
+    {
+      "name": "USA Hockey: preliminary roster",
+      "url": "https://teamusa.usahockey.com/news_article/show/1370784-2027-u-s-national-junior-team-preliminary-roster-released"
+    },
+    {
+      "name": "Daily Faceoff: Trethewey to miss the tournament",
+      "url": "https://dailyfaceoff.com/news/usa-charlie-trethewey-miss-2027-iihf-world-junior-championship-pittsburgh-penguins"
+    },
+    {
+      "name": "Swedish federation: Sweden's roster (Swedish)",
+      "url": "https://swehockey.se/toppnyheter/haer-aer-juniorkronornas-trupp-till-jvm-2027/"
+    },
+    {
+      "name": "Sweden Herald: Annborn replaces Palme",
+      "url": "https://swedenherald.com/article/palme-misses-jvm-annborn-replaces"
+    },
+    {
+      "name": "Czech federation: the nomination (Czech)",
+      "url": "https://www.czehockey.cz/novinky/10078-trener-jan-tomajko-zverejnil-nominaci-na-mistrovstvi-sveta-junioru-2027"
+    },
+    {
+      "name": "Yle: Finland's camp group (Finnish)",
+      "url": "https://yle.fi/a/7-10110387"
+    },
+    {
+      "name": "STVR: Slovakia's list (Slovak)",
+      "url": "https://spravy.stvr.sk/2026/11/rozdiely-boli-minimalne-rozhodovali-detaily-hokejova-dvadsiatka-pozna-nominaciu-do-zaverecnej-pripravy/"
+    },
+    {
+      "name": "Sportnet: Lisý injured (Slovak)",
+      "url": "https://sportnet.sme.sk/spravy/hokej-slovensko-lisy-zranenie-ms-v-hokeji-do-20-rokov-2027/"
+    },
+    {
+      "name": "NHL.com: Germany's camp in Cold Lake (German)",
+      "url": "https://www.nhl.com/de/news/deb-u20-fliegt-zur-zweiten-wm-vorbereitungsphase-nach-cold-lake"
+    },
+    {
+      "name": "Swiss federation: Switzerland's camp list (German)",
+      "url": "https://www.sihf.ch/de/news/u20/20262027/schweizer-u20-nati-startet-mit-29-spielern-in-die-wm-vorbereitung-2026/"
+    },
+    {
+      "name": "Latvian federation: Latvia's candidates (Latvian)",
+      "url": "https://www.lhf.lv/lv/jaunumi/juniori-dosies-uz-kanadu-zinami-ari-ziemelamerikas-kandidati"
+    },
+    {
+      "name": "Norwegian federation: Norway's squad (Norwegian)",
+      "url": "https://www.hockey.no/nyheter/2026/her-er-norges-tropp-til-u20-vm-i-canada/"
     }
   ],
   "games": [

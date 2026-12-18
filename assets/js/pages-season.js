@@ -357,10 +357,13 @@
     Object.keys(W.groups || {}).forEach(function (g) { W.groups[g].teams.forEach(function (c) { teams[c] = g; }); });
     var norm = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
     Object.keys(W.rosters || {}).forEach(function (c) { if (Array.isArray(W.rosters[c])) W.rosters[c].forEach(function (n) { named[norm((W.aliases || {})[n] || n)] = c; }); });
+    // W.out: on a list, then withdrew or ruled out injured ({c, d, why}); he stays with that country, marked out
+    var out = {};
+    Object.keys(W.out || {}).forEach(function (n) { out[norm((W.aliases || {})[n] || n)] = W.out[n]; });
     // a player named to a roster plays for that country, even when the nationality on file differs (Boumedienne: FIN on file, Sweden's roster)
     var row = function (p, r, owned, nhl) {
-      var nc = named[norm(p.n)] || null, nat = nc || p.nat;
-      return { p: p, r: r, nat: nat, onFile: nat !== p.nat ? p.nat : null, g: teams[nat] || null, owned: owned, nhl: nhl, named: nc };
+      var k = norm(p.n), nc = named[k] || null, o = nc ? null : out[k] || null, nat = nc || (o && o.c) || p.nat;
+      return { p: p, r: r, nat: nat, onFile: nat !== p.nat ? p.nat : null, g: teams[nat] || null, owned: owned, nhl: nhl, named: nc, out: o };
     };
     var V = DP.radarView ? DP.radarView() : null, seen = {}, rows = [];
     (V ? V.rows : []).forEach(function (r) {
@@ -473,7 +476,7 @@
           { k: 'line', l: 'This season', v: null, f: function (r) { var l = r.r && r.r.lines && r.r.lines[0]; return l ? '<span class="small">' + esc(l[0]) + ' ' + (r.p.slot === 'G' || r.p.G ? l[2] + ' GP' : l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'tour', l: 'At the tournament', v: function (r) { var t = DP.wjcLine(r.p); return t ? (t.G ? t.gp : t.pts + t.gp / 100) : null; }, f: function (r) { var t = DP.wjcLine(r.p); return t ? '<span class="small nw">' + esc(wjcText(t)) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'stock', l: 'Stock', cls: 'num', v: function (r) { return r.r ? r.r.stock : null; }, f: function (r) { return r.r ? U.fmt(r.r.stock, 1) + ' <span class="faint small">#' + r.r.rank + '</span>' : '<span class="faint">–</span>'; } },
-          { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : 0; }, f: function (r) { return r.named ? '<span class="badge good">named</span>' : '<span class="faint small">–</span>'; } }
+          { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : r.out ? -1 : 0; }, f: function (r) { return r.named ? '<span class="badge good">named</span>' : r.out ? '<span class="badge warn">' + (r.out.why === 'injured' ? 'out, injured' : 'withdrew') + '</span> <span class="faint small nw">' + esc(U.date(new Date(r.out.d + 'T12:00:00Z'))) + '</span>' : '<span class="faint small">–</span>'; } }
         ]
       });
     }
