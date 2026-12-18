@@ -121,4 +121,5 @@ jobs:
           python tools/test/check_nhlteams.py || rc=1
           python tools/test/check_live.py || rc=1
           python tools/test/check_pbpcor.py || rc=1
+          python tools/test/check_avail.py || rc=1
           exit $rc

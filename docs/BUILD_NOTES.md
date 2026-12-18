@@ -869,14 +869,35 @@ New rule (`availability()` in `tools/build_data.py` -> `p.av`; `prepPlayer()` in
 - Skaters only: being in tonight's Daily Faceoff lineup (`p.dep.ln`, chart updated within 4 days) counts as one more
   game played; out of it, one game missed. Not used for a player on the injury list.
 - Players with no NHL games yet get the same treatment: same per-game rates, games = availability x games left.
-- A player the NHL lists with no team (his NHL page was read and has no current team) and no games this season is an
-  unsigned free agent: no games until he signs (`no_team()` in `season_to_date`). Evander Kane, unsigned all season,
+- A player the NHL lists with no team (his NHL page was read and has no current team) is an unsigned free agent: no
+  games until he signs (`no_team()` in `season_to_date`). Until the fourth data audit (2026-12-18) this held only when
+  he hadn't played this season and the availability step had no record of him, so 16 free agents kept small
+  projections: a released goalie (Jonas Johansson, 4 GP for OTT: 7.8 more games on TBL, his export team) and players
+  whose export team gave them a record (Safonov VAN, Tynan COL: 3.1 each). Now it holds either way, for this season's
+  games and the long-run share alike. Their label is unchanged (the export's team): unsigned draft picks have no NHL
+  team either, and there the export's team is the one holding their rights. Evander Kane, unsigned all season,
   kept his preseason 74 GP and topped the dashboard's free agents in December 2026. A signing gives him a team, and the
   usual projection, in the next build. The label shows "no NHL team" where Fantrax's export says "(N/A)", and a free
   agent the export had no team for who has signed since shows his new team (engine.js, `p.t`).
-- Stored history: `raw/2026-27/avail/weeks.json` (games played per completed fantasy week, fetched once from the NHL
-  stats API's date-range reports) and `raw/2026-27/avail/injury_days.json` (each night's injury list; backfilled from
-  the nightly commits of `tools/research/injuries.json` since 2026-09-26).
+- Stored history: `raw/2026-27/avail/weeks.json` (games played per completed fantasy week, from the NHL stats API's
+  date-range reports) and `raw/2026-27/avail/injury_days.json` (each night's injury list; backfilled from the nightly
+  commits of `tools/research/injuries.json` since 2026-09-26).
+- Fourth data audit fixes (2026-12-18). (1) A finished week was stored by the first build after it ended and never read
+  again. The build of Dec 14, 04:15 UTC ran before the NHL's report had TBL @ STL from the night before, so week 11
+  was stored one game short for those 38 players (16 owned): skaters about 0.06 low (Hedman 0.881, should be about
+  0.946), goalies about 0.04 (Binnington). A week is now read again each build until a build three or more days after
+  it ended has read it (`AV_SETTLE`, "f" in the file: the date that read it), like the game logs' and Cor's three-day
+  re-read; weeks 1-10, read on Dec 12 and equal to the game logs, were marked as settled. (2) A traded player's weeks
+  were meant to be measured against the team he played for, but the summary report has no team field (every stored
+  week had none), so they were measured against his team now: Braden Schneider, NYR to BUF, 0.931 instead of about
+  0.981; other traded players 0.003-0.006. The team now comes from the game logs (`_gl_teams()`: the team in each of
+  his games that week; two teams in one week still use his team now). The game logs are written after the build, so a
+  week's last night counts from the next build. Every stored week's games played matched the game logs exactly
+  except week 11's 38 players. (3) The build worked out 0 for players sent down with no recent games (Cole Beaudoin,
+  Zach Dean), but zeros were left out of league.js and the engine fell back to projected GP / 84 (3-5% of their team's
+  games a week); a worked-out 0 is now written. Rebuilt with the fixes: 47 players' availability moved (17 owned),
+  e.g. Hedman 0.881 to 0.946, Carlson 0.913 to 0.974, Schneider 0.931 to 0.981, Binnington 0.314 to 0.350, matching
+  the audit's recount. Checked in `tools/test/check_avail.py` (re-read window, an empty answer, traded players).
 
 Backtest (scratch scripts; NHL stats API weekly games played, injury lists and Daily Faceoff lineups as committed each
 night): cutoffs after weeks 4, 5, 6, 7 and 8; target = each player's games over the next week, the next two weeks, and
