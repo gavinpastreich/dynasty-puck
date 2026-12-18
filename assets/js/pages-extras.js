@@ -26,7 +26,7 @@
         rows: assets, sort: 'rank', desc: false, page: 100, csv: 'trade-value-chart.csv',
         search: function (a) { return a.kind === 'player' ? a.p.n + ' ' + (a.p.gm || 'FA') : E.pickLabel(a.pk) + ' pick ' + a.pk.owner; },
         filters: [{ l: 'Type', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies'], ['pick', 'Picks'], ['mnr', 'MNR prospects']], fn: function (a, v) { return v === 'pick' ? a.kind === 'pick' : a.kind === 'player' && (v === 'mnr' ? a.p.ct === 'MNR' : a.p.slot === v); } },
-          { l: 'Owner', opts: [['', 'All'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.code]; })), def: '', fn: function (a, v) { var o = a.kind === 'pick' ? a.pk.owner : a.p.gm; return v === '__fa' ? !o : o === v; } }],
+          { l: 'Owner', opts: [['', 'All'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), def: '', fn: function (a, v) { var o = a.kind === 'pick' ? a.pk.owner : a.p.gm; return v === '__fa' ? !o : o === v; } }],
         rowCls: function (a) { var o = a.kind === 'pick' ? a.pk.owner : a.p.gm; return (o === me && me ? 'mine' : '') + (a.rank > 1 && assets[a.rank - 2] && assets[a.rank - 2].tier !== a.tier ? ' sep' : ''); },
         cols: [{ k: 'rank', l: '#', cls: 'num', v: function (a) { return a.rank; } },
           { k: 'tier', l: 'Tier', cls: 'num', v: function (a) { return a.tier; }, f: function (a) { return '<span class="badge info">T' + a.tier + '</span>'; } },
@@ -117,7 +117,7 @@
       // differed by a category from Monte Carlo noise (174-153-33 here, 175-153-32 there: fourth HQ usability test)
       var expBy = {}; (E.expStandings || []).forEach(function (r) { expBy[r.t] = r; });
       var rows = E.teams.map(function (t) { var a = act && !act.odd ? act.rec[t] : null; return { t: t, a: a, x: expBy[t], div: div[t] || '', pct: a ? (a.W + a.T / 2) / Math.max(1, a.W + a.L + a.T) : null }; });
-      var recX = function (r) { return r.x ? U.fmt(r.x.W, 0) + '-' + U.fmt(r.x.L, 0) + '-' + U.fmt(r.x.T, 0) : '–'; };
+      var recX = function (r) { return r.x ? U.wlt(r.x) : '–'; };
       var tbl = ui.table(U.qs('#st-table', el), {
         rows: rows, sort: act && !act.odd ? 'pct' : 'proj', csv: 'dynasty-puck-standings.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [
@@ -185,21 +185,21 @@
           var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
           var lines = [
             (gi + 1) + '. ' + U.teamName(g[1]) + ' at ' + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.pct(mc.win) + ' / ' + U.pct(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(15 - ea, 1) + '.',
-            '   Edges: ' + g[1] + ' in ' + edgeA.join('/') + '; ' + g[2] + ' in ' + edgeB.join('/') + '. Swing cats: ' + swing.join(', ') + '.',
-            '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + (gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk: ' + g[1] + ' ' + U.pct(A.r.gFail) + ', ' + g[2] + ' ' + U.pct(B.r.gFail) + '.' : '')
+            '   Edges: ' + U.teamName(g[1]) + ' in ' + edgeA.join('/') + '; ' + U.teamName(g[2]) + ' in ' + edgeB.join('/') + '. Swing cats: ' + swing.join(', ') + '.',
+            '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk: ' + U.teamName(g[1]) + ' ' + U.pct(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.pct(B.r.gFail) + '.' : '')
           ];
-          if (inj.length) lines.push('   Missing: ' + inj.map(function (p) { return p.n + ' (' + p.gm + ')'; }).join(', ') + '.');
+          if (inj.length) lines.push('   Missing: ' + inj.map(function (p) { return p.n + ' (' + U.teamName(p.gm) + ')'; }).join(', ') + '.');
           var sx = stOf[g[1] + '|' + g[2]];
           if (sx) {
-            var stl = [sx.a, sx.b].filter(function (x) { return x.sw >= 0.03; }).map(function (x) { return x.t + ' ' + U.pct(x.poW) + ' with a win, ' + U.pct(x.poL) + ' with a loss'; });
+            var stl = [sx.a, sx.b].filter(function (x) { return x.sw >= 0.03; }).map(function (x) { return U.teamName(x.t) + ' ' + U.pct(x.poW) + ' with a win, ' + U.pct(x.poL) + ' with a loss'; });
             if (stl.length) lines.push('   Playoff odds at stake: ' + stl.join('; ') + '.' + (motw === sx ? ' Matchup of the week.' : ''));
           }
           text = text.concat(lines);
-          cards.push('<div class="card" style="margin-bottom:12px"><h3>' + U.teamBadge(g[1]) + ' ' + esc(U.teamName(g[1])) + ' <span class="muted">at</span> ' + esc(U.teamName(g[2])) + ' <span class="badge ' + (tone === 'coin flip' ? 'warn' : 'good') + '">' + esc(tone === 'coin flip' ? 'coin flip' : fav + ' ' + U.pct(favP)) + '</span> <a class="btn sm" style="margin-left:auto" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open matchup</a></h3>' +
+          cards.push('<div class="card" style="margin-bottom:12px"><h3>' + U.teamBadge(g[1]) + ' ' + esc(U.teamName(g[1])) + ' <span class="muted">at</span> ' + esc(U.teamName(g[2])) + ' <span class="badge ' + (tone === 'coin flip' ? 'warn' : 'good') + '">' + esc(tone === 'coin flip' ? 'coin flip' : U.teamName(fav) + ' ' + U.pct(favP)) + '</span> <a class="btn sm" style="margin-left:auto" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open matchup</a></h3>' +
             '<p class="small">' + lines.map(function (l) { return esc(l.trim()); }).join('<br>') + '</p></div>');
         });
         if (gradsThisWeek.length) {
-          var gl = 'Graduation watch: ' + gradsThisWeek.map(function (x) { return x[0].n + ' (' + x[0].gm + ', ' + x[1].cgp + '/' + x[1].thr + ')'; }).join(', ') + ' projected to cross the career-GP line this week.';
+          var gl = 'Graduation watch: ' + gradsThisWeek.map(function (x) { return x[0].n + ' (' + U.teamName(x[0].gm) + ', ' + x[1].cgp + '/' + x[1].thr + ')'; }).join(', ') + ' projected to cross the career-GP line this week.';
           text.push('', gl); cards.push('<div class="callout warn">' + esc(gl) + '</div>');
         }
         // waiver watch: the three free agents with the strongest Breakout Watch signal (any age), for the week being previewed

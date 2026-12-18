@@ -74,7 +74,7 @@
     return m.dr > 0 ? '<span class="good">▲' + m.dr + '</span>' : m.dr < 0 ? '<span class="bad">▼' + (-m.dr) + '</span>' : '<span class="faint">–</span>';
   }
   function reportHref(k, y) { return U.hash('draft', null, { p: k, y: y && y !== 2027 ? y : undefined }); }
-  function nameHtml(x) { return '<a class="plink" href="' + reportHref(x.k) + '">' + esc(x.n) + '</a>' + (x.gm ? ' <span class="badge info" title="Already on a league roster">' + esc(x.gm) + '</span>' : x.p ? ' <span class="badge" title="In Fantrax\'s player pool already">in Fantrax</span>' : ''); }
+  function nameHtml(x) { return '<a class="plink" href="' + reportHref(x.k) + '">' + esc(x.n) + '</a>' + (x.gm ? ' <span class="badge info" title="' + esc('On ' + U.poss(U.teamName(x.gm)) + ' roster') + '">' + esc(U.teamAbbr(x.gm)) + '</span>' : x.p ? ' <span class="badge" title="In Fantrax\'s player pool already">in Fantrax</span>' : ''); }
   function bioTxt(x) { return [x.pos, x.nat, x.dob ? 'b. ' + new Date(x.dob + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '', x.ht, x.wt ? x.wt + ' lb' : ''].filter(Boolean).join(' · '); }
   function newsLi(it, who) {
     return '<li class="newsitem"><span class="faint small nd">' + esc(day(it.d)) + '</span><div><a href="' + esc(it.u) + '" target="_blank" rel="noopener">' + esc(it.t) + '</a> ' + (it.k || []).map(tagHtml).join(' ') +
@@ -305,11 +305,11 @@
     U.qsa('[data-d]', body).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { tab: 'league', d: b.dataset.d }); }); });
     ui.table(U.qs('#ld', body), {
       rows: rows, sort: 'ov', desc: false, page: 60, csv: 'league-draft-' + which + '.csv', search: function (r) { return r.pk.n + ' ' + (r.pk.owner || '') + ' ' + (r.pk.orig || ''); },
-      filters: [{ l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.code]; })), fn: function (r, v) { return r.pk.owner === v || r.pk.orig === v; } },
+      filters: [{ l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (r, v) { return r.pk.owner === v || r.pk.orig === v; } },
         { l: 'Round', opts: [['', 'All']].concat(Array.apply(null, Array(d.rounds)).map(function (_, i) { return [String(i + 1), 'R' + (i + 1)]; })), fn: function (r, v) { return r.pk.rd === +v; } }],
       rowCls: function (r) { return r.pk.owner === me ? 'mine' : ''; },
       cols: [{ k: 'ov', l: 'Pick', cls: 'num', v: function (r) { return r.pk.ov; } }, { k: 'rd', l: 'Rd', cls: 'num', v: function (r) { return r.pk.rd; } },
-        { k: 'owner', l: 'Made by', v: function (r) { return r.pk.owner || ''; }, f: function (r) { return '<b>' + esc(r.pk.owner || '?') + '</b>' + (r.pk.orig !== r.pk.owner ? ' <span class="small muted">(' + esc(r.pk.orig || '?') + '\'s pick)</span>' : ''); } },
+        { k: 'owner', l: 'Made by', v: function (r) { return r.pk.owner || ''; }, f: function (r) { return (r.pk.owner ? U.teamChip(r.pk.owner, { b: 1 }) : '<b>?</b>') + (r.pk.orig !== r.pk.owner ? ' <span class="small muted">(' + esc(U.poss(U.teamName(r.pk.orig || '?'))) + ' pick)</span>' : ''); } },
         { k: 'n', l: 'Player', v: function (r) { return r.pk.n; }, f: function (r) { return r.p ? ui.plink(r.p) + ' <span class="faint small">' + esc(r.p.slot + ' · ' + (r.p.dr ? 'NHL ' + r.p.dr[0] + ' #' + r.p.dr[2] : '')) + '</span>' : esc(r.pk.n); } },
         { k: 'now', l: 'Now with', v: function (r) { return r.p ? (r.p.gm || 'FA') : ''; }, f: function (r) { return r.p ? ui.owner(r.p) : ''; } },
         { k: 'line', l: 'This season', v: function (r) { var l = r.rr && r.rr.lines[0]; return l ? l[5] : null; }, f: function (r) { var l = r.rr && r.rr.lines[0]; return l ? '<span class="small nw">' + esc(r.p.slot === 'G' ? l[0] + ' ' + l[2] + ' GP, ' + U.rate(l[5]) : l[0] + ' ' + l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]) + '</span>' : ''; } },
@@ -438,7 +438,7 @@
       h += '<div class="controls"><label>I\'m drafting for ' + ui.teamSelect('mk-team', me, 'Nobody (watch only)') + '</label><button class="btn" id="mk-new">↻ New mock</button>' +
         (me && !done ? '<button class="btn ghost" id="mk-auto">Auto-pick the rest</button><button class="btn ghost" id="mk-odds">🎲 Odds at my picks</button>' : '') + (done ? '<button class="btn ghost" id="mk-copy">📋 Copy results</button>' : '') + '<span id="mk-msg" class="small muted"></span></div>';
       if (me) h += picksCard(st, me, odds);
-      h += '<div class="grid g2"><div class="card"><h2>' + (done ? 'Draft complete' : onClock.owner === me ? '⏰ You\'re on the clock: pick ' + DP.pickLabel(st.i + 1) : 'Pick ' + DP.pickLabel(st.i + 1) + ' · ' + esc(onClock.owner)) + '</h2>' + (done ? gradesHtml(st, me) : '<div id="mk-avail"></div>') + '</div>';
+      h += '<div class="grid g2"><div class="card"><h2>' + (done ? 'Draft complete' : onClock.owner === me ? '⏰ You\'re on the clock: pick ' + DP.pickLabel(st.i + 1) : 'Pick ' + DP.pickLabel(st.i + 1) + ' · ' + esc(U.teamName(onClock.owner))) + '</h2>' + (done ? gradesHtml(st, me) : '<div id="mk-avail"></div>') + '</div>';
       h += '<div class="card"><h2>Draft board</h2><div id="mk-log"></div></div></div>';
       if (me) h += '<div class="card" style="margin-top:14px"><h2>★ My queue</h2><div class="hint">Your own order. When you auto-pick (or run the odds), your pick is the first player in the queue who is still there; with none left, the model takes the best value for you. Saved on this device.</div>' +
         (queue.length ? '<ol class="small" style="margin:0;padding-left:20px">' + queue.map(function (k, i) {
@@ -465,7 +465,7 @@
       }
       U.qs('#mk-log', el).innerHTML = '<div class="tbl-wrap" style="max-height:560px;overflow:auto"><table class="t"><thead><tr><th class="num">Pick</th><th>Team</th><th>Player</th><th class="num">Value</th></tr></thead><tbody>' + st.order.map(function (o, i) {
         var l = st.log[i], mine = o.owner === me;
-        return '<tr class="' + (mine ? 'mine' : '') + '"><td class="num">' + DP.pickLabel(i + 1) + '</td><td>' + esc(o.owner) + (o.orig !== o.owner ? ' <span class="faint small">(' + esc(o.orig) + ')</span>' : '') + '</td><td>' + (l ? '<a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a> <span class="faint small">' + esc(l.x.pos) + '</span>' : (i === st.i ? '<b>on the clock</b>' : '')) + '</td><td class="num">' + (l ? U.fmt(l.x.v, 1) : '') + '</td></tr>';
+        return '<tr class="' + (mine ? 'mine' : '') + '"><td class="num">' + DP.pickLabel(i + 1) + '</td><td>' + U.teamLabel(o.owner) + (o.orig !== o.owner ? ' <span class="faint small">(from ' + esc(U.teamName(o.orig)) + ')</span>' : '') + '</td><td>' + (l ? '<a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a> <span class="faint small">' + esc(l.x.pos) + '</span>' : (i === st.i ? '<b>on the clock</b>' : '')) + '</td><td class="num">' + (l ? U.fmt(l.x.v, 1) : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
 
       U.qs('#mk-team', el).addEventListener('change', function (e) { DP.go('mock', null, { team: e.target.value || 'none' }); });
@@ -499,7 +499,7 @@
     };
     var h = '<div class="card" style="margin-bottom:14px"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ': picks and needs</h2><p class="small">' + (mine.length ? mine.map(function (i) {
       var o = st.order[i], l = st.log[i];
-      return '<b>' + DP.pickLabel(i + 1) + '</b>' + (o.orig !== me ? ' <span class="faint">(' + esc(o.orig) + '\'s)</span>' : '') + range(o.orig) + (l ? ' → <a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a>' : '');
+      return '<b>' + DP.pickLabel(i + 1) + '</b>' + (o.orig !== me ? ' <span class="faint">(' + esc(U.poss(U.teamName(o.orig))) + ')</span>' : '') + range(o.orig) + (l ? ' → <a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a>' : '');
     }).join(' · ') : 'No 2027 picks (traded away).') + '</p><p class="small muted">MNR pipeline: ' + cnt.F + ' F · ' + cnt.D + ' D · ' + cnt.G + ' G. The model\'s GMs lean toward D with fewer than 5 and G with fewer than 2 in the pipeline.</p>';
     if (odds && !odds.picks.length) h += '<p class="small muted">No more picks after this one.</p>';
     if (odds && odds.picks.length) {
@@ -521,7 +521,7 @@
     var mine = g[me];
     return (mine ? '<p>Your haul: ' + mine.list.map(function (l) { return '<b>' + DP.pickLabel(st.log.indexOf(l) + 1) + '</b> <a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a> <span class="faint small">' + esc(l.x.pos) + '</span>'; }).join(' · ') + '</p>' : '') +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Grade</th><th class="num">Value drafted</th><th class="num">vs slot value</th><th>Picks</th></tr></thead><tbody>' + rows.map(function (o) {
-        return '<tr class="' + (o.t === me ? 'mine' : '') + '"><td><b>' + esc(o.t) + '</b></td><td><b>' + o.grade + '</b></td><td class="num">' + U.fmt(o.v, 1) + '</td><td class="num">' + ui.delta(o.d, 1) + '</td><td class="small">' + o.list.map(function (l) { return esc(l.x.name); }).join(', ') + '</td></tr>';
+        return '<tr class="' + (o.t === me ? 'mine' : '') + '"><td>' + U.teamChip(o.t, { b: 1 }) + '</td><td><b>' + o.grade + '</b></td><td class="num">' + U.fmt(o.v, 1) + '</td><td class="num">' + ui.delta(o.d, 1) + '</td><td class="small">' + o.list.map(function (l) { return esc(l.x.name); }).join(', ') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small muted">Grade = value drafted minus what the league\'s 2026 rookie-draft curve says those slots are worth, ranked across teams.</p>';
   }
   function shareText(st, me) {

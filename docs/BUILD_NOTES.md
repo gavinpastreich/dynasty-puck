@@ -2062,3 +2062,28 @@ A test run through the holiday week on a phone, with the Fantrax copy three days
 - **Weeks Fantrax can't give lineups for** (no API key): `history()` in tools/scoreboard.py re-counts a week from the
   starters stored in raw/2026-27/weekly/week_NN.json once it is 3 days past its end (`rec["lineups"] = "stored"`).
   Weeks 10 and 11 re-counted this way match the Fantrax-slot counts exactly.
+
+## Fifth usability pass on the HQ (2026-12-18)
+A test run that moved the clock to deadline day, finals week and the offseason (`page.clock.setFixedTime`), plus a sweep
+for Fantrax codes printed as text. What changed, and where:
+- **When trades are closed.** `E.tradesClosed()` is true from the trade deadline until the end of the last week in
+  `E.weeks` (`E.seasonEnd()`, 11:59 PM ET on its end date). After that the trade pages show the offseason note (trades
+  are open; the hometown discount needs the player held since the deadline) and the dashboard header reads "season over".
+  The Commissioner Checks' "late trades" only count trades up to the season's end.
+- **Deadline day.** `DP.deadlineNote()` adds a note in the last two days ("in 8 hours 59 minutes", with a link to the
+  Deadline hub); the dashboard passes `noSoon` since it has its own countdown. The Deadline hub's countdown shows hours
+  and minutes on the last day (it showed "0 days 0 hours").
+- **Pending free agents** (`DP.pendingUFA`) leave out RFAs and ELCs whose first contract decision is next summer: the model
+  lists them as UFA only because its pick is to let them walk. Players 27+ (the age rule) still count.
+- **Commissioner's action list** (`DP.actionTable`) uses each player's current team (`p.gm`), not the contract sheet's, and
+  leaves off players on no roster with a note naming them.
+- **Graduation week.** `E.graduation` projects the crossing when expected games reach the games still needed minus half a
+  game (rounding a fractional projection), but only when the season has that many games left, so the contract model's
+  "graduates this season" agrees with it (check_trade).
+- **Records** print through `U.wlt()`, which rounds wins and losses and takes ties as the rest, so the three always add up
+  to the categories played.
+- **Team names.** Traded picks (`E.pickLabel`), Fantrax transaction labels (`U.fxLabel`, which swaps a trailing "(CODE)"
+  for the team's name), the wire, trade history, the week preview, the feed and the draft pages name teams in full or by
+  badge. Team filters list names, not codes. The GM handle shown faintly beside a full team name stays.
+- **Phone header.** Below 520 px the Fantrax button drops the word "Fantrax", and below 430 px the team button shows only
+  the badge, so the search box went from 18 px to 144 px wide on a 390 px phone.

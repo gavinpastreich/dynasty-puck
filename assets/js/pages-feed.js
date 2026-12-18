@@ -20,7 +20,7 @@
     ((DP.league && DP.league.trades) || []).forEach(function (tr) {
       out.push({ d: tr.date, k: 'trade', teams: tr.teams.slice(), w: 5, html: '<b>Trade</b>: ' + tr.teams.map(function (t) {
         var got = tr.moves.filter(function (m) { return m.to === t; });
-        return U.teamChip(t, { link: 1 }) + ' got ' + (got.length ? got.map(function (m) { var p = m.id && E.byId[m.id]; return p ? ui.plink(p) : esc(m.label); }).join(', ') : 'nothing listed');
+        return U.teamChip(t, { link: 1 }) + ' got ' + (got.length ? got.map(function (m) { var p = m.id && E.byId[m.id]; return p ? ui.plink(p) : esc(U.fxLabel(m.label)); }).join(', ') : 'nothing listed');
       }).join('; ') + '. <a href="#/history">Trade History →</a>' });
     });
     // adds and drops (one item per team per day)
@@ -67,7 +67,7 @@
         sw.sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
         var top = sw.slice(0, 6).filter(function (x) { return E.byId[x.id]; }), gap = Math.round((Date.parse(V.dates[i]) - Date.parse(V.dates[i - 1])) / 864e5);
         if (!top.length) continue;
-        out.push({ d: V.dates[i], k: 'value', teams: top.map(function (x) { return E.byId[x.id].gm; }).filter(Boolean), w: 0, html: '<b>Value swings</b>' + (gap > 1 ? ' over ' + gap + ' days' : '') + ': ' + top.map(function (x) { var p = E.byId[x.id]; return ui.plink(p) + ' ' + ui.delta(x.d, 1) + (p.gm ? ' <span class="faint small">' + esc(p.gm) + '</span>' : ''); }).join(', ') + '. <a href="#/movers">Market Movers →</a>' });
+        out.push({ d: V.dates[i], k: 'value', teams: top.map(function (x) { return E.byId[x.id].gm; }).filter(Boolean), w: 0, html: '<b>Value swings</b>' + (gap > 1 ? ' over ' + gap + ' days' : '') + ': ' + top.map(function (x) { var p = E.byId[x.id]; return ui.plink(p) + ' ' + ui.delta(x.d, 1) + (p.gm ? ' ' + U.teamLabel(p.gm) : ''); }).join(', ') + '. <a href="#/movers">Market Movers →</a>' });
       }
     }
     out.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.w - a.w; });

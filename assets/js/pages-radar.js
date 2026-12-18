@@ -202,7 +202,7 @@
     ui.table(U.qs('#rk', body), {
       rows: V.rows, sort: 'rank', desc: false, csv: 'prospect-radar.csv', page: 80,
       search: function (r) { return r.p.n + ' ' + (r.p.gm || 'unowned') + ' ' + (r.p.t || '') + ' ' + (r.where ? r.where.lg + ' ' + r.where.team : ''); },
-      filters: [{ l: 'Show', opts: [['', 'All prospects'], me ? ['mine', 'My team'] : null, ['owned', 'Rostered (MNR)'], ['un', 'Unowned']].filter(Boolean).concat(DP.meta.gms.map(function (g) { return [g.code, g.code]; })), def: scope, fn: function (r, v) { return inScope(r, v, me); } },
+      filters: [{ l: 'Show', opts: [['', 'All prospects'], me ? ['mine', 'My team'] : null, ['owned', 'Rostered (MNR)'], ['un', 'Unowned']].filter(Boolean).concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), def: scope, fn: function (r, v) { return inScope(r, v, me); } },
         { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (r, v) { return r.p.slot === v; } },
         { l: 'Playing in', opts: [['', 'Anywhere'], ['NHL', 'NHL'], ['AHL', 'AHL'], ['NCAA', 'NCAA'], ['CHL', 'CHL (OHL/WHL/QMJHL)'], ['USHL', 'USHL'], ['Europe', 'Europe'], ['none', 'No games yet']], fn: function (r, v) { return r.grp === v; } },
         { l: 'News', opts: [['', 'Any'], ['y', 'Has headlines (14 days)']], fn: function (r) { return r.news14.length > 0; } }],

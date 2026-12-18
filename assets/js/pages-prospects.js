@@ -46,7 +46,7 @@
       el.innerHTML = h;
       wireTabs(el, 'prospects', q);
       var body = U.qs('#pr-body', el);
-      var teamF = { l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.code]; })), def: ft, fn: function (p, v) { return (p.p || p).gm === v; } };
+      var teamF = { l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), def: ft, fn: function (p, v) { return (p.p || p).gm === v; } };
       if (tab === 'grad') {
         var rows = mnr.map(function (p) { return { p: p, g: E.graduation(p) }; });
         var nhlNow = function (x) { return !!(x.p.l14 && x.p.l14[0] > 0); }, SLOT = { A: 'Active', R: 'Bench', M: 'Minors', IR: 'IR' };

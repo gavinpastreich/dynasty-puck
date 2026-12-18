@@ -78,6 +78,8 @@
     var t = DP.state.team, b = U.qs('#teambtn');
     b.innerHTML = t ? U.teamBadge(t, 'sm') + '<span class="tn">' + esc(U.teamName(t)) + '</span>' : '<span aria-hidden="true">🧢</span><span class="tn">Pick your team</span>';
     b.title = t ? 'Your team: ' + U.teamName(t) + ' (' + t + '). Click to change.' : 'Choose your team';
+    // its name hides on a narrow phone (the badge stays), so the button says who it is itself
+    b.setAttribute('aria-label', t ? 'Your team: ' + U.teamName(t) + ' (change)' : 'Pick your team');
   }
 
   DP.openPicker = function () {
@@ -266,7 +268,7 @@
     }
     function row(x, i) {
       var cls = i === hl ? 'hl' : '';
-      if (x.kind === 'player') return '<button data-i="' + i + '" class="' + cls + '">' + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span style="margin-left:auto" class="small">' + (x.p.gm ? esc(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
+      if (x.kind === 'player') return '<button data-i="' + i + '" class="' + cls + '">' + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span style="margin-left:auto" class="small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
       if (x.kind === 'team') return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">🧢</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span><span style="margin-left:auto" class="small muted">Team Hub</span></button>';
       return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span><span style="margin-left:auto" class="small muted">' + esc(x.sub) + '</span></button>';
     }

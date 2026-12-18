@@ -92,7 +92,7 @@
             cols: [
               { k: 'd', l: 'Date', v: function (m) { return m.d; }, f: function (m) { return '<span class="small nw">' + esc(day(m.d)) + '</span>'; } },
               { k: 'type', l: 'Type', v: function (m) { return m.type; }, f: function (m) { var k = KIND[m.type] || [m.type, '']; return '<span class="badge ' + k[1] + '">' + esc(k[0]) + '</span>'; } },
-              { k: 'n', l: 'What', v: function (m) { return m.n; }, f: function (m) { var p = DP.E.byId[m.id]; return p ? ui.pcell(p, { pos: 1 }) : esc(m.n); } },
+              { k: 'n', l: 'What', v: function (m) { return m.n; }, f: function (m) { var p = DP.E.byId[m.id]; return p ? ui.pcell(p, { pos: 1 }) : esc(U.fxLabel(m.n)); } },
               { k: 'from', l: 'From', v: function (m) { return m.from || ''; }, f: function (m) { return m.from ? U.teamLabel(m.from) : '<span class="muted">FA</span>'; } },
               { k: 'to', l: 'To', v: function (m) { return m.to || ''; }, f: function (m) { return m.to ? U.teamLabel(m.to) : '<span class="muted">FA</span>'; } },
               { k: 'ct', l: 'Contract', v: function (m) { return m.sal || 0; }, f: function (m) { return m.type === 'cap' ? U.m(m.amt / 1e6, 2) : m.ct ? esc(m.ct) + (m.sal ? ' ' + U.m(m.sal / 1e6, 2) : '') : ''; } },

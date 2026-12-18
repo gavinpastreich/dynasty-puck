@@ -129,7 +129,7 @@
       var exp = E.P.filter(function (p) { return p.gm && p.ct !== 'MNR' && lastYear(p) >= 0; });
       ui.table(U.qs('#cap-exp', el), {
         rows: exp, sort: 'last', desc: false, csv: 'expiring-contracts.csv', search: function (p) { return p.n + ' ' + p.gm; },
-        filters: [{ l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.code]; })), def: me || '', fn: function (p, v) { return p.gm === v; } },
+        filters: [{ l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), def: me || '', fn: function (p, v) { return p.gm === v; } },
           { l: 'Next', opts: [['', 'All'], ['RFA', 'RFA / ELC up'], ['UFA', 'UFA']], fn: function (p, v) { var t = DP.nextLabel(p).t; return v === 'UFA' ? t.indexOf('UFA') === 0 : t && t.indexOf('UFA') !== 0; } }],
         cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'Team', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } }, { k: 'ct', l: 'Contract', v: function (p) { return p.ct; }, f: function (p) { return ui.pill(p.ct); } },
           { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return U.m(p.sal26); } },
@@ -159,9 +159,14 @@
   // the sheet's spelling of a name -> Fantrax's (as tools/build_data.py's aliases)
   var ALIAS = { matthewsavoie: 'mattsavoie' };
   DP.actionTable = function (box, team) {
-    var E = DP.E, acts = (DP.offseason.act27 || []).filter(function (a) { return !team || a.gm === team; });
+    var E = DP.E, acts = DP.offseason.act27 || [];
     var norm = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
     var rows = acts.map(function (a) { var p = E.P.find(function (x) { return norm(x.n) === norm(a.name) && x.gm; }) || E.P.find(function (x) { return norm(x.n) === norm(a.name); }) || (ALIAS[norm(a.name)] && E.P.find(function (x) { return norm(x.n) === ALIAS[norm(a.name)]; })); return { a: a, p: p }; });
+    // the sheet is a snapshot: a player since dropped (on no roster now) has no decision to make, and one traded since
+    // belongs to his new team (fifth HQ usability test: Matt Rempe, dropped, was still on Beginner's Luck's list)
+    var gone = rows.filter(function (r) { return r.p && !r.p.gm; });
+    rows = rows.filter(function (r) { return !(r.p && !r.p.gm) && (!team || (r.p ? r.p.gm : r.a.gm) === team); });
+    if (gone.length && !team) box.insertAdjacentHTML('afterend', '<p class="small muted">Left off: ' + gone.map(function (r) { return esc(r.a.name); }).join(', ') + ' (on the contract sheet, but on no roster now).</p>');
     // the price for each term: the league's own formulas, as the Model call, the option calculator, the Planner and the
     // player pages use them (BID/RFA1: mult x salary + $1M style, commissioner 2026-09-26; ELCs: the ELC menu; post-ELC
     // RFAs: base x premium). The sheet's 2027 tab adds $1.5M (config: initialAuctionRfa.sheet2027Tab) and prices ELCs
@@ -177,7 +182,9 @@
       cols: [{ k: 'n', l: 'Player', v: function (r) { return r.a.name; }, f: function (r) { return r.p ? ui.pcell(r.p) : esc(r.a.name); } }, { k: 'gm', l: 'GM', v: function (r) { return r.p && r.p.gm ? r.p.gm : r.a.gm; }, f: function (r) { return U.teamLabel(r.p && r.p.gm ? r.p.gm : r.a.gm); } },
         { k: 'ct', l: 'Contract', v: function (r) { return r.a.ct; }, f: function (r) { return ui.pill(r.a.ct); } },
         { k: 'sal', l: 'Salary', cls: 'num', v: function (r) { return r.a.sal; }, f: function (r) { return U.m(r.a.sal / 1e6); } },
-        { k: 'to', l: '2027-28', v: function (r) { return r.a.y2728; } }]
+        // what happens next under league rules (ELC up / RFA / UFA), as the expiring-contracts table says it; the sheet's
+        // column called ELCs "RFA"
+        { k: 'to', l: '2027-28', v: function (r) { return r.p && DP.nextLabel(r.p).t || r.a.y2728; } }]
         .concat([1, 2, 3, 4, 5, 6].map(function (y) { return { k: 'e' + y, l: y + 'yr', cls: 'num', v: function (r) { return price(r, y).v; }, f: function (r) { var x = price(r, y); return x.v === null ? '–' : x.sheet ? '<span title="The contract sheet\'s 2027 tab (its +$1.5M version): this player isn\'t matched to the model">' + U.m(x.v) + '*</span>' : U.m(x.v); } }; }))
         .concat([{ k: 'war', l: 'WAR 27-28', cls: 'num', v: function (r) { return r.p ? r.p.yWar[1] : null; }, f: function (r) { return r.p ? U.fmt(r.p.yWar[1], 1) : '–'; } },
           { k: 'rec', l: 'Model call', v: function (r) { return r.p ? DP.resignCall(r.p, r.a).label : ''; }, f: function (r) { if (!r.p) return '–'; var c = DP.resignCall(r.p, r.a); return '<span class="badge ' + c.cls + '">' + esc(c.label) + '</span>'; } }])

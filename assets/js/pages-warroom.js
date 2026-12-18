@@ -147,7 +147,7 @@
       // this season's trades only (from July 1, the offseason it began with): the list goes back to 2025-26 (fresh-eyes test)
       var y0 = String(E.YEARS[0]).slice(0, 4) + '-07-01', tn = tradeNets().filter(function (x) { return String(x.tr.date || '') >= y0; }), best = null;
       tn.forEach(function (x) { Object.keys(x.net).forEach(function (t) { if (!best || x.net[t] > best.v) best = { t: t, v: x.net[t], tr: x.tr }; }); });
-      h += '<div class="card"><h2>🤝 Trade of the year</h2><div class="hint">The biggest value win in any single ' + esc(E.YEARS[0]) + ' trade (since July 1, at today\'s dynasty values).</div>' + (best ? '<p>' + U.teamChip(best.t, { b: 1 }) + ' won the ' + esc(U.date(new Date(best.tr.date + 'T12:00:00Z'))) + ' deal by <b>' + U.fmt(best.v, 1) + '</b> dynasty value.</p><p class="small muted">' + best.tr.moves.map(function (m) { return esc(m.label) + ' → ' + esc(m.to); }).join(' · ') + '</p><p><a href="#/history">All trades →</a></p>' : '<p class="muted">No trades yet.</p>') + '</div>';
+      h += '<div class="card"><h2>🤝 Trade of the year</h2><div class="hint">The biggest value win in any single ' + esc(E.YEARS[0]) + ' trade (since July 1, at today\'s dynasty values).</div>' + (best ? '<p>' + U.teamChip(best.t, { b: 1 }) + ' won the ' + esc(U.date(new Date(best.tr.date + 'T12:00:00Z'))) + ' deal by <b>' + U.fmt(best.v, 1) + '</b> dynasty value.</p><p class="small muted">' + best.tr.moves.map(function (m) { return esc(U.fxLabel(m.label)) + ' → ' + esc(U.teamName(m.to)); }).join(' · ') + '</p><p><a href="#/history">All trades →</a></p>' : '<p class="muted">No trades yet.</p>') + '</div>';
       var adds = (DP.league.moves || []).filter(function (m) { return m.type === 'add' && E.byId[m.id] && E.byId[m.id].gm === m.to; }).map(function (m) { return E.byId[m.id]; });
       h += '<div class="card"><h2>🛒 Pickup of the year</h2><div class="hint">Players added from free agency this season (Fantrax log), by WAR.</div>' + (adds.length ? '<ul class="list-plain">' + top(adds, function (p) { return p.WAR; }).map(function (p) { return li(p, '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'); }).join('') + '</ul>' : '<p class="muted small">Fills in as GMs add free agents (logged nightly from Fantrax).</p>') + '</div>';
       var L = luck();
@@ -169,7 +169,7 @@
     var grads = ros.filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return E.graduation(p); }).filter(function (g) { return g.status === 'graduated' || g.week !== null; }).length;
     var lk = L ? L.find(function (x) { return x.t === t; }) : null;
     var real = act && !act.odd && act.rec[t];
-    var recV = real ? act.rec[t].W + '-' + act.rec[t].L + '-' + act.rec[t].T : U.fmt(s.exp.W, 0) + '-' + U.fmt(s.exp.L, 0) + '-' + U.fmt(s.exp.T, 0);
+    var recV = real ? act.rec[t].W + '-' + act.rec[t].L + '-' + act.rec[t].T : U.wlt(s.exp);
     var tile = function (l, v, d) { return DP.statTile(l, v, d); };
     var strengths = E.CATS.map(function (c, i) { return [c.l, s.rank[i]]; }).sort(function (a, b) { return a[1] - b[1]; });
     return '<div class="stats">' + tile('Category record', recV, real ? 'so far (Fantrax)' : 'projected for the season') + tile('Dynasty power', '#' + s.prank, 'now + dynasty + prospects') +
