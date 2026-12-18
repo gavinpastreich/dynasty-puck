@@ -121,15 +121,38 @@ feed without a whole league in it, now keeps the last good rosters (from Dec 15,
 page says the sync failed. **Until a key is added, the site can't see roster moves, trades or standings changes**
 made after Dec 15; NHL stats, projections and everything else keep updating.
 
-1. Signed in to the commissioner's Fantrax account, open **https://www.fantrax.com/developer** and request a key.
+1. Signed in to the commissioner's Fantrax account, open **https://www.fantrax.com/developer** and fill in
+   **Request an API Key** (checked 2026-12-18):
+   - *What is the key for?* **My own league.** That's a single-league key: it covers every call the site makes (league
+     info, rosters, standings, draft picks, matchup scores, player IDs and ADP) and keeps working when the league is
+     renewed for a new season.
+   - *What will you use the API for?* Something like: "The league's own website (rosters, standings, matchup scores
+     and contracts for our Fantrax league), refreshed nightly."
+   - A contact email. Fantrax reviews each request and emails the key once it's approved, so allow a few days.
 2. On GitHub: repo **Settings → Secrets and variables → Actions → New repository secret**. Name: `FANTRAX_API_KEY`,
    value: the key. Don't paste it anywhere else; GitHub keeps it encrypted.
 3. **Actions → Nightly data refresh → Run workflow**. The build log should say "Fantrax: synced 6xx rostered players".
+   It also fetches Fantrax's matchup scores for each week finished while there was no key (one request per week, once),
+   so the weekly results, records and history pick up those weeks too ("Fantrax: matchup scores for weeks ...").
+   If that line says the answer "couldn't be read", the answer is saved in `raw/2026-27/fantrax/matchup_unread.json`
+   for a fix; the weeks after it score normally.
 
-The key goes with every request as `?apiKey=` and an `X-API-Key` header. If Fantrax's developer page names a different
-parameter or header, add a repository **variable** (not secret) `FANTRAX_KEY_PARAM` or `FANTRAX_KEY_HEADER` with that
-name; no code change is needed. The in-browser live sync (the dot next to search) stays off without a key in the page,
-which a public site can't hold; the nightly and hourly jobs carry it.
+Fantrax's page says every request carries the key as the `apiKey` parameter, which is what the build sends (plus an
+`X-API-Key` header, harmless). If Fantrax ever renames it, add a repository **variable** (not secret)
+`FANTRAX_KEY_PARAM` with the new name; no code change is needed. Every request must also name the program in its
+User-Agent, which the build, the alerts and the source check do. The in-browser live sync (the dot next to search)
+stays off without a key in the page, which a public site can't hold; the nightly and hourly jobs carry it.
+
+**Fantrax's API terms** (same page): keys are for personal, non-commercial use or for tools that support leagues hosted
+on Fantrax, and the API and its data may not be used to copy or recreate a league (settings, rosters, contracts, picks,
+history) on another service that hosts fantasy leagues, or to build a product that competes with Fantrax. This site
+supports a Fantrax league, which is what keys are for, and so does the auction room (it runs the league's auction and
+the results go into Fantrax). The staging prototype of a league app of our own looks like what the second part rules
+out, so it shouldn't be started from data that came through the key.
+
+**When the league is renewed for 2027-28**, Fantrax gives the new season a new league id. The nightly asks Fantrax for
+the league's seasons and Data & Updates shows the new id once it exists; set `fantraxLeagueId` in
+`config/league.json` to it when the site should move to the new season.
 
 **Add the key before the trade deadline (Jan 29, 2027).** The hometown discount depends on who had each player at
 the deadline, and the site works that out from its Fantrax snapshots: each move is placed between the snapshot before it
