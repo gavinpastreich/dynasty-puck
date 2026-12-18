@@ -2,6 +2,8 @@ name: Live scoreboard
 # Scores the fantasy week in progress while NHL games are on (each team's locked Fantrax lineup x the NHL stats API
 # and live game feeds) and publishes one small file, score.json, to the 'live-data' branch. The site reads it from
 # there (config/league.json -> live.url). Nothing is committed to main and the site is not redeployed.
+# With a Fantrax API key it also publishes fx.json there (at most every 15 minutes): the rosters for the next lineup lock and
+# the standings, which the site's live sync reads (a browser can't hold the key, so the site never calls Fantrax).
 #
 # GitHub's scheduler starts this repository's timed jobs hours apart (an "hourly" job really runs every 3-7 hours),
 # so one run covers a whole game night instead of counting on the next one: it waits for the next puck drop (up to
@@ -33,13 +35,15 @@ jobs:
     timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
-      - name: Last published file
+      - name: Last published files
         run: |
           if git fetch -q --depth=1 origin live-data 2>/dev/null && git show FETCH_HEAD:score.json > score.json 2>/dev/null; then
             echo "Found the last published score.json"
           else
             rm -f score.json
           fi
+          # fx.json: the Fantrax rosters and standings this job publishes for the site (with an API key only)
+          if git show FETCH_HEAD:fx.json > fx.json 2>/dev/null; then echo "Found the last published fx.json"; else rm -f fx.json; fi
       - name: Follow tonight's games
         env:
           GH_TOKEN: ${{ github.token }}

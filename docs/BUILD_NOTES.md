@@ -39,9 +39,16 @@ lineup set for that period), getDraftPicks (future picks with original owner), g
 - tools/fantrax_api.py writes raw/2026-27/fantrax/snapshot.json and appends night-to-night roster changes to moves.json.
 - Build: Fantrax overrides CSV owner/contract/salary and adds lineup slot (A/R/M/IR); future pick ownership from Fantrax
   (all 126 picks for 2027-29 matched the trade-history replay exactly).
-- Browser: assets/js/live.js pulls rosters (next lock period) + standings on every visit and applies changes.
-- Headless Chromium in the cloud sandbox doesn't trust the proxy CA; tools/test/browser_check.js relays Fantrax
-  requests through curl instead of loosening TLS.
+- Since 2026-12-16 every request needs the league's API key, which a public page can't hold, so the browser never
+  calls Fantrax. The live scoreboard job (which has the key) reads the next lock period's rosters and the standings
+  on game days, every 15 minutes while games are on and every half hour while it waits for the first puck drop
+  (`fx_refresh()` in tools/scoreboard.py) and publishes them as fx.json next to score.json on the
+  live-data branch, only when they changed. assets/js/live.js reads fx.json on each visit and applies the changes when
+  it's newer than the nightly build and for the coming lock; otherwise the page stays on the nightly data and the chip
+  says "Nightly" (no fx.json yet, nothing newer, or rosters from before the last lock).
+- Headless Chromium in the cloud sandbox doesn't trust the proxy CA; tools/test/browser_check.js relays
+  raw.githubusercontent.com requests (score.json, fx.json) through curl instead of loosening TLS.
+  tools/test/live_fx_check.js covers the four fx.json cases in a browser and that the page makes no Fantrax requests.
 
 Tests (run before pushing; the browser ones need Playwright via PW_PATH):
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.

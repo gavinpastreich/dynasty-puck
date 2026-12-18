@@ -60,4 +60,6 @@ pages-thresholds.js, pages-agedrift.js, pages-market.js (Market Check: Fantrax A
 - League settings live in `config/league.json` (commissioner edits it on GitHub; the site rebuilds itself).
 - Fantrax league `cbufqc8umo5xrjzu`: public API at `https://www.fantrax.com/fxea/general/` (tools/fantrax_api.py). Since 2026-12-16 it needs an
   API key (GitHub secret `FANTRAX_API_KEY`, docs/COMMISSIONER.md); without one every build keeps the last good snapshot.
+  The site never calls Fantrax: the live job publishes rosters and standings as fx.json on `live-data` on game days (every 15 min while games are on)
+  (`fx_refresh()` in tools/scoreboard.py), read by assets/js/live.js (test: `node tools/test/live_fx_check.js`).
 - Raw data: `raw/2026-27/`. Fantrax's "+/-" column is roster-% change, not plus-minus.

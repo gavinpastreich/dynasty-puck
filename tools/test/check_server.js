@@ -325,7 +325,12 @@ const subj = (m) => { const x = /^Subject: (.*)$/m.exec((m && m.data) || ''); re
   ok(x4 && x4.status === 'hidden' && !(x4.give || []).length && !x4.from, T4 + ' gets a stand-in for the SPG–' + T3 + ' offer (' + (x4 && x4.status) + ')');
   // T4 asks SPG for the same player: T3 can't see this offer, so when T3 accepts, the server closes it
   let tid4 = null;
-  await allowed(M4, (FX) => { const tr = FX.send({ from: T4, to: 'SPG', give: [], get: ['p:' + spgCheap[0].id] }); tid4 = tr.id; }, T4 + ' asks SPG for ' + spgCheap[0].n);
+  // (with a full active roster the ask has to carry a drop, as the app makes a manager pick one)
+  await allowed(M4, (FX) => {
+    const ask = { from: T4, to: 'SPG', give: [], get: ['p:' + spgCheap[0].id] }, need = FX.dropNeed(ask, T4);
+    if (need > 0) ask.drop = { [T4]: FX.dropCands(ask, T4).slice(0, need).map((x) => x.p.id) };
+    tid4 = FX.send(ask).id;
+  }, T4 + ' asks SPG for ' + spgCheap[0].n);
   ok(!(await M3.pull()).doc.trades.some((x) => x.id === tid4 && x.status !== 'hidden'), T3 + ' can\'t see ' + T4 + '\'s offer to SPG');
   await refused(SPG, (FX) => { trOf(FX).status = 'done'; }, 'SPG marks its own offer done');
   await refused(SPG, (FX) => { const tr = trOf(FX); FX.execTrade(tr); }, 'SPG pushes its own offer through');

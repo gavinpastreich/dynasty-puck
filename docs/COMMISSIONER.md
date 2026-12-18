@@ -140,8 +140,10 @@ made after Dec 15; NHL stats, projections and everything else keep updating.
 Fantrax's page says every request carries the key as the `apiKey` parameter, which is what the build sends (plus an
 `X-API-Key` header, harmless). If Fantrax ever renames it, add a repository **variable** (not secret)
 `FANTRAX_KEY_PARAM` with the new name; no code change is needed. Every request must also name the program in its
-User-Agent, which the build, the alerts and the source check do. The in-browser live sync (the dot next to search)
-stays off without a key in the page, which a public site can't hold; the nightly and hourly jobs carry it.
+User-Agent, which the build, the alerts and the source check do. The site itself never calls Fantrax (a key in a
+public page would be anyone's). Once the key is saved, the live scoreboard job also reads the rosters and standings
+on game days (every 15 minutes while games are on, every half hour before) and publishes them next to the scores (fx.json on the `live-data` branch); every visit picks them up,
+and the dot next to search turns from "Nightly" to "Live". Without the key it stays "Nightly".
 
 **Fantrax's API terms** (same page): keys are for personal, non-commercial use or for tools that support leagues hosted
 on Fantrax, and the API and its data may not be used to copy or recreate a league (settings, rosters, contracts, picks,

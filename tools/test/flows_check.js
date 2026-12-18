@@ -756,12 +756,15 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   {
     const fc = await browser.newContext({ viewport: { width: 1360, height: 900 } });
     await fc.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
-    await fc.route('https://api.github.com/**', (r) => r.abort()); await fc.route('https://raw.githubusercontent.com/**', (r) => r.abort());
-    // Fantrax's roster response rebuilt from the build's own data, with $2.0M of cap moved from ROO to SPG
+    // the live job's fx.json (Fantrax rosters, published next to score.json) rebuilt from the build's own data, with
+    // $2.0M of cap moved from ROO to SPG; the page itself must never call Fantrax
+    let fxBody = null; const fxCalls = [];
+    await fc.route('https://api.github.com/**', (r) => r.abort());
+    await fc.route('https://raw.githubusercontent.com/**', (r) => /\/fx\.json(\?|$)/.test(r.request().url()) && fxBody ? r.fulfill({ status: 200, contentType: 'application/json', body: fxBody }) : r.abort());
     const mock = await (async () => {
       const t = await browser.newPage(); await t.route('https://www.fantrax.com/**', (r) => r.abort()); await t.goto(URL + 'rules'); await t.waitForTimeout(800);
       const v = await t.evaluate(() => {
-        const ids = DP.league.fantrax.teamIds, ST = { A: 'ACTIVE', R: 'RESERVE', M: 'MINORS', IR: 'INJURED_RESERVE' }, out = { period: 1, rosters: {} };
+        const ids = DP.league.fantrax.teamIds, ST = { A: 'ACTIVE', R: 'RESERVE', M: 'MINORS', IR: 'INJURED_RESERVE' }, lw = DP.E.lockWeek(), out = { at: new Date().toISOString(), period: lw === null ? DP.E.NW : lw + 1, rosters: {}, standings: null };
         Object.keys(ids).forEach((tid) => {
           const gm = ids[tid];
           out.rosters[tid] = { teamName: gm, salaryCap: (DP.E.capOf(gm, 0) + (gm === 'ROO' ? -2 : gm === 'SPG' ? 2 : 0)) * 1e6,
@@ -771,7 +774,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
       });
       await t.close(); return v;
     })();
-    await fc.route('https://www.fantrax.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: /getTeamRosters/.test(r.request().url()) ? mock.body : '[]' }));
+    fxBody = mock.body;
+    await fc.route('https://www.fantrax.com/**', (r) => { fxCalls.push(r.request().url()); r.abort(); });
     const fp = await fc.newPage(); const ferr = []; fp.on('pageerror', (e) => ferr.push(e.message));
     await fp.goto(URL + 'home'); await fp.waitForTimeout(3500);
     const lv = await fp.evaluate(() => ({ state: DP.live.state, ch: DP.live.changes.map((c) => c.type + ':' + c.to), roo: DP.E.teamCap('ROO')[0], spg: DP.E.teamCap('SPG')[0], txt: document.querySelector('#main').innerText }));
@@ -779,6 +783,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
     ok(Math.abs(lv.roo.cap - (mock.roo.cap - 2)) < 1e-6 && Math.abs(lv.spg.cap - (mock.spg.cap + 2)) < 1e-6 && Math.abs(lv.roo.space - (mock.roo.space - 2)) < 1e-6, 'live sync: both teams\' caps and cap space move by the traded amount');
     ok(/sent \$2\.0M of cap space/.test(lv.txt) && /took in \$2\.0M of cap space/.test(lv.txt), 'live sync: the dashboard activity card says who sent and who took in cap');
     ok(ferr.length === 0, 'live sync: no page errors (' + ferr.slice(0, 2).join(' | ') + ')');
+    ok(fxCalls.length === 0, 'live sync: the page never calls Fantrax itself (' + fxCalls.slice(0, 2).join(' | ') + ')');
     await fc.close();
   }
 

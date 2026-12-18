@@ -269,6 +269,12 @@
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages
     var old = U.qs('#main'), main = old.cloneNode(false);
+    // a new page starts at the top. Scrolled there before the new content goes in, as well as after: left at the old
+    // page's spot while the new one is laid out, the browser's scroll anchoring (it keeps what was on screen in place)
+    // later moved the page down when something went in above, such as the "Fantrax data out of date" banner
+    // (flows: a new page starts at the top)
+    var fresh = current !== route;
+    if (fresh) window.scrollTo(0, 0);
     old.parentNode.replaceChild(main, old);
     ui.tipHide();
     // the fantasy app's league clock: waivers, review windows and offers whose time has come settle before the page shows
@@ -282,7 +288,6 @@
     }
     // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
     // (fresh-eyes test)
-    if (current !== route) window.scrollTo(0, 0);
     current = route;
     clampIntro(main);
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
@@ -293,6 +298,7 @@
     if (fm) focusBack(fm, main);
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
+    if (fresh) window.scrollTo(0, 0);
   }
   DP.render = render;
   // the skip button (first Tab stop): to the page's heading (the app's pages: the content under its tab row)
