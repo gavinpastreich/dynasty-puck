@@ -136,6 +136,13 @@ Scoreboard + weekly history (2026-11-09):
   Fantrax's public API returns the locked lineup of any period (`getTeamRosters&period=N`), so a week = Active slots
   x NHL date-range stats. Pt-D counts points from players in D slots. Checked against the Fantrax standings after
   6 weeks: 26 of 1,260 team-category decisions differ (near-ties in estimated Cor).
+- A week whose locked lineups can't be read (Fantrax has refused requests without an API key since Dec 16, 2026):
+  `scoreboard()` scores it with each team's last locked lineup the snapshot kept (`last_lineups()`, the snapshot's
+  `current.active`) and flags score.json `est: {period, fetched}`. The Live Scoreboard says so at the top, Home's
+  tile and My Page tag it "estimated lineups", and `E.history()` never counts an estimated week (not even a finished
+  one); `history()` and `week_days()` (the saved weekly history and the day-by-day flow) only use the week's own
+  lineups, so such a week is missing from them. check_scoreboard.js expects every finished week that locked before
+  the last Fantrax snapshot to be in the history. With no lineups at all the page says the week can't be scored.
 - Game day in progress (until 4 AM Eastern): NHL live feeds. Box score = G, A, PIM, SOG, hits, blocks, takeaways,
   goalie lines (all exact vs the stats API on an 11-game night); play-by-play = special-teams points (a goal with
   more players on the ice than the opponent); Cor = counted from the play-by-play like every finished day

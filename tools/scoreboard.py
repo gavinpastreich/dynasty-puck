@@ -118,6 +118,16 @@ def period_lineups(period, teams, snap=None):
     return None
 
 
+def last_lineups(snap):
+    """(period, {team code: [(fantrax id, None)]}): the last locked lineups the nightly Fantrax snapshot kept. For a week
+    whose own lineups can't be read (Fantrax has refused requests without an API key since Dec 16, 2026) the live
+    scoreboard uses them as an estimate, labeled as one (score.json "est"); the saved weekly history never does."""
+    cur = (snap or {}).get("current") or {}
+    if cur.get("period") and cur.get("active"):
+        return cur["period"], {c: [(fid, None) for fid in ids] for c, ids in cur["active"].items()}
+    return None, None
+
+
 def period_bench(period, teams):
     """{team code: {'bench': [(fantrax id, position)], 'minors': [...]}} for a Fantrax period: the players who were not in
     the locked lineup (Reserve = bench, Minors), for the "lineup regrets" (what a swap would have changed)."""
@@ -378,15 +388,23 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
     day = game_day(now)
     last_done = min(dt.date.fromisoformat(w["end"]), day - dt.timedelta(days=1))   # finished days: exact stats
     start = dt.date.fromisoformat(w["start"])
+    est = None
     if cache is not None and cache.get("lineups", {}).get("n") == w["n"]:   # locked for the week: one download is enough
         lineups = cache["lineups"]["v"]
     else:
         lineups = period_lineups(w["n"], teams, snap)
         if cache is not None and lineups:
             cache["lineups"] = {"n": w["n"], "v": lineups}
+        if not lineups:   # this week's lineups can't be read: each team's last locked lineup, as an estimate
+            p0, lu0 = last_lineups(snap)
+            if lu0 and p0 < w["n"]:
+                lineups, est = lu0, {"period": p0, "fetched": (snap or {}).get("fetched")}
+                log(f"  ! Scoreboard: no Fantrax lineups for period {w['n']}; estimating with each team's period {p0} lineup")
     base = {"week": w["n"], "from": w["start"], "to": None, "asOf": now.isoformat(timespec="minutes"), "test": bool(os.environ.get("DP_NOW")),
             "period": w["n"], "final": day > dt.date.fromisoformat(w["end"]), "live": None, "teams": {},
             "corNote": "Cor counted from NHL play-by-play (on-ice shot attempts at 5-on-5 and with a goalie pulled); Fantrax's own count can differ by a little"}
+    if est:
+        base["est"] = est
     if not lineups:
         log(f"  ! Scoreboard: no Fantrax lineups for period {w['n']}")
         return base

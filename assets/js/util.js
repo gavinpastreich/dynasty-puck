@@ -175,6 +175,15 @@
   U.fxText = function () { var d = U.fxDate(); return d ? d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
   // hours the Fantrax snapshot is behind the build (0 when there is none to compare)
   U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
+  // a week the live scoreboard scores with each team's last known lineup, because Fantrax's own locked lineups for it
+  // can't be read (score.json "est", tools/scoreboard.py last_lineups): the short tag and the full note
+  U.scEst = function (sc) { return sc && sc.est ? ' <span class="badge warn" title="' + esc(U.scEstText(sc)) + '">estimated lineups</span>' : ''; };
+  U.scEstText = function (sc) {
+    var e = (sc && sc.est) || {}, f = e.fetched ? new Date(e.fetched) : null, wk = (DP.E && DP.E.weeks || []).filter(function (w) { return w.n === e.period; })[0];
+    return 'Fantrax\'s locked lineups for Week ' + sc.week + ' can\'t be read (its API has needed a key since Dec 16), so this week is scored with each team\'s last lineup the site has: ' +
+      (wk && wk.po ? 'playoffs round ' + wk.po : 'Week ' + e.period) + '\'s' + (f && !isNaN(f) ? ', as of ' + f.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') +
+      '. Anyone moved into or out of a lineup since then is wrong here, so it is an estimate: Fantrax has the real score, and this week won\'t count in the standings or records here.';
+  };
   // next to a hometown discount that a gap in the Fantrax record leaves unconfirmed (E.htdUnsure)
   U.htdQ = function (p) { return DP.E && DP.E.htdUnsure && DP.E.htdUnsure(p) ? ' <span class="warn small" title="A roster move for him came between two Fantrax snapshots taken on either side of the trade deadline, so it may have come before the deadline or after: check its date in Fantrax\'s transaction log">(unconfirmed)</span>' : ''; };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };

@@ -176,8 +176,10 @@
     }).join('') + '</div>';
   }
   function currentWeek(sc, w, me) {
+    if (!sc.teams || !Object.keys(sc.teams).length)
+      return '<div class="callout warn small">⚠️ <b>' + esc(weekLabel(w)) + ' can\'t be scored here yet</b>: Fantrax\'s locked lineups for it can\'t be read (its API has needed a key since Dec 16). Fantrax has the score; the <a href="#/matchup">Matchup Simulator</a> still projects the week.</div>';
     var L = sc.live, nPre = L ? L.games.filter(function (g) { return g.st === 'pre'; }).length : 0, nLive = feed.nLive();
-    var h = '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
+    var h = (sc.est ? '<div class="callout warn small">⚠️ <b>Estimated lineups.</b> ' + esc(U.scEstText(sc)) + '</div>' : '') + '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
       (sc.final ? ' · <b>final</b>' : (sc.to ? ' · finished days through <b>' + esc(U.date(new Date(sc.to + 'T12:00:00Z'))) + '</b> are exact' : '') +
         (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + ' in progress</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
       (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '. Cor is counted from the NHL play-by-play: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled, which lands within 7-8 attempts a season per player of Fantrax\'s own count (tested on 2025-26)' + (L && !sc.final ? ', the same way for games still being played' : '') + '.' +
