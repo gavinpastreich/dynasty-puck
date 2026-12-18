@@ -81,6 +81,11 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
       pg.on('console', (m) => { if (m.type() === 'error' && !downOk(m.text()) && !/status of 409|Failed to load resource|assets\.nhle|ERR_CONNECTION|net::ERR|SSL certificate error occurred when fetching the script/.test(m.text())) errs.push(name + ': ' + m.text()); });
       pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
       PAGES.push([name, pg]);
+      // requests still open, for the failure dump (a page stuck on "Loading" names the file it waits for)
+      const open = new Map(); pg._open = open;
+      pg.on('request', (q) => open.set(q, Date.now()));
+      pg.on('requestfinished', (q) => open.delete(q));
+      pg.on('requestfailed', (q) => open.delete(q));
       pg.on('dialog', (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
       return pg;
     };
@@ -313,6 +318,9 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
         await pg.screenshot({ path: path.join(SHOTS, 'fail-' + name + '.png'), fullPage: true });
         const said = await pg.evaluate(() => { const m = document.querySelector('main') || document.body; return location.hash + ' | ' + m.innerText.replace(/\s+/g, ' ').slice(0, 600); });
         console.log('  ' + name + ' showed: ' + said);
+        const st = await pg.evaluate(() => document.readyState + ', ' + performance.getEntriesByType('resource').sort((x, y) => y.duration - x.duration).slice(0, 5).map((r) => r.name.replace(/^.*\/\/[^/]+/, '') + ' ' + Math.round(r.duration) + 'ms').join(', '));
+        console.log('  ' + name + ' document ' + st);
+        console.log('  ' + name + ' still loading: ' + ([...pg._open].map(([q, t]) => q.url().replace(/^.*\/\/[^/]+/, '') + ' (' + Math.round((Date.now() - t) / 1000) + 's)').join(', ') || 'nothing'));
       } catch (e2) { console.log('  ' + name + ': ' + e2.message.slice(0, 120)); }
     }
     try { console.log('  server log tail:\n' + dc('logs', '--tail', '30', 'auction').split('\n').map((l) => '    ' + l).join('\n')); } catch (e2) { /* down */ }
