@@ -157,7 +157,9 @@ if (O && O.t) {
     ok(zero.filter((p) => !p.G && p.pre[0] > 0).every((p) => Object.keys(IX).every((k) => {
       const c = IX[k], base = p.pre[c] / p.pre[0] * (c === 5 ? lv.SOG : c === 8 ? lv.Blk : c === 9 ? tk.env : 1);
       if (k === 'PtD' && p.pos !== 'D') return p.p26[c] === 0;
-      return near(p.p26[c] / p.p26[0], SH[k] === 1 ? base : MU[k] + SH[k] * (base - MU[k]), 0.006 / p.p26[0] + 1e-9);
+      // both p26 figures are rounded to 0.01, so the rate can be off by (0.005 + 0.005 x rate) / GP
+      const want = SH[k] === 1 ? base : MU[k] + SH[k] * (base - MU[k]);
+      return near(p.p26[c] / p.p26[0], want, 0.006 * (1 + Math.abs(want)) / p.p26[0] + 1e-9);
     })), 'no NHL games yet: every rate = average + shrink x (preseason rate x level - average)');
     const sg = R.shrinkG || {};
     ok(sg.SV > 0.3 && sg.SV <= 1 && typeof MU.SV === 'number', `goalie SV% pulled toward ${MU.SV} (x${sg.SV})`);

@@ -16,7 +16,6 @@ fourth (and this season), log loss and Brier vs the base with only back-to-back.
 import math
 import os
 import sys
-import urllib.parse
 from collections import defaultdict
 from datetime import date
 
@@ -27,8 +26,7 @@ SEASONS = [20222023, 20232024, 20242025, 20252026, 20262027]
 
 
 def goalie_games(season):
-    exp = urllib.parse.quote(f"seasonId={season} and gameTypeId=2")
-    url = f"{API.STATS}/goalie/summary?isAggregate=false&isGame=true&cayenneExp={exp}"
+    url = f"{API.STATS}/goalie/summary?isAggregate=false&isGame=true&cayenneExp={API.season_exp(season)}"
     d = API.get_paged(url, f"goaliegames_summary_{season}_2", max_age_days=None if season < 20262027 else 0.25,
                       sort=("gameId", "playerId"), uniq=("gameId", "playerId"))
     return (d or {}).get("data", [])

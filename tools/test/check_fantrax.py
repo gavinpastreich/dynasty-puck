@@ -187,5 +187,48 @@ import scoreboard as SB  # noqa: E402
 ok(SB.period_lineups(11, {}, feed()) == {"A": [("p000", "F"), ("p002", "D")], "B": [("p001", "G")]},
    "the scoreboard takes a league server snapshot's lineups (not Fantrax's)")
 
+# Dec 16, 2026: Fantrax started answering requests without a key with {"error": ...}; the build took that for an empty
+# league and logged 622 drops. A refusal or a feed without a whole league must keep the last good snapshot.
+import json  # noqa: E402
+import tempfile  # noqa: E402
+KEYMSG = {"error": {"onScreen": False, "code": "WARNING", "message": "This API requires an API key. Request one at https://www.fantrax.com/developer"}}
+ok(FX.refused(KEYMSG).startswith("This API requires an API key"), "refused: the key error")
+ok(FX.refused([{"id": "a"}]) == "" and FX.refused({"rosters": {}}) == "" and FX.refused(None) == "", "refused: real answers are not refusals")
+_key = FX.API_KEY
+FX.API_KEY = ""
+ok(FX.url("getLeagueInfo?leagueId=x") == FX.BASE + "getLeagueInfo?leagueId=x", "url: no key, no key parameter")
+FX.API_KEY = "k 1"
+ok(FX.url("getLeagueInfo?leagueId=x").endswith("?leagueId=x&apiKey=k+1") and FX.url("getPlayerIds").endswith("getPlayerIds?apiKey=k+1"),
+   "url: the key is added (and escaped) after any other parameters")
+FX.API_KEY = _key
+_get, _path = FX.API.get, FX.API._path
+with tempfile.TemporaryDirectory() as tmp:
+    FX.API._path = lambda k: os.path.join(tmp, k + ".json")
+    open(FX.API._path("fx_x"), "w").write(json.dumps(KEYMSG))
+    FX.API.get = lambda u, k, max_age_days=None: KEYMSG
+    ok(FX.cached("getAdp?sport=NHL", "fx_x") is None and not os.path.exists(FX.API._path("fx_x")), "cached: a refusal is not returned or kept")
+    FX.API.get = lambda u, k, max_age_days=None: [{"id": "a1", "ADP": 3}]
+    ok(FX.cached("getAdp?sport=NHL", "fx_y") == [{"id": "a1", "ADP": 3}], "cached: a real answer comes back")
+    FX.API.get, FX.API._path = _get, _path
+    # sync() against a refusing or empty feed: the committed snapshot and moves stay as they were
+    paths = (FX.SNAP, FX.MOVES, FX.WEEKS)
+    FX.SNAP, FX.MOVES, FX.WEEKS = (os.path.join(tmp, f) for f in ("snap.json", "moves.json", "weeks.json"))
+    prev = {"fetched": "2026-12-15T12:32:56+00:00", "rosters": {"p%d" % i: {"team": "A"} for i in range(600)}, "teams": {"A": {}}}
+    json.dump(prev, open(FX.SNAP, "w"))
+    json.dump([{"d": "2026-12-14", "type": "add"}], open(FX.MOVES, "w"))
+    before = open(FX.SNAP).read() + open(FX.MOVES).read()
+    _fs, _off = FX.fetch_snapshot, FX.API.OFFLINE
+    FX.API.OFFLINE = False
+    for label, fake in (("refused", lambda: (_ for _ in ()).throw(FX.FantraxRefused(KEYMSG["error"]["message"]))),
+                        ("empty league", lambda: {"fetched": "2026-12-16T01:00:00+00:00", "rosters": {}, "teams": {}, "picks": [], "standings": [], "names": {}}),
+                        ("partial feed", lambda: {"fetched": "2026-12-16T01:00:00+00:00", "rosters": {"p1": {"team": "A"}}, "teams": {"A": {}}, "picks": [], "standings": [], "names": {}})):
+        FX.fetch_snapshot = fake
+        said = []
+        snap, mv = FX.sync(log=said.append)
+        ok(snap == prev and mv == [{"d": "2026-12-14", "type": "add"}] and open(FX.SNAP).read() + open(FX.MOVES).read() == before
+           and any("using snapshot from 2026-12-15" in x for x in said), f"sync keeps the last good snapshot on a {label} answer ({said})")
+    FX.fetch_snapshot, FX.API.OFFLINE = _fs, _off
+    FX.SNAP, FX.MOVES, FX.WEEKS = paths
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

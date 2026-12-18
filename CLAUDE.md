@@ -34,7 +34,7 @@ tracker behind the Draft Center and Mock Draft (`tools/research/draft_tracker.py
 (`tools/value_history.js` -> data/values.js; re-scores the whole history itself when engine.js changes), Line & PP
 Changes (`tools/research/depth_log.py` -> data/depthlog.js), pages-tape.js (Tale of the Tape), pages-tour.js (Start Here), pages-flow.js (day-by-day win odds from
 `SB.week_days()` -> data/weeks/dNN.js). The NHL
-stats API caps responses at 100 rows: always fetch reports through `get_paged()` in `tools/nhl_api.py`. If you change the prospect model in
+stats API caps responses at 100 rows: always fetch reports through `get_paged()` in `tools/nhl_api.py`, and since 2026-12-17 it only answers nhl.com-shaped filters: build them with `season_exp()`/`date_exp()` there. If you change the prospect model in
 `assets/js/engine.js`, bump `E.PROSPECT_MODEL` and run `node tools/prospect_radar.js --backfill` in a full clone.
 Nightly also runs `node tools/presim.js` (precomputed 1,500-season sim -> data/sim.js; regenerate it after a local data build) and `node tools/qc_sources.js` (re-checks standings, rosters and every owned player's NHL totals against the sources -> data/qc.js, shown on Data & Updates). Added 2026-11-21: Ice Time (`p.ice`/`p.i14` from the build, pages-usage.js) and Aging Curves (data/aging.js from
 `write_aging()` in the build, pages-aging.js; ten seasons: the six oldest in raw/nhl-history from `tools/research/aging_history.py`, goalies included). Also: pages-draftrace.js (Draft Race), pages-teamrange.js, pages-catmap.js,
@@ -58,5 +58,6 @@ pages-thresholds.js, pages-agedrift.js, pages-market.js (Market Check: Fantrax A
   winning bid (the bid sets the term). ELCs are $1.5M for 1 or 2 years. Dead cap: BID/RFA1/ELC drops only.
   Players in a Fantrax IR slot don't count against the current season's cap (future seasons still do).
 - League settings live in `config/league.json` (commissioner edits it on GitHub; the site rebuilds itself).
-- Fantrax league `cbufqc8umo5xrjzu`: public API at `https://www.fantrax.com/fxea/general/` (tools/fantrax_api.py).
+- Fantrax league `cbufqc8umo5xrjzu`: public API at `https://www.fantrax.com/fxea/general/` (tools/fantrax_api.py). Since 2026-12-16 it needs an
+  API key (GitHub secret `FANTRAX_API_KEY`, docs/COMMISSIONER.md); without one every build keeps the last good snapshot.
 - Raw data: `raw/2026-27/`. Fantrax's "+/-" column is roster-% change, not plus-minus.

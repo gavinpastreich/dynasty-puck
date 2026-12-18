@@ -25,7 +25,6 @@ import json
 import os
 import re
 import sys
-import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -57,8 +56,7 @@ def published():
 def day_report(kind, rep, day):
     """One NHL stats report for one game day, one row per player per game (isAggregate=false keeps the team,
     opponent and home/road of each game, which the aggregated rows drop)."""
-    exp = urllib.parse.quote(f'gameDate>="{day}" and gameDate<="{day}" and gameTypeId=2')
-    url = f"{API.STATS}/{kind}/{rep}?isAggregate=false&isGame=true&cayenneExp={exp}"
+    url = f"{API.STATS}/{kind}/{rep}?isAggregate=false&isGame=true&cayenneExp={API.date_exp(day, day)}"
     d = API.get_paged(url, f"gl_{kind}_{rep}_{day}", max_age_days=0.25, uniq=("playerId", "gameId"))
     return {r["playerId"]: r for r in (d or {}).get("data", [])}
 

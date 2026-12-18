@@ -1,604 +1,102 @@
-Dynasty Puck HQ build 2026-12-16T19:54:43
+Dynasty Puck HQ build 2026-12-18T00:56:45
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
-Fantrax: synced 0 rostered players, 0 future picks, 0 teams in standings
-  < Evan Bouchard: dropped by nebsnave since the CSV export (Fantrax)
-  < Moritz Seider: dropped by BHHC since the CSV export (Fantrax)
-  < Cale Makar: dropped by SPG since the CSV export (Fantrax)
-  < Connor McDavid: dropped by mertin since the CSV export (Fantrax)
-  < Rasmus Dahlin: dropped by mcianfra since the CSV export (Fantrax)
-  < Jakob Chychrun: dropped by BHHC since the CSV export (Fantrax)
-  < Nathan MacKinnon: dropped by Wags8210 since the CSV export (Fantrax)
-  < Zach Werenski: dropped by btsay45 since the CSV export (Fantrax)
-  < Darren Raddysh: dropped by Wags8210 since the CSV export (Fantrax)
-  < Macklin Celebrini: dropped by SPG since the CSV export (Fantrax)
-  < Nikita Kucherov: dropped by BHHC since the CSV export (Fantrax)
-  < Lane Hutson: dropped by TommyG10 since the CSV export (Fantrax)
-  < Quinn Hughes: dropped by Wags8210 since the CSV export (Fantrax)
-  < Tim Stutzle: dropped by mcianfra since the CSV export (Fantrax)
-  < Filip Forsberg: dropped by mertin since the CSV export (Fantrax)
-  < Nick Suzuki: dropped by TommyG10 since the CSV export (Fantrax)
-  < David Pastrnak: dropped by btsay45 since the CSV export (Fantrax)
-  < Jackson LaCombe: dropped by M.M since the CSV export (Fantrax)
-  < Mikhail Sergachev: dropped by nbracken since the CSV export (Fantrax)
-  < Matt Boldy: dropped by mertin since the CSV export (Fantrax)
-  < Andrei Svechnikov: dropped by mcianfra since the CSV export (Fantrax)
-  < Jake Guentzel: dropped by nbracken since the CSV export (Fantrax)
-  < Jason Robertson: dropped by PuckLuck since the CSV export (Fantrax)
-  < Matthew Schaefer: dropped by TommyG10 since the CSV export (Fantrax)
-  < Martin Necas: dropped by SPG since the CSV export (Fantrax)
-  < John Carlson: dropped by mertin since the CSV export (Fantrax)
-  < Sebastian Aho: dropped by BHHC since the CSV export (Fantrax)
-  < Erik Karlsson: dropped by ROO since the CSV export (Fantrax)
-  < Miro Heiskanen: dropped by TommyG10 since the CSV export (Fantrax)
-  < Charlie McAvoy: dropped by CGN since the CSV export (Fantrax)
-  < Dylan Cozens: dropped by M.M since the CSV export (Fantrax)
-  < Alex DeBrincat: dropped by nbracken since the CSV export (Fantrax)
-  < Mika Zibanejad: dropped by ROO since the CSV export (Fantrax)
-  < Tage Thompson: dropped by nebsnave since the CSV export (Fantrax)
-  < Leon Draisaitl: dropped by ROO since the CSV export (Fantrax)
-  < Seth Jarvis: dropped by BULLIES since the CSV export (Fantrax)
-  < Adrian Kempe: dropped by BHHC since the CSV export (Fantrax)
-  < Kirill Kaprizov: dropped by PuckLuck since the CSV export (Fantrax)
-  < Tom Wilson: dropped by mertin since the CSV export (Fantrax)
-  < Brandon Hagel: dropped by BULLIES since the CSV export (Fantrax)
-  < Nick Schmaltz: dropped by PuckLuck since the CSV export (Fantrax)
-  < Mark Scheifele: dropped by SPG since the CSV export (Fantrax)
-  < Alex Tuch: dropped by SPG since the CSV export (Fantrax)
-  < Jack Eichel: dropped by M.M since the CSV export (Fantrax)
-  < Cole Caufield: dropped by CGN since the CSV export (Fantrax)
-  < MacKenzie Weegar: dropped by Wags8210 since the CSV export (Fantrax)
-  < Sean Walker: dropped by BHHC since the CSV export (Fantrax)
-  < Juraj Slafkovsky: dropped by mcianfra since the CSV export (Fantrax)
-  < Drake Batherson: dropped by nbracken since the CSV export (Fantrax)
-  < Clayton Keller: dropped by SPG since the CSV export (Fantrax)
-  < Rasmus Andersson: dropped by btsay45 since the CSV export (Fantrax)
-  < Kirill Marchenko: dropped by TommyG10 since the CSV export (Fantrax)
-  < Mathew Barzal: dropped by nebsnave since the CSV export (Fantrax)
-  < Brandt Clarke: dropped by nbracken since the CSV export (Fantrax)
-  < Jake Sanderson: dropped by nbracken since the CSV export (Fantrax)
-  < Filip Hronek: dropped by Wags8210 since the CSV export (Fantrax)
-  < Brady Tkachuk: dropped by nebsnave since the CSV export (Fantrax)
-  < Steven Stamkos: dropped by M.M since the CSV export (Fantrax)
-  < Brock Faber: dropped by PuckLuck since the CSV export (Fantrax)
-  < Wyatt Johnston: dropped by TommyG10 since the CSV export (Fantrax)
-  < Sam Bennett: dropped by nbracken since the CSV export (Fantrax)
-  < Nico Hischier: dropped by mcianfra since the CSV export (Fantrax)
-  < K'Andre Miller: dropped by SPG since the CSV export (Fantrax)
-  < Mitch Marner: dropped by nebsnave since the CSV export (Fantrax)
-  < Josh Manson: dropped by mertin since the CSV export (Fantrax)
-  < Dylan Guenther: dropped by Wags8210 since the CSV export (Fantrax)
-  < Jack Hughes: dropped by CGN since the CSV export (Fantrax)
-  < Ryan O'Reilly: dropped by M.M since the CSV export (Fantrax)
-  < Tomas Hertl: dropped by mertin since the CSV export (Fantrax)
-  < Cutter Gauthier: dropped by M.M since the CSV export (Fantrax)
-  < Roman Josi: dropped by SPG since the CSV export (Fantrax)
-  < Brock Nelson: dropped by Wags8210 since the CSV export (Fantrax)
-  < Adam Fantilli: dropped by BULLIES since the CSV export (Fantrax)
-  < Adam Fox: dropped by ROO since the CSV export (Fantrax)
-  < Kyle Connor: dropped by mertin since the CSV export (Fantrax)
-  < Artemi Panarin: dropped by TommyG10 since the CSV export (Fantrax)
-  < Dougie Hamilton: dropped by nebsnave since the CSV export (Fantrax)
-  < Leo Carlsson: dropped by M.M since the CSV export (Fantrax)
-  < Dylan Larkin: dropped by Wags8210 since the CSV export (Fantrax)
-  < Mikko Rantanen: dropped by mertin since the CSV export (Fantrax)
-  < Noah Dobson: dropped by TommyG10 since the CSV export (Fantrax)
-  < Jacob Trouba: dropped by mcianfra since the CSV export (Fantrax)
-  < Pavel Dorofeyev: dropped by nebsnave since the CSV export (Fantrax)
-  < Nikolaj Ehlers: dropped by BHHC since the CSV export (Fantrax)
-  < Lucas Raymond: dropped by SPG since the CSV export (Fantrax)
-  < Beckett Sennecke: dropped by btsay45 since the CSV export (Fantrax)
-  < Alexander Nikishin: dropped by BHHC since the CSV export (Fantrax)
-  < Vincent Trocheck: dropped by BHHC since the CSV export (Fantrax)
-  < Sidney Crosby: dropped by M.M since the CSV export (Fantrax)
-  < Jesper Bratt: dropped by TommyG10 since the CSV export (Fantrax)
-  < Mark Stone: dropped by nbracken since the CSV export (Fantrax)
-  < Morgan Geekie: dropped by mcianfra since the CSV export (Fantrax)
-  < Timo Meier: dropped by M.M since the CSV export (Fantrax)
-  < Josh Morrissey: dropped by PuckLuck since the CSV export (Fantrax)
-  < Trevor Zegras: dropped by CGN since the CSV export (Fantrax)
-  < Quinton Byfield: dropped by BULLIES since the CSV export (Fantrax)
-  < Mattias Ekholm: dropped by CGN since the CSV export (Fantrax)
-  < Kiefer Sherwood: dropped by M.M since the CSV export (Fantrax)
-  < Alex Ovechkin: dropped by M.M since the CSV export (Fantrax)
-  < Owen Tippett: dropped by M.M since the CSV export (Fantrax)
-  < Shayne Gostisbehere: dropped by SPG since the CSV export (Fantrax)
-  < Josh Doan: dropped by nbracken since the CSV export (Fantrax)
-  < Bo Horvat: dropped by TommyG10 since the CSV export (Fantrax)
-  < Travis Konecny: dropped by btsay45 since the CSV export (Fantrax)
-  < Alex Laferriere: dropped by mcianfra since the CSV export (Fantrax)
-  < Vince Dunn: dropped by nebsnave since the CSV export (Fantrax)
-  < Dmitry Orlov: dropped by btsay45 since the CSV export (Fantrax)
-  < Connor Bedard: dropped by CGN since the CSV export (Fantrax)
-  < Carter Verhaeghe: dropped by Wags8210 since the CSV export (Fantrax)
-  < Darnell Nurse: dropped by mertin since the CSV export (Fantrax)
-  < John Tavares: dropped by SPG since the CSV export (Fantrax)
-  < Sam Malinski: dropped by ROO since the CSV export (Fantrax)
-  < Justin Faulk: dropped by btsay45 since the CSV export (Fantrax)
-  < Simon Edvinsson: dropped by M.M since the CSV export (Fantrax)
-  < Alexis Lafreniere: dropped by PuckLuck since the CSV export (Fantrax)
-  < Vasily Podkolzin: dropped by TommyG10 since the CSV export (Fantrax)
-  < Nikita Zadorov: dropped by nbracken since the CSV export (Fantrax)
-  < Jackson Blake: dropped by mcianfra since the CSV export (Fantrax)
-  < Bryan Rust: dropped by Wags8210 since the CSV export (Fantrax)
-  < Lawson Crouse: dropped by Wags8210 since the CSV export (Fantrax)
-  < Will Cuylle: dropped by nebsnave since the CSV export (Fantrax)
-  < Sam Reinhart: dropped by nebsnave since the CSV export (Fantrax)
+  ! Fantrax sync failed (This API requires an API key. Request one at https://www.fantrax.com/developer); using snapshot from 2026-12-15T12:32:56+00:00
+  > Sidney Crosby: M.M -> ROO (Fantrax)
+  > Steven Stamkos: M.M -> ROO (Fantrax)
+  > Nazem Kadri: ROO -> M.M (Fantrax)
+  > Taylor Hall: FA -> Wags8210 (Fantrax)
+  > Brayden McNabb: FA -> nbracken (Fantrax)
+  > Mikael Granlund: FA -> BHHC (Fantrax)
+  > Cam Talbot: FA -> ROO (Fantrax)
+  > Gabriel Landeskog: nebsnave -> Wags8210 (Fantrax)
+  > Hampus Lindholm: FA -> M.M (Fantrax)
+  > Damon Severson: FA -> nebsnave (Fantrax)
+  > Esa Lindell: FA -> CGN (Fantrax)
+  > Jaccob Slavin: FA -> ROO (Fantrax)
+  > Connor Brown: FA -> nebsnave (Fantrax)
+  > Artturi Lehkonen: FA -> mcianfra (Fantrax)
+  > Tristan Jarry: FA -> nbracken (Fantrax)
+  > William Carrier: FA -> mertin (Fantrax)
+  > Brett Pesce: FA -> btsay45 (Fantrax)
+  > Kasperi Kapanen: FA -> mertin (Fantrax)
+  > Devon Toews: FA -> mertin (Fantrax)
+  > Garnet Hathaway: FA -> btsay45 (Fantrax)
+  > Jeremy Lauzon: FA -> ROO (Fantrax)
+  > Jack Roslovic: FA -> BHHC (Fantrax)
+  > Erik Cernak: FA -> nbracken (Fantrax)
+  > Matt Roy: FA -> nbracken (Fantrax)
+  > Jalen Chatfield: FA -> M.M (Fantrax)
+  > Charlie McAvoy: CGN -> mertin (Fantrax)
+  > Michael DiPietro: FA -> CGN (Fantrax)
+  > Stuart Skinner: btsay45 -> PuckLuck (Fantrax)
+  > Andrew Peeke: FA -> mcianfra (Fantrax)
+  > Tanner Jeannot: FA -> PuckLuck (Fantrax)
+  > Daniil Tarasov: FA -> btsay45 (Fantrax)
+  > Josh Norris: nbracken -> M.M (Fantrax)
+  > Dylan Samberg: FA -> mertin (Fantrax)
+  > Sean Durzi: FA -> PuckLuck (Fantrax)
+  > Joel Farabee: FA -> CGN (Fantrax)
+  > Colten Ellis: FA -> mcianfra (Fantrax)
+  > Dylan Cozens: M.M -> nbracken (Fantrax)
+  > Barrett Hayton: FA -> Wags8210 (Fantrax)
+  > Martin Pospisil: FA -> ROO (Fantrax)
+  > Cole Perfetti: FA -> BHHC (Fantrax)
+  > Owen Power: mertin -> CGN (Fantrax)
+  > Simon Holmstrom: FA -> nebsnave (Fantrax)
+  > Pyotr Kochetkov: FA -> Wags8210 (Fantrax)
+  > Charle-Edouard D'Astous: FA -> mertin (Fantrax)
+  > Jackson LaCombe: M.M -> nbracken (Fantrax)
+  > Judd Caulfield: FA -> mertin (Fantrax)
+  > Dustin Wolf: ROO -> M.M (Fantrax)
+  > Egor Chinakhov: FA -> Wags8210 (Fantrax)
+  > Jack Quinn: FA -> CGN (Fantrax)
+  > Ian Moore: FA -> nebsnave (Fantrax)
+  > Frank Nazar: mcianfra -> Wags8210 (Fantrax)
+  > Declan Carlile: FA -> CGN (Fantrax)
+  > Adam Klapka: FA -> TommyG10 (Fantrax)
+  > Mason Lohrei: FA -> BULLIES (Fantrax)
+  > Jeffrey Viel: FA -> mertin (Fantrax)
+  > Jeff Malott: FA -> SPG (Fantrax)
+  > Ryker Evans: FA -> BULLIES (Fantrax)
+  > Arber Xhekaj: CGN -> ROO (Fantrax)
+  > Tye Kartye: FA -> mcianfra (Fantrax)
+  > Noah Warren: FA -> BHHC (Fantrax)
+  > Jiri Kulich: mcianfra -> nebsnave (Fantrax)
+  > Cole Knuble: FA -> BULLIES (Fantrax)
+  > Lukas Dragicevic: ROO -> M.M (Fantrax)
+  > Michael Hrabal: ROO -> M.M (Fantrax)
+  > Eric Pohlkamp: FA -> mertin (Fantrax)
+  > Zeev Buium: nbracken -> M.M (Fantrax)
+  > Jonathan Castagna: FA -> BULLIES (Fantrax)
+  > Vitali Pinchuk: FA -> mertin (Fantrax)
   < J.J. Moser: dropped by SPG since the CSV export (Fantrax)
-  < Charlie Coyle: dropped by SPG since the CSV export (Fantrax)
-  < Evgeni Malkin: dropped by nbracken since the CSV export (Fantrax)
-  < Anthony Cirelli: dropped by nbracken since the CSV export (Fantrax)
-  < Blake Coleman: dropped by TommyG10 since the CSV export (Fantrax)
-  < Bowen Byram: dropped by M.M since the CSV export (Fantrax)
-  < William Nylander: dropped by ROO since the CSV export (Fantrax)
-  < Mattias Samuelsson: dropped by nebsnave since the CSV export (Fantrax)
-  < Luke Hughes: dropped by PuckLuck since the CSV export (Fantrax)
-  < Vladislav Gavrikov: dropped by M.M since the CSV export (Fantrax)
-  < Brandon Montour: dropped by mcianfra since the CSV export (Fantrax)
-  < Matthew Knies: dropped by btsay45 since the CSV export (Fantrax)
   < Brent Burns: dropped by ROO since the CSV export (Fantrax)
   < Ryan Hartman: dropped by mertin since the CSV export (Fantrax)
-  < Luke Evangelista: dropped by M.M since the CSV export (Fantrax)
-  < Nazem Kadri: dropped by ROO since the CSV export (Fantrax)
-  < J.T. Miller: dropped by ROO since the CSV export (Fantrax)
-  < William Eklund: dropped by ROO since the CSV export (Fantrax)
-  < Joel Eriksson Ek: dropped by BHHC since the CSV export (Fantrax)
-  < Elias Pettersson: dropped by CGN since the CSV export (Fantrax)
-  < Tyler Bertuzzi: dropped by btsay45 since the CSV export (Fantrax)
-  < Noah Hanifin: dropped by Wags8210 since the CSV export (Fantrax)
   < Chris Kreider: dropped by Wags8210 since the CSV export (Fantrax)
-  < Ivan Barbashev: dropped by PuckLuck since the CSV export (Fantrax)
-  < Gustav Forsling: dropped by M.M since the CSV export (Fantrax)
-  < Auston Matthews: dropped by btsay45 since the CSV export (Fantrax)
-  < Kris Letang: dropped by TommyG10 since the CSV export (Fantrax)
-  < Gabriel Vilardi: dropped by BHHC since the CSV export (Fantrax)
-  < Shea Theodore: dropped by PuckLuck since the CSV export (Fantrax)
-  < Pavel Zacha: dropped by mcianfra since the CSV export (Fantrax)
-  < Logan Stankoven: dropped by btsay45 since the CSV export (Fantrax)
-  < Matvei Michkov: dropped by BULLIES since the CSV export (Fantrax)
-  < Dylan Strome: dropped by ROO since the CSV export (Fantrax)
-  < Thomas Harley: dropped by nbracken since the CSV export (Fantrax)
-  < Aaron Ekblad: dropped by BULLIES since the CSV export (Fantrax)
-  < Robert Thomas: dropped by mcianfra since the CSV export (Fantrax)
-  < Mason Marchment: dropped by PuckLuck since the CSV export (Fantrax)
-  < Oliver Ekman-Larsson: dropped by TommyG10 since the CSV export (Fantrax)
-  < Jordan Eberle: dropped by CGN since the CSV export (Fantrax)
   < Ivan Provorov: dropped by nebsnave since the CSV export (Fantrax)
-  < Shane Pinto: dropped by PuckLuck since the CSV export (Fantrax)
-  < Brayden Schenn: dropped by Wags8210 since the CSV export (Fantrax)
-  < Dylan Holloway: dropped by BHHC since the CSV export (Fantrax)
-  < Anders Lee: dropped by BULLIES since the CSV export (Fantrax)
-  < Thomas Chabot: dropped by Wags8210 since the CSV export (Fantrax)
   < Valeri Nichushkin: dropped by mcianfra since the CSV export (Fantrax)
-  < Jack McBain: dropped by SPG since the CSV export (Fantrax)
-  < Mason McTavish: dropped by ROO since the CSV export (Fantrax)
-  < Aliaksei Protas: dropped by nbracken since the CSV export (Fantrax)
-  < Travis Sanheim: dropped by M.M since the CSV export (Fantrax)
-  < Bobby McMann: dropped by TommyG10 since the CSV export (Fantrax)
-  < Brad Marchand: dropped by M.M since the CSV export (Fantrax)
-  < Morgan Rielly: dropped by btsay45 since the CSV export (Fantrax)
-  < Anton Lundell: dropped by TommyG10 since the CSV export (Fantrax)
-  < Rickard Rakell: dropped by mertin since the CSV export (Fantrax)
-  < Zach Hyman: dropped by Wags8210 since the CSV export (Fantrax)
-  < Mike Matheson: dropped by nebsnave since the CSV export (Fantrax)
-  < Peyton Krebs: dropped by TommyG10 since the CSV export (Fantrax)
-  < Ben Chiarot: dropped by PuckLuck since the CSV export (Fantrax)
-  < Ryan Nugent-Hopkins: dropped by nebsnave since the CSV export (Fantrax)
   < Mackie Samoskevich: dropped by nebsnave since the CSV export (Fantrax)
   < Jake McCabe: dropped by ROO since the CSV export (Fantrax)
-  < Ivan Demidov: dropped by BULLIES since the CSV export (Fantrax)
-  < Ryan Leonard: dropped by ROO since the CSV export (Fantrax)
-  < Pavel Buchnevich: dropped by PuckLuck since the CSV export (Fantrax)
-  < Kevin Fiala: dropped by SPG since the CSV export (Fantrax)
-  < Emil Heineman: dropped by nebsnave since the CSV export (Fantrax)
-  < Jordan Spence: dropped by SPG since the CSV export (Fantrax)
-  < Jimmy Snuggerud: dropped by CGN since the CSV export (Fantrax)
-  < Fraser Minten: dropped by nbracken since the CSV export (Fantrax)
-  < Patrick Kane: dropped by BULLIES since the CSV export (Fantrax)
-  < Jordan Kyrou: dropped by Wags8210 since the CSV export (Fantrax)
-  < Matt Coronato: dropped by BULLIES since the CSV export (Fantrax)
-  < Gabriel Landeskog: dropped by nebsnave since the CSV export (Fantrax)
-  < Benjamin Kindel: dropped by PuckLuck since the CSV export (Fantrax)
-  < JJ Peterka: dropped by nebsnave since the CSV export (Fantrax)
-  < Owen Power: dropped by mertin since the CSV export (Fantrax)
-  < Logan Cooley: dropped by BULLIES since the CSV export (Fantrax)
-  < Will Smith: dropped by SPG since the CSV export (Fantrax)
-  < Seth Jones: dropped by mcianfra since the CSV export (Fantrax)
-  < Olen Zellweger: dropped by mertin since the CSV export (Fantrax)
-  < Dmitry Voronkov: dropped by Wags8210 since the CSV export (Fantrax)
-  < Rasmus Sandin: dropped by CGN since the CSV export (Fantrax)
-  < Zach Benson: dropped by CGN since the CSV export (Fantrax)
   < Drew Doughty: dropped by ROO since the CSV export (Fantrax)
-  < Martin Fehervary: dropped by mcianfra since the CSV export (Fantrax)
-  < Simon Nemec: dropped by TommyG10 since the CSV export (Fantrax)
-  < Arseny Gritsyuk: dropped by BHHC since the CSV export (Fantrax)
-  < Matty Beniers: dropped by BULLIES since the CSV export (Fantrax)
   < Colton Parayko: dropped by ROO since the CSV export (Fantrax)
-  < Jake Neighbours: dropped by nbracken since the CSV export (Fantrax)
-  < Radko Gudas: dropped by BULLIES since the CSV export (Fantrax)
-  < Connor McMichael: dropped by TommyG10 since the CSV export (Fantrax)
-  < Mavrik Bourque: dropped by CGN since the CSV export (Fantrax)
-  < Braden Schneider: dropped by PuckLuck since the CSV export (Fantrax)
-  < Justin Sourdif: dropped by nebsnave since the CSV export (Fantrax)
-  < Matt Savoie: dropped by BULLIES since the CSV export (Fantrax)
-  < Denton Mateychuk: dropped by mcianfra since the CSV export (Fantrax)
-  < Jamie Drysdale: dropped by SPG since the CSV export (Fantrax)
-  < Justin Hryckowian: dropped by nebsnave since the CSV export (Fantrax)
-  < Philip Broberg: dropped by BULLIES since the CSV export (Fantrax)
-  < Brayden Point: dropped by PuckLuck since the CSV export (Fantrax)
-  < Brock Boeser: dropped by btsay45 since the CSV export (Fantrax)
-  < Artyom Levshunov: dropped by M.M since the CSV export (Fantrax)
-  < Emmitt Finnie: dropped by M.M since the CSV export (Fantrax)
-  < Frank Nazar: dropped by mcianfra since the CSV export (Fantrax)
-  < Roope Hintz: dropped by BHHC since the CSV export (Fantrax)
-  < Cam York: dropped by btsay45 since the CSV export (Fantrax)
-  < Marco Kasper: dropped by BHHC since the CSV export (Fantrax)
-  < Zeev Buium: dropped by nbracken since the CSV export (Fantrax)
   < Jared McCann: dropped by nebsnave since the CSV export (Fantrax)
-  < Matthew Tkachuk: dropped by nbracken since the CSV export (Fantrax)
-  < Pavel Mintyukov: dropped by BULLIES since the CSV export (Fantrax)
-  < Kaedan Korczak: dropped by BULLIES since the CSV export (Fantrax)
-  < Neal Pionk: dropped by BHHC since the CSV export (Fantrax)
-  < Logan Mailloux: dropped by PuckLuck since the CSV export (Fantrax)
-  < Oliver Kapanen: dropped by btsay45 since the CSV export (Fantrax)
   < Jonathan Marchessault: dropped by Wags8210 since the CSV export (Fantrax)
-  < Matthew Wood: dropped by ROO since the CSV export (Fantrax)
-  < Jonathan Huberdeau: dropped by PuckLuck since the CSV export (Fantrax)
-  < Matt Duchene: dropped by CGN since the CSV export (Fantrax)
   < Brett Howden: dropped by SPG since the CSV export (Fantrax)
-  < Easton Cowan: dropped by M.M since the CSV export (Fantrax)
   < Jake Walman: dropped by Wags8210 since the CSV export (Fantrax)
-  < Arber Xhekaj: dropped by CGN since the CSV export (Fantrax)
-  < Josh Norris: dropped by nbracken since the CSV export (Fantrax)
-  < Marco Rossi: dropped by TommyG10 since the CSV export (Fantrax)
   < Noah Laba: dropped by ROO since the CSV export (Fantrax)
-  < Axel Sandin Pellikka: dropped by BHHC since the CSV export (Fantrax)
-  < Sam Dickinson: dropped by nebsnave since the CSV export (Fantrax)
-  < Danila Yurov: dropped by BHHC since the CSV export (Fantrax)
-  < Kaapo Kakko: dropped by CGN since the CSV export (Fantrax)
-  < Elias Pettersson: dropped by PuckLuck since the CSV export (Fantrax)
-  < Kent Johnson: dropped by btsay45 since the CSV export (Fantrax)
-  < Kaiden Guhle: dropped by SPG since the CSV export (Fantrax)
-  < Dalibor Dvorsky: dropped by BULLIES since the CSV export (Fantrax)
-  < Sam Rinzel: dropped by CGN since the CSV export (Fantrax)
-  < Noah Ostlund: dropped by nebsnave since the CSV export (Fantrax)
-  < Calum Ritchie: dropped by M.M since the CSV export (Fantrax)
-  < Tom Willander: dropped by ROO since the CSV export (Fantrax)
-  < Lian Bichsel: dropped by BHHC since the CSV export (Fantrax)
-  < Victor Hedman: dropped by BHHC since the CSV export (Fantrax)
-  < Nikita Grebenkin: dropped by TommyG10 since the CSV export (Fantrax)
-  < Gabe Perreault: dropped by ROO since the CSV export (Fantrax)
   < Frank Vatrano: dropped by BULLIES since the CSV export (Fantrax)
-  < Berkly Catton: dropped by btsay45 since the CSV export (Fantrax)
-  < Tyson Foerster: dropped by SPG since the CSV export (Fantrax)
-  < Liam Ohgren: dropped by btsay45 since the CSV export (Fantrax)
-  < Michael Misa: dropped by PuckLuck since the CSV export (Fantrax)
-  < Denver Barkey: dropped by mertin since the CSV export (Fantrax)
-  < Oliver Moore: dropped by nebsnave since the CSV export (Fantrax)
-  < Zayne Parekh: dropped by mcianfra since the CSV export (Fantrax)
-  < Igor Chernyshov: dropped by mertin since the CSV export (Fantrax)
-  < Gavin Brindley: dropped by btsay45 since the CSV export (Fantrax)
-  < Nick Lardis: dropped by SPG since the CSV export (Fantrax)
   < Michael Kesselring: dropped by BULLIES since the CSV export (Fantrax)
-  < Reid Schaefer: dropped by btsay45 since the CSV export (Fantrax)
-  < Matvei Gridin: dropped by mcianfra since the CSV export (Fantrax)
-  < Ville Koivunen: dropped by TommyG10 since the CSV export (Fantrax)
-  < Pierre-Luc Dubois: dropped by CGN since the CSV export (Fantrax)
-  < Elias Salomonsson: dropped by BULLIES since the CSV export (Fantrax)
-  < Maxim Shabanov: dropped by mertin since the CSV export (Fantrax)
-  < Cole Hutson: dropped by Wags8210 since the CSV export (Fantrax)
-  < Daniil But: dropped by M.M since the CSV export (Fantrax)
-  < Stephen Halliday: dropped by nebsnave since the CSV export (Fantrax)
-  < Lenni Hameenaho: dropped by BHHC since the CSV export (Fantrax)
-  < Otto Stenberg: dropped by BHHC since the CSV export (Fantrax)
-  < Hunter Brzustewicz: dropped by ROO since the CSV export (Fantrax)
-  < Rutger McGroarty: dropped by Wags8210 since the CSV export (Fantrax)
-  < Scott Morrow: dropped by nebsnave since the CSV export (Fantrax)
-  < Porter Martone: dropped by SPG since the CSV export (Fantrax)
   < Matt Rempe: dropped by PuckLuck since the CSV export (Fantrax)
-  < Ryan Ufko: dropped by mertin since the CSV export (Fantrax)
-  < Mike Benning: dropped by nebsnave since the CSV export (Fantrax)
-  < Jani Nyman: dropped by nbracken since the CSV export (Fantrax)
-  < Michael Brandsegg-Nygard: dropped by mcianfra since the CSV export (Fantrax)
-  < Nate Danielson: dropped by CGN since the CSV export (Fantrax)
-  < Samuel Honzek: dropped by CGN since the CSV export (Fantrax)
-  < Dmitri Simashev: dropped by M.M since the CSV export (Fantrax)
-  < Theo Lindstein: dropped by btsay45 since the CSV export (Fantrax)
-  < Ethan Del Mastro: dropped by TommyG10 since the CSV export (Fantrax)
-  < Anton Frondell: dropped by mertin since the CSV export (Fantrax)
-  < Brad Lambert: dropped by TommyG10 since the CSV export (Fantrax)
-  < Alex Bump: dropped by mertin since the CSV export (Fantrax)
-  < Adam Sykora: dropped by ROO since the CSV export (Fantrax)
   < Alexander Romanov: dropped by nbracken since the CSV export (Fantrax)
-  < Jiri Kulich: dropped by mcianfra since the CSV export (Fantrax)
-  < Isaac Howard: dropped by ROO since the CSV export (Fantrax)
-  < Bradly Nadeau: dropped by BULLIES since the CSV export (Fantrax)
-  < Owen Beck: dropped by btsay45 since the CSV export (Fantrax)
-  < Konsta Helenius: dropped by BULLIES since the CSV export (Fantrax)
-  < Nikita Chibrikov: dropped by CGN since the CSV export (Fantrax)
-  < Adam Engstrom: dropped by TommyG10 since the CSV export (Fantrax)
-  < Tyson Hinds: dropped by BULLIES since the CSV export (Fantrax)
-  < Ivan Miroshnichenko: dropped by mcianfra since the CSV export (Fantrax)
-  < Joakim Kemell: dropped by PuckLuck since the CSV export (Fantrax)
-  < Kevin Korchinski: dropped by mertin since the CSV export (Fantrax)
-  < Harrison Brunicke: dropped by mcianfra since the CSV export (Fantrax)
-  < Ilya Protas: dropped by mcianfra since the CSV export (Fantrax)
-  < Maveric Lamoureux: dropped by PuckLuck since the CSV export (Fantrax)
-  < Sacha Boisvert: dropped by Wags8210 since the CSV export (Fantrax)
-  < Carter Yakemchuk: dropped by Wags8210 since the CSV export (Fantrax)
-  < Luca Del Bel Belluz: dropped by TommyG10 since the CSV export (Fantrax)
-  < Aydar Suniev: dropped by nebsnave since the CSV export (Fantrax)
   < Victor Soderstrom: dropped by BULLIES since the CSV export (Fantrax)
-  < Tristan Luneau: dropped by btsay45 since the CSV export (Fantrax)
-  < Jonathan Lekkerimaki: dropped by mcianfra since the CSV export (Fantrax)
-  < Oliver Bonk: dropped by BULLIES since the CSV export (Fantrax)
-  < James Hagens: dropped by ROO since the CSV export (Fantrax)
-  < Seamus Casey: dropped by nebsnave since the CSV export (Fantrax)
-  < David Reinbacher: dropped by btsay45 since the CSV export (Fantrax)
-  < Luca Cagnoni: dropped by mertin since the CSV export (Fantrax)
-  < Jack Devine: dropped by nbracken since the CSV export (Fantrax)
-  < Nathan Gaucher: dropped by CGN since the CSV export (Fantrax)
-  < Victor Eklund: dropped by nbracken since the CSV export (Fantrax)
-  < Rory Kerins: dropped by PuckLuck since the CSV export (Fantrax)
   < Xavier Bourgault: dropped by BULLIES since the CSV export (Fantrax)
-  < Jett Luchanko: dropped by nebsnave since the CSV export (Fantrax)
-  < Owen Pickering: dropped by BHHC since the CSV export (Fantrax)
-  < Carson Lambos: dropped by CGN since the CSV export (Fantrax)
-  < Felix Unger Sorum: dropped by nbracken since the CSV export (Fantrax)
-  < Brady Martin: dropped by btsay45 since the CSV export (Fantrax)
-  < Brayden Yager: dropped by nebsnave since the CSV export (Fantrax)
-  < Braeden Cootes: dropped by PuckLuck since the CSV export (Fantrax)
-  < Kashawn Aitcheson: dropped by TommyG10 since the CSV export (Fantrax)
-  < Beau Akey: dropped by btsay45 since the CSV export (Fantrax)
-  < Carter Amico: dropped by SPG since the CSV export (Fantrax)
-  < Nikita Artamonov: dropped by SPG since the CSV export (Fantrax)
-  < Dominik Badinka: dropped by mcianfra since the CSV export (Fantrax)
-  < Aleksander Barkov: dropped by PuckLuck since the CSV export (Fantrax)
-  < Colby Barlow: dropped by Wags8210 since the CSV export (Fantrax)
-  < Andrew Basha: dropped by SPG since the CSV export (Fantrax)
-  < Carter Bear: dropped by Wags8210 since the CSV export (Fantrax)
-  < Cole Beaudoin: dropped by CGN since the CSV export (Fantrax)
-  < Nathan Behm: dropped by mertin since the CSV export (Fantrax)
-  < Sean Behrens: dropped by ROO since the CSV export (Fantrax)
-  < Ethan Belchetz: dropped by CGN since the CSV export (Fantrax)
-  < Adam Benak: dropped by mcianfra since the CSV export (Fantrax)
-  < Jack Berglund: dropped by SPG since the CSV export (Fantrax)
-  < Viggo Bjorck: dropped by nebsnave since the CSV export (Fantrax)
-  < Tommy Bleyl: dropped by BULLIES since the CSV export (Fantrax)
-  < Thomas Bordeleau: dropped by TommyG10 since the CSV export (Fantrax)
-  < Sascha Boumedienne: dropped by BULLIES since the CSV export (Fantrax)
-  < Henry Brzustewicz: dropped by ROO since the CSV export (Fantrax)
-  < Dmitri Buchelnikov: dropped by TommyG10 since the CSV export (Fantrax)
-  < Shai Buium: dropped by PuckLuck since the CSV export (Fantrax)
-  < Filip Bystedt: dropped by TommyG10 since the CSV export (Fantrax)
-  < Justin Carbonneau: dropped by PuckLuck since the CSV export (Fantrax)
-  < Carson Carels: dropped by PuckLuck since the CSV export (Fantrax)
-  < Corson Ceulemans: dropped by btsay45 since the CSV export (Fantrax)
-  < Ryan Chesley: dropped by PuckLuck since the CSV export (Fantrax)
-  < Tomas Chrenko: dropped by mcianfra since the CSV export (Fantrax)
-  < Vojtech Cihar: dropped by M.M since the CSV export (Fantrax)
-  < Alexander Command: dropped by ROO since the CSV export (Fantrax)
-  < Trevor Connelly: dropped by CGN since the CSV export (Fantrax)
-  < Lukas Cormier: dropped by TommyG10 since the CSV export (Fantrax)
-  < Jaxon Cover: dropped by nebsnave since the CSV export (Fantrax)
-  < Andrew Cristall: dropped by SPG since the CSV export (Fantrax)
-  < Wyatt Cullen: dropped by BHHC since the CSV export (Fantrax)
-  < Maddox Dagenais: dropped by nbracken since the CSV export (Fantrax)
-  < Ben Danford: dropped by Wags8210 since the CSV export (Fantrax)
-  < Zach Dean: dropped by Wags8210 since the CSV export (Fantrax)
-  < Caleb Desnoyers: dropped by nbracken since the CSV export (Fantrax)
-  < Lukas Dragicevic: dropped by ROO since the CSV export (Fantrax)
-  < Artyom Duda: dropped by SPG since the CSV export (Fantrax)
-  < Jordan Dumais: dropped by BHHC since the CSV export (Fantrax)
-  < David Edstrom: dropped by Wags8210 since the CSV export (Fantrax)
-  < Cole Eiserman: dropped by TommyG10 since the CSV export (Fantrax)
-  < Charlie Elick: dropped by PuckLuck since the CSV export (Fantrax)
-  < Axel Elofsson: dropped by mertin since the CSV export (Fantrax)
-  < EJ Emery: dropped by Wags8210 since the CSV export (Fantrax)
-  < Filip Eriksson: dropped by SPG since the CSV export (Fantrax)
-  < Blake Fiddler: dropped by SPG since the CSV export (Fantrax)
-  < Jagger Firkus: dropped by BHHC since the CSV export (Fantrax)
-  < Alfons Freij: dropped by BULLIES since the CSV export (Fantrax)
-  < Mikhail Fyodorov: dropped by mertin since the CSV export (Fantrax)
-  < Milton Gastrin: dropped by M.M since the CSV export (Fantrax)
-  < Ethan Gauthier: dropped by nebsnave since the CSV export (Fantrax)
-  < Eddie Genborg: dropped by M.M since the CSV export (Fantrax)
-  < Spencer Gill: dropped by BULLIES since the CSV export (Fantrax)
-  < David Goyette: dropped by btsay45 since the CSV export (Fantrax)
-  < Liam Greentree: dropped by BHHC since the CSV export (Fantrax)
-  < Mikhail Gulyayev: dropped by mcianfra since the CSV export (Fantrax)
-  < Malte Gustafsson: dropped by CGN since the CSV export (Fantrax)
-  < Michael Hage: dropped by Wags8210 since the CSV export (Fantrax)
-  < Kasper Halttunen: dropped by TommyG10 since the CSV export (Fantrax)
-  < Mattias Havelid: dropped by mcianfra since the CSV export (Fantrax)
-  < Riley Heidt: dropped by btsay45 since the CSV export (Fantrax)
-  < Emil Hemming: dropped by BHHC since the CSV export (Fantrax)
-  < Oscar Hemming: dropped by nbracken since the CSV export (Fantrax)
-  < Logan Hensler: dropped by PuckLuck since the CSV export (Fantrax)
-  < Elton Hermansson: dropped by BULLIES since the CSV export (Fantrax)
-  < William Horcoff: dropped by Wags8210 since the CSV export (Fantrax)
-  < Tanner Howe: dropped by Wags8210 since the CSV export (Fantrax)
-  < T.J. Hughes: dropped by BHHC since the CSV export (Fantrax)
-  < J.P. Hurlbert: dropped by mertin since the CSV export (Fantrax)
-  < Niko Huuhtanen: dropped by BHHC since the CSV export (Fantrax)
-  < Tij Iginla: dropped by nebsnave since the CSV export (Fantrax)
-  < Jakob Ihs Wozniak: dropped by nbracken since the CSV export (Fantrax)
-  < Adam Jiricek: dropped by nbracken since the CSV export (Fantrax)
-  < Roman Kantserov: dropped by SPG since the CSV export (Fantrax)
-  < Jesse Kiiskinen: dropped by nbracken since the CSV export (Fantrax)
-  < Aron Kiviharju: dropped by mcianfra since the CSV export (Fantrax)
-  < Nikita Klepov: dropped by mcianfra since the CSV export (Fantrax)
-  < Christian Kyrou: dropped by ROO since the CSV export (Fantrax)
-  < Lynden Lakovic: dropped by BULLIES since the CSV export (Fantrax)
-  < Tynan Lawrence: dropped by mcianfra since the CSV export (Fantrax)
-  < Ryker Lee: dropped by BULLIES since the CSV export (Fantrax)
-  < Dean Letourneau: dropped by CGN since the CSV export (Fantrax)
-  < Kurban Limatov: dropped by M.M since the CSV export (Fantrax)
-  < Ryan Lin: dropped by SPG since the CSV export (Fantrax)
-  < Cayden Lindstrom: dropped by CGN since the CSV export (Fantrax)
-  < Dans Locmelis: dropped by ROO since the CSV export (Fantrax)
-  < Fabian Lysell: dropped by nebsnave since the CSV export (Fantrax)
-  < Caleb Malhotra: dropped by btsay45 since the CSV export (Fantrax)
-  < Maxim Masse: dropped by btsay45 since the CSV export (Fantrax)
-  < Gavin McKenna: dropped by CGN since the CSV export (Fantrax)
-  < Roger McQueen: dropped by TommyG10 since the CSV export (Fantrax)
-  < Henry Mews: dropped by nebsnave since the CSV export (Fantrax)
-  < Julius Miettinen: dropped by mcianfra since the CSV export (Fantrax)
-  < Tanner Molendyk: dropped by BHHC since the CSV export (Fantrax)
-  < L.J. Mooney: dropped by ROO since the CSV export (Fantrax)
-  < William Moore: dropped by nbracken since the CSV export (Fantrax)
-  < Etienne Morin: dropped by nbracken since the CSV export (Fantrax)
-  < Ilia Morozov: dropped by mcianfra since the CSV export (Fantrax)
-  < Radim Mrtka: dropped by BULLIES since the CSV export (Fantrax)
-  < Jack Murtagh: dropped by M.M since the CSV export (Fantrax)
-  < Quentin Musty: dropped by CGN since the CSV export (Fantrax)
-  < Sawyer Mynio: dropped by ROO since the CSV export (Fantrax)
-  < Danny Nelson: dropped by TommyG10 since the CSV export (Fantrax)
-  < Ty Nelson: dropped by nbracken since the CSV export (Fantrax)
-  < Jack Nesbitt: dropped by PuckLuck since the CSV export (Fantrax)
-  < Vaclav Nestrasil: dropped by ROO since the CSV export (Fantrax)
-  < Eric Nilson: dropped by M.M since the CSV export (Fantrax)
-  < Felix Nilsson: dropped by nbracken since the CSV export (Fantrax)
-  < Marcus Nordmark: dropped by SPG since the CSV export (Fantrax)
-  < Adam Novotny: dropped by BULLIES since the CSV export (Fantrax)
-  < Jake O'Brien: dropped by PuckLuck since the CSV export (Fantrax)
-  < Sam O'Reilly: dropped by CGN since the CSV export (Fantrax)
-  < Terik Parascak: dropped by nbracken since the CSV export (Fantrax)
   < Sasha Pastujov: dropped by BULLIES since the CSV export (Fantrax)
-  < Lucas Pettersson: dropped by BHHC since the CSV export (Fantrax)
-  < Bryce Pickford: dropped by btsay45 since the CSV export (Fantrax)
-  < Max Plante: dropped by mertin since the CSV export (Fantrax)
-  < Jeremie Poirier: dropped by TommyG10 since the CSV export (Fantrax)
-  < Justin Poirier: dropped by nbracken since the CSV export (Fantrax)
-  < Prokhor Poltapov: dropped by mcianfra since the CSV export (Fantrax)
-  < Cullen Potter: dropped by TommyG10 since the CSV export (Fantrax)
-  < Mathis Preston: dropped by BULLIES since the CSV export (Fantrax)
-  < Caden Price: dropped by BHHC since the CSV export (Fantrax)
-  < Daniil Prokhorov: dropped by M.M since the CSV export (Fantrax)
-  < Gleb Pugachyov: dropped by ROO since the CSV export (Fantrax)
-  < Benjamin Rautiainen: dropped by M.M since the CSV export (Fantrax)
-  < Carson Rehkopf: dropped by CGN since the CSV export (Fantrax)
-  < Cameron Reid: dropped by SPG since the CSV export (Fantrax)
-  < Chase Reid: dropped by BULLIES since the CSV export (Fantrax)
-  < Cole Reschny: dropped by ROO since the CSV export (Fantrax)
-  < Ryder Ritchie: dropped by mcianfra since the CSV export (Fantrax)
-  < Jacob Rombach: dropped by Wags8210 since the CSV export (Fantrax)
-  < Ryan Roobroeck: dropped by TommyG10 since the CSV export (Fantrax)
-  < Liam Ruck: dropped by PuckLuck since the CSV export (Fantrax)
-  < Markus Ruck: dropped by Wags8210 since the CSV export (Fantrax)
-  < Daxon Rudolph: dropped by Wags8210 since the CSV export (Fantrax)
-  < Ivan Ryabkin: dropped by ROO since the CSV export (Fantrax)
-  < Leo Sahlin Wallenius: dropped by nbracken since the CSV export (Fantrax)
-  < Eduard Sale: dropped by Wags8210 since the CSV export (Fantrax)
-  < Gracyn Sawchyn: dropped by BHHC since the CSV export (Fantrax)
-  < Cameron Schmidt: dropped by mertin since the CSV export (Fantrax)
-  < Alan Shaikhlislamov: dropped by SPG since the CSV export (Fantrax)
-  < Yegor Sidorov: dropped by nebsnave since the CSV export (Fantrax)
-  < Anton Silayev: dropped by SPG since the CSV export (Fantrax)
-  < Cooper Simpson: dropped by ROO since the CSV export (Fantrax)
-  < Jackson Smith: dropped by nbracken since the CSV export (Fantrax)
-  < Tarin Smith: dropped by BHHC since the CSV export (Fantrax)
-  < Alberts Smits: dropped by ROO since the CSV export (Fantrax)
-  < Maksim Sokolovskii: dropped by PuckLuck since the CSV export (Fantrax)
-  < Stian Solberg: dropped by SPG since the CSV export (Fantrax)
-  < Malcolm Spence: dropped by PuckLuck since the CSV export (Fantrax)
-  < Ivar Stenberg: dropped by ROO since the CSV export (Fantrax)
-  < Teddy Stiga: dropped by PuckLuck since the CSV export (Fantrax)
-  < Theo Stockselius: dropped by M.M since the CSV export (Fantrax)
-  < Charlie Stramel: dropped by Wags8210 since the CSV export (Fantrax)
-  < Maxim Strbak: dropped by nebsnave since the CSV export (Fantrax)
-  < Yegor Surin: dropped by mertin since the CSV export (Fantrax)
-  < Oliver Suvanto: dropped by BHHC since the CSV export (Fantrax)
-  < Ryan Suzuki: dropped by TommyG10 since the CSV export (Fantrax)
-  < Stanislav Svozil: dropped by btsay45 since the CSV export (Fantrax)
-  < Marek Vanacker: dropped by CGN since the CSV export (Fantrax)
-  < Keaton Verhoeff: dropped by BULLIES since the CSV export (Fantrax)
-  < Nathan Villeneuve: dropped by mertin since the CSV export (Fantrax)
-  < Xavier Villeneuve: dropped by mertin since the CSV export (Fantrax)
-  < Anton Wahlberg: dropped by PuckLuck since the CSV export (Fantrax)
-  < William Wallinder: dropped by CGN since the CSV export (Fantrax)
-  < Kieron Walton: dropped by BULLIES since the CSV export (Fantrax)
-  < Haoxi Wang: dropped by M.M since the CSV export (Fantrax)
-  < Mason West: dropped by ROO since the CSV export (Fantrax)
-  < Max Westergard: dropped by SPG since the CSV export (Fantrax)
-  < Ethan Wyttenbach: dropped by SPG since the CSV export (Fantrax)
-  < Kirill Yemelyanov: dropped by mertin since the CSV export (Fantrax)
-  < William Zellers: dropped by ROO since the CSV export (Fantrax)
-  < Alexander Zharovsky: dropped by mcianfra since the CSV export (Fantrax)
-  < Koehn Ziemmer: dropped by mcianfra since the CSV export (Fantrax)
-  < Bill Zonnon: dropped by Wags8210 since the CSV export (Fantrax)
-  < Ilya Sorokin: dropped by TommyG10 since the CSV export (Fantrax)
-  < Logan Thompson: dropped by btsay45 since the CSV export (Fantrax)
-  < Scott Wedgewood: dropped by BHHC since the CSV export (Fantrax)
-  < Jake Oettinger: dropped by mcianfra since the CSV export (Fantrax)
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
-  < Joel Hofer: dropped by nbracken since the CSV export (Fantrax)
-  < Andrei Vasilevskiy: dropped by nebsnave since the CSV export (Fantrax)
-  < Filip Gustavsson: dropped by TommyG10 since the CSV export (Fantrax)
-  < Jeremy Swayman: dropped by Wags8210 since the CSV export (Fantrax)
-  < Karel Vejmelka: dropped by SPG since the CSV export (Fantrax)
-  < Jet Greaves: dropped by btsay45 since the CSV export (Fantrax)
-  < Linus Ullmark: dropped by nbracken since the CSV export (Fantrax)
-  < Sergei Bobrovsky: dropped by M.M since the CSV export (Fantrax)
-  < Jesper Wallstedt: dropped by ROO since the CSV export (Fantrax)
-  < Spencer Knight: dropped by CGN since the CSV export (Fantrax)
-  < Dustin Wolf: dropped by ROO since the CSV export (Fantrax)
-  < Igor Shesterkin: dropped by PuckLuck since the CSV export (Fantrax)
-  < Brandon Bussi: dropped by mertin since the CSV export (Fantrax)
-  < Mackenzie Blackwood: dropped by mertin since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
-  < Juuse Saros: dropped by SPG since the CSV export (Fantrax)
-  < Darcy Kuemper: dropped by mertin since the CSV export (Fantrax)
-  < Daniel Vladar: dropped by SPG since the CSV export (Fantrax)
-  < Joey Daccord: dropped by TommyG10 since the CSV export (Fantrax)
-  < Lukas Dostal: dropped by BULLIES since the CSV export (Fantrax)
-  < Stuart Skinner: dropped by btsay45 since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-  < Ukko-Pekka Luukkonen: dropped by mcianfra since the CSV export (Fantrax)
-  < Connor Hellebuyck: dropped by ROO since the CSV export (Fantrax)
-  < Arturs Silovs: dropped by BHHC since the CSV export (Fantrax)
-  < Jacob Markstrom: dropped by mcianfra since the CSV export (Fantrax)
-  < Jake Allen: dropped by PuckLuck since the CSV export (Fantrax)
-  < Yaroslav Askarov: dropped by M.M since the CSV export (Fantrax)
-  < Jordan Binnington: dropped by BULLIES since the CSV export (Fantrax)
-  < Jacob Fowler: dropped by TommyG10 since the CSV export (Fantrax)
-  < Anthony Stolarz: dropped by CGN since the CSV export (Fantrax)
-  < Adin Hill: dropped by BHHC since the CSV export (Fantrax)
-  < Carter Hart: dropped by CGN since the CSV export (Fantrax)
-  < Sam Montembeault: dropped by Wags8210 since the CSV export (Fantrax)
-  < Drew Commesso: dropped by nbracken since the CSV export (Fantrax)
-  < Sergei Murashov: dropped by BHHC since the CSV export (Fantrax)
-  < Dylan Garand: dropped by TommyG10 since the CSV export (Fantrax)
-  < Niklas Kokko: dropped by CGN since the CSV export (Fantrax)
-  < Artur Akhtyamov: dropped by nbracken since the CSV export (Fantrax)
-  < Pyotr Andreyanov: dropped by nbracken since the CSV export (Fantrax)
-  < Trey Augustine: dropped by CGN since the CSV export (Fantrax)
-  < Carson Bjarnason: dropped by btsay45 since the CSV export (Fantrax)
-  < Joel Blomqvist: dropped by TommyG10 since the CSV export (Fantrax)
-  < Damian Clara: dropped by Wags8210 since the CSV export (Fantrax)
-  < Sebastian Cossa: dropped by CGN since the CSV export (Fantrax)
-  < Semyon Frolov: dropped by mcianfra since the CSV export (Fantrax)
-  < Adam Gajan: dropped by PuckLuck since the CSV export (Fantrax)
-  < Dmitri Gamzin: dropped by BULLIES since the CSV export (Fantrax)
-  < Evan Gardner: dropped by ROO since the CSV export (Fantrax)
-  < Carter George: dropped by nebsnave since the CSV export (Fantrax)
-  < Michael Hrabal: dropped by ROO since the CSV export (Fantrax)
-  < Jack Ivankovic: dropped by ROO since the CSV export (Fantrax)
-  < Sergei Ivanov: dropped by mertin since the CSV export (Fantrax)
-  < Devon Levi: dropped by nebsnave since the CSV export (Fantrax)
-  < Alexei Medvedev: dropped by M.M since the CSV export (Fantrax)
-  < Pavel Moysevich: dropped by mertin since the CSV export (Fantrax)
-  < Ilya Nabokov: dropped by Wags8210 since the CSV export (Fantrax)
-  < Erik Portillo: dropped by btsay45 since the CSV export (Fantrax)
-  < Joshua Ravensbergen: dropped by BULLIES since the CSV export (Fantrax)
-  < Kim Saarinen: dropped by BULLIES since the CSV export (Fantrax)
-  < Hampton Slukynsky: dropped by M.M since the CSV export (Fantrax)
-  < Ty Taylor: dropped by PuckLuck since the CSV export (Fantrax)
-  < Yevgeni Volokhin: dropped by SPG since the CSV export (Fantrax)
-  < Semyon Vyazovoy: dropped by BHHC since the CSV export (Fantrax)
-  < Mikhail Yegorov: dropped by nebsnave since the CSV export (Fantrax)
-  < Yegor Zavragin: dropped by SPG since the CSV export (Fantrax)
-Fantrax sync (2026-12-16T19:54:43+00:00): 0 rostered; changes vs CSV: {'dropped': 596}
-Fantrax ADP: 0 players drafted on average before pick 280 (of 1 listed)
+Fantrax sync (2026-12-15T12:32:56+00:00): 622 rostered; changes vs CSV: {'owner': 68, 'dropped': 25}
+Fantrax ADP: no answer from Fantrax; using the list saved 2026-12-15
+Fantrax ADP: 281 players drafted on average before pick 280 (of 281 listed)
   ~ contract sheet: Lawson Crouse's Contract Signed is 71.06, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Carter Hart's Contract Signed is 76.73, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Bobby McMann's Contract Signed is 69.18, not a year: 2026 (a BID deal first paid in 2026-27)
@@ -606,552 +104,52 @@ Fantrax ADP: 0 players drafted on average before pick 280 (of 1 listed)
   ~ contract sheet: Emil Heineman's Contract Signed is 62.15, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Vasily Podkolzin's Contract Signed is 66.92, not a year: 2026 (a BID deal first paid in 2026-27)
 Fantrax: 8747 players; contract sheet: 610 rows; H2H: 27 periods, 168 games
-Universe: 1277 players (0 rostered)
-NHL id match: {'index': 1176, None: 3, 'search': 98}; unmatched 3 (rostered: 0)
-Build day: 2026-12-16 (NHL game day 2026-12-16: 0/4 games final)
-Landing pages: 1118/1118
+Universe: 1313 players (622 rostered)
+NHL id match: {'index': 1186, 'search': 124, None: 3}; unmatched 3 (rostered: 0)
+Build day: 2026-12-17 (NHL game day 2026-12-17: 0/8 games final)
+Landing pages: 1298/1298
 Cor translation (n=772): Cor = 1.045*SAT5v5 + 0.103*PPmin + -0.070*SHmin + -0.027*GP   R^2=0.975
 Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for 772/772 matched skaters
 Role prior F (n=473): Tk/GP R^2=0.44, Cor/GP R^2=0.30
 Role prior D (n=238): Tk/GP R^2=0.42, Cor/GP R^2=0.41
 Tk tracking change: league takeaways per skater-game 20232024: 0.388, 20242025: 0.267, 20252026: 0.256; older seasons scaled x0.66, x0.96, x1.00
+  ! contract type differs Colby Barlow (Wags8210): Fantrax BID $0.00M, sheet MNR (using Fantrax)
+  ~ not on contract sheet; term 1 yr from the 2026 auction bands: Mattias Ekholm CGN BID $1.00M
+  ~ not on contract sheet; term 1 yr from the 2026 auction bands: Blake Coleman TommyG10 BID $1.00M
+  ~ not on contract sheet; term 1 yr from the 2026 auction bands: Ivan Barbashev PuckLuck BID $1.00M
+  ~ not on contract sheet; term 1 yr from the 2026 auction bands: Kris Letang TommyG10 BID $1.00M
+  ~ not on contract sheet; term 1 yr from the 2026 auction bands: Mason Marchment PuckLuck BID $1.00M
+  ~ not on contract sheet; term 1 yr from the 2026 auction bands: Connor McMichael TommyG10 BID $1.00M
 Payroll check (2026-27): Fantrax salary vs contract sheet column
-  ROO       Fantrax $  0.00M  sheet $ 99.90M  {}   <- differs by -99.90M (Fantrax is current)
-  TommyG10  Fantrax $  0.00M  sheet $ 97.25M  {}   <- differs by -97.25M (Fantrax is current)
-  Wags8210  Fantrax $  0.00M  sheet $ 98.84M  {}   <- differs by -98.84M (Fantrax is current)
-  BULLIES   Fantrax $  0.00M  sheet $ 88.85M  {}   <- differs by -88.85M (Fantrax is current)
-  nbracken  Fantrax $  0.00M  sheet $ 99.42M  {}   <- differs by -99.42M (Fantrax is current)
-  SPG       Fantrax $  0.00M  sheet $100.25M  {}   <- differs by -100.25M (Fantrax is current)
-  BHHC      Fantrax $  0.00M  sheet $ 96.40M  {}   <- differs by -96.40M (Fantrax is current)
-  nebsnave  Fantrax $  0.00M  sheet $ 98.81M  {}   <- differs by -98.81M (Fantrax is current)
-  M.M       Fantrax $  0.00M  sheet $103.32M  {}   <- differs by -103.32M (Fantrax is current)
-  mcianfra  Fantrax $  0.00M  sheet $ 95.55M  {}   <- differs by -95.55M (Fantrax is current)
-  btsay45   Fantrax $  0.00M  sheet $ 93.10M  {}   <- differs by -93.10M (Fantrax is current)
-  PuckLuck  Fantrax $  0.00M  sheet $ 89.50M  {}   <- differs by -89.50M (Fantrax is current)
-  CGN       Fantrax $  0.00M  sheet $ 94.95M  {}   <- differs by -94.95M (Fantrax is current)
-  mertin    Fantrax $  0.00M  sheet $ 99.60M  {}   <- differs by -99.60M (Fantrax is current)
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Connor McDavid
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Nathan MacKinnon
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Cale Makar
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Nikita Kucherov
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Zach Werenski
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Quinn Hughes
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Leon Draisaitl
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Connor Bedard
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Rasmus Dahlin
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Brady Tkachuk
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Connor Hellebuyck
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Tim Stutzle
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Matvei Michkov
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Auston Matthews
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: David Pastrnak
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Kirill Kaprizov
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Igor Shesterkin
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Mikko Rantanen
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Evan Bouchard
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Jack Hughes
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Mitch Marner
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Adam Fox
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Jake Oettinger
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Jack Eichel
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Matthew Tkachuk
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Sam Reinhart
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Lane Hutson
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Macklin Celebrini
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Matt Boldy
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Andrei Vasilevskiy
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Dustin Wolf
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Jake Sanderson
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Moritz Seider
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Sergei Bobrovsky
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Travis Konecny
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Matthew Knies
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Kyle Connor
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Charlie McAvoy
-  ~ on contract sheet (ROO) but not on a Fantrax roster: William Nylander
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Wyatt Johnston
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: MacKenzie Weegar
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Cole Caufield
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Adrian Kempe
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Quinton Byfield
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Thomas Harley
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Jesper Bratt
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Kirill Marchenko
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Jake Guentzel
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Brandon Hagel
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Linus Ullmark
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Mikhail Sergachev
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Ilya Sorokin
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Brayden Point
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Trevor Zegras
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Miro Heiskanen
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Tage Thompson
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Leo Carlsson
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Pierre-Luc Dubois
-  ~ on contract sheet (ROO) but not on a Fantrax roster: J.T. Miller
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Jason Robertson
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Jackson Blake
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Brandon Montour
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Shea Theodore
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Filip Forsberg
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Artemi Panarin
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Tom Wilson
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Mika Zibanejad
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Vincent Trocheck
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Will Smith
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Mackenzie Blackwood
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Sam Bennett
+  ROO       Fantrax $ 98.70M  sheet $ 99.90M  {'BID': 13, 'ELC1': 1, 'FA': 5, 'MNR': 26}   <- differs by -1.20M (Fantrax is current)  (IR relief $4.90M)
+  TommyG10  Fantrax $100.75M  sheet $ 97.25M  {'BID': 18, 'ELC1': 1, 'FA': 3, 'RFA1': 2, 'MNR': 22}   <- differs by +3.50M (Fantrax is current)  (IR relief $6.50M)
+  Wags8210  Fantrax $ 98.24M  sheet $ 98.84M  {'BID': 19, 'FA': 6, 'RFA1': 1, 'MNR': 20}   <- differs by -0.60M (Fantrax is current)  (IR relief $23.30M)
+  BULLIES   Fantrax $ 88.85M  sheet $ 88.85M  {'BID': 16, 'ELC1': 2, 'RFA1': 2, 'FA': 4, 'MNR': 21}  (IR relief $2.00M)
+  nbracken  Fantrax $108.72M  sheet $ 99.42M  {'BID': 17, 'RFA1': 3, 'ELC1': 1, 'FA': 4, 'MNR': 21}   <- differs by +9.30M (Fantrax is current)  (IR relief $10.90M)
+  SPG       Fantrax $102.25M  sheet $100.25M  {'BID': 16, 'RFA1': 5, 'FA': 2, 'MNR': 21}   <- differs by +2.00M (Fantrax is current)  (IR relief $6.85M)
+  BHHC      Fantrax $100.40M  sheet $ 96.40M  {'BID': 18, 'MNR': 22, 'FA': 4, 'ELC1': 1}   <- differs by +4.00M (Fantrax is current)  (IR relief $18.90M)
+  nebsnave  Fantrax $100.41M  sheet $ 98.81M  {'BID': 15, 'FA': 6, 'RFA1': 1, 'ELC1': 2, 'MNR': 20}   <- differs by +1.60M (Fantrax is current)  (IR relief $5.40M)
+  M.M       Fantrax $101.52M  sheet $103.32M  {'BID': 17, 'RFA1': 1, 'FA': 3, 'ELC1': 3, 'MNR': 19}   <- differs by -1.80M (Fantrax is current)  (IR relief $3.50M)
+  mcianfra  Fantrax $ 99.55M  sheet $ 95.55M  {'BID': 16, 'RFA1': 2, 'FA': 4, 'MNR': 22}   <- differs by +4.00M (Fantrax is current)  (IR relief $1.00M)
+  btsay45   Fantrax $ 92.80M  sheet $ 93.10M  {'BID': 14, 'ELC1': 4, 'RFA1': 1, 'FA': 3, 'MNR': 18}   <- differs by -0.30M (Fantrax is current)  (IR relief $1.00M)
+  PuckLuck  Fantrax $ 96.70M  sheet $ 89.50M  {'BID': 17, 'FA': 4, 'MNR': 22, 'RFA1': 2}   <- differs by +7.20M (Fantrax is current)  (IR relief $17.60M)
+  CGN       Fantrax $ 95.85M  sheet $ 94.95M  {'BID': 11, 'RFA1': 4, 'FA': 7, 'MNR': 22}   <- differs by +0.90M (Fantrax is current)  (IR relief $16.70M)
+  mertin    Fantrax $114.20M  sheet $ 99.60M  {'BID': 14, 'FA': 10, 'RFA1': 1, 'MNR': 19, 'ELC1': 1}   <- differs by +14.60M (Fantrax is current)  OVER CAP  (IR relief $9.60M)
   ~ on contract sheet (Wags8210) but not on a Fantrax roster: Jake Walman
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Filip Gustavsson
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Brock Faber
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Spencer Knight
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Dylan Larkin
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Nico Hischier
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Darren Raddysh
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Travis Sanheim
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Mark Scheifele
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Martin Necas
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Sidney Crosby
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Nick Suzuki
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Brandt Clarke
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Ryan O'Reilly
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Victor Hedman
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Dylan Guenther
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Jordan Binnington
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Noah Dobson
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Clayton Keller
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Lucas Raymond
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Logan Cooley
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Jakob Chychrun
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Timo Meier
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Alex DeBrincat
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Luke Hughes
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Matty Beniers
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Nick Schmaltz
-  ~ on contract sheet (mertin) but not on a Fantrax roster: John Carlson
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Robert Thomas
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Seth Jarvis
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Adam Fantilli
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Kiefer Sherwood
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Josh Morrissey
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Erik Karlsson
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Mason McTavish
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Nikolaj Ehlers
-  ~ on contract sheet (ROO) but not on a Fantrax roster: William Eklund
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Owen Tippett
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Sebastian Aho
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Logan Thompson
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Anthony Stolarz
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Owen Power
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Dylan Holloway
-  ~ on contract sheet (SPG) but not on a Fantrax roster: K'Andre Miller
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Alex Ovechkin
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Logan Stankoven
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Neal Pionk
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Aleksander Barkov
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Adin Hill
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Brad Marchand
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Juraj Slafkovsky
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Lukas Dostal
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Darcy Kuemper
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Jackson LaCombe
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Sam Montembeault
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Anders Lee
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Daniel Vladar
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Drake Batherson
   ~ on contract sheet (BULLIES) but not on a Fantrax roster: Frank Vatrano
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Dylan Cozens
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Bo Horvat
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Anton Lundell
-  ~ on contract sheet (SPG) but not on a Fantrax roster: John Tavares
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Denton Mateychuk
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Shayne Gostisbehere
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Zach Benson
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Simon Nemec
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Kevin Fiala
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Simon Edvinsson
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Karel Vejmelka
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Joel Hofer
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Ryan Nugent-Hopkins
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Alex Laferriere
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Steven Stamkos
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Andrei Svechnikov
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Bowen Byram
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Tomas Hertl
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Josh Doan
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Roman Josi
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Darnell Nurse
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Gabriel Vilardi
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Stuart Skinner
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Dylan Strome
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Rasmus Andersson
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Rasmus Sandin
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Radko Gudas
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Marco Kasper
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Jake Neighbours
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: JJ Peterka
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Philip Broberg
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Seth Jones
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Jordan Kyrou
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Jack McBain
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Tyson Foerster
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Zach Hyman
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Pavel Zacha
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Alex Tuch
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Carter Verhaeghe
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Thomas Chabot
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Cutter Gauthier
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Jacob Markstrom
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Rickard Rakell
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Josh Norris
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Roope Hintz
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Noah Hanifin
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Jonathan Huberdeau
   ~ on contract sheet (M.M) but not on a Fantrax roster: Mathieu Olivier
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Pavel Dorofeyev
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Morgan Geekie
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Kaiden Guhle
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Mark Stone
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Luke Evangelista
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Nazem Kadri
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Vince Dunn
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Jeremy Swayman
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Filip Hronek
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Lian Bichsel
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Kent Johnson
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Will Cuylle
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Alexis Lafreniere
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Brock Nelson
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Sean Walker
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Scott Wedgewood
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Kaapo Kakko
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Dougie Hamilton
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Aaron Ekblad
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Mathew Barzal
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Aliaksei Protas
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Matt Coronato
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Mattias Samuelsson
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Joel Eriksson Ek
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Jamie Drysdale
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Mike Matheson
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Olen Zellweger
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Arber Xhekaj
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Shane Pinto
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Bryan Rust
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Dmitry Voronkov
   ~ on contract sheet (nebsnave) but not on a Fantrax roster: Jakub Dobes
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Brandon Bussi
   ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Matt Rempe
   ~ on contract sheet (nebsnave) but not on a Fantrax roster: Jared McCann
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Braden Schneider
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Dmitry Orlov
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Nikita Zadorov
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Justin Faulk
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Brock Boeser
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Morgan Rielly
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Jacob Trouba
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Yaroslav Askarov
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Jet Greaves
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Ivan Demidov
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Matthew Schaefer
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Artyom Levshunov
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Ryan Leonard
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Matthew Savoie
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Justin Sourdif
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Arturs Silovs
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Justin Hryckowian
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Liam Ohgren
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Kevin Korchinski
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Fraser Minten
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Oliver Kapanen
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Emmitt Finnie
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Beckett Sennecke
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Sam Malinski
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Mavrik Bourque
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Juuse Saros
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Pavel Mintyukov
   ~ on contract sheet (TommyG10) but not on a Fantrax roster: Nils Lundkvist
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Joey Daccord
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Tyler Bertuzzi
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Cam York
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Ukko-Pekka Luukkonen
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Gustav Forsling
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Pavel Buchnevich
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Evgeni Malkin
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Peyton Krebs
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Lawson Crouse
   ~ on contract sheet (ROO) but not on a Fantrax roster: Colton Parayko
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Patrick Kane
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Anthony Cirelli
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Jordan Spence
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Ben Chiarot
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Kaedan Korczak
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Brayden Schenn
   ~ on contract sheet (ROO) but not on a Fantrax roster: Brent Burns
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Tyson Hinds
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Carter Hart
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Bobby McMann
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Martin Fehervary
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Emil Heineman
   ~ on contract sheet (ROO) but not on a Fantrax roster: Drew Doughty
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Vasily Podkolzin
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Alexander Nikishin
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Dmitri Simashev
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Alexei Medvedev
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Hampton Slukynsky
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Zayne Parekh
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Logan Mailloux
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Zeev Buium
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Danila Yurov
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Michael Misa
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Sam Rinzel
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Scott Morrow
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Jimmy Snuggerud
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Jani Nyman
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Ville Koivunen
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Rutger McGroarty
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Jesper Wallstedt
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Gabe Perreault
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Isaac Howard
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Matthew Wood
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Arseny Gritsyuk
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Jonathan Lekkerimaki
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Oliver Moore
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Jacob Fowler
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Samuel Honzek
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Owen Pickering
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Joel Blomqvist
   ~ on contract sheet (BULLIES) but not on a Fantrax roster: Victor Soderstrom
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Nikita Grebenkin
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Calum Ritchie
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Brad Lambert
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Maxim Shabanov
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Thomas Bordeleau
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Ivan Miroshnichenko
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Luca Del Bel Belluz
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Joakim Kemell
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Maveric Lamoureux
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Fabian Lysell
   ~ on contract sheet (mcianfra) but not on a Fantrax roster: Danil Gushchin
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Rory Kerins
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Tristan Luneau
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Nikita Chibrikov
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Seamus Casey
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Ethan Del Mastro
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Carson Lambos
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Owen Beck
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Luca Cagnoni
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Bradly Nadeau
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Jett Luchanko
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Noah Ostlund
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Hunter Brzustewicz
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Ryan Suzuki
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Dalibor Dvorsky
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Erik Portillo
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Sebastian Cossa
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Drew Commesso
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Kashawn Aitcheson
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Beau Akey
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Carter Amico
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Pyotr Andreyanov
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Nikita Artamonov
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Trey Augustine
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Dominik Badinka
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Denver Barkey
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Colby Barlow
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Andrew Basha
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Carter Bear
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Cole Beaudoin
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Nathan Behm
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Sean Behrens
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Adam Benak
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Mike Benning
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Jack Berglund
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Carson Bjarnason
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Sacha Boisvert
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Oliver Bonk
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Sascha Boumedienne
   ~ on contract sheet (BULLIES) but not on a Fantrax roster: Xavier Bourgault
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Michael Brandsegg-Nygard
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Gavin Brindley
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Harrison Brunicke
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Henry Brzustewicz
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Dmitri Buchelnikov
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Shai Buium
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Alex Bump
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Daniil But
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Filip Bystedt
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Justin Carbonneau
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Berkly Catton
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Corson Ceulemans
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Igor Chernyshov
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Ryan Chesley
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Vojtech Cihar
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Damian Clara
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Trevor Connelly
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Braeden Cootes
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Lukas Cormier
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Easton Cowan
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Andrew Cristall
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Ben Danford
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Nate Danielson
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Zach Dean
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Caleb Desnoyers
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Jack Devine
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Sam Dickinson
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Lukas Dragicevic
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Artyom Duda
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Jordan Dumais
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: David Edstrom
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Cole Eiserman
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Victor Eklund
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Charlie Elick
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: EJ Emery
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Adam Engstrom
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Filip Eriksson
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Blake Fiddler
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Jagger Firkus
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Alfons Freij
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Semyon Frolov
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Anton Frondell
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Mikhail Fyodorov
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Adam Gajan
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Dmitri Gamzin
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Dylan Garand
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Evan Gardner
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Milton Gastrin
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Nathan Gaucher
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Ethan Gauthier
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Eddie Genborg
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Carter George
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Spencer Gill
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: David Goyette
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Liam Greentree
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Matvei Gridin
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Mikhail Gulyayev
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Michael Hage
-  ~ on contract sheet (ROO) but not on a Fantrax roster: James Hagens
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Stephen Halliday
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Kasper Halttunen
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Lenni Hameenaho
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Mattias Havelid
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Riley Heidt
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Konsta Helenius
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Emil Hemming
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Logan Hensler
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: William Horcoff
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Tanner Howe
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Michael Hrabal
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Cole Hutson
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Niko Huuhtanen
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Tij Iginla
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Jakob Ihs Wozniak
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Jack Ivankovic
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Sergei Ivanov
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Adam Jiricek
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Roman Kantserov
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Jesse Kiiskinen
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Benjamin Kindel
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Aron Kiviharju
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Niklas Kokko
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Christian Kyrou
   ~ on contract sheet (ROO) but not on a Fantrax roster: Noah Laba
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Lynden Lakovic
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Nick Lardis
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Ryker Lee
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Dean Letourneau
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Kurban Limatov
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Theo Lindstein
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Cayden Lindstrom
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Dans Locmelis
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Brady Martin
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Porter Martone
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Maxim Masse
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Roger McQueen
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Henry Mews
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Julius Miettinen
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Tanner Molendyk
-  ~ on contract sheet (ROO) but not on a Fantrax roster: L.J. Mooney
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: William Moore
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Etienne Morin
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Pavel Moysevich
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Radim Mrtka
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Sergei Murashov
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Jack Murtagh
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Quentin Musty
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Sawyer Mynio
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Ilya Nabokov
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Danny Nelson
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Ty Nelson
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Jack Nesbitt
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Vaclav Nestrasil
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Eric Nilson
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Felix Nilsson
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Terik Parascak
   ~ on contract sheet (BULLIES) but not on a Fantrax roster: Sasha Pastujov
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Lucas Pettersson
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Max Plante
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Jeremie Poirier
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Justin Poirier
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Prokhor Poltapov
-  ~ on contract sheet (TommyG10) but not on a Fantrax roster: Cullen Potter
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Caden Price
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Daniil Prokhorov
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Ilya Protas
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Joshua Ravensbergen
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Carson Rehkopf
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Cameron Reid
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: David Reinbacher
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Cole Reschny
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Ryder Ritchie
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Jacob Rombach
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Ivan Ryabkin
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Kim Saarinen
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Leo Sahlin Wallenius
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Eduard Sale
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Elias Salomonsson
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Axel Sandin Pellikka
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Gracyn Sawchyn
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Reid Schaefer
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Cameron Schmidt
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Yegor Sidorov
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Anton Silayev
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Jackson Smith
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Tarin Smith
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Stian Solberg
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Malcolm Spence
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Otto Stenberg
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Teddy Stiga
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Theo Stockselius
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Charlie Stramel
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Maxim Strbak
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Aydar Suniev
-  ~ on contract sheet (btsay45) but not on a Fantrax roster: Stanislav Svozil
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Adam Sykora
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Ty Taylor
-  ~ on contract sheet (nbracken) but not on a Fantrax roster: Felix Unger Sorum
-  ~ on contract sheet (CGN) but not on a Fantrax roster: Marek Vanacker
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Yevgeni Volokhin
-  ~ on contract sheet (BHHC) but not on a Fantrax roster: Semyon Vyazovoy
-  ~ on contract sheet (PuckLuck) but not on a Fantrax roster: Anton Wahlberg
-  ~ on contract sheet (CGN) but not on a Fantrax roster: William Wallinder
-  ~ on contract sheet (BULLIES) but not on a Fantrax roster: Kieron Walton
-  ~ on contract sheet (M.M) but not on a Fantrax roster: Haoxi Wang
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Mason West
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Max Westergard
-  ~ on contract sheet (ROO) but not on a Fantrax roster: Tom Willander
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Brayden Yager
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Carter Yakemchuk
-  ~ on contract sheet (nebsnave) but not on a Fantrax roster: Mikhail Yegorov
-  ~ on contract sheet (SPG) but not on a Fantrax roster: Yegor Zavragin
-  ~ on contract sheet (ROO) but not on a Fantrax roster: William Zellers
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Alexander Zharovsky
-  ~ on contract sheet (mcianfra) but not on a Fantrax roster: Koehn Ziemmer
-  ~ on contract sheet (Wags8210) but not on a Fantrax roster: Bill Zonnon
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Yegor Surin
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Ryan Ufko
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Nathan Villeneuve
-  ~ on contract sheet (mertin) but not on a Fantrax roster: Kirill Yemelyanov
   ! forwards with Pt-D > 0 (dual F,D?): ['Kurtis MacDermid', 'Maxim Groshev']
 Category reconcile: D-men whose Pt-D != G+A (2025-26): 0 []
 Goalie reconcile: 2025-26 GP & W match NHL for 96/96
@@ -1165,312 +163,56 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
   Tk   Fantrax 2025-26 == NHL: 934/934
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
-Opponent factors: 546 games this season, 1312 last; SD across teams {'SOG': 0.063, 'Hit': 0.061, 'Blk': 0.071, 'G': 0.099, 'SF': 0.066, 'GF': 0.08, 'W': 0.176}
+Opponent factors: 550 games this season, 1312 last; SD across teams {'SOG': 0.064, 'Hit': 0.061, 'Blk': 0.071, 'G': 0.098, 'SF': 0.066, 'GF': 0.08, 'W': 0.176}
 Depth (Daily Faceoff, 2026-12-16): 1210 line/PP/goalie tags; injuries matched 90/90
-Availability: 1059 players from weekly games (10 weeks, 11 stored), 170 with no NHL games yet; 1073 injured player-weeks left out (+601 day-to-day weeks for the long run); lineups from 32 depth charts
+Availability: 1059 players from weekly games (10 weeks, 11 stored), 169 with no NHL games yet; 1073 injured player-weeks left out (+601 day-to-day weeks for the long run); lineups from 32 depth charts
 Season to date: Cor pbp
-Season to date (20262027): 905 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.871 vs 20252026; preseason SOG x0.955, Blk x0.956, goalies goals/shot x1.092 GAA x1.027; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
-  rest-of-season games: 89 injured players expected to miss 1159 more games in all (curves from tools/research/injury_return.json)
-Recent form 2026-12-02..2026-12-15: 743 players with games
-  ! Scoreboard: no lineup-lock times on the weeks (Fantrax periods missing), so no week can be scored
+Season to date (20262027): 906 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.872 vs 20252026; preseason SOG x0.956, Blk x0.956, goalies goals/shot x1.091 GAA x1.027; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
+  rest-of-season games: 89 injured players expected to miss 1158 more games in all (curves from tools/research/injury_return.json)
+Recent form 2026-12-03..2026-12-16: 743 players with games
+Scoreboard: week 12 2026-12-14..2026-12-16 + live 2026-12-17 (8 games, 6 in progress): BHHC 25 skater GP, BULLIES 28 skater GP, CGN 31 skater GP, M.M 28 skater GP …
+Weekly history: 11 finished weeks (10 frozen) in raw/2026-27/weekly
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
 Fantrax weekly scores: 11 weeks (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
-Picks: Fantrax lists 0 future picks; 0 differ from the trade-history replay
-  $ cap penalty BHHC: Nikita Kucherov [7.6, 7.6, 7.6, 7.6, 7.6] (contract sheet)
-  $ cap penalty BHHC: Moritz Seider [4.95, 4.95, 4.95, 4.95] (contract sheet)
-  $ cap penalty BHHC: Adrian Kempe [4.45, 4.45, 4.45] (contract sheet)
-  $ cap penalty BHHC: Vincent Trocheck [3.4, 3.4, 3.4] (contract sheet)
-  $ cap penalty BHHC: Victor Hedman [2.95, 2.95] (contract sheet)
-  $ cap penalty BHHC: Jakob Chychrun [2.85, 2.85] (contract sheet)
-  $ cap penalty BHHC: Nikolaj Ehlers [2.5, 2.5, 2.5] (contract sheet)
-  $ cap penalty BHHC: Sebastian Aho [2.35, 2.35] (contract sheet)
-  $ cap penalty BHHC: Dylan Holloway [2.25, 2.25] (contract sheet)
-  $ cap penalty BHHC: Neal Pionk [2.15, 2.15] (contract sheet)
-  $ cap penalty BHHC: Adin Hill [2.1, 2.1] (contract sheet)
-  $ cap penalty BHHC: Gabriel Vilardi [1.65] (contract sheet)
-  $ cap penalty BHHC: Marco Kasper [1.55] (contract sheet)
-  $ cap penalty BHHC: Roope Hintz [1.4] (contract sheet)
-  $ cap penalty BHHC: Lian Bichsel [1.35] (contract sheet)
-  $ cap penalty BHHC: Sean Walker [1.35, 1.35] (contract sheet)
-  $ cap penalty BHHC: Scott Wedgewood [1.35] (contract sheet)
-  $ cap penalty BHHC: Joel Eriksson Ek [1.25] (contract sheet)
-  $ cap penalty BHHC: Arturs Silovs [0.75] (contract sheet)
-  $ cap penalty BULLIES: Matvei Michkov [6.525, 6.525, 6.525, 6.525, 6.525] (contract sheet)
-  $ cap penalty BULLIES: Quinton Byfield [4.45, 4.45, 4.45] (contract sheet)
-  $ cap penalty BULLIES: Brandon Hagel [4.05, 4.05, 4.05] (contract sheet)
-  $ cap penalty BULLIES: Jordan Binnington [2.95, 2.95] (contract sheet)
-  $ cap penalty BULLIES: Logan Cooley [2.9, 2.9] (contract sheet)
-  $ cap penalty BULLIES: Matty Beniers [2.7, 2.7, 2.7, 2.7] (contract sheet)
-  $ cap penalty BULLIES: Seth Jarvis [2.65, 2.65] (contract sheet)
-  $ cap penalty BULLIES: Adam Fantilli [2.6, 2.6] (contract sheet)
-  $ cap penalty BULLIES: Lukas Dostal [2.1, 2.1] (contract sheet)
-  $ cap penalty BULLIES: Anders Lee [2.05, 2.05] (contract sheet)
+  ! pick 2027 R1 (mertin): trade replay says mertin, Fantrax says CGN (using Fantrax)
+  ! pick 2027 R2 (SPG): trade replay says M.M, Fantrax says BULLIES (using Fantrax)
+  ! pick 2028 R2 (PuckLuck): trade replay says PuckLuck, Fantrax says btsay45 (using Fantrax)
+  ! pick 2028 R3 (nbracken): trade replay says nbracken, Fantrax says BULLIES (using Fantrax)
+  ! pick 2029 R1 (ROO): trade replay says ROO, Fantrax says M.M (using Fantrax)
+  ! pick 2029 R3 (M.M): trade replay says M.M, Fantrax says ROO (using Fantrax)
+Picks: Fantrax lists 126 future picks; 6 differ from the trade-history replay
+Trades: 4 new trade(s) picked up from the Fantrax nightly log
+  $ cap traded BULLIES: -4.00M (team cap $100.00M)
+  $ cap traded CGN: -9.20M (team cap $94.80M)
+  $ cap traded PuckLuck: -3.50M (team cap $100.50M)
+  $ cap traded btsay45: +3.50M (team cap $107.50M)
+  $ cap traded mertin: +9.20M (team cap $113.20M)
+  $ cap traded nbracken: +4.00M (team cap $108.00M)
   $ cap penalty BULLIES: Frank Vatrano [2.0, 2.0] (contract sheet)
-  $ cap penalty BULLIES: Radko Gudas [1.55] (contract sheet)
-  $ cap penalty BULLIES: Philip Broberg [1.55, 1.55] (contract sheet)
-  $ cap penalty BULLIES: Aaron Ekblad [1.3] (contract sheet)
-  $ cap penalty BULLIES: Matt Coronato [1.3] (contract sheet)
-  $ cap penalty BULLIES: Ivan Demidov [0.75, 0.75] (contract sheet)
-  $ cap penalty BULLIES: Matthew Savoie [0.75] (contract sheet)
-  $ cap penalty BULLIES: Pavel Mintyukov [0.75] (contract sheet)
-  $ cap penalty BULLIES: Patrick Kane [0.5] (contract sheet)
-  $ cap penalty BULLIES: Kaedan Korczak [0.5] (contract sheet)
-  $ cap penalty BULLIES: Tyson Hinds [0.5] (contract sheet)
-  $ cap penalty CGN: Connor Bedard [7.35, 7.35, 7.35, 7.35, 7.35] (contract sheet)
-  $ cap penalty CGN: Jack Hughes [5.75, 5.75, 5.75, 5.75] (contract sheet)
-  $ cap penalty CGN: Elias Pettersson (F) [4.75, 4.75, 4.75, 4.75] (contract sheet)
-  $ cap penalty CGN: Charlie McAvoy [4.6, 4.6, 4.6, 4.6] (contract sheet)
-  $ cap penalty CGN: Cole Caufield [4.5, 4.5, 4.5, 4.5] (contract sheet)
-  $ cap penalty CGN: Trevor Zegras [3.925, 3.925, 3.925, 3.925, 3.925] (contract sheet)
-  $ cap penalty CGN: Pierre-Luc Dubois [3.8, 3.8, 3.8] (contract sheet)
-  $ cap penalty CGN: Spencer Knight [3.25, 3.25, 3.25] (contract sheet)
-  $ cap penalty CGN: Anthony Stolarz [2.3, 2.3] (contract sheet)
-  $ cap penalty CGN: Owen Power [2.3, 2.3] (Fantrax drop 2026-12-16)
-  $ cap penalty CGN: Zach Benson [1.825, 1.825, 1.825] (contract sheet)
-  $ cap penalty CGN: Rasmus Sandin [1.6] (contract sheet)
-  $ cap penalty CGN: Kaapo Kakko [1.325, 1.325] (contract sheet)
   $ cap penalty CGN: Arber Xhekaj [1.25, 1.25] (contract sheet)
-  $ cap penalty CGN: Mavrik Bourque [0.75] (contract sheet)
-  $ cap penalty CGN: Carter Hart [0.5] (contract sheet)
-  $ cap penalty CGN: Mattias Ekholm [0.5] (Fantrax drop 2026-12-16)
-  $ cap penalty M.M: Jack Eichel [5.425, 5.425, 5.425, 5.425] (contract sheet)
-  $ cap penalty M.M: Dustin Wolf [5.05, 5.05, 5.05, 5.05] (Fantrax drop 2026-12-16)
-  $ cap penalty M.M: Sergei Bobrovsky [4.8, 4.8, 4.8, 4.8] (contract sheet)
-  $ cap penalty M.M: Leo Carlsson [3.84, 3.84, 3.84, 3.84, 3.84] (contract sheet)
-  $ cap penalty M.M: Travis Sanheim [3.1, 3.1] (contract sheet)
-  $ cap penalty M.M: Sidney Crosby [3.0, 3.0] (contract sheet)
-  $ cap penalty M.M: Ryan O'Reilly [3.0, 3.0, 3.0] (contract sheet)
-  $ cap penalty M.M: Timo Meier [2.75, 2.75] (contract sheet)
-  $ cap penalty M.M: Kiefer Sherwood [2.6, 2.6] (contract sheet)
-  $ cap penalty M.M: Owen Tippett [2.45, 2.45] (contract sheet)
-  $ cap penalty M.M: Alex Ovechkin [2.2, 2.2] (contract sheet)
-  $ cap penalty M.M: Brad Marchand [2.1, 2.1] (contract sheet)
-  $ cap penalty M.M: Jackson LaCombe [2.05, 2.05] (contract sheet)
-  $ cap penalty M.M: Dylan Cozens [2.0, 2.0] (contract sheet)
-  $ cap penalty M.M: Simon Edvinsson [1.8] (contract sheet)
-  $ cap penalty M.M: Steven Stamkos [1.75] (contract sheet)
-  $ cap penalty M.M: Bowen Byram [1.75] (contract sheet)
-  $ cap penalty M.M: Cutter Gauthier [1.45] (contract sheet)
   $ cap penalty M.M: Mathieu Olivier [1.4] (commissioner)
-  $ cap penalty M.M: Josh Norris [1.4] (Fantrax drop 2026-12-16)
-  $ cap penalty M.M: Luke Evangelista [1.395, 1.395] (contract sheet)
-  $ cap penalty M.M: Nazem Kadri [1.35] (Fantrax drop 2026-12-16)
-  $ cap penalty M.M: Yaroslav Askarov [0.75, 0.75] (contract sheet)
-  $ cap penalty M.M: Artyom Levshunov [0.75, 0.75] (contract sheet)
-  $ cap penalty M.M: Emmitt Finnie [0.75, 0.75] (contract sheet)
-  $ cap penalty M.M: Gustav Forsling [0.55] (contract sheet)
-  $ cap penalty PuckLuck: Kirill Kaprizov [6.15, 6.15, 6.15, 6.15] (contract sheet)
-  $ cap penalty PuckLuck: Igor Shesterkin [6.1, 6.1, 6.1, 6.1] (contract sheet)
-  $ cap penalty PuckLuck: Brayden Point [4.0, 4.0, 4.0] (contract sheet)
-  $ cap penalty PuckLuck: Jason Robertson [3.75, 3.75, 3.75] (contract sheet)
-  $ cap penalty PuckLuck: Shea Theodore [3.65, 3.65, 3.65] (contract sheet)
-  $ cap penalty PuckLuck: Brock Faber [3.25, 3.25, 3.25] (contract sheet)
-  $ cap penalty PuckLuck: Luke Hughes [2.7, 2.7] (contract sheet)
-  $ cap penalty PuckLuck: Nick Schmaltz [2.7, 2.7, 2.7] (contract sheet)
-  $ cap penalty PuckLuck: Josh Morrissey [2.55, 2.55] (contract sheet)
-  $ cap penalty PuckLuck: Aleksander Barkov [2.15, 2.15] (contract sheet)
-  $ cap penalty PuckLuck: Stuart Skinner [1.65] (Fantrax drop 2026-12-16)
-  $ cap penalty PuckLuck: Jonathan Huberdeau [1.4] (contract sheet)
-  $ cap penalty PuckLuck: Alexis Lafreniere [1.35] (contract sheet)
-  $ cap penalty PuckLuck: Elias Pettersson (D) [1.25, 1.25] (contract sheet)
-  $ cap penalty PuckLuck: Shane Pinto [1.2] (contract sheet)
   $ cap penalty PuckLuck: Matt Rempe [1.05] (contract sheet)
-  $ cap penalty PuckLuck: Braden Schneider [1.0] (contract sheet)
-  $ cap penalty PuckLuck: Ben Chiarot [0.5] (contract sheet)
-  $ cap penalty PuckLuck: Ivan Barbashev [0.5] (Fantrax drop 2026-12-16)
-  $ cap penalty PuckLuck: Mason Marchment [0.5] (Fantrax drop 2026-12-16)
-  $ cap penalty ROO: Leon Draisaitl [7.45, 7.45, 7.45, 7.45, 7.45] (contract sheet)
-  $ cap penalty ROO: Connor Hellebuyck [6.65, 6.65, 6.65, 6.65, 6.65] (contract sheet)
-  $ cap penalty ROO: Adam Fox [5.65, 5.65, 5.65, 5.65] (contract sheet)
-  $ cap penalty ROO: Dustin Wolf [5.05, 5.05, 5.05, 5.05] (contract sheet)
-  $ cap penalty ROO: William Nylander [4.55, 4.55, 4.55, 4.55] (contract sheet)
-  $ cap penalty ROO: J.T. Miller [3.75, 3.75, 3.75] (contract sheet)
-  $ cap penalty ROO: Mika Zibanejad [3.45, 3.45, 3.45] (contract sheet)
-  $ cap penalty ROO: Sidney Crosby [3.0, 3.0] (Fantrax drop 2026-12-16)
-  $ cap penalty ROO: Erik Karlsson [2.55, 2.55, 2.55] (contract sheet)
-  $ cap penalty ROO: Mason McTavish [2.5, 2.5] (contract sheet)
-  $ cap penalty ROO: William Eklund [2.45, 2.45] (contract sheet)
-  $ cap penalty ROO: Steven Stamkos [1.75] (Fantrax drop 2026-12-16)
-  $ cap penalty ROO: Dylan Strome [1.6] (contract sheet)
-  $ cap penalty ROO: Nazem Kadri [1.35] (contract sheet)
-  $ cap penalty ROO: Ryan Leonard [0.75, 0.75] (contract sheet)
-  $ cap penalty ROO: Sam Malinski [0.75] (contract sheet)
   $ cap penalty ROO: Colton Parayko [0.5] (contract sheet)
   $ cap penalty ROO: Brent Burns [0.5] (contract sheet)
   $ cap penalty ROO: Drew Doughty [0.45] (contract sheet)
-  $ cap penalty SPG: Cale Makar [7.9, 7.9, 7.9, 7.9, 7.9] (contract sheet)
-  $ cap penalty SPG: Macklin Celebrini [5.25, 5.25, 5.25, 5.25] (contract sheet)
-  $ cap penalty SPG: Will Smith [3.4, 3.4, 3.4, 3.4, 3.4] (contract sheet)
-  $ cap penalty SPG: Mark Scheifele [3.05, 3.05] (contract sheet)
-  $ cap penalty SPG: Martin Necas [3.05, 3.05] (contract sheet)
-  $ cap penalty SPG: Clayton Keller [2.9, 2.9] (contract sheet)
-  $ cap penalty SPG: Lucas Raymond [2.9, 2.9] (contract sheet)
-  $ cap penalty SPG: K'Andre Miller [2.25, 2.25, 2.25, 2.25] (contract sheet)
-  $ cap penalty SPG: Daniel Vladar [2.025, 2.025, 2.025] (contract sheet)
-  $ cap penalty SPG: John Tavares [1.9] (contract sheet)
-  $ cap penalty SPG: Shayne Gostisbehere [1.85] (contract sheet)
-  $ cap penalty SPG: Kevin Fiala [1.8] (contract sheet)
-  $ cap penalty SPG: Karel Vejmelka [1.8] (contract sheet)
-  $ cap penalty SPG: Roman Josi [1.7] (contract sheet)
-  $ cap penalty SPG: Jack McBain [1.5] (contract sheet)
-  $ cap penalty SPG: Tyson Foerster [1.5] (contract sheet)
-  $ cap penalty SPG: Alex Tuch [1.45] (contract sheet)
-  $ cap penalty SPG: Kaiden Guhle [1.4] (contract sheet)
-  $ cap penalty SPG: Jamie Drysdale [1.25] (contract sheet)
-  $ cap penalty SPG: Juuse Saros [0.75] (contract sheet)
-  $ cap penalty SPG: Jordan Spence [0.5] (contract sheet)
-  $ cap penalty TommyG10: Lane Hutson [5.3, 5.3, 5.3, 5.3] (contract sheet)
-  $ cap penalty TommyG10: Wyatt Johnston [4.55, 4.55, 4.55, 4.55] (contract sheet)
-  $ cap penalty TommyG10: Jesper Bratt [4.15, 4.15, 4.15] (contract sheet)
-  $ cap penalty TommyG10: Kirill Marchenko [4.15, 4.15, 4.15] (contract sheet)
-  $ cap penalty TommyG10: Ilya Sorokin [4.0, 4.0, 4.0] (contract sheet)
-  $ cap penalty TommyG10: Miro Heiskanen [3.9, 3.9, 3.9] (contract sheet)
-  $ cap penalty TommyG10: Artemi Panarin [3.5, 3.5, 3.5] (contract sheet)
-  $ cap penalty TommyG10: Filip Gustavsson [3.25, 3.25, 3.25] (contract sheet)
-  $ cap penalty TommyG10: Nick Suzuki [3.0, 3.0] (contract sheet)
-  $ cap penalty TommyG10: Noah Dobson [2.9, 2.9] (contract sheet)
-  $ cap penalty TommyG10: Bo Horvat [2.0, 2.0] (contract sheet)
-  $ cap penalty TommyG10: Anton Lundell [1.925, 1.925] (contract sheet)
-  $ cap penalty TommyG10: Simon Nemec [1.825, 1.825, 1.825] (contract sheet)
-  $ cap penalty TommyG10: Matthew Schaefer [0.75, 0.75] (contract sheet)
   $ cap penalty TommyG10: Nils Lundkvist [0.7] (commissioner)
-  $ cap penalty TommyG10: Joey Daccord [0.675] (contract sheet)
   $ cap penalty TommyG10: Pavel Buchnevich [0.55] (commissioner)
-  $ cap penalty TommyG10: Peyton Krebs [0.55] (contract sheet)
-  $ cap penalty TommyG10: Bobby McMann [0.5] (contract sheet)
-  $ cap penalty TommyG10: Kris Letang [0.5] (Fantrax drop 2026-12-16)
-  $ cap penalty TommyG10: Blake Coleman [0.5] (Fantrax drop 2026-12-16)
-  $ cap penalty TommyG10: Connor McMichael [0.5] (Fantrax drop 2026-12-16)
-  $ cap penalty TommyG10: Vasily Podkolzin [0.45] (contract sheet)
-  $ cap penalty Wags8210: Nathan MacKinnon [8.1, 8.1, 8.1, 8.1, 8.1] (contract sheet)
-  $ cap penalty Wags8210: Quinn Hughes [7.45, 7.45, 7.45, 7.45, 7.45] (contract sheet)
-  $ cap penalty Wags8210: MacKenzie Weegar [4.5, 4.5, 4.5, 4.5] (contract sheet)
   $ cap penalty Wags8210: Jake Walman [3.3, 3.3, 3.3] (contract sheet)
-  $ cap penalty Wags8210: Dylan Larkin [3.2, 3.2] (contract sheet)
-  $ cap penalty Wags8210: Darren Raddysh [3.15, 3.15, 3.15] (contract sheet)
-  $ cap penalty Wags8210: Dylan Guenther [2.95, 2.95] (contract sheet)
-  $ cap penalty Wags8210: Sam Montembeault [2.05, 2.05] (contract sheet)
-  $ cap penalty Wags8210: Jordan Kyrou [1.5] (contract sheet)
-  $ cap penalty Wags8210: Zach Hyman [1.5, 1.5] (contract sheet)
-  $ cap penalty Wags8210: Carter Verhaeghe [1.45] (contract sheet)
-  $ cap penalty Wags8210: Thomas Chabot [1.45] (contract sheet)
-  $ cap penalty Wags8210: Noah Hanifin [1.4] (contract sheet)
-  $ cap penalty Wags8210: Jeremy Swayman [1.35] (contract sheet)
-  $ cap penalty Wags8210: Filip Hronek [1.35] (contract sheet)
-  $ cap penalty Wags8210: Brock Nelson [1.35, 1.35] (contract sheet)
-  $ cap penalty Wags8210: Bryan Rust [1.17] (contract sheet)
-  $ cap penalty Wags8210: Dmitry Voronkov [1.15] (contract sheet)
-  $ cap penalty Wags8210: Lawson Crouse [0.55] (contract sheet)
-  $ cap penalty Wags8210: Brayden Schenn [0.5] (contract sheet)
-  $ cap penalty btsay45: Zach Werenski [7.5, 7.5, 7.5, 7.5, 7.5] (contract sheet)
-  $ cap penalty btsay45: Auston Matthews [6.45, 6.45, 6.45, 6.45, 6.45] (contract sheet)
-  $ cap penalty btsay45: David Pastrnak [6.25, 6.25, 6.25, 6.25, 6.25] (contract sheet)
-  $ cap penalty btsay45: Travis Konecny [4.8, 4.8, 4.8, 4.8] (contract sheet)
-  $ cap penalty btsay45: Matthew Knies [4.8, 4.8, 4.8, 4.8] (contract sheet)
-  $ cap penalty btsay45: Logan Thompson [2.35, 2.35] (contract sheet)
-  $ cap penalty btsay45: Logan Stankoven [2.2, 2.2, 2.2] (contract sheet)
-  $ cap penalty btsay45: Stuart Skinner [1.65] (contract sheet)
-  $ cap penalty btsay45: Rasmus Andersson [1.6] (contract sheet)
-  $ cap penalty btsay45: Kent Johnson [1.35] (contract sheet)
-  $ cap penalty btsay45: Dmitry Orlov [1.0] (contract sheet)
-  $ cap penalty btsay45: Justin Faulk [0.8] (contract sheet)
-  $ cap penalty btsay45: Brock Boeser [0.8] (contract sheet)
-  $ cap penalty btsay45: Morgan Rielly [0.75] (contract sheet)
-  $ cap penalty btsay45: Jet Greaves [0.75, 0.75] (contract sheet)
-  $ cap penalty btsay45: Liam Ohgren [0.75, 0.75] (contract sheet)
-  $ cap penalty btsay45: Oliver Kapanen [0.75, 0.75] (contract sheet)
-  $ cap penalty btsay45: Beckett Sennecke [0.75, 0.75] (contract sheet)
-  $ cap penalty btsay45: Tyler Bertuzzi [0.65] (contract sheet)
-  $ cap penalty btsay45: Cam York [0.6] (contract sheet)
-  $ cap penalty mcianfra: Rasmus Dahlin [7.15, 7.15, 7.15, 7.15, 7.15] (contract sheet)
-  $ cap penalty mcianfra: Tim Stutzle [6.65, 6.65, 6.65, 6.65, 6.65] (contract sheet)
-  $ cap penalty mcianfra: Jake Oettinger [5.5, 5.5, 5.5, 5.5] (contract sheet)
-  $ cap penalty mcianfra: Jackson Blake [3.75, 3.75, 3.75, 3.75] (contract sheet)
-  $ cap penalty mcianfra: Brandon Montour [3.7, 3.7, 3.7] (contract sheet)
-  $ cap penalty mcianfra: Nico Hischier [3.2, 3.2] (contract sheet)
-  $ cap penalty mcianfra: Robert Thomas [2.65, 2.65] (contract sheet)
-  $ cap penalty mcianfra: Juraj Slafkovsky [2.1, 2.1] (contract sheet)
-  $ cap penalty mcianfra: Denton Mateychuk [1.9, 1.9, 1.9] (contract sheet)
-  $ cap penalty mcianfra: Alex Laferriere [1.775, 1.775] (contract sheet)
-  $ cap penalty mcianfra: Andrei Svechnikov [1.75] (contract sheet)
-  $ cap penalty mcianfra: Seth Jones [1.5] (contract sheet)
-  $ cap penalty mcianfra: Pavel Zacha [1.5, 1.5] (contract sheet)
-  $ cap penalty mcianfra: Jacob Markstrom [1.4] (contract sheet)
-  $ cap penalty mcianfra: Morgan Geekie [1.4] (contract sheet)
-  $ cap penalty mcianfra: Jacob Trouba [0.75] (contract sheet)
-  $ cap penalty mcianfra: Ukko-Pekka Luukkonen [0.6] (contract sheet)
-  $ cap penalty mcianfra: Martin Fehervary [0.5] (contract sheet)
-  $ cap penalty mertin: Connor McDavid [8.7, 8.7, 8.7, 8.7, 8.7] (contract sheet)
-  $ cap penalty mertin: Mikko Rantanen [6.0, 6.0, 6.0, 6.0] (contract sheet)
-  $ cap penalty mertin: Matt Boldy [5.25, 5.25, 5.25, 5.25] (contract sheet)
-  $ cap penalty mertin: Kyle Connor [4.65, 4.65, 4.65, 4.65] (contract sheet)
-  $ cap penalty mertin: Charlie McAvoy [4.6, 4.6, 4.6, 4.6] (Fantrax drop 2026-12-16)
-  $ cap penalty mertin: Filip Forsberg [3.5, 3.5, 3.5] (contract sheet)
-  $ cap penalty mertin: Tom Wilson [3.495, 3.495, 3.495] (contract sheet)
-  $ cap penalty mertin: Mackenzie Blackwood [3.3, 3.3, 3.3] (contract sheet)
-  $ cap penalty mertin: John Carlson [2.655, 2.655, 2.655] (contract sheet)
-  $ cap penalty mertin: Owen Power [2.3, 2.3] (contract sheet)
-  $ cap penalty mertin: Darcy Kuemper [2.05, 2.05] (contract sheet)
-  $ cap penalty mertin: Tomas Hertl [1.75, 1.75] (contract sheet)
-  $ cap penalty mertin: Darnell Nurse [1.65] (contract sheet)
-  $ cap penalty mertin: Rickard Rakell [1.4] (contract sheet)
-  $ cap penalty mertin: Olen Zellweger [1.25, 1.25] (contract sheet)
-  $ cap penalty mertin: Brandon Bussi [1.1] (contract sheet)
-  $ cap penalty mertin: Kevin Korchinski [0.75, 0.75] (contract sheet)
-  $ cap penalty nbracken: Matthew Tkachuk [5.4, 5.4, 5.4, 5.4] (contract sheet)
-  $ cap penalty nbracken: Jake Sanderson [5.0, 5.0, 5.0, 5.0] (contract sheet)
-  $ cap penalty nbracken: Thomas Harley [4.25, 4.25, 4.25] (contract sheet)
-  $ cap penalty nbracken: Jake Guentzel [4.05, 4.05, 4.05] (contract sheet)
-  $ cap penalty nbracken: Linus Ullmark [4.05, 4.05, 4.05] (contract sheet)
-  $ cap penalty nbracken: Mikhail Sergachev [4.0, 4.0, 4.0] (contract sheet)
-  $ cap penalty nbracken: Sam Bennett [3.3, 3.3, 3.3] (contract sheet)
-  $ cap penalty nbracken: Brandt Clarke [3.0, 3.0, 3.0, 3.0] (contract sheet)
-  $ cap penalty nbracken: Alex DeBrincat [2.75, 2.75] (contract sheet)
-  $ cap penalty nbracken: Jackson LaCombe [2.05, 2.05] (Fantrax drop 2026-12-16)
-  $ cap penalty nbracken: Drake Batherson [2.0, 2.0] (contract sheet)
-  $ cap penalty nbracken: Dylan Cozens [2.0, 2.0] (Fantrax drop 2026-12-16)
-  $ cap penalty nbracken: Joel Hofer [1.8, 1.8] (contract sheet)
-  $ cap penalty nbracken: Josh Doan [1.71, 1.71] (contract sheet)
-  $ cap penalty nbracken: Jake Neighbours [1.55] (contract sheet)
-  $ cap penalty nbracken: Josh Norris [1.4] (contract sheet)
-  $ cap penalty nbracken: Mark Stone [1.4] (contract sheet)
-  $ cap penalty nbracken: Aliaksei Protas [1.3] (contract sheet)
-  $ cap penalty nbracken: Nikita Zadorov [0.95] (contract sheet)
-  $ cap penalty nbracken: Fraser Minten [0.75, 0.75] (contract sheet)
-  $ cap penalty nbracken: Evgeni Malkin [0.55] (contract sheet)
-  $ cap penalty nbracken: Anthony Cirelli [0.5] (contract sheet)
-  $ cap penalty nebsnave: Brady Tkachuk [6.8, 6.8, 6.8, 6.8, 6.8] (contract sheet)
-  $ cap penalty nebsnave: Evan Bouchard [5.8, 5.8, 5.8, 5.8] (contract sheet)
-  $ cap penalty nebsnave: Mitch Marner [5.7, 5.7, 5.7, 5.7] (contract sheet)
-  $ cap penalty nebsnave: Sam Reinhart [5.35, 5.35, 5.35, 5.35] (contract sheet)
-  $ cap penalty nebsnave: Andrei Vasilevskiy [5.05, 5.05, 5.05, 5.05] (contract sheet)
-  $ cap penalty nebsnave: Tage Thompson [3.9, 3.9, 3.9] (contract sheet)
-  $ cap penalty nebsnave: Ryan Nugent-Hopkins [1.8, 1.8] (contract sheet)
-  $ cap penalty nebsnave: JJ Peterka [1.55] (contract sheet)
-  $ cap penalty nebsnave: Pavel Dorofeyev [1.4] (contract sheet)
-  $ cap penalty nebsnave: Vince Dunn [1.35] (contract sheet)
-  $ cap penalty nebsnave: Will Cuylle [1.35] (contract sheet)
-  $ cap penalty nebsnave: Dougie Hamilton [1.305] (contract sheet)
-  $ cap penalty nebsnave: Mathew Barzal [1.3] (contract sheet)
-  $ cap penalty nebsnave: Mattias Samuelsson [1.3] (contract sheet)
-  $ cap penalty nebsnave: Mike Matheson [1.25] (contract sheet)
   $ cap penalty nebsnave: Jakub Dobes [1.15] (contract sheet)
   $ cap penalty nebsnave: Jared McCann [1.05] (contract sheet)
-  $ cap penalty nebsnave: Justin Sourdif [0.75, 0.75] (contract sheet)
-  $ cap penalty nebsnave: Justin Hryckowian [0.75, 0.75] (contract sheet)
-  $ cap penalty nebsnave: Emil Heineman [0.5] (contract sheet)
-2026 rookie draft: 42 picks; unmatched players: ['Carson Carels', 'Chase Reid', 'Caleb Malhotra', 'Keaton Verhoeff', 'Daxon Rudolph', 'Ryan Lin', 'Wyatt Cullen', 'Oscar Hemming', 'Tynan Lawrence', 'Ethan Belchetz', 'Xavier Villeneuve', 'Liam Ruck', 'Tommy Bleyl', 'Adam Novotny', 'Bryce Pickford', 'Gleb Pugachyov', 'Markus Ruck', 'Ethan Wyttenbach', 'Elton Hermansson', 'Alexander Command', 'Oliver Suvanto', 'Mathis Preston', 'Ryan Roobroeck', 'Malte Gustafsson', 'Benjamin Rautiainen', 'Maksim Sokolovskii', 'Maddox Dagenais', 'Ilia Morozov', 'J.P. Hurlbert', 'Tomas Chrenko', 'Alan Shaikhlislamov', 'Axel Elofsson', 'Jaxon Cover', 'Marcus Nordmark', 'Cooper Simpson']
-2025 draft: a departed owner's picks credited to None (inferred from where their picks are today)
-2025 draft: a departed owner's picks credited to None (inferred from where their picks are today)
+2026 rookie draft: 42 picks; unmatched players: []
+2025 draft: a departed owner's picks credited to PuckLuck (inferred from where their picks are today)
+2025 draft: a departed owner's picks credited to CGN (inferred from where their picks are today)
 2025 initial draft: 280 picks; matched to current player file: 279
-Leagues seen in player histories (top 40): NHL:8481, AHL:3707, NCAA:782, OHL:754, WC:723, WHL:714, WJC-20:617, USHL:593, QMJHL:385, WJC-18:308, SHL:269, KHL:269, EHT:235, WJC-A:223, WC-A:221, QC Int PW:220, WHC-17:214, OG:181, ECHL:173, MHL:152, Liiga:144, WJ18-A:136, Champions HL:129, J18 Elit:126, Hlinka Gretzky Cup:122, Swe-U18:120, J20 SuperElit:119, Brick Invitational:119, J20 Nationell:118, Swe-Jr.:115, NTDP:109, J18 Allsvenskan:104, AMBHL:102, USHS-Prep:101, WSI U15:99, U16 Div.1:94, USHS-MN:91, U16 SM:89, 4 Nations:88, BCHL:81
-Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 'EHT', 'WJC-A', 'WC-A', 'QC Int PW', 'WHC-17', 'OG', 'WJ18-A', 'Champions HL', 'J18 Elit', 'Hlinka Gretzky Cup', 'Swe-U18', 'Brick Invitational', 'J18 Allsvenskan', 'AMBHL', 'USHS-Prep', 'WSI U15', 'U16 Div.1', 'USHS-MN', 'U16 SM', '4 Nations', 'International', 'USA-S15', 'WCup', 'U-18', 'USA-S17', 'Ivan Hlinka Memorial', 'TV-Pucken', 'Memorial Cup', 'WJAC-19', 'U16 Elit', 'WSI U13', 'High-MN', 'QMAAA', 'Russia U17', 'Russia U16', 'Minor-ON', 'AMHL', 'U-17', 'WSI U12', 'CSSHL U18', 'M-Cup', 'GTHL', 'Olympics', 'OGQ', 'USA-S16']
-2026 draft: 223 picks, 99 with scouting notes, 0 on league rosters, 219 with histories
+Leagues seen in player histories (top 40): NHL:8489, AHL:3899, NCAA:924, WHL:872, OHL:862, WC:728, WJC-20:703, USHL:669, QMJHL:436, WJC-18:410, KHL:334, SHL:321, WHC-17:292, QC Int PW:258, EHT:239, MHL:226, WJC-A:223, WC-A:221, Hlinka Gretzky Cup:198, ECHL:185, OG:183, J20 Nationell:175, Liiga:174, Brick Invitational:161, NTDP:157, Champions HL:145, WJ18-A:136, WSI U15:135, J18 Elit:132, U16 Div.1:125, J20 SuperElit:122, Swe-U18:120, Swe-Jr.:115, J18 Region:115, USHS-Prep:112, VHL:112, U16 SM:109, J18 Allsvenskan:109, AMBHL:107, USHS-MN:106
+Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 'WHC-17', 'QC Int PW', 'EHT', 'WJC-A', 'WC-A', 'Hlinka Gretzky Cup', 'OG', 'Brick Invitational', 'Champions HL', 'WJ18-A', 'WSI U15', 'J18 Elit', 'U16 Div.1', 'Swe-U18', 'USHS-Prep', 'U16 SM', 'J18 Allsvenskan', 'AMBHL', 'USHS-MN', 'USA-S15', 'Russia U16', '4 Nations', 'TV-Pucken', 'WSI U12', 'WJAC-19', 'Memorial Cup', 'Russia U17', 'USA-S17', 'J18 Nationell', 'WSI U13', 'U16 Elit', 'CSSHL U15', 'International', 'WCup', 'U-18', 'Ivan Hlinka Memorial', 'CSSHL U18', 'Russia U18', 'QMAAA', 'U16 SM-sarja', 'High-MN', 'USA-S16', 'AMHL', 'WSI U14', 'Minor-ON', 'U-17', 'GTHL U16']
+2026 draft: 223 picks, 99 with scouting notes, 36 on league rosters, 219 with histories
+  ~ 2026 draft: dropped a wrong name match: Kent Sauer (#136) matched NHL id 8467413, born 1979-05-10, drafted 1998
   ~ 2026 draft: dropped a wrong name match: Ryan Brown (#155) matched NHL id 8459531, born 1974-09-19, drafted 1993
   ~ scouted pre-draft but not drafted / name mismatch: ['ripa zajic', 'braidy wassilyn', 'jean cristoph lemieux', 'viktor fyodorov', 'landon amrhein', 'maxim isaksson', 'casper juustovaara karlsson', 'parker vaughan', 'alexey vlasov', 'ossi tukio', 'callum croskery', 'niko tournas', 'dayne beuker', 'axel brongel larsson', 'layne gallacher', 'cameron chartrand']
-wrote data/league.js (1.46 MB, 1277 players)
-wrote data/career.js (0.42 MB, 977 players)
+wrote data/league.js (1.60 MB, 1313 players)
+wrote data/career.js (0.50 MB, 1153 players)
 wrote data/cal/*.ics (14 team feeds + league feed)
 Aging curves: 1138 skaters and 104 goalies over 10 seasons, 5188 skater / 423 goalie season pairs
 Historical comps: 709 skaters and 64 goalies, 6205 skater / 523 goalie candidate seasons

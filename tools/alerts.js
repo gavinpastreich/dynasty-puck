@@ -50,7 +50,9 @@ async function alreadySent(topic, title, since) {
 async function syncFantrax(period) { // same live overlay the website applies on load
   const FX = DP.league.fantrax; if (!FX) return;
   try {
-    const r = await fetch(`https://www.fantrax.com/fxea/general/getTeamRosters?leagueId=${FX.id}&period=${period}`);
+    // Fantrax needs an API key since Dec 16, 2026 (tools/fantrax_api.py); without one it refuses and DP.live.apply throws
+    const key = process.env.FANTRAX_API_KEY || '', kp = process.env.FANTRAX_KEY_PARAM || 'apiKey', kh = process.env.FANTRAX_KEY_HEADER || 'X-API-Key';
+    const r = await fetch(`https://www.fantrax.com/fxea/general/getTeamRosters?leagueId=${FX.id}&period=${period}` + (key ? `&${kp}=${encodeURIComponent(key)}` : ''), key ? { headers: { [kh]: key } } : undefined);
     const res = DP.live.apply(await r.json());
     if (res.changes.length) E.init();
     console.log(`Fantrax: ${res.changes.length} roster changes, ${res.slots} lineup-slot changes since the nightly build`);
