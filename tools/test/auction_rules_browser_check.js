@@ -118,6 +118,15 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   console.log('    hint at 5.1:', hint2);
   ok(/yr|year/.test(hint2), 'the bid hint gives the contract years');
   ok(/whole steps of \$0\.1M/.test(hint1), 'the hint at $5.05M says bids go in $0.1M steps');
+  await a.fill('#aur-nm', '$5,100,000');
+  await a.waitForTimeout(200);
+  const hintD = await a.evaluate(() => (document.querySelector('#aur-nt') || {}).textContent || '');
+  ok(/^At \$5\.1M/.test(hintD), 'typed in dollars ($5,100,000), the hint reads it as $5.1M: ' + hintD.slice(0, 40));
+  await a.fill('#aur-nm', '5..1');
+  await a.waitForTimeout(200);
+  const hintS = await a.evaluate(() => (document.querySelector('#aur-nt') || {}).textContent || '');
+  ok(/Can't read "5\.\.1"/.test(hintS), 'a slip ("5..1") says it can\'t be read (not $51M, not the opening bid\'s hint): ' + hintS);
+  await a.fill('#aur-nm', '5.1');
   await a.click('#aur-nok');
   await a.waitForSelector('.aur-lot');
   await b.waitForSelector('.aur-lot');

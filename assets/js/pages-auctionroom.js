@@ -367,12 +367,20 @@
   function pn(pid) { var p = AU.pool[pid]; return p ? p.n : pid; }
   function pline(pid) { var p = AU.pool[pid] || {}; return [p.pos, p.nhl, p.age ? 'age ' + p.age : ''].filter(Boolean).map(esc).join(' · '); }
   function parseM(s) {
-    s = String(s == null ? '' : s).replace(/[\s$]/g, '').replace(/m$/i, '');
-    // a decimal comma (phones set to French or most European languages type "1,5"): with no point in it, a single
-    // comma is the decimal point; with a point, commas are thousands separators. "1,5" is $1.5M, never $15M
-    s = s.indexOf('.') < 0 && (s.match(/,/g) || []).length === 1 ? s.replace(',', '.') : s.replace(/,/g, '');
+    s = String(s == null ? '' : s).replace(/[\s$\u00a0\u202f']/g, '').toLowerCase();
+    var k = /k$/.test(s); s = s.replace(/(k|m|mil|mill|million)$/, '');
+    // separators only where they belong, so a slip ("5..5", "5,,5") is refused, never read as $55M: thousands as
+    // 5,500,000 or 5.500.000, and a decimal comma as phones set to French or most European languages type it ("1,5" is
+    // $1.5M; "5,500" reads the same either way)
+    if (/^\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, '');
+    else if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, '');
+    else if (/^\d*,\d+$/.test(s)) s = s.replace(',', '.');
     if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
-    return Math.round(parseFloat(s) * 100);
+    var x = parseFloat(s);
+    // amounts are in $M; a number no bid could be in $M was typed in dollars or thousands: 5500000, 5,500,000 and
+    // 5500k are all $5.5M (the hint under the box shows how it was read)
+    if (k || (x >= 1000 && x < 1e5)) x /= 1000; else if (x >= 1e5) x /= 1e6;
+    return Math.round(x * 100);
   }
   function inM(c) { return (c / 100).toFixed(c % 10 ? 2 : 1); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
@@ -419,6 +427,9 @@
   }
   // what a bid would mean for your team, under the box as you type: years, what you'd pay, the cap space it leaves this
   // season and any later season it would put you over
+  // what a typed amount buys, or that it can't be read (a slip like "5..5" says so instead of showing nothing)
+  function noRead(txt) { return '<span class="bad">⛔ Can\'t read "' + esc(String(txt).trim().slice(0, 20)) + '": type it in $M, like 5.5</span>'; }
+  function typedHint(S, t, pid, txt) { var x = String(txt || '').trim(), a = parseM(x); return !x ? '' : a >= 0 ? bidHint(S, t, pid, a) : noRead(x); }
   function bidHint(S, t, pid, amt) {
     if (!S || !t || !(amt > 0)) return '';
     var set = S.settings, term = A.term(S, amt), pay = A.payFor(S, t, pid, amt), ci = A.capInfo(S, t, pid), L = A.openLot(S, pid);
@@ -435,7 +446,7 @@
     var f = inp && inp.closest && inp.closest('form[data-form]'); if (!f || (f.dataset.form !== 'bid' && f.dataset.form !== 'max')) return;
     var card = f.closest('.aur-lot'), out = card && U.qs('.aur-hint', card), S = AU.state(), me = AU.me().t; if (!out) return;
     var pid = f.dataset.ap || ((AU.v && AU.v.lots.filter(function (l) { return l.id === f.dataset.lot; })[0]) || {}).pid;
-    out.innerHTML = inp.value.trim() ? bidHint(S, me, pid, parseM(inp.value)) : '';
+    out.innerHTML = typedHint(S, me, pid, inp.value);
   }
   // keep a page drawn while the auction changes; stops when the page is left
   function live(el, draw) { AU.on(function () { if (!document.body.contains(el)) return false; draw(); }); }
@@ -694,7 +705,7 @@
       '<p class="small" id="aur-nt"></p><p class="small muted">You can bid up to ' + fm(Math.max(0, cap)) + '. The clock starts at ' + esc(left(set.openSecs * 1000)) + '.</p>' +
       '<p><button class="btn primary" id="aur-nok">Put him up</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var nb = U.qs('#aur-nb'), nm = U.qs('#aur-nm'), nt = U.qs('#aur-nt');
-    function upd() { var a = parseM(nm.value) > 0 ? parseM(nm.value) : parseM(nb.value); nt.innerHTML = a > 0 ? bidHint(S, me, pid, a) : ''; }
+    function upd() { nt.innerHTML = nm.value.trim() && !(parseM(nm.value) === 0) ? typedHint(S, me, pid, nm.value) : typedHint(S, me, pid, nb.value); }
     nm.addEventListener('input', upd);
     nb.addEventListener('input', upd); upd(); nb.select();
     U.qs('#aur-nomf').addEventListener('submit', function (e) {
@@ -714,7 +725,7 @@
       '<form id="aur-mxf" class="aur-form"><label>Max ($M; 0 clears it) <input type="text" inputmode="decimal" id="aur-mx" value="' + (cur ? inM(cur) : '') + '"></label><p class="small" id="aur-mxh" aria-live="polite"></p><p class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + '</p>' +
       '<p><button class="btn primary" id="aur-mxok">Save max</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var mi = U.qs('#aur-mx'), mh = U.qs('#aur-mxh'), S0 = AU.state();
-    var upd = function () { var a = parseM(mi.value); mh.innerHTML = a > 0 ? bidHint(S0, me, pid, a) : ''; };
+    var upd = function () { mh.innerHTML = typedHint(S0, me, pid, mi.value); };
     mi.addEventListener('input', upd); upd(); mi.focus();
     U.qs('#aur-mxf').addEventListener('submit', function (e) {
       e.preventDefault();
