@@ -45,13 +45,16 @@
   U.by = function (f, desc) { return function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); }; };
   // fn(item, i) for each item in order, a slice at a time (about 40 ms, then the page gets a turn), then done(); stops
   // when alive() turns false (the page moved on). In one loop a phone-speed CPU froze for a third of a second or more
+  // done runs in a turn of its own when the last slice took a while (it often draws the page)
   U.inTurns = function (list, fn, done, alive) {
     var i = 0, n = list.length;
+    if (!n) { if (done) done(); return; }
     (function step() {
       if (alive && !alive()) return;
       var t0 = Date.now();
       while (i < n) { fn(list[i], i); i++; if (Date.now() - t0 > 40) break; }
-      if (i < n) setTimeout(step, 0); else if (done) done();
+      if (i < n) setTimeout(step, 0);
+      else if (done) { if (Date.now() - t0 > 10) setTimeout(function () { if (!alive || alive()) done(); }, 0); else done(); }
     })();
   };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };

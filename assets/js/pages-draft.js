@@ -141,8 +141,9 @@
     h += '<div class="card flush" style="margin-top:14px"><h2>The class</h2><div id="c27" style="padding:0 12px 12px"></div></div>';
     box.innerHTML = h;
     U.qsa('[data-w]', box).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { w: b.dataset.w === 'pre' ? undefined : b.dataset.w }); }); });
-    var proj = DP.mockProjection();
-    ui.table(U.qs('#c27', box), {
+    // the League pick column fills in once its 300 mock drafts are run (a slice at a time; kept after the first time)
+    var proj = DP.mockProjectionReady() ? DP.mockProjection() : null, tbl;
+    tbl = ui.table(U.qs('#c27', box), {
       rows: rows, sort: 'rk', desc: false, page: 50, csv: 'draft-2027-class.csv', search: function (x) { return x.n + ' ' + (x.team || '') + ' ' + (x.lg || '') + ' ' + (x.nat || ''); },
       filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']], fn: function (x, v) { return x.g === v; } },
         { l: 'League', opts: [['', 'All'], ['CHL', 'CHL'], ['USHL', 'USHL'], ['NCAA', 'NCAA'], ['Europe', 'Europe'], ['Other', 'Other']], fn: function (x, v) { return x.grp === v; } },
@@ -157,10 +158,12 @@
         { k: 'nhle', l: 'NHLe', cls: 'num', title: 'Tankathon\'s NHL equivalency: NHL points over 82 games at this season\'s pace and league', v: function (x) { return x.s && x.s.nhle !== undefined ? x.s.nhle : null; }, f: function (x) { return x.s && x.s.nhle !== undefined ? U.fmt(x.s.nhle, 1) : '–'; } },
         { k: 'pre', l: 'Preseason', cls: 'num', title: 'September consensus rank of four public boards', v: function (x) { return x.pre || null; }, f: function (x) { return x.pre ? '#' + x.pre : '<span class="faint">–</span>'; } },
         { k: 'css', l: 'Central Scouting', v: function (x) { return x.css ? x.css.rank : null; }, f: function (x) { return x.css ? '#' + x.css.rank + ' <span class="faint small">' + esc(['', 'NA', 'Intl', 'NA G', 'Intl G'][x.css.cat]) + '</span>' : '<span class="faint small">' + (cssN ? '–' : 'Jan') + '</span>'; } },
-        { k: 'proj', l: 'League pick', cls: 'num', title: 'Where he goes in 300 simulated 2027 league drafts (Mock Draft model): median pick, and the share of mocks he is taken in round 1', v: function (x) { var p = proj.by['c:' + x.k]; return p && p.med ? p.med : 99; }, f: function (x) { var p = proj.by['c:' + x.k]; return p && p.med ? '<span class="nw">' + DP.pickLabel(p.med) + '</span> <span class="faint small">' + U.pct(p.r1) + ' R1</span>' : '<span class="faint small">' + (x.gm ? 'owned' : 'undrafted') + '</span>'; }, csv: function (x) { var p = proj.by['c:' + x.k]; return p && p.med ? p.med : ''; } },
+        { k: 'proj', l: 'League pick', cls: 'num', title: 'Where he goes in 300 simulated 2027 league drafts (Mock Draft model): median pick, and the share of mocks he is taken in round 1', v: function (x) { var p = proj && proj.by['c:' + x.k]; return p && p.med ? p.med : 99; }, f: function (x) { if (!proj) return '<span class="faint small">…</span>'; var p = proj.by['c:' + x.k]; return p && p.med ? '<span class="nw">' + DP.pickLabel(p.med) + '</span> <span class="faint small">' + U.pct(p.r1) + ' R1</span>' : '<span class="faint small">' + (x.gm ? 'owned' : 'undrafted') + '</span>'; }, csv: function (x) { var p = proj && proj.by['c:' + x.k]; return p && p.med ? p.med : ''; } },
         { k: 'prof', l: 'Profile', v: function (x) { return x.b ? x.b.ceiling || '' : ''; }, f: function (x) { return x.b && x.b.ceiling && x.b.ceiling !== 'TBD' ? '<span class="small">' + esc(x.b.style || '') + '<br><span class="faint">Ceiling: ' + esc(x.b.ceiling) + '</span></span>' : '<span class="faint small">–</span>'; } },
         { k: 'news', l: '📰', cls: 'num', title: 'Headlines in the last 45 days', v: function (x) { return x.news.length; }, f: function (x) { return x.news.length ? '<a href="' + reportHref(x.k) + '">' + x.news.length + '</a>' : ''; } }]
     });
+    var alive = function () { return document.body.contains(box); };
+    if (!proj) setTimeout(function () { if (alive()) DP.mockProjection(function (P) { proj = P; tbl.update(); }, alive); }, 0);
   }
 
   // ---------------------------------------------------------------- one player's report
@@ -401,24 +404,33 @@
   }
   // where each player goes across many all-AI mocks (Draft Center's "League pick")
   var projCache = null;
-  DP.mockProjection = function () {
+  // done(projection), alive(): the mocks a slice at a time (in one go they froze a phone for 0.4 s), then done; without
+  // done, in one go and returned. Each mock has its own seed, so the same answer either way
+  DP.mockProjection = function (done, alive) {
     var E = DP.E;
-    if (projCache && projCache.v === E.version && projCache.D === DP.draft) return projCache;
-    var N = 300, pool = mockPool(), order = mockOrder(), need = needs(), at = {};
-    for (var s = 0; s < N; s++) {
+    if (projCache && projCache.v === E.version && projCache.D === DP.draft) { if (done) done(projCache); return projCache; }
+    var N = 300, pool = mockPool(), order = mockOrder(), need = needs(), at = {}, sims = [];
+    for (var s0 = 0; s0 < N; s0++) sims.push(s0);
+    var one = function (s) {
       var rand = E.rng(31337 + s), avail = pool.slice();
       for (var j = 0; j < order.length; j++) {
         var x = aiPick(avail, need[order[j].owner], rand); if (!x) break;
         (at[x.key] = at[x.key] || []).push(j + 1); avail.splice(avail.indexOf(x), 1);
       }
-    }
-    var by = {};
-    pool.forEach(function (x) {
-      var a = (at[x.key] || []).sort(function (p, q) { return p - q; }), n = a.length, qt = function (f) { return a[Math.min(n - 1, Math.floor(f * n))]; };
-      by[x.key] = { n: n, any: n / N, med: n >= N / 2 ? qt(0.5) : null, p10: n ? qt(0.1) : null, p90: n ? qt(0.9) : null, r1: a.filter(function (v) { return v <= E.teams.length; }).length / N };
-    });
-    return (projCache = { v: E.version, D: DP.draft, by: by, N: N });
+    };
+    var fin = function () {
+      var by = {};
+      pool.forEach(function (x) {
+        var a = (at[x.key] || []).sort(function (p, q) { return p - q; }), n = a.length, qt = function (f) { return a[Math.min(n - 1, Math.floor(f * n))]; };
+        by[x.key] = { n: n, any: n / N, med: n >= N / 2 ? qt(0.5) : null, p10: n ? qt(0.1) : null, p90: n ? qt(0.9) : null, r1: a.filter(function (v) { return v <= E.teams.length; }).length / N };
+      });
+      return (projCache = { v: E.version, D: DP.draft, by: by, N: N });
+    };
+    if (!done) { sims.forEach(one); return fin(); }
+    setTimeout(function () { U.inTurns(sims, one, function () { done(fin()); }, alive); }, 0); // (the pool itself took a turn)
+    return null;
   };
+  DP.mockProjectionReady = function () { return !!(projCache && projCache.v === DP.E.version && projCache.D === DP.draft); };
 
   DP._mock = { pool: mockPool, order: mockOrder, needs: needs, aiPick: aiPick, pickFor: pickFor, run: mockRun, odds: oddsFrom }; // for tools/test/check_draft.js
 

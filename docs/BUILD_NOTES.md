@@ -2180,3 +2180,12 @@ same order, so the same answers), and the trophy case asks for this team's badge
 regrets were worked out just for their clean-sheet badges). Now the longest freeze is about 0.2 s and they add up to
 about 1 s; the text of all 14 Team Hubs, the Dashboard and the Trophy Case is unchanged. `check_season.js` checks
 `U.inTurns` and that one team's trophy case matches the full set.
+
+The same for the two next-heaviest pages. The Weekly Preview simulates each matchup's week 3,000 times: it did all
+seven in one go (0.44 s at CPU 4x) and now does one a turn (each is seeded by its week and place, so the same numbers);
+the lineup watch and waiver watch go in a turn of their own after. The Draft Center's League pick column comes from 300
+simulated league drafts, which it ran before drawing the class table (0.43 s): the table now draws at once with "…" in
+that column, the pool is built a turn later and the mocks run a slice at a time, then the column fills in (the result is
+kept, so a second visit draws it straight away; the player report still works it out in one go). Longest freeze: Preview
+0.44 s to 0.08 s, Draft Center 0.43 s to 0.08 s, the same text on both. `check_draft.js` checks the sliced projection
+against the one-go one.

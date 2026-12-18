@@ -95,6 +95,17 @@ ok(totalPicks === P.N * order.length, 'every simulated pick is counted once');
 ok(Object.values(P.by).every((x) => x.any >= x.r1 && x.r1 >= 0 && x.any <= 1 && (!x.med || (x.p10 <= x.med && x.med <= x.p90 && x.p90 <= order.length))), 'pick ranges are consistent');
 const top = cls[0] && P.by[cls[0].key];
 ok(top && top.r1 > 0.9, `the top of the board goes in round 1 almost always (${top && top.r1})`);
+// the Draft Center runs the mocks a slice at a time (a phone keeps responding): the same projection
+{
+  const q = [], st = global.setTimeout, keep = JSON.stringify(P.by); global.setTimeout = (f) => q.push(f);
+  DP.E.version++; ok(!DP.mockProjectionReady(), 'projection: a new engine version needs a new run');
+  let P2 = null; const r = DP.mockProjection((x) => { P2 = x; }, () => true);
+  ok(r === null && P2 === null && q.length, 'projection: in slices, nothing until it is done');
+  while (q.length) q.shift()();
+  global.setTimeout = st;
+  ok(P2 && P2.N === P.N && JSON.stringify(P2.by) === keep && DP.mockProjectionReady(), 'projection: in slices = in one go');
+  let P3 = null; DP.mockProjection((x) => { P3 = x; }); ok(P3 === P2, 'projection: kept after the first run');
+}
 
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
