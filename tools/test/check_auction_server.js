@@ -208,6 +208,49 @@ function setupDoc() {
   ok(lotsBefore.length === 0 || resumed.lots.length > 0, 'lots survived the downtime');
   ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replay still matches after the downtime pause');
 
+  // a full or failing disk: a move that can't be written doesn't count and isn't shown, no lot closes, and once the
+  // disk works again the auction pauses at the moment writing stopped
+  {
+    const SS = () => JSON.parse(fs.readFileSync(path.join(DIR, 'state.json'), 'utf8'));
+    let S0 = SS();
+    const pid = Object.keys(S0.pool).find((x) => A.available(S0, x));
+    const nomT = TEAMS.find((t) => A.capFor(S0, t, pid) >= 100);
+    const nm = await act(CM, { type: 'cm.nominate', team: nomT, pid, amt: 100 });
+    ok(nm.ok, 'disk test: ' + pid + ' put up for ' + nomT + (nm.err ? ' (' + nm.err + ')' : ''));
+    const lot = (await call('GET', '/api/state', CM)).view.lots.find((l) => l.pid === pid);
+    ok((await act(CM, { type: 'cm.clock', lot: lot.id, secs: 3 })).ok, '...with 3 seconds on its clock');
+    S0 = SS();
+    const bidT = TEAMS.find((t) => t !== nomT && tok[t] && A.capFor(S0, t, pid) >= 200);
+    const REC = path.join(DIR, 'records.jsonl'), recBefore = fs.readFileSync(REC, 'utf8');
+    fs.renameSync(REC, REC + '.real'); fs.mkdirSync(REC);   // appending to it fails now, the way it does on a full disk
+    const bid = await act(tok[bidT], { type: 'bid', lot: lot.id, amt: 200 });
+    ok(bid.status === 503 && /couldn't save that to its disk/.test(bid.err || ''), 'a bid the disk can\'t take: 503, it didn\'t count (' + bid.status + ': ' + bid.err + ')');
+    const vd = (await call('GET', '/api/state', tok[bidT])).view;
+    ok(!!(vd.disk && vd.disk.since > 0), 'every view says the disk is failing');
+    const ld = vd.lots.find((l) => l.id === lot.id);
+    ok(!!ld && ld.bid === 100 && ld.by === nomT, 'the bid that didn\'t count isn\'t shown: ' + nomT + ' still leads at $1.0M');
+    await sleep(6500);   // past the lot's clock and past --down-pause-secs
+    ok(!!(await call('GET', '/api/state', CM)).view.lots.find((l) => l.id === lot.id), 'no lot closes while nothing can be written');
+    fs.rmdirSync(REC); fs.renameSync(REC + '.real', REC);
+    await sleep(800);
+    ok(fs.readFileSync(REC, 'utf8').startsWith(recBefore), 'the records from before are all still there');
+    const vb = (await call('GET', '/api/state', CM)).view;
+    ok(!vb.disk, 'the disk works again and the views say so');
+    ok(!!vb.paused && vb.paused.auto === 1 && /couldn't save to its disk/.test(vb.paused.why), 'paused at the moment writing stopped, saying why (' + (vb.paused && vb.paused.why) + ')');
+    ok(!!vb.lots.find((l) => l.id === lot.id && l.bid === 100), 'the lot is still up at $1.0M, waiting for the commissioner');
+    ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replaying the records still rebuilds the state exactly');
+    ok((await act(CM, { type: 'cm.resume', minSecs: 60 })).ok, 'the commissioner resumes');
+    const again = await act(tok[bidT], { type: 'bid', lot: lot.id, amt: 200 });
+    ok(again.ok, 'the same bid counts now');
+    // a record cut off part way by a crash mid-write: dropped at the start, and cut off the file so the next one isn't glued to it
+    await kill('SIGKILL');
+    fs.appendFileSync(REC, '{"at":' + Date.now() + ',"by":{"t":');
+    await start();
+    ok(/cut off part way/.test(out), 'a cut-off last record: the start-up says so and carries on');
+    ok(fs.readFileSync(REC, 'utf8').endsWith('\n'), '...and cuts it off the file');
+    ok((await act(CM, { type: 'chat', text: 'still here' })).ok && cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'the next move is recorded cleanly and the replay still matches');
+  }
+
   // new passwords sign devices out
   const np = await call('POST', '/api/team-password', CM, { team: 'nbracken' });
   ok(np.ok && np.password && np.signedOut >= 1, 'commissioner gives nbracken a new password (' + np.signedOut + ' device signed out)');

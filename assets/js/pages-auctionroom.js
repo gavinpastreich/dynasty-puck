@@ -495,9 +495,13 @@
     }
     h += '</div>';
     if (!v) return h + (AU.live === 'practice' ? '<div class="callout">No practice auction yet. <a href="#/auction-setup">Start one</a>.</div>' : '');
+    // the server can't write its records (a full or failing disk): nothing counts until it can, and it says so
+    if (v.disk) h += '<div class="callout bad"><b>The auction server can\'t save right now</b> (since ' + esc(clock(v.disk.since)) + '). Bids and other moves don\'t count until it can, and no lot closes; this goes away when it\'s back. ' + (me.c ? 'Check the server\'s disk space and its log (the Auction-day runbook says how).' : 'Tell the commissioner.') + '</div>';
     if (v.paused) {
-      // an outage: the times in the viewer's own time zone (the server's note, kept in the history, says UTC)
-      var pw = v.paused.back ? 'The auction server was down for ' + left(v.paused.back - v.paused.at) + ' (' + when(v.paused.at) + ' to ' + clock(v.paused.back) + ', your time). Clocks stopped when it went down; the commissioner resumes the auction.' : v.paused.why || '';
+      // an outage (or a spell the disk took nothing): the times in the viewer's own time zone (the server's note, kept
+      // in the history, says UTC)
+      var dk = /disk/.test(v.paused.why || '');
+      var pw = v.paused.back ? (dk ? 'The auction server couldn\'t save to its disk for ' : 'The auction server was down for ') + left(v.paused.back - v.paused.at) + ' (' + when(v.paused.at) + ' to ' + clock(v.paused.back) + ', your time). Clocks stopped when it ' + (dk ? 'began' : 'went down') + '; the commissioner resumes the auction.' : v.paused.why || '';
       h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw) + (/clock/i.test(pw) ? '' : ' Clocks are stopped; nothing closes until it resumes.') + '</div>';
     }
     var set = v.settings;

@@ -333,12 +333,20 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
    - Restart it. The auction is exactly as it was: every change was on disk before it was answered.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a lot.
    - Announce, then resume.
-5. **If the data is damaged or a big mistake is made**
+5. **If the server can't save (a full or failing disk)**
+   - Every page shows "The auction server can't save right now". A move is answered "didn't count" (and isn't shown
+     to anyone), and no lot closes, until it can: nothing is ever shown that a restart would lose.
+   - Free space (`df -h`; old backups are in the data folder's `backups/`) or move the data folder, and read the log
+     (`docker compose logs auction`). The server picks up again by itself as soon as it can write.
+   - If it couldn't save for more than a minute, the auction is then **paused** at the moment saving stopped, like
+     after a server outage. Announce, then resume.
+   - A record cut off part way (the machine stopped mid-write) was never answered "ok": the next start drops it.
+6. **If the data is damaged or a big mistake is made**
    - Stop the server.
    - Run `--restore latest` (or a named backup).
    - Start the server again. The auction comes back paused; every open page reloads it.
    - `--verify` checks the saved state against the record file.
-6. **After**
+7. **After**
    - Results → **📋 Copy for Google Sheets** and paste under the contract sheet's last row (or download the contract
      sheet rows), then download the results CSV and the full JSON.
    - Enter the contracts on Fantrax.
@@ -357,13 +365,15 @@ Run these before any change to the room goes out:
   - results and the contract-sheet rows;
   - every commissioner tool (a take-down clears only the nominator's max; reopening a sale takes its token back);
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (100 checks):
+- `node tools/test/check_auction_server.js`: the server (116 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids;
   - the record file and `--verify`;
   - backups and `--restore`;
-  - the outage pause (marked as the server's, not the commissioner's), CORS and file serving.
+  - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
+  - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
+    again, an exact replay after; and a record cut off part way, dropped at the start.
 - `node tools/test/auction_browser_check.js`: 15 real browsers (14 managers + the commissioner) against one server:
   - simultaneous nominations;
   - a 13-way race for one bid;

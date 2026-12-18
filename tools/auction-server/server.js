@@ -82,7 +82,18 @@ if (S && flag('--new-setup-key')) { acc.setupKey = rand(18); saveAcc(); }
 const setupOk = (k) => (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
 
 // ------------------------------------------------------------------ the auction on disk: base + records = state
-function recLines() { try { return fs.readFileSync(F_REC, 'utf8').split('\n').filter(Boolean); } catch (e) { return []; } }
+function recLines(fix) {
+  let txt; try { txt = fs.readFileSync(F_REC, 'utf8'); } catch (e) { return []; }
+  // a last line cut off part way (the machine stopped mid-write) was never answered "ok": dropped, and at the start cut
+  // off the file too, or the next record would be glued onto it
+  const end = txt.lastIndexOf('\n') + 1;
+  if (end < txt.length) {
+    console.error('records.jsonl: dropping a last line cut off part way (' + (txt.length - end) + ' characters)');
+    if (fix) fs.truncateSync(F_REC, Buffer.byteLength(txt.slice(0, end)));
+    txt = txt.slice(0, end);
+  }
+  return txt.split('\n').filter(Boolean);
+}
 function replay(base, lines) { const R = JSON.parse(JSON.stringify(base)); lines.forEach((l) => { const r = JSON.parse(l); if (r.tick) A.tick(R, r.at); else A.apply(R, r); }); return R; }
 function strip(x) { const o = Object.assign({}, x); delete o._rn; return o; }
 
@@ -108,11 +119,19 @@ if (RESTORE) {
 
 if (S) {
   // finish what a crash cut off: records written after the last state save are played on top
-  const lines = recLines(), rn = S._rn || 0;
+  const lines = recLines(true), rn = S._rn || 0;
   if (lines.length > rn) { lines.slice(rn).forEach((l) => { const r = JSON.parse(l); if (r.tick) A.tick(S, r.at); else A.apply(S, r); }); S._rn = lines.length; saveState(); console.log('Played ' + (lines.length - rn) + ' records the last save missed'); }
 }
 function saveState() { writeAtomic(F_STATE, JSON.stringify(S)); }
-function record(r) { fs.appendFileSync(F_REC, JSON.stringify(r) + '\n'); S._rn = (S._rn || 0) + 1; }
+let disk = null;   // { since, err }: writing the records has failed since then
+function recSize() { try { return fs.statSync(F_REC).size; } catch (e) { return 0; } }
+function record(r) {
+  const size = recSize();
+  try { fs.appendFileSync(F_REC, JSON.stringify(r) + '\n'); }
+  catch (e) { try { fs.truncateSync(F_REC, size); } catch (e2) { /* the start-up drops a cut-off last line */ } throw e; }
+  S._rn = (S._rn || 0) + 1;
+  if (disk) { console.log('Writing the records works again (it failed from ' + new Date(disk.since).toISOString() + ')'); disk = null; }
+}
 function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x)).sort(); } catch (e) { return []; } }
 function backup(tag) {
   if (!S) return '';
@@ -145,6 +164,7 @@ function restoreTo(B, name) {
 }
 
 // ------------------------------------------------------------------ the downtime pause (at start)
+function howLong(gap) { const mins = Math.round(gap / 60000); return mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : Math.round(mins / 60) + ' hours'; }
 const nowMs = () => Date.now();
 if (S && S.status === 'live' && !S.paused) {
   const alive = +(fs.existsSync(F_ALIVE) ? fs.readFileSync(F_ALIVE, 'utf8') : 0) || 0, lastRec = S.log.length ? S.log[S.log.length - 1].at : 0;
@@ -152,7 +172,7 @@ if (S && S.status === 'live' && !S.paused) {
   if (was && gap > DOWN_PAUSE) {
     // the clock as it stood when the server stopped: lots due by then close, everything else waits for the commissioner
     if (A.tick(S, was)) record({ at: was, tick: 1 });
-    const mins = Math.round(gap / 60000), long = mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : Math.round(mins / 60) + ' hours';
+    const long = howLong(gap);
     const why = 'The auction server was down for ' + long + ' (' + new Date(was).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date().toISOString().slice(11, 16) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
     const r = { at: was, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: nowMs() } };
     if (A.apply(S, r).ok) { record(r); saveState(); console.log('Paused: ' + why); }
@@ -174,7 +194,7 @@ setInterval(() => { const now = nowMs(); hits.forEach((a, k) => { const b = a.fi
 // ------------------------------------------------------------------ live: the event stream
 const streams = new Set();   // {res, t, c, sid}
 const tickets = new Map();   // ticket -> {sid, exp}
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; return v; }
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; return v; }
 function push(c) {
   if (!c.res.writable || c.res.writableLength > 4e6) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); return; }
   const log = A.logAfter(S, c.seq, 500);
@@ -185,20 +205,60 @@ function broadcast() { streams.forEach((c) => { try { push(c); } catch (e) { str
 setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c.res.end(); streams.delete(c); return; } c.res.write(': ping ' + nowMs() + '\n\n'); } catch (e) { streams.delete(c); } }); }, 20000).unref();
 
 // ------------------------------------------------------------------ changes: tick, apply, save, tell everyone
+// A change counts once its record is on disk. If the record can't be written (a full or failing disk), the change is
+// undone in memory and in the record file, so nobody is shown a move the auction would lose, and the mover is told it
+// didn't count. While records can't be written no lot closes either; once they can again, if that took longer than
+// the downtime pause, the auction pauses at the moment writing stopped, as after a server outage.
 function tickNow() {
   if (!S) return false;
-  const at = nowMs();
-  if (A.tick(S, at)) { record({ at, tick: 1 }); return true; }
-  return false;
+  const at = nowMs(), d = disk;
+  let ch = false;
+  if (d && S.status === 'live' && !S.paused && at - d.since > DOWN_PAUSE) {
+    if (A.tick(S, d.since)) record({ at: d.since, tick: 1 });
+    const why = 'The auction server couldn\'t save to its disk for ' + howLong(at - d.since) + ' (' + new Date(d.since).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date(at).toISOString().slice(11, 16) + ' UTC). Clocks stopped when it began; the commissioner resumes the auction';
+    const r = { at: d.since, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: at } };
+    if (A.apply(S, r).ok) record(r);
+    ch = true;
+  }
+  if (A.tick(S, at)) { record({ at, tick: 1 }); ch = true; }
+  return ch;
 }
-function commit() { saveState(); broadcast(); }
-setInterval(() => { try { if (tickNow()) commit(); } catch (e) { console.error('clock:', e.stack || e); } }, TICK_MS).unref();
+// fn's changes all count, or none do: on any error the record file is cut back and the auction in memory put back
+function durably(fn) {
+  if (!S) return fn();
+  const snap = JSON.stringify(S), size = recSize();
+  try { return fn(); }
+  catch (e) {
+    try { if (recSize() !== size) fs.truncateSync(F_REC, size); }
+    catch (e2) { console.error('Can\'t put records.jsonl back as it was (' + (e2.code || e2.message) + '): stopping, so the restart rebuilds the auction from the records'); process.exit(70); }
+    S = JSON.parse(snap);
+    if (e && e.syscall) {
+      e.disk = 1;
+      if (!disk) { disk = { since: nowMs(), err: e.code || e.message }; console.error('Can\'t write the records (' + disk.err + '): every change is refused until it can'); try { broadcast(); } catch (e3) { /* told on the next view */ } }
+      else disk.err = e.code || e.message;
+    }
+    throw e;
+  }
+}
+// the state file is only a shortcut for the start-up (the records are what count): failing to write it is logged, not fatal
+function commit() { try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); } broadcast(); }
+setInterval(() => { try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
 setInterval(() => { if (S && S.v !== lastBackupV && nowMs() - lastBackupAt >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
 function act(sess, a, ip) {
-  const ticked = tickNow();
-  const r = { at: nowMs(), by: { t: sess.t || null, c: sess.c ? 1 : 0 }, a };
-  const res = A.apply(S, r);
-  if (res.ok) { record(r); commit(); }
+  let ticked = false, res, r;
+  try {
+    res = durably(() => {
+      ticked = tickNow();
+      r = { at: nowMs(), by: { t: sess.t || null, c: sess.c ? 1 : 0 }, a };
+      const x = A.apply(S, r);
+      if (x.ok) record(r);
+      return x;
+    });
+  } catch (e) {
+    if (e.disk) return { ok: false, disk: 1, err: 'The server couldn\'t save that to its disk, so it didn\'t count. Tell the commissioner, and try again in a minute' };
+    throw e;
+  }
+  if (res.ok) commit();
   else {
     if (ticked) commit();
     try { fs.appendFileSync(F_REF, JSON.stringify({ at: r.at, by: r.by, a, err: res.err, ip: sha(ip).slice(0, 12) }) + '\n'); } catch (e) { /* only a record */ }
@@ -359,7 +419,7 @@ const routes = {
   },
   'GET /api/state': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
-    tickNow() && commit();
+    try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; }   // (the view says when the disk is failing)
     send(res, 200, { ok: true, view: viewFor(sess.t, sess.c) });
   },
   'GET /api/pool': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, { ok: true, pv: S.pv, pool: S.pool }); },
@@ -378,10 +438,11 @@ const routes = {
     const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? sess.sid + ':' + b.mid.slice(0, 64) : null;
     let r = mid && moved.get(mid);
     if (!r) {
-      r = act(sess, a, ip); r = { ok: r.ok, err: r.err };
-      if (mid) { moved.set(mid, r); if (moved.size > 5000) moved.delete(moved.keys().next().value); }
+      const x = act(sess, a, ip); r = { ok: x.ok, err: x.err, disk: x.disk };
+      // (a move the disk refused didn't count: the same move sent again later is tried again)
+      if (mid && !x.disk) { moved.set(mid, r); if (moved.size > 5000) moved.delete(moved.keys().next().value); }
     }
-    send(res, r.ok ? 200 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
+    send(res, r.ok ? 200 : r.disk ? 503 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
   },
   'POST /api/ticket': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
@@ -421,10 +482,15 @@ const routes = {
     // the new password works at once, even from a device that was locked out after wrong guesses at the old one
     Array.from(hits.keys()).forEach((k) => { if (/^pw:/.test(k) && k.slice(k.lastIndexOf(':') + 1) === t) hits.delete(k); });
     saveAcc();
-    tickNow();
-    const r = { at: nowMs(), by: { c: 1 }, a: { type: 'chat', note: 1, text: 'The commissioner gave ' + A.name(S, t) + ' a new password' + (n ? ' (its ' + n + ' signed-in device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.' } };
-    if (A.apply(S, r).ok) record(r);
-    commit();
+    // the note in the history: the new password stands even if the disk can't take the note
+    try {
+      durably(() => {
+        tickNow();
+        const r = { at: nowMs(), by: { c: 1 }, a: { type: 'chat', note: 1, text: 'The commissioner gave ' + A.name(S, t) + ' a new password' + (n ? ' (its ' + n + ' signed-in device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.' } };
+        if (A.apply(S, r).ok) record(r);
+      });
+      commit();
+    } catch (e) { if (!e.disk) throw e; }
     send(res, 200, { ok: true, team: t, password: pw, signedOut: n });
   },
   'POST /api/commish-password': async (req, res, sess, ip) => {
