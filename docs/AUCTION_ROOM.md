@@ -23,7 +23,9 @@ The room is three parts:
    top bid on one player, if the league sets one). The room refuses anything over it and says why. While you type a
    bid, the line under it says how many years it buys, through which season, what you'd pay with a hometown discount,
    the cap space it leaves, and whether it puts you over a later season's cap. Bids are in $M: `5.5`, `$5.5M` and a
-   decimal comma (`5,5`, as phones set to French or most European languages type it) are all $5.5M. A bid at least
+   decimal comma (`5,5`, as phones set to French or most European languages type it) are all $5.5M, and so are
+   amounts in dollars or thousands (`5500000`, `$5,500,000`, `5500k`); the line under the box shows how it was read,
+   and a slip like `5..5` is refused, never read as $55M. A bid at least
    twice HQ's estimate or the current bid (and $3M over it) asks first, with the years it buys, so a slip like `55`
    for `5.5` doesn't go through. If another team's max bid tops yours the moment it lands, the room says so ("Outbid
    at once: … still leads at …") instead of "Bid in", and a lot you set a max on says when that max has been topped.
@@ -80,7 +82,8 @@ Every settings change is in the public history.
 - Take a lot down (back to the pool, no sale). The max bid its nomination set goes with it; other teams' maxes stay.
 - Set a lot's clock.
 - Give a sale back: to the pool, or reopen the bidding at the winning bid. With nominations by tokens, reopening takes
-  back the token the sale gave out.
+  back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
+  when it closes again).
 - Enter a sale made outside the room.
 - Nominate or bid for a team (a manager with no signal).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
@@ -344,7 +347,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_core.js`: the rules. 293 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. 302 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -372,13 +375,14 @@ Run these before any change to the room goes out:
   - no console errors.
 
   Needs Playwright.
-- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (36 checks):
+- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (38 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;
   - locked rules ask before a change and the history says so;
   - the cap-sheet editor;
   - bid hints, $0.1M units, bigger steps and the top bid;
-  - a decimal-comma bid, the "Outbid at once" message, and the question before a bid far over the going price;
+  - a decimal-comma bid, an amount in dollars, a slip that can't be read, the "Outbid at once" message, and the
+    question before a bid far over the going price;
   - Results, the CSV, the contract-sheet rows and the copy for Google Sheets;
   - every auction page at phone width, and no console errors.
 
