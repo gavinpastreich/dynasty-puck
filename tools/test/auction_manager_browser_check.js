@@ -259,6 +259,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(wLot[0] && wLot[1] === 'true', 'back in the room, his card has the ★ on');
   const wc = await b2.$eval('#aur-wcost', (x) => x.innerText).catch(() => '');
   ok(/^To win the one not yours yet at (HQ estimates|your max bids): about \$[\d.]+M of the \$[\d.]+M you have left, for 1 of your \d+ open spots?\.$/.test(wc), 'under My team, what the list would cost against the money and spots left: ' + wc);
+  // max bids waiting for a nomination that add up to more than the team has: said, in amber
+  const wm = await b2.evaluate(async () => { const S = DP.AU.state(), me = DP.AU.me().t, room = window.DPA.room(S, me).money; const ps = Object.keys(DP.AU.pool).filter((p) => window.DPA.available(S, p) && !(DP.AU.v.my.maxes || {})[p]).slice(-3); const rs = []; for (const p of ps) rs.push(await DP.AU.act({ type: 'max', pid: p, amt: Math.round(room * 0.6 / 10) * 10 })); return { ok: rs.every((x) => x.ok), ps }; });
+  await b2.waitForTimeout(400);
+  const mc = await b2.$eval('#aur-mcost', (x) => [x.className, x.innerText]).catch(() => ['', '']);
+  ok(wm.ok && /warn/.test(mc[0]) && /^All \d+ at their max: \$[\d.]+M of the \$[\d.]+M you have left \(\$[\d.]+M over\)\. A max only bids what you can afford/.test(mc[1]), 'waiting max bids that add up to more than the money left: said, in amber: ' + mc[1]);
+  for (const p of wm.ps) await b2.evaluate((pid) => DP.AU.act({ type: 'max', pid: pid, amt: 0 }), p);
   // ---------------------------------------------------------------- a pause: the reason in the toast, the buttons off
   r = await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'checking a contract' }));
   await b2.waitForFunction(() => DP.AU.v.paused);

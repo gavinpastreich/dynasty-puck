@@ -17,7 +17,10 @@ The room is three parts:
    the password. Each phone or computer stays signed in (120 days); sign in once per device.
 2. **Room**: every player up for bids, the high bid, who leads and the clock. Bid the next step, type any bid, or set a
    **max bid**: it bids for you only as far as it must (one step over the next best), like eBay. Nobody else sees your
-   max, not even the commissioner; the history shows a max only when it bids.
+   max, not even the commissioner; the history shows a max only when it bids. You can set one before a player is put
+   up (Set max in Nominate): it bids the moment he's nominated. A max only bids what you can afford at that moment, so
+   **My team** adds up the ones waiting and says, in amber, when they come to more than your money or open spots (the
+   first ones put up would take the money).
 3. **Nominate** when you have a nomination (tokens) or it's your turn (turns), with an opening bid of at least the minimum.
    **★ My list**: tap ☆ by any player (in Nominate, or on a lot) to follow him. Under **My team** the list shows each
    one: up now (the price, who leads, when it closes), not put up yet (with a Nominate button when you can), or sold (to
@@ -503,7 +506,7 @@ Run these before any change to the room goes out:
 
   Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
-  (48 checks):
+  (49 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;
   - before the start: when nominations open and how many each team gets; 16 px fields on a phone;
   - typing in the search box while the room repaints keeps the letters in order and the caret at the end;
@@ -517,7 +520,7 @@ Run these before any change to the room goes out:
     has alerts on;
   - ★ My list: a star tapped in Nominate is saved on the server, comes back after a reload with the phone's own copy
     gone, the phone is told when another team puts him up with the room closed, his card has the star on, and My
-    team says what the list would cost;
+    team says what the list would cost; waiting max bids that add up to more than the money left are said, in amber;
   - a pause with its reason; the overnight stop (clocks "stopped", Bid buttons off, the reopening time) and the morning;
   - Results on a phone: the sales first, then the downloads;
   - no console errors.

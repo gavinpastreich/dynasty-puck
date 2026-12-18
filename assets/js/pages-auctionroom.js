@@ -724,9 +724,18 @@
           h += '<p class="small ' + (over || many ? 'warn' : 'muted') + '" id="aur-wcost">To win the ' + (plan.length === 1 ? 'one' : plan.length) + ' not yours yet at ' + (byMax === plan.length ? 'your max bids' : byMax ? 'your max bids and HQ estimates' : 'HQ estimates') +
             ': about ' + fm(cost) + ' of the ' + fm(Math.max(0, rm.money)) + ' you have left' + (over ? ' (' + fm(cost - rm.money) + ' over)' : '') + ', for ' + plan.length + ' of your ' + rm.spotsLeft + ' open spot' + (rm.spotsLeft === 1 ? '' : 's') + (many ? ' (more players than spots)' : '') + '.</p>';
         }
-        if (pre.length) h += '<h3 class="aur-h3">Max bids waiting for a nomination</h3><ul class="aur-pl">' + pre.map(function (pid) {
-          return '<li><span class="aur-pn">' + esc(pn(pid)) + ' <span class="num">' + fm(maxes[pid]) + '</span></span><span class="aur-pb"><button class="btn sm" data-pre="' + esc(pid) + '">Change</button></span></li>';
-        }).join('') + '</ul>';
+        if (pre.length) {
+          h += '<h3 class="aur-h3">Max bids waiting for a nomination</h3><ul class="aur-pl">' + pre.map(function (pid) {
+            return '<li><span class="aur-pn">' + esc(pn(pid)) + ' <span class="num">' + fm(maxes[pid]) + '</span></span><span class="aur-pb"><button class="btn sm" data-pre="' + esc(pid) + '">Change</button></span></li>';
+          }).join('') + '</ul>';
+          // if every one of them won at its max: each max is checked against the room when it bids, so ones past the
+          // money just stop bidding (the first ones put up get it)
+          if (pre.length > 1 && rm) {
+            var mx = pre.reduce(function (sum, pid) { return sum + A.payFor(S, me, pid, maxes[pid]); }, 0), mOver = mx > rm.money || pre.length > rm.spotsLeft;
+            h += '<p class="small ' + (mOver ? 'warn' : 'muted') + '" id="aur-mcost">All ' + pre.length + ' at their max: ' + fm(mx) + ' of the ' + fm(Math.max(0, rm.money)) + ' you have left' + (mx > rm.money ? ' (' + fm(mx - rm.money) + ' over)' : '') +
+              (pre.length > rm.spotsLeft ? ', and more players than your ' + rm.spotsLeft + ' open spots' : '') + (mOver ? '. A max only bids what you can afford when he\'s up, so the first ones put up take the money.' : '.') + '</p>';
+          }
+        }
         paint(box, h);
       }
       function drawFeed(v) {
