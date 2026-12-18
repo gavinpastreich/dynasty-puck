@@ -143,7 +143,7 @@ Fantrax's page says every request carries the key as the `apiKey` parameter, whi
 User-Agent, which the build, the alerts and the source check do. The site itself never calls Fantrax (a key in a
 public page would be anyone's). Once the key is saved, the live scoreboard job also reads the rosters and standings
 on game days (every 15 minutes while games are on, every half hour before) and publishes them next to the scores (fx.json on the `live-data` branch); every visit picks them up,
-and the dot next to search turns from "Nightly" to "Live". Without the key it stays "Nightly".
+and the dot next to search turns from "Nightly" to "Live" (from the first nightly build after the key is saved). Without the key it stays "Nightly".
 
 **Fantrax's API terms** (same page): keys are for personal, non-commercial use or for tools that support leagues hosted
 on Fantrax, and the API and its data may not be used to copy or recreate a league (settings, rosters, contracts, picks,
@@ -204,7 +204,8 @@ Forwarding and POP/IMAP).
 their rosters (mid-December), add them under `"rosters"`: a country code and the player names as listed, e.g.
 `"CAN": ["Gavin McKenna", "Michael Misa"]`. The page then marks those players as named. Country codes: CAN, USA, SWE, FIN,
 CZE, SVK, DEU, CHE, LVA, NOR. Say how final each list is under `"rosterNotes"` (e.g. `"USA": "preliminary camp roster,
-named November 30"`), shown under the country on the page. If a roster uses a nickname the site doesn't (Will vs William),
+named November 30"`), shown under the country on the page, and list the countries whose list is the tournament roster
+under `"final"` (e.g. `["CAN", "SWE"]`): the page marks everyone else's as a camp list. If a roster uses a nickname the site doesn't (Will vs William),
 add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then the site's name). A player who was on a
 list and then withdrew or got hurt goes under `"out"` (and comes off the roster list):
 `"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew` or `injured`); the page keeps him

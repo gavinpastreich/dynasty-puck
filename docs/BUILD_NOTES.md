@@ -45,10 +45,12 @@ lineup set for that period), getDraftPicks (future picks with original owner), g
   (`fx_refresh()` in tools/scoreboard.py) and publishes them as fx.json next to score.json on the
   live-data branch, only when they changed. assets/js/live.js reads fx.json on each visit and applies the changes when
   it's newer than the nightly build and for the coming lock; otherwise the page stays on the nightly data and the chip
-  says "Nightly" (no fx.json yet, nothing newer, or rosters from before the last lock).
+  says "Nightly" (no fx.json yet, nothing newer, or rosters from before the last lock). The page asks for fx.json only
+  once a nightly build has read Fantrax with the key (the snapshot's `keyed`, passed on as `DP.league.fantrax.keyed`):
+  before that the file can't exist, and asking would put a 404 in every visitor's console.
 - Headless Chromium in the cloud sandbox doesn't trust the proxy CA; tools/test/browser_check.js relays
   raw.githubusercontent.com requests (score.json, fx.json) through curl instead of loosening TLS.
-  tools/test/live_fx_check.js covers the four fx.json cases in a browser and that the page makes no Fantrax requests.
+  tools/test/live_fx_check.js covers no key yet and the four fx.json cases in a browser and that the page makes no Fantrax requests.
 
 Tests (run before pushing; the browser ones need Playwright via PW_PATH):
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.
@@ -139,7 +141,10 @@ Scoreboard + weekly history (2026-11-09):
   Pre-season testing used DP_SCORE_TEST, which skipped that branch. Fixed by `attach_locks` before anything asks for
   the current week; the build now logs `!!` and check_scoreboard.js fails if the season has started with no score.
 - tools/scoreboard.py: `scoreboard()` (week in progress) and `history()` (finished weeks -> raw/2026-27/weekly/
-  week_NN.json, frozen 3 days after the week ends; data/weeks/wNN.js holds the player lines for the page).
+  week_NN.json, frozen 3 days after the week ends; data/weeks/wNN.js holds the player lines for the page). When
+  Fantrax can't be read at the 3-day re-count (no API key), it runs from the locked lineups the week's own record kept
+  (`stored_lineups()`; the record gets `"lineups": "stored"`, slots from each player's position): Weeks 10-11
+  re-counted that way matched the Fantrax-slot count exactly (fourth HQ usability test: Week 11 sat "provisional").
   Fantrax's public API returns the locked lineup of any period (`getTeamRosters&period=N`), so a week = Active slots
   x NHL date-range stats. Pt-D counts points from players in D slots. Checked against the Fantrax standings after
   6 weeks: 26 of 1,260 team-category decisions differ (near-ties in estimated Cor).
@@ -1036,6 +1041,11 @@ New rule (`availability()` in `tools/build_data.py` -> `p.av`; `prepPlayer()` in
 - Skaters only: being in tonight's Daily Faceoff lineup (`p.dep.ln`, chart updated within 4 days) counts as one more
   game played; out of it, one game missed. Not used for a player on the injury list.
 - Players with no NHL games yet get the same treatment: same per-game rates, games = availability x games left.
+- A player the NHL lists with no team (his NHL page was read and has no current team) and no games this season is an
+  unsigned free agent: no games until he signs (`no_team()` in `season_to_date`). Evander Kane, unsigned all season,
+  kept his preseason 74 GP and topped the dashboard's free agents in December 2026. A signing gives him a team, and the
+  usual projection, in the next build. The label shows "no NHL team" where Fantrax's export says "(N/A)", and a free
+  agent the export had no team for who has signed since shows his new team (engine.js, `p.t`).
 - Stored history: `raw/2026-27/avail/weeks.json` (games played per completed fantasy week, fetched once from the NHL
   stats API's date-range reports) and `raw/2026-27/avail/injury_days.json` (each night's injury list; backfilled from
   the nightly commits of `tools/research/injuries.json` since 2026-09-26).
@@ -2207,3 +2217,21 @@ as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID 
 - World Juniors page: `DP.wjcLine(p)` -> the "At the tournament" column and card (skaters GP · G-A-P, goalies GP, W, SV%,
   GAA). Nothing shows before the first games.
 
+
+## Fourth usability pass on the HQ (2026-12-18)
+A test run through the holiday week on a phone, with the Fantrax copy three days old. What changed, and where:
+- **Ages.** `p.age` is the age on Sep 16, 2026 (`age_on()` in the build): the models' season-start age, and it stays that
+  way. What the pages print is `U.ageNow(p)`, today's age from the birth date (falls back to `p.age`). The player page's
+  by-season row is labelled "Age on Sep 16".
+- **Projected record.** Standings' "Proj final" is `E.expStandings` (the real record plus the expected categories in the
+  weeks left), as on the dashboard and Team Hub. It used to be the season sim's average, which differed by a category from
+  Monte Carlo noise. The sim still gives the seed, playoff and title odds.
+- **Trade deadline days** on the dashboard count Eastern calendar days to the deadline's day (was hours / 24, rounded up).
+- **Team labels.** `U.teamLabel()` (every "Owner"/"Team"/"GM" column) shows the team's badge with the full name for screen
+  readers, not the Fantrax code; free text uses `U.teamName()`. Chips that print the code next to the name (`opts.code`)
+  are left as they are.
+- **Locked lineups.** Once a week locks, the Calendar and the dashboard's "Today" line count the starters in Fantrax's
+  Active slots (`E.setLineupIds`), not the projected optimal lineup. `DP.idleDays(wi)` lists days with no NHL games.
+- **Weeks Fantrax can't give lineups for** (no API key): `history()` in tools/scoreboard.py re-counts a week from the
+  starters stored in raw/2026-27/weekly/week_NN.json once it is 3 days past its end (`rec["lineups"] = "stored"`).
+  Weeks 10 and 11 re-counted this way match the Fantrax-slot counts exactly.

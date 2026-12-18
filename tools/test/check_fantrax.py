@@ -350,5 +350,16 @@ with contextlib.redirect_stdout(buf):
 NA.urllib.request.urlopen, NA.CACHE = _open, _cache
 ok(got is None and "fetch failed" in buf.getvalue() and "SECRET" not in buf.getvalue(), f"a failed fetch prints its address without the key ({buf.getvalue().strip()})")
 
+# a snapshot says whether it was read with the key (the build passes it on: the page asks for fx.json only then)
+_f, _c, _key = FX._fetch, FX.cached, FX.API_KEY
+FX._fetch = lambda ep: {"rosters": {}} if ep.startswith("getTeamRosters") else [] if ep.startswith("getStandings") else {}
+FX.cached = lambda ep, key, max_age_days=1: {}
+FX.API_KEY = "k1"
+s_key = FX.fetch_snapshot()
+FX.API_KEY = ""
+s_nokey = FX.fetch_snapshot()
+FX._fetch, FX.cached, FX.API_KEY = _f, _c, _key
+ok(s_key.get("keyed") is True and s_nokey.get("keyed") is False, f"a snapshot records whether it was read with the key ({s_key.get('keyed')}, {s_nokey.get('keyed')})")
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

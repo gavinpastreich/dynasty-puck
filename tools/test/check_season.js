@@ -25,7 +25,7 @@ E.teams.forEach((t) => {
   ok(/^#[0-9a-f]{6}$/i.test(c) && c !== '#6e7681', `${t}: color set in the config (${c})`);
   ok(1.05 / (lum(c) + 0.05) >= 4.5, `${t}: white badge letters readable on ${c}`);
   ok(U.teamAbbr(t).length >= 1 && U.teamAbbr(t).length <= 3 && U.teamBadge(t).indexOf('>' + U.teamAbbr(t) + '<') > 0, `${t}: badge shows its letters`);
-  ok(U.teamLabel(t).indexOf('tdot') > 0 && U.teamChip(t, { link: 1 }).indexOf('#/team/') > 0, `${t}: label and chip`);
+  ok(U.teamLabel(t).indexOf('tbadge') > 0 && U.teamChip(t, { link: 1 }).indexOf('#/team/') > 0, `${t}: label and chip`);
 });
 
 // ---- IR activation check

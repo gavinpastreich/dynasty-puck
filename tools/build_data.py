@@ -1089,6 +1089,13 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             p["ig"] = round(ig, 1)
         return a * max(0.0, left - miss)
 
+    # the NHL lists no team for him (his NHL page was read: "nt" is there and empty) and he hasn't played this season:
+    # an unsigned free agent. No games until he signs (Evander Kane, unsigned all season, kept his preseason 74 GP and
+    # led the dashboard's free agents in December; HQ usability test, 2026-12-18). A signing gives him a team in the
+    # next build, and the usual projection from there.
+    def no_team(p):
+        return "nt" in p and not p["nt"]
+
     n = 0
     rates = []   # (player, blended per-game rates in cats order, projected GP, GP so far) for the ROS_SHRINK pull below
     g_rates = []  # goalies: (player, [W per GP, GAA, SV%, SHO per GP], projected GP, GP so far) for ROS_SHRINK_G
@@ -1103,8 +1110,10 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         if p["kind"] == "S":
             h = sk.get(nid)
             if not h or not h["gp"]:
-                if (avail or {}).get(nid) is not None and pre[0]:   # no NHL games yet: same rates, fewer games
-                    av = avail[nid]
+                av = (avail or {}).get(nid)
+                if av is None and no_team(p):
+                    av = 0.0
+                if av is not None and pre[0]:   # no NHL games yet: same rates, fewer games
                     p["pre"], p["av"] = pre, av
                     tg_ = round(ros_gp(p, nid, av, left), 1)   # stats from the rounded GP: per-game rates stay the preseason ones
                     p["p26"] = [tg_] + [round(pre[c] / pre[0] * tg_ * lvl_mult[c - 1], 2) for c in range(1, 11)]
@@ -1138,8 +1147,10 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         else:
             h = gk.get(nid)
             if not h or not h["gp"]:
-                if (avail or {}).get(nid) is not None and pre[0]:
-                    av = avail[nid]
+                av = (avail or {}).get(nid)
+                if av is None and no_team(p):
+                    av = 0.0
+                if av is not None and pre[0]:
                     p["pre"], p["av"] = pre, av
                     tg_ = round(ros_gp(p, nid, av, left), 1)
                     sv0 = pre[3] if pre[3] <= 1 else pre[3] / 1000
@@ -1592,7 +1603,7 @@ def cap_penalties(players, sheet, moves):
         if any(q["ct"] == r["ct"] and cur is not None and abs(q["sal"] / 1e6 - cur) < 0.001 for q in by_name.get(key, [])):
             continue  # traded with his contract
         out[(gm, key)] = {"gm": gm, "n": r["name"], "amt": amt, "src": "contract sheet",
-                          "note": f"{r['ct']} ${cur or 0:.2f}M, no longer on the {gm} roster"}
+                          "note": f"{r['ct']} ${cur or 0:.2f}M, no longer on that roster"}
     for e in moves or []:
         if e.get("type") != "drop" or e.get("ct") not in counts or not e.get("sal"):
             continue
@@ -1780,7 +1791,10 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
                          "period": snap.get("period"), "teamIds": {tid: t["code"] for tid, t in snap["teams"].items()},
                          "divisions": {t["code"]: t["div"] for t in snap["teams"].values() if t.get("code")},
                          "roster": snap["league"].get("roster"), "playoffs": snap["league"].get("playoffs"),
-                         "source": snap.get("source") or "fantrax"}
+                         "source": snap.get("source") or "fantrax",
+                         # Fantrax read with the key (fx.json exists or soon will): the page asks for it only then, so a
+                         # league without a key doesn't send every visitor a request that can only answer 404
+                         "keyed": bool(snap.get("keyed"))}
     if snap.get("newer"):  # Fantrax lists a renewed season of the league (FX.newer_season): Data & Updates says so
         league["fantrax"]["newer"] = snap["newer"]
     attach_locks(weeks, snap)

@@ -54,6 +54,12 @@
   // shots; SVx = saves - (shots - goals), a goal that wasn't a shot on goal; lines saved before it was kept have none)
   U.gSaves = function (l) { return (l[3] || 0) - (l[2] || 0) + (l[6] || 0); };
   U.gSv = function (l) { return l[3] ? 1 - ((l[2] || 0) - (l[6] || 0)) / l[3] : null; };
+  // a player's age today, from his birth date. p.age is his age on Sep 16 (the models' season-start age), which read
+  // "18y" for a player who had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
+  U.ageNow = function (p) {
+    var b = p && p.dob ? Date.parse(p.dob + 'T12:00:00Z') : NaN;
+    return isNaN(b) ? (p ? p.age : null) : ((DP.E ? DP.E.now() : new Date()).getTime() - b) / (365.2425 * 864e5);
+  };
   U.teamName = function (code) { return (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
   // possessive: "Bethesda Bullies'" (a plural team name), "Cake Eaters'", "South Philly Gravy's"
   U.poss = function (s) { s = String(s == null ? '' : s); return s + (/s$/i.test(s) ? '\'' : '\'s'); };
@@ -77,7 +83,9 @@
   U.teamLabel = function (code) {
     if (!code) return '<span class="muted">FA</span>';
     var n = U.teamName(code);
-    return '<span class="teamtag" style="--tc:' + U.teamColor(code) + '" title="' + esc(n + ' (' + code + ')') + '"><i class="tdot" aria-hidden="true"></i>' + esc(code) + '</span>';
+    // the team's badge (its color and letters, as on standings and chips) with the full name for screen readers; it used
+    // to print the Fantrax code ("btsay45", "M.M"), which the fourth HQ usability test couldn't place
+    return '<span class="teamtag" title="' + esc(n) + '">' + U.teamBadge(code, 'sm') + '<span class="sr-only">' + esc(n) + '</span></span>';
   };
   // badge + full team name (lists, standings, headers); opts.code adds the short code after the name, opts.link links to the Team Hub, opts.b = bold
   U.teamChip = function (code, opts) {
@@ -188,6 +196,9 @@
   U.htdQ = function (p) { return DP.E && DP.E.htdUnsure && DP.E.htdUnsure(p) ? ' <span class="warn small" title="A roster move for him came between two Fantrax snapshots taken on either side of the trade deadline, so it may have come before the deadline or after: check its date in Fantrax\'s transaction log">(unconfirmed)</span>' : ''; };
   // after "as set in Fantrax" when the site's Fantrax copy is old: lineups people have set since aren't in it
   U.fxAsOf = function () { return U.fxStale() ? ' (as of ' + U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', the last time Fantrax answered)' : ''; };
+  // the opponent's lineup the odds are figured against: "as set", or the day of the site's old Fantrax copy (fourth HQ
+  // usability test: the dashboard's 9.2 expected cats used a Tuesday lineup and didn't say so)
+  U.oppSetText = function () { return 'their Fantrax lineup ' + (U.fxStale() ? 'as of ' + U.fxDate().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'as set'); };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);

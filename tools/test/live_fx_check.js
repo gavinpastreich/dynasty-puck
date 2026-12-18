@@ -1,5 +1,5 @@
 // The site's live Fantrax sync reads fx.json (published next to score.json by the live scoreboard job, which holds the
-// Fantrax API key) and never calls Fantrax itself. Cases: no fx.json, one no newer than the nightly build, one for a
+// Fantrax API key) and never calls Fantrax itself. Cases: no key yet (no request), no fx.json, one no newer than the nightly build, one for a
 // lock that has passed, and a fresh one with a trade in it. Needs Playwright and the site served locally:
 //   python3 -m http.server 8879 --bind 127.0.0.1 &   node tools/test/live_fx_check.js
 const { chromium } = require('playwright');
@@ -20,17 +20,31 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
     if (/\/fx\.json(\?|$)/.test(u)) return fx ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fx) }) : r.fulfill({ status: 404, body: '404: Not Found' });
     return r.fulfill({ status: 404, body: '404: Not Found' });
   });
+  // the nightly build says whether it read Fantrax with the key (DP.league.fantrax.keyed): without, the page doesn't ask
+  let keyed = false, fxAsks = 0;
+  await ctx.route('**/data/league.js*', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()) + '\n;DP.league.fantrax.keyed = ' + keyed + ';' }); });
+  ctx.on('request', (q) => { if (/\/fx\.json(\?|$)/.test(q.url())) fxAsks++; });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(e.message));
   let visit = 0; // a new query each time: going to the same address with only a # doesn't reload the page
   const load = async () => {
     await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && ['ok', 'nightly', 'fail', 'off'].indexOf(DP.live.state) >= 0, null, { timeout: 15000 });
-    return page.evaluate(() => ({ state: DP.live.state, why: DP.live.why, changes: DP.live.changes.length, chip: (document.querySelector('#livebtn .lt') || {}).textContent }));
+    return page.evaluate(() => ({ state: DP.live.state, why: DP.live.why, changes: DP.live.changes.length, chip: (document.querySelector('#livebtn .lt') || {}).textContent, stale: DP.U.fxStale() }));
   };
 
-  // 1. nothing published (no Fantrax key yet)
+  // 0. no Fantrax key yet: the page doesn't ask for fx.json (it could only answer 404, a console error on every visit)
   let r = await load();
-  ok(r.state === 'nightly' && r.why === 'none' && r.chip === 'Nightly', `no fx.json: stays on the nightly data (${JSON.stringify(r)})`);
+  const p0 = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
+  // the chip says "Nightly", or the day of the Fantrax copy ("Fantrax Dec 15") once that copy is over 30 hours old
+  const nightlyChip = (r) => r.stale ? /^Fantrax [A-Z][a-z]{2} \d{1,2}$/.test(r.chip) : r.chip === 'Nightly';
+  ok(r.state === 'nightly' && r.why === 'nokey' && nightlyChip(r) && fxAsks === 0, `no key: no fx.json request, stays on the nightly data (${JSON.stringify(r)}, ${fxAsks} requests)`);
+  ok(/Live reads start once the league's Fantrax key is in place/.test(p0), 'no key: the panel says live reads start with the key (' + (p0.match(/Showing[^\n]*/) || [''])[0].slice(0, 160) + ')');
+  await page.keyboard.press('Escape');
+
+  // 1. read with the key, nothing published yet
+  keyed = true;
+  r = await load();
+  ok(r.state === 'nightly' && r.why === 'none' && nightlyChip(r) && fxAsks > 0, `no fx.json: stays on the nightly data (${JSON.stringify(r)})`);
 
   // the league as the nightly build has it, in Fantrax's roster shape
   const base = await page.evaluate(() => {

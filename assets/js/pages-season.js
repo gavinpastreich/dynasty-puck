@@ -186,13 +186,16 @@
     var n = any[key].wk + 1, sc = DP.league.score, live = sc && sc.week === n && !sc.final && sc.teams && DP.liveOdds;
     var side = function (t, o, k) {
       var x = by[t][key]; if (!x) return null;
-      var pw = live && o ? (k === 0 ? o.win + o.tie / 2 : o.loss + o.tie / 2) : x.pW;
+      // the plain chance to win, as Live and the Dashboard show it (a tie is neither; fourth HQ usability test)
+      var pw = live && o ? (k === 0 ? o.win : o.loss) : x.pW;
       return { t: t, pw: pw, po: by[t].po, poW: x.poW, poL: x.poL, sw: x.poW - x.poL, chW: x.chW, chL: x.chL };
     };
     var games = DP.meta.h2h.filter(function (m) { return m[0] === n; }).map(function (m) {
       var o = live ? DP.liveOdds(m[1], m[2]) : null, A = side(m[1], o, 0), B = side(m[2], o, 1);
       // what's riding on it (playoff swings + title swings x3), times how open it still is (1 at 50/50, 0 when decided)
-      return A && B ? { a: A, b: B, stake: Math.abs(A.sw) + Math.abs(B.sw) + 3 * (Math.abs(A.chW - A.chL) + Math.abs(B.chW - B.chL)), open: 4 * A.pw * (1 - A.pw) } : null;
+      if (!A || !B) return null;
+      var tie = Math.max(0, 1 - A.pw - B.pw), ah = A.pw + tie / 2;
+      return { a: A, b: B, tie: tie, stake: Math.abs(A.sw) + Math.abs(B.sw) + 3 * (Math.abs(A.chW - A.chL) + Math.abs(B.chW - B.chL)), open: 4 * ah * (1 - ah) };
     }).filter(Boolean);
     games.forEach(function (g) { g.sw = g.stake * Math.max(0, Math.min(1, g.open)); });
     games.sort(function (x, y) { return y.sw - x.sw; });
@@ -247,7 +250,7 @@
           '<p class="small">Week ' + ST.n + (ST.live ? ' (in progress: chances to win are the live odds)' : '') + '.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Matchup</th><th>Team</th><th class="num">Chance to win</th><th class="num">Playoffs now</th><th class="num">If they win</th><th class="num">If they lose</th><th class="num">Swing</th><th class="num">Title win / lose</th></tr></thead><tbody>' +
           ST.games.map(function (g, i) {
             return [g.a, g.b].map(function (x, k) {
-              return '<tr class="' + (x.t === me ? 'mine' : '') + '">' + (k ? '' : '<td rowspan="2" class="small">' + (i === 0 ? '<span class="badge warn">Matchup of the week</span>' : '#' + (i + 1)) + '</td>') + '<td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.pct(x.pw) + '</td><td class="num">' + U.pct(x.po) + '</td><td class="num good">' + U.pct(x.poW) + '</td><td class="num bad">' + U.pct(x.poL) + '</td><td class="num"><b>' + (x.sw >= 0.005 ? '±' + U.fmt(x.sw * 100, 0) : '0') + '</b></td><td class="num small">' + (x.chW + x.chL > 0.002 ? U.pct(x.chW, 1) + ' / ' + U.pct(x.chL, 1) : '–') + '</td></tr>';
+              return '<tr class="' + (x.t === me ? 'mine' : '') + '">' + (k ? '' : '<td rowspan="2" class="small">' + (i === 0 ? '<span class="badge warn">Matchup of the week</span>' : '#' + (i + 1)) + (g.tie >= 0.005 ? '<div class="faint">tie ' + U.pct(g.tie) + '</div>' : '') + '</td>') + '<td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.pct(x.pw) + '</td><td class="num">' + U.pct(x.po) + '</td><td class="num good">' + U.pct(x.poW) + '</td><td class="num bad">' + U.pct(x.poL) + '</td><td class="num"><b>' + (x.sw >= 0.005 ? '±' + U.fmt(x.sw * 100, 0) : '0') + '</b></td><td class="num small">' + (x.chW + x.chL > 0.002 ? U.pct(x.chW, 1) + ' / ' + U.pct(x.chL, 1) : '–') + '</td></tr>';
             }).join('');
           }).join('') + '</tbody></table></div><p class="small muted">Swing = playoff odds if they win minus if they lose, in points. From ' + (E._bsim ? E._bsim.n : 1500) + ' simulated seasons, so small differences are noise.</p>';
         var rows = E.teams.map(function (t) { return { t: t, s: by[t], m: M ? M[t] : null, a: act && !act.odd ? act.rec[t] : null }; });
@@ -351,6 +354,9 @@
   // ------------------------------------------------------------ World Juniors (tools/research/wjc.json)
   var NATION = { CAN: 'Canada', USA: 'United States', SWE: 'Sweden', FIN: 'Finland', CZE: 'Czechia', SVK: 'Slovakia', DEU: 'Germany', CHE: 'Switzerland', LVA: 'Latvia', NOR: 'Norway', RUS: 'Russia', DNK: 'Denmark', BLR: 'Belarus', KAZ: 'Kazakhstan' };
   var FLAG = { CAN: '🇨🇦', USA: '🇺🇸', SWE: '🇸🇪', FIN: '🇫🇮', CZE: '🇨🇿', SVK: '🇸🇰', DEU: '🇩🇪', CHE: '🇨🇭', LVA: '🇱🇻', NOR: '🇳🇴', RUS: '🇷🇺' };
+  // a country's list is the tournament roster (W.final) or a camp / preliminary list that can still be cut (fourth HQ usability test)
+  DP.wjcFinal = function (W, c) { return (W.final || []).indexOf(c) >= 0; };
+  DP.wjcShort = function (r) { var n = r.p.n.split(' '); return n.length > 1 ? n[0].charAt(0) + '. ' + n.slice(1).join(' ') : r.p.n; };
   DP.wjcRows = function () {
     var W = (DP.research || {}).wjc; if (!W) return null;
     var E = DP.E, cut = (W.born || 2007) + '-01-01', teams = {}, named = {};
@@ -405,12 +411,12 @@
     // league-owned players who could be in the game: named to the country's roster, or (before it's added) eligible and not in the NHL
     var side = function (c) {
       var rs = rows.filter(function (r) { return r.owned && r.nat === c && (R[c] ? r.named === c : !r.nhl); });
-      var mine = rs.filter(function (r) { return me && r.p.gm === me; }).map(function (r) { return r.p.n.split(' ').slice(-1)[0]; });
-      return (FLAG[c] || '') + ' ' + esc(NATION[c] || c) + ': ' + (rs.length ? rs.length + (R[c] ? ' named' : ' eligible') : (R[c] ? 'none named' : 'none eligible')) + (mine.length ? ' <b>(yours: ' + esc(mine.join(', ')) + ')</b>' : '');
+      var mine = rs.filter(function (r) { return me && r.p.gm === me; }).map(DP.wjcShort), fin = DP.wjcFinal(W, c);
+      return (FLAG[c] || '') + ' ' + esc(NATION[c] || c) + ': ' + (rs.length ? rs.length + (R[c] ? (fin ? ' named' : ' on the camp list') : ' eligible') : (R[c] ? (fin ? 'none named' : 'none on the camp list') : 'none eligible')) + (mine.length ? ' <b>(yours: ' + esc(mine.join(', ')) + ')</b>' : '');
     };
     var days = {}, order = [];
     W.games.forEach(function (g) { if (!days[g.d]) { days[g.d] = []; order.push(g.d); } days[g.d].push(g); });
-    var h = '<div class="card" style="margin-top:14px"><h2>Games</h2><div class="hint">' + esc(W.gamesNote || '') + ' Under each game: league-owned players on each side (named to the roster where it has been added; before that, those eligible by age and not in the NHL).</div>';
+    var h = '<div class="card" style="margin-top:14px"><h2>Games</h2><div class="hint">' + esc(W.gamesNote || '') + ' Under each game: league-owned players on each side (on the country\'s list where it has been added, final roster or camp list; before that, those eligible by age and not in the NHL).</div>';
     h += order.map(function (d) {
       return '<h3 class="small" style="margin:12px 0 4px">' + esc(dayName(d)) + '</h3><ul class="list-plain">' + days[d].map(function (g) {
         var mineIn = me && rows.some(function (r) { return r.owned && r.p.gm === me && (r.nat === g.a || r.nat === g.b) && (R[r.nat] ? r.named === r.nat : !r.nhl); });
@@ -434,13 +440,13 @@
     if (now > en || st - now > 14 * 864e5) return null;
     var mine = D.rows.filter(function (r) { return r.p.gm === me && r.named; }), out = D.rows.filter(function (r) { return r.p.gm === me && r.out; });
     if (!mine.length && !out.length) return null;
-    var last = function (r) { return r.p.n.split(' ').slice(-1)[0]; };
+    var last = DP.wjcShort;   // "H. Brzustewicz": one team can own two players with the same last name
     var names = function (rs, k) { return rs.slice(0, k).map(function (r) { return esc(last(r)) + ' ' + (FLAG[r.nat] || ''); }).join(', ') + (rs.length > k ? ' +' + (rs.length - k) : ''); };
     var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why === 'injured' ? 'injured' : 'withdrew') + ')'; }).join(', ') : '';
     var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
     if (today < W.games[0].d) { // calendar days (Eastern) to opening day
       var dd = Math.round((Date.parse(W.games[0].d + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5);
-      return ['', '🌍', 'World Juniors ' + (dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ': ' + (mine.length ? mine.length + ' of your prospects named (' + names(mine, 4) + ')' : 'none of your prospects named') + outTxt, '#/wjc'];
+      return ['', '🌍', 'World Juniors ' + (dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ': ' + (mine.length ? mine.length + ' of your prospects on a roster or camp list (' + names(mine, 4) + ')' : 'none of your prospects on a roster or camp list') + outTxt, '#/wjc'];
     }
     var g = W.games.filter(function (x) { return x.d === today; }).map(function (x) {
       var who = mine.filter(function (r) { return r.nat === x.a || r.nat === x.b; });
@@ -450,8 +456,8 @@
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);
     var tail = pts ? ' · ' + pts + ' points so far' : '';
     if (g.length) return ['', '🌍', 'World Juniors today: ' + g.join(' · ') + tail, '#/wjc'];
-    if (po.length) return ['', '🌍', 'World Juniors today: ' + esc(po.map(function (x) { return x.g.replace(/ \d+$/, 's'); }).filter(function (x, i, A) { return A.indexOf(x) === i; }).join(', ')) + (mine.length ? ' · ' + mine.length + ' of your prospects were named' : '') + tail, '#/wjc'];
-    return ['', '🌍', 'World Juniors: ' + mine.length + ' of your prospects named (' + names(mine, 4) + '), no games for them today' + tail, '#/wjc'];
+    if (po.length) return ['', '🌍', 'World Juniors today: ' + esc(po.map(function (x) { return x.g.replace(/ \d+$/, 's'); }).filter(function (x, i, A) { return A.indexOf(x) === i; }).join(', ')) + (mine.length ? ' · ' + mine.length + ' of your prospects were on a roster' : '') + tail, '#/wjc'];
+    return ['', '🌍', 'World Juniors: ' + mine.length + ' of your prospects on a roster (' + names(mine, 4) + '), no games for them today' + tail, '#/wjc'];
   };
   DP.pages.wjc = {
     title: 'World Juniors',
@@ -469,7 +475,7 @@
       h += '<div class="stats stats6">' + DP.statTile('Eligible by age', String(rows.length), 'prospects on the site, born ' + W.born + ' or later') +
         DP.statTile('On league rosters', String(owned.length), owned.filter(inT).length + ' from a country in the tournament') +
         DP.statTile('Already in the NHL', String(rows.filter(function (r) { return r.nhl && r.owned; }).length), 'owned; NHL teams rarely release them') +
-        DP.statTile('Named to a roster', String(rows.filter(function (r) { return r.named; }).length), Object.keys(W.rosters || {}).length ? 'on the ' + Object.keys(W.rosters).length + ' rosters added so far' : 'rosters not named yet') +
+        DP.statTile('On a roster or camp list', String(rows.filter(function (r) { return r.named; }).length), Object.keys(W.rosters || {}).length ? rows.filter(function (r) { return r.named && DP.wjcFinal(W, r.named); }).length + ' on final rosters, ' + rows.filter(function (r) { return r.named && !DP.wjcFinal(W, r.named); }).length + ' on camp lists' : 'rosters not named yet') +
         (me ? DP.statTile('Yours', String(owned.filter(function (r) { return r.p.gm === me; }).length), owned.filter(function (r) { return r.p.gm === me && inT(r) && !r.nhl; }).length + ' outside the NHL, from a country in it') : '') + '</div>';
       // groups
       h += '<div class="grid g2">' + Object.keys(W.groups || {}).map(function (g) {
@@ -477,8 +483,8 @@
         return '<div class="card"><h2>Group ' + esc(g) + ' <span class="faint small">' + esc(G.venue) + '</span></h2><ul class="list-plain">' + G.teams.map(function (c) {
           var mine = owned.filter(function (r) { return r.nat === c; }), all = rows.filter(function (r) { return r.nat === c; });
           var rn = (W.rosterNotes || {})[c], nm = rows.filter(function (r) { return r.named === c; }).length;
-          return '<li style="flex-wrap:wrap"><span>' + (FLAG[c] || '') + ' <b>' + esc(NATION[c] || c) + '</b></span><span class="small muted" style="margin-left:auto">' + all.length + ' eligible · ' + mine.length + ' on league rosters</span>' +
-            '<span class="small faint" style="flex-basis:100%">' + (rn ? 'Roster: ' + esc(rn) + ' · ' + nm + ' named prospect' + (nm === 1 ? '' : 's') + ' on the site' : 'Roster not added yet') + '</span></li>';
+          return '<li style="flex-wrap:wrap"><span>' + (FLAG[c] || '') + ' <b>' + esc(NATION[c] || c) + '</b>' + (rn ? (DP.wjcFinal(W, c) ? ' <span class="badge good">final roster</span>' : ' <span class="badge">camp list</span>') : '') + '</span><span class="small muted" style="margin-left:auto">' + all.length + ' eligible · ' + mine.length + ' on league rosters</span>' +
+            '<span class="small faint" style="flex-basis:100%">' + (rn ? 'Roster: ' + esc(rn) + ' · ' + nm + ' prospect' + (nm === 1 ? '' : 's') + ' on the site on it' : 'Roster not added yet') + '</span></li>';
         }).join('') + '</ul></div>';
       }).join('') + '</div>';
       h += wjcLeaders(rows, me);
@@ -498,11 +504,11 @@
           { k: 'nat', l: 'Country', v: function (r) { return NATION[r.nat] || r.nat || ''; }, f: function (r) { return (FLAG[r.nat] || '') + ' ' + esc(NATION[r.nat] || r.nat || '–') + (!r.g ? ' <span class="faint small">' + (r.nat === 'RUS' ? 'can\'t play' : 'not in the top group') + '</span>' : '') + (r.onFile ? ' <span class="faint small">(nationality on file: ' + esc(NATION[r.onFile] || r.onFile) + ')</span>' : ''); } },
           { k: 'dob', l: 'Born', v: function (r) { return r.p.dob; }, f: function (r) { return '<span class="small nw">' + esc(r.p.dob) + '</span>'; } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return r.p.gm ? U.teamLabel(r.p.gm) : '<span class="faint">' + (r.r && r.r.x && !r.r.x.inPool ? 'not in Fantrax' : 'unowned') + '</span>'; }, asc: true },
-          { k: 'where', l: 'Playing now', v: function (r) { return r.nhl ? 'NHL' : r.r && r.r.where ? r.r.where.lg : ''; }, f: function (r) { return r.nhl ? '<span class="badge info">NHL</span>' : r.r && r.r.where ? esc(r.r.where.lg) + ' <span class="faint small">' + esc(r.r.where.team || '') + '</span>' : '–'; } },
+          { k: 'where', l: 'Playing now', v: function (r) { return r.nhl ? 'NHL' : r.r && r.r.where ? r.r.where.lg : ''; }, f: function (r) { var dn = r.r && r.r.down ? ' <span class="faint small nw">(off the NHL roster ' + esc(U.date(new Date(r.r.down + 'T12:00:00Z'))) + ')</span>' : ''; return r.nhl ? '<span class="badge info">NHL</span>' : r.r && r.r.where ? esc(r.r.where.lg) + ' <span class="faint small">' + esc(r.r.where.team || '') + '</span>' + dn : dn ? dn.replace(/^ /, '') : '–'; } },
           { k: 'line', l: 'This season', v: null, f: function (r) { var l = r.r && r.r.lines && r.r.lines[0]; return l ? '<span class="small">' + esc(l[0]) + ' ' + (r.p.slot === 'G' || r.p.G ? l[2] + ' GP' : l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'tour', l: 'At the tournament', v: function (r) { var t = DP.wjcLine(r.p); return t ? (t.G ? t.gp : t.pts + t.gp / 100) : null; }, f: function (r) { var t = DP.wjcLine(r.p); return t ? '<span class="small nw">' + esc(wjcText(t)) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'stock', l: 'Stock', cls: 'num', v: function (r) { return r.r ? r.r.stock : null; }, f: function (r) { return r.r ? U.fmt(r.r.stock, 1) + ' <span class="faint small">#' + r.r.rank + '</span>' : '<span class="faint">–</span>'; } },
-          { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : r.out ? -1 : 0; }, f: function (r) { return r.named ? '<span class="badge good">named</span>' : r.out ? '<span class="badge warn">' + (r.out.why === 'injured' ? 'out, injured' : 'withdrew') + '</span> <span class="faint small nw">' + esc(U.date(new Date(r.out.d + 'T12:00:00Z'))) + '</span>' : '<span class="faint small">–</span>'; } }
+          { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : r.out ? -1 : 0; }, f: function (r) { return r.named ? (DP.wjcFinal(W, r.named) ? '<span class="badge good">named</span>' : '<span class="badge" title="On a camp or preliminary list: can still be cut">camp list</span>') : r.out ? '<span class="badge warn">' + (r.out.why === 'injured' ? 'out, injured' : 'withdrew') + '</span> <span class="faint small nw">' + esc(U.date(new Date(r.out.d + 'T12:00:00Z'))) + '</span>' : '<span class="faint small">–</span>'; } }
         ]
       });
     }

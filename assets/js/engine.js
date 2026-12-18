@@ -218,7 +218,9 @@
     // (p.t) follows too; the export's team stays in p.ft.
     if (p.ft === undefined) p.ft = p.t || '';
     p.nt26 = (p.nt && E.wg[p.nt]) ? p.nt : ((p.ft && E.wg[p.ft]) ? p.ft : null);
-    if (p.nt && E.wg[p.nt] && E.wg[p.ft]) p.t = p.nt;
+    // a free agent the export had no team for ("(N/A)") who has signed since shows his new team too (Tarasenko, NYR)
+    if (p.nt && E.wg[p.nt]) p.t = p.nt;
+    else if (p.t === '(N/A)') p.t = 'no NHL team';
     // contract year array (7 seasons): number ($M), 'UFA', 'RFA' or null
     var y = p.c && p.c.y ? p.c.y : null;
     p.cy = E.YEARS.map(function (_, i) {

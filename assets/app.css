@@ -63,6 +63,7 @@ small, .small { font-size: .82rem; }
 .livebtn.ok .dot { background: var(--good); box-shadow: 0 0 0 3px var(--good-bg); }
 .livebtn.loading .dot { background: var(--warn); animation: pulse 1s infinite alternate; }
 .livebtn.fail .dot { background: var(--bad); }
+.livebtn.stale .dot { background: var(--warn); }
 @keyframes pulse { from { opacity: .35; } to { opacity: 1; } }
 .fs { font-size: .68rem; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); margin-left: 4px; white-space: nowrap; }
 .fs.R { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
@@ -307,7 +308,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line2); margin: 14px 0; }
   .top { gap: 6px; padding: 8px 10px; }
   .brand > span:not(.logo) { display: none; }
   .teambtn { padding: 6px 7px; }
-  .livebtn { padding: 6px 7px; } .livebtn .lt { display: none; }
+  .livebtn { padding: 6px 7px; } .livebtn .lt { display: none; } .livebtn.stale .lt { display: inline; font-size: .74rem; }
   .teambtn .tn { max-width: 74px; overflow: hidden; text-overflow: ellipsis; }
   .search { flex: 1; min-width: 0; }
   .search input { width: 100%; max-width: none; }
@@ -422,7 +423,7 @@ svg text.ax { font-size: 10px; fill: var(--muted); }
 .list-plain.mvlist li.mine-li { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 
 /* team identity: color dot next to a team code, square badge with the team's letters, badge + name chip */
-.teamtag { --tc: var(--faint); }
+.teamtag { --tc: var(--faint); position: relative; } /* keeps its screen-reader name (.sr-only, absolute) inside the label: outside a scrolling table it widened the page */
 .teamtag .tdot { width: 8px; height: 8px; border-radius: 2px; background: var(--tc); flex: none; display: inline-block; }
 .tbadge { --tc: var(--faint); display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--tc); color: #fff;
   font-size: .62rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; vertical-align: middle; box-shadow: inset 0 -1px 0 rgba(0,0,0,.18); }
@@ -1511,6 +1512,11 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
   nav.side a { min-height: 40px; }
   nav.side .navi .fav { min-width: 36px; min-height: 36px; }
 }
+/* touch screens: player names in tables (Live, Category Insights, every player list) were 15-19px tall links: pad them to
+   about 32px without making the rows taller (fourth HQ usability test) */
+@media (pointer: coarse) { table.t td .plink { display: inline-block; padding: 7px 0; margin: -7px 0; } }
+/* ...and the category links in table headers and Category Insights' rows ("G" and "A" were 10x15px) */
+@media (pointer: coarse) { table.t thead th a, a.catlnk { display: inline-block; min-width: 30px; padding: 9px 4px; margin: -9px -4px; text-align: center; } }
 /* Pickup Planner: the category moves stay on a line or two */
 .pk-moves { display: inline-block; min-width: 150px; }
 

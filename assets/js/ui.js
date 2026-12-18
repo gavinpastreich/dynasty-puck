@@ -19,7 +19,7 @@
     opts = opts || {};
     var sub = [];
     if (opts.team !== false) sub.push(esc(p.t || ''));
-    if (opts.age !== false && p.age) sub.push(Math.floor(p.age) + 'y');
+    if (opts.age !== false && p.age) sub.push(Math.floor(U.ageNow(p)) + 'y');
     if (p.wv) sub.push('<span class="pill W" title="On waivers">W</span>');
     // a small headshot in front of the name (opts.av === false or DP.state.noAv leaves it out)
     var av = opts.av !== false && !(DP.state && DP.state.noAv) && DP.headshot ? DP.headshot(p, 24) : '';

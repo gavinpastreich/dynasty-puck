@@ -106,14 +106,18 @@
     title: 'Standings',
     render: function (el) {
       var E = DP.E, act = E.actual(), FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team;
-      var h = '<div class="page-head"><h1>📊 Standings</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + '), with projected final records and odds from the season sim, which starts from the real standings and simulates only the weeks left.</p></div>';
+      var h = '<div class="page-head"><h1>📊 Standings</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + '), with projected final records (the real record plus the expected categories in the weeks left) and odds from the season sim, which starts from the real standings and simulates only the weeks left.</p></div>';
       if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until then this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
       else h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.</div>';
       h += '<div class="card flush"><div id="st-table" style="padding:12px"></div></div><div class="grid g2" style="margin-top:14px" id="st-divs"></div>';
       if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="card" style="margin-top:14px"><h2>📈 The race so far <a class="btn sm" href="#/rivals" style="margin-left:auto">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (rebuilt from the weekly category results). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
-      var rows = E.teams.map(function (t) { var a = act && !act.odd ? act.rec[t] : null; return { t: t, a: a, div: div[t] || '', pct: a ? (a.W + a.T / 2) / Math.max(1, a.W + a.L + a.T) : null }; });
+      // projected final record: the expected one the dashboard and Team Hub show (E.expStandings), not the sim's average, which
+      // differed by a category from Monte Carlo noise (174-153-33 here, 175-153-32 there: fourth HQ usability test)
+      var expBy = {}; (E.expStandings || []).forEach(function (r) { expBy[r.t] = r; });
+      var rows = E.teams.map(function (t) { var a = act && !act.odd ? act.rec[t] : null; return { t: t, a: a, x: expBy[t], div: div[t] || '', pct: a ? (a.W + a.T / 2) / Math.max(1, a.W + a.L + a.T) : null }; });
+      var recX = function (r) { return r.x ? U.fmt(r.x.W, 0) + '-' + U.fmt(r.x.L, 0) + '-' + U.fmt(r.x.T, 0) : '–'; };
       var tbl = ui.table(U.qs('#st-table', el), {
         rows: rows, sort: act && !act.odd ? 'pct' : 'proj', csv: 'dynasty-puck-standings.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [
@@ -122,7 +126,7 @@
           { k: 'rec', l: 'W-L-T', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0'; } },
           { k: 'pct', l: 'Win%', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.a ? U.rate(r.pct) : '–'; } },
           { k: 'gb', l: 'GB', cls: 'num', v: function (r) { return r.a ? r.a.gb : null; }, f: function (r) { return r.a && r.a.gb ? U.fmt(r.a.gb, 1) : '–'; }, title: 'Games back (Fantrax)' },
-          { k: 'proj', l: 'Proj final', cls: 'num', v: function (r) { return r.sim ? r.sim.pct : null; }, f: function (r) { return r.sim ? U.fmt(r.sim.W, 0) + '-' + U.fmt(r.sim.L, 0) + '-' + U.fmt(r.sim.T, 0) : '…'; } },
+          { k: 'proj', l: 'Proj final', cls: 'num', v: function (r) { return r.x ? r.x.pct : null; }, f: recX, title: 'Projected final category record: the real record so far plus the expected categories in the weeks left' },
           { k: 'seed', l: 'Avg seed', cls: 'num', v: function (r) { return r.sim ? -r.sim.avgSeed : null; }, f: function (r) { return r.sim ? U.fmt(r.sim.avgSeed, 1) : '…'; } },
           { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.sim ? r.sim.po : null; }, f: function (r) { return r.sim ? U.pct(r.sim.po) : '…'; } },
           { k: 'otr', l: 'Odds, 30 days', cls: 'num', title: 'Playoff odds over the last 30 days (nightly season sim; Playoff Picture)', v: function (r) { return r.od; }, f: function (r) { return r.od === undefined || r.od === null ? '' : (DP.oddsSpark ? DP.oddsSpark(r.t, 30, 64, 24) : '') + ' <span class="small">' + ui.delta(r.od * 100, 0) + '</span>'; } },
@@ -145,7 +149,7 @@
         box.innerHTML = divs.map(function (d) {
           var rs = rows.filter(function (r) { return r.div === d; }).sort(function (a, b) { return (b.pct || 0) - (a.pct || 0) || b.sim.pct - a.sim.pct; });
           return '<div class="card"><h2>' + esc(d) + ' division</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">W-L-T</th><th class="num">Proj final</th><th class="num">Playoffs</th></tr></thead><tbody>' + rs.map(function (r) {
-            return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num">' + (r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0') + '</td><td class="num">' + U.fmt(r.sim.W, 0) + '-' + U.fmt(r.sim.L, 0) + '-' + U.fmt(r.sim.T, 0) + '</td><td class="num">' + U.pct(r.sim.po) + '</td></tr>';
+            return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num">' + (r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0') + '</td><td class="num">' + recX(r) + '</td><td class="num">' + U.pct(r.sim.po) + '</td></tr>';
           }).join('') + '</tbody></table></div></div>';
         }).join('') + (divs.length ? '<p class="small muted span2">Divisions come from Fantrax. Playoffs: 8 teams, no byes; the two division winners are seeds 1-2, everyone else by category win%.</p>' : '');
       }, 1500);

@@ -761,6 +761,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
     let fxBody = null; const fxCalls = [];
     await fc.route('https://api.github.com/**', (r) => r.abort());
     await fc.route('https://raw.githubusercontent.com/**', (r) => /\/fx\.json(\?|$)/.test(r.request().url()) && fxBody ? r.fulfill({ status: 200, contentType: 'application/json', body: fxBody }) : r.abort());
+    // as after a nightly build that read Fantrax with the key (the page only looks for fx.json then); the site is
+    // opened from files here, which a route can't rewrite, so the flag goes on as data/league.js sets DP.league
+    await fc.addInitScript(() => { window.DP = window.DP || {}; let L; Object.defineProperty(window.DP, 'league', { configurable: true, enumerable: true, get: () => L, set: (v) => { if (v && v.fantrax) v.fantrax.keyed = true; L = v; } }); });
     const mock = await (async () => {
       const t = await browser.newPage(); await t.route('https://www.fantrax.com/**', (r) => r.abort()); await t.goto(URL + 'rules'); await t.waitForTimeout(800);
       const v = await t.evaluate(() => {

@@ -80,12 +80,13 @@
             me ? { k: 'helps', l: 'Helps most', v: null, f: function (p) { if (!p._by) return ''; return '<span class="small">' + p._by.map(function (x, c) { return [c, x]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
             { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR); } },
             { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Hot & Cold page.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
-            { k: 'gp', l: 'Proj GP', cls: 'num', v: function (p) { return p.projGP; } },
-            { k: 'g', l: 'G', cls: 'num', v: function (p) { return p.G ? DP.finProj(p, 1) : DP.finProj(p, 2); }, title: 'Projected season total: goals so far plus the rest of the season (goalies: wins)' },
-            { k: 'a', l: 'A', cls: 'num', title: 'Projected season total: assists so far plus the rest of the season', v: function (p) { return p.G ? null : DP.finProj(p, 3); } },
-            { k: 'hit', l: 'Hit', cls: 'num', title: 'Projected season total', v: function (p) { return p.G ? null : DP.finProj(p, 7); } },
-            { k: 'blk', l: 'Blk', cls: 'num', title: 'Projected season total', v: function (p) { return p.G ? null : DP.finProj(p, 8); } },
-            { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age; }, f: function (p) { return U.fmt(p.age, 1); } },
+            // season totals are expected values (82.2 games, 14.28 goals): shown whole, sorted on the exact figure
+            { k: 'gp', l: 'Proj GP', cls: 'num', v: function (p) { return p.projGP; }, f: function (p) { return U.fmt(p.projGP, 0); } },
+            { k: 'g', l: 'G', cls: 'num', v: function (p) { return p.G ? DP.finProj(p, 1) : DP.finProj(p, 2); }, f: function (p) { return U.fmt(p.G ? DP.finProj(p, 1) : DP.finProj(p, 2), 0); }, title: 'Projected season total: goals so far plus the rest of the season (goalies: wins)' },
+            { k: 'a', l: 'A', cls: 'num', title: 'Projected season total: assists so far plus the rest of the season', v: function (p) { return p.G ? null : DP.finProj(p, 3); }, f: function (p) { return p.G ? '' : U.fmt(DP.finProj(p, 3), 0); } },
+            { k: 'hit', l: 'Hit', cls: 'num', title: 'Projected season total', v: function (p) { return p.G ? null : DP.finProj(p, 7); }, f: function (p) { return p.G ? '' : U.fmt(DP.finProj(p, 7), 0); } },
+            { k: 'blk', l: 'Blk', cls: 'num', title: 'Projected season total', v: function (p) { return p.G ? null : DP.finProj(p, 8); }, f: function (p) { return p.G ? '' : U.fmt(DP.finProj(p, 8), 0); } },
+            { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age; }, f: function (p) { return U.fmt(U.ageNow(p), 1); } },
             { k: 'mkt', l: 'Market $', cls: 'num', v: function (p) { return p.mkt; }, f: function (p) { return U.m(p.mkt); } }
           ].filter(Boolean)
         });

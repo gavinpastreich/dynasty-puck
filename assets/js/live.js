@@ -34,9 +34,13 @@
     var b = U.qs('#livebtn'); if (!b) return;
     var st = live.state, t = live.at ? live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
     var n = live.changes.length;
-    b.className = 'livebtn ' + st;
-    b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="lt">' +
-      (st === 'ok' ? 'Live' : st === 'loading' ? 'Syncing' : st === 'off' ? 'Nightly' : 'Nightly') + '</span>';
+    // Fantrax data days old (no key): the chip shows its date, on a phone too, where the other labels hide (fourth HQ
+    // usability test: a bare dot said nothing)
+    var old = st !== 'ok' && st !== 'loading' && U.fxStale() && U.fxDate();
+    b.className = 'livebtn ' + st + (old ? ' stale' : '');
+    var lab = st === 'ok' ? 'Live' : st === 'loading' ? 'Syncing' : old ? 'Fantrax ' + U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Nightly';
+    b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="lt">' + esc(lab) + '</span>';
+    b.setAttribute('aria-label', old ? 'Fantrax data from ' + U.fxText() + ' (details)' : 'Fantrax sync: ' + lab);
     b.title = st === 'ok' ? 'Rosters, contracts, lineups and standings as Fantrax had them at ' + t + '. ' +
       (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly build (click for details).' : 'No changes since the nightly build.')
       : st === 'loading' ? 'Syncing with Fantrax…'
@@ -110,6 +114,9 @@
     if (!force && U.store.get('liveOff', false)) { live.state = 'off'; chip(); return; }
     var url = live.url();
     if (!url) { live.state = 'nightly'; live.why = 'off'; chip(); return; }
+    // the nightly build hasn't read Fantrax with a key yet, so the live job (same key) has published nothing: no
+    // request that can only answer 404 (a console error on every visit)
+    if (!FX.keyed) { live.state = 'nightly'; live.why = 'nokey'; chip(); return; }
     live.state = 'loading'; chip();
     var E = DP.E, lw = E.lockWeek(), period = lw === null ? E.NW : lw + 1;
     getFx(url).then(function (fx) {
@@ -154,6 +161,21 @@
     return DP.ui.plink(p) + ' (' + esc(c.to) + '): ' + esc(c.was[0]) + ' ' + U.m(c.was[1] / 1e6) + ' → ' + money(c.sal);
   };
 
+  // how long ago Fantrax was last read, from now (not from the build: Tue to Fri is 3 days, not "2 days")
+  live.ago = function () {
+    var d = U.fxDate(); if (!d) return '';
+    var h = (DP.E && DP.E.now ? DP.E.now() : new Date()) - d; h /= 36e5;
+    return h < 36 ? Math.max(1, Math.round(h)) + ' hours' : Math.round(h / 24) + ' days';
+  };
+  // what old Fantrax data means for a manager using the site (fourth HQ usability test: the notes spoke to the commissioner)
+  live.meaning = function () {
+    var d = esc(U.fxText());
+    return '<p class="small" style="margin-bottom:4px"><b>What this means for you</b> (Fantrax last read ' + esc(live.ago()) + ' ago, ' + d + '):</p><ul class="small" style="margin-top:0">' +
+      '<li>Rosters, lineups, contracts, cap space and the standings miss every move since then: check Fantrax itself for those.</li>' +
+      '<li>A free agent picked up since then can still show as available here, and a player dropped since still shows on his old team.</li>' +
+      '<li>Lineup advice and matchup odds use the rosters and lineups as of then; the live scoreboard scores the last lineups Fantrax showed (marked as an estimate once a newer week has locked).</li>' +
+      '<li>NHL stats, games, injuries, line changes and the projections are current.</li></ul>';
+  };
   live.panel = function () {
     var h = '<h2>Fantrax live sync</h2>';
     if (!FX) return h + '<p class="small">' + ((((DP.league || {}).fantrax) || {}).source === 'league-server' ? 'The league lives on the league server, so there is nothing to sync from Fantrax.' : 'No Fantrax league is set up.') + '</p>';
@@ -165,8 +187,9 @@
     } else if (live.state === 'fail' || live.state === 'nightly') {
       h += live.state === 'fail' ? '<p class="small bad">The latest Fantrax rosters could not be loaded' + (live.err ? ' (' + esc(live.err) + ')' : '') + '. Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '.</p>'
         : '<p class="small">Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '. ' +
-          (live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
-      h += '<p class="small muted">The site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The Fantrax data is ' + (U.fxLag() < 48 ? 'over a day' : Math.floor(U.fxLag() / 24) + ' days') + ' old, so the key is probably missing or refused (docs/COMMISSIONER.md).' : '') + '</p>';
+          (live.why === 'nokey' ? 'Live reads start once the league\'s Fantrax key is in place (below).' : live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
+      if (U.fxStale()) h += live.meaning();
+      h += '<p class="small muted"><b>For the commissioner:</b> the site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The last Fantrax read is ' + esc(live.ago()) + ' old, so the key is probably missing or refused (docs/COMMISSIONER.md).' : '') + '</p>';
     }
     else if (live.state === 'off') h += '<p class="small">Live sync is off on this device.</p>';
     else h += '<p class="small muted">Syncing…</p>';

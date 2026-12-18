@@ -82,7 +82,7 @@
           { l: 'Status', opts: [['', 'All'], ['open', 'Still available'], ['sold', 'Sold']], fn: function (r, v) { return v === 'sold' ? !!r.sold : !r.sold; } }],
         cols: [{ k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'pos', l: 'Pos', v: function (r) { return r.p.slot; }, f: function (r) { return ui.pos(r.p); } },
-          { k: 'from', l: 'From', v: function (r) { return r.p.gm || 'FA'; }, f: function (r) { return r.p.gm ? esc(r.p.gm) : '<span class="faint">FA</span>'; } },
+          { k: 'from', l: 'From', v: function (r) { return r.p.gm || 'FA'; }, f: function (r) { return U.teamLabel(r.p.gm); } },
           { k: 'age', l: 'Age', cls: 'num', v: function (r) { return r.p.age; }, f: function (r) { return U.fmt((r.p.age || 0) + 1, 0); }, title: 'Age next season' },
           { k: 'val', l: '3-yr value', cls: 'num', v: function (r) { return r.val; }, f: function (r) { return U.fmt(r.val, 1); }, title: 'Discounted WAR over 2027-28 to 2029-30' },
           { k: 'price', l: 'Proj price', cls: 'num', v: function (r) { return r.pr.mid; }, f: function (r) { return '<b>' + U.m(r.pr.mid) + '</b><br><span class="faint small">' + U.m(r.pr.lo) + '–' + U.m(r.pr.hi) + '</span>'; } },
@@ -138,7 +138,7 @@
     render: function (el, hsh) {
       var E = DP.E, me = hsh.q.team || DP.state.team, own = E.P.filter(function (p) { return p.gm && p.r; });
       var top = function (arr, f, n) { return arr.slice().sort(function (a, b) { return f(b) - f(a); }).slice(0, n || 5); };
-      var li = function (p, right) { return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + esc(p.gm) + '</span></span><span class="num" style="margin-left:auto">' + right + '</span></li>'; };
+      var li = function (p, right) { return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + U.teamLabel(p.gm) + '</span></span><span class="num" style="margin-left:auto">' + right + '</span></li>'; };
       var h = '<div class="page-head"><h1>🎁 Awards race & Team Wrapped</h1><p class="sub">Season awards as they stand today (projections now, real results as the season goes), plus a season-in-review card for every team. Awards are for fun; every number comes from the model or the league\'s own data.</p></div>';
       h += '<div class="grid g3">';
       h += '<div class="card"><h2>🏆 MVP race</h2><div class="hint">Most category wins above replacement (season projection, including games played).</div><ul class="list-plain">' + top(own, function (p) { return p.WAR; }).map(function (p) { return li(p, '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'); }).join('') + '</ul></div>';

@@ -88,7 +88,7 @@
         '<div class="tbl-wrap" style="padding:0 12px 12px"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
         order.map(function (t) {
           var avgR = E.sum(S.rank[t]) / E.NC;
-          return '<tr class="' + (t === me ? 'mine' : '') + '"><td><a href="#/team/' + encodeURIComponent(t) + '"><b>' + esc(t) + '</b></a></td>' + E.CATS.map(function (cat, c) {
+          return '<tr class="' + (t === me ? 'mine' : '') + '"><td><a href="#/team/' + encodeURIComponent(t) + '">' + U.teamBadge(t) + ' <b>' + esc(U.teamName(t)) + '</b></a></td>' + E.CATS.map(function (cat, c) {
             var tip = '<div class="tv">' + esc(U.teamName(t)) + ' · ' + esc(cat.l) + '</div><div class="tl">' + esc(MODES.filter(function (m) { return m[0] === mode; })[0][1]) + ': ' + U.ord(S.rank[t][c]) + ' of ' + nT +
               (H.nReg ? '<br>So far: ' + fmt(c, H.avg[t][c]) + (E.CATS[c].ratio ? '' : '/wk') + ' (' + U.ord(H.rank[t][c]) + '), record ' + recTxt(H.rec[t][c]) + ', beats ' + U.pct(H.ap[t][c]) + ' of the league' : '') +
               '<br>Rest of season: ' + fmt(c, P.avg[t][c]) + (E.CATS[c].ratio ? '' : '/wk') + ' (' + U.ord(P.rank[t][c]) + ')</div>';
@@ -128,9 +128,9 @@
       rows.map(function (x) {
         var c = x.c, v = x.r <= strongN ? ['good', 'Strength'] : x.r >= weakN ? ['bad', 'Need'] : ['info', 'Middle'];
         var others = E.teams.filter(function (t) { return t !== me; });
-        var call = x.r >= weakN ? others.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; }).slice(0, 3).map(function (t) { return esc(t) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ')
-          : x.r <= strongN ? others.slice().sort(function (a, b) { return S.rank[b][c] - S.rank[a][c]; }).slice(0, 3).map(function (t) { return esc(t) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ') : '';
-        return '<tr><td><a href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me, view: 'drill' }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
+        var call = x.r >= weakN ? others.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ')
+          : x.r <= strongN ? others.slice().sort(function (a, b) { return S.rank[b][c] - S.rank[a][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ') : '';
+        return '<tr><td><a class="catlnk" href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me, view: 'drill' }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
           (H.nReg ? '<td class="num">' + fmt(c, H.avg[me][c]) + '</td><td class="num">' + U.ord(H.rank[me][c]) + '</td><td class="num">' + recTxt(H.rec[me][c]) + '</td><td class="num">' + U.pct(H.ap[me][c]) + '</td>' : '') +
           '<td class="num">' + fmt(c, P.avg[me][c]) + '</td><td class="num">' + U.ord(P.rank[me][c]) + '</td><td class="small">' + (call ? (x.r >= weakN ? 'has it: ' : 'needs it: ') + call : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -179,7 +179,7 @@
     // players who move this category
     var all = contribs().filter(function (r) { return r.p.G === goalie && r.g > 0.8; }).sort(function (a, b) { return b.z[c] - a.z[c]; });
     var unit = cat.ratio ? '' : '/wk', val = function (r) { return cat.ratio ? fmt(c, r.raw[c]) : U.fmt(r.raw[c], 1); };
-    var row = function (r, extra) { return '<tr class="' + (r.p.gm === me && me ? 'mine' : '') + '"><td>' + ui.pcell(r.p) + '</td><td>' + (r.p.gm ? esc(r.p.gm) : '<span class="muted">FA</span>') + '</td><td class="num"><b>' + val(r) + '</b></td><td class="num">' + U.fmt(r.g, 1) + '</td>' + (extra || '') + '</tr>'; };
+    var row = function (r, extra) { return '<tr class="' + (r.p.gm === me && me ? 'mine' : '') + '"><td>' + ui.pcell(r.p) + '</td><td>' + U.teamLabel(r.p.gm) + '</td><td class="num"><b>' + val(r) + '</b></td><td class="num">' + U.fmt(r.g, 1) + '</td>' + (extra || '') + '</tr>'; };
     var surplus = function (t) { return S.rank[t][c] <= Math.ceil(nT * 0.36); };
     var owned = all.filter(function (r) { return r.p.gm && r.p.gm !== me; }).slice(0, 12), fa = all.filter(function (r) { return !r.p.gm; }).slice(0, 6), mine = me ? all.filter(function (r) { return r.p.gm === me; }).slice(0, 5) : [];
     var head = '<thead><tr><th>Player</th><th>Team</th><th class="num">' + esc(cat.l) + unit + '</th><th class="num" title="Expected NHL games per week, rest of season">GP/wk</th>';
