@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-18T11:18:47
+Dynasty Puck HQ build 2026-12-18T11:26:29
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
   ! Fantrax sync failed (This API requires an API key. Request one at https://www.fantrax.com/developer); using snapshot from 2026-12-15T12:32:56+00:00
   > Sidney Crosby: M.M -> ROO (Fantrax)
@@ -171,7 +171,7 @@ Season to date (20262027): 907 players with games; rest-of-season projections bl
   rest-of-season games: 88 injured players expected to miss 1149 more games in all (curves from tools/research/injury_return.json)
 Recent form 2026-12-04..2026-12-17: 739 players with games
 Scoreboard: week 12 2026-12-14..2026-12-17 + live 2026-12-18 (8 games, 0 in progress): BHHC 31 skater GP, BULLIES 31 skater GP, CGN 33 skater GP, M.M 28 skater GP …
-Weekly history: 11 finished weeks (10 frozen) in raw/2026-27/weekly
+Weekly history: 11 finished weeks (11 frozen) in raw/2026-27/weekly
 Trades: 17 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
 Fantrax weekly scores: 11 weeks (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
