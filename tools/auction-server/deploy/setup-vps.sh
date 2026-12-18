@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Puts the auction server on a fresh Ubuntu (22.04 or later) or Debian (12 or later) machine, with HTTPS.
+# docs/AUCTION_ROOM.md, "Hosting". On the machine, as root (or with sudo):
+#
+#   curl -fsSLO https://raw.githubusercontent.com/gavinpastreich/dynasty-puck/main/tools/auction-server/deploy/setup-vps.sh
+#   less setup-vps.sh                    (read it first)
+#   sudo bash setup-vps.sh auction.example.com
+#
+# Before: point the name (a DNS "A" record) at this machine's address, and open ports 80 and 443 in the host's
+# firewall. Running it again is safe: it updates the code and restarts the server (a few seconds; the auction is kept).
+#
+# Options: --branch <git branch> (default below), --origin <site address>, --dir <install folder>, --no-firewall
+set -euo pipefail
+
+DOMAIN=""
+BRANCH="${DP_BRANCH:-claude/happy-lamport-cxojhx}"   # the auction room's branch until it is on main
+ORIGIN="https://gavinpastreich.github.io"
+DIR="/opt/dynasty-puck"
+REPO="https://github.com/gavinpastreich/dynasty-puck.git"
+FIREWALL=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --branch) BRANCH="$2"; shift 2 ;;
+    --origin) ORIGIN="$2"; shift 2 ;;
+    --dir) DIR="$2"; shift 2 ;;
+    --repo) REPO="$2"; shift 2 ;;
+    --no-firewall) FIREWALL=0; shift ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -*) echo "Unknown option: $1" >&2; exit 2 ;;
+    *) DOMAIN="$1"; shift ;;
+  esac
+done
+say() { printf '\n== %s\n' "$*"; }
+die() { printf '\nSTOPPED: %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || die "run it as root (sudo bash setup-vps.sh <domain>)"
+[ -n "$DOMAIN" ] || die "give the server's name: sudo bash setup-vps.sh auction.example.com"
+printf '%s' "$DOMAIN" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$' || die "\"$DOMAIN\" isn't a host name"
+. /etc/os-release
+case "${ID:-}" in ubuntu|debian) ;; *) die "this script knows Ubuntu and Debian (found ${ID:-unknown}); see docs/AUCTION_ROOM.md for other hosts" ;; esac
+
+say "Packages (git, curl, Docker with Compose)"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq ca-certificates curl git >/dev/null
+if ! docker compose version >/dev/null 2>&1; then
+  # Docker's own package repository (docs.docker.com/engine/install), for a current Docker with the Compose plugin
+  install -m 0755 -d /etc/apt/keyrings
+  curl -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
+  chmod a+r /etc/apt/keyrings/docker.asc
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${ID} ${VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list
+  apt-get update -qq
+  apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
+fi
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then systemctl enable --now docker >/dev/null; fi
+docker compose version
+
+if [ "$FIREWALL" = 1 ] && command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
+  say "Firewall (ufw is on): allowing SSH, 80 and 443"
+  ufw allow OpenSSH >/dev/null || ufw allow 22/tcp >/dev/null
+  ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw allow 443/udp >/dev/null
+fi
+
+say "The code ($BRANCH) in $DIR"
+if [ -d "$DIR/.git" ]; then
+  git -C "$DIR" fetch -q --depth 1 origin "$BRANCH"
+  git -C "$DIR" checkout -q -B "$BRANCH" FETCH_HEAD
+else
+  git clone -q --depth 1 --branch "$BRANCH" "$REPO" "$DIR"
+fi
+git -C "$DIR" log -1 --format='%h %s (%cd)' --date=short
+D="$DIR/tools/auction-server/deploy"
+[ -f "$D/docker-compose.yml" ] || die "no tools/auction-server/deploy in branch $BRANCH"
+
+say "Settings ($D/.env)"
+if [ ! -f "$D/.env" ]; then
+  sed -e "s#^AUCTION_DOMAIN=.*#AUCTION_DOMAIN=$DOMAIN#" -e "s#^AUCTION_ORIGIN=.*#AUCTION_ORIGIN=$ORIGIN#" "$D/env.example" > "$D/.env"
+  chmod 600 "$D/.env"
+  echo "written"
+else
+  grep -q "^AUCTION_DOMAIN=$DOMAIN\$" "$D/.env" || echo "kept the .env that was there (its AUCTION_DOMAIN: $(grep '^AUCTION_DOMAIN=' "$D/.env" | cut -d= -f2-))"
+fi
+
+say "Does $DOMAIN point here?"
+NAME_IPS="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')"
+HERE_IPS="$(hostname -I 2>/dev/null || true)"
+echo "  $DOMAIN -> ${NAME_IPS:-nothing yet}"
+echo "  this machine's addresses: ${HERE_IPS:-unknown}"
+[ -n "$NAME_IPS" ] || echo "  The name doesn't resolve yet: add the DNS A record. Caddy keeps trying and gets the certificate once it does."
+
+say "Build and start (the first build takes a minute or two)"
+cd "$D"
+docker compose up -d --build
+docker image prune -f >/dev/null 2>&1 || true
+
+say "Waiting for https://$DOMAIN/api/status"
+okay=0
+for i in $(seq 1 60); do
+  if curl -fsS -m 5 "https://$DOMAIN/api/status" >/dev/null 2>&1; then okay=1; break; fi
+  sleep 3
+done
+if [ "$okay" = 1 ]; then
+  echo "  HTTPS is up: $(curl -fsS -m 5 "https://$DOMAIN/api/status")"
+else
+  echo "  Not answering over HTTPS yet. Usually the DNS record or ports 80/443 (the host's firewall)."
+  echo "  Caddy's log: docker compose -f $D/docker-compose.yml logs caddy | tail -20"
+fi
+
+say "Done"
+KEY="$(docker compose logs auction 2>/dev/null | grep -o 'SETUP KEY: [^ ]*' | tail -1 | cut -d' ' -f3 || true)"
+if [ -n "$KEY" ]; then
+  echo "  SETUP KEY: $KEY"
+  echo "  On the site: Auction room -> Set up, server address https://$DOMAIN, then this key."
+else
+  echo "  The auction is already set up (no setup key printed). Status: https://$DOMAIN/api/status"
+fi
+echo "  Logs:    docker compose -f $D/docker-compose.yml logs -f auction"
+echo "  Update:  sudo bash $D/setup-vps.sh $DOMAIN      (pulls the code, rebuilds, restarts in seconds)"
+echo "  Backups: docker compose -f $D/docker-compose.yml exec auction ls /auction/backups"

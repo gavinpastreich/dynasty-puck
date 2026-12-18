@@ -9,16 +9,16 @@
 # clocks and backups, on the /auction volume. Plain Node, no packages. AUCTION_SITE=1 also serves the site copy the
 # image was built with (for a test without GitHub Pages; its data is as old as the image).
 FROM node:22-alpine
-RUN apk add --no-cache tini
+RUN apk add --no-cache tini su-exec
 WORKDIR /app
 COPY index.html manifest.json ./
 COPY assets ./assets
 COPY data ./data
 COPY tools/auction-server ./tools/auction-server
-RUN mkdir -p /auction && chown -R node:node /auction
-USER node
+RUN mkdir -p /auction && chown -R node:node /auction && chmod 755 /app/tools/auction-server/entrypoint.sh
 ENV PORT=8810 AUCTION_DIR=/auction
 EXPOSE 8810
 VOLUME /auction
 HEALTHCHECK --interval=60s --timeout=5s --start-period=20s CMD wget -qO- "http://127.0.0.1:${PORT}/api/status" >/dev/null || exit 1
-ENTRYPOINT ["/sbin/tini", "--", "node", "/app/tools/auction-server/server.js"]
+# starts as root only to hand a host's disk (Fly.io, Render) to the node user, then runs the server as node
+ENTRYPOINT ["/sbin/tini", "--", "/app/tools/auction-server/entrypoint.sh"]

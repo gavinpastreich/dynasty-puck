@@ -1,0 +1,32 @@
+# The auction server on Render (docs/AUCTION_ROOM.md, "Hosting"): Dashboard -> New -> Blueprint, this repository,
+# Blueprint path tools/auction-server/deploy/render.yaml. A paid instance with a disk: the free one sleeps when idle
+# and has no disk, and the auction needs both. Logs show the setup key.
+#
+# Visitor addresses: Render's proxy adds the visitor to X-Forwarded-For but keeps whatever the visitor sent before it,
+# so the setting below reads the first entry of the header Render's edge sets. After the first deploy, open
+# https://<name>.onrender.com/api/status on a phone (Wi-Fi off) and on a computer: each "ip" should be that device's
+# own address. If both show the same address, change AUCTION_IP_HEADER (docs/AUCTION_ROOM.md, "Visitor addresses").
+services:
+  - type: web
+    name: dp-auction
+    runtime: docker
+    plan: starter
+    region: ohio
+    dockerfilePath: ./tools/auction-server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/status
+    numInstances: 1
+    autoDeploy: false            # deploy by hand, never in the middle of the auction
+    disk:
+      name: auction-data
+      mountPath: /auction
+      sizeGB: 1
+    envVars:
+      - key: AUCTION_ORIGIN
+        value: https://gavinpastreich.github.io
+      - key: AUCTION_TRUST_PROXY
+        value: "1"
+      - key: AUCTION_IP_HEADER
+        value: CF-Connecting-IP
+      - key: AUCTION_DOWN_PAUSE_SECS
+        value: "60"

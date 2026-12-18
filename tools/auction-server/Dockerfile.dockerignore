@@ -14,3 +14,4 @@ tools/*
 !tools/auction-server
 **/node_modules
 **/__pycache__
+tools/auction-server/deploy

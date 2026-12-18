@@ -6,6 +6,7 @@
    restores the latest backup with `--restore latest`, and checks it serves none of its own files. */
 'use strict';
 const { execFileSync } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path');
 const IMG = process.argv[2] || 'dynasty-puck-auction';
 const PORT = +(process.env.PORT_CONTAINER || 8916), URL0 = 'http://127.0.0.1:' + PORT;
 const NAME = 'dp-auction-check-' + process.pid, VOL = NAME + '-vol';
@@ -71,13 +72,23 @@ const setupDoc = () => ({ id: 'ctest', settings: { name: 'Container test', openS
     let health = '';
     for (let i = 0; i < 40 && !/healthy/.test(health); i++) { health = dk('inspect', '-f', '{{.State.Health.Status}}', NAME).trim(); if (!/healthy/.test(health)) await sleep(1500); }
     ok(health === 'healthy' || health === 'starting', 'docker health check: ' + health);
-    ok(dk('exec', NAME, 'id', '-un').trim() === 'node', 'runs as an ordinary user, not root');
+    ok(/^\s*node\s/.test(dk('exec', NAME, 'sh', '-c', "ps -o user,args | grep '[s]erver.js'")), 'the server runs as an ordinary user, not root');
     // the site copy, only when asked
     dk('rm', '-f', NAME); run('-e', 'AUCTION_SITE=1'); await up();
     const idx = await fetch(URL0 + '/'); const html = await idx.text();
     ok(idx.ok && /auction-core\.js/.test(html), 'AUCTION_SITE=1 serves the site copy too');
     const core = await fetch(URL0 + '/assets/js/auction-core.js');
     ok(core.ok, 'and its scripts');
+    // a host's disk mounted owned by root (Fly.io volumes, Render disks): handed to the node user at the start
+    const hostDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auc-host-')); fs.chmodSync(hostDir, 0o755);
+    try {
+      dk('rm', '-f', NAME);
+      dk('run', '-d', '--name', NAME, '--network', 'host', '-e', 'PORT=' + PORT, '-v', hostDir + ':/auction', IMG); await up();
+      const af = path.join(hostDir, 'access.json');
+      ok(fs.existsSync(af) && fs.statSync(af).uid !== 0, 'a root-owned disk: the server writes its files there, as node (uid ' + (fs.existsSync(af) ? fs.statSync(af).uid : '?') + ')');
+      ok(/SETUP KEY/.test(dk('logs', NAME)), 'and starts normally (setup key printed)');
+      ok(/^\s*node\s/.test(dk('exec', NAME, 'sh', '-c', "ps -o user,args | grep '[s]erver.js'")), 'still as node');
+    } finally { try { dk('rm', '-f', NAME); } catch (e) { /* gone */ } fs.rmSync(hostDir, { recursive: true, force: true }); }
   } catch (e) {
     fails++; console.log('FAIL', e.message);
   } finally {

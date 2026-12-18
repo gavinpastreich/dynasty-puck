@@ -34,6 +34,11 @@ const PORT = +arg('--port', process.env.PORT || 8810);
 const DIR = path.resolve(arg('--dir', process.env.AUCTION_DIR || path.join(process.cwd(), 'auction-data')));
 const ORIGIN = arg('--origin', process.env.AUCTION_ORIGIN || '*');
 const TRUST_PROXY = flag('--trust-proxy') || process.env.AUCTION_TRUST_PROXY === '1';
+// behind an HTTPS front, where the visitor's address is: a header the front sets and a visitor can't (Fly.io:
+// Fly-Client-IP, Cloudflare: CF-Connecting-IP), or else X-Forwarded-For counted from the right, one entry per proxy
+// that appends to it (Caddy and nginx: 1). GET /api/status answers `ip`: the address the server sees for you
+const IP_HEADER = String(arg('--ip-header', process.env.AUCTION_IP_HEADER || '')).trim().toLowerCase();
+const PROXY_HOPS = Math.max(1, Math.min(5, +arg('--proxy-hops', process.env.AUCTION_PROXY_HOPS || 1) || 1));
 const SITE = flag('--site') || process.env.AUCTION_SITE === '1';
 const ROOT = path.resolve(path.join(__dirname, '..', '..'));
 const DOWN_PAUSE = Math.max(5, +arg('--down-pause-secs', process.env.AUCTION_DOWN_PAUSE_SECS || 60)) * 1000;
@@ -205,8 +210,13 @@ setInterval(() => { try { const l = fs.readFileSync(F_REF, 'utf8').split('\n').f
 // ------------------------------------------------------------------ HTTP
 function ipOf(req) {
   let ip = req.socket.remoteAddress || '';
-  if (TRUST_PROXY) { const x = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean); if (x.length) ip = x[x.length - 1]; }
-  return ip.replace(/^::ffff:/, '');
+  if (TRUST_PROXY) {
+    const hv = IP_HEADER ? String(req.headers[IP_HEADER] || '').split(',')[0].trim() : '';
+    const x = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (hv) ip = hv;
+    else if (x.length) ip = x[Math.max(0, x.length - PROXY_HOPS)];
+  }
+  return ip.replace(/^::ffff:/, '').slice(0, 64);
 }
 function cors(req, res) {
   const o = req.headers.origin;
@@ -261,7 +271,7 @@ const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr:
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
-  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S._rn || 0 : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null }),
+  'GET /api/status': (req, res, sess, ip) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip, status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S._rn || 0 : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -466,6 +476,7 @@ const server = http.createServer(async (req, res) => {
 server.headersTimeout = 20000; server.requestTimeout = 60000; server.keepAliveTimeout = 30000;
 server.listen(PORT, () => {
   console.log('Dynasty Puck auction server ' + VERSION + ' on port ' + PORT + ', data in ' + DIR + (SITE ? ', serving the site' : ''));
+  console.log('Visitor addresses: ' + (!TRUST_PROXY ? 'the connection itself (no HTTPS front)' : IP_HEADER ? 'the ' + IP_HEADER + ' header, else X-Forwarded-For' : 'X-Forwarded-For, ' + PROXY_HOPS + ' from the right') + '; check with GET /api/status (its "ip" is you)');
   if (!S && acc.setupKey) console.log('\n  SETUP KEY: ' + acc.setupKey + '\n  (the commissioner types it on the Auction room page to set the auction up)\n');
   else if (S) console.log('Auction "' + S.settings.name + '": ' + S.status + (S.paused ? ' (paused)' : '') + ', version ' + S.v + ', ' + (S._rn || 0) + ' records');
   if (acc.setupKey && S) console.log('\n  NEW SETUP KEY (for starting over): ' + acc.setupKey + '\n');

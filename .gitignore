@@ -7,3 +7,6 @@ __pycache__/
 tools/out/
 tools/research/nhle_backtest.json.gz
 league-data/
+
+# the auction server host settings (tools/auction-server/deploy/env.example)
+tools/auction-server/deploy/.env

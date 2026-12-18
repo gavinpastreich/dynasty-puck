@@ -1,0 +1,76 @@
+# The auction server on a small Linux machine of your own, with automatic HTTPS (Caddy gets and renews a Let's Encrypt
+# certificate). Everything is in docs/AUCTION_ROOM.md, "Hosting". From this folder:
+#
+#   cp env.example .env          then set AUCTION_DOMAIN (a name that points at this machine)
+#   docker compose up -d --build
+#   docker compose logs auction  (the setup key, until the auction is set up)
+#
+# Or let setup-vps.sh do all of it on a fresh Ubuntu or Debian machine.
+#
+# Off-machine copies of the backups (optional): fill in the RCLONE_ lines in .env, then
+#   docker compose --profile offsite up -d
+name: dp-auction
+services:
+  auction:
+    build:
+      context: ../../..
+      dockerfile: tools/auction-server/Dockerfile
+    image: dynasty-puck-auction
+    restart: unless-stopped
+    environment:
+      AUCTION_ORIGIN: ${AUCTION_ORIGIN:-https://gavinpastreich.github.io}
+      AUCTION_TRUST_PROXY: "1"       # Caddy in front: the visitor's address is the last X-Forwarded-For entry
+      AUCTION_PROXY_HOPS: "1"
+      AUCTION_DOWN_PAUSE_SECS: ${AUCTION_DOWN_PAUSE_SECS:-60}
+    volumes:
+      - auction:/auction
+    expose:
+      - "8810"
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      AUCTION_DOMAIN: ${AUCTION_DOMAIN:?set AUCTION_DOMAIN in .env (e.g. auction.example.com)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data              # the certificates: keep this volume
+      - caddy_config:/config
+    depends_on:
+      - auction
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+  # copies the backups folder somewhere else every 10 minutes (rclone: S3, Backblaze B2, Google Drive, Dropbox, SFTP, ...)
+  offsite:
+    profiles: ["offsite"]
+    image: rclone/rclone:1.76
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      RCLONE_DEST: ${RCLONE_DEST:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        [ -n "$$RCLONE_DEST" ] || { echo "Set RCLONE_DEST (and the RCLONE_CONFIG_ lines) in .env"; exit 1; }
+        while true; do
+          rclone copy /auction/backups "$$RCLONE_DEST" --include "*.json" --max-age 48h --no-traverse --stats 0 && echo "copied $$(date -u +%FT%TZ)" || echo "copy failed $$(date -u +%FT%TZ)"
+          sleep 600
+        done
+    volumes:
+      - auction:/auction:ro
+    depends_on:
+      - auction
+volumes:
+  auction:
+  caddy_data:
+  caddy_config:
