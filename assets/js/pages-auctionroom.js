@@ -222,8 +222,16 @@
   }
   function savePractice() {
     clearTimeout(saveT);
-    saveT = setTimeout(function () { if (AU.P && !U.store.set(PK, AU.P)) U.toast('This browser is out of room: the practice room won\'t be kept after you close it'); }, 1500);
+    saveT = setTimeout(flushPractice, 800);
   }
+  // writes the practice auction now: after a pause, and whenever the page is hidden, closed or reloaded
+  // (a bot's move a moment before a reload was lost when the only save was the timer)
+  function flushPractice() {
+    clearTimeout(saveT); saveT = null;
+    if (AU.P && AU.conn && AU.conn.mode === 'practice' && !U.store.set(PK, AU.P)) U.toast('This browser is out of room: the practice room won\'t be kept after you close it');
+  }
+  window.addEventListener('pagehide', function () { if (saveT) flushPractice(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && saveT) flushPractice(); });
   function practiceTick() {
     var P = AU.P; if (!P) return;
     var now = Date.now(), ch = A.tick(P, now);
