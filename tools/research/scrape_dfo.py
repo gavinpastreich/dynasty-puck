@@ -48,7 +48,10 @@ def expected_return(details):
 
 def main():
     first = page("edmonton-oilers")
-    teams = first["sortedTeams"]
+    # the team list: "sortedTeams" until Dec 2026, "nhlTeams" since (both are [{slug, name}, ...])
+    teams = first.get("nhlTeams") or first.get("sortedTeams") or []
+    if len(teams) < 30:
+        raise SystemExit("Daily Faceoff's team list is missing or short (%d teams); page keys: %s" % (len(teams), ", ".join(sorted(first))[:300]))
     injuries, depth = [], {}
     for t in teams:
         slug = t["slug"]

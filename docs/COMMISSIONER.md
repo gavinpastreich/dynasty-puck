@@ -11,7 +11,9 @@ Everything below runs on GitHub. None of it uses Claude, and all of it is free o
 | **Alerts** (`.github/workflows/alerts.yml`) | Whenever GitHub starts it (see the note on timing below); sends only when it's time, never twice | Lineup-lock reminders to each team's phone topic, a morning note when something happens to a team, the Monday email digest |
 | **Deploy** (`.github/workflows/deploy.yml`) | Every push to `main` | Publishes the site to GitHub Pages |
 
-The site also re-syncs Fantrax live every time someone opens it, so rosters and lineups are never more than a page load old.
+The site also re-synced Fantrax live every time someone opened it, so rosters and lineups were never more than a page load old.
+That stopped on Dec 16, 2026, when Fantrax's API began requiring a key (see **Fantrax API key** below); until the key is
+in, the nightly keeps the last good Fantrax snapshot and every page says how old it is.
 
 To run a job right now: GitHub → **Actions** → pick the workflow → **Run workflow**. If a run fails, GitHub emails you and the
 site keeps the last good version. The nightly refresh ends with sanity checks; if one fails (for example the scoreboard

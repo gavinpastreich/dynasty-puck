@@ -101,6 +101,12 @@ function save(hist) {
   fs.writeFileSync(HIST, '{\n  "_what": ' + JSON.stringify('Market Movers history (tools/value_history.js). Per Fantrax player id, aligned with "dates": v = dynasty value, w = projected 2026-27 WAR, o = owner (team code, empty = free agent), c = contract type and 2026-27 salary; "odds" = every team\'s playoff and title odds from the season simulation that night; "calls" = per week, every matchup\'s win chance, tie chance and expected categories (first team) on the last night before the lineup lock. Every date is scored with the engine version in "engine".') +
     ',\n  "engine": ' + JSON.stringify(hist.engine) + ',\n  "dates": ' + JSON.stringify(hist.dates) + ',\n  "odds": ' + JSON.stringify(hist.odds || {}) + ',\n  "calls": ' + JSON.stringify(hist.calls || {}) + ',\n  "p": {\n' + body + '\n  }\n}\n');
 }
+// a night whose build lost the league's rosters (Fantrax refusing requests on 2026-12-16 blanked every team) scores
+// almost nobody: it isn't a night of the history (its odds and matchup calls would be wrong too)
+function valued(snap) { return Object.values(snap.rows).filter((r) => Number.isFinite(r[0])).length; }   // NaN values: no rosters
+function broken(snap, prev) { const n = valued(snap); return n < 300 || (prev > 0 && n < prev * 0.5); }
+function tracked(hist) { const i = hist.dates.length - 1; return i < 0 ? 0 : Object.values(hist.p).filter((o) => o.v[i] !== null).length; }
+
 function backfill(hist) {
   const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 3e8 }).toString();
   if (git('rev-parse --is-shallow-repository').trim() === 'true') console.log('  ! shallow clone: only the nights in the fetched history can be re-scored (git fetch --unshallow for all of them)');
@@ -110,10 +116,13 @@ function backfill(hist) {
   // odds only for the nights the history keeps (every night for 21 days, Mondays before, the first night), 800 seasons each
   const lastT = Date.parse(days[days.length - 1] + 'T12:00:00Z');
   const kept = (d) => d === days[0] || (lastT - Date.parse(d + 'T12:00:00Z')) / 864e5 <= DAILY_DAYS || new Date(d + 'T12:00:00Z').getUTCDay() === 1;
-  let ok = 0;
+  let ok = 0, last = 0;
   days.forEach((d) => {
-    try { put(hist, score(git('show ' + byDay[d] + ':data/league.js'), git('show ' + byDay[d] + ':data/prospects.js'), true, kept(d) ? 800 : 0)); ok++; }
-    catch (e) { console.log('  ! ' + d + ' (' + byDay[d].slice(0, 7) + ') could not be scored: ' + String(e.message).slice(0, 120)); }
+    try {
+      const snap = score(git('show ' + byDay[d] + ':data/league.js'), git('show ' + byDay[d] + ':data/prospects.js'), true, kept(d) ? 800 : 0);
+      if (broken(snap, last)) { console.log('  ! ' + d + ' skipped: only ' + valued(snap) + ' players (a build that lost the league\'s rosters)'); return; }
+      put(hist, snap); ok++; last = valued(snap);
+    } catch (e) { console.log('  ! ' + d + ' (' + byDay[d].slice(0, 7) + ') could not be scored: ' + String(e.message).slice(0, 120)); }
   });
   console.log('  backfill: ' + ok + ' of ' + days.length + ' nights re-scored (' + days[0] + ' to ' + days[days.length - 1] + ')');
 }
@@ -149,7 +158,8 @@ function main() {
     } catch (e) { console.log('!! could not fetch the history (' + String(e.message).slice(0, 100) + '): run  node tools/value_history.js --backfill  in a full clone'); }
   }
   if (again) { hist.engine = ENGINE_V; backfill(hist); stale = false; }
-  put(hist, today);
+  if (broken(today, tracked(hist))) console.log('!! tonight\'s build has only ' + valued(today) + ' players (the league\'s rosters are missing): the history keeps its last good night');
+  else put(hist, today);
   thin(hist);
   save(hist);
   hist = rebase(hist);

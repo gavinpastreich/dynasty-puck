@@ -84,17 +84,24 @@ function save(hist) {
     ',\n  "model": ' + hist.model + ',\n  "engine": ' + JSON.stringify(hist.engine || null) + ',\n  "dates": ' + JSON.stringify(hist.dates) + ',\n  "p": {\n' + body + '\n  }\n}\n');
 }
 
+// a night whose build lost the league's rosters (Fantrax refusing requests on 2026-12-16 blanked every team) scores
+// almost no prospects: it isn't a night of the history
+function valued(snap) { return Object.values(snap.rows).filter((r) => Number.isFinite(r[0])).length; }   // NaN values: no rosters
+function broken(snap, prev) { const n = valued(snap); return n < 100 || (prev > 0 && n < prev * 0.5); }
+function tracked(hist) { const i = hist.dates.length - 1; return i < 0 ? 0 : Object.values(hist.p).filter((o) => o.v[i] !== null).length; }
+
 function backfill(hist) {
   const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 3e8 }).toString();
   if (git('rev-parse --is-shallow-repository').trim() === 'true') console.log('  ! shallow clone: only the nights in the fetched history can be rebuilt (git fetch --unshallow for all of them)');
   const byDay = {};
   git("log --format=%H_%cd --date=short -- data/league.js").trim().split('\n').forEach((l) => { const [h, d] = l.split('_'); if (!byDay[d]) byDay[d] = h; });   // newest commit of each day
   const days = Object.keys(byDay).sort();
-  let ok = 0;
+  let ok = 0, last = 0;
   days.forEach((d) => {
     try {
       const snap = score(git('show ' + byDay[d] + ':data/league.js'), git('show ' + byDay[d] + ':data/prospects.js'), true);
-      put(hist, snap); ok++;
+      if (broken(snap, last)) { console.log('  ! ' + d + ' skipped: only ' + valued(snap) + ' prospects (a build that lost the league\'s rosters)'); return; }
+      put(hist, snap); ok++; last = valued(snap);
     } catch (e) { console.log('  ! ' + d + ' (' + byDay[d].slice(0, 7) + ') could not be scored: ' + String(e.message).slice(0, 120)); }
   });
   console.log('  backfill: ' + ok + ' of ' + days.length + ' nights re-scored (' + days[0] + ' to ' + days[days.length - 1] + ')');
@@ -130,7 +137,8 @@ function main() {
     } catch (e) { console.log('!! could not fetch the history (' + String(e.message).slice(0, 100) + '): run  node tools/prospect_radar.js --backfill  in a full clone'); }
   }
   if (again) { hist = { model: today.model, engine: ENGINE_V, dates: [], p: {} }; backfill(hist); stale = false; }
-  put(hist, today);
+  if (broken(today, tracked(hist))) console.log('!! tonight\'s build has only ' + valued(today) + ' prospects (the league\'s rosters are missing): the history keeps its last good night');
+  else put(hist, today);
   thin(hist);
   save(hist);
 
