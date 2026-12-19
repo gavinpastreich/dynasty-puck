@@ -45,7 +45,8 @@
           if (v === null || v === undefined || isNaN(v)) return;
           if (E.GMIN[c] && (tot.GGP || 0) < minG) return;   // a week under the goalie minimum doesn't count for the categories it decides
           sum += v; n++;
-          if (!best || (cat.low ? v < best.v : v > best.v)) best = { v: v, t: t, n: w.n };
+          if (!best || (cat.low ? v < best.v : v > best.v)) best = { v: v, t: t, n: w.n, tied: [] };
+          else if (Math.abs(v - best.v) < 1e-9) best.tied.push({ t: t, n: w.n });   // a tie shares the record (eighth data audit: G 23 twice)
         });
       });
       return { c: c, best: best, avg: n ? sum / n : null };
@@ -156,7 +157,7 @@
       h += '<div class="card" data-tv="teams"><h2>🏆 Best single week, by category</h2><div class="hint">The best team week in each category (goalie categories only from weeks that met the ' + (E.RULES.goalieMinGP || 2) + '-GP minimum), next to the average team week.</div><div class="recgrid">' +
         R.cats.map(function (x) {
           var b = x.best; if (!b) return '';
-          return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(E.CATS[x.c].l) + '</div><div class="rv num">' + fmtV(x.c, b.v) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + wk(b.n) + ' · avg ' + fmtV(x.c, x.avg) + '</div></div>';
+          return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(E.CATS[x.c].l) + '</div><div class="rv num">' + fmtV(x.c, b.v) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + wk(b.n) + (b.tied.length ? '; tied by ' + b.tied.map(function (o) { return esc(U.teamName(o.t)) + ' (' + wk(o.n) + ')'; }).join(', ') : '') + ' · avg ' + fmtV(x.c, x.avg) + '</div></div>';
         }).join('') + '</div></div>';
       var gl = function (x, label) { var g = x.g; return '<li>' + U.teamChip(g.sa.W >= g.sb.W ? g.a : g.b, { link: 1, b: 1 }) + ' <span class="num">' + Math.max(g.sa.W, g.sb.W) + '-' + Math.min(g.sa.W, g.sb.W) + '</span> <span class="muted small">vs</span> ' + U.teamChip(g.sa.W >= g.sb.W ? g.b : g.a, { link: 1 }) + '<span class="small muted" style="margin-left:auto">' + label + ' · ' + wk(x.n) + '</span></li>'; };
       var blow = R.games.slice().sort(function (a, b) { return b.margin - a.margin || b.top - a.top; }).slice(0, 5);

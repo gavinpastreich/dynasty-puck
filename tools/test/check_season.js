@@ -424,7 +424,8 @@ ok(TX.adds.length === MV.filter((m) => m.type === 'add').length && TX.drops.leng
 ok(E.sum(TX.act.map((a) => a.add)) === MV.filter((m) => m.type === 'add' && E.rosters[m.to]).length, 'transactions: adds per GM add up');
 ok(Math.abs(E.sum(TX.act.map((a) => a.cap))) < 1e-9, 'transactions: cap space sent = cap space received');
 TX.adds.forEach((a) => {
-  ok(a.st.wk === details.filter((W) => E.weeks[W.n - 1].end >= a.m.d && W.teams[a.m.to] && (W.teams[a.m.to].active || []).indexOf(a.m.id) >= 0).length, `transactions ${a.m.n}: weeks started for ${a.m.to} since the add`);
+  const i = MV.indexOf(a.m), gone = MV.filter((x, j) => x.id === a.m.id && x.from === a.m.to && (x.d > a.m.d || (x.d === a.m.d && j > i))).map((x) => x.d).sort()[0];   // until he left that team
+  ok(a.st.wk === details.filter((W) => E.weeks[W.n - 1].end >= a.m.d && (!gone || E.weeks[W.n - 1].start <= gone) && W.teams[a.m.to] && (W.teams[a.m.to].active || []).indexOf(a.m.id) >= 0).length, `transactions ${a.m.n}: weeks started for ${a.m.to} from the add until he left`);
   ok(!a.st.line || a.st.line[0] <= a.st.wk * 5, `transactions ${a.m.n}: games in those weeks`);
   ok(a.v0 === null || a.v1 === null || near(a.d, a.v1 - a.v0), `transactions ${a.m.n}: value change`);
 });
@@ -623,6 +624,20 @@ if (DP.values && DP.values.calls) {
     const w = HW.find((x) => x.n === m.n), g = w.games.find((x) => (x.a === m.fav && x.b === m.dog) || (x.b === m.fav && x.a === m.dog)), sf = g.a === m.fav ? g.sa : g.sb;
     ok(m.pf >= m.pd && near(m.p, m.pf + m.pt / 2) && m.res === (sf.W > sf.L ? 1 : sf.W < sf.L ? 0 : 0.5) && near(m.actF, sf.W + sf.T / 2), `scorecard week ${m.n} ${m.fav}: favorite, chance and result`);
   });
+  // as called (the default): the record made at the time, before each lock; today's model = DP.values.calls
+  const A = DP.values.asCalled || {};
+  Object.keys(A).forEach((n) => {
+    const c = A[n], lt = E.lockTime(n - 1);
+    ok(c.g.length === DP.meta.h2h.filter((g) => g[0] === +n).length && c.g.every((g) => g[2] >= 0 && g[3] >= 0 && g[2] + g[3] <= 1 + 1e-9 && g[4] >= 0 && g[4] <= 15), `scorecard week ${n} as called: one call per matchup, valid odds`);
+    ok(!lt || new Date(c.t + ':00Z').getTime() < lt.getTime(), `scorecard week ${n} as called: made before the lock (${c.t} UTC)`);
+  });
+  ok(M.every((m) => m.re === !A[m.n]) && DP.modelCalls('now').every((m) => m.re), 'scorecard: as called where there is a record, today\'s model otherwise');
+  ok(M.every((m) => { const c = (A[m.n] || C[m.n]).g.find((g) => (g[0] === m.fav && g[1] === m.dog) || (g[1] === m.fav && g[0] === m.dog)); return c && near(m.pt, c[3]); }), 'scorecard: each call comes from its week\'s record');
+  if (DP.luckMeter && E.actual() && E.actual().done) {
+    const L = DP.luckMeter(), done = E.actual().done, nG = DP.meta.h2h.filter((g) => g[0] - 1 < done).length;
+    ok(near(E.sum(L.map((x) => x.exp)), nG * E.NC, 1e-6), `luck meter: expected category points add up to ${nG} matchups × ${E.NC}`);
+    ok(L.nNow === Array.from({ length: done }, (_, i) => i + 1).filter((n) => !A[n] && !C[n]).length, `luck meter: ${L.nNow} weeks without a recorded call`);
+  }
   if (S) {
     ok(near(S.brier, E.sum(M.map((m) => (m.p - m.res) ** 2)) / M.length) && near(S.skill, 1 - S.brier / 0.25), 'scorecard: Brier score');
     ok(S.bins.reduce((a, b) => a + b.n, 0) === M.length && S.bins.every((b) => !b.n || (b.pred >= b.lo - 1e-9 && b.pred < b.hi + 1e-9)), 'scorecard: calibration bins hold every matchup');
@@ -722,7 +737,8 @@ ok(['feed', 'catprofile', 'ranges', 'upcoming', 'outlook', 'rivals', 'topassets'
   let perfect = 0; HW.forEach((w) => (w.games || []).forEach((g) => [g.sa, g.sb].forEach((s) => { if (s.L === 0 && s.W >= 13) perfect++; })));
   ok(E.sum(E.teams.map((t) => T[t].filter((b) => b.k === 'perfect').length)) === perfect, `trophies: clean sweeps (${perfect})`);
   ok(E.sum(E.teams.map((t) => T[t].filter((b) => b.k === 'totw').length)) === HW.filter((w) => w.games && w.games.length).length, 'trophies: one team of the week per week');
-  ok(E.sum(E.teams.map((t) => T[t].filter((b) => b.k === 'catrec').length)) === DP.recordData().cats.filter((c) => c.best).length, 'trophies: one record holder per category');
+  ok(E.sum(E.teams.map((t) => T[t].filter((b) => b.k === 'catrec').length)) === E.sum(DP.recordData().cats.filter((c) => c.best).map((c) => 1 + c.best.tied.length)), 'trophies: one record badge per record week, ties shared');
+  ok(DP.recordData().cats.every((c) => !c.best || c.best.tied.every((o) => { const w = HW.find((x) => x.n === o.n); return w && Math.abs(w.vec[o.t][c.c] - c.best.v) < 1e-9; })), 'records: a tied week has the record value');
   if (DP.values && DP.values.calls) ok(E.sum(E.teams.map((t) => T[t].filter((b) => b.k === 'heist').length)) === DP.modelCalls().filter((m) => m.res === 0 && m.pd <= 0.25).length, 'trophies: heists = upsets from 25% or less');
   // the Team Hub asks for its own team only (the other teams' clean-sheet checks skipped): the same badges for that team
   ok(E.teams.every((t) => JSON.stringify(DP.trophies(Object.values(DP.weekDetail || {}), t)[t]) === JSON.stringify(T[t])), 'trophies: one team\'s case = its case in the full set');
@@ -799,7 +815,17 @@ ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS
   const R = DP.raterData().rows.filter((r) => r.kind === 'S');
   ok(R.every((r) => near(r.vs, r.pg - r.projPg, 1e-9)), 'rater: vs preseason = value per game minus the projection\'s');
   const B = DP.breakoutData(DP.depthLog || null), w = DP.BREAKOUT.w;
-  ok(B.length > 10 && B.every((x) => x.p.age <= 25.99 && x.r.gp >= 5 && !x.p.G), `breakout: ${B.length} young skaters with 5+ GP`);
+  ok(B.length > 10 && B.every((x) => U.ageNow(x.p) <= 25.99 && x.r.gp >= 5 && !x.p.G), `breakout: ${B.length} skaters 25 and under today (the Age column), 5+ GP`);
+  // the projection it is measured against is the preseason one (p.pre), not the in-season blend (p26)
+  ok(R.every((r) => r.hasProj === !!DP.raterPre.S(r.p)) && R.filter((r) => r.p.pre && r.p.pre[0] > 0).every((r) => r.hasProj), 'rater: vs preseason uses p.pre wherever he has one');
+  ok(R.filter((r) => !r.hasProj).every((r) => r.projPg === 0), 'rater: no preseason projection = the average regular (0)');
+  { const r = R.find((x) => x.hasProj && x.p.pre && x.p.p26 && Math.abs(x.p.pre[2] / x.p.pre[0] - x.p.p26[2] / x.p.p26[0]) > 0.05), q = r && DP.raterPre.S(r.p);
+    ok(r && near(q[2], r.p.pre[2] / r.p.pre[0], 1e-9), `rater: ${r ? r.p.n : '?'}'s projected goals a game are the preseason ones`); }
+  // a return from "out" to the slot he had before is no move (Breakout's role trend)
+  { const ev = [{ d: '2026-11-01', t: 'X', n: 'A', k: 'line', from: 'F2', to: null }, { d: '2026-11-20', t: 'X', n: 'A', k: 'line', from: null, to: 'F2' }];
+    ok(DP.lineNet([ev[1]]).length === 1 && DP.lineNet([ev[1]], ev).length === 0, 'line moves: back from out to his old line is no promotion (with the full log)');
+    const ev2 = [{ d: '2026-11-01', t: 'X', n: 'A', k: 'line', from: 'F3', to: null }, { d: '2026-11-20', t: 'X', n: 'A', k: 'line', from: null, to: 'F2' }];
+    ok(DP.lineNet([ev2[1]], ev2).length === 1 && DP.lineNet([ev2[1]], ev2)[0].up && DP.lineNet([ev2[1]], ev2)[0].from === 'F3', 'line moves: back from out to a higher line is a promotion from where he was'); }
   ok(B.every((x) => near(x.score, w.prod * x.prod + w.role * x.role + w.trend * x.trend + w.form * x.form + w.ice * x.ice, 1e-9) && Math.abs(x.ice) <= 1 && (x.io && x.io.dS !== null ? near(x.ice, Math.max(-1, Math.min(1, x.io.dS / 2)), 1e-9) : x.ice === 0) && Math.abs(x.prod) <= 2.5 && near(x.prod, Math.max(-2.5, Math.min(2.5, x.r.vs / 2)), 1e-9) && Math.abs(x.form) <= 1), 'breakout: signal = the weighted sum, clipped');
   ok(B.every((x, i) => !i || B[i - 1].score >= x.score), 'breakout: strongest first');
   const BF = DP.breakoutData(DP.depthLog || null, { maxAge: 99, fa: true });
@@ -1126,6 +1152,25 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
     const X = DP.scoutData(g[1], wi);
     ok(!X || (X.best && X.best.win === a.win), 'Opponent Scouting carries the Preview\'s both-best number');
   }
+}
+
+// ---- used draft picks = the player taken with them (trade grades, Awards, Trade History, weekly recap)
+{
+  const used = [];
+  (DP.league.trades || []).forEach((tr) => tr.moves.forEach((m) => { if (m.kind === 'pick' && DP.league.drafts && DP.league.drafts[String(m.year)]) used.push(m); }));
+  ok(used.length > 0 && used.every((m) => { const p = U.draftee(m.year, m.round, m.orig), pk = p && DP.league.drafts[String(m.year)].picks.find((x) => x.id === p.id); return p && pk && pk.rd === m.round && pk.orig === m.orig; }), `trades: all ${used.length} used picks resolve to the player drafted with them`);
+  const N = DP.tradeNets();
+  ok(N.every((x) => near(E.sum(Object.values(x.net)), 0, 1e-6)), 'trade grades: value moved nets to zero in every trade');
+  ok(N.some((x) => x.tr.moves.some((m) => m.kind === 'pick' && m.year < 2027 && U.draftee(m.year, m.round, m.orig) && Math.abs(x.net[m.to]) > 0.01)), 'trade grades: a used pick carries value');
+}
+// ---- waiver wire: a player dropped and re-added counts each week once
+{
+  const X = DP.transactions(details), seen = {};
+  X.adds.forEach((a) => { const k = a.m.id + '|' + a.m.to; (seen[k] = seen[k] || []).push(a); });
+  Object.values(seen).filter((v) => v.length > 1).forEach((v) => {
+    const tot = E.sum(v.map((a) => a.st.wk)), all = DP.startsFor(v[0].m.id, v[0].m.to, v[0].m.d, details).wk;
+    ok(tot === all, `waiver wire: ${v[0].m.n || v[0].m.id} (${v[0].m.to}), ${v.length} adds: ${tot} started weeks = ${all} in all`);
+  });
 }
 
 console.log(`${n - fails}/${n} checks passed`);

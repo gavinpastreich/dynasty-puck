@@ -1,19 +1,25 @@
 /* Dynasty Puck HQ - Model Scorecard: how the site's matchup odds have done. On the last night before every lineup lock
    tools/value_history.js records each matchup's win chance, tie chance and expected categories the way the Weekly
-   Matchup page shows them (optimal lineups, injured players benched; that night's rosters, stats and injury list,
-   scored with today's model). Here those calls meet the real results (E.history()). */
+   Matchup page shows them (optimal lineups, injured players benched; that night's rosters, stats and injury list).
+   Two records: as called (V.asCalled: the model live that night, never changed; the default here) and today's model
+   (V.calls: the same nights re-scored whenever the engine changes). Here those calls meet the real results
+   (E.history()). Until 2026-12-18 the page showed only the re-scored calls and called them the odds before the lock
+   (eighth data audit). */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
   var BINS = [[0.5, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 1.0001]];
 
+  // the pre-lock call of week n: as called (default; falls back to the re-scored one for a week with no record) or
+  // today's model ('now')
+  DP.weekCall = function (n, src) { var V = DP.values; if (!V) return null; return (src !== 'now' && V.asCalled && V.asCalled[n]) || (V.calls && V.calls[n]) || null; };
   // every finished matchup with its pre-lock call, from the favorite's side
-  DP.modelCalls = function () {
+  DP.modelCalls = function (src) {
     var V = DP.values, E = DP.E; if (!V || !V.calls) return null;
     var out = [];
     E.history().weeks.forEach(function (w) {
-      var C = V.calls[w.n]; if (!C || !w.games) return;
+      var C = DP.weekCall(w.n, src); if (!C || !w.games) return;
       w.games.forEach(function (g) {
         var c = C.g.filter(function (x) { return (x[0] === g.a && x[1] === g.b) || (x[0] === g.b && x[1] === g.a); })[0]; if (!c) return;
         var flip = c[0] !== g.a, pW = c[2], pT = c[3], pL = Math.max(0, 1 - pW - pT), ex = c[4];
@@ -21,7 +27,7 @@
         var pa = flip ? pL : pW, pb = flip ? pW : pL, exA = flip ? 15 - ex : ex;   // from g.a's side
         var fav = pa >= pb ? a : b, dog = fav === a ? b : a, pf = fav === a ? pa : pb, pd = fav === a ? pb : pa, exF = fav === a ? exA : 15 - exA;
         var res = fav.s.W > fav.s.L ? 1 : fav.s.W < fav.s.L ? 0 : 0.5;
-        out.push({ n: w.n, d: C.d, fav: fav.t, dog: dog.t, pf: pf, pd: pd, pt: pT, p: pf + pT / 2, exF: exF, actF: fav.s.W + fav.s.T / 2, res: res, sf: fav.s, sd: dog.s });
+        out.push({ n: w.n, d: C.d, re: !(V.asCalled && V.asCalled[w.n] === C), fav: fav.t, dog: dog.t, pf: pf, pd: pd, pt: pT, p: pf + pT / 2, exF: exF, actF: fav.s.W + fav.s.T / 2, res: res, sf: fav.s, sd: dog.s });
       });
     });
     return out;
@@ -54,13 +60,15 @@
 
   DP.pages.scorecard = {
     title: 'Model Scorecard',
-    render: function (el) {
-      var E = DP.E;
-      var h = '<div class="page-head"><h1>🧮 Model Scorecard</h1><p class="sub">How good are the site\'s matchup odds? On the last night before every lineup lock the nightly job records each matchup\'s win chance the way the Weekly Matchup page shows it. Here those calls meet the real results. Honest numbers, good or bad.</p></div>';
+    render: function (el, hsh) {
+      var E = DP.E, src = hsh && hsh.q && hsh.q.m === 'now' ? 'now' : 'called';
+      var h = '<div class="page-head"><h1>🧮 Model Scorecard</h1><p class="sub">How good are the site\'s matchup odds? On the last night before every lineup lock the nightly job records each matchup\'s win chance the way the Weekly Matchup page shows it. Here those calls meet the real results. Honest numbers, good or bad.</p></div>' +
+        '<div class="controls"><div class="seg" role="group" aria-label="Which calls"><button data-m="called" class="' + (src === 'called' ? 'on' : '') + '">As called at the time</button><button data-m="now" class="' + (src === 'now' ? 'on' : '') + '">Today\'s model</button></div><span class="small muted">' + (src === 'called' ? 'The odds the site showed before each lock, with the model it ran then.' : 'The same nights re-scored with today\'s model (it has been tuned since, partly on these weeks, so this flatters it).') + '</span></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the calls…</p></div>';
+      U.qsa('[data-m]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('scorecard', null, { m: b.dataset.m === 'now' ? 'now' : undefined }); }); });
       DP.loadValues(function (V) {
         var box = U.qs('.lz', el); if (!box) return;
-        var M = DP.modelCalls(), S = DP.modelScore(M);
+        var M = DP.modelCalls(src), S = DP.modelScore(M), nRe = M ? M.filter(function (m) { return m.re; }).length : 0;
         if (!S) { box.innerHTML = '<div class="callout">No finished week with a recorded call yet. The nightly job records them before every lineup lock.</div>'; return; }
         var hh = '<div class="stats">' + DP.statTile('Favorites won', S.favW + ' of ' + S.dec, U.pct(S.favW / Math.max(1, S.dec)) + (S.ties ? ' · ' + S.ties + ' tied' : '') + ' · the odds expected ' + U.fmt(S.expFav, 1) + ', they got ' + U.fmt(S.actFav, 1) + ' (tie = ½)') +
           DP.statTile('Brier score', U.fmt(S.brier, 3), (S.skill >= 0 ? U.pct(S.skill) + ' better' : U.pct(-S.skill) + ' worse') + ' than a coin flip (0.250); lower is better') +
@@ -74,15 +82,15 @@
           return '<li class="' + ui.xm(i, 4) + '"><span class="small">' + U.teamChip(m.dog, { link: 1 }) + ' beat ' + U.teamChip(m.fav, { link: 1 }) + ' ' + m.sd.W + '-' + m.sd.L + (m.sd.T ? '-' + m.sd.T : '') + '</span><span class="small muted" style="margin-left:auto;white-space:nowrap">wk ' + m.n + ' · had a <b>' + U.pct(m.pd) + '</b> chance</span></li>';
         }).join('') + '</ul>' + ui.xmore(Math.min(8, S.upsets.length), 4) : '<p class="small muted">No favorite has lost yet.</p>') + '</div></div>';
         hh += '<div class="card flush" style="margin-top:14px"><h2>Every call</h2><div class="hint">The favorite, its chance and expected categories the night before the lock, and what happened.</div><div id="sc-t" style="padding:0 12px 12px"></div></div>';
-        var open = Object.keys(V.calls || {}).map(Number).filter(function (n) { return !E.history().weeks.some(function (w) { return w.n === n && w.games && w.games.length; }); }).sort(function (a, b) { return a - b; });
+        var open = Object.keys(V.calls || {}).concat(Object.keys(V.asCalled || {})).map(Number).filter(function (n, i, a) { return a.indexOf(n) === i; }).filter(function (n) { return !E.history().weeks.some(function (w) { return w.n === n && w.games && w.games.length; }); }).sort(function (a, b) { return a - b; });
         open.forEach(function (up) {
-          var C = V.calls[up], lt = E.lockTime(up - 1), locked = !!lt && lt.getTime() <= E.now().getTime();
+          var C = DP.weekCall(up, src), lt = E.lockTime(up - 1), locked = !!lt && lt.getTime() <= E.now().getTime();
           hh += '<div class="card" style="margin-top:14px"><h2>Week ' + up + (locked ? ' (being played): the calls at the lock' : ' (next): the calls so far') + '</h2><div class="hint">' + (locked ? 'Recorded ' + esc(U.date(new Date(C.d + 'T12:00:00Z'))) + ', before the lineups locked. They are scored here once the week is final; the Live Scoreboard has the odds as it is played.' : 'As of ' + esc(U.date(new Date(C.d + 'T12:00:00Z'))) + ', updated every night until the lock. The Weekly Matchup page has the live version with any lineup.') + '</div><ul class="list-plain">' + C.g.map(function (g) {
             var pL = Math.max(0, 1 - g[2] - g[3]), favA = g[2] >= pL;
             return '<li><span class="small">' + U.teamChip(favA ? g[0] : g[1], { link: 1 }) + ' over ' + U.teamChip(favA ? g[1] : g[0], { link: 1 }) + '</span><span class="small muted" style="margin-left:auto">' + U.pct(favA ? g[2] : pL) + ' · ' + U.fmt(favA ? g[4] : 15 - g[4], 1) + ' of 15 categories expected</span></li>';
           }).join('') + '</ul><p class="small"><a href="' + (locked ? '#/live' : U.hash('matchup', null, { w: up })) + '">' + (locked ? 'Open the Live Scoreboard →' : 'Open the Weekly Matchup →') + '</a></p></div>';
         });
-        hh += '<p class="small muted">How it works: the call is the Weekly Matchup simulation (6,000 weeks, optimal lineups by games played, players on the injury report benched) run on the last nightly snapshot before each lock: that night\'s rosters, stats to date and injury list. Like Market Movers, past nights are re-scored with today\'s model, so the calls show how the current model would have called each week with what was known then. Real lineups can differ from the optimal ones. Brier score = the average squared miss of the favorite\'s chance (win = 1, tie = ½, loss = 0).</p>';
+        hh += '<p class="small muted">How it works: the call is the Weekly Matchup simulation (6,000 weeks, optimal lineups by games played, players on the injury report benched) run on the last nightly snapshot before each lock: that night\'s rosters, stats to date and injury list. ' + (src === 'called' ? '<b>As called</b>: each week\'s call as the site made it, with the model live that night (the calls from before the record started were rebuilt from the site\'s own history: that night\'s data and that night\'s model)' + (nRe ? '; † = a week with no such record, shown with today\'s model' : '') + '. <b>Today\'s model</b> re-scores the same nights whenever the model changes, like Market Movers.' : 'These are the same nights re-scored with today\'s model, like Market Movers: how the current model would have called each week with what was known then. <b>As called</b> has the odds the site really showed.') + ' Chance = win chance plus half the tie chance. Real lineups can differ from the optimal ones. Brier score = the average squared miss of the favorite\'s chance (win = 1, tie = ½, loss = 0).</p>';
         box.innerHTML = hh;
         ui.table(U.qs('#sc-t', el), {
           rows: M.slice().reverse(), sort: 'n', csv: 'model-calls.csv', page: window.innerWidth <= 700 ? 14 : undefined,   // phone: two weeks of calls
@@ -91,7 +99,7 @@
             { k: 'n', l: 'Wk', cls: 'num', v: function (m) { return m.n; } },
             { k: 'fav', l: 'Favorite', v: function (m) { return U.teamName(m.fav); }, f: function (m) { return U.teamChip(m.fav, { link: 1 }); } },
             { k: 'dog', l: 'Underdog', v: function (m) { return U.teamName(m.dog); }, f: function (m) { return U.teamChip(m.dog, { link: 1 }); } },
-            { k: 'pf', l: 'Chance', cls: 'num', v: function (m) { return m.pf; }, f: function (m) { return U.pct(m.pf); } },
+            { k: 'p', l: 'Chance', title: 'The favorite\'s chance to win the matchup plus half its chance of a tie: the number the calibration and Brier score use', cls: 'num', v: function (m) { return m.p; }, f: function (m) { return U.pct(m.p) + (m.re && src === 'called' ? ' <span class="faint" title="No call was recorded for this week before the lock: today\'s model on that night\'s data">†</span>' : ''); } },
             { k: 'ex', l: 'Exp. cats', cls: 'num', v: function (m) { return m.exF; }, f: function (m) { return U.fmt(m.exF, 1); } },
             { k: 'res', l: 'Result', v: function (m) { return m.res; }, f: function (m) { return '<span class="' + (m.res === 1 ? 'good' : m.res === 0 ? 'bad' : 'muted') + '">' + (m.res === 1 ? 'Won' : m.res === 0 ? 'Lost' : 'Tied') + ' ' + m.sf.W + '-' + m.sf.L + (m.sf.T ? '-' + m.sf.T : '') + '</span>'; } },
             { k: 'act', l: 'Cats', cls: 'num', v: function (m) { return m.actF; }, f: function (m) { return U.fmt(m.actF, 1); } }

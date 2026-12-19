@@ -14,6 +14,13 @@
   DP.GRADE_KEYS = KEYS;
   var WEEK_START = 0.6, YEAR0 = '2026 offseason';
 
+  // the cut-offs in words: a grade's letter comes from its rank's place between first (0) and last (1) among the teams
+  // with a number (the footnote said "top 15% A", but with 11 teams in Trades ranks 1-2 get an A: eighth data audit)
+  function letterRule() {
+    var n = DP.E.teams.length, out = [], lo = 1;
+    LET.forEach(function (x) { var hi = lo; while (hi + 1 <= n && (hi) / (n - 1) < x[0]) hi++; if (hi >= lo && (lo - 1) / (n - 1) < x[0]) { out.push((hi > lo ? lo + '–' + hi : String(lo)) + ' ' + x[1]); lo = hi + 1; } });
+    return 'letters by rank, from first to last among the teams with a number: with all ' + n + ', ranks ' + out.join(', ') + ' (with fewer, as in Trades, the same cut-offs at 15%, 25%, 40%, 55%, 70%, 80% and 90% of the way down)';
+  }
   // letter grades by rank among the teams that have a number (ties share the better rank)
   function grade(rows, k, lowGood) {
     var has = rows.filter(function (r) { return r[k] !== null && r[k] !== undefined; });
@@ -139,7 +146,7 @@
                 KEYS.map(function (k) { return '<td class="nw">' + gl(r.g[k[0]]) + ' <span class="small num">' + num(r, k[0]) + '</span></td>'; }).join('') +
                 '<td class="num small">' + (r.luck !== undefined ? ui.delta(r.luck, 1) : '–') + '</td></tr>';
             }).join('') + '</tbody></table></div></div>';
-          hh += '<p class="small muted">How it is measured: <b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the 2026 offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: top 15% A, then A-, B+, B, B-, C+, C, D; overall = the average.</p>';
+          hh += '<p class="small muted">How it is measured: <b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the 2026 offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: ' + letterRule() + '; overall = the average.</p>';
           var keep = function (r, i) { return me ? r.t === me : i < 2; }, nHid = G.rows.filter(function (r, i) { return !keep(r, i); }).length;
           hh += '<div data-xbox><div class="grid g2" style="margin-top:14px">' + G.rows.map(function (r, i) {
             return '<div class="card grcard' + (r.t === me ? ' mine' : '') + (keep(r, i) ? '' : ' xrow') + '" id="gr-' + esc(r.t) + '" style="--tc:' + U.teamColor(r.t) + '"><h2>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<span style="margin-left:auto">' + DP.gradeChip(r.overall) + '</span></h2>' +

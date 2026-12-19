@@ -2768,3 +2768,47 @@ contract question mostly; the phone only partly. What changed:
   "committed" also counts dead cap); the planner shows "UFA" after an FA contract; a graduated MNR's player page says
   "already past 84 career NHL games" instead of "projected to have passed"; Market Check links to the War Room.
 - **Checks.** check_season.js: Draft Race's win cost is for the first week whose lineups aren't locked.
+
+### Eighth data audit: rankings pages (2026-12-18)
+An independent audit of the Player Rater, Awards & Wrapped, Trophy Case, Breakout Watch, GM Report Cards and Model
+Scorecard: every number rebuilt in Node and checked against the browser and the NHL API (785 rater rows exact; awards,
+badges, all-play and the scorecard's headline numbers matched their own data). What it found and what changed:
+- **Player Rater "vs preseason" was against the in-season projection.** It used `p.p26`, which the build blends with
+  this season's stats once a player has games; the preseason projection is `p.pre`. Now `DP.raterPre` reads `p.pre`,
+  at this season's scoring level (`DP.league.ros.tk`: the SOG/Blk projection levels, the takeaway environment, the
+  goalie goals-per-shot and GAA levels the rest-of-season projection uses), so the comparison is like for like. The
+  column's spread went from 2.3 to 3.6 (MacKinnon +0.1 to −4.9, Seth Jones +6.7 to +11.3); the 55 skaters without a
+  projection now show the "*" (measured against the average regular). Breakout Watch's production part follows; its
+  ±2.5 clip now binds for 32 of 269 rows (was 8), left as documented.
+- **Luck meter judged past weeks with today's rosters.** It used `E.baseline`, built from current rosters. It now uses
+  each week's pre-lock call (`DP.weekCall`, below); BHHC went from +12.5 (2nd luckiest) to −2.0.
+- **Trade grades valued every 2026 pick at 0.** The picks were traded in July-August, before the rookie draft. A used
+  pick is now the player taken with it (`U.draftee`, from `DP.league.drafts`; all 24 used picks in the trade log
+  match): BULLIES' Jul 24 net +1.45 to +6.53, ROO's −0.83 to −6.69, so GM Report Cards' trade grade moves (ROO A- 3rd
+  to C 9th, BULLIES B 6th to A- 3rd, mcianfra C to B). Same in the Trade History cards (the player is
+  named) and the weekly recap's trade line; the league-lens fit (engine) keeps its mid-round value, as a pick was
+  priced when traded.
+- **Model Scorecard: the calls were re-scored with today's model but called "before the lock".** `tools/value_history.js`
+  now keeps two records: `calls` (re-scored with each engine change, as before) and `asCalled` (the call as the site
+  made it: tonight's build with tonight's engine, never re-scored). Weeks 1-12 were rebuilt from git: the last
+  `data/league.js` commit before each lock, scored with the `engine.js` live at the lock (`fillAsCalled()`, runs by
+  itself in a full clone; `--as-called` redoes them). They match the auditor's own rebuild exactly. As called:
+  favorites 51 of 70, 54.5 earned where 59.6 was expected ("too confident"), Brier .1668 (skill 33%); today's model:
+  53 of 70, Brier .1567. The page defaults to as called with a toggle; heists (9 badges, were 5) and the Luck meter
+  use as called.
+- **Calls came from the day before the lock.** The backfill kept the newest commit per day, which on a lock day is
+  after the lock. It now also scores the last commit before each lock (weeks 3, 7, 10, 11 and 12 moved; week 12's call
+  is the Dec 14 12:06 build, not Dec 13).
+- **Team Wrapped's best categories were projected ranks.** Now this season's (per-week averages, `E.history().rankT`)
+  once a week is final.
+- **Breakout's role trend** counted a return from "out" as a promotion. `DP.lineNet(evs, all)` measures a window that
+  opens with a return from where he was before he went out (Sennecke 6.48 #1 to 4.98 #11).
+- **Smaller.** Breakout's "25 and under" uses today's age (seven 26-year-olds were in); Scorecard's Chance column is win
+  + ½ tie, the number the buckets use; tied category records are shared (record book and badges); the waiver-wire
+  score counts a re-added player's weeks once (`DP.startsFor` stops at the drop); Luck card says "category points";
+  Wrapped's "Roster moves" counts trade pieces and says so, "Graduations" splits past the line / projected, and "Top
+  prospect" skips graduated MNRs; GM Report Cards' footnote gives the real rank cut-offs (ranks 1-2 A of 14); the
+  Rater's hint gives the goalie thresholds.
+- **Checks.** check_season.js: as-called calls valid and before each lock, the page's source per week, luck adds up to
+  matchups × 15, rater uses `p.pre`, return-from-out rule, every used pick resolves, trade nets sum to 0, re-adds
+  counted once, tied records.
