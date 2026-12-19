@@ -1,12 +1,16 @@
 /* Dynasty Puck HQ - Scenario Builder: pick winners for upcoming matchups and see every team's playoff and title odds
    re-simulated. The season simulation (E.simSeason) takes the picks as `force`: a picked matchup is re-drawn until the
    picked team wins it (so the categories it wins come from the same model, only conditioned on the result). Compared
-   with the same number of seasons and the same seed without picks. Picks live in the link, so a scenario can be shared. */
+   with the Season Sim itself (E.baseSim: 1,500 seasons, its seed), the picks run with the same size and seed, and the
+   re-draws of a picked matchup use a random stream of their own, so the other games are drawn exactly as without the pick
+   (ninth data audit: this page ran its own 2,000 seasons with another seed, so with no picks it disagreed with the Season
+   Sim by up to 2 points, and its "changes" carried about 1 point of noise). Picks live in the link, so a scenario can be
+   shared. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
-  var N = 2000, SEED = 4711;
+  var N = 1500;   // = E.baseSim's size; its seed is the simulation's default
 
   DP.scenarioWeeks = function () {
     var E = DP.E, act = E.actual(), done = act && !act.odd ? act.done : 0;
@@ -19,16 +23,18 @@
   // done(result) given: both seasons are simulated a slice at a time (in one go a phone-speed CPU froze for about five
   // seconds; the numbers are the same), and alive() false stops it. Without done it answers at once.
   DP.runScenario = function (P, n, done, alive) {
-    var E = DP.E, o1 = { n: n || N, seed: SEED }, o2 = { n: n || N, seed: SEED, force: P };
+    var E = DP.E, o1 = { n: n || N }, o2 = { n: n || N, force: P }, base0 = !n || n === N ? E.baseSim() : null;
     var fin = function (base, sc) {
       var by = {};
       base.forEach(function (r) { by[r.t] = { t: r.t, po0: r.po, ch0: r.champ, seed0: r.avgSeed }; });
       sc.forEach(function (r) { var o = by[r.t]; o.po = r.po; o.ch = r.champ; o.seed = r.avgSeed; o.dPo = r.po - o.po0; o.dCh = r.champ - o.ch0; });
       return E.teams.map(function (t) { return by[t]; }).sort(function (a, b) { return b.po - a.po || b.ch - a.ch; });
     };
-    if (!done) return fin(E.simSeason(o1), E.simSeason(o2));
+    if (!done) return fin(base0 || E.simSeason(o1), Object.keys(P).length ? E.simSeason(o2) : base0 || E.simSeason(o1));
     o1.alive = o2.alive = alive;
-    o1.then = function (base) { o2.then = function (sc) { done(fin(base, sc)); }; E.simSeason(o2); };
+    var second = function (base) { if (!Object.keys(P).length) return done(fin(base, base)); o2.then = function (sc) { done(fin(base, sc)); }; E.simSeason(o2); };
+    if (base0) return second(base0);
+    o1.then = second;
     E.simSeason(o1);
   };
 
@@ -61,7 +67,7 @@
         DP.runScenario(P, null, function (R) {
           out.innerHTML = '<div class="card flush" style="margin-top:12px"><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Playoffs</th><th class="num">change</th><th class="num">Title</th><th class="num">change</th><th class="num">Avg seed</th></tr></thead><tbody>' + R.map(function (r) {
             return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num"><b>' + U.pct(r.po) + '</b></td><td class="num">' + (np ? ui.delta(Math.round(r.dPo * 100) || 0, 0) : '') + '</td><td class="num">' + U.pct(r.ch, 1) + '</td><td class="num">' + (np ? ui.delta(Math.round(r.dCh * 1000) / 10 || 0, 1) : '') + '</td><td class="num">' + U.fmt(r.seed, 1) + '</td></tr>';
-          }).join('') + '</tbody></table></div></div><p class="small muted">Changes = with your picks minus without them, both ' + N.toLocaleString() + ' seasons with the same random seed; differences under 1 point are noise. The percentages on each pick are that team\'s projected chance to win the matchup.</p>';
+          }).join('') + '</tbody></table></div></div><p class="small muted">Changes = with your picks minus without them, the same ' + N.toLocaleString() + ' simulated seasons as the Season Sim with only the picked matchups re-drawn; changes under about 1 point (2 for the teams in a picked matchup) are noise. The percentages on each pick are that team\'s projected chance to win the matchup.</p>';
         }, function () { return cur === me2 && document.body.contains(out); });
       };
       U.qs('#sc-go', el).addEventListener('click', run);

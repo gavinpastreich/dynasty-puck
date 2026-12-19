@@ -82,17 +82,14 @@
       var all = []; rows.forEach(function (r) { all = all.concat(r.s); });
       var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
       var avgY = E.YEARS.map(function (_, y) { return E.sum(rows.map(function (r) { return r.s[y]; })) / rows.length; });
-      var sdY = E.YEARS.map(function (_, y) { return Math.sqrt(E.sum(rows.map(function (r) { return Math.pow(r.s[y] - avgY[y], 2); })) / rows.length); });
       var nC = rows.filter(function (r) { return r.c.tier === 'contender'; }).length, nB = rows.filter(function (r) { return r.c.tier === 'bubble'; }).length;
       var topShare = E.sum(rows.map(function (r) { return r.c.tier === 'contender' ? r.c.champ : 0; }));
-      var h = '<div class="page-head"><h1>🪟 Contention Windows</h1><p class="sub">Who is really playing for the 2026-27 title, and who is built for later. Status comes from the season sim\'s title odds; the heat map is each roster\'s projected strength by season (best 12 F / 6 D / 2 G by projected WAR, counting only seasons the team still controls the player). Signings, trades and drafts will change it.</p></div>';
+      var h = '<div class="page-head"><h1>🪟 Contention Windows</h1><p class="sub">Who is really playing for the 2026-27 title, and who is built for later. Status comes from the season sim\'s title odds; the heat map is each roster\'s projected strength by season (best 12 F / 6 D / 2 G by projected WAR, counting only seasons the team still controls the player). Window = the seasons where the team\'s projected title share beats an average team\'s 1 in ' + E.teams.length + ' (2026-27 from the sim, later seasons from roster strength alone). Signings, trades and drafts will change it.</p></div>';
       h += '<div class="stats">' + DP.statTile('Contenders', String(nC), U.pct(topShare, 0) + ' of the title odds between them') + DP.statTile('On the bubble', String(nB), 'one big move from contending') + DP.statTile('Not contending', String(rows.length - nC - nB), 'better off selling 2026-27 value') + '</div>';
       h += '<div class="card"><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th><th>Status</th><th class="num">Title odds</th><th class="num" title="What one 2026-27 category win is worth to this team vs the league average">Win-now weight</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '<th>Window</th><th>Strategy</th></tr></thead><tbody>';
       rows.sort(function (a, b) { return b.c.k[0] - a.c.k[0] || b.avg3 - a.avg3; }).forEach(function (r) {
-        // window: compare the roster's standing vs the league now and in two seasons (every roster shrinks as deals expire)
-        var c = r.c, z = function (y) { return (r.s[y] - avgY[y]) / (sdY[y] || 1); }, fade = z(2) < z(0) - 0.8;
-        var label = c.tier === 'contender' ? (fade ? 'Now; core ages out fast' : 'Now, and built to last')
-          : c.rise ? 'Core peaks vs league ' + E.YEARS[c.rise] : c.tier === 'bubble' ? 'On the bubble' : 'Rebuild';
+        // window: the seasons whose projected title share beats an average team's (1 in 14), shown as ranges
+        var c = r.c, label = DP.windowLabel(c.share);
         h += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + '</td><td>' + DP.tierBadge(r.t) + '</td><td class="num">' + U.pct(c.champ, 1) + '</td><td class="num">×' + U.fmt(c.k[0], 2) + '</td>' + r.s.map(function (v, y) {
           var t = (v - lo) / (hi - lo || 1);
           return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.fmt(v, 0) + ' WAR</div><div class="tl">' + U.teamName(r.t) + ' · ' + E.YEARS[y] + (y ? ' · projected title share on this roster ' + U.pct(c.share[y], 0) : '') + '</div>') + '">' + U.fmt(v, 0) + '</td>';
@@ -154,9 +151,11 @@
         rows.forEach(function (r) { r.sim = by[r.t]; });
         tbl.update();
         var box = U.qs('#st-divs', el); if (!box) return;
+        // exact ties keep Fantrax's order (its standings rank), not the projection's (ninth data audit)
+        var fxRank = {}; (DP.league.standings || []).forEach(function (r, i) { fxRank[r.t] = r.rank || i + 1; });
         var divs = U.uniq(rows.map(function (r) { return r.div; }).filter(Boolean)).sort();
         box.innerHTML = divs.map(function (d) {
-          var rs = rows.filter(function (r) { return r.div === d; }).sort(function (a, b) { return (b.pct || 0) - (a.pct || 0) || b.sim.pct - a.sim.pct; });
+          var rs = rows.filter(function (r) { return r.div === d; }).sort(function (a, b) { return (b.pct || 0) - (a.pct || 0) || (fxRank[a.t] || 99) - (fxRank[b.t] || 99) || b.sim.pct - a.sim.pct; });
           return '<div class="card"><h2>' + esc(d) + ' division</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">W-L-T</th><th class="num">Playoffs</th><th class="num">Proj final</th></tr></thead><tbody>' + rs.map(function (r) {
             // Playoffs before Proj final: on a phone the last column was the one cut off (seventh HQ usability test)
             return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num">' + (r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0') + '</td><td class="num"><b>' + U.pct(r.sim.po) + '</b></td><td class="num">' + recX(r) + '</td></tr>';

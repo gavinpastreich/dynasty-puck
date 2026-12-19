@@ -3,7 +3,8 @@
  *   Skaters: goals vs expected goals = this season's shots x his normal shooting % (his last three NHL seasons, shrunk
  *     toward the league rate for his position with LUCK.shPrior (300) shots of weight).
  *   Goalies: goals saved vs his normal save % (last three seasons, shrunk toward the league with 1,500 shots) on an
- *     estimate of this season's shots against (GAA x games / (1 - SV%)).
+ *     this season's real shots against (p.sa from the build; before 2026-12-19 an estimate, GAA x games / (1 - SV%), that ran
+ *     up to 34% high for goalies pulled or in relief and made 3 of 73 flags; ninth data audit).
  * Only facts go in (NHL stats); the "normal" rate and the flags are a documented model, shown as such. */
 (function () {
   'use strict';
@@ -41,8 +42,8 @@
       } else {
         var gp = y[0], gaa = y[2], sv = y[3]; if (!(gp >= LUCK.minGP) || !(sv > 0 && sv < 1)) return;
         var SA0 = E.sum(hist.map(function (r) { return r[6] || 0; })), SV0 = E.sum(hist.map(function (r) { return (r[6] || 0) * r[4]; }));
-        var gb = (SV0 + lg.G * LUCK.svPrior) / (SA0 + LUCK.svPrior), sa = gaa * gp / (1 - sv), gd = sa * (sv - gb), gz = gd / Math.sqrt(sa * gb * (1 - gb));
-        rows.push({ p: p, kind: 'G', gp: gp, sv: sv, base: gb, S0: SA0, sa: sa, d: gd, z: gz,
+        var gb = (SV0 + lg.G * LUCK.svPrior) / (SA0 + LUCK.svPrior), saReal = p.sa > 0, sa = saReal ? p.sa : gaa * gp / (1 - sv), gd = sa * (sv - gb), gz = gd / Math.sqrt(sa * gb * (1 - gb));
+        rows.push({ p: p, kind: 'G', gp: gp, sv: sv, base: gb, S0: SA0, sa: sa, saReal: saReal, d: gd, z: gz,
           sig: gd >= LUCK.g.goals && gz >= LUCK.g.z ? 'sell' : gd <= -LUCK.g.goals && gz <= -LUCK.g.z ? 'buy' : null });
       }
     });
@@ -56,7 +57,7 @@
   function howTxt(r) { var a = Math.abs(r.z); return a >= 3 ? 'extreme' : a >= 2 ? 'strong' : a >= 1.5 ? 'clear' : a >= 1 ? 'mild' : 'normal'; }
   function why(r) {
     if (r.kind === 'S') return r.G + ' goals on ' + r.S + ' shots (' + U.pct(r.sh, 1) + ') vs his normal ' + U.pct(r.base, 1) + ': ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals vs expected' + (r.ros !== null ? '; the projection assumes ' + U.pct(r.ros, 1) + ' from here' : '');
-    return U.rate(r.sv) + ' save % vs his normal ' + U.rate(r.base) + ' on ~' + Math.round(r.sa) + ' shots: ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals saved vs his norm';
+    return U.rate(r.sv) + ' save % vs his normal ' + U.rate(r.base) + ' on ' + (r.saReal ? '' : '~') + Math.round(r.sa) + ' shots: ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals saved vs his norm';
   }
   DP.luckWhy = why;
 
@@ -98,7 +99,7 @@
         '<label>Owner <select id="lk-owner"><option value="">Everyone</option>' + (me ? '<option value="mine"' + (owner === 'mine' ? ' selected' : '') + '>My team</option><option value="others"' + (owner === 'others' ? ' selected' : '') + '>Other teams</option>' : '') + '<option value="fa"' + (owner === 'fa' ? ' selected' : '') + '>Free agents</option>' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (owner === g.code ? ' selected' : '') + '>' + esc(g.code) + '</option>'; }).join('') + '</select></label>' +
         '<label>Show <select id="lk-sig"><option value="flag"' + (sig === 'flag' ? ' selected' : '') + '>Flagged only</option><option value="sell"' + (sig === 'sell' ? ' selected' : '') + '>Sell high</option><option value="buy"' + (sig === 'buy' ? ' selected' : '') + '>Buy low</option><option value="all"' + (sig === 'all' ? ' selected' : '') + '>Everyone (' + (kind === 'S' ? LUCK.minSOG + '+ shots' : LUCK.minGP + '+ GP') + ')</option></select></label></div><div id="lk-t"></div>';
       h += '<p class="small muted">Flag: ' + (kind === 'S' ? 'at least ' + LUCK.sk.goals + ' goals away from expected' : 'at least ' + LUCK.g.goals + ' goals saved away from his norm') + ' and at least ' + LUCK.sk.z + ' standard deviations from it (about a 1-in-15 swing by chance alone). ' +
-        (kind === 'S' ? '<b>Projection assumes</b> = the shooting % the site\'s rest-of-season projection implies from here (it blends this season into the preseason projection), so you can see whether his value already expects him to cool off.' : 'Shots against are estimated from GAA × games ÷ (1 − SV%), so they are approximate for goalies who were pulled or came on in relief.') + '</p>';
+        (kind === 'S' ? '<b>Projection assumes</b> = the shooting % the site\'s rest-of-season projection implies from here (it blends this season into the preseason projection), so you can see whether his value already expects him to cool off.' : 'Shots against are the NHL\'s count for this season (a ~ marks an estimate from GAA × games ÷ (1 − SV%), used only until the nightly build has the real count).') + '</p>';
       el.innerHTML = h;
       U.qsa('[data-k]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('luck', null, { k: b.dataset.k === 'G' ? 'G' : undefined, owner: owner || undefined, sig: sig === 'flag' ? undefined : sig }); }); });
       U.qs('#lk-owner', el).addEventListener('change', function (e) { owner = e.target.value; go({}); });

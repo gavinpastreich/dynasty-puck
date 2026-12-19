@@ -10,7 +10,7 @@ load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('d
   .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/pages-overview.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-scout.js',
     'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
-    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/pages-stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/pages-catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/pages-punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
+    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/pages-stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/pages-catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/pages-punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init();
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
@@ -1175,6 +1175,84 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
     const tot = E.sum(v.map((a) => a.st.wk)), all = DP.startsFor(v[0].m.id, v[0].m.to, v[0].m.d, details).wk;
     ok(tot === all, `waiver wire: ${v[0].m.n || v[0].m.id} (${v[0].m.to}), ${v.length} adds: ${tot} started weeks = ${all} in all`);
   });
+}
+
+// ---- ninth data audit: settled playoff spots from the head-to-head games left, the sim's bracket formats, Scenario
+// Builder's base, goalie shots against, Contention Windows labels
+{
+  const saveSt = DP.league.standings, saveLive = DP.live; DP.live = {};
+  // the auditor's week-24 case: on points alone Wags could still reach 8th, but its last game is against a team it
+  // would have to pass, so every finish leaves 8 above it; nbracken and mertin can still both make or miss it
+  const pts = { TommyG10: 200, mcianfra: 210, SPG: 190, BHHC: 180, ROO: 175, nebsnave: 170, PuckLuck: 168, nbracken: 159, mertin: 159, Wags8210: 150, btsay45: 120, 'M.M': 110, CGN: 100, BULLIES: 90 };
+  DP.league.standings = Object.keys(pts).map((t) => ({ t, W: pts[t], L: 345 - pts[t], T: 0 }));
+  const M24 = DP.playoffMath();
+  ok(M24.Wags8210.st === 'out', `week 24 case: Wags8210 is out on the head-to-head games left (got ${M24.Wags8210.st})`);
+  ok(M24.nbracken.st === 'alive' && M24.mertin.st === 'alive', `week 24 case: nbracken and mertin stay alive (${M24.nbracken.st}, ${M24.mertin.st})`);
+  ok(M24.PuckLuck.st === 'in', `week 24 case: PuckLuck is in (got ${M24.PuckLuck.st})`);
+  // soundness by sampling: 'out' / 'in' never contradict a sampled finish (ties broken for the team called out, against
+  // the team called in)
+  const rnd = E.rng(77), dv = (DP.league.fantrax || {}).divisions || {};
+  let bad = 0, nSt = 0;
+  for (let trial = 0; trial < 16; trial++) {
+    const done = E.REG_WEEKS - (1 + Math.floor(rnd() * 3)), tot = done * 15, p = {};
+    E.teams.forEach((t) => { p[t] = Math.round(tot * (0.3 + 0.4 * rnd()) * 2) / 2; });
+    DP.league.standings = E.teams.map((t) => ({ t, W: Math.floor(p[t]), L: tot - Math.floor(p[t]) - (p[t] % 1 ? 1 : 0), T: p[t] % 1 ? 1 : 0 }));
+    const Mx = DP.playoffMath(), games = DP.meta.h2h.filter((g) => g[0] > done && g[0] <= E.REG_WEEKS);
+    E.teams.forEach((x) => {
+      const st = Mx[x].st; if (st === 'alive') return; nSt++;
+      for (let s = 0; s < 400; s++) {
+        const P = Object.assign({}, p);
+        games.forEach((g) => { let a; if (g[1] === x || g[2] === x) a = st === 'out' ? (g[1] === x ? 15 : 0) : (g[1] === x ? 0 : 15); else { const r = rnd(); a = r < 0.35 ? 15 : r < 0.7 ? 0 : Math.round(rnd() * 30) / 2; } P[g[1]] += a; P[g[2]] += 15 - a; });
+        const key = (t) => P[t] + (t === x ? (st === 'out' ? 1e-6 : -1e-6) : 0), ord = E.teams.slice().sort((a, b) => key(b) - key(a));
+        const seen = {}, win = []; ord.forEach((t) => { if (!seen[dv[t]]) { seen[dv[t]] = 1; win.push(t); } });
+        const inPO = win.concat(ord.filter((t) => win.indexOf(t) < 0)).slice(0, 8).indexOf(x) >= 0;
+        if ((st === 'out' && inPO) || (st === 'in' && !inPO)) { bad++; break; }
+      }
+    });
+  }
+  ok(nSt > 20 && bad === 0, `settled spots never contradict a sampled finish (${nSt} settled, ${bad} bad)`);
+  DP.league.standings = saveSt; DP.live = saveLive;
+}
+{
+  // 6- and 4-team formats in the season sim (Rules lab / commissioner what-ifs): draft slots, round counts
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const S6 = E.simSeason({ n: 200, seed: 5, playoffTeams: 6 }), S4 = E.simSeason({ n: 200, seed: 5, playoffTeams: 4 });
+  ok(S6.every((r) => near(sum(r.slot), 1, 1e-9)), '6-team playoffs: each team gets a draft slot every season');
+  ok(S6[0].slot.every((_, k) => near(sum(S6.map((r) => r.slot[k])), 1, 1e-9)), '6-team playoffs: each draft slot goes to one team every season');
+  ok(near(sum(S6.map((r) => r.po)), 6, 1e-9) && near(sum(S6.map((r) => r.r2)), 4, 1e-9) && near(sum(S6.map((r) => r.champ)), 1, 1e-9), '6-team playoffs: 6 in, 4 in round 2, 1 champion');
+  ok(S4.every((r) => near(r.r2, r.fin, 1e-12)) && near(sum(S4.map((r) => r.r2)), 2, 1e-9), '4-team playoffs: round 2 is the final (2 teams)');
+  // a picked matchup re-draws only that game: every other team's regular-season record is the same draw for draw
+  const done = E.actual().done, g = DP.meta.h2h.find((x) => x[0] === done + 2);
+  if (g) {
+    const A = E.simSeason({ n: 200, seed: 9 }), B = E.simSeason({ n: 200, seed: 9, force: { [g[0] + '|' + g[1] + '|' + g[2]]: 1 } });
+    const by = (x) => { const m = {}; x.forEach((r) => { m[r.t] = r; }); return m; }, a = by(A), b = by(B);
+    ok(E.teams.filter((t) => t !== g[1] && t !== g[2]).every((t) => a[t].W === b[t].W && a[t].L === b[t].L && a[t].T === b[t].T), 'a picked matchup leaves every other team\'s simulated record unchanged');
+    ok(b[g[1]].W > a[g[1]].W, 'the picked team wins more categories with the pick');
+  }
+  // Scenario Builder with no picks = the Season Sim (the same 1,500 seasons)
+  const R0 = DP.runScenario({}, null), base = E.baseSim(), bb = {}; base.forEach((r) => { bb[r.t] = r; });
+  ok(R0.every((r) => r.po === bb[r.t].po && r.ch === bb[r.t].champ && r.dPo === 0 && r.dCh === 0), 'Scenario Builder with no picks = the Season Sim');
+}
+{
+  // goalie luck uses the real shots against when the build has them (p.sa), the estimate only without
+  const v0 = E.version, gs = E.P.filter((p) => p.G && p.ytd && p.ytd[0] >= DP.LUCK.minGP && p.ytd[3] > 0 && p.ytd[3] < 1);
+  if (gs.length) {
+    const p = gs[0], had = p.sa; p.sa = 987; E.version = v0 + '-luck';
+    const row = DP.luck().rows ? DP.luck().rows.find((r) => r.p === p) : (DP.luck().all || []).find((r) => r.p === p);
+    ok(!row || (row.sa === 987 && row.saReal), 'goalie luck: the real shots against (p.sa) when the build has them');
+    if (had === undefined) delete p.sa; else p.sa = had; E.version = v0 + '-luck2';
+    const row2 = (DP.luck().rows || DP.luck().all || []).find((r) => r.p === p);
+    ok(!row2 || row2.saReal === (had > 0), 'goalie luck: an estimate is marked as one');
+    E.version = v0;
+  }
+  // Contention Windows: seasons above an average team's title share (1 in 14), as ranges
+  const n = E.YEARS.length, lo = 0.01, hi = 0.2, sh = (on) => E.YEARS.map((_, y) => (on.indexOf(y) >= 0 ? hi : lo));
+  ok(DP.windowLabel(sh([])) === 'No season above average', 'windows: none above average');
+  ok(DP.windowLabel(sh(E.YEARS.map((_, y) => y))) === 'Every season shown', 'windows: every season');
+  ok(DP.windowLabel(sh([0, 1, 2])) === E.YEARS[0] + ' to ' + E.YEARS[2], 'windows: a run from now');
+  ok(DP.windowLabel(sh([0, n - 2, n - 1])) === E.YEARS[0] + '; ' + E.YEARS[n - 2] + ' on', 'windows: now, then from a later season on');
+  ok(DP.windowLabel(sh([3])) === E.YEARS[3], 'windows: a single season');
+  ok(DP.windowLabel(E.YEARS.map(() => 1 / E.teams.length)) === 'Every season shown', 'windows: exactly average counts');
 }
 
 console.log(`${n - fails}/${n} checks passed`);

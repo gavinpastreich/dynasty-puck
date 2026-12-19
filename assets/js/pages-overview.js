@@ -296,9 +296,9 @@
         if (!document.body.contains(stb)) return;
         var ST = DP.stakes(sim), g = ST && ST.games.filter(function (x) { return x.a.t === me || x.b.t === me; })[0], x = g && (g.a.t === me ? g.a : g.b);
         if (x && ST.n === sc.week && x.sw >= 0.03) stb.innerHTML = 'Stakes: win → <b class="good">' + U.pct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + U.pct(x.poL) + '</b>';
-        // the playoff tile plays this week out from its pre-week projection; under it, the odds with the live score
+        // the playoff tile plays this week out from the nightly whole-week projection; under it, the odds with the live score
         var pt = x && typeof x.poLive === 'number' && ST.n === sc.week ? U.qs('[data-sim=po][data-t="' + me + '"]', el) : null, ptd = pt && pt.parentNode && U.qs('.d', pt.parentNode);
-        if (ptd) { ptd.textContent = U.pct(x.poLive) + ' with week ' + ST.n + '\'s live score'; ptd.title = 'The odds above play week ' + ST.n + ' out from its pre-week projection. This one weights your odds if you win, tie or lose it by the live chances (Playoff Picture, This week\'s stakes).'; }
+        if (ptd) { ptd.textContent = U.pct(x.poLive) + ' with week ' + ST.n + '\'s live score'; ptd.title = 'The odds above play week ' + ST.n + ' out from the nightly whole-week projection, not the score so far. This one weights your odds if you win, tie or lose it by the live chances (Playoff Picture, This week\'s stakes).'; }
       }); };
       if (!oddsLater.length) stakesLine();
       // your matchup day by day (win chance after each day, from data/weeks/dNN.js)
@@ -459,12 +459,12 @@
         // why the title odds sit where they do: ~30 ms (a playoff-week all-play and one simulated final), after this draw
         var why = U.qs('#t-why', el);
         if (why && DP.titleWhy) setTimeout(function () { if (!document.body.contains(why)) return; var wt = DP.titleWhy(t, sim); if (wt) { why.innerHTML = wt + ' <a href="#/playoffs">Playoff Picture →</a>'; why.hidden = false; } }, 0);
-        // mid-week: the same odds with this week's live score (the sim plays the week out from its pre-week projection);
+        // mid-week: the same odds with this week's live score (the sim plays the week out from the nightly whole-week projection);
         // after the first draw, since it simulates the rest of the matchup
         if (b && DP.poLive) setTimeout(function () {
           if (!document.body.contains(b)) return;
           var Lv = DP.poLive(t, sim);
-          if (Lv && Math.abs(Lv.live - Lv.po) >= 0.005) b.insertAdjacentHTML('afterbegin', '<span title="The odds above play week ' + Lv.wk + ' out from its pre-week projection. This weights the odds if you win, tie or lose it by the Live Scoreboard\'s chances (' + U.pct(Lv.pw) + ' to win).">' + U.pct(Lv.live) + ' with week ' + Lv.wk + '\'s live score</span><br>');
+          if (Lv && Math.abs(Lv.live - Lv.po) >= 0.005) b.insertAdjacentHTML('afterbegin', '<span title="The odds above play week ' + Lv.wk + ' out from the nightly whole-week projection, not the score so far. This weights the odds if you win, tie or lose it by the Live Scoreboard\'s chances (' + U.pct(Lv.pw) + ' to win).">' + U.pct(Lv.live) + ' with week ' + Lv.wk + '\'s live score</span><br>');
         }, 0);
         // 30 days ago, from the nightly odds history (Playoff Picture chart); the season's line under the season strip
         if (b && DP.loadValues) DP.loadValues(function (V) {

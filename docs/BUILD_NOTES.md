@@ -2812,3 +2812,48 @@ badges, all-play and the scorecard's headline numbers matched their own data). W
 - **Checks.** check_season.js: as-called calls valid and before each lock, the page's source per week, luck adds up to
   matchups × 15, rater uses `p.pre`, return-from-out rule, every used pick resolves, trade nets sum to 0, re-adds
   counted once, tied records.
+
+### Ninth data audit: forecast pages (2026-12-19)
+An independent audit of the Season Sim, Playoff Picture, Draft Race, Scenario Builder, Contention Windows and Buy Low /
+Sell High: the sims re-run in Node, the settled rules brute-forced, the regression flags rebuilt from the NHL API. What it
+found and what changed:
+- **Goalie shots against were estimated.** Buy Low / Sell High and the Player Rater used GAA x GP / (1 - SV%), which
+  assumes 60 minutes a game: up to 34% high for goalies pulled or in relief (Postava 125 vs his real 93), and 3 of 73
+  goalie flags came from it. The build now publishes this season's real shots against (`p.sa`, from the NHL goalie
+  summary it already reads); both pages use it and mark an estimate with "~" only when it is missing. Takes effect with
+  the next nightly build. The Rater's league GAA is now Σ GAA·GP / Σ GP.
+- **Settled spots ignored the head-to-head games left.** Clinched / eliminated was points-only: a team whose last game is
+  against a rival it has to pass can be out even when its maximum still reaches 8th. `DP.poExact` now checks every way
+  the remaining games can go (a max-flow test of whether the others' results fit under a cap; up to 4,000 combinations of
+  which teams finish above, otherwise left "alive"). In the auditor's week-24 case Wags is out, nbracken and mertin stay
+  alive, PuckLuck is in. Sampled soundness: 60 random late-season standings at each of two seeds, 372 eliminated and 588
+  clinched calls, none contradicted by 3,000 sampled finishes each. At most 6 ms.
+- **Other playoff formats in the sim** (Rules lab, commissioner what-ifs): with 6 teams the draft slots were never filled
+  (the page showed pick #0.0), and with 4 teams nobody reached "round 2" (it was counted only when a round had 4 games).
+  Both fixed; the bracket now comes from `DP.meta.playoffs.bracket` (config) instead of a hard-coded 1v8, 4v5, 3v6, 2v7.
+  The 8-team sim is unchanged byte for byte.
+- **Scenario noise.** A picked matchup was re-drawn from the main random stream, so every later draw moved and teams not
+  in the picked game changed by up to 1.7 points of title odds. Forced games now draw once from the main stream (so it
+  stays in step) and re-draw from a second stream: the other teams' simulated records are now identical with or without
+  the pick, uninvolved teams' title changes fell to 0.2-0.4 points (SD over 10 seeds), and the Draft Race win cost's SD
+  fell from 1.37 to 0.94 points. The Scenario Builder with no picks is now exactly the Season Sim (it used another seed);
+  the notes give the remaining noise (about 1 point, 2 for the teams in a picked matchup), and the Draft Race win cost is
+  shown to the whole point.
+- **Wording that didn't match the model.** The bracket hint and Rules section 16 said seeds come from the average seed;
+  they come from the projected category win % with each division's projected leader in seeds 1-2. "The pre-week
+  projection, so its numbers don't move during the week" was wrong: the nightly sim plays the whole week in progress
+  from that night's projection (not the score so far), so it moves with each nightly update (Rules, Standings, Playoff
+  Picture, dashboard tooltips). The Season Sim said "full 24-week season" and showed played weeks as projections: it now
+  says it starts from the real standings and shows played weeks' real W-L-T; its seed hint says playoff seed, not
+  standings place; its "Run again" no longer changes the odds on other pages.
+- **Tiebreak.** The sim splits exact ties by more category wins, then a coin flip; Fantrax doesn't publish its tiebreak
+  (it lists nbracken above nebsnave at 87-59-19). Now a labelled assumption on the Rules page, and the Standings
+  division cards keep Fantrax's order for exact ties (they used the projection).
+- **Contention Windows labels** came from unstated z-score cut-offs ("Now; core ages out fast", "Core peaks vs league
+  ..."). The Window column is now the seasons whose projected title share beats an average team's 1 in 14, as ranges
+  ("2026-27 to 2028-29", "2030-31 on", "Every season shown"), with the rule in the page header.
+- **Re-checked, no change:** the weekly odds' calibration (today's model, weeks 1-11: 57.3 favorite wins expected,
+  56.5 earned, Brier .157, best temperature 1.05).
+- **Checks.** check_season.js: the week-24 case, a sampled soundness check of settled spots, 6-team slots sum to 1 per
+  team and per slot, 4-team round 2 = final, a pick leaves other teams' records unchanged, no-pick Scenario = Season Sim,
+  goalie luck uses `p.sa`, Windows labels.

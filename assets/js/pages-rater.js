@@ -51,12 +51,14 @@
       var pgS = E.sum(Object.keys(zp).map(function (k) { return zp[k]; }));
       return { p: p, gp: gp, z: z, zp: zp, tot: E.sum(Object.keys(z).map(function (k) { return z[k]; })), pg: pgS, projPg: projPg, hasProj: !!pr, vs: pgS - projPg, kind: 'S' };
     });
-    // goalies: [GP, W, GAA, SV%, SHO]; shots against estimated from GAA and SV% (GA = GAA x GP, SA = GA / (1 - SV%))
+    // goalies: [GP, W, GAA, SV%, SHO]; shots against = the NHL's count (p.sa, from 2026-12-19), else estimated from GAA and
+    // SV% (GA = GAA x GP, SA = GA / (1 - SV%)), which runs high for goalies pulled or in relief (ninth data audit)
     var refG = G.filter(function (p) { return p.ytd[0] >= 5; });
+    var saOf = function (p) { var y = p.ytd; return p.sa > 0 ? p.sa : y[3] < 1 ? y[2] * y[0] / Math.max(0.01, 1 - y[3]) : 0; };
     var lgSA = 0, lgGA = 0, lgGP = 0;
-    refG.forEach(function (p) { var y = p.ytd, ga = y[2] * y[0]; lgGA += ga; lgSA += y[3] < 1 ? ga / Math.max(0.01, 1 - y[3]) : 0; lgGP += y[0]; });
-    var lgSV = lgSA ? 1 - lgGA / lgSA : 0.9, lgGAA = lgGP ? lgGA / lgGP : 3;
-    var gx = function (p) { var y = p.ytd, ga = y[2] * y[0], sa = y[3] < 1 ? ga / Math.max(0.01, 1 - y[3]) : 0; return { W: y[1], SHO: y[4], GAA: (lgGAA - y[2]) * y[0], SV: (y[3] - lgSV) * sa }; };
+    refG.forEach(function (p) { var y = p.ytd, sa = saOf(p); lgGA += sa ? sa * (1 - y[3]) : y[2] * y[0]; lgSA += sa; lgGP += y[0]; });
+    var lgSV = lgSA ? 1 - lgGA / lgSA : 0.9, lgGAA = lgGP ? E.sum(refG.map(function (p) { return p.ytd[2] * p.ytd[0]; })) / lgGP : 3;
+    var gx = function (p) { var y = p.ytd, sa = saOf(p); return { W: y[1], SHO: y[4], GAA: (lgGAA - y[2]) * y[0], SV: (y[3] - lgSV) * sa }; };
     GKC.forEach(function (c) { stg[c[0]] = { tot: stats(refG.map(function (p) { return gx(p)[c[0]]; })), pg: stats(refG.map(function (p) { return gx(p)[c[0]] / p.ytd[0]; })) }; });
     G.forEach(function (p) {
       var x = gx(p), gp = p.ytd[0], z = {}, zp = {};

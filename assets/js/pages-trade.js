@@ -20,6 +20,19 @@
     var E = DP.E, c = E.contention()[t]; if (!c) return '';
     return '<span class="badge ' + (c.tier === 'contender' ? 'good' : c.tier === 'bubble' ? 'warn' : 'info') + '" title="' + esc('2026-27 title odds ' + U.pct(c.champ, 1) + ' · win-now weight ×' + U.fmt(c.k[0], 2)) + '">' + esc(E.TIER[c.tier]) + '</span>';
   };
+  // Contention Windows: the seasons whose projected title share beats an average team's (1 in n), as ranges
+  // ("2026-27 to 2028-29", "2030-31 on"). Stated rule instead of the old labels' unstated z-score cut-offs (ninth data audit).
+  DP.windowLabel = function (share) {
+    var E = DP.E, Y = E.YEARS, bar = 1 / E.teams.length, runs = [], a = -1;
+    for (var y = 0; y <= Y.length; y++) {
+      var on = y < Y.length && share[y] >= bar;
+      if (on && a < 0) a = y;
+      if (!on && a >= 0) { runs.push([a, y - 1]); a = -1; }
+    }
+    if (!runs.length) return 'No season above average';
+    if (runs.length === 1 && runs[0][0] === 0 && runs[0][1] === Y.length - 1) return 'Every season shown';
+    return runs.map(function (r) { return r[1] === Y.length - 1 && r[0] > 0 ? Y[r[0]] + ' on' : r[0] === r[1] ? Y[r[0]] : Y[r[0]] + ' to ' + Y[r[1]]; }).join('; ');
+  };
   DP.deadlineNote = function (opts) {
     var E = DP.E, dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, end = E.seasonEnd(), now = E.now();
     if (E.tradesClosed()) return '<div class="callout warn">The trade deadline (' + esc(E.deadlineText()) + ') has passed. Trades reopen after the season; anything built here is an offseason idea, and this-season value no longer counts for a deal made then.</div>';

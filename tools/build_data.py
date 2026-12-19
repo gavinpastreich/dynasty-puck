@@ -1301,6 +1301,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             sv = (ROS_K_G["SV"] * b[2] + g * (h["sv"] or b[2])) / (ROS_K_G["SV"] + g)
             sho = (ROS_K_G["SHO"] * b[3] + h["sho"]) / (ROS_K_G["SHO"] + g)
             p["ytd"], p["pre"] = ytd, pre
+            p["sa"] = h["sa"] or 0   # real shots against this season (the Buy Low / Sell High page; was GAA x GP / (1 - SV%), up to 34% high)
             p["p26"] = [round(tot_gp, 1), round(w_r * tot_gp, 2), round(gaa, 3), round(sv, 4), round(sho * tot_gp, 2)]
             g_rates.append((p, [w_r, gaa, sv, sho], tot_gp, g))
         n += 1
@@ -2999,7 +3000,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
         for k in ("nhl", "fd", "wv", "rk", "dob", "sh", "ht", "wt", "nat", "hs", "nt", "slug", "dr", "car", "h", "tkc",
-                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "pre", "av", "mis", "al", "ig", "l14", "ice", "i14", "adp", "svFill", "nros"):
+                  "c", "act27", "cgps", "dep", "inj", "fs", "fxnew", "ytd", "sa", "pre", "av", "mis", "al", "ig", "l14", "ice", "i14", "adp", "svFill", "nros"):
             if p.get(k) not in (None, 0, [], ""):
                 o[k] = p[k]
         # a worked-out availability of 0 (sent down with no recent games, or no NHL team) is kept: without it the engine
