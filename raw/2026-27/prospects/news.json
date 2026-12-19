@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-18T19:13+00:00",
+"fetched": "2026-12-18T23:59+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -225,6 +225,16 @@
 "w": 1
 }
 ],
+"d27:filipkovalcik": [
+{
+"d": "2026-12-18",
+"k": [],
+"s": "The Hockey News",
+"t": "Prospect Watch: Filip Kovalcik Is Ready To Push For More With Slovakia At World Juniors",
+"u": "https://thehockeynews.com/news/latest-news/prospect-watch-filip-kovalcik-is-ready-to-push-for-more-with-slovakia-at-world-juniors",
+"w": 2
+}
+],
 "d27:jaakkowycisk": [
 {
 "d": "2026-12-03",
@@ -289,6 +299,16 @@
 "t": "NHL PROSPECTS:  AUSTRIA, GERMANY AND SWITZERLAN Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated Prospect Taking a Big Step",
 "u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-austria-germany-switzerlan-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step/",
 "w": 1
+}
+],
+"d27:jonasvanicek": [
+{
+"d": "2026-12-09",
+"k": [],
+"s": "Draft Prospects Hockey",
+"t": "2027 NHL Draft Prospect Report – Jonas Vanicek (C)",
+"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-jonas-vanicek-c",
+"w": 2
 }
 ],
 "d27:kadenmcgregor": [
@@ -1857,6 +1877,14 @@
 "w": 2
 },
 {
+"d": "2026-12-18",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Adam Sykora Can Help the Rangers’ Bottom Six",
+"u": "https://thehockeywriters.com/adam-sykora-can-help-the-rangers-bottom-six/",
+"w": 2
+},
+{
 "d": "2026-12-07",
 "k": [],
 "s": "Blue Seat Blogs (NYR)",
@@ -2862,6 +2890,14 @@
 "w": 2
 },
 {
+"d": "2026-12-18",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "A few ‘dark horse’ Flames prospects are having good seasons",
+"u": "https://flamesnation.ca/news/calgary-flames-prospect-report-chase-harrington-joe-iginla-dec-2026",
+"w": 1
+},
+{
 "d": "2026-12-15",
 "k": [
 "call-up"
@@ -2937,6 +2973,14 @@
 }
 ],
 "n8484240": [
+{
+"d": "2026-12-18",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Scenes from Canucks practice: Willander rejoins group after missing game in Anaheim",
+"u": "https://canucksarmy.com/news/scenes-vancouver-canucks-practice-tom-willander-rejoins-group-missing-game-anaheim-ducks",
+"w": 2
+},
 {
 "d": "2026-12-17",
 "k": [],
@@ -3201,6 +3245,24 @@
 }
 ],
 "n8484768": [
+{
+"d": "2026-12-18",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "Flames’ Zayne Parekh to miss Saturday’s game with upper-body injury",
+"u": "https://www.dailyfaceoff.com/news/calgary-flames-zayne-parekh-upper-body-injury-scott-sabourin-nhl-news-lightning-panthers",
+"w": 2
+},
+{
+"d": "2026-12-18",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames get bad news on Zayne Parekh after scary hit against Tampa",
+"u": "https://dailyhive.com/offside/calgary-flames-bad-news-parekh-hit-tampa",
+"w": 2
+},
 {
 "d": "2026-12-03",
 "k": [],
@@ -4062,6 +4124,28 @@
 "w": 1
 }
 ],
+"n8484857": [
+{
+"d": "2026-12-18",
+"k": [
+"call-up"
+],
+"s": "Daily Faceoff",
+"t": "Kings’ Darcy Kuemper placed on injured reserve; Carter George recalled",
+"u": "https://www.dailyfaceoff.com/news/darcy-kuemper-los-angeles-kings-carter-george-nhl-injury-news-recalled-ontario-reign",
+"w": 2
+},
+{
+"d": "2026-12-18",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Kings Place Darcy Kuemper On IR, Recall Carter George",
+"u": "https://www.prohockeyrumors.com/2026/12/kings-place-darcy-kuemper-on-ir-recall-carter-george.html",
+"w": 2
+}
+],
 "n8484859": [
 {
 "d": "2026-12-06",
@@ -4123,6 +4207,14 @@
 "s": "NHL.com",
 "t": "Hutson staying focused for Capitals despite growing Calder hype",
 "u": "https://www.nhl.com/news/cole-hutson-staying-focused-for-washington-capitals-despite-growing-calder-hype",
+"w": 2
+},
+{
+"d": "2026-12-18",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Matthew Tkachuk marvels at Cole Hutson’s creative fake-shot assist: ‘I’ve never seen that in a game from another player’",
+"u": "https://russianmachineneverbreaks.com/2026/12/18/matthew-tkachuk-cole-hutson-fake-shot-assist-reaction-wingmen/",
 "w": 2
 },
 {
@@ -4213,14 +4305,6 @@
 "s": "Sportsnet",
 "t": "Capitals’ Hutson fools Avalanche with deft shot fake on Protas goal",
 "u": "https://www.sportsnet.ca/nhl/video/capitals-hutson-fools-avalanche-with-deft-shot-fake-on-protas-goal/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "Sportsnet",
-"t": "Sunday Overreactions: Cole Hutson emerging as NHL’s most creative player",
-"u": "https://www.sportsnet.ca/nhl/article/sunday-overreactions-cole-hutson-emerging-as-nhls-most-creative-player/",
 "w": 2
 }
 ],
@@ -4457,6 +4541,14 @@
 "t": "Penguins place Rakell, Lizotte on IR, call Bill Zonnon up from AHL",
 "u": "https://www.pensburgh.com/general/84668/penguins-place-rakell-lizotte-on-ir-call-bill-zonnon-up-from-ahl",
 "w": 2
+},
+{
+"d": "2026-12-18",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Penguins Announce Several Roster Moves",
+"u": "https://www.prohockeyrumors.com/2026/12/penguins-announce-several-roster-moves.html",
+"w": 1
 }
 ],
 "n8485358": [
@@ -5196,6 +5288,14 @@
 }
 ],
 "n8485414": [
+{
+"d": "2026-12-18",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Kings Place Darcy Kuemper On IR, Recall Carter George",
+"u": "https://www.prohockeyrumors.com/2026/12/kings-place-darcy-kuemper-on-ir-recall-carter-george.html",
+"w": 1
+},
 {
 "d": "2026-12-04",
 "k": [],
@@ -6528,21 +6628,21 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6563,7 +6663,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "1 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6577,7 +6677,7 @@
 {
 "n": 10,
 "name": "Pensburgh (PIT)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.pensburgh.com/rss/index.xml"
 },
@@ -6654,14 +6754,14 @@
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -6675,7 +6775,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6689,7 +6789,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -6710,7 +6810,7 @@
 {
 "n": 10,
 "name": "Draft Prospects Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.draftprospectshockey.com/feed/"
 },
@@ -6757,5 +6857,5 @@
 "url": "https://recruitscouting.com/feed/"
 }
 ],
-"tracked": 639
+"tracked": 641
 }

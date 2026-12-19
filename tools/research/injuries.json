@@ -3,6 +3,19 @@
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages, read nightly. Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
+   "name": "Jeff Malott",
+   "team": "ANA",
+   "pos": "F",
+   "status": "IR",
+   "injury": "",
+   "ret": "Week-to-week",
+   "detail": "Malott is considered week-to-week with a lower-body injury.",
+   "date": "2026-12-18",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/anaheim-ducks/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Tim Washe",
    "team": "ANA",
    "pos": "F",
@@ -333,9 +346,9 @@
    "pos": "G",
    "status": "DTD",
    "injury": "",
-   "ret": "Day-to-day",
-   "detail": "Gibson is day-to-day with an undisclosed injury.",
-   "date": "2026-12-15",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
@@ -783,13 +796,13 @@
    "holdout": false
   },
   {
-   "name": "Elmer Soderblom",
+   "name": "Evgeni Malkin",
    "team": "PIT",
-   "pos": "",
-   "status": "IR",
-   "injury": "upper-body",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "undisclosed",
    "ret": "",
-   "detail": "Soderblom (upper-body) has been activated from IR.",
+   "detail": "Malkin (undisclosed) will not play Friday vs. the Kraken.",
    "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
@@ -848,19 +861,6 @@
    "holdout": false
   },
   {
-   "name": "Jared McCann",
-   "team": "SEA",
-   "pos": "",
-   "status": "IR",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "McCann (lower-body) will be a game-time decision vs. Pittsburgh on Friday.",
-   "date": "2026-12-18",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Mackie Samoskevich",
    "team": "SEA",
    "pos": "F",
@@ -908,6 +908,19 @@
    "ret": "",
    "detail": "Dube will be re-evaluated in eight weeks after suffering a neck injury vs. San Jose.",
    "date": "2026-10-10",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/st-louis-blues/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Pavel Buchnevich",
+   "team": "STL",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Buchnevich left Thursday’s game vs. Boston with an undisclosed injury and did not return.",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/st-louis-blues/line-combinations",
    "holdout": false
@@ -1139,9 +1152,9 @@
    "pos": "F",
    "status": "DTD",
    "injury": "undisclosed",
-   "ret": "",
-   "detail": "Olofsson (undisclosed) will not play Wednesday vs. the Sharks.",
-   "date": "2026-12-16",
+   "ret": "Day-to-day",
+   "detail": "Olofsson (undisclosed) will remain out vs. New York on Friday and is considered day-to-day.",
+   "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "holdout": false
