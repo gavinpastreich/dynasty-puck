@@ -43,7 +43,7 @@
     var low = onRoster.filter(function (p) { return !hurt(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0; }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, minors: p.sal26, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
-    }).sort(function (a, b) { return (a.p.DV || 0) - (b.p.DV || 0) || (a.use === null ? 0 : a.use - b.use); }).slice(0, 4); // cheapest to lose first (dynasty value)
+    }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value plus the dead cap a drop leaves (E.dropKey), then how often he starts
     return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, low: low, asOf: asOf, wi: wi,
       all: space - E.sum(rows.map(function (r) { return r.add; })) };
   };
@@ -63,7 +63,7 @@
       }).join('') + '</tbody></table></div>';
     if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
     if (X.full) {
-      h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
+      h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out. Cheapest to lose first: what a drop costs (his dynasty value plus the dead cap it leaves), then how often he starts.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
       X.toIR.forEach(function (o) { h += '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving him to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; });
       X.low.forEach(function (o) {
         h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + (o.use !== null && o.of ? ', starts ' + o.use + ' of the ' + o.of + ' weeks left in the optimal lineup' : '') + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + U.m(o.dead) + ' stays as dead cap every remaining year)' : '') + '.</li>';
@@ -151,7 +151,7 @@
           { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return U.m(p.sal26); } },
           { k: 'war', ph: 1, l: 'WAR 26-27', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); }, title: 'Projected 2026-27 WAR (model)' },
           { k: 'price', ph: 1, l: '2027 price', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.price : null; }, f: function (p) { var x = DP.htdValue(p); return x ? U.m(x.price, 1) + ' <span class="faint small">' + x.term + 'y</span>' : '–'; }, title: 'Model estimate of his 2027 auction price (middle) and the term that price sets' },
-          { k: 'htd', ph: 1, l: 'Hometown discount', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.total : null; }, f: function (p) { var x = DP.htdValue(p); return x ? '<b>' + U.m(x.total, 1) + '</b> <span class="faint small">' + U.m(x.perYr, 2) + '/yr</span>' : '–'; } }
+          { k: 'htd', ph: 1, l: 'Hometown discount', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.total : null; }, f: function (p) { var x = DP.htdValue(p); return x ? '<b>' + U.m(x.total, 2) + '</b>' + (x.term > 1 ? ' <span class="faint small">' + U.m(x.perYr, 2) + '/yr × ' + x.term + '</span>' : '') : '–'; } }
         ].concat(extra || []);
       };
       // buyers with the cap room for him: a column only when it differs between rentals (it read 9 on all 40, since every

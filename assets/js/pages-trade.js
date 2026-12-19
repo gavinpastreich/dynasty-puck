@@ -55,7 +55,7 @@
     // is mostly next season's (the text said "veterans" above a list led by 22-year-olds. HQ usability test)
     var top1 = E.teams.reduce(function (m, x) { return Math.max(m, C[x].k[1] || 0); }, 0), two = E.YEARS.length > 1 && c.k[1] < 0.9 && top1 > c.k[1];
     return { key: 'sell', short: c.rise ? 'Build for ' + E.YEARS[c.rise] : 'Sell & build', text: 'Not a title team this season (' + U.pct(c.champ, 1) + ' title odds)' + (two ? ' and not projected to be one in ' + E.YEARS[1] : '') + '. ' +
-      (two ? E.YEARS[0] + ' and ' + E.YEARS[1] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' and ×' + U.fmt(c.k[1], 2) + ' to you, but up to ×' + U.fmt(top, 2) + ' and ×' + U.fmt(top1, 2) + ' to a contender, so players whose value comes in those two seasons (veterans, and young regulars on deals that end by then) should fetch more in picks and prospects than they add here.'
+      (two ? E.YEARS[0] + ' and ' + E.YEARS[1] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' and ×' + U.fmt(c.k[1], 2) + ' to you (×1 = its worth to an average team), but up to ×' + U.fmt(top, 2) + ' and ×' + U.fmt(top1, 2) + ' to a contender, so players whose value comes in those two seasons (veterans, and young regulars on deals that end by then) should fetch more in picks and prospects than they add here.'
         : E.YEARS[0] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' to you but up to ×' + U.fmt(top, 2) + ' to a contender, so veterans on short deals should fetch more in picks and young players than they add here.') + (c.rise ? ' The core already under contract stacks up well against the league by ' + E.YEARS[c.rise] + ', so build toward that.' : '') };
   };
   // "Team context" card for a trade: use value (roster fit x window) for each team
@@ -475,17 +475,19 @@
   // Trade Finder scoring: each side's use value (roster fit x window). Mutual fit rewards deals where the worse-off
   // side still gains; market value keeps the deals realistic.
   function mutual(mine, theirs) { return Math.min(mine, theirs) + 0.25 * (mine + theirs); }
-  // 2026-27 cap room for both teams after a swap (me gets inP, sends outP); each team's own cap, IR relief included
+  // 2026-27 cap room for both teams after a swap (me gets inP, sends outP); each team's own cap, counted once the IR
+  // players the projection brings back this season return, as the Team Hub's sell list and the Trade Machine count it
+  // (tenth HQ usability test: the Hub said no buyer had room for Meier while the Finder's top deal had no cap flag)
   function capFit(me, them, inP, outP) {
     var E = DP.E, ids = function (l) { var o = {}; l.forEach(function (p) { o[p.id] = 1; }); return o; }, a = ids(outP), b = ids(inP);
-    var mine = E.teamCap(me, E.rosters[me].filter(function (p) { return !a[p.id]; }).concat(inP))[0].space;
-    var theirs = E.teamCap(them, E.rosters[them].filter(function (p) { return !b[p.id]; }).concat(outP))[0].space;
-    return { mine: mine, theirs: theirs, ok: mine >= -0.0005 && theirs >= -0.0005 };
+    var cm = E.capWithIR(me, E.rosters[me].filter(function (p) { return !a[p.id]; }).concat(inP));
+    var ct = E.capWithIR(them, E.rosters[them].filter(function (p) { return !b[p.id]; }).concat(outP));
+    return { mine: cm.low, theirs: ct.low, mineNow: cm.space, theirsNow: ct.space, ok: cm.low >= -0.0005 && ct.low >= -0.0005 };
   }
   function capBadge(f, them) {
     if (f.ok) return '';
-    var who = f.mine < -0.0005 ? 'You' : U.teamName(them), by = f.mine < -0.0005 ? -f.mine : -f.theirs;
-    return ' <span class="badge bad" title="' + esc(who + ' would be ' + U.m(by) + ' over the 2026-27 cap after this deal. Cap space can be part of a trade: open it in the Trade Machine to add some.') + '">' + esc(who === 'You' ? 'you' : who) + ' ' + U.m(by, 1) + ' over cap</span>';
+    var who = f.mine < -0.0005 ? 'You' : U.teamName(them), by = f.mine < -0.0005 ? -f.mine : -f.theirs, now = f.mine < -0.0005 ? f.mineNow : f.theirsNow;
+    return ' <span class="badge bad" title="' + esc(who + ' would be ' + U.m(by) + ' over the 2026-27 cap after this deal' + (now >= -0.0005 ? ' once ' + (who === 'You' ? 'your' : 'their') + ' injured players come back from IR (it fits today, with ' + U.m(now) + ' to spare)' : '') + '. Cap space can be part of a trade: open it in the Trade Machine to add some.') + '">' + esc(who === 'You' ? 'you' : who) + ' ' + U.m(by, 1) + ' over cap</span>';
   }
   function puntNote(punt) {
     var E = DP.E; if (!punt || !punt.length) return '';
@@ -516,7 +518,7 @@
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' is worth <b>' + U.fmt(vx, 1) + '</b> on the market (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + '<div id="f-t"></div>';
     ui.table(U.qs('#f-t', box), {
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
@@ -551,7 +553,7 @@
       var mine = E.useValue(me, [y], players, L, punt).total - pv, theirs = E.useValue(y.gm, players, [y], L).total + pv;
       return { list: list, v: E.sum(list.map(function (a) { return a.v; })), mine: mine, theirs: theirs, score: mutual(mine, theirs), fit: capFit(me, y.gm, [y], players) };
     }).sort(function (a, b) { return b.score - a.score; }).slice(0, 25);
-    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm) + ') is worth <b>' + U.fmt(vy, 1) + '</b> on the market. Packages of one or two of your assets within ±20%, ranked by how much both teams gain for their own situation (roster fit × win-now weight). You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' +
+    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm) + ') has a trade value of <b>' + U.fmt(vy, 1) + '</b>. Packages of one or two of your assets within ±20%, ranked by how much both teams gain for their own situation (roster fit × win-now weight). You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' +
       // as "Who could I get for X?" says it (seventh HQ usability test): no package helps both sides
       (pk.length && pk[0].score <= 0 ? '<div class="callout warn">No package in this range clearly helps both teams. ' + esc(y.n) + ' may be worth more to ' + esc(U.teamName(y.gm)) + ' than anything here is, or worth less to you than his market value; the best rows show which side comes up short.</div>' : '') +
       (pk.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Package</th><th class="num">Market value</th><th class="num">For you</th><th class="num">For them</th><th class="num">Mutual fit</th><th></th></tr></thead><tbody>' + pk.map(function (x) {
@@ -667,7 +669,8 @@
       var E = DP.E, me = DP.state.team, P = DP.league.picks.filter(function (p) { return p.year >= 2027; });
       var years = U.uniq(P.map(function (p) { return p.year; })).sort();
       var h = '<div class="page-head"><h1>🎟️ League Draft Picks</h1><p class="sub">3-round league draft; picks exist through ' + years[years.length - 1] + ' and a new year is added after each draft. Ownership comes from Fantrax\'s own list of every future pick, refreshed each night; the trade history (each team starts with its own picks) is replayed only to show how each pick moved, and Fantrax wins where the two differ. Order: reverse standings, champion picks 14th.</p></div>';
-      h += '<div class="grid g2"><div class="card span2"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover for value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '<th class="num">Exp. 2027 slot</th></tr></thead><tbody>';
+      if (me && DP.picksSummary) h += '<div class="callout" style="margin-bottom:14px"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me).replace(' <a href="#/picks">All picks →</a>', '') + '</div>';
+      h += '<div class="grid g2"><div class="card span2"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '<th class="num">Exp. 2027 slot</th></tr></thead><tbody>';
       E.teams.forEach(function (t) {
         h += '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { b: 1 }) + '</td>';
         years.forEach(function (y) {

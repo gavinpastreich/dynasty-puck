@@ -2857,3 +2857,49 @@ found and what changed:
 - **Checks.** check_season.js: the week-24 case, a sampled soundness check of settled spots, 6-team slots sum to 1 per
   team and per slot, 4-team round 2 = final, a pick leaves other teams' records unchanged, no-pick Scenario = Season Sim,
   goalie luck uses `p.sa`, Windows labels.
+
+### Tenth usability pass on the HQ (2026-12-19)
+A test run as a new manager taking over an orphaned team (Milwaukee Musketeers) a week before the holiday break: learn
+the league, find out what the team owns, make a plan and set week 13, on a desktop and a Pixel 7. The numbers agreed
+across pages; these were the problems and what changed:
+- **The lineup fix broke the roster limit.** The week 13 "4 changes" called up two minor-leaguers, which made 25 players
+  on an Active + Bench of 23, and the optimal bench took a third player from the Minors (a graduated MNR player, who can't
+  be sent back down once promoted). `E.lineup` now fills the bench from the active roster first. `E.lineupCheck` adds
+  `room` when the call-ups go past `E.rosterLimit()` (Fantrax's maxTotalPlayers): how many players have to go and the
+  cheapest moves from `E.roomMoves` (an injured player to IR, an MNR player not yet graduated to a Minors slot, else the
+  drop that costs least), the cap space after them, three other options and what the best lineup without call-ups
+  projects. The Team Hub lineup check, the compact check and the Dashboard to-do show it. An IR move for a player listed
+  day-to-day says it depends on Fantrax letting him into an IR slot. The note on promoting an MNR player says a graduated
+  one stays on the active roster for good.
+- **"Cheapest to drop" ignored dead cap.** The IR card and the Pickup Planner sorted by dynasty value, which put a $1.40M
+  dead-cap drop ahead of a free one and the team's two starting goalies first (each contract season's value is floored
+  at what dropping him would cost, so an overpaid player's dynasty value is about minus his dead cap: the lowest on the
+  team). `E.dropCost(p)` = dynasty value + the dead cap a drop leaves in each season, in wins at that season's price,
+  discounted like the dynasty value; for those goalies it comes to about 0, so ties are common. Drops are ordered by
+  `E.dropKey`: drop cost in half-win steps, then total dead cap, then how often he starts, then dynasty value.
+- **The Trade Finder's cap check ignored injured players' return** while the Team Hub's sell list counted it, so the two
+  disagreed on whether a buyer had room. Both now use the space once the IR players the projection brings back this
+  season return; the badge says when a deal fits today but not then.
+- **Rules page:** contract types defined (from the roster legend), the roster slots (23 Active + Bench, Minors and IR
+  outside it), when lineups lock (when the Fantrax period starts), team names instead of Fantrax codes for traded cap, a
+  plainer goalie-minimum line (what the site does first: Fantrax's scoring, GAA and SV% only), and a contents list for the
+  70 methods sections with a jump bar to the four parts of the page.
+- **Words a newcomer can't hover on a phone:** the Team Hub explains WAR and dynasty value under its tiles; free-agent
+  targets say what "+1.5 category wins" means; the win-now weight says ×1 is an average team's; the waiver badge reads
+  "waivers" (a "W" read like the Wins category); "market" now means only the trade value (the roster's "Market" column
+  is "Worth $", the cap dollars his WAR is worth, and the sell list says "dynasty value").
+- **Smaller fixes:** the Offseason Planner shows the seasons left on a deal, not the original term ("3y" for a deal with
+  two seasons left); the Weekly Preview's goalie-minimum risk says it assumes each team's best two goalies (Opponent
+  Scouting and Commissioner Checks use the goalies actually set); the hometown discount prints one amount at one
+  rounding; dead cap is named on the Dashboard and Team Hub cap tiles; the Team Hub and Draft Picks page list the picks a
+  team owns and the ones it traded away in words; the Dashboard shows "Start here" to a manager with a team picked until
+  the tour is opened or hidden; on a phone the Offseason Planner puts the contract before the decision column, the Team
+  Hub roster drops the owner column and brings salary, contract end and dynasty value next to the name, and Contention
+  Windows shows the season heat map first; the Trade Value Chart lists the asset before its tier and notes a pick
+  weight above ×1.5.
+- **Left as is:** four different win chances for one matchup (each one is labelled: the matchup page's own simulation,
+  best lineups on both sides, a tuned lineup against the set one, the Pickup Planner's after a pickup).
+- **Checks.** check_season.js: roster room for every team whose call-ups go past the limit (the count, no player the fix
+  starts, no graduated MNR sent down, IR then Minors then drops, drops in cost order, the note names each move), the bench
+  from the active roster, drop cost never below dynasty value and equal to it with no dead cap, the IR card and Pickup
+  Planner in cost order, the picks summary lists every pick, dead cap named in the tile.

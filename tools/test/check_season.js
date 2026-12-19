@@ -40,7 +40,7 @@ E.teams.forEach((t) => {
   ok(X.n === ros.filter((p) => p.fs === 'A' || p.fs === 'R').length && X.full === (X.n >= lim), `${t}: Active + Bench count`);
   ok(X.toIR.every((o) => (o.p.fs === 'A' || o.p.fs === 'R') && o.p.inj && /OUT|IR|Injured/i.test(o.p.inj[0])), `${t}: IR suggestions are injured players on the active roster`);
   ok(X.low.every((o) => near(o.drop, o.p.sal26 * (E.deadCapCounts(o.p) ? 1 - E.RULES.deadCapPct : 1)) && near(o.drop + o.dead, o.p.sal26)), `${t}: drop frees salary minus dead cap`);
-  ok(X.low.every((o, i) => i === 0 || (o.p.DV || 0) >= (X.low[i - 1].p.DV || 0)), `${t}: cheapest to lose first`);
+  ok(X.low.every((o, i) => i === 0 || E.cmpKeys(E.dropKey(X.low[i - 1].p, X.low[i - 1].use), E.dropKey(o.p, o.use)) <= 0), `${t}: cheapest to lose first (dynasty value plus dead cap, then use)`);
 });
 const use = DP.lineupUsage(E.teams[0]), lw = E.lockWeek();
 ok(use._n === (lw === null ? 0 : Math.max(0, E.REG_WEEKS - lw)) && Object.keys(use).every((k) => k === '_n' || use[k] <= use._n), 'lineup usage counts the weeks left');
@@ -1253,6 +1253,72 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   ok(DP.windowLabel(sh([0, n - 2, n - 1])) === E.YEARS[0] + '; ' + E.YEARS[n - 2] + ' on', 'windows: now, then from a later season on');
   ok(DP.windowLabel(sh([3])) === E.YEARS[3], 'windows: a single season');
   ok(DP.windowLabel(E.YEARS.map(() => 1 / E.teams.length)) === 'Every season shown', 'windows: exactly average counts');
+}
+
+// ---- tenth HQ usability test (a new manager taking over a team): roster room for the lineup fix, drops by what they
+// cost (dynasty value plus dead cap), the bench from the active roster, picks and dead cap in words
+{
+  const wiR = E.lockWeek() === null ? 0 : E.lockWeek(), lim = E.rosterLimit(), L0 = E.RULES.lineup;
+  ok(lim === (((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || L0.F + L0.D + L0.G + L0.bench), 'roster limit: Fantrax max Active + Bench');
+  const rank = (m) => (m.how === 'IR' ? 0 : m.how === 'minors' ? 1 : 2);
+  let nRoom = 0, benchOk = 0, benchN = 0;
+  E.teams.forEach((t) => {
+    const ros = E.rosters[t], chk = E.lineupCheck(t, wiR);
+    if (!chk || !chk.start) return;
+    // the optimal bench comes from Active/Bench players when there are enough of them
+    const lu = chk.opt && chk.opt.lu, used = {}; if (!lu) return;
+    lu.F.concat(lu.D, lu.G).forEach((x) => { used[x.p.id] = 1; });
+    const freeAR = ros.filter((p) => !used[p.id] && (p.fs === 'A' || p.fs === 'R') && p.r).length;
+    if (freeAR >= L0.bench) { benchN++; if (lu.bench.every((x) => x.p.fs !== 'M' && x.p.fs !== 'IR')) benchOk++; }
+    const nAR = ros.filter((p) => p.fs === 'A' || p.fs === 'R').length, up = chk.start.filter((x) => x.p.fs === 'M' || x.p.fs === 'IR').length;
+    if (nAR + up > lim) {
+      nRoom++;
+      const R = chk.room;
+      ok(R && R.now === nAR && R.over === nAR + up - lim && R.lim === lim, t + ': roster room counts the call-ups against the limit');
+      if (!R) return;
+      ok(R.moves.length === Math.min(R.over, R.moves.length + R.alt.length) || R.short, t + ': as many moves as the roster is over (or says it is short)');
+      const keep = {}; chk.start.forEach((x) => { keep[x.p.id] = 1; });
+      const all = R.moves.concat(R.alt);
+      ok(all.every((m) => !keep[m.p.id] && (m.p.fs === 'A' || m.p.fs === 'R')), t + ': moves come off the active roster and never a player the fix starts');
+      ok(all.every((m) => !(m.p.ct === 'MNR' && (m.p.cgp || 0) >= m.p.gradThr && m.how !== 'IR')), t + ': a graduated minor-leaguer is never sent down');
+      ok(all.every((m, i) => i === 0 || rank(all[i - 1]) <= rank(m)), t + ': IR first, then Minors, then drops');
+      const drops = all.filter((m) => m.how === 'drop');
+      ok(drops.every((m, i) => i === 0 || E.cmpKeys(E.dropKey(drops[i - 1].p, drops[i - 1].use), E.dropKey(m.p, m.use)) <= 0), t + ': drops ordered by what they cost');
+      ok(drops.every((m) => near(m.dead, E.sum(E.deadCap(m.p)), 1e-6) && near(m.cost, E.dropCost(m.p), 1e-9)), t + ': a drop shows its dead cap and cost');
+      ok(typeof R.eStay === 'number' && R.eStay <= chk.eOpt + 1e-9, t + ': the lineup without call-ups is no better than the fix');
+      const txt = DP.roomText(chk);
+      ok(/Active \+ Bench/.test(txt) && R.moves.every((m) => txt.indexOf(m.p.n) >= 0), t + ': the room note names each move');
+    } else ok(!chk.room, t + ': no roster-room note when the call-ups fit');
+  });
+  ok(benchN === 0 || benchOk === benchN, 'optimal bench: Active/Bench players before Minors or IR (' + benchOk + '/' + benchN + ')');
+  // drop cost: dynasty value plus the dead cap a drop leaves; an FA contract drops for free
+  const owned = E.P.filter((p) => p.gm && p.ct !== 'MNR');
+  ok(owned.every((p) => E.dropCost(p) >= (p.DV || 0) - 1e-9), 'drop cost is never below the dynasty value');
+  ok(owned.filter((p) => !E.deadCapCounts(p)).every((p) => near(E.dropCost(p), p.DV || 0, 1e-9)), 'drop cost of a no-dead-cap contract = its dynasty value');
+  const dc = owned.filter((p) => E.deadCapCounts(p) && E.sum(E.deadCap(p)) > 1);
+  ok(!dc.length || dc.every((p) => E.dropCost(p) > (p.DV || 0)), 'dead cap adds to the cost of a drop');
+  ok(E.cmpKeys([1, 2, 3], [1, 2, 4]) < 0 && E.cmpKeys([2, 0], [1, 9]) > 0 && E.cmpKeys([1, 1], [1, 1]) === 0, 'cmpKeys compares in order');
+  // the IR card's ways to make room and the Pickup Planner's drops use the same order
+  E.teams.forEach((t) => {
+    const X = DP.irCheck(t);
+    ok(X.low.every((o, i) => i === 0 || E.cmpKeys(E.dropKey(X.low[i - 1].p, X.low[i - 1].use), E.dropKey(o.p, o.use)) <= 0), t + ': IR card make-room list by drop cost');
+  });
+  const meT = E.teams.find((t) => E.opponent(t, wiR)), pk = meT && DP.pickupData(meT, wiR, 20);
+  if (pk && pk.drops) {
+    const d = pk.drops.filter((x) => x.how === 'drop');
+    ok(d.every((x, i) => i === 0 || E.cmpKeys(E.dropKey(d[i - 1].p), E.dropKey(x.p)) <= 0), 'Pickup Planner: drops by what they cost');
+    ok(pk.drops.every((x, i) => i === 0 || rank(pk.drops[i - 1]) <= rank(x)), 'Pickup Planner: IR, then Minors, then drops');
+  }
+  // picks and dead cap in words
+  const P = DP.league.picks.filter((p) => p.year >= 2027);
+  E.teams.forEach((t) => {
+    const txt = DP.picksSummary(t), own = P.filter((p) => p.owner === t).length, gone = P.filter((p) => p.orig === t && p.owner !== t).length;
+    const yrs = U.uniq(P.map((p) => p.year));
+    ok((txt.match(/\bR[123]\b/g) || []).length === own + gone && yrs.every((y) => txt.indexOf('<b>' + y + '</b>') >= 0), t + ': picks summary lists every pick owned and traded away');
+    const dead = E.penaltiesOf(t).filter((x) => (x.amt[0] || 0) > 0.0005), dn = DP.deadNote(t);
+    ok(dead.length ? dn.indexOf(U.m(E.sum(dead.map((x) => x.amt[0])))) >= 0 && /dead cap/.test(dn) : dn === '', t + ': dead cap named in the cap tile');
+  });
+  ok(!/says all four/.test(E.gMinWhy()) || E.gMinLabel() === 'all four goalie categories', 'goalie minimum wording: what the site does first');
 }
 
 console.log(`${n - fails}/${n} checks passed`);

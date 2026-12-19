@@ -1646,3 +1646,9 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 /* a phone-only summary of the columns a wide table keeps off-screen (seventh HQ usability test) */
 .ph-only { display: none; }
 @media (max-width: 600px) { .ph-only { display: block; } }
+
+/* Rules & Methods: contents list of the methods sections */
+.rm-toc { margin: 4px 0 14px; } .rm-toc summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.rm-toc ol { columns: 3 220px; column-gap: 20px; margin: 6px 0 0; padding-left: 28px; } .rm-toc li { break-inside: avoid; padding: 2px 0; }
+.linklike { background: none; border: 0; padding: 2px 0; color: var(--link); cursor: pointer; font: inherit; text-align: left; } .linklike:hover { text-decoration: underline; }
+#rm-how h3[id] { scroll-margin-top: 104px; } #rm-rules, #rm-src, #rm-how { scroll-margin-top: 104px; }

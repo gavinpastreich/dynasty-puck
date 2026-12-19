@@ -71,6 +71,7 @@
     title: 'Start Here',
     render: function (el) {
       var me = DP.state.team;
+      U.store.set('tourSeen', true); // the Dashboard's "Start here" nudge stops once the tour has been opened
       var h = '<div class="page-head"><h1>👋 Start Here</h1><p class="sub">A two-minute tour: what the site does and when to use each part, in the order a week goes. Everything is optional; use what helps you.</p></div>';
       h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
         'How the numbers work: Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>. Search any player, team or page with the box at the top (or press /).' +
