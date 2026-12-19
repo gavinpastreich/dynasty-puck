@@ -575,6 +575,19 @@
    "holdout": false
   },
   {
+   "name": "Bo Horvat",
+   "team": "NYI",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Horvat (lower-body) left Fridays game vs. Vegas and did not return.",
+   "date": "2026-12-19",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Kyle Palmieri",
    "team": "NYI",
    "pos": "F",
@@ -583,6 +596,19 @@
    "ret": "Season",
    "detail": "Palmieri (torn ACL and meniscus) is expected to miss the 6-8 months and the remainder of the 2026-27 season.",
    "date": "2026-11-27",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Mitchell Chaffee",
+   "team": "NYI",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Chaffee (lower-body) left Fridays game vs. Vegas and did not return.",
+   "date": "2026-12-19",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "holdout": false
