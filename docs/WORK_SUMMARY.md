@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 18, 2026, in one long working session, with breaks.
-**Last updated:** Dec 19, 2026, 00:06 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 293 on `main` (the live site) and 174 more that are only on the staging branch
+**Last updated:** Dec 19, 2026, 01:16 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 296 on `main` (the live site) and 174 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## In one minute
@@ -109,7 +109,7 @@
   roster move is placed by the snapshot window it was seen in.
 - **Speed on a phone**: no page freezes for seconds any more. Heavy work, such as the season sims, runs in small slices
   and gives the same numbers.
-- Six more usability tests and seven more data audits, with their fixes.
+- Seven more usability tests and nine more data audits, with their fixes.
 
 ## Models: what was measured
 
@@ -157,8 +157,8 @@ Every change below was backtested on real results first. The method and numbers 
 
 ## Quality work on the live site
 
-- **Usability tests:** nine were done with fresh eyes, each playing a real manager, and every confirmed finding was
-  fixed. The nine were:
+- **Usability tests:** ten were done with fresh eyes, each playing a real manager, and every confirmed finding was
+  fixed. The ten were:
   1. Sunday planning;
   2. mid-week and prospects;
   3. lineup-lock eve on a phone;
@@ -168,6 +168,7 @@ Every change below was backtested on real results first. The method and numbers 
   7. a bubble team deciding whether to buy, hold or sell at the deadline;
   8. the first-place team getting ready for the playoffs;
   9. a team out of the race planning its summer (draft, contracts, the 2027 auction, a deadline sale) on a phone.
+  10. a new manager taking over an orphaned team mid-season (learn the league, see what the team owns, set the week).
 - **What the seventh test changed:**
   - The Trade Machine and the Deadline page now show cap room once injured players return. A deal for Matthews that
     fit today ($12.9M of room) would leave the team $10.4M over once its three IR players come back, and the page now
@@ -215,6 +216,19 @@ Every change below was backtested on real results first. The method and numbers 
     pick values, and notes that a hometown price can fall under the $1M minimum.
   - On a phone, contract decisions, auction prices, cap space and the Trade Finder's "From" column now show without
     swiping.
+- **What the tenth test changed:**
+  - The lineup check's fix called up two minor-leaguers, which would put 25 players on a 23-player Active + Bench. It
+    now says so and names the moves that make room (IR, a Minors slot, or the cheapest drop) with the cap space after
+    them. Its bench no longer comes from the Minors, and promoting a graduated minor-leaguer is flagged as permanent.
+  - "Cheapest to drop" on the IR card and the Pickup Planner now counts dead cap. It had put a $1.40M dead-cap drop
+    ahead of a free one, and the team's two starting goalies first.
+  - The Trade Finder's cap check now counts injured players coming back, as the Team Hub does, so the two agree.
+  - The Rules page defines the contract types, roster slots and lock time, uses team names, words the goalie minimum
+    plainly and has a contents list for its 70 methods sections.
+  - The Team Hub explains WAR and dynasty value in words a phone can show, names dead cap and lists the team's draft
+    picks (owned and traded away). The Offseason Planner shows the seasons left on each deal, not the original term.
+  - Smaller fixes: one meaning for "market", the waiver badge spelled out, the hometown discount at one rounding, a
+    "Start here" nudge once a team is picked, and phone layouts that show the deciding columns first.
 - **Data audits** compare what the site shows with the sources:
   - The first five covered goals a game, save %, ice time, prospect lines, EDGE, MoneyPuck, World Juniors, ADP, the line
     log, roster moves, form, availability, schedules, live lines, Cor, streaks, NHL standings, injuries, the draft
@@ -252,6 +266,25 @@ Every change below was backtested on real results first. The method and numbers 
       today.
     - Smaller: tied records are shared, a re-added waiver pickup's weeks count once, and the GM Report Cards
       footnote states the real grade cut-offs.
+  - The ninth covered the forecast pages: Season Sim, Playoff Picture, Draft Race, Scenario Builder, Contention
+    Windows and Buy Low / Sell High. The sims were re-run outside the browser and the clinched/eliminated rules
+    brute-forced. Fixes:
+    - **Clinched and eliminated** now look at who plays whom in the weeks left, not just points. In a late-season test
+      case, a team whose last game is against a rival it has to pass is now correctly "out". Sampled checks on 120
+      random late-season standings found no call that a possible finish contradicts.
+    - **Goalie shots against** on Buy Low / Sell High and the Player Rater were estimated, up to a third too high for
+      goalies pulled or in relief, which made 3 of 73 goalie flags. The nightly build now publishes the real count.
+    - **Scenario Builder:** a picked matchup used to shift every later random draw, so teams not in the game moved by
+      up to 1.7 points of title odds. Now only the picked game is re-drawn: other teams' simulated records stay the
+      same, the noise for uninvolved teams falls to 0.2-0.4 points, and with no picks it shows the Season Sim's own
+      numbers.
+    - **Other playoff formats** in the what-if tools: with 6 teams the draft order was blank, and with 4 teams nobody
+      reached round 2. Both fixed; the bracket now comes from the league config.
+    - **Wording:** how seeds are set (projected record, division leaders 1-2, not "average seed"); that the season
+      odds play the week in progress from the nightly projection, not the live score; how ties are broken (an
+      assumption, since Fantrax doesn't publish its tiebreak). The Season Sim shows played weeks' real results.
+    - **Contention Windows** now lists the seasons each team projects above an average team's title odds, a stated
+      rule instead of unexplained labels.
 - **Speed:** each page was timed on a phone slowed four times. First load, the Team Hub, the trade odds, the season sims,
   the Weekly Preview, the Draft Center and the Trade Value Chart were all made responsive, with the same numbers as
   before.
@@ -331,8 +364,8 @@ you" #3.
 
 ## Running now / next
 
-- **Just finished:** the ninth HQ usability test (a team out of the race planning its summer) and the eighth data
-  audit (the rankings pages). Both sets of fixes are on `main` and merged into staging.
+- **Just finished:** the tenth HQ usability test (a new manager taking over a team mid-season) and its fixes, on
+  `main` and merged into staging. Before it: the ninth data audit (the forecast pages).
 - **Scheduled check-ins:**
   - the nightly refresh;
   - Dec 24: the World Juniors final rosters;
@@ -887,3 +920,11 @@ Staging only, 35:
 - CLAUDE.md: list the auction soak with the auction checks
 - Auction CI: run the soak with the phone slowed four times, as locally
 - Auction room: setup and rules pages stay responsive on a slow phone
+
+### Sat Dec 19, 2026
+
+Live site (`main`), 3:
+
+- Work summary: eighth data audit; stakes check allows the sim's sampling error
+- Ninth data audit: settled spots from the games left, real goalie shots against, scenario picks re-draw only their game, other playoff formats, forecast wording
+- Tenth usability pass: roster room for the lineup fix, drops ordered by dead cap, Rules basics and contents, picks and dead cap on the Team Hub
