@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 18, 2026, in one long working session, with breaks.
-**Last updated:** Dec 19, 2026, 01:16 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 296 on `main` (the live site) and 174 more that are only on the staging branch
+**Last updated:** Dec 19, 2026, 01:58 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 298 on `main` (the live site) and 174 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## In one minute
@@ -109,7 +109,7 @@
   roster move is placed by the snapshot window it was seen in.
 - **Speed on a phone**: no page freezes for seconds any more. Heavy work, such as the season sims, runs in small slices
   and gives the same numbers.
-- Seven more usability tests and nine more data audits, with their fixes.
+- Seven more usability tests and ten more data audits, with their fixes.
 
 ## Models: what was measured
 
@@ -285,11 +285,26 @@ Every change below was backtested on real results first. The method and numbers 
       assumption, since Fantrax doesn't publish its tiebreak). The Season Sim shows played weeks' real results.
     - **Contention Windows** now lists the seasons each team projects above an average team's title odds, a stated
       rule instead of unexplained labels.
+  - The tenth covered the weekly decision pages: Weekly Matchup, the Team Hub's lineup check, the Weekly Preview,
+    Opponent Scouting, the Pickup Planner and the goalie minimum. The expected totals, games per week and goalie
+    chances matched a rebuild. Fixes:
+    - **Lineup check:** before the lock, your lineup as set and the suggested one are now scored with the same injury
+      rule. Before, the suggested lineup looked up to a category better than it was (nebsnave: +1.0 became +0.6).
+    - **Each team's own expected categories:** the Preview showed the second team as 15 minus the first. That is wrong
+      when both teams can miss the goalie minimum and both lose GAA and SV%. Both sides now come from their own odds.
+      The matchup bars show the "both lose" share in grey.
+    - **The league baseline** behind trade and pickup values left a player on IR in some lineups. It now uses the same
+      injury rule as the rest of the week.
+    - **Dual F/D players** could never start at forward. They now fill whichever slot helps more.
+    - **Pickup Planner:** "making room" now lists the same moves, at the same dead cap, as the Team Hub. Scouting shows
+      the win and tie chances separately. Wording was fixed for the goalie planner, the drops and "games played".
 - **Speed:** each page was timed on a phone slowed four times. First load, the Team Hub, the trade odds, the season sims,
   the Weekly Preview, the Draft Center and the Trade Value Chart were all made responsive, with the same numbers as
   before.
 - **Accessibility:** contrast, labels and keyboard access were fixed on every page, plus phone tap targets and wide
-  tables that show they scroll sideways.
+  tables that show they scroll sideways. A re-check on Dec 19 ran the axe checker (WCAG 2.1 AA rules) on all 71 pages,
+  in dark and light themes, on desktop and phone: no problems found. Known limit: it checks each page as it first
+  draws.
 
 ## Staging: the redesign, the fantasy app and the auction room
 
@@ -364,8 +379,10 @@ you" #3.
 
 ## Running now / next
 
-- **Just finished:** the tenth HQ usability test (a new manager taking over a team mid-season) and its fixes, on
-  `main` and merged into staging. Before it: the ninth data audit (the forecast pages).
+- **Just finished:** the tenth data audit (the weekly decision pages) and its fixes, on `main` and merged into staging.
+  Before it: the accessibility re-check and the tenth HQ usability test (a new manager taking over a team).
+- **In progress:** the eleventh data audit (the trade pages: Trade Machine, Trade Finder, Trade Value Chart,
+  counteroffers, the Deadline page, Compare and Market Check).
 - **Scheduled check-ins:**
   - the nightly refresh;
   - Dec 24: the World Juniors final rosters;
@@ -923,8 +940,10 @@ Staging only, 35:
 
 ### Sat Dec 19, 2026
 
-Live site (`main`), 3:
+Live site (`main`), 5:
 
 - Work summary: eighth data audit; stakes check allows the sim's sampling error
 - Ninth data audit: settled spots from the games left, real goalie shots against, scenario picks re-draw only their game, other playoff formats, forecast wording
 - Tenth usability pass: roster room for the lineup fix, drops ordered by dead cap, Rules basics and contents, picks and dead cap on the Team Hub
+- Work summary: tenth usability test
+- Tenth data audit: weekly decision pages
