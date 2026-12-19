@@ -107,6 +107,19 @@
    "holdout": false
   },
   {
+   "name": "Jason Zucker",
+   "team": "BUF",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "upper-body",
+   "ret": "",
+   "detail": "Zucker (upper-body) left Friday’s game vs. Montreal and did not return.",
+   "date": "2026-12-18",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Matt Grzelcyk",
    "team": "BUF",
    "pos": "",
@@ -114,7 +127,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-17",
+   "date": "2026-12-19",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false

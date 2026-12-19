@@ -191,7 +191,7 @@
   },
   "BUF": {
    "team": "Buffalo Sabres",
-   "updated": "2026-12-17",
+   "updated": "2026-12-19",
    "source": "Paul Hamilton",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "pp1": [
@@ -1567,8 +1567,8 @@
   },
   "NYI": {
    "team": "New York Islanders",
-   "updated": "2026-12-18",
-   "source": "Andrew Gross",
+   "updated": "2026-12-19",
+   "source": "Stefen Rosner",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "pp1": [
     "Simon Holmstrom",
@@ -1609,10 +1609,10 @@
    "f3": [
     "Ondrej Palat",
     "Jean-Gabriel Pageau",
-    "Matias Maccelli"
+    "Quinn Finley"
    ],
    "f4": [
-    "Quinn Finley",
+    "Matias Maccelli",
     "Casey Cizikas",
     "Mitchell Chaffee"
    ],
@@ -1641,8 +1641,8 @@
     "Victor Eklund": "F",
     "Ondrej Palat": "F",
     "Jean-Gabriel Pageau": "F",
-    "Matias Maccelli": "F",
     "Quinn Finley": "F",
+    "Matias Maccelli": "F",
     "Casey Cizikas": "F",
     "Mitchell Chaffee": "F",
     "Logan Stanley": "D",
@@ -2677,8 +2677,8 @@
   },
   "VGK": {
    "team": "Vegas Golden Knights",
-   "updated": "2026-12-17",
-   "source": "Last Game (2026-12-16)",
+   "updated": "2026-12-19",
+   "source": "@SinBinVegas",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "pp1": [
     "Mark Stone",
