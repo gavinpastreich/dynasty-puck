@@ -476,7 +476,10 @@
         F.splice(F.indexOf(worstF), 1, d); delete used[worstF.p.id];
       }
     }
-    var bench = pool.filter(function (x) { return !used[x.p.id]; }).slice(0, L.bench);
+    // bench: players already on the active roster first. A bench spot doesn't score, so it never pulls anyone up from a
+    // Minors or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test)
+    var rest = pool.filter(function (x) { return !used[x.p.id]; }), onAct = function (x) { return x.p.fs !== 'M' && x.p.fs !== 'IR'; };
+    var bench = rest.filter(onAct).concat(rest.filter(function (x) { return !onAct(x); })).slice(0, L.bench);
     return { F: F, D: D, G: G, bench: bench };
   };
 
@@ -1510,6 +1513,29 @@
     (E.rosters[team] || []).forEach(function (p) { if (p.fs === 'A') { act[p.id] = 1; n++; } });
     return n ? act : null;
   };
+  // Active + Bench limit: Fantrax's roster setting when the build has it, else the starting slots plus the bench
+  E.rosterLimit = function () { var L = E.RULES.lineup, fx = ((DP.league || {}).fantrax || {}).roster; return (fx && fx.maxTotalPlayers) || L.F + L.D + L.G + L.bench; };
+  // ways to free an Active/Bench spot, cheapest first: an injured player to IR, an MNR player who hasn't graduated to a
+  // Minors slot, then drops in E.dropKey order (the cheapest to lose: his dynasty value plus the dead cap he would leave,
+  // then less dead cap, then fewer starts in the weeks left). A graduated MNR player can't go back down and dropping him
+  // gives away a prospect, so he is left out unless he can go to IR. keep: ids that must stay (this week's starters).
+  // (Tenth HQ usability test: the IR card and the Pickup Planner sorted by dynasty value alone, so a goalie who starts 9
+  // of the 12 weeks left, with $5.05M of dead cap a season, came before a free FA drop.)
+  E.roomMoves = function (team, wi, keep) {
+    var ros = E.rosters[team] || [], use = {}, nW = 0, from = wi === null || wi === undefined ? E.lockWeek() : wi;
+    if (from === null || from === undefined) from = E.REG_WEEKS;
+    for (var w = from; w < E.REG_WEEKS; w++) {
+      var b = E.baseline && E.baseline[team] && E.baseline[team][w]; if (!b) continue; nW++;
+      b.lu.F.concat(b.lu.D, b.lu.G).forEach(function (x) { use[x.p.id] = (use[x.p.id] || 0) + 1; });
+    }
+    var rank = function (x) { return x.how === 'IR' ? 0 : x.how === 'minors' ? 1 : 2; };
+    return ros.filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !(keep && keep[p.id]); }).map(function (p) {
+      var hurt = wi !== null && wi !== undefined && E.injuredOut(p, wi), g = p.ct === 'MNR' ? E.graduation(p) : null;
+      var how = hurt ? 'IR' : g && g.status !== 'graduated' ? 'minors' : 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
+      return { p: p, how: how, dead: how === 'drop' ? E.sum(dc) : 0, dead0: how === 'drop' ? dc[0] || 0 : 0, free: how === 'drop' ? sal - (dc[0] || 0) : sal,
+        use: use[p.id] || 0, of: nW, no: !!(g && g.status === 'graduated' && !hurt), cost: how === 'drop' ? E.dropCost(p) : 0 };
+    }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
+  };
   E.lineupCheck = function (team, wi) {
     var ros = E.rosters[team], act = E.setLineupIds(team);
     if (!act || wi === null || wi === undefined) return null;
@@ -1535,8 +1561,20 @@
     // promoting an MNR player from a Minors slot: if he is on the active roster when he graduates, he can't go back down
     var gradRisk = start.filter(function (x) { return x.p.fs === 'M' && x.p.ct === 'MNR'; }).map(function (x) { return { p: x.p, g: E.graduation(x.p) }; })
       .filter(function (x) { return x.g.status === 'graduated' || x.g.week !== null; });
+    // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
+    // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). room = the extra moves, cheapest
+    // first, and the best lineup without calling anyone up (eStay), to weigh the call-ups against what they cost.
+    var lim = E.rosterLimit(), onAR = {}, nAR = 0;
+    ros.forEach(function (p) { if (p.fs === 'A' || p.fs === 'R') { onAR[p.id] = 1; nAR++; } });
+    var up = start.filter(function (x) { return !onAR[x.p.id]; }), over = nAR + up.length - lim, room = null;
+    if (over > 0) {
+      var keep = {}; Object.keys(io).forEach(function (id) { keep[id] = 1; });
+      var notAR = {}; ros.forEach(function (p) { if (!onAR[p.id]) notAR[p.id] = 1; });
+      var stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR }), mv = E.roomMoves(team, wi, keep);
+      room = { team: team, lim: lim, now: nAR, up: up.length, over: over, moves: mv.slice(0, over), alt: mv.slice(over, over + 3), short: Math.max(0, over - mv.length), eStay: exp(stay) };
+    }
     return { wi: wi, opp: opp, opt: opt, set: set, eOpt: exp(opt), eSet: exp(set), start: start.sort(byV), sit: sit.sort(byV).reverse(),
-      hurt: hurt, dead: dead, nAct: Object.keys(act).length, gFailSet: set.r.gFail, gFailOpt: opt.r.gFail, irCap: irCap, gradRisk: gradRisk };
+      hurt: hurt, dead: dead, nAct: Object.keys(act).length, gFailSet: set.r.gFail, gFailOpt: opt.r.gFail, irCap: irCap, gradRisk: gradRisk, room: room };
   };
 
   // ---------------------------------------------------------------- league weeks & expected standings
@@ -1812,6 +1850,17 @@
     var pct = E.RULES.deadCapPct, counts = E.deadCapCounts(p);
     return p.cy.map(function (v) { return counts && typeof v === 'number' && v > 0 ? v * pct : 0; });
   };
+  // what dropping a player now costs in dynasty value: the value of keeping him (DV, which already allows for a drop
+  // later) plus the dead cap a drop leaves, in the same win units as DV. An FA contract (no dead cap) costs just his DV.
+  E.dropCost = function (p) {
+    var dc = E.deadCap(p), rem = E.remFrac(), lost = 0;
+    for (var y = 0; y < dc.length && y < 7; y++) lost += Math.pow(E.DISCOUNT, y) * E.LAMBDA * dc[y] / E.dpwY(y) * (y === 0 ? rem : 1);
+    return (p.DV || 0) + lost;
+  };
+  // the order to drop in: drop cost in steps of 0.5 (the dynasty value floors a bad contract at its dead cap, so many
+  // drops cost about nothing), then less dead cap, then the fewest starts in the weeks left, then dynasty value
+  E.dropKey = function (p, use) { return [Math.floor(E.dropCost(p) / 0.5), Math.round(E.sum(E.deadCap(p)) * 100), use || 0, p.DV || 0]; };
+  E.cmpKeys = function (a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
   E.extPrices = function (sal, scale) {
     var s = scale || E.initFormula();
     return s.base.map(function (b, i) { return Math.round((s.mult[i] * sal + b) * 1000) / 1000; });
@@ -2482,7 +2531,7 @@
   };
   E.gMinWhy = function () { // where the scope comes from, for the rules text
     var kept = E.CATS.filter(function (c, i) { return c.grp === 'G' && !(E.GMIN && E.GMIN[i]); }).map(function (c) { return c.l; });
-    return kept.length ? 'as Fantrax scores it, with ' + kept.join(' and ') + ' counted as played; the commissioner\'s note says all four' : 'commissioner, 2026-09-25';
+    return kept.length ? 'as Fantrax scores it: ' + kept.join(' and ') + ' still count as played. The commissioner\'s 2026-09-25 note said all four; one setting in the league file switches the site to that' : 'commissioner, 2026-09-25';
   };
   // one matchup, category by category, from a's side: 1 win, -1 loss, 0 tie, -2 both lose (both missed the goalie minimum)
   E.catResults = function (va, vb) {

@@ -20,15 +20,16 @@
     // (a player back from IR leaves it over until someone goes). HQ usability test: it only ever counted one
     var need = Math.max(0, onR.length + 1 - lim);
     var starters = {}; A0.lu.F.concat(A0.lu.D, A0.lu.G).forEach(function (x) { starters[x.p.id] = 1; });
-    // a roster spot, cheapest first: an injured player can go to IR; else drop the active-roster player with the least
-    // dynasty value who isn't starting this week (MNR players can usually go to a Minors slot instead of being dropped)
+    // a roster spot, cheapest first: an injured player can go to IR; else drop the active-roster player who isn't starting
+    // this week and costs least to lose: dynasty value plus the dead cap a drop leaves (E.dropKey; it sorted by dynasty value
+    // alone, which put a $1.40M dead-cap drop ahead of a free one. HQ usability test 10) (MNR players can usually go to a Minors slot instead of being dropped)
     // an MNR player who graduated on the active roster can't be sent back down (league rule), and dropping one gives
     // away a prospect for nothing, so those are never suggested
     var grad = function (p) { return p.ct === 'MNR' && (p.cgp || 0) >= p.gradThr; };
     var drops = onR.filter(function (p) { return !starters[p.id] && (!grad(p) || hurt(p)); }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, how: hurt(p) ? 'IR' : p.ct === 'MNR' ? 'minors' : 'drop', free: hurt(p) || p.ct === 'MNR' ? p.sal26 || 0 : (p.sal26 || 0) * (1 - dead), dead: hurt(p) || p.ct === 'MNR' ? 0 : (p.sal26 || 0) * dead };
-    }).sort(function (a, b) { return (a.how === 'IR' ? 0 : a.how === 'minors' ? 1 : 2) - (b.how === 'IR' ? 0 : b.how === 'minors' ? 1 : 2) || (a.p.DV || 0) - (b.p.DV || 0); }).slice(0, Math.max(4, need));
+    }).sort(function (a, b) { return (a.how === 'IR' ? 0 : a.how === 'minors' ? 1 : 2) - (b.how === 'IR' ? 0 : b.how === 'minors' ? 1 : 2) || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p), E.dropKey(b.p)) : (a.p.DV || 0) - (b.p.DV || 0)); }).slice(0, Math.max(4, need));
     var freed = drops.slice(0, need).reduce(function (t, d) { return t + d.free; }, 0);
     var pool = E.P.filter(function (p) { return !p.gm && p.r && !E.injuredOut(p, wi) && (E.games(p, wi).N || 0) > 0; })
       .map(function (p) { return { p: p, wv: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.wv - a.wv; });
@@ -71,9 +72,9 @@
           best.map(function (r, k) {
             return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + r.g + ' games · <b class="good">' + U.sgn(r.gain, 2) + ' cats</b><br>win <span data-pk-o0>…</span> → <b data-pk-o="' + k + '">…</b></span></li>';
           }).join('') + '</ul></div>';
-        h += '<div class="card"><h2>Making room</h2><div class="hint">' + (X.full ? (X.need > 1 ? 'Your Active + Bench has ' + X.n + ' of ' + X.lim + ', already over the limit, so a pickup needs ' + X.need + ' spots freed (Cap after counts the first ' + X.need + ' below).' : 'Your Active + Bench is full (' + X.n + ' of ' + X.lim + '), so a pickup needs a spot.') + ' Cheapest first:' : 'You have ' + (X.lim - X.n) + ' open Active + Bench spot' + (X.lim - X.n > 1 ? 's' : '') + ': no drop needed.') + ' Cap space now ' + U.m(X.space) + '; a free agent costs his Fantrax salary (' + U.m(E.RULES.minSalary || 1) + ' minimum).</div>' +
+        h += '<div class="card"><h2>Making room</h2><div class="hint">' + (X.full ? (X.need > 1 ? 'Your Active + Bench has ' + X.n + ' of ' + X.lim + ', already over the limit, so a pickup needs ' + X.need + ' spots freed (Cap after counts the first ' + X.need + ' below).' : 'Your Active + Bench is full (' + X.n + ' of ' + X.lim + '), so a pickup needs a spot.') + ' Cheapest first: IR, then a Minors slot, then the drop that costs least (his dynasty value plus any dead cap it leaves):' : 'You have ' + (X.lim - X.n) + ' open Active + Bench spot' + (X.lim - X.n > 1 ? 's' : '') + ': no drop needed.') + ' Cap space now ' + U.m(X.space) + '; a free agent costs his Fantrax salary (' + U.m(E.RULES.minSalary || 1) + ' minimum).</div>' +
           (X.full ? '<ul class="list-plain">' + X.drops.map(function (d) {
-            return '<li>' + ui.pcell(d.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + (d.how === 'IR' ? 'injured: move to IR' : d.how === 'minors' ? 'MNR: move to a Minors slot' : 'drop (' + esc(d.p.ct) + ' ' + U.m(d.p.sal26) + ')') + '<br>frees ' + U.m(d.free) + (d.dead ? ' · ' + U.m(d.dead) + ' dead cap' : '') + '</span></li>';
+            return '<li>' + ui.pcell(d.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + (d.how === 'IR' ? 'injured: move to IR' : d.how === 'minors' ? 'MNR: move to a Minors slot' : 'drop (' + esc(d.p.ct) + ' ' + U.m(d.p.sal26) + ')') + '<br>frees ' + U.m(d.free) + (d.dead ? ' · ' + U.m(d.dead) + ' dead cap a season' : d.how === 'drop' ? ' · no dead cap' : '') + '</span></li>';
           }).join('') + '</ul>' : '') + '</div></div>';
       } else h += '<div class="callout">No free agent with games that week raises your expected category wins against ' + esc(U.teamName(X.opp)) + '. Your lineup is already as good as the pool allows.</div>';
       h += '<div class="card flush" style="margin-top:14px"><h2>Free agents with games that week</h2><div class="hint">The ' + X.nTop + ' with the most weekly value, plus the best ' + X.per + ' defensemen and ' + X.per + ' goalies. Δ cats = change in expected category wins against ' + esc(U.teamName(X.opp)) + ' with him added and your lineup re-optimized (0 = he wouldn\'t crack your lineup). "Cap after" assumes the first move under Making room when your roster is full.</div><div id="pk-t" style="padding:0 12px 12px"></div></div>';
