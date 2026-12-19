@@ -1354,8 +1354,8 @@
     "Adam Engstrom"
    ],
    "goalies": [
-    "Jakub Dobes",
-    "Jacob Fowler"
+    "Jacob Fowler",
+    "Jakub Dobes"
    ],
    "pos": {
     "Cole Caufield": "F",
@@ -1376,8 +1376,8 @@
     "Alexandre Carrier": "D",
     "Arber Xhekaj": "D",
     "Adam Engstrom": "D",
-    "Jakub Dobes": "G",
     "Jacob Fowler": "G",
+    "Jakub Dobes": "G",
     "Chris Kreider": "F",
     "Ivan Demidov": "F"
    }
@@ -2033,8 +2033,8 @@
   },
   "SJS": {
    "team": "San Jose Sharks",
-   "updated": "2026-12-17",
-   "source": "Last Game (2026-12-16)",
+   "updated": "2026-12-19",
+   "source": "Sheng Peng",
    "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
    "pp1": [
     "Ivar Stenberg",
@@ -2080,7 +2080,7 @@
    "f4": [
     "Barclay Goodrow",
     "Zack Ostapchuk",
-    "Ty Dellandrea"
+    "Cameron Lund"
    ],
    "d1": [
     "Darnell Nurse",
@@ -2110,7 +2110,7 @@
     "Kiefer Sherwood": "F",
     "Barclay Goodrow": "F",
     "Zack Ostapchuk": "F",
-    "Ty Dellandrea": "F",
+    "Cameron Lund": "F",
     "Darnell Nurse": "D",
     "Michael Kesselring": "D",
     "Sam Dickinson": "D",
@@ -2367,8 +2367,8 @@
     "Maxwell Crozier"
    ],
    "goalies": [
-    "Dennis Hildeby",
-    "Mads Sogaard"
+    "Andrei Vasilevskiy",
+    "Dennis Hildeby"
    ],
    "pos": {
     "Gage Goncalves": "F",
@@ -2389,13 +2389,12 @@
     "Erik Cernak": "D",
     "J.J. Moser": "D",
     "Maxwell Crozier": "D",
+    "Andrei Vasilevskiy": "G",
     "Dennis Hildeby": "G",
-    "Mads Sogaard": "G",
     "Brandon Hagel": "F",
     "Emil Lilleberg": "D",
     "Pontus Holmberg": "F",
-    "Conor Geekie": "F",
-    "Andrei Vasilevskiy": "G"
+    "Conor Geekie": "F"
    }
   },
   "TOR": {
@@ -2583,22 +2582,22 @@
   },
   "VAN": {
    "team": "Vancouver Canucks",
-   "updated": "2026-12-17",
-   "source": "Last Game (2026-12-16)",
+   "updated": "2026-12-19",
+   "source": "Jeff Paterson",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "pp1": [
     "Jonathan Lekkerimaki",
     "Marco Rossi",
     "Brock Boeser",
     "Filip Hronek",
-    "Elias Pettersson"
+    "Liam Ohgren"
    ],
    "pp2": [
-    "Paul Cotter",
+    "Brendan Gallagher",
     "Linus Karlsson",
     "Drew O'Connor",
-    "Kirill Kudryavtsev",
-    "Liam Ohgren"
+    "Paul Cotter",
+    "Kirill Kudryavtsev"
    ],
    "pk1": [
     "Ty Mueller",
@@ -2613,66 +2612,67 @@
     "Luke Schenn"
    ],
    "f1": [
-    "Paul Cotter",
-    "Elias Pettersson",
+    "Liam Ohgren",
+    "Marco Rossi",
     "Brock Boeser"
    ],
    "f2": [
-    "Liam Ohgren",
-    "Marco Rossi",
+    "Drew O'Connor",
+    "Ty Mueller",
     "Jonathan Lekkerimaki"
    ],
    "f3": [
-    "Drew O'Connor",
-    "Ty Mueller",
-    "Linus Karlsson"
+    "Linus Karlsson",
+    "Jacob Quillan",
+    "Brendan Gallagher"
    ],
    "f4": [
-    "Jacob Quillan",
+    "Paul Cotter",
     "Chase Wouters",
-    "Brendan Gallagher"
+    "Cole Reinhardt"
    ],
    "d1": [
     "Elias Nils Pettersson",
     "Filip Hronek"
    ],
    "d2": [
-    "Jamie Oleksiak",
-    "Cameron Crotty"
-   ],
-   "d3": [
     "Kirill Kudryavtsev",
     "Luke Schenn"
+   ],
+   "d3": [
+    "Jamie Oleksiak",
+    "Tom Willander"
    ],
    "goalies": [
     "Leevi Merilainen",
     "Kevin Lankinen"
    ],
    "pos": {
-    "Paul Cotter": "F",
-    "Elias Pettersson": "F",
-    "Brock Boeser": "F",
     "Liam Ohgren": "F",
     "Marco Rossi": "F",
-    "Jonathan Lekkerimaki": "F",
+    "Brock Boeser": "F",
     "Drew O'Connor": "F",
     "Ty Mueller": "F",
+    "Jonathan Lekkerimaki": "F",
     "Linus Karlsson": "F",
     "Jacob Quillan": "F",
-    "Chase Wouters": "F",
     "Brendan Gallagher": "F",
+    "Paul Cotter": "F",
+    "Chase Wouters": "F",
+    "Cole Reinhardt": "F",
     "Elias Nils Pettersson": "D",
     "Filip Hronek": "D",
-    "Jamie Oleksiak": "D",
-    "Cameron Crotty": "D",
     "Kirill Kudryavtsev": "D",
     "Luke Schenn": "D",
+    "Jamie Oleksiak": "D",
+    "Tom Willander": "D",
     "Leevi Merilainen": "G",
     "Kevin Lankinen": "G",
     "Thatcher Demko": "G",
     "Filip Chytil": "F",
     "Zeev Buium": "D",
-    "Jake DeBrusk": "F"
+    "Jake DeBrusk": "F",
+    "Elias Pettersson": "F"
    }
   },
   "VGK": {
