@@ -1,6 +1,6 @@
 /* Dynasty Puck HQ - Season Grid: every team's 24-week schedule on one screen. Played weeks show the result (W/L/T and
    the category score, from the weekly results); weeks ahead show the projected chance to win (the same simulation as
-   the Weekly Matchup page, optimal lineups by games played, 1,000 weeks each). Remaining schedule strength = the average
+   the Weekly Matchup page, optimal lineups by weekly value (games × per-game value), 1,000 weeks each). Remaining schedule strength = the average
    projected chance to win the matchups left. */
 (function () {
   'use strict';

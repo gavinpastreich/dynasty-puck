@@ -164,10 +164,10 @@
     DP.meta.h2h.forEach(function (g) {
       if (g[0] - 1 >= act.done) return;
       var C = DP.weekCall ? DP.weekCall(g[0]) : null, c = C && C.g.filter(function (x) { return (x[0] === g[1] && x[1] === g[2]) || (x[0] === g[2] && x[1] === g[1]); })[0];
-      if (c) { var ea = c[0] === g[1] ? c[4] : E.NC - c[4]; exp[g[1]] += ea; exp[g[2]] += E.NC - ea; return; }
+      if (c) { var mine = c[0] === g[1]; exp[g[1]] += mine ? c[4] : DP.callExB(c); exp[g[2]] += mine ? DP.callExB(c) : c[4]; return; }
       wk[g[0]] = 1;
       var pr = E.matchupProbs(E.baseline[g[1]][g[0] - 1], E.baseline[g[2]][g[0] - 1]);
-      exp[g[1]] += E.sum(pr.map(function (x) { return x.w + x.t / 2; })); exp[g[2]] += E.sum(pr.map(function (x) { return x.l + x.t / 2; }));
+      exp[g[1]] += E.sum(pr.map(function (x) { return x.w + x.t / 2; })); exp[g[2]] += E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; }));
     });
     nNow = Object.keys(wk).length;
     var out = E.teams.map(function (t) { var a = act.rec[t] || { W: 0, T: 0 }; return { t: t, act: a.W + a.T / 2, exp: exp[t], luck: a.W + a.T / 2 - exp[t] }; }).sort(function (a, b) { return b.luck - a.luck; });

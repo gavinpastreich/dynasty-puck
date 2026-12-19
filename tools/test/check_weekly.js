@@ -224,9 +224,13 @@ if (DP.league.ros && DP.league.ros.inj) {
   // the set-lineup flag reaches the team totals: a set lineup holding a short-term listing projects more of his games
   const dtd = listed.find((p) => !p.G && E.INJ_ADJ.set[E.injGroup(p)] && !E.INJ_ADJ.pre[E.injGroup(p)] && E.games(p, lw).N > 0 && E.games(p, lw, true).m > E.games(p, lw).m + 0.05);
   if (dtd) {
-    const one = { [dtd.id]: 1 }, s1 = E.teamWeek([dtd], lw, { only: one }), s0 = E.teamWeek([dtd], lw, {});
+    const one = { [dtd.id]: 1 }, s1 = E.teamWeek([dtd], lw, { only: one, locked: true }), s0 = E.teamWeek([dtd], lw, {});
     const r = E.games(dtd, lw, true).m / E.games(dtd, lw).m;
-    ok(s0.m.SOG > 0 && near(s1.m.SOG / s0.m.SOG, r, 1e-6), `${dtd.n}: a set lineup counts more of his games than a suggested one (shots ${s0.m.SOG.toFixed(2)} -> ${s1.m.SOG.toFixed(2)})`);
+    ok(s0.m.SOG > 0 && near(s1.m.SOG / s0.m.SOG, r, 1e-6), `${dtd.n}: a locked lineup counts more of his games than a suggested one (shots ${s0.m.SOG.toFixed(2)} -> ${s1.m.SOG.toFixed(2)})`);
+    // before the lock a lineup as set is scored like a suggested one (tenth data audit: the lineup check compared the two
+    // under different rules), and E.weekLocked says which weeks have locked
+    const s2 = E.teamWeek([dtd], lw, { only: one });
+    if (E.lockWeek() !== null && lw > 0) ok(!E.weekLocked(lw) && E.weekLocked(lw - 1) && near(s2.m.SOG, s0.m.SOG, 1e-9), `${dtd.n}: before week ${lw + 1} locks, a lineup as set counts his games like a suggested one (${s2.m.SOG.toFixed(2)})`);
   }
   // without the curves (an old data file) nothing changes: full share of every game
   const keep = DP.league.ros.inj; delete DP.league.ros.inj; E.init();

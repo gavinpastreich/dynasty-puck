@@ -270,6 +270,8 @@
   //    the curve had 0.83 and full health 2.5; the games landed 0.39 of the way from the curve to full health (0.33-0.44
   //    leaving any one week out), squared error 2.35 -> 2.04 out of sample. So in a set lineup each game's chance he is
   //    back b becomes b + lam (1 - b). Longer listings (week-to-week, months, season: 6 locked, none played) keep the curve.
+  //    (Applied once the week has locked: before that a set lineup can still change, and it is scored with pre like the
+  //    lineups the app suggests, so the two compare like for like. Tenth data audit, 2026-12-19.)
   //  - pre: before the lock (suggested lineups, the optimizer's ranking, matchup odds for weeks not yet locked) a
   //    day-to-day player counts as healthy: by the lock his manager either starts him because he is playing or puts
   //    someone healthy in. On the same 70 matchups the plain curve made the odds worse (log loss 0.559 -> 0.586) and this
@@ -464,7 +466,9 @@
     }
     // D first (dual F,D players can fill either), then F
     pool.forEach(function (x) { if (!used[x.p.id] && (x.p.D || x.p.fd) && !x.p.G && D.length < L.D) { D.push(x); used[x.p.id] = 1; } });
-    pool.forEach(function (x) { if (!used[x.p.id] && !x.p.G && !x.p.D && F.length < L.F) { F.push(x); used[x.p.id] = 1; } });
+    // F: forwards and the dual F/D players not used at D (a D-listed dual player left out of D sat on the bench while a
+    // lesser forward started: Ian Moore, 0.565 of weekly value, behind Kulich's 0.465. Tenth data audit)
+    pool.forEach(function (x) { if (!used[x.p.id] && !x.p.G && (!x.p.D || x.p.fd) && F.length < L.F) { F.push(x); used[x.p.id] = 1; } });
     // swap pass: a dual player in D could be worth more at F if it frees a better D
     for (var i = 0; i < D.length; i++) {
       var d = D[i];
@@ -485,7 +489,11 @@
 
   // aggregate a team's weekly starters
   E.teamWeek = function (roster, wi, opts) {
-    var lu = E.lineup(roster, wi, opts), agg = emptyAgg(), set = !!(opts && opts.only);
+    // a set lineup's injured players get the set-lineup rule (E.INJ_ADJ.set) once the week has locked; before the lock
+    // it is scored like a suggested lineup (pre), so the two can be compared: the lineup check scored the suggestion one
+    // way and the lineup as set the other, and a day-to-day goalie both started counted 1.44 games in one and 1.04 in the
+    // other ("left on the table" 1.01 cats where swapping the lineups gained 0.58; tenth data audit). opts.locked forces it.
+    var lu = E.lineup(roster, wi, opts), agg = emptyAgg(), set = !!(opts && opts.only) && (opts.locked !== undefined ? !!opts.locked : E.weekLocked(wi));
     lu.F.concat(lu.D).forEach(function (x) { addSkater(agg, x.p, E.games(x.p, wi, set)); });
     lu.G.forEach(function (x) { addGoalie(agg, x.p, E.games(x.p, wi, set)); });
     agg.r = ratios(agg);
@@ -508,7 +516,7 @@
   E.matchupProbs = function (A, B) {
     var a = E.catVec(A), b = E.catVec(B), out = [];
     for (var c = 0; c < E.NC; c++) {
-      var cat = E.CATS[c], pw, pt, pl;
+      var cat = E.CATS[c], pw, pt, pl, bl = 0;
       if (cat.ratio && (a.mu[c] === null || b.mu[c] === null)) {
         pw = a.mu[c] === null ? 0 : 1; pl = 1 - pw; pt = 0;
       } else {
@@ -520,12 +528,17 @@
       if (E.GMIN[c]) { // goalie minimum: a team below it loses these goalie cats (E.GMIN; both below: both lose)
         var fa = a.gFail, fb = b.gFail, ok = (1 - fa) * (1 - fb);
         var w2 = ok * pw + (1 - fa) * fb, l2 = fa + ok * pl, t2 = ok * pt;
-        pw = w2; pl = l2; pt = t2;
+        pw = w2; pl = l2; pt = t2; bl = fa * fb;
       }
-      out.push({ w: pw, t: pt, l: pl });
+      // bl: both teams lose it (both under the goalie minimum), counted in l. The other side's view is E.flipProbs
+      out.push({ w: pw, t: pt, l: pl, bl: bl });
     }
     return out;
   };
+  // the same categories from the other team's side: its win is this side's loss unless both lost (the goalie minimum),
+  // so the two sides' expected categories need not add up to 15 (the Weekly Preview showed the second team 15 minus
+  // the first: 4.4 where it had 10.5. Tenth data audit)
+  E.flipProbs = function (pr) { return pr.map(function (x) { var b = x.bl || 0; return { w: x.l - b, t: x.t, l: x.w + b, bl: b }; }); };
 
   // ---------------------------------------------------------------- calibration (weights, sigmas, league averages)
   function calibrate() {
@@ -1483,6 +1496,7 @@
   E.lockTime = function (wi) { // lineups lock when the Fantrax period starts (first puck drop); fallback 7 PM ET
     return E.weeks[wi] ? new Date(lockMs()[wi]) : null;
   };
+  E.weekLocked = function (wi) { var lw = E.lockWeek(); return lw === null || wi < lw; }; // its lineups have locked
   E.lockWeek = function () { // week index your lineup changes apply to now (null after the last lock)
     var t = E.now().getTime(), ms = lockMs();
     for (var i = 0; i < E.NW; i++) if (ms[i] > t) return i;
@@ -1580,10 +1594,13 @@
   // ---------------------------------------------------------------- league weeks & expected standings
   E.leagueWeeks = function (rosters) {
     rosters = rosters || E.rosters;
-    var out = {};
+    // weeks not locked yet leave out the players the weekly injury rule has out (E.injuredOut), as the matchup pages
+    // do: the baseline started Chychrun (IR) for the week being set while the lineup check told his team to move him to
+    // IR, and the home page showed 5.9 expected cats where the matchup showed 5.8 (tenth data audit)
+    var out = {}, lw = E.lockWeek(), INJ = { injuries: true };
     E.teams.forEach(function (t) {
       out[t] = [];
-      for (var wi = 0; wi < E.NW; wi++) out[t].push(E.teamWeek(rosters[t], wi));
+      for (var wi = 0; wi < E.NW; wi++) out[t].push(E.teamWeek(rosters[t], wi, lw !== null && wi >= lw ? INJ : undefined));
     });
     return out;
   };
@@ -1600,8 +1617,9 @@
       var ea = 0, eb = 0;
       pr.forEach(function (x, c) {
         rec[a].W += x.w; rec[a].L += x.l; rec[a].T += x.t; rec[a].cats[c] += x.w + 0.5 * x.t;
-        rec[b].W += x.l; rec[b].L += x.w; rec[b].T += x.t; rec[b].cats[c] += x.l + 0.5 * x.t;
-        ea += x.w + x.t / 2; eb += x.l + x.t / 2;
+        var bl = x.bl || 0;   // both under the goalie minimum: a loss for each
+        rec[b].W += x.l - bl; rec[b].L += x.w + bl; rec[b].T += x.t; rec[b].cats[c] += x.l - bl + 0.5 * x.t;
+        ea += x.w + x.t / 2; eb += x.l - bl + x.t / 2;
       });
     });
     var list = E.teams.map(function (t) {

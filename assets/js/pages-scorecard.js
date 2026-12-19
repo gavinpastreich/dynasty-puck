@@ -14,6 +14,9 @@
   // the pre-lock call of week n: as called (default; falls back to the re-scored one for a week with no record) or
   // today's model ('now')
   DP.weekCall = function (n, src) { var V = DP.values; if (!V) return null; return (src !== 'now' && V.asCalled && V.asCalled[n]) || (V.calls && V.calls[n]) || null; };
+  // a call's second team's expected categories: stored since 2026-12-19; older calls have only the first team's, and
+  // 15 minus it is off only when both teams could miss the goalie minimum (tenth data audit)
+  DP.callExB = function (c) { return c.length > 5 && typeof c[5] === 'number' ? c[5] : DP.E.NC - c[4]; };
   // every finished matchup with its pre-lock call, from the favorite's side
   DP.modelCalls = function (src) {
     var V = DP.values, E = DP.E; if (!V || !V.calls) return null;
@@ -22,10 +25,10 @@
       var C = DP.weekCall(w.n, src); if (!C || !w.games) return;
       w.games.forEach(function (g) {
         var c = C.g.filter(function (x) { return (x[0] === g.a && x[1] === g.b) || (x[0] === g.b && x[1] === g.a); })[0]; if (!c) return;
-        var flip = c[0] !== g.a, pW = c[2], pT = c[3], pL = Math.max(0, 1 - pW - pT), ex = c[4];
+        var flip = c[0] !== g.a, pW = c[2], pT = c[3], pL = Math.max(0, 1 - pW - pT), ex = c[4], exO = DP.callExB(c);
         var a = { t: g.a, s: g.sa }, b = { t: g.b, s: g.sb };
-        var pa = flip ? pL : pW, pb = flip ? pW : pL, exA = flip ? 15 - ex : ex;   // from g.a's side
-        var fav = pa >= pb ? a : b, dog = fav === a ? b : a, pf = fav === a ? pa : pb, pd = fav === a ? pb : pa, exF = fav === a ? exA : 15 - exA;
+        var pa = flip ? pL : pW, pb = flip ? pW : pL, exA = flip ? exO : ex, exB = flip ? ex : exO;   // from g.a's side
+        var fav = pa >= pb ? a : b, dog = fav === a ? b : a, pf = fav === a ? pa : pb, pd = fav === a ? pb : pa, exF = fav === a ? exA : exB;
         var res = fav.s.W > fav.s.L ? 1 : fav.s.W < fav.s.L ? 0 : 0.5;
         out.push({ n: w.n, d: C.d, re: !(V.asCalled && V.asCalled[w.n] === C), fav: fav.t, dog: dog.t, pf: pf, pd: pd, pt: pT, p: pf + pT / 2, exF: exF, actF: fav.s.W + fav.s.T / 2, res: res, sf: fav.s, sd: dog.s });
       });
@@ -87,10 +90,10 @@
           var C = DP.weekCall(up, src), lt = E.lockTime(up - 1), locked = !!lt && lt.getTime() <= E.now().getTime();
           hh += '<div class="card" style="margin-top:14px"><h2>Week ' + up + (locked ? ' (being played): the calls at the lock' : ' (next): the calls so far') + '</h2><div class="hint">' + (locked ? 'Recorded ' + esc(U.date(new Date(C.d + 'T12:00:00Z'))) + ', before the lineups locked. They are scored here once the week is final; the Live Scoreboard has the odds as it is played.' : 'As of ' + esc(U.date(new Date(C.d + 'T12:00:00Z'))) + ', updated every night until the lock. The Weekly Matchup page has the live version with any lineup.') + '</div><ul class="list-plain">' + C.g.map(function (g) {
             var pL = Math.max(0, 1 - g[2] - g[3]), favA = g[2] >= pL;
-            return '<li><span class="small">' + U.teamChip(favA ? g[0] : g[1], { link: 1 }) + ' over ' + U.teamChip(favA ? g[1] : g[0], { link: 1 }) + '</span><span class="small muted" style="margin-left:auto">' + U.pct(favA ? g[2] : pL) + ' · ' + U.fmt(favA ? g[4] : 15 - g[4], 1) + ' of 15 categories expected</span></li>';
+            return '<li><span class="small">' + U.teamChip(favA ? g[0] : g[1], { link: 1 }) + ' over ' + U.teamChip(favA ? g[1] : g[0], { link: 1 }) + '</span><span class="small muted" style="margin-left:auto">' + U.pct(favA ? g[2] : pL) + ' · ' + U.fmt(favA ? g[4] : DP.callExB(g), 1) + ' of 15 categories expected</span></li>';
           }).join('') + '</ul><p class="small"><a href="' + (locked ? '#/live' : U.hash('matchup', null, { w: up })) + '">' + (locked ? 'Open the Live Scoreboard →' : 'Open the Weekly Matchup →') + '</a></p></div>';
         });
-        hh += '<p class="small muted">How it works: the call is the Weekly Matchup simulation (6,000 weeks, optimal lineups by games played, players on the injury report benched) run on the last nightly snapshot before each lock: that night\'s rosters, stats to date and injury list. ' + (src === 'called' ? '<b>As called</b>: each week\'s call as the site made it, with the model live that night (the calls from before the record started were rebuilt from the site\'s own history: that night\'s data and that night\'s model)' + (nRe ? '; † = a week with no such record, shown with today\'s model' : '') + '. <b>Today\'s model</b> re-scores the same nights whenever the model changes, like Market Movers.' : 'These are the same nights re-scored with today\'s model, like Market Movers: how the current model would have called each week with what was known then. <b>As called</b> has the odds the site really showed.') + ' Chance = win chance plus half the tie chance. Real lineups can differ from the optimal ones. Brier score = the average squared miss of the favorite\'s chance (win = 1, tie = ½, loss = 0).</p>';
+        hh += '<p class="small muted">How it works: the call is the Weekly Matchup simulation (6,000 weeks, optimal lineups by weekly value (games × per-game value), players on the injury report benched) run on the last nightly snapshot before each lock: that night\'s rosters, stats to date and injury list. ' + (src === 'called' ? '<b>As called</b>: each week\'s call as the site made it, with the model live that night (the calls from before the record started were rebuilt from the site\'s own history: that night\'s data and that night\'s model)' + (nRe ? '; † = a week with no such record, shown with today\'s model' : '') + '. <b>Today\'s model</b> re-scores the same nights whenever the model changes, like Market Movers.' : 'These are the same nights re-scored with today\'s model, like Market Movers: how the current model would have called each week with what was known then. <b>As called</b> has the odds the site really showed.') + ' Chance = win chance plus half the tie chance. Real lineups can differ from the optimal ones. Brier score = the average squared miss of the favorite\'s chance (win = 1, tie = ½, loss = 0).</p>';
         box.innerHTML = hh;
         ui.table(U.qs('#sc-t', el), {
           rows: M.slice().reverse(), sort: 'n', csv: 'model-calls.csv', page: window.innerWidth <= 700 ? 14 : undefined,   // phone: two weeks of calls

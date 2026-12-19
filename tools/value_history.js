@@ -54,8 +54,10 @@ function score(leagueSrc, prospectsSrc, pinNow, simN, engineSrc) {
       const r3 = (x) => Math.round(x * 1000) / 1000;
       call = { n, d: built.slice(0, 10), t: built, g: games.map((g) => {
         const A = E.teamWeek(E.rosters[g[1]], lw, { injuries: true }), B = E.teamWeek(E.rosters[g[2]], lw, { injuries: true });
-        const mc = E.simWeek(A, B, 6000, lw * 31 + 7), ex = E.sum(E.matchupProbs(A, B).map((x) => x.w + x.t / 2));
-        return [g[1], g[2], r3(mc.win), r3(mc.tie), r2(ex)];
+        const pr = E.matchupProbs(A, B), mc = E.simWeek(A, B, 6000, lw * 31 + 7), ex = E.sum(pr.map((x) => x.w + x.t / 2));
+        // [a, b, a wins, tie, a's expected cats, b's]: b's is not 15 - a's when both can miss the goalie minimum
+        const exB = E.flipProbs ? E.sum(E.flipProbs(pr).map((x) => x.w + x.t / 2)) : E.NC - ex;
+        return [g[1], g[2], r3(mc.win), r3(mc.tie), r2(ex), r2(exB)];
       }) };
     }
   } catch (e) { call = null; }

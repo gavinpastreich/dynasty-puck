@@ -2903,3 +2903,55 @@ across pages; these were the problems and what changed:
   starts, no graduated MNR sent down, IR then Minors then drops, drops in cost order, the note names each move), the bench
   from the active roster, drop cost never below dynasty value and equal to it with no dead cap, the IR card and Pickup
   Planner in cost order, the picks summary lists every pick, dead cap named in the tile.
+
+### Tenth data audit: the weekly decision pages (2026-12-19)
+An independent auditor recomputed week 13 (Dec 21-27, build of Dec 18) on the Weekly Matchup, the Team Hub lineup check,
+the Weekly Preview, Opponent Scouting, the Pickup Planner, the goalie planner and the Weekly Calendar from the data and
+the NHL schedule. Most numbers matched exactly: all 7 matchups in both lineup modes (category means, win/tie/loss,
+expected cats, goalie-minimum odds; largest difference 3e-16), each week-13 schedule against the NHL clubs' own (9 of 9),
+every team's optimal lineup (legal, injured players out, greedy-optimal), the roster-room notes for 12 of 14 teams, every
+Preview line, Scouting for 3 teams, the Pickup Planner's gains for 16 free agents and P(2+ goalie GP) for 14 teams in
+weeks 13 and 14. Fixed:
+- **The lineup check scored the two lineups under different injury rules.** The suggestion used the before-the-lock rule
+  (a day-to-day player counts as healthy) and the lineup as set used the locked-lineup rule (each game moves 40% of the
+  way from the return curve to certain), though nothing had locked. The same goalie started in both counted 1.44 games
+  on one side and 1.04 on the other, so nebsnave's "left on the table" read 1.01 categories where swapping lineups gained
+  0.58, and its goalie-minimum risk 44% as set against 22% for the same two goalies suggested (CGN 0.64 for 0.47, mertin
+  0.72 for 0.48). The locked-lineup rule was fitted on lineups that had locked (docs above, "Injuries week by week"), so
+  it now applies once the week has locked (`E.weekLocked(wi)`; `opts.locked` forces it for research scripts). Before
+  that a lineup as set is scored like a suggested one, the same as the matchup odds for weeks not locked. This reaches
+  the lineup check, its alerts (a fix flagged at 0.3 categories), the matchup page's "as set" mode, Opponent Scouting and
+  the Pickup Planner's view of the opponent.
+- **The Weekly Preview gave the second team 15 minus the first team's expected categories** (BULLIES-mcianfra 4.4-10.6,
+  should be 10.5). When both teams can miss the goalie minimum, both lose GAA and SV%, so the two sides don't add to 15.
+  `E.matchupProbs` now returns `bl` (both lose) with each category and `E.flipProbs` the other side's view; the Preview,
+  the War Room's luck meter, the season projection's second team (`E.expectedStandings`, at most 0.1 category wins a
+  team over the season) and the matchup page's bars (a grey "both lose" band) use it. The weekly calls kept by
+  tools/value_history.js now store both sides' expected categories (`DP.callExB` reads older calls as 15 minus).
+- **The baseline lineups (Weekly Calendar, home page, season projection) kept players the injury rule has out.** The
+  Calendar and Team Hub listed Chychrun (IR, no estimate) as a BHHC starter while the lineup check said to move him to
+  IR; home showed BHHC at 5.9 expected categories, the matchup 5.8. `E.leagueWeeks` now uses the injury rule for weeks
+  not locked, as the matchup pages do.
+- **A defenseman-listed dual F/D player was never placed at forward.** The forward pass skipped every D-listed player,
+  so Ian Moore (0.565 of weekly value) sat in week 14 while Kulich (0.465) started. The forward pass now takes dual
+  players left out of D.
+- **Pickup Planner and Team Hub disagreed on making room.** The Pickup Planner had its own status-only injury test, so
+  Lindholm (day-to-day / week-to-week) was a drop there and an IR move on the Team Hub, and the Minors candidates could
+  come in another order. It now uses the Team Hub's list (`E.roomMoves`) with the same "if Fantrax lets him into an IR
+  slot" note, and shows a drop's dead cap this season and over the deal.
+- **Labels:** Opponent Scouting's category column showed the win chance plus half the tie chance as "your chance to win"
+  (shutouts: 53% shown, 20% to win and 65% to tie); it now shows the win chance with the tie chance under it, and the
+  tags say they go by the expected result. The Pickup Planner's "Δ win" and Moves columns say the same. The goalie
+  planner's start share is the availability the model uses (recent starts with the preseason share mixed in), not
+  "proj GP ÷ 84"; its header uses the goalie's current NHL team. Rules 21 says drops go by what they cost to lose (dynasty
+  value plus dead cap), not "least dynasty value". "Optimal lineup by games played" (Calendar, Rules 41 and 52, Model
+  Scorecard, the tour) now reads "by weekly value (games × per-game value)": the optimizer ranks by category value, and
+  15 benched skaters in week 13 had more games than a starter. The Known limits line on injuries was out of date (the
+  season projection has used tonight's injury list since 2026-12-12).
+- **Checks.** check_season.js: before the lock the suggestion set as is scores exactly as the suggestion (every team),
+  the suggestion never scores below the lineup as set, `E.flipProbs` equals the matchup from the other side and the two
+  sides add to 15 less the categories both lose, the expected standings count each team from its own side, no baseline
+  starter the injury rule has out in a week not locked, no benched D-listed dual player worth more than a starting
+  forward (and a built roster where he must start at F), the Pickup Planner's room list equals the Team Hub's, the
+  weekly calls' second team, and the wording. check_weekly.js: a locked lineup counts a short-term listing's games up, a
+  lineup as set before the lock does not.
