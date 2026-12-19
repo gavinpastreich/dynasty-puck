@@ -222,11 +222,93 @@
     }
     return nPO;
   };
+  // Exact "settled" tests over the remaining schedule (ninth data audit: taking each rival's best case on its own misses
+  // that two rivals who still meet must split that matchup's 15 categories). Points in half-categories (W x 2 + T), so a
+  // matchup hands out 30 and any split of them is a real W-L-T result. Each test is a max flow: matchups -> teams -> sink.
+  function maxFlow(nNodes, edges, src, snk) {   // edges [from, to, cap]; Edmonds-Karp on a small graph
+    var adj = []; for (var i = 0; i < nNodes; i++) adj.push([]);
+    var to = [], cap = [];
+    edges.forEach(function (e) { adj[e[0]].push(to.length); to.push(e[1]); cap.push(e[2]); adj[e[1]].push(to.length); to.push(e[0]); cap.push(0); });
+    var flow = 0;
+    for (;;) {
+      var prev = new Array(nNodes).fill(-1), q = [src]; prev[src] = -2;
+      for (var h = 0; h < q.length && prev[snk] === -1; h++) adj[q[h]].forEach(function (k) { if (cap[k] > 0 && prev[to[k]] === -1) { prev[to[k]] = k; q.push(to[k]); } });
+      if (prev[snk] === -1) return flow;
+      var f = Infinity, v = snk; while (v !== src) { var k = prev[v]; f = Math.min(f, cap[k]); v = to[k ^ 1]; }
+      v = snk; while (v !== src) { k = prev[v]; cap[k] -= f; cap[k ^ 1] += f; v = to[k ^ 1]; }
+      flow += f;
+    }
+  }
+  // games: [[a, b]] left among the other teams (team indexes). cap[u] (half-points a team may still gain), or need[u]
+  // (half-points it must still gain); null = no limit / no need. fits(): can every capped team stay within its cap with
+  // every game fully played? reach(): can every team with a need meet it?
+  function poFits(games, cap) {
+    var ed = [], nG = games.length, nT = cap.length, S = nG + nT, T = S + 1, tot = 0;
+    games.forEach(function (g, i) {
+      if (cap[g[0]] === null || cap[g[1]] === null) return;   // a team with no limit takes the whole matchup
+      ed.push([S, i, 30], [i, nG + g[0], 30], [i, nG + g[1], 30]); tot += 30;
+    });
+    for (var u = 0; u < nT; u++) { if (cap[u] !== null && cap[u] < 0) return false; if (cap[u] !== null) ed.push([nG + u, T, cap[u]]); }
+    return maxFlow(nG + nT + 2, ed, S, T) === tot;
+  }
+  function poReach(games, need) {
+    var ed = [], nG = games.length, nT = need.length, S = nG + nT, T = S + 1, tot = 0;
+    games.forEach(function (g, i) {
+      if (!need[g[0]] && !need[g[1]]) return;
+      ed.push([S, i, 30]); if (need[g[0]]) ed.push([i, nG + g[0], 30]); if (need[g[1]]) ed.push([i, nG + g[1], 30]);
+    });
+    for (var u = 0; u < nT; u++) if (need[u] > 0) { ed.push([nG + u, T, need[u]]); tot += need[u]; }
+    return maxFlow(nG + nT + 2, ed, S, T) === tot;
+  }
+  function combos(arr, k, fn) {   // calls fn(subset) for each k-subset until fn returns true; false after MAX tries
+    var MAX = 4000, n = 0, pick = [];
+    var rec = function (i) {
+      if (pick.length === k) { n++; return fn(pick.slice()) || n > MAX; }
+      for (var j = i; j <= arr.length - (k - pick.length); j++) { pick.push(arr[j]); if (rec(j + 1)) return true; pick.pop(); }
+      return false;
+    };
+    if (k <= 0) return fn([]);
+    var r = rec(0); return r && n > MAX ? null : r;   // null: too many to try (the answer stays "alive")
+  }
+  // st for team x by the exact tests: 'out' when every way the season can end has at least nPO others above it and a
+  // division rival above it; 'in' when no way has `miss` others at or above it. null = not settled.
+  DP.poExact = function (x, pts2, games, divs, nPO, miss) {
+    var teams = DP.E.teams, xi = teams.indexOf(x), nT = teams.length, others = [];
+    for (var i = 0; i < nT; i++) if (i !== xi) others.push(i);
+    var mine = games.filter(function (g) { return g[0] === xi || g[1] === xi; }), rest = games.filter(function (g) { return g[0] !== xi && g[1] !== xi; });
+    var left = function (u) { return 30 * games.filter(function (g) { return (g[0] === u || g[1] === u) && g[0] !== xi && g[1] !== xi; }).length; };
+    // out: x wins all its games (its best); can at most nPO - 1 others finish strictly above it, or can it win its division?
+    var mx = pts2[xi] + 30 * mine.length;
+    var capFor = function (free) { return teams.map(function (t, u) { return u === xi || free.indexOf(u) >= 0 ? null : mx - pts2[u]; }); };
+    var forced = others.filter(function (u) { return pts2[u] > mx; }), cand = others.filter(function (u) { return pts2[u] <= mx && pts2[u] + left(u) > mx; });
+    var k = nPO - 1 - forced.length, alive = null;
+    if (k >= 0) {
+      if (cand.length <= k) alive = true;
+      else {
+        var byPts = cand.slice().sort(function (a, b) { return pts2[b] - pts2[a]; });
+        alive = poFits(rest, capFor(forced.concat(byPts.slice(0, k)))) || combos(cand, k, function (sub) { return poFits(rest, capFor(forced.concat(sub))); });
+      }
+    } else alive = false;
+    var dRiv = divs[x] ? others.filter(function (u) { return divs[teams[u]] === divs[x]; }) : [];
+    var divPossible = !divs[x] ? false : poFits(rest, teams.map(function (t, u) { return dRiv.indexOf(u) >= 0 ? mx - pts2[u] : null; }));
+    if (alive === false && !divPossible) return 'out';
+    // in: x loses all its games (its worst); can `miss` others reach its points?
+    var base = teams.map(function (t, u) { return pts2[u] + 30 * mine.filter(function (g) { return g[0] === u || g[1] === u; }).length; });
+    var able = others.filter(function (u) { return base[u] + left(u) >= pts2[xi]; });
+    if (able.length < miss) return 'in';
+    var needFor = function (sub) { return teams.map(function (t, u) { return sub.indexOf(u) >= 0 ? Math.max(0, pts2[xi] - base[u]) : 0; }); };
+    var top = able.slice().sort(function (a, b) { return (base[b] + left(b)) - (base[a] + left(a)); });
+    if (poReach(rest, needFor(top.slice(0, miss)))) return null;
+    var pass = combos(able, miss, function (sub) { return poReach(rest, needFor(sub)); });
+    return pass === false ? 'in' : null;
+  };
   DP.playoffMath = function () {
     var E = DP.E, act = E.actual(); if (!act || act.odd) return null;
     var left = Math.max(0, E.REG_WEEKS - act.done) * E.NC, divs = (DP.league.fantrax || {}).divisions || {}, nPO = (DP.meta.playoffs || {}).teams || 8;
     var divSeeds = (DP.meta.playoffs || {}).divisionWinnersTopSeeds && Object.keys(divs).length ? 2 : 0;
     var pts = {}; E.teams.forEach(function (t) { var r = act.rec[t] || { W: 0, T: 0 }; pts[t] = r.W + r.T / 2; });
+    var pts2 = E.teams.map(function (t) { return Math.round(2 * pts[t]); }), ix = {}; E.teams.forEach(function (t, i) { ix[t] = i; });
+    var games = DP.meta.h2h.filter(function (g) { return g[0] > act.done && g[0] <= E.REG_WEEKS && ix[g[1]] !== undefined && ix[g[2]] !== undefined; }).map(function (g) { return [ix[g[1]], ix[g[2]]]; });
     var out = {};
     E.teams.forEach(function (t) {
       var miss = DP.missAbove(t, divs, nPO);
@@ -238,6 +320,7 @@
       var divIn = !!divs[t] && rivals.every(function (u) { return pts[u] + left < pts[t]; });
       // a clinched division title is a top seed, so a playoff place too
       var st = ahead >= nPO && divOut ? 'out' : canCatch <= miss - 1 || (divSeeds && divIn) ? 'in' : 'alive';
+      if (st === 'alive' && left > 0) st = DP.poExact(t, pts2, games, divs, nPO, miss) || 'alive';
       // points still needed to be sure of a playoff place on points alone: pass the miss-th best possible finish among the
       // others (the 8th: at most 7 can then reach it)
       var maxes = others.map(function (u) { return pts[u] + left; }).sort(function (a, b) { return b - a; });
@@ -271,7 +354,7 @@
     return { n: n, live: !!live, games: games };
   };
   // Playoff odds with the week in progress read from its live score. The season sim plays that week out from its
-  // pre-week projection, so mid-week its odds miss how the matchup stands (seventh HQ usability test: the Hub said 36%
+  // whole-week projection (the nightly one, not the score so far), so mid-week its odds miss how the matchup stands (seventh HQ usability test: the Hub said 36%
   // while the stakes table's 12% to win x 49% + 84% to lose x 30% made 33%). This re-weights the sim's own split (odds
   // if they win / tie / lose the week) by the Live Scoreboard's chances; the other matchups stay as projected.
   // x = a team's stakes row with its playoff odds (po); null when the sim has no tie count (data/sim.js before 2026-12-19).
@@ -280,7 +363,7 @@
     var pT = Math.max(0, 1 - x.pW - x.pL), poT = pT > 0.01 ? (po - x.pW * x.poW - x.pL * x.poL) / pT : (x.poW + x.poL) / 2;
     return Math.max(0, Math.min(1, pw * x.poW + pl * x.poL + pt * Math.max(0, Math.min(1, poT))));
   };
-  // said wherever the season odds are shown while a week is being played (they play it out from its pre-week projection)
+  // said wherever the season odds are shown while a week is being played (they play it out from the nightly whole-week projection)
   // a week's win chance with both teams' best lineups: the Weekly Preview's number (3,000 simulated weeks, seeded by the
   // week and the game's place in it), shared so Opponent Scouting and Pickups can show it beside their own (their
   // lineup as set in Fantrax), instead of five pages giving five numbers with the reason in the fine print (seventh HQ
@@ -297,7 +380,7 @@
   DP.midWeekNote = function () {
     var E = DP.E, sc = DP.league.score, act = E.actual();
     if (!sc || sc.final || !sc.teams || !act || sc.week !== act.done + 1) return '';
-    return 'Week ' + sc.week + ' is in progress: these odds play it out from its pre-week projection. This week\'s stakes on the Playoff Picture also shows each team\'s odds with the live score.';
+    return 'Week ' + sc.week + ' is in progress: these odds play the whole week from last night\'s projection, not the score so far. This week\'s stakes on the Playoff Picture also shows each team\'s odds with the live score.';
   };
   // one team's playoff odds with its live matchup: {po, live, pw, wk} or null (no week in progress / no live odds yet)
   DP.poLive = function (t, sim) {
@@ -315,7 +398,7 @@
       var E = DP.E, me = DP.state.team, act = E.actual(), M = DP.playoffMath(), divs = (DP.league.fantrax || {}).divisions || {};
       var PO = DP.meta.playoffs || {}, wks = (PO.weeks || [25, 26, 27]).map(function (n) { return n - 1; });
       var h = '<div class="page-head"><h1>🏆 Playoff Picture</h1><p class="sub">The projected bracket, each team\'s odds round by round (from simulated seasons that start from the real standings), what is already settled for sure, and who has the most NHL games in the playoff weeks. ' + esc(PO.note || '') + '</p></div>';
-      h += '<div class="card"><h2>Projected bracket</h2><div class="hint">Seeds = each team\'s most likely finish across the simulated seasons (average seed). Percentages: chance to make the playoffs, then to reach each round and win it all.</div><div id="po-br"><p class="muted small">Simulating the season…</p></div></div>';
+      h += '<div class="card"><h2>Projected bracket</h2><div class="hint">Seeds = projected standings (category win %: the real record plus the simulated weeks left), with each division\'s projected leader in seeds 1-2. Percentages: chance to make the playoffs, then to reach each round and win it all.</div><div id="po-br"><p class="muted small">Simulating the season…</p></div></div>';
       h += '<div class="card" style="margin-top:14px"><h2>🎯 This week\'s stakes</h2><div class="hint">Each matchup of the week being decided: both teams\' playoff odds if they win it and if they lose it (from the same simulated seasons), and the title odds for teams that have any. Sorted by how much is riding on it and how open it still is.</div><div id="po-stakes"><p class="small muted">Simulating…</p></div></div>';
       h += '<div class="card" style="margin-top:14px"><h2>📈 Playoff odds through the season</h2><div class="hint">Every team\'s playoff odds on each night on file: the same season simulation run with that night\'s standings, rosters and projections (re-run with today\'s model, so the nights compare). Hover a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div><div id="po-hist"><p class="small muted">Loading…</p></div></div>';
       h += '<div class="card flush" style="margin-top:14px"><h2>Odds by round</h2><div class="hint">' + (act && !act.odd ? act.done + ' of ' + E.REG_WEEKS + ' weeks played, ' + (M ? M[E.teams[0]].left : 0) + ' category decisions left for every team. ' : '') + (DP.midWeekNote() ? esc(DP.midWeekNote()) + ' ' : '') + '"Settled" only when the math rules it in or out no matter what happens. "Clinch on its own" = category points (W + ½T) that would guarantee a top-' + (PO.teams || 8) + ' finish whatever the other teams do.</div><div id="po-tbl" style="padding:0 12px 12px"><p class="muted small">…</p></div></div>';
@@ -402,7 +485,7 @@
             return [g.a, g.b].map(function (x, k) {
               return '<tr class="' + (x.t === me ? 'mine' : '') + '">' + (k ? '' : '<td rowspan="2" class="small">' + (i === 0 ? '<span class="badge warn">Matchup of the week</span>' : '#' + (i + 1)) + (g.tie >= 0.005 ? '<div class="faint">tie ' + U.pct(g.tie) + '</div>' : '') + '</td>') + '<td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.pct(x.pw) + '</td><td class="num">' + U.pct(x.po) + (typeof x.poLive === 'number' ? '<br><span class="small" title="With the week\'s live score: the odds if they win, tie or lose it, weighted by the live chances">' + U.pct(x.poLive) + ' live</span>' : '') + '</td><td class="num nowrap"><span class="good">' + U.pct(x.poW) + '</span> / <span class="bad">' + U.pct(x.poL) + '</span></td><td class="num"><b>' + (x.sw >= 0.005 ? '±' + U.fmt(x.sw * 100, 0) : '0') + '</b></td><td class="num small">' + (x.chW + x.chL > 0.002 ? U.pct(x.chW, 1) + ' / ' + U.pct(x.chL, 1) : '–') + '</td></tr>';
             }).join('');
-          }).join('') + '</tbody></table></div><p class="small muted">Swing = playoff odds if they win minus if they lose, in points. From ' + (E._bsim ? E._bsim.n : 1500) + ' simulated seasons, so small differences are noise.' + (ST.live ? ' Playoffs now plays week ' + ST.n + ' out from its pre-week projection, as the playoff odds everywhere on the site do; "live" under it weights the odds if they win, tie or lose by the live chances, so it counts how the matchup stands (the other matchups as projected).' : '') + '</p>';
+          }).join('') + '</tbody></table></div><p class="small muted">Swing = playoff odds if they win minus if they lose, in points. From ' + (E._bsim ? E._bsim.n : 1500) + ' simulated seasons, so small differences are noise.' + (ST.live ? ' Playoffs now plays week ' + ST.n + ' out from the nightly whole-week projection (not the score so far), as the playoff odds everywhere on the site do; "live" under it weights the odds if they win, tie or lose by the live chances, so it counts how the matchup stands (the other matchups as projected).' : '') + '</p>';
         var rows = E.teams.map(function (t) { return { t: t, s: by[t], m: M ? M[t] : null, a: act && !act.odd ? act.rec[t] : null }; });
         ui.table(U.qs('#po-tbl', el), {
           rows: rows, sort: 'po', csv: 'playoff-odds.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
