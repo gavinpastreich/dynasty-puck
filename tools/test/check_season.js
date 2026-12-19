@@ -1139,7 +1139,11 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   rows.forEach((r) => {
     const x = r.stakes, pT = 1 - x.pW - x.pL;
     if (pT > 0.01) ok(near(DP.liveMix(x, r.po, x.pW, x.pL, pT), r.po, 1e-6), `live mix ${r.t}: the sim's own chances give back its playoff odds`);
-    ok(DP.liveMix(x, r.po, 1, 0, 0) >= DP.liveMix(x, r.po, 0, 1, 0) - 1e-9, `live mix ${r.t}: a sure win is worth at least a sure loss`);
+    // the odds if they win and if they lose are each a share of the 1,500 simulated seasons, so near 0% or 100% a win can
+    // come out a few runs below a loss (2026-12-19 nightly: SPG 99.72% with a win, 100% with a loss, 3 of ~1,090 runs):
+    // allow three standard errors of the difference
+    const nS = E._bsim ? E._bsim.n : 1500, pb = Math.min(Math.max(r.po, 0), 1), se = Math.sqrt(pb * (1 - pb) * (1 / (x.pW * nS) + 1 / (x.pL * nS)));
+    ok(DP.liveMix(x, r.po, 1, 0, 0) >= DP.liveMix(x, r.po, 0, 1, 0) - 3 * se - 1e-9, `live mix ${r.t}: a sure win is worth at least a sure loss, within the sim's sampling error (${x.poW.toFixed(4)} vs ${x.poL.toFixed(4)}, ±${(3 * se).toFixed(4)})`);
   });
   const old = Object.assign({}, rows[0].stakes); delete old.pL;
   ok(DP.liveMix(old, 0.5, 0.5, 0.4, 0.1) === null, 'live mix: an old data/sim.js without pL shows only the sim number');

@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 18, 2026, in one long working session, with breaks.
-**Last updated:** Dec 18, 2026, 22:41 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 290 on `main` (the live site) and 174 more that are only on the staging branch
+**Last updated:** Dec 19, 2026, 00:06 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 293 on `main` (the live site) and 174 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## In one minute
@@ -109,7 +109,7 @@
   roster move is placed by the snapshot window it was seen in.
 - **Speed on a phone**: no page freezes for seconds any more. Heavy work, such as the season sims, runs in small slices
   and gives the same numbers.
-- Five more usability tests and six more data audits, with their fixes.
+- Six more usability tests and seven more data audits, with their fixes.
 
 ## Models: what was measured
 
@@ -157,8 +157,8 @@ Every change below was backtested on real results first. The method and numbers 
 
 ## Quality work on the live site
 
-- **Usability tests:** eight were done with fresh eyes, each playing a real manager, and every confirmed finding was
-  fixed. The eight were:
+- **Usability tests:** nine were done with fresh eyes, each playing a real manager, and every confirmed finding was
+  fixed. The nine were:
   1. Sunday planning;
   2. mid-week and prospects;
   3. lineup-lock eve on a phone;
@@ -166,7 +166,8 @@ Every change below was backtested on real results first. The method and numbers 
   5. commissioner upkeep;
   6. a rebuilding team before the deadline and the draft;
   7. a bubble team deciding whether to buy, hold or sell at the deadline;
-  8. the first-place team getting ready for the playoffs.
+  8. the first-place team getting ready for the playoffs;
+  9. a team out of the race planning its summer (draft, contracts, the 2027 auction, a deadline sale) on a phone.
 - **What the seventh test changed:**
   - The Trade Machine and the Deadline page now show cap room once injured players return. A deal for Matthews that
     fit today ($12.9M of room) would leave the team $10.4M over once its three IR players come back, and the page now
@@ -199,6 +200,21 @@ Every change below was backtested on real results first. The method and numbers 
     - "Live now" no longer shows on old data.
     - Timestamps use one format.
     - Prospects outside the NHL no longer get NHL games on the Calendar.
+- **What the ninth test changed:**
+  - Next season's ages were rounded up a year, so two 26-year-olds showed as 27, the RFA cutoff. They now show the
+    age on June 30, 2027.
+  - The hometown discount no longer reads as settled before the trade deadline it depends on. Every hometown price
+    now says "if he is still on the roster at the trade deadline (Jan 29)". A deadline deal for a pending free agent
+    says the discount moves to the buyer.
+  - The Team Hub's sell list only names buyers with the cap room once their injured players return. All six had
+    pointed at a team that would be over the cap.
+  - The Trade Finder no longer says a player with negative value "has most of his value in later seasons".
+  - Draft Race's "what a win costs" uses the next week you can still set a lineup for.
+  - Contract labels: "ELC up" instead of "RFA" for ELCs, and plain words instead of the sheet's `UFA | BID` mark.
+  - The Rules page now matches the contract sheet on which auction deals carry RFA rights, explains the draft order and
+    pick values, and notes that a hometown price can fall under the $1M minimum.
+  - On a phone, contract decisions, auction prices, cap space and the Trade Finder's "From" column now show without
+    swiping.
 - **Data audits** compare what the site shows with the sources:
   - The first five covered goals a game, save %, ice time, prospect lines, EDGE, MoneyPuck, World Juniors, ADP, the line
     log, roster moves, form, availability, schedules, live lines, Cor, streaks, NHL standings, injuries, the draft
@@ -216,6 +232,26 @@ Every change below was backtested on real results first. The method and numbers 
     - Tale of the Tape shows the rank that goes with each number, and the live odds for a meeting being played;
     - teams tied exactly in a category share a rank;
     - four labels now say what their number is.
+  - The eighth covered the rankings pages: Player Rater, Awards & Wrapped, Trophy Case, Breakout Watch, GM Report
+    Cards and the Model Scorecard. Most numbers matched exactly (all 785 rater rows, the awards, the badges, all-play).
+    It found three wrong numbers and some misleading labels. Fixes:
+    - **Model Scorecard** now shows the odds the site really showed before each lock. It had been re-scoring past
+      weeks with today's model and calling that "before the lock". Weeks 1-12 were rebuilt from the site's own git
+      history, using the last data build before each lock and the model that was live then; the rebuild matched the
+      auditor's own rebuild exactly. As called, the odds were too confident: favorites earned 54.5 wins in 77 matchups
+      where 59.6 were expected. Today's model is still there as a toggle. Each new week is now recorded as it is
+      made.
+    - The **Luck meter** used today's rosters for October matchups. It now uses each week's call. BHHC went from the
+      2nd luckiest (+12.5) to about even (−2.0).
+    - **Trade grades** valued every traded 2026 pick at 0. A used pick now counts as the player drafted with it, which
+      changes some grades: ROO's trade grade went from A- to C, and BULLIES' from B to A-.
+    - The **Player Rater's "vs preseason"** compared players with the in-season projection; it now uses the preseason
+      one.
+    - **Team Wrapped** now lists this season's real best categories, not projected ones.
+    - **Breakout Watch** no longer counts a return from injury as a promotion, and only lists players 25 and under
+      today.
+    - Smaller: tied records are shared, a re-added waiver pickup's weeks count once, and the GM Report Cards
+      footnote states the real grade cut-offs.
 - **Speed:** each page was timed on a phone slowed four times. First load, the Team Hub, the trade odds, the season sims,
   the Weekly Preview, the Draft Center and the Trade Value Chart were all made responsive, with the same numbers as
   before.
@@ -295,8 +331,8 @@ you" #3.
 
 ## Running now / next
 
-- **Just finished:** the eighth HQ usability test (the first-place team getting ready for the playoffs). Its fixes are
-  on `main` and merged into staging.
+- **Just finished:** the ninth HQ usability test (a team out of the race planning its summer) and the eighth data
+  audit (the rankings pages). Both sets of fixes are on `main` and merged into staging.
 - **Scheduled check-ins:**
   - the nightly refresh;
   - Dec 24: the World Juniors final rosters;
@@ -760,7 +796,7 @@ Staging only, 49:
 
 ### Fri Dec 18, 2026
 
-Live site (`main`), 48:
+Live site (`main`), 51:
 
 - Fix the blank rosters: keep the last good Fantrax data, new NHL stats queries
 - Hometown discount: held continuously from the trade deadline until free agency
@@ -810,6 +846,9 @@ Live site (`main`), 48:
 - Seventh data audit fixes: weekly odds window, same-night trades, Tape ranks, tied ranks, labels
 - Work summary: the seventh data audit
 - Eighth usability pass: clinch math with division seeds, why title odds trail, likeliest opponents, playoff-week games, Title Path cap fit
+- Work summary: the eighth usability test
+- Ninth usability pass: next-season ages, hometown discount before the deadline, cap-aware sell advice, rules text
+- Eighth data audit: scorecard as called, luck from pre-lock calls, used picks valued as their draftees, rater vs the preseason projection
 
 Staging only, 35:
 
