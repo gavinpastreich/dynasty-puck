@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-18T23:59+00:00",
+"fetched": "2026-12-19T02:02+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -2315,6 +2315,18 @@
 "w": 2
 }
 ],
+"n8484168": [
+{
+"d": "2026-12-19",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Kraken Activate Jared McCann; Reassign Oscar Fisker Molgaard",
+"u": "https://www.prohockeyrumors.com/2026/12/kraken-activate-jared-mccann-reassign-oscar-fisker-molgaard-2.html",
+"w": 2
+}
+],
 "n8484170": [
 {
 "d": "2026-12-02",
@@ -3030,14 +3042,6 @@
 "t": "Matthew Wood finding his footing in Seattle",
 "u": "https://www.nhl.com/news/seattle-kraken-forward-matthew-wood-finds-footing-in-seattle",
 "w": 2
-},
-{
-"d": "2026-11-03",
-"k": [],
-"s": "NHL.com",
-"t": "Wright traded to Predators by Kraken, was No. 4 pick in 2022 NHL Draft",
-"u": "https://www.nhl.com/news/shane-wright-traded-to-nashville-predators-by-seattle-kraken-for-matthew-wood",
-"w": 2
 }
 ],
 "n8484388": [
@@ -3183,16 +3187,6 @@
 "s": "The AHL",
 "t": "Ducks, Rangers trade AHL forwards",
 "u": "https://theahl.com/news/ducks-rangers-trade-ahl-forwards?utm_source=rss&utm_medium=rss&utm_campaign=ducks-rangers-trade-ahl-forwards",
-"w": 1
-}
-],
-"n8484417": [
-{
-"d": "2026-11-03",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "LA Kings Make Trio of Roster Moves",
-"u": "https://www.nhl.com/news/la-kings-make-trio-of-roster-moves-november-3",
 "w": 1
 }
 ],
@@ -4218,6 +4212,14 @@
 "w": 2
 },
 {
+"d": "2026-12-18",
+"k": [],
+"s": "ESPN NHL",
+"t": "🏆 NHL Awards Watch: Cole Hutson-mania has arrived",
+"u": "https://www.espn.com/nhl/story/_/id/50780742/2026-27-nhl-awards-watch-ranking-ballots-hart-norris-calder-vezina-selke",
+"w": 2
+},
+{
 "d": "2026-12-16",
 "k": [
 "hot"
@@ -4297,14 +4299,6 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "The fake-shot assist: Cole Hutson uses a little magic to set up Ilya Protas’ game-winning goal against Avalanche",
 "u": "https://russianmachineneverbreaks.com/2026/12/13/cole-hutson-fake-shot-assist-ilya-protas-game-winning-goal-avalanche/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "Sportsnet",
-"t": "Capitals’ Hutson fools Avalanche with deft shot fake on Protas goal",
-"u": "https://www.sportsnet.ca/nhl/video/capitals-hutson-fools-avalanche-with-deft-shot-fake-on-protas-goal/",
 "w": 2
 }
 ],
@@ -5769,14 +5763,6 @@
 "t": "Islanders Prospect Report: Nov. 16, 2026",
 "u": "https://www.nhl.com/news/islanders-prospect-report-nov-16-2026",
 "w": 1
-},
-{
-"d": "2026-11-03",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Islanders Prospect Report: Nov. 2, 2026",
-"u": "https://www.nhl.com/news/islanders-prospect-report-nov-2-2026",
-"w": 1
 }
 ],
 "n8486037": [
@@ -6362,11 +6348,27 @@
 ],
 "n8486103": [
 {
+"d": "2026-12-18",
+"k": [],
+"s": "ESPN NHL",
+"t": "Celebrini, Stenberg make NHL history with matching 11-game point streaks",
+"u": "https://www.espn.com/nhl/story/_/id/50806851/sharks-macklin-celebrini-ivar-stenberg-set-nhl-points-streak-mark",
+"w": 2
+},
+{
 "d": "2026-12-16",
 "k": [],
 "s": "The Hockey News",
 "t": "What Makes Ivar Stenberg A Strong Fit With The San Jose Sharks?: The Hockey News Future Watch Show",
 "u": "https://thehockeynews.com/news/podcast/what-makes-ivar-stenberg-such-a-strong-fit-with-the-san-jose-sharks-the-hockey-news-future-watch-show",
+"w": 2
+},
+{
+"d": "2026-12-16",
+"k": [],
+"s": "ESPN NHL",
+"t": "Inside Ivar Stenberg's dominant rookie season for the Sharks",
+"u": "https://www.espn.com/nhl/story/_/id/50792102/nhl-2026-27-ivar-stenberg-sharks-top-rookie-scoring-race-calder-trophy",
 "w": 2
 },
 {
@@ -6605,7 +6607,7 @@
 },
 "sources": [
 {
-"n": 64,
+"n": 61,
 "name": "NHL.com stories by player",
 "note": "488 players asked",
 "ok": true,
@@ -6628,21 +6630,21 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6663,7 +6665,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6747,21 +6749,21 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -6775,7 +6777,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6787,7 +6789,7 @@
 "url": "https://blueseatblogs.com/feed/"
 },
 {
-"n": 10,
+"n": 9,
 "name": "Sportsnet",
 "note": "0 new matches",
 "ok": true,
@@ -6810,7 +6812,7 @@
 {
 "n": 10,
 "name": "Draft Prospects Hockey",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.draftprospectshockey.com/feed/"
 },
@@ -6822,9 +6824,9 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 12,
 "name": "ESPN NHL",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.espn.com/espn/rss/nhl/news"
 },

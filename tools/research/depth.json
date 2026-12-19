@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18",
+ "updated": "2026-12-19",
  "note": "Projected lines, power-play units and goalie tandems from Daily Faceoff team pages, read nightly (projected, subject to change).",
  "teams": {
   "ANA": {
@@ -557,8 +557,8 @@
   },
   "COL": {
    "team": "Colorado Avalanche",
-   "updated": "2026-12-18",
-   "source": "Aarif Deen",
+   "updated": "2026-12-19",
+   "source": "Evan Rawal",
    "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
    "pp1": [
     "Gabriel Landeskog",
@@ -599,12 +599,12 @@
    "f3": [
     "Jaden Schwartz",
     "Fedor Svechkov",
-    "Nicolas Roy"
+    "Fabian Lysell"
    ],
    "f4": [
     "Zachary L'Heureux",
-    "Parker Kelly",
-    "Fabian Lysell"
+    "Nicolas Roy",
+    "Parker Kelly"
    ],
    "d1": [
     "Brett Kulak",
@@ -631,10 +631,10 @@
     "Martin Necas": "F",
     "Jaden Schwartz": "F",
     "Fedor Svechkov": "F",
-    "Nicolas Roy": "F",
-    "Zachary L'Heureux": "F",
-    "Parker Kelly": "F",
     "Fabian Lysell": "F",
+    "Zachary L'Heureux": "F",
+    "Nicolas Roy": "F",
+    "Parker Kelly": "F",
     "Brett Kulak": "D",
     "Cale Makar": "D",
     "Devon Toews": "D",
@@ -835,7 +835,7 @@
   "DET": {
    "team": "Detroit Red Wings",
    "updated": "2026-12-18",
-   "source": "Last Game (2026-12-17)",
+   "source": "@DetroitRedWings",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "pp1": [
     "Viktor Arvidsson",
@@ -874,14 +874,14 @@
     "Lucas Raymond"
    ],
    "f3": [
-    "Marco Kasper",
-    "Nate Danielson",
-    "Carter Mazur"
-   ],
-   "f4": [
     "J.T. Compher",
     "Kirby Dach",
     "Keegan Kolesar"
+   ],
+   "f4": [
+    "Michael Rasmussen",
+    "Marco Kasper",
+    "Carter Mazur"
    ],
    "d1": [
     "Albert Johansson",
@@ -893,11 +893,11 @@
    ],
    "d3": [
     "Ben Chiarot",
-    "William Wallinder"
+    "Anton Johansson"
    ],
    "goalies": [
-    "Daniil Tarasov",
-    "Michal Postava"
+    "John Gibson",
+    "Daniil Tarasov"
    ],
    "pos": {
     "Alex DeBrincat": "F",
@@ -906,23 +906,21 @@
     "Viktor Arvidsson": "F",
     "Andrew Copp": "F",
     "Lucas Raymond": "F",
-    "Marco Kasper": "F",
-    "Nate Danielson": "F",
-    "Carter Mazur": "F",
     "J.T. Compher": "F",
     "Kirby Dach": "F",
     "Keegan Kolesar": "F",
+    "Michael Rasmussen": "F",
+    "Marco Kasper": "F",
+    "Carter Mazur": "F",
     "Albert Johansson": "D",
     "Moritz Seider": "D",
     "Simon Edvinsson": "D",
     "Justin Faulk": "D",
     "Ben Chiarot": "D",
-    "William Wallinder": "D",
+    "Anton Johansson": "D",
+    "John Gibson": "G",
     "Daniil Tarasov": "G",
-    "Michal Postava": "G",
-    "Mason Appleton": "F",
-    "Michael Rasmussen": "F",
-    "John Gibson": "G"
+    "Mason Appleton": "F"
    }
   },
   "EDM": {

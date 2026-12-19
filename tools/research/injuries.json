@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18",
+ "updated": "2026-12-19",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages, read nightly. Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -341,19 +341,6 @@
    "holdout": false
   },
   {
-   "name": "John Gibson",
-   "team": "DET",
-   "pos": "G",
-   "status": "DTD",
-   "injury": "",
-   "ret": "",
-   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-18",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Mason Appleton",
    "team": "DET",
    "pos": "F",
@@ -362,19 +349,6 @@
    "ret": "",
    "detail": "Appleton (undisclosed) will be out vs. Calgary on Tuesday.",
    "date": "2026-12-01",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Michael Rasmussen",
-   "team": "DET",
-   "pos": "F",
-   "status": "OUT",
-   "injury": "lower-body",
-   "ret": "Day-to-day",
-   "detail": "Rasmussen (lower-body) is out vs. Boston on Saturday and considered day-to-day.",
-   "date": "2026-12-04",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "holdout": false
