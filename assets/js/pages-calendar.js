@@ -1,7 +1,7 @@
 /* Dynasty Puck HQ - Weekly Calendar: a team's players day by day for one fantasy week, from the NHL schedule
    (DP.nhl.sched): each game with the opponent (vs = home, @ = away), back-to-backs marked, games per player and the
    number of the team's starters playing each night. Starters = the lineup that locked (a locked week the Fantrax
-   snapshot was read after), else the optimal lineup by games played
+   snapshot was read after), else the optimal lineup by weekly value (games × per-game value)
    (E.baseline), the same one the Team Hub shows. */
 (function () {
   'use strict';
@@ -70,7 +70,7 @@
       h += '<div class="card flush"><div class="tbl-wrap"><table class="t small cal"><thead><tr><th>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</th><th class="num">GP</th>' + C.days.map(function (d) { return '<th class="cal-d">' + dayLab(d) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         '<tr class="cal-sum"><td><b>' + (C.set ? 'Starters playing' : 'Projected starters playing') + '</b>' + (C.gStarts ? ' <span class="faint small">(skaters only, each night too; the starting goalies\' teams have ' + C.gStarts + ' games between them)</span>' : '') + '</td><td class="num"><b>' + C.starts + '</b></td>' + C.perDay.map(function (n) { return '<td class="num"><b>' + n + '</b></td>'; }).join('') + '</tr>' +
         C.rows.filter(function (r) { return r.start; }).map(row).join('') + '<tr><td colspan="' + (C.days.length + 2) + '" class="small muted" style="padding-top:10px">Bench, minors and IR</td></tr>' + C.rows.filter(function (r) { return !r.start; }).map(row).join('') + '</tbody></table></div></div>';
-      h += '<p class="small muted">GP in the starters row = skater games from the ' + (C.set ? '' : 'projected ') + 'starters; goalies are left out of it, since goalies play only the nights they start. Players in a Fantrax IR slot are listed with their NHL team\'s games, but they do not play while hurt. ' + (C.set ? 'Starters = the lineup that locked for this week in Fantrax.' : 'Starters = the optimal lineup by games played, as on the Team Hub; your Fantrax lineup may differ.') + '</p>';
+      h += '<p class="small muted">GP in the starters row = skater games from the ' + (C.set ? '' : 'projected ') + 'starters; goalies are left out of it, since goalies play only the nights they start. Players in a Fantrax IR slot are listed with their NHL team\'s games, but they do not play while hurt. ' + (C.set ? 'Starters = the lineup that locked for this week in Fantrax.' : 'Starters = the optimal lineup by weekly value (games × per-game value), as on the Team Hub; your Fantrax lineup may differ.') + '</p>';
       el.innerHTML = h;
       U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value, w: hsh.q.w }); });
       U.qs('#cl-w', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: hsh.q.team, w: +e.target.value === DP.planWeek() ? undefined : e.target.value }); });

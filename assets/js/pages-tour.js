@@ -16,7 +16,7 @@
       ['scout', '🔭', 'Opponent Scouting', 'Next week\'s opponent: their likely lineup, the swing categories, and the lineup tweaks that move your odds most.'],
       ['matchup', '🥊', 'Weekly Matchup', 'Simulates the week thousands of times: win chance and every category\'s odds.'],
       ['pickup', '📥', 'Pickup Planner', 'Every free agent with games next week, added to your roster one at a time and scored against your opponent, plus who to move to make room.'],
-      ['team', '🧢', 'Team Hub', 'Your roster, the best lineup by games played, the IR and cap check, and your season so far.']
+      ['team', '🧢', 'Team Hub', 'Your roster, the best lineup for the week (games × per-game value), the IR and cap check, and your season so far.']
     ]],
     ['During the week', 'Follow along and spot the next move early.', [
       ['feed', '📣', 'League Feed', 'Everything that happened, on one timeline: trades, moves, line changes, value swings, results.'],

@@ -238,7 +238,10 @@ if (lw !== null) ['M.M', 'ROO', 'SPG'].forEach((t) => {
   ok(X.rows.every((r, i) => i === 0 || r.gain <= X.rows[i - 1].gain), `${t}: best gain first`);
   X.rows.slice(0, 3).forEach((r) => ok(near(r.gain, exp(E.matchupProbs(E.teamWeek(ros.concat([r.p]), lw, { injuries: true }), B)) - X.e0, 1e-9), `${t}: ${r.p.n} gain = expected cats with him − without`));
   ok(X.drops.every((d) => !(d.p.ct === 'MNR' && d.p.cgp >= d.p.gradThr) || d.how === 'IR'), `${t}: never suggests sending a graduated player down`);
-  ok(X.drops.every((d) => near(d.free + d.dead, d.how === 'drop' ? d.p.sal26 || 0 : d.free)), `${t}: drop frees salary minus dead cap`);
+  // the Team Hub's list (E.roomMoves): a drop frees this season's cap number minus this season's dead cap
+  ok(X.drops.every((d) => { const sal = typeof d.p.cy[0] === 'number' ? d.p.cy[0] : d.p.sal26 || 0; return near(d.free + (d.how === 'drop' ? d.dead0 : 0), sal, 1e-9); }), `${t}: drop frees salary minus dead cap`);
+  const st = {}; X.A0.lu.F.concat(X.A0.lu.D, X.A0.lu.G).forEach((x) => { st[x.p.id] = 1; });
+  ok(X.drops.map((d) => d.p.id).join() === E.roomMoves(t, lw, st).slice(0, X.drops.length).map((d) => d.p.id).join(), `${t}: Making room = the Team Hub's list (E.roomMoves), same moves in the same order`);
   ok(X.need === Math.max(0, X.n + 1 - X.lim), `${t}: spots a pickup needs = roster + 1 - limit (${X.need})`);
   const freed = X.drops.slice(0, X.need).reduce((a, d) => a + d.free, 0);
   ok(X.rows.every((r) => near(r.room, X.space + freed - r.sal, 1e-9)), `${t}: cap after = space + what the first ${X.need} drop(s) free - his salary`);
@@ -1319,6 +1322,57 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
     ok(dead.length ? dn.indexOf(U.m(E.sum(dead.map((x) => x.amt[0])))) >= 0 && /dead cap/.test(dn) : dn === '', t + ': dead cap named in the cap tile');
   });
   ok(!/says all four/.test(E.gMinWhy()) || E.gMinLabel() === 'all four goalie categories', 'goalie minimum wording: what the site does first');
+}
+
+// ---- tenth data audit (2026-12-19): the weekly decision pages
+{
+  const wl = E.lockWeek(), L = E.RULES.lineup, wv = (p) => E.weeklyValue(p, wl), sumX = (P) => E.sum(P.map((x) => x.w + x.t / 2));
+  const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (wl !== null) {
+    // the lineup check compares like with like: the suggestion, set as is in Fantrax, scores exactly as the suggestion
+    E.teams.forEach((t) => {
+      const c = E.lineupCheck(t, wl); if (!c) return;
+      const ids = {}; c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).forEach((x) => { ids[x.p.id] = 1; });
+      const a = E.catVec(E.teamWeek(E.rosters[t], wl, { only: ids, injuries: true })), b = E.catVec(c.opt);
+      ok(a.mu.every((m, k) => (m === null ? b.mu[k] === null : near(m, b.mu[k], 1e-9) && near(a.va[k], b.va[k], 1e-9))) && near(a.gFail, b.gFail, 1e-12), `${t}: before the lock the suggested lineup, set as is, scores the same as the suggestion`);
+      ok(c.eOpt >= c.eSet - 0.05, `${t}: the suggestion is not worse than the lineup as set (${c.eOpt.toFixed(2)} vs ${c.eSet.toFixed(2)})`);
+    });
+    // the second team's side of a matchup is its own (the goalie minimum can make both lose)
+    DP.meta.h2h.filter((g) => g[0] === wl + 1).forEach((g) => {
+      const A = E.baseline[g[1]][wl], B = E.baseline[g[2]][wl], f = E.flipProbs(E.matchupProbs(A, B)), d = E.matchupProbs(B, A);
+      ok(f.every((x, k) => near(x.w, d[k].w, 1e-12) && near(x.t, d[k].t, 1e-12) && near(x.l, d[k].l, 1e-12)), `${g[1]}-${g[2]}: flipProbs = the matchup from the other side`);
+      ok(near(sumX(E.matchupProbs(A, B)) + sumX(f), E.NC - E.sum(E.matchupProbs(A, B).map((x) => x.bl || 0)), 1e-9), `${g[1]}-${g[2]}: the two sides' expected cats add to 15 less the categories both lose`);
+    });
+    const es = E.expectedStandings(E.baseline), act = E.actual(), done = act ? act.done : 0, own = {};
+    E.teams.forEach((t) => { own[t] = 0; });
+    DP.meta.h2h.forEach((g) => { const wi = g[0] - 1; if (wi < done) return; own[g[1]] += sumX(E.matchupProbs(E.baseline[g[1]][wi], E.baseline[g[2]][wi])); own[g[2]] += sumX(E.matchupProbs(E.baseline[g[2]][wi], E.baseline[g[1]][wi])); });
+    ok(es.every((r) => near(E.sum(r.cats), own[r.t], 1e-6)), 'expected standings: each team\'s categories counted from its own side');
+    // the baseline (Calendar, home page, season projection) leaves out players the weekly injury rule has out
+    E.teams.forEach((t) => {
+      let bad = [], dual = [];
+      for (let wi = wl; wi < E.NW; wi++) {
+        const lu = E.baseline[t][wi].lu, on = {}; lu.F.concat(lu.D, lu.G).forEach((x) => { on[x.p.id] = 1; if (E.injuredOut(x.p, wi)) bad.push(x.p.n + ' wk' + (wi + 1)); });
+        // a D-listed dual F/D player left out of D still competes for F
+        const minF = lu.F.length === L.F ? Math.min.apply(null, lu.F.map((x) => x.v)) : -Infinity;
+        E.rosters[t].filter((p) => p.fd && p.D && !p.G && p.r && !on[p.id] && !E.injuredOut(p, wi)).forEach((p) => { if (E.weeklyValue(p, wi) > minF + 1e-12) dual.push(p.n + ' wk' + (wi + 1)); });
+      }
+      ok(!bad.length, `${t}: no starter the injury rule has out in a week not locked (${bad.slice(0, 3).join(', ')})`);
+      ok(!dual.length, `${t}: no benched dual F/D player worth more than a starting forward (${dual.slice(0, 3).join(', ')})`);
+    });
+    const dl = E.P.filter((p) => p.fd && p.D && !p.G && p.r && E.games(p, wl).N > 0 && !E.injuredOut(p, wl)).sort((a, b) => wv(b) - wv(a))[0];
+    if (dl) {
+      const v = wv(dl), Ds = E.P.filter((p) => p.D && !p.fd && !p.G && p.r && !E.injuredOut(p, wl) && wv(p) > v).slice(0, L.D);
+      const Fs = E.P.filter((p) => !p.D && !p.fd && !p.G && p.r && !E.injuredOut(p, wl) && wv(p) > 0 && wv(p) < v).slice(0, L.F);
+      if (Ds.length === L.D && Fs.length === L.F) ok(E.lineup(Ds.concat(Fs, [dl]), wl).F.some((x) => x.p === dl), `${dl.n} (D-listed, F/D): starts at F when the six D are better and he beats a forward`);
+    }
+  }
+  // the weekly calls keep each side's expected cats (older calls: 15 minus the first team's)
+  ok(DP.callExB(['a', 'b', 0.5, 0.1, 8]) === E.NC - 8 && DP.callExB(['a', 'b', 0.5, 0.1, 8, 6.5]) === 6.5, 'weekly calls: the second team\'s expected cats');
+  // wording
+  ok(!/by games played/.test(['assets/js/pages-info.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-tour.js', 'assets/js/pages-grid.js'].map(src).join('')), 'lineups are described by weekly value, not "by games played"');
+  ok(!/least dynasty value/.test(src('assets/js/pages-info.js')) && /costs least to lose/.test(src('assets/js/pages-info.js')), 'Rules: Pickup Planner drops by what they cost to lose');
+  ok(!/proj GP ÷ 84\)\. The weekly lock/.test(src('assets/js/pages-info.js')), 'goalie planner: the start share described as the one used');
+  ok(/tie ' \+ U\.pct\(x\.t\)/.test(src('assets/js/pages-scout.js')), 'Scouting: the win column shows the win chance, with the tie chance where ties are common');
 }
 
 console.log(`${n - fails}/${n} checks passed`);

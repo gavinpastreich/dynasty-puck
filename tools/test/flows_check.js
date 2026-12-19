@@ -255,7 +255,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await go('trade?t=M.M,ROO&a=p:*04lc0*>M.M', 3500);
   ok(await page.evaluate(() => !DP.values || new RegExp(DP.valueWin(3, 1) + '|steady').test((document.querySelector('#tr-cols [data-vt]') || {}).innerText || '')), 'trade machine: 30-day value trend on each player (its real span)');
   await go('pickup?cat=7', 3500);
-  ok(await page.evaluate(() => { const th = [...document.querySelectorAll('#pk-t th')].map((x) => x.innerText); return th.some((t) => /Δ Hit win/.test(t)); }), 'pickup planner: category focus column');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#pk-t th')].some((x) => /Δ Hit\b/.test(x.innerText) && /expected result in Hits/.test(x.title))), 'pickup planner: category focus column (its header says it is the expected result, a tie counting half)');
   await go('standings', 4000);
   ok(await page.evaluate(() => !DP.values || !DP.values.odds || [...document.querySelectorAll('#st-table th')].some((t) => /Odds, 30 days/.test(t.innerText)) && document.querySelectorAll('#st-table tbody svg.spark').length === DP.E.teams.length), 'standings: 30-day odds trend for every team');
   await go('playoffs', 4500);
