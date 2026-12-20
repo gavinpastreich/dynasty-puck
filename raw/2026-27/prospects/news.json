@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-20T06:12+00:00",
+"fetched": "2026-12-20T10:54+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -682,6 +682,16 @@
 }
 ],
 "n8481721": [
+{
+"d": "2026-12-20",
+"k": [
+"injury"
+],
+"s": "Dobber Hockey",
+"t": "Ramblings: Hedman Finally Scores as Forward, Rantanen Injured, Gritsyuk Hotter Than Heck (Dec 20)",
+"u": "https://dobberhockey.com/2026/12/20/ramblings-hedman-finally-scores-as-forward-rantanen-injured-gritsyuk-hotter-than-heck-dec-20/",
+"w": 2
+},
 {
 "d": "2026-12-19",
 "k": [],
@@ -6458,6 +6468,14 @@
 "w": 2
 },
 {
+"d": "2026-12-19",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Ivar Stenberg: Sizzling stretch hits 12 games",
+"u": "https://www.rotowire.com//hockey/player/ivar-stenberg-7659",
+"w": 2
+},
+{
 "d": "2026-12-18",
 "k": [],
 "s": "ESPN NHL",
@@ -6775,7 +6793,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6901,14 +6919,14 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
 {
 "n": 10,
 "name": "Dobber Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dobberhockey.com/feed/"
 },
@@ -6950,7 +6968,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
