@@ -110,11 +110,11 @@
    "name": "Jason Zucker",
    "team": "BUF",
    "pos": "F",
-   "status": "DTD",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Zucker (upper-body) left Friday’s game vs. Montreal and did not return.",
-   "date": "2026-12-18",
+   "status": "OUT",
+   "injury": "",
+   "ret": "Week-to-week",
+   "detail": "Zucker is week-to-week with an upper-body injury.",
+   "date": "2026-12-20",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -127,7 +127,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -257,7 +257,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "holdout": false
@@ -751,7 +751,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
    "holdout": false

@@ -191,8 +191,8 @@
   },
   "BUF": {
    "team": "Buffalo Sabres",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "Rachel Lenzi",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "pp1": [
     "Zach Benson",
@@ -202,7 +202,7 @@
     "Rasmus Dahlin"
    ],
    "pp2": [
-    "Jason Zucker",
+    "Peyton Krebs",
     "Konsta Helenius",
     "Jiri Kulich",
     "Owen Power",
@@ -226,7 +226,7 @@
     "Josh Doan"
    ],
    "f2": [
-    "Jason Zucker",
+    "Tyson Kozak",
     "Jiri Kulich",
     "Jack Quinn"
    ],
@@ -237,7 +237,7 @@
    ],
    "f4": [
     "Beck Malenstyn",
-    "Tyson Kozak",
+    "Justin Danforth",
     "Sam Carrick"
    ],
    "d1": [
@@ -260,14 +260,14 @@
     "Zach Benson": "F",
     "Tage Thompson": "F",
     "Josh Doan": "F",
-    "Jason Zucker": "F",
+    "Tyson Kozak": "F",
     "Jiri Kulich": "F",
     "Jack Quinn": "F",
     "Peyton Krebs": "F",
     "Josh Norris": "F",
     "Konsta Helenius": "F",
     "Beck Malenstyn": "F",
-    "Tyson Kozak": "F",
+    "Justin Danforth": "F",
     "Sam Carrick": "F",
     "Olen Zellweger": "D",
     "Rasmus Dahlin": "D",
@@ -278,6 +278,7 @@
     "Colten Ellis": "G",
     "Ukko-Pekka Luukkonen": "G",
     "Mattias Samuelsson": "D",
+    "Jason Zucker": "F",
     "Noah Ostlund": "F"
    }
   },
@@ -465,8 +466,8 @@
   },
   "CHI": {
    "team": "Chicago Blackhawks",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "@CHGO_Blackhawks",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "pp1": [
     "Tyler Bertuzzi",
@@ -558,14 +559,14 @@
   },
   "COL": {
    "team": "Colorado Avalanche",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "Colleen Flynn",
    "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
    "pp1": [
-    "Gabriel Landeskog",
-    "Nicolas Roy",
-    "Nazem Kadri",
     "Martin Necas",
+    "Nazem Kadri",
+    "Gabriel Landeskog",
+    "Nathan MacKinnon",
     "Cale Makar"
    ],
    "pp2": [
@@ -589,23 +590,23 @@
    ],
    "f1": [
     "Artturi Lehkonen",
-    "Brock Nelson",
-    "T.J. Hughes"
+    "Nathan MacKinnon",
+    "Martin Necas"
    ],
    "f2": [
     "Gabriel Landeskog",
-    "Nazem Kadri",
-    "Martin Necas"
+    "Brock Nelson",
+    "T.J. Hughes"
    ],
    "f3": [
-    "Jaden Schwartz",
     "Fedor Svechkov",
-    "Parker Kelly"
+    "Nazem Kadri",
+    "Jaden Schwartz"
    ],
    "f4": [
-    "Zachary L'Heureux",
+    "Parker Kelly",
     "Nicolas Roy",
-    "Fabian Lysell"
+    "Zachary L'Heureux"
    ],
    "d1": [
     "Brett Kulak",
@@ -625,17 +626,17 @@
    ],
    "pos": {
     "Artturi Lehkonen": "F",
+    "Nathan MacKinnon": "F",
+    "Martin Necas": "F",
+    "Gabriel Landeskog": "F",
     "Brock Nelson": "F",
     "T.J. Hughes": "F",
-    "Gabriel Landeskog": "F",
-    "Nazem Kadri": "F",
-    "Martin Necas": "F",
-    "Jaden Schwartz": "F",
     "Fedor Svechkov": "F",
+    "Nazem Kadri": "F",
+    "Jaden Schwartz": "F",
     "Parker Kelly": "F",
-    "Zachary L'Heureux": "F",
     "Nicolas Roy": "F",
-    "Fabian Lysell": "F",
+    "Zachary L'Heureux": "F",
     "Brett Kulak": "D",
     "Cale Makar": "D",
     "Devon Toews": "D",
@@ -644,7 +645,6 @@
     "Brent Burns": "D",
     "Scott Wedgewood": "G",
     "Ilya Nabokov": "G",
-    "Nathan MacKinnon": "F",
     "Mackenzie Blackwood": "G",
     "Logan O'Connor": "F"
    }
@@ -804,8 +804,8 @@
     "Kyle Burroughs"
    ],
    "goalies": [
-    "Jake Oettinger",
-    "Casey DeSmith"
+    "Casey DeSmith",
+    "Jake Oettinger"
    ],
    "pos": {
     "Justin Hryckowian": "F",
@@ -826,8 +826,8 @@
     "Nils Lundkvist": "D",
     "Kyle Capobianco": "D",
     "Kyle Burroughs": "D",
-    "Jake Oettinger": "G",
     "Casey DeSmith": "G",
+    "Jake Oettinger": "G",
     "Tyler Seguin": "F",
     "Lian Bichsel": "D",
     "Radek Faksa": "F",
@@ -898,7 +898,7 @@
     "Anton Johansson"
    ],
    "goalies": [
-    "John Gibson",
+    "Michal Postava",
     "Daniil Tarasov"
    ],
    "pos": {
@@ -920,7 +920,7 @@
     "Justin Faulk": "D",
     "Ben Chiarot": "D",
     "Anton Johansson": "D",
-    "John Gibson": "G",
+    "Michal Postava": "G",
     "Daniil Tarasov": "G",
     "Mason Appleton": "F"
    }
@@ -1172,8 +1172,8 @@
     "Brian Dumoulin"
    ],
    "goalies": [
-    "Anton Forsberg",
-    "Carter George"
+    "Carter George",
+    "Anton Forsberg"
    ],
    "pos": {
     "Artemi Panarin": "F",
@@ -1194,8 +1194,8 @@
     "Drew Doughty": "D",
     "Mikey Anderson": "D",
     "Brian Dumoulin": "D",
-    "Anton Forsberg": "G",
     "Carter George": "G",
+    "Anton Forsberg": "G",
     "Darcy Kuemper": "G"
    }
   },
@@ -1446,8 +1446,8 @@
     "Jayden Struble"
    ],
    "goalies": [
-    "Justus Annunen",
-    "Juuse Saros"
+    "Juuse Saros",
+    "Justus Annunen"
    ],
    "pos": {
     "Steven Stamkos": "F",
@@ -1468,8 +1468,8 @@
     "Daemon Hunt": "D",
     "Nicolas Hague": "D",
     "Jayden Struble": "D",
-    "Justus Annunen": "G",
-    "Juuse Saros": "G"
+    "Juuse Saros": "G",
+    "Justus Annunen": "G"
    }
   },
   "NJD": {
@@ -1754,8 +1754,8 @@
   },
   "OTT": {
    "team": "Ottawa Senators",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "@Senators",
    "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
    "pp1": [
     "Ridly Greig",
@@ -1789,7 +1789,7 @@
     "Dylan Cozens"
    ],
    "f2": [
-    "Fabian Zetterlund",
+    "Philip Tomasino",
     "Shane Pinto",
     "Drake Batherson"
    ],
@@ -1801,7 +1801,7 @@
    "f4": [
     "Nick Cousins",
     "Stephen Halliday",
-    "Hayden Hodgson"
+    "Fabian Zetterlund"
    ],
    "d1": [
     "Jake Sanderson",
@@ -1823,7 +1823,7 @@
     "Andre Burakovsky": "F",
     "Tim Stützle": "F",
     "Dylan Cozens": "F",
-    "Fabian Zetterlund": "F",
+    "Philip Tomasino": "F",
     "Shane Pinto": "F",
     "Drake Batherson": "F",
     "Michael Amadio": "F",
@@ -1831,7 +1831,7 @@
     "Claude Giroux": "F",
     "Nick Cousins": "F",
     "Stephen Halliday": "F",
-    "Hayden Hodgson": "F",
+    "Fabian Zetterlund": "F",
     "Jake Sanderson": "D",
     "Artem Zub": "D",
     "Thomas Chabot": "D",
@@ -2183,8 +2183,8 @@
     "Adam Larsson"
    ],
    "goalies": [
-    "Joey Daccord",
-    "Philipp Grubauer"
+    "Philipp Grubauer",
+    "Joey Daccord"
    ],
    "pos": {
     "Kaapo Kakko": "F",
@@ -2205,8 +2205,8 @@
     "Brandon Montour": "D",
     "Ryan Lindgren": "D",
     "Adam Larsson": "D",
-    "Joey Daccord": "G",
     "Philipp Grubauer": "G",
+    "Joey Daccord": "G",
     "Berkly Catton": "F",
     "Mackie Samoskevich": "F"
    }
@@ -2366,8 +2366,8 @@
     "Maxwell Crozier"
    ],
    "goalies": [
-    "Dennis Hildeby",
-    "Mads Sogaard"
+    "Mads Sogaard",
+    "Dennis Hildeby"
    ],
    "pos": {
     "Jake Guentzel": "F",
@@ -2388,8 +2388,8 @@
     "Erik Cernak": "D",
     "Charle-Edouard D'Astous": "D",
     "Maxwell Crozier": "D",
-    "Dennis Hildeby": "G",
     "Mads Sogaard": "G",
+    "Dennis Hildeby": "G",
     "Brandon Hagel": "F",
     "Emil Lilleberg": "D",
     "Pontus Holmberg": "F",
@@ -2925,8 +2925,8 @@
     "Haydn Fleury"
    ],
    "goalies": [
-    "Stuart Skinner",
-    "Nico Daws"
+    "Nico Daws",
+    "Stuart Skinner"
    ],
    "pos": {
     "Kyle Connor": "F",
@@ -2947,8 +2947,8 @@
     "Neal Pionk": "D",
     "Mario Ferraro": "D",
     "Haydn Fleury": "D",
-    "Stuart Skinner": "G",
     "Nico Daws": "G",
+    "Stuart Skinner": "G",
     "Dylan DeMelo": "D"
    }
   }
