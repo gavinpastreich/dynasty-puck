@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19",
+ "updated": "2026-12-20",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages, read nightly. Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -250,6 +250,19 @@
    "holdout": false
   },
   {
+   "name": "Spencer Knight",
+   "team": "CHI",
+   "pos": "G",
+   "status": "Game-time decision",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-19",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Josh Manson",
    "team": "COL",
    "pos": "",
@@ -455,19 +468,6 @@
    "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Kirill Kaprizov",
-   "team": "MIN",
-   "pos": "F",
-   "status": "IR",
-   "injury": "lower body",
-   "ret": "",
-   "detail": "Kaprizov (lower body) has been activated from IR and is expected to play on Saturday.",
-   "date": "2026-12-19",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/minnesota-wild/line-combinations",
    "holdout": false
   },
   {
@@ -1128,7 +1128,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "holdout": false
@@ -1232,7 +1232,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-18",
+   "date": "2026-12-19",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
