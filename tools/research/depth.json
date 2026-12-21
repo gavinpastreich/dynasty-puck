@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-20",
+ "updated": "2026-12-21",
  "note": "Projected lines, power-play units and goalie tandems from Daily Faceoff team pages, read nightly (projected, subject to change).",
  "teams": {
   "ANA": {
    "team": "Anaheim Ducks",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "NHL.com",
    "url": "https://www.dailyfaceoff.com/teams/anaheim-ducks/line-combinations",
    "pp1": [
     "Beckett Sennecke",
@@ -51,7 +51,7 @@
    "f4": [
     "A.J. Greer",
     "Nikita Nesterenko",
-    "Sam Colangelo"
+    "Frank Vatrano"
    ],
    "d1": [
     "Jackson Lacombe",
@@ -81,7 +81,7 @@
     "Judd Caulfield": "F",
     "A.J. Greer": "F",
     "Nikita Nesterenko": "F",
-    "Sam Colangelo": "F",
+    "Frank Vatrano": "F",
     "Jackson Lacombe": "D",
     "Ian Moore": "D",
     "Stian Solberg": "D",
@@ -97,7 +97,7 @@
   },
   "BOS": {
    "team": "Boston Bruins",
-   "updated": "2026-12-18",
+   "updated": "2026-12-20",
    "source": "Jack Studley",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "pp1": [
@@ -127,7 +127,7 @@
     "Connor Clifton"
    ],
    "f1": [
-    "Marat Khusnutdinov",
+    "Casey Mittelstadt",
     "Fraser Minten",
     "David Pastrnak"
    ],
@@ -137,13 +137,13 @@
     "James Hagens"
    ],
    "f3": [
-    "Casey Mittelstadt",
-    "Ivan Ivan",
+    "Marat Khusnutdinov",
+    "Matthew Poitras",
     "JJ Peterka"
    ],
    "f4": [
     "Tanner Jeannot",
-    "Matthew Poitras",
+    "Ivan Ivan",
     "Mark Kastelic"
    ],
    "d1": [
@@ -163,17 +163,17 @@
     "Michael DiPietro"
    ],
    "pos": {
-    "Marat Khusnutdinov": "F",
+    "Casey Mittelstadt": "F",
     "Fraser Minten": "F",
     "David Pastrnak": "F",
     "Morgan Geekie": "F",
     "Pavel Zacha": "F",
     "James Hagens": "F",
-    "Casey Mittelstadt": "F",
-    "Ivan Ivan": "F",
+    "Marat Khusnutdinov": "F",
+    "Matthew Poitras": "F",
     "JJ Peterka": "F",
     "Tanner Jeannot": "F",
-    "Matthew Poitras": "F",
+    "Ivan Ivan": "F",
     "Mark Kastelic": "F",
     "Jonathan Aspirot": "D",
     "Charlie McAvoy": "D",
@@ -226,12 +226,12 @@
     "Josh Doan"
    ],
    "f2": [
-    "Tyson Kozak",
+    "Peyton Krebs",
     "Jiri Kulich",
     "Jack Quinn"
    ],
    "f3": [
-    "Peyton Krebs",
+    "Tyson Kozak",
     "Josh Norris",
     "Konsta Helenius"
    ],
@@ -260,10 +260,10 @@
     "Zach Benson": "F",
     "Tage Thompson": "F",
     "Josh Doan": "F",
-    "Tyson Kozak": "F",
+    "Peyton Krebs": "F",
     "Jiri Kulich": "F",
     "Jack Quinn": "F",
-    "Peyton Krebs": "F",
+    "Tyson Kozak": "F",
     "Josh Norris": "F",
     "Konsta Helenius": "F",
     "Beck Malenstyn": "F",
@@ -742,18 +742,18 @@
   },
   "DAL": {
    "team": "Dallas Stars",
-   "updated": "2026-12-19",
-   "source": "Mike Heika",
+   "updated": "2026-12-20",
+   "source": "Robert Tiffin",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "pp1": [
     "Wyatt Johnston",
     "Roope Hintz",
-    "Mikko Rantanen",
+    "Jamie Benn",
     "Miro Heiskanen",
     "Jason Robertson"
    ],
    "pp2": [
-    "Jamie Benn",
+    "Arttu Hyry",
     "Justin Hryckowian",
     "David Perron",
     "Thomas Harley",
@@ -774,7 +774,7 @@
    "f1": [
     "Justin Hryckowian",
     "Wyatt Johnston",
-    "Mikko Rantanen"
+    "Jamie Benn"
    ],
    "f2": [
     "Jason Robertson",
@@ -784,12 +784,11 @@
    "f3": [
     "Joel Kiviranta",
     "Sam Steel",
-    "Jamie Benn"
+    "David Perron"
    ],
    "f4": [
     "Colin Blackwell",
-    "Oskar Back",
-    "David Perron"
+    "Oskar Back"
    ],
    "d1": [
     "Esa Lindell",
@@ -800,7 +799,7 @@
     "Nils Lundkvist"
    ],
    "d3": [
-    "Kyle Capobianco",
+    "Lian Bichsel",
     "Kyle Burroughs"
    ],
    "goalies": [
@@ -810,34 +809,34 @@
    "pos": {
     "Justin Hryckowian": "F",
     "Wyatt Johnston": "F",
-    "Mikko Rantanen": "F",
+    "Jamie Benn": "F",
     "Jason Robertson": "F",
     "Roope Hintz": "F",
     "Arttu Hyry": "F",
     "Joel Kiviranta": "F",
     "Sam Steel": "F",
-    "Jamie Benn": "F",
+    "David Perron": "F",
     "Colin Blackwell": "F",
     "Oskar Back": "F",
-    "David Perron": "F",
     "Esa Lindell": "D",
     "Miro Heiskanen": "D",
     "Thomas Harley": "D",
     "Nils Lundkvist": "D",
-    "Kyle Capobianco": "D",
+    "Lian Bichsel": "D",
     "Kyle Burroughs": "D",
     "Casey DeSmith": "G",
     "Jake Oettinger": "G",
+    "Kyle Capobianco": "D",
+    "Mikko Rantanen": "F",
     "Tyler Seguin": "F",
-    "Lian Bichsel": "D",
     "Radek Faksa": "F",
     "Tyler Myers": "D"
    }
   },
   "DET": {
    "team": "Detroit Red Wings",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "Ansar Khan",
    "url": "https://www.dailyfaceoff.com/teams/detroit-red-wings/line-combinations",
    "pp1": [
     "Viktor Arvidsson",
@@ -856,7 +855,7 @@
    "pk1": [
     "Marco Kasper",
     "Keegan Kolesar",
-    "Ben Chiarot",
+    "William Wallinder",
     "Moritz Seider"
    ],
    "pk2": [
@@ -894,7 +893,7 @@
     "Justin Faulk"
    ],
    "d3": [
-    "Ben Chiarot",
+    "William Wallinder",
     "Anton Johansson"
    ],
    "goalies": [
@@ -918,17 +917,18 @@
     "Moritz Seider": "D",
     "Simon Edvinsson": "D",
     "Justin Faulk": "D",
-    "Ben Chiarot": "D",
+    "William Wallinder": "D",
     "Anton Johansson": "D",
     "Michal Postava": "G",
     "Daniil Tarasov": "G",
+    "Ben Chiarot": "D",
     "Mason Appleton": "F"
    }
   },
   "EDM": {
    "team": "Edmonton Oilers",
-   "updated": "2026-12-19",
-   "source": "Bob Stauffer",
+   "updated": "2026-12-21",
+   "source": "Edmonton Oilers",
    "url": "https://www.dailyfaceoff.com/teams/edmonton-oilers/line-combinations",
    "pp1": [
     "Justin Brazeau",
@@ -1110,7 +1110,7 @@
   },
   "LAK": {
    "team": "Los Angeles Kings",
-   "updated": "2026-12-19",
+   "updated": "2026-12-20",
    "source": "Zach Dooley",
    "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
    "pp1": [
@@ -1384,8 +1384,8 @@
   },
   "NSH": {
    "team": "Nashville Predators",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "Brooks Bratten",
    "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "pp1": [
     "Filip Forsberg",
@@ -1474,7 +1474,7 @@
   },
   "NJD": {
    "team": "New Jersey Devils",
-   "updated": "2026-12-19",
+   "updated": "2026-12-20",
    "source": "New Jersey Devils",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
    "pp1": [
@@ -1520,8 +1520,8 @@
    ],
    "f4": [
     "Jesper Boqvist",
-    "Amadeus Lombardi",
-    "Stefan Noesen"
+    "Cody Glass",
+    "Amadeus Lombardi"
    ],
    "d1": [
     "Jonas Siegenthaler",
@@ -1550,8 +1550,8 @@
     "Evan Rodrigues": "F",
     "Jesper Bratt": "F",
     "Jesper Boqvist": "F",
+    "Cody Glass": "F",
     "Amadeus Lombardi": "F",
-    "Stefan Noesen": "F",
     "Jonas Siegenthaler": "D",
     "Luke Hughes": "D",
     "Anton Silaev": "D",
@@ -1561,25 +1561,24 @@
     "Connor Hellebuyck": "G",
     "Jake Allen": "G",
     "Johnathan Kovacevic": "D",
-    "Brett Pesce": "D",
-    "Cody Glass": "F"
+    "Brett Pesce": "D"
    }
   },
   "NYI": {
    "team": "New York Islanders",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "Stefen Rosner",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "pp1": [
     "Simon Holmstrom",
-    "Bo Horvat",
+    "Brayden Schenn",
     "Matias Maccelli",
     "Mathew Barzal",
     "Matthew Schaefer"
    ],
    "pp2": [
     "Victor Eklund",
-    "Brayden Schenn",
+    "Jean-Gabriel Pageau",
     "Emil Heineman",
     "Quinn Finley",
     "Matthew Schaefer"
@@ -1592,14 +1591,14 @@
    ],
    "pk2": [
     "Casey Cizikas",
-    "Mitchell Chaffee",
+    "Pierre Engvall",
     "Ben Hutton",
     "Logan Stanley"
    ],
    "f1": [
     "Simon Holmstrom",
-    "Bo Horvat",
-    "Mathew Barzal"
+    "Mathew Barzal",
+    "Ondrej Palat"
    ],
    "f2": [
     "Emil Heineman",
@@ -1607,14 +1606,14 @@
     "Victor Eklund"
    ],
    "f3": [
-    "Ondrej Palat",
+    "Quinn Finley",
     "Jean-Gabriel Pageau",
-    "Quinn Finley"
+    "Matias Maccelli"
    ],
    "f4": [
-    "Matias Maccelli",
+    "Kyle MacLean",
     "Casey Cizikas",
-    "Mitchell Chaffee"
+    "Pierre Engvall"
    ],
    "d1": [
     "Logan Stanley",
@@ -1634,17 +1633,17 @@
    ],
    "pos": {
     "Simon Holmstrom": "F",
-    "Bo Horvat": "F",
     "Mathew Barzal": "F",
+    "Ondrej Palat": "F",
     "Emil Heineman": "F",
     "Brayden Schenn": "F",
     "Victor Eklund": "F",
-    "Ondrej Palat": "F",
-    "Jean-Gabriel Pageau": "F",
     "Quinn Finley": "F",
+    "Jean-Gabriel Pageau": "F",
     "Matias Maccelli": "F",
+    "Kyle MacLean": "F",
     "Casey Cizikas": "F",
-    "Mitchell Chaffee": "F",
+    "Pierre Engvall": "F",
     "Logan Stanley": "D",
     "Matthew Schaefer": "D",
     "Adam Pelech": "D",
@@ -1656,13 +1655,15 @@
     "Kyle Palmieri": "F",
     "Ryan Pulock": "D",
     "Anthony Duclair": "F",
-    "Tony DeAngelo": "D"
+    "Tony DeAngelo": "D",
+    "Bo Horvat": "F",
+    "Mitchell Chaffee": "F"
    }
   },
   "NYR": {
    "team": "New York Rangers",
-   "updated": "2026-12-19",
-   "source": "Andrew Crane",
+   "updated": "2026-12-20",
+   "source": "Jonny Lazarus",
    "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
    "pp1": [
     "Alexis Lafrenière",
@@ -1845,8 +1846,8 @@
   },
   "PHI": {
    "team": "Philadelphia Flyers",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-20",
+   "source": "Gabriela Carroll",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
    "pp1": [
     "Porter Martone",
@@ -1856,7 +1857,7 @@
     "Jamie Drysdale"
    ],
    "pp2": [
-    "Owen Tippett",
+    "Cole Knuble",
     "Noah Cates",
     "Travis Konecny",
     "Travis Sanheim",
@@ -1875,14 +1876,14 @@
     "Rasmus Ristolainen"
    ],
    "f1": [
-    "Michael Bunting",
-    "Noah Cates",
-    "Matvei Michkov"
-   ],
-   "f2": [
     "Trevor Zegras",
     "Christian Dvorak",
-    "Owen Tippett"
+    "Travis Konecny"
+   ],
+   "f2": [
+    "Porter Martone",
+    "Noah Cates",
+    "Matvei Michkov"
    ],
    "f3": [
     "Tyson Foerster",
@@ -1890,9 +1891,9 @@
     "Cole Knuble"
    ],
    "f4": [
-    "Travis Konecny",
+    "Michael Bunting",
     "Sean Couturier",
-    "Porter Martone"
+    "Noel Acciari"
    ],
    "d1": [
     "Travis Sanheim",
@@ -1911,18 +1912,18 @@
     "Aleksei Kolosov"
    ],
    "pos": {
-    "Michael Bunting": "F",
-    "Noah Cates": "F",
-    "Matvei Michkov": "F",
     "Trevor Zegras": "F",
     "Christian Dvorak": "F",
-    "Owen Tippett": "F",
+    "Travis Konecny": "F",
+    "Porter Martone": "F",
+    "Noah Cates": "F",
+    "Matvei Michkov": "F",
     "Tyson Foerster": "F",
     "Denver Barkey": "F",
     "Cole Knuble": "F",
-    "Travis Konecny": "F",
+    "Michael Bunting": "F",
     "Sean Couturier": "F",
-    "Porter Martone": "F",
+    "Noel Acciari": "F",
     "Travis Sanheim": "D",
     "Rasmus Ristolainen": "D",
     "Simon Benoit": "D",
@@ -1931,7 +1932,8 @@
     "Nick Seeler": "D",
     "Joseph Woll": "G",
     "Aleksei Kolosov": "G",
-    "Dan Vladar": "G"
+    "Dan Vladar": "G",
+    "Owen Tippett": "F"
    }
   },
   "PIT": {
@@ -2093,8 +2095,8 @@
     "Luca Cagnoni"
    ],
    "goalies": [
-    "Yaroslav Askarov",
-    "Alex Nedeljkovic"
+    "Alex Nedeljkovic",
+    "Eric Comrie"
    ],
    "pos": {
     "Ivar Stenberg": "F",
@@ -2115,14 +2117,15 @@
     "Jacob Trouba": "D",
     "Dmitry Orlov": "D",
     "Luca Cagnoni": "D",
-    "Yaroslav Askarov": "G",
-    "Alex Nedeljkovic": "G"
+    "Alex Nedeljkovic": "G",
+    "Eric Comrie": "G",
+    "Yaroslav Askarov": "G"
    }
   },
   "SEA": {
    "team": "Seattle Kraken",
-   "updated": "2026-12-19",
-   "source": "Last Game (2026-12-18)",
+   "updated": "2026-12-21",
+   "source": "Seattle Kraken",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "pp1": [
     "Jordan Eberle",
@@ -2304,7 +2307,7 @@
   },
   "TBL": {
    "team": "Tampa Bay Lightning",
-   "updated": "2026-12-19",
+   "updated": "2026-12-20",
    "source": "Gabby Shirley",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "pp1": [
@@ -2334,14 +2337,14 @@
     "J.J. Moser"
    ],
    "f1": [
-    "Jake Guentzel",
-    "Anthony Cirelli",
+    "Gage Goncalves",
+    "Brayden Point",
     "Nikita Kucherov"
    ],
    "f2": [
-    "Gage Goncalves",
-    "Sam O'Reilly",
-    "Brayden Point"
+    "Jake Guentzel",
+    "Anthony Cirelli",
+    "Jakob Pelletier"
    ],
    "f3": [
     "Ilya Mikheyev",
@@ -2350,7 +2353,7 @@
    ],
    "f4": [
     "Jeffrey Viel",
-    "Lucas Mercuri",
+    "Sam O'Reilly",
     "Scott Sabourin"
    ],
    "d1": [
@@ -2370,17 +2373,17 @@
     "Dennis Hildeby"
    ],
    "pos": {
+    "Gage Goncalves": "F",
+    "Brayden Point": "F",
+    "Nikita Kucherov": "F",
     "Jake Guentzel": "F",
     "Anthony Cirelli": "F",
-    "Nikita Kucherov": "F",
-    "Gage Goncalves": "F",
-    "Sam O'Reilly": "F",
-    "Brayden Point": "F",
+    "Jakob Pelletier": "F",
     "Ilya Mikheyev": "F",
     "Zemgus Girgensons": "F",
     "Victor Hedman": "F",
     "Jeffrey Viel": "F",
-    "Lucas Mercuri": "F",
+    "Sam O'Reilly": "F",
     "Scott Sabourin": "F",
     "J.J. Moser": "D",
     "John Carlson": "D",
@@ -2400,8 +2403,8 @@
   },
   "TOR": {
    "team": "Toronto Maple Leafs",
-   "updated": "2026-12-19",
-   "source": "Dave McCarthy",
+   "updated": "2026-12-20",
+   "source": "Andre Leal",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "pp1": [
     "Kirill Marchenko",
@@ -2447,7 +2450,7 @@
    "f4": [
     "Brandon Duhaime",
     "Teddy Blueger",
-    "Zack MacEwen"
+    "Dakota Joshua"
    ],
    "d1": [
     "Jake McCabe",
@@ -2477,7 +2480,7 @@
     "William Nylander": "F",
     "Brandon Duhaime": "F",
     "Teddy Blueger": "F",
-    "Zack MacEwen": "F",
+    "Dakota Joshua": "F",
     "Jake McCabe": "D",
     "Darren Raddysh": "D",
     "Morgan Rielly": "D",
@@ -2492,19 +2495,19 @@
   },
   "UTA": {
    "team": "Utah Mammoth",
-   "updated": "2026-12-19",
-   "source": "Utah Mammoth",
+   "updated": "2026-12-20",
+   "source": "DFO Projections",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
    "pp1": [
     "Dylan Guenther",
-    "Vincent Trocheck",
+    "Logan Cooley",
     "Nick Schmaltz",
     "Mikhail Sergachev",
     "Clayton Keller"
    ],
    "pp2": [
     "Anders Lee",
-    "Barrett Hayton",
+    "Vincent Trocheck",
     "Lawson Crouse",
     "Kailer Yamamoto",
     "Dmitri Simashev"
@@ -2522,8 +2525,8 @@
     "Andrew Peeke"
    ],
    "f1": [
-    "Yegor Borikov",
     "Nick Schmaltz",
+    "Logan Cooley",
     "Clayton Keller"
    ],
    "f2": [
@@ -2558,8 +2561,8 @@
     "Sebastian Cossa"
    ],
    "pos": {
-    "Yegor Borikov": "F",
     "Nick Schmaltz": "F",
+    "Logan Cooley": "F",
     "Clayton Keller": "F",
     "Anders Lee": "F",
     "Vincent Trocheck": "F",
@@ -2578,8 +2581,7 @@
     "John Marino": "D",
     "Karel Vejmelka": "G",
     "Sebastian Cossa": "G",
-    "Michael Carcone": "F",
-    "Logan Cooley": "F"
+    "Michael Carcone": "F"
    }
   },
   "VAN": {
@@ -2863,8 +2865,8 @@
   },
   "WPG": {
    "team": "Winnipeg Jets",
-   "updated": "2026-12-19",
-   "source": "Connor Hrabchak",
+   "updated": "2026-12-20",
+   "source": "Mitchell Clinton",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "pp1": [
     "Gabriel Vilardi",
@@ -2910,7 +2912,7 @@
    "f4": [
     "Cole Koepke",
     "Vladislav Namestnikov",
-    "Brayden Yager"
+    "Isak Rosen"
    ],
    "d1": [
     "Josh Morrissey",
@@ -2922,11 +2924,11 @@
    ],
    "d3": [
     "Mario Ferraro",
-    "Haydn Fleury"
+    "Henry Thrun"
    ],
    "goalies": [
-    "Nico Daws",
-    "Stuart Skinner"
+    "Stuart Skinner",
+    "Isaac Poulter"
    ],
    "pos": {
     "Kyle Connor": "F",
@@ -2940,16 +2942,17 @@
     "Dawson Mercer": "F",
     "Cole Koepke": "F",
     "Vladislav Namestnikov": "F",
-    "Brayden Yager": "F",
+    "Isak Rosen": "F",
     "Josh Morrissey": "D",
     "Elias Salomonsson": "D",
     "Dylan Samberg": "D",
     "Neal Pionk": "D",
     "Mario Ferraro": "D",
-    "Haydn Fleury": "D",
-    "Nico Daws": "G",
+    "Henry Thrun": "D",
     "Stuart Skinner": "G",
-    "Dylan DeMelo": "D"
+    "Isaac Poulter": "G",
+    "Dylan DeMelo": "D",
+    "Nico Daws": "G"
    }
   }
  }

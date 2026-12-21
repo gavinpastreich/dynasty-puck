@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-20T15:44+00:00",
+"fetched": "2026-12-21T04:16+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -97,14 +97,6 @@
 "t": "2027 NHL Draft Prospect Report – Brock Cripps (RD)",
 "u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-brock-cripps-rd",
 "w": 2
-},
-{
-"d": "2026-11-05",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL PROSPECTS: WHL Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated prospect Taking a Big Step",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step-whl/",
-"w": 1
 }
 ],
 "d27:brockengland": [
@@ -3140,6 +3132,18 @@
 "w": 2
 }
 ],
+"n8484242": [
+{
+"d": "2026-12-20",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Jets Recall Isaac Poulter; Loan Brayden Yager To AHL",
+"u": "https://www.prohockeyrumors.com/2026/12/jets-recall-isaac-poulter-loan-brayden-yager-to-ahl.html",
+"w": 2
+}
+],
 "n8484388": [
 {
 "d": "2026-12-10",
@@ -3622,14 +3626,6 @@
 "t": "Rookie Watch: Hutson, Hughes trending up with Capitals, Avalanche",
 "u": "https://www.nhl.com/news/rookie-watch-cole-hutson-tj-hughes-trending-up-with-washington-colorado",
 "w": 1
-},
-{
-"d": "2026-11-05",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "‘I just play the way I play’: Brandsegg-Nygård showing more confidence, consistency with Red Wings",
-"u": "https://www.nhl.com/news/i-just-play-the-way-i-play-brandsegg-nygard-showing-more-confidence-consistency-with-red-wings",
-"w": 2
 }
 ],
 "n8484797": [
@@ -4290,6 +4286,14 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-20",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson wows Blues head coach Jim Montgomery with another highlight-reel power-play assist: ‘Incredibly dynamic. What a play.’",
+"u": "https://russianmachineneverbreaks.com/2026/12/20/cole-hutson-wows-blues-head-coach-jim-montgomery-highlight-reel-power-play-assist-capitals-nhl/",
+"w": 2
+},
+{
 "d": "2026-12-19",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -4383,16 +4387,6 @@
 "s": "Sportsnet",
 "t": "‘So next level’: Breaking down latest highlight-reel move from Captials’ Hutson",
 "u": "https://www.sportsnet.ca/nhl/video/so-next-level-breaking-down-latest-highlight-reel-move-from-capitals'-hutson/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [
-"hot"
-],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Capitals vs. Avalanche live updates: Ilya Protas opens scoring, Cole Hutson extends point streak to nine games",
-"u": "https://russianmachineneverbreaks.com/2026/12/12/capitals-avalanche-live-updates-alex-ovechkin-farewell-colorado/",
 "w": 2
 }
 ],
@@ -6141,6 +6135,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-20",
+"k": [],
+"s": "NHL.com",
+"t": "Ovechkin, McKenna drafted 22 years apart, set to face each other for first time",
+"u": "https://www.nhl.com/news/alex-ovechkin-gavin-mckenna-set-for-first-nhl-matchup",
+"w": 2
+},
+{
 "d": "2026-12-16",
 "k": [],
 "s": "Maple Leafs Hot Stove (TOR)",
@@ -6232,14 +6234,6 @@
 "s": "Editor in Leaf (TOR)",
 "t": "The Maple Leafs are already realizing how much they need Gavin McKenna",
 "u": "https://editorinleaf.com/the-maple-leafs-are-already-realizing-how-much-they-need-gavin-mckenna?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "The Hockey News",
-"t": "Eric Lindros Compares His NHL Rookie Season To Maple Leafs' Gavin McKenna, Comments On 3-On-3 Usage",
-"u": "https://thehockeynews.com/news/latest-news/eric-lindros-compares-his-nhl-rookie-season-to-maple-leafs-gavin-mckenna-comments-on-3-on-3-usage",
 "w": 2
 }
 ],
@@ -6342,6 +6336,24 @@
 ],
 "n8486087": [
 {
+"d": "2026-12-20",
+"k": [],
+"s": "NHL.com",
+"t": "Kraken prospect Reid named U.S. captain for World Juniors",
+"u": "https://www.nhl.com/news/seattle-kraken-prospect-chase-reid-named-u-s-captain-for-world-juniors",
+"w": 2
+},
+{
+"d": "2026-12-20",
+"k": [
+"honor"
+],
+"s": "Daily Faceoff",
+"t": "Kraken’s Chase Reid named captain of 2027 U.S. World Junior team",
+"u": "https://www.dailyfaceoff.com/news/seattle-kraken-prospect-chase-reid-captain-2027-united-states-world-junior-team-usa",
+"w": 2
+},
+{
 "d": "2026-12-17",
 "k": [
 "honor"
@@ -6440,14 +6452,6 @@
 "t": "Will Sabres Prospect Daxon Rudolph Be A Hobey Baker Candidate?: The Hockey News Future Watch Show",
 "u": "https://thehockeynews.com/news/latest-news/will-sabres-prospect-daxon-rudolph-be-a-hobey-baker-candidate-the-hockey-news-future-watch-show",
 "w": 2
-},
-{
-"d": "2026-11-05",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL PROSPECTS: WHL Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated prospect Taking a Big Step",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step-whl/",
-"w": 1
 }
 ],
 "n8486101": [
@@ -6776,7 +6780,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -6790,7 +6794,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6923,7 +6927,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6970,7 +6974,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 12,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
@@ -6979,14 +6983,14 @@
 {
 "n": 10,
 "name": "NBC Sports NHL",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.nbcsports.com/nhl.rss"
 },
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
