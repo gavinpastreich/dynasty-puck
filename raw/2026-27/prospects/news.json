@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-21T04:16+00:00",
+"fetched": "2026-12-21T12:07+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -6135,6 +6135,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-21",
+"k": [],
+"s": "NHL.com",
+"t": "Gavin McKenna Watch: No. 1 pick in 2026 Draft looks to end point drought",
+"u": "https://www.nhl.com/news/gavin-mckenna-watch-first-pick-looks-to-end-point-drought",
+"w": 2
+},
+{
 "d": "2026-12-20",
 "k": [],
 "s": "NHL.com",
@@ -6226,14 +6234,6 @@
 "s": "Editor in Leaf (TOR)",
 "t": "Maple Leafs make exciting lineup changes with Easton Cowan and Gavin McKenna",
 "u": "https://editorinleaf.com/maple-leafs-make-exciting-lineup-changes-with-easton-cowan-and-gavin-mckenna?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "The Maple Leafs are already realizing how much they need Gavin McKenna",
-"u": "https://editorinleaf.com/the-maple-leafs-are-already-realizing-how-much-they-need-gavin-mckenna?utm_source=RSS",
 "w": 2
 }
 ],
@@ -6757,7 +6757,7 @@
 },
 "sources": [
 {
-"n": 64,
+"n": 65,
 "name": "NHL.com stories by player",
 "note": "488 players asked",
 "ok": true,
@@ -6794,7 +6794,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6815,7 +6815,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6927,7 +6927,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6974,7 +6974,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 12,
+"n": 0,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
