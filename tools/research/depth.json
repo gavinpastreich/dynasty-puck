@@ -438,8 +438,8 @@
     "Alexander Nikishin"
    ],
    "goalies": [
-    "Pyotr Kochetkov",
-    "Brandon Bussi"
+    "Brandon Bussi",
+    "Pyotr Kochetkov"
    ],
    "pos": {
     "William Carrier": "F",
@@ -460,8 +460,8 @@
     "Sean Walker": "D",
     "Shayne Gostisbehere": "D",
     "Alexander Nikishin": "D",
-    "Pyotr Kochetkov": "G",
-    "Brandon Bussi": "G"
+    "Brandon Bussi": "G",
+    "Pyotr Kochetkov": "G"
    }
   },
   "CHI": {
@@ -713,8 +713,8 @@
     "Dante Fabbro"
    ],
    "goalies": [
-    "Jet Greaves",
-    "Cam Talbot"
+    "Cam Talbot",
+    "Jet Greaves"
    ],
    "pos": {
     "Matthew Knies": "F",
@@ -735,8 +735,8 @@
     "Denton Mateychuk": "D",
     "Jake Christiansen": "D",
     "Dante Fabbro": "D",
-    "Jet Greaves": "G",
     "Cam Talbot": "G",
+    "Jet Greaves": "G",
     "Mathieu Olivier": "F"
    }
   },
@@ -2743,8 +2743,8 @@
     "Noah Hanifin"
    ],
    "goalies": [
-    "Carter Hart",
-    "Adin Hill"
+    "Adin Hill",
+    "Carter Hart"
    ],
    "pos": {
     "Ivan Barbashev": "F",
@@ -2765,8 +2765,8 @@
     "Rasmus Andersson": "D",
     "Jeremy Lauzon": "D",
     "Noah Hanifin": "D",
-    "Carter Hart": "G",
     "Adin Hill": "G",
+    "Carter Hart": "G",
     "Brett Howden": "F",
     "Victor Olofsson": "F"
    }
