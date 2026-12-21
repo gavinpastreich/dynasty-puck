@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-21T12:58:48
+Dynasty Puck HQ build 2026-12-21T19:48:23
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
   ! Fantrax sync failed (This API requires an API key. Request one at https://www.fantrax.com/developer); using snapshot from 2026-12-15T12:32:56+00:00
   > Sidney Crosby: M.M -> ROO (Fantrax)
@@ -164,14 +164,15 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
 Opponent factors: 584 games this season, 1312 last; SD across teams {'SOG': 0.062, 'Hit': 0.061, 'Blk': 0.071, 'G': 0.096, 'SF': 0.065, 'GF': 0.078, 'W': 0.175}
-Depth (Daily Faceoff, 2026-12-21): 1212 line/PP/goalie tags; injuries matched 96/96
+Depth (Daily Faceoff, 2026-12-21): 1212 line/PP/goalie tags; injuries matched 95/95
 Availability: 1066 players from weekly games (10 weeks, 12 stored), 166 with no NHL games yet; 1081 injured player-weeks left out (+620 day-to-day weeks for the long run); lineups from 32 depth charts
 NHL roster snapshot 2026-12-21: 800 players on NHL rosters; 221 owned players on none
 Season to date: Cor pbp
-Season to date (20262027): 916 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.870 vs 20252026; preseason SOG x0.959, Blk x0.954, goalies goals/shot x1.086 GAA x1.024; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
-  rest-of-season games: 94 injured players expected to miss 1254 more games in all (curves from tools/research/injury_return.json)
+Season to date (20262027): 916 players with games; rest-of-season projections blended (k = {'PtD': 25, 'G': 10, 'A': 40, 'PIM': 150, 'SOG': 15, 'STP': 30, 'Hit': 20, 'Blk': 45, 'Tk': 20, 'Cor': 50}, goalies {'W': 20, 'GAA': 20, 'SV': 20, 'SHO': 20}; goals evidence 0.3 x goals + 0.7 x shots x normal SH%, league SH% F 0.130 D 0.061; takeaway level x0.870 vs 20252026; preseason SOG x0.959, Blk x0.953, goalies goals/shot x1.086 GAA x1.024; rates pulled toward the category averages by {'PtD': 0.85, 'G': 0.9, 'A': 0.85, 'PIM': 0.8, 'SOG': 0.85, 'STP': 0.9, 'Hit': 1.0, 'Blk': 0.85, 'Tk': 0.75, 'Cor': 0.8}, goalies {'SV': 0.6, 'SHO': 0.5})
+  rest-of-season games: 93 injured players expected to miss 1243 more games in all (curves from tools/research/injury_return.json)
 Recent form 2026-12-07..2026-12-20: 746 players with games
-Scoreboard: week 12 2026-12-14..2026-12-20: BHHC 58 skater GP, BULLIES 51 skater GP, CGN 61 skater GP, M.M 57 skater GP …
+  ! Scoreboard: no Fantrax lineups for period 13; estimating with each team's period 12 lineup
+Scoreboard: week 13 2026-12-21..- + live 2026-12-21 (5 games, 1 in progress): BHHC 1 skater GP, BULLIES 0 skater GP, CGN 3 skater GP, M.M 1 skater GP …
 Weekly history: 12 finished weeks (11 frozen) in raw/2026-27/weekly
 Trades: 24 trades (117 rows); picks moved (2027+): 14; chain issues: 0
   ~ traded players not in the current player file: ['Anze Kopitar', 'John Klingberg']
@@ -212,7 +213,7 @@ Leagues without an NHLe factor (shown without NHLe): ['WC', 'WJC-20', 'WJC-18', 
   ~ 2026 draft: dropped a wrong name match: Kent Sauer (#136) matched NHL id 8467413, born 1979-05-10, drafted 1998
   ~ 2026 draft: dropped a wrong name match: Ryan Brown (#155) matched NHL id 8459531, born 1974-09-19, drafted 1993
   ~ scouted pre-draft but not drafted / name mismatch: ['ripa zajic', 'braidy wassilyn', 'jean cristoph lemieux', 'viktor fyodorov', 'landon amrhein', 'maxim isaksson', 'casper juustovaara karlsson', 'parker vaughan', 'alexey vlasov', 'ossi tukio', 'callum croskery', 'niko tournas', 'dayne beuker', 'axel brongel larsson', 'layne gallacher', 'cameron chartrand']
-wrote data/league.js (1.60 MB, 1314 players)
+wrote data/league.js (1.59 MB, 1314 players)
 wrote data/career.js (0.50 MB, 1155 players)
 wrote data/cal/*.ics (14 team feeds + league feed)
 Aging curves: 1138 skaters and 104 goalies over 10 seasons, 5188 skater / 423 goalie season pairs
