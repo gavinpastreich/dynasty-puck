@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-22T12:45+00:00",
+"fetched": "2026-12-22T17:35+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1180,6 +1180,14 @@
 }
 ],
 "n8483429": [
+{
+"d": "2026-12-22",
+"k": [],
+"s": "All About the Jersey (NJD)",
+"t": "New Jersey Devils Prospect Update: Casey’s Three-Point Effort Leads Comets to 7-3 Victory",
+"u": "https://www.allaboutthejersey.com/utica-comets/76585/new-jersey-devils-prospect-update-caseys-three-point-effort-leads-comets-to-7-3-victory",
+"w": 2
+},
 {
 "d": "2026-11-29",
 "k": [
@@ -4213,6 +4221,24 @@
 ],
 "n8484857": [
 {
+"d": "2026-12-22",
+"k": [
+"call-up"
+],
+"s": "The AHL",
+"t": "George looks the part in NHL debut with Kings",
+"u": "https://lakingsinsider.com/2026/12/21/in-his-nhl-debut-carter-george-certainly-looked-the-part-between-the-pipes-for-the-la-kings/#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=george-looks-the-part-in-nhl-debut-with-kings",
+"w": 2
+},
+{
+"d": "2026-12-22",
+"k": [],
+"s": "The Hockey News",
+"t": "'Once In A Lifetime Experience': Carter George Provides A Glimpse Of The Kings' Goaltending Future",
+"u": "https://thehockeynews.com/news/latest-news/once-in-a-lifetime-experience-carter-george-provides-a-glimpse-of-the-kings-goaltending-future",
+"w": 2
+},
+{
 "d": "2026-12-18",
 "k": [
 "call-up"
@@ -4704,6 +4730,14 @@
 ],
 "n8485371": [
 {
+"d": "2026-12-22",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Could Cole Reschny be the Calgary Flames’ future number one centre?",
+"u": "https://thewincolumn.ca/2026/12/22/could-cole-reschny-be-the-calgary-flames-future-number-one-centre/",
+"w": 2
+},
+{
 "d": "2026-12-21",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -4793,14 +4827,6 @@
 "s": "Daily Faceoff",
 "t": "Flames’ Cole Reschny ‘really excited’ to play leading role for Canada’s World Junior team",
 "u": "https://www.dailyfaceoff.com/news/calgary-flames-team-canada-cole-reschny-excited-2027-world-junior-championship",
-"w": 2
-},
-{
-"d": "2026-12-09",
-"k": [],
-"s": "Sportsnet",
-"t": "Flames prospect Reschny ‘can’t wait’ to get to Edmonton for world juniors",
-"u": "https://www.sportsnet.ca/nhl/article/flames-prospect-reschny-cant-wait-to-get-to-edmonton-for-world-juniors/",
 "w": 2
 }
 ],
@@ -6020,6 +6046,18 @@
 "w": 1
 }
 ],
+"n8486057": [
+{
+"d": "2026-12-22",
+"k": [
+"honor"
+],
+"s": "The Hockey Writers",
+"t": "Senators’ Lagerberg Hoen Could Still End Up on Sweden’s World Junior Roster",
+"u": "https://thehockeywriters.com/senators-lagerberg-hoen-could-still-end-up-on-swedens-world-junior-roster/",
+"w": 1
+}
+],
 "n8486059": [
 {
 "d": "2026-12-07",
@@ -6801,7 +6839,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -6815,14 +6853,14 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
@@ -6892,7 +6930,7 @@
 {
 "n": 10,
 "name": "All About the Jersey (NJD)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.allaboutthejersey.com/rss/index.xml"
 },
@@ -6955,7 +6993,7 @@
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
