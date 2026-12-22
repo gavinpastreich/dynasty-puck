@@ -889,6 +889,19 @@ function mkCalls(o) {
   eq([one('Rae RFA\t3 yrs'), one('Rae RFA\t2'), one('Rae RFA\tDET\tD\tRFA')], [3, 2, 'blank'], 'paste: a length on its own, and a contract type is no decision');
 })();
 
+// turns: a team that can nominate again is put on the clock, and the clock stops while the board is full
+(function () {
+  const S = mk({ spots: 1, teams: ['A', 'B'], settings: { nomMode: 'turns', nomSecs: 600, openSecs: 3600, maxLots: 0 } }), cm = (at, a) => go(S, at, null, a, 1);
+  must(cm(T0, { type: 'cm.start' }), 'turn clock: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'turn clock: A'); must(go(S, T0 + 1e3, 'B', { type: 'nominate', pid: 'p2', amt: 100 }), 'turn clock: B');
+  A.tick(S, T0 + 2 * H); eq([S.done.length, S.turn], [2, null], 'turn clock: everyone is full');
+  must(cm(T0 + 3 * H, { type: 'cm.team', team: 'B', spots: 3 }), 'turn clock: B gets two spots'); ok(A.tick(S, T0 + 3 * H + 1e3), 'turn clock: the clock notices');
+  eq(S.turn && S.order[S.turn.i], 'B', 'turn clock: B is on the clock without a lot having to close');
+  must(go(S, T0 + 3 * H + 60e3, 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'turn clock: B nominates'); eq(S.order[S.turn.i], 'B', 'turn clock: B again');
+  must(cm(T0 + 3 * H + 61e3, { type: 'cm.settings', patch: { maxLots: 1 } }), 'turn clock: one at a time from now'); A.tick(S, T0 + 3 * H + 62e3);
+  ok(!A.tick(S, T0 + 3 * H + 15 * M) && S.turn.ends === 0, 'turn clock: no turn missed while the board is full');
+  must(cm(T0 + 3 * H + 16 * M, { type: 'cm.settings', patch: { maxLots: 2 } }), 'turn clock: two at a time'); A.tick(S, T0 + 3 * H + 16 * M + 1e3); eq(S.turn.ends, T0 + 3 * H + 26 * M + 1e3, 'turn clock: B has its 10 minutes');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)

@@ -687,9 +687,13 @@
     var due = S.lots.filter(function (l) { return l.ends <= at; }).sort(function (x, y) { return x.ends - y.ends || (x.id < y.id ? -1 : 1); });
     due.forEach(function (L) { closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true; });
     if (S.settings.nomMode === 'turns') {
-      if (!S.turn && due.length) { nextTurn(S, at, -1); changed = changed || !!S.turn; }
-      else if (S.turn) {
-        if (due.length && !S.turn.ends) armTurn(S, at);
+      // nobody was able to nominate: as soon as a team can again (a lot closed, a sale taken back, a budget raised), it's on the clock
+      if (!S.turn) { nextTurn(S, at, -1); changed = changed || !!S.turn; }
+      else {
+        // a full board stops the turn's clock and a free place starts it again, however it filled or emptied (a new limit, a reopened sale)
+        var full = S.settings.maxLots && S.lots.length >= S.settings.maxLots;
+        if (full && S.turn.ends) { S.turn.ends = 0; changed = true; }
+        else if (!full && !S.turn.ends && S.settings.nomSecs) { armTurn(S, at); changed = true; }
         if (S.turn.ends && at >= S.turn.ends && fromQueue(S, at, S.order[S.turn.i], true)) changed = true;   // its list instead of a missed turn
         else if (S.turn.ends && at >= S.turn.ends) { var t = S.order[S.turn.i]; logE(S, at, { k: 'miss', t: t }); nextTurn(S, at, S.turn.i); changed = true; }
         else if (!canTurn(S, S.order[S.turn.i])) { nextTurn(S, at, S.turn.i); changed = true; }
