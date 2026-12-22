@@ -365,7 +365,8 @@
   }
   // the commissioner's (or the start's) own check of a call: '' or why not
   function callBad(S, c, y, a) {
-    if (y === null) return S.status === 'setup' ? '' : 'The auction has started: ' + c.n + ' is kept or let go';
+    if (y === null && S.status !== 'setup') return 'The auction has started: ' + c.n + ' is kept or let go';
+    if (y === null) return soldOf(S, c.id) ? c.n + ' is already sold: give the sale back first' : '';
     if (!isInt(y) || y < -1 || y > 8) return 'Keep ' + c.n + ' for 1 to 8 years, or let him go (0)';
     if (y === -1 && c.kind !== 'grad') return c.n + ' isn\'t a prospect: keep him or let him go';
     if (y > 0 && !(isInt(a) && a >= 0 && a <= 1e6)) return 'Type ' + c.n + '\'s salary for ' + y + ' year' + (y === 1 ? '' : 's') + ': the rules have no price for that';
@@ -1251,6 +1252,11 @@
     });
     if (!A.capsOn(N)) N.teams.forEach(function (x) { var o = teamOf(S, x.t); x.budget = o.budget + (mv0[x.t][0] || 0) + ((o.hq && o.hq.com[0]) || 0) - ((x.hq && x.hq.com[0]) || 0); });
     recap(N);
+    // a player sold before the start (entered by the commissioner) stays in the pool's list, or the sale would lose his name
+    // and hometown discount; one HQ now has a contract call on would be kept and sold both
+    var sold0 = S.done.filter(function (d) { return !d.ret && !d.void; }), both = sold0.filter(function (d) { return callOf(N, d.pid) && !(callOf(S, d.pid) && callNow(callOf(S, d.pid)).pool); })[0];
+    if (both) return callOf(N, both.pid).n + ' is already sold here, and HQ now has a contract call on him: give the sale back first';
+    sold0.forEach(function (d) { if (!N.pool[d.pid] && !callOf(N, d.pid) && S.pool[d.pid]) N.pool[d.pid] = S.pool[d.pid]; });
     // hand edits to the pool
     Object.keys(S.pool).forEach(function (pid) {
       var o = S.pool[pid], n = N.pool[pid];

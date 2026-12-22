@@ -851,6 +851,21 @@ function mkCalls(o) {
   no(A.apply(S, { at: T0 + 1e3, by: {}, a: { type: 'chat', text: 'hello' } }), 'odd input: a guest can\'t write', /Sign in/);
 })();
 
+// a player let go, then sold before the start: his team can't take the call back, and HQ's refresh keeps his name
+(function () {
+  const S = mkCalls(), cm = (at, a) => go(S, at, null, a, 1);
+  must(go(S, T0 + 1, 'A', { type: 'call', pid: 'r1', y: 0 }), 'sold before the start: r1 let go');
+  must(cm(T0 + 2, { type: 'cm.assign', pid: 'r1', team: 'C', amt: 300 }), 'sold before the start: and sold to C');
+  must(cm(T0 + 2, { type: 'cm.assign', pid: 'p2', team: 'C', amt: 200 }), 'sold before the start: p2 too');
+  no(go(S, T0 + 3, 'A', { type: 'call', pid: 'r1', y: null }), 'sold before the start: the call can\'t be taken back', /already sold/);
+  eq([!!S.pool.r1, A.audit(S)], [true, []], 'sold before the start: still in the list, sums fine');
+  const F = mkCalls(), raw = (c) => ({ id: c.id, t: c.t, n: c.n, pos: c.pos, nhl: c.nhl, age: c.age, v: c.v, htd: c.htd, kind: c.kind, sal: c.sal, opts: c.opts, proj: c.proj, base: c.base });
+  const hq = { type: 'cm.sync', teams: F.teams.map((x) => ({ t: x.t, spots: x.spots, cap: x.cap })), pool: Object.values(F.pool).filter((p) => p.id !== 'p2'), calls: F.calls.map(raw) };
+  must(cm(T0 + 4, hq), 'sold before the start: HQ\'s refresh'); eq(A.results(S).map((r) => r.n), ['Rae RFA', 'Player 2'], 'sold before the start: both sales still say who');
+  eq(A.audit(S), [], 'sold before the start: sums fine after the refresh');
+  no(cm(T0 + 5, Object.assign({}, hq, { calls: hq.calls.concat([Object.assign({}, raw(F.calls[0]), { id: 'p2', n: 'Player 2' })]) })), 'sold before the start: a new call on a sold player', /already sold/);
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
