@@ -796,7 +796,9 @@
       // in the history, says UTC)
       var dk = /disk/.test(v.paused.why || '');
       var pw = v.paused.back ? (dk ? 'The auction server couldn\'t save to its disk for ' : 'The auction server was down for ') + left(v.paused.back - v.paused.at) + ' (' + when(v.paused.at) + ' to ' + clock(v.paused.back) + ', your time). Clocks stopped when it ' + (dk ? 'began' : 'went down') + '; the commissioner resumes the auction.' : v.paused.why || '';
-      h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw) + (/clock/i.test(pw) ? '' : ' Clocks are stopped; nothing closes until it resumes.') + '</div>';
+      var rb = /^Restored from a backup/.test(pw) && bkAt(pw);   // not the file's name: what it means for the reader
+      if (rb) h += '<div class="callout warn"><b>The auction was put back to how it stood ' + esc(when(rb)) + '.</b> Bids, max bids, nominations and sales after that don\'t count: check your lots and maxes. Clocks are stopped; nothing closes until the commissioner resumes it.</div>';
+      else h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw) + (/clock/i.test(pw) ? '' : ' Clocks are stopped; nothing closes until it resumes.') + '</div>';
     }
     var set = v.settings;
     if (v.status === 'live' && A.asleep(set, now)) h += '<div class="callout"><b>🌙 Overnight pause.</b> Clocks are stopped until ' + esc(A.hhmm(set.sleep.to)) + ' ' + esc(tzName(set.sleep.tz)) + ' time (' + esc(clock(A.wakeAt(set, now))) + ' your time). ' + (set.sleepBids ? 'Bids still count; nothing closes overnight.' : 'Bidding is closed until then.') + '</div>';
@@ -1092,7 +1094,7 @@
       case 'miss': x = who + 'ran out of time to nominate'; break;
       case 'pass': x = who + 'passed'; break;
       case 'start': x = '▶️ The auction ' + esc(e.x === 'opened on schedule' ? 'opened' : 'started'); break;
-      case 'pause': x = '⏸️ Paused' + (e.x ? ': ' + esc(e.x) : ''); break;
+      case 'pause': x = /^Restored from a backup/.test(e.x || '') && bkAt(e.x) ? '⏪ The auction was put back to how it stood ' + esc(when(bkAt(e.x))) + ' (a backup), and paused' : '⏸️ Paused' + (e.x ? ': ' + esc(e.x) : ''); break;
       case 'resume': x = '▶️ Resumed'; break;
       case 'end': x = '🏁 The auction is over'; break;
       case 'undo': x = '↩️ Commissioner undid the last bid on <b>' + esc(pn(e.p)) + '</b>' + (/: /.test(e.x || '') ? ': ' + esc(e.x.slice(e.x.indexOf(': ') + 2)) : ''); break;
@@ -2044,6 +2046,8 @@
     return [os, br].filter(Boolean).join(', ') || ua.slice(0, 40);
   }
   // ---------------- the server's tools
+  // a backup's file name says when it was taken (auction-2027-07-02T23-08-57-733Z-v6-by-commissioner.json)
+  function bkAt(f) { var m = /(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z/.exec(f || ''); return m ? Date.parse(m[1] + 'T' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5] + 'Z') : 0; }
   function serverTool(k, b) {
     var box = U.qs('#aur-srv');
     if (k === 'preset') { if (confirm('Throw away this practice auction?')) { U.store.del(PK); AU.P = null; AU.v = null; AU.start(); location.hash = '#/auction-setup'; } return; }
@@ -2055,13 +2059,15 @@
     if (k === 'backups') {
       api('GET', '/api/backups').then(function (j) {
         if (!j.ok) { U.toast(j.err); return; }
-        box.innerHTML = '<p class="small muted">' + j.records + ' moves saved since setup. Newest first.</p><ul class="aur-adm">' + j.backups.slice().reverse().slice(0, 60).map(function (f) { return '<li><div class="small">' + esc(f) + '</div><div class="controls"><button class="btn sm danger" data-srv="restore" data-file="' + esc(f) + '">Restore</button></div></li>'; }).join('') + '</ul>';
+        box.innerHTML = '<p class="small muted">' + plural(j.records, 'move') + ' saved since setup. Newest backup first.</p>' + (j.backups.length ? '<ul class="aur-adm">' + j.backups.slice(0, 60).map(function (b) {
+          return '<li><div><b>' + esc(when(bkAt(b.file) || b.at)) + '</b> <span class="faint small">' + left(Math.max(6e4, Date.now() - (bkAt(b.file) || b.at))) + ' ago' + esc(/by-commissioner/.test(b.file) ? ' · made with Back up now' : /before-restore/.test(b.file) ? ' · as it was just before a restore' : '') + '</span></div><div class="controls"><button class="btn sm danger" data-srv="restore" data-file="' + esc(b.file) + '">Restore</button></div></li>';
+        }).join('') + '</ul>' : '<p class="small muted">None yet.</p>');
       });
       return;
     }
     if (k === 'restore') {
       var f = b.dataset.file;
-      if (!confirm('Put the auction back to ' + f + '? Everything after it is undone for everyone (it\'s kept in a backup first), and the auction is paused.')) return;
+      if (!confirm('Put the auction back to ' + (bkAt(f) ? 'how it stood ' + when(bkAt(f)) : f) + '? Everything after it is undone for everyone (it\'s kept in a backup first), and the auction is paused.')) return;
       api('POST', '/api/restore', { file: f }).then(function (j) { U.toast(j.ok ? 'Restored. The auction is paused: check it, then resume.' : j.err, 6000); if (j.ok) AU.start(); });
       return;
     }
