@@ -159,8 +159,8 @@
     "Henri Jokiharju"
    ],
    "goalies": [
-    "Jeremy Swayman",
-    "Michael DiPietro"
+    "Michael DiPietro",
+    "Jeremy Swayman"
    ],
    "pos": {
     "Casey Mittelstadt": "F",
@@ -181,8 +181,8 @@
     "Connor Clifton": "D",
     "Mason Lohrei": "D",
     "Henri Jokiharju": "D",
-    "Jeremy Swayman": "G",
     "Michael DiPietro": "G",
+    "Jeremy Swayman": "G",
     "Elias Lindholm": "F",
     "Nikita Zadorov": "D",
     "Hampus Lindholm": "D",
@@ -346,8 +346,8 @@
     "Brayden Pachal"
    ],
    "goalies": [
-    "Devin Cooley",
-    "Dustin Wolf"
+    "Dustin Wolf",
+    "Devin Cooley"
    ],
    "pos": {
     "Jonathan Huberdeau": "F",
@@ -368,8 +368,8 @@
     "Simon Nemec": "D",
     "Yan Kuznetsov": "D",
     "Brayden Pachal": "D",
-    "Devin Cooley": "G",
     "Dustin Wolf": "G",
+    "Devin Cooley": "G",
     "Brennan Othmann": "F",
     "Zayne Parekh": "D"
    }
@@ -713,8 +713,8 @@
     "Dante Fabbro"
    ],
    "goalies": [
-    "Cam Talbot",
-    "Jet Greaves"
+    "Jet Greaves",
+    "Cam Talbot"
    ],
    "pos": {
     "Matthew Knies": "F",
@@ -735,8 +735,8 @@
     "Denton Mateychuk": "D",
     "Jake Christiansen": "D",
     "Dante Fabbro": "D",
-    "Cam Talbot": "G",
     "Jet Greaves": "G",
+    "Cam Talbot": "G",
     "Mathieu Olivier": "F"
    }
   },
@@ -1353,8 +1353,8 @@
     "Adam Engstrom"
    ],
    "goalies": [
-    "Jacob Fowler",
-    "Jakub Dobes"
+    "Jakub Dobes",
+    "Jacob Fowler"
    ],
    "pos": {
     "Cole Caufield": "F",
@@ -1375,8 +1375,8 @@
     "Noah Dobson": "D",
     "Arber Xhekaj": "D",
     "Adam Engstrom": "D",
-    "Jacob Fowler": "G",
     "Jakub Dobes": "G",
+    "Jacob Fowler": "G",
     "Chris Kreider": "F",
     "Ivan Demidov": "F"
    }
@@ -1723,8 +1723,8 @@
     "Matthew Robertson"
    ],
    "goalies": [
-    "Dylan Garand",
-    "Joonas Korpisalo"
+    "Joonas Korpisalo",
+    "Dylan Garand"
    ],
    "pos": {
     "Gabriel Perreault": "F",
@@ -1745,8 +1745,8 @@
     "Scott Morrow": "D",
     "Sean Durzi": "D",
     "Matthew Robertson": "D",
-    "Dylan Garand": "G",
     "Joonas Korpisalo": "G",
+    "Dylan Garand": "G",
     "Igor Shesterkin": "G",
     "Eeli Tolvanen": "F",
     "Oliver Bjorkstrand": "F"
@@ -1998,8 +1998,8 @@
     "Kris Letang"
    ],
    "goalies": [
-    "Arturs Silovs",
-    "Sergei Murashov"
+    "Sergei Murashov",
+    "Arturs Silovs"
    ],
    "pos": {
     "Tommy Novak": "F",
@@ -2020,8 +2020,8 @@
     "Kaedan Korczak": "D",
     "Declan Carlile": "D",
     "Kris Letang": "D",
-    "Arturs Silovs": "G",
     "Sergei Murashov": "G",
+    "Arturs Silovs": "G",
     "Egor Chinakhov": "F",
     "Blake Lizotte": "F",
     "Rickard Rakell": "F",
@@ -2366,7 +2366,7 @@
    ],
    "goalies": [
     "Dennis Hildeby",
-    "Mads Sogaard"
+    "Andrei Vasilevskiy"
    ],
    "pos": {
     "Gage Goncalves": "F",
@@ -2388,12 +2388,11 @@
     "Charle-Edouard D'Astous": "D",
     "Maxwell Crozier": "D",
     "Dennis Hildeby": "G",
-    "Mads Sogaard": "G",
+    "Andrei Vasilevskiy": "G",
     "Brandon Hagel": "F",
     "Emil Lilleberg": "D",
     "Pontus Holmberg": "F",
     "Conor Geekie": "F",
-    "Andrei Vasilevskiy": "G",
     "Yanni Gourde": "F"
    }
   },
@@ -2739,8 +2738,8 @@
     "Noah Hanifin"
    ],
    "goalies": [
-    "Adin Hill",
-    "Carter Hart"
+    "Carter Hart",
+    "Adin Hill"
    ],
    "pos": {
     "Ivan Barbashev": "F",
@@ -2761,8 +2760,8 @@
     "Rasmus Andersson": "D",
     "Jeremy Lauzon": "D",
     "Noah Hanifin": "D",
-    "Adin Hill": "G",
     "Carter Hart": "G",
+    "Adin Hill": "G",
     "Brett Howden": "F",
     "Victor Olofsson": "F"
    }
@@ -2861,7 +2860,7 @@
   },
   "WPG": {
    "team": "Winnipeg Jets",
-   "updated": "2026-12-21",
+   "updated": "2026-12-22",
    "source": "Last Game (2026-12-20)",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "pp1": [
@@ -2923,8 +2922,7 @@
     "Henry Thrun"
    ],
    "goalies": [
-    "Stuart Skinner",
-    "Isaac Poulter"
+    "Stuart Skinner"
    ],
    "pos": {
     "Kyle Connor": "F",
@@ -2946,7 +2944,6 @@
     "Mario Ferraro": "D",
     "Henry Thrun": "D",
     "Stuart Skinner": "G",
-    "Isaac Poulter": "G",
     "Dylan DeMelo": "D",
     "Nico Daws": "G"
    }

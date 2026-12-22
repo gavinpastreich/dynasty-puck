@@ -1186,6 +1186,32 @@
    "holdout": false
   },
   {
+   "name": "Elias Salomonsson",
+   "team": "WPG",
+   "pos": "D",
+   "status": "DTD",
+   "injury": "personal",
+   "ret": "",
+   "detail": "Salomonsson (personal) will be a game-time decision on Saturday.",
+   "date": "2026-11-21",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Kyle Connor",
+   "team": "WPG",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-22",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Nick Bjugstad",
    "team": "WPG",
    "pos": "",
@@ -1193,7 +1219,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-21",
+   "date": "2026-12-22",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
