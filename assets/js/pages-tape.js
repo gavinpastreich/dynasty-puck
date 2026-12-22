@@ -65,7 +65,7 @@
       if (o) sim = { n: next[0], live: 1, win: o.win, loss: o.loss, tie: o.tie, ls: E.liveScore(o) };
     }
     if (next.length && !sim) {
-      var wi = next[0] - 1, s = E.simWeek(E.baseline[a][wi], E.baseline[b][wi], 3000, 11), pr = E.matchupProbs(E.baseline[a][wi], E.baseline[b][wi]);
+      var wi = next[0] - 1, s = DP.bestOdds(wi, a), pr = E.matchupProbs(E.baseline[a][wi], E.baseline[b][wi]);
       sim = { n: next[0], win: s.win, loss: s.loss, tie: s.tie, cats: pr.map(function (x) { return x.w + x.t / 2; }) };
     }
     return { all: H ? H.M[a][b] : null, weeks: H ? H.weeks : 0, real: real, next: next, sim: sim };
@@ -106,7 +106,7 @@
       if (M.all && M.weeks) h += '<p class="small">All-play, every week played (' + M.weeks + '): <b>' + esc(U.teamName(a)) + ' ' + M.all.W + '-' + M.all.L + '-' + M.all.T + '</b> in categories, ' + M.all.wk[0] + '-' + M.all.wk[1] + '-' + M.all.wk[2] + ' in weeks. <a href="#/rivals">Rivalries</a></p>';
       if (M.sim) h += '<div class="tp-sim"><div class="small muted">' + (M.sim.live ? 'This week, being played: Week ' : 'Next meeting: Week ') + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
         '<div class="tp-odds"><span style="width:' + (M.sim.win * 100).toFixed(1) + '%;background:' + U.teamColor(a) + '"></span><span style="width:' + (M.sim.tie * 100).toFixed(1) + '%" class="tie"></span><span style="width:' + (M.sim.loss * 100).toFixed(1) + '%;background:' + U.teamColor(b) + '"></span></div>' +
-        '<div class="small"><b>' + U.pct(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.pct(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live page</a>)' : '(projected lineups, 3,000 simulated weeks)') + '</span></div></div>';
+        '<div class="small"><b>' + U.pct(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.pct(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live page</a>)' : '(projected lineups, 3,000 simulated weeks, as on the Weekly Preview)') + '</span></div></div>';
       else h += '<p class="small muted">No more scheduled meetings in the regular season.</p>';
       var fit = E.partnerFit(a, b), cl = function (x) { return x.map(function (y) { return E.CATS[y.c].l; }).join(', '); };
       h += '</div><div class="card"><h2>Trade fit</h2><div class="hint">Categories one side is strong in and the other needs (from the category ranks above).</div>' +

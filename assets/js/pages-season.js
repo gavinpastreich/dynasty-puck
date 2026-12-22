@@ -369,6 +369,15 @@
   // lineup as set in Fantrax), instead of five pages giving five numbers with the reason in the fine print (seventh HQ
   // usability test: 76, 77, 75, 83 and 82% for one matchup)
   DP.bestWeekSim = function (A, B, w, gi) { return DP.E.simWeek(A, B, 3000, w * 97 + gi); };
+  // teams a and b (lineups A and B) simulated for week w, always drawn in the schedule's order, so both managers read the
+  // same odds: the Matchup page drew Team A first, and one week-14 matchup was 37-55 from one side and 40-53 from the other
+  DP.weekSim = function (a, b, A, B, w, n) {
+    var gs = ((DP.meta || {}).h2h || []).filter(function (g) { return g[0] === w; }), at = function (x, y) { return gs.some(function (g) { return g[1] === x && g[2] === y; }); };
+    if (at(a, b) || (!at(b, a) && a < b)) return DP.E.simWeek(A, B, n, w * 31 + 7);
+    var mc = DP.E.simWeek(B, A, n, w * 31 + 7), dist = {};
+    Object.keys(mc.dist).forEach(function (k) { dist[k.split('-').reverse().join('-')] = mc.dist[k]; });
+    return { win: mc.loss, loss: mc.win, tie: mc.tie, dist: dist };
+  };
   DP.bestOdds = function (wi, team) {
     var E = DP.E, w = wi + 1, gs = ((DP.meta || {}).h2h || []).filter(function (g) { return g[0] === w; }), gi = -1;
     gs.forEach(function (g, i) { if (gi < 0 && (g[1] === team || g[2] === team)) gi = i; });
