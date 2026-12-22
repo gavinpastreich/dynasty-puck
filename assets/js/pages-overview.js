@@ -182,7 +182,7 @@
     var E = DP.E, adj = E.capAdj(team)[0] || 0;
     if (Math.abs(adj) < 0.001) return '';
     var mv = E.capMoves(team), sum = E.sum(mv.map(function (m) { return m.amt; }));
-    var parts = mv.map(function (m) { return (m.amt > 0 ? '+' : '−') + U.m(Math.abs(m.amt), 1) + (m.other ? (m.amt > 0 ? ' from ' : ' to ') + esc(U.teamName(m.other)) : '') + ' (' + esc(U.date(new Date(m.d + 'T12:00:00Z'))) + ')'; });
+    var parts = mv.map(function (m) { return (m.amt > 0 ? '+' : '−') + U.m(Math.abs(m.amt), 1) + (m.other ? (m.amt > 0 ? ' from ' : ' to ') + esc(U.teamName(m.other)) : '') + ' (' + esc(U.moveDate(m)) + ')'; });
     if (Math.abs(sum - adj) > 0.001) parts = [(adj > 0 ? '+' : '−') + U.m(Math.abs(adj), 1) + ' of traded cap space']; // the log doesn't add up to Fantrax's figure: state the figure
     return 'own cap ' + U.m(E.capOf(team, 0), 1) + ': league $' + E.capY(0) + 'M ' + parts.join(' ');
   };
@@ -196,7 +196,7 @@
       var txt = m.type === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(m.amt / 1e6) + ': ' + (m.from && m.to ? esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : m.to ? 'added to ' + esc(U.poss(U.teamName(m.to))) + ' cap' : 'taken off ' + esc(U.poss(U.teamName(m.from))) + ' cap')
         : m.type === 'add' ? esc(U.teamName(m.to)) + ' added ' + who + ' (' + money + ')' : m.type === 'drop' ? esc(U.teamName(m.from)) + ' dropped ' + who + (m.ct && m.ct !== 'MNR' ? ' (' + money + ')' : '')
         : m.type === 'move' || m.type === 'pick' ? (m.type === 'pick' ? esc(U.fxLabel(m.n)) : who) + ': ' + esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : who + ' (' + esc(U.teamName(m.to)) + '): ' + esc(m.was[0]) + ' ' + U.m(m.was[1] / 1e6) + ' → ' + money;
-      items.push('<li><span class="faint small">' + esc(U.date(new Date(m.d + 'T12:00:00Z'))) + '</span> ' + txt + '</li>');
+      items.push('<li><span class="faint small">' + esc(U.moveDate(m)) + '</span> ' + txt + '</li>');
     });
     if (!items.length) return '<p class="small muted">No roster moves logged yet. From ' + esc(((L.fantrax || {}).fetched || '2026-09-26').slice(0, 10)) + ' on, every add, drop, trade and contract change in Fantrax is logged here each night (and changes since then show up live).</p>';
     return '<ul class="small" style="padding-left:18px;margin:0">' + items.slice(0, limit || 12).join('') + '</ul>' + (items.length > (limit || 12) ? '<p class="small muted">' + (items.length - (limit || 12)) + ' older moves on the <a href="#/history">Trade History</a> page.</p>' : '');

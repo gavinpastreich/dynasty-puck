@@ -625,7 +625,7 @@
       U.qs('#h-list', el).innerHTML = list.map(function (c) {
         var tr = c.tr, ts = Object.keys(c.sides);
         var best = ts.slice().sort(function (a, b) { return c.sides[b].m - c.sides[a].m; })[0], grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
-        return '<div class="card" style="margin-bottom:12px"><h3>' + esc(U.date(new Date(tr.date + 'T12:00:00Z'))) + ', ' + esc(tr.date.slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
+        return '<div class="card" style="margin-bottom:12px"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(tr.date.slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
           ts.map(function (t) {
             var s = c.sides[t];
             return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(grade[t].net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 ? '<span class="badge good">wins today</span>' : '') + '</h3>' + s.items.map(function (x) {

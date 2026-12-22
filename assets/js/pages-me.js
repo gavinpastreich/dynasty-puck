@@ -60,7 +60,9 @@
     var adds = moves.filter(function (m) { return m.type === 'add'; }), drops = moves.filter(function (m) { return m.type === 'drop'; });
     if (adds.length || drops.length) {
       var mine = me ? moves.filter(function (m) { return (m.to === me || m.from === me) && (m.type === 'add' || m.type === 'drop'); }).length : 0;
-      out.items.push({ ic: '📝', html: adds.length + ' pickup' + (adds.length === 1 ? '' : 's') + ' and ' + drops.length + ' drop' + (drops.length === 1 ? '' : 's') + ' around the league' + (mine ? ' (' + mine + ' yours)' : ''), href: '#/home' });
+      // seen since the visit, but made in a gap that began before it: some may be older than the visit
+      var gap = adds.concat(drops).filter(function (m) { var s = U.moveSpan(m); return s && +s[0] < since; })[0], gapTxt = gap ? ' <span class="faint small">(new here; made some time ' + esc(U.moveDate(gap)) + ', when Fantrax couldn\'t be read)</span>' : '';
+      out.items.push({ ic: '📝', html: adds.length + ' pickup' + (adds.length === 1 ? '' : 's') + ' and ' + drops.length + ' drop' + (drops.length === 1 ? '' : 's') + ' around the league' + (mine ? ' (' + mine + ' yours)' : '') + gapTxt, href: '#/moves' });
     }
     if (me) {
       var hurt = E.rosters[me].filter(function (p) { return p.inj && p.inj[3] >= d0; });
