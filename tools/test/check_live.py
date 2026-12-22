@@ -264,6 +264,19 @@ try:
     cache = {}
     sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=when, log=lambda *a: None, cache=cache)
     ok(sc.get("est") and "lineups" not in cache, "... and the live job doesn't keep the estimate (the real lineups are tried again next pass)")
+    # an earlier run scored the week with its own lineups and Fantrax fails now: those lineups stay, no estimate
+    TM = {"a": {"code": "AAA"}, "b": {"code": "BBB"}}
+    pub = {"week": 13, "teams": {"AAA": {"active": ["*g9*"]}, "BBB": {"active": ["*g1*"]}}}
+    kept = SB.kept_lineups(pub, TM)
+    ok(kept == {"n": 13, "v": {"AAA": [("g9", None)], "BBB": [("g1", None)]}}, f"kept lineups: from the last published score.json ({kept})")
+    ok(SB.kept_lineups(dict(pub, est={"period": 12}), TM) is None and SB.kept_lineups(dict(pub, teams={"AAA": pub["teams"]["AAA"]}), TM) is None
+       and SB.kept_lineups(None, TM) is None and SB.kept_lineups({"week": 13, "teams": {}}, {}) is None, "kept lineups: never an estimate, a file missing a team, or none")
+    cache = {"kept": kept}
+    sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], TM, snap, now=when, log=lambda *a: None, cache=cache)
+    ok("est" not in sc and sc["teams"]["BBB"]["tot"]["GA"] == 2 and sc["teams"]["AAA"]["tot"]["GA"] == 0 and "lineups" not in cache,
+       "Fantrax failing after a good run: the week's own lineups stay, and are asked for again next pass")
+    sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], TM, snap, now=when, log=lambda *a: None, cache={"kept": dict(kept, n=12)})
+    ok(sc.get("est"), "kept lineups of another week aren't used")
     SB.period_lineups = lambda period, teams, snap=None: {"AAA": [("g1", "G")]} if period == 13 else None
     sc = SB.scoreboard(weeks, look, [1, 0, 0, 0], {}, snap, now=when, log=lambda *a: None)
     ok("est" not in sc and set(sc["teams"]) == {"AAA"}, "with the week's own lineups: no estimate")

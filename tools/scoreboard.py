@@ -203,6 +203,17 @@ def last_lineups(snap):
     return None, None
 
 
+def kept_lineups(sc, teams):
+    """{"n": week, "v": lineups} from the last published score.json when it scored its week with that week's own locked
+    lineups for every team (not an estimate), else None. Lineups are locked for the week, so a run that can't read
+    Fantrax goes on with them instead of going back to an older week's lineups."""
+    T = (sc or {}).get("teams") or {}
+    codes = {(t or {}).get("code") or tid for tid, t in (teams or {}).items()}
+    if (sc or {}).get("est") or not (sc or {}).get("week") or not T or codes - set(T) or not all(t.get("active") for t in T.values()):
+        return None
+    return {"n": sc["week"], "v": {c: [(a.strip("*"), None) for a in t["active"]] for c, t in T.items()}}
+
+
 def period_bench(period, teams):
     """{team code: {'bench': [(fantrax id, position)], 'minors': [...]}} for a Fantrax period: the players who were not in
     the locked lineup (Reserve = bench, Minors), for the "lineup regrets" (what a swap would have changed)."""
@@ -470,6 +481,9 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
         lineups = period_lineups(w["n"], teams, snap)
         if cache is not None and lineups:
             cache["lineups"] = {"n": w["n"], "v": lineups}
+        kept = (cache or {}).get("kept") or {}
+        if not lineups and kept.get("n") == w["n"]:   # Fantrax failed, but an earlier run read them (tried again next pass)
+            lineups = kept["v"]
         if not lineups:   # this week's lineups can't be read: each team's last locked lineup, as an estimate
             p0, lu0 = last_lineups(snap)
             if lu0 and p0 < w["n"]:
@@ -776,9 +790,11 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
     import time
     meta, by_fid, snap = _published()
     t0, cache, passes, pushes, beat = time.time(), {}, 0, 0, time.time()
-    try:   # the day's starting-goalie listings seen by the last run carry over (the live file holds them)
-        with open(out, encoding="utf-8") as f:
-            lv = (json.load(f) or {}).get("live") or {}
+    try:   # the day's starting-goalie listings seen by the last run carry over (the live file holds them), and so do
+        with open(out, encoding="utf-8") as f:   # this week's locked lineups, for a run that can't read Fantrax
+            last = json.load(f) or {}
+        cache["kept"] = kept_lineups(last, snap.get("teams"))
+        lv = last.get("live") or {}
         if lv.get("sg") and lv.get("date"):
             cache["sg"] = {"date": lv["date"], "hist": lv["sg"], "at": None}
     except Exception:
