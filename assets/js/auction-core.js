@@ -1074,10 +1074,16 @@
       }
       case 'cm.team': {
         var T = teamOf(S, a.team); if (!T) return 'No such team';
-        var ch = [];
+        var ch = [], rr = A.room(S, T.t), used = rr.paid + rr.lead, has = rr.won + rr.leads;
+        // every part is checked before any is changed: a refused edit leaves the team as it was
+        if (a.spots != null) {
+          if (!intIn(a.spots, -50, 99)) return 'Open spots: up to 99 (under 0 = over the roster limit)';
+          if (a.spots < has && a.spots < T.spots && !a.force) return T.name + ' has won or leads ' + has + ' player' + (has === 1 ? '' : 's') + ': fewer open spots than that needs "anyway" ticked (or take back a sale or a bid first)';
+        }
+        if (a.tok != null && !intIn(a.tok, 0, 99)) return 'Nominations: 0 to 99';
+        if (a.name != null && (!str(a.name, 60) || !a.name.trim())) return 'A team name is 1-60 characters';
         if (a.budget != null) {
           if (!intIn(a.budget, -1e6, 1e6)) return 'Budget must be in $M';
-          var rr = A.room(S, T.t), used = rr.paid + rr.lead;
           if (a.budget < used && !a.force) return T.name + ' has ' + A.fmtM(used) + ' in players won and lots it leads: a budget under that needs "anyway" ticked (or take back a sale or a bid first)';
         }
         if (a.cap != null) {
@@ -1104,9 +1110,9 @@
           if (T.cap && S.settings.caps.length) T.cap.adj[0] = (T.cap.adj[0] || 0) + a.budget - T.budget;
           T.budget = a.budget;
         }
-        if (a.spots != null) { if (!intIn(a.spots, -50, 99)) return 'Open spots: up to 99 (under 0 = over the roster limit)'; if (a.spots !== T.spots) { ch.push('open spots ' + T.spots + ' → ' + a.spots); T.spots = a.spots; } }
-        if (a.tok != null) { if (!intIn(a.tok, 0, 99)) return 'Nominations: 0 to 99'; if (a.tok !== (S.tok[T.t] || 0)) { ch.push('nominations ' + (S.tok[T.t] || 0) + ' → ' + a.tok); S.tok[T.t] = a.tok; } }
-        if (a.name != null) { if (!str(a.name, 60) || !a.name.trim()) return 'A team name is 1-60 characters'; if (a.name.trim() !== T.name) { ch.push('renamed from ' + T.name + ' to ' + a.name.trim()); T.name = a.name.trim(); } }
+        if (a.spots != null && a.spots !== T.spots) { ch.push('open spots ' + T.spots + ' → ' + a.spots); T.spots = a.spots; }
+        if (a.tok != null && a.tok !== (S.tok[T.t] || 0)) { ch.push('nominations ' + (S.tok[T.t] || 0) + ' → ' + a.tok); S.tok[T.t] = a.tok; }
+        if (a.name != null) { if (a.name.trim() !== T.name) { ch.push('renamed from ' + T.name + ' to ' + a.name.trim()); T.name = a.name.trim(); } }
         if (!ch.length) return 'Nothing changed';
         logE(S, at, { k: 'team', cm: 1, t: T.t, x: ch.join(', ') });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);

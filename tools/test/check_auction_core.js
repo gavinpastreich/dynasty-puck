@@ -759,6 +759,20 @@ function mkCalls(o) {
   ok(!A.tick(S, T0 + 200e3) && S.lots.length === 2, 'queue: nothing goes up while paused');
 })();
 
+// ------------------------------------------------------------------ found by the 2026-12-22 fuzzing
+// a refused team edit changes nothing (the budget used to change before the bad spots were noticed, unrecorded)
+(function () {
+  const S = mk(); must(go(S, T0, null, { type: 'cm.start' }, 1), 'team edit: started');
+  const t = S.teams[0].t, was = JSON.stringify(S);
+  no(go(S, T0 + 1e3, null, { type: 'cm.team', team: t, budget: S.teams[0].budget + 50, spots: 200 }, 1), 'team edit: bad spots', /Open spots/);
+  no(go(S, T0 + 1e3, null, { type: 'cm.team', team: t, budget: S.teams[0].budget + 50, tok: 'x' }, 1), 'team edit: bad nominations', /Nominations/);
+  no(go(S, T0 + 1e3, null, { type: 'cm.team', team: t, budget: S.teams[0].budget + 50, name: ' ' }, 1), 'team edit: bad name', /name/);
+  ok(JSON.stringify(S) === was, 'team edit: a refused edit changes nothing');
+  must(go(S, T0 + 2e3, t, { type: 'nominate', pid: Object.keys(S.pool)[0], amt: 100 }), 'team edit: nominated');
+  no(go(S, T0 + 3e3, null, { type: 'cm.team', team: t, spots: 0 }, 1), 'team edit: fewer spots than players', /anyway/);
+  must(go(S, T0 + 3e3, null, { type: 'cm.team', team: t, spots: 0, force: 1 }, 1), 'team edit: fewer spots, anyway');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
