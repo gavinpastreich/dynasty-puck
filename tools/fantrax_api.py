@@ -69,6 +69,14 @@ def url(ep):
     return u
 
 
+def scrub(text):
+    """A message with the API key blanked, as written or URL-encoded: an error may quote the request it answers."""
+    text = str(text)
+    for form in {API_KEY, urllib.parse.quote_plus(API_KEY), urllib.parse.quote(API_KEY, safe="")} - {""}:
+        text = text.replace(form, "***")
+    return text
+
+
 def refused(data):
     """The error message if this Fantrax answer is a refusal ({"error": {...}}), else ''."""
     if isinstance(data, dict) and isinstance(data.get("error"), dict):
@@ -92,12 +100,17 @@ def _fetch(ep):
     h = {"User-Agent": API.UA, "Accept": "application/json"}
     if API_KEY and KEY_HEADER:
         h[KEY_HEADER] = API_KEY
-    req = urllib.request.Request(url(ep), headers=h)
-    with urllib.request.urlopen(req, timeout=40) as r:
-        data = json.loads(r.read().decode("utf-8"))
+    try:
+        req = urllib.request.Request(url(ep), headers=h)
+        with urllib.request.urlopen(req, timeout=40) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        if scrub(e) != str(e):   # the message quotes the key (a key with a line break in it, say): never let it reach a log
+            raise FantraxRefused(scrub(e)) from None
+        raise
     why = refused(data)
     if why:
-        raise FantraxRefused(why)
+        raise FantraxRefused(scrub(why))
     return data
 
 

@@ -306,5 +306,26 @@ ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("C", "D"), _mv("D", "C")]) == [["A
 ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A"), _mv("A", "D"), _mv("D", "A")]) == [["A", "B"], ["A", "C"], ["A", "D"]],
    "trades: a hub with three spokes is three trades")
 
+# an error message that quotes the key (Fantrax's own words, or Python refusing a key with a line break) never shows it
+import io as _io2  # noqa: E402
+import urllib.request as _ur  # noqa: E402
+_k, _open = FX.API_KEY, _ur.urlopen
+try:
+    for key, answer in (("s3cret/K+=&x", None), ("s3cret/K+=&x", "enc"), ("ab\ns3cret", "real")):
+        FX.API_KEY = key
+        if answer != "real":
+            said = key if answer is None else __import__("urllib.parse").parse.quote_plus(key)
+            _ur.urlopen = lambda req, timeout=0, said=said: _io2.BytesIO(json.dumps({"error": {"message": "Invalid API key: " + said}}).encode())
+        else:
+            _ur.urlopen = lambda req, timeout=0: (_ for _ in ()).throw(ValueError(f"Invalid header value {req.get_header('X-api-key')}"))
+        try:
+            FX._fetch("getStandings?leagueId=x")
+            msg = "(no error)"
+        except Exception as e:
+            msg = str(e)
+        ok("s3cret" not in msg and "***" in msg, f"an error that quotes the key is logged without it ({msg})")
+finally:
+    FX.API_KEY, _ur.urlopen = _k, _open
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)
