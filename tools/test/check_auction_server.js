@@ -347,6 +347,15 @@ function setupDoc() {
   ok((await fetch(URL0 + '/api/act', { method: 'POST', headers: { Authorization: 'Bearer ' + tok.ROO }, body: 'x'.repeat(600000) })).status === 413, 'a huge body: 413');
   ok((await call('POST', '/api/act', 'garbage-token-that-is-long-enough', { a: { type: 'chat', text: 'x' } })).status === 401, 'a made-up sign-in: 401');
 
+  // a backup from before a scheduled opening, restored after it: it waits for the commissioner, it doesn't open by itself
+  {
+    const D2 = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction2-')), at = Date.now() - 36e5, fp = path.join(D2, 'before.json');
+    const B = A.create({ id: 'early', settings: { startAt: at + 60000 }, teams: [{ t: 'A', budget: 1000, spots: 3 }, { t: 'B', budget: 1000, spots: 3 }], pool: [{ id: 'p1', n: 'Player 1' }] }, at);
+    fs.writeFileSync(fp, JSON.stringify(B));
+    const rr = cp.spawnSync(process.execPath, [SERVER, '--dir', D2, '--restore', fp]), X = JSON.parse(fs.readFileSync(path.join(D2, 'state.json'), 'utf8'));
+    ok(rr.status === 0 && X.status === 'setup' && X.settings.startAt === 0 && !A.tick(X, Date.now() + 5000), 'an early backup restored after the opening time doesn\'t open by itself');
+    ok(cp.spawnSync(process.execPath, [SERVER, '--dir', D2, '--verify']).status === 0, 'and it verifies'); fs.rmSync(D2, { recursive: true, force: true });
+  }
   // odd but valid JSON: answered, never a server error
   const raw = async (p, tk, b) => (await fetch(URL0 + p, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: b })).status, odd = [];
   for (const p of ['login', 'elevate', 'watch', 'logout', 'password', 'act', 'alerts', 'setup', 'watch-link', 'team-password', 'commish-password', 'restore']) for (const b of ['null', '5', '[]', '"x"', '{"team":{"toString":1},"password":{"toString":1},"old":{"toString":1},"file":{"toString":1},"key":{"toString":1},"mid":{},"a":{"type":"bid","lot":{"toString":1}}}']) {

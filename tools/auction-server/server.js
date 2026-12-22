@@ -163,6 +163,9 @@ function restoreTo(B, name) {
   const now = Math.max(Date.now(), (R.log.length ? R.log[R.log.length - 1].at : 0));
   if (R.status === 'live' && !R.paused) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.pause', why: 'Restored from a backup (' + name + ')', auto: 1 } });
   else A.apply(R, { at: now, by: { c: 1 }, a: { type: 'chat', text: 'Restored from a backup (' + name + ')', note: 1 } });
+  // a backup from before the opening, restored after the opening time: it would open again within a second, on calls not yet
+  // fixed. It waits for the commissioner instead
+  if (R.status === 'setup' && R.settings.startAt && R.settings.startAt <= now) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.settings', patch: { startAt: 0 } } });
   R.v = Math.max(R.v, (S && S.v) || 0) + 1;
   R._rn = 0;
   writeAtomic(F_BASE, JSON.stringify(strip(R)));
