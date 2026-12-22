@@ -1004,6 +1004,7 @@
       }
       case 'cm.end':
         if (S.status === 'done') return 'The auction is already over';
+        if (S.status === 'setup') return 'The auction hasn\'t started yet';
         if (S.lots.length) return 'Close or take down the ' + S.lots.length + ' open lot' + (S.lots.length === 1 ? '' : 's') + ' first';
         S.status = 'done'; S.turn = null; S.paused = null; logE(S, at, { k: 'end', cm: 1 }); return '';
       case 'cm.reopenAuction':
@@ -1041,7 +1042,7 @@
         L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed';
         S.lots.splice(S.lots.indexOf(L), 1);
         S.done.push({ id: L.id, pid: L.pid, nomBy: L.nomBy, at: L.at, by: null, bid: L.bid, pay: 0, term: 0, void: 1, ret: 1, soldAt: at });
-        if (set.nomMode === 'tokens' && teamOf(S, L.nomBy)) S.tok[L.nomBy] = (S.tok[L.nomBy] || 0) + 1;
+        if (set.nomMode === 'tokens' && !L.noTok && teamOf(S, L.nomBy)) S.tok[L.nomBy] = (S.tok[L.nomBy] || 0) + 1;
         // the nomination set the nominator's max (at least the opening bid): a lot taken down as a mistake takes that with it,
         // or it would bid again the next time he's up. Other teams' maxes were their own choice and stay.
         if (S.maxes[L.nomBy]) delete S.maxes[L.nomBy][L.pid];

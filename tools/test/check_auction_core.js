@@ -807,6 +807,17 @@ function mkCalls(o) {
   ok(!A.tick(S, morn + 2e3), 'overnight max: once'); A.tick(S, morn + H); eq(S.done[0].by, 'B', 'overnight max: and B wins him');
 })();
 
+// a corrected sale, reopened and taken down: its nomination came back when it closed, and only once
+(function () {
+  const S = mk({ settings: { openSecs: 600, nomPerTeam: 2 } }), cm = (at, a) => go(S, at, null, a, 1);
+  no(cm(T0, { type: 'cm.end' }), 'end: not before it starts (reopened, it ran with no nominations and open contract calls)', /started/);
+  must(cm(T0, { type: 'cm.start' }), 'token count: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'token count: up'); A.tick(S, T0 + 11 * M);
+  eq(S.tok.A, 2, 'token count: back when it closed');
+  must(cm(T0 + 12 * M, { type: 'cm.fixsale', lot: 'L1', team: 'B', amt: 150 }), 'token count: the sale corrected');
+  must(cm(T0 + 13 * M, { type: 'cm.unsell', lot: S.done[S.done.length - 1].id, how: 'reopen' }), 'token count: reopened');
+  must(cm(T0 + 14 * M, { type: 'cm.void', lot: S.lots[0].id }), 'token count: taken down'); eq(S.tok.A, 2, 'token count: still 2, not 3');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
