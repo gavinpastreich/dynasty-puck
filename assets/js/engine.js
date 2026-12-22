@@ -1875,7 +1875,7 @@
   E.capMoves = function (team) { // this season's logged cap moves for one team: [{d, other, amt (+ in / - out)}]
     var from = E.YEARS[0].slice(0, 4) + '-07-01';
     return ((DP.league && DP.league.moves) || []).filter(function (m) { return m.type === 'cap' && m.d >= from && (m.to === team || m.from === team); })
-      .map(function (m) { return { d: m.d, prev: m.prev, seen: m.seen, other: m.to === team ? m.from : m.to, amt: (m.to === team ? 1 : -1) * m.amt / 1e6 }; });
+      .map(function (m) { return { d: m.d, other: m.to === team ? m.from : m.to, amt: (m.to === team ? 1 : -1) * m.amt / 1e6 }; });
   };
   E.teamCap = function (team, roster, dead, capIn) {
     roster = roster || E.rosters[team];
