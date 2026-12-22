@@ -42,7 +42,9 @@ The room is three parts:
    amounts in dollars or thousands (`5500000`, `$5,500,000`, `5500k`); the line under the box shows how it was read,
    and a slip like `5..5` is refused, never read as $55M. A bid at least
    twice HQ's estimate or the current bid (and $3M over it) asks first, with the years it buys, so a slip like `55`
-   for `5.5` doesn't go through. If another team's max bid tops yours the moment it lands, the room says so ("Outbid
+   for `5.5` doesn't go through. A typed bid at least twice what takes the lead (and $2M over it: `8` on a player at $1.0M)
+   opens a choice instead: a **max** of that much, which leads for the next step and goes up only as far as it must, or
+   the full bid now, which makes it the price at once. If another team's max bid tops yours the moment it lands, the room says so ("Outbid
    at once: … still leads at …") instead of "Bid in", and a lot you set a max on says when that max has been topped.
    A max you can't afford yet (no open spots, or not enough cap space) is kept and says so ("It can't bid yet: …");
    it bids for you as soon as you have room, while he's up. Only a max shows as "Your max" on a card, not a plain bid.
@@ -51,7 +53,8 @@ The room is three parts:
    While the auction is paused, or overnight when the league takes no bids overnight, the Bid buttons are off and the
    card says why and when they come back; the clocks read "🌙 stopped" and start counting again in the morning.
    Back in the room after a while away, a box at the top says what happened since you were last on that device: what
-   you won, the lots you were outbid on, players that went to other teams that you'd bid on, your hometown-discount
+   you won, the lots you were outbid on, clocks the commissioner changed, bids or sales of yours the commissioner undid or
+   corrected, players that went to other teams that you'd bid on, your hometown-discount
    players put up, how many players were put up and how many chat messages. **Got it** clears it. Before the start,
    the bar shows the nominations each team starts with and Nominate says when it opens (in your own time). Fields are
    16 px on a phone, so an iPhone doesn't zoom in on every tap.
@@ -84,13 +87,16 @@ The room is three parts:
    prospect, is a card with the league's price for each length. Tap **Let go** or the years; change or take it back until
    they close. Your cap space, open spots and most-you-can-bid follow each call, and a player let go is in the pool on
    every device at once (you keep his hometown discount if you have it). **Use HQ's projection for the rest** fills in
-   what's left. A call nobody makes by the start follows HQ's projection and is marked "not called".
+   what's left. A call nobody makes by the start follows HQ's projection and is marked "not called"; the room tells the
+   team which ones it missed and what happened to each. If your calls leave you over the cap or the roster limit, the page
+   and the room's bar say in red that you can't bid on or nominate anyone until you make room.
 10. **Market** (during the auction): how prices compare with HQ's estimates so far, overall and by position; the cap space
    and open spots left league-wide against the value left; the best players left, with how many teams can still pay the
    estimate; what each team still needs; the sales furthest under and over the estimate. The estimates are HQ's model.
 11. **A player's card**: tap a name in the room, on your list, in the calls, the market or the results. It opens HQ's
-   card (this season's stats, projection, value, age, contract) with where he stands in the auction on top: the bid and
-   clock with a Bid button, your max, ★ and the queue.
+   card (this season's stats, projection, value, age, contract) with where he stands in the auction on top: HQ's auction
+   estimate, the bid and clock with a Bid button, your max, ★ and the queue. The card's "Market value" is something else:
+   what his projected season is worth at the league's average price per win, usually well over what he sells for.
 12. **📺 Board**: the whole auction on one screen, for a TV or a second monitor: every player up with the price, leader
    and clock, the last sales, and each team's money, top bid and open spots. **Full screen** keeps the screen on where
    the browser allows it. It updates by itself.
@@ -130,7 +136,8 @@ On by default in the setup form. The **Contract calls** page is where they're ma
   told a day before.
 - **From a shared Google Sheet**: **📥 Paste from a sheet** reads the league sheet's "Offseason Action" rows, headings
   included (Player and Decision: Resign or Drop), or the copy this page makes. It shows what it read before entering
-  anything. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
+  anything, with the sheet's own words beside each decision. It knows the usual ways to say it ("Not keeping", "do not
+  resign", "keep 3 years"); words it can't place are listed for you to choose. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
   isn't the league's price is pointed out. **📋 Copy for Google Sheets** goes the other way: a row for every call.
 - **Enter / Change** by any player: any team, any length, your own salary, or "didn't graduate after all" (stays at $0).
 - **HQ's projection for the rest** fills in every call left. At the start, calls not made follow HQ's projection, or are let
@@ -140,13 +147,14 @@ The kept contracts are on **Results**, with a copy for the contract sheet.
 
 ### Before you start: the checklist, and HQ's newer rosters
 
-The Commissioner page lists what's left before the start: calls not made, teams over the cap or the roster limit, the size
-of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
+The Commissioner page lists what's left before the start: calls not made, teams over the cap or the roster limit (they
+can't bid on anyone, and Start names them before it asks you to go on), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
 pool, caps) and brings it in. Calls already made, your own budget and cap-sheet changes, players you added or took out, and
 everyone's max bids stay; a call on a player who has since changed teams has to be made again.
 
-Until the Fantrax API key is in, HQ's rosters are the ones from December 15, 2026: the page says so.
+HQ reads the rosters from Fantrax every night (the API key was added December 22, 2026). If Fantrax can't be read, the
+page says what day its rosters are from.
 
 **Before the site moves to the new season.** The setup reads next season (2027-28) from HQ while HQ is still on 2026-27.
 Do the "New season checklist" in COMMISSIONER.md after the auction, not before: if HQ is already on a season that hasn't
@@ -161,6 +169,8 @@ does, in hours, minutes or seconds, at any time:
 
 - **leaves at least this much on the clock** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
 - **adds this much to the clock**, every time, with an optional most the clock can ever hold.
+
+Lengths are typed as 24, 1.5 or 1:30 (an hour and a half; with the unit on minutes, a minute and a half).
 
 Every open page follows at once: the room, the Rules page, and a settings form someone has open (what they've typed stays).
 Players already up keep the time they have left; the next bid on each uses the new rule.
@@ -181,16 +191,21 @@ Every settings change is in the public history.
 - Undo a lot's last bid (the room asks for a reason; the history shows it).
 - Take a lot down (back to the pool, no sale). The max bid its nomination set goes with it; other teams' maxes stay.
 - Set a lot's clock.
-- Give a sale back: to the pool, or reopen the bidding at the winning bid. With nominations by tokens, reopening takes
+- **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
+  space follow, the history keeps the old entry, and nobody can put the player up in between.
+- Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid. With nominations by tokens, reopening takes
   back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
   when it closes again).
-- Enter a sale made outside the room.
+- Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
 - Nominate or bid for a team (a manager with no signal).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - Change the nomination order or whose turn it is.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
 - Post announcements.
+
+The teams affected are told what you did in those words ("The commissioner undid the last bid on …"), in the room and in
+their 🔔 Alerts, never as "Outbid".
 
 Each of these is logged with who and why. Settings changes are logged in words, old → new (e.g. "clock for a new
 lot 24 h → 2 h").
@@ -589,6 +604,10 @@ Run these before any change to the room goes out:
   included; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
   the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
   records replayed. Needs Playwright.
+- `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (28 checks): a
+  team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
+  own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
+  link (what a guest sees, one link replaced by another), the Nominate list on a computer. Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
   (49 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;

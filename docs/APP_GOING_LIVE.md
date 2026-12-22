@@ -6,6 +6,8 @@
 > redeploy. The league server (`tools/app-server/server.js`) and the app's tests still run it with the app on.
 > A thing to fix first when it returns: a player nobody has touched in the app takes his owner and contract from HQ's
 > data, so new Fantrax rosters would move him in the middle of a league (keep the starting rosters in the league itself).
+> Also look at `tools/test/check_shared.js` then: its live-connection checks fail in some runs when another suite runs at
+> the same time (on 2026-12-22 one run passed 146/146 and two others, one on the version before, did not).
 > The auction room is separate and stays.
 
 The "Potential fantasy app replacement" tab on the staging site is a full fantasy app for Dynasty Puck: lineups, adds,

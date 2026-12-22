@@ -31,7 +31,8 @@ const lotFor = (S, pid) => A.openLot(S, pid);
 (function () {
   const d = A.defaults();
   ok(A.cleanSettings({ minBid: 50 }, d).set.minBid === 50, 'settings: minBid applied');
-  no({ ok: false, err: A.cleanSettings({ minBid: 0.5 }, d).err }, 'settings: fractional minBid refused', /whole number/);
+  no({ ok: false, err: A.cleanSettings({ openSecs: 0 }, d).err }, 'settings: a clock out of range, in words', /^Clock for a new lot can be from 10 seconds to 30 days$/);
+  no({ ok: false, err: A.cleanSettings({ minBid: 0.5 }, d).err }, 'settings: fractional minBid refused', /^Minimum bid can be from \$0\.01M to \$1000\.0M$/);
   ok(!!A.cleanSettings({ sleep: { on: true, from: 0, to: 480, tz: 'Mars/Olympus' } }, d).err, 'settings: unknown time zone refused');
   ok(!!A.cleanSettings({ bands: [[100, 290, 1], [200, null, 2]] }, d).err, 'settings: bands out of order refused');
   ok(!!A.cleanSettings({ bands: [[100, null, 1], [300, null, 2]] }, d).err, 'settings: only the last band open-ended');
@@ -265,6 +266,26 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   must(go(S, T0 + 2 * H, null, { type: 'cm.unsell', lot: A.sale(S, 'p2') ? A.sale(S, 'p2').id : '', how: 'pool' }, true), 'sale given back to the pool');
   eq(A.room(S, 'C').money, moneyC + 150, 'C refunded');
   ok(A.available(S, 'p2'), 'p2 is available again');
+  // a sale corrected in one move: nobody can put him up in between, not even a team whose queue has him
+  (function () {
+    const W = mk({ settings: { openSecs: 3600, extSecs: 600, nomPerTeam: 2 } }); go(W, T0, null, { type: 'cm.start' }, true);
+    go(W, T0, 'C', { type: 'nominate', pid: 'p2', amt: 150 }); A.tick(W, T0 + 2 * H);
+    const d0 = A.sale(W, 'p2'), mC = A.room(W, 'C').money, mD = A.room(W, 'D').money, capD = A.capFor(W, 'D', 'p2');
+    must(go(W, T0 + 2 * H, 'D', { type: 'queue', items: [{ pid: 'p2' }], on: 'now' }, false), 'D has him in a queue that nominates by itself');
+    no(go(W, T0 + 2 * H, null, { type: 'cm.fixsale', lot: d0.id }, true), 'fix a sale: nothing changed', /Nothing changed/);
+    no(go(W, T0 + 2 * H, 'C', { type: 'cm.fixsale', lot: d0.id, amt: 200 }), 'fix a sale: commissioner only', /Only the commissioner/);
+    const before = JSON.stringify(W);
+    no(go(W, T0 + 2 * H, null, { type: 'cm.fixsale', lot: d0.id, team: 'D', amt: capD + 100 }, true), 'fix a sale: over the new team\'s max bid', /over .* max bid/);
+    eq(JSON.stringify(W), before, 'a refused correction changes nothing');
+    must(go(W, T0 + 2 * H, null, { type: 'cm.fixsale', lot: d0.id, team: 'D', amt: 350, why: 'wrong team typed' }, true), 'fix a sale: another team, another price');
+    const d1 = A.sale(W, 'p2');
+    eq([d1.by, d1.bid, d1.term, d1.nomBy, W.lots.length], ['D', 350, A.term(W, 350), 'C', 0], 'sold to D at $3.5M with its years, C still the nominator, and never up in between');
+    eq([A.room(W, 'C').money - mC, mD - A.room(W, 'D').money], [150, d1.pay], 'C refunded, D charged');
+    ok(/corrected by the commissioner: was .*\$1\.5M: wrong team typed/.test(W.log[W.log.length - 1].x), 'the history says what it was (' + W.log[W.log.length - 1].x + ')');
+    no(go(W, T0 + 2 * H, null, { type: 'cm.fixsale', lot: d0.id, amt: 400 }, true), 'the old sale can\'t be corrected twice', /No sale to correct/);
+    must(go(W, T0 + 3 * H, null, { type: 'cm.unsell', lot: d1.id, how: 'pool' }, true), 'a corrected sale can still be given back');
+    eq(A.audit(W), [], 'the sums still add up');
+  })();
   go(S, T0 + 2 * H, 'D', { type: 'nominate', pid: 'p3', amt: 120 });
   A.tick(S, T0 + 4 * H);
   const d3 = A.sale(S, 'p3'), tokD = S.tok.D;
@@ -602,6 +623,15 @@ function mkCalls(o) {
   r = A.readCalls(S, 'Player,Decision,New salary\nRae RFA,Resign,$7.4M\nÉmile Élan,Resign 2,3.0\nGus Grad,Resign,1.5');
   eq(r.picks.map((p) => [p.pid, p.y, p.a, p.rule]), [['r1', 3, undefined, undefined], ['e1', 2, 300, 250]], 'sheet: the years from the salary, and a salary off the rules\' price flagged');
   eq(r.need.map((n) => n.pid), ['g1'], 'sheet: a salary two lengths share needs the years');
+  // decisions in people's own words (usability test, Dec 22, 2026: "Not keeping" with a 2 beside it was read as 2 years)
+  const words = { 'Not keeping': 0, 'Do not resign': 0, "don't resign": 0, 'don’t re-sign him': 0, 'dont keep': 0, declined: 0, 'No': 0, 'no, too expensive': 0, 'Not re-signing': 0, 'will not sign': 0, "won't": 0, pass: 0, Drop: 0, release: 0, UFA: 0, 'let him go': 0, Cut: 0,
+    TBD: 'open', '?': 'open', '??': 'open', 'not sure': 'open', 'no decision yet': 'open', undecided: 'open', maybe: 'open', '-': 'open', 'N/A': 'open',
+    Resign: 1, 're-sign': 1, 'Re sign 3': 1, Keep: 1, yes: 1, extend: 1, '3 yrs': 1, 'Not graduated': -1, "don't drop": null, 'not releasing': null, trade: null, banana: null };
+  eq(Object.keys(words).filter((w) => A.readDecision(w) !== words[w]).map((w) => w + ' -> ' + A.readDecision(w)), [], 'sheet: decisions in people\'s own words');
+  r = A.readCalls(S, 'Player,Decision,Years\nRae RFA,Not keeping,2\nEmile Elan,TBD,\nGus Grad,Trade him,2');
+  eq([r.picks.map((p) => [p.pid, p.y, p.x]), r.need.map((n) => [n.pid, n.x]), r.blank], [[['r1', 0, 'Not keeping, 2']], [['g1', 'Trade him, 2']], 1], 'sheet: "not keeping" lets go whatever the years say, undecided counts as no decision, and what it can\'t read is asked about');
+  r = A.readCalls(S, 'Rae RFA\tD\tNA\tdo not resign\nEmile Elan\tNA\tResign\t2 yrs');
+  eq(r.picks.map((p) => [p.pid, p.y]), [['r1', 0], ['e1', 2]], 'sheet: the same without headings, past the NA price columns');
   eq(A.readCalls(S, '').picks.length + A.readCalls(S, 'nothing here\n\n').picks.length, 0, 'sheet: nothing in, nothing out');
 })();
 
@@ -738,7 +768,7 @@ function soak(label, cfg) {
     else if (r < 0.85) { const L = S.lots.length && rnd() < 0.8 ? pick(S.lots) : null; a = { type: 'max', pid: L ? L.pid : 'p' + (1 + Math.floor(rnd() * 200)), amt: rnd() < 0.1 ? 0 : (L ? L.bid : 100) + 10 * Math.floor(rnd() * 60) }; }
     else if (r < 0.9 && S.lots.length) { a = { type: 'cm.undo', lot: pick(S.lots).id }; }
     else if (r < 0.92 && S.lots.length) { a = { type: 'cm.void', lot: pick(S.lots).id }; }
-    else if (r < 0.94) { const d = S.done.filter((x) => !x.ret && !x.void); if (d.length) a = { type: 'cm.unsell', lot: pick(d).id, how: rnd() < 0.5 ? 'pool' : 'reopen' }; }
+    else if (r < 0.94) { const d = S.done.filter((x) => !x.ret && !x.void), q = rnd(); if (d.length) a = q < 0.3 ? { type: 'cm.fixsale', lot: pick(d).id, team: pick(S.teams).t, amt: 100 + 10 * Math.floor(rnd() * 60) } : { type: 'cm.unsell', lot: pick(d).id, how: q < 0.65 ? 'pool' : 'reopen' }; }
     else if (r < 0.95) { a = cfg.caps && rnd() < 0.5 ? { type: 'cm.team', team: t, cap: { com: [10000 - 400 - Math.floor(rnd() * 2000), 9000 + Math.floor(rnd() * 1500), 10000 + Math.floor(rnd() * 1000), 0] } } : { type: 'cm.team', team: t, budget: 500 + Math.floor(rnd() * 2000) }; }
     else if (cfg.caps && r < 0.955) { a = { type: 'cm.settings', patch: { caps: [10000 + 10 * Math.floor(rnd() * 40), 10500, 11000, 11000] } }; }
     else if (r < 0.96) { a = { type: S.paused ? 'cm.resume' : 'cm.pause' }; }

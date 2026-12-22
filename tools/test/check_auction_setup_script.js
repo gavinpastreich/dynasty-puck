@@ -8,7 +8,7 @@
    -t dynasty-puck-auction .). The domain is auction.localhost, which Caddy certifies from its own local authority;
    curl is pointed at that authority (a real host gets Let's Encrypt). Ports 80 and 443 must be free. */
 'use strict';
-const { spawnSync, execFileSync } = require('child_process');
+const { spawn, spawnSync, execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -41,7 +41,24 @@ const run = () => spawnSync('bash', [path.join(ROOT, 'tools', 'auction-server', 
 const D = path.join(OPT, 'tools', 'auction-server', 'deploy');
 const compose = (...a) => execFileSync(realDocker, ['compose', ...a], { cwd: D, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
+// who listens on a port, as `ss` tells it ('' when it's free)
+const holder = (port) => { const r = spawnSync('ss', ['-Hltnp', 'sport = :' + port], { encoding: 'utf8' }); return (r.stdout || '').trim(); };
+const nap = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+let blocker = null;
+
 try {
+  // a test machine can still be letting go of a port: give it up to 90 s, and name the holder if it doesn't
+  for (let i = 0; i < 90 && (holder(80) || holder(443)); i++) { if (!i) console.log('waiting for ports 80 and 443: ' + (holder(80) || holder(443))); nap(1000); }
+  ok(!holder(80) && !holder(443), 'ports 80 and 443 are free to test with' + (holder(80) || holder(443) ? ': held by ' + (holder(80) || holder(443)) : ''));
+  // another web server on the machine: the script stops before starting anything, and names it
+  blocker = spawn(process.execPath, ['-e', "require('net').createServer().listen(443, '0.0.0.0')"], { stdio: 'ignore' });
+  for (let i = 0; i < 50 && !holder(443); i++) nap(100);
+  const r0 = run(), out0 = (r0.stdout || '') + (r0.stderr || '');
+  ok(r0.status !== 0 && /STOPPED: port 443 is already in use on this machine \([^)]*process \d+\)/.test(out0), 'a port in use stops it, naming the program: ' + (/STOPPED: .*/.exec(out0) || [out0.slice(-300)])[0]);
+  ok(!compose('ps', '-aq').trim(), 'and nothing was started');
+  blocker.kill(); blocker = null;
+  for (let i = 0; i < 50 && holder(443); i++) nap(100);
+
   const r1 = run(), out1 = (r1.stdout || '') + (r1.stderr || '');
   if (r1.status !== 0) console.log(out1.slice(-3000));
   ok(r1.status === 0, 'first run finishes (exit ' + r1.status + ')');
@@ -69,6 +86,7 @@ try {
 } catch (e) {
   fails++; console.log('FAIL', e.stack || e.message);
 } finally {
+  if (blocker) blocker.kill();
   try { compose('down', '-v'); } catch (e) { console.log('cleanup:', e.message); }
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) { /* container-owned files */ }
 }

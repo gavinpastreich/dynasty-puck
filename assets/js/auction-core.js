@@ -89,7 +89,7 @@
     for (k in p) {
       if (!Object.prototype.hasOwnProperty.call(p, k)) continue;
       var v = p[k];
-      if (ints[k]) { if (!intIn(v, ints[k][0], ints[k][1])) return { err: 'Setting ' + k + ' must be a whole number from ' + ints[k][0] + ' to ' + ints[k][1] }; s[k] = v; }
+      if (ints[k]) { if (!intIn(v, ints[k][0], ints[k][1])) return { err: badSetting(k, ints[k][0], ints[k][1]) }; s[k] = v; }
       else if (k === 'name') { if (!str(v, 80) || !v.trim()) return { err: 'The auction needs a name (up to 80 characters)' }; s.name = v.trim(); }
       else if (k === 'firstSeason') { if (!/^\d{4}-\d{2}$/.test(String(v))) return { err: 'First season looks like 2027-28' }; s.firstSeason = v; }
       else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules') s[k] = !!v;
@@ -548,6 +548,26 @@
     out.sort(function (x, y) { return y.eff - x.eff || x.at - y.at || x.i - y.i; });
     return out;
   }
+  // a sale the commissioner enters: '' or why not, then the sale itself
+  function assignBad(S, a) {
+    var pid = String(a.pid), p = S.pool[pid], T = teamOf(S, a.team), amt = money(a.amt);
+    if (!p) return 'That player isn\'t in the pool';
+    if (!T) return 'Pick a team';
+    if (openLotOfPid(S, pid)) return p.n + ' is up for bids: take the lot down first';
+    if (soldOf(S, pid)) return p.n + ' is already sold';
+    if (!isInt(amt) || amt < 0) return 'Type a price in $M';
+    if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + T.name + '\'s max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "over the limit" to do it anyway';
+    return '';
+  }
+  function assign(S, at, a, note) {
+    var bad = assignBad(S, a); if (bad) return bad;
+    var pid = String(a.pid), T = teamOf(S, a.team), amt = money(a.amt), pay = A.payFor(S, T.t, pid, amt), term = A.term(S, amt), id = 'L' + (++S.nl);
+    S.done.push({ id: id, pid: pid, nomBy: null, at: at, by: T.t, bid: amt, pay: pay, term: term, htd: pay !== amt ? 1 : 0, soldAt: at, n: 0, cm: 1 });
+    S.teams.forEach(function (x) { delete S.maxes[x.t][pid]; });
+    S.pool[pid].out = 0;
+    logE(S, at, { k: 'sold', cm: 1, t: T.t, p: pid, l: id, a: amt, pay: pay, term: term, x: note + (str(a.why, 200) && a.why ? ': ' + a.why : '') });
+    return '';
+  }
   function bidLog(S, L, at, t, a, k, g, cm) { L.n = (L.n || 0) + 1; var e = { k: k, t: t, p: L.pid, l: L.id, a: a, g: g }; if (cm) e.cm = 1; logE(S, at, e); }
   // settle one lot against the standing max bids; true if it moved
   function resolve(S, L, at, g) {
@@ -706,6 +726,11 @@
     return String(x);
   }
   A.setName = function (k) { return SET_NAME[k] || k; };
+  // a number outside what a setting takes, in the units people type: "A new lot's clock: from 10 seconds to 30 days"
+  function badSetting(k, lo, hi) {
+    var of = function (x) { return /Secs$|^extMax$/.test(k) ? (x < 60 ? x + ' seconds' : x % 86400 === 0 ? x / 86400 + ' days' : secsTxt(x)) : /^(minBid|step|minSalary)$/.test(k) ? A.fmtM(x) : k === 'htdPct' ? x + '%' : String(x); };
+    var n = A.setName(k); return n.charAt(0).toUpperCase() + n.slice(1) + ' can be from ' + (lo ? of(lo) : '0') + ' to ' + of(hi);
+  }
   A.setChange = function (k, a, b) { return A.setName(k) + ' ' + setVal(k, a) + ' → ' + setVal(k, b); };
   A.fmtM = function (c) { return '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M'; };
   function open(S, at, isCm) {
@@ -1032,19 +1057,19 @@
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
-      case 'cm.assign': {
-        var pid2 = String(a.pid), p2 = S.pool[pid2], tm = teamOf(S, a.team); amt = money(a.amt);
-        if (!p2) return 'That player isn\'t in the pool';
-        if (!tm) return 'Pick a team';
-        if (openLotOfPid(S, pid2)) return p2.n + ' is up for bids: take the lot down first';
-        if (soldOf(S, pid2)) return p2.n + ' is already sold';
-        if (!isInt(amt) || amt < 0) return 'Type a price in $M';
-        if (!a.force && amt > A.capFor(S, tm.t, pid2)) return 'That is over ' + tm.name + '\'s max bid (' + A.fmtM(A.capFor(S, tm.t, pid2)) + '). Tick "over the limit" to do it anyway';
-        var pay = A.payFor(S, tm.t, pid2, amt), term = A.term(S, amt), id = 'L' + (++S.nl);
-        S.done.push({ id: id, pid: pid2, nomBy: null, at: at, by: tm.t, bid: amt, pay: pay, term: term, htd: pay !== amt ? 1 : 0, soldAt: at, n: 0, cm: 1 });
-        S.teams.forEach(function (x) { delete S.maxes[x.t][pid2]; });
-        p2.out = 0;
-        logE(S, at, { k: 'sold', cm: 1, t: tm.t, p: pid2, l: id, a: amt, pay: pay, term: term, x: 'entered by the commissioner' + (str(a.why, 200) && a.why ? ': ' + a.why : '') });
+      case 'cm.assign': return assign(S, at, a, 'entered by the commissioner');
+      case 'cm.fixsale': {
+        // a sale entered or closed wrong (the team, the price): taken back and entered again as one move, so nobody (a
+        // team's queue least of all) can put him up in between
+        var F = null; S.done.forEach(function (x) { if (x.id === String(a.lot) && !x.ret && !x.void) F = x; });
+        if (!F) return 'No sale to correct';
+        var fa = { pid: F.pid, team: a.team != null ? a.team : F.by, amt: a.amt != null ? a.amt : F.bid, force: a.force, why: a.why };
+        if (fa.team === F.by && fa.amt === F.bid) return 'Nothing changed';
+        F.ret = 1; why = assignBad(S, fa); if (why) { delete F.ret; return why; }
+        logE(S, at, { k: 'unsold', cm: 1, l: F.id, p: F.pid, t: F.by, a: F.bid, fix: 1, x: 'corrected' });
+        assign(S, at, fa, 'corrected by the commissioner: was ' + nameOf(S, F.by) + ', ' + A.fmtM(F.bid));
+        var N = S.done[S.done.length - 1]; N.nomBy = F.nomBy; N.n = F.n || 0;
+        g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
       case 'cm.team': {
@@ -1315,6 +1340,18 @@
   // It finds the Player and Decision columns by their headings (Years, New Salary and GM too when they're there), or without
   // headings the player by name and the decision in the cells after him. "Resign" needs its years: from a Years column, the
   // words ("Resign 3 yrs"), or a salary only one length has
+  // a decision as people write it: 0 let go, -1 didn't graduate, 1 keep, 'open' not decided yet, null can't tell
+  var NEG = "(?:not?|nope|nah|never|won['’]?t|will not|do(?:es)?(?:n['’]?t| not)|did(?:n['’]?t| not)|can(?:['’]?t|not)|declin\\w*|refus\\w*|pass(?:ing|ed)?)";
+  var IS_OPEN = /^(tb[dac]|\?+|un(decided|sure|known)|not? (sure|decided|decision|answer|call|idea|yet)|maybe|pending|later|wait\w*|n\/?a|[-–—.]+)(?![a-z])/i, IS_OUT = /^(drop|releas|let\b|walk|ufa\b|cut|buy ?out|gone\b|free agent|bye\b)/i,
+    IS_NEG = new RegExp('^' + NEG + '(?![a-z])', 'i'), NEG_OUT = new RegExp('^' + NEG + '\\W+(?:be\\s+)?(?:drop|releas|let|walk|cut|buy)', 'i'), IS_IN = /^(re-? ?sign|keep|kept|sign|yes\b|y$|extend|elc|rfa|\d)/i;
+  A.readDecision = function (x) {
+    x = String(x || '').trim();
+    if (/^not grad/i.test(x)) return -1;
+    if (IS_OPEN.test(x)) return 'open';
+    if (NEG_OUT.test(x)) return null;   // "not dropping him": says keep, or says nothing? The commissioner decides
+    if (IS_OUT.test(x) || IS_NEG.test(x)) return 0;
+    return IS_IN.test(x) ? 1 : null;
+  };
   A.readCalls = function (S, text) {
     var calls = S.calls || [], byN = {}, out = { picks: [], need: [], miss: [], blank: 0 };
     calls.forEach(function (c) { var k = plain(c.n); (byN[k] = byN[k] || []).push(c); });
@@ -1334,15 +1371,16 @@
         if (hs.length !== 1) { out.need.push({ pid: hit[0].id, n: hit[0].n, why: 'two players have this name: enter it by hand' }); return; }
         hit = hs;
       }
-      var after = c.slice(ni + 1), dec = col && col.d >= 0 ? c[col.d] || '' : after.filter(function (x) { return /^(re-?sign|keep|kept|sign|drop|dropped|release|released|let go|walk|ufa|not graduated|\d\s*(y|yr|yrs|year|years)?$)/i.test(x); })[0] || '';
+      var after = c.slice(ni + 1), dec = col && col.d >= 0 ? c[col.d] || '' : after.filter(function (x) { return /^(re-?sign|keep|kept|sign|drop|dropped|release|released|let go|walk|ufa|not graduated|\d\s*(y|yr|yrs|year|years)?$)/i.test(x) || IS_NEG.test(x) || (/^[a-z?]/i.test(x) && !/^n\/?a$/i.test(x) && IS_OPEN.test(x)); })[0] || '';
       if (!hit) { if (dec && c[ni < 0 ? 0 : ni]) out.miss.push(c[ni < 0 ? 0 : ni]); return; }
       var C = hit[0], yc = col && col.y >= 0 ? c[col.y] || '' : '';
       if (!dec && !yc) { out.blank++; return; }
       if (seen[C.id]) { out.need.push({ pid: C.id, n: C.n, why: 'he is in the paste twice: the first one was read' }); return; }
       seen[C.id] = 1;
-      var y = null;
-      if (/^(drop|release|let|walk|ufa|no$|cut)/i.test(dec)) y = 0;
-      else if (/^not grad/i.test(dec) && C.kind === 'grad') y = -1;
+      var y = null, kind = dec ? A.readDecision(dec) : 1, raw = [dec, yc].filter(Boolean).join(', ').slice(0, 80);
+      if (kind === 'open') { out.blank++; delete seen[C.id]; return; }
+      if (kind === null || (kind === -1 && C.kind !== 'grad')) { out.need.push({ pid: C.id, n: C.n, x: raw, why: 'can\'t tell what "' + dec.slice(0, 60) + '" means: enter it by hand' }); return; }
+      if (kind < 1) y = kind;
       else {
         var m = /(\d+)/.exec(yc) || /(\d+)/.exec(dec); if (m) y = +m[1];
         if (y === null && !(col && col.d >= 0)) { var mm = after.map(function (x) { return /^(\d)\s*(y|yr|yrs|year|years)$/i.exec(x); }).filter(Boolean)[0]; if (mm) y = +mm[1]; }
@@ -1350,10 +1388,10 @@
       }
       var am = col && col.a >= 0 ? parseFloat(String(c[col.a] || '').replace(/[$,\sM]/gi, '')) : NaN, amt = isFinite(am) && am > 0 ? Math.round(am >= 1000 ? am / 1e4 : am * 100) : null;
       if (y === null && amt != null) { var os = C.opts.filter(function (o) { return o[1] === amt; }); if (os.length === 1) y = os[0][0]; }
-      if (y === null) { out.need.push({ pid: C.id, n: C.n, why: 'kept, but for how many years?' }); return; }
+      if (y === null) { out.need.push({ pid: C.id, n: C.n, x: raw, why: 'kept, but for how many years?' }); return; }
       var pr = y > 0 ? A.callPrice(C, y) : 0;
       if (y > 0 && pr === undefined && amt == null) { out.need.push({ pid: C.id, n: C.n, why: 'the rules have no price for ' + y + ' years' }); return; }
-      var P = { pid: C.id, n: C.n, t: C.t, y: y };
+      var P = { pid: C.id, n: C.n, t: C.t, y: y, x: raw };
       if (y > 0 && amt != null && amt !== pr) { P.a = amt; P.rule = pr; }
       out.picks.push(P);
     });

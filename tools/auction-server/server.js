@@ -447,7 +447,7 @@ const routes = {
     if (b.off) delete acc.watch; else acc.watch = { h: sha(key), at: nowMs() };
     const n = dropSessions((s) => s.w, 'the commissioner turned that view-only link off');
     saveAcc();
-    send(res, 200, { ok: true, key: key || undefined, signedOut: n });
+    send(res, 200, { ok: true, key: key || undefined, at: acc.watch ? acc.watch.at : 0, signedOut: n });
   },
   'POST /api/watch': async (req, res, sess, ip) => {
     const b = await body(req, 1024), k = 'watch:' + ip;

@@ -37,17 +37,17 @@
         h.paint(U.qs('#aur-bar', el), h.barHtml());
         var v = AU.v, S = AU.state(), me = AU.me().t, box = { s: U.qs('#aur-cxs', el), m: U.qs('#aur-cxm', el), c: U.qs('#aur-cxc', el), l: U.qs('#aur-cxl', el) };
         if (!v || !S) { Object.keys(box).forEach(function (k) { h.paint(box[k], ''); }); return; }
-        var all = v.calls || [], left = all.filter(function (c) { return c.pick == null; }), no = shut(v);
+        var all = v.calls || [], left = all.filter(function (c) { return c.pick == null; }), nobody = all.filter(function (c) { return c.by === 'd'; }), no = shut(v);
         if (!all.length) {
           h.paint(box.s, '<div class="card"><p class="muted" style="margin:0">This auction was set up without contract calls: each player whose deal is up counts at HQ\'s projected call, as on <a href="#/auction-teams">Teams & cap</a>.</p></div>');
           [box.m, box.c, box.l].forEach(function (b) { h.paint(b, ''); }); return;
         }
-        h.paint(box.s, '<div class="card"><p style="margin:0"><b>' + (all.length - left.length) + ' of ' + all.length + ' made.</b> ' +
+        h.paint(box.s, '<div class="card"><p style="margin:0"><b>' + (all.length - left.length - nobody.length) + ' of ' + all.length + ' made.</b> ' + (nobody.length ? '<b class="warn">' + plural(nobody.length, 'call') + ' nobody made:</b> ' + (v.settings.callsDef === 'pool' ? 'the player was let go' : 'HQ\'s projection was used') + ' (tagged "not called" below). ' : '') +
           (v.status !== 'setup' ? 'Calls closed when the auction opened.' : v.settings.callsWho === 'cm' ? 'The commissioner enters them.' : no ? esc(no) + '.' : 'Teams can make and change them until ' + (v.settings.callsBy ? '<b>' + esc(h.when(v.settings.callsBy)) + '</b>' : 'the auction opens') + '.') +
           (v.status === 'setup' && left.length ? ' One nobody makes ' + (v.settings.callsDef === 'pool' ? 'lets him go' : 'follows HQ\'s projection') + '.' : '') + (v.asof ? ' <span class="faint">Rosters as of ' + esc(day(v.asof)) + '.</span>' : '') + '</p></div>');
         h.paint(box.m, me ? mineHtml(S, v, me, no) : '');
         h.paint(box.c, AU.isCm() ? cmHtml(v, left) : '');
-        if (!U.qs('#aur-cxf', box.l)) box.l.innerHTML = '<div class="card"><h2>Around the league</h2><div id="aur-cxt"></div><div class="controls" id="aur-cxf"><label>Team <select id="aur-cft"><option value="">Every team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === f.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label><label>Show <select id="aur-cfs">' + [['all', 'Every call'], ['todo', 'Still to make'], ['kept', 'Kept'], ['gone', 'Let go']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f.show ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div><div id="aur-cxr"></div></div>';
+        if (!U.qs('#aur-cxf', box.l)) box.l.innerHTML = '<div class="card"><h2>Around the league</h2><div id="aur-cxt"></div><div class="controls" id="aur-cxf"><label>Team <select id="aur-cft"><option value="">Every team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === f.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label><label>Show <select id="aur-cfs">' + [['all', 'Every call'], ['todo', 'Still to make'], ['kept', 'Kept'], ['gone', 'Let go'], ['none', 'Nobody made it']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f.show ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div><div id="aur-cxr"></div></div>';
         h.paint(U.qs('#aur-cxt', el), teamsHtml(S, v, f.team)); h.paint(U.qs('#aur-cxr', el), listHtml(v, f));
       }
       draw(); h.live(el, draw);
@@ -91,9 +91,11 @@
     var o = '<div class="card"><h2>Your calls</h2>';
     if (!L.length) return o + '<p class="muted" style="margin:0">No player of yours has a deal up or has graduated.</p></div>';
     var nx = A.capsOn(S) ? A.seasonRoom(S, me, 1) : null, cap = A.capFor(S, me, '');
-    o += '<p>' + (todo.length ? '<b>' + todo.length + ' to make.</b> Until you do, each counts at HQ\'s projection.' : '<b class="good">✓ All made.</b>') + ' As it stands you go in with <b>' + fm(x.money) + '</b> of ' + esc(v.settings.firstSeason) + ' cap space' + (nx != null ? ' (' + fm(nx) + ' in ' + esc(A.season(S, 1)) + ')' : '') + ', <b>' + plural(x.spotsLeft, 'open spot') + '</b> and a most-you-can-bid of <b>' + fm(Math.max(0, cap)) + '</b>.</p>';
-    if (x.spotsLeft < 0) o += '<p class="callout warn small">' + plural(-x.spotsLeft, 'player') + ' over the roster limit: let someone go, or clear room with a trade or drop.</p>';
-    if (x.money < 0) o += '<p class="callout warn small">' + fm(-x.money) + ' over the ' + esc(v.settings.firstSeason) + ' cap with these calls.</p>';
+    var dflt = L.filter(function (c) { return c.by === 'd'; }), late = todo.length && no;
+    o += '<p>' + (dflt.length ? '<b class="warn">You didn\'t make ' + (dflt.length === L.length ? (L.length === 1 ? 'it' : 'any of them') : dflt.length + ' of ' + L.length) + ':</b> ' + (v.settings.callsDef === 'pool' ? 'each of those players was let go' : 'HQ\'s projection was used for each') + ' (' + dflt.map(function (c) { return esc(c.n) + ' ' + (c.pick > 0 ? 'kept ' + h.years(c.pick) : 'let go'); }).join(', ') + ').' :
+      late ? '<b class="warn">' + todo.length + ' not made.</b> When the auction opens, ' + (v.settings.callsDef === 'pool' ? 'those players are let go.' : 'HQ\'s projection is used for each.') : todo.length ? '<b>' + todo.length + ' to make.</b> Until you do, each counts at HQ\'s projection.' : '<b class="good">✓ All made.</b>') + ' As it stands you ' + (v.status === 'setup' ? 'go in with' : 'have') + ' <b>' + fm(x.money) + '</b> of ' + esc(v.settings.firstSeason) + ' cap space' + (nx != null ? ' (' + fm(nx) + ' in ' + esc(A.season(S, 1)) + ')' : '') + ', <b>' + plural(x.spotsLeft, 'open spot') + '</b> and a most-you-can-bid of <b>' + fm(Math.max(0, cap)) + '</b>.</p>';
+    var sw = v.status === 'done' ? '' : h.stuck(x);
+    if (sw && (v.status === 'setup' || x.money < 0 || x.spotsLeft < 0)) o += '<p class="callout bad"><b>With these calls you can\'t bid on or nominate anyone:</b> ' + esc(sw) + '. ' + (no ? 'Ask the commissioner for a change' : 'Let someone go or pick a cheaper term') + ', or clear room with a trade or drop.</p>';
     if (no && v.status === 'setup') o += '<p class="callout small">' + esc(no) + (v.settings.callsWho === 'cm' ? ': tell them yours.' : '. Ask the commissioner for a change.') + '</p>';
     o += '<div class="aur-calls">' + L.map(function (c) {
       var ys = [0].concat(c.opts.map(function (z) { return z[0]; }));
@@ -122,7 +124,7 @@
     }).join('') + '</tbody></table></div><p class="small muted">Calls not made yet count at HQ\'s projection in each team\'s space and spots.</p>';
   }
   function listHtml(v, f) {
-    var L = v.calls.filter(function (c) { return (!f.team || c.t === f.team) && (f.show === 'all' || (f.show === 'todo' ? c.pick == null : f.show === 'kept' ? c.pick != null && c.pick !== 0 : c.pick === 0)); }), cm = AU.isCm();
+    var L = v.calls.filter(function (c) { return (!f.team || c.t === f.team) && (f.show === 'all' || (f.show === 'none' ? c.by === 'd' : f.show === 'todo' ? c.pick == null : f.show === 'kept' ? c.pick != null && c.pick !== 0 : c.pick === 0)); }), cm = AU.isCm();
     if (!L.length) return '<p class="muted small">None.</p>';
     return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Team</th><th class="fxc-ph">Why</th><th>Call</th><th class="num fxc-ph">HQ estimate</th>' + (cm ? '<th></th>' : '') + '</tr></thead><tbody>' + L.slice(0, f.n).map(function (c) {
       return '<tr><td>' + h.pl(c.id, c.n) + ' <span class="faint small">' + meta(c) + '</span></td><td>' + h.chip(c.t) + '</td><td class="small fxc-ph">' + KINDS[c.kind] + '</td><td>' + badgeOf(c) + (c.pick == null ? '<br><span class="faint small">HQ projects: ' + projTxt(c) + '</span>' : '') + '</td><td class="num fxc-ph">' + (c.v ? fm(c.v) : '–') + '</td>' + (cm ? '<td><button type="button" class="btn sm" data-centry="' + esc(c.id) + '" aria-label="Enter the call on ' + esc(c.n) + '">' + (c.pick == null ? 'Enter' : 'Change') + '</button></td>' : '') + '</tr>';
@@ -168,9 +170,9 @@
       var r = A.readCalls(AU.state(), U.qs('#aur-pxt').value), diff = r.picks.filter(function (p) { var c = call(p.pid); return c.pick !== p.y || (p.y > 0 && c.a !== (p.a != null ? p.a : A.callPrice(c, p.y))); }), same = r.picks.length - diff.length;
       var need = r.need.filter(function (n) { return /how many years/.test(n.why); }), odd = r.need.filter(function (n) { return !/how many years/.test(n.why); });
       if (!diff.length && !need.length) { out.innerHTML = '<p class="callout warn">' + (same ? 'Read ' + plural(same, 'decision') + ', all already entered.' : 'No decisions found. Copy the heading row too, and check there\'s a Decision column.') + '</p>' + tail(r, odd); return; }
-      out.innerHTML = '<h3 class="aur-h3">Check, then enter</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Team</th><th>Call</th></tr></thead><tbody>' +
-        need.map(function (n) { var c = call(n.pid); return '<tr><td><b>' + esc(c.n) + '</b></td><td>' + h.chip(c.t) + '</td><td><label class="small warn">Kept, but for how long? <select data-need="' + esc(c.id) + '"><option value="">Pick the years</option>' + c.opts.map(function (z) { return '<option value="' + z[0] + '"' + (c.pick === z[0] ? ' selected' : '') + '>' + what(c, z[0]) + '</option>'; }).join('') + '</select></label></td></tr>'; }).join('') +
-        diff.map(function (p) { var c = call(p.pid); return '<tr><td><b>' + esc(c.n) + '</b></td><td>' + h.chip(c.t) + '</td><td>' + (p.y > 0 ? 'Keep, ' + h.years(p.y) + ' at ' + fm(p.a != null ? p.a : A.callPrice(c, p.y)) + (p.a != null ? ' <span class="warn small">(the league\'s price is ' + (p.rule === undefined ? 'not set for that length' : fm(p.rule)) + ')</span>' : '') : p.y < 0 ? 'Didn\'t graduate' : 'Let go') + (c.pick != null ? ' <span class="faint small">was ' + esc(c.pick > 0 ? h.years(c.pick) + ' at ' + fm(c.a) : 'let go') + '</span>' : '') + '</td></tr>'; }).join('') +
+      out.innerHTML = '<h3 class="aur-h3">Check, then enter</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Team</th><th>The sheet says</th><th>Read as</th></tr></thead><tbody>' +
+        need.map(function (n) { var c = call(n.pid); return '<tr><td><b>' + esc(c.n) + '</b></td><td>' + h.chip(c.t) + '</td><td class="small">' + esc(n.x || '') + '</td><td><label class="small warn">Kept, but for how long? <select data-need="' + esc(c.id) + '"><option value="">Pick the years</option>' + c.opts.map(function (z) { return '<option value="' + z[0] + '"' + (c.pick === z[0] ? ' selected' : '') + '>' + what(c, z[0]) + '</option>'; }).join('') + '</select></label></td></tr>'; }).join('') +
+        diff.map(function (p) { var c = call(p.pid); return '<tr><td><b>' + esc(c.n) + '</b></td><td>' + h.chip(c.t) + '</td><td class="small">' + esc(p.x || '') + '</td><td>' + (p.y > 0 ? 'Keep, ' + h.years(p.y) + ' at ' + fm(p.a != null ? p.a : A.callPrice(c, p.y)) + (p.a != null ? ' <span class="warn small">(the league\'s price is ' + (p.rule === undefined ? 'not set for that length' : fm(p.rule)) + ')</span>' : '') : p.y < 0 ? 'Didn\'t graduate' : 'Let go') + (c.pick != null ? ' <span class="faint small">was ' + esc(c.pick > 0 ? h.years(c.pick) + ' at ' + fm(c.a) : 'let go') + '</span>' : '') + '</td></tr>'; }).join('') +
         '</tbody></table></div>' + tail(r, odd, same) + '<p><button type="button" class="btn primary" id="aur-pxok">Enter them</button></p>';
       U.qs('#aur-pxok').addEventListener('click', function () {
         var picks = diff.map(function (p) { var x = { pid: p.pid, y: p.y }; if (p.a != null) x.a = p.a; return x; }), wait = 0;
@@ -275,8 +277,12 @@
       else if (c && c.pick !== 0) t = '<b>' + KINDS[c.kind] + ':</b> ' + h.chip(c.t) + ' ' + badgeOf(c) + (c.pick == null ? ' HQ projects: ' + projTxt(c) : '');
       else if (p && !p.out) t = '<b>In the pool.</b> HQ estimate ' + (p.v ? fm(p.v) : '–') + (p.htd ? ' · 🏠 ' + h.chip(p.htd) + ' has his hometown discount' : '');
       else t = 'Not in this auction\'s pool.';
+      // the number that matters here, first: the card's big "Market value" is something else (usability test, Dec 22, 2026)
+      var est = p && p.v ? p.v : c && c.v;
+      if (est && !d) t = '<span class="aur-est">HQ\'s auction estimate <b>' + fm(est) + '</b></span> ' + t.replace(/ HQ estimate \$[\d.]+M/, '') + '<br><span class="small muted">"Market value" below is what his projected season is worth in wins at the league\'s average price per win. It isn\'t what he\'s expected to sell for.</span>';
       if (me && p && !p.out && !d && v.status !== 'done') {
         var mx = v.my && v.my.maxes[pid];
+        if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on his lot)
         b = (L && L.by !== me && v.status === 'live' && !v.paused && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
           '<button type="button" class="btn sm" data-pre="' + esc(pid) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set max') + '</button> ' + (L ? '' : h.queueBtn(pid)) + h.star(pid, h.pn(pid));
       }
@@ -331,8 +337,8 @@
     var names = function (L) { return L.map(function (x) { return esc(x.name); }).join(', '); };
     var li = function (ok, t) { rows.push('<li><span aria-hidden="true">' + (ok ? '✅' : '⚠️') + '</span> ' + t + '</li>'); };
     if (v.calls) li(!left.length, left.length ? plural(left.length, 'contract call') + ' not made yet. <a href="#/auction-calls?show=todo">See them</a>' : 'Every contract call is made');
-    li(!over.length, over.length ? 'Over the cap: ' + names(over) : 'Every team is under the cap');
-    li(!full.length, full.length ? 'Over the roster limit: ' + names(full) : 'Every team is within the roster limit');
+    li(!over.length, over.length ? 'Over the cap, so ' + (over.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + over.map(function (x) { return esc(x.name) + ' (' + fm(-x.money) + ')'; }).join(', ') : 'Every team is under the cap');
+    li(!full.length, full.length ? 'Over the roster limit, so ' + (full.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + names(full) : 'Every team is within the roster limit');
     if (v.asof) li(!hq || hq <= v.asof, 'Rosters and contracts as of <b>' + esc(day(v.asof)) + '</b>' + (hq > v.asof ? '; HQ has newer ones (' + esc(day(hq)) + ')' : ', the newest HQ has') + '. <button type="button" class="btn sm" data-cm="sync">Bring in HQ\'s changes</button>');
     li(true, Object.keys(AU.pool).filter(function (p) { return A.available(S, p); }).length + ' players in the pool, for ' + v.teams.reduce(function (s, x) { return s + Math.max(0, x.spotsLeft); }, 0) + ' open spots');
     return '<h3 class="aur-h3">Before you start</h3><ul class="aur-pre small">' + rows.join('') + '</ul>';

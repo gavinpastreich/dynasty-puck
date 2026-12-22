@@ -1,0 +1,155 @@
+// node tools/test/auction_guard_browser_check.js   (needs Playwright; PORT=8829 by default)
+// What stops a costly mistake, or tells people what really happened (the fixes from the Dec 22, 2026 usability test):
+// calls that leave a team over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in
+// people's own words, sales corrected in one move, undone bids and taken-back sales announced as that, clock changes
+// since the last visit, the view-only link, and the Nominate list on a computer.
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const fs = require('fs'), path = require('path');
+const REPO = path.resolve(__dirname, '../..'), SP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-auction-guard-'));
+const SHOTS = process.env.SHOTS_DIR || SP, DIR = path.join(SP, 'data'); fs.mkdirSync(DIR);
+const PORT = +process.env.PORT || 8829, URL0 = 'http://localhost:' + PORT;
+let pass = 0, fail = 0, proc = null;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
+(async () => {
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc = srv; let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
+  for (let i = 0; i < 80 && !/SETUP KEY: (\S+)/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
+  const key = /SETUP KEY: (\S+)/.exec(out)[1], browser = await chromium.launch(), errs = [], dialogs = [];
+  const mk = async (name, o) => {
+    const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
+    pg.on('console', (m) => { if (m.type() === 'error' && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+    pg.on('dialog', (d) => { dialogs.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(pg._say === undefined ? d.defaultValue() : pg._say); });
+    // every pop-up line the page showed
+    await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast, .toast, .toasts')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
+    return pg;
+  };
+  const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };
+  const until = (pg, fn, arg, ms) => pg.waitForFunction(fn, arg, { timeout: ms || 8000 }).then(() => true, () => false);
+  const text = (pg, sel) => pg.locator(sel).innerText();
+  const act = (pg, a) => pg.evaluate((x) => DP.AU.act(x), a);
+  const toasts = (pg) => pg.evaluate(() => window.__t.splice(0));
+
+  const cm = await mk('cm');
+  await cm.goto(URL0 + '/#/auction-setup?setup=1');
+  await cm.waitForSelector('#aur-scalls'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
+  await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'commish-pass-1');
+  // ---- times: 1:30 is an hour and a half; half a number is refused
+  await cm.fill('#aur-sf [name=openH]', '1:3'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForTimeout(300);
+  ok(await cm.locator('.aur-pw').count() === 0, 'a time it can\'t read ("1:3") is refused, not half read');
+  await cm.fill('#aur-sf [name=openH]', '1:30');
+  await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
+  const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
+  await cm.click('text=Done');
+  ok(await cm.evaluate(() => DP.AU.v.settings.openSecs) === 5400, '"1:30" hours is saved as 90 minutes');
+  await go(cm, 'auction-admin', '[data-cm=clocks]'); await cm.click('[data-cm=clocks]'); await cm.fill('#aur-ckf [name=openH]', '0'); await cm.click('#aur-ckok');
+  ok(await until(cm, () => window.__t.some((x) => /Clock for a new lot can be from 10 seconds to 30 days/.test(x))), 'a clock out of range is refused in words');
+  await cm.click('#aur-ckf .ghost');
+  const st = await cm.evaluate(() => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name]), calls: DP.AU.v.calls.map((c) => ({ id: c.id, t: c.t, n: c.n, kind: c.kind, opts: c.opts, proj: c.proj })) }));
+  const of = (t) => st.calls.filter((c) => c.t === t), order = st.teams.map((x) => x[0]).sort((a, b) => of(b).length - of(a).length), [T1, T2, T3] = order, nameOf = (t) => st.teams.find((x) => x[0] === t)[1];
+  const login = async (t, o) => {
+    const pg = await mk(t, o); await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt');
+    await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', pws.find((x) => x[0] === nameOf(t))[1]); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live'); return pg;
+  };
+  const [a, b] = await Promise.all([login(T1), login(T2, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })]);
+
+  // ---- decisions in people's own words, with the sheet's words beside what was read
+  const p3 = of(T1).slice(0, 3), rows = ['Player\tDecision\tYears', p3[0].n + '\tNot keeping\t2', p3[1].n + '\tdo not resign\t', p3[2].n + '\tTBD\t'].join('\n');
+  await go(cm, 'auction-calls', '[data-cx=paste]'); await cm.click('[data-cx=paste]'); await cm.fill('#aur-pxt', rows); await cm.click('#aur-px button.primary'); await cm.waitForSelector('#aur-pxok');
+  const read = await cm.$$eval('#aur-pxr tbody tr', (rs) => rs.map((r) => [r.cells[2].textContent.trim(), r.cells[3].textContent.trim()]));
+  ok(read.length === 2 && read[0][0] === 'Not keeping, 2' && /^Let go/.test(read[0][1]) && read[1][0] === 'do not resign' && /^Let go/.test(read[1][1]), '"Not keeping" and "do not resign" are read as let go, beside the sheet\'s own words: ' + JSON.stringify(read));
+  await cm.click('#modal-bg .ghost');
+
+  // ---- over the cap with its calls: told it can't bid, and so is the commissioner before the start
+  await act(cm, { type: 'cm.team', team: T1, budget: -96, force: true });
+  await go(a, 'auction-calls', '.aur-call'); await until(a, (t) => DP.AU.v.teams.find((x) => x.t === t).money < 0, T1);
+  ok(/won't be able to bid on anyone/.test(await text(a, '#aur-bar')) && /can't bid on or nominate anyone/.test(await text(a, '#aur-cxm')), 'a team over the cap with its calls is told it can\'t bid on anyone');
+  await go(cm, 'auction-admin', '[data-cm=start]');
+  ok(new RegExp('Over the cap, so it can\'t bid on anyone: ' + nameOf(T1).replace(/[^\w ]/g, '.')).test(await text(cm, '#aur-cpre')), 'the commissioner\'s checks say who can\'t bid');
+  await act(cm, { type: 'cm.settings', patch: { callsBy: Date.now() - 1000 } });
+  ok(await until(b, () => /contract calls? you didn't make in time/.test(document.querySelector('#aur-bar').textContent)), 'once calls close, a team that missed some is told which and what happens to each');
+  dialogs.length = 0; cm._no = 1; await cm.click('[data-cm=start]'); await cm.waitForTimeout(200);
+  ok(/One team won't be able to bid on anyone:/.test(dialogs[0]) && /over the 2027-28 cap/.test(dialogs[0]) && await cm.evaluate(() => DP.AU.v.status) === 'setup', 'the start asks first, naming the team that can\'t bid');
+  await act(cm, { type: 'cm.team', team: T1, budget: 6000, force: true });
+  await act(cm, { type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } });
+  await cm.click('[data-cm=start]'); await until(b, () => DP.AU.v.status === 'live');
+  await go(b, 'auction-calls', '#aur-cxm h2');
+  ok(!/All made/.test(await text(b, '#aur-cxm')) && /You didn't make/.test(await text(b, '#aur-cxm')), 'after the start, calls it never made aren\'t shown as "All made"');
+  await go(cm, 'auction-calls', '#aur-cxs b'); ok(/\d+ calls nobody made/.test(await text(cm, '#aur-cxs')), 'the commissioner sees how many calls nobody made: ' + (await text(cm, '#aur-cxs')).slice(0, 90));
+
+  // ---- the Nominate list on a computer: a name on one or two lines, never in pieces
+  for (const w of [1280, 1920]) {
+    await a.setViewportSize({ width: w, height: 900 }); await go(a, 'auction-room', '#aur-nom [data-nom]');
+    const g = await a.$$eval('#aur-nom .aur-pl li', (ls) => ls.map((l) => { const n = l.querySelector('.aur-pl1, .aur-pn b'), r = document.createRange(); r.selectNodeContents(n); return new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))).size; }));
+    ok(g.length >= 5 && g.every((x) => x <= 1), 'Nominate at ' + w + ' px: every name on one line');
+  }
+  await a.locator('.aur-side').screenshot({ path: path.join(SHOTS, 'nominate.png') });
+
+  // ---- a bid far past the next one asks, and offers a max
+  const p1 = await cm.evaluate((ts) => Object.values(DP.AU.pool).filter((p) => p.v >= 150 && p.v <= 700 && ts.indexOf(p.htd) < 0).sort((x, y) => y.v - x.v).slice(0, 4).map((p) => ({ id: p.id, n: p.n, v: p.v })), [T1, T2, T3]);
+  await act(a, { type: 'nominate', pid: p1[0].id, amt: 100 }); await go(b, 'auction-room', '.aur-lot');
+  await b.fill('.aur-lot [data-form=bid] input', '8'); await b.click('.aur-lot [data-form=bid] button'); await b.waitForSelector('#aur-jm');
+  ok(/\$1\.1M takes the lead now/.test(await text(b, '#modal-body')) && await b.evaluate(() => DP.AU.v.lots[0].bid) === 100, 'typing 8 at $1.0M asks first, saying $1.1M takes the lead');
+  await b.screenshot({ path: path.join(SHOTS, 'jump.png') });
+  await b.click('#aur-jm'); await until(b, (t) => DP.AU.v.lots[0].by === t, T2);
+  ok(await b.evaluate((pid) => DP.AU.v.lots[0].bid === 110 && DP.AU.v.my.maxes[pid] === 800, p1[0].id), 'the max it offers leads at $1.1M, up to $8.0M');
+  await b.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open'));
+
+  // ---- his card: the auction estimate first, and "Your max" only for a real one
+  await a.click('.aur-lot .aur-pl1 a'); await a.waitForSelector('.aur-pcard');
+  ok(new RegExp('^HQ\'s auction estimate \\$' + (p1[0].v / 100).toFixed(p1[0].v % 10 ? 2 : 1).replace('.', '\\.')).test((await text(a, '.aur-pcard')).trim()), 'his card starts with the auction estimate');
+  ok(/^Set max$/.test((await text(a, '.aur-pcard [data-pre]')).trim()), 'the team that only nominated him has no "Your max" there');
+  await a.screenshot({ path: path.join(SHOTS, 'card.png') }); await a.keyboard.press('Escape');
+
+  // ---- the commissioner undoes a bid: said as that, not "Outbid"
+  await act(a, { type: 'max', pid: p1[0].id, amt: 850 }); await until(b, (t) => DP.AU.v.lots[0].by === t, T1); await toasts(a); await toasts(b);
+  await go(cm, 'auction-admin', '[data-undo]'); await cm.click('[data-undo]'); await until(a, (t) => DP.AU.v.lots[0].by === t, T2);
+  await a.waitForTimeout(300); let ta = await toasts(a);
+  ok(ta.some((x) => /The commissioner undid the last bid on/.test(x)) && !ta.some((x) => /Outbid/.test(x)), 'the team whose bid is undone reads that, not "Outbid": ' + JSON.stringify(ta));
+
+  // ---- clocks changed while a manager is away: in "Since you were last here"
+  await b.waitForTimeout(400); const home = b.url(); await b.goto('about:blank');
+  await act(cm, { type: 'cm.settings', patch: { openSecs: 60, extSecs: 15 } });
+  await b.goto(home); await b.waitForSelector('#aur-since .aur-since');
+  ok(/The commissioner changed the clocks: now 60 sec for a new lot|The commissioner changed the clocks: now 1 min for a new lot/.test(await text(b, '#aur-since')), 'a manager who was away is told the clocks changed: ' + (await text(b, '#aur-since')).replace(/\n/g, ' ').slice(0, 170));
+
+  // ---- a sale: a $25M slip asks, a wrong team is put right in one move, and the teams are told
+  await cm.fill('#aur-aq', p1[1].n); await cm.waitForFunction((id) => Array.from(document.querySelectorAll('#aur-assign [name=pid] option')).some((o) => o.value === id), p1[1].id);
+  await cm.selectOption('#aur-assign [name=pid]', p1[1].id); await cm.selectOption('#aur-assign [name=team]', T1); await cm.fill('#aur-assign [name=amt]', '25');
+  dialogs.length = 0; cm._no = 1; await cm.click('#aur-assign button.primary'); await cm.waitForTimeout(300);
+  ok(/Enter a sale at \$25\.0M/.test(dialogs[0] || '') && !(await cm.evaluate((id) => DP.AU.v.done.some((d) => d.pid === id), p1[1].id)), 'a $25M sale typed by the commissioner is questioned');
+  await cm.fill('#aur-assign [name=amt]', '4'); await cm.click('#aur-assign button.primary'); await cm.waitForSelector('[data-fixs]');
+  await act(b, { type: 'queue', items: [{ pid: p1[1].id }], on: 'now' }).catch(() => {});
+  await until(a, (id) => DP.AU.v.done.some((d) => d.pid === id), p1[1].id); await toasts(a); await toasts(b);
+  await cm.click('[data-fixs]'); await cm.selectOption('#aur-fxt', T3); await cm.fill('#aur-fxa', '3.5'); await cm.click('#aur-fxk');
+  ok(await until(cm, (x) => DP.AU.v.done.some((d) => d.pid === x[0] && !d.ret && d.by === x[1] && d.bid === 350) && !DP.AU.v.lots.some((l) => l.pid === x[0]), [p1[1].id, T3]), 'the sale moves to the right team and price in one step');
+  await until(a, (x) => DP.AU.v.done.some((d) => d.pid === x[0] && !d.ret && d.by === x[1]), [p1[1].id, T3]); await a.waitForTimeout(300); ta = await toasts(a);
+  ok(ta.some((x) => /The commissioner corrected the sale of/.test(x)), 'the team that lost him is told: ' + JSON.stringify(ta));
+
+  // ---- the view-only link: said to be one, and not replaced by accident
+  await cm.click('[data-srv=watch]'); await cm.waitForFunction(() => /No link is on/.test(document.querySelector('#aur-wls').textContent)); await cm.click('[data-srv=watchnew]'); await cm.waitForSelector('#aur-wl input');
+  const link = await cm.inputValue('#aur-wl input'), tv = await mk('tv');
+  await tv.goto(link); await tv.waitForFunction(() => DP.AU.live === 'live' && DP.AU.v);
+  await go(tv, 'auction-setup', '#aur-si');
+  await tv.waitForSelector('#aur-lt');
+  ok(/with a view-only link/.test(await text(tv, '#aur-si')) && !/Signed in to|Sign out everywhere/.test(await text(tv, '#aur-si')), 'a guest on the view-only link is told so (not "Commissioner"), with the team sign-in right there');
+  await cm.click('[data-srv=devices]'); await cm.waitForSelector('#aur-srv table');
+  ok(/(Linux|Windows|Mac), Chrome/.test(await text(cm, '#aur-srv table')) && !/Mozilla/.test(await text(cm, '#aur-srv table')), 'devices are named in words');
+  await cm.click('[data-srv=watch]'); await cm.waitForSelector('#aur-wl input');
+  ok(await cm.inputValue('#aur-wl input') === link && /1 device/.test(await text(cm, '#aur-wls')), 'the commissioner\'s device shows the link again, and how many use it');
+  dialogs.length = 0; cm._no = 1; await cm.click('[data-srv=watchnew]'); await cm.waitForTimeout(300);
+  ok(/stops working, and 1 device/.test(dialogs[0] || '') && await tv.evaluate(() => DP.AU.live) === 'live', 'a new link asks first, and "Cancel" leaves the TV on');
+
+  // ---- "My cap" on a phone: the team's own sheet, not the top of the 14
+  await go(b, 'auction-room', '.aur-me a[href*="auction-teams"]'); await b.click('.aur-me a[href*="auction-teams"]'); await b.waitForSelector('#aur-tp .card'); await b.waitForTimeout(500);
+  const y = await b.evaluate(() => document.querySelector('#aur-tp').getBoundingClientRect().top);
+  ok(y > -20 && y < 300, '"My cap" on a phone opens at the team\'s own sheet (' + Math.round(y) + ' px from the top)');
+  // ---- paused: Set max is off with the bids
+  await act(cm, { type: 'cm.pause', why: 'test' }); await go(b, 'auction-room', '.aur-lot'); await until(b, () => DP.AU.v.paused);
+  ok(await until(b, () => Array.from(document.querySelectorAll('.aur-lot [data-form] button')).every((x) => x.disabled)), 'while paused, Set max is off too');
+  ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
+  await browser.close();
+  console.log((fail ? '❌' : '✅') + ' auction guards in the browser: ' + pass + ' passed, ' + fail + ' failed');
+  srv.kill(); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log('  ✗ stopped: ' + (e.stack || e.message)); if (proc) proc.kill(); process.exit(1); });

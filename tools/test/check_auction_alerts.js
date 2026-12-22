@@ -143,6 +143,30 @@ function setupDoc() {
   await until(() => bodies('wags', k0).some((b) => /You won/.test(b)), 4000);
   ok(bodies('wags', k0).some((b) => /^✅ You won Player 2 for \$1\.1M: 1 year$/.test(b)), 'Wags is told he won, the price and the years: ' + bodies('wags', k0).join(' | '));
   ok(!bodies('tommy', k0).some((b) => /You won/.test(b)), 'Tommy (wins turned off) isn\'t');
+  // ---- what the commissioner did is said as that: a sale corrected, taken back or reopened; an undone bid; a lot taken down
+  k0 = got.length;
+  r = await act(cm, { type: 'cm.fixsale', lot: L2, team: 'T10', amt: 120, why: 'wrong team' });
+  await until(() => bodies('wags', k0).length && bodies('t10', k0).length);
+  ok(r.ok && bodies('wags', k0).some((b) => /The commissioner corrected the sale of Player 2: .+ for \$1\.2M, 1 year$/.test(b)), 'the team that lost a corrected sale is told: ' + bodies('wags', k0).join(' | '));
+  ok(bodies('t10', k0).some((b) => /You won Player 2 for \$1\.2M/.test(b)), '... and the team that has him now');
+  k0 = got.length;
+  const sale2 = async () => (await call('GET', '/api/state', cm)).view.done.filter((d) => d.pid === 'p2' && !d.ret && !d.void).pop().id;   // a correction is a new entry
+  await act(cm, { type: 'cm.fixsale', lot: await sale2(), team: 'T10', amt: 130 }); await until(() => bodies('t10', k0).length); await sleep(200);
+  ok(bodies('t10', k0).length === 1 && /corrected the sale of Player 2: yours for \$1\.3M/.test(bodies('t10', k0)[0]), 'a price corrected for the same team is said once: ' + bodies('t10', k0).join(' | '));
+  k0 = got.length;
+  await act(cm, { type: 'cm.unsell', lot: await sale2(), how: 'pool' }); await until(() => bodies('t10', k0).length);
+  ok(bodies('t10', k0).some((b) => /The commissioner took back the sale of Player 2: he's in the pool again/.test(b)), 'a sale taken back: ' + bodies('t10', k0).join(' | '));
+  k0 = got.length;
+  r = await act(tok.ROO, { type: 'nominate', pid: 'p28', amt: 100 }); if (!r.ok) console.log('nominate p28: ' + r.err);
+  const L28 = r.view.lots.find((l) => l.pid === 'p28').id;
+  await act(tok.Wags8210, { type: 'bid', lot: L28, amt: 110 }); await until(() => bodies('roo1', k0).some((b) => /Outbid on Player 28/.test(b)));
+  k0 = got.length;
+  await act(cm, { type: 'cm.undo', lot: L28 }); await until(() => bodies('wags', k0).length && bodies('roo1', k0).length);
+  ok(bodies('wags', k0).some((b) => /The commissioner undid the last bid on Player 28: .+ leads at \$1\.0M/.test(b)) && !bodies('wags', k0).some((b) => /Outbid/.test(b)), 'an undone bid isn\'t "Outbid": ' + bodies('wags', k0).join(' | '));
+  ok(bodies('roo1', k0).some((b) => /undid the last bid on Player 28: you lead at \$1\.0M/.test(b)), 'the team that leads again is told');
+  k0 = got.length;
+  await act(cm, { type: 'cm.void', lot: L28 }); await until(() => bodies('roo1', k0).length);
+  ok(bodies('roo1', k0).some((b) => /The commissioner took Player 28 down: your bid is gone/.test(b)), 'a lot taken down');
   // ---- pause and resume, with the reason
   k0 = got.length;
   await act(cm, { type: 'cm.pause', why: 'checking a contract' });

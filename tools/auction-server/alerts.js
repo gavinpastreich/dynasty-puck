@@ -79,7 +79,7 @@ function make(o) {
   let prev = null;
   function snap(X) {
     return { id: X.id, v: X.v, status: X.status, paused: !!X.paused, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
-      lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), done: new Set(X.done.map((d) => d.id + ':' + d.soldAt)), tok: Object.assign({}, X.tok) };
+      lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
   function reset() { prev = S() ? snap(S()) : null; }
   // a lot's alert, said as it stands now (when it is sent, and again when an email goes later)
@@ -96,6 +96,9 @@ function make(o) {
     if (cur.v === prev.v) return;
     const ev = [], P = prev; prev = cur;
     const inLeague = (t) => !!t && X.teams.some((x) => x.t === t);
+    // what the commissioner did since the last look, by lot: an undone bid or a sale taken back is said as that
+    const did = {};
+    for (let i = X.log.length - 1; i >= 0 && X.log[i].s > P.seq; i--) { const e = X.log[i]; if (e.l && /^(undo|void|unsold|reopen)$/.test(e.k) && !did[e.l]) did[e.l] = e.k; }
     cur.lots.forEach((c, id) => {
       const p = P.lots.get(id), L = X.lots.find((x) => x.id === id);
       if (!p) {
@@ -114,12 +117,22 @@ function make(o) {
           if (!w || w.indexOf(c.pid) < 0 || x.t === L.nomBy || x.t === ht || (X.maxes[x.t] || {})[c.pid]) return;
           ev.push([x.t, 'want', Object.assign({ k: 'want:' + id, lot: id, form: 'want' }, lotText('want', x.t, L))]);
         });
+      } else if (p.by && p.by !== c.by && did[id] === 'undo') {
+        [p.by, c.by].filter(inLeague).forEach((t) => ev.push([t, 'bids', { k: 'fix:' + id, ic: '↩️', t: 'The commissioner undid the last bid on ' + pn(c.pid) + ': ' + (c.by === t ? 'you lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]));
       } else if (p.by && p.by !== c.by && inLeague(p.by)) {
         ev.push([p.by, 'bids', Object.assign({ k: 'ob:' + id, lot: id, form: 'out' }, lotText('out', p.by, L))]);
       }
     });
+    P.lots.forEach((p, id) => { if (!cur.lots.has(id) && did[id] === 'void' && inLeague(p.by)) ev.push([p.by, 'bids', { k: 'fix:' + id, ic: '🚫', t: 'The commissioner took ' + pn(p.pid) + ' down: your bid is gone' }]); });
+    const fixed = new Set();   // sales corrected for the same team: said once
+    P.done.forEach((w, k) => {
+      const id = k.slice(0, k.lastIndexOf(':')); if (!inLeague(w.by) || (did[id] !== 'unsold' && did[id] !== 'reopen')) return;
+      const now = X.done.filter((d) => d.pid === w.pid && !d.ret && !d.void).pop();
+      if (now && now.by === w.by) fixed.add(now.id);
+      ev.push([w.by, 'won', { k: 'fix:' + id, ic: '↩️', t: did[id] === 'reopen' ? 'The commissioner put ' + pn(w.pid) + ' back up for bids: he isn\'t yours yet' : now ? 'The commissioner corrected the sale of ' + pn(w.pid) + ': ' + (now.by === w.by ? 'yours' : nm(now.by)) + ' for ' + fm(now.bid) + ', ' + now.term + (now.term === 1 ? ' year' : ' years') : 'The commissioner took back the sale of ' + pn(w.pid) + ': he\'s in the pool again' }]);
+    });
     X.done.forEach((d) => {
-      if (P.done.has(d.id + ':' + d.soldAt) || d.ret || d.void || !inLeague(d.by)) return;
+      if (P.done.has(d.id + ':' + d.soldAt) || d.ret || d.void || !inLeague(d.by) || fixed.has(d.id)) return;
       ev.push([d.by, 'won', { k: 'won:' + d.id, ic: '✅', t: 'You won ' + pn(d.pid) + ' for ' + fm(d.bid) + (d.htd ? ' (you pay ' + fm(d.pay) + ' with the hometown discount)' : '') + ': ' + d.term + (d.term === 1 ? ' year' : ' years') }]);
     });
     if (cur.turn && cur.turn !== P.turn && cur.status === 'live' && inLeague(cur.turn)) ev.push([cur.turn, 'turn', { k: 'turn', ic: '🎯', t: 'Your turn to nominate' + (X.turn.ends ? ', by ' + when(X.turn.ends) : '') }]);
