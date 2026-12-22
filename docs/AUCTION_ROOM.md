@@ -3,6 +3,11 @@
 Status: **prototype on staging** (`/staging/#/auction-room`), built 2026-12-18. Target: the league's free-agent auction in
 **summer 2027**, run here instead of on CouchManagers. Nothing on the live site uses it yet.
 
+**To hand to the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), two illustrated pages made for a phone, with a
+one-page auction-day card for the commissioner as its third page (leave that page out when you send it, or don't: nothing in it is
+secret). Rebuild it with `python3 tools/guide/build_auction_guide.py` after the room's pages or rules change: it takes its own
+screenshots from a test auction, and the numbers in it come from `config/league.json` and the room's defaults.
+
 The room is three parts:
 
 | Part | File | What it does |

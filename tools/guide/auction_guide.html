@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dynasty Puck auction room: quick guide</title>
+<style>
+@font-face { font-family: "Inter"; src: url("Inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+/* A tall, narrow page: on a phone it fills the screen's width with text that reads without zooming; it still prints on Letter. */
+@page { size: 6in 14in; margin: 0; }
+:root { --navy: #0d1117; --ink: #1f2328; --ink2: #3b4250; --muted: #59636e; --line: #e3e7ec; --orange: #f0883e; --orange2: #bc4c00; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 10.9pt; line-height: 1.34; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 6in; height: 14in; padding: 0 0.32in 0.42in; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.top { margin: 0 -0.32in 11px; padding: 0.24in 0.32in 0.18in; color: #e6edf3; background: radial-gradient(520px 260px at 108% -10%, rgba(240,136,62,.42), transparent 62%), var(--navy); }
+.top h1 { font-size: 22pt; line-height: 1.08; margin: 2px 0 4px; letter-spacing: -0.02em; font-weight: 800; color: #fff; }
+.top p { margin: 0; color: #b1bac4; font-size: 11pt; }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 8pt; font-weight: 700; color: #ffb77a; }
+h2 { font-size: 14pt; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.012em; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+h2 i { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 10.5pt; display: flex; align-items: center; justify-content: center; }
+p { margin: 0 0 5px; }
+ul { margin: 0 0 4px; padding-left: 15px; } li { margin: 0 0 3px; }
+section > .b { border-top: 1px solid var(--line); padding: 9px 0 8px; } section > .top + .b { border-top: 0; padding-top: 0; }
+.row { display: flex; gap: 13px; align-items: flex-start; } .row > * { flex: 1; min-width: 0; }
+.row .w { flex: 1.18; } .row .n { flex: .82; }
+.shot { display: block; width: 100%; border-radius: 8px; border: 1px solid #d0d7de; box-shadow: 0 4px 12px rgba(13,17,23,.18); background: #161b22; }
+.cap { font-size: 9pt; color: var(--muted); margin: 4px 1px 0; }
+.tip { background: #fff8f1; border: 1px solid #ffd8b5; border-left: 4px solid var(--orange); border-radius: 7px; padding: 6px 9px; font-size: 10.6pt; margin: 6px 0 0; }
+table { width: 100%; border-collapse: collapse; font-size: 10.6pt; } th { text-align: left; font-size: 9pt; color: var(--muted); font-weight: 600; padding: 1px 6px 3px; }
+td { padding: 3px 6px; border-top: 1px solid var(--line); } td:last-child, th:last-child { text-align: right; } td:last-child { font-weight: 700; }
+.foot { position: absolute; left: 0.32in; right: 0.32in; bottom: 0.17in; display: flex; justify-content: space-between; font-size: 8pt; color: #8c959f; }
+.ck { list-style: none; padding: 0; } .ck li { position: relative; padding-left: 21px; } .ck li::before { content: ""; position: absolute; left: 0; top: 2.5px; width: 11px; height: 11px; border: 1.5px solid var(--orange2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ============================ MANAGERS, 1 -->
+<section class="page">
+  <div class="top"><div class="kicker">Dynasty Puck · for every manager</div><h1>The auction room: quick guide</h1>
+    <p>Where we'll hold the summer {{year}} free-agent auction, in place of CouchManagers. It works on your phone, with nothing to install.</p></div>
+
+  <div class="b"><div class="row"><div>
+    <h2><i>1</i>Sign in</h2>
+    <p>The commissioner sends you <b>one link and your team's password</b>. Open the link, pick your team, type the password (capitals and the dash don't matter).</p>
+    <p>Each phone or computer stays signed in for 120 days. Sign in once on each one you use.</p>
+  </div><div class="n"><img class="shot" src="{{img:signin}}"></div></div>
+    <div class="tip"><b>New to this?</b> Try <b>Practice room</b> on the same page: a short auction against bots, on your device only.</div></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>2</i>Contract calls</h2>
+    <p><b>Before it opens.</b> Each player whose entry-level or RFA deal is up, and each graduated prospect, gets a card. Tap <b>Let go</b> or the years.</p>
+  </div><div class="w"><img class="shot" src="{{img:calls}}"></div></div>
+    <p style="margin-top:7px">Change your mind any time until calls close. A player you let go is in the auction. A call you don't make follows HQ's projection (HQ is our league site).</p></div>
+
+  <div class="b">
+    <h2><i>3</i>The line at the top: your money</h2>
+    <img class="shot" style="width:74%" src="{{img:bar}}">
+    <p style="margin-top:7px"><b>Most you can bid</b> is the number to watch: your cap space, minus {{min}} kept for each of your <i>other</i> open spots so you can fill your roster. Players you've won and players you're leading on both count against it.</p>
+  </div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>4</i>Nominate</h2>
+    <p>Putting a player up starts his auction, and you lead at your opening bid ({{min}} or more).</p>
+    <p>You start with <b>{{noms}} nominations</b>. One comes back when a player you put up is sold.</p>
+    <p><b>+ Queue</b> lines players up and nominates them for you, even with your phone off. Only you see it.</p>
+  </div><div class="w"><img class="shot" src="{{img:nominate}}"></div></div></div>
+
+  <div class="b">
+    <h2><i>5</i>🏠 Hometown discount</h2>
+    <p>If a player was yours without a break from the trade deadline until he became a free agent, you pay <b>{{htd}}% less</b> than your winning bid (never under {{floor}}). The full bid still sets the years. A 🏠 and a team's badge mark whose discount it is.</p>
+  </div>
+  <div class="foot"><span>Dynasty Puck · auction quick guide · {{date}}</span><span>1</span></div>
+</section>
+
+<!-- ============================ MANAGERS, 2 -->
+<section class="page">
+  <div class="top" style="padding-bottom:.13in"><div class="kicker">Dynasty Puck · for every manager</div><h1 style="font-size:19pt">Bidding, clocks and alerts</h1></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>6</i>Bid, or set a max</h2>
+    <p>The orange button bids the next step (at least {{step}} more).</p>
+    <p><b>Set max</b> is the easy way: type the most you'd pay, and the room bids for you, only as high as it takes to lead.</p>
+    <p><b>Nobody else sees your max</b>, not even the commissioner.</p>
+  </div><div class="w"><img class="shot" src="{{img:lotmax}}"></div></div></div>
+
+  <div class="b"><div class="row"><div>
+    <h2><i>7</i>The clock</h2>
+    <p>A new player is up for <b>{{open}}</b>. A new high bid leaves <b>at least {{ext}}</b>, so there's always time to answer. At zero, he's sold.</p>
+    <p>{{sleep}}</p>
+    <p>The Rules page always shows the times in force.</p>
+  </div><div>
+    <h2>Your bid sets the years</h2>
+    <table><thead><tr><th>Winning bid</th><th>Years</th></tr></thead><tbody>{{bands}}</tbody></table>
+  </div></div></div>
+
+  <div class="b"><div class="row"><div><img class="shot" src="{{img:refused}}"></div><div>
+    <h2><i>8</i>"Why won't it take my bid?"</h2>
+    <p>The line under the box says why, in red. Usually it's <b>over the most you can bid</b>, or you have <b>no open spots</b> left.</p>
+    <p>A bid far above the price asks first, to catch slips like 55 for 5.5.</p>
+  </div></div></div>
+
+  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:mylist}}"></div><div class="n">
+    <h2><i>9</i>My list and alerts</h2>
+    <p>Tap <b>☆</b> by any player to follow him. Your list is private.</p>
+    <p>Tap <b>🔔 Alerts</b> to hear when you're outbid, win a player or have one on your list put up: on your phone, by email, or both.</p>
+  </div></div>
+    <div class="tip"><b>iPhone:</b> phone alerts only work from the home screen. In Safari: Share → Add to Home Screen, open it from there, sign in, then turn alerts on.</div></div>
+
+  <div class="b">
+    <h2><i>10</i>If it says "Reconnecting…"</h2>
+    <img class="shot" style="width:72%" src="{{img:offline}}">
+    <p style="margin-top:6px"><b>Bids you made are safe.</b> Leave the page open: it comes back by itself. If the auction itself goes down for more than a minute, it pauses, and no player is sold while it's out. Still stuck? Reload the page, or ask the commissioner to bid for you.</p>
+  </div>
+  <div class="foot"><span>Screenshots: a test auction with real players and teams; every bid is made up.</span><span>2</span></div>
+</section>
+
+<!-- ============================ THE COMMISSIONER -->
+<section class="page">
+  <div class="top" style="padding-bottom:.13in"><div class="kicker">For the commissioner</div><h1 style="font-size:19pt">Auction day on one page</h1>
+    <p>On the <b>Commissioner</b> page, unless it says otherwise.</p></div>
+
+  <div class="b"><h2>Before</h2>
+    <ul class="ck">
+      <li><b>Two weeks out:</b> set up the auction, send each manager the link and their own password, and set a deadline for contract calls.</li>
+      <li>Ask everyone to sign in, turn on 🔔 Alerts and send themselves a test. <b>Signed-in devices</b> shows who hasn't.</li>
+      <li><b>The day before:</b> get every line of <b>Before you start</b> to ✅. If the rosters are old, tap <b>Bring in HQ's changes</b>.</li>
+      <li>Read the Rules page once, and tap <b>Back up now</b>.</li>
+      <li>Set a start time, or press <b>Start the auction now</b>.</li>
+    </ul>
+    <img class="shot" style="margin:7px 0 0;width:60%" src="{{img:precheck}}"></div>
+
+  <div class="b"><h2>During</h2>
+    <p><b>Leave it alone.</b> If something breaks, <b>pause first</b>, then fix it.</p>
+    <div class="row"><div class="n"><img class="shot" src="{{img:fixsale}}"></div><div class="w"><ul>
+      <li><b>Pause</b> stops every clock and shows everyone your reason. <b>Resume</b> starts them again.</li>
+      <li><b>Wrong team or price?</b> <b>Correct the sale</b> fixes it in one step: years, discount and cap space follow.</li>
+      <li><b>Bad bid?</b> Undo the lot's last bid. <b>Wrong player up?</b> Take the lot down.</li>
+      <li><b>Manager with no signal?</b> Bid or nominate for them.</li>
+      <li>Every fix is in the public history, and the teams affected are told.</li>
+    </ul></div></div></div>
+
+  <div class="b"><h2>If the server stops, or something goes badly wrong</h2>
+    <ul>
+      <li><b>Server down:</b> restart it. The auction is as it was; after more than a minute down it comes back <b>paused</b>. Tell the league, then Resume.</li>
+      <li><b>Go back to an earlier moment:</b> under Server, tap <b>Backups…</b> (one every 10 minutes while anything changes), pick a time, <b>Restore</b>. It comes back paused: check it, then Resume. Everything after that moment is undone for everyone (and kept in a backup first), so tell the league.</li>
+    </ul></div>
+
+  <div class="b"><h2>After</h2>
+    <div class="row"><div class="w"><ul class="ck">
+      <li><b>End the auction</b> once no lots are open.</li>
+      <li>Results → <b>📋 Copy for Google Sheets</b>, and paste under the contract sheet's last row.</li>
+      <li>Download the <b>Results CSV</b>, and <b>Download everything</b> under Server.</li>
+      <li>Results → <b>🧾 Enter on Fantrax</b>: type each contract into Fantrax and tick it off, team by team.</li>
+      <li>Once HQ reads the new season's Fantrax league, open that list again. <b>Anything without a ✓</b> was missed or mistyped, or needs a check by hand. Check the years by eye.</li>
+    </ul></div><div class="n"><img class="shot" src="{{img:fantrax}}"></div></div></div>
+  <div class="foot"><span>The full guide: docs/AUCTION_ROOM.md · {{date}}</span><span>3</span></div>
+</section>
+</body>
+</html>
