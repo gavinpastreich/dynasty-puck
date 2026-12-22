@@ -327,6 +327,39 @@ try:
 finally:
     FX.API_KEY, _ur.urlopen = _k, _open
 
+# HTTP 429: no request until Retry-After has passed (5 minutes to an hour), and nothing sleeps
+_open, _calls, _time = _ur.urlopen, [], FX.time.time
+_now = [1_000_000.0]
+
+
+def _busy(after):
+    def f(req, timeout=0):
+        _calls.append(1)
+        raise FX.urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {"Retry-After": after} if after else {}, None)
+    return f
+
+
+def _try():
+    try:
+        return FX._fetch("getStandings?leagueId=x")
+    except Exception as e:
+        return str(e)
+
+
+try:
+    FX.time.time = lambda: _now[0]
+    for after, wait in (("900", 900), ("5", 300), (None, 300), ("soon", 300), ("999999", 3600), ("Mon, 12 Jan 1970 14:06:40 GMT", 1200)):
+        FX._pause["until"], _ur.urlopen = 0.0, _busy(after)
+        _calls.clear()
+        first, _now[0] = _try(), _now[0] + wait - 1
+        held = _try()
+        ok(len(_calls) == 1 and "429" in first and "429" in held, f"429, Retry-After {after}: no request for {wait} s ({len(_calls)} sent; {held})")
+        _ur.urlopen, _now[0] = (lambda req, timeout=0: _io2.BytesIO(b"[1]")), _now[0] + 1
+        ok(_try() == [1], f"429, Retry-After {after}: asked again after {wait} s")
+        _now[0] = 1_000_000.0
+finally:
+    FX.time.time, _ur.urlopen, FX._pause["until"] = _time, _open, 0.0
+
 # a roster answer that leaves a team out is a failed sync, not a team full of drops
 _tm = {f"t{i}": {"name": f"T{i}"} for i in range(14)}
 _ro = {t: {"rosterItems": [{"id": f"{t}-{k}", "status": "ACTIVE"} for k in range(40)]} for t in _tm}
