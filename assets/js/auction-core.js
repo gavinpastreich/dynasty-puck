@@ -1016,7 +1016,8 @@
         L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed: give the sale back instead';
         var u = L._u && L._u[L._u.length - 1];
         if (!u) return 'Nothing to undo on this lot (its opening bid is undone by taking the lot down)';
-        var keep = { bid: L.bid, by: L.by, ends: L.ends, n: L.n, leadAt: L.leadAt, mx: cpMaxes(S, L.pid) };
+        var keep = { bid: L.bid, by: L.by, ends: L.ends, n: L.n, leadAt: L.leadAt, mx: S.maxes };
+        S.maxes = {}; S.teams.forEach(function (x) { S.maxes[x.t] = Object.assign({}, keep.mx[x.t]); });   // (a refused undo puts the very same ones back)
         L.bid = u.bid; L.by = u.by; L.ends = u.ends; L.n = u.n; L.leadAt = u.leadAt;
         S.teams.forEach(function (x) {
           var cur = S.maxes[x.t][L.pid] || null, post = u.post ? u.post[x.t] : null;
@@ -1026,7 +1027,7 @@
         var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).length > 0;
         if (back.spotsLeft < 0 || (back.money < 0 && tmB.budget >= 0) || futOver) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
-          S.teams.forEach(function (x) { if (keep.mx[x.t]) S.maxes[x.t][L.pid] = keep.mx[x.t]; else delete S.maxes[x.t][L.pid]; });
+          S.maxes = keep.mx;
           return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take the lot down, or bid for a team, instead';
         }
         L._u.pop();

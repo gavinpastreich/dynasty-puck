@@ -818,6 +818,17 @@ function mkCalls(o) {
   must(cm(T0 + 14 * M, { type: 'cm.void', lot: S.lots[0].id }), 'token count: taken down'); eq(S.tok.A, 2, 'token count: still 2, not 3');
 })();
 
+// a refused undo leaves the state exactly as it was, down to the order of the max bids (--verify compares the text)
+(function () {
+  const S = mk({ budget: 1000, spots: 1, settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'refused undo: started');
+  must(go(S, T0, 'B', { type: 'max', pid: 'p9', amt: 200 }), 'refused undo: B on p9');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'refused undo: A on p1'); must(go(S, T0 + 1e3, 'B', { type: 'bid', lot: 'L1', amt: 200 }), 'refused undo: B leads');
+  must(go(S, T0 + 1e3, 'B', { type: 'max', pid: 'p8', amt: 200 }), 'refused undo: B on p8 too');
+  must(go(S, T0 + 2e3, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'refused undo: A uses its spot on p2');
+  const was = JSON.stringify(S); no(go(S, T0 + 3e3, null, { type: 'cm.undo', lot: 'L1' }, 1), 'refused undo: A has used that spot', /roster spot/);
+  ok(JSON.stringify(S) === was, 'refused undo: the state is the same to the letter');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
