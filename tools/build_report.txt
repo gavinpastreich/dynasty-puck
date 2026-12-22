@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2026-12-22T12:16:19
+Dynasty Puck HQ build 2026-12-22T12:42:21
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
   ! Fantrax sync failed (This API requires an API key. Request one at https://www.fantrax.com/developer); using snapshot from 2026-12-15T12:32:56+00:00
   > Sidney Crosby: M.M -> ROO (Fantrax)
