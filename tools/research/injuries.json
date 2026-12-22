@@ -354,19 +354,6 @@
    "holdout": false
   },
   {
-   "name": "Tyler Myers",
-   "team": "DAL",
-   "pos": "D",
-   "status": "DTD",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Myers (lower-body) will return vs. Calgary on Tuesday.",
-   "date": "2026-12-22",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Tyler Seguin",
    "team": "DAL",
    "pos": "F",
@@ -484,6 +471,19 @@
    "holdout": false
   },
   {
+   "name": "Kevin Fiala",
+   "team": "LAK",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "personal",
+   "ret": "",
+   "detail": "Fiala (personal) will be out vs. Minnesota on Tuesday.",
+   "date": "2026-12-22",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Yakov Trenin",
    "team": "MIN",
    "pos": "F",
@@ -497,23 +497,10 @@
    "holdout": false
   },
   {
-   "name": "Chris Kreider",
-   "team": "MTL",
-   "pos": "F",
-   "status": "IR",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Kreider (lower-body) will return vs. Columbus on Tuesday.",
-   "date": "2026-12-22",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Ivan Demidov",
    "team": "MTL",
    "pos": "F",
-   "status": "DTD",
+   "status": "OUT",
    "injury": "undisclosed",
    "ret": "",
    "detail": "Demidov (undisclosed) will travel on Montreal's upcoming three game road trip.",
@@ -774,10 +761,10 @@
    "team": "PHI",
    "pos": "F",
    "status": "DTD",
-   "injury": "undisclosed",
+   "injury": "lower-body",
    "ret": "",
-   "detail": "Tippett (undisclosed) will be out vs. PIttsburgh on Sunday.",
-   "date": "2026-12-20",
+   "detail": "Tippett (lower-body) has been placed on IR retroactive to December 18th.",
+   "date": "2026-12-22",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
    "holdout": false
@@ -842,7 +829,20 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-21",
+   "date": "2026-12-22",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Samuel Girard",
+   "team": "PIT",
+   "pos": "D",
+   "status": "DTD",
+   "injury": "lower body",
+   "ret": "Day-to-day",
+   "detail": "Girard (lower body) is out vs. Buffalo on Tuesday and is considered day-to-day.",
+   "date": "2026-12-22",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -855,7 +855,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-21",
+   "date": "2026-12-22",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -936,19 +936,6 @@
    "date": "2026-10-10",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/st-louis-blues/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Andrei Vasilevskiy",
-   "team": "TBL",
-   "pos": "G",
-   "status": "DTD",
-   "injury": "",
-   "ret": "",
-   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-21",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "holdout": false
   },
   {
@@ -1191,9 +1178,9 @@
    "pos": "D",
    "status": "IR",
    "injury": "lower-body",
-   "ret": "",
-   "detail": "DeMelo (lower-body) is expected to be out for 4-6 weeks.",
-   "date": "2026-11-19",
+   "ret": "Practicing",
+   "detail": "DeMelo (lower-body) returned to practice in a full contact jersey on Tuesday.",
+   "date": "2026-12-22",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
