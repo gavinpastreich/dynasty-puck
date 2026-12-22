@@ -26,7 +26,7 @@
   var RC = { v: null, m: {} };
   DP.lineupRegrets = function (n, only) {
     var E = DP.E, W = DP.weekDetail && DP.weekDetail[n], w = E.history().weeks.filter(function (x) { return x.n === n; })[0];
-    if (!W || !w || !w.games) return null;
+    if (!W || !w || !w.games || W.noBench) return null;   // noBench: a week that ended tonight, bench lines come in the morning
     if (RC.v !== E.version) RC = { v: E.version, m: {} };
     var out = [];
     w.games.forEach(function (g) {

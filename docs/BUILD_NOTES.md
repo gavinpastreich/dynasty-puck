@@ -2816,3 +2816,36 @@ matched. Fixed:
   deals, `E.dvRangeWith` on the model lens equals `E.dvRange` and keeps the value inside its range on any lens, rebuilt
   weeks with no roster change give the baseline standings exactly and an unchanged roster gains nothing in use value,
   and the wording.
+
+### Nightly sanity checks that failed Dec 20-22 (2026-12-22)
+
+The nightly publishes even when a check fails, so these showed only as warnings. Four were real bugs, one was the checks'
+week-end blind spot and the site's too. Each was reproduced on the data it failed on before anything changed.
+- **"A picked matchup leaves every other team's simulated record unchanged."** In `E.simSeason` a team-week with no goalie
+  game returned four random numbers early, shifting every later game and season. Which teams reach the playoffs depends on
+  the pick, and a playoff week now comes up empty as often as 7% of the time (BULLIES, week 27), so the pick moved
+  unrelated teams. The same noise was in every before/after comparison (trade odds, Title Path). A
+  team-week now always takes the same number of random numbers.
+- **"TommyG10: the lineup without call-ups is no better than the fix."** The optimizer picks by weekly value at an even
+  matchup, so it could call up a player who wins nothing against this week's opponent (Fowler for Sorokin: 9.329 expected
+  categories against 9.330 without him) and cost a roster spot. When call-ups go past the Active + Bench limit and don't
+  beat staying put, `E.lineupCheck` now keeps the lineup without them.
+- **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
+  the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
+  bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)
+- **"Lineup regulars with 25+ GP are mostly above 80% availability."** The Dec 22 06:07 UTC build counted Carolina at Vegas
+  as played before the NHL's player stats for it were in, so every regular of both teams looked like he had missed it
+  (medians 0.82 and 0.80; 0.97 and 0.95 a build later). In a week not settled yet, `availability()` counts a team's games
+  only up to the most any of its players has. Replayed on the real reports with that game held back: both teams' medians
+  (everyone on them) were 0.755 and 0.698, as published, and are 0.895 and 0.825 with the fix (0.910 and 0.852 once the
+  game is in); with every game in, no player's number changes.
+- **The burst after a week ends (Dec 14 04:12 and Dec 21 04:05 UTC).** The build that runs when Sunday's games end counts the
+  week from the final scoreboard, but the week's files come with the morning build: every Sunday night the day-by-day chart
+  stopped at Saturday and the MVP race was a week short of the season log. The chart's last day is now the scoreboard's
+  final totals less the days on file (only if no other game day is missing), and the week's player lines come from the
+  scoreboard (`DP.scoreWeek`). It has no bench lines, so lineup regrets and the "Clean sheet" trophy wait for the morning.
+- **Checks.** check_season.js: the season simulated with one team's goalies gone (in the playoffs, then in two season weeks)
+  leaves everyone else's record alone; call-ups past the limit only when they beat staying put; the bench is the active
+  roster, healthy first; and the last finished week put back to the night it ended (flow, player lines, regrets; also an
+  estimated score, games still on, and a second missing day). check_avail.py: a game whose stats aren't in is nobody's
+  missed game, one that is in still counts, and a week that can't be read says nothing (it used to count as missed).

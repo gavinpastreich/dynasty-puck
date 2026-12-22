@@ -327,6 +327,7 @@
       d.removeAttribute('data-week');
     };
     if (DP.weekDetail[n]) return fill();
+    if (DP.loadWeek) return DP.loadWeek(n, fill);   // also a week that ended tonight, with no file yet
     var s = document.createElement('script');
     s.src = 'data/weeks/w' + (n < 10 ? '0' : '') + n + '.js';
     s.onload = fill; s.onerror = fill;

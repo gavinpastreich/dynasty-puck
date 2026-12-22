@@ -192,8 +192,18 @@
 
   DP._weekly = { standingsAfter: standingsAfter, strength: strength, stars: stars, nowBits: nowBits }; // for tools/test/check_weekly.js
   DP.weekDetail = DP.weekDetail || {};
+  // a week whose last games ended tonight has no file until the next morning's build (its bench lines come with it): its
+  // player lines are the live scoreboard's, final, the same ones E.history counts the week from. Without this the MVP
+  // race and the week's stars left the week out while the standings and the player's season log had it (every Sunday night)
+  DP.scoreWeek = function (n) {
+    var sc = DP.league && DP.league.score, c = DP.weekDetail[n];
+    if (c && !c.sc) return c;                       // the week's own file
+    if (!sc || sc.week !== n || !sc.final || sc.est || !sc.teams) return null;
+    return c && c.sc === sc ? c : (DP.weekDetail[n] = { n: n, teams: sc.teams, sc: sc, noBench: true });
+  };
   function loadWeek(n, done) {
-    if (DP.weekDetail[n]) return done(DP.weekDetail[n]);
+    var ended = DP.scoreWeek(n);
+    if (ended) return done(ended);
     // only weeks in the build's history have a file (data/weeks/wNN.js): none for the week in progress, so don't ask
     // (each "Day by day" click logged a 404. HQ usability test)
     if (DP.league && DP.league.hist && !DP.league.hist.some(function (h) { return h.n === n; })) return done(null);

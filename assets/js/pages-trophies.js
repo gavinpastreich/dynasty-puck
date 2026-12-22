@@ -43,7 +43,7 @@
     if (cc[0]) add(cc[0].win, { k: 'photo', ic: '📸', name: 'Photo finish', why: 'Won the closest category of the season: ' + E.CATS[cc[0].c].l + ' in week ' + cc[0].n + ' against ' + U.teamName(cc[0].lose) + '.', n: cc[0].n });
     // lineups: no regrets all season
     var ns = W.map(function (w) { return w.n; });
-    if (DP.teamRegrets && DP.weekDetail && ns.length && ns.every(function (n) { return DP.weekDetail[n]; })) {
+    if (DP.teamRegrets && DP.weekDetail && ns.length && ns.every(function (n) { return DP.weekDetail[n] && !DP.weekDetail[n].noBench; })) {
       E.teams.forEach(function (t) { if (only && t !== only) return; if (!DP.teamRegrets(t, ns).length) add(t, { k: 'clean', ic: '🧼', name: 'Clean sheet', why: 'No week this season where a bench or minors swap would have helped.' }); });
     }
     // activity (this season's Fantrax logs)
