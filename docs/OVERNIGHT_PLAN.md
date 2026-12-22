@@ -8,7 +8,14 @@ Nothing here is started until the owner starts a run.
 > Work through docs/OVERNIGHT_PLAN.md from the top, nonstop, until a usage limit stops you. Use parallel helpers. Pick up
 > where the progress log ends. No questions. New things stay on staging. Leave me a morning report.
 
-After a 5-hour limit resets, "continue" is enough: the progress log at the bottom says where things stand.
+**Restarting after a usage limit is automatic** (the owner's instruction, December 22). The owner starts the first run; after
+that nobody needs to type anything:
+- The first thing a run does is create an hourly scheduled task that wakes this same session with "Overnight run: if you
+  stopped, pick up docs/OVERNIGHT_PLAN.md where the progress log ends; if you're still working, carry on."
+- While the usage limit lasts, a wake-up can't do anything. The first one after the reset picks the work up again, so at most
+  about an hour is lost.
+- The task is deleted when the owner says stop or pause, or at the end of December 25, whichever comes first. A pause also
+  means no restart until the owner starts a run again.
 
 ## What goes where
 
@@ -170,4 +177,4 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 22, 23:40** Plan written. Nothing started. Next: 1.1.
+- **Dec 22, 23:40** Plan written. Nothing started; the owner will start the first run. Next: the hourly restart task, then 1.1.
