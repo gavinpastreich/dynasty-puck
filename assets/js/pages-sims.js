@@ -45,7 +45,7 @@
       if (a === b) b = E.teams.find(function (t) { return t !== a; });
       var excl = {}; (q.x || '').split(',').filter(Boolean).forEach(function (id) { excl[id] = 1; });
       var autoInj = q.inj !== '0', useSet = q.set === '1';
-      var h = '<div class="page-head"><h1>🥊 Weekly Matchup Simulator</h1><p class="sub">Weekly lineup lock: each team starts its best 12F / 6D / 2G for the whole week. Real 2026-27 NHL schedule (games per team per fantasy week) and the real Fantrax H2H schedule.</p></div>';
+      var h = '<div class="page-head"><h1>🥊 Weekly Matchup Simulator</h1><p class="sub">Weekly lineup lock: each team starts its best 12F / 6D / 2G for the whole week. Real ' + DP.sy(0) + ' NHL schedule (games per team per fantasy week) and the real Fantrax H2H schedule.</p></div>';
       h += '<div class="controls"><label>Week <select id="m-w">' + weekOptions(w) + '</select></label><label>Team A <select id="m-a">' + U.teamOptions(a) + '</select></label><span class="muted">vs</span><label>Team B <select id="m-b">' + U.teamOptions(b) + '</select></label>' +
         '<button class="btn sm" id="m-sched">Use scheduled opponent</button><label title="Bench players listed OUT / on IR / holding out on Daily Faceoff for the weeks their status implies"><input type="checkbox" id="m-inj"' + (autoInj ? ' checked' : '') + '> Auto-bench injured (DFO list)</label>' +
         '<label title="Use the lineups each team has set in Fantrax (Active slots) instead of the optimal lineup"><input type="checkbox" id="m-set"' + (useSet ? ' checked' : '') + '> Lineups as set in Fantrax</label></div>';
@@ -126,7 +126,7 @@
         '<label>Playoff teams <select id="s-po">' + [[8, '8 (league format)'], [6, '6 (what-if: top-2 byes)'], [4, '4 (what-if)']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === po ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<label title="Standard deviation of a season-long team strength shock">Projection uncertainty <select id="s-noise">' + [[0, 'none'], [2, 'low'], [3.5, 'medium'], [6, 'high']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === noise ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<button class="btn primary" id="s-run">Run again</button><span class="small muted" id="s-status"></span></div>';
-      h += '<div class="card flush"><h2>Projected standings & odds</h2><div class="hint">Win% counts ties as half. Draft slot = expected 2027 league-draft pick (reverse standings; playoff teams pick 7-14 by elimination round, champion 14th).</div><div id="s-table" style="padding:0 12px 12px"><p class="muted">Simulating…</p></div></div>';
+      h += '<div class="card flush"><h2>Projected standings & odds</h2><div class="hint">Win% counts ties as half. Draft slot = expected ' + DP.yr(1) + ' league-draft pick (reverse standings; playoff teams pick 7-14 by elimination round, champion 14th).</div><div id="s-table" style="padding:0 12px 12px"><p class="muted">Simulating…</p></div></div>';
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Seed distribution</h2><div class="hint">Share of simulations ending at each playoff seed: the two division winners are seeds 1-2, then everyone else by category win % (so this is not the same as place in the standings); 9-14 are the teams that miss, best first.</div><div id="s-seeds"></div></div>';
       h += '<div class="card"><h2>' + (me ? esc(U.teamName(me)) + ' week by week' : 'Pick your team for a week-by-week view') + '</h2><div id="s-weeks"></div></div></div>';
       el.innerHTML = h;
@@ -161,7 +161,7 @@
                 { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return U.pct(r.fin, 1); }, cls: 'num' },
                 { k: 'champ', ph: 1, l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' },
                 { k: 'last', l: 'Last', v: function (r) { return r.last; }, f: function (r) { return U.pct(r.last, 1); }, cls: 'num' },
-                { k: 'slot', l: '2027 pick', title: 'Expected league-draft slot', v: function (r) { return E.sum(r.slot.map(function (x, k) { return x * (k + 1); })); }, f: function (r) { return '#' + U.fmt(E.sum(r.slot.map(function (x, k) { return x * (k + 1); })), 1); }, cls: 'num' }
+                { k: 'slot', l: DP.yr(1) + ' pick', title: 'Expected league-draft slot', v: function (r) { return E.sum(r.slot.map(function (x, k) { return x * (k + 1); })); }, f: function (r) { return '#' + U.fmt(E.sum(r.slot.map(function (x, k) { return x * (k + 1); })), 1); }, cls: 'num' }
               ]
             });
             var nt = E.teams.length, sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
@@ -272,8 +272,8 @@
         if (!st.adds.length && !st.drops.length) h2 += '<p class="muted">No moves yet. Add signings or drops above.</p>';
         h2 += '<ul class="list-plain">' + st.adds.map(function (a) { var p = E.byId[a.id]; return '<li>' + ui.pos(p) + '<span>' + (a.kind === 'fa' ? 'Sign ' : 'Re-sign ') + ui.plink(p) + ' <span class="muted small">WAR ' + U.fmt(p.WAR, 1) + '</span></span><span class="num" style="margin-left:auto">' + U.m(a.sal) + '</span><button class="btn sm ghost" data-rm="' + esc(a.id) + '" aria-label="Remove">✕</button></li>'; }).join('') +
           drops.map(function (p) { return '<li>' + ui.pos(p) + '<span>Drop ' + ui.plink(p) + ' <span class="muted small">dead cap ' + U.m(E.deadCap(p)[0]) + ' this season</span></span><span class="num bad" style="margin-left:auto">−' + U.m(p.sal26) + '</span><button class="btn sm ghost" data-rm="' + esc(p.id) + '" aria-label="Remove">✕</button></li>'; }).join('') + '</ul>';
-        h2 += '<div class="stats" style="margin-top:12px">' + DP.statTile('Cap 2026-27', U.m(capA[0].total), 'was ' + U.m(capB[0].total) + ' · space ' + U.m(capA[0].space)) +
-          DP.statTile('Cap 2027-28', U.m(capA[1].total), 'was ' + U.m(capB[1].total)) +
+        h2 += '<div class="stats" style="margin-top:12px">' + DP.statTile('Cap ' + DP.sy(0), U.m(capA[0].total), 'was ' + U.m(capB[0].total) + ' · space ' + U.m(capA[0].space)) +
+          DP.statTile('Cap ' + DP.sy(1), U.m(capA[1].total), 'was ' + U.m(capB[1].total)) +
           DP.statTile('Roster', String(after.length), 'was ' + ros.length) +
           DP.statTile('Exp. cat wins', U.fmt(winsA.total, 1), ui.delta(winsA.total - winsB.total, 1).replace(/<[^>]+>/g, '') + ' vs now') +
           DP.statTile('Projected finish', U.ord(rA.rank), 'was ' + U.ord(rB.rank)) + '</div>';

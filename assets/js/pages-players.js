@@ -9,8 +9,8 @@
     title: 'Players',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, view = q.view || 'value';
-      var h = '<div class="page-head"><h1>📋 Players</h1><p class="sub">Every rostered player plus every free agent with 2025-26 NHL games or a 2026-27 projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';
-      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', '2026-27 projection'], ['last', '2025-26 actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div><div id="pl-t"></div>';
+      var h = '<div class="page-head"><h1>📋 Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';
+      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div><div id="pl-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
@@ -47,7 +47,7 @@
     render: function (el, hsh) {
       var E = DP.E, me = hsh.q.team || DP.state.team;
       var fas = E.P.filter(function (p) { return !p.gm && p.r && p.projGP >= 5; });
-      var h = '<div class="page-head"><h1>🛒 Free-Agent Finder</h1><p class="sub">' + fas.length + ' unowned players with a 2026-27 projection' + (me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected 2026-27 category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
+      var h = '<div class="page-head"><h1>🛒 Free-Agent Finder</h1><p class="sub">' + fas.length + ' unowned players with a ' + DP.sy(0) + ' projection' + (me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected ' + DP.sy(0) + ' category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
       h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span></div>';
       if (me) {
         var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
@@ -65,8 +65,8 @@
       });
       if (me) DP.getSim(function () {
         var box = U.qs('#fa-ctx', el), c = E.contention()[me]; if (!box || !c) return;
-        box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + U.pct(c.champ, 1) + ' title odds: every 2026-27 category win here is worth ×' + U.fmt(c.k[0], 2) + ' the league average, so stream aggressively.</div>'
-          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + U.pct(c.champ, 1) + ' title odds, so a 2026-27 category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
+        box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + U.pct(c.champ, 1) + ' title odds: every ' + DP.sy(0) + ' category win here is worth ×' + U.fmt(c.k[0], 2) + ' the league average, so stream aggressively.</div>'
+          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + U.pct(c.champ, 1) + ' title odds, so a ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
       }, 1500);
       U.qs('#fa-team', el).addEventListener('change', function (e) { DP.go('fa', null, { team: e.target.value }); });
       var draw = function () {
@@ -76,7 +76,7 @@
             { l: 'Status', opts: [['', 'All'], ['wv', 'On waivers'], ['young', 'Age ≤ 23']], fn: function (p, v) { return v === 'wv' ? p.wv : (p.age || 30) <= 23; } }],
           cols: [
             { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'pos', l: 'Pos', v: function (p) { return p.slot; }, f: ui.pos },
-            me ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected 2026-27 category wins for your team', v: function (p) { return p._fit !== undefined ? p._fit : null; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint" title="Being worked out">…</span>'; } } : null,
+            me ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected ' + DP.sy(0) + ' category wins for your team', v: function (p) { return p._fit !== undefined ? p._fit : null; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint" title="Being worked out">…</span>'; } } : null,
             me ? { k: 'helps', l: 'Helps most', v: null, f: function (p) { if (!p._by) return ''; return '<span class="small">' + p._by.map(function (x, c) { return [c, x]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
             { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); } },
             { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Hot & Cold page.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
@@ -137,7 +137,7 @@
       };
       h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + ps.map(function (p) { return '<th class="num" style="min-width:150px">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm || 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
       h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return p.ct + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
-        row('WAR (2026-27)', function (p) { return p.r ? +p.WAR.toFixed(1) : null; }, 'max') + row('Market value $M', function (p) { return +p.mkt.toFixed(2); }, 'max') +
+        row('WAR (' + DP.sy(0) + ')', function (p) { return p.r ? +p.WAR.toFixed(1) : null; }, 'max') + row('Market value $M', function (p) { return +p.mkt.toFixed(2); }, 'max') +
         row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + row('Dynasty (league lens)', function (p) { return +E.dvWith(p, E.fitLeagueLens()).toFixed(1); }, 'max') +
         row('Career NHL GP', function (p) { return p.cgp || 0; }) + row('Proj GP', function (p) { return p.projGP; }, 'max') +
         row('Dynasty floor', function (p) { return +DP.E.dvRange(p).lo.toFixed(1); }, 'max') + row('Dynasty ceiling', function (p) { return +DP.E.dvRange(p).hi.toFixed(1); }, 'max') +
@@ -187,7 +187,7 @@
       var h = '<div class="page-head"><h1>🥇 Leaderboards</h1><p class="sub">Contracts, dynasty value, prospect pools, roster age and cap efficiency across the league.</p></div><div class="grid g2">';
       var top = function (title, hint, rows, f) { return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div><ol class="list-plain">' + rows.map(function (p, i) { return '<li><span class="rank">' + (i + 1) + '</span>' + f(p) + '</li>'; }).join('') + '</ol></div>'; };
       var pl = function (right) { return function (p) { return ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + U.teamLabel(p.gm) + ' · ' + ui.pill(p.ct) + ' ' + U.m(p.sal26) + '</span></span><span class="num" style="margin-left:auto">' + right(p) + '</span>'; }; };
-      h += top('Best contracts (surplus)', 'Market value minus 2026-27 salary. MNR at $0 excluded.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; }, true)).slice(0, 10), pl(function (p) { return '<b class="good">' + U.sm(p.surplus) + '</b>'; }));
+      h += top('Best contracts (surplus)', 'Market value minus ' + DP.sy(0) + ' salary. MNR at $0 excluded.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; }, true)).slice(0, 10), pl(function (p) { return '<b class="good">' + U.sm(p.surplus) + '</b>'; }));
       h += top('Most valuable MNR contracts', 'MNR players produce at $0 until they graduate; ranked by this-season WAR.', owned.filter(function (p) { return p.ct === 'MNR' && p.r; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'; }));
       h += top('Dynasty value', 'Discounted category wins over 7 seasons net of cap cost.', E.P.slice().sort(U.by(function (p) { return p.DV; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.DV, 1) + '</b>'; }));
       h += top('Cap efficiency', 'WAR per $1M of salary (min $3M salary).', owned.filter(function (p) { return p.sal26 >= 3 && p.r; }).sort(U.by(function (p) { return p.WAR / p.sal26; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.WAR / p.sal26, 2) + '</b> /$M'; }));

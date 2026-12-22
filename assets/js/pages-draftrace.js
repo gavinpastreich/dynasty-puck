@@ -9,13 +9,13 @@
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
-  var N = 1500, SEED = 9091, YEAR = 2027;
+  var N = 1500, SEED = 9091, YEAR = DP.E.Y0 + 1;
 
   // value of a YEAR pick of `round` whose original team has draft-slot odds d (same as E.pickValue, model lens)
   DP.slotPickValue = function (d, round) {
     var E = DP.E, c = E.pickCurve(), n = E.teams.length, L = E.LENS_MODEL, v = 0;
     for (var k = 0; k < n; k++) v += (d ? d[k] : 1 / n) * c[Math.max(0, Math.min(c.length - 1, (round - 1) * n + k))];
-    return v * Math.pow(L.disc, Math.max(0, YEAR - 2026)) * L.pick;
+    return v * Math.pow(L.disc, Math.max(0, YEAR - DP.E.Y0)) * L.pick;
   };
   var expSlot = function (d) { return d.reduce(function (a, x, k) { return a + x * (k + 1); }, 0); };
 
@@ -85,7 +85,7 @@
             var o1 = r.r1 ? r.r1.pk.owner : null;
             return '<tr class="' + (r.t === me ? 'mine' : o1 === me ? 'opp' : '') + '"><td class="num"><b>' + U.fmt(r.exp, 1) + '</b></td><td class="nw">' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num">' + U.pct(r.p1, 1) + '</td><td class="num">' + U.pct(r.top3) + '</td><td class="num"><b>' + U.fmt(r.tot, 1) + '</b></td><td class="num">' + (r.rec ? r.rec.W + '-' + r.rec.L + '-' + r.rec.T : '–') + '</td><td class="num">' + U.pct(r.po) + '</td><td>' + heat(r.slot) + '</td><td class="nw">' +
               (o1 ? (o1 === r.t ? '<span class="muted small">own pick</span>' : U.teamChip(o1, { link: 1 }) + ' <span class="badge info">traded</span>') + ' <span class="faint small">' + U.fmt(r.r1.v, 1) + '</span>' : '<span class="faint">–</span>') + '</td></tr>';
-          }).join('') + '</tbody></table></div></div><p class="small muted">Exp. = the expected draft slot. Each square is one pick (1 to 14), darker = likelier. Pick values are model dynasty value (the same scale as players): the slot odds × the value the league\'s 2026 draft produced at each slot.' + (me ? ' Your row is highlighted; a row marked like an opponent is a team whose ' + YEAR + ' 1st you own.' : '') + '</p>';
+          }).join('') + '</tbody></table></div></div><p class="small muted">Exp. = the expected draft slot. Each square is one pick (1 to 14), darker = likelier. Pick values are model dynasty value (the same scale as players): the slot odds × the value the league\'s ' + DP.yr(0) + ' draft produced at each slot.' + (me ? ' Your row is highlighted; a row marked like an opponent is a team whose ' + YEAR + ' 1st you own.' : '') + '</p>';
         // holders
         hh += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🎟️ Who holds the tickets</h2><div class="hint">Every ' + YEAR + ' pick by its current owner, valued with the original team\'s slot odds.</div><ol class="list-plain drh">' + D.holders.filter(function (o) { return o.picks.length; }).map(function (o) {
           return '<li class="' + (o.t === me ? 'mine' : '') + '"><span class="drh-t">' + U.teamChip(o.t, { link: 1 }) + '</span><span class="drh-p small">' + o.picks.map(function (x) { return 'R' + x.pk.round + (x.pk.orig !== o.t ? ' <span class="muted">(' + esc(U.teamAbbr(x.pk.orig)) + ', ~' + Math.round(x.exp) + ')</span>' : ' <span class="faint">~' + Math.round(x.exp) + '</span>'); }).join(' · ') + '</span><b class="drh-v num">' + U.fmt(o.v, 1) + '</b></li>';

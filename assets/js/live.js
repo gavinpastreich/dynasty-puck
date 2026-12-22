@@ -153,7 +153,7 @@
   };
 
   live.describe = function (c) {
-    if (c.type === 'cap') return '<span class="pos">$</span> ' + esc(U.teamName(c.to)) + (c.adj > c.was ? ' took in ' : ' sent ') + U.m(Math.abs(c.adj - c.was), 1) + ' of cap space: its 2026-27 cap is now ' + U.m(c.cap, 1);
+    if (c.type === 'cap') return '<span class="pos">$</span> ' + esc(U.teamName(c.to)) + (c.adj > c.was ? ' took in ' : ' sent ') + U.m(Math.abs(c.adj - c.was), 1) + ' of cap space: its ' + DP.sy(0) + ' cap is now ' + U.m(c.cap, 1);
     var p = c.p, money = function (s) { return c.ct === 'MNR' ? 'MNR' : c.ct + ' ' + U.m(s / 1e6); };
     if (c.type === 'add') return esc(U.teamName(c.to)) + ' added ' + DP.ui.plink(p) + ' (' + money(c.sal) + ')';
     if (c.type === 'drop') return esc(U.teamName(c.from)) + ' dropped ' + DP.ui.plink(p);

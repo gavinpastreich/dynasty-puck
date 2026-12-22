@@ -10,7 +10,7 @@
   DP.pages = DP.pages || {};
   var ROSTER = 23; // Active + Bench
   var EVENT = { ufa: 'UFA (to the auction)', rfa: 'RFA decision', elcup: 'ELC up', sign: 'ELC to sign' };
-  var yr = function (y) { return 2026 + y; };
+  var yr = function (y) { return DP.E.Y0 + y; };
   var known = function (v) { return v !== null && v !== undefined; };
 
   // ---------------------------------------------------------------- one player under a plan
@@ -134,7 +134,7 @@
     if (!signed && s === 'ELC ext') return td('c-re', U.m(c) + '<span>ELC ext</span>', '1-year ELC extension, then UFA');
     if (!signed && /^RFA/.test(s)) return td('c-re', U.m(c) + '<span>re-sign</span>', 'Re-signed as an RFA (' + s.replace('RFA ', '') + ' deal): a planned or modeled call, not signed yet');
     var off = y === 0 ? E.offCap(r.p) : null;
-    return td('c-con' + (off ? ' c-off' : ''), U.m(c) + (off ? '<span>' + (off === 'IR' ? 'IR' : 'minors') + '</span>' : ''), off ? 'Off the 2026-27 cap while in ' + (off === 'IR' ? 'an IR' : 'a Minors') + ' slot' : 'Under contract');
+    return td('c-con' + (off ? ' c-off' : ''), U.m(c) + (off ? '<span>' + (off === 'IR' ? 'IR' : 'minors') + '</span>' : ''), off ? 'Off the ' + DP.sy(0) + ' cap while in ' + (off === 'IR' ? 'an IR' : 'a Minors') + ' slot' : 'Under contract');
   }
   function planTab(box, t) {
     var E = DP.E, plan = U.store.get('plan_' + t, {}), P = DP.planFor(t, plan), base = DP.planFor(t, {}), Y = E.YEARS, n1 = P.yrs[1], minS = E.RULES.minSalary;
@@ -183,7 +183,7 @@
       foot('Open spots', function (o) { return o.open < 0 ? '<span class="bad" title="More players than Active + Bench spots: some go to the minors (MNR) or are let go">' + (-o.open) + ' over</span>' : o.open; }) +
       foot('F · D · G', function (o) { return ['F', 'D', 'G'].map(function (k) { return '<span class="' + (o.y > 0 && o.pos[k] < need[k] ? 'warn' : '') + '">' + (o.pos[k] || 0) + '</span>'; }).join(' · '); }) +
       foot('MNR prospects <span class="faint small">$0</span>', function (o) { return o.mnr; }) + '</tfoot></table></div>' +
-      '<p class="small muted" style="padding:0 14px">2026-27 is the roster as it stands in Fantrax (Active and Bench slots count against the cap; IR and Minors slots don\'t). Later seasons count every contract, because nobody knows yet who will be on IR or in the minors. A graduated MNR signs his ELC the summer after he graduates: $' + E.RULES.elcSalary + 'M for 1 or 2 years, your choice. Re-sign prices follow the league rules; decisions after the first one on each player follow the model. Auction prices are projections.</p></div>';
+      '<p class="small muted" style="padding:0 14px">' + DP.sy(0) + ' is the roster as it stands in Fantrax (Active and Bench slots count against the cap; IR and Minors slots don\'t). Later seasons count every contract, because nobody knows yet who will be on IR or in the minors. A graduated MNR signs his ELC the summer after he graduates: $' + E.RULES.elcSalary + 'M for 1 or 2 years, your choice. Re-sign prices follow the league rules; decisions after the first one on each player follow the model. Auction prices are projections.</p></div>';
     if (far.length) h += '<details class="card" style="margin-top:14px"><summary><b>' + far.length + ' prospects further out</b> <span class="small muted">MNR players not projected to need an ELC before ' + Y[3] + '</span></summary><ul class="small" style="columns:2;margin:8px 0 0;padding-left:18px">' +
       far.sort(function (a, b) { return (known(a.p.grad) ? a.p.grad : 9) - (known(b.p.grad) ? b.p.grad : 9) || b.p.DV - a.p.DV; }).map(function (r) { return '<li>' + ui.plink(r.p) + ' <span class="faint">' + esc(r.p.slot) + ' · ' + Math.floor(r.p.age || 0) + 'y · ' + (known(r.p.grad) && r.p.grad + 1 <= 6 ? 'ELC from ' + Y[r.p.grad + 1] + ' (projected)' : 'not projected to graduate by ' + Y[6]) + '</span></li>'; }).join('') + '</ul></details>';
     h += '<div class="card" style="margin-top:14px"><h2>Committed money by season</h2><div class="hint">Red line = ' + esc(U.poss(U.teamName(t))) + ' cap each season.</div><div id="pl-chart"></div></div>';
@@ -212,7 +212,7 @@
     var tot = function (o) { return mode === 'signed' ? o.signed + o.dead : o.total; }, cnt = function (o) { return o.y === 0 ? o.n : mode === 'signed' ? o.nSigned : o.n; };
     var ev = E.P.filter(function (p) { return p.gm; }).map(function (p) { var e = DP.contractEvent(p); return e ? { p: p, e: e } : null; }).filter(Boolean);
     var h = '<div class="card flush"><h2>Cap space by team and season</h2><div class="hint">Each team\'s cap space, with what it has committed and how many players that covers. ' +
-      '<b>With the model\'s calls</b> adds the ELCs for MNR players projected to graduate and the re-signs the model would make; <b>signed deals only</b> counts contracts that exist today (plus dead cap). 2026-27 is each team\'s own cap after traded cap space.</div>' +
+      '<b>With the model\'s calls</b> adds the ELCs for MNR players projected to graduate and the re-signs the model would make; <b>signed deals only</b> counts contracts that exist today (plus dead cap). ' + DP.sy(0) + ' is each team\'s own cap after traded cap space.</div>' +
       '<div class="controls" style="padding:0 12px"><div class="seg"><button data-mode="model" class="' + (mode === 'model' ? 'on' : '') + '">With the model\'s calls</button><button data-mode="signed" class="' + (mode === 'signed' ? 'on' : '') + '">Signed deals only</button></div></div><div id="lg-cap" style="padding:0 12px 12px"></div></div>';
     h += '<div class="card flush" style="margin-top:14px"><h2>What comes off the books each summer</h2><div class="hint">Contracts ending and decisions due, by team. <span class="pk c-ufa">UFA</span> rights end, back to the auction (contract up, or 27 and older) · <span class="pk c-re">RFA</span> re-sign decision · <span class="pk c-elc">ELC up</span> entry-level deal ends · <span class="pk c-mnr">sign</span> a graduated MNR needs his ELC. The $ figure is the salary those contracts carry in their last season.</div><div id="lg-exp" style="padding:0 12px 12px"></div></div>';
     h += '<div class="card flush" style="margin-top:14px"><h2>Every contract event, summer by summer</h2><div class="controls" style="padding:0 12px"><div class="seg">' + [1, 2, 3, 4].map(function (k) { return '<button data-s="' + k + '" class="' + (k === s ? 'on' : '') + '">Summer ' + yr(k) + '</button>'; }).join('') + '</div></div><div id="lg-ev" style="padding:0 12px 12px"></div></div>';

@@ -12,7 +12,7 @@
   var GPA = [[3.85, 'A'], [3.5, 'A-'], [3.15, 'B+'], [2.85, 'B'], [2.5, 'B-'], [2.15, 'C+'], [1.85, 'C'], [-1, 'D']];
   var KEYS = [['res', 'Results', '🏒'], ['lin', 'Lineup calls', '🪑'], ['wav', 'Waiver wire', '🛒'], ['trd', 'Trades', '🤝'], ['val', 'Roster value', '📈']];
   DP.GRADE_KEYS = KEYS;
-  var WEEK_START = 0.6, YEAR0 = '2026 offseason';
+  var WEEK_START = 0.6, YEAR0 = DP.yr(0) + ' offseason';
 
   // the cut-offs in words: a grade's letter comes from its rank's place between first (0) and last (1) among the teams
   // with a number (the footnote said "top 15% A", but with 11 teams in Trades ranks 1-2 get an A: eighth data audit)
@@ -32,7 +32,7 @@
     });
   }
   DP.letterFromGpa = function (x) { return GPA.filter(function (g) { return x >= g[0]; })[0][1]; };
-  function inYear(tr) { return tr.season === DP.meta.season || tr.season === YEAR0 || (tr.date || '') >= '2026-07-01'; }
+  function inYear(tr) { return tr.season === DP.meta.season || tr.season === YEAR0 || (tr.date || '') >= DP.yr(0) + '-07-01'; }
 
   // the whole report: needs data/values.js (DP.values) and the week files (details) loaded
   DP.gmReport = function (details) {
@@ -146,7 +146,7 @@
                 KEYS.map(function (k) { return '<td class="nw">' + gl(r.g[k[0]]) + ' <span class="small num">' + num(r, k[0]) + '</span></td>'; }).join('') +
                 '<td class="num small">' + (r.luck !== undefined ? ui.delta(r.luck, 1) : '–') + '</td></tr>';
             }).join('') + '</tbody></table></div></div>';
-          hh += '<p class="small muted">How it is measured: <b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the 2026 offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: ' + letterRule() + '; overall = the average.</p>';
+          hh += '<p class="small muted">How it is measured: <b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the ' + DP.yr(0) + ' offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: ' + letterRule() + '; overall = the average.</p>';
           hh += '<div class="grid g2" style="margin-top:14px">' + G.rows.map(function (r) {
             return '<div class="card grcard' + (r.t === me ? ' mine' : '') + '" id="gr-' + esc(r.t) + '" style="--tc:' + U.teamColor(r.t) + '"><h2>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<span style="margin-left:auto">' + DP.gradeChip(r.overall) + '</span></h2>' +
               '<div class="grrow">' + KEYS.map(function (k) { return '<div class="grcell"><span class="small muted">' + k[2] + ' ' + esc(k[1]) + '</span>' + gl(r.g[k[0]]) + '<span class="small num">' + num(r, k[0]) + '</span></div>'; }).join('') + '</div>' +

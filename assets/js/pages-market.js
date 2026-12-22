@@ -44,7 +44,7 @@
     title: 'Market Check',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, q = hsh.q, D = DP.marketData();
-      var h = '<div class="page-head"><h1>🏷️ Market Check</h1><p class="sub">Our 15 categories against the Fantrax market. Fantrax publishes the average draft position (ADP) of every player across its NHL drafts; most of those leagues score differently from ours. Players our categories like more than the typical drafter are the ones other managers may undervalue, and the reverse. A market signal from Fantrax, next to our model, not part of it. Planning the 2027 auction? Prices, budgets and the pool are in the <a href="#/auction">Auction War Room</a>.</p></div>';
+      var h = '<div class="page-head"><h1>🏷️ Market Check</h1><p class="sub">Our 15 categories against the Fantrax market. Fantrax publishes the average draft position (ADP) of every player across its NHL drafts; most of those leagues score differently from ours. Players our categories like more than the typical drafter are the ones other managers may undervalue, and the reverse. A market signal from Fantrax, next to our model, not part of it. Planning the ' + DP.yr(1) + ' auction? Prices, budgets and the pool are in the <a href="#/auction">Auction War Room</a>.</p></div>';
       if (!D.n) { el.innerHTML = h + '<div class="callout">The Fantrax ADP arrives with the next nightly update.</div>'; return; }
       var R = D.rows;
       var list = function (rows, dir) {
@@ -59,7 +59,7 @@
       h += '<div class="grid g2"><div class="card"><h3>🟢 Our categories like more</h3><div class="hint">In our top 150 and ranked ' + BIG + '+ places higher by our categories than by Fantrax drafters. Their best categories against the drafted pool are listed.</div>' + list(ours, 1) + '</div>' +
         '<div class="card"><h3>🔴 Fantrax drafters like more</h3><div class="hint">In the Fantrax top 150 and ranked ' + BIG + '+ places lower by our categories. Their weakest categories against the drafted pool are listed.</div>' + list(theirs, -1) + '</div></div>' +
         (nOut ? '<p class="small muted">' + nOut + ' drafted player' + (nOut === 1 ? ' is' : 's are') + ' out right now (injury list or holdout) and left out of these two lists: their projection is cut for the games they miss, which is not a category difference. They are in the table with their OUT badge.</p>' : '');
-      el.innerHTML = h + '<div id="mk-t" style="margin-top:14px"></div><p class="small muted">Fantrax rank = place by ADP among the ' + D.n + ' players drafted on average before pick 280 (later than that is rarely or never drafted, so not ranked). Our rank = place by projected 2026-27 WAR in our categories within the same players. Gap = Fantrax rank − our rank. ADP comes from drafts made before the season (one season, redraft); our rank uses the current projection, so part of a gap is the season so far. Dynasty value (age, contract, future seasons) is in its own column.</p>';
+      el.innerHTML = h + '<div id="mk-t" style="margin-top:14px"></div><p class="small muted">Fantrax rank = place by ADP among the ' + D.n + ' players drafted on average before pick 280 (later than that is rarely or never drafted, so not ranked). Our rank = place by projected ' + DP.sy(0) + ' WAR in our categories within the same players. Gap = Fantrax rank − our rank. ADP comes from drafts made before the season (one season, redraft); our rank uses the current projection, so part of a gap is the season so far. Dynasty value (age, contract, future seasons) is in its own column.</p>';
       ui.table(U.qs('#mk-t', el), {
         rows: R, sort: q.sort || 'gap', csv: 'market-check.csv', search: function (r) { return r.p.n + ' ' + (r.p.nt || '') + ' ' + (r.p.gm || ''); },
         rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
@@ -70,7 +70,7 @@
           { k: 'own', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); }, asc: true },
           { k: 'adp', l: 'ADP', cls: 'num', v: function (r) { return r.adp; }, f: function (r) { return U.fmt(r.adp, 1); }, asc: true, title: 'Fantrax average draft position' },
           { k: 'aR', l: 'Fantrax #', cls: 'num', v: function (r) { return r.aR; }, asc: true },
-          { k: 'wR', l: 'Our #', cls: 'num', v: function (r) { return r.wR; }, asc: true, title: 'Rank by projected 2026-27 WAR in our categories, within the drafted players' },
+          { k: 'wR', l: 'Our #', cls: 'num', v: function (r) { return r.wR; }, asc: true, title: 'Rank by projected ' + DP.sy(0) + ' WAR in our categories, within the drafted players' },
           { k: 'gap', l: 'Gap', cls: 'num', v: function (r) { return r.gap; }, f: function (r) { return r.gap ? '<span class="' + (r.gap >= BIG ? 'good' : r.gap <= -BIG ? 'bad' : 'muted') + '">' + (r.gap > 0 ? '+' : '−') + Math.abs(r.gap) + '</span>' : '<span class="faint">0</span>'; }, title: 'Fantrax rank minus our rank: positive = our categories like him more' },
           { k: 'war', l: 'WAR', cls: 'num', v: function (r) { return r.p.WAR; }, f: function (r) { return U.fmt(r.p.WAR, 1); } },
           { k: 'why', l: 'Stands out in', v: null, f: function (r) { return r.gap < 0 && r.dn.length ? '<span class="small">weak in ' + why(r, -1) + '</span>' : '<span class="small">' + why(r, 1) + '</span>'; } },

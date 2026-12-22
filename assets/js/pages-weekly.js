@@ -97,7 +97,7 @@
     tr.moves.forEach(function (m) {
       var v = 0;
       if (m.kind === 'player' && m.id && E.byId[m.id]) v = E.dvWith(E.byId[m.id]);
-      else if (m.kind === 'pick' && m.year >= 2027) v = E.pickValue({ year: m.year, round: m.round, orig: m.orig });
+      else if (m.kind === 'pick' && m.year > DP.E.Y0) v = E.pickValue({ year: m.year, round: m.round, orig: m.orig });
       else if (m.kind === 'pick' && U.draftee(m.year, m.round, m.orig)) v = E.dvWith(U.draftee(m.year, m.round, m.orig));   // used: the player taken with it
       else if (m.kind === 'cap') v = E.assetValue({ kind: 'cap', amt: m.amt, cur: tr.season === DP.meta.season });
       got[m.to] = (got[m.to] || 0) + v;
@@ -266,7 +266,7 @@
       if (X.hot) W2.push('<b>Sell-high alert:</b> ' + ui.plink(X.hot.p) + ' (' + esc(U.teamName(X.hot.p.gm)) + '): ' + esc(DP.luckWhy(X.hot)) + '. <a href="#/luck">Buy Low / Sell High →</a>');
       if (X.cold) W2.push('<b>Buy-low watch:</b> ' + ui.plink(X.cold.p) + ' (' + esc(U.teamName(X.cold.p.gm)) + '): ' + esc(DP.luckWhy(X.cold)) + '.');
       if (X.prospect) W2.push('<b>Prospect of the week:</b> <a href="' + U.hash('radar', null, { p: X.prospect.key }) + '">' + esc(X.prospect.p.n) + '</a>' + (X.prospect.x.owned ? ' (' + esc(U.teamName(X.prospect.p.gm)) + ')' : ' (unowned)') + ', up ' + U.fmt(X.prospect.d['7'].dv, 1) + ' in Radar stock over 7 days.');
-      if (X.draft) W2.push('<b>2027 draft riser:</b> <a href="' + U.hash('draft', null, { p: X.draft.k }) + '">' + esc(X.draft.n) + '</a>, #' + X.draft.m.up.then + ' → #' + X.draft.rk + ' on Tankathon\'s board.');
+      if (X.draft) W2.push('<b>' + DP.yr(1) + ' draft riser:</b> <a href="' + U.hash('draft', null, { p: X.draft.k }) + '">' + esc(X.draft.n) + '</a>, #' + X.draft.m.up.then + ' → #' + X.draft.rk + ' on Tankathon\'s board.');
       if (X.next && X.next.marquee) {
         var mq = X.next.marquee, cl = X.next.closest;
         W2.push('<b>Week ' + X.next.n + (X.next.live ? ' (under way)' : '') + ' marquee:</b> ' + esc(tn(mq.a)) + ' vs ' + esc(tn(mq.b)) + ' (projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
@@ -368,7 +368,7 @@
     D.trades.forEach(function (tr) { out.push('Trade: ' + tr.teams.map(tn).join(' / ') + ' (' + tr.moves.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return m.label; }).join(', ') + ')'); });
     if (X.hot) out.push('Sell-high alert: ' + X.hot.p.n + ' (' + X.hot.p.gm + '), ' + DP.luckWhy(X.hot));
     if (X.prospect) out.push('Prospect of the week: ' + X.prospect.p.n + (X.prospect.x.owned ? ' (' + X.prospect.p.gm + ')' : ' (unowned)'));
-    if (X.draft) out.push('2027 draft riser: ' + X.draft.n + ', #' + X.draft.m.up.then + ' to #' + X.draft.rk + ' on Tankathon');
+    if (X.draft) out.push(DP.yr(1) + ' draft riser: ' + X.draft.n + ', #' + X.draft.m.up.then + ' to #' + X.draft.rk + ' on Tankathon');
     if (X.next && X.next.marquee) out.push('Week ' + X.next.n + (X.next.live ? ' (under way)' : '') + ' marquee: ' + tn(X.next.marquee.a) + ' vs ' + tn(X.next.marquee.b));
     out.push('', 'Full recap: ' + ((DP.meta.alerts && DP.meta.alerts.siteUrl) || '') + '#/weekly?w=' + D.n);
     return out.join('\n');

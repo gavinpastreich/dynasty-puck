@@ -32,7 +32,7 @@
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, all = hsh.q.all === '1', S = DP.stacksData(all), mx = 0;
       S.clubs.forEach(function (C) { Object.keys(C.by).forEach(function (t) { mx = Math.max(mx, C.by[t].war); }); });
-      var h = '<div class="page-head"><h1>🧱 NHL Team Stacks</h1><p class="sub">Which fantasy teams depend on which NHL clubs: players on each team\'s ' + (all ? 'whole roster' : 'active roster (Active + Bench)') + ' by NHL club, shaded by their projected 2026-27 WAR, with each club\'s games this week and next. A light schedule week, a slump or a goalie change at one club hits these rosters together.</p></div>';
+      var h = '<div class="page-head"><h1>🧱 NHL Team Stacks</h1><p class="sub">Which fantasy teams depend on which NHL clubs: players on each team\'s ' + (all ? 'whole roster' : 'active roster (Active + Bench)') + ' by NHL club, shaded by their projected ' + DP.sy(0) + ' WAR, with each club\'s games this week and next. A light schedule week, a slump or a goalie change at one club hits these rosters together.</p></div>';
       h += '<div class="controls"><div class="seg"><button data-all="0" class="' + (all ? '' : 'on') + '">Active roster</button><button data-all="1" class="' + (all ? 'on' : '') + '">Whole roster (incl. minors, IR)</button></div></div>';
       // every team's exposure
       h += '<div class="card"><h2>Biggest exposures</h2><div class="hint">Each team\'s club with the largest share of its projected WAR, and how many clubs its roster spans.</div><div class="tbl-wrap"><table class="t small"><thead><tr><th>Team</th><th>Top club</th><th class="num">Players</th><th class="num">Share of WAR</th><th>Next two</th><th class="num">Clubs</th></tr></thead><tbody>' +
