@@ -64,7 +64,7 @@ const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const rand = (n) => crypto.randomBytes(n).toString('base64url');
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L
 const newPassword = () => { let s = ''; for (let i = 0; i < 8; i++) s += ABC[crypto.randomInt(ABC.length)]; return s.slice(0, 4) + '-' + s.slice(4); };
-const norm = (pw) => String(pw || '').trim();
+const norm = (pw) => (typeof pw === 'string' || typeof pw === 'number' ? String(pw).trim() : '');
 // generated passwords can be typed in any case, with or without the dash; a team's own password is taken as typed
 const variants = (pw) => { const p = norm(pw), v = [p], g = p.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (/^[A-Z0-9]{8}$/.test(g)) v.push(g.slice(0, 4) + '-' + g.slice(4)); return v; };
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
@@ -86,7 +86,7 @@ if (!S && (flag('--new-setup-key') || !acc.setupHash)) {
   saveAcc();
 }
 if (S && flag('--new-setup-key')) { acc.setupKey = rand(18); saveAcc(); }
-const setupOk = (k) => (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
+const setupOk = (k) => typeof k === 'string' && (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
 
 // ------------------------------------------------------------------ the auction on disk: base + records = state
 function recLines(fix) {
@@ -283,6 +283,7 @@ function commit() {
 setInterval(() => { try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
 setInterval(() => { if (S && S.v !== lastBackupV && nowMs() - lastBackupAt >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
 function act(sess, a, ip) {
+  a = JSON.parse(JSON.stringify(a));   // as the record will read it back (a number like 1e999 is written as null), so a replay does the same
   let ticked = false, res, r;
   try {
     res = durably(() => {
@@ -299,7 +300,8 @@ function act(sess, a, ip) {
   if (res.ok) commit();
   else {
     if (ticked) commit();
-    try { fs.appendFileSync(F_REF, JSON.stringify({ at: r.at, by: r.by, a, err: res.err, ip: sha(ip).slice(0, 12) }) + '\n'); } catch (e) { /* only a record */ }
+    const big = JSON.stringify(a).length > 4000;   // (a refused move can be up to 512 KB: only its start is kept)
+    try { fs.appendFileSync(F_REF, JSON.stringify({ at: r.at, by: r.by, a: big ? { type: a.type.slice(0, 40), start: JSON.stringify(a).slice(0, 1000) } : a, err: res.err, ip: sha(ip).slice(0, 12) }) + '\n'); } catch (e) { /* only a record */ }
   }
   return res;
 }
@@ -341,7 +343,7 @@ function body(req, max) {
       n += d.length; if (n > max) { over = true; parts.length = 0; reject(Object.assign(new Error('Too big'), { code: 413 })); return; }
       parts.push(d);
     });
-    req.on('end', () => { if (over) return; try { resolve(n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
+    req.on('end', () => { if (over) return; try { const v = n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
     req.on('error', reject);
   });
 }
@@ -422,8 +424,8 @@ const routes = {
   'POST /api/login': async (req, res, sess, ip) => {
     const b = await body(req, 4096);
     if (!S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
-    const team = String(b.team || ''), isC = team === '*commish*';
-    if (!isC && !acc.teams[team]) return send(res, 400, { ok: false, err: 'Pick your team' });
+    const team = typeof b.team === 'string' ? b.team : '', isC = team === '*commish*';
+    if (!isC && !Object.prototype.hasOwnProperty.call(acc.teams, team)) return send(res, 400, { ok: false, err: 'Pick your team' });
     const kT = 'pw:' + ip + ':' + team, kIp = 'pwip:' + ip;
     if (peek(kT, 8, 9e5) || peek(kIp, 40, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords from here: wait 15 minutes, or ask the commissioner for a new one' });
     const good = isC ? pwOk(acc.commish, b.password) : pwOk(acc.teams[team], b.password);
@@ -552,8 +554,8 @@ const routes = {
   },
   'POST /api/team-password': async (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    const b = await body(req, 4096), t = String(b.team || '');
-    if (!acc.teams[t]) return send(res, 400, { ok: false, err: 'No such team' });
+    const b = await body(req, 4096), t = typeof b.team === 'string' ? b.team : '';
+    if (!Object.prototype.hasOwnProperty.call(acc.teams, t)) return send(res, 400, { ok: false, err: 'No such team' });
     const pw = newPassword(); acc.teams[t] = setPw(pw);
     const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team');
     AL.forget(t);   // whoever had the old password may have pointed the team's email alerts somewhere
@@ -589,7 +591,7 @@ const routes = {
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
   'POST /api/restore': async (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    const b = await body(req, 4096), f = String(b.file || '');
+    const b = await body(req, 4096), f = typeof b.file === 'string' ? b.file : '';
     if (!/^[\w.-]+\.json$/.test(f) || backupsByTime().indexOf(f) < 0) return send(res, 400, { ok: false, err: 'No such backup' });
     const B = readJson(path.join(DIR, 'backups', f), null);
     if (!B || !B.teams || !B.settings) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });

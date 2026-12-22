@@ -347,7 +347,19 @@ function setupDoc() {
   ok((await fetch(URL0 + '/api/act', { method: 'POST', headers: { Authorization: 'Bearer ' + tok.ROO }, body: 'x'.repeat(600000) })).status === 413, 'a huge body: 413');
   ok((await call('POST', '/api/act', 'garbage-token-that-is-long-enough', { a: { type: 'chat', text: 'x' } })).status === 401, 'a made-up sign-in: 401');
 
+  // odd but valid JSON: answered, never a server error
+  const raw = async (p, tk, b) => (await fetch(URL0 + p, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: b })).status, odd = [];
+  for (const p of ['login', 'elevate', 'watch', 'logout', 'password', 'act', 'alerts', 'setup', 'watch-link', 'team-password', 'commish-password', 'restore']) for (const b of ['null', '5', '[]', '"x"', '{"team":{"toString":1},"password":{"toString":1},"old":{"toString":1},"file":{"toString":1},"key":{"toString":1},"mid":{},"a":{"type":"bid","lot":{"toString":1}}}']) {
+    if (p === 'logout' || (p === 'watch-link' && b)) continue;
+    const s = await raw('/api/' + p, /^(team-p|commish|restore)/.test(p) ? CM : tok.ROO, b); if (s >= 500 || s === 200) odd.push(p + ' ' + b.slice(0, 20) + ': ' + s);
+  }
+  ok(!odd.length, 'odd JSON answered with a refusal: ' + odd.join('; '));
+  ok((await call('POST', '/api/login', null, { team: 'constructor', password: 'x' })).status === 400, '"constructor" isn\'t a team');
+  await raw('/api/act', tok.ROO, JSON.stringify({ a: { type: 'nominate', pid: 'nobody', junk: 'x'.repeat(400000) } }));
+  ok(fs.readFileSync(path.join(DIR, 'refused.jsonl'), 'utf8').split('\n').every((l) => l.length < 6000), 'a huge refused move is kept short');
+  await raw('/api/act', CM, '{"a":{"type":"cm.team","team":"ROO","budget":2222,"force":1e999}}');
   await kill('SIGTERM');
+  ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'and the records still rebuild the state');
   fs.rmSync(DIR, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction server: ' + pass + ' checks passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
