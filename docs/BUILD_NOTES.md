@@ -60,7 +60,8 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
 - `node tools/test/browser_check.js`: every route at desktop + phone width; page errors, sideways scroll, and
   oversized widgets (a badge once inherited the page-layout `.wrap` class and grew 850px tall).
 - `node tools/test/flows_check.js`: multi-step flows with expected results (trade machine, finder, signing sim,
-  mock draft, auction tracker, search, team picker, theme, CSV upload + reset, phone menu).
+  mock draft, auction tracker, search, team picker, theme, CSV upload + reset, phone menu). Eight parts, three at a time
+  (about 3 minutes); `flows_check.js 4` runs part 4 alone.
 - `node tools/test/interact_check.js`: fuzz; uses every select / tab / slider / button / sort on every route and
   flags page errors, render failures and junk text (NaN, undefined, [object Object]). Slow (~25 min).
 - `node tools/test/check_monkey.js --hq [--steps 2000] [--seed 4] [--width 390|1360|both]`: monkey test; random

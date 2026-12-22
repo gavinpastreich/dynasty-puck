@@ -357,9 +357,15 @@ function sessionOf(req) {
 }
 let accDirty = false;
 setInterval(() => { if (accDirty) { accDirty = false; try { saveAcc(); } catch (e) { console.error('access save:', e.message); } } }, 30000).unref();
-function newSession(t, c, req) {
+const WATCHERS = 150, WATCH_LIVE = 100;
+function newSession(t, c, req, w) {
   const token = rand(32), sid = sha(token);
   acc.sessions[sid] = { t: t || null, c: !!c, at: nowMs(), used: nowMs(), ua: String(req.headers['user-agent'] || '').slice(0, 120) };
+  if (w) {   // a view-only device (the commissioner's watch link): the least recently used go past the limit
+    acc.sessions[sid].w = 1;
+    const all = Object.keys(acc.sessions).filter((k) => acc.sessions[k].w).sort((a, b) => acc.sessions[a].used - acc.sessions[b].used);
+    all.slice(0, Math.max(0, all.length - WATCHERS)).forEach((k) => { delete acc.sessions[k]; });
+  }
   if (t) {   // the least recently used devices of a team sign out past the limit
     const mine = Object.keys(acc.sessions).filter((k) => acc.sessions[k].t === t).sort((a, b) => acc.sessions[a].used - acc.sessions[b].used);
     mine.slice(0, Math.max(0, mine.length - SESSIONS_PER_TEAM)).forEach((k) => { delete acc.sessions[k]; });
@@ -399,7 +405,7 @@ const routes = {
     N.teams.forEach((x) => { pws[x.t] = newPassword(); teams[x.t] = setPw(pws[x.t]); });
     const cpw = typeof b.commishPassword === 'string' && norm(b.commishPassword).length >= 8 ? norm(b.commishPassword) : newPassword() + '-' + newPassword();
     Object.keys(acc.sessions).forEach((k) => ended(k, 'the auction was set up again from the start'));
-    acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {};
+    acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
     N.v = Math.max(N.v, (S && S.v) || 0) + 1;
@@ -430,8 +436,26 @@ const routes = {
     const b = await body(req, 4096), k = 'cpw:' + ip;
     if (peek(k, 8, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords: wait 15 minutes' });
     if (!pwOk(acc.commish, b.password)) { limited(k, 8, 9e5); return send(res, 403, { ok: false, err: 'Wrong commissioner password' }); }
-    acc.sessions[sess.sid].c = true; saveAcc();
+    acc.sessions[sess.sid].c = true; delete acc.sessions[sess.sid].w; saveAcc();
     send(res, 200, { ok: true, me: { t: sess.t, c: true } });
+  },
+  // the commissioner's view-only link: anyone who has it sees what every team sees (the players up, the bids, the prices, the
+  // chat), and can't bid, nominate or write. Only the key's hash is kept, so a new link ends the old one
+  'POST /api/watch-link': async (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    const b = await body(req, 1024), key = b.off ? '' : rand(18);
+    if (b.off) delete acc.watch; else acc.watch = { h: sha(key), at: nowMs() };
+    const n = dropSessions((s) => s.w, 'the commissioner turned that view-only link off');
+    saveAcc();
+    send(res, 200, { ok: true, key: key || undefined, signedOut: n });
+  },
+  'POST /api/watch': async (req, res, sess, ip) => {
+    const b = await body(req, 1024), k = 'watch:' + ip;
+    if (!S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
+    if (peek(k, 20, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
+    if (!acc.watch || typeof b.key !== 'string' || !crypto.timingSafeEqual(Buffer.from(sha(b.key)), Buffer.from(acc.watch.h))) { limited(k, 20, 9e5); return send(res, 403, { ok: false, err: 'That view-only link has been turned off. Ask the commissioner for the new one' }); }
+    if (limited('watchnew:' + ip, 30, 36e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait an hour' });
+    send(res, 200, { ok: true, token: newSession(null, false, req, true), me: { t: null, c: false } });
   },
   'POST /api/logout': async (req, res, sess) => {
     if (!sess) return send(res, 200, { ok: true });
@@ -455,7 +479,7 @@ const routes = {
   },
   'GET /api/me': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
-    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : 'Commissioner' });
+    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : sess.w ? 'Watching (view only)' : 'Commissioner' });
   },
   'GET /api/state': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
@@ -470,6 +494,7 @@ const routes = {
   },
   'POST /api/act': async (req, res, sess, ip) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
+    if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link: sign in as your team to take part' });
     if (limited('act:' + sess.sid, 60, 10000)) return send(res, 429, { ok: false, err: 'Slow down: too many moves in a few seconds' });   // a runaway script, not a person
     const b = await body(req, 512000), a = b && b.a;
     if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
@@ -508,10 +533,11 @@ const routes = {
     if (!s || !S) return send(res, 401, { ok: false, err: 'Not signed in' });
     const mine = Array.from(streams).filter((c) => c.sid === tk.sid);
     if (mine.length >= 6) { try { mine[0].res.end(); } catch (e) { /* gone */ } streams.delete(mine[0]); }
+    if (s.w && Array.from(streams).filter((c) => c.w).length >= WATCH_LIVE) return send(res, 503, { ok: false, err: 'Too many people are watching' });
     if (streams.size >= 400) return send(res, 503, { ok: false, err: 'Too many open rooms' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 3000\n\n');
-    const c = { res, t: s.t, c: s.c, sid: tk.sid, seq: Math.max(0, Math.min(S.seq, +q.get('seq') || 0)) };
+    const c = { res, t: s.t, c: s.c, w: s.w ? 1 : 0, sid: tk.sid, seq: Math.max(0, Math.min(S.seq, +q.get('seq') || 0)) };
     streams.add(c);
     req.on('close', () => streams.delete(c));
     push(c);
@@ -521,8 +547,8 @@ const routes = {
   // ---------------------------------------------------------------- the commissioner
   'GET /api/devices': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    const out = Object.keys(acc.sessions).map((k) => { const s = acc.sessions[k]; return { t: s.t, c: s.c, at: s.at, used: s.used, ua: s.ua, live: Array.from(streams).some((x) => x.sid === k), me: k === sess.sid }; });
-    send(res, 200, { ok: true, alerts: AL.status(), devices: out, pwChanged: Object.keys(acc.teams).reduce((o, t) => { o[t] = acc.teams[t].at; return o; }, {}) });
+    const out = Object.keys(acc.sessions).map((k) => { const s = acc.sessions[k]; return { t: s.t, c: s.c, w: s.w ? 1 : undefined, at: s.at, used: s.used, ua: s.ua, live: Array.from(streams).some((x) => x.sid === k), me: k === sess.sid }; });
+    send(res, 200, { ok: true, alerts: AL.status(), watch: acc.watch ? acc.watch.at : 0, devices: out, pwChanged: Object.keys(acc.teams).reduce((o, t) => { o[t] = acc.teams[t].at; return o; }, {}) });
   },
   'POST /api/team-password': async (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });

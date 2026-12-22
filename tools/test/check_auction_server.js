@@ -307,6 +307,28 @@ function setupDoc() {
   ok(!/"nq"/.test(await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((x) => x.text())), '... nor in the commissioner\'s download');
   clk.forEach((s) => s.ctl.abort());
 
+  // the view-only link: sees what every team sees, takes no part, ends when it's turned off or replaced
+  ok((await call('POST', '/api/watch-link', tok.SPG, {})).status === 403, 'a manager can\'t make a view-only link');
+  ok((await call('POST', '/api/watch', null, { key: 'x' })).status === 403, 'no view-only way in before the commissioner makes a link');
+  const wl = await call('POST', '/api/watch-link', CM, {}), wt = await call('POST', '/api/watch', null, { key: wl.key });
+  ok(wl.ok && wl.key.length >= 20 && wt.ok && wt.me.t === null && wt.me.c === false, 'the commissioner makes a view-only link, and it opens the room');
+  const wv = (await call('GET', '/api/state', wt.token)).view, ov = (await call('GET', '/api/state', tok.T9)).view;
+  ok(wv.lots.length === ov.lots.length && wv.teams.length === ov.teams.length && !(wv.my && (Object.keys(wv.my.maxes || {}).length || wv.my.nq)), 'a watcher sees the lots and teams, and nobody\'s max bids or queue');
+  const wst = stream(wt.token); await sleep(300);
+  for (const a of [{ type: 'chat', text: 'hi' }, { type: 'bid', lot: (ov.lots[0] || {}).id || 'L1', amt: 5000 }, { type: 'nominate', pid: avail[0], amt: 100 }, { type: 'cm.pause', why: 'x' }]) ok((await act(wt.token, a)).status === 403, 'a watcher can\'t ' + a.type);
+  for (const p of ['/api/devices', '/api/export', '/api/backups', '/api/alerts']) ok((await call('GET', p, wt.token)).status === 403, 'nor open ' + p);
+  ok((await call('POST', '/api/watch-link', wt.token, {})).status === 403 && (await call('POST', '/api/password', wt.token, { old: 'x', password: 'abcdefgh' })).status === 401, 'nor make links or change a password');
+  await act(CM, { type: 'chat', text: 'for the watchers' }); await sleep(250);
+  ok(wst.log.some((e) => e.x === 'for the watchers'), 'a watcher\'s page is live');
+  ok((await call('GET', '/api/devices', CM)).devices.some((d) => d.w), 'the commissioner sees who is watching in the device list');
+  ok(fs.readFileSync(path.join(DIR, 'access.json'), 'utf8').indexOf(wl.key) < 0, 'the server keeps only the link\'s hash');
+  const wl2 = await call('POST', '/api/watch-link', CM, {});
+  ok(wl2.signedOut >= 1 && (await call('GET', '/api/state', wt.token)).status === 401 && (await call('POST', '/api/watch', null, { key: wl.key })).status === 403, 'a new link ends the old one and signs its watchers out');
+  await call('POST', '/api/watch-link', CM, { off: true });
+  ok((await call('POST', '/api/watch', null, { key: wl2.key })).status === 403, 'turned off, it lets nobody in');
+  ok((await call('GET', '/api/state', tok.T9)).status === 200, 'teams stay signed in through all of that');
+  wst.ctl.abort();
+
   // starting over needs the key, the commissioner and the words
   ok((await call('POST', '/api/setup', tok.SPG, { key, setup: setupDoc(), confirm: 'START OVER' })).status === 403, 'a manager can\'t start over, even with the key');
   ok((await call('POST', '/api/setup', CM, { key: 'wrong', setup: setupDoc(), confirm: 'START OVER' })).status === 403, 'starting over needs the setup key');

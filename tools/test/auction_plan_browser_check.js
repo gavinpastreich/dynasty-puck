@@ -141,6 +141,22 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(rb.ok && await until(cm, (x) => DP.AU.v.lots.find((l) => l.pid === x[0]).ends === x[1] + 12e5, [q[0], e0]), 'a new high bid adds 20 minutes to the clock, on every device');
   await go(b, 'auction-market', '#aur-mk .stats');
   ok(await fits(b) && await b.locator('#aur-mk table').count() === 3, 'the market page fits a phone');
+  // ---- his card from the room, with a bid on it; the board through a view-only link
+  const a2 = await login(T1); await go(a2, 'auction-room', '.aur-lot .plink');
+  await a2.click('.aur-lot .plink[data-pid="' + q[0] + '"]'); await a2.waitForSelector('.aur-pcard [data-cbid]');
+  ok(/Up for bids/.test(await a2.locator('.aur-pcard').innerText()) && await a2.locator('#modal-body h2').count() > 0, 'a name in the room opens his card: where he stands here, then what HQ knows');
+  await a2.click('.aur-pcard [data-cbid]');
+  ok(await until(a2, () => /you lead/.test((document.querySelector('.aur-pcard') || {}).textContent || '')), 'a bid from the card counts, and the card follows it');
+  await a2.evaluate(() => DP.ui.closeModal());
+  await go(cm, 'auction-admin', '[data-srv=watch]'); await cm.click('[data-srv=watch]'); await cm.click('[data-srv=watchnew]'); await cm.waitForSelector('#aur-wl input');
+  const link = await cm.inputValue('#aur-wl input'), [tv, wp] = await Promise.all([mk('tv', { viewport: { width: 1920, height: 1080 } }), mk('watch phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })]);
+  await Promise.all([tv.goto(link), wp.goto(link)]); await Promise.all([tv.waitForSelector('.bd-lot'), wp.waitForSelector('.bd-lot')]);
+  ok(await tv.locator('.bd-lot').count() === await cm.evaluate(() => DP.AU.v.lots.length) && await tv.locator('.bd-side tbody tr').count() === 14 && await fits(tv) && await fits(wp), 'the view-only link opens the board, on a TV and on a phone');
+  ok(await tv.evaluate(() => !/watch=/.test(location.href)), 'the link\'s key leaves the address bar');
+  const bdA = await tv.locator('.bd-lot .bd-a').first().innerText(); await b.evaluate((p) => { const L = DP.AU.v.lots.find((l) => l.pid === p); return DP.AU.act({ type: 'bid', lot: L.id, amt: L.bid + 100 }); }, q[0]);
+  ok(await until(tv, (x) => document.querySelector('.bd-lot .bd-a').innerText !== x, bdA), 'a bid shows on the board by itself');
+  await go(wp, 'auction-room', '.aur-lot');
+  ok(await wp.locator('.aur-lot [data-bid], .aur-lot button.primary').count() === 0 && /view-only/.test(await wp.locator('#aur-bar').innerText()), 'a watcher\'s room has no bid buttons, and says it\'s view only');
   await cm.evaluate((p) => DP.AU.act({ type: 'cm.close', lot: DP.AU.v.lots.find((l) => l.pid === p).id }), q[0]).catch(() => {});
   await go(cm, 'auction-results', '[data-cpk]');
   const kept = await cm.evaluate(() => DP.AU.v.calls.filter((c) => c.pick > 0).length);

@@ -88,6 +88,12 @@ The room is three parts:
 10. **Market** (during the auction): how prices compare with HQ's estimates so far, overall and by position; the cap space
    and open spots left league-wide against the value left; the best players left, with how many teams can still pay the
    estimate; what each team still needs; the sales furthest under and over the estimate. The estimates are HQ's model.
+11. **A player's card**: tap a name in the room, on your list, in the calls, the market or the results. It opens HQ's
+   card (this season's stats, projection, value, age, contract) with where he stands in the auction on top: the bid and
+   clock with a Bid button, your max, ★ and the queue.
+12. **📺 Board**: the whole auction on one screen, for a TV or a second monitor: every player up with the price, leader
+   and clock, the last sales, and each team's money, top bid and open spots. **Full screen** keeps the screen on where
+   the browser allows it. It updates by itself.
 
 The **practice room** (Sign in & setup → Practice room → **Start a practice auction**) runs a short auction on your device against bots that
 bid off HQ's values. Use it to learn the buttons before the real one. Tick **Make my contract calls first** to try those too.
@@ -231,6 +237,11 @@ the bids they made are in the history.
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
 - **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device.
+- **View-only link** (Commissioner → Server → **👀 View-only link**): for a TV, a co-owner or a friend. Whoever opens it
+  sees what every team sees (the players up, bids, prices, cap space, the chat) and can't bid, nominate, chat or see
+  anyone's max bids or queue; the server refuses it, not just the page. It opens on the Board. The link is shown once;
+  making a new one, or turning it off, signs out everyone who used the old one. A device already signed in as a team
+  stays that team. At most 150 watching devices, 100 at once.
 - **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again for a
   restore.
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
@@ -509,10 +520,11 @@ Run these before any change to the room goes out:
   - results and the contract-sheet rows;
   - every commissioner tool (a take-down clears only the nominator's max; reopening a sale takes its token back);
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (121 checks):
+- `node tools/test/check_auction_server.js`: the server (140 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids;
+  - the view-only link: sees the room, can't do anything in it, ends when it's replaced or turned off;
   - the record file and `--verify`;
   - backups and `--restore`;
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
@@ -566,10 +578,11 @@ Run these before any change to the room goes out:
 
   Needs Playwright.
 - `node tools/test/auction_plan_browser_check.js`: before and around the auction, with a commissioner on a computer and a
-  phone and two managers (33 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
+  phone and two managers (39 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
   reopened, seen on every device; the clocks changed on one device and followed on the others, a half-filled settings form
   included; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
-  the kept contracts' copy; the records replayed. Needs Playwright.
+  the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
+  records replayed. Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
   (49 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;

@@ -1661,6 +1661,28 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-mb { white-space: nowrap; }
 .aur-mb .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 #aur-pxt { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+.aur-pl1 .plink { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
+.aur-pl1 .plink:hover { color: var(--link); }
+.aur-pcard { margin-right: 44px; }
+/* the board: sized off its own width, so it fills a TV and still reads on a laptop */
+.aur-board { container-type: inline-size; background: var(--bg); color: var(--ink); }
+.aur-board:fullscreen { padding: 1.2vw; overflow: auto; }
+.bd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-size: clamp(1rem, 1.7cqw, 2.2rem); margin-bottom: 12px; }
+.bd-st { color: var(--muted); } .bd-n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bd-main { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.bd-lots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.bd-lots[data-n="0"], .bd-lots[data-n="1"] { grid-template-columns: minmax(0, 1fr); } .bd-lots[data-n="2"], .bd-lots[data-n="3"], .bd-lots[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bd-lot { background: var(--card); border: 1px solid var(--line2); border-left: 6px solid var(--tc); border-radius: 12px; padding: 10px 14px; min-width: 0; display: grid; gap: 4px; }
+.bd-p b { display: block; font-size: clamp(1.05rem, 2cqw, 2.4rem); line-height: 1.15; overflow-wrap: anywhere; } .bd-p span { color: var(--muted); font-size: clamp(.8rem, 1.1cqw, 1.3rem); }
+.bd-b { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.bd-a { font-weight: 800; font-size: clamp(1.4rem, 3cqw, 3.6rem); } .bd-c .aur-clk { font-size: clamp(1.05rem, 2cqw, 2.4rem); }
+.bd-l { display: flex; justify-content: space-between; gap: 8px; font-size: clamp(.85rem, 1.25cqw, 1.5rem); }
+.bd-more { grid-column: 1 / -1; color: var(--muted); padding: 12px; font-size: clamp(1rem, 1.6cqw, 1.8rem); }
+.bd-side { font-size: clamp(.82rem, 1.1cqw, 1.35rem); min-width: 0; }
+.bd-side h2 { margin: 0 0 6px; font-size: 1.15em; } .bd-side ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 5px; }
+.bd-side li { display: flex; gap: 6px; align-items: baseline; } .bd-side li b { min-width: 0; overflow-wrap: anywhere; } .bd-side li span:last-child { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink2); }
+.bd-side table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .bd-side th, .bd-side td { text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--line2); } .bd-side th { color: var(--muted); font-weight: 600; } .bd-side th:first-child, .bd-side td:first-child { text-align: left; } .bd-side tr.on td { background: var(--warn-bg); }
+@container (max-width: 760px) { .bd-main { grid-template-columns: minmax(0, 1fr); } .bd-lots, .bd-lots[data-n="2"], .bd-lots[data-n="3"], .bd-lots[data-n="4"] { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); } }
 @media (max-width: 600px) { .aur-mb { white-space: normal; width: 92px; } .aur-mb .btn { width: 84px; margin: 2px 0; } .aur-calls { grid-template-columns: minmax(0, 1fr); } .aur-opts .btn { min-height: 40px; } #aur-nom .aur-pl li { flex-wrap: wrap; } #aur-nom .aur-pl .aur-pn { flex: 1 1 100%; } }
 /* touch screens: the dashboard's quick links under the team card (19px) and the "New on the site" Open links (16px)
    are at least 32px tall to tap (sixth HQ usability test) */
