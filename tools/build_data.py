@@ -957,7 +957,7 @@ def availability(players, sched, season_start, weeks, today):
     reg = [w for w in weeks if not w.get("po") and dt.date.fromisoformat(w["start"]) <= last]
     if not reg:
         return {}, {}, {}
-    gp, wteam = {}, {}
+    gp, wteam, unsettled = {}, {}, []
     for w in reg:
         s, e = dt.date.fromisoformat(w["start"]), dt.date.fromisoformat(w["end"])
         done = e <= last
@@ -968,6 +968,7 @@ def availability(players, sched, season_start, weeks, today):
         if done and st and st.get("e") == w["end"] and st.get("f", "") >= (e + dt.timedelta(days=AV_SETTLE)).isoformat():
             gp[w["n"]] = st["gp"]
             continue
+        unsettled.append(w["n"])
         e2 = min(e, last)
         rows = (API.range_report("skater", "summary", s.isoformat(), e2.isoformat(), max_age_days=0.02)
                 + API.range_report("goalie", "summary", s.isoformat(), e2.isoformat(), max_age_days=0.02))
@@ -1038,6 +1039,25 @@ def availability(players, sched, season_start, weeks, today):
         report's (empty since the NHL dropped it), else his team now. Two teams in a week: his team now, as before."""
         t = wteam.get(w, {}).get(str(nid)) or (row[1] if row else "")
         return t if t and "," not in t and t in tg else team
+
+    # A game counts as evidence only once its player stats are in: the NHL's report can trail a late game by hours, and
+    # until then every player in it looked like he had missed it (the 2026-12-22 06:07 UTC build: Carolina at Vegas not
+    # in yet, and their regulars' median read 0.80-0.82 instead of 0.95-0.97). Some skater plays all of his team's games in a
+    # week, so the busiest player's count is how many are in. Weeks read for good (AV_SETTLE) have them all.
+    held = 0
+    for w in unsettled:
+        busy = Counter()
+        for p in players.values():
+            row = gp[w].get(str(p.get("nhl")))
+            if row and row[0]:
+                tt = week_team(w, p["nhl"], row, p.get("nt") or p.get("t"))
+                busy[tt] = max(busy[tt], row[0])
+        for t, c in tg.items():
+            if c.get(w, 0) > busy[t]:
+                held += c[w] - busy[t]
+                c[w] = busy[t]
+    if held:
+        log(f"Availability: {held} team games not in the NHL's player stats yet, left out until they are")
 
     out, out_long, out_inj, n_ev, n_zero = {}, {}, {}, 0, 0
     for p in players.values():

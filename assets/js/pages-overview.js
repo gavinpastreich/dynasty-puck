@@ -69,10 +69,11 @@
     var E = DP.E, up = chk.start.filter(function (x) { return x.p.fs === 'M' || x.p.fs === 'IR'; }).map(function (x) { return html ? ui.plink(x.p) : esc(x.p.n); });
     var cap = chk.irCap ? chk.irCap.space : E.teamCap(chk.room.team || DP.state.team)[0].space;
     var after = cap + E.sum(R.moves.map(function (x) { return x.how === 'minors' ? 0 : x.free; }));
-    return 'Calling up ' + up.join(' and ') + ' puts ' + (R.now + R.up) + ' players on your Active + Bench (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
+    // no call-ups: the roster itself is over the limit
+    return (up.length ? 'Calling up ' + up.join(' and ') + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
       R.moves.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + (R.short ? ' (and ' + R.short + ' more with no free option)' : '') + '. 2026-27 cap space after all of it: ' + U.m(after) + '. ' +
       (R.alt.length ? 'Other options: ' + R.alt.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + '. ' : '') +
-      'Without calling anyone up, the best lineup projects ' + U.fmt(R.eStay, 1) + ' expected cats (vs ' + U.fmt(chk.eOpt, 1) + ').';
+      (up.length ? 'Without calling anyone up, the best lineup projects ' + U.fmt(R.eStay, 1) + ' expected cats (vs ' + U.fmt(chk.eOpt, 1) + ').' : '');
   };
   // a team's weakest / strongest categories, the same on every page (Team Hub, Trade Deadline): by projected rank of 14,
   // only from the bottom / top half, closer calls by z-score (eighth usability test: the Hub sorted by z, the Deadline by
@@ -481,6 +482,7 @@
         var here = function (x) { return x && document.body.contains(x); };
         DP.loadWeeks(rns, function (details) {
           var box = rbox; if (!here(box)) return;
+          var nChk = details.filter(function (W) { return !W.noBench; }).length;   // weeks with bench lines to check
           if (here(cbx) && DP.carriers) cbx.innerHTML = DP.carriersHtml(DP.carriers(t, details));
           // the trophy case and the GM report card a turn each: both look at every team's season, and with the regrets
           // in the same turn it froze a phone-speed CPU for 0.15 s
@@ -497,8 +499,8 @@
           }, 0); });
           var RR = DP.teamRegrets(t, rns).sort(function (a, b) { return b.n - a.n; });
           var flips = RR.filter(function (x) { return x.flip; }).length, cats = E.sum(RR.map(function (x) { return x.gain / 2; }));
-          box.innerHTML = !rns.length ? '<p class="small muted">After the first week.</p>' : !RR.length ? '<p class="small">No week where a bench swap would have helped. A clean sheet.</p>' :
-            '<p class="small"><b>' + RR.length + '</b> of ' + rns.length + ' weeks had a better option on the bench or in the minors; one swap would have flipped <b>' + flips + '</b> matchup' + (flips === 1 ? '' : 's') + ' (about ' + U.fmt(cats, 1) + ' categories in all).</p><ul class="list-plain">' +
+          box.innerHTML = !nChk ? '<p class="small muted">After the first week.</p>' : !RR.length ? '<p class="small">No week where a bench swap would have helped. A clean sheet.</p>' :
+            '<p class="small"><b>' + RR.length + '</b> of ' + nChk + ' weeks had a better option on the bench or in the minors; one swap would have flipped <b>' + flips + '</b> matchup' + (flips === 1 ? '' : 's') + ' (about ' + U.fmt(cats, 1) + ' categories in all).</p><ul class="list-plain">' +
             RR.map(function (x) { return '<li><span class="wkchip ' + (x.flip ? 'L' : 'T') + '"><span class="wk">W' + x.n + '</span>' + (x.flip ? '<b>flip</b>' : '+' + U.fmt(x.gain / 2, 1)) + '</span><span class="small">' + DP.regretText(x, { team: false }) + '</span></li>'; }).join('') + '</ul>';
         });
       }

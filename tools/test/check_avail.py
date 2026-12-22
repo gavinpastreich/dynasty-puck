@@ -125,9 +125,25 @@ json.dump(W, open(os.path.join(B.AV_DIR, "weeks.json"), "w"))
 answer["on"] = False
 out, _, _ = run(D(2026, 10, 22))
 ok(stored()["2"]["gp"] == W["2"]["gp"], "an empty answer leaves the stored week alone")
-# weeks 1 (0.25) and 2 (0.5) from the store, 4 of 4 each; week 3 (weight 1) unread: 0 of AAA's 2 so far
-ok(abs(out[2] - round((2 + 0.25 * 4 + 0.5 * 4) / (2 + 0.25 * 4 + 0.5 * 4 + 2), 3)) < 1e-9, "the stored week is still used (%s)" % out.get(2))
+# player 2 played every game: 4 of 4 in the stored weeks 1 (0.25) and 2 (0.5). Week 3 couldn't be read, so it says nothing
+# about anyone (it read as 0 of AAA's 2 until 2026-12-22)
+ok(abs(out[2] - 1.0) < 1e-9, "a week that couldn't be read isn't a week missed (%s)" % out.get(2))
+# player 1: the stored weeks are still used, 2 of AAA's 4, then 3 of BBB's 3
+ok(abs(out[1] - round((2 + 0.25 * 2 + 0.5 * 3) / (2 + 0.25 * 4 + 0.5 * 3), 3)) < 1e-9, "the stored week is still used (%s)" % out.get(1))
 answer["on"] = True
+
+# the NHL's player report trails last night's late game (2026-12-22 06:07 UTC, Carolina at Vegas): on Oct 22 AAA's game
+# of Oct 21 (day 16) is on the schedule and played, its player stats aren't in. Nobody missed it
+late = {pid: list(g) for pid, g in games.items()}
+games[2] = [x for x in games[2] if x[0] != 16]
+out, _, _ = run(D(2026, 10, 22))
+ok(abs(out[2] - 1.0) < 1e-9, "a game whose stats aren't in yet is nobody's missed game (%s)" % out[2])
+# player 3 did miss AAA's Oct 19 game (day 14), which is in: week 3 counts 0 of 1
+w3 = (2 + 0.25 * 0 + 0.5 * 3) / (2 + 0.25 * 4 + 0.5 * 4 + 1)
+ok(abs(out[3] - round(w3, 3)) < 1e-9, "a game that is in still counts against who sat it out (%s)" % out[3])
+games.update(late)
+out, _, _ = run(D(2026, 10, 22))
+ok(abs(out[3] - round((2 + 0.5 * 3) / (2 + 1 + 2 + 2), 3)) < 1e-9, "and both games count once the stats are in (%s)" % out[3])
 
 # the injury history: a listed week is left out for the player the listing means. Since 2026-12-18 an entry carries
 # DFO's position group, which tells the two Twin Names apart; older three-field entries still count (fifth data audit)

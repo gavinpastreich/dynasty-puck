@@ -420,7 +420,40 @@ DR.forEach((r) => {
   ok(r.best && r.best.v === mxv && r.best.v >= r.avg && r.ties >= 1, `day records ${r.k}: best single day = ${mxv}`);
 });
 
+// ---- the night a week ends: the scoreboard is final and the standings count the week, but its files (the last day in
+// dNN.js, the player lines in wNN.js) come with the next morning's build. Every Sunday night's build failed the flow and
+// season-log checks above from 2026-12-14 on: the chart stopped at Saturday and the MVP race was a week short
+{
+  const w = HW[HW.length - 1], keepD = w && DP.weekDays[w.n], keepW = w && DP.weekDetail[w.n], H0 = DP.league.hist, S0 = DP.league.score;
+  if (keepD && keepW && keepD.days.length > 2 && H0.some((h) => h.n === w.n)) {
+    const wk = E.weeks[w.n - 1], teams = {};
+    E.teams.forEach((t) => { teams[t] = { tot: w.tot[t], pl: keepW.teams[t].pl, active: keepW.teams[t].active }; });
+    const lastG = w.games.map((g) => DP.matchFlow(w.n, g.a, g.b, 250));
+    const night = (cut, sc) => { DP.weekDays[w.n] = { n: w.n, days: keepD.days.slice(0, -cut) }; delete DP.weekDetail[w.n]; DP.league.hist = H0.filter((h) => h.n !== w.n); DP.league.score = Object.assign({ week: w.n, from: wk.start, to: wk.end, final: true, teams, live: null }, sc); };
+    if (keepD.days[keepD.days.length - 1].d === wk.end) {
+      night(1);
+      const hw = E.history().weeks.find((x) => x.n === w.n);
+      ok(hw && hw.games.length === w.games.length, 'week ended tonight: the standings count it');
+      w.games.forEach((g, i) => {
+        const F = DP.matchFlow(w.n, g.a, g.b, 250), F0 = lastG[i];
+        ok(F.done && F.ok && F.pts.length === F0.pts.length && F.pts.every((p, k) => p.d === F0.pts[k].d && p.ls.join() === F0.pts[k].ls.join() && near(p.win, F0.pts[k].win)), `week ended tonight ${g.a}-${g.b}: the flow ends at the result, as with the morning's files`);
+      });
+      let got = null; DP.loadWeeks([w.n], (d) => { got = d; });
+      ok(got && got.length === 1 && got[0].noBench && E.teams.every((t) => got[0].teams[t].active === teams[t].active), 'week ended tonight: its player lines come from the final scoreboard');
+      ok(DP.lineupRegrets(w.n) === null, 'week ended tonight: no lineup regrets until the bench lines are in');
+      DP.weekDetail[w.n] = keepW; ok(DP.scoreWeek(w.n) === keepW, 'the week\'s own file wins over the scoreboard');
+      night(1, { est: true }); ok(!(DP.matchFlow(w.n, w.games[0].a, w.games[0].b, 250) || {}).done && DP.scoreWeek(w.n) === null, 'an estimated scoreboard ends no week');
+      night(1, { final: false }); ok(DP.scoreWeek(w.n) === null && !DP.matchFlow(w.n, w.games[0].a, w.games[0].b, 250).done, 'games still on: not over');
+      night(2); ok(!DP.matchFlow(w.n, w.games[0].a, w.games[0].b, 250).done, 'another day missing too: the flow stops where the files do');
+    }
+    DP.league.hist = H0; DP.league.score = S0; DP.weekDays[w.n] = keepD; DP.weekDetail[w.n] = keepW;
+  }
+}
+
 // ---- Transactions
+// the week files, plus a week that ended tonight (no file until the morning's build), as the site's DP.loadWeeks has them:
+// the season log and the standings count such a week, so the MVP race must too
+HW.forEach((w) => DP.scoreWeek(w.n));
 const details = Object.values(DP.weekDetail || {});
 const TX = DP.transactions(details), MV = DP.league.moves || [];
 ok(TX.adds.length === MV.filter((m) => m.type === 'add').length && TX.drops.length === MV.filter((m) => m.type === 'drop').length, 'transactions: every add and drop');
@@ -1232,6 +1265,18 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
     ok(E.teams.filter((t) => t !== g[1] && t !== g[2]).every((t) => a[t].W === b[t].W && a[t].L === b[t].L && a[t].T === b[t].T), 'a picked matchup leaves every other team\'s simulated record unchanged');
     ok(b[g[1]].W > a[g[1]].W, 'the picked team wins more categories with the pick');
   }
+  // the same when a team's goalies change (a trade, an injury): a week with no goalie game took fewer random numbers, so
+  // from then on every team drew different luck. The check above only saw it when such a team was near the playoffs
+  // (every nightly from 2026-12-20 on). Here one team plays the playoff weeks, then two weeks of the season, with no goalie
+  {
+  const X = E.teams[0], noG = (w) => E.teamWeek(E.rosters[X].filter((p) => !p.G), w), wks = (list) => Object.assign({}, E.baseline, { [X]: E.baseline[X].map((q, w) => (list.indexOf(w) >= 0 ? noG(w) : q)) });
+  const byT = (r) => { const m = {}; r.forEach((x) => { m[x.t] = x; }); return m; }, same = (p, q, ts) => ts.every((t) => p[t].W === q[t].W && p[t].L === q[t].L && p[t].T === q[t].T);
+  const R0 = byT(E.simSeason({ n: 200, seed: 9 })), PO = byT(E.simSeason({ n: 200, seed: 9, weeks: wks([E.REG_WEEKS, E.REG_WEEKS + 1, E.REG_WEEKS + 2]) }));
+  ok(E.catVec(noG(E.REG_WEEKS)).gpmf[0] === 1, 'sim streams: the test week really has no goalie game');
+  ok(same(R0, PO, E.teams), 'sim streams: no goalie in the playoffs leaves every regular-season record the same');
+  const wA = done + 1, opps = [wA, wA + 1].filter((w) => w < E.REG_WEEKS).map((w) => E.opponent(X, w)), RG = byT(E.simSeason({ n: 200, seed: 9, weeks: wks([wA, wA + 1]) }));
+  ok(!opps.length || same(R0, RG, E.teams.filter((t) => t !== X && opps.indexOf(t) < 0)), 'sim streams: two weeks without a goalie change only that team and its opponents');
+  }
   // Scenario Builder with no picks = the Season Sim (the same 1,500 seasons)
   const R0 = DP.runScenario({}, null), base = E.baseSim(), bb = {}; base.forEach((r) => { bb[r.t] = r; });
   ok(R0.every((r) => r.po === bb[r.t].po && r.ch === bb[r.t].champ && r.dPo === 0 && r.dCh === 0), 'Scenario Builder with no picks = the Season Sim');
@@ -1271,8 +1316,10 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
     // the optimal bench comes from Active/Bench players when there are enough of them
     const lu = chk.opt && chk.opt.lu, used = {}; if (!lu) return;
     lu.F.concat(lu.D, lu.G).forEach((x) => { used[x.p.id] = 1; });
-    const freeAR = ros.filter((p) => !used[p.id] && (p.fs === 'A' || p.fs === 'R') && p.r).length;
-    if (freeAR >= L0.bench) { benchN++; if (lu.bench.every((x) => x.p.fs !== 'M' && x.p.fs !== 'IR')) benchOk++; }
+    // (injured ones count: they hold the spot until they go to IR, and nobody is called up to sit)
+    const free = ros.filter((p) => !used[p.id] && (p.fs === 'A' || p.fs === 'R') && p.r), healthy = free.filter((p) => !E.injuredOut(p, wiR));
+    if (free.length >= L0.bench) { benchN++; if (lu.bench.length === L0.bench && lu.bench.every((x) => x.p.fs !== 'M' && x.p.fs !== 'IR')) benchOk++; }
+    ok(lu.bench.length === Math.min(L0.bench, free.length) && lu.bench.filter((x) => !E.injuredOut(x.p, wiR)).length === Math.min(L0.bench, healthy.length), t + ': the bench is the active roster, healthy players first');
     const nAR = ros.filter((p) => p.fs === 'A' || p.fs === 'R').length, up = chk.start.filter((x) => x.p.fs === 'M' || x.p.fs === 'IR').length;
     if (nAR + up > lim) {
       nRoom++;
@@ -1288,10 +1335,19 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
       const drops = all.filter((m) => m.how === 'drop');
       ok(drops.every((m, i) => i === 0 || E.cmpKeys(E.dropKey(drops[i - 1].p, drops[i - 1].use), E.dropKey(m.p, m.use)) <= 0), t + ': drops ordered by what they cost');
       ok(drops.every((m) => near(m.dead, E.sum(E.deadCap(m.p)), 1e-6) && near(m.cost, E.dropCost(m.p), 1e-9)), t + ': a drop shows its dead cap and cost');
-      ok(typeof R.eStay === 'number' && R.eStay <= chk.eOpt + 1e-9, t + ': the lineup without call-ups is no better than the fix');
+      ok(typeof R.eStay === 'number' && (up ? R.eStay < chk.eOpt : near(R.eStay, chk.eOpt, 1e-9)), t + ': the lineup without call-ups is no better than the fix');
       const txt = DP.roomText(chk);
-      ok(/Active \+ Bench/.test(txt) && R.moves.every((m) => txt.indexOf(m.p.n) >= 0), t + ': the room note names each move');
+      ok(/Active \+ Bench/.test(txt) && !/Calling up  puts/.test(txt) && R.moves.every((m) => txt.indexOf(m.p.n) >= 0), t + ': the room note names each move');
     } else ok(!chk.room, t + ': no roster-room note when the call-ups fit');
+    // call-ups past the limit are only suggested when they win something against this week's opponent: the optimizer
+    // picks by weekly value, and TommyG10's (Fowler for Sorokin, 2026-12-22) was worth -0.001 categories and a drop
+    const no = {}; ros.forEach((p) => { if (p.fs !== 'A' && p.fs !== 'R') no[p.id] = 1; });
+    const free0 = E.teamWeek(ros, wiR, { injuries: true }), upN = free0.lu.F.concat(free0.lu.D, free0.lu.G).filter((x) => no[x.p.id]).length;
+    if (nAR + upN > lim) {
+      const oa = chk.opp && E.setLineupIds(chk.opp), O = chk.opp && E.teamWeek(E.rosters[chk.opp], wiR, oa ? { only: oa, injuries: true } : { injuries: true });
+      const ex = (A) => (O ? E.sum(E.matchupProbs(A, O).map((x) => x.w + x.t / 2)) : null), stay = E.teamWeek(ros, wiR, { injuries: true, exclude: no });
+      if (O) ok(near(chk.eOpt, Math.max(ex(free0), ex(stay)), 1e-9) && (up > 0) === (ex(free0) > ex(stay)), t + ': call-ups past the limit only when they beat staying put');
+    }
   });
   ok(benchN === 0 || benchOk === benchN, 'optimal bench: Active/Bench players before Minors or IR (' + benchOk + '/' + benchN + ')');
   // drop cost: dynasty value plus the dead cap a drop leaves; an FA contract drops for free

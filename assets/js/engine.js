@@ -480,10 +480,16 @@
         F.splice(F.indexOf(worstF), 1, d); delete used[worstF.p.id];
       }
     }
-    // bench: players already on the active roster first. A bench spot doesn't score, so it never pulls anyone up from a
-    // Minors or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test)
-    var rest = pool.filter(function (x) { return !used[x.p.id]; }), onAct = function (x) { return x.p.fs !== 'M' && x.p.fs !== 'IR'; };
-    var bench = rest.filter(onAct).concat(rest.filter(function (x) { return !onAct(x); })).slice(0, L.bench);
+    // bench: players already on the active roster. A bench spot doesn't score, so it never pulls anyone up from a Minors
+    // or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test). Short of
+    // healthy ones, the injured players still in Active or Bench slots are who sits there (it used to fill up with
+    // minor-leaguers: M.M, two injured on the bench, was shown calling up Cowan and Simashev to sit. 2026-12-22)
+    var onAct = function (p) { return p.fs !== 'M' && p.fs !== 'IR'; };
+    var bench = pool.filter(function (x) { return !used[x.p.id] && onAct(x.p); }).slice(0, L.bench);
+    if (bench.length < L.bench && inj) {
+      bench = bench.concat(roster.filter(function (p) { return p.r && onAct(p) && !(excl && excl[p.id]) && E.injuredOut(p, wi); })
+        .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; })).slice(0, L.bench);
+    }
     return { F: F, D: D, G: G, bench: bench };
   };
 
@@ -1571,6 +1577,17 @@
       return s / n;
     };
     var ids = function (lu) { var o = {}; lu.F.concat(lu.D, lu.G).forEach(function (x) { o[x.p.id] = x; }); return o; };
+    // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
+    // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). stay = the best lineup without
+    // calling anyone up. The optimizer picks by weekly value at an even matchup, so against this week's opponent the
+    // call-ups can be worth nothing (TommyG10, Week 14: Fowler for Sorokin, 9.329 expected cats against 9.330 without
+    // him, and a player to send off): then stay is the lineup to set
+    var lim = E.rosterLimit(), onAR = {}, notAR = {}, nAR = 0, stay = null;
+    ros.forEach(function (p) { if (p.fs === 'A' || p.fs === 'R') { onAR[p.id] = 1; nAR++; } else notAR[p.id] = 1; });
+    if (nAR + opt.lu.F.concat(opt.lu.D, opt.lu.G).filter(function (x) { return !onAR[x.p.id]; }).length > lim) {
+      stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR });
+      if (exp(stay) >= exp(opt)) opt = stay;
+    }
     var io = ids(opt.lu), is = ids(set.lu);
     var start = Object.keys(io).filter(function (id) { return !is[id]; }).map(function (id) { return io[id]; });
     var sit = Object.keys(is).filter(function (id) { return !io[id]; }).map(function (id) { return is[id]; });
@@ -1583,16 +1600,12 @@
     // promoting an MNR player from a Minors slot: if he is on the active roster when he graduates, he can't go back down
     var gradRisk = start.filter(function (x) { return x.p.fs === 'M' && x.p.ct === 'MNR'; }).map(function (x) { return { p: x.p, g: E.graduation(x.p) }; })
       .filter(function (x) { return x.g.status === 'graduated' || x.g.week !== null; });
-    // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
-    // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). room = the extra moves, cheapest
-    // first, and the best lineup without calling anyone up (eStay), to weigh the call-ups against what they cost.
-    var lim = E.rosterLimit(), onAR = {}, nAR = 0;
-    ros.forEach(function (p) { if (p.fs === 'A' || p.fs === 'R') { onAR[p.id] = 1; nAR++; } });
+    // room = the extra moves the call-ups need, cheapest first, and the best lineup without them (eStay), to weigh the
+    // call-ups against what they cost
     var up = start.filter(function (x) { return !onAR[x.p.id]; }), over = nAR + up.length - lim, room = null;
     if (over > 0) {
       var keep = {}; Object.keys(io).forEach(function (id) { keep[id] = 1; });
-      var notAR = {}; ros.forEach(function (p) { if (!onAR[p.id]) notAR[p.id] = 1; });
-      var stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR }), mv = E.roomMoves(team, wi, keep);
+      var mv = E.roomMoves(team, wi, keep);
       room = { team: team, lim: lim, now: nAR, up: up.length, over: over, moves: mv.slice(0, over), alt: mv.slice(over, over + 3), short: Math.max(0, over - mv.length), eStay: exp(stay) };
     }
     return { wi: wi, opp: opp, opt: opt, set: set, eOpt: exp(opt), eSet: exp(set), start: start.sort(byV), sit: sit.sort(byV).reverse(),
@@ -2236,7 +2249,10 @@
       var u = rand_(), ggp = 0;
       while (ggp < pp.cdf.length - 1 && u > pp.cdf[ggp]) ggp++;
       v.ggp = ggp;
-      if (ggp === 0) { v[11] = 0; v[12] = null; v[13] = null; v[14] = 0; return v; }
+      // a team-week always takes the same number of random numbers: with no goalie game its four goalie draws are thrown
+      // away. Returning without them shifted every later game and season, so a run that changes which teams reach the
+      // playoffs (a picked matchup) or one team's goalies (a trade) moved the other teams on noise alone
+      if (ggp === 0) { nrm_(); nrm_(); nrm_(); nrm_(); v[11] = 0; v[12] = null; v[13] = null; v[14] = 0; return v; }
       var scale = pp.ggp > 0 ? ggp / pp.ggp : 1;
       v[11] = Math.max(0, Math.round(mu[11] * scale + sd[11] * Math.sqrt(scale) * nrm_()));
       v[12] = Math.max(0, mu[12] * (1 - eps[t] * 0.5) + sd[12] * nrm_());

@@ -41,20 +41,39 @@
     if (!D || !w) { if (done) done(null); return null; }
     if (FC.v !== E.version) FC = { v: E.version, m: {} };
     var fc = FC, key = n + '|' + a + '|' + b + '|' + (sims || 1500), c = fc.m[key], wd = DP.weekDetail && DP.weekDetail[n];
-    if (c && c.D === D && c.wd === wd) { if (done) done(c.F); return c.F; }
-    var keep = function (F) { if (F && F.done) fc.m[key] = { D: D, wd: wd, F: F }; return F; };
-    var S = flow(E, D, w, n, a, b, sims);
+    var X = endedTonight(E, D, w, n, a, b), Xs = X && X.sc;
+    if (c && c.D === D && c.wd === wd && c.sc === Xs) { if (done) done(c.F); return c.F; }
+    var keep = function (F) { if (F && F.done) fc.m[key] = { D: D, wd: wd, sc: Xs, F: F }; return F; };
+    var S = flow(E, D, w, n, a, b, sims, X);
     if (!S) { if (done) done(null); return null; }
     if (!done) { S.steps.forEach(function (f) { f(); }); return keep(S.end()); }
     U.inTurns(S.steps, function (f) { f(); }, function () { done(keep(S.end())); }, alive);
     return null;
   };
+  // The day files hold finished days, so on the night a week ends its last day has none until the next morning's build,
+  // while the standings already count the week from the final scoreboard: the chart stopped at Saturday, short of the
+  // result, every Sunday night. That last day is the scoreboard's final totals less the days on file; only when no other
+  // NHL game day of the week is missing (then the chart stops where the files do, as before).
+  function endedTonight(E, D, w, n, a, b) {
+    var sc = DP.league.score, last = D.days.length ? D.days[D.days.length - 1].d : null;
+    if (!sc || sc.week !== n || !sc.final || sc.est || !sc.teams || !sc.teams[a] || !sc.teams[b] || !last || last >= w.end) return null;
+    var d0 = E.dayIndex(last), d1 = E.dayIndex(w.end), S = DP.nhl.sched || {};
+    if (Object.keys(S).some(function (t) { return S[t].some(function (r) { return r[0] > d0 && r[0] < d1; }); })) return null;
+    var day = {};
+    [a, b].forEach(function (t) {
+      var x = day[t] = {}, T = sc.teams[t].tot || {};
+      Object.keys(T).forEach(function (k) { x[k] = T[k]; });
+      D.days.forEach(function (y) { var q = (y.teams || {})[t] || {}; Object.keys(q).forEach(function (k) { x[k] = (x[k] || 0) - q[k]; }); });
+    });
+    return { sc: sc, day: day };
+  }
   // the flow as steps (one per point: the start, then each finished day) and an end that checks and finishes it
-  function flow(E, D, w, n, a, b, sims) {
+  function flow(E, D, w, n, a, b, sims, X) {
     var A = locked(n, a), B = locked(n, b);
     if (!A || !B) return null;
     var byD = {}; D.days.forEach(function (x) { byD[x.d] = x.teams; });
-    var last = D.days.length ? D.days[D.days.length - 1].d : null, ca = {}, cb = {}, pts = [];
+    if (X) byD[w.end] = X.day;
+    var last = X ? w.end : D.days.length ? D.days[D.days.length - 1].d : null, ca = {}, cb = {}, pts = [];
     var add = function (c, x) { Object.keys(x || {}).forEach(function (k) { c[k] = (c[k] || 0) + x[k]; }); };
     var at = function (d, to, fin) {
       var sc = { week: n, to: to, final: fin, live: null, hist: true, teams: {} };
