@@ -148,6 +148,12 @@ everyone's max bids stay; a call on a player who has since changed teams has to 
 
 Until the Fantrax API key is in, HQ's rosters are the ones from December 15, 2026: the page says so.
 
+**Before the site moves to the new season.** The setup reads next season (2027-28) from HQ while HQ is still on 2026-27.
+Do the "New season checklist" in COMMISSIONER.md after the auction, not before: if HQ is already on a season that hasn't
+started, the setup form says so and won't build, and "Bring in HQ's changes" refuses an auction of another season. Checked
+2026-12-22 with the computer's date set to April 20, June 29, July 2 and August 20, 2027: the same season, caps, pool,
+contract calls and hometown teams come out each time.
+
 ### The clocks
 
 **Change the clocks** on the Commissioner page (a phone is fine) sets how long a new player is up and what a new high bid
@@ -578,7 +584,7 @@ Run these before any change to the room goes out:
 
   Needs Playwright.
 - `node tools/test/auction_plan_browser_check.js`: before and around the auction, with a commissioner on a computer and a
-  phone and two managers (39 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
+  phone and two managers (41 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
   reopened, seen on every device; the clocks changed on one device and followed on the others, a half-filled settings form
   included; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
   the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
@@ -669,6 +675,12 @@ Run these before any change to the room goes out:
   out each player's hometown team twice and the whole pool twice; it now takes 0.34 s. The Rules page, which redraws
   with the room, built the whole pool just to read the settings: 0.32 s, now 0.05 s. The setup and the rules read
   exactly as before. Every other auction and app page stays under 0.2 s.
+
+- **The pages added on 2026-12-22** (contract calls, market, board, player card, queue, clocks): axe (WCAG 2.1 AA and the
+  2.2 tap sizes) finds nothing in either theme, on a computer or a phone, after three fixes: a long name no longer wraps
+  under its ☆ (tapping the star's lower half opened the player instead), the market's two wide tables scroll by keyboard,
+  and links and tables in HQ's player pop-up get what pages already had. With the CPU slowed four times nothing holds a
+  phone longer than 0.15 s.
 
 ## Timeline to summer 2027
 

@@ -471,6 +471,10 @@
   // as the Offseason Planner and War Room); open spots: the roster limit minus next season's signed players (MNR
   // players don't count); the pool: players coming off contracts as UFAs plus unowned NHL players; the price shown is
   // HQ's auction model (an estimate, labeled so)
+  // HQ's data moved on to a season that hasn't started (the summer's config change, made before the auction): what this page
+  // builds would be a year late, so the setup and "Bring in HQ's changes" stop and say so
+  AU.hqAhead = function () { var y = +String(DP.E.YEARS[0]).slice(0, 4), d = DP.E.now(); return d.getTime() < Date.UTC(y, 9, 1) ? DP.E.YEARS[0] : ''; };
+  AU.aheadText = function (y) { return 'HQ has already moved on to ' + y + ', and an auction built from it now would be for ' + DP.E.YEARS[1] + '. Set the ' + y + ' auction up before that move: undo the change that moved the site on (the season settings in config/league.json and any code that went with them), let it rebuild, then set it up here.'; };
   function hqSetup(o) {
     o = o || {};
     var E = DP.E, rosterMax = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23;
@@ -2012,6 +2016,7 @@
         var s = hqSetup();
         var fs0 = s.settings.firstSeason;
         box.innerHTML = '<details' + (hsh.q.setup ? ' open' : '') + '><summary><b>Commissioner: set up the auction on a server</b></summary>' +
+          (AU.hqAhead() ? '<div class="callout bad"><b>The wrong season.</b> ' + esc(AU.aheadText(AU.hqAhead())) + '</div>' : '') +
           '<p class="small muted">Budgets are each team\'s ' + esc(fs0) + ' cap space: the cap, plus traded cap, minus the contracts it already has and dead cap (the Offseason Planner\'s numbers; an ELC or RFA call not made yet counts at HQ\'s projection until the team makes it). Open spots are the roster limit minus next season\'s signed players. The pool is every UFA coming off a league contract plus unowned NHL players. Check and change any of it before you create the auction; all of it can still be changed afterwards unless you lock the rules.</p>' +
           '<form id="aur-sf" class="aur-form"><label>Server address <input type="url" id="aur-surl" value="' + esc(url0) + '" placeholder="https://auction.example.com"></label><label>Setup key (printed by the server when it starts) <input type="text" id="aur-skey" autocomplete="off" spellcheck="false"></label>' +
           '<label>Commissioner password (8+ characters; empty = make one) <input type="password" id="aur-scp" autocomplete="new-password"></label>' +
@@ -2095,6 +2100,7 @@
           try { AU.practice(U.qs('#aur-pt', f).value, { all: U.qs('#aur-pall', f).checked, calls: U.qs('#aur-pcalls', f).checked }); location.hash = AU.P.status === 'setup' ? '#/auction-calls' : '#/auction-room'; } catch (er) { U.toast('Couldn\'t start it: ' + er.message, 6000); }
         } else if (f.id === 'aur-sf') {
           var s = setupFromForm(); if (!s) return;
+          if (AU.hqAhead()) { ui.modal('<h2>Not yet</h2><p>' + esc(AU.aheadText(AU.hqAhead())) + '</p>'); return; }
           var u = cleanUrl(U.qs('#aur-surl', f).value), key = U.qs('#aur-skey', f).value.trim(), cp = U.qs('#aur-scp', f).value;
           if (!u || !key) { U.toast('Type the server address and the setup key'); return; }
           if (cp && cp.length < 8) { U.toast('The commissioner password is at least 8 characters'); return; }

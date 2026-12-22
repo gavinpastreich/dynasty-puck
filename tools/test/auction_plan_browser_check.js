@@ -165,6 +165,14 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.click('[data-cpk]');
   const kc = await cm.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   ok(kc.trim().split('\n').length === kept, 'and copy out as contract sheet rows');
+  // ---- HQ on a season that hasn't started (the summer's move made too early): no setup, no sync
+  const early = await mk('early'); await early.clock.setSystemTime(new Date('2026-08-10T15:00:00Z'));
+  await early.goto(URL0 + '/#/auction-setup?setup=1'); await early.waitForSelector('#aur-sf');
+  const wrong = await early.locator('#aur-new .callout.bad').innerText();
+  await early.fill('#aur-skey', 'k'); await early.click('#aur-sf button.btn.primary');
+  ok(/wrong season/i.test(wrong) && await until(early, () => /Not yet/.test(document.querySelector('#modal-body').innerText)), 'with HQ already on the new season, the setup says so and won\'t build the auction a year late');
+  await cm.evaluate(() => { DP.AU.v.settings.firstSeason = '2031-32'; DP.AU.syncModal(); });
+  ok(await until(cm, () => /Not the same season/.test((document.querySelector('#aur-sy') || {}).innerText || '')) && await cm.locator('#aur-syk').count() === 0, 'HQ\'s changes from another season can\'t be brought in');
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   await browser.close(); srv.kill();
   await new Promise((r) => srv.once('exit', r));
