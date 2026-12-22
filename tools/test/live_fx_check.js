@@ -82,6 +82,24 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const panel = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
   ok(/As Fantrax had them at/.test(panel) && /1 change since the nightly build/.test(panel), 'the panel says when Fantrax had them and lists the change');
 
+  // 5. the job's last read is days old and still newer than the build's (an expired key): used, but not called live
+  await page.keyboard.press('Escape');
+  const oldBuild = async (x) => { const res = await x.fetch(); x.fulfill({ response: res, body: (await res.text()) + '\n;DP.league.fantrax.keyed = true; DP.league.fantrax.fetched = new Date(Date.now() - 80 * 36e5).toISOString();' }); };
+  await ctx.route('**/data/league.js*', oldBuild);
+  fx = { at: new Date(Date.now() - 50 * 36e5).toISOString(), period: base.period, rosters: moved, standings: null };
+  r = await load();
+  const oldPanel = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
+  ok(r.state === 'nightly' && r.why === 'stale' && r.changes === 1 && r.stale && nightlyChip(r), `a two-day-old fx.json: applied, the chip shows its date (${JSON.stringify(r)})`);
+  ok(/live job's last read/.test(oldPanel) && /Nothing newer has come in since then/.test(oldPanel), `... and the panel says so (${(oldPanel.match(/Showing[^\n]*/) || [''])[0].slice(0, 200)})`);
+  await ctx.unroute('**/data/league.js*', oldBuild);
+
+  // 6. one team missing from the file: nothing is dropped, the panel says why
+  const less = JSON.parse(JSON.stringify(base.rosters)); delete less[tids[2]];
+  fx = { at: new Date().toISOString(), period: base.period, rosters: less, standings: null };
+  r = await load();
+  const err = await page.evaluate(() => DP.live.err);
+  ok(r.state === 'fail' && r.changes === 0 && /no roster for/.test(err || ''), `a file missing a team changes nothing (${JSON.stringify(r)}, ${err})`);
+
   // the Data page's copy of the panel follows the sync instead of staying on "Syncing…" (the file answers after the
   // page has drawn; with nothing published the page isn't redrawn, so only the panel's own update shows it)
   delay = 2500; fx = null;
