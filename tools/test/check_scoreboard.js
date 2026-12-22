@@ -194,5 +194,13 @@ if (sc && sc.teams && sc.week) {
       `starting goalies: liveOdds goalie starts left move with the listing (${o2.left[side].g.toFixed(2)} / ${o0.left[side].g.toFixed(2)} / ${o1.left[side].g.toFixed(2)})`);
   }
 }
+// ---- the live feed: estimated lineups never replace the locked ones of the same week, whatever games they add (Dec 22, 2026)
+{
+  load(['assets/js/util.js', 'assets/js/pages-live.js']);
+  const F = DP.scoreFeed, cur = { week: 13, to: '2026-12-21', asOf: '2026-12-22T21:14+00:00', teams: { A: 1 } }, est = { period: 12 };
+  const nw = (o) => Object.assign({}, cur, { asOf: '2026-12-23T01:50+00:00' }, o), on = { games: [{ st: 'live' }] };
+  ok(![{ est }, { est, live: on }, { est, to: '2026-12-22' }, { est, to: '2026-12-22', live: on }].some((o) => F.better(nw(o), cur)), 'live feed: an estimated file never replaces locked lineups, even with more games');
+  ok(F.better(nw({ live: on }), cur) && F.better(nw({}), Object.assign({ est }, cur)) && F.better(nw({ est }), Object.assign({ est }, cur)) && F.better(nw({ est, week: 14 }), cur), 'live feed: locked lineups replace either kind; an estimate only an estimate or an earlier week');
+}
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
