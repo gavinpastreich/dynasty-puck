@@ -147,7 +147,7 @@ function make(o) {
     const all = (it) => X.teams.forEach((x) => ev.push([x.t, 'room', Object.assign({}, it)]));
     if (cur.status === 'live' && P.status === 'setup') all({ k: 'room', ic: '🔨', t: 'The auction is open: players can be put up and bid on' });
     if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
-    else if (cur.paused && !P.paused) all({ k: 'room', ic: '⏸', t: 'The auction is paused' + (X.paused.why ? ': ' + X.paused.why : '') + '. Clocks are stopped' });
+    else if (cur.paused && !P.paused) all({ k: 'room', ic: '⏸', t: 'The auction is paused' + (/^Restored from a backup/.test(X.paused.why || '') ? ': it was put back to an earlier copy, so later bids don\'t count. Check your lots and max bids' : X.paused.why ? ': ' + X.paused.why : '') + '. Clocks are stopped' });
     else if (!cur.paused && P.paused && cur.status === 'live') all({ k: 'room', ic: '▶️', t: 'The auction is running again: the clocks have restarted' });
     ev.forEach((e) => deliver(e[0], e[1], e[2]));
   }

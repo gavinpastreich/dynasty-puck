@@ -144,6 +144,8 @@ On by default in the setup form. The **Contract calls** page is where they're ma
   anything, with the sheet's own words beside each decision. It knows the usual ways to say it ("Not keeping", "do not
   resign", "keep 3 years"); words it can't place are listed for you to choose. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
   isn't the league's price is pointed out. **📋 Copy for Google Sheets** goes the other way: a row for every call.
+  Cells with line breaks, blank rows and columns, `Last, First`, missing accents, a team code after the name and a short first
+  name (Matt for Matthew, when only one call fits) are read; a row whose GM isn't the team with the call says so.
 - **Enter / Change** by any player: any team, any length, your own salary, or "didn't graduate after all" (stays at $0).
 - **HQ's projection for the rest** fills in every call left. At the start, calls not made follow HQ's projection, or are let
   go (a setting).
@@ -205,7 +207,12 @@ Every settings change is in the public history.
 - Nominate or bid for a team (a manager with no signal).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
-- Change the nomination order or whose turn it is.
+- Change the nomination order or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
+  With turns, every page says who is on the clock, who's next and how many turns until yours, and **Rules** lists the order.
+  When no team can nominate nobody is on the clock; turns go on by themselves, after the last team that had one, as soon as
+  a team has room again.
+- Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
+  moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
 - Post announcements.
 
@@ -621,6 +628,9 @@ Run these before any change to the room goes out:
   included; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
   the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
   records replayed. Needs Playwright.
+- `node tools/test/auction_turns_browser_check.js`: nominations by turns on phones (whose turn on every page, a turn that runs
+  out, the queue for it, handing the turn over, nobody with room), a backup restored from the page, the end of the auction and
+  a reopening (20 checks).
 - `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (28 checks): a
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
