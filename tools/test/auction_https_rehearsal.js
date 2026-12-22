@@ -93,6 +93,9 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     const mk = async (name, vp) => {
       const ctx = await browser.newContext({ viewport: vp || { width: 1280, height: 900 }, ignoreHTTPSErrors: true, acceptDownloads: true });
       const pg = await ctx.newPage();
+      // Docker adding or removing its network can cut a page load short (ERR_NETWORK_CHANGED, the test machine's doing): load it again
+      const go0 = pg.goto.bind(pg);
+      pg.goto = async (u, o) => { for (let k = 0; ; k++) { try { return await go0(u, o); } catch (e) { if (k > 2 || !/ERR_NETWORK_CHANGED/.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 1000)); } } };
       // 409 = a rule said no (the test makes some on purpose); outside images and the restart's dropped streams are not errors
       // (the service worker won't install from a test certificate authority; on the real site it is Let's Encrypt)
       pg.on('console', (m) => { if (m.type() === 'error' && !downOk(m.text()) && !/status of 409|Failed to load resource|assets\.nhle|ERR_CONNECTION|net::ERR|SSL certificate error occurred when fetching the script/.test(m.text())) errs.push(name + ': ' + m.text()); });

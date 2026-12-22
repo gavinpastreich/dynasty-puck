@@ -61,9 +61,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await says(a, '#aur-turn', 'Your turn to nominate'), 'the commissioner hands a team the turn');
   await cm.click(`[data-mv="1"][data-t="${O[0]}"]`);
   ok(await until(a, (t) => DP.AU.v.order[1] === t && DP.AU.v.turn.i === 1, O[0]), 'moving the team on the clock in the order keeps its turn');
-  await act(cm, { type: 'cm.team', team: O[1], spots: 0 }); await cm.click(`[data-turn="${O[1]}"]`);
+  await act(cm, { type: 'cm.team', team: O[1], spots: 0, force: true }); await cm.click(`[data-turn="${O[1]}"]`);
   ok(await says(cm, '#toast, .toast', 'can\'t nominate: no open roster spots'), 'handing the turn to a team with no spots says why not');
-  for (const t of O) await act(cm, { type: 'cm.team', team: t, spots: 0 });
+  for (const t of O) await act(cm, { type: 'cm.team', team: t, spots: 0, force: true });
   ok(await says(a, '#aur-turn', 'Nobody can nominate right now'), 'nobody with room: the room says so instead of nothing');
   await act(cm, { type: 'cm.settings', patch: { nomSecs: 0 } }); await act(cm, { type: 'cm.team', team: O[0], spots: 3 });
   ok(await says(a, '#aur-turn', 'Your turn to nominate'), 'room again: the turn comes back by itself');

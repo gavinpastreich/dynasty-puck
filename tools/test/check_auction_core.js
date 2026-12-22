@@ -398,7 +398,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq(S.order[S.turn.i], 'A', 'A keeps his turn');
   must(go(S, T0 + 202e3, null, { type: 'cm.turn', team: 'B' }, true), 'the commissioner hands the turn to B');
   // nobody has room, then someone does again: turns go on after the last team that had one, not from the top of the order
-  ['A', 'B', 'D'].forEach((t) => must(go(S, T0 + 203e3, null, { type: 'cm.team', team: t, spots: 0 }, true), t + ' has no spots'));
+  ['A', 'B', 'D'].forEach((t) => must(go(S, T0 + 203e3, null, { type: 'cm.team', team: t, spots: 0, force: true }, true), t + ' has no spots'));
   A.tick(S, T0 + 204e3); ok(S.turn === null, 'nobody can nominate: nobody is on the clock');
   const last = S.lastT; ['A', 'B', 'D'].forEach((t) => must(go(S, T0 + 205e3, null, { type: 'cm.team', team: t, spots: 5 }, true), t + ' has room again'));
   A.tick(S, T0 + 206e3); ok(S.turn && S.order[S.turn.i] === { A: 'B', B: 'D', D: 'A' }[last], 'turns go on by themselves, with the team after ' + last);
