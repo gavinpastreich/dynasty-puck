@@ -848,7 +848,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   that line .007), flags it (`p.svFill`), and the player page says so.
 
 ## Fantasy app prototype (preview only, 2026-12-12)
-The preview site has a menu section "Potential fantasy app replacement" (routes `app`, `app-team`, `app-match`,
+Hidden since 2026-12-22, the code kept (`tools/app-server/apppage.js`, docs/APP_GOING_LIVE.md). The preview site had a menu section "Potential fantasy app replacement" (routes `app`, `app-team`, `app-match`,
 `app-players`, `app-trades`, `app-league`, `app-off`, `app-auction`, `app-draft`, `app-commish`, `app-plan`). It asks
 what running the league on our own app would look like, next to Fantrax.
 - Files: `assets/js/fx-core.js` (sandbox state and rules: slots, cap with IR/minors exemptions, adds, drops with dead

@@ -35,9 +35,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Fantasy app: league home",
-      "short_name": "App home",
-      "url": "./#/app",
+      "name": "Auction room",
+      "short_name": "Auction",
+      "url": "./#/auction-room",
       "icons": [
         {
           "src": "assets/icon-192.png",
@@ -47,9 +47,9 @@
       ]
     },
     {
-      "name": "Fantasy app: my lineup",
-      "short_name": "My lineup",
-      "url": "./#/app-team",
+      "name": "My team",
+      "short_name": "My team",
+      "url": "./#/team",
       "icons": [
         {
           "src": "assets/icon-192.png",
@@ -59,9 +59,9 @@
       ]
     },
     {
-      "name": "Fantasy app: trades and offers",
-      "short_name": "Trades",
-      "url": "./#/app-trades?tab=inbox",
+      "name": "Trade Machine",
+      "short_name": "Trade",
+      "url": "./#/trade",
       "icons": [
         {
           "src": "assets/icon-192.png",
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "name": "HQ: live scoreboard",
+      "name": "Live scoreboard",
       "short_name": "Live",
       "url": "./#/live",
       "icons": [

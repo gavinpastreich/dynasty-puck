@@ -4,6 +4,7 @@
 //   node tools/test/check_app.js        (needs Playwright; PW_PATH=... to point at another install)
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
+const { appOn } = require('../app-server/apppage.js');   // the app is hidden on the site for now: these checks open it with the app on
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..');
 const URL = 'file://' + path.join(ROOT, 'index.html') + '#/app';
 let fails = 0, n = 0;
@@ -14,6 +15,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); localStorage.setItem('dps_team', JSON.stringify('ROO')); } catch (e) {} });
   await ctx.route('https://www.fantrax.com/**', (r) => r.abort());
+  await appOn(ctx);
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -1920,6 +1922,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ph.route('https://www.fantrax.com/**', (r) => r.abort());
+  await appOn(ph);
   const pp = await ph.newPage();
   pp.on('pageerror', (e) => errs.push('phone: ' + e.message));
   // clientWidth, not innerWidth: on an emulated phone innerWidth grows with the page, hiding the overflow
@@ -1956,6 +1959,16 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else if
   await pp.evaluate(() => DP.FX.reset());
   await ph.close();
 
+  // the site as everyone gets it: the app put away (apppage.js) unless index.html has its scripts again
+  if (!/fx-core\.js/.test(require('fs').readFileSync(path.join(ROOT, 'index.html'), 'utf8'))) {
+    const hc = await browser.newContext({ viewport: { width: 1360, height: 900 } }); await hc.route(/^https?:\/\//, (r) => r.abort());
+    const hp = await hc.newPage(); hp.on('pageerror', (e) => errs.push('app hidden: ' + e.message));
+    await hp.goto('file://' + path.join(ROOT, 'index.html') + '#/app-team'); await hp.waitForTimeout(1500);
+    const hd = await hp.evaluate(() => ({ fx: !!DP.FX, links: document.querySelectorAll('a[href^="#/app"]').length, nav: document.querySelector('#nav').textContent, main: document.querySelector('#main').innerText.slice(0, 200), news: DP.NEWS.filter((x) => /^app(-|$)/.test(x[3] || '')).length }));
+    ok(!hd.fx && !hd.links && !hd.news && !/fantasy app/i.test(hd.nav) && /put away for now/.test(hd.main), 'hidden: no app scripts, menu section, links or what\'s-new lines; an old link says the app is put away (' + [hd.fx, hd.links, hd.news].join(', ') + ')');
+    ok(/Auction room/.test(hd.nav), 'hidden: the auction room is still in the menu');
+    await hc.close();
+  }
   ok(errs.length === 0, 'no page errors (' + errs.slice(0, 3).join(' | ') + ')');
   await browser.close();
   console.log((n - fails) + '/' + n + ' checks passed');

@@ -97,6 +97,7 @@ const U_PIN = 'this team has a PIN: type it to join';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const SYNC = require(path.join(__dirname, '..', '..', 'assets', 'js', 'fx-sync.js'));
 const FEED = require('./feed.js');
+const { withApp } = require('./apppage.js');
 const PK = require('./passkey.js');
 const MAIL = require('./mail.js');
 
@@ -932,6 +933,7 @@ function serveFile(req, res, url) {
   fs.realpath(f, (e0, real) => fs.stat(f, (err, st) => {   // a link may not lead outside the site, or into the league's data
     if (e0 || err || !st.isFile() || !(real.startsWith(ROOT_REAL + path.sep)) || inDir(real)) return send(res, 404, 'not found');
     res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' }, SEC));
+    if (path.relative(ROOT, f) === 'index.html') return fs.readFile(f, 'utf8', (e, html) => res.end(e ? '' : withApp(html)));   // the app is hidden on the site for now (apppage.js), not here
     fs.createReadStream(f).pipe(res);
   }));
 }

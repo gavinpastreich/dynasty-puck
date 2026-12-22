@@ -1,5 +1,13 @@
 # The fantasy app: from staging prototype to the league's home
 
+> **Put away for now (2026-12-22).** The league is staying with Fantrax, so the app no longer shows on the staging site:
+> no menu section, no search results, no scripts loaded, and an old link to one of its pages says so. Nothing was
+> deleted. To bring it back: `node tools/app-server/apppage.js --show`, commit `index.html`, push the staging branch and
+> redeploy. The league server (`tools/app-server/server.js`) and the app's tests still run it with the app on.
+> A thing to fix first when it returns: a player nobody has touched in the app takes his owner and contract from HQ's
+> data, so new Fantrax rosters would move him in the middle of a league (keep the starting rosters in the league itself).
+> The auction room is separate and stays.
+
 The "Potential fantasy app replacement" tab on the staging site is a full fantasy app for Dynasty Puck: lineups, adds,
 drops, waivers, trades with review or a league vote, the season, the Offseason Center (contract decisions, the
 CouchManagers-style auction, the prospect draft), commissioner tools, and the rules lab. This note says how it shares one

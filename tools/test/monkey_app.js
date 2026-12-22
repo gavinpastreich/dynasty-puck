@@ -6,6 +6,7 @@
 //   PHONE=1 node tools/test/monkey_app.js ...                       the same on a phone-sized screen
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
+const { appOn } = require('../app-server/apppage.js');   // the app is hidden on the site for now: these checks open it with the app on
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..');
 const BASE = 'file://' + path.join(ROOT, 'index.html');
 const N = +process.argv[2] || 40;
@@ -21,6 +22,7 @@ const SKIP = /reset|import|start over|wipe|sign out|delete all/i;
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, acceptDownloads: true } : { viewport: { width: 1280, height: 900 }, acceptDownloads: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); localStorage.setItem('dps_team', JSON.stringify('ROO')); } catch (e) {} });
   await ctx.route('https://www.fantrax.com/**', (r) => r.abort());
+  await appOn(ctx);
   const page = await ctx.newPage();
   let errs = [];
   page.on('pageerror', (e) => errs.push(e.message));

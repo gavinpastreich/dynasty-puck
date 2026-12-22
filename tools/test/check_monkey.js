@@ -9,6 +9,7 @@
 'use strict';
 const path = require('path');
 const { chromium } = require('playwright');
+const { appOn } = require('../app-server/apppage.js');   // the app is hidden on the site for now: these checks open it with the app on
 const ROOT = path.resolve(__dirname, '..', '..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
 const STEPS = +opt('steps', 1200), SEED = +opt('seed', 3), WIDTH = opt('width', 'both'), VERBOSE = argv.includes('--verbose'), HQ = argv.includes('--hq');
@@ -26,6 +27,7 @@ async function run(width) {
     window.print = () => {}; window.open = () => null;
   });
   await ctx.route(/^https?:\/\//, (r) => r.abort());   // nothing from the network: the app runs from the local files
+  await appOn(ctx);
   const page = await ctx.newPage();
   const errs = [], trail = [], found = [], wide = {};
   let step = 0;
