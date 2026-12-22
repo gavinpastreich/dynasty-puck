@@ -377,6 +377,7 @@
     v.done.forEach(function (d) { if (!had[d.id + ':' + d.soldAt] && d.by === me && !d.ret && !d.void && !pv.done.some(function (z) { return z.pid === d.pid && z.by === me && !z.ret && !z.void; })) msgs.push('You won ' + pn(d.pid) + ' for ' + fm(d.bid) + ' (' + d.term + ' yr' + (d.term > 1 ? 's' : '') + ')'); });
     var was = pv.turn && pv.order[pv.turn.i] === me, is = v.turn && v.order[v.turn.i] === me;
     if (is && !was && v.status === 'live') msgs.push('Your turn to nominate');
+    if (was && !is && v.status === 'live' && log.some(function (e) { return e.s > pv.seq && e.k === 'miss' && e.t === me; })) msgs.push('⏳ Your turn to nominate ran out');
     if (v.settings.nomMode === 'tokens' && v.status === 'live' && pv.status === 'live' && !(pv.tok || {})[me] && (v.tok || {})[me] > 0) msgs.push('🎯 You can put a player up again');
     var w = AU.want(), up = {}; pv.lots.forEach(function (l) { up[l.id] = 1; });
     v.lots.forEach(function (l) { if (!up[l.id] && w[l.pid] && l.nomBy !== me) msgs.push('⭐ From your list, ' + pn(l.pid) + ' is up: ' + fm(l.bid) + ' (' + tname(l.by) + ')'); });
@@ -771,6 +772,17 @@
   function ensureStarted() { if (AU.conn && !AU.started) { AU.started = true; AU.start(); } }
 
   // the bar at the top of every auction page: connection, the auction's state, your team's numbers
+  // turn-by-turn nominations: who's on the clock, who's next and how far off you are (in the room, and in every other page's bar)
+  function turnHtml(v, S, me, room) {
+    if (v.settings.nomMode !== 'turns' || v.status !== 'live') return '';
+    var cur = v.turn && v.order[v.turn.i], n = v.order.length, next = [], full = v.settings.maxLots && v.lots.length >= v.settings.maxLots;
+    if (!cur) return room ? '<div class="callout aur-turn">Nobody can nominate right now: every team is out of open spots or cap space, counting the lots it leads. Turns go on as soon as a team has room again.</div>' : '';
+    for (var k = 1; k < n; k++) { var t = v.order[(v.turn.i + k) % n]; if (A.canTurn(S, t)) next.push(t); }
+    var my = me ? next.indexOf(me) : -1;
+    return '<div class="callout' + (cur === me ? ' good' : '') + ' aur-turn">' + (cur === me ? '<b>Your turn to nominate.</b> ' : 'On the clock to nominate: ' + chip(cur, true) + ' ') + (v.turn.ends ? clk(v.turn.ends, v.paused) + ' left' : '') + (cur === me ? room ? ' <button class="btn sm" data-act="pass">Pass</button>' : '' : '') +
+      (full ? ' <span class="small">The board is full: it goes on when a lot closes.</span>' : '') +
+      (next.length ? ' <span class="small muted">' + (my === 0 ? '<b>You\'re next.</b>' : 'Next: ' + esc(next.slice(0, 2).map(tname).join(', then ')) + (my > 0 ? '. <b>You\'re up in ' + (my + 1) + ' turns.</b>' : '.')) + '</span>' : '') + '</div>';
+  }
   function barHtml() {
     var c = AU.conn, v = AU.v, S = AU.state(), now = AU.now(), me = AU.me(), h = '';
     if (!c || (c.mode === 'server' && !c.token)) {
@@ -828,6 +840,7 @@
       if (over.length && !(sw && v.status === 'setup')) h += '<div class="callout warn"><b>Over the cap in ' + over.map(function (k) { return esc(A.season(S, k)); }).join(', ') + '</b> with the players you\'ve won and lead. ' + (set.futureCap === 'block' ? 'The room won\'t take bids that add to it.' : 'You\'ll have to clear room before then (trades, drops) or stop adding multi-year deals.') + ' <a href="#/auction-teams?team=' + encodeURIComponent(me.t) + '">See your cap</a>.</div>';
     } else if (AU.watching()) h += '<div class="small muted">👀 You\'re watching with a view-only link. Managers: <a href="#/auction-setup">sign in as your team</a> to take part.</div>';
     else if (me.c) h += '<div class="small muted">Signed in as the commissioner, without a team. <a href="#/auction-admin">Commissioner tools</a>. To bid for your own team as well, <a href="#/auction-setup">sign in as your team</a> and unlock the tools there.</div>';
+    if (S && !/^#\/auction-(room|board)/.test(location.hash)) h += turnHtml(v, S, me.t, false);
     return h;
   }
   function shutCalls(v, now) { var set = v.settings; return set.callsWho === 'cm' || !!(set.callsBy && now >= set.callsBy); }
@@ -855,12 +868,7 @@
         if (!v || !S) { ['#aur-turn', '#aur-lots', '#aur-done', '#aur-nom', '#aur-queue', '#aur-mine', '#aur-feed'].forEach(function (s) { U.qs(s, el).innerHTML = ''; }); U.qsa('.aur-side .card', el).forEach(function (c) { c.hidden = true; }); return; }
         U.qsa('.aur-side .card', el).forEach(function (c) { c.hidden = false; });
         // turn-by-turn nominations: who's on the clock
-        var th = '';
-        if (v.settings.nomMode === 'turns' && v.status === 'live') {
-          var cur = v.turn && v.order[v.turn.i];
-          th = cur ? '<div class="callout' + (cur === me ? ' good' : '') + ' aur-turn">' + (cur === me ? '<b>Your turn to nominate.</b> ' : 'On the clock to nominate: ' + chip(cur, true) + ' ') + (v.turn.ends ? clk(v.turn.ends, v.paused) + ' left' : '') + (cur === me ? ' <button class="btn sm" data-act="pass">Pass</button>' : '') + '</div>' : '';
-        }
-        paint(U.qs('#aur-turn', el), th);
+        paint(U.qs('#aur-turn', el), turnHtml(v, S, me, true));
         // the lots, ending soonest first
         var f = AU.filter || 'all', mine = {}, want = AU.want();
         AU.log.forEach(function (e) { if (e.t === me && e.l) mine[e.l] = 1; });
@@ -1566,7 +1574,7 @@
           '<li>A team with no open spots left (counting lots it leads) can\'t nominate or bid.</li>' +
           (set.htdPct ? '<li><b>Hometown discount:</b> the team that had a player on its roster continuously from the trade deadline until he became a free agent pays ' + (100 - set.htdPct) + '% of its winning bid (never under ' + fm(set.minSalary) + '). The bid itself still sets the years. Marked 🏠.</li>' : '') +
           '</ul></div><div class="card"><h2>Nominations</h2><ul class="aur-rules">' +
-          (set.nomMode === 'tokens' ? '<li>Each team starts with <b>' + set.nomPerTeam + '</b> nomination' + (set.nomPerTeam === 1 ? '' : 's') + '. One comes back to the <b>' + (set.tokenTo === 'winner' ? 'winner' : 'nominator') + '</b> when a lot closes.</li>' : '<li>Teams nominate in turn, in the order on the Commissioner page.' + (set.nomSecs ? ' A team has <b>' + A.secsTxt(set.nomSecs) + '</b> to nominate before its turn passes.' : '') + ' You can pass.</li>') +
+          (set.nomMode === 'tokens' ? '<li>Each team starts with <b>' + set.nomPerTeam + '</b> nomination' + (set.nomPerTeam === 1 ? '' : 's') + '. One comes back to the <b>' + (set.tokenTo === 'winner' ? 'winner' : 'nominator') + '</b> when a lot closes.</li>' : '<li>Teams nominate in turn, in this order: ' + AU.v.order.map(function (t) { return esc(tname(t)); }).join(', ') + '.' + (set.nomSecs ? ' A team has <b>' + A.secsTxt(set.nomSecs) + '</b> to nominate before its turn passes.' : '') + ' You can pass.</li>') +
           (set.maxLots ? '<li>At most <b>' + set.maxLots + '</b> players are up at once.</li>' : '') +
           '<li><b>Nomination queue:</b> list players in your own order and the room puts them up for you' + (set.nomMode === 'turns' ? ', when your turn comes or only if it\'s about to run out' : ' as soon as you can nominate') + ', with the room closed too. Private, like max bids.</li>' +
           '</ul></div>' + (AU.v && AU.v.calls ? '<div class="card"><h2>Contract calls before it opens</h2><ul class="aur-rules"><li>Each player whose entry-level or RFA deal is up, and each graduated prospect, is <b>kept</b> (for how many years, at the league\'s price) or <b>let go</b>. A player let go is in the auction pool' + (set.htdPct ? ', with his team\'s hometown discount if it held him from the trade deadline on' : '') + '.</li>' +
@@ -1738,8 +1746,8 @@
   }
   function orderHtml() {
     var v = AU.v, cur = v.turn && v.order[v.turn.i];
-    return '<p class="small muted">' + (v.settings.nomMode === 'turns' ? 'Teams nominate in this order. Set whose turn it is with ▶.' : 'Used when nominations are by turns (Settings). Now: tokens.') + '</p><ol class="aur-order">' + v.order.map(function (t, i) {
-      return '<li class="' + (t === cur ? 'on' : '') + '">' + chip(t, t === cur) + '<span class="aur-ob"><button class="btn sm ghost" data-mv="-1" data-t="' + esc(t) + '" aria-label="Move ' + esc(tname(t)) + ' up"' + (i ? '' : ' disabled') + '>↑</button><button class="btn sm ghost" data-mv="1" data-t="' + esc(t) + '" aria-label="Move ' + esc(tname(t)) + ' down"' + (i < v.order.length - 1 ? '' : ' disabled') + '>↓</button>' + (v.settings.nomMode === 'turns' ? '<button class="btn sm ghost" data-turn="' + esc(t) + '" aria-label="Make it ' + esc(U.poss(tname(t))) + ' turn">▶</button>' : '') + '</span></li>';
+    return '<p class="small muted">' + (v.settings.nomMode === 'turns' ? 'Teams nominate in this order' + (v.status === 'live' ? '. Set whose turn it is with ▶.' : ', starting with the first.') : 'Used when nominations are by turns (Settings). Now: tokens.') + '</p><ol class="aur-order">' + v.order.map(function (t, i) {
+      return '<li class="' + (t === cur ? 'on' : '') + '">' + chip(t, t === cur) + '<span class="aur-ob"><button class="btn sm ghost" data-mv="-1" data-t="' + esc(t) + '" aria-label="Move ' + esc(tname(t)) + ' up"' + (i ? '' : ' disabled') + '>↑</button><button class="btn sm ghost" data-mv="1" data-t="' + esc(t) + '" aria-label="Move ' + esc(tname(t)) + ' down"' + (i < v.order.length - 1 ? '' : ' disabled') + '>↓</button>' + (v.settings.nomMode === 'turns' && v.status === 'live' ? '<button class="btn sm ghost" data-turn="' + esc(t) + '" aria-label="Make it ' + esc(U.poss(tname(t))) + ' turn">▶</button>' : '') + '</span></li>';
     }).join('') + '</ol>';
   }
   function saveTeam(t, b) {
