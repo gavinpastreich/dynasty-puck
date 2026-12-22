@@ -482,7 +482,7 @@
       h += DP.radarTeamCard ? '<div id="t-radar" hidden></div>' : '';
       h += DP.luckTeamCard ? DP.luckTeamCard(t) : '';
       h += '<div class="card"><h2>Category strategy (punt check)</h2><div class="hint">If your weekly lineup ignored one category, would you win more categories overall? Each row re-optimizes every week still to lock with that category\'s weight set to zero.</div><div id="t-punt"><p class="muted small">Calculating…</p></div></div>';
-      h += '<div class="card"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the optimal weekly lineup (24 regular-season weeks). Part-time starters are your streaming and trade chips.</div><div id="t-usage"></div></div>';
+      h += '<div class="card"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the optimal weekly lineup (' + DP.E.REG_WEEKS + ' regular-season weeks). Part-time starters are your streaming and trade chips.</div><div id="t-usage"></div></div>';
       h += '<div class="card span2" id="tj-roster"><h2>Full roster</h2><div class="hint">Contracts: ' + ['BID', 'RFA1', 'ELC1', 'MNR', 'FA'].map(function (k) { return '<b>' + k + '</b> ' + esc(ui.CT_DESC[k]); }).join(' · ') + '. <b>Thru</b> = last season of the deal.</div><div id="t-roster"></div></div>';
       h += '</div>';
       el.innerHTML = h;

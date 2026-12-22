@@ -1499,7 +1499,7 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   const lw = E.lockWeek();
   if (lw !== null) ok(E.weekOpts(lw) && E.weekOpts(lw).injuries === true && (lw === 0 || E.weekOpts(lw - 1) === undefined), 'E.weekOpts: the injury rule for open weeks only');
   // labels
-  ok(/A 2026 pick is valued as the player drafted with it/.test(src('assets/js/pages-trade.js')), 'Trade History scoreboard hint: a used 2026 pick = the player drafted with it');
+  ok(/A ' \+ DP\.yr\(0\) \+ ' pick is valued as the player drafted with it/.test(src('assets/js/pages-trade.js')), 'Trade History scoreboard hint: a used 2026 pick = the player drafted with it');
   ok(/U\.m\(by, by < 0\.095 \? 2 : 1\)/.test(src('assets/js/pages-trade.js')), 'Trade Finder cap badge: small amounts keep two decimals (not "$0.0M over")');
   ok(/row\('Age', function \(p\) \{ return p\.age \? \+U\.ageNow\(p\)\.toFixed\(1\)/.test(src('assets/js/pages-players.js')), 'Compare: age today with one decimal');
   ok(/a season below replacement counts as 0 WAR/.test(src('assets/js/pages-info.js')), 'Rules 4 states that a season\'s WAR is floored at 0');
