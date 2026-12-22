@@ -386,7 +386,9 @@
   A.capsOn = function (S) { return !!(S.settings.caps && S.settings.caps.length); };
   // the step over a bid: the base step, or a bigger one from a price up
   A.stepAt = function (set, bid) { var s = set.step; (set.stepTiers || []).forEach(function (r) { if (bid >= r[0]) s = r[1]; }); return s; };
-  A.nextBid = function (S, L) { return L.bid + A.stepAt(S.settings, L.bid); };
+  // (a price set before the commissioner changed the unit may be between two units: the next bid is the next whole one)
+  function over(set, bid) { var u = set.unit || 1, n = bid + A.stepAt(set, bid); return n % u ? n + u - n % u : n; }
+  A.nextBid = function (S, L) { return over(S.settings, L.bid); };
   // ------------------------------------------------------------------ reading the state
   function teamOf(S, t) { for (var i = 0; i < S.teams.length; i++) if (S.teams[i].t === t) return S.teams[i]; return null; }
   A.team = teamOf;
@@ -546,7 +548,7 @@
       var t = x.t, m = S.maxes[t][L.pid], a = m ? m.a : 0, mt = m ? m.at : 0;
       if (t === L.by && a < L.bid) { a = L.bid; mt = L.leadAt; }
       if (!a) return;
-      var eff = Math.min(a, A.capFor(S, t, L.pid));
+      var eff = Math.min(a, A.capFor(S, t, L.pid)); eff -= eff % (S.settings.unit || 1);
       if (t === L.by) eff = Math.max(eff, L.bid);
       else if (eff < L.bid) return;
       out.push({ t: t, eff: eff, at: mt, i: i });
@@ -577,20 +579,20 @@
   function bidLog(S, L, at, t, a, k, g, cm) { L.n = (L.n || 0) + 1; var e = { k: k, t: t, p: L.pid, l: L.id, a: a, g: g }; if (cm) e.cm = 1; logE(S, at, e); }
   // settle one lot against the standing max bids; true if it moved
   function resolve(S, L, at, g) {
-    var c = cands(S, L), st = function (b) { return A.stepAt(S.settings, b); };
+    var c = cands(S, L), nx = function (b) { return over(S.settings, b); };
     if (!c.length) return false;
     var W = c[0], s2 = c[1];
     if (W.t === L.by) {
       if (!s2 || s2.eff <= L.bid) return false;
       touch(S, L, g);
-      var p = s2.eff === W.eff ? W.eff : Math.min(W.eff, s2.eff + st(s2.eff));
+      var p = s2.eff === W.eff ? W.eff : Math.min(W.eff, nx(s2.eff));
       bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
       if (p > s2.eff || W.t !== s2.t) bidLog(S, L, at, W.t, p, 'auto', g);
       L.bid = p; bump(S, L, at, g);
       return true;
     }
     touch(S, L, g);
-    var old = L.bid, p2 = s2 && s2.eff === W.eff ? W.eff : Math.min(W.eff, Math.max(old + st(old), s2 ? s2.eff + st(s2.eff) : 0));
+    var old = L.bid, p2 = s2 && s2.eff === W.eff ? W.eff : Math.min(W.eff, Math.max(nx(old), s2 ? nx(s2.eff) : 0));
     if (s2 && s2.eff > old) bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
     bidLog(S, L, at, W.t, p2, 'auto', g);
     L.by = W.t; L.bid = p2; L.leadAt = at; bump(S, L, at, g);

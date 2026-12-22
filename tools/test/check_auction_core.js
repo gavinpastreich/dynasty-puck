@@ -916,6 +916,15 @@ function mkCalls(o) {
   no(go(C, T0 + 1, null, { type: 'cm.settings', patch: { caps: [400, 2100, 2200] } }, 1), 'low cap: a cap under B\'s commitments is asked about', /Team B/); must(go(C, T0 + 1, null, { type: 'cm.settings', patch: { caps: [400, 2100, 2200] }, force: 1 }, 1), 'low cap: anyway');
 })();
 
+// the bid unit changed while a lot is up at a price between two units: the next bid shown is one that's taken
+(function () {
+  const S = mk({ settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'unit change: started');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 110 }), 'unit change: up at $1.1M'); must(go(S, T0, 'A', { type: 'max', pid: 'p1', amt: 310 }), 'unit change: A\'s max');
+  must(go(S, T0 + 1, null, { type: 'cm.settings', patch: { unit: 25, step: 25 } }, 1), 'unit change: $0.25M units'); const L = S.lots[0];
+  eq(A.nextBid(S, L), 150, 'unit change: the next bid is $1.5M, not $1.35M'); must(go(S, T0 + 2, 'B', { type: 'bid', lot: L.id, amt: A.nextBid(S, L) }), 'unit change: and it\'s taken');
+  eq([L.by, L.bid], ['A', 175], 'unit change: A\'s max answers on a whole unit'); must(go(S, T0 + 3, 'B', { type: 'bid', lot: L.id, amt: 300 }), 'unit change: B at $3.0M'); eq([L.by, L.bid], ['A', 300], 'unit change: A\'s earlier max holds at $3.0M');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
