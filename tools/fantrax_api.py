@@ -23,9 +23,11 @@ the same snapshot from the server's feed (tools/app-server/feed.js: rosters with
 picks, team caps, standings, and each week's locked lineups) instead of Fantrax. Everything after that is unchanged.
 """
 import datetime as dt
+import email.utils
 import json
 import os
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -105,7 +107,24 @@ def cached(ep, key, max_age_days=1):
     return data
 
 
+PAUSE_MIN, PAUSE_MAX = 5 * 60, 60 * 60   # seconds without a request after an HTTP 429 (Retry-After, kept within these)
+_pause = {"until": 0.0}
+
+
+def pause_for(retry_after):
+    """How long to leave Fantrax alone after an HTTP 429: its Retry-After (seconds or a date), 5 minutes to an hour."""
+    s = str(retry_after or "").strip()
+    try:
+        wait = float(s) if s.replace(".", "", 1).isdigit() else email.utils.parsedate_to_datetime(s).timestamp() - time.time()
+    except (TypeError, ValueError, OverflowError):
+        wait = 0
+    return max(PAUSE_MIN, min(wait, PAUSE_MAX))
+
+
 def _fetch(ep):
+    left = _pause["until"] - time.time()
+    if left > 0:   # Fantrax said to wait: no request, and the caller goes on without Fantrax (nothing sleeps here)
+        raise FantraxRefused(f"waiting {left / 60:.0f} more min after HTTP 429 (too many requests)")
     h = {"User-Agent": API.UA, "Accept": "application/json"}
     if API_KEY and KEY_HEADER:
         h[KEY_HEADER] = API_KEY
@@ -114,6 +133,8 @@ def _fetch(ep):
         with urllib.request.urlopen(req, timeout=40) as r:
             data = json.loads(r.read().decode("utf-8"))
     except Exception as e:
+        if isinstance(e, urllib.error.HTTPError) and e.code == 429:
+            _pause["until"] = time.time() + pause_for((e.headers or {}).get("Retry-After"))
         if scrub(e) != str(e):   # the message quotes the key (a key with a line break in it, say): never let it reach a log
             raise FantraxRefused(scrub(e)) from None
         raise

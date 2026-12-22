@@ -376,8 +376,13 @@ try:
     FX._fetch = lambda ep: league()
     lu = SB.period_lineups(13, TEAMS)
     ok(lu and len(lu) == 14 and lu["C0"][0] == ("p0_0", "F") and all(len(v) == 20 for v in lu.values()), "lineups: all 14 teams are used, with their slots")
+    FX._fetch = lambda ep: dict(league(), period=12)
+    ok(SB.period_lineups(13, TEAMS) is None and SB.period_bench(13, TEAMS) is None and SB.period_lineups(12, TEAMS), "lineups: another period's answer is not used")
+    FX._fetch = lambda ep: {k: v for k, v in league().items() if k != "period"}
+    ok(SB.period_lineups(13, TEAMS), "lineups: an answer that names no period is used")
 finally:
     FX._fetch = real_f
+ok(SB.fx_overlay(14, fake, TEAMS) is None, "fx overlay: another period's rosters -> nothing")
 NOW = dt.datetime(2026, 12, 18, 12, tzinfo=dt.timezone.utc)
 with tempfile.TemporaryDirectory() as tmp:
     path = os.path.join(tmp, "fx.json")
@@ -402,6 +407,20 @@ with tempfile.TemporaryDirectory() as tmp:
            "fx refresh: half a league leaves the last file")
         with open(path) as f:
             ok(any(i["id"] == "new1" for i in _j.load(f)["rosters"]["t0"]["rosterItems"]), "... which still has the add")
+        # only the standings call fails: the last standings stay, with the time they were read
+        def no_st(lg=None):
+            return lambda ep: fake(ep, lg) if ep.startswith("getTeamRosters") else (_ for _ in ()).throw(OSError("x"))
+        read = lambda: _j.load(open(path))
+        at0 = read()["at"]
+        ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=45), fetch=no_st(league(extra=moved))) is False, "fx refresh: standings failed, rosters the same -> not rewritten")
+        ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=60), fetch=no_st()) is True and len(read()["standings"]) == 14 and read()["standingsAt"] == at0
+           and read()["at"] == "2026-12-18T13:00:00Z", "fx refresh: standings failed -> the last ones, with their own time")
+        ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=75), fetch=no_st(league(extra=moved))) is True and read()["standingsAt"] == at0, "... and that time stays through a second failure")
+        os.remove(path)   # a failed publish removes the file
+        ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=90), fetch=no_st()) is True and read()["standingsAt"] == at0 and read()["standings"], "... and when the file was removed in between")
+        won = [dict(x, points="101-80-5") for x in STAND]
+        ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=105), fetch=lambda ep: won if ep.startswith("getStandings") else league()) is True
+           and "standingsAt" not in read() and read()["standings"][0]["points"] == "101-80-5", "fx refresh: standings read again -> the new ones")
     finally:
         FX.API_KEY, SB.API.OFFLINE = real_key, real_off
 

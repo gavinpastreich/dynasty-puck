@@ -310,11 +310,11 @@ ok((DP.league.trades || []).filter((t) => (t.seen ? Date.parse(t.seen) + 36e5 > 
   ok(!line('2026-12-22T23:30:00Z') && /1 pickup /.test(line('2026-12-20T12:00:00Z') || '') && /Dec 15\u201322/.test(line('2026-12-20T12:00:00Z')) && !/some time/.test(line('2026-12-14T12:00:00Z')), 'since: pickups are new once, with the gap they were made in');
   DP.league.moves = keep;
 }
-{ // the live feed: estimated lineups don't replace the real ones unless they bring more games
+{ // the live feed: estimated lineups never replace the week's real ones, even with more games
   load(['assets/js/pages-live.js']);
   const F = DP.scoreFeed, cur = { week: 13, to: '2026-12-21', asOf: '2026-12-22T21:14+00:00', teams: { A: 1 } }, sc = (o) => Object.assign({}, cur, { asOf: '2026-12-22T22:50+00:00' }, o), est = { period: 12 };
   ok(F.better(sc({}), cur) && !F.better(cur, sc({})) && F.better(sc({ est }), null) && F.better(sc({ week: 14, est }), cur) && !F.better(sc({ test: true }), cur), 'live feed: newer numbers and later weeks replace the page\'s score');
-  ok(!F.better(sc({ est, live: { games: [{ st: 'pre' }] } }), cur) && F.better(sc({ est, live: { games: [{ st: 'live' }] } }), cur) && F.better(sc({ est, to: '2026-12-22' }), cur) && F.better(sc({ est }), Object.assign({ est }, cur)), 'live feed: estimated lineups replace the real ones only with more games');
+  ok(!F.better(sc({ est, live: { games: [{ st: 'pre' }] } }), cur) && !F.better(sc({ est, live: { games: [{ st: 'live' }] } }), cur) && !F.better(sc({ est, to: '2026-12-22' }), cur) && F.better(sc({ est }), Object.assign({ est }, cur)), 'live feed: estimated lineups never replace the real ones, even with more games');
 }
 
 // ---- Market Movers (data/values.js from tools/value_history.js)

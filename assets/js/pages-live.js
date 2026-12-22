@@ -61,13 +61,13 @@
   };
   feed.apiOff = 0; feed.via = null;
   // whether a published score replaces the one on the page: a later week, or newer numbers for the same week. One scored
-  // with estimated lineups (sc.est) doesn't replace one with the lineups Fantrax locked while it covers no more games: on
-  // Dec 22 the nightly build had week 13's real lineups and a live run started before the key existed put week 12's back
+  // with estimated lineups (sc.est) never replaces one with the lineups Fantrax locked for the same week, even when it
+  // covers more games (they would be the wrong players' games): on Dec 22 the nightly build had week 13's real lineups
+  // and a live run started before the key existed put week 12's back
   feed.better = function (sc, cur) {
     if (!sc || !sc.week || !sc.teams || !Object.keys(sc.teams).length || sc.test) return false;
     if (!cur || sc.week !== cur.week) return !cur || sc.week > cur.week;
-    var more = sc.to > cur.to || (sc.live && (sc.live.games || []).some(function (g) { return g.st !== 'pre'; }));
-    return Date.parse(sc.asOf) > Date.parse(cur.asOf) && !(sc.est && !cur.est && !more);
+    return Date.parse(sc.asOf) > Date.parse(cur.asOf) && !(sc.est && !cur.est);
   };
   feed.pull = function (done) {
     var url = feed.url();

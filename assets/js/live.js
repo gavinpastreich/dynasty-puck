@@ -136,7 +136,8 @@
       var res = [fx, fx.standings];
       var r = live.apply(res[0]);
       live.period = res[0].period || period;
-      if (Array.isArray(res[1])) {
+      // standings carried over from an earlier read (the job's last standings call failed): only when newer than the build's
+      if (Array.isArray(res[1]) && !(fx.standingsAt && !(Date.parse(fx.standingsAt) > built))) {
         live.standings = res[1].map(function (x) {
           var w = String(x.points || '0-0-0').split('-').map(Number);
           return { t: teamCode(x.teamId, x.teamName), rank: x.rank, W: w[0] || 0, L: w[1] || 0, T: w[2] || 0, gb: x.gamesBack, pct: x.winPercentage };
