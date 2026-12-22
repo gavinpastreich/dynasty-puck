@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "note": "Players listed injured / on injured reserve / game-time decisions on Daily Faceoff team pages, read nightly. Expected return is parsed from the latest news blurb when it says so.",
  "items": [
   {
@@ -724,8 +724,21 @@
    "status": "IR",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Vladar (lower-body) has a chance to return before Christmas.",
-   "date": "2026-12-16",
+   "detail": "Vladar (lower-body) will travel with Philadelphia on their road trip after Christmas.",
+   "date": "2026-12-21",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Matvei Michkov",
+   "team": "PHI",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "upper-body",
+   "ret": "Day-to-day",
+   "detail": "Michkov (upper-body) is out vs. Columbus on Monday and considered day-to-day.",
+   "date": "2026-12-21",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
    "holdout": false
@@ -1056,19 +1069,6 @@
    "holdout": false
   },
   {
-   "name": "Logan Cooley",
-   "team": "UTA",
-   "pos": "F",
-   "status": "DTD",
-   "injury": "lower-body",
-   "ret": "Practicing",
-   "detail": "Cooley (lower-body) returned to practice on Sunday and is expected to play on Monday.",
-   "date": "2026-12-20",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Michael Carcone",
    "team": "UTA",
    "pos": "F",
@@ -1089,7 +1089,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-20",
+   "date": "2026-12-22",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "holdout": false
