@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
-**Period:** Sep 26 – Dec 18, 2026, in one long working session, with breaks.
-**Last updated:** Dec 19, 2026, 01:16 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 296 on `main` (the live site) and 174 more that are only on the staging branch
+**Period:** Sep 26 – Dec 19, 2026, in one long working session, with breaks.
+**Last updated:** Dec 19, 2026, 22:50 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 299 on `main` (the live site) and 174 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## In one minute
@@ -20,8 +20,11 @@
 - **Everything is tested before it's pushed.** Each change runs the build, a set of automated rule and data checks, and
   browser runs of every page on a desktop and a phone. On top of that come repeated usability tests, data audits and
   security reviews.
-- **What needs you** is in the next section. The most urgent item is the **Fantrax API key**: without it the roster
-  data has been frozen since Dec 15.
+- **What needs you** is in the next section, and **what to look at** (a review list, page by page) right after it.
+  The most urgent item is the **Fantrax API key**: without it the roster data has been frozen since Dec 15.
+- **Work is paused** as of Dec 19, 22:50 UTC, at your request. "Where work stopped" near the end says exactly what is
+  finished, what is half done and what is open. The site keeps updating by itself (nightly refresh, live scoreboard,
+  alerts); nothing about it depends on Claude running.
 
 ## What needs you
 
@@ -32,6 +35,37 @@
 | 3 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | `docs/AUCTION_ROOM.md` → Hosting, on the staging branch |
 | 4 | **Confirm the auction's rule settings.** | Each has a labelled default. The open ones: clock lengths, overnight hours, nomination tokens or turns, overnight bids, the roster-spot reserve, the player pool, bid steps and units, a top bid, and a warning or a refusal for a bid over a later season's cap. | `docs/AUCTION_ROOM.md` → Not done yet |
 | 5 | **Let the managers try staging.** | The auction room and the app were tested by scripts and up to 15 automated browsers, not yet by the 14 managers. A practice room with bot teams is on the staging site. | staging → Auction room → Practice |
+
+## What to look at (review list)
+
+Everything below is already live (or on staging) and was tested before it was pushed. This is the order I'd click
+through it in. Pick your team first (top of any page), so the team pages fill in.
+
+**Live site**
+
+| # | Page | What to check | Changed most recently |
+|---|---|---|---|
+| 1 | **Home** and **Team Hub** | Your matchup odds, lineup warnings, the banner saying Fantrax rosters are from Dec 15. | Dec 18-19 (speed, wording) |
+| 2 | **Trade Machine**, **Trade Finder**, **Trade Value Chart** | Try a trade you know well: do the values, cap effect and counteroffers look sensible? | **Dec 19** (eleventh audit: counteroffers now try every piece; the Value Chart's floor-ceiling uses the lens it shows) |
+| 3 | **Matchup**, **Lineup Check**, **Weekly Preview**, **Pickups**, **Goalie minimum** | This week's numbers against what you see in Fantrax. | Dec 18-19 (tenth audit: one injury rule, locked weeks) |
+| 4 | **Season Sim**, **Playoff Picture**, **Draft Race**, **Scenario Builder** | Playoff and draft odds; pick a matchup result in Scenario Builder. | Dec 17-18 (ninth audit) |
+| 5 | Any **player page** | Dynasty value and range, comps, ice time, EDGE and MoneyPuck cards (credited "Data: MoneyPuck.com"). | Dec 16-18 |
+| 6 | **Rules** (how every model works) | Read entries 4, 5, 18 and 59, reworded today. Say if any explanation is unclear to a manager. | **Dec 19** |
+| 7 | **Data & Updates** | The nightly source check: NHL totals 424/424 match; the Fantrax check is skipped until the key is added. | nightly |
+| 8 | **League guide PDF** (site menu) | Fine to post in the group chat? | Dec 18 |
+
+**Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)): not on the live
+site until you say so.
+
+| # | Piece | What to check |
+|---|---|---|
+| 9 | The **nine-hub menu** | Easier to find things than the live site's menu? |
+| 10 | **Potential fantasy app replacement** tab | Play a sandbox week: lineups, a trade, waivers, the Offseason Center. |
+| 11 | **Auction room** → Practice | Run a practice auction with bot teams: settings, bid rules, bid history, results export, hometown discount, cap view. |
+| 12 | `docs/AUCTION_ROOM.md` and `docs/APP_GOING_LIVE.md` (staging branch) | Hosting choice and the rule settings still open ("What needs you" #3-4). |
+
+**Documents:** `docs/BUILD_NOTES.md` explains how every number is made, including each audit and what was tried and
+left out. `docs/COMMISSIONER.md` is the upkeep guide.
 
 ## Where things are
 
@@ -109,7 +143,7 @@
   roster move is placed by the snapshot window it was seen in.
 - **Speed on a phone**: no page freezes for seconds any more. Heavy work, such as the season sims, runs in small slices
   and gives the same numbers.
-- Seven more usability tests and nine more data audits, with their fixes.
+- Seven more usability tests and eleven more data audits, with their fixes.
 
 ## Models: what was measured
 
@@ -285,11 +319,37 @@ Every change below was backtested on real results first. The method and numbers 
       assumption, since Fantrax doesn't publish its tiebreak). The Season Sim shows played weeks' real results.
     - **Contention Windows** now lists the seasons each team projects above an average team's title odds, a stated
       rule instead of unexplained labels.
+  - The tenth covered the weekly decision pages: Weekly Matchup, the Team Hub's lineup check, the Weekly Preview,
+    Opponent Scouting, the Pickup Planner and the goalie minimum. The expected totals, games per week and goalie
+    chances matched a rebuild. Fixes:
+    - **Lineup check:** before the lock, your lineup as set and the suggested one are now scored with the same injury
+      rule. Before, the suggested lineup looked up to a category better than it was (nebsnave: +1.0 became +0.6).
+    - **Each team's own expected categories:** the Preview showed the second team as 15 minus the first. That is wrong
+      when both teams can miss the goalie minimum and both lose GAA and SV%. Both sides now come from their own odds.
+      The matchup bars show the "both lose" share in grey.
+    - **The league baseline** behind trade and pickup values left a player on IR in some lineups. It now uses the same
+      injury rule as the rest of the week.
+    - **Dual F/D players** could never start at forward. They now fill whichever slot helps more.
+    - **Pickup Planner:** "making room" now lists the same moves, at the same dead cap, as the Team Hub. Scouting shows
+      the win and tie chances separately. Wording was fixed for the goalie planner, the drops and "games played".
+  - The eleventh covered the trade pages: Trade Machine, Trade Finder, Trade Value Chart, the Deadline page, Compare,
+    Market Check and the trade market on player pages. The auditor rebuilt every value, price and rank with its own
+    code (over 1,000 players, 126 picks, the league lens fit to 28 real trades): all matched. Fixes:
+    - **Counteroffers** tried only the 36 cheapest pieces, so a deal could say "no single extra piece works" when four
+      did. They now try every piece the other team has.
+    - **Value Chart floor and ceiling** are valued on the lens the chart is set to. They had been the model lens's
+      range moved over (Lane Hutson read 40-63 where the league lens gives 37-83).
+    - **Trade Machine standings** use the same injury rule before and after a deal (a small, one-way bias of up to 0.2
+      expected categories).
+    - **Wording:** the counteroffer limit, how 2026 picks count in the trade scoreboard and the lens fit, a "$0.0M over
+      cap" badge, Compare's age, and that a season below replacement counts as zero.
 - **Speed:** each page was timed on a phone slowed four times. First load, the Team Hub, the trade odds, the season sims,
   the Weekly Preview, the Draft Center and the Trade Value Chart were all made responsive, with the same numbers as
   before.
 - **Accessibility:** contrast, labels and keyboard access were fixed on every page, plus phone tap targets and wide
-  tables that show they scroll sideways.
+  tables that show they scroll sideways. A re-check on Dec 19 ran the axe checker (WCAG 2.1 AA rules) on all 71 pages,
+  in dark and light themes, on desktop and phone: no problems found. Known limit: it checks each page as it first
+  draws.
 
 ## Staging: the redesign, the fantasy app and the auction room
 
@@ -362,16 +422,27 @@ you" #3.
 - **Privacy:** no owner names or payment handles in the published data.
 - **Repositories:** work stayed in this one.
 
-## Running now / next
+## Where work stopped (Dec 19, 22:50 UTC)
 
-- **Just finished:** the tenth HQ usability test (a new manager taking over a team mid-season) and its fixes, on
-  `main` and merged into staging. Before it: the ninth data audit (the forecast pages).
-- **Scheduled check-ins:**
-  - the nightly refresh;
-  - Dec 24: the World Juniors final rosters;
-  - Dec 26.
-- **Next:** more usability passes, audits and model checks until you redirect the work. This document is updated as
-  each batch lands.
+- **Finished and live:** the eleventh data audit (the trade pages) and its fixes. Before it: the tenth data audit (the
+  weekly decision pages) and the accessibility re-check. All checks passed before each push.
+- **On the live site but not on staging yet:** the eleventh audit's fixes. Staging has everything up to the tenth
+  audit. Merging them in is the first step when work resumes; staging is otherwise current.
+- **Cut short:** the eleventh usability test (a skeptical manager checking that odds, values and cap figures agree from
+  page to page). It stopped partway when it hit the usage limit, and none of its findings were acted on.
+- **Open issue to know about:** one automated check failed once, in a manual data refresh at 06:04 UTC on Dec 19:
+  "a picked matchup leaves every other team's simulated record unchanged" (Scenario Builder). The site was not
+  affected: that run's data was published as normal and only the alert email went out. The next three refreshes
+  passed. Probable cause, not yet confirmed: the simulated playoffs take their random draws from the same stream as
+  the regular season, so when a picked result changes who makes the playoffs, later simulated seasons get different
+  draws. Proposed fix: give the playoffs their own random stream. That moves every season-sim number a little, so it
+  needs a new precomputed simulation and a full test run. Not started.
+- **Paused:** two check-ins I had scheduled (Dec 24 and Dec 26) to load the World Juniors final rosters. They are
+  disabled, not deleted. Until someone updates `tools/research/wjc.json`, the World Juniors page shows each country's
+  last list as of Dec 18 (some still camp lists). Each prospect's tournament stats need no work: the nightly reads them
+  from the NHL's player pages from Dec 25 to Jan 8.
+- **Keeps running by itself:** the nightly refresh, the live scoreboard on game nights, alerts, and the nightly source
+  check.
 
 ## Appendix: every commit
 
@@ -923,8 +994,11 @@ Staging only, 35:
 
 ### Sat Dec 19, 2026
 
-Live site (`main`), 3:
+Live site (`main`), 6:
 
 - Work summary: eighth data audit; stakes check allows the sim's sampling error
 - Ninth data audit: settled spots from the games left, real goalie shots against, scenario picks re-draw only their game, other playoff formats, forecast wording
 - Tenth usability pass: roster room for the lineup fix, drops ordered by dead cap, Rules basics and contents, picks and dead cap on the Team Hub
+- Work summary: tenth usability test
+- Tenth data audit: weekly decision pages
+- Work summary: tenth data audit and accessibility re-check

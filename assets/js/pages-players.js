@@ -129,14 +129,14 @@
       var row = function (label, f, best) {
         var vals = ps.map(f), nums = vals.map(function (v) { return typeof v === 'number' ? v : null; });
         var valid = nums.filter(function (v) { return v !== null; }), top = best === 'min' ? Math.min.apply(null, valid) : Math.max.apply(null, valid);
-        var dec = /\$M/.test(label) ? 2 : /^(Dynasty|WAR)/.test(label) ? 1 : null;   // values keep their decimals at 10 and up (66.5, not 67)
+        var dec = /\$M/.test(label) ? 2 : /^(Dynasty|WAR|Age)/.test(label) ? 1 : null;   // values keep their decimals at 10 and up (66.5, not 67)
         return '<tr><td>' + esc(label) + '</td>' + vals.map(function (v, i) {
           var isBest = best && valid.length > 1 && nums[i] === top;
           return '<td class="num' + (isBest ? ' hot' : '') + '">' + (typeof v === 'number' ? U.fmt(v, dec !== null ? dec : Math.abs(v) < 10 && v % 1 ? (label.indexOf('SV') >= 0 ? 3 : 1) : 0) : (v || '–')) + '</td>';
         }).join('') + '</tr>';
       };
       h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + ps.map(function (p) { return '<th class="num" style="min-width:150px">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm || 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
-      h += row('Age', function (p) { return p.age ? +p.age.toFixed(1) : null; }) + row('Contract', function (p) { return p.ct + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
+      h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return p.ct + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
         row('WAR (2026-27)', function (p) { return p.r ? +p.WAR.toFixed(1) : null; }, 'max') + row('Market value $M', function (p) { return +p.mkt.toFixed(2); }, 'max') +
         row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + row('Dynasty (league lens)', function (p) { return +E.dvWith(p, E.fitLeagueLens()).toFixed(1); }, 'max') +
         row('Career NHL GP', function (p) { return p.cgp || 0; }) + row('Proj GP', function (p) { return p.projGP; }, 'max') +

@@ -264,7 +264,7 @@
         capA.forEach(function (x) { x.space = x.cap - x.total; });
         var winsB = E.baseWins(t), winsA = E.seasonCatWins(t, after);
         var wb = {}; wb[t] = E.baseline[t];
-        var weeksA = {}; E.teams.forEach(function (u) { weeksA[u] = E.baseline[u]; }); weeksA[t] = E.weeks.map(function (_, wi) { return E.teamWeek(after, wi); });
+        var weeksA = {}; E.teams.forEach(function (u) { weeksA[u] = E.baseline[u]; }); weeksA[t] = E.weeks.map(function (_, wi) { return E.teamWeek(after, wi, E.weekOpts(wi)); });
         var catsB = E.teamCats(), catsA = E.teamCats(weeksA);
         var stA = E.expectedStandings(weeksA), rB = E.expStandings.find(function (r) { return r.t === t; }), rA = stA.find(function (r) { return r.t === t; });
         var h2 = '<div class="grid g2"><div class="card"><h2>Your plan</h2>';

@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-18T23:59+00:00",
+"fetched": "2026-12-22T17:35+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -25,14 +25,6 @@
 "t": "2027 NHL Draft Prospect Report – Alexis Joseph (C)",
 "u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-alexis-joseph-c-2",
 "w": 2
-},
-{
-"d": "2026-11-06",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL PROSPECTS: QMJHL Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated prospect Taking a Big Step",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-qmjhl-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step/",
-"w": 1
 }
 ],
 "d27:artemkatsuro": [
@@ -97,14 +89,6 @@
 "t": "2027 NHL Draft Prospect Report – Brock Cripps (RD)",
 "u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-brock-cripps-rd",
 "w": 2
-},
-{
-"d": "2026-11-05",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL PROSPECTS: WHL Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated prospect Taking a Big Step",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step-whl/",
-"w": 1
 }
 ],
 "d27:brockengland": [
@@ -425,16 +409,6 @@
 "w": 1
 }
 ],
-"d27:maliklitalien": [
-{
-"d": "2026-11-06",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL PROSPECTS: QMJHL Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated prospect Taking a Big Step",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-qmjhl-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step/",
-"w": 1
-}
-],
 "d27:maxcalce": [
 {
 "d": "2026-11-19",
@@ -490,6 +464,16 @@
 "s": "The Hockey News",
 "t": "Prospect Watch: Nolan Fitzhenry 'Brings A Ton' To NTDP As Leader On And Off The Ice",
 "u": "https://thehockeynews.com/news/latest-news/prospect-watch-nolan-fitzhenry-brings-a-ton-to-ntdp-as-leader-on-and-off-the-ice",
+"w": 2
+}
+],
+"d27:ollikylmala": [
+{
+"d": "2026-12-19",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Ollie Kylmala Left Off Finnish World Juniors Roster in NHL Draft Year",
+"u": "https://thehockeywriters.com/ollie-kylmala-left-off-finnish-world-juniors-roster-in-nhl-draft-year/",
 "w": 2
 }
 ],
@@ -671,6 +655,26 @@
 "w": 2
 }
 ],
+"n8481721": [
+{
+"d": "2026-12-20",
+"k": [
+"injury"
+],
+"s": "Dobber Hockey",
+"t": "Ramblings: Hedman Finally Scores as Forward, Rantanen Injured, Gritsyuk Hotter Than Heck (Dec 20)",
+"u": "https://dobberhockey.com/2026/12/20/ramblings-hedman-finally-scores-as-forward-rantanen-injured-gritsyuk-hotter-than-heck-dec-20/",
+"w": 2
+},
+{
+"d": "2026-12-19",
+"k": [],
+"s": "McKeen's Hockey",
+"t": "NHL: CULLEN – Fantasy hockey gifts and lumps of coal, plus Will Cuylle, Matvei Michkov, Arseny Gritsyuk, Jonathan Marchessault, and so much more!",
+"u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-fantasy-hockey-gifts-lumps-coal-cuylle-matvei-michkov-arseny-gritsyuk-jonathan-marchessault-more/",
+"w": 2
+}
+],
 "n8482100": [
 {
 "d": "2026-11-29",
@@ -690,6 +694,22 @@
 }
 ],
 "n8482123": [
+{
+"d": "2026-12-20",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Drew Commesso: Tending twine Sunday",
+"u": "https://www.rotowire.com//hockey/player/drew-commesso-6321",
+"w": 2
+},
+{
+"d": "2026-12-19",
+"k": [],
+"s": "NHL.com",
+"t": "Commesso making most of chance with Blackhawks at Global Series Germany",
+"u": "https://www.nhl.com/news/drew-commesso-making-most-of-chance-with-chicago-blackhawks-at-global-series-germany",
+"w": 2
+},
 {
 "d": "2026-11-12",
 "k": [
@@ -1161,6 +1181,14 @@
 ],
 "n8483429": [
 {
+"d": "2026-12-22",
+"k": [],
+"s": "All About the Jersey (NJD)",
+"t": "New Jersey Devils Prospect Update: Casey’s Three-Point Effort Leads Comets to 7-3 Victory",
+"u": "https://www.allaboutthejersey.com/utica-comets/76585/new-jersey-devils-prospect-update-caseys-three-point-effort-leads-comets-to-7-3-victory",
+"w": 2
+},
+{
 "d": "2026-11-29",
 "k": [
 "sent down"
@@ -1432,6 +1460,14 @@
 }
 ],
 "n8483476": [
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Sportsnet",
+"t": "Gotta See It: Canucks’ Lekkerimaki finishes Rossi’s beauty of a setup",
+"u": "https://www.sportsnet.ca/nhl/video/gotta-see-it-canucks-lekkerimaki-finishes-rossis-beauty-of-a-setup/",
+"w": 2
+},
 {
 "d": "2026-12-12",
 "k": [],
@@ -1731,14 +1767,6 @@
 "t": "Preds Score Four, Return Home to Defeat Penguins",
 "u": "https://www.nhl.com/news/preds-score-four-return-home-to-defeat-penguins-2026-11-21",
 "w": 1
-},
-{
-"d": "2026-11-04",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Preds Fathers' Trip Provides Chance for Players to Reflect, Give Thanks to Dads",
-"u": "https://www.nhl.com/news/preds-fathers-trip-provides-chance-for-players-to-reflect-give-thanks-to-dads-2026-11-04",
-"w": 1
 }
 ],
 "n8483516": [
@@ -1904,6 +1932,26 @@
 }
 ],
 "n8483686": [
+{
+"d": "2026-12-20",
+"k": [
+"sent down"
+],
+"s": "NHL.com (team site)",
+"t": "Adam Engstrom loaned to Laval Rocket",
+"u": "https://www.nhl.com/news/adam-engstrom-loaned-to-laval-rocket-dec-19-2026",
+"w": 2
+},
+{
+"d": "2026-12-20",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Canadiens Loan Adam Engstrom To AHL",
+"u": "https://www.prohockeyrumors.com/2026/12/canadiens-loan-adam-engstrom-to-ahl.html",
+"w": 2
+},
 {
 "d": "2026-12-06",
 "k": [],
@@ -2215,6 +2263,16 @@
 ],
 "n8484159": [
 {
+"d": "2026-12-19",
+"k": [
+"hot"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Andrew Cristall extends point streak to 10 games, Dylan McIlrath scores first AHL goal in nearly three years in Hershey Bears’ wild 9-6 loss to Penguins",
+"u": "https://russianmachineneverbreaks.com/2026/12/19/andrew-cristall-10-game-point-streak-dylan-mcilrath-goal-hershey-bears-penguins-9-6-loss/",
+"w": 2
+},
+{
 "d": "2026-12-12",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -2312,6 +2370,18 @@
 "s": "Pro Hockey Rumors",
 "t": "Blues Recall Calle Rosen, Assign Dalibor Dvorsky And Adam Jiricek",
 "u": "https://www.prohockeyrumors.com/2026/12/blues-recall-calle-rosen-assign-dalibor-dvorsky-and-adam-jiricek.html",
+"w": 2
+}
+],
+"n8484168": [
+{
+"d": "2026-12-19",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Kraken Activate Jared McCann; Reassign Oscar Fisker Molgaard",
+"u": "https://www.prohockeyrumors.com/2026/12/kraken-activate-jared-mccann-reassign-oscar-fisker-molgaard-2.html",
 "w": 2
 }
 ],
@@ -2416,6 +2486,26 @@
 }
 ],
 "n8484177": [
+{
+"d": "2026-12-20",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Devils Loan Lenni Hameenaho To AHL",
+"u": "https://www.prohockeyrumors.com/2026/12/devils-loan-lenni-hameenaho-to-ahl.html",
+"w": 2
+},
+{
+"d": "2026-12-19",
+"k": [
+"sent down"
+],
+"s": "NHL.com (team site)",
+"t": "Hämeenaho Loaned to Utica | TRANSACTION",
+"u": "https://www.nhl.com/news/hameenaho-loaned-to-utica-transaction-12-19-26",
+"w": 2
+},
 {
 "d": "2026-12-02",
 "k": [
@@ -2527,6 +2617,14 @@
 "s": "NHL.com",
 "t": "Blackhawks forwards Nazar, Moore sample best, wurst of Germany ahead of Global Series",
 "u": "https://www.nhl.com/news/blackhawks-nazar-moore-sample-german-food-at-nhl-global-series",
+"w": 2
+},
+{
+"d": "2026-12-18",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Oliver Moore: Lights lamp twice in win over Sens",
+"u": "https://www.rotowire.com//hockey/player/oliver-moore-6934",
 "w": 2
 },
 {
@@ -2872,6 +2970,27 @@
 ],
 "n8484231": [
 {
+"d": "2026-12-21",
+"k": [
+"call-up",
+"honor"
+],
+"s": "Daily Faceoff",
+"t": "Wild recall top prospect Charlie Stramel ahead of possible NHL debut",
+"u": "https://www.dailyfaceoff.com/news/minnesota-wild-recall-top-prospect-charlie-stramel-nhl-debut-news",
+"w": 2
+},
+{
+"d": "2026-12-21",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Wild Recall Charlie Stramel",
+"u": "https://www.prohockeyrumors.com/2026/12/wild-recall-charlie-stramel.html",
+"w": 2
+},
+{
 "d": "2026-11-30",
 "k": [],
 "s": "Pro Hockey Rumors",
@@ -3030,13 +3149,17 @@
 "t": "Matthew Wood finding his footing in Seattle",
 "u": "https://www.nhl.com/news/seattle-kraken-forward-matthew-wood-finds-footing-in-seattle",
 "w": 2
-},
+}
+],
+"n8484242": [
 {
-"d": "2026-11-03",
-"k": [],
-"s": "NHL.com",
-"t": "Wright traded to Predators by Kraken, was No. 4 pick in 2022 NHL Draft",
-"u": "https://www.nhl.com/news/shane-wright-traded-to-nashville-predators-by-seattle-kraken-for-matthew-wood",
+"d": "2026-12-20",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Jets Recall Isaac Poulter; Loan Brayden Yager To AHL",
+"u": "https://www.prohockeyrumors.com/2026/12/jets-recall-isaac-poulter-loan-brayden-yager-to-ahl.html",
 "w": 2
 }
 ],
@@ -3183,16 +3306,6 @@
 "s": "The AHL",
 "t": "Ducks, Rangers trade AHL forwards",
 "u": "https://theahl.com/news/ducks-rangers-trade-ahl-forwards?utm_source=rss&utm_medium=rss&utm_campaign=ducks-rangers-trade-ahl-forwards",
-"w": 1
-}
-],
-"n8484417": [
-{
-"d": "2026-11-03",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "LA Kings Make Trio of Roster Moves",
-"u": "https://www.nhl.com/news/la-kings-make-trio-of-roster-moves-november-3",
 "w": 1
 }
 ],
@@ -3532,14 +3645,6 @@
 "t": "Rookie Watch: Hutson, Hughes trending up with Capitals, Avalanche",
 "u": "https://www.nhl.com/news/rookie-watch-cole-hutson-tj-hughes-trending-up-with-washington-colorado",
 "w": 1
-},
-{
-"d": "2026-11-05",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "‘I just play the way I play’: Brandsegg-Nygård showing more confidence, consistency with Red Wings",
-"u": "https://www.nhl.com/news/i-just-play-the-way-i-play-brandsegg-nygard-showing-more-confidence-consistency-with-red-wings",
-"w": 2
 }
 ],
 "n8484797": [
@@ -3988,17 +4093,25 @@
 "t": "Connelly thriving as rookie with Golden Knights, ‘focused on winning’",
 "u": "https://www.nhl.com/news/trevor-connelly-thriving-as-rookie-with-vegas-golden-knights",
 "w": 2
-},
-{
-"d": "2026-11-06",
-"k": [],
-"s": "Knights on Ice (VGK)",
-"t": "Connelly’s late go-ahead goal lifts Golden Knights to 2-1 win over Red Wings",
-"u": "https://www.knightsonice.com/connellys-late-go-ahead-goal-lifts-golden-knights-to-2-1-win-over-red-wings/",
-"w": 2
 }
 ],
 "n8484805": [
+{
+"d": "2026-12-19",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Jim Hiller explains why Ben Danford belongs with the Maple Leafs",
+"u": "https://editorinleaf.com/jim-hiller-explains-why-ben-danford-belongs-with-the-maple-leafs?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-19",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Jim Hiller says Ben Danford’s skating, hockey sense have kept him in Maple Leafs’ lineup",
+"u": "https://theleafsnation.com/news/jim-hiller-ben-danford-skating-hockey-sense-kept-toronto-maple-leafs-lineup",
+"w": 2
+},
 {
 "d": "2026-12-17",
 "k": [],
@@ -4084,24 +4197,6 @@
 "t": "4 takeaways from Maple Leafs-Ducks: A lack of discipline overshadows Danford’s debut, McKenna magic",
 "u": "https://theleafsnation.com/news/4-takeaways-toronto-maple-leafs-ducks-lack-of-discipline-danford-debut-mckenna-magic",
 "w": 2
-},
-{
-"d": "2026-12-14",
-"k": [],
-"s": "The AHL",
-"t": "Danford shows promise in Maple Leafs debut",
-"u": "https://www.sportsnet.ca/nhl/article/dream-come-true-ben-danford-shows-promise-in-maple-leafs-debut/#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=danford-shows-promise-in-maple-leafs-debut",
-"w": 2
-},
-{
-"d": "2026-12-14",
-"k": [
-"call-up"
-],
-"s": "Editor in Leaf (TOR)",
-"t": "What Ben Danford's NHL debut revealed about his potential",
-"u": "https://editorinleaf.com/what-ben-danford-s-nhl-debut-revealed-about-his-potential?utm_source=RSS",
-"w": 2
 }
 ],
 "n8484806": [
@@ -4125,6 +4220,24 @@
 }
 ],
 "n8484857": [
+{
+"d": "2026-12-22",
+"k": [
+"call-up"
+],
+"s": "The AHL",
+"t": "George looks the part in NHL debut with Kings",
+"u": "https://lakingsinsider.com/2026/12/21/in-his-nhl-debut-carter-george-certainly-looked-the-part-between-the-pipes-for-the-la-kings/#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=george-looks-the-part-in-nhl-debut-with-kings",
+"w": 2
+},
+{
+"d": "2026-12-22",
+"k": [],
+"s": "The Hockey News",
+"t": "'Once In A Lifetime Experience': Carter George Provides A Glimpse Of The Kings' Goaltending Future",
+"u": "https://thehockeynews.com/news/latest-news/once-in-a-lifetime-experience-carter-george-provides-a-glimpse-of-the-kings-goaltending-future",
+"w": 2
+},
 {
 "d": "2026-12-18",
 "k": [
@@ -4190,17 +4303,25 @@
 "t": "Flames’ Gridin capitalizes on turnover to score go-ahead goal",
 "u": "https://www.sportsnet.ca/nhl/video/flames-gridin-capitalizes-on-turnover-to-score-go-ahead-goal/",
 "w": 2
-},
-{
-"d": "2026-11-06",
-"k": [],
-"s": "The Win Column (CGY)",
-"t": "Would Matvei Gridin go in the top ten of a 2024 NHL Redraft?",
-"u": "https://thewincolumn.ca/2026/11/06/would-matvei-gridin-go-in-the-top-ten-of-a-2024-nhl-redraft/",
-"w": 2
 }
 ],
 "n8484873": [
+{
+"d": "2026-12-20",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson wows Blues head coach Jim Montgomery with another highlight-reel power-play assist: ‘Incredibly dynamic. What a play.’",
+"u": "https://russianmachineneverbreaks.com/2026/12/20/cole-hutson-wows-blues-head-coach-jim-montgomery-highlight-reel-power-play-assist-capitals-nhl/",
+"w": 2
+},
+{
+"d": "2026-12-19",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals morning skate: Spencer Carbery makes multiple lineup changes, Jordan Kyrou faces Blues for first time, and Cole Hutson looks to start new streak",
+"u": "https://russianmachineneverbreaks.com/2026/12/19/capitals-morning-skate-spencer-carbery-lineup-changes-jordan-kyrou-faces-blues-first-time-cole-hutson-new-streak/",
+"w": 2
+},
 {
 "d": "2026-12-18",
 "k": [],
@@ -4215,6 +4336,14 @@
 "s": "Russian Machine Never Breaks (WSH)",
 "t": "Matthew Tkachuk marvels at Cole Hutson’s creative fake-shot assist: ‘I’ve never seen that in a game from another player’",
 "u": "https://russianmachineneverbreaks.com/2026/12/18/matthew-tkachuk-cole-hutson-fake-shot-assist-reaction-wingmen/",
+"w": 2
+},
+{
+"d": "2026-12-18",
+"k": [],
+"s": "ESPN NHL",
+"t": "🏆 NHL Awards Watch: Cole Hutson-mania has arrived",
+"u": "https://www.espn.com/nhl/story/_/id/50780742/2026-27-nhl-awards-watch-ranking-ballots-hart-norris-calder-vezina-selke",
 "w": 2
 },
 {
@@ -4280,32 +4409,6 @@
 "t": "‘So next level’: Breaking down latest highlight-reel move from Captials’ Hutson",
 "u": "https://www.sportsnet.ca/nhl/video/so-next-level-breaking-down-latest-highlight-reel-move-from-capitals'-hutson/",
 "w": 2
-},
-{
-"d": "2026-12-13",
-"k": [
-"hot"
-],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Capitals vs. Avalanche live updates: Ilya Protas opens scoring, Cole Hutson extends point streak to nine games",
-"u": "https://russianmachineneverbreaks.com/2026/12/12/capitals-avalanche-live-updates-alex-ovechkin-farewell-colorado/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "The fake-shot assist: Cole Hutson uses a little magic to set up Ilya Protas’ game-winning goal against Avalanche",
-"u": "https://russianmachineneverbreaks.com/2026/12/13/cole-hutson-fake-shot-assist-ilya-protas-game-winning-goal-avalanche/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "Sportsnet",
-"t": "Capitals’ Hutson fools Avalanche with deft shot fake on Protas goal",
-"u": "https://www.sportsnet.ca/nhl/video/capitals-hutson-fools-avalanche-with-deft-shot-fake-on-protas-goal/",
-"w": 2
 }
 ],
 "n8484880": [
@@ -4328,6 +4431,14 @@
 ],
 "n8484987": [
 {
+"d": "2026-12-21",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Silaev: Silly, Sincere and 6-Foot-7 | PROSPECT WATCH",
+"u": "https://www.nhl.com/news/anton-silaev-prospect-watch-12-21-26",
+"w": 1
+},
+{
 "d": "2026-11-27",
 "k": [],
 "s": "NHL.com (team site)",
@@ -4345,6 +4456,14 @@
 }
 ],
 "n8484996": [
+{
+"d": "2026-12-19",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Ilya Nabokov: Starting Sunday",
+"u": "https://www.rotowire.com//hockey/player/ilya-nabokov-7237",
+"w": 2
+},
 {
 "d": "2026-12-09",
 "k": [
@@ -4535,6 +4654,16 @@
 ],
 "n8485351": [
 {
+"d": "2026-12-19",
+"k": [
+"call-up"
+],
+"s": "The AHL",
+"t": "Building on belief: Zonnon makes NHL debut",
+"u": "https://www.nhl.com/penguins/news/building-on-belief-zonnon-makes-nhl-debut#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=building-on-belief-zonnon-makes-nhl-debut",
+"w": 2
+},
+{
 "d": "2026-12-18",
 "k": [],
 "s": "Pensburgh (PIT)",
@@ -4600,6 +4729,32 @@
 }
 ],
 "n8485371": [
+{
+"d": "2026-12-22",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Could Cole Reschny be the Calgary Flames’ future number one centre?",
+"u": "https://thewincolumn.ca/2026/12/22/could-cole-reschny-be-the-calgary-flames-future-number-one-centre/",
+"w": 2
+},
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Steve Nash has hilarious response to Canucks prospect Malhotra's four-point night",
+"u": "https://dailyhive.com/offside/steve-nash-hilarious-response-canucks-prospect-malhotra",
+"w": 1
+},
+{
+"d": "2026-12-19",
+"k": [
+"honor"
+],
+"s": "Sportsnet",
+"t": "Reschny nets go-ahead goal as Canada tops Finland in exhibition ahead of WJC",
+"u": "https://www.sportsnet.ca/world-juniors/article/reschny-nets-go-ahead-goal-as-canada-tops-finland-in-exhibition-ahead-of-wjc/",
+"w": 2
+},
 {
 "d": "2026-12-17",
 "k": [],
@@ -4673,32 +4828,6 @@
 "t": "Flames’ Cole Reschny ‘really excited’ to play leading role for Canada’s World Junior team",
 "u": "https://www.dailyfaceoff.com/news/calgary-flames-team-canada-cole-reschny-excited-2027-world-junior-championship",
 "w": 2
-},
-{
-"d": "2026-12-09",
-"k": [],
-"s": "Sportsnet",
-"t": "Flames prospect Reschny ‘can’t wait’ to get to Edmonton for world juniors",
-"u": "https://www.sportsnet.ca/nhl/article/flames-prospect-reschny-cant-wait-to-get-to-edmonton-for-world-juniors/",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [
-"honor"
-],
-"s": "Flames Nation (CGY)",
-"t": "Flames prospects Cole Reschny and Carson Carels named to Canada’s World Junior roster",
-"u": "https://flamesnation.ca/news/calgary-flames-prospects-cole-reschny-carson-carels-canada-world-juniors",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "Team Canada’s 2027 World Juniors roster revealed",
-"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
-"w": 1
 }
 ],
 "n8485372": [
@@ -4772,6 +4901,14 @@
 }
 ],
 "n8485385": [
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks prospect Caleb Malhotra puts up four points in pre-tournament matchup vs. Sweden",
+"u": "https://canucksarmy.com/news/vancouver-canucks-prospect-caleb-malhotra-four-points-pre-tournament-matchup-vs-sweden",
+"w": 1
+},
 {
 "d": "2026-12-17",
 "k": [
@@ -4862,14 +4999,6 @@
 "s": "Canucks Army (VAN)",
 "t": "The Statsies: Cootes’ arrival transforms Canucks’ second line",
 "u": "https://canucksarmy.com/news/statsies-braeden-cootes-arrival-transforms-vancouver-canucks-second-line",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [],
-"s": "Sportsnet",
-"t": "Canucks’ Cootes clicks with linemates in return to NHL",
-"u": "https://www.sportsnet.ca/nhl/article/canucks-cootes-clicks-with-linemates-in-return-to-nhl/",
 "w": 2
 }
 ],
@@ -5111,6 +5240,14 @@
 ],
 "n8485405": [
 {
+"d": "2026-12-21",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks prospect Caleb Malhotra puts up four points in pre-tournament matchup vs. Sweden",
+"u": "https://canucksarmy.com/news/vancouver-canucks-prospect-caleb-malhotra-four-points-pre-tournament-matchup-vs-sweden",
+"w": 1
+},
+{
 "d": "2026-12-17",
 "k": [],
 "s": "Daily Faceoff",
@@ -5348,6 +5485,14 @@
 }
 ],
 "n8485614": [
+{
+"d": "2026-12-19",
+"k": [],
+"s": "Dobber Hockey",
+"t": "The Journey: U.S. Prospects With the Most to Prove at the 2027 World Juniors",
+"u": "https://dobberhockey.com/2026/12/19/the-journey-u-s-prospects-with-the-most-to-prove-at-the-2027-world-juniors/",
+"w": 1
+},
 {
 "d": "2026-12-17",
 "k": [
@@ -5769,14 +5914,6 @@
 "t": "Islanders Prospect Report: Nov. 16, 2026",
 "u": "https://www.nhl.com/news/islanders-prospect-report-nov-16-2026",
 "w": 1
-},
-{
-"d": "2026-11-03",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Islanders Prospect Report: Nov. 2, 2026",
-"u": "https://www.nhl.com/news/islanders-prospect-report-nov-2-2026",
-"w": 1
 }
 ],
 "n8486037": [
@@ -5787,6 +5924,16 @@
 "t": "Game Report – Soo Greyhounds 5 – London Knights 4 – November 13th, 2026",
 "u": "https://draftprospectshockey.com/articles/game-report-soo-greyhounds-5-london-knights-4-november-13th-2026",
 "w": 1
+}
+],
+"n8486040": [
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Pension Plan Puppets (TOR)",
+"t": "Maple Leafs Prospect Report: Mans Gudmundsson",
+"u": "https://www.pensionplanpuppets.com/maple-leafs-prospect-report-mans-gudmundsson/",
+"w": 2
 }
 ],
 "n8486042": [
@@ -5899,6 +6046,18 @@
 "w": 1
 }
 ],
+"n8486057": [
+{
+"d": "2026-12-22",
+"k": [
+"honor"
+],
+"s": "The Hockey Writers",
+"t": "Senators’ Lagerberg Hoen Could Still End Up on Sweden’s World Junior Roster",
+"u": "https://thehockeywriters.com/senators-lagerberg-hoen-could-still-end-up-on-swedens-world-junior-roster/",
+"w": 1
+}
+],
 "n8486059": [
 {
 "d": "2026-12-07",
@@ -5928,6 +6087,22 @@
 }
 ],
 "n8486065": [
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Steve Nash has hilarious response to Canucks prospect Malhotra's four-point night",
+"u": "https://dailyhive.com/offside/steve-nash-hilarious-response-canucks-prospect-malhotra",
+"w": 2
+},
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks prospect Caleb Malhotra puts up four points in pre-tournament matchup vs. Sweden",
+"u": "https://canucksarmy.com/news/vancouver-canucks-prospect-caleb-malhotra-four-points-pre-tournament-matchup-vs-sweden",
+"w": 2
+},
 {
 "d": "2026-12-07",
 "k": [],
@@ -6013,25 +6188,41 @@
 "t": "Canucks prospect Caleb Malhotra named Hockey East player of the week",
 "u": "https://canucksarmy.com/news/vancouver-canucks-prospect-caleb-malhotra-named-hockey-east-player-week",
 "w": 2
-},
-{
-"d": "2026-11-20",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "How Canucks fans can watch Caleb Malhotra, Niklas Aaram-Olsen, Aiden Celebrini, and the BU Terriers tonight",
-"u": "https://canucksarmy.com/news/how-vancouver-canucks-fans-watch-caleb-malhotra-niklas-aaram-olsen-aiden-celebrini-bu-terriers-tonight",
-"w": 2
-},
-{
-"d": "2026-11-19",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "Canucks prospect Connor Davis listed on Steven Ellis’s top-5 late-round steals from 2026 NHL Draft",
-"u": "https://canucksarmy.com/news/vancouver-canucks-prospect-connor-davis-listed-steven-ellis-top-5-late-round-steals-2026-nhl-entry-draft",
-"w": 1
 }
 ],
 "n8486067": [
+{
+"d": "2026-12-22",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Alex Ovechkin and Gavin McKenna swap jerseys and exchange sticks after first meeting in NHL",
+"u": "https://russianmachineneverbreaks.com/2026/12/21/alex-ovechkin-gavin-mckenna-jersey-swap-stick-exchange-first-nhl-meeting/",
+"w": 2
+},
+{
+"d": "2026-12-21",
+"k": [],
+"s": "NHL.com",
+"t": "Gavin McKenna Watch: No. 1 pick in 2026 Draft looks to end point drought",
+"u": "https://www.nhl.com/news/gavin-mckenna-watch-first-pick-looks-to-end-point-drought",
+"w": 2
+},
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals vs. Maple Leafs live updates: Alex Ovechkin and Gavin McKenna meet for first time before Christmas break",
+"u": "https://russianmachineneverbreaks.com/2026/12/21/capitals-maple-leafs-live-updates-alex-ovechkin-gavin-mckenna-first-meeting-christmas-break/",
+"w": 2
+},
+{
+"d": "2026-12-20",
+"k": [],
+"s": "NHL.com",
+"t": "Ovechkin, McKenna drafted 22 years apart, set to face each other for first time",
+"u": "https://www.nhl.com/news/alex-ovechkin-gavin-mckenna-set-for-first-nhl-matchup",
+"w": 2
+},
 {
 "d": "2026-12-16",
 "k": [],
@@ -6100,38 +6291,6 @@
 "s": "Sportsnet",
 "t": "Maple Leafs’ Danford notches first NHL point on McKenna’s goal",
 "u": "https://www.sportsnet.ca/nhl/video/maple-leafs-danford-notches-first-nhl-point-on-mckennas-goal/",
-"w": 2
-},
-{
-"d": "2026-12-13",
-"k": [],
-"s": "NHL.com",
-"t": "McKenna back for Maple Leafs against Golden Knights",
-"u": "https://www.nhl.com/news/maple-leafs-gavin-mckenna-could-return-against-golden-knights",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Maple Leafs make exciting lineup changes with Easton Cowan and Gavin McKenna",
-"u": "https://editorinleaf.com/maple-leafs-make-exciting-lineup-changes-with-easton-cowan-and-gavin-mckenna?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "The Maple Leafs are already realizing how much they need Gavin McKenna",
-"u": "https://editorinleaf.com/the-maple-leafs-are-already-realizing-how-much-they-need-gavin-mckenna?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-12",
-"k": [],
-"s": "The Hockey News",
-"t": "Eric Lindros Compares His NHL Rookie Season To Maple Leafs' Gavin McKenna, Comments On 3-On-3 Usage",
-"u": "https://thehockeynews.com/news/latest-news/eric-lindros-compares-his-nhl-rookie-season-to-maple-leafs-gavin-mckenna-comments-on-3-on-3-usage",
 "w": 2
 }
 ],
@@ -6234,6 +6393,24 @@
 ],
 "n8486087": [
 {
+"d": "2026-12-20",
+"k": [],
+"s": "NHL.com",
+"t": "Kraken prospect Reid named U.S. captain for World Juniors",
+"u": "https://www.nhl.com/news/seattle-kraken-prospect-chase-reid-named-u-s-captain-for-world-juniors",
+"w": 2
+},
+{
+"d": "2026-12-20",
+"k": [
+"honor"
+],
+"s": "Daily Faceoff",
+"t": "Kraken’s Chase Reid named captain of 2027 U.S. World Junior team",
+"u": "https://www.dailyfaceoff.com/news/seattle-kraken-prospect-chase-reid-captain-2027-united-states-world-junior-team-usa",
+"w": 2
+},
+{
 "d": "2026-12-17",
 "k": [
 "honor"
@@ -6270,14 +6447,6 @@
 "t": "Flyers prospect Shane Vansaghi erupts for two goals in breakout performance",
 "u": "https://www.broadstreethockey.com/post/flyers-prospect-shane-vansaghi-erupts-for-two-goals-in-breakout-performance/",
 "w": 1
-},
-{
-"d": "2026-11-06",
-"k": [],
-"s": "The Hockey News",
-"t": "Prospect Watch: Chase Reid Excelling With Michigan State, Maddox Schultz Dominates U-17 World Hockey Challenge",
-"u": "https://thehockeynews.com/news/latest-news/prospect-watch-chase-reid-excelling-with-michigan-state-maddox-schultz-dominates-u-17-world-hockey-challenge",
-"w": 2
 }
 ],
 "n8486088": [
@@ -6332,14 +6501,6 @@
 "t": "Will Sabres Prospect Daxon Rudolph Be A Hobey Baker Candidate?: The Hockey News Future Watch Show",
 "u": "https://thehockeynews.com/news/latest-news/will-sabres-prospect-daxon-rudolph-be-a-hobey-baker-candidate-the-hockey-news-future-watch-show",
 "w": 2
-},
-{
-"d": "2026-11-05",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL PROSPECTS: WHL Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated prospect Taking a Big Step",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step-whl/",
-"w": 1
 }
 ],
 "n8486101": [
@@ -6362,11 +6523,59 @@
 ],
 "n8486103": [
 {
+"d": "2026-12-21",
+"k": [],
+"s": "The Hockey News",
+"t": "Stenberg Finding His Groove As Sharks' Top Line Keeps Rolling: Fantasy Hockey Who's Hot, Who's Not?",
+"u": "https://thehockeynews.com/news/latest-news/stenberg-finding-his-groove-as-sharks-top-line-keeps-rolling-fantasy-hockey-whos-hot-whos-not",
+"w": 2
+},
+{
+"d": "2026-12-19",
+"k": [],
+"s": "The Hockey News",
+"t": "Why The Macklin Celebrini And Ivar Stenberg Connection Could Save The Sharks' Season",
+"u": "https://thehockeynews.com/news/latest-news/why-the-macklin-celebrini-and-ivar-stenberg-connection-could-save-the-sharks-season",
+"w": 2
+},
+{
+"d": "2026-12-19",
+"k": [],
+"s": "Sportsnet",
+"t": "Sharks’ Stenberg scores 15th after slick pass from Celebrini",
+"u": "https://www.sportsnet.ca/nhl/video/sharks-stenberg-finishes-on-pretty-passing-play-for-15th-of-the-season/",
+"w": 2
+},
+{
+"d": "2026-12-19",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Ivar Stenberg: Sizzling stretch hits 12 games",
+"u": "https://www.rotowire.com//hockey/player/ivar-stenberg-7659",
+"w": 2
+},
+{
+"d": "2026-12-18",
+"k": [],
+"s": "ESPN NHL",
+"t": "Celebrini, Stenberg make NHL history with matching 11-game point streaks",
+"u": "https://www.espn.com/nhl/story/_/id/50806851/sharks-macklin-celebrini-ivar-stenberg-set-nhl-points-streak-mark",
+"w": 2
+},
+{
 "d": "2026-12-16",
 "k": [],
 "s": "The Hockey News",
 "t": "What Makes Ivar Stenberg A Strong Fit With The San Jose Sharks?: The Hockey News Future Watch Show",
 "u": "https://thehockeynews.com/news/podcast/what-makes-ivar-stenberg-such-a-strong-fit-with-the-san-jose-sharks-the-hockey-news-future-watch-show",
+"w": 2
+},
+{
+"d": "2026-12-16",
+"k": [],
+"s": "ESPN NHL",
+"t": "Inside Ivar Stenberg's dominant rookie season for the Sharks",
+"u": "https://www.espn.com/nhl/story/_/id/50792102/nhl-2026-27-ivar-stenberg-sharks-top-rookie-scoring-race-calder-trophy",
 "w": 2
 },
 {
@@ -6403,6 +6612,14 @@
 }
 ],
 "n8486104": [
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals first-round pick Oliver Suvanto named Finland’s captain at World Juniors: ‘It’s a huge honor’",
+"u": "https://russianmachineneverbreaks.com/2026/12/21/capitals-oliver-suvanto-finland-captain-2027-world-junior-championship/",
+"w": 2
+},
 {
 "d": "2026-12-12",
 "k": [
@@ -6471,6 +6688,14 @@
 }
 ],
 "n8486224": [
+{
+"d": "2026-12-21",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Calgary Flames prospect Joe Iginla has been on an absolute tear as of late",
+"u": "https://dailyhive.com/offside/calgary-flames-prospect-iginla-tear-as-of-late",
+"w": 2
+},
 {
 "d": "2026-11-26",
 "k": [],
@@ -6605,7 +6830,7 @@
 },
 "sources": [
 {
-"n": 64,
+"n": 66,
 "name": "NHL.com stories by player",
 "note": "488 players asked",
 "ok": true,
@@ -6614,7 +6839,7 @@
 {
 "n": 10,
 "name": "The AHL",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theahl.com/feed"
 },
@@ -6628,7 +6853,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "2 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -6642,7 +6867,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6663,7 +6888,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -6705,7 +6930,7 @@
 {
 "n": 10,
 "name": "All About the Jersey (NJD)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.allaboutthejersey.com/rss/index.xml"
 },
@@ -6724,9 +6949,9 @@
 "url": "https://www.pensionplanpuppets.com/feed"
 },
 {
-"n": 90,
+"n": 87,
 "name": "Editor in Leaf (TOR)",
-"note": "8 new matches",
+"note": "9 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -6740,42 +6965,42 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -6810,7 +7035,7 @@
 {
 "n": 10,
 "name": "Draft Prospects Hockey",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.draftprospectshockey.com/feed/"
 },
@@ -6831,7 +7056,7 @@
 {
 "n": 10,
 "name": "NBC Sports NHL",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.nbcsports.com/nhl.rss"
 },

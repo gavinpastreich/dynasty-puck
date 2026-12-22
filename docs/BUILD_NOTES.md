@@ -2955,3 +2955,37 @@ weeks 13 and 14. Fixed:
   forward (and a built roster where he must start at F), the Pickup Planner's room list equals the Team Hub's, the
   weekly calls' second team, and the wording. check_weekly.js: a locked lineup counts a short-term listing's games up, a
   lineup as set before the lock does not.
+
+### Eleventh data audit: the trade pages (2026-12-19)
+An independent auditor rebuilt the trade pages from the data with its own code (build of Dec 19): WAR, market value and
+surplus for 1,054 players, the dynasty paths and value for 1,314, the replacement levels, $/WAR (0.78543), the share of
+the season left (0.51007), the league-implied lens fit (28 trades; best setting cap 0, discount 5%, picks ×4, this season
+×2, error 2.547 against 3.965 for the model lens), all 126 future picks on both lenses, the win-now weights and tiers,
+seven Trade Machine deals, the Trade Finder in both modes, the Deadline page (hometown discount for 8 players), two
+player-page trade markets, three Compare pairs and Market Check (281 rows). Every value, price, probability and rank
+matched. Fixed:
+- **Counteroffers tried only the 36 cheapest pieces inside the limit.** In three of four test deals the best
+  counteroffers were outside them, so the Trade Machine printed "no single extra piece … makes this a gain" where four
+  pieces did (Gauthier for Sanderson + Cozens: Sergachev, Eklund, Tkachuk or Clarke). A team has at most about 46 pieces
+  worth trying and each re-score takes 1-2 ms, so the cut is gone. The limit itself (market value up to 3 × the losing
+  side's use-value shortfall + 2) was stated on the Rules page as "about three times the gap in market value"; the
+  wording now matches the code.
+- **The Value Chart's floor and ceiling on the league lens were the model lens's range moved by the difference.** That
+  kept the model's 15% discount and cap weight in the spread (Lane Hutson 40-63 where the bad- and good-case paths
+  valued on the league lens give 37-83; 56 of the top 306 ceilings off by 5+ points). `E.dvRange` now keeps the two
+  scenario paths and `E.dvRangeWith(p, L)` values them with the lens (`E.dvWith`); on the model lens it equals
+  `E.dvRange` exactly.
+- **The Trade Machine's projected standings compared an injury-adjusted "before" with an unadjusted "after".** Since the
+  tenth audit the baseline leaves out players the injury rule has out in weeks not locked; `E.weeksFor` (Trade Machine,
+  Title Path), `E.seasonCatWins` (use value) and the signing planner's "after" didn't, worth +0.1 to +0.2 expected
+  category points with no roster change (nebsnave's playoff odds 98.4 → 98.6). All of them now take `E.weekOpts(wi)`,
+  the one rule for a week the site picks a lineup for.
+- **Labels:** the Trade History scoreboard said 2026 picks count as an average pick in the round; a used pick counts as
+  the player drafted with it (the lens fit does use an average pick in the round, now stated in Rules 5 with the grid's
+  ranges and which edges the best setting sits on). The Trade Finder's cap badge read "$0.0M over cap" for $0.04M.
+  Compare's age row showed the Sep 16 age rounded to whole years (McDavid 30, today 29.9); it shows age today to one
+  decimal like the other pages. Rules 4 now says a season below replacement counts as 0 WAR.
+- **Checks** (check_season.js): counteroffers equal a brute-force search over all the giver's pieces in seven lopsided
+  deals, `E.dvRangeWith` on the model lens equals `E.dvRange` and keeps the value inside its range on any lens, rebuilt
+  weeks with no roster change give the baseline standings exactly and an unchanged roster gains nothing in use value,
+  and the wording.

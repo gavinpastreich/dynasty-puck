@@ -1356,11 +1356,19 @@
   }
   E.dvRange = function (p) {
     if (p._rng && p._rng.v === E.version) return p._rng;
-    var rem = E.remFrac(), out = { v: E.version };
-    [['lo', Z_LO], ['hi', Z_HI]].forEach(function (x) { var w = scenarioWar(p, x[1]); out[x[0]] = valueYears(p, w, E.costPath(p, w), rem).dv; });
+    var rem = E.remFrac(), out = { v: E.version, path: {} };
+    [['lo', Z_LO], ['hi', Z_HI]].forEach(function (x) { var w = scenarioWar(p, x[1]), cp = E.costPath(p, w); out.path[x[0]] = { yWar: w, yCost: cp.cost, yStatus: cp.status }; out[x[0]] = valueYears(p, w, cp, rem).dv; });
     out.lo = Math.min(out.lo, p.DV); out.hi = Math.max(out.hi, p.DV);   // the expected value sits inside its own range
     out.pNhl = p._pros ? p._pros.p : null;
     return (p._rng = out);
+  };
+  // The same floor and ceiling on a trade lens (E.dvWith's cap weight, discount and this-season weight): the bad-case and
+  // good-case paths valued the way that lens values the expected one. The Trade Value Chart used to move the model
+  // lens's range onto the league lens by the same difference, which kept the model's discount and cap weight in the
+  // spread (eleventh data audit: Lane Hutson 40-63 where the league lens gives 37-83).
+  E.dvRangeWith = function (p, L) {
+    var r = E.dvRange(p), v = E.dvWith(p, L), f = function (k) { var q = Object.create(p), x = r.path[k]; q.yWar = x.yWar; q.yCost = x.yCost; q.yStatus = x.yStatus; return E.dvWith(q, L); };
+    return { lo: Math.min(f('lo'), v), hi: Math.max(f('hi'), v), v: v };
   };
   // What a goalie prospect is worth if he makes it: the average value (wins above replacement, floored at 0) of the
   // 64 NHL goalies projected for the most games this season, two per team. A flat "5 WAR" used to stand here, which is
@@ -1597,13 +1605,19 @@
     // weeks not locked yet leave out the players the weekly injury rule has out (E.injuredOut), as the matchup pages
     // do: the baseline started Chychrun (IR) for the week being set while the lineup check told his team to move him to
     // IR, and the home page showed 5.9 expected cats where the matchup showed 5.8 (tenth data audit)
-    var out = {}, lw = E.lockWeek(), INJ = { injuries: true };
+    var out = {};
     E.teams.forEach(function (t) {
       out[t] = [];
-      for (var wi = 0; wi < E.NW; wi++) out[t].push(E.teamWeek(rosters[t], wi, lw !== null && wi >= lw ? INJ : undefined));
+      for (var wi = 0; wi < E.NW; wi++) out[t].push(E.teamWeek(rosters[t], wi, E.weekOpts(wi)));
     });
     return out;
   };
+  // the lineup rule for a week the site picks a lineup for: weeks still open leave out players the injury rule has out
+  // (E.injuredOut); locked and played weeks don't. Every projection that is compared with the baseline uses it, so a
+  // trade, signing or plan is measured like for like (eleventh data audit: the Trade Machine's "after" ignored injuries
+  // while its "before" didn't, worth +0.1 to +0.2 expected category points with no roster change)
+  var INJ_OPEN = { injuries: true };
+  E.weekOpts = function (wi) { var lw = E.lockWeek(); return lw !== null && wi >= lw ? INJ_OPEN : undefined; };
   E.expectedStandings = function (weeksByTeam) {
     var rec = {}, act = E.actual(), done = act ? act.done : 0;
     E.teams.forEach(function (t) {
@@ -1696,7 +1710,7 @@
     E.teams.forEach(function (t) {
       if (teams.indexOf(t) < 0) { out[t] = E.baseline[t]; return; }
       out[t] = [];
-      for (var wi = 0; wi < E.NW; wi++) out[t].push(E.teamWeek(rosters[t], wi));
+      for (var wi = 0; wi < E.NW; wi++) out[t].push(E.teamWeek(rosters[t], wi, E.weekOpts(wi)));
     });
     return out;
   };
@@ -1721,7 +1735,7 @@
       var wi = m[0] - 1, a = m[1], b = m[2];
       if (a !== team && b !== team) return;
       if (wi < from) return;
-      var mine = cache[wi] || (cache[wi] = E.teamWeek(roster, wi));
+      var mine = cache[wi] || (cache[wi] = E.teamWeek(roster, wi, E.weekOpts(wi)));
       var pr = E.matchupProbs(mine, oppWeeks[a === team ? b : a][wi]);
       pr.forEach(function (x, c) { var v = x.w + 0.5 * x.t; tot += v; byCat[c] += v; });
     });

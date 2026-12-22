@@ -1375,5 +1375,60 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   ok(/tie ' \+ U\.pct\(x\.t\)/.test(src('assets/js/pages-scout.js')), 'Scouting: the win column shows the win chance, with the tie chance where ties are common');
 }
 
+// ---- eleventh data audit (2026-12-19): the trade pages
+{
+  const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  global.location = global.location || { hash: '#/trade' };
+  const LS = DP.lenses({}), LM = LS.model, LL = LS.league;
+  // counteroffers: every piece of the giver's inside the bound is tried (only the 36 cheapest were, so real
+  // counteroffers were missed and a false "none" printed). Lopsided deals: a team's best player for another's cheapest
+  // useful one; the page's list must equal a brute-force search over all the giver's pieces.
+  let tried = 0, big = 0, same = 0;
+  E.teams.slice(0, 7).forEach((a, i) => {
+    const b = E.teams[(i * 3 + 5) % E.teams.length]; if (a === b) return;
+    const pa = E.rosters[a].filter((p) => p.r).sort((x, y) => y.DV - x.DV)[0];
+    const pb = E.rosters[b].filter((p) => p.r && E.dvWith(p, LM) > 0.5).sort((x, y) => E.dvWith(x, LM) - E.dvWith(y, LM))[0];
+    if (!pa || !pb) return;
+    const moves = [{ asset: { kind: 'player', p: pa }, from: a, to: b }, { asset: { kind: 'player', p: pb }, from: b, to: a }];
+    const UV = E.tradeUse(moves, LM), u = (t) => (UV[t] || { total: 0 }).total;
+    const loser = u(a) < u(b) ? a : b, giver = loser === a ? b : a;
+    const html = DP._counterOffer([a, b], moves, LM, UV);
+    if (u(loser) >= -0.3 || u(giver) <= 0) { ok(html === '', `counteroffer: none offered when no side loses (${a}/${b})`); return; }
+    tried++;
+    const gap = -u(loser), used = { ['p:' + pa.id]: 1, ['p:' + pb.id]: 1 };
+    const cands = E.rosters[giver].filter((p) => p.r || p.ct === 'MNR').map((p) => ({ a: { kind: 'player', p }, k: 'p:' + p.id, v: E.dvWith(p, LM), lab: p.n }))
+      .concat(E.picksOf(giver).map((pk) => ({ a: { kind: 'pick', pk }, k: 'k:' + E.pickKey(pk), v: E.pickValue(pk, LM), lab: E.pickLabel(pk) + ' pick' })))
+      .filter((c) => !used[c.k] && c.v > 0.2 && c.v <= gap * 3 + 2);
+    if (cands.length > 36) big++;
+    const want = cands.map((c) => { const U2 = E.tradeUse(moves.concat([{ asset: c.a, from: giver, to: loser }]), LM); return { c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 }; })
+      .filter((x) => x.l >= 0.3).sort((x, y) => y.g - x.g).slice(0, 3);
+    const esc = DP.U.esc, got = want.every((x, j) => html.indexOf('>' + esc(x.c.lab) + '</a>') >= 0 && (j === 0 || html.indexOf('>' + esc(x.c.lab) + '</a>') > html.indexOf('>' + esc(want[j - 1].c.lab) + '</a>')));
+    if (want.length ? got : /no single extra piece/.test(html)) same++;
+    else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<[^>]+>/g, '').slice(0, 200));
+  });
+  ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try)`);
+  ok(/three times what the deal is short for the losing side \(in use value\) plus 2/.test(src('assets/js/pages-info.js')), 'Rules 18 states the bound the code uses (3 x the use-value shortfall + 2)');
+  // the Value Chart's floor and ceiling are valued on its lens: the model lens gives E.dvRange exactly, any lens keeps the
+  // value inside its range, and on the league lens it differs from the old "model range moved by the difference"
+  const nhl = E.P.filter((p) => p.gm && p.yWar);
+  ok(nhl.every((p) => { const r = E.dvRange(p), w = E.dvRangeWith(p, E.LENS_MODEL); return Math.abs(w.lo - r.lo) < 1e-9 && Math.abs(w.hi - r.hi) < 1e-9; }), 'dvRangeWith on the model lens = E.dvRange');
+  ok(nhl.every((p) => { const w = E.dvRangeWith(p, LL); return w.lo <= w.v + 1e-9 && w.hi >= w.v - 1e-9 && Math.abs(w.v - E.dvWith(p, LL)) < 1e-12; }), 'dvRangeWith on the league lens keeps the value inside its range');
+  const moved = nhl.filter((p) => { const r = E.dvRange(p), w = E.dvRangeWith(p, LL), v = E.dvWith(p, LL); return Math.abs((v + r.hi - p.DV) - w.hi) > 1; }).length;
+  ok(LL.lam === LM.lam && LL.disc === LM.disc && LL.now === LM.now || moved > 0, `league-lens ranges are valued on that lens, not shifted from the model's (${moved} players' ceilings differ by 1+)`);
+  ok(/E\.dvRangeWith\(a\.p, L\)/.test(src('assets/js/pages-extras.js')), 'Trade Value Chart: floor-ceiling from E.dvRangeWith on the chosen lens');
+  // projected weeks after a roster change use the baseline's injury rule: no change in, no change out
+  const W0 = E.weeksFor(E.rosters, E.teams.slice());
+  const st0 = E.expectedStandings(W0), base = E.expStandings;
+  ok(E.teams.every((t) => { const x = st0.find((r) => r.t === t), y = base.find((r) => r.t === t); return Math.abs(x.W - y.W) < 1e-9 && Math.abs(x.L - y.L) < 1e-9 && Math.abs(x.mw - y.mw) < 1e-9; }), 'Trade Machine / Title Path: weeks rebuilt with no roster change give the baseline standings exactly');
+  ok(E.teams.every((t) => Math.abs(E.seasonCatWins(t, E.rosters[t]).total - E.baseWins(t).total) < 1e-12), 'use value: an unchanged roster gains nothing');
+  const lw = E.lockWeek();
+  if (lw !== null) ok(E.weekOpts(lw) && E.weekOpts(lw).injuries === true && (lw === 0 || E.weekOpts(lw - 1) === undefined), 'E.weekOpts: the injury rule for open weeks only');
+  // labels
+  ok(/A 2026 pick is valued as the player drafted with it/.test(src('assets/js/pages-trade.js')), 'Trade History scoreboard hint: a used 2026 pick = the player drafted with it');
+  ok(/U\.m\(by, by < 0\.095 \? 2 : 1\)/.test(src('assets/js/pages-trade.js')), 'Trade Finder cap badge: small amounts keep two decimals (not "$0.0M over")');
+  ok(/row\('Age', function \(p\) \{ return p\.age \? \+U\.ageNow\(p\)\.toFixed\(1\)/.test(src('assets/js/pages-players.js')), 'Compare: age today with one decimal');
+  ok(/a season below replacement counts as 0 WAR/.test(src('assets/js/pages-info.js')), 'Rules 4 states that a season\'s WAR is floored at 0');
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
