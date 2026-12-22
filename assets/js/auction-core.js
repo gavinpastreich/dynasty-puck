@@ -1158,13 +1158,15 @@
         // after the auction: contracts typed into the fantasy site (Fantrax), ticked off (on: 0 unticks). Kept with what was
         // entered, so a sale corrected later shows as not entered again. Not in the history: it's the commissioner's own list
         if (!Array.isArray(a.pids) || !a.pids.length || a.pids.length > 1000) return 'Pick the contracts to tick';
-        var en = {}, ne = 0; A.entries(S).forEach(function (x) { en[x.pid] = x.sig; });
-        a.pids.forEach(function (z) {
+        // sigs: the contracts as the page showed them. One corrected since isn't ticked off by a page that hasn't caught up
+        var en = {}, ne = 0, old = 0; A.entries(S).forEach(function (x) { en[x.pid] = x.sig; });
+        a.pids.forEach(function (z, i) {
           z = String(z); var on1 = a.on === undefined || !!a.on; if (!Object.prototype.hasOwnProperty.call(en, z)) return;
+          if (on1 && Array.isArray(a.sigs) && a.sigs[i] !== en[z]) { old++; return; }
           S.ent = S.ent || {};
           if (on1 ? S.ent[z] !== en[z] : z in S.ent) { ne++; if (on1) S.ent[z] = en[z]; else delete S.ent[z]; }
         });
-        return ne ? '' : 'Nothing changed';
+        return ne ? '' : old ? 'That contract was just changed: look at it again before ticking it' : 'Nothing changed';
       }
       case 'cm.turn': {
         if (set.nomMode !== 'turns') return 'Turns are for turn-by-turn nominations';
@@ -1342,9 +1344,9 @@
   // every contract that comes out of the auction, to enter on the fantasy site: the players won, then the ones kept in a
   // contract call. sig = what has to be entered for him; ok = ticked off as it stands now
   A.entries = function (S) {
-    var out = [], add = function (x) { x.sig = [x.t, x.sal, x.ct, x.y].join('|'); x.ok = !!(S.ent && S.ent[x.pid] === x.sig); out.push(x); };
+    var out = [], add = function (x) { x.sig = [x.t, x.sal, x.ct, x.y, x.at].join('|');   /* (with its time: a sale given back and made again on the same terms is a new contract) */ x.ok = !!(S.ent && S.ent[x.pid] === x.sig); out.push(x); };
     A.results(S).forEach(function (r) { add({ pid: r.pid, n: r.n, t: r.t, sal: r.pay, ct: 'BID', y: r.term, at: S.done.filter(function (d) { return d.id === r.id; })[0].soldAt, why: 'won' }); });
-    if (S.status !== 'setup') (S.calls || []).forEach(function (c) { if (c.pick > 0) add({ pid: c.id, n: c.n, t: c.t, sal: c.a, ct: A.callCt(c), y: c.pick, at: 0, why: 'kept' }); });
+    if (S.status !== 'setup') (S.calls || []).forEach(function (c) { if (c.pick > 0) add({ pid: c.id, n: c.n, t: c.t, sal: c.a, ct: A.callCt(c), y: c.pick, at: c.at || 0, why: 'kept' }); });
     return out;
   };
   // what the fantasy site has for him ({t, sal, ct}, or null: on nobody's roster) against what the auction says: '' = right

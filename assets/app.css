@@ -1594,7 +1594,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-form .aur-rows input[type=text], .aur-form .aur-rows input[type=number], .aur-form .aur-tedit input[type=text] { width: 84px; }
 .aur-form .aur-tedit input[type=text] { text-align: right; }
 .aur-rows { width: auto; }
-.aur-sec { border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; }
+.aur-sec { min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; }
 .aur-sec > summary { cursor: pointer; padding: 2px 0; }
 .aur-sec[open] > summary { margin-bottom: 8px; }
 .aur-form label[hidden] { display: none; }
