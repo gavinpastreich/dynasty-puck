@@ -388,6 +388,8 @@
     if (v.paused && !pv.paused) msgs.push('Auction paused' + (v.paused.why ? ': ' + v.paused.why : ''));
     if (!v.paused && pv.paused) msgs.push('The auction is running again');
     if (v.status === 'live' && pv.status === 'setup') msgs.push('The auction is open');
+    if (v.status === 'done' && pv.status === 'live') msgs.push('The auction is over: every sale is on Results');
+    if (v.status === 'live' && pv.status === 'done') msgs.push('The commissioner reopened the auction');
     if (!msgs.length) return;
     U.toast(msgs[0] + (msgs.length > 1 ? ' (+' + (msgs.length - 1) + ' more)' : ''), 6000);
     if (document.hidden) {
@@ -783,6 +785,8 @@
       (full ? ' <span class="small">The board is full: it goes on when a lot closes.</span>' : '') +
       (next.length ? ' <span class="small muted">' + (my === 0 ? '<b>You\'re next.</b>' : 'Next: ' + esc(next.slice(0, 2).map(tname).join(', then ')) + (my > 0 ? '. <b>You\'re up in ' + (my + 1) + ' turns.</b>' : '.')) + '</span>' : '') + '</div>';
   }
+  // the end of the auction: players sold, none up, and no team can open a bid any more
+  function noRoom(v, S) { return v.status === 'live' && !v.lots.length && v.done.length > 0 && !v.teams.some(function (x) { return A.canTurn(S, x.t); }); }
   function barHtml() {
     var c = AU.conn, v = AU.v, S = AU.state(), now = AU.now(), me = AU.me(), h = '';
     if (!c || (c.mode === 'server' && !c.token)) {
@@ -891,7 +895,7 @@
         paint(U.qs('#aur-alhint', el), me && al && (al.web.avail || al.mail.avail) && !al.web.on && !al.mail.ok && !alOff && v.status !== 'done'
           ? '<div class="callout aur-alnote"><b>🔔 Get told when you\'re outbid,</b> with the room closed: ' + [al.web.avail ? 'notifications on this ' + (/Mobi|Android|iPhone/.test(navigator.userAgent) ? 'phone' : 'device') : '', al.mail.avail ? 'email' : ''].filter(Boolean).join(' or ') + '. <span class="controls" style="display:inline-flex;margin:4px 0 0"><button type="button" class="btn sm primary" data-act="notify">Turn on alerts</button><button type="button" class="btn sm ghost" data-act="alhintoff">Not now</button></span></div>' : '');
         var lh = '<h2 class="aur-h">Up for bids <span class="faint">(' + v.lots.length + ')</span></h2>';
-        if (!v.lots.length) lh += '<div class="card muted">' + (v.status === 'setup' ? 'Nothing yet: nominations open when the auction starts.' : v.status === 'done' ? 'The auction is over.' : 'No players are up right now.' + (me && !A.canNominate(S, me, now) ? ' Put one up from <b>Nominate</b>.' : '')) + '</div>';
+        if (!v.lots.length) lh += '<div class="card muted">' + (v.status === 'setup' ? 'Nothing yet: nominations open when the auction starts.' : v.status === 'done' ? 'The auction is over. <a href="#/auction-results">Results</a> has every sale and contract, <a href="#/auction-teams">Teams &amp; cap</a> what each team has left.' : noRoom(v, S) ? 'No players are up, and every team is out of open spots or cap space. The commissioner ends the auction when nothing is left to fix.' : 'No players are up right now.' + (me && !A.canNominate(S, me, now) ? ' Put one up from <b>Nominate</b>.' : '')) + '</div>';
         else if (!lots.length) lh += '<div class="card muted">No lots match. <button class="btn sm" data-filter="all">Show all</button></div>';
         else lh += '<div class="aur-lots">' + lots.map(function (L) { return lotCard(S, v, L, me, now); }).join('') + '</div>';
         paint(U.qs('#aur-lots', el), lh);
@@ -954,7 +958,7 @@
             var mx = v.my && v.my.maxes[p.id];
             return '<li><span class="aur-pn">' + star(p.id, p.n) + pl(p.id, p.n) + ' <span class="faint small">' + pline(p.id) + '</span>' + (p.htd ? ' <span class="badge" title="Hometown discount: ' + esc(tname(p.htd)) + ' pays ' + (100 - v.settings.htdPct) + '% of its winning bid">🏠 ' + esc((T(p.htd) || {}).abbr || p.htd) + '</span>' : '') +
               '<br><span class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + '</span></span>' +
-              '<span class="aur-pb">' + (!why ? '<button class="btn sm primary" data-nom="' + esc(p.id) + '">Nominate</button>' : '') + '<button class="btn sm" data-pre="' + esc(p.id) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' + (v.status !== 'done' ? queueBtn(p.id) : '') + '</span></li>';
+              '<span class="aur-pb">' + (!why ? '<button class="btn sm primary" data-nom="' + esc(p.id) + '">Nominate</button>' : '') + (v.status !== 'done' ? '<button class="btn sm" data-pre="' + esc(p.id) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' : '') + (v.status !== 'done' ? queueBtn(p.id) : '') + '</span></li>';
           }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches.</p>' : '');
         paint(box, h);
       }
@@ -1612,6 +1616,7 @@
         paint(U.qs('#aur-ct', box), teamsAdminHtml());
         paint(U.qs('#aur-cd', box), salesAdminHtml());
         paint(U.qs('#aur-co', box), orderHtml());
+        var prn = U.qs('#aur-prn', box); if (prn) prn.hidden = v.status !== 'setup';
       }
       draw(); live(el, draw);
       el.addEventListener('submit', function (e) {
@@ -1641,7 +1646,7 @@
         else if (d.cm === 'pause') { var why = prompt('Why pause? (Everyone sees this.)', 'Short break'); if (why !== null) act({ type: 'cm.pause', why: why || 'Paused by the commissioner' }, 'Paused: clocks stopped', b); }
         else if (d.cm === 'resume') { var mins = prompt('Resume. Give every lot at least this many minutes on its clock (0 = keep each clock where it was):', '60'); if (mins !== null) act({ type: 'cm.resume', minSecs: Math.max(0, Math.round((parseFloat(mins) || 0) * 60)) }, 'Running again', b); }
         else if (d.cm === 'end') { if (confirm('End the auction? Nothing more can be nominated. (You can reopen it.)')) act({ type: 'cm.end' }, 'The auction is over', b); }
-        else if (d.cm === 'reopen') act({ type: 'cm.reopenAuction' }, 'Reopened', b);
+        else if (d.cm === 'reopen') { if (confirm('Reopen the auction? Every team is told, and can nominate and bid again.')) act({ type: 'cm.reopenAuction' }, 'Reopened', b); }
         else if (d.undo) { var wu = prompt('Undo the last bid on ' + pn(d.ap) + '? The lot goes back to how it was before it. Reason, for the history:', ''); if (wu !== null) act({ type: 'cm.undo', lot: d.undo, why: wu }, 'Bid undone', b); }
         else if (d.void) { var w = prompt('Take ' + pn(d.ap) + ' down (back to the pool, no sale)? Reason, for the history:', ''); if (w !== null) act({ type: 'cm.void', lot: d.void, why: w }, 'Taken down', b); }
         else if (d.clockl) { var m2 = prompt('Minutes left on ' + pn(d.ap) + '\'s clock (counting only awake time):', '60'); if (m2 !== null && parseFloat(m2) >= 0) act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, Math.round(parseFloat(m2) * 60)) }, 'Clock set', b); }
@@ -1692,7 +1697,7 @@
   }
   function adminHtml() {
     var c = AU.conn, v = AU.v, setCard = '<div class="card" id="aur-setc"><h2>' + (v.status === 'setup' ? 'Bid rules and settings' : 'Settings') + '</h2>' +
-      (v.status === 'setup' ? '<p class="callout">Set the bid rules before you start: minimum bid, steps, the most anyone can bid, the cap for each season and how later seasons are checked. Tick 🔒 at the bottom to lock them once the auction opens.</p>' : '') + '<form id="aur-set" class="aur-form aur-setf"></form></div>';
+      (v.status === 'setup' ? '<p class="callout" id="aur-prn">Set the bid rules before you start: minimum bid, steps, the most anyone can bid, the cap for each season and how later seasons are checked. Tick 🔒 at the bottom to lock them once the auction opens.</p>' : '') + '<form id="aur-set" class="aur-form aur-setf"></form></div>';
     return (v.status === 'setup' ? setCard : '') + '<div class="grid g2"><div class="card"><h2>Auction</h2><div id="aur-cs"></div><div id="aur-cpre"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Announcement to every team" aria-label="Announcement"><button class="btn sm">Announce</button></form></div>' +
       '<div class="card"><h2>Players up</h2><div id="aur-cl"></div></div></div>' +
       '<div class="card"><h2>Teams</h2><p class="small muted">Change a budget or open spots (for a trade, a penalty, a mistake). A budget under what a team has already won and leads needs "anyway".' + (A.capsOn(AU.state()) ? ' Budgets are cap space: a new budget is kept as an adjustment to that team\'s first-season cap. <b>Cap sheet</b> changes what a team has on the books for each season.' : '') + (c.mode === 'server' ? ' <b>New password</b> makes a new one for that team and signs its devices out.' : '') + '</p><div id="aur-ct"></div></div>' +
@@ -1716,7 +1721,7 @@
     if (v.paused) h += '<button class="btn primary" data-cm="resume">▶ Resume</button>';
     if (v.status === 'live') h += '<button class="btn ghost" data-cm="end"' + (v.lots.length ? ' disabled title="Close or take down every lot first"' : '') + '>End the auction</button>';
     if (v.status === 'done') h += '<button class="btn" data-cm="reopen">Reopen</button>';
-    return h + '</div>' + (v.status === 'done' ? '' : '<p class="small aur-ckl">⏱ <b>Clocks:</b> ' + esc(clocksTxt(v.settings)) + (v.settings.nomMode === 'turns' && v.settings.nomSecs ? '; ' + esc(A.secsTxt(v.settings.nomSecs)) + ' to nominate' : '') + '. <button type="button" class="btn sm" data-cm="clocks">Change the clocks</button></p>');
+    return h + '</div>' + (noRoom(v, AU.state()) ? '<p class="callout good">Every team is out of open spots or cap space and no player is up: when nothing is left to fix, <b>End the auction</b>.</p>' : '') + (v.status === 'done' ? '' : '<p class="small aur-ckl">⏱ <b>Clocks:</b> ' + esc(clocksTxt(v.settings)) + (v.settings.nomMode === 'turns' && v.settings.nomSecs ? '; ' + esc(A.secsTxt(v.settings.nomSecs)) + ' to nominate' : '') + '. <button type="button" class="btn sm" data-cm="clocks">Change the clocks</button></p>');
   }
   function lotsAdminHtml() {
     var v = AU.v; if (!v.lots.length) return '<p class="muted small">No lots open.</p>';

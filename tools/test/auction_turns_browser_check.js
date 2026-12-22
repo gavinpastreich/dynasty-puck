@@ -1,7 +1,8 @@
 // node tools/test/auction_turns_browser_check.js   (needs Playwright; PORT=8825 by default)
 // Nominations by turns with a time limit, as a commissioner on a computer and managers on phones see them: whose turn it
 // is on every page, who's next, a turn that runs out (a queue set for that included), the turn handed over, a team with no
-// spots, nobody left who can nominate. Then going back to a backup from the Commissioner page with people in the room.
+// spots, nobody left who can nominate. Then going back to a backup from the Commissioner page with people in the room, and the end:
+// everyone full, ended, totals, reopened.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -78,6 +79,20 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   dialogs.length = 0; await cm.locator('#aur-srv [data-srv=restore]').first().click();
   ok(await until(a, (n) => DP.AU.v.paused && DP.AU.v.lots.length === n, n0) && /how it stood/.test(dialogs[0]), 'Restore puts every open page back to it, paused');
   ok(await says(a, '#aur-bar', 'put back to how it stood .*check your lots') && !/\.json/.test(await a.locator('#aur-bar').innerText()), '... and says in words what that means');
+
+  // ---- the end: the last lot closes, nobody has room, the commissioner ends it, the totals agree, reopened
+  await act(cm, { type: 'cm.resume' }); await act(cm, { type: 'cm.settings', patch: { nomSecs: 0 } });
+  for (const id of await cm.evaluate(() => DP.AU.v.lots.map((l) => l.id))) await act(cm, { type: 'cm.clock', lot: id, secs: 0 });
+  await until(cm, () => !DP.AU.v.lots.length);
+  for (const x of await cm.evaluate(() => DP.AU.v.teams.map((y) => [y.t, y.won]))) await act(cm, { type: 'cm.team', team: x[0], spots: x[1] });
+  ok(await says(a, '#aur-lots', 'every team is out of open spots or cap space') && await says(cm, '#main', 'when nothing is left to fix, End the auction'), 'everyone full and nobody up: the room says so, and the commissioner is told it can end');
+  await cm.click('[data-cm=end]');
+  ok(await says(a, '#toast, .toast', 'The auction is over') && await says(a, '#aur-lots', 'Results has every sale'), 'the end is told to every open page, with the way to Results');
+  await go(a, 'auction-results', '#main table');
+  const sum = await a.evaluate(() => { const R = DPA.results(DP.AU.state()), o = {}; R.forEach((r) => { o[r.t] = (o[r.t] || 0) + r.pay; }); return { n: R.length, same: DP.AU.v.teams.every((x) => x.paid === (o[x.t] || 0) && x.money === x.budget - x.paid) }; });
+  ok(sum.n > 0 && sum.same, 'what Results adds up to for each team is what Teams & cap took off its space (' + sum.n + ' sold)');
+  dialogs.length = 0; await cm.click('[data-cm=reopen]');
+  ok(await until(a, () => DP.AU.v.status === 'live') && /Reopen the auction/.test(dialogs[0]) && await says(a, '#toast, .toast', 'reopened the auction'), 'reopening asks first, and every team is told');
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   await browser.close(); srv.kill(); await new Promise((r) => srv.once('exit', r));
   const vf = require('child_process').spawnSync('node', [path.join(REPO, 'tools/auction-server/server.js'), '--dir', DIR, '--verify'], { encoding: 'utf8' });
