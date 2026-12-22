@@ -1143,7 +1143,7 @@
     ui.modal('<h2>Nominate ' + esc(p.n) + '</h2><p class="small muted">' + pline(pid) + ' · HQ estimate ' + (p.v ? fm(p.v) : '–') + (p.htd ? ' · hometown discount: ' + esc(tname(p.htd)) : '') + '</p>' +
       '<form id="aur-nomf" class="aur-form"><label>Opening bid ($M) <input type="text" inputmode="decimal" id="aur-nb" value="' + inM(set.minBid) + '"></label>' +
       '<label>Your max ($M, optional, private) <input type="text" inputmode="decimal" id="aur-nm" placeholder="e.g. ' + inM(Math.max(set.minBid, Math.round((p.v || set.minBid) / 10) * 10)) + '"></label>' +
-      '<p class="small" id="aur-nt"></p><p class="small muted">You can bid up to ' + fm(Math.max(0, cap)) + '. The clock starts at ' + esc(A.secsTxt(set.openSecs)) + '.</p>' +
+      '<p class="small" id="aur-nt"></p><p class="small muted">You can bid up to ' + fm(Math.max(0, cap)) + '. The clock starts at ' + esc(A.secsTxt(set.openSecs)) + '.' + (set.nomMode === 'turns' && v.turn && v.turn.ends && v.order[v.turn.i] === me ? ' <b>Your turn: ' + clk(v.turn.ends, v.paused) + ' left.</b>' : '') + '</p>' +
       '<p><button class="btn primary" id="aur-nok">Put him up</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var nb = U.qs('#aur-nb'), nm = U.qs('#aur-nm'), nt = U.qs('#aur-nt');
     function upd() { nt.innerHTML = nm.value.trim() && !(parseM(nm.value) === 0) ? typedHint(S, me, pid, nm.value) : typedHint(S, me, pid, nb.value); }

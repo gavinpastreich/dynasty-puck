@@ -630,7 +630,7 @@ Run these before any change to the room goes out:
   records replayed. Needs Playwright.
 - `node tools/test/auction_turns_browser_check.js`: nominations by turns on phones (whose turn on every page, a turn that runs
   out, the queue for it, handing the turn over, nobody with room), a backup restored from the page, the end of the auction and
-  a reopening (20 checks).
+  a reopening (21 checks).
 - `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (28 checks): a
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only

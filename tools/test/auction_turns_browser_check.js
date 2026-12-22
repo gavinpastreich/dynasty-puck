@@ -51,6 +51,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(rules.indexOf('in this order: ' + O.slice(0, 3).map((t) => nm[t]).join(', ')) > 0, 'the rules page gives the managers the nomination order');
   await act(cm, { type: 'cm.start' });
   ok(await says(a, '#aur-turn', 'Your turn to nominate\\. .* left Pass Next: '), 'the first team is told it\'s its turn, the time left and who\'s next');
+  await a.click('#aur-nom [data-nom]'); ok(await says(a, '#modal-body', 'Your turn: .* left'), 'the nominate form shows the time left on the turn'); await a.evaluate(() => DP.ui.closeModal());
   for (const p of ['auction-rules', 'auction-teams', 'auction-market', 'auction-log', 'auction-results']) { await go(c, p, '#aur-bar .aur-turn'); }
   ok(await says(c, '#aur-bar .aur-turn', 'On the clock to nominate: .*(You\'re up in 2 turns|You\'re next)') && await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'every other page says who is on the clock and how far off your turn is, on a phone');
   ok(await says(a, '#toast, .toast', 'Your turn to nominate ran out'), 'a missed turn is said to the team that missed it');
