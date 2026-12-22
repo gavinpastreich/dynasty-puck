@@ -625,6 +625,13 @@
     var full = S.settings.maxLots && S.lots.length >= S.settings.maxLots;
     S.turn.ends = S.settings.nomSecs && !full && !S.paused ? A.addAwake(S.settings, at, S.settings.nomSecs * 1000) : 0;
   }
+  // a lot the commissioner puts back (a sale reopened, a bid undone after its old time ran out): the extension time, or the
+  // full clock when a bid adds none, so it can't close the moment it's back
+  function backSecs(set) { return set.extSecs || set.openSecs; }
+  // while paused a lot's clock is what it had left when the pause began (S.paused.rem); its end time is kept in step for the page
+  function setLeft(S, L, at, ms) {
+    if (S.paused) { S.paused.rem[L.id] = ms; L.ends = A.addAwake(S.settings, S.paused.at, ms); } else L.ends = A.addAwake(S.settings, at, ms);
+  }
   function closeLot(S, L, at) {
     S.lots.splice(S.lots.indexOf(L), 1);
     var pay = A.payFor(S, L.by, L.pid, L.bid), term = A.term(S, L.bid);
@@ -980,7 +987,11 @@
       case 'cm.resume': {
         if (!S.paused) return 'The auction isn\'t paused';
         var P = S.paused, minLeft = Math.max(0, a.minSecs ? money(a.minSecs) * 1000 : 0);
-        S.lots.forEach(function (l) { var rem = P.rem[l.id] != null ? P.rem[l.id] : 0; l.ends = A.addAwake(set, at, Math.max(rem, minLeft)); });
+        S.lots.forEach(function (l) {
+          var rem = P.rem[l.id] != null ? P.rem[l.id] : backSecs(set) * 1000; l.ends = A.addAwake(set, at, Math.max(rem, minLeft));
+          // the times an undo would put back stood still too
+          (l._u || []).forEach(function (u) { if (u.ends > P.at) u.ends = A.addAwake(set, at, A.awakeBetween(set, P.at, u.ends)); });
+        });
         S.paused = null;
         if (S.turn) { if (P.turn) S.turn.ends = A.addAwake(set, at, P.turn); else armTurn(S, at); }
         logE(S, at, { k: 'resume', cm: 1 });
@@ -1015,7 +1026,8 @@
         }
         L._u.pop();
         var us = []; S.log.forEach(function (e) { if (e.g === u.g && e.l === L.id && !e.u) { e.u = 1; us.push(e.s); } });
-        if (L.ends < at) L.ends = A.addAwake(set, at, set.extSecs * 1000);
+        var from = S.paused ? S.paused.at : at;
+        setLeft(S, L, at, L.ends > from ? A.awakeBetween(set, from, L.ends) : backSecs(set) * 1000);
         logE(S, at, { k: 'undo', cm: 1, l: L.id, p: L.pid, t: L.by, a: L.bid, us: us, x: us.length + ' bid' + (us.length === 1 ? '' : 's') + ' undone' + (str(a.why, 200) && a.why.trim() ? ': ' + a.why.trim() : '') });
         // standing max bids that can beat the restored lead (or now have room to) bid again
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
@@ -1041,7 +1053,8 @@
           if (S.status !== 'live') return 'Reopen the auction first';
           if (openLotOfPid(S, d.pid)) return 'He is already up again';
           d.ret = 1;
-          var R = { id: d.id, pid: d.pid, nomBy: d.nomBy, at: d.at, bid: d.bid, by: d.by, leadAt: d.leadAt || d.soldAt, ends: A.addAwake(set, at, set.extSecs * 1000), n: d.n || 1 };
+          var R = { id: d.id, pid: d.pid, nomBy: d.nomBy, at: d.at, bid: d.bid, by: d.by, leadAt: d.leadAt || d.soldAt, ends: 0, n: d.n || 1 };
+          setLeft(S, R, at, backSecs(set) * 1000);
           if (d.cm || d.noTok) R.noTok = 1;
           S.done.splice(S.done.indexOf(d), 1);
           S.lots.push(R);
@@ -1122,8 +1135,7 @@
       case 'cm.clock': {
         L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed';
         var secs = money(a.secs); if (!intIn(secs, 0, 30 * 86400)) return 'Time left is 0 to 30 days, in seconds';
-        L.ends = S.paused ? L.ends : A.addAwake(set, at, secs * 1000);
-        if (S.paused) S.paused.rem[L.id] = secs * 1000;
+        setLeft(S, L, at, secs * 1000);
         logE(S, at, { k: 'clock', cm: 1, l: L.id, p: L.pid, x: secs + ' s left' });
         return '';
       }

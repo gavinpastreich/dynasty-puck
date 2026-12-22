@@ -773,6 +773,28 @@ function mkCalls(o) {
   must(go(S, T0 + 3e3, null, { type: 'cm.team', team: t, spots: 0, force: 1 }, 1), 'team edit: fewer spots, anyway');
 })();
 
+// clocks while paused: a sale reopened, a bid undone or a clock set during a pause keeps its time when it resumes
+(function () {
+  const S = mk({ settings: { openSecs: 3600, extSecs: 1800, nomPerTeam: 5 } }), cm = (at, a) => go(S, at, null, a, 1);
+  must(cm(T0, { type: 'cm.start' }), 'paused clocks: started');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'paused clocks: p1 up'); must(go(S, T0 + 55 * M, 'B', { type: 'nominate', pid: 'p2', amt: 100 }), 'paused clocks: p2 up');
+  A.tick(S, T0 + 61 * M); const d = S.done[0]; ok(d && d.pid === 'p1', 'paused clocks: p1 sold');
+  must(go(S, T0 + 110 * M, 'C', { type: 'bid', lot: lotFor(S, 'p2').id, amt: 200 }), 'paused clocks: a bid 5 minutes from the end');
+  must(cm(T0 + 111 * M, { type: 'cm.pause' }), 'paused clocks: paused');
+  must(cm(T0 + 112 * M, { type: 'cm.unsell', lot: d.id, how: 'reopen' }), 'paused clocks: the sale reopened');
+  must(cm(T0 + 500 * M, { type: 'cm.resume' }), 'paused clocks: resumed'); A.tick(S, T0 + 501 * M);
+  eq([lotFor(S, 'p1') && lotFor(S, 'p1').ends - T0, S.lots.length], [530 * M, 2], 'paused clocks: the reopened lot has its 30 minutes, not 0');
+  must(cm(T0 + 502 * M, { type: 'cm.undo', lot: lotFor(S, 'p2').id }), 'paused clocks: the bid undone after the pause');
+  eq(lotFor(S, 'p2').ends - T0, 504 * M, 'paused clocks: and the 4 minutes it had left when the pause began, less the 2 since');
+  must(cm(T0 + 503 * M, { type: 'cm.pause' }), 'paused clocks: paused again'); must(cm(T0 + 504 * M, { type: 'cm.clock', lot: lotFor(S, 'p2').id, secs: 600 }), 'paused clocks: a clock set');
+  eq(lotFor(S, 'p2').ends - T0, 513 * M, 'paused clocks: the page shows the new time at once');
+  must(cm(T0 + 600 * M, { type: 'cm.resume' }), 'paused clocks: resumed again'); eq(lotFor(S, 'p2').ends - T0, 610 * M, 'paused clocks: and it runs from there');
+  // no extension time: a reopened sale still gets a clock
+  const Q = mk({ settings: { openSecs: 600, extSecs: 0 } }); must(go(Q, T0, null, { type: 'cm.start' }, 1), 'no extension: started'); must(go(Q, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'no extension: up');
+  A.tick(Q, T0 + 11 * M); must(go(Q, T0 + 12 * M, null, { type: 'cm.unsell', lot: Q.done[0].id, how: 'reopen' }, 1), 'no extension: reopened'); A.tick(Q, T0 + 13 * M);
+  eq(Q.lots.length && Q.lots[0].ends - T0, 22 * M, 'no extension: the full clock, not closed at once');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
