@@ -1371,10 +1371,10 @@
     title: 'Auction results',
     render: function (el, hsh) {
       ensureStarted();
-      var f = { team: hsh.q.team || '', sort: 'sale' };
+      var f = { team: hsh.q.team || '', sort: 'sale' }, eu = { open: {}, left: false };
       el.innerHTML = pageHead('🏆 Results', 'Who won each player, the winning bid, what he pays after a hometown discount, and his contract years. Download it, or copy the rows straight into the league\'s contract sheet.') +
-        '<div class="card aur-noprint"><div class="controls" id="aur-rf"></div><p class="small muted" style="margin:6px 0 0"><button class="btn sm ghost" data-act="toexp">⬇ Downloads and the sheet copy</button> are under the sales.</p></div>' +
-        '<div id="aur-rs"></div>' +
+        '<div class="card aur-noprint"><div class="controls" id="aur-rf"></div><p class="small muted" style="margin:6px 0 0"><button class="btn sm ghost" data-act="toexp">⬇ Downloads and the sheet copy</button> are under the sales.<span id="aur-r2e"></span></p></div>' +
+        '<div id="aur-rs"></div><div id="aur-ent" class="aur-noprint"></div>' +
         '<div class="card aur-noprint" id="aur-exp"><h2>Downloads</h2><div class="controls" id="aur-r0w"></div><div class="controls" style="margin-top:8px"><button class="btn sm" data-dl="results">⬇ Results CSV</button><button class="btn sm" data-dl="sheet">⬇ Contract sheet rows (CSV)</button><button class="btn sm" data-cp="sheet">📋 Copy for Google Sheets</button>' + '<span id="aur-kdl"></span>' + '<button class="btn sm ghost" data-pr="1">🖨 Print</button></div><p class="small muted" style="margin:6px 0 0">The contract-sheet rows use the league sheet\'s own columns (Player, Team, Position, GM, Age, Salary, Contract, Contract Signed, Term Length, Offseason Action Required, then eight seasons in $M, with RFA or UFA | BID the season after the deal: RFA when he\'s under 27 on June 30 as it ends). The copy leaves out the header so it pastes under the sheet\'s last row.</p></div>';
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
@@ -1415,9 +1415,14 @@
           }).join('') + '<tr class="aur-res-tot"><td>League</td><td class="num">' + all.length + '</td><td class="num">' + fm(sum(all, 'pay')) + '</td><td class="fxc-ph"></td><td></td>' + (caps && (S.settings.caps || []).length > 1 ? '<td></td>' : '') + '<td></td></tr></tbody></table></div>' +
           (caps ? '<p class="small muted">Cap space left counts what each team leads right now too. The next season\'s room counts every contract won for its years, on top of what the team already had on the books.</p>' : '') + '</div>';
         paint(box, h);
+        var eh = v.status === 'setup' ? '' : entryHtml(S, v, f.team, eu);
+        paint(U.qs('#aur-ent', el), eh);
+        paint(U.qs('#aur-r2e', el), eh ? ' <button class="btn sm ghost" data-act="toent">🧾 Enter on Fantrax</button> is the checklist for typing the contracts in.' : '');
       }
       draw(); live(el, draw);
-      el.addEventListener('change', function (e) { if (e.target.id === 'aur-rt') { f.team = e.target.value; draw(); } if (e.target.id === 'aur-ro') { f.sort = e.target.value; draw(); } if (e.target.id === 'aur-r0') U.store.set('aur_sheet0', e.target.value); });
+      el.addEventListener('change', function (e) { if (e.target.id === 'aur-rt') { f.team = e.target.value; draw(); } if (e.target.id === 'aur-ro') { f.sort = e.target.value; draw(); } if (e.target.id === 'aur-r0') U.store.set('aur_sheet0', e.target.value);
+        if (e.target.dataset.ent) act({ type: 'cm.entered', pids: [e.target.dataset.ent], on: e.target.checked ? 1 : 0 }, null).then(function (r) { if (!r.ok) draw(); }); });
+      el.addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.entt) eu.open[d.dataset.entt] = d.open; }, true);   // (toggle doesn't bubble)
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         if (b.dataset.hist) lotHistory(b.dataset.hist);
@@ -1425,10 +1430,52 @@
         if (b.dataset.cp) { var S = AU.state(); if (!S) return; var rs = A.contractRows(S, sheetOpts(S)).slice(1); if (!rs.length) { U.toast('Nothing sold yet'); return; } U.copy(A.toTsv(rs), rs.length + ' rows copied: paste them under the contract sheet\'s last row'); }
         if (b.dataset.cpk) { var S1 = AU.state(), kr = S1 ? A.callRows(S1, sheetOpts(S1)).slice(1) : []; if (kr.length) U.copy(A.toTsv(kr), kr.length + ' rows copied: they replace these players\' rows on the contract sheet'); }
         if (b.dataset.pr) window.print();
+        if (b.dataset.act === 'toent') U.qs('#aur-ent', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (b.dataset.act === 'entleft') { eu.left = !eu.left; draw(); }
+        if (b.dataset.act === 'entcopy') {
+          var S2 = AU.state(), er = S2 ? A.entries(S2).filter(function (x) { return !f.team || x.t === f.team; }).sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : b.sal - a.sal; }) : [];
+          if (er.length) U.copy(A.toTsv([['Team', 'Player', 'Salary', 'Contract', 'Years']].concat(er.map(function (x) { return [tname(x.t), x.n, x.sal * 10000, x.ct, x.y]; }))), er.length + ' contracts copied');
+        }
+        if (b.dataset.enta) act({ type: 'cm.entered', pids: b.dataset.enta.split(','), on: 1 }, 'Ticked', b);
         if (b.dataset.act === 'toexp') { var x = U.qs('#aur-exp', el); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       });
     }
   };
+
+  // the checklist for typing the results into Fantrax (its API can't be written to): every contract won or kept, by team,
+  // ticked off by the commissioner, and checked against Fantrax's own rosters once HQ reads the new season's league
+  function entryHtml(S, v, team, eu) {
+    var E = DP.E, L = A.entries(S), cm = AU.isCm(), fd = U.fxDate(), hq = DP.meta ? DP.meta.season : '', live = !!(E && fd && hq && String(hq) >= String(v.settings.firstSeason));
+    if (!L.length || (!cm && v.status !== 'done')) return '';
+    var won = {}, has = function (pid) { var p = E && E.byId[pid]; return p && p.gm ? { t: p.gm, sal: Math.round((p.sal || 0) / 10000), ct: p.ct || '' } : null; };
+    L.forEach(function (x) {
+      won[x.pid] = x.t;
+      if (!live || !E.byId[x.pid] || fd.getTime() < x.at) { x.st = x.ok ? 'tick' : 'wait'; return; }
+      x.df = A.entryDiff(x, has(x.pid), tname); x.st = x.df ? 'bad' : 'good';
+    });
+    // on a Fantrax roster without a contract from here: a deal that ended or a player let go, still to be taken off
+    var off = !live ? [] : Object.keys(AU.pool).filter(function (pid) { var h = has(pid); return h && !won[pid] && h.ct !== 'MNR' && T(h.t); }).map(function (pid) { var h = has(pid); return { pid: pid, t: h.t, sal: h.sal, ct: h.ct }; });
+    var mine = function (x) { return !team || x.t === team; }, A1 = L.filter(mine), O1 = off.filter(mine), dn = function (x) { return x.st === 'good' || x.st === 'tick'; }, nd = A1.filter(dn).length, bad = A1.filter(function (x) { return x.st === 'bad'; });
+    var o = '<div class="card"><h2>🧾 Enter on Fantrax <span class="faint">(' + nd + ' of ' + A1.length + ' done)</span></h2><p class="small">' +
+      (v.status === 'done' ? '' : '<b class="warn">The auction is still open: more can be added.</b> ') + 'Fantrax has no way to take these in as a file, so each contract is typed in there by hand.' + (cm ? ' Tick each one as you go: the ticks show on all your devices, and a sale corrected later comes back unticked.' : '') + '</p>';
+    o += live ? '<p class="small"><b>Checked against Fantrax\'s rosters from ' + esc(U.fxText()) + '.</b> ✓ = there with the right team, salary and contract; anything else says what Fantrax has.' + (bad.length ? ' <b class="warn">' + plural(bad.length, 'contract') + ' to enter or fix.</b>' : A1.some(function (x) { return x.st === 'wait'; }) ? '' : ' <b class="good">Everything matches.</b>') + '</p>' :
+      '<p class="small muted">HQ still reads Fantrax\'s ' + esc(hq || 'old') + ' league. Once it reads the ' + esc(v.settings.firstSeason) + ' one (the "New season checklist" in docs/COMMISSIONER.md), this list also checks itself: right team, salary and contract for each player.</p>';
+    o += '<div class="controls"><button type="button" class="btn sm' + (eu.left ? ' primary' : '') + '" data-act="entleft" aria-pressed="' + eu.left + '">Only what\'s left</button><button type="button" class="btn sm" data-act="entcopy">📋 Copy the list</button></div>';
+    v.teams.forEach(function (x) {
+      var R = A1.filter(function (r) { return r.t === x.t; }).sort(function (a, b) { return b.sal - a.sal; }), F = O1.filter(function (r) { return r.t === x.t; }).sort(function (a, b) { return b.sal - a.sal; }); if (!R.length && !F.length) return;
+      var d = R.filter(dn).length, wb = R.filter(function (r) { return r.st === 'bad'; }).length, show = eu.left ? R.filter(function (r) { return !dn(r); }) : R, un = R.filter(function (r) { return !dn(r); }).map(function (r) { return r.pid; });
+      if (eu.left && !show.length && !F.length) return;
+      o += '<details class="aur-ent" data-entt="' + esc(x.t) + '"' + (eu.open[x.t] || (team && eu.open[x.t] !== false) ? ' open' : '') + '><summary>' + chip(x.t) + ' <span class="' + (d === R.length && !F.length ? 'good' : 'muted') + '">' + (d === R.length ? '✓ ' : '') + d + ' of ' + R.length + '</span>' + (wb ? ' <span class="warn">· ' + wb + ' to enter or fix</span>' : '') + (F.length ? ' <span class="warn">· ' + F.length + ' to take off</span>' : '') + '</summary>';
+      if (show.length) o += '<div class="tbl-wrap"><table class="t"><thead><tr>' + (cm ? '<th>Entered</th>' : '') + '<th>Player</th><th class="num">Salary</th><th>Contract</th><th class="num">Years</th>' + (live ? '<th>On Fantrax</th>' : '') + '</tr></thead><tbody>' + show.map(function (r) {
+        return '<tr>' + (cm ? '<td><label class="aur-tk"><input type="checkbox" data-ent="' + esc(r.pid) + '"' + (r.ok ? ' checked' : '') + ' aria-label="' + esc(r.n) + ' entered on Fantrax"></label></td>' : '') + '<td>' + pl(r.pid, r.n) + (r.why === 'kept' ? ' <span class="faint small">kept</span>' : '') + '</td><td class="num">' + fm(r.sal) + '</td><td>' + r.ct + '</td><td class="num">' + r.y + '</td>' + (!live ? '' : '<td class="small">' +
+          (r.st === 'good' ? '<span class="good">✓</span>' : r.st === 'bad' ? '<span class="warn">' + esc(r.df) + '</span>' : '<span class="faint">' + (E.byId[r.pid] ? 'sold after these rosters' : 'HQ doesn\'t have this player: check by hand') + '</span>') + '</td>') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+      if (cm && un.length > 1 && !live) o += '<p><button type="button" class="btn sm ghost" data-enta="' + esc(un.join(',')) + '">Tick all ' + un.length + ' for ' + esc(x.name) + '</button></p>';
+      if (F.length) o += '<p class="small"><b>Still on this roster, not won or kept here:</b> ' + F.map(function (r) { return pl(r.pid) + ' (' + fm(r.sal) + ', ' + esc(r.ct || 'no contract') + ')'; }).join(', ') + '. Take them off, unless the team picked one up after the auction.</p>';
+      o += '</details>';
+    });
+    return o + '</div>';
+  }
 
   // ================================================================== Teams: budgets, spots, who has what
   DP.pages['auction-teams'] = {

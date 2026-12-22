@@ -1121,6 +1121,18 @@
         logE(S, at, { k: 'clock', cm: 1, l: L.id, p: L.pid, x: secs + ' s left' });
         return '';
       }
+      case 'cm.entered': {
+        // after the auction: contracts typed into the fantasy site (Fantrax), ticked off (on: 0 unticks). Kept with what was
+        // entered, so a sale corrected later shows as not entered again. Not in the history: it's the commissioner's own list
+        if (!Array.isArray(a.pids) || !a.pids.length || a.pids.length > 1000) return 'Pick the contracts to tick';
+        var en = {}, ne = 0; A.entries(S).forEach(function (x) { en[x.pid] = x.sig; });
+        a.pids.forEach(function (z) {
+          z = String(z); var on1 = a.on === undefined || !!a.on; if (!Object.prototype.hasOwnProperty.call(en, z)) return;
+          S.ent = S.ent || {};
+          if (on1 ? S.ent[z] !== en[z] : z in S.ent) { ne++; if (on1) S.ent[z] = en[z]; else delete S.ent[z]; }
+        });
+        return ne ? '' : 'Nothing changed';
+      }
       case 'cm.turn': {
         if (set.nomMode !== 'turns') return 'Turns are for turn-by-turn nominations';
         var i = S.order.indexOf(a.team); if (i < 0) return 'No such team';
@@ -1250,6 +1262,7 @@
       done: S.done.map(function (d) { var o = {}; for (var k in d) if (k.charAt(0) !== '_') o[k] = d[k]; return o; }),
       my: null };
     if (S.asof) v.asof = S.asof;
+    if (S.ent) v.ent = S.ent;
     if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row') o[k] = c[k]; o.now = callNow(c); return o; });
     if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m }; if (A.queue(S, t)) v.my.nq = S.nq[t]; }
     return v;
@@ -1288,6 +1301,23 @@
   // o.from: the sheet's first season column (default the auction's first season); o.to: its last (default 6 seasons on);
   // o.after(r): what the sheet writes the season after the deal ends ('RFA' or 'UFA | BID'; blank without it)
   A.sheetPos = function (pos) { var p = String(pos || '').toUpperCase(); return /(^|[^A-Z])G($|[^A-Z])/.test(p) || p === 'G' ? 'G' : /^D($|[^A-Z])/.test(p) || p === 'D' ? 'D' : p ? 'F' : ''; };
+  // every contract that comes out of the auction, to enter on the fantasy site: the players won, then the ones kept in a
+  // contract call. sig = what has to be entered for him; ok = ticked off as it stands now
+  A.entries = function (S) {
+    var out = [], add = function (x) { x.sig = [x.t, x.sal, x.ct, x.y].join('|'); x.ok = !!(S.ent && S.ent[x.pid] === x.sig); out.push(x); };
+    A.results(S).forEach(function (r) { add({ pid: r.pid, n: r.n, t: r.t, sal: r.pay, ct: 'BID', y: r.term, at: S.done.filter(function (d) { return d.id === r.id; })[0].soldAt, why: 'won' }); });
+    if (S.status !== 'setup') (S.calls || []).forEach(function (c) { if (c.pick > 0) add({ pid: c.id, n: c.n, t: c.t, sal: c.a, ct: A.callCt(c), y: c.pick, at: 0, why: 'kept' }); });
+    return out;
+  };
+  // what the fantasy site has for him ({t, sal, ct}, or null: on nobody's roster) against what the auction says: '' = right
+  A.entryDiff = function (x, has, name) {
+    if (!has || !has.t) return 'not on a roster yet';
+    if (has.t !== x.t) return 'on ' + (name ? name(has.t) : has.t);
+    var d = [];
+    if (has.sal !== x.sal) d.push('salary ' + A.fmtM(has.sal));
+    if (has.ct !== x.ct) d.push('contract ' + (has.ct || 'blank'));
+    return d.join(', ');
+  };
   A.contractRows = function (S, o) {
     o = o || {};
     var y0 = +String(S.settings.firstSeason).slice(0, 4), res = A.results(S);

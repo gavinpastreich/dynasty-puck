@@ -1,0 +1,86 @@
+// node tools/test/auction_entry_browser_check.js   (needs Playwright; PORT=8861 by default)
+// After the auction: the Results page's "Enter on Fantrax" checklist. Every contract won or kept, by team, ticked off by
+// the commissioner on any device, checked against Fantrax's rosters once HQ reads the new season's league.
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const fs = require('fs'), path = require('path');
+const REPO = path.resolve(__dirname, '../..'), SP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-auction-entry-'));
+const SHOTS = process.env.SHOTS_DIR || SP, DIR = path.join(SP, 'data'); fs.mkdirSync(DIR);
+const PORT = +process.env.PORT || 8861, URL0 = 'http://localhost:' + PORT;
+let pass = 0, fail = 0, proc = null;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
+(async () => {
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc = srv; let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
+  for (let i = 0; i < 80 && !/SETUP KEY: (\S+)/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
+  const key = /SETUP KEY: (\S+)/.exec(out)[1], browser = await chromium.launch(), errs = [];
+  const mk = async (name, o) => {
+    const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})); await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 }).catch(() => {});
+    const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
+    pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); pg.on('dialog', (d) => d.accept()); return pg;
+  };
+  const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };
+  const until = (pg, fn, arg) => pg.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
+  const text = (pg, sel) => pg.locator(sel).innerText(), act = (pg, a) => pg.evaluate((x) => DP.AU.act(x).then((r) => (r.ok ? '' : r.err)), a);
+  const cm = await mk('cm');
+  await cm.goto(URL0 + '/#/auction-setup?setup=1'); await cm.waitForSelector('#aur-scalls'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
+  await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'commish-pass-1'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
+  const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()])); await cm.click('text=Done');
+  // two teams with contracts kept, and three sales
+  const st = await cm.evaluate(() => { const by = {}; DP.AU.v.calls.forEach((c) => { (by[c.t] = by[c.t] || []).push(c); }); const ts = DP.AU.v.teams.filter((x) => (by[x.t] || []).length >= 2 && x.money > 1500).map((x) => [x.t, x.name]);
+    return { ts, calls: DP.AU.v.calls.map((c) => ({ id: c.id, t: c.t, opts: c.opts, kind: c.kind })), pool: Object.values(DP.AU.pool).filter((p) => DP.E.byId[p.id] && !p.htd).sort((a, b) => (b.v || 0) - (a.v || 0)).slice(0, 5).map((p) => p.id) }; });
+  const [T1, T2] = st.ts.map((x) => x[0]), N1 = st.ts[0][1], N2 = st.ts[1][1], k1 = st.calls.filter((c) => c.t === T1), cheap = (c) => c.opts.slice().sort((a, b) => a[1] - b[1])[0];
+  ok((await act(cm, { type: 'cm.call', pid: k1[0].id, y: cheap(k1[0])[0] })) === '', 'one contract kept for ' + N1);
+  for (const c of k1.slice(1)) await act(cm, { type: 'cm.call', pid: c.id, y: 0 });
+  await go(cm, 'auction-results', '#aur-rs .card');
+  ok(!(await text(cm, '#aur-ent').catch(() => '')), 'no checklist before the auction opens');
+  ok((await act(cm, { type: 'cm.start', force: true })) === '', 'the auction opens');
+  const S = [[st.pool[0], T1, 500], [st.pool[1], T1, 300], [st.pool[2], T2, 200]];
+  for (const x of S) { const e = await act(cm, { type: 'cm.assign', pid: x[0], team: x[1], amt: x[2], force: true }); if (e) ok(false, 'sale: ' + e); }
+  const login = async (t, name, o) => { const pg = await mk(t, o); await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', pws.find((x) => x[0] === name)[1]); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live'); return pg; };
+  const ph = await login(T1, N1, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await go(ph, 'auction-results', '#aur-rs .card'); ok(!(await text(ph, '#aur-ent')), 'a manager doesn\'t see it while the auction is open');
+  await until(cm, () => /Enter on Fantrax/.test(document.querySelector('#aur-ent').textContent));
+  const eo = await text(cm, '#aur-ent'); ok(/still open: more can be added/.test(eo), 'the commissioner does, with a note that it isn\'t over' + (/still open/.test(eo) ? '' : ': ' + JSON.stringify([eo.slice(0, 200), await cm.evaluate(() => [DP.AU.v.status, DP.AU.isCm()])])));
+  await act(cm, { type: 'cm.end' }); await until(cm, () => DP.AU.v.status === 'done');
+  ok(/HQ still reads Fantrax's 2026-27 league/.test(await text(cm, '#aur-ent')), 'with HQ on last season it says it can\'t check yet');
+  const nL = await cm.evaluate(() => DP.AUC ? 0 : (DP.AU.v.calls || []).filter((c) => c.pick > 0).length + DP.AU.v.done.filter((d) => !d.ret && !d.void).length);
+  ok(new RegExp('0 of ' + nL + ' done').test(await text(cm, '#aur-ent h2')), nL + ' contracts to enter: 3 won and every one kept');
+  // ---- ticks: one, the rest of a team, and a second device
+  const card = `#aur-ent [data-entt="${T1}"]`;
+  await cm.click(card + ' summary'); await cm.waitForSelector(card + ' [data-ent]');
+  const c0 = await cm.locator(card + ' [data-ent]').count(); ok(c0 === 3, N1 + ' has its two wins and the one kept contract (' + c0 + ')');
+  await cm.check(`${card} [data-ent="${S[0][0]}"]`);
+  ok(await until(cm, (n) => document.querySelector('#aur-ent h2').textContent.includes('1 of ' + n), nL) && await cm.locator(card).evaluate((d) => d.open), 'a tick counts, and the team stays open');
+  ok(await until(ph, (n) => /Enter on Fantrax/.test(document.querySelector('#aur-ent').textContent) && document.querySelector('#aur-ent h2').textContent.includes('1 of ' + n), nL) && await ph.locator('#aur-ent [data-ent]').count() === 0, 'a manager follows it on a phone once the auction is over, without boxes to tick');
+  await cm.click(card + ' [data-enta]'); ok(await until(cm, (s) => /3 of 3/.test(document.querySelector(s + ' summary').textContent), card), '"Tick all" finishes a team');
+  await cm.click('[data-act=entleft]'); ok(await cm.locator(card).count() === 0 && await cm.locator('#aur-ent [data-entt]').count() > 0, '"Only what\'s left" hides the finished team'); await cm.click('[data-act=entleft]');
+  await cm.click('[data-act=entcopy]'); const clip = await cm.evaluate(() => navigator.clipboard.readText());
+  ok(clip.split('\n').filter(Boolean).length === nL + 1 && clip.includes(N1 + '\t') && /\t5000000\tBID\t3/.test(clip), 'the list copies out: team, player, salary in dollars, contract, years');
+  const d0 = await cm.evaluate((p) => DP.AU.v.done.find((d) => d.pid === p && !d.ret).id, S[1][0]);
+  await act(cm, { type: 'cm.fixsale', lot: d0, amt: 350 }); ok(await until(cm, (s) => /2 of 3/.test(document.querySelector(s + ' summary').textContent), card), 'a sale corrected afterwards comes back unticked');
+  // ---- HQ on the new season's league: it checks itself
+  await cm.evaluate(({ S, T1, T2, kept, off }) => {
+    const B = DP.E.byId, set = (id, t, sal, ct) => { B[id].gm = t; B[id].sal = sal; B[id].ct = ct; };
+    DP.meta.season = '2027-28'; DP.league.fantrax.fetched = new Date(Date.now() + 6e4).toISOString();
+    Object.keys(DP.AU.pool).forEach((id) => { if (B[id]) B[id].gm = null; });
+    const pay = (id) => DP.AU.v.done.filter((d) => d.pid === id && !d.ret).pop().pay * 10000;
+    set(S[0][0], T1, pay(S[0][0]), 'BID'); set(S[1][0], T1, 3000000, 'BID'); set(S[2][0], T1, pay(S[2][0]), 'BID');
+    const k = DP.AU.v.calls.find((c) => c.id === kept); set(kept, T1, k.a * 10000, DPA.callCt(k)); set(off, T2, 1000000, 'BID');
+    DP.AU.v.v++; location.hash = '#/auction-rules';
+  }, { S, T1, T2, kept: k1[0].id, off: st.pool[4] });
+  await cm.waitForTimeout(300); await go(cm, 'auction-results', card); await cm.click(card + ' summary');
+  const t1 = await text(cm, card), row = (id) => cm.locator(`#aur-ent tr:has([data-ent="${id}"]) td:last-child`).innerText();
+  ok(/Checked against Fantrax's rosters from/.test(await text(cm, '#aur-ent')) && /2 of 3/.test(t1), 'it now checks against Fantrax\'s rosters: 2 of 3 right for ' + N1);
+  ok((await row(S[0][0])).trim() === '✓' && /salary \$3\.0M/.test(await row(S[1][0])), 'a right one is ✓, a wrong salary says what Fantrax has');
+  await cm.click(`#aur-ent [data-entt="${T2}"] summary`); const r3 = await row(S[2][0]);
+  ok(r3.includes('on ' + N1), 'a player on the wrong team says whose roster he\'s on: ' + r3);
+  ok(/Still on this roster, not won or kept here/.test(await text(cm, `#aur-ent [data-entt="${T2}"]`)), 'a player whose deal ended but who is still on a roster is listed to take off');
+  await cm.locator('#aur-ent').screenshot({ path: path.join(SHOTS, 'entry.png') });
+  await ph.locator('#aur-ent details summary').first().click(); await ph.locator('#aur-ent').screenshot({ path: path.join(SHOTS, 'entry-phone.png') });
+  ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'it fits a phone');
+  ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
+  await browser.close(); console.log((fail ? '❌' : '✅') + ' the Fantrax entry list in the browser: ' + pass + ' passed, ' + fail + ' failed');
+  srv.kill(); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log('  ✗ stopped: ' + (e.stack || e.message)); if (proc) proc.kill(); process.exit(1); });

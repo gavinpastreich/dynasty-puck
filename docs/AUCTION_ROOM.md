@@ -245,6 +245,17 @@ straight to them), so a phone shows the sales first. Exports:
   The copy has no header, so it pastes under the sheet's last row.
 - **🖨 Print**.
 
+**🧾 Enter on Fantrax** (under the downloads) is the checklist for typing the results into Fantrax, which has no import for
+them. It lists every contract won, and every one kept in the contract calls, by team: player, salary after a hometown
+discount, contract and years.
+
+- The commissioner sees it as soon as something is sold and ticks each contract once it's typed in. The ticks show on all
+  the commissioner's devices. A sale corrected later comes back unticked. **Only what's left** hides the finished ones.
+- The teams see it, without boxes, once the auction is over.
+- Once HQ reads the new season's Fantrax league, the list checks itself: ✓ when the team, salary and contract match, else
+  what Fantrax has instead. It also names players still on a roster without a contract from here (a deal that ended, or a
+  player let go), to take off. Fantrax's rosters don't give the years, so check those by eye.
+
 **Bid history → ⬇ Full history CSV** gives every bid and change. The whole auction is also a JSON download
 (Commissioner → Server → Download everything). Max bids and nomination queues are never in it, even after the end: they're private, and
 the bids they made are in the history.
@@ -525,7 +536,8 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 7. **After**
    - Results → **📋 Copy for Google Sheets** and paste under the contract sheet's last row (or download the contract
      sheet rows), then download the results CSV and the full JSON.
-   - Enter the contracts on Fantrax.
+   - Enter the contracts on Fantrax: Results → **🧾 Enter on Fantrax**, ticking each one. When HQ reads the new league,
+     open it again: anything that isn't a ✓ was missed or mistyped.
 
 ## Tests
 

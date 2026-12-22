@@ -1565,6 +1565,9 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-pl { list-style: none; margin: 8px 0 0; padding: 0; }
 .aur-pl li { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--line2); }
 .aur-pl .aur-pn { flex: 1 1 190px; }
+.aur-ent { border-top: 1px solid var(--line2); padding: 6px 0; }
+.aur-ent summary { cursor: pointer; min-height: 32px; }
+.aur-tk { display: inline-flex; min-width: 40px; min-height: 32px; align-items: center; justify-content: center; }
 .aur-est { display: block; font-size: 1.1rem; margin-bottom: 4px; }
 .aur-pb { display: flex; gap: 4px; flex: none; }
 #aur-nom input[type=search] { width: 100%; }

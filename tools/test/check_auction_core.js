@@ -286,6 +286,27 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     must(go(W, T0 + 3 * H, null, { type: 'cm.unsell', lot: d1.id, how: 'pool' }, true), 'a corrected sale can still be given back');
     eq(A.audit(W), [], 'the sums still add up');
   })();
+  // the list to type into Fantrax: ticks belong to what was entered, so a corrected sale comes back unticked
+  (function () {
+    const W = mk({ settings: { openSecs: 3600, extSecs: 600, nomPerTeam: 2 } }); go(W, T0, null, { type: 'cm.start' }, true);
+    eq(A.entries(W), [], 'nothing to enter before a sale');
+    go(W, T0, 'C', { type: 'nominate', pid: 'p2', amt: 150 }); A.tick(W, T0 + 2 * H);
+    must(go(W, T0 + 2 * H, null, { type: 'cm.assign', pid: 'p5', team: 'D', amt: 500 }, true), 'a second sale');
+    let e = A.entries(W); const sale = A.sale(W, 'p5');
+    eq(e.map((x) => [x.pid, x.t, x.sal, x.ct, x.y, x.ok]), [['p2', 'C', A.sale(W, 'p2').pay, 'BID', 1, false], ['p5', 'D', sale.pay, 'BID', sale.term, false]], 'each sale: team, salary after a hometown discount, BID, years');
+    no(go(W, T0 + 2 * H, 'D', { type: 'cm.entered', pids: ['p5'] }), 'ticking is the commissioner\'s', /Only the commissioner/);
+    const n0 = W.log.length;
+    must(go(W, T0 + 2 * H, null, { type: 'cm.entered', pids: ['p5', 'p2', 'nobody', '__proto__'] }, true), 'both ticked (unknown ids ignored)');
+    ok(A.entries(W).every((x) => x.ok) && W.log.length === n0 && A.view(W, null).ent.p5, 'ticks reach every page and stay out of the public history');
+    no(go(W, T0 + 2 * H, null, { type: 'cm.entered', pids: ['p5'] }, true), 'ticked twice', /Nothing changed/);
+    must(go(W, T0 + 2 * H, null, { type: 'cm.entered', pids: ['p2'], on: 0 }, true), 'one unticked');
+    must(go(W, T0 + 2 * H, null, { type: 'cm.fixsale', lot: sale.id, amt: 520 }, true), 'the ticked sale is corrected');
+    e = A.entries(W); ok(!e.find((x) => x.pid === 'p5').ok && e.length === 2, 'a sale corrected after it was entered is to be entered again');
+    no(go(W, T0 + 2 * H, null, { type: 'cm.entered', pids: 'p5' }, true), 'a list, not a word', /Pick the contracts/);
+    const x5 = e.find((x) => x.pid === 'p5');
+    eq([A.entryDiff(x5, null), A.entryDiff(x5, { t: 'C', sal: x5.sal, ct: 'BID' }), A.entryDiff(x5, { t: 'D', sal: 100, ct: 'FA' }), A.entryDiff(x5, { t: 'D', sal: x5.sal, ct: 'BID' })], ['not on a roster yet', 'on C', 'salary $1.0M, contract FA', ''], 'compared with Fantrax: missing, wrong team, wrong salary and contract, right');
+    eq(A.audit(W), [], 'the sums still add up');
+  })();
   go(S, T0 + 2 * H, 'D', { type: 'nominate', pid: 'p3', amt: 120 });
   A.tick(S, T0 + 4 * H);
   const d3 = A.sale(S, 'p3'), tokD = S.tok.D;
@@ -769,6 +790,7 @@ function soak(label, cfg) {
     else if (r < 0.9 && S.lots.length) { a = { type: 'cm.undo', lot: pick(S.lots).id }; }
     else if (r < 0.92 && S.lots.length) { a = { type: 'cm.void', lot: pick(S.lots).id }; }
     else if (r < 0.94) { const d = S.done.filter((x) => !x.ret && !x.void), q = rnd(); if (d.length) a = q < 0.3 ? { type: 'cm.fixsale', lot: pick(d).id, team: pick(S.teams).t, amt: 100 + 10 * Math.floor(rnd() * 60) } : { type: 'cm.unsell', lot: pick(d).id, how: q < 0.65 ? 'pool' : 'reopen' }; }
+    else if (r < 0.945) { const en = A.entries(S); if (en.length) a = { type: 'cm.entered', pids: [pick(en).pid], on: rnd() < 0.8 ? 1 : 0 }; }
     else if (r < 0.95) { a = cfg.caps && rnd() < 0.5 ? { type: 'cm.team', team: t, cap: { com: [10000 - 400 - Math.floor(rnd() * 2000), 9000 + Math.floor(rnd() * 1500), 10000 + Math.floor(rnd() * 1000), 0] } } : { type: 'cm.team', team: t, budget: 500 + Math.floor(rnd() * 2000) }; }
     else if (cfg.caps && r < 0.955) { a = { type: 'cm.settings', patch: { caps: [10000 + 10 * Math.floor(rnd() * 40), 10500, 11000, 11000] } }; }
     else if (r < 0.96) { a = { type: S.paused ? 'cm.resume' : 'cm.pause' }; }
