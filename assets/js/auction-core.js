@@ -929,9 +929,11 @@
         var locked = old.lockRules && S.status !== 'setup' && keys.some(function (k) { return k !== 'name'; });
         if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change the ' + keys.map(A.setName).join(', ');
         // a new cap (or bands, discount, future rule) can put a team over with what it has already won and leads
-        var pre = overTeams(S), bud = S.teams.map(function (x) { return x.budget; });
+        // (a cap so low a team's budget goes under zero counts too, once it has won or leads anyone)
+        var under = function () { return overTeams(S).concat(S.teams.filter(function (x) { var r = A.room(S, x.t); return x.budget < 0 && r.won + r.leads > 0; }).map(function (x) { return x.t; })); };
+        var pre = under(), bud = S.teams.map(function (x) { return x.budget; });
         S.settings = nw; recap(S);
-        var newly = overTeams(S).filter(function (q) { return pre.indexOf(q) < 0; });
+        var newly = under().filter(function (q, i, all) { return pre.indexOf(q) < 0 && all.indexOf(q) === i; });
         if (newly.length && !a.force) {
           S.settings = old; S.teams.forEach(function (x, i) { x.budget = bud[i]; });
           return 'That puts ' + newly.map(function (q) { return nameOf(S, q); }).join(', ') + ' over the cap with what ' + (newly.length === 1 ? 'it has' : 'they have') + ' already won and lead: tick "change anyway" to do it';
@@ -1073,6 +1075,9 @@
           if (openLotOfPid(S, d.pid)) return 'He is already up again';
           d.ret = 1;
           var R = { id: d.id, pid: d.pid, nomBy: d.nomBy, at: d.at, bid: d.bid, by: d.by, leadAt: d.leadAt || d.soldAt, ends: 0, n: d.n || 1 };
+          // what he costs is worked out again (the discount or the bands may have changed since): not past the team's money or a later cap
+          delete d.ret; var pre1 = overTeams(S); d.ret = 1; S.lots.push(R); var post1 = overTeams(S); S.lots.pop();
+          if (!a.force && post1.indexOf(d.by) >= 0 && pre1.indexOf(d.by) < 0) { delete d.ret; return 'Reopened, his winning bid would cost ' + nameOf(S, d.by) + ' ' + A.fmtM(A.payFor(S, d.by, d.pid, d.bid)) + ' (sold at ' + A.fmtM(d.pay) + '), over its cap: put the discount or contract years back first, or give the sale back to the pool'; }
           setLeft(S, R, at, backSecs(set) * 1000);
           if (d.cm || d.noTok) R.noTok = 1;
           S.done.splice(S.done.indexOf(d), 1);
@@ -1194,8 +1199,11 @@
       case 'cm.nominate':
         if (!teamOf(S, a.team)) return 'Pick a team';
         amt = money(a.amt); why = nomCheck(S, at, a.team, String(a.pid), amt, null, true); if (why) return why;
-        if (set.nomMode === 'tokens' && (S.tok[a.team] || 0) < 1) S.tok[a.team] = 1;   // the commissioner's nomination uses no token the team doesn't have
-        g = ++S.ng; doNominate(S, at, a.team, String(a.pid), amt, null, g, true); sealGroup(S, g); return '';
+        // the commissioner's nomination uses no token the team doesn't have, and then gives none back when the lot closes
+        x = set.nomMode === 'tokens' && (S.tok[a.team] || 0) < 1;
+        g = ++S.ng; doNominate(S, at, a.team, String(a.pid), amt, null, g, true); sealGroup(S, g);
+        if (x) openLotOfPid(S, String(a.pid)).noTok = 1;
+        return '';
       case 'cm.pool': {
         if (a.add) {
           var have = {}; S.teams.forEach(function (x) { have[x.t] = 1; });

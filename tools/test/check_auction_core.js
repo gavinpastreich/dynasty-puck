@@ -902,6 +902,20 @@ function mkCalls(o) {
   must(cm(T0 + 3 * H + 16 * M, { type: 'cm.settings', patch: { maxLots: 2 } }), 'turn clock: two at a time'); A.tick(S, T0 + 3 * H + 16 * M + 1e3); eq(S.turn.ends, T0 + 3 * H + 26 * M + 1e3, 'turn clock: B has its 10 minutes');
 })();
 
+// money and nominations stay right when settings change between a sale and its reopening, and when the commissioner nominates
+(function () {
+  const S = mk({ budget: 1000, spots: 2, htd: { 1: 'A' }, settings: { openSecs: 600, nomPerTeam: 1 } }), cm = (at, a) => go(S, at, null, a, 1);
+  must(cm(T0, { type: 'cm.start' }), 'reopen cost: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 1000 }), 'reopen cost: A on p1 (pays 900, keeps 100)');
+  must(cm(T0 + 1e3, { type: 'cm.nominate', team: 'A', pid: 'p2', amt: 100 }), 'reopen cost: the commissioner puts p2 up for A, which has no nominations left');
+  A.tick(S, T0 + 11 * M); eq([S.tok.A, A.room(S, 'A').money], [1, 0], 'reopen cost: both sold, one nomination back (not two), no money left');
+  must(cm(T0 + 12 * M, { type: 'cm.settings', patch: { htdPct: 0 } }), 'reopen cost: the discount off from now');
+  const was = JSON.stringify(S); no(cm(T0 + 13 * M, { type: 'cm.unsell', lot: 'L1', how: 'reopen' }), 'reopen cost: at the full price A can\'t pay for both', /over its cap/);
+  ok(JSON.stringify(S) === was, 'reopen cost: refused, nothing changed'); must(cm(T0 + 13 * M, { type: 'cm.settings', patch: { htdPct: 10 } }), 'reopen cost: the discount back');
+  must(cm(T0 + 14 * M, { type: 'cm.unsell', lot: 'L1', how: 'reopen' }), 'reopen cost: now it reopens'); eq(A.audit(S), [], 'reopen cost: sums fine');
+  const C = mkCalls(); must(go(C, T0, null, { type: 'cm.start', force: 1 }, 1), 'low cap: started'); must(go(C, T0, null, { type: 'cm.assign', pid: 'p1', team: 'B', amt: 300 }, 1), 'low cap: B has p1');
+  no(go(C, T0 + 1, null, { type: 'cm.settings', patch: { caps: [400, 2100, 2200] } }, 1), 'low cap: a cap under B\'s commitments is asked about', /Team B/); must(go(C, T0 + 1, null, { type: 'cm.settings', patch: { caps: [400, 2100, 2200] }, force: 1 }, 1), 'low cap: anyway');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
