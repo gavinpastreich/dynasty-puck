@@ -601,7 +601,7 @@
     Object.keys(W.groups || {}).forEach(function (g) { W.groups[g].teams.forEach(function (c) { teams[c] = g; }); });
     var norm = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
     Object.keys(W.rosters || {}).forEach(function (c) { if (Array.isArray(W.rosters[c])) W.rosters[c].forEach(function (n) { named[norm((W.aliases || {})[n] || n)] = c; }); });
-    // W.out: on a list, then withdrew or ruled out injured ({c, d, why}); he stays with that country, marked out
+    // W.out: on a list, then withdrew, ruled out injured or cut ({c, d, why}); he stays with that country, marked out
     var out = {};
     Object.keys(W.out || {}).forEach(function (n) { out[norm((W.aliases || {})[n] || n)] = W.out[n]; });
     // a player named to a roster plays for that country, even when the nationality on file differs (Boumedienne: FIN on file, Sweden's roster)
@@ -680,7 +680,7 @@
     if (!mine.length && !out.length) return null;
     var last = DP.wjcShort;   // "H. Brzustewicz": one team can own two players with the same last name
     var names = function (rs, k) { return rs.slice(0, k).map(function (r) { return esc(last(r)) + ' ' + (FLAG[r.nat] || ''); }).join(', ') + (rs.length > k ? ' +' + (rs.length - k) : ''); };
-    var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why === 'injured' ? 'injured' : 'withdrew') + ')'; }).join(', ') : '';
+    var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why || 'withdrew') + ')'; }).join(', ') : '';
     var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
     if (today < W.games[0].d) { // calendar days (Eastern) to opening day
       var dd = Math.round((Date.parse(W.games[0].d + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5);
@@ -755,7 +755,7 @@
           { k: 'line', l: 'This season', v: null, f: function (r) { var l = r.r && r.r.lines && r.r.lines[0]; return l ? '<span class="small">' + esc(l[0]) + ' ' + (r.p.slot === 'G' || r.p.G ? l[2] + ' GP' : l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'tour', l: 'At the tournament', v: function (r) { var t = DP.wjcLine(r.p); return t ? (t.G ? t.gp : t.pts + t.gp / 100) : null; }, f: function (r) { var t = DP.wjcLine(r.p); return t ? '<span class="small nw">' + esc(wjcText(t)) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'stock', l: 'Stock', cls: 'num', v: function (r) { return r.r ? r.r.stock : null; }, f: function (r) { return r.r ? U.fmt(r.r.stock, 1) + ' <span class="faint small">#' + r.r.rank + '</span>' : '<span class="faint">–</span>'; } },
-          { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : r.out ? -1 : 0; }, f: function (r) { return r.named ? (DP.wjcFinal(W, r.named) ? '<span class="badge good">named</span>' : '<span class="badge" title="On a camp or preliminary list: can still be cut">camp list</span>') : r.out ? '<span class="badge warn">' + (r.out.why === 'injured' ? 'out, injured' : 'withdrew') + '</span> <span class="faint small nw">' + esc(U.date(new Date(r.out.d + 'T12:00:00Z'))) + '</span>' : '<span class="faint small">–</span>'; } }
+          { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : r.out ? -1 : 0; }, f: function (r) { return r.named ? (DP.wjcFinal(W, r.named) ? '<span class="badge good">named</span>' : '<span class="badge" title="On a camp or preliminary list: can still be cut">camp list</span>') : r.out ? '<span class="badge warn">' + (r.out.why === 'injured' ? 'out, injured' : r.out.why || 'withdrew') + '</span> <span class="faint small nw">' + esc(U.date(new Date(r.out.d + 'T12:00:00Z'))) + '</span>' : '<span class="faint small">–</span>'; } }
         ]
       });
     }

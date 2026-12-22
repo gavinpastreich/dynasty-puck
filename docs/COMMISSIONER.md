@@ -212,11 +212,11 @@ CZE, SVK, DEU, CHE, LVA, NOR. Say how final each list is under `"rosterNotes"` (
 named November 30"`), shown under the country on the page, and list the countries whose list is the tournament roster
 under `"final"` (e.g. `["CAN", "SWE"]`): the page marks everyone else's as a camp list. If a roster uses a nickname the site doesn't (Will vs William),
 add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then the site's name). A player who was on a
-list and then withdrew or got hurt goes under `"out"` (and comes off the roster list):
-`"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew` or `injured`); the page keeps him
-under that country, marked out. As of 2026-12-18 all ten countries are in: Canada, Sweden, Norway and Czechia final, the
-rest camp lists. Replace each camp list with the final one when it's named (Germany Dec 21, Switzerland Dec 23, USA and
-Finland by Dec 24, Latvia Dec 25, Slovakia no date given). The nightly build copies the file into `data/research.js`.
+list and then withdrew, got hurt or was cut goes under `"out"` (and comes off the roster list):
+`"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew`, `injured` or `cut`); the page keeps him
+under that country, marked out. As of 2026-12-22 all ten countries are in: Canada, Sweden, Norway, Czechia and
+Slovakia final, the rest camp lists. Replace each camp list with the final one when it's named (Germany was due Dec 21,
+not published by Dec 22; Switzerland Dec 23, USA and Finland by Dec 24, Latvia Dec 25). The nightly build copies the file into `data/research.js`.
 
 ## Commissioner Checks page
 
