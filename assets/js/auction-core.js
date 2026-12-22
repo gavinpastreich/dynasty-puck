@@ -80,6 +80,10 @@
   var isInt = function (x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x; };
   function intIn(x, lo, hi) { return isInt(x) && x >= lo && x <= hi; }
   function str(x, n) { return typeof x === 'string' && x.length <= n; }
+  var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  // an id sent with an action: text or a number, and not a name every object has ("constructor", "__proto__"), which a
+  // plain look-up would find
+  function badId(x) { return x != null && ((typeof x !== 'string' && typeof x !== 'number') || String(x) in Object.prototype); }
   // a settings change from the commissioner (or the setup): returns {set} with only the valid keys applied to a copy
   // of `old`, or {err} naming the first bad value
   A.cleanSettings = function (patch, old) {
@@ -89,9 +93,9 @@
     for (k in p) {
       if (!Object.prototype.hasOwnProperty.call(p, k)) continue;
       var v = p[k];
-      if (ints[k]) { if (!intIn(v, ints[k][0], ints[k][1])) return { err: badSetting(k, ints[k][0], ints[k][1]) }; s[k] = v; }
+      if (own(ints, k)) { if (!intIn(v, ints[k][0], ints[k][1])) return { err: badSetting(k, ints[k][0], ints[k][1]) }; s[k] = v; }
       else if (k === 'name') { if (!str(v, 80) || !v.trim()) return { err: 'The auction needs a name (up to 80 characters)' }; s.name = v.trim(); }
-      else if (k === 'firstSeason') { if (!/^\d{4}-\d{2}$/.test(String(v))) return { err: 'First season looks like 2027-28' }; s.firstSeason = v; }
+      else if (k === 'firstSeason') { if (!str(v, 7) || !/^\d{4}-\d{2}$/.test(v)) return { err: 'First season looks like 2027-28' }; s.firstSeason = v; }
       else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules') s[k] = !!v;
       else if (k === 'unit') { if (!intIn(v, 1, 10000)) return { err: 'Bids in units of $0.01M to $100M' }; s.unit = v; }
       else if (k === 'maxBid') { if (!intIn(v, 0, 1e6)) return { err: 'The most anyone can bid is $0 (no limit) to $10,000M' }; s.maxBid = v; }
@@ -206,6 +210,7 @@
   var ID_RE = /^[A-Za-z0-9_.*-]{1,40}$/, TEAM_RE = /^[A-Za-z0-9_.-]{1,20}$/;
   function cleanPlayer(x, teams) {
     if (!x || typeof x !== 'object') return { err: 'A player entry is not an object' };
+    if (badId(x.id)) return { err: 'A player id is letters, digits and . _ - *' };
     var id = String(x.id == null ? '' : x.id);
     if (!ID_RE.test(id)) return { err: 'Player id "' + id.slice(0, 40) + '" can only use letters, digits and . _ - *' };
     if (!str(x.n, 60) || !String(x.n).trim()) return { err: 'Player ' + id + ' needs a name (up to 60 characters)' };
@@ -213,7 +218,7 @@
     if (isInt(x.age) && x.age > 0 && x.age < 60) p.age = x.age;
     if (isInt(x.v) && x.v >= 0 && x.v < 1e6) p.v = x.v;               // a price hint ($0.01M), shown as "model"
     if (str(x.note, 120) && x.note) p.note = x.note;
-    if (x.htd != null && x.htd !== '') { if (!teams[x.htd]) return { err: 'Player ' + p.n + ': hometown team ' + x.htd + ' is not in the auction' }; p.htd = x.htd; }
+    if (x.htd != null && x.htd !== '') { if (badId(x.htd) || !teams[x.htd]) return { err: 'Player ' + p.n + ': hometown team ' + x.htd + ' is not in the auction' }; p.htd = x.htd; }
     if (str(x.from, 20) && x.from) p.from = x.from;                     // his last fantasy team, for reference
     return { p: p };
   }
@@ -300,7 +305,7 @@
   function cleanCall(S, x, teams) {
     if (!x || typeof x !== 'object') return { err: 'A contract call is not an object' };
     var p = cleanPlayer(x, teams); if (p.err) return p;
-    var c = p.p; if (!teams[x.t]) return { err: 'Contract call on ' + c.n + ': no such team' };
+    var c = p.p; if (badId(x.t) || !teams[x.t]) return { err: 'Contract call on ' + c.n + ': no such team' };
     c.t = x.t; delete c.from; delete c.note;
     if (x.kind !== 'rfa' && x.kind !== 'elc' && x.kind !== 'grad') return { err: 'Contract call on ' + c.n + ': what kind?' };
     c.kind = x.kind;
@@ -825,6 +830,8 @@
     if (typeof a.type !== 'string') return { ok: false, err: 'No action' };
     if (MGR[a.type] && a.type !== 'chat' && !teamOf(S, t)) return { ok: false, err: 'Sign in as a team to do that' };
     if (!MGR[a.type] && !cm) return { ok: false, err: 'Only the commissioner can do that' };
+    if (a.type === 'chat' && !cm && !teamOf(S, t)) return { ok: false, err: 'Sign in as a team to do that' };
+    if ([a.pid, a.lot, a.team].some(badId) || [a.items, a.picks].some(function (l) { return Array.isArray(l) && l.some(function (x) { return x && badId(x.pid); }); })) return { ok: false, err: 'That isn\'t a player, lot or team in this auction' };
     var r = act(S, at, t, cm, a);
     if (r) return { ok: false, err: r };
     S.v++;
@@ -983,14 +990,15 @@
         if (S.paused) return 'Already paused';
         S.paused = { at: at, why: str(a.why, 200) ? a.why : '', rem: {}, turn: 0 };
         if (a.auto) S.paused.auto = 1;   // the server paused it (an outage, a restore), not the commissioner
-        if (a.auto && +a.back > at) S.paused.back = Math.round(+a.back);   // an outage: when the server came back
+        if (a.auto && isInt(a.back) && a.back > at) S.paused.back = a.back;   // an outage: when the server came back
         S.lots.forEach(function (l) { S.paused.rem[l.id] = A.awakeBetween(set, at, l.ends); });
         if (S.turn && S.turn.ends) S.paused.turn = A.awakeBetween(set, at, S.turn.ends);
         logE(S, at, { k: 'pause', cm: a.auto ? undefined : 1, x: S.paused.why });
         return '';
       case 'cm.resume': {
         if (!S.paused) return 'The auction isn\'t paused';
-        var P = S.paused, minLeft = Math.max(0, a.minSecs ? money(a.minSecs) * 1000 : 0);
+        if (a.minSecs && !intIn(a.minSecs, 0, 30 * 86400)) return 'The least time on each clock is 0 to 30 days, in seconds';
+        var P = S.paused, minLeft = (a.minSecs || 0) * 1000;
         S.lots.forEach(function (l) {
           var rem = P.rem[l.id] != null ? P.rem[l.id] : backSecs(set) * 1000; l.ends = A.addAwake(set, at, Math.max(rem, minLeft));
           // the times an undo would put back stood still too

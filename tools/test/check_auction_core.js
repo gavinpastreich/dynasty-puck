@@ -829,6 +829,28 @@ function mkCalls(o) {
   ok(JSON.stringify(S) === was, 'refused undo: the state is the same to the letter');
 })();
 
+// malformed input gets an answer, never an error thrown or a player who isn't one
+(function () {
+  const S = mk(); must(go(S, T0, null, { type: 'cm.start' }, 1), 'odd input: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'odd input: p1 up');
+  const odd = [null, {}, [], { toString: 1, valueOf: 1 }, 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', 0, -1, 1.5, 1e308, true, 'x'.repeat(5000), [null], [{ pid: 'constructor' }], [{ pid: { toString: 1 } }]];
+  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps'];
+  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'constructor', '__proto__'];
+  const base = { pid: 'p2', lot: 'L1', team: 'B', amt: 200 }, bad = [];
+  types.forEach((type) => keys.forEach((k) => odd.forEach((v) => {
+    const X = JSON.parse(JSON.stringify(S)); if (type === 'cm.resume') X.paused = { at: T0, why: '', rem: {}, turn: 0 };
+    const cm = /^cm/.test(type) ? 1 : 0, was = JSON.stringify(X);
+    try {
+      const r = A.apply(X, { at: T0 + 5e3, by: { t: cm ? null : 'C', c: cm }, a: Object.assign({}, base, { type, [k]: v }) });
+      if (!r.ok && JSON.stringify(X) !== was) bad.push(type + ' ' + k + ': refused but changed');
+      if (X.lots.some((l) => !/^p\d+$/.test(l.pid) || !(l.ends > 0)) || Object.keys(X.pool).some((p) => !X.pool[p] || !X.pool[p].n)) bad.push(type + ' ' + k + '=' + (typeof v === 'string' ? v.slice(0, 20) : typeof v) + ': a broken lot or player');
+    } catch (e) { bad.push(type + ' ' + k + '=' + (typeof v === 'string' ? v.slice(0, 20) : typeof v) + ' threw ' + e.message); }
+  })));
+  eq(bad.slice(0, 12), [], 'odd input: every one answered, nothing half done');
+  no(go(S, T0 + 1e3, 'B', { type: 'nominate', pid: 'constructor', amt: 100 }), 'odd input: "constructor" isn\'t a player'); no(go(S, T0 + 1e3, 'B', { type: 'max', pid: '__proto__', amt: 100 }), 'odd input: nor is "__proto__"');
+  no(go(S, T0 + 1e3, null, { type: 'cm.settings', patch: { constructor: 5, firstSeason: ['2027-28'] } }, 1), 'odd input: settings', /First season/);
+  no(A.apply(S, { at: T0 + 1e3, by: {}, a: { type: 'chat', text: 'hello' } }), 'odd input: a guest can\'t write', /Sign in/);
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
