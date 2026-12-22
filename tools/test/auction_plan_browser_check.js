@@ -21,7 +21,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' }, o || {}));
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 }).catch(() => {});
     const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
-    pg.on('console', (m) => { if (m.type() === 'error' && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
     pg.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
     return pg;

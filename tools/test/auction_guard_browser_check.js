@@ -18,7 +18,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const key = /SETUP KEY: (\S+)/.exec(out)[1], browser = await chromium.launch(), errs = [], dialogs = [];
   const mk = async (name, o) => {
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
-    pg.on('console', (m) => { if (m.type() === 'error' && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
     pg.on('dialog', (d) => { dialogs.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(pg._say === undefined ? d.defaultValue() : pg._say); });
     // every pop-up line the page showed

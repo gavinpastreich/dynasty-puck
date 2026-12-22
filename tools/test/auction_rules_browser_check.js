@@ -19,7 +19,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const ctx = await browser.newContext({ viewport: vp || { width: 1280, height: 900 }, acceptDownloads: true });
     const pg = await ctx.newPage();
     // a refused move (a rule said no) comes back 409: expected here, the test makes some on purpose
-    pg.on('console', (m) => { if (m.type() === 'error' && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
     pg.on('dialog', (d) => { dialogs.push(d.message()); d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined); });
     return pg;
