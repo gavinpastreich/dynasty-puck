@@ -236,6 +236,7 @@ everyone re-subscribes.
 1. Fantrax usually creates a new league ID when a league is renewed. Copy it from the league URL
    (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`.
 2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, the new `capByYear` values,
+   `capNote` (its text is shown under Contracts & Cap),
    `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the
    NHL's season is ever not 84 games.)
 3. Create the new raw folder with:
