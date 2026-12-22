@@ -222,7 +222,7 @@
   // ------------------------------------------------------------ 2027 Offseason planner
   // the summer-2027 tables; shown as the "Decisions & auction" tab of the Offseason Planner (pages-planner.js)
   DP.offseasonTables = {
-    title: DP.yr(1) + ' Offseason',
+    title: (DP.yr ? DP.yr(1) : '2027') + ' Offseason',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, t = hsh.q.team || me;
       var h = '<div class="page-head"><h1>📅 ' + DP.yr(1) + ' Offseason Planner</h1><p class="sub">Every contract decision coming next summer under the league rules (ELC menu, RFA formulas, the 27-and-over UFA cutoff), the model\'s call on each, MNR graduations and ELCs, the ' + DP.sy(1) + ' cap ($' + E.capY(1) + 'M), and a priced preview of the ' + DP.yr(1) + ' UFA auction.</p></div>';

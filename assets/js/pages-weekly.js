@@ -61,7 +61,7 @@
     var a = Date.parse(m.prev), b = Date.parse(m.seen), d = m.d || (m.src && /nightly log/.test(m.src) ? m.date : null);
     if (!isNaN(a) && !isNaN(b)) d = new Date((a + b) / 2).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     else d = d ? addDays(d, -1) : m.date;
-    return d >= w.from && d <= w.to;
+    return d >= (w.n === 1 ? addDays(w.from, -1) : w.from) && d <= w.to;   // (week 1 takes the day before it: the last preseason pickups)
   };
   DP.weeklyData = function (n) {
     var E = DP.E, H = E.history(), w = H.weeks.filter(function (x) { return x.n === n && x.games && x.games.length; })[0];

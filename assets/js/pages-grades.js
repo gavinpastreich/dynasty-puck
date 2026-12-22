@@ -12,7 +12,7 @@
   var GPA = [[3.85, 'A'], [3.5, 'A-'], [3.15, 'B+'], [2.85, 'B'], [2.5, 'B-'], [2.15, 'C+'], [1.85, 'C'], [-1, 'D']];
   var KEYS = [['res', 'Results', '🏒'], ['lin', 'Lineup calls', '🪑'], ['wav', 'Waiver wire', '🛒'], ['trd', 'Trades', '🤝'], ['val', 'Roster value', '📈']];
   DP.GRADE_KEYS = KEYS;
-  var WEEK_START = 0.6, YEAR0 = DP.yr(0) + ' offseason';
+  var WEEK_START = 0.6, YEAR0 = (DP.yr ? DP.yr(0) : '2026') + ' offseason';
 
   // the cut-offs in words: a grade's letter comes from its rank's place between first (0) and last (1) among the teams
   // with a number (the footnote said "top 15% A", but with 11 teams in Trades ranks 1-2 get an A: eighth data audit)

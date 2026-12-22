@@ -1949,9 +1949,11 @@
   E.pickCurve = function () {
     if (E._pc && E._pc.v === E.version) return E._pc.c;
     var n = E.teams.length * 3, raw = [], src = 'rostered ' + E.Y0 + ' class';
-    var d = DP.league && DP.league.drafts && DP.league.drafts[E.Y0];
-    if (d && d.picks && d.picks.length) {
-      src = 'league ' + E.Y0 + ' rookie draft';
+    // the newest rookie draft on file: this season's, or last year's until this summer's is entered (a new season set
+    // before its draft would otherwise value every pick at next to nothing)
+    var ds = (DP.league && DP.league.drafts) || {}, dy = Object.keys(ds).filter(function (y) { return +y <= E.Y0 && ds[y] && ds[y].picks && ds[y].picks.length; }).sort().pop(), d = dy && ds[dy];
+    if (d) {
+      src = 'league ' + dy + ' rookie draft';
       d.picks.slice().sort(function (a, b) { return a.ov - b.ov; }).forEach(function (pk) {
         var p = pk.id && E.byId[pk.id]; raw.push(p ? Math.max(0, p.DV) : 0);
       });
