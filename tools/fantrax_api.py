@@ -143,6 +143,13 @@ def _ts(s):
     return dt.datetime.strptime(s, "%Y-%m-%dT%H:%M:%S%z")
 
 
+def missing_teams(rosters, teams):
+    """The league's teams a getTeamRosters answer leaves out (or sends without a single player), by code: any missing
+    team means a half answer, never a team without a roster, and using it would drop all of that team's players."""
+    got = {tid for tid, t in (rosters or {}).items() if (t or {}).get("rosterItems")}
+    return sorted(str((t or {}).get("code") or tid) for tid, t in (teams or {}).items() if tid not in got)
+
+
 def next_lock_period(periods, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     for p in periods:
@@ -171,6 +178,10 @@ def fetch_snapshot():
     cur_rosters = _fetch(f"getTeamRosters?leagueId={LEAGUE_ID}&period={cur}") if cur and cur != period else None
     picks = _fetch(f"getDraftPicks?leagueId={LEAGUE_ID}")
     standings = _fetch(f"getStandings?leagueId={LEAGUE_ID}")
+    for what, r in (("next", rosters), ("current", cur_rosters)):   # a team left out would be logged as ~45 drops
+        gone = missing_teams(r.get("rosters"), info.get("teamInfo")) if r is not None else []
+        if gone:
+            raise FantraxRefused(f"the {what} week's rosters came without {len(gone)} of {len(info.get('teamInfo') or {})} teams")
     ids = cached("getPlayerIds?sport=NHL", "fantrax_player_ids")
     short = {}  # Fantrax team id -> shortName (= the GM code used everywhere in the app)
     for per in info.get("matchups", []):

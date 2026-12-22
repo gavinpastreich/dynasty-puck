@@ -108,8 +108,13 @@ def period_lineups(period, teams, snap=None):
             d = FX._fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}&period={period}")
             out = {code(tid): [(it["id"], it.get("position")) for it in t.get("rosterItems", []) if it.get("status") == "ACTIVE"]
                    for tid, t in (d.get("rosters") or {}).items()}
-            if out and any(out.values()):
+            # every team or none: the live job keeps what it gets for the whole week, so half an answer would leave the
+            # other teams without a score all night
+            gone = [c for c in ((t or {}).get("code") or tid for tid, t in (teams or {}).items()) if not out.get(c)]
+            if out and any(out.values()) and not gone:
                 return out
+            if gone:
+                print(f"  ! Fantrax lineups for period {period} came without {len(gone)} of {len(teams)} teams: not used")
         except Exception as e:
             print(f"  ! Fantrax lineups for period {period} failed: {e}")
     cur = (snap or {}).get("current") or {}
@@ -138,8 +143,9 @@ def fx_period(snap, now):
     return ps[-1]["n"] if ps else None
 
 
-def fx_overlay(period, fetch):
-    """{period, rosters, standings} for fx.json, or None when Fantrax doesn't send a whole league."""
+def fx_overlay(period, fetch, known=None):
+    """{period, rosters, standings} for fx.json, or None when Fantrax doesn't send a whole league (`known` = the
+    snapshot's teams: one of them missing from the answer would lose all its players on the site)."""
     import fantrax_api as FX
     ros = fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}" + (f"&period={period}" if period else ""))
     teams, n = {}, 0
@@ -148,7 +154,7 @@ def fx_overlay(period, fetch):
                   "contract": {"name": (it.get("contract") or {}).get("name")}} for it in t.get("rosterItems") or [] if it.get("id")]
         n += len(items)
         teams[tid] = {"teamName": t.get("teamName"), "salaryCap": t.get("salaryCap"), "rosterItems": items}
-    if n < FX.MIN_ROSTERED:
+    if n < FX.MIN_ROSTERED or FX.missing_teams(teams, known):
         return None
     try:
         st = fetch(f"getStandings?leagueId={FX.LEAGUE_ID}")
@@ -166,7 +172,7 @@ def fx_refresh(path, snap, now, fetch=None, log=print):
     if not FX.API_KEY or API.OFFLINE:
         return False
     try:
-        fx = fx_overlay(fx_period(snap, now), fetch or FX._fetch)
+        fx = fx_overlay(fx_period(snap, now), fetch or FX._fetch, (snap or {}).get("teams"))
     except Exception as e:
         log(f"  ! Fantrax rosters for the site failed: {e}")
         return False

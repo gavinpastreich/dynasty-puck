@@ -327,5 +327,23 @@ try:
 finally:
     FX.API_KEY, _ur.urlopen = _k, _open
 
+# a roster answer that leaves a team out is a failed sync, not a team full of drops
+_tm = {f"t{i}": {"name": f"T{i}"} for i in range(14)}
+_ro = {t: {"rosterItems": [{"id": f"{t}-{k}", "status": "ACTIVE"} for k in range(40)]} for t in _tm}
+ok(FX.missing_teams(_ro, _tm) == [] and FX.missing_teams({t: r for t, r in _ro.items() if t != "t3"}, _tm) == ["t3"]
+   and FX.missing_teams(dict(_ro, t5={"rosterItems": []}), _tm) == ["t5"], "missing_teams: a team left out or sent empty")
+_f = FX._fetch
+try:
+    FX._fetch = lambda ep: ({"teamInfo": _tm, "rosterPeriods": []} if ep.startswith("getLeagueInfo") else
+                            {"period": 13, "rosters": {t: r for t, r in _ro.items() if t != "t3"}} if ep.startswith("getTeamRosters") else {} if "Picks" in ep else [])
+    try:
+        FX.fetch_snapshot()
+        got = "a snapshot"
+    except FX.FantraxRefused as e:
+        got = str(e)
+    ok("without 1 of 14 teams" in got, f"fetch_snapshot: 13 of 14 teams is refused, so sync keeps the last good one ({got})")
+finally:
+    FX._fetch = _f
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

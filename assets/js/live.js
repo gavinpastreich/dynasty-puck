@@ -61,6 +61,10 @@
     // missing from it would be dropped (Dec 16, 2026: the key error dropped all 622 rostered players on every visit)
     var n = 0; Object.keys((ros && ros.rosters) || {}).forEach(function (tid) { n += ((ros.rosters[tid] || {}).rosterItems || []).length; });
     if (n < 100) throw new Error('Fantrax sent ' + n + ' rostered players, not a whole league' + (ros && ros.error ? ': ' + (ros.error.message || '') : ''));
+    // the same for one team left out: its whole roster would show as dropped
+    var got = {}; Object.keys(ros.rosters).forEach(function (tid) { var t = ros.rosters[tid] || {}, gm = (t.rosterItems || []).length ? teamCode(tid, t.teamName) : null; if (gm) got[gm] = 1; });
+    var gone = DP.meta.gms.filter(function (g) { return !got[g.code]; });
+    if (gone.length) throw new Error('Fantrax sent no roster for ' + gone.map(function (g) { return g.name; }).join(', '));
     var byId = {}; DP.players.forEach(function (p) { byId[p.id] = p; });
     var seen = {}, changes = [], slots = 0, unknown = [];
     Object.keys(ros.rosters || {}).forEach(function (tid) {

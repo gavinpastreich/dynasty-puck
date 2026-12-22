@@ -339,8 +339,32 @@ ok(SB.fx_overlay(13, lambda ep: league(n_per=5) if ep.startswith("getTeamRosters
 ok(SB.fx_overlay(13, lambda ep: league() if ep.startswith("getTeamRosters") else (_ for _ in ()).throw(OSError("x")))["standings"] is None,
    "fx overlay: standings failing still gives the rosters")
 
+# a team missing from the answer (9 of 14 teams is still 450 players): not a whole league either
+TEAMS = {f"t{i}": {"code": f"C{i}"} for i in range(14)}
+
+
+def nine():
+    d = league()
+    d["rosters"] = dict(list(d["rosters"].items())[:9])
+    return d
+
+
+ok(SB.fx_overlay(13, lambda ep: nine() if ep.startswith("getTeamRosters") else STAND, TEAMS) is None and SB.fx_overlay(13, fake, TEAMS),
+   "fx overlay: a missing team -> nothing; all 14 -> the league")
+
 real_key, real_off = FX.API_KEY, SB.API.OFFLINE
 SB.API.OFFLINE = False
+real_f = FX._fetch
+try:
+    FX._fetch = lambda ep: nine()
+    s13 = {"current": {"period": 13, "active": {"C0": ["a"]}}}
+    ok(SB.period_lineups(13, TEAMS) is None and SB.period_lineups(13, TEAMS, s13) == {"C0": [("a", None)]},
+       "lineups: 9 of 14 teams is no answer (the snapshot's lineups for that week, or none)")
+    FX._fetch = lambda ep: league()
+    lu = SB.period_lineups(13, TEAMS)
+    ok(lu and len(lu) == 14 and lu["C0"][0] == ("p0_0", "F") and all(len(v) == 20 for v in lu.values()), "lineups: all 14 teams are used, with their slots")
+finally:
+    FX._fetch = real_f
 NOW = dt.datetime(2026, 12, 18, 12, tzinfo=dt.timezone.utc)
 with tempfile.TemporaryDirectory() as tmp:
     path = os.path.join(tmp, "fx.json")
