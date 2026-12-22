@@ -1,13 +1,32 @@
 // Multi-step user flows with expected outcomes (not just "no errors"):
 //   PW_PATH=... node tools/test/flows_check.js
+// The flows are split into 8 parts that don't depend on each other, run three at a time (all of them by default);
+//   node tools/test/flows_check.js 3 runs part 3 alone.
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
 const URL = 'file://' + path.join(ROOT, 'index.html') + '#/';
+const PARTS = 8, PART = +process.argv[2] || 0;
+if (!PART) {
+  const { spawn } = require('child_process'), todo = Array.from({ length: PARTS }, (_, i) => i + 1), res = [];
+  const next = () => {
+    const k = todo.shift(); if (!k) return Promise.resolve();
+    return new Promise((done) => {
+      const c = spawn(process.execPath, [__filename, String(k)], { stdio: ['ignore', 'pipe', 'pipe'] }); let out = '';
+      c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
+      c.on('exit', (code) => { process.stdout.write('== part ' + k + '\n' + out); const m = /(\d+)\/(\d+) flow checks passed/.exec(out); res.push({ k, code, a: m ? +m[1] : 0, b: m ? +m[2] : 0, died: !m }); done(); });
+    }).then(next);
+  };
+  Promise.all([next(), next(), next()]).then(() => {
+    const died = res.filter((r) => r.died).map((r) => r.k), bad = res.some((r) => r.code);
+    console.log(res.reduce((x, r) => x + r.a, 0) + '/' + res.reduce((x, r) => x + r.b, 0) + ' flow checks passed in ' + PARTS + ' parts' + (died.length ? '; part ' + died.join(', ') + ' stopped before its end' : ''));
+    process.exit(bad || died.length ? 1 : 0);
+  });
+}
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 
-(async () => {
+if (PART) (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('dp_team')) localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
@@ -20,6 +39,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   const q = (sel) => page.evaluate((s) => document.querySelectorAll(s).length, sel);
   const pickOpt = (sel, i) => page.evaluate(([s, i]) => { const e = document.querySelector(s); e.selectedIndex = i; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, i]);
 
+  await go('home', 1500); // each part starts from a loaded page
+  if (PART === 1) {
   // ---- Trade Machine: build, edit and read a trade
   await go('trade?t=ROO,SPG');
   await pickOpt('[data-add="ROO"]', 2); await page.waitForTimeout(900);
@@ -157,6 +178,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   const fl = await page.evaluate(() => { const a = document.querySelector('#main .card a.btn[href*="finder"]'); return a ? a.getAttribute('href') : null; });
   ok(!fl || /mode=(give|get)/.test(fl), 'luck: card buttons open the Trade Finder in the right mode');
 
+  }
+  if (PART === 2) {
   // ---- The Weekly: a finished week's recap, week switch, players of the week, copy for the chat
   await go('weekly', 2500);
   ok(await page.evaluate(() => /Results/.test(document.querySelector('#main').innerText) && /Team of the week/.test(document.querySelector('#main').innerText) && document.querySelectorAll('#main table.t tbody tr').length === 14), 'weekly: results, story and standings');
@@ -216,6 +239,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await go('wjc', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('#wj-t tbody tr').length > 10), 'world juniors: watch list');
 
+  }
+  if (PART === 3) {
   // ---- Pickup Planner, Hot & Cold, Rivalries, Record Book
   await go('pickup', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#pk-t tbody tr').length > 10 && /Making room|No free agent/.test(document.querySelector('#main').innerText)), 'pickup planner: free agents for next week and the roster spot');
@@ -315,6 +340,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   ok(await page.evaluate(() => document.querySelectorAll('.feed li').length > 10 && document.querySelectorAll('.feed-day').length >= 2), 'league feed: items grouped by day');
   await go('feed?team=ROO&days=all&k=trade', 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('.feed li')].every((li) => li.classList.contains('feed-trade')) && document.querySelectorAll('.feed li').length === (DP.league.trades || []).filter((t) => t.teams.includes('ROO')).length), 'league feed: team and kind filters');
+  }
+  if (PART === 4) {
   await go('trophies', 5000);
   ok(await page.evaluate(() => document.querySelectorAll('.lz .grid .card').length === DP.E.teams.length && document.querySelectorAll('.tro').length > 10), 'trophy case: a card per team with badges');
   await go('history', 3500);
@@ -421,6 +448,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   await page.evaluate(() => { DP.setTabs(['home', 'mypage', 'live', 'feed']); });
   ok(await page.evaluate(() => [...document.querySelectorAll('#tabbar a')].map((a) => a.getAttribute('href')).join() === '#/home,#/mypage,#/live,#/feed'), 'phone tab bar: the chosen pages');
   await page.evaluate(() => { DP.setFavs([]); DP.setTabs(DP.TAB_DEFAULT.slice()); });
+  }
+  if (PART === 5) {
   await go('stacks', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('.stk tbody tr').length === DP.stacksData(false).clubs.length && document.querySelectorAll('.stk thead .stk-t').length === DP.E.teams.length), 'nhl team stacks: a row per club, a column per team');
   await go('path?n=500', 2500);
@@ -456,6 +485,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   ok(/a=ROO&b=SPG/.test(await page.evaluate(() => location.hash)), 'tale of the tape: picking the same team on both sides swaps instead');
   await go('tour', 1500);
   ok(await page.evaluate(() => document.querySelectorAll('.tour-step').length === 7 && [...document.querySelectorAll('a.tour-item')].every((a) => DP.pages[a.getAttribute('href').slice(2)])), 'start here: every step and link works');
+  }
+  if (PART === 6) {
   // ---- Watchlist: star a prospect from the rankings, it shows on the Watchlist tab
   await go('radar?tab=rank', 2500);
   await page.click('#rd-body button[data-watch]'); await page.waitForTimeout(300);
@@ -536,6 +567,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
   const rs = await page.$('#ov-reset'); if (rs) { await rs.click(); await page.waitForTimeout(2500); }
   ok(await page.evaluate(() => !localStorage.getItem('dp_overrides_v1')), 'data: reset clears the override');
 
+  }
+  if (PART === 7) {
   // ---- the same record and playoff odds for every team on Standings, Season Sim and Playoff Picture
   {
     const T = await page.evaluate(() => { const E = DP.E, A = E.actual(); return E.teams.map((t) => { const d = document.createElement('div'); d.innerHTML = DP.U.teamChip(t); d.querySelectorAll('.tbadge').forEach((x) => x.remove()); const r = A.rec[t], s = E.baseSim().find((x) => x.t === t); return { t, nm: d.textContent.trim(), rec: r.W + '-' + r.L + '-' + r.T, po: s.po * 100 }; }); });
@@ -570,6 +603,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
     return w.length > 0 && w.every((x) => x.getAttribute('tabindex') === '0' && x.getAttribute('role') === 'region' && / \(scrolls\)$/.test(x.getAttribute('aria-label') || '')); }), 'phone: sideways-scrolling tables are keyboard-focusable regions');
   await ph.close();
 
+  }
+  if (PART === 8) {
   // ---- Getting around: search (pages, teams, players), Back with a card open, scroll kept, phone bar and pinned column
   {
     const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -739,8 +774,9 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else co
     await fc.close();
   }
 
+  }
   ok(errs.length === 0, 'no page errors (' + errs.slice(0, 3).join(' | ') + ')');
   await browser.close();
   console.log(`${n - fails}/${n} flow checks passed`);
   process.exit(fails ? 1 : 0);
-})();
+})().catch((e) => { console.error(e); process.exit(1); });

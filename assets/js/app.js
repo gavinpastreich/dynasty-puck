@@ -188,7 +188,7 @@
   // nothing focusable inside gets tabindex=0, role=region and its card's heading as its name. Checked after the page has
   // painted (reading scrollWidth before would force an extra layout), again when content arrives late or the width changes
   function focusScrollers() {
-    U.qsa('#main .tbl-wrap:not([tabindex])').forEach(function (w) {
+    U.qsa('#main .tbl-wrap:not([tabindex]), #modal-body .tbl-wrap:not([tabindex])').forEach(function (w) {
       if (w.scrollWidth <= w.clientWidth + 1 && w.scrollHeight <= w.clientHeight + 1) return;
       if (w.querySelector('a[href], button, input, select, textarea, summary, [tabindex]')) return;
       var c = w.closest('.card'), hd = c && c.querySelector('h2, h3'), name = hd ? hd.textContent.replace(/^[^A-Za-z0-9]+/, '').trim() : '';
@@ -205,10 +205,10 @@
     var t = e.target; if (t && t.classList && t.classList.contains('tbl-wrap')) edgeFade(t);
   }, { capture: true, passive: true });
   var fsTimer = null;
-  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap').forEach(edgeFade); }, 500); }
+  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { if (ms.some(function (m) { return m.target.id === 'main' || (m.target.closest && m.target.closest('#main')); })) focusScrollersSoon(); })
+    new MutationObserver(function (ms) { if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }

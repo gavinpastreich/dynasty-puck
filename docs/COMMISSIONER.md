@@ -241,5 +241,6 @@ its dates. Most are labels ("2026-27 projection"), but some are logic: the contr
 `tools/build_data.py` (`"2026-27"`, `"2027-28"`), `E.YEARS` in `assets/js/engine.js` (index 0 = 2026-27, which the cap and
 contract arrays follow), `NHL_GAMES`, the 2026 rookie draft, and dates in pages-trade/cap/overview/info. Do it in a
 scratch copy with the new season's files, list what changes with
-`grep -rn "2026-27\|2027-28" tools assets/js`, and run every check before the new folder goes live. Run the auction
-before that pass or after it, not during: the auction room reads the same data.
+`grep -rn "2026-27\|2027-28" tools assets/js`, and run every check before the new folder goes live. Set the
+auction up and run it **before** this checklist, not after: the auction room builds next season's auction from this
+season's books, so once the site is on 2027-28 it would build 2028-29's. (It checks the date and refuses.)
