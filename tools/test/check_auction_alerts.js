@@ -65,7 +65,7 @@ function setupDoc() {
   // ---- what a team sees, and who may see it
   let v = await al(tok.ROO);
   ok(v.status === 200 && v.web.avail && v.web.on === false && v.web.n === 0 && WP.unb64u(v.web.key).length === 65 && v.mail.avail && !v.mail.ok, 'a team: notifications and email available, off, with the server\'s public key');
-  ok(Object.keys(v.kinds).join() === 'bids,want,won,turn,home,room' && Object.values(v.kinds).every((x) => x === true), 'every kind of alert is on to start');
+  ok(Object.keys(v.kinds).join() === 'bids,want,won,turn,calls,home,room' && Object.values(v.kinds).every((x) => x === true), 'every kind of alert is on to start');
   ok((await al(cm)).status === 403 && (await al(null)).status === 401, 'the commissioner (no team) and no sign-in get no alert settings');
   // ---- devices
   const dR1 = device('roo1'), dR2 = device('roo2'), dT = device('tommy'), dW = device('wags'), d10 = device('t10');
@@ -314,13 +314,35 @@ function setupDoc() {
   const aj = JSON.parse(fs.readFileSync(path.join(DIR, 'alerts.json'), 'utf8'));
   ok(su2.ok && v && v.web.n === 0 && !v.mail.to && !v.mail.ok && v.want.length === 0 && Object.keys(aj.teams).length === 0, 'a new auction set up: no team has alerts on, an address or a list');
   ok(v && v.web.key === keyOld && (await al(tg3)).kinds.won === true, '... the server key stays, and every team\'s choices start over');
+  // ---- before the start: contract calls not made, a day before they close (once); then a queue that puts a player up
+  const cm2 = su2.token, dC = device('calls'), dD = device('allmade');
+  const mkCall = (id, t) => ({ id, t, n: 'Kept ' + id, pos: 'C', nhl: 'TOR', age: 24, v: 300, kind: 'rfa', sal: 200, opts: [[1, 200], [2, 300]], proj: 1, base: { c: [200, 0, 0, 0, 0, 0], sp: 1 } });
+  const doc3 = setupDoc(); doc3.id = 'alerts29'; doc3.calls = [mkCall('k1', 'ROO'), mkCall('k2', 'ROO'), mkCall('k3', 'TommyG10')];
+  const su3 = await call('POST', '/api/setup', cm2, { key, setup: doc3, commishPassword: 'commish-secret-3', confirm: 'START OVER' });
+  const roo4 = su3.ok && (await call('POST', '/api/login', null, { team: 'ROO', password: su3.passwords.ROO })).token;
+  const tg4 = su3.ok && (await call('POST', '/api/login', null, { team: 'TommyG10', password: su3.passwords.TommyG10 })).token;
+  ok(su3.ok && !!roo4, 'an auction with contract calls set up' + (su3.ok ? '' : ': ' + su3.err));
+  await al(roo4, { sub: dC.sub }); await al(tg4, { sub: dD.sub });
+  ok((await act(tg4, { type: 'call', pid: 'k3', y: 0 })).ok, 'one team makes its call');
+  k0 = got.length;
+  await act(su3.token, { type: 'cm.settings', patch: { callsBy: Date.now() + 3 * 864e5 } }); await sleep(900);
+  ok(!to('calls', k0).length, 'three days before they close: nothing yet');
+  await act(su3.token, { type: 'cm.settings', patch: { callsBy: Date.now() + 20 * 36e5 } });
+  await until(() => to('calls', k0).length); await sleep(900);
+  ok(bodies('calls', k0).length === 1 && /2 contract calls to make by/.test(bodies('calls', k0)[0]) && to('calls', k0)[0].msg.url === '#/auction-calls', 'inside the last day, a team with calls left is told, once: ' + bodies('calls', k0).join(' / '));
+  ok(!to('allmade', k0).length, '... and a team that made its calls isn\'t');
+  ok((await act(roo4, { type: 'queue', on: 'now', items: [{ pid: 'p5' }] })).ok, 'a player queued before the start');
+  k0 = got.length;
+  await act(su3.token, { type: 'cm.start', force: 1 });
+  await until(() => bodies('calls', k0).some((x) => /next in your queue/.test(x)));
+  ok(bodies('calls', k0).some((x) => /Player 5, next in your queue, is up for bids: you lead at \$1\.0M/.test(x)) && !bodies('allmade', k0).some((x) => /queue/.test(x)), 'its queue puts him up with the room closed, and only that team hears it was a queue');
   // ---- an alerts.json that can't be read: kept aside, never written over
   await kill();
   fs.writeFileSync(path.join(DIR, 'alerts.json'), '{"teams": {"ROO": {"web": [');
   await start();
   const bad = fs.readdirSync(DIR).filter((f) => /^alerts\.json\.bad-/.test(f));
   ok(bad.length === 1 && fs.readFileSync(path.join(DIR, bad[0]), 'utf8').startsWith('{"teams"') && /alerts\.json could not be read/.test(out), 'an alerts.json that can\'t be read is kept as ' + bad[0] + ' and the server starts');
-  v = await al(roo3);
+  v = await al(roo4);
   ok(v.status === 200 && v.web.avail && v.web.key !== keyOld, '... with alerts working (a new key: devices turn alerts on again)');
   ok(!got.some((x) => x.why.length), 'every push the server sent passed the push service\'s checks' + (got.filter((x) => x.why.length).map((x) => ' ' + x.name + ': ' + x.why.join(',')).join('')));
   await kill(); PS.close(); MS.close();

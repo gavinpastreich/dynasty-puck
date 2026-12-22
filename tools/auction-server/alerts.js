@@ -7,7 +7,8 @@
      bids   outbid on a player it led (its max bid topped included); a player it had a max on put up, and whether
             that max leads
      won    a player it won, the price, the years (and what it pays with a hometown discount)
-     turn   its turn to nominate (turns)
+     turn   its turn to nominate (turns), a nomination back (tokens), a player its nomination queue put up for it
+     calls  before the auction: contract calls it hasn't made, a day before they close
      home   a player it has the hometown discount on put up by another team
      room   the auction starts, pauses (and why), runs again, ends
 
@@ -26,9 +27,9 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
 
-const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', won: 'Players you win', turn: 'Your turn to nominate, or a nomination back', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends' };
-const DEF = { bids: true, want: true, won: true, turn: true, home: true, room: true };
-const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200;
+const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends' };
+const DEF = { bids: true, want: true, won: true, turn: true, calls: true, home: true, room: true };
+const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200, DUE_MS = 864e5;
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const mask = (em) => { const [u, d] = String(em).split('@'); return u.slice(0, 1) + '•••@' + d; };
 
@@ -98,6 +99,7 @@ function make(o) {
     cur.lots.forEach((c, id) => {
       const p = P.lots.get(id), L = X.lots.find((x) => x.id === id);
       if (!p) {
+        if (L.q && inLeague(L.nomBy)) ev.push([L.nomBy, 'turn', { k: 'q:' + id, ic: '📋', t: pn(c.pid) + ', next in your queue, is up for bids: ' + (c.by === L.nomBy ? 'you lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
         // put up: the hometown team, and every team that had set a max on him before
         const ht = o.A.htdTeam(X, c.pid);
         if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', { k: 'home:' + id, ic: '🏠', t: pn(c.pid) + ' is up for bids, and you have his hometown discount (you pay ' + (X.settings.htdPct || 10) + '% less than your bid). ' + (c.by === ht ? 'You lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
@@ -136,6 +138,16 @@ function make(o) {
     else if (!cur.paused && P.paused && cur.status === 'live') all({ k: 'room', ic: '▶️', t: 'The auction is running again: the clocks have restarted' });
     ev.forEach((e) => deliver(e[0], e[1], e[2]));
   }
+  // contract calls a team hasn't made, told once in the last day before they close (again if the deadline moves later)
+  const toMake = (X, t) => (X.calls || []).filter((c) => c.t === t && c.pick == null).length;
+  const closes = (X) => (X.settings.callsWho === 'cm' ? 0 : Math.min(X.settings.callsBy || Infinity, X.settings.startAt || Infinity));
+  function due() {
+    const X = S(), now = Date.now(); if (!X || X.status !== 'setup' || !X.calls || !X.calls.length) return;
+    const by = closes(X); if (!(by > now) || by - now > DUE_MS || (D.due && D.due.id === X.id && D.due.by >= by)) return;
+    D.due = { id: X.id, by }; save();
+    X.teams.forEach((x) => { const n = toMake(X, x.t); if (n) deliver(x.t, 'calls', { k: 'calls', url: '#/auction-calls', ic: '✍️', t: n + ' contract call' + (n === 1 ? '' : 's') + ' to make by ' + when(by) + ': keep or let go. One you don\'t make ' + (X.settings.callsDef === 'pool' ? 'lets the player go' : 'follows HQ\'s projection') }); });
+  }
+  if (webOn || mailOn) setInterval(() => { try { due(); } catch (e) { console.error('alerts:', e.stack || e); } }, Math.min(6e4, Math.max(100, GAP / 4))).unref();
   function deliver(t, kind, it) {
     if (!D.teams[t] || !kindsOf(t)[kind]) return;
     it.kind = kind; it.at = Date.now();
@@ -157,7 +169,7 @@ function make(o) {
     const now = Date.now(), recent = (sent.get(t) || []).filter((x) => now - x < 6e5);
     if (recent.length >= 60 && !it.test) { console.error('alerts: over 60 notifications in 10 minutes for ' + t + ', the rest held back'); return Promise.resolve(0); }
     recent.push(now); sent.set(t, recent);
-    const msg = { title: ((S() && S().settings.name) || 'Auction') + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, 300), url: '#/auction-room', tag: sha(t + '|' + it.k).slice(0, 24) };
+    const msg = { title: ((S() && S().settings.name) || 'Auction') + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, 300), url: it.url || '#/auction-room', tag: sha(t + '|' + it.k).slice(0, 24) };
     return Promise.all(subs.map((s) => WP.send(s, msg, { keys: vapid(), subject: o.subject, urgent: it.kind !== 'room', ttl: 2 * 864e5 }).then((r) => {
       if (r.ok) { stat.push++; s.last = Date.now(); return 1; }
       stat.pushFail++; stat.err = scrub(r.err || 'push service answered ' + r.status); stat.errAt = Date.now();
@@ -184,6 +196,7 @@ function make(o) {
       if (!d || d.by === t) return null;
       return Object.assign({}, it, { ic: '🔨', t: pn(d.pid) + ' went to ' + nm(d.by) + ' for ' + fm(d.bid) });
     }
+    if (it.kind === 'calls') return X.status === 'setup' && toMake(X, t) ? it : null;
     if (it.form === 'tok') return X.status === 'live' && (X.tok[t] || 0) > 0 ? it : null;   // used already: nothing to say
     if (it.kind === 'turn') return X.turn && X.order[X.turn.i] === t && X.status === 'live' ? it : null;
     return it;

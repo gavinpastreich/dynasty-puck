@@ -292,6 +292,21 @@ function setupDoc() {
   const ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((r) => r.json());
   ok(ex.teams && Object.values(ex.maxes).every((m) => Object.keys(m).length === 0), 'the commissioner\'s download leaves the max bids out (running or over: they stay private)');
 
+  // the clocks changed by the commissioner reach every room at once; a manager can't change them
+  ok((await act(tok.SPG, { type: 'cm.settings', patch: { openSecs: 60 } })).status === 409, 'a manager can\'t change the clocks');
+  const clk = [stream(tok.ROO), stream(tok.T9), stream(CM)]; await sleep(300);
+  const tc = Date.now(); let r = await act(CM, { type: 'cm.settings', force: true, patch: { openSecs: 7200, extSecs: 900, extMode: 'add', extMax: 14400 } });
+  while (Date.now() - tc < 2000 && !clk.every((s) => s.last && s.last.settings.extMode === 'add' && s.last.settings.openSecs === 7200 && s.last.settings.extSecs === 900)) await sleep(20);
+  ok(r.ok && clk.every((s) => s.last.settings.extMode === 'add' && s.last.settings.openSecs === 7200), 'new clocks (2 hours a player, 15 minutes added a bid) reach every room (' + (Date.now() - tc) + ' ms)');
+  // a nomination queue is its team's own
+  const avail = Object.keys((await call('GET', '/api/pool', tok.ROO)).pool || {}).slice(-3);
+  r = await act(tok.ROO, { type: 'queue', on: '', items: avail.map((pid) => ({ pid })) });
+  await sleep(200);
+  ok(r.ok && (clk[0].last.my.nq || { items: [] }).items.length === avail.length && avail.length > 0, 'a team\'s queue comes back to its own devices (' + avail.length + ')' + (r.ok ? '' : ': ' + r.err));
+  ok(!/"nq"/.test(JSON.stringify([clk[1].last, clk[1].log, clk[2].last, clk[2].log])), '... and to nobody else, the commissioner included');
+  ok(!/"nq"/.test(await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((x) => x.text())), '... nor in the commissioner\'s download');
+  clk.forEach((s) => s.ctl.abort());
+
   // starting over needs the key, the commissioner and the words
   ok((await call('POST', '/api/setup', tok.SPG, { key, setup: setupDoc(), confirm: 'START OVER' })).status === 403, 'a manager can\'t start over, even with the key');
   ok((await call('POST', '/api/setup', CM, { key: 'wrong', setup: setupDoc(), confirm: 'START OVER' })).status === 403, 'starting over needs the setup key');

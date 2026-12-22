@@ -1592,6 +1592,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-sec { border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; }
 .aur-sec > summary { cursor: pointer; padding: 2px 0; }
 .aur-sec[open] > summary { margin-bottom: 8px; }
+.aur-form label[hidden] { display: none; }
 .aur-form label.aur-inl { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-size: inherit; }
 .aur-form label.aur-lock { margin-top: 10px; font-weight: 600; }
 .aur-res-tot td { font-weight: 600; }
@@ -1637,6 +1638,30 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-star[aria-pressed=true] { color: var(--warn); }
 .aur-star:hover { color: var(--warn); }
 .aur-want li { align-items: center; }
+/* contract calls, the nomination queue, times with a unit */
+.aur-calls { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; }
+.aur-call { border: 1px solid var(--line2); border-left: 4px solid var(--good); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.aur-call.todo { border-left-color: var(--warn); }
+.aur-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
+.aur-opts .btn { min-height: 36px; font-variant-numeric: tabular-nums; }
+.aur-opts .btn.on, .aur-pb .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.aur-ql { counter-reset: q; }
+.aur-ql li { counter-increment: q; }
+.aur-ql .aur-pn::before { content: counter(q) ". "; color: var(--muted); font-variant-numeric: tabular-nums; }
+.aur-ql .aur-pn { flex: 1; }
+.aur-ql .aur-ob { flex: none; }
+.aur-qon { display: grid; gap: 3px; color: var(--muted); }
+.aur-stack { flex-direction: column; align-items: stretch; }
+.aur-dur { display: flex; gap: 6px; }
+.aur-form .aur-dur input[type=text] { flex: 1; width: 0; min-width: 60px; }
+.aur-form .aur-dur select { width: auto; flex: none; }
+.aur-pre { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.aur-ckl { margin: 8px 0; }
+#aur-mk > * + *, #aur-cm > * + *, #aur-cxm > .card, #aur-cxc > .card, #aur-cxl > .card { margin-top: 14px; }
+.aur-mb { white-space: nowrap; }
+.aur-mb .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#aur-pxt { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+@media (max-width: 600px) { .aur-mb { white-space: normal; width: 92px; } .aur-mb .btn { width: 84px; margin: 2px 0; } .aur-calls { grid-template-columns: minmax(0, 1fr); } .aur-opts .btn { min-height: 40px; } #aur-nom .aur-pl li { flex-wrap: wrap; } #aur-nom .aur-pl .aur-pn { flex: 1 1 100%; } }
 /* touch screens: the dashboard's quick links under the team card (19px) and the "New on the site" Open links (16px)
    are at least 32px tall to tap (sixth HQ usability test) */
 @media (pointer: coarse) {

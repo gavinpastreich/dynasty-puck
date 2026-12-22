@@ -1,0 +1,160 @@
+// node tools/test/auction_plan_browser_check.js   (needs Playwright; PORT=8819 by default)
+// Before and around the auction, on a real server with a commissioner, a manager on a computer and one on a phone:
+// contract calls (made, changed, entered by the commissioner, pasted from a sheet, defaults at the start), the clocks
+// changed on one device and followed on the others (open settings form included), HQ's changes brought in, the
+// nomination queue (private, and working with the manager's page closed), the market page, the kept contracts' export.
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const fs = require('fs'), path = require('path');
+const REPO = path.resolve(__dirname, '../..'), SP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-auction-plan-'));
+const DIR = path.join(SP, 'data'); fs.mkdirSync(DIR);
+const PORT = +process.env.PORT || 8819, URL0 = 'http://localhost:' + PORT;
+let pass = 0, fail = 0, proc = null;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
+(async () => {
+  const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc = srv; let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
+  for (let i = 0; i < 80 && !/SETUP KEY: (\S+)/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
+  const key = /SETUP KEY: (\S+)/.exec(out)[1];
+  const browser = await chromium.launch(), errs = [], dialogs = [];
+  const mk = async (name, o) => {
+    const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' }, o || {}));
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 }).catch(() => {});
+    const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
+    pg.on('console', (m) => { if (m.type() === 'error' && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
+    pg.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+    return pg;
+  };
+  const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };
+  const until = (pg, fn, arg) => pg.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
+  const fits = (pg) => pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+
+  // ---- set up with contract calls
+  const cm = await mk('cm');
+  await cm.goto(URL0 + '/#/auction-setup?setup=1');
+  await cm.waitForSelector('#aur-scalls');
+  await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
+  ok(await cm.isChecked('#aur-scalls'), 'contract calls are on in the setup form');
+  await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'commish-pass-1');
+  await cm.click('#aur-sf button.btn.primary');
+  await cm.waitForSelector('.aur-pw');
+  const pws = await cm.$$eval('.modal-body tr, #modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
+  await cm.click('text=Done');
+  const st = await cm.evaluate(() => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name, x.money, x.spotsLeft]), calls: DP.AU.v.calls.map((c) => ({ id: c.id, t: c.t, n: c.n, kind: c.kind, opts: c.opts, proj: c.proj, pick: c.pick })), base: DP.AU.v.calls.some((c) => c.base || c.row) }));
+  ok(st.calls.length > 20 && st.calls.every((c) => c.pick === null || c.pick === undefined) && !st.base, st.calls.length + ' contract calls to make, none made yet');
+  const cnt = (t) => st.calls.filter((c) => c.t === t), byN = st.teams.map((x) => [x[0], cnt(x[0]).length]).sort((a, b) => b[1] - a[1]);
+  const T1 = byN[0][0], T2 = byN[1][0], T3 = byN[2][0];
+  const login = async (t, o) => {
+    const pg = await mk(t, o), name = st.teams.find((x) => x[0] === t)[1];
+    await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt');
+    await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', pws.find((x) => x[0] === name)[1]); await pg.click('#aur-lf2 button');
+    await pg.waitForFunction(() => DP.AU.live === 'live');
+    return pg;
+  };
+  const [a, b] = await Promise.all([login(T1), login(T2, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })]);
+
+  // ---- calls made by the teams, seen by everyone as they're made
+  await go(a, 'auction-calls', '.aur-call'); await go(b, 'auction-calls', '.aur-call'); await go(cm, 'auction-calls', '[data-cx=paste]');
+  ok(await a.locator('.aur-call').count() === cnt(T1).length && await b.locator('.aur-call').count() === cnt(T2).length, 'each team sees its own calls (' + cnt(T1).length + ' and ' + cnt(T2).length + ')');
+  ok(await fits(b), 'the calls page fits a phone');
+  const price = (c, y) => (c.opts.find((o) => o[0] === y) || [0, 0])[1], c1 = cnt(T1).find((c) => c.opts.some((o) => o[1] !== price(c, c.proj))), y1 = c1.opts.filter((o) => o[1] !== price(c1, c1.proj)).pop(), c2 = cnt(T2)[0];
+  const m0 = await a.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).money, T1);
+  await a.click(`.aur-call [data-call="${c1.id}"][data-y="${y1[0]}"]`);
+  ok(await until(cm, (id) => DP.AU.v.calls.find((c) => c.id === id).pick > 0, c1.id), 'a call one team makes shows on the commissioner\'s page');
+  await b.click(`.aur-call [data-call="${c2.id}"][data-y="0"]`);
+  ok(await until(a, (id) => DP.AU.v.calls.find((c) => c.id === id).pick === 0 && !!DP.AU.pool[id], c2.id), 'a player let go is in the auction pool on every device');
+  const m1 = await a.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).money, T1), was = price(c1, c1.proj);
+  ok(m1 === m0 + was - y1[1] && m1 !== m0, `the team's cap space follows the call (${m0} -> ${m1})`);
+  ok(/✍️/.test(await a.locator('#aur-cxr').innerText()) || await a.locator('#aur-cxr tbody tr').count() === 15, 'the league list shows the first 15, with the rest behind a button');
+  await a.click(`.aur-call .linkbtn[data-call="${c1.id}"]`);
+  ok(await until(cm, (id) => DP.AU.v.calls.find((c) => c.id === id).pick == null, c1.id), 'a call can be taken back');
+  dialogs.length = 0; await a.click('[data-cx=rest]');
+  ok(await until(a, (t) => DP.AU.v.calls.filter((c) => c.t === t).every((c) => c.pick != null), T1) && /HQ's projected call/.test(dialogs[0]), 'HQ\'s projection for the rest, after a list to confirm');
+
+  // ---- from a shared sheet: the league's "Offseason Action" shape, years asked where the sheet can't say
+  const L3 = cnt(T3), keep = L3.filter((c) => c.opts.length)[0], drop = L3.filter((c) => c !== keep)[0];
+  const sheet = 'Player\tTeam\tDecision\n' + keep.n + '\tNHL\tResign\n' + drop.n + '\tNHL\tDrop\nNobody Atall\tNHL\tDrop\n';
+  await cm.click('[data-cx=paste]'); await cm.fill('#aur-pxt', sheet); await cm.click('#aur-px button.primary');
+  await cm.waitForSelector('#aur-pxok');
+  ok(await cm.locator('[data-need]').count() === 1 && /Nobody Atall/.test(await cm.locator('#aur-pxr').innerText()), 'the paste asks how many years for "Resign", and names a player with no call');
+  await cm.selectOption('[data-need]', String(keep.opts[0][0])); await cm.click('#aur-pxok');
+  ok(await until(b, (x) => { const g = (id) => DP.AU.v.calls.find((c) => c.id === id); return g(x[0]).pick === x[2] && g(x[1]).pick === 0; }, [keep.id, drop.id, keep.opts[0][0]]), 'the pasted decisions reach every device');
+  await cm.click('[data-cx=copy]');
+  const clip = await cm.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  ok(clip.split('\n').length === st.calls.length + 2 && clip.indexOf(keep.n) > 0, 'copied back out for the sheet: a row for every call');
+  // the commissioner enters one for a team, and closes the calls: the team's buttons go off
+  const c3 = cnt(T2)[1];
+  await cm.click('#aur-cxr [data-cx=more]').catch(() => {});
+  await cm.click(`[data-centry="${c3.id}"]`); await cm.selectOption('#aur-cey', String(c3.opts[0][0])); await cm.click('#aur-ceok');
+  ok(await until(b, (id) => { const c = DP.AU.v.calls.find((x) => x.id === id); return c.pick > 0 && c.by === 'c'; }, c3.id), 'the commissioner enters a call for a team');
+  await cm.click('[data-cx=close]');
+  ok(await until(b, () => [].every.call(document.querySelectorAll('.aur-opts button'), (x) => x.disabled)), 'calls closed: the phone\'s buttons are off at once');
+  await cm.click('[data-cx=open]');
+  ok(await until(b, () => [].some.call(document.querySelectorAll('.aur-opts button'), (x) => !x.disabled)), '... and on again when they\'re reopened');
+
+  // ---- the clocks: changed on one device, followed on the others, a half-filled form included
+  const cm2 = await mk('cm2', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await cm2.goto(URL0 + '/#/auction-setup'); await cm2.waitForSelector('#aur-lt');
+  await cm2.selectOption('#aur-lt', '*commish*'); await cm2.fill('#aur-lp', 'commish-pass-1'); await cm2.click('#aur-lf2 button');
+  await cm2.waitForFunction(() => DP.AU.live === 'live');
+  await go(cm, 'auction-admin', '#aur-set [name=openH]'); await go(cm2, 'auction-admin', '[data-cm=clocks]'); await go(a, 'auction-room', '#aur-nom'); await go(b, 'auction-rules', '#main .card');
+  await cm.fill('#aur-set [name=minBid]', '1.2');   // typed, not saved, on the computer
+  await cm2.click('[data-cm=clocks]'); await cm2.waitForSelector('#aur-ckf');
+  await cm2.fill('#aur-ckf [name=openH]', '6'); await cm2.selectOption('#aur-ckf [name=openHU]', 'h');
+  await cm2.selectOption('#aur-ckf [name=extMode]', 'add'); await cm2.fill('#aur-ckf [name=extH]', '20'); await cm2.selectOption('#aur-ckf [name=extHU]', 'm'); await cm2.click('#aur-ckok');
+  ok(await until(a, () => { const s = DP.AU.v.settings; return s.openSecs === 21600 && s.extSecs === 1200 && s.extMode === 'add'; }), 'the commissioner\'s phone sets 6 hours a player and 20 minutes added per bid: a manager\'s room has it');
+  ok(await until(b, () => /adds 20 min/.test(document.querySelector('#main').textContent)), '... the rules page on another phone says so');
+  const f = await cm.evaluate(() => { const e = document.querySelector('#aur-set').elements; return [e.openH.value, e.openHU.value, e.extMode.value, e.extH.value, e.extHU.value, e.minBid.value]; });
+  ok(f.join() === '6,h,add,20,m,1.2', 'the settings form open on the computer follows, and keeps what was typed there (' + f.join(' ') + ')');
+  dialogs.length = 0; await cm.click('#aur-set button.btn.primary');
+  ok(await until(a, () => DP.AU.v.settings.minBid === 120 && DP.AU.v.settings.openSecs === 21600), 'saving that form changes only what was typed in it');
+  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { minBid: 100, nomPerTeam: 1, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } }));
+
+  // ---- HQ's changes: a budget the commissioner set by hand stays
+  await cm.click('[data-cm=sync]'); await cm.waitForSelector('#aur-syk');
+  const says = await cm.locator('#aur-sy').innerText();
+  ok(/Nothing differs/.test(says), 'right after setup, HQ and the auction match: ' + says.split('\n').filter(Boolean)[1].slice(0, 60));
+  await cm.click('#aur-syk'); await cm.waitForSelector('#aur-syk', { state: 'hidden' });
+  ok(await cm.evaluate((id) => DP.AU.v.calls.find((c) => c.id === id).pick === 0, c2.id), 'bringing them in anyway keeps the calls already made');
+
+  // ---- the queue: private, and it works with the page closed
+  await a.waitForSelector('#aur-nom [data-q]');
+  const q = await a.$$eval('#aur-nom [data-q]', (x) => x.slice(0, 2).map((y) => y.dataset.q));
+  await a.click(`#aur-nom [data-q="${q[0]}"]`); await a.click('[data-qm=now]');
+  await until(a, () => (DP.AU.queue().items || []).length === 1);
+  await a.click(`#aur-nom [data-q="${q[1]}"]`);
+  ok(await until(a, () => DP.AU.v.my.nq && DP.AU.v.my.nq.items.length === 2), 'two players queued before the auction opens');
+  const other = await b.evaluate((id) => JSON.stringify(DP.AU.v).indexOf('"nq"') < 0 && !JSON.stringify(DP.AU.log).includes('queue'), q[0]);
+  ok(other, 'nobody else\'s device is told');
+  await a.close();
+  dialogs.length = 0;
+  const left = await cm.evaluate(() => DP.AU.v.calls.filter((c) => c.pick == null).length);
+  await cm.click('[data-cm=start]');
+  ok(await until(b, () => DP.AU.v.status === 'live') && dialogs.some((d) => new RegExp(left + ' contract call').test(d)), 'the start says ' + left + ' calls aren\'t made, then opens');
+  ok(await cm.evaluate(() => DP.AU.v.calls.every((c) => c.pick != null && (c.by !== 'd' || c.pick === c.proj))), 'the ones nobody made follow HQ\'s projection');
+  ok(await until(b, (x) => DP.AU.v.lots.some((l) => l.pid === x[0] && l.nomBy === x[1]) && !DP.AU.v.lots.some((l) => l.pid === x[2]), [q[0], T1, q[1]]), 'the first queued player went up with that manager\'s page closed; the second waits for a nomination');
+
+  // ---- a bid adds 20 minutes on every device; the market and the kept contracts
+  const e0 = await b.evaluate((p) => DP.AU.v.lots.find((l) => l.pid === p).ends, q[0]);
+  const rb = await b.evaluate((p) => DP.AU.act({ type: 'bid', lot: DP.AU.v.lots.find((l) => l.pid === p).id, amt: 150 }), q[0]);
+  ok(rb.ok && await until(cm, (x) => DP.AU.v.lots.find((l) => l.pid === x[0]).ends === x[1] + 12e5, [q[0], e0]), 'a new high bid adds 20 minutes to the clock, on every device');
+  await go(b, 'auction-market', '#aur-mk .stats');
+  ok(await fits(b) && await b.locator('#aur-mk table').count() === 3, 'the market page fits a phone');
+  await cm.evaluate((p) => DP.AU.act({ type: 'cm.close', lot: DP.AU.v.lots.find((l) => l.pid === p).id }), q[0]).catch(() => {});
+  await go(cm, 'auction-results', '[data-cpk]');
+  const kept = await cm.evaluate(() => DP.AU.v.calls.filter((c) => c.pick > 0).length);
+  const rt = (await cm.locator('#main').innerText()).replace(/\s+/g, ' ');
+  ok(kept > 0 && rt.indexOf('Kept before the auction (' + kept + ')') >= 0, kept + ' contracts kept before the auction are on the results page');
+  await cm.click('[data-cpk]');
+  const kc = await cm.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  ok(kc.trim().split('\n').length === kept, 'and copy out as contract sheet rows');
+  ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
+  await browser.close(); srv.kill();
+  await new Promise((r) => srv.once('exit', r));
+  const vf = require('child_process').spawnSync('node', [path.join(REPO, 'tools/auction-server/server.js'), '--dir', DIR, '--verify'], { encoding: 'utf8' });
+  ok(vf.status === 0, 'replaying the records rebuilds the same auction');
+  fs.rmSync(SP, { recursive: true, force: true });
+  console.log((fail ? '❌' : '✅') + ' auction planning in the browser: ' + pass + ' checks passed, ' + fail + ' failed');
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); if (proc) proc.kill(); process.exit(1); });

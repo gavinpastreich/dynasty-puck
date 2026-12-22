@@ -487,6 +487,227 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   ok(A.toTsv([['a\tb', 'c\nd']]) === 'a b\tc d\n', 'results: tabs and line breaks in a cell become spaces for pasting');
 })();
 
+// ------------------------------------------------------------------ contract calls before the auction opens
+function mkCalls(o) {
+  o = o || {};
+  const teams = ['A', 'B', 'C'].map((t, i) => ({ t, name: 'Team ' + t, budget: 0, spots: 5, cap: { com: i ? [500, 500, 500] : [1040, 900, 800], adj: i === 1 ? [50, 0, 0] : [], dead: [0, 0, 0],
+    sheet: i ? [{ n: 'Signed ' + t, c: [500, 500, 500] }] : [{ n: 'Signed A', c: [500, 500, 500] }, { id: 'r1', n: 'Rae RFA', pos: 'D', ct: 'RFA 2yr', c: [540, 400, 300], est: 1 }] } }));
+  const pool = [{ id: 'p1', n: 'Player 1', pos: 'F', v: 300 }, { id: 'p2', n: 'Player 2', pos: 'F', v: 200 }, { id: 'e1', n: 'Émile Élan', pos: 'C', nhl: 'MTL', v: 150, htd: 'A', from: 'A' }];
+  const calls = [
+    { id: 'r1', t: 'A', n: 'Rae RFA', pos: 'D', nhl: 'DET', age: 23, v: 600, htd: 'A', kind: 'rfa', sal: 360, opts: [[1, 460], [2, 540], [3, 740], [6, 1130]], proj: 2, base: { c: [540, 400, 300], sp: 1 } },
+    { id: 'e1', t: 'A', n: 'Émile Élan', pos: 'C', nhl: 'MTL', age: 22, v: 150, htd: 'A', kind: 'elc', sal: 150, opts: [[1, 175], [2, 250], [3, 400]], proj: 0, base: { c: [0, 0, 0], sp: 0 } },
+    { id: 'g1', t: 'B', n: 'Gus Grad', pos: 'G', nhl: 'SJS', age: 21, v: 220, kind: 'grad', sal: 0, opts: [[1, 150], [2, 150]], proj: 2, base: { c: [0, 0, 0], sp: 0 } }
+  ];
+  return A.create(Object.assign({ id: 'calls', asof: '2027-06-20', settings: Object.assign({ caps: [2000, 2100, 2200], sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }, o.settings || {}), teams, pool, calls }, o.setup || {}), T0);
+}
+(function () {
+  let S = mkCalls();
+  eq(S.teams.map((x) => [x.budget, x.spots]), [[960, 5], [1550, 5], [1500, 5]], 'calls: going in, HQ\'s projections count');
+  ok(A.available(S, 'e1') && !A.available(S, 'r1') && S.asof === '2027-06-20', 'calls: a player projected let go starts in the pool');
+  eq(A.callsOpen(S).length, 3, 'calls: three to make');
+  // a team's own call: cap sheet, budget, spots and the pool follow
+  must(go(S, T0 + 1, 'A', { type: 'call', pid: 'r1', y: 3 }), 'calls: A keeps his RFA for 3 years');
+  eq([S.teams[0].budget, S.teams[0].spots, S.teams[0].cap.com], [760, 5, [1240, 1240, 1240]], 'calls: his real price replaces the projection, for its 3 seasons');
+  eq(S.teams[0].cap.sheet.map((r) => [r.n, r.ct, r.c, r.est]), [['Rae RFA', 'RFA1', [740, 740, 740], undefined], ['Signed A', undefined, [500, 500, 500], undefined]], 'calls: the cap sheet has his new deal, biggest first');
+  must(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 0 }), 'calls: A lets him go instead');
+  eq([S.teams[0].budget, S.teams[0].spots, S.teams[0].cap.com, S.teams[0].cap.sheet.length], [1500, 6, [500, 500, 500], 1], 'calls: his money and spot come back');
+  ok(A.available(S, 'r1') && S.pool.r1.htd === 'A' && S.pool.r1.from === 'A' && S.pool.r1.v === 600, 'calls: he goes into the pool with his hometown team');
+  must(go(S, T0 + 3, 'B', { type: 'max', pid: 'r1', amt: 800 }), 'calls: B sets a max on him');
+  must(go(S, T0 + 4, 'A', { type: 'call', pid: 'r1', y: null }), 'calls: A takes the call back');
+  eq([S.teams[0].budget, S.teams[0].spots, S.teams[0].cap.com, S.teams[0].cap.sheet[0]], [960, 5, [1040, 900, 800], { n: 'Rae RFA', c: [540, 400, 300], pos: 'D', ct: 'RFA 2yr', est: 1, id: 'r1' }], 'calls: back to HQ\'s projection, exactly');
+  ok(!S.pool.r1 && !S.maxes.B.r1, 'calls: out of the pool again, and maxes on him with him');
+  must(go(S, T0 + 5, 'A', { type: 'call', pid: 'e1', y: 2 }), 'calls: A keeps a player HQ projected let go');
+  eq([S.teams[0].budget, S.teams[0].spots, !!S.pool.e1], [710, 4, false], 'calls: he costs his price and a spot, and leaves the pool');
+  no(go(S, T0 + 6, 'A', { type: 'call', pid: 'e1', y: 2 }), 'calls: the same call again', /Nothing changed/);
+  no(go(S, T0 + 6, 'A', { type: 'call', pid: 'r1', y: 4 }), 'calls: a length the rules don\'t price', /lengths the rules price/);
+  no(go(S, T0 + 6, 'B', { type: 'call', pid: 'r1', y: 1 }), 'calls: another team\'s player', /Team A's call/);
+  no(go(S, T0 + 6, 'A', { type: 'call', pid: 'p1', y: 1 }), 'calls: a player with no call', /no contract call/);
+  no(go(S, T0 + 6, 'A', { type: 'call', pid: 'r1', y: -1 }), 'calls: an RFA can\'t "not graduate"', /lengths/);
+  no(go(S, T0 + 6, 'A', { type: 'cm.call', pid: 'r1', y: 1 }), 'calls: a manager can\'t use the commissioner\'s', /Only the commissioner/);
+  // what a team sees: every call, no working parts
+  const v = A.view(S, 'B');
+  eq([v.calls.length, v.calls[0].base, v.calls[0].row, v.calls[1].pick, v.calls[1].now.c], [3, undefined, undefined, 2, [250, 250]], 'calls: in every team\'s view, with what each one costs now');
+  ok(v.teams[0].hq === undefined, 'calls: HQ\'s baseline isn\'t in the view');
+  // the commissioner's: a salary of his own, a prospect who didn't graduate, a batch from a sheet
+  must(go(S, T0 + 7, null, { type: 'cm.call', pid: 'g1', y: -1 }, 1), 'calls: the commissioner says a prospect didn\'t graduate');
+  eq([S.teams[1].budget, S.teams[1].spots, !!S.pool.g1], [1550, 5, false], 'calls: he costs nothing and isn\'t in the pool');
+  must(go(S, T0 + 8, null, { type: 'cm.calls', picks: [{ pid: 'r1', y: 4, a: 500 }, { pid: 'e1', y: 0 }, { pid: 'g1', y: 2 }] }, 1), 'calls: a batch, one with its own salary');
+  eq(S.calls.map((c) => [c.pick, c.a, c.by]), [[4, 500, 'c'], [0, undefined, 'c'], [2, 150, 'c']], 'calls: each one entered');
+  eq([S.teams[0].cap.com, S.teams[0].budget, S.teams[1].budget, S.teams[1].spots], [[1000, 1000, 1000, 500], 1000, 1400, 4], 'calls: a 4-year deal runs a season past the cap sheet');
+  const before = JSON.stringify(S);
+  no(go(S, T0 + 9, null, { type: 'cm.calls', picks: [{ pid: 'r1', y: 0 }, { pid: 'e1', y: 5 }] }, 1), 'calls: one bad pick refuses the batch', /no price/);
+  ok(JSON.stringify(S) === before, 'calls: and nothing in it was made');
+  ok(A.audit(S).length === 0, 'calls: sums ' + A.audit(S).join('; '));
+  eq(S.log.filter((e) => e.k === 'call').length, 8, 'calls: every one is in the history');
+  ok(/let go, into the pool/.test(A.historyCsv(S)) && /Rae RFA/.test(A.historyCsv(S)), 'calls: with the player\'s name in the history file');
+  const cr = A.callRows(S, { from: '2025-26', to: '2032-33', after: () => 'RFA' });
+  eq(cr[1], ['Rae RFA', 'DET', 'D', 'A', 23, 5000000, 'RFA1', 2027, 4, '', '', '', 5, 5, 5, 5, 'RFA', ''], 'calls: a kept player\'s contract sheet row');
+  eq([cr.length, cr[2][0], cr[2][6]], [3, 'Gus Grad', 'ELC1'], 'calls: a graduate signs an ELC1; a player let go has no row');
+
+  // the deadline, and who makes them
+  S = mkCalls({ settings: { callsBy: T0 + H } });
+  must(go(S, T0 + H - 1, 'A', { type: 'call', pid: 'r1', y: 1 }), 'calls: in time');
+  no(go(S, T0 + H, 'A', { type: 'call', pid: 'r1', y: 0 }), 'calls: closed at the deadline', /have closed/);
+  must(go(S, T0 + H, null, { type: 'cm.call', pid: 'r1', y: 0 }, 1), 'calls: the commissioner still can');
+  S = mkCalls({ settings: { callsWho: 'cm' } });
+  no(go(S, T0 + 1, 'A', { type: 'call', pid: 'r1', y: 1 }), 'calls: the commissioner enters them all', /commissioner enters/);
+
+  // the start: every call has to be made, or the league's default makes it
+  S = mkCalls();
+  must(go(S, T0 + 1, 'A', { type: 'call', pid: 'e1', y: 1 }), 'calls start: one made');
+  no(go(S, T0 + 2, null, { type: 'cm.start' }, 1), 'calls start: two still to make', /2 contract calls aren't made yet \(Rae RFA, Gus Grad\)/);
+  must(go(S, T0 + 2, null, { type: 'cm.start', force: 1 }, 1), 'calls start: anyway');
+  eq(S.calls.map((c) => [c.pick, c.a, c.by]), [[2, 540, 'd'], [1, 175, 't'], [2, 150, 'd']], 'calls start: the others follow HQ\'s projection, marked');
+  eq(S.teams[0].cap.com, [1215, 1040, 500], 'calls start: a projected call costs its own deal, not the projection after it');
+  no(go(S, T0 + 3, 'A', { type: 'call', pid: 'r1', y: 0 }), 'calls start: closed to managers', /closed when the auction opened/);
+  no(go(S, T0 + 3, null, { type: 'cm.call', pid: 'r1', y: null }, 1), 'calls start: no undeciding', /kept or let go/);
+  S = mkCalls({ settings: { callsDef: 'pool', startAt: T0 + H } });
+  A.tick(S, T0 + H);
+  eq([S.status, S.calls.map((c) => c.pick), !!S.pool.r1, !!S.pool.g1], ['live', [0, 0, 0], true, true], 'calls start: on schedule, with "let go" as the default');
+  ok(A.audit(S).length === 0, 'calls start: sums ' + A.audit(S).join('; '));
+  // after the start the commissioner can still fix one, but not over what the team has used, and never a player who's up
+  must(go(S, T0 + H + 1, 'A', { type: 'nominate', pid: 'p1', amt: 1000 }), 'calls live: A leads at $10.0M');
+  let b4 = JSON.stringify(S);
+  no(go(S, T0 + H + 2, null, { type: 'cm.call', pid: 'r1', y: 3 }, 1), 'calls live: A can\'t afford him now', /over its cap or roster/);
+  ok(JSON.stringify(S) === b4, 'calls live: the refusal touched nothing');
+  must(go(S, T0 + H + 3, null, { type: 'cm.call', pid: 'r1', y: 1 }, 1), 'calls live: one year at $4.6M fits');
+  must(go(S, T0 + H + 4, 'B', { type: 'nominate', pid: 'e1', amt: 100 }), 'calls live: e1 is up');
+  no(go(S, T0 + H + 5, null, { type: 'cm.call', pid: 'e1', y: 1 }, 1), 'calls live: a player up for bids', /up for bids/);
+  A.tick(S, T0 + 40 * 86400e3);
+  no(go(S, T0 + 40 * 86400e3, null, { type: 'cm.call', pid: 'e1', y: 1 }, 1), 'calls live: a player sold', /already sold/);
+
+  // setups that don't add up
+  const bad = (f, re, m) => { let e = ''; try { const c = JSON.parse(JSON.stringify({ calls: [{ id: 'z1', t: 'A', n: 'Zed', kind: 'rfa', opts: [[1, 200]], proj: 0, base: { c: [], sp: 0 } }] })); f(c.calls[0], c); mkCalls({ setup: c }); } catch (x) { e = x.message; } ok(re.test(e), 'calls setup: ' + m + ' (got "' + e + '")'); };
+  bad((c) => { c.t = 'Z'; }, /no such team/, 'unknown team'); bad((c) => { c.kind = 'x'; }, /what kind/, 'unknown kind');
+  bad((c) => { c.opts = [[1.5, 200]]; }, /\[years, salary\]/, 'odd years'); bad((c, all) => { all.calls.push(c); }, /two contract calls/, 'the same player twice');
+})();
+
+// ------------------------------------------------------------------ calls from a shared sheet
+(function () {
+  const S = mkCalls();
+  const sheet = A.callSheet(S);
+  eq(sheet[1], ['Rae RFA', 'DET', 'D', 'A', 23, 3.6, 'RFA', '', '', '', 4.6, 5.4, 7.4, 'NA', 'NA', 11.3], 'sheet: a row to decide, in the league tab\'s columns');
+  const cells = sheet.map((r) => r.slice()); cells[1][7] = 'Resign'; cells[1][8] = 3; cells[2][7] = 'Drop'; cells[3][7] = 'Resign'; cells[3][8] = '2 yrs';
+  let r = A.readCalls(S, A.toTsv(cells));
+  eq([r.picks.map((p) => [p.pid, p.y, p.a]), r.need, r.miss, r.blank], [[['r1', 3, undefined], ['e1', 0, undefined], ['g1', 2, undefined]], [], [], 0], 'sheet: filled in and pasted back');
+  must(go(S, T0 + 1, null, { type: 'cm.calls', picks: r.picks }, 1), 'sheet: the paste goes in as it was read');
+  // the league's own tab: no Years column, the length is highlighted (a paste can't see that), "Emile Elan" without accents
+  const tab = 'Player\tTeam\tPosition\tGM\tAge (9/16/26)\tSalary\tContract\tContract Signed\tTerm Length\t27 Offseason Action Required\t2026-27\t2027-28\tDecision\t1-Yr Extension Cap\t2-Yr\n' +
+    'Rae RFA\tDET\tD\tA\t23\t3600000\tBID\t2025\t2\tx\t3.6\tRFA\tResign\t4.6\t5.4\nEmile Elan\tMTL\tF\tA\t22\t1500000\tELC1\t2026\t1\tx\t1.5\tRFA\tResign 2YR\t1.75\t2.5\nSomeone Else\tNYR\tF\tB\t25\t1\tBID\t\t\tx\t1\tRFA\tDrop\t2\t3\nGus Grad\tSJS\tG\tB\t21\t0\tMNR\t\t\tx\t0\tELC1 | Drop\t\t1.5\t1.5';
+  r = A.readCalls(S, tab);
+  eq([r.picks.map((p) => [p.pid, p.y]), r.need.map((n) => n.pid), r.miss, r.blank], [[['e1', 2]], ['r1'], ['Someone Else'], 1], 'sheet: the league\'s tab: a Resign without its years is asked about, a stranger named, an empty row counted');
+  r = A.readCalls(S, 'Rae RFA, Resign 6 yrs\nEmile Elan, let go\n"Gus Grad","sign ELC","1"');
+  eq(r.picks.map((p) => [p.pid, p.y]), [['r1', 6], ['e1', 0]], 'sheet: no headings, commas');
+  eq(r.need.map((n) => n.pid), ['g1'], 'sheet: a bare number away from the decision isn\'t guessed at');
+  r = A.readCalls(S, 'Player,Decision,New salary\nRae RFA,Resign,$7.4M\nÉmile Élan,Resign 2,3.0\nGus Grad,Resign,1.5');
+  eq(r.picks.map((p) => [p.pid, p.y, p.a, p.rule]), [['r1', 3, undefined, undefined], ['e1', 2, 300, 250]], 'sheet: the years from the salary, and a salary off the rules\' price flagged');
+  eq(r.need.map((n) => n.pid), ['g1'], 'sheet: a salary two lengths share needs the years');
+  eq(A.readCalls(S, '').picks.length + A.readCalls(S, 'nothing here\n\n').picks.length, 0, 'sheet: nothing in, nothing out');
+})();
+
+// ------------------------------------------------------------------ HQ's rosters brought in again before the start
+(function () {
+  const S = mkCalls();
+  const hq = () => { const f = mkCalls(); return { teams: f.teams.map((x) => ({ t: x.t, spots: x.hq.spots, cap: { com: x.hq.com, adj: x.hq.adj, dead: [0, 0, 0], sheet: x.cap.sheet } })), pool: Object.keys(f.pool).map((k) => f.pool[k]),
+    calls: f.calls.map((c) => Object.assign({}, c, { pick: undefined })) }; };
+  must(go(S, T0 + 1, 'A', { type: 'call', pid: 'r1', y: 1 }), 'sync: a call made');
+  must(go(S, T0 + 1, 'B', { type: 'call', pid: 'g1', y: 1 }), 'sync: and another');
+  must(go(S, T0 + 2, null, { type: 'cm.team', team: 'A', budget: 1100, spots: 4 }, 1), 'sync: a budget and spots typed by the commissioner');
+  must(go(S, T0 + 2, null, { type: 'cm.team', team: 'C', cap: { com: [600, 500, 500] } }, 1), 'sync: a cap sheet corrected');
+  must(go(S, T0 + 2, null, { type: 'cm.pool', add: { id: 'x1', n: 'By Hand' } }, 1), 'sync: a player added by hand');
+  must(go(S, T0 + 2, null, { type: 'cm.pool', pid: 'p2', remove: true }, 1), 'sync: one taken out');
+  must(go(S, T0 + 2, null, { type: 'cm.pool', pid: 'p1', htd: 'C' }, 1), 'sync: a hometown team set by hand');
+  must(go(S, T0 + 2, 'C', { type: 'max', pid: 'p1', amt: 400 }), 'sync: a max');
+  const b4 = S.teams.map((x) => [x.budget, x.spots, x.cap.com.join()]);
+  must(go(S, T0 + 3, null, Object.assign({ type: 'cm.sync' }, hq()), 1), 'sync: the same data again');
+  eq(S.teams.map((x) => [x.budget, x.spots, x.cap.com.join()]), b4, 'sync: changes no team');
+  eq([S.calls.map((c) => c.pick), Object.keys(S.pool).sort(), S.pool.p2.out, S.pool.p1.htd, S.maxes.C.p1.a], [[1, undefined, 1], ['e1', 'p1', 'p2', 'x1'], 1, 'C', 400], 'sync: calls, hand edits and maxes stay');
+  // a real change: B's signed player goes to C, A's RFA is traded to B, a new free agent, a new cap
+  const n = hq();
+  n.teams[1].cap.com = [0, 0, 0]; n.teams[1].cap.sheet = []; n.teams[1].spots = 6; n.teams[2].cap.com = [1000, 1000, 1000]; n.teams[2].spots = 4;
+  n.calls[0].t = 'B'; n.teams[0].cap.com = [500, 500, 500]; n.teams[0].cap.sheet = [n.teams[0].cap.sheet[0]]; n.teams[1].cap.com = [540, 400, 300]; n.pool.push({ id: 'p9', n: 'New Free Agent' });
+  must(go(S, T0 + 4, null, Object.assign({ type: 'cm.sync', caps: [2050, 2100, 2200], asof: '2027-06-28' }, n), 1), 'sync: trades, a new free agent, a new cap');
+  // A: cap 2050 + 370 of the commissioner's own (1100 - (2000-960... )) - 500; the call on the traded player is to be made again
+  eq([A.call(S, 'r1').t, A.call(S, 'r1').pick, A.call(S, 'g1').pick, S.asof, !!S.pool.p9], ['B', undefined, 1, '2027-06-28', true], 'sync: a traded player\'s call is his new team\'s to make; others stay');
+  eq(S.teams[2].cap.com, [1100, 1000, 1000], 'sync: the commissioner\'s $1.0M correction stays on top of the new cap sheet');
+  eq(S.teams[1].cap.com, [690, 400, 300], 'sync: B has the traded player\'s projection and its graduate\'s 1-year ELC');
+  eq([S.teams[1].budget, S.teams[1].spots, S.teams[0].spots], [2050 + 50 - 690, 5, 4], 'sync: budgets and spots follow');
+  ok(/to be made again: Rae RFA/.test(S.log[S.log.length - 1].x), 'sync: the history says what has to be redone: ' + S.log[S.log.length - 1].x);
+  ok(A.audit(S).length === 0, 'sync: sums ' + A.audit(S).join('; '));
+  const s0 = JSON.stringify(S);
+  no(go(S, T0 + 5, null, { type: 'cm.sync', teams: n.teams.slice(1), pool: [], calls: [] }, 1), 'sync: a team missing', /don't match/);
+  no(go(S, T0 + 5, null, { type: 'cm.sync', teams: n.teams, pool: [{ id: '<x>', n: 'x' }], calls: [] }, 1), 'sync: a bad player', /can only use/);
+  ok(JSON.stringify(S) === s0, 'sync: a refused one changes nothing');
+  must(go(S, T0 + 6, null, { type: 'cm.start', force: 1 }, 1), 'sync: start');
+  no(go(S, T0 + 7, null, Object.assign({ type: 'cm.sync' }, hq()), 1), 'sync: not once it\'s open', /before the auction opens/);
+})();
+
+// ------------------------------------------------------------------ a new high bid adds time
+(function () {
+  let S = mk({ settings: { openSecs: 24 * 3600, extSecs: 2 * 3600, extMode: 'add' } });
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'add: start');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100, max: 500 }), 'add: up for 24 h');
+  eq(lotFor(S, 'p1').ends, T0 + 24 * H, 'add: the nomination\'s own bid adds nothing');
+  must(go(S, T0 + H, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 200 }), 'add: B bids, A\'s max answers');
+  eq([lotFor(S, 'p1').by, lotFor(S, 'p1').ends], ['A', T0 + 26 * H], 'add: one bid adds 2 hours once, max bids and all');
+  must(go(S, T0 + 2 * H, 'C', { type: 'max', pid: 'p1', amt: 700 }), 'add: C takes the lead');
+  eq(lotFor(S, 'p1').ends, T0 + 28 * H, 'add: 2 more hours');
+  must(go(S, T0 + 3 * H, null, { type: 'cm.undo', lot: lotFor(S, 'p1').id }, 1), 'add: undone');
+  eq(lotFor(S, 'p1').ends, T0 + 26 * H, 'add: with its 2 hours');
+  must(go(S, T0 + 3 * H, null, { type: 'cm.settings', patch: { extMax: 24 * 3600 } }, 1), 'add: never more than 24 h on a clock');
+  must(go(S, T0 + 4 * H, 'D', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 600 }), 'add: D bids with 22 h left');
+  eq(lotFor(S, 'p1').ends, T0 + 28 * H, 'add: 24 h left, not 24 h more');
+  must(go(S, T0 + 4 * H + M, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 700 }), 'add: at once again');
+  eq(lotFor(S, 'p1').ends, T0 + 28 * H + M, 'add: held to 24 h');
+  must(go(S, T0 + 5 * H, null, { type: 'cm.settings', patch: { extMode: 'least', extSecs: 3600 } }, 1), 'add: back to "at least"');
+  must(go(S, T0 + 28 * H, 'D', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 800 }), 'least: a minute before the end');
+  eq(lotFor(S, 'p1').ends, T0 + 29 * H, 'least: an hour left');
+  ok(!!A.cleanSettings({ extMode: 'x' }, A.defaults()).err, 'add: unknown mode refused');
+  // across the overnight pause: 2 hours of clock from 11 PM Eastern is 9 AM
+  S = mk({ settings: { openSecs: 11 * 3600, extSecs: 2 * 3600, extMode: 'add', sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' } } });
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'add overnight: start'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'add overnight: noon, ends 11 PM');
+  must(go(S, T0 + H, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 200 }), 'add overnight: a bid');
+  eq(lotFor(S, 'p1').ends, T0 + 21 * H, 'add overnight: an hour tonight, one from 8 AM');
+})();
+
+// ------------------------------------------------------------------ nomination queues
+(function () {
+  let S = mk({ settings: { nomPerTeam: 2, maxLots: 5 } });
+  must(go(S, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'p3', amt: 150 }, { pid: 'p1' }, { pid: 'p2' }] }), 'queue: set before the start');
+  eq(S.nq.A, { on: 'now', items: [{ pid: 'p3', amt: 150 }, { pid: 'p1' }, { pid: 'p2' }] }, 'queue: kept in order');
+  must(go(S, T0, 'B', { type: 'queue', on: '', items: [{ pid: 'p1' }] }), 'queue: B keeps a list, not put up for it');
+  must(go(S, T0, 'C', { type: 'queue', on: 'now', items: [{ pid: 'p3' }, { pid: 'p4' }] }), 'queue: C wants p3 too');
+  no(go(S, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'p1', amt: 50 }] }), 'queue: an opening bid under the minimum', /at least/);
+  no(go(S, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'nope' }] }), 'queue: a stranger', /pool/);
+  eq(S.log.some((e) => e.k === 'queue'), false, 'queue: not in the history');
+  eq([A.view(S, 'A').my.nq.items.length, A.view(S, 'B').my.nq.items.length, JSON.stringify(A.view(S, 'B')).indexOf('"amt":150')], [3, 1, -1], 'queue: a team sees only its own');
+  eq(A.view(S, null).my, null, 'queue: the commissioner sees none');
+  must(go(S, T0 + 1, null, { type: 'cm.start' }, 1), 'queue: start'); eq(S.lots.length, 0, 'queue: nothing until the clock looks');
+  ok(A.tick(S, T0 + 1000), 'queue: the clock puts them up');
+  eq(S.lots.map((l) => [l.nomBy, l.pid, l.bid]), [['A', 'p3', 150], ['C', 'p4', 100], ['A', 'p1', 100]], 'queue: a round at a time; a player already up is passed over');
+  eq([S.tok.A, S.tok.C, S.nq.A.items.map((i) => i.pid), S.nq.C.items.map((i) => i.pid)], [0, 1, ['p2'], ['p3']], 'queue: as many as each has nominations');
+  ok(!A.tick(S, T0 + 2000), 'queue: nothing more to do');
+  must(go(S, T0 + 3000, null, { type: 'cm.void', lot: lotFor(S, 'p1').id }, 1), 'queue: A gets one back'); A.tick(S, T0 + 4000);
+  ok(!!lotFor(S, 'p2') && lotFor(S, 'p2').q === 1, 'queue: its next one goes up');
+  // a pre-set max goes in with him, and one it can't open on waits
+  S = mk({ budget: 600, spots: 3, settings: { nomPerTeam: 1 } });
+  must(go(S, T0, 'A', { type: 'max', pid: 'p2', amt: 300 }), 'queue max: set');
+  must(go(S, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'p1', amt: 500 }, { pid: 'p2' }] }), 'queue max: p1 at $5.0M first (more than A can bid)');
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'queue max: start'); A.tick(S, T0 + 1);
+  eq([S.lots.map((l) => l.pid), S.maxes.A.p2.a, S.nq.A.items.map((i) => i.pid)], [['p2'], 300, ['p1']], 'queue max: the one it can afford goes up with its max; the other stays on the list');
+  // turns: "now" when the turn comes, "late" when it runs out
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 60 } });
+  must(go(S, T0, 'B', { type: 'queue', on: 'now', items: [{ pid: 'p1' }] }), 'queue turns: B at once');
+  must(go(S, T0, 'C', { type: 'queue', on: 'late', items: [{ pid: 'p1' }, { pid: 'p2' }] }), 'queue turns: C if its time runs out');
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'queue turns: start');
+  A.tick(S, T0 + 1000); eq(S.lots.length, 0, 'queue turns: A is on the clock, no list');
+  A.tick(S, T0 + 61e3); eq([S.lots.map((l) => l.nomBy + ':' + l.pid), S.order[S.turn.i]], [['B:p1'], 'C'], 'queue turns: A misses, B\'s goes up at once, C is on the clock');
+  A.tick(S, T0 + 90e3); eq(S.lots.length, 1, 'queue turns: C still has time');
+  A.tick(S, T0 + 122e3); eq([S.lots.map((l) => l.nomBy + ':' + l.pid), S.order[S.turn.i], S.log.filter((e) => e.k === 'miss').length], [['B:p1', 'C:p2'], 'D', 1], 'queue turns: its list goes up instead of a missed turn');
+  must(go(S, T0 + 123e3, null, { type: 'cm.pause' }, 1), 'queue: paused'); must(go(S, T0 + 123e3, 'D', { type: 'queue', on: 'now', items: [{ pid: 'p5' }] }), 'queue: set while paused');
+  ok(!A.tick(S, T0 + 200e3) && S.lots.length === 2, 'queue: nothing goes up while paused');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)
@@ -499,9 +720,12 @@ function soak(label, cfg) {
   const setup = { id: 'soak', settings: Object.assign({ openSecs: 6 * 3600, extSecs: 2 * 3600, nomPerTeam: 2, tokenTo: 'winner', maxLots: 25, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' } }, cfg.settings || {}),
     teams: teams.map((t, i) => Object.assign({ t, name: 'Team ' + t, budget: 800 + i * 150, spots: 3 + (i % 5) }, cfg.caps ? { cap: { com: [10000 - 800 - i * 150, 10500 - 600 - i * 170, 11000 - 200 * (i % 7), 0], adj: [] } } : {})), pool: [] };
   for (let i = 1; i <= 200; i++) setup.pool.push({ id: 'p' + i, n: 'Player ' + i, pos: 'F', htd: htd[i] });
+  if (cfg.calls) setup.calls = Array.from({ length: 28 }, (_, i) => ({ id: 'c' + i, n: 'Call ' + i, t: teams[i % 14], kind: i % 3 ? 'rfa' : 'elc', opts: [[1, 120], [2, 180], [3, 260]], proj: i % 4, base: { c: i % 4 ? [100 + 20 * (i % 4), 100] : [], sp: i % 4 ? 1 : 0 } }));
+  if (cfg.calls) setup.pool = setup.pool.concat(setup.calls.filter((c) => !c.proj).map((c) => ({ id: c.id, n: c.n, htd: c.t })));
   const S = A.create(JSON.parse(JSON.stringify(setup)), T0), recs = [];
   const run = (rec) => { recs.push(rec); return rec.tick ? A.tick(S, rec.at) : A.apply(S, rec); };
-  run({ at: T0, by: { c: 1 }, a: { type: 'cm.start' } });
+  if (cfg.calls) for (let i = 0; i < 20; i++) run({ at: T0, by: { t: teams[i % 14] }, a: { type: 'call', pid: 'c' + i, y: Math.floor(rnd() * 4) } });
+  run({ at: T0, by: { c: 1 }, a: { type: 'cm.start', force: 1 } });
   let now = T0, okN = 0, refused = 0, lastBid = {};
   for (let k = 0; k < SOAK; k++) {
     now += Math.floor(rnd() * 25 * M);
@@ -519,6 +743,8 @@ function soak(label, cfg) {
     else if (cfg.caps && r < 0.955) { a = { type: 'cm.settings', patch: { caps: [10000 + 10 * Math.floor(rnd() * 40), 10500, 11000, 11000] } }; }
     else if (r < 0.96) { a = { type: S.paused ? 'cm.resume' : 'cm.pause' }; }
     else if (r < 0.97) { a = { type: 'cm.settings', patch: { extSecs: 3600 + Math.floor(rnd() * 4) * 1800 } }; }
+    else if (r < 0.985) { a = { type: 'queue', on: pick(['', 'now', 'now', 'late']), items: Array.from({ length: 1 + Math.floor(rnd() * 6) }, () => ({ pid: 'p' + (1 + Math.floor(rnd() * 200)), amt: rnd() < 0.3 ? 100 + 10 * Math.floor(rnd() * 20) : undefined })) }; }
+    else if (r < 0.99 && cfg.calls) { a = { type: 'cm.call', pid: 'c' + Math.floor(rnd() * 28), y: Math.floor(rnd() * 4), force: rnd() < 0.1 ? 1 : undefined }; if (a.force) delete a.force; }
     else a = { type: 'chat', text: 'msg ' + k };
     if (!a) continue;
     const cm = /^cm\./.test(a.type);
@@ -539,7 +765,10 @@ function soak(label, cfg) {
       });
     });
   }
-  // close everything, then the sums
+  // close everything (the nomination queues off, or they'd keep putting players up), then the sums
+  const byQ = S.lots.concat(S.done).length, offQ = teams.filter((t) => A.queue(S, t)).length;
+  ok(offQ > 5 && byQ > 30, label + ': ' + offQ + ' teams used a nomination queue');
+  teams.forEach((t) => run({ at: now, by: { t }, a: { type: 'queue', on: '', items: [] } }));
   run({ at: now + 30 * 86400e3, tick: 1 });
   if (S.paused) { run({ at: now + 30 * 86400e3, by: { c: 1 }, a: { type: 'cm.resume' } }); run({ at: now + 60 * 86400e3, tick: 1 }); }
   ok(S.lots.length === 0, label + ': every lot closed in the end');
@@ -560,6 +789,8 @@ function soak(label, cfg) {
 function rulesHit(S, cfg) { return !cfg.caps || S.done.some((d) => !d.ret && !d.void && d.term > 1); }
 soak('soak', { seed: 7 });
 soak('soak (bid rules + cap)', { seed: 11, caps: true, settings: { unit: 10, stepTiers: [[500, 20], [1000, 50]], maxBid: 1800, futureCap: 'block', caps: [10000, 10500, 11000, 11000] } });
+soak('soak (contract calls, time added per bid)', { seed: 23, caps: true, calls: true, settings: { extMode: 'add', extSecs: 1800, extMax: 8 * 3600, caps: [10000, 10500, 11000, 11000] } });
+soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 1200 } });
 
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

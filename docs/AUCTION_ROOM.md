@@ -9,7 +9,7 @@ The room is three parts:
 | --- | --- | --- |
 | Rules engine | `assets/js/auction-core.js` (`window.DPA`, also a Node module) | One auction is one state object; every move is a record given to `DPA.apply`, every clock move is `DPA.tick`. Deterministic: the same records at the same times give the same auction, so the server can replay its own record file to check its saved state. Money is whole hundredths of $1M ($1.0M = 100). |
 | Server | `tools/auction-server/server.js` | Plain Node 22, no packages. Holds the one true copy, the team passwords, runs the clocks, writes every change to disk before answering, and pushes each change to every open page within a second (server-sent events). |
-| Pages | `assets/js/pages-auctionroom.js` (staging menu: **Auction room**) | Room, Bid history, Results, Teams & cap, Rules, Commissioner, Sign in & setup. Also a **practice room**: the same engine in the browser against 13 bots, nothing sent anywhere. |
+| Pages | `assets/js/pages-auctionroom.js` and `pages-auctionplan.js` (staging menu: **Auction room**) | Room, Contract calls, Market, Bid history, Results, Teams & cap, Rules, Commissioner, Sign in & setup. Also a **practice room**: the same engine in the browser against 13 bots, nothing sent anywhere. |
 
 ## For the managers
 
@@ -29,6 +29,11 @@ The room is three parts:
    **★ My list** above the lots shows only theirs. It's private to your team, like a max bid, and
    follows you to your other devices (in the practice room it stays on this device); with 🔔 Alerts on you're told when
    another team puts one up.
+   **Nomination queue**: tap **+ Queue** by a player to line him up, put the list in your order, set an opening bid or a
+   max for each, and choose what happens: just keep the list, put them up **as soon as you can nominate**, or (with turns
+   and a time limit) only **if your turn runs out**. The server does it, so it works with your phone off. A player who's
+   gone by then is skipped. Only you see your queue: not the other teams, not the commissioner, and it isn't in the
+   commissioner's download.
 4. The **most you can bid** (in the bar at the top) is your cap space left, keeping the minimum bid for each of your other open spots (and the
    top bid on one player, if the league sets one). The room refuses anything over it and says why. While you type a
    bid, the line under it says how many years it buys, through which season, what you'd pay with a hometown discount,
@@ -60,8 +65,8 @@ The room is three parts:
    minimum); the bid still sets the term.
 8. **🔔 Alerts** (the button in the room; a note at the top suggests it until you turn them on): get told with the
    room closed when you're outbid, when a player you set a max on is put up (and whether your max leads), when a
-   player on your ★ list is put up, when you win
-   a player, when it's your turn to nominate (or, in a slow auction, when you get a nomination back after having none
+   player on your ★ list is put up, when your queue puts a player up for you, when you still have contract calls to make
+   a day before they close, when you win a player, when it's your turn to nominate (or, in a slow auction, when you get a nomination back after having none
    left), when one of your hometown-discount players is put up, and when the
    auction starts, pauses (with the reason), runs again or ends. Two ways, either or both:
    - **Notifications on this device**: **Turn on**, then allow notifications when the browser asks. Each phone or
@@ -75,8 +80,17 @@ The room is three parts:
    Untick what you don't want under **What to send** (for the whole team: every device and the email). **Send a
    test** checks each way.
 
+9. **Contract calls** (before the auction opens): every player whose entry-level or RFA deal is up, and every graduated
+   prospect, is a card with the league's price for each length. Tap **Let go** or the years; change or take it back until
+   they close. Your cap space, open spots and most-you-can-bid follow each call, and a player let go is in the pool on
+   every device at once (you keep his hometown discount if you have it). **Use HQ's projection for the rest** fills in
+   what's left. A call nobody makes by the start follows HQ's projection and is marked "not called".
+10. **Market** (during the auction): how prices compare with HQ's estimates so far, overall and by position; the cap space
+   and open spots left league-wide against the value left; the best players left, with how many teams can still pay the
+   estimate; what each team still needs; the sales furthest under and over the estimate. The estimates are HQ's model.
+
 The **practice room** (Sign in & setup → Practice room → **Start a practice auction**) runs a short auction on your device against bots that
-bid off HQ's values. Use it to learn the buttons before the real one.
+bid off HQ's values. Use it to learn the buttons before the real one. Tick **Make my contract calls first** to try those too.
 
 ## For the commissioner
 
@@ -101,10 +115,47 @@ commissioner presses Start, the Commissioner page shows **Bid rules and settings
 A change that would put a team over its cap with what it has already won and leads (a lower cap, for example) is
 refused unless the commissioner confirms it.
 
+### Contract calls (before it opens)
+
+On by default in the setup form. The **Contract calls** page is where they're made and where you run them:
+
+- **Teams make their own** in the room (default), or set "made by" to the commissioner and enter them all yourself.
+- **Set a deadline**, **Close them now**, or **Open them to every team** again. Teams with 🔔 Alerts on and calls left are
+  told a day before.
+- **From a shared Google Sheet**: **📥 Paste from a sheet** reads the league sheet's "Offseason Action" rows, headings
+  included (Player and Decision: Resign or Drop), or the copy this page makes. It shows what it read before entering
+  anything. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
+  isn't the league's price is pointed out. **📋 Copy for Google Sheets** goes the other way: a row for every call.
+- **Enter / Change** by any player: any team, any length, your own salary, or "didn't graduate after all" (stays at $0).
+- **HQ's projection for the rest** fills in every call left. At the start, calls not made follow HQ's projection, or are let
+  go (a setting).
+
+The kept contracts are on **Results**, with a copy for the contract sheet.
+
+### Before you start: the checklist, and HQ's newer rosters
+
+The Commissioner page lists what's left before the start: calls not made, teams over the cap or the roster limit, the size
+of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
+**Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
+pool, caps) and brings it in. Calls already made, your own budget and cap-sheet changes, players you added or took out, and
+everyone's max bids stay; a call on a player who has since changed teams has to be made again.
+
+Until the Fantrax API key is in, HQ's rosters are the ones from December 15, 2026: the page says so.
+
+### The clocks
+
+**Change the clocks** on the Commissioner page (a phone is fine) sets how long a new player is up and what a new high bid
+does, in hours, minutes or seconds, at any time:
+
+- **leaves at least this much on the clock** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
+- **adds this much to the clock**, every time, with an optional most the clock can ever hold.
+
+Every open page follows at once: the room, the Rules page, and a settings form someone has open (what they've typed stays).
+Players already up keep the time they have left; the next bid on each uses the new rule.
+
 ### Other settings (changeable at any time, from the Commissioner page, unless the rules are locked)
 
-Auction name; first contract season; the original clock (default 24 h) and the extension a new
-high bid leaves (default 12 h); overnight pause (default 12:00–8:00 AM Eastern, bids still taken, clocks wait for
+Auction name; first contract season; overnight pause (default 12:00–8:00 AM Eastern, bids still taken, clocks wait for
 morning; on or off, any hours, any time zone); nominations by **tokens** (each team holds N, one comes back when a lot
 closes, to its nominator or its winner) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
@@ -168,7 +219,7 @@ straight to them), so a phone shows the sales first. Exports:
 - **🖨 Print**.
 
 **Bid history → ⬇ Full history CSV** gives every bid and change. The whole auction is also a JSON download
-(Commissioner → Server → Download everything). Max bids are never in it, even after the end: they're private, and
+(Commissioner → Server → Download everything). Max bids and nomination queues are never in it, even after the end: they're private, and
 the bids they made are in the history.
 
 ## Sign-in (what "small and simple" means here)
@@ -406,9 +457,11 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
      2. choose a commissioner password;
      3. review the pool and budgets.
    - Send the passwords and the sign-in link.
+   - Set the deadline for contract calls (or paste them in from the sheet).
    - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Signed-in
      devices** on the Commissioner page shows who hasn't.
 2. **The day before**
+   - Commissioner page, **Before you start**: every line ✅. **Bring in HQ's changes** if the rosters are older than HQ's.
    - Check settings and the Rules page.
    - Set an automatic start time, or plan to press Start.
    - Back up now, and check the off-machine copy arrived.
@@ -446,7 +499,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_core.js`: the rules. 302 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. 464 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -456,7 +509,7 @@ Run these before any change to the room goes out:
   - results and the contract-sheet rows;
   - every commissioner tool (a take-down clears only the nominator's max; reopening a sale takes its token back);
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (116 checks):
+- `node tools/test/check_auction_server.js`: the server (121 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids;
@@ -465,7 +518,7 @@ Run these before any change to the room goes out:
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
-- `node tools/test/check_auction_alerts.js`: alerts with the room closed (80 checks), against a stand-in push service
+- `node tools/test/check_auction_alerts.js`: alerts with the room closed (87 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
   - turning notifications on (an unknown push host or a bad key refused), two devices of one team, one browser
@@ -512,6 +565,11 @@ Run these before any change to the room goes out:
   - no console errors.
 
   Needs Playwright.
+- `node tools/test/auction_plan_browser_check.js`: before and around the auction, with a commissioner on a computer and a
+  phone and two managers (33 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
+  reopened, seen on every device; the clocks changed on one device and followed on the others, a half-filled settings form
+  included; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
+  the kept contracts' copy; the records replayed. Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
   (49 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;

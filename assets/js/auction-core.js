@@ -10,7 +10,9 @@
    The rules, as CouchManagers runs a slow auction, with the league's own on top:
    - A team nominates a player with an opening bid (tokens: each team holds a number of nominations, one comes back when
      a lot closes, to its nominator or its winner; or turns: the teams nominate in order, as on a live auction night).
-   - Each lot has a clock (the original time limit). A new high bid sets it back to at least the extension time.
+   - Each lot has a clock (the original time limit). A new high bid leaves at least the extension time on it, or adds that
+     much to it (extMode), up to a most a clock can hold.
+   - A nomination queue: a team's private list of players, put up for it when it can nominate, or when its turn runs out.
    - A max bid bids for its team only as far as it must, one step over the next best, like a proxy bid on an auction
      site. Of two equal maxes the earlier one leads. Max bids are private to their team (the commissioner can't see them).
    - A team can bid only what its budget allows while keeping the minimum bid for every other open roster spot.
@@ -21,6 +23,8 @@
      first season; later seasons are checked against the contracts it wins (warned, or refused when futureCap = 'block').
    - The winning bid sets the contract's term (the league's bands). The team holding the hometown discount on a player
      pays less than its bid (10%, never under the league minimum); the bid still sets the term.
+   - Contract calls: before it opens, each team keeps or lets go its players whose ELC or RFA deal is up and its graduated
+     prospects; its cap sheet, open spots and the player pool follow. A call not made is HQ's projection until the start.
    - The commissioner can change any setting at any time, pause, undo a lot's last bid, take a lot down, give a sale back
      (to the pool, or reopen the bidding), sell a player directly, change budgets, spots and nominations, bid or
      nominate for a team, and edit the player pool. Every one of those is in the public history. */
@@ -42,6 +46,8 @@
       step: 10,                    // each bid at least $0.1M over the last
       openSecs: 86400,             // the original time limit: 24 hours
       extSecs: 43200,              // a new high bid leaves at least 12 hours on the clock
+      extMode: 'least',            // what extSecs does: 'least' (leaves at least that much) or 'add' (adds that much each time)
+      extMax: 0,                   // 'add': the most time a clock can be pushed up to (0 = no limit)
       sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' },   // clocks stop 12:00-8:00 AM Eastern
       sleepBids: true,             // bids still taken overnight (the clock waits for morning)
       nomMode: 'tokens',           // 'tokens' (slow auction) or 'turns' (live night)
@@ -59,6 +65,9 @@
       maxBid: 0,                   // the most anyone can bid on one player (0 = no limit)
       lockRules: false,            // once the auction starts, settings change only with "anyway" (and the log says so)
       caps: [],                    // the salary cap for each season from firstSeason on; empty = budgets typed in directly
+      callsWho: 'teams',           // who makes the contract calls before it opens: 'teams' (each its own) or 'cm' (the commissioner)
+      callsBy: 0,                  // when the teams' calls close (0 = when the auction opens)
+      callsDef: 'proj',            // a call not made by the start: HQ's projected one stands ('proj') or he's let go ('pool')
       futureCap: 'warn'            // later seasons over the cap: 'off', 'warn' (the room says so) or 'block' (refused)
     };
   };
@@ -75,7 +84,7 @@
   // of `old`, or {err} naming the first bad value
   A.cleanSettings = function (patch, old) {
     var s = JSON.parse(JSON.stringify(old || A.defaults())), p = patch || {}, k;
-    var ints = { minBid: [1, 100000], step: [1, 10000], openSecs: [10, 30 * 86400], extSecs: [0, 30 * 86400], nomPerTeam: [0, 50], maxLots: [0, 500],
+    var ints = { minBid: [1, 100000], step: [1, 10000], openSecs: [10, 30 * 86400], extSecs: [0, 30 * 86400], extMax: [0, 60 * 86400], nomPerTeam: [0, 50], maxLots: [0, 500],
       nomSecs: [0, 30 * 86400], htdPct: [0, 100], minSalary: [0, 100000] };
     for (k in p) {
       if (!Object.prototype.hasOwnProperty.call(p, k)) continue;
@@ -87,6 +96,10 @@
       else if (k === 'unit') { if (!intIn(v, 1, 10000)) return { err: 'Bids in units of $0.01M to $100M' }; s.unit = v; }
       else if (k === 'maxBid') { if (!intIn(v, 0, 1e6)) return { err: 'The most anyone can bid is $0 (no limit) to $10,000M' }; s.maxBid = v; }
       else if (k === 'futureCap') { if (v !== 'off' && v !== 'warn' && v !== 'block') return { err: 'Later seasons over the cap: off, warn or block' }; s.futureCap = v; }
+      else if (k === 'extMode') { if (v !== 'least' && v !== 'add') return { err: 'A new high bid leaves at least a time on the clock, or adds to it' }; s.extMode = v; }
+      else if (k === 'callsWho') { if (v !== 'teams' && v !== 'cm') return { err: 'Contract calls are made by the teams or the commissioner' }; s.callsWho = v; }
+      else if (k === 'callsBy') { if (!(v === 0 || intIn(v, 1e12, 1e13))) return { err: 'The time contract calls close is not a time' }; s.callsBy = v; }
+      else if (k === 'callsDef') { if (v !== 'proj' && v !== 'pool') return { err: 'A contract call not made: the projected one stands, or he goes into the pool' }; s.callsDef = v; }
       else if (k === 'stepTiers') {
         if (!Array.isArray(v) || v.length > 10) return { err: 'Bigger steps: up to 10 rows' };
         var lf = 0, st = [];
@@ -204,7 +217,7 @@
     if (str(x.from, 20) && x.from) p.from = x.from;                     // his last fantasy team, for reference
     return { p: p };
   }
-  // setup = {id, settings, teams: [{t, name, abbr, color, budget, spots}], pool: [player], order?}
+  // setup = {id, settings, teams: [{t, name, abbr, color, budget, spots, cap?}], pool: [player], calls?: [call], order?, asof?}
   A.create = function (setup, at) {
     if (!setup || typeof setup !== 'object') throw new Error('No auction to set up');
     var cs = A.cleanSettings(setup.settings || {}, A.defaults()); if (cs.err) throw new Error(cs.err);
@@ -214,7 +227,7 @@
       if (!x || !TEAM_RE.test(String(x.t))) throw new Error('Team code "' + String(x && x.t).slice(0, 20) + '" can only use letters, digits and . _ -');
       if (have[x.t]) throw new Error('Team ' + x.t + ' is listed twice');
       if (!intIn(x.budget, -1e6, 1e6)) throw new Error('Team ' + x.t + ': budget must be a whole number of $0.01M');
-      if (!intIn(x.spots, 0, 99)) throw new Error('Team ' + x.t + ': open spots must be 0 to 99');
+      if (!intIn(x.spots, -99, 99)) throw new Error('Team ' + x.t + ': open spots must be a whole number up to 99');   // under 0: over the roster limit going in
       have[x.t] = 1;
       var tm = { t: x.t, name: str(x.name, 60) && x.name ? x.name : x.t, abbr: str(x.abbr, 4) && x.abbr ? x.abbr : String(x.t).slice(0, 3).toUpperCase(),
         color: /^#[0-9a-fA-F]{6}$/.test(x.color || '') ? x.color : '#555555', budget: x.budget, spots: x.spots };
@@ -228,6 +241,13 @@
     var S = { fmt: A.FORMAT, id: str(setup.id, 40) && setup.id ? setup.id : 'auction', v: 1, seq: 0, created: at, status: 'setup', settings: cs.set,
       teams: teams, order: order, pool: pool, pv: 1, lots: [], done: [], maxes: {}, tok: {}, turn: null, paused: null, nl: 0, ng: 0, log: [] };
     teams.forEach(function (x) { S.maxes[x.t] = {}; S.tok[x.t] = 0; });
+    if (/^\d{4}-\d{2}-\d{2}$/.test(setup.asof || '')) S.asof = setup.asof;   // the day of the rosters it was set up from
+    if (setup.calls != null) {
+      if (!Array.isArray(setup.calls) || setup.calls.length > 400) throw new Error('Contract calls: a list of up to 400');
+      if (setup.calls.length) S.calls = [];
+      setup.calls.forEach(function (x) { var c = cleanCall(S, x, have); if (c.err) throw new Error(c.err); if (callOf(S, c.c.id)) throw new Error('Player ' + c.c.id + ' has two contract calls'); S.calls.push(c.c); });
+    }
+    teams.forEach(function (x) { if (x.cap) x.hq = { com: x.cap.com.slice(), adj: x.cap.adj.slice(), spots: x.spots }; });   // what HQ said, so cm.sync can tell the commissioner's own changes
     recap(S);
     logE(S, at, { k: 'setup', x: teams.length + ' teams, ' + setup.pool.length + ' players in the pool' });
     if (S.settings.startAt) logE(S, at, { k: 'note', x: 'Scheduled to open ' + new Date(S.settings.startAt).toISOString() });
@@ -258,6 +278,7 @@
         if (str(r.pos, 12) && r.pos) row.pos = r.pos;
         if (str(r.ct, 20) && r.ct) row.ct = r.ct;
         if (r.est) row.est = 1;
+        if (r.id != null && ID_RE.test(String(r.id))) row.id = String(r.id);
         out.sheet.push(row);
       }
       if (c.dead != null) { var dd = arr(c.dead, 'dead cap'); if (typeof dd === 'string') return { err: dd }; out.dead = dd; }
@@ -269,6 +290,92 @@
     var caps = S.settings.caps || [];
     if (!caps.length) return;
     S.teams.forEach(function (x) { if (x.cap) x.budget = caps[0] + (x.cap.adj[0] || 0) - (x.cap.com[0] || 0); });
+  }
+  // ------------------------------------------------------------------ contract calls (before the auction opens)
+  // a call: {id, t, n, pos, nhl, age, v, htd, kind: 'rfa' (an RFA deal is up), 'elc' (his ELC is up) or 'grad' (a $0 prospect
+  // past the games line, who signs an ELC), sal: what he makes now, opts: [[years, salary]] (the league's prices), proj: the
+  // years HQ projects (0 = let go), base: what the cap sheet carries for him until the call is made {c: [per season], sp: a
+  // roster spot, pool: in the pool}, row: his line on the cap sheet; pick: the years once made (0 = let go, -1 = a prospect
+  // who didn't graduate after all: stays at $0), a: the salary, by: 't' the team, 'c' the commissioner, 'd' not made by the start}
+  function cleanCall(S, x, teams) {
+    if (!x || typeof x !== 'object') return { err: 'A contract call is not an object' };
+    var p = cleanPlayer(x, teams); if (p.err) return p;
+    var c = p.p; if (!teams[x.t]) return { err: 'Contract call on ' + c.n + ': no such team' };
+    c.t = x.t; delete c.from; delete c.note;
+    if (x.kind !== 'rfa' && x.kind !== 'elc' && x.kind !== 'grad') return { err: 'Contract call on ' + c.n + ': what kind?' };
+    c.kind = x.kind;
+    if (intIn(x.sal, 0, 1e6)) c.sal = x.sal;
+    if (!Array.isArray(x.opts) || !x.opts.length || x.opts.length > 8 || !x.opts.every(function (o) { return Array.isArray(o) && intIn(o[0], 1, 8) && intIn(o[1], 0, 1e6); })) return { err: 'Contract call on ' + c.n + ': its options are not [years, salary]' };
+    c.opts = x.opts.map(function (o) { return [o[0], o[1]]; });
+    c.proj = intIn(x.proj, 0, 8) && (x.proj === 0 || c.opts.some(function (o) { return o[0] === x.proj; })) ? x.proj : 0;
+    var b = x.base || {}, bc = Array.isArray(b.c) ? b.c : [];
+    if (bc.length > 15 || !bc.every(function (y) { return y === null || intIn(y, 0, 1e6); })) return { err: 'Contract call on ' + c.n + ': what the cap sheet has for him is not amounts' };
+    c.base = { c: bc.map(function (y) { return y || 0; }), sp: b.sp ? 1 : 0, pool: S.pool[c.id] ? 1 : 0 };
+    var T = teamOf(S, c.t), row = T.cap && T.cap.sheet ? T.cap.sheet.filter(function (r) { return r.id === c.id; })[0] : null;
+    if (row) c.row = JSON.parse(JSON.stringify(row));
+    return { c: c };
+  }
+  function callOf(S, pid) { var L = S.calls || []; for (var i = 0; i < L.length; i++) if (L[i].id === pid) return L[i]; return null; }
+  A.call = callOf;
+  // what a call puts on its team now: salary per season, a roster spot, in the pool or not
+  function callNow(c) { return c.pick == null ? c.base || c.now : callAs(c.pick, c.a); }   // (now: on the page, from the view)
+  function callAs(y, amt) {
+    if (y <= 0) return { c: [], sp: 0, pool: y === 0 ? 1 : 0 };
+    var a = []; for (var k = 0; k < y; k++) a.push(amt);
+    return { c: a, sp: 1, pool: 0 };
+  }
+  A.callNow = callNow;
+  A.callCt = function (c) { return c.kind === 'grad' || (c.kind === 'elc' && c.pick === 1) ? 'ELC1' : 'RFA1'; };
+  A.callsOpen = function (S) { return (S.calls || []).filter(function (c) { return c.pick == null; }); };
+  // the price of keeping him for y years (undefined when the rules have none)
+  A.callPrice = function (c, y) { var o = c.opts.filter(function (z) { return z[0] === y; })[0]; return o ? o[1] : undefined; };
+  function callTxt(c) { return c.pick == null ? 'no decision yet' : c.pick < 0 ? 'stays at $0 in the minors (didn\'t graduate)' : !c.pick ? 'let go, into the pool' : 'kept for ' + c.pick + ' year' + (c.pick === 1 ? '' : 's') + ' at ' + A.fmtM(c.a); }
+  A.callTxt = callTxt;
+  // a team's committed salaries, budget and open spots go from one of these to the other
+  function capMove(S, T, was, now) {
+    var k, n = Math.max(was.c.length, now.c.length);
+    T.spots += was.sp - now.sp;
+    if (T.cap) {
+      for (k = 0; k < n; k++) T.cap.com[k] = (T.cap.com[k] || 0) - (was.c[k] || 0) + (now.c[k] || 0);
+      for (k = 0; k < T.cap.com.length; k++) T.cap.com[k] = T.cap.com[k] || 0;
+    }
+    if (T.cap && A.capsOn(S)) T.budget = S.settings.caps[0] + (T.cap.adj[0] || 0) - (T.cap.com[0] || 0); else T.budget += (was.c[0] || 0) - (now.c[0] || 0);
+  }
+  // make (or take back: pick null) a call: the team's cap sheet, budget and open spots, and the pool, follow
+  function setCall(S, c, pick, a) {
+    var T = teamOf(S, c.t), was = callNow(c), k;
+    if (pick == null) { delete c.pick; delete c.a; } else { c.pick = pick; if (pick > 0) c.a = a; else delete c.a; }
+    var now = callNow(c);
+    capMove(S, T, was, now);
+    if (T.cap && T.cap.sheet) {
+      T.cap.sheet = T.cap.sheet.filter(function (r) { return r.id !== c.id; });
+      var row = pick == null ? (c.row ? JSON.parse(JSON.stringify(c.row)) : null) : pick > 0 ? { n: c.n, c: now.c.slice(), pos: c.pos, ct: A.callCt(c), id: c.id } : null;
+      if (row) { for (k = 0; k < T.cap.sheet.length && (T.cap.sheet[k].c[0] || 0) >= (row.c[0] || 0); k++); T.cap.sheet.splice(k, 0, row); }
+    }
+    if (now.pool && (!S.pool[c.id] || S.pool[c.id].out)) {
+      var p = { id: c.id, n: c.n, pos: c.pos, nhl: c.nhl };
+      if (c.age != null) p.age = c.age; if (c.v != null) p.v = c.v; if (c.htd) p.htd = c.htd; p.from = c.t;
+      S.pool[c.id] = p; S.pv++;
+    } else if (!now.pool && S.pool[c.id]) { delete S.pool[c.id]; S.pv++; S.teams.forEach(function (x) { delete S.maxes[x.t][c.id]; }); }
+  }
+  // the commissioner's (or the start's) own check of a call: '' or why not
+  function callBad(S, c, y, a) {
+    if (y === null) return S.status === 'setup' ? '' : 'The auction has started: ' + c.n + ' is kept or let go';
+    if (!isInt(y) || y < -1 || y > 8) return 'Keep ' + c.n + ' for 1 to 8 years, or let him go (0)';
+    if (y === -1 && c.kind !== 'grad') return c.n + ' isn\'t a prospect: keep him or let him go';
+    if (y > 0 && !(isInt(a) && a >= 0 && a <= 1e6)) return 'Type ' + c.n + '\'s salary for ' + y + ' year' + (y === 1 ? '' : 's') + ': the rules have no price for that';
+    if (openLotOfPid(S, c.id)) return c.n + ' is up for bids: take the lot down first';
+    if (soldOf(S, c.id)) return c.n + ' is already sold: give the sale back first';
+    return '';
+  }
+  function logCall(S, at, c, cm) { var e = { k: 'call', t: c.t, p: c.id, n: c.n, y: c.pick == null ? null : c.pick, x: callTxt(c) }; if (c.pick > 0) e.a = c.a; if (cm) e.cm = 1; logE(S, at, e); }
+  // the auction opens: a call nobody made becomes HQ's projected one, or lets him go (settings.callsDef)
+  function settleCalls(S, at) {
+    A.callsOpen(S).forEach(function (c) {
+      var y = S.settings.callsDef === 'pool' ? 0 : c.proj;
+      setCall(S, c, y, y ? A.callPrice(c, y) : 0); c.by = 'd'; c.at = at;
+      logE(S, at, { k: 'call', t: c.t, p: c.id, n: c.n, y: c.pick, a: c.pick > 0 ? c.a : undefined, d: 1, x: callTxt(c) + ' (no call made by the start: ' + (S.settings.callsDef === 'pool' ? 'let go' : 'HQ\'s projected one') + ')' });
+    });
   }
   A.capsOn = function (S) { return !!(S.settings.caps && S.settings.caps.length); };
   // the step over a bid: the base step, or a bigger one from a price up
@@ -415,7 +522,16 @@
     if (!a) { delete S.maxes[t][pid]; return; }
     if (!cur || cur.a !== a) S.maxes[t][pid] = { a: a, at: at };
   }
-  function bump(S, L, at) { L.ends = Math.max(L.ends, A.addAwake(S.settings, at, S.settings.extSecs * 1000)); }
+  // a new high bid's time: at least extSecs left, or extSecs more ('add': once per move, however far the max bids carry it)
+  function bump(S, L, at, g) {
+    var set = S.settings, ext = set.extSecs * 1000;
+    if (set.extMode !== 'add') { L.ends = Math.max(L.ends, A.addAwake(set, at, ext)); return; }
+    if (!ext || L.xg === g) return;
+    L.xg = g;
+    var e = A.addAwake(set, L.ends, ext);
+    if (set.extMax) e = Math.max(L.ends, Math.min(e, A.addAwake(set, at, set.extMax * 1000)));
+    L.ends = e;
+  }
   // the teams that could lead lot L, best first: each one's max (the leader's own bid counts as one) held to what it can
   // afford, of equal ones the earlier
   function cands(S, L) {
@@ -444,14 +560,14 @@
       var p = s2.eff === W.eff ? W.eff : Math.min(W.eff, s2.eff + st(s2.eff));
       bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
       if (p > s2.eff || W.t !== s2.t) bidLog(S, L, at, W.t, p, 'auto', g);
-      L.bid = p; bump(S, L, at);
+      L.bid = p; bump(S, L, at, g);
       return true;
     }
     touch(S, L, g);
     var old = L.bid, p2 = s2 && s2.eff === W.eff ? W.eff : Math.min(W.eff, Math.max(old + st(old), s2 ? s2.eff + st(s2.eff) : 0));
     if (s2 && s2.eff > old) bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
     bidLog(S, L, at, W.t, p2, 'auto', g);
-    L.by = W.t; L.bid = p2; L.leadAt = at; bump(S, L, at);
+    L.by = W.t; L.bid = p2; L.leadAt = at; bump(S, L, at, g);
     return true;
   }
   // every open lot, most urgent first, until nothing moves (a team outbid on one lot may have room for its max on another)
@@ -467,6 +583,7 @@
 
   // ------------------------------------------------------------------ the clock
   function startAuction(S, at, by) {
+    if (S.calls) settleCalls(S, at);
     S.status = 'live';
     S.teams.forEach(function (x) { S.tok[x.t] = S.settings.nomPerTeam; });
     S.turn = null;
@@ -501,6 +618,30 @@
     else if (S.settings.nomMode === 'tokens') { var to = S.settings.tokenTo === 'winner' ? L.by : L.nomBy; d.tok = ''; if (teamOf(S, to)) { S.tok[to] = (S.tok[to] || 0) + 1; d.tok = to; } }
     return d;
   }
+  // the nomination queues: a team that can nominate now puts up the first player on its list who's still there and whom it can
+  // open on (tokens: as many as it has nominations for). mode 'late' waits for its turn to run out. true if anyone went up
+  A.queue = function (S, t) { return (S.nq || {})[t] || null; };
+  function fromQueue(S, at, t, late) {
+    var Q = A.queue(S, t); if (!Q || !Q.on || !Q.items.length || (Q.on === 'late' && !late)) return false;
+    if (A.canNominate(S, t, at)) return false;
+    for (var i = 0; i < Q.items.length; i++) {
+      var it = Q.items[i], amt = it.amt || S.settings.minBid;
+      if (!A.available(S, it.pid) || nomCheck(S, at, t, it.pid, amt, null, false)) continue;
+      Q.items.splice(i, 1);
+      var g = ++S.ng; doNominate(S, at, t, it.pid, amt, null, g, false); sealGroup(S, g);
+      var L = openLotOfPid(S, it.pid); if (L) L.q = 1;
+      return true;
+    }
+    return false;
+  }
+  function runQueues(S, at) {
+    if (!S.nq || S.status !== 'live' || S.paused) return false;
+    var any = false, guard;
+    if (S.settings.nomMode === 'turns') { for (guard = 0; guard < S.order.length && S.turn && fromQueue(S, at, S.order[S.turn.i], false); guard++) any = true; return any; }
+    // tokens: a round at a time in the nomination order, so with a full board nobody's queue takes every place
+    for (guard = 0; guard < 60; guard++) { var did = false; S.order.forEach(function (t) { if (fromQueue(S, at, t, false)) did = true; }); if (!did) break; any = true; }
+    return any;
+  }
   // the clock moves: a scheduled start, lots whose time is up, a turn that ran out. true if anything changed
   A.tick = function (S, at) {
     var changed = false;
@@ -512,10 +653,12 @@
       if (!S.turn && due.length) { nextTurn(S, at, -1); changed = changed || !!S.turn; }
       else if (S.turn) {
         if (due.length && !S.turn.ends) armTurn(S, at);
-        if (S.turn.ends && at >= S.turn.ends) { var t = S.order[S.turn.i]; logE(S, at, { k: 'miss', t: t }); nextTurn(S, at, S.turn.i); changed = true; }
+        if (S.turn.ends && at >= S.turn.ends && fromQueue(S, at, S.order[S.turn.i], true)) changed = true;   // its list instead of a missed turn
+        else if (S.turn.ends && at >= S.turn.ends) { var t = S.order[S.turn.i]; logE(S, at, { k: 'miss', t: t }); nextTurn(S, at, S.turn.i); changed = true; }
         else if (!canTurn(S, S.order[S.turn.i])) { nextTurn(S, at, S.turn.i); changed = true; }
       }
     }
+    if (runQueues(S, at)) changed = true;
     if (changed) S.v++;
     return changed;
   };
@@ -530,23 +673,30 @@
   };
 
   // ------------------------------------------------------------------ actions
-  var MGR = { nominate: 1, bid: 1, max: 1, pass: 1, chat: 1 };
+  var MGR = { nominate: 1, bid: 1, max: 1, pass: 1, chat: 1, call: 1, queue: 1 };
   function money(x) { return isInt(x) ? x : NaN; }
   // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
   var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new lot',
-    extSecs: 'time after a new high bid', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
+    extSecs: 'time after a new high bid', extMode: 'a new high bid', extMax: 'the most a clock can be pushed up to', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
     tokenTo: 'a closed lot\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
     htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
-    unit: 'bid unit', maxBid: 'top bid', lockRules: 'locked rules', caps: 'caps', futureCap: 'a later season over the cap' };
-  function secsTxt(x) { return !x ? 'none' : x % 3600 ? Math.round(x / 60) + ' min' : x / 3600 + ' h'; }
+    unit: 'bid unit', maxBid: 'top bid', lockRules: 'locked rules', caps: 'caps', futureCap: 'a later season over the cap',
+    callsWho: 'contract calls made by', callsBy: 'contract calls close', callsDef: 'a contract call not made' };
+  function secsTxt(x) { return !x ? 'none' : x % 60 && x < 600 ? x + ' sec' : x % 3600 ? Math.round(x / 60) + ' min' : x / 3600 + ' h'; }
+  A.secsTxt = secsTxt;
   function setVal(k, x) {
     if (x == null || x === '') return 'none';
     if (k === 'minBid' || k === 'step' || k === 'minSalary' || k === 'unit') return A.fmtM(x);
     if (k === 'maxBid' || k === 'maxLots') return x ? (k === 'maxBid' ? A.fmtM(x) : String(x)) : 'no limit';
+    if (k === 'extMode') return { least: 'leaves at least that time', add: 'adds that time' }[x] || String(x);
+    if (k === 'extMax') return x ? secsTxt(x) : 'no limit';
     if (k === 'openSecs' || k === 'extSecs' || k === 'nomSecs') return secsTxt(x);
     if (k === 'sleep') return x.on ? hhmm(x.from) + ' to ' + hhmm(x.to) + ' ' + String(x.tz || '').replace(/^.*\//, '').replace(/_/g, ' ') : 'off';
     if (k === 'htdPct') return x + '%';
     if (k === 'startAt') return x ? new Date(x).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'when started';
+    if (k === 'callsBy') return x ? new Date(x).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'when the auction opens';
+    if (k === 'callsWho') return { teams: 'each team', cm: 'the commissioner' }[x] || String(x);
+    if (k === 'callsDef') return { proj: 'HQ\'s projected one stands', pool: 'he is let go' }[x] || String(x);
     if (k === 'futureCap') return { off: 'not checked', warn: 'warned', block: 'refused' }[x] || String(x);
     if ((k === 'caps' || k === 'stepTiers' || k === 'bands') && !Array.isArray(x)) return String(x);
     if (k === 'caps') return x.map(A.fmtM).join(', ');
@@ -599,7 +749,7 @@
     var m = Math.max(amt, isInt(mx) ? mx : 0, A.myMax(S, t, L.pid));
     setMax(S, t, L.pid, m, at);
     bidLog(S, L, at, t, amt, cm ? 'cm' : 'bid', g, cm);
-    L.by = t; L.bid = amt; L.leadAt = at; bump(S, L, at);
+    L.by = t; L.bid = amt; L.leadAt = at; bump(S, L, at, g);
     resolveAll(S, at, g);
   }
   function topWhy(set) { return 'The most anyone can bid on one player is ' + A.fmtM(set.maxBid) + ': a max over that can never be used'; }
@@ -692,6 +842,36 @@
         if (x.length > 500) return 'Messages are up to 500 characters';
         logE(S, at, { k: cm && a.note ? 'note' : 'chat', t: t || '', x: x, cm: cm && !t ? 1 : undefined });
         return '';
+      case 'queue': {
+        // the team's nomination queue, whole: items in order ({pid, amt?: the opening bid}), on: '' (a list only), 'now' (up as
+        // soon as the team can nominate) or 'late' (turns: only when its time runs out)
+        if (!Array.isArray(a.items) || a.items.length > 100) return 'A nomination queue holds up to 100 players';
+        var qi = [], qs = {}, on = a.on === 'late' ? 'late' : a.on ? 'now' : '';
+        for (var w0 = 0; w0 < a.items.length; w0++) {
+          var I = a.items[w0] || {}, ip = String(I.pid), pp0 = S.pool[ip];
+          if (!pp0) { if (callOf(S, ip)) continue; return 'That player isn\'t in the auction\'s pool'; }
+          if (qs[ip] || soldOf(S, ip)) continue;
+          qs[ip] = 1; var one = { pid: ip };
+          if (I.amt != null) { amt = money(I.amt); if (!isInt(amt) || amt < set.minBid || amt > 1e6) return 'The opening bid on ' + pp0.n + ' is at least ' + A.fmtM(set.minBid); if (amt % (set.unit || 1)) return unitWhy(set); if (set.maxBid && amt > set.maxBid) return topWhy(set); if (amt !== set.minBid) one.amt = amt; }
+          qi.push(one);
+        }
+        S.nq = S.nq || {}; S.nq[t] = { on: on, items: qi };
+        return '';
+      }
+      case 'call': {
+        // a team's own contract call: y years (0 = let him go), or null to take it back
+        var C = callOf(S, String(a.pid)); if (!C) return 'That player has no contract call to make';
+        if (C.t !== t) return C.n + ' is ' + nameOf(S, C.t) + '\'s call';
+        if (S.status !== 'setup') return 'Contract calls closed when the auction opened: ask the commissioner';
+        if (set.callsWho === 'cm') return 'The commissioner enters the contract calls: tell them yours';
+        if (set.callsBy && at >= set.callsBy) return 'Contract calls have closed: ask the commissioner';
+        var cy = a.y == null ? null : a.y, ca = cy > 0 ? A.callPrice(C, cy) : 0;
+        if (cy !== null && (cy < 0 || ca === undefined)) return 'Pick one of the lengths the rules price, or let him go';
+        why = callBad(S, C, cy, ca); if (why) return why;
+        if (cy === (C.pick == null ? null : C.pick) && (!(cy > 0) || ca === C.a)) return 'Nothing changed';
+        setCall(S, C, cy, ca); C.by = 't'; C.at = at; if (cy === null) { delete C.by; delete C.at; }
+        logCall(S, at, C, false); return '';
+      }
       // ---------------------------------------------------------------- the commissioner
       case 'cm.settings': {
         var cs = A.cleanSettings(a.patch || {}, set); if (cs.err) return cs.err;
@@ -727,7 +907,41 @@
       }
       case 'cm.start':
         if (S.status !== 'setup') return S.status === 'live' ? 'The auction is already running' : 'The auction is over';
+        x = A.callsOpen(S);
+        if (x.length && !a.force) return x.length + ' contract call' + (x.length === 1 ? ' isn\'t' : 's aren\'t') + ' made yet (' + x.slice(0, 6).map(function (c) { return c.n; }).join(', ') + (x.length > 6 ? ' and ' + (x.length - 6) + ' more' : '') + '): make them, or start anyway and ' + (set.callsDef === 'pool' ? 'they are let go, into the pool' : 'HQ\'s projected calls stand');
         startAuction(S, at, 'cm'); return '';
+      case 'cm.call': case 'cm.calls': {
+        // contract calls entered by the commissioner: one ({pid, y, a?}) or a batch ({picks: [...]}, e.g. from a shared sheet).
+        // a: a salary other than the rules' price. Every one is checked before any is made.
+        var picks = a.type === 'cm.call' ? [a] : a.picks, todo = [];
+        if (!Array.isArray(picks) || !picks.length || picks.length > 400) return 'No contract calls to enter';
+        for (var q = 0; q < picks.length; q++) {
+          var P0 = picks[q] || {}, C0 = callOf(S, String(P0.pid)); if (!C0) return 'No contract call to make on player ' + String(P0.pid).slice(0, 40);
+          if (todo.some(function (z) { return z.c === C0; })) return C0.n + ' is in the list twice';
+          var y0 = P0.y == null ? null : P0.y, a0 = y0 > 0 ? (P0.a != null ? P0.a : A.callPrice(C0, y0)) : 0;
+          why = callBad(S, C0, y0, a0); if (why) return why;
+          if (y0 !== (C0.pick == null ? null : C0.pick) || (y0 > 0 && a0 !== C0.a)) todo.push({ c: C0, y: y0, a: a0 });
+        }
+        if (!todo.length) return 'Nothing changed';
+        // once it's open, a kept player's salary and spot can be ones the team has already used: tried on the sums alone first,
+        // so a refused call has touched nothing
+        if (S.status !== 'setup' && !a.force) {
+          var pre0 = overTeams(S), keep0 = S.teams.map(function (x) { return { cap: x.cap, spots: x.spots, budget: x.budget, left: A.room(S, x.t).spotsLeft }; });
+          S.teams.forEach(function (x) { if (x.cap) x.cap = Object.assign({}, x.cap, { com: x.cap.com.slice() }); });
+          todo.forEach(function (z) { capMove(S, teamOf(S, z.c.t), callNow(z.c), callAs(z.y, z.a)); });
+          var post0 = overTeams(S), bad = S.teams.filter(function (x, i) { var s1 = A.room(S, x.t).spotsLeft; return (post0.indexOf(x.t) >= 0 && pre0.indexOf(x.t) < 0) || (s1 < 0 && s1 < keep0[i].left); });
+          // (a budget that went under zero with nothing won is over too)
+          bad = bad.concat(S.teams.filter(function (x, i) { return x.budget < 0 && x.budget < keep0[i].budget && bad.indexOf(x) < 0; }));
+          S.teams.forEach(function (x, i) { x.cap = keep0[i].cap; if (!x.cap) delete x.cap; x.spots = keep0[i].spots; x.budget = keep0[i].budget; });
+          if (bad.length) return 'That puts ' + bad[0].name + ' over its cap or roster with the players it has won and leads: tick "anyway" to do it';
+        }
+        todo.forEach(function (z) { setCall(S, z.c, z.y, z.a); });
+        todo.forEach(function (z) { z.c.by = 'c'; z.c.at = at; if (z.y === null) { delete z.c.by; delete z.c.at; } logCall(S, at, z.c, true); });
+        g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
+        if (S.turn && !canTurn(S, S.order[S.turn.i])) nextTurn(S, at, S.turn.i);
+        return '';
+      }
+      case 'cm.sync': return syncHq(S, at, a);
       case 'cm.pause':
         if (S.status === 'done') return 'The auction is over';
         if (S.paused) return 'Already paused';
@@ -865,7 +1079,7 @@
           if (T.cap && S.settings.caps.length) T.cap.adj[0] = (T.cap.adj[0] || 0) + a.budget - T.budget;
           T.budget = a.budget;
         }
-        if (a.spots != null) { if (!intIn(a.spots, 0, 99)) return 'Open spots: 0 to 99'; if (a.spots !== T.spots) { ch.push('open spots ' + T.spots + ' → ' + a.spots); T.spots = a.spots; } }
+        if (a.spots != null) { if (!intIn(a.spots, -50, 99)) return 'Open spots: up to 99 (under 0 = over the roster limit)'; if (a.spots !== T.spots) { ch.push('open spots ' + T.spots + ' → ' + a.spots); T.spots = a.spots; } }
         if (a.tok != null) { if (!intIn(a.tok, 0, 99)) return 'Nominations: 0 to 99'; if (a.tok !== (S.tok[T.t] || 0)) { ch.push('nominations ' + (S.tok[T.t] || 0) + ' → ' + a.tok); S.tok[T.t] = a.tok; } }
         if (a.name != null) { if (!str(a.name, 60) || !a.name.trim()) return 'A team name is 1-60 characters'; if (a.name.trim() !== T.name) { ch.push('renamed from ' + T.name + ' to ' + a.name.trim()); T.name = a.name.trim(); } }
         if (!ch.length) return 'Nothing changed';
@@ -911,7 +1125,8 @@
           var have = {}; S.teams.forEach(function (x) { have[x.t] = 1; });
           var c = cleanPlayer(a.add, have); if (c.err) return c.err;
           if (S.pool[c.p.id] && !S.pool[c.p.id].out) return c.p.n + ' is already in the pool';
-          S.pool[c.p.id] = c.p; S.pv++;
+          if (callOf(S, c.p.id)) return c.p.n + ' has a contract call (' + nameOf(S, callOf(S, c.p.id).t) + '): let him go there and he comes into the pool';
+          c.p.hand = 1; S.pool[c.p.id] = c.p; S.pv++;
           logE(S, at, { k: 'pool', cm: 1, p: c.p.id, x: 'added ' + c.p.n }); return '';
         }
         var pp = S.pool[String(a.pid)]; if (!pp) return 'That player isn\'t in the pool';
@@ -928,6 +1143,8 @@
           if (openLotOfPid(S, pp.id) || soldOf(S, pp.id)) return 'Change the hometown team before he is nominated';
           if ((pp.htd || null) === h) return 'Nothing changed';
           if (h) pp.htd = h; else delete pp.htd;
+          pp.hh = 1;   // set by hand: cm.sync leaves it
+          var hc = callOf(S, pp.id); if (hc) { if (h) hc.htd = h; else delete hc.htd; }
           S.pv++; logE(S, at, { k: 'pool', cm: 1, p: pp.id, x: 'hometown discount: ' + (h ? nameOf(S, h) : 'none') }); return '';
         }
         return 'Nothing to change';
@@ -935,6 +1152,62 @@
       default:
         return 'Unknown action ' + String(a.type).slice(0, 30);
     }
+  }
+
+  // HQ's rosters, contracts and pool as they are now, brought in before the auction opens (trades, drops, a new Fantrax
+  // refresh since the setup). Kept: every contract call already made (where the player is still that team's and the price
+  // still stands), the commissioner's own changes to a cap sheet, budget or open spots (as a difference from what HQ had said),
+  // players added by hand, taken out, or given a hometown team by hand, and the max bids on players still there.
+  function syncHq(S, at, a) {
+    if (S.status !== 'setup') return 'HQ\'s rosters come in before the auction opens. After that, fix a team\'s cap sheet or the pool by hand';
+    if (!Array.isArray(a.teams)) return 'No teams to bring in';
+    var by = {}, N, ch = [], caps0 = S.settings.caps;
+    a.teams.forEach(function (x) { if (x && x.t) by[x.t] = x; });
+    if (!S.teams.every(function (x) { return by[x.t] && by[x.t].cap; })) return 'HQ\'s teams don\'t match the auction\'s';
+    try {
+      N = A.create({ id: S.id, settings: S.settings, order: S.order, asof: a.asof, pool: a.pool, calls: a.calls || [],
+        teams: S.teams.map(function (x) { return { t: x.t, name: x.name, abbr: x.abbr, color: x.color, budget: x.budget, spots: by[x.t].spots, cap: by[x.t].cap }; }) }, at);
+    } catch (e) { return e.message; }
+    if (a.caps != null) { var cs = A.cleanSettings({ caps: a.caps }, S.settings); if (cs.err) return cs.err; N.settings = cs.set; }
+    // the commissioner's own changes: what each team shows, less what HQ said and what its calls moved
+    var mv0 = {};
+    N.teams.forEach(function (x) {
+      var o = teamOf(S, x.t), k, mv = [], sp = 0; mv0[x.t] = mv;
+      (S.calls || []).forEach(function (c) { if (c.t !== x.t || c.pick == null) return; var w = callNow(c); sp += c.base.sp - w.sp; for (k = 0; k < Math.max(w.c.length, c.base.c.length); k++) mv[k] = (mv[k] || 0) + (w.c[k] || 0) - (c.base.c[k] || 0); });
+      if (!o.cap || !o.hq) return;
+      for (k = 0; k < Math.max(o.cap.com.length, o.hq.com.length); k++) x.cap.com[k] = (x.cap.com[k] || 0) + (o.cap.com[k] || 0) - (o.hq.com[k] || 0) - (mv[k] || 0);
+      for (k = 0; k < Math.max(o.cap.adj.length, o.hq.adj.length); k++) x.cap.adj[k] = (x.cap.adj[k] || 0) + (o.cap.adj[k] || 0) - (o.hq.adj[k] || 0);
+      for (k = 0; k < x.cap.com.length; k++) x.cap.com[k] = x.cap.com[k] || 0;
+      x.spots += o.spots - o.hq.spots - sp;
+    });
+    if (!A.capsOn(N)) N.teams.forEach(function (x) { var o = teamOf(S, x.t); x.budget = o.budget + (mv0[x.t][0] || 0) + ((o.hq && o.hq.com[0]) || 0) - ((x.hq && x.hq.com[0]) || 0); });
+    recap(N);
+    // hand edits to the pool
+    Object.keys(S.pool).forEach(function (pid) {
+      var o = S.pool[pid], n = N.pool[pid];
+      if (!n) { if (o.hand && !callOf(N, pid)) N.pool[pid] = o; return; }
+      if (o.out) n.out = 1;
+      if (o.hh) { n.hh = 1; if (o.htd) n.htd = o.htd; else delete n.htd; }
+    });
+    var kept = 0, lost = [];
+    (S.calls || []).forEach(function (c) {
+      if (c.pick == null) return;
+      var n = callOf(N, c.id), own = c.pick > 0 && A.callPrice(c, c.pick) !== c.a;   // own: a salary the commissioner typed
+      if (!n || n.t !== c.t || (c.pick > 0 && !own && A.callPrice(n, c.pick) !== c.a)) { lost.push(c.n); return; }
+      setCall(N, n, c.pick, c.a); n.by = c.by; n.at = c.at; kept++;
+    });
+    S.teams.forEach(function (x) { Object.keys(S.maxes[x.t]).forEach(function (pid) { if (N.pool[pid] && !N.pool[pid].out) N.maxes[x.t][pid] = S.maxes[x.t][pid]; }); });
+    var tc = S.teams.filter(function (x) { var n = teamOf(N, x.t); return n.spots !== x.spots || n.budget !== x.budget || JSON.stringify(n.cap.com) !== JSON.stringify(x.cap ? x.cap.com : []); }).length;
+    var ins = Object.keys(N.pool).filter(function (p) { return !S.pool[p]; }).length, outs = Object.keys(S.pool).filter(function (p) { return !N.pool[p]; }).length;
+    if (JSON.stringify(caps0) !== JSON.stringify(N.settings.caps)) ch.push(A.setChange('caps', caps0, N.settings.caps));
+    ch.push(tc + ' team' + (tc === 1 ? '\'s' : 's\'') + ' cap or spots changed', ins + ' player' + (ins === 1 ? '' : 's') + ' into the pool, ' + outs + ' out');
+    if (kept) ch.push(kept + ' contract call' + (kept === 1 ? '' : 's') + ' kept');
+    if (lost.length) ch.push('to be made again: ' + lost.join(', '));
+    S.settings = N.settings; S.teams = N.teams; S.pool = N.pool; S.maxes = N.maxes; S.pv++;
+    if (N.calls) S.calls = N.calls; else delete S.calls;
+    if (N.asof) S.asof = N.asof;
+    logE(S, at, { k: 'sync', cm: 1, x: ch.join('; ') });
+    return '';
   }
 
   // ------------------------------------------------------------------ what a team sees
@@ -951,13 +1224,16 @@
       lots: S.lots.map(function (l) { return { id: l.id, pid: l.pid, nomBy: l.nomBy, at: l.at, bid: l.bid, by: l.by, leadAt: l.leadAt, ends: l.ends, n: l.n, undo: !!(l._u && l._u.length) }; }),
       done: S.done.map(function (d) { var o = {}; for (var k in d) if (k.charAt(0) !== '_') o[k] = d[k]; return o; }),
       my: null };
-    if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m }; }
+    if (S.asof) v.asof = S.asof;
+    if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row') o[k] = c[k]; o.now = callNow(c); return o; });
+    if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m }; if (A.queue(S, t)) v.my.nq = S.nq[t]; }
     return v;
   };
   // a view plus the pool is enough for the room's own sums (capFor, room, payFor) on the page
   A.fromView = function (v, pool) {
     var S = JSON.parse(JSON.stringify(v)); S.pool = pool || {}; S.maxes = {}; S.teams.forEach(function (x) { S.maxes[x.t] = {}; });
     if (v.my) Object.keys(v.my.maxes).forEach(function (pid) { S.maxes[v.my.t][pid] = { a: v.my.maxes[pid], at: 0 }; });
+    if (v.my && v.my.nq) { S.nq = {}; S.nq[v.my.t] = v.my.nq; }
     S.log = [];
     return S;
   };
@@ -1004,12 +1280,91 @@
     });
     return rows;
   };
+  // the calls that keep a player, as contract-sheet rows (they replace the rows the sheet has for them now)
+  A.callRows = function (S, o) {
+    o = o || {};
+    var y0 = +String(S.settings.firstSeason).slice(0, 4), f0 = /^\d{4}-\d{2}$/.test(o.from || '') ? +o.from.slice(0, 4) : y0, f1 = /^\d{4}-\d{2}$/.test(o.to || '') ? +o.to.slice(0, 4) : y0 + 5;
+    var head = ['Player', 'Team', 'Position', 'GM', 'Age', 'Salary', 'Contract', 'Contract Signed', 'Term Length', String(y0 + 1).slice(2) + ' Offseason Action Required'];
+    for (var y = f0; y <= f1; y++) head.push(y + '-' + String(y + 1).slice(2));
+    return [head].concat((S.calls || []).filter(function (c) { return c.pick > 0; }).map(function (c) {
+      var row = [c.n, c.nhl, A.sheetPos(c.pos), c.t, c.age != null ? c.age : '', c.a * 10000, A.callCt(c), y0, c.pick, ''], aft = o.after ? o.after({ pid: c.id, term: c.pick, kind: c.kind, ct: A.callCt(c) }) || '' : '';
+      for (var y = f0; y <= f1; y++) row.push(y >= y0 && y < y0 + c.pick ? +(c.a / 100).toFixed(2) : y === y0 + c.pick ? aft : '');
+      return row;
+    }));
+  };
+  // every call in the shape of the league sheet's "Offseason Action" tab (Decision: Resign or Drop), with the years and
+  // the new salary beside it, for a shared sheet; A.readCalls reads it back
+  A.callSheet = function (S) {
+    var rows = [['Player', 'Team', 'Position', 'GM', 'Age', 'Salary', 'Contract', 'Decision', 'Years', 'New Salary', '1-Yr', '2-Yr', '3-Yr', '4-Yr', '5-Yr', '6-Yr']];
+    (S.calls || []).forEach(function (c) {
+      var r = [c.n, c.nhl, A.sheetPos(c.pos), c.t, c.age != null ? c.age : '', c.sal != null ? +(c.sal / 100).toFixed(2) : '', { rfa: 'RFA', elc: 'ELC1 up', grad: 'MNR graduate' }[c.kind],
+        c.pick == null ? '' : c.pick > 0 ? 'Resign' : c.pick === 0 ? 'Drop' : 'Not graduated', c.pick > 0 ? c.pick : '', c.pick > 0 ? +(c.a / 100).toFixed(2) : ''];
+      for (var y = 1; y <= 6; y++) { var a = A.callPrice(c, y); r.push(a === undefined ? 'NA' : +(a / 100).toFixed(2)); }
+      rows.push(r);
+    });
+    return rows;
+  };
+  var plain = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  function cellsOf(line, tab) {
+    if (tab) return line.split('\t').map(function (x) { return x.replace(/^"([\s\S]*)"$/, '$1').trim(); });
+    var out = [], re = /("([^"]|"")*"|[^,]*)(,|$)/g, m;
+    while ((m = re.exec(line))) { out.push(m[1].replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"').trim()); if (!m[3]) break; }
+    return out;
+  }
+  // decisions pasted from a spreadsheet: {picks: [{pid, n, y, a?}], need: [{pid, n, why}], miss: [names with no call here], blank: n}.
+  // It finds the Player and Decision columns by their headings (Years, New Salary and GM too when they're there), or without
+  // headings the player by name and the decision in the cells after him. "Resign" needs its years: from a Years column, the
+  // words ("Resign 3 yrs"), or a salary only one length has
+  A.readCalls = function (S, text) {
+    var calls = S.calls || [], byN = {}, out = { picks: [], need: [], miss: [], blank: 0 };
+    calls.forEach(function (c) { var k = plain(c.n); (byN[k] = byN[k] || []).push(c); });
+    var lines = String(text || '').split(/\r?\n/).filter(function (l) { return l.trim(); }), tab = lines.some(function (l) { return l.indexOf('\t') >= 0; }), col = null, seen = {};
+    lines.forEach(function (l) {
+      var c = cellsOf(l, tab), low = c.map(function (x) { return x.toLowerCase(); }), pi = low.indexOf('player');
+      if (pi >= 0) {
+        var f = function (re) { for (var i = 0; i < low.length; i++) if (re.test(low[i])) return i; return -1; };
+        col = { p: pi, d: f(/^(decision|action|call)$/), y: f(/^(years?|new term|length|resign (years|term))$/), a: f(/^new (salary|aav)/), g: f(/^(gm|owner|fantasy team)$/) };
+        return;
+      }
+      var ni = -1, hit = null;
+      if (col) { ni = col.p; hit = byN[plain(c[ni])]; }
+      else for (var i = 0; i < c.length && !hit; i++) { hit = byN[plain(c[i])]; if (hit) ni = i; }
+      if (hit && hit.length > 1) {   // two players with one name: the GM or the position tells them apart
+        var hs = hit.filter(function (x) { return c.indexOf(x.t) >= 0 || c.indexOf(nameOf(S, x.t)) >= 0; }); if (hs.length !== 1) hs = (hs.length ? hs : hit).filter(function (x) { return c.indexOf(A.sheetPos(x.pos)) >= 0; });
+        if (hs.length !== 1) { out.need.push({ pid: hit[0].id, n: hit[0].n, why: 'two players have this name: enter it by hand' }); return; }
+        hit = hs;
+      }
+      var after = c.slice(ni + 1), dec = col && col.d >= 0 ? c[col.d] || '' : after.filter(function (x) { return /^(re-?sign|keep|kept|sign|drop|dropped|release|released|let go|walk|ufa|not graduated|\d\s*(y|yr|yrs|year|years)?$)/i.test(x); })[0] || '';
+      if (!hit) { if (dec && c[ni < 0 ? 0 : ni]) out.miss.push(c[ni < 0 ? 0 : ni]); return; }
+      var C = hit[0], yc = col && col.y >= 0 ? c[col.y] || '' : '';
+      if (!dec && !yc) { out.blank++; return; }
+      if (seen[C.id]) { out.need.push({ pid: C.id, n: C.n, why: 'he is in the paste twice: the first one was read' }); return; }
+      seen[C.id] = 1;
+      var y = null;
+      if (/^(drop|release|let|walk|ufa|no$|cut)/i.test(dec)) y = 0;
+      else if (/^not grad/i.test(dec) && C.kind === 'grad') y = -1;
+      else {
+        var m = /(\d+)/.exec(yc) || /(\d+)/.exec(dec); if (m) y = +m[1];
+        if (y === null && !(col && col.d >= 0)) { var mm = after.map(function (x) { return /^(\d)\s*(y|yr|yrs|year|years)$/i.exec(x); }).filter(Boolean)[0]; if (mm) y = +mm[1]; }
+        if (y === 0) y = null;
+      }
+      var am = col && col.a >= 0 ? parseFloat(String(c[col.a] || '').replace(/[$,\sM]/gi, '')) : NaN, amt = isFinite(am) && am > 0 ? Math.round(am >= 1000 ? am / 1e4 : am * 100) : null;
+      if (y === null && amt != null) { var os = C.opts.filter(function (o) { return o[1] === amt; }); if (os.length === 1) y = os[0][0]; }
+      if (y === null) { out.need.push({ pid: C.id, n: C.n, why: 'kept, but for how many years?' }); return; }
+      var pr = y > 0 ? A.callPrice(C, y) : 0;
+      if (y > 0 && pr === undefined && amt == null) { out.need.push({ pid: C.id, n: C.n, why: 'the rules have no price for ' + y + ' years' }); return; }
+      var P = { pid: C.id, n: C.n, t: C.t, y: y };
+      if (y > 0 && amt != null && amt !== pr) { P.a = amt; P.rule = pr; }
+      out.picks.push(P);
+    });
+    return out;
+  };
   A.historyCsv = function (S) {
     var rows = [['#', 'Time (UTC)', 'What', 'Team', 'Player', 'Lot', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
     S.log.forEach(function (e) {
       if (e.k === 'chat') return;
       var p = e.p && S.pool[e.p];
-      rows.push([e.s, new Date(e.at).toISOString().replace('T', ' ').slice(0, 19), e.k, e.t ? nameOf(S, e.t) : '', p ? p.n : '', e.l || '', e.a != null ? (e.a / 100).toFixed(2) : '', e.u ? 'yes' : '', e.cm ? 'yes' : '', e.x || '']);
+      rows.push([e.s, new Date(e.at).toISOString().replace('T', ' ').slice(0, 19), e.k, e.t ? nameOf(S, e.t) : '', p ? p.n : e.n || '', e.l || '', e.a != null ? (e.a / 100).toFixed(2) : '', e.u ? 'yes' : '', e.cm ? 'yes' : '', e.x || '']);
     });
     return A.toCsv(rows);
   };
@@ -1018,7 +1373,7 @@
     var bad = [];
     S.teams.forEach(function (x) {
       var r = A.room(S, x.t);
-      if (r.spotsLeft < 0) bad.push(x.t + ' has more players than open spots');
+      if (r.spotsLeft < 0 && r.won + r.leads) bad.push(x.t + ' has more players than open spots');
       if (r.money < 0 && x.budget >= 0) bad.push(x.t + ' is over its budget by ' + A.fmtM(-r.money));
       if (x.cap && A.capsOn(S) && x.budget !== S.settings.caps[0] + (x.cap.adj[0] || 0) - (x.cap.com[0] || 0)) bad.push(x.t + '\'s budget doesn\'t match its cap sheet');
       if (S.settings.futureCap === 'block') A.futureOver(S, x.t).forEach(function (k) { bad.push(x.t + ' is over the ' + A.season(S, k) + ' cap'); });
@@ -1026,6 +1381,12 @@
     var seen = {};
     S.lots.forEach(function (l) { if (seen[l.pid]) bad.push(l.pid + ' is up twice'); seen[l.pid] = 1; if (!teamOf(S, l.by)) bad.push(l.id + ' has no leader'); });
     S.done.forEach(function (d) { if (!d.ret && !d.void) { if (seen[d.pid]) bad.push(d.pid + ' sold and up, or sold twice'); seen[d.pid] = 1; } });
+    (S.calls || []).forEach(function (c) {
+      var w = callNow(c), p = S.pool[c.id];
+      if (w.pool && !p) bad.push(c.n + ' was let go but isn\'t in the pool');
+      if (!w.pool && p) bad.push(c.n + ' is kept but in the pool');
+      if (S.status !== 'setup' && c.pick == null) bad.push('no contract call on ' + c.n + ' after the start');
+    });
     for (var i = 1; i < S.log.length; i++) if (S.log[i].s <= S.log[i - 1].s) { bad.push('log out of order at ' + S.log[i].s); break; }
     return bad;
   };
