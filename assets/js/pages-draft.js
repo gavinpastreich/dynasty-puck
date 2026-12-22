@@ -45,7 +45,7 @@
         var b = cur[r.k] || null, p = r.fid && E.byId[r.fid];
         return { k: r.k, n: r.n, rk: r.rk, pre: r.pre, r: r.r, s: r.s, ls: r.ls || null, sh: r.sh || [], css: r.css, pos: r.pos || (b && b.pos), g: posGroup(r.pos || (b && b.pos)),
           nat: r.nat || (b && b.nat), dob: r.dob || (b && b.dob), ht: r.ht || (b && b.height), wt: r.wt || (b && b.weight), lg: r.lg || (b && b.league), team: r.team || (b && b.team),
-          slug: r.slug, b: b, p: p || null, gm: r.gm || null, news: (D.news && D.news['d27:' + r.k]) || [], grp: lgGroup(r.lg || (b && b.league)), age: ageOn(r.dob || (b && b.dob), DP.yr(1) + '-09-15') };
+          slug: r.slug, b: b, p: p || null, gm: r.gm || null, news: (D.news && D.news['d' + DP.yr(1).slice(2) + ':' + r.k]) || [], grp: lgGroup(r.lg || (b && b.league)), age: ageOn(r.dob || (b && b.dob), DP.yr(1) + '-09-15') };
       });
     }
     // "Last 30 days" counts back from today, not from the board's last update (fifth data audit: from the update it

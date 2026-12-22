@@ -63,7 +63,12 @@ jobs:
         run: |
           git config user.name "dynasty-puck-bot"
           git config user.email "dynasty-puck-bot@users.noreply.github.com"
-          git add data raw/nhl-history raw/2026-27/fantrax raw/2026-27/weekly raw/2026-27/prospects raw/2026-27/draft raw/2026-27/values raw/2026-27/depth raw/2026-27/avail raw/2026-27/rosters raw/2026-27/gamelog raw/2026-27/cor raw/2026-27/startgoalies tools/research/injuries.json tools/research/depth.json tools/build_report.txt
+          # this season's raw folder comes from config/league.json (a new season's folder may not have every part yet)
+          raw=$(python -c "import json; print(json.load(open('config/league.json', encoding='utf-8'))['rawFolder'])")
+          git add data raw/nhl-history tools/research/injuries.json tools/research/depth.json tools/build_report.txt
+          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies; do
+            if [ -d "$raw/$d" ]; then git add "$raw/$d"; fi
+          done
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else
             git commit -m "Nightly data refresh $(date -u +%Y-%m-%d)"
             # if someone pushed to main while this job was building: put this build on top of their commit; if the

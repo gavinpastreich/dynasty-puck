@@ -31,7 +31,7 @@ if (D) {
   ok(cur.every((b) => rows.some((r) => r.k === DP.draftKey(b.name))), 'every player on the curated 2027 board has a row');
   ok(rows.filter((r) => r.pre).every((r) => cur.some((b) => DP.draftKey(b.name) === r.k && b.rank === r.pre)), 'preseason rank = the curated board\'s rank');
   ok(rows.filter((r) => r.gm).every((r) => E.byId[r.fid] && E.byId[r.fid].gm === r.gm && (!E.byId[r.fid].dob || E.byId[r.fid].dob >= '2008')), 'an owned 2027 prospect is a real, young player on that roster');
-  const keys = {}; rows.forEach((r) => { keys['d27:' + r.k] = 1; });
+  const keys = {}; rows.forEach((r) => { keys['d' + DP.yr(1).slice(2) + ':' + r.k] = 1; });
   [2028, 2029].forEach((y) => (DP.prospects.boards[y] || { players: [] }).players.forEach((b) => { keys['d' + (y % 100) + ':' + DP.draftKey(b.name)] = 1; }));
   ok(Object.keys(D.news || {}).every((k) => keys[k]), 'every headline is filed under a player in a draft class');
   ok(Object.values(D.news || {}).every((l) => l.every((it) => /^\d{4}-\d\d-\d\d$/.test(it.d) && /^https?:/.test(it.u) && it.t)), 'every headline has a date, link and title');

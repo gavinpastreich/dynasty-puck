@@ -29,7 +29,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Commissioner settings (config/league.json, editable on GitHub). Everything league-specific lives there.
 with open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8") as _f:
     CFG = json.load(_f)
-RAW = os.path.join(ROOT, *CFG.get("rawFolder", "raw/2026-27").split("/"))
+RAW_NAME = CFG.get("rawFolder", "raw/2026-27")
+RAW = os.path.join(ROOT, *RAW_NAME.split("/"))
+SHEET_NAME = CFG.get("contractSheet", "Contract Sheet 2026-27.xlsx")
 OUT = os.path.join(ROOT, "data")
 RESEARCH = os.path.join(ROOT, "tools", "research")
 REPORT = []
@@ -38,7 +40,19 @@ SEASON_LABEL = CFG.get("season", "2026-27")
 _y0 = int(SEASON_LABEL[:4])
 SEASON_FROM = f"{_y0}-07-01"  # league year: cap space traded from here on counts against this season's cap
 SEASON_ID = _y0 * 10000 + _y0 + 1
-YEARS = [f"{_y0 + i}-{str(_y0 + i + 1)[2:]}" for i in range(7)]
+
+
+def sy(k):
+    """The label of the season k years from this one: sy(0) = "2026-27", sy(-1) = "2025-26" (`season` in config/league.json)."""
+    return f"{_y0 + k}-{str(_y0 + k + 1)[2:]}"
+
+
+def sid(k):
+    """The same season as the NHL's id: sid(0) = 20262027, sid(-1) = 20252026."""
+    return (_y0 + k) * 10000 + _y0 + k + 1
+
+
+YEARS = [sy(i) for i in range(7)]
 # League cap follows the NHL cap (see config capNote for sources); missing later seasons repeat the last known value
 _caps = CFG.get("capByYear", {})
 CAP_BY_YEAR = []
@@ -64,7 +78,7 @@ def band_term(price, bands=None):
 
 
 HIST_SEASONS = [SEASON_ID - 40004, SEASON_ID - 30003, SEASON_ID - 20002, SEASON_ID - 10001]
-NHL_GAMES = 84  # 2026-27 is the first 84-game NHL season (verified from the club schedules)
+NHL_GAMES = CFG.get("nhlGames", 84)  # 2026-27 is the first 84-game NHL season (verified from the club schedules)
 
 # GM code -> Fantrax team name (mapping confirmed by the commissioner)
 GMS = [(t["code"], t["name"]) for t in CFG["teams"]]
@@ -253,7 +267,7 @@ def num(x, default=0.0):
         return default
 
 
-def age_on(dob, on="2026-09-16"):
+def age_on(dob, on=f"{_y0}-09-16"):
     if not dob:
         return None
     b = dt.date.fromisoformat(dob)
@@ -284,12 +298,25 @@ def read_csv(name):
         return list(csv.DictReader(f))
 
 
+def fx_csv(what, k):
+    """The preseason Fantrax export for season k, by its season: fx_csv("Skaters_Official", -1) reads
+    "...Skaters_Official2526.csv" in 2026-27. A raw folder with exactly one "...Skaters_Official*.csv" under another
+    number (last season's file name kept) is read too."""
+    pre = "Fantrax-Players-Dynasty Puck_" + what
+    name = f"{pre}{(_y0 + k) % 100:02d}{(_y0 + k + 1) % 100:02d}.csv"
+    if not os.path.exists(os.path.join(RAW, name)):
+        same = [f for f in sorted(os.listdir(RAW)) if f.startswith(pre) and f.endswith(".csv")]
+        if len(same) == 1:
+            log(f"  ~ no {name}; reading {same[0]}")
+            name = same[0]
+    return read_csv(name)
+
+
 def load_fantrax():
-    pre = "Fantrax-Players-Dynasty Puck_"
-    so = read_csv(pre + "Skaters_Official2526.csv")
-    sp = {r["ID"]: r for r in read_csv(pre + "Skaters_Projected2627.csv")}
-    go = read_csv(pre + "Goalies_Official2526.csv")
-    gp = {r["ID"]: r for r in read_csv(pre + "Goalies_Projected2627.csv")}
+    so = fx_csv("Skaters_Official", -1)
+    sp = {r["ID"]: r for r in fx_csv("Skaters_Projected", 0)}
+    go = fx_csv("Goalies_Official", -1)
+    gp = {r["ID"]: r for r in fx_csv("Goalies_Projected", 0)}
     players = {}
     for rows, proj, kind in ((so, sp, "S"), (go, gp, "G")):
         for r in rows:
@@ -426,7 +453,7 @@ def load_contracts():
     import openpyxl
     import warnings
     warnings.filterwarnings("ignore")
-    wb = openpyxl.load_workbook(os.path.join(RAW, CFG.get("contractSheet", "Contract Sheet 2026-27.xlsx")), data_only=True)
+    wb = openpyxl.load_workbook(os.path.join(RAW, SHEET_NAME), data_only=True)
     rows = [r for r in wb["Contract Sheet"].iter_rows(values_only=True)]
     hdr = [str(h) if h else "" for h in rows[0]]
     idx = {h: i for i, h in enumerate(hdr)}
@@ -435,7 +462,7 @@ def load_contracts():
         if not r[0]:
             continue
         yrs = []
-        for y in ["2025-26"] + YEARS:
+        for y in [sy(-1)] + YEARS:
             v = r[idx[y]] if y in idx else None
             if isinstance(v, (int, float)):
                 yrs.append(round(float(v), 3))
@@ -448,18 +475,18 @@ def load_contracts():
             # the cell isn't a year (the 2026-27 sheet has six 1-year BID deals with numbers like 66.92 there, which
             # left them out of the auction model). A BID deal with no 2025-26 salary that pays in 2026-27 was won in
             # the 2026 auction; anything else stays unknown
-            fix = 2026 if r[6] == "BID" and not yrs[0] and isinstance(yrs[1], (int, float)) else None
+            fix = _y0 if r[6] == "BID" and not yrs[0] and isinstance(yrs[1], (int, float)) else None
             log(f"  ~ contract sheet: {str(r[0]).strip()}'s Contract Signed is {signed!r}, not a year: "
-                + (f"{fix} (a BID deal first paid in 2026-27)" if fix else "left unknown"))
+                + (f"{fix} (a BID deal first paid in {SEASON_LABEL})" if fix else "left unknown"))
             signed = fix
         sheet.append({
             "name": str(r[0]).strip(), "team": r[1], "pos": r[2], "gm": r[3], "age": r[4],
             "sal": r[5], "ct": r[6], "signed": signed, "term": r[8], "act27": bool(r[9]),
             "y2526": yrs[0], "yrs": yrs[1:],
         })
-    # 2027 offseason action (extension price table)
+    # next summer's offseason action (extension price table)
     act = []
-    ws = wb["2027 Offseason Action"]
+    ws = wb[f"{_y0 + 1} Offseason Action"]
     ar = [r for r in ws.iter_rows(values_only=True)]
     h = [str(x) if x else "" for x in ar[1]]
     for r in ar[2:]:
@@ -467,13 +494,13 @@ def load_contracts():
             continue
         d = dict(zip(h, r))
         act.append({
-            "name": d["Player"], "team": d["Team"], "pos": d["Position"], "gm": d["GM"], "age": d["Age (9/16/26)"],
+            "name": d["Player"], "team": d["Team"], "pos": d["Position"], "gm": d["GM"], "age": d[f"Age (9/16/{_y0 % 100})"],
             "sal": d["Salary"], "ct": d["Contract"], "signed": d["Contract Signed"], "term": d["Term Length"],
-            "y2728": d["2027-28"], "decision": d.get("Decision"),
+            "y2728": d[sy(1)], "decision": d.get("Decision"),
             "ext": [d.get("1-Yr Extension Cap"), d.get("2-Yr"), d.get("3-Yr"), d.get("4-Yr"), d.get("5-Yr"), d.get("6-Yr")],
         })
     hist = []
-    ws = wb["2026 Offseason Action"]
+    ws = wb[f"{_y0} Offseason Action"]
     ar = [r for r in ws.iter_rows(values_only=True)]
     h = [str(x) if x else "" for x in ar[1]]
     for r in ar[2:]:
@@ -481,7 +508,7 @@ def load_contracts():
             continue
         d = dict(zip(h, r))
         hist.append({"name": d["Player"], "team": d["Team"], "pos": d["Position"], "gm": d["GM"],
-                     "sal": d["Current Salary"], "ct": d["Current Contract"], "to": d["2026-27"],
+                     "sal": d["Current Salary"], "ct": d["Current Contract"], "to": d[SEASON_LABEL],
                      "decision": d.get("Decision"),
                      "ext": [d.get("1-Yr Extension Cap"), d.get("2-Yr"), d.get("3-Yr"), d.get("4-Yr"), d.get("5-Yr"), d.get("6-Yr")]})
     return sheet, act, hist
@@ -581,7 +608,7 @@ def match_player(p, idx, known, used):
             s += 3
         if p["t"] and (k.get("team26") == p["t"] or k.get("team") == p["t"]):
             s += 3
-        a = age_on(k.get("dob"), "2026-09-16") if k.get("dob") else None
+        a = age_on(k.get("dob")) if k.get("dob") else None
         if a is not None and p["fxage"] and abs(a - p["fxage"]) <= 1.2:
             s += 2
         if k["id"] in used:
@@ -671,7 +698,7 @@ def project_tk_cor(players, sk):
     for p in players.values():
         if p["kind"] != "S" or not p.get("nhl"):
             continue
-        h = sk.get(p["nhl"], {}).get(20252026)
+        h = sk.get(p["nhl"], {}).get(sid(-1))
         if h and h["gp"] >= 10 and p["s25"][0] >= 10 and abs(h["gp"] - p["s25"][0]) <= 2:
             fit_rows.append((p, h))
     X = [[h["sat"], h["pp"], h["shtoi"], h["gp"]] for p, h in fit_rows]
@@ -680,7 +707,7 @@ def project_tk_cor(players, sk):
     log(f"Cor translation (n={len(X)}): Cor = {beta_cor[0]:.3f}*SAT5v5 + {beta_cor[1]:.3f}*PPmin + "
         f"{beta_cor[2]:.3f}*SHmin + {beta_cor[3]:.3f}*GP   R^2={r2(X, y, beta_cor):.3f}")
     tk_match = sum(1 for p, h in fit_rows if abs(h["tk"] - p["s25"][9]) <= 1)
-    log(f"Tk check: Fantrax 2025-26 Tk equals NHL takeaways (+-1) for {tk_match}/{len(fit_rows)} matched skaters")
+    log(f"Tk check: Fantrax {sy(-1)} Tk equals NHL takeaways (+-1) for {tk_match}/{len(fit_rows)} matched skaters")
 
     def cor_est(h):   # a this-season row counted from play-by-play (SB.count_cor) carries its Cor in "corx"
         if "corx" in h:
@@ -700,12 +727,12 @@ def project_tk_cor(players, sk):
         log(f"Role prior {grp} (n={len(rows)}): Tk/GP R^2={r2(Xr, [p['s25'][9] / p['s25'][0] for p in rows], btk):.2f}, "
             f"Cor/GP R^2={r2(Xr, [p['s25'][10] / p['s25'][0] for p in rows], bco):.2f}")
 
-    W = {20252026: 1.0, 20242025: 0.8, 20232024: 0.6}
+    W = {sid(-1): 1.0, sid(-2): 0.8, sid(-3): 0.6}
     # Corsi is an on-ice stat that follows the team and linemates, so older seasons count for much less (backtested
     # 2026-12-12, tools/research/cor_proj.js: 1/0.3/0.1 cut the per-game error 3.5% on the 2024-25 and 2025-26 targets
     # and 2.7% on this season's games to Dec 11; takeaways keep 1/0.8/0.6 and K 30, within 1% of the best on six
     # seasons in tools/research/tk_proj.py).
-    W_COR = {20252026: 1.0, 20242025: 0.3, 20232024: 0.1}
+    W_COR = {sid(-1): 1.0, sid(-2): 0.3, sid(-3): 0.1}
     K_TK, K_COR = 30.0, 40.0
     # Takeaways are on a different scale before 2024-25: the NHL changed how they are tracked (league takeaways per
     # skater-game 0.39-0.41 in 2021-24, 0.27 in 2024-25, 0.26 in 2025-26, while giveaways doubled the same year), so
@@ -715,7 +742,7 @@ def project_tk_cor(players, sk):
         rows = [r[s_] for r in sk.values() if s_ in r]
         gp_ = sum(r["gp"] for r in rows)
         TK_LEVEL[s_] = round(sum(r["tk"] for r in rows) / gp_, 4) if gp_ else 0
-    ref = TK_LEVEL.get(20252026) or 0
+    ref = TK_LEVEL.get(sid(-1)) or 0
     tk_era = {s_: (ref / v if ref and v else 1.0) for s_, v in TK_LEVEL.items()}
     log("Tk tracking change: league takeaways per skater-game " + ", ".join(f"{s_}: {v:.3f}" for s_, v in sorted(TK_LEVEL.items()))
         + "; older seasons scaled x" + ", x".join(f"{tk_era[s_]:.2f}" for s_ in sorted(tk_era)))
@@ -737,7 +764,7 @@ def project_tk_cor(players, sk):
         hist = sk.get(p.get("nhl"), {}) if p.get("nhl") else {}
         for s, w in W.items():
             h, wc = hist.get(s), W_COR[s]
-            if s == 20252026 and p["s25"][0] > 0:  # use Fantrax's own 2025-26 numbers
+            if s == sid(-1) and p["s25"][0] > 0:  # use Fantrax's own 2025-26 numbers
                 num_tk += w * p["s25"][9]
                 num_cor += wc * p["s25"][10]
                 den += w * p["s25"][0]
@@ -1721,8 +1748,8 @@ def load_trades(players):
             log(f"  ~ pick chain: {mv['label']} moved {mv['from']}->{mv['to']} on {mv['date']} but tracked owner was {owner[k]}")
         owner[k] = mv["to"]
     picks = [{"year": y, "round": rd, "orig": o, "owner": owner[(y, rd, o)]} for (y, rd, o) in sorted(owner)]
-    moved = [p for p in picks if p["owner"] != p["orig"] and p["year"] >= 2027]
-    log(f"Trades: {len(trades)} trades ({len(moves)} rows); picks moved (2027+): {len(moved)}; chain issues: {issues}")
+    moved = [p for p in picks if p["owner"] != p["orig"] and p["year"] > _y0]
+    log(f"Trades: {len(trades)} trades ({len(moves)} rows); picks moved ({_y0 + 1}+): {len(moved)}; chain issues: {issues}")
     unmatched = sorted(set(m["label"] for m in moves if m["kind"] == "player" and "id" not in m))
     if unmatched:
         log(f"  ~ traded players not in the current player file: {unmatched}")
@@ -1840,7 +1867,7 @@ def add_logged_trades(league, moves):
                     mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "player", "id": e["id"], "label": e["n"],
                                "obj": 0, "period": 0})
             tr = {"date": day, "period": 0, "teams": sorted({e["from"] for e in g} | {e["to"] for e in g}),
-                  "moves": mv, "obj": 0, "season": "2026-27", "src": "Fantrax nightly log (date seen)"}
+                  "moves": mv, "obj": 0, "season": SEASON_LABEL, "src": "Fantrax nightly log (date seen)"}
             if all(e.get("prev") and e.get("seen") for e in g):  # made between the two snapshots (E.htdInfo)
                 tr["prev"], tr["seen"] = min(e["prev"] for e in g), max(e["seen"] for e in g)
                 if FX.gap_days(tr["prev"], tr["seen"]) > 1.5:  # seen after nights with no snapshot
@@ -1966,26 +1993,29 @@ def load_drafts(players):
         p = by_name.get(k)
         return p["id"] if p else None
 
-    # 2026 rookie draft (3 rounds, straight order by reverse 2025-26 standings)
-    f26 = os.path.join(folder, "draft_2026_rookie.xlsx")
-    if os.path.exists(f26):
-        wb = openpyxl.load_workbook(f26, data_only=True)
+    # the yearly rookie drafts (3 rounds, straight order by last season's reverse standings), 2026 on: one file a year,
+    # draft_<year>_rookie.xlsx, tabs "Rookies <year>" (Fantrax id, player) and "<year> Rookie Draft"
+    for y in range(_y0, 2025, -1):
+        f_y = os.path.join(folder, f"draft_{y}_rookie.xlsx")
+        if not os.path.exists(f_y):
+            continue
+        wb = openpyxl.load_workbook(f_y, data_only=True)
         idmap = {}
-        for r in list(wb["Rookies 2026"].iter_rows(values_only=True))[1:]:
+        for r in list(wb[f"Rookies {y}"].iter_rows(values_only=True))[1:]:
             if r[0] and r[1]:
                 idmap[norm_name(r[1])] = r[0]
         picks = []
-        for r in list(wb["2026 Rookie Draft"].iter_rows(values_only=True))[1:]:
+        for r in list(wb[f"{y} Rookie Draft"].iter_rows(values_only=True))[1:]:
             if not r[1]:
                 continue
             picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": PEOPLE.get(r[2]), "owner": PEOPLE.get(r[3]),
                           "n": r[5], "id": pid_of(r[5], idmap)})
-        out["2026"] = {"name": "2026 Rookie Draft", "rounds": 3, "picks": picks, "snake": False}
+        out[str(y)] = {"name": f"{y} Rookie Draft", "rounds": 3, "picks": picks, "snake": False}
         miss = [p["n"] for p in picks if not p["id"]]
-        log(f"2026 rookie draft: {len(picks)} picks; unmatched players: {miss}")
+        log(f"{y} rookie draft: {len(picks)} picks; unmatched players: {miss}")
         bad = [p for p in picks if not p["orig"] or not p["owner"]]
         if bad:
-            log(f"  ! unknown owner names in {len(bad)} picks of the 2026 rookie draft")
+            log(f"  ! unknown owner names in {len(bad)} picks of the {y} rookie draft")
     # 2025 initial rookie & minors draft (20-round snake)
     f25 = os.path.join(folder, "draft_2025_initial_minors.xlsx")
     if os.path.exists(f25):
@@ -2168,7 +2198,7 @@ def main():
         for row in p.get("h", []):
             if p["pos"] != "G":
                 s = sk[p["nhl"]][row[0]]
-                row.append(round(p["s25"][10]) if row[0] == 20252026 and p["s25"][0] > 0 else round(cor_est(s)))
+                row.append(round(p["s25"][10]) if row[0] == sid(-1) and p["s25"][0] > 0 else round(cor_est(s)))
 
     # ---- contracts: merge sheet terms onto Fantrax rosters
     by_name = defaultdict(list)
@@ -2214,17 +2244,17 @@ def main():
                 term = band_term(cur) if p["ct"] == "BID" else 1
                 yrs = ([cur] * term + ["UFA | BID" if p["ct"] == "BID" else "RFA"] + [None] * 7)[:7]
                 no_term.append((p, term))
-            p["c"] = {"y": yrs, "signed": 2026, "term": term if p["ct"] not in ("MNR", "ELC1", "FA") else (2 if p["ct"] == "ELC1" else 1),
+            p["c"] = {"y": yrs, "signed": _y0, "term": term if p["ct"] not in ("MNR", "ELC1", "FA") else (2 if p["ct"] == "ELC1" else 1),
                       "src": "fantrax"}
         else:
             p["c"] = None
         if p.get("c") and p["gm"] and p["ct"] != "MNR" and isinstance(p["c"]["y"][0], (int, float)):
             p["c"]["y"][0] = round(p["sal"] / 1e6, 3)
     for p, term in no_term:
-        log(f"  ~ not on contract sheet; term {term} yr from the 2026 auction bands: {p['n']} {p['gm']} {p['ct']} ${p['sal'] / 1e6:.2f}M")
+        log(f"  ~ not on contract sheet; term {term} yr from the {_y0} auction bands: {p['n']} {p['gm']} {p['ct']} ${p['sal'] / 1e6:.2f}M")
 
     # ---- sanity: payrolls, rosters
-    log("Payroll check (2026-27): Fantrax salary vs contract sheet column")
+    log(f"Payroll check ({SEASON_LABEL}): Fantrax salary vs contract sheet column")
     sheet_pay = defaultdict(float)
     for r in sheet:
         if r["gm"] and isinstance(r["yrs"][0], (int, float)):
@@ -2258,15 +2288,15 @@ def main():
         log(f"  ! forwards with Pt-D > 0 (dual F,D?): {bad_ptd[:10]}")
     bad = [p["n"] for p in players.values() if p["kind"] == "S" and p["pos"] == "D" and p["s25"][0] > 0 and
            abs(p["s25"][1] - (p["s25"][2] + p["s25"][3])) > 0.5]
-    log(f"Category reconcile: D-men whose Pt-D != G+A (2025-26): {len(bad)} {bad[:8]}")
+    log(f"Category reconcile: D-men whose Pt-D != G+A ({sy(-1)}): {len(bad)} {bad[:8]}")
     ghist = [p for p in players.values() if p["kind"] == "G" and p.get("h") and p["s25"][0] > 0]
-    g_ok = sum(1 for p in ghist if p["h"][-1][0] == 20252026 and p["h"][-1][1] == p["s25"][0] and p["h"][-1][2] == p["s25"][1])
-    log(f"Goalie reconcile: 2025-26 GP & W match NHL for {g_ok}/{len(ghist)}")
-    s_hist = [p for p in players.values() if p["kind"] == "S" and p.get("h") and p["s25"][0] > 0 and p["h"][-1][0] == 20252026]
+    g_ok = sum(1 for p in ghist if p["h"][-1][0] == sid(-1) and p["h"][-1][1] == p["s25"][0] and p["h"][-1][2] == p["s25"][1])
+    log(f"Goalie reconcile: {sy(-1)} GP & W match NHL for {g_ok}/{len(ghist)}")
+    s_hist = [p for p in players.values() if p["kind"] == "S" and p.get("h") and p["s25"][0] > 0 and p["h"][-1][0] == sid(-1)]
     fields = [(2, 2, "G"), (3, 3, "A"), (4, 4, "PIM"), (5, 5, "SOG"), (6, 6, "STP"), (7, 7, "Hit"), (8, 8, "Blk"), (9, 9, "Tk")]
     for fi, hi, nm in fields:
         ok = sum(1 for p in s_hist if abs(p["s25"][fi] - p["h"][-1][hi]) <= 0.5)
-        log(f"  {nm:4s} Fantrax 2025-26 == NHL: {ok}/{len(s_hist)}")
+        log(f"  {nm:4s} Fantrax {sy(-1)} == NHL: {ok}/{len(s_hist)}")
 
     # ---- NHL schedule -> fantasy weeks
     wk_of = {}
@@ -2294,10 +2324,10 @@ def main():
                   if (season_start + dt.timedelta(days=r[0])).isoformat() not in wk_of)
     log(f"NHL games outside the fantasy calendar: {outside}")
 
-    # ---- 2025-26 NHL team strength (for strength-of-schedule): goals for/against per game
+    # ---- last season's NHL team strength (for strength-of-schedule): goals for/against per game
     tstr = {}
     try:
-        d = API.team_season(20252026, "summary", "stats_team_summary_20252026")
+        d = API.team_season(sid(-1), "summary", f"stats_team_summary_{sid(-1)}")
         abbr = {}
         tl = API.get(f"{API.STATS}/team", "stats_team_list") or {}
         for t in tl.get("data", []):
@@ -2356,12 +2386,13 @@ def build_prospects(players, act27, hist26, bios, leagues):
     unmapped = [k for k, v in leagues.most_common(80) if nhle_factor(k) is None]
     log(f"Leagues without an NHLe factor (shown without NHLe): {unmapped}")
 
-    # 2026 NHL draft (NHL API) + pre-draft scouting notes (prospect-app/draft_2026.csv)
-    notes = {}
-    with open(os.path.join(ROOT, "legacy", "prospect-app", "draft_2026.csv"), encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            notes[norm_name(r["Player"])] = r
-    d = API.draft_picks(2026) or {"picks": []}
+    # this summer's NHL draft (NHL API) + pre-draft scouting notes when there is a file (prospect-app/draft_2026.csv)
+    notes, notes_csv = {}, os.path.join(ROOT, "legacy", "prospect-app", f"draft_{_y0}.csv")
+    if os.path.exists(notes_csv):
+        with open(notes_csv, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                notes[norm_name(r["Player"])] = r
+    d = API.draft_picks(_y0) or {"picks": []}
     by_name = {norm_name(p["n"]): p for p in players.values()}
     picks = []
     jobs = []
@@ -2404,11 +2435,11 @@ def build_prospects(players, act27, hist26, bios, leagues):
         dd = next(it)
         if not dd:
             continue
-        # a name search can land on an older player with the same name: the page must be a 2026 draftee's
-        # (drafted in 2026, or no draft record and born 2003 or later)
+        # a name search can land on an older player with the same name: the page must be a draftee of this class
+        # (drafted this summer, or no draft record and born 23 years before it or later: 2003 for the 2026 draft)
         dyear = (dd.get("draftDetails") or {}).get("year")
         born = int((dd.get("birthDate") or "0")[:4] or 0)
-        if (dyear and dyear != 2026) or (not dyear and born and born < 2003) or (born and born < 2000):
+        if (dyear and dyear != _y0) or (not dyear and born and born < _y0 - 23) or (born and born < _y0 - 26):
             wrong.append(f"{rec['n']} (#{rec['ov']}) matched NHL id {rec['nhl']}, born {dd.get('birthDate')}, drafted {dyear}")
             if "fid" not in rec:
                 del rec["nhl"]
@@ -2429,16 +2460,16 @@ def build_prospects(players, act27, hist26, bios, leagues):
                             s.get("gamesPlayed", 0), s.get("goals") or 0, s.get("assists") or 0, s.get("points") or 0,
                             s.get("pim") or 0])
         rec["car"] = car
-    log(f"2026 draft: {len(picks)} picks, {sum(1 for r in picks if r.get('pre'))} with scouting notes, "
+    log(f"{_y0} draft: {len(picks)} picks, {sum(1 for r in picks if r.get('pre'))} with scouting notes, "
         f"{sum(1 for r in picks if r.get('gm'))} on league rosters, {sum(1 for r in picks if r.get('car'))} with histories")
     for w in wrong:
-        log(f"  ~ 2026 draft: dropped a wrong name match: {w}")
+        log(f"  ~ {_y0} draft: dropped a wrong name match: {w}")
     missing_notes = [n for n in notes if not any(n in name_keys(r["n"]) for r in picks)]
     if missing_notes:
         log(f"  ~ scouted pre-draft but not drafted / name mismatch: {missing_notes}")
 
     boards = {}
-    for y in (2027, 2028, 2029):
+    for y in (_y0 + 1, _y0 + 2, _y0 + 3):
         path = os.path.join(RESEARCH, f"board_{y}.json")
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
@@ -2474,7 +2505,7 @@ def build_prospects(players, act27, hist26, bios, leagues):
         if ids:
             d["ids"] = ids
 
-    out = {"nhle": NHLE, "nhleAlias": NHLE_ALIASES, "draft2026": picks, "boards": boards}
+    out = {"nhle": NHLE, "nhleAlias": NHLE_ALIASES, f"draft{_y0}": picks, "boards": boards}
     with open(os.path.join(OUT, "prospects.js"), "w", encoding="utf-8") as f:
         f.write("/* generated by tools/build_data.py - do not edit */\nwindow.DP=window.DP||{};DP.prospects=")
         json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
@@ -3028,12 +3059,12 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
         "rules": rules_from_config(),
         "corModel": [round(b, 4) for b in beta_cor],
         "sources": [
-            {"name": "Fantrax exports (2025-26 official, 2026-27 projected)", "file": "raw/2026-27/*.csv"},
+            {"name": f"Fantrax exports ({sy(-1)} official, {SEASON_LABEL} projected)", "file": f"{RAW_NAME}/*.csv"},
             {"name": "Fantrax league API (rosters, contracts, salaries, lineup slots, picks, standings), synced nightly and live in the app",
-             "url": "https://www.fantrax.com/fxea/general/getTeamRosters?leagueId=cbufqc8umo5xrjzu"},
-            {"name": "Contract Sheet 2026-27.xlsx", "file": "raw/2026-27/Contract Sheet 2026-27.xlsx"},
-            {"name": "Fantrax H2H schedule", "file": "raw/2026-27/h2h_schedule_fantrax.txt"},
-            {"name": "NHL stats API (bulk season reports 2022-23 to 2025-26)", "url": "https://api.nhle.com/stats/rest/en/"},
+             "url": "https://www.fantrax.com/fxea/general/getTeamRosters?leagueId=" + CFG.get("fantraxLeagueId", "")},
+            {"name": SHEET_NAME, "file": f"{RAW_NAME}/{SHEET_NAME}"},
+            {"name": "Fantrax H2H schedule", "file": f"{RAW_NAME}/h2h_schedule_fantrax.txt"},
+            {"name": f"NHL stats API (bulk season reports {sy(-4)} to {sy(-1)})", "url": "https://api.nhle.com/stats/rest/en/"},
             {"name": "NHL web API (player landing, club schedules, rosters, prospects, draft)", "url": "https://api-web.nhle.com/v1/"},
             {"name": "NHL stats API per-game team reports (opponent factors for weekly projections)", "url": "https://api.nhle.com/stats/rest/en/team/realtime?isGame=true"},
         ],
