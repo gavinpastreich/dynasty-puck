@@ -27,7 +27,7 @@
       var E = DP.E, wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
       var G = DP.meta.h2h.filter(function (m) { return m[0] > wi && (m[1] === t || m[2] === t); }).slice(0, 4);
       box.innerHTML = H.list(G.map(function (g) {
-        var w = g[0] - 1, opp = g[1] === t ? g[2] : g[1], mc = E.simWeek(E.baseline[t][w], E.baseline[opp][w], 1500, w * 31 + 7);
+        var w = g[0] - 1, opp = g[1] === t ? g[2] : g[1], mc = DP.bestOdds(w, t);   // the Weekly Preview's number
         return H.li('Wk ' + g[0] + ' ' + U.teamChip(opp, { link: 1 }), '<b>' + U.pct(mc.win) + '</b> to win' + (mc.tie > 0.08 ? ' · ' + U.pct(mc.tie) + ' tie' : ''));
       }), 'No regular-season matchups left.');
     } });

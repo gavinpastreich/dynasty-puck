@@ -76,7 +76,7 @@
         var rec = DP._weekly && DP._weekly.standingsAfter ? DP._weekly.standingsAfter(H, n).by[r.t] : null;
         return '<li class="' + (r.t === me ? 'mine' : '') + '" style="--tc:' + U.teamColor(r.t) + '"><span class="pw-rk num">' + r.rank + '</span><span class="pw-mv small">' + mv + '</span>' +
           '<div class="pw-body"><div class="pw-top">' + U.teamChip(r.t, { link: 1, b: 1 }) + (rec ? '<span class="small muted num">' + rec.W + '-' + rec.L + '-' + rec.T + '</span>' : '') +
-          '<span class="small muted" style="margin-left:auto" title="Season all-play · last ' + RECENT + ' weeks · rest-of-season projection rank">season ' + U.pct(r.season) + ' · last ' + RECENT + ' ' + U.pct(r.recent) + ' · proj ' + U.ord(r.projRank) + '</span></div>' +
+          '<span class="small muted" style="margin-left:auto" title="Season all-play · last ' + RECENT + ' weeks · rest-of-season projection rank">season ' + U.pct(r.season) + ' · last ' + RECENT + ' ' + U.pct(r.recent) + ' · strength ahead ' + U.ord(r.projRank) + '</span></div>' +
           '<div class="pw-blurb small" data-blurb="' + esc(r.t) + '">' + DP.powerBlurb(r.t, n, P, prev, null) + '</div></div></li>';
       }).join('') + '</ol></div>';
       el.innerHTML = h;

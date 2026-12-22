@@ -18,6 +18,8 @@ https://gavinpastreich.github.io/dynasty-puck/ (deployed by GitHub Pages from `m
   check the console for errors, and test at phone width.
 
 ## Current mission
+**Paused 2026-12-22: read `docs/NEXT_TIME.md` first** (what's done, what to check, what's next). Delete this line and that file once picked up.
+
 Build **Dynasty Puck HQ**: one fast static HTML/JS app that merges and replaces the old R/shinylive FA
 app (`fa-app/`) and Prospect app (`prospect-app/`). The full plan, verified data definitions, and tested
 data sources are in **`docs/REBUILD_PLAN.md`**. Read it first. The feature checklist and "extra mile"

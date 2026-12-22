@@ -78,6 +78,14 @@ def url(ep):
     return u
 
 
+def scrub(text):
+    """A message with the API key blanked, as written or URL-encoded: an error may quote the request it answers."""
+    text = str(text)
+    for form in {API_KEY, urllib.parse.quote_plus(API_KEY), urllib.parse.quote(API_KEY, safe="")} - {""}:
+        text = text.replace(form, "***")
+    return text
+
+
 def refused(data):
     """The error message if this Fantrax answer is a refusal ({"error": {...}}), else ''."""
     if isinstance(data, dict) and isinstance(data.get("error"), dict):
@@ -101,12 +109,17 @@ def _fetch(ep):
     h = {"User-Agent": API.UA, "Accept": "application/json"}
     if API_KEY and KEY_HEADER:
         h[KEY_HEADER] = API_KEY
-    req = urllib.request.Request(url(ep), headers=h)
-    with urllib.request.urlopen(req, timeout=40) as r:
-        data = json.loads(r.read().decode("utf-8"))
+    try:
+        req = urllib.request.Request(url(ep), headers=h)
+        with urllib.request.urlopen(req, timeout=40) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        if scrub(e) != str(e):   # the message quotes the key (a key with a line break in it, say): never let it reach a log
+            raise FantraxRefused(scrub(e)) from None
+        raise
     why = refused(data)
     if why:
-        raise FantraxRefused(why)
+        raise FantraxRefused(scrub(why))
     return data
 
 
@@ -139,6 +152,13 @@ def _ts(s):
     return dt.datetime.strptime(s, "%Y-%m-%dT%H:%M:%S%z")
 
 
+def missing_teams(rosters, teams):
+    """The league's teams a getTeamRosters answer leaves out (or sends without a single player), by code: any missing
+    team means a half answer, never a team without a roster, and using it would drop all of that team's players."""
+    got = {tid for tid, t in (rosters or {}).items() if (t or {}).get("rosterItems")}
+    return sorted(str((t or {}).get("code") or tid) for tid, t in (teams or {}).items() if tid not in got)
+
+
 def next_lock_period(periods, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     for p in periods:
@@ -167,6 +187,10 @@ def fetch_snapshot():
     cur_rosters = _fetch(f"getTeamRosters?leagueId={LEAGUE_ID}&period={cur}") if cur and cur != period else None
     picks = _fetch(f"getDraftPicks?leagueId={LEAGUE_ID}")
     standings = _fetch(f"getStandings?leagueId={LEAGUE_ID}")
+    for what, r in (("next", rosters), ("current", cur_rosters)):   # a team left out would be logged as ~45 drops
+        gone = missing_teams(r.get("rosters"), info.get("teamInfo")) if r is not None else []
+        if gone:
+            raise FantraxRefused(f"the {what} week's rosters came without {len(gone)} of {len(info.get('teamInfo') or {})} teams")
     ids = cached("getPlayerIds?sport=NHL", "fantrax_player_ids")
     short = {}  # Fantrax team id -> shortName (= the GM code used everywhere in the app)
     for per in info.get("matchups", []):

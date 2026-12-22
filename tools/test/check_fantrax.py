@@ -384,5 +384,44 @@ ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("C", "D"), _mv("D", "C")]) == [["A
 ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A"), _mv("A", "D"), _mv("D", "A")]) == [["A", "B"], ["A", "C"], ["A", "D"]],
    "trades: a hub with three spokes is three trades")
 
+# an error message that quotes the key (Fantrax's own words, or Python refusing a key with a line break) never shows it
+import io as _io2  # noqa: E402
+import urllib.request as _ur  # noqa: E402
+_k, _open = FX.API_KEY, _ur.urlopen
+try:
+    for key, answer in (("s3cret/K+=&x", None), ("s3cret/K+=&x", "enc"), ("ab\ns3cret", "real")):
+        FX.API_KEY = key
+        if answer != "real":
+            said = key if answer is None else __import__("urllib.parse").parse.quote_plus(key)
+            _ur.urlopen = lambda req, timeout=0, said=said: _io2.BytesIO(json.dumps({"error": {"message": "Invalid API key: " + said}}).encode())
+        else:
+            _ur.urlopen = lambda req, timeout=0: (_ for _ in ()).throw(ValueError(f"Invalid header value {req.get_header('X-api-key')}"))
+        try:
+            FX._fetch("getStandings?leagueId=x")
+            msg = "(no error)"
+        except Exception as e:
+            msg = str(e)
+        ok("s3cret" not in msg and "***" in msg, f"an error that quotes the key is logged without it ({msg})")
+finally:
+    FX.API_KEY, _ur.urlopen = _k, _open
+
+# a roster answer that leaves a team out is a failed sync, not a team full of drops
+_tm = {f"t{i}": {"name": f"T{i}"} for i in range(14)}
+_ro = {t: {"rosterItems": [{"id": f"{t}-{k}", "status": "ACTIVE"} for k in range(40)]} for t in _tm}
+ok(FX.missing_teams(_ro, _tm) == [] and FX.missing_teams({t: r for t, r in _ro.items() if t != "t3"}, _tm) == ["t3"]
+   and FX.missing_teams(dict(_ro, t5={"rosterItems": []}), _tm) == ["t5"], "missing_teams: a team left out or sent empty")
+_f = FX._fetch
+try:
+    FX._fetch = lambda ep: ({"teamInfo": _tm, "rosterPeriods": []} if ep.startswith("getLeagueInfo") else
+                            {"period": 13, "rosters": {t: r for t, r in _ro.items() if t != "t3"}} if ep.startswith("getTeamRosters") else {} if "Picks" in ep else [])
+    try:
+        FX.fetch_snapshot()
+        got = "a snapshot"
+    except FX.FantraxRefused as e:
+        got = str(e)
+    ok("without 1 of 14 teams" in got, f"fetch_snapshot: 13 of 14 teams is refused, so sync keeps the last good one ({got})")
+finally:
+    FX._fetch = _f
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

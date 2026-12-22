@@ -28,7 +28,7 @@
     if (m0 && m1) {
       if (m0[1] !== m1[1]) why.push(!m0[1] ? 'picked up by ' + U.teamName(m1[1]) : !m1[1] ? 'dropped by ' + U.teamName(m0[1]) : 'moved ' + U.teamName(m0[1]) + ' → ' + U.teamName(m1[1]));
       if (m0[2] !== m1[2] && m0[1] === m1[1]) why.push('contract ' + (m0[2] || '–') + ' → ' + (m1[2] || '–'));
-      if (Math.abs(m1[0] - m0[0]) >= 0.3) why.push('2026-27 projection ' + U.sgn(m1[0] - m0[0], 1) + ' WAR');
+      if (Math.abs(m1[0] - m0[0]) >= 0.3) why.push(DP.sy(0) + ' projection ' + U.sgn(m1[0] - m0[0], 1) + ' WAR');
     }
     if (p && p.inj && /OUT|IR/i.test(p.inj[0])) why.push('on the injury report (' + p.inj[0] + ')');
     return { id: id, p: p, v0: v0, v1: v1, d: v1 - v0, pct: v0 > 0.5 ? v1 / v0 - 1 : null, why: why, own0: m0 && m0[1], own1: m1 && m1[1] };

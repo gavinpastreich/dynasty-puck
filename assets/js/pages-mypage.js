@@ -54,7 +54,7 @@
       var E = E0(), wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
       var g = DP.meta.h2h.filter(function (m) { return m[0] === wi + 1 && (m[1] === t || m[2] === t); })[0];
       if (!g) { box.innerHTML = '<p class="small muted">No regular-season matchup for ' + esc(E.weeks[wi].po ? 'playoff round ' + E.weeks[wi].po : 'week ' + (wi + 1)) + '.</p>'; return; }
-      var opp = g[1] === t ? g[2] : g[1], A = E.baseline[t][wi], B = E.baseline[opp][wi], pr = E.matchupProbs(A, B), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), mc = E.simWeek(A, B, 2000, wi * 31 + 7);
+      var opp = g[1] === t ? g[2] : g[1], A = E.baseline[t][wi], B = E.baseline[opp][wi], pr = E.matchupProbs(A, B), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), mc = DP.bestOdds(wi, t);   // the Weekly Preview's number
       var sw = pr.map(function (x, c) { return { c: c, w: x.w }; }).sort(function (a, b) { return Math.abs(a.w - 0.5) - Math.abs(b.w - 0.5); }).slice(0, 4);
       box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<span class="small">vs</span>' + U.teamBadge(opp) + '<span class="small"><b>' + esc(U.teamName(opp)) + '</b> · week ' + (wi + 1) + ' · ' + esc(DP.lockText(wi)) + '</span></div>' +
         '<p class="small" style="margin:6px 0"><b>' + U.pct(mc.win) + '</b> to win (projected, optimal lineups) · ' + U.fmt(ex, 1) + ' of 15 categories expected</p><p class="small muted" style="margin:0">Swing categories: ' + sw.map(function (s) { return esc(E.CATS[s.c].l) + ' ' + U.pct(s.w); }).join(', ') + '</p>';
@@ -248,13 +248,13 @@
     render: function (box, o) {
       var T = ((DP.league && DP.league.trades) || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       box.innerHTML = list(T.slice(0, o.n || 4).map(function (tr) {
-        return '<li class="small"><span class="faint">' + esc(dt(tr.date)) + '</span> ' + tr.teams.map(function (t) { return U.teamChip(t, { link: 1 }) + ' got ' + esc(tr.moves.filter(function (m) { return m.to === t; }).map(function (m) { return U.fxLabel(m.label); }).slice(0, 3).join(', ') || '–') + (tr.moves.filter(function (m) { return m.to === t; }).length > 3 ? '…' : ''); }).join('; ') + '</li>';
+        return '<li class="small"><span class="faint">' + esc(U.moveDate(tr)) + '</span> ' + tr.teams.map(function (t) { return U.teamChip(t, { link: 1 }) + ' got ' + esc(tr.moves.filter(function (m) { return m.to === t; }).map(function (m) { return U.fxLabel(m.label); }).slice(0, 3).join(', ') || '–') + (tr.moves.filter(function (m) { return m.to === t; }).length > 3 ? '…' : ''); }).join('; ') + '</li>';
       }));
     } });
   reg('moves', { name: 'Latest adds & drops', ic: '🧾', cat: 'trades', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'The newest adds and drops, for one team or everyone.', link: function () { return '#/moves'; },
     render: function (box, o, t) {
       var E = E0(), M = (DP.league.moves || []).filter(function (m) { return (m.type === 'add' || m.type === 'drop') && (o.team === '*' || m.to === t || m.from === t); }).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
-      box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '🛒 ' : '🗑️ ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(m.to || m.from) + ' · ' : '') + esc(dt(m.d))); }), 'No moves.');
+      box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '🛒 ' : '🗑️ ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(m.to || m.from) + ' · ' : '') + esc(U.moveDate(m))); }), 'No moves.');
     } });
   reg('partners', { name: 'Trade partners', ic: '🔎', cat: 'trades', team: 1, ns: [3, 5, 8], n: 4, desc: 'The teams whose category strengths fit your needs best.', link: function () { return '#/finder'; },
     render: function (box, o, t) {

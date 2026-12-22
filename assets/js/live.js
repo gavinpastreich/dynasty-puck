@@ -14,6 +14,7 @@
   if (FX && FX.source === 'league-server') FX = null;   // the league lives on the app's league server: nothing to sync from Fantrax
   var SLOT = { ACTIVE: 'A', RESERVE: 'R', MINORS: 'M', INJURED_RESERVE: 'IR' };
   DP.SLOT_NAME = { A: 'Active', R: 'Bench', M: 'Minors', IR: 'IR' };
+  var OLD_MS = 30 * 36e5;   // the same 30 hours after which U.fxStale calls the nightly copy old
   var live = DP.live = { state: FX ? 'idle' : 'off', changes: [], unknown: [], standings: null, at: null, period: null };
 
   // fx.json sits next to score.json on the live-data branch; GitHub serves it through a 5-minute cache, and the job
@@ -62,6 +63,10 @@
     // missing from it would be dropped (Dec 16, 2026: the key error dropped all 622 rostered players on every visit)
     var n = 0; Object.keys((ros && ros.rosters) || {}).forEach(function (tid) { n += ((ros.rosters[tid] || {}).rosterItems || []).length; });
     if (n < 100) throw new Error('Fantrax sent ' + n + ' rostered players, not a whole league' + (ros && ros.error ? ': ' + (ros.error.message || '') : ''));
+    // the same for one team left out: its whole roster would show as dropped
+    var got = {}; Object.keys(ros.rosters).forEach(function (tid) { var t = ros.rosters[tid] || {}, gm = (t.rosterItems || []).length ? teamCode(tid, t.teamName) : null; if (gm) got[gm] = 1; });
+    var gone = DP.meta.gms.filter(function (g) { return !got[g.code]; });
+    if (gone.length) throw new Error('Fantrax sent no roster for ' + gone.map(function (g) { return g.name; }).join(', '));
     var byId = {}; DP.players.forEach(function (p) { byId[p.id] = p; });
     var seen = {}, changes = [], slots = 0, unknown = [];
     Object.keys(ros.rosters || {}).forEach(function (tid) {
@@ -138,6 +143,9 @@
         }).filter(function (x) { return x.t; });
       }
       live.changes = r.changes; live.unknown = r.unknown; live.at = new Date(at); live.state = 'ok';
+      // the last read is days old (a key that expired, a job that stopped) and still the newest there is: use it, but
+      // show its date like any other old Fantrax copy instead of "Live"
+      if (Date.now() - at > OLD_MS) { FX.fetched = fx.at; live.state = 'nightly'; live.why = 'stale'; }
       var stChanged = live.standings && JSON.stringify(live.standings.map(function (x) { return [x.t, x.W, x.L, x.T]; })) !==
         JSON.stringify((DP.league.standings || []).map(function (x) { return [x.t, x.W, x.L, x.T]; }));
       if (r.changes.length || stChanged) { E.init(); DP._ts = null; DP.simCache = null; }
@@ -154,7 +162,7 @@
   };
 
   live.describe = function (c) {
-    if (c.type === 'cap') return '<span class="pos">$</span> ' + esc(U.teamName(c.to)) + (c.adj > c.was ? ' took in ' : ' sent ') + U.m(Math.abs(c.adj - c.was), 1) + ' of cap space: its 2026-27 cap is now ' + U.m(c.cap, 1);
+    if (c.type === 'cap') return '<span class="pos">$</span> ' + esc(U.teamName(c.to)) + (c.adj > c.was ? ' took in ' : ' sent ') + U.m(Math.abs(c.adj - c.was), 1) + ' of cap space: its ' + DP.sy(0) + ' cap is now ' + U.m(c.cap, 1);
     var p = c.p, money = function (s) { return c.ct === 'MNR' ? 'MNR' : c.ct + ' ' + U.m(s / 1e6); };
     if (c.type === 'add') return esc(U.teamName(c.to)) + ' added ' + DP.ui.plink(p) + ' (' + money(c.sal) + ')';
     if (c.type === 'drop') return esc(U.teamName(c.from)) + ' dropped ' + DP.ui.plink(p);
@@ -187,8 +195,8 @@
       if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly build; they appear after the next build.</p>';
     } else if (live.state === 'fail' || live.state === 'nightly') {
       h += live.state === 'fail' ? '<p class="small bad">The latest Fantrax rosters could not be loaded' + (live.err ? ' (' + esc(live.err) + ')' : '') + '. Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '.</p>'
-        : '<p class="small">Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '. ' +
-          (live.why === 'nokey' ? 'Live reads start once the league\'s Fantrax key is in place (below).' : live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
+        : '<p class="small">Showing the rosters and standings from ' + (live.why === 'stale' ? 'the live job\'s last read' : 'the nightly build') + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '. ' +
+          (live.why === 'nokey' ? 'Live reads start once the league\'s Fantrax key is in place (below).' : live.why === 'stale' ? 'Nothing newer has come in since then.' : live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
       if (U.fxStale()) h += live.meaning();
       h += '<p class="small muted"><b>For the commissioner:</b> the site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The last Fantrax read is ' + esc(live.ago()) + ' old, so the key is probably missing or refused (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>).' : '') + '</p>';
     }

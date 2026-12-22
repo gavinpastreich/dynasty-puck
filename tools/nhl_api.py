@@ -15,6 +15,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
 UA = "Mozilla/5.0 (DynastyPuckHQ data build; github.com/gavinpastreich/dynasty-puck)"
 OFFLINE = os.environ.get("DP_OFFLINE") == "1"
+with open(os.path.join(os.path.dirname(HERE), "config", "league.json"), encoding="utf-8") as _f:
+    _y0 = int(str(json.load(_f).get("season", "2026-27"))[:4])
+SEASON = _y0 * 10000 + _y0 + 1   # the season the site is on, as the NHL writes it (20262027): `season` in config/league.json
 REFRESH = set()  # cache-key prefixes to force-refresh
 
 
@@ -161,7 +164,7 @@ def date_exp(start, end, game_type=2):
 def stats_report(kind, report, season, game_type=2):
     """Bulk season report, e.g. kind='skater', report='realtime', season=20252026 (every row, paged)."""
     url = f"{STATS}/{kind}/{report}?isAggregate=false&isGame=false&cayenneExp={season_exp(season, game_type)}"
-    d = get_paged(url, f"stats_{kind}_{report}_{season}_{game_type}", max_age_days=None if season < 20262027 else 1)
+    d = get_paged(url, f"stats_{kind}_{report}_{season}_{game_type}", max_age_days=None if season < SEASON else 1)
     return (d or {}).get("data", [])
 
 
@@ -176,7 +179,7 @@ def team_games(season, report, game_type=2):
     """Per-game team rows for a season (one row per team per game), e.g. report='realtime' (hits, blocks, takeaways,
     shots, opponent, home/road) or 'summary' (goals for/against). Past seasons are cached for good."""
     url = f"{STATS}/team/{report}?isAggregate=false&isGame=true&cayenneExp={season_exp(season, game_type)}"
-    d = get_paged(url, f"teamgames_{report}_{season}_{game_type}", max_age_days=None if season < 20262027 else 0.25,
+    d = get_paged(url, f"teamgames_{report}_{season}_{game_type}", max_age_days=None if season < SEASON else 0.25,
                   sort=("gameId", "teamId"), uniq=("gameId", "teamId"))
     return (d or {}).get("data", [])
 
@@ -197,15 +200,15 @@ def search_player(name):
     return get(url, "search_" + name.lower(), max_age_days=30) or []
 
 
-def club_schedule(team, season="20262027"):
+def club_schedule(team, season=str(SEASON)):
     return get(f"{WEB}/club-schedule-season/{team}/{season}", f"sched_{team}_{season}", max_age_days=3)
 
 
 def draft_picks(year):
-    return get(f"{WEB}/draft/picks/{year}/all", f"draft_{year}", max_age_days=None if year < 2026 else 14)
+    return get(f"{WEB}/draft/picks/{year}/all", f"draft_{year}", max_age_days=None if year < SEASON // 10000 else 14)
 
 
-def roster(team, season="20262027"):
+def roster(team, season=str(SEASON)):
     return get(f"{WEB}/roster/{team}/{season}", f"roster_{team}_{season}", max_age_days=3)
 
 

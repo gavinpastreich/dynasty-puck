@@ -21,18 +21,18 @@
       out.push({ d: tr.date, k: 'trade', teams: tr.teams.slice(), w: 5, html: '<b>Trade</b>: ' + tr.teams.map(function (t) {
         var got = tr.moves.filter(function (m) { return m.to === t; });
         return U.teamChip(t, { link: 1 }) + ' got ' + (got.length ? got.map(function (m) { var p = m.id && E.byId[m.id]; return p ? ui.plink(p) : esc(U.fxLabel(m.label)); }).join(', ') : 'nothing listed');
-      }).join('; ') + '. <a href="#/history">Trade History →</a>' });
+      }).join('; ') + (U.moveSpan(tr) ? ' <span class="faint small">(some time ' + esc(U.moveDate(tr)) + ')</span>' : '') + '. <a href="#/history">Trade History →</a>' });
     });
     // adds and drops (one item per team per day)
     var md = {};
     (DP.league.moves || []).forEach(function (m) {
       if (m.type !== 'add' && m.type !== 'drop') return;
       var t = m.type === 'add' ? m.to : m.from, k = m.d + '|' + t;
-      (md[k] = md[k] || { d: m.d, t: t, add: [], drop: [] })[m.type].push(m);
+      (md[k] = md[k] || { d: m.d, t: t, gap: U.moveSpan(m) ? U.moveDate(m) : '', add: [], drop: [] })[m.type].push(m);
     });
     Object.keys(md).forEach(function (k) {
       var x = md[k], nm = function (m) { var p = E.byId[m.id]; return p ? ui.plink(p) : esc(m.n); };
-      out.push({ d: x.d, k: 'move', teams: [x.t], w: 3, html: U.teamChip(x.t, { link: 1 }) + (x.add.length ? ' added ' + x.add.map(nm).join(', ') : '') + (x.add.length && x.drop.length ? ';' : '') + (x.drop.length ? ' dropped ' + x.drop.map(nm).join(', ') : '') + '.' });
+      out.push({ d: x.d, k: 'move', teams: [x.t], w: 3, html: U.teamChip(x.t, { link: 1 }) + (x.add.length ? ' added ' + x.add.map(nm).join(', ') : '') + (x.add.length && x.drop.length ? ';' : '') + (x.drop.length ? ' dropped ' + x.drop.map(nm).join(', ') : '') + (x.gap ? ' <span class="faint small">(some time ' + esc(x.gap) + ')</span>' : '') + '.' });
     });
     // weekly results
     E.history().weeks.forEach(function (w) {

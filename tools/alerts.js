@@ -111,7 +111,7 @@ async function doDaily() {
   const desc = (x) => x.type === 'add' ? `${x.to} added ${x.n} (${x.ct}${x.ct === 'MNR' ? '' : ' ' + m(x.sal / 1e6)})`
     : x.type === 'drop' ? `${x.from} dropped ${x.n}` : x.type === 'move' || x.type === 'pick' || x.type === 'cap' ? `${x.n}: ${x.from || 'league'} → ${x.to || 'league'}` : `${x.n} (${x.to}): now ${x.ct} ${m(x.sal / 1e6)}`;
   for (const t of E.teams) {
-    const lines = moves.filter((x) => x.from === t || x.to === t).map(desc);
+    const lines = moves.filter((x) => x.from === t || x.to === t).map((x) => desc(x) + (U.moveSpan(x) ? ` (some time ${U.moveDate(x)})` : ''));
     E.rosters[t].filter((p) => p.inj && p.inj[3] >= yday && p.r).forEach((p) => lines.push(`Injury: ${p.n} ${p.inj[0]}${p.inj[1] ? ' (' + p.inj[1] + ')' : ''}${p.inj[2] ? ', ' + p.inj[2] : ''}`));
     // line and power-play moves for this roster since yesterday (Daily Faceoff depth charts, data/depthlog.js)
     const kind = { line: 'line', pp: 'power play', g: 'net' };
@@ -207,8 +207,8 @@ async function doWeekly() {
   }
   const since = new Date(d - 7 * 864e5).toISOString().slice(0, 10), mv = (DP.league.moves || []).filter((x) => x.d >= since);
   if (mv.length) {
-    H('<h3>Roster moves this week</h3><ul style="padding-left:18px">' + mv.map((x) => `<li>${esc(x.d)}: ${esc(x.type === 'move' || x.type === 'pick' || x.type === 'cap' ? x.n + ': ' + (x.from || 'league') + ' → ' + (x.to || 'league') : x.type === 'add' ? x.to + ' added ' + x.n : x.type === 'drop' ? x.from + ' dropped ' + x.n : x.n + ' contract change')}</li>`).join('') + '</ul>');
-    T('ROSTER MOVES'); mv.forEach((x) => T(`- ${x.d} ${x.type} ${x.n}`)); T('');
+    H('<h3>Roster moves this week</h3><ul style="padding-left:18px">' + mv.map((x) => `<li>${esc(U.moveDate(x))}: ${esc(x.type === 'move' || x.type === 'pick' || x.type === 'cap' ? x.n + ': ' + (x.from || 'league') + ' → ' + (x.to || 'league') : x.type === 'add' ? x.to + ' added ' + x.n : x.type === 'drop' ? x.from + ' dropped ' + x.n : x.n + ' contract change')}</li>`).join('') + '</ul>');
+    T('ROSTER MOVES'); mv.forEach((x) => T(`- ${U.moveDate(x)} ${x.type} ${x.n}`)); T('');
   }
   const unsub = A.emailAddress ? `mailto:${A.emailAddress}?subject=${encodeURIComponent('Dynasty Puck HQ: unsubscribe')}` : SITE + '#/alerts';
   H(`<p style="color:#818b98;font-size:12px;margin-top:20px">Projections are model estimates. You get this because you signed up on Dynasty Puck HQ. <a href="${unsub}">Unsubscribe</a> (or reply with "unsubscribe").</p></div>`);

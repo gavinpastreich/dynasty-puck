@@ -52,8 +52,19 @@
     return z;
   };
   E.PHI0 = 0.3989422804;
-  E.GP_SEASON = 84;
-  E.YEARS = ['2026-27', '2027-28', '2028-29', '2029-30', '2030-31', '2031-32', '2032-33'];
+  // Seasons come from the data build (DP.meta.season = `season` in config/league.json), so the site moves to the next
+  // one with that setting. Season index 0 = this season everywhere (E.YEARS, caps, contract years). E.Y0 = the calendar
+  // year it starts in: E.Y0 + y = the summer before season y. For text: DP.sy(k) = season k's label ('2026-27' at 0,
+  // '2025-26' at -1), DP.yr(k) = the year E.Y0 + k as text.
+  E.setSeason = function () {
+    var M = DP.meta || {}, y0 = parseInt(M.season, 10) || (M.seasonId ? Math.floor(M.seasonId / 10000) : 2026);
+    E.Y0 = y0;
+    E.GP_SEASON = M.nhlGames || 84;
+    E.YEARS = M.years && M.years.length ? M.years.slice() : [0, 1, 2, 3, 4, 5, 6].map(function (k) { return DP.sy(k); });
+  };
+  DP.sy = function (k) { var y = E.Y0 + (k || 0); return y + '-' + String(y + 1).slice(2); };
+  DP.yr = function (k) { return String(E.Y0 + (k || 0)); };
+  E.setSeason();
   E.DISCOUNT = 0.85;
   E.LAMBDA = 0.5;          // share of cap cost counted against dynasty value (0 = pure talent, 1 = pure surplus)
 
@@ -92,6 +103,7 @@
   E.init = function () {
     var t0 = Date.now();
     var M = DP.meta;
+    E.setSeason();
     E.CAP = M.cap / 1e6;
     E.RULES = M.rules;
     // the goalie categories a team below the goalie minimum loses (config goalieMinCats). Fantrax scores it on GAA and
@@ -195,7 +207,7 @@
     p.G = p.pos === 'G';
     p.D = p.pos === 'D';
     p.slot = p.G ? 'G' : (p.D ? 'D' : 'F');
-    p.age = p.dob ? ageOn(p.dob, '2026-09-16') : p.fxage;
+    p.age = p.dob ? ageOn(p.dob, E.Y0 + '-09-16') : p.fxage;
     // share of his team's games he plays from here: p.av from the data build (recent weeks, injuries left out, tonight's
     // lineup; docs/BUILD_NOTES.md "Availability backtest"), else the projected season GP / 84 (preseason, old files)
     p.avail = typeof p.av === 'number' ? Math.max(0, Math.min(1, p.av)) : Math.max(0, Math.min(1, gp / E.GP_SEASON));
@@ -1038,7 +1050,7 @@
   E.dpwY = function (y) { return E.dollarPerWAR * E.capY(y) / E.capY(0); };
   // age on June 30 of the offseason before season y (y = 1 -> June 30, 2027): RFA rights need age < 27
   E.ageJune30 = function (p, y) {
-    if (p.dob) return ageOn(p.dob, (2026 + y) + '-06-30');
+    if (p.dob) return ageOn(p.dob, (E.Y0 + y) + '-06-30');
     return (p.age || 27) - 0.21 + y;
   };
   // auction salary bands (winning bid sets the term). Each set applies from its offseason until a newer one is added
@@ -1047,7 +1059,7 @@
     var B = E.RULES.bands || {}, ks = Object.keys(B).map(Number).filter(function (k) { return k <= year; }).sort();
     return ks.length ? B[ks[ks.length - 1]].bands : [[1, null, 1]];
   };
-  E.bands = function (y) { return E.bandsFor(2026 + Math.max(0, y)); };
+  E.bands = function (y) { return E.bandsFor(E.Y0 + Math.max(0, y)); };
   E.bandTerm = function (price, y) {
     var b = E.bands(y), term = 1;
     b.forEach(function (r) { if (price >= r[0] - 1e-9) term = r[2]; });
@@ -1142,7 +1154,7 @@
     return Math.max(0, w0 || 0) + E.DISCOUNT * Math.max(0, w[1] || 0) + E.DISCOUNT * E.DISCOUNT * Math.max(0, w[2] || 0);
   }
   function calibrateAuction() {
-    var sold = E.P.filter(function (p) { return p.gm && p.ct === 'BID' && p.c && p.c.signed === 2026; });
+    var sold = E.P.filter(function (p) { return p.gm && p.ct === 'BID' && p.c && p.c.signed === E.Y0; });
     var sv = 0, svv = 0, spent = 0;
     sold.forEach(function (p) { var v = value26(p); sv += v * (p.sal26 - 1); svv += v * v; spent += p.sal26; });
     var k = svv ? sv / svv : 0.3;
@@ -1417,12 +1429,12 @@
       if (p.nhl) seenNhl[p.nhl] = 1;
       out.push({ id: p.id, key: p.nhl ? 'n' + p.nhl : p.id, p: p, owned: owned, inPool: true, stock: q.DV, pros: q._pros, grad: q.grad, yWar: q.yWar });
     });
-    ((DP.prospects || {}).draft2026 || []).forEach(function (r) {
+    ((DP.prospects || {})['draft' + E.Y0] || []).forEach(function (r) {
       if (r.gm || r.fid || !r.nhl || seenNhl[r.nhl]) return;
       var nhlGp = 0;
       (r.car || []).forEach(function (s) { if (s[1] === 'NHL') nhlGp += s[3] || 0; });
       var p = { id: 'n' + r.nhl, n: r.n, t: r.team, pos: r.pos === 'G' ? 'G' : r.pos === 'D' ? 'D' : 'F', gm: null, ct: 'FA', sal: 0, dob: r.dob, sh: r.sh, ht: r.ht, wt: r.wt, nat: r.nat,
-        nhl: r.nhl, dr: [2026, r.rd, r.ov], car: r.car || [], cgp: nhlGp, p26: [0], notInFantrax: true };
+        nhl: r.nhl, dr: [E.Y0, r.rd, r.ov], car: r.car || [], cgp: nhlGp, p26: [0], notInFantrax: true };
       prepPlayer(p);
       if (!p.age) p.age = 18.5;
       var q = asMnr(p);
@@ -1936,15 +1948,17 @@
   // at each slot, smoothed with a decreasing isotonic fit). Fallback: 2026 draftees on rosters sorted by value.
   E.pickCurve = function () {
     if (E._pc && E._pc.v === E.version) return E._pc.c;
-    var n = E.teams.length * 3, raw = [], src = 'rostered 2026 class';
-    var d = DP.league && DP.league.drafts && DP.league.drafts['2026'];
-    if (d && d.picks && d.picks.length) {
-      src = 'league 2026 rookie draft';
+    var n = E.teams.length * 3, raw = [], src = 'rostered ' + E.Y0 + ' class';
+    // the newest rookie draft on file: this season's, or last year's until this summer's is entered (a new season set
+    // before its draft would otherwise value every pick at next to nothing)
+    var ds = (DP.league && DP.league.drafts) || {}, dy = Object.keys(ds).filter(function (y) { return +y <= E.Y0 && ds[y] && ds[y].picks && ds[y].picks.length; }).sort().pop(), d = dy && ds[dy];
+    if (d) {
+      src = 'league ' + dy + ' rookie draft';
       d.picks.slice().sort(function (a, b) { return a.ov - b.ov; }).forEach(function (pk) {
         var p = pk.id && E.byId[pk.id]; raw.push(p ? Math.max(0, p.DV) : 0);
       });
     } else {
-      raw = E.P.filter(function (p) { return p.gm && p.ct === 'MNR' && p.dr && p.dr[0] === 2026; })
+      raw = E.P.filter(function (p) { return p.gm && p.ct === 'MNR' && p.dr && p.dr[0] === E.Y0; })
         .map(function (p) { return Math.max(0, p.DV); }).sort(function (a, b) { return b - a; });
     }
     while (raw.length < n) raw.push((raw[raw.length - 1] || 0.5) * 0.92);
@@ -1990,20 +2004,20 @@
       var cv = c[U((pk.round - 1) * n + k, c)];
       v += (dist ? dist[k] : 1 / n) * cv; flat += cv / n;
     }
-    var w = pk.year <= 2027 ? 1 : pk.year === 2028 ? 0.5 : 0.25;   // later years: regress toward an average slot
-    var years = Math.max(0, pk.year - 2026);
+    var w = pk.year <= E.Y0 + 1 ? 1 : pk.year === E.Y0 + 2 ? 0.5 : 0.25;   // later years: regress toward an average slot
+    var years = Math.max(0, pk.year - E.Y0);
     return (w * v + (1 - w) * flat) * Math.pow(L.disc, years) * L.pick;
   };
   E.expSlot = function (team, year) {
     var d = E.slotDist(team), n = E.teams.length, m = 0;
     for (var k = 0; k < n; k++) m += (d ? d[k] : 1 / n) * (k + 1);
-    var w = year <= 2027 ? 1 : year === 2028 ? 0.5 : 0.25;
+    var w = year <= E.Y0 + 1 ? 1 : year === E.Y0 + 2 ? 0.5 : 0.25;
     return w * m + (1 - w) * (n + 1) / 2;
   };
   function U(i, c) { return Math.max(0, Math.min(c.length - 1, i)); }
   E.pickOverall = function (pk) { return Math.round((pk.round - 1) * E.teams.length + E.expSlot(pk.orig, pk.year)); };
   E.picksOf = function (team) {
-    return (DP.league && DP.league.picks || []).filter(function (p) { return p.owner === team && p.year >= 2027; });
+    return (DP.league && DP.league.picks || []).filter(function (p) { return p.owner === team && p.year > E.Y0; });
   };
   E.pickKey = function (pk) { return pk.year + '-' + pk.round + '-' + pk.orig; };
   E.pickByKey = function (k) {
@@ -2033,7 +2047,7 @@
       t.moves.forEach(function (m) {
         var a = null;
         if (m.kind === 'player' && m.id && E.byId[m.id]) a = { kind: 'player', p: E.byId[m.id] };
-        else if (m.kind === 'pick' && m.year >= 2027) a = { kind: 'pick', pk: { year: m.year, round: m.round, orig: m.orig } };
+        else if (m.kind === 'pick' && m.year > E.Y0) a = { kind: 'pick', pk: { year: m.year, round: m.round, orig: m.orig } };
         else if (m.kind === 'pick') a = { kind: 'usedpick', year: m.year, round: m.round, orig: m.orig };
         else if (m.kind === 'cap') a = { kind: 'cap', amt: m.amt, cur: t.season === DP.meta.season };
         if (!a) return;

@@ -55,7 +55,7 @@
   }
   DP.irCard = function (team) {
     var X = DP.irCheck(team); if (!X.rows.length) return '';
-    var h = '<div class="card span2" id="tj-ir"><h2>🩹 IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the 2026-27 cap; activating one adds his salary back. ' +
+    var h = '<div class="card span2" id="tj-ir"><h2>🩹 IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the ' + DP.sy(0) + ' cap; activating one adds his salary back. ' +
       'Cap space now <b>' + U.m(X.space) + '</b>. Status from Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + '.</div>';
     h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
       X.rows.map(function (r) {
@@ -118,11 +118,11 @@
       // on the last day: hours and minutes ("0 days 0 hours" at 11:30 PM said nothing)
       var cdBox = function (n, l) { return '<div><div class="cd-n num">' + n + '</div><div class="cd-l">' + l + '</div></div>'; };
       if (cd) h += '<div class="countdown">' + (cd.d ? cdBox(cd.d, cd.d === 1 ? 'day' : 'days') + cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') : cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') + cdBox(cd.m, cd.m === 1 ? 'minute' : 'minutes')) + '<div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
-        'Trades made after it wait for the offseason, and a player traded after it loses his new team\'s hometown discount at the 2027 auction.</div></div>';
+        'Trades made after it wait for the offseason, and a player traded after it loses his new team\'s hometown discount at the ' + DP.yr(1) + ' auction.</div></div>';
       else h += DP.deadlineNote ? DP.deadlineNote() : '<div class="callout warn">The trade deadline has passed.</div>';
       h += '<div class="card flush"><h2>Buyers and sellers</h2><div class="hint">Every team\'s status from its title odds (contender / bubble / not contending), cap space right now (and, under it, what is left once the IR players the projection has back this season are activated) and its three weakest categories in the projections for the rest of the season (rank of 14). Sellers\' chips = their best players on deals that end within two seasons; contenders are buying, and a bubble team has to pick a lane.</div><div id="dl-teams" style="padding:0 12px 12px"></div></div>';
-      h += '<div class="card flush" style="margin-top:14px"><h2>🏷️ Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the 2027 auction) on non-contenders, by projected 2026-27 WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" style="padding:0 12px 12px"></div></div>';
-      if (me) h += '<div class="card flush" style="margin-top:14px"><h2>🏠 Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the 2027 auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the 2027 auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" style="padding:0 12px 12px"></div></div>';
+      h += '<div class="card flush" style="margin-top:14px"><h2>🏷️ Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the ' + DP.yr(1) + ' auction) on non-contenders, by projected ' + DP.sy(0) + ' WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" style="padding:0 12px 12px"></div></div>';
+      if (me) h += '<div class="card flush" style="margin-top:14px"><h2>🏠 Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the ' + DP.yr(1) + ' auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the ' + DP.yr(1) + ' auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" style="padding:0 12px 12px"></div></div>';
       el.innerHTML = h;
       var weak = function (t) { return DP.weakCats(TS[t], 3).map(function (c) { return E.CATS[c].l; }); };
       var chips = function (t) {
@@ -138,7 +138,7 @@
           { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.c.po; }, f: function (r) { return U.pct(r.c.po); } },
           { k: 'sp', ph: 1, l: 'Cap space', cls: 'num', v: function (r) { return r.sp; }, f: function (r) { return '<span class="' + (r.sp < 1 ? 'bad' : '') + '">' + U.m(r.sp) + '</span>' + DP.irBackNote(r.ir); } },
           { k: 'weak', l: 'Weakest cats', v: null, f: function (r) { return '<span class="small">' + weak(r.t).map(esc).join(', ') + '</span>'; } },
-          { k: 'chips', l: 'Sellers\' chips', title: 'A non-contender\'s two best players whose deals end within two seasons (then UFA), with projected 2026-27 WAR', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ui.injBadge(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + ' WAR</span>'; }).join(', ') + '</span>' : '<span class="faint small">' + (r.c.tier === 'contender' ? 'buying' : 'pick a lane') + '</span>'; } },
+          { k: 'chips', l: 'Sellers\' chips', title: 'A non-contender\'s two best players whose deals end within two seasons (then UFA), with projected ' + DP.sy(0) + ' WAR', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ui.injBadge(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + ' WAR</span>'; }).join(', ') + '</span>' : '<span class="faint small">' + (r.c.tier === 'contender' ? 'buying' : 'pick a lane') + '</span>'; } },
           { k: 'go', l: '', v: null, f: function (r) { return r.t === me ? '' : '<a class="btn sm" href="' + U.hash('trade', null, { t: me ? me + ',' + r.t : r.t }) + '">' + (E.tradesClosed() ? 'Plan an offseason trade' : 'Build a trade') + '</a>'; }, csv: false }
         ]
       });
@@ -149,8 +149,8 @@
           { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p, { pos: 1 }); } },
           { k: 'gm', l: 'Owner', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } },
           { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return U.m(p.sal26); } },
-          { k: 'war', ph: 1, l: 'WAR 26-27', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); }, title: 'Projected 2026-27 WAR (model)' },
-          { k: 'price', ph: 1, l: '2027 price', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.price : null; }, f: function (p) { var x = DP.htdValue(p); return x ? U.m(x.price, 1) + ' <span class="faint small">' + x.term + 'y</span>' : '–'; }, title: 'Model estimate of his 2027 auction price (middle) and the term that price sets' },
+          { k: 'war', ph: 1, l: 'WAR ' + DP.sy(0).slice(2), cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); }, title: 'Projected ' + DP.sy(0) + ' WAR (model)' },
+          { k: 'price', ph: 1, l: DP.yr(1) + ' price', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.price : null; }, f: function (p) { var x = DP.htdValue(p); return x ? U.m(x.price, 1) + ' <span class="faint small">' + x.term + 'y</span>' : '–'; }, title: 'Model estimate of his ' + DP.yr(1) + ' auction price (middle) and the term that price sets' },
           { k: 'htd', ph: 1, l: 'Hometown discount', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.total : null; }, f: function (p) { var x = DP.htdValue(p); return x ? '<b>' + U.m(x.total, 2) + '</b>' + (x.term > 1 ? ' <span class="faint small">' + U.m(x.perYr, 2) + '/yr × ' + x.term + '</span>' : '') : '–'; } }
         ].concat(extra || []);
       };
@@ -369,14 +369,27 @@
   // lineup as set in Fantrax), instead of five pages giving five numbers with the reason in the fine print (seventh HQ
   // usability test: 76, 77, 75, 83 and 82% for one matchup)
   DP.bestWeekSim = function (A, B, w, gi) { return DP.E.simWeek(A, B, 3000, w * 97 + gi); };
+  // teams a and b (lineups A and B) simulated for week w, always drawn in the schedule's order, so both managers read the
+  // same odds: the Matchup page drew Team A first, and one week-14 matchup was 37-55 from one side and 40-53 from the other
+  DP.weekSim = function (a, b, A, B, w, n) {
+    var gs = ((DP.meta || {}).h2h || []).filter(function (g) { return g[0] === w; }), at = function (x, y) { return gs.some(function (g) { return g[1] === x && g[2] === y; }); };
+    if (at(a, b) || (!at(b, a) && a < b)) return DP.E.simWeek(A, B, n, w * 31 + 7);
+    var mc = DP.E.simWeek(B, A, n, w * 31 + 7), dist = {};
+    Object.keys(mc.dist).forEach(function (k) { dist[k.split('-').reverse().join('-')] = mc.dist[k]; });
+    return { win: mc.loss, loss: mc.win, tie: mc.tie, dist: dist };
+  };
+  var BO = {};
   DP.bestOdds = function (wi, team) {
     var E = DP.E, w = wi + 1, gs = ((DP.meta || {}).h2h || []).filter(function (g) { return g[0] === w; }), gi = -1;
     gs.forEach(function (g, i) { if (gi < 0 && (g[1] === team || g[2] === team)) gi = i; });
     if (gi < 0) return null;
-    var g = gs[gi], mc = DP.bestWeekSim(E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), E.teamWeek(E.rosters[g[2]], wi, { injuries: true }), w, gi);
+    var g = gs[gi], ck = E.version + '|' + w + '|' + gi;   // kept while the data stands: the Season Grid asks for every week left
+    // a week still open: the baseline is that same best lineup with the injured benched, already worked out
+    var lu = function (t) { var b = wi >= E.openFrom() && E.baseline[t] && E.baseline[t][wi]; return b || E.teamWeek(E.rosters[t], wi, { injuries: true }); };
+    var mc = BO[ck] || (BO[ck] = DP.bestWeekSim(lu(g[1]), lu(g[2]), w, gi));
     return g[1] === team ? { win: mc.win, loss: mc.loss, tie: mc.tie } : { win: mc.loss, loss: mc.win, tie: mc.tie };
   };
-  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Preview. Opponent Scouting and Pickups pit your lineup against the one they have set in Fantrax; the Matchup sim and Scenario Builder start both best lineups but simulate their own weeks, so a point or two apart is the draw.';
+  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Preview. Opponent Scouting and Pickups pit your lineup against the one they have set in Fantrax; the Matchup sim starts both best lineups but simulates its own 6,000 weeks, so a point or two apart is the draw.';
   DP.midWeekNote = function () {
     var E = DP.E, sc = DP.league.score, act = E.actual();
     if (!sc || sc.final || !sc.teams || !act || sc.week !== act.done + 1) return '';
@@ -549,7 +562,7 @@
         DP.statTile('Trades after deadline', String(X.late.length), E.deadlineText() || 'no deadline set') + '</div>';
       if (stale) h += '<div class="callout warn"><b>To do: the Fantrax API key.</b> The cap and roster checks here use Fantrax\'s rosters from ' + esc(U.fxText()) + ', the last time Fantrax answered: ' + (flags ? '' : 'no team was over the cap or the roster limit then, but ') + 'moves since then aren\'t checked. Fantrax\'s league API has needed a key since Dec 16: save it as the GitHub secret <code>FANTRAX_API_KEY</code> (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>) and the next refresh brings everything up to date.</div>';
       else if (!flags) h += '<div class="callout good">✓ No team is over the cap or the roster limit' + (X.late.length ? '' : ', and no trade is dated after the deadline') + '.</div>';
-      h += '<div class="card flush"><h2>💰 Cap and roster, every team</h2><div class="hint">2026-27 cap space against each team\'s own cap (traded cap included), what IR and Minors slots take off it, dead cap from dropped contracts, and Active + Bench count (limit ' + X.lim + ').</div><div id="cm-cap" style="padding:0 12px 12px"></div></div>';
+      h += '<div class="card flush"><h2>💰 Cap and roster, every team</h2><div class="hint">' + DP.sy(0) + ' cap space against each team\'s own cap (traded cap included), what IR and Minors slots take off it, dead cap from dropped contracts, and Active + Bench count (limit ' + X.lim + ').</div><div id="cm-cap" style="padding:0 12px 12px"></div></div>';
       h += '<div class="grid g2" style="margin-top:14px">';
       h += '<div class="card"><h2>🥅 Goalie minimum misses</h2><div class="hint">Weeks a team\'s locked lineup had fewer than ' + X.minGP + ' goalie games, which loses ' + esc(E.gMinLabel()) + ' (' + esc(E.gMinWhy()) + ').</div>' +
         (X.gmiss.length ? '<ul class="list-plain">' + X.gmiss.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="small muted" style="margin-left:auto">week ' + x.n + ' · ' + x.g + ' goalie GP · <a href="' + U.hash('live', null, { w: x.n }) + '">box score</a></span></li>'; }).join('') + '</ul>' : '<p class="small muted">None this season.</p>') + '</div>';
@@ -601,7 +614,7 @@
     Object.keys(W.groups || {}).forEach(function (g) { W.groups[g].teams.forEach(function (c) { teams[c] = g; }); });
     var norm = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
     Object.keys(W.rosters || {}).forEach(function (c) { if (Array.isArray(W.rosters[c])) W.rosters[c].forEach(function (n) { named[norm((W.aliases || {})[n] || n)] = c; }); });
-    // W.out: on a list, then withdrew or ruled out injured ({c, d, why}); he stays with that country, marked out
+    // W.out: on a list, then withdrew, ruled out injured or cut ({c, d, why}); he stays with that country, marked out
     var out = {};
     Object.keys(W.out || {}).forEach(function (n) { out[norm((W.aliases || {})[n] || n)] = W.out[n]; });
     // a player named to a roster plays for that country, even when the nationality on file differs (Boumedienne: FIN on file, Sweden's roster)
@@ -680,7 +693,7 @@
     if (!mine.length && !out.length) return null;
     var last = DP.wjcShort;   // "H. Brzustewicz": one team can own two players with the same last name
     var names = function (rs, k) { return rs.slice(0, k).map(function (r) { return esc(last(r)) + ' ' + (FLAG[r.nat] || ''); }).join(', ') + (rs.length > k ? ' +' + (rs.length - k) : ''); };
-    var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why === 'injured' ? 'injured' : 'withdrew') + ')'; }).join(', ') : '';
+    var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why || 'withdrew') + ')'; }).join(', ') : '';
     var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
     if (today < W.games[0].d) { // calendar days (Eastern) to opening day
       var dd = Math.round((Date.parse(W.games[0].d + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5);
@@ -755,7 +768,7 @@
           { k: 'line', l: 'This season', v: null, f: function (r) { var l = r.r && r.r.lines && r.r.lines[0]; return l ? '<span class="small">' + esc(l[0]) + ' ' + (r.p.slot === 'G' || r.p.G ? l[2] + ' GP' : l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'tour', l: 'At the tournament', v: function (r) { var t = DP.wjcLine(r.p); return t ? (t.G ? t.gp : t.pts + t.gp / 100) : null; }, f: function (r) { var t = DP.wjcLine(r.p); return t ? '<span class="small nw">' + esc(wjcText(t)) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'stock', l: 'Stock', cls: 'num', v: function (r) { return r.r ? r.r.stock : null; }, f: function (r) { return r.r ? U.fmt(r.r.stock, 1) + ' <span class="faint small">#' + r.r.rank + '</span>' : '<span class="faint">–</span>'; } },
-          { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : r.out ? -1 : 0; }, f: function (r) { return r.named ? (DP.wjcFinal(W, r.named) ? '<span class="badge good">named</span>' : '<span class="badge" title="On a camp or preliminary list: can still be cut">camp list</span>') : r.out ? '<span class="badge warn">' + (r.out.why === 'injured' ? 'out, injured' : 'withdrew') + '</span> <span class="faint small nw">' + esc(U.date(new Date(r.out.d + 'T12:00:00Z'))) + '</span>' : '<span class="faint small">–</span>'; } }
+          { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : r.out ? -1 : 0; }, f: function (r) { return r.named ? (DP.wjcFinal(W, r.named) ? '<span class="badge good">named</span>' : '<span class="badge" title="On a camp or preliminary list: can still be cut">camp list</span>') : r.out ? '<span class="badge warn">' + (r.out.why === 'injured' ? 'out, injured' : r.out.why || 'withdrew') + '</span> <span class="faint small nw">' + esc(U.date(new Date(r.out.d + 'T12:00:00Z'))) + '</span>' : '<span class="faint small">–</span>'; } }
         ]
       });
     }

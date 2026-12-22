@@ -12,7 +12,7 @@
   var GPA = [[3.85, 'A'], [3.5, 'A-'], [3.15, 'B+'], [2.85, 'B'], [2.5, 'B-'], [2.15, 'C+'], [1.85, 'C'], [-1, 'D']];
   var KEYS = [['res', 'Results', '🏒'], ['lin', 'Lineup calls', '🪑'], ['wav', 'Waiver wire', '🛒'], ['trd', 'Trades', '🤝'], ['val', 'Roster value', '📈']];
   DP.GRADE_KEYS = KEYS;
-  var WEEK_START = 0.6, YEAR0 = '2026 offseason';
+  var WEEK_START = 0.6, YEAR0 = (DP.yr ? DP.yr(0) : '2026') + ' offseason';
 
   // the cut-offs in words: a grade's letter comes from its rank's place between first (0) and last (1) among the teams
   // with a number (the footnote said "top 15% A", but with 11 teams in Trades ranks 1-2 get an A: eighth data audit)
@@ -32,7 +32,7 @@
     });
   }
   DP.letterFromGpa = function (x) { return GPA.filter(function (g) { return x >= g[0]; })[0][1]; };
-  function inYear(tr) { return tr.season === DP.meta.season || tr.season === YEAR0 || (tr.date || '') >= '2026-07-01'; }
+  function inYear(tr) { return tr.season === DP.meta.season || tr.season === YEAR0 || (tr.date || '') >= DP.yr(0) + '-07-01'; }
 
   // the whole report: needs data/values.js (DP.values) and the week files (details) loaded
   DP.gmReport = function (details) {
@@ -108,10 +108,10 @@
   // a few lines per GM, all from the numbers above
   function notes(r) {
     var out = [];
-    if (r.bestAdd) { var a = r.bestAdd.a; out.push('Best pickup: ' + (a.p ? ui.plink(a.p) : esc(a.m.n)) + ' (' + dt(a.m.d) + (a.kept && a.v1 !== null ? ', worth ' + U.fmt(a.v1, 1) + ' now' : ', since moved on') + (a.st && a.st.wk ? ', started ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') : '') + ').'); }
-    if (r.worstDrop) out.push('Got away: ' + (r.worstDrop.p ? ui.plink(r.worstDrop.p) : esc(r.worstDrop.m.n)) + ', dropped ' + dt(r.worstDrop.m.d) + ', up ' + U.fmt(r.worstDrop.d, 1) + ' in value since.');
-    if (r.bestTr && r.bestTr.v >= 0.5) out.push('Best trade: ' + dt(r.bestTr.tr.date) + ' with ' + others(r.bestTr.tr, r.t) + ' (+' + U.fmt(r.bestTr.v, 1) + ' in value today).');
-    if (r.worstTr && r.worstTr.v <= -0.5 && r.worstTr !== r.bestTr) out.push('Costliest trade: ' + dt(r.worstTr.tr.date) + ' with ' + others(r.worstTr.tr, r.t) + ' (' + U.fmt(r.worstTr.v, 1) + ').');
+    if (r.bestAdd) { var a = r.bestAdd.a; out.push('Best pickup: ' + (a.p ? ui.plink(a.p) : esc(a.m.n)) + ' (' + U.moveDate(a.m) + (a.kept && a.v1 !== null ? ', worth ' + U.fmt(a.v1, 1) + ' now' : ', since moved on') + (a.st && a.st.wk ? ', started ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') : '') + ').'); }
+    if (r.worstDrop) out.push('Got away: ' + (r.worstDrop.p ? ui.plink(r.worstDrop.p) : esc(r.worstDrop.m.n)) + ', dropped ' + U.moveDate(r.worstDrop.m) + ', up ' + U.fmt(r.worstDrop.d, 1) + ' in value since.');
+    if (r.bestTr && r.bestTr.v >= 0.5) out.push('Best trade: ' + U.moveDate(r.bestTr.tr) + ' with ' + others(r.bestTr.tr, r.t) + ' (+' + U.fmt(r.bestTr.v, 1) + ' in value today).');
+    if (r.worstTr && r.worstTr.v <= -0.5 && r.worstTr !== r.bestTr) out.push('Costliest trade: ' + U.moveDate(r.worstTr.tr) + ' with ' + others(r.worstTr.tr, r.t) + ' (' + U.fmt(r.worstTr.v, 1) + ').');
     if (r.linWorst) out.push('Costliest lineup call: week ' + r.linWorst.n + ', ' + DP.regretText(r.linWorst, { team: false }));
     else if (r.linWeeks) out.push('No week where a bench swap would have helped. A clean sheet.');
     if (r.luck !== undefined && Math.abs(r.luck) >= 2) out.push('Luck vs projections: ' + U.fmt(Math.abs(r.luck), 1) + ' category points ' + (r.luck > 0 ? 'above' : 'below') + ' what the projections expected (not graded).');
@@ -146,7 +146,7 @@
                 KEYS.map(function (k) { return '<td class="nw">' + gl(r.g[k[0]]) + ' <span class="small num">' + num(r, k[0]) + '</span></td>'; }).join('') +
                 '<td class="num small">' + (r.luck !== undefined ? ui.delta(r.luck, 1) : '–') + '</td></tr>';
             }).join('') + '</tbody></table></div></div>';
-          hh += '<p class="small muted">How it is measured: <b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the 2026 offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: ' + letterRule() + '; overall = the average.</p>';
+          hh += '<p class="small muted">How it is measured: <b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the ' + DP.yr(0) + ' offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: ' + letterRule() + '; overall = the average.</p>';
           var keep = function (r, i) { return me ? r.t === me : i < 2; }, nHid = G.rows.filter(function (r, i) { return !keep(r, i); }).length;
           hh += '<div data-xbox><div class="grid g2" style="margin-top:14px">' + G.rows.map(function (r, i) {
             return '<div class="card grcard' + (r.t === me ? ' mine' : '') + (keep(r, i) ? '' : ' xrow') + '" id="gr-' + esc(r.t) + '" style="--tc:' + U.teamColor(r.t) + '"><h2>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<span style="margin-left:auto">' + DP.gradeChip(r.overall) + '</span></h2>' +

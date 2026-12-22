@@ -208,7 +208,7 @@ if (WJ) {
   const onRoster = {}; Object.keys(WJ.W.rosters || {}).forEach((c) => WJ.W.rosters[c].forEach((n) => { onRoster[nm((WJ.W.aliases || {})[n] || n)] = c; }));
   // W.out: on a list, then withdrew or ruled out; listed under that country and marked out, never also named
   const outs = {}; Object.keys(WJ.W.out || {}).forEach((n) => { outs[nm((WJ.W.aliases || {})[n] || n)] = WJ.W.out[n]; });
-  ok(Object.keys(WJ.W.out || {}).every((n) => { const o = WJ.W.out[n]; return WJ.teams[o.c] && /^\d{4}-\d\d-\d\d$/.test(o.d) && o.d <= WJ.W.start && ['withdrew', 'injured'].indexOf(o.why) >= 0 && onRoster[nm((WJ.W.aliases || {})[n] || n)] !== o.c; }), 'World Juniors: each player out has a country in the tournament, a date, a reason, and is off that roster');
+  ok(Object.keys(WJ.W.out || {}).every((n) => { const o = WJ.W.out[n]; return WJ.teams[o.c] && /^\d{4}-\d\d-\d\d$/.test(o.d) && o.d <= WJ.W.start && ['withdrew', 'injured', 'cut'].indexOf(o.why) >= 0 && onRoster[nm((WJ.W.aliases || {})[n] || n)] !== o.c; }), 'World Juniors: each player out has a country in the tournament, a date, a reason, and is off that roster');
   ok(WJ.rows.every((r) => r.named === (onRoster[nm(r.p.n)] || null) && r.out === (r.named ? null : outs[nm(r.p.n)] || null) && r.nat === (r.named || (r.out && r.out.c) || r.p.nat) && (r.onFile === (r.nat !== r.p.nat ? r.p.nat : null))), 'World Juniors: named players listed under the country they are named for, players out under the country they left');
   // home to-do line: only from two weeks before to the end, only for teams with a prospect named (or out), and today's games are that day's
   if (DP.wjcTodo) {
@@ -301,7 +301,21 @@ ok(!wfiles.length || (goals.top.length && goals.top[0].v === mx), `records: most
 // ---- since your last visit (league-wide parts)
 const SD = DP.sinceData(null, Date.now() - 7 * 864e5);
 ok(SD.items.every((it) => it.html && it.ic), 'since: items render');
-ok((DP.league.trades || []).filter((t) => t.date >= SD.d0).length === 0 || SD.items.some((it) => it.ic === '🔁'), 'since: recent trades are listed');
+ok((DP.league.trades || []).filter((t) => (t.seen ? Date.parse(t.seen) + 36e5 > SD.since : t.date >= SD.d0)).length === 0 || SD.items.some((it) => it.ic === '🔁'), 'since: recent trades are listed');
+
+{ // moves seen before the visit the same day aren't new again; ones made in a gap that began before the visit say so
+  const keep = DP.league.moves, mv = { d: '2026-12-22', id: '*x*', type: 'add', to: E.teams[0], n: 'X', prev: '2026-12-15T12:32:56+00:00', seen: '2026-12-22T21:13:32+00:00' };
+  DP.league.moves = [mv];
+  const line = (at) => DP.sinceData(null, Date.parse(at)).items.map((i) => i.html).find((x) => /pickup/.test(x));
+  ok(!line('2026-12-22T23:30:00Z') && /1 pickup /.test(line('2026-12-20T12:00:00Z') || '') && /Dec 15\u201322/.test(line('2026-12-20T12:00:00Z')) && !/some time/.test(line('2026-12-14T12:00:00Z')), 'since: pickups are new once, with the gap they were made in');
+  DP.league.moves = keep;
+}
+{ // the live feed: estimated lineups don't replace the real ones unless they bring more games
+  load(['assets/js/pages-live.js']);
+  const F = DP.scoreFeed, cur = { week: 13, to: '2026-12-21', asOf: '2026-12-22T21:14+00:00', teams: { A: 1 } }, sc = (o) => Object.assign({}, cur, { asOf: '2026-12-22T22:50+00:00' }, o), est = { period: 12 };
+  ok(F.better(sc({}), cur) && !F.better(cur, sc({})) && F.better(sc({ est }), null) && F.better(sc({ week: 14, est }), cur) && !F.better(sc({ test: true }), cur), 'live feed: newer numbers and later weeks replace the page\'s score');
+  ok(!F.better(sc({ est, live: { games: [{ st: 'pre' }] } }), cur) && F.better(sc({ est, live: { games: [{ st: 'live' }] } }), cur) && F.better(sc({ est, to: '2026-12-22' }), cur) && F.better(sc({ est }), Object.assign({ est }, cur)), 'live feed: estimated lineups replace the real ones only with more games');
+}
 
 // ---- Market Movers (data/values.js from tools/value_history.js)
 const V = DP.values;
@@ -821,6 +835,8 @@ if (DP.simPre && DP.simPre.built === DP.meta.built) {
   const by = {}; G.rows.forEach((r) => { by[r.t] = r; });
   ok(G.rows.every((r) => r.cells.every((c) => { const o = by[c.o].cells[c.n - 1]; return o.o === r.t && (!c.res || (o.res === (c.res === 'W' ? 'L' : c.res === 'L' ? 'W' : 'T'))) && (c.p === undefined || near(c.p + o.p, 1, 0.2)); })), 'season grid: both sides of every week agree');
   ok(G.rows.every((r) => { const s = DP.seasonRows(r.t); return r.rec.W === s.filter((x) => x.res === 'W').length && r.rec.L === s.filter((x) => x.res === 'L').length; }), 'season grid: records match the season rows');
+  const E1 = E.lockWeek();
+  if (E1 !== null && E1 < E.REG_WEEKS) ok(G.rows.every((r) => { const c = r.cells[E1]; return c.p === undefined || c.p === DP.bestOdds(E1, r.t).win; }), 'season grid: next week\'s chances = the Weekly Preview\'s');
 }
 ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS[k]), 'my page: playoff and fun widgets registered');
 // ---- Scenario Builder: picks are kept in the link; a forced matchup is always won by the picked side; no picks = same sim
@@ -1189,6 +1205,11 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
     const g = gs[0], a = DP.bestOdds(wi, g[1]), b = DP.bestOdds(wi, g[2]);
     const mc = DP.bestWeekSim(E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), E.teamWeek(E.rosters[g[2]], wi, { injuries: true }), wi + 1, 0);
     ok(a && b && a.win === mc.win && b.win === mc.loss && near(a.tie, b.tie, 0), 'best-lineup week odds: the Preview\'s seeded run, from either side');
+    const P1 = DP.weekSim(g[1], g[2], E.baseline[g[1]][wi], E.baseline[g[2]][wi], wi + 1, 2000), P2 = DP.weekSim(g[2], g[1], E.baseline[g[2]][wi], E.baseline[g[1]][wi], wi + 1, 2000);
+    ok(P1.win === P2.loss && P1.loss === P2.win && P1.tie === P2.tie && Object.keys(P1.dist).every((k) => P2.dist[k.split('-').reverse().join('-')] === P1.dist[k]), 'Matchup page: the same odds and scores whichever team is Team A');
+    ok(/DP\.weekSim\(a, b, A, B, w, 6000\)/.test(fs.readFileSync(path.join(ROOT, 'assets/js/pages-sims.js'), 'utf8')), 'Matchup page draws through DP.weekSim');
+    const up = DP.meta.h2h.find((m) => m[0] === E.REG_WEEKS - 1), TP = DP.tapeMeetings(up[1], up[2]);
+    ok(TP.sim && (TP.sim.live || TP.sim.win === DP.bestOdds(TP.sim.n - 1, up[1]).win), 'Tale of the Tape: the next meeting has the Weekly Preview\'s odds');
     const X = DP.scoutData(g[1], wi);
     ok(!X || (X.best && X.best.win === a.win), 'Opponent Scouting carries the Preview\'s both-best number');
   }
@@ -1480,7 +1501,7 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   const lw = E.lockWeek();
   if (lw !== null) ok(E.weekOpts(lw) && E.weekOpts(lw).injuries === true && (lw === 0 || E.weekOpts(lw - 1) === undefined), 'E.weekOpts: the injury rule for open weeks only');
   // labels
-  ok(/A 2026 pick is valued as the player drafted with it/.test(src('assets/js/pages-trade.js')), 'Trade History scoreboard hint: a used 2026 pick = the player drafted with it');
+  ok(/A ' \+ DP\.yr\(0\) \+ ' pick is valued as the player drafted with it/.test(src('assets/js/pages-trade.js')), 'Trade History scoreboard hint: a used 2026 pick = the player drafted with it');
   ok(/U\.m\(by, by < 0\.095 \? 2 : 1\)/.test(src('assets/js/pages-trade.js')), 'Trade Finder cap badge: small amounts keep two decimals (not "$0.0M over")');
   ok(/row\('Age', function \(p\) \{ return p\.age \? \+U\.ageNow\(p\)\.toFixed\(1\)/.test(src('assets/js/pages-players.js')), 'Compare: age today with one decimal');
   ok(/a season below replacement counts as 0 WAR/.test(src('assets/js/pages-info.js')), 'Rules 4 states that a season\'s WAR is floored at 0');

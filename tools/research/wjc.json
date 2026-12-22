@@ -1,5 +1,5 @@
 {
-  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'final' = the countries whose list is the tournament roster; any other country's list is a camp or preliminary list, and the page says so. 'out' = players who were on a list and then withdrew or were ruled out (name -> country, date, why: 'withdrew' or 'injured'); the page shows them as out. 'status' notes are shown on the page as written. 'games' = the group games (date, start time in Eastern time, the two countries, the city), 'playoffs' = the playoff slots.",
+  "_what": "2027 IIHF World Junior Championship (World Juniors page). Edit 'rosters' when the national teams name their rosters: country code -> player names exactly as listed. 'aliases' maps a roster name to the name the site uses (nicknames). 'rosterNotes' says how final each list is (shown on the page). 'final' = the countries whose list is the tournament roster; any other country's list is a camp or preliminary list, and the page says so. 'out' = players who were on a list and then withdrew, were ruled out or were cut (name -> country, date, why: 'withdrew', 'injured' or 'cut'); the page shows them as out. 'status' notes are shown on the page as written. 'games' = the group games (date, start time in Eastern time, the two countries, the city), 'playoffs' = the playoff slots.",
   "name": "2027 IIHF World Junior Championship",
   "start": "2026-12-26",
   "end": "2027-01-05",
@@ -51,7 +51,7 @@
   ],
   "status": [
     "Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
-    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway and Czechia (the federation's nomination for the tournament). Still camp or preliminary lists, cut down before December 26: the United States, Finland, Slovakia, Germany, Switzerland and Latvia. A player missing from a camp list can still be added, and one on it can still be cut."
+    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway, Czechia (the federation's nomination for the tournament) and Slovakia (December 22). Still camp or preliminary lists, as of December 22: the United States, Finland, Germany, Switzerland and Latvia. Final rosters are due December 23 (Switzerland), by December 24 (the United States and Finland) and December 25 (Latvia); Germany makes its last cut just before the tournament. A player missing from a camp list can still be added, and one on it can still be cut."
   ],
   "rosters": {
     "CAN": [
@@ -122,7 +122,6 @@
       "Ivan Berčík",
       "Lucian Bernat",
       "Jakub Dubravík",
-      "Samuel Hybský",
       "Ján Chovan",
       "Tomáš Chrenko",
       "Timothy Kazda",
@@ -132,7 +131,6 @@
       "Adam Nemec",
       "Michal Svrček",
       "Andreas Straka",
-      "Maxim Šimko",
       "Tobias Tomík",
       "Lukáš Tomka"
     ],
@@ -334,12 +332,12 @@
       "Linus Loob Trygg"
     ]
   },
-  "final": ["CAN", "SWE", "NOR", "CZE"],
+  "final": ["CAN", "SWE", "NOR", "CZE", "SVK"],
   "rosterNotes": {
     "CAN": "final roster, named December 7",
-    "USA": "preliminary camp roster, named November 30; 27 left after Will Horcoff (December 14) and Charlie Trethewey (December 17) withdrew; final 25 due by December 24",
-    "SVK": "preliminary list for the final preparation phase, named November 26; 27 left after defenceman Matúš Lisý was ruled out injured (December 16); no final roster yet",
-    "DEU": "second camp list (26), named December 11; one more cut before the tournament (final list reported for December 21)",
+    "USA": "preliminary camp roster, named November 30; 27 left after Will Horcoff (December 14) and Charlie Trethewey (December 17) withdrew; two more cuts to come, final 25 due by December 24",
+    "SVK": "final 25, named December 22: forwards Samuel Hybský and Maxim Šimko were cut, and defenceman Matúš Lisý is out injured",
+    "DEU": "second camp list (26), named December 11; one more cut before the tournament. The final list was reported for December 21, but none had been published when this page was checked on December 22",
     "SWE": "final 25, named December 4; Karl Annborn replaced the injured Ola Palme on December 9",
     "CZE": "the federation's 25-player nomination for the tournament (December 2), with reserves on standby; some outlets still call it a camp roster",
     "FIN": "camp group of 25, named December 12; the tournament roster is named at the end of camp (by December 24)",
@@ -367,13 +365,23 @@
       "c": "SWE",
       "d": "2026-12-09",
       "why": "injured"
+    },
+    "Samuel Hybský": {
+      "c": "SVK",
+      "d": "2026-12-22",
+      "why": "cut"
+    },
+    "Maxim Šimko": {
+      "c": "SVK",
+      "d": "2026-12-22",
+      "why": "cut"
     }
   },
   "aliases": {
     "Mikey Berchild": "Michael Berchild",
     "Will Horcoff": "William Horcoff"
   },
-  "checked": "2026-12-18",
+  "checked": "2026-12-22",
   "sources": [
     {
       "name": "Wikipedia: 2027 World Junior Ice Hockey Championships",
@@ -454,6 +462,26 @@
     {
       "name": "Norwegian federation: Norway's squad (Norwegian)",
       "url": "https://www.hockey.no/nyheter/2026/her-er-norges-tropp-til-u20-vm-i-canada/"
+    },
+    {
+      "name": "TASR: Slovakia's final roster (Slovak)",
+      "url": "https://www.teraz.sk/sport/treneri-reprezentacie-sr-20-vyradili-t/1017516-clanok.html"
+    },
+    {
+      "name": "Sportnet: Slovakia's 25 players (Slovak)",
+      "url": "https://sportnet.sme.sk/spravy/hokej-zaverecna-nominacia-slovensko-ms-u-20-2027/"
+    },
+    {
+      "name": "NHL.com: schedule and results",
+      "url": "https://www.nhl.com/news/topic/world-junior-championship/world-junior-championship-2027-schedule-results-television-tv"
+    },
+    {
+      "name": "Latvian federation: roster due December 25 (Latvian)",
+      "url": "https://www.lhf.lv/jaunumi/latvijas-juniori-pedeja-parbaudes-spele-piekapjas-asv-izlasei"
+    },
+    {
+      "name": "Hockey.com: roster changes by country",
+      "url": "https://www.hockey.com/world-juniors/2027"
     }
   ],
   "games": [
@@ -654,5 +682,5 @@
       "v": "Edmonton"
     }
   ],
-  "gamesNote": "Start times are Eastern (ET), as NHL.com lists them (September 22). The top four in each group reach the quarterfinals; the pairings aren't set until the group stage ends."
+  "gamesNote": "Start times are Eastern (ET), as NHL.com lists them (checked December 22). The top four in each group reach the quarterfinals; the pairings aren't set until the group stage ends."
 }

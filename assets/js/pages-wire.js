@@ -6,7 +6,6 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
   var KIND = { add: ['Add', 'good'], drop: ['Drop', 'bad'], move: ['Trade', 'info'], pick: ['Pick', 'info'], cap: ['Cap space', 'warn'] };
-  function day(d) { return U.date(new Date(d + 'T12:00:00Z')); }
 
   // value of a player on the first night on file on or after date d (null = not on file)
   DP.valueAt = function (id, d) {
@@ -77,13 +76,13 @@
           var score = function (a) { return (a.d || 0) + 0.6 * a.st.wk; };
           var best = pk.slice().sort(function (a, b) { return score(b) - score(a); }).slice(0, 10);
           var li = function (a) {
-            return '<li><div class="fml">' + ui.pcell(a.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(day(a.m.d)) + ' · ' + U.teamLabel(a.m.to) + (a.kept ? '' : ' · <span class="faint">since moved on</span>') + (a.st.wk ? ' · ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') + ' started: ' + esc(lineTxt(a.p, a.st)) : ' · not started yet') + '</div></div>' +
+            return '<li><div class="fml">' + ui.pcell(a.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(U.moveDate(a.m)) + ' · ' + U.teamLabel(a.m.to) + (a.kept ? '' : ' · <span class="faint">since moved on</span>') + (a.st.wk ? ' · ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') + ' started: ' + esc(lineTxt(a.p, a.st)) : ' · not started yet') + '</div></div>' +
               '<span class="fmr small">' + (a.v0 === null ? '–' : U.fmt(a.v0, 1)) + ' → <b>' + (a.v1 === null ? '–' : U.fmt(a.v1, 1)) + '</b><br>' + ui.delta(a.d, 1) + '</span></li>';
           };
           var gone = X.drops.filter(function (d) { return d.p && d.d !== null && d.d > 0.3; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 8);
           hh += '<div class="grid g2"><div class="card"><h2>🏅 Best pickups of the season</h2><div class="hint">Value gained since the add plus weeks in the adding team\'s locked lineup. Value then → now (model estimate).</div>' + (best.length ? '<ul class="list-plain fmlist">' + best.map(li).join('') + '</ul>' : '<p class="small muted">No pickups yet.</p>') + '</div>';
           hh += '<div class="card"><h2>🎣 The ones that got away</h2><div class="hint">Dropped players whose value has gone up most since.</div>' + (gone.length ? '<ul class="list-plain fmlist">' + gone.map(function (d) {
-            return '<li><div class="fml">' + ui.pcell(d.p, { pos: 1 }) + '<div class="fmd small muted">dropped ' + esc(day(d.m.d)) + ' by ' + U.teamLabel(d.m.from) + ' · now ' + (d.gm ? 'with ' + U.teamLabel(d.gm) : 'a free agent') + '</div></div><span class="fmr small">' + U.fmt(d.v0, 1) + ' → <b>' + U.fmt(d.v1, 1) + '</b><br>' + ui.delta(d.d, 1) + '</span></li>';
+            return '<li><div class="fml">' + ui.pcell(d.p, { pos: 1 }) + '<div class="fmd small muted">dropped ' + esc(U.moveDate(d.m)) + ' by ' + U.teamLabel(d.m.from) + ' · now ' + (d.gm ? 'with ' + U.teamLabel(d.gm) : 'a free agent') + '</div></div><span class="fmr small">' + U.fmt(d.v0, 1) + ' → <b>' + U.fmt(d.v1, 1) + '</b><br>' + ui.delta(d.d, 1) + '</span></li>';
           }).join('') + '</ul>' : '<p class="small muted">No dropped player has gained much value since.</p>') + '</div></div>';
           var A = X.act.slice().sort(function (a, b) { return b.total - a.total; });
           hh += '<div class="card" style="margin-top:14px"><h2>📊 GM activity</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Adds</th><th class="num">Drops</th><th class="num">Trades</th><th class="num">Cap space traded</th></tr></thead><tbody>' +
@@ -97,7 +96,7 @@
             filters: [{ l: 'Type', opts: [['', 'All'], ['add', 'Adds'], ['drop', 'Drops'], ['move', 'Trades'], ['pick', 'Picks'], ['cap', 'Cap space']], fn: function (m, v) { return m.type === v; } },
               { l: 'Team', opts: [['', 'Everyone']].concat(E.teams.map(function (t) { return [t, U.teamName(t)]; })), fn: function (m, v) { return m.to === v || m.from === v; }, def: q.team || '' }],
             cols: [
-              { k: 'd', l: 'Date seen', title: 'The night the nightly sync saw the move (Fantrax\'s own time can be the day before)', v: function (m) { return m.d; }, f: function (m) { return '<span class="small nw">' + esc(day(m.d)) + '</span>'; } },
+              { k: 'd', l: 'Date seen', title: 'The night the nightly sync saw the move (Fantrax\'s own time can be the day before). Two dates: Fantrax couldn\'t be read in between, so the move came some time from the first to the second', v: function (m) { return m.d; }, f: function (m) { return '<span class="small nw">' + esc(U.moveDate(m)) + '</span>'; } },
               { k: 'type', l: 'Type', v: function (m) { return m.type; }, f: function (m) { var k = KIND[m.type] || [m.type, '']; return '<span class="badge ' + k[1] + '">' + esc(k[0]) + '</span>'; } },
               { k: 'n', l: 'What', v: function (m) { return m.n; }, f: function (m) { var p = DP.E.byId[m.id]; return p ? ui.pcell(p, { pos: 1 }) : esc(U.fxLabel(m.n)); } },
               { k: 'from', l: 'From', v: function (m) { return m.from || ''; }, f: function (m) { return m.from ? U.teamLabel(m.from) : '<span class="muted">FA</span>'; } },

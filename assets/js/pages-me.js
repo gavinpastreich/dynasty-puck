@@ -54,13 +54,18 @@
   };
   DP.sinceData = function (me, since) {
     var E = DP.E, d0 = new Date(since).toISOString().slice(0, 10), out = { since: since, d0: d0, items: [] };
-    var trades = (DP.league.trades || []).filter(function (t) { return t.date >= d0; });
-    var moves = (DP.league.moves || []).filter(function (m) { return m.d >= d0; });
+    // new since the visit: entries with snapshot times by the time they were seen (an hour for the build to publish), so a
+    // second visit the same day doesn't list them again; older entries by day
+    var fresh = function (x) { var s = Date.parse(x.seen); return isNaN(s) ? (x.d || x.date) >= d0 : s + 36e5 > since; };
+    var trades = (DP.league.trades || []).filter(fresh);
+    var moves = (DP.league.moves || []).filter(fresh);
     if (trades.length) out.items.push({ ic: '🔁', html: trades.length + ' trade' + (trades.length > 1 ? 's' : '') + ': ' + trades.slice(0, 3).map(function (t) { return t.teams.map(esc).join(' / '); }).join('; '), href: '#/history' });
     var adds = moves.filter(function (m) { return m.type === 'add'; }), drops = moves.filter(function (m) { return m.type === 'drop'; });
     if (adds.length || drops.length) {
       var mine = me ? moves.filter(function (m) { return (m.to === me || m.from === me) && (m.type === 'add' || m.type === 'drop'); }).length : 0;
-      out.items.push({ ic: '📝', html: adds.length + ' pickup' + (adds.length === 1 ? '' : 's') + ' and ' + drops.length + ' drop' + (drops.length === 1 ? '' : 's') + ' around the league' + (mine ? ' (' + mine + ' yours)' : ''), href: '#/home' });
+      // seen since the visit, but made in a gap that began before it: some may be older than the visit
+      var gap = adds.concat(drops).filter(function (m) { var s = U.moveSpan(m); return s && +s[0] < since; })[0], gapTxt = gap ? ' <span class="faint small">(new here; made some time ' + esc(U.moveDate(gap)) + ', when Fantrax couldn\'t be read)</span>' : '';
+      out.items.push({ ic: '📝', html: adds.length + ' pickup' + (adds.length === 1 ? '' : 's') + ' and ' + drops.length + ' drop' + (drops.length === 1 ? '' : 's') + ' around the league' + (mine ? ' (' + mine + ' yours)' : '') + gapTxt, href: '#/moves' });
     }
     if (me) {
       var hurt = E.rosters[me].filter(function (p) { return p.inj && p.inj[3] >= d0; });

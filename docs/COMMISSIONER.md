@@ -12,8 +12,9 @@ Everything below runs on GitHub. None of it uses Claude, and all of it is free o
 | **Deploy** (`.github/workflows/deploy.yml`) | Every push to `main` | Publishes the site to GitHub Pages (`main` as it is when the job runs, so a deploy queued behind the nightly never puts older data back). Deploys and nightly refreshes take turns in one queue (`concurrency: pages`, `queue: max`), so none is dropped while another runs |
 
 The site also re-synced Fantrax live every time someone opened it, so rosters and lineups were never more than a page load old.
-That stopped on Dec 16, 2026, when Fantrax's API began requiring a key (see **Fantrax API key** below); until the key is
-in, the nightly keeps the last good Fantrax snapshot and every page says how old it is.
+That stopped on Dec 16, 2026, when Fantrax's API began requiring a key (see **Fantrax API key** below). With the key
+(saved Dec 22, 2026) the nightly and the live scoreboard read Fantrax for the site. If Fantrax ever refuses it, the site
+keeps the last good Fantrax snapshot and every page says how old it is.
 
 To run a job right now: GitHub → **Actions** → pick the workflow → **Run workflow**. If a run fails, GitHub emails you and the
 site keeps the last good version. The nightly refresh ends with sanity checks; if one fails (for example the scoreboard
@@ -115,11 +116,15 @@ What updates itself vs. what needs you:
 
 ## Fantrax API key (needed since December 16, 2026)
 
+**Status: the key was saved on Dec 22, 2026, and rosters, standings and lineups came through that evening** (621 rostered
+players, 14 teams, week 12 scored from the standings). The rest of this section is for a new or expired key: if every
+page shows a yellow note with an old Fantrax date again, check the key first (steps 1-3).
+
 On Dec 16, 2026 Fantrax started refusing requests without an API key ("This API requires an API key"). The nightly
 build read that as an empty league for two days (every roster blank, 622 fake drops). That's fixed: a refusal, or a
 feed without a whole league in it, now keeps the last good rosters (from Dec 15, 12:32 UTC) and the Data & Updates
-page says the sync failed. **Until a key is added, the site can't see roster moves, trades or standings changes**
-made after Dec 15; NHL stats, projections and everything else keep updating.
+page says the sync failed. **Without a working key the site can't see roster moves, trades or standings changes**
+made after the last good sync; NHL stats, projections and everything else keep updating.
 
 1. Signed in to the commissioner's Fantrax account, open **https://www.fantrax.com/developer** and fill in
    **Request an API Key** (checked 2026-12-18):
@@ -165,8 +170,8 @@ first seen after nights with no snapshot that take in the deadline, can't be pla
 shown with a yellow **(unconfirmed)** note (Contracts & Cap, Offseason Planner, Auction War Room), keeping the current
 team as the likely holder. Check those players' dates in Fantrax's transaction log before the auction.
 
-Until the key is in, the Live Scoreboard can't read each week's locked lineups after Week 12 (the last one in the Dec 15
-snapshot): it scores the week with each team's Week 12 lineup and says "estimated lineups" at the top and on Home, and
+Without a key, the Live Scoreboard can't read each week's locked lineups after the last one in the last good
+snapshot: it scores the week with each team's lineup from then and says "estimated lineups" at the top and on Home, and
 those weeks don't count in the site's standings, records or history. Fantrax has the real scores.
 
 The lineup alerts can't see lineups either. The lock reminder still goes out, but it says the site can't check the lineup
@@ -174,7 +179,7 @@ this time (rather than judge the Dec 15 lineup), there's no last-hour "still not
 lineup watch is off with a line saying why. Lineup checks on the site (Home, Team, Opponent Scouting) say
 "as of Dec 15, the last time Fantrax answered".
 
-Until the key is in, every page shows a yellow note with the date of the last Fantrax snapshot (rosters, lineups,
+Without a key, every page shows a yellow note with the date of the last Fantrax snapshot (rosters, lineups,
 contracts and standings are from then; NHL stats and projections stay current). It goes away by itself after the first
 build that reaches Fantrax.
 
@@ -207,11 +212,11 @@ CZE, SVK, DEU, CHE, LVA, NOR. Say how final each list is under `"rosterNotes"` (
 named November 30"`), shown under the country on the page, and list the countries whose list is the tournament roster
 under `"final"` (e.g. `["CAN", "SWE"]`): the page marks everyone else's as a camp list. If a roster uses a nickname the site doesn't (Will vs William),
 add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then the site's name). A player who was on a
-list and then withdrew or got hurt goes under `"out"` (and comes off the roster list):
-`"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew` or `injured`); the page keeps him
-under that country, marked out. As of 2026-12-18 all ten countries are in: Canada, Sweden, Norway and Czechia final, the
-rest camp lists. Replace each camp list with the final one when it's named (Germany Dec 21, Switzerland Dec 23, USA and
-Finland by Dec 24, Latvia Dec 25, Slovakia no date given). The nightly build copies the file into `data/research.js`.
+list and then withdrew, got hurt or was cut goes under `"out"` (and comes off the roster list):
+`"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew`, `injured` or `cut`); the page keeps him
+under that country, marked out. As of 2026-12-22 all ten countries are in: Canada, Sweden, Norway, Czechia and
+Slovakia final, the rest camp lists. Replace each camp list with the final one when it's named (Germany was due Dec 21,
+not published by Dec 22; Switzerland Dec 23, USA and Finland by Dec 24, Latvia Dec 25). The nightly build copies the file into `data/research.js`.
 
 ## Commissioner Checks page
 
@@ -230,17 +235,47 @@ everyone re-subscribes.
 
 1. Fantrax usually creates a new league ID when a league is renewed. Copy it from the league URL
    (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`.
-2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, and add the new `capByYear` values.
-3. Create the new raw folder with the new contract sheet, the Fantrax CSV exports (skaters and goalies: last season's
-   official stats + the new projections, same file names as before) and the H2H schedule text.
+2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, the new `capByYear` values,
+   `capNote` (its text is shown under Contracts & Cap),
+   `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the
+   NHL's season is ever not 84 games.)
+3. Create the new raw folder with:
+   - the new contract sheet. It needs a column per season (`2027-28`, `2028-29`, ...) and the two tabs
+     `2028 Offseason Action` and `2027 Offseason Action`; the first tab needs the columns `Age (9/16/27)` and `2028-29`,
+     the second `2027-28`. A missing tab, or a missing column on those two, stops the build with its name; a missing
+     season column on the main tab is read as empty, so check the headings there.
+   - the Fantrax CSV exports (skaters and goalies: last season's official stats + the new projections). Either number them
+     for their season (`...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`) or keep the old names.
+   - the H2H schedule text (`h2h_schedule_fantrax.txt`).
+   - a copy of last season's `league/` folder (trade history, league drafts, cap penalties; the penalties are read by
+     season column, so old years drop out by themselves). Add the summer's rookie draft as `league/draft_2027_rookie.xlsx`, tabs
+     `Rookies 2027` and `2027 Rookie Draft`, laid out like 2026's. Until then the pick values use the newest draft on file (2026).
 4. After the league draft, add the new year to `leagueDraft.pickYears` (Fantrax's pick list is used automatically).
-5. Commit, then watch **Actions → Nightly data refresh** go green.
+5. Add the next draft board, `tools/research/board_2030.json` (same layout as `board_2029.json`), and replace
+   `tools/research/wjc.json` with the new World Juniors.
+6. Commit, then watch **Actions → Nightly data refresh** go green.
 
-Before the first 2027-28 build, plan a code pass too (checked 2026-12-18): about 170 lines of code still name 2026-27 or
-its dates. Most are labels ("2026-27 projection"), but some are logic: the contract sheet's season column names in
-`tools/build_data.py` (`"2026-27"`, `"2027-28"`), `E.YEARS` in `assets/js/engine.js` (index 0 = 2026-27, which the cap and
-contract arrays follow), `NHL_GAMES`, the 2026 rookie draft, and dates in pages-trade/cap/overview/info. Do it in a
-scratch copy with the new season's files, list what changes with
-`grep -rn "2026-27\|2027-28" tools assets/js`, and run every check before the new folder goes live. Set the
+**What follows `season` by itself** (since 2026-12-22): the season labels and column names, caps and contract years, ages,
+the contract sheet's columns and tabs, the Fantrax file names, the NHL schedule and rosters, last season's and the older
+NHL stats, the NHL draft class, the draft boards and the draft tracker's year, pick values, the raw folder the nightly
+saves, and the page text ("2026-27 projection", "2027 auction"). In code: `E.Y0`, `DP.sy(k)` and `DP.yr(k)` in
+`assets/js/engine.js` (season k's label, year k; 0 = this season), `sy(k)` and `sid(k)` in `tools/build_data.py`,
+`SEASON` in `tools/nhl_api.py`. Use them instead of typing a year.
+
+**Still by hand** (text to re-read, not logic, unless it says so; line numbers as of 2026-12-22):
+- `assets/js/pages-cap.js`: 67, 189 and 230 (the "2027 tab" formula, read from `initialAuctionRfa.sheet2027Tab` in the
+  config), 219 (notes on the 2026 auction the price model is fitted on), 287 (which deals end in the UFA auction).
+- `assets/js/pages-info.js`, Rules & Methods: 150 (auction bands and the offseasons they cover), 153 (RFA formulas), 164-165
+  (data sources), 169, 172-173, 184 and 197 (seasons the checks were run on), 262 (known limits: caps after 2028-29, one
+  auction); 458 (the example schedule). Line 173 also reads three takeaway levels by season
+  id (`20232024` to `20252026`) and shows fixed text once the build stops loading 2023-24 (2028-29).
+- `assets/js/pages-trade.js`: 602 ("Pick-heavy deals dominate the 2026 offseason").
+- `tools/build_data.py`: 3058 (says when the playoff settings were confirmed).
+- "since 2025-26" (pages-info 230, pages-mypage 264, pages-mywidgets 85, player 345) is the league's first season in the
+  trade log: leave it as long as the old trade files are copied across.
+- Comments that mention 2026-27 can stay.
+
+Rehearse in a scratch copy with the new season's files and run every check before the new folder goes live. Some test
+scripts still name 2026-27 dates (`check_draft.js`, `check_season.js`). Set the
 auction up and run it **before** this checklist, not after: the auction room builds next season's auction from this
 season's books, so once the site is on 2027-28 it would build 2028-29's. (It checks the date and refuses.)

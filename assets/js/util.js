@@ -248,6 +248,19 @@
   // the opponent's lineup the odds are figured against: "as set", or the day of the site's old Fantrax copy (fourth HQ
   // usability test: the dashboard's 9.2 expected cats used a Tuesday lineup and didn't say so)
   U.oppSetText = function () { return 'their Fantrax lineup ' + (U.fxStale() ? 'as of ' + U.fxDate().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'as set'); };
+  // a roster move or logged trade first seen after nights with no Fantrax snapshot: [the last snapshot before it, the one
+  // that showed it]. Null when the two are at most a day and a half apart: then the day it was seen is close enough
+  U.moveSpan = function (m) {
+    var a = m.prev && m.seen ? new Date(m.prev) : null, b = a ? new Date(m.seen) : null;
+    return a && !isNaN(a) && !isNaN(b) && b - a > 1.5 * 864e5 ? [a, b] : null;
+  };
+  // its date as text: 'Dec 14', or 'Dec 15–22' when it was made some time in a gap (17 moves from the week without a
+  // Fantrax key all read "Dec 22" on every page but the trade log's note)
+  U.moveDate = function (m) {
+    var s = U.moveSpan(m); if (!s) return U.date(new Date((m.d || m.date) + 'T12:00:00Z'));
+    var a = U.date(s[0]), b = U.date(s[1]);
+    return a + '–' + (a.split(' ')[0] === b.split(' ')[0] ? b.split(' ')[1] : b);
+  };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);

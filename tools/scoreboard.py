@@ -110,8 +110,13 @@ def period_lineups(period, teams, snap=None):
             d = FX._fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}&period={period}")
             out = {code(tid): [(it["id"], it.get("position")) for it in t.get("rosterItems", []) if it.get("status") == "ACTIVE"]
                    for tid, t in (d.get("rosters") or {}).items()}
-            if out and any(out.values()):
+            # every team or none: the live job keeps what it gets for the whole week, so half an answer would leave the
+            # other teams without a score all night
+            gone = [c for c in ((t or {}).get("code") or tid for tid, t in (teams or {}).items()) if not out.get(c)]
+            if out and any(out.values()) and not gone:
                 return out
+            if gone:
+                print(f"  ! Fantrax lineups for period {period} came without {len(gone)} of {len(teams)} teams: not used")
         except Exception as e:
             print(f"  ! Fantrax lineups for period {period} failed: {e}")
     cur = (snap or {}).get("current") or {}
@@ -140,8 +145,9 @@ def fx_period(snap, now):
     return ps[-1]["n"] if ps else None
 
 
-def fx_overlay(period, fetch):
-    """{period, rosters, standings} for fx.json, or None when Fantrax doesn't send a whole league."""
+def fx_overlay(period, fetch, known=None):
+    """{period, rosters, standings} for fx.json, or None when Fantrax doesn't send a whole league (`known` = the
+    snapshot's teams: one of them missing from the answer would lose all its players on the site)."""
     import fantrax_api as FX
     ros = fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}" + (f"&period={period}" if period else ""))
     teams, n = {}, 0
@@ -150,7 +156,7 @@ def fx_overlay(period, fetch):
                   "contract": {"name": (it.get("contract") or {}).get("name")}} for it in t.get("rosterItems") or [] if it.get("id")]
         n += len(items)
         teams[tid] = {"teamName": t.get("teamName"), "salaryCap": t.get("salaryCap"), "rosterItems": items}
-    if n < FX.MIN_ROSTERED:
+    if n < FX.MIN_ROSTERED or FX.missing_teams(teams, known):
         return None
     try:
         st = fetch(f"getStandings?leagueId={FX.LEAGUE_ID}")
@@ -168,7 +174,7 @@ def fx_refresh(path, snap, now, fetch=None, log=print):
     if not FX.API_KEY or API.OFFLINE or FX.LEAGUE_SERVER or (snap or {}).get("source") == "league-server":
         return False   # (a league living on the app's league server has nothing to sync from Fantrax)
     try:
-        fx = fx_overlay(fx_period(snap, now), fetch or FX._fetch)
+        fx = fx_overlay(fx_period(snap, now), fetch or FX._fetch, (snap or {}).get("teams"))
     except Exception as e:
         log(f"  ! Fantrax rosters for the site failed: {e}")
         return False
@@ -197,6 +203,17 @@ def last_lineups(snap):
     if cur.get("period") and cur.get("active"):
         return cur["period"], {c: [(fid, None) for fid in ids] for c, ids in cur["active"].items()}
     return None, None
+
+
+def kept_lineups(sc, teams):
+    """{"n": week, "v": lineups} from the last published score.json when it scored its week with that week's own locked
+    lineups for every team (not an estimate), else None. Lineups are locked for the week, so a run that can't read
+    Fantrax goes on with them instead of going back to an older week's lineups."""
+    T = (sc or {}).get("teams") or {}
+    codes = {(t or {}).get("code") or tid for tid, t in (teams or {}).items()}
+    if (sc or {}).get("est") or not (sc or {}).get("week") or not T or codes - set(T) or not all(t.get("active") for t in T.values()):
+        return None
+    return {"n": sc["week"], "v": {c: [(a.strip("*"), None) for a in t["active"]] for c, t in T.items()}}
 
 
 def period_bench(period, teams):
@@ -467,6 +484,9 @@ def scoreboard(weeks, lookup, cor_model, teams, snap=None, now=None, log=print, 
         lineups = period_lineups(w["n"], teams, snap)
         if cache is not None and lineups:
             cache["lineups"] = {"n": w["n"], "v": lineups}
+        kept = (cache or {}).get("kept") or {}
+        if not lineups and kept.get("n") == w["n"]:   # Fantrax failed, but an earlier run read them (tried again next pass)
+            lineups = kept["v"]
         if not lineups:   # this week's lineups can't be read: each team's last locked lineup, as an estimate
             p0, lu0 = last_lineups(snap)
             if lu0 and p0 < w["n"]:
@@ -773,9 +793,11 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
     import time
     meta, by_fid, snap = _published()
     t0, cache, passes, pushes, beat = time.time(), {}, 0, 0, time.time()
-    try:   # the day's starting-goalie listings seen by the last run carry over (the live file holds them)
-        with open(out, encoding="utf-8") as f:
-            lv = (json.load(f) or {}).get("live") or {}
+    try:   # the day's starting-goalie listings seen by the last run carry over (the live file holds them), and so do
+        with open(out, encoding="utf-8") as f:   # this week's locked lineups, for a run that can't read Fantrax
+            last = json.load(f) or {}
+        cache["kept"] = kept_lineups(last, snap.get("teams"))
+        lv = last.get("live") or {}
         if lv.get("sg") and lv.get("date"):
             cache["sg"] = {"date": lv["date"], "hist": lv["sg"], "at": None}
     except Exception:

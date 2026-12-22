@@ -23,7 +23,7 @@
       ['live', '📺', 'Live Scoreboard', 'Every matchup with live NHL stats, updating during games, and the odds with the rest of the week simulated.'],
       ['form', '🔥', 'Hot & Cold', 'The last 14 days against each player\'s projection: who is running hot, who is cold, hot free agents.'],
       ['lines', '🔀', 'Line & PP Changes', 'Night-to-night moves in NHL depth charts: who got promoted to PP1 or the top six, who got scratched, which goalie took the net.'],
-      ['fixtures', '📅', 'Season Grid', 'Every team\'s 24 weeks on one screen: results so far and projected odds ahead.'],
+      ['fixtures', '📅', 'Season Grid', 'Every team\'s ' + DP.meta.weeks.filter(function (w) { return !w.po; }).length + ' weeks on one screen: results so far and projected odds ahead.'],
       ['injuries', '🩹', 'Injuries & Depth', 'The injury report and each NHL team\'s current lines.'],
       ['playoffs', '🏆', 'Playoff Picture', 'The projected bracket, odds by round and through the season, and what this week\'s matchups are worth.']
     ]],
@@ -41,7 +41,7 @@
       ['offseason', '📅', 'Offseason Planner', 'Your roster season by season: ELC choices, RFA prices, who to keep and the cap that leaves.'],
       ['adp', '🏷️', 'Market Check', 'Our 15 categories against Fantrax ADP: the players other managers may undervalue, and the ones they may overrate.'],
       ['punt', '🎯', 'Punt Planner', 'Give up a category or two on purpose: who climbs for your build and what it costs each week.'],
-      ['draftrace', '🏁', 'Draft Race', 'The race for the top 2027 picks, who owns them and what a win costs a rebuilding team.'],
+      ['draftrace', '🏁', 'Draft Race', 'The race for the top ' + (DP.yr ? DP.yr(1) : '2027') + ' picks, who owns them and what a win costs a rebuilding team.'],
       ['aging', '📉', 'Aging Curves', 'When players peak in each of our categories and how fast they decline, from ten NHL seasons, goalies included.'],
       ['usage', '🕒', 'Ice Time', 'Who is getting more minutes and power-play time than last season and over the last two weeks, points per 60 minutes and underused scorers.'],
       ['breakout', '🚀', 'Breakout Watch', 'Young players with a bigger role, promotions and production above their projection, and how often similar players broke out.'],
@@ -51,7 +51,7 @@
     ['Prospects', 'Find the next star before he graduates.', [
       ['radar', '📡', 'Prospect Radar', 'Every prospect ranked by the model, with this season\'s stats, news and a ⭐ watchlist.'],
       ['prospects', '🌱', 'Prospects & MNR', 'Minor-league contracts and how close each player is to graduating (84 GP skaters / 42 goalies).'],
-      ['draft', '🎯', 'Draft Center', 'The 2027 class: live public rankings, risers and fallers, reports, and every team\'s picks.'],
+      ['draft', '🎯', 'Draft Center', 'The ' + DP.yr(1) + ' class: live public rankings, risers and fallers, reports, and every team\'s picks.'],
       ['mock', '🧪', 'Mock Draft', 'Run your own mock with availability odds for your picks.']
     ]],
     ['For fun', 'Bragging rights, with receipts.', [

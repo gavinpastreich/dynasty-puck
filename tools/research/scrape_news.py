@@ -105,12 +105,12 @@ def tracked():
     try:
         with open(os.path.join(ROOT, "data", "prospects.js"), encoding="utf-8") as f:
             pr = json.loads(re.search(r"DP\.prospects=(\{.*\})\s*;?\s*$", f.read(), re.S).group(1))
-        for r in pr.get("draft2026") or []:
+        for r in pr.get(f"draft{ref.year}") or []:
             if r.get("gm") or r.get("fid") or not r.get("nhl") or r["nhl"] in seen:
                 continue
             out.append({"id": "n%s" % r["nhl"], "n": r["n"], "nhl": r["nhl"], "gm": None})
     except Exception as e:   # the news still works without the draft class
-        print("  ! could not read the 2026 draft class:", e)
+        print("  ! could not read this summer's draft class:", e)
     # the Draft Center's classes: everyone on the 2027 tracker and the 2027-2029 boards (no NHL ids yet, so headlines
     # are filed under 'd27:<name key>'). A name the Radar already follows stays with the Radar.
     try:

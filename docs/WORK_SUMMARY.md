@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
-**Period:** Sep 26 – Dec 19, 2026, in one long working session, with breaks.
-**Last updated:** Dec 19, 2026, 22:50 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 299 on `main` (the live site) and 174 more that are only on the staging branch
+**Period:** Sep 26 – Dec 22, 2026, in one long working session, with breaks.
+**Last updated:** Dec 22, 2026, 21:25 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 303 on `main` (the live site) and 180 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## In one minute
@@ -13,28 +13,31 @@
   - It rebuilds itself every night from Fantrax, the NHL and a few public sources.
   - During games a live job updates the scoreboard every 15 minutes.
 - **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) runs the same site
-  with three larger pieces you haven't approved for the live site yet:
+  with two larger pieces you haven't approved for the live site yet:
   - a simpler menu (nine hubs);
-  - a full fantasy-app prototype, the "Potential fantasy app replacement" tab;
   - **the auction room that replaces CouchManagers**, due for the summer 2027 auction.
+- **The fantasy app prototype is hidden** since Dec 22, as you asked, because the league is staying with Fantrax. Its
+  code is kept, and one command brings it back.
 - **Everything is tested before it's pushed.** Each change runs the build, a set of automated rule and data checks, and
   browser runs of every page on a desktop and a phone. On top of that come repeated usability tests, data audits and
   security reviews.
 - **What needs you** is in the next section, and **what to look at** (a review list, page by page) right after it.
-  The most urgent item is the **Fantrax API key**: without it the roster data has been frozen since Dec 15.
-- **Work is paused** as of Dec 19, 22:50 UTC, at your request. "Where work stopped" near the end says exactly what is
-  finished, what is half done and what is open. The site keeps updating by itself (nightly refresh, live scoreboard,
-  alerts); nothing about it depends on Claude running.
+  **The Fantrax API key is in** (you added it on Dec 22): rosters, lineups, contracts and standings are current again.
+- **Newest (Dec 22): the auction room** got everything you asked for on Dec 22: contract calls (ELC and RFA decisions),
+  clocks the commissioner changes live on every device, a nomination queue, and more. A usability test of all that found
+  14 problems, and all 14 are fixed. See "The auction room" below.
+- **Where work stands** is near the end: what is finished and what is open. The site keeps updating by itself (nightly
+  refresh, live scoreboard, alerts); nothing about it depends on Claude running.
 
 ## What needs you
 
 | # | What | Why it matters | Where it's explained |
 |---|---|---|---|
-| 1 | **Add the Fantrax API key** as the GitHub secret `FANTRAX_API_KEY` (repo Settings → Secrets → Actions). | Since Dec 16, Fantrax's API answers only with a key. Until then the site keeps the last good rosters (Dec 15) and says so on every page. Everything else keeps updating. With the key, the next build fills in the missed weeks by itself. | `docs/COMMISSIONER.md` |
-| 2 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign, the app prototype and the auction room reach the live site only when you say so. | staging site; this document |
-| 3 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | `docs/AUCTION_ROOM.md` → Hosting, on the staging branch |
-| 4 | **Confirm the auction's rule settings.** | Each has a labelled default. The open ones: clock lengths, overnight hours, nomination tokens or turns, overnight bids, the roster-spot reserve, the player pool, bid steps and units, a top bid, and a warning or a refusal for a bid over a later season's cap. | `docs/AUCTION_ROOM.md` → Not done yet |
-| 5 | **Let the managers try staging.** | The auction room and the app were tested by scripts and up to 15 automated browsers, not yet by the 14 managers. A practice room with bot teams is on the staging site. | staging → Auction room → Practice |
+| 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | staging site; this document |
+| 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | `docs/AUCTION_ROOM.md` → Hosting, on the staging branch |
+| 3 | **Confirm the auction's rule settings.** | Each has a labelled default. The open ones: clock lengths, overnight hours, nomination tokens or turns, overnight bids, the roster-spot reserve, the player pool, bid steps and units, a top bid, and a warning or a refusal for a bid over a later season's cap. | `docs/AUCTION_ROOM.md` → Not done yet |
+| 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | staging → Auction room → Contract calls |
+| 5 | **Let the managers try staging.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by the 14 managers. A practice room with bot teams is on the staging site. | staging → Auction room → Practice |
 
 ## What to look at (review list)
 
@@ -45,13 +48,13 @@ through it in. Pick your team first (top of any page), so the team pages fill in
 
 | # | Page | What to check | Changed most recently |
 |---|---|---|---|
-| 1 | **Home** and **Team Hub** | Your matchup odds, lineup warnings, the banner saying Fantrax rosters are from Dec 15. | Dec 18-19 (speed, wording) |
+| 1 | **Home** and **Team Hub** | Your matchup odds and lineup warnings, now from today's Fantrax rosters. Are the moves since Dec 15 there? | Dec 18-19 (speed, wording) |
 | 2 | **Trade Machine**, **Trade Finder**, **Trade Value Chart** | Try a trade you know well: do the values, cap effect and counteroffers look sensible? | **Dec 19** (eleventh audit: counteroffers now try every piece; the Value Chart's floor-ceiling uses the lens it shows) |
 | 3 | **Matchup**, **Lineup Check**, **Weekly Preview**, **Pickups**, **Goalie minimum** | This week's numbers against what you see in Fantrax. | Dec 18-19 (tenth audit: one injury rule, locked weeks) |
 | 4 | **Season Sim**, **Playoff Picture**, **Draft Race**, **Scenario Builder** | Playoff and draft odds; pick a matchup result in Scenario Builder. | Dec 17-18 (ninth audit) |
 | 5 | Any **player page** | Dynasty value and range, comps, ice time, EDGE and MoneyPuck cards (credited "Data: MoneyPuck.com"). | Dec 16-18 |
 | 6 | **Rules** (how every model works) | Read entries 4, 5, 18 and 59, reworded today. Say if any explanation is unclear to a manager. | **Dec 19** |
-| 7 | **Data & Updates** | The nightly source check: NHL totals 424/424 match; the Fantrax check is skipped until the key is added. | nightly |
+| 7 | **Data & Updates** | The nightly source check: NHL totals 426/426 match; Fantrax standings and rosters match for all 14 teams. | nightly |
 | 8 | **League guide PDF** (site menu) | Fine to post in the group chat? | Dec 18 |
 
 **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)): not on the live
@@ -60,9 +63,11 @@ site until you say so.
 | # | Piece | What to check |
 |---|---|---|
 | 9 | The **nine-hub menu** | Easier to find things than the live site's menu? |
-| 10 | **Potential fantasy app replacement** tab | Play a sandbox week: lineups, a trade, waivers, the Offseason Center. |
-| 11 | **Auction room** → Practice | Run a practice auction with bot teams: settings, bid rules, bid history, results export, hometown discount, cap view. |
-| 12 | `docs/AUCTION_ROOM.md` and `docs/APP_GOING_LIVE.md` (staging branch) | Hosting choice and the rule settings still open ("What needs you" #3-4). |
+| 10 | **Auction room** → Practice | Run a practice auction with bot teams: settings, bid rules, bid history, results export, hometown discount, cap view. |
+| 11 | **Contract calls** (tick "Make my contract calls first" when you start a practice) | **New.** Are the prices per length right for your own ELC and RFA players? Keep or let go, and watch your cap change. |
+| 12 | **Commissioner** → clocks | **New.** Set how long a nomination lasts and how much time a bid adds, as "leaves at least X" or "adds X". Which one does the league want? |
+| 13 | **Nomination queue**, **Market**, **Board** | **New.** Line players up; see prices against HQ's estimates; put the Board on a TV. Tap any name for his card. |
+| 14 | `docs/AUCTION_ROOM.md` (staging branch) | Hosting choice and the rule settings still open ("What needs you" #2-3). |
 
 **Documents:** `docs/BUILD_NOTES.md` explains how every number is made, including each audit and what was tried and
 left out. `docs/COMMISSIONER.md` is the upkeep guide.
@@ -78,7 +83,7 @@ left out. `docs/COMMISSIONER.md` is the upkeep guide.
 | How every number is made (methods, backtests, what was tried and left out) | `docs/BUILD_NOTES.md` |
 | League guide PDF for the group chat | `assets/Dynasty-Puck-HQ-Guide.pdf` (also in the site menu), rebuilt Dec 18 |
 | Auction room manual, hosting and runbook | `docs/AUCTION_ROOM.md` (staging branch) |
-| The fantasy app prototype, and what going live would take | `docs/APP_GOING_LIVE.md` (staging branch) |
+| The fantasy app prototype (hidden), how to bring it back, and what going live would take | `docs/APP_GOING_LIVE.md` (staging branch) |
 | Ideas list, with what has been built | `docs/IDEAS.md` |
 
 ## The live site, step by step
@@ -134,8 +139,9 @@ left out. `docs/COMMISSIONER.md` is the upkeep guide.
 **Dec 18 — two outside breakages fixed, then quality work.**
 
 - **Fantrax started requiring an API key on Dec 16**, and one nightly build wiped the rosters.
-  - The fix: keep the last good data, say on every page when the Fantrax data is old, and recover the missed weeks once
-    the key is in.
+  - The fix: keep the last good data, say on every page when the Fantrax data is old, and catch up once the key is in.
+    You added the key on Dec 22. The refresh that evening read 621 rostered players and logged 17 moves since Dec 15.
+    It also scored week 12, the one week that ended without a snapshot, from the change in the official standings.
   - The live job now publishes rosters during games (`fx.json`). The site itself never calls Fantrax, so the key stays
     secret.
 - **The NHL stats API changed its query format.** All queries now go through one helper that builds them the NHL's way.
@@ -356,8 +362,12 @@ Every change below was backtested on real results first. The method and numbers 
 ### A simpler menu
 Nine hubs with tab rows, shorter phone pages, folded long text, and the same data as the live site.
 
-### Fantasy app prototype ("Potential fantasy app replacement" tab)
-A complete fantasy app for this league:
+### Fantasy app prototype (hidden since Dec 22)
+You said on Dec 22 to hide it, since the league looks to be staying with Fantrax. The staging site no longer shows it
+anywhere, and an old link to it says it's put away. The code, its server and its tests are kept. To bring it back:
+`node tools/app-server/apppage.js --show`, then push the staging branch.
+
+What it is, for that later date: a complete fantasy app for this league.
 
 - the season: lineups, adds and drops, waivers, trades (with review or a league vote, three-team trades, counter-offers),
   the trade deadline, the goalie minimum;
@@ -395,10 +405,30 @@ Built for the summer 2027 auction, as you asked:
   - an outage pause;
   - a commissioner undo and fix tools;
   - a practice room with bot teams.
+- **New on Dec 22:**
+  - **Contract calls before it opens:** each player whose ELC or RFA deal is up, and each graduated prospect, is kept (at
+    the league's price for each length) or let go. Cap space, open spots and the player pool follow at once on every
+    device. Teams make their own, or the commissioner enters them or pastes them from a Google Sheet. A call nobody makes
+    follows HQ's projection and says so.
+  - **Clocks:** the commissioner sets how long a nomination lasts and how much time a bid adds, before or during the
+    auction. Every room has the change within a second.
+  - **Nomination queue:** a private list that puts players up for a team when it can nominate, with the page closed.
+  - **Bring in HQ's changes:** trades, drops and cap changes made after setup, up to the start.
+  - **Market:** prices against HQ's estimates, money left against value left, what each team still needs.
+  - **Board:** the whole auction on one screen for a TV, and a **view-only link** for it.
+  - **Player card:** tap a name to see what HQ knows about him, with the bid and your max on top.
+  - **A usability test of all this found 14 problems, all fixed:**
+    - a team its contract calls put over the cap is told it can't bid, and the commissioner is told before the start;
+    - a typed bid far past the next one offers a max bid instead (8 typed on a player at $1.0M);
+    - a sale with the wrong team or price is corrected in one step;
+    - an undone bid or a sale taken back is announced as that, not as "Outbid";
+    - calls nobody made, changed clocks and the view-only link now say what happened;
+    - times such as 1:30 and sheet wording such as "Not keeping" are read correctly.
+  - A guard that refuses a setup from the wrong season (if the site is moved to 2027-28 before the auction).
 
 Hosting (Docker with HTTPS through Caddy, a one-script VPS setup, Fly.io, Render) was tested end to end on this machine,
 including a full mock auction through HTTPS with an outage and a restore. It is not on a real host yet: see "What needs
-you" #3.
+you" #2.
 
 ## How each change was checked
 
@@ -422,25 +452,19 @@ you" #3.
 - **Privacy:** no owner names or payment handles in the published data.
 - **Repositories:** work stayed in this one.
 
-## Where work stopped (Dec 19, 22:50 UTC)
+## Where work stands (Dec 22)
 
-- **Finished and live:** the eleventh data audit (the trade pages) and its fixes. Before it: the tenth data audit (the
-  weekly decision pages) and the accessibility re-check. All checks passed before each push.
-- **On the live site but not on staging yet:** the eleventh audit's fixes. Staging has everything up to the tenth
-  audit. Merging them in is the first step when work resumes; staging is otherwise current.
-- **Cut short:** the eleventh usability test (a skeptical manager checking that odds, values and cap figures agree from
-  page to page). It stopped partway when it hit the usage limit, and none of its findings were acted on.
-- **Open issue to know about:** one automated check failed once, in a manual data refresh at 06:04 UTC on Dec 19:
-  "a picked matchup leaves every other team's simulated record unchanged" (Scenario Builder). The site was not
-  affected: that run's data was published as normal and only the alert email went out. The next three refreshes
-  passed. Probable cause, not yet confirmed: the simulated playoffs take their random draws from the same stream as
-  the regular season, so when a picked result changes who makes the playoffs, later simulated seasons get different
-  draws. Proposed fix: give the playoffs their own random stream. That moves every season-sim number a little, so it
-  needs a new precomputed simulation and a full test run. Not started.
-- **Paused:** two check-ins I had scheduled (Dec 24 and Dec 26) to load the World Juniors final rosters. They are
-  disabled, not deleted. Until someone updates `tools/research/wjc.json`, the World Juniors page shows each country's
-  last list as of Dec 18 (some still camp lists). Each prospect's tournament stats need no work: the nightly reads them
-  from the NHL's player pages from Dec 25 to Jan 8.
+- **Fantrax is connected again.** The key works for the nightly refresh. The live scoreboard picks it up when its next run
+  starts, and then also publishes rosters during game nights.
+- **The nightly's sanity checks** failed on some runs from Dec 19 to Dec 22. The data was published as normal; only the
+  alert emails went out. Five causes were found and fixed on Dec 22, and the next nightly passed. The fix for the night a
+  week ends gets its first real test on Dec 27-28.
+- **Auction room, still open:** a host (#2 above), the rule settings (#3), and a try-out by real managers (#5). A checklist for
+  entering the results on Fantrax, checked against Fantrax's own rosters, is being built.
+- **Cut short on Dec 19 and not resumed:** the eleventh usability test of the live site (do odds, values and cap figures
+  agree from page to page).
+- **World Juniors:** two check-ins (Dec 24 and Dec 26) are back on, to load the final rosters. Until then the page shows
+  each country's last list as of Dec 18.
 - **Keeps running by itself:** the nightly refresh, the live scoreboard on game nights, alerts, and the nightly source
   check.
 
@@ -994,7 +1018,7 @@ Staging only, 35:
 
 ### Sat Dec 19, 2026
 
-Live site (`main`), 6:
+Live site (`main`), 8:
 
 - Work summary: eighth data audit; stakes check allows the sim's sampling error
 - Ninth data audit: settled spots from the games left, real goalie shots against, scenario picks re-draw only their game, other playoff formats, forecast wording
@@ -1002,3 +1026,21 @@ Live site (`main`), 6:
 - Work summary: tenth usability test
 - Tenth data audit: weekly decision pages
 - Work summary: tenth data audit and accessibility re-check
+- Eleventh data audit: trade pages
+- Work summary: review list and where work stopped (Dec 19)
+
+### Tue Dec 22, 2026
+
+Live site (`main`), 2:
+
+- Nightly sanity checks: fix the five causes behind the Dec 20-22 failures
+- Accessible pop-ups, what's-new entry for the lineup fixes, flow checks in parts
+
+Staging only, 6:
+
+- Auction room: contract calls, nomination queue, live clock controls, market page
+- Auction room: TV board, view-only link, player card; flow checks in parts
+- Auction room: refuse a setup from the wrong season; accessibility fixes
+- Staging: put the prospective fantasy app away for now (the league stays with Fantrax)
+- Auction room: fix the Dec 22 usability test's 14 findings
+- Auction tests: a roster feed the live job hasn't published yet isn't a page error

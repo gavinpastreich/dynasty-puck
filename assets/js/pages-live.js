@@ -60,6 +60,15 @@
     return m ? 'https://api.github.com/repos/' + m[1] + '/' + m[2] + '/contents/' + m[4] + '?ref=' + encodeURIComponent(m[3]) : null;
   };
   feed.apiOff = 0; feed.via = null;
+  // whether a published score replaces the one on the page: a later week, or newer numbers for the same week. One scored
+  // with estimated lineups (sc.est) doesn't replace one with the lineups Fantrax locked while it covers no more games: on
+  // Dec 22 the nightly build had week 13's real lineups and a live run started before the key existed put week 12's back
+  feed.better = function (sc, cur) {
+    if (!sc || !sc.week || !sc.teams || !Object.keys(sc.teams).length || sc.test) return false;
+    if (!cur || sc.week !== cur.week) return !cur || sc.week > cur.week;
+    var more = sc.to > cur.to || (sc.live && (sc.live.games || []).some(function (g) { return g.st !== 'pre'; }));
+    return Date.parse(sc.asOf) > Date.parse(cur.asOf) && !(sc.est && !cur.est && !more);
+  };
   feed.pull = function (done) {
     var url = feed.url();
     if (!url || typeof fetch === 'undefined') { if (done) done(false); return; }
@@ -74,8 +83,7 @@
       .then(function (sc) {
         feed.state = 'ok'; feed.at = new Date(); feed.err = null;
         var cur = DP.league.score, changed = false;
-        if (sc && sc.week && sc.teams && Object.keys(sc.teams).length && !sc.test &&
-            (!cur || sc.week > cur.week || (sc.week === cur.week && Date.parse(sc.asOf) > Date.parse(cur.asOf)))) {
+        if (feed.better(sc, cur)) {
           DP.league.score = sc; DP.liveOddsCache = {}; changed = true;
         }
         if (done) done(changed);
