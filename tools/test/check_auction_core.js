@@ -391,6 +391,9 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   must(go(S, T0 + 95e3, 'D', { type: 'nominate', pid: 'p2', amt: 100 }), 'D nominates');
   A.tick(S, T0 + 200e3);
   eq([S.order[S.turn.i], S.turn.ends], ['A', T0 + 260e3], 'after D the turn wraps to A; his minute starts when the board frees');
+  { const X = JSON.parse(JSON.stringify(S)); must(go(X, T0 + 200500, 'A', { type: 'nominate', pid: Object.keys(X.pool).find((p) => A.available(X, p)), amt: 100 }), 'A fills the board'); A.tick(X, T0 + 200600);
+    const w = X.turn.ends; must(go(X, T0 + 200700, null, { type: 'cm.settings', patch: { maxLots: 0 } }, true), 'the board limit comes off'); A.tick(X, T0 + 200800);
+    eq([w, X.turn.ends], [0, T0 + 260800], 'the turn that waited for a full board gets its minute when the limit comes off, not only when a lot closes'); }
   no(go(S, T0 + 201e3, null, { type: 'cm.turn', team: 'C' }, true), 'C has no open spot (he won p1): the commissioner is told instead of the turn slipping past him', /Team C can't nominate: no open roster spots/);
   eq(S.order[S.turn.i], 'A', 'A keeps his turn');
   must(go(S, T0 + 202e3, null, { type: 'cm.turn', team: 'B' }, true), 'the commissioner hands the turn to B');
