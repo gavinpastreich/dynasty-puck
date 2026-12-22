@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 22, 2026, in one long working session, with breaks.
-**Last updated:** Dec 22, 2026, 21:25 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 303 on `main` (the live site) and 180 more that are only on the staging branch
+**Last updated:** Dec 22, 2026, 23:31 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 333 on `main` (the live site) and 208 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## In one minute
@@ -25,7 +25,11 @@
   **The Fantrax API key is in** (you added it on Dec 22): rosters, lineups, contracts and standings are current again.
 - **Newest (Dec 22): the auction room** got everything you asked for on Dec 22: contract calls (ELC and RFA decisions),
   clocks the commissioner changes live on every device, a nomination queue, and more. A usability test of all that found
-  14 problems, and all 14 are fixed. See "The auction room" below.
+  14 problems, and all 14 are fixed. That evening a second round added a checklist for typing the results into Fantrax, a
+  3-page guide for the managers, and fixes for what two attempts to break the room found. See "The auction room" below.
+- **Newest on the live site (Dec 22, evening):** the same matchup now shows the same win chance on every page, moves made
+  while Fantrax couldn't be read are dated "December 15–22", and a new season can be started from the settings file. See
+  "Dec 22" in the step-by-step list.
 - **Where work stands** is near the end: what is finished and what is open. The site keeps updating by itself (nightly
   refresh, live scoreboard, alerts); nothing about it depends on Claude running.
 
@@ -35,9 +39,9 @@
 |---|---|---|---|
 | 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | staging site; this document |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | `docs/AUCTION_ROOM.md` → Hosting, on the staging branch |
-| 3 | **Confirm the auction's rule settings.** | Each has a labelled default. The open ones: clock lengths, overnight hours, nomination tokens or turns, overnight bids, the roster-spot reserve, the player pool, bid steps and units, a top bid, and a warning or a refusal for a bid over a later season's cap. | `docs/AUCTION_ROOM.md` → Not done yet |
+| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A one-page sheet lists the 12 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. | `docs/AUCTION_DECISIONS.md` |
 | 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | staging → Auction room → Contract calls |
-| 5 | **Let the managers try staging.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by the 14 managers. A practice room with bot teams is on the staging site. | staging → Auction room → Practice |
+| 5 | **Let the managers try staging.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by the 14 managers. A practice room with bot teams is on the staging site, and a 3-page PDF guide is ready to send (two pages for managers, one for you on auction day). | staging → Auction room → Practice; `docs/AUCTION_QUICK_GUIDE.pdf` on the staging branch |
 
 ## What to look at (review list)
 
@@ -67,7 +71,9 @@ site until you say so.
 | 11 | **Contract calls** (tick "Make my contract calls first" when you start a practice) | **New.** Are the prices per length right for your own ELC and RFA players? Keep or let go, and watch your cap change. |
 | 12 | **Commissioner** → clocks | **New.** Set how long a nomination lasts and how much time a bid adds, as "leaves at least X" or "adds X". Which one does the league want? |
 | 13 | **Nomination queue**, **Market**, **Board** | **New.** Line players up; see prices against HQ's estimates; put the Board on a TV. Tap any name for his card. |
-| 14 | `docs/AUCTION_ROOM.md` (staging branch) | Hosting choice and the rule settings still open ("What needs you" #2-3). |
+| 14 | **Results** → Enter on Fantrax (after a practice auction, signed in as commissioner) | **New.** The list of contracts to type into Fantrax, by team, with ticks. Is it in the order you'd enter them? |
+| 15 | `docs/AUCTION_QUICK_GUIDE.pdf` (staging branch) | **New.** Read it as a manager would, on a phone. It says alerts can come by email, which needs mail set up on the host. |
+| 16 | `docs/AUCTION_DECISIONS.md` and `docs/AUCTION_ROOM.md` (staging branch) | The 12 settings to decide, and the hosting choice ("What needs you" #2-3). |
 
 **Documents:** `docs/BUILD_NOTES.md` explains how every number is made, including each audit and what was tried and
 left out. `docs/COMMISSIONER.md` is the upkeep guide.
@@ -150,6 +156,25 @@ left out. `docs/COMMISSIONER.md` is the upkeep guide.
 - **Speed on a phone**: no page freezes for seconds any more. Heavy work, such as the season sims, runs in small slices
   and gives the same numbers.
 - Seven more usability tests and eleven more data audits, with their fixes.
+
+**Dec 22 — Fantrax is back, and an evening of parallel checks.**
+
+- **The Fantrax key works.** Rosters, contracts, standings and week 12's official scores came through. The live
+  scoreboard, still without the key that evening, kept putting its estimated lineups over week 13's real ones. An estimate
+  can't replace real lineups any more.
+- **Moves made while Fantrax couldn't be read** show "December 15–22" on every page, and land in one week's recap.
+- **One matchup, one win chance.** The home page, Weekly Preview, Season Grid, Scenario Builder and The Weekly could each
+  show a slightly different number for the same matchup. They now share one.
+- **Page against page:** 12 players' numbers, 17 moves and their hometown discounts were compared across the pages that
+  show them. No unexplained differences were left.
+- **The next season starts from the settings file.** About 85 places in the code and 290 labels had 2026-27 typed in. They
+  follow `season` in `config/league.json` now, and `docs/COMMISSIONER.md` has a checklist for the changeover. Every player's
+  value and the text of every page were compared before and after: identical. An independent reviewer found one thing worth fixing
+  first (a blank page on a slow connection right after an update), and it was.
+- **Tonight's live job was rehearsed** against a stand-in for Fantrax, with failures on purpose. Four cases were fixed: an
+  answer missing a team is refused, a failed read keeps the last good lineups, an old read shows its date, and errors
+  never print the key. After that: answers for the wrong week are refused, and the job waits when Fantrax asks it to.
+- **World Juniors:** final rosters for Canada, Sweden, Czechia, Norway and Slovakia.
 
 ## Models: what was measured
 
@@ -425,6 +450,25 @@ Built for the summer 2027 auction, as you asked:
     - calls nobody made, changed clocks and the view-only link now say what happened;
     - times such as 1:30 and sheet wording such as "Not keeping" are read correctly.
   - A guard that refuses a setup from the wrong season (if the site is moved to 2027-28 before the auction).
+  - **Enter on Fantrax** (Results page): every contract won or kept, by team, to tick off as it's typed into Fantrax, which
+    has no import for them. A sale corrected later comes back unticked. Once the site reads the new season's league, the
+    list checks itself against Fantrax's rosters: team, salary, contract, and players who should have come off.
+  - **An attempt to break the rules engine** (random moves in every order, malformed requests) found real problems, all
+    fixed with a test each:
+    - a sale reopened during a pause closed the moment the auction resumed;
+    - with bids closed overnight, max bids weren't answered before a player could close to the wrong team;
+    - a corrected sale taken down gave its nominator an extra nomination;
+    - a player sold before the start could also be kept by his old team;
+    - a refused team edit was partly applied, and a refused undo left the records out of step with the saved state;
+    - nominations by turns could stall with nobody on the clock, or run a turn's clock while the board was full;
+    - contract decisions pasted from a sheet were misread in some wordings ("no, keep him") and with line breaks in a cell;
+    - a backup from before the opening, restored after it, opened the auction by itself.
+  - **A test in the browser of the parts not tried before** found that restoring a backup from the Commissioner page didn't
+    work at all. It works now, and every open page is told what it went back to. Every page also shows whose turn it is,
+    who is next and how far off your turn is.
+  - **An independent review** of the Fantrax checklist led to four fixes, such as a page that is out of date can't tick off
+    a contract that was just corrected.
+  - **A quick guide** (`docs/AUCTION_QUICK_GUIDE.pdf`): two pages for managers, one for the commissioner on auction day.
 
 Hosting (Docker with HTTPS through Caddy, a one-script VPS setup, Fly.io, Render) was tested end to end on this machine,
 including a full mock auction through HTTPS with an outage and a restore. It is not on a real host yet: see "What needs
@@ -459,12 +503,16 @@ you" #2.
 - **The nightly's sanity checks** failed on some runs from Dec 19 to Dec 22. The data was published as normal; only the
   alert emails went out. Five causes were found and fixed on Dec 22, and the next nightly passed. The fix for the night a
   week ends gets its first real test on Dec 27-28.
-- **Auction room, still open:** a host (#2 above), the rule settings (#3), and a try-out by real managers (#5). A checklist for
-  entering the results on Fantrax, checked against Fantrax's own rosters, is being built.
-- **Cut short on Dec 19 and not resumed:** the eleventh usability test of the live site (do odds, values and cap figures
-  agree from page to page).
-- **World Juniors:** two check-ins (Dec 24 and Dec 26) are back on, to load the final rosters. Until then the page shows
-  each country's last list as of Dec 18.
+- **Auction room, still open:** a host (#2 above), the rule settings (#3), and a try-out by real managers (#5).
+- **Half-done auction work:** three small batches were stopped when you asked to pause. They are saved on the staging branch
+  (`docs/wip/next/`), not reviewed and not on any site: moving a team straight to a place in the nomination order, budgets
+  kept when HQ's changes come in, and more turn-order fixes. `docs/NEXT_TIME.md` lists them, what to check first, and what
+  is known but not fixed.
+- **World Juniors:** Canada, Sweden, Czechia, Norway and Slovakia have their final rosters in. Germany, Switzerland, the
+  United States, Finland and Latvia hadn't published theirs on Dec 22, so the page shows their camp lists and says so. The
+  reminders to load them are off, so this waits until you ask for it.
+- **Next season, still by hand:** a short list in `docs/COMMISSIONER.md` (the new contract sheet, the cap note, the trade
+  deadline, the 2030 draft board, and some wording that names years).
 - **Keeps running by itself:** the nightly refresh, the live scoreboard on game nights, alerts, and the nightly source
   check.
 
@@ -1031,12 +1079,42 @@ Live site (`main`), 8:
 
 ### Tue Dec 22, 2026
 
-Live site (`main`), 2:
+Live site (`main`), 32:
 
 - Nightly sanity checks: fix the five causes behind the Dec 20-22 failures
 - Accessible pop-ups, what's-new entry for the lineup fixes, flow checks in parts
+- Fantrax is connected again: news entry, commissioner guide, work summary
+- Paused: where to pick up next time (docs/NEXT_TIME.md)
+- World Juniors: Slovakia's final 25, everything else rechecked December 22
+- Auction room: a one-page sheet of the settings to decide
+- Moves made in a gap between Fantrax readings show the gap ("Dec 15–22"), not the day they were seen
+- The Weekly: each trade and pickup in one week's recap, and a gap's moves in the week that holds most of it
+- One matchup, one win chance: the Matchup page draws in schedule order, and Tale of the Tape and My Page use the Preview's odds
+- Live score: estimated lineups no longer replace the real ones while they bring no new games
+- Since your last visit lists a move once; Power Rankings' "proj" reads "strength ahead"; live changes after a gap aren't "today"
+- Engine: seasons, draft years and the season length come from the data build's season, not literals
+- Pages: this season, next summer and the draft years in labels and links follow the data build's season
+- Data build, NHL client, draft tracker, nightly commit step: the season comes from config/league.json
+- The Weekly uses team names, not codes (trade winner, league highs, chat text); Rules explain two-date moves
+- Cap trade note reads the gap from the moves log, leaving engine.js as it was (no re-score of the value history)
+- Schedule and rules text: season length, week count and playoff dates read from the schedule
+- New season checklist: what follows the season setting by itself, and the exact list still by hand
+- What's new: one matchup, one win chance; the gap's moves dated December 15-22
+- Fantrax errors that quote the API key are logged without it
+- A Fantrax answer missing a team is never used: rosters, locked lineups and the nightly sync need all 14
+- Live scoreboard: a run that can't read Fantrax keeps the week's lineups an earlier run read
+- Status dot: a days-old last Fantrax read shows its date, not Live
+- Season labels: the site starts with an older engine file too; pick values use the newest draft on file; week 1's early pickups
+- New season checklist: name capNote
+- The page opens with an engine file from the offline copy that has no season helpers
+- Season Grid and Scenario Builder show the Weekly Preview's win chances
+- CLAUDE.md: the season helpers and shared odds; the pause note is done with
+- Live score: a file with estimated lineups never replaces the week's locked ones, even with more games
+- Fantrax HTTP 429: no request until Retry-After has passed (5 minutes to an hour); the NHL part goes on
+- Live scoreboard: Fantrax answers for another period aren't used; a failed standings call keeps the last standings with their own time
+- Live feed check: estimated lineups never replace real ones; where to pick up next time
 
-Staging only, 6:
+Staging only, 34:
 
 - Auction room: contract calls, nomination queue, live clock controls, market page
 - Auction room: TV board, view-only link, player card; flow checks in parts
@@ -1044,3 +1122,31 @@ Staging only, 6:
 - Staging: put the prospective fantasy app away for now (the league stays with Fantrax)
 - Auction room: fix the Dec 22 usability test's 14 findings
 - Auction tests: a roster feed the live job hasn't published yet isn't a page error
+- Paused: keep the untested Fantrax entry checklist as a patch, and the work summary's source
+- Auction results: an "Enter on Fantrax" checklist that checks itself
+- Auction room: a refused team edit changes nothing, and spots under a team's players need "anyway"
+- Auction room: a sale reopened during a pause no longer closes the moment it resumes
+- Auction room: with bids closed overnight, standing max bids answer in the morning
+- Auction room: no extra nomination from a corrected sale taken down; no ending before the start
+- Auction room: a refused undo leaves the state exactly as it was
+- Auction room: malformed moves are answered, not thrown, and can't put up a player who isn't one
+- Auction room: a player sold before the start can't also be kept, and keeps his name through HQ's refresh
+- Auction room: restoring a backup from the Commissioner page works again, and says when it goes back to
+- Enter on Fantrax: fixes from an independent review; the setup form fits a phone
+- Auction room: a quick guide for the managers, with an auction-day page for the commissioner
+- Auction quick guide: a little more room on page 1
+- Auction room: decisions pasted from a sheet are read whole, or asked about
+- Auction room: turns come back as soon as a team can nominate, and a full board stops the turn's clock
+- Auction server: odd but valid JSON is answered, not a server error; a refused move is kept short
+- Auction server: a backup from before the opening waits for the commissioner when restored later
+- Auction room: a reopened sale can't cost a team more than it has; a commissioner's nomination mints none
+- Auction room: after the bid unit changes, the next bid shown is one the room takes
+- Auction rules: turns go on by themselves when a team has room again, and keep their place
+- Auction room: whose turn it is on every page, who's next, and how far off your turn is
+- Contract calls: a paste from Google Sheets is read the way it really arrives
+- Auction room: the end of the auction says so
+- Auction room: a restore's alert in words, and the guide for turns, backups and pasted calls
+- Auction rules: a turn that waited for a full board gets its clock when the board has room, however that happened
+- Auction room: the nominate form shows the time left on your turn
+- Auction checks: spots under a team's players need "anyway"; the HTTPS rehearsal loads a page again when Docker's network changes
+- Half-done auction work saved as patches (docs/wip/next); work summary text for the evening of Dec 22
