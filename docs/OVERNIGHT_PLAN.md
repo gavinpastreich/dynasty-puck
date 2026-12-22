@@ -1,0 +1,173 @@
+# Overnight plan: December 22-25, 2026
+
+What Claude works through on its own, night after night, until Christmas. Written December 22 at the owner's request.
+Nothing here is started until the owner starts a run.
+
+**To start a night, paste this:**
+
+> Work through docs/OVERNIGHT_PLAN.md from the top, nonstop, until a usage limit stops you. Use parallel helpers. Pick up
+> where the progress log ends. No questions. New things stay on staging. Leave me a morning report.
+
+After a 5-hour limit resets, "continue" is enough: the progress log at the bottom says where things stand.
+
+## What goes where
+
+| Kind of change | Where it goes |
+|---|---|
+| Something new, a changed look, a changed model number | **Staging only**, plus a line in "Ready for New Year's?" below |
+| A wrong number, a broken page, a failed nightly or scoreboard, a missing roster | The live site, once tested |
+| World Juniors rosters, documentation | The live site |
+| Moving staging to the live site | Never without the owner's yes |
+
+Good days for this: **no NHL games on December 23, 24 and 25**, so the live scoreboard is idle and nobody is watching a
+matchup. The World Juniors and the NHL both start again on December 26, and lineups lock for week 14 on December 28.
+
+## How a night runs
+
+1. **Check first:** the last nightly refresh, the last alerts, the GitHub checks, and `docs/NEXT_TIME.md`.
+2. **Take items from the top.** Four or five helpers at once at most (the machine has 4 cores), each in its own copy of the
+   code and its own files. Each helper's work is reviewed by another before it is merged.
+3. **Nothing is pushed untested:** the rule checks, every page at desktop and phone width, and for the auction room its own
+   suites. A model change also needs a backtest on data it wasn't fitted on. If it doesn't win there, it is written down and
+   left out.
+4. **Push small and often,** so a usage limit never costs more than the piece in progress. Update the progress log each time.
+5. **Morning report** at the top of `docs/WORK_SUMMARY.md` (and its PDF): what changed, what to look at with links, what
+   failed, what needs an answer. One page.
+
+Every list below is in order of value. **S / M / L** is the size of the job.
+
+## 1. First: loose ends
+
+| # | Job | Size | Done when |
+|---|---|---|---|
+| 1.1 | Confirm the live scoreboard used the Fantrax key on December 22 (the only chance before the 26th) | S | `fx.json` is on `live-data` and nothing says "estimated lineups"; or the cause is fixed and rehearsed |
+| 1.2 | Get "Auction room checks" green on GitHub | S | Two green runs in a row |
+| 1.3 | First nightly with the season read from the settings file | S | The run is green and the site's numbers match the sources |
+| 1.4 | Finish, review and merge the three half-done auction batches in `docs/wip/next/` (staging) | M | Merged with tests; the patches are deleted |
+| 1.5 | Run the hidden fantasy app's own checks after the merge | S | All pass, or what broke is fixed |
+| 1.6 | World Juniors: final rosters for Germany, Switzerland, USA, Finland and Latvia as they are named (Dec 23-25) | S | Each is loaded from a public source that allows it, before the first game on the 26th |
+| 1.7 | The nightly checks that Fantrax's answer is for the week it asked for | S | A wrong-week answer is refused, with a test |
+
+## 2. The auction room (staging): make it hard to break
+
+| # | Job | Size | Done when |
+|---|---|---|---|
+| 2.1 | Contract calls checked against players sold before the start (a full team can go over its spots today) | S | Refused with a reason, or allowed only with "anyway" |
+| 2.2 | A private max bid or queue change no longer refreshes every room (rivals can tell somebody acted) | M | Another team's connection receives nothing |
+| 2.3 | The "only if my turn runs out" queue does something sensible when the league uses tokens | S | It acts, or says that it won't |
+| 2.4 | **Full mock auctions, 20+**, with different settings: turns and tokens, "leaves at least" and "adds" clocks, overnight hours, 1 to 14 players at once. Bots that bid like the real 2026 auction, some slow, some offline, some wrong | L | No rule broken, records replay to the same result, and a table of how long each setup takes for `docs/AUCTION_DECISIONS.md` |
+| 2.5 | **Bad networks:** phones that lose signal mid-bid, change from wifi to mobile, sleep, open two tabs, have the wrong clock | M | No bid lost or doubled; every page says when it is out of date |
+| 2.6 | **Bad server days:** killed mid-write, disk full, restored from last night, moved to another machine | M | Back within a minute with nothing lost, or the runbook says exactly what is lost |
+| 2.7 | A three-day slow auction, run with a sped-up clock | M | Alerts, overnight hours and backups behave to the end |
+| 2.8 | A second security review: passwords, other teams' private bids, the view-only link | M | Findings fixed with a test each |
+| 2.9 | Rehearse summer 2027 end to end: contract calls, HQ's changes, auction, results, Fantrax entry, the next season's contract sheet | L | Runs from start to finish on a copy with the season set to 2027-28 |
+
+## 3. Look and feel (staging)
+
+Start with a **picture of every page** at phone and desktop width, light and dark, graded on one list: can you tell in five
+seconds what the page is for, is the most useful thing first, does anything wrap badly or crowd. Fix the worst twenty first.
+
+| # | Job | Size |
+|---|---|---|
+| 3.1 | **One look:** the same spacing, headings, buttons, badges and number formats on every page, from one short style sheet page the owner can open | L |
+| 3.2 | **"What needs me today"** as the first card for a chosen team: lineup problems, IR moves, graduations, decisions due, each with one tap to the fix | M |
+| 3.3 | **Player quick view:** tap a name anywhere for a small panel (value, contract, week, last 14 days) instead of leaving the page; the full page is one more tap | M |
+| 3.4 | **Jump anywhere:** one search for pages, players and teams, with a keyboard shortcut and a phone button | M |
+| 3.5 | **Tables:** choose the columns, compact or roomy rows, small trend lines in cells, and filters that are kept | M |
+| 3.6 | **Phone polish:** thumb-reach controls, swipe between tabs, no jump while a page fills in, larger touch areas | M |
+| 3.7 | **Loading:** a page shows its shape at once and fills in, with no blank moments on a slow phone | M |
+| 3.8 | **Charts:** one set of colors that works for color-blind readers, the same axes and labels, values on tap | M |
+| 3.9 | **Less text:** each page's explanation cut to a line or two, the rest behind "How this works" | M |
+| 3.10 | **Auction night:** optional sounds and a buzz when outbid or on the clock, a big-button bid view, a stronger last-ten-seconds signal | M |
+| 3.11 | **Print and share:** clean one-page printouts and images for the matchup, a trade, a roster and the draft board | S |
+
+After each batch: a fresh pair of eyes plays a manager with a job to do on a phone ("fix my lineup", "is this trade fair",
+"who do I keep") and writes down every stumble.
+
+## 4. New features (staging)
+
+| # | Idea | Why this league would use it | Size |
+|---|---|---|---|
+| 4.1 | **Trade deadline kit** (deadline: January 29) | Each team's best three deals to look at, what each rival needs, and what a deal does to playoff odds and the 2027 cap | L |
+| 4.2 | **Playoff race, week by week:** the Playoff Picture already shows who has clinched; add who can clinch or be eliminated this week, and which results each team should cheer for | The race tightens from January; playoffs are weeks 25-27 | M |
+| 4.3 | **My summer 2027:** one page per team with its contract calls, the cap space each choice leaves, and auction targets that fit | Links the live site's planner to the auction room | L |
+| 4.4 | **Auction game plan:** a budget by position, target prices and walk-away prices, saved privately and shown in the room | The most useful thing to have open on auction night | M |
+| 4.5 | **"What changed" for each player:** why his value moved this week (games, role, injury, age, model) | The question every trade talk starts with | M |
+| 4.6 | **World Juniors daily recap** for the league's prospects, December 26 to January 5 | Timely, and the page already has the numbers | S |
+| 4.7 | **Rookie draft day board** for the 2027 draft: live picks, best available, trades of picks | On the ideas list since September; the mock draft and the auction room have most of the parts | L |
+| 4.8 | **Season in review:** the league's year in pictures for the group chat | Ready for April | M |
+| 4.9 | **Commissioner's weekly check:** illegal lineups, cap trouble, missed graduations, in one list | Less to police by hand | S |
+
+## 5. Test everything
+
+| # | Test | How | Size |
+|---|---|---|---|
+| 5.1 | **Every number against its source again** | A fresh sample of 100 players and all 14 teams, rebuilt from the raw files with separate code | L |
+| 5.2 | **Do pages agree with each other?** | The same player, matchup, pick and cap figure read off every page that shows it, by script, kept as a permanent check | M |
+| 5.3 | **Were the odds right?** | Weeks 1-13: matchup, playoff, category and goalie-start odds against what happened | M |
+| 5.4 | **Random clicking** on every page for an hour, both widths, with and without a team chosen | Script; any error is a bug | M |
+| 5.5 | **Other browsers:** Safari's and Firefox's engines, small and large phones, tablet, 200% zoom | Only Chromium is installed where Claude works; run the other two on GitHub's machines | M |
+| 5.6 | **Time travel:** the site opened on every kind of day ahead: week locks, All-Star break, deadline night, the last week, each playoff round, the day after the season, June 30 | The clock and data moved in a copy | L |
+| 5.7 | **Bad data days:** each source missing, late, empty or changed in shape | Every page still opens and says what is old | M |
+| 5.8 | **Every link and button** goes somewhere that exists, on both sites | Script, kept as a permanent check | S |
+| 5.9 | **Accessibility** after the new look: contrast, keyboard only, screen reader names, reduced motion | The axe checker plus by hand | M |
+| 5.10 | **Speed budget:** no page slower than today on a slow phone | Measured before and after, kept as a permanent check | M |
+
+## 6. Models and data
+
+Each one needs a backtest win to change a number. New numbers go to staging first, with a before-and-after list of the
+twenty players who move most.
+
+| # | Job | Size |
+|---|---|---|
+| 6.1 | Refit the injury return times and check the season's games-played projection with twelve weeks of data | S |
+| 6.2 | Recheck how fast this season's stats should replace the preseason projection, now past the one-third mark | M |
+| 6.3 | Goals and assists: does shot quality (MoneyPuck, credited) predict the rest of the season better than goals so far? | M |
+| 6.4 | Auction prices: they rest on one auction with no true stars. Show an honest range, and test it on the 2025 auction's contracts if the contract sheet has enough of them | M |
+| 6.5 | Prospects: does World Juniors scoring add anything to the model? (Past tournaments, if a public source allows it) | M |
+| 6.6 | Goalies: starts and save percentage for the rest of the season against what the preseason said | M |
+| 6.7 | Trade value: refit the league's own lens with the trades made since, and test it on trades it hasn't seen | S |
+
+## 7. Under the hood
+
+| # | Job | Size |
+|---|---|---|
+| 7.1 | One command that runs every check in parallel, prints one line each, and says what to run for what changed | M |
+| 7.2 | The live site's checks run on GitHub on every push, as the auction room's do | M |
+| 7.3 | The nightly refuses to publish data that fails its own checks and keeps the last good day, with an alert | M |
+| 7.4 | Dead code and doubled helpers removed; pages loaded only when opened | M |
+| 7.5 | Merge the live site into staging after every live change, so the two never drift far | S |
+
+## Ready for New Year's?
+
+The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
+it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so nothing moves before that.
+
+| Piece | Where it stands | What it still needs | Suggestion |
+|---|---|---|---|
+| Nine-hub menu | On staging for weeks, every page tested | A look from the owner; old links keep working | Yes |
+| One look, less text, phone polish (3.1, 3.6-3.9) | Not started | Built, pictures before and after, a phone test | If done by the 26th |
+| "What needs me today", quick view, jump anywhere (3.2-3.4) | Not started | Built and tested | If done by the 26th |
+| Playoff race (4.2), World Juniors recap (4.6) | Not started | Built and tested | Yes if ready: both are timely |
+| Trade deadline kit (4.1) | Not started | Built, checked on past trades | Mid-January is soon enough |
+| Auction room | On staging, well tested by scripts | A host, the 12 settings, managers trying it | Practice room only, or wait for spring |
+| Model changes (section 6) | Not started | A backtest win and the before-and-after list | One at a time, never on a lock day |
+
+## Only the owner can do these
+
+- Say yes or no to each line above.
+- Pick the auction's host and the settings in `docs/AUCTION_DECISIONS.md`.
+- Send the practice room and `docs/AUCTION_QUICK_GUIDE.pdf` (staging branch) to two or three managers. Real people will find
+  things scripts don't.
+- Optional: past seasons' standings and champions (for a record book), and who should get The Weekly by email.
+
+## Not on the list, on purpose
+
+The hidden fantasy app (put away on December 22), a trade block (skipped by the commissioner), posting to the group chat, and
+any source that refuses automated reading.
+
+## Progress log
+
+Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 22, 23:40** Plan written. Nothing started. Next: 1.1.
