@@ -1411,17 +1411,53 @@
   // headings the player by name and the decision in the cells after him. "Resign" needs its years: from a Years column, the
   // words ("Resign 3 yrs"), or a salary only one length has
   // a decision as people write it: 0 let go, -1 didn't graduate, 1 keep, 'open' not decided yet, null can't tell
-  var NEG = "(?:not?|nope|nah|never|won['’]?t|will not|do(?:es)?(?:n['’]?t| not)|did(?:n['’]?t| not)|can(?:['’]?t|not)|declin\\w*|refus\\w*|pass(?:ing|ed)?)";
-  var IS_OPEN = /^(tb[dac]|\?+|un(decided|sure|known)|not? (sure|decided|decision|answer|call|idea|yet)|maybe|pending|later|wait\w*|n\/?a|[-–—.]+)(?![a-z])/i, IS_OUT = /^(drop|releas|let\b|walk|ufa\b|cut|buy ?out|gone\b|free agent|bye\b)/i,
-    IS_NEG = new RegExp('^' + NEG + '(?![a-z])', 'i'), NEG_OUT = new RegExp('^' + NEG + '\\W+(?:be\\s+)?(?:drop|releas|let|walk|cut|buy)', 'i'), IS_IN = /^(re-? ?sign|keep|kept|sign|yes\b|y$|extend|elc|rfa|\d)/i;
-  A.readDecision = function (x) {
-    x = String(x || '').trim();
-    if (/^not grad/i.test(x)) return -1;
-    if (IS_OPEN.test(x)) return 'open';
-    if (NEG_OUT.test(x)) return null;   // "not dropping him": says keep, or says nothing? The commissioner decides
-    if (IS_OUT.test(x) || IS_NEG.test(x)) return 0;
-    return IS_IN.test(x) ? 1 : null;
-  };
+  // Read word by word: every word has to be one it knows and they all have to say the same thing, or it can't tell ("keep if
+  // under $3M", "no, keep him", "resign or drop"): the commissioner decides those, never a guess
+  var NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
+  var W_KEEP = /^(resign(s|ed|ing)?|sign(s|ed|ing)?|keep(s|ing|er)?|kept|exten(d|ds|ded|ding|sion)|retain(s|ed|ing)?)$/, W_OUT = /^(drop(s|ped|ping)?|releas(e|es|ed|ing)|letgo|walk(s|ed|ing)?|ufa|cut(s|ting)?|buyout|gone|freeagent|(good)?bye|expir(e|es|ed|ing))$/,
+    W_NO = /^(not?|nope|nah|n|never|declin(e|es|ed|ing)|refus(e|es|ed|ing)|pass(es|ed|ing)?)$/, W_YES = /^(yes|yep|yeah|yup|y)$/, W_TYPE = /^(rfa|elc)1?$/,
+    W_FILL = /^(him|he|his|he's|it|to|for|be|been|being|we|we're|we'll|i|i'm|i'll|am|are|is|will|do|does|did|going|gonna|definitely|please|thanks|thank|you|the|a|an|at|on|option|this|player|too|expensive|afford|way|longer|worth|away|deal|contract|term|of)$/,
+    W_OPEN = /(^| )(tb[dac]|un(decided|sure|known)|maybe|pending|later|wait(ing|s)?|idk|dunno|thinking|depends|probably|leaning|likely|possibly|nothing|none)( |$)|(^| )(not|no|still|yet|will|to|cannot) (be )?(decid(e|ed|ing)|decision|sure|know|answer|call|idea|yet|made|certain)( |$)/;
+  function readWords(x) {
+    var s = ' ' + String(x == null ? '' : x).toLowerCase().normalize('NFKC').replace(/[\u2018\u2019\u00b4`]/g, "'").replace(/[\u2010-\u2015\u2212]/g, '-') + ' ', out = { k: null, y: null };
+    var ask = s.indexOf('?') >= 0;
+    s = s.replace(/["*“”!()]/g, ' ').replace(/\b(can|wo|do|does|did|is|are|has|have|was|would)n?'t\b|\b(wont|dont|cant|didnt|doesnt|isnt|arent|cannot|hasnt|havent)\b|\b(will|do|does|did|can|has|have|is) not\b/g, ' not ')
+      .replace(/\bre[ -]+sign/g, 'resign').replace(/\bbuy(ing)?[ -]?out\b/g, 'buyout').replace(/\bfree[ -]agen(t|cy)\b/g, 'freeagent')
+      .replace(/\blet(ting|s)?( him)? (go|walk|expire)\b/g, 'letgo').replace(/\b(bring|brings|bringing|brought)( him)? back\b/g, 'keep').replace(/\s+/g, ' ').trim().replace(/[.,;:]+$/, '');
+    if (!s || /^[-. ?]+$/.test(s) || /^n\/?a$/.test(s)) { out.k = 'open'; return out; }
+    if (/^(not|never)( yet| been)? grad(uated?|uating)?( yet)?$/.test(s)) { out.k = -1; return out; }
+    var plainS = s.replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (W_OPEN.test(plainS)) { out.k = 'open'; return out; }
+    if (ask) return out;                                   // "keep?" asks
+    // "no, drop him", "yes, 3 years": the first word on its own, then the rest has to agree with it
+    var lead = /^(no|nope|nah|pass|yes|yep|yeah|yup)( thanks| please)?( ?[,;:.]| -) ?(.+)$/.exec(s);
+    if (lead) { var r = readWords(lead[4]), no = /^[np]/.test(lead[1]); if (no ? r.k === 0 || /^too expensive$/.test(lead[4]) : r.k === 1) return no ? { k: 0, y: null } : r; return out; }
+    var n = { K: 0, O: 0, N: 0, Y: 0, T: 0, A: 0 }, ys = {}, first = '', bad = false;
+    s.replace(/(\d)[ -]*(y|yr|yrs|year|years)\b\.?/g, '$1y').split(/[ ,;]+|-(?=[a-z])/).forEach(function (w) {
+      var m;
+      if (!w || w === '-') return;
+      if ((m = /^(\d)y?$/.exec(w)) || (NUMW[w] && (m = [0, NUMW[w]]))) ys[+m[1]] = 1;
+      else if (/^(yr|yrs|year|years)$/.test(w)) return;
+      else if (/^\$?\d+(\.\d+)?m?$/.test(w) && (/[$.m]/.test(w))) n.A++;
+      else if (W_KEEP.test(w)) { n.K++; first = first || 'K'; } else if (W_OUT.test(w)) { n.O++; first = first || 'O'; } else if (W_NO.test(w)) { n.N++; first = first || 'N'; }
+      else if (W_YES.test(w)) n.Y++; else if (W_TYPE.test(w)) n.T++; else if (!W_FILL.test(w)) bad = true;
+    });
+    var yl = Object.keys(ys).map(Number);
+    if (bad || yl.length > 1 || yl[0] === 0) return out;
+    var extra = yl.length || n.A || n.T;                   // years, an amount or a deal beside "no" or "drop": says two things
+    if (n.O) { if (!n.K && !n.N && !n.Y && !extra) out.k = 0; }
+    else if (n.N) { if (n.N === 1 && !n.Y && !extra && first === 'N') out.k = 0; }
+    else if (n.K || n.Y || n.T || (yl.length && !n.A)) { out.k = 1; out.y = yl.length ? yl[0] : null; }
+    return out;
+  }
+  A.readDecision = function (x) { return readWords(x).k; };
+  // the years cell: 3, 3.0, "3 yrs", "three years"; '' when empty, null when it isn't one number of years
+  function readYears(x) {
+    x = String(x || '').toLowerCase().trim(); if (!x || /^[-?.\u2013\u2014 ]+$/.test(x) || /^n\/?a$/.test(x)) return '';
+    var m = /^([a-z]+|\d+)(?:\.0+)?[ -]*(?:y|yrs?|years?)?\.?$/.exec(x); if (!m) return null;
+    return /^\d+$/.test(m[1]) ? +m[1] : NUMW[m[1]] || null;
+  }
+  var WORDY = /\b(re-? ?sign\w*|sign\w*|keep\w*|kept|drop\w*|releas\w*|let|walk\w*|ufa|cut\w*|not?|don'?t|won'?t|declin\w*|pass\w*|extend\w*)\b/i;
   A.readCalls = function (S, text) {
     var calls = S.calls || [], byN = {}, out = { picks: [], need: [], miss: [], blank: 0 };
     calls.forEach(function (c) { var k = plain(c.n); (byN[k] = byN[k] || []).push(c); });
@@ -1441,18 +1477,26 @@
         if (hs.length !== 1) { out.need.push({ pid: hit[0].id, n: hit[0].n, why: 'two players have this name: enter it by hand' }); return; }
         hit = hs;
       }
-      var after = c.slice(ni + 1), dec = col && col.d >= 0 ? c[col.d] || '' : after.filter(function (x) { return /^(re-?sign|keep|kept|sign|drop|dropped|release|released|let go|walk|ufa|not graduated|\d\s*(y|yr|yrs|year|years)?$)/i.test(x) || IS_NEG.test(x) || (/^[a-z?]/i.test(x) && !/^n\/?a$/i.test(x) && IS_OPEN.test(x)); })[0] || '';
+      var after = c.slice(ni + 1), dec = '', two = false;
+      if (col && col.d >= 0) dec = c[col.d] || '';
+      else {
+        // no Decision heading: the cell that says one (not a position, a contract type or a bare number, unless that's all there is)
+        var says = after.filter(function (x) { return x.length > 1 && !/^[\d$.,%\s]+m?$/i.test(x) && !/^(rfa|elc)1?$|^n\/?a$/i.test(x) && !/^\d\s*(y|yrs?|years?)$/i.test(x) && /[a-z?]/i.test(x) && (readWords(x).k !== null || WORDY.test(x)); });
+        dec = says[0] || after.filter(function (x) { return /^\d\s*(y|yrs?|years?)$/i.test(x); })[0] || (after.length === 1 && /^\d$/.test(after[0]) ? after[0] : '');
+        two = says.some(function (x) { return readWords(x).k !== readWords(says[0]).k; });
+      }
       if (!hit) { if (dec && c[ni < 0 ? 0 : ni]) out.miss.push(c[ni < 0 ? 0 : ni]); return; }
       var C = hit[0], yc = col && col.y >= 0 ? c[col.y] || '' : '';
       if (!dec && !yc) { out.blank++; return; }
       if (seen[C.id]) { out.need.push({ pid: C.id, n: C.n, why: 'he is in the paste twice: the first one was read' }); return; }
       seen[C.id] = 1;
-      var y = null, kind = dec ? A.readDecision(dec) : 1, raw = [dec, yc].filter(Boolean).join(', ').slice(0, 80);
+      var y = null, rd = dec ? readWords(dec) : { k: 1, y: null }, kind = two ? null : rd.k, yn = readYears(yc), raw = [dec, yc].filter(Boolean).join(', ').slice(0, 80);
       if (kind === 'open') { out.blank++; delete seen[C.id]; return; }
       if (kind === null || (kind === -1 && C.kind !== 'grad')) { out.need.push({ pid: C.id, n: C.n, x: raw, why: 'can\'t tell what "' + dec.slice(0, 60) + '" means: enter it by hand' }); return; }
       if (kind < 1) y = kind;
       else {
-        var m = /(\d+)/.exec(yc) || /(\d+)/.exec(dec); if (m) y = +m[1];
+        if (yn === null || (yn && rd.y && yn !== rd.y)) { out.need.push({ pid: C.id, n: C.n, x: raw, why: yn === null ? 'can\'t tell how many years "' + yc.slice(0, 40) + '" is: enter it by hand' : 'the decision and the years column say different lengths' }); return; }
+        y = yn || rd.y || null;
         if (y === null && !(col && col.d >= 0)) { var mm = after.map(function (x) { return /^(\d)\s*(y|yr|yrs|year|years)$/i.exec(x); }).filter(Boolean)[0]; if (mm) y = +mm[1]; }
         if (y === 0) y = null;
       }
