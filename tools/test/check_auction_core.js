@@ -795,6 +795,18 @@ function mkCalls(o) {
   eq(Q.lots.length && Q.lots[0].ends - T0, 22 * M, 'no extension: the full clock, not closed at once');
 })();
 
+// bids closed overnight: a max bid beaten by the commissioner's bid at 2 AM answers in the morning, before the lot can close
+(function () {
+  const S = mk({ settings: { openSecs: 3600, extSecs: 0, sleepBids: false, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' } } });
+  const night = T0 + 14 * H, morn = T0 + 20 * H;   // 2 AM and 8 AM Eastern
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'overnight max: started');
+  must(go(S, T0 + 11.5 * H, 'B', { type: 'nominate', pid: 'p1', amt: 100, max: 800 }), 'overnight max: up at 11:30 PM');
+  must(go(S, night, null, { type: 'cm.bid', lot: 'L1', team: 'A', amt: 500 }, 1), 'overnight max: the commissioner bids for A');
+  eq([S.lots[0].by, A.tick(S, night + M)], ['A', false], 'overnight max: nothing answers while bids are closed');
+  ok(A.tick(S, morn + 1e3), 'overnight max: the morning tick'); eq([S.lots[0].by, S.lots[0].bid, S.wait], ['B', 510, undefined], 'overnight max: B\'s max answers at 8 AM');
+  ok(!A.tick(S, morn + 2e3), 'overnight max: once'); A.tick(S, morn + H); eq(S.done[0].by, 'B', 'overnight max: and B wins him');
+})();
+
 // ------------------------------------------------------------------ random soak: 14 teams, invariants, replay
 // (run twice: the default rules, then bigger steps, $0.1M units, a top bid and a cap per season with later seasons
 // enforced, the commissioner moving the cap and the cap sheets now and then)

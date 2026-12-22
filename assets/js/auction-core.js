@@ -593,7 +593,8 @@
   // every open lot, most urgent first, until nothing moves (a team outbid on one lot may have room for its max on another)
   function resolveAll(S, at, g) {
     if (S.status !== 'live' || S.paused) return;
-    if (!S.settings.sleepBids && A.asleep(S.settings, at)) return;
+    if (!S.settings.sleepBids && A.asleep(S.settings, at)) { S.wait = 1; return; }   // bids closed overnight: the max bids answer in the morning (A.tick)
+    delete S.wait;
     for (var pass = 0; pass < 200; pass++) {
       var moved = false, lots = S.lots.slice().sort(function (x, y) { return x.ends - y.ends || (x.id < y.id ? -1 : 1); });
       for (var i = 0; i < lots.length; i++) if (resolve(S, lots[i], at, g)) moved = true;
@@ -674,6 +675,9 @@
     var changed = false;
     if (S.status === 'setup' && S.settings.startAt && at >= S.settings.startAt && !S.paused) { startAuction(S, at, null); changed = true; }
     if (S.status !== 'live' || S.paused) return changed;
+    // something moved while bids were closed overnight (the commissioner's bid, an undo, a budget): the standing max bids answer
+    // now, before any lot can close
+    if (S.wait && (S.settings.sleepBids || !A.asleep(S.settings, at))) { var wg = ++S.ng; resolveAll(S, at, wg); sealGroup(S, wg); changed = true; }
     var due = S.lots.filter(function (l) { return l.ends <= at; }).sort(function (x, y) { return x.ends - y.ends || (x.id < y.id ? -1 : 1); });
     due.forEach(function (L) { closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true; });
     if (S.settings.nomMode === 'turns') {
