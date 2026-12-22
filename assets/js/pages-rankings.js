@@ -8,9 +8,9 @@
   DP.pages = DP.pages || {};
   var rankBy = function (rows, k, asc) { rows.slice().sort(function (a, b) { var x = a[k], y = b[k]; if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1; return asc ? x - y : y - x; }).forEach(function (r, i) { r[k + 'R'] = r[k] === null || r[k] === undefined ? null : i + 1; }); };
 
-  DP.rankingsData = function (sim, report) {
+  DP.rankingsData = function (sim, report, ready) {   // ready: see DP.gridData
     var E = DP.E, H = E.history(), fin = H.weeks.filter(function (w) { return w.games && w.games.length; }), last = fin.length ? fin[fin.length - 1].n : 0;
-    var st = last && DP._weekly ? DP._weekly.standingsAfter(H, last).by : {}, P = last && DP.powerAfter ? DP.powerAfter(last) : null, EL = DP.eloData ? DP.eloData() : null, TS = DP.teamSummary(), G = DP.gridData ? DP.gridData() : null;
+    var st = last && DP._weekly ? DP._weekly.standingsAfter(H, last).by : {}, P = last && DP.powerAfter ? DP.powerAfter(last) : null, EL = DP.eloData ? DP.eloData() : null, TS = DP.teamSummary(), G = DP.gridData ? DP.gridData(ready) : null;
     var S = {}; (sim || []).forEach(function (r) { S[r.t] = r; });
     var rows = E.teams.map(function (t) {
       var g = G ? G.rows.filter(function (r) { return r.t === t; })[0] : null;
@@ -33,7 +33,10 @@
       var ns = E.history().weeks.filter(function (w) { return w.games && w.games.length; }).map(function (w) { return w.n; });
       DP.getSim(function (sim) { DP.loadValues(function () { DP.loadWeeks(ns, function (details) {
         var box = U.qs('.lz', el); if (!box) return;
-        var R = DP.rankingsData(sim, DP.gmReport ? DP.gmReport(details) : null);
+        // drawn at once; "Easiest left" fills in when the weeks ahead are simulated (DP.gridWarm, a slice at a time)
+        var rep = DP.gmReport ? DP.gmReport(details) : null, draw = function () {
+        if (!document.body.contains(box)) return;
+        var R = DP.rankingsData(sim, rep, true);
         var rk = function (r, k) { var v = r[k + 'R']; return v === null || v === undefined ? '<span class="faint">–</span>' : '<span class="rk-n' + (v <= 3 ? ' top' : v >= E.teams.length - 2 ? ' bot' : '') + '">' + v + '</span>'; };
         var th = function (l, href, title) { return '<th class="num"><a href="' + href + '" title="' + esc(title) + '">' + l + '</a></th>'; };
         box.innerHTML = '<div class="card flush"><div class="tbl-wrap"><table class="t rkhub"><thead><tr><th class="num">#</th><th>Team</th><th class="num" title="Average of standings, power, Elo and playoff-odds ranks">Consensus</th>' +
@@ -45,6 +48,9 @@
               '<td class="num">' + rk(r, 'po') + (r.po !== null ? ' <span class="faint small">' + U.pct(r.po) + '</span>' : '') + '</td><td class="num">' + rk(r, 'ch') + (r.ch !== null ? ' <span class="faint small">' + U.pct(r.ch, 1) + '</span>' : '') + '</td>' +
               '<td class="num">' + rk(r, 'gpa') + (r.grade ? ' ' + DP.gradeChip(r.grade) : '') + '</td><td class="num">' + rk(r, 'dv') + '</td><td class="num">' + rk(r, 'luck') + (r.luck !== null ? ' <span class="faint small">' + U.sgn(r.luck, 1) + '</span>' : '') + '</td><td class="num">' + rk(r, 'sos') + (r.sos !== null ? ' <span class="faint small">' + U.pct(r.sos) + '</span>' : '') + '</td></tr>';
           }).join('') + '</tbody></table></div></div><p class="small muted">Ranks: 1 = best (for luck, 1 = luckiest; for the schedule left, 1 = easiest). Green = top three, red = bottom three.</p>';
+        };
+        draw();
+        DP.gridWarm(draw, function () { return document.body.contains(box); });
       }); }); });
     }
   };

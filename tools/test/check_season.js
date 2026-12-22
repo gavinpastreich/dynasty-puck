@@ -835,6 +835,8 @@ if (DP.simPre && DP.simPre.built === DP.meta.built) {
   const by = {}; G.rows.forEach((r) => { by[r.t] = r; });
   ok(G.rows.every((r) => r.cells.every((c) => { const o = by[c.o].cells[c.n - 1]; return o.o === r.t && (!c.res || (o.res === (c.res === 'W' ? 'L' : c.res === 'L' ? 'W' : 'T'))) && (c.p === undefined || near(c.p + o.p, 1, 0.2)); })), 'season grid: both sides of every week agree');
   ok(G.rows.every((r) => { const s = DP.seasonRows(r.t); return r.rec.W === s.filter((x) => x.res === 'W').length && r.rec.L === s.filter((x) => x.res === 'L').length; }), 'season grid: records match the season rows');
+  const E1 = E.lockWeek();
+  if (E1 !== null && E1 < E.REG_WEEKS) ok(G.rows.every((r) => { const c = r.cells[E1]; return c.p === undefined || c.p === DP.bestOdds(E1, r.t).win; }), 'season grid: next week\'s chances = the Weekly Preview\'s');
 }
 ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS[k]), 'my page: playoff and fun widgets registered');
 // ---- Scenario Builder: picks are kept in the link; a forced matchup is always won by the picked side; no picks = same sim
