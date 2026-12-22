@@ -190,7 +190,9 @@
   // ------------------------------------------------------------ shared: league activity (nightly Fantrax diffs + live changes)
   DP.activityHtml = function (limit) {
     var E = DP.E, L = DP.league, items = [];
-    (DP.live.changes || []).forEach(function (c) { items.push('<li><span class="badge good">today</span> ' + DP.live.describe(c) + '</li>'); });
+    // live changes came since the nightly build's Fantrax copy: "today" only when that copy is a day old at most
+    var fd = U.fxDate(), old = fd && DP.live.at && DP.live.at - fd > 1.5 * 864e5;
+    (DP.live.changes || []).forEach(function (c) { items.push('<li><span class="badge good">' + (old ? 'since ' + esc(U.date(fd)) : 'today') + '</span> ' + DP.live.describe(c) + '</li>'); });
     (L.moves || []).slice().reverse().forEach(function (m) {
       var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.m(m.sal / 1e6);
       var txt = m.type === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(m.amt / 1e6) + ': ' + (m.from && m.to ? esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : m.to ? 'added to ' + esc(U.poss(U.teamName(m.to))) + ' cap' : 'taken off ' + esc(U.poss(U.teamName(m.from))) + ' cap')

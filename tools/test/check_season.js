@@ -301,7 +301,21 @@ ok(!wfiles.length || (goals.top.length && goals.top[0].v === mx), `records: most
 // ---- since your last visit (league-wide parts)
 const SD = DP.sinceData(null, Date.now() - 7 * 864e5);
 ok(SD.items.every((it) => it.html && it.ic), 'since: items render');
-ok((DP.league.trades || []).filter((t) => t.date >= SD.d0).length === 0 || SD.items.some((it) => it.ic === '🔁'), 'since: recent trades are listed');
+ok((DP.league.trades || []).filter((t) => (t.seen ? Date.parse(t.seen) + 36e5 > SD.since : t.date >= SD.d0)).length === 0 || SD.items.some((it) => it.ic === '🔁'), 'since: recent trades are listed');
+
+{ // moves seen before the visit the same day aren't new again; ones made in a gap that began before the visit say so
+  const keep = DP.league.moves, mv = { d: '2026-12-22', id: '*x*', type: 'add', to: E.teams[0], n: 'X', prev: '2026-12-15T12:32:56+00:00', seen: '2026-12-22T21:13:32+00:00' };
+  DP.league.moves = [mv];
+  const line = (at) => DP.sinceData(null, Date.parse(at)).items.map((i) => i.html).find((x) => /pickup/.test(x));
+  ok(!line('2026-12-22T23:30:00Z') && /1 pickup /.test(line('2026-12-20T12:00:00Z') || '') && /Dec 15\u201322/.test(line('2026-12-20T12:00:00Z')) && !/some time/.test(line('2026-12-14T12:00:00Z')), 'since: pickups are new once, with the gap they were made in');
+  DP.league.moves = keep;
+}
+{ // the live feed: estimated lineups don't replace the real ones unless they bring more games
+  load(['assets/js/pages-live.js']);
+  const F = DP.scoreFeed, cur = { week: 13, to: '2026-12-21', asOf: '2026-12-22T21:14+00:00', teams: { A: 1 } }, sc = (o) => Object.assign({}, cur, { asOf: '2026-12-22T22:50+00:00' }, o), est = { period: 12 };
+  ok(F.better(sc({}), cur) && !F.better(cur, sc({})) && F.better(sc({ est }), null) && F.better(sc({ week: 14, est }), cur) && !F.better(sc({ test: true }), cur), 'live feed: newer numbers and later weeks replace the page\'s score');
+  ok(!F.better(sc({ est, live: { games: [{ st: 'pre' }] } }), cur) && F.better(sc({ est, live: { games: [{ st: 'live' }] } }), cur) && F.better(sc({ est, to: '2026-12-22' }), cur) && F.better(sc({ est }), Object.assign({ est }, cur)), 'live feed: estimated lineups replace the real ones only with more games');
+}
 
 // ---- Market Movers (data/values.js from tools/value_history.js)
 const V = DP.values;
