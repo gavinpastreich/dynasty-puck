@@ -82,6 +82,17 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const panel = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
   ok(/As Fantrax had them at/.test(panel) && /1 change since the nightly build/.test(panel), 'the panel says when Fantrax had them and lists the change');
 
+  // 4b. standings the job carried over from an earlier read (standingsAt): used only when newer than the nightly build's
+  await page.keyboard.press('Escape');
+  const stand = tids.map((t, i) => ({ teamId: t, teamName: '', rank: i + 1, points: '99-1-0', gamesBack: 0, winPercentage: 0.99 }));
+  const stAt = async (h) => {
+    fx = { at: new Date().toISOString(), period: base.period, rosters: base.rosters, standings: stand };
+    if (h !== null) fx.standingsAt = new Date(Date.parse(base.fetched) + h * 36e5).toISOString();
+    const x = await load(); return x.state + ' ' + await page.evaluate(() => (DP.live.standings || []).length);
+  };
+  const got = [await stAt(null), await stAt(0.01), await stAt(-2)];
+  ok(got.join() === `ok ${tids.length},ok ${tids.length},ok 0`, `carried-over standings: used when newer than the build's, else the build's stay (${got})`);
+
   // 5. the job's last read is days old and still newer than the build's (an expired key): used, but not called live
   await page.keyboard.press('Escape');
   const oldBuild = async (x) => { const res = await x.fetch(); x.fulfill({ response: res, body: (await res.text()) + '\n;DP.league.fantrax.keyed = true; DP.league.fantrax.fetched = new Date(Date.now() - 80 * 36e5).toISOString();' }); };

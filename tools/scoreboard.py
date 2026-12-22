@@ -99,6 +99,12 @@ def range_stats(start, end, max_age_days=0.02):
 
 
 # ----------------------------------------------------------------------------- Fantrax lineups
+def other_period(answer, asked):
+    """The period a Fantrax rosters answer names when it isn't the one asked for, else None (none asked, none named)."""
+    got = (answer or {}).get("period")
+    return got if asked and got is not None and str(got) != str(asked) else None
+
+
 def period_lineups(period, teams, snap=None):
     """{team code: [(fantrax id, slot position F/D/G)]} for the Active slots of a Fantrax period (the locked lineup)."""
     import fantrax_api as FX
@@ -111,9 +117,12 @@ def period_lineups(period, teams, snap=None):
             # every team or none: the live job keeps what it gets for the whole week, so half an answer would leave the
             # other teams without a score all night
             gone = [c for c in ((t or {}).get("code") or tid for tid, t in (teams or {}).items()) if not out.get(c)]
-            if out and any(out.values()) and not gone:
+            other = other_period(d, period)
+            if out and any(out.values()) and not gone and not other:
                 return out
-            if gone:
+            if other:
+                print(f"  ! Fantrax answered with period {other}'s lineups when asked for period {period}: not used")
+            elif gone:
                 print(f"  ! Fantrax lineups for period {period} came without {len(gone)} of {len(teams)} teams: not used")
         except Exception as e:
             print(f"  ! Fantrax lineups for period {period} failed: {e}")
@@ -128,6 +137,7 @@ def period_lineups(period, teams, snap=None):
 # would be anyone's. So this job, which holds the key, publishes what the site's live sync used to fetch: the rosters
 # for the next lineup lock and the standings, trimmed to the fields assets/js/live.js reads, next to score.json.
 FX_EVERY = 15 * 60   # seconds between Fantrax reads for fx.json
+FX_STAND = {}        # {fx.json path: (standings, when they were read)}: the last ones this run had
 
 
 def fx_period(snap, now):
@@ -145,7 +155,7 @@ def fx_period(snap, now):
 
 def fx_overlay(period, fetch, known=None):
     """{period, rosters, standings} for fx.json, or None when Fantrax doesn't send a whole league (`known` = the
-    snapshot's teams: one of them missing from the answer would lose all its players on the site)."""
+    snapshot's teams: one of them missing from the answer would lose all its players on the site) or sends another period."""
     import fantrax_api as FX
     ros = fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}" + (f"&period={period}" if period else ""))
     teams, n = {}, 0
@@ -154,7 +164,7 @@ def fx_overlay(period, fetch, known=None):
                   "contract": {"name": (it.get("contract") or {}).get("name")}} for it in t.get("rosterItems") or [] if it.get("id")]
         n += len(items)
         teams[tid] = {"teamName": t.get("teamName"), "salaryCap": t.get("salaryCap"), "rosterItems": items}
-    if n < FX.MIN_ROSTERED or FX.missing_teams(teams, known):
+    if n < FX.MIN_ROSTERED or FX.missing_teams(teams, known) or other_period(ros, period):
         return None
     try:
         st = fetch(f"getStandings?leagueId={FX.LEAGUE_ID}")
@@ -177,7 +187,7 @@ def fx_refresh(path, snap, now, fetch=None, log=print):
         log(f"  ! Fantrax rosters for the site failed: {e}")
         return False
     if fx is None:
-        log("  ! Fantrax sent less than a whole league: fx.json left as it was")
+        log("  ! Fantrax sent less than a whole league, or another period: fx.json left as it was")
         return False
     prev = None
     try:
@@ -185,8 +195,16 @@ def fx_refresh(path, snap, now, fetch=None, log=print):
             prev = json.load(f)
     except (OSError, ValueError):
         pass
+    # only the standings call failed: the last ones read go on, with the time they were read (standingsAt), so the site
+    # can tell them from newer ones in its nightly build. FX_STAND holds them when a failed publish removed the file
+    if not fx["standings"]:
+        last = (prev["standings"], prev.get("standingsAt") or prev.get("at")) if (prev or {}).get("standings") else FX_STAND.get(path)
+        if last:
+            fx = dict(fx, standings=last[0], standingsAt=last[1])
     fx = dict(fx, at=now.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"))
-    if prev and {k: v for k, v in prev.items() if k != "at"} == {k: v for k, v in fx.items() if k != "at"}:
+    if fx["standings"]:
+        FX_STAND[path] = (fx["standings"], fx.get("standingsAt") or fx["at"])
+    if prev and {k: v for k, v in prev.items() if k not in ("at", "standingsAt")} == {k: v for k, v in fx.items() if k not in ("at", "standingsAt")}:
         return False
     with open(path, "w", encoding="utf-8") as f:
         json.dump(fx, f, separators=(",", ":"))
@@ -225,6 +243,9 @@ def period_bench(period, teams):
         d = FX._fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}&period={period}")
     except Exception as e:
         print(f"  ! Fantrax rosters for period {period} failed: {e}")
+        return None
+    if other_period(d, period):
+        print(f"  ! Fantrax answered with another period's rosters when asked for period {period}: not used")
         return None
     out = {}
     for tid, t in (d.get("rosters") or {}).items():
