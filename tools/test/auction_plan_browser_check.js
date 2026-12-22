@@ -80,6 +80,17 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await cm.locator('[data-need]').count() === 1 && /Nobody Atall/.test(await cm.locator('#aur-pxr').innerText()), 'the paste asks how many years for "Resign", and names a player with no call');
   await cm.selectOption('[data-need]', String(keep.opts[0][0])); await cm.click('#aur-pxok');
   ok(await until(b, (x) => { const g = (id) => DP.AU.v.calls.find((c) => c.id === id); return g(x[0]).pick === x[2] && g(x[1]).pick === 0; }, [keep.id, drop.id, keep.opts[0][0]]), 'the pasted decisions reach every device');
+  // as Google Sheets really copies it: a blank first row and column, quotes round cells with a line break in them, other
+  // headings, "Last, First", no accents
+  const L3b = L3.filter((c) => c !== keep && c !== drop && c.opts.length && / /.test(c.n)).slice(0, 2), noAcc = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const lf = noAcc(L3b[1].n).replace(/^(\S+) (.*)$/, '$2, $1');
+  await cm.click('[data-cx=paste]');
+  await cm.fill('#aur-pxt', '\t\t\t\t\n\t"Player\nName"\tNotes\tDecision:\t# of years\t\n\t\t\t\t\n\t' + noAcc(L3b[0].n) + '\t"asked twice\nsaid ""yes"""\t"Resign\n"\t' + L3b[0].opts[0][0] + ' yrs\t\n\t' + lf + '\t\tDrop\t\t\n\t\t\t\t\n');
+  await cm.click('#aur-px button.primary'); await cm.waitForSelector('#aur-pxok');
+  const px = await cm.locator('#aur-pxr').innerText();
+  ok(await cm.locator('[data-need]').count() === 0 && await cm.locator('#aur-pxr tbody tr').count() === 2 && !/No contract call here/.test(px) && px.indexOf(lf) > 0, 'a paste with line breaks in cells, blank rows and columns, other headings and "' + lf + '" is read whole');
+  await cm.click('#aur-pxok');
+  ok(await until(b, (x) => { const g = (id) => DP.AU.v.calls.find((c) => c.id === id); return g(x[0]).pick === x[2] && g(x[1]).pick === 0; }, [L3b[0].id, L3b[1].id, L3b[0].opts[0][0]]), '... and entered');
   await cm.click('[data-cx=copy]');
   const clip = await cm.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   ok(clip.split('\n').length === st.calls.length + 2 && clip.indexOf(keep.n) > 0, 'copied back out for the sheet: a row for every call');

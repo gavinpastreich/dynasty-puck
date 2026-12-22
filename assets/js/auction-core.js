@@ -1417,12 +1417,23 @@
     });
     return rows;
   };
-  var plain = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
-  function cellsOf(line, tab) {
-    if (tab) return line.split('\t').map(function (x) { return x.replace(/^"([\s\S]*)"$/, '$1').trim(); });
-    var out = [], re = /("([^"]|"")*"|[^,]*)(,|$)/g, m;
-    while ((m = re.exec(line))) { out.push(m[1].replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"').trim()); if (!m[3]) break; }
-    return out;
+  var plain = function (x) { return String(x || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').replace(/[æÆ]/g, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  // a paste as rows of cells. Google Sheets and Excel put quotes round a cell that has a line break, a tab or a quote in it
+  // ("" for a quote): its line break doesn't end the row
+  function pasteRows(text) {
+    var x = String(text || '').replace(/\r\n?/g, '\n'), sep = x.indexOf('\t') >= 0 ? '\t' : ',', rows = [], row = [], i = 0, n = x.length;
+    while (i <= n) {
+      var j = -1, s = '';
+      if (x[i] === '"') {
+        for (j = i + 1; j < n && (x[j] !== '"' || x[j + 1] === '"'); j++) { s += x[j]; if (x[j] === '"') j++; }
+        j = j < n && (j + 1 === n || x[j + 1] === sep || x[j + 1] === '\n') ? j + 1 : -1;   // no closing quote: a plain cell that starts with one
+      }
+      if (j < 0) { for (j = i; j < n && x[j] !== sep && x[j] !== '\n'; j++); s = x.slice(i, j); }
+      row.push(s.replace(/\s+/g, ' ').trim());
+      if (j >= n || x[j] === '\n') { if (row.some(Boolean)) rows.push(row); row = []; }
+      i = j + 1;
+    }
+    return rows;
   }
   // decisions pasted from a spreadsheet: {picks: [{pid, n, y, a?}], need: [{pid, n, why}], miss: [names with no call here], blank: n}.
   // It finds the Player and Decision columns by their headings (Years, New Salary and GM too when they're there), or without
@@ -1479,19 +1490,29 @@
   A.readCalls = function (S, text) {
     var calls = S.calls || [], byN = {}, out = { picks: [], need: [], miss: [], blank: 0 };
     calls.forEach(function (c) { var k = plain(c.n); (byN[k] = byN[k] || []).push(c); });
-    var lines = String(text || '').split(/\r?\n/).filter(function (l) { return l.trim(); }), tab = lines.some(function (l) { return l.indexOf('\t') >= 0; }), col = null, seen = {};
-    lines.forEach(function (l) {
-      var c = cellsOf(l, tab), low = c.map(function (x) { return x.toLowerCase(); }), pi = low.indexOf('player');
-      if (pi >= 0) {
-        var f = function (re) { for (var i = 0; i < low.length; i++) if (re.test(low[i])) return i; return -1; };
-        col = { p: pi, d: f(/^(decision|action|call)$/), y: f(/^(years?|new term|length|resign (years|term))$/), a: f(/^new (salary|aav)/), g: f(/^(gm|owner|fantasy team)$/) };
+    // a name as the sheet has it: exact (accents and punctuation aside), then "Boldy, Matthew", "Lukas Reichel (CHI)" and
+    // a short first name (Matt for Matthew) when only one call fits
+    var find = function (x) {
+      var hit = byN[plain(x)]; if (hit) return hit;
+      var y = x.replace(/\s*\([^)]*\)\s*$/, ''), m = /^([^,]+), *([^,]+)$/.exec(y); if (m) y = m[2] + ' ' + m[1];
+      if ((hit = byN[plain(y)])) return hit;
+      var sp = y.indexOf(' '), fi = plain(y.slice(0, sp)), la = plain(y.slice(sp)); if (sp < 0 || fi.length < 3 || !la) return null;
+      hit = calls.filter(function (c) { var q = c.n.indexOf(' '), f2 = plain(c.n.slice(0, q)); return plain(c.n.slice(q)) === la && f2.length > 2 && (f2.indexOf(fi) === 0 || fi.indexOf(f2) === 0); });
+      return hit.length === 1 ? hit : null;
+    };
+    var col = null, seen = {};
+    pasteRows(text).forEach(function (c) {
+      var low = c.map(function (x) { return x.toLowerCase().replace(/[^a-z0-9#]+/g, ' ').trim(); }), f = function (re) { for (var i = 0; i < low.length; i++) if (re.test(low[i])) return i; return -1; };
+      var pi = f(/^((nhl )?players?( name)?|name)$/), di = f(/^((the |your |gm |offseason )?(decision|action|call)( resign or drop| resign drop)?|resign or drop|keep or drop)$/), yi = f(/^(years?|yrs?|(#|no|number) (of )?(years|yrs)|new (term|years|length)|length|years kept|how many years|resign (years|term))$/);
+      if (pi >= 0 && (low[pi] === 'player' || di >= 0 || yi >= 0)) {
+        col = { p: pi, d: di, y: yi, a: f(/^new (salary|aav|cap hit)/), g: f(/^(gm|owner|manager|fantasy team)$/) };
         return;
       }
       var ni = -1, hit = null;
-      if (col) { ni = col.p; hit = byN[plain(c[ni])]; }
-      else for (var i = 0; i < c.length && !hit; i++) { hit = byN[plain(c[i])]; if (hit) ni = i; }
+      if (col) { ni = col.p; hit = find(c[ni] || ''); }
+      else for (var i = 0; i < c.length && !hit; i++) { hit = find(c[i]); if (hit) ni = i; }
       if (hit && hit.length > 1) {   // two players with one name: the GM or the position tells them apart
-        var hs = hit.filter(function (x) { return c.indexOf(x.t) >= 0 || c.indexOf(nameOf(S, x.t)) >= 0; }); if (hs.length !== 1) hs = (hs.length ? hs : hit).filter(function (x) { return c.indexOf(A.sheetPos(x.pos)) >= 0; });
+        var hs = hit.filter(function (x) { return c.some(function (z) { z = plain(z); return z && (z === plain(x.t) || z === plain(nameOf(S, x.t))); }); }); if (hs.length !== 1) hs = (hs.length ? hs : hit).filter(function (x) { return c.indexOf(A.sheetPos(x.pos)) >= 0; });
         if (hs.length !== 1) { out.need.push({ pid: hit[0].id, n: hit[0].n, why: 'two players have this name: enter it by hand' }); return; }
         hit = hs;
       }
@@ -1508,7 +1529,9 @@
       if (!dec && !yc) { out.blank++; return; }
       if (seen[C.id]) { out.need.push({ pid: C.id, n: C.n, why: 'he is in the paste twice: the first one was read' }); return; }
       seen[C.id] = 1;
-      var y = null, rd = dec ? readWords(dec) : { k: 1, y: null }, kind = two ? null : rd.k, yn = readYears(yc), raw = [dec, yc].filter(Boolean).join(', ').slice(0, 80);
+      var y = null, rd = dec ? readWords(dec) : { k: 1, y: null }, kind = two ? null : rd.k, yn = readYears(yc), raw = [plain(c[ni]) !== plain(C.n) ? c[ni] : '', dec, yc].filter(Boolean).join(', ').slice(0, 80);
+      var gt = col && col.g >= 0 && S.teams.filter(function (x) { var z = plain(c[col.g]); return z && (z === plain(x.t) || z === plain(x.name)); })[0];
+      if (gt && gt.t !== C.t) raw = (raw + ' (the sheet has him with ' + gt.name + ')').slice(0, 160);
       if (kind === 'open') { out.blank++; delete seen[C.id]; return; }
       if (kind === null || (kind === -1 && C.kind !== 'grad')) { out.need.push({ pid: C.id, n: C.n, x: raw, why: 'can\'t tell what "' + dec.slice(0, 60) + '" means: enter it by hand' }); return; }
       if (kind < 1) y = kind;
@@ -1518,7 +1541,7 @@
         if (y === null && !(col && col.d >= 0)) { var mm = after.map(function (x) { return /^(\d)\s*(y|yr|yrs|year|years)$/i.exec(x); }).filter(Boolean)[0]; if (mm) y = +mm[1]; }
         if (y === 0) y = null;
       }
-      var am = col && col.a >= 0 ? parseFloat(String(c[col.a] || '').replace(/[$,\sM]/gi, '')) : NaN, amt = isFinite(am) && am > 0 ? Math.round(am >= 1000 ? am / 1e4 : am * 100) : null;
+      var am = col && col.a >= 0 ? parseFloat(String(c[col.a] || '').replace(/^(\D*\d+),(\d{1,2})(\D*)$/, '$1.$2$3').replace(/[$,\sM]/gi, '')) : NaN, amt = isFinite(am) && am > 0 ? Math.round(am >= 1000 ? am / 1e4 : am * 100) : null;
       if (y === null && amt != null) { var os = C.opts.filter(function (o) { return o[1] === amt; }); if (os.length === 1) y = os[0][0]; }
       if (y === null) { out.need.push({ pid: C.id, n: C.n, x: raw, why: 'kept, but for how many years?' }); return; }
       var pr = y > 0 ? A.callPrice(C, y) : 0;
