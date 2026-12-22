@@ -146,7 +146,7 @@
     // the League pick column fills in once its 300 mock drafts are run (a slice at a time; kept after the first time)
     var proj = DP.mockProjectionReady() ? DP.mockProjection() : null, tbl;
     tbl = ui.table(U.qs('#c27', box), {
-      rows: rows, sort: 'rk', desc: false, page: 50, csv: 'draft-2027-class.csv', search: function (x) { return x.n + ' ' + (x.team || '') + ' ' + (x.lg || '') + ' ' + (x.nat || ''); },
+      rows: rows, sort: 'rk', desc: false, page: 50, csv: 'draft-' + DP.yr(1) + '-class.csv', search: function (x) { return x.n + ' ' + (x.team || '') + ' ' + (x.lg || '') + ' ' + (x.nat || ''); },
       filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']], fn: function (x, v) { return x.g === v; } },
         { l: 'League', opts: [['', 'All'], ['CHL', 'CHL'], ['USHL', 'USHL'], ['NCAA', 'NCAA'], ['Europe', 'Europe'], ['Other', 'Other']], fn: function (x, v) { return x.grp === v; } },
         { l: 'Move', opts: [['', 'All'], ['up', 'Rising'], ['down', 'Falling'], ['new', 'New to the board']], fn: function (x, v) { var m = x.m[w]; return v === 'up' ? m.dr > 0 : v === 'down' ? m.dr < 0 || m.off : m.isNew; } }],
@@ -254,7 +254,7 @@
     var lineTxt = function (row) { var l = row && row.lines[0]; if (!l) return ''; return row.p.slot === 'G' ? l[0] + ' ' + l[2] + ' GP, ' + l[3] + ' W, ' + U.rate(l[5]) : l[0] + ' ' + l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]; };
     box.innerHTML = '<p class="small muted">' + picks.length + ' picks (NHL API). "League" = the Dynasty Puck team that owns him now. <b>This season</b> and <b>Radar</b> come from the Prospect Radar (re-scored nightly; ▲▼ = rank change over 30 days). Scouting notes, styles and risers/fallers are the pre-draft notes from the old Prospect app.</p><div id="d26"></div>';
     ui.table(U.qs('#d26', box), {
-      rows: picks, sort: 'ov', desc: false, csv: 'nhl-draft-2026.csv', page: 64, search: function (r) { return r.n + ' ' + r.team + ' ' + (r.club || '') + ' ' + (r.gm || ''); },
+      rows: picks, sort: 'ov', desc: false, csv: 'nhl-draft-' + DP.yr(0) + '.csv', page: 64, search: function (r) { return r.n + ' ' + r.team + ' ' + (r.club || '') + ' ' + (r.gm || ''); },
       filters: [{ l: 'Round', opts: [['', 'All'], ['1', '1'], ['2', '2'], ['3', '3'], ['4+', '4+']], fn: function (r, v) { return v === '4+' ? r.rd >= 4 : r.rd === +v; } },
         { l: 'League status', opts: [['', 'All'], ['owned', 'Owned in league'], ['avail', 'Unowned']], fn: function (r, v) { return v === 'owned' ? !!r.gm : !r.gm; } }],
       rowCls: function (r) { return r.gm && r.gm === me ? 'mine' : ''; },

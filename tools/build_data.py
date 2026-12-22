@@ -529,7 +529,7 @@ def load_h2h():
         m = re.match(r"Scoring Period (\d+)", line)
         m2 = re.match(r"Playoffs - Round (\d+)", line)
         if m or m2:
-            n = int(m.group(1)) if m else 24 + int(m2.group(1))
+            n = int(m.group(1)) if m else max([w["n"] for w in weeks if not w["po"]] or [24]) + int(m2.group(1))
             cur = {"n": n, "po": 0 if m else int(m2.group(1))}
             weeks.append(cur)
             continue

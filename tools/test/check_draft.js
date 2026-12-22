@@ -24,10 +24,10 @@ if (D) {
   ok(on.every((r) => r.r.length && r.r[r.r.length - 1][1] === r.rk), 'the last rank in each history is the live rank');
   ok(rows.filter((r) => !r.rk).every((r) => !r.r.length || r.r[r.r.length - 1][1] === null), 'a player off the board ends his history with "off"');
   ok(rows.every((r) => !r.s || (r.s.pts === r.s.g + r.s.a && r.s.gp >= 0)), 'points = goals + assists in every stat line, with games played');
-  ok(rows.every((r) => !r.ls || (r.ls.season && r.ls.season < '2026-27' && !r.s)), 'a last-season line from Tankathon is never shown as this season');
+  ok(rows.every((r) => !r.ls || (r.ls.season && r.ls.season < DP.sy(0) && !r.s)), 'a last-season line from Tankathon is never shown as this season');
   ok(rows.every((r) => (r.sh || []).every((e, i, a) => i === 0 || (e[0] >= a[i - 1][0] && e[1] >= a[i - 1][1]))), 'stat snapshots run forward in date and games');
   ok(D.seeded && rows.some((r) => r.r.length && r.r[0][0] === D.seeded), 'histories start from the September board');
-  const cur = (DP.prospects.boards['2027'] || { players: [] }).players;
+  const cur = (DP.prospects.boards[DP.yr(1)] || { players: [] }).players;
   ok(cur.every((b) => rows.some((r) => r.k === DP.draftKey(b.name))), 'every player on the curated 2027 board has a row');
   ok(rows.filter((r) => r.pre).every((r) => cur.some((b) => DP.draftKey(b.name) === r.k && b.rank === r.pre)), 'preseason rank = the curated board\'s rank');
   ok(rows.filter((r) => r.gm).every((r) => E.byId[r.fid] && E.byId[r.fid].gm === r.gm && (!E.byId[r.fid].dob || E.byId[r.fid].dob >= '2008')), 'an owned 2027 prospect is a real, young player on that roster');
@@ -52,7 +52,7 @@ V.rows.forEach((x) => {
 const M = DP._mock, pool = M.pool(), order = M.order(), c = E.pickCurve();
 ok(order.length === E.teams.length * (DP.league.rounds || 3), `the order has ${E.teams.length * 3} picks`);
 ok(E.teams.every((t) => order.filter((o, i) => i < E.teams.length && o.orig === t).length === 1), 'every team\'s own first-round pick is in round 1 once');
-ok(order.every((o) => DP.league.picks.some((p) => p.year === 2027 && p.round === o.r && p.orig === o.orig && p.owner === o.owner)), 'each pick belongs to its current owner');
+ok(order.every((o) => DP.league.picks.some((p) => p.year === E.Y0 + 1 && p.round === o.r && p.orig === o.orig && p.owner === o.owner)), 'each pick belongs to its current owner');
 ok(new Set(pool.map((x) => x.key)).size === pool.length, 'pool keys are unique');
 ok(pool.length > order.length, 'more players in the pool than picks');
 ok(!pool.some((x) => x.x && x.x.gm), 'no 2027 prospect already on a league roster is in the pool');

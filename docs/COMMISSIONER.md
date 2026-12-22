@@ -235,17 +235,46 @@ everyone re-subscribes.
 
 1. Fantrax usually creates a new league ID when a league is renewed. Copy it from the league URL
    (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`.
-2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, and add the new `capByYear` values.
-3. Create the new raw folder with the new contract sheet, the Fantrax CSV exports (skaters and goalies: last season's
-   official stats + the new projections, same file names as before) and the H2H schedule text.
+2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, the new `capByYear` values,
+   `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the
+   NHL's season is ever not 84 games.)
+3. Create the new raw folder with:
+   - the new contract sheet. It needs a column per season (`2027-28`, `2028-29`, ...) and the two tabs
+     `2028 Offseason Action` and `2027 Offseason Action`; the first tab needs the columns `Age (9/16/27)` and `2028-29`,
+     the second `2027-28`. A missing tab, or a missing column on those two, stops the build with its name; a missing
+     season column on the main tab is read as empty, so check the headings there.
+   - the Fantrax CSV exports (skaters and goalies: last season's official stats + the new projections). Either number them
+     for their season (`...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`) or keep the old names.
+   - the H2H schedule text (`h2h_schedule_fantrax.txt`).
+   - a copy of last season's `league/` folder (trade history, league drafts, cap penalties; the penalties are read by
+     season column, so old years drop out by themselves). Add the summer's rookie draft as `league/draft_2027_rookie.xlsx`, tabs
+     `Rookies 2027` and `2027 Rookie Draft`, laid out like 2026's. Without it the pick values use the rostered 2027 class.
 4. After the league draft, add the new year to `leagueDraft.pickYears` (Fantrax's pick list is used automatically).
-5. Commit, then watch **Actions → Nightly data refresh** go green.
+5. Add the next draft board, `tools/research/board_2030.json` (same layout as `board_2029.json`), and replace
+   `tools/research/wjc.json` with the new World Juniors.
+6. Commit, then watch **Actions → Nightly data refresh** go green.
 
-Before the first 2027-28 build, plan a code pass too (checked 2026-12-18): about 170 lines of code still name 2026-27 or
-its dates. Most are labels ("2026-27 projection"), but some are logic: the contract sheet's season column names in
-`tools/build_data.py` (`"2026-27"`, `"2027-28"`), `E.YEARS` in `assets/js/engine.js` (index 0 = 2026-27, which the cap and
-contract arrays follow), `NHL_GAMES`, the 2026 rookie draft, and dates in pages-trade/cap/overview/info. Do it in a
-scratch copy with the new season's files, list what changes with
-`grep -rn "2026-27\|2027-28" tools assets/js`, and run every check before the new folder goes live. Set the
+**What follows `season` by itself** (since 2026-12-22): the season labels and column names, caps and contract years, ages,
+the contract sheet's columns and tabs, the Fantrax file names, the NHL schedule and rosters, last season's and the older
+NHL stats, the NHL draft class, the draft boards and the draft tracker's year, pick values, the raw folder the nightly
+saves, and the page text ("2026-27 projection", "2027 auction"). In code: `E.Y0`, `DP.sy(k)` and `DP.yr(k)` in
+`assets/js/engine.js` (season k's label, year k; 0 = this season), `sy(k)` and `sid(k)` in `tools/build_data.py`,
+`SEASON` in `tools/nhl_api.py`. Use them instead of typing a year.
+
+**Still by hand** (text to re-read, not logic, unless it says so; line numbers as of 2026-12-22):
+- `assets/js/pages-cap.js`: 67, 189 and 230 (the "2027 tab" formula, read from `initialAuctionRfa.sheet2027Tab` in the
+  config), 219 (notes on the 2026 auction the price model is fitted on), 287 (which deals end in the UFA auction).
+- `assets/js/pages-info.js`, Rules & Methods: 150 (auction bands and the offseasons they cover), 153 (RFA formulas), 164-165
+  (data sources), 169, 172-173, 184 and 197 (seasons the checks were run on), 262 (known limits: caps after 2028-29, one
+  auction); 458 (the example schedule). Line 173 also reads three takeaway levels by season
+  id (`20232024` to `20252026`) and shows fixed text once the build stops loading 2023-24 (2028-29).
+- `assets/js/pages-trade.js`: 602 ("Pick-heavy deals dominate the 2026 offseason").
+- `tools/build_data.py`: 3058 (says when the playoff settings were confirmed).
+- "since 2025-26" (pages-info 230, pages-mypage 264, pages-mywidgets 85, player 345) is the league's first season in the
+  trade log: leave it as long as the old trade files are copied across.
+- Comments that mention 2026-27 can stay.
+
+Rehearse in a scratch copy with the new season's files and run every check before the new folder goes live. Some test
+scripts still name 2026-27 dates (`check_draft.js`, `check_season.js`). Set the
 auction up and run it **before** this checklist, not after: the auction room builds next season's auction from this
 season's books, so once the site is on 2027-28 it would build 2028-29's. (It checks the date and refuses.)
