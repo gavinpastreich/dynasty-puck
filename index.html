@@ -78,6 +78,8 @@
   <script src="data/sim.js"></script>
   <script src="assets/js/util.js"></script>
   <script src="assets/js/engine.js"></script>
+  <script>/* an older engine.js from the offline copy (sw.js, slow connection) has no season helpers: the pages must still open */
+  (function (D) { if (D && D.E && !D.yr) { var y = parseInt((D.meta || {}).season, 10) || 2026; D.E.Y0 = y; D.yr = function (k) { return String(y + (k || 0)); }; D.sy = function (k) { var a = y + (k || 0); return a + '-' + String(a + 1).slice(2); }; } })(window.DP);</script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/charts.js"></script>
   <script src="assets/js/share.js"></script>
