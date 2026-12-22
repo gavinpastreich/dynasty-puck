@@ -53,6 +53,16 @@
     return esc(DP.E.CATS[c].l) + ' ' + f(x.vw) + ' vs ' + f(x.vl) + ' (' + esc(U.teamName(x.win)) + ' over ' + esc(U.teamName(x.lose)) + ')';
   };
 
+  // whether a logged move or trade belongs to a finished week: the week holding the middle of the time between the two
+  // Fantrax snapshots it came between (the 17 moves of Dec 15-22 were all dated Dec 22, so week 12's recap had none of
+  // them). Older entries have no times: the nightly sync dates a move the morning after, so the day before counts (one
+  // seen on a Monday was in both weeks' recaps). A trade from an uploaded trade export has its real date.
+  DP.moveInWeek = function (m, w) {
+    var a = Date.parse(m.prev), b = Date.parse(m.seen), d = m.d || (m.src && /nightly log/.test(m.src) ? m.date : null);
+    if (!isNaN(a) && !isNaN(b)) d = new Date((a + b) / 2).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+    else d = d ? addDays(d, -1) : m.date;
+    return d >= w.from && d <= w.to;
+  };
   DP.weeklyData = function (n) {
     var E = DP.E, H = E.history(), w = H.weeks.filter(function (x) { return x.n === n && x.games && x.games.length; })[0];
     if (!w) return null;
@@ -74,10 +84,9 @@
       vals.sort(function (x, y) { return cat.low ? x.v - y.v : y.v - x.v; });
       return { cat: cat, c: c, top: vals[0] };
     });
-    // the Fantrax log: trades and pickups that week (the nightly sync dates a move the morning after)
-    var lo = w.from, hi = addDays(w.to, 1);
-    var trades = ((DP.league && DP.league.trades) || []).filter(function (t) { return t.date >= lo && t.date <= hi; });
-    var adds = ((DP.league && DP.league.moves) || []).filter(function (m) { return m.type === 'add' && m.d >= lo && m.d <= hi && E.byId[m.id]; })
+    // the Fantrax log: trades and pickups that week, each in one week's recap only
+    var trades = ((DP.league && DP.league.trades) || []).filter(function (t) { return DP.moveInWeek(t, w); });
+    var adds = ((DP.league && DP.league.moves) || []).filter(function (m) { return m.type === 'add' && DP.moveInWeek(m, w) && E.byId[m.id]; })
       .map(function (m) { return { m: m, p: E.byId[m.id] }; }).sort(function (a, b) { return (b.p.WAR || 0) - (a.p.WAR || 0); });
     var latest = H.weeks.filter(function (x) { return x.games && x.games.length; }).slice(-1)[0];
     return { n: n, w: w, games: games, sorted: sorted, blow: blow, close: close, unlucky: unlucky, lucky: lucky, best: best, before: before, after: after, up: up, down: down, cats: cats, trades: trades, adds: adds, isLatest: latest && latest.n === n };
@@ -250,7 +259,7 @@
       // moves
       var M = [];
       D.trades.forEach(function (tr) { var tk = tradeTake(tr); M.push('<b>Trade:</b> ' + tr.teams.map(function (t) { return esc(tn(t)); }).join(' / ') + ' (' + tr.moves.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return esc(m.label); }).join(', ') + (tr.moves.some(function (m) { return m.kind === 'pick'; }) ? ' and picks' : '') + (tr.moves.some(function (m) { return m.kind === 'cap'; }) ? ' and cap space' : '') + '). By today\'s model ' + esc(tk.best) + ' came out ahead. <a href="#/history">Trade History →</a>'); });
-      D.adds.slice(0, 3).forEach(function (x) { M.push('<b>Pickup:</b> ' + esc(U.teamName(x.m.to)) + ' added ' + ui.plink(x.p) + ' (' + U.fmt(x.p.WAR, 1) + ' WAR projected).'); });
+      D.adds.slice(0, 3).forEach(function (x) { M.push('<b>Pickup:</b> ' + esc(U.teamName(x.m.to)) + ' added ' + ui.plink(x.p) + ' (' + U.fmt(x.p.WAR, 1) + ' WAR projected' + (U.moveSpan(x.m) ? '; some time ' + esc(U.moveDate(x.m)) : '') + ').'); });
       if (M.length) h += '<div class="card" style="margin-top:14px"><h2>Moves</h2><ul class="small" style="padding-left:18px;margin:0">' + M.map(function (s) { return '<li style="margin-bottom:6px">' + s + '</li>'; }).join('') + '</ul></div>';
       var X = D.isLatest ? nowBits(n) : {};
       var W2 = [];
