@@ -391,9 +391,14 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   must(go(S, T0 + 95e3, 'D', { type: 'nominate', pid: 'p2', amt: 100 }), 'D nominates');
   A.tick(S, T0 + 200e3);
   eq([S.order[S.turn.i], S.turn.ends], ['A', T0 + 260e3], 'after D the turn wraps to A; his minute starts when the board frees');
-  must(go(S, T0 + 201e3, null, { type: 'cm.turn', team: 'C' }, true), 'the commissioner hands the turn to C');
-  A.tick(S, T0 + 202e3);
-  eq(S.order[S.turn.i], 'A', 'C has no open spot (he won p1): skipped back to A');
+  no(go(S, T0 + 201e3, null, { type: 'cm.turn', team: 'C' }, true), 'C has no open spot (he won p1): the commissioner is told instead of the turn slipping past him', /Team C can't nominate: no open roster spots/);
+  eq(S.order[S.turn.i], 'A', 'A keeps his turn');
+  must(go(S, T0 + 202e3, null, { type: 'cm.turn', team: 'B' }, true), 'the commissioner hands the turn to B');
+  // nobody has room, then someone does again: turns go on after the last team that had one, not from the top of the order
+  ['A', 'B', 'D'].forEach((t) => must(go(S, T0 + 203e3, null, { type: 'cm.team', team: t, spots: 0 }, true), t + ' has no spots'));
+  A.tick(S, T0 + 204e3); ok(S.turn === null, 'nobody can nominate: nobody is on the clock');
+  const last = S.lastT; ['A', 'B', 'D'].forEach((t) => must(go(S, T0 + 205e3, null, { type: 'cm.team', team: t, spots: 5 }, true), t + ' has room again'));
+  A.tick(S, T0 + 206e3); ok(S.turn && S.order[S.turn.i] === { A: 'B', B: 'D', D: 'A' }[last], 'turns go on by themselves, with the team after ' + last);
 })();
 
 // ------------------------------------------------------------------ bid rules set before the start: steps, units, the top bid, the lock

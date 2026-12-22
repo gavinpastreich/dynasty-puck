@@ -620,12 +620,13 @@
     if (S.settings.nomMode === 'turns') nextTurn(S, at, -1);
   }
   // turns: the next team (after index i) that can nominate; null when nobody can
+  A.canTurn = canTurn;
   function canTurn(S, t) { var r = A.room(S, t); return r && r.spotsLeft >= 1 && A.capFor(S, t, '') >= S.settings.minBid; }
   function nextTurn(S, at, from) {
     var n = S.order.length;
     for (var k = 1; k <= n; k++) {
       var i = ((from + k) % n + n) % n, t = S.order[i];
-      if (canTurn(S, t)) { S.turn = { i: i, ends: 0 }; armTurn(S, at); logE(S, at, { k: 'turn', t: t }); return; }
+      if (canTurn(S, t)) { S.turn = { i: i, ends: 0 }; S.lastT = t; armTurn(S, at); logE(S, at, { k: 'turn', t: t }); return; }
     }
     S.turn = null;
   }
@@ -689,8 +690,9 @@
     var due = S.lots.filter(function (l) { return l.ends <= at; }).sort(function (x, y) { return x.ends - y.ends || (x.id < y.id ? -1 : 1); });
     due.forEach(function (L) { closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true; });
     if (S.settings.nomMode === 'turns') {
-      // nobody was able to nominate: as soon as a team can again (a lot closed, a sale taken back, a budget raised), it's on the clock
-      if (!S.turn) { nextTurn(S, at, -1); changed = changed || !!S.turn; }
+      // nobody was able to nominate: as soon as a team can again (outbid, a sale given back, more spots or money), on from the
+      // last team that had a turn
+      if (!S.turn) { nextTurn(S, at, S.lastT ? S.order.indexOf(S.lastT) : -1); changed = changed || !!S.turn; }
       else {
         // a full board stops the turn's clock and a free place starts it again, however it filled or emptied (a new limit, a reopened sale)
         var full = S.settings.maxLots && S.lots.length >= S.settings.maxLots;
@@ -1027,7 +1029,7 @@
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
         S.status = 'live'; logE(S, at, { k: 'start', cm: 1, x: 'reopened by the commissioner' });
-        if (set.nomMode === 'turns') nextTurn(S, at, -1);
+        if (set.nomMode === 'turns') nextTurn(S, at, S.lastT ? S.order.indexOf(S.lastT) : -1);
         return '';
       case 'cm.undo': {
         L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed: give the sale back instead';
@@ -1182,7 +1184,9 @@
       case 'cm.turn': {
         if (set.nomMode !== 'turns') return 'Turns are for turn-by-turn nominations';
         var i = S.order.indexOf(a.team); if (i < 0) return 'No such team';
-        S.turn = { i: i, ends: 0 }; armTurn(S, at); logE(S, at, { k: 'turn', cm: 1, t: a.team }); return '';
+        if (S.status !== 'live') return S.status === 'done' ? 'The auction is over' : 'The auction hasn\'t started: the first team in the order goes first';
+        if (!canTurn(S, a.team)) return nameOf(S, a.team) + ' can\'t nominate: ' + (A.room(S, a.team).spotsLeft < 1 ? 'no open roster spots left (counting the lots it leads)' : 'not enough cap space left to open a bid at the minimum');
+        S.turn = { i: i, ends: 0 }; S.lastT = a.team; armTurn(S, at); logE(S, at, { k: 'turn', cm: 1, t: a.team }); return '';
       }
       case 'cm.order': {
         var o = a.order;
