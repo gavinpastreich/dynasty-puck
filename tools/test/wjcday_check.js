@@ -1,0 +1,157 @@
+// The World Juniors card and its line in "What needs me today" on made-up tournament days, the clock moved, in a browser:
+//   PW_PATH=... node tools/test/wjcday_check.js            (about a minute)
+//   SHOTS=<folder> ...                                     also saves a picture of each day, phone and desktop
+// The days come from tools/test/wjc_fake.py: the real rosters, schedule and nightly publisher, invented games.
+const path = require('path'), cp = require('child_process'), fs = require('fs');
+const { chromium } = require(process.env.PW_PATH || 'playwright');
+const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'), URL = 'file://' + path.join(ROOT, 'index.html') + '#/';
+let fails = 0, n = 0;
+const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + (typeof more === 'string' ? more : JSON.stringify(more)).slice(0, 700)); } };
+const am = (...d) => d.map((x) => x + 'T10:17');
+// name: [the clock (UTC), the nightly runs so far]
+const M = ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07'];
+const upto = (d) => am(...M.filter((x) => x <= d));
+const DAYS = {
+  'dec25': ['2026-12-25T15:00:00Z', am('2026-12-25')],
+  'dec26-evening': ['2026-12-27T01:30:00Z', am('2026-12-25')],
+  'dec26-evening-run': ['2026-12-27T02:45:00Z', ['2026-12-27T02:40']],
+  'dec27': ['2026-12-27T13:00:00Z', am('2026-12-27')],
+  'dec28-failed-night': ['2026-12-28T13:00:00Z', am('2026-12-27')],
+  'dec29-after-missed-night': ['2026-12-29T13:00:00Z', am('2026-12-27', '2026-12-29')],
+  'jan2': ['2027-01-02T13:00:00Z', upto('2027-01-02')],
+  'jan5': ['2027-01-05T13:00:00Z', upto('2027-01-05')],
+  'jan6': ['2027-01-06T13:00:00Z', upto('2027-01-06')],
+  'jan7': ['2027-01-07T13:00:00Z', upto('2027-01-07')],
+  'march': ['2027-03-10T13:00:00Z', upto('2027-01-07')],
+};
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, DESK = { viewport: { width: 1360, height: 900 } };
+const only = process.argv.slice(2);
+
+(async () => {
+  const py = cp.spawnSync('python3', [path.join(__dirname, 'wjc_fake.py'), JSON.stringify(Object.fromEntries(Object.entries(DAYS).map(([k, v]) => [k, v[1]])))], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (py.status !== 0) { console.log(py.stderr); process.exit(1); }
+  const logs = JSON.parse(py.stdout), b = await chromium.launch(), said = {};
+  const open = async (view, day, team, log, theme) => {
+    const c = await b.newContext(Object.assign({ permissions: [] }, view)), page = await c.newPage(), errs = [];
+    page.on('pageerror', (e) => errs.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load|net::/.test(m.text())) errs.push(m.text()); });
+    await page.clock.setFixedTime(new Date(DAYS[day][0]));
+    await page.route(/^https?:/, (r) => r.abort());
+    let asked = 0;
+    await page.route(/data\/wjclog\.js/, (r) => { asked++; return log === null ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: log || logs[day] }); });
+    // the totals the build puts in league.js on the same nights (p.car), so the rest of the page is as it would be
+    await page.addInitScript(([team, theme, log]) => {
+      try { localStorage.setItem('dp_noTips', '1'); if (theme) localStorage.setItem('dp_theme', JSON.stringify(theme)); } catch (e) { /* */ }
+      window.__team = team;
+      const w = {}; if (log) new Function('window', log.replace('window.DP=window.DP||{};', 'var DP=window.DP={};') )(w); window.__log = w.DP && w.DP.wjcLog;
+    }, [team, theme, log === null ? '' : log || logs[day]]);
+    await page.goto(URL + 'rules'); await page.waitForFunction(() => window.DP && DP.E && DP.wjcDay);
+    await page.evaluate(() => {
+      DP.state.team = window.__team || null;
+      const L = window.__log, id = DP.meta.seasonId, put = (p) => {
+        const s = L && L.now.s[p.nhl], g = L && L.now.g[p.nhl]; if (!s && !g) return;
+        p.car = (p.car || []).filter((x) => x[1] !== 'WJC-20').concat([s ? [id, 'WJC-20', 'U20', s[1], s[2], s[3], s[4], s[5]] : [id, 'WJC-20', 'U20', g[1], g[2], +(g[4] * 60 / g[7]).toFixed(2), +(1 - g[4] / g[5]).toFixed(3), g[6]]]);
+      };
+      DP.E.P.forEach(put); ((DP.prospects || {})['draft' + DP.E.Y0] || []).forEach(put); DP.E._pool = null;
+    });
+    return { page, errs, asked: () => asked, close: () => c.close() };
+  };
+  const card = (page) => page.evaluate(() => { const c = document.querySelector('.wjd-c'); return c ? c.innerText.replace(/\u00a0/g, ' ') : ''; });
+  // the team with the most prospects at the tournament, as "me"
+  let S = await open(DESK, 'jan2', null), P = S.page;
+  const info = await P.evaluate(() => { const n = {}; DP.wjcRows().rows.forEach((r) => { if (r.p.gm && r.named) n[r.p.gm] = (n[r.p.gm] || 0) + 1; }); const t = DP.E.teams.slice().sort((a, b) => (n[b] || 0) - (n[a] || 0)); return { me: t[0], none: t.filter((x) => !n[x])[0] || null }; });
+  await S.close();
+
+  for (const day of Object.keys(DAYS)) {
+    if (only.length && !only.includes(day)) continue;
+    for (const [vn, view] of [['desk', DESK], ['phone', PHONE]]) {
+      S = await open(view, day, info.me); P = S.page;
+      await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('#wj-t tbody tr'); await P.waitForTimeout(150);
+      const t = await card(P), wide = await P.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const el = await P.$('.wjd-c');
+      if (process.env.SHOTS && el) { await P.evaluate(() => document.querySelectorAll('.toast,#toast').forEach((x) => { x.style.display = 'none'; })); await el.screenshot({ path: path.join(process.env.SHOTS, day + '-' + vn + '.png') }); }
+      ok(wide <= 0, `${day} ${vn}: no sideways scroll`, String(wide));
+      ok(!/undefined|NaN|null/.test(t), `${day} ${vn}: no blanks`, t);
+      if (vn === 'desk') {
+        said[day] = { card: t, asked: S.asked() };
+        // the changes shown are the log's, and the totals the page's own
+        const bad = await P.evaluate(() => {
+          const D = DP.wjcDay(), out = []; if (!D || !D.L) return out;
+          D.rows.forEach((x) => { const l = DP.wjcLine(x.p); if (!l || l.gp !== x.tot[0] || (l.G ? l.w !== x.tot[1] : l.pts !== x.tot[3])) out.push(x.p.n); });
+          DP.wjcTeams(D).forEach((o) => { const s = DP.wjcRows().rows.filter((r) => r.p.gm === o.t && DP.wjcLine(r.p)); const pts = s.reduce((a, r) => { const l = DP.wjcLine(r.p); return a + (l.G ? 0 : l.pts); }, 0); if (s.length !== o.n || pts !== o.pts) out.push(o.t); });
+          return out;
+        });
+        ok(!bad.length, `${day}: totals as on the rest of the page`, bad);
+        said[day].share = await P.evaluate(() => { const D = DP.wjcDay(); if (!D || !D.days.length) return ''; const s = DP.wjcShare(D); return [s.head].concat(s.lines, [s.url]).join('\n'); });
+        if (await P.$('#wjd-img')) {
+          await P.click('#wjd-img'); await P.waitForSelector('.modal img');
+          const im = await P.$eval('.modal img', (i) => i.src);
+          if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, day + '-share.png'), Buffer.from(im.split(',')[1], 'base64'));
+          ok(im.length > 20000, `${day}: a picture for the chat`);
+          await P.keyboard.press('Escape');
+        }
+      }
+      // the home page's line
+      await P.evaluate(() => { location.hash = '#/home'; }); await P.waitForSelector('.needs'); await P.waitForTimeout(200);
+      const note = await P.evaluate(() => { const a = document.querySelector('.needs [data-need="wjc"]'); return a ? a.innerText.replace(/\s+/g, ' ').trim() : ''; });
+      if (vn === 'desk') said[day].note = note;
+      if (process.env.SHOTS && vn === 'phone') { const c = await P.$('.needs'); if (c) await c.screenshot({ path: path.join(process.env.SHOTS, day + '-needs-phone.png') }); }
+      ok(!S.errs.length, `${day} ${vn}: no errors`, S.errs);
+      await S.close();
+    }
+    if (process.env.SHOTS) console.log('\n==== ' + day + ' (' + DAYS[day][0] + ')\n' + said[day].card + '\n---- needs: ' + said[day].note + '\n---- share:\n' + said[day].share);
+  }
+  const has = (d, re, m) => { if (said[d]) ok(re.test(said[d].card), `${d}: ${m}`, said[d].card); }, note = (d, re, m) => { if (said[d]) ok(re.test(said[d].note), `${d}: ${m}`, said[d].note); };
+  if (said.dec25) ok(said.dec25.card === '' && said.dec25.asked === 0, 'the day before: no card, the file not even asked for');
+  note('dec25', /^World Juniors tomorrow: /, 'the countdown');
+  has('dec26-evening', /^The World Juniors are on\s+The first lines come in overnight\.[\s\S]*Today's games/, 'opening night before the first update');
+  note('dec26-evening', /^World Juniors today: /, 'today\'s games');
+  has('dec26-evening-run', /^Today so far at the World Juniors/, 'an update during the evening');
+  has('dec27', /^Yesterday at the World Juniors\s+Day\s+Saturday, December 26[\s\S]*Your prospects[\s\S]*Today's games/, 'the first morning');
+  note('dec27', /^World Juniors yesterday: .*Today: /, 'yesterday and today');
+  has('dec28-failed-night', /^Saturday at the World Juniors[\s\S]*The lines from Dec 27 aren't in yet/, 'a failed night says so');
+  note('dec28-failed-night', /^World Juniors: |^World Juniors today: /, 'no old news on the home page');
+  has('dec29-after-missed-night', /^Dec 27 and 28 at the World Juniors\s+A night's update was missed/, 'two days in one');
+  has('jan2', /^Thursday at the World Juniors\s+Day\s+Thursday, December 31[\s\S]*Quarterfinal/, 'after a day off: the last day with games, and the quarterfinals');
+  has('jan5', /^Yesterday at the World Juniors\s+Day\s+Monday, January 4[\s\S]*Championship game/, 'the morning of the final');
+  has('jan6', /^How our prospects did[\s\S]*Points/, 'after the final: by team');
+  note('jan6', /^The World Juniors are over\. Your prospects: \d+ point/, 'one last line');
+  has('march', /^How our prospects did/, 'the table stays');
+  if (said.jan7) ok(!said.jan7.note && (!said.march || !said.march.note), 'nothing on the home page from the second day after');
+
+  if (!only.length) {
+    // no team chosen, a file that isn't there, choosing another day, the copy button
+    S = await open(DESK, 'dec27', null); P = S.page;
+    await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('.wjd-c');
+    let t = await card(P); ok(/The league's best/.test(t) && !/Your/i.test(t.replace(/Where these[\s\S]*/, '')), 'no team chosen: the league\'s best', t);
+    await S.close();
+    S = await open(PHONE, 'dec27', info.me, null); P = S.page;
+    await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('.wjd-c');
+    t = await card(P); ok(/^The World Juniors are on\s+The first lines, from Dec 26, aren't in yet/.test(t) && !S.errs.length, 'the file missing: says so, no error', t);
+    await S.close();
+    S = await open(DESK, 'jan6', info.me); P = S.page;
+    await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('#wjd-d');
+    ok((await P.$$eval('#wjd-d option', (o) => o.length)) === await P.evaluate(() => { const W = DP.wjcRows().W; return new Set(W.games.concat(W.playoffs).map((g) => g.d)).size + 1; }), 'every day can be chosen', String(await P.$$eval('#wjd-d option', (o) => o.map((x) => x.textContent))));
+    await P.selectOption('#wjd-d', '2027-01-05'); t = await card(P);
+    ok(/^Yesterday at the World Juniors\s+Day[\s\S]*Championship game|^Yesterday at the World Juniors\s+Day/.test(t), 'the last day, chosen after the final', t);
+    await P.evaluate(() => { DP.U.copy = (x) => { window.__copied = x; }; }); await P.click('#wjd-copy');
+    ok(/^World Juniors, Tuesday, January 5\n[\s\S]*#\/wjc$/.test(await P.evaluate(() => window.__copied || '')), 'copy as text');
+    // every day's rows of every player add up to the table
+    const off = await P.evaluate(() => { const D = DP.wjcDay('all'), sum = {}; D.days.forEach((E) => DP.wjcDay(E.d).rows.forEach((x) => { sum[x.p.nhl] = (sum[x.p.nhl] || 0) + (x.G ? 0 : x.l[3]); })); return DP.wjcTeams(D).filter((o) => o.ps.reduce((a, x) => a + (sum[x.p.nhl] || 0), 0) !== o.pts).map((o) => o.t); });
+    ok(!off.length, 'the days add up to the table', off);
+    await S.close();
+    // the playoff pairings filled in by hand (wjc.json "a" and "b"): countries and your players, on the page and the home page
+    S = await open(PHONE, 'jan2', info.me); P = S.page;
+    await P.evaluate(() => { const W = DP.wjcRows().W, c = DP.wjcRows().rows.find((r) => r.p.gm === DP.state.team && r.named).named; W.playoffs[1].a = c; W.playoffs[1].b = c === 'FIN' ? 'SWE' : 'FIN'; location.hash = '#/wjc'; });
+    await P.waitForSelector('.wjd-g'); t = await P.$eval('.wjd-g', (x) => x.innerText);
+    ok(/1 p\.m\. ET\s+\S+ [\w ]+ vs \S+ [\w ]+\s+Yours: /.test(t) && /Quarterfinal 2/.test(t), 'a playoff game with its countries', t);
+    const wt = await P.evaluate(() => DP.wjcTodo(DP.state.team)[2]);
+    ok(/^World Juniors today: \S+ vs \S+ 1 p\.m\. ET \(/.test(wt), '... and on the home page', wt);
+    await S.close();
+    // a team with nobody there
+    if (info.none) { S = await open(DESK, 'dec27', info.none); P = S.page; await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('.wjd-c'); t = await card(P); ok(/None of yours has a line/.test(t), 'a team with nobody there', t); await S.close(); }
+  }
+  await b.close();
+  console.log(`${n - fails}/${n} World Juniors day checks passed`);
+  process.exit(fails ? 1 : 0);
+})();
