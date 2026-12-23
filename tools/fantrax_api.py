@@ -236,6 +236,9 @@ def fetch_snapshot():
     # the period being played right now (weekly lock): whoever is Active there is scoring this week
     cur = current_period(info.get("rosterPeriods", []), now)
     cur_rosters = _fetch(f"getTeamRosters?leagueId={LEAGUE_ID}&period={cur}") if cur and cur != period else None
+    # the season's last week has no lock after it: the rosters just read are the lineups being played (until it ends)
+    if cur and cur == period and any(q["number"] == cur and q.get("endDate") and now <= _ts(q["endDate"]) for q in info["rosterPeriods"]):
+        cur_rosters = rosters
     picks = _fetch(f"getDraftPicks?leagueId={LEAGUE_ID}")
     standings = _fetch(f"getStandings?leagueId={LEAGUE_ID}")
     for what, r in (("next", rosters), ("current", cur_rosters)):   # a team left out would be logged as ~45 drops
@@ -545,6 +548,9 @@ def fill_weeks(snap, weeks, log=print, fetch=None, now=None):
             data = (fetch or _fetch)(f"getMatchupScores?leagueId={LEAGUE_ID}&period={n}")
         except Exception as e:  # refused, down: the standings route still works for later weeks
             log(f"  ! Fantrax matchup scores for week {n}: {e}")
+            break
+        if other_period(data if isinstance(data, dict) else None, n):   # another week's scores would be filed as this one's
+            log(f"  ! asked Fantrax for week {n}'s matchup scores, it sent week {data['period']}'s: not used")
             break
         rec = matchup_record(data, code, len(snap.get("teams") or {}))
         if rec is None:
