@@ -296,7 +296,7 @@
           n.textContent = q ? hits + ' of ' + secs.length + ' sections' : '';
         });
         allBtn.addEventListener('click', function () { var open = allBtn.textContent === 'Open all'; secs.forEach(function (d) { if (!d.hidden) d.open = open; }); allBtn.textContent = open ? 'Close all' : 'Open all'; });
-        if (location.hash.indexOf('find=') > 0) { find.value = decodeURIComponent(location.hash.split('find=')[1].split('&')[0]); find.dispatchEvent(new Event('input')); }
+        if (location.hash.indexOf('find=') > 0) { find.value = U.parseHash().q.find || ''; find.dispatchEvent(new Event('input')); }
       }
     }
   };
