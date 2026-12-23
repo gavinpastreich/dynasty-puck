@@ -170,7 +170,7 @@ These are on pages that stay, or that would move into one that stays.
 | Trade History | Who trades with whom | Nice to look at, nothing to do with it. |
 | Standings | East and West division tables | The same teams as in the table above. A division column is enough. |
 | Rivalries | The standings race | The same chart is on Standings. (Done on staging.) |
-| Awards | MVP race, Contract, Trade and Pickup of the year, Luck meter | The Record Book, Players, Trade History, Transactions and GM Report Cards cover them. The site now names two different MVP lists. |
+| Awards | MVP race, Contract, Trade and Pickup of the year, Luck meter | The Record Book, Players, Trade History, Transactions and GM Report Cards cover them. The site now names two different MVP lists. (Done on staging.) |
 | Category Insights | Which categories come together | Interesting, but it does not help you pick a player. |
 | Contention Windows | Dynasty range | Two phone screens that don't change the buy-or-sell answer. |
 | Model Scorecard | The two cards with this week's and next week's calls | The Live Scoreboard and the Weekly Preview show those chances. |
