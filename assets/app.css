@@ -345,8 +345,10 @@ table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 .picker .teams button .pt > span { color: var(--muted); font-size: var(--fs-sm); }
 
 /* ---------- misc components */
-.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
-.lineup .slot { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--r-sm); background: var(--card2); font-size: var(--fs-sm); }
+.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 4px 12px; }
+.lineup .slot { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; border-radius: var(--r-sm); background: var(--card2); font-size: var(--fs-sm); }
+/* a long name is cut rather than pushing the card off the screen (Matchup page between 860 and 1280px) */
+.lineup .slot .plink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lineup .slot .gms { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .opptag { font-size: var(--fs-micro); margin-left: 3px; cursor: help; }
 .avtag { font-size: var(--fs-micro); margin-left: 4px; color: var(--warn, #b7791f); cursor: help; font-variant-numeric: tabular-nums; }
@@ -391,7 +393,8 @@ hr.sep { border: 0; border-top: 1px solid var(--line2); margin: 14px 0; }
   .search input { width: 150px; }
   .brand .full { display: none; }
 }
-@media (max-width: 520px) {
+/* up to 760px (a phone on its side, a small tablet): at 540-720px the full header was up to 154px wider than the screen */
+@media (max-width: 760px) {
   .top { gap: 6px; padding: 8px 10px; }
   .brand > span:not(.logo) { display: none; }
   .teambtn { padding: 6px 7px; }
@@ -399,7 +402,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line2); margin: 14px 0; }
   .top .iconbtn { flex: none; }
   .teambtn .tn { max-width: 74px; overflow: hidden; text-overflow: ellipsis; }
 }
-@media (max-width: 430px) {
+@media (max-width: 450px) {
   /* the search box got 18px beside the team name and the Fantrax pill (fifth HQ usability test): the team's badge is enough here */
   .teambtn .tn { display: none; }
   .search { flex: 1; min-width: 0; }
@@ -407,6 +410,8 @@ hr.sep { border: 0; border-top: 1px solid var(--line2); margin: 14px 0; }
   .search input { width: 100%; max-width: none; }
   .search input::placeholder { color: transparent; }
   .search .results { right: auto; left: 0; width: 88vw; }
+}
+@media (max-width: 430px) {
   h1 { font-size: 1.3rem; }
   .stat .v { font-size: var(--fs-xl); }
   .modal .mbody { padding: 14px 12px 18px; }
@@ -1487,9 +1492,9 @@ table.fxk-grid tfoot .fxk-space th { color: var(--ink); }
   /* with a dialog open the top of the screen holds its close button: the message goes to the bottom instead */
   body:has(.modal-bg.open, .picker-bg.open) .fxtoast { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   /* the header search grows to the full width while you type (it is a sliver next to the logo otherwise) */
-  .search:focus-within { position: absolute; left: 8px; right: 8px; z-index: 45; }
-  .search:focus-within input { width: 100%; max-width: none; }
-  .search:focus-within .results { left: 0; right: 0; width: auto; max-width: none; }
+  :is(.search:focus-within, .search:has(.results.open)) { position: absolute; left: 8px; right: 8px; z-index: 45; }
+  :is(.search:focus-within, .search:has(.results.open)) input { width: 100%; max-width: none; }
+  :is(.search:focus-within, .search:has(.results.open)) .results { left: 0; right: 0; width: auto; max-width: none; }
 }
 /* commissioner trade review: the trade text takes the row, the buttons wrap under it on narrow screens */
 .list-plain.fxrv li { flex-wrap: wrap; }
@@ -1653,9 +1658,9 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 /* phone: the header search was about 54px wide while typing, with its results cut off at the right. While it has the
    focus it spreads across the header, results under it at full width (third HQ usability test) */
 @media (max-width: 520px) {
-  .search:focus-within { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 60; }
-  .search:focus-within input { background: var(--card); }
-  .search:focus-within .results { left: 0; right: 0; width: auto; max-width: none; }
+  :is(.search:focus-within, .search:has(.results.open)) { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 60; }
+  :is(.search:focus-within, .search:has(.results.open)) input { background: var(--card); }
+  :is(.search:focus-within, .search:has(.results.open)) .results { left: 0; right: 0; width: auto; max-width: none; }
 }
 /* phone: the menu button, menu rows and their stars were 26-34px tall: at least 40px to tap */
 @media (pointer: coarse) {
