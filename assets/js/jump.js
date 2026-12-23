@@ -29,7 +29,6 @@
     }
     return Math.min.apply(null, b);
   }
-  DP.jumpSlips = slips;
   // one typed word against an item's name words and its other words. Lower is better, null = no match
   function word(w, name, more, fuzzy) {
     var best = null, i, d, put = function (s) { if (best === null || s < best) best = s; }, max = w.length < 4 ? 0 : w.length < 7 ? 1 : 2;
@@ -196,7 +195,6 @@
       if (U.qs('#picker-bg').classList.contains('open')) DP.closePicker();
       inp.focus(); inp.select();
     }
-    DP.jumpOpen = open;
     inp.addEventListener('input', show); inp.addEventListener('focus', show);
     inp.addEventListener('click', function () { if (!box.classList.contains('open')) show(); });
     inp.addEventListener('keydown', function (e) {

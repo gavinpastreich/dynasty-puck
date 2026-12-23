@@ -147,12 +147,6 @@
 
   DP._counterOffer = counterOffer;   // for tools/test/check_season.js
 
-  function assetName(a) {
-    var E = DP.E;
-    if (a.kind === 'player') return a.p.n;
-    if (a.kind === 'pick') return E.pickLabel(a.pk) + ' pick';
-    return 'Cap space ' + U.m(a.amt);
-  }
   // net cap space each team takes in (+) or sends (-) this season in a set of moves
   function capNet(moves) {
     var out = {};

@@ -5,7 +5,6 @@
   DP.pages = DP.pages || {};
 
   function lastYear(p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i; }
-  function nextStatus(p) { var i = lastYear(p); return i >= 0 && i < 6 ? p.cy[i + 1] : null; }
   var KIND = { elcUp: 'ELC up', rfaInit: 'RFA (auction formula)', rfa: 'RFA (post-ELC)' };
   DP.KIND = KIND;
   // what happens when a player's current deal ends, per league rules + the model's choice

@@ -12,7 +12,6 @@
   DP.pages = DP.pages || {};
   var MIN_N = 8;
   var LAB = { pts: 'Points', g: 'Goals', a: 'Assists', pim: 'PIM', sog: 'SOG', stp: 'STP', hit: 'Hits', blk: 'Blocks', tk: 'Takeaways', toi: 'Ice time', w: 'Wins a game', sv: 'Save %' };
-  DP.AGING_LAB = LAB;
 
   DP.loadAging = function (done) {
     if (DP.aging) return done(DP.aging);

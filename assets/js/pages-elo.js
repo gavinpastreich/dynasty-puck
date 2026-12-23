@@ -9,7 +9,6 @@
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   var K = 32, START = 1500;
-  DP.ELO = { K: K, START: START };
 
   DP.eloData = function () {
     var E = DP.E, W = E.history().weeks.filter(function (w) { return w.games && w.games.length; }), R = {}, hist = {}, luck = {};

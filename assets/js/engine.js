@@ -200,8 +200,6 @@
       E.om[t] = wk; E.omDay[t] = day;
     });
   }
-  // the multiplier for stat k (a skater stat, or 'SA'/'GA' for goalies) given a games object's opponent mix
-  E.oppK = function (g, k) { var o = g && g.k; return o ? (o[E.OPP_MAP[k]] || 1) : 1; };
 
   // per-player rates from the 2026-27 projection
   function prepPlayer(p) {
@@ -1456,7 +1454,6 @@
     return (p.car || []).filter(function (s) { return s[0] === id && s[3] > 0 && (p.G || p.pos === 'G' ? E.G_BASE[s[1]] : E.nhleFactor(s[1]) !== null && E.nhleFactor(s[1]) !== undefined); })
       .map(function (s) { return s.slice(1); }).sort(function (a, b) { return b[2] - a[2]; });
   };
-  E.recomputeDynasty = computeDynasty;
 
   // ---------------------------------------------------------------- MNR graduation (this season)
   // Day index (0 = first day of week 1) of the data build, as an Eastern date: NHL games on or after it are not in the
@@ -1801,16 +1798,6 @@
     Object.keys(saved).forEach(function (k) { w[k] = saved[k] * (mult[k] === undefined ? 1 : mult[k]); });
     E.W8 = w;
     try { return fn(); } finally { E.W8 = saved; }
-  };
-  // punt analysis: expected season cat wins if the lineup optimizer ignores one category
-  E.puntAnalysis = function (team) {
-    var base = E.baseWins(team), out = [];
-    E.CATS.forEach(function (cat, c) {
-      var m = {}; m[cat.k] = 0;
-      var res = E.withWeights(m, function () { return E.seasonCatWins(team, E.rosters[team]); });
-      out.push({ c: c, total: res.total - base.total, own: res.byCat[c] - base.byCat[c], others: (res.total - res.byCat[c]) - (base.total - base.byCat[c]) });
-    });
-    return out;
   };
   // projected team strength by season: sum of the best 12F/6D/2G projected WAR from the current roster
   // punt (optional, category keys): the factor on a player's later-season WAR once those categories count for nothing.
