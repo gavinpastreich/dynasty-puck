@@ -82,6 +82,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   // the Market's list with its buttons, and later the sales: whole on a 390 px screen (the hometown text once pushed the buttons off it)
   const fits = async (r, t) => { await m.evaluate((x) => { location.hash = '#/' + x; }, r); await m.waitForSelector(t, { timeout: 15000 }); await m.waitForTimeout(300); return m.$eval(t, (x) => x.parentNode.scrollWidth - x.parentNode.clientWidth); };
   const fm0 = await fits('auction-market', 'table.aur-best'); ok(fm0 <= 1, 'Market: the players left fit a phone, buttons and all (' + fm0 + ' px over)');
+  // (one with a max set: "$13.25M" is the widest thing a button there says)
+  await m.evaluate(() => { const b = document.querySelector('.aur-mb [data-pre]'); b.innerHTML = '<span class="m">Max</span> <span class="w">$13.25M</span>'; });
   const mr = await m.$$eval('table.aur-best tbody tr', (xs) => xs.map((r) => ({ h: Math.round(r.getBoundingClientRect().height), b: [...r.querySelectorAll('.aur-mb .btn')].map((x) => { const q = x.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height), Math.round(q.top), x.scrollWidth > x.clientWidth]; }) })));
   ok(mr.length && mr.every((r) => r.h <= 100 && r.b.length === 3 && r.b.every((x) => x[0] >= 40 && x[1] >= 40 && x[2] === r.b[0][2] && !x[3])), 'Market on a phone: short rows, the three buttons side by side and at least 40 px each way (' + JSON.stringify(mr[0]) + ')');
   await cm.evaluate(async () => { const S = DP.AU.state(), p = Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => S.pool[b].n.length - S.pool[a].n.length)[0]; return DP.AU.act({ type: 'cm.assign', pid: p, team: DP.AU.v.teams[2].t, amt: 1250, why: 'test' }); });
