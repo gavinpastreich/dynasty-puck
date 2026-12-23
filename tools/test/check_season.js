@@ -1676,7 +1676,8 @@ if (E.actual() && !E.actual().odd) {
         if (!!DP.withWeekText(E.teams[0]) !== (k % 2 === 1)) fine = false; }
       ok(fine, 'standings with week ' + wk + ': official record + the matchup, 15 categories each, places 1 to ' + E.teams.length + ' by win %; in the page headers only once the week is over (' + both + ' matchups with a category both lose)');
       const none = (o, m) => { DP.league.score = mk(o); ok(DP.withWeek() === null, 'standings with this week: none ' + m); };
-      none({ week: act.done }, 'when the standings already have it'); none({ week: wk + 1 }, 'with a week missing in between');
+      none({ week: act.done }, 'when the standings already have it'); none({ week: wk + 1 }, 'with a week missing in between'); none({ est: { period: wk - 1 }, final: true }, 'from estimated lineups: they never count');
+      { const t = E.teams[0], p = E.rosters[t][0], s = mk({ final: true }); s.teams[t].active = [p.id]; DP.league.score = s; const a = DP.playerSeasonLog(p, []).length; s.est = {}; ok(a === 1 && !DP.playerSeasonLog(p, []).length, 'a player\'s season log: a finished week counts, one from estimated lineups doesn\'t'); }
       // every page that says what the week is worth: its result once it is over, not the chances from before (2026-12-23: the Playoff Race gave 25% to a side that had won 8-3)
       const S0 = E.baseSim(); DP.league.score = mk({ final: true }); const SF = DP.stakes(S0), res = (a, b) => { const l = E.liveScore(DP.liveNow(a, b)); return l[0] > l[1] ? 'won' : l[0] < l[1] ? 'lost' : 'level'; };
       ok(SF.n === wk && SF.final && SF.games.every((g) => g.a.over === res(g.a.t, g.b.t) && g.b.over === res(g.b.t, g.a.t)), 'stakes of a week that is over: who won it, not a chance to win');

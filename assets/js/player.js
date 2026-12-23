@@ -504,7 +504,7 @@
       });
     });
     var sc = DP.league.score;
-    if (sc && sc.week && sc.teams && !rows.some(function (r) { return r.n === sc.week; })) Object.keys(sc.teams).forEach(function (t) {
+    if (sc && sc.week && sc.teams && !(sc.final && sc.est) && !rows.some(function (r) { return r.n === sc.week; })) Object.keys(sc.teams).forEach(function (t) {
       var T = sc.teams[t]; if ((T.active || []).indexOf(p.id) >= 0) rows.push({ n: sc.week, t: t, l: (T.pl || {})[p.id] || null, live: !sc.final });
     });
     return rows.sort(function (a, b) { return a.n - b.n; });

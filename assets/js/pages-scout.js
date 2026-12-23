@@ -102,7 +102,7 @@
     var last = X.rows.slice(-3).map(function (z) { return '<span class="wkchip ' + z.res + '"><span class="wk">W' + z.n + '</span><b>' + z.res + '</b> <span class="num">' + z.W + '-' + z.L + '-' + z.T + '</span> ' + U.teamBadge(z.opp, 'sm') + '</span>'; }).join('');
     var act = E.actual(), rec = act && !act.odd ? act.rec[opp] : null;
     return '<h2>' + U.teamBadge(opp) + ' ' + esc(U.poss(U.teamName(opp))) + ' season so far</h2><div class="hint">Rank of ' + E.teams.length + ' in weekly averages from the ' + H.nReg + ' weeks played (real results), and their record in the category.</div>' +
-      '<p class="small">' + (rec ? '<b>' + rec.W + '-' + rec.L + '-' + rec.T + '</b> · ' : '') + DP.tierBadge(opp) + ' · <a href="#/team/' + encodeURIComponent(opp) + '">Their Team Hub</a></p>' + (last ? '<div class="wkchips u-mbs">' + last + '</div>' : '') +
+      '<p class="small">' + (rec ? '<b>' + rec.W + '-' + rec.L + '-' + rec.T + '</b> · ' + (DP.withWeekText(opp) ? DP.withWeekText(opp) + ' · ' : '') : '') + DP.tierBadge(opp) + ' · <a href="#/team/' + encodeURIComponent(opp) + '">Their Team Hub</a></p>' + (last ? '<div class="wkchips u-mbs">' + last + '</div>' : '') +
       '<div class="catgrid">' + best.map(function (x) { var c = x[1], rc = H.rec[opp][c]; return '<div class="catcell ' + (x[0] <= 4 ? 'hi' : x[0] >= 11 ? 'lo' : '') + '"><b>' + l(x) + '</b><span class="num">' + U.ord(x[0]) + '</span><span class="small muted num">' + rc[0] + '-' + rc[1] + '-' + rc[2] + '</span></div>'; }).join('') + '</div>' +
       '<p class="small">Strongest: ' + best.slice(0, 3).map(l).join(', ') + ' · weakest: ' + best.slice(-3).reverse().map(l).join(', ') + '.</p>';
   };

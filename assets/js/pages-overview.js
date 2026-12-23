@@ -85,9 +85,9 @@
   // the standings with the week that isn't in them yet: each team's official record plus its matchup's score as it stands on the
   // Live Scoreboard (Fantrax and the nightly refresh file a week hours after its last game: on Sunday night every page still
   // showed the old record). {wk, final, rec: {team: {W, L, T, pct, place, was, wk: [W, L, T] of the week}}}, or null when there is
-  // no such week: nothing played yet, a playoff week, or it is in already. A category both teams lose (goalie minimum) is a loss each
+  // no such week: nothing played yet, a playoff week, estimated lineups (U.scEstText: they never count), or it is in already. A category both teams lose (goalie minimum) is a loss each
   DP.withWeek = function () {
-    var E = DP.E, sc = DP.league.score, act = E.actual(), w = sc && sc.week ? E.weeks[sc.week - 1] : null; if (!act || act.odd || !sc || !sc.teams || !w || w.po || sc.week !== act.done + 1 || !DP.liveNow) return null;
+    var E = DP.E, sc = DP.league.score, act = E.actual(), w = sc && sc.week ? E.weeks[sc.week - 1] : null; if (!act || act.odd || !sc || !sc.teams || sc.est || !w || w.po || sc.week !== act.done + 1 || !DP.liveNow) return null;
     var k = [sc.asOf, sc.week, sc.final, act.done, E.version].join('|'), c = DP.withWeek; if (c.k === k) return c.v;
     var rec = {}, played = false, G = E.weekGames(sc.week);
     G.forEach(function (g) {
