@@ -1,9 +1,7 @@
-# Work summary: what Claude has done on Dynasty Puck
+# Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
-**Last updated:** {{UPDATED}}. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** {{N_MAIN}} on `main` (the live site) and {{N_PREV}} more that are only on the staging branch
-(`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
+**Period:** Sep 26 – Dec 23, 2026. **Last updated:** {{UPDATED}}. **Commits:** {{N_MAIN}} on the live site and {{N_PREV}} more only on
+staging, listed by date at the end.
 
 ## Morning report: Wednesday, December 23
 
@@ -43,31 +41,18 @@ smaller things weren't and are fixed. The one that mattered most: the Pickup Pla
 
 ## In one minute
 
-- **The live site** ([gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/)):
-  - Dynasty Puck HQ went live on Sep 26 and replaced the two old R apps (FA app and Prospect app).
-  - It has grown to about 85 pages: team, trade, matchup, prospect, draft, cap, offseason and league-history tools.
-  - It rebuilds itself every night from Fantrax, the NHL and a few public sources.
-  - During games a live job updates the scoreboard every 15 minutes.
-- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) runs the same site
-  with two larger pieces you haven't approved for the live site yet:
-  - a simpler menu (nine hubs);
-  - **the auction room that replaces CouchManagers**, due for the summer 2027 auction.
+- **The live site** ([gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/)) replaced the two old R apps
+  on Sep 26. It has 69 pages in its menu, rebuilds itself every night from Fantrax, the NHL and a few public sources, and updates the scoreboard
+  every 15 minutes during games. The Fantrax API key is in, so rosters, lineups, contracts and standings are current.
+- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) is the next version, on the same data. It has two
+  large pieces you haven't approved for the live site yet: the cleaned-up site (50 pages in eight sections, faster, and yours to arrange), and **the
+  auction room that replaces CouchManagers**, due for the summer 2027 auction.
 - **The fantasy app prototype is hidden** since Dec 22, as you asked, because the league is staying with Fantrax. Its
   code is kept, and one command brings it back.
-- **Everything is tested before it's pushed.** Each change runs the build, a set of automated rule and data checks, and
-  browser runs of every page on a desktop and a phone. On top of that come repeated usability tests, data audits and
-  security reviews.
-- **What needs you** is in the next section, and **what to look at** (a review list, page by page) right after it.
-  **The Fantrax API key is in** (you added it on Dec 22): rosters, lineups, contracts and standings are current again.
-- **Newest (Dec 22): the auction room** got everything you asked for on Dec 22: contract calls (ELC and RFA decisions),
-  clocks the commissioner changes live on every device, a nomination queue, and more. A usability test of all that found
-  14 problems, and all 14 are fixed. That evening a second round added a checklist for typing the results into Fantrax, a
-  3-page guide for the managers, and fixes for what two attempts to break the room found. See "The auction room" below.
-- **Newest on the live site (Dec 22, evening):** the same matchup now shows the same win chance on every page, moves made
-  while Fantrax couldn't be read are dated "December 15–22", and a new season can be started from the settings file. See
-  "Dec 22" in the step-by-step list.
-- **Where work stands** is near the end: what is finished and what is open. The site keeps updating by itself (nightly
-  refresh, live scoreboard, alerts); nothing about it depends on Claude running.
+- **Everything is tested before it's pushed:** more than 100 automated checks, page by page on a computer and a phone, in the engines of Chrome, Safari and
+  Firefox, plus usability tests, data audits and security reviews. No real phone and no real group of managers yet: that's the test night.
+- **Nothing depends on Claude running.** The nightly refresh, the live scoreboard and the alerts go on by themselves. "Where work stands" near the end
+  says what is finished and what is open.
 
 ## What needs you
 
