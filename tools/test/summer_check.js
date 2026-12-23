@@ -67,7 +67,8 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   for (let i = 1; i < N; i++) { const s = page.locator('#pl-calls .aur-call.todo select').first(); await s.selectOption(await s.getAttribute('data-model')); await K.settle(page); }
   ok(/all decided/.test(await page.innerText('#pl-calls h2')) && /pick who to go after with \$[\d.]+M for \d+ open spot/.test(await step()), 'then the targets: ' + (await step()));
   ok(!(await wide()), 'nothing sticks out on a phone');
-  await page.tap('#os-step a'); await page.waitForSelector('#ap-pool table', { timeout: 20000 }); await K.settle(page);
+  await page.tap('#os-step a'); await page.waitForSelector('#ap-pool table', { state: 'attached', timeout: 20000 });
+  await page.$$eval('#main .card[data-fold]:not(.fo) .fold-b', (b) => b.forEach((x) => x.click())); await K.settle(page);   // the budgets and the pool start closed on a phone
   ok(await page.evaluate((x) => /tab=auction/.test(location.hash) && ![...document.querySelectorAll('#au-plan [data-gpadd]')].some((b) => b.dataset.gpadd === x), id), who + ', kept for 2 years, is not among the players to win');
   const pick = await page.$$eval('#au-plan [data-gpadd]', (b) => [b[0].dataset.gpadd, b[1].dataset.gpadd]);
   for (const p of pick) await page.tap('#au-plan [data-gpadd="' + p + '"]');
@@ -98,8 +99,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(!(await wide()), 'and it fits a phone');
   const b4 = await page.evaluate(() => { const a = DP.auctionMoney('BHHC'); return [a.space, a.open]; });
   await page.tap('[data-cx=ideas]'); await page.waitForFunction((k) => DP.AU.v.calls.filter((c) => c.t === 'BHHC' && c.pick != null).length === k, N, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('[data-cx=ideas]'), null, { timeout: 5000 }).catch(() => {});   // the page redraws a moment after the last call
   const r5 = await page.evaluate(() => { const r = DPA.room(DP.AU.state(), 'BHHC'); return [r.money, r.spotsLeft]; });
-  ok(asked.length === 1 && asked[0].includes(who + ': 2 yrs') && await made() === N && r5.join() === b4.join() && !(await page.locator('[data-cx=ideas]').count()), `one tap and a yes make all ${N}, and the room then has the planner's cap space and open spots`, { asked, r5, b4 });
+  ok(asked.length === 1 && asked[0].includes(who + ': 2 yrs') && await made() === N && r5.join() === b4.join() && !(await page.locator('[data-cx=ideas]').count()), `one tap and a yes make all ${N}, and the room then has the planner's cap space and open spots`, { asked, r5, b4, made: await made(), of: N, who, button: await page.locator('[data-cx=ideas]').count() });
   await go('offseason'); ok(/Your plan is set/.test(await step()) && !(await page.innerText('#pl-calls')).includes('Made in the auction room'), 'a practice room changes nothing on the planner');
   ok(await page.evaluate(() => /real=1/.test(document.querySelector('#os-step a').getAttribute('href'))), '... and "My plan" opens the real one from there');
 

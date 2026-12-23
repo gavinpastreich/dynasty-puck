@@ -5,6 +5,7 @@
 //   --jobs=3   how much runs at once (default: the processor's cores less one; a check with many browsers counts double)
 //   --list     only says what would run
 //   --retry    a failed check gets a second try, alone, when the rest are done; it counts as failed when that fails too
+//   --part=1/2      only the first half (every second check), for sharing the work between two machines
 //   --status=FILE   also writes "success" or "failure" there (GitHub's runs put it on the commit: no email, unlike a failed run)
 //   --browser=webkit    in Safari's engine, or firefox (other_browser.js); "room" = the auction checks that use a browser
 // Each check's whole output is kept in a folder named at the end; a failed one's last lines are printed. Exit 1 when one fails.
@@ -65,6 +66,7 @@ names.forEach((n) => (G[n] || [n]).forEach((j) => {
   if (!fs.existsSync(path.join(__dirname, file(a[0])))) { if (G[n]) return; console.error('No check called ' + a[0]); process.exit(2); }   // (a group's check that this branch doesn't have)
   jobs.push({ name: a[0], args: a[1] || [], w: a[2] || 1, say: a[3] || a[0].replace(/\.py$/, '') + (a[1] && a[1].length ? ' ' + a[1].join(' ') : ''), env: a[4] || {} });
 }));
+if (opt('part')) { const [i, n] = opt('part').split('/').map(Number); jobs.splice(0, jobs.length, ...jobs.filter((_, k) => k % n === i - 1)); }
 if (arg.includes('--list')) { jobs.forEach((j) => console.log(j.say)); process.exit(0); }
 if (!jobs.length) process.exit(0);
 const MAX = Math.max(1, +opt('jobs', Math.max(1, os.cpus().length - 1))), LOG = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-checks-')), T0 = Date.now();

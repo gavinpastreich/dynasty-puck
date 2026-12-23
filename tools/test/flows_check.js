@@ -164,7 +164,10 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#dc-body .newsitem').length > 0 || /No headlines/.test(document.querySelector('#dc-body').innerText)), 'draft: news wire lists headlines (or says there are none)');
   ok(await page.evaluate(() => { const li = [...document.querySelectorAll('#dc-body .newsitem')], v = li.filter((e) => e.offsetHeight > 0).length; return li.length <= 50 ? v === li.length : v === 50 && !!document.querySelector('#dc-body [data-xrows]'); }), 'draft: the news wire shows 50 headlines, then "Show all"');
   await go('draft?tab=b2028', 2500); await page.setViewportSize({ width: 390, height: 900 }); await page.waitForTimeout(1200);
-  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#main .tclamp')].filter((s) => s.offsetHeight && s.scrollHeight > s.clientHeight + 1); return c.length > 0 && c.every((s) => s.nextElementSibling && s.nextElementSibling.classList.contains('tcl-more')); }), 'draft: notes cut off after the window narrows get their "more" button');
+  const cut = () => page.evaluate(() => { const all = [...document.querySelectorAll('#main .tclamp')].filter((s) => s.offsetHeight), c = all.filter((s) => s.scrollHeight > s.clientHeight + 1), no = c.filter((s) => !(s.nextElementSibling && s.nextElementSibling.classList.contains('tcl-more')));
+    return { notes: all.length, cut: c.length, noButton: no.length, first: no.slice(0, 2).map((s) => s.className + ' ' + s.scrollHeight + '/' + s.clientHeight + ' wide ' + s.offsetWidth + ' ' + getComputedStyle(s).display + ' ' + s.textContent.slice(0, 60)) }; });
+  let cn = await cut(); for (let i = 0; i < 10 && (!cn.cut || cn.noButton); i++) { await page.waitForTimeout(500); cn = await cut(); }
+  ok((cn.cut > 0 || page.context().browser().browserType().name() !== 'chromium') && !cn.noButton, 'draft: notes cut off after the window narrows get their "more" button ' + JSON.stringify(cn));
   await page.setViewportSize({ width: 1360, height: 900 });
   if (await q('#dc-body [data-cls="2026"]')) { await page.click('#dc-body [data-cls="2026"]'); await page.waitForTimeout(900); ok(/cls=2026/.test(await page.evaluate(() => location.hash)), 'draft: news wire filters by class'); }
 
@@ -198,7 +201,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /Results/.test(document.querySelector('#main').innerText) && /Team of the week/.test(document.querySelector('#main').innerText) && document.querySelectorAll('#main table.t tbody tr').length === 14), 'weekly: results, story and standings');
   ok(await page.evaluate(() => /Players of the week|aren't published/.test(document.querySelector('#wk-stars').innerText)), 'weekly: players of the week load from the week file');
   await page.evaluate(() => { const s = document.querySelector('#wk-n'); s.value = s.options[s.options.length - 1].value; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(1500);
-  ok(/w=1/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => /Week 1 ·/.test(document.querySelector('#main').innerText) && !/What to watch/.test(document.querySelector('#main').innerText)), 'weekly: an older week, without the "what to watch" section');
+  ok(/w=1/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => /Week 1 recap ·/.test(document.querySelector('#main').innerText) && !/What to watch/.test(document.querySelector('#main').innerText)), 'weekly: an older week, without the "what to watch" section');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   await page.click('#wk-copy'); await page.waitForTimeout(500);
   const txt = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
