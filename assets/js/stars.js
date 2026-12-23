@@ -93,8 +93,10 @@
     if (V.arg) L.unshift([word(m, 'arg', V.arg), DP.E.teamName[V.arg] ? 't' : '']);
     return L.filter(function (x) { return x[0]; });
   }
+  // a page's name; one that isn't in the menu (a player's own page) goes by its heading
+  function called(r) { var h = !page(r) && U.qs('#main h1'); return page(r) ? page(r)[2] : named(h ? h.innerText : '') || 'This page'; }
   function idea(V) {
-    var P = parts(V), n = P.map(function (x) { return x[0]; }).join(', '), nm = page(V.r)[2], long;
+    var P = parts(V), n = P.map(function (x) { return x[0]; }).join(', '), nm = called(V.r), long;
     if (!P.length) return nm;
     if (P.length === 1 && /^by /.test(n)) return named(nm + ' ' + n);   // only the order was changed: "Players by Age"
     long = P.every(function (x) { return x[1] === 't' || x[0].length < 4; }) ? nm + ': ' + n : n;   // a team or "Goalies" alone doesn't say which page
@@ -109,7 +111,7 @@
   // At the page's front door one tap stars the page. On a tab, a team or a filtered table it asks: this view, or the page
   DP.starPanel = function () {
     var V = DP.viewNow(); if (V.plain) { DP.flipFav(V.r); return; }
-    var nm = page(V.r)[2], on = find(V.h), came = !on && find(V.from), own = find(V.r), P = parts(V).map(function (x) { return x[0]; }), btn = function (k, t) { return '<button type="button" class="btn" data-st="' + k + '">' + t + '</button>'; };
+    var nm = called(V.r), on = find(V.h), came = !on && find(V.from), own = find(V.r), P = parts(V).map(function (x) { return x[0]; }), btn = function (k, t) { return '<button type="button" class="btn" data-st="' + k + '">' + t + '</button>'; };
     if (came && !came.view) came = null;
     var b = DP.sidePanel('<div class="qv-grab" aria-hidden="true"></div><h2>' + (on ? 'Your star' : 'Add to favorites') + '</h2><form class="controls st-f"><label>Name <input type="text" maxlength="' + LEN + '" autocomplete="off"></label><button class="btn' + (on ? '' : ' primary') + '">' + (on ? 'Rename' : ui.icon('star') + 'Star this view') + '</button></form>' +
       '<p class="small muted">It opens ' + esc(nm) + ' as it is now' + (P.length ? ': ' + esc(P.join(', ')) : '') + '. ' + (V.lost ? 'The week isn\'t part of it: it opens on the current one. ' : '') + 'Kept on this device, at the top of the menu.</p><div class="tc-e">' +

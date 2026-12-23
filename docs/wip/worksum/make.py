@@ -28,7 +28,7 @@ now = datetime.datetime.now(datetime.timezone.utc)
 updated = now.strftime("%b %-d, %Y, %H:%M UTC")
 
 body = open(os.path.join(HERE, "body.md")).read()
-body = body.replace("{{UPDATED}}", updated).replace("{{N_MAIN}}", str(len(main))).replace("{{N_PREV}}", str(len(prev)))
+body = body.replace("{{UPDATED}}", updated).replace("{{NOWC}}", __import__("datetime").datetime.now(__import__("zoneinfo").ZoneInfo("America/Chicago")).strftime("%-I:%M %p")).replace("{{N_MAIN}}", str(len(main))).replace("{{N_PREV}}", str(len(prev)))
 
 by = {}
 for d, s in main:

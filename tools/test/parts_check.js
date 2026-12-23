@@ -31,7 +31,7 @@ const server = http.createServer((q, r) => {
   const t0 = Date.now(); await new Promise((f) => server.listen(PORT, f)); const browser = await chromium.launch(), errs = [];
   const parts = () => S.log.filter((f) => f === 'assets/auction.min.js').length;
   const device = async (kept, opts) => {
-    const c = await browser.newContext(Object.assign({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block' }, opts)); await c.route((u) => /^http/.test(u.protocol) && u.hostname !== 'localhost', (r) => r.abort());
+    const c = await browser.newContext(Object.assign({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block' }, opts)); await c.route((u) => /^http/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (r) => r.abort());
     await c.addInitScript((o) => { if (!localStorage.getItem('dp_team')) Object.keys(o).forEach((k) => localStorage.setItem(k, o[k])); }, Object.assign({ dp_team: '"SPG"', dp_newlook: '{"done":1}' }, kept));
     const p = await c.newPage(); kit(p, (d) => d.accept()); p.on('pageerror', (e) => errs.push(e.message.split('\n')[0])); return p;
   };

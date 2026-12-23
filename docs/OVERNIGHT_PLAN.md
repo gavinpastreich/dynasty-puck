@@ -248,7 +248,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 15 settings | Practice room only, or wait for spring |
+| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 18 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
 
 ## Only the owner can do these

@@ -45,6 +45,7 @@ const pick = (P, id, i, v) => P.selectOption('#' + id + ' [data-r=f' + i + ']', 
   await P.click('#nav [data-star="feed?view=moves"]'); await K.settle(P); r = await lit(P); ok(eq(r.nav, ['feed?view=moves']) && await P.$eval('[data-tview=moves]', (b) => b.classList.contains('on')), 'opened from the menu: that tab', r);
   await P.click('[data-tview=all]'); await P.click('#nav [data-star="feed?view=moves"]'); await K.settle(P); ok(await P.$eval('[data-tview=moves]', (b) => b.classList.contains('on')) && await P.evaluate(() => scrollY) === 0, 'another tab since, the address still the star\'s: its star brings the view back');
   await K.go(P, 'live'); ok(eq((await lit(P)).nav, []), 'elsewhere neither is lit');
+  await K.go(P, 'player/' + await P.evaluate(() => DP.E.P.find((x) => /McDavid/.test(x.n)).id)); ok(/McDavid/.test(await P.evaluate(() => DP.starIdea())) && !await P.$('.pg-star'), 'a page that isn\'t in the menu, a player\'s own, goes by its heading');
 
   // ---- a filtered table: position, search, order, a hidden column, and another part of the page
   await K.go(P, 'players?view=proj'); await pick(P, 'pl-t', 0, 'D'); await P.fill('#pl-t [data-r=q]', 'an'); await P.click('#pl-t thead th:nth-child(8)');

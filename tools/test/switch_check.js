@@ -37,7 +37,7 @@ const server = http.createServer((q, r) => {
   const browser = await chromium.launch(), errs = [];
   const device = async (kept) => {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } }); await ctx.route((u) => u.hostname !== 'localhost', (r) => r.abort());
-    const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message.split('\n')[0]));
+    const p = await ctx.newPage(); p.on('pageerror', (e) => { const m = e.message.split('\n')[0]; if (!/^(TypeError: )?Load failed$|^\/localhost:\d+\/\S+\.$/.test(m)) errs.push(m); });   // (Safari calls a file it can't fetch offline an error of the page)
     // (a file of the site that starts no app: only to put the settings there)
     await p.goto(AT + 'manifest.json'); await p.evaluate((o) => Object.keys(o).forEach((k) => localStorage.setItem(k, o[k])), kept || {});
     return { ctx, p };
