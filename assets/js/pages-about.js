@@ -231,8 +231,22 @@
       '<li>A graduate signs for ' + (R.elcYears || 2) + ' years unless you pick 1 in the <a href="#/offseason">Offseason Planner</a>.</li></ul>' +
       '<p class="small muted">When a contract is up, the site\'s projections take the option worth most to the team, or let him go if none is worth it.</p>', true);
 
-    return '<div data-tv="rules"><div class="rl-i" role="group" aria-label="Rules by subject">' + S.map(function (s) { return '<button type="button" class="btn sm" data-rl="' + s[0] + '">' + T[s[0]][1] + '</button>'; }).join('') + '</div>' +
-      '<div class="grid g2 rl">' + S.map(function (s) { return '<div class="card' + (s[3] ? ' span2' : '') + '" id="rl-' + s[0] + '"><h2 tabindex="-1">' + s[1] + '</h2>' + s[2] + '</div>'; }).join('') + '</div></div>';
+    // on a phone each rule but the first starts as its name and its gist (twelve open cards were seven screens)
+    var ln = {
+      roster: L.F + ' F, ' + L.D + ' D, ' + L.G + ' G and ' + L.bench + ' bench; Minors and IR are extra',
+      contracts: 'BID, RFA1, ELC1, MNR, FA, and what dropping one costs',
+      cap: m(E.capY(0)) + ' this season, ' + m(E.capY(1)) + ' next; smallest salary ' + m(R.minSalary),
+      auction: 'The bid sets the years: ' + yrs(Bn[0][2]) + ' at ' + m(R.minSalary) + ', ' + yrs(Bn[Bn.length - 1][2]) + ' from ' + m(Bn[Bn.length - 1][0]),
+      htd: pct + '% less for a player you had since the trade deadline',
+      elc: yrs(+ks[0]) + ' at ' + m(lo) + ' a season up to ' + yrs(+ks[ks.length - 1]) + ' at ' + m(hi),
+      rfa: 'Under ' + (R.rfaAge || 27) + ': up to ' + Math.max.apply(null, prem.concat([1])) + ' times the price. ' + (R.rfaAge || 27) + ' or older: to the auction',
+      mnr: '$0 until ' + R.gradSkater + ' career NHL games, goalies ' + R.gradGoalie,
+      draft: (DP.league.rounds || 3) + ' rounds, the teams that miss the playoffs first',
+      playoffs: E.REG_WEEKS + ' weeks, then the playoffs with ' + (PO.teams || 8) + ' teams',
+      open: 'What the site goes by until the league decides'
+    };
+    return '<div data-tv="rules"><div class="rl-i" role="group aria-label="Rules by subject">' + S.map(function (s) { return '<button type="button" class="btn sm" data-rl="' + s[0] + '">' + T[s[0]][1] + '</button>'; }).join('') + '</div>' +
+      '<div class="grid g2 rl">' + S.map(function (s) { return '<div class="card' + (s[3] ? ' span2' : '') + '" id="rl-' + s[0] + '"' + (ln[s[0]] ? ' data-fold="' + esc(ln[s[0]]) + '"' : '') + '><h2 tabindex="-1">' + s[1] + '</h2>' + s[2] + '</div>'; }).join('') + '</div></div>';
   }
   function bindRules(el) {
     var E = DP.E, R = E.RULES, bid = U.qs('#rl-bid', el), out = U.qs('#rl-out', el); if (!bid) return;
