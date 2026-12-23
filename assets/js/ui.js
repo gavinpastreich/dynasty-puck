@@ -312,7 +312,7 @@
         var sortable = c.v !== null && c.sortable !== false;
         var cls = [c.cls || '', sortable ? 'sortable' : '', st.sort === c.k ? 'sorted' : '', i === stick ? 'stick' : ''].join(' ');
         var arrow = st.sort === c.k ? (st.desc ? ' ▾' : ' ▴') : '';
-        return '<th class="' + cls + '" data-i="' + i + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + (sortable ? ' tabindex="0" aria-sort="' + (st.sort === c.k ? (st.desc ? 'descending' : 'ascending') : 'none') + '"' : '') + '>' + esc(c.l) + arrow + '</th>';
+        return '<th class="' + cls + '" data-i="' + i + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + (sortable ? ' tabindex="0" aria-sort="' + (st.sort === c.k ? (st.desc ? 'descending' : 'ascending') : 'none') + '"' : '') + '>' + (c.l ? esc(c.l) : '<span class="sr-only">' + esc(c.title || 'Actions') + '</span>') + arrow + '</th>';
       }).join('');
     }
     // a team counts by its name (sorting, the search box, the CSV), not by the Fantrax code the rows carry
@@ -376,10 +376,15 @@
       var th = e.target.closest('th'); if (!th) return;
       var c = o.cols[+th.dataset.i]; if (!c || c.v === null || c.sortable === false) return;
       if (st.sort === c.k) st.desc = !st.desc; else { st.sort = c.k; st.desc = c.asc ? false : true; }
-      hdr(); body();
+      // the headings are drawn again: the keyboard stays on the one that was pressed
+      var had = thead.contains(document.activeElement); hdr(); body(); if (had) thead.children[+th.dataset.i].focus({ preventScroll: true });
     });
-    thead.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.click(); });
-    more.addEventListener('click', function (e) { var b = e.target.closest('[data-more]'); if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + PS; body(); });
+    thead.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+    more.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-more]'), n = st.shown; if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + PS; body();
+      // the button is gone: on to the first of the new rows
+      var c = tbody.rows[n] && U.qs('a, button', tbody.rows[n]); if (c) c.focus({ preventScroll: true });
+    });
     el.addEventListener('input', function (e) {
       if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;

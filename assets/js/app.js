@@ -240,7 +240,7 @@
 
   // ------------------------------------------------------------ router
   DP.pages = DP.pages || {};
-  var current = null;
+  var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
   //   - Back with a player card open closes the card and stays on the page
   //   - going Back or Forward to a page puts you where you were on it; a new page starts at the top
@@ -650,6 +650,9 @@
           else if (e.shiftKey && ae === first) { e.preventDefault(); last.focus(); }
         }
       }
+      // a list that acts on what you pick (add a player, change the team): in Chrome and Edge an arrow or a letter picks at once
+      // while the list is closed, so the first press took whoever came next. It opens the list instead, as on a Mac
+      var sl = e.target; if (sl && sl.tagName === 'SELECT' && !sl.multiple && !(sl.size > 1) && sl.showPicker && OPEN && !sl.matches(':open') && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Arrow(Up|Down)|[a-z0-9])$/i.test(e.key)) { try { sl.showPicker(); e.preventDefault(); } catch (x) { /* not allowed here: the key does what it always did */ } }
       // tab rows (role=tablist): the arrow keys, Home and End move between the tabs; Enter or Space opens one
       var tb = e.target && e.target.closest && e.target.closest('[role=tab]');
       if (tb && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) {
