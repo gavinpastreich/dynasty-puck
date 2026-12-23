@@ -1,4 +1,4 @@
-// Deals you're working on (assets/js/deals.js): trades kept on the Trade Machine, about 30 seconds:
+// Deals you're working on (assets/js/deals.js): trades kept on the Trade Machine, about 15 seconds:
 //   node tools/test/deals_check.js        needs Playwright
 // kept and taken away (with a way back), what a kept deal is worth now against the answer above it, what has happened to it
 // since (gone through, a player on another team, dropped, a pick used), the line on the to-do list, other teams' deals,

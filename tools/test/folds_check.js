@@ -57,6 +57,10 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   await page.evaluate(() => { const c = [...document.querySelectorAll('#main .card[data-fold]')].find((x) => /Roster by season/.test(x.textContent)), s = [...c.querySelectorAll('select[data-plan]')].find((x) => x.options.length > 1); s.selectedIndex = (s.selectedIndex + 1) % s.options.length; s.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.waitForTimeout(500); L = await cards(); ok(/1 change/.test(one(L, /Roster by season/).t) && one(L, /Roster by season/).open === 'true', 'the offseason planner\'s roster stays open after a call on a player', one(L, /Roster by season/));
 
+  // the smallest phones: nothing in an opened card runs off the side
+  await page.setViewportSize({ width: 320, height: 640 }); for (const r of ['tour', 'records?view=teams', 'player/' + encodeURIComponent(ids.vet)]) { await go(r); await K.settle(page, 9000); const w = await page.evaluate(() => { document.querySelectorAll('#main .card[data-fold]').forEach((c) => c.classList.add('fo')); return document.documentElement.scrollWidth; }); ok(w <= 321, '320 px wide, its cards open: ' + r.split('/')[0], w); }
+  await page.setViewportSize({ width: 390, height: 844 }); await go('players');
+
   for (const bad of ['{}', '"x"', '[1,null,{"a":1}]', 'zz']) { await page.evaluate((v) => localStorage.setItem(DP.U.store.key ? DP.U.store.key('folds') : 'dp_folds', v), bad); L = await at(ids.goalie); if (!one(L, /Trade market/) || one(L, /Trade market/).open !== 'false') { ok(false, 'bad saved data: ' + bad); } }
   ok(true, 'saved data that isn\'t a list is ignored');
   ok(!errs.length, 'no errors on the page', errs); await browser.close();

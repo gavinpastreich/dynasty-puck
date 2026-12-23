@@ -883,7 +883,7 @@ table.t th { font-size: var(--fs-xs); }
 #went-list { margin-top: 14px; } .u-ul.five { margin: 6px 0 8px; } .five li + li { margin-top: 4px; }
 .cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; } .cmp-add > .muted { flex-basis: 100%; }
 .cmp-h { min-width: 150px; } @media (max-width: 700px) { table.t th.cmp-h { min-width: 122px; white-space: normal; } }   /* two players side by side fit a phone */
-.went { columns: 2; column-gap: 32px; } .went li { break-inside: avoid; } .went li > span { white-space: nowrap; } @media (max-width: 900px) { .went { columns: 1; } }
+.went { columns: 2; column-gap: 32px; } .went li { break-inside: avoid; } .went li > span { white-space: nowrap; } @media (max-width: 900px) { .went { columns: 1; } } @media (max-width: 350px) { .went li > span { white-space: normal; } }
 .tour-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2); color: var(--ink); text-align: left; font: inherit; cursor: default; }
 a.tour-item, button.tour-item { cursor: pointer; }
 a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color: var(--accent); }
