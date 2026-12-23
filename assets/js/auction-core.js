@@ -699,6 +699,16 @@
   // open on (tokens: as many as it has nominations for). mode 'late' waits for its turn to run out; with
   // tokens there is no turn, so it stays a list (the page says so, and the team is told). true if anyone went up
   A.queue = function (S, t) { return (S.nq || {})[t] || null; };
+  // the queues after the pool or the bid rules changed: a player no longer there goes, and an opening bid the new rules don't take
+  // becomes the nearest one under it that they do. (Left in, he was passed over for good and every later change to the list was refused)
+  function tidyQueues(S) {
+    var set = S.settings;
+    Object.keys(S.nq || {}).forEach(function (t) {
+      S.nq[t].items = S.nq[t].items.filter(function (i) { return S.pool[i.pid] || callOf(S, i.pid); }).map(function (i) {
+        var a = Math.min(i.amt || 0, set.maxBid || 1e9); a -= a % (set.unit || 1); return a > set.minBid ? { pid: i.pid, amt: a } : { pid: i.pid };
+      });
+    });
+  }
   function fromQueue(S, at, t, late) {
     var Q = A.queue(S, t); if (!Q || !Q.on || !Q.items.length || (Q.on === 'late' && !late)) return false;
     if (A.canNominate(S, t, at)) return false;
@@ -1062,6 +1072,7 @@
         });
         S.settings = nw;
         if (keys.indexOf('caps') >= 0) recap(S);
+        tidyQueues(S);
         if (S.turn && keys.indexOf('nomSecs') >= 0) armTurn(S, at);
         logE(S, at, { k: 'set', cm: 1, x: keys.map(function (k) { return A.setChange(k, old[k], nw[k]); }).join('; ') + (nw.nomMode === 'tokens' && old.nomMode === 'turns' ? '. No more turns, so a queue set for "only if my turn runs out" puts nobody up until its team chooses again' : '') + (more ? ' (each team has ' + Math.abs(more) + (more > 0 ? ' more' : ' fewer') + ' to use now)' : '') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
@@ -1414,6 +1425,7 @@
     if (lost.length) ch.push('to be made again: ' + lost.join(', '));
     S.settings = N.settings; S.teams = N.teams; S.pool = N.pool; S.maxes = N.maxes; S.pv++;
     if (N.calls) S.calls = N.calls; else delete S.calls;
+    tidyQueues(S);
     if (N.asof) S.asof = N.asof;
     logE(S, at, { k: 'sync', cm: 1, x: ch.join('; ') });
     return '';

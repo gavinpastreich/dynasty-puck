@@ -1300,5 +1300,18 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   must(go(S, T0 + 8, 'D', { type: 'max', pid: 'p2', amt: 300 }), 'typed max: D waits for p2'); must(go(S, T0 + 9, null, { type: 'cm.nominate', team: 'A', pid: 'p2', amt: 100 }, 1), 'typed max: put up with none typed'); eq([S.maxes.A.p2.a, lotFor(S, 'p2').by, lotFor(S, 'p2').bid], [1000, 'A', 310], 'typed max: with none typed, the one set before stays');
 })();
 
+// a nomination queue when what it was made for changes: a player HQ no longer has, a new minimum, unit or top bid. (He stayed
+// on it, nobody went up, and every change the team made to its list was refused)
+(function () {
+  const S = mk({ settings: { caps: [2000, 2000, 2000], nomPerTeam: 3 } }), L = () => S.nq.A.items.map((i) => i.pid + (i.amt ? ' ' + i.amt : '')).join(), put = (items) => go(S, T0, 'A', { type: 'queue', on: 'now', items }), cm = (a) => go(S, T0, null, a, 1);
+  must(put([{ pid: 'p1' }, { pid: 'p2', amt: 130 }, { pid: 'p3', amt: 480 }, { pid: 'p4', amt: 250 }]), 'queue, changes: four in it');
+  const cap = () => ({ com: [0, 0, 0], adj: [0, 0, 0], dead: [0, 0, 0], sheet: [] });
+  must(cm({ type: 'cm.sync', asof: '2027-06-28', teams: S.teams.map((x) => ({ t: x.t, spots: x.spots, cap: cap() })), pool: Object.keys(S.pool).filter((k) => k !== 'p1').map((k) => S.pool[k]), calls: [] }), 'queue, changes: HQ no longer has p1');
+  eq(L(), 'p2 130,p3 480,p4 250', 'queue, changes: he is off the list'); must(put(S.nq.A.items.concat([{ pid: 'p5' }])), 'queue, changes: and the list takes another');
+  must(cm({ type: 'cm.settings', patch: { minBid: 200, unit: 50, step: 50, maxBid: 400 } }), 'queue, changes: a higher minimum, steps of $0.5M, no more than $4.0M'); eq(L(), 'p2,p3 400,p4 250,p5', 'queue, changes: the opening bids follow');
+  must(put(S.nq.A.items.concat([{ pid: 'p6' }])), 'queue, changes: and the list still takes another'); must(cm({ type: 'cm.start' }), 'queue, changes: start'); A.tick(S, T0 + 1000);
+  eq(S.lots.map((l) => l.pid + ' ' + l.bid), ['p2 200', 'p3 400', 'p4 250'], 'queue, changes: and they go up');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
