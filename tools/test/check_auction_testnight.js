@@ -130,7 +130,7 @@ async function starter() {
   fs.writeFileSync(hook, 'const f = globalThis.fetch; globalThis.fetch = (u, o) => f(String(u).replace("https://some-plain-words-here.trycloudflare.com", "http://localhost:' + port + '"), o);');
   const go = (extra) => { const p = cp.spawn(process.execPath, ['--require', hook, path.join(SRV, 'test-night.js'), '--port', String(port), '--dir', path.join(TMP, 'c')].concat(extra), { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p; };
   const no = go(['--cloudflared', '/nowhere/cloudflared']); await new Promise((r) => no.once('exit', r)); ok(/winget install --id Cloudflare\.cloudflared/.test(no.out) && no.exitCode === 1, 'without cloudflared it says how to get it');
-  const p = go(['--cloudflared', cf, '--every-ms', '1500']);
+  const p = go(['--cloudflared', cf, '--every-ms', '1500', '--alone', '2']);
   const link = await until(() => (/(https:\/\/\S+#\/auction-setup\?server=\S+)/.exec(p.out) || [])[1], 25000); ok(!!link, 'it prints the setup link: ' + p.out.slice(-300)); if (!link) return;
   const q = new URLSearchParams(link.split('?')[1]); ok(q.get('server') === 'https://some-plain-words-here.trycloudflare.com' && q.get('test') === '1' && link.startsWith('https://gavinpastreich.github.io/dynasty-puck/staging/#'), 'with the public address, for a test, on the staging site');
   const call = caller(port), su = await call('POST', '/api/setup', null, { key: q.get('key'), setup: doc(true) }); ok(su.ok, 'the key in it sets the auction up');
@@ -139,6 +139,9 @@ async function starter() {
   const cors = async (o) => (await fetch('http://127.0.0.1:' + port + '/api/hello', { headers: { Origin: o } })).headers.get('access-control-allow-origin');
   ok(await cors('https://gavinpastreich.github.io') === 'https://gavinpastreich.github.io' && await cors('https://evil.example') === 'https://gavinpastreich.github.io', 'only the league\'s site may use the server from a browser');
   ok(!!await until(() => /running, \d+ up, \d+ sold/.test(p.out), 8000), 'a line now and then says it\'s alive');
+  // forgotten: it goes quiet (a Codespace then stops by itself), and is back with the first one who opens the room
+  ok(!!await until(() => /Nobody has had the room open/.test(p.out), 9000), 'nobody in the room for long: it says so once'); const q0 = p.out.length; await new Promise((r) => setTimeout(r, 3600)); ok(p.out.length === q0, '... and then writes nothing');
+  const sid = (await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA })).token; await call('POST', '/api/since', sid, { v: 0 }); ok(!!sid && !!await until(() => /running, .* 1 rooms? open/.test(p.out.slice(q0)), 6000), '... until somebody opens it again');
   const two = go(['--cloudflared', cf]); await new Promise((r) => two.once('exit', r)); ok(/already running on port/.test(two.out), 'a second one on the same port says so');
   p.kill('SIGINT'); await new Promise((r) => p.once('exit', r)); ok(/The test is kept/.test(p.out) && !await fetch('http://127.0.0.1:' + port + '/api/hello').then(() => 1, () => 0), 'Ctrl+C stops the server too');
   const again = go(['--cloudflared', cf]); const l2 = await until(() => /is still here/.test(again.out) && again.out, 25000); ok(!!l2 && !/key=/.test(l2), 'started again: the same test, a new link, no setup key'); again.kill('SIGINT'); await new Promise((r) => again.once('exit', r));

@@ -11,8 +11,11 @@ account (120 core hours a month on the free plan, which is 60 hours on the small
 
 1. Open <https://codespaces.new/gavinpastreich/dynasty-puck/tree/claude/happy-lamport-cxojhx> and press **Create codespace**.
 2. Wait 2 or 3 minutes. At the bottom, a window called Terminal prints a link. That's the setup link.
-3. When you're finished: <https://github.com/codespaces>, the "…" next to it, **Delete** (a forgotten one stops by itself, but it
-   keeps using storage).
+3. When you're finished: <https://github.com/codespaces>, the "…" next to it, **Delete** (a forgotten one stops by itself some hours
+   after the last person left the room, but it keeps using storage).
+
+   Start it on the day itself: GitHub stops every codespace after 12 hours. Press its name on that page to start it again. The test is
+   kept, but the address is a new one.
 
 **B. On your own computer.** You need [Node 22 or newer](https://nodejs.org) and Cloudflare's free `cloudflared` program (no account):
 
