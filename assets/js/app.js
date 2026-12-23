@@ -379,6 +379,7 @@
     window.addEventListener('pagehide', here); document.addEventListener('visibilitychange', function () { if (document.hidden) here(); });
     ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, function () { nav.token++; }, { passive: true }); }); // the reader took over: stop restoring
     ui.onModal = function () {
+      pageFiles(U.qs('#main'));
       if (history.state && history.state.dpModal) return;
       try { nav.i++; history.pushState({ i: nav.i, dpModal: 1 }, ''); } catch (e) { /* ignore */ }
     };
@@ -410,9 +411,9 @@
     if (nav.here && e && e.oldURL && e.oldURL.indexOf('#') >= 0) nav.here.hash = e.oldURL.slice(e.oldURL.indexOf('#'));   // (a select can have changed the page's address in place)
     if (!back && ownBack()) nav.gone = location.hash;
     if (!back) { nav.i++; stamp(); nav.want = null; }
-    var from = ui.modalFrom && ui.modalFrom();   // the name whose panel led away: the keyboard comes back to it
+    var dlg = U.qs('#modal-bg').classList.contains('open'), from = ui.modalFrom && ui.modalFrom();   // the name whose panel led away: the keyboard comes back to it
     ui.closeModal(true); U.qs('#picker-bg').classList.remove('open'); // following a link out of a card closes it
-    nav.token++; nav.from = from; keepPage();   // (and nothing goes on scrolling for the page that was left)
+    nav.token++; nav.from = from; keepPage(dlg);   // (and nothing goes on scrolling for the page that was left)
     var k = back ? keptPage() : null, want = k ? k.y : back ? nav.want : null;
     if (back && want === null && nav.pos[nav.i - 1] !== undefined && s.dpModal) want = nav.pos[nav.i - 1];   // a closed card's entry: the page under it
     ui.restore = !!back; // tables come back as they were left (see ui.table)
@@ -429,10 +430,14 @@
   // its own (the scoreboard, the auction room, the app)
   var MOVING = /^(auction-|app(-|$)|live$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
   function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
-  function keepPage() {
-    var h = nav.here, m = U.qs('#main'), wait = false; nav.here = null;
+  // is a file this page asked for still on its way? One asked for with a player's panel open (dlg) is the panel's: on a slow phone his
+  // game log was still coming when "Full page" was tapped, and Back drew the list again, every fit worked out anew
+  function pageFiles(m, dlg) {
+    var wait = false; U.qsa('head script[src*="data/"]').forEach(function (x) { if (!x._pg) x._pg = dlg ? 1 : m; if (!x._done && x._pg === m) wait = true; }); return wait;
+  }
+  function keepPage(dlg) {
+    var h = nav.here, m = U.qs('#main'), wait = pageFiles(m, dlg); nav.here = null;
     if (m && m._leave) m._leave();   // a view made ready out of sight and never shown goes: half made, it would count as an unfinished page
-    U.qsa('head script[src*="data/"]').forEach(function (x) { if (!x._pg) x._pg = m; if (!x._done && x._pg === m) wait = true; });   // a file this page asked for is still on its way
     if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current)) return;
     if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
