@@ -781,6 +781,7 @@
     if (v && c.mode === 'server' && !AU.watching()) h += '<button type="button" class="btn sm ghost aur-noprint" data-report="1" style="margin-left:auto">Report a problem</button>';
     h += '</div>';
     if (v && AU.testBar) h += AU.testBar(v);
+    if (v) h += pwNote();
     if (!v) return h + (AU.live === 'practice' ? '<div class="callout">No practice auction yet. <a href="#/auction-setup">Start one</a>.</div>' : '');
     // the server can't write its records (a full or failing disk): nothing counts until it can, and it says so
     if (v.disk) h += '<div class="callout bad"><b>The auction server can\'t save right now</b> (since ' + esc(clock(v.disk.since)) + '). Bids and other moves don\'t count until it can, and no lot closes; this goes away when it\'s back. ' + (me.c ? 'Check the server\'s disk space and its log (the Auction-day runbook says how).' : 'Tell the commissioner.') + '</div>';
@@ -1816,8 +1817,9 @@
     api('POST', '/api/team-password', { team: t }).then(function (j) {
       b.disabled = false;
       if (!j.ok) { U.toast(j.err || 'That didn\'t work', 5000); return; }
-      ui.modal('<h2>New password for ' + esc(tname(t)) + '</h2><p class="aur-pw">' + esc(j.password) + '</p><p class="small muted">Send it to the manager privately. It\'s shown only now.</p><p><button class="btn" id="aur-pwc">Copy</button> <button class="btn ghost" onclick="DP.ui.closeModal()">Done</button></p>');
-      U.qs('#aur-pwc').addEventListener('click', function () { U.copy(tname(t) + ' auction password: ' + j.password); });
+      var p = pwHere(); if (p) p.rows.forEach(function (r, i) { if (r[2] === t) { r[1] = j.password; delete p.sent[i]; } });
+      ui.modal('<h2>New password for ' + esc(tname(t)) + '</h2><p class="aur-pw">' + esc(j.password) + '</p><p class="small muted">Send it to the manager privately. It\'s shown only now' + (p ? '' : '; if it\'s lost, make another') + '.</p><p><button class="btn primary" id="aur-pwc">Copy a message with the link</button> <button class="btn ghost" onclick="DP.ui.closeModal()">Done</button></p>');
+      U.qs('#aur-pwc').addEventListener('click', function () { U.copy(pwMsg(AU.v.settings.name, AU.conn.url, t, tname(t), j.password), 'Copied ' + U.poss(tname(t)) + ' sign-in message'); });
     });
   }
   // a sale with the wrong team or price, put right in one move
@@ -2332,7 +2334,10 @@
               if (!j.ok) { U.toast(j.err || 'That didn\'t work', 6000); return; }
               AU.conn = { mode: 'server', url: u, token: j.token, me: j.me }; saveConn(); U.store.set('aur_url', u);
               AU.v = null; AU.start();
-              AU.skey = ''; passwordsModal(s, j, u);
+              AU.skey = '';
+              // (kept in this tab's memory only: passwordsModal)
+              AU.pw = { url: u, name: s.settings.name, test: !!s.settings.test, cm: j.commishPassword, rows: s.teams.map(function (x) { return [x.name, j.passwords[x.t], x.t]; }), sent: cp ? { '-1': 1 } : {}, first: true, saved: false };
+              window.addEventListener('beforeunload', pwLeave); passwordsModal();
             });
           };
           go();
@@ -2343,7 +2348,7 @@
         var k = b.dataset.si;
         if (k === 'out' || k === 'outall') {
           if (k === 'outall' && !confirm('Sign this team out on every device?')) return;
-          api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again in 🔔 Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); });
+          api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again in 🔔 Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); });
         } else if (k === 'resume') { AU.conn = { mode: 'practice', me: { t: (AU.P || U.store.get(PK, {})).teams ? U.qs('#aur-pt', el).value : DP.state.team, c: true } }; var P0 = U.store.get(PK, null); if (P0 && !P0.teams.some(function (x) { return x.t === AU.conn.me.t; })) AU.conn.me.t = P0.teams[0].t; saveConn(); AU.v = null; AU.start(); location.hash = '#/auction-room'; }
         else if (k === 'setupfile') { var s = setupFromForm(); if (s) U.download('auction-setup.json', JSON.stringify(s, null, 1), 'application/json'); }
       });
@@ -2352,22 +2357,46 @@
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
   AU.h = { pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, inM: inM, left: left, when: when, clock: clock, years: years, clk: clk, live: live, paint: paint, act: act, stuck: stuck,
     pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, lotHistory: lotHistory };
-  function passwordsModal(s, j, url) {
-    var link = location.href.replace(/#.*$/, '') + '#/auction-setup?server=' + encodeURIComponent(url);
-    var rows = s.teams.map(function (x) { return [x.name, j.passwords[x.t], x.t]; });
-    var text = 'Auction: ' + s.settings.name + '\nSign in: ' + link + '\n\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n\nCommissioner: ' + j.commishPassword + '\n';
-    ui.modal('<h2>The auction is set up</h2><p>' + (s.settings.test ? 'It\'s a test, so one message to the group with every team\'s password is fine.' : 'Send each manager their own password, privately.') + ' <b>This is the only time they\'re shown</b>; you can make a new one for any team later.</p><p class="small">Sign-in link for everyone: <code>' + esc(link) + '</code></p>' +
-      '<div class="tbl-wrap"><table class="t"><tbody>' + rows.map(function (r, i) { return '<tr><td>' + esc(r[0]) + '</td><td class="aur-pw">' + esc(r[1]) + '</td><td><button class="btn sm ghost" data-pwone="' + i + '" aria-label="Copy ' + esc(r[0]) + '\'s sign-in message">Copy</button></td></tr>'; }).join('') + '<tr><td><b>Commissioner</b></td><td class="aur-pw">' + esc(j.commishPassword) + '</td><td></td></tr></tbody></table></div>' +
-      '<p class="small muted">"Copy" on a row copies a message for that manager alone: the link and their password.</p>' +
-      '<p class="controls">' + (s.settings.test ? '<button class="btn primary" id="aur-pwgc">Copy a message for the group chat</button>' : '') + '<button class="btn' + (s.settings.test ? '' : ' primary') + '" id="aur-pwcp">Copy all (with the commissioner\'s)</button><button class="btn" id="aur-pwdl">⬇ Download</button><button class="btn ghost" id="aur-pwdone">Done: to the Commissioner page</button></p><p class="small muted">The auction is not open yet: check the settings on the Commissioner page, then start it (or set a time for it to open on its own).</p>');
-    var gc = U.qs('#aur-pwgc'); if (gc) gc.addEventListener('click', function () { U.copy('🧪 Dynasty Puck: test auction\nHelp try the auction room that would replace CouchManagers. Nothing counts: bid, break things, and press "Report a problem" when something is off.\n\n' + link + '\nPick your team and use its password:\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n', 'Copied the group message (not the commissioner\'s password)'); });
-    U.qs('#aur-pwcp').addEventListener('click', function () { U.copy(text, 'Copied every password, the commissioner\'s too'); });
-    U.qsa('[data-pwone]').forEach(function (b) { b.addEventListener('click', function () { var r = rows[+b.dataset.pwone]; U.copy('Dynasty Puck auction: ' + s.settings.name + '\nSign in: ' + link + '&team=' + encodeURIComponent(r[2]) + '\nTeam: ' + r[0] + '\nYour password: ' + r[1] + '\n', 'Copied ' + r[0] + '\'s sign-in message'); }); });
-    // closing the dialog steps the history back: go on once it has (a hash set at once was undone by it)
+  // The passwords exist only in this tab, from the moment they're made until it's closed or reloaded. So the box can be closed
+  // by accident (a click beside it, Esc, Back) and opened again, and leaving the tab before they're copied or downloaded asks first
+  var pwLeave = function (e) { e.preventDefault(); e.returnValue = ''; };
+  // sent: which were copied, by row (-1: the commissioner's, known from the start when it was typed on the form)
+  function pwSent(ks) {
+    var p = AU.pw; if (!p) return; ks.forEach(function (k) { p.sent[k] = 1; });
+    U.qsa('[data-pwone]').forEach(function (b) { if (p.sent[b.dataset.pwone]) b.textContent = '✓ Copied'; });
+    if (!p.saved && p.sent[-1] && p.rows.every(function (r, i) { return p.sent[i]; })) { p.saved = true; window.removeEventListener('beforeunload', pwLeave); emit(); }
+  }
+  function pwForget() { AU.pw = null; window.removeEventListener('beforeunload', pwLeave); }
+  function pwHere() { var p = AU.pw; return p && AU.conn && AU.conn.url === p.url && AU.me().c ? p : null; }
+  function pwNote() {
+    var p = pwHere(); if (!p) return '';
+    if (!p.saved) return '<div class="callout warn"><b>You haven\'t saved the passwords yet.</b> They can\'t be shown again once this page is closed or reloaded. <button type="button" class="btn sm" data-pwshow="1">Show them</button></div>';
+    return /^#\/auction-(admin|setup)/.test(location.hash) ? '<p class="small muted">The passwords can be shown again until you close or reload this page. <button type="button" class="btn sm ghost" data-pwshow="1">Show the passwords</button></p>' : '';
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pwshow]') && pwHere()) passwordsModal(); });
+  function signLink(url, t) { return location.href.replace(/#.*$/, '') + '#/auction-setup?server=' + encodeURIComponent(url) + (t ? '&team=' + encodeURIComponent(t) : ''); }
+  function pwMsg(name, url, t, team, pw) { return 'Dynasty Puck auction: ' + name + '\nSign in: ' + signLink(url, t) + '\nTeam: ' + team + '\nYour password: ' + pw + '\n'; }
+  function passwordsModal() {
+    var p = AU.pw, link = signLink(p.url), rows = p.rows, teams = rows.map(function (x, i) { return i; });
+    var text = 'Auction: ' + p.name + '\nSign in: ' + link + '\n\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n\nCommissioner: ' + p.cm + '\n';
+    ui.modal('<h2>' + (p.first ? 'The auction is set up' : 'The passwords') + '</h2><p>' + (p.test ? 'It\'s a test, so one message to the group with every team\'s password is fine.' : 'Send each manager their own password, privately: <b>Copy</b> makes the message (the link, the team and its password).') + ' <b>Save yours too, the commissioner\'s, before you close this page.</b></p>' +
+      '<p class="controls">' + (p.test ? '<button class="btn primary" id="aur-pwgc">Copy a message for the group chat</button>' : '') + '<button class="btn' + (p.test ? '' : ' primary') + '" id="aur-pwdl">⬇ Save them all to a file</button><button class="btn" id="aur-pwcp">Copy them all</button><button class="btn' + (p.first ? '' : ' ghost') + '" id="aur-pwdone">' + (p.first ? 'Done: to the Commissioner page' : 'Done') + '</button></p>' +
+      '<div class="tbl-wrap"><table class="t aur-pwt"><tbody>' + [['Commissioner (you)', p.cm]].concat(rows).map(function (r, i) { var k = i - 1; return '<tr><td>' + (i ? esc(r[0]) : '<b>' + esc(r[0]) + '</b>') + '</td><td class="aur-pw">' + esc(r[1]) + '</td><td><button class="btn sm ghost" data-pwone="' + k + '" aria-label="Copy ' + esc(i ? U.poss(r[0]) + ' sign-in message' : 'the commissioner\'s password') + '">' + (p.sent[k] ? '✓ Copied' : 'Copy') + '</button></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="small muted">Everyone signs in at <code>' + esc(link) + '</code>. A team that loses its password gets a new one from you: Commissioner page, Teams.</p>');
+    var gc = U.qs('#aur-pwgc'); if (gc) gc.addEventListener('click', function () { U.copy('🧪 Dynasty Puck: test auction\nHelp try the auction room that would replace CouchManagers. Nothing counts: bid, break things, and press "Report a problem" when something is off.\n\n' + link + '\nPick your team and use its password:\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n', 'Copied the group message (not the commissioner\'s password)'); pwSent(teams); });
+    U.qs('#aur-pwcp').addEventListener('click', function () { U.copy(text, 'Copied every password, the commissioner\'s too: paste it somewhere safe'); pwSent([-1].concat(teams)); });
+    U.qsa('[data-pwone]').forEach(function (b) { b.addEventListener('click', function () {
+      var k = +b.dataset.pwone, r = rows[k];
+      if (k < 0) U.copy(p.cm, 'Copied the commissioner\'s password: paste it somewhere safe'); else U.copy(pwMsg(p.name, p.url, r[2], r[0], r[1]), 'Copied ' + U.poss(r[0]) + ' sign-in message');
+      pwSent([k]);
+    }); });
+    U.qs('#aur-pwdl').addEventListener('click', function () { U.download('auction-passwords.txt', text, 'text/plain'); pwSent([-1].concat(teams)); });
     U.qs('#aur-pwdone').addEventListener('click', function () {
+      if (!p.sent[-1] && !confirm('Your own password, the commissioner\'s, isn\'t saved yet. Without it you can\'t run the auction from another device, or from this one after signing out.\n\nGo on without saving it? (You can still show the passwords until you close or reload this page.)')) return;
+      var to = p.first; p.first = false; if (!to) { ui.closeModal(); return; }
+      // closing the dialog steps the history back: go on once it has (a hash set at once was undone by it)
       var gone = false, go = function () { if (gone) return; gone = true; window.removeEventListener('popstate', go); setTimeout(function () { location.hash = '#/auction-admin'; }, 0); };
       window.addEventListener('popstate', go); ui.closeModal(); setTimeout(go, 400);
     });
-    U.qs('#aur-pwdl').addEventListener('click', function () { U.download('auction-passwords.txt', text, 'text/plain'); });
   }
 })();
