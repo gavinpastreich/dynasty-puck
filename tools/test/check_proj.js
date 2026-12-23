@@ -81,11 +81,21 @@ const gk = P.filter((p) => p.G && p.ytd).sort((a, b) => b.projGP - a.projGP).sli
 cmp.forEach((four) => {
   const h = draw('compare', { ids: four.map((p) => p.id).join(',') }).el.innerHTML, R = {};
   [...h.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].forEach((m) => { const c = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => txt(x[1])); if (c.length) R[c[0]] = c.slice(1); });
-  (four[0].G ? GK.slice(1) : SK.slice(1).concat(['2G+A'])).forEach((l) => {
+  (four[0].G ? GK.slice(1) : SK.slice(1).concat(['2G+A'])).filter((l) => l !== 'Pt-D' || four.some((p) => p.D)).forEach((l) => {
     const c = R[l + ' (proj)']; ok(c && c.length === four.length, `compare: a ${l} row`);
     if (c) four.forEach((p, i) => { cmpCells++; const a = parseFloat(c[i].replace(/,/g, '')), v = val(proj, l, p), d = (c[i].split('.')[1] || '').length; ok(near(a, v, 0.5 * Math.pow(10, -d) + 1e-6), `${p.n} ${l}: Compare says ${c[i]}, the Players list ${cell(proj, l, p)}`); });
   });
 });
+
+// its other two views: what he has, and what is left (the two add up to the season; a goalie's rates are the rest-of-season ones)
+{
+  const rows = (four, s) => { const R = {}; [...draw('compare', { ids: four.map((p) => p.id).join(','), s }).el.innerHTML.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].forEach((m) => { const c = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => txt(x[1])); if (c.length) R[c[0]] = c.slice(1).map((x) => parseFloat(x.replace(/,/g, ''))); }); return R; };
+  [far.slice(0, 4), far.slice(4, 8), gk.slice(0, 4)].forEach((four) => {
+    const all = rows(four, ''), left = rows(four, 'rest'), so = rows(four, 'far');
+    (four[0].G ? ['W', 'SHO'] : SK.slice(1).filter((l) => l !== 'Pt-D' || four.some((p) => p.D))).concat(['Games']).forEach((l) => four.forEach((p, i) => ok(near(left[l + ' (left)'][i] + so[l + ' (so far)'][i], all[l + ' (proj)'][i], 1.01), `${p.n} ${l}: ${so[l + ' (so far)'][i]} so far + ${left[l + ' (left)'][i]} left = ${all[l + ' (proj)'][i]}`)));
+    if (four[0].G) four.forEach((p, i) => ok(near(left['GAA (left)'][i], p.r.gaa, 0.006) && near(so['SV% (so far)'][i], p.ytd[3], 0.0006), `${p.n}: rates left and so far`));
+  });
+}
 
 // ---- Leaderboards (or the Dashboard, where they're shown there): the top five of every category are the Players list's
 {

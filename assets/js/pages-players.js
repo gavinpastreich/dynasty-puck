@@ -183,15 +183,26 @@
         row('Dynasty floor', function (p) { return +DP.E.dvRange(p).lo.toFixed(1); }, 'max') + row('Dynasty ceiling', function (p) { return +DP.E.dvRange(p).hi.toFixed(1); }, 'max') +
         (DP.iceOf && ps.some(function (p) { return DP.iceOf(p); }) ? row('Ice time a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.toi) : null; }) + row('Power play a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.pp) : null; }) + row('Ice time vs last season', function (p) { var o = DP.iceOf(p); return o && o.dS !== null ? (o.dS >= 0 ? '+' : '−') + DP.mmss(Math.abs(o.dS)) : null; }) : '');
       var skaters = ps.filter(function (p) { return !p.G; }).length, goalies = ps.length - skaters;
+      // the categories over the full season (season-end totals, as on the player cards), what is left of it, or what he has
+      var SP = E.seasonOver() || !ps.some(function (p) { return p.ytd; }) ? [] : [['', 'Full season', 'proj'], ['rest', 'Rest of season', 'left'], ['far', 'So far', 'so far']];
+      var span = hsh.q.s !== undefined ? hsh.q.s : U.store.get('cmpSpan', ''), S1 = SP.filter(function (x) { return x[0] === span; })[0] || ['', '', 'proj'], tag = ' (' + S1[2] + ')';
+      var cat = function (p, i) {
+        var Y = p.ytd, all = DP.finProj(p, i); if (!S1[0]) return all;
+        if (S1[0] === 'far') return Y ? Y[i] : null;
+        if (p.G && (i === 2 || i === 3)) return p.r ? (i === 2 ? p.r.gaa : p.r.sv) : null;   // his rates from here on
+        return typeof all === 'number' ? all - (Y ? Y[i] || 0 : 0) : null;
+      };
+      if (SP.length) h += '<tr class="cmp-span"><td colspan="' + (ps.length + 1) + '"><div class="seg" role="group" aria-label="The categories below cover">' + SP.map(function (x) { return '<button type="button" data-span="' + x[0] + '" class="' + (x === S1 ? 'on' : '') + '" aria-pressed="' + (x === S1) + '">' + x[1] + '</button>'; }).join('') + '</div></td></tr>' + row('Games' + tag, function (p) { return p.p26 || p.ytd ? Math.round(cat(p, 0) || 0) : null; }, 'max');
       if (skaters) {
         ['Pt-D', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].forEach(function (l, j) {
-          var i = j + 1;
-          h += row(l + ' (proj)', function (p) { return p.G ? null : Math.round(DP.finProj(p, i)); }, 'max');   // season-end totals, as on the player cards
+          var i = j + 1; if (i === 1 && !ps.some(function (p) { return p.D; })) return;   // defensemen's points: only with one here
+          h += row(l + tag, function (p) { var v = p.G ? null : cat(p, i); return v === null || v === undefined ? null : Math.round(v); }, 'max');
         });
-        h += row('2G+A (proj)', function (p) { return p.G ? null : Math.round(2 * DP.finProj(p, 2) + DP.finProj(p, 3)); }, 'max');
+        h += row('2G+A' + tag, function (p) { return p.G || cat(p, 2) == null ? null : Math.round(2 * cat(p, 2) + cat(p, 3)); }, 'max');
       }
       if (goalies) {
-        h += row('W (proj)', function (p) { return p.G ? DP.finProj(p, 1) : null; }, 'max') + row('GAA (proj)', function (p) { return p.G ? DP.finProj(p, 2) : null; }, 'min') + row('SV% (proj)', function (p) { return p.G ? DP.finProj(p, 3) : null; }, 'max') + row('SHO (proj)', function (p) { return p.G ? DP.finProj(p, 4) : null; }, 'max');
+        var gl = function (i) { return function (p) { var v = p.G ? cat(p, i) : null; return v === undefined ? null : v; }; };
+        h += row('W' + tag, gl(1), 'max') + row('GAA' + tag, gl(2), 'min') + row('SV%' + tag, gl(3), 'max') + row('SHO' + tag, gl(4), 'max');
       }
       h += '</tbody></table></div><p class="small muted">' + U.hue('Green') + ' = best in the row.</p></div>';
       h += '<div class="u-mt card"><h2>Dynasty curves</h2><div class="hint">Projected WAR per season.</div>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), ps.map(function (p, i) { return { name: p.n, values: p.yWar.map(function (x) { return +x.toFixed(2); }), color: C.SERIES[i] }; }), { height: 240, width: C.full(), title: 'Projected WAR by season' }) + '</div>';
@@ -203,6 +214,9 @@
         if (!have.length) { box.innerHTML = '<p class="small muted">No value history for these players (unowned players with next to no value aren\'t tracked).</p>'; return; }
         box.innerHTML = C.lines(V.dates.map(function (d) { return U.date(new Date(d + 'T12:00:00Z')).replace(/,.*/, ''); }), have.map(function (p) { return { name: p.n, values: V.p[p.id].v, color: C.SERIES[ps.indexOf(p)], dots: false }; }), { height: 220, width: C.full(), zero: false, maxLabels: 8, title: 'Dynasty value by night' });
       });
+      U.qsa('[data-span]', el).forEach(function (b) { b.addEventListener('click', function () {
+        U.store.set('cmpSpan', b.dataset.span); U.setQuery({ s: b.dataset.span }); DP.render(); var n = U.qs('[data-span="' + b.dataset.span + '"]'); if (n) n.focus({ preventScroll: true });
+      }); });
       wire();
       function wire() {
         var inp = U.qs('#c-q', el), did = '';
@@ -219,7 +233,7 @@
         function add(id) { if (ids.indexOf(id) >= 0) { inp.value = ''; return U.toast(E.byId[id].n + ' is already here'); } put(ids.concat(id)); }
         U.qs('#c-clear', el).addEventListener('click', DP.clearCmp);
         var sh = U.qs('#c-share', el);
-        if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(',') }); U.copy(url, 'Link copied'); });
+        if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(','), s: S1[0] || undefined }); U.copy(url, 'Link copied'); });
         U.qsa('[data-rmc]', el).forEach(function (b) { b.addEventListener('click', function () { put(ids.filter(function (x) { return x !== b.dataset.rmc; })); }); });
         U.qsa('[data-addc]', el).forEach(function (b) { b.addEventListener('click', function () { add(b.dataset.addc); }); });
       }
