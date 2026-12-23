@@ -51,7 +51,7 @@
   ],
   "status": [
     "Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
-    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway, Czechia (the federation's nomination for the tournament), Slovakia (December 22), Switzerland, Germany and the United States (all three December 23). Still camp lists, as of December 23: Finland and Latvia. Final rosters are due by December 24 (Finland) and December 25 (Latvia). A player missing from a camp list can still be added, and one on it can still be cut."
+    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway, Czechia (the federation's nomination for the tournament), Slovakia (December 22), Switzerland, Germany, the United States and Finland (all four December 23). Still a camp list, as of December 23: Latvia, due by December 25. A player missing from a camp list can still be added, and one on it can still be cut."
   ],
   "rosters": {
     "CAN": [
@@ -325,7 +325,7 @@
       "Linus Loob Trygg"
     ]
   },
-  "final": ["CAN", "SWE", "NOR", "CZE", "SVK", "CHE", "DEU", "USA"],
+  "final": ["CAN", "SWE", "NOR", "CZE", "SVK", "CHE", "DEU", "USA", "FIN"],
   "rosterNotes": {
     "CAN": "final roster, named December 7",
     "USA": "final 25, set December 23: the camp group named November 30 without Will Horcoff and Charlie Trethewey, who withdrew, and JP Hurlbert and Blake Fiddler, who were cut",
@@ -333,7 +333,7 @@
     "DEU": "final 25, named December 23: the camp list without Mateu Späth Mariscal, who was cut",
     "SWE": "final 25, named December 4; Karl Annborn replaced the injured Ola Palme on December 9",
     "CZE": "the federation's 25-player nomination for the tournament (December 2), with reserves on standby; some outlets still call it a camp roster",
-    "FIN": "camp group of 25, named December 12; the tournament roster is named at the end of camp (by December 24)",
+    "FIN": "roster of 25, announced December 23: the same players as the camp group named December 12",
     "CHE": "final 25, named December 23: Lou Bächler, Finn Bichsel, Flavien Etter and Elia Liniger were cut from the 29-player camp",
     "LVA": "28 candidates for the camp in Lloydminster, named December 16; final roster due December 25",
     "NOR": "final 25-player squad (3 G, 8 D, 14 F) from the Norwegian federation"
@@ -522,6 +522,10 @@
     {
       "name": "Daily Faceoff: USA's final cuts",
       "url": "https://www.dailyfaceoff.com/news/usa-finalizes-2027-world-juniors-roster-final-cuts-fiddler-hurlbert-horcoff-trethewey"
+    },
+    {
+      "name": "Pro Hockey Rumors: Finland announces its roster",
+      "url": "https://www.prohockeyrumors.com/2026/12/finnish-iha-announces-roster-for-2027-world-juniors.html"
     }
   ],
   "games": [
