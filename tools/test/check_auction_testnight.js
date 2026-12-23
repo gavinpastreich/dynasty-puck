@@ -49,6 +49,17 @@ async function testAuction() {
     const on = await act(tk, { type: 'nominate', pid: await (async () => { const st1 = st().S || st(), up = new Set(w.lots.map((l) => l.pid).concat((st1.done || []).map((d) => d.pid))); return Object.keys(st1.pool).find((x) => !up.has(x)); })(), amt: 100 });
     ok(w.tok[withMax] === 1 && on.ok, 'someone who signs in late can put a player up, though the computer spent the nomination: ' + (on.err || 'ok'));
   }
+  // somebody signing in while the auction is paused: the computer's maxes on the players who are up go as well (a max can't be
+  // changed during a pause, so they stayed, and bid with that manager's money once it went on)
+  const upMax = () => { const s = st().S || st(); return s.lots.length && Object.keys(s.maxes).find((t) => v.bots.includes(t) && s.lots.some((l) => s.maxes[t][l.pid])); };
+  v = await view(cm); let pz = null; for (let i = 0; i < 40 && !pz; i++) { await act(cm, { type: 'cm.pause' }); await sleep(150); v = await view(cm); pz = upMax(); if (!pz) { await act(cm, { type: 'cm.resume' }); await sleep(700); } }
+  ok(!!pz, 'paused with one of the computer\'s maxes on a player who is up');
+  if (pz) {
+    const tk = (await call('POST', '/api/login', null, { team: pz, password: su.passwords[pz] })).token, w = await view(tk);
+    ok(w.paused && !Object.keys(w.my.maxes).length, 'signing in as ' + pz + ' during a pause: none of the computer\'s maxes left (' + Object.keys(w.my.maxes).length + ')');
+    ok(!(await act(aa, { type: 'max', pid: w.lots[0].pid, amt: 0, auto: 1 })).ok, 'a manager still can\'t change one during a pause');
+  }
+  ok((await act(cm, { type: 'cm.resume' })).ok, 'and it goes on');
   // reports
   ok((await call('POST', '/api/report', null, { text: 'x' })).http === 401, 'a report needs a sign-in');
   ok((await call('POST', '/api/report', aa, { text: '  ' })).http === 400, 'an empty report is refused');

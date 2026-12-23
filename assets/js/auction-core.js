@@ -964,12 +964,13 @@
         if (!isInt(amt) || amt < 0) return 'Type a max bid in $M (0 clears it)';
         if (soldOf(S, pid)) return p.n + ' is already sold';
         L = openLotOfPid(S, pid);
-        if (L) {
+        // (auto: the server takes the computer's maxes off when somebody signs in for its team, during a pause and overnight too)
+        if (L && !(a.auto && !amt)) {
           why = open(S, at, false); if (why) return why;
           if (L.ends <= at) return 'Time is up on this player';
           if (L.by === t) { if (amt && amt < L.bid) return 'You lead at ' + A.fmtM(L.bid) + ': a max can\'t be under that'; if (!amt) amt = 0; }
           else if (amt && amt < A.nextBid(S, L)) return 'To count, a max has to be at least ' + A.fmtM(A.nextBid(S, L)) + ' (the bid plus a step)';
-        } else if (amt && amt < set.minBid) return 'A max is at least the minimum bid, ' + A.fmtM(set.minBid);
+        } else if (!L && amt && amt < set.minBid) return 'A max is at least the minimum bid, ' + A.fmtM(set.minBid);
         if (amt > 1e6) return 'That max is too high';
         if (amt % (set.unit || 1)) return unitWhy(set);
         if (amt && set.maxBid && amt > set.maxBid) return topWhy(set);
