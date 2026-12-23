@@ -224,13 +224,27 @@ Added December 23, 09:30 UTC, from the helpers' own lists of what they'd do next
 | # | Job | Why | Size |
 |---|---|---|---|
 | 12.1 | **Everything tested again on the merged staging site** (was 11.7): Safari's and Firefox's engines, slow phone, dates through July, the hosting setups | Many hands were in the same files | M |
-| 12.2 | **Try a free agent in your lineup:** from the Pickup Planner straight into Try a lineup, with the drop that makes room | The planner says who helps; this shows by how much in this week's matchup | M |
-| 12.3 | A tried lineup as a link, for a co-manager or the group chat | Copying text loses the numbers | S |
-| 12.4 | "The site opens on" can be a starred view; the bar at the bottom of a phone at the largest text size | Small things from tonight's helpers | S |
-| 12.5 | **Team Hub in cards you can move and hide**, building only the open tab | The Dashboard has it now; Team Hub is the page people live on, and the slowest to build | M |
-| 12.6 | The signed-out auction pages each say what they hold (Market, Board, Bid history, Results), not all the same sentence | A manager who follows a link before the auction learns nothing there | S |
-| 12.7 | **A test evening by strangers:** three made-up managers who never saw the room get only the invitation and the quick guide, on a phone | The last thing to find out before real people try it | M |
+| 12.2 | **Done.** **Try a free agent in your lineup:** from the Pickup Planner straight into Try a lineup, with the drop that makes room | The planner says who helps; this shows by how much in this week's matchup | M |
+| 12.3 | **Done.** A tried lineup as a link, for a co-manager or the group chat | Copying text loses the numbers | S |
+| 12.4 | **Done.** "The site opens on" can be a starred view; the bar at the bottom of a phone at the largest text size | Small things from tonight's helpers | S |
+| 12.5 | **Done.** **Team Hub in cards you can move and hide**, building only the open tab | The Dashboard has it now; Team Hub is the page people live on, and the slowest to build | M |
+| 12.6 | **Done.** The signed-out auction pages each say what they hold (Market, Board, Bid history, Results), not all the same sentence | A manager who follows a link before the auction learns nothing there | S |
+| 12.7 | **Done.** **A test evening by strangers:** three made-up managers who never saw the room get only the invitation and the quick guide, on a phone | The last thing to find out before real people try it | M |
 | 12.8 | **Done.** **The data every page loads:** league.js is 425 KB of a first visit; find what only one page needs and load it there | It is now the biggest part of the first download. Now: 343 KB of data before the first page instead of 625, the rest right after it; on a slow phone the first page is there after 6.2 s (this morning 7.7, the live site 8.7) | M |
+
+## 13. The next round
+
+Added December 23, 11:00 UTC: what the last helpers and the pass over every page by eye left behind.
+
+| # | Job | Why | Size |
+|---|---|---|---|
+| 13.1 | Look at every page by eye once more: light theme, a laptop's width, a tablet | Scripts find what is broken, not what is ugly. The phone and the auction room are done | M |
+| 13.2 | **The pickup without the call-ups:** next to "2 players have to go", what the week looks like if only the free agent comes in | The best lineup may call up two of your own players; often one move gets most of it | S |
+| 13.3 | Roster spots counted in one place in the engine too (`E.lineupCheck` has its own sum) | Two sums can drift apart. A check compares them every night until then | S |
+| 13.4 | The largest text size on the last four pages where something sticks out (Settings, Matchup, My plan, "My team" in the bottom bar) | Some people read at that size | S |
+| 13.5 | Auction on a phone: shorter rows on the Market page; on a laptop, team names on one line on the Board | Seen in the pass by eye | S |
+| 13.6 | Prepare a page's next view while it is idle (Team Hub's Season takes 0.4 s on its first tap on a slow phone) | The one tap that got slower when the page got faster | S |
+| 13.7 | A real person who has only the invitation | Made-up strangers found 21 things; a real one will find others | Owner |
 
 ## Ready for New Year's?
 
@@ -282,6 +296,17 @@ any source that refuses automated reading.
 ## Progress log
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 23, 11:00**
+  - *Auction:* three made-up strangers with only the invitation played an evening on phones, and what they stumbled over is fixed: news stopped after a test was
+    started over, a lost password handed the team to the computer, a pause read "closing". The quick guide is on the site. "Things to try" starts above the players on a
+    phone. A $1.0M win with a hometown discount costs $0.9M, as last summer and as on HQ's other pages (the room said $1.0M). Two more league questions: 19 and 20.
+  - *Staging, HQ:* a free agent in Try a lineup, from four pages, and as a link (12.2, 12.3); a starred view as start page (12.4); Team Hub builds only what you
+    open, and its cards can be arranged (12.5); the league rules as twelve cards, found from the search box; every page looked at on a phone.
+  - *Found and fixed:* the Pickup Planner counted too few roster spots for 8 of 14 teams, because a lineup can also call up your own players. "Cap after" was up to $3.9M
+    too high. Fixed on staging and on the live site. A page whose code can't be fetched opened the whole site a second time.
+  - *Checks:* all page and number checks passed in Chrome's, Safari's and Firefox's engines. One card of the test night was 1 pixel too low there: fixed.
+  - *Next:* 12.1's slow parts (hosting, soak, every date), then section 13. World Juniors rosters this evening.
 
 - **Dec 23, 09:30**
   - *Auction:* an evening played by 14 characters, and what they stumbled over fixed (10.4 and `docs/wip/auction-evening.md`): clocks stand still through a short

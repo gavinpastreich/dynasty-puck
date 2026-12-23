@@ -20,13 +20,16 @@ free public address itself.
 - *A whole evening was played here* by 14 made-up characters: an eager one, a slow one, one with a bad connection, one who gets lost, one who drops out, and a commissioner
   under pressure. 96 sales, two server restarts, a night in between. Every dollar, spot and year matched a separate count at the end. It turned up 17 problems, all fixed:
   the worst was that clocks kept running while the server was away for a few seconds. They now stand still, with at least 15 seconds left on each.
+- *Then three strangers played,* also made up, with nothing but your invitation and the quick guide, on phones. They found 21 more things, small and large, all fixed. For one, a manager who lost a
+  password had their team taken over by the computer. The computer now waits 15 minutes.
 - *The ending is there:* pictures for the group chat (best values, biggest win, a card per team), next season's contract sheet filled in for Excel or Google Sheets, a
   short summary in the room's chat, and one file that gives the auction its own page on the site for good.
 - *Also new:* **My plan**, a private page with your targets, your price and your limit; sounds you choose; a view with big buttons; and a list of bids that came too late, to the second.
 - *Tested* in the browser engines behind Chrome, Safari (iPhone) and Firefox. No real phone has been used yet.
 - *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night about 2 hours.
-- *For you to decide, no rush:* the settings, each with a suggestion, on [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md). The evening added two league
-  questions: what happens to the players and cap space of a team that drops out halfway, and may a bid the room refused as too late still count?
+- *For you to decide, no rush:* the settings, each with a suggestion, on [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md). The evenings added four
+  league questions (16, 17, 19 and 20): a team that drops out halfway, a bid that came too late, a missed turn, and bidding for a manager who can't get in. One answer I changed myself: a $1.0M win with a
+  hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer.
 
 **2. The staging clean-up is built, and the switch is rehearsed.** 72 pages in the menu became 50, and every old link opens the right place. [The list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says
 for each page what I kept, joined or dropped, and how to get one back. I ran the day of the switch in a copy, forward and back again. Saved settings, stars and plans survive it. Three
@@ -40,11 +43,13 @@ made-up regulars of the old site did their usual things on staging; where they g
 
 **4. New on staging, worth a look** ([open staging](https://gavinpastreich.github.io/dynasty-puck/staging/)):
 
-- **Try a lineup:** [move players in and out](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try) and watch your chance to win and every category change.
-- **Your Dashboard, your order:** "Arrange this page" at its foot moves cards and hides the ones you never read.
+- **Try a lineup:** [move players in and out](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try) and watch your chance to win and every category change. Free agents too: it asks who makes room
+  and shows the cap space after.
+- **Your order:** "Arrange this page" at the foot of the Dashboard and the Team Hub moves cards and hides the ones you never read. The Team Hub opens faster too.
 - **A star keeps what you see:** a tab, a team or a filtered table, under a name you choose, in the menu or in a phone's bottom bar.
 - **The season so far, in pictures:** the first tab of the [Record Book](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review). Every card saves as a picture for the chat.
 - **Tables your way:** pick the columns and their order, save a view or send it as a link. **Back** returns you to a page as you left it.
+- **The league rules, one card per subject:** [twelve short cards](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules), and a box that turns a bid into years. Type "hometown discount" in the search box and it opens there.
 - **What does that mean?** Type WAR, Cor or "dead cap" in the search box. **Your categories:** say once which ones you're giving up on.
 - **Draft day**, a **Playoff Race** page, a **Settings** page, notes and tags on players, "Copy for the chat", and one weekly list for the commissioner.
 - **Every morning:** "What needs me today" on the home page, and the number of those things on the app's icon if the site is on your home screen.
@@ -56,10 +61,13 @@ schedules were right. Ten smaller things weren't, and are fixed: injury dates th
 overnight, pickups dated a day late, shared weekly highs that named one team, cap space rounded up, and a Trade History card that had been empty since November. Also, a refresh right
 at the turn of a week could have missed that week's lineups and scores. The nightly now makes the same comparison itself.
 
+This morning one more: the **Pickup Planner** counted too few roster spots for 8 of the 14 teams, so its "Cap after" was up to $3.9M too high. The best lineup with a
+free agent often calls up one of your own players as well, and nobody counted that one.
+
 **6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails at all: a failure is a red mark on
 GitHub instead. You'd still get one if the nightly itself fails or holds back bad data, because then the live site is out of date.
 
-**Being built now:** a free agent in Try a lineup, Team Hub with cards you can move, and a second auction evening with managers who have only seen the invitation.
+**Being done now:** the slow tests once more on everything together (hosting, a full-size auction, every date through July), a look at every page by eye, and the last World Juniors rosters as they come out.
 
 **One question that can wait:** Jet Greaves's entry-level deal ends in 2028 and the contract sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under
 the league's rule. Which one counts?
