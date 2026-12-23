@@ -10,6 +10,7 @@
   if (!A || !AU || !AU.h) return;
   var h = AU.h, fm = A.fmtM, inM = h.inM, parseM = h.parseM;
   var POS = ['F', 'D', 'G'], PNAME = { F: 'Forwards', D: 'Defense', G: 'Goalies' }, START = { F: 12, D: 6, G: 2 }, MOST = 40;
+  function mon(a) { return (a < 0 ? '−' : '') + fm(Math.abs(a)); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function names(L, most) { var x = L.slice(0, most || 4).map(function (y) { return esc(y.n); }), more = L.length - x.length; return more ? x.join(', ') + ' and ' + more + ' more' : x.length > 1 ? x.slice(0, -1).join(', ') + ' and ' + x[x.length - 1] : x.join(''); }
   function own(n) { return n + (/s$/.test(n) ? '\'' : '\'s'); }
@@ -120,7 +121,8 @@
     var S = c.S, tm = A.team(S, c.me), has = signed(c), need = {}, any = 0, total = Math.max(0, tm.budget), typed = 0, wt = 0, o = { total: total, rows: {}, has: has };
     POS.forEach(function (k) { need[k] = Math.max(0, START[k] - has[k]); any += need[k]; });
     o.need = need; o.short = any;
-    var w = function (k) { return any ? need[k] : START[k]; };
+    // (the starters the team is short, then the other open spots in the shape of a lineup)
+    var more = any ? Math.max(0, tm.spots - any) / 20 : 1, w = function (k) { return need[k] + more * START[k]; };
     POS.forEach(function (k) { if (P.B[k] != null) typed += P.B[k]; else wt += w(k); });
     var rest = Math.max(0, total - typed);
     POS.forEach(function (k) { o.rows[k] = { k: k, typed: P.B[k], sug: wt ? Math.round(rest * w(k) / wt / 10) * 10 : 0, won: 0, plan: 0 }; });
@@ -255,7 +257,7 @@
     render: function (el, hsh) {
       h.ensureStarted();
       var real = !!hsh.q.real, team = hsh.q.team || '', q = '', more = 6, undo = null, msg = '', dirty = false, S0 = null, busy = 0, browse = false;
-      el.innerHTML = h.pageHead(ui.icon('plan') + 'My plan', 'Who you\'re after, what each is likely to cost, where you stop, and what that leaves you. Only on this device: it\'s never sent to the auction server or to another team.') +
+      el.innerHTML = h.pageHead(ui.icon('plan') + 'My plan', 'Private: it stays on this device and is never sent to the auction server or another team. Who you\'re after, what each is likely to cost, where you stop, and what that leaves you.') +
         '<div id="aur-gpn"></div><div class="aur-gpg"><div id="aur-gps"></div><div id="aur-gpt" class="card" hidden><h2 id="aur-gph">Players you\'re after</h2><div id="aur-gpl"></div><div id="aur-gpu" role="status"></div>' +
         '<h3 class="aur-h3">Add a player</h3><input type="search" id="aur-gpq" class="u-full" placeholder="Name, NHL team or position" aria-label="Find a player to add to your plan" autocomplete="off"><div id="aur-gpa"></div></div>' +
         '<div id="aur-gpb"></div><div id="aur-gpx"></div></div>';
@@ -264,7 +266,7 @@
       function facts(c, z) {
         var S = c.S, set = S.settings, caps = A.capsOn(S), nx = caps ? A.seasonRoom(S, c.me, 1) : null, cap = A.capFor(S, c.me, ''), todo = S.status === 'setup' && (S.calls || []).some(function (x) { return x.t === c.me && x.pick == null; });
         var li = function (l, v, bad) { return '<div><b' + (bad ? ' class="bad"' : '') + '>' + v + '</b><span>' + l + '</span></div>'; };
-        return '<div class="aur-gpf">' + li((caps ? 'cap space' : 'money') + ' left', fm(z.room.money), z.room.money < 0) + li('open spots', z.room.spotsLeft, z.room.spotsLeft < 1) + li('most on one player', fm(Math.max(0, cap))) + (nx != null ? li('space in ' + esc(A.season(S, 1)), fm(nx), nx < 0) : '') + '</div>' +
+        return '<div class="aur-gpf">' + li((caps ? 'cap space' : 'money') + ' left', mon(z.room.money), z.room.money < 0) + li('open spots', z.room.spotsLeft, z.room.spotsLeft < 1) + li('most on one player', fm(Math.max(0, cap))) + (nx != null ? li('space in ' + esc(A.season(S, 1)), mon(nx), nx < 0) : '') + '</div>' +
           (!c.live || todo ? '<p class="small muted">' + (c.live ? 'Contract calls still to make count as HQ projects them.' : 'HQ\'s projection for ' + esc(set.firstSeason) + ': contracts signed, dead cap, traded cap, and each ELC and RFA call as HQ expects it.') + '</p>' : z.room.leads ? '<p class="small muted">After the ' + plural(z.room.leads, 'player') + ' you lead, at the price now.</p>' : '');
       }
       function sumHtml(c, X, z) {
@@ -275,24 +277,25 @@
         if (!n) return o + '<p class="muted">' + (X.length ? 'Nobody on your list is left to win. Add someone below.' : 'Nobody on it yet. Add players below, in the order you want them.') + '</p></div>';
         var bad = z.left < 0, many = z.more < 0, outN = names(z.out), keep = !bad && !many && z.out.length;
         o += '<p><b class="aur-gpv' + (bad ? ' bad' : '') + '">' + fm(z.cost) + '</b> of ' + fm(Math.max(0, z.money)) + ' if you win ' + (n === 1 ? names(z.on) : 'all ' + n) + ' at your target price' + (n === 1 ? '' : 's') + '.</p>';
-        if (bad || many) o += '<div class="callout bad">' + ui.icon('alert') + ' <b>' + (bad ? fm(-z.left) + ' over your ' + what : '') + (bad && many ? ', and ' : '') + (many ? plural(-z.more, 'more player') + ' than you have spots for' : '') + '.</b> ' + (z.out.length < n ? 'Going down your list, it covers everyone but ' + outN + '.' : 'It doesn\'t cover anyone at these prices.') + '</div>';
+        if (bad || many) o += '<div class="callout bad">' + ui.icon('alert') + ' <b>' + (bad ? fm(-z.left) + ' over your ' + what : '') + (bad && many ? ', and ' : '') + (many ? plural(-z.more, 'more player') + ' than you have spots for' : '') + '.</b> ' + (z.out.length === n ? 'It doesn\'t cover anyone at these prices.' : 'Going down your list, it covers ' + (z.out.length * 2 > n ? 'only ' + names(z.on.filter(function (x) { return x.fits; })) : 'everyone but ' + outN) + '.') + '</div>';
         else if (keep) o += '<div class="callout warn">' + ui.icon('alert') + ' <b>It fits, but only just.</b> The room keeps ' + fm(set.minBid) + ' of your ' + what + ' for each other open spot, so you couldn\'t bid your target on ' + outN + '.</div>';
         else o += '<p class="good">' + ui.icon('check') + ' Leaves ' + fm(z.left) + (z.more ? ' for ' + plural(z.more, 'more spot') : ' and no open spots') + '.</p>';
         if (z.late.length) o += '<div class="callout ' + (set.futureCap === 'block' ? 'bad' : 'warn') + '">' + ui.icon('alert') + ' <b>Over a later cap: ' + z.late.map(function (x) { return esc(x.season) + ' by ' + fm(x.over); }).join(', ') + '.</b> ' + (set.futureCap === 'block' ? 'The room refuses a bid that does that.' : 'The room lets you, but you\'d have to clear that much by then.') + ' Fewer years or less money on someone fixes it.</div>';
-        var sug = z.on.filter(function (x) { return !x.r.t; }).length, off = X.filter(function (x) { return !x.over && !x.on; });
-        o += '<p class="small muted">' + (z.stop > z.cost ? 'If each one went all the way to your stop: ' + fm(z.stop) + (z.stop > z.money ? ', ' + fm(z.stop - z.money) + ' over' : '') + '. ' : '') + (sug ? (sug === n ? 'The prices are' : plural(sug, 'target') + (sug === 1 ? ' is' : ' are')) + ' still HQ\'s suggestion. ' : '') + (off.length ? 'Not counted: ' + names(off) + '.' : '') + '</p>';
+        var sug = z.on.filter(function (x) { return !x.r.t; }).length, off = X.filter(function (x) { return !x.over && !x.on; }), led = z.on.filter(function (x) { return x.lead; });
+        o += '<p class="small muted">' + (led.length ? names(led) + ', who you lead, ' + (led.length > 1 ? 'are' : 'is') + ' in that at the price now. ' : '') + (z.stop > z.cost ? 'If each one went all the way to your stop: ' + fm(z.stop) + (z.stop > z.money ? ', ' + fm(z.stop - z.money) + ' over' : '') + '. ' : '') + (sug ? (sug === n ? 'The prices are' : plural(sug, 'target') + (sug === 1 ? ' is' : ' are')) + ' still HQ\'s suggestion. ' : '') + (off.length ? 'Not counted: ' + names(off) + '.' : '') + '</p>';
         return o + '</div>';
       }
       // the lines under a target's two prices: what they buy
       function buys(c, x) {
         var S = c.S, tT = A.term(S, x.t), tS = A.term(S, x.s), pay = A.payFor(S, c.me, x.id, x.t), o = [], cap = A.capFor(S, c.me, x.id), un = S.settings.unit || 1;
         o.push(h.years(tT) + ' through ' + esc(A.thru(S, tT)) + ' at your target' + (tS !== tT ? ', ' + h.years(tS) + ' at your stop' : ''));
-        if (pay !== x.t) o.push('you pay ' + fm(pay) + ' (hometown discount)');
+        if (pay !== x.t) o.push('you\'d pay ' + fm(pay) + ' of a ' + fm(x.t) + ' bid (hometown discount)');
         var w = x.t % un || x.s % un ? 'Bids go in whole steps of ' + fm(un) : x.t < S.settings.minBid ? 'The minimum bid is ' + fm(S.settings.minBid) : x.s < x.t ? 'Your stop is under your target' : x.t > cap && !x.lead ? 'Your target is over the ' + fm(Math.max(0, cap)) + ' you could bid now' : '';
         return o.join('; ') + '.' + (w ? ' <span class="warn">' + ui.icon('alert') + ' ' + w + '.</span>' : '');
       }
       function where(c, x) {
         var S = c.S, v = c.v, L = x.L, can = c.live && c.mine && v.status !== 'done', b = '', t = '', now = AU.now(), mx = v && v.my && v.my.maxes[x.id];
+        if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === c.me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on the card)
         if (L) {
           t = (x.lead ? '<b class="good">You lead at ' + fm(L.bid) + '</b>' : '<b>Up now at ' + fm(L.bid) + '</b>, ' + esc(h.tname(L.by)) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live', A.asleep(v.settings, now) && A.wakeAt(v.settings, now)) +
             (x.past ? '<br><span class="bad">' + (x.lead ? 'That' : 'The next bid, ' + fm(x.now) + ',') + ' is past your stop.</span>' : x.now > x.t ? '<br><span class="warn">' + (x.lead ? 'That' : 'The next bid, ' + fm(x.now) + ',') + ' is past your target.</span>' : '');
@@ -326,17 +329,17 @@
           var d = x.d, t = x.st === 'won' ? '<span class="good">Yours for ' + fm(d.bid) + '</span>, ' + h.years(d.term) + (d.pay !== d.bid ? ', you pay ' + fm(d.pay) : '') + vs(d.bid, x) : x.st === 'lost' ? 'Went to ' + esc(h.tname(d.by)) + ' for ' + fm(d.bid) + vs(d.bid, x) : x.st === 'kept' ? esc(A.team(c.S, x.cl.t).name) + ' kept this player' : 'Not in this auction\'s pool';
           return '<li><span class="aur-pn"><b>' + esc(x.n) + '</b><br><span class="small">' + t + '</span></span><button type="button" class="btn sm ghost" data-gp="off" data-ap="' + esc(x.id) + '" aria-label="Take ' + esc(x.n) + ' off your plan">✕</button></li>';
         }).join('') + '</ul>';
-        if (open.length) o += '<details class="fine"><summary>How to read this</summary><p>' + esc(DP.E.auctionOff()) + ' HQ\'s suggested target is its estimate; the suggested stop is the top of the range half the players land in.</p><p>The fit is how many category wins a season each would add to the players you have for ' + esc(c.S.settings.firstSeason) + ' (signed, kept, won and $0 prospects), at this season\'s rates against this season\'s teams. A guide, not a forecast. The War Room\'s number covers only the rest of this season, with today\'s roster.</p></details>';
+        if (open.length) o += '<details class="fine"><summary>How to read this</summary><p>' + esc(DP.E.auctionOff()) + ' HQ\'s suggested target is its estimate; the suggested stop is the top of the range half the players land in.</p><p>The fit is how many category wins a season each would add to the players you have for ' + esc(c.S.settings.firstSeason) + ' (signed, kept, won and $0 prospects), at this season\'s rates against this season\'s teams. With starting spots still empty anyone adds something, so use it to compare players, not as a forecast. The War Room\'s number covers only the rest of this season, with today\'s roster.</p></details>';
         return o;
       }
       function vs(bid, x) { return ' <span class="faint">(' + (bid > x.s ? 'past your ' + fm(x.s) + ' stop' : bid > x.t ? 'over your ' + fm(x.t) + ' target, under your stop' : bid === x.t ? 'at your target' : 'under your ' + fm(x.t) + ' target') + ')</span>'; }
       function posHtml(c, P, X, z) {
-        var o = split(c, P, X, z), gap = o.total - o.sum, cell = function (k, f, a, neg) { return '<td class="num' + (neg && a < 0 ? ' bad' : '') + '" data-o="' + f + k + '">' + (a ? fm(a) : '–') + '</td>'; };
-        return '<div class="card"><h2>By position</h2><p class="small muted">Your plan for the ' + fm(o.total) + ' you ' + (S0 === 'setup' ? 'start with' : 'started with') + '. In gray, HQ\'s suggestion: by the starters you\'re short' + (o.short ? ' (' + POS.filter(function (k) { return o.need[k]; }).map(function (k) { return o.need[k] + ' ' + k; }).join(', ') + ')' : ' (none, so by lineup spots)') + '. Type your own, in $M.</p>' +
+        var o = split(c, P, X, z), gap = o.total - o.sum, cell = function (k, f, a, neg) { return '<td class="num' + (neg && a < 0 ? ' bad' : '') + '" data-o="' + f + k + '">' + (a ? mon(a) : '–') + '</td>'; };
+        return '<div class="card"><h2>By position</h2><p class="small muted">Your plan for the ' + fm(o.total) + ' you ' + (S0 === 'setup' ? 'start with' : 'started with') + '. In gray, HQ\'s suggestion: ' + (o.short ? 'mostly for the starters you\'re short (' + POS.filter(function (k) { return o.need[k]; }).map(function (k) { return o.need[k] + ' ' + k; }).join(', ') + ')' : 'by lineup spots, as you have a full set of starters') + '. Type your own, in $M.</p>' +
           '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Budget by position"><table class="t aur-gptb"><thead><tr><th>Position</th><th class="num">Budget</th><th class="num">Won</th><th class="num">Targets</th><th class="num">Left</th></tr></thead><tbody>' + POS.map(function (k) {
-            var r = o.rows[k]; return '<tr><td>' + PNAME[k] + '</td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" data-keep="b-' + k + '" data-gpi="B" data-ap="' + k + '" value="' + (r.typed != null ? inM(r.typed) : '') + '" placeholder="' + inM(r.sug) + '" aria-label="Budget for ' + PNAME[k].toLowerCase() + ', in $M' + (r.typed != null ? '' : '. HQ suggests ' + inM(r.sug)) + '"></td>' + cell(k, 'pw', r.won) + cell(k, 'pp', r.plan) + cell(k, 'pl', r.left, 1) + '</tr>';
+            var r = o.rows[k]; return '<tr><td>' + PNAME[k] + '</td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" data-keep="b-' + k + '" data-gpi="B" data-ap="' + k + '" value="' + (r.typed != null ? inM(r.typed) : '') + '" placeholder="' + inM(r.sug) + '" aria-label="Budget for ' + PNAME[k].toLowerCase() + ', in $M' + (r.typed != null ? '' : '. HQ suggests ' + inM(r.sug)) + '"></td>' + cell(k, 'pw', r.won) + cell(k, 'pp', r.plan) + cell(k, 'pl', r.left, r.typed != null) + '</tr>';
           }).join('') + '</tbody></table></div><p class="small" data-o="pg">' + (o.typed < 3 && gap >= 0 ? '' : gap < -5 ? '<span class="warn">' + ui.icon('alert') + ' That shares out ' + fm(-gap) + ' more than you have.</span>' : gap > 5 ? fm(gap) + ' isn\'t given to a position.' : '') +
-          POS.filter(function (k) { return o.rows[k].left < 0; }).map(function (k) { return ' <span class="warn">' + PNAME[k] + ': ' + fm(-o.rows[k].left) + ' over.</span>'; }).join('') + '</p></div>';
+          POS.filter(function (k) { return o.rows[k].typed != null && o.rows[k].left < 0; }).map(function (k) { return ' <span class="warn">' + PNAME[k] + ': ' + fm(-o.rows[k].left) + ' over.</span>'; }).join('') + '</p></div>';
       }
       function noteHtml(c, X) {
         var o = '', link = function (r, l) { return '<a class="btn sm" href="' + U.hash('auction-plan', null, { real: r ? 1 : '', team: r ? team : '' }) + '">' + l + '</a>'; }, liveMe = AU.v && AU.me().t;
@@ -409,6 +412,8 @@
         })();
       }
       function say(t) { msg = t; undo = null; }
+      // a button that went away or was turned off by its own press: a keyboard carries on from the next best one
+      function on(k, id) { var b = U.qsa('[data-gp="' + k + '"]:not([disabled])', el).filter(function (x) { return !id || x.dataset.ap === id; })[0]; if (b) b.focus({ preventScroll: true }); return !!b; }
       function edit(fn) { change(C, fn); draw(); }
       function idx(P, id) { for (var i = 0; i < P.L.length; i++) if (P.L[i].id === id) return i; return -1; }
       function add(ids) {
@@ -427,17 +432,19 @@
         if (typing(el)) document.activeElement.blur();   // (a tap on a button leaves an iPhone's cursor in the box)
         if (k === 'add') {
           add([id]);
-          if (q.trim().length > 3) { var qi = $('q'); q = qi.value = ''; h.paint($('a'), addHtml(C, planOf(C))); }   // a name: the next search starts empty (a position or an NHL team stays)
+          if (q.trim().length > 3) { var qi = $('q'); q = qi.value = ''; h.paint($('a'), addHtml(C, planOf(C))); qi.focus({ preventScroll: true }); if (matchMedia('(pointer: coarse)').matches) qi.blur(); }   // a name: the next search starts empty (a position or an NHL team stays)
+          else on('add');
         }
         else if (k === 'star') { var P0 = planOf(C); add(Object.keys(AU.want()).filter(function (x) { return idx(P0, x) < 0 && C.S.pool[x] && !A.sale(C.S, x); }).sort(function (x, y) { return (C.S.pool[y].v || 0) - (C.S.pool[x].v || 0); })); }
         else if (k === 'more') { more += 12; draw(); }
-        else if (k === 'off') { var P1 = planOf(C), i = idx(P1, id); if (i < 0) return; undo = { r: P1.L[i], i: i }; undo.r.n = undo.r.n || h.pn(id); edit(function (P) { P.L.splice(i, 1); }); }
-        else if (k === 'undo' && undo) { var u = undo; say(esc(u.r.n) + ' is back.'); edit(function (P) { if (idx(P, u.r.id) < 0) P.L.splice(Math.min(u.i, P.L.length), 0, u.r); }); }
+        else if (k === 'off') { var P1 = planOf(C), i = idx(P1, id); if (i < 0) return; undo = { r: P1.L[i], i: i }; undo.r.n = undo.r.n || h.pn(id); edit(function (P) { P.L.splice(i, 1); }); on('undo'); }
+        else if (k === 'undo' && undo) { var u = undo; say(esc(u.r.n) + ' is back.'); edit(function (P) { if (idx(P, u.r.id) < 0) P.L.splice(Math.min(u.i, P.L.length), 0, u.r); }); on('off', u.r.id); }
         else if (k === 'up' || k === 'down') {
           say(''); edit(function (P) {   // past the ones already settled, which are listed apart
             var i = idx(P, id), s = k === 'up' ? -1 : 1, j = i + s; while (P.L[j] && look(C, P.L[j], j).over) j += s;
             if (i >= 0 && P.L[j]) { var x = P.L[i]; P.L[i] = P.L[j]; P.L[j] = x; }
           });
+          if (!on(k, id)) on(k === 'up' ? 'down' : 'up', id);
         } else if (k === 'card') AU.card(id);
         else if (k === 'max') maxAt(id);
         else if (k === 'nom') h.nominateModal(id);

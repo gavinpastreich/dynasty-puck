@@ -51,7 +51,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await ph.locator('.aur-gpr').nth(1).locator('[data-gp=up]').tap();
   const P2 = await plan(ph, key0); ok(P2.L[0].id === P.L[1].id && P2.L[1].id === P.L[0].id, 'the order is the manager\'s: up and down');
   await ph.locator('.aur-gpr').nth(3).locator('[data-gp=off]').tap(); ok((await plan(ph, key0)).L.length === 4, 'one can be taken off');
-  await ph.locator('[data-gp=undo]').tap(); ok(JSON.stringify((await plan(ph, key0)).L) === JSON.stringify(P2.L), '... and put back where it was');
+  ok(await ph.evaluate(() => document.activeElement.dataset.gp === 'undo'), '... with "Put back" next for a keyboard'); await ph.locator('[data-gp=undo]').tap(); ok(JSON.stringify((await plan(ph, key0)).L) === JSON.stringify(P2.L), '... and put back where it was');
   // what it adds up to
   const rows = ph.locator('.aur-gpr'), price = async (i, t, s) => { await rows.nth(i).locator('[data-gpi=t]').fill(t); await rows.nth(i).locator('[data-gpi=s]').fill(s); };
   for (let i = 0; i < 5; i++) await price(i, '2', '3');
@@ -119,6 +119,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // ---- the Market page adds and takes off
   await go(ph, 'auction-market', '[data-gpadd]'); const mb = ph.locator('[data-gpadd][aria-pressed=false]').first(), mid = await mb.getAttribute('data-gpadd'); await mb.tap();
   P = await plan(ph, key0); ok(P.L.some((x) => x.id === mid) && await ph.locator(`[data-gpadd="${mid}"]`).getAttribute('aria-pressed') === 'true' && await fits(ph), 'the Market page adds a target with one tap');
+  const sid = await ph.evaluate((ids) => { const id = Object.keys(DP.AU.pool).find((x) => !DP.AU.pool[x].out && ids.indexOf(x) < 0); DP.AU.wantToggle(id); return id; }, P.L.map((x) => x.id));
+  await go(ph, 'auction-plan', '[data-gp=star]'); await ph.locator('[data-gp=star]').tap(); ok((await plan(ph, key0)).L.pop().id === sid, 'the ★ list goes in with one tap');
   // ---- a price being typed isn't lost when the room changes
   await go(ph, 'auction-plan', '.aur-gpr'); const typing = rows.nth(0).locator('[data-gpi=t]'); await typing.fill('2.'); await act(rv, { type: 'nominate', pid: mid, amt: 100 }); await ph.waitForTimeout(500);
   ok(await typing.inputValue() === '2.' && await typing.evaluate((x) => x === document.activeElement), 'a half-typed price survives a change in the room'); await typing.fill('2'); await typing.blur();
