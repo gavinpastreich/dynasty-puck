@@ -216,6 +216,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .callout.warn > .gi:first-child, .callout.warn > b:first-child, .callout.warn > .gi:first-child + b { color: var(--warn); }
 .callout.bad > .gi:first-child, .callout.bad > b:first-child, .callout.bad > .gi:first-child + b { color: var(--bad); }
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
+th.wk-now { box-shadow: inset 0 -2px var(--accent); color: var(--ink); } .wk-pl { list-style: none; margin: 4px 0 0; padding: 0; } .wk-pl li { padding: 2px 0; }
 /* the small print behind a page: closed until asked for */
 details.fine { margin: 6px 0 12px; } details.fine > summary { min-height: 24px; } .callout details.fine { margin: 4px 0 0; }
 .list-plain li > .u-right a { white-space: nowrap; }
@@ -352,6 +353,7 @@ table.t td.hot { background: var(--good-bg); } table.t td.cold { background: var
 .meter.good > span { background: var(--good); } .meter.warn > span { background: var(--warn); } .meter.bad > span { background: var(--bad); }
 .pbar { display: flex; align-items: center; gap: 8px; }
 .pbar .meter { flex: 1; }
+@media (max-width: 600px) { .pbar.sh .meter { display: none; } }
 /* player page, first row: the stat table and the outlook's season table each need about 510 px, so under 1350 px
    the two cards stack (side by side, the percentile numbers were cut off at the stat table's right edge) */
 @media (max-width: 1350px) { .g2.pgrid { grid-template-columns: minmax(0, 1fr); } }

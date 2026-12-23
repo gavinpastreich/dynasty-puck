@@ -172,6 +172,11 @@
   // far fewer reads as one of the league's worst (Mrtka -14.9 on 1.6 projected games; HQ usability test). When the
   // missing games cost him at least 2 WAR, the cell gets a † and, on hover, his WAR over a replacement's games at his
   // projected rates; its color follows that rate. Tables with one get a footnote (ui.table)
+  // a wide table of weeks or days starts at now on a phone (the column whose heading is .wk-at, or else .wk-now), next to the names that stay in sight
+  ui.toNow = function (wrap) {
+    var n = wrap && (U.qs('.wk-at', wrap) || U.qs('.wk-now', wrap)); if (!n || wrap.scrollWidth <= wrap.clientWidth) return;
+    wrap.scrollLeft += n.getBoundingClientRect().left - U.qs('th', wrap).getBoundingClientRect().right;
+  };
   ui.warCell = function (x, p) {
     var E = DP.E, rep = x < 0 && p && p.r && E && E.repl ? E.repl[p.slot] : null, at = null;
     if (rep && rep.gp > 0 && p.projGP < rep.gp) {

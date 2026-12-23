@@ -312,7 +312,7 @@
         if (st.grinder && st.grinder.l[6] + st.grinder.l[7] >= 12) parts.push(['Grinder', st.grinder]);
         if (st.goalie) parts.push(['Goalie of the week', st.goalie]);
         li.className = 'u-mbs';
-        li.innerHTML = '<b>Players of the week</b> (locked starters): ' + parts.map(function (x) { return x[0] + ': ' + ui.plink(x[1].p) + ' (' + esc(U.teamName(x[1].t)) + '), ' + esc(lineTxt(x[1])); }).join('; ') + '.';
+        li.innerHTML = '<b>Players of the week</b> (locked starters):<ul class="wk-pl">' + parts.map(function (x) { return '<li><span class="muted">' + x[0] + ':</span> ' + ui.plink(x[1].p) + ' (' + esc(U.teamName(x[1].t)) + '), ' + esc(lineTxt(x[1])) + '</li>'; }).join('') + '</ul>';
         starsTxt = parts.map(function (x) { return x[0] + ': ' + x[1].p.n + ' (' + U.teamName(x[1].t) + '), ' + lineTxt(x[1]); });
         // lineup regret of the week: the one swap that would have changed a result most
         var RG = DP.lineupRegrets ? DP.lineupRegrets(n) : null, rg = RG && RG[0], rli = U.qs('#wk-regret', el);

@@ -23,7 +23,7 @@
       var body = U.qs('#sc-body', el), W = E.weeks, teams = Object.keys(E.wg).sort();
       var wkLab = function (w, i) { return w.po ? 'P' + w.po : String(w.n); };
       if (tab === 'heat') {
-        var hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks; week 19 spans two weeks around the February break). More intense shading = more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num" title="' + esc(w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
+        var nw = E.nowWeek(), hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks; week 19 spans two weeks around the February break). More intense shading = more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
         teams.forEach(function (t) {
           var g = E.wg[t];
           hh += '<tr><td><b>' + esc(t) + '</b></td>' + g.map(function (x, i) {
@@ -34,6 +34,7 @@
         // weeks with days off for the whole NHL (fourth HQ usability test: the holiday break wasn't labeled anywhere)
         var idleW = DP.idleText ? W.map(function (w, i) { var t = DP.idleText(i); return t ? '<li><b>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + '</b>: ' + esc(t.replace(/^No NHL games /, '')) + '</li>' : ''; }).filter(Boolean) : [];
         body.innerHTML = hh + '</tbody></table></div>' + (idleW.length ? '<p class="small" style="margin:10px 0 2px"><b>Days with no NHL games at all</b> (from the schedule):</p><ul class="small" style="margin-top:0">' + idleW.join('') + '</ul>' : '');
+        ui.toNow(U.qs('.tbl-wrap', body));
       } else if (tab === 'goalie') {
         var t = q.team || me;
         var gh = '<div class="controls"><label>Team ' + ui.teamSelect('gp-team', t, 'Choose a team…') + '</label></div>';
