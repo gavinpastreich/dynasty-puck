@@ -98,7 +98,7 @@
       var order = E.teams.slice().sort(function (a, b) { return E.sum(S.rank[a]) - E.sum(S.rank[b]); });
       var valOf = function (t, c) { return mode === 'act' && H.nReg ? H.avg[t][c] : P.avg[t][c]; };
       h += '<div class="card flush" data-tv="league"><h2>League by category</h2><div class="hint">Blue = stronger than the league, orange = weaker. Teams are sorted by average rank. Hover or tap a cell for the details; tap a category name to drill in.</div>' +
-        '<div class="u-pad u-padb tbl-wrap"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
+        '<div class="u-pad u-padb tbl-wrap"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num hc"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
         order.map(function (t) {
           var avgR = E.sum(S.rank[t]) / E.NC;
           return '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { link: 1, b: 1 }) + '</td>' + E.CATS.map(function (cat, c) {
