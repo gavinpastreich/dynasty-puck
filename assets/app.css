@@ -1987,7 +1987,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 @media print {
   .aur-paper:not(:empty) { display: block; font-size: 12.5px; } .aur-paper:not(:empty) ~ *, .page-head:has(~ .aur-paper:not(:empty)) .sub { display: none !important; }
   .aur-paper h2 { font-size: 18px; margin: 0 0 4px; } .aur-paper h3 { font-size: 13.5px; margin: 14px 0 4px; } .aur-paper p { margin: 0 0 8px; }
-  .aur-paper .t td, .aur-paper .t th { font-size: 12px; padding: 5px 6px; } .aur-ppl .aur-w { width: 14%; border-bottom: 1px solid #8a94a0; border-left: 8px solid #fff; }
+  .aur-paper .t td, .aur-paper .t th { font-size: 12px; padding: 5px 6px; } .aur-paper h3 + .t { break-inside: avoid; } .aur-paper h3 { break-after: avoid; } .aur-ppl .aur-w { width: 14%; border-bottom: 1px solid #8a94a0; border-left: 8px solid #fff; }
   .aur-prest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 22px; } .aur-prest ul { list-style: none; margin: 2px 0 0; padding: 0; } .aur-prest li { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 1.5px 0; border-bottom: 1px solid #e3e7eb; } .aur-prest li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .aur-adm { list-style: none; margin: 0; padding: 0; }
