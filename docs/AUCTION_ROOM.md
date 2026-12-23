@@ -191,9 +191,10 @@ Commissioner page; they aren't part of the auction's public history.
 
 ### Ending an evening
 
-- **Last players** (while somebody is up): nobody new goes up from then on, not by a team, a queue, a turn or the computer. The ones who are up run on, and with the
-  last one sold the auction is over; or it stays open, if you pick that. Every team is told. **Let teams nominate again** takes it back.
-- You can still put a player up for a team. After **Reopen**, to put a sale right, teams still can't until you let them.
+- **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
+  the last one sold the auction is over by itself; or pick that the room stays open. Every team is told. It can be taken back (**Let teams nominate
+  again**): with turns, the team that was on the clock is on it again. The commissioner can still put a player up for a team.
+- After **Reopen**, to put a sale right, teams still can't put anybody up until you let them.
 - Only a break, or going on tomorrow with the same players up: **Pause**.
 
 ### Fixing things
@@ -205,9 +206,6 @@ Commissioner page; they aren't part of the auction's public history.
   never more than he had before the undo), so nobody wins him before the others can answer.
 - Take a player down (back to the pool, no sale). The bids on him are over, and so is the max bid his nomination set; the
   maxes other teams set stay, and bid when he's put up again.
-- **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
-  the last one sold the auction is over by itself; or pick that the room stays open. It can be taken back: with turns, the team that was on
-  the clock is on it again. The commissioner can still put a player up for a team.
 - Set a player's clock. Undoing a bid made before that takes the old clock back with it.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
   space follow, the history keeps the old entry, and nobody can put the player up in between.
