@@ -253,7 +253,8 @@ Everything is editable before and during the auction (unless the rules are locke
 ### Results
 
 The **Results** page lists every sale: player, team, winning bid, what he pays after a hometown discount 🏠, years,
-the seasons, what he is after the deal (RFA if he's under 27 on June 30 as it ends, from HQ's birth dates, else UFA),
+the seasons, what he is after the deal (a free agent again, as the league's sheet has every 2026 auction deal; a setting makes an
+under-27 an RFA instead. Kept players follow the RFA rule: under 27 on June 30 as it ends),
 who nominated him and how many bids. A team filter, three orders, and a by-team table (players, salary won, biggest
 deal, cap space left, next season's room, open spots). The downloads are under the sales (a button at the top goes
 straight to them), so a phone shows the sales first. Exports:
@@ -263,7 +264,8 @@ straight to them), so a phone shows the sales first. Exports:
 - **⬇ Contract sheet rows (CSV)** and **📋 Copy for Google Sheets**: the league contract sheet's own columns (Player,
   Team, Position, GM, Age, Salary in dollars, Contract = BID, Contract Signed, Term Length, Offseason Action Required,
   then eight season columns in $M: blank before the deal, the salary for its years, then RFA or UFA | BID), as the
-  2026-27 sheet has them. The first season column is a choice on the page (2025-26 by default, like the 2026-27 sheet).
+  2026-27 sheet has them. The first season column is a choice on the page (2026-27 by default: a season's sheet starts with
+  the season before). It has to be the same as your sheet's; if the rows land a season off, the data build stops and says so.
   The copy has no header, so it pastes under the sheet's last row.
 - **🖨 Print**.
 
@@ -699,6 +701,12 @@ Run these before any change to the room goes out:
   - no console errors in any browser.
 
   Needs Docker, Playwright and the caddy image. Screenshots go to a temp folder it prints.
+- `node tools/test/check_auction_roundtrip.js` (16 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
+  into HQ. An auction with every kind of contract call and sales in every price band; the Results page's two copies pasted
+  under last season's contract sheet; the site moved to the new season on a scratch copy and its data built. Every player
+  won or kept must then have the right team, salary, contract type, years and what comes after, every team the cap space and
+  open spots the auction left it with, and the "Enter on Fantrax" list must tick itself. Rows pasted a season off must
+  stop the build.
 - `node tools/test/auction_soak.js`: a whole auction at full size, start to finish (21 checks, about 4 minutes):
   - the commissioner sets it up in a browser from HQ's data: every unowned player (about 780), each team's real cap
     space and open spots (about 110);
@@ -763,7 +771,7 @@ Run these before any change to the room goes out:
   - whether the pool should be only UFAs off league contracts;
   - the bid rules: bigger steps, bid units, a top bid (none of these are set by default);
   - whether a bid over a later season's cap is warned (the default) or refused;
-  - the contract sheet's season columns for 2027-28 (the export copies the 2026-27 sheet's layout).
+  - whether a player won under 27 is an RFA when the deal ends (default: no, as on the 2026-27 sheet).
 
   Each is a setting, labeled with the default it ships with.
 - **Hometown discount on Fantrax**: HQ reads it from the nightly roster moves. A move Fantrax doesn't show in its
