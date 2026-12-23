@@ -156,12 +156,6 @@
 
   DP._counterOffer = counterOffer;   // for tools/test/check_season.js
 
-  function assetName(a) {
-    var E = DP.E;
-    if (a.kind === 'player') return a.p.n;
-    if (a.kind === 'pick') return E.pickLabel(a.pk) + ' pick';
-    return 'Cap space ' + U.m(a.amt);
-  }
   // net cap space each team takes in (+) or sends (-) this season in a set of moves
   function capNet(moves) {
     var out = {};
@@ -463,7 +457,7 @@
       var mine = E.rosters[me].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true));
       h += '<div class="controls"><div class="seg" role="group"><button data-mode="all">Search every team</button><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away one of mine</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire a target</button></div>' +
         '<label>Lens <select id="f-lens">' + ['model', 'league'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label></div>' +
-        '<details class="f-punt"' + (punt.length ? ' open' : '') + '><summary class="small">' + ui.icon('target') + ' Punt lens' + (punt.length ? ': ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') : ' (score deals as if you give up a category or two)') + '</summary><div class="controls punt-pick" role="group" aria-label="Categories I am punting"><span class="small muted" title="Up to 3 categories your team is giving up on purpose: they count for nothing in your side of the fit (this season\'s category wins and later seasons\' WAR). The other team is valued as usual.">I\'m punting:</span> ' + E.CATS.map(function (c) { var on = punt.indexOf(c.k) >= 0; return '<button class="btn sm' + (on ? ' on' : '') + '" data-fpk="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name) + '">' + esc(c.l) + '</button>'; }).join('') + (punt.length ? ' <button class="btn sm ghost" data-fpk="">No punt</button>' : '') + (DP.pages.punt ? ' <a class="small" href="' + U.hash('punt', null, { p: punt.join(',') || undefined }) + '">Punt Planner →</a>' : '') + '</div></details>';
+        '<details class="f-punt"' + (punt.length ? ' open' : '') + '><summary class="small">' + ui.icon('target') + ' Punt lens' + (punt.length ? ': ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') : ' (score deals as if you give up a category or two)') + '</summary><div class="controls punt-pick" role="group" aria-label="Categories I am punting"><span class="small muted" title="Up to 3 categories your team is giving up on purpose: they count for nothing in your side of the fit (this season\'s category wins and later seasons\' WAR). The other team is valued as usual.">I\'m punting:</span> ' + E.CATS.map(function (c) { var on = punt.indexOf(c.k) >= 0; return '<button class="btn sm' + (on ? ' on' : '') + '" data-fpk="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name) + '">' + esc(c.l) + '</button>'; }).join('') + (punt.length ? ' <button class="btn sm ghost" data-fpk="">No punt</button>' : '') + '</div></details>';
       // no player in the link: the one picked last time on this device, else a sensible first choice
       var last = E.byId[U.store.get('finder_' + mode, '')];
       if (mode === 'give') {
@@ -614,12 +608,8 @@
         });
         return { tr: tr, sides: sides, v: v };
       });
-      h += '<div class="grid g2"><div class="card"><h2>Trade scoreboard</h2><div class="hint">Net value gained across all trades (value received minus value sent, averaged per counterpart), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div></div>';
-      h += '<div class="card"><h2>What the history says</h2>' + (function () { var f = LS.league; return '<p>Best-fitting league lens: cap cost counted <b>' + Math.round(f.lam * 100) + '%</b>, future discounted <b>' + Math.round((1 - f.disc) * 100) + '%/yr</b>, picks valued <b>×' + f.pick + '</b>, current season <b>×' + f.now + '</b>.</p><p class="small muted">Most active: ' + (function () { var a = Object.keys(score).map(function (t) { return score[t]; }).filter(function (s) { return s.n > 0; }).sort(function (a, b) { return b.n - a.n || String(a.t).localeCompare(String(b.t)); }), cut = a.length > 4 ? a[3].n : 0; return a.filter(function (s) { return s.n >= cut; }); })().map(function (s) { return esc(U.teamName(s.t)) + ' (' + s.n + ')'; }).join(', ') + '. Pick-heavy deals dominate the 2026 offseason.</p><p><a href="#/trade?lens=league">Try the league lens in the Trade Machine →</a></p>'; })() + '</div></div>';
+      h += '<div class="card"><h2>Trade scoreboard</h2><div class="hint">Net value gained across all trades (value received minus value sent, averaged per counterpart), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div></div>';
       h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
-      h += DP.tradeNetworkCard ? DP.tradeNetworkCard(DP.state.team) : '';
-      h += '<div class="u-mt card"><h2>GM trade personas</h2><div class="hint">How each GM has traded so far: picks, age, cap and win-now value moving in and out.</div>' + (DP.personasHtml ? DP.personasHtml() : '') + '</div>';
-      h += '<div class="u-mt card"><h2>Fantrax roster log <a class="u-right btn sm" href="#/moves">Every move →</a></h2><div class="hint">The latest adds, drops, trades and contract changes from the nightly Fantrax sync. Transactions has all of them, with what each pickup has produced since.</div>' + DP.activityHtml(15) + '</div>';
       el.innerHTML = h;
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',
@@ -689,9 +679,10 @@
       var E = DP.E, me = DP.state.team, P = (DP.league.picks || []).filter(function (p) { return p.year > DP.E.Y0; });
       if (!P.length) { el.innerHTML = '<div class="page-head"><h1>' + ui.icon('picks') + 'League Draft Picks</h1></div><div class="callout warn">The list of draft picks isn\'t in the data right now.</div>'; return; }
       var years = U.uniq(P.map(function (p) { return p.year; })).sort();
-      var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'League Draft Picks</h1><p class="sub">3-round league draft; picks exist through ' + years[years.length - 1] + ' and a new year is added after each draft. Ownership comes from Fantrax\'s own list of every future pick, refreshed each night; the trade history (each team starts with its own picks) is replayed only to show how each pick moved, and Fantrax wins where the two differ. Order: reverse standings, champion picks 14th.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'Draft Picks</h1><p class="sub">Who picks where, who owns every pick through ' + years[years.length - 1] + ', and what they are worth. Three rounds, worst team first, the champion last. Owners come from Fantrax every night.</p></div>';
       if (me && DP.picksSummary) h += '<div class="u-mb callout"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me).replace(' <a href="#/picks">All picks →</a>', '') + '</div>';
-      h += '<div class="grid g2"><div class="card span2"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '<th class="num">Exp. ' + DP.yr(1) + ' slot</th></tr></thead><tbody>';
+      if (DP.pickRaceHtml) h += '<div class="u-mb card" id="p-race"><h2>Who gets the top picks in ' + DP.yr(1) + '?</h2><div class="hint">Every team\'s chance at each first-round pick, from the season simulation. Every loss moves a team up.</div><div class="p-race" style="min-height:' + (E.teams.length * 38 + 60) + 'px"><p class="muted small">Simulating the season…</p></div></div>';
+      h += '<div class="grid g2"><div class="card span2" id="p-own"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '</tr></thead><tbody>';
       E.teams.forEach(function (t) {
         h += '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { b: 1 }) + '</td>';
         years.forEach(function (y) {
@@ -701,7 +692,7 @@
             h += '<td class="num" style="' + (moved ? 'background:var(--warn-bg)' : '') + '" data-tip="' + esc('<div class="tv">' + U.fmt(v, 2) + ' value</div><div class="tl">' + y + ' R' + r + ' of ' + U.teamName(t) + ' · ~#' + E.pickOverall(pk) + ' · owner ' + U.teamName(pk.owner) + '</div>') + '">' + (moved ? U.teamLabel(pk.owner) : '<span class="faint">own</span>') + '</td>';
           });
         });
-        h += '<td class="num">#' + U.fmt(E.expSlot(t, E.Y0 + 1), 1) + '</td></tr>';
+        h += '</tr>';
       });
       h += '</tbody></table></div></div>';
       h += '<div class="card span2"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + DP.yr(0) + ' class on league rosters sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
@@ -709,6 +700,8 @@
       h += '<div class="card span2"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
         C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: 1100, height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
       el.innerHTML = h;
+      var rc = U.qs('.p-race', el);
+      if (rc) DP.getSim(function (sim) { if (!document.body.contains(rc)) return; rc.innerHTML = DP.pickRaceHtml(sim); rc.style.minHeight = ''; });
       var inv = E.teams.map(function (t) {
         var own = E.picksOf(t);
         return { t: t, n: own.length, r1: own.filter(function (p) { return p.round === 1; }).length, v: E.sum(own.map(function (p) { return E.pickValue(p); })), list: own };

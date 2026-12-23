@@ -1,6 +1,6 @@
 /* Dynasty Puck HQ - Record Book: this season's records from the real weekly results (each team's locked Fantrax lineup x
    NHL stats): best single weeks by category, matchup records, all-play bests, streaks, and individual weekly highs from
-   the locked starters' lines (data/weeks/wNN.js). */
+   the locked starters' lines (data/weeks/wNN.js), every team's badges (pages-trophies.js) and the season review. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
@@ -144,6 +144,47 @@
     return { sk: all.filter(function (o) { return !o.p.G; }).sort(function (a, b) { return b.v - a.v; }), gk: all.filter(function (o) { return o.p.G; }).sort(function (a, b) { return b.v - a.v; }) };
   };
 
+  // the "Season review" view: one team's season in a card. tn = this league year's trades (DP.tradeNets), L = DP.luckMeter()
+  function review(t, tn, L) {
+    var E = DP.E, ros = E.rosters[t], TS = DP.teamSummary(), s = TS[t], act = E.actual();
+    var mvp = ros.filter(function (p) { return p.r; }).sort(function (a, b) { return b.WAR - a.WAR; })[0];
+    var bargain = ros.filter(function (p) { return p.r && p.ct !== 'MNR'; }).sort(function (a, b) { return b.surplus - a.surplus; })[0];
+    var prospect = ros.filter(function (p) { return p.ct === 'MNR' && E.graduation(p).status !== 'graduated'; }).sort(function (a, b) { return b.DV - a.DV; })[0];   // past the GP line: no longer a prospect
+    var myTrades = tn.filter(function (x) { return x.net[t] !== undefined; }), net = E.sum(myTrades.map(function (x) { return x.net[t]; }));
+    var mv = (DP.league.moves || []).filter(function (m) { return m.to === t || m.from === t; });
+    var gs = ros.filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return E.graduation(p); });
+    var gDone = gs.filter(function (g) { return g.status === 'graduated'; }).length, gProj = gs.filter(function (g) { return g.status !== 'graduated' && g.week !== null; }).length;
+    var nTr = mv.filter(function (m) { return m.type !== 'add' && m.type !== 'drop'; }).length;   // move / pick / cap: a trade's pieces
+    var lk = L ? L.find(function (x) { return x.t === t; }) : null;
+    var real = act && !act.odd && act.rec[t];
+    var recV = real ? act.rec[t].W + '-' + act.rec[t].L + '-' + act.rec[t].T : U.wlt(s.exp);
+    var tile = function (l, v, d) { return DP.statTile(l, v, d); };
+    // this season's category ranks (per-week averages, E.history) once a week is final; the projection before that
+    var H = E.history(), realR = H.nReg > 0 && H.rankT[t], strengths = E.CATS.map(function (c, i) { return [c.l, realR ? H.rankT[t][i] : s.rank[i]]; }).sort(function (a, b) { return a[1] - b[1]; });
+    return '<div class="stats">' + tile('Category record', recV, real ? 'so far (Fantrax)' : 'projected for the season') + tile('Dynasty power', '#' + s.prank, 'now + dynasty + prospects') +
+      tile('Best player', mvp ? esc(mvp.n) : '–', mvp ? U.fmt(mvp.WAR, 1) + ' WAR' : '') + tile('Best bargain', bargain ? esc(bargain.n) : '–', bargain ? U.sm(bargain.surplus) + ' surplus' : '') +
+      tile('Top prospect', prospect ? esc(prospect.n) : '–', prospect ? 'DV ' + U.fmt(prospect.DV, 1) : '') + tile('Trades', myTrades.length, myTrades.length ? 'net ' + U.sgn(net, 1) + ' value' : 'none yet') +
+      tile('Roster moves', mv.length, 'adds, drops and traded pieces' + (nTr ? ' (' + nTr + ' in trades)' : '')) + tile('Graduations', gDone + gProj, gDone + ' past the line, ' + gProj + ' projected to reach it') +
+      tile('Cap used', U.m(s.pay, 1), U.m(s.space, 1) + ' left') + (lk ? tile('Luck vs projections', U.sgn(lk.luck, 1), 'cat points vs expected') : '') + '</div>' +
+      '<p class="small">' + (realR ? 'This season\'s best categories (rank on per-week averages, ' + H.nReg + ' week' + (H.nReg === 1 ? '' : 's') + ')' : 'Projected best categories') + ': <b>' + strengths.slice(0, 3).map(function (x) { return esc(x[0]) + ' (' + U.ord(x[1]) + ')'; }).join(', ') + '</b> · needs work: ' + strengths.slice(-3).reverse().map(function (x) { return esc(x[0]) + ' (' + U.ord(x[1]) + ')'; }).join(', ') + '.</p>' +
+      '<p class="small muted">Share it: <a href="' + U.hash('records', null, { view: 'review', team: t }) + '">link to this card</a>. At season\'s end this becomes the final recap.</p>';
+  }
+  // draws the "Season review" view into box; data/values.js first (the luck tile uses the calls made before each lock)
+  DP.reviewView = function (box, team) {
+    var E = DP.E;
+    box.innerHTML = '<p class="muted small">Loading…</p>';
+    (DP.values || !DP.loadValues ? function (f) { f(); } : DP.loadValues)(function () {
+      if (!document.body.contains(box)) return;
+      var y0 = DP.yr(0) + '-07-01', tn = DP.tradeNets().filter(function (x) { return String(x.tr.date || '') >= y0; }), L = DP.luckMeter();
+      var rook = E.P.filter(function (p) { return p.gm && p.r && (p.ct === 'MNR' || p.ct === 'ELC1'); }).sort(function (a, b) { return b.WAR - a.WAR; }).slice(0, 5);
+      box.innerHTML = '<div class="card" id="rv-card"><h2>The season in one card</h2><div class="controls"><label>Team ' + ui.teamSelect('rv-team', team, 'Choose a team…') + '</label></div><div id="rv-body"></div></div>' +
+        '<div class="u-mt card"><h2>Rookie of the year</h2><div class="hint">Players on MNR and ELC contracts by projected WAR this season.</div><ul class="list-plain">' + rook.map(function (p) { return '<li>' + ui.pcell(p, { pos: 1, more: U.teamChip(p.gm) }) + '<span class="u-right num"><b>' + U.fmt(p.WAR, 1) + '</b> WAR</span></li>'; }).join('') + '</ul></div>';
+      var draw = function (t) { U.qs('#rv-body', box).innerHTML = t && E.rosters[t] ? review(t, tn, L) : '<p class="small muted">Choose a team for its record, best player, best bargain, top prospect, trades and best categories.</p>'; };
+      draw(team);
+      U.qs('#rv-team', box).addEventListener('change', function (e) { draw(e.target.value); U.setQuery({ view: 'review', team: e.target.value }); });
+    });
+  };
+
   DP.pages.records = {
     title: 'Record Book',
     render: function (el, hsh) {
@@ -152,7 +193,7 @@
       if (!R.weeks.length) { el.innerHTML = h + '<div class="callout">Records start after week 1.</div>'; return; }
       var fmtV = function (c, v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : c === 10 ? U.fmt(v, 0) : U.fmt(v, 0); };
       var wk = function (n) { return '<a href="' + U.hash('weekly', null, { w: n }) + '">week ' + n + '</a>'; };
-      var V = ui.views([['teams', 'Team weeks'], ['days', 'Single days'], ['runs', 'Streaks'], ['players', 'Players & lineups']], hsh && hsh.q.view, 'recView', 'Record Book views');
+      var V = ui.views([['teams', 'Team weeks'], ['days', 'Single days'], ['runs', 'Streaks'], ['players', 'Players & lineups'], ['badges', 'Badges']].concat(hsh && hsh.q.view === 'review' || DP.inSeason('review') ? [['review', 'Season review']] : []), hsh && hsh.q.view, 'recView', 'Record Book views');
       h += V.html;
       h += '<div class="card" data-tv="teams"><h2>Best single week, by category</h2><div class="hint">The best team week in each category (goalie categories only from weeks that met the ' + (E.RULES.goalieMinGP || 2) + '-GP minimum), next to the average team week.</div><div class="recgrid">' +
         R.cats.map(function (x) {
@@ -187,8 +228,14 @@
       h += '<div class="u-mt card" data-tv="players"><h2>MVP race</h2><div class="hint">The most category impact from locked starters this season: each week\'s line measured against how spread out the 14 teams were in each category that week, summed over the weeks he started (see Rules & Methods).</div><div id="rb-mvp"><p class="small muted">Loading the weekly lines…</p></div></div>';
       h += '<div class="u-mt card" data-tv="players"><h2>Biggest lineup regrets</h2><div class="hint">The one swap that would have changed a week most: a bench player (or a minor-leaguer who played NHL games that week) in place of a starter at the same position, the week re-scored like the standings.</div><div id="rb-regret"><p class="small muted">Loading the weekly lines…</p></div></div>';
       h += '<div class="card" data-tv="days"><h2>Best single days</h2><div class="hint">The best one-day team total in each counting category (one NHL game day, the locked starters), next to the average team day.</div><div id="rb-days"><p class="small muted">Loading the days…</p></div></div>';
+      h += '<div data-tv="badges" id="rb-badges"></div><div data-tv="review" id="rb-review"></div>';
       el.innerHTML = h;
-      V.wire(el);
+      var seen = {};
+      V.wire(el, function (v) {   // these two load what they need the first time they are opened
+        if (seen[v]) return; seen[v] = 1;
+        if (v === 'badges') DP.badgesView(U.qs('#rb-badges', el));
+        if (v === 'review') DP.reviewView(U.qs('#rb-review', el), (hsh && hsh.q.team) || me);
+      });
       DP.loadWeeks(R.weeks.map(function (w) { return w.n; }), function (details) {
         var box = U.qs('#rb-ind', el); if (!box) return;
         var P = DP.playerRecords(details);

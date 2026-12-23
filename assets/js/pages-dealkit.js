@@ -108,7 +108,6 @@
 
   // ---------------------------------------------------------------- words
   function next(list) { return DP.E.sum(pls(list).map(function (p) { var v = p.yCost && p.yCost[1]; return typeof v === 'number' ? v : 0; })); }
-  function names(list) { return list.map(function (a) { return a.kind === 'player' ? esc(a.p.n) : 'the ' + esc(DP.E.pickLabel(a.pk)); }).join(' and '); }
   DP.dealWhy = function (d, me) {
     var E = DP.E, C = E.contention(), line = function (t, u, gets, gives) {
       var k = C[t], b = [];

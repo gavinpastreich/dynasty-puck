@@ -37,7 +37,6 @@
     if (f.kind === 'S') return f.gp >= 4 && f.pct >= 0.4 ? '<span class="badge warn" title="Last 14 days ' + U.pct(f.pct) + ' above his projection in our categories">' + ui.icon('flame') + ' hot</span>' : f.gp >= 4 && f.pct <= -0.4 && f.vP > 0 ? '<span class="badge info" title="Last 14 days ' + U.pct(-f.pct) + ' below his projection in our categories">' + ui.icon('snow') + ' cold</span>' : '';
     return f.gp >= 3 && f.gsax >= 4 ? '<span class="badge warn">' + ui.icon('flame') + ' hot</span>' : f.gp >= 3 && f.gsax <= -4 ? '<span class="badge info">' + ui.icon('snow') + ' cold</span>' : '';
   };
-  var LBL = ['Pt-D', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
   DP.formLine = function (p) {
     var L = p.l14, F = DP.league.form; if (!L || !F) return '';
     var span = U.date(new Date(F.from + 'T12:00:00Z')) + ' – ' + U.date(new Date(F.to + 'T12:00:00Z')), f = DP.formOf(p);
@@ -81,20 +80,7 @@
       });
       return;
     }
-    var sk = E.P.filter(function (p) { return !p.G && S.sk[p.id]; }).map(function (p) { return { p: p, v: S.sk[p.id] }; }).filter(function (r) { return active(r.p, r.v[8]); });
-    var streak = sk.filter(function (r) { return r.v[1] >= 3; }).sort(function (a, b) { return b.v[1] - a.v[1] || (b.v[2] + b.v[3]) - (a.v[2] + a.v[3]); });
-    var sline = function (r) { return r.v[2] + ' G, ' + r.v[3] + ' A in the run' + (r.v[4] >= 2 ? ' · goals in ' + r.v[4] + ' straight' : '') + (r.v[7] > r.v[1] ? ' · season best ' + r.v[7] : ''); };
-    var gpg = function (p) { var y = p.ytd; return y && y[0] ? y[2] / y[0] : 0; };
-    var dry = sk.filter(function (r) { return r.v[5] >= 6 && r.v[5] < r.v[0] && gpg(r.p) >= 0.25; }).sort(function (a, b) { return b.v[5] - a.v[5]; });
-    h += '<div class="grid g2">';
-    h += list('Point streaks', 'A point in 3+ straight games, up to his latest game.', streak.slice(0, 10).map(function (r, i) { return li(r.p, sline(r), r.v[1], 'games', i); }));
-    h += list('Free agents on a roll', 'Unowned with a point in 2+ straight games.', sk.filter(function (r) { return !r.p.gm && r.v[1] >= 2; }).sort(function (a, b) { return b.v[1] - a.v[1] || (b.v[2] + b.v[3]) - (a.v[2] + a.v[3]); }).slice(0, 10).map(function (r, i) { return li(r.p, sline(r), r.v[1], 'games', i); }));
-    h += list('Goal droughts', 'Scorers this season (a goal every 4 games or better) without one in 6+ games. Shooting slumps tend to end: see <a href="#/luck">Buy Low / Sell High</a> for his shooting %.', dry.slice(0, 10).map(function (r, i) { var y = r.p.ytd; return li(r.p, y[2] + ' G in ' + y[0] + ' GP this season', r.v[5], 'games', i); }));
-    if (me) {
-      var mine = sk.filter(function (r) { return r.p.gm === me && (r.v[1] >= 2 || r.v[6] >= 4); }).sort(function (a, b) { return (b.v[1] - b.v[6]) - (a.v[1] - a.v[6]); });
-      h += list(U.teamBadge(me) + ' Your skaters', 'Point streaks of 2+ games and pointless runs of 4+ on ' + esc(U.teamName(me)) + '.', mine.map(function (r, i) { return r.v[1] >= 2 ? li(r.p, sline(r), r.v[1], 'pt streak', i) : li(r.p, 'no points in his last ' + r.v[6] + ' games', r.v[6], 'no pts', i); }));
-    }
-    box.innerHTML = h + '</div>' + streakTest(S);
+    box.innerHTML = streakTest(S);
   }
   // Do streaks carry on? (DP.streaks.bt, streak_test() in tools/research/game_log.py): this season's games grouped by
   // the streak a player brought in, the share that went on, and what his season rate and his projection expected
@@ -140,7 +126,6 @@
       h += '<div class="grid g2">';
       h += card('Hottest', k === 'G' ? 'Goals saved above what his projected save % would allow on the shots he faced.' : 'Most category value above his own projection over the stretch (rate gap × games).', hot.slice(0, 10));
       h += card('Coldest', k === 'G' ? 'Goals allowed above his projected save %.' : 'Furthest below his projection, among regulars (4+ games).', cold.slice(0, 10));
-      h += card('Hot free agents', 'Unowned and running above projection. Next week\'s best adds against your opponent are on the Pickup Planner.', hot.filter(function (r) { return !r.p.gm; }).slice(0, 10), '<p class="small"><a href="#/pickup">Pickup Planner →</a></p>');
       if (me) {
         var mine = rows.filter(function (r) { return r.p.gm === me; }).sort(function (a, b) { return score(b) - score(a); });
         h += card(U.teamBadge(me) + ' Your roster', 'Everyone on ' + esc(U.teamName(me)) + ' with ' + (k === 'G' ? MIN_G : MIN_S) + '+ games in the window, hottest first.', mine);
@@ -148,7 +133,8 @@
       h += '</div><div id="fm-st"></div><div class="u-mt card flush"><h2>Everyone</h2><div class="hint">Per-game numbers over the last 14 days next to his projection (the preseason projection once the season has started).</div><div id="fm-t" class="u-pad u-padb"></div></div>';
       el.innerHTML = h;
       U.qsa('[data-k]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('form', null, { k: b.dataset.k === 'G' ? 'G' : undefined }); }); });
-      if (DP.loadStreaks) DP.loadStreaks(function (S) { var box = U.qs('#fm-st', el); if (S && box && document.body.contains(box)) streaks(box, S, k, me); });
+      var ST = null, tbl, run = function (r) { var v = ST && ST.sk[r.p.id]; return !v ? null : v[1] >= 2 ? v[1] : v[6] >= 2 ? -v[6] : 0; };   // games in a row with a point (+) or without one (-)
+      if (DP.loadStreaks) DP.loadStreaks(function (S) { var box = U.qs('#fm-st', el); if (!S || !box || !document.body.contains(box)) return; ST = S; streaks(box, S, k, me); if (tbl && k === 'S') tbl.update(); });   // no table yet = the file was here already: the first draw has the streaks
       var pg = function (r, i, d) { return U.fmt(r.f.r14[i], d === undefined ? 2 : d) + ' <span class="faint small">' + U.fmt(r.f.rP[i], d === undefined ? 2 : d) + '</span>'; };
       var colsS = [
         { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
@@ -160,6 +146,7 @@
         { k: 'hit', l: 'Hit/gp', cls: 'num', v: function (r) { return r.f.r14[6]; }, f: function (r) { return pg(r, 6, 1); } },
         { k: 'blk', l: 'Blk/gp', cls: 'num', v: function (r) { return r.f.r14[7]; }, f: function (r) { return pg(r, 7, 1); } },
         { k: 'toi', l: 'TOI', cls: 'num', v: function (r) { return r.p.i14 ? r.p.i14[0] : -1; }, f: function (r) { var o = DP.iceOf ? DP.iceOf(r.p) : null; return o && o.toi14 !== null ? DP.mmss(o.toi14) + ' <span class="faint small">' + DP.mmss(o.toi) + '</span>' : '<span class="faint">–</span>'; }, title: 'Ice time per game, last 14 days, then his season average' },
+        { k: 'run', l: 'Streak', cls: 'num', v: run, f: function (r) { var n = run(r); return n === null || n === 0 ? '<span class="faint">–</span>' : n > 0 ? '<span class="good">' + n + ' with a point</span>' : '<span class="bad">' + (-n) + ' without</span>'; }, title: 'Games in a row with a point, or without one, up to the player\'s latest game' },
         { k: 'pct', l: 'vs proj', cls: 'num', v: function (r) { return r.f.pct; }, f: function (r) { return r.f.pct === null ? '–' : '<b class="' + (r.f.pct > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.pct * 100, 0) + '%</b>'; }, title: 'Category value per game, last 14 days vs his projection' },
         { k: 'extra', l: 'Form', cls: 'num', v: function (r) { return r.f.extra; }, f: function (r) { return ui.delta(r.f.extra * 10, 1); }, title: 'Category value above projection over the stretch (×10)' }
       ];
@@ -172,7 +159,7 @@
         { k: 'sv', l: 'SV%', cls: 'num', v: function (r) { return r.f.sv; }, f: function (r) { return U.rate(r.f.sv) + ' <span class="faint small">' + U.rate(r.f.svP) + '</span>'; } },
         { k: 'gsax', l: 'Goals saved vs proj', cls: 'num', v: function (r) { return r.f.gsax; }, f: function (r) { return '<b>' + ui.delta(r.f.gsax, 1) + '</b>'; } }
       ];
-      ui.table(U.qs('#fm-t', el), {
+      tbl = ui.table(U.qs('#fm-t', el), {
         rows: rows, sort: k === 'G' ? 'gsax' : 'extra', csv: 'hot-cold-' + (k === 'G' ? 'goalies' : 'skaters') + '.csv', search: function (r) { return r.p.n + ' ' + r.p.t; },
         rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
         filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'owned' ? !!r.p.gm : !r.p.gm; } }]

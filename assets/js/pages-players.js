@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Players database, Free-agent finder, Compare, Leaderboards. */
+/* Dynasty Puck HQ - Players database, Free-agent finder, Compare. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;
@@ -9,13 +9,25 @@
     title: 'Players',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, view = q.view || 'value';
+      // ready-made orders (they were the Leaderboards): [key, name, column, highest first, contracts only, what it says]
+      var FIRST = [['', 'Highest dynasty value', 'DV', true], ['war', 'Best this season (WAR)', 'WAR', true],
+        ['best', 'Best contracts', 'sur', true, true, 'Surplus = what his ' + DP.sy(0) + ' WAR is worth minus his salary. MNR players ($0) are left out.'],
+        ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a BID, RFA1 or ELC deal keeps 50% of each remaining year on the cap.'],
+        ['mnr', 'Best MNR players', 'WAR', true, false, 'MNR players cost $0 until they graduate.']];
+      var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
       var h = '<div class="page-head"><h1>' + ui.icon('players') + 'Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';
-      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div>' +
+      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+        (view === 'value' ? '<label>First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+        (view === 'value' && first[5] ? '<p class="small muted">' + first[5] + '</p>' : '') +
         (view === 'proj' ? '<p class="small muted">Season totals: what each player has so far plus his projected games left at his rest-of-season rates (the Final proj on his page).</p>' : view === 'rates' ? '<p class="small muted">Projected per game for the rest of the season: the preseason projection blended with what he has done so far.</p>' : '') + '<div id="pl-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
-      if (view === 'value') { DP.rosterTable(U.qs('#pl-t', el), E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF] }); return; }
+      if (view === 'value') {
+        U.qs('#pl-first', el).addEventListener('change', function (e) { DP.go('players', null, { first: e.target.value }); });
+        DP.rosterTable(U.qs('#pl-t', el), first[4] ? E.P.filter(function (p) { return p.gm && p.ct !== 'MNR'; }) : E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF], sort: first[2], desc: first[3], start: first[0] === 'mnr' ? { 1: 'MNR' } : null });
+        return;
+      }
       // one player's number in category i: last season's total, his projected season total (DP.finProj, as on his page), or
       // his projected rate a game from here (GAA and SV% are rates already)
       var num = view === 'last' ? function (p, i) { return p.s25[i]; } : view === 'rates' ? function (p, i) { return i === 0 || (p.G && (i === 2 || i === 3)) ? p.p26[i] : p.p26[0] ? p.p26[i] / p.p26[0] : null; } : DP.finProj;
@@ -54,7 +66,7 @@
       var E = DP.E, me = hsh.q.team || DP.state.team;
       var fas = E.P.filter(function (p) { return !p.gm && p.r && p.projGP >= 5; });
       var h = '<div class="page-head"><h1>' + ui.icon('fa') + 'Free-Agent Finder</h1><p class="sub">' + fas.length + ' unowned players with a ' + DP.sy(0) + ' projection' + (me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected ' + DP.sy(0) + ' category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
-      if (E.seasonOver()) h += '<div class="callout">The ' + DP.sy(0) + ' season is over: the numbers here are that season\'s. For who is worth signing next, see the auction prices in the <a href="#/auction">Auction War Room</a> and your own <a href="#/offseason">Offseason Planner</a>.</div>';
+      if (E.seasonOver()) h += '<div class="callout">The ' + DP.sy(0) + ' season is over: the numbers here are that season\'s. For who is worth signing next, see the prices in the <a href="#/offseason?tab=auction">Offseason Planner</a>.</div>';
       h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span></div>';
       if (me) {
         var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
@@ -186,55 +198,6 @@
         if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(',') }); U.copy(url, 'Link copied'); });
         el.addEventListener('click', function (e) { var b = e.target.closest('[data-rmc]'); if (!b) return; DP.cmp = DP.cmp.filter(function (x) { return x !== b.dataset.rmc; }); U.store.set('cmp', DP.cmp); DP.go('compare'); DP.render(); });
       }
-    }
-  };
-
-  // ------------------------------------------------------------ Leaderboards
-  DP.pages.leaders = {
-    title: 'Leaderboards',
-    render: function (el, hsh) {
-      var E = DP.E, TS = DP.teamSummary(), me = DP.state.team;
-      var owned = E.P.filter(function (p) { return p.gm; });
-      var V = ui.views([['players', 'Players'], ['teams', 'Teams'], ['cats', 'Category leaders']], hsh && hsh.q.view, 'leadView', 'Leaderboards views');
-      var h = '<div class="page-head"><h1>' + ui.icon('leaders') + 'Leaderboards</h1><p class="sub">Contracts, dynasty value, prospect pools, roster age and cap efficiency across the league.</p></div>' + V.html + '<div class="grid g2">';
-      var top = function (title, hint, rows, f) { return '<div class="card" data-tv="players"><h2>' + title + '</h2><div class="hint">' + hint + '</div><ol class="list-plain">' + rows.map(function (p, i) { return '<li><span class="rank">' + (i + 1) + '</span>' + f(p) + '</li>'; }).join('') + '</ol></div>'; };
-      var pl = function (right) { return function (p) { return ui.pcell(p, { pos: 1, more: U.teamLabel(p.gm) + ' · ' + ui.pill(p.ct) + ' ' + U.m(p.sal26) }) + '<span class="u-right num">' + right(p) + '</span>'; }; };
-      h += top('Best contracts (surplus)', 'Market value minus ' + DP.sy(0) + ' salary. MNR at $0 excluded.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; }, true)).slice(0, 10), pl(function (p) { return '<b class="good">' + U.sm(p.surplus) + '</b>'; }));
-      h += top('Toughest contracts', 'Salary furthest above market value in ' + DP.sy(0) + '. Dropping a BID, RFA1 or ELC deal keeps 50% of each remaining year on the cap.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; })).slice(0, 10), pl(function (p) { return '<b class="bad">' + U.sm(p.surplus) + '</b>'; }));
-      h += top('Most valuable MNR contracts', 'MNR players produce at $0 until they graduate; ranked by this-season WAR.', owned.filter(function (p) { return p.ct === 'MNR' && p.r; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'; }));
-      h += top('Dynasty value', 'Discounted category wins over 7 seasons net of cap cost.', E.P.slice().sort(U.by(function (p) { return p.DV; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.DV, 1) + '</b>'; }));
-      h += top('Cap efficiency', 'WAR per $1M of salary (min $3M salary).', owned.filter(function (p) { return p.sal26 >= 3 && p.r; }).sort(U.by(function (p) { return p.WAR / p.sal26; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.WAR / p.sal26, 2) + '</b> /$M'; }));
-      var teams = E.teams.map(function (t) { return TS[t]; });
-      var tt = function (title, hint, key, fmt, asc) {
-        var rows = teams.slice().sort(function (a, b) { return asc ? a[key] - b[key] : b[key] - a[key]; });
-        return '<div class="card" data-tv="teams"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + C.hbars(rows.map(function (r) { return { label: U.teamName(r.t), value: r[key], hl: r.t === me, color: U.teamColor(r.t) }; }), { fmt: fmt, labelW: 150, title: title }) + '</div>';
-      };
-      teams.forEach(function (r) {
-        var ros = E.rosters[r.t];
-        r.effic = r.war / Math.max(1, r.pay);
-        r.rosterAge = E.sum(ros.map(function (p) { return p.age || 25; })) / ros.length;
-      });
-      h += tt('Prospect pools', 'Sum of dynasty value of each team\'s MNR players.', 'pros', function (v) { return U.fmt(v, 1); });
-      h += tt('Team dynasty value', 'Sum of every owned player\'s dynasty value.', 'dv', function (v) { return U.fmt(v, 0); });
-      h += tt('Youngest rosters', 'Average age of all owned players (ascending).', 'rosterAge', function (v) { return U.fmt(v, 1); }, true);
-      h += tt('Cap efficiency', 'Starter WAR per $1M of payroll.', 'effic', function (v) { return U.fmt(v, 2); });
-      h += '<div class="card span2" data-tv="cats"><h2>Projected category leaders (' + DP.sy(0) + ')</h2><div class="hint">Top 5 in each category by where the season ends up: so far plus the projected games left, as on the player pages (GAA and SV%: goalies projected for 30+ games). ★ = owned by your team.</div><div id="leaders" class="grid g4"></div></div>';
-      h += '</div>';
-      el.innerHTML = h;
-      V.wire(el);
-      // leaders
-      var fin = function (i) { return function (p) { return DP.finProj(p, i); }; };   // season-end totals, as on the player pages
-      var cats = [['Pt-D', function (p) { return p.D ? DP.finProj(p, 1) : null; }], ['G', fin(2)], ['A', fin(3)], ['2G+A', function (p) { return 2 * DP.finProj(p, 2) + DP.finProj(p, 3); }], ['PIM', fin(4)], ['SOG', fin(5)], ['STP', fin(6)], ['Hit', fin(7)], ['Blk', fin(8)], ['Tk', fin(9)], ['Cor', fin(10)]];
-      var gcats = [['W', fin(1)], ['GAA', function (p) { return p.p26[0] >= 30 ? -DP.finProj(p, 2) : null; }, function (v) { return (-v).toFixed(2); }], ['SV%', function (p) { return p.p26[0] >= 30 ? DP.finProj(p, 3) : null; }, function (v) { return U.rate(v); }], ['SHO', fin(4)]];
-      var lh = '';
-      cats.concat(gcats).forEach(function (c, ci) {
-        var pool = E.P.filter(function (p) { return ci < cats.length ? !p.G : p.G; });
-        var top = pool.map(function (p) { return [p, c[1](p)]; }).filter(function (x) { return x[1] !== null && x[1] > -99; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
-        lh += '<div><h3 class="u-mt0 u-mbs small">' + esc(c[0]) + '</h3><ol class="u-ul small">' + top.map(function (x) {
-          return '<li>' + ui.plink(x[0]) + (x[0].gm === me && me ? ' ★' : '') + ' <span class="muted">' + (c[2] ? c[2](x[1]) : U.fmt(x[1])) + ' · ' + U.teamLabel(x[0].gm) + '</span></li>';
-        }).join('') + '</ol></div>';
-      });
-      U.qs('#leaders', el).innerHTML = lh;
     }
   };
 })();

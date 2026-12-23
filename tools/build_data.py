@@ -2484,7 +2484,7 @@ def main():
     league["penalties"] = cap_penalties(players, sheet, fx_moves)
     league["drafts"] = load_drafts(players)
     build_prospects(players, act27, hist26, bios, leagues)
-    write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_cor, league, opp)
+    write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp)
     write_calendars(weeks, h2h)
     write_aging(sk, bios, gk)
     write_comps(players, sk, bios, gk)
@@ -3097,11 +3097,11 @@ def rules_from_config():
     htd = C.get("hometownDiscount", {})
     return {
         "goalieMinGP": C.get("goalieMinGP", 2), "goalieMinCats": C.get("goalieMinCats", ["GAA", "SV%"]),
-        "goalieMinCatsNote": C.get("goalieMinCatsNote", ""), "goalieMinNote": C.get("goalieMinNote", ""),
-        "deadCapPct": C.get("deadCapPct", 0.5), "deadCapNote": C.get("deadCapNote", ""),
+        "goalieMinNote": C.get("goalieMinNote", ""),
+        "deadCapPct": C.get("deadCapPct", 0.5),
         "deadCapContracts": C.get("deadCapContracts", ["BID", "ELC1", "RFA1"]),
-        "irCapExempt": C.get("irCapExempt", True), "irNote": C.get("irNote", ""),
-        "minorsCapExempt": C.get("minorsCapExempt", True), "minorsNote": C.get("minorsNote", ""),
+        "irCapExempt": C.get("irCapExempt", True),
+        "minorsCapExempt": C.get("minorsCapExempt", True),
         "gradSkater": g.get("skaterGP", 84), "gradGoalie": g.get("goalieGP", 42), "gradNote": C.get("gradNote", ""),
         "elcSalary": e.get("salary", 1.5), "elcYears": e.get("years", 2), "elcNote": e.get("note", ""),
         "minSalary": C.get("minSalary", 1.0), "lineup": C.get("lineup", {"F": 12, "D": 6, "G": 2, "bench": 3}),
@@ -3145,7 +3145,7 @@ def write_career(old):
     log(f"wrote data/career.js ({os.path.getsize(os.path.join(OUT, 'career.js')) / 1e6:.2f} MB, {len(old)} players)")
 
 
-def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_cor, league, opp=None):
+def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp=None):
     plist = []
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
@@ -3182,7 +3182,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
             {"name": "NHL stats API per-game team reports (opponent factors for weekly projections)", "url": "https://api.nhle.com/stats/rest/en/team/realtime?isGame=true"},
         ],
     }
-    offseason = {"act27": act27, "hist26": hist26}
+    offseason = {"act27": act27}
     # Safety net: never publish a build whose this-season NHL stats suddenly cover far fewer players than the last one
     # (on 2026-11-19 the NHL stats API started capping every response at 100 rows and a build went out with 177 of
     # ~860). Same season only; DP_ALLOW_SHRINK=1 overrides. The workflow then fails and the site keeps its last build.

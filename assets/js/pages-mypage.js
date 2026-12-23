@@ -49,7 +49,7 @@
       }
       W.next.render(box, o, t);
     } });
-  reg('next', { name: 'Next matchup', ic: '🔭', cat: 'week', team: 1, desc: 'The next lineup lock\'s opponent: win chance, expected categories and the swing categories.', link: function () { return '#/scout'; },
+  reg('next', { name: 'Next matchup', ic: '🔭', cat: 'week', team: 1, desc: 'The next lineup lock\'s opponent: win chance, expected categories and the swing categories.', link: function () { return '#/matchup'; },
     render: function (box, o, t) {
       var E = E0(), wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
       var g = DP.E.weekGames(wi + 1).filter(function (m) { return (m[1] === t || m[2] === t); })[0];
@@ -175,7 +175,7 @@
         box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + '</span>' : ''), ui.delta(r.d, 1) + ' <span class="faint">→ ' + U.fmt(r.v1, 1) + '</span>'); }), 'No moves of note this week.');
       });
     } });
-  reg('lines', { name: 'Line & PP moves', ic: '🔀', cat: 'players', team: 1, ns: [4, 6, 10], n: 6, desc: 'Your players\' line and power-play moves in the last 7 days, and free agents promoted.', link: function () { return '#/lines'; },
+  reg('lines', { name: 'Line & PP moves', ic: '🔀', cat: 'players', team: 1, ns: [4, 6, 10], n: 6, desc: 'Your players\' line and power-play moves in the last 7 days, and free agents promoted.', link: function () { return '#/lines?view=moves'; },
     render: function (box, o, t) {
       box.innerHTML = '<p class="small muted">Loading…</p>';
       DP.loadDepthLog(function (L) {
@@ -251,7 +251,7 @@
         return '<li class="small"><span class="faint">' + esc(U.moveDate(tr)) + '</span> ' + tr.teams.map(function (t) { return U.teamChip(t, { link: 1 }) + ' got ' + esc(tr.moves.filter(function (m) { return m.to === t; }).map(function (m) { return U.fxLabel(m.label); }).slice(0, 3).join(', ') || '–') + (tr.moves.filter(function (m) { return m.to === t; }).length > 3 ? '…' : ''); }).join('; ') + '</li>';
       }));
     } });
-  reg('moves', { name: 'Latest adds & drops', ic: '🧾', cat: 'trades', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'The newest adds and drops, for one team or everyone.', link: function () { return '#/moves'; },
+  reg('moves', { name: 'Latest adds & drops', ic: '🧾', cat: 'trades', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'The newest adds and drops, for one team or everyone.', link: function () { return '#/feed?view=moves'; },
     render: function (box, o, t) {
       var E = E0(), M = (DP.league.moves || []).filter(function (m) { return (m.type === 'add' || m.type === 'drop') && (o.team === '*' || m.to === t || m.from === t); }).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
       box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '<span class="good" title="Added">＋</span> ' : '<span class="bad" title="Dropped">−</span> ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(m.to || m.from) + ' · ' : '') + esc(U.moveDate(m))); }), 'No moves.');
@@ -259,7 +259,7 @@
   reg('partners', { name: 'Trade partners', ic: '🔎', cat: 'trades', team: 1, ns: [3, 5, 8], n: 4, desc: 'The teams whose category strengths fit your needs best.', link: function () { return '#/finder'; },
     render: function (box, o, t) {
       var P = DP.partnersBrief ? DP.partnersBrief(t, o.n || 4) : [];
-      box.innerHTML = list(P.map(function (x) { return li(U.teamChip(x.t, { link: 1 }), 'fit ' + U.fmt(x.score, 0) + ' · <a href="' + U.hash('tape', null, { a: t, b: x.t }) + '">compare</a>'); }));
+      box.innerHTML = list(P.map(function (x) { return li(U.teamChip(x.t, { link: 1 }), 'fit ' + U.fmt(x.score, 0) + ' · <a href="' + U.hash('rivals', null, { a: t, b: x.t }) + '">compare</a>'); }));
     } });
   reg('network', { name: 'Who trades with whom', ic: '🕸️', cat: 'trades', team: 1, size: 2, desc: 'The league\'s trade map since 2025-26, your team highlighted.', link: function () { return '#/history'; },
     render: function (box, o, t) { box.innerHTML = DP.tradeNetworkSvg ? DP.tradeNetworkSvg(t) : ''; } });
@@ -301,7 +301,7 @@
   reg('links', { name: 'Quick links', ic: '🔗', cat: 'custom', desc: 'Buttons for the pages you use most. Pick them in its settings.', pages: 1,
     render: function (box, o) {
       var all = {}; (DP.NAV || []).forEach(function (g) { g[1].forEach(function (x) { all[x[0]] = x; }); });
-      var ks = (o.pages && o.pages.length ? o.pages : ['live', 'team', 'trade', 'pickup']).filter(function (k) { return all[k]; });
+      var ks = DP.nowList(o.pages && o.pages.length ? o.pages : ['live', 'team', 'trade', 'pickup']).filter(function (k) { return all[k]; });
       box.innerHTML = '<div class="mw-links">' + ks.map(function (k) { return '<a class="btn" href="#/' + k + '">' + all[k][1] + ' ' + esc(all[k][2]) + '</a>'; }).join('') + '</div>';
     } });
 
@@ -357,7 +357,7 @@
     if (spec.text) h += '<label class="u-full">Text <textarea data-o="text" rows="4" maxlength="2000" class="u-full">' + esc(o.text || '') + '</textarea></label>';
     if (spec.ids) h += '<div class="u-full"><label>Add a player <input data-pfind list="mw-plist" placeholder="Type a name…" autocomplete="off"></label> <button class="btn sm" data-padd>Add</button><datalist id="mw-plist">' + DP.E.P.filter(function (p) { return p.r || p.gm; }).map(function (p) { return '<option value="' + esc(p.n) + '">'; }).join('') + '</datalist><div class="u-mts small">' + (o.ids || []).map(function (id) { var p = DP.E.byId[id]; return p ? '<span class="mw-pill">' + esc(p.n) + ' <button class="btn sm ghost" data-pdel="' + esc(id) + '" aria-label="Remove ' + esc(p.n) + '">✕</button></span>' : ''; }).join('') + '</div></div>';
     if (spec.pages) {
-      var sel = o.pages || [];
+      var sel = DP.nowList(o.pages);
       h += '<div class="u-full mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-pg="' + esc(p[0]) + '"' + (sel.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>';
     }
     if (!spec.team && !spec.ns && !spec.text && !spec.ids && !spec.pages) h += '<span class="small muted">Nothing to set for this widget.</span>';
