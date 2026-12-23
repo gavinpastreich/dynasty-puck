@@ -1613,6 +1613,7 @@ if (E.actual() && !E.actual().odd) {
   const ov = DP.nowOverride, k = 11, W12 = E.weeks[k], last = E.weeks[E.NW - 1], at = (d, h) => { DP.nowOverride = new Date(Date.parse(d + 'T15:00:00Z') + h * 36e5).toISOString(); };
   at(W12.end, 0); ok(DP.weekAhead() === k && !DP.weekPast(k + 1), 'weekAhead: the last day of a week is still that week');
   at(W12.end, 24); ok(E.nowWeek() === k && DP.weekAhead() === k + 1 && DP.weekPast(k + 1), 'weekAhead: the day after, before the lock, is the next one');
+  { const S = DP.stacksData(); ok(S.wi === k + 1 && S.wn === k + 2, 'stacks on that day: the week that locks today and the one after it, not the same week twice'); }
   const lastDone = Math.max(...E.history().weeks.filter((w) => w.games && w.games.length).map((w) => w.n)), nx = E.weeks[lastDone];
   if (nx && !nx.po) { at(nx.end, 24); ok(DP._weekly.nowBits(lastDone).next.live && DP.weekPast(nx.n), 'the weekly: the week that ended yesterday is known to be over'); }
   const box = {}, t0 = E.teams[0]; at(W12.end, 24);
