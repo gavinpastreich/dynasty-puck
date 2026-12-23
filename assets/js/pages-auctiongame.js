@@ -41,7 +41,8 @@
   // {L: [{id, n, t: target, s: stop, o: the stop already gone past on purpose}], B: {F, D, G: budget}, at}, money in $0.01M; a
   // price not typed is null (HQ's suggestion then stands in, and says so). The practice room and a test auction show the real
   // plan until something is changed there; from then on they have a copy of their own
-  var MEM = {}, redraw = null, watching = [];
+  var MEM = {}, redraw = null, watching = [], paper = null;
+  window.addEventListener('beforeprint', function () { if (paper) paper(); });
   function moved() { watching = watching.filter(function (f) { return f() !== false; }); }
   function kOf(id, t) { return 'aur_plan_' + id + '_' + t; }
   function tidy(x) {
@@ -293,7 +294,7 @@
       h.ensureStarted();
       var real = !!hsh.q.real, team = hsh.q.team || '', q = '', more = 6, undo = null, msg = '', dirty = false, S0 = null, busy = 0, browse = false;
       el.innerHTML = h.pageHead(ui.icon('plan') + 'My plan', 'Private: it stays on this device and is never sent to the auction server or another team. Who you\'re after, what each is likely to cost, where you stop, and what that leaves you.') +
-        '<div id="aur-gpn"></div><div class="aur-gpg"><div id="aur-gps"></div><div id="aur-gpt" class="card" hidden><h2 id="aur-gph">Players you\'re after</h2><div id="aur-gpl"></div><div id="aur-gpu" role="status"></div>' +
+        '<div id="aur-gpo" class="aur-paper"></div><div id="aur-gpn"></div><div class="aur-gpg"><div id="aur-gps"></div><div id="aur-gpt" class="card" hidden><h2 id="aur-gph">Players you\'re after</h2><div id="aur-gpl"></div><div id="aur-gpu" role="status"></div>' +
         '<h3 class="aur-h3">Add a player</h3><input type="search" id="aur-gpq" class="u-full" placeholder="Name, team or position" aria-label="Find a player to add to your plan" autocomplete="off"><div id="aur-gpa"></div></div>' +
         '<div id="aur-gpb"></div><div id="aur-gpx"></div></div>';
       var $ = function (id) { return U.qs('#aur-gp' + id, el); };
@@ -374,7 +375,7 @@
           var d = x.d, t = x.st === 'won' ? '<span class="good">Yours for ' + fm(d.bid) + '</span>, ' + h.years(d.term) + (d.pay !== d.bid ? ', you pay ' + fm(d.pay) : '') + vs(d.bid, x) : x.st === 'lost' ? 'Went to ' + esc(h.tname(d.by)) + ' for ' + fm(d.bid) + vs(d.bid, x) : x.st === 'kept' ? (x.own ? 'You keep this player, by your calls on the Offseason Planner' : esc(A.team(c.S, x.cl.t).name) + ' kept this player') : x.st === 'never' ? 'Never put up (your target was ' + fm(x.t) + ')' : 'Not in this auction\'s pool';
           return '<li><span class="aur-pn"><b>' + esc(x.n) + '</b><br><span class="small">' + t + '</span></span><button type="button" class="btn sm ghost" data-gp="off" data-ap="' + esc(x.id) + '" aria-label="Take ' + esc(x.n) + ' off your plan">✕</button></li>';
         }).join('') + '</ul>';
-        if (open.length) o += '<details class="fine"><summary>How to read this</summary><p>' + esc(DP.E.auctionOff()) + ' HQ\'s suggested target is its estimate; the suggested stop is the top of the range half the players land in.</p><p>The fit is how many category wins a season each would add to the players you have for ' + esc(c.S.settings.firstSeason) + ' (signed, kept, won and $0 prospects), at this season\'s rates against this season\'s teams. With starting spots still empty anyone adds something, so use it to compare players, not as a forecast. The War Room\'s number covers only the rest of this season, with today\'s roster.</p></details>';
+        if (open.length) o += '<p class="controls"><button type="button" class="btn sm" data-gp="print">Print it on one page</button></p><details class="fine"><summary>How to read this</summary><p>' + esc(DP.E.auctionOff()) + ' HQ\'s suggested target is its estimate; the suggested stop is the top of the range half the players land in.</p><p>The fit is how many category wins a season each would add to the players you have for ' + esc(c.S.settings.firstSeason) + ' (signed, kept, won and $0 prospects), at this season\'s rates against this season\'s teams. With starting spots still empty anyone adds something, so use it to compare players, not as a forecast. The War Room\'s number covers only the rest of this season, with today\'s roster.</p></details>';
         return o;
       }
       function vs(bid, x) { return ' <span class="faint">(' + (bid > x.s ? 'past your ' + fm(x.s) + ' stop' : bid > x.t ? 'over your ' + fm(x.t) + ' target, under your stop' : bid === x.t ? 'at your target' : 'under your ' + fm(x.t) + ' target') + ')</span>'; }
@@ -386,6 +387,29 @@
           }).join('') + '</tbody></table></div><p class="small" data-o="pg">' + (o.typed < 3 && gap >= 0 ? '' : gap < -5 ? '<span class="warn">' + ui.icon('alert') + ' That shares out ' + fm(-gap) + ' more than you have.</span>' : gap > 5 ? fm(gap) + ' isn\'t given to a position.' : '') +
           POS.filter(function (k) { return o.rows[k].typed != null && o.rows[k].left < 0; }).map(function (k) { return ' <span class="warn">' + PNAME[k] + ': ' + fm(-o.rows[k].left) + ' over.</span>'; }).join('') + '</p></div>';
       }
+      // on paper: the list with its prices (boxes to type in don't print), room to write what each went for, the budget and the best
+      // of the rest, for a night when the phone dies or the wifi does
+      function paperHtml(c, P, X, z) {
+        var S = c.S, open = X.filter(function (x) { return !x.over; }), won = X.filter(function (x) { return x.st === 'won'; }), sp = split(c, P, X, z), on = {}, yr = function (n) { return n + ' yr'; };
+        var th = function (L) { return '<thead><tr>' + L.map(function (x) { return '<th' + (x[1] ? ' class="num"' : '') + '>' + x[0] + '</th>'; }).join('') + '</tr></thead>'; };
+        X.forEach(function (x) { on[x.id] = 1; });
+        var o = '<h2>' + esc(U.teamName(c.me)) + ', ' + esc(S.settings.firstSeason) + ' auction</h2><p>' + [(A.capsOn(S) ? 'Cap space' : 'Money') + ' left <b>' + mon(z.room.money) + '</b>', 'open spots <b>' + z.room.spotsLeft + '</b>', 'can bid up to <b>' + fm(Math.max(0, A.capFor(S, c.me, ''))) + '</b>', 'minimum bid ' + fm(S.settings.minBid)].join(' · ') + (c.live ? '' : ' <span class="muted">(HQ\'s projection)</span>') + '</p>';
+        o += '<table class="t aur-ppl">' + th([['', 1], ['Player'], ['HQ estimate', 1], ['Target', 1], ['Stop at', 1], ['Years'], ['Went to'], ['For']]) + '<tbody>' + open.map(function (x, i) {
+          var a = A.term(S, x.t), b = A.term(S, x.s), pay = A.payFor(S, c.me, x.id, x.t);
+          return '<tr><td class="num">' + (i + 1) + '</td><td><b>' + esc(x.n) + '</b> <span class="muted">' + [x.q.pos, x.q.nhl].filter(Boolean).map(esc).join(' ') + (pay !== x.t ? ', hometown discount' : '') + '</span></td><td class="num">' + (x.v ? fm(x.v) : '–') + '</td><td class="num"><b>' + fm(x.t) + '</b></td><td class="num"><b>' + fm(x.s) + '</b></td><td>' + (a === b ? yr(a) : a + ' to ' + yr(b)) + '</td><td class="aur-w"></td><td class="aur-w"></td></tr>';
+        }).join('') + '</tbody></table>';
+        if (won.length) o += '<p><b>Yours already:</b> ' + won.map(function (x) { return esc(x.n) + ' ' + fm(x.d.bid) + ', ' + yr(x.d.term); }).join('; ') + '</p>';
+        o += '<h3>Budget by position</h3><table class="t">' + th([['Position'], ['Budget', 1], ['Won', 1], ['Targets', 1], ['Left', 1]]) + '<tbody>' + POS.map(function (k) { var r = sp.rows[k]; return '<tr><td>' + PNAME[k] + '</td>' + [r.b, r.won, r.plan, r.left].map(function (a) { return '<td class="num">' + (a ? mon(a) : '–') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+        var rest = Object.keys(S.pool).map(function (id) { return S.pool[id]; }).filter(function (p) { return p.v && !p.out && !on[p.id] && !A.sale(S, p.id); }).sort(function (a, b) { return b.v - a.v; });
+        return o + '<h3>Best of the rest, by HQ\'s estimate</h3><div class="aur-prest">' + [['F', 15], ['D', 15], ['G', 15]].map(function (k) {
+          return '<div><b>' + PNAME[k[0]] + '</b><ul>' + rest.filter(function (p) { return (A.sheetPos(p.pos) || 'F') === k[0]; }).slice(0, k[1]).map(function (p) { return '<li><span>' + esc(p.n) + ' <span class="muted">' + esc(p.nhl || '') + '</span></span><span>' + fm(p.v) + '</span></li>'; }).join('') + '</ul></div>';
+        }).join('') + '</div>';
+      }
+      paper = function () {
+        var box = document.body.contains(el) && $('o'); if (!box) { paper = null; return; }
+        var P = C && C.me ? planOf(C) : null; if (!P || !P.L.length || C.S.status === 'done') { box.innerHTML = ''; return; }
+        var X = all(C, P); box.innerHTML = X.some(function (x) { return !x.over; }) ? paperHtml(C, P, X, sums(C, X)) : '';
+      };
       function noteHtml(c, X) {
         var o = '', link = function (r, l) { return '<a class="btn sm" href="' + U.hash('auction-plan', null, { real: r ? 1 : '', team: r ? team : '' }) + '">' + l + '</a>'; }, liveMe = AU.v && AU.me().t;
         if (c.live && c.trial) o += '<div class="callout">This is the ' + c.trial + (load(c.id, c.me) ? '\'s copy of your plan: changes here don\'t touch the real one. ' + link(1, 'My real plan') + ' <button type="button" class="btn sm ghost" data-gp="fresh">Start again from my real plan</button>' : load(c.main, c.me) ? '. It shows your real plan until you change something here; then it has its own copy. ' + link(1, 'My real plan') : ': a plan you make here is only for it. The one for the real auction is separate. ' + link(1, 'My real plan')) + '</div>';
@@ -493,6 +517,7 @@
         } else if (k === 'card') AU.card(id);
         else if (k === 'max') maxAt(id);
         else if (k === 'nom') h.nominateModal(id);
+        else if (k === 'print') DP.printPage();
         else if (k === 'copy') U.copy(code(C, planOf(C)), 'Copied. Send it to yourself and paste it on the other device');
         else if (k === 'fresh') ui.ask('Drop the changes made to this copy? Your real plan shows again.', 'Drop them').then(function (y) { if (y) { MEM[kOf(C.id, C.me)] = null; U.store.del(kOf(C.id, C.me)); say(''); draw(); } });
         else if (k === 'wipe') ui.ask('Clear this plan? Every player, price and budget in it goes.', 'Clear it', { careful: true }).then(function (y) { if (y) { say(''); edit(function (P) { P.L = []; P.B = {}; }); } });

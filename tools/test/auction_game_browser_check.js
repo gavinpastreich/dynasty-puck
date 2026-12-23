@@ -72,6 +72,13 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await fits(ph), 'the page fits a phone');
   ok(await ph.evaluate(() => [...document.querySelectorAll('#main input, #main button, #main select')].every((x) => (x.getAttribute('aria-label') || x.textContent || (x.labels && x.labels[0] && x.labels[0].textContent) || '').trim().length > 1 || x.offsetParent === null)), 'every button and box has a name a screen reader can say');
   const mine = await plan(ph, key0), n0 = mine.L[0].n, n1 = mine.L[1].n;
+  // on paper: a page of its own with the prices as typed (boxes to type in don't print), and the page as it was afterwards
+  await ph.emulateMedia({ media: 'print' }); await ph.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  const pp = await ph.evaluate(() => { const o = document.querySelector('.aur-paper'), v = (e) => !!e && e.getClientRects().length > 0; return { on: v(o), t: o.innerText.replace(/\s+/g, ' '), rows: o.querySelectorAll('.aur-ppl tbody tr').length, one: o.querySelector('.aur-ppl tbody tr').innerText.replace(/\s+/g, ' '), rest: v(document.querySelector('.aur-gpg')) || v(document.querySelector('#aur-gpn')), lists: [...o.querySelectorAll('.aur-prest ul')].map((x) => x.children.length) }; });
+  ok(pp.on && !pp.rest && pp.rows === mine.L.length && pp.one.includes(n0) && /\$4\.0M \$5\.2M/.test(pp.one), 'on paper: the list with the prices as typed, and nothing else of the page');
+  ok(/Went to For/.test(pp.t) && /Budget by position/.test(pp.t) && pp.lists.length === 3 && pp.lists.every((x) => x > 3) && !/undefined|NaN/.test(pp.t), '... with room to write, the budget and the best of the rest by position');
+  await ph.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await ph.emulateMedia({ media: null });
+  ok(await ph.evaluate(() => { window.__pr = 0; window.print = () => { window.__pr++; }; return !document.querySelector('.aur-paper').getClientRects().length; }), '... and only on paper'); await ph.locator('[data-gp=print]').tap(); ok(await until(ph, () => window.__pr === 1), '"Print it on one page" opens the print window');
 
   // ---- the auction is set up; the same phone signs in: the plan is there
   const cm = await mk('cm');
