@@ -58,7 +58,7 @@
   // ------------------------------------------------------------ what can be found
   // names people use for a page that are in neither its title nor PAGE_WORDS
   var MORE = {
-    home: 'home main front what needs me today to do list todo tasks', mypage: 'settings preferences options tab bar favorites', team: 'lineup check ir slots bench squad my players what needs me today',
+    home: 'home main front what needs me today to do list todo tasks', mypage: 'favorites widgets', settings: 'preferences options customize the site setup tab bar bottom tabs favorites start page player names accent team color text size font bigger letters rows compact roomy motion time zone undo reset backup', team: 'lineup check ir slots bench squad my players what needs me today',
     live: 'scores winning goalies tonight odds', players: 'player list database stats table everyone', fa: 'free agent waiver wire unowned available players', pickup: 'streamer goalie pickup add',
     compare: 'compare players two players vs', leaders: 'top scorers most goals leaders', injuries: 'injured hurt out injury report depth chart', trade: 'trade calculator', finder: 'who should i trade trade ideas', values: 'calculator worth tiers',
     history: 'past trades trade log', matchup: 'opponent this week simulator', season: 'playoff chances title odds monte carlo', signing: 'free agent signing simulator extension', cap: 'cap space salary cap payrolls contract',
@@ -90,12 +90,12 @@
     var add = function (id, ic, label, more, run, sub) { A.push(item({ kind: 'act', key: 'act:' + id, icon: ui.icon(ic), label: label, run: run, sub: sub || '' }, label, more)); };
     add('team', 'jersey', DP.state.team ? 'Switch team' : 'Pick your team', 'switch change my team pick choose select other', function () { DP.openPicker(); }, DP.state.team ? 'now ' + U.teamName(DP.state.team) : '');
     add('theme', light() ? 'moon' : 'sun', light() ? 'Dark mode' : 'Light mode', 'dark light mode theme night day colors black white', function () { U.qs('#themebtn').click(); });
-    if (DP.cmp && DP.cmp.length) add('cmpclear', 'compare', 'Clear the compare list', 'empty reset compare', function () { DP.cmp = []; U.store.set('cmp', DP.cmp); U.toast('Compare list cleared'); if (r === 'compare') DP.render(); }, DP.cmp.length + ' in it');
-    if (pi) add('fav', 'star', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { var f = DP.favs(), i = f.indexOf(r); if (i >= 0) f.splice(i, 1); else f.push(r); DP.setFavs(f); U.toast(i >= 0 ? 'Removed from favorites' : 'Pinned to Favorites at the top of the menu'); }, pi[2]);
+    if (DP.cmp && DP.cmp.length) add('cmpclear', 'compare', 'Clear the compare list', 'empty reset compare', function () { DP.clearCmp(); }, DP.cmp.length + ' in it');
+    if (pi) add('fav', 'star', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { DP.flipFav(r); }, pi[2]);
     add('link', 'link', 'Copy a link to this page', 'share url address send', function () { U.copy(location.href, 'Link copied'); });
     if (DP.live && DP.live.start) add('sync', 'refresh', 'Sync rosters with Fantrax now', 'refresh update reload live', function () { DP.live.start(true); });
     if (mode) add('quick', 'users', mode === 'panel' ? 'Turn the player quick view off' : 'Turn the player quick view on', 'panel popup player names tap card setting', function () { U.store.set('quick', mode === 'panel' ? 'card' : 'panel'); U.toast(mode === 'panel' ? 'Names open the full card again' : 'Names open the quick view'); });
-    add('custom', 'sliders', 'Customize the site', 'settings preferences options tab bar favorites start page player names', function () { DP.go('mypage'); var n = 0, t = setInterval(function () { var d = U.qs('.mp-cust'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } if (d || ++n > 40) clearInterval(t); }, 60); });
+    add('move', 'phone', 'Move my setup to another device', 'transfer new phone copy settings code link qr export import backup restore sync', function () { DP.go('settings', null, { at: 'set-move' }); });
     if (url) add('fantrax', 'screen', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
     add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
     return A;
@@ -114,7 +114,7 @@
       return out;
     }
     person(rest).forEach(function (p) {
-      if (/watch|star/.test(v)) { if (DP.watch && DP.watchKey) { var on = DP.watch.has(DP.watchKey(p)); if (v === 'unwatch' && !on) return; put('watch', 'star', (on ? 'Stop watching ' : 'Watch ') + p.n, p.t || '', function () { DP.watch.toggle(DP.watchKey(p)); U.toast(on ? 'Removed from your watchlist' : 'Added to your watchlist (Prospect Radar → Watchlist)'); if (DP._navCur === 'radar') DP.render(); }); } return; }
+      if (/watch|star/.test(v)) { if (DP.watch && DP.watchKey) { var on = DP.watch.has(DP.watchKey(p)); if (v === 'unwatch' && !on) return; put('watch', 'star', (on ? 'Stop watching ' : 'Watch ') + p.n, p.t || '', function () { DP.watch.flip(DP.watchKey(p)); }); } return; }
       if (!p.gm) return;
       if (p.gm === DP.state.team) put('trade', 'swap', 'Trade away ' + p.n, 'Trade Finder', function () { DP.go('finder', null, { mode: 'give', p: p.id }); });
       else if (!/sell|shop/.test(v)) put('trade', 'swap', 'Trade for ' + p.n, U.teamName(p.gm), function () { DP.go('trade', null, { p: p.id }); });

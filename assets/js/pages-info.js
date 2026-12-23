@@ -375,6 +375,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates.
   DP.NEWS = [
+    ['2026-12-23', 'Settings: the site the way you want it', 'One page for every choice: dark, light or the same as your device, your team\'s color as the accent, larger text, tighter or roomier rows, the tabs at the bottom of your phone, and lineup locks in your own time zone. One link, code or file takes the whole setup, with your watchlist and plans, to another phone. And whatever you remove, a player, a widget or a plan, comes back with one tap on Undo.', 'settings'],
     ['2026-12-23', 'A shorter menu: 50 pages instead of 72', 'Pages that answered the same question are one page now: all the playoff odds are on the Playoff Race and the Playoff Picture, your next opponent is on the Weekly Matchup, and next summer (who to keep, the auction, the Signing Sim) is in the Offseason Planner. Trade Deadline, World Juniors and Mock Draft only show up in the menu when it is their time of year. Every old link and favorite still opens the right place, and the search still knows the old names.', 'tour'],
     ['2026-12-23', 'World Juniors: what our prospects did yesterday', 'From December 27 the World Juniors page opens with the day before: your prospects first, then the best of the other teams, each with the day\'s line and the total, and today\'s games with your players in them. One tap copies it for the group chat, as text or a picture. The short version is on the home page under What needs me today, and after the final it becomes a table by fantasy team.', 'wjc'],
     ['2026-12-23', 'What needs me today, quick player view, jump anywhere', 'The home page and your own Team Hub now open with what your team needs from you, most urgent first. Tapping a player opens a small panel instead of leaving the page (you can switch it off under My Page, Customize the site). And one search box jumps to any page, player, team or action, even with a typo: press / or Ctrl+K, or tap it.', 'home'],
@@ -531,7 +532,7 @@
     var when = new Date(Q.at + ':00Z'), all = Q.checks.every(function (c) { return c.n && c.ok === c.n && !c.skip; });
     var what = { standings: 'teams', rosters: 'rosters', nhl: 'owned players' };
     var h = '<h2>Source check ' + (all ? '<span class="badge good">all match</span>' : '<span class="badge warn">needs a look</span>') + '</h2><div class="hint">After every nightly build the numbers are fetched again from where they came from and compared' +
-      (isNaN(when) ? '' : ' (last check ' + esc(when.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })) + ' ET') +
+      (isNaN(when) ? '' : ' (last check ' + esc(U.leagueTime(when, { month: 'short', day: 'numeric' }))) +
       (Q.built !== DP.meta.built ? ', on an earlier build' : '') + ').</div><ul class="list-plain small">';
     h += Q.checks.map(function (c) {
       var good = c.n && c.ok === c.n;
