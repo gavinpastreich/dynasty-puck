@@ -21,9 +21,12 @@
     if (p.G) {
       if (L[0] < MIN_G || !P || !P[0]) return null;
       // no usable projected save % (e.g. no projection this season): measure him against the league average instead
-      var svP = P[3] > 1 ? P[3] / 1000 : P[3], lgAvg = !(svP > 0.8 && svP < 1), sa = L[6] || 0, sv = L[3];
+      var svP = P[3] > 1 ? P[3] / 1000 : P[3], lgAvg = !(svP > 0.8 && svP < 1), sa = L[6] || 0, sv = L[3], lv = ((DP.league.ros || {}).tk || {}).proj || {};
       if (lgAvg) svP = DP.E.lg.sv;
-      return { kind: 'G', gp: L[0], w: L[1], gaa: L[2], sv: sv, sho: L[4], sa: sa, svP: svP, lgAvg: lgAvg, gaaP: P[2] > 0 ? P[2] : DP.E.lg.gaa, gsax: sa * (sv - svP), pct: sv - svP };
+      // the preseason save % at this season's scoring level, as the Player Rater and the rest-of-season rates have it: goals go
+      // in on more shots than the projections said, so every goalie was measured against a save % the league isn't reaching
+      else if (p.pre) svP = 1 - (1 - svP) * (lv.GoalsPerShot || 1);
+      return { kind: 'G', gp: L[0], w: L[1], gaa: L[2], sv: sv, sho: L[4], sa: sa, svP: svP, lgAvg: lgAvg, gaaP: P[2] > 0 ? P[2] * (p.pre ? lv.GAA || 1 : 1) : DP.E.lg.gaa, gsax: sa * (sv - svP), pct: sv - svP };
     }
     if (L[0] < MIN_S || !P || !P[0]) return null;
     var r14 = rates(L), rP = rates(P), v14 = skValue(r14), vP = skValue(rP);

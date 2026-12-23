@@ -3,13 +3,13 @@
    season simulation's draft-slot odds (E.baseSim, 1,500 seasons) give every team's chance at each pick. A pick's value
    = the slot odds x the pick curve (dynasty value of the league's 2026 draft by slot), the same formula as E.pickValue
    (model lens). "What a win costs": the team's next matchup is simulated as a win and as a loss (E.simSeason with
-   force, common random numbers, 1,500 seasons each), and the playoff odds and the value of its own 2027 picks
+   force, the season sim's own 1,500 seasons each way: the same odds as the Weekly Preview's stakes), and the playoff odds and the value of its own 2027 picks
    compared. A model estimate, not a recommendation to lose. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
-  var N = 1500, SEED = 9091, YEAR = DP.E.Y0 + 1;
+  var N = 1500, YEAR = DP.E.Y0 + 1;
 
   // value of a YEAR pick of `round` whose original team has draft-slot odds d (same as E.pickValue, model lens)
   DP.slotPickValue = function (d, round) {
@@ -51,7 +51,7 @@
     if (WC[ck]) return done ? done(WC[ck]) : WC[ck];
     var picks = (DP.league.picks || []).filter(function (p) { return p.year === YEAR && p.orig === t; });
     var sides = [['win', sideA ? 1 : -1], ['loss', sideA ? -1 : 1]];
-    var opts = function (x) { var f = {}; f[key] = x[1]; return { n: n || N, seed: SEED, force: f }; };
+    var opts = function (x) { var f = {}; f[key] = x[1]; return { n: n || N, force: f }; };   // the season sim's own seed: the same seasons as the Weekly Preview's and Playoff Race's win / lose odds
     var put = function (x, res) {
       var r = res.filter(function (y) { return y.t === t; })[0];
       out[x[0]] = { po: r.po, ch: r.champ, exp: expSlot(r.slot), p1: r.slot[0], val: E.sum(picks.map(function (p) { return DP.slotPickValue(r.slot, p.round); })) };
@@ -92,7 +92,7 @@
         }).join('') + '</ol></div>';
         // what a win costs
         var wt = q.t && E.teams.indexOf(q.t) >= 0 ? q.t : me || D.rows[0].t;
-        hh += '<div class="card"><h2>⚖️ What a win costs</h2><div class="hint">The team\'s next matchup whose lineups aren\'t locked yet simulated as a win and as a loss (the rest of the season the same, ' + N.toLocaleString() + ' seasons each): playoff odds against the value of its own ' + YEAR + ' picks. Simulated, so about ±1 point of the playoff-odds difference is noise.</div><div class="controls"><label>Team <select id="dr-t">' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (t === wt ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label></div><div id="dr-wc"><p class="small muted">Simulating…</p></div></div></div>';
+        hh += '<div class="card"><h2>⚖️ What a win costs</h2><div class="hint">The team\'s next matchup whose lineups aren\'t locked yet simulated as a win and as a loss (the rest of the season the same, ' + N.toLocaleString() + ' seasons each; the same playoff odds as in the Weekly Preview): playoff odds against the value of its own ' + YEAR + ' picks. Simulated, so about ±1 point of the playoff-odds difference is noise.</div><div class="controls"><label>Team <select id="dr-t">' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (t === wt ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label></div><div id="dr-wc"><p class="small muted">Simulating…</p></div></div></div>';
         hh += '<p class="small muted" style="margin-top:10px">A model estimate from projections and the remaining schedule, not advice to lose: lineups lock weekly and the standings are the standings. Later rounds and later years are on the <a href="#/picks">Draft Picks</a> page; the prospects are on the <a href="#/draft">Draft Center</a>.</p>';
         box.innerHTML = hh;
         var sel = U.qs('#dr-t', el);
