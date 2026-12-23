@@ -156,6 +156,14 @@
       DP.statTile('Most on one player', fm(M.most), M.open > 0 ? 'keeps $' + E.RULES.minSalary + 'M for each other spot' : 'no spot to fill') + '</div>';
   };
 
+  // once the season is over, the cap tile of the Dashboard and the Team Hub: next season's room, as the planner has it
+  DP.capNextTile = function (t) {
+    var E = DP.E; if (!E.seasonOver()) return '';
+    var M = DP.auctionMoney(t), mine = Object.keys(DP.planOf(t)).length;
+    return DP.statTile('Cap space ' + E.YEARS[1], '<span class="' + (M.space < 0 ? 'bad' : '') + '">' + fm(M.space) + '</span>',
+      (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on HQ\'s contract calls'));
+  };
+
   // ---------------------------------------------------------------- page
   DP.pages.offseason = {
     title: 'Offseason Planner',
@@ -214,6 +222,11 @@
     if (hq) return ['Set your own prices. ' + sum.replace('your target', hq === n ? 'HQ\'s suggested' : 'the target') + (hq === n ? '' : ', ' + hq + ' of them still HQ\'s') + '.', 'My plan', my];
     return ['Your plan is set: ' + sum + '. ' + (rm ? 'The auction opens ' + (esc(rm.at) || 'when the commissioner starts it') + '.' : over ? 'Sign in to the auction room when the commissioner sends your password.' : 'The auction room shows it next summer.'), rm || !over ? 'My plan' : 'Sign in', rm || !over ? my : '#/auction-setup'];
   }
+  // the same step for "What needs me today" once the season is over (needs.js): { html, href, hot: the auction room waits for you }
+  DP.summerStep = function (t) {
+    var x = stepOf(t), who = callsOf(DP.planFor(t, DP.planOf(t))).filter(function (r) { return !r.ch.made; }).sort(function (a, b) { return b.p.DV - a.p.DV; }).map(function (r) { return r.p; });
+    return { html: x[0], href: x[2], hot: /auction-(room|calls)$/.test(x[2]), who: /contract call/.test(x[0]) && x[2] !== '#/auction-calls' ? who : [] };
+  };
   // "Next: decide on your 8 contract calls."; where there is nothing to do ("The auction is on.") it says just that
   function stepHtml(x) { return '<div class="callout pl-step"><span>' + (/^(The|Your) .*? (is|doesn't)/.test(x[0]) ? x[0].replace(/^[^.:]*/, '<b>$&</b>') : '<b>Next:</b> ' + x[0].charAt(0).toLowerCase() + x[0].slice(1)) + '</span>' + (x[2] ? '<a class="btn sm primary" href="' + x[2] + '">' + x[1] + '</a>' : '<button type="button" class="btn sm primary" data-step="1">' + x[1] + '</button>') + '</div>'; }
 

@@ -369,7 +369,7 @@
           (PS && (PS.out || PS.champ) ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : '8 of 14 made it')
             : PS ? '<div class="stat"><div class="l">Title odds</div><div class="v" data-sim="champ" data-t="' + esc(me) + '">…</div><div class="d">' + U.ord(PS.seed) + ' seed' + (DP.liveRound() ? ' · with the score so far' : '') + '</div></div>'
             : '<div class="stat"><div class="l">Playoff odds</div><div class="v" data-sim="po" data-t="' + esc(me) + '">…</div><div class="d">8 of 14 make it</div></div>') +
-          DP.statTile('Cap space', U.m(s.space), U.m(s.pay) + ' of ' + U.m(s.cap[0].cap, s.cap[0].adj ? 1 : 0) + (s.cap[0].adj ? ' (' + U.sm(s.cap[0].adj, 1) + ' traded)' : '') + (s.ir ? ' · IR relief ' + U.m(s.ir) : '') + DP.deadNote(s.t)) +
+          (DP.capNextTile(me) || DP.statTile('Cap space', U.m(s.space), U.m(s.pay) + ' of ' + U.m(s.cap[0].cap, s.cap[0].adj ? 1 : 0) + (s.cap[0].adj ? ' (' + U.sm(s.cap[0].adj, 1) + ' traded)' : '') + (s.ir ? ' · IR relief ' + U.m(s.ir) : '') + DP.deadNote(s.t))) +
           DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons') +
           DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of 14 · ' + s.nMnr + ' MNR') + '</div>';
       }
@@ -461,7 +461,10 @@
         return;
       }
       var TS = DP.teamSummary(), s = TS[t], ros = E.rosters[t], h = '', wk0 = E.lockWeek() === null ? 0 : E.lockWeek();
-      var TV = ui.views(HUB.views, hsh.q.view, 'teamView', 'Team Hub views');   // one at a time (remembered on this device): the page used to be 16 cards long
+      // once the season is over there is no lineup to set: no "This week", and what to do with the team first (the choice is kept
+      // apart, so in autumn the page opens where it used to)
+      var off = E.seasonOver(), VW = off ? ['strat', 'roster', 'season'].map(function (k) { return HUB.views.filter(function (v) { return v[0] === k; })[0]; }) : HUB.views;
+      var TV = ui.views(VW, hsh.q.view, off ? 'teamViewOff' : 'teamView', 'Team Hub views');   // one at a time (remembered on this device): the page used to be 16 cards long
       var wait = function (say) { return edit ? '' : '<p class="small muted">' + say + '</p>'; };   // (while arranging nothing is on its way)
 
       // ---- the cards: CARD[key](view) = its HTML ('' when there is nothing in it now), FILL[key]() = what goes in after it is on the page
@@ -615,7 +618,7 @@
         (PS && !PS.out && !PS.champ ? '<div class="stat"><div class="l">Playoffs</div><div class="v">' + PS.short + '</div><div class="d">' + U.ord(PS.seed) + ' seed · <span id="t-champ">title odds …</span></div></div>'
           : PS ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : '8 of 14 made it')
           : '<div class="stat"><div class="l">Playoff odds</div><div class="v" id="t-po">…</div><div class="d" id="t-champ">title odds …</div></div>') +
-        DP.statTile('Cap space', U.m(s.space), 'payroll ' + U.m(s.pay) + (s.cap[0].adj ? ' of a ' + U.m(s.cap[0].cap, 1) + ' cap' : '') + (s.ir ? ' · ' + U.m(s.ir) + ' on IR, off the cap' : '') + DP.deadNote(s.t)) +
+        (DP.capNextTile(t) || DP.statTile('Cap space', U.m(s.space), 'payroll ' + U.m(s.pay) + (s.cap[0].adj ? ' of a ' + U.m(s.cap[0].cap, 1) + ' cap' : '') + (s.ir ? ' · ' + U.m(s.ir) + ' on IR, off the cap' : '') + DP.deadNote(s.t))) +
         DP.statTile('Starters', U.fmt(s.war, 1) + ' <span class="unit">WAR</span>', 'average age ' + U.fmt(s.age, 1) + ' · optimal lineup, week ' + (DP.planWeek ? DP.planWeek() : 1) + (DP.planWeek && DP.lockWeekNo && DP.planWeek() < DP.lockWeekNo() ? ' (under way)' : '')) +
         DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons') +
         DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of 14 · ' + s.nMnr + ' MNR') + '</div>';
@@ -659,11 +662,11 @@
       var files = function (who) { U.qsa('head script[src*="data/"]').forEach(function (x) { if (!x._pg) x._pg = who; }); };
       el._leave = function () { var w = grids.season && grids.season.parentNode; if (w && w.dataset.ahead) { w.remove(); files(w); delete grids.season; delete steps.season; } };
       // on a phone the tiles belong to the first view: they were 700 px between the buttons and what the button had changed
-      TV.wire(el, function (v) { U.qs('#hub-now', el).classList.toggle('no-ph', v !== HUB.views[0][0]); build(v); });
+      TV.wire(el, function (v) { U.qs('#hub-now', el).classList.toggle('no-ph', v !== VW[0][0]); build(v); });
       HUB.wire(el, DP.state.team, function () { return TV.cur; }); if (HUB.keys('season').length) ahead();
       // a link names a card (ui.bring): its view is built now, and a card that was put away is there for this visit
       el._bring = function (id) {
-        var k = (/^tj-([a-z]+)$/.exec(id) || [])[1], V = HUB.views.filter(function (x) { return HUB.has(k, x[0]); }).map(function (x) { return x[0]; }), v = V.indexOf(TV.cur) >= 0 ? TV.cur : V[0]; if (!v) return null;
+        var k = (/^tj-([a-z]+)$/.exec(id) || [])[1], V = VW.filter(function (x) { return HUB.has(k, x[0]); }).map(function (x) { return x[0]; }), v = V.indexOf(TV.cur) >= 0 ? TV.cur : V[0]; if (!v) return null;
         build(v); if (k === 'radar') return grids[v].querySelector('[data-hc=radar]');
         var c = U.qs('[data-hc="' + k + '"]', grids[v]); if (c || HUB.on(k, v)) return c;
         if ((c = add(v, k))) { c.insertAdjacentHTML('beforeend', '<p class="small muted u-mts u-mb0">You have put this card away. It is here because you followed a link to it.</p>'); DP.dash.pair(grids[v]); fill(k); }

@@ -91,9 +91,12 @@
       if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team }));
       else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team }));
     });
-    if (past.length) notes.push({ k: 'past', ic: 'check', html: names(past, 3, function (p) { return esc(p.n); }) + (past.length === 1 ? ' is' : ' are') + ' past the graduation limit: ' + (E.nowWeek() < 0 ? 'an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop before the season.' : over ? 'an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop this summer.' : '$0 for the rest of the season, then an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop in the summer.'), href: '#/offseason' });
+    if (past.length && !over) notes.push({ k: 'past', ic: 'check', html: names(past, 3, function (p) { return esc(p.n); }) + (past.length === 1 ? ' is' : ' are') + ' past the graduation limit: ' + (E.nowWeek() < 0 ? 'an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop before the season.' : '$0 for the rest of the season, then an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop in the summer.'), href: '#/offseason' });
 
-    if (S && (S.out || S.champ || over)) notes.unshift({ k: 'season', ic: 'playoffs', html: esc(U.teamName(team)) + ' ' + esc(S.text) + '. ' + (over ? 'Trades are open again; contracts' : 'Contracts') + ', re-signings and next season\'s cap are in the Offseason Planner.', href: '#/offseason' });
+    // ---- the season is over: the summer's next step, as the Offseason Planner says it (calls, targets, prices, the auction itself)
+    var sum = over && DP.summerStep ? DP.summerStep(team) : null;
+    if (sum) add(35, 'summer', sum.hot ? 'warn' : '', 'check', sum.who.length ? sum.html.replace('.', ': ' + names(sum.who, 4, function (p) { return '<b>' + esc(p.n) + '</b>'; }) + '.') : sum.html, sum.href);
+    if (S && (S.out || S.champ || over)) notes.unshift({ k: 'season', ic: 'playoffs', html: esc(U.teamName(team)) + ' ' + esc(S.text) + '. ' + (over ? 'Trades are open again. The season in review has the rest.' : 'Contracts, re-signings and next season\'s cap are in the Offseason Planner.'), href: over ? '#/records?view=review' : '#/offseason' });
     // ---- dates
     var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dates = [];
     if (dl && !isNaN(dl) && dl > now) {
