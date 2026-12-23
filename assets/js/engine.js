@@ -484,8 +484,11 @@
     // swap pass: a dual player in D could be worth more at F if it frees a better D
     for (var i = 0; i < D.length; i++) {
       var d = D[i];
-      if (!d.p.fd || F.length < L.F) continue;
+      if (!d.p.fd) continue;
       var nextD = pool.find(function (x) { return !used[x.p.id] && x.p.D && !x.p.fd; });
+      // a place left at F (too few healthy forwards): he fills it and the next defenseman starts too. The pass used to stop
+      // here, so a team short of forwards played one short with a defenseman on the bench (2026-12-23)
+      if (nextD && F.length < L.F) { F.push(d); D[i] = nextD; used[nextD.p.id] = 1; continue; }
       var worstF = F.reduce(function (a, b) { return a.v < b.v ? a : b; }, F[0]);
       if (nextD && worstF && nextD.v > worstF.v) {
         D[i] = nextD; used[nextD.p.id] = 1;
