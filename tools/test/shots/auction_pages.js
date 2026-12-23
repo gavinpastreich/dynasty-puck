@@ -8,7 +8,7 @@ const { auditPage, HEAD } = require('./all_pages.js');
 const REPO = path.resolve(__dirname, '../../..'), A = process.argv.slice(2), opt = {};
 for (let i = 0; i < A.length; i += 2) opt[A[i].replace(/^--/, '')] = A[i + 1];
 const OUT = opt.out || path.join(__dirname, 'out'), PORT = +(opt.port || 8875), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-aurshot-'));
-const MANAGER = ['auction-room', 'auction-calls', 'auction-market', 'auction-board', 'auction-log', 'auction-results', 'auction-teams', 'auction-rules', 'auction-setup'];
+const MANAGER = ['auction-room', 'auction-plan', 'auction-calls', 'auction-market', 'auction-board', 'auction-log', 'auction-results', 'auction-teams', 'auction-rules', 'auction-setup'];
 (async () => {
   let out = ''; const p = cp.spawn(process.execPath, [path.join(REPO, 'tools/auction-server/test-night.js'), '--no-tunnel', '--port', String(PORT), '--dir', path.join(DIR, 'data')]);
   p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); process.on('exit', () => { try { p.kill('SIGTERM'); } catch (e) { /* gone */ } });

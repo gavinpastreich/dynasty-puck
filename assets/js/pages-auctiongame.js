@@ -174,10 +174,10 @@
   // on his card: the plan's two prices, and in amber or red when what it takes to lead is past them
   AU.planLine = function (S, L) {
     var m = target(L.pid), x = m && m.x; if (!x || x.st !== 'up') return '';
-    var hq = function (typed) { return typed ? '' : ' <span class="faint">(HQ\'s suggestion)</span>'; }, it = x.lead ? 'the price' : 'the next bid', cls = '', t;
+    var hq = function (typed, both) { return typed ? '' : ' <span class="faint">(HQ\'s suggestion' + (both ? 's' : '') + ')</span>'; }, it = x.lead ? 'the price' : 'the next bid', cls = '', t;
     if (x.past) { cls = ' bad'; t = it + ' is past the ' + fm(x.s) + (x.r.s ? ' you planned to stop at' : ' stop HQ suggested'); }
     else if (x.now > x.t) { cls = ' warn'; t = it + ' is past your ' + fm(x.t) + ' target, stop at ' + fm(x.s) + hq(x.r.s); }
-    else t = 'target ' + fm(x.t) + (x.r.s ? hq(x.r.t) : '') + ', stop at ' + fm(x.s) + hq(x.r.s);
+    else t = 'target ' + fm(x.t) + (x.r.s ? hq(x.r.t) : '') + ', stop at ' + fm(x.s) + hq(x.r.s, !x.r.t);
     return '<div class="small aur-gpc' + cls + '">' + ui.icon('plan') + ' <span>Your plan: ' + t + '</span></div>';
   };
   // one line above the players: the last target settled, and who is next
