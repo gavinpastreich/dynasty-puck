@@ -58,7 +58,7 @@
   }
   function howTxt(r) { var a = Math.abs(r.z); return a >= 3 ? 'extreme' : a >= 2 ? 'strong' : a >= 1.5 ? 'clear' : a >= 1 ? 'mild' : 'normal'; }
   function why(r) {
-    if (r.kind === 'S') return r.G + (r.G === 1 ? ' goal on ' : ' goals on ') + r.S + ' shots (' + U.pct(r.sh, 1) + ') vs his normal ' + U.pct(r.base, 1) + ': ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals vs expected' + (r.ros !== null ? '; the projection assumes ' + U.pct(r.ros, 1) + ' from here' : '');
+    if (r.kind === 'S') return r.G + (r.G === 1 ? ' goal on ' : ' goals on ') + r.S + ' shots (' + U.pct(r.sh, 1) + ') vs his normal ' + U.pct(r.base, 1) + ': ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals vs expected' + (r.ros !== null ? '; projected at ' + U.pct(r.ros, 1) + ' from here' : '');
     return U.rate(r.sv) + ' save % vs his normal ' + U.rate(r.base) + ' on ' + (r.saReal ? '' : '~') + Math.round(r.sa) + ' shots: ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals saved vs his norm';
   }
   DP.luckWhy = why;
@@ -69,7 +69,7 @@
       var q = hsh.q, me = DP.state.team, L = DP.luck(), kind = q.k === 'G' ? 'G' : 'S';
       var owner = q.owner || '', sig = q.sig !== undefined ? q.sig : 'flag';
       var go = function (o) { DP.go('luck', null, Object.assign({ k: kind === 'G' ? 'G' : undefined, owner: owner || undefined, sig: sig === 'flag' ? undefined : sig || 'all' }, o)); };
-      var h = '<div class="page-head"><h1>' + ui.icon('luck') + 'Buy Low / Sell High</h1><p class="sub">Who is scoring or stopping pucks well above or below his own normal rate this season. Those rates tend to drift back: a hot shooter is a sell-high candidate, a cold one a buy-low target, above all while his shots keep coming. ' +
+      var h = '<div class="page-head"><h1>' + ui.icon('luck') + 'Buy Low / Sell High</h1><p class="sub">Who is scoring or stopping pucks well above or below his normal rate. That tends to drift back: a hot shooter is a sell-high candidate, a cold one a buy-low target. ' +
         'Normal rate = his last three NHL seasons, pulled toward the league\'s (' + U.pct(L.lg.F, 1) + ' for forwards, ' + U.pct(L.lg.D, 1) + ' for D, ' + U.rate(L.lg.G) + ' save %) when he has few shots. A model read, not a forecast.</p></div>';
       if (me) {
         var mineSell = L.rows.filter(function (r) { return r.p.gm === me && r.sig === 'sell'; }).sort(function (a, b) { return b.z - a.z; }).slice(0, 5);
