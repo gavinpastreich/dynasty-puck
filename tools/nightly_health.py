@@ -123,6 +123,8 @@ def run_checks(names=CHECKS, secs=CHECK_SECS, now=None):
             print(f"{name}: not run, the regular season's last week has locked")
             continue
         path = os.path.join(ROOT, "tools", "test", name)
+        if not os.path.exists(path):   # (the live branch and the preview don't always have the same ones)
+            continue
         exe = sys.executable if name.endswith(".py") else (shutil.which("node") or "node")
         try:
             r = subprocess.run([exe, path], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=secs)
