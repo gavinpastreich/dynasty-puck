@@ -514,6 +514,16 @@ def load_contracts():
     return sheet, act, hist
 
 
+def same_deal(p, r):
+    """Whether a contract sheet row is the deal the player is on now: his team's, or the player was traded with his
+    contract (same type and current salary). A free-agent pickup (FA on Fantrax) never holds an auction or RFA deal: his
+    own team can drop him and pick him up again, and the old years don't come back with him."""
+    if not r or (p["gm"] and p["ct"] == "FA" and r["ct"] != "FA"):
+        return False
+    return (r["gm"] == p["gm"] or not p["gm"] or (
+        r["ct"] == p["ct"] and isinstance(r["yrs"][0], (int, float)) and abs(r["yrs"][0] - p["sal"] / 1e6) < 0.001))
+
+
 def load_h2h():
     path = os.path.join(RAW, "h2h_schedule_fantrax.txt")
     weeks, games = [], []
@@ -1813,7 +1823,8 @@ def cap_penalties(players, sheet, moves):
     pct = CFG.get("deadCapPct", 0.5)
     counts = set(CFG.get("deadCapContracts", ["BID", "ELC1", "RFA1"]))  # FA-contract drops cost nothing
     out = {}
-    on_team = {(norm_name(p["n"]), p["gm"]) for p in players.values() if p["gm"]}
+    # who still has a deal that counts: a player his own team dropped and picked up again as a free agent doesn't
+    on_team = {(norm_name(p["n"]), p["gm"]) for p in players.values() if p["gm"] and p["ct"] != "FA"}
     by_name = defaultdict(list)
     for p in players.values():
         if p["gm"]:
@@ -1839,7 +1850,9 @@ def cap_penalties(players, sheet, moves):
         if yi < 0 or yi > 6:
             continue
         p = players.get(f"*{e['id']}*")
-        yrs = (p.get("c") or {}).get("y") if p else None
+        if p and (norm_name(p["n"]), e["from"]) in on_team:
+            continue  # the drop was undone: he's back with his contract
+        yrs = (p.get("c") or {}).get("y") if p and p["ct"] == e["ct"] else None
         amt = [0.0] * 7
         for y in range(yi, 7):
             v = yrs[y] if yrs and y < len(yrs) else (e["sal"] / 1e6 if y == yi else None)
@@ -2260,10 +2273,7 @@ def main():
         if len(rows) > 1:  # e.g. the two Elias Petterssons: pick by position / GM
             rows = [r for r in rows if (r["gm"] == p["gm"]) or (r["pos"] == p["pos"])] or rows
         r = rows[0] if rows else None
-        # same deal = same team, or the player was traded with his contract (same type and current salary)
-        same_deal = r and (r["gm"] == p["gm"] or not p["gm"] or (
-            r["ct"] == p["ct"] and isinstance(r["yrs"][0], (int, float)) and abs(r["yrs"][0] - p["sal"] / 1e6) < 0.001))
-        if r and r["ct"] != "FA" and same_deal:
+        if r and r["ct"] != "FA" and same_deal(p, r):
             yrs = r["yrs"][:]
             # Fantrax is the source of truth for the current salary
             cur = p["sal"] / 1e6
