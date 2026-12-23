@@ -76,7 +76,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   mock draft, auction tracker, search, team picker, theme, CSV upload + reset, phone menu). Eight parts, three at a time
   (about 3 minutes); `flows_check.js 4` runs part 4 alone.
 - `node tools/test/interact_check.js`: fuzz; uses every select / tab / slider / button / sort on every route and
-  flags page errors, render failures and junk text (NaN, undefined, [object Object]). Slow (~25 min).
+  flags page errors, render failures and junk text (NaN, undefined, [object Object]). About five minutes; all.js runs it in four parts.
 - `node tools/test/a11y_check.js`: can everyone use it? Contrast in both themes, names, headings, focus rings, things to tap,
   200% text and the main jobs with the keyboard alone, the practice auction included. `--phone`, `--desk` and `--keys` are its three
   parts (under a minute each); `AXE=path/axe.min.js` adds the axe rules (axe isn't in the repository).
@@ -3370,6 +3370,9 @@ team chosen, this version against the live site:
   took two to three times the work of the live site's; now they take less.
 - The Trade Finder's search froze the page once at the end; `DP.dealPick(S, f, then)` works in slices. Its odds run only for the
   deals that have been on the screen. The Matchup page's and Season Grid's simulations moved behind the first look.
+
+**A check that all.js stops after ten minutes now counts as failed.** `interact_check.js` was one: it needed twenty-five, was stopped at page
+41 of 66 every time and shown as passed. It waits for each page to finish now instead of a fixed time (all 66 pages in five minutes).
 
 ### Why a value moved (2026-12-23)
 

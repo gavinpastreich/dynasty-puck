@@ -76,7 +76,7 @@
       }
       // the matrix
       var order = T.slice().sort(function (a, b) { var s = function (t) { return E.sum(T.filter(function (u) { return u !== t; }).map(function (u) { return A.M[t][u].pct; })); }; return s(b) - s(a); });
-      h += '<div class="card"><h2>All-play head-to-head</h2><div class="hint">Row team\'s category record against the column team over every week played (W-L in the tooltip). Green = the row team wins that pairing; red = it loses. Teams ordered by overall all-play record.</div><div class="tbl-wrap"><table class="t heat h2hmx"><thead><tr><th></th>' +
+      h += '<div class="card"><h2>All-play head-to-head</h2><div class="hint">Row team\'s category record against the column team over every week played (W-L in the tooltip). Green = the row team wins that pairing; red = it loses. Teams ordered by overall all-play record.</div><div class="tbl-wrap"><table class="t heat h2hmx"><thead><tr><th><span class="sr-only">Team</span></th>' +
         order.map(function (t) { return '<th class="c" title="' + esc(U.teamName(t)) + '">' + U.teamBadge(t, 'sm') + '</th>'; }).join('') + '</tr></thead><tbody>' +
         order.map(function (a) {
           return '<tr class="' + (a === me ? 'mine' : '') + '"><td>' + U.teamChip(a, { link: 1 }) + '</td>' + order.map(function (b) {

@@ -647,11 +647,11 @@
       var older = DP.NEWS.length - 6;
       h += '<div class="u-mb card" id="newsall"><h2>What\'s new</h2>' + DP.newsFold(6) +
         (older > 0 ? '<details class="fold-in"><summary class="small">' + older + ' earlier updates</summary>' + DP.newsFold(0, 6) + '</details>' : '') + '</div>';
-      h += '<div class="u-mb card" id="qc-card" hidden></div>';
       var nw = (DP.league.fantrax || {}).newer; // Fantrax renewed the league for a new season: it has a new league id
       if (nw) h += '<div class="callout warn">Fantrax lists a newer season of this league: <b>' + esc(nw.year) + '</b>, league id <code>' + esc(nw.leagueId) + '</code>. The site still reads <code>' + esc(DP.league.fantrax.id) + '</code>. When the new season should take over, the commissioner sets <code>fantraxLeagueId</code> in <code>config/league.json</code> (docs/COMMISSIONER.md, "Fantrax API key").</div>';
       if (ov) h += '<div class="callout warn">Using your uploaded data from ' + esc(ov.when) + ' (' + esc(ov.what.join(', ')) + '). <button class="btn sm" id="ov-reset">Reset to published data</button></div>';
       if (!U.fxStale()) h += fxp;
+      h += '<div class="u-mb card" id="qc-card" hidden></div>';   // (last: it is read from its own file, and nothing under it can jump)
       el.innerHTML = h;
       DP.loadQC(function (Q) { var box = U.qs('#qc-card', el); if (box && Q) { box.innerHTML = DP.qcHtml(Q); box.hidden = false; } });
       var rs = U.qs('#ov-reset', el); if (rs) rs.addEventListener('click', function () { U.store.del(OV_KEY); location.reload(); });

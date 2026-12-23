@@ -1403,7 +1403,7 @@
   function lotHistory(lid) {
     var v = AU.v, L = v && (v.lots.filter(function (x) { return x.id === lid; })[0] || v.done.filter(function (x) { return x.id === lid; }).slice(-1)[0]);
     var rows = AU.log.filter(function (e) { return e.l === lid; });
-    ui.modal('<h2>' + esc(L ? pn(L.pid) : lid) + ': bid history</h2><p class="small muted">Every bid in order. "Max" bids were made for a team by its private max. Undone bids are struck out.</p><table class="t"><thead><tr><th>Time</th><th>Team</th><th class="num">Bid</th><th></th></tr></thead><tbody>' +
+    ui.modal('<h2>' + esc(L ? pn(L.pid) : lid) + ': bid history</h2><p class="small muted">Every bid in order. "Max" bids were made for a team by its private max. Undone bids are struck out.</p><table class="t"><thead><tr><th>Time</th><th>Team</th><th class="num">Bid</th><th><span class="sr-only">What happened</span></th></tr></thead><tbody>' +
       rows.map(function (e) { return '<tr class="' + (e.u ? 'aur-undone' : '') + '"><td>' + esc(when(e.at)) + '</td><td>' + (e.t ? chip(e.t) : 'Commissioner') + '</td><td class="num">' + (e.a != null ? fm(e.a) : '') + '</td><td class="small">' + esc(KIND[e.k] || e.k) + (e.u ? ' (undone)' : '') + '</td></tr>'; }).join('') +
       '</tbody></table><p><button class="btn" onclick="DP.ui.closeModal()">Close</button></p>');
   }
@@ -1812,7 +1812,7 @@
       var n = Math.min(set.caps.length, 6), seasons = []; for (var k = 0; k < n; k++) seasons.push(k);
       var sumBy = function (arr, k) { return arr.reduce(function (a, d) { return a + (d.term > k ? d.pay : 0); }, 0); };
       var leadBy = function (k) { return leads.reduce(function (a, l) { return a + (A.term(S, l.bid) > k ? A.payFor(S, t, l.pid, l.bid) : 0); }, 0); };
-      h += '<h3 class="aur-h3">Cap by season</h3><div class="tbl-wrap"><table class="t aur-capt"><thead><tr><th></th>' + seasons.map(function (k) { return '<th class="num">' + esc(A.season(S, k)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      h += '<h3 class="aur-h3">Cap by season</h3><div class="tbl-wrap"><table class="t aur-capt"><thead><tr><th><span class="sr-only">Season</span></th>' + seasons.map(function (k) { return '<th class="num">' + esc(A.season(S, k)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         '<tr><td>Cap</td>' + seasons.map(function (k) { return '<td class="num">' + fm(set.caps[k]) + '</td>'; }).join('') + '</tr>' +
         (x.cap.adj.some(function (a) { return a; }) ? '<tr><td>Traded cap &amp; adjustments</td>' + seasons.map(function (k) { var a = x.cap.adj[k] || 0; return '<td class="num">' + (a ? (a > 0 ? '+' : '−') + fm(Math.abs(a)) : '–') + '</td>'; }).join('') + '</tr>' : '') +
         '<tr><td>Contracts' + (x.cap.dead && x.cap.dead.some(function (a) { return a; }) ? ' and dead cap' : '') + '</td>' + seasons.map(function (k) { return '<td class="num">−' + fm(x.cap.com[k] || 0) + '</td>'; }).join('') + '</tr>' +
@@ -2039,7 +2039,7 @@
   }
   function teamsAdminHtml() {
     var v = AU.v, tk = v.settings.nomMode === 'tokens' && v.status !== 'setup', srv = AU.conn.mode === 'server';
-    return '<div class="tbl-wrap"><table class="t aur-tedit"><thead><tr><th>Team</th><th class="num">Budget $M</th><th class="num">Open spots</th>' + (tk ? '<th class="num">Nominations</th>' : '') + '<th class="num">Money left</th><th></th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="t aur-tedit"><thead><tr><th>Team</th><th class="num">Budget $M</th><th class="num">Open spots</th>' + (tk ? '<th class="num">Nominations</th>' : '') + '<th class="num">Money left</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
       v.teams.map(function (x) {
         return '<tr><td>' + chip(x.t) + '</td><td class="num"><input type="text" inputmode="decimal" data-keep="tb-' + esc(x.t) + '" data-tb="' + esc(x.t) + '" value="' + inM(x.budget) + '" aria-label="' + esc(x.name) + ' budget"></td>' +
           '<td class="num"><input type="number" min="-50" max="99" data-keep="ts-' + esc(x.t) + '" data-ts="' + esc(x.t) + '" value="' + x.spots + '" aria-label="' + esc(x.name) + ' open spots"></td>' +
@@ -2251,7 +2251,7 @@
       '<label>Most anyone can bid on one player ($M; empty = no limit) <input type="text" name="maxBid" inputmode="decimal" value="' + (s.maxBid ? inM(s.maxBid) : '') + '"></label>' +
       '<label><input type="checkbox" name="reserve"' + (s.reserve ? ' checked' : '') + '> A team always keeps the minimum bid back for each of its other open spots</label></div>' +
       '<p class="small muted">Bigger steps for bigger bids (optional): from a bid of this much, the next bid has to be at least this much higher.</p>' +
-      '<table class="t aur-rows" data-rowsof="tiers"><thead><tr><th>From a bid of $M</th><th>Step $M</th><th></th></tr></thead><tbody>' + (s.stepTiers || []).map(tierRow).join('') + '</tbody></table>' +
+      '<table class="t aur-rows" data-rowsof="tiers"><thead><tr><th>From a bid of $M</th><th>Step $M</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' + (s.stepTiers || []).map(tierRow).join('') + '</tbody></table>' +
       '<p class="controls"><button type="button" class="btn sm ghost" data-rows="tiers">+ Add a bigger step</button></p>' +
       '<h3 class="aur-h3">The cap</h3>' +
       '<label><input type="checkbox" name="capsOn"' + (on ? ' checked' : '') + '> Budgets are cap space: each season\'s cap, plus traded cap, minus the contracts a team already has</label>' +
@@ -2279,7 +2279,7 @@
       '<label>Hometown discount (%) <input type="number" name="htdPct" min="0" max="100" value="' + s.htdPct + '"></label>' +
       '<label>Lowest salary after the discount ($M) <input type="text" name="minSalary" inputmode="decimal" value="' + inM(s.minSalary) + '"></label>' +
       '<label><input type="checkbox" name="wonRfa"' + (s.wonRfa ? ' checked' : '') + '> A player won here who\'s still under 27 when the deal ends is an RFA (off: he goes back to the auction, as every 2026 auction deal on the league\'s sheet does)</label></div>' +
-      '<p class="small muted">Contract years by winning bid:</p><table class="t aur-rows" data-rowsof="bands"><thead><tr><th>From $M</th><th>To $M</th><th>Years</th><th></th></tr></thead><tbody>' + s.bands.map(bandRow).join('') + '</tbody></table>' +
+      '<p class="small muted">Contract years by winning bid:</p><table class="t aur-rows" data-rowsof="bands"><thead><tr><th>From $M</th><th>To $M</th><th>Years</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' + s.bands.map(bandRow).join('') + '</tbody></table>' +
       '<p class="controls"><button type="button" class="btn sm ghost" data-rows="bands">+ Add a row</button></p>' +
       '<label class="aur-lock"><input type="checkbox" name="lockRules"' + (s.lockRules ? ' checked' : '') + '> Lock these rules when the auction starts (a change after that needs "change anyway", and the history says so)</label>';
   }

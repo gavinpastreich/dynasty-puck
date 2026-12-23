@@ -9,6 +9,7 @@
 // headings that skip a level, labels that point nowhere, a focus ring on every kind of control, things to tap under 24 px
 // (44 px for the main button of a page), and with the browser's text at 200% on a phone: nothing off the side or cut off.
 'use strict';
+if (process.env.DP_BROWSER && !/^(chromium|http)$/.test(process.env.DP_BROWSER)) { console.log('✓ runs in Chromium only (the keyboard and the text size are Chromium\'s here)'); process.exit(0); }
 const fs = require('fs');
 const K = require('./page_kit.js');
 const ARG = process.argv.slice(2), ONLY = (ARG.find((a) => !a.startsWith('--')) || '').split(',').filter(Boolean), PART = ['--phone', '--desk', '--keys'].filter((a) => ARG.includes(a)), on = (p) => !PART.length || PART.includes(p);
@@ -123,7 +124,7 @@ function look(o) {
 }
 const audit = async (P, where, o) => {
   const r = await P.evaluate('(' + look.toString() + ')(' + JSON.stringify(o) + ')'); nLook += r.n; r.out.forEach((x) => say(x, where));
-  if (AXE && !o.zoom) { await P.evaluate(AXE); (await P.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], rules: { region: { enabled: false } } }).then((v) => v.violations.map((q) => q.id + ' ' + q.nodes[0].target.join(' ') + ' ' + ((q.nodes[0].any[0] || {}).message || '').slice(0, 120))))).forEach((x) => say('axe: ' + x, where)); }
+  if (AXE && !o.zoom) { await P.evaluate(() => DP.focusScrollers()); await P.evaluate(AXE); (await P.evaluate(() => window.axe.run(document, { preload: false, runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], rules: { region: { enabled: false } } }).then((v) => v.violations.map((q) => q.id + ' ' + q.nodes[0].target.join(' ') + ' ' + ((q.nodes[0].any[0] || {}).message || '').slice(0, 120))))).forEach((x) => say('axe: ' + x, where)); }
 };
 
 const theme = (P, t) => P.evaluate((x) => { document.documentElement.dataset.theme = x; }, t);
@@ -232,7 +233,7 @@ async function auctionPages(browser, phone) {
   for (const phone of [false, true]) {
     if (!on(phone ? '--phone' : '--desk')) continue;
     const S = await K.open({ browser, team: TEAM, phone });
-    const R = ONLY.length ? ONLY : (await K.routes(S.page)).concat(['team/' + TEAM + '?view=season', 'team/' + TEAM + '?view=strat', 'team/' + TEAM + '?view=roster', 'player/*05w9c*', 'player/*0457k*', 'cats?view=mine', 'rules?view=methods', 'mypage?edit=1']);
+    const R = ONLY.length ? ONLY : (await K.routes(S.page)).concat(['team/' + TEAM + '?view=season', 'team/' + TEAM + '?view=strat', 'team/' + TEAM + '?view=roster', 'draft?tab=day', 'player/*05w9c*', 'player/*0457k*', 'cats?view=mine', 'rules?view=methods', 'mypage?edit=1']);
     for (const h of R) await onePage(S, h, phone);
     if (!ONLY.length) { await K.go(S.page, 'players'); await S.page.evaluate(() => DP.quickOpen(DP.E.P[0].id)); await S.page.waitForTimeout(250); await audit(S.page, 'the quick view' + (phone ? ' (phone)' : ''), { contrast: 1, names: 1, focus: !phone, touch: phone }); }
     await S.ctx.close();

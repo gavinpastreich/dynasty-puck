@@ -2,7 +2,7 @@
 // and report page errors, "Something went wrong" renders and junk text (NaN, undefined, [object Object], Infinity).
 //   PW_PATH=... node tools/test/interact_check.js [routes...]
 //   DP_PHONE=1 node tools/test/interact_check.js [routes...]   (at phone width)
-const onAsk = require('./ask_kit');
+const onAsk = require('./ask_kit'), { settle } = require('./page_kit');   // (settle: until the page has stopped changing, at most so many ms)
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
@@ -37,7 +37,7 @@ const SKIP_BTN = /test|send|subscribe|unsubscribe|copy|download|csv|reset all|cl
     if (out.length) { problems++; console.log('✗', label); out.forEach((o) => console.log('    ', o)); }
   };
   for (const r of ROUTES) {
-    await page.goto(URL + r); await page.waitForTimeout(r.startsWith('team') || r === 'home' ? 2500 : 1200);
+    await page.goto(URL + r); await page.waitForFunction(() => window.DP && document.querySelector('#main .foot')); await settle(page, 2500);
     await check(r + ' (load)');
     const base = await page.evaluate(() => location.hash);
     // describe controls once; re-find them by index after each action (renders replace the DOM)
@@ -62,11 +62,11 @@ const SKIP_BTN = /test|send|subscribe|unsubscribe|copy|download|csv|reset all|cl
         }, a);
         if (!did) continue;
         actions++;
-        await page.waitForTimeout(a.kind === 'btn' ? 1200 : 450);
+        await settle(page, a.kind === 'btn' ? 2500 : 1500);
         await check(label);
         const now = await page.evaluate(() => location.hash);
-        if (now !== base || a.kind === 'select' || a.kind === 'tab') { await page.goto(URL + r); await page.waitForTimeout(900); errs.length = 0; }
-      } catch (e) { problems++; console.log('✗', label, 'threw', e.message.slice(0, 160)); await page.goto(URL + r); await page.waitForTimeout(900); }
+        if (now !== base || a.kind === 'select' || a.kind === 'tab') { await page.goto(URL + r); await settle(page, 1500); errs.length = 0; }
+      } catch (e) { problems++; console.log('✗', label, 'threw', e.message.slice(0, 160)); await page.goto(URL + r); await settle(page, 1500); }
     }
     console.log('·', r, plan.length, 'controls');
   }

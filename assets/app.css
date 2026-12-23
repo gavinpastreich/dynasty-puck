@@ -201,7 +201,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .callout.bad > .gi:first-child, .callout.bad > b:first-child, .callout.bad > .gi:first-child + b { color: var(--bad); }
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
 /* the small print behind a page: closed until asked for */
-details.fine { margin: 6px 0 12px; } .callout details.fine { margin: 4px 0 0; }
+details.fine { margin: 6px 0 12px; } details.fine > summary { min-height: 24px; } .callout details.fine { margin: 4px 0 0; }
 .list-plain li > .u-right a { white-space: nowrap; }
 /* a player, his number and a button: at large text the button goes under them instead of past the edge */
 @media (max-width: 600px) { .list-plain li:has(> .pc ~ .u-right ~ .btn) { flex-wrap: wrap; } .list-plain li:has(> .pc ~ .u-right ~ .btn) > .pc { flex: 1 1 9rem; min-width: 0; } .list-plain li > .pc ~ .u-right ~ .btn { margin-left: auto; } }
@@ -2190,7 +2190,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
   .probrow { grid-template-columns: 2.9em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } .catbar { grid-template-columns: 3em minmax(0, 1fr) 3em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; }
   .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }
-  .list-plain li, .card > h2, .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
+  .list-plain li, .card > h2, .card > h2:has(> .u-right.btn:last-child), .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
 }
 
 /* ---------- Settings: a name, its control, and under them what it does */
