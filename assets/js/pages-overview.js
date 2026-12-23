@@ -259,7 +259,7 @@
     var E = DP.E, L = DP.league, items = [];
     // live changes came since the nightly build's Fantrax copy: "today" only when that copy is a day old at most
     var fd = U.fxDate(), old = fd && DP.live.at && DP.live.at - fd > 1.5 * 864e5;
-    (DP.live.changes || []).forEach(function (c) { items.push('<li><span class="badge good">' + (old ? 'since ' + esc(U.date(fd)) : 'today') + '</span> ' + DP.live.describe(c) + '</li>'); });
+    (DP.live.lines ? DP.live.lines() : []).forEach(function (x) { items.push('<li><span class="badge good">' + (old ? 'since ' + esc(U.date(fd)) : 'today') + '</span> ' + x + '</li>'); });
     var told = [];   // a trade is one line, not one for every player and pick in it
     (L.moves || []).slice().reverse().forEach(function (m) {
       var tr = E.tradeOf(m);

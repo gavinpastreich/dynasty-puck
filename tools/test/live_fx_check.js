@@ -91,6 +91,18 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const panel = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
   ok(/as Fantrax had them at/.test(panel) && /1 change since the nightly update/.test(panel), 'the panel says when Fantrax had them and lists the change');
 
+  // a trade reads as one line, with who got whom; a player going one way, a drop and cap space have their own
+  const say = await page.evaluate(() => {
+    const E = DP.E, T = E.teams, was = DP.live.changes, mv = (a, i, b) => ({ type: 'move', p: E.rosters[a][i], from: a, to: b, ct: 'BID', sal: 1e6 }), text = (l) => { DP.live.changes = l; const d = document.createElement('div'); return DP.live.lines().map((h) => { d.innerHTML = h; return d.textContent; }); };
+    const n = (a, i) => E.rosters[a][i].n, nm = E.teamName, x = {
+      two: text([mv(T[0], 0, T[1]), mv(T[2], 0, T[3]), mv(T[1], 0, T[0]), mv(T[0], 1, T[1]), { type: 'drop', p: E.rosters[T[4]][0], from: T[4] }]),
+      three: text([mv(T[0], 0, T[1]), mv(T[1], 0, T[2]), mv(T[2], 0, T[0])]), both: text([mv(T[0], 0, T[1]), mv(T[1], 0, T[0]), mv(T[0], 1, T[2]), mv(T[2], 0, T[0])]) };
+    DP.live.changes = was;
+    return Object.assign(x, { want: `Trade: ${nm[T[0]]} got ${n(T[1], 0)}; ${nm[T[1]]} got ${n(T[0], 0)}, ${n(T[0], 1)}` });
+  });
+  ok(say.two.length === 3 && say.two[0] === say.want && / → /.test(say.two[1]) && / dropped /.test(say.two[2]), `a trade since the nightly update is one line (${JSON.stringify(say.two)})`);
+  ok(say.three.length === 1 && say.three[0].split(' got ').length === 4 && say.both.length === 2, `... also with three teams, and two trades of one team stay two (${JSON.stringify([say.three, say.both])})`);
+
   // "Check again" on the same visit: the players carry the new rosters by now, and the panel still lists what changed
   const again = async (go) => {
     await page.evaluate(() => { if (!document.querySelector('.modal-bg.open')) document.querySelector('#livebtn').click(); }); await page.waitForTimeout(150); if (go) await go(); await page.evaluate(() => document.querySelector('.modal-bg.open [data-live="sync"]').click());

@@ -38,7 +38,7 @@
     var fp = U.qs('#fx-live'); if (fp) fp.innerHTML = live.panel();   // the Data page's copy of the panel follows the state
     var b = U.qs('#livebtn'); if (!b) return;
     var st = live.state, t = live.at ? live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    var n = live.changes.length;
+    var n = live.lines().length;
     // Fantrax data days old (no key): the chip shows its date, on a phone too, where the other labels hide (fourth HQ
     // usability test: a bare dot said nothing)
     var old = st !== 'ok' && st !== 'loading' && U.fxStale() && U.fxDate();
@@ -195,6 +195,29 @@
     return DP.ui.plink(p) + ' (' + esc(U.teamName(c.to)) + '): ' + esc(c.was[0]) + ' ' + U.m(c.was[1] / 1e6) + ' → ' + money(c.sal);
   };
 
+  // the changes as lines: a trade is one ("Trade: A got X, Y; B got Z"), not one for every player in it. Players going both ways
+  // between two teams are a trade; so are the ones left over among teams that each gave and got somebody (three teams)
+  live.lines = function () {
+    var C = live.changes || [], mv = C.filter(function (c) { return c.type === 'move'; }), told = [], out = [];
+    var trade = function (list) {
+      if (!DP.tradeGot) return null;
+      return DP.tradeGot({ teams: U.uniq(list.map(function (c) { return c.from; }).concat(list.map(function (c) { return c.to; }))), moves: list.map(function (c) { return { kind: 'player', id: c.p.id, to: c.to, from: c.from }; }) }, function (t) { return esc(U.teamName(t)); });
+    };
+    var pair = function (c) { var L = mv.filter(function (x) { return (x.from === c.from && x.to === c.to) || (x.from === c.to && x.to === c.from); }); return L.some(function (x) { return x.from === c.to; }) ? L : null; };
+    var rest = mv.filter(function (c) { return !pair(c); });
+    var ring = function (c) {
+      var L = [c], T = [c.from, c.to], n = 0; while (n !== L.length) { n = L.length; rest.forEach(function (x) { if (L.indexOf(x) < 0 && (T.indexOf(x.from) >= 0 || T.indexOf(x.to) >= 0)) { L.push(x); T.push(x.from, x.to); } }); }
+      return L.length > 2 && T.every(function (t) { return L.some(function (x) { return x.from === t; }) && L.some(function (x) { return x.to === t; }); }) ? L : null;
+    };
+    C.forEach(function (c) {
+      if (told.indexOf(c) >= 0) return;
+      var L = c.type === 'move' ? pair(c) || ring(c) : null, h = L && trade(L);
+      if (h) told = told.concat(L);
+      out.push(h || live.describe(c));
+    });
+    return out;
+  };
+
   // how long ago Fantrax was last read, from now (not from the build: Tue to Fri is 3 days, not "2 days")
   live.ago = function () {
     var d = U.fxDate(); if (!d) return '';
@@ -215,8 +238,8 @@
     if (!FX) return h + '<p class="small">' + ((((DP.league || {}).fantrax) || {}).source === 'league-server' ? 'The league lives on the league server, so nothing comes from Fantrax.' : 'No Fantrax league is set up.') + '</p>';
     if (live.state === 'ok') {
       h += '<p class="small">Rosters, lineups and standings as Fantrax had them at <b>' + esc(U.leagueTime(live.at, { month: 'short', day: 'numeric' })) + '</b> (lineups for week ' + live.period + '). On game days they are read again every half hour, and every 15 minutes while games are on. ' +
-        (live.changes.length ? live.changes.length + ' change' + (live.changes.length > 1 ? 's' : '') + ' since the nightly update:' : 'Nothing changed since the nightly update.') + '</p>';
-      if (live.changes.length) h += '<ul class="small">' + live.changes.map(function (c) { return '<li>' + live.describe(c) + '</li>'; }).join('') + '</ul>';
+        (live.changes.length ? live.lines().length + ' change' + (live.lines().length > 1 ? 's' : '') + ' since the nightly update:' : 'Nothing changed since the nightly update.') + '</p>';
+      if (live.changes.length) h += '<ul class="small">' + live.lines().map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
       if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly update; they appear here after the next one.</p>';
     } else if (live.state === 'fail' || live.state === 'nightly') {
       h += live.state === 'fail' ? '<p class="small"' + (live.err ? ' title="' + esc(live.err) + '"' : '') + '><span class="bad">Today\'s newest rosters didn\'t load (no signal?).</span> You see the ones from ' + (U.fxText() ? '<b>' + esc(U.fxText()) + '</b>' : 'the nightly update') + '. "Check again" tries once more.</p>'
