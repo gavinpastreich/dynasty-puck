@@ -149,7 +149,7 @@
     }).join(' · or ') + '. Numbers = what the whole deal is then worth to each team.</p>';
   }
 
-  DP._counterOffer = counterOffer; DP._balancer = balancer;   // for tools/test/check_season.js
+  DP._tradeDecode = decode; DP._counterOffer = counterOffer; DP._balancer = balancer;   // for tools/test/check_season.js
 
   function assetName(a) {
     var E = DP.E;
@@ -175,7 +175,8 @@
 
   // encode / decode trade assets in the URL: p:ID>TO | k:YEAR-RD-ORIG>TO | c:AMOUNT($M):FROM>TO (cap space)
   // a player or pick that no longer has an owner (dropped since the link was made) is left out; lost gets his name
-  function decode(str, lost) {
+  // lost: names of players on no team any more; done: assets already on the team this link sends them to
+  function decode(str, lost, done) {
     var E = DP.E;
     return (str || '').split('|').filter(Boolean).map(function (s) {
       var m = s.split('>'), to = m[1], id = m[0];
@@ -187,7 +188,8 @@
       }
       return null;
     }).filter(function (m) {
-      if (!m) return false; if (E.rosters[m.from] && E.rosters[m.to]) return m.from !== m.to;
+      if (!m) return false;
+      if (E.rosters[m.from] && E.rosters[m.to]) { if (done && m.from === m.to) done.push(m.asset.p ? m.asset.p.n : E.pickLabel(m.asset.pk)); return m.from !== m.to; }
       if (lost && !E.rosters[m.from] && m.asset.p) lost.push(m.asset.p.n); return false;
     });
   }
@@ -201,7 +203,7 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
       var teams = (q.t || '').split(',').filter(function (t) { return E.rosters[t]; });
-      var lost = [], moves = decode(q.a, lost);
+      var lost = [], done = [], moves = decode(q.a, lost, done), asked = teams.slice();
       if (q.p && E.byId[q.p] && E.byId[q.p].gm) { // "trade for this player"
         var tp = E.byId[q.p], mine = me && me !== tp.gm ? me : null;
         teams = U.uniq([mine || E.teams.find(function (t) { return t !== tp.gm; }), tp.gm]);
@@ -216,6 +218,10 @@
       var go = function (o) { DP.go('trade', null, state(o)); };
 
       var h = '<div class="page-head"><h1>🔁 Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
+      // an old link from the chat: the deal went through (it opened as an empty page), or a player has moved on since (his new
+      // team joined the deal without a word)
+      if (done.length) h += '<div class="callout">' + (moves.some(function (m) { return m.asset.kind !== 'cap'; }) ? 'Part of this deal has' : 'This deal has') + ' gone through: ' + done.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (done.length > 1 ? ' are' : ' is') + ' already on the team it sends them to. <a href="#/history">Trade History →</a></div>';
+      if (asked.length > 1) moves.filter(function (m) { return m.asset.p && asked.indexOf(m.from) < 0; }).forEach(function (m) { h += '<div class="callout warn"><b>' + esc(m.asset.p.n) + '</b> is on ' + esc(U.teamName(m.from)) + ' now, so this isn\'t the deal the link was made for any more.</div>'; });
       if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
         (teams.length < 4 ? '<button class="btn sm" id="tr-addteam">＋ Add team</button>' : '') + (teams.length > 2 ? '<button class="btn sm ghost" id="tr-rmteam">− Remove last team</button>' : '') +

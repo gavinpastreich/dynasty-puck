@@ -1700,5 +1700,18 @@ if (E.actual() && !E.actual().odd) {
   DP.state = st0;
 }
 
+// ---- an old trade link; what an older version left on the device; an odd address
+{
+  const [a, b, c] = E.teams, pa = E.rosters[a][0], pb = E.rosters[b][0], lost = [], done = [];
+  const mv = DP._tradeDecode(`p:${pa.id}>${a}|p:${pb.id}>${a}|p:${pb.id}>${c}`, lost, done);
+  ok(done.join() === pa.n && !lost.length && mv.length === 2 && mv.every((m) => m.from === b), 'trade link: a player already on the team it sends him to is named as done');
+  const ls0 = global.localStorage, loc0 = global.location, kv = { dp_x: '"text"', dp_y: '[1]', dp_z: '{"a":1}' };
+  try { Object.defineProperty(global, 'localStorage', { value: { getItem: (k) => (k in kv ? kv[k] : null), setItem() {} }, configurable: true, writable: true });
+    ok(JSON.stringify([U.store.get('x', []), U.store.get('x', {}), U.store.get('y', []), U.store.get('z', {}), U.store.get('z', []), U.store.get('x', '')]) === '[[],{},[1],{"a":1},[],"text"]', 'saved on the device: another kind of value than expected is ignored');
+    global.location = { hash: '#/team/constructor' }; ok(U.parseHash().arg === null, 'an odd address is no team');
+    global.location = { hash: '#/team/' + a }; ok(U.parseHash().arg === a, 'a team address is that team');
+  } finally { Object.defineProperty(global, 'localStorage', { value: ls0, configurable: true, writable: true }); global.location = loc0; }
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
