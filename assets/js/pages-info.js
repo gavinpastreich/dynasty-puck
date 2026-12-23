@@ -17,7 +17,7 @@
     title: 'Schedule Tools',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, tab = q.tab || 'heat', me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('schedule') + 'Schedule Tools</h1><p class="sub">Real ' + DP.sy(0) + ' NHL schedule (' + E.GP_SEASON + ' games per team, ' + U.date(E.dateOfDay(0)) + ' – ' + U.date(E.dateOfDay(Object.keys(DP.nhl.sched).reduce(function (m, t) { return DP.nhl.sched[t].reduce(function (x, g) { return Math.max(x, g[0]); }, m); }, 0))) + ') mapped onto the league\'s fantasy weeks. With a weekly lineup lock, games per week drive everything.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('schedule') + 'Schedule Tools</h1><p class="sub">Real ' + DP.sy(0) + ' NHL schedule (' + E.GP_SEASON + ' games per team, ' + U.date(E.dateOfDay(0)) + ' – ' + U.date(E.dateOfDay(Object.keys(DP.nhl.sched).reduce(function (m, t) { return DP.nhl.sched[t].reduce(function (x, g) { return Math.max(x, g[0]); }, m); }, 0))) + ') in the league\'s weeks: lineups lock for the week, so a team\'s number of games counts.</p></div>';
       h += '<div class="tabs">' + [['heat', 'NHL games per week'], ['goalie', 'Goalie planner'], ['opp', 'Opponents']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sc-body"></div>';
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('schedule', null, { tab: b.dataset.tab }); }); });
@@ -61,7 +61,7 @@
     title: 'Injuries & Depth',
     render: function (el) {
       var E = DP.E, R = DP.research || {}, inj = (R.injuries && R.injuries.items) || [], dep = R.depth || null, me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('injuries') + 'Injuries & Depth</h1><p class="sub">Who is hurt and for how long, and each NHL team\'s power-play units and goalie tandem, from Daily Faceoff team pages read nightly, each with a source and date. Owned players are flagged with their Dynasty Puck team.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('injuries') + 'Injuries & Depth</h1><p class="sub">Who is hurt and for how long, and each NHL team\'s power-play units and goalies, from Daily Faceoff every night.</p></div>';
       if (!inj.length && !dep) { el.innerHTML = h + '<div class="callout warn">Injury research is compiled at build time (tools/research/injuries.json) and will appear here once available.</div>'; return; }
       var norm = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
       var idx = {}, byLast = {}; E.P.forEach(function (p) { idx[norm(p.n)] = p; var k = norm(String(p.n).split(' ').slice(1).join(' ')) + '|' + (p.nt || p.t || ''); byLast[k] = byLast[k] === undefined ? p : null; });

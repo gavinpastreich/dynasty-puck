@@ -242,7 +242,7 @@
     render: function (el, hsh) {
       var E = DP.E, M = DP.meta, R = E.RULES, f = E.fitLeagueLens(), q = (hsh && hsh.q) || {};
       var PO = M.playoffs || {}, sig = E.CATS.map(function (c, i) { return '<tr><td><b>' + esc(c.l) + '</b></td><td>' + esc(c.name) + '</td><td class="num">' + (c.ratio ? E.sigTeamMu[i].toFixed(3) : U.fmt(E.sigTeamMu[i], 1)) + '</td><td class="num">' + (c.ratio ? E.SIG[i].toFixed(3) : U.fmt(E.SIG[i], 1)) + '</td><td class="num">' + (E.W8[c.k] < 0.01 ? E.W8[c.k].toFixed(4) : E.W8[c.k].toFixed(3)) + '</td></tr>'; }).join('');
-      var h = '<div class="page-head"><h1>' + ui.icon('rules') + 'Rules & Methods</h1><p class="sub">League rules as this app understands them, how every number is calculated, where the data comes from, and every assumption. If something here is wrong, tell the commissioner and it gets fixed at the source.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('rules') + 'Rules & Methods</h1><p class="sub">The league\'s rules as this site understands them, how every number is worked out and where the data comes from. Something wrong? Tell the commissioner.</p></div>';
       var V = ui.views([['rules', 'League rules'], ['methods', 'How the numbers are made'], ['sources', 'Data sources']], q.find ? 'methods' : q.view, 'rulesView', 'Rules & Methods views');
       h += V.html;
       h += leagueRules() + '<div class="grid g2">';

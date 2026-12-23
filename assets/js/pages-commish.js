@@ -110,7 +110,7 @@
       var flags = X.teams.filter(function (r) { return r.space < 0 || r.ar > X.lim; }).length + X.late.length;
       // with old Fantrax rosters the cap and roster checks are as of that day, not now: no green light on them
       var stale = U.fxStale(), fxDay = stale && U.fxDate() ? U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-      var h = '<div class="page-head"><h1>' + ui.icon('commish') + 'Commissioner Checks</h1><p class="sub">The league rules, watched from the nightly Fantrax sync, the weekly results and Daily Faceoff\'s injury lists. These are flags to look at, not rulings: Fantrax enforces most limits itself and a flag can have a good reason.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('commish') + 'Commissioner Checks</h1><p class="sub">The league rules, checked every night against Fantrax, the weekly results and the injury lists. Flags to look at, not rulings: one can have a good reason.</p></div>';
       // one list to act on (4.9), with a message for each manager
       var W = DP.commishWeek(X), wn = X.wi !== null ? E.weeks[X.wi] : null, told = W.filter(function (x) { return x.say; });
       DP.chat.make.cmweek = function (k) {

@@ -94,7 +94,7 @@
     title: 'Pickup Planner',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = q.team || DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('pickup') + 'Pickup Planner</h1><p class="sub">The free agents that most raise your expected category wins against your opponent in the week you choose (it opens on the next one to lock): his NHL games that week, your lineup re-optimized with him in it, against their lineup. Plus the roster spot and the cap. Projections are model estimates; season-long fit is on the <a href="#/fa">Free Agents</a> page.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('pickup') + 'Pickup Planner</h1><p class="sub">The free agents who would win you the most categories in the week you choose, by the model\'s projections, with your best lineup around them. For the whole season: <a href="#/fa">Free Agents</a>.</p></div>';
       if (!me) { el.innerHTML = h; ui.needTeam(el.appendChild(document.createElement('div')), 'pickups for your team'); return; }
       var lw = E.lockWeek(), wi = lw !== null && +q.w - 1 > lw ? +q.w - 1 : lw;   // (an old link to a week that has locked: the next one)
       if (wi === null || wi === undefined) { el.innerHTML = h + '<div class="callout">No lineup locks left this season.</div>'; return; }

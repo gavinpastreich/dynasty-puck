@@ -40,7 +40,7 @@
     title: 'Breakout Watch',
     render: function (el, hsh) {
       var me = DP.state.team, q = hsh.q;
-      var h = '<div class="page-head"><h1>' + ui.icon('breakout') + 'Breakout Watch</h1><p class="sub">Young skaters (25 and under, 5+ NHL games) showing the signs that come before a breakout: producing above their preseason projection in our categories, a bigger role on the depth chart, promotions in the last 30 days, more ice time than last season and a hot last two weeks. A documented signal to look closer at, not a forecast (the weights are under the table).</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('breakout') + 'Breakout Watch</h1><p class="sub">Young skaters (25 and under, 5+ NHL games) showing the signs that come before a breakout: producing above their preseason projection in our categories, a bigger role on the depth chart, promotions in the last 30 days, more ice time than last season and a hot last two weeks. A reason to look closer, not a forecast (the weights are under the table).</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the depth charts…</p></div>';
       DP.loadDepthLog(function (L) { (DP.loadComps || function (cb) { cb(null); })(function (CP) {
         var box = U.qs('.lz', el); if (!box) return;

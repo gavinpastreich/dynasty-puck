@@ -254,7 +254,7 @@
       var n = hsh.q.w === 'next' ? next : +hsh.q.w;
       if (!isDone(n) && !E.weeks[n - 1]) n = last || next;
       var recap = isDone(n), wn = E.weeks[n - 1], PR = DP.poResults(n), D = recap ? DP.weeklyData(n) : null, w = recap ? D.w : null;
-      var h = '<div class="page-head"><h1>' + ui.icon('weekly') + 'The Weekly</h1><p class="sub">The league\'s week, written up from the site\'s own numbers: a preview of every matchup before it is played, the recap after. Copy either into the league chat.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('weekly') + 'The Weekly</h1><p class="sub">A preview of every matchup before the week is played, the recap after. Copy either into the league chat.</p></div>';
       var opt = function (x, k) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>' + U.wk(E.weeks[x.n - 1]) + ' · ' + esc(k === 'r' ? day(x.from) + '–' + day(x.to) : U.date(new Date(x.start + 'T12:00:00Z')) + '–' + U.date(new Date(x.end + 'T12:00:00Z'))) + '</option>'; };
       var ahead = E.weeks.filter(function (x) { return !isDone(x.n) && x.n > last && (hasGames(x.n) || x.n === n); });   // a playoff round is listed once its pairs are known
       var quick = [last ? [last, 'Last week'] : null, planned ? [next, 'Next week'] : null].filter(Boolean);
