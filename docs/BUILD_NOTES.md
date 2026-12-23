@@ -3581,6 +3581,18 @@ teams and players, "what is ..." looks wider), and a finger held for half a seco
 until now only a mouse could read. The tap that would follow is swallowed, so a held heading doesn't sort its table. A new short
 name on the site needs a line here; a new table heading needs its `title`. Test: `tools/test/words_check.js`.
 
+## The search box answers questions (2026-12-23, staging)
+
+`assets/js/answers.js` (`DP.answers(typed)`) gives the answer itself, above the other results, to a simple question: week locks, the
+trade deadline, the playoffs' dates, first place, most cap space; for a team (or "my"): opponent this week, next week or in a given
+week, last week's result, cap space, record, playoff and title odds, draft picks; for a player: whose he is, contract, injury, value,
+next games, age. `WHAT` is the list: the words that name the subject, what it is about, the function that answers. A line is only given
+when **every** word typed is understood (the subject, a team or player found by name, a small word), so page names and half sentences
+stay with the search as it was. The numbers come from the functions the pages use (`E.teamCap`, `DP.standPlace`, `DP.poPct`, ...), and
+nothing is simulated for it: without tonight's precomputed season the odds line stays away. A last name shared by several gives a line
+each (three at most, not the ones nobody has or would want). With nothing typed, the list ends with three examples. Test:
+`tools/test/answers_check.js` (every team by its name and by one word of it, 150 players, 30 things it must leave alone).
+
 ## Small things around "your own" (2026-12-23, staging)
 
 - **The number on My team** (phones): the red and orange lines of "What needs you today" (`DP.needs`, `DP.needBadge` in needs.js). It

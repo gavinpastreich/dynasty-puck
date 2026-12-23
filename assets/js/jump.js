@@ -2,7 +2,8 @@
    teams, actions ("dark mode", "switch team", "compare makar and hughes") and players. Opened with "/", Ctrl or Cmd + K,
    or the box itself. Accents, dots and apostrophes don't matter, a typo or two is forgiven when nothing matches as
    typed, and what was opened last comes first. Grew out of the search in app.js (page names from DP.NAV, their extra
-   words from DP.PAGE_WORDS). Kept on this device: dp_jump, the last things opened. Test: tools/test/quick_check.js. */
+   words from DP.PAGE_WORDS). A question ("cap space gators", "who has makar") is answered on the spot (answers.js). Kept on
+   this device: dp_jump, the last things opened. Test: tools/test/quick_check.js. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
@@ -122,6 +123,12 @@
     return A;
   }
   var top = function (ws, L, n, fuzzy) { return L.map(function (x) { return [rate(ws, x, fuzzy), x]; }).filter(function (r) { return r[0] !== null; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n); };
+  // for the answers (answers.js): the one team meant by these words, and the players (a last name can be several), by name only
+  DP.jumpTeam = function (text) { var r = top(ask(text), teams(), 1)[0]; return r && r[0] < 2 ? r[1].code : null; };
+  DP.jumpPeople = function (text) {
+    var r = top(ask(text), players(), 8), P = r.filter(function (x) { return x[0] < 2 && x[0] <= r[0][0] + 0.05; }).map(function (x) { return x[1].p; }), K = P.filter(function (p) { return p.gm || p.DV >= 0.05; });
+    return (K.length ? K : P).slice(0, 3);   // (of several by that name, not the ones nobody has or would want)
+  };
   var person = function (text, strict) { var w = ask(text); if (!w.length) return []; var r = top(w, players(), 3); if (!r.length && !strict) r = top(w, players(), 3, true); return r.map(function (x) { return x[1].p; }); };
   // "compare makar and hughes", "trade for makar", "watch celebrini", "switch to colganites"
   function orders(q) {
@@ -152,7 +159,7 @@
     });
     return out;
   }
-  var ORDER = { word: 0.5, page: 0, rule: 0.7, team: 1, act: 2, player: 3 }, MAX = { word: 2, page: 5, rule: 2, team: 5, act: 4, player: 10 }, HEAD = { word: 'What it means', page: 'Pages', rule: 'League rules', team: 'Teams', act: 'Actions', player: 'Players' };
+  var ORDER = { word: 0.5, page: 0, rule: 0.7, team: 1, act: 2, player: 3 }, MAX = { word: 2, page: 5, rule: 2, team: 5, act: 4, player: 10 }, HEAD = { ans: 'Answer', word: 'What it means', page: 'Pages', rule: 'League rules', team: 'Teams', act: 'Actions', player: 'Players' };
   var recent = U.store.get('jump', null); if (!Array.isArray(recent)) recent = (U.store.get('recent', []) || []).map(function (id) { return 'player:' + id; });
   var note = function (key) { if (!key) return; recent = [key].concat(recent.filter(function (x) { return x !== key; })).slice(0, 8); U.store.set('jump', recent); };
   DP.recentPlayers = function (n) { return recent.map(function (k) { return /^player:/.test(k) ? DP.E.byId[k.slice(7)] : null; }).filter(Boolean).slice(0, n); };
@@ -172,7 +179,7 @@
       });
     };
     run(false); if (n < 2) run(true);
-    var cmds = orders(q), out = [];
+    var cmds = orders(q), out = DP.answers ? DP.answers(q) : [];
     Object.keys(G).forEach(function (k) { G[k].sort(function (a, b) { return a.s - b.s || a.i - b.i; }); G[k] = G[k].slice(0, MAX[k]); });
     if (cmds.length) G.act = cmds.concat(G.act).slice(0, 5);
     // whole points only between groups, so pages stay above players with an equal match (as the search always had it)
@@ -187,7 +194,10 @@
     var by = {}; pages().concat(rules(), teams(), actions()).forEach(function (x) { by[x.key] = x; });
     var rec = recent.map(function (k) { if (by[k]) return by[k]; var p = /^player:/.test(k) && DP.E.byId[k.slice(7)]; return p ? { kind: 'player', key: k, p: p } : null; }).filter(Boolean).slice(0, 6).map(function (x) { return Object.assign({}, x, { grp: 'Recently opened' }); });
     var has = {}; rec.forEach(function (x) { has[x.key] = 1; });
-    return rec.concat(['act:team', 'act:theme', 'act:custom'].map(function (k) { return by[k]; }).filter(function (x) { return x && !has[x.key]; }));
+    // questions it answers itself (answers.js), as examples: picked, one is typed in
+    var me = DP.state.team, o = DP.meta.gms.filter(function (g) { return g.code !== me; })[0], p = (players().filter(function (x) { return x.p.gm && x.p.gm !== me; })[0] || {}).p;
+    var askL = !DP.answers ? [] : [me ? 'Who do I play next week' : 'When do lineups lock', o && 'Cap space ' + o.name, p && 'Who has ' + p.n.split(' ').slice(1).join(' ')].filter(Boolean).map(function (t) { return { kind: 'act', grp: 'Ask it something', icon: ui.icon('search') || '?', label: t, sub: '', type: t }; });
+    return rec.concat(['act:team', 'act:theme', 'act:custom'].map(function (k) { return by[k]; }).filter(function (x) { return x && !has[x.key]; }), askL);
   }
 
   // the keys the site answers to: "?" lists them, and G then a letter opens a page (the letter within two seconds)
@@ -213,6 +223,7 @@
       var h = '<button type="button" role="option" tabindex="-1" id="gopt' + i + '" data-i="' + i + '" aria-selected="' + (i === hl) + '" class="' + (i === hl ? 'hl' : '') + '">', end = function (s) { return '<span class="u-right small muted">' + s + '</span></button>'; };
       if (x.kind === 'player') return h + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span class="u-right small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
       if (x.kind === 'team') return h + '<span class="pos" aria-hidden="true">' + ui.icon('jersey') + '</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span>' + end('Team Hub');
+      if (x.kind === 'ans') return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span><b>' + esc(x.label) + '</b></span></button>';
       if (x.kind === 'word') return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span><b>' + esc(x.label) + '</b> <span class="small muted">' + esc(x.sub) + '</span></span></button>';
       return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span>' + end(esc(x.sub));
     }
@@ -224,13 +235,14 @@
     function show() {
       var q = inp.value.trim(), h = '', last = null, typed = norm(q).length > 1;
       list = typed ? DP.jumpFind(q) : document.activeElement === inp ? start() : [];
-      if (!typed && !list.length) { shut(); return; }
+      if (!typed && document.activeElement !== inp) { shut(); return; }
       hl = typed && list.length ? 0 : -1;   // the first result is what Enter opens
       list.forEach(function (x, i) { var g = x.grp || HEAD[x.kind]; if (g !== last) { h += '<div class="shead" role="presentation">' + g + '</div>'; last = g; } h += row(x, i); });
       box.innerHTML = h || '<div class="u-pad u-padt u-padb small muted" role="status">Nothing found. Try a player, a team or a page name.</div>';
       box.scrollTop = 0; box.classList.add('open'); box.parentNode.classList.add('on'); inp.setAttribute('aria-expanded', 'true'); mark();
     }
     function pick(x, ev) {
+      if (x.type) { inp.value = x.type; show(); return; }
       shut(); inp.value = ''; inp.blur();
       if (x.kind !== 'player') note(x.key);
       if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else if (DP.quickOpen) DP.quickOpen(x.p.id, ev); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
@@ -254,7 +266,7 @@
     });
     box.addEventListener('mousedown', function (e) { e.preventDefault(); });   // the field keeps the focus (on a phone the results sit in its overlay)
     box.addEventListener('click', function (e) { var b = e.target.closest('button[data-i]'); if (b) pick(list[+b.dataset.i]); });
-    document.addEventListener('click', function (e) { if (!e.target.closest('.search')) shut(); });
+    document.addEventListener('click', function (e) { if (e.target.isConnected && !e.target.closest('.search')) shut(); });   // (an example question that was tapped is gone by now: the list shows its answer)
     // the list closes when the page changes under it (the phone's back swipe) and when Tab leaves the box: left open on a
     // phone it hung off the right edge and the whole page scrolled sideways
     window.addEventListener('hashchange', shut);

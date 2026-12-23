@@ -1,0 +1,59 @@
+// The search box answers questions itself (assets/js/answers.js): what it says against the engine's own numbers for every team and for
+// many players, what it must leave alone, and how it looks and works on a desk and a phone.
+//   node tools/test/answers_check.js      (Playwright; about 30 s)
+const kit = require('./day_kit.js');
+let n = 0, bad = 0;
+const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what + (got === undefined ? '' : ' | ' + JSON.stringify(got).slice(0, 500))); } };
+(async () => {
+  const t0 = Date.now(), { url } = await kit.serve({}), desk = await kit.open({ url, team: 'ROO', phone: false, first: 'standings' }), page = desk.page;
+  const say = (q, p) => (p || page).evaluate((q) => DP.answers(q).map((x) => x.label), q);
+  // about the league and my own team
+  const R = await page.evaluate(() => { const E = DP.E, U = DP.U, lw = E.lockWeek(), me = 'ROO', wk = DP.planWeek(); return { lock: U.wk(E.weeks[lw]), dl: E.deadlineText(), opp: U.teamName(E.opponent(me, wk - 1)), nxt: U.teamName(E.opponent(me, E.nowWeek() + 1)), sp: U.m(E.teamCap(me)[0].space), sp1: U.m(E.teamCap(me)[1].space), pl: U.ord(DP.standPlace(me)), rec: (() => { const r = E.actual().rec[me]; return r.W + '-' + r.L + '-' + r.T; })(), po: E._bsim ? DP.poPct(E._bsim.res.find((x) => x.t === me).po) : null }; });
+  const one = async (qs, words) => { for (const q of qs) { const a = await say(q); ok(a.length === 1 && words.every((w) => w === null || a[0].includes(w)), q, [a, words]); } };
+  await one(['when do lineups lock', 'lock', 'When is the next lineup lock?', 'when do i have to set my lineup by'], [R.lock]);
+  await one(['when is the trade deadline', 'deadline', "when's the deadline?", 'when do trades close'], [R.dl]);
+  await one(['who do i play', 'my opponent', 'opponent', 'who am i playing this week'], [R.opp]);
+  await one(['who do i play next week', 'next opponent'], [R.nxt]);
+  await one(['cap space', 'how much cap space do i have', "what's my cap space", 'my cap', 'how much money do i have left'], [R.sp, R.sp1]);
+  await one(['my record', 'what place am i in', 'my rank'], [R.pl, R.rec]);
+  if (R.po) await one(['playoff odds', 'my playoff chances', 'can i make the playoffs', 'my title odds'], [R.po]);
+  await one(['what week is it'], ['Week ']); await one(['when do the playoffs start', 'when does the season end'], ['playoffs']);
+  // every team, by its name and by one word of it that no other team has
+  const T = await page.evaluate(() => { const E = DP.E, U = DP.U, N = DP.jumpNorm, w = {}; E.teams.forEach((t) => N(U.teamName(t)).split(' ').forEach((x) => { w[x] = (w[x] || 0) + 1; }));
+    return E.teams.map((t) => { const r = E.actual().rec[t], P = E.picksOf(t), y = Math.min(...P.map((p) => p.year)), g = E.history().weeks.filter((x) => x.games && x.games.length).slice(-1)[0].games.find((x) => x.a === t || x.b === t), m = g.a === t ? g.sa : g.sb;
+      return { t, n: U.teamName(t), one: N(U.teamName(t)).split(' ').filter((x) => w[x] === 1 && x.length > 3).slice(-1)[0], sp: U.m(Math.abs(E.teamCap(t)[0].space)), rec: r.W + '-' + r.L + '-' + r.T, opp: U.teamName(E.opponent(t, DP.planWeek() - 1)), nr: P.filter((p) => p.year === y).length, y, last: m.W + '-' + m.L + '-' + m.T }; }); });
+  for (const t of T) for (const name of [t.n, t.one].filter(Boolean)) {
+    const A = await page.evaluate((nm) => ['cap space ' + nm, 'how much cap does ' + nm + ' have', nm + ' record', 'who does ' + nm + ' play', nm + "'s picks", 'did ' + nm + ' win last week'].map((q) => DP.answers(q).map((x) => x.label)), name);
+    ok(A.every((a) => a.length === 1 && a[0].includes(t.n)), name + ': one line each, about that team', A);
+    ok(A[0][0] === A[1][0] && A[0][0].includes(t.sp), name + ': cap space', [A[0], t.sp]); ok(A[2][0].includes(t.rec), name + ': record', A[2]); ok(A[3][0].includes(t.opp), name + ': opponent', A[3]);
+    ok(A[4][0].includes(' ' + t.y + ' picks') && A[4][0].split(' · ')[0].split(': ')[1].split(', ').length === Math.max(1, t.nr), name + ': picks', A[4]); ok(A[5][0].endsWith(t.last), name + ': last week', [A[5], t.last]);
+  }
+  // players: 150 of them, by full name
+  const P = await page.evaluate(() => { const E = DP.E, U = DP.U, seen = {}; E.P.forEach((p) => { seen[DP.jumpNorm(p.n)] = (seen[DP.jumpNorm(p.n)] || 0) + 1; }); const L = E.P.filter((p) => seen[DP.jumpNorm(p.n)] === 1), out = [];
+    for (let i = 0; i < 150; i++) { const p = L[Math.floor(i * L.length / 150)], a = (q) => DP.answers(q).map((x) => x.label), who = a('who has ' + p.n), pay = a(p.n + "'s contract"), val = a(p.n + ' value'), inj = a('is ' + p.n + ' hurt');
+      const bad = []; if (who.length !== 1 || !who[0].startsWith(p.n) || (p.gm ? !who[0].includes(U.teamName(p.gm)) : !/free agent|waivers/.test(who[0]))) bad.push(who);
+      if (pay.length !== 1 || (p.gm && !pay[0].includes((p.sal26 ? U.m(p.sal26) : '$0')))) bad.push(pay); if (val.length !== 1 || !val[0].includes(U.fmt(p.DV, 1))) bad.push(val); if (inj.length !== 1 || /not on the injury/.test(inj[0]) === !!p.inj) bad.push(inj); if (bad.length) out.push([p.n, bad]); }
+    return out; });
+  ok(!P.length, '150 players: whose, contract, value and injury', P.slice(0, 3));
+  ok((await say('hughes contract')).length > 1, 'a last name of several: a line each', await say('hughes contract'));
+  // left alone: pages, words and things it can't know
+  for (const q of ['cap', 'salary', 'standings', 'picks', 'matchup', 'trade value', 'draft pick value', 'rank', 'who has the most goals', 'who should i trade', 'who plays today', 'who is hot', 'back to back', 'punt', 'what is dead cap', 'value', 'play', 'out', 'who to cheer for', 'compare makar and hughes', 'trade for makar', 'sell mackinnon', 'world juniors', 'season sim', 'rats', 'connor mcdavid', '2027', 'my', 'who', 'is', '???', ''])
+    ok(!(await say(q)).length, 'no answer made up for "' + q + '"', await say(q));
+  // in the box: first in the list, Enter opens the page behind it, and it reads whole on a phone
+  await page.keyboard.press('/'); await page.keyboard.type('cap space gators'); await page.waitForTimeout(150);
+  let s = await page.evaluate(() => ({ head: document.querySelector('#gresults .shead').textContent, first: document.querySelector('#gresults button').innerText.trim() })); ok(s.head === 'Answer' && /Worcester Gators.*cap space/.test(s.first), 'box: the answer comes first', s);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(500); ok(/^#\/cap\?.*team=btsay45/.test(await page.evaluate(() => location.hash)) && /Worcester Gators/.test(await page.evaluate(() => document.querySelector('#main').innerText)), 'box: Enter opens that team\'s cap page', await page.evaluate(() => location.hash));
+  // nothing typed: a few examples, and picking one asks it
+  await page.keyboard.press('/'); await page.waitForTimeout(150); s = await page.evaluate(() => ({ heads: [...document.querySelectorAll('#gresults .shead')].map((x) => x.textContent), rows: [...document.querySelectorAll('#gresults button')].map((b) => b.innerText.trim()) }));
+  ok(s.heads.slice(-1)[0] === 'Ask it something' && s.rows.length >= 4, 'box: examples of questions when nothing is typed', s);
+  for (const t of s.rows.slice(-3)) { await page.evaluate((t) => { const i = document.querySelector('#gsearch'); i.value = ''; i.dispatchEvent(new Event('input')); [...document.querySelectorAll('#gresults button')].find((b) => b.innerText.trim() === t).click(); }, t); await page.waitForTimeout(100);
+    const g = await page.evaluate(() => [document.querySelector('#gsearch').value, (document.querySelector('#gresults .shead') || {}).textContent, document.querySelector('#gresults').classList.contains('open')]); ok(g[0] === t && g[1] === 'Answer' && g[2], 'box: "' + t + '" is asked and answered', g); }
+  ok(!desk.errs.length, 'no errors', desk.errs); await desk.browser.close();
+  const ph = await kit.open({ url, team: null, first: 'home' }), pp = ph.page; await pp.evaluate(() => DP.closePicker && DP.closePicker());
+  ok(!(await say('cap space', pp)).length && !(await say('my record', pp)).length && (await say('gators record', pp)).length === 1, 'no team chosen: nothing about "my" team, other teams still');
+  await pp.evaluate(() => DP.setTeam('ROO')); await pp.waitForTimeout(300); await pp.tap('#gsearch'); await pp.keyboard.type('who do i play next week'); await pp.waitForTimeout(200);
+  s = await pp.evaluate(() => { const b = document.querySelector('#gresults button'), t = b.querySelector('b').getBoundingClientRect(), r = b.getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, cut: b.scrollWidth - b.clientWidth, inside: t.right <= r.right && t.bottom <= r.bottom + 1, h: r.height }; });
+  ok(s.over <= 0 && s.cut <= 0 && s.inside && s.h >= 44, 'phone: the whole line shows', s); ok(!ph.errs.length, 'phone: no errors', ph.errs);
+  await ph.browser.close();
+  console.log((bad ? '✗ ' : '✅ ') + (n - bad) + '/' + n + ' checks: the search box answers (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });
