@@ -5,6 +5,7 @@
 'use strict';
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), PORT = +process.env.PORT || 8970;
+const PDF = !/webkit|firefox/.test(process.env.DP_BROWSER || '');   // only Chromium prints to a file for a test: the others are looked at as the printer sees them
 let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + m); };
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
@@ -17,9 +18,9 @@ const lum = (s) => { const m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+)
   const p = await c.newPage(), url = (h) => `http://127.0.0.1:${PORT}/#/${h}`; p.on('pageerror', (e) => errs.push(e.message)); await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const open = async (h) => { await p.goto(url('rules')); await p.goto(url(h)); await p.waitForFunction(() => document.querySelector('#main .card, #main .callout') && !document.querySelector('#main .spin')); await p.waitForTimeout(900); };
   for (const [r, most, words] of PAGES) {
-    await open(r); const buf = await p.pdf({ format: 'Letter' }), k = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length; if (process.env.OUT) fs.writeFileSync(process.env.OUT + r.replace(/\W+/g, '_') + '.pdf', buf);
+    await open(r); if (PDF) { const buf = await p.pdf({ format: 'Letter' }), k = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length; if (process.env.OUT) fs.writeFileSync(process.env.OUT + r.replace(/\W+/g, '_') + '.pdf', buf);
     ok(k >= 1 && k <= most, `${r}: ${k} page${k > 1 ? 's' : ''} of paper (at most ${most})`);
-    ok(await p.evaluate(() => window.__p === 1 && document.documentElement.dataset.theme === 'dark' && !document.querySelector('.prt-h, .prt-v')), `${r}: the site is back in the dark look afterwards`);
+    ok(await p.evaluate(() => window.__p === 1 && document.documentElement.dataset.theme === 'dark' && !document.querySelector('.prt-h, .prt-v')), `${r}: the site is back in the dark look afterwards`); }
     // the same page as the printer sees it
     await p.emulateMedia({ media: 'print' }); await p.setViewportSize({ width: 733, height: 960 }); await p.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
     const s = await p.evaluate(() => { const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden', all = [...document.querySelectorAll('#main *')].filter(vis), T = all.filter((e) => [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim())); return { text: document.querySelector('#main').innerText, head: (document.querySelector('.prt-h') || {}).innerText || '', left: all.filter((e) => e.matches('button,select,textarea,input:not([type=checkbox]):not([type=radio]),.btn')).length, frame: [...document.querySelectorAll('.top,nav.side,.tabbar,.famtabs')].filter(vis).length, body: getComputedStyle(document.body).backgroundColor, cards: [...document.querySelectorAll('#main .card')].filter(vis).map((e) => getComputedStyle(e).backgroundColor), ink: T.filter((e) => e.closest('p,td,h2,li')).slice(0, 400).map((e) => { let b = e, v = ''; for (; b; b = b.parentElement) { v = getComputedStyle(b).backgroundColor; if (v !== 'rgba(0, 0, 0, 0)' && !/, 0?\.[0-4]\d*\)$/.test(v)) break; } return [getComputedStyle(e).color, b ? v : 'rgb(255, 255, 255)', e.textContent.trim().slice(0, 30)]; }), wide: document.documentElement.scrollWidth }; });

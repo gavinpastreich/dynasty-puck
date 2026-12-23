@@ -97,7 +97,7 @@
       rows.sort(function (a, b) { return b.c.k[y0] - a.c.k[y0] || b.avg3 - a.avg3; }).forEach(function (r) {
         // window: the seasons whose projected title share beats an average team's (1 in 14), shown as ranges
         var c = r.c, label = DP.windowLabel(c.share);
-        h += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<div class="tc-sub">' + DP.tierBadge(r.t) + '</div></td>' + lead('<td class="num">' + U.pct(c.odds, 1) + '</td><td class="num">×' + U.fmt(c.k[y0], 2) + '</td>', r.s.map(function (v, y) {
+        h += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<div class="tc-sub">' + DP.tierBadge(r.t) + '</div></td>' + lead('<td class="num">' + DP.poPct(c.odds, 1) + '</td><td class="num">×' + U.fmt(c.k[y0], 2) + '</td>', r.s.map(function (v, y) {
           var t = (v - lo) / (hi - lo || 1);
           return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.fmt(v, 0) + ' WAR</div><div class="tl">' + U.teamName(r.t) + ' · ' + E.YEARS[y] + (y ? ' · projected title share on this roster ' + U.pct(c.share[y], 0) : '') + '</div>') + '">' + U.fmt(v, 0) + '</td>';
         }).join('')) + '<td class="small" style="min-width:140px">' + esc(label).replace(/\d{4}-\d\d/g, '<span class="nw">$&</span>') + '</td><td class="small" style="min-width:110px"><b>' + esc(DP.strategy(r.t).short) + '</b></td></tr>';
@@ -144,10 +144,10 @@
           { k: 'gb', l: 'GB', cls: 'num', v: function (r) { return r.a ? r.a.gb : null; }, f: function (r) { return r.a && r.a.gb ? U.fmt(r.a.gb, 1) : '–'; }, title: 'Games back (Fantrax)' },
           { k: 'proj', l: 'Proj final', cls: 'num', v: function (r) { return r.x ? r.x.pct : null; }, f: recX, title: 'Projected final category record: the real record so far plus the expected categories in the weeks left' },
           { k: 'seed', l: 'Avg seed', cls: 'num', v: function (r) { return r.sim ? -r.sim.avgSeed : null; }, f: function (r) { return r.sim ? U.fmt(r.sim.avgSeed, 1) : '…'; } },
-          { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', title: 'Chance of a top-8 finish (season sim). ' + (DP.midWeekNote ? DP.midWeekNote() : ''), v: function (r) { return r.sim ? r.sim.po : null; }, f: function (r) { return r.sim ? U.pct(r.sim.po) : '…'; } },
+          { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', title: 'Chance of a top-8 finish (season sim). ' + (DP.midWeekNote ? DP.midWeekNote() : ''), v: function (r) { return r.sim ? r.sim.po : null; }, f: function (r) { return r.sim ? DP.poPct(r.sim.po) : '…'; } },
           { k: 'otr', l: 'Odds, 30 days', cls: 'num', title: 'Playoff odds since the night on file nearest 30 days back (nightly season sim; Playoff Picture)', v: function (r) { return r.od; }, f: function (r) { return r.od === undefined || r.od === null ? '' : (DP.oddsSpark ? DP.oddsSpark(r.t, 30, 64, 24) : '') + ' <span class="small">' + ui.delta(r.od * 100, 0) + '</span>'; } },
-          { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.sim ? r.sim.champ : null; }, f: function (r) { return r.sim ? U.pct(r.sim.champ, 1) : '…'; } },
-          { k: 'p1', l: '#1 pick', cls: 'num', v: function (r) { return r.sim ? r.sim.slot[0] : null; }, f: function (r) { return r.sim ? U.pct(r.sim.slot[0], 1) : '…'; }, title: 'Chance of the worst record = first pick in the ' + DP.yr(1) + ' league draft' }
+          { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.sim ? r.sim.champ : null; }, f: function (r) { return r.sim ? DP.poPct(r.sim.champ, 1) : '…'; } },
+          { k: 'p1', l: '#1 pick', cls: 'num', v: function (r) { return r.sim ? r.sim.slot[0] : null; }, f: function (r) { return r.sim ? DP.poPct(r.sim.slot[0], 1) : '…'; }, title: 'Chance of the worst record = first pick in the ' + DP.yr(1) + ' league draft' }
         ]
       });
       if (DP.loadValues) DP.loadValues(function (V) {
@@ -194,14 +194,14 @@
         var inj = E.rosters[g[1]].concat(E.rosters[g[2]]).filter(function (p) { return p.inj && p.r && p.WAR > 2 && E.injuredOut(p, wi); });
         var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
         var lines = [
-          (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.pct(mc.win) + ' / ' + U.pct(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
+          (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.odds(mc.win) + ' / ' + U.odds(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
           '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
           '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.pct(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.pct(B.r.gFail) + ' (Commissioner Checks shows it for the goalies actually set, which can differ).' : '')
         ];
         if (inj.length) lines.push('   Missing: ' + inj.map(function (p) { return p.n + ' (' + U.teamName(p.gm) + ')'; }).join(', ') + '.');
         var sx = stOf[g[1] + '|' + g[2]];
         if (sx) {
-          var stl = [sx.a, sx.b].filter(function (x) { return x.sw >= 0.03; }).map(function (x) { return U.teamName(x.t) + ' ' + U.pct(x.poW) + ' with a win, ' + U.pct(x.poL) + ' with a loss'; });
+          var stl = [sx.a, sx.b].filter(function (x) { return x.sw >= 0.03; }).map(function (x) { return U.teamName(x.t) + ' ' + DP.poPct(x.poW) + ' with a win, ' + DP.poPct(x.poL) + ' with a loss'; });
           if (stl.length) lines.push('   Playoff odds at stake: ' + stl.join('; ') + '.' + (motw === sx ? ' Matchup of the week.' : ''));
         }
         text = text.concat(lines);

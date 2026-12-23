@@ -67,8 +67,8 @@
   DP.scoutOdds = function (X) {
     var them = esc(U.teamName(X.opp)), li = [], same = X.T.eTuned - X.T.eBase <= 0.005, mine = X.me === DP.state.team, who = mine ? 'your' : esc(U.poss(U.teamName(X.me))), set = esc(mine ? U.oppSetText() : U.oppSetText().replace('their', U.poss(U.teamName(X.opp))));
     var tuned = same ? who + ' best lineup' : who + ' lineup tuned for ' + them + ' (below)', full = X.oddsFix || X.odds;
-    if (!same && (X.oddsFix || !X.oFix.length)) li.push('<li><b>' + U.pct(full.win) + '</b> with ' + tuned + '</li>');
-    if (X.oddsFix) li.push('<li><b>' + U.pct(X.odds.win) + '</b> with ' + (same ? tuned : 'that lineup') + ' against ' + set + ', which leaves out ' + X.oFix.slice(0, 3).map(function (p) { return ui.plink(p) + (p.inj ? ' ' + ui.injBadge(p) : ''); }).join(', ') + (X.oFix.length > 3 ? ' and ' + (X.oFix.length - 3) + ' more' : '') + '</li>');
+    if (!same && (X.oddsFix || !X.oFix.length)) li.push('<li><b>' + U.odds(full.win) + '</b> with ' + tuned + '</li>');
+    if (X.oddsFix) li.push('<li><b>' + U.odds(X.odds.win) + '</b> with ' + (same ? tuned : 'that lineup') + ' against ' + set + ', which leaves out ' + X.oFix.slice(0, 3).map(function (p) { return ui.plink(p) + (p.inj ? ' ' + ui.injBadge(p) : ''); }).join(', ') + (X.oFix.length > 3 ? ' and ' + (X.oFix.length - 3) + ' more' : '') + '</li>');
     return li.length ? '<ul class="list-plain small mu-alt">' + li.join('') + '</ul>' : '';
   };
   DP.scoutLineup = function (X) {

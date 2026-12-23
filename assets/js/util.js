@@ -33,6 +33,14 @@
     return (x < 0 && +a > 0 ? '-$' : '$') + a + 'M';
   };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
+  // a chance of something not decided yet: never 0% or 100% ("<1%", ">99%"; with d decimals "<0.1%", ">99.9%"). settled: it is
+  // decided after all (no games left), so 0% and 100% are the truth. The "<" needs no escaping: a tag never starts with a digit
+  U.odds = function (x, d, settled) {
+    var s = U.pct(x, d), v = parseFloat(s); if (settled || isNaN(v)) return s;
+    return v >= 100 ? '>' + (100 - Math.pow(10, -(d || 0))).toFixed(d || 0) + '%' : v <= 0 ? '<' + Math.pow(10, -(d || 0)).toFixed(d || 0) + '%' : s;
+  };
+  // a season's chance (playoffs, title), counted in simulated seasons: all or none of them is only certain once the regular season is over
+  DP.poPct = function (x, d) { return U.odds(x, d, (x === 0 || x === 1) && DP.E.nowWeek() >= DP.E.REG_WEEKS); };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
   // signed number; one that rounds to zero shows plain 0.0 (not -0.0 or +0.0)
   U.sgn = function (x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; var s = U.fmt(x, d === undefined ? 1 : d); if (/^-?0(\.0+)?$/.test(s)) return s.replace(/^-/, ''); return x > 0 ? '+' + s : s; };

@@ -44,7 +44,7 @@
     return '<div class="tbl-wrap"><table class="t dr-t"><thead><tr><th class="num" title="Expected spot in the draft">Exp.</th><th>Team</th><th class="num">#1 pick</th><th class="num">Top 3</th><th>Pick 1 → ' + DP.E.teams.length + '</th><th class="num">Record</th><th class="num">Playoffs</th><th class="num" title="Model value of the team\'s own ' + YEAR + ' picks, all rounds, wherever they are now (the Trade Value Chart shows the same values rescaled to 100)">Picks value, R1–3</th><th>' + YEAR + ' 1st owned by</th></tr></thead><tbody>' +
       D.rows.map(function (r) {
         var o1 = r.r1 ? r.r1.pk.owner : null;
-        return '<tr class="' + (r.t === me ? 'mine' : o1 === me ? 'opp' : '') + '"><td class="num"><b>' + U.fmt(r.exp, 1) + '</b></td><td class="nw">' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num">' + U.pct(r.p1, 1) + '</td><td class="num">' + U.pct(r.top3) + '</td><td>' + heat(r.slot) + '</td><td class="num">' + (r.rec ? r.rec.W + '-' + r.rec.L + '-' + r.rec.T : '–') + '</td><td class="num">' + U.pct(r.po) + '</td><td class="num"><b>' + U.fmt(r.tot, 1) + '</b></td><td class="nw">' +
+        return '<tr class="' + (r.t === me ? 'mine' : o1 === me ? 'opp' : '') + '"><td class="num"><b>' + U.fmt(r.exp, 1) + '</b></td><td class="nw">' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num">' + DP.poPct(r.p1, 1) + '</td><td class="num">' + DP.poPct(r.top3) + '</td><td>' + heat(r.slot) + '</td><td class="num">' + (r.rec ? r.rec.W + '-' + r.rec.L + '-' + r.rec.T : '–') + '</td><td class="num">' + DP.poPct(r.po) + '</td><td class="num"><b>' + U.fmt(r.tot, 1) + '</b></td><td class="nw">' +
           (o1 ? (o1 === r.t ? '<span class="muted small">own pick</span>' : U.teamChip(o1, { link: 1 }) + ' <span class="badge info">traded</span>') + ' <span class="faint small">' + U.fmt(r.r1.v, 1) + '</span>' : '<span class="faint">–</span>') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small muted">Each square is one pick, first to last, darker = likelier. The value counts all three rounds, on the same scale as players.' + (me ? ' A colored edge marks a team whose ' + YEAR + ' 1st you own.' : '') + '</p>';
   };
@@ -55,7 +55,7 @@
       var H = DP.myWidgetHelpers;
       DP.getSim(function (sim) {
         var D = DP.draftRaceData(sim);
-        box.innerHTML = H.list(D.rows.slice(0, o.n || 5).map(function (r) { var o1 = r.r1 ? r.r1.pk.owner : null; return H.li(U.teamChip(r.t, { link: 1 }) + (o1 && o1 !== r.t ? ' <span class="faint small">→ ' + esc(U.teamAbbr(o1)) + '</span>' : ''), '~' + U.fmt(r.exp, 1) + ' <span class="faint small">#1 ' + U.pct(r.p1, 0) + '</span>'); }));
+        box.innerHTML = H.list(D.rows.slice(0, o.n || 5).map(function (r) { var o1 = r.r1 ? r.r1.pk.owner : null; return H.li(U.teamChip(r.t, { link: 1 }) + (o1 && o1 !== r.t ? ' <span class="faint small">→ ' + esc(U.teamAbbr(o1)) + '</span>' : ''), '~' + U.fmt(r.exp, 1) + ' <span class="faint small">#1 ' + DP.poPct(r.p1, 0) + '</span>'); }));
       });
     } });
 })();

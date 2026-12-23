@@ -355,9 +355,9 @@
           var DOWS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
           var when = function (d) { return 'after ' + DOWS[new Date(d + 'T12:00:00Z').getUTCDay()] + '\'s games'; };
           sw.hidden = false;
-          sw.innerHTML = (cb.s.low.p >= 0.35 ? '<b>No real comebacks:</b> every winner was at least ' + U.pct(cb.s.low.p) + ' to win all week.'
-            : cb.s.low.d === null ? '<b>Upset of the week:</b> ' + esc(tn(cb.s.t)) + ' had a ' + U.pct(cb.s.low.p) + ' chance before the week started and beat ' + esc(tn(lose)) + ' ' + sc[0] + '-' + sc[1] + '.'
-            : '<b>Comeback of the week:</b> ' + esc(tn(cb.s.t)) + ' was down to a ' + U.pct(cb.s.low.p) + ' chance ' + esc(when(cb.s.low.d)) + ' and still beat ' + esc(tn(lose)) + ' ' + sc[0] + '-' + sc[1] + '.') +
+          sw.innerHTML = (cb.s.low.p >= 0.35 ? '<b>No real comebacks:</b> every winner was at least ' + U.odds(cb.s.low.p) + ' to win all week.'
+            : cb.s.low.d === null ? '<b>Upset of the week:</b> ' + esc(tn(cb.s.t)) + ' had a ' + U.odds(cb.s.low.p) + ' chance before the week started and beat ' + esc(tn(lose)) + ' ' + sc[0] + '-' + sc[1] + '.'
+            : '<b>Comeback of the week:</b> ' + esc(tn(cb.s.t)) + ' was down to a ' + U.odds(cb.s.low.p) + ' chance ' + esc(when(cb.s.low.d)) + ' and still beat ' + esc(tn(lose)) + ' ' + sc[0] + '-' + sc[1] + '.') +
             (ww && ww !== cb ? ' <b>Wire to wire:</b> ' + esc(tn(ww.s.t)) + ' never dropped below ' + U.pct(ww.s.low.p) + '.' : '') + ' <span class="muted">(win odds rebuilt after each day; <a href="#/live?w=' + n + '">day by day on the scoreboard</a>)</span>';
           if (cb.s.low.p < 0.35) { var fb = U.qs('#wk-flow', el); if (fb) fb.innerHTML = '<div class="u-mt card"><h2>' + (cb.s.low.d === null ? 'How the upset happened' : 'How the comeback happened') + '</h2><div class="hint">' + esc(U.poss(tn(cb.f.a))) + ' chance to win after each day (above the line = ' + esc(U.teamAbbr(cb.f.a)) + ' favored). Numbers under the days = categories each side led.</div>' + DP.flowChart(cb.f) + '</div>'; }
         }

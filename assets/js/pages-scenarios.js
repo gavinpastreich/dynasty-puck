@@ -49,9 +49,9 @@
       h += weeks.map(function (n) {
         var G = DP.meta.h2h.filter(function (g) { return g[0] === n; }), live = sc && sc.week === n && sc.teams && DP.liveOdds;
         return '<h3>Week ' + n + (live ? ' <span class="badge warn">being played</span>' : '') + '</h3><div class="scn">' + G.map(function (g) {
-          var k = n + '|' + g[1] + '|' + g[2], v = P[k] || 0, od = live ? DP.liveOdds(g[1], g[2]) : null;
+          var k = n + '|' + g[1] + '|' + g[2], v = P[k] || 0, od = live ? DP.liveOdds(g[1], g[2]) : null, over = DP.liveOver(od);
           var mc = od ? { win: od.win, loss: od.loss } : DP.bestOdds(n - 1, g[1]);   // the Weekly Preview's number
-          var btn = function (val, t, pct) { return '<button class="scn-b' + (v === val ? ' on' : '') + '" data-k="' + esc(k) + '" data-v="' + val + '" aria-pressed="' + (v === val) + '"' + (t ? ' title="' + esc(U.teamName(t)) + ' wins"' : ' title="No pick: simulated"') + '>' + (t ? U.teamBadge(t) + ' <span class="scn-nm">' + esc(U.teamName(t)) + '</span> <span class="faint small">' + U.pct(pct) + '</span>' : '<span class="small">no pick</span>') + '</button>'; };
+          var btn = function (val, t, pct) { return '<button class="scn-b' + (v === val ? ' on' : '') + '" data-k="' + esc(k) + '" data-v="' + val + '" aria-pressed="' + (v === val) + '"' + (t ? ' title="' + esc(U.teamName(t)) + ' wins"' : ' title="No pick: simulated"') + '>' + (t ? U.teamBadge(t) + ' <span class="scn-nm">' + esc(U.teamName(t)) + '</span> <span class="faint small">' + U.odds(pct, 0, over) + '</span>' : '<span class="small">no pick</span>') + '</button>'; };
           return '<div class="scn-g' + (g[1] === me || g[2] === me ? ' mine' : '') + '">' + btn(1, g[1], mc.win) + btn(0) + btn(-1, g[2], mc.loss) + '</div>';
         }).join('') + '</div>';
       }).join('');
@@ -68,7 +68,7 @@
       var out = U.qs('#sc-out', card), my = cur = {}; out.innerHTML = '<p class="small muted">Simulating…</p>';
       DP.runScenario(P, null, function (R) {
         out.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Playoffs</th><th class="num">Change</th><th class="num">Title</th><th class="num">Change</th><th class="num">Avg seed</th></tr></thead><tbody>' + R.map(function (r) {
-          return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num"><b>' + U.pct(r.po) + '</b></td><td class="num">' + ui.delta(Math.round(r.dPo * 100) || 0, 0) + '</td><td class="num">' + U.pct(r.ch, 1) + '</td><td class="num">' + ui.delta(Math.round(r.dCh * 1000) / 10 || 0, 1) + '</td><td class="num">' + U.fmt(r.seed, 1) + '</td></tr>';
+          return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num"><b>' + DP.poPct(r.po) + '</b></td><td class="num">' + ui.delta(Math.round(r.dPo * 100) || 0, 0) + '</td><td class="num">' + DP.poPct(r.ch, 1) + '</td><td class="num">' + ui.delta(Math.round(r.dCh * 1000) / 10 || 0, 1) + '</td><td class="num">' + U.fmt(r.seed, 1) + '</td></tr>';
         }).join('') + '</tbody></table></div><p class="small muted">With your ' + (np === 1 ? 'pick' : np + ' picks') + ' against tonight\'s odds, in the same ' + N.toLocaleString('en-US') + ' simulated seasons; only the picked matchups are drawn again, so the picked team wins them. Changes under about 1 point (2 for the teams you picked) are noise. The percentage on a button is that team\'s chance to win the matchup: with the score so far in the week being played, with both best lineups in the next.</p>';
       }, function () { return cur === my && document.body.contains(out); });
     };

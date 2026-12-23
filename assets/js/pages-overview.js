@@ -246,7 +246,7 @@
       var oddsLater = [], yOdds = null, stakesLine = function () {};
       var mpText = function (g, lv) {   // the mini-board line under a matchup: categories tied, the favourite's odds
         var x = lv ? lv.ls : [0, 0, E.NC], fav = lv && lv.od && lv.od.win >= lv.od.loss;
-        var odds = lv && lv.od && !sc.final ? esc(U.teamName(fav ? g[1] : g[2])) + ' ' + U.pct(fav ? lv.od.win : lv.od.loss) + ' to win' : '';
+        var odds = lv && lv.od && !sc.final ? esc(U.teamName(fav ? g[1] : g[2])) + ' ' + U.odds(fav ? lv.od.win : lv.od.loss, 0, DP.liveOver(lv.od)) + ' to win' : '';
         return [x[2] ? x[2] + ' tied' : '', odds].filter(Boolean).join(' · ') + '&nbsp;';
       };
       var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: E.liveScore(nw) } : null; };
@@ -268,7 +268,7 @@
         var lg = scGames.filter(function (m) { return m[1] === me || m[2] === me; })[0], live = '';
         if (lg && DP.liveOdds) {
           var lo = lg[1] === me ? lg[2] : lg[1], lv = liveOf(me, lo), od = lv && lv.od, ls = lv ? lv.ls : [0, 0, E.NC], nLv = DP.scoreFeed ? DP.scoreFeed.nLive() : 0;
-          yOdds = function (od) { return od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + U.pct(od.win) + ' to win the week</div>' + gmLine(sc, me) : ''; };
+          yOdds = function (od) { return od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + U.odds(od.win, 0, DP.liveOver(od)) + ' to win the week</div>' + gmLine(sc, me) : ''; };
           if (lv && !od && !sc.final) oddsLater.push({ a: me, b: lo, hero: 1 });
           live = '<a class="yw-live" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + wkT(sc.week) + (sc.final ? ' final' : ' so far') + U.scEst(sc) + '</div>' +
             '<div class="yw-score">' + U.teamBadge(me) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(lo) + '</div>' +
@@ -357,10 +357,10 @@
       stakesLine = function () { if (stb && DP.stakes) DP.getSim(function (sim) {
         if (!document.body.contains(stb)) return;
         var ST = DP.stakes(sim), g = ST && ST.games.filter(function (x) { return x.a.t === me || x.b.t === me; })[0], x = g && (g.a.t === me ? g.a : g.b);
-        if (x && ST.n === sc.week && x.sw >= 0.03) stb.innerHTML = 'Stakes: win → <b class="good">' + U.pct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + U.pct(x.poL) + '</b>';
+        if (x && ST.n === sc.week && x.sw >= 0.03) stb.innerHTML = 'Stakes: win → <b class="good">' + DP.poPct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + DP.poPct(x.poL) + '</b>';
         // the playoff tile plays this week out from the nightly whole-week projection; under it, the odds with the live score
         var pt = x && typeof x.poLive === 'number' && ST.n === sc.week ? U.qs('[data-sim=po][data-t="' + me + '"]', el) : null, ptd = pt && pt.parentNode && U.qs('.d', pt.parentNode);
-        if (ptd) { ptd.textContent = U.pct(x.poLive) + ' with week ' + ST.n + '\'s live score'; ptd.title = 'The odds above play week ' + ST.n + ' out from the nightly whole-week projection, not the score so far. This one weights your odds if you win, tie or lose it by the live chances (Playoff Picture, This week\'s stakes).'; }
+        if (ptd) { ptd.textContent = DP.poPct(x.poLive) + ' with week ' + ST.n + '\'s live score'; ptd.title = 'The odds above play week ' + ST.n + ' out from the nightly whole-week projection, not the score so far. This one weights your odds if you win, tie or lose it by the live chances (Playoff Picture, This week\'s stakes).'; }
       }); };
       if (!oddsLater.length) stakesLine();
       // your matchup day by day (win chance after each day, from data/weeks/dNN.js)
@@ -380,8 +380,8 @@
 
       DP.getSim(function (sim) {
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
-        U.qsa('[data-sim=po]', el).forEach(function (n) { n.textContent = U.pct(by[n.dataset.t].po); });
-        U.qsa('[data-sim=champ]', el).forEach(function (n) { n.textContent = U.pct(by[n.dataset.t].champ, 1); });
+        U.qsa('[data-sim=po]', el).forEach(function (n) { n.textContent = DP.poPct(by[n.dataset.t].po); });
+        U.qsa('[data-sim=champ]', el).forEach(function (n) { n.textContent = DP.poPct(by[n.dataset.t].champ, 1); });
       });
     }
   };
@@ -493,7 +493,7 @@
       DP.getSim(function (sim) {
         var r = sim.find(function (x) { return x.t === t; });
         var a = U.qs('#t-po', el), b = U.qs('#t-champ', el);
-        if (a) a.textContent = U.pct(r.po); if (b) b.textContent = 'title odds ' + U.pct(r.champ, 1) + (a ? ' · avg seed ' + U.fmt(r.avgSeed, 1) : '');
+        if (a) a.textContent = DP.poPct(r.po); if (b) b.textContent = 'title odds ' + DP.poPct(r.champ, 1) + (a ? ' · avg seed ' + U.fmt(r.avgSeed, 1) : '');
         // why the title odds sit where they do: ~30 ms (a playoff-week all-play and one simulated final), after this draw
         var why = U.qs('#t-why', el);
         if (why && DP.titleWhy) setTimeout(function () { if (!document.body.contains(why)) return; var wt = DP.titleWhy(t, sim); if (wt) { why.innerHTML = wt + ' <a href="#/playoffs">Playoff Picture →</a>'; why.hidden = false; } }, 0);
@@ -502,12 +502,12 @@
         if (b && DP.poLive) setTimeout(function () {
           if (!document.body.contains(b)) return;
           var Lv = DP.poLive(t, sim);
-          if (Lv && Math.abs(Lv.live - Lv.po) >= 0.005) b.insertAdjacentHTML('afterbegin', '<span title="The odds above play week ' + Lv.wk + ' out from the nightly whole-week projection, not the score so far. This weights the odds if you win, tie or lose it by the Live Scoreboard\'s chances (' + U.pct(Lv.pw) + ' to win).">' + U.pct(Lv.live) + ' with week ' + Lv.wk + '\'s live score</span><br>');
+          if (Lv && Math.abs(Lv.live - Lv.po) >= 0.005) b.insertAdjacentHTML('afterbegin', '<span title="The odds above play week ' + Lv.wk + ' out from the nightly whole-week projection, not the score so far. This weights the odds if you win, tie or lose it by the Live Scoreboard\'s chances (' + U.odds(Lv.pw) + ' to win).">' + DP.poPct(Lv.live) + ' with week ' + Lv.wk + '\'s live score</span><br>');
         }, 0);
         // 30 days ago, from the nightly odds history (Playoff Picture chart); the season's line under the season strip
         if (b && DP.loadValues) DP.loadValues(function (V) {
           var o = V && V.odds && V.odds[t]; if (!o || !document.body.contains(b)) return;
-          var x = o.po[V.ref[3]]; if (a && x !== null && x !== undefined) b.insertAdjacentHTML('beforeend', '<br><a href="#/playoffs">' + (DP.valueWin ? DP.valueWin(3) : '30 days') + ' ago ' + U.pct(x) + '</a>' + (Math.abs(r.po - x) < 0.005 ? '' : ' ' + ui.delta((r.po - x) * 100, 0) + ' pts'));
+          var x = o.po[V.ref[3]]; if (a && x !== null && x !== undefined) b.insertAdjacentHTML('beforeend', '<br><a href="#/playoffs">' + (DP.valueWin ? DP.valueWin(3) : '30 days') + ' ago ' + DP.poPct(x) + '</a>' + (Math.abs(r.po - x) < 0.005 ? '' : ' ' + ui.delta((r.po - x) * 100, 0) + ' pts'));
           var sc = U.qs('#tj-season', el);
           if (sc && V.dates.length > 2) sc.insertAdjacentHTML('beforeend', '<h3 class="u-mt small">Playoff odds through the season</h3>' +
             C.lines(V.dates.map(function (d) { return U.date(new Date(d + 'T12:00:00Z')).replace(/,.*/, ''); }), [{ name: 'Playoff odds', values: o.po.map(function (p) { return p === null ? null : Math.round(p * 1000) / 10; }), color: U.teamColor(t), area: true, dots: false }], { height: 150, width: 760, min: 0, max: 100, maxLabels: 8, tickFmt: function (v) { return v + '%'; }, title: 'Playoff odds through the season' }) +
@@ -653,7 +653,7 @@
       h += '<div class="grid g2">' + cols.join('') + '</div>';
       var others = E.teams.filter(function (u) { return u !== me; });
       var contenders = others.filter(function (u) { return sy[u].tier === 'contender'; }), sellers = others.filter(function (u) { return sy[u].tier === 'out'; });
-      h += '<p class="small muted">Contenders ' + (ky ? 'for ' + esc(E.YEARS[1]) + ' (projected title share)' : '(buyers)') + ': ' + (contenders.map(function (u) { return esc(U.teamName(u)) + ' ' + U.pct(sy[u].odds, 0) + ' · ' + U.m(DP.teamSummary()[u].space) + ' space'; }).join(', ') || 'none') + '. Not contending' + (ky ? '' : ' (sellers)') + ': ' + (sellers.map(function (u) { return esc(U.teamName(u)); }).join(', ') || 'none') + '. Value gap = the player\'s use value to the new team minus what he is worth to the old one (roster fit × win-now weight, all seasons, in discounted category wins). <a href="#/windows">How status is set →</a></p>';
+      h += '<p class="small muted">Contenders ' + (ky ? 'for ' + esc(E.YEARS[1]) + ' (projected title share)' : '(buyers)') + ': ' + (contenders.map(function (u) { return esc(U.teamName(u)) + ' ' + DP.poPct(sy[u].odds, 0) + ' · ' + U.m(DP.teamSummary()[u].space) + ' space'; }).join(', ') || 'none') + '. Not contending' + (ky ? '' : ' (sellers)') + ': ' + (sellers.map(function (u) { return esc(U.teamName(u)); }).join(', ') || 'none') + '. Value gap = the player\'s use value to the new team minus what he is worth to the old one (roster fit × win-now weight, all seasons, in discounted category wins). <a href="#/windows">How status is set →</a></p>';
       box.innerHTML = h;
     };
     var doSell = function () { if (sy[me].tier === 'contender') return finish(); sell(function (r) { sl = r; finish(); }); };

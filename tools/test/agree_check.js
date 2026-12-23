@@ -172,7 +172,7 @@ function install() {
     const s = await text(); readDates(pg, s);
     if (pg === 'live') (await page.evaluate(() => [...document.querySelectorAll('#main .lv-card h2')].map((h) => __AG.txt(h)))).forEach((h) => {
       const m = h.match(/^(\S+) .*? (\d+) – (\d+) .*? (\S+) \((\d+) tied\)(.*)$/); if (!m || !AB[m[1]] || !AB[m[4]]) return;
-      live(pg, AB[m[1]], AB[m[4]], m[2], m[3], m[5]); const o = m[6].match(/(\S+) (\S+%) to win/); if (o && AB[o[1]]) add(pg, 'team ' + AB[o[1]] + ' | live win chance', o[2]);
+      live(pg, AB[m[1]], AB[m[4]], m[2], m[3], m[5]); const o = m[6].match(re('TEAM (\\S+%) to win')); if (o) add(pg, 'team ' + NAME[o[1]] + ' | live win chance', o[2]);
     });
     if (pg === 'home') (await page.evaluate(() => [...document.querySelectorAll('#main .mini-board .mg')].map((a) => [a.dataset.mg, [...a.querySelectorAll('b.num')].map((x) => x.textContent), __AG.txt(a.querySelector('.mp'))]))).forEach(([k, n, t]) => {
       const [a, b] = k.split('|'); live(pg, a, b, n[0], n[1], (t.match(/(\d+) tied/) || [])[1]); const m = t.match(re('TEAM (\\S+%) to win')); if (m) add(pg, 'team ' + NAME[m[1]] + ' | live win chance', m[2]);

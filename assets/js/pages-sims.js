@@ -59,7 +59,7 @@
       var eCats = function (X, Y) { return E.sum(E.matchupProbs(X, Y).map(function (x) { return x.w + x.t / 2; })); };
       var expA = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), expB = eCats(B, A), mc = DP.weekSim(a, b, A, B, w);
       var wk = E.weeks[wi];
-      var side1 = function (t, win, ex) { return DP.statTile(U.teamName(t) + ' wins the week', U.pct(win), U.fmt(ex, 1) + ' of ' + E.NC + ' categories expected'); };
+      var side1 = function (t, win, ex) { return DP.statTile(U.teamName(t) + ' wins the week', U.odds(win), U.fmt(ex, 1) + ' of ' + E.NC + ' categories expected'); };
       h += '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + '</div>' +
         '<p class="small muted u-mts"><b>' + U.pct(mc.tie) + '</b> to end level' + (wk.po ? ' (goes to the higher seed in the playoffs, the site\'s assumption)' : '') + '. ' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div><div class="controls u-mts">' + DP.chat.btn('matchup', '') + '<button type="button" class="btn sm" id="m-img">' + ui.icon('image') + 'Share as image</button></div>';
       var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
@@ -92,7 +92,7 @@
       DP.chat.make.lineup = function (k) { return DP.chat.lineup(k === 'a' ? a : b, (k === 'a' ? A : B).lu, wi, (useSet ? 'As set in Fantrax' : 'Best lineup, projected') + (gone.length ? ', without ' + gone.join(' and ') : '')); };
       U.qs('#m-img', el).addEventListener('click', function () {
         var T = DP.chat.matchup(M).split('\n').slice(2).filter(function (x) { return /(ahead|grabs): /.test(x); });
-        var rows = [{ kind: 'game', a: a, b: b, sa: U.pct(mc.win), sb: U.pct(mc.loss), win: mc.win > mc.loss ? a : b, note: 'level ' + U.pct(mc.tie) }];
+        var rows = [{ kind: 'game', a: a, b: b, sa: U.odds(mc.win), sb: U.odds(mc.loss), win: mc.win > mc.loss ? a : b, note: 'level ' + U.pct(mc.tie) }];
         T.forEach(function (x) { var i = x.indexOf(': '); rows.push({ kind: 'head', text: x.slice(0, i) }, { kind: 'text', text: x.slice(i + 2) }); });
         rows.push({ kind: 'text', text: 'Projected, ' + how, muted: true });
         DP.shareCard({ title: DP.chat.week(wi).replace(/ \(.*/, ''), sub: DP.chat.week(wi).replace(/^[^(]*\(|\)$/g, '') + ' · who wins the week', rows: rows, chat: DP.chat.matchup(M), foot: DP.chat.link(M.hash) }, 'dynasty-puck-week-' + w + '-' + a + '-' + b + '.png');
@@ -158,10 +158,10 @@
           { k: 'rec', l: 'Avg W-L-T', title: 'The average record of these seasons. It can be a category off the projected record on the Standings, which is worked out, not drawn', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
           { k: 'pct', l: 'Win%', v: function (r) { return r.pct; }, f: function (r) { return U.rate(r.pct); }, cls: 'num' },
           { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
-          { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },
-          { k: 'r2', l: 'Round 2', v: function (r) { return r.r2; }, f: function (r) { return U.pct(r.r2); }, cls: 'num' },
-          { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return U.pct(r.fin, 1); }, cls: 'num' },
-          { k: 'champ', ph: 1, l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' }
+          { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + DP.poPct(r.po) + '</span></div>'; } },
+          { k: 'r2', l: 'Round 2', v: function (r) { return r.r2; }, f: function (r) { return DP.poPct(r.r2); }, cls: 'num' },
+          { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return DP.poPct(r.fin, 1); }, cls: 'num' },
+          { k: 'champ', ph: 1, l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + DP.poPct(r.champ, 1) + '</b>'; }, cls: 'num' }
         ]
       });
     };

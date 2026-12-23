@@ -155,8 +155,10 @@ if (PART) (async () => {
   await go('draft', 1800);
   ok(await q('#c27 tbody tr') >= 30 && await page.evaluate(() => /Tankathon/.test(document.querySelector('#dc-body').innerText)), 'draft: the 2027 class is listed from the live board');
   const firstName = await page.evaluate(() => document.querySelector('#c27 tbody tr a.plink').textContent);
-  await page.evaluate(() => document.querySelector('#c27 tbody tr a.plink').click()); await page.waitForTimeout(1200);
-  ok(await page.evaluate((n) => document.querySelector('#main h1').textContent === n && /Tankathon rank/.test(document.querySelector('#main').innerText) && /League pick/.test(document.querySelector('#main').innerText), firstName), 'draft: a name opens his report (rank, production, league pick)');
+  await page.evaluate(() => document.querySelector('#c27 tbody tr a.plink').click()); await page.waitForTimeout(600);
+  ok(await page.evaluate((n) => { const m = document.querySelector('.qv-b a.btn.primary'); return !!m && m.closest('[role=dialog], dialog, .modal').innerText.includes(n); }, firstName), 'draft: a name opens his quick view');
+  await page.evaluate(() => document.querySelector('.qv-b a.btn.primary').click()); await page.waitForTimeout(1200);
+  ok(await page.evaluate((n) => document.querySelector('#main h1').textContent === n && /Tankathon rank/.test(document.querySelector('#main').innerText) && /League pick/.test(document.querySelector('#main').innerText), firstName), 'draft: ...and Full page his report (rank, production, league pick)');
   await page.goBack(); await page.waitForTimeout(1200);
   await page.click('#dc-body [data-w="30"]'); await page.waitForTimeout(900);
   ok(/w=30/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => document.querySelector('[data-w="30"]').classList.contains('on')), 'draft: the movement window is kept in the link');

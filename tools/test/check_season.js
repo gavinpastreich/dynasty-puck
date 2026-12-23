@@ -1558,6 +1558,17 @@ if (E.actual() && !E.actual().odd) {
   ok(/a season below replacement counts as 0 WAR/.test(src('assets/js/pages-info.js')), 'Rules 4 states that a season\'s WAR is floored at 0');
 }
 
+// ---- a chance of something not decided is never 0% or 100% (U.odds, DP.poPct in util.js)
+{
+  const O = DP.U.odds, now = E.nowWeek;
+  ok([O(.9999), O(.0001), O(.994), O(.5), O(null), O(1, 1), O(0, 1), O(.0005, 1)].join() === '>99%,<1%,99%,50%,–,>99.9%,<0.1%,0.1%', 'U.odds: ">99%" and "<1%" while it can still go either way');
+  ok(O(1, 0, true) === '100%' && O(0, 0, true) === '0%', 'U.odds: 100% and 0% once it is settled');
+  E.nowWeek = () => 3; const mid = DP.poPct(1) + DP.poPct(0, 1); E.nowWeek = () => E.REG_WEEKS; const end = DP.poPct(1) + DP.poPct(0) + DP.poPct(.9999); E.nowWeek = now;
+  ok(mid === '>99%<0.1%' && end === '100%0%>99%', 'DP.poPct: all of the simulated seasons is certain only after the regular season (' + mid + ', ' + end + ')');
+  const bad = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^pages-(?!auction)|^needs|^chat|^share/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.pct\([^()]*\.(?:champ|po|r2|poLive|win)\b[^()]*\)/g); if (m) bad.push(f + ' ' + m.join(' ')); });
+  ok(!bad.length, 'no page writes playoff, title or win chances with U.pct (use DP.poPct, U.odds) ' + bad.join('; '));
+}
+
 // ---- the style sheet: every { has its }. One lost at the end of an @media line put the rest of the file inside it, so the
 // desktop menu lost its look while phones were fine
 {

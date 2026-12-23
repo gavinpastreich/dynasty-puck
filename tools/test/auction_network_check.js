@@ -135,7 +135,7 @@ function net(port) {
       ok(!/didn't|not|⚠️|⛔/i.test(await g.txt('.aur-note')), '...and nothing says it failed');
     }
     // the network goes just as the server gets the bid, and stays away: "isn't sure" first, then the truth
-    let L = await lot(); await g.sees(L.id, 100); g.net.act = 'lose'; g.net.actN = 9;
+    let L = await lot(); await g.sees(L.id, 100); g.net.act = 'lose'; g.net.actN = 999;   // Firefox sends a request again by itself, up to ten times: all of them lost
     const r = g.evaluate((id) => DP.AU.act({ type: 'bid', lot: id, amt: 150 }), L.id); await until(async () => (await truth(L)).bid === 150, 3000); g.net.off();
     const j = await r; ok(!j.ok && /isn't sure your bid of \$1\.5M on Player \d+ got through/.test(j.err), 'no answer at all: "' + j.err + '"');
     ok(await g.is(() => !document.querySelector('#aur-off').hidden, 9000) && /Not up to date/.test(await g.txt('#aur-off')), 'the page says it isn\'t up to date: ' + await g.txt('#aur-off'));

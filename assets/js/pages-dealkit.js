@@ -172,7 +172,7 @@
           R[me] = E.rosters[me].filter(function (p) { return !ids[p.id]; }).concat(pls(d.r)); R[d.t] = E.rosters[d.t].filter(function (p) { return !ids[p.id]; }).concat(pls(d.g));
           E.simSeason({ n: 1500, weeks: E.weeksFor(R, [me, d.t]), alive: live, then: function (a) {
             var x = a.filter(function (r) { return r.t === me; })[0], dp = Math.round(x.po * 100) - Math.round(base.po * 100), dc = x.champ - base.champ; sim[i] = x;
-            if (cell) cell.innerHTML = '<span title="Your playoff and title odds with the deal, from 1,500 simulated seasons; a point either way is noise">Playoffs <b>' + U.pct(x.po) + '</b>' + (dp ? ' (' + ui.delta(dp, 0) + ')' : '') + ' · Title <b>' + U.pct(x.champ, 1) + '</b>' + (Math.abs(dc) >= 0.005 ? ' (' + ui.delta(dc * 100, 1) + ')' : '') + '</span>', cell.className = '';
+            if (cell) cell.innerHTML = '<span title="Your playoff and title odds with the deal, from 1,500 simulated seasons; a point either way is noise">Playoffs <b>' + DP.poPct(x.po) + '</b>' + (dp ? ' (' + ui.delta(dp, 0) + ')' : '') + ' · Title <b>' + DP.poPct(x.champ, 1) + '</b>' + (Math.abs(dc) >= 0.005 ? ' (' + ui.delta(dc * 100, 1) + ')' : '') + '</span>', cell.className = '';
             setTimeout(one, 20);
           } });
         };

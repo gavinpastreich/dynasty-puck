@@ -135,7 +135,7 @@
       '<path d="' + area + '" fill="' + ca + '" opacity=".28" clip-path="url(#' + id + 'u)"/><path d="' + area + '" fill="' + cb + '" opacity=".28" clip-path="url(#' + id + 'd)"/>' +
       '<path d="' + line + '" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>';
     F.pts.forEach(function (p, i) {
-      var fav = p.win >= p.loss, tip = '<div class="tv">' + esc(p.d === null ? 'Before the week' : p.d === 'now' ? 'Right now' : U.date(new Date(p.d + 'T12:00:00Z'))) + '</div><div class="tl">' + esc(U.teamName(fav ? F.a : F.b)) + ' ' + U.pct(fav ? p.win : p.loss) + ' to win' + (p.tie > 0.005 ? ' · tie ' + U.pct(p.tie) : '') + (p.d === null ? '' : '<br>' + (p.official ? 'official score (Fantrax) ' : 'categories led ') + p.ls[0] + '-' + p.ls[1] + (p.ls[2] ? '-' + p.ls[2] : '')) + '</div>';
+      var fav = p.win >= p.loss, tip = '<div class="tv">' + esc(p.d === null ? 'Before the week' : p.d === 'now' ? 'Right now' : U.date(new Date(p.d + 'T12:00:00Z'))) + '</div><div class="tl">' + esc(U.teamName(fav ? F.a : F.b)) + ' ' + U.odds(fav ? p.win : p.loss) + ' to win' + (p.tie > 0.005 ? ' · tie ' + U.pct(p.tie) : '') + (p.d === null ? '' : '<br>' + (p.official ? 'official score (Fantrax) ' : 'categories led ') + p.ls[0] + '-' + p.ls[1] + (p.ls[2] ? '-' + p.ls[2] : '')) + '</div>';
       s += '<g data-tip="' + esc(tip) + '"><circle cx="' + pt[i][0].toFixed(1) + '" cy="' + pt[i][1].toFixed(1) + '" r="4.5" fill="' + (fav ? ca : cb) + '" stroke="var(--card)" stroke-width="2"/><rect x="' + (pt[i][0] - 18).toFixed(1) + '" y="0" width="36" height="' + H + '" fill="transparent"/></g>' +
         '<text class="axis" x="' + pt[i][0].toFixed(1) + '" y="' + (H - 22) + '" text-anchor="middle">' + esc(dayLab(p.d)) + '</text>' +
         (p.d === null ? '' : '<text class="axis" x="' + pt[i][0].toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" style="font-variant-numeric:tabular-nums">' + p.ls[0] + '-' + p.ls[1] + '</text>');
@@ -154,7 +154,7 @@
           if (!F || F.pts.length < 2) { box.innerHTML = '<p class="small muted">No finished days to show yet.</p>'; return; }
           var sw = DP.flowSwing(F);
           box.innerHTML = DP.flowChart(F) + '<p class="small muted">' + esc(U.poss(U.teamName(a))) + ' chance to win the matchup after each day (above the line = ' + esc(U.teamAbbr(a)) + ' favored), from the totals so far plus the rest of the week simulated with the locked lineups and today\'s projections. Numbers under the days = categories each side led.' +
-            (sw && sw.low ? ' <b>' + esc(U.teamName(sw.t)) + '</b> was at ' + U.pct(sw.low.p) + ' ' + (sw.low.d === null ? 'before the week' : 'after ' + esc(dayLab(sw.low.d))) + ' at the lowest.' : '') +
+            (sw && sw.low ? ' <b>' + esc(U.teamName(sw.t)) + '</b> was at ' + U.odds(sw.low.p) + ' ' + (sw.low.d === null ? 'before the week' : 'after ' + esc(dayLab(sw.low.d))) + ' at the lowest.' : '') +
             (F.ok ? '' : ' <b>The days don\'t add up to the week\'s final totals yet</b> (a day may be missing), so read it as approximate.') + '</p>';
         }, function () { return document.body.contains(box); });
       });
