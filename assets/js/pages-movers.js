@@ -234,11 +234,13 @@
     out._from = V.dates[i0]; out._to = V.dates[i1];
     return out;
   };
-  // every team's playoff odds on each night on file (season sim with that night's standings and rosters)
-  DP.oddsChart = function (me, key, w) {   // w = the room it has
+  // every team's playoff odds on each night on file (season sim with that night's standings and rosters). w = the room it has;
+  // sim = the season sim the tables beside it show: the line ends on the same number (last night's on file can be a point off by day)
+  DP.oddsChart = function (me, key, w, sim) {
     var V = DP.values; if (!V || !V.odds || V.dates.length < 2) return '';
     var pc = function (v) { return DP.poPct(v / 100); };   // ">99%" while it isn't settled, as in the tables above it
     var ser = {}; Object.keys(V.odds).forEach(function (t) { ser[t] = V.odds[t][key || 'po'].map(function (x) { return x === null ? null : x * 100; }); });
+    (sim || []).forEach(function (r) { var x = r[key === 'ch' ? 'champ' : 'po']; if (ser[r.t] && typeof x === 'number') ser[r.t][V.dates.length - 1] = x * 100; });
     return DP.teamLinesChart(V.dates, ser, { me: me, w: w, lo: 0, hi: 100, step: 25, title: 'Playoff odds of every team, night by night', fmt: function (v) { return Math.round(v) + '%'; }, end: pc,
       tip: function (t, v) { var n = v.length - 1, j = V.ref[3]; return pc(v[n]) + ' now' + (v[j] !== null ? ' · ' + pc(v[j]) + ' ' + DP.valueWin(3) + ' ago' : '') + (v[0] !== null ? ' · ' + pc(v[0]) + ' on ' + day(V.dates[0]) : ''); } });
   };

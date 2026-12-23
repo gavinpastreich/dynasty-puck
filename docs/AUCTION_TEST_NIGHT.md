@@ -34,7 +34,7 @@ auction opens it shows a QR code that takes a phone to the sign-in page (also un
 
 ## During the test
 
-An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a second round with other settings.
+An hour is plenty: 10 minutes to sign in and look around, 30 to bid (then **Last players**), 10 for a second round with other settings.
 
 **Everyone** has a **Things to try** list on the Room page (on a phone, a line above the players; tap it). It ticks itself. **Report a problem** (**Report** on a phone)
 is at the top of every auction page; the reports come to your Commissioner page with the page, the time and the kind of phone.
@@ -49,7 +49,9 @@ is at the top of every auction page; the reports come to your Commissioner page 
 | take back a bid | **Undo last bid**, next to the player |
 | fix a wrong winner or price | **Correct the sale**, under Sales |
 | settle "I bid before the clock ran out" | **Show refused bids**, under Problems reported: when the bid got there and when his clock ran out, to the second. To give everyone another go: **Back up for bids**, under Sales. Every team is told. |
+| end the evening | **Last players**: nobody new goes up, and the test ends by itself once the ones who are up are sold. (**End the auction** works only with nobody up.) |
 | help someone who lost their password | **New password**, next to the team. Send them the message. The old one stops working, and the computer leaves their team alone for 15 minutes. |
+| finish | **Last players**: nobody new goes up, not from the computer either, and it ends by itself when the ones who are up are sold (about 3 minutes). Everybody is told. |
 | do it again | **Start the test over**: every player and budget is back, the passwords stay. To try other rules, open **Bid rules and settings**, choose one ("A live night" is one player at a time, teams taking turns), press **Save settings**, then **Start the auction now**. |
 
 With teams taking turns, a team that doesn't put a player up within 2 minutes loses that turn. A player in its **Nomination queue** can go up by himself instead.

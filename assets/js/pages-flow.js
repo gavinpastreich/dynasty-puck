@@ -189,10 +189,19 @@
       })();
     });
   };
+  var up = {};   // the charts that are open, by week and matchup: new scores draw the page again, and they stay open
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-flowbtn]'); if (!b) return;
     var box = document.getElementById(b.dataset.flowbtn); if (!box) return;
-    box.hidden = !box.hidden;
+    box.hidden = !box.hidden; up[box.dataset.week + box.id] = !box.hidden;
     if (!box.hidden && !box.dataset.done) { box.dataset.done = '1'; DP.flowFill(box); }
   });
+  // after the matchups are drawn: open the charts that were, and yours when a link asks for it (#/live?flow=1), once
+  DP.flowOpen = function (el, hsh) {
+    U.qsa('[data-flowbtn]', el).forEach(function (b) { var x = document.getElementById(b.dataset.flowbtn); if (x && x.hidden && up[x.dataset.week + x.id]) b.click(); });
+    if (!hsh.q.flow) return;
+    delete hsh.q.flow; try { history.replaceState(history.state, '', U.hash(hsh.route, hsh.arg, hsh.q)); } catch (e) { /* the address keeps it */ }
+    var b = U.qs('.mine-card [data-flowbtn]', el), x = b && document.getElementById(b.dataset.flowbtn); if (!x) return;
+    if (x.hidden) b.click(); b.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70);   // (under the header)
+  };
 })();

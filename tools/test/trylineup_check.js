@@ -193,6 +193,13 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
     ok(got.join() === p.who.join() && p.cell.includes(p.cap) && todo.includes('cap space after that: ' + p.cap) && !/ to go\./.test(todo), p.name + ': ' + p.n + ' to go for ' + p.h + (p.n ? ' (' + p.who.join(', ') + ')' : '') + ' and ' + p.cap + ' of cap space after it, on both pages', [p, got, todo]); await clear();
   }
 
+  // a free agent the best lineup would leave on the bench is put in a starter's spot here: the page says so (one it has a place for: nothing)
+  const two = await page.evaluate(({ me, wi }) => { const E = DP.E, o = {}, T = DP.tryLu.state(me, wi); E.P.filter((p) => !p.gm && !p.wv && p.r && !p.inj && !p.G && E.games(p, wi).N > 1).sort((a, b) => E.weeklyValue(b, wi) - E.weeklyValue(a, wi)).slice(0, 60).forEach((p) => { const L = DP.pickupWeek(me, wi, p, T.them(T.vs), T.punt).A.lu, i = L.F.concat(L.D, L.G).some((x) => x.p === p) ? 'in' : 'out'; if (!o[i]) o[i] = { h: DP.tryLu.href(p.id, wi, 'best', me), n: p.n }; }); return o; }, { me: ME, wi });
+  for (const k of ['out', 'in']) if (two[k]) {
+    await page.evaluate((h) => { location.hash = h; }, two[k].h); await page.waitForFunction(() => document.querySelector('#tl-odds') && !/add=/.test(location.hash)); await page.waitForTimeout(400); await closeUp().catch(() => {}); await done();
+    const f = await page.$eval('#tl-forced', (x) => x.textContent).catch(() => ''); ok(k === 'out' ? f.startsWith('The best lineup has no place for ' + two.out.n) : !f, k === 'out' ? 'the best lineup has no place for ' + two.out.n + ': the page says so' : two.in.n + ' has a place in it: nothing to say', f); await clear();
+  } else console.log('–    no free agent the best lineup would ' + (k === 'in' ? 'start' : 'leave on the bench') + ' that week');
+
   // one small way in from the quick view and the Free Agents page
   const qv = (id) => page.evaluate((i) => { DP.ui.closeModal(true); DP.quickView(i); const a = document.querySelectorAll('#modal-body .tl-in'); return a.length ? [a.length, a[0].textContent, a[0].getAttribute('href')] : null; }, id), viaQv = async (id) => { await page.waitForTimeout(500); await tap('#modal-body .tl-in'); await page.waitForFunction(() => /view=try/.test(location.hash) && !/add=/.test(location.hash)); await done(); return read(); };
   await page.evaluate((t) => { DP.state.team = t; location.hash = '#/rules'; }, ME); await page.waitForFunction(() => DP.tryLu && /rules/.test(location.hash) && !document.querySelector('.tl-bar'));

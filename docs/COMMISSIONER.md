@@ -164,6 +164,10 @@ always win), or the last part of the story's new address as `"resultsStory"`.
 **After the free-agent auction, not before.** The auction is set up from the season that just ended; once the site has moved on, it can't
 set up that summer's auction any more (it checks, and refuses). The whole summer in order: [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
 
+**After that summer's rookie draft too.** Once the site is on 2027-28, the 2027 picks count as used: Draft Picks and the trade pages no longer
+have them, no team's value includes them, and a trade link with one leaves it out. Only the board on the Draft Center's **Draft day** tab still works for a
+draft held after the move, with the order set by hand (the site no longer has last season's finish).
+
 The easiest way: give Claude this list and the files. By hand:
 
 1. **The new league id**, as soon as Fantrax has renewed the league (this one can change before the auction). Data & Updates shows it once

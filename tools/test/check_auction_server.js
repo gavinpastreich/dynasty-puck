@@ -30,6 +30,8 @@ async function call(method, p, tok, bodyObj) {
   if (j.status !== undefined) j.astatus = j.status;   // the auction's own status field
   j.status = r.status; return j;
 }
+// somebody nobody has put up, sold or set a max on
+const S0pid = (x) => { const v = x.view, gone = v.lots.concat(v.done).map((l) => l.pid).concat(Object.keys((v.my || {}).maxes || {})); return setupDoc().pool.map((p) => String(p.id)).filter((p) => !gone.includes(p)).pop(); };
 const act = (tok, a) => call('POST', '/api/act', tok, { a });
 // a live stream reader (server-sent events over fetch)
 function stream(tok) {
@@ -237,10 +239,14 @@ function setupDoc() {
 
   // a hard crash and restart: nothing lost
   S14.forEach((s) => s.ctl.abort()); SC.ctl.abort();
+  ok((await act(CM, { type: 'cm.last', end: 0 })).ok && !(await act(tok.SPG, { type: 'cm.last' })).ok, 'the commissioner calls the last players; a manager can\'t');
   const vBefore = JSON.parse(fs.readFileSync(path.join(DIR, 'state.json'), 'utf8')).v;
   await kill('SIGKILL');
   await start();
   const after = (await call('GET', '/api/state', CM)).view;
+  { const up = new Set(after.lots.concat(after.done).map((l) => l.pid)), free = Array.from({ length: 60 }, (_, i) => 'p' + (i + 1)).find((x) => !up.has(x)), no = await act(tok.SPG, { type: 'nominate', pid: free, amt: 100 });
+    ok(after.last && after.last.end === 0 && /called the last ones/.test(no.err), 'still so after the crash: nobody can put a player up (' + no.err + ')');
+    ok((await act(CM, { type: 'cm.last', off: 1 })).ok && !(await call('GET', '/api/state', CM)).view.last, '... until it\'s taken back'); }
   ok(after.v >= vBefore && after.status === 'live' && !after.paused, 'after a crash and a quick restart: same auction (v' + after.v + '), still running');
   ok((await call('GET', '/api/me', tok.SPG)).ok, 'sign-ins survive the restart');
 
@@ -358,11 +364,14 @@ function setupDoc() {
   ok((await call('GET', '/api/devices', tok.SPG)).status === 403, 'a manager can\'t read the device list');
 
   // backups and a restore
+  const sentB = { a: { type: 'chat', text: 'in the backup' }, mid: 'move-before-backup' }, sentA = { a: { type: 'max', pid: S0pid(await call('GET', '/api/state', tok.ROO)), amt: 150 }, mid: 'move-after-backup' };
+  ok((await call('POST', '/api/act', tok.ROO, sentB)).ok, 'a move before the backup'); await new Promise((r) => setTimeout(r, 5));
   const bn = await call('POST', '/api/backup-now', CM);
   ok(bn.ok && /\.json$/.test(bn.file), 'a backup on demand');
   const bl = await call('GET', '/api/backups', CM);
   ok(bl.ok && bl.backups.length >= 2, 'backups listed (' + bl.backups.length + ')');
-  await act(tok.ROO, { type: 'chat', text: 'after the backup' });
+  await new Promise((r) => setTimeout(r, 5)); await act(tok.ROO, { type: 'chat', text: 'after the backup' });
+  const m0 = await call('POST', '/api/act', tok.ROO, sentA); ok(m0.ok, 'a max bid after the backup' + (m0.ok ? '' : ': ' + m0.err));
   const vNow = (await call('GET', '/api/state', CM)).view.v;
   const rs = await call('POST', '/api/restore', CM, { file: bn.file });
   ok(rs.ok && rs.v > vNow, 'restored the backup under a newer version (' + rs.v + ' > ' + vNow + ')');
@@ -370,6 +379,11 @@ function setupDoc() {
   ok(!!rv.paused && /Restored/.test(rv.paused.why), 'a restored auction starts paused');
   const rlog = (await call('GET', '/api/log?after=0', CM)).log;
   ok(!rlog.some((e) => e.x === 'after the backup'), 'the restore took the auction back');
+  // the same two moves sent again (their answers were lost): only the one the backup has still counts
+  const resent = await call('POST', '/api/act', tok.ROO, sentA), asked = await call('POST', '/api/moved', tok.ROO, { mid: sentA.mid }), mine = (await call('GET', '/api/state', tok.ROO)).view.my;
+  ok(!((mine || {}).maxes || {})[sentA.a.pid], 'the max bid from after the backup is gone'); ok(!resent.ok && resent.status === 409 && /put the auction back/.test(resent.err), 'and sent again, the answer says so (' + JSON.stringify([resent.ok, resent.err]) + ')');
+  ok(asked.ok && asked.known && !asked.done && /put the auction back/.test(asked.err), 'asked whether it counted: no (' + JSON.stringify([asked.known, asked.done, asked.err]) + ')');
+  const kept = await call('POST', '/api/act', tok.ROO, sentB); ok(kept.ok && (await call('GET', '/api/log?after=0', CM)).log.filter((e) => e.x === 'in the backup').length === 1, 'a move the backup has is still answered ok, once');
   ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replay matches after the restore');
   ok((await call('POST', '/api/restore', CM, { file: '../access.json' })).status === 400, 'restore only takes a backup by its name');
   const ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((r) => r.json());

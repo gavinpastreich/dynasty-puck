@@ -23,7 +23,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1366, height: 800 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    onAsk(pg, (d) => { asked.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(pg._say === undefined ? d.defaultValue() : pg._say); });
+    onAsk(pg, (d) => { asked.push(d.message()); if (pg._hold) { pg._hold = 0; pg._held = d; return; } if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(pg._say === undefined ? d.defaultValue() : pg._say); });
     await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast, .toast, .toasts')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
     return pg;
   };
@@ -58,8 +58,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await cm.evaluate(() => { const k = Object.keys(localStorage).find((x) => /aur_form$/.test(x)), d = JSON.parse(localStorage[k]); d.at = 'yesterday'; localStorage[k] = JSON.stringify(d); });
   await form();
   const n2 = await cm.evaluate(() => ({ b: document.querySelectorAll('#aur-sf [data-sb]')[1].value, s: document.querySelectorAll('#aur-sf [data-ss]')[1].value, say: document.querySelector('.aur-kept').innerText }));
-  ok(+n2.b === 50 && n2.s === '9' && /rosters are newer now/.test(n2.say) && /\(3 fields\)/.test(n2.say), 'setup: after newer rosters a budget and open spots typed by hand are still there, and it says so: ' + JSON.stringify(n2));
-  await cm.locator('.aur-kept').scrollIntoViewIfNeeded(); await shot(cm, 'setup-kept'); await cm.click('[data-si=formnew]');
+  ok(+n2.b === 50 && n2.s === '9' && /rosters are newer now/.test(n2.say) && /\(5 fields\)/.test(n2.say), 'setup: after newer rosters a budget and open spots typed by hand are still there, and it says so: ' + JSON.stringify(n2));
+  await cm.locator('.aur-kept').scrollIntoViewIfNeeded(); await shot(cm, 'setup-kept'); await cm.setViewportSize({ width: 390, height: 844 }); await wait(200); await shot(cm, 'setup-kept-phone'); await cm.setViewportSize({ width: 1366, height: 800 }); await cm.click('[data-si=formnew]');
   await cm.evaluate(() => document.querySelectorAll('#aur-sf details').forEach((d) => { d.open = true; })); await cm.uncheck('#aur-scalls');
   await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'commish-pass-1'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
   const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
@@ -144,6 +144,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   asked.length = 0; cm._say = '1,5'; await cm.click('[data-cm=resume]'); await cm.waitForFunction(() => !DP.AU.v.paused, null, { timeout: 5000 }).catch(() => {}); await wait(300);
   const lf = await cm.evaluate((id) => { const L = DP.AU.v.lots.find((l) => l.id === id); return L ? Math.round((L.ends - DP.AU.now()) / 1000) : -1; }, lot0);
   ok(lf > 80 && lf < 92, `"1,5" minutes back on the clocks is a minute and a half (${lf} s; asked: ${(asked[0] || '').slice(0, 80)})`);
+
+  // a bid that comes in while the commissioner types the reason isn't the one undone: it asks again, by name
+  const ul = await cm.evaluate(() => DP.AU.v.lots.slice(-1)[0].id), raise = (pg) => pg.evaluate(async (id) => { const L = DP.AU.v.lots.find((l) => l.id === id), r = await DP.AU.act({ type: 'bid', lot: id, pid: L.pid, amt: DPA.nextBid(DP.AU.state(), L) }); return r.ok ? '' : r.err; }, ul), lead = () => cm.evaluate((id) => { const L = DP.AU.v.lots.find((l) => l.id === id); return [L.by, L.bid]; }, ul);
+  const [u1, u2] = (await lead())[0] === T1 ? [dk, ph] : [ph, dk]; const r1 = await raise(u1); await caught(cm, await seq(u1)); await wait(300);
+  asked.length = 0; cm._say = 'his slip'; cm._hold = 1; await cm.click(`[data-undo="${ul}"]`); await wait(500); const r2 = await raise(u2); await caught(cm, await seq(u2)); const l1 = await lead();
+  cm._no = 1; cm._held.accept('his slip'); await wait(1200); const l2 = await lead();
+  ok(!r1 && !r2 && l1.join() === l2.join() && asked.length === 2 && /new bid came in/.test(asked[1]), 'a bid that comes in while an undo is being confirmed isn\'t undone in its place: ' + JSON.stringify([r1, r2, l1, l2, asked.map((x) => x.slice(0, 110))]));
 
   // ================================================================ the practice room gives the sign-in back
   await go(ph, 'auction-setup', '#aur-pf');

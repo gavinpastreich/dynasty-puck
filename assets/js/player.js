@@ -131,7 +131,7 @@
   };
   // the fantasy week being planned (the next lock) can straddle "the next 7 days" (on a Sunday it starts tomorrow)
   function wkGames(sc) {
-    var E = DP.E, wi = DP.planWeek ? DP.planWeek() - 1 : -1, w = E.weeks[wi]; if (!w || !w.start || !w.end) return '';
+    var E = DP.E, wi = DP.planWeek ? DP.planWeek() - 1 : -1, w = E.weeks[wi]; if (!w || !w.start || !w.end || E.seasonOver()) return '';
     var a = E.dayIndex(w.start), b = E.dayIndex(w.end), n = sc.filter(function (r) { return r[0] >= a && r[0] <= b; }).length;
     var md = function (iso) { var t = new Date(iso + 'T12:00:00Z'); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
     return ' <span class="faint" title="Games in the fantasy week being planned (the next lineup lock)">' + U.wk(w, 'sh') + ' (' + md(w.start) + '–' + md(w.end) + '): <b>' + n + '</b> game' + (n === 1 ? '' : 's') + '</span>';

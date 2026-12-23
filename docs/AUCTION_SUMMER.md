@@ -1,7 +1,7 @@
 # Summer 2027, step by step (for the commissioner)
 
 **Now:** nothing is due before April. If you like, try the room on any evening ([`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md), free) and
-read the five league questions at the top of [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md).
+read the six league questions at the top of [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md).
 
 **The one rule about order: hold the auction first, move HQ to 2027-28 after it.** Once HQ is on the new season it can't set up
 this auction or bring in roster changes for it.
@@ -24,11 +24,12 @@ row in AUCTION_DECISIONS.md.
 | | You | Go down the "Before you start" list. | Commissioner |
 | **July or August: the auction** (you set the date) | You | Start it. From here on, fix a team or a player by hand: HQ's changes no longer come in. | Commissioner |
 | | Everyone | Nominate and bid until rosters are full or nobody nominates. With 24-hour clocks, 60 players take at least 4½ days: plan for a week or more. ⚖️ 1 to 10 | Room; Market |
-| **The day it ends** | You | End it, then save all the downloads. | Commissioner; Results |
+| **To end it** | You | Press **Last players**: nobody new goes up, and with the last one sold the auction is over. (Everybody full, or nobody nominating any more, and no one up: **End the auction**.) | Commissioner |
 | | You | **Make the 2027-28 sheet**: read what the check says, then download it. It's the whole new contract sheet, ready for the site. Keep it safe, and make it again if a trade or drop follows. ⚖️ 13, 14 | Results, "2027-28 contract sheet" |
 | | You | **Keep this auction**, on Results too: download the record and upload it to [`raw/auctions/`](../raw/auctions) on GitHub. The auction then has a page on the site for good. Only then switch the server off. | AUCTION_ROOM.md, "Results" |
 | | Everyone | Look back: the auction in numbers, the biggest fight, a card per team. Each one goes to the group chat as a picture or as text. | Results, "How it went" |
 | **August** | You | Type the contracts into Fantrax, team by team, ticking each one. | Results, "Enter on Fantrax" |
+| **Before the move to 2027-28** | Everyone | The rookie draft. Once HQ has moved, this year's picks count as used and can't be traded on it. | Draft Center, "Draft day" |
 | **Early September** | You or Claude | Move HQ to 2027-28. You need the new contract sheet, the Fantrax player exports and the schedule. | COMMISSIONER.md, "New season checklist" |
 | | You | Open the same list again. It now checks every player's team, salary and contract against Fantrax and marks what's wrong. | Results, "Enter on Fantrax" |
 | | Each team | Look over its own roster and cap. | My Team |

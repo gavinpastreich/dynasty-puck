@@ -2697,7 +2697,7 @@ second ran into disagreeing numbers. Fixes:
   now come right after the team at every width.
 - **Team codes.** The Trade Machine's verdict ("Leans …"), needle legend, other-lens line, multi-year cap rows and
   the Finder's over-cap badge, the Radar's team picker and the Planner's 2027-28 cap rows show team names.
-- **Deadline.** "Sellers' chips" numbers say WAR (with injury badges). "Contenders with room" only shows when it
+- **Deadline.** "Sellers' chips" numbers say WAR (with injury badges). "Buyers with room" only shows when it
   differs between rentals; when every rental fits every buyer, one line under the table says so.
 - **World Juniors.** The page counts calendar days to opening day, as the dashboard does; the exact time is in the
   tooltip. Its "Yours" tile counts your prospects on a roster or camp list, as the dashboard does, rather than every
@@ -4057,3 +4057,44 @@ finished weeks (`calib_days.js`) have no games in progress.
 - The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
   the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
   shutouts: change them when another formula is what differs.
+
+## Small leftovers (2026-12-23)
+- **Auction, My plan's fit** (`AU.fillSpots`, pages-auctiongame.js): the starting spots a team has nobody for are filled with real players at
+  replacement level (WAR nearest 0, which HQ prices at the minimum salary) before a target is added. With the spots empty, the first goalie or
+  defenseman was worth the whole spot, whoever he was.
+- **Large text**: `@media (max-width: 17em)` answers the browser's own text size, not a font size set on `html`. A part that has to change with
+  either (Weekly Matchup's bars) asks its card: `container-type: inline-size` and `@container` in rem. A table on an auction page goes in `.tbl-wrap`;
+  `auction_rules_browser_check.js` opens every fold of those pages at 200% text and looks for anything off the side.
+- **The saved copy (sw.js) doesn't grow**: `prune()` keeps one version of each file. 200 nights of new data files in the real sw.js: 237 copies,
+  13 MB, as after the first night.
+- **Two opposite waiver claims** between the same two teams within two days read as one trade (`join_halves`), on purpose: Fantrax's rosters say who
+  has a player, not how he got there, and a claim keeps the contract like a trade does. Trades whose halves reach Fantrax on two nights are real.
+- **Back after a player's panel** (app.js, `pageFiles`): a page isn't kept while a file it asked for is on its way, but one asked for with a panel open
+  is the panel's. `back_check.js` holds the files back 0.7 s and asks that the page left is among `DP.keptPages()`.
+
+- `node tools/test/check_radar.js` compares the stored Radar history with the live engine: after an engine change that moves values it fails until the
+  nightly (or `node tools/prospect_radar.js --backfill`) has scored the history again.
+
+## 2026-12-23: the facts checked from outside, and career games a night late
+
+- `tools/test/check_facts.py` (in the "numbers" group, a few seconds, no network) works the league's facts out from `raw/`
+  and `config/` with its own code and compares them with the site's (`facts_site.js` runs the data files, the engine and the
+  page functions in Node): schedule, standings, weeks, streaks and head-to-head, rosters and contracts, cap by season, career
+  games and graduation, picks, trades and drops, every game log line, totals and leaders. ✗ = the site shows something else
+  (exit 1). ! = two raw sources disagree or a file is missing: read it, it isn't a failure. `check_facts.py --pages` (the "pages"
+  group) reads Standings, Weekly Report, Contracts & Cap, Draft Picks, Trade History, Players, Rivalries, the Live Scoreboard and the
+  team pages as drawn; a page whose columns are renamed fails with "rows this check could read".
+- It shares no code with the build on purpose. When a league rule changes, change it there too, from the rule, not by copying.
+- Matchups Fantrax scores differently from the NHL's numbers (4 of 84 so far, one category each): most likely the NHL's
+  corrections of shots and takeaways, which go on for up to two days, after Fantrax has scored the week. The site shows Fantrax's.
+- Career NHL games (`p.cgp`) were the player page's career total, which the NHL updates hours after the season lines: on
+  Dec 20, 37 players were a game short and Michael Misa graduated on the site a night late. Now `career_games()`: the season
+  lines before this season plus the games in his season line here.
+
+## Auction: the commissioner's "Last players" (2026-12-23)
+- Move `cm.last {end: 1|0}` (1 when left out), taken back with `{off: 1}`; only while the auction runs, paused or not. State `S.last = {at, end, t}` (t: a team was on
+  the clock to nominate), in the view `last: {at, end}`; log `{k: 'last', cm: 1, end, n: players up}` or `{k: 'last', cm: 1, off: 1}`. The same one twice is refused ("Nothing changed").
+- While it's on: no `nominate`, no queue, no turn (`S.turn` is null; `cm.turn` is refused), no hand-out of nominations on an empty board. `cm.nominate` still works. Clocks, maxes,
+  tokens and the money kept for open spots are as always.
+- With `end: 1` the auction ends at the tick that finds nobody up: log `{k: 'end', x: 'the last players are sold'}` (the commissioner's own `cm.end` logs `cm: 1`); not while paused.
+  A player taken down counts as gone. `cm.reopenAuction` keeps it on with `end: 0`. Taken back in turns mode, the team that was on the clock is on it again.
