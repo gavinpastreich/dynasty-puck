@@ -126,7 +126,7 @@ function reach(c) {
     console.log(all.length + ' possible bugs in ' + T.file + ', ' + pool.length + ' in the functions asked for, ' + pick.length + ' to try');
   }
   if (arg.includes('--list')) { pick.sort((a, b) => a.a - b.a).forEach((m) => console.log(T.file.split('/').pop() + ':' + m.line, m.fn, '(' + m.kind + ')', show(m))); return; }
-  const done = new Map(); if (fs.existsSync(OUT) && !opt('retry')) fs.readFileSync(OUT, 'utf8').split('\n').filter(Boolean).forEach((x) => { const r = JSON.parse(x); done.set(r.key, r); });
+  const done = new Map(); if (fs.existsSync(OUT) && (!opt('retry') || path.resolve(OUT) !== path.resolve(opt('retry')))) fs.readFileSync(OUT, 'utf8').split('\n').filter(Boolean).forEach((x) => { const r = JSON.parse(x); done.set(r.key, r); });
   setUp();
   // (what each check reaches is kept beside the results: a run that goes on where it stopped needn't measure it again)
   const RF = OUT + '.reach', sig = require('crypto').createHash('sha1').update(SRC + T.checks.map((c) => fs.readFileSync(path.join(__dirname, c[0] + '.js'), 'utf8')).join()).digest('hex');
