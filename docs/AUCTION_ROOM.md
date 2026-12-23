@@ -97,7 +97,8 @@ The room is three parts:
    prospect, is a card with the league's price for each length. Tap **Let go** or the years; change or take it back until
    they close. Your cap space, open spots and most-you-can-bid follow each call, and a player let go is in the pool on
    every device at once (you keep his hometown discount if you have it). **Use HQ's projection for the rest** fills in
-   what's left. A call nobody makes by the start follows HQ's projection and is marked "not called"; the room tells the
+   what's left. Calls tried on the Offseason Planner before then show here as suggestions ("Your planner: 2 yrs", from that
+   device only): **Make these N calls** makes them after a question, and nothing is sent before that. A call nobody makes by the start follows HQ's projection and is marked "not called"; the room tells the
    team which ones it missed and what happened to each. If your calls leave you over the cap or the roster limit, the page
    and the room's bar say in red that you can't bid on or nominate anyone until you make room.
 10. **Market** (during the auction): how prices compare with HQ's estimates so far, overall and by position; the cap space
@@ -116,8 +117,9 @@ The room is three parts:
    the top of that range); type your own over them. Under it, what the plan adds up to if you win them all at your
    targets: over your cap space, over your open spots or over a later season's cap is said in words, with who the money
    covers going down your list. **By position** splits what you start with between forwards, defense and goalies; change
-   it as you like. "What you have" is fact (or HQ's projection, before the auction is set up); the rest is your plan.
-   Add players from the search, all of your ★ list with one tap, or **+ Plan** on the Market page and a player's card.
+   it as you like. "What you have" is fact; before the auction is set up it's HQ's projection with the calls you picked on
+   the Offseason Planner, and the same four figures as there. After the auction it says how the plan went: who you won and
+   lost, at what price, and who was never put up. Add players from the Offseason Planner's Auction plan, the search, all of your ★ list with one tap, or **+ Plan** on the Market page and a player's card.
    In the room, a target's card says "Your plan: target $4.0M, stop at $5.2M", in amber once the next bid is past the
    target and in red past the stop. A bid, max or nomination past the stop asks once a player ("That's past the $5.2M you
    planned to stop at"); change the stop and it asks again. When a target sells, the room and My plan say who won, for how
@@ -834,6 +836,9 @@ Run these before any change to the room goes out:
   included; the limit filled in when bids add time, and the warnings without one; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
   the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
   records replayed. Needs Playwright.
+- `node tools/test/summer_check.js` (Playwright, 30 seconds): the Offseason Planner and the auction room as one path (34
+  checks): the same cap space and open spots in both for all 14 teams, calls carried over as suggestions and sent only on
+  a tap, targets kept in My plan, and the "Next" line through the year.
 - `node tools/test/auction_game_browser_check.js` (Playwright, 20 seconds): My plan on a phone (41 checks): made before the
   auction exists, the sums and warnings, the same plan after signing in, the line on a target's card in its three tones,
   the one question past the stop, a target lost and one won, the Market and ★ list, the code for a second device, the

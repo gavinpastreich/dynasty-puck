@@ -11,7 +11,7 @@ const PHONE = { width: 390, height: 844 }, DESK = { width: 1360, height: 900 };
 const JUNK = /\bNaN\b|\bundefined\b|\[object \w+\]|-?\bInfinity\b|\bInvalid Date\b|\bnull\b(?! and void)/;
 const LOADING = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
 
-// opts: { team: 'ROO' or null (nobody picked), size, phone, theme }
+// opts: { team: 'ROO' or null (nobody picked), size, phone, theme, ask: (d) => ... answers the site's questions (default: no) }
 async function open(opts) {
   opts = opts || {};
   const browser = opts.browser || await chromium.launch();
@@ -21,7 +21,7 @@ async function open(opts) {
   const page = await ctx.newPage(), errs = [];
   page.on('pageerror', (e) => errs.push('page error: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text()); });
-  onAsk(page, (d) => d.dismiss().catch(() => {}));
+  onAsk(page, opts.ask || ((d) => d.dismiss().catch(() => {})));
   await page.goto(URL0 + '#/' + (opts.first || 'rules'));
   await page.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: 20000 });
   return { browser, ctx, page, errs };

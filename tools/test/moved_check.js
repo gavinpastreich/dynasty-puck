@@ -13,7 +13,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 
 // [old address, new address, what must be on screen (a selector) or null, words on it]
 const CASES = [
-  ['auction', 'offseason?tab=auction', '#au-bud', 'Max bid'], ['auction?team=SPG', 'offseason?tab=auction&team=SPG', '#au-bud', 'Max bid'], ['signing', 'offseason?tab=try', '#g-fa', ''], ['signing?team=SPG', 'offseason?tab=try&team=SPG', '#g-fa', ''],
+  ['auction', 'offseason?tab=auction', '#au-plan', 'Who fits'], ['auction?team=SPG', 'offseason?tab=auction&team=SPG', '#au-plan', 'Who fits'], ['signing', 'offseason?tab=try', '#g-fa', ''], ['signing?team=SPG', 'offseason?tab=try&team=SPG', '#g-fa', ''],
   ['cap?view=summer', 'offseason?tab=dec', '#os-dec', 'Model call'], ['cap?view=tools', 'cap?view=tools', '.page-head', 'Contracts'],
   ['schedule?tab=stream&w=16', 'pickup?w=16', '.page-head', 'Pickup'], ['schedule?tab=sos', 'fixtures', '#fx-starts', 'Starter games'],
   ['stacks', 'schedule'], ['stacks?all=1', 'schedule'], ['leaders', 'players'], ['leaders?view=teams', 'players'],
