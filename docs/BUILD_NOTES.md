@@ -3100,3 +3100,69 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   belongs in `groups()` (and `extras` for its counts), else it counts as core.
 - `node tools/test/check_gate.js`: each kind of nonsense, the summer, a renewed league, a new season, and the whole run in a
   scratch repository (what goes back, what stays, exit codes).
+
+## Model checks on 12 weeks (2026-12-23)
+
+What each means for a manager is in `docs/wip/model-changes.md`. Ranges are 90%, resampling matchups by week, players, goalies,
+teams or trades. One rule: a change has to beat today's model on data it wasn't fitted on.
+
+### Were the odds right?
+`tools/research/asof.py` rebuilds the season-to-date projection as of any past day from the game logs, the counted Cor and
+`p.pre` (its self-check rebuilds tonight's to 0.1% of the rate); `asof_weeks.py` writes rates, availability and opponent factors
+at each lock; `calib_weeks.js --score --season --inj --asof` runs today's engine on them; `odds_check.py` scores the result.
+- 84 matchups, weeks 1-12. Log loss / Brier: 50/50 0.693 / 0.229; better record so far (fitted on the other weeks) 0.647 /
+  0.204; the site's calls as made 0.547 / 0.168, slope 0.76 (0.59-0.98); today's model 0.511 / 0.151, slope 1.15 (0.89-1.50),
+  locked lineups 0.523 / 0.154. Weeks 11-12, after December's fits: 0.492 / 0.160 (locked 0.360 / 0.102).
+- Scoring the locked lineups with the lineup-already-set injury rule (`locked: true`) in calib_weeks.js corrects the earlier runs.
+- 1,260 category calls: slope 1.00 (0.83-1.19). No skill in PIM (0.28) and Tk (0.21), little in G and SHO; A too unsure (1.68,
+  1.22-2.34). A steady factor per category wouldn't hold: Pt-D, A and STP ran 4-9% over the projection to week 10 and 4-10%
+  under it after.
+- Mid-week odds (`calib_days.js`, 497 points): slope 1.11 (0.87-1.41). Blk (1.37) and 2G+A (1.32) are still a bit unsure.
+- **Season simulation, tested, not used.** From each lock, the odds of a playoff spot after week 12 and the size of the error in a
+  team's category points (`season_noise.py`). The error summed over h weeks grows like 2.3^2 h + 1.05^2 h^2: a lasting error of
+  1.05 points a week (0.25-1.51), and `noise` 0.035 in `E.simSeason` stands for 0.43. A value picked on weeks 1-6 (about 0.06)
+  described later weeks better, and the odds' Brier went from 0.118 to 0.112, but resampling teams the change is -0.015 to
+  +0.001 and it helps 5 of 14. Rerun after the regular season; if it holds, 0.06 is the value to try.
+
+### Toward players with his ice time
+`ROS_ICE` in `tools/build_data.py` (published as `league.ros.ice`). The plain pull of `ROS_SHRINK` brought fantasy starters toward
+an NHL average full of third-liners: over the locks of weeks 3 on, skaters in locked lineups did 1.07 (Pt-D), 1.09 (A), 1.09 (STP),
+1.05 (SOG) and 1.07 (G) times their projection. Now Pt-D, G, A, SOG, STP and Tk are pulled toward a line per position on ice time
+and power-play time per game (1.04, 1.06, 1.06, 1.03, 1.05).
+- This season (`ros_refit.py`): games after the locks of weeks 11-12, error against the plain pull 0.976 Pt-D, 0.982 G, 0.987 A,
+  0.976 SOG, 0.987 STP, 0.990 Tk; strengths fitted on locks 4-9 alone gave 0.966-0.987. Three past seasons (`ros_past.py`, a
+  5/4/3 average of the seasons before standing in for Fantrax's projection): 0.90-0.97 over the rest of the season.
+- Matchup log loss 0.519 -> 0.511 (-0.013 to -0.003), locked lineups 0.532 -> 0.523 (-0.014 to -0.004).
+- Not used: other k's (0.99-1.01 on later weeks); blocks (one past season 0.89, the other two 1.01-1.05); PIM, hits, Cor. In past
+  seasons hits wanted k 5-10, this season's locked lineups didn't.
+- Values: owned players move 0.4 points on average, Schaefer +7, Drysdale +6. With the build that ships it, turn on the line in
+  `tools/model_breaks.js`. `node tools/test/check_season.js` needs data from the same build in all files (league, career, sim, values).
+
+### Injuries and goalies again
+- `injury_return.py --check`: curves as known on December 11, scored on the 681 player-nights since: 2.49 games missed expected, 2.44
+  actual. Against November 1's curves the error is 0.960 (0.925-1.005), against December 1's 1.020 (1.004-1.041): more nights no
+  longer help the first ten games, only longer follow-up changes the tail (Months 17.4 -> 21.1 of the next 54). Rewritten with
+  games to December 21.
+- `goalie_ros.py`: k 5, lam 0.9 for goalies' starts is still the best of 35 settings, over two weeks and to the last game; the ten-week
+  window (`AV_WEEKS`) costs nothing (0.996). k 20 and the pulls for W, GAA, SV% and SHO: refits 0.97-1.03 on later weeks and
+  0.96-1.03 on held-out past seasons (`ros_past.py --goalies`), every range across 1.
+
+### Shot quality in the goals projection: waiting for data
+data/mp.js is in git only since December 12. `moneypuck.py` now files the first download of each week in
+`raw/<season>/moneypuck/<Monday>.json` (`--backfill` did the first three from git). With eight or so (early February): add
+individual expected goals as a third kind of evidence next to goals and shots x normal SH% in `asof.py`, fit the mix on the early
+weeks, and score the goals after the later ones as `ros_refit.py` does.
+
+### The trade lens on trades it hasn't seen
+`lens_check.js`, 28 trades, none new since the last fit. Mean squared imbalance per trade: leave one out 0.105 against 0.135 for the model
+lens (difference -0.074 to +0.014); fitted before this season, 0.134 against 0.265 on this season's four. Resampled, picks land
+on x2-x8 in 84% of the fits and cap on 0 in 84%. `--wide` (this season to x4, no yearly discount) gives 0.095, better by 0.001 to
+0.020, but sits at the edge again and nearly doubles the grid a phone has to work through. Not used; rerun after the deadline.
+
+### How far off is an auction estimate?
+`auction_range.js`. The range (`E.auction.lo`/`hi`, the middle half of price / model) was measured on one auction, so it is checked on the
+other: the 148 deals of the 2025 auction still on the sheet, valued from the three seasons before it (its own k, 0.357 against
+0.152: every team had a whole cap). 52% inside, 84% inside the 10th-90th percentile range. By price (each auction's own spread): 29%
+inside under $5M, 84% over $10M. A spread growing with price^0.25 scored better inside the 2025 auction (7.54 against 8.34,
+-1.01 to -0.58) and the same inside 2026's, but carried from 2026 to 2025 it held only 22%, so one multiplier stays. The words
+come from `E.auctionOff()`; the 2025 deals of one year have run out, so cheap players there are untested.
