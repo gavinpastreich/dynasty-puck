@@ -473,7 +473,8 @@
     return c.filter(function (p) { return (p.nt || p.t) === team; })[0] || c[0] || null;
   };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
-    var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);
+    var cur = U.parseHash(), nq = Object.assign({}, cur.q, q), was = location.hash;
     history.replaceState(history.state, '', U.hash(cur.route, cur.arg, nq)); // keep the entry's state (app.js numbers the entries)
+    if (DP.ui && DP.ui.tablesTo) DP.ui.tablesTo(was);
   };
 })();
