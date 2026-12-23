@@ -1752,6 +1752,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-ob { display: inline-flex; gap: 2px; margin-left: 8px; }
 .aur-tedit input { width: 76px; text-align: right; }
 .aur-tbtn { white-space: nowrap; }
+.aur-tbtn .btn + .btn { margin-left: 6px; }
 .aur-pw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem; letter-spacing: .04em; user-select: all; }
 .aur-rules { margin: 0; padding-left: 18px; }
 .aur-rules li { margin: 4px 0; }
