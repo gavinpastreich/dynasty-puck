@@ -210,9 +210,9 @@
     var l = a.lot && AU.v ? AU.v.lots.filter(function (y) { return y.id === a.lot; })[0] : null, pid = a.pid || (l && l.pid), amt = Math.max(a.amt || 0, a.max || 0), w = pid ? overStop(pid, amt) : '';
     if (!w) return act0(a);
     var asked = said && said.pid === pid && said.amt === amt && Date.now() - said.at < 120000; said = null;
-    if (!asked && !confirm((a.type === 'bid' ? 'Bid ' + fm(amt) + ' on ' : a.type === 'max' || a.max ? 'Set a max of ' + fm(amt) + ' on ' : 'Open the bidding at ' + fm(amt) + ' on ') + h.pn(pid) + '?\n\nThat\'s ' + w + '.\n\nOK sends it, and you won\'t be asked about ' + h.pn(pid) + ' again.')) return Promise.resolve({ ok: false, err: 'Not sent: that was past your plan\'s stop' });
-    var m = target(pid); if (m) change(m.c, function (P) { P.L[m.x.i].o = m.x.s; });
-    return act0(a);
+    var send = function () { var m = target(pid); if (m) change(m.c, function (P) { P.L[m.x.i].o = m.x.s; }); return act0(a); };
+    if (asked) return send();
+    return ui.ask((a.type === 'bid' ? 'Bid ' + fm(amt) + ' on ' : a.type === 'max' || a.max ? 'Set a max of ' + fm(amt) + ' on ' : 'Open the bidding at ' + fm(amt) + ' on ') + h.pn(pid) + '?\n\nThat\'s ' + w + '. If you go on, you won\'t be asked about him again.', 'Yes, ' + fm(amt), { careful: true }).then(function (y) { return y ? send() : { ok: false, err: 'Not sent: that was past your plan\'s stop' }; });
   };
   // add or take off, from the Market and the player's card (worded like the ＋ Queue button it sits beside)
   AU.planBtn = function (pid) {
@@ -449,8 +449,8 @@
         else if (k === 'max') maxAt(id);
         else if (k === 'nom') h.nominateModal(id);
         else if (k === 'copy') U.copy(code(C, planOf(C)), 'Copied. Send it to yourself and paste it on the other device');
-        else if (k === 'fresh') { if (confirm('Drop the changes made to this copy and show your real plan again?')) { MEM[kOf(C.id, C.me)] = null; U.store.del(kOf(C.id, C.me)); say(''); draw(); } }
-        else if (k === 'wipe') { if (confirm('Clear this plan: every player, price and budget in it?')) { say(''); edit(function (P) { P.L = []; P.B = {}; }); } }
+        else if (k === 'fresh') ui.ask('Drop the changes made to this copy? Your real plan shows again.', 'Drop them').then(function (y) { if (y) { MEM[kOf(C.id, C.me)] = null; U.store.del(kOf(C.id, C.me)); say(''); draw(); } });
+        else if (k === 'wipe') ui.ask('Clear this plan? Every player, price and budget in it goes.', 'Clear it', { careful: true }).then(function (y) { if (y) { say(''); edit(function (P) { P.L = []; P.B = {}; }); } });
       });
       el.addEventListener('submit', function (e) {
         if (e.target.id !== 'aur-gpcf') return;
@@ -458,9 +458,11 @@
         var i = U.qs('#aur-gpc', el), r = uncode(i.value), had = planOf(C).L.length, tm = r && A.team(C.S, r.t); if (!i.value.trim()) { i.focus(); return; }
         if (!r) { U.toast('That isn\'t a whole plan code. Copy it again with "Copy my plan" on the other device', 5000); return; }
         var odd = [r.t !== C.me ? 'It was made for ' + (tm ? tm.name : 'another team') + '.' : '', r.y !== C.S.settings.firstSeason ? 'It was made for the ' + r.y + ' auction.' : ''].filter(Boolean).join(' ');
-        if ((had || odd) && !confirm((odd ? odd + '\n\n' : '') + 'Use this plan (' + plural(r.P.L.length, 'player') + ')' + (had ? ' in place of the ' + plural(had, 'player') + ' here' : '') + '?')) return;
-        i.value = ''; i.blur(); say('The plan is in: ' + plural(r.P.L.length, 'player') + '.'); edit(function (P) { P.L = r.P.L; P.B = r.P.B; });
-        U.toast('Your plan is on this device now'); $('t').scrollIntoView({ block: 'start' });
+        var use = function () {
+          i.value = ''; i.blur(); say('The plan is in: ' + plural(r.P.L.length, 'player') + '.'); edit(function (P) { P.L = r.P.L; P.B = r.P.B; });
+          U.toast('Your plan is on this device now'); $('t').scrollIntoView({ block: 'start' });
+        };
+        if (had || odd) ui.ask('Use this plan (' + plural(r.P.L.length, 'player') + ')' + (had ? ' in place of the ' + plural(had, 'player') + ' here' : '') + '?' + (odd ? ' ' + odd : ''), 'Use it').then(function (y) { if (y) use(); }); else use();
       });
       // a price or a budget as it's typed: kept as soon as it can be read, and the sums follow
       function typed(i) {

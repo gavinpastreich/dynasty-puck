@@ -2,6 +2,7 @@
 // "My plan" (assets/js/pages-auctiongame.js): made on a phone before there is an auction (HQ's projected pool), what it adds
 // up to, then the same plan in a real room: the line on a target's card, the one question past the stop, a target lost and
 // one won, the practice room's own copy, the code for a second device. And nothing about the plan in any request.
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -22,7 +23,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    pg.on('dialog', (d) => { dialogs.push(d.message()); if (accept) d.accept(); else d.dismiss(); });
+    onAsk(pg, (d) => { dialogs.push(d.message()); if (accept) d.accept(); else d.dismiss(); });
     pg.on('request', (r) => sent.push(name + ' ' + r.method() + ' ' + r.url() + ' ' + (r.postData() || '')));
     return pg;
   };
