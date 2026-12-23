@@ -149,6 +149,9 @@
   }
   function render() {
     var h = U.parseHash(), page = DP.pages[h.route] || DP.pages.home;
+    // a team that isn't in the league in the address (an old or mistyped link): as if none was named (the Signing Simulator
+    // and others stopped with "Something went wrong")
+    if (h.q.team && !/^(all|none)$/.test(h.q.team) && DP.E && DP.E.rosters && !DP.E.rosters[h.q.team]) delete h.q.team;
     var route = DP.pages[h.route] ? h.route : 'home';
     var navCur = route === 'player' ? 'players' : route === 'preview' ? 'weekly' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur;
