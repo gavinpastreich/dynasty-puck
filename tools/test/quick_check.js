@@ -86,9 +86,10 @@ PARTS.needs = async (open) => {
         const g1 = /\(\+([\d.]+) expected categories/.exec(line), g2 = /Left on the table ?([\d.]+?)expected/.exec(L); if (!g1 || !g2 || g1[1] !== g2[1]) out.bad.push('the gain is ' + (g1 && g1[1]) + ' on the card, ' + (g2 && g2[1]) + ' in the lineup check');
       }
       // starters who may play hurt: named, as something to know and not to do, and never one who is counted out
-      const may = ck ? E.rosters[t].filter((p) => p.fs === 'A' && p.r && p.inj && !E.injuredOut(p, N.wi) && E.games(p, N.wi).N) : [], dtd = N.notes.filter((x) => x.k === 'dtd')[0];
+      const sits = ck && ck.start.length && ck.eOpt - ck.eSet >= E.WASH ? ck.sit.map((x) => x.p) : [], may = ck ? E.rosters[t].filter((p) => p.fs === 'A' && p.r && p.inj && !E.injuredOut(p, N.wi) && E.games(p, N.wi).N && !sits.includes(p)) : [], dtd = N.notes.filter((x) => x.k === 'dtd')[0];
       if (!!may.length !== !!dtd || has('dtd')) out.bad.push('day-to-day starters: ' + may.length + ', ' + (dtd ? 'a line' : 'no line'));
-      else if (dtd) { out.kinds.push('dtd'); if (may.length <= 5) may.forEach((p) => { if (dtd.html.indexOf(DP.U.esc(p.n)) < 0) out.bad.push('day-to-day starter not named: ' + p.n); }); }
+      if (dtd && sits.some((p) => dtd.html.indexOf(DP.U.esc(p.n)) >= 0)) out.bad.push('told to sit a player and to check on him');
+      if (dtd && may.length) { out.kinds.push('dtd'); if (may.length <= 5) may.forEach((p) => { if (dtd.html.indexOf(DP.U.esc(p.n)) < 0) out.bad.push('day-to-day starter not named: ' + p.n); }); }
       const X = DP.irCheck(t);
       X.rows.filter((r) => r.st === 'healthy').forEach((r) => { if (all.indexOf(r.p.n) < 0) out.bad.push(r.p.n + ' healthy in IR, not on the card'); });
       if (!!X.toIR.length !== has('toir')) out.bad.push('IR moves on one only');
