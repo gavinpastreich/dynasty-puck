@@ -2159,7 +2159,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
   .probrow { grid-template-columns: 2.9em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } .catbar { grid-template-columns: 3em minmax(0, 1fr) 3em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; }
   .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }
-  .list-plain li, .card > h2, .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
+  .list-plain li, .card > h2, .card > h2:has(> .u-right.btn:last-child), .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
 }
 
 /* ---------- Settings: a name, its control, and under them what it does */
