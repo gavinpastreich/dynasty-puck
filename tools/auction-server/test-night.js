@@ -68,6 +68,6 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
   setInterval(async () => {
     const j = await status(url), s = await fetch(local + '/api/status').then((r) => r.json()).catch(() => null);
     bad = j ? 0 : bad + 1;
-    say(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '  ' + (j ? 'running' : 'the public address isn\'t answering' + (bad > 1 ? ' (' + bad + ' checks in a row: stop this and start it again for a new one)' : '')) + (s ? ', ' + s.lots + ' up, ' + s.sold + ' sold, ' + s.streams + ' rooms open' : ''));
+    say(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '  ' + (j ? 'running' : 'the public address isn\'t answering' + (bad > 1 ? ' (' + bad + ' checks in a row: stop this and start it again for a new one)' : '')) + (s ? ', ' + s.lots + ' up, ' + s.sold + ' sold, ' + s.rooms + ' rooms open' : ''));
   }, +arg('--every-ms', 300000)).unref();
 })();

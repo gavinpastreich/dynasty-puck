@@ -598,11 +598,19 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Back up now, and check the off-machine copy arrived.
 3. **During**
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
-   - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts. The server
-     sends a heartbeat on each room's live stream every 10 seconds; a room that hears nothing for 25 seconds opens a new
-     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute. Where no
-     live stream gets through at all, the room checks every 3 seconds and says so at the top.
-   - A bid sent just as a phone switches networks (Wi-Fi to cell) is sent again by itself, up to twice. Each move carries
+   - Managers can keep the Room open: after a phone sleeps, a network drops or the server restarts it's right again by itself
+     within seconds. What the top of the page says is true:
+     - **Live**: every bid shows at once.
+     - **Connected (checking every few seconds)**: live streams don't get through where this manager is (some offices and
+       phone networks) or on this host (Cloudflare's quick tunnels, so a test night). The room asks for news every 3.5
+       seconds instead and tries a stream again now and then. Everything works, bids show up to four seconds later. If every
+       manager sees it on the real host, something in front of the server holds streams back: worth fixing, not urgent.
+     - A red strip, **Not up to date**, with the time of the last news: no contact for 6 seconds or more. It goes by itself.
+   - The server sends a heartbeat on each live stream every 5 seconds. A room that misses two (12 seconds) asks for the news
+     itself and opens a new stream.
+   - A move that gets no answer (a phone switching from Wi-Fi to cell) is sent again by itself, up to three times. If there's
+     still none, the page says it isn't sure, and once it's back it says which it was: ✅ it counted, ⛔ it was refused (and why),
+     or ⚠️ it never reached the server. That one can't count later, so making it again is safe. Each move carries
      a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
      works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
 4. **If the server goes down**
@@ -663,7 +671,7 @@ Run these before any change to the room goes out:
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
-- `node tools/test/check_auction_core.js`: the rules. About 880 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. About 890 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -698,7 +706,7 @@ Run these before any change to the room goes out:
   file refuses a folder that holds a real auction). 14 simulated managers over HTTP; after every look the server must show what the
   rules alone say. Every "outbid" and "you won" reaches the right phone once; emails are on time and still true; nothing closes
   overnight; a crash, a 25-minute outage, backups within 11 minutes of every change and one put back; the end.
-- `node tools/test/check_auction_server.js`: the server (153 checks):
+- `node tools/test/check_auction_server.js`: the server (162 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids; a max, a queue, the ★ list or an alert choice changed: no other connection gets a message, and nothing
@@ -759,6 +767,17 @@ Run these before any change to the room goes out:
   - no console errors.
 
   Needs Playwright.
+- `node tools/test/auction_network_check.js`: the room on bad networks (68 checks, about 70 seconds; Playwright; `ONLY=bid`
+  runs one part, `V=1` prints every check). Each phone reaches the server through a small proxy of its own that breaks things:
+  - `bid`: the answer lost, cut off or replaced by an error page; no answer for a while; a bid that turns up after the
+    phone was told it didn't count;
+  - `net`: every connection dropped, a stream that goes silent, 502 pages, a Wi-Fi sign-in page;
+  - `hold`, `late`: streams never delivered, opened but empty, or seven seconds behind;
+  - `sleep`, `clock`: 20 minutes asleep; phones an hour fast and slow, in other time zones, and set back while open;
+  - `tabs`, `storage`, `old`, `slow`: two tabs and two phones of one team tapping the same bid; a browser that keeps nothing;
+    the offline copy, a page older or newer than the server; a slow phone network;
+  - `server`: killed and started, taken back to a backup, an older copy of its folder put back, all with rooms open;
+  - `cost`: 14 rooms asking from one address (measured: under 1% of one processor core).
 - `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (39 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;

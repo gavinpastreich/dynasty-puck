@@ -123,10 +123,10 @@
     var hot = on.filter(function (x) { return x.s && x.s.gp >= 5 && x.s.nhle !== undefined; }).sort(function (a, b) { return b.s.nhle - a.s.nhle; });
     var f0 = fallers.filter(function (x) { return mv(x) !== null; })[0];
     var d14 = addDays(V.last || D.built.slice(0, 10), -14), news14 = rows.reduce(function (s, x) { return s + x.news.filter(function (it) { return it.d >= d14; }).length; }, 0);
-    var h = '<p class="small muted">' + on.length + ' players on <a href="' + esc(D.status.tk.url) + '" target="_blank" rel="noopener">Tankathon\'s ' + DP.yr(1) + ' big board</a> (updated ' + esc(day(D.tkUpdated)) + '), checked every night since ' + esc(day(D.seeded)) + '. ' +
+    var h = '<p class="small muted">' + on.length + ' players on <a href="' + esc(D.status.tk.url) + '" target="_blank" rel="noopener">Tankathon\'s ' + DP.yr(1) + ' big board</a> (updated ' + esc(day(D.tkUpdated)) + '), checked every night since ' + esc(day(D.seeded)) + '.' + (D.status.tk.ok ? '' : ' <span class="bad">Tankathon could not be read last night; showing the last good board.</span>') + '</p><details class="fine"><summary>What the columns mean</summary><p>' +
       'Rank and this season\'s stats are Tankathon\'s; <b>NHLe</b> is Tankathon\'s NHL-equivalent points over 82 games at this season\'s pace. ' +
       (cssN ? 'NHL Central Scouting\'s list is in (' + css.map(function (c) { return c.cat + ' ' + c.n; }).join(', ') + ').' : 'NHL Central Scouting hasn\'t published its ' + DP.yr(1) + ' list yet (its midterm ranking usually comes out in January); it appears here the night it does.') +
-      ' <b>Preseason</b> = the September consensus of four boards. Style, ceiling and notes are Dynasty Puck HQ\'s fantasy read, not facts.' + (D.status.tk.ok ? '' : ' <span class="bad">Tankathon could not be read last night; showing the last good board.</span>') + '</p>';
+      ' <b>Preseason</b> = the September consensus of four boards. Style, ceiling and notes are Dynasty Puck HQ\'s fantasy read, not facts.</p></details>';
     h += '<div class="stats">' +
       DP.statTile('Biggest riser', risers[0] ? esc(risers[0].n) : '–', risers[0] ? '▲' + mv(risers[0]) + ' to #' + risers[0].rk + ' · ' + { pre: 'since ' + day(D.seeded), '30': 'last 30 days', up: 'at the last board update' }[w] : 'no moves in this window yet') +
       DP.statTile('Biggest faller', f0 ? esc(f0.n) : '–', f0 ? '▼' + (-mv(f0)) + ' to #' + f0.rk : 'no drops in this window yet') +

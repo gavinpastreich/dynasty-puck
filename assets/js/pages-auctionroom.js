@@ -11,9 +11,32 @@
 
   // ================================================================== the connection and the live copy of the auction
   var CK = 'aur_conn', PK = 'aur_practice';
-  var AU = DP.AU = { conn: U.store.get(CK, null), v: null, pool: {}, pv: -1, log: [], seq: 0, off: 0, live: 'off', err: '', S: null };
-  var subs = [], gen = 0, pollT = null, wdT = null, retryT = null, backoff = 1000, practT = null, saveT = null;
+  var AU = DP.AU = { conn: U.store.get(CK, null), v: null, pool: {}, pv: -1, log: [], seq: 0, off: 0, live: 'off', err: '', S: null, heard: null, notes: [] };
+  var subs = [], gen = 0, beatT = null, practT = null, saveT = null;
   AU.now = function () { return Date.now() + AU.off; };
+  // how long ago something was, by this device's time of day and by the page's own clock, whichever says longer: the page's
+  // clock stands still while a phone sleeps, and the time of day moves when somebody sets the phone's clock
+  function mono() { return window.performance && performance.now ? performance.now() : Date.now(); }
+  function mark() { return { w: Date.now(), m: mono() }; }
+  function ago(k) { return k ? Math.max(mono() - k.m, Date.now() - k.w) : Infinity; }
+  // the server's clock against this device's (whose own may be an hour out). A message takes a while to get here, so the
+  // server is at least as far on as it says; and when it answers a question it wasn't further on than that when the question
+  // left. Only an answer can put the clock back: a stream's message may have been held up on the way
+  var offNew = true, lastW = 0, lastM = 0;
+  function serverSays(now, asked) {
+    clockMoved();
+    if (!now) return;   // (an answer with no news in it, a refusal say, doesn't make the page up to date)
+    AU.heard = mark();
+    var o = now - Date.now();
+    if (asked && offNew) { AU.off = o; offNew = false; } else if (o > AU.off) AU.off = o; else if (asked && AU.off > now - asked.w) AU.off = now - asked.w;
+  }
+  // this device's clock against the page's own. Put back: the server's time didn't move. Ahead: the device slept, or its
+  // clock was put forward; only the server's next answer can tell. Returns how long since the last look
+  function clockMoved() {
+    var w = Date.now(), m = mono(), dw = lastM ? w - lastW : 0, dm = lastM ? m - lastM : 0; lastW = w; lastM = m;
+    if (dw - dm < -1500) AU.off -= dw - dm; else if (dw - dm > 5000) { offNew = true; askedAt = null; }
+    return Math.max(dw, dm);
+  }
   AU.on = function (fn) { subs.push(fn); };
   function emit() { AU.S = null; subs = subs.filter(function (f) { try { return f() !== false; } catch (e) { console.error(e); return true; } }); }
   // the auction as the rules engine sees it (other teams' max bids are never in it)
@@ -25,7 +48,13 @@
   AU.me = function () { return (AU.v && AU.v.me) || (AU.conn && AU.conn.me) || { t: null, c: false }; };
   AU.isCm = function () { return !!AU.me().c; };
   AU.watching = function () { var m = AU.me(); return !!(AU.conn && AU.conn.mode === 'server' && AU.conn.token && !m.t && !m.c); };
-  function saveConn() { if (AU.conn) U.store.set(CK, AU.conn); else U.store.del(CK); if (AU.conn && AU.conn.mode === 'server' && AU.conn.token) U.store.set('aur_in', AU.conn.url); }   // aur_in: the server this device last signed in to
+  // false: this browser keeps nothing (private browsing, site data blocked), so the sign-in lasts until the page closes
+  function saveConn() {
+    if (!AU.conn) { U.store.del(CK); return true; }
+    if (AU.conn && AU.conn.mode === 'server' && AU.conn.token) U.store.set('aur_in', AU.conn.url);   // aur_in: the server this device last signed in to
+    return U.store.set(CK, AU.conn) && !!U.store.get(CK, null);
+  }
+  function keepConn() { if (!saveConn()) AU.note('⚠️ This browser isn\'t keeping your sign-in (private browsing, or site data is blocked): you\'ll have to sign in again if you reload or close this page. For the auction, use a normal window.'); }
   // another tab of this browser signed in (or out): this one follows, rather than staying signed out until a reload
   window.addEventListener('storage', function (e) {
     if (!e.key || e.key.slice(-CK.length) !== CK) return;
@@ -40,23 +69,25 @@
   }
   AU.cleanUrl = cleanUrl;
 
-  function api(method, path, body, url, token) {
+  function api(method, path, body, url, token, ms) {
     var c = AU.conn || {}, base = url || c.url, tok = token === undefined ? c.token : token, h = {};
     if (!base) return Promise.resolve({ ok: false, http: 0, err: 'No auction server address yet' });
     if (tok) h.Authorization = 'Bearer ' + tok;
     if (body !== undefined) h['Content-Type'] = 'application/json';
-    var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : null;
+    var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, ms || 20000) : null, hello = path === '/api/hello', asked = mark();
     return fetch(base + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', signal: ctl ? ctl.signal : undefined })
-      .then(function (r) {
+      .then(function (r) { return r.text().then(function (t) { return { r: r, t: t }; }); })   // (an answer cut off part way is no answer)
+      .then(function (x) {
         clearTimeout(tm);
-        var ct = r.headers.get('content-type') || '';
-        return r.text().then(function (t) { return /json/.test(ct) ? A.fromServer(t) : { ok: r.ok, text: t }; }).then(function (j) {
-          j = j && typeof j === 'object' ? j : { ok: r.ok };
-          j.http = r.status;
-          if (r.status === 401 && tok && !url && AU.conn && AU.conn.token === tok) signedOut(j.err);
-          return j;
-        });
-      }, function () {
+        var j = null; try { j = A.fromServer(x.t); } catch (e) { /* not from the auction server */ }
+        // the auction server always says ok or not. Anything else came from something in between (a proxy's error page while
+        // the server restarts, a Wi-Fi sign-in page): the move may or may not have got through, so it counts as no answer
+        if (!j || typeof j !== 'object' || (typeof j.ok !== 'boolean' && !(x.r.ok && path === '/api/export'))) return { ok: false, http: 0, gate: x.r.status, err: hello ? 'That address answers, but it isn\'t an auction server' : 'The auction server isn\'t answering right now (' + (x.r.ok ? 'another page answered instead' : 'error ' + x.r.status) + ')' };
+        j.http = x.r.status;
+        if (!url && AU.conn === c) serverSays((j.view && j.view.now) || j.now, asked);
+        if (x.r.status === 401 && tok && !url && AU.conn && AU.conn.token === tok) signedOut(j.err);
+        return j;
+      }).catch(function () {
         clearTimeout(tm);
         var mixed = location.protocol === 'https:' && /^http:/.test(base) && !/^http:\/\/(localhost|127\.)/.test(base);
         return { ok: false, http: 0, err: mixed ? 'This page is on https, so the browser blocks an http:// server. The auction server needs an https address' : 'Can\'t reach the auction server at ' + base + '. Check your connection (or the address)' };
@@ -66,11 +97,11 @@
   // a request that's safe to send again (it carries a one-off id the server remembers): when the network drops it (a
   // phone moving from Wi-Fi to cell, a laptop waking up) it goes again by itself, twice, before the error shows
   function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12); }
-  function resend(method, path, body, url, token, waits) {
+  function resend(method, path, body, url, token, waits, ms) {
     waits = waits || [1000, 3000];
-    return api(method, path, body, url, token).then(function (j) {
+    return api(method, path, body, url, token, ms).then(function (j) {
       if (j.http !== 0 || !waits.length) return j;
-      return new Promise(function (ok) { setTimeout(ok, waits[0]); }).then(function () { return resend(method, path, body, url, token, waits.slice(1)); });
+      return new Promise(function (ok) { setTimeout(ok, waits[0]); }).then(function () { return resend(method, path, body, url, token, waits.slice(1), ms); });
     });
   }
   function signedOut(why) {
@@ -84,13 +115,16 @@
   // backup restored): the log and pool are then fetched again from the start
   function setView(v, log, live) {
     if (!v) return '';
-    if (v.now) AU.off = v.now - Date.now();
-    var pv = AU.v, same = !!pv && v.id === pv.id && v.created === pv.created;
+    // the same auction: set up at the same moment, and not taken back to a backup since (rid)
+    var pv = AU.v, same = !!pv && v.id === pv.id && v.created === pv.created && (v.rid || 0) === (pv.rid || 0);
     // an older copy of this auction that arrived late (your own move's reply after the live stream had moved on, with
-    // 14 people bidding at once): keep any log lines it brings, ignore the rest. A restore always raises v, so only a
-    // newer copy whose log went backwards is a reset (found by the 14-browser test: the late reply wiped the page)
+    // 14 people bidding at once): keep any log lines it brings, ignore the rest. A copy the server made later but with a
+    // lower version is a server that went back (its folder put back to an older one): a reset, like a log gone backwards
+    // (found by the 14-browser test: the late reply wiped the page)
     // (a team's own changes nobody else is told of, a max bid or its queue, move its own number, my.n, not v)
-    if (same && (v.v < pv.v || (v.v === pv.v && v.my && pv.my && v.my.n < pv.my.n))) { if (log) addLog(log); return ''; }
+    var older = same && (v.v < pv.v || (v.v === pv.v && v.my && pv.my && v.my.n < pv.my.n));
+    if (older && !(v.now > pv.now)) { if (log) addLog(log); return ''; }
+    if (older) same = false;
     var reset = !!pv && (!same || v.seq < AU.seq);
     if (reset) { AU.log = []; AU.seq = 0; AU.pv = -1; AU.pool = {}; }
     AU.v = v;
@@ -98,7 +132,8 @@
     if (live && pv && !reset) alerts(pv, v, log || []);
     return reset ? 'reset' : 'ok';
   }
-  function addLog(list) {
+  function addLog(list, all) {
+    if (!all && list.length && list[0].s > AU.seq + 1) return;   // lines missing before these: catchUp gets them all, in order
     list.forEach(function (e) {
       if (e.s <= AU.seq) return;
       AU.log.push(e); AU.seq = e.s;
@@ -111,109 +146,152 @@
   function catchUp(my) {
     return api('GET', '/api/log?after=' + AU.seq).then(function (j) {
       if (my !== gen || !j.ok) return false;
-      addLog(j.log || []);
+      addLog(j.log || [], true);
       return j.more && j.log && j.log.length ? catchUp(my) : true;
     });
   }
   function refresh(my) {
     return api('GET', '/api/state').then(function (j) {
       if (my !== gen) return false;
-      if (!j.ok) { if (j.http !== 401) { AU.live = 'down'; AU.err = j.err || 'The server didn\'t answer'; emit(); } return false; }
+      if (!j.ok) { AU.err = j.err || 'The server didn\'t answer'; return false; }
       setView(j.view);
-      var steps = [];
-      if (AU.pv !== j.view.pv) steps.push(loadPool(my));
-      if (AU.seq < j.view.seq) steps.push(catchUp(my));
-      return Promise.all(steps).then(function () { if (my !== gen) return false; if (AU.live !== 'live') AU.live = AU.es && AU.es._got ? 'live' : 'polling'; AU.err = ''; emit(); return true; });
+      return fill(my, j.view).then(function () { return my === gen; });
     });
   }
-  // one live stream per room at a time. The retry timer and the 20-second check can both find the stream gone and both
-  // ask for one while the first ticket is on its way: the room then held two streams, each getting every bid (the dress
-  // rehearsal, 15 browsers behind Caddy, found a room with two open after a server restart)
-  // Some fronts never let a live stream through (Cloudflare says so of its free quick tunnels, tools/auction-server/test-night.js):
-  // it opens or hangs, and the first message, which the server sends at once, doesn't come. The room said "Live" and showed
-  // other teams' bids up to 30 seconds late. AU.deaf: since when; the room then asks every 3 seconds, and tries the stream
-  // again once a minute
-  var opening = 0, deafT = null;
-  function streamUp() { return !!AU.es && AU.es.readyState !== 2; }
+  // the pool and the history lines a copy of the auction needs, if this page doesn't have them yet
+  function fill(my, v) {
+    var steps = [];
+    if (AU.pv !== v.pv) steps.push(loadPool(my));
+    if (AU.seq < v.seq) steps.push(catchUp(my));
+    return Promise.all(steps).then(function (r) { if (my === gen) emit(); return r; });
+  }
+  // news from the server, on the live stream or in answer to "anything new?"
+  function take(my, d) {
+    if (setView(d.view, d.log, true) === 'reset') return refresh(my);
+    emit();
+    if (d.more || AU.pv !== d.view.pv || AU.seq < d.view.seq) return fill(my, d.view);
+    return Promise.resolve();
+  }
+
+  // ---- staying connected. The live stream brings every change at once. Some hosts and proxies never let a stream through
+  // (they hold it back until it ends), so while no stream has shown it works the page asks "anything new?" every few seconds
+  // (a one-line answer when nothing is), and tries a stream again every couple of minutes. One look a second (beat) keeps
+  // all of it, whatever happened in between: a phone asleep, a network changed, a server restarted
+  var FIRST = 8000, EVERY = 3500;   // ms: to a stream's first message; between two questions
+  var asking = 0, askN = 0, askedAt = null, fails = 0, opening = 0, esAt = null, esBad = 0;
+  function quiet(es) { return es._hb && ago(es._last) > 2.5 * es._hb; }   // two heartbeats missed: dead, whatever the browser says
+  function streamOk() { var es = AU.es; return !!es && es.readyState !== 2 && es._ok && !es._late && !quiet(es) && (!es._trial || !es._hb || es._beats > 1); }
+  function ask(my, full) {
+    if (my !== gen || asking) return;
+    var id = asking = ++askN, v = AU.v, ms = [8000, 15000, 25000][Math.min(fails, 2)]; askedAt = mark();
+    (full || !v || AU.oldSrv ? refresh(my) : api('POST', '/api/since', { tag: v.tag || '', seq: AU.seq }, undefined, undefined, ms).then(function (j) {
+      if (my !== gen) return false;
+      if (j.http === 404) { AU.oldSrv = true; return refresh(my); }   // a server from before this question
+      if (!j.ok) { AU.err = j.err || 'The server didn\'t answer'; return false; }
+      if (j.view) take(my, j);
+      return true;
+    })).then(function (ok) {
+      if (my !== gen || (asking !== id && !ok)) return;   // (another question went out since, when the page woke up)
+      if (asking === id) asking = 0;
+      if (ok) { fails = 0; AU.err = ''; openStream(my); settleMoves(); } else fails++;
+      label();
+    });
+  }
+  // one live stream per room at a time: the room asks for one after each answer, and a ticket can be on its way already
+  // (the dress rehearsal, 15 browsers behind Caddy, found a room with two open after a server restart)
   function openStream(my) {
-    if (!window.EventSource || my !== gen || opening === my || streamUp() || (AU.deaf && Date.now() - AU.deaf < 60000)) return;
-    opening = my;
-    var done = function () { if (opening === my) opening = 0; };
+    if (!window.EventSource || my !== gen || opening === my || (AU.es && AU.es.readyState !== 2)) return;
+    if (esAt && ago(esAt) < (esBad > 1 ? Math.min(300000, 60000 * esBad) : 1500)) return;
+    opening = my; esAt = mark();
     api('POST', '/api/ticket', {}).then(function (j) {
-      done();
-      if (my !== gen || streamUp()) return;
-      if (!j.ok) { retry(my); return; }
+      if (opening === my) opening = 0;
+      if (my !== gen || !j.ok || (AU.es && AU.es.readyState !== 2)) return;
       var es = new EventSource(AU.conn.url + '/api/events?ticket=' + encodeURIComponent(j.ticket) + '&seq=' + AU.seq);
       AU.es = es;
-      // when this stream last said anything: the server's heartbeat (every 10 s) or a change. _hb: this server sends
-      // heartbeats, said in its first message (an older one doesn't, and its quiet stream is fine)
-      es._last = es._at = Date.now(); es._hb = es._got = 0;
-      es.addEventListener('open', function () { es._last = Date.now(); });
-      es.addEventListener('hb', function () { es._last = Date.now(); es._hb = 1; });
+      // _last: when it last said anything, a change or the server's heartbeat. _hb: how often this server sends those,
+      // said in its first message (an older one doesn't, and its quiet stream is fine). _trial: the streams before it brought
+      // nothing, so the page goes on asking until this one has kept up for two heartbeats
+      es._born = es._last = mark(); es._hb = 0; es._beats = 0; es._ok = false; es._trial = esBad > 0;
+      es.addEventListener('hb', function (ev) { if (AU.es !== es) return; es._hb = es._hb || 10000; onTime(es, +ev.data); if (!es._late && ++es._beats > 1) esBad = 0; label(); });
       es.addEventListener('s', function (ev) {
-        if (my !== gen) { es.close(); return; }
-        es._last = Date.now();
+        if (my !== gen || AU.es !== es) { es.close(); return; }
         var d; try { d = A.fromServer(ev.data); } catch (e) { return; }
-        if (d.hb) es._hb = 1;
-        es._got = 1; AU.deaf = 0; backoff = 1000;
-        if (setView(d.view, d.log, true) === 'reset') { es.close(); if (AU.es === es) AU.es = null; refresh(my).then(function (ok) { if (ok && my === gen) openStream(my); else if (my === gen) retry(my); }); return; }
-        AU.live = 'live'; AU.err = '';
-        var steps = [];
-        if (d.more) steps.push(catchUp(my));
-        if (AU.pv !== d.view.pv) steps.push(loadPool(my));
-        if (steps.length) Promise.all(steps).then(function () { if (my === gen) emit(); });
-        emit();
+        es._ok = true; if (d.hb) es._hb = d.hb;
+        onTime(es, d.view && d.view.now);
+        take(my, d); label();
       });
-      es.onerror = function () {
-        es.close();
-        if (AU.es !== es) return;   // a stream already replaced: the room's own stream is fine
-        AU.es = null;
-        if (my !== gen) return;
-        AU.live = 'reconnecting'; emit(); retry(my);
-      };
-    }, function () { done(); if (my === gen) retry(my); });
+      es.onerror = function () { es.close(); if (AU.es === es) dropStream(my); };
+    });
   }
-  // the server answered: open the stream (openStream does nothing if one is up); it didn't: try again later. (It used to
-  // try again when a stream was already up too, refreshing every 30 seconds for good)
-  function retry(my) {
-    clearTimeout(retryT);
-    retryT = setTimeout(function () { if (my !== gen) return; refresh(my).then(function (ok) { if (my !== gen) return; if (ok) openStream(my); else retry(my); }); }, backoff);
-    backoff = Math.min(30000, backoff * 2);
+  // something came on the stream. One that brings old news (held up on the way, then let through in a bunch) isn't live:
+  // the page asks for itself until it's on time again
+  function onTime(es, now) {
+    clockMoved(); es._last = mark();
+    es._late = !!now && !offNew && now - Date.now() < AU.off - 4000;
+    if (es._late) askedAt = askedAt && ago(askedAt) > EVERY ? null : askedAt; else serverSays(now);
+  }
+  // a stream that ended, or that died without a word (a proxy or a phone network dropped it: the browser still calls it
+  // open). Two in a row that brought nothing, or went quiet within a minute: streams don't get through here
+  function dropStream(my, slept) {
+    var es = AU.es; AU.es = null; if (!es) return;
+    es.close();
+    if (es._ok && ago(es._born) > 60000) esBad = 0; else if (!slept && (!es._ok || quiet(es))) esBad++;
+    esAt = mark();
+    if (my === gen) { askedAt = null; label(); }
+  }
+  function beat(my) {
+    if (my !== gen) return;
+    var still = clockMoved(), es = AU.es;
+    // (after 10 s without a look the page itself stood still: no fault of the stream's)
+    if (es && (es.readyState === 2 || (es._ok ? quiet(es) : ago(es._last) > FIRST))) dropStream(my, still > 10000);
+    if (!AU.es && !fails && ago(AU.heard) < 12000) openStream(my);
+    if (ago(askedAt) >= (streamOk() ? 60000 : document.visibilityState === 'hidden' ? 20000 : fails ? Math.min(8000, 1000 * Math.pow(2, fails)) : EVERY)) ask(my);
+    label();
+  }
+  // what the page says about its connection: live, checking every few seconds, or not up to date (and since when)
+  function label() {
+    if (!AU.conn || AU.conn.mode !== 'server' || !AU.conn.token) { drawOff(); return; }
+    var was = AU.live, e0 = AU.err, slow = document.visibilityState === 'hidden' ? 30000 : 12000;
+    AU.live = streamOk() ? 'live' : !AU.heard ? (fails ? 'down' : 'connecting') : !fails && ago(AU.heard) < slow ? 'polling' : fails > 1 ? 'down' : 'reconnecting';
+    if (AU.live === 'live' || AU.live === 'polling') AU.err = '';
+    drawOff();
+    if (AU.live !== was || AU.err !== e0) emit();
+  }
+  // over the page, wherever it's scrolled to, while it isn't up to date
+  function drawOff() {
+    var el = U.qs('#aur-off'); if (!el) return;
+    var c = AU.conn, off = !!(c && c.mode === 'server' && c.token && AU.v && AU.live !== 'live' && AU.live !== 'polling' && ago(AU.heard) > 6000);
+    if (off) {
+      if (!el.firstChild) el.innerHTML = '<b>Not up to date.</b> <span class="aur-off1"></span> <span class="aur-off2" aria-hidden="true"></span>';
+      var t = 'Nothing from the auction server since ' + fmt('ts', { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(AU.heard.w)) + ': newer bids aren\'t shown. Trying again by itself.', x = U.qs('.aur-off1', el);
+      if (x.textContent !== t) x.textContent = t;
+      U.qs('.aur-off2', el).textContent = '(' + left(ago(AU.heard)) + ' ago)';
+    }
+    if (el.hidden === off) el.hidden = !off;
   }
   function stop() {
     gen++;
     if (AU.es) { AU.es.close(); AU.es = null; }
-    clearInterval(pollT); clearInterval(wdT); clearInterval(deafT); clearTimeout(retryT); clearInterval(practT); pollT = wdT = deafT = practT = null;
+    clearInterval(beatT); clearInterval(practT); beatT = practT = null; asking = opening = 0;
   }
   AU.start = function () {
     stop();
     var c = AU.conn, my = gen;
+    fails = 0; esBad = 0; esAt = null; offNew = true; lastM = 0; AU.heard = null; AU.oldSrv = false;
     if (!c) { AU.v = null; AU.live = 'off'; emit(); return; }
     if (c.mode === 'practice') { practiceStart(); return; }
     if (!c.token) { AU.v = null; AU.live = 'out'; emit(); return; }
     AU.live = 'connecting'; emit();
-    refresh(my).then(function (ok) { if (ok && my === gen) openStream(my); else if (my === gen) retry(my); });
-    // a check every 20 s whatever happens: a phone that slept, a proxy that cut the stream without saying so
-    pollT = setInterval(function () {
-      if (my !== gen) return;
-      if (!AU.es || AU.es.readyState === 2) refresh(my).then(function (ok) { if (ok && my === gen) openStream(my); });
-      else if (Date.now() - (AU.lastFull || 0) > 60000) { AU.lastFull = Date.now(); refresh(my); }
-    }, 20000);
-    // a stream that has gone quiet (no heartbeat for 25 s) is dead even though the browser still calls it open: a proxy
-    // or phone network dropped it without a word, or the server stopped and its goodbye was lost. The room said "live"
-    // and showed no bids until the 60-second check (the likely cause of the dress rehearsal's rare "14 streams for 15
-    // rooms" after a restore, tools/test/auction_https_rehearsal.js). Close it and open a new one
-    wdT = setInterval(function () {
-      var es = AU.es;
-      if (my !== gen || !es || es.readyState === 2) return;
-      if (es._got ? !es._hb || Date.now() - es._last <= 25000 : Date.now() - es._at <= 12000) return;
-      if (!es._got) AU.deaf = Date.now();
-      es.close(); AU.es = null; AU.live = AU.deaf ? 'polling' : 'reconnecting'; emit();
-      refresh(my).then(function (ok) { if (my !== gen) return; if (ok) openStream(my); else retry(my); });
-    }, 5000);
-    var asking = false, asked = function () { asking = false; };
-    deafT = setInterval(function () { if (my !== gen || !AU.deaf || asking) return; asking = true; refresh(my).then(asked, asked); }, 3000);
+    ask(my, true);
+    beatT = setInterval(function () { beat(my); }, 1000);
   };
+  // the page is back (a phone unlocked, a tab opened again, the network back): ask at once
+  function wake() {
+    if (!AU.conn || AU.conn.mode !== 'server' || !AU.conn.token || !beatT) return;
+    if (AU.es && ago(AU.es._last) > 12000) dropStream(gen, true);
+    asking = opening = 0; askedAt = null; fails = Math.min(fails, 1); beat(gen);
+  }
+  window.addEventListener('offline', function () { if (!beatT) return; if (AU.es) dropStream(gen, true); fails = Math.max(fails, 1); label(); });
   // what this device has seen of the auction: marked when the page is hidden (the phone locked, the tab closed), so the
   // room can say what happened since when it's back (manager usability test: coming back after hours said nothing)
   function seenKey(v) { return 'aur_seen_' + v.id + '_' + (v.me && v.me.t || ''); }
@@ -223,10 +301,10 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { AU.seenSet(); return; }
     if (document.visibilityState !== 'visible' || !AU.conn || AU.conn.mode !== 'server' || !AU.conn.token) return;
-    if (!AU.es || AU.es.readyState === 2) AU.start(); else refresh(gen);
+    wake();
     if (document.title.charAt(0) === '•') document.title = document.title.replace(/^• /, '');
   });
-  window.addEventListener('online', function () { if (AU.conn && AU.conn.mode === 'server' && AU.conn.token) AU.start(); });
+  window.addEventListener('online', wake); window.addEventListener('pageshow', function (e) { if (e.persisted) wake(); }); document.addEventListener('resume', wake);
 
   // a move: {type, ...}. Resolves {ok, err}
   AU.act = function (a) {
@@ -238,12 +316,37 @@
       if (r.ok) { savePractice(); syncPractice(); emit(); }
       return Promise.resolve(r);
     }
-    return resend('POST', '/api/act', { a: a, mid: rid() }).then(function (j) {
-      if (j.view) { setView(j.view); if (AU.seq < j.view.seq && (!AU.es || AU.es.readyState !== 1)) catchUp(gen).then(emit); emit(); }
-      if (j.http === 0) j.err = j.err + '. If your move reached the server, the room shows it once you\'re back';
+    var id = rid(), what = moveWords(a), my = gen, slow = setTimeout(function () { U.toast('⏳ Still sending your ' + what + ': the connection is weak. No need to tap again', 12000); }, 4000);
+    return resend('POST', '/api/act', { a: a, mid: id }, undefined, undefined, [1000, 2000, 4000], 10000).then(function (j) {
+      clearTimeout(slow);
+      if (j.view && my === gen) { if (setView(j.view) === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); }
+      // no answer at all: this page can't know if it counted. The server is asked once it's back (settleMoves)
+      if (j.http === 0) { unsure.push({ id: id, what: what, tok: c.token }); askedAt = null; j.err = 'No answer from the auction server yet, so it isn\'t sure your ' + what + ' got through. This page says so here as soon as it knows'; }
       return { ok: !!j.ok, err: j.err };
     });
   };
+  // the moves that got no answer: asked about by their id once the server is back. One it never got is crossed out there, so
+  // it can't arrive late and count after all
+  var unsure = [], settling = false;
+  function settleMoves() {
+    var c = AU.conn, x = unsure[0]; if (!x || settling || !c || !c.token) return;
+    settling = true;
+    api('POST', '/api/moved', { mid: x.id }).then(function (j) {
+      settling = false;
+      if (j.http === 0) return;   // still not back: asked again after the next answer
+      unsure.shift();
+      var W = x.what.charAt(0).toUpperCase() + x.what.slice(1);
+      AU.note(!j.ok || x.tok !== c.token ? '⚠️ Your ' + x.what + ' got no answer. Check whether it shows in the room before you make it again.' : !j.known ? '⚠️ ' + W + ': it never reached the server, so it didn\'t count. Make it again if you still want it.' : j.done ? '✅ ' + W + ': it did get through, and counted.' : '⛔ ' + W + ': it didn\'t count. ' + (j.err || '') + '.');
+      settleMoves();
+    });
+  }
+  function moveWords(a) {
+    var L = a.lot && AU.v && AU.v.lots.filter(function (l) { return l.id === a.lot; })[0], pid = a.pid || (L && L.pid), on = pid ? ' on ' + pn(pid) : '';
+    return a.type === 'bid' ? 'bid of ' + fm(a.amt) + on : a.type === 'max' ? (a.amt ? 'max bid of ' + fm(a.amt) : 'max bid change') + on : a.type === 'nominate' ? 'nomination of ' + pn(pid) : a.type === 'chat' ? 'message' : a.type === 'pass' ? 'pass' : a.type === 'call' ? 'contract call' + on : a.type === 'queue' ? 'queue change' : 'change';
+  }
+  // something to read before it goes away (a toast is missed on a phone in a pocket): at the top of every auction page until OK
+  AU.note = function (text) { AU.notes.push(text); if (AU.notes.length > 5) AU.notes.shift(); emit(); };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-aunote]'); if (b) { AU.notes.splice(+b.dataset.aunote, 1); emit(); } });
 
   // ------------------------------------------------------------------ ⭐ my list: players a team wants to hear about
   // Private to the team, like its max bids. Kept on this device (per auction and team) and, with a server, on the server
@@ -768,7 +871,7 @@
       if (AU.err) return '<div class="callout warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b> <a href="#/auction-setup">Sign in</a></div>';
       return '<div class="callout">You\'re not in an auction yet. <a href="#/auction-setup">Sign in with your team\'s password</a>, or <a href="#/auction-setup">try the practice room</a> (bots, on this device only).</div>';
     }
-    var dot = { live: ['good', 'Live'], polling: ['warn', 'Connected (checking every ' + (AU.deaf ? 3 : 20) + ' s)'], connecting: ['warn', 'Connecting…'], reconnecting: ['warn', 'Reconnecting… (bids you made are safe on the server)'], down: ['bad', AU.err || 'Can\'t reach the server'], practice: ['info', 'Practice room: on this device only, bots bid against you'], out: ['bad', 'Signed out'] }[AU.live] || ['warn', AU.live];
+    var dot = { live: ['good', 'Live'], polling: ['good', 'Connected (checking every few seconds)'], connecting: ['warn', 'Connecting…'], reconnecting: ['warn', 'Reconnecting… (bids you made are safe on the server)'], down: ['bad', AU.err || 'Can\'t reach the server'], practice: ['info', 'Practice room: on this device only, bots bid against you'], out: ['bad', 'Signed out'] }[AU.live] || ['warn', AU.live];
     h += '<div class="aur-bar"><span class="aur-dot ' + dot[0] + '" aria-hidden="true"></span><span class="aur-conn">' + esc(dot[1]) + '</span>';
     if (v) {
       h += '<span class="aur-st">' + esc(v.settings.name) + ' · ';
@@ -781,6 +884,8 @@
     if (v && c.mode === 'server' && !AU.watching()) h += '<button type="button" class="btn sm ghost aur-noprint" data-report="1" style="margin-left:auto">Report a problem</button>';
     h += '</div>';
     if (v && AU.testBar) h += AU.testBar(v);
+    AU.notes.forEach(function (t, i) { h += '<div class="callout aur-note">' + esc(t) + ' <button type="button" class="btn sm" data-aunote="' + i + '">OK</button></div>'; });
+    if (v && v.net > A.NET) h += '<div class="callout warn"><b>There\'s a newer version of this page.</b> Reload it to go on: this copy may not show or send everything right. <button type="button" class="btn sm" onclick="location.reload()">Reload</button></div>';
     if (!v) return h + (AU.live === 'practice' ? '<div class="callout">No practice auction yet. <a href="#/auction-setup">Start one</a>.</div>' : '');
     // the server can't write its records (a full or failing disk): nothing counts until it can, and it says so
     if (v.disk) h += '<div class="callout bad"><b>The auction server can\'t save right now</b> (since ' + esc(clock(v.disk.since)) + '). Bids and other moves don\'t count until it can, and no lot closes; this goes away when it\'s back. ' + (me.c ? 'Check the server\'s disk space and its log (the Auction-day runbook says how).' : 'Tell the commissioner.') + '</div>';
@@ -826,7 +931,7 @@
   }
   function shutCalls(v, now) { var set = v.settings; return set.callsWho === 'cm' || !!(set.callsBy && now >= set.callsBy); }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-nocall]'); if (b) { U.store.set('aur_nocall_' + b.dataset.nocall, true); b.closest('.callout').remove(); } });
-  function pageHead(title, sub) { return '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div id="aur-bar" aria-live="polite"></div>'; }
+  function pageHead(title, sub) { return '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div id="aur-off" class="aur-off" role="status" hidden></div><div id="aur-bar" aria-live="polite"></div>'; }
 
   // ================================================================== Room: the lots, bidding, nominating, chat
   DP.pages['auction-room'] = {
@@ -1000,7 +1105,7 @@
         var d = b.dataset, v = AU.v;
         if (d.filter) { AU.filter = d.filter; AU.lotSig = null; U.qsa('[data-filter]', el).forEach(function (x) { var on = x.dataset.filter === d.filter && x.closest('.aur-filter'); x.classList.toggle('on', !!on); if (x.closest('.aur-filter')) x.setAttribute('aria-pressed', !!on); }); draw(); return; }
         if (d.quick) {
-          if (Date.now() - (AU.lotMoved[d.quick] || 0) < 1500) { U.toast('That lot just changed (a new bid, or the lots moved). Check it and tap again if you still want it', 4000); return; }
+          if (Math.abs(Date.now() - (AU.lotMoved[d.quick] || 0)) < 1500) { U.toast('That lot just changed (a new bid, or the lots moved). Check it and tap again if you still want it', 4000); return; }
           act({ type: 'bid', lot: d.quick, amt: +d.amt }, afterBid(d.quick, 'Bid in: ' + fm(+d.amt)), b); return;
         }
         if (d.act === 'seen') { AU.seenSet(); AU.since = { off: 1, id: v && v.id }; draw(); return; }
@@ -2290,7 +2395,7 @@
         if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && (mw.t || mw.c) && !confirm('This link opens another auction server, view only: ' + cleanUrl(url0) + '\n\nIt signs this device out of ' + AU.conn.url + (mw.t ? ' (' + tname(mw.t) + ')' : '') + '. Open it anyway?')) { location.hash = '#/auction-room'; return; }
         api('POST', '/api/watch', { key: hsh.q.watch }, cleanUrl(url0), null).then(function (j) {
           if (!j.ok) { U.toast(j.err || 'That link didn\'t work', 7000); check(url0); return; }
-          AU.conn = { mode: 'server', url: cleanUrl(url0), token: j.token, me: j.me }; saveConn(); AU.err = ''; AU.v = null; AU.start(); location.hash = '#/auction-board';
+          AU.conn = { mode: 'server', url: cleanUrl(url0), token: j.token, me: j.me }; keepConn(); AU.err = ''; AU.v = null; AU.start(); location.hash = '#/auction-board';
         });
       } else if (url0 && (!(AU.conn && AU.conn.token) || AU.watching())) check(url0);
       else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; drawSignIn(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
@@ -2304,7 +2409,7 @@
           resend('POST', '/api/login', { team: t, password: pw }, url0, null).then(function (j) {
             btn.disabled = false;
             if (!j.ok) { U.toast(j.err || 'That didn\'t work', 6000); return; }
-            AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me }; saveConn(); AU.err = '';
+            AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me }; keepConn(); AU.err = '';
             U.toast('Signed in' + (j.me.t ? ' as ' + tn : ' as the commissioner'));
             if (j.me.t && !DP.state.team) { DP.state.team = j.me.t; U.store.set('team', j.me.t); }
             AU.v = null; AU.start(); location.hash = '#/auction-room';
@@ -2330,7 +2435,7 @@
                 return;
               }
               if (!j.ok) { U.toast(j.err || 'That didn\'t work', 6000); return; }
-              AU.conn = { mode: 'server', url: u, token: j.token, me: j.me }; saveConn(); U.store.set('aur_url', u);
+              AU.conn = { mode: 'server', url: u, token: j.token, me: j.me }; keepConn(); U.store.set('aur_url', u);
               AU.v = null; AU.start();
               AU.skey = ''; passwordsModal(s, j, u);
             });

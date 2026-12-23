@@ -339,8 +339,12 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(afterRs.done === nSold && /Restored from a backup/.test(afterRs.last), `after the restore every browser reloads it: ${afterRs.done} sales, "${afterRs.last.slice(0, 60)}"`);
     const v3 = (await call(SRV + '/api/status')).json;
     ok(v3.status === 'live' && v3.v > 0, 'status after the drill: ' + JSON.stringify({ status: v3.status, paused: v3.paused, sold: v3.sold, streams: v3.streams }));
-    ok(v3.streams === 15, `${v3.streams} live streams open (one per browser)`);
-    if (v3.streams !== 15) {
+    // one stream per browser, as the server counts them, twice in a row. Docker starting a container adds a network card to
+    // this machine, and Chromium then drops every HTTP/2 connection it has (net::ERR_NETWORK_CHANGED, on all 15 at once): a
+    // look at that moment found 0 (GitHub, December 23) or 14. The rooms reopen their streams by themselves, so this waits
+    let n15 = 0, nS = v3.streams; for (const t = Date.now(); n15 < 2 && Date.now() - t < 60000;) { try { nS = (await call(SRV + '/api/status')).json.streams; } catch (e) { nS = -1; } n15 = nS === 15 ? n15 + 1 : 0; if (n15 < 2) await sleep(1500); }
+    ok(n15 === 2, `${nS} live streams open (one per browser)`);
+    if (n15 < 2) {
       // which rooms the server has no stream for, and what each room thinks it has
       const tok = await cm.evaluate(() => DP.AU.conn.token);
       const dv = (await call(SRV + '/api/devices', tok)).json || {};
