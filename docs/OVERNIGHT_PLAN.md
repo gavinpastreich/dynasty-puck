@@ -1,7 +1,13 @@
 # Overnight plan: December 22-25, 2026
 
 What Claude works through on its own, night after night, until Christmas. Written December 22 at the owner's request.
-Nothing here is started until the owner starts a run.
+The first run started December 23, 01:22 UTC.
+
+**The order of work, set by the owner on December 23:**
+1. **The auction room:** everything for it built, tested and ready to try with people (section 2, and 2.10 to 2.14 below).
+2. **Cleaning up staging before a possible big update** (section 8): what to drop, what to change, which model changes are worth
+   making. It ends in a short list the owner decides on. Nothing goes live from it by itself.
+3. Everything else in this plan, in order.
 
 **To start a night, paste this:**
 
@@ -68,6 +74,11 @@ Every list below is in order of value. **S / M / L** is the size of the job.
 | 2.7 | A three-day slow auction, run with a sped-up clock | M | Alerts, overnight hours and backups behave to the end |
 | 2.8 | A second security review: passwords, other teams' private bids, the view-only link | M | Findings fixed with a test each |
 | 2.9 | Rehearse summer 2027 end to end: contract calls, HQ's changes, auction, results, Fantrax entry, the next season's contract sheet | L | Runs from start to finish on a copy with the season set to 2027-28 |
+| 2.10 | **A test night with people, without renting anything:** a test auction, the computer playing the empty teams, things to try, problem reports, start over with one tap | L | One command and one link; `docs/AUCTION_TEST_NIGHT.md` |
+| 2.11 | Works through the free public addresses a test night uses (they hold back live updates, so the room has to ask by itself) | M | Bids show within 5 seconds with no live stream |
+| 2.12 | Two "first time" run-throughs by a fresh pair of eyes: a commissioner with only the guide, and a manager with only the group message on a phone | M | Every place they stopped or guessed is fixed |
+| 2.13 | Every auction page looked at once more at phone width, with a full auction in it, in light and dark | M | Pictures before and after |
+| 2.14 | Guide, rules page and one-page PDF brought up to date with all of the above | S | Rebuilt from the final room |
 
 ## 3. Look and feel (staging)
 
@@ -145,6 +156,16 @@ twenty players who move most.
 | 7.4 | Dead code and doubled helpers removed; pages loaded only when opened | M |
 | 7.5 | Merge the live site into staging after every live change, so the two never drift far | S |
 
+## 8. Clean up staging before a big update
+
+| # | Job | Size | Done when |
+|---|---|---|---|
+| 8.1 | Every page on one list: what it's for, what else shows the same thing, how it was used in the tests | M | The list, with a suggestion for each: keep, merge into another page, or drop |
+| 8.2 | Do the merges that lose nothing (staging), with old links still working | L | Fewer pages, every number still findable |
+| 8.3 | Model changes worth trying, each tested on past seasons | L | Only what beats today's model, with a before-and-after list of players |
+| 8.4 | Code nobody uses any more: list it, take it out where a test proves it's unused | M | A smaller download, all checks pass |
+| 8.5 | One page for the owner: what I'd drop, change and keep, with links | S | Ready to say yes or no to, line by line |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
@@ -153,12 +174,14 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Piece | Where it stands | What it still needs | Suggestion |
 |---|---|---|---|
 | Nine-hub menu | On staging for weeks, every page tested | A look from the owner; old links keep working | Yes |
-| One look, less text, phone polish (3.1, 3.6-3.9) | Not started | Built, pictures before and after, a phone test | If done by the 26th |
-| "What needs me today", quick view, jump anywhere (3.2-3.4) | Not started | Built and tested | If done by the 26th |
-| Playoff race (4.2), World Juniors recap (4.6) | Not started | Built and tested | Yes if ready: both are timely |
-| Trade deadline kit (4.1) | Not started | Built, checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts | A host, the 12 settings, managers trying it | Practice room only, or wait for spring |
-| Model changes (section 6) | Not started | A backtest win and the before-and-after list | One at a time, never on a lock day |
+| One look, less text, phone polish (3.1, 3.6-3.9) | On staging; a few pages left | A look from the owner; the last pages | Yes |
+| "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
+| Fewer pages: 72 in the menu to 50 (section 8) | Being built on staging | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
+| Playoff race (4.2) | On staging | A look from the owner | Yes |
+| World Juniors recap (4.6) | In progress | Built and tested | Yes if ready: it's timely |
+| "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
+| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 15 settings | Practice room only, or wait for spring |
+| Model changes (section 6) | In progress | A backtest win and the before-and-after list | One at a time, never on a lock day |
 
 ## Only the owner can do these
 
@@ -177,4 +200,28 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 02:40**
+  - *Failed-run emails (1.2):* the nightly passed three times in a row. The auction checks passed twice, then failed once more at 02:40: the
+    rehearsal looked at its 15 browsers just as Docker added a network card, which makes Chromium drop every connection. Shown with an
+    experiment, and the test now waits for the server's own count. Still open until two more green runs.
+  - *Staging, auction:* everything the helpers finished is merged: 36 whole mock auctions, random ones, and the table of how long an auction
+    takes (2.4), crashes at every step of saving (2.6), a three-day auction on the real server (2.7), the second security review (2.8), the
+    summer 2027 rehearsal with the results in next season's contract sheet (2.9). Short names in the menu. Ready for a test night.
+  - *Staging, HQ:* one look with a style guide (section 3), "What needs me today", the quick player view and one search box (section 4),
+    checks that pages agree and links work (section 5).
+  - *Section 8:* the page list is `docs/STAGING_REVIEW.md` on the staging branch (72 menu pages to 50); the merges are being built on staging.
+  - *In progress:* bad networks (2.5, 2.11), two first-time tests of the auction (2.12), the page merges, wrong numbers on the live site, models on past results,
+    a nightly World Juniors log (has to be live before December 26), every kind of day and bad data. *Next:* 2.13 and 2.14, then sections 6 and 7.
+- **Dec 23, 02:05** Run started 01:22.
+  - *Live site:* the nightly now compares its new files with the published ones before it publishes, and keeps the last good ones when a
+    source sends nonsense (replayed over 274 past nights: it would have held back the six that were really broken, and no others).
+    Rosters for another week than the one asked for are refused (1.7). 1.1 confirmed (the live scoreboard reads Fantrax with the
+    key). The failed-run emails: the nightly's were fixed on December 22 (its last two runs passed); the auction checks' came from
+    a sign-in form that vanished for a moment when fresh rosters arrived, fixed on staging.
+  - *Staging, auction:* the test night (2.10) is built, with a free way to run it from a laptop or a GitHub Codespace. Merged from the
+    helpers: 2.1, 2.2, 2.3, a limit on clocks that add time, a nomination setting that could stop the auction (found by the mock auctions),
+    clock-change nights, and the first security fixes.
+  - *Staging, HQ:* Playoff Race page (4.2), "Search every team" in the Trade Finder (4.1).
+  - *In progress:* 2.4 to 2.9, 2.11, sections 3 and 5. *Next:* 2.12 to 2.14, then section 8.
+  - *World Juniors (1.6):* no final roster for Germany, Switzerland, USA, Finland or Latvia yet; look again on the 24th and 25th.
 - **Dec 22, 23:40** Plan written. Nothing started; the owner will start the first run. Next: the hourly restart task, then 1.1.

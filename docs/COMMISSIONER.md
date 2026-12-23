@@ -20,6 +20,13 @@ To run a job right now: GitHub → **Actions** → pick the workflow → **Run w
 site keeps the last good version. The nightly refresh ends with sanity checks; if one fails (for example the scoreboard
 came out empty during the season) the run is marked failed and you get that email, but the site is still updated.
 
+**Held-back data.** Before it publishes, the nightly refresh compares the new files with the ones on the site. If a source
+sent nonsense (empty rosters, a team with no players, half the stats gone, a broken file), the last good data stays and the
+run fails on purpose. Open the run from GitHub's email: the error at the top starts with "Data gate" and says what was held
+back and why. Usually there is nothing to do, because the next refresh tries again. If the drop is real (say a team really
+did clear out half its roster), run it by hand with the box ticked: **Actions** → **Nightly data refresh** → **Run
+workflow** → **Publish anyway**. Empty rosters and broken files are never published, box or not.
+
 **Timing.** GitHub's scheduler is "best effort", and on this repository it starts timed jobs hours apart: the hourly
 alerts job has really been running every 3 to 7 hours, and the data refresh often 6 to 17 hours late. The
 jobs are built for that: every job that does run nudges the live scoreboard, the live scoreboard nudges the alerts job
@@ -218,6 +225,10 @@ under that country, marked out. As of 2026-12-22 all ten countries are in: Canad
 Slovakia final, the rest camp lists. Replace each camp list with the final one when it's named (Germany was due Dec 21,
 not published by Dec 22; Switzerland Dec 23, USA and Finland by Dec 24, Latvia Dec 25). The nightly build copies the file into `data/research.js`.
 
+During the tournament there is one thing to add by hand: when the playoff pairings are set, give each game under
+`"playoffs"` its two countries, e.g. `"a": "CAN", "b": "FIN"`. The page then lists who plays in it, and a missed night
+can still be split by day. The day-by-day lines (`tools/research/wjc_log.py`) come from the nightly by themselves.
+
 ## Commissioner Checks page
 
 **Commissioner Checks** (in the About group) puts the rule watch in one place: teams over the cap or the 23-player Active +
@@ -233,17 +244,25 @@ everyone re-subscribes.
 
 ## New season checklist (each summer)
 
+**Do this after the free-agent auction, not before.** The auction is set up from the season that just ended; once HQ has
+moved on, it can't set up that summer's auction or bring in roster changes for it. The whole summer in order, with dates:
+`docs/AUCTION_SUMMER.md`.
+
 1. Fantrax usually creates a new league ID when a league is renewed. Copy it from the league URL
-   (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`.
+   (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`. This one line can (and should) change as soon as Fantrax has the new league, even before the
+   auction: HQ then reads rosters, trades, traded cap space and picks from the new league and keeps last season's calendar
+   and standings until step 2.
 2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, the new `capByYear` values,
    `capNote` (its text is shown under Contracts & Cap),
    `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the
    NHL's season is ever not 84 games.)
 3. Create the new raw folder with:
-   - the new contract sheet. It needs a column per season (`2027-28`, `2028-29`, ...) and the two tabs
-     `2028 Offseason Action` and `2027 Offseason Action`; the first tab needs the columns `Age (9/16/27)` and `2028-29`,
-     the second `2027-28`. A missing tab, or a missing column on those two, stops the build with its name; a missing
-     season column on the main tab is read as empty, so check the headings there.
+   - the new contract sheet: a copy of last season's, with the oldest season column deleted and a new last one added (the
+     2027-28 sheet starts at `2026-27` and ends at `2033-34`). Paste the auction's two copies (Results: **Copy the kept
+     contracts** and **Copy for Google Sheets**) under the last row. A player's old row can stay: HQ uses the deal that pays
+     this season. Don't delete the row of a player who was dropped with years left, his old team's dead cap comes from it.
+     The two `Offseason Action` tabs are optional. If the new rows land under the wrong seasons, the build stops and says so.
+     A missing season column is read as empty, so check the headings.
    - the Fantrax CSV exports (skaters and goalies: last season's official stats + the new projections). Either number them
      for their season (`...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`) or keep the old names.
    - the H2H schedule text (`h2h_schedule_fantrax.txt`).

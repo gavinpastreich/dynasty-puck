@@ -202,15 +202,7 @@ FX.API_KEY = "k 1"
 ok(FX.url("getLeagueInfo?leagueId=x").endswith("?leagueId=x&apiKey=k+1") and FX.url("getPlayerIds").endswith("getPlayerIds?apiKey=k+1"),
    "url: the key is added (and escaped) after any other parameters")
 FX.API_KEY = _key
-_get, _path = FX.API.get, FX.API._path
 with tempfile.TemporaryDirectory() as tmp:
-    FX.API._path = lambda k: os.path.join(tmp, k + ".json")
-    open(FX.API._path("fx_x"), "w").write(json.dumps(KEYMSG))
-    FX.API.get = lambda u, k, max_age_days=None: KEYMSG
-    ok(FX.cached("getAdp?sport=NHL", "fx_x") is None and not os.path.exists(FX.API._path("fx_x")), "cached: a refusal is not returned or kept")
-    FX.API.get = lambda u, k, max_age_days=None: [{"id": "a1", "ADP": 3}]
-    ok(FX.cached("getAdp?sport=NHL", "fx_y") == [{"id": "a1", "ADP": 3}], "cached: a real answer comes back")
-    FX.API.get, FX.API._path = _get, _path
     # sync() against a refusing or empty feed: the committed snapshot and moves stay as they were
     paths = (FX.SNAP, FX.MOVES, FX.WEEKS, FX.MATCHUPS, FX.MATCHUPS_UNREAD)
     FX.SNAP, FX.MOVES, FX.WEEKS, FX.MATCHUPS, FX.MATCHUPS_UNREAD = (os.path.join(tmp, f) for f in ("snap.json", "moves.json", "weeks.json", "mw.json", "mu.json"))
@@ -318,6 +310,25 @@ ok(FX.newer_season(lambda ep: NEW) == {"year": 2027, "leagueId": "newid2027"}, "
 ok(FX.newer_season(lambda ep: {"seasons": [{"year": 2026, "leagueId": FX.LEAGUE_ID}, {"year": 2025, "leagueId": "old"}]}) is None, "newer_season: this is the newest")
 ok(FX.newer_season(lambda ep: {"seasons": [{"year": 2027, "leagueId": "a"}, {"year": 2026, "leagueId": "b"}]}) is None, "newer_season: this league not in the list -> None")
 ok(FX.newer_season(lambda ep: KEYMSG) is None and FX.newer_season(lambda ep: (_ for _ in ()).throw(OSError("down"))) is None, "newer_season: refused or down -> None")
+
+# summer: the league id already points at the renewed league, HQ is still on the season that ended
+def _lg(year, **caps_):
+    ts = {t: {"code": t} for t in ("A", "B", "C")}
+    return {"league": {"id": f"l{year}", "season": year}, "teams": ts, "rosters": {"p": {"gm": "A"}}, "picks": [], "periods": [year], "period": 1,
+            "current": None, "standings": [{"t": "A", "W": year}], "caps": {t: 104 + caps_.get(t, 0) if year == 2026 else 113 + caps_.get(t, 0) for t in ts}, "fetched": "x"}
+h0, h1 = _lg(2026, A=2, B=-2), _lg(2027, B=3, C=-3)
+h1["rosters"]["p"]["gm"] = "B"
+hs = FX.hold_season(h0, h1, 2026)
+ok(hs["rosters"]["p"]["gm"] == "B" and hs["periods"] == [2026] and hs["standings"][0]["W"] == 2026 and hs["league"]["season"] == 2026, "renewed league, HQ not moved yet: its rosters, last season's calendar and standings")
+ok(hs["caps"] == h0["caps"] and hs["ahead"]["caps"] == {"A": 113, "B": 116, "C": 110} and FX.cap_moves(h0["caps"], hs["caps"], "x") == [], "... no made-up cap trades; its caps are kept for next season")
+again = FX.hold_season(hs, _lg(2027), 2026)
+ok(again["periods"] == [2026] and again["ahead"]["year"] == 2027, "... and the same the night after")
+ok("ahead" not in FX.hold_season(h0, _lg(2027), 2027) and "ahead" not in FX.hold_season(h0, _lg(2026), 2026), "HQ on the league's own season: nothing held")
+bad = _lg(2027); bad["teams"]["A"]["code"] = None
+try:
+    FX.hold_season(h0, bad, 2026); ok(False, "a renewed league without short names is refused")
+except FX.FantraxRefused:
+    ok(True, "a renewed league without short names is refused: the last good rosters stay")
 
 # the deadline's night: the extra refresh starts only from the run that lands less than 75 minutes before the deadline
 import datetime as dt  # noqa: E402
@@ -438,6 +449,44 @@ try:
 finally:
     FX.time.time, _ur.urlopen, FX._pause["until"] = _time, _open, 0.0
 
+# cached() (player ids, ADP) asks through the same door: the pause holds for it too, and it never keeps a refusal
+_cache, _off, _sleep = FX.API.CACHE, FX.API.OFFLINE, FX.time.sleep
+_naps = []
+with tempfile.TemporaryDirectory() as tmp:
+    import contextlib as _cl  # noqa: E402
+    ask = lambda **k: FX.cached("getAdp?sport=NHL", "fx_t", **k)
+    path = os.path.join(tmp, "fx_t.json")
+    send = lambda body: (lambda req, timeout=0: _calls.append(1) or _io2.BytesIO(json.dumps(body).encode()))
+    try:
+        FX.API.CACHE, FX.API.OFFLINE, FX.time.sleep, FX._pause["until"] = tmp, False, _naps.append, 0.0
+        with _cl.redirect_stdout(_io2.StringIO()) as said:
+            _calls.clear(); _ur.urlopen = send(KEYMSG)
+            ok(ask() is None and len(_calls) == 1 and not os.path.exists(path), "cached: a refusal is not returned, kept or asked again")
+            _calls.clear(); _ur.urlopen = _busy("900")
+            ok(ask() is None and len(_calls) == 1 and not _naps and FX._pause["until"] > FX.time.time() + 800, f"cached: an HTTP 429 starts the pause, with no retry ({len(_calls)} sent)")
+            _ur.urlopen = send([{"id": "a1", "ADP": 3}])
+            ok(ask() is None and len(_calls) == 1, "cached: no request while the pause lasts")
+            ok("429" in _try(), "... and the pause is the one every other Fantrax request keeps to")
+            FX._pause["until"] = 0.0
+            ok(ask() == [{"id": "a1", "ADP": 3}] and json.load(open(path)) == [{"id": "a1", "ADP": 3}] and len(_calls) == 2, "cached: a real answer comes back and is kept")
+            ok(ask() == [{"id": "a1", "ADP": 3}] and len(_calls) == 2, "cached: asked once a day")
+            _t = FX.time.time() - 3 * 86400
+            os.utime(path, (_t, _t))
+            FX._pause["until"] = FX.time.time() + 600
+            ok(ask() == [{"id": "a1", "ADP": 3}] and len(_calls) == 2, "cached: an old answer goes on through a pause")
+            FX._pause["until"] = 0.0
+            _ur.urlopen = send(KEYMSG)
+            ok(ask() == [{"id": "a1", "ADP": 3}] and json.load(open(path)) == [{"id": "a1", "ADP": 3}], "cached: a refusal doesn't replace the last good answer")
+            _calls.clear()
+            _ur.urlopen = lambda req, timeout=0: _calls.append(1) or (_ for _ in ()).throw(OSError("down"))
+            ok(ask() == [{"id": "a1", "ADP": 3}] and len(_calls) == 3 and len(_naps) == 2, f"cached: a network error is tried three times, then the last good answer ({len(_calls)})")
+            open(path, "w").write(json.dumps(KEYMSG))
+            FX.API.OFFLINE = True
+            ok(ask() is None and len(_calls) == 3, "cached: offline sends nothing, and a refusal on file is no answer")
+        ok("429" in said.getvalue() and "getAdp failed" in said.getvalue(), "cached: a failure is in the log")
+    finally:
+        FX.API.CACHE, FX.API.OFFLINE, FX.time.sleep, _ur.urlopen, FX._pause["until"] = _cache, _off, _sleep, _open, 0.0
+
 # a roster answer that leaves a team out is a failed sync, not a team full of drops
 _tm = {f"t{i}": {"name": f"T{i}"} for i in range(14)}
 _ro = {t: {"rosterItems": [{"id": f"{t}-{k}", "status": "ACTIVE"} for k in range(40)]} for t in _tm}
@@ -455,6 +504,97 @@ try:
     ok("without 1 of 14 teams" in got, f"fetch_snapshot: 13 of 14 teams is refused, so sync keeps the last good one ({got})")
 finally:
     FX._fetch = _f
+
+# the period asked for is the period answered (the live job checks the same). First, which period is right when: over
+# the whole season as the last snapshot on file has it, the next lock's period is the one after the week being played
+_saved = FX._load(FX.SNAP, None) or {"periods": []}   # (a new season's folder has none until its first sync)
+_per = [{"number": p["n"], "startDate": p["start"], "endDate": p["end"]} for p in _saved["periods"]]
+_sec = dt.timedelta(seconds=1)
+for k, p in enumerate(_per):
+    at = FX._ts(p["startDate"])
+    before, after = ((FX.next_lock_period(_per, x), FX.current_period(_per, x)) for x in (at - _sec, at))
+    nxt = _per[k + 1]["number"] if k + 1 < len(_per) else p["number"]   # the last week: nothing left to lock
+    ok(before == (p["number"], _per[k - 1]["number"] if k else None) and after == (nxt, p["number"]),
+       f"periods: a second before period {p['number']} locks its lineups are still open, at the lock the next one's are ({before}, {after})")
+
+
+def _on_file(at):
+    nxt, cur = FX.next_lock_period(_per, at), FX.current_period(_per, at)
+    return nxt, None if cur == nxt else cur   # the last week's rosters are asked for once
+
+
+if _per:
+    _at = FX._ts(_saved["fetched"].replace("+00:00", "+0000"))
+    _have = tuple(None if x is None else int(x) for x in (_saved.get("period"), (_saved.get("current") or {}).get("period")))
+    ok(_have in (_on_file(_at), _on_file(_at - dt.timedelta(minutes=5))),   # (a lock can pass while the snapshot is read)
+       f"the snapshot on file is for the weeks it was read in: the next lock's rosters and the locked week's lineups ({_have}, not {_on_file(_at)})")
+ok([FX.other_period(a, k) for a, k in (({"period": 14}, 14), ({"period": "14"}, 14), ({"period": 13}, 14), ({}, 14), (None, 14), ({"period": 3}, None))]
+   == [None, None, 13, None, None, None], "other_period: only an answer that names another period than the one asked for")
+
+
+def _league(starts, says=lambda asked: asked):
+    """A made-up Fantrax whose periods start `starts` days from now; says(asked) = the period its roster answers name."""
+    now = dt.datetime.now(dt.timezone.utc)
+    per = [{"number": k + 1, "startDate": (now + dt.timedelta(days=d)).strftime("%Y-%m-%dT%H:%M:%S.0+0000"), "endDate": ""} for k, d in enumerate(starts)]
+    asked = []
+
+    def f(ep):
+        if ep.startswith("getLeagueInfo"):
+            return {"teamInfo": _tm, "rosterPeriods": per}
+        if ep.startswith("getTeamRosters"):
+            k = int(ep.split("period=")[1]) if "period=" in ep else None
+            asked.append(k)
+            return {key: v for key, v in {"period": says(k), "rosters": _ro}.items() if v is not None}
+        return {} if "Picks" in ep else []
+    return f, asked
+
+
+_f, _cd, _sn, _mv0, _ns, _wk, _off = FX._fetch, FX.cached, FX.SNAP, FX.MOVES, FX.newer_season, FX.WEEKS, FX.API.OFFLINE
+FX.cached = lambda ep, key, max_age_days=1: {}
+FX.newer_season = lambda fetch=None: None
+FX.API.OFFLINE = False
+
+
+def _snap(starts, says=lambda asked: asked):
+    FX._fetch, asked = _league(starts, says)
+    with contextlib.redirect_stdout(io.StringIO()) as said:
+        try:
+            r = FX.fetch_snapshot()
+        except FX.FantraxRefused as e:
+            r = str(e)
+    return r, asked, said.getvalue()
+
+
+try:
+    SEASON = (-10, -3, 4, 11)
+    r, asked, _ = _snap(SEASON)
+    ok(asked == [3, 2] and r["period"] == 3 and r["current"]["period"] == 2 and len(r["current"]["active"]) == 14, f"mid-season: next week's rosters and this week's locked lineups ({asked})")
+    r, asked, _ = _snap(SEASON, lambda k: str(k))
+    ok(r["period"] == "3" and r["current"]["period"] == 2, "... also when the answer names the period as text")
+    r, asked, _ = _snap(SEASON, lambda k: None)
+    ok(len(r["rosters"]) == 14 * 40 and r["current"]["period"] == 2, "an answer that names no period is used")
+    r, asked, _ = _snap((3, 10))
+    ok(asked == [1] and r["period"] == 1 and r["current"] is None, "before the season: period 1's rosters, no week being played")
+    r, asked, _ = _snap((-20, -10))
+    ok(asked == [2] and r["period"] == 2 and r["current"] is None, "the last week and after the season: its own rosters, asked once")
+    r, asked, _ = _snap((), lambda k: 1)
+    ok(asked == [None] and r["period"] == 1, "a league with no periods yet (just renewed): whatever period Fantrax sends")
+    r, asked, _ = _snap(SEASON, lambda k: 2)
+    ok(r == "asked for period 3's rosters, Fantrax sent period 2's", f"this week's rosters instead of next week's: refused ({r})")
+    with tempfile.TemporaryDirectory() as tmp:
+        FX.SNAP, FX.MOVES, FX.WEEKS = (os.path.join(tmp, f) for f in ("snap.json", "moves.json", "weeks.json"))
+        r, asked, said = _snap(SEASON, lambda k: 3)
+        ok(r["period"] == 3 and len(r["rosters"]) == 14 * 40 and r["current"] is None and "keeping the last ones" in said, "only the locked lineups are for another week: the good rosters are used, without them")
+        last = {"fetched": "2026-12-15T12:32:56+00:00", "current": {"period": 1, "active": {"A": ["x"]}}, "rosters": {}, "teams": {}}
+        json.dump(last, open(FX.SNAP, "w")); json.dump([], open(FX.MOVES, "w"))
+        r, asked, said = _snap(SEASON, lambda k: 3)
+        ok(r["current"] == last["current"], "... with the last lineups on file, under their own period")
+        FX._fetch = _league(SEASON, lambda k: 2)[0]
+        said = []
+        r, mv = FX.sync(log=said.append)
+        ok(r == last and mv == [] and json.load(open(FX.SNAP)) == last and "using snapshot from 2026-12-15" in said[0], f"sync: another week's rosters leave the last good snapshot and the moves alone ({said})")
+finally:
+    FX._fetch, FX.cached, FX.SNAP, FX.MOVES, FX.newer_season, FX.WEEKS, FX.API.OFFLINE = _f, _cd, _sn, _mv0, _ns, _wk, _off
 
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)

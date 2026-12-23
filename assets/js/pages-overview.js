@@ -226,6 +226,9 @@
       h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub">' + esc(DP.meta.season) + ' · 14 teams · 15 weekly H2H categories · weekly lineup lock · ' +
         (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : 'season underway') +
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '') + '</p></div>';
+      // what this team needs from its manager now, first thing on the page (needs.js); the week panel below keeps the rest
+      var needs = me && DP.needsCard ? DP.needsCard(me) : '';
+      h += needs;
       // with a team picked, your week comes first and these two follow it: the tour nudge right under your team's card (until
       // the tour is opened or hidden; a new manager who picked a team first used to get only the changelog: HQ usability test
       // 10), the site news after the numbers
@@ -271,8 +274,8 @@
             '<div class="yw-flow" data-ywf="' + sc.week + '|' + esc(me) + '|' + esc(lo) + '"></div><div class="small" data-stakes></div></a>';
         }
         // next lock + to-do list
-        var chk = wiL !== null ? E.lineupCheck(me, wiL) : null, todo = [];
-        if (wiL !== null) {
+        var chk = needs || wiL === null ? null : E.lineupCheck(me, wiL), todo = [];
+        if (wiL !== null && !needs) {
           var wl = E.weeks[wiL], wlab = wl.po ? 'Playoffs round ' + wl.po : 'Week ' + wl.n;
           if (!chk) todo.push(['warn', '🔒', 'No Fantrax lineup found for ' + wlab + ' yet.', '#/team/' + encodeURIComponent(me)]);
           // swaps worth less than 0.05 expected cats are a wash, not changes (fourth HQ usability test: "3 changes worth
@@ -283,8 +286,8 @@
           if (chk && chk.irCap && chk.irCap.space < 0) todo.push(['bad', '💰', 'Activating those players puts you ' + U.m(-chk.irCap.space) + ' over the cap: clear room first', '#/team/' + encodeURIComponent(me)]);
           if (chk && chk.gFailSet > 0.12) todo.push(['bad', '🥅', wlab + ': ' + U.pct(chk.gFailSet) + ' chance of missing the ' + (E.RULES.goalieMinGP || 2) + '-goalie-GP minimum with your set lineup', '#/team/' + encodeURIComponent(me)]);
         }
-        if (DP.irTodo) todo = todo.concat(DP.irTodo(me));
-        if (DP.wjcTodo) { var wj = DP.wjcTodo(me); if (wj) todo.push(wj); }
+        if (DP.irTodo && !needs) todo = todo.concat(DP.irTodo(me));
+        if (DP.wjcTodo && !needs) { var wj = DP.wjcTodo(me); if (wj) todo.push(wj); }
         if (DP.calendarData && E.nowWeek() !== null && E.nowWeek() >= 0) { // who plays today (Eastern date), during a fantasy week
           var tday = E.dayIndex(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(E.now()));
           var cal = DP.calendarData(me, E.nowWeek()), di = cal ? cal.days.indexOf(tday) : -1, st = di >= 0 ? cal.perDay[di] : 0;   // skaters, as the calendar counts them
@@ -297,12 +300,12 @@
         }
         var mine = E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; })
           .filter(function (x) { return x[1].week !== null && x[1].week < 10; }).sort(function (a, b) { return a[1].week - b[1].week; });
-        if (mine.length) todo.push(['warn', '🎓', 'Graduation watch: ' + mine.slice(0, 3).map(function (x) { return esc(x[0].n) + ' ' + x[1].cgp + '/' + x[1].thr + ' GP (~wk ' + (x[1].week + 1) + ')'; }).join(', ') + (mine.length > 3 ? ' +' + (mine.length - 3) : ''), '#/offseason']);
-        if (dlDays !== null && dlDays <= 75) todo.push([dlDays <= 14 ? 'warn' : '', '⏳', (dlDays === 0 ? 'Trade deadline today' : 'Trade deadline in ' + dlDays + ' day' + (dlDays === 1 ? '' : 's')) + ' (' + esc(E.deadlineText()) + ')', '#/finder']);
+        if (mine.length && !needs) todo.push(['warn', '🎓', 'Graduation watch: ' + mine.slice(0, 3).map(function (x) { return esc(x[0].n) + ' ' + x[1].cgp + '/' + x[1].thr + ' GP (~wk ' + (x[1].week + 1) + ')'; }).join(', ') + (mine.length > 3 ? ' +' + (mine.length - 3) : ''), '#/offseason']);
+        if (dlDays !== null && dlDays <= 75 && !(needs && dlDays <= 14)) todo.push([dlDays <= 14 ? 'warn' : '', '⏳', (dlDays === 0 ? 'Trade deadline today' : 'Trade deadline in ' + dlDays + ' day' + (dlDays === 1 ? '' : 's')) + ' (' + esc(E.deadlineText()) + ')', '#/finder']);
         h += '<div class="hero yw" style="--tc:' + U.teamColor(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
           '<p class="sub">' + (arec ? '<b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of 14 · ' : '') + 'dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects; the weekly Power Rankings go by this season\'s results)</span></p>' +
           '<p class="sub">' + (wiL !== null ? ui.icon('lock') + ' ' + (E.weeks[wiL].po ? 'Playoffs R' + E.weeks[wiL].po : 'Week ' + E.weeks[wiL].n) + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · vs ' + esc(U.teamName(opp)) + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
-          live + '<ul class="yw-todo">' + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
+          live + (todo.length ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
           '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a><a href="#/scout">Scout your opponent</a><a href="' + U.hash('matchup', null, { w: nm ? nm[0] : 1, a: me, b: opp }) + '">Matchup sim</a><a href="#/weekly">Last week\'s recap</a><a href="#/fa">Best FA fits</a><a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a><a href="#/alerts">Alerts</a></p></div>';
         h += nudge + '<div class="stats stats6">' +
           DP.statTile('Dynasty power', '#' + s.prank, 'now + dynasty + prospects') +
@@ -386,7 +389,7 @@
         rowCls: function (r, i) { return r.t === me ? 'mine' : ui.xm(i, 6); },   // on a phone: the top six and yours
         cols: [
           { k: 'prank', l: '#', cls: 'num', v: function (r) { return r.prank; } },
-          { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1, code: 1 }); } },
+          { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
           E.actual() && !E.actual().odd ? { k: 'act', l: 'Actual W-L-T', v: function (r) { var a = E.actual().rec[r.t]; return a ? (a.W + a.T / 2) / Math.max(1, a.W + a.L + a.T) : null; }, f: function (r) { var a = E.actual().rec[r.t]; return a ? a.W + '-' + a.L + '-' + a.T : '–'; }, cls: 'num', title: 'Category record so far (Fantrax)' } : null,
           { k: 'rec', l: 'Proj cat W-L-T', v: function (r) { return r.exp.pct; }, f: function (r) { return U.wlt(r.exp); }, cls: 'num' },
           { k: 'pct', l: 'Proj Win%', v: function (r) { return r.exp.pct; }, f: function (r) { return U.rate(r.exp.pct); }, cls: 'num', title: 'Projected final category win rate (ties count half); Standings\' Win% is the record so far' },
@@ -427,6 +430,7 @@
         '<p class="sub">' + (U.teamName(t) !== t ? 'GM ' + esc(t) + ' · ' : '') + (divs[t] ? esc(divs[t]) + ' division · ' : '') + ros.length + ' players (' + s.nMnr + ' MNR) · dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects)</span></p></div></div>' +
         '<div class="hero-rec">' + (arec ? '<div class="big num">' + arec.W + '-' + arec.L + '-' + arec.T + '</div><div class="small">' + U.ord(aRank) + ' of ' + E.teams.length + ' · ' + act.done + ' week' + (act.done === 1 ? '' : 's') + ' played</div>' : '<div class="small muted">Season not started</div>') + '</div>' +
         '<label class="hero-sel small muted">Team ' + ui.teamSelect('tsel', t) + '</label></div>';
+      if (DP.needsCard) h += DP.needsCard(t);   // your own team only (needs.js)
       // four views of the page, one at a time (remembered on this device): the page used to be 16 cards long
       var TV = ui.views([['week', 'This week'], ['season', 'Season'], ['strat', 'Strategy'], ['roster', 'Roster & cap']], hsh.q.view, 'teamView', 'Team Hub views');
       h += TV.html;

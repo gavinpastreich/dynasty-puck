@@ -31,8 +31,6 @@ Three helpers were stopped partway. Each patch applies on its own to commit `83c
 - **Auction:** contract calls made before the start aren't checked against direct sales made before the start, so a full team
   can end up over its spots. A "late" nomination queue does nothing in tokens mode. A private max bid still makes every open
   room refresh, so rivals can tell that somebody acted (not who, or how much).
-- **Fantrax snapshot:** `fetch_snapshot()` in `tools/fantrax_api.py` doesn't check that the answer is for the week it asked
-  for (the live job does since tonight).
 - **World Juniors:** Germany, Switzerland, the United States, Finland and Latvia had no final roster on Dec 22. They name
   theirs on Dec 23-25 and the tournament starts Dec 26 (`tools/research/wjc.json`). The reminders for this and for the
   live scoreboard are switched off.

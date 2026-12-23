@@ -32,7 +32,11 @@ jobs:
         with:
           node-version: '22'
       - run: node tools/test/check_auction_core.js
+      - run: node tools/test/check_auction_random.js
+      - run: node tools/test/check_auction_mocks.js
+      - run: node tools/test/check_auction_days.js
       - run: node tools/test/check_auction_server.js
+      - run: node tools/test/check_auction_crash.js
       - run: node tools/test/check_auction_alerts.js
       - run: node tools/test/check_auction_testnight.js
 
@@ -49,6 +53,7 @@ jobs:
       - name: Playwright and Chromium
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: node tools/test/auction_browser_check.js
+      - run: node tools/test/auction_network_check.js
       - run: node tools/test/auction_rules_browser_check.js
       - run: node tools/test/auction_manager_browser_check.js
       - run: node tools/test/auction_plan_browser_check.js
@@ -57,6 +62,11 @@ jobs:
       - run: node tools/test/auction_turns_browser_check.js
       - run: node tools/test/auction_testnight_browser_check.js
       - run: node tools/test/check_auction_security.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Results pasted into the next contract sheet, HQ built on the new season
+        run: pip install openpyxl && node tools/test/check_auction_roundtrip.js
       - name: A whole auction at full size (14 bot managers, 4 browsers, a server restart)
         run: node tools/test/auction_soak.js
 

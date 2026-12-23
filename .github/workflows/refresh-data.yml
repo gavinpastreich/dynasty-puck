@@ -8,6 +8,11 @@ on:
     - cron: "17 10 * * *"   # 10:17 UTC daily = early morning in North America
     - cron: "17 5 * * *"    # 1:17 AM ET: last night's games into the live scoreboard
   workflow_dispatch:
+    inputs:
+      publish_anyway:
+        description: "Publish anyway: only when a run held data back because numbers dropped and the drop is real (docs/COMMISSIONER.md)"
+        type: boolean
+        default: false
   push:                     # rebuild right away when the commissioner edits settings or uploads new raw files
     branches: [main]
     paths: ["config/**", "raw/**"]
@@ -29,6 +34,8 @@ jobs:
       FANTRAX_API_KEY: ${{ secrets.FANTRAX_API_KEY }}
       FANTRAX_KEY_PARAM: ${{ vars.FANTRAX_KEY_PARAM }}
       FANTRAX_KEY_HEADER: ${{ vars.FANTRAX_KEY_HEADER }}
+      # "Publish anyway" ticked by hand: the build and the data gate let a drop in the numbers through
+      DP_ALLOW_SHRINK: ${{ inputs.publish_anyway && '1' || '' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
@@ -46,8 +53,12 @@ jobs:
           DP_LEAGUE_KEY: ${{ secrets.DP_LEAGUE_KEY }}
         run: |
           python tools/research/scrape_dfo.py || echo "depth/injury scrape failed; keeping previous"
+          # half an injury or line list: the build goes on with the last good one
+          node tools/data_gate.js --inputs || echo "injury and line lists not checked"
           python tools/research/depth_log.py || echo "line-change log failed; keeping the previous file"
           python tools/build_data.py --refresh
+          # only while the World Juniors are on (tools/research/wjc.json); the player pages it reads are the build's
+          python tools/research/wjc_log.py || echo "World Juniors log failed; keeping the previous file"
           python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
           python tools/research/nhl_edge.py || echo "NHL EDGE fetch failed; keeping the previous file"
           python tools/research/nhl_moves.py || echo "NHL roster moves failed; keeping the previous file"
@@ -63,6 +74,8 @@ jobs:
           node tools/presim.js || echo "precomputed season simulation failed; the site simulates on the device instead"
           node tools/qc_sources.js || echo "source check failed; keeping the previous result"
           python tools/research/draft_tracker.py publish || echo "draft tracker publish failed; keeping the previous file"
+      - name: Data gate (tonight's files against the published ones; where a source sent nonsense the last good files stay)
+        run: node tools/data_gate.js --publish
       - name: Commit if data changed
         id: commit
         run: |
@@ -71,7 +84,7 @@ jobs:
           # this season's raw folder comes from config/league.json (a new season's folder may not have every part yet)
           raw=$(python -c "import json; print(json.load(open('config/league.json', encoding='utf-8'))['rawFolder'])")
           git add data raw/nhl-history tools/research/injuries.json tools/research/depth.json tools/build_report.txt
-          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies; do
+          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies wjc; do
             if [ -d "$raw/$d" ]; then git add "$raw/$d"; fi
           done
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else
@@ -131,8 +144,13 @@ jobs:
           python tools/test/check_nhlmoves.py || rc=1
           python tools/test/check_gamelog.py || rc=1
           python tools/test/check_nhlteams.py || rc=1
+          python tools/test/check_wjclog.py || rc=1
           python tools/test/check_live.py || rc=1
           python tools/test/check_pbpcor.py || rc=1
           python tools/test/check_avail.py || rc=1
           python tools/test/check_dfo.py || rc=1
+          node tools/test/check_gate.js || rc=1
           exit $rc
+      - name: Was anything held back by the data gate? (a failure here emails the repository owner, with what and why)
+        if: always()
+        run: node tools/data_gate.js --report

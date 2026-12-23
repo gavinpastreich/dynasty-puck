@@ -21,7 +21,7 @@
   PAGES.push(['More', [['preview', '📰', 'Weekly Preview']]]);
   // the prospective fantasy app: only when its scripts are loaded (hidden since 2026-12-22: tools/app-server/apppage.js)
   if (DP.FX) PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'Shared league (app)']]]);
-  PAGES.push(['Auction room', [['auction-room', '🔨', 'Auction room (live)'], ['auction-calls', '✍️', 'Contract calls (keep or let go)'], ['auction-market', '💹', 'Auction market (prices, money left)'], ['auction-board', '📺', 'Auction board (for a TV)'], ['auction-log', '📜', 'Auction bid history'], ['auction-results', '🏆', 'Auction results (who won, price, years)'], ['auction-teams', '🧾', 'Auction teams'], ['auction-rules', '📖', 'Auction rules'], ['auction-admin', '🧑‍⚖️', 'Auction commissioner'], ['auction-setup', '🔑', 'Auction sign-in & setup']]]);
+  PAGES.push(['Auction room', [['auction-room', '🔨', 'Room'], ['auction-calls', '✍️', 'Contract calls'], ['auction-market', '💹', 'Market'], ['auction-board', '📺', 'Board for a TV'], ['auction-log', '📜', 'Bid history'], ['auction-results', '🏆', 'Results'], ['auction-teams', '🧾', 'Teams & cap'], ['auction-rules', '📖', 'Auction rules'], ['auction-admin', '🧑‍⚖️', 'Commissioner'], ['auction-setup', '🔑', 'Sign in & setup']]]);
   var PG = {}; PAGES.forEach(function (g) { g[1].forEach(function (x) { PG[x[0]] = x; }); });
   // The menu: nine hubs. Each hub's pages share a row of tabs at the top; a tab can hold a few closely related
   // pages, switched with a second, smaller row (Form = Hot & Cold + Ice Time). [key, icon, name, [[tab, [routes]]]]
@@ -38,7 +38,7 @@
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
-    ['auctionroom', '🔨', 'Auction room (CouchManagers replacement)', [['Room', ['auction-room']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Bid history', ['auction-log']], ['Results', ['auction-results']], ['Teams & cap', ['auction-teams']], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
+    ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Bid history', ['auction-log']], ['Results', ['auction-results']], ['Teams & cap', ['auction-teams']], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
   ];
   if (!DP.FX) {
     HUBS = HUBS.filter(function (h) { return h[0] !== 'fxapp'; });
@@ -212,7 +212,7 @@
   }
   // a page title that still starts with an emoji (the auction room's pages write their own) gets the page's line icon
   function headIcon() {
-    var h = U.qs('#main .page-head h1'), t = h && h.firstChild, m = t && t.nodeType === 3 && /^\s*\p{Extended_Pictographic}\uFE0F?\s*/u.exec(t.data);
+    var h = U.qs('#main .page-head h1'), t = h && h.firstChild, m = t && t.nodeType === 3 && /^\s*(?:\p{Extended_Pictographic}[\uFE0F\u200D]*)+\s*/u.exec(t.data);
     if (m && ui.icon(current)) { t.data = t.data.slice(m[0].length); h.insertAdjacentHTML('afterbegin', ui.icon(current)); }
   }
   // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
@@ -398,7 +398,7 @@
   window.addEventListener('unhandledrejection', function (ev) { stuckError(ev && ev.reason && ev.reason.message); });
   DP.go = function (route, arg, q) { location.hash = U.hash(route, arg, q); };
 
-  // ------------------------------------------------------------ global search: players, teams and pages
+  // ------------------------------------------------------------ global search (jump.js)
   // extra words people type for a page that aren't in its name
   // (the service worker can hand out an older engine.js, without DP.yr, with this file: the site must still start)
   var yr = function (k) { return DP.yr ? DP.yr(k) : String((parseInt((DP.meta || {}).season, 10) || 2026) + k); };
@@ -408,76 +408,7 @@
     standings: 'record seeds playoffs', values: 'trade value chart rankings', windows: 'contender rebuild title odds', preview: 'matchups lineup watch', schedule: 'streaming games off-nights playoffs',
     injuries: 'injury ir depth lines', rules: 'methods how it works model glossary', data: 'updates upload sources freshness', alerts: 'email push notifications calendar reminders', compare: 'versus side by side',
     leaders: 'leaderboards best top', punt: 'punt planner punting strategy give up categories build hits pim ratios re-rank values without categories', draftrace: 'draft race tank tanking lottery first overall pick worst record reverse standings rebuild what a win costs pick value', usage: 'ice time toi minutes usage power play pp time deployment role who plays more', aging: 'aging curves age peak decline old veterans when do players peak how fast decline goals assists hits', power: 'power rankings ranking rank best team weekly movers who is the best',  moves: 'transactions adds drops pickups waivers log moves best pickups got away activity',  tour: 'start here tour help guide new how to getting started what is',  tape: 'tale of the tape compare teams team vs team head to head side by side matchup',  lines: 'line changes power play pp1 promotion demotion scratch depth chart goalie starter', movers: 'market movers value risers fallers stock trend dynasty value history', outlook: 'category outlook heatmap next week categories weak strong thin chance to win each category', rankings: 'rankings hub every ranking consensus compare models best team who is best', elo: 'elo ratings luck schedule luck lucky unlucky all-play results rating model', breakout: 'breakout watch young players rising role promotion sleepers prospects ready', scenarios: 'scenario builder what if pick winners playoff odds scenarios simulate picks', calendar: 'weekly calendar schedule this week days nights back to back who plays when games per day', rater: 'player rater actual production this season z-score best players so far real stats ranking', fixtures: 'season grid schedule fixtures results calendar every week whole season remaining strength of schedule', trophies: 'trophy case badges achievements perfect week blowout heist streak records', feed: 'league feed timeline activity what happened news recent everything moves trades lines', mypage: 'my page build custom dashboard widgets layout personal home customize', path: 'title path what it takes win the title championship odds best trade target add who would help most', stacks: 'nhl team stacks clubs exposure schedule which teams own oilers', scorecard: 'model scorecard accuracy calibration brier how good are the odds predictions upsets favorites', grades: 'gm report cards grades grade report card manager best gm lineup calls waiver wire trades luck', records: 'record book records best week most goals hits streaks blowout history', rivals: 'rivalries head to head all-play matrix standings race who has my number bump chart', form: 'hot cold streaks last 14 days form trending recent', nhlteams: 'nhl standings team stats power play pp% penalty kill pk% wild card division record last 10 streak shots against playoff schedule clubs', pickup: 'pickup planner streaming add drop waivers this week free agent matchup', wjc: 'world juniors wjc u20 junior championship international canada usa sweden finland', scout: 'opponent scouting report lineup tuned matchup swing categories', commish: 'commissioner rules checks cap roster limit goalie minimum ir graduation audit', playoffs: 'playoff picture bracket clinch eliminated magic number seeds schedule', deadline: 'trade deadline buyers sellers rentals hometown discount countdown', luck: 'regression luck shooting percentage hot cold sell high buy low trade targets', shots: 'shot quality expected goals xg high danger chances scoring chances moneypuck finishing gsax goals saved above expected xga corsi on ice xg share', weekly: 'recap newsletter results last week standings movers players of the week', awards: 'wrapped mvp recap', signing: 'sign drop what-if', team: 'roster my team hub', home: 'dashboard start', players: 'all players stats projections' };
-  DP.recent = U.store.get('recent', []);
-  DP.noteRecent = function (id) { // last few player cards opened, for the empty search box
-    DP.recent = [id].concat(DP.recent.filter(function (x) { return x !== id; })).slice(0, 6);
-    U.store.set('recent', DP.recent);
-  };
-  function searchInit() {
-    var inp = U.qs('#gsearch'), box = U.qs('#gresults'), hl = -1, list = [];
-    var norm = function (s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
-    var words = function (text, q) { return q.split(/\s+/).every(function (w) { return text.indexOf(w) >= 0; }); };
-    var starts = function (text, q) { var ws = text.split(/[^a-z0-9]+/); return q.split(/\s+/).every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); }); }; // every typed word begins a word
-    function find(q) {
-      var nq = norm(q), out = [];
-      NAV.forEach(function (g) {
-        g[1].forEach(function (it) {
-          var name = norm(it[2]), all = name + ' ' + norm(g[0]) + ' ' + (PAGE_WORDS[it[0]] || '');
-          if (starts(all, nq)) out.push({ kind: 'page', route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0], rank: name.indexOf(nq) === 0 ? 0 : starts(name, nq) ? 1 : 2 });
-        });
-      });
-      out.sort(function (a, b) { return a.rank - b.rank; });
-      out = out.slice(0, 4);
-      DP.meta.gms.forEach(function (g) { if (words(norm(g.name + ' ' + g.code), nq)) out.push({ kind: 'team', code: g.code, label: g.name, sub: g.code }); });
-      DP.E.P.filter(function (p) { return words(norm(p.n), nq); })
-        .sort(function (a, b) { return (b.gm ? 1 : 0) - (a.gm ? 1 : 0) || b.WAR - a.WAR; }).slice(0, 10)
-        .forEach(function (p) { out.push({ kind: 'player', p: p }); });
-      return out;
-    }
-    function row(x, i) {
-      var cls = i === hl ? 'hl' : '';
-      if (x.kind === 'player') return '<button data-i="' + i + '" class="' + cls + '">' + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span class="u-right small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
-      if (x.kind === 'team') return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + ui.icon('jersey') + '</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span><span class="u-right small muted">Team Hub</span></button>';
-      return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span><span class="u-right small muted">' + esc(x.sub) + '</span></button>';
-    }
-    function show() {
-      var q = inp.value.trim(), h = '', last = null;
-      if (q.length < 2) { // nothing typed yet: the players you opened last
-        list = DP.recent.map(function (id) { return DP.E.byId[id]; }).filter(Boolean).map(function (p) { return { kind: 'player', p: p }; });
-        if (!list.length || document.activeElement !== inp) { box.classList.remove('open'); return; }
-        box.innerHTML = '<div class="shead">Recently opened</div>' + list.map(row).join('');
-        box.classList.add('open'); return;
-      }
-      list = find(q);
-      var head = { page: 'Pages', team: 'Teams', player: 'Players' };
-      list.forEach(function (x, i) { if (x.kind !== last) { h += '<div class="shead">' + head[x.kind] + '</div>'; last = x.kind; } h += row(x, i); });
-      box.innerHTML = h || '<div class="small muted" style="padding:10px">Nothing found. Try a player, a team or a page name.</div>';
-      box.classList.add('open');
-    }
-    function pick(x) {
-      box.classList.remove('open'); inp.value = ''; inp.blur();
-      if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
-      else if (x.kind === 'team') DP.go('team', x.code);
-      else DP.go(x.route);
-    }
-    inp.addEventListener('input', function () { hl = -1; show(); });
-    inp.addEventListener('focus', function () { hl = -1; show(); });
-    inp.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') { hl = Math.min(list.length - 1, hl + 1); show(); e.preventDefault(); }
-      else if (e.key === 'ArrowUp') { hl = Math.max(0, hl - 1); show(); e.preventDefault(); }
-      else if (e.key === 'Enter' && list.length && box.classList.contains('open')) pick(list[Math.max(0, hl)]);
-      else if (e.key === 'Escape') { box.classList.remove('open'); inp.blur(); }
-    });
-    box.addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-i]'); if (!b) return;
-      pick(list[+b.dataset.i]);
-    });
-    document.addEventListener('click', function (e) { if (!e.target.closest('.search')) box.classList.remove('open'); });
-    // the list closes when the page changes under it (the phone's back swipe) and when Tab leaves the box: left open on a
-    // phone it hung off the right edge and the whole page scrolled sideways
-    window.addEventListener('hashchange', function () { box.classList.remove('open'); });
-    box.parentNode.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('.search')) box.classList.remove('open'); });
-  }
+  DP.PAGE_WORDS = PAGE_WORDS;   // the search itself: jump.js
 
   // the precomputed season simulation's result for right now, or null (also used by tools/test/flows_check.js)
   DP.simPreFor = function (SP) {
@@ -509,7 +440,7 @@
       if (hit) Eb._bsim = { v: Eb.version, n: SP.n, res: hit, pre: true };
     } catch (e) { /* simulate on the device as before */ }
     teamBtn();
-    searchInit();
+    if (DP.jumpInit) DP.jumpInit();
     U.qs('#teambtn').addEventListener('click', DP.openPicker);
     U.qs('#themebtn').addEventListener('click', function () {
       var cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -544,7 +475,7 @@
       // out to the address bar and the page behind), and Shift+Tab from the first goes to the last
       var mbg = U.qs('#modal-bg'); if (!mbg.classList.contains('open')) mbg = U.qs('#picker-bg');   // the player card, else the team picker
       if (e.key === 'Tab' && mbg.classList.contains('open')) {
-        var fo = U.qsa('a[href], button, input, select, textarea, summary, [tabindex]', mbg).filter(function (x) { return x.tabIndex >= 0 && !x.disabled && x.getClientRects().length && !x.closest('[inert]'); });
+        var fo = U.qsa('a[href], button, input, select, textarea, summary, [tabindex]', mbg).filter(function (x) { return x.tabIndex >= 0 && !x.disabled && x.getClientRects().length && !x.closest('[inert]') && !x.closest('details:not([open]) > :not(summary)'); });   // a closed <details>'s controls have boxes but can't be tabbed to
         if (fo.length) {
           var first = fo[0], last = fo[fo.length - 1], ae = document.activeElement;
           if (!mbg.contains(ae) || ae === mbg) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
@@ -559,12 +490,11 @@
         var to = e.key === 'Home' ? 0 : e.key === 'End' ? row.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + row.length) % row.length;
         if (row[to]) { e.preventDefault(); row[to].focus(); }
       }
-      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); U.qs('#gsearch').focus(); }
     });
-    // player links open the modal (ctrl/cmd-click opens the full page in a new tab)
+    // player links open the quick view (quick.js; ctrl/cmd-click opens the full page in a new tab)
     document.addEventListener('click', function (e) {
       var a = e.target.closest('[data-pid]');
-      if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(a.dataset.pid); else if (DP.AU && DP.AU.card && /^auction-/.test(DP._navCur || '')) DP.AU.card(a.dataset.pid); else DP.openPlayer(a.dataset.pid); return; }
+      if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(a.dataset.pid); else if (DP.AU && DP.AU.card && /^auction-/.test(DP._navCur || '')) DP.AU.card(a.dataset.pid); else (DP.quickOpen || DP.openPlayer)(a.dataset.pid, e); return; }
       var act = e.target.closest('[data-act]');
       if (act && act.dataset.act === 'pick-team') DP.openPicker();
       if (act && act.dataset.act === 'menu') { U.qs('#nav').classList.toggle('open'); return; }

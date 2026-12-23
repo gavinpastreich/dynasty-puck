@@ -118,13 +118,15 @@ bid off HQ's values. Use it to learn the buttons before the real one. Tick **Mak
 
 ### Bid rules (set before the start, on the setup form or the Commissioner page)
 
-The setup form has the whole rules form, so the auction can be created with its rules already set. Until the
-commissioner presses Start, the Commissioner page shows **Bid rules and settings** first.
+The setup form has the whole rules form, folded under **Bid rules and settings** with a line that says what's in it, so the
+auction can be created with its rules already set. The Commissioner page has the same form, folded the same way: **Change
+them** under "Before you start" opens it. Three buttons at its top fill in the clocks and nominations for a slow auction over
+days, a live night or a quick test. Boxes the other choices switch off aren't shown.
 
 - **Minimum bid** and **bid step**.
 - **Bigger steps for bigger bids** (optional rows): from a bid of $X, the next bid must be at least $Y higher (e.g.
   $0.25M from $5M, $0.5M from $10M).
-- **Every bid a multiple of** ($0.01M = any amount; e.g. $0.1M or $0.05M). Every amount the rules make (minimum, steps,
+- **Bids only in units of** ($0.01M = any amount; e.g. $0.1M or $0.05M). Every amount the rules make (minimum, steps,
   top bid) has to be a whole number of these.
 - **Most anyone can bid on one player** (empty = no limit). Bids and max bids over it are refused.
 - **The cap**: tick "Budgets are cap space" and set the cap for each season (it starts at HQ's: the NHL cap, then the
@@ -191,9 +193,9 @@ contract calls and hometown teams come out each time.
 **Change the clocks** on the Commissioner page (a phone is fine) sets how long a new player is up and what a new high bid
 does, in hours, minutes or seconds, at any time:
 
-- **leaves at least this much on the clock** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
-- **adds this much to the clock**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
-  in with twice a new lot's clock (48 hours for a 24-hour lot). You can change it, or empty it for no limit: then the form,
+- **leaves him up at least this long** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
+- **adds this much time**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
+  in with twice what a new player gets (48 hours for 24). You can change it, or empty it for no limit: then the form,
   the Commissioner page and the checklist before the start warn that a bidding war can keep a player up for days (with 12
   hours a bid, ten bids in a row add five days). An auction already running without a limit is never changed; it only gets
   the warning.
@@ -206,8 +208,9 @@ Players already up keep the time they have left; the next bid on each uses the n
 ### Other settings (changeable at any time, from the Commissioner page, unless the rules are locked)
 
 Auction name; first contract season; overnight pause (default 12:00–8:00 AM Eastern, bids still taken, clocks wait for
-morning; on or off, any hours, any time zone); nominations by **tokens** (each team holds N, one comes back when a lot
-closes, to its nominator or its winner) or **turns** (an order, with an optional time limit per turn); the most players
+morning; on or off, any hours, any time zone); nominations by **tokens** (the form says "when they like, a few each": each team holds N, one comes back when a lot
+closes, to its nominator or its winner; when they go to the winner and the board has stood empty as long as a new high bid
+leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
 
@@ -231,7 +234,8 @@ Commissioner page; they aren't part of the auction's public history.
 
 ### Fixing things
 
-- Pause or resume (with a reason everyone sees).
+- Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
+  high bid leaves, an hour at most.
 - Undo a lot's last bid (the room asks for a reason; the history shows it).
 - Take a lot down (back to the pool, no sale). The max bid its nomination set goes with it; other teams' maxes stay.
 - Set a lot's clock.
@@ -252,12 +256,14 @@ Commissioner page; they aren't part of the auction's public history.
   a team has room again.
   When every team that could nominate passes or runs out of time, one after the other, and no player is up, the auction pauses
   by itself: end it, or resume it for another round.
+- **Tokens per team** can be changed while it runs (Settings): every team gets the difference right away.
 - With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
   moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
-- Post announcements.
+- Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
+  "Got it".
 
 The teams affected are told what you did in those words ("The commissioner undid the last bid on …"), in the room and in
 their 🔔 Alerts, never as "Outbid".
@@ -319,8 +325,9 @@ the bids they made are in the history.
 
 ## Sign-in (what "small and simple" means here)
 
-- **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. It's shown once, so the
-  commissioner sends it privately. It can be typed in any case, with or without the dash.
+- **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. The
+  commissioner sends it privately (**Copy** makes the whole message). The passwords can be shown again until the page they
+  were made on is closed or reloaded, never after that: the server doesn't keep them. It can be typed in any case, with or without the dash.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
   The sign-in page says how many devices are signed in as the team.
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
@@ -490,7 +497,7 @@ Managers turn them on in the room (🔔 Alerts, see "For the managers"). On the 
   `https://gavinpastreich.github.io/dynasty-puck/staging/` while the room is on the preview site.
 - **Check**: the server's log says at the start what is on ("Alerts with the room closed: notifications on (sender
   …), email on (from …), room at …"), and `/api/status` has `alerts: {web, mail}`. On the Commissioner page,
-  **Signed-in devices** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
+  **Who's signed in** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
   the teams with none yet, and the last problem sending, if there was one (what the push or mail server said, with
   any address taken out). It shows no running count of what was sent: one that went up each time a player was put up
   would tell the commissioner who had a hidden max on him.
@@ -530,7 +537,7 @@ Put an HTTPS front in front of port 8810. Keep `AUCTION_TRUST_PROXY=1` only behi
 ### Without Docker
 
 ```sh
-node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --origin https://gavinpastreich.github.io --trust-proxy
+node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/dp-auction --origin https://gavinpastreich.github.io --trust-proxy
 ```
 
 ### Server flags
@@ -538,6 +545,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | Flag | Environment | What it does |
 | --- | --- | --- |
 | `--port` | `PORT` | port (default 8810) |
+| `--host` | `AUCTION_HOST` | the address to listen on (default: every one). `127.0.0.1` when the front or tunnel runs on the same machine: then nobody gets around it |
 | `--dir` | `AUCTION_DIR` | where everything is kept (default `./auction-data`) |
 | `--origin` | `AUCTION_ORIGIN` | the site's address, so only it can call the server (default `*`) |
 | `--trust-proxy` | `AUCTION_TRUST_PROXY=1` | behind an HTTPS front: the visitor's address comes from the front (see Visitor addresses) |
@@ -554,7 +562,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `--no-alerts` | `AUCTION_ALERTS=0` | no alerts with the room closed |
 | `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
-| `--new-commish-password` | | the commissioner's was lost: print a new one, then stop (with the server stopped) |
+| `--new-commish-password` | | the commissioner's was lost: with the server stopped, print a new one, then stop (the teams stay signed in) |
 | `--verify` | | replay the record file, compare it with the saved state, then stop |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop |
 
@@ -563,27 +571,31 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | File | What it holds |
 | --- | --- |
 | `state.json` | the auction now |
-| `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them) |
+| `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them). Each record is on the disk before the move is answered |
 | `access.json` | password hashes, device key hashes, the setup key |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
-| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them) |
+| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key), so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
-| `reports.jsonl` | problems managers reported from the room (the last 2,000) |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000); a new setup puts the old ones aside |
+| `...bad-<time>` | a file that couldn't be read, kept aside |
+| `records-aside-...`, `base-aside-...`, `...-before-restore-...` | the records from before they had to start again, or before a restore |
+
+One folder, one server: a second one started on the same folder stops itself within 11 seconds.
 
 ## Auction-day runbook
 
 1. **Two weeks before**
    - Start the server on the real host.
    - In Sign in & setup, set up the auction:
-     1. enter the server address and the setup key;
-     2. choose a commissioner password;
-     3. review the pool and budgets.
+     1. open the server's address, then enter it with the setup key;
+     2. choose a commissioner password, and your own team if you have one (you're then signed in as both);
+     3. review the rules, the pool and the budgets.
    - Send the passwords and the sign-in link.
    - Set the deadline for contract calls (or paste them in from the sheet).
-   - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Signed-in
-     devices** on the Commissioner page shows who hasn't.
+   - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Who's
+     signed in** on the Commissioner page (under Server) names the teams that haven't.
 2. **The day before**
    - Commissioner page, **Before you start**: every line ✅. **Bring in HQ's changes** if the rosters are older than HQ's.
    - Check settings and the Rules page.
@@ -591,14 +603,24 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
    - Back up now, and check the off-machine copy arrived.
 3. **During**
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
-   - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts. The server
-     sends a heartbeat on each room's live stream every 10 seconds; a room that hears nothing for 25 seconds opens a new
-     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute.
-   - A bid sent just as a phone switches networks (Wi-Fi to cell) is sent again by itself, up to twice. Each move carries
+   - Managers can keep the Room open: after a phone sleeps, a network drops or the server restarts it's right again by itself
+     within seconds. What the top of the page says is true:
+     - **Live**: every bid shows at once.
+     - **Connected (checking every few seconds)**: live streams don't get through where this manager is (some offices and
+       phone networks) or on this host (Cloudflare's quick tunnels, so a test night). The room asks for news every 3.5
+       seconds instead and tries a stream again now and then. Everything works, bids show up to four seconds later. If every
+       manager sees it on the real host, something in front of the server holds streams back: worth fixing, not urgent.
+     - A red strip, **Not up to date**, with the time of the last news: no contact for 6 seconds or more. It goes by itself.
+   - The server sends a heartbeat on each live stream every 5 seconds. A room that misses two (12 seconds) asks for the news
+     itself and opens a new stream.
+   - A move that gets no answer (a phone switching from Wi-Fi to cell) is sent again by itself, up to three times. If there's
+     still none, the page says it isn't sure, and once it's back it says which it was: ✅ it counted, ⛔ it was refused (and why),
+     or ⚠️ it never reached the server. That one can't count later, so making it again is safe. Each move carries
      a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
      works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
 4. **If the server goes down**
-   - Restart it. The auction is exactly as it was: every change was on disk before it was answered.
+   - Restart it (Docker does it by itself, in seconds). Nothing is lost: every change was on the disk before it was
+     answered. A bid sent as it went down is sent again by the page and counts once.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a lot.
    - Announce, then resume.
 5. **If the server can't save (a full or failing disk)**
@@ -608,13 +630,39 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
      (`docker compose logs auction`). The server picks up again by itself as soon as it can write.
    - If it couldn't save for more than a minute, the auction is then **paused** at the moment saving stopped, like
      after a server outage. Announce, then resume.
-   - A record cut off part way (the machine stopped mid-write) was never answered "ok": the next start drops it.
-6. **If the data is damaged or a big mistake is made**
-   - Stop the server.
+   - Restarted with the disk still full, the room comes up and says the same.
+6. **If the machine's clock jumps** (or the whole machine stood still for a while)
+   - More than a minute ahead or back: the auction **pauses** itself and says so, and each lot keeps the time it had left.
+     Nothing is sold because of it, and an automatic start doesn't happen by mistake (the commissioner starts it).
+   - Check the machine's time (`date -u`; `timedatectl` should say "synchronized: yes"), then resume. If it's put right
+     later, the auction pauses once more: resume again.
+7. **If a file is damaged**: restart the server and read its log. It says what it did.
+
+   | What is damaged or gone | What the server does | What is lost |
+   | --- | --- | --- |
+   | `state.json` | makes it again from `base.json` and `records.jsonl` | nothing |
+   | `records.jsonl` or `base.json` | goes on from `state.json`, with new records from there | nothing (`--verify` then covers only what came after) |
+   | the end of `records.jsonl` | drops the cut-off line: it was never answered "ok" | nothing |
+   | `state.json` and `base.json` | goes back to the last backup, **paused** | what happened since that backup, up to 10 minutes |
+   | `access.json` | takes `backups/access-copy.json` | nothing |
+   | `access.json` and its copy | prints a **new commissioner password** in the log | every password and sign-in: give each team a new password (Commissioner → Teams) |
+
+8. **If a big mistake is made**
+   - Stop the server (`--restore` refuses while it runs).
    - Run `--restore latest` (or a named backup).
    - Start the server again. The auction comes back paused; every open page reloads it.
    - `--verify` checks the saved state against the record file.
-7. **After**
+9. **If the machine is lost, or you move to another one**
+   - **Moving**: stop the server, copy the whole data folder, start the server on the new machine, point the name at it.
+     Everything comes along, sign-ins included. (A folder copied while the server ran works too, as it was at the copy.)
+   - **Lost**: set the new machine up, copy the off-machine backups into its data folder's `backups/`, run
+     `--restore latest`, start the server, point the name at it. The auction is back **paused**, as of the last copy:
+     what happened after it is lost (up to 20 minutes: a backup every 10, copied within 10). Say so, let managers look
+     at their lots and maxes, then resume. Open pages pick it up by themselves.
+   - With only one backup file and no `access-copy.json`, nobody's password came along: the log prints a new commissioner
+     password. Sign in with it, change it, and give each team a new one.
+   - Alerts: `alerts.json` isn't in the backups. After a lost machine managers turn 🔔 Alerts on again.
+10. **After**
    - Results → **📋 Copy for Google Sheets** and paste under the contract sheet's last row (or download the contract
      sheet rows), then download the results CSV and the full JSON.
    - Enter the contracts on Fantrax: Results → **🧾 Enter on Fantrax**, ticking each one. When HQ reads the new league,
@@ -624,11 +672,11 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_testnight.js`: a test auction on the server (42 checks, 20 seconds): the computer's teams, a team handed over at
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (44 checks, 20 seconds): the computer's teams, a team handed over at
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
-- `node tools/test/check_auction_core.js`: the rules. About 830 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. About 890 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -651,7 +699,19 @@ Run these before any change to the room goes out:
 
   A failure is cut down to the few moves that cause it and printed with its seed. `--seed N` runs that auction again,
   `--secs N` runs for longer, `--from N` starts at another seed.
-- `node tools/test/check_auction_server.js`: the server (153 checks):
+- `node tools/test/check_auction_mocks.js`: 36 whole mock auctions, each with other rules, in under a minute (`--only 7 --seed 3`
+  plays one again exactly). Next summer's pool, budgets and open spots as the setup page builds them; simulated managers
+  (`tools/test/auction_bots.js`) who pay about what the league paid in 2026 (`--real 20` prints the comparison), some slow, away
+  or never there, some sending moves the rules must refuse; a commissioner correcting things in the middle. A referee with its own
+  sums checks every change: money, open spots, the $1M kept for each, raises, clocks, turns, and each sale's price, years and hometown
+  discount against the bids. After each one the records replayed give the same auction, the exports match, and it has run down
+  by itself. `--table 20 --seed 101` makes the table in `docs/AUCTION_DECISIONS.md`.
+- `node tools/test/check_auction_days.js`: a slow auction of about three days on the real server, in about a minute. The test
+  moves the server's clock (`tools/test/auction_fast_clock.js`, loaded in front of it; the server has no such setting, and the
+  file refuses a folder that holds a real auction). 14 simulated managers over HTTP; after every look the server must show what the
+  rules alone say. Every "outbid" and "you won" reaches the right phone once; emails are on time and still true; nothing closes
+  overnight; a crash, a 25-minute outage, backups within 11 minutes of every change and one put back; the end.
+- `node tools/test/check_auction_server.js`: the server (162 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids; a max, a queue, the ★ list or an alert choice changed: no other connection gets a message, and nothing
@@ -662,6 +722,22 @@ Run these before any change to the room goes out:
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
+- `node tools/test/check_auction_security.js`: holes that were found and closed (41 checks, about half a minute; the last
+  part needs Playwright and is left out without it):
+  - a private max bid moves no number another team or the commissioner can read;
+  - password limits an IPv6 visitor can't step around, and limits on a team's moves;
+  - a sign-out that also stops a half-sent move, the commissioner's changes named in the history, files only the
+    server's own account can read, broken-off downloads, formulas in the exports;
+  - a stand-in for somebody else's server, with page code in every name and number, drawn on every auction page.
+- `node tools/test/check_auction_crash.js`: bad days for the server's machine (about 280 checks, under a minute on a quiet
+  machine; `ONLY=disk` runs one part):
+  - killed at every single file operation of a bid, a restore, a setup and a test started over, and 12 times at random with four teams busy:
+    every answered move is there once, a move sent again counts once, and the records rebuild the auction;
+  - the disk full part way through a write, a read-only folder, both also at the start;
+  - `state.json`, `base.json`, `records.jsonl`, `access.json` or `alive` empty, cut off or gone;
+  - the data folder copied while it runs; only the backups left; one backup file on a new machine; a lost commissioner
+    password; a restore or a second server beside a running one;
+  - the clock jumping an hour ahead and back, a frozen machine, an automatic start the clock jumped over.
 - `node tools/test/check_auction_alerts.js`: alerts with the room closed (96 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
@@ -696,6 +772,17 @@ Run these before any change to the room goes out:
   - no console errors.
 
   Needs Playwright.
+- `node tools/test/auction_network_check.js`: the room on bad networks (68 checks, about 70 seconds; Playwright; `ONLY=bid`
+  runs one part, `V=1` prints every check). Each phone reaches the server through a small proxy of its own that breaks things:
+  - `bid`: the answer lost, cut off or replaced by an error page; no answer for a while; a bid that turns up after the
+    phone was told it didn't count;
+  - `net`: every connection dropped, a stream that goes silent, 502 pages, a Wi-Fi sign-in page;
+  - `hold`, `late`: streams never delivered, opened but empty, or seven seconds behind;
+  - `sleep`, `clock`: 20 minutes asleep; phones an hour fast and slow, in other time zones, and set back while open;
+  - `tabs`, `storage`, `old`, `slow`: two tabs and two phones of one team tapping the same bid; a browser that keeps nothing;
+    the offline copy, a page older or newer than the server; a slow phone network;
+  - `server`: killed and started, taken back to a backup, an older copy of its folder put back, all with rooms open;
+  - `cost`: 14 rooms asking from one address (measured: under 1% of one processor core).
 - `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (39 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;
@@ -824,6 +911,8 @@ Run these before any change to the room goes out:
   phone longer than 0.15 s.
 
 ## Timeline to summer 2027
+
+The commissioner's own calendar, step by step, is `docs/AUCTION_SUMMER.md`.
 
 | When | What |
 | --- | --- |

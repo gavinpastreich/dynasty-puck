@@ -53,18 +53,21 @@
     var ret = p.inj[2] ? ' · ' + esc(p.inj[2]) : '';
     return '<span class="badge ' + (r.st === 'soon' ? 'warn' : 'bad') + '">' + esc(p.inj[0]) + '</span> <span class="small muted">' + esc(p.inj[1] || '') + ret + ' · listed ' + esc(U.date(new Date(p.inj[3] + 'T12:00:00Z'))) + '</span>';
   }
+  function toIRLine(o) { return '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving them to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; }
   DP.irCard = function (team) {
-    var X = DP.irCheck(team); if (!X.rows.length) return '';
+    var X = DP.irCheck(team); if (!X.rows.length && !X.toIR.length) return '';
     var h = '<div class="card span2" id="tj-ir"><h2>IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the ' + DP.sy(0) + ' cap; activating one adds his salary back. ' +
       'Cap space now <b>' + U.m(X.space) + '</b>. Status from Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + '.</div>';
-    h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
+    if (X.rows.length) h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
       X.rows.map(function (r) {
-        return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td>' + statusText(r, X.asOf) + '</td><td class="num">' + U.m(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
+        return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td class="ir-st">' + statusText(r, X.asOf) + '</td><td class="num">' + U.m(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
     if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
-    if (X.full) {
+    // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
+    if (X.toIR.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + X.toIR.map(toIRLine).join('') + '</ul>';
+    if (X.full && X.rows.length) {
       h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out. Cheapest to lose first: what a drop costs (his dynasty value plus the dead cap it leaves), then how often he starts.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
-      X.toIR.forEach(function (o) { h += '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving him to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; });
+      h += X.toIR.map(toIRLine).join('');
       X.low.forEach(function (o) {
         h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + (o.use !== null && o.of ? ', starts ' + o.use + ' of the ' + o.of + ' weeks left in the optimal lineup' : '') + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + U.m(o.dead) + ' stays as dead cap every remaining year)' : '') + '.</li>';
       });
@@ -120,7 +123,7 @@
       if (cd) h += '<div class="countdown">' + (cd.d ? cdBox(cd.d, cd.d === 1 ? 'day' : 'days') + cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') : cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') + cdBox(cd.m, cd.m === 1 ? 'minute' : 'minutes')) + '<div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
         'Trades made after it wait for the offseason, and a player traded after it loses his new team\'s hometown discount at the ' + DP.yr(1) + ' auction.</div></div>';
       else h += DP.deadlineNote ? DP.deadlineNote() : '<div class="callout warn">The trade deadline has passed.</div>';
-      if (me && DP.dealSearchUi) h += '<div class="card" style="margin-bottom:14px"><h2>Deals worth a call</h2><p>The Trade Finder can search all ' + (E.teams.length - 1) + ' other teams for deals that are fair, fit both caps and help both sides, with your playoff odds after each. <a class="btn sm" href="#/finder?mode=all">Search every team</a></p></div>';
+      if (me && DP.dealSearchUi) h += '<div class="u-mb card"><h2>Deals worth a call</h2><p>The Trade Finder can search all ' + (E.teams.length - 1) + ' other teams for deals that are fair, fit both caps and help both sides, with your playoff odds after each.</p><p><a class="btn" href="#/finder?mode=all">Search every team</a></p></div>';
       h += '<div class="card flush"><h2>Buyers and sellers</h2><div class="hint">Every team\'s status from its title odds (contender / bubble / not contending), cap space right now (and, under it, what is left once the IR players the projection has back this season are activated) and its three weakest categories in the projections for the rest of the season (rank of 14). Sellers\' chips = their best players on deals that end within two seasons; contenders are buying, and a bubble team has to pick a lane.</div><div id="dl-teams" class="u-pad u-padb"></div></div>';
       h += '<div class="u-mt card flush"><h2>Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the ' + DP.yr(1) + ' auction) on non-contenders, by projected ' + DP.sy(0) + ' WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" class="u-pad u-padb"></div></div>';
       if (me) h += '<div class="u-mt card flush"><h2>Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the ' + DP.yr(1) + ' auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the ' + DP.yr(1) + ' auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" class="u-pad u-padb"></div></div>';
@@ -330,7 +333,7 @@
     return out;
   };
   // this week's stakes: each matchup of the first unplayed week, with both teams' playoff and title odds if they win or
-  // lose it (counted inside the season simulation) and the chance to win it (live odds while the week is being played)
+  // lose it (the result set either way in every simulated season, as the Scenario Builder and the Draft Race do) and the chance to win it (live odds while the week is being played)
   DP.stakes = function (sim, week) {
     var E = DP.E, by = {}; sim.forEach(function (r) { by[r.t] = r; });
     var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
@@ -356,13 +359,16 @@
   };
   // Playoff odds with the week in progress read from its live score. The season sim plays that week out from its
   // whole-week projection (the nightly one, not the score so far), so mid-week its odds miss how the matchup stands (seventh HQ usability test: the Hub said 36%
-  // while the stakes table's 12% to win x 49% + 84% to lose x 30% made 33%). This re-weights the sim's own split (odds
-  // if they win / tie / lose the week) by the Live Scoreboard's chances; the other matchups stay as projected.
+  // while the stakes table's 12% to win x 49% + 84% to lose x 30% made 33%). This weights the sim's odds if they win, tie
+  // (halfway) or lose the week by the Live Scoreboard's chances; the other matchups stay as projected. At the sim's own
+  // chances it gives back the sim's playoff odds exactly: the small rest (losing also says it was a season where the team is
+  // weaker, which the odds after a set result don't count) fades out as the week is decided.
   // x = a team's stakes row with its playoff odds (po); null when the sim has no tie count (data/sim.js before 2026-12-19).
   DP.liveMix = function (x, po, pw, pl, pt) {
     if (!x || typeof x.pL !== 'number') return null;
-    var pT = Math.max(0, 1 - x.pW - x.pL), poT = pT > 0.01 ? (po - x.pW * x.poW - x.pL * x.poL) / pT : (x.poW + x.poL) / 2;
-    return Math.max(0, Math.min(1, pw * x.poW + pl * x.poL + pt * Math.max(0, Math.min(1, poT))));
+    var mix = function (w, l, t) { return w * x.poW + l * x.poL + t * (x.poW + x.poL) / 2; };
+    var open = Math.min(1, x.pW > 0 ? pw / x.pW : 1, x.pL > 0 ? pl / x.pL : 1);
+    return Math.max(0, Math.min(1, mix(pw, pl, pt) + open * (po - mix(x.pW, x.pL, Math.max(0, 1 - x.pW - x.pL)))));
   };
   // said wherever the season odds are shown while a week is being played (they play it out from the nightly whole-week projection)
   // a week's win chance with both teams' best lineups: the Weekly Preview's number (3,000 simulated weeks, seeded by the
@@ -605,7 +611,7 @@
   var FLAG = { CAN: '🇨🇦', USA: '🇺🇸', SWE: '🇸🇪', FIN: '🇫🇮', CZE: '🇨🇿', SVK: '🇸🇰', DEU: '🇩🇪', CHE: '🇨🇭', LVA: '🇱🇻', NOR: '🇳🇴', RUS: '🇷🇺' };
   // a country's list is the tournament roster (W.final) or a camp / preliminary list that can still be cut (fourth HQ usability test)
   DP.wjcFinal = function (W, c) { return (W.final || []).indexOf(c) >= 0; };
-  DP.wjcShort = function (r) { var n = r.p.n.split(' '); return n.length > 1 ? n[0].charAt(0) + '. ' + n.slice(1).join(' ') : r.p.n; };
+  DP.wjcShort = function (r) { var n = r.p.n.split(' '); return n.length > 1 && n[0].indexOf('.') < 0 ? n[0].charAt(0) + '. ' + n.slice(1).join(' ') : r.p.n; };
   DP.wjcRows = function () {
     var W = (DP.research || {}).wjc; if (!W) return null;
     var E = DP.E, cut = (W.born || 2007) + '-01-01', teams = {}, named = {};
@@ -650,9 +656,11 @@
     return '<div class="u-mt card"><h2>At the tournament</h2><div class="hint">Prospects on the site with games at this World Juniors (' + L.length + '), from the NHL\'s player pages (international games), read each night while it\'s on, so a day behind at most. Skaters: GP · G-A-P.</div>' +
       (sk.length ? '<ul class="list-plain">' + sk.map(li).join('') + '</ul>' : '') + (gk.length ? '<h3 class="small" style="margin:12px 0 4px">Goalies</h3><ul class="list-plain">' + gk.map(li).join('') + '</ul>' : '') + '</div>';
   }
+  DP.WJC = { flag: FLAG, nation: NATION };   // for pages-wjcday.js, with wjcAt and wjcTime below
   // the tournament's games (W.games: start times in Eastern time, as NHL.com lists them; late December = EST, UTC-5)
   var etDate = function (g) { return new Date(g.d + 'T' + g.t + ':00-05:00'); };
   var etTime = function (t) { var hr = +t.slice(0, 2), mi = t.slice(3, 5); return (hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET'; };
+  DP.wjcAt = etDate; DP.wjcTime = etTime;
   var dayName = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
   function gamesCard(W, rows, me) {
     if (!(W.games || []).length) return '';
@@ -677,35 +685,41 @@
       var pd = {}, po = [];
       W.playoffs.forEach(function (g) { if (!pd[g.d]) { pd[g.d] = []; po.push(g.d); } pd[g.d].push(g); });
       h += '<h3 class="small" style="margin:14px 0 4px">Playoffs</h3><ul class="list-plain">' + po.map(function (d) {
-        return '<li class="u-wrap"><span class="nw" style="min-width:86px"><b>' + esc(dayName(d)) + '</b></span><span class="small">' + pd[d].map(function (g) { return esc(g.g) + ' ' + esc(etTime(g.t)) + ' <span class="faint">(' + esc(g.v) + ')</span>'; }).join(' · ') + '</span></li>';
+        return '<li class="u-wrap"><span class="nw" style="min-width:86px"><b>' + esc(dayName(d)) + '</b></span><span class="small">' + pd[d].map(function (g) { return esc(g.g) + (g.a && g.b ? ' (' + (FLAG[g.a] || '') + ' ' + esc(NATION[g.a] || g.a) + ' vs ' + (FLAG[g.b] || '') + ' ' + esc(NATION[g.b] || g.b) + ')' : '') + ' ' + esc(etTime(g.t)) + ' <span class="faint">(' + esc(g.v) + ')</span>'; }).join(' · ') + '</span></li>';
       }).join('') + '</ul>';
     }
     return h + '</div>';
   }
-  // home page to-do line, two weeks before the tournament until it ends: your named prospects, and today's games for them
+  // home page to-do line, two weeks before the tournament until the day after it ends: your named prospects, how they did
+  // last night (DP.wjcNews, once its file is loaded) and today's games for them
   DP.wjcTodo = function (me) {
     var D = me ? DP.wjcRows() : null; if (!D || !(D.W.games || []).length) return null;
     var W = D.W, E = DP.E, now = E.now(), st = etDate(W.games[0]), en = new Date(W.end + 'T23:59:00-07:00');
-    if (now > en || st - now > 14 * 864e5) return null;
+    if (st - now > 14 * 864e5) return null;
     var mine = D.rows.filter(function (r) { return r.p.gm === me && r.named; }), out = D.rows.filter(function (r) { return r.p.gm === me && r.out; });
     if (!mine.length && !out.length) return null;
     var last = DP.wjcShort;   // "H. Brzustewicz": one team can own two players with the same last name
     var names = function (rs, k) { return rs.slice(0, k).map(function (r) { return esc(last(r)) + ' ' + (FLAG[r.nat] || ''); }).join(', ') + (rs.length > k ? ' +' + (rs.length - k) : ''); };
     var outTxt = out.length ? ' · out: ' + out.map(function (r) { return esc(last(r)) + ' (' + (r.out.why || 'withdrew') + ')'; }).join(', ') : '';
     var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    var news = DP.wjcNews ? DP.wjcNews(me) : '';
+    if (now > en || (DP.wjcDay && (DP.wjcDay() || {}).over)) return news && now - new Date(W.end + 'T00:00:00-05:00') < 2 * 864e5 ? ['', '🌍', news, '#/wjc'] : null;
     if (today < W.games[0].d) { // calendar days (Eastern) to opening day
       var dd = Math.round((Date.parse(W.games[0].d + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5);
       return ['', '🌍', 'World Juniors ' + (dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ': ' + (mine.length ? mine.length + ' of your prospects on a roster or camp list (' + names(mine, 4) + ')' : 'none of your prospects on a roster or camp list') + outTxt, '#/wjc'];
     }
-    var g = W.games.filter(function (x) { return x.d === today; }).map(function (x) {
+    var all = W.games.concat(W.playoffs || []).filter(function (x) { return x.d === today && x.a && x.b; }), left = all.filter(function (x) { return !news || now - etDate(x) < 3 * 36e5; });   // with the lines so far, only the games still to come
+    var g = left.map(function (x) {
       var who = mine.filter(function (r) { return r.nat === x.a || r.nat === x.b; });
       return who.length ? (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + ' ' + esc(etTime(x.t)) + ' (' + who.map(function (r) { return esc(last(r)); }).join(', ') + ')' : '';
     }).filter(Boolean);
-    var po = (W.playoffs || []).filter(function (x) { return x.d === today; });
+    var po = (W.playoffs || []).filter(function (x) { return x.d === today && !(x.a && x.b) && (!news || now - etDate(x) < 3 * 36e5); });
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);
     var tail = pts ? ' · ' + pts + ' points so far' : '';
-    if (g.length) return ['', '🌍', 'World Juniors today: ' + g.join(' · ') + tail, '#/wjc'];
-    if (po.length) return ['', '🌍', 'World Juniors today: ' + esc(po.map(function (x) { return x.g.replace(/ \d+$/, 's'); }).filter(function (x, i, A) { return A.indexOf(x) === i; }).join(', ')) + (mine.length ? ' · ' + mine.length + ' of your prospects were on a roster' : '') + tail, '#/wjc'];
+    if (news) tail = '';
+    if (g.length) return ['', '🌍', (news ? news + '. Today: ' + g.slice(0, 2).join(' · ') + (g.length > 2 ? ' and ' + (g.length - 2) + ' more' : '') : 'World Juniors today: ' + g.join(' · ')) + tail, '#/wjc'];
+    if (po.length) return ['', '🌍', (news ? news + '. Today: ' : 'World Juniors today: ') + esc(po.map(function (x) { return x.g.replace(/ \d+$/, 's'); }).filter(function (x, i, A) { return A.indexOf(x) === i; }).join(', ')) + (mine.length && !news ? ' · ' + mine.length + ' of your prospects were on a roster' : '') + tail, '#/wjc'];
+    if (news) return ['', '🌍', news + (left.length < all.length ? '' : '. No games for yours today'), '#/wjc'];
     return ['', '🌍', 'World Juniors: ' + mine.length + ' of your prospects on a roster (' + names(mine, 4) + '), no games for them today' + tail, '#/wjc'];
   };
   DP.pages.wjc = {
@@ -713,6 +727,7 @@
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, D = DP.wjcRows(), q = hsh.q;
       var h = '<div class="page-head"><h1>' + ui.icon('wjc') + 'World Juniors</h1><p class="sub">League prospects who are young enough for the tournament, by country, with where they are playing now. A big tournament moves a prospect\'s stock; this page is the watch list. Facts from the sources listed below; national rosters are added when they are named.</p></div>';
+      h += '<div id="wj-day"></div>';   // from the first game on: how the prospects did yesterday (pages-wjcday.js)
       if (!D) { el.innerHTML = h + '<div class="callout">Tournament details aren\'t loaded yet (tools/research/wjc.json).</div>'; return; }
       var W = D.W, g0 = (W.games || [])[0], st = g0 ? etDate(g0) : new Date(W.start + 'T17:00:00Z'), en = new Date(W.end + 'T23:59:00-07:00'), now = E.now();
       var cd = st > now ? countdown(st) : null, live = !cd && now <= en;
@@ -750,6 +765,7 @@
       h += '<div class="u-mt card flush"><h2>The watch list</h2><div class="hint">Every prospect born ' + W.born + ' or later, with his country and where he plays now. "In the NHL" players usually stay with their NHL team. Stock = the Prospect Radar\'s score.</div><div id="wj-t" class="u-pad u-padb"></div></div>';
       h += '<p class="small muted">Sources (checked ' + esc(W.checked || '') + '): ' + (W.sources || []).map(function (x) { return '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join(' · ') + '.</p>';
       el.innerHTML = h;
+      if (DP.wjcDraw) DP.wjcDraw(U.qs('#wj-day', el));
       var natOpts = [['', 'All countries']].concat(Object.keys(D.teams).map(function (c) { return [c, (NATION[c] || c)]; })).concat([['other', 'Not in the tournament']]);
       ui.table(U.qs('#wj-t', el), {
         rows: rows, sort: 'stock', csv: 'world-juniors-watch-list.csv', search: function (r) { return r.p.n + ' ' + (NATION[r.nat] || r.nat || ''); },

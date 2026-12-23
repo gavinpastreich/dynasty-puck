@@ -666,6 +666,7 @@
     if (auto) S.paused.auto = 1;   // the room or its server paused it (a round with nobody put up, an outage, a restore), not the commissioner
     S.lots.forEach(function (l) { S.paused.rem[l.id] = A.awakeBetween(S.settings, at, l.ends); });
     if (S.turn && S.turn.ends) S.paused.turn = A.awakeBetween(S.settings, at, S.turn.ends);
+    delete S.dry;   // the wait on an empty board starts over at the resume: nobody could nominate in between
     logE(S, at, { k: 'pause', cm: auto ? undefined : 1, x: why });
   }
   function armTurn(S, at) {
@@ -737,6 +738,8 @@
     var changed = false;
     if (S.status === 'setup' && S.settings.startAt && at >= S.settings.startAt && !S.paused) { startAuction(S, at, null); changed = true; }
     if (S.status !== 'live' || S.paused) return changed;
+    // somebody was put up since: the wait on an empty board starts over once it's empty again (he may be sold in this very tick)
+    if (S.dry && S.lots.length) { delete S.dry; changed = true; }
     // something moved while bids were closed overnight (the commissioner's bid, an undo, a budget): the standing max bids answer
     // now, before any lot can close
     if (S.wait && (S.settings.sleepBids || !A.asleep(S.settings, at))) { var wg = ++S.ng; resolveAll(S, at, wg); sealGroup(S, wg); changed = true; }
@@ -778,7 +781,7 @@
   var MGR = { nominate: 1, bid: 1, max: 1, pass: 1, chat: 1, call: 1, queue: 1 };
   function money(x) { return isInt(x) ? x : NaN; }
   // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
-  var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new lot',
+  var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new player',
     extSecs: 'time after a new high bid', extMode: 'a new high bid', extMax: 'the most a clock can be pushed up to', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
     tokenTo: 'a closed lot\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
     htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', wonRfa: 'RFA rights when an auction deal ends under 27', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
@@ -1028,10 +1031,13 @@
           if (nw.nomMode === 'tokens') { S.turn = null; S.teams.forEach(function (x) { S.tok[x.t] = Math.max(0, nw.nomPerTeam - A.openBy(S, x.t)); }); }
           else { S.settings = nw; nextTurn(S, at, -1); }
         }
+        // more (or fewer) nominations per team while it runs: every team gets the difference now, never under 0
+        var more = S.status === 'live' && nw.nomMode === 'tokens' && old.nomMode === 'tokens' ? nw.nomPerTeam - old.nomPerTeam : 0;
+        if (more) S.teams.forEach(function (x) { S.tok[x.t] = Math.max(0, (S.tok[x.t] || 0) + more); });
         S.settings = nw;
         if (keys.indexOf('caps') >= 0) recap(S);
         if (S.turn && keys.indexOf('nomSecs') >= 0) armTurn(S, at);
-        logE(S, at, { k: 'set', cm: 1, x: keys.map(function (k) { return A.setChange(k, old[k], nw[k]); }).join('; ') + (nw.nomMode === 'tokens' && old.nomMode === 'turns' ? '. No more turns, so a queue set for "only if my turn runs out" puts nobody up until its team chooses again' : '') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
+        logE(S, at, { k: 'set', cm: 1, x: keys.map(function (k) { return A.setChange(k, old[k], nw[k]); }).join('; ') + (nw.nomMode === 'tokens' && old.nomMode === 'turns' ? '. No more turns, so a queue set for "only if my turn runs out" puts nobody up until its team chooses again' : '') + (more ? ' (each team has ' + Math.abs(more) + (more > 0 ? ' more' : ' fewer') + ' to use now)' : '') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
@@ -1088,7 +1094,7 @@
         if (S.status === 'done') return 'The auction is already over';
         if (S.status === 'setup') return 'The auction hasn\'t started yet';
         if (S.lots.length) return 'Close or take down the ' + S.lots.length + ' open lot' + (S.lots.length === 1 ? '' : 's') + ' first';
-        S.status = 'done'; S.turn = null; S.paused = null; logE(S, at, { k: 'end', cm: 1 }); return '';
+        S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; logE(S, at, { k: 'end', cm: 1 }); return '';
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
         S.status = 'live'; logE(S, at, { k: 'start', cm: 1, x: 'reopened by the commissioner' });
@@ -1411,6 +1417,9 @@
       return { t: x.t, b0: o.budget, b1: x.budget, s0: o.spots, s1: x.spots, own: ownBudget(S, o), over: Math.max(0, -r.money), full: Math.max(0, -r.spotsLeft) };
     }) };
   };
+
+  // how the page and the server talk: raise it when a page from before can't work with the server any more (it asks for a reload)
+  A.NET = 1;
 
   // ------------------------------------------------------------------ what a team sees
   // everything but the other teams' max bids and the undo points; the pool and the log go separately

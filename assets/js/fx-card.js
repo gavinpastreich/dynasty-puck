@@ -121,7 +121,7 @@
       DP.statTile('This season', seasonLine(p) || '–', 'NHL') +
       DP.statTile('Last 14 days', l14Line(p) || '–', '') +
       DP.statTile('Games', 'Wk ' + (wk.cur + 1) + ': ' + g0 + (g1 !== null && wk.lock !== wk.cur ? ' · Wk ' + (wk.lock + 1) + ': ' + g1 : ''), 'NHL games in the fantasy week') +
-      DP.statTile('Value', U.fmt(p.WAR || 0, 1) + ' WAR', 'rest of season · dynasty ' + U.fmt(p.DV || 0, 1) + ' (HQ models)') + '</div>';
+      DP.statTile('Value', U.fmt(p.WAR || 0, 1) + ' WAR', 'this season · dynasty ' + U.fmt(p.DV || 0, 1) + ' (HQ models)') + '</div>';
     h += catStrip(p) + roleLine(p) + (p.nhl && p.ytd && DP.loadGameLog ? '<div class="fxgl small" data-fxgl="' + esc(p.id) + '"></div>' : '');
     if (DP.fillShots) h += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
     if (DP.fillEdge) h += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"></div>';

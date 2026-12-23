@@ -109,7 +109,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm2.goto(URL0 + '/#/auction-setup'); await cm2.waitForSelector('#aur-lt');
   await cm2.selectOption('#aur-lt', '*commish*'); await cm2.fill('#aur-lp', 'commish-pass-1'); await cm2.click('#aur-lf2 button');
   await cm2.waitForFunction(() => DP.AU.live === 'live');
-  await go(cm, 'auction-admin', '#aur-set [name=openH]'); await go(cm2, 'auction-admin', '[data-cm=clocks]'); await go(a, 'auction-room', '#aur-nom'); await go(b, 'auction-rules', '#main .card');
+  await go(cm, 'auction-admin', '#aur-setd'); await cm.click('#aur-setd > summary'); await go(cm2, 'auction-admin', '[data-cm=clocks]'); await go(a, 'auction-room', '#aur-nom'); await go(b, 'auction-rules', '#main .card');
   await cm.fill('#aur-set [name=minBid]', '1.2');   // typed, not saved, on the computer
   await cm2.click('[data-cm=clocks]'); await cm2.waitForSelector('#aur-ckf');
   await cm2.fill('#aur-ckf [name=openH]', '6'); await cm2.selectOption('#aur-ckf [name=openHU]', 'h');

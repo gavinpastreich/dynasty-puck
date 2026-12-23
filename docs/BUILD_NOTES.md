@@ -2245,8 +2245,42 @@ as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID 
 - `landing_age()` in the build: from the day before the tournament to three days after it (`wjc_window()`, from
   tools/research/wjc.json), a player born in the eligible years whose page is on file is read again after 0.9 days instead
   of 7 (14 for draft picks), so the lines are a night old at most.
+- **The card at the top of the World Juniors page** (assets/js/pages-wjcday.js, `DP.wjcDay` / `DP.wjcCard`), from the
+  nightly's day-by-day log (`data/wjclog.js`, tools/research/wjc_log.py). Nothing before the first game starts; until the first lines are in,
+  today's games. Then the newest day with lines ("Yesterday at the World Juniors"; the weekday's name after a day off or
+  a failed night, with which day's lines are still missing): yours, the best six skaters and two goalies of the other
+  teams, three unowned players, the rest folded away, and today's games (by the schedule and the clock: no scores). An
+  older day can be picked. 3.5 hours after the final starts it becomes a table by fantasy team. Copy as text and the
+  picture show the whole league, not "yours first". Plus-minus is in the tooltip (the league doesn't use it).
+- The line in "What needs me today" is `DP.wjcTodo`, with `DP.wjcNews` in front once there are lines from yesterday (or
+  today); the file is only loaded from the first game to two days after the final, and the card is drawn again when it's in.
+- Playoff games show their countries once `"a"` and `"b"` are filled in in wjc.json (docs/COMMISSIONER.md).
+- Test: `tools/test/wjcday_check.js` (browser, about a minute): eleven made-up tournament days with the clock moved, from
+  `tools/test/wjc_fake.py`, which runs the real publisher on invented games.
 - World Juniors page: `DP.wjcLine(p)` -> the "At the tournament" column and card (skaters GP · G-A-P, goalies GP, W, SV%,
   GAA). Nothing shows before the first games.
+
+### Night by night (2026-12-23)
+- `tools/research/wjc_log.py`, nightly right after the build: the pages above only hold a running total, so it files each
+  night's totals (raw/<season>/wjc/<date>.json, one file per day with games) and publishes the change between them,
+  `data/wjclog.js` (`DP.wjcLog`; every field is in the script's header). No requests of its own: it reads the pages the
+  build has just fetched. Skaters: GP, G, A, points, PIM, +/-; goalies: GP, W, L, goals against, shots against, shutouts, minutes.
+- It runs from the day before the tournament to three days after it, from the dates and the schedule in wjc.json (start
+  times are Eastern); on any other day it says so and stops.
+- **Which day.** A reading belongs to the last day whose first game had started. The two scheduled runs (12:17 and 5:17
+  AM Eastern, often later) file yesterday's games; one in the evening files today's so far (`full: false`) and the next
+  one replaces it. On a day without games, and after the final, a reading replaces the last game day's file.
+- **What can go wrong**, all in `tools/test/check_wjclog.py`: a missed night (the next change covers both days, `from`; a
+  player whose country played on one of them gets that date, `on`), a page that couldn't be read, a line that comes in a
+  day late (the schedule gives it its date back), a correction with or without a new game (`fix`, `x`), a second run on
+  one day, a broken file. Playoff games have no countries in wjc.json until someone adds `"a"` and `"b"`; until then a
+  change over two playoff days can't be given one date.
+- The first night needs nothing before it: the "WJC-20" line of the season is this tournament's, so with no earlier
+  reading the whole line is the change (also when the log starts late: then `from` is opening day).
+- How fresh the pages are: a Hungarian player's page read on December 11 at 00:54 UTC had his Division I A games of
+  December 6, 7 and 9, so they are updated during a tournament, within a day and a half of a game. Whether last night's
+  late games are in by the morning run isn't known yet; that is what the late-line handling is for.
+- The data gate has it as a group of its own ("World Juniors nights").
 
 
 ## Fourth usability pass on the HQ (2026-12-18)
@@ -3028,6 +3062,103 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   estimated score, games still on, and a second missing day). check_avail.py: a game whose stats aren't in is nobody's
   missed game, one that is in still counts, and a week that can't be read says nothing (it used to count as missed).
 
+## What needs me today, player quick view, jump anywhere (2026-12-23)
+- **assets/js/needs.js**: `DP.needs(team)` → { items, notes, next }, `DP.needsCard(team)` (your own team only; first card on the home
+  page and, under the header, on your Team Hub; also a My Page widget). Reads `E.lineupCheck` (kept by `DP.lineupChk` while no
+  slot changes), `DP.irCheck`, `E.teamCap`, `E.graduation`, `DP.wjcTodo` and score.json's `live.sg`. `items` are decisions, most
+  urgent first (rank); `notes` are facts nobody can act on now (past the graduation limit, World Juniors). A line with `sec` opens
+  the Team Hub on that card, whatever view was used last. The week in progress is locked, so it is never on the list. The home
+  page's hero keeps games today, the best pickup and the deadline (the old to-do list is still there if the card can't be made).
+- **assets/js/quick.js**: `DP.quickOpen(id, event)` is what a tap on a `[data-pid]` name calls (app.js); `DP.quickView` draws the
+  panel, a class (`qv`) on the site's own dialog, so Escape, Back, the focus trap and `inert` are `ui.modal`'s. Its numbers come
+  from functions shared with the player page in player.js: `DP.seasonLine`, `DP.catFmt`, `DP.injLine`, `DP.dvRankText` (place in
+  dynasty value among all players and at the position, new on the player page too), plus `DP.formLine` and `DP.nextGames`.
+  Settings: `dp_quick` panel | card | page, `dp_quickEnter`. `DP.watchKey(p)`: the Radar's key for a prospect, the site id for
+  anyone else (the Watchlist tab has its own table for NHL players, with the dynasty value on the day they were starred).
+- **assets/js/jump.js**: the header search, moved out of app.js. `DP.jumpFind(text)` returns what the box lists; page names come
+  from the menu, their other words from `PAGE_WORDS` (app.js) and `MORE` (jump.js: add what people type here). A match in the name
+  beats one in the other words; letter slips (`DP.jumpSlips`: 1 for 4 to 6 letters, 2 for 7 or more) only count when fewer than
+  two things match as typed. Orders: "compare a and b", "trade for a", "watch a", "switch to a team".
+- Test: `node tools/test/quick_check.js` (parts `needs`, `view`, `jump`; about a minute).
+
+### Fantrax answers that can't be used (2026-12-22 and 23)
+
+The API key went in on December 22, so the live job and the nightly read Fantrax again. What each does when Fantrax answers
+wrong, late or not at all (tools/fantrax_api.py, tools/scoreboard.py, assets/js/live.js):
+- **A team missing from the answer** (`missing_teams()`): not used at all, by the nightly, the week's locked lineups or
+  fx.json. All 14 have to be there; a team left out would have been logged as about 45 drops.
+- **Another week than the one asked for** (`other_period()`): Fantrax names the period it answered for. Another one isn't
+  used by the locked lineups, the lineup regrets, fx.json and (since December 23) the nightly's `fetch_snapshot()` and the
+  source check. The nightly asks twice: next week's rosters for another week keep the whole last good snapshot; if only the
+  week being played is wrong, everything else is used and the last lineups on file stay under their own week. An answer that
+  names no period is used as before. Of the 259 snapshots in the repository that name a period, 258 have the one that was
+  asked for and the other is from before the code recorded it, so it refuses nothing on a normal night. Which week is next and which is on
+  is read once, so a lock passing between two requests can't skip a week. Never seen to happen; not testable against
+  Fantrax itself from here (check_fantrax.py uses made-up answers).
+- **HTTP 429, too many requests** (`_pause`, `pause_for()`): no Fantrax request until its Retry-After has passed, never
+  under 5 minutes or over an hour. Nothing sleeps: the live job goes on with the NHL part. Since December 23 `cached()`
+  (player ids, ADP, the league list) goes through `_fetch()` too, so the pause holds there and a 429 isn't tried again;
+  tools/qc_sources.js stops asking Fantrax after one. When Fantrax can't be read, `cached()` gives the last good answer on
+  file.
+- **The week's lineups can't be read** and an earlier run did read them: `kept_lineups()` takes them from the last
+  published score.json (lineups are locked for the week). An estimate is never kept that way, and never replaces real
+  lineups.
+- **Only the standings call fails**: fx.json keeps the last standings with the time they were read (`standingsAt`); the site
+  uses them only when they are newer than its nightly build.
+- **An error that quotes the request** is logged with the key blanked (`scrub()`).
+- **The status dot** shows the date of the last Fantrax read, not "Live", once that read is over 30 hours old.
+
+### The data gate (2026-12-23)
+
+`tools/data_gate.js`, the nightly's step before the commit. A source that sends nonsense (no rosters, half the players, all
+zeros) builds without an error, and twice that reached the site: November 19 (a report cut off at 100 rows) and
+December 16 (no rosters for two days, five builds). The gate compares tonight's files with the published ones (HEAD):
+- **Any file the nightly commits**: it has to parse and hold no NaN or Infinity, and no file of `data/` itself may be gone.
+- **data/league.js**: at least 100 players on teams, every team with players, real salaries, weeks, and NHL schedules in the
+  season. Then counts against the last build: players, each team's players, salaries, season totals in every category,
+  standings, schedule, moves, trades, finished weeks. In the season a team can lose half its players and the league 20%
+  before it trips; in the summer (contracts run out) 95% and 60%.
+- **The other files**: how many players, teams or games each holds, and whether a file is suddenly under 40% of its size.
+- **What goes back**: a broken extra (shot quality, EDGE, NHL moves, game logs, NHL standings, line changes, starting goalies,
+  draft tracker, Prospect Radar, Market Movers, simulation, source check, aging curves, comps) goes back to its last good
+  version alone, with its history in `raw/`, and the rest is published. Anything wrong with the core puts everything back, so
+  nothing is committed or deployed and the site stays on its last good day.
+- `--inputs` checks the Daily Faceoff injury and line lists before the build (scrape_dfo.py skips a team it can't read), so a
+  build goes on with the last good list. `--report` is the job's last step: if anything was held back the run fails and
+  GitHub emails, with what and why in the message. alerts.yml counts a failed refresh as one that ran, so it isn't retried.
+- **Publish anyway**: a real drop needs the box in Run workflow (`DP_ALLOW_SHRINK=1`, which also skips the older check in
+  `write_league()`). It lets smaller numbers through, never a file that doesn't parse, a NaN or empty rosters.
+- **Seasons**: counts are compared within one season and one Fantrax league id, so a new season's first build only has to meet
+  the minimums. They aren't compared with a published build that fails the minimums itself, so a repair always passes.
+- **Replay** (`--replay 400 --limits`, all 305 data commits on `main` after the first, 274 of them nightlies): 6
+  held, and all six are the real ones above (November 19 and the five blank builds of December 16). The repair of December 18
+  passes. On the nights that passed, season totals never fell under 98.7% of the last build's (limit 85%, or 60% in the
+  first weeks), players on teams 99.5% (80%), availability 94.5% (60%) and injury listings 92.4% (30%).
+- It takes about 2 seconds. A new data file is covered by the parse, NaN and size checks by itself; one that can fail alone
+  belongs in `groups()` (and `extras` for its counts), else it counts as core.
+- `node tools/test/check_gate.js`: each kind of nonsense, the summer, a renewed league, a new season, and the whole run in a
+  scratch repository (what goes back, what stays, exit codes).
+
+### Season totals, odds after a result, projected records (2026-12-23)
+
+- **What the projection fields are.** `p.p26` is a whole season at the rest-of-season rates, with GP = games so far + games
+  left. It is neither a player's season total nor what he has left, and pages that printed it as one were off (3+ goals for 68
+  skaters). `p.r` = those rates per game from here; `DP.finProj(p, i)` = the season total (so far + games left x p.r; a goalie's
+  GAA and SV% from his goals, minutes and shots so far plus the games left). WAR stays p.r over all his games on purpose.
+- **Check**: `node tools/test/check_proj.js` (a few seconds, no browser) draws Players and its CSV, every player page, Compare,
+  Leaderboards, Free Agents, Buy Low / Sell High, Hot & Cold and the Season Sim, and compares the numbers. It fails when a page
+  that isn't on its list starts reading `p26`.
+- **Odds after a win or a loss** (`stakes`, `stakesNext` in `E.simSeason`): each matchup of the next two weeks is set both ways
+  inside every simulated season, with the random numbers a Scenario Builder pick uses (one stream per season, matchup and side;
+  the playoffs replayed from the same point of the main stream), so `force`, the stakes and `DP.winCost` agree to the last digit.
+  Counting the seasons a team happened to lose in reads low, because a loss also says the season's strength draw was a weak one.
+  15,000 seasons, week 14 loss, counted / set: Book Hockey HC 66.9 / 71.1%, Wags8210 26.6 / 28.5%, Kalamazoo 86.6 / 88.0%.
+  Played for real (100 drawn week 13s with a loss put in the standings, 300 seasons from each): 76.3, 23.7 and 86.7%, ±0.5; set 76.3,
+  24.3 and 87.1%; counted 75.4, 22.0 and 85.8%. Redraws that can't change who is in (or this week, the seeds) are skipped; the
+  simulation takes about twice as long as without them (0.6 s against 0.3 s here), and what-ifs (`force`, `weeks`) leave them out.
+- **Projected record**: the expected result of every matchup left (`E.expStandings`), on the Season Sim's first view too. The average
+  of the simulated seasons can sit a category off it.
+
 ### Pages that disagreed, dead links, random use (2026-12-23)
 
 Three checks read the pages as a member sees them, not the data behind them.
@@ -3040,8 +3171,9 @@ Three checks read the pages as a member sees them, not the data behind them.
 
 What they found, fixed at the cause:
 - **One matchup, several win chances.** The Matchup page drew 6,000 weeks, the Preview 3,000, Scouting 4,000, Pickups 2,500
-  and Elo 1,000, each with its own seed: 38% and 40% for one pair of lineups, 29% and 32% side by side for another. Every page goes through `DP.weekSim()`
-  now (`DP.WEEK_SIMS` weeks, the Preview's seed, in the schedule's order), and so does the Model Scorecard's nightly record.
+  and Elo 1,000, each with its own seed: 38% and 40% for one pair of lineups, 29% and 32% side by side for another. Every
+  page goes through `DP.weekSim()` now (`DP.WEEK_SIMS` weeks, the Preview's seed, in the schedule's order), and so does the
+  Model Scorecard's nightly record.
 - **Two teams in 7th.** Home and the Team Hub gave exact ties the same place; `DP.standPlace()` keeps Fantrax's order.
 - **Values rounded twice** (4.345 kept as 4.35, shown as 4.4): `DP.valueNow()`.
 - **Cap space** rounded up to $8.8M where the team has $8.75M; a lineup fix worth "+0.1 (7.7 → 7.7)"; Cor as "11.0".

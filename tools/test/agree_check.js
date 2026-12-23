@@ -39,7 +39,7 @@ const T = {
   playoffs: [['Clinch on its own', 'team', { Div: ['division', null, 'text'], 'W-L-T': ['record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Title: 'title odds' }],
     ['If win / lose', 'team', { 'Chance to win': 'live win chance', 'Playoffs now': [['playoff odds'], ['playoff odds with the live score', /(\S+) live/]], 'If win / lose': [['playoff odds with a win this week', /^(\S+)/], ['playoff odds with a loss this week', /\/ (\S+)/]] }],
     ['Round 1 (wk 25)', 'team', { 'Round 1 (wk 25)': 'skater games week 25', 'Round 2 (wk 26)': 'skater games week 26', 'Final (wk 27)': 'skater games week 27' }]],
-  season: [['Avg W-L-T', 'team', { 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Champion: 'title odds', Last: 'odds of the first pick' }]],
+  season: [['Proj final', 'team', { 'Proj final': ['projected record', null, 'text'], 'Win%': 'projected win %', 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Champion: 'title odds', Last: 'odds of the first pick' }]],
   rankings: [['Consensus', 'team', { Standings: [['place', /^(\d+)/], ['record', /(\d+-\d+-\d+)/, 'text']], Power: 'weekly power place', Elo: [['Elo place', /^(\d+)/], ['Elo', /^\d+ (\d+)/]], Playoffs: ['playoff odds', /(\S+%)/], Title: ['title odds', /(\S+%)/], 'Report card': ['report card', /([A-D][+-]?)$/, 'text'], Luck: ['schedule luck', /^\d+ (\S+)/], 'Easiest left': ['schedule left', /(\d+%)/] }]],
   power: [],
   elo: [['Got', 'team', { Luck: 'schedule luck' }]],

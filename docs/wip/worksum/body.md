@@ -1,9 +1,49 @@
 # Work summary: what Claude has done on Dynasty Puck
 
-**Period:** Sep 26 – Dec 22, 2026, in one long working session, with breaks.
+**Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
 **Last updated:** {{UPDATED}}. The summary is refreshed after each batch of work, so it is current whenever work stops.
 **Commits:** {{N_MAIN}} on `main` (the live site) and {{N_PREV}} more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
+
+## Morning report: Wednesday, December 23
+
+*Written at 9 PM Central on the 22nd, about 90 minutes into the run, and updated as work finishes. The run is still going.*
+
+**1. The auction room is ready for you to try with people, and it's free.** Follow
+[this guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md): about 10 minutes,
+in your browser, nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. Everyone gets a list of things to try
+and a "Report a problem" button, and the reports come to you. **Try it alone first:** I tested everything except the free public
+address itself, which I can't open from here.
+
+- *Tested last night:* 36 whole auctions with different rules, about 900 more to look for odd cases, a three-day auction on the real
+  server, the server killed at every step of saving a bid, a full disk, and a second security check. Each problem found is fixed and has a test.
+- *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night, one
+  player at a time, about 2 hours.
+- *For you to decide:* 15 settings, each with a suggestion, on
+  [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md).
+
+**2. The staging clean-up has a list.** [Every page, with keep, join or drop](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md):
+72 menu pages could become 50, with every old link still working. I'm building it on staging now. Nothing goes live, and any page can come
+back if you want to keep it.
+
+**3. New on staging, worth a look:** one look for the whole site, "What needs me today" on the home page, a small panel when you tap a
+player's name, one search box for pages, teams and players, and a Playoff Race page.
+
+**4. The failed-run emails.** The nightly refresh was fixed on December 22, and its last three runs passed. The auction checks failed for two
+reasons:
+
+- A half-filled sign-in form could vanish when new rosters arrived. That was a real bug in the room, and it's fixed.
+- One test looked at the 15 browsers in the second when they were all reconnecting. The room was fine; the test now waits. This one sent you
+  one more email last night, after I thought they were done (December 22, about 8:45 PM Central).
+
+One "run failed" email can still come on purpose: the nightly now keeps yesterday's data when a source sends nonsense, and that email says
+what it held back and why.
+
+**5. Wrong numbers found on the live site, being fixed now:** the shooting % on Buy Low / Sell High (Luke Hughes shows 1.4%, it should be about
+8.4%), and the season projections in the Players table (Draisaitl shows 50 goals, his own page has 58).
+
+**Still running:** two "first time" tests of the auction (a commissioner with only the guide, a manager with only the invite message),
+the clean-up, those number fixes, and tests of the models on past results.
 
 ## In one minute
 
@@ -39,9 +79,9 @@
 |---|---|---|---|
 | 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | staging site; this document |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | `docs/AUCTION_ROOM.md` → Hosting, on the staging branch |
-| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A one-page sheet lists the 12 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. | `docs/AUCTION_DECISIONS.md` |
+| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A one-page sheet lists the 15 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. | `docs/AUCTION_DECISIONS.md` |
 | 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | staging → Auction room → Contract calls |
-| 5 | **Let the managers try staging.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by the 14 managers. A practice room with bot teams is on the staging site, and a 3-page PDF guide is ready to send (two pages for managers, one for you on auction day). | staging → Auction room → Practice; `docs/AUCTION_QUICK_GUIDE.pdf` on the staging branch |
+| 5 | **Hold a test night with a few managers.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by people. A test night costs nothing and needs two or three people; the computer plays the other teams. Try it alone once first. | [docs/AUCTION_TEST_NIGHT.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) on the staging branch |
 
 ## What to look at (review list)
 

@@ -369,6 +369,20 @@ function setupDoc() {
   k0 = got.length; await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'tokens' } });
   await until(() => bodies('calls', k0).some((x) => /aren't by turns any more/.test(x))); await sleep(300);
   ok(bodies('calls', k0).some((x) => /your queue \(set for "only if my turn runs out"\) puts nobody up/.test(x)) && !bodies('allmade', k0).some((x) => /by turns/.test(x)), 'a queue that waited for its turn to run out: its team is told when there are no more turns');
+  // ---- put back from a backup in the room: every team is told with the room closed, once, a restart included
+  const bk = await call('POST', '/api/backup-now', su3.token), both = ['calls', 'allmade'];
+  await act(roo4, { type: 'nominate', pid: 'p6', amt: 100 }); k0 = got.length;
+  ok((await call('POST', '/api/restore', su3.token, { file: bk.file })).ok, 'put back from a backup');
+  await until(() => both.every((n) => bodies(n, k0).length)); await sleep(200);
+  ok(both.every((n) => bodies(n, k0).length === 1 && bodies(n, k0)[0] === '⏸ The auction is paused: it was put back to an earlier copy, so later bids don\'t count. Check your lots and max bids. Clocks are stopped'), '... every team hears, once: ' + bodies('calls', k0).join(' | '));
+  await kill(); await start(); await al(roo4); await sleep(400);
+  ok(both.every((n) => bodies(n, k0).length === 1), '... and not again when the server restarts while it is paused');
+  // ---- turns: the team on the clock hears its new time when a pause ends, not while it is paused
+  await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'turns', nomSecs: 600 }, force: true });
+  k0 = got.length; await act(su3.token, { type: 'cm.turn', team: 'ROO' }); await sleep(300);
+  ok(!bodies('calls', k0).some((b) => /Your turn/.test(b)), 'handed the turn while it is paused: nothing yet');
+  await act(su3.token, { type: 'cm.resume' }); await until(() => bodies('calls', k0).some((b) => /Your turn/.test(b)));
+  ok(bodies('calls', k0).filter((b) => /^🎯 Your turn to nominate, by /.test(b)).length === 1 && !bodies('allmade', k0).some((b) => /Your turn/.test(b)), 'the auction runs again: ROO, on the clock, hears it is its turn: ' + bodies('calls', k0).join(' | '));
   // ---- an alerts.json that can't be read: kept aside, never written over
   await kill();
   fs.writeFileSync(path.join(DIR, 'alerts.json'), '{"teams": {"ROO": {"web": [');
