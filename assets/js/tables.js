@@ -203,8 +203,9 @@
   TS.sync = function (t) {
     if (DP.starMark) DP.starMark();
     if (!t.o.filters) return;
-    var V = t.V || (t.V = views(t)), sv = U.qs('.tv-s', t.el), on = !t.view && Object.keys(t.get().f).length > 0;
+    var V = t.V || (t.V = views(t)), sv = U.qs('.tv-s', t.el), cl = U.qs('[data-r=link]', t.el), on = !t.view && Object.keys(t.get().f).length > 0, now = !!TS.now(t);
     if (sv && sv.hidden === on) sv.hidden = !on;
+    if (cl && cl.hidden === now) cl.hidden = !now;   // (the address bar knows nothing of the filters: a friend saw 911 players instead of eight)
     if (!t.row || (!V.length && !t.view && t.row.hidden)) return;
     var ch = changed(t), L = t.view === 'link' ? V.concat(t.vw) : V, h = '';
     if (L.length) h = '<button type="button" class="chip" data-vw="" aria-pressed="' + !t.view + '">Normal</button>' + L.map(function (v) { return '<button type="button" class="chip" data-vw="' + esc(v.id) + '" aria-pressed="' + (v.id === t.view) + '">' + esc(v.n || 'From a link') + '</button>'; }).join('') +
@@ -215,8 +216,9 @@
     if (m && DP.focusBack) DP.focusBack(m, t.row);
   };
   TS.click = function (t, e) {
-    var b = e.target.closest('[data-vw], [data-va], [data-r=save], [data-r=cols]'); if (!b) return;
+    var b = e.target.closest('[data-vw], [data-va], [data-r=save], [data-r=link], [data-r=cols]'); if (!b) return;
     if (b.dataset.r === 'cols') return colsPanel(t);
+    if (b.dataset.r === 'link') { U.copy(TS.link(t, snap(t)), 'Link copied. It opens this table as you see it'); return; }
     if (b.dataset.r === 'save' || b.dataset.va === 'save') return TS.save(t);
     if (b.dataset.va === 'keep') return keep(t);
     if (b.dataset.va === 'edit') return edit(t);

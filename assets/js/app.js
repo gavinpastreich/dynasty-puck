@@ -603,9 +603,11 @@
     // page's spot while the new one is laid out, the browser's scroll anchoring (it keeps what was on screen in place)
     // later moved the page down when something went in above, such as the "Fantrax data out of date" banner
     // (flows: a new page starts at the top)
-    var fresh = current !== route;
-    if (fresh) window.scrollTo(0, 0);
-    old.parentNode.replaceChild(main, old); U.page = main; nav.inner = k ? k.inner : new Map(); if (fresh) nav.y = 0;
+    // another player on the same page is a new page too, unless somebody steps through a list with the arrows: then the same
+    // part of the next one stays on screen, to compare (step.js; a name picked in the search opened halfway down the page)
+    var fresh = current !== route, top = fresh || route === 'player' && nav.arg !== h.arg && !DP.stepping; DP.stepping = 0; nav.arg = h.arg;
+    if (top) window.scrollTo(0, 0);
+    old.parentNode.replaceChild(main, old); U.page = main; nav.inner = k ? k.inner : new Map(); if (top) nav.y = 0;
     ui._again = !k && (ui.restore || !fresh && nav.last === location.hash) ? {} : null; nav.last = location.hash;   // ui.table: tables come back as they were left
     ui.tipHide(); if (DP.tset) DP.tset.headOff();
     // the fantasy app's league clock: waivers, review windows and offers whose time has come settle before the page shows
@@ -641,7 +643,7 @@
     if (fm) focusBack(fm, main);
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page: what the short names mean</button>' + (/^auction-/.test(route) ? '' : ' <button type="button" class="foot-w" data-wrong="1">Something wrong here?</button>') + '</div>');
-    if (fresh) window.scrollTo(0, 0);
+    if (top) window.scrollTo(0, 0);
     if (at) goAt(at);
     if (mv && was0 && DP.sayMoved) DP.sayMoved(was0, route);
   }

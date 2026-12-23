@@ -82,7 +82,7 @@
     if (bar.closest('#modal-bg')) {
       DP.quickView(q.id);
       if (!byKey) { var n = U.qs('#modal-bg .trail [data-trail="' + d + '"]:not(:disabled)') || U.qs('#modal-bg .trail button:not(:disabled)'); if (n) n.focus({ preventScroll: true }); }
-    } else location.replace(q.href || '#/player/' + encodeURIComponent(q.id));   // Back still goes to the list, not through everyone seen
+    } else { DP.stepping = 1; location.replace(q.href || '#/player/' + encodeURIComponent(q.id)); }   // Back still goes to the list, not through everyone seen
     return true;
   }
 
