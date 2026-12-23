@@ -142,7 +142,7 @@
       var rows = V.rows, n7 = wire(rows).filter(function (g) { return R && g.it.d >= R.dates[R.ref[1]]; }).length;
       var okSrc = R ? R.sources.filter(function (s) { return s.ok; }).length : 0;
       var h = '<div class="page-head"><h1>' + ui.icon('radar') + 'Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: rostered MNR players, unowned players 22 or under, and ' + DP.yr(0) + ' NHL draft picks Fantrax hasn\'t added yet. ' +
-        'Re-scored every night from this season\'s games in every league; headlines from NHL.com and ' + (R ? R.sources.length - 1 + ' ' : '') + 'public feeds.' +
+        'Scored again every night from this season\'s games in every league.' +
         (R ? ' History since ' + esc(day(R.dates[0])) + ', scored with today\'s model.' : '') + '</p></div>';
       if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) didn\'t load, so trends and news are empty. Rankings below come straight from the model.</div>';
       else if (R.stale) h += '<div class="callout warn">The prospect model changed since the history was built, so older ranks are not fully comparable until it is rebuilt.</div>';
