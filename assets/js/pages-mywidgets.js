@@ -49,7 +49,7 @@
       var rows = Object.keys(rec).map(function (x) { var r = rec[x], n = r.W + r.L + r.T; return { t: x, r: r, p: n ? (r.W + r.T / 2) / n : 0.5 }; }).sort(function (a, b) { return b.p - a.p; });
       if (!W.length) { box.innerHTML = '<p class="small muted">After week 1.</p>'; return; }
       var row = function (x) { return H.li(U.teamChip(x.t, { link: 1 }), '<span class="num">' + x.r.W + '-' + x.r.L + '-' + x.r.T + '</span> · ' + U.pct(x.p)); };
-      box.innerHTML = '<h4 class="mw-h">You own</h4>' + H.list(rows.slice(0, 3).map(row)) + '<h4 class="mw-h">They have your number</h4>' + H.list(rows.slice(-3).reverse().map(row));
+      box.innerHTML = '<h3 class="mw-h">You own</h3>' + H.list(rows.slice(0, 3).map(row)) + '<h3 class="mw-h">They have your number</h3>' + H.list(rows.slice(-3).reverse().map(row));
     } });
   reg('topassets', { name: 'My most valuable assets', ic: '💎', cat: 'team', team: 1, ns: [5, 8, 12], n: 6, desc: 'Your players and picks by dynasty value, with the 30-day trend.', link: function () { return '#/values'; },
     render: function (box, o, t) {

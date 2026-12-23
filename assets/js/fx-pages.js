@@ -273,8 +273,8 @@
     ui.table(box, {
       rows: st, sort: 'rank', desc: false, page: 20, cls: 'fxst',
       rowCls: function (r) { return (r.t === FX.me() ? 'mine ' : '') + (seeds.indexOf(r.t) === (P.teams || 8) - 1 ? 'fxcut' : ''); },
-      cols: [{ k: 'rank', l: '#', cls: 'num', v: function (r) { return r.rank; } },
-        { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return FX.chip(r.t, compact && window.innerWidth < 500 ? { short: true } : compact ? { resp: 1 } : {}); } },   // the full standings show team names on phones too
+      cols: [{ k: 'rank', l: '#', title: 'Rank', cls: 'num', v: function (r) { return r.rank; } },
+        { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return FX.chip(r.t, compact && U.vw() < 500 ? { short: true } : compact ? { resp: 1 } : {}); } },   // the full standings show team names on phones too
         compact ? null : { k: 'div', l: 'Div', cls: 'fx-wide', v: function (r) { return div[r.t] || ''; } },
         { k: 'rec', l: 'W-L-T', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.W + '-' + r.L + '-' + r.T; } },
         { k: 'pct', l: 'Pct', cls: 'num fx-wide', v: function (r) { return r.pct; }, f: function (r) { return r.pct.toFixed(3).replace(/^0/, ''); } },
@@ -887,7 +887,7 @@
         if (!document.body.contains(ownB)) return;
         var o = FX.ownStandings();
         ownB.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W</th><th class="num">L</th><th class="num">T</th><th class="num">Pct</th></tr></thead><tbody>' +
-          o.rows.map(function (r) { return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + FX.chip(r.t, { short: window.innerWidth < 500 }) + '</td><td class="num">' + r.W + '</td><td class="num">' + r.L + '</td><td class="num">' + r.T + '</td><td class="num">' + U.fmt(r.pct, 3).replace(/^0/, '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+          o.rows.map(function (r) { return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + FX.chip(r.t, { short: U.vw() < 500 }) + '</td><td class="num">' + r.W + '</td><td class="num">' + r.L + '</td><td class="num">' + r.T + '</td><td class="num">' + U.fmt(r.pct, 3).replace(/^0/, '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
           '<p class="small faint">Fantrax\'s official records for the ' + o.nFx + ' finished week' + (o.nFx === 1 ? '' : 's') + ' before this app kept score, then this app\'s own scoring of the lineups it locked (the week in progress so far). The table above is Fantrax\'s.</p>';
       });
       var poB = U.qs('#fxl-po', el);

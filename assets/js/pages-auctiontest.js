@@ -50,7 +50,7 @@
     if (v.status !== 'setup') all.forEach(function (x) { if (d[x.k] === undefined && x.done && x.done(v, me)) { mark(x.k, true); d[x.k] = 1; } });
     var n = all.filter(function (x) { return d[x.k]; }).length, left = n < all.length;
     var row = function (x) { return '<li><label><input type="checkbox" data-try="' + x.k + '"' + (d[x.k] ? ' checked' : '') + '> <span' + (d[x.k] ? ' class="muted"' : '') + '><b>' + esc(x.t) + '.</b> <span class="small muted">' + esc(x.w) + '</span></span></label></li>'; };
-    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && window.innerWidth > 860) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
+    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && U.vw() > 860) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
       (L.cm.length ? '<p class="small muted">For the commissioner:</p><ul>' + L.cm.map(row).join('') + '</ul>' : '') +
       '<p class="small muted">Most tick themselves when it happens.' + (srv ? ' Anything odd or annoying: <button type="button" class="btn sm" data-report="1">Report a problem</button>' : '') + '</p></details>';
   };

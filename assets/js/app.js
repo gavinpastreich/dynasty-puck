@@ -241,7 +241,7 @@
 
   // ------------------------------------------------------------ router
   DP.pages = DP.pages || {};
-  var current = null;
+  var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
   //   - Back with a player card open closes the card and stays on the page
   //   - going Back or Forward to a page puts you where you were on it; a new page starts at the top
@@ -335,8 +335,8 @@
       var name = h.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
       c.setAttribute('data-fw', '1'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-label', 'Show or hide: ' + name);
       if (foldOpen[k]) c.classList.add('fo');
-      b.setAttribute('aria-expanded', String(!!foldOpen[k]));
-      b.addEventListener('click', function () { foldOpen[k] = !foldOpen[k]; setFold(c, foldOpen[k]); });
+      b.setAttribute('aria-expanded', String(c.classList.contains('fo')));   // (a link can have opened it already)
+      b.addEventListener('click', function () { foldOpen[k] = !c.classList.contains('fo'); setFold(c, foldOpen[k]); });
       h.appendChild(b);
     });
   }
@@ -393,7 +393,7 @@
   // brings a card into view after a link that names it (at=<id>): cards above it may still be filling in, so it looks
   // again for a few seconds, until the reader scrolls, taps or types
   function goAt(id) {
-    var token = ++nav.token;
+    var token = ++nav.token, now = document.getElementById(id); if (now) DP.unfold(now);   // open from the first look, not a moment later
     [0, 80, 300, 800, 1600, 2800, 4500].forEach(function (ms) {
       setTimeout(function () {
         var t = token === nav.token && document.getElementById(id); if (!t) return;
@@ -666,6 +666,9 @@
           else if (e.shiftKey && ae === first) { e.preventDefault(); last.focus(); }
         }
       }
+      // a list that acts on what you pick (add a player, change the team): in Chrome and Edge an arrow or a letter picks at once
+      // while the list is closed, so the first press took whoever came next. It opens the list instead, as on a Mac
+      var sl = e.target; if (sl && sl.tagName === 'SELECT' && !sl.multiple && !(sl.size > 1) && sl.showPicker && OPEN && !sl.matches(':open') && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Arrow(Up|Down)|[a-z0-9])$/i.test(e.key)) { try { sl.showPicker(); e.preventDefault(); } catch (x) { /* not allowed here: the key does what it always did */ } }
       // tab rows (role=tablist): the arrow keys, Home and End move between the tabs; Enter or Space opens one
       var tb = e.target && e.target.closest && e.target.closest('[role=tab]');
       if (tb && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) {

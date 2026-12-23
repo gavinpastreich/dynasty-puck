@@ -219,17 +219,17 @@
         h += '<div class="controls">' + slider('lam', 'Cap cost counted', L.lam, 0, 1, 0.05, function (v) { return Math.round(v * 100) + '%'; }) + slider('disc', 'Patience (yearly keep)', L.disc, 0.6, 0.99, 0.01, function (v) { return Math.round(v * 100) + '%'; }) +
           slider('pick', 'Pick weight', L.pick, 0.25, 10, 0.25, function (v) { return '×' + v; }) + slider('now', 'Win-now weight', L.now, 0.25, 3, 0.25, function (v) { return '×' + v; }) + '</div>';
       }
-      h += '<div class="grid" style="grid-template-columns:repeat(' + teams.length + ',minmax(0,1fr))" id="tr-cols">';
+      h += '<h2 class="sr-only">Who sends what</h2><div class="grid" style="grid-template-columns:repeat(' + teams.length + ',minmax(0,1fr))" id="tr-cols">';
       teams.forEach(function (t) {
         var out = moves.filter(function (m) { return m.from === t; });
         var roster = E.rosters[t].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true));
         var picks = E.picksOf(t);
         h += '<div class="tradecol"><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' <span class="faint small">sends</span></h3>';
         h += out.map(function (m) {
-          var dest = teams.length > 2 ? '<select class="small" data-dest="' + esc(key(m)) + '" aria-label="Destination">' + teams.filter(function (x) { return x !== t; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === m.to ? ' selected' : '') + '>→ ' + esc(x) + '</option>'; }).join('') + '</select>' : '';
+          var dest = teams.length > 2 ? '<select class="small" data-dest="' + esc(key(m)) + '" aria-label="Destination">' + teams.filter(function (x) { return x !== t; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === m.to ? ' selected' : '') + '>→ ' + esc(U.teamName(x)) + '</option>'; }).join('') + '</select>' : '';
           return '<div class="pl">' + assetHtml(m.asset, L) + dest + '<button class="btn sm ghost" data-rm="' + esc(key(m)) + '" aria-label="Remove">✕</button></div>';
         }).join('') || '<p class="small muted">Nothing yet.</p>';
-        h += '<select data-add="' + esc(t) + '" style="width:100%;margin-top:8px" aria-label="Add asset from ' + esc(t) + '"><option value="">＋ Add player, pick or cap space…</option><optgroup label="Players (by value)">' +
+        h += '<select data-add="' + esc(t) + '" style="width:100%;margin-top:8px" aria-label="Add a player, pick or cap space from ' + esc(U.teamName(t)) + '"><option value="">＋ Add player, pick or cap space…</option><optgroup label="Players (by value)">' +
           roster.map(function (p) { return '<option value="p:' + esc(p.id) + '">' + esc(p.n + ' · ' + p.slot + ' · ' + p.ct + ' ' + U.m(p.sal26) + ' · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') +
           '</optgroup><optgroup label="Draft picks">' + picks.map(function (pk) { return '<option value="k:' + esc(E.pickKey(pk)) + '">' + esc(E.pickLabel(pk) + ' · ~#' + E.pickOverall(pk) + ' · value ' + U.fmt(E.pickValue(pk, L), 1)) + '</option>'; }).join('') + '</optgroup>' +
           (out.some(function (m) { return m.asset.kind === 'cap'; }) ? '' : '<optgroup label="Cap space (' + DP.sy(0) + ')"><option value="c:1:' + esc(t) + '">Cap space: starts at $1.0M, then set the amount (' + U.m(Math.max(0, E.teamCap(t)[0].space)) + ' free now)</option></optgroup>') + '</select></div>';

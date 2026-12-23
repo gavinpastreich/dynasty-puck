@@ -20,6 +20,8 @@ const G = {
     'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_sources.py'],
   // (one per line: helpers add theirs at the same time)
   pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
+    ...['--phone', '--desk', '--keys'].map((x) => ['a11y_check', [x]]),
+    'speed_check',
     'interact_check',
     'links_check',
     'agree_check',

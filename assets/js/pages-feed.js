@@ -84,7 +84,7 @@
   DP.feedHtml = function (items, max) {
     var h = '', last = null;
     items.slice(0, max || 999).forEach(function (x) {
-      if (x.d !== last) { h += (last ? '</ul>' : '') + '<h3 class="feed-day">' + esc(U.date(new Date(x.d + 'T12:00:00Z'))) + '</h3><ul class="list-plain feed">'; last = x.d; }
+      if (x.d !== last) { h += (last ? '</ul>' : '') + '<h2 class="feed-day">' + esc(U.date(new Date(x.d + 'T12:00:00Z'))) + '</h2><ul class="list-plain feed">'; last = x.d; }
       h += '<li class="feed-' + x.k + (x.teams.indexOf(DP.state.team) >= 0 ? ' mine' : '') + '"><span class="feed-ic" aria-hidden="true">' + ui.em(KIC[x.k]) + '</span><span class="small">' + x.html + '</span></li>';
     });
     return h ? h + '</ul>' : '<p class="small muted">Nothing in this window.</p>';

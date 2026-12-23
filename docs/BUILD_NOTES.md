@@ -77,6 +77,12 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   (about 3 minutes); `flows_check.js 4` runs part 4 alone.
 - `node tools/test/interact_check.js`: fuzz; uses every select / tab / slider / button / sort on every route and
   flags page errors, render failures and junk text (NaN, undefined, [object Object]). Slow (~25 min).
+- `node tools/test/a11y_check.js`: can everyone use it? Contrast in both themes, names, headings, focus rings, things to tap,
+  200% text and the main jobs with the keyboard alone, the practice auction included. `--phone`, `--desk` and `--keys` are its three
+  parts (under a minute each); `AXE=path/axe.min.js` adds the axe rules (axe isn't in the repository).
+- `node tools/test/speed_check.js`: a budget for every page (tools/test/speed_budget.json) of elements, layouts, work, longest
+  freeze and jumps, counted so that a busy machine gives the same answer. After a change that is meant to cost something:
+  `--write`. `--all` prints the numbers, `DP_ROOT=path` measures another copy (the live site's checkout, say).
 - `node tools/test/check_monkey.js --hq [--steps 2000] [--seed 4] [--width 390|1360|both]`: monkey test; random
   clicks, typing, options and dialogs in long sequences over every page, with the steps that led to any script error
   and any page wider than the screen. Without `--hq` it runs the staging app's pages. 2026-12-13: 2,000 steps at each
@@ -3332,3 +3338,27 @@ What they found, fixed at the cause:
 - **Sideways scroll**: the header between 521 and 720 px, the phone's search list once the keyboard was put away, and the
   Matchup page's lineups between 861 and 1280 px. Measure it on a phone as `scrollWidth` against the width that was set:
   with Playwright's `isMobile`, `innerWidth` grows with the page and hides it.
+
+### Everyone can use it, and no page got slower (2026-12-23)
+
+**`a11y_check.js`** opens every page and a running practice auction on a phone and a computer, in both themes. What it and axe
+found after the new look:
+- **The keyboard lost its place** after sorting a table or "Show more" (back to the top of the page). In Chrome and Edge an arrow
+  key on a closed list picks at once: on the Trade Machine the first press added whoever came next. app.js opens the list instead.
+- **Headings**: player pages had no h1, the Pickup Planner two, nine pages skipped a level. A My Page block's name is a heading.
+- **Text at 200% on a phone** pushed 13 pages sideways: the page's own text size was fixed in pixels, and long buttons never
+  wrapped. `body` is in rem now; the block at the end of app.css (`@media (max-width: 17em)`, em there = the reader's text
+  size) lets them wrap. Normal text never gets that block.
+- **Less motion** (the device's setting) stops every animation and transition in the stylesheet; `U.glide()` is how a page scrolls to
+  a card.
+- **Tapping**: team names in dense rows were 19 px high; they answer to 24 px and more (`::after`), main buttons to 44 px.
+
+**`speed_check.js`** measures work as the processor time the page itself used, from Chromium's trace, divided by a fixed piece of
+work done next to it: at a load of 25 on four processors the numbers moved a few percent, where wall-clock times doubled. Phone, a
+team chosen, this version against the live site:
+- `window.innerWidth` makes a phone lay out the whole page before it answers. The "More" buttons asked at every change of the page:
+  0.2 s of 0.3 s on Hot & Cold. **Ask `U.vw()`, never `innerWidth`, while a page draws.** Player Values, Movers, Buy Low / Sell High and seven more
+  took two to three times the work of the live site's; now they take less.
+- The Trade Finder's search froze the page once at the end; `DP.dealPick(S, f, then)` works in slices. Its odds run only for the
+  deals that have been on the screen. The Matchup page's and Season Grid's simulations moved behind the first look.
+

@@ -83,7 +83,7 @@
 
   // on a wide screen a click on another name beside the panel shows that player, without closing it first
   document.addEventListener('click', function (e) {
-    var b = bg(); if (e.target !== b || !b.classList.contains('qv') || window.innerWidth <= 700) return;
+    var b = bg(); if (e.target !== b || !b.classList.contains('qv') || U.vw() <= 700) return;
     var off = U.qsa('[data-m-inert]'); off.forEach(function (x) { x.removeAttribute('inert'); }); b.style.pointerEvents = 'none';
     var at = document.elementFromPoint(e.clientX, e.clientY), a = at && at.closest('[data-pid]');
     b.style.pointerEvents = ''; off.forEach(function (x) { x.setAttribute('inert', ''); });
@@ -96,7 +96,7 @@
   function swipe(m) {
     if (m.dataset.swipe) return; m.dataset.swipe = '1';
     m.addEventListener('touchstart', function (e) {
-      sw = bg().classList.contains('qv') && window.innerWidth <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
+      sw = bg().classList.contains('qv') && U.vw() <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
     }, { passive: true });
     m.addEventListener('touchmove', function (e) {
       if (!sw) return;

@@ -12,7 +12,7 @@
   };
   var esc = U.esc;
   // the window's width, kept until it changes: asking the browser for it while a page is being drawn makes it lay out the
-  // half-drawn page first (0.1 s on a phone for a long table)
+  // half-drawn page first (0.1 s on a slow phone for a long table, 0.8 s in all on Hot & Cold)
   var VW = 0;
   U.vw = function () { return VW || (VW = window.innerWidth || 1200); };
   if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', function () { VW = 0; }, true);
@@ -174,6 +174,8 @@
     });
   };
 
+  // how to scroll to a card: gliding, or at once for someone who asked their device for less motion
+  U.glide = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; };
   U.toast = function (msg, ms) {
     var t = U.qs('#toast');
     if (!t) return;

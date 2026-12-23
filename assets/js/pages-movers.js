@@ -215,7 +215,7 @@
             { k: 'own', l: 'Owner', v: function (r) { return r.own1 || 'zz'; }, f: function (r) { return r.own1 ? U.teamLabel(r.own1) : '<span class="muted">FA</span>'; }, asc: true },
             { k: 'v1', l: 'Value', cls: 'num', v: function (r) { return r.v1; }, f: function (r) { return U.fmt(r.v1, 1); } },
             { k: 'd', l: 'Change', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return '<b>' + ui.delta(r.d, 1) + '</b>'; } },
-            { k: 'pct', l: '%', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.pct === null ? '–' : ui.delta(r.pct * 100, 0); } },
+            { k: 'pct', l: '%', title: 'The change in percent', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.pct === null ? '–' : ui.delta(r.pct * 100, 0); } },
             { k: 'trend', l: 'Trend', v: null, f: function (r) { return DP.valueSpark(r.id, 0, 0, DP.values.ref[j]); } },
             { k: 'why', l: 'What changed', v: null, f: function (r) { return '<span class="small">' + esc(r.why.join('; ')) + '</span>'; } }
           ]
