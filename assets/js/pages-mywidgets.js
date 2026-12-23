@@ -10,7 +10,7 @@
       box.innerHTML = '<p class="small muted">Loading…</p>';
       DP.loadFeed(function (items) { if (!H.alive(box)) return; box.innerHTML = DP.feedHtml(DP.feedFilter(items, { team: o.team === '*' ? '' : t }), o.n || 8); });
     } });
-  reg('catprofile', { name: 'Category profile', ic: '🧩', cat: 'team', team: 1, desc: 'Your average weekly starter totals in each category against the league (rank of 14).', link: function () { return '#/cats'; },
+  reg('catprofile', { name: 'Category profile', ic: '🧩', cat: 'team', team: 1, desc: 'Your average weekly starter totals in each category against the league, with your rank.', link: function () { return '#/cats'; },
     render: function (box, o, t) { var s = DP.teamSummary()[t]; box.innerHTML = s && DP.C ? DP.C.catProfile(s.z, s.rank) : ''; } });
   reg('ranges', { name: 'Next week\'s ranges', ic: '📏', cat: 'week', team: 1, size: 2, desc: 'What your lineup should put up next week in each category (the middle 80% of outcomes), next to your opponent\'s.', link: function () { return '#/matchup'; },
     render: function (box, o, t) {
@@ -18,7 +18,8 @@
       var g = DP.E.weekGames(wi + 1).filter(function (m) { return (m[1] === t || m[2] === t); })[0], opp = g ? (g[1] === t ? g[2] : g[1]) : null;
       var A = E.catVec(E.baseline[t][wi]), B = opp ? E.catVec(E.baseline[opp][wi]) : null, z = 1.2816;
       var f = function (c, v) { return c === 12 ? U.fmt(v, 2) : c === 13 ? U.rate(Math.min(1, v)) : U.fmt(Math.max(0, v), 0); };
-      var rng = function (cv, c) { var m = cv.mu[c], s = Math.sqrt(Math.max(0, cv.va[c])); return f(c, m - z * s) + '–' + f(c, m + z * s); };
+      var q = function (p, x) { for (var k = 0, s = 0; k < p.length - 1; k++) { s += p[k]; if (s >= x) return k; } return k; };   // shutouts are counted: cv.sho
+      var rng = function (cv, c) { if (E.CATS[c].k === 'SHO') return q(cv.sho.p, 0.1) + '–' + q(cv.sho.p, 0.9); var m = cv.mu[c], s = Math.sqrt(Math.max(0, cv.va[c])); return f(c, m - z * s) + '–' + f(c, m + z * s); };
       box.innerHTML = '<p class="u-mt0 u-mbs small muted">' + U.wk(E.weeks[wi]) + (opp ? ' vs ' + esc(U.teamName(opp)) : '') + ' · projected, optimal lineups · goalie categories assume the goalie minimum is met</p><div class="tbl-wrap"><table class="t small"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(t)) + ' expected</th><th class="num">range</th>' + (B ? '<th class="num">' + esc(U.teamAbbr(opp)) + ' expected</th><th class="num">range</th>' : '') + '</tr></thead><tbody>' +
         E.CATS.map(function (cat, c) { return '<tr><td><b>' + esc(cat.l) + '</b></td><td class="num">' + f(c, A.mu[c]) + '</td><td class="num muted">' + rng(A, c) + '</td>' + (B ? '<td class="num">' + f(c, B.mu[c]) + '</td><td class="num muted">' + rng(B, c) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
     } });
@@ -87,7 +88,7 @@
       var f = facts[Math.floor(Math.random() * facts.length)];
       box.innerHTML = '<p class="u-m0">' + esc(f) + '</p><p class="u-mts u-mb0 small muted">' + facts.length + ' facts in the hat. Reload for another.</p>';
     } });
-  reg('gmin', { name: 'Goalie minimum watch', ic: '🥅', cat: 'week', desc: 'Teams below the 2-start goalie minimum this week and the starts they have left.', link: function () { return '#/live'; },
+  reg('gmin', { name: 'Goalie minimum watch', ic: '🥅', cat: 'week', desc: 'Teams below the goalie minimum this week and the starts they have left.', link: function () { return '#/live'; },
     render: function (box) {
       var W = DP.goalieWatch ? DP.goalieWatch(DP.league.score) : [];
       box.innerHTML = W.length ? H.list(W.map(function (x) { return H.li(U.teamChip(x.t, { link: 1 }) + (x.risk === 'high' ? ' <span class="badge bad">at risk</span>' : x.risk === 'some' ? ' <span class="badge warn">tight</span>' : ''), x.gp + ' GP · needs ' + x.need + ' · ~' + U.fmt(x.left, 1) + ' left', x.t === DP.state.team ? 'mine' : ''); })) : '<p class="small muted">Every team in a live matchup has met the minimum (or no week is being played).</p>';

@@ -51,7 +51,7 @@ def facts(s):
     tz = "Eastern" if sl["tz"] == "America/New_York" else sl["tz"]
     sleep = f"<b>Overnight</b> ({clock(sl['from'])} to {clock(sl['to'])} {tz}) the clocks stop. " + ("Bids still count." if s["sleepBids"] else "No bids are taken.") if sl["on"] else "Clocks run day and night."
     rows = "".join(f"<tr><td>{money(x[0])} {'to under ' + money(b[i + 1][0]) if i + 1 < len(b) else 'and up'}</td><td>{x[2]}</td></tr>" for i, x in enumerate(b))
-    return {"year": s["firstSeason"][:4], "min": money(s["minBid"]), "step": money(s["step"]), "noms": str(s["nomPerTeam"]), "open": hours(s["openSecs"]),
+    return {"year": s["firstSeason"][:4], "season": s["firstSeason"], "min": money(s["minBid"]), "step": money(s["step"]), "noms": str(s["nomPerTeam"]), "open": hours(s["openSecs"]),
             "ext": hours(s["extSecs"]), "sleep": sleep, "bands": rows, "htd": str(s["htdPct"]), "floor": money(s["minSalary"]),
             "date": dt.date.today().strftime("%B %-d, %Y")}
 

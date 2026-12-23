@@ -43,8 +43,8 @@
       ['windows', '🪟', 'Contention Windows', 'Which teams are built for this season and which for later.']
     ]],
     ['Prospects', 'Find the next star before he graduates.', [
-      ['radar', '📡', 'Prospect Radar', 'Every prospect ranked by the model, with this season\'s stats, news and a ⭐ watchlist.'],
-      ['prospects', '🌱', 'Prospects & MNR', 'Minor-league contracts and how close each player is to graduating (84 GP skaters / 42 goalies).'],
+      ['radar', '📡', 'Prospect Radar', 'Every prospect ranked by the model, with this season\'s stats, news and a watchlist of the ones you star.'],
+      ['prospects', '🌱', 'Prospects & MNR', 'Minor-league contracts and how close each player is to graduating.'],
       ['draft', '🎯', 'Draft Center', 'The ' + DP.yr(1) + ' class: live public rankings, risers and fallers, reports, and every team\'s picks.'],
       ['mock', '🧪', 'Mock Draft', 'Run your own mock with availability odds for your picks.']
     ]],

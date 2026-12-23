@@ -86,9 +86,10 @@ PARTS.needs = async (open) => {
         const g1 = /\(\+([\d.]+) expected categories/.exec(line), g2 = /Left on the table ?([\d.]+?)expected/.exec(L); if (!g1 || !g2 || g1[1] !== g2[1]) out.bad.push('the gain is ' + (g1 && g1[1]) + ' on the card, ' + (g2 && g2[1]) + ' in the lineup check');
       }
       // starters who may play hurt: named, as something to know and not to do, and never one who is counted out
-      const may = ck ? E.rosters[t].filter((p) => p.fs === 'A' && p.r && p.inj && !E.injuredOut(p, N.wi) && E.games(p, N.wi).N) : [], dtd = N.notes.filter((x) => x.k === 'dtd')[0];
+      const sits = ck && ck.start.length && ck.eOpt - ck.eSet >= E.WASH ? ck.sit.map((x) => x.p) : [], may = ck ? E.rosters[t].filter((p) => p.fs === 'A' && p.r && p.inj && !E.injuredOut(p, N.wi) && E.games(p, N.wi).N && !sits.includes(p)) : [], dtd = N.notes.filter((x) => x.k === 'dtd')[0];
       if (!!may.length !== !!dtd || has('dtd')) out.bad.push('day-to-day starters: ' + may.length + ', ' + (dtd ? 'a line' : 'no line'));
-      else if (dtd) { out.kinds.push('dtd'); if (may.length <= 5) may.forEach((p) => { if (dtd.html.indexOf(DP.U.esc(p.n)) < 0) out.bad.push('day-to-day starter not named: ' + p.n); }); }
+      if (dtd && sits.some((p) => dtd.html.indexOf(DP.U.esc(p.n)) >= 0)) out.bad.push('told to sit a player and to check on him');
+      if (dtd && may.length) { out.kinds.push('dtd'); if (may.length <= 5) may.forEach((p) => { if (dtd.html.indexOf(DP.U.esc(p.n)) < 0) out.bad.push('day-to-day starter not named: ' + p.n); }); }
       const X = DP.irCheck(t);
       X.rows.filter((r) => r.st === 'healthy').forEach((r) => { if (all.indexOf(r.p.n) < 0) out.bad.push(r.p.n + ' healthy in IR, not on the card'); });
       if (!!X.toIR.length !== has('toir')) out.bad.push('IR moves on one only');
@@ -200,7 +201,7 @@ PARTS.view = async (open) => {
   const links = await page.evaluate(() => [...document.querySelectorAll('#main table a[data-pid]')].slice(0, 12).map((a) => [a.dataset.pid, a.textContent]));
   const L = (i) => '#main table a[data-pid="' + links[i][0] + '"]';
   await page.evaluate(() => window.scrollTo(0, 200)); await page.click(L(5)); await page.waitForTimeout(150);
-  let s = await st();
+  let s = await st(); for (let i = 0; i < 20 && s.r !== 0; i++) { await page.waitForTimeout(100); s = await st(); }   // (it slides in: slower on a busy machine)
   ok(s.open && s.qv && s.name.indexOf(links[5][1]) === 0 && s.r === 0 && s.l > 700 && s.t === 0 && /^#\/players/.test(s.hash), 'view: a click on a name opens the side panel', s);
   ok(await page.evaluate(() => { const b = document.getElementById('modal-bg'); return b.getAttribute('role') === 'dialog' && b.getAttribute('aria-modal') === 'true' && document.getElementById(b.getAttribute('aria-labelledby')) === b.querySelector('h2') && !!document.querySelector('#main').closest('[inert]') && !!document.getElementById('modal-close').getAttribute('aria-label'); }), 'view: a labelled dialog for screen readers, the page behind it out of reach');
   let out = false; for (let i = 0; i < 16; i++) { await page.keyboard.press(i % 5 === 4 ? 'Shift+Tab' : 'Tab'); if (!(await st()).inside) out = true; }
@@ -220,8 +221,8 @@ PARTS.view = async (open) => {
   const other = await page.evaluate(() => { const t = DP.state.team, p = DP.E.P.find((x) => x.gm && x.gm !== t && x.ytd && x.ct !== 'MNR'); DP.quickOpen(p.id); return { id: p.id, n: p.n }; });
   await page.click('.qv [data-cmp]'); await page.click('.qv [data-watch]'); await page.waitForTimeout(150);
   ok(await page.evaluate((o) => DP.cmp.indexOf(o.id) >= 0 && DP.watch.has(o.id) && document.querySelector('.qv [data-watch]').getAttribute('aria-pressed') === 'true', other), 'view: Compare and Watch');
-  await page.click('.qv-b a:has-text("Trade for")'); await page.waitForTimeout(900);
-  ok(await page.evaluate((o) => /^#\/trade\?p=/.test(location.hash) && document.querySelector('#main').innerText.indexOf(o.n) >= 0 && !document.querySelector('#modal-bg.open'), other), 'view: Trade for opens the trade page with that player');
+  await page.click('.qv-b a:has-text("Trade for")'); await page.waitForFunction((o) => /^#\/trade\?/.test(location.hash) && location.hash.indexOf(encodeURIComponent(o.id)) > 0 && document.querySelector('#main').innerText.indexOf(o.n) >= 0 && !document.querySelector('#modal-bg.open'), other, { timeout: 15000 }).catch(() => 0);
+  ok(await page.evaluate((o) => /^#\/trade\?/.test(location.hash) && location.hash.indexOf(encodeURIComponent(o.id)) > 0 && document.querySelector('#main').innerText.indexOf(o.n) >= 0 && !document.querySelector('#modal-bg.open'), other), 'view: Trade for opens the trade page with that player', await page.evaluate(() => [location.hash, !!document.querySelector('#modal-bg.open'), document.querySelector('#main').innerText.slice(0, 160)]));
   await page.goto(URL + 'radar?tab=watch'); await page.waitForTimeout(1500);
   ok(await page.evaluate((o) => { const t = document.querySelector('#wl-n'); return !!t && t.innerText.indexOf(o.n) >= 0 && !/no longer in the pool/.test(document.querySelector('#main').innerText); }, other), 'view: a watched NHL player is on the Watchlist');
   // settings: Enter to the full page, the panel off (the full card), straight to the page

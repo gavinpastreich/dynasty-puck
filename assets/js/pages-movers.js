@@ -23,6 +23,19 @@
     var v = o.v[V.dates.length - 1], p = DP.E.byId[id];
     return typeof v === 'number' && p && typeof p.DV === 'number' && Math.abs(p.DV - v) < 0.0051 ? p.DV : v;
   };
+  // On the preview the saved values are the live site's (main's data files, scored with main's engine), so they can end off the
+  // value beside them. One line says so, only where it is so: this build's own night on file, no lineup lock since (that moves
+  // the value of everybody with a season to play), and more than 1 in 20 players a visible 0.05 off. With an id: only if he is
+  var OFF = {};
+  DP.valuesOff = function (id) {
+    var E = DP.E, V = DP.values, B = DP.meta.built; if (!DP.STAGING || !V || V.dates[V.dates.length - 1] !== B.slice(0, 10)) return '';
+    var n = V.dates.length - 1, off = function (k) { var p = E.byId[k], v = V.p[k] && V.p[k].v[n]; return p && typeof p.DV === 'number' && typeof v === 'number' ? Math.abs(p.DV - v) >= 0.05 ? 1 : 0 : null; };
+    if (OFF.V !== V || OFF.v !== E.version) {
+      var t0 = Date.parse(B + ':00Z'), now = E.now().getTime(), all = Object.keys(V.p).map(off).filter(function (x) { return x !== null; });
+      OFF = { V: V, v: E.version, is: !E.weeks.some(function (w, i) { var t = E.lockTime(i).getTime(); return t > t0 && t <= now; }) && E.sum(all) > 0.05 * all.length };
+    }
+    return OFF.is && (id === undefined || off(id)) ? '<p class="small muted v-off">Saved with the live site\'s formulas; this preview counts shutouts differently.</p>' : '';
+  };
   // ---- why a value moved (V.p[id].y from tools/value_why.js): per window [production, games, contract, record, calendar in
   // hundredths, then the numbers behind the first, second and fourth, and his old NHL team]. docs/BUILD_NOTES.md "Why a value moved"
   var MORE = { p: 'points', g: 'goals', a: 'assists', s: 'shots', h: 'hits', b: 'blocks', i: 'penalty minutes', t: 'takeaways', w: 'wins', o: 'shutouts' }, RATE = { c: 'Corsi', v: 'save percentage' };
@@ -249,7 +262,7 @@
         // why, for the week, the month and the season, each where he really moved; the plain change for the others
         var why = [2, 3, 4].map(function (j) { var q = DP.whyParts(id, j); return q && q.length ? DP.whyLine(id, j, 5) : ''; });
         var bits = [[2, DP.valueWin(2)], [3, DP.valueWin(3)], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { if (why[b[0] - 2]) return ''; var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
-        parts.v = '<div class="pct-row"><span class="pct-k">' + ui.icon('up') + ' Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">Market Movers</a></div>';
+        parts.v = '<div class="pct-row"><span class="pct-k">' + ui.icon('up') + ' Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">Market Movers</a></div>' + DP.valuesOff(id);
         why = why.filter(function (t, i) { return t && why.indexOf(t) === i; });
         if (why.length) parts.v += '<ul class="pct-why small">' + why.map(function (t) { var k = t.indexOf(': '); return '<li><b>' + esc(t.slice(0, k + 1)) + '</b>' + esc(t.slice(k + 1)) + '</li>'; }).join('') + '</ul>';
         show();
@@ -305,7 +318,7 @@
         var wk = WIN.filter(function (x) { return x[0] === q.w; })[0] || WIN[1], j = wk[2];
         var from = V.dates[V.ref[j]], to = V.dates[V.dates.length - 1];
         var rows = Object.keys(V.p).map(function (id) { return DP.moverRow(id, j); }).filter(function (r) { return r && r.p; });
-        var hh = (V.stale ? '<div class="callout warn">The valuation changed since this history was scored; older nights may not compare exactly until it is re-scored.</div>' : '');
+        var hh = (V.stale ? '<div class="callout warn">The valuation changed since this history was scored; older nights may not compare exactly until it is re-scored.</div>' : '') + DP.valuesOff();
         // projection updates in the data build inside this window: their one-night step is booked to the model
         (V.breaks || []).filter(function (b) { return b.date > from && b.date <= to; }).forEach(function (b) {
           hh += '<p class="small muted">' + esc(day(b.date)) + ': ' + esc(b.note) + '. The values that night moved because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';

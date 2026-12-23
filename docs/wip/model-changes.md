@@ -159,7 +159,7 @@ estimate, and 1 in 5 for less than half or about double. A $5M estimate means a 
 
 # Second round, December 23
 
-Same rules: a change goes in only when it is better on games it wasn't fitted to. **One change came out of it.** Ranges in
+Same rules: a change goes in only when it is better on games it wasn't fitted to. **Three changes came out of it** (7, 9 and 10). Ranges in
 brackets are 90% ranges; in the tables 100 = today's error, under 100 = better.
 
 **Not tried again**, because an earlier test already said no: refitting how fast each category moves off the preseason number;
@@ -247,6 +247,74 @@ actually started it did nothing (100.4, 98.6-102.4), and the GAA category over a
 
 Scripts, all in `tools/research`: `pairs_check.py` (every pairing), `practice_leagues.py`, `goalie_shots.py`; `past_weeks.py --fetch` gets the past
 seasons from the NHL once. The goals-against, age, injury and aging-curve rows were one-off checks without a script of their own.
+
+## 9. Shutouts are counted now: level far more often than HQ said
+
+**In plain words.** A team has 0 shutouts in most weeks, 1 in some and 2 rarely, so the shutout category usually ends level. HQ worked
+the odds out with a smooth curve that is meant for big numbers, and said level too rarely. Now it counts: the chances of 0, 1, 2 and so on
+for each team, from its goalies' starts. Wins, defense points and special-teams points were tried the same way and came out the
+same as with the curve, so they keep it.
+
+| Shutouts | How often level: really | HQ before | HQ now | Error before | Error now | Difference |
+|---|---|---|---|---|---|---|
+| Every pairing of this season's locked lineups (1,092) | 71% | 61% | 72% | 0.809 | 0.784 | -0.025 (-0.087 to +0.033) |
+| Our 84 matchups | 68% | 54% | 64% | 0.875 | 0.839 | -0.037 (-0.071 to 0.000) |
+| Random pairs of two starters a side, five past seasons | 67-76% | 57-64% | 67-75% | 0.825 | 0.795 | -0.030 (-0.039 to -0.020), better in all five |
+| During the week (497 checks on our 84 matchups) | 69% | 64% | 64% | 0.577 | 0.576 | -0.001 (-0.011 to +0.009) |
+
+| Other low counts, all 1,092 pairings | Error before | Error counted | Changed? |
+|---|---|---|---|
+| Wins (level 23.4% of the time; both ways say 22.8%) | 1.0048 | 1.0044 | No |
+| Defense points, special-teams points, goals, assists, takeaways, penalty minutes, blocks | | within 0.0002 | No |
+
+- The past seasons are what decides it: our own weeks are too few to prove it alone, and they point the same way.
+- **The chance to win a matchup is as good as before**: over every pairing 0.5242 before and 0.5243 now, on our 84 matchups 0.5184
+  and 0.5186, during the week 0.3827 and 0.3828. What changes is the shutout category's own odds, its tie share, and expected categories.
+- Every page takes these odds from the same place, so the weekly preview, the live scoreboard, the season simulation, Try a lineup,
+  the scouting page and the sandbox agree. The "Next week's ranges" card shows shutouts as whole numbers from the same counts.
+- **Goalies are worth a bit less.** One more shutout brings half a category win if you were level and half if you were one behind: 0.42 on
+  average. The curve said 0.66, more than the half a win it can ever bring.
+- Just as fast: about 13 millionths of a second for one matchup's odds, before and now.
+
+| Goalie | Season value in category wins | Dynasty value |
+|---|---|---|
+| Jake Oettinger | 13.2 → 12.0 | 19.9 → 16.9 |
+| Jacob Fowler | 3.6 → 3.2 | 19.0 → 16.7 |
+| Jesper Wallstedt | 9.2 → 8.9 | 39.8 → 38.2 |
+| Logan Thompson | 9.0 → 8.3 | 9.0 → 8.1 |
+| Linus Ullmark | 9.4 → 9.1 | 8.1 → 7.6 |
+| Connor Hellebuyck | 8.0 → 7.7 | -2.6 → -3.3 |
+
+The order of the goalies hardly changes, no skater's season value does, and no team's lineup for next week does. Two skaters move
+because a dollar of cap buys a hair less now, which tips one close call each: the model re-signs them for one more year (Logan Cooley
++2.3, Adam Fantilli +2.0).
+
+Scripts: `tools/research/shutouts.py` (past seasons), `tools/research/pairs_check.py` (`--curve` = the old way); `ENGINE=<an older engine.js>`
+in front of `calib_weeks.js` or `calib_days.js` scores that version. The other categories were a one-off check without a script of its own.
+
+## 10. A graduate nobody would keep is worth 0, not less
+
+**In plain words.** HQ signs every prospect who graduates to a two-year, $1.5M entry-level contract. 44 fringe prospects came out slightly
+below zero for it (the lowest Maxim Shabanov, -0.44), though a team can simply release them. Now their value stops at 0. The contract
+itself stays in the projected cap space, because that is what teams here really do.
+
+**What our teams did in 2026** (the contract sheet): 17 prospects had graduated; 16 were signed, 14 of them for two years, and one
+was released (Colton Dach). By HQ's projections of late September, ten of the 17 were not worth the $1.5M. Nine of those ten were signed anyway:
+
+| | Not worth it in September | Worth it now |
+|---|---|---|
+| Signed | Finnie, Hryckowian, Kapanen, Korchinski, Minten, Öhgren, Savoie, Silovs, Sourdif | Finnie (+$4.3M), Minten (+$1.7M); the other seven still not (together -$2.9M) |
+| Released | Dach | Dach (+$3.4M) |
+
+So signing them wasn't a mistake: the two that worked out paid for the other seven, and the one released would have paid too. A
+model that released all ten would have been wrong about what nine of the ten teams did.
+
+- **Value:** an MNR player's seasons after he graduates never add up to less than 0. 44 players go to 0, everyone else stays.
+- **Cap space:** unchanged. 15 of the 45 prospects graduating this season aren't worth $1.5M by today's projections; their contracts are
+  $22.5M of the league's commitments for next summer, against $372M of space (6%). If teams release one in 17 again, that is two or three players, about $4M.
+- The planner, Cap Space, the player's page and the War Room show the same two-year contract as before; the planner still lets you
+  release him. The Cap page calls these players "Borderline", not "Sign ELC".
+- One summer and 17 players is little. Look again after next summer.
 
 ## When this goes live
 

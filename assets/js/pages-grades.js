@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - GM Report Cards: every GM graded against the other 13 on five things the site already measures.
+/* Dynasty Puck HQ - GM Report Cards: every GM graded against the others on five things the site already measures.
    Results (season all-play), Lineup calls (category points the best single bench swap would have added, from the lineup
    regrets), Waiver wire (pickups' value now if kept + 0.6 per week started, minus value lost on drops that got away),
    Trades (net dynasty value today from this league year's trades, model lens) and Value change (of the roster, since the first
@@ -60,6 +60,7 @@
   function grade(rows, k, lowGood) {
     var has = rows.filter(function (r) { return r[k] !== null && r[k] !== undefined; });
     var sorted = has.slice().sort(function (a, b) { return lowGood ? a[k] - b[k] : b[k] - a[k]; }), n = sorted.length;
+    if (n > 1 && Math.abs(sorted[0][k] - sorted[n - 1][k]) < 1e-9) return;   // everybody level tells nobody apart: a new season gave all 14 an A for the waiver wire on no adds
     sorted.forEach(function (r) {
       var rank = 1 + sorted.filter(function (o) { return lowGood ? o[k] < r[k] - 1e-9 : o[k] > r[k] + 1e-9; }).length, p = n > 1 ? (rank - 1) / (n - 1) : 0;
       var L = LET.filter(function (x) { return p < x[0]; })[0];
@@ -173,7 +174,7 @@
     title: 'GM Report Cards',
     render: function (el) {
       var E = DP.E, me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('grades') + 'GM Report Cards</h1><p class="sub">Every GM graded against the other 13 on five things the site measures: results, lineup calls, the waiver wire, trades and the change in roster value. Grades are ranks, not opinions (how each is measured is under the table and on Rules & Methods). Luck is shown but not graded.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('grades') + 'GM Report Cards</h1><p class="sub">Every GM graded against the other ' + U.rule('others') + ' on five things the site measures: results, lineup calls, the waiver wire, trades and the change in roster value. Grades are ranks, not opinions (how each is measured is under the table and on Rules & Methods). Luck is shown but not graded.</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the value history and the weekly lines…</p></div>';
       var weeks = E.history().weeks.map(function (w) { return w.n; });
       DP.loadValues(function () {

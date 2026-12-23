@@ -35,6 +35,14 @@
     return (x < 0 && +a > 0 ? '-$' : '$') + a + 'M';
   };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
+  U.usd = function (x) { return '$' + +(+x).toFixed(2) + 'M'; };   // money in a sentence: $1M, $1.5M, $1.75M
+  // the league's own numbers in a sentence, from its settings (config/league.json), so that a changed rule changes the words too.
+  // others: the other teams in the league; drop: the contracts that leave dead cap
+  U.rule = function (k) {
+    var R = DP.E.RULES, L = R.lineup, pc = function (x) { return Math.round(x * 1000) / 10 + '%'; }, D = (R.deadCapContracts || []).map(function (c) { return c === 'ELC1' ? 'ELC' : c; }).sort(function (a, b) { return 'BID RFA1 ELC'.indexOf(a) - 'BID RFA1 ELC'.indexOf(b); });
+    return { htd: pc(R.htdPct || 0), dead: pc(R.deadCapPct), drop: D.length > 1 ? D.slice(0, -1).join(', ') + ' or ' + D[D.length - 1] : D.join(''), elc: U.usd(R.elcSalary), min: U.usd(R.minSalary), age: R.rfaAge || 27,
+      lineup: L.F + 'F / ' + L.D + 'D / ' + L.G + 'G', others: DP.E.teams.length - 1, po: ((DP.meta.playoffs || {}).teams || 8) + ' of ' + DP.E.teams.length }[k];
+  };
   // a chance of something not decided yet: never 0% or 100% ("<1%", ">99%"; with d decimals "<0.1%", ">99.9%"). settled: it is
   // decided after all (no games left), so 0% and 100% are the truth. The "<" needs no escaping: a tag never starts with a digit
   U.odds = function (x, d, settled) {
@@ -57,8 +65,9 @@
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
   // signed number; one that rounds to zero shows plain 0.0 (not -0.0 or +0.0)
   U.sgn = function (x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; var s = U.fmt(x, d === undefined ? 1 : d); if (/^-?0(\.0+)?$/.test(s)) return s.replace(/^-/, ''); return x > 0 ? '+' + s : s; };
-  // the same with a real minus sign, for running text and shaded cells: "+3", "−2", and "0" (never "−0" or "+0")
-  U.chg = function (x, d) { var s = Math.abs(x).toFixed(d || 0); return (+s === 0 ? '' : x > 0 ? '+' : '−') + s; };
+  // the same for whole numbers in running text and shaded cells: "+3", "-2", and "0" (never "-0" or "+0"). A number's minus is
+  // the "-" of U.fmt and U.m on every page; "−" only between two things in a formula
+  U.chg = function (x, d) { var s = Math.abs(x).toFixed(d || 0); return (+s === 0 ? '' : x > 0 ? '+' : '-') + s; };
   U.ord = function (n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
   U.rate = function (x) { return x === null || x === undefined ? '–' : x.toFixed(3).replace(/^0/, ''); };
   U.clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
@@ -161,9 +170,11 @@
   var back = null;
   U.asTeams = function (T, fn) { var was = back; back = T || null; try { return fn(); } finally { back = was; } };
   U.teamName = function (code) { return (back && back[code] && back[code].n) || (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
-  // a Fantrax move label with a team code in brackets ("2027 R1 (mertin)") gets the team's name ("2027 R1 (Ulysses' Dynasty)")
+  // a Fantrax move label with a team in brackets, as its code ("2027 R1 (mertin)") or as the name it had when Fantrax wrote the
+  // trade down ("2027 R3 (Gavitron)": config "oldTeamNames"), gets the team's name of today
   U.fxLabel = function (s) {
-    return String(s == null ? '' : s).replace(/\(([^()]+)\)\s*$/, function (all, c) { return DP.E && DP.E.teamName[c] ? '(' + DP.E.teamName[c] + ')' : all; });
+    var T = (DP.E && DP.E.teamName) || {}, old = (DP.league && DP.league.aliases) || {}, own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+    return String(s == null ? '' : s).replace(/\(([^()]+)\)\s*$/, function (all, c) { var k = own(T, c) ? c : own(old, c) ? old[c] : null; return k && own(T, k) ? '(' + U.teamName(k) + ')' : all; });
   };
   // a projected W-L-T, rounded so the three still add up to the whole (W and L rounded, T the rest): rounding each one on
   // its own gave 203-129-27 = 359 of 360 decisions (fifth HQ usability test)

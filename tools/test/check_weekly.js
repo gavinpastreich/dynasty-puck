@@ -105,6 +105,22 @@ const exC = (P) => E.sum(P.map((z) => z.w + z.t / 2)), mq = X.next && X.next.mar
 ok(!X.next || (X.next.n === last.n + 1 && mq && mq.ea + mq.eb <= E.NC + 1e-6 && mq.ea + mq.eb > E.NC - 2.5 &&
   near(mq.eb, exC(E.matchupProbs(E.baseline[mq.b][nwi], E.baseline[mq.a][nwi])), 1e-9)), 'next week: projected categories add up to 15 or less, each side from its own seat');
 
+// ---- shutouts are counted (cv.sho), not rounded from a bell curve: the expected number is still the projection's, the odds in a
+// matchup are the exact ones of two such counts, and the draws of the simulations follow the same counts
+{
+  const w = Math.max(0, E.openFrom()), S = E.CATS.findIndex((c) => c.k === 'SHO'), H = DP.meta.h2h.filter((g) => g[0] === Math.min(E.REG_WEEKS, w + 1));
+  const cv = {}; E.teams.forEach((t) => { cv[t] = E.catVec(E.baseline[t][Math.min(E.REG_WEEKS, w + 1) - 1]); });
+  ok(E.teams.every((t) => near(E.sum(cv[t].sho.p), 1, 1e-9) && cv[t].sho.p.every((x) => x > -1e-12) && near(E.sum(cv[t].sho.p.map((x, k) => k * x)), cv[t].mu[S], 1e-6)), 'shutouts: chances add to 1 and average to the projected shutouts, every team');
+  H.forEach((g) => {
+    const x = E.matchupProbs(E.baseline[g[1]][g[0] - 1], E.baseline[g[2]][g[0] - 1])[S], a = cv[g[1]].sho.p, b = cv[g[2]].sho.p;
+    ok(near(x.w + x.t + x.l, 1, 1e-9) && near(x.t, E.sum(a.map((v, k) => v * (b[k] || 0))), 1e-9), `shutouts ${g[1]}-${g[2]}: won, level and lost add to 1, level = both have the same number`);
+  });
+  const r = E.rng(5), nr = E.normalSampler(r), t0 = E.teams.slice().sort((x, y) => cv[y].mu[S] - cv[x].mu[S])[0], pm = cv[t0].gpmf, N = 60000, got = [0, 0, 0];
+  for (let i = 0; i < N; i++) { let u = r(), g = 0, acc = pm[0]; while (g < pm.length - 1 && u > acc) acc += pm[++g]; const k = g ? E.shoDraw(cv[t0].sho, g, nr()) : 0; got[Math.min(2, k)]++; }
+  ok(near(got[0] / N, cv[t0].sho.p[0], 0.01) && near(got[1] / N, cv[t0].sho.p[1], 0.01), `shutouts: drawn as often as the chances say (${got.map((x) => (x / N).toFixed(3)).join(' ')} vs ${cv[t0].sho.p.slice(0, 2).map((x) => x.toFixed(3)).join(' ')})`);
+  ok(E.W8.SHO > 0 && E.W8.SHO <= 0.5, `one more shutout is worth at most half a category win (${E.W8.SHO.toFixed(3)})`);
+}
+
 // ---- Opponent factors in the weekly projections (DP.nhl.opp from the build, E.om / E.omDay in the engine)
 const O = DP.nhl.opp;
 ok(!!O && O.t && Object.keys(O.t).length >= 32, 'opponent factors cover every NHL team');

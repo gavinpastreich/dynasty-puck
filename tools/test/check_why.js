@@ -126,6 +126,9 @@ put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without rea
   ok(dates(MB.dated(known, at('2030-01-02', false))) === first && !Object.keys(known).length, 'before the new version: no date for its model change');
   ok(dates(MB.dated(known, at('2030-01-03', true))) === first + ',2030-01-03' && known.ice === '2030-01-03', 'the first night with it is its date');
   ok(dates(MB.dated(known, at('2030-01-09', true))) === first + ',2030-01-03' && dates(MB.dated({ ice: '2030-01-03' }, null)) === first + ',2030-01-03', 'and stays its date');
+  const both = at('2030-01-03', true); both.league.ros.kNew = [0.25, 120]; const two = MB.dated({}, both);   // two changes on one night: one step, both said
+  ok(dates(two) === first + ',2030-01-03' && /ice time.*; the preseason projection counts for less/.test(two[two.length - 1].note), 'two that go live on one night are one step');
+  ok(dates(MB.dated({ ice: '2030-01-03' }, Object.assign(both, { meta: { built: '2030-01-05T10:20' } }))) === first + ',2030-01-03,2030-01-05', 'a later one gets its own date');
   ok(MB.dated(known, null).every((b) => /^\d{4}-\d\d-\d\d$/.test(b.date) && b.note.length > 40), 'every one has a date and words for the page');
 }
 

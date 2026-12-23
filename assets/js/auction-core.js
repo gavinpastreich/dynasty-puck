@@ -503,6 +503,7 @@
     var set = S.settings;
     if (S.status === 'setup') return set.startAt ? 'Nominations open ' + new Date(set.startAt).toUTCString() : 'The auction hasn\'t started';
     if (S.status === 'done') return 'The auction is over';
+    if (S.last) return 'No new players: the commissioner called the last ones';
     if (S.paused) return 'The commissioner has paused the auction';
     if (!set.sleepBids && A.asleep(set, at)) return 'The room is closed overnight';
     if (set.maxLots && S.lots.length >= set.maxLots) return 'The board is full (' + (set.maxLots === 1 ? 'one player' : set.maxLots + ' players') + ' up at a time): wait for ' + (set.maxLots === 1 ? 'him' : 'one') + ' to be sold';
@@ -646,6 +647,7 @@
   A.canTurn = canTurn;
   function canTurn(S, t) { var r = A.room(S, t); return r && r.spotsLeft >= 1 && A.capFor(S, t, '') >= S.settings.minBid; }
   function nextTurn(S, at, from) {
+    if (S.last) { S.turn = null; return; }   // the last players are up: nobody is on the clock to nominate
     var n = S.order.length;
     for (var k = 1; k <= n; k++) {
       var i = ((from + k) % n + n) % n, t = S.order[i];
@@ -660,6 +662,12 @@
     nextTurn(S, at, S.turn.i);
     if (S.lots.length || !S.turn || S.idle < S.order.filter(function (t) { return canTurn(S, t); }).length) return;
     pause(S, at, 'Every team passed or ran out of time to nominate, one after the other, and no player is up. The commissioner ends the auction, or resumes it for another round', 1);
+  }
+  // the auction is over: the commissioner ended it, or (auto) the last of the last players is sold
+  function endAuction(S, at, auto) {
+    S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; delete S.idle;
+    logE(S, at, auto ? { k: 'end', x: 'the last players are sold' } : { k: 'end', cm: 1 });
+    var x = A.wrap(S); if (x) logE(S, at, { k: 'note', cm: 1, x: x });
   }
   function pause(S, at, why, auto) {
     S.paused = { at: at, why: why, rem: {}, turn: 0 }; delete S.idle;
@@ -739,7 +747,7 @@
     if (S.owe && S.owe[t] > 0) { if (--S.owe[t] < 1) delete S.owe[t]; return ''; }
     S.tok[t] = (S.tok[t] || 0) + 1; return t;
   }
-  function dryBoard(S) { var set = S.settings; return set.nomMode === 'tokens' && set.tokenTo === 'winner' && set.nomPerTeam > 0 && !S.lots.length && S.done.length > 0 && S.teams.some(function (x) { return !S.tok[x.t] && canTurn(S, x.t); }); }
+  function dryBoard(S) { var set = S.settings; return !S.last && set.nomMode === 'tokens' && set.tokenTo === 'winner' && set.nomPerTeam > 0 && !S.lots.length && S.done.length > 0 && S.teams.some(function (x) { return !S.tok[x.t] && canTurn(S, x.t); }); }
   function refill(S, at) {
     if (!dryBoard(S)) { if (!S.dry) return false; delete S.dry; return true; }
     if (!S.dry) { S.dry = A.addAwake(S.settings, at, Math.min(backSecs(S.settings), 3600) * 1000); return true; }
@@ -779,6 +787,7 @@
     if (refill(S, at)) changed = true;
     // a lot that just went up can use the last spot or money of the team now on the clock (its max bid leads it): on to the next
     for (var tn = 0; tn < S.order.length && S.turn && !canTurn(S, S.order[S.turn.i]); tn++) { nextTurn(S, at, S.turn.i); runQueues(S, at); changed = true; }
+    if (S.last && S.last.end && !S.lots.length) { endAuction(S, at, 1); changed = true; }   // the last players are sold
     if (changed) S.v++;
     return changed;
   };
@@ -790,6 +799,7 @@
     S.lots.forEach(function (l) { if (!n || l.ends < n) n = l.ends; });
     if (S.turn && S.turn.ends && (!n || S.turn.ends < n)) n = S.turn.ends;
     if (S.dry && (!n || S.dry < n)) n = S.dry;
+    if (S.last && S.last.end && !S.lots.length) n = S.last.at;   // over at the next look
     return n;
   };
 
@@ -1039,7 +1049,7 @@
         if (keys.indexOf('test') >= 0) return 'Whether it\'s a test or the real auction is chosen when it is set up';
         // locked rules: once the auction has started they change only when the commissioner says "anyway"
         var locked = old.lockRules && S.status !== 'setup' && keys.some(function (k) { return k !== 'name'; });
-        if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change the ' + keys.map(A.setName).join(', ');
+        if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change this (' + keys.map(A.setName).join(', ') + ')';
         // a new cap (or bands, discount, future rule) can put a team over with what it has already won and leads
         // (a cap so low a team's budget goes under zero counts too, once it has won or leads anyone)
         // season by season: a team the commissioner already let over one of them is asked about for the others
@@ -1137,12 +1147,29 @@
       case 'cm.end':
         if (S.status === 'done') return 'The auction is already over';
         if (S.status === 'setup') return 'The auction hasn\'t started yet';
-        if (S.lots.length) return (S.lots.length === 1 ? 'One player is' : S.lots.length + ' players are') + ' still up: sell or take ' + (S.lots.length === 1 ? 'him' : 'them') + ' down first';
-        S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; delete S.idle; logE(S, at, { k: 'end', cm: 1 });
-        x = A.wrap(S); if (x) logE(S, at, { k: 'note', cm: 1, x: x });
-        return '';
+        if (S.lots.length) return (S.lots.length === 1 ? 'One player is' : S.lots.length + ' players are') + ' still up. ' + (S.last && S.last.end ? 'It ends by itself when ' + (S.lots.length === 1 ? 'he\'s' : 'they\'re') + ' sold' : 'Press "Last players": nobody new goes up, and the auction ends when ' + (S.lots.length === 1 ? 'he\'s' : 'they\'re') + ' sold') + '. Or take ' + (S.lots.length === 1 ? 'him' : 'them') + ' down first';
+        endAuction(S, at, 0); return '';
+      // the last players: no team (its queue, its turn, the computer) puts anyone up from now on; the clocks of the ones who are
+      // up run on. {end: 0}: with the last one sold the room stays open as it is; else the auction ends then. {off: 1}: taken back
+      case 'cm.last': {
+        if (S.status !== 'live') return S.status === 'done' ? 'The auction is over' : 'The auction hasn\'t started yet';
+        if (a.off) {
+          if (!S.last) return 'Teams can put players up already';
+          // the team that was on the clock to nominate then is on it again
+          var on = S.lastT ? S.order.indexOf(S.lastT) - (S.last.t ? 1 : 0) : -1;
+          delete S.last; logE(S, at, { k: 'last', cm: 1, off: 1 });
+          if (set.nomMode === 'turns') nextTurn(S, at, on);
+          return '';
+        }
+        var fin = a.end === 0 || a.end === false ? 0 : 1;
+        if (S.last && S.last.end === fin) return 'Nothing changed';
+        S.last = S.last ? { at: S.last.at, end: fin, t: S.last.t } : { at: at, end: fin, t: S.turn ? 1 : 0 };
+        S.turn = null; delete S.idle; delete S.dry;
+        logE(S, at, { k: 'last', cm: 1, end: fin, n: S.lots.length }); return '';
+      }
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
+        if (S.last) S.last.end = 0;   // (reopened to put something right: still nobody new, and not over again at once)
         S.status = 'live'; logE(S, at, { k: 'start', cm: 1, x: 'reopened by the commissioner' });
         if (set.nomMode === 'turns') nextTurn(S, at, S.lastT ? S.order.indexOf(S.lastT) : -1);
         return '';
@@ -1316,6 +1343,7 @@
         if (set.nomMode !== 'turns') return 'Turns are for turn-by-turn nominations';
         var i = S.order.indexOf(a.team); if (i < 0) return 'No such team';
         if (S.status !== 'live') return S.status === 'done' ? 'The auction is over' : 'The auction hasn\'t started: the first team in the order goes first';
+        if (S.last) return 'No new players go up any more: let teams nominate again first';
         if (!canTurn(S, a.team)) return nameOf(S, a.team) + ' can\'t nominate: ' + (A.room(S, a.team).spotsLeft < 1 ? 'no open roster spots left (counting the players it leads)' : 'not enough cap space left to open a bid at the minimum');
         S.turn = { i: i, ends: 0 }; S.lastT = a.team; delete S.idle; armTurn(S, at); logE(S, at, { k: 'turn', cm: 1, t: a.team }); return '';
       }
@@ -1498,6 +1526,7 @@
       lots: S.lots.map(function (l) { return { id: l.id, pid: l.pid, nomBy: l.nomBy, at: l.at, bid: l.bid, by: l.by, leadAt: l.leadAt, ends: l.ends, n: l.n, undo: !!(l._u && l._u.length) }; }),
       done: S.done.map(function (d) { var o = {}; for (var k in d) if (k.charAt(0) !== '_') o[k] = d[k]; return o; }),
       my: null };
+    if (S.last) v.last = { at: S.last.at, end: S.last.end };
     if (S.asof) v.asof = S.asof;
     if (S.ent) v.ent = S.ent;
     if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row') o[k] = c[k]; o.now = callNow(c); return o; });
@@ -1545,7 +1574,7 @@
   // One finished auction as a file for raw/auctions/ (the build puts it on the site): every sale, every bid and what the
   // moves around them were, the teams' money and the players' estimates. Only what every team saw anyway, and not what
   // people wrote: no chat, no announcements, no max bids, no queues, no sign-ins.
-  var KEPT = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, undo: 1, void: 1, clock: 1, reopen: 1, set: 1, pause: 1, resume: 1, start: 1, end: 1 };
+  var KEPT = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, undo: 1, void: 1, clock: 1, reopen: 1, set: 1, pause: 1, resume: 1, start: 1, end: 1, last: 1 };
   A.record = function (v, pool, log) {
     // (a line's words go too: they carry the reasons the commissioner typed for a pause or a correction. The settings' are the room's own)
     var L = log.filter(function (e) { return KEPT[e.k]; }).map(function (e) { var c = {}; for (var k in e) if (k !== 'x' || e.k === 'set') c[k] = e[k]; return c; }), P = {}, use = function (pid) { if (pid && pool[pid]) P[pid] = pool[pid]; }, o = {};
@@ -1828,6 +1857,7 @@
       if (!w.pool && p) bad.push(c.n + ' is kept but in the pool');
       if (S.status !== 'setup' && c.pick == null) bad.push('no contract call on ' + c.n + ' after the start');
     });
+    if (S.last && S.turn) bad.push('a team is on the clock to nominate after the last players were called');
     for (var i = 1; i < S.log.length; i++) if (S.log[i].s <= S.log[i - 1].s) { bad.push('log out of order at ' + S.log[i].s); break; }
     return bad;
   };
