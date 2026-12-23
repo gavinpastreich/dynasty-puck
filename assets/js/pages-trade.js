@@ -812,6 +812,7 @@
         years.forEach(function (y) {
           [1, 2, 3].forEach(function (r) {
             var pk = P.find(function (p) { return p.year === y && p.round === r && p.orig === t; });
+            if (!pk) { h += '<td class="num faint">–</td>'; return; }   // (one Fantrax left out took the whole page down)
             var moved = pk.owner !== t, v = E.pickValue(pk);
             h += '<td class="num" style="' + (moved ? 'background:var(--warn-bg)' : '') + '" data-tip="' + esc('<div class="tv">' + U.fmt(v, 2) + ' value</div><div class="tl">' + y + ' R' + r + ' of ' + U.teamName(t) + ' · ~#' + E.pickOverall(pk) + ' · owner ' + U.teamName(pk.owner) + '</div>') + '">' + (moved ? U.teamLabel(pk.owner) : '<span class="faint">own</span>') + '</td>';
           });
@@ -819,7 +820,7 @@
         h += '</tr>';
       });
       h += '</tbody></table></div></div>';
-      h += '<div class="card span2" data-fold="How many picks each team has and what they add up to"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + DP.yr(0) + ' class on league rosters sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
+      h += '<div class="card span2" data-fold="How many picks each team has and what they add up to"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + E.curveYear() + ' league draft sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
       var curve = E.pickCurve();
       h += '<div class="card span2" data-fold="What each spot from 1 to 42 is worth"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
         C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: C.full(), height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
