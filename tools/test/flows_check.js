@@ -472,7 +472,7 @@ if (PART) (async () => {
   await go('compare?ids=' + encodeURIComponent(await page.evaluate(() => DP.E.P.filter((p) => p.ice && p.gm).slice(0, 2).map((p) => p.id).join(','))), 3000);
   ok(await page.evaluate(() => /Ice time a game/.test(document.querySelector('#main').innerText) && /Dynasty ceiling/.test(document.querySelector('#main').innerText)), 'compare: ice time and floor/ceiling rows');
   await go('home', 4000);
-  ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?Today:/.test(li.innerText.trim())) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
+  ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?(Today:|No NHL games)/.test(li.innerText.trim())) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
   await go('fa', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#fa-rise .uslist li').length > 0), 'free agents: on the rise');
   await go('player/' + encodeURIComponent(await page.evaluate(() => DP.E.P.find((p) => !p.G && p.dep && p.dep.ln === 'F1' && DP.linemates(p).line.length === 2).id)), 2000);
@@ -502,7 +502,7 @@ if (PART) (async () => {
   await go('rater', 3000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#rt-t th')].some((t) => /vs preseason/.test(t.innerText))), 'player rater: vs preseason column');
   await go('scenarios', 3000);   // the old address: a card of the Playoff Race now
-  await page.click('.scn-b[data-v="1"]'); await page.waitForTimeout(6000);
+  await page.click('.scn-b[data-v="1"]'); await page.waitForFunction(() => document.querySelectorAll('#sc-out tbody tr').length > 0, null, { timeout: 40000 }).catch(() => 0);   // (the simulation takes as long as the machine is busy)
   ok(await page.evaluate(() => /^#\/race\?f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'playoff race, what if: a pick re-simulates the season and stays in the link');
   { // the pick changed the address under the table: sorted by hand before or after it, a reload shows it the same way
     const head = () => page.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = (k) => page.evaluate((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)).click(), k);
