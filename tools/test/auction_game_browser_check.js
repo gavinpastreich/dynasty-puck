@@ -48,6 +48,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   let P = await plan(ph, key0);
   ok(P.L.length === 5 && P.L[4].id === g.id && P.L.every((r) => r.t === null && r.s === null), 'players go on the list from the pool\'s best and from the search, with HQ\'s prices as suggestions only');
   ok(await until(ph, () => !/Working out/.test(document.querySelector('#aur-gpl').textContent) && /category wins? a season|adds little/.test(document.querySelector('#aur-gpl').textContent)), 'each has a fit for the team');
+  // a team that has nobody yet: its starting spots count as filled at the lowest price, so a player there adds nothing and a star less than a whole empty spot
+  const fs0 = await ph.evaluate(() => { const E = DP.E, f = DP.AU.fillSpots([]), n = (k) => f.filter((p) => p.slot === k).length, full = E.rosters[E.teams[0]].concat(f), wk = (r) => E.teamWeek(r, 3), one = E.P.filter((p) => p.G && p.r).sort((a, b) => b.WAR - a.WAR)[0], w = (r) => E.matchupProbs(wk(r), E.baseline[E.teams[1]][3]).reduce((s, x) => s + x.w + x.t / 2, 0), no = f.filter((p) => !p.G); return { n: [n('F'), n('D'), n('G')], top: Math.max(...f.map((p) => Math.abs(p.WAR))), same: DP.AU.fillSpots(full).length === full.length, full: w(f.concat([one])) - w(f), empty: w(no.concat([one])) - w(no) }; });
+  ok(fs0.n.join() === '12,6,2' && fs0.top < 0.5 && fs0.same && fs0.full < fs0.empty, 'the fit counts an empty starting spot as filled at the lowest price: ' + JSON.stringify(fs0));
   const r0 = await text(ph, '.aur-gpr >> nth=0');
   ok(/HQ estimate \$[\d.]+M, half go for \$[\d.]+M to \$[\d.]+M/.test(r0) && /\d yrs? through 20\d\d-\d\d/.test(r0), 'a target shows HQ\'s estimate with its range, and the years the price means');
   await ph.locator('.aur-gpr').nth(1).locator('[data-gp=up]').tap();
