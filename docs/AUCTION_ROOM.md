@@ -742,7 +742,7 @@ Run these before any change to the room goes out:
   - a sign-out that also stops a half-sent move, the commissioner's changes named in the history, files only the
     server's own account can read, broken-off downloads, formulas in the exports;
   - a stand-in for somebody else's server, with page code in every name and number, drawn on every auction page.
-- `node tools/test/check_auction_crash.js`: bad days for the server's machine (about 280 checks, under a minute on a quiet
+- `node tools/test/check_auction_crash.js`: bad days for the server's machine (about 360 checks, under a minute on a quiet
   machine; `ONLY=disk` runs one part):
   - killed at every single file operation of a bid, a restore, a setup and a test started over, and 12 times at random with four teams busy:
     every answered move is there once, a move sent again counts once, and the records rebuild the auction;
@@ -796,7 +796,7 @@ Run these before any change to the room goes out:
     the offline copy, a page older or newer than the server; a slow phone network;
   - `server`: killed and started, taken back to a backup, an older copy of its folder put back, all with rooms open;
   - `cost`: 14 rooms asking from one address (measured: under 1% of one processor core).
-- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (41 checks):
+- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (42 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;
   - locked rules ask before a change and the history says so;
@@ -820,12 +820,12 @@ Run these before any change to the room goes out:
   out, the queue for it, handing the turn over, the order moved, reversed and shuffled, nobody with room, a queue that
   waits for a turn when nominations go by tokens), a backup restored from the page, the end of the auction and
   a reopening (36 checks).
-- `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (28 checks): a
+- `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (29 checks): a
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
   link (what a guest sees, one link replaced by another), the Nominate list on a computer. Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
-  (49 checks):
+  (52 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;
   - before the start: when nominations open and how many each team gets; 16 px fields on a phone;
   - typing in the search box while the room repaints keeps the letters in order and the caret at the end;
@@ -878,7 +878,7 @@ Run these before any change to the room goes out:
   - no console errors in any browser.
 
   Needs Docker, Playwright and the caddy image. Screenshots go to a temp folder it prints.
-- `node tools/test/check_auction_roundtrip.js` (16 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
+- `node tools/test/check_auction_roundtrip.js` (17 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
   into HQ. An auction with every kind of contract call and sales in every price band; the Results page's two copies pasted
   under last season's contract sheet; the site moved to the new season on a scratch copy and its data built. Every player
   won or kept must then have the right team, salary, contract type, years and what comes after, every team the cap space and
