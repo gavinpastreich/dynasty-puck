@@ -2,6 +2,7 @@
     python tools/test/check_fantrax.py
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -235,17 +236,41 @@ ok(FX.newer_season(lambda ep: {"seasons": [{"year": 2026, "leagueId": FX.LEAGUE_
 ok(FX.newer_season(lambda ep: {"seasons": [{"year": 2027, "leagueId": "a"}, {"year": 2026, "leagueId": "b"}]}) is None, "newer_season: this league not in the list -> None")
 ok(FX.newer_season(lambda ep: KEYMSG) is None and FX.newer_season(lambda ep: (_ for _ in ()).throw(OSError("down"))) is None, "newer_season: refused or down -> None")
 
-# the deadline's night: the extra refresh starts only from the run that lands less than 75 minutes before the deadline
+# the deadline's night: the timer's starts are hours late here, so the run that lands within six hours of it waits for its moment
 import datetime as dt  # noqa: E402
 import deadline_eve as DE  # noqa: E402
 U = lambda s: dt.datetime.fromisoformat(s)
-for cfg_dl, runs in (("2027-01-29T23:59:00-05:00", ("2027-01-30T03:17:00+00:00", "2027-01-30T04:17:00+00:00")),   # EST
-                     ("2027-03-12T23:59:00-04:00", ("2027-03-13T03:17:00+00:00", "2027-03-13T04:17:00+00:00"))):  # EDT
-    c = {"hometownDiscount": {"tradeDeadline": cfg_dl}}
-    go = [r for r in runs + ("2027-01-29T04:17:00+00:00",) if 0 < DE.minutes_left(c, U(r)) <= DE.WINDOW]
-    ok(len(go) == 1 and 30 < DE.minutes_left(c, U(go[0])) < 50, f"deadline eve ({cfg_dl}): exactly one run starts the refresh, 40-odd minutes before ({go})")
+crons = re.findall(r'cron: "(\d+) ([\d,]+) \* \* \*"', open(os.path.join(DE.ROOT, ".github", "workflows", "deadline-eve.yml"), encoding="utf-8").read())
+starts = [(int(h), int(m)) for m, hs in crons for h in hs.split(",")]
+for cfg_dl in ("2027-01-29T23:59:00-05:00", "2027-03-12T23:59:00-05:00", "2027-03-20T23:59:00-04:00"):   # (winter, the eve of the clocks' change, summer time)
+    c, end = {"hometownDiscount": {"tradeDeadline": cfg_dl}}, U(cfg_dl).astimezone(dt.timezone.utc)
+    for late in range(0, 421, 20):   # every start that many minutes late: December 2026 had three to seven hours
+        go = []
+        for back in (-1, 0, 1, 2):
+            for h, m in starts:
+                t = dt.datetime(end.year, end.month, end.day, h, m, tzinfo=dt.timezone.utc) - dt.timedelta(days=back) + dt.timedelta(minutes=late)
+                w = DE.wait_for(DE.minutes_left(c, t))
+                if w is not None:
+                    go.append((end - t).total_seconds() / 60 - w)
+        ok(go and any(30 <= x <= DE.BEFORE for x in go) and all(0 < x <= DE.BEFORE for x in go) and len(go) <= 3, f"deadline eve ({cfg_dl}), the timer {late} minutes late: the refresh starts 40 minutes before ({go})")
+ok(DE.wait_for(DE.minutes_left(c, U("2027-03-20T12:00:00+00:00"))) is None and DE.wait_for(-1) is None and DE.wait_for(None) is None, "deadline eve: any other day, or too late: nothing")
+ok(DE.BEFORE + DE.WAIT_MAX > 0 and DE.WAIT_MAX + 5 < 355, "deadline eve: the longest wait fits in the job's time limit")
 ok(DE.minutes_left({}, U("2027-01-30T04:17:00+00:00")) is None and DE.minutes_left({"hometownDiscount": {"tradeDeadline": "2027-01-29"}}, U("2027-01-30T04:17:00+00:00")) is None,
    "deadline eve: no deadline, or one without a time zone: nothing runs")
+tries, naps = [], []
+
+
+def busy():
+    tries.append(1)
+    if len(tries) < 3:
+        raise OSError("GitHub busy")
+
+
+dl = json.load(open(os.path.join(DE.ROOT, "config", "league.json"), encoding="utf-8"))["hometownDiscount"]["tradeDeadline"]
+import contextlib, io  # noqa: E401,E402
+with contextlib.redirect_stdout(io.StringIO()):
+    code = DE.main([], now=U(dl) - dt.timedelta(minutes=200), sleep=naps.append, go=busy)
+ok(code == 0 and len(tries) == 3 and naps[0] == 160 * 60, f"deadline eve: waits 160 of 200 minutes, then asks until GitHub takes it ({naps}, {len(tries)} tries)")
 
 # the API key never shows in a printed address (a failed fetch prints its address)
 import nhl_api as NA  # noqa: E402
