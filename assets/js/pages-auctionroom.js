@@ -2222,7 +2222,7 @@
         else if (d.cm === 'laststay' || d.cm === 'lastend') act({ type: 'cm.last', end: d.cm === 'lastend' ? 1 : 0 }, d.cm === 'lastend' ? 'It ends when the last one is sold' : 'It stays open when the last one is sold', b);
         else if (d.cm === 'end') sure('End the auction? Nothing more can be nominated. (You can reopen it.)', 'End it', function () { act({ type: 'cm.end' }, 'The auction is over', b); });
         else if (d.cm === 'reopen') sure('Reopen the auction? Every team is told. ' + (v.last ? 'You can put a sale back up; teams can\'t put new players up until you let them.' : 'Teams can nominate and bid again.'), 'Reopen it', function () { act({ type: 'cm.reopenAuction' }, 'Reopened', b); });
-        else if (d.undo) sure(undoTxt(d.undo, d.ap), 'Undo it', function (wu) { act({ type: 'cm.undo', lot: d.undo, why: wu }, 'Bid undone', b); }, WHY);
+        else if (d.undo) askUndo(d.undo, d.ap, b);
         else if (d.void) sure('Take ' + pn(d.ap) + ' down? He goes back to the pool, without a sale.', 'Take him down', function (w) { act({ type: 'cm.void', lot: d.void, why: w }, 'Taken down', b); }, WHY);
         else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { minsIn(m2, function (x) { act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, x) }, 'Clock set', b); }); }, { input: minsFor(v.settings.openSecs), label: 'Minutes left', num: true });
         else if (d.bidfor) bidForModal(d.bidfor);
@@ -2342,10 +2342,20 @@
   }
   // which bid an undo takes back, by team and price: another may have come in since the one the commissioner was asked about.
   // The max bids that answered it in the same moment go with it
+  function lastBids(lid) {
+    var l = AU.log.filter(function (e) { return e.l === lid && !e.u && /^(bid|auto|cm)$/.test(e.k); }), z = l[l.length - 1]; return z ? l.filter(function (e) { return e.at === z.at; }) : [];
+  }
   function undoTxt(lid, pid) {
-    var l = AU.log.filter(function (e) { return e.l === lid && !e.u && /^(bid|auto|cm)$/.test(e.k); }), z = l[l.length - 1], g = z ? l.filter(function (e) { return e.at === z.at; }) : [];
+    var g = lastBids(lid);
     var one = function (e) { return U.poss(tname(e.t)) + ' ' + fm(e.a) + ' bid'; };
     return 'Undo ' + (g.length ? one(g[0]) : 'the last bid') + ' on ' + pn(pid) + '? ' + (g.length > 1 ? 'The ' + (g.length === 2 ? 'max bid that answered it goes too (' : 'max bids that answered it go too (') + g.slice(1).map(function (e) { return tname(e.t) + ', ' + fm(e.a); }).join('; ') + '). ' : '') + 'The price and leader go back to what they were before it.';
+  }
+  // (a bid that came in while the reason was typed was undone in place of the one the question named: it asks again)
+  function askUndo(lid, pid, b, typed) {
+    var top = function () { return lastBids(lid).map(function (e) { return e.s; }).join(); }, was = top();
+    sure((typed === undefined ? '' : 'A new bid came in while you were asked. ') + undoTxt(lid, pid), 'Undo it', function (wu) {
+      if (top() !== was) askUndo(lid, pid, b, wu); else act({ type: 'cm.undo', lot: lid, why: wu }, 'Bid undone', b);
+    }, Object.assign({}, WHY, { input: typed || '' }));
   }
   // what putting a sale back up does: the price, who leads, and the clock (the time a bid leaves, not a whole new one)
   function reopenTxt(id) {
@@ -2927,7 +2937,7 @@
       }
       function drawPractice() {
         var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, with 13 bot teams bidding against you. Clocks are short (2 minutes, 30 seconds after a bid) and there\'s no overnight pause. Nothing is shared.</p>';
-        h += '<form id="aur-pf" class="aur-form"><label>Play as <select id="aur-pt">' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === (DP.state.team || DP.meta.gms[0].code) ? ' selected' : '') + '>' + esc(U.teamName(g.code)) + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="aur-pcalls"> Make my contract calls first (keep or let go), then open it</label><label><input type="checkbox" id="aur-pall"> Every unowned NHL player in the pool (bigger)</label><p class="controls"><button class="btn' + (hsh.q.practice && !P ? ' primary' : '') + '">' + (P ? 'Start a new practice auction' : 'Start a practice auction') + '</button>' + (P ? (c && c.mode === 'practice' ? '<a class="btn primary" href="#/auction-room">Back to it</a>' : '<button type="button" class="btn primary" data-si="resume">Go back to the practice auction</button>') : '') + '</p></form>';
+        h += '<form id="aur-pf" class="aur-form"><label>Play as <select id="aur-pt">' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === (DP.state.team || DP.meta.gms[0].code) ? ' selected' : '') + '>' + esc(U.teamName(g.code)) + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="aur-pcalls"> Make my contract calls first (keep or let go), then open it</label><label><input type="checkbox" id="aur-pall"> Every unowned NHL player in the pool (bigger)</label><p class="controls"><button class="btn' + (hsh.q.practice && !P ? ' primary' : '') + '">' + (P ? 'Start a new practice auction' : 'Start a practice auction') + '</button>' + (P ? (c && c.mode === 'practice' ? '<a class="btn' + (c.was ? '' : ' primary') + '" href="#/auction-room">Back to the practice auction</a>' : '<button type="button" class="btn primary" data-si="resume">Go back to the practice auction</button>') : '') + '</p></form>';
         paint(U.qs('#aur-pr0', el), h);
       }
       function drawNew() {
