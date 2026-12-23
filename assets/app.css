@@ -2373,6 +2373,9 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .list-plain li, .card > h2, .card > h2:has(> .u-right.btn:last-child), .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
 }
 
+/* the site's own largest text on a small phone: Weekly Matchup's bars kept 34 px between their numbers, so the projected totals go under them */
+@media (max-width: 400px) { :root[data-text="xl"] .probrow { grid-template-columns: 2.9em 2.4em minmax(0, 1fr) 2.4em; } :root[data-text="xl"] .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } }
+
 /* ---------- Settings: a name, its control, and under them what it does */
 .set-g { align-items: start; } .set-l { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line2); }
 .set-l:last-child { border-bottom: 0; } .set-n { font-weight: 600; } .set-x { grid-column: 2; } .set-c select { max-width: 100%; }
