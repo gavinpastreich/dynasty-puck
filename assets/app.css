@@ -341,6 +341,7 @@ table.t td.hot { background: var(--good-bg); } table.t td.cold { background: var
   .tbl-wrap.wide table.t.hasstick .stick { position: sticky; left: 0; z-index: 1; background: var(--tbg); box-shadow: 1px 0 0 var(--line2); }
   .tbl-wrap.wide table.t.hasstick th.stick { z-index: 2; background: var(--card2); } .tbl-wrap.wide table.t.hasstick tr.mine .stick { background: linear-gradient(var(--mine), var(--mine)), var(--tbg); }
 }
+@media (max-width: 860px) { .tbl-tools:has(> label ~ label) > [data-r=cols] ~ [data-r=csv] { display: none; } }   /* a tablet has no room for it beside two filters: it wrapped alone (it is in the Columns panel too) */
 .tf-b, .tf-c { display: none; } .tf-b b { font-size: var(--fs-xs); min-width: 18px; padding: 0 4px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); }
 @media (max-width: 600px) {   /* the search box and Filters on one line; the choices open under it; those in use are chips */
   .tbl-tools > [data-r=cols] ~ [data-r=csv] { display: none; }   /* (in the Columns panel) */
@@ -1773,7 +1774,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 }
 /* Live scoreboard categories: the win meter column (narrower on a phone so both teams' numbers fit) */
 .lv-cats th.lv-m, .lv-cats td.lv-m { min-width: 120px; } .lv-cats .lv-m .meter + span { display: block; margin-top: 3px; font-size: var(--fs-xs); line-height: 1.2; color: var(--muted); }
-@media (min-width: 901px) {   /* Live scoreboard: each category on one line, now and projected side by side; a card's score, ties and odds each stay whole */
+@media (min-width: 760px) {   /* Live scoreboard: each category on one line, now and projected side by side; a card's score, ties and odds each stay whole */
   .lv-cats :is(th, td).num > div { display: inline-block; margin-left: 4px; } .lv-cats td.num > div { min-width: 3.4em; }
   .lv-cats .lv-m > .meter { display: inline-block; width: calc(100% - 44px); vertical-align: middle; } .lv-cats .lv-m > .meter + span { display: inline-block; width: 40px; margin: 0; text-align: right; }
   .lv-tag > :is(.small, .badge) { white-space: nowrap; }
