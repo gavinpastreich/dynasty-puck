@@ -40,7 +40,7 @@ HEALTH = os.path.join(ROOT, "data", "health.json")
 CHECKS = ("check_scoreboard.js", "check_trade.js", "check_radar.js", "check_draft.js", "check_weekly.js", "check_season.js",
           "check_fantrax.py", "check_depthlog.py", "check_nhlmoves.py", "check_gamelog.py", "check_nhlteams.py", "check_wjclog.py",
           "check_wjcresults.py", "check_live.py", "check_pbpcor.py", "check_avail.py", "check_dfo.py", "check_gate.js",
-          "check_nightly.py")
+          "check_nightly.py", "check_lastgood.py")
 # these look at a season that is being played (odds, weights, the next lock): after the last regular week's lock their
 # questions have no answer (all of them stop or fail on the data moved to the playoffs, April or July)
 IN_SEASON = ("check_scoreboard.js", "check_trade.js", "check_weekly.js", "check_season.js")

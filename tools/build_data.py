@@ -187,6 +187,56 @@ NICK = {
 }
 
 
+def read_published(name, keys):
+    """{key: value} of the "DP.<key>=<JSON>;" lines in a published data file (data/<name>.js), {} when it can't be read."""
+    out = {}
+    try:
+        with open(os.path.join(OUT, name + ".js"), encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"(?:window\.DP=window\.DP\|\|\{\};)?DP\.(\w+)=(.*);$", line.rstrip("\n"))
+                if m and m.group(1) in keys:
+                    out[m.group(1)] = json.loads(m.group(2))
+    except (OSError, ValueError) as e:
+        print(f"  ! data/{name}.js from the last build not read: {e}")
+        return {}
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def last_build():
+    """What the last build published, before this one writes over it: {"players": {app id: player}, "car": {app id: older
+    career lines}, "nhl": the NHL part (this season's only), "picks": {overall pick: this summer's draftee}}. One player page or
+    one team's schedule that doesn't come (a time-out, "too many requests") would otherwise be published as a player with 0
+    career games or a team without games, and nothing else notices: the data gate only sees big drops."""
+    L = read_published("league", ("meta", "nhl", "players"))
+    same = (L.get("meta") or {}).get("seasonId") == SEASON_ID
+    P = read_published("prospects", ("prospects",)).get("prospects") or {}
+    return {"players": {p["id"]: p for p in L.get("players") or []}, "car": read_published("career", ("careerOld",)).get("careerOld") or {},
+            "nhl": (L.get("nhl") or {}) if same else {}, "same": same, "picks": {r["ov"]: r for r in P.get(f"draft{_y0}") or []}}
+
+
+def page_from_last(p, last):
+    """The fields of a player's NHL page as the last build had them (tonight's didn't come). His career games go up by the
+    games he has played since once those are counted (`_cg0`, main()). False when the last build had no page either."""
+    o = last["players"].get(p["id"])
+    if not o or o.get("cgps") or not o.get("dob") or o.get("nhl") != p.get("nhl"):
+        return False
+    for k in ("cgp", "dob", "sh", "ht", "wt", "nat", "nt", "slug"):
+        p[k] = o.get(k)
+    p["hs"] = o.get("hs") or 0
+    if o.get("dr"):
+        p["dr"] = o["dr"]
+    p["car"] = (last["car"].get(p["id"]) or []) + (o.get("car") or [])
+    p["_cg0"] = (o.get("ytd") or [0])[0] if last["same"] else 0
+    return True
+
+
+def games_since(p):
+    """A player whose page is the last build's: his career games plus the ones he has played since."""
+    if "_cg0" in p:
+        p["cgp"] += max(0, int((p.get("ytd") or [0])[0]) - int(p.pop("_cg0")))
+
+
 def fix_text(s):
     """Repair text the NHL API serves double-encoded (UTF-8 bytes read as CP1252): 'BÃ\xadlÃ\xad TygÅ\u2122i' -> 'Bílí Tygři'."""
     if not s or not re.search("[\u00c3\u00c5\u00c4\u00c2]", s):
@@ -636,9 +686,11 @@ def name_index(bios):
                       "team26": team if src != "bios" else None}
         idx[norm_name(name)].append(pid)
 
+    known["_gone"] = 0   # lists that didn't come
     for t in API.NHL_TEAMS:
         for src, fn in (("roster", API.roster), ("prospects", API.prospects)):
             d = fn(t) or {}
+            known["_gone"] += src == "roster" and not d.get("forwards")
             for grp in ("forwards", "defensemen", "goalies"):
                 for r in d.get(grp, []):
                     add(r["id"], r["firstName"]["default"] + " " + r["lastName"]["default"], r.get("positionCode"),
@@ -2335,9 +2387,16 @@ def main():
     sk, gk, bios = nhl_history()
     idx, known = name_index(bios)
     used, how = set(), Counter()
+    last, gone = last_build(), known.pop("_gone")
+    if gone:
+        log(f"  ! {gone} NHL team rosters didn't come: players keep the NHL id of the last build")
     # rostered first so they get first claim on ambiguous names
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -p["p26"][0])):
-        pid, src = match_player(p, idx, known, used)
+        was = (last["players"].get(p["id"]) or {}).get("nhl")
+        # (with a team's roster missing, a namesake could be the only one left to match)
+        pid, src = (was, "last build") if gone and was else match_player(p, idx, known, used)
+        if not pid and was and was not in used:
+            pid, src = was, "last build"
         if pid:
             p["nhl"] = pid
             used.add(pid)
@@ -2366,9 +2425,10 @@ def main():
             log(f"  ! this season's games for landing pages: {e}")
     need = [p for p in players.values() if p.get("nhl") and (p["gm"] or p["wv"] or p["s25"][0] > 0 or p["p26"][0] > 0 or p["nhl"] in cur_gp)]
     lands = API.get_many([(f"{API.WEB}/player/{p['nhl']}/landing", f"landing_{p['nhl']}", landing_age(p["nhl"], 7)) for p in need], workers=10)
-    leagues = Counter()
+    leagues, kept = Counter(), 0
     for p, d in zip(need, lands):
         if not d:
+            kept += page_from_last(p, last)
             continue
         ct = (d.get("careerTotals") or {}).get("regularSeason") or {}
         p["cgp"] = int(ct.get("gamesPlayed") or 0)
@@ -2401,7 +2461,7 @@ def main():
                 car.append([s["season"], lg, team, s.get("gamesPlayed", 0), s.get("goals") or 0, s.get("assists") or 0,
                             s.get("points") or 0, s.get("pim") or 0])
         p["car"] = car
-    log(f"Landing pages: {sum(1 for d in lands if d)}/{len(need)}")
+    log(f"Landing pages: {sum(1 for d in lands if d)}/{len(need)}" + (f"; {kept} of the missing ones as the last build had them" if kept else ""))
     missing_cgp = [p for p in need if "cgp" not in p]
     for p in missing_cgp:
         if p["gm"]:
@@ -2571,6 +2631,10 @@ def main():
             home = g["homeTeam"]["abbrev"] == t
             opp = g["awayTeam"]["abbrev"] if home else g["homeTeam"]["abbrev"]
             rows.append([day, opp, 1 if home else 0])
+        old = (last["nhl"].get("sched") or {}).get(t) or []
+        if len(rows) < 0.9 * len(old):
+            log(f"  ! {t}: {len(rows)} games on the schedule the NHL sent, {len(old)} in the last build: the last one kept")
+            rows = old
         sched[t] = rows
     log(f"NHL schedule: games per team {Counter(team_games.values())}")
     outside = sum(1 for t, rows in sched.items() for r in rows
@@ -2594,8 +2658,10 @@ def main():
             tstr["UTA"] = tstr["ARI"]
     except Exception as e:
         log(f"  ! team strength fetch failed: {e}")
+    if len(tstr) < len(last["nhl"].get("str") or {}):   # last season's numbers: the same as last night's
+        tstr = last["nhl"]["str"]
 
-    opp = opponent_factors()
+    opp = opponent_factors() or last["nhl"].get("opp")
     attach_depth(players)
     today = league_today()
     avail, avail_long, avail_inj = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else ({}, {}, {})
@@ -2605,6 +2671,7 @@ def main():
     for p in players.values():
         if p.get("cgps") == "est" and p.get("ytd") and p["ytd"][0] > 0:
             p["cgp"] = int(p["s25"][0] + p["ytd"][0])
+        games_since(p)
     form = recent_form(players, cor_est)
     score, hist = weekly_results(players, weeks, fx_snap, beta_cor)
     league = load_trades(players)
@@ -2647,7 +2714,8 @@ def build_prospects(players, act27, hist26, bios, leagues):
         with open(notes_csv, encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 notes[norm_name(r["Player"])] = r
-    d = API.draft_picks(_y0) or {"picks": []}
+    d, was = API.draft_picks(_y0) or {}, last_build()["picks"]
+    d.setdefault("picks", [])
     by_name = {norm_name(p["n"]): p for p in players.values()}
     picks = []
     jobs = []
@@ -2676,6 +2744,10 @@ def build_prospects(players, act27, hist26, bios, leagues):
     for rec in picks:
         if "nhl" in rec:
             continue
+        o = was.get(rec["ov"]) or {}
+        if o.get("n") == rec["n"] and o.get("nhl"):   # found on an earlier night
+            rec["nhl"] = o["nhl"]
+            continue
         res = API.search_player(strip_accents(rec["n"])) or API.search_player(norm_name(rec["n"]).split()[-1]) or []
         for r in res:
             if norm_name(r["name"]) == norm_name(rec["n"]):
@@ -2688,7 +2760,10 @@ def build_prospects(players, act27, hist26, bios, leagues):
         if not rec.get("nhl"):
             continue
         dd = next(it)
-        if not dd:
+        if not dd:   # his page didn't come: as the last build had it
+            o = was.get(rec["ov"]) or {}
+            if o.get("nhl") == rec["nhl"]:
+                rec.update({k: o[k] for k in ("dob", "sh", "car") if o.get(k)})
             continue
         # a name search can land on an older player with the same name: the page must be a draftee of this class
         # (drafted this summer, or no draft record and born 23 years before it or later: 2003 for the 2026 draft)
@@ -2715,6 +2790,11 @@ def build_prospects(players, act27, hist26, bios, leagues):
                             s.get("gamesPlayed", 0), s.get("goals") or 0, s.get("assists") or 0, s.get("points") or 0,
                             s.get("pim") or 0])
         rec["car"] = car
+    if not picks and was:   # the NHL's list didn't come: last night's class, with tonight's owners
+        log(f"  ! {_y0} draft: no picks from the NHL; the last build's kept")
+        for o in was.values():
+            fp = next((by_name[k] for k in name_keys(o["n"]) if k in by_name), None)
+            picks.append(dict(o, gm=fp["gm"], fid=fp["id"]) if fp else {k: v for k, v in o.items() if k not in ("gm", "fid")})
     log(f"{_y0} draft: {len(picks)} picks, {sum(1 for r in picks if r.get('pre'))} with scouting notes, "
         f"{sum(1 for r in picks if r.get('gm'))} on league rosters, {sum(1 for r in picks if r.get('car'))} with histories")
     for w in wrong:

@@ -525,6 +525,30 @@ try:
 finally:
     FX.time.time, _ur.urlopen, FX._pause["until"] = _time, _open, 0.0
 
+# _ask() (the nightly's rosters): a time-out, a server error or a web page is asked again; a refusal and any 4xx is not
+_sl, FX.time.sleep = FX.time.sleep, lambda s: None
+try:
+    http = lambda c: FX.urllib.error.HTTPError("u", c, "x", {}, None)
+    for what, first, want in (("a time-out", TimeoutError("timed out"), 2), ("HTTP 500", http(500), 2), ("a web page", b"<html>", 2), ("cut short", b'{"a":', 2),
+                              ("HTTP 401", http(401), 1), ("HTTP 429", http(429), 1), ("a refusal", b'{"error":{"message":"no key"}}', 1)):
+        sent = []
+
+        def _once(req, timeout=0, first=first, sent=sent):
+            sent.append(1)
+            x = first if len(sent) == 1 else b"[1]"
+            if isinstance(x, Exception):
+                raise x
+            return _io2.BytesIO(x)
+        FX._pause["until"], _ur.urlopen = 0.0, _once
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                got = FX._ask("getStandings?leagueId=x")
+        except Exception:
+            got = None
+        ok(len(sent) == want and (got == [1]) == (want == 2), f"the nightly's Fantrax read, {what} first: {want} request(s) ({len(sent)} sent, {got})")
+finally:
+    FX.time.sleep, _ur.urlopen, FX._pause["until"] = _sl, _open, 0.0
+
 # cached() (player ids, ADP) asks through the same door: the pause holds for it too, and it never keeps a refusal
 _cache, _off, _sleep = FX.API.CACHE, FX.API.OFFLINE, FX.time.sleep
 _naps = []
