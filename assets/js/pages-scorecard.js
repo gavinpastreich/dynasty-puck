@@ -51,7 +51,7 @@
     };
   };
   function calib(S) {
-    var W = 320, H = 240, L = 40, B = 30, T = 10, R = 10, x = function (v) { return L + (v - 0.5) / 0.5 * (W - L - R); }, y = function (v) { return T + (1 - v) * (H - T - B); };
+    var W = 320, H = 252, L = 40, B = 42, T = 10, R = 10, x = function (v) { return L + (v - 0.5) / 0.5 * (W - L - R); }, y = function (v) { return T + (1 - v) * (H - T - B); };
     var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="calib" role="img" aria-label="Calibration: predicted vs actual win rate">';
     [0, 0.25, 0.5, 0.75, 1].forEach(function (v) { h += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" class="gl"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" class="ax">' + Math.round(v * 100) + '%</text>'; });
     [0.5, 0.6, 0.7, 0.8, 0.9, 1].forEach(function (v) { h += '<text x="' + x(v) + '" y="' + (H - B + 16) + '" text-anchor="middle" class="ax">' + Math.round(v * 100) + '%</text>'; });

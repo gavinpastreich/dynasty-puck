@@ -528,6 +528,12 @@
     ['2026-11-10', 'Category Insights', 'How every team stacks up in each category, and all 13 trade partners ranked by fit.', 'cats'],
     ['2026-11-10', 'Prospect Radar', 'Every prospect re-scored nightly, with headlines, risers and fallers.', 'radar']
   ];
+  // the Data page's list: a line per update, the newest open, the rest a tap away (six full entries were four phone screens)
+  DP.newsFold = function (since, from) {
+    return DP.NEWS.slice(from || 0, since || DP.NEWS.length).map(function (x, i) {
+      return '<details class="newsi"' + (i || from ? '' : ' open') + '><summary><span class="faint small nw">' + esc(U.date(new Date(x[0] + 'T12:00:00Z'))) + '</span><b>' + esc(x[1]) + '</b></summary><p>' + esc(x[2]) + (x[3] ? ' <a href="#/' + x[3] + '">Open →</a>' : '') + '</p></details>';
+    }).join('');
+  };
   DP.newsHtml = function (since, max, from) { // the newest `since` entries (all when not a number), at most `max` of them, skipping the first `from`
     var day = function (d) { return U.date(new Date(d + 'T12:00:00Z')); };
     return DP.NEWS.slice(0, typeof since === 'number' ? since : DP.NEWS.length).slice(from || 0).slice(0, max || 99).map(function (x) {
@@ -580,8 +586,8 @@
       var fxp = '<div class="u-mb card" id="fx-panel"><div id="fx-live">' + (DP.live ? DP.live.panel() : '') + '</div><p class="small muted">Rosters, contracts, salaries, lineup slots, standings and future picks come straight from Fantrax: every night into the published data (a GitHub Action), and on game days through the live scoreboard job (every 15 minutes while games are on, every half hour before), which each visit picks up (the dot next to search says which you\'re seeing; the page itself never calls Fantrax). The CSV upload below is only needed for projections and stats.</p></div>';
       if (U.fxStale()) h += fxp;   // Fantrax data days old: what it means comes first (fourth HQ usability test)
       var older = DP.NEWS.length - 6;
-      h += '<div class="u-mb card" id="newsall"><h2>🆕 What\'s new</h2><ul class="u-ul small">' + DP.newsHtml(6) + '</ul>' +
-        (older > 0 ? '<details class="fold-in"><summary class="small">' + older + ' earlier updates</summary><ul class="u-ul u-mts small">' + DP.newsHtml('', 0, 6) + '</ul></details>' : '') + '</div>';
+      h += '<div class="u-mb card" id="newsall"><h2>What\'s new</h2>' + DP.newsFold(6) +
+        (older > 0 ? '<details class="fold-in"><summary class="small">' + older + ' earlier updates</summary>' + DP.newsFold(0, 6) + '</details>' : '') + '</div>';
       h += '<div class="u-mb card" id="qc-card" hidden></div>';
       var nw = (DP.league.fantrax || {}).newer; // Fantrax renewed the league for a new season: it has a new league id
       if (nw) h += '<div class="callout warn">Fantrax lists a newer season of this league: <b>' + esc(nw.year) + '</b>, league id <code>' + esc(nw.leagueId) + '</code>. The site still reads <code>' + esc(DP.league.fantrax.id) + '</code>. When the new season should take over, the commissioner sets <code>fantraxLeagueId</code> in <code>config/league.json</code> (docs/COMMISSIONER.md, "Fantrax API key").</div>';

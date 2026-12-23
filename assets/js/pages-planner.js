@@ -167,7 +167,7 @@
       h += '<tr class="grp"><td colspan="' + (3 + Y.length) + '">' + g[1] + ' <span class="faint small">' + P.yrs.slice(0, 4).map(function (o) { return Y[o.y].slice(2) + ': ' + (o.pos[g[0]] || 0); }).join(' · ') + ' (lineup needs ' + need[g[0]] + ')</span></td></tr>';
       rs.forEach(function (r) {
         var p = r.p, ch = r.ch, gr = p.ct === 'MNR' ? E.graduation(p) : null, deal = DP.dealText(p);
-        h += '<tr><td>' + ui.pos(p) + ' ' + ui.plink(p) + ' <span class="faint small">' + Math.floor(U.ageNow(p) || 0) + 'y</span></td>' +
+        h += '<tr><td>' + ui.pcell(p, { pos: 1, av: false }) + '</td>' +
           '<td class="nw">' + ui.pill(p.ct) + ' ' + (p.ct === 'MNR' ? '<span class="small muted">' + gr.cgp + '/' + gr.thr + ' GP</span>' : U.m(p.sal26)) + (deal ? (function () { var left = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) + 1; return left > 0 ? ' <span class="faint small nw" title="' + esc(deal + '; ' + left + ' season' + (left > 1 ? 's' : '') + ' left, this one included') + '">' + left + ' yr' + (left > 1 ? 's' : '') + ' left</span>' : ''; })() : '') + (DP.fsTag ? DP.fsTag(p) : '') + '</td>' +
           '<td class="nw">' +
           (ch ? '<span class="faint small">' + yr(ch.y) + '</span> <select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="' + ch.y + '" data-model="' + esc(ch.model) + '" aria-label="Decision for ' + esc(p.n) + '">' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === ch.cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' : '') + '</td>' +

@@ -98,7 +98,7 @@
           var pricey = open.filter(function (r) { return r.pr.mid >= 3; }), fits = pricey.map(function (r) { return r.fit; }).sort(function (a, b) { return a - b; });
           var medFit = fits.length ? fits[Math.floor(fits.length / 2)] : 0;
           var nominate = pricey.filter(function (r) { return r.fit <= medFit && targets.indexOf(r) < 0 && r.p.gm !== me && htdT(r.p) !== me; }).sort(function (a, b) { return b.pr.mid - a.pr.mid; }).slice(0, 6);
-          var li = function (r, right) { return '<li>' + ui.pos(r.p) + '<span>' + ui.pcell(r.p) + '<br><span class="small muted">~' + U.m(r.pr.mid) + ' · ' + r.term + ' yr' + (r.term > 1 ? 's' : '') + '</span></span><span class="u-right num small">' + right + '</span></li>'; };
+          var li = function (r, right) { return '<li>' + ui.pcell(r.p, { pos: 1, more: '~' + U.m(r.pr.mid) + ' · ' + r.term + ' yr' + (r.term > 1 ? 's' : '') }) + '<span class="u-right num small">' + right + '</span></li>'; };
           var homeAll = open.filter(function (r) { return htdT(r.p) === me; }).sort(function (a, b) { return b.val - a.val; }), home = homeAll.slice(0, 8);
           U.qs('#au-plan', el).innerHTML = '<div class="u-mt0 u-mbs stats">' + DP.statTile('Your space', U.m(myB.space, 1), myB.open + ' open spots') + DP.statTile('Your max bid', U.m(myB.max, 1), 'keeps $1M per remaining spot') + '</div>' +
             '<h3 class="small">Targets (surplus + fit, within your max bid)</h3><ul class="list-plain">' + (targets.map(function (r) { return li(r, ui.delta(r.sur, 1) + ' surplus'); }).join('') || '<li class="muted small">Nothing affordable projects a surplus.</li>') + '</ul>' +
@@ -185,7 +185,7 @@
       }
       var E = DP.E, me = hsh.q.team || DP.state.team, own = E.P.filter(function (p) { return p.gm && p.r; });
       var top = function (arr, f, n) { return arr.slice().sort(function (a, b) { return f(b) - f(a); }).slice(0, n || 5); };
-      var li = function (p, right) { return '<li>' + ui.pos(p) + '<span>' + ui.pcell(p) + '<br><span class="small muted">' + U.teamLabel(p.gm) + '</span></span><span class="u-right num">' + right + '</span></li>'; };
+      var li = function (p, right) { return '<li>' + ui.pcell(p, { pos: 1, more: U.teamChip(p.gm) }) + '<span class="u-right num">' + right + '</span></li>'; };
       var h = '<div class="page-head"><h1>' + ui.icon('awards') + 'Awards race & Team Wrapped</h1><p class="sub">Season awards as they stand today (projections now, real results as the season goes), plus a season-in-review card for every team. Awards are for fun; every number comes from the model or the league\'s own data.</p></div>';
       h += '<div class="grid g3">';
       h += '<div class="card"><h2>MVP race</h2><div class="hint">Most category wins above replacement (season projection, including games played).</div><ul class="list-plain">' + top(own, function (p) { return p.WAR; }).map(function (p) { return li(p, '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'); }).join('') + '</ul></div>';

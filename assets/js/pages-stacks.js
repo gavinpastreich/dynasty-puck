@@ -38,7 +38,7 @@
       h += '<div class="card"><h2>Biggest exposures</h2><div class="hint">Each team\'s club with the largest share of its projected WAR, and how many clubs its roster spans.</div><div class="tbl-wrap"><table class="t small"><thead><tr><th>Team</th><th>Top club</th><th class="num">Players</th><th class="num">Share of WAR</th><th>Next two</th><th class="num">Clubs</th></tr></thead><tbody>' +
         E.teams.slice().sort(function (a, b) { return ((S.team[b].top[0] || {}).share || 0) - ((S.team[a].top[0] || {}).share || 0); }).map(function (t) {
           var T = S.team[t], a = T.top[0];
-          return '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { link: 1 }) + '</td><td><b>' + (a ? esc(a.c) : '–') + '</b></td><td class="num">' + (a ? a.n : '') + '</td><td class="num">' + (a ? U.pct(a.share) : '') + '</td><td class="small muted">' + T.top.slice(1, 3).map(function (x) { return esc(x.c) + ' ' + U.pct(x.share); }).join(', ') + '</td><td class="num">' + T.clubs + '</td></tr>';
+          return '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { link: 1 }) + '</td><td><b>' + (a ? esc(a.c) : '–') + '</b></td><td class="num">' + (a ? a.n : '') + '</td><td class="num">' + (a ? U.pct(a.share) : '') + '</td><td class="nw small muted">' + T.top.slice(1, 3).map(function (x) { return esc(x.c) + ' ' + U.pct(x.share); }).join(', ') + '</td><td class="num">' + T.clubs + '</td></tr>';
         }).join('') + '</tbody></table></div></div>';
       // the grid
       var teams = E.teams.slice();

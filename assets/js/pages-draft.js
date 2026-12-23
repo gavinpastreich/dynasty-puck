@@ -453,7 +453,7 @@
       h += '<div class="controls"><label>I\'m drafting for ' + ui.teamSelect('mk-team', me, 'Nobody (watch only)') + '</label><button class="btn" id="mk-new">↻ New mock</button>' +
         (me && !done ? '<button class="btn ghost" id="mk-auto">Auto-pick the rest</button><button class="btn ghost" id="mk-odds">' + ui.icon('dice') + 'Odds at my picks</button>' : '') + (done ? '<button class="btn ghost" id="mk-copy">' + ui.icon('copy') + 'Copy results</button>' : '') + '<span id="mk-msg" class="small muted"></span></div>';
       if (me) h += picksCard(st, me, odds);
-      h += '<div class="grid g2"><div class="card"><h2>' + (done ? 'Draft complete' : onClock.owner === me ? '⏰ You\'re on the clock: pick ' + DP.pickLabel(st.i + 1) : 'Pick ' + DP.pickLabel(st.i + 1) + ' · ' + esc(U.teamName(onClock.owner))) + '</h2>' + (done ? gradesHtml(st, me) : '<div id="mk-avail"></div>') + '</div>';
+      h += '<div class="grid g2"><div class="card"><h2>' + (done ? 'Draft complete' : onClock.owner === me ? 'You\'re on the clock: pick ' + DP.pickLabel(st.i + 1) : 'Pick ' + DP.pickLabel(st.i + 1) + ' · ' + esc(U.teamName(onClock.owner))) + '</h2>' + (done ? gradesHtml(st, me) : '<div id="mk-avail"></div>') + '</div>';
       h += '<div class="card"><h2>Draft board</h2><div id="mk-log"></div></div></div>';
       if (me) h += '<div class="u-mt card"><h2>My queue</h2><div class="hint">Your own order. When you auto-pick (or run the odds), your pick is the first player in the queue who is still there; with none left, the model takes the best value for you. Saved on this device.</div>' +
         (queue.length ? '<ol class="small" style="margin:0;padding-left:20px">' + queue.map(function (k, i) {

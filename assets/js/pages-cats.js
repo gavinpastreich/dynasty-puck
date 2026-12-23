@@ -88,7 +88,7 @@
         '<div class="u-pad u-padb tbl-wrap"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
         order.map(function (t) {
           var avgR = E.sum(S.rank[t]) / E.NC;
-          return '<tr class="' + (t === me ? 'mine' : '') + '"><td><a href="#/team/' + encodeURIComponent(t) + '">' + U.teamBadge(t) + ' <b>' + esc(U.teamName(t)) + '</b></a></td>' + E.CATS.map(function (cat, c) {
+          return '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { link: 1, b: 1 }) + '</td>' + E.CATS.map(function (cat, c) {
             var tip = '<div class="tv">' + esc(U.teamName(t)) + ' · ' + esc(cat.l) + '</div><div class="tl">' + esc(MODES.filter(function (m) { return m[0] === mode; })[0][1]) + ': ' + U.ord(S.rank[t][c]) + ' of ' + nT +
               (H.nReg ? '<br>So far: ' + fmt(c, H.avg[t][c]) + (E.CATS[c].ratio ? '' : '/wk') + ' (' + U.ord(H.rankT[t][c]) + '), record ' + recTxt(H.rec[t][c]) + ', beats ' + U.pct(H.ap[t][c]) + ' of the league' : '') +
               '<br>Rest of season: ' + fmt(c, P.avg[t][c]) + (E.CATS[c].ratio ? '' : '/wk') + ' (' + U.ord(P.rank[t][c]) + ')</div>';

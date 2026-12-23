@@ -210,6 +210,17 @@
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
     sub.parentNode.insertBefore(b, sub.nextSibling);
   }
+  // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
+  // screen). Runs from the page observer below, before the new text is painted, so nothing jumps
+  function clampHints() {
+    if (window.innerWidth > 700) return;
+    U.qsa('#main .hint:not([data-h])').forEach(function (p) {
+      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < window.innerWidth * 0.46 || U.qs('button, select, input', p)) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'hm'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More of this explanation');
+      b.addEventListener('click', function (e) { e.stopPropagation(); var open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Less' : 'More'; });
+      p.appendChild(b);
+    });
+  }
   // keyboard focus across a redraw: a page that redraws after a button press (a lineup move, a draft pick) would drop
   // focus to <body>, and a keyboard user would have to tab back from the top. Remember the focused control by its id or
   // data-* attribute, redraw, then focus the same control again, or failing that another control naming the same
@@ -359,7 +370,7 @@
   function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
+    new MutationObserver(function (ms) { clampHints(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }
