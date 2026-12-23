@@ -109,6 +109,12 @@
     if (!(p.yStatus && p.yStatus[1] === 'UFA' && p.ct !== 'MNR')) return false;
     var d = DP.E.nextDecision(p); return !(d && d.y === 1 && d.why !== 'age');
   };
+  // how many of these teams have the cap room for a player, their own injured players back from IR included, as the Trade
+  // Finder counts it (the deadline page said 7 contenders had room for a $2.7M rental: 5 of them need it for a player on IR)
+  DP.roomCounter = function (teams) {
+    var room = teams.map(function (t) { return DP.E.capWithIR(t).low; });
+    return function (p) { return room.filter(function (r) { return r >= p.sal26 - 0.0005; }).length; };
+  };
   DP.pages.deadline = {
     title: 'Trade Deadline',
     render: function (el) {
@@ -156,15 +162,15 @@
       };
       // buyers with the cap room for him: a column only when it differs between rentals (it read 9 on all 40, since every
       // rental fit the tightest buyer. HQ usability test); otherwise one line under the table
-      var fitN = function (p) { return contenders.filter(function (t) { return E.teamCap(t)[0].space >= p.sal26; }).length; };
+      var fitN = DP.roomCounter(contenders);
       var fitAll = rent.length && rent.every(function (p) { return fitN(p) === contenders.length; });
-      var fitCol = fitAll ? [] : [{ k: 'fit', l: 'Contenders with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space right now' }];
+      var fitCol = fitAll ? [] : [{ k: 'fit', l: 'Contenders with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space, their injured players back from IR included. Salary going back makes room too' }];
       ui.table(U.qs('#dl-rent', el), {
         rows: rent, sort: 'war', csv: 'deadline-rentals.csv', empty: 'No pending free agents on non-contending teams.',
         cols: htdCols(fitCol.concat([
           { k: 'go', l: '', v: null, csv: false, f: function (p) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '">What would it take?</a>'; } }]))
       });
-      if (fitAll) U.qs('#dl-rent', el).insertAdjacentHTML('afterend', '<p class="small muted" style="padding:0 12px 12px">Every rental here fits under the cap of all ' + contenders.length + ' contending or bubble teams right now.</p>');
+      if (fitAll) U.qs('#dl-rent', el).insertAdjacentHTML('afterend', '<p class="small muted" style="padding:0 12px 12px">Every rental here fits under the cap of all ' + contenders.length + ' contending or bubble teams, their injured players back from IR included.</p>');
       if (me) {
         var mine = E.rosters[me].filter(function (p) { return p.r && DP.pendingUFA(p); }).sort(U.by(function (p) { return p.WAR; }, true));
         ui.table(U.qs('#dl-mine', el), { rows: mine, sort: 'htd', empty: 'None of your players\' contracts end after this season.', cols: htdCols() });

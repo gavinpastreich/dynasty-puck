@@ -145,7 +145,7 @@
     }).join(' · or ') + '. Numbers = what the whole deal is then worth to each team.</p>';
   }
 
-  DP._counterOffer = counterOffer;   // for tools/test/check_season.js
+  DP._counterOffer = counterOffer; DP._balancer = balancer;   // for tools/test/check_season.js
 
   function assetName(a) {
     var E = DP.E;
@@ -406,11 +406,12 @@
       .filter(function (c) { return !used[c.k] && c.v >= gap * 0.5 && c.v <= gap * 1.5; })
       .sort(function (x, y) { return Math.abs(x.v - gap) - Math.abs(y.v - gap); }).slice(0, 5);
     var cur = U.parseHash().q, base = cur.a || encode(moves);
-    // cap space as the sweetener: only when the giver isn't already sending or receiving cap and has the room
+    // cap space as the sweetener: only when the giver isn't already sending or receiving cap and has the room, its
+    // injured players back included (more than half the offers left it over the cap the day they came off IR)
     var per = E.assetValue({ kind: 'cap', amt: 1, cur: true }, L), capAmt = per > 0 ? Math.round(gap / per * 10) / 10 : 0, capTxt = '';
     if (capAmt >= 0.3 && !moves.some(function (m) { return m.asset.kind === 'cap'; })) {
       var ros = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
-      if (E.teamCap(giver, ros[giver])[0].space >= capAmt) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
+      if (E.capWithIR(giver, ros[giver], -capAmt).low >= -0.0005) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
     }
     if (!cands.length) return '<p class="small muted">No single ' + esc(U.teamName(giver)) + ' asset closes the gap of ' + U.fmt(gap, 1) + '. Try two smaller pieces' + (capTxt ? ', or ' + capTxt : '') + '.</p>';
     return '<p class="small"><b>Balance it:</b> ' + esc(U.teamName(giver)) + ' could add one of ' + cands.map(function (c) {

@@ -1621,5 +1621,22 @@ if (E.actual() && !E.actual().odd) {
   ok(!/Turns 27 before/.test(src), 'contracts & cap: a 31-year-old free agent does not "turn 27"');
 }
 
+// ---- cap space a team only has while somebody is on IR: not offered to balance a trade, not counted as a contender's room
+{
+  const LM = E.LENS_MODEL; global.location = global.location || { hash: '#/trade' };
+  let offers = 0, bad = 0;
+  E.teams.forEach((a) => E.teams.forEach((b) => {
+    if (a === b) return;
+    E.rosters[b].filter((p) => p.r && p.ct !== 'MNR').filter((p) => p.DV > 0.5 && p.DV < 4).slice(0, 6).forEach((p) => {
+      const html = DP._balancer([a, b], [{ asset: { kind: 'player', p }, from: b, to: a }], LM, E.dvWith(p, LM), 0), m = /c%3A([\d.]+)%3A|c:([\d.]+):/.exec(html);
+      if (!m) return; offers++;
+      const ros = E.applyMoves([{ id: p.id, to: a }]); if (E.capWithIR(a, ros[a], -(m[1] || m[2])).low < -0.001) bad++;
+    });
+  }));
+  ok(offers > 5 && !bad, `balance it: the cap space offered is there with the injured players back (${offers - bad}/${offers})`);
+  const T = E.teams, f = DP.roomCounter(T), k = E.P.filter((p) => p.gm && DP.pendingUFA(p));
+  ok(k.length > 20 && k.every((p) => f(p) === T.filter((t) => E.capWithIR(t).low >= p.sal26 - 0.0005).length), 'trade deadline: contenders with room, their injured players back included');
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
