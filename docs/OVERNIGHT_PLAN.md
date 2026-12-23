@@ -258,7 +258,7 @@ Added December 23, midday (UTC). The first five are done.
 | 14.4 | **Done.** **Auction: before it opens:** the opening and the close of the contract calls for your calendar; the commissioner sees who hasn't signed in and copies a reminder | The likeliest way an auction goes wrong is somebody who isn't there | S |
 | 14.5 | **Done.** Auction: the commissioner's Teams table on a phone, with Save beside the boxes | A changed budget looked saved and wasn't | S |
 | 14.6 | **Another ten thousand random auctions** on the rules after the review (new seeds, every setting) | The random ones found the last rare case; the review changed 13 things | S |
-| 14.7 | **A week on the new site, day by day:** Monday's lock, a midweek injury, a pickup, a trade offer, Sunday night; one person, one phone, no plan | Every page is tested; the way through a real week is not, since the merges | M |
+| 14.7 | **Done.** **A week on the new site, day by day:** Monday's lock, a midweek injury, a pickup, a trade offer, Sunday night; one person, one phone, no plan | Every page is tested; the way through a real week is not, since the merges | M |
 | 14.8 | **Done.** What a manager who never opens HQ gets, read as a stranger: the links still work; the messages now use team names, readable dates and one line per player, and a new check reads all of them (`check_alerts.js`) | Half the league may only ever see those | S |
 | 14.9 | The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |
 | 14.10 | **Done.** Contract calls through a Google Sheet, with the league's real 2027 tab: every player and every way of saying it is read. Found on the way: **that tab's prices follow a dearer formula than the site's** (question 21 in `docs/AUCTION_DECISIONS.md`); the room now says so when it's pasted | The owner may choose the sheet; it had only been tried with made-up rows | S |
@@ -275,6 +275,21 @@ Added December 23, midday (UTC). The first five are done.
 | 15.6 | **Done.** Team Hub, Strategy: say each piece of advice once | The same long sentence can stand under two players | S |
 | 15.7 | **Done.** Data & Updates in plain words: what is up to date, what isn't, and what to do about it | It's the page the owner opens when something looks off | S |
 | 15.8 | **Done.** The first minute of somebody who has never seen the site, on a phone, from the link in the group chat | Fourteen managers will do this in the same week if staging goes live | M |
+
+## 16. What a phone shows, and a trade in short
+
+Added December 23, afternoon (UTC).
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 16.1 | **Done.** On a phone, every wide table starts with the column you decide on: the feed's moves read as entries (player, what, when, who, value), cap space beside the team on Commissioner Checks, whose player it is beside the name in the injury report, trade partners and depth notes as a list | Three or four of twelve columns fit; they were the first ones, not the useful ones | M |
+| 16.2 | **Done.** The trade partner "fit" needs both sides: 0 when one has nothing to offer | The last-placed team came first for five teams, while the page said such a team ranks low | S |
+| 16.3 | **Done.** **A trade in short:** a line per team (helps or costs, and why) and its numbers side by side, above everything else | The answer was spread over three cards | M |
+| 16.4 | **Done.** **The standings with this week's score added**, and on Sunday night on Home and the Team Hub | Fantrax files a week hours after its last game; until then every page showed the old record | S |
+| 16.5 | **Done.** What needs me today: a better lineup for a lock more than four days away is no warning; the goalie watch lists only the teams that are short before anybody has played | Orange every Monday evening is orange nobody reads | S |
+| 16.6 | **The days before the trade deadline, lived:** a buyer on a laptop and a seller on a phone, January 26 to 29, from "should I sell?" to the deal in the group chat | The league's busiest week; its pages are tested one by one only | M |
+| 16.7 | **Everything that went into staging today, read again by somebody who didn't write it** | About 60 changes in one day by several hands | M |
+| 16.8 | Playoffs and the last week on the new pages, day by day (March to April) | The same as 14.7 for the weeks that count most | M |
 
 ## Ready for New Year's?
 
