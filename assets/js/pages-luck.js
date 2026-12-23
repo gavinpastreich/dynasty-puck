@@ -86,13 +86,13 @@
         var tgt = L.rows.filter(function (r) { return r.p.gm && r.p.gm !== me && r.sig === 'buy'; }).sort(function (a, b) { return b.p.DV - a.p.DV; }).slice(0, 5);
         var fa = L.rows.filter(function (r) { return !r.p.gm && r.sig === 'buy' && r.p.WAR > 0; }).sort(function (a, b) { return b.p.WAR - a.p.WAR; }).slice(0, 5);
         var card = function (title, list, act, empty) {
-          return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain mvlist">' + list.map(function (r) {
-            return '<li>' + ui.plink(r.p) + ' <span class="faint small">' + esc(r.p.t || '') + (r.p.gm && r.p.gm !== me ? ' · ' + r.p.gm : '') + '</span> ' + sigBadge(r) + (act ? ' ' + act(r) : '') + '<br><span class="small muted">' + esc(why(r)) + '</span></li>';
+          return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain">' + list.map(function (r) {
+            return '<li>' + ui.pcell(r.p, { pos: 1, more: (r.p.gm && r.p.gm !== me ? U.teamChip(r.p.gm) + '<br>' : '') + esc(why(r)) }) + (act ? '<span class="u-right">' + act(r) + '</span>' : '') + '</li>';
           }).join('') + '</ul>' : '<p class="small muted">' + empty + '</p>') + '</div>';
         };
         h += '<div class="grid g3">' +
           card('Sell high on your roster', mineSell, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: r.p.id }) + '">Find deals</a>'; }, 'Nobody on your roster is running far above his normal rate.') +
-          card('Buy-low targets', tgt, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: r.p.id }) + '">What would it take?</a>'; }, 'No rostered player elsewhere is running far below his normal rate.') +
+          card('Buy-low targets', tgt, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: r.p.id }) + '" title="What would it take to get this player?">Find deals</a>'; }, 'No rostered player elsewhere is running far below his normal rate.') +
           card('Cold free agents', fa, null, 'No free agent with a positive projection is running far below his normal rate.') + '</div>';
       }
       h += '<div class="u-mt controls"><div class="seg"><button data-k="S" class="' + (kind === 'S' ? 'on' : '') + '">Skaters: shooting</button><button data-k="G" class="' + (kind === 'G' ? 'on' : '') + '">Goalies: save %</button></div>' +

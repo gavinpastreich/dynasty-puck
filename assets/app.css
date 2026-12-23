@@ -230,6 +230,8 @@ textarea { width: 100%; min-height: 120px; font-family: ui-monospace, SFMono-Reg
 /* pick one of a few: a track with the chosen option raised on it */
 .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); max-width: 100%; }
 .seg button { border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--ink2); padding: 4px 11px; min-height: 28px; font-size: var(--fs-md); line-height: 1.25; cursor: pointer; }
+/* too many choices for a phone's width: the row swipes sideways, the words stay on one line */
+@media (max-width: 700px) { .seg:not(.tviews):has(> button) { overflow: auto hidden; scrollbar-width: none; } .seg:not(.tviews) > button { flex: 1 0 auto; white-space: nowrap; } .hero-sel > a { white-space: nowrap; } .hero-sel.small { flex-wrap: wrap; gap: 2px 14px; } }
 .seg button:hover { color: var(--ink); background: var(--card2); }
 .seg button.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 14px; overflow-x: auto; }
@@ -464,7 +466,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .mv { align-items: flex-start !important; }
 .mv .rk { min-width: 38px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: var(--fs-md); padding-top: 1px; }
 .mv .who { flex: 1; min-width: 0; }
-.mv .chg { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rmeta { display: flex; align-items: center; gap: 6px; } .mv .chg { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .newsitem { align-items: flex-start !important; }
 .newsitem .nd { min-width: 48px; padding-top: 2px; white-space: nowrap; }
 .newsitem > div { min-width: 0; overflow-wrap: anywhere; }
@@ -695,7 +697,7 @@ table.t th { font-size: var(--fs-xs); }
 .h2hmx td:first-child { white-space: nowrap; }
 
 /* record book */
-.recgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.recgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 50% - 4px), 1fr)); gap: 8px; }
 .rec { border: 1px solid var(--line2); border-radius: var(--r-md); padding: 9px 11px; background: var(--card2); min-width: 0; }
 .rec.mine { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .rec .rv { font-size: var(--fs-2xl); font-weight: 800; line-height: 1.15; }
@@ -791,7 +793,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .grcard h2 .gr { font-size: var(--fs-xl); }
 .grrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 6px 0 4px; }
 .grcell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 8px; border: 1px solid var(--line2); border-radius: var(--r-md); min-width: 0; }
-.grcell .small { overflow-wrap: anywhere; }
+.grcell .small { overflow-wrap: anywhere; white-space: normal; text-align: left; }
 .grnotes { margin: 8px 0 0; padding-left: 18px; }
 .grnotes li { margin-bottom: 4px; }
 .pmoves li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line2); }
