@@ -77,6 +77,14 @@
     var why = late ? (l ? b : '') : n && l ? a + (n === l ? ' and ' + b : ', ' + b + (T ? '; the ' + (T === n ? 'first' : 'second') + ' counts for more' : '; the two about cancel out')) : l ? a + ', ' + b : n ? a + ', little change after' : m ? a : '';
     return '<li>' + U.teamBadge(t, 'sm') + ' <span><b' + (T ? ' class="' + (T > 0 ? 'good' : 'bad') + '"' : '') + '>' + (T > 0 ? 'Helps ' : T < 0 ? 'Costs ' : 'About even for ') + (you ? 'you' : esc(U.teamName(t))) + '</b>' + (why ? ': ' + why : '') + '.</span></li>';
   }
+  // Active + Bench after a deal, everybody in the slot he is in now (a prospect in a Minors slot or a player on IR takes none), against the
+  // most a team may hold: { n, was, lim, over: how many have to go }. null when Fantrax's slots aren't in the data
+  DP.tradeSpots = function (t, inP, outP) {
+    var E = DP.E, on = function (p) { return p.fs === 'A' || p.fs === 'R'; }, was = E.rosters[t].filter(on).length, lim = E.rosterLimit();
+    if (!was) return null;
+    var n = was + inP.filter(on).length - outP.filter(on).length;
+    return { n: n, was: was, lim: lim, over: n > was ? Math.max(0, n - lim) : 0 };
+  };
   function contextCard(teams, moves, L, marketBal, out) {
     var E = DP.E, UV = E.tradeUse(moves, L);
     var rows = teams.map(function (t) { return { t: t, u: UV[t] || { now: 0, later: 0, picks: 0, total: 0, k: E.contention()[t].k }, c: E.contention()[t] }; });
@@ -332,7 +340,7 @@
       var capB = E.teamCap(t), capA = E.teamCap(t, rosters[t], null, capIn[t] || 0);
       capRows.push({ t: t, b: capB, a: capA });
       var irA = E.capWithIR(t, rosters[t], capIn[t] || 0);
-      SUM.push({ t: t, net: v.net, cats: g.total, fin: [rb.rank, ra.rank], space: capA[0].space, ir: irA });
+      SUM.push({ t: t, net: v.net, cats: g.total, fin: [rb.rank, ra.rank], space: capA[0].space, ir: irA, sp: E.lockWeek() === null ? null : DP.tradeSpots(t, adds, rems), out: rems });
       var top = g.byCat.map(function (x, c) { return [c, x]; }).filter(function (x) { return Math.abs(x[1]) > 0.15; }).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); }).slice(0, 4);
       h += '<tr><td>' + U.teamChip(t, { b: 1 }) + '</td>' + (late ? '' : '<td class="num">' + ui.delta(g.total, 1) + '</td><td class="small">' + (top.map(function (x) { return ui.delta(x[1], 1) + ' ' + esc(E.CATS[x[0]].l); }).join(' · ') || '<span class="faint">none over 0.15</span>') + '</td>') + '<td class="num ' + (capA[0].space < -0.0005 ? 'bad' : '') + '"><b>' + U.m(capA[0].space) + '</b> <span class="faint small">(was ' + U.m(capB[0].space) + ')</span>' + DP.irBackNote(irA) + '</td>' +
         '<td class="num">' + U.fmt(v.in, 1) + '</td><td class="num">' + U.fmt(v.out, 1) + '</td><td class="num">' + U.m(capA[0].total) + ' <span class="faint small">(' + U.sm(capA[0].total - capB[0].total) + ')</span></td><td class="num">' + rosters[t].length + '</td></tr>';
@@ -342,8 +350,15 @@
     // phone most of them were off the side)
     var line = function (l, f, title) { return '<tr><td' + (title ? ' title="' + esc(title) + '"' : '') + '>' + l + '</td>' + SUM.map(function (x) { return '<td class="num">' + f(x) + '</td>'; }).join('') + '</tr>'; };
     var money = function (v) { return '<span class="' + (v < -0.0005 ? 'bad' : '') + '">' + U.m(v) + '</span>'; }, CT = E.contention();
+    // more players than roster spots: how many have to go, and the cheapest way (the Team Hub's list, E.roomMoves)
+    var crowd = function (x) {
+      if (!x.sp || !x.sp.over) return '';
+      var you = x.t === DP.state.team, keep = {}; x.out.forEach(function (p) { keep[p.id] = 1; });
+      var mv = E.roomMoves(x.t, E.lockWeek(), keep).slice(0, x.sp.over);
+      return '<li>' + ui.icon('users') + ' <span><b>' + (x.sp.over > 1 ? x.sp.over + ' players have' : 'One player has') + ' to go</b>: ' + (you ? 'you' : esc(U.teamName(x.t))) + ' would have ' + x.sp.n + ' on Active + Bench, and ' + x.sp.lim + ' is the most.' + (mv.length ? ' Cheapest: ' + mv.map(function (m) { return DP.roomMoveText(m, true); }).join(', ') + '.' : '') + '</span></li>';
+    };
     h = h.replace('\u0001SHORT\u0001', function () {
-      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return x.space < -0.0005; })) + '</ul>' +
+      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return x.space < -0.0005; })) + SUM.map(crowd).join('') + '</ul>' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + teams.map(function (t) { return '<th class="num" title="' + esc(U.teamName(t)) + '">' + (DP.C.phone() ? esc(U.teamAbbr(t)) : esc(U.teamName(t))) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         line('Worth to the team', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
         line('Market value', function (x) { return ui.delta(x.net, 1); }, 'What it gets minus what it gives, the same for every team (the lens chosen above)') +
@@ -351,6 +366,7 @@
           line('Projected finish', function (x) { return U.ord(x.fin[0]) + ' → <b>' + U.ord(x.fin[1]) + '</b>'; })) +
         line('Cap space after', function (x) { return '<b>' + money(x.space) + '</b>'; }) +
         (SUM.some(function (x) { return x.ir.back.length; }) ? line('… once IR is back', function (x) { return money(x.ir.back.length ? x.ir.low : x.space); }, 'The space left once the IR players the projection has playing again this season are activated') : '') +
+        (SUM.some(function (x) { return x.sp && x.sp.n !== x.sp.was; }) ? line('Active + Bench', function (x) { return x.sp ? '<span class="' + (x.sp.over ? 'bad' : '') + '">' + x.sp.n + '</span> <span class="faint small">of ' + x.sp.lim + '</span>' : '–'; }, 'Players on Active + Bench after the deal, everybody in the slot he is in now, and the most a team may have') : '') +
         '</tbody></table></div><div class="controls tr-acts">' + (late ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button></div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
     });
     // multi-year cap
@@ -558,7 +574,7 @@
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. Your team: ' + DP.tierBadge(me) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '<div id="f-t"></div>';
     ui.table(U.qs('#f-t', box), {
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
@@ -594,7 +610,7 @@
       var mine = E.useValue(me, [y], players, L, punt).total - pv, theirs = E.useValue(y.gm, players, [y], L).total + pv;
       return { list: list, v: E.sum(list.map(function (a) { return a.v; })), mine: mine, theirs: theirs, score: mutual(mine, theirs), fit: capFit(me, y.gm, [y], players) };
     }).sort(function (a, b) { return b.score - a.score; }).slice(0, 25);
-    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm) + ') has a trade value of <b>' + U.fmt(vy, 1) + '</b>. Packages of one or two of your assets within ±20%, ranked by how much both teams gain for their own situation (roster fit × win-now weight). You are ' + DP.tierBadge(me) + '.</p>' + (nOff ? '<p>' + DP.notes.leftOut(nOff, 'untouchable') + '</p>' : '') +
+    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm) + ') has a trade value of <b>' + U.fmt(vy, 1) + '</b>. Packages of one or two of your assets within ±20%, ranked by how much both teams gain for their own situation (roster fit × win-now weight). Your team: ' + DP.tierBadge(me) + '.</p>' + (nOff ? '<p>' + DP.notes.leftOut(nOff, 'untouchable') + '</p>' : '') +
       // as "Who could I get for X?" says it (seventh HQ usability test): no package helps both sides
       (pk.length && pk[0].score <= 0 ? '<div class="callout warn">No package in this range clearly helps both teams. ' + esc(y.n) + ' may be worth more to ' + esc(U.teamName(y.gm)) + ' than anything here is, or worth less to you than his market value; the best rows show which side comes up short.</div>' : '') +
       (pk.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Package</th><th class="num">Market value</th><th class="num">For you</th><th class="num">For them</th><th class="num">Mutual fit</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' + pk.map(function (x) {
