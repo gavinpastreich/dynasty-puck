@@ -225,7 +225,9 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).
 - A level playoff matchup goes to the higher seed on the site. That is an assumption: ask the commissioner before week 25.
 - The first nightly after staging goes live re-scores the whole value history (about 4 minutes longer, once) and then adds the reasons for each player's value (4.5). Look at it by hand.
-- The auction's rough edges from the last look: the Teams table is still wide on a phone, the commissioner's list of 40 sales is long, "Bring in HQ's changes" shows when there are none.
+- The weekly win odds of all 14 teams worked out at night, like the season simulation: Power Rankings, the home page and the live page stop working them out on the phone.
+- Auction sign-in links as a QR code on the commissioner's page, for a room full of people.
+- Team names instead of short codes in the live page's win badge.
 - The top reason a value moved in My Page's Market Movers card.
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
@@ -237,6 +239,16 @@ any source that refuses automated reading.
 ## Progress log
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 23, 06:45**
+  - *Live site:* a Trade History card that had been empty since November is gone; a page opened right after a player card closes stays open in Safari, whichever way
+    Safari orders it. Every button on every page pressed once more: 823 presses, no problems. The morning report is on `main`.
+  - *Staging, auction:* the last rough edges: the commissioner's sales are the last eight with a search, "Can bid up to" stands beside the team's name on a phone,
+    no more "lots" in what people read.
+  - *Staging, HQ:* copy for the group chat (9.6); arrows, arrow keys and swipes between weeks, teams and the players of a list (9.10); the one look is finished on every page
+    (3.1); nothing sticks out of a phone at the largest text. 9.9 was already there: "New on the site" on the home page, once per visitor, and the list on Data & Updates.
+  - *In progress:* tables (3.5, 9.3, 9.8), your categories (9.5), draft day (4.7). *Next:* the auction pages nobody has looked at yet (practice room, turns, the TV board in
+    light), 3.11, 4.8, weekly odds worked out at night, then the World Juniors rosters on the evening of the 23rd.
 
 - **Dec 23, 06:00**
   - *Safari and Firefox (5.5):* every page check now passes in both engines on GitHub. Safari's found a real one: a page opened in the moment a panel closes was undone

@@ -7,25 +7,24 @@
 
 ## Morning report: Wednesday, December 23
 
-*Last updated at 11:15 PM Central on the 22nd. The run is still going, and this page is updated as work finishes.*
+*Last updated at 12:30 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
 
 **1. The auction room is ready for you to try with people, and it's free.** Follow [this guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md): about 10 minutes, in your
 browser, nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. Everyone gets a list of
-things to try and a "Report a problem" button, and the reports come to you. **Try it alone first:** the one thing I can't test from here is the
+things to try and a "Report a problem" button, and the reports come to you. **Try it alone first, on one phone:** the one thing I can't test from here is the
 free public address itself.
 
-- *New since the last report:* **My plan**, a private page with your targets, the price you'd like and the price you stop at. It stays on your device and
-  the room warns you when a bid goes past your own limit. The site's Offseason Planner now feeds it: your contract calls, the cap space each choice
-  leaves, then who fits.
-- *Questions like "Bid $5M?"* are now the room's own, with big buttons, instead of the browser's pop-ups, which stopped the clocks on screen.
-- *Tested:* all of its checks pass in Chrome's engine and in the ones iPhones and Firefox use. That covers whole auctions with different rules, a
-  three-day auction, bad phone connections, the server killed in the middle of saving a bid, and security.
+- *New last night:* **My plan**, a private page with your targets, the price you'd like and the price you stop at; the room warns you when a bid goes past
+  your own limit. **Sounds you choose** and a clear signal for the last ten seconds on a player you're in on. Shorter commissioner pages.
+- *Tested:* every check passes in the browser engines behind Chrome, Safari (iPhone) and Firefox. That covers whole auctions with different rules, a
+  three-day auction, bad phone connections, the server killed in the middle of saving a bid, and security. No real phone has been used yet.
 - *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night, one player at
   a time, about 2 hours.
-- *For you to decide, no rush:* 15 settings, each with a suggestion, on [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md).
+- *For you to decide, no rush:* 15 settings, each with a suggestion, on [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md). And do you want to keep the "Why not
+  CouchManagers" card on the room's Rules page? Every manager can read it.
 
 **2. The staging clean-up is built:** 72 pages in the menu became 50, and every old link opens the right place. [The list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says
 for each page what I kept, joined or dropped, what a manager could miss, and how to get one back. Nothing is live. If you want a page back, say so before
@@ -37,19 +36,26 @@ the new look goes live.
 - One change is worth making: players are now compared with players who get the same ice time. It was 1 to 2% closer this season and 3 to 10%
   closer in past ones. Matthew Schaefer and Jamie Drysdale gain the most. It waits for your yes, and you'll see the new numbers only once it's live.
 
-**4. New on staging, worth a look:** one look for the whole site, "What needs me today" on the home page, a small panel when you tap a player's
-name, one search box for pages, teams and players, and a Playoff Race page.
+**4. New on staging, worth a look** ([open staging](https://gavinpastreich.github.io/dynasty-puck/staging/)):
+
+- **Make it yours:** a Settings page (team, colors, text size, roomy or tight rows, start page), your own tags and notes on players, and your setup
+  moved to a new phone with a code. All of it stays on your device.
+- **For the group chat:** a "Copy for the chat" button turns a matchup, a lineup, a trade or a player into a few lines of text.
+- **Faster to use:** "What needs me today" on the home page, a small panel when you tap a player's name, arrows to the next week, team or player,
+  and one search box for everything.
+- **Why a value moved:** "up 4.0 in 8 days: +3.8 from his return from injury", on every player whose value changed.
+- A Playoff Race page, and one look for the whole site.
 
 **5. Fixed on the live site last night.** I rebuilt about 385,000 numbers from the raw files with separate code. The stats, contracts, caps, standings and
 schedules were right. Ten smaller things weren't, and are fixed: injury dates that showed the day of the last news (Bowen Byram "listed Dec 18", on the list since October),
 one reason from an old injury, Corsi totals a game ahead overnight, pickups dated a day late, shared weekly highs that named one team, cap space
-rounded up. Also: team names instead of Fantrax accounts in five places, and downloads that had made-up numbers in empty cells. The nightly now makes the same comparison.
+rounded up. Also: team names instead of Fantrax accounts in five places, downloads that had made-up numbers in empty cells, a Trade History card that had
+been empty since November, and on iPhones a page that could close itself when opened right after a player card. The nightly now makes the same comparison.
 
 **6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails at all: a failure is a red mark on
 GitHub instead. You'd still get one if the nightly itself fails or holds back bad data, because then the live site is out of date.
 
-**Being built now:** sounds and a last-ten-seconds signal for auction night, one Settings page (team, colors, text size, and moving your setup to a new phone), and tables where you
-choose the columns.
+**Being built now:** tables where you choose the columns, "Your categories" (the ones you're giving up on), and a draft-day page for the rookie draft.
 
 **One question that can wait:** Jet Greaves's entry-level deal ends in 2028 and the contract sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under
 the league's rule. Which one counts?
