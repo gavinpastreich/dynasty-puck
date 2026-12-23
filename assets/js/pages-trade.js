@@ -91,6 +91,8 @@
     var n = was + inP.filter(on).length - outP.filter(on).length;
     return { n: n, was: was, lim: lim, over: n > was ? Math.max(0, n - lim) : 0 };
   };
+  // over the cap after a deal; of next season's (y = 1) only a deal that makes it worse, as in the Trade Finder (DP.tradeCap)
+  function overBy(t, space, y) { return space < -0.0005 && !(y && space >= DP.E.teamCap(t)[y].space - 0.0005); }
   function contextCard(teams, moves, L, marketBal, out) {
     var E = DP.E, UV = E.tradeUse(moves, L);
     var rows = teams.map(function (t) { return { t: t, u: UV[t] || { now: 0, later: 0, picks: 0, total: 0, k: E.contention()[t].k }, c: E.contention()[t] }; });
@@ -123,7 +125,7 @@
     var y0 = late && E.YEARS[1] ? 1 : 0, ros = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
     var capIn = capNet(moves);
     var after = teams.map(function (t) { return { t: t, c: E.teamCap(t, ros[t], null, capIn[t] || 0)[y0] }; });
-    var over = after.filter(function (x) { return x.c.space < -0.0005; });
+    var over = after.filter(function (x) { return overBy(x.t, x.c.space, y0); });
     if (over.length) {
       // a one-click fix when another team in the deal has the room to send the missing cap space along, once its injured players
       // are back too, and isn't sending cap space to a third team already (a team sends one amount). Traded cap space is this
@@ -396,7 +398,7 @@
       return '<li>' + ui.icon('users') + ' <span><b>' + (x.sp.over > 1 ? x.sp.over + ' players have' : 'One player has') + ' to go</b>: ' + (you ? 'you' : esc(U.teamName(x.t))) + ' would have ' + x.sp.n + ' on Active + Bench, and ' + x.sp.lim + ' is the most.' + (mv.length ? ' Cheapest: ' + mv.map(function (m) { return DP.roomMoveText(m, true); }).join(', ') + '.' : '') + '</span></li>';
     };
     h = h.replace('\u0001SHORT\u0001', function () {
-      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return x.space < -0.0005; })) + SUM.map(crowd).join('') + '</ul>' +
+      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return overBy(x.t, x.space, y0); })) + SUM.map(crowd).join('') + '</ul>' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + teams.map(function (t) { return '<th class="num" title="' + esc(U.teamName(t)) + '">' + (DP.C.phone() ? esc(U.teamAbbr(t)) : esc(U.teamName(t))) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         line('Worth to the team', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
         line('Market value', function (x) { return ui.delta(x.net, 1); }, 'What it gets minus what it gives, the same for every team (the lens chosen above)') +
@@ -590,12 +592,13 @@
   // projection brings back return (the Team Hub's sell list and the Trade Machine count it that way). ok: a deal can't put a team over on
   // the day, nor leave it over once they are back, unless it is over then without the deal too and the deal doesn't make that
   // worse (still): a team with a star on IR had no deals at all, a swap of two $0 prospects included (testers, Colganites)
-  // (Once trades are closed or the season is over: next season's cap, with the contracts signed for it, as on the Trade Machine; c.y = which)
+  // (Once trades are closed or the season is over: next season's cap, with the contracts signed for it, as on the Trade Machine; c.y = which.
+  // Nobody has to be under that one today, so a team already over it is held to the same: not worse)
   DP.tradeCap = function (t, inn, out) {
     var E = DP.E, x = {}, y = E.nextOnly() && E.YEARS[1] ? 1 : 0; out.forEach(function (p) { x[p.id] = 1; });
     var cap = function (r) { if (!y) return E.capWithIR(t, r); var s = E.teamCap(t, r)[y].space; return { space: s, back: [], low: s }; };
     var was = cap(E.rosters[t]).low, c = cap(E.rosters[t].filter(function (p) { return !x[p.id]; }).concat(inn)), over = c.low < -0.0005;
-    c.y = y; c.was = was; c.still = over && c.space >= -0.0005 && c.low >= was - 0.0005; c.ok = c.space >= -0.0005 && (!over || c.still);
+    c.y = y; c.was = was; c.still = over && (y || c.space >= -0.0005) && c.low >= was - 0.0005; c.ok = c.still || !over && c.space >= -0.0005;
     return c;
   };
   function capFit(me, them, inP, outP) { return { mine: DP.tradeCap(me, inP, outP), theirs: DP.tradeCap(them, outP, inP) }; }

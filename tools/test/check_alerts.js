@@ -27,6 +27,10 @@ for (const now of times) for (const k of ['lock', 'daily', 'deadline', 'weekly']
 // what the last morning message was built from has been told; everything else since is new, a day without a run included
 const built = DP.meta.built.slice(0, 10), noon = built + 'T12:00:00Z', back = (k) => new Date(Date.parse(noon) - k * 864e5).toISOString().slice(0, 10);
 for (const f of ['data/depthlog.js', 'data/nhlmoves.js']) if (fs.existsSync(path.join(ROOT, f))) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+// line changes find their player whatever Daily Faceoff calls him (accents, Matthew for Matt): owners got no word of theirs
+{ const ev = (DP.depthLog && DP.depthLog.events) || [], ln = (x) => x.normalize('NFD').replace(/[^A-Za-z ]/g, '').split(' ').pop().toLowerCase(), own = E.P.filter((p) => p.gm);
+  const lost = ev.filter((x) => !DP.lineWho(x.n, x.t, x) && own.filter((p) => (p.nt || p.t) === x.t && ln(p.n) === ln(x.n) && p.n[0] === x.n[0]).length === 1), other = ev.filter((x) => { const p = E.P.find((q) => q.n === x.n && (q.nt || q.t) === x.t); return p && DP.lineWho(x.n, x.t, x) !== p; });
+  ok(!lost.length && !other.length, 'a line change of an owned player finds him', lost.concat(other).slice(0, 5)); }
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-had-')), had = path.join(tmp, back(10)); fs.mkdirSync(had);
 const morning = (cut) => {   // yesterday's files = today's without what cut() takes out
   const c = JSON.parse(JSON.stringify({ moves: DP.league.moves, players: DP.players.map((p) => ({ id: p.id, n: p.n, inj: p.inj })), events: (DP.depthLog || {}).events || [], ev: (DP.nhlmoves || {}).ev || [] })); cut(c);

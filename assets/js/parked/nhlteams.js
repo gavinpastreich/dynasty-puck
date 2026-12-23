@@ -15,7 +15,7 @@
       DP.loadNhlTeams(function (N) {
         if (!document.body.contains(el)) return;
         if (!N || !N.t) { el.innerHTML = head + '<div class="callout">The NHL standings file isn\'t published yet. It fills in with the nightly build.</div>'; return; }
-        var T = N.t, ab = Object.keys(T), wi = Math.max(0, E.nowWeek()), wn = E.lockWeek();
+        var T = N.t, ab = Object.keys(T), wi = DP.weekAhead(), wn = E.lockWeek(); if (wn === wi) wn = wi + 1 < E.NW ? wi + 1 : null;
         var po = ((DP.meta.playoffs || {}).weeks || []).map(function (n) { return n - 1; });
         var owned = {}, mine = {}, pros = {};   // league rosters: players off the minors slot, and prospects in it
         E.P.forEach(function (p) { var c = p.nt; if (!c || !p.gm) return; if (p.fs === 'M') { pros[c] = (pros[c] || 0) + 1; return; } owned[c] = (owned[c] || 0) + 1; if (p.gm === me) mine[c] = (mine[c] || 0) + 1; });

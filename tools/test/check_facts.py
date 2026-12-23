@@ -14,9 +14,11 @@ with tools/build_data.py, tools/scoreboard.py or assets/js/engine.js, so a rule 
   moves       every trade, pickup and drop with its date
   games       every line of every player's game log; point and goal streaks, droughts, goalies' quality starts; the best team days
   totals      season-to-date and last-14-days numbers of every player from the game logs; the category leaders
+  pages       only with --pages: Standings, Weekly Report, Contracts & Cap, Draft Picks, Trade History, Players, Rivalries,
+              Live Scoreboard and the 14 team pages, read as drawn
 
     python3 tools/test/check_facts.py              (a few seconds, no network; exit 1 when the site says something else)
-    python3 tools/test/check_facts.py --pages      also reads the pages as drawn in a browser (needs Playwright, about a minute)
+    python3 tools/test/check_facts.py --pages      the pages instead, as drawn in a browser (needs Playwright, about a minute)
     python3 tools/test/check_facts.py cap picks    only these parts; --all prints every mismatch, not the first few
 
 A line with ✗ is a fact the site shows differently. A line with ! is something odd in the raw files themselves (two
@@ -37,6 +39,8 @@ import warnings
 from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from team_names import old_names  # noqa: E402
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 SHOW = 10**6 if "--all" in sys.argv else 12
 
@@ -57,7 +61,7 @@ Y0 = int(CFG["season"][:4])
 YEARS = [f"{Y0 + k}-{(Y0 + k + 1) % 100:02d}" for k in range(7)]
 TEAMS = [t["code"] for t in CFG["teams"]]
 NAME = {t["code"]: t["name"] for t in CFG["teams"]}
-CODE = {**{t["name"]: t["code"] for t in CFG["teams"]}, **{t["code"]: t["code"] for t in CFG["teams"]}, **CFG.get("oldTeamNames", {})}
+CODE = {**{t["name"]: t["code"] for t in CFG["teams"]}, **{t["code"]: t["code"] for t in CFG["teams"]}, **old_names(CFG, RAW)}
 CATS = ["PtD", "G", "A", "GA2", "PIM", "SOG", "STP", "Hit", "Blk", "Tk", "Cor", "W", "GAA", "SV", "SHO"]   # (low wins: GAA)
 LABEL = {"GAA": "GAA", "SV%": "SV", "SV": "SV", "W": "W", "SHO": "SHO"}
 SNAP = load(raw("fantrax", "snapshot.json"))
@@ -815,6 +819,26 @@ def trade_rows():
     return out
 
 
+def all_trades():
+    """([(day, from, to, asset)], notes): the uploaded trade exports plus what the nightly log saw changing teams both ways."""
+    names, mine, odd = {p["id"].strip("*"): p["n"] for p in SITE["players"]}, list(once(trade_rows)), []
+    logged = defaultdict(list)
+    for e in MOVES:
+        if e["type"] in ("move", "pick", "cap") and e.get("to") and e.get("from"):
+            logged[e["d"]].append(e)
+    for d, evs in sorted(logged.items()):
+        for e in evs:
+            what = ("pick", e["year"], e["round"], e["orig"]) if e["type"] == "pick" else ("cap", e["amt"]) if e["type"] == "cap" else ("player", names.get(e["id"], e["id"]))
+            if any(abs((day(d) - day(r[0])).days) <= 4 and r[1:3] == (e["from"], e["to"]) and (r[3] == what or (what[0] == "player" == r[3][0] and names_agree(what[1], r[3][1]))) for r in once(trade_rows)):
+                continue   # (in an uploaded export already)
+            team = {x["from"] for x in evs} | {x["to"] for x in evs}
+            if e["type"] == "move" and not any(x is not e and (x["from"] == e["to"] or (x["type"] != "move" and team >= {x["from"], x["to"]} and {x["from"], x["to"]} & {e["from"], e["to"]})) for x in evs):
+                odd.append(f"{what[1]} went from {NAME[e['from']]} to {NAME[e['to']]} on {d} with nothing coming back (a waiver claim, or half a trade)")
+                continue
+            mine.append((d, e["from"], e["to"], what))
+    return mine, odd
+
+
 @part("moves", "trades, pickups and drops with their dates")
 def moves(P):
     names = {p["id"].strip("*"): p["n"] for p in SITE["players"]}
@@ -827,21 +851,9 @@ def moves(P):
             site.append((m["date"], m["from"], m["to"], what))
             if m["kind"] == "player" and m.get("id"):
                 P.same(names_agree(names.get(m["id"].strip("*"), ""), m["label"]), True, f"the trade of {t['date']}: {m['label']} is linked to {names.get(m['id'].strip('*'))}")
-    mine = list(once(trade_rows))
-    logged = defaultdict(list)
-    for e in MOVES:
-        if e["type"] in ("move", "pick", "cap") and e.get("to") and e.get("from"):
-            logged[e["d"]].append(e)
-    for d, evs in sorted(logged.items()):
-        for e in evs:
-            what = ("pick", e["year"], e["round"], e["orig"]) if e["type"] == "pick" else ("cap", e["amt"]) if e["type"] == "cap" else ("player", names.get(e["id"], e["id"]))
-            if any(abs((day(d) - day(r[0])).days) <= 4 and r[1:3] == (e["from"], e["to"]) and (r[3] == what or (what[0] == "player" == r[3][0] and names_agree(what[1], r[3][1]))) for r in once(trade_rows)):
-                continue   # (in an uploaded export already)
-            team = {x["from"] for x in evs} | {x["to"] for x in evs}
-            if e["type"] == "move" and not any(x is not e and (x["from"] == e["to"] or (x["type"] != "move" and team >= {x["from"], x["to"]} and {x["from"], x["to"]} & {e["from"], e["to"]})) for x in evs):
-                P.note(f"{what[1]} went from {NAME[e['from']]} to {NAME[e['to']]} on {d} with nothing coming back (a waiver claim, or half a trade)")
-                continue
-            mine.append((d, e["from"], e["to"], what))
+    mine, odd = once(all_trades)
+    for x in odd:
+        P.note(x)
     P.same(len(site), len(mine), "how many players, picks and cap amounts have been traded")
     a, b = Counter(site), Counter(mine)
     for x in (a - b):
@@ -1018,9 +1030,168 @@ def games(P):
         P.same((s["best"]["v"], s["best"]["d"], s["best"]["t"], s["best"]["n"]) in v, True, f"the best team day in {s['k']}: {NAME[s['best']['t']]} on {s['best']['d']}")
 
 
+# ------------------------------------------------------------------------------------------------- the pages as drawn (--pages)
+ABBR = {t.get("abbr") or t["code"]: t["code"] for t in CFG["teams"]}
+DRAWN = ["standings", "weekly", "cap", "picks", "history", "players", "rivals", "live"] + [f"team/{t}" for t in TEAMS]
+
+
+def tables(page, *cols):
+    """The rows of every table on a page that has these columns: [{column: cell}], a cell = {x: text, b: [team badges], p: [player ids]}."""
+    out = []
+    for t in SITE["pages"][page]["tables"]:
+        head = [re.sub(r" · \$[\d.]+M$", "", h) for h in t["head"]]
+        if all(c in head for c in cols):
+            out += [{**dict(zip(head, r)), "": r[0]} for r in t["rows"] if len(r) == len(head)]
+    return out
+
+
+def team_of(cell):
+    return ABBR.get(cell["b"][0]) if cell["b"] else None
+
+
+def money(s):
+    """"$8.75M" -> (8.75, half a step of the last digit shown): 8.8 stands for anything from 8.75 to 8.85"""
+    m = re.search(r"(-?)\$(-?)([\d,]+(?:\.(\d+))?)M", s or "")
+    return (float(m[3].replace(",", "")) * (-1 if m[1] or m[2] else 1), 0.5 * 10 ** -len(m[4] or "") + 1e-6) if m else (None, 0)
+
+
+@part("pages", "the numbers as drawn on the pages")
+def pages(P):
+    def shown(cell, mine, msg):   # a rounded amount on a page against the exact one
+        v, half = money(cell)
+        P.same(v if v is None or abs(v - mine) > half else mine, mine, msg)
+
+    def every(page, rows, want=len(TEAMS)):   # a page that changed its columns would otherwise pass unread
+        P.same(len(rows) if len(rows) < want else want, want, f"{page}: rows this check could read")
+        return rows
+    st, text = {r["t"]: r for r in SNAP["standings"]}, {k: x["text"] for k, x in SITE["pages"].items()}
+    wlt = lambda r: "{W}-{L}-{T}".format(**r)  # noqa: E731
+    pct = lambda r: (r["W"] + r["T"] / 2) / max(1, r["W"] + r["L"] + r["T"])  # noqa: E731
+    order = [r["t"] for r in sorted(SNAP["standings"], key=lambda r: r["rank"])]
+    names = {p["id"].strip("*"): p["n"] for p in SITE["players"]}
+    for x in SITE["errs"]:
+        P.same(x, None, "an error while the pages were drawn")
+    # Standings, Weekly Report
+    if st:
+        div, top = {t["code"]: t["div"] for t in SNAP["teams"].values()}, st[order[0]]
+        rows = every("Standings", tables("standings", "Team", "W-L-T", "Win%", "GB"))
+        P.same([team_of(r["Team"]) for r in rows], order, "Standings: the order of the teams")
+        for r in rows:
+            s = st[team_of(r["Team"])]
+            gb = ((top["W"] - s["W"]) + (s["L"] - top["L"])) / 2
+            P.same((r["W-L-T"]["x"], num(r["Win%"]["x"]), 0 if r["GB"]["x"] == "–" else num(r["GB"]["x"]), r["Div"]["x"]), (wlt(s), round(pct(s) + 1e-9, 3), gb, div[s["t"]]), f"Standings: {NAME[s['t']]}'s record, win %, games back and division")
+        R = once(results)
+        for r in tables("weekly", "Team", "W-L-T", "This week") if R and sum(st[order[0]][k] for k in "WLT") == len(R) * len(CATS) else []:
+            t = team_of(r["Team"])
+            P.same((r["W-L-T"]["x"], r["This week"]["x"]), (wlt(st[t]), "-".join(map(str, R[-1]["score"][t]))), f"Weekly Report: {NAME[t]}'s record and last week")
+    # Contracts & Cap
+    C, D = once(contracts), once(dead_cap)
+
+    def owed(t, y):
+        pay = sum(v[y] for i, v in C["years"].items() if SNAP["rosters"][i]["gm"] == t and isinstance(v[y], (int, float)) and (y or SNAP["rosters"][i]["slot"] not in ("IR", "M")))
+        return pay + sum(v[y] for k, v in D.items() if k[0] == t)
+
+    def own_cap(t, y):
+        return SNAP["caps"][t] / 1e6 if y == 0 and t in (SNAP.get("caps") or {}) else CFG["capByYear"][YEARS[y]]
+    for r in every("Contracts & Cap", tables("cap", "Team", "Players", YEARS[0])):
+        t = team_of(r["Team"])
+        P.same(r["Players"]["x"], str(sum(1 for q in SNAP["rosters"].values() if q["gm"] == t)), f"Contracts & Cap: {NAME[t]}'s players")
+        for y, lab in enumerate(YEARS):
+            if lab in r:
+                shown(r[lab]["x"], owed(t, y), f"Contracts & Cap: {NAME[t]}'s committed money in {lab}")
+                left = re.search(r"(-?\$[\d.]+M) (left|over)", r[lab]["x"])
+                P.same(bool(left), True, f"Contracts & Cap: {NAME[t]}'s space in {lab} is there")
+                if left:
+                    shown(left[1], (own_cap(t, y) - owed(t, y)) * (1 if left[2] == "left" else -1), f"Contracts & Cap: {NAME[t]}'s space in {lab}")
+    dead = {(team_of(r["Team"]), " ".join(plain(r["Player"]["x"]))): [money(r[y[2:]]["x"])[0] or 0 for y in YEARS] for r in tables("cap", "Team", "Player", "Source", YEARS[0][2:])}
+    for k in sorted(set(dead) | set(D)):
+        near = k in dead and k in D and all(abs(x - y) < 0.0051 for x, y in zip(dead[k], D[k]))
+        P.same(D[k] if near else dead.get(k), D.get(k), f"Contracts & Cap: {NAME.get(k[0])}'s penalty for {k[1].title()}")
+    # Draft Picks: who owns each
+    own = {(x["year"], x["round"], x["orig"]): x["owner"] for x in SNAP["picks"]}
+    got = {}
+    for r in every("Draft Picks", tables("picks", "Original team")):
+        for h, c in r.items():
+            m = re.match(r"(\d{4}) R(\d)$", h)
+            if m:
+                got[int(m[1]), int(m[2]), team_of(r["Original team"])] = team_of(r["Original team"]) if c["x"] == "own" else team_of(c)
+    P.same(len(got) or None, len(own) or None, "Draft Picks: how many picks the page has")
+    for k in sorted(set(own) & set(got)):
+        P.same(got[k], own[k], f"Draft Picks: who has the {k[0]} round {k[1]} pick of {NAME[k[2]]}")
+    # Trade History: what each side of each trade received, and the day
+    deals = []   # (the date shown, team, its part of the card)
+    for c in SITE["pages"]["history"]["cards"]:
+        m = re.match(r"([A-Z][a-z]{2} \d+(?:[-–][\w ]+)?, \d{4}) ", c["x"])
+        if m:
+            body = c["x"].split("Since the trade")[0].split("What became of it")[0]
+            cut = sorted((x.start(), CODE[n]) for n in NAME.values() for x in re.finditer(re.escape(n) + " received", body))
+            deals += [(m[1], t, body[i:(cut[j + 1][0] if j + 1 < len(cut) else len(body))]) for j, (i, t) in enumerate(cut)]
+    nice = lambda d: f"{day(d):%b} {day(d).day}, {day(d).year}"  # noqa: E731
+    for d, frm, to, what in once(all_trades)[0]:
+        def has(x):
+            if what[0] == "pick":
+                return (what[1:]) in [(int(a), int(b), CODE.get(c, c)) for a, b, c in re.findall(r"(\d{4}) R(\d) \(([^)]+)\)", x)]
+            if what[0] == "cap":
+                return any(abs(float(v) - what[1] / 1e6) < 0.006 for v in re.findall(r"Cap space \$([\d.]+)M", x))
+            return " ".join(plain(what[1])) in " ".join(plain(x))
+        hit = [w for w, t, x in deals if t == to and has(x)]
+        day_ok = any(w == nice(d) or re.search(r"\d[-–]", w) for w in hit)   # ("Dec 15–22": seen after a gap in the record)
+        P.same(nice(d) if day_ok else ", ".join(hit) or None, nice(d), f"Trade History: {NAME[to]} received {' '.join(map(str, what[1:]))} from {NAME[frm]}")
+    # Players: owner, contract, salary and career games of everybody on a team
+    seen = set()
+    for r in tables("players", "Player", "Owner", "Contract", "Salary", "Career GP"):
+        i = r["Player"]["p"][0].strip("*") if r["Player"]["p"] else None
+        q = SNAP["rosters"].get(i)
+        seen.add(i)
+        if not q:
+            P.same(team_of(r["Owner"]), None, f"Players: {names.get(i, i)}'s owner")
+            continue
+        P.same((team_of(r["Owner"]), r["Contract"]["x"]), (q["gm"], q["ct"]), f"Players: {names.get(i, i)}'s owner and contract")
+        shown(r["Salary"]["x"], C["years"][i][0] or 0, f"Players: {names.get(i, i)}'s salary")
+    P.same(sorted(names.get(i, i) for i in set(SNAP["rosters"]) - seen), [], "Players: rostered players who aren't in the table")
+    # Rivalries: the all-play table, a team's share of the categories against each other team over every week
+    W = [w for w in once(rebuild) if w["games"]]
+    if W and not any(w["cor"] != "pbp" or not_logged(w["from"], w["to"]) or any(x["est"] for x in w["t"].values()) for w in W):
+        for r in every("Rivalries", tables("rivals", "Team", *ABBR)):
+            a = team_of(r["Team"])
+            for ab, b in ABBR.items():
+                if a != b:
+                    x = [tally(duel(w["v"][a], w["v"][b])) for w in W]
+                    v = 100 * sum(q[0] + q[2] / 2 for q in x) / (len(CATS) * len(W))
+                    P.same(num(r[ab]["x"]), v, f"Rivalries: {NAME[a]} against {NAME[b]}, % of the categories", 0.5 + 1e-6)
+    # Live Scoreboard: every player's week so far
+    L = SITE.get("liveWeek") or {}
+    if L.get("to") and not L.get("est") and not L.get("live") and L["to"] <= max(DAYS, default="") and not not_logged(L["from"], L["to"]):
+        nid = {p["id"]: (p["nhl"], p["pos"]) for p in SITE["players"]}
+        rows = tables("live", "Skater", "GP", "Hit") + tables("live", "Goalie", "GP", "SHO")
+        for r in rows:
+            g, pid = "Goalie" in r, (r.get("Goalie") or r["Skater"])["p"]
+            if not pid or not nid.get(pid[0], (None,))[0]:
+                continue
+            x = sums(nid[pid[0]][0], g, L["from"], L["to"])
+            for h, k in {"GP": "GP", **({"W": "W", "GA": "GA", "SA": "SA", "SHO": "SHO"} if g else {c: c for c in ("G", "A", "PIM", "SOG", "STP", "Hit", "Blk", "Tk")}), **({} if g or x["est"] or L.get("cor") != "pbp" else {"Cor*": "Cor", "Cor": "Cor"})}.items():
+                if h in r:
+                    P.same(num(r[h]["x"]), x[k], f"Live Scoreboard: {names.get(pid[0].strip('*'))}'s {k} this week")
+        P.same(bool(rows) or not any(sums(n, g == "G", L["from"], L["to"])["GP"] for n, g in nid.values() if n), True, "Live Scoreboard: the players' lines are there")
+    # Teams: the record, the place, the roster and the space at the top of each page
+    for t in TEAMS:
+        x, pg = text[f"team/{t}"], SITE["pages"][f"team/{t}"]
+        if st:
+            P.same(wlt(st[t]) in x[:900], True, f"{NAME[t]}'s page has its record, {wlt(st[t])}")
+        n = Counter(q["ct"] for q in SNAP["rosters"].values() if q["gm"] == t)
+        m = re.search(r"(\d+) players \((\d+) MNR\)", x)
+        P.same((int(m[1]), int(m[2])) if m else None, (sum(n.values()), n["MNR"]), f"{NAME[t]}'s page: players, and how many on MNR contracts")
+        tile = next((v for l, v, d in pg["tiles"] if l == "Cap space"), None)
+        if tile:
+            shown(tile, own_cap(t, 0) - owed(t, 0), f"{NAME[t]}'s page: cap space")
+
+
 # ------------------------------------------------------------------------------------------------- run
 def site_facts(*args):
-    r = subprocess.run(["node", os.path.join(ROOT, "tools", "test", "facts_site.js"), *args], cwd=ROOT, capture_output=True, timeout=280)
+    r = subprocess.run(["node", os.path.join(ROOT, "tools", "test", "facts_site.js"), *args], cwd=ROOT, capture_output=True, timeout=540)
+    if r.returncode == 77:
+        print("Playwright's browser isn't on this machine: the pages were not read")
+        sys.exit(77)
     if r.returncode or not r.stdout:
         raise SystemExit("✗ the site's data could not be read: " + r.stderr.decode()[-600:])
     return json.loads(r.stdout)
@@ -1034,9 +1205,12 @@ def main():
     for p in SITE["players"]:   # (what the site leaves out reads as nothing)
         for k in ("nhl", "est", "nt", "fd", "cgp", "ytd", "l14", "s25", "car", "h", "gm", "fs", "ct", "wv", "need"):
             p.setdefault(k, None)
+    drawn = "--pages" in sys.argv
+    if drawn:
+        SITE.update(site_facts("--pages", *DRAWN))
     bad = facts = 0
     for key, what, fn in PARTS:
-        if ARGS and key not in ARGS:
+        if (key == "pages") != drawn or (ARGS and key not in ARGS):
             continue
         P = Part(key, what)
         fn(P)

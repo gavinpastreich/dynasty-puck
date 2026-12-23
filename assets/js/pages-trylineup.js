@@ -217,7 +217,7 @@
     // a link says where to start, but a lineup already being worked on comes back
     if (KEYS.indexOf(q.from) >= 0 && (q.from !== 'set' || S.hasSet) && (q.from === 'beat' || q.lu || q.add || !S.mv[S.from].length)) S.from = q.from;
     if (/^(best|set)$/.test(q.vs)) S.vs = q.vs === 'set' && S.oppSet ? 'set' : 'best';
-    var came = '', aside = null, starts = false;   // the player another page sent, the swaps put aside to show the week with that one alone, and whether your lineup has him already
+    var came = '', aside = null, starts = false, forced = false;   // the player another page sent, the swaps put aside to show the week with that one alone, whether your lineup has him already, and whether the best lineup would leave him on the bench
     if (q.lu) S.open(q); else if (q.add) came = bring(long(q.add)[0]);
     if (!S.link) save(S); if (!S.link && (q.from || q.vs || q.add)) U.setQuery({ from: '', vs: '', add: '' });   // (a page drawn again keeps what was picked since)
     var tried = Object.keys(all().t).length > 0;
@@ -229,6 +229,7 @@
       (S.link ? '<div class="callout small tl-link"><span>' + (me === DP.state.team ? 'A lineup for your team' : 'A lineup for <b>' + esc(U.teamName(me)) + '</b>') + ', from a link. ' + (!DP.state.team ? 'Change what you like: only you see it. For your own lineup, pick your team.' : tried ? 'What you tried yourself is still there.' : 'Change what you like: only you see it.') + '</span> <span class="tl-lb">' +
         (DP.state.team ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: E.opponent(DP.state.team, wi) ? wi + 1 : '' }) + '">' + (tried ? 'Use' : 'Try') + ' my own</a>' : '<button type="button" class="btn sm primary" data-act="pick-team">Pick your team</button>') + (me === DP.state.team ? ' <button type="button" class="btn sm" data-tlkeep>Keep this one</button>' : '') + '</span></div>' : '') +
       (aside ? '<div class="callout small tl-link" id="tl-aside"><span>This starts again from the ' + (S.from === 'best' ? 'site\'s best lineup' : 'same lineup') + ', with ' + esc(P(came).n) + ' in it.</span> <button type="button" class="btn sm" data-tlback>Bring back your swaps</button></div>' : '') +
+      (forced ? '<p class="small muted" id="tl-forced">The best lineup has no place for ' + esc(P(came).n) + ' that week: the Pickup Planner counts that one on the bench. Here you see the starting spot where it costs least.</p>' : '') +
       (S.lost.length ? '<div class="callout warn small" id="tl-lost">' + lostText(S) + '</div>' : '') +
       '<div class="tl-from"><span class="small muted" id="tl-fl">Start from</span><div class="seg" role="group" aria-labelledby="tl-fl"></div></div><div class="card tl-bar"></div><p class="sr-only" role="status" id="tl-say"></p>' +
       '<div class="grid g2 tl-g"><div class="card" id="tl-lu"></div><div class="tl-side"><div class="card" id="tl-do"></div><div class="card flush" id="tl-cats"></div></div></div>';
@@ -249,7 +250,7 @@
       }
       S.fa[id] = 1; if (!S.has(id)) { S.lose(id); return ''; }
       if (S.from === 'best' && p.r) { l = ids(DP.pickupWeek(me, wi, p, S.them(S.vs), S.punt).A); if (l.indexOf(id) < 0) l = null; }
-      if (!l) { var w = best(p, st, ['']); if (!w) { S.lost.push({ n: p.n, why: T.no(st, '', id, wi, me) }); return ''; } l = T.after(st, w.o, id); }
+      if (!l) { var w = best(p, st, ['']); forced = !!w && S.from === 'best'; if (!w) { S.lost.push({ n: p.n, why: T.no(st, '', id, wi, me) }); return ''; } l = T.after(st, w.o, id); }
       var old = S.mv[S.from], two = function (m) { return m.slice(0, 2).join(); }; S.set(l);
       if (old.map(two).join(';') === S.mv[S.from].map(two).join(';')) S.mv[S.from] = old; else if (old.length) aside = { k: S.from, mv: old };   // (the same again: who goes has been picked)
       return id;

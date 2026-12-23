@@ -58,16 +58,25 @@ const SET = async () => {
   for (const phone of size ? [size === 'phone'] : [true, false]) {
     const S = await K.open({ team: 'ROO', phone, size: { width: 1280, height: 860 } }), P = S.page;
     await S.ctx.addInitScript('window.PLACE = ' + PLACE); await P.evaluate('window.PLACE = ' + PLACE);
+    // on a slow phone "Full page" is tapped before the panel's own file is there (his value's history): the list is still the one to come back to
+    let slow = true; await S.ctx.route(/\/data\/[^?]+\.js/, async (r) => { if (slow) await new Promise((f) => setTimeout(f, 700)); r.continue().catch(() => {}); });
+    await K.go(P, 'players'); await P.waitForTimeout(1200);
+    const early = await P.evaluate(async () => { const m = document.getElementById('main'), wait = (ms) => new Promise((f) => setTimeout(f, ms)), files = () => [...document.querySelectorAll('head script[src*="data/"]')].filter((x) => !x._done).length, n0 = files(); m.querySelector('td a[data-pid]').click(); await wait(80); const n = files(); document.querySelector('#modal-bg.qv.open .qv-b a.primary').click(); await wait(150); return [n0, n, DP.keptPages().indexOf(m) >= 0]; });
+    slow = false; await K.settle(P, 8000);
+    if (early[0] || !early[1]) bad.push('players: the check itself: no file of the panel was on its way (' + early + ')'); else if (!early[2]) bad.push((phone ? 'phone' : 'laptop') + ' players: left while the panel was still loading, and not kept for the way back');
     const pages = only || (arg === 'all' ? (await K.routes(P)).filter((r) => !/^player$/.test(r)) : MOST);
     for (const r of pages) {
       await K.go(P, r); const a = await P.evaluate(SET); await K.settle(P, 6000);
       // a name well down the page: scrolled there, then its panel and "Full page"
       const y = await P.evaluate(() => { const L = [...document.querySelectorAll('#main a[data-pid]')].filter((e) => e.getClientRects().length), e = L[Math.floor(L.length * 0.6)]; window.__pid = e ? e.dataset.pid : null; if (e) window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 420); else window.scrollTo(0, 500); return scrollY; });
       await P.waitForFunction(() => !(DP.U.working && DP.U.working(document.getElementById('main'))), null, { timeout: 20000 }).catch(() => {}); await P.waitForTimeout(350);
-      const was = await P.evaluate(STATE);
+      const was = await P.evaluate(STATE); await P.evaluate(() => { window.__main = document.getElementById('main'); });
       if (await P.evaluate(() => { const e = window.__pid && [...document.querySelectorAll('#main a[data-pid]')].filter((x) => x.dataset.pid === __pid && x.getClientRects().length).sort((a, b) => Math.abs(a.getBoundingClientRect().top - 420) - Math.abs(b.getBoundingClientRect().top - 420))[0]; if (!e) return false; e.click(); return true; })) await P.waitForTimeout(80);
       if (!(await P.evaluate(() => { const b = document.querySelector('#modal-bg.qv.open .qv-b a.primary'); if (b) b.click(); return !!b; }))) await P.evaluate(() => DP.go('player', DP.E.P[3].id));
-      await P.waitForFunction(() => /^#\/player\//.test(location.hash) && document.querySelector('#main .phead')); await P.waitForTimeout(450);
+      await P.waitForFunction(() => /^#\/player\//.test(location.hash) && document.querySelector('#main .phead'));
+      // the page waits as it is for the way back; drawn again it only looks the same on a fast machine (every fit is worked out anew)
+      if (r !== 'live' && !(await P.evaluate(() => DP.keptPages().indexOf(__main) >= 0))) bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': not kept for the way back, Back draws it again');
+      await P.waitForTimeout(450);
       await P.goBack(); await P.waitForFunction((h) => location.hash === h, was.address, { timeout: 3000 }).catch(() => {});
       await P.waitForTimeout(150); const soon = await P.evaluate(PLACE); await K.settle(P, 8000); await P.waitForTimeout(phone ? 350 : 250);
       const now = await P.evaluate(STATE), diff = Object.keys(was).filter((k) => k === 'place' ? r !== 'live' && Math.abs(was[k] - now[k]) > NEAR : was[k] !== now[k]);

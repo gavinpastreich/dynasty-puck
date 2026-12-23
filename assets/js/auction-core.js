@@ -510,7 +510,7 @@
     var r = A.room(S, t);
     if (!r) return 'No such team';
     if (r.spotsLeft < 1) return 'No open roster spots left (counting the players you lead)';
-    if (A.capFor(S, t, '') < set.minBid) return 'Not enough budget left to open a bid at the minimum';
+    if (!canOpen(S, t)) return 'Not enough budget left to open a bid at the minimum';
     if (set.nomMode === 'turns') { var cur = S.turn && S.order[S.turn.i]; if (cur !== t) return cur ? 'It\'s ' + nameOf(S, cur) + '\'s turn to nominate' : 'Nobody is on the clock to nominate'; }
     else if ((S.tok[t] || 0) < 1) return 'No nominations left: one comes back when ' + (set.tokenTo === 'winner' ? 'you win a player' : 'a player you put up is sold');
     return '';
@@ -559,7 +559,7 @@
     if (set.extMode !== 'add') { L.ends = Math.max(L.ends, A.addAwake(set, at, ext)); return; }
     if (!ext || L.xg === g) return;
     L.xg = g;
-    var e = A.addAwake(set, L.ends, ext);
+    var e = A.addAwake(set, Math.max(L.ends, at), ext);   // (a clock already run out, its answer late: from now, or the other teams get no time at all)
     if (set.extMax) e = Math.max(L.ends, Math.min(e, A.addAwake(set, at, set.extMax * 1000)));
     L.ends = e;
   }
@@ -645,7 +645,12 @@
   }
   // turns: the next team (after index i) that can nominate; null when nobody can
   A.canTurn = canTurn;
-  function canTurn(S, t) { var r = A.room(S, t); return r && r.spotsLeft >= 1 && A.capFor(S, t, '') >= S.settings.minBid; }
+  function canTurn(S, t) { var r = A.room(S, t); return r && r.spotsLeft >= 1 && canOpen(S, t); }
+  // enough for an opening bid at the minimum, on somebody: with $0.9M left that's only a player it has the hometown discount on
+  function canOpen(S, t) {
+    var min = S.settings.minBid; if (A.capFor(S, t, '') >= min) return true;
+    return S.settings.htdPct > 0 && Object.keys(S.pool).some(function (pid) { return S.pool[pid].htd === t && A.capFor(S, t, pid) >= min && A.available(S, pid); });
+  }
   function nextTurn(S, at, from) {
     if (S.last) { S.turn = null; return; }   // the last players are up: nobody is on the clock to nominate
     var n = S.order.length;
@@ -778,9 +783,10 @@
         var full = S.settings.maxLots && S.lots.length >= S.settings.maxLots;
         if (full && S.turn.ends) { S.turn.ends = 0; changed = true; }
         else if (!full && !S.turn.ends && S.settings.nomSecs) { armTurn(S, at); changed = true; }
-        if (S.turn.ends && at >= S.turn.ends && fromQueue(S, at, S.order[S.turn.i], true)) changed = true;   // its list instead of a missed turn
+        // (first of all: a team that can't use its turn any more hasn't let it go by, which would count towards the pause)
+        if (!canTurn(S, S.order[S.turn.i])) { nextTurn(S, at, S.turn.i); changed = true; }
+        else if (S.turn.ends && at >= S.turn.ends && fromQueue(S, at, S.order[S.turn.i], true)) changed = true;   // its list instead of a missed turn
         else if (S.turn.ends && at >= S.turn.ends) { var t = S.order[S.turn.i]; logE(S, at, { k: 'miss', t: t }); idleTurn(S, at); changed = true; }
-        else if (!canTurn(S, S.order[S.turn.i])) { nextTurn(S, at, S.turn.i); changed = true; }
       }
     }
     if (runQueues(S, at)) changed = true;
@@ -1073,6 +1079,7 @@
           var t0 = S.paused ? S.paused.at : at, same = function (ends) { return ends > t0 ? A.addAwake(nw, t0, A.awakeBetween(old, t0, ends)) : ends; };
           S.lots.forEach(function (l) { l.ends = same(l.ends); (l._u || []).forEach(function (u) { u.ends = same(u.ends); }); });
           if (S.turn && S.turn.ends && !S.paused) S.turn.ends = same(S.turn.ends);
+          if (S.dry) S.dry = same(S.dry);   // (the wait on an empty board too)
         }
         if (nw.nomMode !== old.nomMode && S.status === 'live') {
           delete S.idle; delete S.owe;
@@ -1185,10 +1192,11 @@
           if (!u.post || sameMax(cur, post)) { if (u.pre[x.t]) S.maxes[x.t][L.pid] = { a: u.pre[x.t].a, at: u.pre[x.t].at }; else delete S.maxes[x.t][L.pid]; }
         });
         // the team put back in the lead may have spent that money (or used that spot) since: then it can't be undone
-        var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).length > 0;
+        var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).some(function (k) { return k < A.term(S, L.bid); });   // (a season his contract doesn't reach isn't touched by it)
         // (or may no longer have the minimum bid for each open spot, which no bid of its own could have done)
         var resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money < back.spotsLeft * set.minBid;
-        if (back.spotsLeft < 0 || back.money < 0 || futOver || resv) {
+        // (one who leads him now as well only pays less by it)
+        if (u.by !== keep.by && (back.spotsLeft < 0 || back.money < 0 || futOver || resv)) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
           S.maxes = keep.mx;
           if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each) after what it has spent since. Take him down, or bid for a team, instead';

@@ -238,7 +238,7 @@
     }
     var h = '<p class="small">' + head + '</p><div class="stats" style="margin:6px 0 10px">' +
       DP.statTile('As set in Fantrax', U.fmt(chk.eSet, 2), 'expected cats of 15') + DP.statTile('Optimal', U.fmt(chk.eOpt, 2), 'best ' + U.rule('lineup')) +
-      DP.statTile('Left on the table', U.fmt(Math.max(0, gap), 2), 'expected category wins') + '</div>';
+      DP.statTile('Left on the table', U.fmt(DP.lineupGain(chk), 2), 'expected category wins') + '</div>';
     if (fine) h += '<div class="callout good">✓ Your Fantrax lineup is optimal for this week' + (chk.start.length ? ': the swaps below would be a wash (under 0.05 expected cats)' : '') + '.</div>';
     if (chk.start.length) h += '<div class="grid g2"><div><h3 class="small">Start</h3><ul class="list-plain">' + chk.start.map(function (x) { return '<li>' + ui.pos(x.p) + '<span>' + nm(x) + '</span></li>'; }).join('') + '</ul></div>' +
       '<div><h3 class="small">Sit</h3><ul class="list-plain">' + chk.sit.map(function (x) { return '<li>' + ui.pos(x.p) + '<span>' + nm(x) + (x.p.inj && E.injuredOut(x.p, wi) ? '' : why(x.p)) + '</span></li>'; }).join('') + '</ul></div></div>';   // nm has the injury badge
@@ -364,11 +364,11 @@
             var lo = lg[1] === me ? lg[2] : lg[1], lv = liveOf(me, lo), od = lv && lv.od, ls = lv ? lv.ls : [0, 0, E.NC], nLv = DP.scoreFeed ? DP.scoreFeed.nLive() : 0;
             yOdds = function (od) { return od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + DP.oddsText(me, lo, od, true) + '</div>' + gmLine(sc, me) : ''; };
             if (lv && !od && !sc.final) oddsLater.push({ a: me, b: lo, hero: 1 });
-            live = '<a class="yw-live" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + wkT(sc.week) + (sc.final ? ' final' : ' so far') + U.scEst(sc) + '</div>' +
+            live = '<div class="yw-live"><a class="yw-in" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + wkT(sc.week) + (sc.final ? ' final' : ' so far') + U.scEst(sc) + '</div>' +
               '<div class="yw-score">' + U.teamBadge(me) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(lo) + '</div>' +
               '<div class="small">vs ' + esc(U.teamName(lo)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</div>' +
               '<div data-yodds>' + yOdds(od) + '</div>' +
-              '<div class="yw-flow" data-ywf="' + sc.week + '|' + esc(me) + '|' + esc(lo) + '"></div><div class="small" data-stakes></div></a>';
+              '</a><a class="yw-flow" href="#/live?flow=1" data-ywf="' + sc.week + '|' + esc(me) + '|' + esc(lo) + '"></a><div class="small" data-stakes></div></div>';
           }
           // next lock + to-do list
           var chk = needs || wiL === null ? null : DP.lineupChk(me, wiL), todo = [];
@@ -377,7 +377,7 @@
             if (!chk) todo.push(['warn', '🔒', 'No Fantrax lineup found for ' + wlab + ' yet.', '#/team/' + encodeURIComponent(me)]);
             // swaps worth less than 0.05 expected cats are a wash, not changes (fourth HQ usability test: "3 changes worth
             // 0.0"); every change is named, three at most and then a count (the third went unnamed)
-            else if (chk.start.length && chk.eOpt - chk.eSet >= 0.05) todo.push([chk.eOpt - chk.eSet > 0.3 ? 'bad' : 'warn', '🔒', wlab + ' lineup: ' + chk.start.length + ' change' + (chk.start.length > 1 ? 's' : '') + ' worth ' + U.sgn(chk.eOpt - chk.eSet, 2) + ' expected cats (' + U.fmt(chk.eSet, 2) + ' → ' + U.fmt(chk.eOpt, 2) + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + '; start ' + chk.start.slice(0, 3).map(function (x) { return esc(x.p.n); }).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + ')', '#/team/' + encodeURIComponent(me)]);
+            else if (chk.start.length && chk.eOpt - chk.eSet >= 0.05) todo.push([chk.eOpt - chk.eSet > 0.3 ? 'bad' : 'warn', '🔒', wlab + ' lineup: ' + chk.start.length + ' change' + (chk.start.length > 1 ? 's' : '') + ' worth ' + U.sgn(DP.lineupGain(chk), 2) + ' expected cats (' + U.fmt(chk.eSet, 2) + ' → ' + U.fmt(chk.eOpt, 2) + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + '; start ' + chk.start.slice(0, 3).map(function (x) { return esc(x.p.n); }).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + ')', '#/team/' + encodeURIComponent(me)]);
             if (chk && chk.start.length && chk.eOpt - chk.eSet >= 0.05) { var mn = DP.minorsNote(chk.start.map(function (x) { return x.p; })); if (mn) todo.push(['warn', '⬆', mn, '#/team/' + encodeURIComponent(me)]); if (chk.room) todo.push(['warn', '📋', DP.roomText(chk), '#/team/' + encodeURIComponent(me)]); }
             else if (chk) todo.push(['good', '✓', wlab + ' lineup is optimal (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ')', '#/team/' + encodeURIComponent(me)]);
             if (chk && chk.irCap && chk.irCap.space < 0) todo.push(['bad', '💰', 'Activating those players puts you ' + U.m(-chk.irCap.space) + ' over the cap: clear room first', '#/team/' + encodeURIComponent(me)]);
@@ -473,7 +473,7 @@
             if (!F || F.pts.length < 3 || !document.body.contains(ywf)) return;
             var w = 150, hh = 34, k = F.pts.length - 1, pts = F.pts.map(function (p, i) { return [(4 + i / k * (w - 8)).toFixed(1), (3 + (1 - p.win - p.tie / 2) * (hh - 6)).toFixed(1)]; });
             ywf.innerHTML = '<svg width="' + w + '" height="' + hh + '" viewBox="0 0 ' + w + ' ' + hh + '" aria-label="Win chance after each day"><line x1="0" x2="' + w + '" y1="' + (hh / 2) + '" y2="' + (hh / 2) + '" stroke="var(--line)" stroke-dasharray="3 3"/><polyline points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="none" stroke="var(--tc, var(--accent))" stroke-width="2"/>' +
-              pts.map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.4" fill="var(--tc, var(--accent))"/>'; }).join('') + '</svg><span class="small muted">win chance day by day</span>';
+              pts.map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.4" fill="var(--tc, var(--accent))"/>'; }).join('') + '</svg><span class="small nw">day by day →</span>';
           }, function () { return document.body.contains(ywf); });
         });
       }

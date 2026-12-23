@@ -53,6 +53,8 @@
   DP.poPct = function (x, d) { return U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
   // the lineup check (E.lineupCheck), kept while nothing it reads has changed: it isn't cheap on a phone
   var chkMemo = {};
+  // what the better lineup adds, as the two figures next to it show: 8.15 against 7.43 is 0.72, not the 0.73 their unrounded values give
+  DP.lineupGain = function (chk) { return Math.max(0, (Math.round(chk.eOpt * 100) - Math.round(chk.eSet * 100)) / 100); };
   DP.lineupChk = function (team, wi) {
     var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi);
     var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
@@ -457,6 +459,18 @@
     a = asked[src] = { s: document.createElement('script'), w: [done] };
     a.s.src = src; a.s.onload = a.s.onerror = function () { delete asked[src]; a.w.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); };
     document.head.appendChild(a.s);
+  };
+  // whose line change it is (data/depthlog.js, Daily Faceoff's depth charts): by name, or by the last name, the first letter and the
+  // NHL team: Daily Faceoff's Ben Kindel and Matthew Kessel are Fantrax's Benjamin and Matt. The Lines page and the morning alerts
+  var lnorm = function (s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
+  var near = function (n, team) { var w = String(n).trim().split(/\s+/); return lnorm(w[w.length - 1]) + '|' + lnorm(w[0]).charAt(0) + '|' + team; };
+  var idx = null, idn = null;
+  DP.lineWho = function (name, team, e) {
+    if (!idx) { idx = {}; idn = {}; DP.E.P.forEach(function (p) { var k = lnorm(p.n), q = near(p.n, p.nt || p.t); (idx[k] = idx[k] || []).push(p); (idn[q] = idn[q] || []).push(p); }); }
+    var c = idx[lnorm(name)] || [], at = String((e && (e.to || e.from)) || '').charAt(0);
+    // no player of that name: the one on that NHL team it can be, by position where the move says it (nobody when two fit)
+    if (!c.length) { c = (idn[near(name, team)] || []).filter(function (p) { return e && e.k === 'g' ? p.G : !p.G && (at === 'D' ? p.pos === 'D' : at === 'F' ? p.pos !== 'D' : true); }); return c.length === 1 ? c[0] : null; }
+    return c.filter(function (p) { return (p.nt || p.t) === team; })[0] || c[0] || null;
   };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);

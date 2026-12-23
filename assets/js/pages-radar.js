@@ -295,7 +295,7 @@
     if (p.ht) bio.push(Math.floor(p.ht / 12) + '\'' + (p.ht % 12) + '"' + (p.wt ? ', ' + p.wt + ' lb' : ''));
     if (p.nat) bio.push(p.nat);
     bio.push(dr && dr[2] ? 'Drafted ' + dr[0] + ' #' + dr[2] + ' (R' + dr[1] + ')' : 'Undrafted');
-    var h = '<p><a href="#/radar">← Prospect Radar</a></p>' + (DP.trailBar ? DP.trailBar({ id: 'radar:' + row.key }) : '') + '<div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h1>' + esc(p.n) + ' ' + ui.pos(p) + '</h1><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
+    var h = '<p><a href="#/radar">← Prospect Radar</a></p>' + (DP.trailBar ? DP.trailBar({ id: 'radar:' + row.key }) : '') + '<div class="phead">' + DP.headshot(p) + '<div class="ph-tx"><h1>' + esc(p.n) + ' ' + ui.pos(p) + '</h1><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
       '<div class="u-mts">' + (row.x.owned ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill('MNR') : row.x.inPool ? '<span class="badge info">Unowned</span> in the Fantrax pool' : '<span class="badge warn">Not in Fantrax yet</span> ' + DP.yr(0) + ' NHL draft pick; can\'t be rostered until Fantrax adds him') +
       (row.where ? ' · playing in <b>' + esc(row.where.lg) + '</b>' + (row.where.team && row.where.lg !== 'NHL' ? ' (' + esc(row.where.team) + ')' : '') : '') + '</div></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (DP.watch ? DP.watch.btn(key) : '') + (row.x.inPool ? '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full player page</a>' : '') + (p.nhl ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.nhl.com/player/' + p.nhl + '">NHL.com</a>' : '') + '</div></div>';

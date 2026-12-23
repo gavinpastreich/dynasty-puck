@@ -45,7 +45,7 @@ const G = {
     'check_wjcresults.py',
     'check_sources.py',
     'check_golive.py',
-    'check_lastgood.py',
+    'check_lastgood.py', 'check_teamnames.py',
     'check_nightly.py',
     'check_facts.py',
   ],
@@ -58,6 +58,7 @@ const G = {
     'step_check',
     'links_check',
     'agree_check',
+    ['check_facts.py', ['--pages']],
     'tables_check',
     'tableset_check',
     'stars_check',
@@ -99,7 +100,7 @@ function parts(check, n, what) {
   for (let i = 0; i < n; i++) out.push([check, r.filter((_, j) => j % n === i), 1, what + ', part ' + (i + 1) + ' of ' + n, { SHOTS: path.join(os.tmpdir(), 'dp-shots-' + i) }]);
   return out;
 }
-const file = (n) => /\.py$/.test(n) ? n : n + '.js';
+const file = (n) => /\.py$/.test(n) ? n : !fs.existsSync(path.join(__dirname, n + '.js')) && fs.existsSync(path.join(__dirname, n + '.py')) ? n + '.py' : n + '.js';
 // what a changed file calls for
 const FOR = [[/auction|webpush|push-sw|app-server\/mail/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
   [/^(assets\/|index\.html|sw\.js|data\/)/, ['pages', 'numbers']]];
@@ -117,7 +118,7 @@ const jobs = [], seen = new Set();
 names.forEach((n) => (G[n] || [n]).forEach((j) => {
   const a = Array.isArray(j) ? j : [j], key = a[0] + ' ' + (a[1] || []).join(' '); if (seen.has(key)) return; seen.add(key);
   if (!fs.existsSync(path.join(__dirname, file(a[0])))) { if (G[n]) return; console.error('No check called ' + a[0]); process.exit(2); }   // (a group's check that this branch doesn't have)
-  jobs.push({ name: a[0], args: a[1] || [], w: a[2] || 1, say: a[3] || a[0].replace(/\.py$/, '') + (a[1] && a[1].length ? ' ' + a[1].join(' ') : ''), env: a[4] || {} });
+  jobs.push({ name: /\.py$/.test(file(a[0])) ? file(a[0]) : a[0], args: a[1] || [], w: a[2] || 1, say: a[3] || a[0].replace(/\.py$/, '') + (a[1] && a[1].length ? ' ' + a[1].join(' ') : ''), env: a[4] || {} });
 }));
 // (its slowed-down phone is a setting only Chromium has)
 if (opt('browser') && opt('browser') !== 'chromium') for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].name === 'speed_check') { jobs.splice(i, 1); console.log('– speed_check left out: Chromium only'); }

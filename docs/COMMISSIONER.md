@@ -66,9 +66,9 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | `alerts` | Phone-topic prefix, the league email address, how many hours before a lock the reminder goes out, day and hour (ET) of the weekly email. |
 | `live` | How often the scoreboard is counted during games. Leave it alone. |
 
-**A team changed its name?** Don't change only `name`: the nightly refresh then fails, because the league schedule on file still has the old
-one. Ask Claude, or change three things in one commit: the `name`; the old name added to `oldTeamNames` (`"Old name": "CODE"`); and the
-old name replaced everywhere in `raw/2026-27/h2h_schedule_fantrax.txt`.
+**A team changed its name?** Change its `name`, nothing else (Commissioner Checks says when a team has a new one in Fantrax). The league schedule and old trades on file keep the old name, and the nightly
+refresh works out whose it was. If two teams change theirs in the same week, it can happen that it can't tell them apart: that refresh
+then stops with a message naming both, the site stays as it was, and adding the old names to `oldTeamNames` (`"Old name": "CODE"`) settles it.
 
 ## Files that need you now and then
 
@@ -163,6 +163,10 @@ always win), or the last part of the story's new address as `"resultsStory"`.
 
 **After the free-agent auction, not before.** The auction is set up from the season that just ended; once the site has moved on, it can't
 set up that summer's auction any more (it checks, and refuses). The whole summer in order: [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
+
+**After that summer's rookie draft too.** Once the site is on 2027-28, the 2027 picks count as used: Draft Picks and the trade pages no longer
+have them, no team's value includes them, and a trade link with one leaves it out. Only the board on the Draft Center's **Draft day** tab still works for a
+draft held after the move, with the order set by hand (the site no longer has last season's finish).
 
 The easiest way: give Claude this list and the files. By hand:
 

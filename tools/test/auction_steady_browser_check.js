@@ -23,7 +23,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1366, height: 800 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    onAsk(pg, (d) => { asked.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(pg._say === undefined ? d.defaultValue() : pg._say); });
+    onAsk(pg, (d) => { asked.push(d.message()); if (pg._hold) { pg._hold = 0; pg._held = d; return; } if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(pg._say === undefined ? d.defaultValue() : pg._say); });
     await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast, .toast, .toasts')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
     return pg;
   };
@@ -58,8 +58,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await cm.evaluate(() => { const k = Object.keys(localStorage).find((x) => /aur_form$/.test(x)), d = JSON.parse(localStorage[k]); d.at = 'yesterday'; localStorage[k] = JSON.stringify(d); });
   await form();
   const n2 = await cm.evaluate(() => ({ b: document.querySelectorAll('#aur-sf [data-sb]')[1].value, s: document.querySelectorAll('#aur-sf [data-ss]')[1].value, say: document.querySelector('.aur-kept').innerText }));
-  ok(+n2.b === 50 && n2.s === '9' && /rosters are newer now/.test(n2.say) && /\(3 fields\)/.test(n2.say), 'setup: after newer rosters a budget and open spots typed by hand are still there, and it says so: ' + JSON.stringify(n2));
-  await cm.locator('.aur-kept').scrollIntoViewIfNeeded(); await shot(cm, 'setup-kept'); await cm.click('[data-si=formnew]');
+  ok(+n2.b === 50 && n2.s === '9' && /rosters are newer now/.test(n2.say) && /\(5 fields\)/.test(n2.say), 'setup: after newer rosters a budget and open spots typed by hand are still there, and it says so: ' + JSON.stringify(n2));
+  await cm.locator('.aur-kept').scrollIntoViewIfNeeded(); await shot(cm, 'setup-kept'); await cm.setViewportSize({ width: 390, height: 844 }); await wait(200); await shot(cm, 'setup-kept-phone'); await cm.setViewportSize({ width: 1366, height: 800 }); await cm.click('[data-si=formnew]');
   await cm.evaluate(() => document.querySelectorAll('#aur-sf details').forEach((d) => { d.open = true; })); await cm.uncheck('#aur-scalls');
   await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'commish-pass-1'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
   const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
@@ -145,6 +145,19 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const lf = await cm.evaluate((id) => { const L = DP.AU.v.lots.find((l) => l.id === id); return L ? Math.round((L.ends - DP.AU.now()) / 1000) : -1; }, lot0);
   ok(lf > 80 && lf < 92, `"1,5" minutes back on the clocks is a minute and a half (${lf} s; asked: ${(asked[0] || '').slice(0, 80)})`);
 
+  // a bid that comes in while the commissioner types the reason isn't the one undone: it asks again, by name
+  const ul = await cm.evaluate(() => DP.AU.v.lots.slice(-1)[0].id), raise = (pg) => pg.evaluate(async (id) => { const L = DP.AU.v.lots.find((l) => l.id === id), r = await DP.AU.act({ type: 'bid', lot: id, pid: L.pid, amt: DPA.nextBid(DP.AU.state(), L) }); return r.ok ? '' : r.err; }, ul), lead = () => cm.evaluate((id) => { const L = DP.AU.v.lots.find((l) => l.id === id); return [L.by, L.bid]; }, ul);
+  const [u1, u2] = (await lead())[0] === T1 ? [dk, ph] : [ph, dk]; const r1 = await raise(u1); await caught(cm, await seq(u1)); await wait(300);
+  asked.length = 0; cm._say = 'his slip'; cm._hold = 1; await cm.click(`[data-undo="${ul}"]`); await wait(500); const r2 = await raise(u2); await caught(cm, await seq(u2)); const l1 = await lead();
+  cm._no = 1; cm._held.accept('his slip'); await wait(1200); const l2 = await lead();
+  ok(!r1 && !r2 && l1.join() === l2.join() && asked.length === 2 && /new bid came in/.test(asked[1]), 'a bid that comes in while an undo is being confirmed isn\'t undone in its place: ' + JSON.stringify([r1, r2, l1, l2, asked.map((x) => x.slice(0, 110))]));
+
+  // a bid the commissioner entered for a team is that bid, not a private max its manager never set
+  await go(ph, 'auction-room', '.aur-lot');
+  const cb = await cm.evaluate(async (t) => { const L = DP.AU.v.lots.filter((l) => l.by !== t && !(DP.AU.log.some((e) => e.l === l.id && e.t === t)))[0], r = await DP.AU.act({ type: 'cm.bid', team: t, lot: L.id, pid: L.pid, amt: L.bid + 100 }); return [L.pid, r.ok || r.err]; }, T1); await caught(ph, await seq(cm));
+  const cl = await ph.evaluate((pid) => { const L = DP.AU.v.lots.find((l) => l.pid === pid), n = DP.AU.pool[pid].n, c = [...document.querySelectorAll('.aur-lot')].find((x) => x.innerText.includes(n)); return [L.by, c ? c.innerText.replace(/\s+/g, ' ') : '']; }, cb[0]);
+  ok(cb[1] === true && cl[0] === T1 && /You lead/.test(cl[1]) && !/Your max/.test(cl[1]), 'a bid the commissioner entered for the team isn\'t shown as its own max: ' + cl[1].slice(0, 160));
+
   // ================================================================ the practice room gives the sign-in back
   await go(ph, 'auction-setup', '#aur-pf');
   await ph.selectOption('#aur-pt', T3); await ph.click('#aur-pf button.btn'); await ph.waitForFunction(() => DP.AU.conn.mode === 'practice' && DP.AU.state());
@@ -157,9 +170,27 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await go(ph, 'auction-setup', '#aur-pf'); const rs = await ph.locator('[data-si=resume]').count(); if (rs) await ph.click('[data-si=resume]'); await ph.waitForFunction(() => DP.AU.conn.mode === 'practice');
   ok(await ph.evaluate((t) => DP.AU.me().t === t, T3), 'and "Go back to the practice auction" is as the team they played (' + await ph.evaluate(() => DP.AU.me().t) + ')');
 
+  // the pool empty: it says so, and doesn't ask anybody to put a player up
+  await go(ph, 'auction-room', '#aur-nom'); await ph.evaluate(async () => { for (const p of Object.keys(DP.AU.pool)) if (DPA.available(DP.AU.state(), p)) await DP.AU.act({ type: 'cm.pool', remove: 1, pid: p }); }); await wait(400);
+  const po = await ph.evaluate(() => [document.querySelector('#aur-nom').textContent, document.querySelector('#aur-lots, #main').innerText.includes('Put one up'), !!document.querySelector('#aur-q')]);
+  ok(/Nobody is left to put up/.test(po[0]) && !/You can put a player up now/.test(po[0]) && !po[1] && !po[2], 'with nobody left in the pool, Nominate says so: ' + JSON.stringify(po)); await shot(ph, 'pool-empty');
+
   // how a typed amount is read
   const pm = await cm.evaluate(() => ['2,5', '2.5m', '.9', '$3', '0,900', '0,75', '5,500', '1,000', '12,500', '5500000', '0.900', ',9', '5..5', '2.5.'].map((x) => [x, DP.AU.h.parseM(x)]));
   ok(JSON.stringify(pm.map((x) => x[1])) === JSON.stringify([250, 250, 90, 300, 90, 75, 550, 100, 1250, 550, 90, 90, null, null]), 'amounts as people type them: ' + JSON.stringify(pm));
+
+  // signing out leaves the sign-in form there, not "Looking for the auction…" until a reload
+  const signIn = async (pg, t) => { await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', pws.find((x) => x[0] === nameOf(t))[1]); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live'); };
+  await go(dk, 'auction-setup', '[data-si=out]'); await dk.click('[data-si=out]'); const f3 = await until(dk, () => !!document.querySelector('#aur-lt'));
+  ok(f3, 'signed out on the sign-in page: the form to sign in again is there'); if (!f3) { await dk.reload(); await dk.waitForSelector('#aur-lt'); } await signIn(dk, T2);
+
+  // another tab signed in anew while this one slept and missed it: when the old sign-in ends, this one goes on with the new
+  const tabs = await dk.evaluate(async ([t, password]) => {
+    const c = DP.AU.conn, old = c.token, j = await DP.AU.h.api('POST', '/api/login', { team: t, password }, c.url, null), k = Object.keys(localStorage).find((x) => /aur_conn$/.test(x));
+    localStorage[k] = JSON.stringify({ mode: 'server', url: c.url, token: j.token, me: j.me }); await DP.AU.h.api('POST', '/api/logout', {}, c.url, old); await DP.AU.h.api('GET', '/api/me'); await new Promise((r) => setTimeout(r, 1500));
+    return [j.ok && j.token !== old, DP.AU.live, !!DP.AU.conn.token && DP.AU.conn.token === j.token, JSON.parse(localStorage[k]).token === j.token];
+  }, [T2, pws.find((x) => x[0] === nameOf(T2))[1]]);
+  ok(tabs.join() === 'true,live,true,true', 'a tab whose old sign-in ended goes on with the one made in another tab: ' + tabs.join()); if (tabs[1] !== 'live') { await go(dk, 'auction-setup', '#aur-lt'); await signIn(dk, T2); }
 
   // ================================================================ the board on a TV, and the server gone
   await go(dk, 'auction-board', '.bd-lot'); await dk.click('#aur-fs'); await until(dk, () => document.fullscreenElement); await shot(dk, 'board-full'); proc.kill();
