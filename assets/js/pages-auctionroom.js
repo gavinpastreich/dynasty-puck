@@ -123,16 +123,20 @@
       var steps = [];
       if (AU.pv !== j.view.pv) steps.push(loadPool(my));
       if (AU.seq < j.view.seq) steps.push(catchUp(my));
-      return Promise.all(steps).then(function () { if (my !== gen) return false; if (AU.live !== 'live') AU.live = AU.es ? 'live' : 'polling'; AU.err = ''; emit(); return true; });
+      return Promise.all(steps).then(function () { if (my !== gen) return false; if (AU.live !== 'live') AU.live = AU.es && AU.es._got ? 'live' : 'polling'; AU.err = ''; emit(); return true; });
     });
   }
   // one live stream per room at a time. The retry timer and the 20-second check can both find the stream gone and both
   // ask for one while the first ticket is on its way: the room then held two streams, each getting every bid (the dress
   // rehearsal, 15 browsers behind Caddy, found a room with two open after a server restart)
-  var opening = 0;
+  // Some fronts never let a live stream through (Cloudflare says so of its free quick tunnels, tools/auction-server/test-night.js):
+  // it opens or hangs, and the first message, which the server sends at once, doesn't come. The room said "Live" and showed
+  // other teams' bids up to 30 seconds late. AU.deaf: since when; the room then asks every 3 seconds, and tries the stream
+  // again once a minute
+  var opening = 0, deafT = null;
   function streamUp() { return !!AU.es && AU.es.readyState !== 2; }
   function openStream(my) {
-    if (!window.EventSource || my !== gen || opening === my || streamUp()) return;
+    if (!window.EventSource || my !== gen || opening === my || streamUp() || (AU.deaf && Date.now() - AU.deaf < 60000)) return;
     opening = my;
     var done = function () { if (opening === my) opening = 0; };
     api('POST', '/api/ticket', {}).then(function (j) {
@@ -143,7 +147,7 @@
       AU.es = es;
       // when this stream last said anything: the server's heartbeat (every 10 s) or a change. _hb: this server sends
       // heartbeats, said in its first message (an older one doesn't, and its quiet stream is fine)
-      es._last = Date.now(); es._hb = 0;
+      es._last = es._at = Date.now(); es._hb = es._got = 0;
       es.addEventListener('open', function () { es._last = Date.now(); });
       es.addEventListener('hb', function () { es._last = Date.now(); es._hb = 1; });
       es.addEventListener('s', function (ev) {
@@ -151,7 +155,7 @@
         es._last = Date.now();
         var d; try { d = A.fromServer(ev.data); } catch (e) { return; }
         if (d.hb) es._hb = 1;
-        backoff = 1000;
+        es._got = 1; AU.deaf = 0; backoff = 1000;
         if (setView(d.view, d.log, true) === 'reset') { es.close(); if (AU.es === es) AU.es = null; refresh(my).then(function (ok) { if (ok && my === gen) openStream(my); else if (my === gen) retry(my); }); return; }
         AU.live = 'live'; AU.err = '';
         var steps = [];
@@ -179,7 +183,7 @@
   function stop() {
     gen++;
     if (AU.es) { AU.es.close(); AU.es = null; }
-    clearInterval(pollT); clearInterval(wdT); clearTimeout(retryT); clearInterval(practT); pollT = wdT = practT = null;
+    clearInterval(pollT); clearInterval(wdT); clearInterval(deafT); clearTimeout(retryT); clearInterval(practT); pollT = wdT = deafT = practT = null;
   }
   AU.start = function () {
     stop();
@@ -202,12 +206,13 @@
     wdT = setInterval(function () {
       var es = AU.es;
       if (my !== gen || !es || es.readyState === 2) return;
-      // still connecting after 30 s (a request a proxy holds) counts as dead too
-      var quiet = Date.now() - es._last, dead = es.readyState === 0 ? quiet > 30000 : es._hb && quiet > 25000;
-      if (!dead) return;
-      es.close(); AU.es = null; AU.live = 'reconnecting'; emit();
+      if (es._got ? !es._hb || Date.now() - es._last <= 25000 : Date.now() - es._at <= 12000) return;
+      if (!es._got) AU.deaf = Date.now();
+      es.close(); AU.es = null; AU.live = AU.deaf ? 'polling' : 'reconnecting'; emit();
       refresh(my).then(function (ok) { if (my !== gen) return; if (ok) openStream(my); else retry(my); });
     }, 5000);
+    var asking = false, asked = function () { asking = false; };
+    deafT = setInterval(function () { if (my !== gen || !AU.deaf || asking) return; asking = true; refresh(my).then(asked, asked); }, 3000);
   };
   // what this device has seen of the auction: marked when the page is hidden (the phone locked, the tab closed), so the
   // room can say what happened since when it's back (manager usability test: coming back after hours said nothing)
@@ -763,7 +768,7 @@
       if (AU.err) return '<div class="callout warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b> <a href="#/auction-setup">Sign in</a></div>';
       return '<div class="callout">You\'re not in an auction yet. <a href="#/auction-setup">Sign in with your team\'s password</a>, or <a href="#/auction-setup">try the practice room</a> (bots, on this device only).</div>';
     }
-    var dot = { live: ['good', 'Live'], polling: ['warn', 'Connected (checking every 20 s)'], connecting: ['warn', 'Connecting…'], reconnecting: ['warn', 'Reconnecting… (bids you made are safe on the server)'], down: ['bad', AU.err || 'Can\'t reach the server'], practice: ['info', 'Practice room: on this device only, bots bid against you'], out: ['bad', 'Signed out'] }[AU.live] || ['warn', AU.live];
+    var dot = { live: ['good', 'Live'], polling: ['warn', 'Connected (checking every ' + (AU.deaf ? 3 : 20) + ' s)'], connecting: ['warn', 'Connecting…'], reconnecting: ['warn', 'Reconnecting… (bids you made are safe on the server)'], down: ['bad', AU.err || 'Can\'t reach the server'], practice: ['info', 'Practice room: on this device only, bots bid against you'], out: ['bad', 'Signed out'] }[AU.live] || ['warn', AU.live];
     h += '<div class="aur-bar"><span class="aur-dot ' + dot[0] + '" aria-hidden="true"></span><span class="aur-conn">' + esc(dot[1]) + '</span>';
     if (v) {
       h += '<span class="aur-st">' + esc(v.settings.name) + ' · ';

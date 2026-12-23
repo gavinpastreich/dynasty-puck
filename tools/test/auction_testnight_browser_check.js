@@ -4,7 +4,7 @@
    things on the checklist against the computer's teams, a problem report, and the commissioner reading it and starting over.
    Usage: node tools/test/auction_testnight_browser_check.js [folder for pictures] */
 'use strict';
-const { chromium } = require('playwright'), cp = require('child_process'), fs = require('fs'), path = require('path'), os = require('os');
+const { chromium } = require('playwright'), cp = require('child_process'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const REPO = path.resolve(__dirname, '../..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-tn-')), SHOT = process.argv[2] || DIR, PORT = 9640 + Math.floor(Math.random() * 40);
 let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? pass++ : fail++; };
 (async () => {
@@ -49,6 +49,18 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  �
   await cm.waitForFunction(() => /The clock jumped/.test(document.querySelector('#aur-crep').textContent), null, { timeout: 8000 }).catch(() => {});
   ok(/The clock jumped when I came back/.test(await cm.textContent('#aur-crep')), 'the report shows on the commissioner\'s page by itself: ' + (await cm.textContent('#aur-crep li')).replace(/\s+/g, ' ').slice(0, 140));
   await cm.evaluate(() => document.querySelector('#aur-ctest').scrollIntoView()); await snap(cm, 'tn-cards');
+  // ------------------------------------------------ a front that never lets the live stream through, as Cloudflare says of its quick tunnels
+  const HP = PORT + 100, held = http.createServer((q, r) => {
+    if (q.method === 'GET' && q.url.startsWith('/api/events')) return;   // never answered
+    const u = http.request({ host: '127.0.0.1', port: PORT, path: q.url, method: q.method, headers: q.headers }, (x) => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }); u.on('error', () => r.destroy()); q.pipe(u);
+  }).listen(HP, '127.0.0.1');
+  const w = await mk('held'); await w.goto('http://localhost:' + PORT + '/#/auction-setup?server=' + encodeURIComponent('http://localhost:' + HP)); await w.waitForSelector('#aur-lt');
+  await w.selectOption('#aur-lt', { label: pws[5][0] }); await w.fill('#aur-lp', pws[5][1]); await w.click('#aur-lf2 button');
+  const slow = await w.waitForFunction(() => /every 3 s/.test((document.querySelector('.aur-conn') || {}).textContent), null, { timeout: 25000 }).then(() => 1, () => 0);
+  ok(slow, 'no live stream: the room says it checks every 3 seconds: ' + await w.textContent('.aur-conn').catch(() => ''));
+  let worst = 0; for (let i = 0; i < 3; i++) { const x = 'late? ' + i; await act({ type: 'chat', text: x }); const t0 = Date.now(); await w.waitForFunction((y) => DP.AU.log.some((e) => e.x === y), x, { timeout: 25000 }).catch(() => {}); worst = Math.max(worst, Date.now() - t0); }
+  ok(worst < 6000, 'and what others do shows within seconds (' + (worst / 1000).toFixed(1) + ' s)');
+  await w.context().close(); held.close(); held.closeAllConnections();
   // ------------------------------------------------ over again
   await cm.click('[data-test="reset"]'); await m.waitForFunction(() => DP.AU.v && DP.AU.v.status === 'setup' && !DP.AU.v.lots.length, null, { timeout: 10000 }).catch(() => {});
   ok(await m.evaluate(() => DP.AU.v.status === 'setup' && !DP.AU.v.lots.length && !DP.AU.log.some((e) => e.k === 'open') && DP.AU.me().t) === team, 'started over: the phone follows by itself, still signed in');

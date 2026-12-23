@@ -591,7 +591,8 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
    - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts. The server
      sends a heartbeat on each room's live stream every 10 seconds; a room that hears nothing for 25 seconds opens a new
-     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute.
+     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute. Where no
+     live stream gets through at all, the room checks every 3 seconds and says so at the top.
    - A bid sent just as a phone switches networks (Wi-Fi to cell) is sent again by itself, up to twice. Each move carries
      a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
      works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
