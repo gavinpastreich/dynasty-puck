@@ -75,6 +75,7 @@ const G = {
     'settings_check',
     'moved_check',
     'newlook_check',
+    'look_check',
     'review_check', 'pastseasons_check',
     'switch_check',
     'parts_check', 'firstpage_check', 'moredata_check', 'offline_check',

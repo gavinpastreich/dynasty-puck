@@ -85,7 +85,7 @@
         'Age-adjusted estimate ' + U.fmt(t.from.adj, 0) + ' → <b>' + U.fmt(t.to.adj, 0) + '</b> pts/82 from ' + esc(U.season(t.from.season)) + ' to ' + esc(U.season(t.to.season)) + ' (' + (t.d >= 0 ? '+' : '') + Math.round(t.rel * 100) + '%), ' + esc(t.to.lg.join(' + ')) + ', ' + t.to.gp + ' GP' + (t.to.gp < 30 ? ' <span class="muted">(a small sample so far: treat it as a first sign)</span>' : '') + '.' + (t.jump ? ' He has since made the jump to the NHL.' : '') + '</p>';
     }
     h += '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Season</th><th class="num">Age</th><th>Leagues</th><th class="num">GP</th><th class="num">NHLe</th><th class="num">× age</th><th class="num">Estimate</th></tr></thead><tbody>' + D.rows.map(function (o) {
-      return '<tr><td>' + esc(U.season(o.season)) + '</td><td class="num">' + (o.age === null ? '–' : U.fmt(o.age, 1)) + '</td><td class="small">' + esc(o.lg.join(', ')) + '</td><td class="num">' + o.gp + '</td><td class="num">' + U.fmt(o.pace, 1) + '</td><td class="num">' + U.fmt(o.mult, 2) + '</td><td class="num"><b>' + U.fmt(o.adj, 0) + '</b></td></tr>';
+      return '<tr><td class="nw">' + esc(U.season(o.season)) + '</td><td class="num">' + (o.age === null ? '–' : U.fmt(o.age, 1)) + '</td><td class="small">' + esc(o.lg.join(', ')) + '</td><td class="num">' + o.gp + '</td><td class="num">' + U.fmt(o.pace, 1) + '</td><td class="num">' + U.fmt(o.mult, 2) + '</td><td class="num"><b>' + U.fmt(o.adj, 0) + '</b></td></tr>';
     }).join('') + '</tbody></table></div></div>';
     return h;
   };
