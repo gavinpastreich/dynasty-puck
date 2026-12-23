@@ -356,6 +356,7 @@
   DP.openPlayer = function (id) {
     var p = DP.E.byId[id];
     if (!p) return;
+    if (DP.partDue && DP.partDue('more')) { DP.loadPart('more', function () { DP.openPlayer(id); }); return; }   // a second after the first page, at most
     if (DP.noteRecent) DP.noteRecent(p.id);
     ui.modal(DP.playerHtml(p, false));
     fillCareer();

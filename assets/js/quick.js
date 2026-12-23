@@ -89,6 +89,7 @@
   };
   DP.quickPros = function (id, nameOnly) { var i = id.indexOf(':'), f = i > 0 && DP.quickFor && DP.quickFor[id.slice(0, i)]; return f ? f(id.slice(i + 1), nameOnly) : null; };
   function prosView(id) {
+    if (DP.partDue && DP.partDue('more')) { DP.loadPart('more', function () { if (!prosView(id)) location.hash = '#/' + id.replace(':', '?p='); }); return true; }   // the Radar's and the draft's data is a second away
     var x = DP.quickPros(id); if (!x) return false;
     show('<div class="qv-grab" aria-hidden="true"></div>' + x.html + '<details class="fine qv-set"><summary>What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>' + (DP.trailBar ? DP.trailBar(x) : ''));
     return true;

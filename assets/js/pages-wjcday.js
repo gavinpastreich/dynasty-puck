@@ -20,6 +20,7 @@
   // ------------------------------------------------------------ the file
   var wait = null, asked = false;
   DP.loadWjcLog = function (done) {
+    if (DP.partDue && DP.partDue('more')) { DP.loadPart('more', function () { DP.loadWjcLog(done); }); return; }   // draft picks nobody owns are in it
     if (DP.wjcLog || asked) return done(DP.wjcLog || null);
     if (wait) { wait.push(done); return; }
     wait = [done];

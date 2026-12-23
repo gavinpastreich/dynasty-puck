@@ -230,7 +230,7 @@ Added December 23, 09:30 UTC, from the helpers' own lists of what they'd do next
 | 12.5 | **Team Hub in cards you can move and hide**, building only the open tab | The Dashboard has it now; Team Hub is the page people live on, and the slowest to build | M |
 | 12.6 | The signed-out auction pages each say what they hold (Market, Board, Bid history, Results), not all the same sentence | A manager who follows a link before the auction learns nothing there | S |
 | 12.7 | **A test evening by strangers:** three made-up managers who never saw the room get only the invitation and the quick guide, on a phone | The last thing to find out before real people try it | M |
-| 12.8 | **The data every page loads:** league.js is 425 KB of a first visit; find what only one page needs and load it there | It is now the biggest part of the first download | M |
+| 12.8 | **Done.** **The data every page loads:** league.js is 425 KB of a first visit; find what only one page needs and load it there | It is now the biggest part of the first download. Now: 343 KB of data before the first page instead of 625, the rest right after it; on a slow phone the first page is there after 6.2 s (this morning 7.7, the live site 8.7) | M |
 
 ## Ready for New Year's?
 

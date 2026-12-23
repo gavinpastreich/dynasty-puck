@@ -710,6 +710,15 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   what is in it, except behind a check (`if (DP.AU)`); a page of the app that needs a part is named in `USES` in app.js (the
   Offseason Planner). A part fits only the app it was built with: after a release it reloads an older page, once. Test:
   `node tools/test/parts_check.js`. New news goes on top of `DP.NEWS` in pages-info.js; move the last ones to pages-about.js now and then.
+- **Data in two files (2026-12-23).** Where index.html has the comment `<!-- data: ... -->`, bundle_site.py also publishes the nightly data
+  as `data/start.js` (343 KB on the wire: what every page and the value model need) and `data/more.js` (281 KB: the Radar's history and
+  headlines, the draft class, last summer's draft, and players' season lines, career lines, Tk/Cor details, height and weight). The app
+  fetches more.js right after its first page, as the part `more`; pages that read any of it are listed next to `USES` in app.js and wait for
+  it, a player card or prospect panel opened in that second waits too. Career and season lines of players under 26.5, MNR and ELC1 stay in
+  start.js, because `E.prospect` values them. The separate files stay published, and tools, tests and the auction server read those.
+  A new page that uses `DP.radar`, `DP.draft`, `p.h`, `p.car`, `p.tkc`, `p.slug`, `p.ht` or `p.wt`: add its route there. Test:
+  `node tools/test/moredata_check.js` names every read that comes too early, and compares pages and values with the whole data.
+  A first visit on a slow phone (1.6 Mbit/s, a quarter of this machine's speed): live site 8.7 s, with the code in parts 7.7 s, with this 6.2 s.
 
 ### Releases and devices that already know the site (2026-12-23)
 - **Going live and back**: `docs/GO_LIVE.md`, `tools/go_live.sh check | prepare | switch | back` (works in this checkout, prints the push,

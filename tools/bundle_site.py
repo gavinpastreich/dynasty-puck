@@ -16,11 +16,24 @@ assets/js/app.js (partOf, loadPart) fetches it then. index.html tells it where, 
 pages: the ones its files define with DP.pages[...]. A part only fits the app it was built with. An app opened before a
 release and used after it would fetch the new part, so a part starts by comparing: another release, and the page reloads
 once instead of running it.
+
+The nightly data is split the same way when index.html has the comment <!-- data: ... --> above its data scripts:
+
+  data/start.js   what every page needs: data/league.js and data/prospects.js without the fields below, and the small files
+  data/more.js    the rest: MORE_FILES, last year's draft class and the MORE fields of the players (season and career lines,
+                  only read by a player's own page and a few others). The app fetches it right after its first page
+                  (loadPart('more')); the pages that read any of it wait for it (USES in assets/js/app.js)
+
+assets/js/engine.js values young players from their career lines, so those stay in start.js (KEEP). tools/test/parts_check.js
+compares every page with the whole data, and counts any read of a field that hasn't come yet.
 The separate files stay published. Without terser (no network) the site keeps its separate scripts, parts and all.
 """
 import hashlib, json, os, re, subprocess, sys
 
 TAG = r'<script src="(assets/js/[^"]+)"></script>'
+DATA = r'[ \t]*<script src="data/([\w-]+)\.js"></script>\n'
+MORE_FILES = ('radar', 'draft')
+MORE = ('h', 'car', 'tkc', 'slug', 'ht', 'wt')
 TERSER = ['npx', '--yes', 'terser@5.36.0']
 
 
@@ -35,6 +48,70 @@ def put_together(d, files, plain):
     if r.returncode or not r.stdout.strip():
         raise OSError((r.stderr or b'terser wrote nothing').decode(errors='replace').strip().split('\n')[-1])
     return r.stdout
+
+
+def literal(v):
+    """A value as JavaScript: big ones as JSON.parse('...'), which browsers read in about two thirds of the time."""
+    t = json.dumps(v, ensure_ascii=False, separators=(',', ':'))
+    return t if len(t) < 20000 else "JSON.parse('" + t.replace('\\', '\\\\').replace("'", "\\'").replace('\u2028', '\\u2028').replace('\u2029', '\\u2029') + "')"
+
+
+def read_data(d, name):
+    """A file of the nightly data: [(what comes before the value, the value), ...], line by line (DP.players=[...];)."""
+    out = []
+    for line in open(os.path.join(d, 'data', name + '.js'), encoding='utf-8').read().split('\n'):
+        line = re.sub(r'^window\.DP=window\.DP\|\|\{\};', '', line.strip())
+        m = re.match(r'(DP\.\w+)=([\[{].*[\]}]);?$', line)
+        if m:
+            out.append((m.group(1), json.loads(m.group(2))))
+        elif line and not re.match(r'/\*.*\*/$', line):
+            raise ValueError('data/%s.js: neither a value nor a comment: %s' % (name, line[:60]))
+    return out
+
+
+def split_data(d, html):
+    """Writes data/start.js and data/more.js; returns {'start': its address, 'more': its address}, or None to leave the data as it is."""
+    names = re.findall(DATA, html)
+    if '<!-- data:' not in html or 'league' not in names:
+        return None
+    try:
+        first, rest, built = [], [], ''
+        for n in names:
+            for k, v in read_data(d, n):
+                if k == 'DP.meta':
+                    built = v['built']
+                if n in MORE_FILES:
+                    rest.append('%s=%s;' % (k, literal(v)))
+                    continue
+                if k == 'DP.players':
+                    ids, more = set(), {}
+                    y = int(built[:4]) + (int(built[5:7]) - 1) / 12.0 + int(built[8:10]) / 365.0
+                    for p in v:
+                        if p['id'] in ids:
+                            raise ValueError('two players with the id ' + p['id'])
+                        ids.add(p['id'])
+                        b = p.get('dob')
+                        age = y - (int(b[:4]) + (int(b[5:7]) - 1) / 12.0 + int(b[8:10]) / 365.0) if b else 0
+                        # the value model: career and season lines of anybody under 25 (26.5 here, to be sure), and of prospects
+                        young = age < 26.5 or p.get('ct') in ('MNR', 'ELC1')
+                        out = {f: p.pop(f) for f in MORE if f in p and not (young and f in ('h', 'car'))}
+                        if out:
+                            more[p['id']] = out
+                    rest.append('(function(m){DP.players.forEach(function(p){var x=m[p.id],k;for(k in x)p[k]=x[k]})})(%s);' % literal(more))
+                if k == 'DP.prospects':
+                    late = {j: v.pop(j) for j in list(v) if re.match(r'draft\d{4}$', j)}
+                    rest.append('(function(m){for(var k in m)DP.prospects[k]=m[k]})(%s);' % literal(late))
+                first.append('%s=%s;' % (k, literal(v)))
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print('%s keeps its separate data files (%s)' % (d, e))
+        return None
+    say = {}
+    for name, lines in (('start', first), ('more', rest + ['if(DP.E)DP.E._pool=null;DP.dataMore=1;'])):
+        js = ('window.DP=window.DP||{};\n' + '\n'.join(lines) + '\n').encode()
+        open(os.path.join(d, 'data', name + '.js'), 'wb').write(js)
+        say[name] = 'data/%s.js?v=%s' % (name, sha(js))
+    print('Data: %s' % ', '.join('%s.js %d KB' % (n, round(os.path.getsize(os.path.join(d, 'data', n + '.js')) / 1024)) for n in say))
+    return say
 
 
 def main():
@@ -66,6 +143,11 @@ def main():
             pages += re.findall(r"DP\.pages(?:\.|\[')([\w-]+)(?:'\])? = \{", open(os.path.join(d, f), encoding='utf-8').read())
         say[k] = {'src': 'assets/%s.min.js?v=%s' % (k, sha(js)), 'pages': pages}
     open(os.path.join(d, 'assets', 'app.min.js'), 'wb').write(code)
+    data = split_data(d, html)
+    if data:
+        say['more'] = {'src': data['more'], 'pages': []}
+        html = re.sub(DATA, lambda m, n=[]: (n.append(1), '  <script src="%s"></script>\n' % data['start'] if len(n) == 1 else '')[1], html)
+        html = re.sub(r'[ \t]*<!-- data:.*?-->\n', '', html, flags=re.S)
     head = '  <script>window.dpApp = %s; window.dpParts = %s;</script>\n' % (json.dumps(v), json.dumps(say)) if say else ''
     seen = []
 

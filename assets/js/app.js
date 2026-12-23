@@ -243,15 +243,19 @@
   DP.pages = DP.pages || {};
   // The published site keeps the auction room's code in a file of its own (window.dpParts, written by tools/bundle_site.py):
   // it is fetched with the first page that needs it. With the separate scripts (a checkout, the tests) all of it is there.
-  // A page of a part is listed like any other, in the menu and the search, before its code has come
-  var CODE = window.dpParts || {}, USES = { offseason: 'auction' };   // (a page of the app itself that also uses a part)
+  // A page of a part is listed like any other, in the menu and the search, before its code has come.
+  // 'more' is data, not code: what few pages read (career and season lines, the Radar's history and headlines, the draft
+  // class). It is fetched right after the first page; the pages listed here wait for it
+  var CODE = window.dpParts || {}, USES = { offseason: ['auction'] };   // (pages of the app itself that also use a part)
+  'player radar draft mock luck weekly wjc mypage rules data'.split(' ').forEach(function (r) { USES[r] = (USES[r] || []).concat('more'); });
   Object.keys(CODE).forEach(function (k) { CODE[k].pages.forEach(function (r) { if (!DP.pages[r]) DP.pages[r] = { part: k }; }); });
-  function partOf(route) { var k = (DP.pages[route] || {}).part || USES[route]; return k && CODE[k] && !CODE[k].here ? k : null; }
+  function partOf(route) { return [(DP.pages[route] || {}).part].concat(USES[route] || []).filter(function (k) { return k && CODE[k] && !CODE[k].here; })[0] || null; }
+  DP.partDue = function (k) { return !!(CODE[k] && !CODE[k].here && !CODE[k].lost); };   // still to come (lost: asked for, and it couldn't be fetched)
   // done(true) once it's there, done(false) when it can't be fetched. Asked for again while it's on its way: one request
   DP.loadPart = function (k, done) {
     var P = CODE[k]; if (!P || P.here) { if (done) done(true); return; }
     P.wait = (P.wait || []).concat(done || []); if (P.wait.length > 1 || P.busy) return;
-    var s = document.createElement('script'), end = function (ok) { var w = P.wait; P.wait = []; P.busy = 0; P.here = ok; s.remove(); if (!window.dpAgain) w.forEach(function (f) { f(ok); }); };
+    var s = document.createElement('script'), end = function (ok) { var w = P.wait; P.wait = []; P.busy = 0; P.here = ok; P.lost = !ok; s.remove(); if (!window.dpAgain) w.forEach(function (f) { f(ok); }); };
     P.busy = 1; s.src = P.src;
     s.onload = function () { end(P.pages.every(function (r) { return DP.pages[r] && !DP.pages[r].part; })); }; s.onerror = function () { end(false); };
     document.head.appendChild(s);
@@ -661,7 +665,7 @@
     ['nhlmoves', 'NHL roster moves', 'call-ups, send-downs and NHL trades are missing']];
   var retry = '<button type="button" class="btn sm" onclick="location.reload()">Try again</button>';
   DP.dataNote = function () {
-    var E = DP.E, L = DP.league, gone = PARTS.filter(function (x) { return !DP[x[0]]; }), h = '', done = E.weeks.filter(function (w) { return !w.po && Date.parse(w.end + 'T12:00:00Z') + 2 * 864e5 < E.now(); }).length;
+    var E = DP.E, L = DP.league, gone = PARTS.filter(function (x) { return !(/^(radar|draft)$/.test(x[0]) && CODE.more && !CODE.more.here) && !DP[x[0]]; }), h = '', done = E.weeks.filter(function (w) { return !w.po && Date.parse(w.end + 'T12:00:00Z') + 2 * 864e5 < E.now(); }).length;
     // and inside data/league.js: a team without a roster, finished weeks without standings or without results
     var bare = E.teams.filter(function (t) { return !(E.rosters[t] || []).length; });
     if (bare.length) gone.push([0, bare.length === E.teams.length ? 'rosters' : 'roster' + (bare.length > 1 ? 's' : '') + ' of ' + bare.map(U.teamName).join(', '), 'those players show as free agents here, and lineups and odds count nobody on the team']);
@@ -788,6 +792,8 @@
     if (was && was.y > 0) goTo(was.y);
     if (!DP.state.team && U.parseHash().route === 'home') DP.openPicker();
     if (DP.live) DP.live.start();
+    var rest = function () { setTimeout(function () { DP.loadPart('more'); }, 100); };   // the rest of the data, once this page is there
+    if (document.readyState === 'complete') rest(); else window.addEventListener('load', rest);
     // a device that has been in the auction room gets its code once this page is done, before the first tap there
     if (U.store.get('aur_in', null) || U.store.get('aur_conn', null)) setTimeout(function () { DP.loadPart('auction'); }, 4000);
     // the site on a home screen keeps working offline (sw.js), Rules & Methods included: fetched once, well after everything else

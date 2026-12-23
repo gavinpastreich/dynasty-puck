@@ -24,6 +24,8 @@
   };
   var careerWait = null;
   DP.withCareer = function (done) {
+    if (DP.careerMerged) return done();
+    if (DP.partDue && DP.partDue('more')) { DP.loadPart('more', function () { DP.withCareer(done); }); return; }   // the recent lines first
     if (DP.mergeCareer()) return done();
     if (careerWait) { careerWait.push(done); return; }
     careerWait = [done];

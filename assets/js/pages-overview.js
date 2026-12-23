@@ -460,13 +460,13 @@
       TV.wire(el);
       // the Prospect Radar card a turn later: the first one builds the whole radar (a tenth of a second on a phone); it
       // goes in the Roster view like the card it stands in for
-      if (DP.radarTeamCard) setTimeout(function () {
+      if (DP.radarTeamCard) (DP.loadPart || function (k, f) { f(); })('more', function () { setTimeout(function () {
         var rb = U.qs('#t-radar', el); if (!rb) return;
         var w = document.createElement('div'); w.innerHTML = DP.radarTeamCard(t); var c = w.firstElementChild;
         if (!c) { rb.remove(); return; }
         var on = U.qs('[data-tview].on', el); c.dataset.tv = 'roster'; c.classList.toggle('tv-off', !!on && on.dataset.tview !== 'roster');
         rb.replaceWith(c);
-      }, 0);
+      }, 0); });
       if (DP.fillWeekFlows) DP.fillWeekFlows(el);
       if (DP.teamRegrets && DP.loadWeeks) {
         var rns = E.history().weeks.map(function (w) { return w.n; });
