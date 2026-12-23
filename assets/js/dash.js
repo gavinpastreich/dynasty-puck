@@ -25,9 +25,9 @@
       var out = {}; Object.keys(obj(v)).slice(0, 20).forEach(function (k) { var x = WORD.test(k) && one(v[k]); if (x) out[k] = x; }); return out;
     };
     var all = function () { return P.clean(U.store.get(P.key, {})); };
-    var keep = function (a) { if (Object.keys(a).length) U.store.set(P.key, a); else { U.store.del(P.key); if (DP.STAGING) U.store.set(P.key, {}); } };   // (the preview falls back to the live site's choice: say it out loud)
+    var keep = function (a) { if (Object.keys(a).length) return U.store.set(P.key, a) || (U.notKept(), false); U.store.del(P.key); if (DP.STAGING) U.store.set(P.key, {}); return true; };   // (the preview falls back to the live site's choice: say it out loud)
     var get = function (v) { var a = all(), x = plain ? a : a[view(v)[0]] || {}; return { o: x.o || [], h: x.h || [] }; };
-    var put = function (v, x) { var a = all(); x = one(x); if (plain) a = x || {}; else if (x) a[view(v)[0]] = x; else delete a[view(v)[0]]; keep(a); };
+    var put = function (v, x) { var a = all(); x = one(x); if (plain) a = x || {}; else if (x) a[view(v)[0]] = x; else delete a[view(v)[0]]; return keep(a); };
     P.on = function (k, v) { return get(v).h.indexOf(k) < 0; };
     // is anything other than it comes: in this view, or (no view given) anywhere on the page
     P.arranged = function (v) { return (v ? [view(v)] : V).some(function (w) { var x = get(w[0]); return x.o.length + x.h.filter(known(w[0])).length > 0; }); };
@@ -62,8 +62,8 @@
         (away.length ? '<div class="card"><h2>Hidden</h2><div class="controls u-mb0">' + away.map(function (k) { return '<button type="button" class="btn" data-card="' + k + '" data-dz="show" aria-label="Show ' + esc(name(k, v)) + '">＋ ' + esc(name(k, v)) + '</button>'; }).join('') + '</div></div>' : '');
     };
     var redraw = function () { if (DP._route === route || DP._route === 'settings') DP.render(); };
-    var save = function (a, msg) { var was = all(); keep(a); redraw(); if (msg) U.undo(msg, function () { keep(was); redraw(); }); };
-    var set = function (v, x, msg) { var was = get(v); put(v, x); redraw(); if (msg) U.undo(msg, function () { put(v, was); redraw(); }); };
+    var save = function (a, msg) { var was = all(), ok = keep(a); redraw(); if (msg && ok) U.undo(msg, function () { keep(was); redraw(); }); };
+    var set = function (v, x, msg) { var was = get(v), ok = put(v, x); redraw(); if (msg && ok) U.undo(msg, function () { put(v, was); redraw(); }); };
     P.reset = function () { save({}, 'The ' + P.name + ' is back to normal'); };   // all of it (Settings)
     // cur(): the view that is open, for a page that has views
     P.wire = function (el, me, cur) {

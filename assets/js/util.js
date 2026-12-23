@@ -260,6 +260,8 @@
     undoing = null;
     clearTimeout(U._tt); U._tt = setTimeout(function () { t.style.display = 'none'; undoing = null; }, ms || 2600);
   };
+  // what to say when U.store.set answered false, instead of "added" or "saved"
+  U.notKept = function () { U.toast('This browser won\'t keep it: its storage is full or switched off', 6000); };
   // Something was removed or reset: U.undo('Removed from your watch list', back) says so for 8 seconds with an Undo button.
   // back() puts it back and redraws what shows it. Ctrl+Z (Cmd+Z) does the same outside a text field. The clock stops while
   // the pointer or the keyboard is on the message; when the control that was pressed from the keyboard is gone, the button
