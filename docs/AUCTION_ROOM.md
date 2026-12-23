@@ -58,7 +58,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    **Bid history**: everything, in order. **Board**: the whole auction on one screen, for a TV.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
-To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots.
+To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. **Back to the auction** in
+the bar brings you back, still signed in.
 
 ## For the commissioner
 
@@ -727,6 +728,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
 | `auction_evening_browser_check.js` | the last players and the end, a cheap player to nominate, two devices on one team | Playwright |
+| `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |

@@ -17,6 +17,7 @@ on a Monday (lineups lock) and not on January 29 (trade deadline). Allow an hour
    git clone https://github.com/gavinpastreich/dynasty-puck && cd dynasty-puck
    git switch claude/happy-lamport-cxojhx
    bash tools/go_live.sh prepare                      # the live site's last fixes and data go into the preview branch
+   bash tools/rescore_staging.sh && git commit -qam "Histories scored with the new site's formulas"      # a few minutes
    git push origin claude/happy-lamport-cxojhx
    ```
 3. Wait about 15 minutes for the checks. Then the newest commit in

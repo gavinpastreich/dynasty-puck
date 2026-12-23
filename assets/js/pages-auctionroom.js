@@ -75,6 +75,18 @@
     var c = U.store.get(CK, null), was = AU.conn;
     if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token)) { AU.conn = c; AU.err = ''; AU.v = null; AU.start(); }
   });
+  // the practice room beside a sign-in: the sign-in is set aside (was) and comes back with a tap, no password
+  function toPractice(t) {
+    var c = AU.conn, was = !c ? null : c.mode === 'practice' ? c.was : c.token ? c : null;
+    AU.conn = { mode: 'practice', me: { t: t, c: true } }; if (was) AU.conn.was = was;
+    saveConn(); AU.v = null; AU.start();
+  }
+  function offPractice() {
+    var c = AU.conn; if (!c || !c.was) return false;
+    if (saveT) flushPractice();
+    AU.conn = c.was; saveConn(); AU.v = null; AU.start(); return true;
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-auback]') && offPractice()) location.hash = '#/auction-room'; });
   function cleanUrl(u) {
     u = String(u || '').trim().replace(/\/+$/, '').replace(/\/api$/, '');
     if (!u) return '';
@@ -634,9 +646,8 @@
       if (all.length) A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.calls', picks: all } });
       A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.start', force: 1 } });
     }
-    AU.P = P; U.store.set(PK, P);
-    AU.conn = { mode: 'practice', me: { t: myTeam || s.teams[0].t, c: true } }; saveConn();
-    AU.v = null; AU.start();
+    P.you = t0;   // whom you play, for "Go back to the practice auction"
+    AU.P = P; U.store.set(PK, P); toPractice(t0);
   };
 
   // ------------------------------------------------------------------ an auction set up from HQ's data
@@ -754,6 +765,9 @@
   function pline(pid) { var p = AU.pool[pid] || {}; return '<span class="aur-pos">' + [p.pos, p.nhl, p.age ? 'age ' + p.age : ''].filter(Boolean).map(esc).join(' · ') + '</span>'; }
   // the middle half of what players with this estimate go for (E.auction.lo/hi), next to the estimate where a bid is planned
   function estRange(v) { var X = DP.E && DP.E.auction; return X && X.lo ? ' (half go for ' + fm(Math.max(100, Math.round(v * X.lo / 10) * 10)) + ' to ' + fm(Math.max(100, Math.round(v * X.hi / 10) * 10)) + ')' : ''; }
+  // a name as it's looked for: accents, dots and either kind of apostrophe aside ("jt miller", and "O’Reilly" as an iPhone types it)
+  var NKEY = {};
+  function nameKey(n) { return NKEY[n] || (NKEY[n] = DP.jumpNorm(n)); }
   function parseM(s) {
     s = String(s == null ? '' : s).replace(/[\s$\u00a0\u202f']/g, '').toLowerCase();
     var k = /k$/.test(s); s = s.replace(/(k|m|mil|mill|million)$/, '');
@@ -761,7 +775,7 @@
     // 5,500,000 or 5.500.000, and a decimal comma as phones set to French or most European languages type it ("1,5" is
     // $1.5M; "5,500" reads the same either way)
     if (/^\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, '');
-    else if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, '');
+    else if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, '');   // ("0,900" is $0.9M)
     else if (/^\d*,\d+$/.test(s)) s = s.replace(',', '.');
     if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
     var x = parseFloat(s);
@@ -855,9 +869,9 @@
   // nobody, and "d" or "g" also every name with that letter in it)
   var POSW = { g: 'goalies goaltenders goaltending netminders', d: 'defensemen defenseman defence defencemen defenceman', f: 'forwards' };
   function matches(p, q) {
-    var x = String(q || '').trim().toLowerCase(), pos = String(p.pos || '').toLowerCase(), nm = A.plain(x); if (!x) return true;
+    var x = String(q || '').trim().toLowerCase(), pos = String(p.pos || '').toLowerCase(), nm = DP.jumpNorm(x); if (!x) return true;
     if (POSW[x]) return pos === x || (x === 'f' && !/^[gd]$/.test(pos));
-    if ((nm && A.plain(p.n).indexOf(nm) >= 0) || (p.nhl || '').toLowerCase() === x || pos === x || A.sheetPos(p.pos).toLowerCase() === x) return true;
+    if ((nm && nameKey(p.n).indexOf(nm) >= 0) || (p.nhl || '').toLowerCase() === x || pos === x || A.sheetPos(p.pos).toLowerCase() === x) return true;
     return x.length > 2 && POSW[pos] !== undefined && POSW[pos].split(' ').some(function (w) { return w.indexOf(x) === 0; });
   }
   function poolByValue() {
@@ -868,6 +882,22 @@
   // it changed (the running clocks aside: the 1-second ticker keeps those) it's left as it is and only the hints under
   // typed amounts are worked out again: repainting every region on every bid was most of a phone's work in a busy room
   // (the full-size soak). A region something else emptied or replaced is painted again
+  // what's been scrolled inside a region (a wide table on a phone, the history beside the room) is put back after it's drawn
+  // again: sideways where it was, down on the row that was at its top, whatever came in above it
+  var SCR = [];
+  document.addEventListener('scroll', function (e) { var n = e.target; if (n.nodeType === 1 && SCR.indexOf(n) < 0) { SCR = SCR.filter(function (x) { return x.isConnected; }); SCR.push(n); } }, { capture: true, passive: true });
+  function scrolledIn(box) {
+    var L = SCR.filter(function (n) { return n !== box && n.isConnected && box.contains(n) && (n.scrollLeft || n.scrollTop); }).map(function (n) {
+      var sel = n.tagName + (n.classList[0] ? '.' + n.classList[0] : ''), y = n.scrollTop, row = y ? [].filter.call(n.children, function (c) { return c.offsetTop - n.children[0].offsetTop + c.offsetHeight > y; })[0] : null;
+      return { sel: sel, i: U.qsa(sel, box).indexOf(n), x: n.scrollLeft, y: y, row: row && row.outerHTML, by: row ? y - (row.offsetTop - n.children[0].offsetTop) : 0 };
+    });
+    return function () {
+      L.forEach(function (o) {
+        var n = U.qsa(o.sel, box)[o.i], row = n && o.row && [].filter.call(n.children, function (c) { return c.outerHTML === o.row; })[0];
+        if (n) { n.scrollLeft = o.x; n.scrollTop = row ? row.offsetTop - n.children[0].offsetTop + o.by : o.y; }
+      });
+    };
+  }
   var CLK_TXT = /(<span class="aur-clk[^"]*"[^>]*>)[^<]*/g;
   function paint(box, html) {
     if (!box) return;
@@ -876,12 +906,17 @@
       U.qsa('[data-keep]', box).forEach(function (i) { if (i.value) hintFor(i); });
       return;
     }
-    var keep = {};
+    var keep = {}, put = scrolledIn(box), a = document.activeElement, r = a && a !== document.body && box.contains(a) ? a.getBoundingClientRect() : null, off = r && (r.top < 0 || r.bottom > window.innerHeight), at = [];
     U.qsa('[data-keep]', box).forEach(function (i) { if (i.value && i.value !== i.defaultValue) keep[i.getAttribute('data-keep')] = i.value; });
+    var folds = U.qsa('details', box).map(function (d, i) { return box._pd && d.open !== box._pd[i] ? d.open : null; });   // what the reader opened or closed
     DP.keepFocus(box, function () {
       box.innerHTML = html;
+      var D = U.qsa('details', box); box._pd = D.map(function (d) { return d.open; }); if (D.length === folds.length) D.forEach(function (d, i) { if (folds[i] !== null) d.open = folds[i]; });
       U.qsa('[data-keep]', box).forEach(function (i) { var k = i.getAttribute('data-keep'); if (keep[k] != null) { i.value = keep[k]; hintFor(i); unsaved(i); } });
+      put(); if (off) for (var p = box; p; p = p.parentElement) at.push([p, p.scrollTop]);
     });
+    // (the button pressed last had been scrolled away from: keeping the focus on it doesn't bring the page back to it)
+    at.forEach(function (x) { if (x[0].scrollTop !== x[1]) x[0].scrollTop = x[1]; });
     box._pk = pk; box._pf = box.firstChild; box._pn = box.childNodes.length;
   }
   // what a bid would mean for your team, under the box as you type: years, what you'd pay, the cap space it leaves this
@@ -953,6 +988,11 @@
       return r;
     });
   }
+  // closes the dialog a move was made in (btn: its button) once the answer is there, not one opened since: on a slow connection
+  // the answer to a max closed the next player's form, with what was typed in it
+  function shut(btn) { if (document.body.contains(btn)) ui.closeModal(); }
+  // a dialog follows the auction while it's open
+  function follow(form, fn) { AU.on(function () { if (!document.body.contains(form) || !U.qs('#modal-bg').classList.contains('open')) return false; if (AU.v) fn(); }); }
   // a bid that lost the race with the clock: his card is gone by the time the answer comes, so it says who it was about, why
   // it doesn't count and who has him ("The bidding on him has closed", over other players' cards, told nobody that)
   function lateTxt(a, err) {
@@ -991,7 +1031,7 @@
     ui.modal('<h2>' + fm(amt) + ' on ' + esc(p.n || 'him') + '?</h2><p>' + fm(nx) + ' takes the lead now' + (p.v ? '; HQ\'s estimate is ' + fm(p.v) : '') + '.' + (plan ? '<span class="warn">' + esc(plan) + '</span>' : '') + '</p>' +
       '<ul class="aur-rules"><li><b>A max of ' + fm(amt) + '</b> bids for you one step at a time, only as high as it takes to lead. Only you see it.</li><li><b>A bid of ' + fm(amt) + '</b> makes that the price right away, even if nobody else wants him: ' + (t === 8 || t === 11 ? 'an ' : 'a ') + t + '-year deal through ' + esc(A.thru(S, t)) + '.</li></ul>' +
       '<p class="controls"><button type="button" class="btn primary" id="aur-jm">Set a max of ' + fm(amt) + '</button><button type="button" class="btn" id="aur-jb">Bid ' + fm(amt) + ' now</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p>');
-    var go = function (a, ok, b) { act(a, afterBid(L.id, ok), b).then(function (r) { if (r.ok) { ui.closeModal(); done(); } }); };
+    var go = function (a, ok, b) { act(a, afterBid(L.id, ok), b).then(function (r) { if (r.ok) { shut(b); done(); } }); };
     U.qs('#aur-jm').addEventListener('click', function () { go({ type: 'max', pid: L.pid, amt: amt }, 'Max bid set: ' + fm(amt), this); });
     U.qs('#aur-jb').addEventListener('click', function () { go({ type: 'bid', lot: L.id, pid: L.pid, amt: amt }, 'Bid in: ' + fm(amt), this); });
   }
@@ -1016,8 +1056,9 @@
     if (isJump(S, L, me, amt)) { jumpModal(S, L, amt, function () { /* nothing typed to clear */ }); return; }
     sureBid(L.pid, amt, 'Bid', function () { act({ type: 'bid', lot: lid, pid: L.pid, amt: amt }, afterBid(lid, 'Bid in: ' + fm(amt)), btn); });
   }
-  function clearKeep(el, k) {
+  function clearKeep(el, k, sent) {   // sent: only if that's still what it says (the next message may be half typed)
     U.qsa('[data-keep="' + k + '"]', el).forEach(function (i) {
+      if (sent !== undefined && i.value !== sent) return;
       i.value = ''; i.defaultValue = '';
       // the hint under it ("the next bid is at least…") was about what was typed: it goes with it
       var c = i.closest('.aur-lot') || i.closest('form'), hh = c && U.qs('.aur-hint', c); if (hh) hh.innerHTML = '';
@@ -1046,14 +1087,14 @@
       var amt = parseM(inp.value), S = AU.state(), L = lotOf(lid, pid); if (!L || !S) return;
       var w = kind === 'bid' && isJump(S, L, me, amt) ? fm(A.nextBid(S, L)) + ' takes the lead now. A bid of ' + fm(amt) + ' makes that his price right away, a ' + A.term(S, amt) + '-year deal, even if nobody else wants him.' + (AU.planToo ? AU.planToo(pid, amt) : '') : farOver(pid, amt);
       if (w && !(asked && asked.amt === amt && asked.kind === kind)) { asked = { amt: amt, kind: kind, say: w }; drawM(); return; }
-      act(kind === 'bid' ? { type: 'bid', lot: lid, pid: pid, amt: amt } : { type: 'max', pid: pid, amt: amt }, afterBid(lid, (kind === 'bid' ? 'Bid in: ' : 'Max bid set: ') + fm(amt)), btn).then(function (r) { if (r.ok) ui.closeModal(); else drawM(); });
+      act(kind === 'bid' ? { type: 'bid', lot: lid, pid: pid, amt: amt } : { type: 'max', pid: pid, amt: amt }, afterBid(lid, (kind === 'bid' ? 'Bid in: ' : 'Max bid set: ') + fm(amt)), btn).then(function (r) { if (r.ok) shut(form); else if (document.body.contains(form)) drawM(); });
     };
     inp.addEventListener('input', function () { asked = ''; drawM(); });
     form.addEventListener('submit', function (e) { e.preventDefault(); if (!q('x').disabled) send('max', q('x')); });
     q('n').addEventListener('click', function () { send('bid', this); });
-    q('o').addEventListener('click', function () { act({ type: 'max', pid: pid, amt: 0 }, 'Max bid cleared' + (lotOf(lid) && lotOf(lid).by === me ? ': you still lead at ' + fm(lotOf(lid).bid) : ''), this).then(function (r) { if (r.ok) ui.closeModal(); }); });
+    q('o').addEventListener('click', function () { act({ type: 'max', pid: pid, amt: 0 }, 'Max bid cleared' + (lotOf(lid) && lotOf(lid).by === me ? ': you still lead at ' + fm(lotOf(lid).bid) : ''), this).then(function (r) { if (r.ok) shut(form); }); });
     drawM(); inp.focus();
-    AU.on(function () { if (!document.body.contains(form) || !U.qs('#modal-bg').classList.contains('open')) return false; drawM(); });
+    follow(form, drawM);
   }
   // a bid is kept as a max at that amount (it never bids by itself); "your max" is only a max set above your own bids
   // a bid that stands: one the commissioner undid isn't "my bid", and nobody outbid it
@@ -1110,7 +1151,7 @@
     var here = DOOR[(/^#\/auction-(\w+)/.exec(location.hash) || [])[1]] || DOOR.room;
     return '<section class="card aur-door">' + ui.icon('gavel') + '<h2>' + (prac ? 'No practice auction yet' : here[0]) + '</h2>' +
       (AU.err && !prac ? '<p class="warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b>' + (/sign in again/i.test(AU.err) ? '' : ' Sign in again to go on.') + '</p>' : '<p>' + here[1] + '</p>') + (nx && !prac ? '<p class="aur-next">' + nx + '</p>' : '') +
-      '<div class="aur-doorb">' + (prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a></div>' +
+      '<div class="aur-doorb">' + (prac && c.was ? '<button type="button" class="btn" data-auback="1">Back to the auction</button>' : prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a></div>' +
       '<p class="small muted">The practice room runs on this device only: the computer bids against you and nothing counts.</p></section>';
   }
 
@@ -1159,6 +1200,7 @@
       h += '</span>' + (AU.testBar ? AU.testBar(v) : '');
     }
     h += '</span>';
+    if (c.was) h += '<button type="button" class="btn sm aur-noprint" data-auback="1">Back to the auction</button>';
     if (v && !AU.watching()) h += '<button type="button" class="btn sm ghost aur-noprint" data-alerts="1" title="Alerts">' + ui.icon('bell') + '<span class="aur-wide">Alerts</span><span class="sr-only aur-nar">Alerts</span></button>';
     if (v && c.mode === 'server' && !AU.watching()) h += '<button type="button" class="btn sm ghost aur-noprint" data-report="1"><span>Report<span class="aur-wide"> a problem</span></span></button>';
     h += '</div>';
@@ -1390,18 +1432,20 @@
         // a position, a highest estimate (a player HQ has no estimate for stays, at the end), the cheapest first
         var list = fit.filter(function (p) { return (!nomP || A.sheetPos(p.pos) === nomP) && (!(nomF.m > 0) || !p.v || p.v <= nomF.m); });
         if (nomF.up) list = list.filter(function (p) { return p.v; }).reverse().concat(list.filter(function (p) { return !p.v; }));
-        var h = '<h2>Nominate</h2>' + (why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>') +
-          '<input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" value="' + esc(q) + '" autocomplete="off">' +
-          '<div class="aur-nomf" role="group" aria-label="Which players, and in what order">' + [['F', 'Forwards'], ['D', 'Defensemen'], ['G', 'Goalies']].map(function (x) { return '<button type="button" class="btn sm' + (nomP === x[0] ? ' on' : '') + '" data-nomp="' + x[0] + '" aria-pressed="' + (nomP === x[0]) + '" title="' + x[1] + ' only" aria-label="' + x[1] + ' only">' + x[0] + '</button>'; }).join('') +
-          '<button type="button" class="btn sm' + (nomF.up ? ' on' : '') + '" data-nomup="1" aria-pressed="' + !!nomF.up + '" title="By HQ\'s estimate, the cheapest first">Cheapest</button>' +
-          '<label><span><span class="aur-wide">up </span>to $</span> <input type="text" inputmode="decimal" id="aur-nmax" size="4" value="' + esc(nomF.t || '') + '" placeholder="any" autocomplete="off" aria-label="Highest estimate, in millions of dollars"> M</label></div>' +
-          '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
+        // (the boxes are made once: a new one closes an iPhone's keyboard; what's around them is drawn)
+        if (!U.qs('#aur-q', box)) box.innerHTML = '<h2>Nominate</h2><div id="aur-nomw"></div><input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" autocomplete="off">' +
+          '<div class="aur-nomf" role="group" aria-label="Which players, and in what order"><span id="aur-nomb"></span>' +
+          '<label><span><span class="aur-wide">up </span>to $</span> <input type="text" inputmode="decimal" id="aur-nmax" size="4" placeholder="any" autocomplete="off" aria-label="Highest estimate, in millions of dollars"> M</label></div><div id="aur-nomp"></div>';
+        var qi = U.qs('#aur-q', box), qx = U.qs('#aur-nmax', box); if (qi.value !== q) qi.value = q; if (qx.value !== (nomF.t || '')) qx.value = nomF.t || '';
+        paint(U.qs('#aur-nomw', box), why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>');
+        paint(U.qs('#aur-nomb', box), [['F', 'Forwards'], ['D', 'Defensemen'], ['G', 'Goalies']].map(function (x) { return '<button type="button" class="btn sm' + (nomP === x[0] ? ' on' : '') + '" data-nomp="' + x[0] + '" aria-pressed="' + (nomP === x[0]) + '" title="' + x[1] + ' only" aria-label="' + x[1] + ' only">' + x[0] + '</button>'; }).join('') +
+          '<button type="button" class="btn sm' + (nomF.up ? ' on' : '') + '" data-nomup="1" aria-pressed="' + !!nomF.up + '" title="By HQ\'s estimate, the cheapest first">Cheapest</button>');
+        paint(U.qs('#aur-nomp', box), '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
             var mx = v.my && v.my.maxes[p.id];
             return '<li><span class="aur-pn">' + star(p.id, p.n) + pl(p.id, p.n) + ' <span class="faint small">' + pline(p.id) + '</span>' +
               '<br><span class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + htdTag(p, me) + '</span></span>' +
               '<span class="aur-pb">' + (!why ? '<button class="btn sm" data-nom="' + esc(p.id) + '">Nominate</button>' : '') + '<button class="btn sm" data-pre="' + esc(p.id) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' + queueBtn(p.id) + '</span></li>';
-          }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches' + (fit.length ? ' with these filters. <button type="button" class="linkbtn" data-act="nomall">Show the ' + (fit.length === 1 ? 'one' : fit.length) + ' without them</button>' : '.') + '</p>' : '');
-        paint(box, h);
+          }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches' + (fit.length ? ' with these filters. <button type="button" class="linkbtn" data-act="nomall">Show the ' + (fit.length === 1 ? 'one' : fit.length) + ' without them</button>' : '.') + '</p>' : ''));
       }
       function drawMine(S, v, me) {
         var box = U.qs('#aur-mine', el);
@@ -1452,9 +1496,11 @@
       }
       function drawFeed(v) {
         var box = U.qs('#aur-feed', el), rows = AU.log.slice(-60).reverse();
-        var h = '<h2>Activity & chat</h2><form class="aur-chat" data-form="chat"><input type="text" data-keep="chat" maxlength="500" placeholder="Message to everyone" aria-label="Chat message"><button class="btn sm">Send</button></form>' +
-          '<ol class="aur-feed" id="aur-feedl" tabindex="0" aria-label="Latest activity, newest first">' + rows.map(feedRow).join('') + '</ol><a href="#/auction-log" class="small">Full history</a>';   // it scrolls, so a keyboard can reach it
-        paint(box, h);
+        // (the box you type in is made once and never drawn again: a new one closes an iPhone's keyboard, and drops a letter with
+        // an accent half typed. The same in Nominate)
+        if (!U.qs('#aur-feedp', box)) box.innerHTML = '<h2>Activity & chat</h2><form class="aur-chat" data-form="chat"><input type="text" data-keep="chat" maxlength="500" placeholder="Message to everyone" aria-label="Chat message"><button class="btn sm">Send</button></form><div id="aur-feedp"></div>';
+        var h = '<ol class="aur-feed" id="aur-feedl" tabindex="0" aria-label="Latest activity, newest first">' + rows.map(feedRow).join('') + '</ol><a href="#/auction-log" class="small">Full history</a>';   // it scrolls, so a keyboard can reach it
+        paint(U.qs('#aur-feedp', box), h);
       }
       draw(); live(el, draw);
       // a phone turned on its side, a window made narrow: the cards change shape
@@ -1504,24 +1550,24 @@
       el.addEventListener('submit', function (e) {
         var f = e.target, d = f.dataset; e.preventDefault();
         if (d.form === 'bid') {
-          var inp = U.qs('input', f), amt = parseM(inp.value), btn = U.qs('button', f);
+          var inp = U.qs('input', f), raw = inp.value, amt = parseM(raw), btn = U.qs('button', f);
           if (!(amt > 0)) { U.toast('Type a bid in $M, like 5.5'); inp.focus(); return; }
           var bl = AU.v && AU.v.lots.filter(function (l) { return l.id === d.lot; })[0];
           if (bl && tooMuch(bl.pid, amt)) return;
           if (bl && isJump(AU.state(), bl, AU.me().t, amt)) { jumpModal(AU.state(), bl, amt, function () { clearKeep(el, inp.getAttribute('data-keep')); }); return; }
-          var bid = function () { act({ type: 'bid', lot: d.lot, pid: bl ? bl.pid : undefined, amt: amt }, afterBid(d.lot, 'Bid in: ' + fm(amt)), btn).then(function (r) { if (r.ok) clearKeep(el, inp.getAttribute('data-keep')); }); };
+          var bid = function () { act({ type: 'bid', lot: d.lot, pid: bl ? bl.pid : undefined, amt: amt }, afterBid(d.lot, 'Bid in: ' + fm(amt)), btn).then(function (r) { if (r.ok) clearKeep(el, inp.getAttribute('data-keep'), raw); }); };
           if (bl) sureBid(bl.pid, amt, 'Bid', bid); else bid();
         } else if (d.form === 'max') {
-          var mi = U.qs('input', f), mx = parseM(mi.value), mb = U.qs('button', f);
+          var mi = U.qs('input', f), mraw = mi.value, mx = parseM(mraw), mb = U.qs('button', f);
           if (!(mx >= 0)) { U.toast('Type a max in $M, like 8 (0 clears it)'); mi.focus(); return; }
           var setMax = function () {
             var ml = AU.state() && A.openLot(AU.state(), d.ap);
-            act({ type: 'max', pid: d.ap, amt: mx }, mx ? (ml ? afterBid(ml.id, 'Max bid set: ' + fm(mx)) : 'Max bid set: ' + fm(mx) + ' (only you can see it)') : 'Max bid cleared', mb).then(function (r) { if (r.ok) clearKeep(el, mi.getAttribute('data-keep')); });
+            act({ type: 'max', pid: d.ap, amt: mx }, mx ? (ml ? afterBid(ml.id, 'Max bid set: ' + fm(mx)) : 'Max bid set: ' + fm(mx) + ' (only you can see it)') : 'Max bid cleared', mb).then(function (r) { if (r.ok) clearKeep(el, mi.getAttribute('data-keep'), mraw); });
           };
           if (mx) sureBid(d.ap, mx, 'Set a max of', setMax); else setMax();
         } else if (d.form === 'chat') {
-          var ci = U.qs('input', f), txt = ci.value.trim(); if (!txt) return;
-          act({ type: 'chat', text: txt }, null, U.qs('button', f)).then(function (r) { if (r.ok) clearKeep(el, 'chat'); });
+          var ci = U.qs('input', f), said = ci.value, txt = said.trim(); if (!txt) return;
+          act({ type: 'chat', text: txt }, null, U.qs('button', f)).then(function (r) { if (r.ok) clearKeep(el, 'chat', said); });
         }
       });
       el.addEventListener('input', function (e) { hintFor(e.target); if (e.target.id === 'aur-q') { q = e.target.value; var v = AU.v, S = AU.state(); if (v && S) drawNom(S, v, AU.me().t, AU.now()); } if (e.target.id === 'aur-nmax') { nomF.t = e.target.value; nomF.m = parseM(nomF.t) || 0; nomN = nom0; U.store.set('aur_nomf', nomF); if (AU.v && AU.state()) drawNom(AU.state(), AU.v, AU.me().t, AU.now()); } });
@@ -1651,23 +1697,23 @@
   }
   function nominateModal(pid) {
     var v = AU.v, S = AU.state(), me = AU.me().t, p = AU.pool[pid]; if (!v || !p || !me) return;
-    var set = v.settings, cap = A.capFor(S, me, pid), cur = (v.my && v.my.maxes[pid]) || 0;   // (a max set before he's up: shown, or it would bid on unseen)
+    var set = v.settings, cur = (v.my && v.my.maxes[pid]) || 0;   // (a max set before he's up: shown, or it would bid on unseen)
     ui.modal('<h2>Nominate ' + esc(p.n) + '</h2><p class="small muted">' + pline(pid) + ' · HQ estimate ' + (p.v ? fm(p.v) + estRange(p.v) : '–') + (p.htd ? '<br>' + htdTag(p, me) : '') + '</p>' +
       '<form id="aur-nomf" class="aur-form"><label>Opening bid ($M) <input type="text" inputmode="decimal" id="aur-nb" value="' + inM(set.minBid) + '"></label>' +
       '<label>Your max ($M, optional, private) <input type="text" inputmode="decimal" id="aur-nm" value="' + (cur ? inM(cur) : '') + '" placeholder="e.g. ' + inM(Math.max(set.minBid, Math.round((p.v || set.minBid) / 10) * 10)) + '"></label>' +
-      '<p class="small" id="aur-nt"></p><p class="small muted">You can bid up to ' + fm(Math.max(0, cap)) + '. The clock starts at ' + esc(A.secsTxt(set.openSecs)) + '.' + (set.nomMode === 'turns' && v.turn && v.turn.ends && v.order[v.turn.i] === me ? ' <b>Your turn: ' + clk(v.turn.ends, v.paused) + ' left.</b>' : '') + '</p>' +
+      '<p class="small" id="aur-nt"></p><p class="small muted">You can bid up to <span id="aur-ncap"></span>. The clock starts at ' + esc(A.secsTxt(set.openSecs)) + '.' + (set.nomMode === 'turns' && v.turn && v.turn.ends && v.order[v.turn.i] === me ? ' <b>Your turn: ' + clk(v.turn.ends, v.paused) + ' left.</b>' : '') + '</p>' +
       '<p><button class="btn primary" id="aur-nok">Put him up</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
-    var nb = U.qs('#aur-nb'), nm = U.qs('#aur-nm'), nt = U.qs('#aur-nt');
-    function upd() { nt.innerHTML = nm.value.trim() && !(parseM(nm.value) === 0) ? typedHint(S, me, pid, nm.value, 'max') : typedHint(S, me, pid, nb.value); }
+    var nb = U.qs('#aur-nb'), nm = U.qs('#aur-nm'), nt = U.qs('#aur-nt'), nok = U.qs('#aur-nok');
+    function upd() { S = AU.state(); if (!S) return; U.qs('#aur-ncap').textContent = fm(Math.max(0, A.capFor(S, me, pid))); nt.innerHTML = nm.value.trim() && !(parseM(nm.value) === 0) ? typedHint(S, me, pid, nm.value, 'max') : typedHint(S, me, pid, nb.value); }
     nm.addEventListener('input', upd);
-    nb.addEventListener('input', upd); upd(); nb.select();
+    nb.addEventListener('input', upd); upd(); nb.select(); follow(nok.form, upd);
     U.qs('#aur-nomf').addEventListener('submit', function (e) {
       e.preventDefault();
       var a = parseM(nb.value), m = nm.value.trim() ? parseM(nm.value) : null;
       if (!(a > 0)) { U.toast('Type an opening bid in $M'); return; }
       if (m !== null && !(m >= 0)) { U.toast('Type the max in $M, or leave it empty'); return; }
       var x = { type: 'nominate', pid: pid, amt: a }; if (m && !(m === cur && m < a)) x.max = m; else if (cur) x.max = a;   // the one set before, emptied or under the opening bid: no max
-      sureBid(pid, Math.max(a, m || 0), m > a ? 'Put him up with a max of' : 'Open the bidding at', function () { act(x, p.n + ' is up at ' + fm(a) + (x.max > a ? ', with your max of ' + fm(x.max) + ' behind it' : ''), U.qs('#aur-nok')).then(function (r) { if (r.ok) { ui.closeModal(); if (AU.nomDone) AU.nomDone(pid); } }); });
+      sureBid(pid, Math.max(a, m || 0), m > a ? 'Put him up with a max of' : 'Open the bidding at', function () { act(x, p.n + ' is up at ' + fm(a) + (x.max > a ? ', with your max of ' + fm(x.max) + ' behind it' : ''), nok).then(function (r) { if (r.ok) { shut(nok); if (AU.nomDone) AU.nomDone(pid); } }); });
     });
   }
   function maxModal(pid) {
@@ -1676,13 +1722,13 @@
     ui.modal('<h2>Max bid on ' + esc(p.n) + '</h2><p class="small muted">The most you\'d pay. Nobody else sees it. When he\'s up, the room bids for you, one step at a time, only as high as it takes to lead, up to this number. Of two equal maxes, the one set first wins.' + (A.openLot(AU.state(), pid) ? '' : ' He isn\'t up yet: your max goes in the moment anyone nominates him.') + '</p>' +
       '<form id="aur-mxf" class="aur-form"><label>Max ($M; 0 clears it) <input type="text" inputmode="decimal" id="aur-mx" value="' + (cur ? inM(cur) : '') + '"></label><p class="small" id="aur-mxh" aria-live="polite"></p><p class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + '</p>' +
       '<p><button class="btn primary" id="aur-mxok">Save max</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
-    var mi = U.qs('#aur-mx'), mh = U.qs('#aur-mxh'), S0 = AU.state();
-    var upd = function () { mh.innerHTML = typedHint(S0, me, pid, mi.value, 'max'); };
-    mi.addEventListener('input', upd); upd(); mi.focus();
+    var mi = U.qs('#aur-mx'), mh = U.qs('#aur-mxh'), ok = U.qs('#aur-mxok');
+    var upd = function () { mh.innerHTML = typedHint(AU.state(), me, pid, mi.value, 'max'); };
+    mi.addEventListener('input', upd); upd(); mi.focus(); follow(ok.form, upd);
     U.qs('#aur-mxf').addEventListener('submit', function (e) {
       e.preventDefault();
       var m = parseM(mi.value || '0'); if (!(m >= 0)) { U.toast('Type the max in $M'); return; }
-      var save = function () { act({ type: 'max', pid: pid, amt: m }, m ? 'Max saved: ' + fm(m) + ' (only you can see it)' : 'Max cleared', U.qs('#aur-mxok')).then(function (r) { if (r.ok) ui.closeModal(); }); };
+      var save = function () { act({ type: 'max', pid: pid, amt: m }, m ? 'Max saved: ' + fm(m) + ' (only you can see it)' : 'Max cleared', ok).then(function (r) { if (r.ok) shut(ok); }); };
       if (m) sureBid(pid, m, 'Set a max of', save); else save();
     });
   }
@@ -1758,7 +1804,9 @@
         h += '<h3 class="aur-alh">What to send</h3>' + Object.keys(v.names).map(function (k) { return '<label class="aur-alk"><input type="checkbox" data-alk="' + esc(k) + '"' + (v.kinds[k] ? ' checked' : '') + '> ' + esc(v.names[k]) + '</label>'; }).join('');
       }
       h += pageBit() + '<p id="aur-almsg" role="status" class="small"></p><p><button type="button" class="btn" data-al="close">Done</button></p>';
-      box.innerHTML = h;
+      // (an address or a code half typed is still there after a tick under "What to send")
+      var had = U.qsa('#aur-alm, #aur-alc', box).map(function (i) { return [i.id, i.value]; });
+      DP.keepFocus(box, function () { box.innerHTML = h; had.forEach(function (x) { var i = U.qs('#' + x[0], box); if (i) i.value = x[1]; }); });
     }
     var post = function (b, okMsg) {
       return api('POST', '/api/alerts', b).then(function (j) {
@@ -1851,10 +1899,10 @@
             '<input type="search" id="aur-fq" placeholder="Player" aria-label="Filter by player">';
           var fk = U.qs('#aur-fk', el); fk.value = f.kind; if (!fk.value) fk.value = f.kind = 'bids';
         }
-        var BIDS = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, reopen: 1, undo: 1, void: 1 }, ql = f.q.toLowerCase();
+        var BIDS = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, reopen: 1, undo: 1, void: 1 }, ql = DP.jumpNorm(f.q);
         var rows = AU.log.filter(function (e) {
           if (f.team && e.t !== f.team) return false;
-          if (ql && !(e.p && (e.n || pn(e.p)).toLowerCase().indexOf(ql) >= 0)) return false;
+          if (ql && !(e.p && nameKey(e.n || pn(e.p)).indexOf(ql) >= 0)) return false;
           if (f.kind === 'bids') return BIDS[e.k];
           if (f.kind === 'sales') return e.k === 'sold' || e.k === 'unsold';
           if (f.kind === 'calls') return e.k === 'call';
@@ -2184,7 +2232,7 @@
         else if (d.cm === 'clocks') clocksModal();
         else if (d.cm === 'sync') AU.syncModal();
         else if (d.cm === 'pause') sure('Pause the auction? Every clock stops until you press Resume.', 'Pause', function (why) { act({ type: 'cm.pause', why: why.trim() || 'Paused by the commissioner' }, 'Paused: clocks stopped', b); }, { input: 'Short break', label: 'Why (everyone sees this)' });
-        else if (d.cm === 'resume') sure('Resume the auction? Every player who\'s up' + (v.turn && v.settings.nomSecs ? ', and the team on the clock to nominate,' : '') + ' gets at least this long, so nobody loses one while they come back. 0: each clock goes on where it stopped.', 'Resume', function (mins) { act({ type: 'cm.resume', minSecs: Math.max(0, Math.round((parseFloat(mins) || 0) * 60)) }, 'Running again', b); }, { input: minsFor(v.settings.extSecs || v.settings.openSecs), label: 'Minutes each has at least', num: true });
+        else if (d.cm === 'resume') sure('Resume the auction? Every player who\'s up' + (v.turn && v.settings.nomSecs ? ', and the team on the clock to nominate,' : '') + ' gets at least this long, so nobody loses one while they come back. 0: each clock goes on where it stopped.', 'Resume', function (mins) { minsIn(mins.trim() || 0, function (x) { act({ type: 'cm.resume', minSecs: x }, 'Running again', b); }); }, { input: minsFor(v.settings.extSecs || v.settings.openSecs), label: 'Minutes each has at least', num: true });
         else if (d.cm === 'end' && v.lots.length && v.last && v.last.end) U.toast('It ends by itself when ' + (v.lots.length === 1 ? 'the last player is' : 'the last ' + v.lots.length + ' players are') + ' sold. To end it now, press Take down for ' + (v.lots.length === 1 ? 'him' : 'each of them') + ' first', 9000);
         else if (d.cm === 'end' && v.lots.length) lastModal(1);
         else if (d.cm === 'last') lastModal();
@@ -2194,7 +2242,7 @@
         else if (d.cm === 'reopen') sure('Reopen the auction? Every team is told. ' + (v.last ? 'You can put a sale back up; teams can\'t put new players up until you let them.' : 'Teams can nominate and bid again.'), 'Reopen it', function () { act({ type: 'cm.reopenAuction' }, 'Reopened', b); });
         else if (d.undo) sure(undoTxt(d.undo, d.ap), 'Undo it', function (wu) { act({ type: 'cm.undo', lot: d.undo, why: wu }, 'Bid undone', b); }, WHY);
         else if (d.void) sure('Take ' + pn(d.ap) + ' down? He goes back to the pool, without a sale.', 'Take him down', function (w) { act({ type: 'cm.void', lot: d.void, why: w }, 'Taken down', b); }, WHY);
-        else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { if (parseFloat(m2) >= 0) act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, Math.round(parseFloat(m2) * 60)) }, 'Clock set', b); else U.toast('Type the minutes, like 30'); }, { input: minsFor(v.settings.openSecs), label: 'Minutes left', num: true });
+        else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { minsIn(m2, function (x) { act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, x) }, 'Clock set', b); }); }, { input: minsFor(v.settings.openSecs), label: 'Minutes left', num: true });
         else if (d.bidfor) bidForModal(d.bidfor);
         else if (d.fixs) fixSaleModal(d.fixs);
         else if (d.unsell) sure(d.how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids?' + reopenTxt(d.unsell) : 'Give back the sale of ' + pn(d.ap) + '? He goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '') + '.', d.how === 'reopen' ? 'Put him back up' : 'Give it back', function (w2) { act({ type: 'cm.unsell', lot: d.unsell, how: d.how, why: w2 }, d.how === 'reopen' ? pn(d.ap) + ' is back up for bids: every team is told' : 'Sale given back: ' + pn(d.ap) + ' is in the pool again', b); }, WHY);
@@ -2218,6 +2266,11 @@
   function openFor(e) { var d = e.target.closest('details'); if (d) d.open = true; }
   // the minutes a prompt starts with: what this auction's own clocks give, an hour at most (it was always 60, which turned a
   // quick test's 3-minute clocks into an hour each)
+  // minutes typed in a question, in seconds; what can't be read is said and does nothing ("1,5" counted as 1, and a word as 0)
+  function minsIn(t, go) {
+    var x = durTxt(String(t).trim().replace(/\s*(m|mins?|minutes?)$/i, ''), 60);
+    if (x === null) U.toast('Can\'t read "' + String(t).trim().slice(0, 20) + '": type the minutes, like 30 or 1.5', 5000); else go(x);
+  }
   function minsFor(secs) { return String(Math.max(1, Math.min(60, Math.ceil(secs / 60)))); }
   // the start, with contract calls still to make said first (they follow the league's default)
   function startNow(b) {
@@ -2245,7 +2298,7 @@
       Object.keys(p).forEach(function (k) { if (p[k] === now[k]) delete p[k]; else was[k] = 1; });
       if (!Object.keys(was).length) { ui.closeModal(); U.toast('Nothing changed'); return; }
       var a = { type: 'cm.settings', patch: p }; if (now.lockRules && AU.v.status !== 'setup') a.force = true;
-      act(a, 'Clocks saved: every device has them', U.qs('#aur-ckok')).then(function (r) { if (r.ok) ui.closeModal(); });
+      var ck = U.qs('#aur-ckok'); act(a, 'Clocks saved: every device has them', ck).then(function (r) { if (r.ok) shut(ck); });
     });
   }
   // the end of an evening: with the board always filled again, "End the auction" could never be pressed (test night, Dec 23, 2026)
@@ -2256,7 +2309,7 @@
       '<form id="aur-lpf" class="aur-form"><fieldset class="aur-why"><legend>When the last one is sold</legend><label><input type="radio" name="end" value="1" checked> <span><b>The auction is over</b></span></label><label><input type="radio" name="end" value="0"> <span><b>It stays open</b>, with nobody up: to go on another evening, or to look things over first</span></label></fieldset>' +
       '<p class="small muted">Only a break, with the clocks stopped? Press <b>Pause</b> instead.</p><p><button class="btn primary" id="aur-lpok">Call the last players</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var f = U.qs('#aur-lpf');
-    f.addEventListener('submit', function (e) { e.preventDefault(); act({ type: 'cm.last', end: +f.elements.end.value }, 'Last players called: every team is told', U.qs('#aur-lpok')).then(function (r) { if (r.ok) ui.closeModal(); }); });
+    f.addEventListener('submit', function (e) { e.preventDefault(); var b = U.qs('#aur-lpok'); act({ type: 'cm.last', end: +f.elements.end.value }, 'Last players called: every team is told', b).then(function (r) { if (r.ok) shut(b); }); });
   }
   // what an evening needs is at the top (start, pause, the players up), then sales and teams; the rules, the order and the pool
   // are folded or further down. The same order before and after the start: the Start button was 2.5 screens under the rules
@@ -2409,8 +2462,8 @@
       if (com.some(function (m) { return m < 0; })) { U.toast('What a team has on the books can\'t be negative'); return; }
       var a = { type: 'cm.team', team: t, cap: { com: com, adj: adj } }, btn = U.qs('#aur-capok');
       act(a, 'Cap sheet saved', btn).then(function (r) {
-        if (r.ok) { ui.closeModal(); return; }
-        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) ui.closeModal(); }); }, { careful: true });
+        if (r.ok) { shut(btn); return; }
+        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) shut(btn); }); }, { careful: true });
       });
     });
   }
@@ -2437,8 +2490,8 @@
       var a = { type: 'cm.fixsale', lot: id, team: U.qs('#aur-fxt').value, amt: parseM(U.qs('#aur-fxa').value), why: U.qs('#aur-fxw').value.trim() }, b = U.qs('#aur-fxk');
       if (!(a.amt > 0)) { U.toast('Type the winning bid in $M'); return; }
       var go = function () { act(a, 'Sale corrected', b).then(function (r) {
-        if (r.ok) { ui.closeModal(); return; }
-        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/\. Tick .*$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Sale corrected', b).then(function (q) { if (q.ok) ui.closeModal(); }); }, { careful: true });
+        if (r.ok) { shut(b); return; }
+        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/\. Tick .*$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Sale corrected', b).then(function (q) { if (q.ok) shut(b); }); }, { careful: true });
       }); };
       if (a.amt !== d.bid) sureBid(d.pid, a.amt, 'Enter', go); else go();
     });
@@ -2453,11 +2506,11 @@
       if (x && !own) ba.value = inM(A.nextBid(S, x));
     };
     ba.addEventListener('input', function () { own = true; }); nowTxt();
-    AU.on(function () { if (!document.body.contains(bf) || !U.qs('#modal-bg').classList.contains('open')) return false; nowTxt(); });
+    follow(bf, nowTxt);
     bf.addEventListener('submit', function (e) {
       e.preventDefault();
       var a = parseM(U.qs('#aur-bfa').value); if (!(a > 0)) { U.toast('Type a bid in $M'); return; }
-      sureBid(L.pid, a, 'Bid', function () { act({ type: 'cm.bid', team: U.qs('#aur-bft').value, lot: lid, pid: L.pid, amt: a }, 'Bid entered', U.qs('#aur-bfok')).then(function (r) { if (r.ok) ui.closeModal(); }); });
+      var bk = U.qs('#aur-bfok'), bt = U.qs('#aur-bft').value; sureBid(L.pid, a, 'Bid', function () { act({ type: 'cm.bid', team: bt, lot: lid, pid: L.pid, amt: a }, 'Bid entered', bk).then(function (r) { if (r.ok) shut(bk); }); });
     });
   }
   // ---------------- the rules form (the setup page before the auction exists, and the Commissioner page)
@@ -2479,7 +2532,10 @@
   }
   // 1.5, 1,5 or 1:30 (an hour and a half; in minutes, a minute and a half); anything else is refused, not half read
   function durOf(f, n) {
-    var x = String(f.elements[n].value).trim(), u = DUR[f.elements[n + 'U'].value], m = /^(\d+):([0-5]\d)$/.exec(x);
+    return durTxt(f.elements[n].value, DUR[f.elements[n + 'U'].value]);
+  }
+  function durTxt(x, u) {
+    x = String(x).trim(); var m = /^(\d+):([0-5]\d)$/.exec(x);
     if (m && u > 1) return +m[1] * u + +m[2] * u / 60;
     return /^(\d+([.,]\d*)?|[.,]\d+)$/.test(x) ? Math.round(parseFloat(x.replace(',', '.')) * u) : null;
   }
@@ -2700,8 +2756,8 @@
   }
   // ---------------- pool search (the pool editor and the assign form)
   function poolSearch(inp) {
-    var q = inp.value.trim().toLowerCase(), S = AU.state(); if (!S) return;
-    var hits = Object.keys(AU.pool).map(function (pid) { return AU.pool[pid]; }).filter(function (p) { return q && p.n.toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return (b.v || 0) - (a.v || 0); }).slice(0, 12);
+    var q = DP.jumpNorm(inp.value), S = AU.state(); if (!S) return;
+    var hits = Object.keys(AU.pool).map(function (pid) { return AU.pool[pid]; }).filter(function (p) { return q && nameKey(p.n).indexOf(q) >= 0; }).sort(function (a, b) { return (b.v || 0) - (a.v || 0); }).slice(0, 12);
     if (inp.id === 'aur-aq') {
       var sel = U.qs('#aur-assign [name=pid]');
       sel.innerHTML = hits.length ? hits.map(function (p) { var st = A.available(S, p.id) ? '' : A.sale(S, p.id) ? ' (sold)' : A.openLot(S, p.id) ? ' (up now)' : ' (out of the pool)'; return '<option value="' + esc(p.id) + '">' + esc(p.n + ' · ' + (p.pos || '') + ' ' + (p.nhl || '') + st) + '</option>'; }).join('') : '<option value="">No match</option>';
@@ -2709,7 +2765,7 @@
     }
     var box = U.qs('#aur-pr'), E = DP.E, inPool = {};
     hits.forEach(function (p) { inPool[p.id] = 1; });
-    var extra = q.length > 2 && E ? E.P.filter(function (p) { return !AU.pool[String(p.id)] && p.n.toLowerCase().indexOf(q) >= 0; }).slice(0, 6) : [];
+    var extra = q.length > 2 && E ? E.P.filter(function (p) { return !AU.pool[String(p.id)] && nameKey(p.n).indexOf(q) >= 0; }).slice(0, 6) : [];
     box.innerHTML = '<ul class="aur-adm">' + hits.map(function (p) {
       var st = A.sale(S, p.id) ? 'sold' : A.openLot(S, p.id) ? 'up now' : p.out ? 'out of the pool' : 'available';
       return '<li><div><b>' + esc(p.n) + '</b> <span class="faint small">' + pline(p.id) + ' · ' + st + (p.htd ? ' · hometown discount: ' + esc(tname(p.htd)) : '') + '</span></div><div class="controls">' +
@@ -2752,7 +2808,7 @@
   function bkAt(f) { var m = /(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z/.exec(f || ''); return m ? Date.parse(m[1] + 'T' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5] + 'Z') : 0; }
   function serverTool(k, b) {
     var box = U.qs('#aur-srv');
-    if (k === 'preset') { sure('Throw away this practice auction?', 'Throw it away', function () { U.store.del(PK); AU.P = null; AU.v = null; AU.start(); location.hash = '#/auction-setup'; }); return; }
+    if (k === 'preset') { sure('Throw away this practice auction?', 'Throw it away', function () { U.store.del(PK); AU.P = null; if (offPractice()) { location.hash = '#/auction-room'; return; } AU.v = null; AU.start(); location.hash = '#/auction-setup'; }); return; }
     if (k === 'backup') { api('POST', '/api/backup-now', {}).then(function (j) { U.toast(j.ok ? 'Backed up: ' + j.file : j.err, 5000); }); return; }
     if (k === 'export') {
       api('GET', '/api/export').then(function (j) { if (j.http !== 200) { U.toast(j.err || 'That didn\'t work'); return; } delete j.http; U.download('auction-export-' + new Date().toISOString().slice(0, 16).replace(/:/g, '') + '.json', JSON.stringify(j, null, 1), 'application/json'); });
@@ -2849,6 +2905,7 @@
       if (hsh.q.key) { AU.skey = hsh.q.key; history.replaceState(history.state, '', location.href.replace(/([?&])key=[^&]*&?/, '$1').replace(/[?&]$/, '')); }
       var url0 = cleanUrl(hsh.q.server || (AU.conn && AU.conn.url) || U.store.get('aur_url', '') || ''), cmLink = hsh.q.setup || hsh.q.test || hsh.q.key;
       // the group chat's link, opened again on a phone that's signed in already: to the room (it looked signed out)
+      if (hsh.q.server && !cmLink && !hsh.q.watch && AU.conn && AU.conn.was && AU.conn.was.me && (AU.conn.was.me.t || AU.conn.was.me.c) && AU.conn.was.url === url0) offPractice();
       if (hsh.q.server && !cmLink && !hsh.q.watch && AU.conn && AU.conn.mode === 'server' && AU.conn.token && !AU.watching() && AU.conn.url === url0) { location.replace('#/auction-room'); return; }
       el.innerHTML = pageHead(cmLink ? '🔑 Sign in & set up' : '🔑 Auction sign-in') +
         // the commissioner's own link (from the server's window) opens on the setup form; everyone else signs in first
@@ -2865,6 +2922,11 @@
           if (c.me && c.me.t) h += '<details><summary>Change my password</summary><form id="aur-pwf" class="aur-form"><label>Current password <input type="password" id="aur-p0" autocomplete="current-password"></label><label>New password (6+ characters) <input type="password" id="aur-p1" autocomplete="new-password"></label><label><input type="checkbox" id="aur-p2" checked> Sign out my other devices</label><p><button class="btn">Change</button></p></form></details>';
           if (c.me && c.me.c && !c.me.t) h += '<p class="small muted">Managing a team too? Sign out and sign in as your team, then unlock the commissioner tools with your commissioner password on the <a href="#/auction-admin">Commissioner</a> page: one sign-in does both.</p>';
           h += '<p class="small muted">' + esc(c.url) + '</p>';
+          paint(box, h); return;
+        }
+        if (c && c.was && !(hsh.q.server && c.was.url !== url0)) {
+          var wm = c.was.me || {};
+          h += '<p>You\'re in the practice room, and still signed in to the auction' + (wm.t ? ' as ' + chip(wm.t, true) : wm.c ? ' as the commissioner' : ', view only') + '.</p><p class="controls"><button type="button" class="btn primary" data-auback="1">Back to the auction</button></p>';
           paint(box, h); return;
         }
         if (AU.err && AU.live === 'out') h += '<p class="warn">' + esc(AU.err) + '.</p>';
@@ -2914,35 +2976,49 @@
         cnt(U.qs('#aur-sall', box).checked ? null : s.pool); U.qs('#aur-sall', box).addEventListener('change', function () { cnt(); });   // the pool just worked out, first
         // a new first-season cap moves every budget by the same amount (what's typed stays an adjustment)
         var capIn = U.qs('[name="cap0"]', box), capOn = U.qs('[name="capsOn"]', box);
-        capIn.dataset.was = capIn.value;
+        capIn.dataset.was = capIn.value; var shift = 0;   // how far the budgets have moved with the cap
+        var bud = function (x) { var neg = /^\s*-/.test(x), m = parseM(String(x).replace(/^\s*-/, '')); return neg ? -m : m; };
         var moveBudgets = function () {
           var was = parseM(capIn.dataset.was), now = parseM(capIn.value);
-          if (capOn.checked && was >= 0 && now > 0 && now !== was) U.qsa('[data-sb]', box).forEach(function (i) { var neg = /^\s*-/.test(i.value), m = parseM(i.value.replace(/^\s*-/, '')); if (!isNaN(m)) i.value = inM((neg ? -m : m) + now - was); });
+          if (capOn.checked && was >= 0 && now > 0 && now !== was) { U.qsa('[data-sb]', box).forEach(function (i) { var m = bud(i.value); if (!isNaN(m)) i.value = inM(m + now - was); }); shift += now - was; }
           if (now > 0) capIn.dataset.was = capIn.value;
         };
         capIn.addEventListener('change', moveBudgets);
         var sf = U.qs('#aur-sf', box); sf._sp = { teams: s.teams, pool: s.pool.length }; sf.addEventListener('invalid', openFor, true); sf.addEventListener('click', function (e) { var b = e.target.closest('[data-rows]'); if (b) rulesRows(b); }); extFields(sf); sf.addEventListener('change', function (e) { if (e.target.name === 'why') setWhy(e.target.value === 'test'); else extFields(sf, e); }); sf.addEventListener('input', function (e) { extFields(sf, e); });
-        // a test: quick clocks and its own name filled in (all of it can still be changed), and straight to bidding
-        var realName = sf.elements.name.value;
+        // a test: quick clocks and its own name filled in (all of it can still be changed), and straight to bidding. What was
+        // typed for one kind is there again after a look at the other
+        var realName = sf.elements.name.value, SIDE = /^(name|aur-scalls|(openH|extH|extMax|nomT)U?|extMode|sleepOn|nomMode|maxLots|nomPerTeam)$/, side = {}, on = 'real';
         function setWhy(tst) {
+          var to = tst ? 'test' : 'real', v = formState(sf).v; if (to === on) return;
+          side[on] = { v: {} }; Object.keys(v).forEach(function (k) { if (SIDE.test(k)) side[on].v[k] = v[k]; }); on = to;
           U.qs('.aur-sbots', sf).hidden = !tst; sf.elements.name.value = tst ? 'Test auction' : realName; U.qs('#aur-scalls', sf).checked = !tst;
           var pb = U.qs('[data-rows="' + (tst ? 'test' : 'slow') + '"]', sf); pb.dataset.quiet = 1; rulesRows(pb); delete pb.dataset.quiet;
+          if (side[to]) { formPut(sf, side[to]); extFields(sf); }
         }
         if (hsh.q.test) { sf.elements.why.value = 'test'; setWhy(true); }
         // what you change is kept on this device until the auction is made (a tester set the bid time to 6 hours, looked at
         // another page and came back to 12): only what differs from HQ's numbers, never the password or the setup key
         var FK = hsh.q.test ? 'aur_form_t' : 'aur_form', base = formState(sf), said = U.qs('.aur-kept', sf);
-        var show = function (n) { said.hidden = !n; if (n) said.innerHTML = '<b>Your changes from before are still here</b> (' + plural(n, 'field') + '), kept on this device until you create the auction. <button type="button" class="btn sm ghost" data-si="formnew">Start again from HQ\'s numbers</button>'; };
+        var show = function (n, more) { said.hidden = !n; if (n) said.innerHTML = '<b>Your changes from before are still here</b> (' + plural(n, 'field') + '), kept on this device until you create the auction. ' + (more || '') + '<button type="button" class="btn sm ghost" data-si="formnew">Start again from HQ\'s numbers</button>'; };
         var kept = U.store.get(FK, null);
         if (kept && kept.v) {
-          formPut(sf, kept, kept.at === (s.asof || ''));
-          if (kept.at === (s.asof || '')) capIn.dataset.was = capIn.value; else moveBudgets();   // newer rosters: the budgets are HQ's new ones, moved by your cap
-          U.qs('.aur-sbots', sf).hidden = sf.elements.why.value !== 'test'; extFields(sf); show(Object.keys(kept.v).length + Object.keys(kept.r || {}).length);
+          var same = kept.at === (s.asof || ''), n0 = Object.keys(kept.v).length + Object.keys(kept.r || {}).length, more = '';
+          formPut(sf, kept, same); on = sf.elements.why.value; side = kept.side || {};
+          if (same) { shift = kept.shift || 0; if (kept.was) capIn.dataset.was = kept.was; }
+          moveBudgets();   // (a cap typed just before leaving hadn't moved them yet)
+          // newer rosters: the budgets are HQ's new ones, moved by your cap, and what you typed is the same difference from them
+          if (!same) U.qsa('[data-sb], [data-ss]', sf).forEach(function (i) {
+            var sb = i.dataset.sb, k = sb ? 'sb:' + sb : 'ss:' + i.dataset.ss; if (!(k in kept.v)) return;
+            var old = (kept.b || {})[k], d = old === undefined ? 0 : sb ? bud(kept.v[k]) - bud(old) - (kept.shift || 0) : kept.v[k] - old;
+            if (!d) { n0--; return; }   // (moved with the cap, not typed)
+            i.value = sb ? inM(bud(i.value) + d) : +i.value + d; more = 'HQ\'s rosters are newer now: budgets and open spots you typed are kept as the same difference from its new numbers. ';
+          });
+          U.qs('.aur-sbots', sf).hidden = on !== 'test'; extFields(sf); show(n0, more);
           if (kept.v['aur-sall'] !== undefined) cnt();
         }
         var keep = function () {
-          var now = formState(sf), d = { at: s.asof || '', v: {}, r: {} }, n = 0;
-          ['v', 'r'].forEach(function (g) { Object.keys(now[g]).forEach(function (k) { if (JSON.stringify(now[g][k]) !== JSON.stringify(base[g][k])) { d[g][k] = now[g][k]; n++; } }); });
+          var now = formState(sf), d = { at: s.asof || '', v: {}, r: {}, b: {}, side: side, shift: shift, was: capIn.dataset.was }, n = 0;   // (b: what HQ had for a budget or the spots)
+          ['v', 'r'].forEach(function (g) { Object.keys(now[g]).forEach(function (k) { if (JSON.stringify(now[g][k]) !== JSON.stringify(base[g][k])) { d[g][k] = now[g][k]; if (/^s[bs]:/.test(k)) d.b[k] = base[g][k]; n++; } }); });
           if (n) U.store.set(FK, d); else U.store.del(FK);
         };
         ['input', 'change', 'click'].forEach(function (e) { sf.addEventListener(e, function (ev) { if (e !== 'click' || ev.target.closest('[data-rows]')) setTimeout(keep, 0); }); });
@@ -3056,7 +3132,10 @@
         if (k === 'out' || k === 'outall') {
           var out = function () { api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); }); };
           if (k === 'outall') sure('Sign this team out on every device?', 'Sign out everywhere', out); else out();
-        } else if (k === 'resume') { AU.conn = { mode: 'practice', me: { t: (AU.P || U.store.get(PK, {})).teams ? U.qs('#aur-pt', el).value : DP.state.team, c: true } }; var P0 = U.store.get(PK, null); if (P0 && !P0.teams.some(function (x) { return x.t === AU.conn.me.t; })) AU.conn.me.t = P0.teams[0].t; saveConn(); AU.v = null; AU.start(); location.hash = '#/auction-room'; }
+        } else if (k === 'resume') {
+          var P0 = AU.P || U.store.get(PK, null) || { teams: [] }, as = [P0.you, U.qs('#aur-pt', el).value, (P0.teams[0] || {}).t].filter(function (t) { return P0.teams.some(function (x) { return x.t === t; }); })[0];
+          toPractice(as || DP.state.team); location.hash = '#/auction-room';
+        }
         else if (k === 'formnew') { U.store.del('aur_form'); U.store.del('aur_form_t'); var nb = U.qs('#aur-new', el); delete nb.dataset.drawn; delete nb.dataset.touched; drawNew(); U.qs('details', nb).open = true; U.toast('Back to HQ\'s numbers'); }
         else if (k === 'formtry') {
           var ts = setupFromForm(); if (!ts) return;
@@ -3068,7 +3147,7 @@
     }
   };
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
-  AU.h = { api: api, emit: emit, calBtn: calBtn, pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, inM: inM, left: left, when: when, clock: clock, clockS: clockS, years: years, clk: clk, live: live, paint: paint, act: act, stuck: stuck,
+  AU.h = { api: api, emit: emit, calBtn: calBtn, pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, nameKey: nameKey, inM: inM, left: left, when: when, clock: clock, clockS: clockS, years: years, clk: clk, live: live, paint: paint, act: act, shut: shut, pauseWhy: pauseWhy, annHtml: annHtml, quickBid: quickBid, shutTxt: shutTxt, stuck: stuck,
     signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, togText: togText, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, matches: matches, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took
   // a sign-out, a sign-in as the team and the commissioner's password on another page). Anything in the way: as before

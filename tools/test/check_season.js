@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
-  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
+  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-cats.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
     'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
@@ -402,6 +402,8 @@ const RB = DP.recordData();
   const lastDone = Math.max(...E.history().weeks.filter((w) => w.games && w.games.length).map((w) => w.n)), nx = E.weeks[lastDone];
   if (nx && !nx.po) { at(noon(nx.end, 0)); const A = DP._weekly.nowBits(lastDone).next; at(noon(nx.end, 1)); const B = DP._weekly.nowBits(lastDone).next; ok(A.live && !A.over && B.over, 'the weekly: a week whose last day was yesterday is over, not under way, while its results are on their way'); }
   at(noon(W12.end, 1));
+  { const note = (d, m) => { at(d); return DP.catModeNote(E.catStrength(m)); }, po1 = noon(E.weeks[E.REG_WEEKS].end, 0);   // the playoffs: no week of the regular season left to project
+    ok(/rest-of-season/.test(note(noon(W12.end, 1), 'blend')) && !/rest.of.season/i.test(note(po1, 'blend') + note(po1, 'proj')) && /an average week/i.test(note(po1, 'blend')), 'category insights: no rest of season once the playoffs have begun'); at(noon(W12.end, 1)); }
   const t0 = E.teams[0], st0 = DP.state; DP.state = Object.assign({}, st0, { team: t0 }); ok(DP.tapePair({})[1] === E.opponent(t0, 12), 'tale of the tape between weeks: the next opponent'); DP.state = st0; E.now = now0;
 }
 const gi = E.CATS.findIndex((c) => c.k === 'G');
@@ -455,6 +457,15 @@ if (V) {
     if (same && p && o.v[nD] !== null) { tot++; if (Math.abs(o.v[nD] - p.DV) < 0.011 && (o.m[0][1] || '') === (p.gm || '')) close++; }
   });
   ok(!same || close >= tot * 0.98, `movers: tonight's value and owner match the app's own (${close}/${tot})`);
+  { // the preview says so when the saved values were scored with other formulas than its own (the live site's data); never else
+    const now0 = DP.nowOverride, built = DP.meta.built + ':00Z', ids = Object.keys(V.p).filter((id) => E.byId[id] && typeof E.byId[id].DV === 'number'), lock = E.weeks.map((_, i) => E.lockTime(i).getTime()).find((t) => t > Date.parse(built));
+    const copy = (n, by) => Object.assign({}, V, { dates: V.dates.slice(0, -1).concat(built.slice(0, 10)), p: Object.fromEntries(ids.map((id, i) => [id, { v: V.p[id].v.slice(0, -1).concat(Math.round((E.byId[id].DV + (i < n ? by : 0)) * 100) / 100) }])) });
+    const say = (v, prev, id, now) => { DP.values = v; DP.STAGING = prev; DP.nowOverride = now || new Date(Date.parse(built) + 6e4).toISOString(); return DP.valuesOff(id) ? 1 : 0; }, n10 = Math.ceil(ids.length / 10), S0 = DP.STAGING;
+    try {
+      const x = [say(copy(n10, 0.2), true), say(copy(n10, 0.2), true, ids[0]), say(copy(n10, 0.2), true, ids[ids.length - 1]), say(copy(n10, 0.2), false), say(copy(0, 0), true), say(copy(5, 3), true), say(copy(n10, 0.02), true), lock ? say(copy(n10, 0.2), true, undefined, new Date(lock + 6e4).toISOString()) : 0, say(Object.assign(copy(n10, 0.2), { dates: ['2026-09-30'] }), true)];
+      ok(x.join('') === '110000000', `movers: "saved with the live site's formulas" only on the preview, only when 1 in 20 is off, and only for the ones who are (${x.join('')})`);
+    } finally { DP.values = V; DP.STAGING = S0; DP.nowOverride = now0; }
+  }
   [1, 2, 3, 4].forEach((j) => {
     const R = Object.keys(V.p).map((id) => DP.moverRow(id, j)).filter(Boolean);
     ok(R.every((r) => near(r.d, r.v1 - r.v0, 1e-9) && (r.pct === null || near(r.pct, r.v1 / r.v0 - 1, 1e-9))), `movers window ${j}: change = now - then`);
