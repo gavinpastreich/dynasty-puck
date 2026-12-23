@@ -3,7 +3,7 @@
 //   node tools/test/firstpage_check.js            (about 50 s)      now lock ...  only these days
 // 1. on every kind of day of the season, with and without a team, on a phone and a wide screen: the Dashboard with the later
 //    code held back reads word for word like the whole site's; when it needs that code (the season over) it waits for it, and
-//    opens without when it can't be had, or keeps it waiting for six seconds
+//    opens without when it can't be had, or keeps it waiting for six seconds, and is drawn again when it does come
 // 2. what a tap asks for before it has come: a player's name waits and opens with everything, but not over another page; the
 //    menu opens a page
 // 3. a link to another page fetches that page's code along with the app
@@ -44,7 +44,7 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3
     while (jobs.length) {
       const [d, o] = jobs.shift(), S = await serve(files[d]), who = d + (o.team ? ', ' + o.team : ', no team') + (o.phone ? ', phone' : ', wide');
       const A = await page(S, DAYS[d], Object.assign({ hold: 1, short: late.includes(d) }, o)), B = await page(S, DAYS[d], Object.assign({}, o));
-      if (late.includes(d)) { const t = await text(A.p); if (A.up) ok(false, who + ': the Dashboard waits for the code it needs', t.slice(0, 200)); A.let(); A.up = await A.p.waitForSelector('#main .foot', { state: 'attached', timeout: 20000 }).then(() => true, () => false); waits.push(who); }
+      if (late.includes(d)) { const t = await text(A.p); if (A.up) ok(false, who + ': the Dashboard waits for the code it needs', t.slice(0, 200)); A.let(); A.up = await A.p.waitForFunction(() => window.DP && !!DP.summerStep && document.querySelector('#main .foot'), null, { timeout: 20000 }).then(() => true, () => false); waits.push(who); }
       let [x, y] = await Promise.all([settle(A.p), settle(B.p)]); let i = 0; while (i < x.length && x[i] === y[i]) i++;
       if (A.up && B.up && x === y && x.length > 300 && !A.errs.length && !B.errs.length) same++; else ok(false, who + ': the Dashboard without the later code', [A.up, B.up, x.length, y.length, x.slice(Math.max(0, i - 60), i + 90), y.slice(Math.max(0, i - 60), i + 90), A.errs, B.errs]);
       await A.close(); await B.close(); await S.close();
@@ -67,6 +67,10 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3
       // the code that never answers: not half a minute for a line or two
       const t1 = Date.now(), H1 = await page(S, at, { hold: 1, team: 'ROO', phone: true, kept: o.kept }), took = Date.now() - t1; ok(H1.up && took < 11000 && !H1.errs.length, 'it never comes, and a deal is kept: the Dashboard opens after six seconds', [H1.up, took, H1.errs]);
       H1.let(); await H1.p.waitForFunction(() => !DP.partDue('rest') && !!DP.tradeCode, null, { timeout: 8000 }).catch(() => 0); await H1.p.evaluate(() => { location.hash = '#/standings'; }); ok(await H1.p.waitForFunction(() => /Standings/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 8000 }).then(() => 1, () => 0) && !H1.errs.length, 'and the other pages open once it is there', H1.errs); await H1.close(); }
+    // the season over, and the code comes only after those six seconds: what the Dashboard said without it isn't left standing
+    { const S2 = await serve(K.movedFiles(new Date(DAYS.summer).toISOString()).files), H2 = await page(S2, DAYS.summer, { hold: 1, team: 'BHHC', phone: false }), said = await text(H2.p); await H2.p.evaluate(() => window.scrollTo(0, 300)); H2.let();
+      const right = await H2.p.waitForFunction(() => /Decide on your \d+ contract calls/.test(document.querySelector('#main').innerText), null, { timeout: 8000 }).then(() => 1, () => 0), y = await H2.p.evaluate(() => Math.round(scrollY));
+      ok(H2.up && /Your list for the summer .* hasn't loaded yet/.test(said) && !/Nothing needs you today/.test(said) && right && y > 200 && !H2.errs.length, 'it comes after those six seconds, with the season over: the Dashboard says its list isn\'t there yet, then has the contract calls to be made, and stays where it was', [H2.up, right, y, said.slice(0, 500), H2.errs]); await H2.close(); await S2.close(); }
     A = await page(S, at, { hold: 1, team: 'ROO', phone: true }); await A.p.evaluate(() => { location.hash = '#/players'; }); await A.p.waitForTimeout(700); const w = await text(A.p); A.let();
     ok(/^Loading the page/.test(w) && await A.p.waitForFunction(() => /Players/.test((document.querySelector('#main h1') || {}).textContent || '') && document.querySelector('#main table'), null, { timeout: 8000 }).then(() => true, () => false), 'another page says that it is loading, and opens', w.slice(0, 80)); await A.close();
     A = await page(S, at, { team: 'ROO', phone: true, at: 'standings' }); ok(A.up && A.asked.length === 1 && await A.p.evaluate(() => !!document.querySelector('link[rel=preload][as=script][href*="rest.min.js"]')), 'a link to another page: its code comes along with the app, once', A.asked.length); await A.close();

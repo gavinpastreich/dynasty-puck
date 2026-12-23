@@ -111,7 +111,7 @@
     dates.sort(function (a, b) { return a[0] - b[0]; });
     items.sort(function (a, b) { return a.rank - b.rank; });
     if (team === DP.state.team) count(team, items);
-    return { team: team, wi: wi, chk: chk, items: items, notes: notes, next: dates.length ? dates[0][1] : null };
+    return { team: team, wi: wi, chk: chk, items: items, notes: notes, wait: over && !DP.summerStep, next: dates.length ? dates[0][1] : null };
   };
 
   // how many of them can't wait (red and orange lines), as a number on the phone's My team tab. Kept from the last time the
@@ -147,7 +147,7 @@
   DP.needsHtml = function (team) {
     var N = DP.needs(team), n = N.items.length, stale = U.fxStale(), url = (DP.league.fantrax || {}).url;
     var h = n ? '<ul class="yw-todo needs-l">' + N.items.map(row).join('') + '</ul>'
-      : '<p class="u-m0 needs-ok"><span class="good">' + ui.icon('check') + '</span> Nothing needs you today.' + (N.next ? ' Next: ' + N.next + '.' : DP.E.seasonOver() ? ' The ' + esc(DP.sy(0)) + ' season is over.' : ' No lineups left to set this season.') + '</p>';
+      : '<p class="u-m0 needs-ok">' + (N.wait ? '' : '<span class="good">' + ui.icon('check') + '</span> ') + (N.wait ? 'Your list for the summer (contract calls, targets) hasn\'t loaded yet: it needs a better connection.' : 'Nothing needs you today.') + (N.next ? ' Next: ' + N.next + '.' : DP.E.seasonOver() ? ' The ' + esc(DP.sy(0)) + ' season is over.' : ' No lineups left to set this season.') + '</p>';
     if (N.notes.length) h += '<h3 class="small">Nothing to do now, good to know</h3><ul class="yw-todo needs-l needs-n">' + N.notes.map(row).join('') + '</ul>';
     h += '<p class="u-mts u-mb0 small muted">' + (n && N.wi !== null ? U.esc(DP.weekName(N.wi)).replace(/^p/, 'P') + ' ' + esc(DP.lockText(N.wi)) + '. ' : '') +
       (stale ? '<b class="warn">Your roster here is from ' + esc(U.fxText()) + ', the last time Fantrax answered: check it there first.</b> ' : '') +
