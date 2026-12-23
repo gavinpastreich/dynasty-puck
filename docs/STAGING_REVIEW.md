@@ -7,7 +7,7 @@
 2. Read the first list below: what nobody will find any more.
 3. Tell Claude **"put the new site live"**, or name what you want back first. How it's done, and undone: [`GO_LIVE.md`](GO_LIVE.md).
 
-The live site hasn't changed. The new one has 50 pages in the menu instead of 72, and three of them only show in their season. **Every old link, favorite,
+The live site hasn't changed. The new one has about 50 pages in the menu instead of 69, and three of them only show in their season. **Every old link, favorite,
 phone-bar button and My Page block opens the right place.**
 
 ## What is nowhere on the site any more
