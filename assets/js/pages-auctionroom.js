@@ -1038,6 +1038,8 @@
     AU.on(function () { if (!document.body.contains(form) || !U.qs('#modal-bg').classList.contains('open')) return false; drawM(); });
   }
   // a bid is kept as a max at that amount (it never bids by itself); "your max" is only a max set above your own bids
+  // a bid that stands: one the commissioner undid isn't "my bid", and nobody outbid it
+  function isBid(e) { return !e.u && /^(open|bid|auto|cm)$/.test(e.k); }
   function myTop(L, me) { var t = 0; AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && (e.k === 'bid' || e.k === 'open')) t = Math.max(t, e.a); }); return t; }
   function myMax(v, L, me) { var m = (v.my && v.my.maxes[L.pid]) || 0; return m > myTop(L, me) ? m : 0; }
   // why no bid counts right now ('' when they do)
@@ -1248,7 +1250,7 @@
       el.innerHTML = pageHead('🔨 Auction room') +
         '<div class="aur" data-sec="' + (AU.sec || 'bids') + '"><div class="aur-main"><div id="aur-since"></div><div id="aur-turn"></div><div id="aur-alhint"></div><div id="aur-filter"></div><div id="aur-lots"></div><div id="aur-done"></div></div>' +
         '<aside class="aur-side"><div class="card" id="aur-nom"></div><div class="card" id="aur-queue"></div><div class="card" id="aur-mine"></div><div class="card" id="aur-feed"></div><div id="aur-try"></div></aside></div>';
-      var q = '', nom0 = U.vw() <= 600 ? 5 : 10, nomN = nom0;
+      var q = '', nom0 = U.vw() <= 600 ? 5 : 10, nomN = nom0, nomP = '', nomF = U.store.get('aur_nomf', null) || {};   // nomF: {up: the cheapest first, m: the highest estimate, t: as typed}, kept on this device
       AU.lotSig = null; var tryAt = null;
       // this team's alert settings, once a sign-in (for the "turn on alerts" note)
       var tk = AU.conn && AU.conn.mode === 'server' ? AU.conn.token : '';
@@ -1262,7 +1264,7 @@
         paint(U.qs('#aur-turn', el), turnHtml(v, S, me, true) + (AU.planStrip ? AU.planStrip() : ''));   // (and My plan's one line: pages-auctiongame.js)
         // the lots
         var f = me ? AU.filter || 'all' : 'all', mine = {}, want = AU.want();
-        AU.log.forEach(function (e) { if (e.t === me && e.l) mine[e.l] = 1; });
+        AU.log.forEach(function (e) { if (e.t === me && e.l && isBid(e)) mine[e.l] = 1; });
         var isIn = { all: function () { return true; }, mine: function (L) { return mine[L.id] || (v.my && v.my.maxes[L.pid]); }, lead: function (L) { return L.by === me; }, list: function (L) { return !!want[L.pid]; } };
         var lots = AU.order(v).filter(isIn[f] || isIn.all), big = bigOn() && v.status === 'live';
         U.qs('.aur', el).classList.toggle('aur-isbig', big);
@@ -1332,11 +1334,11 @@
           if (!seen) { AU.seenSet(); AU.since = { off: 1, id: v.id }; }   // the first visit on this device: nothing to catch up on
         }
         var sc = AU.since; if (sc.off || sc.s == null || sc.to <= sc.s) { paint(box, bn); return; }
-        var mineL = {}; AU.log.forEach(function (e) { if (e.t === me && e.l) mineL[e.l] = 1; });
+        var mineL = {}, mineB = {}; AU.log.forEach(function (e) { if (e.t === me && e.l) { mineL[e.l] = 1; if (isBid(e)) mineB[e.l] = 1; } });
         var maxes = v.my ? v.my.maxes : {}, es = AU.log.filter(function (e) { return e.s > sc.s && e.s <= sc.to && !e.u; });
         var won = es.filter(function (e) { return e.k === 'sold' && e.t === me && v.done.some(function (d) { return d.id === e.l && !d.ret && !d.void; }); });
         var lost = es.filter(function (e) { return e.k === 'sold' && e.t !== me && (mineL[e.l] || maxes[e.p]); });
-        var outbid = v.lots.filter(function (L) { return (mineL[L.id] || maxes[L.pid]) && L.by !== me && es.some(function (e) { return e.l === L.id && e.t && e.t !== me && /^(bid|auto|cm|open)$/.test(e.k); }); });
+        var outbid = v.lots.filter(function (L) { return (mineB[L.id] || maxes[L.pid]) && L.by !== me && es.some(function (e) { return e.l === L.id && e.t && e.t !== me && /^(bid|auto|cm|open)$/.test(e.k); }); });
         var opened = es.filter(function (e) { return e.k === 'open'; }), home = opened.filter(function (e) { return (AU.pool[e.p] || {}).htd === me && A.openLot(S, e.p); });
         var want = AU.want(), wup = opened.filter(function (e) { return want[e.p] && e.t !== me && A.openLot(S, e.p) && (AU.pool[e.p] || {}).htd !== me; });
         lost = lost.concat(es.filter(function (e) { return e.k === 'sold' && e.t !== me && want[e.p] && lost.indexOf(e) < 0; }));
@@ -1365,15 +1367,21 @@
         // before the start: when, in this phone's own time (the rules engine says it in UTC)
         if (why && v.status === 'setup') why = v.settings.startAt ? 'Nominations open when the auction does: ' + clock(v.settings.startAt) + ' your time' : 'Nominations open when the commissioner starts the auction';
         if (v.status === 'done') { paint(box, '<h2>Nominate</h2><p class="small muted">The auction is over.</p>'); return; }
-        var ql = q.trim().toLowerCase(), list = poolByValue().filter(function (p) { return A.available(S, p.id) && matches(p, ql); });
+        var ql = q.trim().toLowerCase(), fit = poolByValue().filter(function (p) { return A.available(S, p.id) && matches(p, ql); });
+        // a position, a highest estimate (a player HQ has no estimate for stays, at the end), the cheapest first
+        var list = fit.filter(function (p) { return (!nomP || A.sheetPos(p.pos) === nomP) && (!(nomF.m > 0) || !p.v || p.v <= nomF.m); });
+        if (nomF.up) list = list.filter(function (p) { return p.v; }).reverse().concat(list.filter(function (p) { return !p.v; }));
         var h = '<h2>Nominate</h2>' + (why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>') +
           '<input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" value="' + esc(q) + '" autocomplete="off">' +
+          '<div class="aur-nomf" role="group" aria-label="Which players, and in what order">' + [['F', 'Forwards'], ['D', 'Defensemen'], ['G', 'Goalies']].map(function (x) { return '<button type="button" class="btn sm' + (nomP === x[0] ? ' on' : '') + '" data-nomp="' + x[0] + '" aria-pressed="' + (nomP === x[0]) + '" title="' + x[1] + ' only" aria-label="' + x[1] + ' only">' + x[0] + '</button>'; }).join('') +
+          '<button type="button" class="btn sm' + (nomF.up ? ' on' : '') + '" data-nomup="1" aria-pressed="' + !!nomF.up + '" title="By HQ\'s estimate, the cheapest first">Cheapest</button>' +
+          '<label>up to $ <input type="text" inputmode="decimal" id="aur-nmax" size="4" value="' + esc(nomF.t || '') + '" placeholder="any" autocomplete="off" aria-label="Highest estimate, in millions of dollars"> M</label></div>' +
           '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
             var mx = v.my && v.my.maxes[p.id];
             return '<li><span class="aur-pn">' + star(p.id, p.n) + pl(p.id, p.n) + ' <span class="faint small">' + pline(p.id) + '</span>' +
               '<br><span class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + htdTag(p, me) + '</span></span>' +
               '<span class="aur-pb">' + (!why ? '<button class="btn sm" data-nom="' + esc(p.id) + '">Nominate</button>' : '') + '<button class="btn sm" data-pre="' + esc(p.id) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' + queueBtn(p.id) + '</span></li>';
-          }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches.</p>' : '');
+          }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches' + (fit.length ? ' with these filters. <button type="button" class="linkbtn" data-act="nomall">Show the ' + (fit.length === 1 ? 'one' : fit.length) + ' without them</button>' : '.') + '</p>' : '');
         paint(box, h);
       }
       function drawMine(S, v, me) {
@@ -1459,6 +1467,10 @@
         if (d.hist) { lotHistory(d.hist); return; }
         if (d.clear) { sure('Clear your max bid on ' + pn(d.clear) + '? It stops bidding for you (a lead you have now stays).', 'Clear it', function () { act({ type: 'max', pid: d.clear, amt: 0 }, 'Max bid cleared', b); }); return; }
         if (d.act === 'nommore') { nomN += 15; draw(); return; }
+        if (d.nomp || d.nomup || d.act === 'nomall') {
+          if (d.nomp) nomP = nomP === d.nomp ? '' : d.nomp; else if (d.nomup) nomF.up = nomF.up ? 0 : 1; else { nomP = ''; nomF.m = 0; nomF.t = ''; }
+          nomN = nom0; if (!d.nomp) U.store.set('aur_nomf', nomF); draw(); return;
+        }
         if (d.act === 'qtidy') { var qs0 = AU.state(), q0 = AU.queue(); AU.queueSet(q0.items.filter(function (i) { return A.available(qs0, i.pid); }), q0.on, null, b); return; }
         if (d.act === 'pass') { sure('Pass your turn to nominate?', 'Pass', function () { act({ type: 'pass' }, 'Passed', b); }); return; }
         if (d.act === 'alhintoff') { var mt = AU.me().t; if (v && mt) U.store.set('aur_alhint_' + v.id + '_' + mt, true); draw(); return; }
@@ -1493,7 +1505,7 @@
           act({ type: 'chat', text: txt }, null, U.qs('button', f)).then(function (r) { if (r.ok) clearKeep(el, 'chat'); });
         }
       });
-      el.addEventListener('input', function (e) { hintFor(e.target); if (e.target.id === 'aur-q') { q = e.target.value; var v = AU.v, S = AU.state(); if (v && S) drawNom(S, v, AU.me().t, AU.now()); } });
+      el.addEventListener('input', function (e) { hintFor(e.target); if (e.target.id === 'aur-q') { q = e.target.value; var v = AU.v, S = AU.state(); if (v && S) drawNom(S, v, AU.me().t, AU.now()); } if (e.target.id === 'aur-nmax') { nomF.t = e.target.value; nomF.m = parseM(nomF.t) || 0; nomN = nom0; U.store.set('aur_nomf', nomF); if (AU.v && AU.state()) drawNom(AU.state(), AU.v, AU.me().t, AU.now()); } });
       AU.nomDone = function (pid) { if (q && document.contains(el)) { q = ''; nomN = nom0; draw(); } };
       if (hsh.q.nom) setTimeout(function () { var qi = U.qs('#aur-q', el); if (qi) { qi.focus(); qi.scrollIntoView({ block: 'center' }); } }, 50);
     }
