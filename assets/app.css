@@ -1874,7 +1874,7 @@ main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head .sub { display:
   body:has(.aur-tabs a) #tabbar { display: none; } .aur-tabs:empty { display: none; }
   /* the room's title is on the tab above it: the first screen is for the players */
   main:has(.aur[data-sec]):not(:has(.aur-door)) .page-head { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-  .aur-dot.good + .aur-bt .aur-conn { display: none; }
+  .aur-dot.good + .aur-bt .aur-conn { display: none; } .aur-dot:not(.good) + .aur-bt .aur-conn { display: block; margin: 0; }
   .aur-filter .aur-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .aur-chips { width: 100%; } .aur-bt { font-size: var(--fs-sm); } .aur-test { margin-left: 2px; }
   .aur-me { top: calc(var(--top-h) + 1px); justify-content: space-between; gap: 2px 10px; min-height: 38px; padding: 5px 16px; margin: 0 -16px 10px; border-width: 1px 0; border-radius: 0; } .aur-me .teamchip { display: none; }

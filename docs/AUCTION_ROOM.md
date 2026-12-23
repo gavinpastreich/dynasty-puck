@@ -17,24 +17,25 @@ The room is three parts:
 | --- | --- | --- |
 | Rules engine | `assets/js/auction-core.js` (`window.DPA`, also a Node module) | One auction is one state object; every move is a record given to `DPA.apply`, every clock move is `DPA.tick`. Deterministic: the same records at the same times give the same auction, so the server can replay its own record file to check its saved state. Money is whole hundredths of $1M ($1.0M = 100). |
 | Server | `tools/auction-server/server.js` | Plain Node 22, no packages. Holds the one true copy, the team passwords, runs the clocks, writes every change to disk before answering, and pushes each change to every open page within a second (server-sent events). |
-| Pages | `assets/js/pages-auctionroom.js` and `pages-auctionplan.js` (staging menu: **Auction room**) | Room, Contract calls, Market, Bid history, Results, Teams & cap, Rules, Commissioner, Sign in & setup. Also a **practice room**: the same engine in the browser against 13 bots, nothing sent anywhere. |
+| Pages | `assets/js/pages-auctionroom.js` and `pages-auctionplan.js` (staging menu: **Auction room**), `pages-auctiongame.js`, `pages-auctionnight.js`, `pages-auctiontest.js` | Room, My plan, Contract calls, Market, Board, Bid history, Results, Teams & cap, Rules, Commissioner, Sign in & setup. Also a **practice room**: the same engine in the browser against 13 bots, nothing sent anywhere. |
 
 ## For the managers
 
 1. The commissioner sends each manager their team's password and one sign-in link. Open the link, pick your team, type
    the password. Each phone or computer stays signed in (120 days); sign in once per device.
-2. **Room**: every player up for bids, the high bid, who leads and the clock. Bid the next step, type any bid, or set a
+2. **Room**: every player up for bids, the high bid, who leads and the clock, ending soonest first. Bid the next step (that button is orange on a player you've
+   been outbid on, or who is on your plan or list; plain on the rest), type any bid, or set a
    **max bid**: it bids for you only as far as it must (one step over the next best), like eBay. Nobody else sees your
    max, not even the commissioner; the history shows a max only when it bids. You can set one before a player is put
    up (Set max in Nominate): it bids the moment he's nominated. A max only bids what you can afford at that moment, so
    **My team** adds up the ones waiting and says, in amber, when they come to more than your money or open spots (the
    first ones put up would take the money).
 3. **Nominate** when you have a nomination (tokens) or it's your turn (turns), with an opening bid of at least the minimum.
-   **★ My list**: tap ☆ by any player (in Nominate, or on a lot) to follow him. Under **My team** the list shows each
+   **★ My list**: tap ☆ by any player (in Nominate, or on his card) to follow him. Under **My team** the list shows each
    one: up now (the price, who leads, when it closes), not put up yet (with a Nominate button when you can), or sold (to
    whom, for what), and under it what winning the rest would cost (at your max where you set one, else the HQ estimate,
    with your hometown discount) against the money and open spots you have left, in amber when it's more than you have.
-   **★ My list** above the lots shows only theirs. It's private to your team, like a max bid, and
+   **My list** above the players shows only them, **My bids** the ones you've bid on (and how many you're outbid on). It's private to your team, like a max bid, and
    follows you to your other devices (in the practice room it stays on this device); with 🔔 Alerts on you're told when
    another team puts one up.
    **Nomination queue**: tap **+ Queue** by a player to line him up, put the list in your order, set an opening bid or a
@@ -44,7 +45,7 @@ The room is three parts:
    is told (🔔 Alerts too) to choose again. It never spends a nomination on a choice you didn't make. A player who's
    gone by then is skipped. Only you see your queue: not the other teams, not the commissioner, and it isn't in the
    commissioner's download.
-4. The **most you can bid** (in the bar at the top) is your cap space left, keeping the minimum bid for each of your other open spots (and the
+4. **Can bid up to** (in the bar at the top) is the most you can bid on one player: your cap space left, keeping the minimum bid for each of your other open spots (and the
    top bid on one player, if the league sets one). The room refuses anything over it and says why. While you type a
    bid, the line under it says how many years it buys, through which season, what you'd pay with a hometown discount,
    the cap space it leaves, and whether it puts you over a later season's cap. Bids are in $M: `5.5`, `$5.5M` and a
@@ -55,21 +56,21 @@ The room is three parts:
    for `5.5` doesn't go through. A typed bid at least twice what takes the lead (and $2M over it: `8` on a player at $1.0M)
    opens a choice instead: a **max** of that much, which leads for the next step and goes up only as far as it must, or
    the full bid now, which makes it the price at once. If another team's max bid tops yours the moment it lands, the room says so ("Outbid
-   at once: … still leads at …") instead of "Bid in", and a lot you set a max on says when that max has been topped.
+   at once: … still leads at …") instead of "Bid in", and the card of a player you set a max on says when that max has been topped.
    A max you can't afford yet (no open spots, or not enough cap space) is kept and says so ("It can't bid yet: …");
    it bids for you as soon as you have room, while he's up. Only a max shows as "Your max" on a card, not a plain bid.
    A quick **Bid** tap on a card that moved or changed price in the last moment and a half (a rival's bid re-sorted
-   the lots under your thumb) is held back with "That card just changed": look, and tap again if you still want it.
+   the players under your thumb) is held back with "That card just changed": look, and tap again if you still want it.
    While the auction is paused, or overnight when the league takes no bids overnight, the Bid buttons are off and the
-   card says why and when they come back; the clocks read "🌙 stopped" and start counting again in the morning.
+   top of the page says why and when they come back; the clocks read "🌙 stopped" and start counting again in the morning.
    Back in the room after a while away, a box at the top says what happened since you were last on that device: what
-   you won, the lots you were outbid on, clocks the commissioner changed, bids or sales of yours the commissioner undid or
+   you won, the players you were outbid on, clocks the commissioner changed, bids or sales of yours the commissioner undid or
    corrected, players that went to other teams that you'd bid on, your hometown-discount
    players put up, how many players were put up and how many chat messages. **Got it** clears it. Before the start,
    the bar shows the nominations each team starts with and Nominate says when it opens (in your own time). Fields are
    16 px on a phone, so an iPhone doesn't zoom in on every tap.
 5. **Bid history** shows every bid, sale and commissioner change, in order. **Teams & cap** shows every team's cap
-   space, spots, max bid and next season's room, live; tap a team for its cap sheet: the cap for each season, every
+   space, spots, the most it can bid and next season's room, live; tap a team for its cap sheet: the cap for each season, every
    contract already on the books (HQ's projection marked "~ projected" for an ELC or RFA call not made yet), dead cap,
    traded cap, a total, what it has won and what it leads.
 6. **Results** shows who won each player, the winning bid, what he pays and his years (see below).
@@ -102,26 +103,26 @@ The room is three parts:
    With short clocks the room also **keeps the screen on** while an auction page is open and bidding is under way (a switch
    there; not overnight, and not after 10 minutes of a pause).
    In the **last ten seconds** the card of a player you lead, have bid on, are bidding on or have on your list or plan gets a
-   ring, his clock in a solid box and a line that says how you stand. Elsewhere in the room, one line under the top bar says
+   ring, his clock in a solid box and a line that says how you stand. If his card isn't on the screen, one line at the bottom says
    it, and a tap goes to him.
 
 9. **Contract calls** (before the auction opens): every player whose entry-level or RFA deal is up, and every graduated
    prospect, is a card with the league's price for each length. Tap **Let go** or the years; change or take it back until
-   they close. Your cap space, open spots and most-you-can-bid follow each call, and a player let go is in the pool on
+   they close. Your cap space, open spots and the most you can bid follow each call, and a player let go is in the pool on
    every device at once (you keep his hometown discount if you have it). **Use HQ's projection for the rest** fills in
    what's left. Calls tried on the Offseason Planner before then show here as suggestions ("Your planner: 2 yrs", from that
    device only): **Make these N calls** makes them after a question, and nothing is sent before that. A call nobody makes by the start follows HQ's projection and is marked "not called"; the room tells the
    team which ones it missed and what happened to each. If your calls leave you over the cap or the roster limit, the page
    and the room's bar say in red that you can't bid on or nominate anyone until you make room.
-10. **Market** (during the auction): how prices compare with HQ's estimates so far, overall and by position; the cap space
+10. **Market** (during the auction): how prices compare with HQ's estimates so far; the cap space
    and open spots left league-wide against the value left; the best players left, with how many teams can still pay the
-   estimate; what each team still needs; the sales furthest under and over the estimate. The estimates are HQ's model.
+   estimate; prices by position; what each team still needs; the sales furthest under and over the estimate. The estimates are HQ's model.
 11. **A player's card**: tap a name in the room, on your list, in the calls, the market or the results. It opens HQ's
    card (this season's stats, projection, value, age, contract) with where he stands in the auction on top: HQ's auction
    estimate, the bid and clock with a Bid button, your max, ★ and the queue. The card's "Market value" is something else:
    what his projected season is worth at the league's average price per win, usually well over what he sells for.
 12. **📺 Board**: the whole auction on one screen, for a TV or a second monitor: every player up with the price, leader
-   and clock, the last sales, and each team's money, top bid and open spots. **Full screen** keeps the screen on where
+   and clock, the last sales, and each team's money, the most it can bid and its open spots. **Full screen** keeps the screen on where
    the browser allows it. It updates by itself.
 13. **My plan** (in the menu; works from May, before there is an auction): the players you're after, in your order, and for
    each HQ's estimate with the range half the players land in, the years that price means, the category wins a season
@@ -240,8 +241,8 @@ Players already up keep the time they have left; the next bid on each uses the n
 ### Other settings (changeable at any time, from the Commissioner page, unless the rules are locked)
 
 Auction name; first contract season; overnight pause (default 12:00–8:00 AM Eastern, bids still taken, clocks wait for
-morning; on or off, any hours, any time zone); nominations by **tokens** (the form says "when they like, a few each": each team holds N, one comes back when a lot
-closes, to its nominator or its winner; when they go to the winner and the board has stood empty as long as a new high bid
+morning; on or off, any hours, any time zone); nominations by **tokens** (the form says "when they like, a few each": each team holds N, one comes back when a player
+is sold, to his nominator or his winner; when they go to the winner and the board has stood empty as long as a new high bid
 leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
@@ -272,16 +273,16 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
 - **Start the test over** puts every player and budget back, with the settings as they are now. Passwords and sign-ins stay, and a
   backup is kept.
 
-**Report a problem** is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
+**Report a problem** (**Report** on a phone) is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
 Commissioner page; they aren't part of the auction's public history.
 
 ### Fixing things
 
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
   high bid leaves, an hour at most.
-- Undo a lot's last bid (the room asks for a reason; the history shows it).
-- Take a lot down (back to the pool, no sale). The max bid its nomination set goes with it; other teams' maxes stay.
-- Set a lot's clock.
+- Undo the last bid on a player (the room asks for a reason; the history shows it).
+- Take a player down (back to the pool, no sale). The max bid his nomination set goes with it; other teams' maxes stay.
+- Set a player's clock.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
   space follow, the history keeps the old entry, and nobody can put the player up in between.
 - Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid. With nominations by tokens, reopening takes
@@ -312,7 +313,7 @@ The teams affected are told what you did in those words ("The commissioner undid
 their 🔔 Alerts, never as "Outbid".
 
 Each of these is logged with who and why. Settings changes are logged in words, old → new (e.g. "clock for a new
-lot 24 h → 2 h").
+player 24 h → 2 h").
 
 ### The player pool and budgets
 
@@ -664,7 +665,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 4. **If the server goes down**
    - Restart it (Docker does it by itself, in seconds). Nothing is lost: every change was on the disk before it was
      answered. A bid sent as it went down is sent again by the page and counts once.
-   - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a lot.
+   - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a player.
    - Announce, then resume.
 5. **If the server can't save (a full or failing disk)**
    - Every page shows "The auction server can't save right now". A move is answered "didn't count" (and isn't shown
