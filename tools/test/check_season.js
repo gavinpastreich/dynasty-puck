@@ -1843,5 +1843,18 @@ if ((DP.league.standings || []).length === E.teams.length) {
   }
 }
 
+// ---- "Run it again with other settings" (Playoff Bracket): a link's settings only when they are ones the page offers; five
+// playoff teams has no bracket, and the run stopped with an error under "Running 1,500 seasons" (until 2026-12-23)
+{
+  DP.state = DP.state || { team: null };
+  const el = {}, node = (s) => el[s] = el[s] || { open: true, innerHTML: '', textContent: '', addEventListener() {}, querySelector: node };
+  const keep = [E.simSeason, global.setTimeout, DP.getSim], runs = []; let tonight = 0;
+  E.simSeason = (o) => { runs.push([o.n, o.playoffTeams, +(o.noise * 100).toFixed(1)].join()); }; global.setTimeout = (f) => { f(); return 0; }; DP.getSim = () => { tonight++; };
+  const go = (q) => { runs.length = 0; tonight = 0; DP.simAgain({ querySelector: node }, q); return runs.join(' ') || (tonight ? 'tonight' : ''); };
+  [[{ po: '5' }, 'tonight'], [{ po: 'x', n: '1e9' }, 'tonight'], [{ n: '0', noise: 'x' }, 'tonight'], [{}, 'tonight'], [{ po: '6' }, '1500,6,3.5'], [{ po: '4', n: '500', noise: '0' }, '500,4,0'], [{ n: '2000', po: '12' }, '2000,8,3.5']]
+    .forEach(([q, want]) => { const got = go(q); ok(got === want, `playoffs, run again with ${JSON.stringify(q)}: ${want} (${got})`); });
+  E.simSeason = keep[0]; global.setTimeout = keep[1]; DP.getSim = keep[2];
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
