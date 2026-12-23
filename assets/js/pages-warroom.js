@@ -62,7 +62,8 @@
     var need = me ? pool.filter(function (p) { return p.r && !fitKnown(me, p); }) : [], wait = U.qs('#ap-pool', el), fi = 0, restore = ui.restore;
     if (!need.length) draw();
     else {
-      U.qs('#au-plan', el).innerHTML = '<p class="muted small">Working out how each player fits your roster…</p>'; wait.innerHTML = '<p class="muted small">Pricing the pool…</p>';
+      U.qs('#au-plan', el).innerHTML = '<p class="muted small" style="min-height:900px">Working out how each player fits your roster…</p>';   // about as tall as the lists to come, so the cards below stay put
+      wait.innerHTML = '<p class="muted small">Pricing the pool…</p>';
       (function warm() {
         if (!document.body.contains(wait)) return;
         for (var e = fi + 6; fi < need.length && fi < e; fi++) fitFor(me, need[fi]);
