@@ -345,5 +345,26 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
   ok(cx.dec.length === 0 && cx.cost[0] === 1.75 && cx.status.slice(1).every((v) => v === 'UFA'), 'a one-year ELC extension ends in free agency, with no second set of ELC options');
 }
 
+// ---- a signed RFA deal ('RFA1' on file) is valued like any other contract: an overpaid season costs at least the dead cap of
+// dropping him. Only a season the model re-signs him for ('RFA 3yr', 'ELC ext') can be declined for nothing (it counted as 0
+// too until 2026-12-23: Zegras was 1.1 too high)
+{
+  const L = E.LENS_MODEL, want = (p, y) => {
+    const c = p.yCost[y], w = Math.max(0, p.yWar[y]), st = p.yStatus[y], dy = E.dpwY(y);
+    if (c === null) return 0;
+    const v = w - L.lam * Math.max(0, c - E.RULES.minSalary) / dy;
+    if (st === 'contract' || st === p.ct) return Math.max(v, E.deadCapCounts(p) ? -L.lam * E.RULES.deadCapPct * c / dy : 0);
+    return /^RFA \d|^ELC ext/.test(st) ? Math.max(0, v) : v;
+  };
+  const rf = E.P.filter((p) => p.gm && p.ct === 'RFA1' && p.yVal), all = E.P.filter((p) => p.gm && p.yVal && p.yWar);
+  ok(rf.length > 0 && rf.some((p) => want(p, 0) < 0), 'there are RFA1 deals, some overpaid this season');
+  rf.forEach((p) => ok(near(p.yVal[0], want(p, 0)), `${p.n}: this season of a signed RFA deal is ${want(p, 0).toFixed(3)}, not ${p.yVal[0].toFixed(3)}`));
+  all.forEach((p) => {
+    const dv = E.YEARS.reduce((s, _, y) => s + Math.pow(L.disc, y) * want(p, y) * (y === 0 ? E.remFrac() : 1), 0);
+    if (E.YEARS.length === 7) ok(near(p.DV, dv), `${p.n}: dynasty value worked out by hand from his WAR and contract path (${dv.toFixed(3)}, engine ${p.DV.toFixed(3)})`);
+    ok(near(E.dvWith(p, L), p.DV), `${p.n}: the default lens gives the same value`);
+  });
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
