@@ -71,14 +71,28 @@ const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('h
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 function pwOk(rec, pw) { if (!rec || !rec.salt) return false; return variants(pw).some((v) => same(hashPw(v, rec.salt), rec.hash)); }
 function setPw(pw) { const salt = rand(16); return { salt, hash: hashPw(norm(pw), salt), at: Date.now() }; }
-function writeAtomic(f, s, mode) { const t = f + '.tmp'; const fd = fs.openSync(t, 'w', mode || 0o600); try { fs.writeSync(fd, s); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, f); }
+// all of it, onto the disk itself (a disk that is nearly full can take part of a write without an error, and a power cut
+// loses what is still in memory). A file that can't be finished leaves nothing behind
+function writeAll(f, how, s, mode) {
+  const b = Buffer.from(s), fd = fs.openSync(f, how, mode || 0o600);
+  try { for (let i = 0; i < b.length;) i += fs.writeSync(fd, b, i, b.length - i); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+}
+function writeAtomic(f, s, mode) {
+  const t = f + '.tmp';
+  try { writeAll(t, 'w', s, mode); fs.renameSync(t, f); }
+  catch (e) { try { fs.unlinkSync(t); } catch (e2) { /* never made */ } throw e; }
+}
+[DIR, path.join(DIR, 'backups')].forEach((d) => fs.readdirSync(d).filter((x) => /\.json\.tmp$/.test(x)).forEach((x) => { try { fs.unlinkSync(path.join(d, x)); } catch (e) { /* left */ } }));   // from a stop part way
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 
 // ------------------------------------------------------------------ access: setup key, passwords, devices
 let acc = readJson(F_ACC, null) || { setupKey: null, setupHash: null, teams: {}, commish: null, sessions: {} };
 acc.sessions = acc.sessions || {}; acc.teams = acc.teams || {};
-function saveAcc() { writeAtomic(F_ACC, JSON.stringify(acc, null, 1), 0o600); }
+// not saved (a full disk): it holds in memory and is tried again every 30 seconds, so people can still sign in and look
+let accDirty = false;
+function saveAcc() { try { writeAtomic(F_ACC, JSON.stringify(acc, null, 1), 0o600); return true; } catch (e) { accDirty = true; console.error('access.json not saved (' + (e.code || e.message) + '): trying again'); return false; } }
+const MOVED = 5000, moved = new Map();   // a move's id -> the answer to it, for resends (POST /api/act)
 let S = null;
 if (fs.existsSync(F_STATE)) S = readJson(F_STATE, null);
 if (!S && (flag('--new-setup-key') || !acc.setupHash)) {
@@ -127,14 +141,20 @@ if (RESTORE) {
 if (S) {
   // finish what a crash cut off: records written after the last state save are played on top
   const lines = recLines(true), rn = S._rn || 0;
-  if (lines.length > rn) { lines.slice(rn).forEach((l) => { const r = JSON.parse(l); if (r.tick) A.tick(S, r.at); else A.apply(S, r); }); S._rn = lines.length; saveState(); console.log('Played ' + (lines.length - rn) + ' records the last save missed'); }
+  if (lines.length > rn) {
+    lines.slice(rn).forEach((l) => { const r = JSON.parse(l); if (r.tick) A.tick(S, r.at); else A.apply(S, r); }); S._rn = lines.length;
+    console.log('Played ' + (lines.length - rn) + ' records the last save missed');
+    try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); }
+  }
+  // the moves already counted, so one sent again after the restart (its answer was lost with the server) isn't counted twice
+  lines.slice(-MOVED).forEach((l) => { const r = JSON.parse(l); if (r.m) moved.set(r.m, { ok: true }); });
 }
 function saveState() { writeAtomic(F_STATE, JSON.stringify(S)); }
 let disk = null;   // { since, err }: writing the records has failed since then
 function recSize() { try { return fs.statSync(F_REC).size; } catch (e) { return 0; } }
 function record(r) {
   const size = recSize();
-  try { fs.appendFileSync(F_REC, JSON.stringify(r) + '\n'); }
+  try { writeAll(F_REC, 'a', JSON.stringify(r) + '\n'); }
   catch (e) { try { fs.truncateSync(F_REC, size); } catch (e2) { /* the start-up drops a cut-off last line */ } throw e; }
   S._rn = (S._rn || 0) + 1;
   if (disk) { console.log('Writing the records works again (it failed from ' + new Date(disk.since).toISOString() + ')'); disk = null; }
@@ -153,12 +173,22 @@ function backup(tag) {
   }
   return name;
 }
+// another auction in the folder (a setup, a restore). state.json, written last, is what makes it count: stopped before
+// that, or with no room on the disk, the auction that was there goes on. Its records and start are kept beside
+function switchTo(N, tag) {
+  const ts = stamp(), put = [];
+  N._rn = 0;
+  try {
+    [[F_REC, 'records-' + tag + ts + '.jsonl'], [F_BASE, 'base-' + tag + ts + '.json']].forEach((x) => { if (fs.existsSync(x[0])) { fs.renameSync(x[0], F(x[1])); put.push([F(x[1]), x[0]]); } });
+    writeAtomic(F_BASE, JSON.stringify(strip(N)));
+    writeAtomic(F_REC, '');
+    writeAtomic(F_STATE, JSON.stringify(N));
+  } catch (e) { put.forEach((x) => { try { fs.renameSync(x[0], x[1]); } catch (e2) { /* the next start puts it right (settle) */ } }); throw e; }
+  S = N;
+}
 // a backup becomes the auction: the records since the old base are kept beside it, the new base is the backup, paused
 function restoreTo(B, name) {
   if (S) backup('before-restore');
-  const ts = stamp();
-  if (fs.existsSync(F_REC)) fs.renameSync(F_REC, F('records-before-restore-' + ts + '.jsonl'));
-  if (fs.existsSync(F_BASE)) fs.renameSync(F_BASE, F('base-before-restore-' + ts + '.json'));
   const R = JSON.parse(JSON.stringify(B)); delete R._rn;
   const now = Math.max(Date.now(), (R.log.length ? R.log[R.log.length - 1].at : 0));
   if (R.status === 'live' && !R.paused) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.pause', why: 'Restored from a backup (' + name + ')', auto: 1 } });
@@ -167,26 +197,27 @@ function restoreTo(B, name) {
   // fixed. It waits for the commissioner instead
   if (R.status === 'setup' && R.settings.startAt && R.settings.startAt <= now) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.settings', patch: { startAt: 0 } } });
   R.v = Math.max(R.v, (S && S.v) || 0) + 1;
-  R._rn = 0;
-  writeAtomic(F_BASE, JSON.stringify(strip(R)));
-  fs.writeFileSync(F_REC, '');
-  S = R; saveState();
+  switchTo(R, 'before-restore-');
 }
 
 // ------------------------------------------------------------------ the downtime pause (at start)
 function howLong(gap) { const mins = Math.round(gap / 60000); return mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : Math.round(mins / 60) + ' hours'; }
 const nowMs = () => Date.now();
-if (S && S.status === 'live' && !S.paused) {
-  const alive = +(fs.existsSync(F_ALIVE) ? fs.readFileSync(F_ALIVE, 'utf8') : 0) || 0, lastRec = S.log.length ? S.log[S.log.length - 1].at : 0;
-  const was = Math.max(alive, lastRec), gap = nowMs() - was;
-  if (was && gap > DOWN_PAUSE) {
-    // the clock as it stood when the server stopped: lots due by then close, everything else waits for the commissioner
-    if (A.tick(S, was)) record({ at: was, tick: 1 });
-    const long = howLong(gap);
-    const why = 'The auction server was down for ' + long + ' (' + new Date(was).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date().toISOString().slice(11, 16) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
-    const r = { at: was, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: nowMs() } };
-    if (A.apply(S, r).ok) { record(r); saveState(); console.log('Paused: ' + why); }
-  }
+// when the server last ran: the `alive` file, written every 10 seconds, or the last thing that happened
+const lastRan = () => { let a = 0; try { a = +fs.readFileSync(F_ALIVE, 'utf8') || fs.statSync(F_ALIVE).mtimeMs; } catch (e) { /* none */ } return Math.max(a, S && S.log.length ? S.log[S.log.length - 1].at : 0); };
+const RAN = lastRan();
+function pauseForOutage() {
+  if (!S || S.status !== 'live' || S.paused || !RAN || nowMs() - RAN <= DOWN_PAUSE) return;
+  try {
+    durably(() => {
+      // the clock as it stood when the server stopped: lots due by then close, everything else waits for the commissioner
+      if (A.tick(S, RAN)) record({ at: RAN, tick: 1 });
+      const why = 'The auction server was down for ' + howLong(nowMs() - RAN) + ' (' + new Date(RAN).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date().toISOString().slice(11, 16) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
+      const r = { at: RAN, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: nowMs() } };
+      if (A.apply(S, r).ok) { record(r); console.log('Paused: ' + why); }
+    });
+    commit();
+  } catch (e) { if (!e.disk) throw e; disk.since = RAN; }   // no room on the disk either: paused from then as soon as there is
 }
 // ------------------------------------------------------------------ alerts with the room closed (alerts.js)
 const MAIL_URL = process.env.AUCTION_SMTP || process.env.DP_SMTP || '';
@@ -206,7 +237,7 @@ const AL = require('./alerts.js')({ dir: DIR, A, getS: () => S, sessOk: (sid, t)
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
-const heartbeat = () => { try { fs.writeFileSync(F_ALIVE, String(nowMs())); } catch (e) { /* disk trouble shows elsewhere */ } };
+const heartbeat = () => { try { fs.writeFileSync(F_ALIVE + '.tmp', String(nowMs())); fs.renameSync(F_ALIVE + '.tmp', F_ALIVE); } catch (e) { /* disk trouble shows elsewhere */ } };
 heartbeat(); setInterval(heartbeat, 10000).unref();
 
 // ------------------------------------------------------------------ rate limits
@@ -285,13 +316,14 @@ function commit() {
 }
 setInterval(() => { try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
 setInterval(() => { if (S && S.v !== lastBackupV && nowMs() - lastBackupAt >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
-function act(sess, a, ip) {
+function act(sess, a, ip, mid) {
   a = JSON.parse(JSON.stringify(a));   // as the record will read it back (a number like 1e999 is written as null), so a replay does the same
   let ticked = false, res, r;
   try {
     res = durably(() => {
       ticked = tickNow();
       r = { at: nowMs(), by: { t: sess.t || null, c: sess.c ? 1 : 0 }, a };
+      if (mid) r.m = mid;
       const x = A.apply(S, r);
       if (x.ok) record(r);
       return x;
@@ -360,8 +392,7 @@ function sessionOf(req) {
   if (nowMs() - s.used > 6e4) { s.used = nowMs(); accDirty = true; }
   return Object.assign({ sid }, s);
 }
-let accDirty = false;
-setInterval(() => { if (accDirty) { accDirty = false; try { saveAcc(); } catch (e) { console.error('access save:', e.message); } } }, 30000).unref();
+setInterval(() => { if (accDirty) { accDirty = false; saveAcc(); } }, 30000).unref();
 const WATCHERS = 150, WATCH_LIVE = 100;
 function newSession(t, c, req, w) {
   const token = rand(32), sid = sha(token);
@@ -387,7 +418,6 @@ function goneWhy(req) {
 }
 function dropSessions(pred, why) { let n = 0; Object.keys(acc.sessions).forEach((k) => { if (pred(acc.sessions[k], k)) { delete acc.sessions[k]; n++; if (why) ended(k, why); } }); streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } }); return n; }
 let lastSetup = null;   // the last setup's answer, for a resend of the same request (POST /api/setup)
-const moved = new Map();   // session:request id -> the answer to that move, for resends (POST /api/act)
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
 
 const routes = {
@@ -409,16 +439,13 @@ const routes = {
     const pws = {}, teams = {};
     N.teams.forEach((x) => { pws[x.t] = newPassword(); teams[x.t] = setPw(pws[x.t]); });
     const cpw = typeof b.commishPassword === 'string' && norm(b.commishPassword).length >= 8 ? norm(b.commishPassword) : newPassword() + '-' + newPassword();
+    N.v = Math.max(N.v, (S && S.v) || 0) + 1;
+    switchTo(N, '');
     Object.keys(acc.sessions).forEach((k) => ended(k, 'the auction was set up again from the start'));
     acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
-    N.v = Math.max(N.v, (S && S.v) || 0) + 1;
-    N._rn = 0;
-    if (fs.existsSync(F_REC)) fs.renameSync(F_REC, F('records-' + stamp() + '.jsonl'));
-    fs.writeFileSync(F_REC, '');
-    writeAtomic(F_BASE, JSON.stringify(strip(N)));
-    S = N; saveAcc(); saveState(); backup('setup'); AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
+    saveAcc(); try { backup('setup'); } catch (e) { console.error('backup:', e.message); } AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
     const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
     lastSetup = mid ? { mid, key: sha(b.key), at: nowMs(), resp } : null;
@@ -505,12 +532,12 @@ const routes = {
     if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
     if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
     // a move sent again with the same id (the answer was lost, so the browser tried again): the first answer, not a second move
-    const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? sess.sid + ':' + b.mid.slice(0, 64) : null;
+    const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? sha(sess.sid + ':' + b.mid.slice(0, 64)).slice(0, 24) : null;
     let r = mid && moved.get(mid);
     if (!r) {
-      const x = act(sess, a, ip); r = { ok: x.ok, err: x.err, disk: x.disk };
+      const x = act(sess, a, ip, mid); r = { ok: x.ok, err: x.err, disk: x.disk };
       // (a move the disk refused didn't count: the same move sent again later is tried again)
-      if (mid && !x.disk) { moved.set(mid, r); if (moved.size > 5000) moved.delete(moved.keys().next().value); }
+      if (mid && !x.disk) { moved.set(mid, r); if (moved.size > MOVED) moved.delete(moved.keys().next().value); }
     }
     send(res, r.ok ? 200 : r.disk ? 503 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
   },
@@ -631,6 +658,7 @@ function serveSite(req, res, pathname) {
   });
 }
 
+pauseForOutage();
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { ok: false, err: 'Bad address' }); }
@@ -647,7 +675,7 @@ const server = http.createServer(async (req, res) => {
     const sess = sessionOf(req);
     if (!sess) res.goneWhy = goneWhy(req);
     try { await h(req, res, sess, ip, u.searchParams); }
-    catch (e) { if (!res.headersSent) send(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { ok: false, err: e.code ? e.message : 'Server error' }); if (!e.code) console.error(e.stack || e); }
+    catch (e) { if (!res.headersSent && e.syscall) send(res, 503, { ok: false, disk: 1, err: 'The server couldn\'t save that to its disk (' + e.code + '), so nothing was changed. Free some space on the server, then try again' }); else if (!res.headersSent) send(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { ok: false, err: e.code ? e.message : 'Server error' }); if (!e.code) console.error(e.stack || e); }
     return;
   }
   if (SITE && (req.method === 'GET' || req.method === 'HEAD')) return serveSite(req, res, u.pathname);
