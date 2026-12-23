@@ -1,9 +1,44 @@
 # Work summary: what Claude has done on Dynasty Puck
 
-**Period:** Sep 26 – Dec 22, 2026, in one long working session, with breaks.
-**Last updated:** Dec 22, 2026, 23:31 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 333 on `main` (the live site) and 208 more that are only on the staging branch
+**Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
+**Last updated:** Dec 23, 2026, 02:35 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 341 on `main` (the live site) and 281 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
+
+## Morning report: Wednesday, December 23
+
+*Written at 9 PM Central on the 22nd, about 90 minutes into the run, and updated as work finishes. The run is still going.*
+
+**1. The auction room is ready for you to try with people, and it's free.** Follow
+[this guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md): about 10 minutes,
+in your browser, nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. Everyone gets a list of things to try
+and a "Report a problem" button, and the reports come to you. **Try it alone first:** I tested everything except the free public
+address itself, which I can't open from here.
+
+- *Tested last night:* 36 whole auctions with different rules, about 900 more to look for odd cases, a three-day auction on the real
+  server, the server killed at every step of saving a bid, a full disk, and a second security check. Each problem found is fixed and has a test.
+- *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night, one
+  player at a time, about 2 hours.
+- *For you to decide:* 15 settings, each with a suggestion, on
+  [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md).
+
+**2. The staging clean-up has a list.** [Every page, with keep, join or drop](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md):
+72 menu pages could become 50, with every old link still working. I'm building it on staging now. Nothing goes live, and any page can come
+back if you want to keep it.
+
+**3. New on staging, worth a look:** one look for the whole site, "What needs me today" on the home page, a small panel when you tap a
+player's name, one search box for pages, teams and players, and a Playoff Race page.
+
+**4. The failed-run emails.** They came from two places. The nightly refresh was fixed on December 22, and its last three runs passed. The auction
+checks failed because a half-filled sign-in form could vanish when new rosters arrived. That was a real bug, and it's fixed.
+Both checks have passed twice in a row or more since then. One "run failed" email can still come, on purpose: the nightly now keeps
+yesterday's data when a source sends nonsense, and that email says what it held back and why.
+
+**5. Wrong numbers found on the live site, being fixed now:** the shooting % on Buy Low / Sell High (Luke Hughes shows 1.4%, it should be about
+8.4%), and the season projections in the Players table (Draisaitl shows 50 goals, his own page has 58).
+
+**Still running:** two "first time" tests of the auction (a commissioner with only the guide, a manager with only the invite message),
+the clean-up, those number fixes, and tests of the models on past results.
 
 ## In one minute
 
@@ -39,9 +74,9 @@
 |---|---|---|---|
 | 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | staging site; this document |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | `docs/AUCTION_ROOM.md` → Hosting, on the staging branch |
-| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A one-page sheet lists the 12 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. | `docs/AUCTION_DECISIONS.md` |
+| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A one-page sheet lists the 15 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. | `docs/AUCTION_DECISIONS.md` |
 | 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | staging → Auction room → Contract calls |
-| 5 | **Let the managers try staging.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by the 14 managers. A practice room with bot teams is on the staging site, and a 3-page PDF guide is ready to send (two pages for managers, one for you on auction day). | staging → Auction room → Practice; `docs/AUCTION_QUICK_GUIDE.pdf` on the staging branch |
+| 5 | **Hold a test night with a few managers.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by people. A test night costs nothing and needs two or three people; the computer plays the other teams. Try it alone once first. | [docs/AUCTION_TEST_NIGHT.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) on the staging branch |
 
 ## What to look at (review list)
 
@@ -1079,7 +1114,7 @@ Live site (`main`), 8:
 
 ### Tue Dec 22, 2026
 
-Live site (`main`), 32:
+Live site (`main`), 35:
 
 - Nightly sanity checks: fix the five causes behind the Dec 20-22 failures
 - Accessible pop-ups, what's-new entry for the lineup fixes, flow checks in parts
@@ -1113,6 +1148,9 @@ Live site (`main`), 32:
 - Fantrax HTTP 429: no request until Retry-After has passed (5 minutes to an hour); the NHL part goes on
 - Live scoreboard: Fantrax answers for another period aren't used; a failed standings call keeps the last standings with their own time
 - Live feed check: estimated lineups never replace real ones; where to pick up next time
+- Work summary: the evening of Dec 22
+- Overnight plan until Christmas: loose ends, auction tests, look and feel, new features, what could go live by New Year's
+- Overnight plan: runs restart by themselves after a usage limit
 
 Staging only, 34:
 
@@ -1150,3 +1188,89 @@ Staging only, 34:
 - Auction room: the nominate form shows the time left on your turn
 - Auction checks: spots under a team's players need "anyway"; the HTTPS rehearsal loads a page again when Docker's network changes
 - Half-done auction work saved as patches (docs/wip/next); work summary text for the evening of Dec 22
+
+### Wed Dec 23, 2026
+
+Live site (`main`), 5:
+
+- Fantrax: the pause after an HTTP 429 holds for player ids and ADP too
+- Nightly: Fantrax rosters for another week than the one asked for aren't used
+- Build notes: what the live job and the nightly do when Fantrax answers wrong, late or not at all
+- Nightly: a data gate before the commit keeps the last good files when a source sends nonsense
+- Overnight plan: the owner's order of work, the auction test night, a staging clean-up section, and the first night's log
+
+Staging only, 73:
+
+- Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
+- Auction room: "Bring in HQ's changes" shows every budget and open spot it moves, before and after; Resign/Drop tick boxes read
+- Playoff Race page: who to cheer for, the line, what can be settled this week, this week's stakes
+- Trade Finder: "Search every team" lists the best fair deals across the league, with caps and playoff odds after each
+- What needs me today: the first card on the home page and your own Team Hub
+- Auction room: private moves are invisible to everyone else; calls are checked against players already bought; turn fixes
+- Screenshot tool: every page at phone and desktop size, dark and light
+- One look for the shared pieces: type, spacing, buttons, tabs, tables, forms, line icons
+- Auction room: bids that add time come with a limit on the clock; without one the commissioner is warned
+- Check that the pages agree with each other (tools/test/agree_check.js)
+- One matchup has one win chance on every page
+- Auction server: private max bids no longer show in public counts
+- Auction server: password limits count an IPv6 network as one address
+- Show the same dynasty value on the movers and transactions pages as everywhere else
+- Auction rules: the overnight pause is right to the minute on both daylight-saving nights
+- Auction server: a team's moves are at most 20 KB, and its devices share a limit
+- Auction room: the commissioner's pauses and clock changes say so in the history
+- One place in the standings per team, on every page
+- Auction server: a broken-off page load can't leave files open, or stop the server
+- Charts drawn at the phone's own width, values stay up after a tap, light palette passes the color-blind check
+- Live scoreboard, World Juniors, calendar: your matchup first, notes folded, narrower cells on phones
+- Page fixes: long explanations fold on phones, player and team rows on one pattern, update list folded
+- Auction server: signing a device out stops a move it had half sent
+- Auction exports: a name that starts like a formula goes out as text
+- Player quick view: tapping a name opens a small panel instead of the full card
+- Auction room: undoing a bid can't leave the team back in the lead without the $1M kept for each open spot
+- Show what a lineup fix is worth to two decimals, as the Team Hub does
+- Show cap space to the same cent everywhere
+- Name teams, not Fantrax codes, in the Buy Low owner list and the Trade Finder
+- Game log: Cor as a whole number
+- Auction room: nominations that go to the winner can no longer run dry and stop the auction
+- Auction server: --new-commish-password for a lost commissioner password
+- Auction room: by turns, a whole round with nobody put up pauses the auction instead of going round for ever
+- Auction room: a link to somebody else's server can't run code or take over a sign-in
+- Auction room: a test night with real people, free to run, and the sign-in form no longer vanishes when rosters refresh
+- Auction history: an HQ update says which teams' cap space or spots it changed
+- Data build: a new season's contract sheet with the auction's rows pasted under last year's is read right
+- Auction results: the copy for the sheet starts at the new sheet's first season; a player won goes back to the auction
+- New check: auction results -> contract sheet -> HQ on the next season (check_auction_roundtrip.js)
+- Style guide page under About: every shared piece once, dark and light side by side
+- Jump anywhere: one search over pages, teams, actions and players
+- Auction sign-in: a team sees how many devices are signed in as it
+- Open a link with a broken % in it instead of staying blank
+- Auction server: a stop at any moment of a write loses nothing and counts nothing twice
+- Auction server: comes back from damaged or missing files, a copied folder or only its backups
+- Auction server: a clock that jumps or a machine that stands still pauses the auction; a check for every bad day
+- Auction room: 36 whole mock auctions with simulated managers, each change watched by a referee (check_auction_mocks.js)
+- Auction room: random auctions against the rules engine (check_auction_random.js), and the three bugs they found
+- No jump while a page fills in: places held on Free Agents and the scoreboard, footer stays at the bottom
+- Close the search list when the page changes
+- Ignore a team in a link that isn't in the league
+- Contract calls: "HQ's projection for the N left" asks before it puts a team over, like the other call buttons
+- Quick checks run on the build's own data; a starter with no projection is on the needs list
+- Auction server: nothing from a test auction reaches the real one
+- Auction test night: only the tunnel can reach the server
+- Auction setup: the setup key in the link doesn't stay in the address bar
+- Auction round-trip check: remove its temporary files when it passes
+- Summer: HQ can read Fantrax's renewed league before it moves to the new season
+- Docs: the commissioner's summer 2027 calendar, and the order that works (auction first, then HQ's new season)
+- Random auction check: knows about the nomination each team gets when the board has run dry
+- Auction room: an empty board's wait starts over when somebody was up or after a pause; random and mock auctions run on every push
+- Auction room: checks every 3 seconds where live updates can't get through
+- Auction alerts: phones and emails hear when the server comes back paused, or the auction is put back from a backup
+- Auction room: a three-day slow auction on the real server, on a clock the test moves (check_auction_days.js)
+- Auction mocks: a corrected sale put back up for bids can sell at its corrected price
+- Search: words for the Playoff Race and Style guide pages
+- Staging review: what to keep, join or drop, and notes for building it
+- Auction room: changing "tokens per team" while the auction runs gives every team the difference right away
+- Auction docs: how long each kind of auction takes, from 380 mock auctions, and the two new tests
+- Flow checks: read the new look's icons and badges, not the old emoji
+- Work summary source: the morning report for December 23
+- Injury line says OUT once; update list: needs me today, one look, the auction test night
+- Work summary source: the one failed-run email that can still come
