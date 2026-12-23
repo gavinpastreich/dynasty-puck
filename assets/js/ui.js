@@ -3,6 +3,7 @@
   'use strict';
   var DP = window.DP = window.DP || {};
   var U = DP.U, esc = U.esc;
+  var vw = U.vw || function () { return window.innerWidth || 1200; };   // (a slow connection can get an older util.js from the saved copy)
   var ui = DP.ui = {};
 
   // ---------------------------------------------------------------- icons
@@ -283,7 +284,7 @@
     var stick = Math.max(0, o.cols.findIndex(function (c) { return c.l !== '#' && c.l !== ''; }));
     if (stick > 1) stick = 0;
     // rows per page: the table's own choice, else 60; at most 25 on a phone, where every row is a thumb-scroll
-    var PS = typeof window !== 'undefined' && window.innerWidth <= 700 ? Math.min(o.phPage || o.page || 25, 25) : o.page || 60;   // phPage: fewer still on a phone, for a table that isn't the last thing on its page
+    var PS = typeof window !== 'undefined' && vw() <= 700 ? Math.min(o.phPage || o.page || 25, 25) : o.page || 60;   // phPage: fewer still on a phone, for a table that isn't the last thing on its page
     var st = { sort: o.sort || null, desc: o.desc !== undefined ? o.desc : true, q: '', f: {}, shown: PS };
     (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; });
     // o.start = {filter index: value}: a link can open the table on one filter (the app's watch-list alerts)

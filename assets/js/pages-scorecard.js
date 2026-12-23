@@ -89,7 +89,7 @@
         hh += '<p class="small muted">How it works: the call is the Weekly Matchup simulation (3,000 weeks, optimal lineups by weekly value (games × per-game value), players on the injury report benched) run on the last nightly snapshot before each lock: that night\'s rosters, stats to date and injury list. ' + (src === 'called' ? '<b>As called</b>: each week\'s call as the site made it, with the model live that night (the calls from before the record started were rebuilt from the site\'s own history: that night\'s data and that night\'s model)' + (nRe ? '; † = a week with no such record, shown with today\'s model' : '') + '. <b>Today\'s model</b> re-scores the same nights whenever the model changes, like Market Movers.' : 'These are the same nights re-scored with today\'s model, like Market Movers: how the current model would have called each week with what was known then. <b>As called</b> has the odds the site really showed.') + ' Chance = win chance plus half the tie chance. Real lineups can differ from the optimal ones. Brier score = the average squared miss of the favorite\'s chance (win = 1, tie = ½, loss = 0).</p>';
         box.innerHTML = hh;
         ui.table(U.qs('#sc-t', el), {
-          rows: M.slice().reverse(), sort: 'n', csv: 'model-calls.csv', page: window.innerWidth <= 700 ? 14 : undefined,   // phone: two weeks of calls
+          rows: M.slice().reverse(), sort: 'n', csv: 'model-calls.csv', page: DP.C.phone() ? 14 : undefined,   // phone: two weeks of calls
           rowCls: function (m) { return m.fav === DP.state.team || m.dog === DP.state.team ? 'mine' : ''; },
           cols: [
             { k: 'n', l: 'Wk', cls: 'num', v: function (m) { return m.n; } },

@@ -644,9 +644,9 @@
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';
       }).join('') || '<p class="muted">No trades for this team.</p>';
       // the newest six (three on a phone); the rest one click away (the list ran 20 screens on a phone)
-      if (list.length > (window.innerWidth <= 700 ? 3 : 6)) {
+      if (list.length > (DP.C.phone() ? 3 : 6)) {
         var hl = U.qs('#h-list', el); hl.classList.add('clip');
-        var nOld = list.length - (window.innerWidth <= 700 ? 3 : 6);   // a phone shows the newest three
+        var nOld = list.length - (DP.C.phone() ? 3 : 6);   // a phone shows the newest three
         hl.insertAdjacentHTML('afterend', '<p><button type="button" class="btn" id="h-more">Show ' + nOld + ' older trade' + (nOld === 1 ? '' : 's') + '</button></p>');
         U.qs('#h-more', el).addEventListener('click', function () { hl.classList.remove('clip'); this.parentNode.remove(); });
       }

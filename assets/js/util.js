@@ -10,6 +10,11 @@
     });
   };
   var esc = U.esc;
+  // the window's width, kept until it changes: asking the browser for it while a page is being drawn makes it lay out the
+  // half-drawn page first (0.1 s on a phone for a long table)
+  var VW = 0;
+  U.vw = function () { return VW || (VW = window.innerWidth || 1200); };
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', function () { VW = 0; }, true);
   // the formatters are made once and kept: toLocaleString with options builds a new one on every call (15 µs for a
   // number, 40 µs for a date on a desktop, four times that on a phone), and the tables call these thousands of times
   var NF = {}, DF = null;

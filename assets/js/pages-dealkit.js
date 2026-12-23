@@ -45,13 +45,13 @@
       mine.forEach(function (a) { if (a.kind === 'pick') into[a.k] = a.v; else jobs.push(function () { into[a.k] = use(t, [a.p], []); }); });
     });
     var i = 0;
-    (function slice() {
+    setTimeout(function slice() {   // the first slice after the page's first draw, not inside it
       if (o.alive && !o.alive()) return;
       for (var t0 = Date.now(); i < jobs.length;) { jobs[i++](); if (Date.now() - t0 > 30) break; }
       if (o.step) o.step(i, jobs.length);
       if (i < jobs.length) return void setTimeout(slice, 0);
       DS = { k: ck, s: S }; o.then(S);
-    })();
+    }, 60);
   };
   // both sides' cap after a deal, as the Trade Finder counts it (IR players the projection brings back included)
   function capAfter(t, inn, out) {
