@@ -126,7 +126,7 @@
       });
     } });
   reg('oddschart', { name: 'Playoff odds through the season', ic: '📉', cat: 'league', team: 1, size: 2, desc: 'Every team\'s playoff odds night by night, your team highlighted.', link: function () { return '#/playoffs'; },
-    render: function (box, o, t) { box.innerHTML = '<p class="small muted">Loading…</p>'; DP.loadValues(function () { if (alive(box)) box.innerHTML = DP.oddsChart(t, 'po', box.clientWidth || 0) || '<p class="small muted">No history yet.</p>'; }); } });
+    render: function (box, o, t) { box.innerHTML = '<p class="small muted">Loading…</p>'; DP.loadValues(function () { DP.getSim(function (sim) { if (alive(box)) box.innerHTML = DP.oddsChart(t, 'po', box.clientWidth || 0, sim) || '<p class="small muted">No history yet.</p>'; }); }); } });
   reg('race', { name: 'Standings race', ic: '🏁', cat: 'league', team: 1, size: 2, desc: 'Every team\'s place after each week (bump chart).', link: function () { return '#/rivals'; },
     render: function (box, o, t) { box.innerHTML = DP.bumpChart ? DP.bumpChart(t, box.clientWidth || 0) : ''; } });
   reg('results', { name: 'Last week\'s results', ic: '🗞️', cat: 'league', desc: 'Every matchup of the last finished week.', link: function () { var lw = lastPlayed(); return '#/weekly' + (lw ? '?w=' + lw.n : ''); },

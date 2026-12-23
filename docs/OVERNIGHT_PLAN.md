@@ -433,7 +433,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 |---|---|---|---|
 | 26.1 | Two short videos for the league chat: how to bid, and the new site | Managers watch 40 seconds sooner than they read a guide | Under way |
 | 26.2 | The auction played by the referee with new random seeds, a few hundred at a time; then every night on GitHub, without ever sending an email | A rare fault shows up in the thousandth auction, not in the tenth | Under way: 160 new ones played, the differences are being sorted |
-| 26.3 | The auction's price estimates tested: how often did last summer's prices land inside the range the site shows? | Every plan and every "worth it?" in the room leans on them | To do |
+| 26.3 | The auction's price estimates tested: how often did real prices land inside the range the site shows? | Every plan and every "worth it?" in the room leans on them | Already done (section 6 of `docs/wip/model-changes.md`): half of them, on 2026 and on 2025, as the pages say |
 | 26.4 | The Playoff Picture's chart and table from the same simulation | They can differ by a point today | To do |
 | 26.5 | "Win chance day by day" on the Dashboard opens the chart itself, not the top of the live page | Found by the second errand test | To do |
 | 26.6 | World Juniors rosters: Finland (due December 24), Latvia (December 25) | The live site's World Juniors page starts on the 26th | Looked on the 23rd at 2 PM Central: both still camp lists |

@@ -83,7 +83,7 @@
             .concat([{ k: 'tot', l: 'Total', ph: 1, cls: 'num', v: function (r) { return r.tot; }, f: function (r) { return '<b>' + r.tot + '</b>'; } }])
         });
       }
-      if (DP.loadValues) DP.loadValues(function (V) { var hb = U.qs('#po-hist', el); if (!hb) return; hb.innerHTML = V && V.odds && Object.keys(V.odds).length ? DP.oddsChart(me) : '<p class="small muted">The odds history comes with the nightly update.</p>'; });
+      if (DP.loadValues) DP.loadValues(function (V) { var hb = U.qs('#po-hist', el); if (!hb) return; if (!V || !V.odds || !Object.keys(V.odds).length) { hb.innerHTML = '<p class="small muted">The odds history comes with the nightly update.</p>'; return; } DP.getSim(function (sim) { if (U.qs('#po-hist', el) === hb) hb.innerHTML = DP.oddsChart(me, null, 0, sim); }); });
       DP.getSim(function (sim) {
         if (!U.qs('#po-br', el)) return;
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
