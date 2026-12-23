@@ -121,6 +121,16 @@
 
   var open = {};   // matchups whose player lines are expanded (kept across live refreshes)
 
+  // the week on the scoreboard once it is over: the same week as the standings and The Weekly have it (Fantrax's official score
+  // where it is on file), or null while it is being played. On the Monday before the next lock this page and the Dashboard
+  // still showed the score counted from the categories, a category off Fantrax's in 5 of 84 matchups
+  DP.finalWeek = function () { var sc = DP.league.score; return sc && sc.final && !sc.est && DP.E.history().weeks.filter(function (w) { return w.n === sc.week; })[0] || null; };
+  // the score of a matchup of that week, a's side first: [won, lost, tied]
+  DP.scoreNow = function (a, b, o) {
+    var w = DP.finalWeek(), g = w && w.games.filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0];
+    return !g ? (o ? DP.E.liveScore(o) : null) : g.a === a ? [g.sa.W, g.sb.W, g.sa.T] : [g.sb.W, g.sa.W, g.sb.T];
+  };
+
   DP.pages.live = {
     title: 'Live Scoreboard',
     render: function (el, hsh) {
@@ -142,14 +152,15 @@
       }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">🖼️ Image</button>' +
         (nLive ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : nWas ? '<span class="badge" title="The newest numbers caught ' + nWas + ' game' + (nWas > 1 ? 's' : '') + ' in progress, but they are ' + esc(ago(sc.asOf)) + ' old: not live">⏸ Not live · ' + esc(ago(sc.asOf)) + '</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
 
-      if (sel.cur) h += currentWeek(sc, w, me);
-      else h += pastWeek(H.weeks.filter(function (x) { return x.n === sel.n; })[0], w, me);
+      var done = sel.cur ? DP.finalWeek() : H.weeks.filter(function (x) { return x.n === sel.n; })[0] || null;   // a finished week's results; null: being played (or estimated)
+      if (sel.cur && !done) h += currentWeek(sc, w, me);
+      else h += pastWeek(done, w, me);
       el.innerHTML = h;
       stamp();
       U.qs('#lv-week', el).addEventListener('change', function (e) { DP.go('live', null, { w: e.target.value }); });
       U.qs('#lv-img', el).addEventListener('click', function () {
         var hw = H.weeks.filter(function (x) { return x.n === sel.n; })[0];
-        var games = sel.cur ? DP.meta.h2h.filter(function (m) { return m[0] === sel.n; }).map(function (m) {
+        var games = sel.cur && !done ? DP.meta.h2h.filter(function (m) { return m[0] === sel.n; }).map(function (m) {
           var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : [0, 0, E.NC], fav = od && od.win >= od.loss;
           return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? U.teamAbbr(fav ? m[1] : m[2]) + ' ' + U.pct(fav ? od.win : od.loss) + ' to win' : ''].filter(Boolean).join(' · ') };
         }) : (hw ? hw.games : []).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null, note: g.sa.T ? g.sa.T + ' tied' : '' }; });
@@ -164,7 +175,7 @@
         d.hidden = !d.hidden; open[b.dataset.key] = !d.hidden;
         if (!d.hidden && d.dataset.week) loadLines(d);
       });
-      if (sel.cur) {
+      if (sel.cur && !done) {
         var games = w.po ? [] : DP.meta.h2h.filter(function (g) { return g[0] === w.n; });
         games.sort(function (x, y) { return (y[1] === me || y[2] === me ? 1 : 0) - (x[1] === me || x[2] === me ? 1 : 0); });
         setTimeout(function () {

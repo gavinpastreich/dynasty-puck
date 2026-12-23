@@ -242,7 +242,7 @@
         var odds = lv && lv.od && !sc.final ? esc(U.teamName(fav ? g[1] : g[2])) + ' ' + U.pct(fav ? lv.od.win : lv.od.loss) + ' to win' : '';
         return [x[2] ? x[2] + ' tied' : '', odds].filter(Boolean).join(' · ') + '&nbsp;';
       };
-      var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: E.liveScore(nw) } : null; };
+      var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: DP.scoreNow(a, b, nw) } : null; };
 
       if (me) {
         // why the odds are what they are when the goalie minimum is in doubt (fourth HQ usability test: BULLIES at 8% with
@@ -344,7 +344,7 @@
       oddsLater.sort(function (x, y) { return mineFirst(x) - mineFirst(y); });
       var next = function () {
         var pr = oddsLater.shift(); if (!pr || !document.body.contains(el)) return;
-        var od = DP.liveOdds(pr.a, pr.b), lv = od ? { od: od, ls: E.liveScore(od) } : null;
+        var od = DP.liveOdds(pr.a, pr.b), lv = od ? { od: od, ls: DP.scoreNow(pr.a, pr.b, od) } : null;
         if (pr.hero) { var yo = U.qs('[data-yodds]', el); if (yo) yo.innerHTML = yOdds(od); }
         else U.qsa('[data-mg]', el).forEach(function (a) { if (a.dataset.mg === pr.a + '|' + pr.b) U.qs('.mp', a).innerHTML = mpText([0, pr.a, pr.b], lv); });
         if (oddsLater.length) setTimeout(next, 0); else stakesLine();
