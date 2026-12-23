@@ -41,7 +41,7 @@
     // otherwise the least-used salaried players: sent to a Minors slot (off this season's cap, if he's eligible) or dropped
     var toIR = onRoster.filter(hurt).map(function (p) { return { p: p, free: p.sal26 || 0 }; });
     var usage = DP.lineupUsage ? DP.lineupUsage(team) : null;
-    var low = onRoster.filter(function (p) { return !hurt(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0; }).map(function (p) {
+    var low = onRoster.filter(function (p) { return !hurt(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0 && !(team === DP.state.team && DP.notes && DP.notes.off(p)); }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, minors: p.sal26, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
     }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value plus the dead cap a drop leaves (E.dropKey), then how often he starts

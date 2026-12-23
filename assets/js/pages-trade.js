@@ -394,7 +394,7 @@
     var crowd = function (x) {
       if (!x.sp || !x.sp.over) return '';
       var you = x.t === DP.state.team, keep = {}; x.out.forEach(function (p) { keep[p.id] = 1; });
-      var mv = E.roomMoves(x.t, E.lockWeek(), keep).slice(0, x.sp.over);
+      var mv = DP.roomMoves(x.t, E.lockWeek(), keep).slice(0, x.sp.over);
       return '<li>' + ui.icon('users') + ' <span><b>' + (x.sp.over > 1 ? x.sp.over + ' players have' : 'One player has') + ' to go</b>: ' + (you ? 'you' : esc(U.teamName(x.t))) + ' would have ' + x.sp.n + ' on Active + Bench, and ' + x.sp.lim + ' is the most.' + (mv.length ? ' Cheapest: ' + mv.map(function (m) { return DP.roomMoveText(m, true); }).join(', ') + '.' : '') + '</span></li>';
     };
     h = h.replace('\u0001SHORT\u0001', function () {

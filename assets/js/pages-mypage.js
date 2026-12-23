@@ -162,7 +162,7 @@
     } });
   reg('hotfa', { name: 'Hot free agents', ic: '🛒', cat: 'players', ns: [5, 8, 12], n: 6, desc: 'Unowned players producing the most above their projection in the last 14 days.', link: function () { return '#/form'; },
     render: function (box, o) {
-      var R = E0().P.filter(function (p) { return !p.gm; }).map(function (p) { return { p: p, f: DP.formOf ? DP.formOf(p) : null }; }).filter(function (x) { return x.f && x.f.kind === 'S' && x.f.extra > 0; }).sort(function (a, b) { return b.f.extra - a.f.extra; });
+      var R = E0().P.filter(function (p) { return !p.gm && !DP.notes.off(p); }).map(function (p) { return { p: p, f: DP.formOf ? DP.formOf(p) : null }; }).filter(function (x) { return x.f && x.f.kind === 'S' && x.f.extra > 0; }).sort(function (a, b) { return b.f.extra - a.f.extra; });
       box.innerHTML = list(R.slice(0, o.n || 6).map(function (x) { var l = x.p.l14; return li(ui.plink(x.p) + ' <span class="faint small">' + esc(x.p.nt || '') + '</span>', l[0] + ' GP · ' + l[2] + ' G ' + l[3] + ' A · ' + (x.f.pct >= 0 ? '+' : '') + Math.round(x.f.pct * 100) + '%'); }));
     } });
   reg('movers', { name: 'Market movers', ic: '📈', cat: 'players', team: 1, anyTeam: 1, ns: [4, 6, 10], n: 6, desc: 'Biggest dynasty value changes in the last 7 days, for your roster or the whole league.', link: function () { return '#/movers'; },
