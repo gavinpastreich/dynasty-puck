@@ -176,7 +176,7 @@
       el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt([500, 1000, 1500, 2000, 5000].map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
         '<label>Playoff teams <select id="s-po">' + opt([[8, '8 (our league)'], [6, '6 (top 2 get a bye)'], [4, '4']], S.po) + '</select></label>' +
         '<label title="The spread of a season-long push up or down for each team">Unsure projections <select id="s-noise">' + opt([[0, 'not at all'], [2, 'a little'], [3.5, 'medium'], [6, 'a lot']], S.noise) + '</select></label>' +
-        '<button class="btn primary" id="s-run">Run</button><span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
+        '<button class="btn primary" id="s-run">Run</button> <span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
       [['#s-n', 'n'], ['#s-po', 'po'], ['#s-noise', 'noise']].forEach(function (x) { U.qs(x[0], el).addEventListener('change', function (e) { S[x[1]] = +e.target.value; U.setQuery({ n: S.n === 1500 ? '' : S.n, po: S.po === 8 ? '' : S.po, noise: S.noise === 3.5 ? '' : S.noise }); run(); }); });
       U.qs('#s-run', el).addEventListener('click', run);
       if (asked) return run();
