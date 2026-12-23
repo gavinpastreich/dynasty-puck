@@ -88,7 +88,7 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 
 ## What managers will notice
 
-- **A new menu**: 50 pages in eight parts instead of 69. Old links, favorites and phone buttons open the right place, the search knows
+- **A new menu**: about 50 pages in eight parts instead of 69. Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
 - **Player values move a little** (projections use ice time now): 0.4 points on average, more than 2 for 23 of 622 owned players,

@@ -3977,3 +3977,11 @@ left, his chance of the win from the score, and of the shutout. The live feed gi
 whole starts only, so from puck drop to the horn that night's goalies counted for nothing: on the week's last night a level W category read as a sure tie.
 `E.liveOdds` needs `sc.live.games` and `sc.live.gl` for this; without them (old files) it goes by `left` and his usual win share. Not backtested: the
 finished weeks (`calib_days.js`) have no games in progress.
+
+## The instructions (2026-12-23)
+- `node tools/test/check_docs.js` (under a second) holds the owner's documents and the two guides to the code: links, files, routes, config keys, server
+  options, workflow names, and every bold label after "press", "tap", "open" or "→". Rename a button and it names the line of the text to change. A
+  label that belongs to GitHub, Fantrax or a phone goes in its `ELSEWHERE` list, a file that will only exist later in `LATER`.
+- `setup-vps.sh` ends with a link that opens the setup form with the server and key filled in; it is built from `AUCTION_SITE_URL` in `.env`, so change
+  that after going live.
+- `raw/auctions/README.md` is there so the folder exists on GitHub; the build only reads `.json` files in it.
