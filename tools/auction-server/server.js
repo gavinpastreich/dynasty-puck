@@ -562,7 +562,7 @@ let lastSetup = null;   // the last setup's answer, for a resend of the same req
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
 
 const routes = {
-  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
+  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
   'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, rooms: roomsOpen(), lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });

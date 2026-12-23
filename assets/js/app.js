@@ -118,6 +118,7 @@
     // its name hides on a narrow phone (the badge stays), so the button says who it is itself
     b.setAttribute('aria-label', t ? 'Your team: ' + U.teamName(t) + ' (change)' : 'Pick your team');
   }
+  DP.teamBtn = teamBtn;
 
   DP.openPicker = function () {
     var bg = U.qs('#picker-bg'), E = DP.E;

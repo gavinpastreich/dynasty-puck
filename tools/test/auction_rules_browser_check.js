@@ -104,7 +104,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     await pg.selectOption('#aur-lt', teams[i][0]);
     await pg.fill('#aur-lp', pwOf(teams[i][1]));
     await pg.click('#aur-lf2 button');
-    await pg.waitForSelector('#aur-nom');
+    await pg.waitForSelector('.aur-me');
     await pg.waitForFunction(() => DP.AU.live === 'live');
     return pg;
   };
@@ -140,10 +140,13 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await b.waitForTimeout(600);
   const lt = await b.evaluate(() => [DP.AU.v.lots[0].bid, DP.AU.v.lots[0].by, DP.AU.me().t]);
   ok(r.ok && lt[0] === 560 && lt[1] === lt[2], `B's $6M max over A's $5.1M max leads at $5.6M with the $0.5M step (${lt})`);
-  await b.fill('.aur-lot input[type=text]', '5.6'); await b.waitForTimeout(250);
-  const hint3 = await b.evaluate(() => (document.querySelector('.aur-lot .aur-hint') || {}).textContent || '');
+  // on a phone the amount is typed in the bid box, opened from the card
+  await b.click('.aur-lot [data-bidm]'); await b.waitForSelector('#aur-bma');
+  await b.fill('#aur-bma', '5.6'); await b.waitForTimeout(250);
+  const hint3 = await b.evaluate(() => (document.querySelector('#aur-bmh') || {}).textContent || '');
   console.log('    lot hint at 5.6:', hint3);
-  ok(hint3.length > 0, 'the lot card shows a hint for the typed bid');
+  ok(/yr/.test(hint3), 'a phone\'s bid box says what the typed bid means');
+  await b.evaluate(() => DP.ui.closeModal());
   // B raises the max to $8M (still leads at $5.6M: nobody else bid). A types "6,1" (a decimal comma): $6.1M, not $61M;
   // B's max answers at once at $6.6M and A is told so, not "Bid in"
   r = await b.evaluate(() => DP.AU.act({ type: 'max', pid: DP.AU.v.lots[0].pid, amt: 800 }));
@@ -155,14 +158,20 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   console.log('    after 6,1:', ob[2]);
   ok(r.ok && ob[0] === 660 && ob[1] === lt[2], `"6,1" is read as $6.1M and B's $8M max answers at $6.6M (${ob.slice(0, 2)})`);
   ok(/^Outbid at once: .* still leads at \$6\.6M/.test(ob[2]), 'A is told at once that B still leads, not "Bid in"');
-  // a bid far over the estimate and the current bid (a slip like 25 for 2.5) asks first; saying no sends nothing
+  // a bid far over the estimate and the current bid (a slip like 25 for 2.5) asks first; saying no sends nothing. One
+  // over what the team can spend is refused before any question
+  const wild = await a.evaluate(() => { const L = DP.AU.v.lots[0], base = Math.max(L.bid, (DP.AU.pool[L.pid] || {}).v || 0); return { amt: Math.ceil(Math.max(2 * base, base + 300) / 50) * 50, cap: window.DPA.capFor(DP.AU.state(), DP.AU.me().t, L.pid) }; });
   await a.evaluate(() => { window._cf = []; window._oc = window.confirm; window.confirm = (m) => { window._cf.push(m); return false; }; });
-  await a.fill('.aur-lot form[data-form=bid] input', '25');
+  await a.fill('.aur-lot form[data-form=bid] input', String(wild.cap / 100 + 5));
+  await a.click('.aur-lot form[data-form=bid] button'); await a.waitForTimeout(300);
+  const no0 = await a.evaluate(() => [window._cf.length, (document.querySelector('#toast, .toast') || {}).innerText || '']);
+  ok(no0[0] === 0 && /most you can bid/i.test(no0[1]), 'a bid over what the team can spend is refused at once, with why, and no question: ' + no0[1].slice(0, 120));
+  await a.fill('.aur-lot form[data-form=bid] input', String(wild.amt / 100));
   await a.click('.aur-lot form[data-form=bid] button');
   await a.waitForTimeout(400);
   const cf = await a.evaluate(() => { const c = window._cf; window.confirm = window._oc; return [c, DP.AU.v.lots[0].bid]; });
   console.log('    asked:', JSON.stringify(cf[0]).slice(0, 200));
-  ok(cf[0].length === 1 && /\$25\.0M/.test(cf[0][0]) && /×/.test(cf[0][0]) && /6-year deal/.test(cf[0][0]) && cf[1] === 660, 'a $25M bid on a $6.6M lot asks first (with the years); "no" sends nothing');
+  ok(wild.amt <= wild.cap && cf[0].length === 1 && cf[0][0].indexOf('$' + (wild.amt / 100).toFixed(1)) >= 0 && /×/.test(cf[0][0]) && /\d-year deal/.test(cf[0][0]) && cf[1] === 660, 'a bid of $' + wild.amt / 100 + 'M where he goes for $6.6M asks first (with the years); "no" sends nothing');
   r = await b.evaluate(() => DP.AU.act({ type: 'max', pid: DP.AU.v.lots[0].pid, amt: 3100 }));
   ok(r && !r.ok && /most anyone can bid/.test(r.err), 'a max over the $30M top bid is refused: ' + (r && r.err));
   // two sales: one entered by the commissioner, one run down

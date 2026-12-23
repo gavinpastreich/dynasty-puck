@@ -506,13 +506,13 @@
     if (S.status === 'done') return 'The auction is over';
     if (S.paused) return 'The commissioner has paused the auction';
     if (!set.sleepBids && A.asleep(set, at)) return 'The room is closed overnight';
-    if (set.maxLots && S.lots.length >= set.maxLots) return 'The board is full (' + set.maxLots + ' players up at once): wait for a lot to close';
+    if (set.maxLots && S.lots.length >= set.maxLots) return 'The board is full (' + set.maxLots + ' players up at once): wait for one to be sold';
     var r = A.room(S, t);
     if (!r) return 'No such team';
-    if (r.spotsLeft < 1) return 'No open roster spots left (counting the lots you lead)';
+    if (r.spotsLeft < 1) return 'No open roster spots left (counting the players you lead)';
     if (A.capFor(S, t, '') < set.minBid) return 'Not enough budget left to open a bid at the minimum';
     if (set.nomMode === 'turns') { var cur = S.turn && S.order[S.turn.i]; if (cur !== t) return cur ? 'It\'s ' + nameOf(S, cur) + '\'s turn to nominate' : 'Nobody is on the clock to nominate'; }
-    else if ((S.tok[t] || 0) < 1) return 'No nominations left: one comes back when a lot ' + (set.tokenTo === 'winner' ? 'you win' : 'you nominated') + ' closes';
+    else if ((S.tok[t] || 0) < 1) return 'No nominations left: one comes back when ' + (set.tokenTo === 'winner' ? 'you win a player' : 'a player you put up is sold');
     return '';
   };
   function nameOf(S, t) { var x = teamOf(S, t); return x ? x.name : t; }
@@ -936,7 +936,7 @@
         why = nomCheck(S, at, t, String(a.pid), amt, mx, false); if (why) return why;
         g = ++S.ng; doNominate(S, at, t, String(a.pid), amt, mx, g, false); sealGroup(S, g); return '';
       case 'bid':
-        L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed';
+        L = lotOf(S, String(a.lot)); if (!L) return 'The bidding on him has closed';
         why = open(S, at, false); if (why) return why;
         if (L.ends <= at) return 'Time is up on this lot';
         amt = money(a.amt); mx = a.max == null ? null : money(a.max);
