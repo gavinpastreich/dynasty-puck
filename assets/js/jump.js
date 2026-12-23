@@ -107,6 +107,7 @@
     if (pi && DP.viewNow && !DP.viewNow().plain && r !== 'home' && !/^(app|auction)(-|$)/.test(r)) add('favview', 'star', 'Star this view', 'pin star bookmark favorite save filters tab name keep', function () { DP.starPanel(); }, DP.starIdea());
     add('link', 'link', 'Copy a link to this page', 'share url address send', function () { U.copy(location.href, 'Link copied'); });
     if (DP.wordsHere) add('words', 'book', 'What the short names on this page mean', 'words glossary abbreviations explain help definitions legend', function () { DP.wordsHere(); });
+    if (window.matchMedia && matchMedia('(hover: hover)').matches) add('keys', 'sliders', 'Keyboard shortcuts', 'keys keyboard hotkeys shortcut help', function () { keysPanel(); }, '?');
     if (DP.printPage && window.print) add('print', 'print', 'Print this page', 'paper pdf printer save printout', function () { DP.printPage(); });
     if (DP.live && DP.live.start) add('sync', 'refresh', 'Sync rosters with Fantrax now', 'refresh update reload live', function () { DP.live.start(true); });
     if (mode) add('quick', 'users', mode === 'panel' ? 'Turn the player quick view off' : 'Turn the player quick view on', 'panel popup player names tap card setting', function () { U.store.set('quick', mode === 'panel' ? 'card' : 'panel'); U.toast(mode === 'panel' ? 'Names open the full card again' : 'Names open the quick view'); });
@@ -188,6 +189,15 @@
     return rec.concat(['act:team', 'act:theme', 'act:custom'].map(function (k) { return by[k]; }).filter(function (x) { return x && !has[x.key]; }));
   }
 
+  // the keys the site answers to: "?" lists them, and G then a letter opens a page (the letter within two seconds)
+  var GO = { h: 'home', t: 'team', m: 'matchup', l: 'live', p: 'players', x: 'trade', c: 'cap', s: 'standings', a: 'auction-room' }, goAt = 0;
+  function keysPanel() {
+    var k = function (t) { return t.split(' ').map(function (x) { return x === 'then' || x === 'or' ? ' ' + x + ' ' : '<kbd>' + x + '</kbd>'; }).join(''); }, row = function (a, b) { return '<dt>' + k(a) + '</dt><dd>' + b + '</dd>'; };
+    var mac = /Mac|iP(hone|ad)/.test(navigator.platform || ''), ctl = mac ? '⌘' : 'Ctrl';
+    ui.modal('<h2>Keyboard shortcuts</h2><dl class="keys">' + row('/ or ' + ctl + ' K', 'Search: a page, a player, a team, or what a short name means') + row('← →', 'The week, team or player before or after this one') +
+      row(ctl + ' Z', 'Undo what you just removed or reset') + row('Esc', 'Close a panel') + row('?', 'This list') + '</dl><h3>Straight to a page</h3><dl class="keys two">' +
+      Object.keys(GO).map(function (g) { var i = DP.pageInfo(GO[g]); return i ? row('G then ' + g.toUpperCase(), g === 'a' ? 'Auction room' : esc(i[2])) : ''; }).join('') + '</dl>');
+  }
   DP.jumpInit = function () {
     var inp = U.qs('#gsearch'), box = U.qs('#gresults'), hl = -1, list = [], phone = window.matchMedia && matchMedia('(max-width: 700px)').matches;
     inp.placeholder = phone ? 'Jump to…' : 'Search or jump to…  ( / or Ctrl K )';
@@ -247,6 +257,10 @@
       var a = document.activeElement, field = a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); open(); }
       else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !field) { e.preventDefault(); open(); }
+      else if (field || e.ctrlKey || e.metaKey || e.altKey || e.repeat || U.qs('#modal-bg.open, #picker-bg.open')) goAt = 0;
+      else if (e.key === '?') { e.preventDefault(); keysPanel(); }
+      else if (goAt && Date.now() - goAt < 2000 && GO[e.key.toLowerCase()] && DP.pageInfo(GO[e.key.toLowerCase()])) { goAt = 0; e.preventDefault(); DP.go(GO[e.key.toLowerCase()]); }
+      else goAt = /^g$/i.test(e.key) ? Date.now() : 0;
     });
   };
 })();

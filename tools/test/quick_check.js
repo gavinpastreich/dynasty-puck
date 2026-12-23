@@ -347,6 +347,13 @@ PARTS.jump = async (open) => {
   await page.reload(); await page.waitForSelector('.page-head'); await page.keyboard.press('/'); await page.waitForTimeout(150); s = await st(); ok(/^\s*Recently opened\s+Breakout Watch[^]*Hughes/i.test(s.txt), 'jump: recents are kept, newest first', s.txt.slice(0, 120));
   // the field itself: "/" typed in it (or in any other field) is a letter
   await page.keyboard.type('a/b'); ok(await page.evaluate(() => document.querySelector('#gsearch').value === 'a/b'), 'jump: "/" typed in a field stays a letter');
+  // "?" lists the keys; G then a letter opens a page, not in a field, not with a panel open, not after a pause or another key
+  const kp = () => page.evaluate(() => { const m = document.querySelector('#modal-bg'); return { open: m.classList.contains('open') && /Keyboard shortcuts/.test(m.innerText), n: m.querySelectorAll('.keys.two dt').length, hash: location.hash }; }), K = (k) => page.keyboard.press(k);
+  await page.keyboard.type('g'); await page.keyboard.type('h?'); let ks = await kp(); ok(!ks.open && ks.hash === '#/breakout', 'keys: typed in a field they stay letters', ks);
+  await K('Escape'); await K('?'); await page.waitForTimeout(150); ks = await kp(); ok(ks.open && ks.n >= 8, 'keys: "?" lists them, with the pages', ks);
+  await K('g'); await K('h'); await page.waitForTimeout(200); ks = await kp(); ok(ks.open && ks.hash === '#/breakout', 'keys: nothing happens under an open panel', ks);
+  await K('Escape'); await page.waitForTimeout(150); await K('g'); await K('b'); await K('h'); await page.waitForTimeout(200); ks = await kp(); ok(!ks.open && ks.hash === '#/breakout', 'keys: a letter after another one is just a letter', ks);
+  for (const [k, h] of [['c', '#/cap'], ['m', '#/matchup'], ['x', '#/trade'], ['p', '#/players']]) { await K('g'); await K(k); await page.waitForTimeout(500); ks = await kp(); ok(ks.hash.indexOf(h) === 0, 'keys: G then ' + k.toUpperCase() + ' opens ' + h, ks.hash); }
   // actions
   const act = async (q) => { await page.evaluate(() => { const i = document.querySelector('#gsearch'); i.blur(); i.value = ''; }); await page.keyboard.press('Control+k'); await page.keyboard.type(q); await page.waitForTimeout(120); await page.keyboard.press('Enter'); await page.waitForTimeout(600); return st(); };
   await act('light mode'); ok(await page.evaluate(() => document.documentElement.dataset.theme === 'light'), 'jump: light mode'); await act('dark mode'); ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'jump: dark mode');

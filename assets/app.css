@@ -2031,6 +2031,11 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .aur-exn { margin: 0; grid-column: 1 / -1; }
 .aur-form .aur-dur input[type=text] { flex: 1; width: 0; min-width: 60px; }
 .aur-form .aur-dur select { width: auto; flex: none; }
+/* the list of keys ("?") */
+.keys { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-2) 14px; align-items: baseline; margin: 0 0 14px; }
+.keys dt, .keys dd { margin: 0; }
+.keys kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 4px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--r-sm); background: var(--card2); font: inherit; font-size: var(--fs-sm); font-weight: 600; text-align: center; }
+@media (min-width: 560px) { .keys.two { grid-template-columns: max-content 1fr max-content 1fr; } }
 .aur-pre { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .aur-ckl { margin: 8px 0; }
 #aur-mk > * + *, #aur-cm > * + *, #aur-cxm > .card, #aur-cxc > .card, #aur-cxl > .card { margin-top: 14px; }
