@@ -64,7 +64,12 @@ ok(any(x.startswith("::warning") for x in out[0][2]), "... but the run says so i
 
 out, h = nights([{"p": bad}] * 40)   # twenty days
 r = red(out)
-ok(r and 48 <= r[0] <= 60 and len(r) == 3 and all(160 <= b - a <= 180 for a, b in zip(r, r[1:])), f"a check failing for twenty days: told after two days, then weekly ({r})")
+ok(len(r) == 1 and 72 <= r[0] <= 84, f"a check failing for twenty days: told once, after three days ({r})")
+out, h = nights([{"p": bad}] * 8 + [{}] + [{"p": bad}] * 8)
+ok(len(red(out)) == 2, "... and again when it had passed in between")
+out, h = nights([{"p": {"held:shot quality": "Last good shot quality kept"}}] * 40)
+r = red(out)
+ok(len(r) == 3 and 96 <= r[0] <= 108 and all(160 <= b - a <= 180 for a, b in zip(r, r[1:])), f"a source that sends nonsense for twenty days: told after four days, then weekly ({r})")
 
 down = {"build": "The data build stopped: nhl_api.IncompleteReport: stats_skater_summary"}
 out, h = nights([{"p": down, "ran": [], "built": 12 * i + 12} for i in range(3)] + [{}])
@@ -116,7 +121,7 @@ ok("zzz" not in c and "s3cret" not in c and "\n" not in c and "\x1b" not in c, f
 # the real file, and the command line as the workflow calls it
 with open(os.path.join(ROOT, "data", "league.js"), encoding="utf-8") as f:
     pub = H.published(f.read())
-ok(all(pub.values()) and pub["fetched"] <= pub["built"] + hours(24) and re.fullmatch(r"20\d\d-0[345]-\d\d", pub["end"]), f"data/league.js: built, Fantrax's last answer and the season's last day are found ({pub})")
+ok(all(pub.values()) and pub["fetched"] <= pub["built"] + hours(24) and re.fullmatch(r"20\d\d-0[345]-\d\d", pub["end"]) and hours(0) < H.moment(pub["end"]) - pub["last_lock"] < hours(24 * 40), f"data/league.js: built, Fantrax's last answer and the season's last day are found ({pub})")
 with tempfile.TemporaryDirectory() as tmp:
     for d in ("data", "config", "tools/cache"):
         os.makedirs(os.path.join(tmp, d))
@@ -135,6 +140,20 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(line.count("\n") == 1 and set(json.loads(line[6:])["problems"]) == {"build", "held:shot quality", "held:Daily Faceoff injuries"}, f"the notes travel as one line ({line.strip()[:200]})")
     codes = [go("verdict", NOTES=line[6:], DP_NOW=t).returncode for t in ("2027-01-09T12:00Z", "2027-01-10T12:00Z", "2027-01-10T22:00Z")]
     ok(codes == [0, 1, 0], f"the verdict's exit codes over three runs ({codes})")
+    # the model checks end with the regular season; the others go on
+    os.makedirs(os.path.join(tmp, "tools", "test"))
+    for x in ("check_trade.js", "check_dfo.py"):
+        with open(os.path.join(tmp, "tools", "test", x), "w") as f:
+            f.write("throw new Error('FAIL x')" if x.endswith("js") else "raise SystemExit('FAIL y')")
+    with open(os.path.join(tmp, "data", "league.js"), "a") as f:
+        f.write('{"n":24,"po":0,"start":"2027-03-15","end":"2027-03-21","lock":"2027-03-15T15:00:00-04:00"},{"n":25,"po":1,"lock":"2027-03-22T19:00:00-04:00"}')
+    code = ("import sys, datetime as d; sys.path.insert(0, sys.argv[1]); import nightly_health as H; "
+            "H.run_checks(('check_trade.js', 'check_dfo.py'), now=d.datetime.fromisoformat(sys.argv[2])); print('KEYS', sorted(k for k in H.notes()['problems'] if k[:3] == 'che'))")
+    got = []
+    for t in ("2027-03-16T00:00+00:00", "2027-03-14T00:00+00:00"):
+        r = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "tools"), t], env=env, capture_output=True, text=True)
+        got.append(r.stdout.strip().splitlines()[-1:])
+    ok(got == [["KEYS ['checks:check_dfo']"], ["KEYS ['checks:check_dfo', 'checks:check_trade']"]], f"after the last regular week's lock only the data checks run ({got}, {r.stderr[-300:]})")
     r = go("verdict", NOTES="", DP_NOW="2027-01-08T12:00Z")
     ok(r.returncode == 0 and "stopped before its end" in r.stdout, "a refresh job that died without a word: noted, no email the first time")
 
