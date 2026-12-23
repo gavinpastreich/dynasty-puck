@@ -3968,3 +3968,11 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   `E.capWithIR(t).low`, the Trade Deadline's "with IR back". A contract type that Fantrax and the contract sheet have differently
   (`DP.typeClash()` in pages-cap.js, from the build's `p.c.sct`) is in the list too, and Data & Updates counts it as a fourth check beside the
   nightly three (`DP.qcHtml`), so it no longer says "all match" while Commissioner Checks names one.
+
+## The instructions (2026-12-23)
+- `node tools/test/check_docs.js` (under a second) holds the owner's documents and the two guides to the code: links, files, routes, config keys, server
+  options, workflow names, and every bold label after "press", "tap", "open" or "→". Rename a button and it names the line of the text to change. A
+  label that belongs to GitHub, Fantrax or a phone goes in its `ELSEWHERE` list, a file that will only exist later in `LATER`.
+- `setup-vps.sh` ends with a link that opens the setup form with the server and key filled in; it is built from `AUCTION_SITE_URL` in `.env`, so change
+  that after going live.
+- `raw/auctions/README.md` is there so the folder exists on GitHub; the build only reads `.json` files in it.
