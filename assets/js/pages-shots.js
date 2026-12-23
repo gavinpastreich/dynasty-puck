@@ -64,7 +64,7 @@
     return cache;
   };
 
-  var sgn = function (d, dp) { return (d >= 0 ? '+' : '−') + U.fmt(Math.abs(d), dp === undefined ? 1 : dp); };
+  var sgn = function (d, dp) { return U.chg(d, dp === undefined ? 1 : dp); };
   var dCls = function (d, big) { return d >= big ? 'good' : d <= -big ? 'bad' : 'muted'; };
   var ord = function (v) { var n = Math.round(v * 100), s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; return n + s; };
   var pc = function (v) { return v === null || v === undefined ? '' : ' <span class="faint">(' + ord(v) + ' pct)</span>'; };
