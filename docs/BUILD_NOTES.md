@@ -4110,3 +4110,12 @@ finished weeks (`calib_days.js`) have no games in progress.
   playoffs, in summer).
 - Fantrax's order of teams level in category win %: in 53 different standings we saved, the team with more category wins was first every time; with the same
   wins too, the order changed from night to night.
+
+## The two short films for the group chat (2026-12-23)
+- `tools/guide/build_video.js auction|site` takes a picture of the real pages at every step and cuts them together with ffmpeg (1080 x 1920, H.264,
+  no sound). The words are in its `snap()` calls, `\n` starts the second line; `--keep DIR`, then `--from DIR`, tries new wording or timing in
+  `DIR/film.json` without opening a page.
+- The page is 390 x 609: what a browser's bars leave of a phone, so the bar at the bottom and every pop-up is whole under the words.
+- Only teams with a real team name (a space in it) are bidding, trading or playing in them. The trade shown is legal and costs neither team; when no
+  week is left to set a lineup for, the site's film can't be made (Try a lineup is in it).
+- They age with the pages: make them again after a change to the room's cards, the Dashboard, Try a lineup or the menu.
