@@ -824,8 +824,8 @@ HW.forEach((w) => {
   const RG = DP.lineupRegrets(w.n) || [];
   nReg += RG.length;
   RG.forEach((r) => {
-    const T = W.teams[r.t], g = (p) => (p.G ? 'G' : p.pos === 'D' ? 'D' : 'F');
-    ok(r.gain > 0 && r.s1[0] + r.s1[1] + r.s1[2] === E.NC && g(r.inP) === g(r.outP), `regret week ${w.n} ${r.t}: a better result at the same position`);
+    const T = W.teams[r.t], g = (p) => (p.G ? 'G' : p.fd ? 'FD' : p.pos === 'D' ? 'D' : 'F'), a = g(r.inP), b = g(r.outP);
+    ok(r.gain > 0 && r.s1[0] + r.s1[1] + r.s1[2] === E.NC && (a === b || (a !== 'G' && b !== 'G' && (a === 'FD' || b === 'FD'))), `regret week ${w.n} ${r.t}: a better result at the same position`);
     ok(T.active.indexOf(r.outP.id) >= 0 && T.active.indexOf(r.inP.id) < 0 && (T[r.from] || {})[r.inP.id] && r.inL[0] > 0, `regret week ${w.n} ${r.t}: a starter out, a ${r.from} player who played in`);
     ok(r.flip === (r.s0[0] <= r.s0[1] && r.s1[0] > r.s1[1]), `regret week ${w.n} ${r.t}: flip flag`);
     ok(DP.regretText(r).indexOf('instead of') > 0, `regret week ${w.n} ${r.t}: text`);
@@ -833,6 +833,27 @@ HW.forEach((w) => {
   ok(RG.every((r, i) => !i || RG[i - 1].flip > r.flip || (RG[i - 1].flip === r.flip && RG[i - 1].gain >= r.gain)), `regrets week ${w.n}: flips first, then by gain`);
 });
 ok(nReg > 0, `lineup regrets found (${nReg})`);
+// a player listed at forward and defense (one is owned, so most weeks have none): made so for a moment, a benched one can go in for either,
+// and a starter only makes way for someone who fits the place he had; his points count for Pt-D from a defense place. Every swap worked out again
+{
+  const L = E.RULES.lineup, pts = (x) => x[0] - x[1], res = (v) => [v.filter((q) => q === 1).length, v.filter((q) => q === -1 || q === -2).length], bad = []; let tried = 0, cross = 0;
+  HW.slice(-3).forEach((w) => { const W = DP.weekDetail[w.n]; if (!W || !w.games || !w.games.length) return; w.games.filter((g) => !g.off).forEach((g) => {
+    const t = g.a, T = W.teams[t]; if (!T || !T.bench) return; const by = (l, d) => l.map((id) => E.byId[id]).filter((p) => p && !p.G && !p.fd && (p.pos === 'D') === d), act = T.active, D = by(act, true), F = by(act, false);
+    if (D.length !== L.D || F.length !== L.F) return; const played = (d) => by(Object.keys(T.bench).filter((id) => T.bench[id] && T.bench[id][0]), d)[0];
+    [['a defenseman on the bench', played(true), 'D'], ['a forward on the bench', played(false), 'F'], ['a starting defenseman', D[0], 'D'], ['a starting forward', F[0], 'F']].forEach(([who, x]) => { if (!x) return;
+      const at = {}; act.forEach((id) => { const p = E.byId[id]; if (p) at[id] = p.G ? 'G' : D.indexOf(p) >= 0 ? 'D' : 'F'; });   // (6 and 12: he has the place he had)
+      const was = x.fd; x.fd = true; let best = null; try {
+        const line = (p, l, d) => { const o = { G: l[1], A: l[2], GA2: 2 * l[1] + l[2], PIM: l[3], SOG: l[4], STP: l[5], Hit: l[6], Blk: l[7], Tk: l[8], Cor: l[9], SGP: l[0] }; if (d) o.PtD = l[1] + l[2]; return o; }, s0 = res(E.catResults(w.vec[t], w.vec[g.b]));
+        ['bench', 'minors'].forEach((from) => Object.keys(T[from] || {}).forEach((b) => { const p = E.byId[b], l = T[from][b]; if (!p || p.G || !l || !l[0]) return; act.forEach((s) => { const q = E.byId[s]; if (!q || q.G || !(p.fd || (p.pos === 'D' ? 'D' : 'F') === at[s])) return;
+          const tot = Object.assign({}, w.tot[t]), put = (o, k) => Object.keys(o).forEach((c) => { tot[c] = (tot[c] || 0) + k * o[c]; }); put(line(p, l, at[s] === 'D'), 1); if ((T.pl || {})[s]) put(line(q, T.pl[s], at[s] === 'D'), -1);
+          const v = pts(res(E.catResults(E.weekVec(tot), w.vec[g.b]))) - pts(s0); if (v > 0 && (!best || v > best)) best = v; if (p.fd !== q.fd && (p.pos === 'D') !== (q.pos === 'D')) cross++; }); }));
+        E.version = v0() + '-fd' + tried++; const R = DP.lineupRegrets(w.n, t)[0] || null, gIn = R && R.inP.G ? null : best;   // (a goalie swap can be the week's best: not looked at here)
+        if (gIn !== null && (R ? R.gain : null) !== best || (R && !R.inP.G && !(R.inP.fd || (R.inP.pos === 'D' ? 'D' : 'F') === at[R.outP.id]))) bad.push([w.n, t, who, x.n, R && [R.inP.n, R.outP.n, R.gain], best]);
+      } finally { x.fd = was; } });
+  }); });
+  function v0() { return String(E.version).replace(/-fd\d+$/, ''); } E.version = v0();
+  ok(tried > 20 && cross > 50 && !bad.length, `lineup regrets with a player listed at forward and defense: ${tried} lineups, ${cross} swaps across (${JSON.stringify(bad.slice(0, 3))})`);
+}
 // a goal against that wasn't a shot on goal goes with its goalie when he is swapped out (it stayed in the team's save %): every starter gets five
 // of them for a moment, and each goalie swap has to do what the week added up again from its goalies' lines says
 {
