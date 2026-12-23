@@ -279,14 +279,14 @@
     var ros = E.rosters[t];
     var nextYr = s.cap[1];
     if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in ' + DP.sy(0) + '.</span>');
-    flags.push(DP.sy(1) + ' commitments ' + U.m(nextYr.total) + ' of a $' + E.capY(1) + 'M cap (' + U.m(nextYr.space) + ' space before re-signings and ELCs).');
-    var acts = ros.filter(function (p) { return p.act27; });
-    if (acts.length) flags.push(acts.length + ' player' + (acts.length > 1 ? 's' : '') + ' on the ' + DP.yr(1) + ' offseason action list: ' + acts.map(function (p) { var d = DP.nextLabel ? DP.nextLabel(p) : null; return ui.plink(p) + (d && /^UFA/.test(d.t) ? ' <span class="faint small" title="No RFA rights (27 or older on June 30, or the deal ends in UFA): the Offseason Planner lists this player under the UFA auction, not the decisions">(UFA, no decision)</span>' : ''); }).join(', ') + '. <a href="#/offseason">Plan it →</a>');
-    // graduated already or projected to this season: each signs an ELC next summer (the graduated ones were left out,
-    // so this said 1 where the Offseason Planner listed 2-5. HQ usability test)
-    var grads = ros.filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].status === 'graduated' || x[1].week !== null; });
-    var nDone = grads.filter(function (x) { return x[1].status === 'graduated'; }).length, elc = E.RULES.elcSalary || 1.5;
-    if (grads.length) flags.push(grads.length + ' MNR player' + (grads.length > 1 ? 's' : '') + ' ' + (nDone === grads.length ? (grads.length > 1 ? 'have' : 'has') + ' graduated' : nDone ? 'graduated (' + nDone + ') or projected to graduate this season (' + (grads.length - nDone) + ')' : 'projected to graduate this season') + ': each signs an ELC next summer at ' + U.m(elc) + ', ' + U.m(grads.length * elc) + ' total.');
+    // next season's space and the contract calls, as the Offseason Planner counts them (DP.callsIn): this card gave the space under
+    // the deals signed today ($41.0M) and the contract sheet's list (2 players) where the planner had $37.95M and 4 calls. The
+    // sheet's list against the planner's is Commissioner Checks' business (DP.sheetCalls)
+    var K = DP.callsIn(t);
+    flags.push(esc(DP.sy(1)) + ' cap space: <b>' + DP.fmM(K.list.length ? DP.auctionMoney(t).space : K.signed) + '</b>' + (K.list.length ? ' with ' + (K.left === K.list.length ? 'HQ\'s contract calls' : K.left ? 'your calls so far and HQ\'s for the rest' : 'your calls') + ': ' + K.kept + '. With only the contracts signed today it is <b>' + DP.fmM(K.signed) + '</b>' : ' with the contracts signed today') +
+      ' (' + U.m(nextYr.total) + ' of a ' + U.m(nextYr.cap, 1) + ' cap).');
+    var UP = { ufa: 'UFA', rfa: 'RFA', elcup: 'ELC up', sign: 'ELC to sign' };
+    if (K.list.length) flags.push('<b>' + K.list.length + ' contract call' + (K.list.length > 1 ? 's' : '') + '</b> next summer: ' + K.list.map(function (r) { var e = DP.contractEvent(r.p), g = r.p.ct === 'MNR' ? E.graduation(r.p) : null; return ui.plink(r.p) + ' <span class="faint">(' + (g && g.status !== 'graduated' ? 'due to graduate, ELC to sign' : UP[e && e.type] || 'RFA') + ')</span>'; }).join(', ') + '. <a href="' + U.hash('offseason', null, { team: t === DP.state.team ? '' : t }) + '">Plan ' + (K.list.length > 1 ? 'them' : 'it') + ' →</a>');
     var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
     if (dead.length) flags.push('Salary well above this season\'s market value: ' + dead.map(function (p) { return ui.plink(p) + ' (by ' + U.m(-p.surplus) + ')'; }).join(', ') + '.');
     h += '<h3>Cap & contract notes</h3><ul>' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';

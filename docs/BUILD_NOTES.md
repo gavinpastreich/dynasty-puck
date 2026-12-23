@@ -3923,3 +3923,6 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   same space, the same count and a link; it had $41.0M and "2 players on the action list" beside the planner's $37.95M and four calls.
 - "Also leaving" in the planner is in order of salary, with the amounts; the ones past three open with a tap (`#pl-gone`). "Start" (`toCall()`)
   brings the first open player's choices between the header and the bottom bar and marks them for a moment (`.pl-here`).
+- **Two weakest categories, two measures.** Strategy's list is the projection (how many of the other 13 teams this team's best lineup would beat in a
+  category); Category Insights' all-play share is the weeks played. Both are right and can name different categories (Bethesda: G projected 14th,
+  GAA lowest so far), so Strategy says which it is and adds "Weakest so far" (`#t-sofar`, from `E.history().ap`).
