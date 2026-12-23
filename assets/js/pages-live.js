@@ -302,7 +302,8 @@
       sk.map(function (x) { return '<tr><td>' + ui.plink(x[0]) + dot(x[0]) + '</td>' + x[1].map(function (v) { return '<td class="num">' + U.fmt(v, 0) + '</td>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div>' + (gk.length ? '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Goalie</th><th class="num">GP</th><th class="num">W</th><th class="num">GA</th><th class="num">SA</th><th class="num">SHO</th><th class="num">Min</th></tr></thead><tbody>' +
       gk.map(function (x) { return '<tr><td>' + ui.plink(x[0]) + dot(x[0]) + '</td>' + x[1].map(function (v) { return '<td class="num">' + U.fmt(v, 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '') +
-      (idle.length ? '<p class="small muted">In the lineup, no NHL game played yet: ' + idle.map(function (p) { return ui.plink(p) + dot(p); }).join(', ') + '.</p>' : '');
+      // (no "playing right now" dot: when his NHL team is on the ice, he isn't)
+      (idle.length ? '<p class="small muted">In the lineup, no NHL game played yet: ' + idle.map(function (p) { return ui.plink(p) + (p.inj ? ' ' + ui.injBadge(p) : ''); }).join(', ') + '.</p>' : '');
   }
 
   // ------------------------------------------------------------ finished weeks

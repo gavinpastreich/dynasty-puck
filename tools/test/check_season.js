@@ -1682,5 +1682,15 @@ if (E.actual() && !E.actual().odd) {
   ok(!left.length, 'every page writes those odds with DP.poPct: ' + left.join(', '));
 }
 
+// ---- small things that were wrong: a healthy value called negative, a dot for a player who isn't playing, an old pickup link
+{
+  const src = (x) => fs.readFileSync(path.join(ROOT, 'assets/js', x), 'utf8');
+  ok(!/Negative-value contracts/.test(src('pages-overview.js')) && E.P.some((p) => p.gm && p.ct === 'BID' && p.surplus < -3 && p.DV > 0), 'team hub: a salary above this season\'s market value is not a "negative value"');
+  ok(!/no NHL game played yet: ' \+ idle\.map\(function \(p\) \{ return ui\.plink\(p\) \+ dot/.test(src('pages-live.js')), 'live: no "playing right now" dot on a starter without a game');
+  const el = { set innerHTML(x) { this.h = x; }, get innerHTML() { return this.h; }, appendChild() {} }, st0 = DP.state, lw = E.lockWeek(); DP.state = Object.assign({}, st0, { team: E.teams[0] });
+  if (lw > 0) { try { DP.pages.pickup.render(el, { q: { w: String(lw) } }); } catch (e) { /* no page to wire up here */ } ok(new RegExp('value="' + (lw + 1) + '" selected').test(el.h) && !new RegExp('Week ' + lw + ' ·').test(el.h), 'pickup planner: a link to a week that has locked opens the next one'); }
+  DP.state = st0;
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

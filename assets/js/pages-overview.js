@@ -668,7 +668,7 @@
       var nDone = grads.filter(function (x) { return x[1].status === 'graduated'; }).length, elc = E.RULES.elcSalary || 1.5;
       if (grads.length) flags.push(grads.length + ' MNR player' + (grads.length > 1 ? 's' : '') + ' ' + (nDone === grads.length ? (grads.length > 1 ? 'have' : 'has') + ' graduated' : nDone ? 'graduated (' + nDone + ') or projected to graduate this season (' + (grads.length - nDone) + ')' : 'projected to graduate this season') + ': each signs an ELC next summer at ' + U.m(elc) + ', ' + U.m(grads.length * elc) + ' total.');
       var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
-      if (dead.length) flags.push('Negative-value contracts: ' + dead.map(function (p) { return ui.plink(p) + ' (' + U.sm(p.surplus) + ')'; }).join(', ') + '.');
+      if (dead.length) flags.push('Salary well above this season\'s market value: ' + dead.map(function (p) { return ui.plink(p) + ' (by ' + U.m(-p.surplus) + ')'; }).join(', ') + '.');
       h += '<h3>Cap & contract notes</h3><ul>' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';
       box.innerHTML = h;
       if (then) then();

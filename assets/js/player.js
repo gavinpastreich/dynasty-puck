@@ -131,7 +131,8 @@
       (p.inj ? '<div class="small" style="margin-top:6px">' + ui.injBadge(p) + ' ' + esc((p.inj[4] ? 'Contract holdout' : p.inj[0]) + (p.inj[1] ? ' (' + p.inj[1] + ')' : '') + (p.inj[2] ? ' · ' + p.inj[2] : '')) + ' <span class="faint">Daily Faceoff, ' + esc(p.inj[3]) + '</span></div>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
-      (p.gm ? '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">🔁 Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">🔎 Trade finder</a>' : '') +
+      (!p.gm ? '' : p.gm === DP.state.team ? '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">🔁 Trade away</a>'   // (your own player: "Trade for" sent him to the first team in the list)
+        : '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">🔁 Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">🔎 Trade finder</a>') +
       (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + '</div></div>';
 
     // key numbers
