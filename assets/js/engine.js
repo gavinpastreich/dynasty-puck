@@ -1050,7 +1050,7 @@
   E.dpwY = function (y) { return E.dollarPerWAR * E.capY(y) / E.capY(0); };
   // age on June 30 of the offseason before season y (y = 1 -> June 30, 2027): RFA rights need age < 27
   E.ageJune30 = function (p, y) {
-    if (p.dob) return ageOn(p.dob, (E.Y0 + y) + '-06-30');
+    if (p.dob) { var a = ageOn(p.dob, (E.Y0 + y) + '-06-30'); return p.dob.slice(5) === '06-30' ? Math.round(a) : a; }   // born on June 30: 27 that day, not 26.999
     return (p.age || 27) - 0.21 + y;
   };
   // auction salary bands (winning bid sets the term). Each set applies from its offseason until a newer one is added

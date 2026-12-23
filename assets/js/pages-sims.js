@@ -52,7 +52,7 @@
         '<label class="tog" title="Use the lineups each team has set in Fantrax (Active slots) instead of the optimal lineup"><input type="checkbox" id="m-set"' + (useSet ? ' checked' : '') + '> Lineups as set in Fantrax</label></span></div>';
       var oA = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(a) : null }, oB = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(b) : null };
       var A = E.teamWeek(E.rosters[a], wi, oA), B = E.teamWeek(E.rosters[b], wi, oB);
-      if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(esc).join(' and ') + ' has no Fantrax lineup set; using the optimal lineup.</div>';
+      if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(function (t) { return esc(U.teamName(t)); }).join(' and ') + ': no Fantrax lineup set, so the best lineup is used.</div>';
       var pr = E.matchupProbs(A, B), ca = E.catVec(A), cb = E.catVec(B);
       // each side's own expected cats: when both miss the goalie minimum both lose GAA and SV%, so the two don't add up
       // to 15 (B was shown as 15 - A: 9.4 here, 9.3 in the table below. HQ usability test)

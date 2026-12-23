@@ -3,6 +3,7 @@
   'use strict';
   var DP = window.DP = window.DP || {};
   var U = DP.U = {};
+  DP.pages = DP.pages || Object.create(null);   // (no built-in names: #/constructor isn't a page)
 
   U.esc = function (s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
