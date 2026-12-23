@@ -19,14 +19,15 @@ const scripts = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match
 load(scripts);
 const E = DP.E, U = DP.U; E.init();
 DP.state = Object.assign(DP.state || {}, { team: null });
+DP.live = { state: 'off', changes: [] };   // live.js isn't loaded: the nightly data as published
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9);
 
 // ---- a page drawn into a stand-in element; ui.table keeps the table it was given, so its cells can be read
-const node = () => { const k = {}; return { innerHTML: '', textContent: '', value: '', style: {}, dataset: {}, querySelector(s) { return (k[s] = k[s] || node()); }, querySelectorAll() { return []; }, addEventListener() {}, appendChild() {}, classList: { toggle() {}, add() {}, remove() {} } }; };
+const node = () => { const k = {}; return { innerHTML: '', textContent: '', value: '', style: {}, dataset: {}, querySelector(s) { return s[0] === '[' ? null : (k[s] = k[s] || node()); }, querySelectorAll() { return []; }, addEventListener() {}, appendChild() {}, classList: { toggle() {}, add() {}, remove() {} } }; };
 let TABLES = [];
-DP.ui.table = (el, o) => { o.cols = o.cols.filter(Boolean); TABLES.push(o); return { redraw() {}, state() {} }; };
+DP.ui.table = (el, o) => { o.cols = o.cols.filter(Boolean); TABLES.push(o); return { update() {}, redraw() {}, state() {} }; };
 const draw = (page, q, team) => { TABLES = []; DP.state.team = team || null; const el = node(); DP.pages[page].render(el, { q: q || {}, arg: null, route: page }); DP.state.team = null; return { el, t: TABLES.slice() }; };
 const txt = (h) => String(h === null || h === undefined ? '' : h).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 const cell = (T, l, p) => { const c = T.cols.find((x) => x.l === l); return c ? txt(c.f ? c.f(p) : c.v(p)) : undefined; }, val = (T, l, p) => T.cols.find((x) => x.l === l).v(p);
@@ -85,9 +86,11 @@ cmp.forEach((four) => {
   });
 });
 
-// ---- Leaderboards: the top five of every category are the Players list's
+// ---- Leaderboards (or the Dashboard, where they're shown there): the top five of every category are the Players list's
 {
-  const box = draw('leaders').el.querySelector('#leaders').innerHTML, blocks = [...box.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3><ol[^>]*>([\s\S]*?)<\/ol>/g)];
+  let box = draw('leaders').el.querySelector('#leaders').innerHTML;
+  if (!box) { const sc = DP.league.score; DP.league.score = null; box = draw('home').el.querySelector('#leaders').innerHTML; DP.league.score = sc; }   // (without the live week's card)
+  const blocks = [...box.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3><ol[^>]*>([\s\S]*?)<\/ol>/g)];
   ok(blocks.length === 15, `leaderboards: 15 categories (${blocks.length})`);
   blocks.forEach((b) => {
     const l = txt(b[1]), low = l === 'GAA', goalie = ['W', 'GAA', 'SV%', 'SHO'].includes(l);
@@ -138,7 +141,7 @@ cmp.forEach((four) => {
 {
   const FINE = { 'engine.js': 'turns it into p.r and p.projGP', 'player.js': 'DP.finProj', 'pages-players.js': 'the per-game view, and the 30-game floor for GAA and SV%',
     'pages-agedrift.js': 'next season against this one, both at his current rates', 'pages-catmap.js': 'per-game rates, labelled so', 'pages-form.js': 'preseason, with no games yet', 'pages-rater.js': 'preseason, with no games yet',
-    'pages-info.js': 'reading in an uploaded projection' };
+    'pages-info.js': 'reading in an uploaded projection', 'pages-overview.js': 'only when an older offline copy has no DP.finProj' };
   const dir = path.join(ROOT, 'assets', 'js');
   fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !FINE[f]).forEach((f) => ok(!/\bp26\b/.test(fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')), `${f} reads p.p26, a whole season at the rest-of-season rates: show DP.finProj(p, i) for a season total or p.r for a rate from here (or list it in check_proj.js with the reason)`));
 }
