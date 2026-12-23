@@ -340,13 +340,13 @@
     render: function (el) {
       h.ensureStarted();
       el.innerHTML = h.pageHead('📺 Board', 'The whole auction on one screen, for a TV or a second monitor. It updates by itself. The commissioner can make a view-only link for it.') +
-        '<p class="controls"><button type="button" class="btn sm" id="aur-fs">Full screen</button></p><div id="aur-bd" class="aur-board"></div>';
-      var bd = U.qs('#aur-bd', el), lock = null;
+        '<p class="controls"><button type="button" class="btn sm" id="aur-fs">Full screen</button></p><div id="aur-bds"><div id="aur-bd" class="aur-board"></div></div>';
+      var bd = U.qs('#aur-bd', el), full = U.qs('#aur-bds', el), off = U.qs('#aur-off', el), lock = null;
       function draw() {
         h.paint(U.qs('#aur-bar', el), h.barHtml());
         var v = AU.v, S = AU.state(); if (!v || !S) { h.paint(bd, ''); return; }
         var now = AU.now(), night = v.status === 'live' && A.asleep(v.settings, now), lots = AU.order(v), cur = v.settings.nomMode === 'turns' && v.status === 'live' && v.turn ? v.order[v.turn.i] : null;
-        var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (v.paused.why && !v.paused.auto ? ': ' + v.paused.why : '') : night ? 'Overnight: clocks stopped until ' + h.clock(A.wakeAt(v.settings, now)) : 'Open';
+        var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (!v.paused.auto && h.pauseWhy(v) ? ': ' + h.pauseWhy(v) : '') : night ? 'Overnight: clocks stopped until ' + h.clock(A.wakeAt(v.settings, now)) : 'Open';
         var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + Math.min(lots.length, 13) + '">';
         // one or two up, as on a live night: his picture, HQ's estimate and how the bidding went, as large as the screen allows
         var big = function (L, p) {
@@ -361,13 +361,14 @@
         var sold = A.results(S).slice(-8).reverse(), next = cur ? v.order.slice(v.turn.i + 1).concat(v.order.slice(0, v.turn.i)).filter(function (t) { return A.canTurn(S, t); }).slice(0, 4) : [];
         o += '<div class="bd-side">' + (next.length ? '<h2>Next to nominate</h2><p class="bd-next">' + next.map(function (t) { return h.chip(t); }).join('') + '</p>' : '') + '<h2>Last sold</h2>' + (sold.length ? '<ul>' + sold.map(function (r) { return '<li>' + h.badge(r.t) + ' <b>' + esc(r.n) + '</b><span>' + fm(r.bid) + ' · ' + h.years(r.term) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted">Nobody yet.</p>') +
           '<h2>' + (A.capsOn(S) ? 'Cap space' : 'Money left') + '</h2><table><thead><tr><th>Team</th><th>Left</th><th>Can bid</th><th>Spots</th></tr></thead><tbody>' + v.teams.slice().sort(function (a, b) { return b.money - a.money; }).map(function (x) { return '<tr' + (x.t === cur ? ' class="on"' : '') + '><td>' + h.chip(x.t) + '</td><td>' + fm(x.money) + '</td><td>' + fm(Math.max(0, x.maxNow)) + '</td><td>' + Math.max(0, x.spotsLeft) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-        h.paint(bd, o); if (AU.nightMark) AU.nightMark();
+        h.paint(bd, (document.fullscreenElement === full ? h.annHtml(v) : '') + o); if (AU.nightMark) AU.nightMark();
       }
       draw(); h.live(el, draw);
       // the screen stays on while the board fills it (where the browser can)
-      function awake() { if (document.fullscreenElement === bd && navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () { /* not allowed: the TV's own setting decides */ }); else if (document.fullscreenElement !== bd && lock) { lock.release(); lock = null; } }
-      U.qs('#aur-fs', el).addEventListener('click', function () { if (bd.requestFullscreen) bd.requestFullscreen().then(awake, function () { U.toast('This browser won\'t go full screen from here: use its own full screen'); }); else U.toast('This browser has no full screen for pages'); });
-      bd.addEventListener('fullscreenchange', awake);
+      function awake() { if (document.fullscreenElement === full && navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () { /* not allowed: the TV's own setting decides */ }); else if (document.fullscreenElement !== full && lock) { lock.release(); lock = null; } }
+      U.qs('#aur-fs', el).addEventListener('click', function () { if (full.requestFullscreen) full.requestFullscreen().then(awake, function () { U.toast('This browser won\'t go full screen from here: use its own full screen'); }); else U.toast('This browser has no full screen for pages'); });
+      // (what the page says over itself comes along: a TV that lost its connection went on counting down old prices)
+      full.addEventListener('fullscreenchange', function () { if (document.fullscreenElement === full) full.insertBefore(off, bd); else U.qs('.page-head', el).after(off); draw(); awake(); });
     }
   };
 
