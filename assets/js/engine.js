@@ -200,8 +200,6 @@
       E.om[t] = wk; E.omDay[t] = day;
     });
   }
-  // the multiplier for stat k (a skater stat, or 'SA'/'GA' for goalies) given a games object's opponent mix
-  E.oppK = function (g, k) { var o = g && g.k; return o ? (o[E.OPP_MAP[k]] || 1) : 1; };
 
   // per-player rates from the 2026-27 projection
   function prepPlayer(p) {
@@ -1469,7 +1467,6 @@
     return (p.car || []).filter(function (s) { return s[0] === id && s[3] > 0 && (p.G || p.pos === 'G' ? E.G_BASE[s[1]] : E.nhleFactor(s[1]) !== null && E.nhleFactor(s[1]) !== undefined); })
       .map(function (s) { return s.slice(1); }).sort(function (a, b) { return b[2] - a[2]; });
   };
-  E.recomputeDynasty = computeDynasty;
 
   // ---------------------------------------------------------------- MNR graduation (this season)
   // Day index (0 = first day of week 1) of the data build, as an Eastern date: NHL games on or after it are not in the
@@ -1815,16 +1812,6 @@
     E.W8 = w;
     try { return fn(); } finally { E.W8 = saved; }
   };
-  // punt analysis: expected season cat wins if the lineup optimizer ignores one category
-  E.puntAnalysis = function (team) {
-    var base = E.baseWins(team), out = [];
-    E.CATS.forEach(function (cat, c) {
-      var m = {}; m[cat.k] = 0;
-      var res = E.withWeights(m, function () { return E.seasonCatWins(team, E.rosters[team]); });
-      out.push({ c: c, total: res.total - base.total, own: res.byCat[c] - base.byCat[c], others: (res.total - res.byCat[c]) - (base.total - base.byCat[c]) });
-    });
-    return out;
-  };
   // projected team strength by season: sum of the best 12F/6D/2G projected WAR from the current roster
   // punt (optional, category keys): the factor on a player's later-season WAR once those categories count for nothing.
   // 1 - m, where m = this season's WAR in the punted categories / the sum of his category WARs' sizes, so it stays in
@@ -1961,12 +1948,14 @@
   };
   // league-draft value curve. Preferred: the league's real 2026 rookie draft (value today of the player actually taken
   // at each slot, smoothed with a decreasing isotonic fit). Fallback: 2026 draftees on rosters sorted by value.
+  var draftOnFile = function () { var ds = (DP.league && DP.league.drafts) || {}; return Object.keys(ds).filter(function (y) { return +y <= E.Y0 && ds[y] && ds[y].picks && ds[y].picks.length; }).sort().pop(); };
+  E.curveYear = function () { return draftOnFile() || String(E.Y0); };   // the draft the curve is read from, for the pages' text
   E.pickCurve = function () {
     if (E._pc && E._pc.v === E.version) return E._pc.c;
     var n = E.teams.length * 3, raw = [], src = 'rostered ' + E.Y0 + ' class';
     // the newest rookie draft on file: this season's, or last year's until this summer's is entered (a new season set
     // before its draft would otherwise value every pick at next to nothing)
-    var ds = (DP.league && DP.league.drafts) || {}, dy = Object.keys(ds).filter(function (y) { return +y <= E.Y0 && ds[y] && ds[y].picks && ds[y].picks.length; }).sort().pop(), d = dy && ds[dy];
+    var ds = (DP.league && DP.league.drafts) || {}, dy = draftOnFile(), d = dy && ds[dy];
     if (d) {
       src = 'league ' + dy + ' rookie draft';
       d.picks.slice().sort(function (a, b) { return a.ov - b.ov; }).forEach(function (pk) {

@@ -20,7 +20,7 @@ const days = []; for (let d = K.addDays(K.etDay(built), 1); d <= reg[reg.length 
 const off = days.filter((d) => !has.has(d)), brk = off.find((d, i) => off[i + 1] === K.addDays(d, 1) && off[i + 2] === K.addDays(d, 2) && d > (M.rules.christmasBreak || Y1 + '-01-10'));
 const sun2 = (() => { const d = new Date(Date.UTC(Y1, 2, 1)); return Y1 + '-03-' + String(8 + (7 - d.getUTCDay()) % 7).padStart(2, '0'); })();   // clocks go forward: the second Sunday of March
 
-const BASE = ['home', 'team', 'live', 'preview', 'matchup', 'scout', 'pickup', 'standings', 'playoffs', 'race', 'deadline', 'trade', 'finder', 'offseason', 'fa', 'calendar', 'mypage', SK, GO];
+const BASE = ['home', 'team', 'live', 'weekly?w=next', 'matchup', 'pickup', 'standings', 'playoffs', 'race', 'deadline', 'trade', 'finder', 'offseason', 'fa', 'calendar', 'mypage', SK, GO];
 // what must not be said (no) and what must be (yes) in each state; by page, or on every page
 const BUY = /Trade deadline (in|today)|Buyers and sellers|Rentals: pending free agents|until the deadline/, SET = /\d+ lineup changes? for|locks \w{3}, \w{3} \d/;
 const CLOSED = { deadline: /has passed/, trade: /has passed/ }, OVER = { home: /season over/, team: /(won the title|went out in|finished \d+\w\w and missed)/i };
@@ -37,11 +37,11 @@ const DAYS = {
   between: [{ n: 'between the last regular week and the playoffs', at: L(po[0]) - 5 * H, no: BUY, yes: { home: /Final standing/, playoffs: /Seeds from the final standings/, race: /regular season is over/, live: /final/ } }],
   playoffs: po.map((w, i) => ({ n: 'playoffs round ' + (i + 1), at: noon(K.addDays(w.start, 3)), no: BUY, yes: { home: /Final standing/, live: new RegExp('Playoffs round ' + (i + 1) + ' .*in progress'), playoffs: /being played/i } })),
   after: [{ n: 'the day after the final', at: end + 12 * H, no: SET, yes: Object.assign({ playoffs: /Champion/i }, OVER) }],
-  draft: [{ n: 'NHL draft week', at: noon(Y1 + '-06-24'), no: SET, yes: OVER, more: ['draft', 'mock', 'picks', 'signing', 'cap'] }],
-  summer: [{ n: 'summer, before the new contract sheet', at: noon(Y1 + '-07-20'), no: SET, yes: OVER, more: ['signing', 'cap', 'auction'] }],
-  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['cap', 'mock', 'picks', 'prospects', 'rules'], yes: { home: /season not started|preseason|Week 1 locks/i, standings: /No matchups completed yet/ }, no: { home: /Final standing|season over/, standings: /30 days/ } }],
+  draft: [{ n: 'NHL draft week', at: noon(Y1 + '-06-24'), no: SET, yes: OVER, more: ['draft', 'mock', 'picks', 'offseason?tab=try', 'cap'] }],
+  summer: [{ n: 'summer, before the new contract sheet', at: noon(Y1 + '-07-20'), no: SET, yes: OVER, more: ['offseason?tab=try', 'cap', 'offseason?tab=auction'] }],
+  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['cap', 'mock', 'picks', 'prospects', 'rules'], yes: { home: /season not started|preseason|Week 1 locks/i, standings: /No matchups completed yet/ }, no: { home: /Final standing|season over/ } }],
   clocks: [{ n: 'the night the clocks go forward, before 2 AM', at: Date.parse(sun2 + 'T06:30:00Z') }, { n: 'the same night, after 3 AM', at: Date.parse(sun2 + 'T07:30:00Z') }],
-  zones: [{ n: 'an hour before the lock, in three time zones', at: L(next) - H }, { n: 'the evening before the deadline', at: dl - 25 * H }, { n: 'the night the clocks go forward', at: Date.parse(sun2 + 'T07:30:00Z') }].map((d) => Object.assign(d, { tz: ['America/Los_Angeles', 'America/New_York', 'Europe/Stockholm'], pages: ['home', 'team', 'preview', 'pickup', 'deadline', 'calendar', 'mypage', 'alerts'] })),
+  zones: [{ n: 'an hour before the lock, in three time zones', at: L(next) - H }, { n: 'the evening before the deadline', at: dl - 25 * H }, { n: 'the night the clocks go forward', at: Date.parse(sun2 + 'T07:30:00Z') }].map((d) => Object.assign(d, { tz: ['America/Los_Angeles', 'America/New_York', 'Europe/Stockholm'], pages: ['home', 'team', 'weekly?w=next', 'pickup', 'deadline', 'calendar', 'mypage', 'alerts'] })),
 };
 
 let bad = 0, done = 0;

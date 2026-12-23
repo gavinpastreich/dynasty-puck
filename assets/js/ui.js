@@ -105,7 +105,7 @@
     net: 'M4 19.5V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12.5M4 10h16M4 15h16M9 5v14.5M15 5v14.5'
   };
   // a page's icon, by route
-  var ROUTE_IC = ui.ROUTE_ICONS = { mypage: 'layout', team: 'jersey', myteam: 'jersey', weekly: 'news', standings: 'table', playoffs: 'bracket', players: 'users', rater: 'star', breakout: 'up', fa: 'useradd', pickup: 'inbox', form: 'flame',
+  var ROUTE_IC = { mypage: 'layout', team: 'jersey', myteam: 'jersey', weekly: 'news', standings: 'table', playoffs: 'bracket', players: 'users', rater: 'star', breakout: 'up', fa: 'useradd', pickup: 'inbox', form: 'flame',
     movers: 'updown', luck: 'percent', shots: 'target', leaders: 'podium', injuries: 'cross', lines: 'shuffle', usage: 'clock', deadline: 'hourglass', trade: 'swap', trades: 'swap', finder: 'search', values: 'gem', adp: 'tag', moves: 'list',
     picks: 'ticket', scout: 'eye', matchup: 'sticks', outlook: 'bars', season: 'dice', models: 'dice', scenarios: 'branch', path: 'route', punt: 'minus', scorecard: 'gauge', aging: 'down', signing: 'pen', rankings: 'ranks', power: 'bolt', elo: 'pulse',
     rivals: 'shield', tape: 'ruler', records: 'book', grades: 'check', trophies: 'trophy', cats: 'sliders', windows: 'timeline', awards: 'medal', cap: 'money', offseason: 'plan', auction: 'gavel', prospects: 'sprout', wjc: 'globe', draft: 'board', mock: 'flask',
@@ -218,6 +218,7 @@
           if (onShow) onShow(v);
         };
         show(cur);
+        var on = U.qs('.tviews .on', el); if (on && on.parentNode && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the first few only
         U.qsa('[data-tview]', el).forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tview); }); });
         return show;
       }
@@ -402,31 +403,6 @@
     api.update = function (rows) { if (rows) o.rows = rows; body(); };
     api.state = function () { return ui._tstate[tkey]; };
     return api;
-  };
-
-  // ---------------------------------------------------------------- section jump bar (a sticky row of buttons that scroll to a card)
-  DP.jumpNav = function (root) {
-    var nav = U.qs('.jump', root); if (!nav) return;
-    var btns = U.qsa('[data-jump]', nav), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    nav.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-jump]'); if (!b) return;
-      var t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-    });
-    // a fade at the edge while more buttons sit off-screen (a phone shows only the first few)
-    var edge = function () { nav.classList.toggle('more-r', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4); };
-    nav.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge);
-    // checked once the page is laid out: read in the middle of a render, scrollWidth laid out the whole page early (a
-    // tenth of a second on a phone-speed CPU, done again once the rest went in)
-    (window.requestAnimationFrame || setTimeout)(edge);
-    if (!('IntersectionObserver' in window)) return;
-    var seen = {};
-    var io = new IntersectionObserver(function (ents) {
-      ents.forEach(function (en) { seen[en.target.id] = en.isIntersecting; });
-      var cur = btns.filter(function (b) { return seen[b.dataset.jump]; })[0];
-      btns.forEach(function (b) { b.classList.toggle('on', b === cur); });
-      if (cur && (cur.offsetLeft < nav.scrollLeft || cur.offsetLeft + cur.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollLeft = cur.offsetLeft - 16; // keep the current section's button in view
-    }, { rootMargin: '-110px 0px -55% 0px' });
-    btns.forEach(function (b) { var t = document.getElementById(b.dataset.jump); if (t) io.observe(t); });
   };
 
   // ---------------------------------------------------------------- modal

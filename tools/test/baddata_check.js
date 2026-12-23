@@ -22,28 +22,28 @@ const PARTS = {
   files: [
     ...[['missing', null], ['cut off', cut], ['empty', '']].map((x) => ({ n: 'league.js ' + x[0], files: { [js('league')]: x[1] }, dead: NONE })),
     { n: 'prospects.js missing', files: { [js('prospects')]: null }, pages: ['home', 'prospects', 'team', 'trade', 'radar', 'picks', SK], see: BAR('prospect data') },
-    { n: 'research.js cut off', files: { [js('research')]: cut }, pages: ['home', 'injuries', 'commish', 'team', 'preview', 'lines', SK], see: BAR('injury list'), not: { commish: /IR, not on injury list\s*\d/, team: /not on the injury report/ } },
+    { n: 'research.js cut off', files: { [js('research')]: cut }, pages: ['home', 'injuries', 'commish', 'team', 'weekly?w=next', 'lines', SK], see: BAR('injury list'), not: { commish: /IR, not on injury list\s*\d/, team: /not on the injury report/ } },
     { n: 'radar.js empty', files: { [js('radar')]: '' }, pages: ['home', 'radar', 'prospects', 'draft', 'mock', SK], see: BAR('Prospect Radar'), not: { radar: /In the NHL right now\s*0/ } },
-    { n: 'draft.js cut off', files: { [js('draft')]: cut }, pages: ['home', 'draft', 'mock', 'picks', 'draftrace'], see: BAR('draft class') },
+    { n: 'draft.js cut off', files: { [js('draft')]: cut }, pages: ['home', 'draft', 'mock', 'picks'], see: BAR('draft class') },
     { n: 'nhlmoves.js missing', files: { [js('nhlmoves')]: null }, pages: ['home', 'feed', 'injuries', 'prospects', SK], see: BAR('NHL roster moves') },
     { n: 'sim.js missing (the season is simulated on the device)', files: { [js('sim')]: null }, pages: ['home', 'standings', 'playoffs', 'race', 'windows'], not: /Part of the data/ },
   ],
   // the files a page asks for itself
   own: [null, cut].map((how) => ({
     n: 'the files pages load themselves, ' + (how ? 'cut off' : 'missing'), files: ['aging', 'comps', 'pcomps', 'gcomps', 'career', 'depthlog', 'values', 'mp', 'edge', 'nhlteams', 'qc', 'streaks'].reduce((o, f) => { o[js(f)] = how; return o; }, {}),
-    pages: ['aging', 'lines', 'movers', 'feed', 'grades', 'scorecard', 'form', 'breakout', 'data', 'shots', 'race', 'playoffs', 'team', 'mypage', SK, GO],
-    see: { aging: PART('aging curves'), lines: PART('line changes'), movers: PART('value'), feed: PART('line changes'), grades: PART('value'), scorecard: PART('value'), form: PART('streaks'), data: PART('source check'), shots: /could not be loaded/, [SK]: PART('similar players'), [GO]: PART('similar players') },
+    pages: ['aging', 'lines', 'movers', 'feed', 'grades', 'scorecard', 'form', 'breakout', 'data', 'luck', 'race', 'playoffs', 'team', 'mypage', SK, GO],
+    see: { aging: PART('aging curves'), lines: PART('line changes'), movers: PART('value'), feed: PART('line changes'), grades: PART('value'), scorecard: PART('value'), form: PART('streaks'), data: PART('source check'), luck: PART('shot quality'), [SK]: PART('similar players'), [GO]: PART('similar players') },
     not: { scorecard: /No finished week/, lines: /No depth-chart changes/ },
-  })).concat([{ n: 'weekly box scores and game logs missing', files: ['weeks', 'gl'].reduce((o, d) => { fs.readdirSync(path.join(K.ROOT, 'data', d)).forEach((f) => { o['data/' + d + '/' + f] = null; }); return o; }, {}), pages: ['weekly', 'live', 'records', 'moves', 'trophies', 'home', SK], see: { [SK]: PART('game logs'), weekly: PART('weekly box scores') } }]),
+  })).concat([{ n: 'weekly box scores and game logs missing', files: ['weeks', 'gl'].reduce((o, d) => { fs.readdirSync(path.join(K.ROOT, 'data', d)).forEach((f) => { o['data/' + d + '/' + f] = null; }); return o; }, {}), pages: ['weekly', 'live', 'records', 'feed', 'home', SK], see: { [SK]: PART('game logs'), weekly: PART('weekly box scores') } }]),
   // data/league.js with a part gone or odd
   shape: [
     { n: 'players without an NHL team', files: league((DP) => DP.players.forEach((p, i) => { if ('*04dwk* *02nom*'.includes(p.id) || i % 9 === 0) { delete p.t; delete p.nt; delete p.nt26; } })), pages: ['home', 'players', 'fa', 'calendar', 'injuries', 'team', SK, GO] },
-    { n: 'a team with an empty roster', files: league((DP) => DP.players.forEach((p) => { if (p.gm === ME) { p.gm = null; p.fs = null; } })), pages: ['home', 'team', 'preview', 'matchup', 'scout', 'pickup', 'offseason', 'trade', 'cats', 'cap'], see: BAR('roster of ' + name) },
-    { n: 'no matchups in the week being played', files: league((DP) => { const n = (DP.league.score || { week: 13 }).week; DP.meta.h2h = DP.meta.h2h.filter((g) => g[0] !== n); }), pages: ['home', 'live', 'fixtures', 'race', 'scenarios', 'preview'], see: { live: /No matchups are on the schedule|No matchup/ } },
+    { n: 'a team with an empty roster', files: league((DP) => DP.players.forEach((p) => { if (p.gm === ME) { p.gm = null; p.fs = null; } })), pages: ['home', 'team', 'weekly?w=next', 'matchup', 'pickup', 'offseason', 'trade', 'cats', 'cap'], see: BAR('roster of ' + name) },
+    { n: 'no matchups in the week being played', files: league((DP) => { const n = (DP.league.score || { week: 13 }).week; DP.meta.h2h = DP.meta.h2h.filter((g) => g[0] !== n); }), pages: ['home', 'live', 'fixtures', 'race', 'weekly?w=next'], see: { live: /No matchups are on the schedule|No matchup/ } },
     { n: 'no live score', files: league((DP) => { delete DP.league.score; }), pages: ['home', 'live', 'race', 'playoffs', 'fixtures'], see: { live: /its scores aren't in yet/ } },
     { n: 'no finished weeks', files: league((DP) => { delete DP.league.hist; }), pages: ['home', 'live', 'records', 'power', 'luck', 'grades', 'rivals', 'weekly', 'fixtures', 'cats'], see: BAR('results of the finished weeks') },
     { n: 'no standings', files: league((DP) => { delete DP.league.standings; }), pages: ['home', 'standings', 'playoffs', 'race', 'team', 'power'], see: BAR('standings'), not: { standings: /0-0-0|No matchups completed yet/ } },
-    { n: 'no draft picks, trades, moves or penalties', files: league((DP) => { ['picks', 'trades', 'moves', 'penalties', 'drafts', 'capAdj', 'fxWeeks', 'form', 'ros'].forEach((k) => { delete DP.league[k]; }); }), pages: ['home', 'picks', 'history', 'moves', 'feed', 'cap', 'offseason', 'trade', 'form', 'team', SK], see: { picks: /isn't in the data/ } },
+    { n: 'no draft picks, trades, moves or penalties', files: league((DP) => { ['picks', 'trades', 'moves', 'penalties', 'drafts', 'capAdj', 'fxWeeks', 'form', 'ros'].forEach((k) => { delete DP.league[k]; }); }), pages: ['home', 'picks', 'history', 'feed', 'cap', 'offseason', 'trade', 'form', 'team', SK], see: { picks: /isn't in the data/ } },
   ],
   // the two live files, and a site nobody refreshed
   feeds: [

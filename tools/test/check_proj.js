@@ -1,7 +1,7 @@
 // One projected season per player: the pages that show a season total, a rate from here or a shooting % must all say what
-// the player's own page says. Draws Players (each view and its CSV), the player page, Compare, Leaderboards, Free Agents and
-// Buy Low / Sell High without a browser and reads the numbers off them, for every player with a projection; then each
-// team's projected record on the Season Sim against the Standings. Exits non-zero on failure.
+// the player's own page says. Draws Players (each view and its CSV), the player page, Compare, Leaderboards (put away), Free
+// Agents and Buy Low / Sell High without a browser and reads the numbers off them, for every player with a projection; then
+// each team's projected record on the Standings against the simulated seasons. Exits non-zero on failure.
 //   node tools/test/check_proj.js        (a few seconds)
 // What the fields mean (2026-12-23: Players and Leaderboards had Draisaitl for 50 goals, his own page 58, and Buy Low / Sell
 // High had the projection expecting 1.4% shooting from Luke Hughes, not 8.4%):
@@ -16,7 +16,7 @@ global.location = { hash: '', href: '' }; global.addEventListener = () => {};
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, getElementById() { return null; }, createElement() { return { getContext() { return null; }, style: {} }; }, head: { appendChild() {} }, body: { contains() { return true; } }, documentElement: { dataset: {} } };
 const scripts = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])
   .filter((f) => !/auction|live\.js|app\.js|jump\.js|needs\.js/.test(f) && fs.existsSync(path.join(ROOT, f)));
-load(scripts);
+load(scripts.concat('assets/js/parked/leaders.js'));   // Leaderboards is put away, but kept right
 const E = DP.E, U = DP.U; E.init();
 DP.state = Object.assign(DP.state || {}, { team: null });
 DP.live = { state: 'off', changes: [] };   // live.js isn't loaded: the nightly data as published
@@ -127,20 +127,17 @@ cmp.forEach((four) => {
   G.forEach((x) => ok(near(x.f.svP, x.r[3], 1e-9) && near(x.f.gaaP, x.r[2], 1e-9), `hot & cold: ${x.p.n} projected ${x.f.svP.toFixed(4)}, ${x.f.gaaP.toFixed(2)}, the Player Rater says ${x.r[3].toFixed(4)}, ${x.r[2].toFixed(2)}`));
 }
 
-// ---- a team's projected final record: the Season Sim on tonight's run shows the Standings' (7 of 14 teams were a category
-// apart: one was the average of 1,500 simulated seasons, the other the expected result of every matchup left)
+// ---- a team's projected final record on the Standings (the expected result of every matchup left) and the average of the
+// simulated seasons say about the same
 {
-  E.baseSim();
-  const T = draw('season').t[0], X = {}; E.expStandings.forEach((r) => { X[r.t] = r; });
-  ok(T.rows.length === E.teams.length && T.cols.some((c) => c.l === 'Proj final'), 'season sim: a projected final record on the first view');
-  T.rows.forEach((r) => ok(cell(T, 'Proj final', r) === U.wlt(X[r.t]) && cell(T, 'Win%', r) === U.rate(X[r.t].pct), `season sim: ${U.teamName(r.t)} ${cell(T, 'Proj final', r)}, the Standings say ${U.wlt(X[r.t])}`));
-  T.rows.forEach((r) => ok(Math.abs(r.W - X[r.t].W) < 2 && Math.abs(r.pct - X[r.t].pct) < 0.006, `season sim: ${U.teamName(r.t)}'s simulated average is within two categories of it (${r.W.toFixed(1)} and ${X[r.t].W.toFixed(1)} wins)`));
+  const X = {}; const T = E.baseSim(); E.expStandings.forEach((r) => { X[r.t] = r; });
+  T.forEach((r) => ok(Math.abs(r.W - X[r.t].W) < 2 && Math.abs(r.pct - X[r.t].pct) < 0.006, `season sim: ${U.teamName(r.t)}'s simulated average is within two categories of its projected record (${r.W.toFixed(1)} and ${X[r.t].W.toFixed(1)} wins)`));
 }
 
 // ---- nothing else shows p.p26: a new page that reads it is asked to use DP.finProj (a season total) or p.r (from here)
 {
   const FINE = { 'engine.js': 'turns it into p.r and p.projGP', 'player.js': 'DP.finProj', 'pages-players.js': 'the per-game view, and the 30-game floor for GAA and SV%',
-    'pages-agedrift.js': 'next season against this one, both at his current rates', 'pages-catmap.js': 'per-game rates, labelled so', 'pages-form.js': 'preseason, with no games yet', 'pages-rater.js': 'preseason, with no games yet',
+    'pages-agedrift.js': 'next season against this one, both at his current rates', 'pages-form.js': 'preseason, with no games yet', 'pages-rater.js': 'preseason, with no games yet',
     'pages-info.js': 'reading in an uploaded projection', 'pages-overview.js': 'only when an older offline copy has no DP.finProj' };
   const dir = path.join(ROOT, 'assets', 'js');
   fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !FINE[f]).forEach((f) => ok(!/\bp26\b/.test(fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')), `${f} reads p.p26, a whole season at the rest-of-season rates: show DP.finProj(p, i) for a season total or p.r for a rate from here (or list it in check_proj.js with the reason)`));

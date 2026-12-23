@@ -7,43 +7,46 @@
 
 ## Morning report: Wednesday, December 23
 
-*Written at 9 PM Central on the 22nd, about 90 minutes into the run, and updated as work finishes. The run is still going.*
+*Last updated at 9:30 PM Central on the 22nd, two hours into the run. The run is still going, and this page is updated as work finishes.*
 
-**1. The auction room is ready for you to try with people, and it's free.** Follow
-[this guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md): about 10 minutes,
-in your browser, nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. Everyone gets a list of things to try
-and a "Report a problem" button, and the reports come to you. **Try it alone first:** I tested everything except the free public
-address itself, which I can't open from here.
+**One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
+prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
 
-- *Tested last night:* 36 whole auctions with different rules, about 900 more to look for odd cases, a three-day auction on the real
-  server, the server killed at every step of saving a bid, a full disk, and a second security check. Each problem found is fixed and has a test.
-- *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night, one
-  player at a time, about 2 hours.
-- *For you to decide:* 15 settings, each with a suggestion, on
-  [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md).
+**1. The auction room is ready for you to try with people, and it's free.** Follow [this guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md): about 10 minutes, in your
+browser, nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. Everyone gets a list of
+things to try and a "Report a problem" button, and the reports come to you. **Try it alone first:** I tested everything except the free public address
+itself, which I can't open from here.
 
-**2. The staging clean-up has a list.** [Every page, with keep, join or drop](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md):
-72 menu pages could become 50, with every old link still working. I'm building it on staging now. Nothing goes live, and any page can come
-back if you want to keep it.
+- *Bidding on a phone was redone* after a first-timer's test: two big buttons per player, "outbid" and "you lead" you can't miss, and your
+  money always in view.
+- *Setting it up as commissioner* was tested with only the guide in hand. Every place that made the tester stop or guess is fixed.
+- *Tested:* 36 whole auctions with different rules, about 900 more to look for odd cases, a three-day auction on the real server, bad phone
+  connections, the server killed at every step of saving a bid, a full disk, and a second security check. Each problem found is fixed and has a test.
+- *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night, one player at
+  a time, about 2 hours.
+- *For you to decide, no rush:* 15 settings, each with a suggestion, on [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md).
 
-**3. New on staging, worth a look:** one look for the whole site, "What needs me today" on the home page, a small panel when you tap a
-player's name, one search box for pages, teams and players, and a Playoff Race page.
+**2. The staging clean-up has a list.** [Every page, with keep, join or drop](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md): 72 menu pages could become 50, with every
+old link still working. I'm building it on staging now. Nothing goes live, and any page can come back if you want to keep it.
 
-**4. The failed-run emails.** The nightly refresh was fixed on December 22, and its last three runs passed. The auction checks failed for two
-reasons:
+**3. The models were tested on this season's 84 matchups and three past seasons.** [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md):
 
-- A half-filled sign-in form could vanish when new rosters arrived. That was a real bug in the room, and it's fixed.
-- One test looked at the 15 browsers in the second when they were all reconnecting. The room was fine; the test now waits. This one sent you
-  one more email last night, after I thought they were done (December 22, about 8:45 PM Central).
+- The odds were honest: when HQ said 75%, the favorite won about 75% of the time.
+- One change is worth making: players are now compared with players who get the same ice time. It was 1 to 2% closer this season and 3 to 10%
+  closer in past ones. Matthew Schaefer and Jamie Drysdale gain the most. It waits for your yes, and you'll see the new numbers only once it's live.
+- Penalty minutes and takeaways are close to coin flips from week to week, whatever a page says.
 
-One "run failed" email can still come on purpose: the nightly now keeps yesterday's data when a source sends nonsense, and that email says
-what it held back and why.
+**4. New on staging, worth a look:** one look for the whole site, "What needs me today" on the home page, a small panel when you tap a player's
+name, one search box for pages, teams and players, and a Playoff Race page.
 
-**5. Wrong numbers found on the live site, being fixed now:** the shooting % on Buy Low / Sell High (Luke Hughes shows 1.4%, it should be about
-8.4%), and the season projections in the Players table (Draisaitl shows 50 goals, his own page has 58).
+**5. Fixed on the live site last night:** the shooting % on Buy Low / Sell High (Luke Hughes showed 1.4%, it's 8.4%), and season projections that were a
+few goals off in the Players table. World Juniors games will be saved every night, for the tournament lines and the card above.
 
-**Still running:** two "first time" tests of the auction (a commissioner with only the guide, a manager with only the invite message),
-the clean-up, those number fixes, and tests of the models on past results.
+**6. The failed-run emails should be over.** The nightly refresh was fixed on December 22 and has passed since. The auction checks failed for two reasons,
+both fixed, and have now passed twice in a row. If you get one more, it's most likely the nightly keeping yesterday's data because a source sent
+nonsense: that email says what it held back and why.
+
+**Still running:** the page clean-up, the last of the manager's phone test, and tests of every kind of day (deadline night, the playoffs, a source that's down).
 
 ## In one minute
 

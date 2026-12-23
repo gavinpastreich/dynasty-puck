@@ -9,24 +9,26 @@ explained under **Rules & Methods** in the app, and the **league guide PDF** (`a
 walks through the main pages with screenshots. Main areas:
 
 - **Your team**: Dashboard, My Page (build your own from ~50 boxes), Team Hub (lineup check against Fantrax, needs,
-  cap by season, prospects, trade strategy), alerts (phone, calendar, email; opt-in).
-- **This week**: Live Scoreboard (category score during games, projected finals, win odds by day), Weekly Matchup,
-  Opponent Scouting, Category Outlook, Weekly Calendar, Pickup Planner, Weekly Preview and The Weekly (copy for the chat).
-- **Players**: Players, Player Rater, Free Agents (free agents on the rise), Hot & Cold, Ice Time (points per 60,
-  underused scorers), Breakout Watch, Buy Low / Sell High, Line & PP Changes, Market Movers, Compare, Leaderboards.
+  prospects, trade strategy), Weekly Calendar, alerts (phone, calendar, email; opt-in).
+- **This week**: Live Scoreboard (category score during games, projected finals, win odds by day), Weekly Matchup (your
+  chances in every category, the lineup that beats this opponent), Pickup Planner, Season Grid and Schedule Tools (games per
+  week, opponents, goalies), The Weekly (a preview before the week, a recap after it; copy for the chat).
+- **Players**: Players, Compare, Free Agents (and who is on the rise), Player Rater, Hot & Cold, Breakout Watch, Buy Low /
+  Sell High (with shot quality), Injuries & Depth, Lines & Ice Time (line changes, points per 60, underused scorers).
   Every player page: projections, this season, dynasty value with a floor and ceiling, contract path, NHL history,
   development curve, linemates, Fantrax ADP, "plays like", historical comps (similar seasons at his age and what
   happened next), season log in our league, moves.
-- **Trades**: Trade Machine (2-4 teams, picks, cap space), Trade Finder, Trade Value Chart, Market Check (our
-  categories vs Fantrax ADP), Trade Deadline hub, Trade History with grades, Transactions, Draft Picks.
-- **Models & sims**: Season Sim, Scenario Builder, Title Path, Punt Planner (with swap ideas), Model Scorecard, Aging
-  Curves (ten NHL seasons, goalies included, optional survivor-bias correction), Signing Sim.
-- **League**: Standings, Playoff Picture, Rankings Hub, Power Rankings, Elo & Luck, Rivalries, Tale of the Tape, Record
-  Book, GM Report Cards, Trophy Case, Category Insights, Contention Windows, Awards, League Feed.
-- **Cap & contracts**: Contracts & Cap (dead cap, IR and minors relief), Offseason Planner, Auction War Room.
+- **Trades**: Trade Machine (2-4 teams, picks, cap space), Trade Finder, Trade Value Chart, Market Movers, Trade History
+  with grades, Draft Picks (who gets the top picks, who owns what), Trade Deadline (in season).
+- **League**: Standings, Playoff Race (who to cheer for, what a win is worth, what-ifs), Playoff Picture, Power Rankings,
+  Rivalries, Record Book (with badges and the season review), GM Report Cards, Category Insights, Contention Windows, League
+  Feed (with every pickup and drop).
+- **Cap & contracts**: Contracts & Cap (dead cap, IR and minors relief, option calculator), Offseason Planner (roster by
+  season, decisions, auction plan, Signing Sim).
 - **Prospects**: Prospect Radar (re-ranked nightly with headlines), Prospects & MNR graduation tracker (84 / 42 career
-  NHL GP), World Juniors, Draft Center (live 2027 board), Mock Draft, Draft Race.
-- **Schedule**: Season Grid, Schedule Tools (games per week, streaming, goalie planner), NHL Team Stacks.
+  NHL GP), Draft Center (the live board of the coming class), World Juniors and Mock Draft (each at its time of the year).
+- **How good are the models**: Model Scorecard, Aging Curves (ten NHL seasons, goalies included), Rules & Methods.
+- **Auction room**: the league's own live auction (docs/AUCTION_ROOM.md).
 
 What changed and when is listed under **What's new** on the Data & Updates page; how it is built is in
 `docs/BUILD_NOTES.md`, and upkeep for the commissioner in `docs/COMMISSIONER.md`.
@@ -38,7 +40,7 @@ What changed and when is listed under **What's new** on the Data & Updates page;
    The run writes `data/*.js` and a sanity report in `tools/build_report.txt`.
 3. Commit and push to `main`. GitHub Pages redeploys automatically.
 
-During the season anyone can also drop Fantrax CSVs on the app's **Data & Updates** page to refresh their own view.
+During the season anyone can also drop Fantrax CSVs on the app's **Commissioner Checks** page (Files, export and rebuild) to refresh their own view.
 
 ## Layout
 

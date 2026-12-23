@@ -1,0 +1,61 @@
+name: Site checks
+# The whole site's checks on every push to staging, and the auction room and every page once more in Safari's and Firefox's
+# engines (an iPhone uses Safari's; Claude's own machine only has Chrome's). One line per check, in the run's summary.
+# It never fails on purpose: a failed check is a warning on the run, not an email to the league's owner.
+on:
+  push:
+    branches: [claude/happy-lamport-cxojhx]
+    paths:
+      - 'assets/**'
+      - 'index.html'
+      - 'sw.js'
+      - 'config/**'
+      - 'tools/**'
+      - '.github/workflows/site-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.browser }}, ${{ matrix.what }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, what: numbers }
+          - { browser: chromium, what: pages }
+          - { browser: webkit, what: room }
+          - { browser: webkit, what: pages }
+          - { browser: firefox, what: room }
+          - { browser: firefox, what: pages }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install openpyxl
+      - name: The browser
+        if: matrix.what != 'numbers'
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: ${{ matrix.what }} in ${{ matrix.browser }}
+        run: |
+          set -o pipefail
+          node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} | tee out.txt || echo "::warning title=${{ matrix.browser }}, ${{ matrix.what }}::$(tail -1 out.txt)"
+          { echo '### ${{ matrix.browser }}, ${{ matrix.what }}'; echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Each check's whole output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: output-${{ matrix.browser }}-${{ matrix.what }}
+          path: /tmp/dp-checks-*
+          if-no-files-found: ignore
+          retention-days: 7

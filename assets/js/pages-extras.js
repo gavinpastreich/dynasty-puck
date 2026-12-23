@@ -22,7 +22,7 @@
       var rng = function (a) { if (a.kind !== 'player' || !E.dvRange) { a.up = -1; return; } var r = E.dvRangeWith(a.p, L); a.lo = Math.max(0, r.lo / top * 100); a.hi = r.hi / top * 100; a.up = a.hi - a.pts; };
       var rngLater = !!E.dvRange && assets.some(function (a) { return a.kind === 'player' && !(a.p._rng && a.p._rng.v === E.version); });
       assets.forEach(function (a) { if (rngLater && a.kind === 'player') a.up = -1; else rng(a); });
-      var h = '<div class="page-head"><h1>' + ui.icon('values') + 'Dynasty Trade Value Chart</h1><p class="sub">Every player and future pick on one scale (100 = most valuable asset). Tiers break when value falls 12% below the top of the tier. Default lens: <b>league-implied</b>, fitted to the league\'s real trades; switch to the model lens to compare.' + (LS.league && LS.league.pick > 1.5 ? ' It counts draft picks ×' + U.fmt(LS.league.pick, 1) + ' (how this league has priced them in trades), so picks rank far higher here than on the model lens the Team Hub, Trade Finder and Draft Race use.' : '') + (assets.length ? ' Points are scaled so the top asset is 100: here ' + esc(assets[0].kind === 'player' ? assets[0].p.n : E.pickLabel(assets[0].pk) + ' pick') + ', dynasty value ' + U.fmt(top, 1) + '. Player pages, the Trade Finder and the Trade Machine show dynasty value itself, on the model lens; hover a value here to see it.' : '') + (me ? ' <b>Worth to you</b> puts the same assets on the same scale for your roster and window; green = fits you better than most assets do (relative to market), red = worth more to other teams.' : '') + '</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('values') + 'Dynasty Trade Value Chart</h1><p class="sub">Every player and future pick on one scale (100 = most valuable asset). Tiers break when value falls 12% below the top of the tier. Default lens: <b>league-implied</b>, fitted to the league\'s real trades; switch to the model lens to compare.' + (LS.league && LS.league.pick > 1.5 ? ' It counts draft picks ×' + U.fmt(LS.league.pick, 1) + ' (how this league has priced them in trades), so picks rank far higher here than on the model lens the Team Hub, Trade Finder and Draft Picks use.' : '') + (assets.length ? ' Points are scaled so the top asset is 100: here ' + esc(assets[0].kind === 'player' ? assets[0].p.n : E.pickLabel(assets[0].pk) + ' pick') + ', dynasty value ' + U.fmt(top, 1) + '. Player pages, the Trade Finder and the Trade Machine show dynasty value itself, on the model lens; hover a value here to see it.' : '') + (me ? ' <b>Worth to you</b> puts the same assets on the same scale for your roster and window; green = fits you better than most assets do (relative to market), red = worth more to other teams.' : '') + '</p></div>';
       h += '<div class="controls"><label>Lens <select id="v-lens">' + ['league', 'model'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(DP.lensText(L)) + '</span></div><div id="v-t"></div>';
       el.innerHTML = h;
       // a new lens redraws the page; the table keeps its filters, search and sort (sixth HQ usability test: comparing your
@@ -108,7 +108,6 @@
         h += '<div class="u-mt grid g2"><div class="card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ': ' + esc(DP.strategy(me).short) + '</h2><p>' + esc(DP.strategy(me).text) + '</p><p class="small"><a href="#/team/' + encodeURIComponent(me) + '">Buy and sell targets on your Team Hub →</a></p></div>' +
           '<div class="card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ' vs the league</h2>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), [{ name: U.teamName(me), values: mine.s.map(function (v) { return +v.toFixed(1); }), color: U.teamColor(me) }, { name: 'League average', values: avg.map(function (v) { return +v.toFixed(1); }), color: 'var(--s1)', dash: true }], { height: 220, width: 900, title: 'Window vs league average' }) + '</div></div>';
       }
-      if (DP.teamRangeCard) h += DP.teamRangeCard(me);
       el.innerHTML = h;
     }
   };
@@ -124,7 +123,7 @@
       else if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until then this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
       else h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.</div>';
-      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div></div><div class="u-mt grid g2" id="st-divs"></div>';
+      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: 8 teams, no byes; the two division winners are seeds 1-2, everyone else by category win%.</p>' : '');
       if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="u-mt card"><h2>The race so far <a class="u-right btn sm" href="#/rivals">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
       // projected final record: the expected one the dashboard and Team Hub show (E.expStandings), not the sim's average, which
@@ -132,9 +131,11 @@
       var expBy = {}; (E.expStandings || []).forEach(function (r) { expBy[r.t] = r; });
       var rows = E.teams.map(function (t) { var a = act && !act.odd ? act.rec[t] : null; return { t: t, a: a, x: expBy[t], div: div[t] || '', pct: a ? (a.W + a.T / 2) / Math.max(1, a.W + a.L + a.T) : null }; });
       var recA = function (r) { return r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : E.nowWeek() > 0 ? '–' : '0-0-0'; };   // nothing on file mid-season isn't a record
+      var divs = U.uniq(rows.map(function (r) { return r.div; }).filter(Boolean)).sort();
       var recX = function (r) { return r.x ? U.wlt(r.x) : '–'; };
       var tbl = ui.table(U.qs('#st-table', el), {
-        rows: rows, sort: act && !act.odd ? 'pct' : 'proj', csv: 'dynasty-puck-standings.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
+        rows: rows, sort: act && !act.odd ? 'pct' : 'proj', csv: 'dynasty-puck-standings.csv',
+        filters: divs.length > 1 ? [{ l: 'Division', opts: [['', 'Both']].concat(divs.map(function (d) { return [d, d]; })), fn: function (r, v) { return r.div === v; } }] : [], rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
           { k: 'div', l: 'Div', v: function (r) { return r.div; } },
@@ -159,101 +160,78 @@
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
         rows.forEach(function (r) { r.sim = by[r.t]; });
         tbl.update();
-        var box = U.qs('#st-divs', el); if (!box) return;
-        // exact ties keep Fantrax's order (its standings rank), not the projection's (ninth data audit)
-        var fxRank = {}; (DP.league.standings || []).forEach(function (r, i) { fxRank[r.t] = r.rank || i + 1; });
-        var divs = U.uniq(rows.map(function (r) { return r.div; }).filter(Boolean)).sort();
-        box.innerHTML = divs.map(function (d) {
-          var rs = rows.filter(function (r) { return r.div === d; }).sort(function (a, b) { return (b.pct || 0) - (a.pct || 0) || (fxRank[a.t] || 99) - (fxRank[b.t] || 99) || b.sim.pct - a.sim.pct; });
-          return '<div class="card"><h2>' + esc(d) + ' division</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">W-L-T</th><th class="num">Playoffs</th><th class="num">Proj final</th></tr></thead><tbody>' + rs.map(function (r) {
-            // Playoffs before Proj final: on a phone the last column was the one cut off (seventh HQ usability test)
-            return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num">' + recA(r) + '</td><td class="num"><b>' + U.pct(r.sim.po) + '</b></td><td class="num">' + recX(r) + '</td></tr>';
-          }).join('') + '</tbody></table></div></div>';
-        }).join('') + (divs.length ? '<p class="small muted span2">Divisions come from Fantrax. Playoffs: 8 teams, no byes; the two division winners are seeds 1-2, everyone else by category win%.</p>' : '');
       }, 1500);
     }
   };
 
-  DP.pages.preview = {
-    title: 'Weekly Preview',
-    render: function (el, hsh) {
-      var E = DP.E, w = +(hsh.q.w || DP.lockWeekNo()), wi = w - 1, wk = E.weeks[wi];   // next week: the one the next lock applies to
-      var h = '<div class="page-head"><h1>' + ui.icon('preview') + 'Weekly Preview</h1><p class="sub">Auto-written previews of every matchup: favorite, win probability, the categories most likely to swing, schedule edges, injuries and graduation watch. Win chances pit both teams\' best lineups (3,000 simulated weeks each); Opponent Scouting also shows yours against the lineup they have set in Fantrax. Copy the text version into the league chat.</p></div>';
-      h += '<div class="controls"><label>Week <select id="pv-w">' + E.weeks.map(function (x, i) { return x.po && !E.weekGames(i + 1).length && i + 1 !== w ? '' : '<option value="' + (i + 1) + '"' + (i + 1 === w ? ' selected' : '') + '>' + (x.po ? 'Playoffs round ' + x.po : 'Week ' + x.n) + ' · ' + U.date(new Date(x.start + 'T12:00:00Z')) + '</option>'; }).join('') + '</select></label><button class="btn" id="pv-copy">' + ui.icon('copy') + 'Copy text version</button></div><div id="pv-out"><p class="muted">Writing previews…</p></div>';
-      el.innerHTML = h;
-      U.qs('#pv-w', el).addEventListener('change', function (e) { DP.go('preview', null, { w: e.target.value }); });
-      if (!E.weekGames(w).length) { U.qs('#pv-out', el).innerHTML = '<p class="muted">Who meets whom here is settled by ' + (wk.po > 1 ? 'playoffs round ' + (wk.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.</p>'; return; }
-      setTimeout(function () { (DP.loadDepthLog || function (cb) { cb(null); })(function (L) {
-        if (!U.qs('#pv-out', el)) return;
-        var games = DP.E.weekGames(w), cards = [], text = ['Dynasty Puck: ' + (wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w) + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];
-        var gradsThisWeek = E.P.filter(function (p) { return p.gm && p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].week === wi; });
-        // what each matchup is worth (season sim: playoff odds if each side wins or loses it)
-        var ST = DP.stakes && wi < E.REG_WEEKS ? DP.stakes(E.baseSim(), w) : null, stOf = {}, motw = ST && ST.games.length && ST.games[0].sw > 0.04 ? ST.games[0] : null;
-        if (ST) ST.games.forEach(function (x) { stOf[x.a.t + '|' + x.b.t] = x; stOf[x.b.t + '|' + x.a.t] = x; });
-        // a matchup a turn (all seven 3,000-run week simulations in one go froze a phone for 0.4 s; each is seeded by
-        // its week and place, so the same numbers)
-        U.inTurns(games, function (g, gi) {
-          var A = E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), B = E.teamWeek(E.rosters[g[2]], wi, { injuries: true });
-          var pr = E.matchupProbs(A, B), mc = DP.bestWeekSim(A, B, w, gi), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
-          var fav = mc.win >= mc.loss ? g[1] : g[2], favP = Math.max(mc.win, mc.loss);
-          var swing = pr.map(function (x, c) { return [c, Math.abs(x.w - x.l)]; }).sort(function (x, y) { return x[1] - y[1]; }).slice(0, 3).map(function (x) { return E.CATS[x[0]].l; });
-          // a side's edges are the categories it is more likely to win than lose; one that leads in none gets its closest
-          // ones, said as such (it showed "Edges: Bethesda Bullies in Cor/Tk/PIM" while trailing in all 15: eighth usability test)
-          var edgeOf = function (sg, t) {
-            var r = pr.map(function (x, c) { return [c, sg * (x.w - x.l)]; }).sort(function (x, y) { return y[1] - x[1]; }), up = r.filter(function (x) { return x[1] > 0; });
-            var nm = function (l) { return l.slice(0, 3).map(function (x) { return E.CATS[x[0]].l; }).join('/'); };
-            return U.teamName(t) + (up.length ? ' in ' + nm(up) : ': none (closest in ' + nm(r) + ')');
-          };
-          var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).N; })); };
-          var gA = ng(A), gB = ng(B);
-          var inj = E.rosters[g[1]].concat(E.rosters[g[2]]).filter(function (p) { return p.inj && p.r && p.WAR > 2 && E.injuredOut(p, wi); });
-          var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
-          var lines = [
-            (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.pct(mc.win) + ' / ' + U.pct(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
-            '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
-            '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.pct(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.pct(B.r.gFail) + ' (Opponent Scouting and Commissioner Checks show it for the goalies actually set, which can differ).' : '')
-          ];
-          if (inj.length) lines.push('   Missing: ' + inj.map(function (p) { return p.n + ' (' + U.teamName(p.gm) + ')'; }).join(', ') + '.');
-          var sx = stOf[g[1] + '|' + g[2]];
-          if (sx) {
-            var stl = [sx.a, sx.b].filter(function (x) { return x.sw >= 0.03; }).map(function (x) { return U.teamName(x.t) + ' ' + U.pct(x.poW) + ' with a win, ' + U.pct(x.poL) + ' with a loss'; });
-            if (stl.length) lines.push('   Playoff odds at stake: ' + stl.join('; ') + '.' + (motw === sx ? ' Matchup of the week.' : ''));
-          }
-          text = text.concat(lines);
-          cards.push('<div class="u-mb card"><h3>' + U.teamBadge(g[1]) + ' ' + esc(U.teamName(g[1])) + ' <span class="muted">' + (wk.po ? 'vs' : 'at') + '</span> ' + esc(U.teamName(g[2])) + ' <span class="badge ' + (tone === 'coin flip' ? 'warn' : 'good') + '">' + esc(tone === 'coin flip' ? 'coin flip' : U.teamName(fav) + ' ' + U.pct(favP)) + '</span> <a class="u-right btn sm" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open matchup</a></h3>' +
-            '<p class="small">' + lines.map(function (l) { return esc(l.trim()); }).join('<br>') + '</p></div>');
-        }, function () {
-          if (gradsThisWeek.length) {
-            var gl = 'Graduation watch: ' + gradsThisWeek.map(function (x) { return x[0].n + ' (' + U.teamName(x[0].gm) + ', ' + x[1].cgp + '/' + x[1].thr + ')'; }).join(', ') + ' projected to cross the career-GP line this week.';
-            text.push('', gl); cards.push('<div class="callout warn">' + esc(gl) + '</div>');
-          }
-          // waiver watch: the three free agents with the strongest Breakout Watch signal (any age), for the week being previewed
-          var nw = E.nowWeek() === null ? -1 : E.nowWeek(), ww = DP.breakoutData && wi >= nw && wi <= nw + 1 ? DP.breakoutData(L, { maxAge: 99, fa: true }).filter(function (x) { return x.score > 1; }).slice(0, 3) : [];
-          if (ww.length) {
-            var wl = 'Waiver watch: ' + ww.map(function (x) { var d = x.p.dep || {}, bits = [x.p.nt, d.ln, d.pp ? 'PP' + d.pp : '']; if (x.io && x.io.dS !== null && x.io.dS >= 1) bits.push('+' + DP.mmss(x.io.dS) + ' a game'); return x.p.n + ' (' + bits.filter(Boolean).join(', ') + ')'; }).join('; ') + '. The free agents on the rise right now (Breakout Watch signal, any age).';
-            text.push('', wl); cards.push('<div class="callout">' + ui.icon('up') + ' ' + esc(wl) + ' <a href="#/fa">Free Agents →</a></div>');
-          }
-          text.push('', 'Generated by Dynasty Puck HQ: https://gavinpastreich.github.io/dynasty-puck/');
-          var out = U.qs('#pv-out', el);
-          if (!out) return;
-          // lineup watch: every team's Fantrax lineup vs optimal (only for the week lineups are being set for)
-          var watch = '', lw = E.lockWeek();
-          // the week in progress has already locked: point to its live score and to the week lineups are being set for
-          if (lw !== null && wi === lw - 1 && !E.weeks[lw].po) {
-            watch = '<div class="callout">Week ' + E.weeks[wi].n + ' is underway and its lineups are locked: <a href="#/live">Live Scoreboard →</a>. Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('preview', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a></div>';
-          }
-          if (lw === wi) {
-            var rows = E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
-            watch = '<div class="u-mb card"><h3>Lineup watch <span class="muted small">' + esc(DP.lockText(wi)) + '</span></h3><div class="hint">Each team\'s lineup as set in Fantrax vs its optimal weekly lineup: expected category wins left on the table.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Set</th><th class="num">Optimal</th><th class="num">Gap</th><th class="cw-l">Swaps</th></tr></thead><tbody>' +
-              rows.sort(function (x, y) { return (y.c ? y.c.eOpt - y.c.eSet : 9) - (x.c ? x.c.eOpt - x.c.eSet : 9); }).map(function (r) {
-                var c = r.c, gap = c ? c.eOpt - c.eSet : null;
-                return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td>' + (c ? '<td class="num">' + U.fmt(c.eSet, 1) + '</td><td class="num">' + U.fmt(c.eOpt, 1) + '</td><td class="num ' + (gap > 0.3 ? 'bad' : gap > 0.05 ? 'warn' : 'good') + '">' + (gap > 0.05 ? U.fmt(gap, 2) : '✓') + '</td><td class="small cw-l">' + (c.start.length ? c.start.length + ' (' + c.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + (c.start.length > 2 ? '…' : '') + ')' : '–') + '</td>' : '<td colspan="4" class="muted small">no lineup set in Fantrax</td>') + '</tr>';
-              }).join('') + '</tbody></table></div></div>';
-          }
-          out.innerHTML = watch + cards.join('') + '<details><summary>Text version</summary><textarea id="pv-text" rows="18">' + esc(text.join('\n')) + '</textarea></details>';
-          U.qs('#pv-copy', el).onclick = function () { U.copy(text.join('\n'), 'Preview copied. Paste it in the league chat.'); };
-        }, function () { return document.body.contains(el); });
-      }); }, 30);
-    }
+  // the preview half of The Weekly (pages-weekly.js): every matchup of week w written up, into #pv-out inside el
+  DP.weekPreview = function (el, w) {
+    var E = DP.E, wi = w - 1, wk = E.weeks[wi];
+    U.qs('#pv-out', el).innerHTML = '<p class="muted">Writing previews…</p>';
+    setTimeout(function () {
+      if (!U.qs('#pv-out', el)) return;
+      var games = E.weekGames(w), cards = [], text = ['Dynasty Puck: ' + (wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w) + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];
+      var gradsThisWeek = E.P.filter(function (p) { return p.gm && p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].week === wi; });
+      // what each matchup is worth (season sim: playoff odds if each side wins or loses it)
+      var ST = DP.stakes && wi < E.REG_WEEKS ? DP.stakes(E.baseSim(), w) : null, stOf = {}, motw = ST && ST.games.length && ST.games[0].sw > 0.04 ? ST.games[0] : null;
+      if (ST) ST.games.forEach(function (x) { stOf[x.a.t + '|' + x.b.t] = x; stOf[x.b.t + '|' + x.a.t] = x; });
+      // a matchup a turn (all seven 3,000-run week simulations in one go froze a phone for 0.4 s; each is seeded by
+      // its week and place, so the same numbers)
+      U.inTurns(games, function (g, gi) {
+        var A = E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), B = E.teamWeek(E.rosters[g[2]], wi, { injuries: true });
+        var pr = E.matchupProbs(A, B), mc = DP.bestWeekSim(A, B, w, gi), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
+        var fav = mc.win >= mc.loss ? g[1] : g[2], favP = Math.max(mc.win, mc.loss);
+        var swing = pr.map(function (x, c) { return [c, Math.abs(x.w - x.l)]; }).sort(function (x, y) { return x[1] - y[1]; }).slice(0, 3).map(function (x) { return E.CATS[x[0]].l; });
+        // a side's edges are the categories it is more likely to win than lose; one that leads in none gets its closest
+        // ones, said as such (it showed "Edges: Bethesda Bullies in Cor/Tk/PIM" while trailing in all 15: eighth usability test)
+        var edgeOf = function (sg, t) {
+          var r = pr.map(function (x, c) { return [c, sg * (x.w - x.l)]; }).sort(function (x, y) { return y[1] - x[1]; }), up = r.filter(function (x) { return x[1] > 0; });
+          var nm = function (l) { return l.slice(0, 3).map(function (x) { return E.CATS[x[0]].l; }).join('/'); };
+          return U.teamName(t) + (up.length ? ' in ' + nm(up) : ': none (closest in ' + nm(r) + ')');
+        };
+        var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).N; })); };
+        var gA = ng(A), gB = ng(B);
+        var inj = E.rosters[g[1]].concat(E.rosters[g[2]]).filter(function (p) { return p.inj && p.r && p.WAR > 2 && E.injuredOut(p, wi); });
+        var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
+        var lines = [
+          (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.pct(mc.win) + ' / ' + U.pct(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
+          '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
+          '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.pct(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.pct(B.r.gFail) + ' (Commissioner Checks shows it for the goalies actually set, which can differ).' : '')
+        ];
+        if (inj.length) lines.push('   Missing: ' + inj.map(function (p) { return p.n + ' (' + U.teamName(p.gm) + ')'; }).join(', ') + '.');
+        var sx = stOf[g[1] + '|' + g[2]];
+        if (sx) {
+          var stl = [sx.a, sx.b].filter(function (x) { return x.sw >= 0.03; }).map(function (x) { return U.teamName(x.t) + ' ' + U.pct(x.poW) + ' with a win, ' + U.pct(x.poL) + ' with a loss'; });
+          if (stl.length) lines.push('   Playoff odds at stake: ' + stl.join('; ') + '.' + (motw === sx ? ' Matchup of the week.' : ''));
+        }
+        text = text.concat(lines);
+        cards.push('<div class="u-mb card"><h3>' + U.teamBadge(g[1]) + ' ' + esc(U.teamName(g[1])) + ' <span class="muted">' + (wk.po ? 'vs' : 'at') + '</span> ' + esc(U.teamName(g[2])) + ' <span class="badge ' + (tone === 'coin flip' ? 'warn' : 'good') + '">' + esc(tone === 'coin flip' ? 'coin flip' : U.teamName(fav) + ' ' + U.pct(favP)) + '</span> <a class="u-right btn sm" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open matchup</a></h3>' +
+          '<p class="small">' + lines.map(function (l) { return esc(l.trim()); }).join('<br>') + '</p></div>');
+      }, function () {
+        if (gradsThisWeek.length) {
+          var gl = 'Graduation watch: ' + gradsThisWeek.map(function (x) { return x[0].n + ' (' + U.teamName(x[0].gm) + ', ' + x[1].cgp + '/' + x[1].thr + ')'; }).join(', ') + ' projected to cross the career-GP line this week.';
+          text.push('', gl); cards.push('<div class="callout warn">' + esc(gl) + '</div>');
+        }
+        text.push('', 'Generated by Dynasty Puck HQ: https://gavinpastreich.github.io/dynasty-puck/');
+        var out = U.qs('#pv-out', el);
+        if (!out) return;
+        // lineup watch: every team's Fantrax lineup vs optimal (only for the week lineups are being set for)
+        var watch = '', lw = E.lockWeek();
+        // the week in progress has already locked: point to its live score and to the week lineups are being set for
+        if (lw !== null && wi === lw - 1 && !E.weeks[lw].po) {
+          watch = '<div class="callout">Week ' + E.weeks[wi].n + ' is underway and its lineups are locked: <a href="#/live">Live Scoreboard →</a>. Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('weekly', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a></div>';
+        }
+        if (lw === wi) {
+          var rows = E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
+          watch = '<div class="u-mb card"><h3>Lineup watch <span class="muted small">' + esc(DP.lockText(wi)) + '</span></h3><div class="hint">Each team\'s lineup as set in Fantrax vs its optimal weekly lineup: expected category wins left on the table.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Set</th><th class="num">Optimal</th><th class="num">Gap</th><th class="cw-l">Swaps</th></tr></thead><tbody>' +
+            rows.sort(function (x, y) { return (y.c ? y.c.eOpt - y.c.eSet : 9) - (x.c ? x.c.eOpt - x.c.eSet : 9); }).map(function (r) {
+              var c = r.c, gap = c ? c.eOpt - c.eSet : null;
+              return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td>' + (c ? '<td class="num">' + U.fmt(c.eSet, 1) + '</td><td class="num">' + U.fmt(c.eOpt, 1) + '</td><td class="num ' + (gap > 0.3 ? 'bad' : gap > 0.05 ? 'warn' : 'good') + '">' + (gap > 0.05 ? U.fmt(gap, 2) : '✓') + '</td><td class="small cw-l">' + (c.start.length ? c.start.length + ' (' + c.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + (c.start.length > 2 ? '…' : '') + ')' : '–') + '</td>' : '<td colspan="4" class="muted small">no lineup set in Fantrax</td>') + '</tr>';
+            }).join('') + '</tbody></table></div></div>';
+        }
+        out.innerHTML = watch + cards.join('') + '<details><summary>Text version</summary><textarea id="pv-text" rows="18">' + esc(text.join('\n')) + '</textarea></details>';
+        U.qs('#pv-copy', el).onclick = function () { U.copy(text.join('\n'), 'Preview copied. Paste it in the league chat.'); };
+      }, function () { return document.body.contains(el); });
+    }, 30);
   };
 })();

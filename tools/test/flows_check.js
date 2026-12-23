@@ -119,6 +119,9 @@ if (PART) (async () => {
     ok(await page.evaluate(() => document.querySelector('#os-body [data-s="2"]').classList.contains('on') && /2028/.test(document.querySelector('#lg-ev').closest('.card').innerText)), 'planner: summer picker switches the event list');
     await go('offseason?tab=dec', 1500);
     ok(await page.evaluate(() => /Decisions for summer 2027/.test(document.querySelector('#os-body').innerText) && document.querySelectorAll('#main .page-head').length === 1), 'planner: the summer-2027 tables live under their own tab');
+    ok(await page.evaluate(() => { const S = DP.sheetCalls(); return !S.sheetOnly.length && !S.planOnly.length; }), 'planner: the decisions are the players on the contract sheet\'s own list');
+    await go('offseason?tab=dec&team=', 1500);
+    ok(await page.evaluate(() => { const n = DP.E.P.filter((p) => { const d = DP.E.nextDecision(p); return p.gm && d && d.y === 1; }).length, r = [...document.querySelectorAll('#os-dec tbody tr')]; return !n || (r.length === n && r.some((x) => /\dy \$/.test(x.innerText))); }), 'planner: every team\'s decisions, with the price of each contract length');
   }
 
   // ---- Trade Finder: both modes produce ranked results with an Open link into the machine
@@ -134,7 +137,7 @@ if (PART) (async () => {
 
   // ---- Signing sim: add / drop / remove / reset
   await page.evaluate(() => localStorage.removeItem('dp_sign_ROO'));
-  await go('signing?team=ROO', 1500);
+  await go('offseason?tab=try&team=ROO', 1500);
   await page.click('#g-fa-add'); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => document.querySelectorAll('#g-out [data-rm]').length) === 1, 'signing: one FA added');
   await page.click('#g-drop-add'); await page.waitForTimeout(1500);
@@ -177,6 +180,7 @@ if (PART) (async () => {
 
   // ---- Buy Low / Sell High: filters, cards, links into the Trade Finder
   await go('luck', 1500);
+  ok(await page.evaluate(() => /MoneyPuck\.com/.test(document.querySelector('#lk-mp').innerText) && [...document.querySelectorAll('#lk-t th')].some((t) => /vs chances/.test(t.innerText))), 'luck: the shot-model columns, with the credit under the table');
   ok(await q('#lk-t tbody tr') > 3 && await page.evaluate(() => /Sell high on your roster|Buy-low targets/.test(document.querySelector('#main').innerText)), 'luck: flagged players and the cards for my team');
   await page.click('[data-k="G"]'); await page.waitForTimeout(900);
   ok(/k=G/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => [...document.querySelectorAll('#lk-t thead th')].some((t) => /SV%/.test(t.textContent))), 'luck: goalie view');
@@ -227,7 +231,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !!document.querySelector('.hero .tbadge.xl') && document.querySelectorAll('.stats.stats6 .stat').length === 6), 'team hub: team header and six tiles');
   ok(await page.evaluate(() => document.querySelectorAll('#tj-season .wkchip').length === DP.seasonRows(DP.state.team).length), 'team hub: one chip per week played');
   await page.click('[data-tview="roster"]'); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => !document.querySelector('#tj-cap').classList.contains('tv-off') && document.querySelector('#tj-lineup').classList.contains('tv-off') && JSON.parse(localStorage.getItem('dp_teamView')) === 'roster'), 'team hub: a view shows its cards only, and is remembered');
+  ok(await page.evaluate(() => !document.querySelector('#tj-roster').classList.contains('tv-off') && document.querySelector('#tj-lineup').classList.contains('tv-off') && JSON.parse(localStorage.getItem('dp_teamView')) === 'roster'), 'team hub: a view shows its cards only, and is remembered');
   await page.click('[data-tview="season"]'); await page.waitForTimeout(400);
   // ---- Menu: nine hubs; the hub you're in lists its pages, others open with their arrow (remembered)
   ok(await page.evaluate(() => document.querySelectorAll('#nav .hub').length === DP.HUBS.length && !document.querySelector('#nav .hubp a[href="#/radar"]')), 'menu: one line per hub, other hubs closed');
@@ -240,9 +244,7 @@ if (PART) (async () => {
   await go('trade', 1500);
   ok(await page.evaluate(() => document.querySelectorAll('#famtabs .tabs1 a').length >= 5 && !!document.querySelector('#famtabs .tabs1 a.on[href="#/trade"]') && !document.querySelector('#famtabs .subtabs')), 'menu: the Trades hub tab row');
   await go('movers', 2000);
-  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers,#/adp' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
-  await go('path', 2000);
-  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Season Sim' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/season,#/scenarios,#/path'), 'menu: Season Sim, Scenarios and Title Path share one Models tab');
+  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
   await go('compare', 1500);
   ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'All players' && !!document.querySelector('#famtabs .subtabs a.on[href="#/compare"]')), 'menu: Compare sits under All players');
   // ---- Trade Machine: counteroffer for a lopsided deal, picture of the trade
@@ -261,8 +263,11 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('.bracket .bcol').length === 4 && document.querySelectorAll('#po-tbl tbody tr').length === 14), 'playoffs: bracket and odds table');
   await go('commish', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('#cm-cap tbody tr').length === 14), 'commissioner checks: every team');
-  await go('scout', 2500);
-  ok(await page.evaluate(() => /Category battle/.test(document.querySelector('#main').innerText) && document.querySelectorAll('#main table.t tbody tr').length >= 15), 'scouting: category battle table');
+  await go('matchup', 2500);
+  ok(await page.evaluate(() => document.querySelectorAll('#main .probrow').length === DP.E.NC && /^Lineup to beat /.test(document.querySelector('#m-beat').innerText) && /season so far/.test(document.querySelector('#m-them').innerText) && document.querySelectorAll('#m-them .catcell').length === DP.E.NC), 'weekly matchup: every category, the lineup to beat them and their season');
+  ok(await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), t = DP.state.team, X = DP.scoutData(t, wi), pct = DP.U.pct(DP.bestOdds(wi, t).win), tile = document.querySelector('#main .stats .stat').innerText; return tile.indexOf(pct) >= 0 && (!X.oddsFix || document.querySelector('#m-alt').innerText.indexOf(DP.U.pct(X.odds.win)) >= 0); }), 'weekly matchup: one headline chance (both best lineups), the others under it');
+  await go('matchup?a=M.M&b=SPG&w=' + await page.evaluate(() => DP.E.weeks.findIndex((w, i) => DP.E.opponent('M.M', i) !== 'SPG') + 1), 2000);
+  ok(await page.evaluate(() => !document.querySelector('#m-beat') && document.querySelectorAll('#main .probrow').length === DP.E.NC), 'weekly matchup: two teams that do not meet that week: no lineup advice');
   await go('wjc', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('#wj-t tbody tr').length > 10), 'world juniors: watch list');
 
@@ -273,8 +278,14 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#pk-t tbody tr').length > 10 && /Making room|No free agent/.test(document.querySelector('#main').innerText)), 'pickup planner: free agents for next week and the roster spot');
   await go('form', 2500);
   ok(await page.evaluate(() => !DP.league.form || (document.querySelectorAll('.fmlist li').length >= 10 && document.querySelectorAll('#fm-t tbody tr').length > 10)), 'hot & cold: hottest, coldest and the full table');
+  // a second visit: the streaks file is here already, so its rows are ready before the table is (the page failed to draw)
+  await page.evaluate(() => { location.hash = '#/rater'; }); await page.waitForTimeout(900);
+  await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
-  ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('svg.bump g.bl').length === DP.E.teams.length && document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length)), 'rivalries: race chart and the all-play matrix');
+  await page.click('[data-tview="all"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('.h2hmx').getClientRects().length > 0 && !document.querySelector('#rv-two').getClientRects().length)), 'rivalries: the all-play matrix in its own view');
+  await page.click('[data-tview="two"]');
   await go('records', 3500);
   ok(await page.evaluate(() => document.querySelector('.recgrid').querySelectorAll('.rec').length === 15 && !/Loading the weekly lines/.test(document.querySelector('#rb-ind').innerText)), 'record book: 15 category records and the individual highs');
   // ---- Market Movers, Line & PP Changes, Tale of the Tape, Start Here
@@ -315,10 +326,8 @@ if (PART) (async () => {
   await go('race', 5000);
   ok(await page.evaluate(() => document.querySelectorAll('#rc-line tbody tr').length === DP.E.teams.length || /regular season is over|starts with the first/.test(document.querySelector('#main').innerText)), 'playoff race: every team around the line');
   ok(await page.evaluate(() => { const r = document.querySelectorAll('#po-stakes tbody tr').length; return r === 0 ? /No regular-season week/.test(document.querySelector('#po-stakes').innerText) : r === DP.E.teams.length; }), "playoff race: this week's stakes for every team");
-  await page.evaluate(() => { location.hash = '#/preview?w=' + (DP.E.lockWeek() + 1); }); await page.waitForTimeout(6000);
+  await page.evaluate(() => { location.hash = '#/weekly?w=next'; }); await page.waitForTimeout(6000);
   ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; return /Playoff odds at stake|preview/.test(t); }), 'weekly preview: stakes in the text');
-  // waiver watch: shown for the week being set, matches the Free Agents "on the rise" signal (only when someone qualifies)
-  ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; const B = DP.breakoutData && DP.depthLog ? DP.breakoutData(DP.depthLog, { maxAge: 99, fa: true }).filter((x) => x.score > 1) : []; return B.length ? t.indexOf('Waiver watch: ' + B[0].p.n) >= 0 : !/Waiver watch/.test(t); }), 'weekly preview: waiver watch line matches the free agents on the rise');
   await go('power', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('.pwlist li').length === DP.E.teams.length && [...document.querySelectorAll('.pw-blurb')].every((b) => b.innerText.length > 10)), 'power rankings: every team with a line');
   await go('grades', 6000);
@@ -328,8 +337,8 @@ if (PART) (async () => {
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /Moves in Dynasty Puck/.test(h.innerText)) && /Traded from/.test(document.querySelector('.pmoves').innerText)), 'player page: moves in the league');
   await go('scorecard', 4000);
   ok(await page.evaluate(() => !DP.values || !DP.values.calls || (document.querySelectorAll('#sc-t tbody tr').length + +(((document.querySelector('#sc-t .tbl-more') || {}).innerText || '').match(/\((\d+) left/) || [0, 0])[1] === DP.modelCalls().length && !!document.querySelector('svg.calib') && /Favorites won/.test(document.querySelector('#main').innerText))), 'model scorecard: tiles, calibration and every call');
-  await go('history', 3500);
-  ok(await page.evaluate(() => document.querySelectorAll('#th-net svg.tnet circle').length === DP.E.teams.length && document.querySelectorAll('#th-net path.te').length === DP.tradePairs().pairs.length), 'trade history: who trades with whom');
+  await go('records?view=review&team=SPG', 4000);
+  ok(await page.evaluate(() => document.querySelectorAll('#rv-body .stat').length >= 9 && /best categories/.test(document.querySelector('#rv-body').innerText)), 'record book, season review: a team\'s season in one card');
   // My Page: the default layout, add a widget, edit (move, remove, settings), share link round trip, every widget renders
   await page.evaluate(() => { try { localStorage.removeItem('dp_mypage'); } catch (e) {} });
   await go('mypage', 4000);
@@ -371,16 +380,16 @@ if (PART) (async () => {
   ok(await page.evaluate(() => [...document.querySelectorAll('.feed li')].every((li) => li.classList.contains('feed-trade')) && document.querySelectorAll('.feed li').length === (DP.league.trades || []).filter((t) => t.teams.includes('ROO')).length), 'league feed: team and kind filters');
   }
   if (PART === 4) {
-  await go('trophies', 5000);
-  ok(await page.evaluate(() => document.querySelectorAll('.lz .grid .card').length === DP.E.teams.length && document.querySelectorAll('.tro').length > 10), 'trophy case: a card per team with badges');
+  await go('records?view=badges', 5000);
+  ok(await page.evaluate(() => document.querySelectorAll('#rb-badges .grid .card').length === DP.E.teams.length && document.querySelectorAll('#rb-badges .tro').length > 10), 'record book, badges: a card per team with badges');
   await go('history', 3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('#h-list .tradecol h3')].every((h) => !!h.querySelector('.gr'))), 'trade history: a grade for every side');
   await go('team/ROO', 7000);
   ok(await page.evaluate(() => /Carried by/.test(document.querySelector('#t-carry').innerText) && document.querySelectorAll('#t-carry tbody tr').length === 14), 'team hub: category carriers');
   ok(await page.evaluate(() => !DP.values || !!document.querySelector('#t-troph .tro') || document.querySelector('#t-troph').hidden), 'team hub: trophy case line');
   ok(await page.evaluate(() => !DP.simPreFor || !DP.simPreFor(DP.simPre) || DP.E.version > 1 || !!(DP.E._bsim && DP.E._bsim.pre)), 'boot: the precomputed season simulation is used when it matches');
-  await go('elo', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('.pwlist li').length === DP.E.teams.length && !!document.querySelector('#elo-chart svg') && document.querySelectorAll('.luckbars').length === DP.E.teams.length), 'elo & luck: ratings, chart and luck table');
+  await go('power', 7000);
+  ok(await page.evaluate(() => { const n = DP.E.teams.length; return document.querySelectorAll('.pwlist li').length === n && document.querySelectorAll('#pw-luck .luckbars').length === n && document.querySelectorAll('#pw-all .rkhub tbody tr').length === n && document.querySelectorAll('.rkhub .rk-n.top').length >= 9; }), 'power rankings: the list, every ranking side by side, schedule luck');
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && p.ct === 'MNR').sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3000);
   ok(await page.evaluate(() => !!document.querySelector('.dvr .dvr-r') && /Floor/.test(document.querySelector('.dvr').innerText) && /Ceiling/.test(document.querySelector('.dvr').innerText)), 'player page: dynasty floor and ceiling');
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && !p.G && p.age < 22 && DP.devCurve(p)).sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3000);
@@ -396,27 +405,20 @@ if (PART) (async () => {
   }
   await go('values?lens=model', 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade value chart: floor and ceiling column');
-  await go('outlook', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length === DP.E.teams.length && document.querySelectorAll('.olk tbody td.olc').length === DP.E.teams.length * 15), 'category outlook: the heatmap');
-  await go('rankings', 6000);
-  ok(await page.evaluate(() => document.querySelectorAll('.rkhub tbody tr').length === DP.E.teams.length && document.querySelectorAll('.rkhub .rk-n.top').length >= 9), 'rankings hub: every team, every ranking');
+  await go('cats?v=next', 4000);
+  ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ct-next .olk tbody td.hc').length === DP.E.teams.length * 15), 'category insights: next week, every team by category');
   await go('breakout', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#bo-t tbody tr').length > 10), 'breakout watch: the table');
   ok(await page.evaluate(() => [...document.querySelectorAll('#bo-t th')].some((t) => /Ice vs LY/.test(t.innerText))), 'breakout watch: the ice time column');
   ok(await page.evaluate(() => { const th = [...document.querySelectorAll('#bo-t th')].map((t) => t.innerText.replace(/[▾▴]/g, '').trim()), i = th.indexOf('History'); return i > 0 && [...document.querySelectorAll('#bo-t tbody tr')].some((r) => /^\d\/\d$/.test(r.children[i].innerText.trim())); }), 'breakout watch: history column from the comps');
   ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout watch: ahead of the development curve');
-  await go('usage', 3000);
+  await go('lines?view=ice', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#us-t tbody tr').length > 10 && document.querySelectorAll('.uslist li').length >= 10), 'ice time: lists and the table');
-  ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h3')].find((x) => /Underused scorers/.test(x.textContent)); return h && h.closest('.card').querySelectorAll('li').length === Math.min(12, DP.underused().length) && [...document.querySelectorAll('#us-t th')].some((t) => /P\/60/.test(t.innerText)); }), 'ice time: underused scorers and the P/60 column');
+  ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h2')].find((x) => /Underused scorers/.test(x.textContent)); return h && h.closest('.card').querySelectorAll('li').length === Math.min(12, DP.underused().length) && [...document.querySelectorAll('#us-t th')].some((t) => /P\/60/.test(t.innerText)); }), 'ice time: underused scorers and the P/60 column');
   await go('cats', 3000);
-  ok(await page.evaluate(() => document.querySelectorAll('.ccmap tbody tr').length === DP.CATMAP_KEYS.length), 'category insights: which categories come together');
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /What wins each category/.test(h.innerText))), 'category insights: what wins each category');
-  await page.click('[data-ccpos="D"]'); await page.waitForTimeout(1500);
-  ok(await page.evaluate(() => /ccpos=D/.test(location.hash) && /defensemen/.test(document.querySelector('.ccmap').closest('.card').innerText)), 'category insights: correlations for defense');
   await go('compare?ids=' + encodeURIComponent(await page.evaluate(() => DP.E.P.filter((p) => p.ice && p.gm).slice(0, 2).map((p) => p.id).join(','))), 3000);
   ok(await page.evaluate(() => /Ice time a game/.test(document.querySelector('#main').innerText) && /Dynasty ceiling/.test(document.querySelector('#main').innerText)), 'compare: ice time and floor/ceiling rows');
-  await go('windows', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('.trg li').length === DP.E.teams.length && document.querySelectorAll('.trg-m').length === DP.E.teams.length), 'contention windows: dynasty range for every team');
   await go('home', 4000);
   ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?Today:/.test(li.innerText.trim())) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
   await go('fa', 4000);
@@ -428,19 +430,9 @@ if (PART) (async () => {
   await page.evaluate(() => scrollTo(0, 0)); await page.click('.pjump .chip >> nth=-1'); await page.waitForTimeout(1200);
   ok(await page.evaluate(() => scrollY > 300 && /#\/player\//.test(location.hash)), 'player page: a section chip scrolls to its card and keeps the page');
   ok(await page.evaluate(() => { const id = decodeURIComponent(location.hash.split('/')[2] || ''), c = DP.comps && DP.comps.by[id]; const h = [...document.querySelectorAll('#main h2')].find((x) => /seasons like his/.test(x.textContent)); return c ? !!h && h.closest('.card').querySelectorAll('tbody tr').length === c.c.length : !h; }), 'player page: historical comps');
-  await go('adp', 2500);
-  ok(await page.evaluate(() => { const D = DP.marketData(); return /Market Check/.test(document.title) && (D.n > 0 ? document.querySelectorAll('#mk-t tbody tr').length > 10 && document.querySelectorAll('.uslist li').length > 0 : /next nightly update/.test(document.querySelector('#main').innerText)); }), 'market check: lists and the table (or the wait-for-data note)');
-  await go('punt?p=Hit,PIM', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('#pp-t tbody tr').length > 10 && /Chance to win the week/.test(document.querySelector('#main').innerText) && document.querySelectorAll('.punt-pick .btn.on').length === 2), 'punt planner: re-valued players and the weekly cost');
   ok(await page.evaluate(() => { const d = document.createElement('div'); d.className = 'lz'; d.textContent = 'Loading the test…'; document.querySelector('#main').prepend(d); DP.stuckError('test error'); return /Something went wrong/.test(d.innerText) && !!d.querySelector('button'); }), 'a page stuck on "Loading" after an error shows a message and a reload button');
-  ok(await page.evaluate(() => /Rank change/.test(document.querySelector('#pp-t').innerText) && [...document.querySelectorAll('.uslist a[href*="finder"]')].length > 0), 'punt planner: links to the Trade Finder');
-  // swap ideas: rows match DP.puntSwaps, and a swap opens in the Trade Machine with both players in it
-  ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h3')].find((x) => /Swap ideas/.test(x.textContent)); const n = h ? h.closest('.card').querySelectorAll('tbody tr').length : -1; return n === DP.puntSwaps(DP.state.team, ['Hit', 'PIM'], 8).length && n > 0; }), 'punt planner: swap ideas listed');
-  await page.click('#main a.btn.sm[href^="#/trade?"]'); await page.waitForTimeout(1500);
-  ok(await q('#tr-cols .pl') === 2, 'punt planner: a swap opens in the Trade Machine with both players');
-  await go('draftrace', 5000);
-  ok(await page.evaluate(() => document.querySelectorAll('.dr-t tbody tr').length === DP.E.teams.length && document.querySelectorAll('.dr-heat i').length === DP.E.teams.length * DP.E.teams.length && document.querySelectorAll('.drh li').length > 5), 'draft race: table, slot odds and holders');
-  ok(await page.evaluate(() => /If they win/.test(document.querySelector('#dr-wc').innerText) || /No regular-season/.test(document.querySelector('#dr-wc').innerText)), 'draft race: what a win costs');
+  await go('picks', 5000);
+  ok(await page.evaluate(() => { const n = DP.E.teams.length; return document.querySelectorAll('#p-race .dr-t tbody tr').length === n && document.querySelectorAll('.dr-heat i').length === n * n && document.querySelectorAll('#p-own tbody tr').length === n && document.querySelectorAll('#p-inv tbody tr').length === n; }), 'draft picks: every team\'s chance at each pick, the owners and the inventory');
   await go('player/' + encodeURIComponent(await page.evaluate(() => DP.E.P.find((p) => !p.G && p.age >= 29 && p.age < 33 && p.gm).id)), 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('.pgrid .tbl-wrap')].every((w) => w.scrollWidth <= w.clientWidth + 1) && [...document.querySelectorAll('.pstat .pbar > span')].length > 5), 'player: the stat table and the outlook fit side by side at 1360 px (percentile numbers in view)');
   ok(await page.evaluate(() => /Age outlook/.test((document.querySelector('.pc-ageout') || {}).innerText || '')), 'player page: age outlook');
@@ -457,9 +449,9 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /pos=G/.test(location.hash) && /save % peaks at/.test(document.querySelector('.lz .callout').innerText) && document.querySelectorAll('.lz svg').length >= 2 && document.querySelectorAll('.olk tbody tr').length === 4), 'aging curves: goalies');
   await go('rater', 3000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#rt-t th')].some((t) => /vs preseason/.test(t.innerText))), 'player rater: vs preseason column');
-  await go('scenarios', 3000);
+  await go('scenarios', 3000);   // the old address: a card of the Playoff Race now
   await page.click('.scn-b[data-v="1"]'); await page.waitForTimeout(6000);
-  ok(await page.evaluate(() => /f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'scenario builder: a pick re-simulates the season and stays in the link');
+  ok(await page.evaluate(() => /^#\/race\?f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'playoff race, what if: a pick re-simulates the season and stays in the link');
   await go('calendar', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('.cal th.cal-d').length >= 6 && document.querySelectorAll('.cal td.cal-g').length > 20), 'weekly calendar: players by night');
   await go('rater', 3000);
@@ -479,14 +471,12 @@ if (PART) (async () => {
   await page.evaluate(() => { DP.setFavs([]); DP.setTabs(DP.TAB_DEFAULT.slice()); });
   }
   if (PART === 5) {
-  await go('stacks', 3000);
-  ok(await page.evaluate(() => document.querySelectorAll('.stk tbody tr').length === DP.stacksData(false).clubs.length && document.querySelectorAll('.stk thead .stk-t').length === DP.E.teams.length), 'nhl team stacks: a row per club, a column per team');
   await go('path?n=500', 2500);
   await page.click('#pt-go'); await page.waitForFunction(() => /Done:/.test((document.querySelector('#pt-prog') || {}).innerText || ''), null, { timeout: 120000 }).catch(() => {});
   // 12 free agents, 24 players on other teams and up to 8 more whose salary fits the cap space, each with a cap-fit cell
-  ok(await page.evaluate(() => { const n = DP.pathCandidates(DP.state.team, 12, 24, 8).length, rows = [...document.querySelectorAll('#pt-tab tbody tr')]; return n >= 36 && rows.length === n && rows.every((r) => /fits|over/.test(r.cells[4].innerText)) && /Baseline:/.test(document.querySelector('#pt-prog').innerText); }), 'title path: the search runs and ranks every candidate, with salary and cap fit');
-  await go('moves', 4500);
-  ok(await page.evaluate(() => document.querySelectorAll('.fmlist li').length >= 3 && document.querySelectorAll('#mv-log tbody tr').length > 10), 'transactions: best pickups and the full log');
+  ok(await page.evaluate(() => { const n = DP.pathCandidates(DP.state.team, 12, 24, 8).length, rows = [...document.querySelectorAll('#pt-tab tbody tr')]; return n >= 36 && rows.length === n && rows.every((r) => /fits|over/.test(r.cells[4].innerText)) && /Baseline:/.test(document.querySelector('#pt-prog').innerText); }), 'trade deadline, which one player: the search runs and ranks every candidate, with salary and cap fit');
+  await go('feed?view=moves', 4500);
+  ok(await page.evaluate(() => document.querySelectorAll('.fmlist li').length >= 3 && document.querySelectorAll('#mv-log tbody tr').length > 10), 'league feed, pickups and drops: the best pickups and the full log');
   await go('history', 3500);
   ok(await page.evaluate(() => !DP.values || [...document.querySelectorAll('.h-since')].some((x) => /Since the trade/.test(x.innerText))), 'trade history: value since the trade');
   await go('records', 6000);
@@ -500,13 +490,13 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !DP.values || !DP.values.odds || [...document.querySelectorAll('#tj-season h3')].some((h) => /Playoff odds through the season/.test(h.innerText))), 'team hub: playoff odds through the season');
   await page.evaluate(() => { location.hash = '#/compare?ids=' + encodeURIComponent(DP.E.P.filter((p) => p.gm).slice(0, 2).map((p) => p.id).join(',')); }); await page.waitForTimeout(2500);
   ok(await page.evaluate(() => !DP.values || !!document.querySelector('#cmp-vt svg')), 'compare: value through the season');
-  await go('lines', 2500);
+  await go('lines?view=moves', 2500);
   ok(await page.evaluate(() => !DP.depthLog || (document.querySelectorAll('#ln-t tbody tr').length > 10 && !!document.querySelector('.foot'))), 'line changes: one row per player who moved');
   const netRows = await page.evaluate(() => document.querySelector('#ln-t').innerText.match(/(\d+) rows/));
   await go('lines?all=1', 2500);
   const allRows = await page.evaluate(() => document.querySelector('#ln-t').innerText.match(/(\d+) rows/));
   ok(netRows && allRows && +allRows[1] >= +netRows[1], 'line changes: every nightly change >= one row per player');
-  await go('tape?a=ROO&b=SPG', 2500);
+  await go('rivals?a=ROO&b=SPG', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('.tp-row.cat').length === 15 && document.querySelectorAll('.tp-pl li').length === 20), 'tale of the tape: 15 categories and both top tens');
   await page.click('#tp-swap'); await page.waitForTimeout(1200);
   ok(/a=SPG&b=ROO/.test(await page.evaluate(() => location.hash)), 'tale of the tape: swap sides');
@@ -530,38 +520,21 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /Draft complete/.test(document.querySelector('#main').innerText)), 'mock: draft completes');
   ok(await page.evaluate(() => [...document.querySelectorAll('#mk-log tbody tr')].every((r) => r.children[2].innerText.trim())), 'mock: every pick filled');
 
-  // ---- Auction sale tracker (prompt dialogs)
-  await page.evaluate(() => localStorage.removeItem('dp_auction27'));
-  await go('auction?team=M.M', 1500);
-  const answers = ['SPG', '3.5']; let k = 0;
-  const onDialog = (d) => d.accept(answers[k++] || '');
-  page.on('dialog', onDialog);
-  const sell = await page.$('[data-sell]');
-  if (sell) { await sell.click(); await page.waitForTimeout(1500); ok(await page.evaluate(() => /3\.5|\$3\.50M/.test(document.querySelector('#main').innerText)), 'auction: sale recorded'); }
-  else ok(false, 'auction: sell button');
-  page.off('dialog', onDialog);
-  await page.evaluate(() => localStorage.removeItem('dp_auction27'));
-  // Back to the War Room keeps the pool's sort and search (its fits are worked out over a few turns the first time).
+  // ---- Auction plan (a tab of the Offseason Planner). Back to it keeps the pool's sort and search (its fits are worked out over a few turns the first time).
   // Another team's page, not the same address again: a page.goto to the address already open replaces its history entry
-  await go('auction?team=ROO', 1500);
-  await page.waitForSelector('#au-pool table', { timeout: 20000 });
-  await page.click('#au-pool th:has-text("Fit for")'); await page.fill('#au-pool input[type=search]', 'a'); await page.waitForTimeout(400);
-  const wrState = () => page.evaluate(() => ({ sort: [...document.querySelectorAll('#au-pool th')].map((t) => t.getAttribute('aria-sort')).join(','), q: (document.querySelector('#au-pool input[type=search]') || {}).value, first: (document.querySelector('#au-pool tbody tr') || {}).innerText }));
+  await go('offseason?tab=auction&team=M.M', 1500); await page.waitForSelector('#ap-pool table', { timeout: 20000 });
+  ok(await page.evaluate(() => document.querySelectorAll('#au-bud tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ap-pool tbody tr').length > 20 && !document.querySelector('[data-sell]') && document.querySelectorAll('#au-plan .stat').length === 2), 'auction plan: a budget for every team, the pool, and the plan for the team');
+  ok(await page.evaluate(() => DP.E.teams.every((t) => { const P = DP.planFor(t, {}).yrs[1]; return Math.abs(P.space - DP.E.leagueSpace(1).byTeam[t]) < 0.005; })), 'auction plan: every budget is the roster planner\'s cap space');
+  await go('offseason?tab=auction&team=ROO', 1500);
+  await page.waitForSelector('#ap-pool table', { timeout: 20000 });
+  await page.click('#ap-pool th:has-text("Fit for")'); await page.fill('#ap-pool input[type=search]', 'a'); await page.waitForTimeout(400);
+  const wrState = () => page.evaluate(() => ({ sort: [...document.querySelectorAll('#ap-pool th')].map((t) => t.getAttribute('aria-sort')).join(','), q: (document.querySelector('#ap-pool input[type=search]') || {}).value, first: (document.querySelector('#ap-pool tbody tr') || {}).innerText }));
   const wr1 = await wrState();
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(1200);
   await page.evaluate(() => { DP.E.version++; });   // fits not cached: the late draw must still restore the table
-  await page.goBack(); await page.waitForSelector('#au-pool table', { timeout: 20000 }); await page.waitForTimeout(300);
+  await page.goBack(); await page.waitForSelector('#ap-pool table', { timeout: 20000 }); await page.waitForTimeout(300);
   const wr2 = await wrState();
   ok(wr1.sort === wr2.sort && /ending/.test(wr2.sort) && wr2.q === 'a' && wr1.first === wr2.first, 'auction: Back keeps the pool table\'s sort, search and rows');
-  // logging a sale redraws the page at once (no placeholders, so the page keeps its scroll)
-  const wr3 = await page.evaluate(() => {
-    const p0 = window.prompt; window.prompt = (m) => (/Team code/.test(m) ? 'SPG' : '3.5');
-    try { document.querySelector('#au-pool [data-sell]').click(); } finally { window.prompt = p0; }
-    return !!document.querySelector('#au-pool table') && !/Pricing the pool/.test(document.querySelector('#au-pool').innerText);
-  });
-  ok(wr3, 'auction: a logged sale redraws the pool at once');
-  await page.evaluate(() => localStorage.removeItem('dp_auction27'));
-
   // ---- Global search → player page
   await go('home', 2000);
   await page.fill('#gsearch', 'McAvoy'); await page.waitForTimeout(500);
@@ -598,15 +571,15 @@ if (PART) (async () => {
 
   }
   if (PART === 7) {
-  // ---- the same record and playoff odds for every team on Standings, Season Sim and Playoff Picture
+  // ---- the same record and playoff odds for every team on Standings and the Playoff Picture
   {
     const T = await page.evaluate(() => { const E = DP.E, A = E.actual(); return E.teams.map((t) => { const d = document.createElement('div'); d.innerHTML = DP.U.teamChip(t); d.querySelectorAll('.tbadge').forEach((x) => x.remove()); const r = A.rec[t], s = E.baseSim().find((x) => x.t === t); return { t, nm: d.textContent.trim(), rec: r.W + '-' + r.L + '-' + r.T, po: s.po * 100 }; }); });
     const pct = (v) => [Math.round(v) + '%', v.toFixed(1) + '%'].concat(v < 1 ? ['<1%', '0%'] : []).concat(v > 99 ? ['>99%', '100%'] : []);
     const rows = {};
-    for (const r of ['standings', 'season', 'playoffs']) { await go(r, 3000); rows[r] = await page.evaluate(() => [...document.querySelectorAll('#main tr, #main li')].map((x) => x.innerText.replace(/\s+/g, ' '))); }
+    for (const r of ['standings', 'playoffs']) { await go(r, 3000); rows[r] = await page.evaluate(() => [...document.querySelectorAll('#main tr, #main li')].map((x) => x.innerText.replace(/\s+/g, ' '))); }
     const has = (pg, nm, wants) => rows[pg].some((r) => r.includes(nm) && wants.some((w) => r.includes(w)));
-    const gaps = T.filter((x) => !(has('standings', x.nm, [x.rec]) && has('standings', x.nm, pct(x.po)) && has('season', x.nm, pct(x.po)) && has('playoffs', x.nm, pct(x.po)))).map((x) => x.t);
-    ok(T.length === 14 && !gaps.length, 'every team: the same record and playoff odds on Standings, Season Sim and Playoff Picture' + (gaps.length ? ' (' + gaps.join(', ') + ')' : ''));
+    const gaps = T.filter((x) => !(has('standings', x.nm, [x.rec]) && has('standings', x.nm, pct(x.po)) && has('playoffs', x.nm, pct(x.po)))).map((x) => x.t);
+    ok(T.length === 14 && !gaps.length, 'every team: the same record and playoff odds on Standings and the Playoff Picture' + (gaps.length ? ' (' + gaps.join(', ') + ')' : ''));
   }
 
   // ---- Source check card (data/qc.js) and how a mismatch reads
@@ -636,20 +609,20 @@ if (PART) (async () => {
   await pp.goto(URL + 'form'); await pp.waitForTimeout(2000);
   const vis = () => pp.evaluate(() => [...document.querySelectorAll('.fmlist')].map((u) => [...u.children].filter((li) => li.offsetHeight > 0).length));
   const v0 = await vis();
-  ok(v0.length >= 3 && v0.every((n) => n <= 5) && await pp.evaluate(() => [...document.querySelectorAll('.fmlist')].some((u) => u.children.length > 5)), 'phone: Hot & Cold lists start at five');
+  ok(v0.length >= 2 && v0.every((n) => n <= 5) && await pp.evaluate(() => [...document.querySelectorAll('.fmlist')].some((u) => u.children.length > 5)), 'phone: Hot & Cold lists start at five');
   if (await pp.$('.card .xm [data-xrows]')) { await pp.tap('.card .xm [data-xrows]'); await pp.waitForTimeout(200); }
   const v1 = await vis();
   ok(v1[0] === await pp.evaluate(() => document.querySelector('.fmlist').children.length) && v1.slice(1).every((n, i) => n === v0[i + 1]), 'phone: "Show all" opens one list');
-  // the dashboard on a phone: three matchups plus yours, the power table's top six plus your team (BHHC)
+  // the dashboard on a phone: three matchups plus yours
   await pp.goto(URL + 'home'); await pp.waitForTimeout(3500);
-  const dash = () => pp.evaluate(() => { const v = (e) => e.offsetHeight > 0, mg = [...document.querySelectorAll('.mini-board .mg')], tr = [...document.querySelectorAll('#pr-table tbody tr')];
-    return { mg: mg.filter(v).length, mgAll: mg.length, mineMg: mg.filter((e) => e.classList.contains('mine')).every(v), tr: tr.filter(v).length, trAll: tr.length, mineTr: tr.some((e) => e.classList.contains('mine') && v(e)) }; });
+  const dash = () => pp.evaluate(() => { const v = (e) => e.offsetHeight > 0, mg = [...document.querySelectorAll('.mini-board .mg')];
+    return { mg: mg.filter(v).length, mgAll: mg.length, mineMg: mg.filter((e) => e.classList.contains('mine')).every(v) }; });
   const d0 = await dash();
-  ok((d0.mgAll <= 3 || d0.mg <= 4) && d0.mineMg && d0.tr >= 6 && d0.tr <= 7 && d0.trAll === 14 && d0.mineTr, 'phone: the dashboard starts with a few matchups and the top of the power table (' + JSON.stringify(d0) + ')');
+  ok((d0.mgAll <= 3 || d0.mg <= 4) && d0.mineMg && d0.mineMg, 'phone: the dashboard starts with a few matchups (' + JSON.stringify(d0) + ')');
   for (const b of await pp.$$('#main .card .xm [data-xrows]')) if (await b.isVisible()) await b.tap();
   await pp.waitForTimeout(200);
   const d1 = await dash();
-  ok(d1.mg === d1.mgAll && d1.tr === 14, 'phone: the dashboard\'s "Show all" buttons open the matchups and the table');
+  ok(d1.mg === d1.mgAll, 'phone: the dashboard\'s "Show all" button opens the matchups');
   // news wires start at 20 headlines on a phone; long text columns keep rows short (the 2026 draft table was 15 screens)
   await pp.goto(URL + 'radar?tab=news'); await pp.waitForTimeout(3000);
   const nw = await pp.evaluate(() => { const li = [...document.querySelectorAll('#main li.newsitem')]; return [li.filter((e) => e.offsetHeight > 0).length, li.length]; });
