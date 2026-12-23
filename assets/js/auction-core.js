@@ -1657,14 +1657,16 @@
   };
   // a name or reason that starts like a formula goes out as text (a leading '), numbers as they are
   var text = function (x) { x = x == null ? '' : String(x); return /^[=+@\t\r-]./.test(x) && !/^[+-]?[\d.,]+%?$/.test(x) ? "'" + x : x; };
-  var cell = function (x) { x = text(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  var cell = function (x) { x = text(x); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   A.toCsv = function (rows) { return rows.map(function (r) { return r.map(cell).join(','); }).join('\n') + '\n'; };
-  // tab-separated, for pasting into Google Sheets or Excel (tabs and line breaks inside a cell become spaces)
-  A.toTsv = function (rows) { return rows.map(function (r) { return r.map(function (x) { return text(x).replace(/[\t\r\n]+/g, ' '); }).join('\t'); }).join('\n') + '\n'; };
+  // tab-separated, for pasting into Google Sheets or Excel (tabs and line breaks inside a cell become spaces). A cell that starts
+  // with a quote goes in quotes: left as it is, both take it for a quoted one, and read on past its end to the next quote
+  A.toTsv = function (rows) { return rows.map(function (r) { return r.map(function (x) { x = text(x).replace(/[\t\r\n]+/g, ' '); return x.charAt(0) === '"' ? '"' + x.replace(/"/g, '""') + '"' : x; }).join('\t'); }).join('\n') + '\n'; };
+  // Every file has its columns in one order, the league sheet's: the player, his team, the salary, the contract, the years
   A.resultsRows = function (S) {
-    var rows = [['Sale', 'Player', 'Pos', 'NHL team', 'Fantasy team', 'Winning bid ($M)', 'Hometown discount', 'Pays ($M)', 'Years', 'Contract', 'First season', 'Last season', 'Sold at (UTC)', 'Nominated by', 'Bids']];
+    var rows = [['Sale', 'Player', 'Pos', 'NHL team', 'Fantasy team', 'Winning bid ($M)', 'Hometown discount', 'Pays ($M)', 'Contract', 'Years', 'First season', 'Last season', 'Sold at (UTC)', 'Nominated by', 'Bids']];
     A.results(S).forEach(function (r) {
-      rows.push([r.i, r.n, r.pos, r.nhl, r.team, (r.bid / 100).toFixed(2), r.htd ? 'yes' : '', (r.pay / 100).toFixed(2), r.term, 'BID', r.first, r.last, new Date(r.soldAt).toISOString().replace('T', ' ').slice(0, 16), r.nomBy, r.bids]);
+      rows.push([r.i, r.n, r.pos, r.nhl, r.team, (r.bid / 100).toFixed(2), r.htd ? 'yes' : '', (r.pay / 100).toFixed(2), 'BID', r.term, r.first, r.last, new Date(r.soldAt).toISOString().replace('T', ' ').slice(0, 16), r.nomBy, r.bids]);
     });
     return rows;
   };
@@ -1723,7 +1725,7 @@
   // every call in the shape of the league sheet's "Offseason Action" tab (Decision: Resign or Drop), with the years and
   // the new salary beside it, for a shared sheet; A.readCalls reads it back
   A.callSheet = function (S) {
-    var rows = [['Player', 'Team', 'Position', 'GM', 'Age', 'Salary', 'Contract', 'Decision', 'Years', 'New Salary', '1-Yr', '2-Yr', '3-Yr', '4-Yr', '5-Yr', '6-Yr']];
+    var rows = [['Player', 'Team', 'Position', 'GM', 'Age', 'Salary ($M)', 'Contract', 'Decision', 'Years', 'New Salary ($M)', '1-Yr', '2-Yr', '3-Yr', '4-Yr', '5-Yr', '6-Yr']];
     (S.calls || []).forEach(function (c) {
       var r = [c.n, c.nhl, A.sheetPos(c.pos), c.t, c.age != null ? c.age : '', c.sal != null ? +(c.sal / 100).toFixed(2) : '', { rfa: 'RFA', elc: 'ELC1 up', grad: 'MNR graduate' }[c.kind],
         c.pick == null ? '' : c.pick > 0 ? 'Resign' : c.pick === 0 ? 'Drop' : 'Not graduated', c.pick > 0 ? c.pick : '', c.pick > 0 ? +(c.a / 100).toFixed(2) : ''];
@@ -1895,15 +1897,21 @@
     });
     return out;
   };
-  A.historyCsv = function (S) {
-    var rows = [['#', 'Time (UTC)', 'What', 'Team', 'Player', 'Listing', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
+  var DID = { setup: 'Set up', note: 'Note', call: 'Contract call', start: 'Auction opened', end: 'Auction over', open: 'Nominated', bid: 'Bid', auto: 'Bid by a max', cm: 'Bid for the team', sold: 'Sold', unsold: 'Sale given back',
+    undo: 'Bid undone', void: 'Taken down', clock: 'Clock set', reopen: 'Back up for bids', set: 'Settings changed', pause: 'Paused', resume: 'Resumed', last: 'Last players', lastat: 'Time for the last players', team: 'Team changed',
+    order: 'Nomination order', pool: 'Player pool', turn: 'Turn to nominate', miss: 'Turn ran out', pass: 'Turn passed', sync: 'HQ\'s changes brought in' };
+  A.historyRows = function (S) {
+    var rows = [['#', 'Time (UTC)', 'What', 'Player', 'Fantasy team', 'Listing', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
     S.log.forEach(function (e) {
       if (e.k === 'chat') return;
       var p = e.p && (S.pool[e.p] || callOf(S, e.p));   // (one kept in a contract call since isn't in the pool any more)
-      rows.push([e.s, new Date(e.at).toISOString().replace('T', ' ').slice(0, 19), e.k, e.t ? nameOf(S, e.t) : '', p ? p.n : e.n || '', e.l || '', e.a != null ? (e.a / 100).toFixed(2) : '', e.u ? 'yes' : '', e.cm ? 'yes' : '', e.x || '']);
+      rows.push([e.s, new Date(e.at).toISOString().replace('T', ' ').slice(0, 19), e.k === 'last' && e.off ? 'Teams can nominate again' : e.k === 'unsold' && e.fix ? 'Sale corrected' : DID[e.k] || e.k,
+        p ? p.n : e.n && typeof e.n === 'string' ? e.n : '', e.t ? nameOf(S, e.t) : '', e.l || '', e.a != null ? (e.a / 100).toFixed(2) : '', e.u ? 'yes' : '', e.cm || e.k === 'cm' ? 'yes' : '',
+        (e.k === 'sold' && e.term ? [e.term + (e.term === 1 ? ' year' : ' years') + (e.pay !== e.a ? ', pays ' + A.fmtM(e.pay) + ' (hometown discount)' : '')] : []).concat(e.x || []).join(' · ')]);
     });
-    return A.toCsv(rows);
+    return rows;
   };
+  A.historyCsv = function (S) { return A.toCsv(A.historyRows(S)); };
   // checks the state's own sums (tests and the server's self-check): [] or a list of problems
   A.audit = function (S) {
     var bad = [];

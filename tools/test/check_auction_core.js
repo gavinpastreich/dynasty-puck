@@ -396,6 +396,8 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   ok(/^Sale,Player/.test(csv) && csv.split('\n').length === 2 + S.done.filter((d) => !d.ret && !d.void).length, 'results CSV has a row per sale');
   ok(/Late Signing|Player 4/.test(csv), 'CSV names the players');
   ok(A.historyCsv(S).split('\n').length > 10, 'history CSV');
+  // cells: a line break of any kind stays inside its cell; a copy's cell that starts with a quote is quoted, or a sheet reads on to the next one
+  eq([A.toCsv([['a\rb', 'c\nd', '=1', 'x "y"', 5]]), A.toTsv([['"Big" Joe', 'x "y"', 'a\tb\r\nc', '-1', '+1 x', 5]])], ['"a\rb","c\nd",\'=1,"x ""y""",5\n', '"""Big"" Joe"\tx "y"\ta b c\t-1\t\'+1 x\t5\n'], 'cells of a file and of a copy');
   ok(A.audit(S).length === 0, 'commissioner: sums check out: ' + A.audit(S).join('; '));
 })();
 
@@ -1539,7 +1541,7 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   // an undo and a player taken down work as ever; with the last one down it's over
   S = mk({ settings: { openSecs: 600, extSecs: 120 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: undo, p1 is up'); cm(T0, { type: 'cm.last' }); must(go(S, T0 + 1, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 110 }), 'last: B bids'); cm(T0 + 2, { type: 'cm.undo', lot: lotFor(S, 'p1').id }); eq([lotFor(S, 'p1').by, !!S.last], ['A', true], 'last: undone, and still the last players');
   const copy = JSON.parse(same()); cm(T0 + 3, { type: 'cm.void', lot: lotFor(S, 'p1').id }); A.tick(S, T0 + 4); eq(S.status, 'done', 'last: the last one taken down, it\'s over'); A.tick(copy, T0 + 10 * M); eq(copy.status, 'done', 'last: a backup from before goes on the same way');
-  ok(/last,.*yes/.test(A.historyCsv(S)), 'last: the history file has it');
+  ok(/Last players,.*yes/.test(A.historyCsv(S)) && !/,(last|open|cm|auto|unsold)[,\n]/.test(A.historyCsv(S)), 'last: the history file has it, in words');
 })();
 
 // the last players at a time set before: the same as pressing it at that moment, with nobody there to press it

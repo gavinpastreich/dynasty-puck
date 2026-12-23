@@ -321,8 +321,11 @@ who nominated him and how many bids. A team filter, three orders, and a by-team 
 deal, cap space left, next season's room, open spots). The downloads are under the sales (a button at the top goes
 straight to them), so a phone shows the sales first. Exports:
 
+Every file has the player first, then his team, the salary, the contract and the years, in that order. In a spreadsheet program money and years are
+numbers, times are dates (UTC), and a name or a message that starts like a formula stays text (read back in LibreOffice by `check_auction_files.js`).
+
 - **Results CSV**: one row a sale (sale #, player, position, NHL team, fantasy team, winning bid, hometown discount,
-  pays, years, contract, first and last season, time sold, nominated by, bids).
+  pays, contract, years, first and last season, time sold, nominated by, bids).
 - **Contract sheet rows (CSV)** and **Copy for Google Sheets**: the league contract sheet's own columns (Player,
   Team, Position, GM, Age, Salary in dollars, Contract = BID, Contract Signed, Term Length, Offseason Action Required,
   then eight season columns in $M: blank before the deal, the salary for its years, then RFA or UFA | BID), as the
@@ -764,6 +767,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
+| `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
 | `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and stalls | Playwright; the first also Docker |

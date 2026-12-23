@@ -283,6 +283,7 @@ function start(setup) { return { S: A.create(cp(setup), T0), setup, hq: cp(setup
 function finish(C) {
   const S = C.S, bad = (m) => { throw Object.assign(new Error(m), { rule: m.slice(0, 60) }); };
   A.historyCsv(S); A.resultsCsv(S); A.contractRows(S); A.callRows(S); A.entries(S);
+  const odd = A.historyRows(S).slice(1).find((r) => !/^[A-Z]/.test(r[2])); if (odd) bad('the history file has a code for what happened: ' + odd[2]);
   const R = A.create(cp(C.setup), T0); C.kept.forEach((r) => { const x = JSON.parse(J(r)); if (x.tick) A.tick(R, x.at); else A.apply(R, x); });
   if (J(R) !== J(S)) { const k = Object.keys(S).filter((q) => J(R[q]) !== J(S[q])); bad('replaying the moves gives another auction (' + k.join(', ') + ')'); }
 }

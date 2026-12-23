@@ -309,7 +309,7 @@ function run(cfg, seed, opt) {
   const rs = csv(A.resultsCsv(S)), cs = A.contractRows(S), hs = csv(A.historyCsv(S)), en = A.entries(S), kept = (S.calls || []).filter((c) => c.pick > 0);
   if (rs.length !== sold.length + 1) say('the results have ' + (rs.length - 1) + ' rows for ' + sold.length + ' sales');
   sold.forEach((d, i) => {
-    const w = rs[i + 1] || [], c = cs[i + 1] || [], e = en[i] || {}, want = [i + 1, S.pool[d.pid].n, null, null, name(d.by), money(d.bid), d.pay !== d.bid ? 'yes' : '', money(d.pay), yearsOf(S.settings, d.bid), 'BID', ssn(y0), ssn(y0 + d.term - 1)];
+    const w = rs[i + 1] || [], c = cs[i + 1] || [], e = en[i] || {}, want = [i + 1, S.pool[d.pid].n, null, null, name(d.by), money(d.bid), d.pay !== d.bid ? 'yes' : '', money(d.pay), 'BID', yearsOf(S.settings, d.bid), ssn(y0), ssn(y0 + d.term - 1)];
     want.forEach((x, k) => { if (x !== null && String(x) !== w[k] && !cmDid.fixsale) say('results row ' + (i + 1) + ': ' + rs[0][k] + ' is ' + w[k] + ', not ' + x); });
     if (c[0] !== S.pool[d.pid].n || c[3] !== d.by || c[5] !== d.pay * 10000 || c[8] !== d.term || c.slice(10).filter((x) => x === +money(d.pay)).length !== d.term) say('contract-sheet row ' + (i + 1) + ' is wrong: ' + c.join());
     if (e.pid !== d.pid || e.sal !== d.pay || e.y !== d.term || e.t !== d.by) say('the list to enter on Fantrax is wrong at ' + (i + 1));
