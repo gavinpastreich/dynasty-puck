@@ -524,6 +524,25 @@ def newer_season(fetch=None):
     return {"year": new["year"], "leagueId": new["leagueId"]} if new["year"] > mine[0] else None
 
 
+def hold_season(prev, snap, year=None):
+    """Summer: Fantrax has renewed the league and `fantraxLeagueId` points at the new one, while `season` is still last
+    season's (the auction is set up from that season's books). Rosters, contracts and picks come from the new league. The
+    calendar, the standings and that season's team caps stay as they were, or HQ would jump to a season without games
+    and read every cap that went back to normal as a trade. The new league's team caps go under snap["ahead"]: cap
+    space traded there is next season's. Returns the snapshot (changed in place)."""
+    year = year or int(str(_CFG.get("season") or "0")[:4])
+    got = (snap.get("league") or {}).get("season")
+    if not prev or not year or not isinstance(got, int) or got <= year:
+        return snap
+    codes = lambda s: {t.get("code") for t in s["teams"].values()}
+    if codes(snap) != codes(prev):   # no short names there yet (no schedule): every player would look traded
+        raise FantraxRefused(f"the {got} league's teams don't have this league's short names yet")
+    snap["ahead"] = {"year": got, "id": snap["league"].get("id"), "caps": snap["caps"]}
+    for k in ("league", "periods", "period", "current", "standings", "caps"):
+        snap[k] = prev.get(k)
+    return snap
+
+
 def sync(offline=False, log=print):
     """Return the league snapshot (live if reachable, else the committed one) and the moves log."""
     prev = _load(SNAP, None)
@@ -539,6 +558,8 @@ def sync(offline=False, log=print):
         # empty league, every rostered player was logged as dropped and the site showed no rosters for two days)
         if len(snap["rosters"]) < MIN_ROSTERED or not snap["teams"]:
             raise FantraxRefused(f"the feed holds {len(snap['rosters'])} rostered players and {len(snap['teams'])} teams, not a whole league")
+        if not LEAGUE_SERVER:
+            snap = hold_season(prev, snap)
     except Exception as e:  # Fantrax (or the league server) down, refused (no key), the league went private: keep the last good snapshot
         log(f"  ! {src} sync failed ({e}); using snapshot from {prev['fetched'] if prev else 'never'}")
         return prev, moves
@@ -569,7 +590,7 @@ def sync(offline=False, log=print):
     if archive_week(snap, weeks):
         with open(WEEKS, "w", encoding="utf-8") as f:
             json.dump(weeks, f, indent=0, sort_keys=True)
-    if not LEAGUE_SERVER:  # Fantrax's matchup scores (a league on the server has its own weekly results)
+    if not LEAGUE_SERVER and not snap.get("ahead"):  # Fantrax's matchup scores (a league on the server has its own weekly results)
         fill_weeks(snap, weeks, log=log)
     log(f"{src}: synced {len(snap['rosters'])} rostered players, {len(snap['picks'])} future picks, "
         f"{len(snap['standings'])} teams in standings")
