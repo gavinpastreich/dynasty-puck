@@ -31,6 +31,7 @@ if (PART) (async () => {
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('dp_team')) localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ctx.route('https://www.fantrax.com/**', (r) => r.abort());
+  await ctx.route('https://api.github.com/**', (r) => r.abort());   // the live feed's fallback: no answer to file:// pages behind a proxy
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -754,7 +755,8 @@ if (PART) (async () => {
     // opened from files here, which a route can't rewrite, so the flag goes on as data/league.js sets DP.league
     await fc.addInitScript(() => { window.DP = window.DP || {}; let L; Object.defineProperty(window.DP, 'league', { configurable: true, enumerable: true, get: () => L, set: (v) => { if (v && v.fantrax) v.fantrax.keyed = true; L = v; } }); });
     const mock = await (async () => {
-      const t = await browser.newPage(); await t.route('https://www.fantrax.com/**', (r) => r.abort()); await t.goto(URL + 'rules'); await t.waitForTimeout(800);
+      const t = await browser.newPage(); await t.route(/^https:/, (r) => r.abort());   // the build's own data, not today's live rosters
+      await t.goto(URL + 'rules'); await t.waitForTimeout(800);
       const v = await t.evaluate(() => {
         const ids = DP.league.fantrax.teamIds, ST = { A: 'ACTIVE', R: 'RESERVE', M: 'MINORS', IR: 'INJURED_RESERVE' }, lw = DP.E.lockWeek(), out = { at: new Date().toISOString(), period: lw === null ? DP.E.NW : lw + 1, rosters: {}, standings: null };
         Object.keys(ids).forEach((tid) => {
