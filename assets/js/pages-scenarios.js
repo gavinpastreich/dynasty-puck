@@ -46,15 +46,15 @@
     var draw = function () {
       var np = Object.keys(P).length;
       var h = '<div class="hint">Pick winners in the next matchups and see every team\'s playoff and title odds with those results. The link keeps your picks, so you can send them to the chat.</div>';
-      h += weeks.map(function (n) {
+      h += '<div class="scn-ws">' + weeks.map(function (n) {
         var G = DP.meta.h2h.filter(function (g) { return g[0] === n; }), live = sc && sc.week === n && sc.teams && DP.liveOdds;
-        return '<h3>Week ' + n + (!live ? '' : sc.final ? ' <span class="badge" title="Not in the standings yet, so a pick still counts here">over</span>' : ' <span class="badge warn">being played</span>') + '</h3><div class="scn">' + G.map(function (g) {
+        return '<div><h3>Week ' + n + (!live ? '' : sc.final ? ' <span class="badge" title="Not in the standings yet, so a pick still counts here">over</span>' : ' <span class="badge warn">being played</span>') + '</h3><div class="scn">' + G.map(function (g) {
           var k = n + '|' + g[1] + '|' + g[2], v = P[k] || 0, od = live ? DP.liveOdds(g[1], g[2]) : null, over = DP.liveOver(od);
           var mc = od ? { win: od.win, loss: od.loss } : DP.bestOdds(n - 1, g[1]);   // the Weekly Preview's number
           var btn = function (val, t, pct) { return '<button class="scn-b' + (v === val ? ' on' : '') + '" data-k="' + esc(k) + '" data-v="' + val + '" aria-pressed="' + (v === val) + '"' + (t ? ' title="' + esc(U.teamName(t)) + ' wins"' : ' title="No pick: simulated"') + '>' + (t ? U.teamBadge(t) + ' <span class="scn-nm">' + esc(U.teamName(t)) + '</span> <span class="faint small">' + U.odds(pct, 0, over) + '</span>' : '<span class="small">no pick</span>') + '</button>'; };
           return '<div class="scn-g' + (g[1] === me || g[2] === me ? ' mine' : '') + '">' + btn(1, g[1], mc.win) + btn(0) + btn(-1, g[2], mc.loss) + '</div>';
-        }).join('') + '</div>';
-      }).join('');
+        }).join('') + '</div></div>';
+      }).join('') + '</div>';
       h += '<div class="controls u-mt">' + (np ? '<button class="btn sm ghost" id="sc-clear">Clear picks</button><button class="btn sm" id="sc-copy">' + ui.icon('link') + 'Copy link</button>' : '<span class="small muted">Pick a winner above to start.</span>') + '</div><div id="sc-out"></div>';
       card.lastElementChild.innerHTML = h;
       if (np) run(np);
