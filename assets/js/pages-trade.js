@@ -170,7 +170,8 @@
   }
 
   // encode / decode trade assets in the URL: p:ID>TO | k:YEAR-RD-ORIG>TO | c:AMOUNT($M):FROM>TO (cap space)
-  function decode(str) {
+  // a player or pick that no longer has an owner (dropped since the link was made) is left out; lost gets his name
+  function decode(str, lost) {
     var E = DP.E;
     return (str || '').split('|').filter(Boolean).map(function (s) {
       var m = s.split('>'), to = m[1], id = m[0];
@@ -181,7 +182,10 @@
         return amt > 0 && E.rosters[from] && E.rosters[to] && from !== to ? { asset: { kind: 'cap', amt: Math.min(amt, 60), cur: true, from: from }, from: from, to: to } : null;
       }
       return null;
-    }).filter(Boolean);
+    }).filter(function (m) {
+      if (!m) return false; if (E.rosters[m.from] && E.rosters[m.to]) return m.from !== m.to;
+      if (lost && !E.rosters[m.from] && m.asset.p) lost.push(m.asset.p.n); return false;
+    });
   }
   function encode(moves) {
     return moves.map(function (m) { return key(m, true) + '>' + m.to; }).join('|');
@@ -193,7 +197,7 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
       var teams = (q.t || '').split(',').filter(function (t) { return E.rosters[t]; });
-      var moves = decode(q.a);
+      var lost = [], moves = decode(q.a, lost);
       if (q.p && E.byId[q.p] && E.byId[q.p].gm) { // "trade for this player"
         var tp = E.byId[q.p], mine = me && me !== tp.gm ? me : null;
         teams = U.uniq([mine || E.teams.find(function (t) { return t !== tp.gm; }), tp.gm]);
@@ -208,6 +212,7 @@
       var go = function (o) { DP.go('trade', null, state(o)); };
 
       var h = '<div class="page-head"><h1>🔁 Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
+      if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
         (teams.length < 4 ? '<button class="btn sm" id="tr-addteam">＋ Add team</button>' : '') + (teams.length > 2 ? '<button class="btn sm ghost" id="tr-rmteam">− Remove last team</button>' : '') +
         '<button class="btn sm ghost" id="tr-clear">Clear</button></div>';
