@@ -4,7 +4,8 @@
       team, and of each team's pieces leaving it and joining me. Picks count at their lens value on both sides.
    2. Every one-for-one, two-for-one and one-for-two deal is screened by adding those up; it must be fair by market value
       (model lens and the league's own, fitted to its trades) and help both sides.
-   3. The best of them are worked out exactly (E.tradeUse: pieces interact), with both caps checked as the Trade Finder does.
+   3. All of those that leave both caps legal (DP.tradeCap, the Trade Finder's rule) are worked out exactly (E.tradeUse: pieces interact).
+      Kept for the data and team: every choice on the page only picks from them, so "Anything" has whatever a narrower one has.
    4. The top deals get playoff and title odds from the season simulation on the same random draws as the site's own. */
 (function () {
   'use strict';
@@ -53,63 +54,62 @@
       DS = { k: ck, s: S }; o.then(S);
     }, 60);
   };
-  // both sides' cap after a deal, as the Trade Finder counts it (IR players the projection brings back included)
-  function capAfter(t, inn, out) {
-    var E = DP.E, x = {}; out.forEach(function (p) { x[p.id] = 1; });
-    return E.capWithIR(t, E.rosters[t].filter(function (p) { return !x[p.id]; }).concat(inn));
-  }
   function pls(list) { return list.filter(function (a) { return a.kind === 'player'; }).map(function (a) { return a.p; }); }
 
-  /* DP.dealPick(S, {keep: {key: 1} pieces to leave out, mine or theirs, want: 'F' | 'D' | 'G' | 'young' | 'pick' | '', aim: 'now' (gains
-     category wins this season) | 'later' (gains in the seasons after) | '', n}): the best deals, exact. With then(deals) it works
-     in slices and answers there (in one go it froze a slow phone for most of a second); alive() false stops it */
-  DP.dealPick = function (S, f, then, alive) {
-    var E = DP.E, me = S.me, keep = f.keep || {}, want = f.want || '', aim = f.aim || '', all = [];
-    var isWant = function (b) { return !want || (want === 'pick' ? b.kind === 'pick' : want === 'young' ? b.kind === 'player' && b.p.age !== null && b.p.age <= 23 : b.kind === 'player' && (b.p.slot === want || (b.p.fd && (want === 'F' || want === 'D')))); };
-    var mine = S.mine.filter(function (a) { return !keep[a.k]; });
-    var sum = function (l, k) { var s = 0; for (var i = 0; i < l.length; i++) s += l[i][k]; return s; };
-    var score = function (a, b) { return Math.min(a, b) + 0.25 * (a + b); };   // the Trade Finder's mutual fit
+  // every deal of these sizes that is fair, helps both by its pieces' own worth and leaves both caps legal, worked out exactly: S.all.
+  // (Only each team's best 14 used to be, before the caps were looked at: for a team short of room all of them could fail there, and
+  // "Anything" said there was no deal where "Draft picks" had two. 73 to 370 deals a team, about 1 ms each)
+  function score(a, b) { return Math.min(a, b) + 0.25 * (a + b); }   // the Trade Finder's mutual fit
+  function pool(S, then, alive) {
+    var E = DP.E, me = S.me, all = [], sum = function (l, k) { var s = 0; for (var i = 0; i < l.length; i++) s += l[i][k]; return s; };
     var screen = function (t) {
-      var B = S.by[t], found = [];
+      var B = S.by[t], th = B.th, mine = S.mine, i, j, k;
       var tryIt = function (g, r) {   // g: what I give, r: what I get
-        var vg = sum(g, 'v'), vr = sum(r, 'v'); if (gap(vg, vr) > FAIR) return;
+        var vg = sum(g, 'v'), vr = sum(r, 'v'); if (gap(vg, vr) > FAIR || Math.max(vg, vr) < 1.5) return;
         if (gap(sum(g, 'vl'), sum(r, 'vl')) > FAIR_LG) return;
-        if (Math.max(vg, vr) < 1.5 || !r.some(isWant)) return;
         if (!g.concat(r).some(function (a) { return a.kind === 'player'; })) return;
         var m = sum(g, 'out') + sum(r, 'in'), h = sum(r, 'out'); g.forEach(function (a) { h += B.into[a.k]; });
-        if (m < 0.2 || h < 0.1) return;
-        if (aim === 'now' && sum(g, 'outG') + sum(r, 'inG') < 0.5 || aim === 'later' && sum(g, 'outL') + sum(r, 'inL') < 0.3) return;
-        found.push({ t: t, g: g, r: r, s: score(m, h) });
+        if (m >= 0.2 && h >= 0.1) all.push({ t: t, g: g, r: r });
       };
-      var th = B.th.filter(function (a) { return !keep[a.k]; }), i, j, k;
       for (i = 0; i < mine.length; i++) for (j = 0; j < th.length; j++) {
         tryIt([mine[i]], [th[j]]);
         for (k = i + 1; k < mine.length; k++) tryIt([mine[i], mine[k]], [th[j]]);
         for (k = j + 1; k < th.length; k++) tryIt([mine[i]], [th[j], th[k]]);
       }
-      found.sort(function (a, b) { return b.s - a.s; });
-      all = all.concat(found.slice(0, 14));
     };
     // exact: the pieces of a deal interact (two centers for one spot), and the caps have to work
     var exact = function (d) {
+      if (d.done) return; d.done = 1;   // (stopped half way by another choice: the next one goes on from there)
+      d.capMe = DP.tradeCap(me, pls(d.r), pls(d.g)); d.capThem = DP.tradeCap(d.t, pls(d.g), pls(d.r)); if (!d.capMe.ok || !d.capThem.ok) return;
       var moves = d.g.map(function (a) { return { asset: a.asset, from: me, to: d.t }; }).concat(d.r.map(function (a) { return { asset: a.asset, from: d.t, to: me }; }));
       var u = E.tradeUse(moves, S.L); d.moves = moves; d.mine = u[me]; d.theirs = u[d.t];
-      if (S.punt.length) { var v = E.useValue(me, pls(d.r), pls(d.g), S.L, S.punt); v.picks = d.mine.picks; v.total += v.picks; v.later += v.picks; d.mine = v; d.punt = 1; } d.s = score(d.mine.total, d.theirs.total);
+      if (S.punt.length) { var v = E.useValue(me, pls(d.r), pls(d.g), S.L, S.punt); v.picks = d.mine.picks; v.total += v.picks; v.later += v.picks; d.mine = v; d.punt = 1; }
+      d.s = score(d.mine.total, d.theirs.total); d.ok = d.mine.total > 0.2 && d.theirs.total > 0.1;
     };
+    if (!then) { if (!S.all) { Object.keys(S.by).forEach(screen); S.all = all; } S.all.forEach(exact); return; }
+    var go = function () { S.all = S.all || all; U.inTurns(S.all, exact, function () { S.ready = 1; then(); }, alive); };
+    if (S.ready) then(); else if (S.all) go(); else U.inTurns(Object.keys(S.by), screen, go, alive);
+  }
+
+  /* DP.dealPick(S, {keep: {key: 1} pieces to leave out, mine or theirs, want: 'F' | 'D' | 'G' | 'young' | 'pick' | '', aim: 'now' (gains
+     category wins this season) | 'later' (gains in the seasons after) | '', n}): the best deals, exact. With then(deals) it works
+     in slices and answers there (in one go it froze a slow phone for most of a second); alive() false stops it */
+  DP.dealPick = function (S, f, then, alive) {
+    var keep = f.keep || {}, want = f.want || '', aim = f.aim || '';
+    var isWant = function (b) { return !want || (want === 'pick' ? b.kind === 'pick' : want === 'young' ? b.kind === 'player' && b.p.age !== null && b.p.age <= 23 : b.kind === 'player' && (b.p.slot === want || (b.p.fd && (want === 'F' || want === 'D')))); };
+    var kept = function (a) { return keep[a.k]; }, top = function (l) { return l.slice().sort(function (a, b) { return b.v - a.v; })[0].k; };
     var best = function () {
-      all = all.filter(function (d) { return d.mine.total > 0.2 && d.theirs.total > 0.1 && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3); }).sort(function (a, b) { return b.s - a.s; });
-      var out = [], nT = {}, nG = {}, nR = {}, top = function (l) { return l.slice().sort(function (a, b) { return b.v - a.v; })[0].k; };
+      var all = S.all.filter(function (d) { return d.ok && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isWant) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3); }).sort(function (a, b) { return b.s - a.s; });
+      var out = [], nT = {}, nG = {}, nR = {};
       for (var q = 0; q < all.length && out.length < (f.n || 8); q++) {
         var d = all[q], g1 = top(d.g), r1 = top(d.r);
         if ((nT[d.t] || 0) >= 2 || (nG[g1] || 0) >= 2 || nR[r1]) continue;   // variety: a target once, a team or my piece twice
-        d.capMe = capAfter(me, pls(d.r), pls(d.g)); d.capThem = capAfter(d.t, pls(d.g), pls(d.r));
-        if (d.capMe.low < -0.0005 || d.capThem.low < -0.0005) continue;
         nT[d.t] = (nT[d.t] || 0) + 1; nG[g1] = (nG[g1] || 0) + 1; nR[r1] = 1; out.push(d);
       }
       return out;
     };
-    if (!then) { Object.keys(S.by).forEach(screen); all.forEach(exact); return best(); }
-    U.inTurns(Object.keys(S.by), screen, function () { U.inTurns(all, exact, function () { then(best()); }, alive); }, alive);
+    if (!then) { pool(S); return best(); }
+    pool(S, function () { then(best()); }, alive);
   };
 
   // ---------------------------------------------------------------- words
@@ -131,6 +131,15 @@
   };
   var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1, more: '<span class="faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.m(a.p.sal26)) + '</span>' }) + '</div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
 
+  // a side that is over the cap once its injured players are back, with this deal or without it
+  function capStill(d) {
+    var one = function (c, you, who) {
+      if (!c.still) return '';
+      return (you ? 'You\'d be ' : esc(who) + ' would be ') + '<b>' + U.m(-c.low) + ' over the cap</b> once ' + (you ? 'your' : 'its') + ' injured players are back, ' + (c.low - c.was < 0.005 ? 'the same as without this deal.' : 'and ' + U.m(-c.was) + ' without this deal.');
+    }, t = [one(d.capMe, 1), one(d.capThem, 0, U.teamName(d.t))].filter(Boolean).join(' ');
+    return t ? '<p class="small muted">' + t + '</p>' : '';
+  }
+
   // the search box: controls, then a card per deal
   DP.dealSearchUi = function (box, me, punt) {
     var E = DP.E, kKey = 'dealkeep:' + me, keep = {}, want = '', aim = '', S = null, run = 0;
@@ -144,6 +153,7 @@
     var draw = function () {
       if (!S || !alive()) return;
       var skip = {}, nNo = 0; S.mine.forEach(function (a) { if (no(a)) skip[a.k] = 1; }); Object.keys(S.by).forEach(function (t) { S.by[t].th.forEach(function (a) { if (no(a)) { skip[a.k] = 1; nNo++; } }); });
+      if (!S.ready) out.innerHTML = '<p class="muted small">Checking the fair deals for both teams and both caps…</p>';
       var id = ++run; DP.dealPick(S, { keep: skip, want: want, aim: aim, n: 8 }, function (D) { show(D, id, Object.keys(skip).length, nNo ? '<p>' + DP.notes.leftOut(nNo, '"not interested" player') + '</p>' : ''); }, function () { return alive() && id === run; });
     };
     var show = function (D, id, nSkip, left) {
@@ -157,7 +167,7 @@
           '<div class="deal-s"><div><div class="small muted">You get</div>' + side(d.r) + '</div><div><div class="small muted">You give</div>' + side(d.g) + '</div></div>' +
           '<p class="small"><b>You:</b> ' + w.mine + '.<br><b>They:</b> ' + w.theirs + '.</p>' +
           '<div class="deal-n small"><span>For you <b>' + ui.delta(d.mine.total, 1) + '</b></span><span>For them <b>' + ui.delta(d.theirs.total, 1) + '</b></span><span title="Cap space left this season after the deal, once injured players the projection brings back return">Your cap space after <b>' + U.m(d.capMe.low) + '</b>' + (d.capMe.back.length ? ' once IR is back' : '') + '</span>' + (E.nextOnly() ? '' : '<span data-od="' + i + '" class="muted">odds…</span>') + '</div>' +
-          (sp.length ? '<p class="small muted">' + sp.map(function (x) { return x[0] + ' would have ' + x[1].n + ' on Active + Bench (' + x[1].lim + ' at most): ' + (x[1].over > 1 ? x[1].over + ' have' : 'one has') + ' to go.'; }).join(' ') + '</p>' : '') + '</div>';
+          capStill(d) + (sp.length ? '<p class="small muted">' + sp.map(function (x) { return x[0] + ' would have ' + x[1].n + ' on Active + Bench (' + x[1].lim + ' at most): ' + (x[1].over > 1 ? x[1].over + ' have' : 'one has') + ' to go.'; }).join(' ') + '</p>' : '') + '</div>';
       }).join('') + '</div><p class="small muted">"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = market values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% on the lens fitted to this league\'s own trades. It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p>';
       // odds one deal at a time, on the same random draws as the site's own run, for the deals that have been on the screen: all
       // eight are some ten seconds of a slow phone's processor

@@ -3900,6 +3900,14 @@ Rehearsed with made-up Fantrax answers (a 2-for-1 with a pick, cap space and an 
 - **Alerts**: one line per trade, and a move is in one morning's message and one Monday email (by when it was seen, not its day).
 - Tests: `tools/test/check_tradeday.js` (pages and messages), `check_fantrax.py` (joining, dead cap), `live_fx_check.js` (a drop between two builds).
 
+## The trade pages: what testers ran into (2026-12-23)
+Test for all of it: `tools/test/tradepages_check.js` (phone), with the sums in `check_deals.js`.
+- **One cap rule for trade ideas**, `DP.tradeCap(team, gets, sends)` in pages-trade.js: a deal can't put a team over the cap on the day (`space`), nor leave
+  it over once its injured players are back (`low`), unless it is over then without the deal too and the deal doesn't make that worse (`still`). Those stay
+  in and say so. "Search every team" and the badges of the other two lists use it; a red badge = over on the day, a yellow one = over with IR back.
+- **"Search every team" works out every fair deal once** (`pool()` in pages-dealkit.js, `S.all`: 73 to 370 a team, half a second at most on a computer) and each choice picks from
+  those. Before, each team's best 14 were taken before the caps were looked at, so "Anything" could say "no deal" where "Draft picks" had two.
+
 ## The morning message: what is new (2026-12-23)
 GitHub starts the hourly alerts job only every few hours, so the daily message goes out anywhere from 11:00 to 22:00 UTC. Injuries, line changes
 and NHL roster moves carry a day but no time: by day alone most were in two messages running. `lastDaily()` in `tools/alerts.js` asks GitHub for the

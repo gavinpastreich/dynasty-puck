@@ -550,19 +550,23 @@
   // Trade Finder scoring: each side's use value (roster fit x window). Mutual fit rewards deals where the worse-off
   // side still gains; market value keeps the deals realistic.
   function mutual(mine, theirs) { return Math.min(mine, theirs) + 0.25 * (mine + theirs); }
-  // 2026-27 cap room for both teams after a swap (me gets inP, sends outP); each team's own cap, counted once the IR
-  // players the projection brings back this season return, as the Team Hub's sell list and the Trade Machine count it
-  // (tenth HQ usability test: the Hub said no buyer had room for Meier while the Finder's top deal had no cap flag)
-  function capFit(me, them, inP, outP) {
-    var E = DP.E, ids = function (l) { var o = {}; l.forEach(function (p) { o[p.id] = 1; }); return o; }, a = ids(outP), b = ids(inP);
-    var cm = E.capWithIR(me, E.rosters[me].filter(function (p) { return !a[p.id]; }).concat(inP));
-    var ct = E.capWithIR(them, E.rosters[them].filter(function (p) { return !b[p.id]; }).concat(outP));
-    return { mine: cm.low, theirs: ct.low, mineNow: cm.space, theirsNow: ct.space, ok: cm.low >= -0.0005 && ct.low >= -0.0005 };
-  }
+  // This season's cap for one team after it gets inn and sends out: the space on the day, and what is left once the IR players the
+  // projection brings back return (the Team Hub's sell list and the Trade Machine count it that way). ok: a deal can't put a team over on
+  // the day, nor leave it over once they are back, unless it is over then without the deal too and the deal doesn't make that
+  // worse (still): a team with a star on IR had no deals at all, a swap of two $0 prospects included (testers, Colganites)
+  DP.tradeCap = function (t, inn, out) {
+    var E = DP.E, x = {}, was = E.capWithIR(t).low; out.forEach(function (p) { x[p.id] = 1; });
+    var c = E.capWithIR(t, E.rosters[t].filter(function (p) { return !x[p.id]; }).concat(inn)), over = c.low < -0.0005;
+    c.was = was; c.still = over && c.space >= -0.0005 && c.low >= was - 0.0005; c.ok = c.space >= -0.0005 && (!over || c.still);
+    return c;
+  };
+  function capFit(me, them, inP, outP) { return { mine: DP.tradeCap(me, inP, outP), theirs: DP.tradeCap(them, outP, inP) }; }
   function capBadge(f, them) {
-    if (f.ok) return '';
-    var who = f.mine < -0.0005 ? 'You' : U.teamName(them), by = f.mine < -0.0005 ? -f.mine : -f.theirs, now = f.mine < -0.0005 ? f.mineNow : f.theirsNow;
-    return ' <span class="badge bad" title="' + esc(who + ' would be ' + U.m(by) + ' over the ' + DP.sy(0) + ' cap after this deal' + (now >= -0.0005 ? ' once ' + (who === 'You' ? 'your' : 'their') + ' injured players come back from IR (it fits today, with ' + U.m(now) + ' to spare)' : '') + '. Cap space can be part of a trade: open it in the Trade Machine to add some.') + '">' + esc(who === 'You' ? 'you' : who) + ' ' + U.m(by, by < 0.095 ? 2 : 1) + ' over cap</span>';
+    return [['You', f.mine], [U.teamName(them), f.theirs]].map(function (x) {
+      var c = x[1], you = x[0] === 'You', today = c.space < -0.0005, by = today ? -c.space : -c.low; if (!today && c.low >= -0.0005) return '';
+      return ' <span class="badge ' + (today ? 'bad' : 'warn') + '" title="' + esc(x[0] + ' would be ' + U.m(by) + ' over the ' + DP.sy(0) + ' cap after this deal' + (today ? '' : ' once ' + (you ? 'your' : 'their') + ' injured players come back from IR (it fits today, with ' + U.m(c.space) + ' to spare)') +
+        (c.still ? '. Without the deal it is ' + (c.low - c.was < 0.005 ? 'the same' : U.m(-c.was)) + '.' : '. Cap space can be part of a trade: open it in the Trade Machine to add some.')) + '">' + esc(you ? 'you' : x[0]) + (c.still ? ' still' : '') + ' ' + U.m(by, by < 0.095 ? 2 : 1) + ' over' + (today ? ' cap' : ' with IR back') + '</span>';
+    }).join('');
   }
   function give(box, x, me, L, punt) {
     var E = DP.E, vx = E.dvWith(x, L), band = Math.max(1.5, 0.3 * Math.abs(vx));
