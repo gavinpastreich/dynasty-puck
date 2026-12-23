@@ -3581,6 +3581,12 @@ teams and players, "what is ..." looks wider), and a finger held for half a seco
 until now only a mouse could read. The tap that would follow is swallowed, so a held heading doesn't sort its table. A new short
 name on the site needs a line here; a new table heading needs its `title`. Test: `tools/test/words_check.js`.
 
+## Today's site and the new one, side by side (2026-12-23)
+
+`tools/guide/before_after.js <checkout of main> <built or plain copy of staging, with main's data> <out.pdf>` takes the same pages in
+both (a phone and a computer, Kalamazoo Kangaroo, light) and lays them out next to each other, with the measured page lengths and
+what would be gone. It is for the go-live decision: docs/BEFORE_AND_AFTER.pdf on main. Not needed after the switch.
+
 ## What became of it (2026-12-23, staging)
 
 Each card on Trade History ends with the pieces that moved again (`DP.tradeNext(trade, move)` in pages-trade.js): the first later
