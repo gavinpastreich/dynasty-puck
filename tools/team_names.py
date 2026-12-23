@@ -3,7 +3,8 @@
 team renamed in the settings since the season's schedule was saved. The schedule and the trade file keep the names of their day;
 changing only `name` stopped the nightly refresh, because nobody was called that in the schedule any more.
 
-    old_names(cfg, raw folder) -> {"Old name": "CODE"}: the settings' list plus what the schedule shows"""
+    old_names(cfg, raw folder) -> {"Old name": "CODE"}: the settings' list plus what the schedule shows
+    new_names(cfg, old, {"CODE": Fantrax's name}) -> {"CODE": "Name"}: the teams with a name in Fantrax the site doesn't know yet"""
 import json
 import os
 import re
@@ -50,3 +51,14 @@ def old_names(cfg, raw):
                          "\"oldTeamNames\" with the team's code (without a team in the schedule: %s)."
                          % (" and ".join(lost), "it" if len(lost) == 1 else "them", ", ".join(free) or "none"))
     return old
+
+
+def new_names(cfg, old, fx):
+    """A team renamed in Fantrax and not in the settings yet. Not one renamed in the settings first: Fantrax has its old name
+    then, and "change the name to that one" would have undone it."""
+    out = {}
+    for t in cfg["teams"]:
+        n = (fx.get(t["code"]) or "").strip()
+        if n and n != t["name"] and old.get(n) != t["code"]:
+            out[t["code"]] = n[:60]
+    return out

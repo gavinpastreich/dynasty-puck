@@ -47,6 +47,7 @@ if (mv) { const g = morning((c) => { c.moves = c.moves.filter((x) => !(x.id === 
 if (nm) { const g = morning((c) => { c.ev = c.ev.filter((x) => x[1] !== nm[1] || x[0] !== nm[0]); }); ok(g.length >= 1 && g.every((l) => l.indexOf(nm[2]) >= 0), 'a new NHL roster move: told', g); }
 fs.rmSync(tmp, { recursive: true });
 const src = fs.readFileSync(path.join(ROOT, 'tools/alerts.js'), 'utf8'), to = [...new Set([...src.matchAll(/#\/([a-z-]+)/g)].map((m) => m[1]))]; ok(to.length >= 4 && to.every(isPage) && !isPage('nosuchpage'), 'a link to a page there isn\'t', to.filter((r) => !isPage(r)));
+ok(!/eSet\)\.toFixed/.test(src), 'the lineup watch says what the site says for the same lineup (DP.lineupGain)');
 // ---- really sending, with a stand-in for ntfy, GitHub and Fantrax (nothing leaves this machine): SCENE says what goes wrong
 const stub = path.join(require('os').tmpdir(), 'dp-stub-' + process.pid + '.js');
 fs.writeFileSync(stub, `const fs = require('fs'), S = JSON.parse(process.env.SCENE), n = {};
