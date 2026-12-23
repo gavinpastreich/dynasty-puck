@@ -124,7 +124,7 @@ same place as the Fantrax key.
 
 ## The trade deadline
 
-The hometown discount goes to the team that had the player from the deadline (January 29, 2027, 11:59 PM ET) on, and the site sees that
+The hometown discount goes to the team that had the player from the deadline (`tradeDeadline` in the settings; in 2026-27 January 29, 11:59 PM ET) on, and the site sees that
 from its nightly rosters. That night it looks once more about 40 minutes before midnight. An add or a drop it can't place before or after the
 deadline shows a yellow **(unconfirmed)** on Contracts & Cap and in the Offseason Planner, with the current team as the likely one.
 Check those players' dates in Fantrax's transaction log before the auction. Trades that night count as before the deadline.
@@ -168,6 +168,10 @@ set up that summer's auction any more (it checks, and refuses). The whole summer
 have them, no team's value includes them, and a trade link with one leaves it out. Only the board on the Draft Center's **Draft day** tab still works for a
 draft held after the move, with the order set by hand (the site no longer has last season's finish).
 
+**Nothing breaks if you stop halfway.** After every change the refresh first looks whether everything for the new season is there. If not, the run fails
+with one sentence that names every file and setting still missing or wrong, and the site stays as it was, last season's, until the next change
+(**Actions** → **Nightly data refresh** → the newest run; GitHub emails it too).
+
 The easiest way: give Claude this list and the files. By hand:
 
 1. **The new league id**, as soon as Fantrax has renewed the league (this one can change before the auction). Data & Updates shows it once
@@ -186,15 +190,21 @@ The easiest way: give Claude this list and the files. By hand:
    - Fantrax's exports of skaters and goalies: last season's official stats and the new projections (the old file names, or
      numbered for their season: `...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`);
    - the schedule, copied from Fantrax as text: `h2h_schedule_fantrax.txt`;
-   - a copy of last season's `league/` folder. Add the summer's rookie draft as `league/draft_2027_rookie.xlsx`, laid out like 2026's (tabs `Rookies 2027` and
-     `2027 Rookie Draft`; if somebody kept the board on the Draft Center's **Draft day** tab, **Results** → **CSV** has every pick).
-4. **The settings**, in one commit with the folder: `season` (`"2027-28"`), `rawFolder` (`"raw/2027-28"`), `contractSheet`, `capByYear` and `capNote`,
-   `hometownDiscount.tradeDeadline`, `leagueDraft.pickYears` (the new year), `playoffs.weeks` if they move. `nhlGames` can be added if the NHL's season
-   ever isn't 84 games. Before you do it: `raw/seasons/` has a file for the season that ended.
-5. **Draft and World Juniors**: `tools/research/board_2030.json` (laid out like `board_2029.json`) and a new `tools/research/wjc.json`. Ask Claude.
-6. Watch **Actions** → **Nightly data refresh** go green, then look at Contracts & Cap: every team's cap and spots.
+   - the summer's rookie draft, in a folder `league/` inside it: the file from the Draft Center's **Draft day** tab, **Results** → **CSV**, as it downloads
+     (`league/dynasty-puck-draft-2027.csv`), or `league/draft_2027_rookie.xlsx`, laid out like 2026's (tab `2027 Rookie Draft`).
 
-Have Claude rehearse it in a copy first; some of the test scripts still name 2026-27 dates (`check_draft.js`, `check_season.js`).
+   Nothing is copied from last season's folder, and nothing in it is moved or deleted: older trades and drafts are read from there. Make the folder
+   on your computer, open `raw/` on GitHub, **Add file** → **Upload files**, and drag the whole folder in. Nothing changes on the site until step 4.
+4. **The settings**, after the folder: `season` (`"2027-28"`), `rawFolder` (`"raw/2027-28"`), `contractSheet`, `capByYear` and `capNote`,
+   `hometownDiscount.tradeDeadline`, `leagueDraft.pickYears` (the new year), `playoffs.weeks` if they move. A team with a new name gets it under
+   `name`. `nhlGames` can be added if the NHL's season ever isn't 84 games. Change them all in one edit; before you do it, look that `raw/seasons/` has a file for the
+   season that ended.
+5. **Draft and World Juniors**: `tools/research/board_2030.json` (laid out like `board_2029.json`) and a new `tools/research/wjc.json`. Ask Claude.
+6. Watch **Actions** → **Nightly data refresh** go green (red: open the run, it says what's missing), then look at Contracts & Cap: every team's cap and spots.
+
+**Once a year, while you're there:** look at the warnings GitHub shows on a run (Actions tab, open a run). When one says that a step's version is
+too old, the `uses: actions/...@v4` lines in `.github/workflows/` need the newer number: ask Claude. "Node.js 20 is deprecated" is only a notice; those
+steps already run on Node 24.
 
 ## How it runs (for whoever wants to know)
 
@@ -238,6 +248,7 @@ stats, the draft class and boards. In code: `E.Y0`, `DP.sy(k)`, `DP.yr(k)` (`ass
 Texts to read again each summer, because they describe one summer or one check (search for the words):
 
 - `assets/js/pages-cap.js`: "2027 tab" (the sheet's draft formula, from `initialAuctionRfa.sheet2027Tab`), and "Checked on the 2025 auction" (the notes on the auctions the price model is fitted to).
-- `assets/js/pages-about.js`, Rules & Methods: "2027 tab", "Checked against Fantrax's 2025-26", "Checked on ten NHL seasons", "in a test on 2018-2025", "calibrated on one auction",
-  "Caps after 2028-29", and the takeaway levels read by season id (`20232024` to `20252026`; fixed text once the build stops loading 2023-24).
-- "since 2025-26" (Rules & Methods, My Page, the player page) is the league's first season in the trade log: right as long as the old trade files are copied across.
+- `assets/js/pages-about.js`, Rules & Methods: "2027 tab", "Checked against Fantrax's 2025-26", "Checked on ten NHL seasons", "in a test on 2018-2025", "calibrated on one auction".
+- "since 2025-26" (Rules & Methods, My Page, the player page) is the league's first season in the trade log: right as long as `raw/2026-27/league/` stays.
+
+`node tools/test/check_newseason.js` moves a copy to the next season, half done in fifteen ways and complete, and checks what the build says and makes of it (20 seconds).
