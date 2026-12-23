@@ -1994,6 +1994,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
   .aur-paper .t td, .aur-paper .t th { font-size: 12px; padding: 5px 6px; } .aur-paper h3 + .t { break-inside: avoid; } .aur-paper h3 { break-after: avoid; } .aur-ppl .aur-w { width: 14%; border-bottom: 1px solid #8a94a0; border-left: 8px solid #fff; }
   .aur-prest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 22px; } .aur-prest ul { list-style: none; margin: 2px 0 0; padding: 0; } .aur-prest li { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 1.5px 0; border-bottom: 1px solid #e3e7eb; } .aur-prest li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+.aur-said p { margin: var(--s-2) 0 0; } .aur-said ul { margin: 2px 0 0; padding-left: 18px; } .aur-said li { overflow-wrap: anywhere; }
 .aur-adm { list-style: none; margin: 0; padding: 0; }
 .aur-adm li { padding: 8px 0; border-top: 1px solid var(--line2); }
 .aur-adm li:first-child { border-top: 0; }
@@ -2133,7 +2134,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .aur-board { container-type: inline-size; background: var(--bg); color: var(--ink); }
 .aur-board:fullscreen { padding: 1.2vw; overflow: auto; }
 .bd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-size: clamp(1rem, 1.7cqw, 2.2rem); margin-bottom: 12px; }
-.bd-st { color: var(--muted); } .bd-n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bd-st { color: var(--muted); } .bd-st.warn { color: var(--warn); font-weight: 700; } .bd-n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bd-main { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 /* the side is as wide as its table with every team's name on one line; what else is in it never changes that. With no room for
    both (a small window, large text) it goes under the players */
