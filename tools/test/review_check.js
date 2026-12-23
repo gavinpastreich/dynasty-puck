@@ -65,7 +65,7 @@ function fromFiles() {
   ok(!off.length && (await text(page, 'totals')).indexOf('in ' + fmt(F.tot.games) + ' games') > 0, 'the league\'s totals: every locked starter\'s line added up', off.map((k) => [k, x[k], F.tot[k]]));
   t = await text(page, 'moments');
   const big = Math.max(...F.games.map((g) => g.m)), bigs = F.games.filter((g) => g.m === big), s15 = (g) => { const s = g.win === g.a ? g.x : g.y; return s[0] + '-' + s[1] + (s[2] ? '-' + s[2] : ''); };
-  ok(bigs.some((g) => t.indexOf(`${nm(g.win)} ${s15(g)} over ${nm(g.win === g.a ? g.b : g.a)} Week ${g.w}.`) > 0), 'the biggest win', [t, big]);
+  ok(bigs.some((g) => t.indexOf(`${nm(g.win)} ${s15(g)} over ${nm(g.win === g.a ? g.b : g.a)} Week ${g.w}, the widest margin`) > 0), 'the biggest win', [t, big]);
   const close = Math.min(...F.games.filter((g) => g.m).map((g) => g.m)), cl = /The closest (.+?) (\d+)-(\d+)(?:-\d+)? over (.+?) Week (\d+)/i.exec(t);
   ok(cl && +cl[2] - cl[3] === close && F.games.some((g) => g.w === +cl[5] && g.m === close && nm(g.win) === cl[1]), 'the closest matchup was won by the fewest categories', [cl && cl[0], close]);
   const runOf = (c) => { let r = 0, b = 0; F.games.filter((g) => g.a === c || g.b === c).sort((a, b2) => a.w - b2.w).forEach((g) => { r = g.win === c ? r + 1 : 0; b = Math.max(b, r); }); return b; }, best = Math.max(...Object.keys(F.name).map(runOf));
@@ -87,7 +87,7 @@ function fromFiles() {
   for (const c of Object.keys(F.name)) {
     await page.selectOption('#yr-sel', c); x = await tiles(page, 'team'); t = await text(page, 'team');
     const mu = [0, 0, 0]; F.games.filter((g) => g.a === c || g.b === c).forEach((g) => { mu[g.win === c ? 0 : g.win ? 1 : 2]++; });
-    const top = /skater of the year (.+?) (\d+) goals? and (\d+) assists? in (\d+) games?/i.exec(t), mine = top && Object.keys(F.by[c]).some((id) => F.p[id] && F.p[id].n === top[1] && F.by[c][id][0] === +top[4] && F.by[c][id][1] === +top[2] && F.by[c][id][2] === +top[3]);
+    const top = /skater of the year so far (.+?) (\d+) goals? and (\d+) assists? in (\d+) games?/i.exec(t), mine = top && Object.keys(F.by[c]).some((id) => F.p[id] && F.p[id].n === top[1] && F.by[c][id][0] === +top[4] && F.by[c][id][1] === +top[2] && F.by[c][id][2] === +top[3]);
     if (x['Category record'] !== wlt(F.rec[c]) || x.Matchups !== wlt(mu) || (x.Pickups || x.Pickup) !== String(cnt[c] || 0) || !mine || t.indexOf(nm(c)) < 0 || P.JUNK.test(t)) bad.push([c, x, mu, wlt(F.rec[c]), cnt[c], top && top[0]]);
     if (await page.evaluate((c) => location.hash !== '#/records?view=review&team=' + encodeURIComponent(c) || document.querySelectorAll('#yr-team .yr-path svg circle:not(.hit)').length, c) !== F.done) bad.push([c, 'the address or the chart']);
   }

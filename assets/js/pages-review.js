@@ -138,7 +138,7 @@
     var up = (DP.modelCalls ? DP.modelCalls() || [] : []).filter(function (m) { return m.res === 0 && !m.re; }).sort(function (a, b) { return a.pd - b.pd; })[0];
     if (up) rows.push({ kind: 'item', t: up.dog, top: 'Against the odds', text: [{ t: up.dog }, ' ' + score(up.sd) + ' over ', { t: up.fav }], sub: [wk(up.n), '. The site\'s last odds before the lineups locked gave the winners a chance of ' + U.pct(up.pd) + '.'] });
     var big = games.slice().sort(function (a, b) { return b.m - a.m || b.s.W - a.s.W; })[0];
-    if (big && big.m > 1) rows.push({ kind: 'item', t: big.win, top: 'The biggest win', text: [{ t: big.win }, ' ' + score(big.s) + ' over ', { t: big.lose }], sub: [wk(big.w.n), '.'] });
+    if (big && big.m > 1) rows.push({ kind: 'item', t: big.win, top: 'The biggest win', text: [{ t: big.win }, ' ' + score(big.s) + ' over ', { t: big.lose }], sub: [wk(big.w.n), ', the widest margin of the season' + y.soFar + '.'] });
     var ap = E.teams.map(function (t) { return Object.assign({ t: t }, bestWeek(y, t)); }).sort(function (a, b) { return b.v - a.v || a.w.n - b.w.n; })[0];
     rows.push({ kind: 'item', t: ap.t, top: 'The best week', text: [{ t: ap.t }, ', ', wk(ap.w.n, 1)], sub: 'Category by category, its numbers would have beaten ' + U.pct(ap.v) + ' of the league.' });
     var runs = E.teams.map(function (t) { return run(y, t); }), mx = Math.max.apply(null, runs.map(function (r) { return r.n; })), rs = runs.filter(function (r) { return r.n === mx; });
@@ -245,11 +245,11 @@
     if (path.length > 1) rows.push({ kind: 'path', t: t, list: path, of: E.teams.length, line: (DP.meta.playoffs || {}).teams || 8, title: 'Place in the league after each week' });
     if (st && hl[1] !== cap(st.text) + '.') rows.push({ kind: 'item', top: 'The playoffs', text: cap(st.short), sub: cap(st.text) + '.' });
     rows.push({ kind: 'item', top: 'Best week', text: [wk(best.w.n), ': its numbers beat ' + U.pct(best.v) + ' of the league'], sub: [(best.r === 'W' ? 'Won ' : best.r === 'L' ? 'Lost ' : 'Level ') + wlt(best.g.me) + ' against ', { t: best.g.opp }, '.'] });
-    if (big.w !== best.w && big.g.me.W - big.g.me.L > 1) rows.push({ kind: 'item', top: 'Biggest win', text: [wlt(big.g.me) + ' over ', { t: big.g.opp }], sub: [wk(big.w.n), '.'] });
+    if (big.w !== best.w && big.g.me.W - big.g.me.L > 1) rows.push({ kind: 'item', top: 'Biggest win', text: [wlt(big.g.me) + ' over ', { t: big.g.opp }], sub: [wk(big.w.n), ', its widest margin of the season' + y.soFar + '.'] });
     var cs = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return y.H.rankT[t][a] - y.H.rankT[t][b]; }).slice(0, 3);
     rows.push({ kind: 'item', top: 'Best categories', text: cap(cs.map(function (c) { return catWord(c) + ' (' + U.ord(y.H.rankT[t][c]) + ')'; }).join(', ')), sub: 'Rank in the league on weekly averages.' });
     var MV = mvp(y, t), S = starters(y, t), who = function (o, top) { if (o) rows.push({ kind: 'item', top: top, text: [{ p: o.p }], sub: cap(line(o.p, S[o.p.id].l)) + ' over ' + n1(o.wk, 'week') + ' in this lineup.' }); };
-    who(MV.sk[0], 'Skater of the year'); who(MV.gk[0], 'Goalie of the year');
+    who(MV.sk[0], 'Skater of the year' + y.soFar); who(MV.gk[0], 'Goalie of the year' + y.soFar);
     var up = (E.rosters[t] || []).map(function (p) { return { p: p, x: then(y, p.id) }; }).filter(function (o) { return o.x && o.x.d >= 0.5; }).sort(function (a, b) { return b.x.d - a.x.d; })[0];
     if (up) rows.push({ kind: 'item', top: 'Biggest riser on the roster', text: [{ p: up.p }], sub: 'Dynasty value ' + U.fmt(up.x.a, 1) + ' on ' + day(y.V.dates[0]) + ', ' + U.fmt(up.x.b, 1) + ' now.' });
     var a = pickup(y, t); if (a) rows.push({ kind: 'item', top: 'Best pickup', text: [{ p: a.p }], sub: 'Added ' + U.moveDate(a.m) + (a.st.wk ? ', in the lineup for ' + n1(a.st.wk, 'week') : '') + (a.d !== null ? '. Dynasty value ' + U.fmt(a.v0, 1) + ' then, ' + U.fmt(a.v1, 1) + ' now.' : '.') });
