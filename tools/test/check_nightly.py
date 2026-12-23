@@ -1,0 +1,228 @@
+"""Checks for what keeps the timed jobs honest and quiet: which troubles of the nightly refresh email somebody
+(tools/nightly_health.py), saving to main while others push (tools/push_main.sh), the watch over the jobs that never fail a
+run (tools/run_watch.py), starting the live scoreboard (tools/live_wake.py), and the workflow files themselves. No network:
+the repositories are folders made here and GitHub is a stand-in. A few seconds.
+
+    python tools/test/check_nightly.py
+"""
+import datetime as dt
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import live_wake as LW  # noqa: E402
+import nightly_health as H  # noqa: E402
+import run_watch as RW  # noqa: E402
+
+n = fails = 0
+
+
+def ok(cond, msg):
+    global n, fails
+    n += 1
+    if not cond:
+        fails += 1
+        print("FAIL", msg)
+
+
+T0 = dt.datetime(2027, 1, 10, 10, 0, tzinfo=dt.timezone.utc)
+hours = lambda k: dt.timedelta(hours=k)   # noqa: E731
+FULL = ["checks", "held"]
+
+# ---------------------------------------------------------------- 1. who is told what, and when
+
+
+def nights(seq, event="schedule", actor="owner", every=12, end="2027-04-10", health=None, start=T0):
+    """Runs the verdict over a row of nights: each {"p": problems, "built": hours ago, "site": ..., "fx": ..., "ran": ...}.
+    Returns [(hours since the start, failed, lines)] and the health file at the end."""
+    health, out = health or {}, []
+    for i, x in enumerate(seq):
+        now = start + hours(i * every)
+        pub = {"built": now - hours(x.get("built", 0)), "fetched": now - hours(x.get("fx", 0)), "end": end}
+        site = None if x.get("site", 0) is None else now - hours(x.get("site", x.get("built", 0)))
+        health, lines, fail = H.verdict({"ran": x.get("ran", FULL), "problems": x.get("p", {})}, health, pub, site, now,
+                                        x.get("event", event), x.get("actor", actor))
+        out.append((i * every, fail, lines))
+    return out, health
+
+
+red = lambda out: [h for h, f, _ in out if f]   # noqa: E731
+
+out, h = nights([{}, {}, {}])
+ok(red(out) == [] and h == {"problems": {}} and "Nothing needs a look" in out[0][2][0], "quiet nights: no email, nothing on file")
+
+bad = {"checks:check_season": "check_season.js: FAIL optimal bench"}
+out, h = nights([{"p": bad}, {}, {"p": bad}, {}])
+ok(red(out) == [] and h["problems"] == {}, "a check that fails one night and passes the next: no email (35 of those in December 2026)")
+ok(any(x.startswith("::warning") for x in out[0][2]), "... but the run says so in yellow")
+
+out, h = nights([{"p": bad}] * 40)   # twenty days
+r = red(out)
+ok(r and 48 <= r[0] <= 60 and len(r) == 3 and all(160 <= b - a <= 180 for a, b in zip(r, r[1:])), f"a check failing for twenty days: told after two days, then weekly ({r})")
+
+down = {"build": "The data build stopped: nhl_api.IncompleteReport: stats_skater_summary"}
+out, h = nights([{"p": down, "ran": [], "built": 12 * i + 12} for i in range(3)] + [{}])
+ok(red(out) == [], "the NHL's servers down for a day and a half: no email")
+out, h = nights([{"p": down, "ran": [], "built": 12 * i + 12} for i in range(6)])
+r = red(out)
+ok(len(r) == 1 and 24 <= r[0] <= 48, f"... down for three days: one email ({r})")
+ok("The site's data is from" in " ".join(out[r[0] // 12][2]) and "IncompleteReport" in " ".join(out[r[0] // 12][2]), "... that says since when, and why")
+
+out, h = nights([{"site": 12 * i + 12, "built": 0} for i in range(6)])
+ok(len(red(out)) == 1 and any("deployment" in x for o in out for x in o[2]), "data saved every night but the site not updated: told")
+out, h = nights([{"site": None}] * 6)
+ok(red(out) == [], "the site can't be read from the job: judged by the repository, no false email")
+
+out, h = nights([{"fx": 12 * i + 12} for i in range(8)])
+r = red(out)
+ok(len(r) == 1 and 48 <= r[0] <= 60 and "FANTRAX_API_KEY" in " ".join(out[r[0] // 12][2]), f"an expired Fantrax key: told once after two and a half days, with what to do ({r})")
+out, h = nights([{"fx": 12 * i + 12} for i in range(20)], end="2026-12-01")
+ok(red(out) == [], "... in the summer: ten days without Fantrax tell nobody")
+out, h = nights([{"fx": 12 * i + 12} for i in range(34)], end="2026-12-01")
+ok(len(red(out)) == 1, "... but two weeks do")
+
+out, h = nights([{"p": down, "ran": [], "built": 12 * i + 12, "event": "workflow_dispatch", "actor": "github-actions[bot]"} for i in range(6)])
+ok(red(out) == [] and "told" not in h["problems"]["site"], "a run the live scoreboard started: never counted as told, GitHub emails nobody about it")
+out, h = nights([{"p": down, "ran": [], "built": 84}], health=h, start=T0 + hours(72))
+ok(red(out) == [0], "... the next one GitHub's timer starts does the telling")
+
+out, _ = nights([{"p": {"build": "The data build stopped: KeyError: 'teams'"}, "ran": [], "event": "push"}])
+ok(red(out) == [0], "a person changed the settings and the build stopped: told at once")
+out, _ = nights([{"p": down, "ran": [], "event": "push"}])
+ok(red(out) == [], "... unless it was the NHL's servers")
+out, _ = nights([{"p": {"gate": "tonight has 100 players, the site 1300"}, "event": "workflow_dispatch"}])
+ok(red(out) == [0], "a person's run that the data gate held back: told at once")
+
+held = {"held:MoneyPuck shot quality": "Last good MoneyPuck shot quality kept: 3 players"}
+out, h = nights([{"p": held}, {"p": held}, {"p": dict(down), "ran": [], "built": 12}, {"p": held}])
+ok(h["problems"]["held:MoneyPuck shot quality"]["since"] == "2027-01-10T10:00Z", "a night on which the build stopped says nothing about an older problem: it keeps its date")
+out, h2 = nights([{}], health=h, start=T0 + hours(48))
+ok(h2["problems"] == {}, "... and it goes when a whole run doesn't have it")
+_, a = nights([{"p": bad}] * 3)
+_, b = nights([{"p": bad}], health=a, start=T0 + hours(36))
+ok(a == b, "a problem that lasts doesn't rewrite the file every night")
+
+os.environ["FANTRAX_API_KEY"] = "s3cretkey"
+c = H.clean("x https://a.b/c?sport=NHL&apiKey=zzz&y=1 s3cretkey\n\x1b[31mred")
+del os.environ["FANTRAX_API_KEY"]
+ok("zzz" not in c and "s3cret" not in c and "\n" not in c and "\x1b" not in c, f"no key in what is written down ({c})")
+
+# the real file, and the command line as the workflow calls it
+with open(os.path.join(ROOT, "data", "league.js"), encoding="utf-8") as f:
+    pub = H.published(f.read())
+ok(all(pub.values()) and pub["fetched"] <= pub["built"] + hours(24) and re.fullmatch(r"20\d\d-0[345]-\d\d", pub["end"]), f"data/league.js: built, Fantrax's last answer and the season's last day are found ({pub})")
+with tempfile.TemporaryDirectory() as tmp:
+    for d in ("data", "config", "tools/cache"):
+        os.makedirs(os.path.join(tmp, d))
+    with open(os.path.join(tmp, "data", "league.js"), "w") as f:
+        f.write('DP.meta={"built":"2027-01-08T10:30","weeks":[{"end":"2027-04-10"}]};\nDP.nhl={};\nDP.league={"fantrax":{"a":{},"fetched":"2027-01-08T10:20Z"}};\n')
+    with open(os.path.join(tmp, "config", "league.json"), "w") as f:
+        f.write("{}")
+    with open(os.path.join(tmp, "tools", "cache", "data_gate.json"), "w") as f:
+        json.dump(["Last good shot quality kept: 3 players tonight, 800 on the site", "Daily Faceoff injuries not used: 2 rows"], f)
+    env = dict(os.environ, DP_ROOT=tmp, GITHUB_OUTPUT=os.path.join(tmp, "out"), GITHUB_EVENT_NAME="schedule", GITHUB_ACTOR="x")
+    go = lambda *a, **k: subprocess.run([sys.executable, os.path.join(ROOT, "tools", "nightly_health.py"), *a], env=dict(env, **k), capture_output=True, text=True)   # noqa: E731
+    go("note", "build", "The data build stopped: x\ny")
+    go("gate")
+    go("out")
+    line = open(env["GITHUB_OUTPUT"]).read()
+    ok(line.count("\n") == 1 and set(json.loads(line[6:])["problems"]) == {"build", "held:shot quality", "held:Daily Faceoff injuries"}, f"the notes travel as one line ({line.strip()[:200]})")
+    codes = [go("verdict", NOTES=line[6:], DP_NOW=t).returncode for t in ("2027-01-09T12:00Z", "2027-01-10T12:00Z", "2027-01-10T22:00Z")]
+    ok(codes == [0, 1, 0], f"the verdict's exit codes over three runs ({codes})")
+    r = go("verdict", NOTES="", DP_NOW="2027-01-08T12:00Z")
+    ok(r.returncode == 0 and "stopped before its end" in r.stdout, "a refresh job that died without a word: noted, no email the first time")
+
+# ---------------------------------------------------------------- 2. saving to main while others push
+SH = lambda cmd, cwd, **k: subprocess.run(["bash", "-c", cmd], cwd=cwd, capture_output=True, text=True, env=dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", **k))   # noqa: E731
+ME = "git config user.name t && git config user.email t@example.com"
+with tempfile.TemporaryDirectory() as tmp:
+    SH(f"git init -q --bare -b main o.git && git clone -q o.git a && cd a && {ME} && git checkout -q -b main; for i in 1 2 3; do echo $i > f$i; git add -A; git commit -qm c$i; done; git push -q origin main; cd .. && git clone -q o.git b && cd b && {ME}", tmp)
+    push = lambda d: SH(f"bash {ROOT}/tools/push_main.sh", os.path.join(tmp, d), PUSH_WAIT="0")   # noqa: E731
+    main_has = lambda f: SH(f"git show main:{f}", os.path.join(tmp, "o.git")).stdout.strip()   # noqa: E731
+    clone = f"git clone -q --depth 1 file://{tmp}/o.git"   # (GitHub's checkout is one commit deep)
+    SH(f"{clone} n1 && cd n1 && {ME} && echo night > f1 && git commit -qam n", tmp)
+    SH("echo other > f2 && git commit -qam o && git push -q origin main", os.path.join(tmp, "b"))
+    r = push("n1")
+    ok(r.returncode == 0 and main_has("f1") == "night" and main_has("f2") == "other", f"somebody pushed another file meanwhile: both are on main ({r.stdout + r.stderr})")
+    SH(f"{clone} n2 && cd n2 && {ME} && printf 'a\\nb\\n' > f1 && git commit -qam n", tmp)
+    SH("git pull -q && echo newer > f1 && git commit -qam o && git push -q origin main", os.path.join(tmp, "b"))
+    r = push("n2")
+    ok(r.returncode == 1 and main_has("f1") == "newer" and SH("git status --porcelain; ls .git/rebase-merge 2>/dev/null", os.path.join(tmp, "n2")).stdout == "", f"... the same file: theirs stays, exit 1, nothing half done ({r.stdout + r.stderr})")
+    SH(f"{clone} n3 && cd n3 && {ME} && echo x > f3 && git commit -qam n && git remote set-url origin /nowhere", tmp)
+    ok(push("n3").returncode == 1, "GitHub not there: exit 1")
+
+# ---------------------------------------------------------------- 3. the watch over the jobs that never fail a run
+
+
+def github(runs, fails_=()):
+    """A stand-in: runs = [(hours ago, conclusion of the job)], fails_ = failed timed runs of the watching workflow."""
+    def get(path):
+        if "event=schedule&status=failure" in path:
+            return {"workflow_runs": [{"created_at": (T0 - hours(k)).isoformat()} for k in fails_]}
+        if path.startswith("workflows/"):
+            return {"workflow_runs": [{"id": i, "created_at": (T0 - hours(k)).isoformat()} for i, (k, _) in enumerate(runs)]}
+        return {"jobs": [{"name": "score", "conclusion": runs[int(path.split("/")[1])][1]}]}
+    return get
+
+
+F, S = "failure", "success"
+ok(RW.failing_since("x.yml", "score", 24, T0, github([(1, F), (6, F), (12, F), (20, F)])) == (T0 - hours(20), 4), "every run of the day failed: said, with the first")
+ok(RW.failing_since("x.yml", "score", 24, T0, github([(1, F), (6, S), (12, F), (20, F)])) is None, "... one of them worked: fine")
+ok(RW.failing_since("x.yml", "score", 24, T0, github([(1, F), (2, F), (3, F)])) is None, "... only for three hours: not yet")
+ok(RW.failing_since("x.yml", "score", 24, T0, github([(1, "cancelled"), (2, None), (20, F)])) is None, "cancelled runs say nothing")
+ok(RW.told("x.yml", T0, github([], [100])) and not RW.told("x.yml", T0, github([], [165])), "told again after a week")
+
+# ---------------------------------------------------------------- 4. starting the live scoreboard
+for status, want in ((["completed", "in_progress"], False), (["completed", "pending"], False), (["completed"], True), ([], True)):
+    calls = []
+
+    def call(path, body=None):
+        calls.append(path)
+        return {"workflow_runs": [{"status": s} for s in status]} if path.startswith("runs") else {}
+    ok(LW.wake(call, lambda m: None, lambda s: None) is want and ("dispatches" in calls) is want, f"live scoreboard with runs {status}: started = {want}")
+
+
+def down_call(path, body=None):
+    raise OSError("down")
+
+
+ok(LW.wake(down_call, lambda m: None, lambda s: None) is False, "GitHub not answering: no start, no error")
+
+# ---------------------------------------------------------------- 5. the workflow files
+try:
+    import yaml
+except ImportError:
+    yaml = None   # (GitHub's Python for the nightly has none: the files are read when this runs on a computer)
+if yaml:
+    W = {os.path.basename(p): yaml.safe_load(open(p, encoding="utf-8")) for p in glob.glob(os.path.join(ROOT, ".github", "workflows", "*.yml"))}
+    on = lambda w: W[w].get("on") or W[w].get(True) or {}   # noqa: E731  (YAML reads the word "on" as true)
+    for name, w in W.items():
+        ids = set()
+        for job, j in w["jobs"].items():
+            ok("timeout-minutes" in j or name == "live-score.yml", f"{name}, {job}: a time limit")
+            for s in j["steps"]:
+                ids.add(s.get("id"))
+                if "run" in s:
+                    r = subprocess.run(["bash", "-n"], input=s["run"], capture_output=True, text=True)
+                    ok(r.returncode == 0, f"{name}, {job}: {s.get('name')}: {r.stderr[:200]}")
+                    for f in re.findall(r"(?:python3?|node|bash)(?: -u)? (tools/[\w/]+\.\w+)", s["run"]):
+                        ok(os.path.exists(os.path.join(ROOT, f)), f"{name} runs {f}, which isn't there")
+        used = set(re.findall(r"steps\.(\w+)\.", json.dumps(w["jobs"])))
+        ok(used <= ids, f"{name}: a step that isn't there is asked for ({used - ids})")
+    ok("schedule" not in on("live-score.yml") and "schedule" in on("live-wake.yml"), "the timer starts live-wake.yml, never the scoreboard itself (its waiting starts were cancelled, 38 in twelve days)")
+    j = W["refresh-data.yml"]["jobs"]
+    ok(j["refresh"]["continue-on-error"] is True and j["verdict"]["needs"] == "refresh" and j["verdict"]["if"] == "always()" and "continue-on-error" not in j["verdict"], "the refresh never fails its run; the verdict can")
+    ok(j["refresh"]["steps"][0]["with"]["ref"] == "main", "the refresh builds on main as it is now, not on the commit it was queued with")
+    ok(j["refresh"]["steps"][-1]["if"] == "always()", "the notes are handed over whatever happened")
+    for w, job in (("alerts.yml", "alerts"), ("live-score.yml", "score")):
+        ok(W[w]["jobs"][job].get("continue-on-error"), f"{w}: a failed run is made up for by the next one, no email")
+        ok(any(re.search(rf"run_watch\.py {re.escape(w)} {job}\b", json.dumps(x)) for x in W.values()), f"... and somebody watches {w}")
+
+print(f"check_nightly: {n - fails}/{n} ok")
+sys.exit(1 if fails else 0)
