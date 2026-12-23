@@ -1361,6 +1361,10 @@
     p.pv = pr.pros ? pr.pros.peak : 0;
     return p;
   }
+  // a season the model re-signs him for ('RFA 3yr', 'ELC ext' in E.costPath): the team can say no, so it is never worth less
+  // than nothing. Not the contract type 'RFA1', this season's status of a deal already signed (it matched too until
+  // 2026-12-23: 11 players' overpaid 2026-27 season counted as 0, Zegras 1.1 too high)
+  var DECLINE = /^(RFA |ELC ext)/;
   // a 7-season WAR path -> dynasty value: each season's WAR net of the cap cost of the contract path, discounted
   function valueYears(p, war, cp, rem) {
     var d = E.DISCOUNT, lam = E.LAMBDA, minS = E.RULES.minSalary;
@@ -1373,7 +1377,7 @@
       if (c === null) c = minS;                                     // free agent: signable near the minimum
       var cap = Math.max(0, c - minS) / E.dpwY(y);                  // cap cost in win units (a $ buys less as the cap rises)
       val = w - lam * cap;
-      if (/^(RFA|ELC ext)/.test(cp.status[y]) && val < 0) val = 0;   // team simply declines the RFA
+      if (DECLINE.test(cp.status[y]) && val < 0) val = 0;   // team simply declines the RFA
       if (cp.status[y] === 'contract' || cp.status[y] === p.ct) {  // can drop: 50% dead cap (free for FA contracts)
         val = Math.max(val, E.deadCapCounts(p) ? -lam * E.RULES.deadCapPct * c / E.dpwY(y) : 0);
       }
@@ -2003,7 +2007,7 @@
       if (!p.gm && y > 0) continue;
       if (c === null) c = minS;
       var dy = E.dpwY(y), val = w - L.lam * Math.max(0, c - minS) / dy;
-      if (/^(RFA|ELC ext)/.test(p.yStatus[y]) && val < 0) val = 0;
+      if (DECLINE.test(p.yStatus[y]) && val < 0) val = 0;
       if (p.yStatus[y] === 'contract' || p.yStatus[y] === p.ct) val = Math.max(val, E.deadCapCounts(p) ? -L.lam * E.RULES.deadCapPct * c / dy : 0);
       void dpw;
       v += Math.pow(L.disc, y) * val * (y === 0 ? L.now * rem : 1);
