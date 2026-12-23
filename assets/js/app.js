@@ -431,7 +431,9 @@
     var was = null;
     U.qsa('#main .card[data-fold]:not([data-fw])').forEach(function (c) {
       var h = U.qs('h2, h3', c); if (!h || h.parentNode !== c) return;
-      var name = h.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
+      // (its name without what changes in it: "3 changes", a lock time; with them an open card closed when one was made)
+      var t = h.cloneNode(true); U.qsa('.badge, .small', t).forEach(function (x) { x.remove(); });
+      var name = t.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
       c.setAttribute('data-fw', '1'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-label', 'Show or hide: ' + name);
       if (!was) was = folds();
       if (was.indexOf(k) >= 0) c.classList.add('fo');

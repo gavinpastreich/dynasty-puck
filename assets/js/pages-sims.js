@@ -113,7 +113,7 @@
         var X = DP.scoutData(us, wi);
         var se = DP.scoutSeason(X);
         U.qs('#m-beat', el).innerHTML = DP.scoutLineup(X);
-        box.innerHTML = se ? '<div class="card" data-fold="Their record, last three weeks and rank in every category">' + se + '</div>' : '';
+        box.innerHTML = se ? '<div class="card" id="m-season" data-fold="Their record, last three weeks and rank in every category">' + se + '</div>' : '';
         setTimeout(function () { var alt = U.qs('#m-alt', el); if (alt && document.body.contains(alt)) alt.innerHTML = DP.scoutOdds(X); }, 20);   // (its own turn: thousands of simulated weeks)
       }, 20);
       var go = function (o) { DP.go('matchup', null, Object.assign({ w: w, a: a, b: b, x: x0, inj: q.inj, set: q.set }, o)); };

@@ -224,7 +224,7 @@
     if (DP.iceLine) h += DP.iceLine(p);
     // on a wide page the longer notes go under a short Dynasty outlook (no contract decision in it): this card ran
     // twice as long as the one beside it
-    var dec = DP.decisionHtml ? DP.decisionHtml(p) : '', side = !!(full && Y && U.vw() > 1350 && !/<table/.test(dec)), more = '', apart = side || !!(full && U.vw() <= 700);   // (on a phone they are a closed card of their own)
+    var dec = DP.decisionHtml ? DP.decisionHtml(p) : '', side = !!(full && Y && U.vw() > 1350 && !/<table/.test(dec)), more = '', apart = side || !!(full && Y && U.vw() <= 700);   // (on a phone they are a closed card of their own, once he has NHL games this season: without any there is a line at most)
     if (DP.fillShots) more += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
     if (DP.fillEdge) more += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"></div>';
     if (!apart) { h += more; more = ''; }
@@ -262,18 +262,18 @@
       h += '<p class="note">Prospect model: ' + esc(pr.basis) + (pr.line ? ' · best recent line ' + esc(U.season(pr.line.season)) + ' ' + esc(pr.line.lg) + ' ' + pr.line.pts + ' pts in ' + pr.line.gp + ' GP (NHLe pace ' + U.fmt(pr.line.pace, 0) + ' pts/82)' : '') +
         (pr.peakPts ? ' · peak ~' + U.fmt(pr.peakPts, 0) + ' pts/82' : '') + ' · P(NHL regular) ' + U.pct(pr.p) + ' · ETA ' + (pr.eta === 0 ? 'now' : E.YEARS[Math.min(6, pr.eta)]) + '.</p>';
     }
-    h += (apart && more ? '</div><div class="card"' + (side ? '' : ' data-fold="Shot quality, skating and shot speed, what age does to players like him"') + '><h3>More numbers</h3>' + more : '') + (side ? '</div>' : '') + '</div></div>';
+    h += (apart && more ? '</div><div class="card"' + (side ? '' : ' data-fold="' + (p.G ? 'Shot quality, high-danger saves and goal support' : 'Shot quality, skating and shot speed, how Tk and Cor are projected') + '"') + '><h3>More numbers</h3>' + more : '') + (side ? '</div>' : '') + '</div></div>';
 
     // history tables (on a phone these start as a heading and a line: app.js foldCards)
     var fold = function (t) { return full ? ' data-fold="' + esc(t) + '"' : ''; }, H = p.h || [], hl = H[H.length - 1], nh = H.length + (H.length === 1 ? ' season' : ' seasons');
     h += '<div class="u-mt grid g2">';
     if (p.h && p.h.length && !p.G) {
-      h += '<div class="card"' + fold(nh + '; ' + U.season(hl[0]) + ': ' + U.fmt(hl[2]) + ' G, ' + U.fmt(hl[3]) + ' A in ' + hl[1] + ' games') + '><h3>NHL category history</h3><div class="hint">NHL stats API. Cor for seasons before 2025-26 is the Fantrax-equivalent estimate (see methods).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">PIM</th><th class="num">SOG</th><th class="num">STP</th><th class="num">Hit</th><th class="num">Blk</th><th class="num">Tk</th><th class="num">Cor</th></tr></thead><tbody>' +
+      h += '<div class="card"' + fold(nh + '; ' + U.season(hl[0]) + ': ' + U.fmt(hl[2]) + ' G, ' + U.fmt(hl[3]) + ' A in ' + hl[1] + (hl[1] === 1 ? ' game' : ' games')) + '><h3>NHL category history</h3><div class="hint">NHL stats API. Cor for seasons before 2025-26 is the Fantrax-equivalent estimate (see methods).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">PIM</th><th class="num">SOG</th><th class="num">STP</th><th class="num">Hit</th><th class="num">Blk</th><th class="num">Tk</th><th class="num">Cor</th></tr></thead><tbody>' +
         p.h.map(function (r) { return '<tr><td class="nw">' + U.season(r[0]) + '</td><td>' + esc(r[13]) + '</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 14].map(function (i) { return '<td class="num">' + U.fmt(r[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
       var ser = p.h.map(function (r) { return r[1] ? (r[2] + r[3]) / r[1] * 82 : null; });
       h += C.lines(p.h.map(function (r) { return U.season(r[0]); }), [{ name: 'Points per 82', values: ser }, { name: 'SOG per 82 ÷ 5', values: p.h.map(function (r) { return r[1] ? r[5] / r[1] * 82 / 5 : null; }), color: 'var(--s3)' }], { height: 150, title: 'NHL scoring pace' }) + '</div>';
     } else if (p.h && p.h.length && p.G) {
-      h += '<div class="card"' + fold(nh + '; ' + U.season(hl[0]) + ': ' + U.rate(hl[4]) + ' in ' + hl[1] + ' games') + '><h3>NHL goalie history</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SHO</th></tr></thead><tbody>' +
+      h += '<div class="card"' + fold(nh + '; ' + U.season(hl[0]) + ': ' + U.rate(hl[4]) + ' in ' + hl[1] + (hl[1] === 1 ? ' game' : ' games')) + '><h3>NHL goalie history</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SHO</th></tr></thead><tbody>' +
         p.h.map(function (r) { return '<tr><td class="nw">' + U.season(r[0]) + '</td><td>' + esc(r[7]) + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3].toFixed(2) + '</td><td class="num">' + U.rate(r[4]) + '</td><td class="num">' + r[5] + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     }
     // the development curve and career-by-league cards: filled again once the older career lines arrive (DP.withCareer)

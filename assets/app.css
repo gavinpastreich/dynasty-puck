@@ -1176,15 +1176,15 @@ details.card.fold[open] > summary::after { transform: translateY(-20%) rotate(22
 /* phones: a card after the first ones is its heading and a line on what is inside until it is tapped (app.js foldCards) */
 @media screen and (max-width: 700px) {
   .card[data-fold] { position: relative; }
-  .card[data-fold] > :is(h2, h3) { margin: 0; padding-right: 34px; flex-wrap: nowrap; }
-  .card[data-fold] > :is(h2, h3)::after { content: ''; position: absolute; right: 18px; top: 20px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-  .card[data-fold].fo > :is(h2, h3)::after { top: 25px; transform: rotate(225deg); }
-  .card[data-fold].fo > :is(h2, h3) { margin-bottom: 8px; }
-  .card[data-fold]:not(.fo) { min-height: 0; } .card[data-fold]:not(.fo) > :not(h2, h3) { display: none !important; }
+  .card[data-fold] > :is(h2, h3:first-child) { margin: 0; padding-right: 34px; flex-wrap: nowrap; }
+  .card[data-fold] > :is(h2, h3:first-child)::after { content: ''; position: absolute; right: 18px; top: 20px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .card[data-fold].fo > :is(h2, h3:first-child)::after { top: 25px; transform: rotate(225deg); }
+  .card[data-fold].fo > :is(h2, h3:first-child) { margin-bottom: 8px; }
+  .card[data-fold]:not(.fo) { min-height: 0; } .card[data-fold]:not(.fo) > :not(h2, h3:first-child) { display: none !important; }
   .card[data-fold]:not(.fo)::after { content: attr(data-fold); display: block; margin-top: 3px; padding-right: 34px; color: var(--muted); font-size: var(--fs-sm); }
   .card.flush[data-fold]:not(.fo)::after { padding: 0 48px var(--s-4) var(--s-4); }
   .fold-b { display: block; position: absolute; inset: 0; z-index: 1; background: none; border: 0; border-radius: inherit; }
-  .card[data-fold].fo > :is(h2, h3) .fold-b { bottom: auto; height: 48px; }
+  .card[data-fold].fo > :is(h2, h3:first-child) .fold-b { bottom: auto; height: 48px; }
 }
 details.card.flush.fold > summary { padding: 14px 48px 14px 16px; }
 details.card.fold[open] > summary { margin-bottom: 8px; }
