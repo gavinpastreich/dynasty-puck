@@ -90,7 +90,7 @@
   };
   // a page put away: its old name still finds the page that took its place
   DP.OLD_NAMES = {}; PARKED.forEach(function (x) { DP.OLD_NAMES[x[0]] = x[2]; });
-  function movedTo(r, q, arg) { var f = DP.MOVED[r], g = DP.MOVED_PART[r]; return f && !(DP.pages || {})[r] ? f(q || {}, arg) : g ? g(q || {}, arg) : null; }
+  function movedTo(r, q, arg) { if (r in {}) return null; var f = DP.MOVED[r], g = DP.MOVED_PART[r]; return f && !(DP.pages || {})[r] ? f(q || {}, arg) : g ? g(q || {}, arg) : null; }
   // where an old link inside the site (an earlier update in the list, say) goes now: 'moves?team=SPG' -> '#/feed?view=moves&team=SPG'
   DP.linkNow = function (l) { var h = U.parseHash('#/' + l), m = movedTo(h.route, h.q, h.arg); return m ? U.hash(m[0], m[2] || null, m[1]) : '#/' + l; };
   DP.routeNow = function (r) { var m = movedTo(r); return m ? m[0] : r; };   // where a page saved under its old name is now
@@ -246,6 +246,10 @@
   //   - going Back or Forward to a page puts you where you were on it; a new page starts at the top
   var nav = { i: 0, pos: {}, want: null, token: 0 };
   function stamp(extra) { try { history.replaceState(Object.assign({ i: nav.i }, extra || {}), ''); } catch (e) { /* ignore */ } }
+  // Closing a dialog steps the history back once (ui.closeModal), and the browser takes a moment to do it: a page opened in
+  // that moment is what gets undone (Safari takes longest). nav.gone: that page; nav.done: when such a step has just landed
+  function reopen(h) { nav.redo = h; location.hash = h; }
+  function ownBack() { return ui.selfBack && Date.now() - ui.selfBack < 5000; }
   function navInit() {
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
     if (history.state && typeof history.state.i === 'number') nav.i = history.state.i; else stamp();
@@ -262,13 +266,24 @@
       nav.i = s.i; nav.want = nav.pos[s.i] === undefined ? null : nav.pos[s.i];
       // the Back that closing a dialog made itself: a dialog opened right after it (a card's Add opens the claim dialog)
       // is a new one, so it gets its own history entry instead of being closed by this Back (14th usability test)
-      if (ui.selfBack) { ui.selfBack = false; if (open && ui.onModal) ui.onModal(); return; }
+      if (ownBack()) {
+        ui.selfBack = 0; if (open && ui.onModal) ui.onModal();
+        if (nav.gone && location.hash !== nav.gone) reopen(nav.gone);   // it undid the page opened meanwhile
+        else nav.done = Date.now();
+        nav.gone = ''; return;
+      }
       if (open) ui.closeModal(true);
       else if (s.dpModal) { try { if (dir < 0) history.back(); else history.forward(); } catch (e) { /* ignore */ } } // a closed card's leftover entry: step over it
     });
   }
-  function onHash() {
-    var s = history.state, back = s && typeof s.i === 'number';
+  function onHash(e) {
+    var s = history.state, back = s && typeof s.i === 'number', to = e && e.newURL && e.newURL.indexOf('#') >= 0 ? e.newURL.slice(e.newURL.indexOf('#')) : '';
+    if (to && to !== location.hash) {
+      if (back && nav.done && Date.now() - nav.done < 1000) { nav.done = 0; reopen(to); return; }
+      if (nav.redo === location.hash) return;   // the step back itself: the page opened again is about to be drawn
+    }
+    nav.redo = '';
+    if (!back && ownBack()) nav.gone = location.hash;
     if (!back) { nav.i++; stamp(); nav.want = null; }
     ui.closeModal(true); U.qs('#picker-bg').classList.remove('open'); // following a link out of a card closes it
     var want = back ? nav.want : null;

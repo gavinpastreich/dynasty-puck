@@ -82,6 +82,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await ph.selectOption('#aur-lt', T.t); await ph.fill('#aur-lp', pw(T.name)); await ph.click('#aur-lf2 button'); await ph.waitForFunction(() => DP.AU.live === 'live');
   await go(ph, 'auction-plan', '.aur-gpr');
   ok(await rows.count() === 5 && await rows.nth(0).locator('[data-gpi=s]').inputValue() === '5.2' && /as it stands/.test(await text(ph, '#aur-gps')) && !/isn't open/.test(await text(ph, '#aur-gpn')), 'signed in to the real auction, the plan made before it is there');
+  await act(cm, { type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } });   // (run between midnight and 8 AM Eastern, nothing would sell)
   const st = await act(cm, { type: 'cm.start' }); if (!st.ok) await act(cm, { type: 'cm.start', force: true });
   const R = await cm.evaluate((t) => { const S = DP.AU.state(); return S.teams.filter((x) => x.t !== t).sort((a, b) => DPA.capFor(S, b.t, '') - DPA.capFor(S, a.t, ''))[0]; }, T.t);
   const rv = await mk('rival'); await rv.goto(URL0 + '/#/auction-setup'); await rv.waitForSelector('#aur-lt');

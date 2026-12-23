@@ -38,7 +38,7 @@ To bid from your phone as well, open the link there and sign in as your team.
 ## During the test
 
 - Everyone has a **🧪 Things to try** list on the Room page. It ticks itself as things happen: put a player up, set a private max, get
-  outbid, bid too much, lock the phone and come back, and so on. Yours has a few extra: pause, change the clocks, undo a bid.
+  outbid, bid too much, turn on the sounds, lock the phone and come back, and so on. Yours has a few extra: pause, change the clocks, undo a bid.
 - On the **Commissioner** page, from the top:
   - **Pause** stops every clock, and everyone sees your reason. **Resume** asks how many minutes every player gets at least; press OK for
     the usual.
@@ -71,6 +71,8 @@ An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a se
 - On a `trycloudflare.com` address the top of the room says **Connected (checking every few seconds)** rather than **Live**: these
   addresses hold live updates back, so the room asks for news every 3.5 seconds instead. Bids show up to four seconds late, and
   nothing else is different.
+- **Sounds** (🔔 Alerts, "Turn all on") are for the room open on the screen: try them on an iPhone and an Android phone, with the phone
+  on silent and off it, and after locking it for a minute. They've only been tested in Chrome on a computer so far.
 - Alerts with the room closed work in a test too (🔔 Alerts, "Send a test"). On an iPhone the site has to be on the Home Screen first; the room
   says how.
 - A test and the real auction are separate from the start: a test can't be turned into the real one, and the computer never plays
@@ -78,5 +80,5 @@ An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a se
 
 What was checked here: the whole evening in a browser against the computer's teams
 (`tools/test/auction_testnight_browser_check.js`), the server's side and the starter with a stand-in for `cloudflared`
-(`tools/test/check_auction_testnight.js`). **Not yet tried:** the real `cloudflared` address and a real Codespace. Try it alone once before you
-invite people.
+(`tools/test/check_auction_testnight.js`), and the Codespace's setup command and starter in the same system image a Codespace uses.
+**Not yet tried:** a real `trycloudflare.com` address. Try it alone once before you invite people.

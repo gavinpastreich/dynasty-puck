@@ -2,8 +2,9 @@
    to cost, a target price and the price to stop at, a budget by position, and what it all adds up to. The same numbers show
    on the player's card in the room, and a bid past the stop asks once.
    Private: kept on this device (U.store), one plan per auction and team. Nothing here is ever sent anywhere; a code to copy
-   and paste takes it to a second device. Before the auction exists it works from HQ's projected pool (AU.hqSetup). The room
-   and the drawing helpers (AU.h) are in pages-auctionroom.js; the money sums are the rules engine's own (auction-core.js). */
+   and paste takes it to a second device. Before the auction exists it works from HQ's projected pool (AU.hqSetup) and the
+   calls the manager picked in the Offseason Planner (DP.planPaths); the planner adds targets to this same plan (DP.myPlan).
+   The room and the drawing helpers (AU.h) are in pages-auctionroom.js; the money sums are the rules engine's own (auction-core.js). */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, A = window.DPA, AU = DP.AU;
@@ -16,11 +17,12 @@
   function own(n) { return n + (/s$/.test(n) ? '\'' : '\'s'); }
 
   // ------------------------------------------------------------------ which auction, which team
-  // before there is one (or signed out of it): the auction HQ would set up today, kept while HQ's data stays the same
+  // before there is one (or signed out of it): the auction HQ would set up today, with this team's calls as picked in the
+  // Offseason Planner, kept while HQ's data and those calls stay the same
   var HQS = { k: null, S: null };
-  function hqState() {
-    var k = DP.E.version + '|' + String(U.fxDate());
-    if (HQS.k !== k) HQS = { k: k, S: A.create(AU.hqSetup(), Date.now()) };
+  function hqState(t) {
+    var paths = t && DP.planPaths && DP.E.rosters[t] ? DP.planPaths(t) : {}, k = DP.E.version + '|' + String(U.fxDate()) + '|' + JSON.stringify(paths);
+    if (HQS.k !== k) HQS = { k: k, S: A.create(AU.hqSetup({ paths: paths }), Date.now()) };
     return HQS.S;
   }
   // real: the plan for the real auction, looked at from the practice room or a test auction
@@ -30,7 +32,7 @@
       var prac = AU.conn.mode === 'practice';
       c = { live: true, S: AU.state(), v: v, me: t || team || DP.state.team || '', mine: !!t, trial: prac ? 'practice room' : v.settings.test ? 'test auction' : '', id: prac ? 'practice' : v.id, main: 'dp-' + v.settings.firstSeason };
     } else {
-      var S = hqState(); c = { live: false, S: S, v: null, me: team || DP.state.team || t || '', mine: false, trial: '', id: S.id, main: S.id };
+      var who = team || DP.state.team || t || '', S = hqState(who); c = { live: false, S: S, v: null, me: who, mine: false, trial: '', id: S.id, main: S.id };
     }
     if (!A.team(c.S, c.me)) c.me = '';
     return c;
@@ -40,7 +42,8 @@
   // {L: [{id, n, t: target, s: stop, o: the stop already gone past on purpose}], B: {F, D, G: budget}, at}, money in $0.01M; a
   // price not typed is null (HQ's suggestion then stands in, and says so). The practice room and a test auction show the real
   // plan until something is changed there; from then on they have a copy of their own
-  var MEM = {}, redraw = null;
+  var MEM = {}, redraw = null, watching = [];
+  function moved() { watching = watching.filter(function (f) { return f() !== false; }); }
   function kOf(id, t) { return 'aur_plan_' + id + '_' + t; }
   function tidy(x) {
     if (!x || typeof x !== 'object' || !Array.isArray(x.L)) return null;
@@ -58,8 +61,9 @@
     if (!c.me) return;
     var P = JSON.parse(JSON.stringify(planOf(c))), k = kOf(c.id, c.me); fn(P); P.at = Date.now(); MEM[k] = P;
     if (!U.store.set(k, P)) U.toast('This browser isn\'t keeping anything (a private window, or it\'s out of room), so the plan is gone when you close it. Copy it first: "Move it to another device"', 7000);
+    moved();
   }
-  window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('aur_plan_') >= 0) { MEM = {}; if (redraw) redraw(); } });
+  window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('aur_plan_') >= 0) { MEM = {}; if (redraw) redraw(); moved(); } });
 
   // ------------------------------------------------------------------ a target against the auction as it stands
   // HQ's starting suggestion: the target is its estimate, the stop the top of the range half the players land in (3 in 4 went
@@ -72,8 +76,9 @@
     if (d && d.void) d = null;
     var x = { r: r, i: i, id: r.id, n: q.n || r.n || hq.n || r.id, v: q.v || 0, k: A.sheetPos(q.pos || hq.pos) || 'F', q: q, L: L, d: d, cl: cl, lead: !!L && L.by === c.me }, g = hint(S, x.v);
     x.t = r.t || (r.s ? Math.min(g.t, r.s) : g.t); x.s = r.s || Math.max(g.s, x.t);
-    x.st = d ? (d.by === c.me ? 'won' : 'lost') : L ? 'up' : p && !p.out ? 'pool' : cl && cl.pick == null ? 'call' : cl && cl.pick !== 0 ? 'kept' : 'gone';
-    x.over = /won|lost|kept|gone/.test(x.st);                       // nothing left to decide
+    x.own = !c.live && !!cl && cl.t === c.me;                       // the team's own, by its calls in the Offseason Planner
+    x.st = d ? (d.by === c.me ? 'won' : 'lost') : L ? 'up' : p && !p.out ? (S.status === 'done' ? 'never' : 'pool') : cl && cl.pick == null && S.status !== 'done' ? (x.own ? 'kept' : 'call') : cl && cl.pick !== 0 ? 'kept' : 'gone';
+    x.over = /won|lost|never|kept|gone/.test(x.st);                 // nothing left to decide
     x.now = !L ? 0 : x.lead ? L.bid : A.nextBid(S, L);              // what leading costs now
     x.past = x.now > x.s;
     x.amt = Math.max(x.t, x.now);
@@ -114,7 +119,7 @@
   function signed(c) {
     var S = c.S, T = A.team(S, c.me), n = { F: 0, D: 0, G: 0 };
     ((T.cap || {}).sheet || []).forEach(function (r) { var k = A.sheetPos(r.pos); if (k && r.c[0] > 0 && !A.call(S, r.id)) n[k]++; });
-    (S.calls || []).forEach(function (x) { var k = A.sheetPos(x.pos), y = x.pick == null ? x.proj : x.pick; if (x.t === c.me && k && y > 0) n[k]++; });
+    (S.calls || []).forEach(function (x) { var k = A.sheetPos(x.pos); if (x.t === c.me && k && A.callNow(x).c[0] > 0) n[k]++; });
     return n;
   }
   function split(c, P, X, z) {
@@ -140,7 +145,7 @@
   // him: the War Room's sum (E.gain), over a whole season, so it still says something in the summer
   var FIT = { k: null, m: {}, base: null, ros: null };
   function squad(c) {
-    var E = DP.E, S = c.S, out = (E.rosters[c.me] || []).filter(function (p) { var cl = A.call(S, String(p.id)); return cl && cl.pick != null ? cl.pick !== 0 : p.yCost && typeof p.yCost[1] === 'number'; });
+    var E = DP.E, S = c.S, out = (E.rosters[c.me] || []).filter(function (p) { var cl = A.call(S, String(p.id)); return cl ? cl.pick < 0 || A.callNow(cl).c[0] > 0 : p.yCost && typeof p.yCost[1] === 'number'; });
     A.results(S).forEach(function (r) { var p = E.byId[r.pid]; if (r.t === c.me && p && out.indexOf(p) < 0) out.push(p); });
     return out;
   }
@@ -152,7 +157,7 @@
     });
     return { tot: tot, by: by };
   }
-  function fitKey(c) { return DP.E.version + '|' + c.me + '|' + c.S.pv + '|' + A.results(c.S).filter(function (r) { return r.t === c.me; }).map(function (r) { return r.pid; }).join(); }
+  function fitKey(c) { return DP.E.version + '|' + (c.live ? '' : HQS.k) + '|' + c.me + '|' + c.S.pv + '|' + A.results(c.S).filter(function (r) { return r.t === c.me; }).map(function (r) { return r.pid; }).join(); }
   function fitKnown(c, id) { var k = fitKey(c); if (FIT.k !== k) FIT = { k: k, m: {}, base: null, ros: null }; return FIT.m[id]; }
   function fitWork(c, id) {
     var p = DP.E.byId[id]; if (fitKnown(c, id) !== undefined) return;
@@ -214,24 +219,55 @@
     if (asked) return send();
     return ui.ask((a.type === 'bid' ? 'Bid ' + fm(amt) + ' on ' : a.type === 'max' || a.max ? 'Set a max of ' + fm(amt) + ' on ' : 'Open the bidding at ' + fm(amt) + ' on ') + h.pn(pid) + '?\n\nThat\'s ' + w + '. If you go on, you won\'t be asked about him again.', 'Yes, ' + fm(amt), { careful: true }).then(function (y) { return y ? send() : { ok: false, err: 'Not sent: that was past your plan\'s stop' }; });
   };
-  // add or take off, from the Market and the player's card (worded like the ＋ Queue button it sits beside)
-  AU.planBtn = function (pid) {
-    var m = mineNow(); if (!m || m.c.v.status === 'done') return '';
+  AU.planHas = function (pid) { var m = mineNow(); return !!m && m.P.L.some(function (r) { return r.id === pid; }); };
+  // add or take off, from the Market and the player's card (worded like the ＋ Queue button it sits beside), and from the
+  // Offseason Planner (t: for that team's plan for the auction to come)
+  AU.planBtn = function (pid, t) {
+    var m = t ? planAt(t) : mineNow(); if (!m || m.c.S.status === 'done') return '';
     var i = -1; m.P.L.forEach(function (r, k) { if (r.id === pid) i = k; });
-    return '<button type="button" class="btn sm' + (i >= 0 ? ' on' : '') + '" data-gpadd="' + esc(pid) + '" aria-pressed="' + (i >= 0) + '" title="' + (i >= 0 ? 'In your plan (tap to take off)' : 'Add to My plan: a target price and a stop, only for you') + '">' + (i >= 0 ? '✓ Plan ' + (i + 1) : '＋ Plan') + '</button>';
+    return '<button type="button" class="btn sm' + (i >= 0 ? ' on' : '') + '" data-gpadd="' + esc(pid) + '"' + (t ? ' data-gpt="' + esc(t) + '" aria-label="' + (i >= 0 ? 'Take ' : 'Add ') + esc(nameOf(m.c, pid)) + (i >= 0 ? ' off your plan' : ' to your plan') + '"' : '') + ' aria-pressed="' + (i >= 0) + '" title="' + (i >= 0 ? 'In your plan (tap to take off)' : 'Add to My plan: a target price and a stop, only for you') + '">' + (i >= 0 ? '✓ Plan ' + (i + 1) : '＋ Plan') + '</button>';
   };
-  AU.planToggle = function (pid) {
-    var m = mineNow(); if (!m) return;
-    var had = m.P.L.some(function (r) { return r.id === pid; }), n = h.pn(pid);
+  function nameOf(c, pid) { return (c.S.pool[pid] || A.call(c.S, pid) || DP.E.byId[pid] || {}).n || pid; }
+  AU.planToggle = function (pid, t) {
+    var m = t ? planAt(t) : mineNow(); if (!m) return;
+    var had = m.P.L.some(function (r) { return r.id === pid; }), n = nameOf(m.c, pid);
     if (!had && m.P.L.length >= MOST) { U.toast('A plan holds ' + MOST + ' players'); return; }
     change(m.c, function (P) { if (had) P.L = P.L.filter(function (r) { return r.id !== pid; }); else P.L.push({ id: pid, n: n, t: null, s: null }); });
     U.toast(had ? n + ' is off your plan' : n + ' is number ' + (m.P.L.length + 1) + ' in your plan. Set a target and a stop on My plan', 3500);
     U.qsa('[data-gpadd]').forEach(function (b) {   // the numbers on the others move too
-      var t = document.createElement('div'), n = (t.innerHTML = AU.planBtn(b.getAttribute('data-gpadd')), t.firstChild); if (!n) return;
-      b.className = n.className; b.innerHTML = n.innerHTML; b.title = n.title; b.setAttribute('aria-pressed', n.getAttribute('aria-pressed'));
+      var t = document.createElement('div'), n = (t.innerHTML = AU.planBtn(b.getAttribute('data-gpadd'), b.getAttribute('data-gpt')), t.firstChild); if (!n) return;
+      b.className = n.className; b.innerHTML = n.innerHTML; b.title = n.title; ['aria-pressed', 'aria-label'].forEach(function (k) { if (n.hasAttribute(k)) b.setAttribute(k, n.getAttribute(k)); });
     });
   };
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gpadd]'); if (b) AU.planToggle(b.getAttribute('data-gpadd')); });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gpadd]'); if (b) AU.planToggle(b.getAttribute('data-gpadd'), b.getAttribute('data-gpt')); });
+
+  // ================================================================== the same plan on the Offseason Planner
+  // the auction this device is signed in to as that team; before there is one, and beside a practice room or a test auction,
+  // the auction to come
+  function planAt(t) {
+    var set = AU.v && AU.conn && AU.conn.mode === 'server' && !AU.v.settings.test && AU.v.settings.firstSeason === DP.E.YEARS[1], c = ctx(!(set && AU.me().t === t), t);
+    return c.me === t ? { c: c, P: planOf(c) } : null;
+  }
+  DP.myPlan = {
+    // on: the targets still to win [{id, n, t, s: target and stop, typed: a target of the manager's own, pay, term}] and what
+    // they add up to, by the sums My plan shows. cost, money, left in $0.01M
+    of: function (t) {
+      var m = planAt(t), X = m ? all(m.c, m.P) : [], z = m ? sums(m.c, X) : { on: [], cost: 0, money: 0, left: 0, more: 0, spots: 0 };
+      return { all: X, on: z.on.map(function (x) { return { id: x.id, n: x.n, t: x.t, s: x.s, typed: !!x.r.t, pay: x.pay, term: A.term(m.c.S, x.amt), fits: x.fits }; }), cost: z.cost, money: z.money, spots: z.spots, left: z.left, more: z.more };
+    },
+    // the targets as the planner's season columns count them ($M), players already won with them
+    won: function (t) {
+      var x = DP.myPlan.of(t);
+      return x.on.concat(x.all.filter(function (y) { return y.st === 'won'; }).map(function (y) { return { id: y.id, pay: y.d.pay, term: y.d.term }; })).map(function (y) { return { id: y.id, pay: y.pay / 100, term: y.term }; });
+    },
+    btn: function (pid, t) { return AU.planBtn(pid, t); },
+    add: function (t, L) {
+      var m = planAt(t); if (!m) return;
+      change(m.c, function (P) { L.forEach(function (p) { if (P.L.length < MOST && !P.L.some(function (r) { return r.id === String(p.id); })) P.L.push({ id: String(p.id), n: p.n, t: null, s: null }); }); });
+    },
+    href: function (t) { var trial = AU.v && (AU.conn.mode === 'practice' || AU.v.settings.test); return U.hash('auction-plan', null, { real: trial ? 1 : '', team: t === DP.state.team ? '' : t }); },
+    watch: function (fn) { watching.push(fn); }   // fn runs after every change; false stops it
+  };
 
   // ================================================================== the code that takes a plan to another device
   function code(c, P) {
@@ -265,14 +301,22 @@
 
       function facts(c, z) {
         var S = c.S, set = S.settings, caps = A.capsOn(S), nx = caps ? A.seasonRoom(S, c.me, 1) : null, cap = A.capFor(S, c.me, ''), todo = S.status === 'setup' && (S.calls || []).some(function (x) { return x.t === c.me && x.pick == null; });
+        var picks = c.live || !DP.planPaths ? {} : DP.planPaths(c.me), own = (S.calls || []).filter(function (x) { return x.t === c.me && x.id in picks; }).length, pl = U.hash('offseason', null, { team: c.me === DP.state.team ? '' : c.me });
         var li = function (l, v, bad) { return '<div><b' + (bad ? ' class="bad"' : '') + '>' + v + '</b><span>' + l + '</span></div>'; };
-        return '<div class="aur-gpf">' + li((caps ? 'cap space' : 'money') + ' left', mon(z.room.money), z.room.money < 0) + li('open spots', z.room.spotsLeft, z.room.spotsLeft < 1) + li('most on one player', fm(Math.max(0, cap))) + (nx != null ? li('space in ' + esc(A.season(S, 1)), mon(nx), nx < 0) : '') + '</div>' +
-          (!c.live || todo ? '<p class="small muted">' + (c.live ? 'Contract calls still to make count as HQ projects them.' : 'HQ\'s projection for ' + esc(set.firstSeason) + ': contracts signed, dead cap, traded cap, and each ELC and RFA call as HQ expects it.') + '</p>' : z.room.leads ? '<p class="small muted">After the ' + plural(z.room.leads, 'player') + ' you lead, at the price now.</p>' : '');
+        return '<div class="aur-gpf">' + li((caps ? 'cap space' : 'money') + ' left', mon(z.room.money), z.room.money < 0) + li('open spots', z.room.spotsLeft, z.room.spotsLeft < 1) + li('per open spot', z.room.spotsLeft > 0 ? fm(Math.max(0, Math.round(z.room.money / z.room.spotsLeft))) : '–') + li('most on one player', fm(Math.max(0, cap))) + '</div>' +
+          '<p class="small muted">' + (!c.live ? 'For ' + esc(set.firstSeason) + ': contracts signed, dead cap and traded cap, ' + (own ? 'your ' + plural(own, 'call') + ' from the <a href="' + pl + '">Offseason Planner</a> and HQ\'s for the rest.' : 'and each contract call as HQ expects it. <a href="' + pl + '">Make your own calls</a> and these follow.') : todo ? 'Contract calls still to make count as HQ projects them.' : z.room.leads ? 'After the ' + plural(z.room.leads, 'player') + ' you lead, at the price now.' : '') + (nx != null ? ' Space in ' + esc(A.season(S, 1)) + ': <b class="' + (nx < 0 ? 'bad' : '') + '">' + mon(nx) + '</b>.' : '') + '</p>';
       }
       function sumHtml(c, X, z) {
         var S = c.S, set = S.settings, caps = A.capsOn(S), what = caps ? 'cap space' : 'money', n = z.on.length, o = '', done = S.status === 'done';
         o += '<div class="card"><h2>What you have <span class="badge info">' + (c.live ? 'as it stands' : 'HQ\'s projection') + '</span></h2>' + facts(c, z);
-        if (done) return o + '</div>';
+        if (done) {
+          var is = function (st) { return X.filter(function (x) { return x.st === st; }); }, won = is('won'), lost = is('lost'), past = lost.filter(function (x) { return x.d.bid > x.s; }), sum = function (f) { return won.reduce(function (a, x) { return a + f(x); }, 0); };
+          if (won.length + lost.length + is('never').length) o += '<h2 class="u-mt">How your plan went</h2><p>' + [
+            won.length ? 'You won <b>' + won.length + '</b> of the ' + plural(won.length + lost.length, 'target') + ' that sold, for ' + fm(sum(function (x) { return x.d.pay; })) + ' (' + fm(sum(function (x) { return A.payFor(S, c.me, x.id, x.t); })) + ' at your target prices).' : lost.length ? 'You didn\'t win any of the ' + plural(lost.length, 'target') + ' that sold.' : '',
+            lost.length === 1 ? 'The one you lost ' + (past.length ? 'went past your stop.' : 'sold at or under your stop.') : lost.length ? (past.length ? past.length : 'None') + ' of the ' + lost.length + ' you lost went past your stop.' : '',
+            is('never').length ? plural(is('never').length, 'target') + ' never came up.' : ''].filter(Boolean).join(' ') + '</p>';
+          return o + '</div>';
+        }
         o += '<h2 class="u-mt">What your plan costs</h2>';
         if (!n) return o + '<p class="muted">' + (X.length ? 'Nobody on your list is left to win. Add someone below.' : 'Nobody on it yet. Add players below, in the order you want them.') + '</p></div>';
         var bad = z.left < 0, many = z.more < 0, outN = names(z.out), keep = !bad && !many && z.out.length;
@@ -302,7 +346,7 @@
           if (can) b = '<button type="button" class="btn sm' + (x.lead || x.past ? '' : ' primary') + '" data-gp="card" data-ap="' + esc(x.id) + '" aria-label="Bid on ' + esc(x.n) + '">' + (x.lead ? 'See the bidding' : 'Bid') + '</button>';
         } else if (x.st === 'call') t = '<span class="warn">Not in the pool: ' + esc(A.team(S, x.cl.t).name) + ' can still keep this player' + (x.cl.proj ? ', and HQ expects ' + h.years(x.cl.proj) : '') + '.</span> Not counted until then.';
         else {
-          t = (c.live ? v.status === 'done' ? 'Never put up' : 'Not put up yet' : '') + (x.cl && x.cl.pick == null ? (c.live ? '. ' : '') + 'In the pool only if ' + esc(A.team(S, x.cl.t).name) + ' lets go, as HQ expects' : '');
+          t = (c.live ? 'Not put up yet' : '') + (!x.cl || x.cl.pick != null ? '' : (c.live ? '. ' : '') + (x.own ? 'Yours now: in the pool once you let go, as in your calls on the <a href="' + U.hash('offseason', null, { team: c.me === DP.state.team ? '' : c.me }) + '">Offseason Planner</a>' : 'In the pool only if ' + esc(A.team(S, x.cl.t).name) + ' lets go, as HQ expects'));
           if (can && v.status === 'live' && !A.canNominate(S, c.me, now)) b = '<button type="button" class="btn sm" data-gp="nom" data-ap="' + esc(x.id) + '" aria-label="Nominate ' + esc(x.n) + '">Nominate</button>';
         }
         if (can && x.st !== 'call') b += '<button type="button" class="btn sm" data-gp="max" data-ap="' + esc(x.id) + '" aria-label="' + (mx ? 'Change my max on ' : 'Set a max on ') + esc(x.n) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set a max') + '</button>';
@@ -326,7 +370,7 @@
         if (open.length) o += '<p class="small muted" data-o="gray">' + (open.some(function (x) { return !x.r.t || !x.r.s; }) ? 'In $M, best first. Prices in gray are HQ\'s suggestions: type your own over them.' : 'In $M, best first.') + '</p><ol class="aur-gpol">' + open.map(function (x, i) { return row(c, x, i + 1, !i, i === open.length - 1); }).join('') + '</ol>';
         else if (!X.length) o += '<p class="muted">List the players you want, best first. HQ suggests a target price and a price to stop at; type your own over them. On auction night both show on the player\'s card in the room, and a bid past your stop asks you once.</p>';
         if (shut.length) o += '<h3 class="aur-h3">Settled</h3><ul class="aur-pl aur-gpz">' + shut.map(function (x) {
-          var d = x.d, t = x.st === 'won' ? '<span class="good">Yours for ' + fm(d.bid) + '</span>, ' + h.years(d.term) + (d.pay !== d.bid ? ', you pay ' + fm(d.pay) : '') + vs(d.bid, x) : x.st === 'lost' ? 'Went to ' + esc(h.tname(d.by)) + ' for ' + fm(d.bid) + vs(d.bid, x) : x.st === 'kept' ? esc(A.team(c.S, x.cl.t).name) + ' kept this player' : 'Not in this auction\'s pool';
+          var d = x.d, t = x.st === 'won' ? '<span class="good">Yours for ' + fm(d.bid) + '</span>, ' + h.years(d.term) + (d.pay !== d.bid ? ', you pay ' + fm(d.pay) : '') + vs(d.bid, x) : x.st === 'lost' ? 'Went to ' + esc(h.tname(d.by)) + ' for ' + fm(d.bid) + vs(d.bid, x) : x.st === 'kept' ? (x.own ? 'You keep this player, by your calls on the Offseason Planner' : esc(A.team(c.S, x.cl.t).name) + ' kept this player') : x.st === 'never' ? 'Never put up (your target was ' + fm(x.t) + ')' : 'Not in this auction\'s pool';
           return '<li><span class="aur-pn"><b>' + esc(x.n) + '</b><br><span class="small">' + t + '</span></span><button type="button" class="btn sm ghost" data-gp="off" data-ap="' + esc(x.id) + '" aria-label="Take ' + esc(x.n) + ' off your plan">✕</button></li>';
         }).join('') + '</ul>';
         if (open.length) o += '<details class="fine"><summary>How to read this</summary><p>' + esc(DP.E.auctionOff()) + ' HQ\'s suggested target is its estimate; the suggested stop is the top of the range half the players land in.</p><p>The fit is how many category wins a season each would add to the players you have for ' + esc(c.S.settings.firstSeason) + ' (signed, kept, won and $0 prospects), at this season\'s rates against this season\'s teams. With starting spots still empty anyone adds something, so use it to compare players, not as a forecast. The War Room\'s number covers only the rest of this season, with today\'s roster.</p></details>';

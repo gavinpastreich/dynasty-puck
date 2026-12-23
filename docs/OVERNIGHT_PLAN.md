@@ -8,6 +8,7 @@ The first run started December 23, 01:22 UTC.
 2. **Cleaning up staging before a possible big update** (section 8): what to drop, what to change, which model changes are worth
    making. It ends in a short list the owner decides on. Nothing goes live from it by itself.
 3. Everything else in this plan, in order.
+4. Whatever usage is left after that: the look of the site, letting each person set it up their way, and everyday comfort (section 9).
 
 **To start a night, paste this:**
 
@@ -166,6 +167,24 @@ twenty players who move most.
 | 8.4 | Code nobody uses any more: list it, take it out where a test proves it's unused | M | A smaller download, all checks pass |
 | 8.5 | One page for the owner: what I'd drop, change and keep, with links | S | Ready to say yes or no to, line by line |
 
+## 9. Making it your own, and everyday comfort (staging)
+
+Added December 23 at the owner's word: when the list is done and there is usage left, use it, on the look of the site, on letting each
+person set it up their way, and on small everyday improvements. Taken up alongside the other sections as helpers come free.
+
+| # | Idea | Why | Size |
+|---|---|---|---|
+| 9.1 | **Settings, on one page:** team, start page, dark / light / same as the phone, an accent in your team's color, text size, compact or roomy rows, the tabs at the bottom of a phone, times in your own time zone, what a tap on a name does | The choices exist in eight different places, or not at all | M |
+| 9.2 | **Take it with you:** one code or link that moves your whole setup (settings, favorites, My Page, watch list, notes, plans) to another device; reset to normal | Everything is kept on the device, so a new phone starts empty | M |
+| 9.3 | **Tables your way** (3.5): choose and order the columns, rows compact or roomy, kept for each table; save a set of filters under a name | The most used thing on the site | M |
+| 9.4 | **Your own notes and tags on players:** "untouchable", "shopping", "target", a private line of text; shown next to the name, a filter in every player table, and respected by the Trade Finder | Every manager keeps this list somewhere else today | M |
+| 9.5 | **Your categories:** say which ones you're giving up, and pickups and trade ideas weigh the rest | Punting is the league's most common strategy, and the site treats all 15 alike | M |
+| 9.6 | **Copy for the group chat:** the matchup, a trade, a lineup or a player as a few clean lines of text, next to the picture | The league lives in a group chat | S |
+| 9.7 | **Undo** after anything that removes or resets something, instead of "are you sure?" | Fewer questions, no lost lists | S |
+| 9.8 | **Back to where you were:** filters, open cards and the place on the page kept when you come back from a player | The most common annoyance on a phone | S |
+| 9.9 | **What's new:** the last changes to the site in plain words, once, with links; a page with all of them | Managers find new things by accident | S |
+| 9.10 | **Swipe or arrow keys** between weeks, teams and the players of a list | Fewer taps for the most common step | S |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
@@ -201,6 +220,9 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Record which contracts came off an entry-level deal: from 2029 a second re-signing needs it for the right price.
 - One click from the auction's results to next season's contract sheet, ready to load.
 - An evening through the free public address with an iPhone and an Android phone, each locked for 20 minutes.
+- If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).
+- A level playoff matchup goes to the higher seed on the site. That is an assumption: ask the commissioner before week 25.
+- Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
 ## Not on the list, on purpose
 
@@ -210,6 +232,18 @@ any source that refuses automated reading.
 ## Progress log
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 23, 05:15** (a usage limit from 04:04 to 04:40; it restarted by itself)
+  - *Failed-run emails (1.2):* gone for good. A failed staging check is a red mark on the commit and a warning, never a failed run. All auction checks pass on GitHub.
+  - *Live site:* the number audit (5.1) is done: 385,000 numbers, 10 errors, all fixed on both sites; the nightly repeats the comparison. Five more fixes from the page checks
+    (names instead of accounts, tables' downloads, links to missing weeks).
+  - *Staging, auction:* My plan (4.4), the room's own questions instead of browser pop-ups, and everything merged and tested together. Checked in Safari's and Firefox's engines (5.5).
+    The Codespace setup was rehearsed in its own image.
+  - *Staging, HQ:* the page merges (8.2) are done, 72 to 50 pages, with a list of what a manager could miss; the summer path (4.3): planner, contract calls and My plan share one
+    set of figures. One command for all checks (7.1), checks on GitHub on every push (7.2).
+  - *New:* section 9, making the site your own, at the owner's word.
+  - *In progress:* auction-night sounds (3.10), the last of the one look (3.1), accessibility and a speed budget (5.9, 5.10), Settings (9.1, 9.2), tables (3.5, 9.3, 9.8).
+    *Next:* 2.13 and 2.14 on the final room, 9.4 to 9.7, 4.5, 4.7, then the World Juniors rosters on the evening of the 23rd.
 
 - **Dec 23, 03:30**
   - *Failed-run emails (1.2):* done. The auction checks passed twice in a row on GitHub, the nightly has passed since December 22.

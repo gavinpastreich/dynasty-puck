@@ -98,6 +98,7 @@ function build(dir) {
   for (const c of rfa.slice(6, 9)) await call(c, 0);
   if (elc[0]) await call(elc[0], 1); if (elc[1]) await call(elc[1], 2);
   for (const [i, y] of [[0, 1], [1, 2], [2, 0], [3, -1]]) if (grad[i]) await call(grad[i], y);
+  await act({ type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } });
   if (await act({ type: 'cm.start', force: true })) ok(false, 'the auction starts');
   // sales: both ends of every band, the sellers' own teams (hometown discount) and others, a player let go in the calls,
   // goalies, and two players dropped with years left on their deals: one goes back to the team paying his dead cap

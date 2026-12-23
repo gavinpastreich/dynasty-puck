@@ -340,14 +340,25 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     released) and `dec[y]` (years to re-sign at the decision in season y, 0 = let go). Without a plan it returns
     the model's path exactly (check_trade.js asserts this for every rostered player). Each decision also records
     `model`, the model's own pick.
-  - Roster planner: DP.planFor(team, plan) -> rows (cost and status by season per player) and yrs (signed deals,
-    new ELCs, re-signs, auction buy-backs, dead cap, cap, space, roster count, F/D/G, MNR count). One select per
-    player for his first decision; later decisions follow the model. "Win him back" = E.auctionPrice(p, 1) (with
-    the hometown discount when E.htdTeam says he qualifies) for the band's term, shown as a projection. Season 0
-    is Fantrax as it stands (Active + Bench = the 23; IR and Minors off the cap) and must equal E.teamCap; later
-    seasons count every contract and every contracted player as a roster spot. Plan saved in localStorage
-    `dp_plan_<team>`.
-  - League outlook: cap space by team x season (with the model's calls, or signed deals only), what comes off the
+  - Roster planner: DP.planFor(team, plan, targets) -> rows (cost and status by season per player) and yrs (signed
+    deals, new ELCs, re-signs, auction targets, dead cap, cap, space, roster count, F/D/G, MNR count). Season 0 is
+    Fantrax as it stands (Active + Bench = the 23; IR and Minors off the cap) and must equal E.teamCap; later seasons
+    count every contract and every contracted player as a roster spot.
+  - My summer, one path (December 2026): calls -> the space each choice leaves -> targets -> the auction room.
+    - Calls: `dp_plan_<team>` = {_s: the season they are for, pid: {elc: years} or {dec: {1: years}}}, 0 = let go. Read
+      it with DP.planOf(team) only: it drops other summers' calls and players who left, and puts calls really made in
+      the auction room (DP.roomCalls, pages-auctionplan.js) over the picks. First decisions of later summers can be
+      tried in the season table.
+    - Targets: the auction room's My plan and nothing else (`dp_aur_plan_dp-<season>_<team>` until the auction exists,
+      pages-auctiongame.js; DP.myPlan = {of, won, btn, add, href, watch}). "Win him back" is a target like any other.
+    - Cap space, open spots, money per open spot and the most on one player: DP.auctionMoney(team, plan), in the auction
+      core's cents, drawn by DP.auctionTiles. My plan takes the same calls through AU.hqSetup({paths: DP.planPaths(t)}).
+      `tools/test/summer_check.js` holds both, and the calls made one by one in a room, to the same figures for all 14 teams.
+    - The room's Contract calls page suggests the picks (dashed button, "Your planner: 2 yrs"); one button makes them all
+      after a question. Nothing goes to the server before that. The auction HQ sets up never sees them.
+    - The "Next:" line (stepOf in pages-planner.js) picks the one thing to do now from the calls, the plan, the date and
+      the room's status.
+  - League outlook: cap space by team x season (with HQ's calls, or signed deals only), what comes off the
     books each summer (DP.contractEvent: UFA / RFA / ELC up / ELC to sign), and every event for a chosen summer.
   - Decisions, Auction plan, Signing Sim (staging, December 2026): `DP.decisionTables` (pages-cap.js), `DP.auctionPlan`
     (pages-warroom.js) and `DP.signingView` (pages-sims.js, plans in `dp_sign_<team>`), see "Fewer pages".

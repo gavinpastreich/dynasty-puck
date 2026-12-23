@@ -56,7 +56,10 @@ const only = process.argv.slice(2);
     });
     return { page, errs, asked: () => asked, close: () => c.close() };
   };
-  const card = (page) => page.evaluate(() => { const c = document.querySelector('.wjd-c'); return c ? c.innerText.replace(/\u00a0/g, ' ') : ''; });
+  const card = (page) => page.evaluate(() => { const c = document.querySelector('.wjd-c'); if (!c) return '';
+    // a dropdown reads as its chosen option (Chrome's innerText lists them all, Safari's and Firefox's none)
+    const put = [...c.querySelectorAll('select')].map((x) => { const t = document.createElement('span'); t.textContent = (x.selectedOptions[0] || {}).textContent || ''; x.replaceWith(t); return [t, x]; });
+    const t = c.innerText.replace(/\u00a0/g, ' '); put.forEach(([a, b]) => a.replaceWith(b)); return t; });
   // the team with the most prospects at the tournament, as "me"
   let S = await open(DESK, 'jan2', null), P = S.page;
   const info = await P.evaluate(() => { const n = {}; DP.wjcRows().rows.forEach((r) => { if (r.p.gm && r.named) n[r.p.gm] = (n[r.p.gm] || 0) + 1; }); const t = DP.E.teams.slice().sort((a, b) => (n[b] || 0) - (n[a] || 0)); return { me: t[0], none: t.filter((x) => !n[x])[0] || null }; });

@@ -13,7 +13,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 
 // [old address, new address, what must be on screen (a selector) or null, words on it]
 const CASES = [
-  ['auction', 'offseason?tab=auction', '#au-bud', 'Max bid'], ['auction?team=SPG', 'offseason?tab=auction&team=SPG', '#au-bud', 'Max bid'], ['signing', 'offseason?tab=try', '#g-fa', ''], ['signing?team=SPG', 'offseason?tab=try&team=SPG', '#g-fa', ''],
+  ['auction', 'offseason?tab=auction', '#au-plan', 'Who fits'], ['auction?team=SPG', 'offseason?tab=auction&team=SPG', '#au-plan', 'Who fits'], ['signing', 'offseason?tab=try', '#g-fa', ''], ['signing?team=SPG', 'offseason?tab=try&team=SPG', '#g-fa', ''],
   ['cap?view=summer', 'offseason?tab=dec', '#os-dec', 'Model call'], ['cap?view=tools', 'cap?view=tools', '.page-head', 'Contracts'],
   ['schedule?tab=stream&w=16', 'pickup?w=16', '.page-head', 'Pickup'], ['schedule?tab=sos', 'fixtures', '#fx-starts', 'Starter games'],
   ['stacks', 'schedule'], ['stacks?all=1', 'schedule'], ['leaders', 'players'], ['leaders?view=teams', 'players'],
@@ -44,6 +44,8 @@ if (require.main === module) (async () => {
     errs.length = 0;
     await K.go(page, 'rules');
     await K.go(page, from, 25000);
+    // a part worked out in the background (the season sim) is drawn late on a busy machine
+    if (sel) await page.waitForFunction((q) => [...document.querySelectorAll('#main ' + q)].some((x) => { const b = x.getBoundingClientRect(); return b.height && b.top < innerHeight - 40 && b.bottom > 60; }), sel.replace(/,\s*/g, ', #main '), { timeout: 8000 }).catch(() => {});
     const r = await page.evaluate(({ sel, words }) => {
       const m = document.querySelector('#main'), e = sel ? [...m.querySelectorAll(sel)].filter((x) => x.getClientRects().length)[0] : null, b = e && e.getBoundingClientRect();
       return { h: location.hash.slice(2), note: /There is no page called/.test(m.innerText), broke: /Something went wrong/.test(m.innerText), h1: (m.querySelector('h1') || {}).innerText, sel: !sel || !!e,

@@ -52,7 +52,7 @@
         '<label class="tog" title="Use the lineups each team has set in Fantrax (Active slots) instead of the optimal lineup"><input type="checkbox" id="m-set"' + (useSet ? ' checked' : '') + '> Lineups as set in Fantrax</label></span></div>';
       var oA = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(a) : null }, oB = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(b) : null };
       var A = E.teamWeek(E.rosters[a], wi, oA), B = E.teamWeek(E.rosters[b], wi, oB);
-      if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(esc).join(' and ') + ' has no Fantrax lineup set; using the optimal lineup.</div>';
+      if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(function (t) { return esc(U.teamName(t)); }).join(' and ') + ': no Fantrax lineup set, so the best lineup is used.</div>';
       var pr = E.matchupProbs(A, B), ca = E.catVec(A), cb = E.catVec(B);
       // each side's own expected cats: when both miss the goalie minimum both lose GAA and SV%, so the two don't add up
       // to 15 (B was shown as 15 - A: 9.4 here, 9.3 in the table below. HQ usability test)
@@ -178,7 +178,7 @@
       el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt([500, 1000, 1500, 2000, 5000].map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
         '<label>Playoff teams <select id="s-po">' + opt([[8, '8 (our league)'], [6, '6 (top 2 get a bye)'], [4, '4']], S.po) + '</select></label>' +
         '<label title="The spread of a season-long push up or down for each team">Unsure projections <select id="s-noise">' + opt([[0, 'not at all'], [2, 'a little'], [3.5, 'medium'], [6, 'a lot']], S.noise) + '</select></label>' +
-        '<button class="btn primary" id="s-run">Run</button><span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
+        '<button class="btn primary" id="s-run">Run</button> <span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
       [['#s-n', 'n'], ['#s-po', 'po'], ['#s-noise', 'noise']].forEach(function (x) { U.qs(x[0], el).addEventListener('change', function (e) { S[x[1]] = +e.target.value; U.setQuery({ n: S.n === 1500 ? '' : S.n, po: S.po === 8 ? '' : S.po, noise: S.noise === 3.5 ? '' : S.noise }); run(); }); });
       U.qs('#s-run', el).addEventListener('click', run);
       if (asked) return run();

@@ -90,8 +90,9 @@ function make(o) {
   function reset() { prev = S() ? snap(S()) : null; pauseNews(); }
   const pauseKey = (X) => X.id + ':' + X.paused.at;
   function pauseItem(X) {
-    const why = String(X.paused.why || '').replace(/\.\s*$/, '');
-    return { k: 'room', ic: '⏸', t: 'The auction is paused' + (/^Restored from a backup/.test(why) ? ': it was put back to an earlier copy, so later bids don\'t count. Check your lots and max bids' : why ? ': ' + why : '') + (/clocks (are )?stopped/i.test(why) ? '' : '. Clocks are stopped') };
+    // (the server's own notes give times in UTC, for its records: here in the league's zone, like every other alert)
+    const why = String(X.paused.why || '').replace(/\.\s*$/, '').replace(/ ?\((\d{4}-\d\d-\d\d) (\d\d:\d\d) to \d\d:\d\d UTC\)/, (x, d, t) => ' (from ' + when(Date.parse(d + 'T' + t + ':00Z')) + ')');
+    return { k: 'room', ic: '⏸', t: 'The auction is paused' + (/^Restored from a backup/.test(why) ? ': it was put back to an earlier copy, so later bids don\'t count. Check the players you lead and your max bids' : why ? ': ' + why : '') + (/clocks (are )?stopped/i.test(why) ? '' : '. Clocks are stopped') };
   }
   // paused by the server itself and not told yet: it came back after an outage, or the auction was put back from a backup. Both
   // happen before the next look for changes, which would find nothing new (D.paused: the last pause told, so a restart says it once)

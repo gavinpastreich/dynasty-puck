@@ -59,6 +59,32 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await go(a, 'auction-calls', '.aur-call'); await go(b, 'auction-calls', '.aur-call'); await go(cm, 'auction-calls', '[data-cx=paste]');
   ok(await a.locator('.aur-call').count() === cnt(T1).length && await b.locator('.aur-call').count() === cnt(T2).length, 'each team sees its own calls (' + cnt(T1).length + ' and ' + cnt(T2).length + ')');
   ok(await fits(b), 'the calls page fits a phone');
+
+  // ---- the Offseason Planner on the phone of a manager signed in to this auction: its picks are suggested here, sent on a
+  // tap, and then stand on the planner as made (tools/test/summer_check.js has the planner itself)
+  const T4 = byN[3][0], L4 = cnt(T4), d = await login(T4, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const planner = async () => { await go(d, 'rules', '#main .card'); await go(d, 'offseason?team=' + T4, '#os-step a'); return (await d.innerText('#os-step')).replace(/\s+/g, ' ').trim(); };
+  const pickOf = (id) => cm.evaluate((x) => DP.AU.v.calls.find((c) => c.id === x).pick, id), callsN = (n) => n + ' contract call' + (n === 1 ? '' : 's');
+  let sp = await planner();
+  ok(sp.indexOf('make your ' + callsN(L4.length) + ' in the auction room. Contract calls') >= 0, 'the planner of a manager signed in says what the auction waits for: "' + sp + '"');
+  const p4 = L4.filter((c) => c.opts.some((o) => o[0] > 0)).slice(0, 2).map((c) => ({ id: c.id, n: c.n, y: c.opts[c.opts.length - 1][0] }));
+  for (const x of p4) { await d.selectOption(`select[data-plan="${x.id}"]`, String(x.y)); await d.waitForTimeout(250); }
+  sp = await planner(); ok(/It suggests what you picked here/.test(sp), '... picks made there are offered to the auction: "' + sp + '"');
+  await d.click('#os-step a'); await d.waitForSelector('[data-cx=ideas]');
+  ok(await pickOf(p4[0].id) == null && await pickOf(p4[1].id) == null, '... and the server has none of them until the tap');
+  dialogs.length = 0; await d.click('[data-cx=ideas]');
+  ok(await until(cm, (L) => L.every((x) => DP.AU.v.calls.find((c) => c.id === x.id).pick === x.y), p4) && p4.every((x) => dialogs[0].indexOf(x.n + ': ' + x.y + ' yr') > 0), 'one tap and a yes: both are on the commissioner\'s page');
+  sp = await planner();
+  ok(sp.indexOf('make your ' + callsN(L4.length - 2)) >= 0 && await d.locator('.aur-call', { hasText: 'Made in the auction room' }).count() === 2, 'the planner shows them as made in the auction room: "' + sp + '"');
+  // the room and the planner say the same money, and a call the commissioner changes reaches the planner
+  const same = () => d.evaluate((t) => { const m = DP.auctionMoney(t), r = DPA.room(DP.AU.state(), t); return [m.space, m.open, r.money, r.spotsLeft]; }, T4), s4 = await same();
+  ok(s4[0] === s4[2] && s4[1] === s4[3], 'with the same cap space and open spots as the room (' + s4.join(' ') + ')');
+  await cm.evaluate((id) => DP.AU.act({ type: 'cm.call', pid: id, y: 0 }), p4[0].id);
+  const chg = await until(d, (id) => (DP.AU.v.calls.find((c) => c.id === id) || {}).pick === 0, p4[0].id); await planner(); const s5 = await same();
+  ok(chg && /Let go/i.test(await d.locator('.aur-call', { hasText: p4[0].n }).first().innerText()) && s5[0] === s5[2] && s5[1] === s5[3] && s5[0] !== s4[0], 'a call the commissioner changes is changed on the planner too (' + s5.join(' ') + ')');
+  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { callsBy: Date.now() + 3 * 864e5 } })); await until(d, () => DP.AU.v.settings.callsBy > 0);
+  sp = await planner(); ok(/in the auction room by \w{3}/.test(sp), '... and the day they close is on it: "' + sp + '"');
+  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { callsBy: 0 } }));
   const price = (c, y) => (c.opts.find((o) => o[0] === y) || [0, 0])[1], c1 = cnt(T1).find((c) => c.opts.some((o) => o[1] !== price(c, c.proj))), y1 = c1.opts.filter((o) => o[1] !== price(c1, c1.proj)).pop(), c2 = cnt(T2)[0];
   const m0 = await a.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).money, T1);
   await a.click(`.aur-call [data-call="${c1.id}"][data-y="${y1[0]}"]`);

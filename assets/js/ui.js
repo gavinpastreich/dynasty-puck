@@ -319,11 +319,11 @@
     var TN = (DP.E && DP.E.teamName) || {};
     function val(c, r) { var v = c.v ? c.v(r) : r[c.k]; return typeof v === 'string' && TN[v] ? TN[v] : v; }
     // the CSV: what a column sorts by, except where that only stands in for something the page says in words ("–", "FA",
-    // "needs help" sort as -99, "zz", 199.5): those cells say what the page says, a dash is left empty
+    // "needs help" sort as -99, "zz", 199.5): those cells say what the page says, a dash or a cell still being worked out is left empty
     function csvVal(c, r) {
       var v = val(c, r); if (!c.f || (typeof v !== 'number' && v !== 'zz')) return v;
       var t = String(c.f(r)).replace(/<[^>]*>/g, '').trim();
-      return /^[–—-]$/.test(t) ? '' : v === 'zz' || (/[a-z]/i.test(t) && !/\d/.test(t)) ? t : v;
+      return /^[–—…-]?$/.test(t) ? '' : v === 'zz' || (/[a-z]/i.test(t) && !/\d/.test(t)) ? t : v;
     }
     function words(r) { var s = o.search(r); return (s + ' ' + s.split(' ').map(function (w) { return TN[w] || ''; }).join(' ')).toLowerCase(); }
     function filtered() {
@@ -367,6 +367,7 @@
       more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > PS && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
       // the footnote for greyed WAR cells (ui.warCell): phones can't hover for the reason
       if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="u-mts u-mb0 small faint">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (hover for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
+      var bar = !o.extra && U.qs('.tbl-tools', el); if (bar) bar.hidden = !o.rows.length;   // nothing to search or download
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
@@ -483,7 +484,7 @@
     bg.classList.remove('open'); document.body.style.overflow = '';
     setInert(false);
     ui.tipHide();
-    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = true; history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
+    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
     if (!was) return;
     var op = opener, mk = openMark; opener = openMark = null;
     // after the click handler that closed it has redrawn the page (most do)
