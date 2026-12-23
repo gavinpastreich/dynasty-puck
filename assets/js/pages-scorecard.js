@@ -88,17 +88,19 @@
         hh += '<div class="u-mt card flush"><h2>Every call</h2><div class="hint">The favorite, its chance and expected categories the night before the lock, and what happened.</div><div id="sc-t" class="u-pad u-padb"></div></div>';
         hh += '<p class="small muted">How it works: the call is the Weekly Matchup simulation (3,000 weeks, optimal lineups by weekly value (games × per-game value), players on the injury report benched) run on the last nightly snapshot before each lock: that night\'s rosters, stats to date and injury list. ' + (src === 'called' ? '<b>As called</b>: each week\'s call as the site made it, with the model live that night (the calls from before the record started were rebuilt from the site\'s own history: that night\'s data and that night\'s model)' + (nRe ? '; † = a week with no such record, shown with today\'s model' : '') + '. <b>Today\'s model</b> re-scores the same nights whenever the model changes, like Market Movers.' : 'These are the same nights re-scored with today\'s model, like Market Movers: how the current model would have called each week with what was known then. <b>As called</b> has the odds the site really showed.') + ' Chance = win chance plus half the tie chance. Real lineups can differ from the optimal ones. Brier score = the average squared miss of the favorite\'s chance (win = 1, tie = ½, loss = 0).</p>';
         box.innerHTML = hh;
+        // on a phone both teams stand in one column, so the chance and the result are on the screen beside them
+        var PH = DP.C.phone();
         ui.table(U.qs('#sc-t', el), {
           rows: M.slice().reverse(), sort: 'n', csv: 'model-calls.csv', page: DP.C.phone() ? 14 : undefined,   // phone: two weeks of calls
           rowCls: function (m) { return m.fav === DP.state.team || m.dog === DP.state.team ? 'mine' : ''; },
           cols: [
             { k: 'n', l: 'Wk', cls: 'num', v: function (m) { return m.n; } },
-            { k: 'fav', l: 'Favorite', v: function (m) { return U.teamName(m.fav); }, f: function (m) { return U.teamChip(m.fav, { link: 1 }); } },
-            { k: 'dog', l: 'Underdog', v: function (m) { return U.teamName(m.dog); }, f: function (m) { return U.teamChip(m.dog, { link: 1 }); } },
+            { k: 'fav', l: PH ? 'Favorite, underdog' : 'Favorite', v: function (m) { return U.teamName(m.fav); }, f: function (m) { return U.teamChip(m.fav, { link: 1 }) + (PH ? '<span class="pmore">' + U.teamChip(m.dog, { link: 1 }) + '</span>' : ''); } },
+            { k: 'dog', off: PH, l: 'Underdog', v: function (m) { return U.teamName(m.dog); }, f: function (m) { return U.teamChip(m.dog, { link: 1 }); } },
             { k: 'p', l: 'Chance', title: 'The favorite\'s chance to win the matchup plus half its chance of a tie: the number the calibration and Brier score use', cls: 'num', v: function (m) { return m.p; }, f: function (m) { return U.pct(m.p) + (m.re && src === 'called' ? ' <span class="faint" title="No call was recorded for this week before the lock: today\'s model on that night\'s data">†</span>' : ''); } },
-            { k: 'ex', l: 'Exp. cats', cls: 'num', title: 'How many categories the favorite was expected to win', v: function (m) { return m.exF; }, f: function (m) { return U.fmt(m.exF, 1); } },
-            { k: 'res', l: 'Result', v: function (m) { return m.res; }, f: function (m) { return '<span class="' + (m.res === 1 ? 'good' : m.res === 0 ? 'bad' : 'muted') + '">' + (m.res === 1 ? 'Won' : m.res === 0 ? 'Lost' : 'Tied') + ' ' + m.sf.W + '-' + m.sf.L + (m.sf.T ? '-' + m.sf.T : '') + '</span>'; } },
-            { k: 'act', l: 'Cats', cls: 'num', v: function (m) { return m.actF; }, f: function (m) { return U.fmt(m.actF, 1); } }
+            { k: 'ex', off: PH, l: 'Exp. cats', cls: 'num', title: 'How many categories the favorite was expected to win', v: function (m) { return m.exF; }, f: function (m) { return U.fmt(m.exF, 1); } },
+            { k: 'res', l: 'Result', v: function (m) { return m.res; }, f: function (m) { return '<span class="' + (m.res === 1 ? 'good' : m.res === 0 ? 'bad' : 'muted') + '">' + (m.res === 1 ? 'Won' : m.res === 0 ? 'Lost' : 'Tied') + ' <span class="nw">' + m.sf.W + '-' + m.sf.L + (m.sf.T ? '-' + m.sf.T : '') + '</span></span>'; } },
+            { k: 'act', off: PH, l: 'Cats', cls: 'num', v: function (m) { return m.actF; }, f: function (m) { return U.fmt(m.actF, 1); } }
           ]
         });
       });

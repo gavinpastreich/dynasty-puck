@@ -85,21 +85,28 @@
         hh += '<div class="u-mt card flush"><h2>Every move</h2><div id="mv-log" class="u-pad u-padb"></div></div>';
         box.innerHTML = hh;
         var byAdd = {}; X.adds.forEach(function (a) { byAdd[a.m.d + a.m.id] = a; });
+        // on a phone a move is one entry: the player, under the name what happened, who did it and when, beside it the value
+        // (a phone starts without the other columns: the button beside "Filters" brings them back)
+        var PH = DP.C.phone(), did = function (m) {
+          var k = KIND[m.type] || [m.type, ''], t = function (g) { return U.teamChip(g); };
+          return '<span class="pmore small"><span class="badge ' + k[1] + '">' + esc(k[0]) + '</span> <span class="muted nw">' + esc(U.moveDate(m)) + '</span></span>' +
+            (m.from || m.to ? '<span class="pmore small">' + (m.from && m.to ? t(m.from) + ' → ' + t(m.to) : t(m.to || m.from)) + '</span>' : '');
+        };
         ui.table(U.qs('#mv-log', el), {
           rows: X.all.slice().reverse(), sort: 'd', csv: 'transactions.csv', search: function (m) { return m.n + ' ' + (m.from || '') + ' ' + (m.to || ''); },
           rowCls: function (m) { return me && (m.to === me || m.from === me) ? 'mine' : ''; },
           filters: [{ l: 'Type', opts: [['', 'All'], ['add', 'Adds'], ['drop', 'Drops'], ['move', 'Trades'], ['pick', 'Picks'], ['cap', 'Cap space']], fn: function (m, v) { return m.type === v; } },
             { l: 'Team', opts: [['', 'Everyone']].concat(E.teams.map(function (t) { return [t, U.teamName(t)]; })), fn: function (m, v) { return m.to === v || m.from === v; }, def: team || '' }],
           cols: [
-            { k: 'd', l: 'Date seen', title: 'The night the nightly sync saw the move (Fantrax\'s own time can be the day before). Two dates: Fantrax couldn\'t be read in between, so the move came some time from the first to the second', v: function (m) { return m.d; }, f: function (m) { return '<span class="small nw">' + esc(U.moveDate(m)) + '</span>'; } },
-            { k: 'type', l: 'Type', v: function (m) { return m.type; }, f: function (m) { var k = KIND[m.type] || [m.type, '']; return '<span class="badge ' + k[1] + '">' + esc(k[0]) + '</span>'; } },
-            { k: 'n', lead: 1, l: 'What', v: function (m) { return m.n; }, f: function (m) { var p = DP.E.byId[m.id]; return p ? ui.pcell(p, { pos: 1 }) : esc(U.fxLabel(m.n)); } },
-            { k: 'from', l: 'From', v: function (m) { return m.from || ''; }, f: function (m) { return m.from ? U.teamLabel(m.from) : '<span class="muted">FA</span>'; } },
-            { k: 'to', l: 'To', v: function (m) { return m.to || ''; }, f: function (m) { return m.to ? U.teamLabel(m.to) : '<span class="muted">FA</span>'; } },
-            { k: 'ct', l: 'Contract', v: function (m) { return m.sal || 0; }, f: function (m) { return m.type === 'cap' ? U.m(m.amt / 1e6, 2) : m.ct ? esc(m.ct) + (m.sal ? ' ' + U.m(m.sal / 1e6, 2) : '') : ''; } },
-            { k: 'val', l: 'Value then → now', cls: 'num', v: function (m) { return DP.valueNow(m.id); }, f: function (m) { var v0 = DP.valueAt(m.id, m.d), o = DP.values && DP.values.p[m.id]; if (!o) return ''; var v1 = DP.valueNow(m.id); if (v0 === null && v1 === null) return '<span class="faint">–</span>'; return (v0 === null ? '–' : U.fmt(v0, 1)) + ' → ' + U.fmt(v1, 1); } },
-            { k: 'st', l: 'Since', v: function (m) { var a = byAdd[m.d + m.id]; return a ? a.st.wk : -1; }, f: function (m) { var a = byAdd[m.d + m.id]; return a && a.st.wk ? '<span class="small">' + a.st.wk + ' wk: ' + esc(lineTxt(a.p, a.st)) + '</span>' : ''; } }
-          ]
+            { k: 'd', off: PH, l: 'Date seen', title: 'The night the nightly sync saw the move (Fantrax\'s own time can be the day before). Two dates: Fantrax couldn\'t be read in between, so the move came some time from the first to the second', v: function (m) { return m.d; }, f: function (m) { return '<span class="small nw">' + esc(U.moveDate(m)) + '</span>'; } },
+            { k: 'type', off: PH, l: 'Type', v: function (m) { return m.type; }, f: function (m) { var k = KIND[m.type] || [m.type, '']; return '<span class="badge ' + k[1] + '">' + esc(k[0]) + '</span>'; } },
+            { k: 'n', lead: 1, l: 'What', v: function (m) { return m.n; }, f: function (m) { var p = DP.E.byId[m.id]; return (p ? ui.pcell(p, { pos: 1 }) : esc(U.fxLabel(m.n))) + (PH ? did(m) : ''); } },
+            { k: 'from', off: PH, l: 'From', v: function (m) { return m.from || ''; }, f: function (m) { return m.from ? U.teamLabel(m.from) : '<span class="muted">FA</span>'; } },
+            { k: 'to', off: PH, l: 'To', v: function (m) { return m.to || ''; }, f: function (m) { return m.to ? U.teamLabel(m.to) : '<span class="muted">FA</span>'; } },
+            { k: 'ct', off: PH, l: 'Contract', v: function (m) { return m.sal || 0; }, f: function (m) { return m.type === 'cap' ? U.m(m.amt / 1e6, 2) : m.ct ? esc(m.ct) + (m.sal ? ' ' + U.m(m.sal / 1e6, 2) : '') : ''; } },
+            { k: 'val', ph: 1, l: 'Value then → now', cls: 'num', v: function (m) { return DP.valueNow(m.id); }, f: function (m) { var v0 = DP.valueAt(m.id, m.d), o = DP.values && DP.values.p[m.id]; if (!o) return ''; var v1 = DP.valueNow(m.id); if (v0 === null && v1 === null) return '<span class="faint">–</span>'; return (v0 === null ? '–' : U.fmt(v0, 1)) + ' → ' + U.fmt(v1, 1); } },
+            { k: 'st', off: PH, l: 'Since', v: function (m) { var a = byAdd[m.d + m.id]; return a ? a.st.wk : -1; }, f: function (m) { var a = byAdd[m.d + m.id]; return a && a.st.wk ? '<span class="small">' + a.st.wk + ' wk: ' + esc(lineTxt(a.p, a.st)) + '</span>' : ''; } }
+          ].sort(function (a, b) { return PH ? (b.lead || 0) - (a.lead || 0) : 0; })
         });
       });
     });

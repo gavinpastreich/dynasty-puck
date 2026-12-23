@@ -208,7 +208,8 @@ Scheduler reality + live session (2026-11-10):
 
 Category Insights (2026-11-10): E.catStrength(mode) = z-scores/ranks from E.history() (actual), E.teamCats(null,
 E.openFrom()) (rest of season) or a blend (actual weight n/(n+6) weeks). E.partnerFit is rank-based and two-way:
-10 x (min(get, give) + 0.25 x (get + give)), get = sum need(myRank) x spare(theirRank). Player suggestions leave out
+10 x sqrt(get x give), get = sum need(myRank) x spare(theirRank) (until 2026-12-23: min + a quarter of the total,
+which put teams with nothing to give first). Player suggestions leave out
 the league's 40 most valuable players.
 
 Prospect model (2026-11-10): E.prospect used the single most recent season with >= 8 GP but ignored it below 15 GP,

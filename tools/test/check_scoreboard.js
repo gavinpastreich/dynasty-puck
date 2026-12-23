@@ -81,6 +81,8 @@ ok(S.wA >= 0 && S.wA < 1, 'blend weight on actual results is in [0,1)');
 E.teams.forEach((t) => {
   const fits = E.teams.filter((u) => u !== t).map((u) => E.partnerFit(t, u, S));
   ok(fits.length === E.teams.length - 1 && fits.every((f) => f.score >= 0), `${t}: a fit score for all 13 partners`);
+  const two = fits.filter((f) => f.getScore > 0.5 && f.giveScore > 0.5), oneWay = fits.filter((f) => !f.getScore || !f.giveScore);
+  ok(two.every((f) => oneWay.every((o) => f.score > o.score)), `${t}: a partner with something to swap both ways comes before one with nothing to give or to want`);
   fits.forEach((f) => { f.get.forEach((x) => ok(x.theirs < x.mine, `${t}<-${f.t}: "get" categories are ones they are better in`)); f.give.forEach((x) => ok(x.mine < x.theirs, `${t}->${f.t}: "give" categories are ones I am better in`)); });
 });
 

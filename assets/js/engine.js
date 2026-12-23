@@ -2913,8 +2913,10 @@
   };
   // how well two teams' category strengths complement each other, and what each side has that the other needs.
   // Rank-based, so it stays informative early in the season: a category counts when one side is in the top half and
-  // the other in the bottom half, weighted by how strong / how needy they are. A real fit runs both ways, so the
-  // score is min(what I can get, what I can give) + a quarter of the total (one-sided "they need everything" ranks low).
+  // the other in the bottom half, weighted by how strong / how needy they are. A real fit runs both ways, so the score is
+  // the geometric mean of what I can get and what I can give: nothing when one side has nothing. (Until Dec 23, 2026 it was the
+  // smaller of the two plus a quarter of the total: the last-placed team, which needs everything and has nothing to give, came
+  // first for five teams.) The last bit only puts the one-sided ones in order.
   E.partnerFit = function (me, other, S) {
     S = S || E.catStrength('blend');
     var n = E.teams.length, mid = (n + 1) / 2, strong = Math.ceil(n * 0.36), weak = Math.floor(n / 2) + 1;
@@ -2928,7 +2930,7 @@
       if (ra <= strong && rb >= weak) give.push({ c: c, mine: ra, theirs: rb, w: v });
     });
     get.sort(function (x, y) { return y.w - x.w; }); give.sort(function (x, y) { return y.w - x.w; });
-    return { t: other, score: 10 * (Math.min(gs, vs) + 0.25 * (gs + vs)), getScore: 10 * gs, giveScore: 10 * vs, get: get, give: give };
+    return { t: other, score: 10 * (Math.sqrt(gs * vs) + 0.0005 * (gs + vs)), getScore: 10 * gs, giveScore: 10 * vs, get: get, give: give };
   };
   // a player's weekly contribution by category on the same scale as the team numbers (per 7-day week, rest of season)
   E.catContrib = function (p) {

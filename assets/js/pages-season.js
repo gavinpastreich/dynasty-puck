@@ -738,7 +738,7 @@
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
           { k: 'cap', l: 'Cap', cls: 'num', v: function (r) { return r.cap; }, f: function (r) { return U.m(r.cap, 1); } },
           { k: 'total', l: 'Counted', cls: 'num', v: function (r) { return r.total; }, f: function (r) { return U.m(r.total, 1); }, title: 'Salaries that count this season (Active + Bench) plus dead cap' },
-          { k: 'space', l: 'Space', cls: 'num', v: function (r) { return r.space; }, f: function (r) { return '<b class="' + (r.space < 0 ? 'bad' : r.space < 1 ? 'warn' : '') + '">' + U.m(r.space) + '</b>'; } },
+          { k: 'space', ph: 1, l: 'Space', cls: 'num', v: function (r) { return r.space; }, f: function (r) { return '<b class="' + (r.space < 0 ? 'bad' : r.space < 1 ? 'warn' : '') + '">' + U.m(r.space) + '</b>'; } },
           { k: 'ir', l: 'Off cap: IR', cls: 'num', v: function (r) { return r.ir; }, f: function (r) { return r.ir ? U.m(r.ir) : '–'; } },
           { k: 'mn', l: 'Off cap: Minors', cls: 'num', v: function (r) { return r.mn; }, f: function (r) { return r.mn ? U.m(r.mn) : '–'; } },
           { k: 'dead', l: 'Dead cap', cls: 'num', v: function (r) { return r.dead; }, f: function (r) { return r.dead ? U.m(r.dead) : '–'; } },

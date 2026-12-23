@@ -1206,6 +1206,15 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 .gw-l li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line2); }
 .gw-l li .small { grid-column: 2; }
 @media (max-width: 600px) { .t td.cw-l { min-width: 340px; } }
+/* .stk: a table with a few long cells reads as a list on a phone: each row a block, each cell under its own small heading (data-l) */
+@media (max-width: 600px) {
+  .t.stk, .t.stk tbody, .t.stk tr, .t.stk td { display: block; width: auto; }
+  .t.stk thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .t.stk tr { padding: 10px 0; border-bottom: 1px solid var(--line); } .t.stk tr:last-child { border-bottom: 0; }
+  .tbl-wrap table.t.stk td, .tbl-wrap table.t.stk:not(.hasstick) td:first-child { position: static; min-width: 0; max-width: none; padding: 3px 0; border: 0; box-shadow: none; background: none; white-space: normal; text-align: left; }
+  .t.stk td:empty { display: none; }
+  .t.stk td[data-l]::before { content: attr(data-l); display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
+}
 .lv-tg { display: none; }
 .lv-ta, .lv-tb { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .lv-tag { display: inline-flex; flex: 1; align-items: center; gap: 8px; justify-content: space-between; }
 @media (max-width: 640px) {
