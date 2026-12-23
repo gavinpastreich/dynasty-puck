@@ -260,6 +260,21 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const o2 = await b.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     ok(o2[0] <= o2[1], `phone ${rt}: no sideways scroll (${o2})`);
   }
+  // the browser's own text at 200% on a phone, every folded part open: nothing off the side but inside a box that scrolls
+  await cm.setViewportSize({ width: 390, height: 844 });
+  for (const [who, pg, rts] of [['team', b, ['auction-room', 'auction-teams', 'auction-rules', 'auction-results']], ['commissioner', cm, ['auction-admin', 'auction-setup?setup=1']]]) {
+    const cdp = await pg.context().newCDPSession(pg); await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    for (const rt of rts) {
+      await pg.goto(URL0 + '/#/' + rt); await pg.waitForTimeout(700);
+      const off = await pg.evaluate(async () => {
+        document.querySelectorAll('#main details').forEach((d) => { d.open = true; }); await new Promise((r) => setTimeout(r, 200));
+        const W = document.documentElement.clientWidth, rolls = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true; return false; };
+        return [document.documentElement.scrollWidth - W, [...document.querySelectorAll('#main *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.right > W + 1.5 && !e.closest('svg, .sr-only') && ([...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || /^(INPUT|SELECT|BUTTON)$/.test(e.tagName)) && !rolls(e); }).map((e) => e.tagName + ' ' + (e.name || e.className || '') + ' "' + (e.textContent || '').trim().slice(0, 30) + '"')];
+      });
+      ok(off[0] <= 0 && !off[1].length, `text at 200%, ${who}, ${rt}: all of it on the screen (${off[0]} ${off[1].slice(0, 4).join(', ')})`);
+    }
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } });
+  }
   await b.goto(URL0 + '/#/auction-results'); await b.waitForTimeout(600);
   await b.screenshot({ path: path.join(SP, 'aur-results-phone.png'), fullPage: true });
   await b.goto(URL0 + '/#/auction-rules'); await b.waitForTimeout(600);

@@ -306,6 +306,13 @@ if (PART) (async () => {
   await go('matchup', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('#main .probrow').length === DP.E.NC && /^Lineup to beat /.test(document.querySelector('#m-beat').innerText) && /season so far/.test(document.querySelector('#m-them').innerText) && document.querySelectorAll('#m-them .catcell').length === DP.E.NC), 'weekly matchup: every category, the lineup to beat them and their season');
   ok(await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), t = DP.state.team, X = DP.scoutData(t, wi), pct = DP.U.pct(DP.bestOdds(wi, t).win), tile = document.querySelector('#main .stats .stat').innerText; return tile.indexOf(pct) >= 0 && (!X.oddsFix || document.querySelector('#m-alt').innerText.indexOf(DP.U.pct(X.odds.win)) >= 0); }), 'weekly matchup: one headline chance (both best lineups), the others under it');
+  // text at twice the size on a phone (a font size set on the page, not the browser's own setting: a11y_check.js has that one)
+  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await page.waitForTimeout(300);
+  const big = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, Math.max(...[...document.querySelectorAll('#main .probrow > *')].map((x) => Math.round(x.getBoundingClientRect().right))), Math.min(...[...document.querySelectorAll('#main .probbar')].map((x) => Math.round(x.getBoundingClientRect().width)))]);
+  ok(big[0] <= 0 && big[1] <= 390 && big[2] >= 24, 'weekly matchup: with text at 200% every category fits the phone, its bar too (' + big + ')');
+  await go('mypage', 1500); await page.evaluate(() => { for (let d = document.querySelector('.mp-tabs').parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true; });
+  const mps = await page.evaluate(() => [...document.querySelectorAll('.mp-tabs select')].map((x) => Math.round(x.getBoundingClientRect().right))); ok(mps.length === 4 && Math.max(...mps) <= 390, 'my page: at that size the four lists for the phone\'s tab bar are on the screen too (' + mps + ')');
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; }); await page.setViewportSize({ width: 1360, height: 900 });
   await go('matchup?a=M.M&b=SPG&w=' + await page.evaluate(() => DP.E.weeks.findIndex((w, i) => DP.E.opponent('M.M', i) !== 'SPG') + 1), 2000);
   ok(await page.evaluate(() => !document.querySelector('#m-beat') && document.querySelectorAll('#main .probrow').length === DP.E.NC), 'weekly matchup: two teams that do not meet that week: no lineup advice');
   await go('wjc', 2500);

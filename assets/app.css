@@ -255,7 +255,7 @@ p:has(> .btn ~ .btn) > .btn { margin-top: 3px; margin-bottom: 3px; }   /* button
 .controls label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-md); }
 select, input[type=text], input[type=number], input[type=search], input[type=password], input[type=email], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea {
   background: var(--card); color: var(--ink); font: inherit; border: 1px solid var(--line); border-radius: var(--r-md); padding: 6px 10px; min-height: var(--ctl); }
-.top .search input { padding-left: 34px; }
+.top .search input { padding-left: calc(10px + 1.5rem); }
 select:hover, input:not([type=checkbox]):not([type=radio]):hover, textarea:hover { border-color: var(--axis); }
 .card select, .card input:not([type=checkbox]):not([type=radio]), .card textarea { background-color: var(--card2); }
 input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
@@ -598,7 +598,7 @@ details.card > summary { cursor: pointer; }
   .tabbar a { position: relative; } .tab-n { position: absolute; top: 3px; left: calc(50% + 5px); } .tab-n > :first-child { display: block; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--badge, #c4320a); color: #fff; font-weight: 700; font-size: 11px; line-height: 17px; text-align: center; }
   .tabbar a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the largest text: a word grows as far as its fifth of the screen has room for ("My team", and "Nominate" in the auction) */
-  .tabbar a, .tabbar button { font-size: min(var(--fs-micro), 4.5vw); } .tabbar.aur-tabs :is(a, button) { font-size: min(var(--fs-micro), 3.9vw); }
+  .tabbar a, .tabbar button { font-size: min(var(--fs-micro), 4.5vw); } .tabbar.aur-tabs :is(a, button) { font-size: min(var(--fs-micro), 3.45vw); }
   .tabbar .tb-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .tabbar a.on { color: var(--accent); }
   main { padding-bottom: 96px; }
@@ -1062,7 +1062,7 @@ nav.side .navi .fav:hover { color: var(--accent); }
 nav.side .navi .fav.on { color: var(--accent); }
 @media (hover: none) { nav.side .navi .fav { opacity: .8; } nav.side .navi .fav.on { opacity: 1; } }
 .mp-cust .mw-pages label { padding: 2px 0; }
-.mp-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.mp-tabs { display: flex; flex-wrap: wrap; gap: 8px; } .mp-tabs > label { min-width: 0; max-width: 100%; } .mp-tabs select { max-width: 100%; }
 .sgrid td.sg.LV { box-shadow: inset 0 0 0 2px var(--accent); }
 .sgrid td.sg.LV span { color: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
 /* Scenario Builder */
@@ -1973,7 +1973,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-chat { display: flex; gap: 6px; margin: 8px 0; }
 .aur-chat input { flex: 1; min-width: 0; }
 .aur-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .aur-form > *, .aur-setg > * { min-width: 0; }
-.aur-form label { display: grid; gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
+.aur-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
 .aur-form label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 6px; color: var(--ink2); }
 .aur-form input[type=text], .aur-form input[type=url], .aur-form input[type=password], .aur-form input[type=search], .aur-form select { width: 100%; }
 .aur-form p { margin: 4px 0 0; }
@@ -2411,14 +2411,18 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .btn, .badge, .pill, .teamchip .tn, .nw:not(td):not(th) { white-space: normal; } .btn, input, select, textarea { max-width: 100%; }
   .card, .controls, .callout, #main p, #main li { overflow-wrap: anywhere; } #main table, .tbadge { overflow-wrap: normal; } #main :is(h1, h2, h3) { overflow-wrap: break-word; }
   .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
-  .probrow { grid-template-columns: 3.5em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
+  .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
   .controls > label:has(> select) { flex-basis: 100%; } .stat { padding-inline: 8px; }
   .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }
   .list-plain li, .card > h2, .card > h2:has(> .u-right.btn:last-child), .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
+  h1 { font-size: min(1.3rem, 10.5vw); } .btn { overflow-wrap: break-word; }
+  .aur-sold .num, .aur-pline, .aur-pos { white-space: normal; } .aur-adm .controls { flex-wrap: wrap; }
 }
 
-/* the site's own largest text on a small phone: Weekly Matchup's bars kept 34 px between their numbers, so the projected totals go under them */
-@media (max-width: 400px) { :root[data-text="xl"] .probrow { grid-template-columns: 3.5em 2.4em minmax(0, 1fr) 2.4em; } :root[data-text="xl"] .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } }
+/* large text on a phone, set here or in the browser: Weekly Matchup's bars kept 34 px between their numbers (none at twice the size, and the
+   page went sideways), so the projected totals go under them */
+.card:has(> .probrow) { container-type: inline-size; }
+@container (max-width: 18rem) { .probrow { grid-template-columns: 3.5em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } }
 
 /* ---------- Settings: a name, its control, and under them what it does */
 .set-g { align-items: start; } .set-l { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line2); }
