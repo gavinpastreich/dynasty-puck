@@ -54,7 +54,7 @@
       });
       Object.keys(lm).forEach(function (k) {
         var x = lm[k];
-        out.push({ d: x.d, k: 'line', teams: x.t === 'FA' ? [] : [x.t], fa: x.t === 'FA', w: 2, html: (x.t === 'FA' ? '<b>Free agents moving up</b>: ' : U.teamChip(x.t, { link: 1 }) + ' line moves: ') + x.ev.slice(0, 6).map(function (e) { return ui.plink(e.p) + ' ' + chip(e); }).join(', ') + (x.ev.length > 6 ? ' +' + (x.ev.length - 6) + ' more' : '') + '.' });
+        out.push({ d: x.d, k: 'line', teams: x.t === 'FA' ? [] : [x.t], fa: x.t === 'FA', w: 2, html: (x.t === 'FA' ? '<b>Free agents moving up</b>: ' : U.teamChip(x.t, { link: 1 }) + ' line moves: ') + x.ev.slice(0, 6).map(function (e) { return ui.plink(e.p) + ' ' + chip(e); }).join(', ') + (x.ev.length > 6 ? ' +' + (x.ev.length - 6) + ' more' : '') });
       });
     }
     // value swings between consecutive nights on file

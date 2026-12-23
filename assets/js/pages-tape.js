@@ -83,7 +83,7 @@
     var D = DP.tapeData(a, b), M = DP.tapeMeetings(a, b), A = D.A, B = D.B;
     var h = '<div class="controls"><label>Team ' + ui.teamSelect('tp-a', a) + '</label><button class="btn sm" id="tp-swap" title="Swap sides">⇄</button><label>vs ' + ui.teamSelect('tp-b', b) + '</label><button class="btn sm" id="tp-share">' + ui.icon('image') + 'Share as image</button></div>';
     var head = function (X, side) {
-      return '<div class="tp-team ' + side + '" style="--tc:' + U.teamColor(X.t) + '"><a href="#/team/' + encodeURIComponent(X.t) + '" aria-label="' + esc(U.teamName(X.t)) + ' Team Hub">' + U.teamBadge(X.t, 'xl') + '</a><div><div class="tp-name">' + esc(U.teamName(X.t)) + '</div><div class="small muted">' + (X.rec ? X.rec.W + '-' + X.rec.L + '-' + X.rec.T + ' · ' : '') + DP.tierBadge(X.t) + '</div></div></div>';
+      return '<div class="tp-team ' + side + '" style="--tc:' + U.teamColor(X.t) + '"><a href="#/team/' + encodeURIComponent(X.t) + '" aria-label="' + esc(U.teamName(X.t)) + ' Team Hub">' + U.teamBadge(X.t, 'xl') + '</a><div><div class="tp-name">' + esc(U.teamName(X.t)) + '</div><div class="small muted">' + (X.rec ? X.rec.W + '-' + X.rec.L + '-' + X.rec.T + ' ' : '') + DP.tierBadge(X.t) + '</div></div></div>';
     };
     h += '<div class="card tp-head">' + head(A, 'l') + '<div class="tp-vs"><b>' + D.edge.a + '</b><span>edges</span><b>' + D.edge.b + '</b></div>' + head(B, 'r') + '</div>';
     // meetings
@@ -107,7 +107,7 @@
     }).join('') + '</div></div>';
     // categories
     var S = E.catStrength('blend'), Hh = S.hist, P = S.proj, nT = T.length, catEdge = [0, 0];
-    h += '<div class="card tp-card"><h2>Category by category</h2><div class="hint">Bars = category strength rank in the league (actual results so far blended with the rest-of-season projection, as on Category Insights); the highlighted side ranks higher there. Numbers = ' + (Hh.nReg ? 'per week so far and the league rank on those alone' : 'projected per week and league rank') + '.</div><div class="tp-rows">' + E.CATS.map(function (cat, c) {
+    h += '<div class="card tp-card" data-fold="Per week and league rank, all 15"><h2>Category by category</h2><div class="hint">Bars = category strength rank in the league (actual results so far blended with the rest-of-season projection, as on Category Insights); the highlighted side ranks higher there. Numbers = ' + (Hh.nReg ? 'per week so far and the league rank on those alone' : 'projected per week and league rank') + '.</div><div class="tp-rows">' + E.CATS.map(function (cat, c) {
       var ra = S.rank[a][c], rb = S.rank[b][c], va = Hh.nReg ? Hh.avg[a][c] : P.avg[a][c], vb = Hh.nReg ? Hh.avg[b][c] : P.avg[b][c];
       var na = Hh.nReg ? Hh.rankT[a][c] : ra, nb = Hh.nReg ? Hh.rankT[b][c] : rb;   // the rank that goes with the number shown (seventh data audit)
       if (ra < rb) catEdge[0]++; else if (rb < ra) catEdge[1]++;

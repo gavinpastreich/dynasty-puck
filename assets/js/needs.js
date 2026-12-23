@@ -159,6 +159,7 @@
     var c = document.getElementById(sec);
     if (!c) { if (tries > 0) setTimeout(function () { show(sec, tries - 1); }, 60); return; }
     if (c.dataset.tv && c.classList.contains('tv-off')) { var b = U.qs('[data-tview="' + c.dataset.tv.split(' ')[0] + '"]'); if (b) b.click(); }
+    if (DP.unfold) DP.unfold(c);
     var h = U.qs('h2', c), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var top = c.getBoundingClientRect().top + window.scrollY - (((U.qs('.top') || {}).offsetHeight) || 50) - 10;
     window.scrollTo({ top: top, behavior: calm || tries < 0 ? 'auto' : 'smooth' });

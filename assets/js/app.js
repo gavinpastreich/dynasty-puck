@@ -309,6 +309,27 @@
       p.appendChild(b);
     });
   }
+  // phones: the cards after a page's first ones start as their heading and a line on what is inside (data-fold="..." on the
+  // card); a tap opens one, and it stays open while the site is. The closed look is CSS alone (app.css [data-fold]), so nothing
+  // jumps while a page fills in; this adds the button that a tap, a keyboard and a screen reader use
+  var foldOpen = {};
+  function foldCards() {
+    U.qsa('#main .card[data-fold]:not([data-fw])').forEach(function (c) {
+      var h = U.qs('h2', c); if (!h) return;
+      var name = h.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
+      c.setAttribute('data-fw', '1'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-label', 'Show or hide: ' + name);
+      if (foldOpen[k]) c.classList.add('fo');
+      b.setAttribute('aria-expanded', String(!!foldOpen[k]));
+      b.addEventListener('click', function () { foldOpen[k] = !foldOpen[k]; setFold(c, foldOpen[k]); });
+      h.appendChild(b);
+    });
+  }
+  function setFold(c, open) {
+    c.classList.toggle('fo', open); var b = U.qs('.fold-b', c); if (b) b.setAttribute('aria-expanded', String(open));
+    if (open) { U.qsa('.tbl-wrap', c).forEach(edgeFade); focusScrollersSoon(); }   // a closed table has no width to measure
+  }
+  // a link to something in a closed card opens the card first
+  DP.unfold = function (t) { var c = t && t.closest('.card[data-fold]'); if (c && !c.classList.contains('fo')) setFold(c, true); };
   // keyboard focus across a redraw: a page that redraws after a button press (a lineup move, a draft pick) would drop
   // focus to <body>, and a keyboard user would have to tab back from the top. Remember the focused control by its id or
   // data-* attribute, redraw, then focus the same control again, or failing that another control naming the same
@@ -361,6 +382,7 @@
       setTimeout(function () {
         var t = token === nav.token && document.getElementById(id); if (!t) return;
         for (var d = t.closest('details'); d; d = d.parentNode.closest('details')) d.open = true;
+        if (ms < 800) DP.unfold(t);   // once: closing it again right away is up to the reader
         var top = U.qs('header.top'), gap = (top ? top.getBoundingClientRect().bottom : 0) + 10, r = t.getBoundingClientRect();
         if (Math.abs(r.top - gap) > 3) window.scrollTo(0, Math.max(0, window.scrollY + r.top - gap));
       }, ms);
@@ -484,7 +506,7 @@
   function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { clampHints(); headIcon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
+    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }
