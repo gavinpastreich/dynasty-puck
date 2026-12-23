@@ -246,8 +246,11 @@
         // it looked as if nothing had happened
         U.qsa('[data-tview]', el).forEach(function (b) { b.addEventListener('click', function () {
           show(b.dataset.tview);
-          var c = U.qsa('[data-tv]:not(.tv-off)', el).filter(function (x) { return x.getClientRects().length; })[0], to = b.parentNode;
-          if (!c || c.getBoundingClientRect().top <= window.innerHeight * 0.75) return;
+          // (data-tvph: part of a view on a phone only)
+          var c = U.qsa('[data-tv]:not(.tv-off)' + (U.vw() <= 600 ? ', [data-tvph]' : ''), el).filter(function (x) { return x.getClientRects().length; })[0], to = b.parentNode;
+          if (!c) return; var y = c.getBoundingClientRect().top, up = ui.headH(c) + 8;
+          if (y < up - 60) { window.scrollTo(0, window.scrollY + y - up); return; }   // tapped from further down (the buttons stay on screen): the new view from its start, not from its middle
+          if (y <= window.innerHeight * 0.75) return;
           var p = getComputedStyle(to).position === 'sticky' ? c : to;   // where the buttons don't stay in view, they go to the top and what they show follows
           window.scrollTo(0, window.scrollY + p.getBoundingClientRect().top - ui.headH(p) - 8);
         }); });

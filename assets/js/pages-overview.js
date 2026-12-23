@@ -566,7 +566,7 @@
       if (DP.needsCard) h += DP.needsCard(t);   // your own team only (needs.js)
       h += TV.html.replace('tviews', 'tviews stay');
       var PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds
-      h += '<div class="stats stats6">' +
+      h += '<div id="hub-now" data-tvph="1"><div class="stats stats6">' +
         DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' category record') +
         (PS && !PS.out && !PS.champ ? '<div class="stat"><div class="l">Playoffs</div><div class="v">' + PS.short + '</div><div class="d">' + U.ord(PS.seed) + ' seed · <span id="t-champ">title odds …</span></div></div>'
           : PS ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : '8 of 14 made it')
@@ -576,7 +576,7 @@
         DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons') +
         DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of 14 · ' + s.nMnr + ' MNR') + '</div>';
       h += '<details class="small muted" style="margin:-4px 0 10px"><summary>What WAR and dynasty value mean</summary><b>WAR</b> = projected ' + DP.sy(0) + ' category wins above replacement level (the players just outside the league\'s 14 starting lineups, about what the waiver wire offers): a 3.0 WAR player adds about three category wins over the season compared with one of them. <b>Dynasty value</b> = WAR in every season from now to ' + DP.sy(6) + ', less what his contract costs, with later seasons counting less (Rules &amp; Methods, section 4). A team\'s dynasty value adds up its players\'.</details>' +
-        '<p class="small muted" id="t-why" hidden style="margin:-4px 0 12px"></p>';
+        '<p class="small muted" id="t-why" hidden style="margin:-4px 0 12px"></p></div>';
       h += '<div id="hub-v"></div>';
       el.innerHTML = h;
       U.qs('#tsel', el).addEventListener('change', function (e) { DP.go('team', e.target.value); });
@@ -593,7 +593,8 @@
         w.innerHTML = '<div class="grid g2"></div>' + HUB.foot(v, DP.state.team); grids[v] = w.firstElementChild;
         L = L.filter(function (k) { return add(v, k); }); DP.dash.pair(grids[v]); U.qs('#hub-v', el).appendChild(w); L.forEach(fill);
       };
-      TV.wire(el, build);
+      // on a phone the tiles belong to the first view: they were 700 px between the buttons and what the button had changed
+      TV.wire(el, function (v) { U.qs('#hub-now', el).classList.toggle('no-ph', v !== HUB.views[0][0]); build(v); });
       HUB.wire(el, DP.state.team, function () { return TV.cur; });
       // a link names a card (ui.bring): its view is built now, and a card that was put away is there for this visit
       el._bring = function (id) {
