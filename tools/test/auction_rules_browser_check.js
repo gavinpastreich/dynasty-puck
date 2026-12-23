@@ -263,6 +263,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // the browser's own text at 200% on a phone, every folded part open: nothing off the side but inside a box that scrolls
   await cm.setViewportSize({ width: 390, height: 844 });
   for (const [who, pg, rts] of [['team', b, ['auction-room', 'auction-teams', 'auction-rules', 'auction-results']], ['commissioner', cm, ['auction-admin', 'auction-setup?setup=1']]]) {
+    if (process.env.DP_BROWSER && !/^(chromium|http)$/.test(process.env.DP_BROWSER)) break;   // (only Chrome lets a test change its text size)
     const cdp = await pg.context().newCDPSession(pg); await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
     for (const rt of rts) {
       await pg.goto(URL0 + '/#/' + rt); await pg.waitForTimeout(700);
