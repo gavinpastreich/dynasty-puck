@@ -1220,6 +1220,14 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   }
 }
 
+// ---- a team's place in the standings: one place each, 1 to 14, in Fantrax's order (exact ties too), on every page
+if (E.actual() && !E.actual().odd) {
+  const fx = DP.league.standings.map((r) => r.t), PL = E.teams.map((t) => DP.standPlace(t));
+  ok(new Set(PL).size === E.teams.length && E.teams.every((t) => DP.standPlace(t) === fx.indexOf(t) + 1), 'standings places: 1 to ' + E.teams.length + ', as Fantrax lists them');
+  const last = HW.filter((w) => w.games && w.games.length).pop(), D = last && last.n === E.actual().done && DP.weeklyData ? DP.weeklyData(last.n) : null;
+  if (D && D.after.list.every((r) => { const x = E.actual().rec[r.t]; return x && x.W === r.W && x.T === r.T; })) ok(D.after.list.every((r) => r.rank === DP.standPlace(r.t)), 'the Weekly has the same places');
+}
+
 // ---- used draft picks = the player taken with them (trade grades, Awards, Trade History, weekly recap)
 {
   const used = [];

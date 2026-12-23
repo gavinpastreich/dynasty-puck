@@ -15,8 +15,7 @@
   // both teams' numbers for one tale-of-the-tape line; better: 'hi' | 'lo' | null (no "better" side)
   DP.tapeData = function (a, b) {
     var E = DP.E, TS = DP.teamSummary(), C = E.contention(), act = E.actual(), L = E.LENS_MODEL;
-    var place = {};
-    if (act && act.done) act.list.slice().sort(function (x, y) { var p = function (r) { return (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); }; return p(y) - p(x); }).forEach(function (r, i) { place[r.t] = i + 1; });
+    var place = {}; [a, b].forEach(function (t) { place[t] = act && act.done ? DP.standPlace(t) : undefined; });
     var side = function (t) {
       var s = TS[t], ws = E.windowStrength(t), pk = E.picksOf(t), r = act && act.rec[t];
       return {

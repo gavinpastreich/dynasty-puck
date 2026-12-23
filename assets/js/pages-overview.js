@@ -75,6 +75,13 @@
       (R.alt.length ? 'Other options: ' + R.alt.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + '. ' : '') +
       (up.length ? 'Without calling anyone up, the best lineup projects ' + U.fmt(R.eStay, 1) + ' expected cats (vs ' + U.fmt(chk.eOpt, 1) + ').' : '');
   };
+  // a team's place in the real standings, the same on every page: by category win %, exact ties in Fantrax's order (two
+  // teams at 87-75-18 were both "7th" on Home and their Team Hubs, 7th and 8th on every other page)
+  DP.standPlace = function (t) {
+    var act = DP.E.actual(); if (!act || act.odd || !act.rec[t]) return null;
+    var pct = function (r) { return (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); };
+    return 1 + act.list.slice().sort(function (x, y) { return pct(y) - pct(x); }).map(function (r) { return r.t; }).indexOf(t);
+  };
   // a team's weakest / strongest categories, the same on every page (Team Hub, Trade Deadline): by projected rank of 14,
   // only from the bottom / top half, closer calls by z-score (eighth usability test: the Hub sorted by z, the Deadline by
   // rank, and they named different categories)
@@ -249,8 +256,7 @@
           var probs = E.matchupProbs(E.baseline[me][nm[0] - 1], E.baseline[opp][nm[0] - 1]);
           pr = E.sum(probs.map(function (x) { return x.w + x.t / 2; }));
         }
-        var act = E.actual(), arec = act && !act.odd ? act.rec[me] : null, aRank = null;
-        if (arec) { var pctOf = function (r) { return (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); }; aRank = 1 + E.teams.filter(function (u) { var r = act.rec[u]; return r && pctOf(r) > pctOf(arec); }).length; }
+        var act = E.actual(), arec = act && !act.odd ? act.rec[me] : null, aRank = DP.standPlace(me);
         // this week, live
         var lg = scGames.filter(function (m) { return m[1] === me || m[2] === me; })[0], live = '';
         if (lg && DP.liveOdds) {
@@ -415,11 +421,7 @@
       }
       var TS = DP.teamSummary(), s = TS[t], ros = E.rosters[t], h = '', wk0 = E.lockWeek() === null ? 0 : E.lockWeek();
       // header: the team's color, its official record and place (Fantrax), then six tiles
-      var act = E.actual(), arec = act && !act.odd ? act.rec[t] : null, divs = (DP.league.fantrax || {}).divisions || {}, aRank = null;
-      if (arec) {
-        var pctOf = function (r) { return (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); };
-        aRank = 1 + E.teams.filter(function (u) { var r = act.rec[u]; return r && pctOf(r) > pctOf(arec); }).length;
-      }
+      var act = E.actual(), arec = act && !act.odd ? act.rec[t] : null, divs = (DP.league.fantrax || {}).divisions || {}, aRank = DP.standPlace(t);
       h += '<div class="hero" style="--tc:' + U.teamColor(t) + '"><div class="hero-id">' + U.teamBadge(t, 'xl') + '<div class="hero-tx"><h1>' + esc(U.teamName(t)) + '</h1>' +
         '<p class="sub">' + (U.teamName(t) !== t ? 'GM ' + esc(t) + ' · ' : '') + (divs[t] ? esc(divs[t]) + ' division · ' : '') + ros.length + ' players (' + s.nMnr + ' MNR) · dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects)</span></p></div></div>' +
         '<div class="hero-rec">' + (arec ? '<div class="big num">' + arec.W + '-' + arec.L + '-' + arec.T + '</div><div class="small">' + U.ord(aRank) + ' of ' + E.teams.length + ' · ' + act.done + ' week' + (act.done === 1 ? '' : 's') + ' played</div>' : '<div class="small muted">Season not started</div>') + '</div>' +
