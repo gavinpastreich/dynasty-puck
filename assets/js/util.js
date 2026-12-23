@@ -100,7 +100,13 @@
   DP.STAGING = typeof location !== 'undefined' && /\/staging\//.test(location.pathname || '');
   var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
-    get: function (k, def) { try { var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+    // (def a list or a set of names, and something else is kept there, by an older version say: def. It stopped the whole site, or a page, for good)
+    get: function (k, def) {
+      try {
+        var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); v = v === null ? def : JSON.parse(v);
+        return def && typeof def === 'object' && (!v || typeof v !== 'object' || Array.isArray(v) !== Array.isArray(def)) ? def : v;
+      } catch (e) { return def; }
+    },
     // true when saved; false when the browser refused it (storage full, private mode, blocked site data)
     set: function (k, v) { try { var s = JSON.stringify(v); if (U.onStore && localStorage.getItem(PFX + k) !== s) U.onStore(k); localStorage.setItem(PFX + k, s); return true; } catch (e) { return false; } },
     del: function (k) { try { if (U.onStore && localStorage.getItem(PFX + k) !== null) U.onStore(k); localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } },
@@ -218,6 +224,8 @@
     })).join('\n');
   };
   U.download = function (name, text, type) {
+    // (Excel reads a CSV as UTF-8 only with this mark in front: without it Östlund came out as Ã–stlund. U.parseCSV takes it off)
+    if (/csv/.test(type || 'csv') && /[^\x00-\x7f]/.test(text)) text = '\ufeff' + text;
     var blob = new Blob([text], { type: type || 'text/csv' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -301,7 +309,7 @@
     document.addEventListener('keydown', function (e) {
       if (undoing && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && /^z$/i.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { e.preventDefault(); undoing(); }
     });
-    var hold = function (on) { return function (e) { var t = undoing && e.target.closest && e.target.closest('#toast'); if (!t) return; clearTimeout(U._tt); if (!on) U._tt = setTimeout(function () { t.style.display = 'none'; undoing = null; }, 4000); }; };
+    var hold = function (on) { return function (e) { var t = e.target.closest && e.target.closest('#toast'); if (!t || !U.qs('a, button', t)) return; clearTimeout(U._tt); if (!on) U._tt = setTimeout(function () { t.style.display = 'none'; undoing = null; }, 4000); }; };
     document.addEventListener('pointerover', hold(true)); document.addEventListener('focusin', hold(true));
     document.addEventListener('pointerout', hold(false)); document.addEventListener('focusout', hold(false));
   }
@@ -313,11 +321,11 @@
   U.copy = function (text, okMsg) {
     text = String(text).replace(/\b(https?|file):\/\/\S+/g, U.noStars);
     var legacy = function () {
-      var ta = document.createElement('textarea'), ok = false;
+      var ta = document.createElement('textarea'), ok = false, f = document.activeElement;
       ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
+      document.body.removeChild(ta); if (f && f !== document.body && f.focus) f.focus({ preventScroll: true });   // (the keyboard stays on the button)
       if (ok) U.toast(okMsg || 'Copied');
       else if (DP.ui && DP.ui.modal) DP.ui.modal('<h2>Copy this</h2><p class="small muted">Your browser blocked the clipboard. Select the text and copy it.</p><textarea readonly style="width:100%;min-height:140px">' + U.esc(text) + '</textarea>');
       else U.toast(text, 8000);
@@ -335,8 +343,8 @@
   U.parseHash = function (s) {   // the address bar's, or a link's ("#/feed?view=moves")
     var h = (s || location.hash || '#/').slice(1), qi = h.indexOf('?'), path = qi >= 0 ? h.slice(0, qi) : h, q = {};
     if (qi >= 0) h.slice(qi + 1).split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='), v = dec((p[1] || '').replace(/\+/g, ' ')); if (!(v in {})) q[dec(p[0])] = v; });
-    var parts = path.split('/').filter(Boolean);
-    return { route: parts[0] || 'home', arg: parts[1] ? dec(parts[1]) : null, q: q };
+    var parts = path.split('/').filter(Boolean), arg = parts[1] ? dec(parts[1]) : null;
+    return { route: parts[0] || 'home', arg: arg in {} ? null : arg, q: q };
   };
   U.hash = function (route, arg, q) {
     var s = '#/' + route + (arg ? '/' + encodeURIComponent(arg) : '');

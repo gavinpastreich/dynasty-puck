@@ -79,7 +79,7 @@ const G = {
     'parts_check', 'firstpage_check', 'moredata_check', 'offline_check',
     'wjcday_check', 'wjcscores_check',
     'draftday_check', 'commish_check', 'print_check',
-    'live_fx_check',
+    'live_fx_check', 'shell_check',
     'days_check',
     'baddata_check',
   ],

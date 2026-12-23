@@ -4002,3 +4002,16 @@ finished weeks (`calib_days.js`) have no games in progress.
   taken from the published files (career games plus the games since). scrape_dfo.py does the same for one team's page.
 - Growth: a night adds 1.1 to 1.7 MB to the repository (about 200 MB on December 23), so a whole season is far from GitHub's limits; `live-data` is one
   commit, force-pushed.
+
+## A page left open, and what comes late (2026-12-23)
+- **A tab or a home-screen app open since yesterday** asks, when somebody comes back to it or opens another page, whether the published page names
+  another `data/start.js?v=` than its own (`lookNewer()` in app.js, once an hour at most: `DP.lookEvery`). Then every page says "There are newer
+  numbers" with a "Show them" button (a reload, which keeps the place). It asks with `cache: 'no-store'`, and sw.js leaves such requests alone: a
+  newer index.html in the saved copy without its files would break the site offline. Use the same for any request that must not be kept.
+- **`DP.renderSoon()`** draws the page on screen again once no dialog is open and nothing is being typed (newer rosters, the device's day and night,
+  code that came late). Use it instead of `DP.render()` for anything the reader didn't do. A page left before that isn't kept for Back.
+- **`U.store.get(name, [])` and `(name, {})`** give the default when something of another kind is kept under the name. One wrong value under
+  "recently opened" stopped the whole published site, since the app is one file.
+- **"Copy link" on a table** writes your own team by name (the Team Hub's address, a filter that lists the teams). Where a filter only has "My team",
+  the message says that it means the team of whoever opens the link. A view that asks for a filter or a column the table doesn't have says so.
+- Test: `tools/test/shell_check.js`.
