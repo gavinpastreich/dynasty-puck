@@ -630,6 +630,15 @@ function datesIcs() {
 }
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
 
+// who got a new password or a link, in the history every team can read: the change stands even if the disk can't take the note
+function keysNote(text) {
+  if (!S) return;
+  try {
+    durably(() => { tickNow(); const r = { at: nowMs(), by: { c: 1 }, a: { type: 'chat', note: 1, text } }; if (A.apply(S, r).ok) record(r); });
+    commit();
+  } catch (e) { if (!e.disk) throw e; }
+}
+
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
   'GET /api/dates.ics': (req, res) => {
@@ -705,9 +714,10 @@ const routes = {
   'POST /api/watch-link': async (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
     const b = await body(req, 1024), key = b.off ? '' : rand(18);
+    const had = !!acc.watch;
     if (b.off) delete acc.watch; else acc.watch = { h: sha(key), at: nowMs() };
     const n = dropSessions((s) => s.w, 'the commissioner turned that view-only link off');
-    saveAcc();
+    saveAcc(); if (key || n || had) keysNote(key ? 'The commissioner made a view-only link' + (had ? '; the one before it stopped working' : '') + '.' : 'The commissioner turned the view-only link off.');
     send(res, 200, { ok: true, key: key || undefined, at: acc.watch ? acc.watch.at : 0, signedOut: n });
   },
   'POST /api/watch': async (req, res, sess, ip) => {
@@ -856,15 +866,7 @@ const routes = {
     // the new password works at once, even from a device that was locked out after wrong guesses at the old one
     Array.from(hits.keys()).forEach((k) => { if (/^pw:/.test(k) && k.slice(k.lastIndexOf(':') + 1) === t) hits.delete(k); });
     saveAcc();
-    // the note in the history: the new password stands even if the disk can't take the note
-    try {
-      durably(() => {
-        tickNow();
-        const r = { at: nowMs(), by: { c: 1 }, a: { type: 'chat', note: 1, text: 'The commissioner gave ' + A.name(S, t) + ' a new password' + (n ? ' (its ' + n + ' signed-in device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.' } };
-        if (A.apply(S, r).ok) record(r);
-      });
-      commit();
-    } catch (e) { if (!e.disk) throw e; }
+    keysNote('The commissioner gave ' + A.name(S, t) + ' a new password' + (n ? ' (its ' + n + ' signed-in device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.');
     send(res, 200, { ok: true, team: t, password: pw, signedOut: n });
   },
   'POST /api/commish-password': async (req, res, sess, ip) => {
@@ -875,7 +877,8 @@ const routes = {
     const nw = norm(b.password); if (nw.length < 8 || nw.length > 100) return send(res, 400, { ok: false, err: 'The commissioner password is 8 to 100 characters' });
     acc.commish = setPw(nw);
     const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed');   // other commissioner sign-ins end
-    saveAcc(); send(res, 200, { ok: true, signedOut: n });
+    saveAcc(); keysNote('The commissioner password was changed' + (n ? ' (' + n + ' other device' + (n === 1 ? '' : 's') + ' signed out)' : '') + '.');
+    send(res, 200, { ok: true, signedOut: n });
   },
   // a test auction started over: the setup as it was, with the settings as they are now; the teams keep their passwords and sign-ins
   'POST /api/test-reset': async (req, res, sess) => {

@@ -410,6 +410,9 @@ function setupDoc() {
   await call('POST', '/api/watch-link', CM, { off: true });
   ok((await call('POST', '/api/watch', null, { key: wl2.key })).status === 403, 'turned off, it lets nobody in');
   ok((await call('GET', '/api/state', tok.T9)).status === 200, 'teams stay signed in through all of that');
+  // each of those is in the history, for all to read (never the key)
+  const hist = async () => JSON.stringify(await call('GET', '/api/history.csv', tok.T9)), hw = await hist();
+  ok(['The commissioner made a view-only link.', 'The commissioner made a view-only link; the one before it stopped working.', 'The commissioner turned the view-only link off.'].every((x) => hw.indexOf(x) >= 0) && hw.indexOf(wl2.key) < 0, 'view-only links stand in the history every team reads');
   wst.ctl.abort();
 
   // starting over needs the key, the commissioner and the words
@@ -450,6 +453,8 @@ function setupDoc() {
   await raw('/api/act', tok.ROO, JSON.stringify({ a: { type: 'nominate', pid: 'nobody', junk: 'x'.repeat(400000) } }));
   ok(fs.readFileSync(path.join(DIR, 'refused.jsonl'), 'utf8').split('\n').every((l) => l.length < 6000), 'a huge refused move is kept short');
   await raw('/api/act', CM, '{"a":{"type":"cm.team","team":"ROO","budget":2222,"force":1e999}}');
+  const cp1 = await call('POST', '/api/commish-password', CM, { old: 'commish-secret-1', password: 'commish-secret-2' }), hp = await hist();
+  ok(cp1.ok && /The commissioner password was changed/.test(hp) && hp.indexOf('commish-secret') < 0, 'and so does a changed commissioner password');
   await kill('SIGTERM');
   ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'and the records still rebuild the state');
   fs.rmSync(DIR, { recursive: true, force: true });

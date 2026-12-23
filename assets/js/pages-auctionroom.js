@@ -500,7 +500,7 @@
   // ------------------------------------------------------------------ alerts: outbid, won, your turn
   AU.notify = function () { try { return U.store.get('aur_notify', false) && window.Notification && Notification.permission === 'granted'; } catch (e) { return false; } };
   // what the commissioner announced (the server writes notes of its own in the same place: a new password, a restore)
-  function announced(log) { return log.filter(function (e) { return e.k === 'note' && (e.cm || e.t) && !e.u && !/^(The commissioner gave .+ a new password|Restored from a backup \(|The auction server's clock (jumped|went) )/.test(e.x || ''); }); }
+  function announced(log) { return log.filter(function (e) { return e.k === 'note' && (e.cm || e.t) && !e.u && !/^(The commissioner gave .+ a new password|The commissioner password was changed|The commissioner (made a|turned the) view-only link|Restored from a backup \(|The auction server's clock (jumped|went) )/.test(e.x || ''); }); }
   function alerts(pv, v, log) {
     var me = v.me && v.me.t; if (pv.id !== v.id) return;
     var said = v.me && v.me.c ? [] : announced(log.filter(function (e) { return e.s > pv.seq; })).map(function (e) { return 'Commissioner: ' + myTime(e.x); });
