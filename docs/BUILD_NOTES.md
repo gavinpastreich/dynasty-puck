@@ -2241,6 +2241,18 @@ as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID 
 - `landing_age()` in the build: from the day before the tournament to three days after it (`wjc_window()`, from
   tools/research/wjc.json), a player born in the eligible years whose page is on file is read again after 0.9 days instead
   of 7 (14 for draft picks), so the lines are a night old at most.
+- **The card at the top of the World Juniors page** (assets/js/pages-wjcday.js, `DP.wjcDay` / `DP.wjcCard`), from the
+  nightly's day-by-day log (`data/wjclog.js`, tools/research/wjc_log.py). Nothing before the first game starts; until the first lines are in,
+  today's games. Then the newest day with lines ("Yesterday at the World Juniors"; the weekday's name after a day off or
+  a failed night, with which day's lines are still missing): yours, the best six skaters and two goalies of the other
+  teams, three unowned players, the rest folded away, and today's games (by the schedule and the clock: no scores). An
+  older day can be picked. 3.5 hours after the final starts it becomes a table by fantasy team. Copy as text and the
+  picture show the whole league, not "yours first". Plus-minus is in the tooltip (the league doesn't use it).
+- The line in "What needs me today" is `DP.wjcTodo`, with `DP.wjcNews` in front once there are lines from yesterday (or
+  today); the file is only loaded from the first game to two days after the final, and the card is drawn again when it's in.
+- Playoff games show their countries once `"a"` and `"b"` are filled in in wjc.json (docs/COMMISSIONER.md).
+- Test: `tools/test/wjcday_check.js` (browser, about a minute): eleven made-up tournament days with the clock moved, from
+  `tools/test/wjc_fake.py`, which runs the real publisher on invented games.
 - World Juniors page: `DP.wjcLine(p)` -> the "At the tournament" column and card (skaters GP · G-A-P, goalies GP, W, SV%,
   GAA). Nothing shows before the first games.
 
