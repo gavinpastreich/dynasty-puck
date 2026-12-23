@@ -24,6 +24,7 @@ import fantrax_api as FX
 import nhl_api as API
 import scoreboard as SB
 from scoreboard import skater_rows, goalie_rows  # shared with the live scoreboard job
+from team_names import old_names
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Commissioner settings (config/league.json, editable on GitHub). Everything league-specific lives there.
@@ -83,8 +84,8 @@ NHL_GAMES = CFG.get("nhlGames", 84)  # 2026-27 is the first 84-game NHL season (
 # GM code -> Fantrax team name (mapping confirmed by the commissioner)
 GMS = [(t["code"], t["name"]) for t in CFG["teams"]]
 SCHED_NAME_TO_GM = {name: code for code, name in GMS}
-# Earlier Fantrax team names seen in the trade history -> current GM
-OLD_TEAM_NAMES = CFG.get("oldTeamNames", {})
+# Earlier team names (trade history, a schedule from before a team was renamed) -> current GM
+OLD_TEAM_NAMES = old_names(CFG, RAW)
 PICK_YEARS = CFG.get("leagueDraft", {}).get("pickYears", [2026, 2027, 2028, 2029])
 PICK_ROUNDS = CFG.get("leagueDraft", {}).get("rounds", 3)
 
@@ -649,7 +650,7 @@ def load_h2h():
             continue
         if " vs " in line and cur and not cur["po"]:
             a, h = [x.strip() for x in line.split(" vs ")]
-            games.append([cur["n"], SCHED_NAME_TO_GM[a], SCHED_NAME_TO_GM[h]])
+            games.append([cur["n"], team_code(a), team_code(h)])
     return weeks, games
 
 

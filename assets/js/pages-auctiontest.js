@@ -118,7 +118,7 @@
     });
   });
   var REP = { n: -1, l: [], url: '' };
-  var PG = { room: 'Auction room', plan: 'My plan', calls: 'Contract calls', market: 'Market', board: 'Board', log: 'Bid history', results: 'Results', teams: 'Teams & cap', rules: 'Rules', admin: 'Commissioner', setup: 'Sign in & setup' };
+  var PG = { recap: 'How it went', room: 'Auction room', plan: 'My plan', calls: 'Contract calls', market: 'Market', board: 'Board', log: 'Bid history', results: 'Results', teams: 'Teams & cap', rules: 'Rules', admin: 'Commissioner', setup: 'Sign in & setup' };
   function pageName(x) { var m = /^#?\/?(auction-)?([\w-]*)/.exec(x || ''); return (m && m[1] && PG[m[2]]) || (m && m[2]) || ''; }
   function phone(ua) { return /iPhone|iPad/.test(ua) ? 'iPhone or iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'computer'; }
   AU.reportsCard = function (v, redraw) {

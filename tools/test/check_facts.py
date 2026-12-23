@@ -39,6 +39,8 @@ import warnings
 from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from team_names import old_names  # noqa: E402
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 SHOW = 10**6 if "--all" in sys.argv else 12
 
@@ -59,7 +61,7 @@ Y0 = int(CFG["season"][:4])
 YEARS = [f"{Y0 + k}-{(Y0 + k + 1) % 100:02d}" for k in range(7)]
 TEAMS = [t["code"] for t in CFG["teams"]]
 NAME = {t["code"]: t["name"] for t in CFG["teams"]}
-CODE = {**{t["name"]: t["code"] for t in CFG["teams"]}, **{t["code"]: t["code"] for t in CFG["teams"]}, **CFG.get("oldTeamNames", {})}
+CODE = {**{t["name"]: t["code"] for t in CFG["teams"]}, **{t["code"]: t["code"] for t in CFG["teams"]}, **old_names(CFG, RAW)}
 CATS = ["PtD", "G", "A", "GA2", "PIM", "SOG", "STP", "Hit", "Blk", "Tk", "Cor", "W", "GAA", "SV", "SHO"]   # (low wins: GAA)
 LABEL = {"GAA": "GAA", "SV%": "SV", "SV": "SV", "W": "W", "SHO": "SHO"}
 SNAP = load(raw("fantrax", "snapshot.json"))
