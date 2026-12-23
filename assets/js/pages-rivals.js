@@ -18,20 +18,20 @@
   DP.bumpChart = function (me) {
     var R = DP.raceData(), E = DP.E, n = R.weeks.length, nT = E.teams.length;
     if (n < 2) return '<p class="muted small">The race chart starts after week 2.</p>';
-    var W = 900, H = 420, padL = 34, padR = 132, padT = 14, padB = 26;
+    var W = DP.C.w(900), ph = W < 400, H = ph ? 340 : 420, padL = ph ? 24 : 34, padR = ph ? 62 : 146, padT = 14, padB = 26, every = ph ? Math.ceil(n * 26 / (W - padL - padR)) : 1;
     var px = function (i) { return padL + i / (n - 1) * (W - padL - padR); }, py = function (r) { return padT + (r - 1) / (nT - 1) * (H - padT - padB); };
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="bump" role="img" aria-label="Standings place by week, every team">';
     for (var r = 1; r <= nT; r++) s += '<text class="axis" x="' + (padL - 8) + '" y="' + (py(r) + 4) + '" text-anchor="end">' + r + '</text>';
     var po = (DP.meta.playoffs || {}).teams || 8;
-    s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + ((py(po) + py(po + 1)) / 2) + '" y2="' + ((py(po) + py(po + 1)) / 2) + '" stroke-dasharray="4 4"/>';
-    R.weeks.forEach(function (wn, i) { s += '<text class="axis" x="' + px(i) + '" y="' + (H - 6) + '" text-anchor="middle">W' + wn + '</text>'; });
+    s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + ((py(po) + py(po + 1)) / 2) + '" y2="' + ((py(po) + py(po + 1)) / 2) + '" stroke-dasharray="5 4"/>';
+    R.weeks.forEach(function (wn, i) { if ((n - 1 - i) % every) return; s += '<text class="axis" x="' + px(i) + '" y="' + (H - 6) + '" text-anchor="middle">W' + wn + '</text>'; });
     // my team last, so it is drawn on top
     E.teams.slice().sort(function (a, b) { return (a === me) - (b === me); }).forEach(function (t) {
       var col = U.teamColor(t), pl = R.place[t], d = pl.map(function (rk, i) { return (i ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(rk).toFixed(1); }).join('');
       var tip = '<div class="tv">' + esc(U.teamName(t)) + '</div><div class="tl">' + pl.map(function (rk, i) { return 'W' + R.weeks[i] + ' ' + U.ord(rk); }).join(' · ') + '</div>';
-      s += '<g class="bl' + (t === me ? ' me' : '') + '" data-tip="' + esc(tip) + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (t === me ? 4.5 : 3) + '" stroke-linejoin="round" stroke-linecap="round"/>' +
-        pl.map(function (rk, i) { return '<circle cx="' + px(i).toFixed(1) + '" cy="' + py(rk).toFixed(1) + '" r="' + (t === me ? 5 : 3.6) + '" fill="' + col + '"/>'; }).join('') +
-        '<text x="' + (W - padR + 10) + '" y="' + (py(pl[n - 1]) + 4) + '" style="fill:' + col + ';font-size:12px;font-weight:' + (t === me ? 800 : 600) + '">' + esc(U.ord(pl[n - 1]) + ' ' + trunc(U.teamName(t), 15)) + '</text></g>';
+      s += '<g class="bl' + (t === me ? ' me' : '') + '" data-tip="' + esc(tip) + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (t === me ? 3.5 : 2) + '" stroke-linejoin="round" stroke-linecap="round"/>' +
+        pl.map(function (rk, i) { return '<circle cx="' + px(i).toFixed(1) + '" cy="' + py(rk).toFixed(1) + '" r="' + (t === me ? 4.5 : 3) + '" fill="' + col + '"/>'; }).join('') +
+        '<text x="' + (W - padR + 10) + '" y="' + (py(pl[n - 1]) + 4) + '" class="bl-l">' + esc(U.ord(pl[n - 1]) + ' ' + (ph ? U.teamAbbr(t) : trunc(U.teamName(t), 16))) + '</text></g>';
     });
     return '<div class="chart">' + s + '</svg></div>';
   };
@@ -63,23 +63,23 @@
     title: 'Rivalries',
     render: function (el) {
       var E = DP.E, me = DP.state.team, A = DP.allPlayH2H(), T = E.teams;
-      var h = '<div class="page-head"><h1>⚔️ Rivalries</h1><p class="sub">The standings race week by week, and every pair of teams compared as if they had played each other every week: each team\'s real weekly category totals against the other\'s, all ' + A.weeks + ' weeks played. Who has whose number, from the real results.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('rivals') + 'Rivalries</h1><p class="sub">The standings race week by week, and every pair of teams compared as if they had played each other every week: each team\'s real weekly category totals against the other\'s, all ' + A.weeks + ' weeks played. Who has whose number, from the real results.</p></div>';
       if (!A.weeks) { el.innerHTML = h + '<div class="callout">This starts after week 1.</div>'; return; }
-      h += '<div class="card"><h2>📈 The standings race</h2><div class="hint">Place after each week (category win %, from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut. Hover a line for a team\'s path' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.bumpChart(me) + '</div>';
+      h += '<div class="card"><h2>The standings race</h2><div class="hint">Place after each week (category win %, from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut. Point at or tap a line for a team\'s path' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.bumpChart(me) + '</div>';
       if (me) {
         var opp = T.filter(function (t) { return t !== me; }).map(function (t) { return { t: t, c: A.M[me][t] }; }).sort(function (a, b) { return a.c.pct - b.c.pct; });
         var meet = A.real.filter(function (g) { return g.a === me || g.b === me; });
-        var row = function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right"><b class="num ' + (x.c.pct >= 0.5 ? 'good' : 'bad') + '">' + x.c.W + '-' + x.c.L + '-' + x.c.T + '</b> cats · would be ' + x.c.wk[0] + '-' + x.c.wk[1] + '-' + x.c.wk[2] + ' in weeks</span></li>'; };
-        h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>' + U.teamBadge(me) + ' Who has your number</h2><div class="hint">Your weekly totals vs theirs, every week played: the teams you\'d lose to most.</div><ul class="list-plain">' + opp.slice(0, 4).map(row).join('') + '</ul></div>' +
+        var row = function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right nw small muted" style="text-align:right"><b class="num ' + (x.c.pct >= 0.5 ? 'good' : 'bad') + '">' + x.c.W + '-' + x.c.L + '-' + x.c.T + '</b><br>' + x.c.wk[0] + '-' + x.c.wk[1] + '-' + x.c.wk[2] + ' in weeks</span></li>'; };
+        h += '<div class="u-mt grid g2"><div class="card"><h2>' + U.teamBadge(me) + ' Who has your number</h2><div class="hint">Your weekly totals vs theirs, every week played: the teams you\'d lose to most.</div><ul class="list-plain">' + opp.slice(0, 4).map(row).join('') + '</ul></div>' +
           '<div class="card"><h2>' + U.teamBadge(me) + ' Whose number you have</h2><div class="hint">The teams you\'d beat most often.</div><ul class="list-plain">' + opp.slice(-4).reverse().map(row).join('') + '</ul></div></div>';
-        if (meet.length) h += '<div class="card" style="margin-top:14px"><h2>Your real meetings</h2><ul class="list-plain">' + meet.map(function (g) {
+        if (meet.length) h += '<div class="u-mt card"><h2>Your real meetings</h2><ul class="list-plain">' + meet.map(function (g) {
           var mine = g.a === me ? g.sa : g.sb, o = g.a === me ? g.b : g.a, res = mine.W > mine.L ? 'W' : mine.W < mine.L ? 'L' : 'T';
-          return '<li><span class="wkchip ' + res + '"><span class="wk">W' + g.n + '</span><b>' + res + '</b> <span class="num">' + mine.W + '-' + mine.L + '-' + mine.T + '</span></span> vs ' + U.teamChip(o, { link: 1 }) + '<span class="small muted" style="margin-left:auto">all-play vs them: ' + A.M[me][o].W + '-' + A.M[me][o].L + '-' + A.M[me][o].T + '</span></li>';
+          return '<li class="meet"><span class="wkchip ' + res + '"><span class="wk">W' + g.n + '</span><b>' + res + '</b> <span class="num">' + mine.W + '-' + mine.L + '-' + mine.T + '</span></span> vs ' + U.teamChip(o, { link: 1 }) + '<span class="u-right nw small muted" title="All-play against them: every week\'s totals, yours against theirs">all-play ' + A.M[me][o].W + '-' + A.M[me][o].L + '-' + A.M[me][o].T + '</span></li>';
         }).join('') + '</ul></div>';
       }
       // the matrix
       var order = T.slice().sort(function (a, b) { var s = function (t) { return E.sum(T.filter(function (u) { return u !== t; }).map(function (u) { return A.M[t][u].pct; })); }; return s(b) - s(a); });
-      h += '<div class="card" style="margin-top:14px"><h2>All-play head-to-head</h2><div class="hint">Row team\'s category record against the column team over every week played (W-L in the tooltip). Green = the row team wins that pairing; red = it loses. Teams ordered by overall all-play record.</div><div class="tbl-wrap"><table class="t heat h2hmx"><thead><tr><th></th>' +
+      h += '<div class="u-mt card"><h2>All-play head-to-head</h2><div class="hint">Row team\'s category record against the column team over every week played (W-L in the tooltip). Green = the row team wins that pairing; red = it loses. Teams ordered by overall all-play record.</div><div class="tbl-wrap"><table class="t heat h2hmx"><thead><tr><th></th>' +
         order.map(function (t) { return '<th class="c" title="' + esc(U.teamName(t)) + '">' + U.teamBadge(t, 'sm') + '</th>'; }).join('') + '</tr></thead><tbody>' +
         order.map(function (a) {
           return '<tr class="' + (a === me ? 'mine' : '') + '"><td>' + U.teamChip(a, { link: 1 }) + '</td>' + order.map(function (b) {

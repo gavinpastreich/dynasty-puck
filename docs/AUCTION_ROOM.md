@@ -8,6 +8,9 @@ one-page auction-day card for the commissioner as its third page (leave that pag
 secret). Rebuild it with `python3 tools/guide/build_auction_guide.py` after the room's pages or rules change: it takes its own
 screenshots from a test auction, and the numbers in it come from `config/league.json` and the room's defaults.
 
+**To try it with people, free:** [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md): a test auction from your own computer or a GitHub
+Codespace, with the computer playing the teams nobody has signed in to.
+
 The room is three parts:
 
 | Part | File | What it does |
@@ -210,6 +213,22 @@ start time.
 
 Every settings change is in the public history.
 
+### A test auction
+
+"What is it for?" on the setup form: the real auction, or a **test**. A test is the same room with quick clocks filled in (8 players up
+at once, 3 minutes each, at least 45 seconds after a bid), and:
+
+- every page says it's a test; which one it is can't be changed after it's set up;
+- the computer plays every team no device is signed in to, by the same rules and with HQ's price estimates give or take a quarter
+  (`assets/js/auction-bots.js`, the same players as the practice room). Signing in to a team takes it over: its players and money stay,
+  the computer's private maxes go. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
+- the Room page has a list of **things to try** that ticks itself;
+- **Start the test over** puts every player and budget back, with the settings as they are now. Passwords and sign-ins stay, and a
+  backup is kept.
+
+**Report a problem** is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
+Commissioner page; they aren't part of the auction's public history.
+
 ### Fixing things
 
 - Pause or resume (with a reason everyone sees).
@@ -231,6 +250,10 @@ Every settings change is in the public history.
   With turns, every page says who is on the clock, who's next and how many turns until yours, and **Rules** lists the order.
   When no team can nominate nobody is on the clock; turns go on by themselves, after the last team that had one, as soon as
   a team has room again.
+  When every team that could nominate passes or runs out of time, one after the other, and no player is up, the auction pauses
+  by itself: end it, or resume it for another round.
+- With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
+  long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
   moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
@@ -263,7 +286,8 @@ Everything is editable before and during the auction (unless the rules are locke
 ### Results
 
 The **Results** page lists every sale: player, team, winning bid, what he pays after a hometown discount 🏠, years,
-the seasons, what he is after the deal (RFA if he's under 27 on June 30 as it ends, from HQ's birth dates, else UFA),
+the seasons, what he is after the deal (a free agent again, as the league's sheet has every 2026 auction deal; a setting makes an
+under-27 an RFA instead. Kept players follow the RFA rule: under 27 on June 30 as it ends),
 who nominated him and how many bids. A team filter, three orders, and a by-team table (players, salary won, biggest
 deal, cap space left, next season's room, open spots). The downloads are under the sales (a button at the top goes
 straight to them), so a phone shows the sales first. Exports:
@@ -273,7 +297,8 @@ straight to them), so a phone shows the sales first. Exports:
 - **⬇ Contract sheet rows (CSV)** and **📋 Copy for Google Sheets**: the league contract sheet's own columns (Player,
   Team, Position, GM, Age, Salary in dollars, Contract = BID, Contract Signed, Term Length, Offseason Action Required,
   then eight season columns in $M: blank before the deal, the salary for its years, then RFA or UFA | BID), as the
-  2026-27 sheet has them. The first season column is a choice on the page (2025-26 by default, like the 2026-27 sheet).
+  2026-27 sheet has them. The first season column is a choice on the page (2026-27 by default: a season's sheet starts with
+  the season before). It has to be the same as your sheet's; if the rows land a season off, the data build stops and says so.
   The copy has no header, so it pastes under the sheet's last row.
 - **🖨 Print**.
 
@@ -297,17 +322,23 @@ the bids they made are in the history.
 - **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. It's shown once, so the
   commissioner sends it privately. It can be typed in any case, with or without the dash.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
+  The sign-in page says how many devices are signed in as the team.
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
-- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device.
+- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. If it's
+  lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
+  with the server stopped; see Everyday commands).
 - **View-only link** (Commissioner → Server → **👀 View-only link**): for a TV, a co-owner or a friend. Whoever opens it
   sees what every team sees (the players up, bids, prices, cap space, the chat) and can't bid, nominate, chat or see
   anyone's max bids or queue; the server refuses it, not just the page. It opens on the Board. The link is shown once;
   making a new one, or turning it off, signs out everyone who used the old one. A device already signed in as a team
   stays that team. At most 150 watching devices, 100 at once.
-- **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again for a
-  restore.
+- **Links to other servers**: a link names the server it opens, so anybody can write one. A view-only link to another
+  server asks before it ends a team's sign-in on the device; a sign-in link to a server the device hasn't used says so
+  beside the password box; and nothing a server sends can run as page code.
+- **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again to start
+  over (signed in as the commissioner).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
 - **What stays private**: a max bid, a queue, the ★ list and alert choices. When one changes, only that team's own devices
@@ -317,10 +348,19 @@ the bids they made are in the history.
   bids, never before. The commissioner's Devices list does say when each device last talked to the server.
 - **Rate limits**:
   - 8 wrong passwords per team per 15 minutes;
-  - 40 wrong passwords per address per 15 minutes;
-  - 60 moves per device per 10 seconds;
+  - 40 wrong passwords per address per 15 minutes (all of a home's or a phone's IPv6 addresses count as one);
+  - 60 sign-ins per address per minute;
+  - 60 moves per device per 10 seconds, 150 per team, and at most 20 KB each (the commissioner's HQ update can be bigger);
   - 15 chat messages per team per minute.
-- **What it doesn't stop**: a manager who shares their password. Every move is logged with the team that made it.
+- **What it doesn't stop**:
+  - a manager who shares their password. Every move is logged with the team that made it;
+  - the commissioner signing in as a team that still uses its first password (they sent it), or whoever runs the server
+    reading its files or backups: max bids and queues are in them. No page or download shows either to the commissioner.
+    A team that wants to be sure changes its password;
+  - working out a max bid from the prices, as on any auction with max bids: a bid that loses at once says the leader's max
+    is at least that high, and of two equal maxes the first one set leads.
+- **Public as soon as it's done**: contract calls (the Contract calls page shows every team's), bids, nominations, the
+  chat, and every move of the commissioner's, in the history.
 
 ## Hosting (needed before the real auction)
 
@@ -372,6 +412,7 @@ sign-in are kept, but **don't update during the auction**.
 | Stop / start | `docker compose stop` / `docker compose up -d` |
 | Restore the latest backup | `docker compose stop auction && docker compose run --rm auction --restore latest && docker compose up -d` |
 | Replay check | `docker compose run --rm auction --verify` |
+| A new commissioner password (lost) | `docker compose stop auction && docker compose run --rm auction --new-commish-password && docker compose up -d` |
 
 **Off-machine copies.** Fill in the `RCLONE_` lines in `.env` for any storage rclone knows (Backblaze B2, S3, Google
 Drive, Dropbox, SFTP to another machine), then:
@@ -513,6 +554,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `--no-alerts` | `AUCTION_ALERTS=0` | no alerts with the room closed |
 | `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
+| `--new-commish-password` | | the commissioner's was lost: print a new one, then stop (with the server stopped) |
 | `--verify` | | replay the record file, compare it with the saved state, then stop |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop |
 
@@ -527,6 +569,8 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them) |
 | `alive` | when the server last ran |
+| `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000) |
 
 ## Auction-day runbook
 
@@ -580,6 +624,10 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (42 checks, 20 seconds): the computer's teams, a team handed over at
+  sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
+- `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
+  commissioner and a second round.
 - `node tools/test/check_auction_core.js`: the rules. About 830 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
@@ -730,6 +778,12 @@ Run these before any change to the room goes out:
   - no console errors in any browser.
 
   Needs Docker, Playwright and the caddy image. Screenshots go to a temp folder it prints.
+- `node tools/test/check_auction_roundtrip.js` (16 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
+  into HQ. An auction with every kind of contract call and sales in every price band; the Results page's two copies pasted
+  under last season's contract sheet; the site moved to the new season on a scratch copy and its data built. Every player
+  won or kept must then have the right team, salary, contract type, years and what comes after, every team the cap space and
+  open spots the auction left it with, and the "Enter on Fantrax" list must tick itself. Rows pasted a season off must
+  stop the build.
 - `node tools/test/auction_soak.js`: a whole auction at full size, start to finish (21 checks, about 4 minutes):
   - the commissioner sets it up in a browser from HQ's data: every unowned player (about 780), each team's real cap
     space and open spots (about 110);
@@ -794,7 +848,7 @@ Run these before any change to the room goes out:
   - whether the pool should be only UFAs off league contracts;
   - the bid rules: bigger steps, bid units, a top bid (none of these are set by default);
   - whether a bid over a later season's cap is warned (the default) or refused;
-  - the contract sheet's season columns for 2027-28 (the export copies the 2026-27 sheet's layout).
+  - whether a player won under 27 is an RFA when the deal ends (default: no, as on the 2026-27 sheet).
 
   Each is a setting, labeled with the default it ships with.
 - **Hometown discount on Fantrax**: HQ reads it from the nightly roster moves. A move Fantrax doesn't show in its

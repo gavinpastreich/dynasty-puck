@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+/* A test night in the browser (Playwright): tools/auction-server/test-night.js started on this computer only (--no-tunnel), its
+   printed link opened, the test auction created from the filled-in form, the group message, a manager on a phone trying the
+   things on the checklist against the computer's teams, a problem report, and the commissioner reading it and starting over.
+   Usage: node tools/test/auction_testnight_browser_check.js [folder for pictures] */
+'use strict';
+const { chromium } = require('playwright'), cp = require('child_process'), fs = require('fs'), path = require('path'), os = require('os');
+const REPO = path.resolve(__dirname, '../..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-tn-')), SHOT = process.argv[2] || DIR, PORT = 9640 + Math.floor(Math.random() * 40);
+let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? pass++ : fail++; };
+(async () => {
+  let out = ''; const p = cp.spawn(process.execPath, [path.join(REPO, 'tools/auction-server/test-night.js'), '--no-tunnel', '--port', String(PORT), '--dir', path.join(DIR, 'data')]);
+  p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); process.on('exit', () => { try { p.kill('SIGTERM'); } catch (e) { /* gone */ } });
+  let link = null; for (let i = 0; i < 100 && !link; i++) { await new Promise((r) => setTimeout(r, 200)); link = (/(http:\/\/\S+test=1)/.exec(out) || [])[1]; }
+  ok(!!link, 'test-night.js prints the setup link'); if (!link) { console.log(out); process.exit(1); }
+  const b = await chromium.launch(), errs = [], mk = async (name, o) => { const c = await b.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }, o)), g = await c.newPage(); g.on('pageerror', (e) => errs.push(name + ': ' + e.message)); g.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); }); g.on('dialog', (d) => d.accept()); return g; };
+  const wide = (g) => g.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), snap = (g, n) => g.screenshot({ path: path.join(SHOT, n + '.png') });
+  // ------------------------------------------------ the commissioner: one link, one button
+  const cm = await mk('cm'); await cm.goto(link); await cm.waitForSelector('#aur-sf');
+  const f = await cm.evaluate(() => { const e = document.querySelector('#aur-sf').elements, g = (n) => (e[n].value !== undefined ? e[n].value : ''); return { why: e.why.value, name: g('name'), key: document.querySelector('#aur-skey').value.length, url: document.querySelector('#aur-surl').value, open: g('openH') + (e.openHu ? e.openHu.value : ''), ext: g('extH'), lots: g('maxLots'), calls: document.querySelector('#aur-scalls').checked, bots: document.querySelector('#aur-sbots').checked, sleep: e.sleepOn.checked, det: document.querySelector('#aur-new details').open }; });
+  console.log('    ', JSON.stringify(f));
+  ok(f.why === 'test' && f.name === 'Test auction' && f.key > 10 && /localhost/.test(f.url) && f.det && f.bots && !f.calls && !f.sleep, 'the form opens filled in for a test: key, address, quick clocks, computer players, no contract calls');
+  await cm.waitForTimeout(400); await snap(cm, 'tn-setup');
+  await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('#aur-pwgc');
+  await snap(cm, 'tn-passwords'); await cm.click('#aur-pwgc');
+  const msg = await cm.evaluate(() => navigator.clipboard.readText()); console.log('    ' + msg.split('\n').slice(0, 6).join('\n    '));
+  const pws = msg.split('\n').filter((l) => /^.+: \S+$/.test(l) && !/^http/.test(l) && !/Dynasty Puck/.test(l)).map((l) => l.match(/^(.+): (\S+)$/).slice(1));
+  ok(pws.length === 14 && !/ommissioner/.test(msg) && /auction-setup\?server=/.test(msg), 'the group message has the link and 14 passwords, not the commissioner\'s (' + pws.length + ')');
+  await cm.click('text=Done'); await cm.waitForSelector('#aur-ctest .card');
+  ok(/computer plays/.test(await cm.textContent('#aur-ctest')) && /None yet/.test(await cm.textContent('#aur-crep')), 'the commissioner\'s page has "This test" and "Problems reported"');
+  ok((await cm.evaluate(() => DP.AU.act({ type: 'cm.start' }))).ok, 'started');
+  // ------------------------------------------------ a manager on a phone
+  const m = await mk('phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await m.goto((/(http:\/\/\S+auction-setup\?server=\S+)/.exec(msg) || [])[1]); await m.waitForSelector('#aur-lt');
+  const team = await m.evaluate((n) => { const s = document.querySelector('#aur-lt'); const o = [...s.options].find((x) => x.textContent.trim() === n); s.value = o.value; return o.value; }, pws[3][0]);
+  await m.fill('#aur-lp', pws[3][1]); await m.click('#aur-lf2 button'); await m.waitForSelector('.aur-test'); await m.waitForSelector('.aur-try');
+  ok(/1 of 14 teams signed in/.test(await m.textContent('.aur-test')), 'the bar on every page: ' + (await m.textContent('.aur-test')).trim());
+  await m.waitForFunction(() => DP.AU.v.lots.length >= 2, null, { timeout: 40000 });
+  await snap(m, 'tn-room-phone'); ok(await wide(m), 'no sideways scroll on a phone');
+  const act = (a) => m.evaluate((x) => DP.AU.act(x), a);
+  const pid = await m.evaluate(() => { const S = DP.AU.state(); return Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => (S.pool[b].v || 0) - (S.pool[a].v || 0))[0]; });
+  const over = await m.evaluate((p) => { const S = DP.AU.state(); return DP.AU.act({ type: 'nominate', pid: p, amt: DPA.capFor(S, DP.AU.me().t, p) + 100 }); }, pid); ok(!over.ok, 'too much is refused: ' + over.err);
+  const nr = await act({ type: 'nominate', pid, amt: await m.evaluate(() => DP.AU.v.settings.minBid) }); ok(nr.ok, 'the manager puts a player up: ' + (nr.err || 'ok'));
+  await act({ type: 'max', pid, amt: 300 }); await act({ type: 'chat', text: 'hello from my phone' });
+  await m.waitForFunction(() => ['nom', 'max', 'over', 'chat'].every((k) => { const i = document.querySelector('[data-try="' + k + '"]'); return i && i.checked; }), null, { timeout: 8000 }).catch(() => {});
+  const t = await m.$$eval('[data-try]', (l) => l.filter((x) => x.checked).map((x) => x.dataset.try)); ok(['nom', 'max', 'over', 'chat'].every((k) => t.includes(k)), 'the checklist ticks itself: ' + t.join(', '));
+  await m.evaluate(() => document.querySelector('.aur-try').scrollIntoView()); await snap(m, 'tn-try-phone');
+  await m.click('[data-try="sleep"]'); await m.waitForTimeout(1200); ok(await m.isChecked('[data-try="sleep"]'), 'one can be ticked by hand, and stays ticked while bids come in');
+  await m.click('.aur-bar [data-report]'); await m.fill('#aur-rt', 'The clock jumped when I came back\nfrom the other app'); await snap(m, 'tn-report-phone'); await m.click('#aur-rf button.primary');
+  await cm.waitForFunction(() => /The clock jumped/.test(document.querySelector('#aur-crep').textContent), null, { timeout: 8000 }).catch(() => {});
+  ok(/The clock jumped when I came back/.test(await cm.textContent('#aur-crep')), 'the report shows on the commissioner\'s page by itself: ' + (await cm.textContent('#aur-crep li')).replace(/\s+/g, ' ').slice(0, 140));
+  await cm.evaluate(() => document.querySelector('#aur-ctest').scrollIntoView()); await snap(cm, 'tn-cards');
+  // ------------------------------------------------ over again
+  await cm.click('[data-test="reset"]'); await m.waitForFunction(() => DP.AU.v && DP.AU.v.status === 'setup' && !DP.AU.v.lots.length, null, { timeout: 10000 }).catch(() => {});
+  ok(await m.evaluate(() => DP.AU.v.status === 'setup' && !DP.AU.v.lots.length && !DP.AU.log.some((e) => e.k === 'open') && DP.AU.me().t) === team, 'started over: the phone follows by itself, still signed in');
+  await cm.goto(link.replace(/#.*/, '#/auction-teams')); await cm.waitForSelector('.aur-test'); await cm.waitForTimeout(500); await snap(cm, 'tn-teams');
+  // the practice room has the checklist too, without the server's items
+  const pr = await mk('practice'); await pr.goto('http://localhost:' + PORT + '/#/auction-setup'); await pr.waitForSelector('#aur-pf'); await pr.click('#aur-pf button'); await pr.waitForSelector('.aur-try');
+  ok(!(await pr.$('[data-try="alert"]')) && !(await pr.$('.aur-test')) && !(await pr.$('[data-report]')), 'practice room: a checklist without the server\'s items, no test bar or reports');
+  await pr.waitForFunction(() => DP.AU.v && DP.AU.v.lots.length >= 2, null, { timeout: 40000 }).catch(() => {}); ok(await pr.evaluate(() => DP.AU.v.lots.length) >= 2, 'and its bots still play');
+  ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
+  await b.close(); console.log((fail ? '❌ ' : '✅ ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

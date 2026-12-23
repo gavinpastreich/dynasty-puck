@@ -8,7 +8,7 @@
   // every page as [route, icon, name] (the old menu groups, kept as the page registry: search, favorites, My Page
   // and the phone bar read it through DP.NAV / DP.pageInfo)
   var PAGES = [
-    ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['playoffs', '🏆', 'Playoff Picture']]],
+    ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['race', '🏁', 'Playoff Race'], ['playoffs', '🏆', 'Playoff Picture']]],
     ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['shots', '🎯', 'Shot Quality'], ['compare', '⚖️', 'Compare'], ['leaders', '🥇', 'Leaderboards'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Line & PP Changes'], ['usage', '🕒', 'Ice Time']]],
     ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['adp', '🏷️', 'Market Check'], ['history', '📜', 'Trade History'], ['moves', '🧾', 'Transactions'], ['picks', '🎟️', 'Draft Picks']]],
     ['Models & Sims', [['scout', '🔭', 'Opponent Scouting'], ['matchup', '🥊', 'Weekly Matchup'], ['outlook', '🌡️', 'Category Outlook'], ['season', '🎲', 'Season Sim'], ['scenarios', '🔮', 'Scenario Builder'], ['path', '🗺️', 'Title Path'], ['punt', '🎯', 'Punt Planner'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
@@ -16,7 +16,7 @@
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner'], ['auction', '🔨', 'Auction War Room']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft'], ['draftrace', '🏁', 'Draft Race']]],
     ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools'], ['stacks', '🧱', 'NHL Team Stacks'], ['nhlteams', '🏒', 'NHL Standings']]],
-    ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates']]]
+    ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['styleguide', '🎨', 'Style guide']]]
   ];
   PAGES.push(['More', [['preview', '📰', 'Weekly Preview']]]);
   // the prospective fantasy app: only when its scripts are loaded (hidden since 2026-12-22: tools/app-server/apppage.js)
@@ -31,10 +31,10 @@
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup', 'scout', 'outlook']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule', 'nhlteams']], ['Next week', ['preview']], ['Last week', ['weekly']]]],
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater', 'leaders']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck', 'shots']], ['Lineups', ['injuries', 'lines', 'stacks']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers', 'adp']], ['History', ['history', 'moves']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
-    ['league', '📊', 'League', [['Standings', ['standings', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
+    ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['models', '🎲', 'Models', [['Season Sim', ['season', 'scenarios', 'path']], ['Punt Planner', ['punt']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock', 'draftrace']], ['World Juniors', ['wjc']]]],
-    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']]]],
+    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
@@ -82,21 +82,21 @@
   function navHtml(cur) {
     var fv = DP.favs(), item = function (it) {
       var on = fv.indexOf(it[0]) >= 0;
-      return '<div class="navi"><a href="#/' + it[0] + '" class="' + (cur === it[0] ? 'on' : '') + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + it[1] + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
+      return '<div class="navi"><a href="#/' + it[0] + '" class="' + (cur === it[0] ? 'on' : '') + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(it[0]) || it[1]) + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
     };
     var here = HUB_OF[cur];
     return (fv.length ? '<div class="grp">★ Favorites</div>' + fv.map(pageInfo).map(item).join('') : '') +
       '<div class="grp">' + (fv.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
         var at = here === h, open = at || !!opened[h[0]];
-        return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + h[1] + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
+        return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
           (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
-      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📘</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
+      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
   var TABS = [['home', '🏠', 'Home'], ['team', '🧢', 'My team'], ['live', '📺', 'Live'], ['trade', '🔁', 'Trade'], ['', '☰', 'More']];
-  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries' };
+  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
   // phones: the four pages in the bottom bar can be chosen (My Page → Customize); the menu is always the last button
   DP.tabRoutes = function () { var a = U.store.get('tabs', null); return Array.isArray(a) && a.length === 4 && a.every(function (r) { return pageInfo(r) || r === 'team'; }) ? a : DP.TAB_DEFAULT; };
@@ -106,14 +106,14 @@
     DP._route = route;
     var T = DP.tabRoutes().map(function (r) { var d = TABS.filter(function (t) { return t[0] === r; })[0], pi = pageInfo(r); return d || [r, pi ? pi[1] : '•', SHORT[r] || (pi ? pi[2] : r)]; }).concat([TABS[4]]);
     el.innerHTML = T.map(function (t) {
-      return t[0] ? '<a href="#/' + t[0] + '" class="' + (route === t[0] ? 'on' : '') + '"' + (route === t[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + t[1] + '</span>' + t[2] + '</a>'
-        : '<button type="button" data-act="menu"><span class="i" aria-hidden="true">' + t[1] + '</span>' + t[2] + '</button>';
+      return t[0] ? '<a href="#/' + t[0] + '" class="' + (route === t[0] ? 'on' : '') + '"' + (route === t[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(t[0]) || t[1]) + '</span>' + t[2] + '</a>'
+        : '<button type="button" data-act="menu"><span class="i" aria-hidden="true">' + ui.icon('menu') + '</span>' + t[2] + '</button>';
     }).join('');
   }
 
   function teamBtn() {
     var t = DP.state.team, b = U.qs('#teambtn');
-    b.innerHTML = t ? U.teamBadge(t, 'sm') + '<span class="tn">' + esc(U.teamName(t)) + '</span>' : '<span aria-hidden="true">🧢</span><span class="tn">Pick your team</span>';
+    b.innerHTML = t ? U.teamBadge(t, 'sm') + '<span class="tn">' + esc(U.teamName(t)) + '</span>' : ui.icon('jersey') + '<span class="tn">Pick your team</span>';
     b.title = t ? 'Your team: ' + U.teamName(t) + ' (' + t + '). Click to change.' : 'Choose your team';
     // its name hides on a narrow phone (the badge stays), so the button says who it is itself
     b.setAttribute('aria-label', t ? 'Your team: ' + U.teamName(t) + ' (change)' : 'Pick your team');
@@ -140,7 +140,7 @@
   DP.pickerJoin = function () {
     var FXn = DP.FX && DP.FX.net, jn = U.qs('#picker-join');
     if (!jn) return;
-    jn.innerHTML = FXn && FXn.here && !FXn.on ? '<div class="card" style="margin:8px 0;border-color:var(--accent)"><b>🔑 Joining ' + esc(FXn.here.name || 'the league') + '?</b> Picking a team below only changes what this site shows you. To bid, trade and message for your team, use the code or sign-in link your commissioner sent. <p style="margin:8px 0 0"><a class="btn primary" href="#/app-net" id="picker-joinbtn">Join with your code</a></p></div>' : '';
+    jn.innerHTML = FXn && FXn.here && !FXn.on ? '<div class="card" style="margin:8px 0;border-color:var(--accent)"><b>' + ui.icon('key') + ' Joining ' + esc(FXn.here.name || 'the league') + '?</b> Picking a team below only changes what this site shows you. To bid, trade and message for your team, use the code or sign-in link your commissioner sent. <p class="u-mts u-mb0"><a class="btn primary" href="#/app-net" id="picker-joinbtn">Join with your code</a></p></div>' : '';
     var jb = U.qs('#picker-joinbtn'); if (jb) jb.addEventListener('click', function () { DP.closePicker(); });
   };
   DP.closePicker = function () {
@@ -198,17 +198,33 @@
       });
     } else if (back && want === 0) window.scrollTo(0, 0);
   }
-  // phones: a long page intro shows its first three lines; "More" opens the rest (the page's content comes first)
+  // phones: a long page intro shows its first two lines; "More" opens the rest (the page's content comes first)
   function clampIntro(main) {
     if (window.innerWidth > 700) return;
     var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
-    // about four lines at this width, by character count: measuring the text forced a layout of the whole new page
+    // more than two lines at this width, by character count: measuring the text forced a layout of the whole new page
     // before its first paint (~130 ms on a slow phone)
-    if ((sub.textContent || '').length < window.innerWidth * 0.52) return;
+    if ((sub.textContent || '').length < window.innerWidth * 0.31) return;
     sub.classList.add('clamp');
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More about this page ▾'; b.setAttribute('aria-expanded', 'false');
-    b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less ▴' : 'More about this page ▾'; b.setAttribute('aria-expanded', open); });
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about this page');
+    b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
     sub.parentNode.insertBefore(b, sub.nextSibling);
+  }
+  // a page title that still starts with an emoji (the auction room's pages write their own) gets the page's line icon
+  function headIcon() {
+    var h = U.qs('#main .page-head h1'), t = h && h.firstChild, m = t && t.nodeType === 3 && /^\s*\p{Extended_Pictographic}\uFE0F?\s*/u.exec(t.data);
+    if (m && ui.icon(current)) { t.data = t.data.slice(m[0].length); h.insertAdjacentHTML('afterbegin', ui.icon(current)); }
+  }
+  // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
+  // screen). Runs from the page observer below, before the new text is painted, so nothing jumps
+  function clampHints() {
+    if (window.innerWidth > 700) return;
+    U.qsa('#main .hint:not([data-h])').forEach(function (p) {
+      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < window.innerWidth * 0.46 || U.qs('button, select, input', p)) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'hm'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More of this explanation');
+      b.addEventListener('click', function (e) { e.stopPropagation(); var open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Less' : 'More'; });
+      p.appendChild(b);
+    });
   }
   // keyboard focus across a redraw: a page that redraws after a button press (a lineup move, a draft pick) would drop
   // focus to <body>, and a keyboard user would have to tab back from the top. Remember the focused control by its id or
@@ -259,6 +275,9 @@
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
     var fallback = missing && /^app(-|$)/.test(missing) && DP.pages.app ? 'app' : 'home';
+    // a team that isn't in the league in the address (an old or mistyped link): as if none was named (the Signing Simulator
+    // and others stopped with "Something went wrong")
+    if (h.q.team && !/^(all|none)$/.test(h.q.team) && !/^(app|auction)-|^app$/.test(h.route) && DP.E && DP.E.rosters && !DP.E.rosters[h.q.team]) delete h.q.team;
     var page = DP.pages[h.route] || DP.pages[fallback];
     var route = DP.pages[h.route] ? h.route : fallback;
     var fm = current === route ? focusMark(U.qs('#main')) : null;
@@ -296,12 +315,12 @@
     // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
     // (fresh-eyes test)
     current = route;
-    clampIntro(main);
+    clampIntro(main); headIcon();
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
     // lineups, contracts and standings then miss every move since that date. Not in the auction room, which runs on its own
     // copy taken at setup (the setup page, where the budgets come from HQ's cap sheets, keeps it), and not in the fantasy app
     // (app, app-*), which keeps its own league: its rosters, lineups and standings are the app's, whatever Fantrax's age
-    if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">⚠️ <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are current (' + esc(U.builtText()) + ').' + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key). NHL stats are current.') + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
+    if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">' + ui.icon('alert') + ' <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are current (' + esc(U.builtText()) + ').' + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key). NHL stats are current.') + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
     if (missing && /^app(-|$)/.test(missing) && !DP.FX) main.insertAdjacentHTML('afterbegin', '<div class="callout info small" role="status">The prospective fantasy app is put away for now: the league is staying with Fantrax. The <a href="#/auction-room">Auction room</a> is still here.</div>');
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
@@ -348,6 +367,9 @@
   function edgeFade(w) {
     var more = w.scrollWidth - w.clientWidth > 1 && w.scrollLeft < w.scrollWidth - w.clientWidth - 1;
     if (w.classList.contains('more-r') !== more) w.classList.toggle('more-r', more);
+    // it fits: no scroll box needed, so its header can stay in view while the page scrolls (app.css .tbl-wrap.fits)
+    var fits = w.scrollWidth <= w.clientWidth + 1 && !w.style.maxHeight;
+    if (w.classList.contains('fits') !== fits) w.classList.toggle('fits', fits);
   }
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('scroll', function (e) {
     var t = e.target; if (t && t.classList && t.classList.contains('tbl-wrap')) edgeFade(t);
@@ -356,7 +378,7 @@
   function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
+    new MutationObserver(function (ms) { clampHints(); headIcon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }
@@ -401,7 +423,7 @@
       NAV.forEach(function (g) {
         g[1].forEach(function (it) {
           var name = norm(it[2]), all = name + ' ' + norm(g[0]) + ' ' + (PAGE_WORDS[it[0]] || '');
-          if (starts(all, nq)) out.push({ kind: 'page', route: it[0], icon: it[1], label: it[2], sub: g[0], rank: name.indexOf(nq) === 0 ? 0 : starts(name, nq) ? 1 : 2 });
+          if (starts(all, nq)) out.push({ kind: 'page', route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0], rank: name.indexOf(nq) === 0 ? 0 : starts(name, nq) ? 1 : 2 });
         });
       });
       out.sort(function (a, b) { return a.rank - b.rank; });
@@ -414,9 +436,9 @@
     }
     function row(x, i) {
       var cls = i === hl ? 'hl' : '';
-      if (x.kind === 'player') return '<button data-i="' + i + '" class="' + cls + '">' + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span style="margin-left:auto" class="small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
-      if (x.kind === 'team') return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">🧢</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span><span style="margin-left:auto" class="small muted">Team Hub</span></button>';
-      return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span><span style="margin-left:auto" class="small muted">' + esc(x.sub) + '</span></button>';
+      if (x.kind === 'player') return '<button data-i="' + i + '" class="' + cls + '">' + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span class="u-right small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
+      if (x.kind === 'team') return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + ui.icon('jersey') + '</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span><span class="u-right small muted">Team Hub</span></button>';
+      return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span><span class="u-right small muted">' + esc(x.sub) + '</span></button>';
     }
     function show() {
       var q = inp.value.trim(), h = '', last = null;
@@ -451,6 +473,10 @@
       pick(list[+b.dataset.i]);
     });
     document.addEventListener('click', function (e) { if (!e.target.closest('.search')) box.classList.remove('open'); });
+    // the list closes when the page changes under it (the phone's back swipe) and when Tab leaves the box: left open on a
+    // phone it hung off the right edge and the whole page scrolled sideways
+    window.addEventListener('hashchange', function () { box.classList.remove('open'); });
+    box.parentNode.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('.search')) box.classList.remove('open'); });
   }
 
   // the precomputed season simulation's result for right now, or null (also used by tools/test/flows_check.js)
@@ -464,11 +490,15 @@
     return res && res.length === Eb.teams.length ? res : null;
   };
 
+  // a phone's status bar takes the page's own background color
+  function barColor() { var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = document.documentElement.dataset.theme === 'light' ? '#f6f8fa' : '#0d1117'; }
+
   // ------------------------------------------------------------ boot
   function boot() {
     var t0 = Date.now();
     var theme = U.store.get('theme', null);
     if (theme) document.documentElement.dataset.theme = theme;
+    barColor();
     DP.E.init();
     if (DP.applyOverrides) DP.applyOverrides();
     // the season simulation the nightly job already ran on this exact data (tools/presim.js): use it instead of running
@@ -483,7 +513,7 @@
     U.qs('#teambtn').addEventListener('click', DP.openPicker);
     U.qs('#themebtn').addEventListener('click', function () {
       var cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = cur; U.store.set('theme', cur); render();
+      document.documentElement.dataset.theme = cur; U.store.set('theme', cur); barColor(); render();
     });
     U.qs('#menubtn').addEventListener('click', function () { U.qs('#nav').classList.toggle('open'); });
     U.qs('#nav').addEventListener('click', function (e) {
