@@ -59,7 +59,7 @@ The room is three parts:
    A max you can't afford yet (no open spots, or not enough cap space) is kept and says so ("It can't bid yet: …");
    it bids for you as soon as you have room, while he's up. Only a max shows as "Your max" on a card, not a plain bid.
    A quick **Bid** tap on a card that moved or changed price in the last moment and a half (a rival's bid re-sorted
-   the lots under your thumb) is held back with "That lot just changed": look, and tap again if you still want it.
+   the lots under your thumb) is held back with "That card just changed": look, and tap again if you still want it.
    While the auction is paused, or overnight when the league takes no bids overnight, the Bid buttons are off and the
    card says why and when they come back; the clocks read "🌙 stopped" and start counting again in the morning.
    Back in the room after a while away, a box at the top says what happened since you were last on that device: what
