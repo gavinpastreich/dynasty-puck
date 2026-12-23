@@ -184,7 +184,7 @@ function run(cfg, seed, opt) {
   }
   // a sale by the clock: the price from the bids, the years from the price, the salary from the discount
   function sale(d, at) {
-    const set = S.settings, L = S.log.filter((e) => e.l === d.id && !e.u && /^(open|bid|auto|cm)$/.test(e.k)), last = L[L.length - 1];
+    const set = S.settings, L = S.log.filter((e) => e.l === d.id && !e.u && /^(open|bid|auto|cm|reopen)$/.test(e.k)), last = L[L.length - 1];
     if (d.ends > at) say(d.id + ' sold ' + (d.ends - at) / 1000 + ' s early');
     if (closedAt(set, d.soldAt) && closedAt(set, d.soldAt - 1000) && d.ends > 0) say(d.id + ' sold overnight, at ' + new Date(d.soldAt).toISOString());
     if (d.term !== yearsOf(set, d.bid)) say(d.id + ' at ' + d.bid + ' got ' + d.term + ' years');
