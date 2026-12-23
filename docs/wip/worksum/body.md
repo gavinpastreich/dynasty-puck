@@ -31,7 +31,8 @@ player's name, one search box for pages, teams and players, and a Playoff Race p
 
 **4. The failed-run emails.** They came from two places. The nightly refresh was fixed on December 22, and its last three runs passed. The auction
 checks failed because a half-filled sign-in form could vanish when new rosters arrived. That was a real bug, and it's fixed.
-From now on the nightly also keeps yesterday's data when a source sends nonsense, and emails you what it held back.
+Both checks have passed twice in a row or more since then. One "run failed" email can still come, on purpose: the nightly now keeps
+yesterday's data when a source sends nonsense, and that email says what it held back and why.
 
 **5. Wrong numbers found on the live site, being fixed now:** the shooting % on Buy Low / Sell High (Luke Hughes shows 1.4%, it should be about
 8.4%), and the season projections in the Players table (Draisaitl shows 50 goals, his own page has 58).
