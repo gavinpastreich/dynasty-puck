@@ -24,7 +24,8 @@ this auction or bring in roster changes for it.
 | **July or August: the auction** (you set the date) | You | Start it. From here on, fix a team or a player by hand: HQ's changes no longer come in. | Commissioner |
 | | Everyone | Nominate and bid until rosters are full or nobody nominates. With 24-hour clocks, 60 players take at least 4½ days: plan for a week or more. ⚖️ 1 to 10 | Room; Market |
 | **The day it ends** | You | End it, then save all the downloads. | Commissioner; Results |
-| | You | New contract sheet: copy last season's, delete the oldest season column, add a new last one. Paste **Copy the kept contracts**, then **Copy for Google Sheets**, under the last row. ⚖️ 13, 14 | Results, "Downloads" |
+| | You | **Make the 2027-28 sheet**: read what the check says, then download it. It's the whole new contract sheet, ready for the site. Keep it safe, and make it again if a trade or drop follows. ⚖️ 13, 14 | Results, "2027-28 contract sheet" |
+| | Everyone | Look back: the auction in numbers, the biggest fight, a card per team. Each one goes to the group chat as a picture or as text. | Results, "How it went" |
 | **August** | You | Type the contracts into Fantrax, team by team, ticking each one. | Results, "Enter on Fantrax" |
 | **Early September** | You or Claude | Move HQ to 2027-28. You need the new contract sheet, the Fantrax player exports and the schedule. | COMMISSIONER.md, "New season checklist" |
 | | You | Open the same list again. It now checks every player's team, salary and contract against Fantrax and marks what's wrong. | Results, "Enter on Fantrax" |
@@ -32,11 +33,13 @@ this auction or bring in roster changes for it.
 
 ## Easy to get wrong
 
-- **The first season column.** The copies start at 2026-27, like a 2027-28 sheet does. If your sheet starts elsewhere, change
+- **The sheet comes before the move.** The button needs HQ still on 2026-27. Once HQ is on 2027-28 it can't make the file any
+  more (it says so), so download it the day the auction ends.
+- **The first season column** (only if you paste rows into a sheet of your own). The copies start at 2026-27, like a 2027-28 sheet does. If your sheet starts elsewhere, change
   "Contract sheet's first season column" on Results before copying. Rows pasted a season off stop the site's update, and it
   says so; the old numbers stay up until you paste again.
-- **Dropped players with years left.** Leave their old rows on the sheet: that's where the dead cap comes from. Rows of deals
-  that have ended can stay or go.
+- **Dropped players with years left.** The downloaded sheet has their rows. On a sheet of your own, leave the old ones in: that's
+  where the dead cap comes from. Rows of deals that have ended can stay or go.
 - **A trade during the auction.** Fix both teams' cap sheets by hand (Commissioner page).
 - **A player missing from the pool.** HQ leaves out unowned players of little value. Add him by hand (Commissioner page).
 - **Dropped in June, bought back in July.** The team that dropped him still gets the hometown discount. ⚖️ 15
@@ -46,5 +49,6 @@ this auction or bring in roster changes for it.
 
 On December 23, 2026, on a copy with the clock moved to June and July 2027: setup, calls made by teams, pasted from a sheet and
 never made, the closing time, a trade, a drop and a new cap number brought in, a short auction, every step after it, and HQ on
-2027-28 from the pasted sheet. **Not tried for real**: Fantrax's own renewed league (only a made-up copy of one) and typing
+2027-28 from the pasted sheet. Later that day the same with the downloaded sheet: every player on a roster, every team's cap space
+and spots, and the dead cap came out the same as from the pasted one. **Not tried for real**: Fantrax's own renewed league (only a made-up copy of one) and typing
 contracts into Fantrax.
