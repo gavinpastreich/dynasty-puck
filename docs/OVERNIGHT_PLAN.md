@@ -192,16 +192,45 @@ of section 9.
 
 | # | Job | Why | Size |
 |---|---|---|---|
-| 10.1 | **Rehearse the switch in a copy:** merge staging into the live branch, run the nightly's steps on it, open the result, and go back again | December 30 should be a button, not an adventure | L |
-| 10.2 | **Devices that already know the site:** a phone with the live site's saved settings, stars, plans and offline copy gets the new version | Nobody may lose his lists or be stuck on the old pages | M |
-| 10.3 | **"Where did it go?"** Somebody who uses the live site every day does his ten usual things on staging, on a phone | 22 pages moved; old habits are the test | M |
-| 10.4 | **One evening, fourteen people:** an auction night played by personalities (eager, slow, lost, on a bad phone, commissioner under pressure), start to Fantrax entry | The room was changed a lot since its last test with fresh eyes | L |
-| 10.5 | Auction leftovers: a big-button bid view, two orange Bid buttons in My plan, small links, the strip that covers a line | Known, small, visible on the night | M |
-| 10.6 | **After the auction:** pictures for the group chat (best value, biggest win, money by position, a card per team), and one click from the results to next season's contract sheet | The evening ends with something to share, and nothing typed twice | M |
+| 10.1 | **Done.** **Rehearse the switch in a copy:** merge staging into the live branch, run the nightly's steps on it, open the result, and go back again | December 30 should be a button, not an adventure | L |
+| 10.2 | **Done.** **Devices that already know the site:** a phone with the live site's saved settings, stars, plans and offline copy gets the new version | Nobody may lose his lists or be stuck on the old pages | M |
+| 10.3 | **Done. "Where did it go?"** Somebody who uses the live site every day does his ten usual things on staging, on a phone | 22 pages moved; old habits are the test | M |
+| 10.4 | **Done.** **One evening, fourteen people:** an auction night played by personalities (eager, slow, lost, on a bad phone, commissioner under pressure), start to Fantrax entry | The room was changed a lot since its last test with fresh eyes | L |
+| 10.5 | **Done.** Auction leftovers: a big-button bid view, two orange Bid buttons in My plan, small links, the strip that covers a line | Known, small, visible on the night | M |
+| 10.6 | **Done. After the auction:** pictures for the group chat (best value, biggest win, money by position, a card per team), and one click from the results to next season's contract sheet | The evening ends with something to share, and nothing typed twice | M |
 | 10.7 | **What does that mean?** Tap a short name (WAR, Cor, RFA1, surplus) anywhere for a line in plain words. **Done:** the search box, "Words on this page" at the foot, a finger held on a heading | New managers, and everybody in October | M |
 | 10.8 | ~~Weekly win odds of all teams worked out at night~~ **Measured, not built:** on a slow phone the whole home page takes about 0.7 s of work and Power Rankings about 2 s, in pieces of a sixth of a second at most, filled in while you read. A nightly file would add a download and a second place for the odds to disagree | Power Rankings, home and live open faster on a phone | – |
 | 10.9 | **Done.** A count of what needs you on the phone's My team tab; the reason in My Page's Market Movers; "Worth to you" follows your categories | Small things from "Added along the way" | S |
-| 10.10 | The league guide and the pictures in it, redone for the new menu | It still names the old pages | M |
+| 10.10 | **Done.** The league guide, rewritten for the new menu: 7 pages that read on a phone in place of 32, with links and fresh pictures | It still named the old pages | M |
+
+## 11. Every week, a little easier
+
+Added December 23, 08:30 UTC. Things a manager does every week or every day, made shorter.
+
+| # | Job | Why | Size |
+|---|---|---|---|
+| 11.1 | **Done.** **Try a lineup:** put players in and out of next week's lineup and see your chance to win and each category move at once; start from Fantrax's lineup or the best one, copy the result for Fantrax or the chat | The site says what is best, but not what your own idea is worth | L |
+| 11.2 | **Done.** **A star keeps the view:** star a page with its filters and tab (Transactions, my watchlist, defensemen under 24), and put it on the phone's bar | A star opens the page's front door today, not where you were | M |
+| 11.3 | **Done.** **Your Dashboard:** hide a card you never read, move one up, back to normal in one tap | My Page is for builders; most people only want one card gone | M |
+| 11.4 | **Done.** **On the phone's home screen:** the number of things that need you on the app's icon, and a long press that offers Lineup, Live and Trade | One look, without opening it | S |
+| 11.5 | **Done.** **A smaller first download:** the auction's code only comes with the auction's pages, the long texts (Rules & Methods, old news) with theirs | They were about a third of the code a phone loads on the first visit (677 KB, now 470) | M |
+| 11.6 | **Done.** The short version of the auction goes to the room's chat when it ends, and its record is kept for the 2028 page | Ends the evening by itself | S |
+| 11.7 | Everything timed and tested again after tonight's merges: slow phone, all browsers, dates through July, the hosting setups | Many hands were in the same files | M |
+
+## 12. After the merges
+
+Added December 23, 09:30 UTC, from the helpers' own lists of what they'd do next.
+
+| # | Job | Why | Size |
+|---|---|---|---|
+| 12.1 | **Everything tested again on the merged staging site** (was 11.7): Safari's and Firefox's engines, slow phone, dates through July, the hosting setups | Many hands were in the same files | M |
+| 12.2 | **Try a free agent in your lineup:** from the Pickup Planner straight into Try a lineup, with the drop that makes room | The planner says who helps; this shows by how much in this week's matchup | M |
+| 12.3 | A tried lineup as a link, for a co-manager or the group chat | Copying text loses the numbers | S |
+| 12.4 | "The site opens on" can be a starred view; the bar at the bottom of a phone at the largest text size | Small things from tonight's helpers | S |
+| 12.5 | **Team Hub in cards you can move and hide**, building only the open tab | The Dashboard has it now; Team Hub is the page people live on, and the slowest to build | M |
+| 12.6 | The signed-out auction pages each say what they hold (Market, Board, Bid history, Results), not all the same sentence | A manager who follows a link before the auction learns nothing there | S |
+| 12.7 | **A test evening by strangers:** three made-up managers who never saw the room get only the invitation and the quick guide, on a phone | The last thing to find out before real people try it | M |
+| 12.8 | **Done.** **The data every page loads:** league.js is 425 KB of a first visit; find what only one page needs and load it there | It is now the biggest part of the first download. Now: 343 KB of data before the first page instead of 625, the rest right after it; on a slow phone the first page is there after 6.2 s (this morning 7.7, the live site 8.7) | M |
 
 ## Ready for New Year's?
 
@@ -219,7 +248,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 15 settings | Practice room only, or wait for spring |
+| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 18 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
 
 ## Only the owner can do these
@@ -240,7 +269,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).
 - A level playoff matchup goes to the higher seed on the site. That is an assumption: ask the commissioner before week 25.
 - The first nightly after staging goes live re-scores the whole value history (about 4 minutes longer, once) and then adds the reasons for each player's value (4.5). Look at it by hand.
-- When staging goes live: run `python tools/research/slot_history.py` once on `main` (the graduation check's history, 4.9).
+- Going live, step by step, and the way back: `docs/GO_LIVE.md` (`tools/go_live.sh` runs the graduation check's history, 4.9, too).
 - An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
 - The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
@@ -253,6 +282,15 @@ any source that refuses automated reading.
 ## Progress log
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 23, 09:30**
+  - *Auction:* an evening played by 14 characters, and what they stumbled over fixed (10.4 and `docs/wip/auction-evening.md`): clocks stand still through a short
+    stop, a view with big buttons, the commissioner sees which bids came too late. How it went, pictures and next season's contract sheet (10.6). It ends itself: a few
+    lines in the chat, and one file that gives the auction a page on the site for good once the server is off (11.6).
+  - *Staging, HQ:* the day of the switch rehearsed in a copy, with the way back (`docs/GO_LIVE.md`); people who know the old site find their way; Try a lineup (11.1); a
+    star keeps the view (11.2); arrange the Dashboard (11.3); the number on the app's icon (11.4); a third less code on a first visit (11.5); the new league guide (10.10).
+  - *Live site:* last week's lineups and scores could be missed when a refresh ran right at the turn of the week. Fixed.
+  - *In progress:* section 12. *Next:* the World Juniors rosters this evening, then the report.
 
 - **Dec 23, 08:05**
   - *Staging, HQ:* what the short names mean (10.7), and a plain line for the table headings that had none; the number on My team, reasons in My Page's
