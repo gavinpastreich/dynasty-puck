@@ -3155,6 +3155,8 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   matchup, so it could call up a player who wins nothing against this week's opponent (Fowler for Sorokin: 9.329 expected
   categories against 9.330 without him) and cost a roster spot. When call-ups go past the Active + Bench limit and don't
   beat staying put by `E.WASH` (0.05 expected categories, since 2026-12-23), `E.lineupCheck` keeps the lineup without them.
+  Since later that day one floor for every page (`E.upFloor`: the lineup check, the lineup to beat the opponent, the Pickup
+  Planner), with room or without: 0.05, or 0.1 (`E.DROP_WORTH`, set by hand) for each player who has to be dropped.
 - **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
   the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
   bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)

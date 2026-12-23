@@ -10,12 +10,12 @@
   // category you'll win or lose by a mile is worth little, and a close one is worth a lot: weight each category by how
   // likely one more unit is to flip it (the normal density at the projected margin), then re-optimize. Two passes.
   // opts.punt: categories the team gives up (mycats.js): no weight in choosing, and not counted in eBase and eTuned.
-  // Call-ups to a full roster have to be worth more than a wash, as in the lineup check (DP.lineupChk)
+  // Call-ups have to be worth more than a wash, and more when they cost a drop, as in the lineup check (E.upFloor)
   DP.tunedLineup = function (team, wi, B, opts) {
     var E = DP.E, ros = E.rosters[team], punt = (opts && opts.punt) || [], T = tune(ros, wi, B, punt), S;
-    var R = DP.lineupRoom(team, wi, Object.keys(ids(T.tuned.lu)), []);
-    if (R.over && R.up.length) S = tune(ros.filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }), wi, B, punt);
-    return S && S.eTuned > T.eTuned - E.WASH ? S : T;
+    var on = Object.keys(ids(T.tuned.lu));
+    if (E.spots(team, on).up.length) S = tune(ros.filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }), wi, B, punt);
+    return S && S.eTuned > T.eTuned - E.upFloor(team, wi, on, Object.keys(ids(S.tuned.lu))) ? S : T;
   };
   function tune(ros, wi, B, punt) {
     var expCats = function (P) { return kept(P, punt); };
@@ -86,6 +86,8 @@
     var h = '<h2>Lineup to beat ' + esc(U.teamName(opp)) + '</h2><div class="hint">The close categories count most here, and the ones ' + (mine ? 'you' : 'they') + '\'ll win or lose by a mile hardly at all. Injured players are left out. Lineups lock ' + esc(DP.lockText(wi).replace(/^locks /, '')) + '.</div>';
     if (DP.mycats) h += DP.mycats.line(X.me, { say: 'This lineup leaves them out; the odds count all ' + E.NC + '.' });
     h += '<p class="small">Against ' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + ' it is worth ' + n1(X.T.eTuned) + ' of ' + (X.punt.length ? 'the ' + (E.NC - X.punt.length) + ' categories you keep' : E.NC + ' categories') + (gain > 0.005 ? ', ' + n1(X.T.eBase) + ' with the best lineup against the whole league' : '') + (X.eSet === null ? '' : U.fmt(X.eSet, 1) === U.fmt(X.T.eTuned, 1) ? ', about the same as the one set in Fantrax now' : ' and ' + n1(X.eSet) + ' with the one set in Fantrax now') + '.</p>';
+    // changes that add up to a wash are no reason to touch the lineup, as in the lineup check (unless a starter can't play)
+    if (X.start.length && X.eSet !== null && X.T.eTuned - X.eSet < E.WASH && !X.sit.some(function (p) { return E.injuredOut(p, wi) || !E.games(p, wi).N; })) h += '<div class="callout good">✓ The lineup set in Fantrax is as good: the changes below would be a wash (under ' + E.WASH + ' expected categories).</div>';
     if (X.start.length) h += '<p class="u-mbs small muted">' + (X.set ? 'Changes from the lineup set in Fantrax.' : 'No lineup set in Fantrax yet: changes from the best lineup against the league.') + (mine ? ' The Team Hub\'s lineup check aims at the whole league' + (X.punt.length ? ' and all ' + E.NC + ' categories, so it can prefer other players.' : ', so on a near-tie it can prefer the other player.') : '') + '</p><div class="grid g2"><div><h3 class="small">Start</h3><ul class="list-plain">' + X.start.map(nm).join('') + '</ul></div><div><h3 class="small">Sit</h3><ul class="list-plain">' + X.sit.map(nm).join('') + '</ul></div></div>';
     else h += '<div class="callout good">' + '✓ ' + (X.set ? 'The lineup set in Fantrax is already the one to beat this team.' : 'The best lineup against the league is also the best against this team.') + '</div>';
     if (mine && DP.tryLu) h += '<p class="u-mts"><a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: wi + 1, from: gain > 0.005 || Object.keys(ids(X.T.tuned.lu)).sort().join() !== Object.keys(ids(E.baseline[X.me][wi].lu)).sort().join() ? 'beat' : 'best', vs: X.oppSet ? 'set' : 'best' }) + '">' + ui.icon('swap') + 'Try your own changes to it</a></p>';

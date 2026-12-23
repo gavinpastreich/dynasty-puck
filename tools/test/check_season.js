@@ -200,10 +200,28 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(X.start.length === X.sit.length, `${t}: every start has a sit`);
 });
 
-// ---- call-ups to a full roster: the lineup check (E.lineupCheck, kept by DP.lineupChk for the pages) and the lineup to beat
-// this opponent only make them when they get more than a wash; otherwise it is the best lineup without them. Worked out here again
+// what call-ups have to bring in a week, worked out here again (E.upFloor): more than a wash (0.05), or 0.1 for each player who
+// has to be dropped for them. Players who can go to IR or down to the minors make room without a drop. big, small = starters (ids)
+const upFloor = (t, wi, big, small) => {
+  const ros = E.rosters[t], on = ros.filter((p) => p.fs === 'A' || p.fs === 'R');
+  const drops = (l) => Math.max(0, on.length + l.filter((id) => !on.some((p) => p.id === id)).length - E.rosterLimit() - on.filter((p) => l.indexOf(p.id) < 0 && (E.injuredOut(p, wi) || (p.ct === 'MNR' && E.graduation(p).status !== 'graduated'))).length);
+  return Math.max(0.05, 0.1 * (drops(big) - drops(small)));
+};
+const luIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
+if (lw !== null) { // one floor for every page: the numbers behind it, on made-up rosters (nothing to move but drops, then a player who can go to IR)
+  const t = E.teams.find((x) => E.rosters[x].some((p) => p.fs === 'M' && p.r)), ros = E.rosters[t], was = ros.map((p) => [p.fs, p.inj, p.ct]), up = ros.filter((p) => p.fs === 'M').slice(0, 2).map((p) => p.id);
+  try {
+    let k = 0; ros.forEach((p) => { if (up.indexOf(p.id) >= 0) return; p.inj = null; if (p.ct === 'MNR') p.ct = 'FA'; p.fs = k < E.rosterLimit() ? 'A' : 'M'; k++; }); const all = ros.filter((p) => p.fs === 'A'), st = all.slice(0, 18).map((p) => p.id);
+    if (all.length === E.rosterLimit() && up.length === 2) {
+      const f = [E.upFloor(t, lw, st, st), E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st), E.upFloor(t, lw, st.concat(up), st.concat(up[0]))]; all[20].inj = ['OUT', '', 'Season', '', false]; f.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st));
+      ok(f.map((x) => x.toFixed(2)).join() === '0.05,0.10,0.20,0.10,0.05,0.10', 'call-ups: a wash is the least, a tenth of a category for each player dropped, nothing more for a move to IR (' + f.join() + ')');
+    }
+  } finally { ros.forEach((p, i) => { [p.fs, p.inj, p.ct] = was[i]; }); }
+}
+// ---- call-ups: the lineup check (E.lineupCheck, kept by DP.lineupChk for the pages) and the lineup to beat this opponent only
+// make them when they get more than that; otherwise it is the best lineup without them
 if (lw !== null) (function () {
-  const full = lim, wash = E.WASH, on = (p) => p.fs === 'A' || p.fs === 'R', starters = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
+  const full = lim, on = (p) => p.fs === 'A' || p.fs === 'R', starters = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
   let n = 0, few = 0, warned = 0;
   const same = (t) => {
     const ros = E.rosters[t], c = DP.lineupChk(t, lw), op = E.opponent(t, lw); if (!c) return;
@@ -212,11 +230,11 @@ if (lw !== null) (function () {
     // the lineup as set is one to choose from as well: where it gets more than one the weekly values pick, it stays
     const asSet = E.teamWeek(ros, lw, { only: E.setLineupIds(t), injuries: true }), more = (A) => (exp(asSet) > exp(A) ? asSet : A);
     const best = E.teamWeek(ros, lw, { injuries: true }), stay = more(E.teamWeek(ros, lw, { injuries: true, exclude: off })), nUp = best.lu.F.concat(best.lu.D, best.lu.G).filter((x) => !on(x.p)).length;
-    const over = nUp && ros.filter(on).length + nUp > full, small = over && exp(best) - exp(stay) < wash;
+    const over = nUp && ros.filter(on).length + nUp > full, small = nUp > 0 && exp(best) - exp(stay) < upFloor(t, lw, luIds(best), luIds(stay));
     n++; if (small) few++;
     ok(E.rosters[t] === ros, `${t}: the lineup check leaves the roster as it was`);
     const pick = more(small ? stay : best);
-    ok(starters(c.opt) === starters(pick) && near(c.eOpt, exp(pick)), `${t}: call-ups worth ${over ? (exp(best) - exp(stay)).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'made'}`);
+    ok(starters(c.opt) === starters(pick) && near(c.eOpt, exp(pick)), `${t}: call-ups worth ${nUp ? (exp(best) - exp(stay)).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'made'}`);
     if (pick === best) ok(!c.room === !(over && !small) && (!c.room || c.room.over === ros.filter(on).length + nUp - full), `${t}: ${over && !small ? 'says who has to go' : 'nobody has to go'}`);
     ok(!small || (!c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p))), `${t}: nobody to call up, so no graduation or cap warning`);
     // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else
@@ -224,7 +242,7 @@ if (lw !== null) (function () {
     ok(c.gradRisk.map((x) => x.p.id).join() === gr.map((p) => p.id).join(), `${t}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
     const X = DP.scoutData(t, lw); if (!X) return;
     const up = X.T.tuned.lu.F.concat(X.T.tuned.lu.D, X.T.tuned.lu.G).filter((x) => !on(x.p)).length;
-    if (up && ros.filter(on).length + up > full) { const b = E.sum(E.matchupProbs(stay, X.B).map((x) => x.w + x.t / 2)); ok(X.T.eTuned >= b + wash - 1e-9, `${t}: the call-ups to beat ${X.opp} get ${(X.T.eTuned - b).toFixed(3)} more than nobody called up`); }
+    if (up) { const b = E.sum(E.matchupProbs(stay, X.B).map((x) => x.w + x.t / 2)); ok(X.T.eTuned >= b + upFloor(t, lw, luIds(X.T.tuned), luIds(stay)) - 1e-9, `${t}: the call-ups to beat ${X.opp} get ${(X.T.eTuned - b).toFixed(3)} more than nobody called up`); }
   };
   E.teams.forEach(same);
   // the case the night's rosters may not have: one of the last starters in a Minors slot, the roster full
@@ -301,13 +319,12 @@ ok(CK.grads.every((x) => x.p.ct === 'MNR' && x.p.cgp >= x.p.gradThr), 'checks: g
 const pkIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
 const pkExp = (P) => E.sum(P.map((x) => x.w + x.t / 2));
 // the two ways to bring somebody in (r null: nobody): the best lineup, and the best one that calls nobody up from a Minors or
-// IR slot; the second is the one to set when it gets as much (to the second decimal: 0.005), or when somebody would have to go
-// for the call-ups and they are no more than a wash (E.WASH)
+// IR slot; the second is the one to set when the call-ups bring less than they have to (upFloor above)
 const pkWays = (t, p, B, wi) => {
   const ros = E.rosters[t], off = {}; ros.forEach((q) => { if (q.fs === 'M' || q.fs === 'IR') off[q.id] = 1; });
   const w = [{}, { exclude: off }].map((o) => { const A = E.teamWeek(p ? ros.concat([p]) : ros, wi === undefined ? lw : wi, Object.assign({ injuries: true }, o)); return { A, e: pkExp(E.matchupProbs(A, B)) }; }), ups = pkIds(w[0].A).filter((id) => off[id]).length;
-  const full = ros.filter((q) => q.fs === 'A' || q.fs === 'R').length + (p ? 1 : 0) + ups > lim;
-  return { big: w[0], small: ups ? w[1] : null, ups, isSmall: ups > 0 && w[1].e >= w[0].e - (full ? E.WASH : 0.005) };
+  const inn = (A) => { const l = pkIds(A); return p && l.indexOf(p.id) < 0 ? l.concat(p.id) : l; }, floor = upFloor(t, wi === undefined ? lw : wi, inn(w[0].A), inn(w[1].A));
+  return { big: w[0], small: ups ? w[1] : null, ups, floor, isSmall: ups > 0 && w[1].e > w[0].e - floor };
 };
 const pkRoom = (t, r, A) => {   // the same sums without the page's code
   const ros = E.rosters[t], L = pkIds(A), inn = {}; L.concat(r.p.id).forEach((id) => { inn[id] = 1; });
@@ -366,7 +383,7 @@ if (lw !== null) (function () {
   let small = 0, big = 0, neg = 0;
   for (let wi = lw; wi < Math.min(lw + 5, E.REG_WEEKS); wi++) E.teams.forEach((t) => {
     const X = DP.pickupData(t, wi, 20); if (!X) return;
-    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + (r.alt.R.over ? E.WASH : 0.005) + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + (r.R.over ? E.WASH : 0.005) - 1e-9) neg++; } });
+    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + W.floor + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + W.floor - 1e-9) neg++; } });
   });
   ok(neg === 0, `${neg} pickups where the wrong way is the one to set`); console.log(`     pickups over five weeks: ${big} where the call-ups are worth it, ${small} where only the free agent should come in`);
 })();
@@ -1604,7 +1621,7 @@ if (E.actual() && !E.actual().odd) {
     if (nAR + upN > lim) {
       const oa = chk.opp && E.setLineupIds(chk.opp), O = chk.opp && E.teamWeek(E.rosters[chk.opp], wiR, oa ? { only: oa, injuries: true } : { injuries: true });
       const ex = (A) => (O ? E.sum(E.matchupProbs(A, O).map((x) => x.w + x.t / 2)) : null), stay0 = E.teamWeek(ros, wiR, { injuries: true, exclude: no }), set0 = E.teamWeek(ros, wiR, { only: E.setLineupIds(t), injuries: true }), stay = ex(set0) > ex(stay0) ? set0 : stay0;
-      const win = ex(free0) - ex(stay) >= E.WASH; if (O) ok(near(chk.eOpt, win ? ex(free0) : ex(stay), 1e-9) && (up > 0) === win, t + ': call-ups past the limit only when they beat staying put by more than a wash');
+      const win = ex(free0) - ex(stay) >= upFloor(t, wiR, luIds(free0), luIds(stay)); if (O) ok(near(chk.eOpt, win ? ex(free0) : ex(stay), 1e-9) && (up > 0) === win, t + ': call-ups past the limit only when they beat staying put by enough');
     }
   });
   ok(benchN === 0 || benchOk === benchN, 'optimal bench: Active/Bench players before Minors or IR (' + benchOk + '/' + benchN + ')');
