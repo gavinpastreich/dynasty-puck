@@ -197,8 +197,7 @@
   // a player or pick that no longer has an owner (dropped since the link was made) is left out; lost gets his name
   // lost: names of players on no team any more; done: assets already on the team this link sends them to
   function decode(str, lost, done) {
-    var E = DP.E;
-    return (str || '').split('|').filter(Boolean).map(function (s) {
+    var E = DP.E, out = (str || '').split('|').filter(Boolean).map(function (s) {
       var m = s.split('>'), to = m[1], id = m[0];
       if (id.indexOf('p:') === 0) { var p = E.byId[id.slice(2)]; return p ? { asset: { kind: 'player', p: p }, from: p.gm, to: to } : null; }
       if (id.indexOf('k:') === 0) { var pk = E.pickByKey(id.slice(2)); return pk ? { asset: { kind: 'pick', pk: pk }, from: pk.owner, to: to } : null; }
@@ -212,6 +211,9 @@
       if (E.rosters[m.from] && E.rosters[m.to]) { if (done && m.from === m.to) done.push(m.asset.p ? m.asset.p.n : E.pickLabel(m.asset.pk)); return m.from !== m.to; }
       if (lost && !E.rosters[m.from] && m.asset.p) lost.push(m.asset.p.n); return false;
     });
+    // every player and pick in it has changed teams: the cap space went with them (it has no owner to tell that by, and
+    // stayed behind as "You give $3.0M of cap space" under a deal that was done)
+    return done && done.length && !(lost && lost.length) && out.every(function (m) { return m.asset.kind === 'cap'; }) ? [] : out;
   }
   function encode(moves) {
     return moves.map(function (m) { return key(m, true) + '>' + m.to; }).join('|');

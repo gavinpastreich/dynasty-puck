@@ -61,7 +61,7 @@
   function row(x, i) {
     var me = DP.state.team, N = D.now(x), T = U.uniq(N.moves.map(function (m) { return m.to; }).concat(N.moves.map(function (m) { return m.from; }))), mine = me && T.indexOf(me) >= 0;
     var other = x.t.split(',').filter(function (t) { return t !== me && DP.E.rosters[t]; }), get = function (t) { return N.moves.filter(function (m) { return m.to === t; }).map(function (m) { return what(m.asset); }).join(', '); };
-    var say = mine && T.length === 2 ? ['<b>You get</b> ' + (get(me) || 'nothing'), '<b>You give</b> ' + (get(other[0]) || 'nothing')] : T.filter(get).map(function (t) { return '<b>' + (t === me ? 'You get' : esc(U.teamName(t)) + ' gets') + '</b> ' + get(t); });
+    var say = !T.length ? [] : mine && T.length === 2 ? ['<b>You get</b> ' + (get(me) || 'nothing'), '<b>You give</b> ' + (get(other[0]) || 'nothing')] : T.filter(get).map(function (t) { return '<b>' + (t === me ? 'You get' : esc(U.teamName(t)) + ' gets') + '</b> ' + get(t); });
     var st = [];
     if (N.done.length) st.push('<span>' + (N.moves.some(function (m) { return m.asset.kind !== 'cap'; }) || N.lost.length ? 'Part of it has gone through' : 'It has gone through') + '</span>: ' + names(N.done) + (N.done.length > 1 ? ' have' : ' has') + ' changed teams.');
     if (N.lost.length) st.push(names(N.lost) + (N.lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more.');
