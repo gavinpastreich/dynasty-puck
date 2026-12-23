@@ -21,7 +21,7 @@
   --good: #3fb950; --good-bg: rgba(46,160,67,.15); --bad: #ff6b63; --bad-bg: rgba(248,81,73,.13);
   --warn: #d29922; --warn-bg: rgba(210,153,34,.15); --info-bg: rgba(56,139,253,.12);
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
-  --seq0: #1c2330; --seq1: #184f95; --seq2: #256abf; --seq3: #3987e5; --seq4: #6da7ec; --seq5: #b7d3f6;
+  --seq0: #1c2330; --seq1: #184f95; --seq2: #256abf; --seq3: #3987e5; --seq4: #6da7ec; --seq5: #b7d3f6; --seqk3: #0d1117; --seqk4: #0d1117;
   --grid: #2c2c2a; --axis: #484f58;
   --ct-bid: #79c0ff; --ct-mnr: #d2a8ff; --ct-elc: #56d364; --ct-rfa: #e3b341;
   --shadow: 0 8px 30px rgba(0,0,0,.35);
@@ -34,7 +34,7 @@
   --good: #14692f; --good-bg: rgba(31,136,61,.12); --bad: #b31d28; --bad-bg: rgba(207,34,46,.10);
   --warn: #7d4e00; --warn-bg: rgba(212,167,44,.18); --info-bg: rgba(9,105,218,.08);
   --s1: #2a78d6; --s2: #d9541e; --s3: #1a9e6c; --s4: #a06a00; --s5: #d0508a; --s6: #008300; --s7: #4a3aa7; --s8: #e34948;
-  --seq0: #eef2f7; --seq1: #cde2fb; --seq2: #9ec5f4; --seq3: #5598e7; --seq4: #256abf; --seq5: #104281;
+  --seq0: #eef2f7; --seq1: #cde2fb; --seq2: #9ec5f4; --seq3: #5598e7; --seq4: #256abf; --seq5: #104281; --seqk3: #1f2328; --seqk4: #ffffff;
   --ct-bid: #0550ae; --ct-mnr: #6639ba; --ct-elc: #116329; --ct-rfa: #7d4e00;
   --grid: #e1e0d9; --axis: #c3c2b7; --shadow: 0 8px 30px rgba(0,0,0,.12);
 }
@@ -45,7 +45,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: var(--fs-md)/1.45 var(--font); -webkit-text-size-adjust: 100%; }
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button, select, input, textarea { font: inherit; color: inherit; }
@@ -352,7 +352,7 @@ dialog.ask .controls { margin: 0; }
 .phead { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .phead img, .phead .noimg { width: 92px; height: 92px; border-radius: 50%; background: var(--card2); object-fit: cover; border: 2px solid var(--line); }
 .phead .noimg { display: grid; place-items: center; font-size: 30px; color: var(--faint); }
-.phead h2 { font-size: var(--fs-2xl); margin: 0; }
+.phead h1, .phead h2 { font-size: var(--fs-2xl); margin: 0; }
 .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 14px; margin: 10px 0; }
 .kv div { font-size: var(--fs-sm); color: var(--muted); }
 .kv div b { display: block; color: var(--ink); font-size: var(--fs-lg); font-weight: 600; }
@@ -397,6 +397,8 @@ dialog.ask .controls { margin: 0; }
 .fair { position: relative; height: 14px; border-radius: var(--r-md); background: linear-gradient(90deg, var(--bad), var(--warn) 30%, var(--good) 45%, var(--good) 55%, var(--warn) 70%, var(--bad)); }
 .fair .needle { position: absolute; top: -4px; width: 4px; height: 22px; background: var(--ink); border-radius: 2px; transform: translateX(-2px); box-shadow: 0 0 0 2px var(--card); }
 details summary { cursor: pointer; color: var(--link); }
+/* a team name or a small link in a row: the finger gets 24 px and more, the row keeps its height */
+@media (pointer: coarse) { a.teamchip, .mw-go, td a:has(> .teamchip:only-child) { position: relative; } a.teamchip::after, .mw-go::after, td a:has(> .teamchip:only-child)::after { content: ''; position: absolute; inset: -4px 0; } }
 @media (pointer: coarse) { details > summary { min-height: 40px; } .hint .hm::after { content: ''; position: absolute; inset: -12px 0 -9px; } .scn-g .scn-b { min-height: 40px; } }
 summary h2, summary h3, summary > b { color: var(--ink); }
 .note { font-size: var(--fs-sm); color: var(--muted); }
@@ -478,7 +480,8 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .livedot { display: inline-block; animation: livepulse 1.6s ease-in-out infinite; }
 .livedot::before { content: '●'; }
 @keyframes livepulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .livedot { animation: none; } }
+/* someone who asked their device for less motion gets none: no pulsing, sliding or fading anywhere (JS: U.glide) */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 /* category insights */
 .catmx td.hc { min-width: 40px; padding: 6px 3px; font-size: var(--fs-sm); color: var(--ink); border-bottom: 2px solid var(--card); border-right: 2px solid var(--card); }
@@ -594,7 +597,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
   background: linear-gradient(115deg, color-mix(in srgb, var(--tc) 24%, var(--card)) 0%, color-mix(in srgb, var(--tc) 7%, var(--card)) 55%, var(--card) 100%); }
 .hero-id { grid-row: span 2; display: flex; align-items: center; gap: 14px; min-width: 0; }
 .hero-tx { min-width: 0; }
-.hero h1 { margin: 0; font-size: var(--fs-3xl); letter-spacing: -.02em; }
+.hero h1, .hero .hero-h { margin: 0; font-size: var(--fs-3xl); letter-spacing: -.02em; }
 .hero .sub { margin: 3px 0 0; color: var(--ink2); font-size: var(--fs-md); }
 .hero-rec { text-align: right; }
 .hero-rec .big { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -.01em; line-height: 1.1; text-align: right; }
@@ -606,7 +609,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 @media (max-width: 700px) {
   .hero { grid-template-columns: minmax(0, 1fr); padding: 14px; }
   .hero-id { grid-row: auto; }
-  .hero h1 { font-size: var(--fs-2xl); }
+  .hero h1, .hero .hero-h { font-size: var(--fs-2xl); }
   .hero-rec, .hero-rec .big { text-align: left; }
   .hero-sel { justify-self: start; }
   .tbadge.xl { width: 44px; height: 44px; border-radius: var(--r-lg); font-size: var(--fs-lg); }
@@ -947,7 +950,7 @@ nav.side .navi .fav { position: absolute; right: 4px; top: 50%; transform: trans
 nav.side .navi:hover .fav, nav.side .navi .fav:focus-visible, nav.side .navi .fav.on { opacity: 1; }
 nav.side .navi .fav:hover { color: var(--accent); }
 nav.side .navi .fav.on { color: var(--accent); }
-@media (hover: none) { nav.side .navi .fav { opacity: .45; } nav.side .navi .fav.on { opacity: 1; } }
+@media (hover: none) { nav.side .navi .fav { opacity: .8; } nav.side .navi .fav.on { opacity: 1; } }
 .mp-cust .mw-pages label { padding: 2px 0; }
 .mp-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .sgrid td.sg.LV { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -1019,7 +1022,7 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 #fa-rise .uslist .us-o { max-width: 22em; }
 .mk-why { display: block; font-weight: 400; }
 .pjump { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
-.pjump:empty { display: none; }
+.pjump:empty { min-height: 40px; } .pjump[hidden] { display: none; }   /* room for the row while the page's cards load */
 .pjump::-webkit-scrollbar { display: none; }
 .pjump .chip { flex: 0 0 auto; cursor: pointer; font: inherit; font-size: var(--fs-sm); color: var(--ink2); padding: 4px 10px; min-height: 28px; }
 .pjump .chip:hover { border-color: var(--accent); color: var(--ink); }
@@ -1667,14 +1670,14 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 @media (pointer: coarse) {
   :root { --ctl: 40px; }
   .btn.sm { min-height: 34px; padding: 5px 11px; }
-  .btn.sm::after, .famtabs .subtabs a::after, .pjump .chip::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 42px; transform: translateY(-50%); }
+  .btn.sm::after, .btn.primary::after, .famtabs .subtabs a::after, .pjump .chip::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
   .pjump .chip { position: relative; }
   .seg button { min-height: 36px; padding: 6px 12px; position: relative; } .seg button::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 42px; transform: translateY(-50%); }
   .seg.tviews button { min-height: 38px; }
   .famtabs .tabs1 a { padding-top: 11px; padding-bottom: 11px; } .famtabs .subtabs a { padding-top: 5px; padding-bottom: 5px; }
   .controls label:has(> input[type="checkbox"]), .controls label:has(> input[type="radio"]) { min-height: 40px; }
   .controls input[type="checkbox"], .controls input[type="radio"] { width: 20px; height: 20px; }
-  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: max(16px, 1rem); }
   details > summary { padding-top: 9px; padding-bottom: 9px; } details.card { padding-top: 6px; padding-bottom: 6px; } details.card[open] { padding-bottom: 14px; }
 }
 /* Live scoreboard categories: the win meter column (narrower on a phone so both teams' numbers fit) */
@@ -1876,7 +1879,7 @@ main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head .sub { display:
 .aur-alk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: var(--fs-md); color: var(--ink); }
 .aur-alk input { margin-top: 3px; flex: none; }
 /* iPhones zoom the page into any field under 16 px when it's tapped, and an auction room that zooms on every bid is unusable */
-@media (max-width: 600px) { body.aurapp input:not([type=checkbox]):not([type=radio]), body.aurapp select, body.aurapp textarea { font-size: 16px; } }
+@media (max-width: 600px) { body.aurapp input:not([type=checkbox]):not([type=radio]), body.aurapp select, body.aurapp textarea { font-size: max(16px, 1rem); } }
 /* ★ my list in the auction room: a star by each player (on a lot, in Nominate, under My team); a 36 px target */
 .aur-star { background: none; border: 0; padding: 0 4px 0 0; margin: -2px 2px -2px -2px; min-width: 32px; min-height: 28px; font-size: var(--fs-xl); line-height: 1; color: var(--muted); cursor: pointer; vertical-align: middle; }
 .aur-star[aria-pressed=true] { color: var(--warn); }
@@ -1947,7 +1950,7 @@ main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head .sub { display:
 .po-over { padding-left: 26px; white-space: nowrap; } .t th.po-od { white-space: normal; }
 @media (max-width: 600px) { .t td.po-m { width: 62px; min-width: 62px; white-space: normal; } .po-m .badge { white-space: normal; padding: 2px 6px; line-height: 1.25; } }
 /* room for what the simulation fills in, so nothing below jumps */
-#rc-cheer:has(> .rc-wait) { min-height: 392px; } #rc-line { min-height: 520px; } @media (max-width: 600px) { #rc-line { min-height: 620px; } } .t td.ir-st { min-width: 104px; }
+#rc-cheer:has(> .rc-wait) { min-height: 392px; } #rc-line { min-height: 520px; } #m-alt:has(> p) { min-height: 35px; } @media (max-width: 600px) { #m-alt:has(> p) { min-height: 72px; } } @media (max-width: 600px) { #rc-line { min-height: 620px; } } .t td.ir-st { min-width: 104px; }
 /* the playoff line in the Playoff Race table */
 tr.cutline td { border-bottom: 2px solid var(--accent); }
 
@@ -2054,14 +2057,13 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .modal-bg.qv.qv-in .modal { animation-name: qv-up; }
   .qv-grab { display: block; width: 42px; height: 5px; border-radius: var(--r-full); background: var(--line); margin: 0 auto var(--s-2); }
 }
-@media (prefers-reduced-motion: reduce) { .modal-bg.qv.qv-in .modal { animation: none; } }
 /* jump anywhere: the search box says what it is on a phone too */
 .search #gsearch::placeholder { color: var(--muted); opacity: 1; }
 .search .results { max-height: 70vh; max-height: 70dvh; top: calc(100% + 8px); border-radius: var(--r-lg); }
 .search .results .shead { padding: 10px 12px 4px; } .search .results button { padding-inline: 12px; } .search .results button:last-child { border-bottom: 0; }
 #gsearch::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin: 0 -4px 0 4px; cursor: pointer; background: var(--ink2); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center / contain no-repeat; }
 .search .results button > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
-@media (pointer: coarse) { .search .results button { min-height: 44px; } .search #gsearch { font-size: 16px; } }   /* 16px: an iPhone zooms the page into a smaller field */
+@media (pointer: coarse) { .search .results button { min-height: 44px; } .search #gsearch { font-size: max(16px, 1rem); } }   /* 16px: an iPhone zooms the page into a smaller field */
 /* ===== needs / quick view / jump: end ===== */
 /* Weekly Matchup: the week with other lineups, and which categories are safe, close or gone */
 .mu-alt { margin: 0 0 var(--s-3); } .mu-alt li { display: block; border-bottom: 0; padding: 2px 0; } .mu-alt li b { display: inline-block; min-width: 34px; }
@@ -2091,3 +2093,14 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .wjd-c > .tbl-wrap { margin-top: var(--s-3); }
 .wjd-tb td:last-child, .wjd-tb th:last-child { padding-left: 16px; }
 /* ===== World Juniors, day by day: end ===== */
+
+/* text set much larger in the browser (150% and up on a phone; em in a media query follows that setting, so normal text never
+   gets here): long buttons, tags and addresses wrap instead of pushing the page sideways. tools/test/a11y_check.js looks at 200% */
+@media (max-width: 17em) {
+  .btn, .badge, .pill, .teamchip .tn, .nw:not(td):not(th) { white-space: normal; } .btn, input, select, textarea { max-width: 100%; }
+  .card, .controls, .callout, #main p, #main li { overflow-wrap: anywhere; } #main table, .tbadge { overflow-wrap: normal; } #main :is(h1, h2, h3) { overflow-wrap: break-word; }
+  .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
+  .probrow { grid-template-columns: 2.9em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } .catbar { grid-template-columns: 3em minmax(0, 1fr) 3em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; }
+  .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }
+  .list-plain li, .card > h2, .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
+}
