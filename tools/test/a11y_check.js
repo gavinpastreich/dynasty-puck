@@ -9,6 +9,7 @@
 // headings that skip a level, labels that point nowhere, a focus ring on every kind of control, things to tap under 24 px
 // (44 px for the main button of a page), and with the browser's text at 200% on a phone: nothing off the side or cut off.
 'use strict';
+if (process.env.DP_BROWSER && !/^(chromium|http)$/.test(process.env.DP_BROWSER)) { console.log('✓ runs in Chromium only (the keyboard and the text size are Chromium\'s here)'); process.exit(0); }
 const fs = require('fs');
 const K = require('./page_kit.js');
 const ARG = process.argv.slice(2), ONLY = (ARG.find((a) => !a.startsWith('--')) || '').split(',').filter(Boolean), PART = ['--phone', '--desk', '--keys'].filter((a) => ARG.includes(a)), on = (p) => !PART.length || PART.includes(p);
