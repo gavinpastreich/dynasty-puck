@@ -44,7 +44,7 @@
         // go to an IR slot isn't one who has to move out (a day-to-day listing Fantrax may refuse there still counts as one)
         var toIR = chk.room && !chk.room.short && chk.room.moves.every(function (x) { return x.how === 'IR' && x.p.inj && /OUT|IR|Injured/i.test(x.p.inj[0]); });
         var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + ' on IR first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
-        var swap = worth ? 'start ' + names(up, 3) + ' (' + U.sgn(gap, 1) + ' expected categories' + fit + ')' : '';
+        var swap = worth ? 'start ' + names(up, 3) + ' (' + U.sgn(gap, 2) + ' expected categories' + fit + ')' : '';
         if (empty) add(21, 'empty', soon('bad'), 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + ifIn + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
           var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (' + (E.games(p, wi).N ? 'no NHL projection' : 'no games') + ')'; });

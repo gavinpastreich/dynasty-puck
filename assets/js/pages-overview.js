@@ -117,7 +117,7 @@
     return (up.length ? 'Calling up ' + up.join(' and ') + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
       R.moves.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + (R.short ? ' (and ' + R.short + ' more with no free option)' : '') + '. ' + DP.sy(0) + ' cap space after all of it: ' + U.m(after) + '. ' +
       (R.alt.length ? 'Other options: ' + R.alt.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + '. ' : '') +
-      (up.length ? 'Without calling anyone up, the best lineup projects ' + U.fmt(R.eStay, 1) + ' expected cats (vs ' + U.fmt(chk.eOpt, 1) + ').' : '');
+      (up.length ? 'Without calling anyone up, the best lineup projects ' + U.fmt(R.eStay, 2) + ' expected cats (vs ' + U.fmt(chk.eOpt, 2) + ').' : '');
   };
   // a team's place in the real standings, the same on every page: by category win %, exact ties in Fantrax's order (two
   // teams at 87-75-18 were both "7th" on Home and their Team Hubs, 7th and 8th on every other page)
@@ -232,7 +232,7 @@
         ' <a href="#/team/' + encodeURIComponent(team) + '">Details →</a></div>';
     }
     var h = '<p class="small">' + head + '</p><div class="stats" style="margin:6px 0 10px">' +
-      DP.statTile('As set in Fantrax', U.fmt(chk.eSet, 1), 'expected cats of 15') + DP.statTile('Optimal', U.fmt(chk.eOpt, 1), 'best 12F / 6D / 2G') +
+      DP.statTile('As set in Fantrax', U.fmt(chk.eSet, 2), 'expected cats of 15') + DP.statTile('Optimal', U.fmt(chk.eOpt, 2), 'best 12F / 6D / 2G') +
       DP.statTile('Left on the table', U.fmt(Math.max(0, gap), 2), 'expected category wins') + '</div>';
     if (fine) h += '<div class="callout good">✓ Your Fantrax lineup is optimal for this week' + (chk.start.length ? ': the swaps below would be a wash (under 0.05 expected cats)' : '') + '.</div>';
     if (chk.start.length) h += '<div class="grid g2"><div><h3 class="small">Start</h3><ul class="list-plain">' + chk.start.map(function (x) { return '<li>' + ui.pos(x.p) + '<span>' + nm(x) + '</span></li>'; }).join('') + '</ul></div>' +

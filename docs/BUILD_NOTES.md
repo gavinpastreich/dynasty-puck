@@ -3910,3 +3910,10 @@ GitHub doesn't answer it goes by day, as before. `DP_HAD=<folder named like a da
 `fx_picks()` in `tools/scoreboard.py` adds Fantrax's future picks to fx.json: the rounds that came whole (one pick for each team) and the picks in them
 that another team owns, in Fantrax team ids. When only that call fails, the last ones go on with the time they were read (`picksAt`), like the standings.
 Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the same evening); the live site ignores them until the switch.
+
+## The team, lineup and commissioner pages, seen by testers (2026-12-23)
+- **The best lineup is never below the one that is set.** `E.lineupCheck` weighs the lineup as set like any other: where it projects more against
+  this opponent than the one the weekly values pick, it is the best one (`opt`, and `room.eStay`, "without calling anyone up"). `E.lineup` with
+  `injuries`: a place nobody healthy is left for goes to an injured player who is in it already (his chance of being back beats an empty place);
+  one on the bench or IR is never put in. Bethesda's "without calling anyone up" had two empty places and read 3.4 beside 3.5 as set.
+- Expected categories that are compared (as set, best, the difference) have two decimals everywhere: 3.5 and 3.7 beside "+0.1" and "0.15" was one number.

@@ -492,18 +492,31 @@
         F.splice(F.indexOf(worstF), 1, d); delete used[worstF.p.id];
       }
     }
-    // bench: players already on the active roster. A bench spot doesn't score, so it never pulls anyone up from a Minors
-    // or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test). Short of
-    // healthy ones, the injured players still in Active or Bench slots are who sits there (it used to fill up with
-    // minor-leaguers: M.M, two injured on the bench, was shown calling up Cowan and Simashev to sit. 2026-12-22)
-    var onAct = function (p) { return p.fs !== 'M' && p.fs !== 'IR'; };
-    var bench = pool.filter(function (x) { return !used[x.p.id] && onAct(x.p); }).slice(0, L.bench);
-    if (bench.length < L.bench && inj) {
-      bench = bench.concat(roster.filter(function (p) { return p.r && onAct(p) && !(excl && excl[p.id]) && E.injuredOut(p, wi); })
-        .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; })).slice(0, L.bench);
+    // nobody healthy for a place: an injured player who is in the lineup already keeps it, his chance of being back is worth
+    // more than an empty place (the lineup check's "without calling anyone up" left two empty: BULLIES, Week 14, 3.4 expected
+    // categories where the lineup as set had 3.5). One on the bench or IR is never put in. 2026-12-23
+    if (inj && G.length + D.length + F.length < L.G + L.D + L.F) {
+      roster.filter(function (p) { return p.r && p.fs === 'A' && !used[p.id] && !(excl && excl[p.id]) && E.injuredOut(p, wi); })
+        .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (x) {
+          var A = !x.v ? null : x.p.G ? (G.length < L.G ? G : null) : (x.p.D || x.p.fd) && D.length < L.D ? D : (!x.p.D || x.p.fd) && F.length < L.F ? F : null;
+          if (A) { A.push(x); used[x.p.id] = 1; }
+        });
     }
-    return { F: F, D: D, G: G, bench: bench };
+    return { F: F, D: D, G: G, bench: benchOf(roster, pool, used, excl, inj, wi) };
   };
+  // bench: players already on the active roster. A bench spot doesn't score, so it never pulls anyone up from a Minors
+  // or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test). Short of
+  // healthy ones, the injured players still in Active or Bench slots are who sits there (it used to fill up with
+  // minor-leaguers: M.M, two injured on the bench, was shown calling up Cowan and Simashev to sit. 2026-12-22)
+  function benchOf(roster, pool, used, excl, inj, wi) {
+    var n = E.RULES.lineup.bench, onAct = function (p) { return p.fs !== 'M' && p.fs !== 'IR'; };
+    var bench = pool.filter(function (x) { return !used[x.p.id] && onAct(x.p); }).slice(0, n);
+    if (bench.length < n && inj) {
+      bench = bench.concat(roster.filter(function (p) { return p.r && onAct(p) && !used[p.id] && !(excl && excl[p.id]) && E.injuredOut(p, wi); })
+        .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; })).slice(0, n);
+    }
+    return bench;
+  }
 
   // aggregate a team's weekly starters
   E.teamWeek = function (roster, wi, opts) {
@@ -1649,12 +1662,20 @@
     // week's opponent: the optimizer picks by weekly value at an even matchup (TommyG10, Week 14: Fowler for Sorokin, 9.329
     // expected cats against 9.330 without him; "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for
     // 9.20 against 9.18). Otherwise stay is the lineup to set
+    // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
+    // than it does (asSet = that lineup, with who is left on the bench)
+    var asSet = function () {
+      var used = ids(set.lu), pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
+      return Object.assign({}, set, { lu: { F: set.lu.F, D: set.lu.D, G: set.lu.G, bench: benchOf(ros, pool, used, null, true, wi) } });
+    };
     var notAR = {}, stay = null;
     ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; });
     if (E.spots(team, Object.keys(ids(opt.lu))).over) {
       stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR });
+      if (exp(set) > exp(stay)) stay = asSet();
       if (exp(opt) - exp(stay) < E.WASH) opt = stay;
     }
+    if (exp(set) > exp(opt)) opt = asSet();
     var io = ids(opt.lu), is = ids(set.lu);
     var start = Object.keys(io).filter(function (id) { return !is[id]; }).map(function (id) { return io[id]; });
     var sit = Object.keys(is).filter(function (id) { return !io[id]; }).map(function (id) { return is[id]; });
