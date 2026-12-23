@@ -1171,7 +1171,7 @@
     var hit27 = E.P.filter(function (p) { return p.gm && p.yStatus && p.yStatus[1] === 'UFA'; });
     var supply27 = sum(hit27.map(function (p) { return E.auctionValue(p, 1); })) + unowned(1);
     var sp = E.leagueSpace(1), raw = (sp.total / Math.max(1, space26)) / (supply27 / Math.max(1, supply26));
-    E.auction = { n: sold.length, spent: spent, k: k, space26: space26, lo: q(0.25), hi: q(0.75), space27: sp.total, spaceByTeam27: sp.byTeam,
+    E.auction = { n: sold.length, spent: spent, k: k, space26: space26, lo: q(0.25), hi: q(0.75), lo10: q(0.1), hi90: q(0.9), space27: sp.total, spaceByTeam27: sp.byTeam,
       supply26: supply26, supply27: supply27, n27: hit27.length, scale27: Math.max(0.6, Math.min(2, raw)), scaleRaw: raw };
   }
   // projected league cap space entering the auction before season y (committed + modeled ELC/RFA costs)
@@ -1270,6 +1270,14 @@
     y = y === undefined ? 1 : Math.min(1, y);
     var scale = y === 0 ? 1 : A.scale27, mid = Math.max(1, 1 + A.k * E.auctionValue(p, y) * scale);
     return { mid: mid, lo: Math.max(1, mid * A.lo), hi: Math.max(1, mid * A.hi), term: E.bandTerm(mid, y), scale: scale };
+  };
+
+  // how rough an auction estimate is, in words, for the pages that show one. The same share of the price up and down at
+  // every price: measured on the 2026 auction and checked on the 2025 one, which it hadn't seen: half of those contracts
+  // landed inside the range (tools/research/auction_range.js, docs/BUILD_NOTES.md "How far off is an auction estimate?")
+  E.auctionOff = function () {
+    var A = E.auction, x = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }; if (!A || A.n < 20) return '';
+    return 'An estimate is a rough guide: at the ' + E.Y0 + ' auction half the players went for ' + x(A.lo) + ' to ' + x(A.hi) + ' times their estimate, and 1 in 5 for less than ' + x(A.lo10) + ' or more than ' + x(A.hi90) + ' times. A $5M estimate means a 50-50 chance of $' + x(5 * A.lo) + 'M to $' + x(5 * A.hi) + 'M.';
   };
 
   // season index (0 = 2026-27) in which an MNR player reaches the career-GP threshold; null if not in the window
@@ -2039,8 +2047,9 @@
   };
 
   // fit a lens to the league's real trades: minimise squared relative imbalance (grid search)
-  E.fitLeagueLens = function () {
-    if (E._fit && E._fit.v === E.version) return E._fit.res;
+  // keep = true (tools/research/lens_check.js): also returns every lens's error on every trade
+  E.fitLeagueLens = function (keep) {
+    if (!keep && E._fit && E._fit.v === E.version) return E._fit.res;
     var trades = (DP.league && DP.league.trades) || [];
     var usable = trades.map(function (t) {
       var sides = {};
@@ -2075,14 +2084,16 @@
       DISCS.forEach(function (disc, di) {
         PICKS.forEach(function (pick, pi) {
           NOWS.forEach(function (now, ni) {
-            var L = { lam: lam, disc: disc, pick: pick, now: now }, err = 0;
+            var L = { lam: lam, disc: disc, pick: pick, now: now }, err = 0, by = keep && [];
             usable.forEach(function (x) {
+              var e0 = err;
               var vals = Object.keys(x.sides).map(function (k) { return x.sides[k].reduce(function (s, a) { return s + Math.max(0, memo(a, L, li, di, pi, ni)); }, 0); });
               var tot = vals.reduce(function (s, v) { return s + v; }, 0) || 1;
               var mean = tot / vals.length;
               vals.forEach(function (v) { err += Math.pow((v - mean) / tot, 2); });
+              if (keep) by.push(err - e0);
             });
-            grid.push({ L: L, err: err });
+            grid.push({ L: L, err: err, by: by });
             if (!best || err < best.err) best = { L: L, err: err };
           });
         });
@@ -2091,7 +2102,7 @@
     var res = { key: 'league', name: 'League-implied (fit to ' + usable.length + ' trades)', lam: best.L.lam, disc: best.L.disc, pick: best.L.pick, now: best.L.now, err: best.err, n: usable.length,
       base: grid.find(function (g) { return g.L.lam === 0.5 && g.L.disc === 0.85 && g.L.pick === 1 && g.L.now === 1; }).err };
     E._fit = { v: E.version, res: res };
-    return res;
+    return keep ? { res: res, grid: grid, trades: usable.map(function (x) { return x.t; }) } : res;
   };
 
   // evaluate a trade: moves = [{asset, from, to}] ; returns per-team value in/out under a lens

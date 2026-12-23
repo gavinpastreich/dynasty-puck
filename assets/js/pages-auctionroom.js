@@ -566,6 +566,8 @@
   // his name, opening HQ's player card (AU.card) where HQ knows him
   function pl(pid, n) { n = n || pn(pid); return DP.E && DP.E.byId[pid] ? '<b class="aur-pl1">' + ui.plink(DP.E.byId[pid], n) + '</b>' : '<b>' + esc(n) + '</b>'; }
   function pline(pid) { var p = AU.pool[pid] || {}; return [p.pos, p.nhl, p.age ? 'age ' + p.age : ''].filter(Boolean).map(esc).join(' · '); }
+  // the middle half of what players with this estimate go for (E.auction.lo/hi), next to the estimate where a bid is planned
+  function estRange(v) { var X = DP.E && DP.E.auction; return X && X.lo ? ' (half go for ' + fm(Math.max(100, Math.round(v * X.lo / 10) * 10)) + ' to ' + fm(Math.max(100, Math.round(v * X.hi / 10) * 10)) + ')' : ''; }
   function parseM(s) {
     s = String(s == null ? '' : s).replace(/[\s$\u00a0\u202f']/g, '').toLowerCase();
     var k = /k$/.test(s); s = s.replace(/(k|m|mil|mill|million)$/, '');
@@ -1118,7 +1120,7 @@
   function nominateModal(pid) {
     var v = AU.v, S = AU.state(), me = AU.me().t, p = AU.pool[pid]; if (!v || !p || !me) return;
     var set = v.settings, cap = A.capFor(S, me, pid);
-    ui.modal('<h2>Nominate ' + esc(p.n) + '</h2><p class="small muted">' + pline(pid) + ' · HQ estimate ' + (p.v ? fm(p.v) : '–') + (p.htd ? ' · hometown discount: ' + esc(tname(p.htd)) : '') + '</p>' +
+    ui.modal('<h2>Nominate ' + esc(p.n) + '</h2><p class="small muted">' + pline(pid) + ' · HQ estimate ' + (p.v ? fm(p.v) + estRange(p.v) : '–') + (p.htd ? ' · hometown discount: ' + esc(tname(p.htd)) : '') + '</p>' +
       '<form id="aur-nomf" class="aur-form"><label>Opening bid ($M) <input type="text" inputmode="decimal" id="aur-nb" value="' + inM(set.minBid) + '"></label>' +
       '<label>Your max ($M, optional, private) <input type="text" inputmode="decimal" id="aur-nm" placeholder="e.g. ' + inM(Math.max(set.minBid, Math.round((p.v || set.minBid) / 10) * 10)) + '"></label>' +
       '<p class="small" id="aur-nt"></p><p class="small muted">You can bid up to ' + fm(Math.max(0, cap)) + '. The clock starts at ' + esc(A.secsTxt(set.openSecs)) + '.' + (set.nomMode === 'turns' && v.turn && v.turn.ends && v.order[v.turn.i] === me ? ' <b>Your turn: ' + clk(v.turn.ends, v.paused) + ' left.</b>' : '') + '</p>' +
