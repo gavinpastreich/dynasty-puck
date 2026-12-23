@@ -132,6 +132,7 @@ function saveAcc() {
   } catch (e) { accDirty = true; console.error('access.json not saved (' + (e.code || e.message) + '): trying again'); return false; }
 }
 const LATE = 'That move came too late: your page had already told you it didn\'t count';
+const TAKEN = 'The commissioner put the auction back to a moment before that move, so it doesn\'t count. Make it again if you still want it';
 const MOVED = 5000, moved = new Map();   // a move's id -> the answer to it, for resends (POST /api/act)
 let S = null, mend = '';   // mend: why the records have to start again from the auction as it is (settle)
 const setupOk = (k) => typeof k === 'string' && (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
@@ -210,7 +211,7 @@ function load() {
 function settle() {
   const lines = recLines(true), rn = S._rn || 0, base = readJson(F_BASE, null);
   // the moves already counted, so one sent again after the restart (its answer was lost with the server) isn't counted twice
-  lines.slice(-MOVED).forEach((l) => { try { const r = JSON.parse(l); if (r.m) moved.set(r.m, { ok: true }); } catch (e) { /* counted below */ } });
+  lines.slice(-MOVED).forEach((l) => { try { const r = JSON.parse(l); if (r.m) moved.set(r.m, { ok: true, at: r.at }); } catch (e) { /* counted below */ } });
   if (!mend) mend = !good(base) ? 'base.json ' + (fs.existsSync(F_BASE) ? 'can\'t be read' : 'is missing') : base.id !== S.id || base.created !== S.created || base.v > S.v ? 'base.json is from another setup or restore, stopped part way' : lines.length < rn ? 'records.jsonl has ' + lines.length + ' of the ' + rn + ' changes state.json counts' : '';
   if (!mend && lines.length > rn) {   // finish what a crash cut off: records written after the last state save
     const n = play(S, lines.slice(rn)); S._rn = rn + n;
@@ -789,7 +790,7 @@ const routes = {
     const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? moveKey(sess, b.mid) : null;
     let r = mid && moved.get(mid);
     if (!r) {
-      const x = act(sess, a, ip, mid); r = { ok: x.ok, err: x.err, disk: x.disk };
+      const x = act(sess, a, ip, mid); r = { ok: x.ok, err: x.err, disk: x.disk, at: nowMs() };
       // (a move the disk refused didn't count: the same move sent again later is tried again)
       if (mid && !x.disk) remember(mid, r);
     }
@@ -935,7 +936,10 @@ const routes = {
     if (!good(B)) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });
     // (the backups of a test held on this server earlier are in the same list: in a real auction the computer would play the empty teams)
     if (S && !S.settings.test && B.settings.test) return send(res, 409, { ok: false, err: 'That backup is from a test auction, and this is the real one: pick another' });
+    const n = /^auction-(.{10})T(..)-(..)-(..)-(...)Z/.exec(f), made = n ? Date.parse(n[1] + 'T' + n[2] + ':' + n[3] + ':' + n[4] + '.' + n[5] + 'Z') : fs.statSync(path.join(DIR, 'backups', f)).mtimeMs;
     restoreTo(B, f); AL.reset(); broadcast();
+    // a move counted since then doesn't any more: sent again because its answer was lost, it isn't told it did
+    moved.forEach((r, k) => { if (r.ok && r.at > made) moved.set(k, { ok: false, err: TAKEN }); });
     send(res, 200, { ok: true, v: S.v });
   },
   // the auction as a file for safekeeping: the max bids are left out while it is still running (they stay private)
