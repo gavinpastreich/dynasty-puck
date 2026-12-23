@@ -2283,8 +2283,10 @@ def main():
     lands = API.get_many([(f"{API.WEB}/player/{p['nhl']}/landing", f"landing_{p['nhl']}", landing_age(p["nhl"], 7)) for p in need], workers=10)
     leagues, kept = Counter(), 0
     for p, d in zip(need, lands):
+        if (not d or not d.get("birthDate")) and page_from_last(p, last):   # (a page without its fields is no page either)
+            kept += 1
+            continue
         if not d:
-            kept += page_from_last(p, last)
             continue
         ct = (d.get("careerTotals") or {}).get("regularSeason") or {}
         p["cgp"] = int(ct.get("gamesPlayed") or 0)
