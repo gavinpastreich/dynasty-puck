@@ -2330,7 +2330,7 @@
       // cap space in the deal: worth what that much salary room is to this team for the rest of the season
       var capIn = 0;
       moves.forEach(function (m) { if (m.asset.kind === 'cap') { if (m.to === t) capIn += m.asset.amt; if (m.from === t) capIn -= m.asset.amt; } });
-      u.capIn = capIn; u.cap = u.k[0] * (L.now || 1) * (L.lam || 0) * capIn / E.dollarPerWAR * E.remFrac();
+      u.capIn = capIn; u.cap = u.k[0] * L.now * (L.lam || 0) * capIn / E.dollarPerWAR * E.remFrac();
       u.total += u.cap; u.now += u.cap;
       out[t] = u;
     });
