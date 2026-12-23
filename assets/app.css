@@ -1730,6 +1730,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-form .aur-rows input[type=text], .aur-form .aur-rows input[type=number], .aur-form .aur-tedit input[type=text] { width: 84px; }
 .aur-form .aur-tedit input[type=text] { text-align: right; }
 .aur-rows { width: auto; }
+.aur-rows:not(:has(tbody tr)) { display: none; }
 .aur-sec { min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; }
 .aur-sec > summary { cursor: pointer; padding: 2px 0; }
 .aur-sec[open] > summary { margin-bottom: 8px; }
@@ -1864,6 +1865,7 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 .aur-test { margin: 0 0 8px; }
 .aur-who { margin: 0 0 12px; }
 .aur-sumh { display: inline; }
+#aur-rs > .card { margin-top: 14px; }
 #aur-cm details > summary { cursor: pointer; }
 #aur-cm details[open] > summary { margin-bottom: 10px; }
 .aur-pwt td:last-child { text-align: right; white-space: nowrap; }
