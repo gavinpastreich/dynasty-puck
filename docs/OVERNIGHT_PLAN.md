@@ -240,7 +240,7 @@ Added December 23, 10:40 UTC: what the last helpers and the pass over every page
 |---|---|---|---|
 | 13.1 | **Done.** Look at every page by eye once more: light theme, a laptop's width, a tablet | Scripts find what is broken, not what is ugly. The phone and the auction room are done | M |
 | 13.2 | **Done.** **The pickup without the call-ups:** next to "2 players have to go", what the week looks like if only the free agent comes in | The best lineup may call up two of your own players; often one move gets most of it | S |
-| 13.3 | Roster spots counted in one place in the engine too (`E.lineupCheck` has its own sum) | Two sums can drift apart. A check compares them every night until then | S |
+| 13.3 | **Done.** Roster spots counted in one place in the engine too (`E.lineupCheck` has its own sum) | Two sums can drift apart. A check compares them every night until then | S |
 | 13.4 | **Done.** The largest text size on the last four pages where something sticks out (Settings, Matchup, My plan, "My team" in the bottom bar) | Some people read at that size | S |
 | 13.5 | **Done.** Auction on a phone: shorter rows on the Market page; on a laptop, team names on one line on the Board | Seen in the pass by eye | S |
 | 13.6 | **Done.** Prepare a page's next view while it is idle (Team Hub's Season takes 0.4 s on its first tap on a slow phone) | The one tap that got slower when the page got faster | S |
@@ -257,10 +257,10 @@ Added December 23, midday (UTC). The first five are done.
 | 14.3 | **Done.** **Keyboard shortcuts:** ? lists them, G then a letter opens a page | There were six by now, and no list | S |
 | 14.4 | **Done.** **Auction: before it opens:** the opening and the close of the contract calls for your calendar; the commissioner sees who hasn't signed in and copies a reminder | The likeliest way an auction goes wrong is somebody who isn't there | S |
 | 14.5 | **Done.** Auction: the commissioner's Teams table on a phone, with Save beside the boxes | A changed budget looked saved and wasn't | S |
-| 14.6 | **Another ten thousand random auctions** on the rules after the review (new seeds, every setting) | The random ones found the last rare case; the review changed 13 things | S |
-| 14.7 | **A week on the new site, day by day:** Monday's lock, a midweek injury, a pickup, a trade offer, Sunday night; one person, one phone, no plan | Every page is tested; the way through a real week is not, since the merges | M |
+| 14.6 | **Done.** **Another ten thousand random auctions** on the rules after the review (new seeds, every setting). 13,321 auctions, 1.66 million moves: one fault, fixed (HQ's rosters brought in over a sale whose player HQ had moved to another team) | The random ones found the last rare case; the review changed 13 things | S |
+| 14.7 | **Done.** **A week on the new site, day by day:** Monday's lock, a midweek injury, a pickup, a trade offer, Sunday night; one person, one phone, no plan | Every page is tested; the way through a real week is not, since the merges | M |
 | 14.8 | **Done.** What a manager who never opens HQ gets, read as a stranger: the links still work; the messages now use team names, readable dates and one line per player, and a new check reads all of them (`check_alerts.js`) | Half the league may only ever see those | S |
-| 14.9 | The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |
+| 14.9 | **Done** (League guide, Dec 23, with a guard against a page running into its foot). The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |
 | 14.10 | **Done.** Contract calls through a Google Sheet, with the league's real 2027 tab: every player and every way of saying it is read. Found on the way: **that tab's prices follow a dearer formula than the site's** (question 21 in `docs/AUCTION_DECISIONS.md`); the room now says so when it's pasted | The owner may choose the sheet; it had only been tried with made-up rows | S |
 
 ## 15. Small things found by looking (December 23, midday)
@@ -275,6 +275,75 @@ Added December 23, midday (UTC). The first five are done.
 | 15.6 | **Done.** Team Hub, Strategy: say each piece of advice once | The same long sentence can stand under two players | S |
 | 15.7 | **Done.** Data & Updates in plain words: what is up to date, what isn't, and what to do about it | It's the page the owner opens when something looks off | S |
 | 15.8 | **Done.** The first minute of somebody who has never seen the site, on a phone, from the link in the group chat | Fourteen managers will do this in the same week if staging goes live | M |
+
+## 16. What a phone shows, and a trade in short
+
+Added December 23, afternoon (UTC).
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 16.1 | **Done.** On a phone, every wide table starts with the column you decide on: the feed's moves read as entries (player, what, when, who, value), cap space beside the team on Commissioner Checks, whose player it is beside the name in the injury report, trade partners and depth notes as a list | Three or four of twelve columns fit; they were the first ones, not the useful ones | M |
+| 16.2 | **Done.** The trade partner "fit" needs both sides: 0 when one has nothing to offer | The last-placed team came first for five teams, while the page said such a team ranks low | S |
+| 16.3 | **Done.** **A trade in short:** a line per team (helps or costs, and why) and its numbers side by side, above everything else | The answer was spread over three cards | M |
+| 16.4 | **Done.** **The standings with this week's score added**, and on Sunday night on Home and the Team Hub | Fantrax files a week hours after its last game; until then every page showed the old record | S |
+| 16.5 | **Done.** What needs me today: a better lineup for a lock more than four days away is no warning; the goalie watch lists only the teams that are short before anybody has played | Orange every Monday evening is orange nobody reads | S |
+| 16.6 | **Done.** **The days before the trade deadline, lived** as a buyer on a laptop and a seller on a phone, January 26 to 30: the deal's answer and its buttons in one card, roster spots counted (every team is full, so somebody usually has to go), the page says what to do as a buyer or a seller, old deal links say what came of them | The league's busiest week; its pages are tested one by one only | M |
+| 16.7 | **Done** (25 faults fixed, each with a test unless noted). **Everything that went into staging today, read again by somebody who didn't write it** | About 60 changes in one day by several hands | M |
+| 16.9 | **Done.** **Good and bad in blue and red**, a choice under Settings | Green and red are nearly one color to the most common kind of color-blindness; in 14 managers there may well be one | S |
+| 16.8 | Done (Dec 23): the last week, the three playoff rounds and the day after, each as a team still in it and one that is out. Title odds follow the live score of the round being played (a team down 1-10 was still the favorite); standings and odds tables drop the projection columns once the season is settled and say where each team's season stands; the last round is "the playoff final" everywhere; free agents are ranked by next season for a team that is out | The same as 14.7 for the weeks that count most | M |
+
+## 17. The whole year, and the day the league sees it
+
+Added December 23, 13:00 UTC.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 17.1 | **Done.** **Summer on the Dashboard and the Team Hub:** "What needs me today" names the contract calls still to make and then follows the Offseason Planner's next step up to the auction; cap space is next season's; the Team Hub has no lineup view until autumn | From April to September the first page said "nothing needs you today" with four contracts to decide | S |
+| 17.2 | **Done.** **Player pictures** under Settings: photos, initials or names only | Long lists load less, and a phone's table has room for one more column | S |
+| 17.3 | **Done.** **A picture for the group chat** (`docs/NEW_SITE_FOR_THE_CHAT.png`) for the day the new version goes live: four screens and five lines, made by one command | A message with a picture gets read; the text for it is in docs/GO_LIVE.md already | S |
+| 17.4 | **Done.** The same for the auction's test night (`docs/TEST_NIGHT_FOR_THE_CHAT.png`) | The invitation is text only | S |
+| 17.5 | **Done.** Pages read out loud, with a screen reader's own view of them: the order was right everywhere; week lists were read with their buttons' names, and 150 buttons in ten lists were all called "Open", "Deals", "Draft" or "Copy". Now a rule in the links check | The automatic check finds missing names, not a confusing order | M |
+
+## 18. What the last reviews left, and the auction read out loud
+
+Added December 23, 13:20 UTC.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 18.1 | **Done** (players under 23 stand apart, "only for an offer you can't refuse"). **Who a rebuilding team should sell:** its first name on the Strategy view was a 20-year-old on an entry deal | A list a manager laughs at once isn't read again | S |
+| 18.2 | **Done** (said by the page, not shown: a new bid while three or fewer are up or on a player you're after, one minute and ten seconds left, who went where). The auction room read out loud: a new bid, being outbid, the clock running out | A manager who can't see the room well should be able to bid | M |
+| 18.3 | **Done** (also from the player page, the activity list, The Weekly and My Page). A trade in the league feed opens its own entry in Trade History | From "who traded?" to "who won it?" in one tap | S |
+| 18.4 | **Fits already** since the table took short names. Three-team deals on a phone: the third column of the short answer is cut | The table is as wide as the names | S |
+
+## 19. The next comforts
+
+Added December 23, 14:20 UTC. Small things a manager would use every week.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 19.1 | **Done.** **Deals you're working on:** keep a trade on the Trade Machine, see what it is worth now against the day you kept it, and hear when it can't be made any more | A deal takes a week of messages; the site forgot it at once | M |
+| 19.2 | **Done.** **A tablet held upright:** the search hint fits, five tiles stand three over two. 22 pages looked at, the rest was fine | Nobody had looked at that size since the menus changed | S |
+| 19.3 | **There already** (Alerts page: a calendar to subscribe to, per team). Lineup locks in your own calendar | | |
+| 19.4 | **Done.** **A player's page is a third shorter on a phone** (7,300 px to 4,600): the later cards start as a heading and a line with the answer in it, and what you open stays open on every player's page and the next visit | It is the longest page on a phone | M |
+| 19.5 | **Done** (one fix: turned on its side, the list of things to try covered the players). **What the auction room looks like on a tablet and on a TV**, by eye, with 14 teams in it | Test night will have all of them | S |
+| 19.7 | **Done.** **Commissioner Checks on a phone:** 2,900 px instead of 5,300; what needs somebody is in "This week" at the top, the rest starts as a line | The commissioner opens it on a phone before each lock | S |
+| 19.6 | The auction's history: a new commissioner password and view-only links stand in it. **Done** | Everybody should see who was let in | S |
+
+## 20. Paper, honesty and a real trade
+
+Added December 23, 14:15 UTC.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 20.1 | **Done.** **My plan on paper:** one page with your targets, your stops, room to write who got them, the budget and the best 15 left at each position. (Printed before, it had none of the prices) | An auction night when a phone dies or the wifi does | S |
+| 20.2 | **Done.** Settings say so when the browser can't keep a choice (full, or a private window); they said "done" | Nothing is said to be so when it isn't | S |
+| 20.3 | **Done.** **Test night in a Codespace:** one that was forgotten goes quiet after four hours without anybody in the room, so it stops by itself; the guide says GitHub stops every one after 12 hours | It would have run on and used up the free hours | S |
+| 20.4 | **A real trade arriving from Fantrax,** rehearsed through the nightly build and the live rosters: players, a pick, cap space, an IR slot, a drop with dead cap, two halves seen on different nights | The deadline is January 29, and only made-up links have been tried | M |
+| 20.5 | A fresh read of everything written on the morning of the 23rd | Whoever wrote it reads past their own mistakes | M |
+| 20.6 | The heavy checks on the newest version: the full-size auction, the server group, speed limits for the three newest pages | They last ran before the merges | S |
+| 20.7 | The switch to live and back rehearsed once more in a copy, on the version that would go live | It was rehearsed on an older one | S |
+| 20.8 | Past seasons: today a new season wipes the old one's records, playoffs and review | M | **Done.** The nightly files a finished season whole (43 KB), closes the book a week after the final, and the Record Book gets "Past seasons": champions, best weeks of all time, every team over all seasons, each season's review with the names of then. 2025-26 can be typed in (docs/COMMISSIONER.md "Past seasons"). Shows up by itself next summer; 34 checks |
+| 20.9 | "Only use the nightly update" with newer rosters on the page did nothing in Safari's engine | S | **Done.** The reload now waits for the panel to close; found by the Safari run on GitHub |
 
 ## Ready for New Year's?
 
@@ -327,6 +396,26 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 14:30** (8:30 AM Central) Section 20 under way. The auction plan prints on one page (20.1); Settings say so when a browser can't keep a choice; a
+  forgotten test night stops by itself after four quiet hours. **Past seasons** (20.8): the nightly files a finished season whole, and the Record Book keeps the
+  champions and all-time bests. League guide rebuilt with today's screens. Every page check passed here on 12949f3a (53 of 53), and on GitHub 5d18a6f6 passed 11 of 12; the
+  twelfth found a real fault in Safari's engine (20.9), fixed. Two helpers are at work: a rehearsal of a Fantrax trade arriving, and a fresh read of this
+  morning's code. Next: merge both, the heavy checks on a quiet machine (20.6), World Juniors rosters tonight and tomorrow.
+- **Dec 23, 14:20**
+  - *Auction:* read out loud for a manager who can't see the room well (a new bid, being outbid, one minute and ten seconds left); a new commissioner password or view-only link stands in the history.
+  - *Staging, HQ:* the days before the deadline as a buyer and a seller (16.6) and two fresh reviews of everything written today (16.7) are through. Tables keep their sorting on
+    every page, My Page holds up with two tabs open, a star stays with a prospect who signs his entry-level deal, odd addresses don't stop a page. Every trade has its own address.
+    New: **deals you're working on** (19.1).
+  - *Checks:* all 23 auction checks, the number checks, links, dates and hub passed on the merged version; the page checks are running again.
+  - *Next:* staging gets all of it, then section 19. World Juniors rosters this evening (USA, Finland, Germany, Latvia).
+- **Dec 23, 12:50**
+  - *Auction:* 13,321 more random auctions (14.6): one rare fault before the start, fixed. HQ's rosters could come in over a sale whose player had changed teams on HQ since.
+  - *Staging, HQ:* a week lived day by day as a manager (14.7), and what it turned up: advice that costs a roster spot for nothing is gone, the to-do list is quiet early in
+    the week, a finished week says who won. New: a trade in short, the standings with this week's score added, tables on a phone that start with the column you decide on,
+    and "good" in blue instead of green for whoever sees green and red as one color. The rule for call-ups is now one rule in one place (13.3).
+  - *The switch to live* was rehearsed again in a copy with today's version, there and back: works, old links and the way back included.
+  - *Checks:* 68 of 73 on the merged version at first; the five were a page test that didn't know the new phone tables, team badges too low to tap and a cut-off "2G+A". Fixed.
+  - *Under way:* the days before the trade deadline as a buyer and a seller (16.6), and two readers who go through everything written today (16.7).
 - **Dec 23, 12:05**
   - *Staging, HQ:* section 15 is through. The Team Hub's odds move with the live score; charts are as wide as their card; one shade per number of games in Schedule Tools; the
     Offseason Planner's seven seasons fit a laptop; Data & Updates says in plain words how fresh the rosters are and whether the numbers match their sources.
