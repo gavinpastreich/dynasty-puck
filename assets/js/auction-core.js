@@ -506,7 +506,7 @@
     if (S.status === 'done') return 'The auction is over';
     if (S.paused) return 'The commissioner has paused the auction';
     if (!set.sleepBids && A.asleep(set, at)) return 'The room is closed overnight';
-    if (set.maxLots && S.lots.length >= set.maxLots) return 'The board is full (' + set.maxLots + ' players up at once): wait for one to be sold';
+    if (set.maxLots && S.lots.length >= set.maxLots) return 'The board is full (' + (set.maxLots === 1 ? 'one player' : set.maxLots + ' players') + ' up at a time): wait for ' + (set.maxLots === 1 ? 'him' : 'one') + ' to be sold';
     var r = A.room(S, t);
     if (!r) return 'No such team';
     if (r.spotsLeft < 1) return 'No open roster spots left (counting the players you lead)';

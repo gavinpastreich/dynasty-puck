@@ -340,6 +340,10 @@ if (PART) (async () => {
   ok(await page.evaluate(() => (!DP.state.team || !!document.querySelector('.grtab tr.mine')) && /Lineup calls/.test(document.querySelector('#main').innerText)), 'report cards: my team highlighted');
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent('*04dwk*'); }); await page.waitForTimeout(3000);
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /Moves in Dynasty Puck/.test(h.innerText)) && /Traded from/.test(document.querySelector('.pmoves').innerText)), 'player page: moves in the league');
+  // Splits draws the game log again: its chip still finds it
+  ok(await page.evaluate(async () => { const w = (n) => new Promise((r) => setTimeout(r, n)), s = document.querySelector('[data-glmode="splits"]'), c = [...document.querySelectorAll('[data-jump]')].find((x) => x.textContent === 'Games'); if (!s || !c) return 'not there';
+    let bad = ''; const on = (e) => { bad = e.message; }; window.addEventListener('error', on); s.click(); await w(200); window.scrollTo(0, 0); c.click(); await w(900); window.removeEventListener('error', on);
+    const t = document.querySelector('[data-glmode="splits"]').closest('.card').getBoundingClientRect().top; return bad || (t > -5 && t < 400 ? 'ok' : 'at ' + t); }) === 'ok', 'player page: "Games" goes to the game log after Splits');
   await go('scorecard', 4000);
   ok(await page.evaluate(() => !DP.values || !DP.values.calls || (document.querySelectorAll('#sc-t tbody tr').length + +(((document.querySelector('#sc-t .tbl-more') || {}).innerText || '').match(/\((\d+) left/) || [0, 0])[1] === DP.modelCalls().length && !!document.querySelector('svg.calib') && /Favorites won/.test(document.querySelector('#main').innerText))), 'model scorecard: tiles, calibration and every call');
   await go('records?view=review&team=SPG', 4000);
