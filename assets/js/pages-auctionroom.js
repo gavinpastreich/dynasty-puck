@@ -1777,6 +1777,7 @@
     var say = function (t, cls) { var m = U.qs('#aur-almsg', box); if (m) { m.className = 'small ' + (cls || ''); m.textContent = t; } };
     var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     var home = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    var iv = ios && /(?:OS |Version\/)(\d+)[_.](\d+)/.exec(ua), early = !!iv && +iv[1] + iv[2] / 100 < 16.04;   // (before iOS 16.4 the home screen doesn't help either)
     function pageBit() {
       return '<h3 class="aur-alh">When you\'re in another tab</h3>' + (window.Notification ? '<label class="aur-alk"><input type="checkbox" data-alp="1"' + (AU.notify() ? ' checked' : '') + '> Pop up a notification' + (st.v && st.v.ok && st.v.web.avail ? ' (not needed on a device with the ones above on)' : '') + '</label>'
         : '<p class="small muted">This browser can\'t show notifications. The room shows a message at the bottom of the screen, and a dot in the tab title.</p>');
@@ -1792,7 +1793,8 @@
         h += '<h3 class="aur-alh">With the room closed or the phone locked</h3><p class="small muted">Outbid, a player you won, your turn, your hometown players put up, the auction pausing: what ' + esc(tname(AU.me().t)) + ' needs to know. Pick below.</p>';
         h += '<h3 class="aur-alh">Notifications on this device</h3>';
         if (!v.web.avail) h += '<p class="small muted">This auction server doesn\'t send notifications. Email works below.</p>';
-        else if (!apCan()) h += ios && !home ? '<p class="small">On an iPhone or iPad they come to the site saved to the home screen: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>, open it from there, sign in, and come back here. Or use email below.</p>'
+        else if (!apCan()) h += early ? '<p class="small">An iPhone or iPad can do this from iOS 16.4 on, and this one has ' + iv[1] + '.' + iv[2] + '. If it can be updated: Settings, General, Software Update.' + (v.mail.avail ? ' Email below works on any phone.' : ' Until then, keep the room open during the auction.') + '</p>'
+          : ios && !home ? '<p class="small">On an iPhone or iPad they come to the site saved to the home screen: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>, open it from there, sign in, and come back here. Or use email below.</p>'
           : '<p class="small muted">This browser can\'t get notifications' + (window.isSecureContext ? '' : ' (the page isn\'t on https)') + '. Email below works anywhere.</p>';
         else if (on) h += '<p class="good small">✓ On for this device.</p><p class="controls"><button type="button" class="btn sm" data-al="wtest">Send a test</button><button type="button" class="btn sm ghost" data-al="woff">Turn off on this device</button></p>';
         else if (st.perm === 'denied') h += '<p class="warn small">Notifications are blocked for this site in this browser\'s settings. Allow them there (site settings, Notifications), then reload.</p>';
