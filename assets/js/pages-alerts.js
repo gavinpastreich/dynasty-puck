@@ -16,7 +16,7 @@
   DP.pages.alerts = {
     title: 'Alerts',
     render: function (el, hsh) {
-      var A = DP.meta.alerts || {}, t = hsh.q.team || U.store.get('alertTeam', null) || DP.state.team || '';
+      var A = DP.meta.alerts || {}, t = hsh.q.team || DP.state.team || U.store.get('alertTeam', null) || '';   // (your team first: a choice kept here from before you switched teams won over it)
       var h = '<div class="page-head"><h1>' + ui.icon('alerts') + 'Alerts</h1><p class="sub">Optional heads-ups for your team: pick any, all or none. Nothing goes to the league group chat, nothing needs an account here, and you can stop any time. Alerts are sent automatically by GitHub every hour (lineup reminders about ' + (A.lockReminderHours || 3) + ' hours before each lock, a morning note when something happens to your team, a Monday digest).</p></div>';
       h += '<div class="controls"><label>My team ' + ui.teamSelect('al-team', t, 'Choose your team…') + '</label></div>';
       if (!t) { el.innerHTML = h + ui.teamAsk('the calendar and alerts made for it'); bind(el); return; }
