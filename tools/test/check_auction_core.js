@@ -1368,5 +1368,14 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   const L = S.log.filter((e) => e.p === 'r1').length, n = A.call(S, 'r1').n; ok(!S.pool.r1 && L >= 2, 'kept after all: he is out of the pool'); eq(A.historyCsv(S).split('\n').filter((x) => x.includes(',' + n + ',')).length, L, 'kept after all: every line on him has his name');
 })();
 
+// a team over its money already (the commissioner said so): a sale put back up can't cost it more than it paid either
+(function () {
+  const S = mk({ budget: 1000 }), cm = (a) => go(S, T0 + 5, null, a, 1); S.pool.p1.htd = 'B'; must(cm({ type: 'cm.start' }), 'over and reopened: start');
+  must(cm({ type: 'cm.assign', pid: 'p1', team: 'B', amt: 200 }), 'over and reopened: bought at a discount'); must(cm({ type: 'cm.assign', pid: 'p2', team: 'B', amt: 1500, force: true }), 'over and reopened: and one it can\'t pay for');
+  const id = S.done.find((d) => d.pid === 'p1').id, was = A.room(S, 'B').money; ok(was < 0, 'over and reopened: B is over'); must(cm({ type: 'cm.settings', patch: { htdPct: 0 } }), 'over and reopened: no discount any more');
+  no(cm({ type: 'cm.unsell', lot: id, how: 'reopen' }), 'over and reopened: at the full price', /over its cap/); eq([A.room(S, 'B').money, S.lots.length], [was, 0], 'over and reopened: nothing changed');
+  must(cm({ type: 'cm.settings', patch: { htdPct: 10 } }), 'over and reopened: the discount back'); must(cm({ type: 'cm.unsell', lot: id, how: 'reopen' }), 'over and reopened: at what it paid, he can go back up'); eq(A.room(S, 'B').money, was, 'over and reopened: B stands where it did');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

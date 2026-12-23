@@ -442,12 +442,11 @@
     for (var k = 1; k < n; k++) { var r = A.seasonRoom(S, t, k); if (r != null && r < 0) out.push(k); }
     return out;
   };
-  // the teams over their budget (first season) or, with futureCap = 'block', over a later season's cap
-  function overTeams(S) {
-    return S.teams.filter(function (x) {
-      var r = A.room(S, x.t);
-      return (r.money < 0 && x.budget >= 0) || (S.settings.futureCap === 'block' && A.futureOver(S, x.t).length);
-    }).map(function (x) { return x.t; });
+  // what a team has left: its money and, with futureCap = 'block', its room under each later season's cap
+  function leftOf(S, t) {
+    var out = [A.room(S, t).money];
+    if (S.settings.futureCap === 'block') for (var k = 1; k < (S.settings.caps || []).length; k++) out.push(A.seasonRoom(S, t, k));
+    return out;
   }
   // later seasons a winning bid of `bid` would put team t over the cap: [{k, season, room, pay, over}]
   A.futureShort = function (S, t, pid, bid) {
@@ -1196,9 +1195,9 @@
           if (openLotOfPid(S, d.pid)) return 'He is already up again';
           d.ret = 1;
           var R = { id: d.id, pid: d.pid, nomBy: d.nomBy, at: d.at, bid: d.bid, by: d.by, leadAt: d.leadAt || d.soldAt, ends: 0, n: d.n || 1 };
-          // what he costs is worked out again (the discount or the bands may have changed since): not past the team's money or a later cap
-          delete d.ret; var pre1 = overTeams(S); d.ret = 1; S.lots.push(R); var post1 = overTeams(S); S.lots.pop();
-          if (!a.force && post1.indexOf(d.by) >= 0 && pre1.indexOf(d.by) < 0) { delete d.ret; return 'Reopened, his winning bid would cost ' + nameOf(S, d.by) + ' ' + A.fmtM(A.payFor(S, d.by, d.pid, d.bid)) + ' (sold at ' + A.fmtM(d.pay) + '), over its cap: put the discount or contract years back first, or give the sale back to the pool'; }
+          // what he costs is worked out again (the discount or the bands may have changed since): not past the team's money or a later cap, nor further past it
+          delete d.ret; var pre1 = leftOf(S, d.by); d.ret = 1; S.lots.push(R); var post1 = leftOf(S, d.by); S.lots.pop();
+          if (!a.force && post1.some(function (x, k) { return x != null && x < 0 && x < pre1[k]; })) { delete d.ret; return 'Reopened, his winning bid would cost ' + nameOf(S, d.by) + ' ' + A.fmtM(A.payFor(S, d.by, d.pid, d.bid)) + ' (sold at ' + A.fmtM(d.pay) + '), over its cap: put the discount or contract years back first, or give the sale back to the pool'; }
           setLeft(S, R, at, backSecs(set) * 1000);
           if (d.cm || d.noTok) R.noTok = 1;
           S.done.splice(S.done.indexOf(d), 1);
