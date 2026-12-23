@@ -307,7 +307,7 @@ highest bids, who spent the most. Then, before you switch the server off:
 
 1. Results, **Keep this auction** (commissioner only): **Download the record**. It's one file, `auction-2027.json`, with every sale and
    every bid. No chat, no max bids, no queues, no sign-ins.
-2. Put it in the repository's `raw/auctions/` folder (GitHub: Add file → Upload files). The next build gives the auction its own
+2. Put it in the repository's [`raw/auctions/`](../raw/auctions) folder (open it on GitHub, then **Add file** → **Upload files**). The next build gives the auction its own
    page, `#/auction-recap?year=2027`, with the same cards, the bid histories and the CSV. It needs no server and stays for good; How it went
    links every year the site has. **Look at a record** shows a file before you upload it.
 
@@ -634,7 +634,7 @@ One folder, one server: a second one started on the same folder stops itself wit
   the next time it asks.
 - **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. If it's
   lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
-  with the server stopped; see Everyday commands).
+  with the server stopped; the commands are under [Hosting](#a-server-of-your-own-recommended)).
 - **View-only link** (Commissioner → Server → **View-only link**): for a TV, a co-owner or a friend. Whoever opens it
   sees what every team sees (the players up, bids, prices, cap space, the chat) and can't bid, nominate, chat or see
   anyone's max bids or queue; the server refuses it, not just the page. It opens on the Board. The link is shown once;
