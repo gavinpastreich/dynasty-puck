@@ -137,7 +137,7 @@ const WRAP = (standIn) => {
   const g1 = await got(a), bz = await buzzed(a); ok(g1 === 'out' && bz === 1, 'back from sleep with three things missed: one sound and one buzz (' + g1 + ', ' + bz + ')');
   ok(lockOff === 0 && await until(a, () => window.__lock.on === 1), 'the phone let go of the screen while it slept, and it\'s kept on again after');
   // ---------------------------------------------------------------- two tabs, one noise
-  const a2 = await login(T1, null, a.context()); await a2.click('#aur-bar'); await until(a2, () => window.__ctx > 0); await wait(400); await got(a); await got(a2);
+  const a2 = await login(T1, null, a.context()); await a2.mouse.click(2, 400);   /* a tap anywhere lets the browser play sound: at the edge, where nothing is */ await until(a2, () => window.__ctx > 0); await wait(400); await got(a); await got(a2);
   await bid(K, T1, 130); await has(a2, K, T1); await bid(K, R, 140); await wait(1500); const both = [await got(a), await got(a2)];
   ok(both.filter((x) => x === 'out').length === 1 && both.join('').length === 3, 'two tabs of one browser: one of them makes the sound ' + JSON.stringify(both)); await a2.close();
   // ---------------------------------------------------------------- news that comes with your own move's answer (the live updates are late)
