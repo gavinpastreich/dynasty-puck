@@ -250,7 +250,7 @@
     var L = sc.live, nPre = L ? L.games.filter(function (g) { return g.st === 'pre'; }).length : 0, nLive = feed.nWas(), stale = nLive && !feed.fresh();
     var h = (sc.est ? '<div class="callout warn small">' + ui.icon('alert') + ' <b>Estimated lineups.</b> ' + esc(U.scEstText(sc)) + '</div>' : '') + '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
       (sc.final ? ' · <b>final</b>' : (sc.to ? ' · finished days through <b>' + esc(U.date(new Date(sc.to + 'T12:00:00Z'))) + '</b> are exact' : '') +
-        (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + (stale ? ' in progress at the last update, ' + esc(ago(sc.asOf)) : ' in progress') + '</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
+        (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + (stale ? ' in progress at the last update, ' + esc(ago(sc.asOf)) : ' in progress') + '</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + (nLive ? '' : ' game' + (nPre > 1 ? 's' : '')) + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
       (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '.' +
       (L && !sc.final && L.corOk === false && nLive ? ' <b>Cor for tonight\'s games in progress isn\'t all in yet</b>: the NHL\'s record of who was on the ice can trail the play-by-play during a game, so Cor can trail the other categories.' : '') +
       '<details class="fine"><summary>How Cor is counted</summary><p>From the NHL play-by-play: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled, which lands within 7-8 attempts a season per player of Fantrax\'s own count (tested on 2025-26)' + (L && !sc.final ? ', the same way for games still being played' : '') + '.</p></details></div>';
@@ -335,7 +335,8 @@
       sk.map(function (x) { return '<tr><td>' + ui.plink(x[0]) + dot(x[0]) + '</td>' + x[1].map(function (v) { return '<td class="num">' + U.fmt(v, 0) + '</td>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div>' + (gk.length ? '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Goalie</th><th class="num">GP</th><th class="num">W</th><th class="num">GA</th><th class="num">SA</th><th class="num">SHO</th><th class="num">Min</th></tr></thead><tbody>' +
       gk.map(function (x) { return '<tr><td>' + ui.plink(x[0]) + dot(x[0]) + '</td>' + x[1].map(function (v) { return '<td class="num">' + U.fmt(v, 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '') +
-      (idle.length ? '<p class="small muted">In the lineup, no NHL game played yet: ' + idle.map(function (p) { return ui.plink(p) + dot(p); }).join(', ') + '.</p>' : '');
+      // (no red dot: when his NHL team is on the ice, he isn't)
+      (idle.length ? '<p class="small muted">In the lineup, no NHL game played yet: ' + idle.map(function (p) { return ui.plink(p) + ui.injBadge(p); }).join(', ') + '.</p>' : '');
   }
 
   // ------------------------------------------------------------ finished weeks
