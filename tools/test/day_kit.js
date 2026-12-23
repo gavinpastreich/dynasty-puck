@@ -116,6 +116,7 @@ function movedFiles(at, opts) {
 function newSeason(at) {
   const DP = loadData().DP, L = DP.league, M = DP.meta, t = Date.parse(at), Y = 364, y0 = +M.season.slice(0, 4) + 1, lab = (y) => y + '-' + String(y + 1).slice(2);
   let built = Date.parse(new Date(t).toISOString().slice(0, 10) + 'T10:40:00Z'); if (built > t) built -= DAY;
+  const was = Date.parse(M.built + ':00Z');
   M.built = new Date(built).toISOString().slice(0, 16); M.nrosDate = etDay(built); M.season = lab(y0); M.seasonId = +(String(y0) + (y0 + 1));
   M.years = M.years.map((y, i) => lab(y0 + i)); M.capByYear = M.capByYear.slice(1).concat(M.capByYear.slice(-1)); M.cap = M.capByYear[0] * 1e6;
   M.weeks.forEach((w) => { w.start = addDays(w.start, Y); w.end = addDays(w.end, Y); w.lock = addDays(w.lock.slice(0, 10), Y) + w.lock.slice(10); });
@@ -130,7 +131,8 @@ function newSeason(at) {
   if (L.fantrax) L.fantrax.fetched = new Date(built).toISOString();
   DP.offseason = {};
   const out = {}; ['meta', 'nhl', 'offseason', 'league', 'players'].forEach((k) => { out[k] = DP[k]; });
-  return { files: { 'data/league.js': 'window.DP=Object.assign(window.DP||{},' + JSON.stringify(out) + ');', 'data/sim.js': null, 'data/values.js': null }, DP, built: M.built, day: etDay(t) };
+  const move = Math.round((built - was) / DAY), values = read('data/values.js').replace(/"(20\d\d-\d\d-\d\d)(?=[T"])/g, (m, d) => '"' + addDays(d, move));
+  return { files: { 'data/league.js': 'window.DP=Object.assign(window.DP||{},' + JSON.stringify(out) + ');', 'data/sim.js': null, 'data/values.js': values }, DP, built: M.built, day: etDay(t) };
 }
 
 // ---------------------------------------------------------------- a browser on it

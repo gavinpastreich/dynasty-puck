@@ -53,6 +53,9 @@ lineup set for that period), getDraftPicks (future picks with original owner), g
   tools/test/live_fx_check.js covers no key yet and the four fx.json cases in a browser and that the page makes no Fantrax requests.
 
 Tests (run before pushing; the browser ones need Playwright via PW_PATH):
+- **All of them:** `node tools/test/all.js` runs what the changes since the last push call for, several at once, one line each.
+  `all.js numbers` (the rules and data, about a minute), `all.js pages` (every page in a browser), `all.js auction`, `all.js all`, or single
+  names. The ones that need Docker, the full-size auction and the hidden fantasy app's run only by name.
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.
 - `node tools/test/check_scoreboard.js`: the scoreboard is not empty once a week has locked, weekly history adds up
   and stays within 5% of the Fantrax standings, category strength / partner fit, live-day fractions.

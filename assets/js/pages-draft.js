@@ -449,7 +449,7 @@
       }
       var st = mockState, onClock = st.order[st.i], done = !onClock, queue = queueOf(me), qset = {}; queue.forEach(function (k) { qset[k] = 1; });
       var odds = st.odds && st.odds.at === st.i ? st.odds : null, oNext = odds && odds.picks.length ? odds.cnt[0] : null;
-      var h = '<div class="page-head"><h1>' + ui.icon('mock') + '' + DP.yr(1) + ' League Mock Draft</h1><p class="sub">3 rounds in projected order (reverse of the simulated standings; traded picks go to their owners). Pool: the ' + DP.yr(1) + ' NHL draft class on Tankathon\'s live board (players already on a league roster left out) plus unowned prospects, valued on the league\'s own ' + DP.yr(0) + ' rookie-draft curve. The other GMs take the best value with a little randomness and a nudge toward D or G when their pipeline is thin. ★ players go in your queue: auto-pick takes them first.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('mock') + '' + DP.yr(1) + ' League Mock Draft</h1><p class="sub">3 rounds in projected order (reverse of the simulated standings; traded picks go to their owners). Pool: the ' + DP.yr(1) + ' NHL draft class on Tankathon\'s live board (players already on a league roster left out) plus unowned prospects, valued on the league\'s own ' + E.curveYear() + ' rookie-draft curve. The other GMs take the best value with a little randomness and a nudge toward D or G when their pipeline is thin. ★ players go in your queue: auto-pick takes them first.</p></div>';
       h += '<div class="controls"><label>I\'m drafting for ' + ui.teamSelect('mk-team', me, 'Nobody (watch only)') + '</label><button class="btn" id="mk-new">↻ New mock</button>' +
         (me && !done ? '<button class="btn ghost" id="mk-auto">Auto-pick the rest</button><button class="btn ghost" id="mk-odds">' + ui.icon('dice') + 'Odds at my picks</button>' : '') + (done ? '<button class="btn ghost" id="mk-copy">' + ui.icon('copy') + 'Copy results</button>' : '') + '<span id="mk-msg" class="small muted"></span></div>';
       if (me) h += picksCard(st, me, odds);
@@ -537,7 +537,7 @@
     return (mine ? '<p>Your haul: ' + mine.list.map(function (l) { return '<b>' + DP.pickLabel(st.log.indexOf(l) + 1) + '</b> <a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a> <span class="faint small">' + esc(l.x.pos) + '</span>'; }).join(' · ') + '</p>' : '') +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Grade</th><th class="num">Value drafted</th><th class="num">vs slot value</th><th>Picks</th></tr></thead><tbody>' + rows.map(function (o) {
         return '<tr class="' + (o.t === me ? 'mine' : '') + '"><td>' + U.teamChip(o.t, { b: 1 }) + '</td><td><b>' + o.grade + '</b></td><td class="num">' + U.fmt(o.v, 1) + '</td><td class="num">' + ui.delta(o.d, 1) + '</td><td class="small">' + o.list.map(function (l) { return esc(l.x.name); }).join(', ') + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="small muted">Grade = value drafted minus what the league\'s ' + DP.yr(0) + ' rookie-draft curve says those slots are worth, ranked across teams.</p>';
+      }).join('') + '</tbody></table></div><p class="small muted">Grade = value drafted minus what the league\'s ' + DP.E.curveYear() + ' rookie-draft curve says those slots are worth, ranked across teams.</p>';
   }
   function shareText(st, me) {
     var out = ['Dynasty Puck ' + DP.yr(1) + ' mock draft (' + U.date(new Date()) + ', Dynasty Puck HQ)'];
