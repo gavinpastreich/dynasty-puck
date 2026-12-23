@@ -314,6 +314,10 @@ function setupDoc() {
   ok(nUp > 1 && bodies('t14', k0).join(' | ') === '🏁 Last players: nobody new goes up, and the auction ends when the ' + nUp + ' who are up are sold', 'the last players: every team is told, and nothing about a nomination nobody can use: ' + bodies('t14', k0).join(' | '));
   k0 = got.length; await act(cm, { type: 'cm.last', off: 1 }); await until(() => bodies('t14', k0).length); await sleep(200);
   ok(bodies('t14', k0).join(' | ') === '🔨 Teams can put players up again', '... and when it\'s taken back: ' + bodies('t14', k0).join(' | '));
+  // at a set time: no alert when it's set or moved, one when it happens
+  k0 = got.length; await act(cm, { type: 'cm.lastat', to: Date.now() + 36e5 }); await act(cm, { type: 'cm.lastat', to: Date.now() + 1800 }); await sleep(900); const early = bodies('t14', k0).length; await until(() => bodies('t14', k0).length); await sleep(300);
+  ok(!early && bodies('t14', k0).join(' | ') === '🏁 Last players: nobody new goes up, and the auction ends when the ' + nUp + ' who are up are sold', 'the last players at a set time: told when it happens, not before: ' + bodies('t14', k0).join(' | '));
+  k0 = got.length; await act(cm, { type: 'cm.last', off: 1 }); await until(() => bodies('t14', k0).length); await sleep(200);
   // ---- a lost password: the email alerts go with the sign-ins (whoever had it may have pointed them anywhere)
   const mailOn = async (tk, addr) => {
     const m1 = mails.length; await al(tk, { email: addr });
