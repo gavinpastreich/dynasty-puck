@@ -416,6 +416,13 @@
     o = Object.assign({ hour: 'numeric', minute: '2-digit' }, o || {}, own ? { timeZoneName: 'short' } : { timeZone: 'America/New_York' });
     return d.toLocaleString('en-US', o) + (own ? '' : ' ET');
   };
+  // the same moment on the reader's own clock, ", 11:00 AM your time", for a device on another zone while league times are in ET
+  // (a manager in Denver read "2:00 PM ET" and had to work it out); '' where both are the same
+  U.ownTime = function (d) {
+    if (U.store.get('zone', '') === 'own') return '';
+    var o = { weekday: 'short', hour: 'numeric', minute: '2-digit' }, own = d.toLocaleString('en-US', o), et = d.toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
+    return own === et ? '' : ', ' + (own.split(' ')[0] === et.split(' ')[0] ? own.slice(own.indexOf(' ') + 1) : own) + ' your time';
+  };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   // a data file, as a script tag: fetched once however many cards ask for it while it is on its way; then done(), there or not
   var asked = {};

@@ -516,7 +516,7 @@
     var day = function (d) { return '<h3 class="small wj-d">' + (d === today ? 'Today, ' : '') + esc(dayName(d)) + '</h3><ul class="list-plain wj-g">' + days[d].sort(function (a, b) { return etDate(a) - etDate(b); }).map(one).join('') + '</ul>'; };
     var fold = function (l, t) { return l.length ? '<details class="fine"><summary>' + t + '</summary>' + l.map(day).join('') + '</details>' : ''; };
     var after = order.filter(function (d) { return d0 && d > d0; }), before = order.filter(function (d) { return (!d0 || d < d0) && !(said && d === today); });
-    return '<div class="card" id="wj-games"><h2>Games</h2><div class="hint">Our prospects = players on our teams who are on either roster (or on the camp list, until a roster is final). ' + (all.some(function (g) { return !g.a; }) ? esc(W.gamesNote || '') : 'Start times are Eastern (ET).') + '</div>' + (d0 ? day(d0) : '') +
+    return '<div class="card" id="wj-games"><h2>Games</h2><div class="hint">Our prospects = players on our teams who are on either roster (or on the camp list, until a roster is final). ' + (all.some(function (g) { return !g.a; }) ? esc(U.store.get('zone', '') === 'own' ? (W.gamesNote || '').replace('Start times are Eastern (ET), as NHL.com lists them', 'Start times in your time zone, from NHL.com\'s list') : W.gamesNote || '') : U.store.get('zone', '') === 'own' ? 'Start times in your time zone.' : 'Start times are Eastern (ET).') + '</div>' + (d0 ? day(d0) : '') +
       fold(after, 'The other days (' + after.length + '), playoffs included') + fold(before, d0 ? 'Days already played (' + before.length + ')' : 'All the games') + '</div>';
   }
   // home page to-do line, two weeks before the tournament until the day after it ends: your named prospects, how they did

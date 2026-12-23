@@ -799,8 +799,8 @@ table.t th { font-size: var(--fs-xs); }
 /* standings race (bump chart) and the all-play matrix */
 .bump { width: 100%; height: auto; display: block; }
 .bump .bl { transition: opacity .15s; cursor: pointer; }
-.bump:hover .bl { opacity: .18; }
-.bump .bl:hover, .bump:hover .bl.me:hover { opacity: 1; }
+.bump:has(.bl:hover) .bl { opacity: .18; }   /* only with a line under the pointer: between two of them every line went faint */
+.bump .bl:hover, .bump:has(.bl:hover) .bl.me:hover { opacity: 1; }
 .bump .bl:not(.me) path { opacity: .75; }
 .bump .bl-l { font-size: 11.5px; font-weight: 500; fill: var(--ink2); } .bump .bl.me .bl-l { font-weight: 700; fill: var(--ink); }
 .h2hmx th.c { text-align: center; padding: 6px 2px; }

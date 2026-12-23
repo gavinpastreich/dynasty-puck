@@ -214,7 +214,7 @@
     return '<div class="card" id="set-how"><h2>' + ui.icon('sliders') + 'How it works' + back('how') + '</h2>' +
       line('Player names', DP.quickSettingsHtml(), p ? 'Try it: ' + ui.plink(p) : '') +
       line('Live rosters', '<label class="tog"><input type="checkbox" id="set-live"' + (S.get('liveOff', false) ? '' : ' checked') + '>Follow Fantrax on game days</label>', 'Off, the site shows the rosters and standings of its last nightly refresh. The live scores aren\'t affected.') +
-      line('Lineup locks and deadlines', seg('zone', own ? 'own' : '', [['', 'Eastern time'], ['own', 'My time zone']], 'Time zone of league times'), (at ? (wi === null ? 'The trade deadline: ' + esc(E.deadlineText()) : esc(DP.weekName ? DP.weekName(wi) : 'The next week') + ' ' + esc(DP.lockText(wi))) + '. ' : '') + (same ? 'This device is on Eastern time, so both are the same.' : 'Every other time on the site is in your own zone already.')) + '</div>';
+      line('Lineup locks, deadlines and World Juniors games', seg('zone', own ? 'own' : '', [['', 'Eastern time'], ['own', 'My time zone']], 'Time zone of league times'), (at ? (wi === null ? 'The trade deadline: ' + esc(E.deadlineText()) : esc(DP.weekName ? DP.weekName(wi) : 'The next week') + ' ' + esc(DP.lockText(wi))) + '. ' : '') + (same ? 'This device is on Eastern time, so both are the same.' : 'Other times, like when the data was updated, are in your own zone already.')) + '</div>';
   }
   function alertsCard() {
     return '<div class="card"><h2>' + ui.icon('bell') + 'Alerts on this device</h2><div class="hint">Alerts are signed up for where they come from, so they aren\'t part of a setup: do it again on a new phone.</div><ul class="list-plain">' +
