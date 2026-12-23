@@ -527,18 +527,19 @@
       var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
       var opp = function (r) { return r[2] ? (r[3] ? 'vs ' : '@ ') + r[2] : '–'; };
       var toi = function (m) { return DP.mmss ? DP.mmss(m) : U.fmt(m, 1); };
+      var cor = function (v) { return U.fmt(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1); };   // a count from the play-by-play; a decimal only in a modeled game
       var wk = function (d) { var w = E.dayWeek ? E.dayWeek[d] : undefined; return w === undefined ? '' : w + 1; };
       var qsOn = p.G && S && S.lgSv;
       var qsCell = function (r) { return !r[4] ? '<span class="faint" title="Relief appearance">rel</span>' : DP.isQS(S, r[6], r[7], r[10]) ? '<b class="good" title="Quality start">QS</b>' : DP.isRBS(S, r[6], r[7], r[10]) ? '<b class="bad" title="Really bad start">RBS</b>' : ''; };
       var head = p.G ? ['Date', 'Wk', 'Opp', 'GS', 'W', 'GA', 'SA', 'SV%', 'SHO'].concat(qsOn ? ['QS'] : []).concat(['TOI']) : ['Date', 'Wk', 'Opp', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'TOI'];
       var cells = function (r) {
         if (p.G) return [r[4], r[5] ? '<b>W</b>' : '', r[6], r[7], r[7] ? U.rate(DP.glSv(r)) : '–', r[8] ? '<b>1</b>' : ''].concat(qsOn ? [qsCell(r)] : []).concat([toi(r[9])]);
-        return r.slice(4, 12).map(function (v) { return v ? '<b>' + v + '</b>' : '<span class="faint">0</span>'; }).concat([U.fmt(r[12], 1), toi(r[13])]);
+        return r.slice(4, 12).map(function (v) { return v ? '<b>' + v + '</b>' : '<span class="faint">0</span>'; }).concat([cor(r[12]), toi(r[13])]);
       };
       var tot = function (L) {
         var col = function (i) { return E.sum(L.map(function (r) { return r[i]; })); };
         if (p.G) { var ga = col(6), sa = col(7), sv = E.sum(L.map(function (r) { return r[10] != null ? r[10] : r[7] - r[6]; })); return [col(4), col(5), ga, sa, sa ? U.rate(sv / sa) : '–', col(8)].concat(qsOn ? [L.filter(function (r) { return r[4] && DP.isQS(S, r[6], r[7], r[10]); }).length] : []).concat([toi(col(9) / L.length) + ' avg']); }
-        return [4, 5, 6, 7, 8, 9, 10, 11].map(col).concat([U.fmt(col(12), 1), toi(col(13) / L.length) + ' avg']);
+        return [4, 5, 6, 7, 8, 9, 10, 11].map(col).concat([cor(col(12)), toi(col(13) / L.length) + ' avg']);
       };
       // splits: per game in each slice of his season (home / road, second night of a back-to-back for him, by month)
       var mode = 'games';
