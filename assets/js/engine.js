@@ -1701,6 +1701,18 @@
   };
   // a week's lineup that gets less than this many expected categories more than another one: a wash
   E.WASH = 0.05;
+  // what call-ups from the minors or IR have to bring in a week to be suggested, on every page: more than a wash, and
+  // DROP_WORTH for each player who has to be dropped to make room for them (a move to IR or the minors costs nobody). Set by
+  // hand: a player is gone for good and the week is one of many. big, small = the two lineups' starters (ids), with and without them
+  E.DROP_WORTH = 0.1;
+  E.upFloor = function (team, wi, big, small) {
+    var drops = function (ids) {
+      var over = E.spots(team, ids).over, keep = {}; if (!over) return 0;
+      ids.forEach(function (id) { keep[id] = 1; });
+      return Math.max(0, over - E.roomMoves(team, wi, keep).filter(function (x) { return x.how !== 'drop'; }).length);
+    };
+    return Math.max(E.WASH, E.DROP_WORTH * (drops(big) - drops(small)));
+  };
   E.lineupCheck = function (team, wi) {
     var ros = E.rosters[team], act = E.setLineupIds(team);
     if (!act || wi === null || wi === undefined) return null;
@@ -1716,8 +1728,8 @@
     var ids = function (lu) { var o = {}; lu.F.concat(lu.D, lu.G).forEach(function (x) { o[x.p.id] = x; }); return o; };
     // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
     // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). stay = the best lineup without
-    // calling anyone up. A call-up costs somebody that place, so it has to be worth more than a wash (E.WASH) against this
-    // week's opponent: the optimizer picks by weekly value at an even matchup (TommyG10, Week 14: Fowler for Sorokin, 9.329
+    // calling anyone up. A call-up has to be worth more than a wash, and more than that when somebody has to be dropped for
+    // it (E.upFloor), against this week's opponent: the optimizer picks by weekly value at an even matchup (TommyG10, Week 14: Fowler for Sorokin, 9.329
     // expected cats against 9.330 without him; "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for
     // 9.20 against 9.18). Otherwise stay is the lineup to set
     // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
@@ -1728,10 +1740,11 @@
     };
     var notAR = {}, stay = null;
     ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; });
-    if (E.spots(team, Object.keys(ids(opt.lu))).over) {
+    var S0 = E.spots(team, Object.keys(ids(opt.lu)));
+    if (S0.up.length || S0.over) {
       stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR });
       if (exp(set) > exp(stay)) stay = asSet();
-      if (exp(opt) - exp(stay) < E.WASH) opt = stay;
+      if (exp(opt) - exp(stay) < E.upFloor(team, wi, Object.keys(ids(opt.lu)), Object.keys(ids(stay.lu)))) opt = stay;
     }
     if (exp(set) > exp(opt)) opt = asSet();
     var io = ids(opt.lu), is = ids(set.lu);

@@ -3124,6 +3124,911 @@ scroll position to the wrong place on a long page.
 
 ## Everyone can use it, and no page got slower (2026-12-23)
 
+### Line change log fixes (third data audit, 2026-12-18)
+
+An independent audit compared the newer nightly feeds with the NHL's own data. The game logs matched across 531
+player-games against the players' NHL game logs and 3,539 against 93 boxscores. The one difference was a blocked shot
+the NHL added after the fetch, which the three-day re-fetch picks up. The streaks, NHL standings and team stats, and
+all 44 NHL roster moves also matched. The Line & PP Changes log (Daily Faceoff, so only checked against itself) had
+two faults:
+
+- It compared tonight's chart with the last committed depth.json. A depth.json committed without a run of the log
+  hid that night's changes for good. That happened on Dec 18, when Daily Faceoff's team list was fixed by hand: about
+  150 moves were missing, and only 8 of 162 were published. The log now keeps the last chart it took in (log.json
+  "last", lines, power plays and goalies only) and compares with that. The last commit is used only before the first
+  such run.
+- It skipped a team whose chart date hadn't moved. Daily Faceoff edits charts without moving the date (a goalie swap,
+  a change the same day), so those moves were lost. A move undone the same day kept only its first half. The result
+  was 84 power-play and goalie moves in the published log that didn't start where the player's last move ended (362
+  over the whole history). An example is Dostal G1 to G2 twice with no move back. Every team is now compared every
+  night.
+
+The log was rebuilt from git with `--backfill`: 5,980 events instead of 5,038, Dec 18 back to 162 moves. The 57
+old events that are gone were each a move undone the same day, logged without its undo (McGroarty F3 to F2 and back
+on Nov 20, Zuccarello PP2 to PP1 and back on Nov 23). `check_depthlog.py` covers both fixes, and checks that every
+power-play and goalie move in the published log starts where the player's last one ended.
+
+
+### Fifth data audit fixes (2026-12-18)
+
+A fifth independent audit checked the streaks, the NHL standings and team stats, the injury and depth data, the
+draft tracker, and the weekly results and records against their sources. The standings, team stats, streak numbers,
+draft picks and boards, weekly results, Records and Rivals all matched. These were fixed:
+
+- **Goalie "last played" on player pages** read the last field of the goalie's streak row, which is his saves in his
+  last five starts, not the day he last played (index 8, as for skaters). Nine goalies showed a wrong date and 35
+  idle goalies showed none (`player.js`). Hot & Cold's quality-start table now says it keeps goalies who haven't
+  played in 7+ days and marks them with their last game. The skater lists still leave them out.
+- **Vancouver's two Elias Petterssons.** The forward and the defenseman share a Fantrax name. The build matched Daily
+  Faceoff names by club and name, so the forward's line, PP1 and day-to-day listing all went to the defenseman, and
+  the injury history mixed the two. The forward's availability came out 0.758 when it should be about 0.94. Every
+  Daily Faceoff name now goes through one resolver, `dfo_matcher()` in `build_data.py`, which tells same-named
+  players apart by DFO's position group (F/D/G). The group comes from the listing or from depth.json's new `pos` map,
+  and a name it still can't place matches nobody instead of the wrong player. The scraper fills `pos` from the lines
+  and the goalies. For other players on the page it uses goalie stat lines, then last night's chart, so a player who
+  drops onto injured reserve keeps his position. The positions of the 58 players injured on Dec 18 were seeded from
+  the last 90 committed charts; 22 long-term absences still have none. The injury history (raw/2026-27/avail/
+  injury_days.json) now stores the group as a fourth field and is keyed by player, not by name.
+  `tools/research/ros_games.py` reads both the old and new forms. research.js now carries each injury's player id,
+  and the ids of depth-chart names that more than one player has, so the Injuries & Depth page no longer matches by
+  name alone.
+- **Names.** A few names are spelled differently by the NHL, DFO and Fantrax. Those now normalize alike: Bo / Benoit-Olivier
+  Groulx, Jack / John St. Ivany, Atley / Atlee Calvert, Bokondji / Boko Imama, Nico / Nicolas Daws, and "Elias Nils"
+  Pettersson. Letters that NFKD drops are folded first (ø to o, æ to ae, ł to l, and so on), so Oscar Fisker Mølgaard
+  matches. Groulx and St. Ivany get NHL ids and their game logs. Imama and Mølgaard get their line credit.
+- **Expected-return labels.** Season-ending listings ("will miss the remainder of the 2026-27 season", "Season Ending
+  Injury Reserve", "sidelined for the rest of the season") read as no estimate or "Months"; they are "Season" now
+  ("avoided a season-ending injury" is not). A bare "month" ("before the end of the month") no longer means
+  "Months". It now takes a number of months, "several months", "at least a month" or month-to-month. The injury text
+  ignores a bare position marker ("Pettersson (F) left ...") and accents ("Šmits (upper-body)").
+- **Draft Center "Last 30 days"** counted back from the board's last update, which reached before the November board
+  and made it the same as "Since September". It counts from today now.
+- **Season SV% in the league history** (Category Insights' "So far") divided goals by shots. The weekly numbers use
+  the NHL's saves, as Fantrax does. It uses saves now, which moves M.M from .8911 to .8919.
+
+The injury return curves (`tools/research/injury_return.json`) were fitted on the old labels, so a few listings now
+fall in different groups (Season instead of Months, no estimate instead of Months). Rerun
+`python tools/research/injury_return.py --write` in a full clone once a few weeks of new labels are in.
+`tools/test/check_dfo.py` covers the labels, the injury text, the names and the resolver, and `check_avail.py`
+covers the same-name injury history.
+
+### Sixth usability pass on the HQ (2026-12-18)
+
+A tester played the last-place team (Bethesda Bullies) a week before the trade deadline. Their questions were "am I
+out of it?", "whom do I sell, and to whom?" and "what does 2027 look like?". The first and third were quick. The
+second ran into disagreeing numbers. Fixes:
+
+- **Playoff Picture bracket.** Seeds now follow the projected standings (win % in the 1,500-season sim, then average
+  seed). When `divisionWinnersTopSeeds` is on, each division's projected leader takes a top-two seed. The bracket had
+  been seeded by a different order than the table beside it.
+- **Trade Machine odds.** "Before" is the same 1,500-season sim every page shows (E.baseSim, the nightly presim when
+  it matches). "After" uses the same random draws with the trade made, so the gap is the trade and not sampling
+  noise. It used to run its own 1,000-season "before" with another seed: a team at 12.0% read 14.8% there.
+- **Team dynasty value counts bad contracts.** Team value is now the plain sum of a roster's dynasty values,
+  negatives included, on every page (it had floored them at 0 on the Dashboard and Team Hub only). BID/RFA1 deals
+  that are under water cost dead cap if dropped, so they belong in the total. Four teams moved by 16-31 points.
+  Rules section 26 says so.
+- **Value Chart.** The filters and sort survive a lens switch (ui.table's new `o.state` / `api.state()`). Age is
+  age today, and "Worth to you" names the team. A note explains the 100-point scale: the top asset is 100, and other
+  pages show dynasty value itself, which shows when you hover a cell.
+- **Sell candidates (Team Hub).** The list ranks by the use-value gap over every season he is signed or projected,
+  and each line now splits that gap into this season and later. The strategy text says why young regulars show up:
+  a team projected to be out next season too (win-now weight under 0.9 in 2027-28) values both seasons below a
+  contender, so "players whose value comes in those two seasons" fetch more than they add. It used to say "veterans
+  on short deals" above a list led by 22-year-olds. Rentals point to the Deadline hub.
+- **Trade partners.** A team in no category's top third gets a sentence (no category-for-category swap; sell for
+  picks and prospects) instead of three partners that "need: –". Elsewhere an empty "need" reads "nothing you're
+  strong in".
+- **Injuries in the Trade Machine.** The asset cards carry the IR/OUT/DTD badge, and the share image puts it after the
+  name (`ui.injWord`).
+- **Minor-leaguers' schedules.** The build marks players with an NHL id who are on none of the 32 current NHL
+  rosters (`p.nros`, from the snapshot `tools/research/nhl_moves.py` saves in raw/2026-27/rosters/last.json, with
+  its date in `meta.nrosDate`; not used when more than three days old). Any NHL roster move seen after the snapshot
+  wins (`DP.offNhl`). Their player cards say "Not on SEA's NHL roster: playing for Michigan State Univ. (NCAA)"
+  instead of listing the NHL club's games (`DP.clubNow`: this season's last non-NHL line, tournaments left out).
+- **Negative WAR from missing games.** Season WAR is a total against a replacement-level regular's games (about 77),
+  so a prospect projected for 1.6 NHL games shows about -15 and a part-timer on 31 games about -10. `ui.warCell(x, p)`
+  works out his WAR over a replacement's games at his projected rates (`E.warOf` on `E.seasonTotals` with that many
+  games). When the missing games cost at least 2 WAR, the cell gets a †, the hover gives both numbers, and the color
+  follows the rate (Mrtka: -14.9 for the season, +4.5 over 77 games; Hinds: -10.6 and -3.3). Any table with a † gets
+  a footnote, since phones can't hover. 486 of the 736 players below zero are marked; 110 of them are owned.
+- **Phones: the deciding columns first.** ui.table columns marked `ph` move next to the name column at widths up to
+  600px: the Trade Finder's For you / For them / Mutual fit / open button, the Value Chart's value and Worth to you,
+  the Deadline's WAR, 2027 price and hometown discount. On the Draft Race the #1 pick, Top 3 and Pick value columns
+  now come right after the team at every width.
+- **Team codes.** The Trade Machine's verdict ("Leans …"), needle legend, other-lens line, multi-year cap rows and
+  the Finder's over-cap badge, the Radar's team picker and the Planner's 2027-28 cap rows show team names.
+- **Deadline.** "Sellers' chips" numbers say WAR (with injury badges). "Buyers with room" only shows when it
+  differs between rentals; when every rental fits every buyer, one line under the table says so.
+- **World Juniors.** The page counts calendar days to opening day, as the dashboard does; the exact time is in the
+  tooltip. Its "Yours" tile counts your prospects on a roster or camp list, as the dashboard does, rather than every
+  eligible prospect you own.
+- **Phone tap targets.** The Dashboard's quick links under the team card and the "New on the site" Open links are at
+  least 32px tall on touch screens.
+
+### Sixth data audit: aging curves, comps, Market Movers (2026-12-18)
+An independent check of data/aging.js, data/comps.js, data/pcomps.js, data/gcomps.js and data/values.js against the raw
+history files and the NHL API (19 requests). What matched:
+- five aging-curve cells recomputed to 4 decimals;
+- all 6,184 comp rows;
+- the whole 2012 and 2014 draft classes in the prospect comps;
+- ten landing pages;
+- all 659 "now" values in Market Movers.
+
+What was wrong, and the fixes:
+- **Ages a year too old for Jan 1 birthdays.** `age_on()` rounds to 2 decimals, so `int(age_on())` made 24.997 into 25.
+  The aging curves and the comps now group by `years_old()`, whole years by the calendar. Four comp headers move (Savoie
+  22 → 21, Perfetti 24 → 23, Middleton 30 → 29, Vaakanainen 27 → 26), with 36 comp rows and 38 of 7,509 aging seasons.
+- **Age outlooks one curve-age too young for fall birthdays.** The curves group players by age on Dec 31 of the season,
+  but `DP.agingNext` used `p.age` (Sep 16). It now looks up the Dec 31 age, which affects 127 rostered players: Makar
+  "from 28" goals −2.5% (was 27, −4.5%).
+- **Past-prospect comps showed the season before's league.** `prospect_comps.js` took the last of `E.nhleBlend`'s
+  seasons, which are listed this season first. It now takes this season's main league: 4,562 of 12,588 looks change,
+  e.g. Kerfoot 2017-18 NHL (was NCAA).
+- **Players drafted twice could count twice** among a prospect's 20 nearest (Alan Quine for Lombardi). The rows now
+  carry the NHL id (pcomps index 7, gcomps index 6), and `DP.compsOnce` keeps each player's nearer entry.
+- **Goalie comps' NHL save % included 2026-27.** It now covers careers through 2025-26, like the games (22 of 252
+  move by .001-.003; Grubauer .908).
+- **Market Movers' team table left out players dropped since.** It counted only players scored tonight, so a dropped
+  player now worth under 0.5 fell out of "Then". data/values.js now carries every player a team owned on one of the
+  comparison nights, and the table matches the chart for every team and window (Wags8210, 30 days: then 205.5, change
+  −17.4, moves +5.9; was 209.8, −21.7, +1.6).
+- **Window labels.** "30 days" starts at the kept night at least 30 days back. Past three weeks the history keeps only
+  Mondays, so that can be 32 days, and "1 day" was 3 days after the lost Dec 16-17 nights. The player value row, the
+  Team Hub tile, the chart tips and the Standings odds column now print the real span (`DP.valueWin`). The window
+  buttons keep their names, with a * and a tooltip giving the night they start from.
+- **Labels.** The comps' "median" says it counts the comps who played 20+ games the next season, when some didn't. The
+  aging note says dropouts fall to the next season's bottom quarter, capped at their own rate.
+
+### Seventh usability pass on the HQ (2026-12-18)
+
+A tester played Wags8210, a bubble team (36% playoffs, 5.3% title), a week before the deadline. The questions were
+"buy, hold or sell?", "can I afford Matthews?" and "how much does this week's matchup matter?". Fixes:
+
+- **Cap room once injured players return.** `E.irBack(p)` gives the week an IR-slot player is projected back: the
+  first week his expected games reach half of a healthy week (`E.games`, the injury return curves), or the next lock
+  if he isn't on the injury report. `E.capWithIR(team)` takes each returning salary off this season's cap space in
+  that order and returns the lowest point. The Deadline page and the Trade Machine's impact table show "$X with IR
+  back" under cap space. When a deal is legal today but not once they return, the team context says so, with the
+  player and the week ("Legal today, but not once injured players return"). The tester's Matthews deal: $12.9M of
+  room after the deal, -$10.4M once its three IR players are back (MacKinnon alone, back by week 17: -$3.34M).
+- **This week's live score in the playoff odds.** The season sim still plays the current week from its pre-week
+  projection (so the nightly presim and phone load stay as they are), but it now records each team's playoff chance
+  if it loses the week (`stakes[].pL`, beside pW/poW/poL). `DP.liveMix` re-weights the sim's playoff odds with the
+  live scoreboard's win/tie/loss chances for the team's own matchup (`DP.poLive`). Hub, Home, Playoff Picture and
+  Standings show "X% with week N's live score" beside the sim's number, and `DP.midWeekNote()` says the sim replays
+  the week in progress from its pre-week projection. Wags: 36.2% from the sim, 32.9% with the live score. An old
+  data/sim.js without pL shows only the sim's number.
+- **The playoff round being played.** From the first lock of a playoff round until its result is on file, `DP.getSim` runs the
+  season simulation with `opts.round` = each matchup's live chance to go through (level goes to the higher seed), so title
+  odds, the bracket, the standings and the draft order all start from the score so far (`DP.liveRound()` says whether there
+  is such a round, `DP.roundOpt()` hands the same to a run of one's own). It takes about as long as the four live matchups.
+  `U.wk(w)` names a week everywhere ("Week 14", "Playoffs round 2", "Playoff final").
+- **One answer to buy or sell.** The Deadline's sellers list no longer offers a contender's or a bubble team's
+  players as sales without saying so: chips read "buying" or "pick a lane". "Weakest categories" everywhere are the
+  rest-of-season projections (rank of 14), and the Hub lists strengths only above the league average and weaknesses
+  only below it. Category Insights' all-play column is called "All-play" and the thresholds page's "Avg beats", each
+  with a tooltip, instead of two "Beats" columns.
+- **Why a prospect tops the sell list.** Buy and sell candidates say which season drives the gap and the win-now
+  weights behind it ("mostly 2027-28: weighted ×2.12 for A, ×0.90 for B"). Win-now weights show two decimals
+  everywhere (`E.winNowWeights`, lifted out of `E.contention` with identical numbers).
+- **Trade Finder.** When no package in the range helps both teams, it says so instead of listing deals that cost you.
+  The odds button also says when the deal moves either team's win-now window.
+- **Phone.** The deciding numbers (playoff odds, records, cap space by season, each team's total in a trade) are in
+  the first columns or in a phone-only summary line (`.ph-only`).
+- **Smaller fixes.** Team names instead of codes in the Trade Machine verdict. Live odds for a pairing are worked out
+  once and flipped for the other side, so Home and Live agree (11% vs 12% before). Title Path shows the site's own
+  baseline and measures each player against its own run (it showed 5.5%/34% vs 5.3%/36% elsewhere). No red LIVE badge
+  when the newest numbers are 40+ minutes old (`feed.fresh()`; "⏸ Not live · 2 h ago" instead). Negative WAR on the
+  trade card gets the † note. The Hub says what "dynasty power" ranks (now + dynasty + prospects) and what the dynasty
+  value rank counts.
+- **Five win chances for one week.** Opponent Scouting and Pickups pit your lineup against the one the opponent has
+  set in Fantrax; the Weekly Preview, Matchup sim and Scenario Builder start both best lineups. That basis is now in
+  the headline, not the fine print, and Scouting and Pickups also show the Weekly Preview's number itself
+  (`DP.bestOdds`, the same 3,000 seeded weeks: `DP.bestWeekSim`). The tester's week 13: 76% on all three.
+- **Checks.** tools/test/check_season.js now checks the IR-back cap room (return order, the low point), that the sim's
+  own chances fed to `DP.liveMix` give back its playoff odds, that an old data/sim.js without pL shows only the sim's
+  number, that this season's win-now weights are `E.winNowWeights` of the title shares, and that `DP.bestOdds` is the
+  Weekly Preview's seeded run from either side and the number Scouting shows. data/sim.js was regenerated with
+  `node tools/presim.js` on the same build so the presim comparison holds (the nightly redoes it).
+
+### Seventh data audit: league pages (2026-12-18)
+An independent check of the league pages (Power Rankings, Elo & Luck, Category Insights, Rivalries, Tale of the Tape,
+Standings, Season Grid, Trade History, Transactions, Picks) against the Fantrax files on disk and the weekly results:
+about 1,400 numbers. The all-play %, Elo ratings, schedule luck, all 210 category records, the 182 rivalry cells, the
+154 grid cells, the standings and every trade row matched. What was wrong, and the fixes:
+- **"Playoff odds X → Y over the week" counted the week before too.** The window started at the last nightly run on or
+  before the Sunday before the week. That run is before Sunday's games, so the previous week wasn't booked yet: Wags'
+  week-10 drop (74 → 37) showed again as week 11's "70 → 37". `DP.oddsBetween(from, to, fromAfter)` can now start at
+  the first night on or after the week's Monday (that run comes after the week before is booked and before Monday's
+  games). Power Rankings and The Weekly use it. Week 11 now reads nebsnave 90 → 99 (was 66 → 99), and Wags shows no move.
+- **Separate trades on the same night were one trade.** Fantrax's trade export has no trade number, and the build joined
+  every team that moved an asset on a date. `split_trades()` in tools/build_data.py now groups by date, period and
+  objection count (Fantrax counts objections per trade), then by connected teams. A hub (one team swapping with two or
+  more others that send each other nothing, each swap going both ways) is split into its swaps. A real three-team deal
+  sends something between the other teams too, or has a one-way leg, and stays whole: the Nov 12, 2026 deal is one
+  trade. The nightly-log trades use the same rule. The exports go from 17 trades to 24 (Jul 24, 2026 and Dec 18, 2025
+  differ in objections; Nov 21 and Dec 31, 2025 and Feb 2, 2026 are hubs). The history goes from 21 to 28, and KK is in
+  13. The Trade History page says how same-night trades are told apart. This shows after the nightly rebuilds
+  data/league.js.
+- **Tale of the Tape: the rank beside "per week so far" was the blended rank.** Each number now has its own rank, from
+  the so-far numbers alone (Wags G 10.2 14th, not 13th). The bars and the highlight stay on the blended strength, and the
+  hint says so. The meeting card shows the week being played with the live odds and the score so far, as on the Live
+  page, instead of the pre-week projection.
+- **Category Insights.** "Rebuilt record" printed the official record, so it now says "Record". The check note counted
+  each flipped result twice: a flip moves one team's W and L by one each. It now says "4 of 2310 team-category results"
+  (was 8). Exact ties share a rank: four teams with no shutouts are all 11th, not 11th to 14th in config order. This
+  covers the strength ranks (`E.catStrength`) and the so-far ranks shown (`H.rankT`). `H.rank` stays a strict order
+  for sorting.
+- **Smaller.**
+  - Buy Low / Sell High's "Normal" tooltip said 120 shots; it now reads the model's `LUCK.shPrior` (300).
+  - Season Grid's column is "Matchups W-L-T" (the standings count categories).
+  - The race charts on Rivalries and Standings say their places come from Fantrax's official weekly scores.
+  - Transactions' date column is "Date seen".
+  - Power Rankings for an older week no longer end each line with a "Next:" projection made from today's rosters.
+- **Checks.**
+  - check_fantrax.py tests `split_trades` on hubs, a three-team deal with a one-way leg, a cycle and separate swaps.
+  - check_scoreboard.js checks that strength ranks follow the strengths with exact ties shared, that the shown so-far
+    ranks share exact ties, and that the check note counts whole results.
+
+### Eighth usability pass on the HQ (2026-12-18)
+A test run as the first-place team (mcianfrani) getting ready for the playoffs, on desktop and an iPhone 13. Its
+questions: why are my title odds only 3rd, who are my likeliest playoff opponents, which of my players play most in the
+playoff weeks, and who would most raise my title odds for the cap room I have. What was wrong, and the fixes:
+- **Clinch math ignored the division seeds.** Playoff Picture's "clinched" and "clinch on its own" counted a top-8 finish
+  as safe only with 7 or fewer teams able to pass it. With division winners in seeds 1-2, a team can be passed by more
+  than 7 and still miss, or fewer and still make it. `DP.missAbove(t, divs, nPO)` works out how many teams can finish
+  above a team before it can miss (8 in this league: two divisions of 7). check_season.js brute-forces 400 random final
+  orders with the real seeding and checks that "in" and "out" never contradict the top 8.
+- **Weekly Preview "Edges" named categories a team was losing.** Each side now lists only the categories it is favored
+  in; with none it says "none (closest in ...)".
+- **"Weakest categories" differed between Team Hub and Trade Deadline** (z-score order vs rank order). `DP.weakCats` and
+  `DP.strongCats` (bottom or top half by rank, then by z-score) are used by both.
+- **Why the title odds trail the standings.** New `DP.poStrength()`: each team's all-play in the playoff weeks
+  (expected categories a week against every other team's projected optimal lineup, E.baseline), with `DP.titleWhy()`
+  putting it in one sentence on Team Hub and Playoff Picture: the standings only set the seeds, the title is three
+  one-week matchups, where this roster projects 6th of 14; a final against the favorite is 20% to win (E.simWeek).
+- **The projected bracket crowned the wrong team.** It moved on the likelier team of each pair, so the 3rd favorite
+  ended as "Champion" with the favorite out in round 2. The last column is now "Title odds", the three likeliest
+  champions wherever they sit, with a note when the favorite isn't carried to the final.
+- **Likeliest opponents.** The season sim now counts who each team meets in each playoff round (`opp[round]` in its
+  result, no random draws added, so every other number is the same). Playoff Picture's "Your path" lists the seed
+  spread and the three likeliest opponents per round, as shares of the seasons in which you get there. The
+  precomputed data/sim.js carries them from the next nightly run.
+- **Per-player games in the playoff weeks.** Playoff Picture has a table of your players' NHL games in rounds 1-3 and
+  the total, ★ for the final week's optimal lineup.
+- **Start advice and the Minors slot.** The Dashboard to-do and Opponent Scouting's Start list now say when a player to
+  start is in a Minors slot (move him up first) and, for an MNR player, his career GP against the graduation line and
+  the lock (`DP.minorsNote`, `DP.gradText`; Team Hub's graduation watch uses the same text, which also fixes a crash
+  when the graduation week was unknown).
+- **Title Path.** Each row shows his salary this season and whether it fits the cap space ("fits" or "$X over"), and the
+  8 best players on other teams whose salary fits the cap space are checked too. The title-odds column sits next to
+  the name (it was cut off on a phone), a change under half a point reads "no change", and the footnote says the old
+  team's number is a change and why the Trade Machine can read a point or two apart (its own 1,500 seasons).
+- **Phones.** Title odds (and the playoff-week Total) are phone columns on Standings, Season Sim, Playoff Picture,
+  Trade Deadline and the Dashboard table, so they show without scrolling sideways.
+- **Smaller.**
+  - The Trade Machine's playoff change is the difference between the two numbers shown (no more "1% → 1% (-1 pts)").
+  - The Dashboard's league-activity card says when Fantrax data is old and later moves are missing.
+  - Live says "On the ice at the last update, 7 h ago" instead of "now" when the feed is old.
+  - Team Hub's lineup check shows the Fantrax time in the same format as the banner (it was UTC).
+  - Weekly Preview's opponent expected categories come from the same probabilities (it used 15 minus ours).
+  - Weekly Matchup in a playoff week says a tie goes to the higher seed (the site's assumption, as in Rules).
+  - Season Sim and the My Page widget call the 53% "Round 2", as Playoff Picture does (was "Semis").
+  - The Calendar no longer gives NHL games to prospects who aren't in the NHL (it matches E.games).
+  - The playoff-week schedule says its counts include the goalies' games (the Calendar counts skaters).
+- **Checks.** check_season.js: the clinch brute force, `DP.missAbove`, playoff opponents adding up to each round's odds,
+  no team meeting itself, the playoff-week all-play range, the title-odds sentence, and Title Path's affordable extras.
+
+### Ninth usability pass on the HQ (2026-12-18)
+
+A test run as Bethesda Bullies, a team out of the playoff race planning its summer on a phone: the 2027 draft, the
+contracts that end, the 2027 auction and a deadline sale. The draft, auction and sale questions were answered; the
+contract question mostly; the phone only partly. What changed:
+
+- **Ages for next season.** The UFA auction preview ("Age next fall") and the War Room pool rounded `age + 1`, so a
+  26.4-year-old showed as 27, the RFA cutoff (Korczak, Lohrei). Both now show the age on June 30, 2027 to one decimal
+  (`E.ageJune30(p, 1)`), the date the 27-and-over rule is checked.
+- **Hometown discount before the deadline.** The Decisions hint, the War Room heading ("you pay 90%"), the planner's
+  win-back option and the player pages read as settled 41 days before the trade deadline it depends on. `U.htdIf()`
+  adds "if he is still on the roster at the trade deadline (Jan 29, 2027, 11:59 PM ET)" (or "if kept through the
+  deadline") until the deadline passes; the Decisions hint states the rule (from the deadline until he becomes a free
+  agent). UFA player pages now show the hometown price too, and the War Room names teams instead of Fantrax codes.
+- **Trade Machine.** A pending free agent in a deal before the deadline gets a note: his hometown discount moves to
+  the team that has him at the deadline, with its size at the model's price.
+- **Trade Finder.** "Most of his value is in later seasons" was printed for a player whose value is negative now and
+  zero later (Binnington); a negative-value player now gets "moving him usually means adding a pick or a prospect". The
+  From column (who is offering) and the Open button are phone columns; the two use-value columns are not.
+- **Team Hub sell candidates.** The best fit is now the buyer that gains most among those with the cap room for him
+  once their IR players are back (`E.capWithIR`); all six had pointed at a team that would be over the cap. When no
+  buyer has the room, the line says how much salary has to come back.
+- **Draft Race "What a win costs"** uses the first week whose lineups aren't locked (it used the week in progress).
+- **Contract labels.** Team Hub's Thru column says "ELC up" for an ELC that ends (it said "RFA"); the auction preview's
+  "Why" says "deal ends, no RFA rights" / "FA deal ends" with a hover note instead of the sheet's raw "UFA | BID".
+  Rules: auction-contract RFAs are the 2025 initial auction's BID deals (and RFA1 deals signed off them); the contract
+  sheet ends deals won at the 2026 auction in the UFA auction, even under 27 (counted: 14 such deals for players under
+  27, all signed in 2026; 26 of the 27 RFA-ending BIDs were signed in 2025), and the site follows the sheet's mark.
+- **Hometown under the minimum.** 10% off a $1.0M bid is $0.90M, under the $1M minimum. The rule as written allows it,
+  so the site keeps it and the Rules page now says so (the commissioner's call).
+- **Draft rules text.** Playoff teams pick by the round they went out in; pick ownership is Fantrax's own list (the
+  trade replay only shows how picks moved); 2028 and 2029 picks are valued halfway and three quarters of the way to
+  the middle of the board (`E.expSlot`).
+- **Phones.** The planner's decision dropdown sits next to the player (before "Now"); the Decisions tab's Model call
+  and If auctioned are phone columns; the 2027-28 cap table leads with Space and Total; the Contracts & Cap action
+  list's 1y-6y prices come right after the player.
+- **Smaller.** The War Room lists the hometown players past the top 8 by name; Draft Race's column is "Picks value,
+  R1-3" (and says the Value Chart rescales it to 100); the 2027-28 table's first column is "Signed deals" (Team Hub's
+  "committed" also counts dead cap); the planner shows "UFA" after an FA contract; a graduated MNR's player page says
+  "already past 84 career NHL games" instead of "projected to have passed"; Market Check links to the War Room.
+- **Checks.** check_season.js: Draft Race's win cost is for the first week whose lineups aren't locked.
+
+### Eighth data audit: rankings pages (2026-12-18)
+An independent audit of the Player Rater, Awards & Wrapped, Trophy Case, Breakout Watch, GM Report Cards and Model
+Scorecard: every number rebuilt in Node and checked against the browser and the NHL API (785 rater rows exact; awards,
+badges, all-play and the scorecard's headline numbers matched their own data). What it found and what changed:
+- **Player Rater "vs preseason" was against the in-season projection.** It used `p.p26`, which the build blends with
+  this season's stats once a player has games; the preseason projection is `p.pre`. Now `DP.raterPre` reads `p.pre`,
+  at this season's scoring level (`DP.league.ros.tk`: the SOG/Blk projection levels, the takeaway environment, the
+  goalie goals-per-shot and GAA levels the rest-of-season projection uses), so the comparison is like for like. The
+  column's spread went from 2.3 to 3.6 (MacKinnon +0.1 to −4.9, Seth Jones +6.7 to +11.3); the 55 skaters without a
+  projection now show the "*" (measured against the average regular). Breakout Watch's production part follows; its
+  ±2.5 clip now binds for 32 of 269 rows (was 8), left as documented.
+- **Luck meter judged past weeks with today's rosters.** It used `E.baseline`, built from current rosters. It now uses
+  each week's pre-lock call (`DP.weekCall`, below); BHHC went from +12.5 (2nd luckiest) to −2.0.
+- **Trade grades valued every 2026 pick at 0.** The picks were traded in July-August, before the rookie draft. A used
+  pick is now the player taken with it (`U.draftee`, from `DP.league.drafts`; all 24 used picks in the trade log
+  match): BULLIES' Jul 24 net +1.45 to +6.53, ROO's −0.83 to −6.69, so GM Report Cards' trade grade moves (ROO A- 3rd
+  to C 9th, BULLIES B 6th to A- 3rd, mcianfra C to B). Same in the Trade History cards (the player is
+  named) and the weekly recap's trade line; the league-lens fit (engine) keeps its mid-round value, as a pick was
+  priced when traded.
+- **Model Scorecard: the calls were re-scored with today's model but called "before the lock".** `tools/value_history.js`
+  now keeps two records: `calls` (re-scored with each engine change, as before) and `asCalled` (the call as the site
+  made it: tonight's build with tonight's engine, never re-scored). Weeks 1-12 were rebuilt from git: the last
+  `data/league.js` commit before each lock, scored with the `engine.js` live at the lock (`fillAsCalled()`, runs by
+  itself in a full clone; `--as-called` redoes them). They match the auditor's own rebuild exactly. As called:
+  favorites 51 of 70, 54.5 earned where 59.6 was expected ("too confident"), Brier .1668 (skill 33%); today's model:
+  53 of 70, Brier .1567. The page defaults to as called with a toggle; heists (9 badges, were 5) and the Luck meter
+  use as called.
+- **Calls came from the day before the lock.** The backfill kept the newest commit per day, which on a lock day is
+  after the lock. It now also scores the last commit before each lock (weeks 3, 7, 10, 11 and 12 moved; week 12's call
+  is the Dec 14 12:06 build, not Dec 13).
+- **Team Wrapped's best categories were projected ranks.** Now this season's (per-week averages, `E.history().rankT`)
+  once a week is final.
+- **Breakout's role trend** counted a return from "out" as a promotion. `DP.lineNet(evs, all)` measures a window that
+  opens with a return from where he was before he went out (Sennecke 6.48 #1 to 4.98 #11).
+- **Smaller.** Breakout's "25 and under" uses today's age (seven 26-year-olds were in); Scorecard's Chance column is win
+  + ½ tie, the number the buckets use; tied category records are shared (record book and badges); the waiver-wire
+  score counts a re-added player's weeks once (`DP.startsFor` stops at the drop); Luck card says "category points";
+  Wrapped's "Roster moves" counts trade pieces and says so, "Graduations" splits past the line / projected, and "Top
+  prospect" skips graduated MNRs; GM Report Cards' footnote gives the real rank cut-offs (ranks 1-2 A of 14); the
+  Rater's hint gives the goalie thresholds.
+- **Checks.** check_season.js: as-called calls valid and before each lock, the page's source per week, luck adds up to
+  matchups × 15, rater uses `p.pre`, return-from-out rule, every used pick resolves, trade nets sum to 0, re-adds
+  counted once, tied records.
+
+### Ninth data audit: forecast pages (2026-12-19)
+An independent audit of the Season Sim, Playoff Picture, Draft Race, Scenario Builder, Contention Windows and Buy Low /
+Sell High: the sims re-run in Node, the settled rules brute-forced, the regression flags rebuilt from the NHL API. What it
+found and what changed:
+- **Goalie shots against were estimated.** Buy Low / Sell High and the Player Rater used GAA x GP / (1 - SV%), which
+  assumes 60 minutes a game: up to 34% high for goalies pulled or in relief (Postava 125 vs his real 93), and 3 of 73
+  goalie flags came from it. The build now publishes this season's real shots against (`p.sa`, from the NHL goalie
+  summary it already reads); both pages use it and mark an estimate with "~" only when it is missing. Takes effect with
+  the next nightly build. The Rater's league GAA is now Σ GAA·GP / Σ GP.
+- **Settled spots ignored the head-to-head games left.** Clinched / eliminated was points-only: a team whose last game is
+  against a rival it has to pass can be out even when its maximum still reaches 8th. `DP.poExact` now checks every way
+  the remaining games can go (a max-flow test of whether the others' results fit under a cap; up to 4,000 combinations of
+  which teams finish above, otherwise left "alive"). In the auditor's week-24 case Wags is out, nbracken and mertin stay
+  alive, PuckLuck is in. Sampled soundness: 60 random late-season standings at each of two seeds, 372 eliminated and 588
+  clinched calls, none contradicted by 3,000 sampled finishes each. At most 6 ms.
+- **Other playoff formats in the sim** (Rules lab, commissioner what-ifs): with 6 teams the draft slots were never filled
+  (the page showed pick #0.0), and with 4 teams nobody reached "round 2" (it was counted only when a round had 4 games).
+  Both fixed; the bracket now comes from `DP.meta.playoffs.bracket` (config) instead of a hard-coded 1v8, 4v5, 3v6, 2v7.
+  The 8-team sim is unchanged byte for byte.
+- **Scenario noise.** A picked matchup was re-drawn from the main random stream, so every later draw moved and teams not
+  in the picked game changed by up to 1.7 points of title odds. Forced games now draw once from the main stream (so it
+  stays in step) and re-draw from a second stream: the other teams' simulated records are now identical with or without
+  the pick, uninvolved teams' title changes fell to 0.2-0.4 points (SD over 10 seeds), and the Draft Race win cost's SD
+  fell from 1.37 to 0.94 points. The Scenario Builder with no picks is now exactly the Season Sim (it used another seed);
+  the notes give the remaining noise (about 1 point, 2 for the teams in a picked matchup), and the Draft Race win cost is
+  shown to the whole point.
+- **Wording that didn't match the model.** The bracket hint and Rules section 16 said seeds come from the average seed;
+  they come from the projected category win % with each division's projected leader in seeds 1-2. "The pre-week
+  projection, so its numbers don't move during the week" was wrong: the nightly sim plays the whole week in progress
+  from that night's projection (not the score so far), so it moves with each nightly update (Rules, Standings, Playoff
+  Picture, dashboard tooltips). The Season Sim said "full 24-week season" and showed played weeks as projections: it now
+  says it starts from the real standings and shows played weeks' real W-L-T; its seed hint says playoff seed, not
+  standings place; its "Run again" no longer changes the odds on other pages.
+- **Tiebreak.** The sim splits exact ties by more category wins, then a coin flip; Fantrax doesn't publish its tiebreak
+  (it lists nbracken above nebsnave at 87-59-19). Now a labelled assumption on the Rules page, and the Standings
+  division cards keep Fantrax's order for exact ties (they used the projection).
+- **Contention Windows labels** came from unstated z-score cut-offs ("Now; core ages out fast", "Core peaks vs league
+  ..."). The Window column is now the seasons whose projected title share beats an average team's 1 in 14, as ranges
+  ("2026-27 to 2028-29", "2030-31 on", "Every season shown"), with the rule in the page header.
+- **Re-checked, no change:** the weekly odds' calibration (today's model, weeks 1-11: 57.3 favorite wins expected,
+  56.5 earned, Brier .157, best temperature 1.05).
+- **Checks.** check_season.js: the week-24 case, a sampled soundness check of settled spots, 6-team slots sum to 1 per
+  team and per slot, 4-team round 2 = final, a pick leaves other teams' records unchanged, no-pick Scenario = Season Sim,
+  goalie luck uses `p.sa`, Windows labels.
+
+### Tenth usability pass on the HQ (2026-12-19)
+A test run as a new manager taking over an orphaned team (Milwaukee Musketeers) a week before the holiday break: learn
+the league, find out what the team owns, make a plan and set week 13, on a desktop and a Pixel 7. The numbers agreed
+across pages; these were the problems and what changed:
+- **The lineup fix broke the roster limit.** The week 13 "4 changes" called up two minor-leaguers, which made 25 players
+  on an Active + Bench of 23, and the optimal bench took a third player from the Minors (a graduated MNR player, who can't
+  be sent back down once promoted). `E.lineup` now fills the bench from the active roster first. `E.lineupCheck` adds
+  `room` when the call-ups go past `E.rosterLimit()` (Fantrax's maxTotalPlayers): how many players have to go and the
+  cheapest moves from `E.roomMoves` (an injured player to IR, an MNR player not yet graduated to a Minors slot, else the
+  drop that costs least), the cap space after them, three other options and what the best lineup without call-ups
+  projects. The Team Hub lineup check, the compact check and the Dashboard to-do show it. An IR move for a player listed
+  day-to-day says it depends on Fantrax letting him into an IR slot. The note on promoting an MNR player says a graduated
+  one stays on the active roster for good.
+- **"Cheapest to drop" ignored dead cap.** The IR card and the Pickup Planner sorted by dynasty value, which put a $1.40M
+  dead-cap drop ahead of a free one and the team's two starting goalies first (each contract season's value is floored
+  at what dropping him would cost, so an overpaid player's dynasty value is about minus his dead cap: the lowest on the
+  team). `E.dropCost(p)` = dynasty value + the dead cap a drop leaves in each season, in wins at that season's price,
+  discounted like the dynasty value; for those goalies it comes to about 0, so ties are common. Drops are ordered by
+  `E.dropKey`: drop cost in half-win steps, then total dead cap, then how often he starts, then dynasty value.
+- **The Trade Finder's cap check ignored injured players' return** while the Team Hub's sell list counted it, so the two
+  disagreed on whether a buyer had room. Both now use the space once the IR players the projection brings back this
+  season return; the badge says when a deal fits today but not then.
+- **Rules page:** contract types defined (from the roster legend), the roster slots (23 Active + Bench, Minors and IR
+  outside it), when lineups lock (when the Fantrax period starts), team names instead of Fantrax codes for traded cap, a
+  plainer goalie-minimum line (what the site does first: Fantrax's scoring, GAA and SV% only), and a contents list for the
+  70 methods sections with a jump bar to the four parts of the page.
+- **Words a newcomer can't hover on a phone:** the Team Hub explains WAR and dynasty value under its tiles; free-agent
+  targets say what "+1.5 category wins" means; the win-now weight says ×1 is an average team's; the waiver badge reads
+  "waivers" (a "W" read like the Wins category); "market" now means only the trade value (the roster's "Market" column
+  is "Worth $", the cap dollars his WAR is worth, and the sell list says "dynasty value").
+- **Smaller fixes:** the Offseason Planner shows the seasons left on a deal, not the original term ("3y" for a deal with
+  two seasons left); the Weekly Preview's goalie-minimum risk says it assumes each team's best two goalies (Opponent
+  Scouting and Commissioner Checks use the goalies actually set); the hometown discount prints one amount at one
+  rounding; dead cap is named on the Dashboard and Team Hub cap tiles; the Team Hub and Draft Picks page list the picks a
+  team owns and the ones it traded away in words; the Dashboard shows "Start here" to a manager with a team picked until
+  the tour is opened or hidden; on a phone the Offseason Planner puts the contract before the decision column, the Team
+  Hub roster drops the owner column and brings salary, contract end and dynasty value next to the name, and Contention
+  Windows shows the season heat map first; the Trade Value Chart lists the asset before its tier and notes a pick
+  weight above ×1.5.
+- **Left as is:** four different win chances for one matchup (each one is labelled: the matchup page's own simulation,
+  best lineups on both sides, a tuned lineup against the set one, the Pickup Planner's after a pickup).
+- **Checks.** check_season.js: roster room for every team whose call-ups go past the limit (the count, no player the fix
+  starts, no graduated MNR sent down, IR then Minors then drops, drops in cost order, the note names each move), the bench
+  from the active roster, drop cost never below dynasty value and equal to it with no dead cap, the IR card and Pickup
+  Planner in cost order, the picks summary lists every pick, dead cap named in the tile.
+
+### Tenth data audit: the weekly decision pages (2026-12-19)
+An independent auditor recomputed week 13 (Dec 21-27, build of Dec 18) on the Weekly Matchup, the Team Hub lineup check,
+the Weekly Preview, Opponent Scouting, the Pickup Planner, the goalie planner and the Weekly Calendar from the data and
+the NHL schedule. Most numbers matched exactly: all 7 matchups in both lineup modes (category means, win/tie/loss,
+expected cats, goalie-minimum odds; largest difference 3e-16), each week-13 schedule against the NHL clubs' own (9 of 9),
+every team's optimal lineup (legal, injured players out, greedy-optimal), the roster-room notes for 12 of 14 teams, every
+Preview line, Scouting for 3 teams, the Pickup Planner's gains for 16 free agents and P(2+ goalie GP) for 14 teams in
+weeks 13 and 14. Fixed:
+- **The lineup check scored the two lineups under different injury rules.** The suggestion used the before-the-lock rule
+  (a day-to-day player counts as healthy) and the lineup as set used the locked-lineup rule (each game moves 40% of the
+  way from the return curve to certain), though nothing had locked. The same goalie started in both counted 1.44 games
+  on one side and 1.04 on the other, so nebsnave's "left on the table" read 1.01 categories where swapping lineups gained
+  0.58, and its goalie-minimum risk 44% as set against 22% for the same two goalies suggested (CGN 0.64 for 0.47, mertin
+  0.72 for 0.48). The locked-lineup rule was fitted on lineups that had locked (docs above, "Injuries week by week"), so
+  it now applies once the week has locked (`E.weekLocked(wi)`; `opts.locked` forces it for research scripts). Before
+  that a lineup as set is scored like a suggested one, the same as the matchup odds for weeks not locked. This reaches
+  the lineup check, its alerts (a fix flagged at 0.3 categories), the matchup page's "as set" mode, Opponent Scouting and
+  the Pickup Planner's view of the opponent.
+- **The Weekly Preview gave the second team 15 minus the first team's expected categories** (BULLIES-mcianfra 4.4-10.6,
+  should be 10.5). When both teams can miss the goalie minimum, both lose GAA and SV%, so the two sides don't add to 15.
+  `E.matchupProbs` now returns `bl` (both lose) with each category and `E.flipProbs` the other side's view; the Preview,
+  the War Room's luck meter, the season projection's second team (`E.expectedStandings`, at most 0.1 category wins a
+  team over the season) and the matchup page's bars (a grey "both lose" band) use it. The weekly calls kept by
+  tools/value_history.js now store both sides' expected categories (`DP.callExB` reads older calls as 15 minus).
+- **The baseline lineups (Weekly Calendar, home page, season projection) kept players the injury rule has out.** The
+  Calendar and Team Hub listed Chychrun (IR, no estimate) as a BHHC starter while the lineup check said to move him to
+  IR; home showed BHHC at 5.9 expected categories, the matchup 5.8. `E.leagueWeeks` now uses the injury rule for weeks
+  not locked, as the matchup pages do.
+- **A defenseman-listed dual F/D player was never placed at forward.** The forward pass skipped every D-listed player,
+  so Ian Moore (0.565 of weekly value) sat in week 14 while Kulich (0.465) started. The forward pass now takes dual
+  players left out of D.
+- **Pickup Planner and Team Hub disagreed on making room.** The Pickup Planner had its own status-only injury test, so
+  Lindholm (day-to-day / week-to-week) was a drop there and an IR move on the Team Hub, and the Minors candidates could
+  come in another order. It now uses the Team Hub's list (`E.roomMoves`) with the same "if Fantrax lets him into an IR
+  slot" note, and shows a drop's dead cap this season and over the deal.
+- **Labels:** Opponent Scouting's category column showed the win chance plus half the tie chance as "your chance to win"
+  (shutouts: 53% shown, 20% to win and 65% to tie); it now shows the win chance with the tie chance under it, and the
+  tags say they go by the expected result. The Pickup Planner's "Δ win" and Moves columns say the same. The goalie
+  planner's start share is the availability the model uses (recent starts with the preseason share mixed in), not
+  "proj GP ÷ 84"; its header uses the goalie's current NHL team. Rules 21 says drops go by what they cost to lose (dynasty
+  value plus dead cap), not "least dynasty value". "Optimal lineup by games played" (Calendar, Rules 41 and 52, Model
+  Scorecard, the tour) now reads "by weekly value (games × per-game value)": the optimizer ranks by category value, and
+  15 benched skaters in week 13 had more games than a starter. The Known limits line on injuries was out of date (the
+  season projection has used tonight's injury list since 2026-12-12).
+- **Checks.** check_season.js: before the lock the suggestion set as is scores exactly as the suggestion (every team),
+  the suggestion never scores below the lineup as set, `E.flipProbs` equals the matchup from the other side and the two
+  sides add to 15 less the categories both lose, the expected standings count each team from its own side, no baseline
+  starter the injury rule has out in a week not locked, no benched D-listed dual player worth more than a starting
+  forward (and a built roster where he must start at F), the Pickup Planner's room list equals the Team Hub's, the
+  weekly calls' second team, and the wording. check_weekly.js: a locked lineup counts a short-term listing's games up, a
+  lineup as set before the lock does not.
+
+### Eleventh data audit: the trade pages (2026-12-19)
+An independent auditor rebuilt the trade pages from the data with its own code (build of Dec 19): WAR, market value and
+surplus for 1,054 players, the dynasty paths and value for 1,314, the replacement levels, $/WAR (0.78543), the share of
+the season left (0.51007), the league-implied lens fit (28 trades; best setting cap 0, discount 5%, picks ×4, this season
+×2, error 2.547 against 3.965 for the model lens), all 126 future picks on both lenses, the win-now weights and tiers,
+seven Trade Machine deals, the Trade Finder in both modes, the Deadline page (hometown discount for 8 players), two
+player-page trade markets, three Compare pairs and Market Check (281 rows). Every value, price, probability and rank
+matched. Fixed:
+- **Counteroffers tried only the 36 cheapest pieces inside the limit.** In three of four test deals the best
+  counteroffers were outside them, so the Trade Machine printed "no single extra piece … makes this a gain" where four
+  pieces did (Gauthier for Sanderson + Cozens: Sergachev, Eklund, Tkachuk or Clarke). A team has at most about 46 pieces
+  worth trying and each re-score takes 1-2 ms, so the cut is gone. The limit itself (market value up to 3 × the losing
+  side's use-value shortfall + 2) was stated on the Rules page as "about three times the gap in market value"; the
+  wording now matches the code.
+- **The Value Chart's floor and ceiling on the league lens were the model lens's range moved by the difference.** That
+  kept the model's 15% discount and cap weight in the spread (Lane Hutson 40-63 where the bad- and good-case paths
+  valued on the league lens give 37-83; 56 of the top 306 ceilings off by 5+ points). `E.dvRange` now keeps the two
+  scenario paths and `E.dvRangeWith(p, L)` values them with the lens (`E.dvWith`); on the model lens it equals
+  `E.dvRange` exactly.
+- **The Trade Machine's projected standings compared an injury-adjusted "before" with an unadjusted "after".** Since the
+  tenth audit the baseline leaves out players the injury rule has out in weeks not locked; `E.weeksFor` (Trade Machine,
+  Title Path), `E.seasonCatWins` (use value) and the signing planner's "after" didn't, worth +0.1 to +0.2 expected
+  category points with no roster change (nebsnave's playoff odds 98.4 → 98.6). All of them now take `E.weekOpts(wi)`,
+  the one rule for a week the site picks a lineup for.
+- **Labels:** the Trade History scoreboard said 2026 picks count as an average pick in the round; a used pick counts as
+  the player drafted with it (the lens fit does use an average pick in the round, now stated in Rules 5 with the grid's
+  ranges and which edges the best setting sits on). The Trade Finder's cap badge read "$0.0M over cap" for $0.04M.
+  Compare's age row showed the Sep 16 age rounded to whole years (McDavid 30, today 29.9); it shows age today to one
+  decimal like the other pages. Rules 4 now says a season below replacement counts as 0 WAR.
+- **Checks** (check_season.js): counteroffers equal a brute-force search over all the giver's pieces in seven lopsided
+  deals, `E.dvRangeWith` on the model lens equals `E.dvRange` and keeps the value inside its range on any lens, rebuilt
+  weeks with no roster change give the baseline standings exactly and an unchanged roster gains nothing in use value,
+  and the wording.
+
+### Nightly sanity checks that failed Dec 20-22 (2026-12-22)
+
+The nightly publishes even when a check fails, so these showed only as warnings. Four were real bugs, one was the checks'
+week-end blind spot and the site's too. Each was reproduced on the data it failed on before anything changed.
+- **"A picked matchup leaves every other team's simulated record unchanged."** In `E.simSeason` a team-week with no goalie
+  game returned four random numbers early, shifting every later game and season. Which teams reach the playoffs depends on
+  the pick, and a playoff week now comes up empty as often as 7% of the time (BULLIES, week 27), so the pick moved
+  unrelated teams. The same noise was in every before/after comparison (trade odds, Title Path). A
+  team-week now always takes the same number of random numbers.
+- **"TommyG10: the lineup without call-ups is no better than the fix."** The optimizer picks by weekly value at an even
+  matchup, so it could call up a player who wins nothing against this week's opponent (Fowler for Sorokin: 9.329 expected
+  categories against 9.330 without him) and cost a roster spot. When call-ups go past the Active + Bench limit and don't
+  beat staying put by `E.WASH` (0.05 expected categories, since 2026-12-23), `E.lineupCheck` keeps the lineup without them.
+  Since later that day one floor for every page (`E.upFloor`: the lineup check, the lineup to beat the opponent, the Pickup
+  Planner), with room or without: 0.05, or 0.1 (`E.DROP_WORTH`, set by hand) for each player who has to be dropped.
+- **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
+  the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
+  bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)
+- **"Lineup regulars with 25+ GP are mostly above 80% availability."** The Dec 22 06:07 UTC build counted Carolina at Vegas
+  as played before the NHL's player stats for it were in, so every regular of both teams looked like he had missed it
+  (medians 0.82 and 0.80; 0.97 and 0.95 a build later). In a week not settled yet, `availability()` counts a team's games
+  only up to the most any of its players has. Replayed on the real reports with that game held back: both teams' medians
+  (everyone on them) were 0.755 and 0.698, as published, and are 0.895 and 0.825 with the fix (0.910 and 0.852 once the
+  game is in); with every game in, no player's number changes.
+- **The burst after a week ends (Dec 14 04:12 and Dec 21 04:05 UTC).** The build that runs when Sunday's games end counts the
+  week from the final scoreboard, but the week's files come with the morning build: every Sunday night the day-by-day chart
+  stopped at Saturday and the MVP race was a week short of the season log. The chart's last day is now the scoreboard's
+  final totals less the days on file (only if no other game day is missing), and the week's player lines come from the
+  scoreboard (`DP.scoreWeek`). It has no bench lines, so lineup regrets and the "Clean sheet" trophy wait for the morning.
+- **Checks.** check_season.js: the season simulated with one team's goalies gone (in the playoffs, then in two season weeks)
+  leaves everyone else's record alone; call-ups past the limit only when they beat staying put; the bench is the active
+  roster, healthy first; and the last finished week put back to the night it ended (flow, player lines, regrets; also an
+  estimated score, games still on, and a second missing day). check_avail.py: a game whose stats aren't in is nobody's
+  missed game, one that is in still counts, and a week that can't be read says nothing (it used to count as missed).
+
+## What needs me today, player quick view, jump anywhere (2026-12-23)
+- **assets/js/needs.js**: `DP.needs(team)` → { items, notes, next }, `DP.needsCard(team)` (your own team only; first card on the home
+  page and, under the header, on your Team Hub; also a My Page widget). Reads `E.lineupCheck` (kept by `DP.lineupChk` while no
+  slot changes), `DP.irCheck`, `E.teamCap`, `E.graduation`, `DP.wjcTodo` and score.json's `live.sg`. `items` are decisions, most
+  urgent first (rank); `notes` are facts nobody can act on now (past the graduation limit, World Juniors). A line with `sec` opens
+  the Team Hub on that card, whatever view was used last. The week in progress is locked, so it is never on the list. The home
+  page's hero keeps games today, the best pickup and the deadline (the old to-do list is still there if the card can't be made).
+- **assets/js/chat.js**: the same thing as text for the group chat (plan 9.6). `DP.chat.player/lineup/matchup/trade` build the lines from the
+  objects the page already has, `DP.chat.card(spec)` turns any `DP.shareCard` picture's rows into text (give the picture its own with `spec.chat`),
+  `DP.chat.btn(kind, arg)` is the button and `DP.chat.make[kind]` the page's own text for it. Team names, never codes; a player's link has `%2A` for `*`,
+  because chats read `*...*` as bold. `U.copy` does that to every address in what it copies (`U.noStars`), so all "Copy link"
+  buttons have it. Test: `tools/test/chat_check.js`.
+- **assets/js/step.js**: one step at a time (plan 9.10). `DP.steppers()` (called by the page observer in app.js) puts a ‹ and a › beside the
+  selects in `LISTS`; the neighbour is by number, because some week lists run newest first. A tap on a player's name remembers the list it was
+  in (its column in a table, else its list or card; only rows on the screen) in sessionStorage `dp_trail`, and `DP.trailBar(p)` draws
+  "‹ name, 3 of 48, name ›" in the quick view and on the player page. The full page steps with `location.replace`, so Back goes to the list.
+  Arrow keys only when nothing else uses them; a sideways swipe on the quick view, never from the screen's edge. Test: `step_check.js`.
+- **Prospects in the quick view:** any `a.plink` leading to `#/radar?p=<key>` or `#/draft?p=<key>` opens the panel (`DP.prosId(a)` in quick.js reads the link, so a page needs
+  nothing but the ordinary link). What it shows comes from `DP.quickFor.radar` (pages-radar.js) and `DP.quickFor.draft` (pages-draft.js), built from the full reports' own
+  functions. In step.js such a prospect's id is `radar:<key>` or `draft:<key>`. Watch lists of later drafts (links with `&y=`) go to the report. Test: `quick_check.js pros`.
+- **Safari and dropdowns:** Safari counts a dropdown's longest choice as part of the page's width. A label around a select, and `.stepper`, are clipped sideways on phones for
+  that reason (`overflow-x: clip` in app.css); a new wrapper around a select needs the same, or the page scrolls sideways there and nowhere else.
+- **Closed cards on a phone** (`data-fold="what is inside"` on a card, `foldCards()` in app.js, `[data-fold]` in app.css, 700 px and under): what
+  somebody opens is kept in `dp_folds` (page and heading without its badges and small print, or the card's id; the last 40), so a card opened on one player's page is open on the next one's. A card
+  that is drawn again needs `removeAttribute('data-fw')` first. `DP.unfold(el)` opens one for a link into it without keeping it. The line
+  should be the card's answer where there is one. Test: `folds_check.js`.
+- **assets/js/deals.js**: trades somebody keeps on the Trade Machine (plan 19.1), in `dp_deals` on this device only: the address's own `t` and `a`, who
+  had each piece, the day and what it was worth to the team then. `DP.deals.now(x)` says what is still to be made of it and what has happened since;
+  `DP.deals.news(team)` gives the to-do list its line when one can't be made any more. Worth is `E.tradeUse` under the model lens, worked out one deal
+  at a time after the page is drawn. Test: `deals_check.js`.
+- **assets/js/notes.js**: your own tags and notes on players (plan 9.4), in `dp_notes` on this device only. `DP.notes.tag(p)` gives a
+  tag only while it fits who owns him (untouchable / would trade: yours; target / not interested: anyone else's), so a trade never leaves
+  an old tag at work. `DP.notes.off(p)` is what every trade idea asks before it offers or suggests a player: the Trade Finder both ways,
+  "Search every team" (`DP.dealSearchUi`, whose "players I won't offer" are these tags now), the Team Hub's buy and sell lists (your own
+  page only). New trade tools should ask it too, and say how many were left out (`DP.notes.leftOut`). `DP.notes.mark(p)` is the sign in
+  `ui.pcell`, `DP.notes.box(p)` the buttons in the quick view and on the player page, `DP.notesList` the table. Test: `notes_check.js`.
+- **assets/js/mycats.js**: the categories a team gives up on purpose (plan 9.5), `dp_mycats` = { team: [category keys] }, five at most (the
+  four goalie ones and one more). `DP.mycats.on(team)` is what counts: the list for your own team, [] for any other, so no league-wide
+  number can pick it up. `DP.mycats.line(team, o)` is the line every page shows where it takes effect, with the picker and the off switch in it.
+  The sums are the ones the punt lens had (below, "Trade Finder punt lens"), not new ones:
+  - Trades (Trade Finder both ways, "Search every team", the Team Hub's buy and sell lists): `E.useValue(me, ..., punt)` on my side only.
+    A link's own `punt=` wins over the stored list. `E.tradeUse` and the Trade Machine count all 15.
+  - Free Agents: the kept categories of `E.gain` (`DP.mycats.kept`), as `E.useValue` counts this season.
+  - Pickup Planner (and the home page's best pickup): the same, with both lineups chosen by `E.withWeights` at 0 for the given-up ones.
+    Without that, a scorer who only starts once hits don't count showed no gain. The expected categories now and the win chances
+    stay on all 15, so they agree with the other pages.
+  - The lineup to beat an opponent (`DP.tunedLineup`, `opts.punt`): weight 0, and the best lineup by the kept categories. Its odds count all 15,
+    so they can be lower than the page's own number: that is what giving the category up costs.
+  - Category Insights: not a "Need", and your rank in it counts as average at worst for trade partners (`mySide`).
+  - Left on all 15: the Fantrax lineup check (Team Hub, What needs me today, alerts), because the alerts are sent from the server, which
+    doesn't know a choice kept on a phone, and both have to name the same players; it says so on the Team Hub. Also the Trade Value Chart.
+  - No "matters most" level: no tested method says how much extra a category should count, and the league counts them all the same.
+  Test: `mycats_check.js`.
+- **assets/js/quick.js**: `DP.quickOpen(id, event)` is what a tap on a `[data-pid]` name calls (app.js); `DP.quickView` draws the
+  panel, a class (`qv`) on the site's own dialog, so Escape, Back, the focus trap and `inert` are `ui.modal`'s. Its numbers come
+  from functions shared with the player page in player.js: `DP.seasonLine`, `DP.catFmt`, `DP.injLine`, `DP.dvRankText` (place in
+  dynasty value among all players and at the position, new on the player page too), plus `DP.formLine` and `DP.nextGames`.
+  Settings: `dp_quick` panel | card | page, `dp_quickEnter`. `DP.watchKey(p)`: the Radar's key for a prospect, the site id for
+  anyone else (the Watchlist tab has its own table for NHL players, with the dynasty value on the day they were starred).
+- **assets/js/jump.js**: the header search, moved out of app.js. `DP.jumpFind(text)` returns what the box lists; page names come
+  from the menu, their other words from `PAGE_WORDS` (app.js) and `MORE` (jump.js: add what people type here). A match in the name
+  beats one in the other words; letter slips (`DP.jumpSlips`: 1 for 4 to 6 letters, 2 for 7 or more) only count when fewer than
+  two things match as typed. Orders: "compare a and b", "trade for a", "watch a", "switch to a team".
+- Test: `node tools/test/quick_check.js` (parts `needs`, `view`, `jump`; about a minute).
+
+### Fantrax answers that can't be used (2026-12-22 and 23)
+
+The API key went in on December 22, so the live job and the nightly read Fantrax again. What each does when Fantrax answers
+wrong, late or not at all (tools/fantrax_api.py, tools/scoreboard.py, assets/js/live.js):
+- **A team missing from the answer** (`missing_teams()`): not used at all, by the nightly, the week's locked lineups or
+  fx.json. All 14 have to be there; a team left out would have been logged as about 45 drops.
+- **Another week than the one asked for** (`other_period()`): Fantrax names the period it answered for. Another one isn't
+  used by the locked lineups, the lineup regrets, fx.json and (since December 23) the nightly's `fetch_snapshot()` and the
+  source check. The nightly asks twice: next week's rosters for another week keep the whole last good snapshot; if only the
+  week being played is wrong, everything else is used and the last lineups on file stay under their own week. An answer that
+  names no period is used as before. Of the 259 snapshots in the repository that name a period, 258 have the one that was
+  asked for and the other is from before the code recorded it, so it refuses nothing on a normal night. Which week is next and which is on
+  is read once, so a lock passing between two requests can't skip a week. Never seen to happen; not testable against
+  Fantrax itself from here (check_fantrax.py uses made-up answers).
+- **HTTP 429, too many requests** (`_pause`, `pause_for()`): no Fantrax request until its Retry-After has passed, never
+  under 5 minutes or over an hour. Nothing sleeps: the live job goes on with the NHL part. Since December 23 `cached()`
+  (player ids, ADP, the league list) goes through `_fetch()` too, so the pause holds there and a 429 isn't tried again;
+  tools/qc_sources.js stops asking Fantrax after one. When Fantrax can't be read, `cached()` gives the last good answer on
+  file.
+- **The week's lineups can't be read** and an earlier run did read them: `kept_lineups()` takes them from the last
+  published score.json (lineups are locked for the week). An estimate is never kept that way, and never replaces real
+  lineups.
+- **Only the standings call fails**: fx.json keeps the last standings with the time they were read (`standingsAt`); the site
+  uses them only when they are newer than its nightly build.
+- **An error that quotes the request** is logged with the key blanked (`scrub()`).
+- **The status dot** shows the date of the last Fantrax read, not "Live", once that read is over 30 hours old.
+
+### The data gate (2026-12-23)
+
+`tools/data_gate.js`, the nightly's step before the commit. A source that sends nonsense (no rosters, half the players, all
+zeros) builds without an error, and twice that reached the site: November 19 (a report cut off at 100 rows) and
+December 16 (no rosters for two days, five builds). The gate compares tonight's files with the published ones (HEAD):
+- **Any file the nightly commits**: it has to parse and hold no NaN or Infinity, and no file of `data/` itself may be gone.
+- **data/league.js**: at least 100 players on teams, every team with players, real salaries, weeks, and NHL schedules in the
+  season. Then counts against the last build: players, each team's players, salaries, season totals in every category,
+  standings, schedule, moves, trades, finished weeks. In the season a team can lose half its players and the league 20%
+  before it trips; in the summer (contracts run out) 95% and 60%.
+- **The other files**: how many players, teams or games each holds, and whether a file is suddenly under 40% of its size.
+- **What goes back**: a broken extra (shot quality, EDGE, NHL moves, game logs, NHL standings, line changes, starting goalies,
+  draft tracker, Prospect Radar, Market Movers, simulation, source check, aging curves, comps) goes back to its last good
+  version alone, with its history in `raw/`, and the rest is published. Anything wrong with the core puts everything back, so
+  nothing is committed or deployed and the site stays on its last good day.
+- `--inputs` checks the Daily Faceoff injury and line lists before the build (scrape_dfo.py skips a team it can't read), so a
+  build goes on with the last good list. `--report` is the job's last step: if anything was held back the run fails and
+  GitHub emails, with what and why in the message. alerts.yml counts a failed refresh as one that ran, so it isn't retried.
+- **Publish anyway**: a real drop needs the box in Run workflow (`DP_ALLOW_SHRINK=1`, which also skips the older check in
+  `write_league()`). It lets smaller numbers through, never a file that doesn't parse, a NaN or empty rosters.
+- **Seasons**: counts are compared within one season and one Fantrax league id, so a new season's first build only has to meet
+  the minimums. They aren't compared with a published build that fails the minimums itself, so a repair always passes.
+- **Replay** (`--replay 400 --limits`, all 305 data commits on `main` after the first, 274 of them nightlies): 6
+  held, and all six are the real ones above (November 19 and the five blank builds of December 16). The repair of December 18
+  passes. On the nights that passed, season totals never fell under 98.7% of the last build's (limit 85%, or 60% in the
+  first weeks), players on teams 99.5% (80%), availability 94.5% (60%) and injury listings 92.4% (30%).
+- It takes about 2 seconds. A new data file is covered by the parse, NaN and size checks by itself; one that can fail alone
+  belongs in `groups()` (and `extras` for its counts), else it counts as core.
+- `node tools/test/check_gate.js`: each kind of nonsense, the summer, a renewed league, a new season, and the whole run in a
+  scratch repository (what goes back, what stays, exit codes).
+
+### Season totals, odds after a result, projected records (2026-12-23)
+
+- **What the projection fields are.** `p.p26` is a whole season at the rest-of-season rates, with GP = games so far + games
+  left. It is neither a player's season total nor what he has left, and pages that printed it as one were off (3+ goals for 68
+  skaters). `p.r` = those rates per game from here; `DP.finProj(p, i)` = the season total (so far + games left x p.r; a goalie's
+  GAA and SV% from his goals, minutes and shots so far plus the games left). WAR stays p.r over all his games on purpose.
+- **Check**: `node tools/test/check_proj.js` (a few seconds, no browser) draws Players and its CSV, every player page, Compare,
+  Leaderboards, Free Agents, Buy Low / Sell High, Hot & Cold and the Season Sim, and compares the numbers. It fails when a page
+  that isn't on its list starts reading `p26`.
+- **Odds after a win or a loss** (`stakes`, `stakesNext` in `E.simSeason`): each matchup of the next two weeks is set both ways
+  inside every simulated season, with the random numbers a Scenario Builder pick uses (one stream per season, matchup and side;
+  the playoffs replayed from the same point of the main stream), so `force`, the stakes and `DP.winCost` agree to the last digit.
+  Counting the seasons a team happened to lose in reads low, because a loss also says the season's strength draw was a weak one.
+  15,000 seasons, week 14 loss, counted / set: Book Hockey HC 66.9 / 71.1%, Wags8210 26.6 / 28.5%, Kalamazoo 86.6 / 88.0%.
+  Played for real (100 drawn week 13s with a loss put in the standings, 300 seasons from each): 76.3, 23.7 and 86.7%, ±0.5; set 76.3,
+  24.3 and 87.1%; counted 75.4, 22.0 and 85.8%. Redraws that can't change who is in (or this week, the seeds) are skipped; the
+  simulation takes about twice as long as without them (0.6 s against 0.3 s here), and what-ifs (`force`, `weeks`) leave them out.
+- **Projected record**: the expected result of every matchup left (`E.expStandings`), on the Season Sim's first view too. The average
+  of the simulated seasons can sit a category off it.
+
+## Fewer pages (staging, December 23, 2026)
+
+`docs/STAGING_REVIEW.md` says what and why; its "Built on staging" table says where each page is now and how to get it back.
+
+- **Old addresses**: `DP.MOVED` in `assets/js/app.js`, one line per old route: a function of the query and argument that gives
+  `[new route, query, argument]`. `render()` swaps the address in place (`replaceState`, so Back skips the old one). A query
+  key `at=<element id>` scrolls to that card, opens it when it is a closed block, and is taken out of the address.
+- **Saved names**: `DP.favs()`, `DP.tabRoutes()` and My Page's quick links go through `DP.routeNow()`/`DP.nowList()`, so an old
+  page saved on a phone shows the page it is now.
+- **Search**: `DP.SPOTS` (a page that is now part of another one) and `DP.OLD_NAMES` (a page put away) keep the old names findable.
+- **Put away**: `assets/js/parked/` holds the code of the dropped pages. Not loaded; `index.html` lists them. With its script line
+  back, `PARKED` in app.js puts the page in the menu and the search again, and its old address stops redirecting.
+- **A part that moved** (a tab or view of a page that still exists): `DP.MOVED_PART`, the same functions by route; null means it
+  stayed. `DP.linkNow('moves?team=SPG')` gives the new address of an old link (the update list's "Open" links use it).
+- **One time of the year**: `DP.inSeason(route)` hides Trade Deadline, World Juniors and Mock Draft from the menu, tabs and tour
+  outside their weeks; their addresses and the search always work. The playoff weeks open up the same way (so did the season review until it became the Record Book's first tab).
+- **Offseason**: compared player by player before the merge (December 23, 2026). The contract sheet's list of next summer's
+  decisions (`DP.offseason.act27`) and the planner's own (`E.nextDecision`) named the same 20 players, and the cap outlook, the
+  War Room's budgets and the planner's cap space were equal for all 14 teams, so one of each is left. `DP.sheetCalls()`
+  repeats the first comparison, and Commissioner Checks shows a note when the two lists differ. The War Room's own sale tracker
+  (`dp_auction27`) is gone: sales belong to the auction room.
+- **Smaller pieces**: `DP.starterGames()` (Season Grid's closed block, once a Schedule Tools tab), `DP.dataTools` (Commissioner
+  Checks, once on Data & Updates).
+- **Methods**: the notes on Rules & Methods are named after the page they are about now, and renumbered (the notes on NHL Team
+  Stacks, the Rankings Hub, the category pairs and the Punt Planner are gone with their pages; a page that comes back needs its
+  note back). Texts elsewhere say "section N": change them together.
+- **Unused code taken out** (December 23, 2026): functions, styles and local names nothing read, and from the build
+  `DP.offseason.hist26` and four rule notes (`irNote`, `deadCapNote`, `minorsNote`, `goalieMinCatsNote`: they stay in
+  config/league.json, where they explain the settings). Kept: `legacy/`, the fantasy app (`fx-*.js`), `fa/`, `prospects/` and
+  `shinylive-sw.js` (they catch old links).
+- **Test**: `node tools/test/moved_check.js [route]`. Every key of `DP.MOVED` and `DP.MOVED_PART` needs a line in its CASES.
+
+### What's different: for a manager who knew the old menu (December 23, 2026)
+
+In `assets/js/pages-tour.js`; what a regular stumbled over is in `docs/wip/habits.md`.
+
+- **Who**: `DP.noteOld()` runs before `DP.noteVisit()` at the start of every visit. A device with a `visitAt` from before gets
+  `newlook: { at }`, a new one `{ fresh: 1 }`, for good. `DP.newLookDue()` is true until "Got it" or for three days, then `{ at, ok: 1 }`.
+- **The note**: `DP.newLook()` puts it under the heading of the page the site opens on (Home, or the start page). Five lines
+  (`fiveThings`), and the starred pages and phone tabs that have another name now. While it is due, Home leaves out "New on the
+  site" and "Start here"; reading it also marks the updates so far as seen (`newsTop`), so nobody gets a second box.
+- **Later**: the same five lines and "Where did it go?" are a card on Start Here (`#/tour?at=tour-went`, the list alone
+  `?at=went-list`). The menu links the list for 60 days, the search always ("Where did it go?").
+- **Old addresses**: `DP.sayMoved()` says "Season Sim is part of Playoff Picture now." once per old page (`went`).
+- **Search**: an old name typed in full (`WENT` in pages-tour.js) comes first; for a page put away the row says "instead of
+  Market Check".
+- **Team Hub**: its view buttons stay under the header on a phone (as the old jump bar did), and a tap goes to what it shows
+  when that starts below the screen (`ui.views`). `ui.headH(t)` = how much of the top is taken; use it when scrolling to something.
+- **Test**: `node tools/test/newlook_check.js`.
+## Model checks on 12 weeks (2026-12-23)
+
+What each means for a manager is in `docs/wip/model-changes.md`. Ranges are 90%, resampling matchups by week, players, goalies,
+teams or trades. One rule: a change has to beat today's model on data it wasn't fitted on.
+
+### Were the odds right?
+`tools/research/asof.py` rebuilds the season-to-date projection as of any past day from the game logs, the counted Cor and
+`p.pre` (its self-check rebuilds tonight's to 0.1% of the rate); `asof_weeks.py` writes rates, availability and opponent factors
+at each lock; `calib_weeks.js --score --season --inj --asof` runs today's engine on them; `odds_check.py` scores the result.
+- 84 matchups, weeks 1-12. Log loss / Brier: 50/50 0.693 / 0.229; better record so far (fitted on the other weeks) 0.647 /
+  0.204; the site's calls as made 0.547 / 0.168, slope 0.76 (0.59-0.98); today's model 0.511 / 0.151, slope 1.15 (0.89-1.50),
+  locked lineups 0.523 / 0.154. Weeks 11-12, after December's fits: 0.492 / 0.160 (locked 0.360 / 0.102).
+- Scoring the locked lineups with the lineup-already-set injury rule (`locked: true`) in calib_weeks.js corrects the earlier runs.
+- 1,260 category calls: slope 1.00 (0.83-1.19). No skill in PIM (0.28) and Tk (0.21), little in G and SHO; A too unsure (1.68,
+  1.22-2.34). A steady factor per category wouldn't hold: Pt-D, A and STP ran 4-9% over the projection to week 10 and 4-10%
+  under it after.
+- Mid-week odds (`calib_days.js`, 497 points): slope 1.11 (0.87-1.41). Blk (1.37) and 2G+A (1.32) are still a bit unsure.
+- **Season simulation, tested, not used.** From each lock, the odds of a playoff spot after week 12 and the size of the error in a
+  team's category points (`season_noise.py`). The error summed over h weeks grows like 2.3^2 h + 1.05^2 h^2: a lasting error of
+  1.05 points a week (0.25-1.51), and `noise` 0.035 in `E.simSeason` stands for 0.43. A value picked on weeks 1-6 (about 0.06)
+  described later weeks better, and the odds' Brier went from 0.118 to 0.112, but resampling teams the change is -0.015 to
+  +0.001 and it helps 5 of 14. Rerun after the regular season; if it holds, 0.06 is the value to try.
+
+### Toward players with his ice time
+`ROS_ICE` in `tools/build_data.py` (published as `league.ros.ice`). The plain pull of `ROS_SHRINK` brought fantasy starters toward
+an NHL average full of third-liners: over the locks of weeks 3 on, skaters in locked lineups did 1.07 (Pt-D), 1.09 (A), 1.09 (STP),
+1.05 (SOG) and 1.07 (G) times their projection. Now Pt-D, G, A, SOG, STP and Tk are pulled toward a line per position on ice time
+and power-play time per game (1.04, 1.06, 1.06, 1.03, 1.05).
+- This season (`ros_refit.py`): games after the locks of weeks 11-12, error against the plain pull 0.976 Pt-D, 0.982 G, 0.987 A,
+  0.976 SOG, 0.987 STP, 0.990 Tk; strengths fitted on locks 4-9 alone gave 0.966-0.987. Three past seasons (`ros_past.py`, a
+  5/4/3 average of the seasons before standing in for Fantrax's projection): 0.90-0.97 over the rest of the season.
+- Matchup log loss 0.519 -> 0.511 (-0.013 to -0.003), locked lineups 0.532 -> 0.523 (-0.014 to -0.004).
+- Not used: other k's (0.99-1.01 on later weeks); blocks (one past season 0.89, the other two 1.01-1.05); PIM, hits, Cor. In past
+  seasons hits wanted k 5-10, this season's locked lineups didn't.
+- Values: owned players move 0.4 points on average, Schaefer +7, Drysdale +6. `tools/model_breaks.js` finds the date
+  of the first night with it by itself. `node tools/test/check_season.js` needs data from the same build in all files (league, career, sim, values).
+
+### Injuries and goalies again
+- `injury_return.py --check`: curves as known on December 11, scored on the 681 player-nights since: 2.49 games missed expected, 2.44
+  actual. Against November 1's curves the error is 0.960 (0.925-1.005), against December 1's 1.020 (1.004-1.041): more nights no
+  longer help the first ten games, only longer follow-up changes the tail (Months 17.4 -> 21.1 of the next 54). Rewritten with
+  games to December 21.
+- `goalie_ros.py`: k 5, lam 0.9 for goalies' starts is still the best of 35 settings, over two weeks and to the last game; the ten-week
+  window (`AV_WEEKS`) costs nothing (0.996). k 20 and the pulls for W, GAA, SV% and SHO: refits 0.97-1.03 on later weeks and
+  0.96-1.03 on held-out past seasons (`ros_past.py --goalies`), every range across 1.
+
+### Shot quality in the goals projection: waiting for data
+data/mp.js is in git only since December 12. `moneypuck.py` now files the first download of each week in
+`raw/<season>/moneypuck/<Monday>.json` (`--backfill` did the first three from git). With eight or so (early February): add
+individual expected goals as a third kind of evidence next to goals and shots x normal SH% in `asof.py`, fit the mix on the early
+weeks, and score the goals after the later ones as `ros_refit.py` does.
+
+### The trade lens on trades it hasn't seen
+`lens_check.js`, 28 trades, none new since the last fit. Mean squared imbalance per trade: leave one out 0.105 against 0.135 for the model
+lens (difference -0.074 to +0.014); fitted before this season, 0.134 against 0.265 on this season's four. Resampled, picks land
+on x2-x8 in 84% of the fits and cap on 0 in 84%. `--wide` (this season to x4, no yearly discount) gives 0.095, better by 0.001 to
+0.020, but sits at the edge again and nearly doubles the grid a phone has to work through. Not used; rerun after the deadline.
+
+### How far off is an auction estimate?
+`auction_range.js`. The range (`E.auction.lo`/`hi`, the middle half of price / model) was measured on one auction, so it is checked on the
+other: the 148 deals of the 2025 auction still on the sheet, valued from the three seasons before it (its own k, 0.357 against
+0.152: every team had a whole cap). 52% inside, 84% inside the 10th-90th percentile range. By price (each auction's own spread): 29%
+inside under $5M, 84% over $10M. A spread growing with price^0.25 scored better inside the 2025 auction (7.54 against 8.34,
+-1.01 to -0.58) and the same inside 2026's, but carried from 2026 to 2025 it held only 22%, so one multiplier stays. The words
+come from `E.auctionOff()`; the 2025 deals of one year have run out, so cheap players there are untested.
+
+### Days ahead and bad data (2026-12-23)
+
+- **The fantasy playoffs.** Fantrax's schedule stops at the regular season, so the site works out the rest: `E.poSeeds()` (the
+  final standings, division winners in seeds 1-2; null until every regular week is in), `E.poPairs(wi)`, `E.poScore`,
+  `E.poWinner` (level goes to the higher seed: our assumption, Fantrax has the official result), `E.champion()`. `E.weekGames(n)`
+  gives any week's matchups, playoffs included: use it, not `DP.meta.h2h`. `DP.poStatus(team)` says how a season stands in
+  words; `E.poOut(team)` is true for a team with nothing left to play (no lineup advice, no lock reminders). The season
+  simulation starts from these results; before the playoffs its numbers are unchanged (`presim.js --check`).
+- **After the trade deadline** a deal can't help this season: `E.nextOnly()` is true until next season's data, and
+  `E.tradeL(lens)` drops this season's value from a lens.
+- **A file that didn't load**: `DP.dataNote()` in app.js puts a note on every page when one of the first files is missing or cut
+  off, a part of data/league.js is gone (a roster, the standings, the finished weeks), or the last refresh is over 30 hours old.
+  Files a page asks for itself are listed in `LAZY` there: add a new one, and its failure is named on the page by itself.
+- **Checks**: `node tools/test/days_check.js` (the browser's clock and the data moved to the days ahead: locks, a day without
+  games, deadline night, the playoffs, the summer, the next season, three time zones) and `node tools/test/baddata_check.js`
+  (each file missing, cut off, empty, old, or with a part gone). Both take the parts to run as arguments and need Playwright.
+
+### Pages that disagreed, dead links, random use (2026-12-23)
+
+Three checks read the pages as a member sees them, not the data behind them.
+- **`agree_check.js`** reads about 94,000 values off the rendered pages (all 14 teams, 60 players on their own pages and in
+  Compare, every player in the tables) and compares 16,700 facts shown on two or more pages. Two numbers agree when both can
+  be one value rounded; two different numbers with the same decimals don't. `MUST` holds on how many pages each main fact is
+  read: when a page is rebuilt and its reader goes blind the check fails; `--where` shows which pages it reads.
+- **`links_check.js`** presses each kind of button once a page and opens every different place the links go.
+- **`monkey_check.js`** starts every page from fresh browser data and its own seed, so one line replays a finding.
+
+What they found, fixed at the cause:
+- **One matchup, several win chances.** The Matchup page drew 6,000 weeks, the Preview 3,000, Scouting 4,000, Pickups 2,500
+  and Elo 1,000, each with its own seed: 38% and 40% for one pair of lineups, 29% and 32% side by side for another. Every
+  page goes through `DP.weekSim()` now (`DP.WEEK_SIMS` weeks, the Preview's seed, in the schedule's order), and so does the
+  Model Scorecard's nightly record.
+- **Two teams in 7th.** Home and the Team Hub gave exact ties the same place; `DP.standPlace()` keeps Fantrax's order.
+- **Values rounded twice** (4.345 kept as 4.35, shown as 4.4): `DP.valueNow()`.
+- **Cap space** rounded up to $8.8M where the team has $8.75M; a lineup fix worth "+0.1 (7.7 → 7.7)"; Cor as "11.0".
+- **CSV files with numbers nobody has**: a column sorts by a number or word of its own, and for a missing value that is a
+  stand-in (-99 ice time change, 199.5 wins to clinch, "zz" for a free agent). `ui.table`'s CSV now has what the page shows
+  there: its words, or nothing for a dash. Teams are sorted, searched and exported by name; "Kalamazoo" in the search box
+  used to find nobody, because the rows carry the Fantrax account.
+- **CSV and page say the same** (Dec 23): a tester's file had 4 where the page said "31 RFA". Many columns sort by something that
+  only stands in for what they show (a record by its win %, a seed by its negative). One answer for each column now (`csvCol()` in
+  ui.js): the exact number, when that is the first number its cells show (rounded, as a share, in millions, as minutes), otherwise
+  the words on the page. A column nothing sorts by has its words too. `tables_check.js` compares every CSV with its page.
+- **Copy link** next to Save view (tables.js): shown as soon as a table isn't as the page opens it. The address bar has never known
+  the filters, so a copied address opened 911 players instead of the eight on screen.
+- **Links**: a "%" that isn't a code left the site on "Loading"; a team not in the league broke the Signing Simulator; a
+  news note led to "Player not found"; a week the season doesn't have (w=0) broke four pages.
+- **Sideways scroll**: the header between 521 and 720 px, the phone's search list once the keyboard was put away, and the
+  Matchup page's lineups between 861 and 1280 px. Measure it on a phone as `scrollWidth` against the width that was set:
+  with Playwright's `isMobile`, `innerWidth` grows with the page and hides it.
+
+### Everyone can use it, and no page got slower (2026-12-23)
+
 **`a11y_check.js`** opens every page and a running practice auction on a phone and a computer, in both themes. What it and axe
 found after the new look:
 - **The keyboard lost its place** after sorting a table or "Show more" (back to the top of the page). In Chrome and Edge an arrow
