@@ -241,6 +241,18 @@ if yaml:
     ok(j["refresh"]["continue-on-error"] is True and j["verdict"]["needs"] == "refresh" and j["verdict"]["if"] == "always()" and "continue-on-error" not in j["verdict"], "the refresh never fails its run; the verdict can")
     ok(j["refresh"]["steps"][0]["with"]["ref"] == "main", "the refresh builds on main as it is now, not on the commit it was queued with")
     ok(j["refresh"]["steps"][-1]["if"] == "always()", "the notes are handed over whatever happened")
+    # built and saved, but not on the site: noted, so nobody is told "the site's data is current" (GitHub's own rules for `if`)
+    at = [i for i, x in enumerate(j["refresh"]["steps"]) if "didn't get onto the site" in x.get("run", "")]
+    ok(len(at) == 1 and at[0] > max(i for i, x in enumerate(j["refresh"]["steps"]) if "deploy-pages" in x.get("uses", "")), "a refresh that didn't reach the site is noted, after the last try")
+    for what, changed, tries, saved, want in (("deployed", "true", ["success", "skipped", "skipped"], "success", False), ("deployed the second time", "true", ["failure", "success", "skipped"], "success", False), ("the last time", "true", ["failure", "failure", "success"], "success", False),
+                                              ("refused three times", "true", ["failure"] * 3, "success", True), ("the upload stopped before it", "true", ["skipped"] * 3, "success", True), ("nothing new", "false", ["skipped"] * 3, "success", False), ("saving it stopped", "", ["skipped"] * 3, "failure", True), ("the build stopped", "", ["skipped"] * 3, "skipped", False)):
+        now = dict(zip(("steps.deployment.outcome", "steps.deployment_retry.outcome", "steps.deployment_last.outcome"), tries), **{"steps.commit.outputs.changed": changed, "steps.commit.outcome": saved, "always()": True})
+        says = j["refresh"]["steps"][at[0]]["if"].replace("&&", " and ").replace("||", " or ") if at else "None"
+        for k in sorted(now, key=len, reverse=True):
+            says = says.replace(k, repr(now[k]))
+        ok(eval(says, {"__builtins__": {}}) is want, f"a refresh whose data was {what}: {'noted' if want else 'nothing to note'}")
+    note = re.search(r'publish "([^"]+)"', j["refresh"]["steps"][at[0]]["run"]).group(1) if at else ""
+    ok(red(nights([{"p": {"publish": note}, "event": "push"}])[0]) == [0] and red(nights([{"p": {"publish": note}}])[0]) == [], "... told at once to the person who started it, not to anybody after one night")
     # the build step itself, with stand-ins for every program it starts: what tools/build_data.py says on its first and second try
     step = next(x["run"] for x in j["refresh"]["steps"] if x.get("id") == "build")
     for what, says, want, tries, noted in (
