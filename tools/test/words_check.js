@@ -53,7 +53,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   r = await find('ward'); ok(!r.some((x) => /what it means/i.test(x)), '"ward" is a player\'s name, not a word'); r = await find('injuries'); ok(/^pages$/i.test(r[0]), '"injuries" opens the page first'); r = await find('trade'); ok(/^pages$/i.test(r[0]), '"trade" too');
   await p.evaluate(() => { document.querySelector('#gsearch').value = ''; document.querySelector('#gsearch').blur(); });
   // other pages: nothing breaks, something is explained
-  for (const h of ['home', 'team/ROO', 'matchup', 'cap', 'radar', 'cats', 'race']) { await open(h); await p.evaluate(() => DP.wordsHere()); await p.waitForTimeout(250); s = await panel(); ok(s && s.d.length >= 2, `${h}: ${s ? s.d.length : 0} explained (${s ? s.d.slice(0, 6).join(', ') : ''})`); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${h}: nothing sticks out`); if (h === 'cap') await shot('cap'); await shut(); }
+  for (const h of ['home', 'team/ROO', 'matchup', 'cap', 'radar', 'cats', 'race']) { await open(h); await p.evaluate(() => DP.wordsHere()); await p.waitForTimeout(250); s = await panel(); ok(s && s.d.length >= 2, `${h}: ${s ? s.d.length : 0} explained (${s ? s.d.slice(0, 6).join(', ') : ''})`); ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${h}: nothing sticks out`); if (h === 'cap') await shot('cap'); await shut(); }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); srv.close(); console.log(`${n - bad}/${n} word checks passed`); process.exit(bad ? 1 : 0);
 })();

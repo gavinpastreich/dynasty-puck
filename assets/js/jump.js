@@ -143,6 +143,7 @@
   var ORDER = { word: 0.5, page: 0, team: 1, act: 2, player: 3 }, MAX = { word: 2, page: 5, team: 5, act: 4, player: 10 }, HEAD = { word: 'What it means', page: 'Pages', team: 'Teams', act: 'Actions', player: 'Players' };
   var recent = U.store.get('jump', null); if (!Array.isArray(recent)) recent = (U.store.get('recent', []) || []).map(function (id) { return 'player:' + id; });
   var note = function (key) { if (!key) return; recent = [key].concat(recent.filter(function (x) { return x !== key; })).slice(0, 8); U.store.set('jump', recent); };
+  DP.recentPlayers = function (n) { return recent.map(function (k) { return /^player:/.test(k) ? DP.E.byId[k.slice(7)] : null; }).filter(Boolean).slice(0, n); };
   DP.noteRecent = function (id) { note('player:' + id); };   // called wherever a player's card or page opens
 
   // the results for what is typed, in groups: the group with the best match first

@@ -798,7 +798,7 @@ if (PART) (async () => {
       await gp.goto(URL + 'live'); await gp.waitForTimeout(3500);
       const txt = await gp.$$eval('.lv-net', (els) => els.map((e) => e.innerText).join(' | '));
       ok(txt.indexOf(mod.name) >= 0 && /confirmed starter/.test(txt) && /Daily Faceoff/.test(txt), 'starting goalies: the live card shows the confirmed starter and the source (' + txt.slice(0, 140) + ')');
-      ok(await gp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'starting goalies: no sideways scroll on a phone');
+      ok(await gp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'starting goalies: no sideways scroll on a phone');
       ok(gerr.length === 0, 'starting goalies: no page errors (' + gerr.slice(0, 2).join(' | ') + ')');
       await gc.close();
     }

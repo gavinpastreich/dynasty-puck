@@ -96,7 +96,7 @@ async function run(width) {
     if (step % 25 === 0) {
       // a wide page also names the innermost elements that stick out past the screen, to find the culprit
       const w = await page.evaluate(() => {
-        const r = location.hash.split('?')[0]; if (document.documentElement.scrollWidth <= innerWidth + 1) return '';
+        const r = location.hash.split('?')[0]; if (document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1) return '';
         const out = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 2 && ![...e.children].some((c) => c.getBoundingClientRect().right > innerWidth + 2))
           .slice(0, 3).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : '') + ' "' + (e.innerText || '').slice(0, 60).replace(/\s+/g, ' ') + '"');
         return r + ' (' + document.documentElement.scrollWidth + ' px)' + (out.length ? ' sticking out: ' + out.join(' | ') : '');

@@ -81,7 +81,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(/Still on this roster, not won or kept here/.test(await text(cm, `#aur-ent [data-entt="${T2}"]`)), 'a player whose deal ended but who is still on a roster is listed to take off');
   await cm.locator('#aur-ent').screenshot({ path: path.join(SHOTS, 'entry.png') });
   await ph.locator('#aur-ent details summary').first().click(); await ph.locator('#aur-ent').screenshot({ path: path.join(SHOTS, 'entry-phone.png') });
-  ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'it fits a phone');
+  ok(await ph.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'it fits a phone');
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
   await browser.close(); console.log((fail ? '❌' : '✅') + ' the Fantrax entry list in the browser: ' + pass + ' passed, ' + fail + ' failed');
   srv.kill(); process.exit(fail ? 1 : 0);

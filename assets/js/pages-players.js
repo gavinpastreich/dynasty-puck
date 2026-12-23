@@ -151,7 +151,13 @@
       var h = '<div class="page-head"><h1>' + ui.icon('compare') + 'Compare players</h1><p class="sub">Up to four players side by side. Add from any player card (＋ Compare) or search here.</p></div>';
       h += '<div class="controls"><label>Add player <input type="search" id="c-q" placeholder="Type a name…" list="c-list" aria-label="Add player to compare"></label><datalist id="c-list">' + E.P.slice().sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 900).map(function (p) { return '<option value="' + esc(p.n) + '">'; }).join('') + '</datalist>' +
         '<button class="btn sm ghost" id="c-clear">Clear</button>' + (ps.length ? '<button class="btn sm" id="c-share">' + ui.icon('link') + 'Copy link</button>' : '') + '</div>';
-      if (!ps.length) { el.innerHTML = h + '<div class="callout">Nothing to compare yet. Add players above.</div>'; wire(); return; }
+      // one tap instead of typing: who you looked at last and who you watch; with somebody in the list, players like the first
+      var inIt = function (p) { return ids.indexOf(p.id) >= 0; }, chips = function (t, L) { return L.length ? '<p class="cmp-add"><span class="small muted">' + t + '</span> ' + L.map(function (p) { return '<button type="button" class="btn sm" data-addc="' + esc(p.id) + '" aria-label="Add ' + esc(p.n) + '">+ ' + esc(p.n) + (p.gm ? ' ' + U.teamBadge(p.gm) : '') + '</button>'; }).join(' ') + '</p>' : ''; };
+      if (!ps.length) {
+        var seen = DP.recentPlayers ? DP.recentPlayers(6) : [], w = DP.watch ? E.P.filter(function (p) { return seen.indexOf(p) < 0 && DP.watch.has(DP.watchKey(p)); }).slice(0, 6) : [];
+        el.innerHTML = h + '<div class="card"><h2>Nobody to compare yet</h2><p class="small muted">Type a name above, or tap one of these.</p>' + chips('Looked at lately', seen) + chips('Your watchlist', w) + (seen.length || w.length ? '' : chips('The most valuable', E.P.filter(function (p) { return p.gm; }).sort(U.by(function (p) { return p.DV; }, true)).slice(0, 6))) + '</div>'; wire(); return;
+      }
+      if (ps.length < 4) h += chips('Like ' + esc(ps[0].n) + ':', DP.similarPlayers ? DP.similarPlayers(ps[0], 8).map(function (x) { return x.p; }).filter(function (p) { return !inIt(p); }).slice(0, 4) : []);
       var row = function (label, f, best) {
         var vals = ps.map(f), nums = vals.map(function (v) { return typeof v === 'number' ? v : null; });
         var valid = nums.filter(function (v) { return v !== null; }), top = best === 'min' ? Math.min.apply(null, valid) : Math.max.apply(null, valid);
@@ -161,7 +167,7 @@
           return '<td class="num' + (isBest ? ' hot' : '') + '">' + (typeof v === 'number' ? U.fmt(v, dec !== null ? dec : Math.abs(v) < 10 && v % 1 ? (label.indexOf('SV') >= 0 ? 3 : 1) : 0) : (v || '–')) + '</td>';
         }).join('') + '</tr>';
       };
-      h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th><span class="sr-only">Stat</span></th>' + ps.map(function (p) { return '<th class="num cmp-h">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm ? U.teamName(p.gm) : 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
+      h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th><span class="sr-only">Stat</span></th>' + ps.map(function (p) { return '<th class="num cmp-h">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm ? U.teamName(p.gm) : 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove ' + esc(p.n) + '">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
       h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return p.ct + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
         row('WAR (' + DP.sy(0) + ')', function (p) { return p.r ? +p.WAR.toFixed(1) : null; }, 'max') + row('Market value $M', function (p) { return +p.mkt.toFixed(2); }, 'max') +
         row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + row('Dynasty (league lens)', function (p) { return +E.dvWith(p, E.fitLeagueLens()).toFixed(1); }, 'max') +
@@ -193,13 +199,18 @@
       function wire() {
         var inp = U.qs('#c-q', el);
         inp.addEventListener('change', function () {
-          var p = E.P.find(function (x) { return x.n.toLowerCase() === inp.value.trim().toLowerCase(); });
-          if (p) { if (DP.cmp.indexOf(p.id) < 0) DP.cmp.push(p.id); if (DP.cmp.length > 4) DP.cmp.shift(); U.store.set('cmp', DP.cmp); DP.go('compare'); DP.render(); }
+          var t = inp.value.trim(); if (!t) return;
+          var p = E.P.find(function (x) { return x.n.toLowerCase() === t.toLowerCase(); }) || (DP.jumpFind(t).filter(function (x) { return x.p; })[0] || {}).p;   // a last name will do, and a slip or two
+          if (p) add(p.id); else U.toast('No player found for "' + t + '"');
         });
+        // a list opened from a link or the search ("compare makar and hughes") is kept, and becomes yours with the first change
+        function put(L) { DP.cmp = L.slice(-4); U.store.set('cmp', DP.cmp); if (hsh.q.ids) DP.go('compare'); else DP.render(); var i = U.qs('#c-q'); if (i && window.matchMedia && matchMedia('(hover: hover)').matches) i.focus({ preventScroll: true }); }
+        function add(id) { if (ids.indexOf(id) >= 0) { inp.value = ''; return U.toast(E.byId[id].n + ' is already here'); } put(ids.concat(id)); }
         U.qs('#c-clear', el).addEventListener('click', DP.clearCmp);
         var sh = U.qs('#c-share', el);
         if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(',') }); U.copy(url, 'Link copied'); });
-        el.addEventListener('click', function (e) { var b = e.target.closest('[data-rmc]'); if (!b) return; DP.cmp = DP.cmp.filter(function (x) { return x !== b.dataset.rmc; }); U.store.set('cmp', DP.cmp); DP.go('compare'); DP.render(); });
+        U.qsa('[data-rmc]', el).forEach(function (b) { b.addEventListener('click', function () { put(ids.filter(function (x) { return x !== b.dataset.rmc; })); }); });
+        U.qsa('[data-addc]', el).forEach(function (b) { b.addEventListener('click', function () { add(b.dataset.addc); }); });
       }
     }
   };

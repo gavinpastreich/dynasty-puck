@@ -120,7 +120,7 @@ const fm = (c) => '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M', add = (L, f) =>
   ok(await mg.evaluate(() => document.querySelectorAll('#arc .mine-li').length) > 0, 'with that manager\'s own team marked');
   ok(!secret(await whole(tv)).length && !secret(await whole(mg)).length, 'no private max or queue on the page, the manager\'s own included', secret(await whole(tv) + await whole(mg)));
   ok(!JUNK.test(await whole(tv)), 'no stray values in the text');
-  const over = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(await over(tv) <= 1 && await over(cm) <= 1, 'nothing off the side on a phone or a computer');
+  const over = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(await over(tv) <= 1 && await over(cm) <= 1, 'nothing off the side on a phone or a computer');
   await tv.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); ok(await over(tv) <= 1, 'nor with the text at 200%', await over(tv)); await tv.evaluate(() => { document.documentElement.style.fontSize = ''; });
   if (SHOTS) for (const [n, p] of [['phone-light', tv], ['phone-dark', mg]]) await p.screenshot({ path: path.join(SHOTS, `recap-${n}.png`), fullPage: true });
 

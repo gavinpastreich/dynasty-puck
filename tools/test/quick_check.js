@@ -128,7 +128,7 @@ PARTS.needs = async (open) => {
     await page.goBack(); await page.waitForTimeout(500);
     ok(await page.evaluate(() => /^#\/(home)?$|^$/.test(location.hash) && !!document.querySelector('.needs')), 'needs: Back returns to the home page');
   }
-  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'needs: no sideways scroll on a phone');
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'needs: no sideways scroll on a phone');
 };
 
 PARTS.view = async (open) => {
@@ -164,7 +164,7 @@ PARTS.view = async (open) => {
   ok(cmp.n >= 38 && !cmp.bad.length, 'view: ' + cmp.n + ' random players, every number the same as on the player page', cmp.bad.slice(0, 8));
   ok(cmp.keys === 0, 'view: watchlist keys match the Prospect Radar\'s', cmp.keys);
 
-  const st = () => page.evaluate(() => { const b = document.getElementById('modal-bg'), m = b.querySelector('.modal'), r = m.getBoundingClientRect(); return { open: b.classList.contains('open'), qv: b.classList.contains('qv'), name: b.querySelector('h2') ? b.querySelector('h2').textContent : '', l: Math.round(r.left), t: Math.round(r.top), r: Math.round(innerWidth - r.right), bt: Math.round(innerHeight - r.bottom), full: !!b.querySelector('table.pstat'), hash: location.hash, y: Math.round(scrollY), sw: document.documentElement.scrollWidth - innerWidth, inside: b.contains(document.activeElement), foc: document.activeElement.dataset ? document.activeElement.dataset.pid || '' : '' }; });
+  const st = () => page.evaluate(() => { const b = document.getElementById('modal-bg'), m = b.querySelector('.modal'), r = m.getBoundingClientRect(); return { open: b.classList.contains('open'), qv: b.classList.contains('qv'), name: b.querySelector('h2') ? b.querySelector('h2').textContent : '', l: Math.round(r.left), t: Math.round(r.top), r: Math.round(innerWidth - r.right), bt: Math.round(innerHeight - r.bottom), full: !!b.querySelector('table.pstat'), hash: location.hash, y: Math.round(scrollY), sw: document.documentElement.scrollWidth - document.documentElement.clientWidth, inside: b.contains(document.activeElement), foc: document.activeElement.dataset ? document.activeElement.dataset.pid || '' : '' }; });
   const links = await page.evaluate(() => [...document.querySelectorAll('#main table a[data-pid]')].slice(0, 12).map((a) => [a.dataset.pid, a.textContent]));
   const L = (i) => '#main table a[data-pid="' + links[i][0] + '"]';
   await page.evaluate(() => window.scrollTo(0, 200)); await page.click(L(5)); await page.waitForTimeout(150);
@@ -286,7 +286,7 @@ PARTS.pros = async (open) => {
   // a phone: fits, buttons big enough, a swipe down closes it (the dialog's own)
   page = await open(PHONE, 'ROO'); await page.goto(URL + 'draft'); await page.waitForSelector('#main a.plink[href*="?p="]');
   await page.locator('#main a.plink[href*="?p="]:visible').nth(2).tap(); await page.waitForTimeout(400);
-  const f = await page.evaluate(() => { const m = document.querySelector('#modal-bg.qv.open .modal'); return m && { over: m.scrollWidth - m.clientWidth, page: document.documentElement.scrollWidth - innerWidth, low: [...m.querySelectorAll('.qv-b .btn, .trail .btn')].filter((b) => b.getBoundingClientRect().height < 40).length }; });
+  const f = await page.evaluate(() => { const m = document.querySelector('#modal-bg.qv.open .modal'); return m && { over: m.scrollWidth - m.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth, low: [...m.querySelectorAll('.qv-b .btn, .trail .btn')].filter((b) => b.getBoundingClientRect().height < 40).length }; });
   ok(f && f.over <= 0 && f.page <= 0 && !f.low, 'pros: the panel fits a phone', f);
 };
 
@@ -347,10 +347,33 @@ PARTS.jump = async (open) => {
   await page.goto(URL + 'standings'); await page.waitForSelector('.page-head');
   ok(await page.evaluate(() => { const i = document.querySelector('#gsearch'), r = i.getBoundingClientRect(); return /Jump/.test(i.placeholder) && r.width > 90 && r.height >= 32 && getComputedStyle(i, '::placeholder').color !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(i).fontSize) >= 16; }), 'jump: on a phone the box is labelled and big enough (no zoom on focus)');
   await page.tap('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(250);
-  const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - innerWidth }; });
+  const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
   ok(g.l >= 0 && g.r >= 0 && g.h >= 44 && g.sw <= 0, 'jump: results fit a phone, rows big enough to tap', g);
   await page.tap('#gresults button'); await page.waitForTimeout(300); s = await st(); ok(s.modal && !s.open, 'jump: a tap on a player opens the quick view');
   await page.goBack(); await page.waitForTimeout(300); s = await st(); ok(!s.modal && s.hash === '#/standings', 'jump: Back closes it');
+};
+
+// no team chosen: every page about one team offers the fourteen to tap (ui.teamAsk). And Compare: one tap to add, a last name is enough,
+// and a list opened from a link keeps its players when one is added or taken out
+PARTS.noteam = async (open) => {
+  const page = await open(PHONE, null), at = async (r) => { await page.evaluate((x) => { location.hash = '#/' + x; }, r); await page.waitForTimeout(350); await page.evaluate(() => DP.closePicker()); };
+  await page.goto(URL + 'rules'); await page.waitForSelector('.page-head');
+  const bad = [];
+  for (const r of ['team', 'mypage', 'calendar', 'offseason', 'alerts', 'pickup', 'finder', 'cats?view=mine', 'schedule?tab=goalie']) {
+    await at(r); const g = await page.evaluate(() => [document.querySelectorAll('#main .teamask').length, document.querySelectorAll('#main [data-myteam]').length, document.documentElement.scrollWidth - document.documentElement.clientWidth, Math.min(...[...document.querySelectorAll('#main [data-myteam]')].map((b) => b.getBoundingClientRect().height))]);
+    if (g[0] !== 1 || g[1] !== 14 || g[2] > 0 || g[3] < 44) bad.push([r, g]);
+  }
+  ok(!bad.length, 'no team: nine pages about a team show the fourteen once, big enough to tap', bad);
+  await at('calendar'); await page.tap('[data-myteam="ROO"]'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => DP.state.team === 'ROO' && location.hash === '#/calendar' && !document.querySelector('.teamask') && document.querySelector('#cl-team').value === 'ROO' && document.activeElement.tagName === 'H1'), 'no team: a tap makes it yours and the page fills in where you are');
+  const cmp = () => page.evaluate(() => [...document.querySelectorAll('.cmp-h .plink, .cmp-h a')].map((a) => a.innerText.trim())), id = (n) => page.evaluate((x) => DP.E.P.find((p) => p.n === x).id, n);
+  await page.evaluate((x) => DP.noteRecent(x), await id('Matt Boldy')); await at('compare'); let L = await page.evaluate(() => [...document.querySelectorAll('[data-addc]')].map((b) => b.innerText.replace(/\s+/g, ' ')));
+  ok(/Matt Boldy/.test(L[0] || ''), 'compare: empty, it offers who you looked at last', L);
+  await page.tap('[data-addc]'); await page.waitForTimeout(300); await page.fill('#c-q', 'makar'); await page.press('#c-q', 'Enter'); await page.waitForTimeout(300);
+  ok(JSON.stringify(await cmp()) === '["Matt Boldy","Cale Makar"]', 'compare: a tap adds one, a last name the next', await cmp());
+  await at('compare?ids=' + [await id('Connor McDavid'), await id('Quinn Hughes')].join(',')); const like = await page.evaluate(() => { const b = document.querySelector('[data-addc]'), p = DP.E.byId[b.dataset.addc]; b.click(); return p.n; }); await page.waitForTimeout(300);
+  ok(JSON.stringify(await cmp()) === JSON.stringify(['Connor McDavid', 'Quinn Hughes', like]), 'compare: a list from a link keeps its two when a third is added', await cmp());
+  await page.evaluate(() => document.querySelector('[data-rmc]').click()); await page.waitForTimeout(300); ok(JSON.stringify(await cmp()) === JSON.stringify(['Quinn Hughes', like]), 'compare: and the others when one is taken out', await cmp());
 };
 
 (async () => {

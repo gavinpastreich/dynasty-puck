@@ -175,7 +175,7 @@
       if (tab === 'league') leagueTab(body, q, go);
       else if (tab === 'dec') DP.decisionTables(body, t);
       else if (tab === 'auction') { DP.auctionPlan(body, t); U.qs('#os-step', el).onclick = function (e) { if (e.target.closest('[data-step]')) U.qs('#au-plan', el).scrollIntoView({ block: 'center' }); }; }
-      else if (!t) body.innerHTML = '<div class="callout">Choose a team above to plan its roster. <button class="btn sm primary" data-act="pick-team">Set my team</button></div>';
+      else if (!t) body.innerHTML = ui.teamAsk('its summer: who to keep, the cap space left and who to go after', true);
       else if (tab === 'try') DP.signingView(body, t);
       else planTab(body, t);
       if (!t || (me && t !== me) || (tab !== 'plan' && tab !== 'auction')) return;

@@ -34,7 +34,7 @@ const routes = process.argv.slice(2).length ? process.argv.slice(2) : ['home', '
       await page.waitForTimeout(r === 'home' || r.startsWith('team') || r === 'season' ? 2500 : 900);
       const main = await page.$eval('#main', el => el.innerText.slice(0, 160).replace(/\s+/g, ' '));
       if (r === 'home') console.log('   live sync:', await page.evaluate(() => DP.live && [DP.live.state, DP.live.period, DP.live.changes.length, (DP.live.standings || []).length].join(' ')));
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       // layout sanity: small inline widgets that blow up (e.g. a class-name clash giving a badge a full-page height)
       const blown = await page.evaluate(() => [...document.querySelectorAll('#main .badge, #main .pill, #main .btn, #main .pos')].filter((e) => e.getBoundingClientRect().height > 80).map((e) => e.className + ' "' + e.textContent.trim().slice(0, 30) + '" ' + Math.round(e.getBoundingClientRect().height) + 'px').slice(0, 3));
       blown.forEach((b) => errs.push('layout: oversized ' + b));

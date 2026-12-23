@@ -195,6 +195,10 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .stat .v { font-size: 1.375rem; font-weight: 700; margin-top: 2px; line-height: 1.25; overflow-wrap: anywhere; }
 .stat .d { font-size: var(--fs-sm); color: var(--muted); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+/* no team chosen: the fourteen, to tap (ui.teamAsk) */
+.ta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+@media (max-width: 360px) { .ta-grid { grid-template-columns: 1fr 1fr; } }
+.ta-grid .btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; white-space: normal; min-height: 44px; line-height: 1.25; }
 .callout { border-radius: var(--r-lg); padding: 10px 14px; text-wrap: pretty; background: var(--info-bg); border: 1px solid color-mix(in srgb, var(--link) 35%, transparent); margin: 8px 0 14px; }
 .callout.warn { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .callout.bad { background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
@@ -244,6 +248,9 @@ input[type=number] { width: 90px; }
 textarea { width: 100%; min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-sm); }
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 13px; min-height: var(--ctl); color: var(--ink); font-size: var(--fs-md); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card2); cursor: pointer; white-space: nowrap; }
 .btn[hidden] { display: none; }
+/* a button wider than its line (a long label, very large text) takes a second line instead of pushing the page sideways */
+:is(.controls, p, h2, h3, .card, .callout) > .btn { white-space: normal; max-width: 100%; }
+.lv-tag > .badge { white-space: normal; }
 .btn:hover { border-color: var(--accent); text-decoration: none; }
 .btn.on, .btn[aria-pressed="true"]:not(.primary) { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
@@ -825,6 +832,7 @@ table.t th { font-size: var(--fs-xs); }
 .tour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
 .yopts { display: inline-grid; grid-template-columns: auto auto; gap: 0 12px; font-size: var(--fs-sm); white-space: nowrap; } .yopts b { font-weight: 400; color: var(--muted); }
 #went-list { margin-top: 14px; } .u-ul.five { margin: 6px 0 8px; } .five li + li { margin-top: 4px; }
+.cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; } .cmp-add > .muted { flex-basis: 100%; }
 .cmp-h { min-width: 150px; } @media (max-width: 700px) { table.t th.cmp-h { min-width: 122px; white-space: normal; } }   /* two players side by side fit a phone */
 .went { columns: 2; column-gap: 32px; } .went li { break-inside: avoid; } .went li > span { white-space: nowrap; } @media (max-width: 900px) { .went { columns: 1; } }
 .tour-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2); color: var(--ink); text-align: left; font: inherit; cursor: default; }

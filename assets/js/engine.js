@@ -1888,7 +1888,7 @@
       .map(function (m) { return { d: m.d, other: m.to === team ? m.from : m.to, amt: (m.to === team ? 1 : -1) * m.amt / 1e6 }; });
   };
   E.teamCap = function (team, roster, dead, capIn) {
-    roster = roster || E.rosters[team];
+    roster = roster || E.rosters[team] || [];   // (an auction room can know a team the site doesn't)
     var adj = E.capAdj(team);
     var yrs = E.YEARS.map(function (_, y) { var a = (adj[y] || 0) + (y === 0 ? capIn || 0 : 0); return { total: 0, byType: {}, n: 0, cap: E.capY(y) + a, base: E.capY(y), adj: a, ir: 0, irP: [], mn: 0, mnP: [] }; });
     roster.forEach(function (p) {

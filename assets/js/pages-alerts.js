@@ -19,7 +19,7 @@
       var A = DP.meta.alerts || {}, t = hsh.q.team || U.store.get('alertTeam', null) || DP.state.team || '';
       var h = '<div class="page-head"><h1>' + ui.icon('alerts') + 'Alerts</h1><p class="sub">Optional heads-ups for your team: pick any, all or none. Nothing goes to the league group chat, nothing needs an account here, and you can stop any time. Alerts are sent automatically by GitHub every hour (lineup reminders about ' + (A.lockReminderHours || 3) + ' hours before each lock, a morning note when something happens to your team, a Monday digest).</p></div>';
       h += '<div class="controls"><label>My team ' + ui.teamSelect('al-team', t, 'Choose your team…') + '</label></div>';
-      if (!t) { el.innerHTML = h + '<div class="callout">Choose your team to get your personal links.</div>'; bind(el); return; }
+      if (!t) { el.innerHTML = h + ui.teamAsk('the calendar and alerts made for it'); bind(el); return; }
       var topic = DP.alertTopic(t), league = DP.alertTopic('league'), base = siteBase();
       var ics = base + 'data/cal/' + slug(t) + '.ics', icsL = base + 'data/cal/league.ics';
       var webcal = ics.replace(/^https?:/, 'webcal:');
@@ -43,7 +43,7 @@
         var uns = 'mailto:' + A.emailAddress + '?subject=' + encodeURIComponent('Dynasty Puck HQ: unsubscribe');
         h += '<p class="small">Tap the button: your email app opens with a message ready to send. Send it and you\'re on the list (you\'ll get a confirmation within the hour). Your address stays private: it only lives in the league mailbox.</p>' +
           '<p><a class="btn primary" href="' + esc(sub) + '">Sign me up</a> <a class="btn ghost" href="' + esc(uns) + '">Unsubscribe</a></p>' +
-          '<p class="small muted">Or email <b>' + esc(A.emailAddress) + '</b> with "subscribe" in the subject. Emails come from that league address.</p>';
+          '<p class="small muted">Or email <b style="overflow-wrap:anywhere">' + esc(A.emailAddress) + '</b> with "subscribe" in the subject. Emails come from that league address.</p>';
       } else {
         h += '<div class="callout small">Email sign-up isn\'t switched on yet. The commissioner turns it on by connecting a league Gmail account (5 minutes, see docs/COMMISSIONER.md in the repo).</div>';
       }

@@ -121,7 +121,7 @@
   DP.needBadge = function () { return cnt && cnt.n && cnt.k === sig() ? '<span class="tab-n"><span aria-hidden="true">' + (cnt.n > 9 ? '9+' : cnt.n) + '</span><span class="sr-only">' + pl(cnt.n, 'thing') + ' to look at: </span></span>' : ''; };
   function paint() { var a = U.qs('#tabbar a[href="#/team"] .i'), b; if (!a) return; if ((b = U.qs('.tab-n', a.parentNode))) b.remove(); a.insertAdjacentHTML('afterend', DP.needBadge()); }
   var idle = function (f, ms) { setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 6000 }); else f(); }, ms); };
-  function later() { if (DP.state.team && !document.hidden && U.qs('#tabbar a[href="#/team"]') && getComputedStyle(U.qs('#tabbar')).display !== 'none' && !(cnt && cnt.k === sig())) DP.needs(DP.state.team); }
+  function later() { if (DP.state.team && (DP.E.rosters || {})[DP.state.team] && !document.hidden && U.qs('#tabbar a[href="#/team"]') && getComputedStyle(U.qs('#tabbar')).display !== 'none' && !(cnt && cnt.k === sig())) DP.needs(DP.state.team); }
   window.addEventListener('load', function () { idle(later, 3500); });
   window.addEventListener('hashchange', function () { if (!(cnt && cnt.k === sig())) idle(later, 2500); });
 

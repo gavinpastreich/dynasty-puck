@@ -16,7 +16,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 const fmt = (x) => String(x).replace(/\B(?=(\d{3})+$)/g, ','), wlt = (r) => r.join('-');
 const text = (page, id) => page.evaluate((id) => { const e = document.getElementById('yr-' + id); return e ? e.innerText.replace(/\s+/g, ' ') : ''; }, id);
 const tiles = (page, id) => page.evaluate((id) => Object.fromEntries([...document.querySelectorAll('#yr-' + id + ' .stat')].map((s) => [s.querySelector('.l').textContent, s.querySelector('.v').textContent])), id);
-const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const cards = (page) => page.evaluate(() => [...document.querySelectorAll('.yr-card')].map((c) => c.id.slice(3)).join(' '));
 const ended = (page) => page.waitForFunction(() => document.querySelector('#yr-end'), null, { timeout: 25000 }).then(() => true, () => false);
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'review-' + name + '.png'), fullPage: true }); };
@@ -101,7 +101,7 @@ function fromFiles() {
     const lab = await page.evaluate((id) => document.querySelector(`#yr-${id} [data-yr]`).getAttribute('aria-label'), id);
     await page.focus(`#yr-${id} [data-yr]`); await page.keyboard.press('Enter');
     const im = await page.waitForSelector('#modal-body img', { timeout: 8000 }).catch(() => null);
-    const r = im && await page.evaluate(async () => { const i = document.querySelector('#modal-body img'); await i.decode(); const c = document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40).data, s = new Set(); for (let k = 0; k < d.length; k += 4) s.add(d[k] >> 4); return { w: i.naturalWidth, h: i.naturalHeight, shades: s.size, src: i.src, file: (document.querySelector('#modal-body a[download]') || {}).download, over: document.documentElement.scrollWidth - innerWidth }; });
+    const r = im && await page.evaluate(async () => { const i = document.querySelector('#modal-body img'); await i.decode(); const c = document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40).data, s = new Set(); for (let k = 0; k < d.length; k += 4) s.add(d[k] >> 4); return { w: i.naturalWidth, h: i.naturalHeight, shades: s.size, src: i.src, file: (document.querySelector('#modal-body a[download]') || {}).download, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
     pics.push([id, r && [r.w, r.h]]); ok(r && r.w === 1080 && r.h > 500 && r.h < 4200 && r.shades > 3 && r.over <= 0 && /^dynasty-puck-\d{4}-\d\d-[a-z0-9-]+\.png$/.test(r.file || '') && /^Share as a picture: ./.test(lab), 'a picture of the card "' + id + '"', r && Object.assign({}, r, { src: '', lab }));
     if (SHOTS && r) { const b = await page.evaluate(async (s) => { const u = new Uint8Array(await (await fetch(s)).arrayBuffer()); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(o); }, r.src).catch(() => null); if (b) fs.writeFileSync(path.join(SHOTS, 'review-pic-' + id + '.png'), Buffer.from(b, 'base64')); }
     await page.evaluate(() => DP.ui.closeModal(true)); await page.waitForTimeout(120);

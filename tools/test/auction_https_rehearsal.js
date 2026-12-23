@@ -313,7 +313,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     ok(hist.split('\n').length > nSold * 2, `the full history CSV (${hist.split('\n').length - 1} lines)`);
     const ph = await M[1].evaluate(() => { location.hash = '#/auction-results'; return true; });
     await M[1].waitForSelector('table.aur-res', { timeout: 20000 });
-    const phoneFit = await M[1].evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+    const phoneFit = await M[1].evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
     ok(ph && phoneFit, 'Results fits a phone screen');
     await M[1].screenshot({ path: path.join(SHOTS, '07-results-phone.png'), fullPage: true });
     // ---------------------------------------------------------------- restore drill through compose

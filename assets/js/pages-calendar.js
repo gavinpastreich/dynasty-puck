@@ -55,7 +55,7 @@
       var E = DP.E, t = hsh.q.team || DP.state.team, wi0 = over ? -1 : Math.max(0, E.nowWeek()), wi = hsh.q.w ? +hsh.q.w - 1 : DP.planWeek() - 1;
       var h = '<div class="page-head"><h1>' + ui.icon('calendar') + 'Weekly Calendar</h1><p class="sub">A team\'s players night by night for one fantasy week, from the NHL schedule: who plays when, back-to-backs (' + ui.icon('bolt') + ' the second night, when goalies often sit) and how many of the projected starters play each night.</p></div>';
       h += '<div class="controls"><label>Team ' + ui.teamSelect('cl-team', t, 'Choose a team…') + '</label><label>Week <select id="cl-w">' + E.weeks.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + (i === wi0 ? ' (now)' : '') + '</option>'; }).join('') + '</select></label></div>';
-      if (!t) { el.innerHTML = h + '<div class="callout">Pick a team.</div>'; U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value }); }); return; }
+      if (!t) { el.innerHTML = h + ui.teamAsk('who plays when', true); U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value }); }); return; }
       var C = DP.calendarData(t, wi);
       var idleD = DP.idleDays(wi), off = function (d) { return idleD.indexOf(d) >= 0; };
       var dayLab = function (d) { var x = new Date(E.seasonStart + d * 864e5); return '<span>' + x.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + '</span><b>' + (x.getUTCMonth() + 1) + '/' + x.getUTCDate() + '</b>' + (off(d) ? '<span class="faint" title="No NHL games this day">off</span>' : ''); };

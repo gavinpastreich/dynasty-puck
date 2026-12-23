@@ -104,7 +104,7 @@ async function open(o) {
   S.errs.forEach((e) => ok(false, e)); await S.browser.close();
 
   // ---- a phone
-  S = await open({ team: 'ROO', phone: true }); P = S.page; const first = (id) => P.evaluate((id) => { scrollTo(0, 0); return Math.round(document.querySelector('#' + id + ' tbody tr').getBoundingClientRect().top); }, id), wide = () => P.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  S = await open({ team: 'ROO', phone: true }); P = S.page; const first = (id) => P.evaluate((id) => { scrollTo(0, 0); return Math.round(document.querySelector('#' + id + ' tbody tr').getBoundingClientRect().top); }, id), wide = () => P.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   await K.go(P, 'players'); let y = await first('pl-t'); ok(y <= 420, 'phone: Players starts its first row at ' + y + ' px'); ok(await sees2('#pl-t [data-r=q]') && await sees2('#pl-t [data-r=flt]') && !(await sees2('#pl-t [data-r=f0]')) && await wide(), 'phone: the search box and Filters, the choices behind it');
   async function sees2(s) { return P.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, s); }
   await P.tap('#pl-t [data-r=flt]'); ok(await sees2('#pl-t [data-r=f0]') && await sees2('#pl-first') && await P.getAttribute('#pl-t [data-r=flt]', 'aria-expanded') === 'true', 'phone: Filters opens them, the ready-made orders too');

@@ -29,7 +29,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   };
   const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };
   const until = (pg, fn, arg) => pg.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
-  const fits = (pg) => pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+  const fits = (pg) => pg.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 
   // ---- set up with contract calls
   const cm = await mk('cm');
@@ -145,7 +145,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const l1 = await lim(); ok(l1[0] === '12h' && /never holds more than 12 h/.test(l1[1]) && l1[2] === 'muted', 'bids that add time come with a limit, twice a new lot\'s clock: ' + l1.join(' | '));
   await cm2.fill('#aur-ckf [name=extMax]', ''); const l2 = await lim(); ok(/With no limit, a bidding war .* ten new high bids in a row add 3 h 20 min/.test(l2[1]) && l2[2] === 'warn', '... emptied on purpose, the form says what that means');
   await cm2.fill('#aur-ckf [name=extH]', '30'); ok((await lim())[0] === 'h' && /add 5 h/.test((await lim())[1]), '... and it isn\'t filled in again'); await cm2.fill('#aur-ckf [name=extH]', '20');
-  ok(await cm2.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '... on a phone\'s width');
+  ok(await cm2.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), '... on a phone\'s width');
   await cm2.click('#aur-ckok');
   ok(await until(a, () => { const s = DP.AU.v.settings; return s.openSecs === 21600 && s.extSecs === 1200 && s.extMode === 'add'; }), 'the commissioner\'s phone sets 6 hours a player and 20 minutes added per bid: a manager\'s room has it');
   ok(await until(b, () => /adds 20 min/.test(document.querySelector('#main').textContent)), '... the rules page on another phone says so');
@@ -177,7 +177,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(JSON.stringify(s1) === JSON.stringify([[hb.t, M(hb.b), M(hb.b + 250), s1[0][3]], [hb.u, M(hb.ub), 'same', hb.us + ' → ' + (hb.us - 1)]]) && /Set by hand, and it moves/.test(await cm.locator('#aur-syt').innerText()), 'bringing in HQ\'s changes shows every budget and open spot it moves, a hand-set one named ' + JSON.stringify(s1));
   await cm.check('#aur-syc'); const s2 = await syt();
   ok(s2.length === hb.n && s2.find((r) => r[0] === hb.t)[2] === M(hb.b + 400), '... and with HQ\'s new cap ticked, every team\'s');
-  await cm.setViewportSize({ width: 390, height: 844 }); const syw = await cm.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); await cm.setViewportSize({ width: 1280, height: 900 }); ok(syw[0] <= syw[1] + 1, '... and it fits a phone ' + syw);
+  await cm.setViewportSize({ width: 390, height: 844 }); const syw = await cm.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]); await cm.setViewportSize({ width: 1280, height: 900 }); ok(syw[0] <= syw[1] + 1, '... and it fits a phone ' + syw);
   await cm.click('#aur-syk'); await cm.waitForSelector('#aur-syk', { state: 'hidden' });
   const s3 = await cm.evaluate((x) => { const g = (t) => DP.AU.v.teams.find((y) => y.t === t); return [g(x.t).budget, g(x.u).budget, g(x.u).spots]; }, hb);
   ok(s3.join() === [hb.b + 400, hb.ub + 150, hb.us - 1].join(), '... and they come out as shown ' + s3);

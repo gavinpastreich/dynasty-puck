@@ -220,7 +220,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // phone width: no sideways scroll on any auction page
   for (const rt of ['auction-room', 'auction-results', 'auction-log', 'auction-teams', 'auction-rules', 'auction-admin', 'auction-setup']) {
     await b.goto(URL0 + '/#/' + rt); await b.waitForTimeout(700);
-    const o2 = await b.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    const o2 = await b.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     ok(o2[0] <= o2[1], `phone ${rt}: no sideways scroll (${o2})`);
   }
   await b.goto(URL0 + '/#/auction-results'); await b.waitForTimeout(600);

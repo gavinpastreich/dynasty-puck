@@ -246,9 +246,13 @@
   ui.teamSelect = function (id, sel, blank) {
     return '<select id="' + esc(id) + '" aria-label="Team">' + U.teamOptions(sel, { blank: blank }) + '</select>';
   };
-  ui.needTeam = function (el, what) {
-    el.innerHTML = '<div class="callout">Pick your team to see ' + esc(what || 'this page') + '. <button class="btn sm primary" data-act="pick-team">Choose team</button></div>';
+  // a page that is about one team, and none is chosen: the fourteen, right there to tap (data-myteam: app.js). `what` ends the
+  // sentence "Pick your team to see ..."; `any` = the page also has a list to look at a team without making it yours
+  ui.teamAsk = function (what, any) {
+    return '<section class="card teamask" aria-label="Pick your team"><h2>Which team is yours?</h2><p class="small muted">Pick it to see ' + esc(what || 'this page') + '. It stays on this device, and you can change it at the top right.' + (any ? ' Just looking? Use the list above.' : '') + '</p><div class="ta-grid">' +
+      DP.meta.gms.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (g) { return '<button type="button" class="btn" data-myteam="' + esc(g.code) + '">' + U.teamBadge(g.code) + '<span>' + esc(g.name) + '</span></button>'; }).join('') + '</div></section>';
   };
+  ui.needTeam = function (el, what) { el.innerHTML = ui.teamAsk(what); };
 
   // ---------------------------------------------------------------- tooltip (delegated, for any [data-tip])
   var tipEl;

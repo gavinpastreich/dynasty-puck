@@ -79,7 +79,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await a.tap('#aur-turn [data-sec=nom]'); await a.waitForSelector('#aur-nom [data-nom]');
   await a.click('#aur-nom [data-nom]'); ok(await says(a, '#modal-body', 'Your turn: .* left'), 'the nominate form shows the time left on the turn'); await a.evaluate(() => DP.ui.closeModal());
   for (const p of ['auction-rules', 'auction-teams', 'auction-market', 'auction-log', 'auction-results']) { await go(c, p, '#aur-bar .aur-turn'); }
-  ok(await says(c, '#aur-bar .aur-turn', 'On the clock to nominate: .*(You\'re up in 2 turns|You\'re next)') && await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'every other page says who is on the clock and how far off your turn is, on a phone');
+  ok(await says(c, '#aur-bar .aur-turn', 'On the clock to nominate: .*(You\'re up in 2 turns|You\'re next)') && await c.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'every other page says who is on the clock and how far off your turn is, on a phone');
   ok(await says(a, '#toast, .toast', 'Your turn to nominate ran out'), 'a missed turn is said to the team that missed it');
   ok(await until(b, (x) => DP.AU.v.lots.some((l) => l.pid === x[0] && l.nomBy === x[1]), [q[0], O[1]]), 'a queue set for "only if my turn runs out" puts its player up when it does');
   // ---- the commissioner: the turn handed over, a team with no spots, nobody with room, room again

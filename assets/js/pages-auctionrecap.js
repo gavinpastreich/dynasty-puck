@@ -288,7 +288,7 @@
         }
         h.paint(U.qs('#arc-ex', el), '');
         if (!A.team(S, t)) t = A.team(S, me) ? me : F.teams.slice().sort(function (a, b) { return b.pay - a.pay; })[0].t;
-        C = {}; var o = '<p class="controls aur-noprint"><button type="button" class="btn sm" data-arx="brief">' + ui.icon('copy') + ' Copy the short version for the chat</button><button type="button" class="btn sm ghost" data-arx="print">' + ui.icon('print') + ' Print</button></p><div class="yr arc">';
+        C = {}; var o = '<p class="controls aur-noprint"><button type="button" class="btn sm" data-arx="brief">' + ui.icon('copy') + ' Copy the short version</button><button type="button" class="btn sm ghost" data-arx="print">' + ui.icon('print') + ' Print</button></p><div class="yr arc">';
         ['sum', 'fight', 'est', 'pos', 'bid', 'home'].forEach(function (k) { C[k] = CARD[k](F); if (C[k]) o += cardHtml(F, C[k], me); });
         C.team = team(F, t); C.all = CARD.all(F);
         o += cardHtml(F, C.team, null, '<div class="controls"><label>Team <select id="arc-t">' + S.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === t ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label></div>') + cardHtml(F, C.all, me);

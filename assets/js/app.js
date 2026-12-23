@@ -739,6 +739,8 @@
       if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(a.dataset.pid); else if (DP.AU && DP.AU.card && /^auction-/.test(DP._navCur || '')) DP.AU.card(a.dataset.pid); else (DP.quickOpen || DP.openPlayer)(a.dataset.pid, e); return; }
       var act = e.target.closest('[data-act]');
       if (act && act.dataset.act === 'pick-team') DP.openPicker();
+      var mine = e.target.closest('[data-myteam]');
+      if (mine) { DP.setTeam(mine.dataset.myteam); var mh = U.qs('#main h1'); if (mh) { mh.tabIndex = -1; mh.focus({ preventScroll: true }); } U.toast('Your team: ' + U.teamName(mine.dataset.myteam)); }
       if (act && act.dataset.act === 'menu') { U.qs('#nav').classList.toggle('open'); return; }
       // "Show all" under a short list: rows marked .xrow stay hidden until asked for
       var xr = e.target.closest('[data-xrows]');

@@ -3506,6 +3506,13 @@ name on the site needs a line here; a new table heading needs its `title`. Test:
   Finder's own side. The market columns don't move. Test: `mycats_check.js`.
 - **My Page's Market movers** name the biggest reason for each move (`DP.whyParts`), the first one that goes the same way as the move.
   Reasons come with the nightly's value history, so they show once staging's nightly tools are live.
+- **No team chosen**: a page about one team shows `ui.teamAsk(what, any)` (ui.js), the fourteen teams to tap (`data-myteam`, handled in
+  app.js: it becomes your team and the page fills in where you are). `any` = the page also has a list to look at a team without making it
+  yours. Don't write "Pick your team" sentences of your own. Test: `quick_check.js noteam`.
+- **Compare**: `DP.recentPlayers(n)` (jump.js), your watchlist and `DP.similarPlayers` give one-tap suggestions. A list opened from a link
+  (`?ids=`) becomes your own list with the first change.
+- **Sideways overflow in tests**: compare `scrollWidth` with `document.documentElement.clientWidth`, never `innerWidth`: with `isMobile`
+  Chromium zooms the page out when something sticks out, `innerWidth` grows with it, and the overflow isn't seen.
 
 ## Tables your way (2026-12-23)
 

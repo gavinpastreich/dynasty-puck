@@ -113,7 +113,7 @@
 
       // ---------------- my team
       if (me && E.rosters[me]) h += '<div data-tv="mine"><div id="my-cats">' + DP.mycats.line(me, { always: true, say: 'They aren\'t a need below.' }) + '</div>' + myTeam(me, S) + partners(me, S) + '</div>';
-      else h += '<div class="u-mt callout" data-tv="mine">Pick your team above to see your category report and how all 13 other teams line up as trade partners.</div>';
+      else h += '<div class="u-mt" data-tv="mine">' + ui.teamAsk('your category report and how the other teams line up as trade partners') + '</div>';
 
       // ---------------- drill-down
       var cat = q.cat !== undefined && q.cat !== '' && E.CATS[+q.cat] ? +q.cat : (me && E.rosters[me] ? S.rank[me].indexOf(Math.max.apply(null, S.rank[me])) : 0);

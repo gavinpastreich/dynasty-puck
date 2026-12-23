@@ -392,7 +392,7 @@
     render: function (el, hsh) {
       var E = DP.E, t = hsh.arg || DP.state.team;
       if (!t || !E.rosters[t]) {
-        el.innerHTML = '<div class="page-head"><h1>' + ui.icon('team') + 'Team Hub</h1></div><div class="controls"><label>Team ' + ui.teamSelect('tsel', null, 'Choose a team…') + '</label></div>';
+        el.innerHTML = '<div class="page-head"><h1>' + ui.icon('team') + 'Team Hub</h1></div><div class="controls"><label>Team ' + ui.teamSelect('tsel', null, 'Choose a team…') + '</label></div>' + ui.teamAsk('its lineup, needs, contracts and next matchup', true);
         U.qs('#tsel', el).addEventListener('change', function (e) { DP.go('team', e.target.value); });
         return;
       }
