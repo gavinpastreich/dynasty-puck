@@ -14,11 +14,16 @@
      records.jsonl   one line per change: who, when, what (and the clock's own moves)
      access.json     password hashes, signed-in devices (hashes of their keys), the setup key's hash
      refused.jsonl   moves the rules refused (the last 5,000), for questions afterwards
-     backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore
+     backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore, and
+                     access-copy.json, the same hashes as access.json
      alive           the time the server last ran: after a gap of more than --down-pause-secs (default 60) at a
                      start, the auction is paused at that time, so nobody loses a lot while the server was down
+                     (the same when the machine stood still, or its clock jumped, while it ran)
 
-   Other flags: --new-setup-key (print a new setup key, for starting over), --verify (replay and compare, then stop),
+   The start makes the auction again from whatever is left of these (load, settle; tools/test/check_auction_crash.js).
+
+   Other flags: --new-setup-key (print a new setup key, for starting over), --new-commish-password (print a new
+   commissioner password, then stop; the server has to be stopped first), --verify (replay and compare, then stop),
    --restore <backups/file.json|latest> (go back to a backup, then stop), --backup-cmd '<shell>' (run after each
    backup with AUCTION_BACKUP set to the file, to copy it off the machine), --site (also serve the HQ site from the
    repository, so the room is at http://host:port/#/auction-room).
@@ -30,7 +35,7 @@
    where the room is (for the link in emails), --mail-gap-ms the least time between two emails to a team (10 minutes),
    --no-alerts turns both off. */
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const VERSION = '2026-12-18';
 
@@ -274,18 +279,27 @@ function howLong(gap) { const mins = Math.round(gap / 60000); return mins < 1 ? 
 // when the server last ran: the `alive` file, written every 10 seconds, or the last thing that happened
 const lastRan = () => { let a = 0; try { a = parseFloat(fs.readFileSync(F_ALIVE, 'utf8')) || fs.statSync(F_ALIVE).mtimeMs; } catch (e) { /* none */ } return Math.max(a, S && S.log.length ? S.log[S.log.length - 1].at : 0); };
 const RAN = lastRan();
-function pauseForOutage() {
-  if (!S || S.status !== 'live' || S.paused || !RAN || nowMs() - RAN <= DOWN_PAUSE) return;
-  try {
-    durably(() => {
-      // the clock as it stood when the server stopped: lots due by then close, everything else waits for the commissioner
-      if (A.tick(S, RAN)) record({ at: RAN, tick: 1 });
-      const why = 'The auction server was down for ' + howLong(nowMs() - RAN) + ' (' + new Date(RAN).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date().toISOString().slice(11, 16) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
-      const r = { at: RAN, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: nowMs() } };
-      if (A.apply(S, r).ok) { record(r); console.log('Paused: ' + why); }
-    });
-    commit();
-  } catch (e) { if (!e.disk) throw e; disk.since = RAN; }   // no room on the disk either: paused from then as soon as there is
+// The clocks stop at the last moment that was sure (`from`), and the commissioner resumes. For time nobody could bid in, or
+// that never went by: the server was down (or its machine stood still), or the machine's clock jumped ahead or back. All of
+// it past --down-pause-secs, the lots that were due before then close first
+let halt = null;   // { from, jump: 0 | 1 (ahead) | -1 (back) }, until the pause is on the disk
+function pauseAt() {
+  const h = halt, at = nowMs(), utc = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' '), how = howLong(Math.abs(at - h.from));
+  const why = h.jump ? 'The auction server\'s clock ' + (h.jump > 0 ? 'jumped ahead' : 'went back') + ' ' + how + ' (' + utc(h.from) + ' to ' + utc(at).slice(11) + ' UTC). Clocks stopped when it did. Check the machine\'s time, then resume the auction.'
+    : 'The auction server was down for ' + how + ' (' + utc(h.from) + ' to ' + utc(at).slice(11) + ' UTC). Clocks stopped when it went down; the commissioner resumes the auction.';
+  if (S.status === 'setup') {   // an opening at a set time doesn't happen because the clock jumped over it
+    if (h.jump > 0 && S.settings.startAt > h.from && S.settings.startAt <= at) [{ type: 'cm.settings', patch: { startAt: 0 } }, { type: 'chat', note: 1, text: why.replace(/Clocks.*/, 'The automatic start is off: the commissioner starts the auction.') }].forEach((a) => { const r = { at, by: { c: 1 }, a }; if (A.apply(S, r).ok) record(r); });
+  } else if (S.status === 'live' && !S.paused) {
+    if (A.tick(S, h.from)) record({ at: h.from, tick: 1 });
+    const r = { at: h.from, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: h.jump ? 0 : at } };
+    if (A.apply(S, r).ok) { record(r); console.log('Paused: ' + why); }
+  }
+}
+let seenAt = 0, seenUp = 0;   // the last look at the clock: what it said, and how long the machine had been up
+function lookAtClock() {
+  const at = nowMs(), up = os.uptime() * 1000, gap = seenAt ? at - seenAt : 0;
+  if (Math.abs(gap) > DOWN_PAUSE && !halt) halt = { from: seenAt, jump: gap < 0 ? -1 : up - seenUp > gap / 2 ? 0 : 1 };
+  seenAt = at; seenUp = up;
 }
 // ------------------------------------------------------------------ alerts with the room closed (alerts.js)
 const MAIL_URL = process.env.AUCTION_SMTP || process.env.DP_SMTP || '';
@@ -319,12 +333,12 @@ beat(); setInterval(() => { if (taking) beat(); }, 1000).unref(); setInterval(be
 // ------------------------------------------------------------------ rate limits
 const hits = new Map();
 function limited(key, max, ms) {   // true when `key` has hit `max` in the last `ms` (and counts this one)
-  const now = nowMs(), a = (hits.get(key) || []).filter((t) => now - t < ms);
+  const now = nowMs(), a = (hits.get(key) || []).filter((t) => Math.abs(now - t) < ms);
   if (a.length >= max) { hits.set(key, a); return true; }
   a.push(now); hits.set(key, a); return false;
 }
-const peek = (key, max, ms) => (hits.get(key) || []).filter((t) => nowMs() - t < ms).length >= max;
-setInterval(() => { const now = nowMs(); hits.forEach((a, k) => { const b = a.filter((t) => now - t < 36e5); if (b.length) hits.set(k, b); else hits.delete(k); }); }, 6e5).unref();
+const peek = (key, max, ms) => (hits.get(key) || []).filter((t) => Math.abs(nowMs() - t) < ms).length >= max;
+setInterval(() => { const now = nowMs(); hits.forEach((a, k) => { const b = a.filter((t) => Math.abs(now - t) < 36e5); if (b.length) hits.set(k, b); else hits.delete(k); }); }, 6e5).unref();
 
 // ------------------------------------------------------------------ live: the event stream
 const streams = new Set();   // {res, t, c, sid}
@@ -355,8 +369,10 @@ setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c
 // the downtime pause, the auction pauses at the moment writing stopped, as after a server outage.
 function tickNow() {
   if (!S) return false;
+  lookAtClock();
   const at = nowMs(), d = disk;
   let ch = false;
+  if (halt) { const v = S.v; pauseAt(); ch = S.v !== v; }
   if (d && S.status === 'live' && !S.paused && at - d.since > DOWN_PAUSE) {
     if (A.tick(S, d.since)) record({ at: d.since, tick: 1 });
     const why = 'The auction server couldn\'t save to its disk for ' + howLong(at - d.since) + ' (' + new Date(d.since).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date(at).toISOString().slice(11, 16) + ' UTC). Clocks stopped when it began; the commissioner resumes the auction';
@@ -371,7 +387,7 @@ function tickNow() {
 function durably(fn) {
   if (!S) return fn();
   const snap = JSON.stringify(S); let size = -1;
-  try { if (mend) startRecords(); size = recSize(); return fn(); }
+  try { if (mend) startRecords(); size = recSize(); const x = fn(); halt = null; return x; }
   catch (e) {
     try { if (size >= 0 && recSize() !== size) fs.truncateSync(F_REC, size); }
     catch (e2) { console.error('Can\'t put records.jsonl back as it was (' + (e2.code || e2.message) + '): stopping, so the restart rebuilds the auction from the records'); process.exit(70); }
@@ -391,7 +407,7 @@ function commit() {
   try { AL.scan(); } catch (e) { console.error('alerts:', e.stack || e); }   // what to tell teams with the room closed
 }
 setInterval(() => { try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
-setInterval(() => { if (S && S.v !== lastBackupV && nowMs() - lastBackupAt >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
+setInterval(() => { if (S && S.v !== lastBackupV && Math.abs(nowMs() - lastBackupAt) >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
 function act(sess, a, ip, mid) {
   a = JSON.parse(JSON.stringify(a));   // as the record will read it back (a number like 1e999 is written as null), so a replay does the same
   let ticked = false, res, r;
@@ -734,7 +750,9 @@ function serveSite(req, res, pathname) {
   });
 }
 
-pauseForOutage();
+// the pause after an outage (or a clock changed while the server was down), and anything due since
+if (S && RAN && Math.abs(nowMs() - RAN) > DOWN_PAUSE) halt = { from: RAN, jump: nowMs() < RAN ? -1 : 0 };
+try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; if (halt) disk.since = Math.min(disk.since, halt.from); }
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { ok: false, err: 'Bad address' }); }

@@ -32,6 +32,7 @@ jobs:
           node-version: '22'
       - run: node tools/test/check_auction_core.js
       - run: node tools/test/check_auction_server.js
+      - run: node tools/test/check_auction_crash.js
       - run: node tools/test/check_auction_alerts.js
 
   browsers:
