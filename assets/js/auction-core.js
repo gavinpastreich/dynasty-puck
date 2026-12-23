@@ -995,7 +995,7 @@
         if (S.turn && !canTurn(S, S.order[S.turn.i])) nextTurn(S, at, S.turn.i);
         return '';
       }
-      case 'cm.sync': return syncHq(S, at, a);
+      case 'cm.sync': return syncHq(S, at, a, {});
       case 'cm.pause':
         if (S.status === 'done') return 'The auction is over';
         if (S.paused) return 'Already paused';
@@ -1248,7 +1248,8 @@
   // refresh since the setup). Kept: every contract call already made (where the player is still that team's and the price
   // still stands), the commissioner's own changes to a cap sheet, budget or open spots (as a difference from what HQ had said),
   // players added by hand, taken out, or given a hometown team by hand, and the max bids on players still there.
-  function syncHq(S, at, a) {
+  // out.lost: the names whose calls have to be made again (for A.syncPreview)
+  function syncHq(S, at, a, out) {
     if (S.status !== 'setup') return 'HQ\'s rosters come in before the auction opens. After that, fix a team\'s cap sheet or the pool by hand';
     if (!Array.isArray(a.teams)) return 'No teams to bring in';
     var by = {}, N, ch = [], caps0 = S.settings.caps;
@@ -1270,7 +1271,7 @@
       for (k = 0; k < x.cap.com.length; k++) x.cap.com[k] = x.cap.com[k] || 0;
       x.spots += o.spots - o.hq.spots - sp;
     });
-    if (!A.capsOn(N)) N.teams.forEach(function (x) { var o = teamOf(S, x.t); x.budget = o.budget + (mv0[x.t][0] || 0) + ((o.hq && o.hq.com[0]) || 0) - ((x.hq && x.hq.com[0]) || 0); });
+    if (!A.capsOn(N)) N.teams.forEach(function (x) { var o = teamOf(S, x.t); x.budget = o.budget + (mv0[x.t][0] || 0) + ((o.hq && o.hq.com[0]) || 0) - ((x.hq && x.hq.com[0]) || 0) - ((o.hq && o.hq.adj[0]) || 0) + ((x.hq && x.hq.adj[0]) || 0); });   // budgets typed in directly follow HQ's salaries, dead cap and traded cap too
     recap(N);
     // a player sold before the start (entered by the commissioner) stays in the pool's list, or the sale would lose his name
     // and hometown discount; one HQ now has a contract call on would be kept and sold both
@@ -1291,11 +1292,14 @@
       if (!n || n.t !== c.t || (c.pick > 0 && !own && A.callPrice(n, c.pick) !== c.a)) { lost.push(c.n); return; }
       setCall(N, n, c.pick, c.a); n.by = c.by; n.at = c.at; kept++;
     });
+    out.lost = lost;
     S.teams.forEach(function (x) { Object.keys(S.maxes[x.t]).forEach(function (pid) { if (N.pool[pid] && !N.pool[pid].out) N.maxes[x.t][pid] = S.maxes[x.t][pid]; }); });
     var tc = S.teams.filter(function (x) { var n = teamOf(N, x.t); return n.spots !== x.spots || n.budget !== x.budget || JSON.stringify(n.cap.com) !== JSON.stringify(x.cap ? x.cap.com : []); }).length;
     var ins = Object.keys(N.pool).filter(function (p) { return !S.pool[p]; }).length, outs = Object.keys(S.pool).filter(function (p) { return !N.pool[p]; }).length;
     if (JSON.stringify(caps0) !== JSON.stringify(N.settings.caps)) ch.push(A.setChange('caps', caps0, N.settings.caps));
     ch.push(tc + ' team' + (tc === 1 ? '\'s' : 's\'') + ' cap or spots changed', ins + ' player' + (ins === 1 ? '' : 's') + ' into the pool, ' + outs + ' out');
+    // a budget the commissioner set is a difference from HQ's: where HQ's number moved, the history says so
+    S.teams.forEach(function (x) { var n = teamOf(N, x.t), own = ownBudget(S, x); if (own && n.budget !== x.budget) ch.push(x.name + '\'s budget, set by hand, ' + A.fmtM(x.budget) + ' → ' + A.fmtM(n.budget) + ' (HQ\'s number ' + (own > 0 ? 'plus ' : 'less ') + A.fmtM(Math.abs(own)) + ')'); });
     if (kept) ch.push(kept + ' contract call' + (kept === 1 ? '' : 's') + ' kept');
     if (lost.length) ch.push('to be made again: ' + lost.join(', '));
     S.settings = N.settings; S.teams = N.teams; S.pool = N.pool; S.maxes = N.maxes; S.pv++;
@@ -1304,6 +1308,34 @@
     logE(S, at, { k: 'sync', cm: 1, x: ch.join('; ') });
     return '';
   }
+
+  // the commissioner's own changes to a team, as differences from what HQ said and what its calls moved: [committed,
+  // adjustment, open spots], the first season's (null without a cap sheet). A view carries them as x.own
+  function ownPart(S, x) {
+    if (!x.cap) return null;
+    if (!x.hq) return x.own || [0, 0, 0];
+    var o = [(x.cap.com[0] || 0) - (x.hq.com[0] || 0), (x.cap.adj[0] || 0) - (x.hq.adj[0] || 0), x.spots - x.hq.spots];
+    (S.calls || []).forEach(function (c) { if (c.t !== x.t || c.pick == null) return; var w = callNow(c); o[0] -= (w.c[0] || 0) - (c.base.c[0] || 0); o[2] -= c.base.sp - w.sp; });
+    return o;
+  }
+  // what they come to in the budget (null when there's no telling: no cap sheet, or no cap, where a budget is only a number)
+  function ownBudget(S, x) { var o = A.capsOn(S) ? ownPart(S, x) : null; return o && o[1] - o[0]; }
+  // cm.sync tried on a copy: {err} or {teams: [{t, b0, b1, s0, s1, own, over, full}], again: [names]}: every team's budget
+  // and open spots before and after, the part of the budget the commissioner set (kept on top of HQ's number, so the two move
+  // together), what it would then be over its cap or roster by, and the contract calls to be made again
+  A.syncPreview = function (S, a, at) {
+    var c = Object.assign({}, S); c.log = [];
+    c = JSON.parse(JSON.stringify(c));
+    // a view has no HQ baseline: the same sums come out of one with only the commissioner's own changes taken off
+    c.teams.forEach(function (x) { if (x.cap && !x.hq) { var o = ownPart(S, x), q = x.hq = { com: x.cap.com.slice(), adj: x.cap.adj.slice(), spots: x.spots - o[2] }; q.com[0] = (q.com[0] || 0) - o[0]; q.adj[0] = (q.adj[0] || 0) - o[1]; } });
+    (c.calls || []).forEach(function (x) { if (!x.base) x.base = JSON.parse(JSON.stringify(callNow(x))); });
+    var out = {}, e = syncHq(c, at || 0, a, out);
+    if (e) return { err: e };
+    return { again: out.lost, teams: c.teams.map(function (x) {
+      var r = A.room(c, x.t), o = teamOf(S, x.t);
+      return { t: x.t, b0: o.budget, b1: x.budget, s0: o.spots, s1: x.spots, own: ownBudget(S, o), over: Math.max(0, -r.money), full: Math.max(0, -r.spotsLeft) };
+    }) };
+  };
 
   // ------------------------------------------------------------------ what a team sees
   // everything but the other teams' max bids and the undo points; the pool and the log go separately
@@ -1314,6 +1346,7 @@
         var r = A.room(S, x.t);
         var o = { t: x.t, name: x.name, abbr: x.abbr, color: x.color, budget: x.budget, spots: x.spots, won: r.won, paid: r.paid, leads: r.leads, lead: r.lead, money: r.money, spotsLeft: r.spotsLeft, maxNow: A.capFor(S, x.t, '') };
         if (x.cap) o.cap = x.cap;
+        var own = S.status === 'setup' && ownPart(S, x); if (own && (own[0] || own[1] || own[2])) o.own = own;   // for A.syncPreview on the page
         return o;
       }),
       lots: S.lots.map(function (l) { return { id: l.id, pid: l.pid, nomBy: l.nomBy, at: l.at, bid: l.bid, by: l.by, leadAt: l.leadAt, ends: l.ends, n: l.n, undo: !!(l._u && l._u.length) }; }),
@@ -1438,7 +1471,8 @@
   // decisions pasted from a spreadsheet: {picks: [{pid, n, y, a?}], need: [{pid, n, why}], miss: [names with no call here], blank: n}.
   // It finds the Player and Decision columns by their headings (Years, New Salary and GM too when they're there), or without
   // headings the player by name and the decision in the cells after him. "Resign" needs its years: from a Years column, the
-  // words ("Resign 3 yrs"), or a salary only one length has
+  // words ("Resign 3 yrs"), or a salary only one length has. A sheet with a tick box each under "Resign" and "Drop" works
+  // too (TRUE/FALSE, x, a check mark, yes). "Term" and "Term Length" are left alone: they may be the old deal's
   // a decision as people write it: 0 let go, -1 didn't graduate, 1 keep, 'open' not decided yet, null can't tell
   // Read word by word: every word has to be one it knows and they all have to say the same thing, or it can't tell ("keep if
   // under $3M", "no, keep him", "resign or drop"): the commissioner decides those, never a guess
@@ -1486,6 +1520,11 @@
     var m = /^([a-z]+|\d+)(?:\.0+)?[ -]*(?:y|yrs?|years?)?\.?$/.exec(x); if (!m) return null;
     return /^\d+$/.test(m[1]) ? +m[1] : NUMW[m[1]] || null;
   }
+  // a tick box's cell: 1 ticked, 0 not, null can't tell (a cross may mean either; a bare 1 may be a year)
+  function readTick(x) {
+    x = String(x == null ? '' : x).toLowerCase().replace(/[\ufe0e\ufe0f\s]/g, '');
+    return /^(true|x|yes|y|yep|\u2713|\u2714|\u2611|\u2705|\[x\]|checked|ticked)$/.test(x) ? 1 : /^(|false|no|n|nope|-+|\u2013|\u2014|\u2610|\[\]|n\/?a|unchecked)$/.test(x) ? 0 : null;
+  }
   var WORDY = /\b(re-? ?sign\w*|sign\w*|keep\w*|kept|drop\w*|releas\w*|let|walk\w*|ufa|cut\w*|not?|don'?t|won'?t|declin\w*|pass\w*|extend\w*)\b/i;
   A.readCalls = function (S, text) {
     var calls = S.calls || [], byN = {}, out = { picks: [], need: [], miss: [], blank: 0 };
@@ -1503,11 +1542,13 @@
     var col = null, seen = {};
     pasteRows(text).forEach(function (c) {
       var low = c.map(function (x) { return x.toLowerCase().replace(/[^a-z0-9#]+/g, ' ').trim(); }), f = function (re) { for (var i = 0; i < low.length; i++) if (re.test(low[i])) return i; return -1; };
-      var pi = f(/^((nhl )?players?( name)?|name)$/), di = f(/^((the |your |gm |offseason )?(decision|action|call)( resign or drop| resign drop)?|resign or drop|keep or drop)$/), yi = f(/^(years?|yrs?|(#|no|number) (of )?(years|yrs)|new (term|years|length)|length|years kept|how many years|resign (years|term))$/);
-      if (pi >= 0 && (low[pi] === 'player' || di >= 0 || yi >= 0)) {
-        col = { p: pi, d: di, y: yi, a: f(/^new (salary|aav|cap hit)/), g: f(/^(gm|owner|manager|fantasy team)$/) };
+      var pi = f(/^((nhl )?players?( name)?|name)$/), di = f(/^((the |your |gm |offseason )?(decision|action|call)( resign or drop| resign drop)?|resign or drop|keep or drop)$/), ki = f(/^(re ?sign|keep|kept|extend)( him)?$/), oi = f(/^(drop|release|let( him)? go|cut)( him)?$/), yi = f(/^(years?|yrs?|(#|no|number) (of )?(years|yrs)|new (term|years|length)|length|years kept|how many years|resign (years|term))$/);
+      if (pi >= 0 && (low[pi] === 'player' || di >= 0 || yi >= 0 || ki >= 0 || oi >= 0)) {
+        col = { p: pi, d: di, k: ki, o: oi, y: yi, a: f(/^new (salary|aav|cap hit)/), g: f(/^(gm|owner|manager|fantasy team)$/) };
         return;
       }
+      // Resign and Drop on a second heading row, under a "Decision" that spans both
+      if (col && ki >= 0 && oi >= 0 && !find(c[col.p] || '')) { col.k = ki; col.o = oi; if (col.d === ki || col.d === oi) col.d = -1; if (col.y < 0) col.y = yi; return; }
       var ni = -1, hit = null;
       if (col) { ni = col.p; hit = find(c[ni] || ''); }
       else for (var i = 0; i < c.length && !hit; i++) { hit = find(c[i]); if (hit) ni = i; }
@@ -1516,19 +1557,30 @@
         if (hs.length !== 1) { out.need.push({ pid: hit[0].id, n: hit[0].n, why: 'two players have this name: enter it by hand' }); return; }
         hit = hs;
       }
-      var after = c.slice(ni + 1), dec = '', two = false;
+      var after = c.slice(ni + 1), dec = '', two = false, box = '', yb = col && col.y >= 0 ? c[col.y] || '' : '';
       if (col && col.d >= 0) dec = c[col.d] || '';
-      else {
+      if (col && (col.k >= 0 || col.o >= 0)) {
+        // a tick box for each answer: exactly one ticked is the decision. Both, or a length with neither, is asked about
+        var kc = col.k >= 0 ? c[col.k] || '' : '', oc = col.o >= 0 ? c[col.o] || '' : '', ky = /^\d\s*(y|yrs?|years?)$/i.test(kc), kt = ky ? 1 : readTick(kc), ot = readTick(oc);
+        // a Resign column on its own may hold words instead ("no", "3 years", "let go"): read like a decision
+        if (col.o < 0 && !dec && kc && !/^\d+$/.test(kc) && (kt === null || /^no?$/i.test(kc))) dec = kc;
+        else if (kt === null || ot === null) box = 'can\'t tell what "' + (kt === null ? kc : oc).slice(0, 60) + '" under ' + (kt === null ? 'Resign' : 'Drop') + ' means: enter it by hand';
+        else if (kt && ot) box = 'both Resign and Drop are ticked: enter it by hand';
+        else if (kt || ot) { var td = kt ? 'Resign' + (ky ? ' ' + kc : '') : 'Drop'; if (dec && readWords(dec).k !== (kt ? 1 : 0)) box = 'the decision says "' + dec.slice(0, 60) + '" and ' + (kt ? 'Resign' : 'Drop') + ' is ticked: enter it by hand'; else dec = dec || td; }
+        else if (!dec && readYears(yb)) box = 'a length, but neither Resign nor Drop is ticked';
+      } else if (!col && after.some(function (x) { return /^true$/i.test(x); })) box = 'can\'t tell which box is ticked: copy the heading row (Player, Resign, Drop) too';
+      if (!col || (col.d < 0 && col.k < 0 && col.o < 0)) {
         // no Decision heading: the cell that says one (not a position, a contract type or a bare number, unless that's all there is)
         var says = after.filter(function (x) { return x.length > 1 && !/^[\d$.,%\s]+m?$/i.test(x) && !/^(rfa|elc)1?$|^n\/?a$/i.test(x) && !/^\d\s*(y|yrs?|years?)$/i.test(x) && /[a-z?]/i.test(x) && (readWords(x).k !== null || WORDY.test(x)); });
         dec = says[0] || after.filter(function (x) { return /^\d\s*(y|yrs?|years?)$/i.test(x); })[0] || (after.length === 1 && /^\d$/.test(after[0]) ? after[0] : '');
         two = says.some(function (x) { return readWords(x).k !== readWords(says[0]).k; });
       }
-      if (!hit) { if (dec && c[ni < 0 ? 0 : ni]) out.miss.push(c[ni < 0 ? 0 : ni]); return; }
-      var C = hit[0], yc = col && col.y >= 0 ? c[col.y] || '' : '';
-      if (!dec && !yc) { out.blank++; return; }
+      if (!hit) { if ((dec || (box && col)) && c[ni < 0 ? 0 : ni]) out.miss.push(c[ni < 0 ? 0 : ni]); return; }
+      var C = hit[0], yc = yb;
+      if (!dec && !yc && !box) { out.blank++; return; }
       if (seen[C.id]) { out.need.push({ pid: C.id, n: C.n, why: 'he is in the paste twice: the first one was read' }); return; }
       seen[C.id] = 1;
+      if (box) { out.need.push({ pid: C.id, n: C.n, why: box }); return; }
       var y = null, rd = dec ? readWords(dec) : { k: 1, y: null }, kind = two ? null : rd.k, yn = readYears(yc), raw = [plain(c[ni]) !== plain(C.n) ? c[ni] : '', dec, yc].filter(Boolean).join(', ').slice(0, 80);
       var gt = col && col.g >= 0 && S.teams.filter(function (x) { var z = plain(c[col.g]); return z && (z === plain(x.t) || z === plain(x.name)); })[0];
       if (gt && gt.t !== C.t) raw = (raw + ' (the sheet has him with ' + gt.name + ')').slice(0, 160);
@@ -1538,7 +1590,7 @@
       else {
         if (yn === null || (yn && rd.y && yn !== rd.y)) { out.need.push({ pid: C.id, n: C.n, x: raw, why: yn === null ? 'can\'t tell how many years "' + yc.slice(0, 40) + '" is: enter it by hand' : 'the decision and the years column say different lengths' }); return; }
         y = yn || rd.y || null;
-        if (y === null && !(col && col.d >= 0)) { var mm = after.map(function (x) { return /^(\d)\s*(y|yr|yrs|year|years)$/i.exec(x); }).filter(Boolean)[0]; if (mm) y = +mm[1]; }
+        if (y === null && !(col && (col.d >= 0 || col.k >= 0))) { var mm = after.map(function (x) { return /^(\d)\s*(y|yr|yrs|year|years)$/i.exec(x); }).filter(Boolean)[0]; if (mm) y = +mm[1]; }
         if (y === 0) y = null;
       }
       var am = col && col.a >= 0 ? parseFloat(String(c[col.a] || '').replace(/^(\D*\d+),(\d{1,2})(\D*)$/, '$1.$2$3').replace(/[$,\sM]/gi, '')) : NaN, amt = isFinite(am) && am > 0 ? Math.round(am >= 1000 ? am / 1e4 : am * 100) : null;

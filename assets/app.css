@@ -1608,6 +1608,8 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-adm li:first-child { border-top: 0; }
 .aur-adm .controls { margin: 6px 0 0; }
 .aur-order { margin: 0; padding-left: 22px; }
+.aur-ordt { margin-bottom: 8px; }
+.aur-ordt select { max-width: 100%; }
 .aur-order li { padding: 3px 0; }
 .aur-order li > * { vertical-align: middle; }
 .aur-order li.on { font-weight: 700; }

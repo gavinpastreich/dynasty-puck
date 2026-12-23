@@ -142,7 +142,8 @@ On by default in the setup form. The **Contract calls** page is where they're ma
 - **From a shared Google Sheet**: **📥 Paste from a sheet** reads the league sheet's "Offseason Action" rows, headings
   included (Player and Decision: Resign or Drop), or the copy this page makes. It shows what it read before entering
   anything, with the sheet's own words beside each decision. It knows the usual ways to say it ("Not keeping", "do not
-  resign", "keep 3 years"); words it can't place are listed for you to choose. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
+  resign", "keep 3 years"); words it can't place are listed for you to choose. A sheet with a **Resign** and a **Drop** box
+  to tick (TRUE/FALSE, x, a check mark) is read too: both ticked, or a length with neither, is asked about. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
   isn't the league's price is pointed out. **📋 Copy for Google Sheets** goes the other way: a row for every call.
   Cells with line breaks, blank rows and columns, `Last, First`, missing accents, a team code after the name and a short first
   name (Matt for Matthew, when only one call fits) are read; a row whose GM isn't the team with the call says so.
@@ -157,8 +158,16 @@ The kept contracts are on **Results**, with a copy for the contract sheet.
 The Commissioner page lists what's left before the start: calls not made, teams over the cap or the roster limit (they
 can't bid on anyone, and Start names them before it asks you to go on), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
-pool, caps) and brings it in. Calls already made, your own budget and cap-sheet changes, players you added or took out, and
-everyone's max bids stay; a call on a player who has since changed teams has to be made again.
+pool, caps), with every budget and open-spots number that moves, before and after, and brings it in. Calls already made, your
+own budget and cap-sheet changes, players you added or took out, and everyone's max bids stay; a call on a player who has since
+changed teams has to be made again (the page names them).
+
+- **A budget you set by hand is a difference from HQ's number.** Set $18.5M where HQ said $20.0M and a player on $2.0M is
+  then traded away: the team has $20.5M ($22.0M less your $1.5M). The page shows it before you bring anything in and the
+  history says it after. To hold an exact amount, set the budget again.
+- **A new cap number**: tick **Use HQ's caps too** and every budget moves with the first season's cap. Left unticked, the
+  auction keeps the caps it has.
+- With no cap set (budgets typed in directly), each budget moves by what HQ's salaries, dead cap and traded cap did.
 
 HQ reads the rosters from Fantrax every night (the API key was added December 22, 2026). If Fantrax can't be read, the
 page says what day its rosters are from.
@@ -207,7 +216,8 @@ Every settings change is in the public history.
 - Nominate or bid for a team (a manager with no signal).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
-- Change the nomination order or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
+- Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
+  line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
   With turns, every page says who is on the clock, who's next and how many turns until yours, and **Rules** lists the order.
   When no team can nominate nobody is on the clock; turns go on by themselves, after the last team that had one, as soon as
   a team has room again.

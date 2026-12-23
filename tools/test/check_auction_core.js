@@ -1018,5 +1018,57 @@ soak('soak (bid rules + cap)', { seed: 11, caps: true, settings: { unit: 10, ste
 soak('soak (contract calls, time added per bid)', { seed: 23, caps: true, calls: true, settings: { extMode: 'add', extSecs: 1800, extMax: 8 * 3600, caps: [10000, 10500, 11000, 11000] } });
 soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 1200 } });
 
+// ------------------------------------------------------------------ calls from a sheet with Resign and Drop tick boxes
+(function () {
+  const S = mkCalls(), rd = (t) => { const r = A.readCalls(S, t); return [r.picks.map((p) => [p.pid, p.y]), r.need.map((n) => n.pid + ': ' + n.why), r.miss, r.blank]; };
+  eq(rd('Player\tGM\tResign\tDrop\tYears\nRae RFA\tA\tTRUE\tFALSE\t3\nEmile Elan\tA\tFALSE\tTRUE\t\nGus Grad\tB\tFALSE\tFALSE\t'), [[['r1', 3], ['e1', 0]], [], [], 1], 'ticks: Google\'s TRUE/FALSE: one ticked is the decision, none is no decision yet');
+  ['x', 'X', '✓', '✔️', '☑', '✅', 'yes', 'Yes', 'TRUE', 'true'].forEach((t) => eq(rd('Player,Resign,Drop,Years\nRae RFA,,' + t + ',\nEmile Elan,' + t + ',,2')[0], [['r1', 0], ['e1', 2]], 'ticks: "' + t + '" is a tick'));
+  eq(rd('Player\tRe-sign?\tDrop?\nRae RFA\tTRUE\tTRUE\nEmile Elan\tTRUE\tFALSE\nGus Grad\t✗\t\nSomeone Else\tTRUE\tFALSE'),
+    [[], ['r1: both Resign and Drop are ticked: enter it by hand', 'e1: kept, but for how many years?', 'g1: can\'t tell what "✗" under Resign means: enter it by hand'], ['Someone Else'], 0], 'ticks: both, a cross and a Resign without its years are asked about, never guessed');
+  eq(rd('Player\tResign\tDrop\tTerm Length\tTerm\nRae RFA\tTRUE\tFALSE\t2\t2'), [[], ['r1: kept, but for how many years?'], [], 0], 'ticks: "Term Length" and "Term" may be the old deal, so the years are asked');
+  eq(rd('Player\tResign\tDrop\tYears\nRae RFA\tFALSE\tFALSE\t3'), [[], ['r1: a length, but neither Resign nor Drop is ticked'], [], 0], 'ticks: a length with no box ticked is asked about');
+  eq(rd('Player\tResign\tDrop\tNew Salary\nRae RFA\tx\t\t7.4\nEmile Elan\t2 yrs\t\t'), [[['r1', 3], ['e1', 2]], [], [], 0], 'ticks: the years from the salary, or typed in the Resign box');
+  eq(rd('Player\tDecision\t\n\tResign\tDrop\nRae RFA\tFALSE\tTRUE'), [[['r1', 0]], [], [], 0], 'ticks: Resign and Drop on a second heading row under "Decision"');
+  eq(rd('Player\tDecision\tResign\tDrop\tYears\nRae RFA\tDrop\tTRUE\tFALSE\t3\nEmile Elan\tResign\tTRUE\tFALSE\t2')[0], [['e1', 2]], 'ticks: a Decision that says otherwise is asked about');
+  eq(rd('Rae RFA\tTRUE\tFALSE'), [[], ['r1: can\'t tell which box is ticked: copy the heading row (Player, Resign, Drop) too'], [], 0], 'ticks: without headings it can\'t tell which box');
+  eq(rd('Player\tResign\nRae RFA\tno\nEmile Elan\t2 years\nGus Grad\tFALSE'), [[['r1', 0], ['e1', 2]], [], [], 1], 'ticks: a Resign column alone, in words; an empty box is no decision');
+})();
+
+// ------------------------------------------------------------------ the preview of HQ's changes: every budget before and after
+(function () {
+  const hqOf = () => { const f = mkCalls(); return { teams: f.teams.map((x) => ({ t: x.t, spots: x.hq.spots, cap: { com: x.hq.com, adj: x.hq.adj, dead: [0, 0, 0], sheet: x.cap.sheet } })), pool: Object.keys(f.pool).map((k) => f.pool[k]), calls: f.calls.map((c) => Object.assign({}, c, { pick: undefined })) }; };
+  const S = mkCalls();
+  const same = (label, a) => {   // the page (a view) and the engine say the same, and it's what the real thing does
+    const v = A.view(S, null), P = JSON.parse(JSON.stringify(S.pool)), page = A.syncPreview(A.fromView(JSON.parse(JSON.stringify(v)), P), a, T0 + 50), s0 = JSON.stringify(S), eng = A.syncPreview(S, a, T0 + 50);
+    ok(JSON.stringify(S) === s0, label + ': a preview changes nothing'); eq(page, eng, label + ': the page works out what the engine does');
+    const C = JSON.parse(s0); must(go(C, T0 + 50, null, Object.assign({ type: 'cm.sync' }, a), 1), label + ': brought in');
+    eq(eng.teams.map((x) => [x.t, x.b1, x.s1]), C.teams.map((x) => [x.t, x.budget, x.spots]), label + ': every budget and open spot as it then is');
+    return { r: eng, C };
+  };
+  must(go(S, T0 + 1, 'A', { type: 'call', pid: 'r1', y: 1 }), 'preview: a call made');
+  must(go(S, T0 + 1, 'B', { type: 'call', pid: 'g1', y: 2 }), 'preview: and another');
+  const a0 = S.teams[0].budget;
+  must(go(S, T0 + 2, null, { type: 'cm.team', team: 'A', budget: a0 - 300, spots: S.teams[0].spots + 1 }, 1), 'preview: A\'s budget typed by hand');
+  must(go(S, T0 + 2, null, { type: 'cm.team', team: 'C', cap: { com: [600, 500, 500] } }, 1), 'preview: C\'s cap sheet corrected by hand');
+  let x = same('preview, nothing new', hqOf());
+  ok(x.r.teams.every((t) => t.b0 === t.b1 && t.s0 === t.s1 && !t.over && !t.full) && !x.r.again.length, 'preview: the same data moves no budget');
+  eq(x.r.teams.map((t) => t.own), [-300, 0, 500 - 600], 'preview: what the commissioner set by hand, team by team');
+  const n = hqOf(); n.teams[0].cap.com = n.teams[0].cap.com.map((c, i) => c - (i ? 0 : 195)); n.teams[1].cap.adj = [50 + 25];
+  x = same('preview, a trade', n);
+  eq([x.r.teams[0].b0, x.r.teams[0].b1, x.r.teams[0].own], [a0 - 300, a0 - 300 + 195, -300], 'preview: a hand-set budget moves with HQ\'s number, and the preview says by how much');
+  ok(new RegExp('budget, set by hand, .* → .*less \\$3\\.0M').test(x.C.log[x.C.log.length - 1].x), 'preview: the history says so too: ' + x.C.log[x.C.log.length - 1].x);
+  n.calls[0].t = 'B'; x = same('preview, a call\'s player traded and a new cap', Object.assign({ caps: [2050, 2100, 2200] }, n));
+  eq(x.r.again, ['Rae RFA'], 'preview: names the calls that have to be made again');
+  n.teams[2].cap.com = [2300, 500, 500]; n.teams[2].spots = -1; x = same('preview, a team over', n);
+  eq([x.r.teams[2].over, x.r.teams[2].full], [2300 + 100 - 2000, 1], 'preview: says a team would be over its cap (its own $1.0M correction included) and its roster');
+  // budgets typed in directly (no cap set) follow HQ's salaries and traded cap by the same amount
+  const F = mkCalls({ settings: { caps: [] } }), h1 = hqOf(); F.teams.forEach((t, i) => { t.budget = 900 + i; }); h1.teams[0].cap.com[0] += 120; h1.teams[1].cap.adj = [250, 0, 0];
+  must(go(F, T0 + 1, 'A', { type: 'call', pid: 'r1', y: 1 }), 'preview: typed budgets: a call made'); const f0 = F.teams.map((t) => t.budget);
+  must(go(F, T0 + 2, null, Object.assign({ type: 'cm.sync' }, h1), 1), 'preview: typed budgets: brought in');
+  eq(F.teams.map((t, i) => t.budget - f0[i]), [-120, 200, 0], 'preview: a typed budget follows a salary taken on and cap space traded for');
+  const vA = A.view(S, 'B'); ok(vA.teams[0].hq === undefined && vA.calls[0].base === undefined && vA.teams[1].own === undefined, 'preview: a view still has no HQ baseline, only a hand-set difference where there is one');
+  ok(/don't match/.test(A.syncPreview(S, { teams: n.teams.slice(1), pool: [], calls: [] }, T0).err), 'preview: says why it can\'t');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

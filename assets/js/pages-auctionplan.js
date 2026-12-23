@@ -162,14 +162,14 @@
   }
   // decisions from a shared sheet: read, shown for a check (with the years asked where the paste can't say), then entered
   function pasteModal() {
-    ui.modal('<h2>Paste calls from a sheet</h2><p class="small muted">Copy the rows in Google Sheets or Excel, headings included, and paste them here. It reads the league sheet\'s "Offseason Action" tab (Player, Decision: Resign or Drop) or the copy this page makes (with a Years column). Nothing is entered until you check it.</p>' +
+    ui.modal('<h2>Paste calls from a sheet</h2><p class="small muted">Copy the rows in Google Sheets or Excel, headings included, and paste them here. It reads the league sheet\'s "Offseason Action" tab (Player, Decision: Resign or Drop), a sheet with a Resign and a Drop box to tick, or the copy this page makes (with a Years column). Nothing is entered until you check it.</p>' +
       '<form id="aur-px" class="aur-form"><label>The rows <textarea id="aur-pxt" rows="7" spellcheck="false" placeholder="Player	Decision	Years"></textarea></label><p><button class="btn primary">Read them</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form><div id="aur-pxr"></div>');
     var out = U.qs('#aur-pxr');
     U.qs('#aur-px').addEventListener('submit', function (e) {
       e.preventDefault();
       var r = A.readCalls(AU.state(), U.qs('#aur-pxt').value), diff = r.picks.filter(function (p) { var c = call(p.pid); return c.pick !== p.y || (p.y > 0 && c.a !== (p.a != null ? p.a : A.callPrice(c, p.y))); }), same = r.picks.length - diff.length;
       var need = r.need.filter(function (n) { return /how many years/.test(n.why); }), odd = r.need.filter(function (n) { return !/how many years/.test(n.why); });
-      if (!diff.length && !need.length) { out.innerHTML = '<p class="callout warn">' + (same ? 'Read ' + plural(same, 'decision') + ', all already entered.' : 'No decisions found. Copy the heading row too, and check there\'s a Decision column.') + '</p>' + tail(r, odd); return; }
+      if (!diff.length && !need.length) { out.innerHTML = '<p class="callout warn">' + (same ? 'Read ' + plural(same, 'decision') + ', all already entered.' : odd.length ? 'Nothing here can be entered as it is:' : 'No decisions found. Copy the heading row too, and check there\'s a Decision column, or a Resign and a Drop column with boxes ticked.') + '</p>' + tail(r, odd); return; }
       out.innerHTML = '<h3 class="aur-h3">Check, then enter</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Team</th><th>The sheet says</th><th>Read as</th></tr></thead><tbody>' +
         need.map(function (n) { var c = call(n.pid); return '<tr><td><b>' + esc(c.n) + '</b></td><td>' + h.chip(c.t) + '</td><td class="small">' + esc(n.x || '') + '</td><td><label class="small warn">Kept, but for how long? <select data-need="' + esc(c.id) + '"><option value="">Pick the years</option>' + c.opts.map(function (z) { return '<option value="' + z[0] + '"' + (c.pick === z[0] ? ' selected' : '') + '>' + what(c, z[0]) + '</option>'; }).join('') + '</select></label></td></tr>'; }).join('') +
         diff.map(function (p) { var c = call(p.pid); return '<tr><td><b>' + esc(c.n) + '</b></td><td>' + h.chip(c.t) + '</td><td class="small">' + esc(p.x || '') + '</td><td>' + (p.y > 0 ? 'Keep, ' + h.years(p.y) + ' at ' + fm(p.a != null ? p.a : A.callPrice(c, p.y)) + (p.a != null ? ' <span class="warn small">(the league\'s price is ' + (p.rule === undefined ? 'not set for that length' : fm(p.rule)) + ')</span>' : '') : p.y < 0 ? 'Didn\'t graduate' : 'Let go') + (c.pick != null ? ' <span class="faint small">was ' + esc(c.pick > 0 ? h.years(c.pick) + ' at ' + fm(c.a) : 'let go') + '</span>' : '') + '</td></tr>'; }).join('') +
@@ -367,6 +367,21 @@
     if (JSON.stringify(hq.settings.caps) !== JSON.stringify(v.settings.caps) && (v.settings.caps || []).length) out.push('HQ\'s caps differ: ' + hq.settings.caps.map(fm).join(', ') + ' (the auction has ' + v.settings.caps.map(fm).join(', ') + ')');
     return out;
   }
+  // each team's budget and open spots before and after, as the engine will work them out
+  function syncTeams(v, a) {
+    var r = A.syncPreview(AU.state(), a, AU.now()); if (r.err) return { n: 0, html: '<p class="callout bad">' + esc(r.err) + '</p>' };
+    var ch = r.teams.filter(function (x) { return x.b0 !== x.b1 || x.s0 !== x.s1; }), held = r.teams.filter(function (x) { return x.own && x.b0 === x.b1; }), moved = ch.some(function (x) { return x.own && x.b0 !== x.b1; });
+    var sg = function (n) { return (n > 0 ? '+' : '−') + fm(Math.abs(n)); };
+    var html = ch.length ? '<div class="tbl-wrap"><table class="t" id="aur-syt"><thead><tr><th>Team</th><th>Budget now</th><th>After</th><th>Open spots</th></tr></thead><tbody>' + ch.map(function (x) {
+      return '<tr data-t="' + esc(x.t) + '"><td>' + esc(h.tname(x.t)) + (x.own && x.b0 !== x.b1 ? '<br><span class="small warn">Set by hand, and it moves: HQ\'s ' + fm(x.b1 - x.own) + ' with your ' + sg(x.own) + '</span>' : '') + '</td><td>' + fm(x.b0) + '</td><td>' + (x.b0 === x.b1 ? 'same' : '<b>' + fm(x.b1) + '</b>') + '</td><td>' + (x.s0 === x.s1 ? x.s0 : x.s0 + ' → <b>' + x.s1 + '</b>') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p>No team\'s budget or open spots change.</p>';
+    if (moved) html += '<p class="small">A budget you set by hand is kept as a difference from HQ\'s number, so it moves when HQ\'s does. To hold the exact amount, set the team\'s budget again after this.</p>';
+    var bad = r.teams.filter(function (x) { return x.over || x.full; });
+    if (bad.length) html += '<p class="small warn">After this, over the cap or the roster limit: ' + bad.map(function (x) { return esc(h.tname(x.t)) + ' (' + [x.over ? fm(x.over) + ' over the cap' : '', x.full ? plural(x.full, 'player') + ' over the limit' : ''].filter(Boolean).join(', ') + ')'; }).join(', ') + '.</p>';
+    if (r.again.length) html += '<p class="small warn">Contract calls that have to be made again: <b>' + r.again.map(esc).join(', ') + '</b> (his team or his price has changed).</p>';
+    if (held.length) html += '<p class="small">Set by hand and staying as they are: ' + held.map(function (x) { return esc(h.tname(x.t)) + ' ' + fm(x.b1); }).join(', ') + '.</p>';
+    return { n: ch.length, html: html };
+  }
   AU.syncModal = function () {
     var v = AU.v; if (!v) return;
     ui.modal('<h2>Bring in HQ\'s changes</h2><div id="aur-sy"><p class="muted">Comparing…</p></div>');
@@ -378,14 +393,19 @@
         return;
       }
       if (all) hq = AU.hqSetup({ all: true });   // the auction was set up with every unowned NHL player
-      var d = syncDiff(v, hq), capsD = JSON.stringify(hq.settings.caps) !== JSON.stringify(v.settings.caps) && (v.settings.caps || []).length;
-      box.innerHTML = '<p>Rosters, contracts and the player pool as HQ has them now (<b>' + esc(hq.asof ? day(hq.asof) : 'date unknown') + '</b>; the auction has ' + esc(v.asof ? day(v.asof) : 'an unknown date') + ').</p>' + (d.length ? '<ul class="aur-rules">' + d.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '<p class="callout good">Nothing differs: the auction already has HQ\'s rosters.</p>') +
-        '<p class="small muted">Kept: every contract call already made (one on a player who changed teams is to be made again), your own changes to a team\'s cap sheet, budget or spots, players you added or took out, and everyone\'s max bids.</p>' + (capsD ? '<label class="small"><input type="checkbox" id="aur-syc"> Use HQ\'s caps too</label>' : '') +
-        '<p class="controls"><button type="button" class="btn primary" id="aur-syk">Bring them in</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">' + (d.length ? 'Cancel' : 'Close') + '</button></p>';
-      U.qs('#aur-syk').addEventListener('click', function () {
+      var act = function () {
         var a = { type: 'cm.sync', asof: hq.asof, pool: hq.pool, calls: v.calls ? hq.calls : [], teams: hq.teams.map(function (x) { return { t: x.t, spots: x.spots, cap: x.cap }; }) };
         if (U.qs('#aur-syc') && U.qs('#aur-syc').checked) a.caps = hq.settings.caps;
-        h.act(a, 'HQ\'s rosters are in: see the last line of the history for what changed', U.qs('#aur-syk')).then(function (r) { if (r.ok) ui.closeModal(); });
+        return a;
+      };
+      var d = syncDiff(v, hq), tm = syncTeams(v, act()), capsD = JSON.stringify(hq.settings.caps) !== JSON.stringify(v.settings.caps) && (v.settings.caps || []).length;
+      box.innerHTML = '<p>Rosters, contracts and the player pool as HQ has them now (<b>' + esc(hq.asof ? day(hq.asof) : 'date unknown') + '</b>; the auction has ' + esc(v.asof ? day(v.asof) : 'an unknown date') + ').</p>' + (d.length ? '<ul class="aur-rules">' + d.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : tm.n ? '' : '<p class="callout good">Nothing differs: the auction already has HQ\'s rosters.</p>') +
+        '<h3 class="aur-h3">Budgets and open spots</h3><div id="aur-sytm">' + tm.html + '</div>' +
+        '<p class="small muted">Kept: every contract call already made (one on a player who changed teams is to be made again), your own changes to a team\'s cap sheet, budget or spots (as a difference from HQ\'s numbers), players you added or took out, and everyone\'s max bids.</p>' + (capsD ? '<label class="small"><input type="checkbox" id="aur-syc"> Use HQ\'s caps too: every budget moves with the first one' + (hq.settings.caps[0] !== v.settings.caps[0] ? ' (' + fm(v.settings.caps[0]) + ' → ' + fm(hq.settings.caps[0]) + ')' : '') + '. Left unticked, the auction keeps its own.</label>' : '') +
+        '<p class="controls"><button type="button" class="btn primary" id="aur-syk">Bring them in</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">' + (d.length || tm.n ? 'Cancel' : 'Close') + '</button></p>';
+      if (U.qs('#aur-syc')) U.qs('#aur-syc').addEventListener('change', function () { U.qs('#aur-sytm').innerHTML = syncTeams(v, act()).html; });
+      U.qs('#aur-syk').addEventListener('click', function () {
+        h.act(act(), 'HQ\'s rosters are in: see the last line of the history for what changed', U.qs('#aur-syk')).then(function (r) { if (r.ok) ui.closeModal(); });
       });
     }, 30);
   };

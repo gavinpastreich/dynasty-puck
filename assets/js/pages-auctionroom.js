@@ -827,7 +827,7 @@
         '<span title="The most you can bid on a player you don\'t lead now. On a player you lead, or one with your hometown discount, it can be more: each lot shows its own."><span class="faint">Most you can bid</span> <b>' + fm(Math.max(0, cap)) + '</b></span>' +
         '<span><span class="faint">Open spots</span> <b>' + r.spotsLeft + '</b></span>' +
         '<span><span class="faint">Leading</span> <b>' + r.leads + '</b>' + (r.leads ? ' (' + fm(r.lead) + ')' : '') + '</span>' +
-        (set.nomMode === 'tokens' ? '<span><span class="faint">Nominations</span> <b>' + (v.status === 'setup' ? set.nomPerTeam + '</b> <span class="faint">at the start</span>' : (v.tok[me.t] || 0) + '</b>') + '</span>' : '') +
+        (set.nomMode === 'tokens' ? '<span><span class="faint">Nominations</span> <b>' + (r.spotsLeft < 1 ? '0</b> <span class="faint">while you have no open spots</span>' : v.status === 'setup' ? set.nomPerTeam + '</b> <span class="faint">at the start</span>' : (v.tok[me.t] || 0) + '</b>') + '</span>' : '') +
         (capsOn ? '<a class="btn sm ghost" href="#/auction-teams?team=' + encodeURIComponent(me.t) + '">My cap</a>' : '') +
         (!why && v.status === 'live' ? '<a class="btn sm primary" href="#/auction-room?nom=1">Nominate</a>' : '') + '</div>';
       if (v.status === 'setup' && v.calls) {
@@ -1322,7 +1322,7 @@
     title: 'Auction bid history',
     render: function (el, hsh) {
       ensureStarted();
-      var f = { team: hsh.q.team || '', q: '', kind: 'bids', n: 300 };
+      var f = { team: hsh.q.team || '', q: '', kind: /^(all|sales|calls|cm|chat)$/.test(hsh.q.show || '') ? hsh.q.show : 'bids', n: 300 };   // ?show=cm: the commissioner's changes
       el.innerHTML = pageHead('📜 Bid history', 'Every bid, sale and commissioner change, in order, for everyone to see. Max bids show when they bid, never before. Who won what, for how much and how long, is on Results.') + '<div id="aur-res"></div><div class="card"><h2>Bid history</h2><div class="controls" id="aur-lf"></div><div id="aur-lt"></div></div>';
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
@@ -1335,6 +1335,7 @@
           U.qs('#aur-lf', el).innerHTML = '<label>Team <select id="aur-ft"><option value="">Every team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === f.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
             '<label>Show <select id="aur-fk"><option value="bids">Bids & sales</option><option value="all">Everything</option><option value="sales">Sales only</option>' + (v.calls ? '<option value="calls">Contract calls</option>' : '') + '<option value="cm">Commissioner changes</option><option value="chat">Chat</option></select></label>' +
             '<input type="search" id="aur-fq" placeholder="Player" aria-label="Filter by player">';
+          var fk = U.qs('#aur-fk', el); fk.value = f.kind; if (!fk.value) fk.value = f.kind = 'bids';
         }
         var BIDS = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, reopen: 1, undo: 1, void: 1 }, ql = f.q.toLowerCase();
         var rows = AU.log.filter(function (e) {
@@ -1347,7 +1348,9 @@
           if (f.kind === 'chat') return e.k === 'chat' || e.k === 'note';
           return true;
         }).reverse();
-        paint(U.qs('#aur-lt', el), '<p class="small muted">' + rows.length + ' entries, newest first.</p><ol class="aur-feed aur-feed-l">' + rows.slice(0, f.n).map(feedRow).join('') + '</ol>' + (rows.length > f.n ? '<p class="tbl-more"><button class="btn sm" data-more="1">Show ' + Math.min(500, rows.length - f.n) + ' more</button></p>' : ''));
+        // the commissioner's changes that aren't bids (rosters brought in again, settings, the order) are in their own view: say so
+        var hid = f.kind === 'bids' && !ql ? AU.log.filter(function (e) { return e.cm && !BIDS[e.k] && (!f.team || e.t === f.team); }).length : 0;
+        paint(U.qs('#aur-lt', el), '<p class="small muted">' + rows.length + ' entries, newest first.' + (hid ? ' ' + plural(hid, 'commissioner change') + (hid === 1 ? ' isn\'t' : ' aren\'t') + ' in this view (rosters, settings, order). <button type="button" class="btn sm" data-kind="cm">Show commissioner changes</button>' : '') + '</p><ol class="aur-feed aur-feed-l">' + rows.slice(0, f.n).map(feedRow).join('') + '</ol>' + (rows.length > f.n ? '<p class="tbl-more"><button class="btn sm" data-more="1">Show ' + Math.min(500, rows.length - f.n) + ' more</button></p>' : ''));
       }
       draw(); live(el, draw);
       el.addEventListener('change', function (e) { if (e.target.id === 'aur-ft') { f.team = e.target.value; f.n = 300; draw(); } if (e.target.id === 'aur-fk') { f.kind = e.target.value; f.n = 300; draw(); } });
@@ -1355,6 +1358,7 @@
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         if (b.dataset.more) { f.n += 500; draw(); }
+        if (b.dataset.kind) { f.kind = b.dataset.kind; f.n = 300; var fk = U.qs('#aur-fk', el); fk.value = f.kind; draw(); fk.focus(); }
         if (b.dataset.hist) lotHistory(b.dataset.hist);
         if (b.dataset.dl) download(b.dataset.dl);
       });
@@ -1657,7 +1661,8 @@
         else if (d.tpw) newTeamPassword(d.tpw, b);
         else if (d.tcap) capSheetModal(d.tcap);
         else if (d.turn) act({ type: 'cm.turn', team: d.turn }, 'Turn set', b);
-        else if (d.mv) { var o = v.order.slice(), i = o.indexOf(d.t), j = i + (+d.mv); if (j < 0 || j >= o.length) return; o[i] = o[j]; o[j] = d.t; act({ type: 'cm.order', order: o }, null, b); }
+        else if (d.mv) { var o = v.order.slice(), i = o.indexOf(d.t), j = i + (+d.mv); if (j < 0 || j >= o.length) return; o[i] = o[j]; o[j] = d.t; act({ type: 'cm.order', order: o }, null, b).then(function () { ordFocus(['[data-mv="' + d.mv + '"][data-t="' + d.t + '"]', '[data-mv][data-t="' + d.t + '"]:not([disabled])']); }); }
+        else if (d.ord) reorder(d.ord, b);
         else if (d.srv) serverTool(d.srv, b);
         else if (d.rows) rulesRows(b);
         else if (d.reload) { formsDrawn = false; draw(); }
@@ -1749,9 +1754,34 @@
       return '<li><div><b>' + esc(pn(d.pid)) + '</b> ' + badge(d.by) + esc(tname(d.by)) + ' ' + fm(d.bid) + ' · ' + years(d.term) + '</div><div class="controls"><button class="btn sm" data-fixs="' + esc(d.id) + '">Correct the sale</button><button class="btn sm" data-unsell="' + esc(d.id) + '" data-how="reopen" data-ap="' + esc(d.pid) + '">Back up for bids</button><button class="btn sm ghost" data-unsell="' + esc(d.id) + '" data-how="pool" data-ap="' + esc(d.pid) + '">Back to the pool</button></div></li>';
     }).join('') + '</ul>' + (sold.length > 40 ? '<p class="small faint">The 40 most recent. Older ones are on the history page.</p>' : '');
   }
+  // a team straight to a place, or the whole order at once: one change, one line in the history. A button sends it, not the
+  // lists themselves: on a keyboard, every arrow press on a closed list would be a change of its own
+  function reorder(how, b) {
+    var o = AU.v.order.slice(), said;
+    if (how === 'move') {
+      var t = U.qs('#aur-ot').value, n = +U.qs('#aur-on').value, i = o.indexOf(t);
+      if (i < 0 || !(n >= 1 && n <= o.length)) { U.toast('Pick a team and a place'); return; }
+      if (i === n - 1) { U.toast(tname(t) + ' is already number ' + n); return; }
+      o.splice(i, 1); o.splice(n - 1, 0, t); said = tname(t) + ' is now number ' + n;
+    } else if (how === 'reverse') { o.reverse(); said = 'Order reversed'; }
+    else {
+      if (!confirm('Shuffle the whole nomination order at random? The order now is replaced.')) return;
+      for (var k = o.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), x = o[k]; o[k] = o[j]; o[j] = x; }
+      said = 'Order shuffled';
+    }
+    act({ type: 'cm.order', order: o }, said, b).then(function () { ordFocus(['[data-ord="' + how + '"]']); });
+  }
+  // the button pressed is switched off while its change is sent, which drops the keyboard's place: give it back
+  function ordFocus(sels) {
+    var a = document.activeElement, box = U.qs('#aur-co'); if (!box || (a && a !== document.body && !a.disabled)) return;
+    for (var i = 0; i < sels.length; i++) { var b = U.qs(sels[i], box); if (b && !b.disabled) { b.focus({ preventScroll: true }); return; } }
+  }
   function orderHtml() {
     var v = AU.v, cur = v.turn && v.order[v.turn.i];
-    return '<p class="small muted">' + (v.settings.nomMode === 'turns' ? 'Teams nominate in this order' + (v.status === 'live' ? '. Set whose turn it is with ▶.' : ', starting with the first.') : 'Used when nominations are by turns (Settings). Now: tokens.') + '</p><ol class="aur-order">' + v.order.map(function (t, i) {
+    var tools = '<div class="controls aur-ordt"><label>Move <select id="aur-ot" data-keep="ord-t" aria-label="Team to move"><option value="">Pick a team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label>to place <select id="aur-on" data-keep="ord-n" aria-label="Place in the nomination order">' + v.order.map(function (t, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '</option>'; }).join('') + '</select></label><button type="button" class="btn sm" data-ord="move">Move</button>' +
+      '<button type="button" class="btn sm ghost" data-ord="reverse">Reverse the order</button><button type="button" class="btn sm ghost" data-ord="shuffle">Shuffle the order</button></div>';
+    return '<p class="small muted">' + (v.settings.nomMode === 'turns' ? 'Teams nominate in this order' + (v.status === 'live' ? '. Set whose turn it is with ▶.' : ', starting with the first.') : 'Used when nominations are by turns (Settings). Now: tokens.') + '</p>' + tools + '<ol class="aur-order">' + v.order.map(function (t, i) {
       return '<li class="' + (t === cur ? 'on' : '') + '">' + chip(t, t === cur) + '<span class="aur-ob"><button class="btn sm ghost" data-mv="-1" data-t="' + esc(t) + '" aria-label="Move ' + esc(tname(t)) + ' up"' + (i ? '' : ' disabled') + '>↑</button><button class="btn sm ghost" data-mv="1" data-t="' + esc(t) + '" aria-label="Move ' + esc(tname(t)) + ' down"' + (i < v.order.length - 1 ? '' : ' disabled') + '>↓</button>' + (v.settings.nomMode === 'turns' && v.status === 'live' ? '<button class="btn sm ghost" data-turn="' + esc(t) + '" aria-label="Make it ' + esc(U.poss(tname(t))) + ' turn">▶</button>' : '') + '</span></li>';
     }).join('') + '</ol>';
   }
