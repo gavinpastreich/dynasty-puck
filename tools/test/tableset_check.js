@@ -5,7 +5,7 @@ const K = require('./page_kit.js');
 let bad = 0, n = 0; const t0 = Date.now();
 const ok = (c, m, x) => { n++; if (!c) bad++; if (!c || process.env.VERBOSE) console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : ': ' + JSON.stringify(x).slice(0, 300))); };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const heads = (P, id) => P.evaluate((id) => [...document.querySelectorAll('#' + id + ' thead th')].map((t) => t.textContent.replace(/ [▾▴]$/, '')), id);
+const heads = (P, id) => P.evaluate((id) => [...document.querySelectorAll('#' + id + ' thead th')].map((t) => t.textContent.replace(/\s[▾▴]$/, '')), id);
 const rows = (P, id) => P.evaluate((id) => [...document.querySelectorAll('#' + id + ' tbody tr')].slice(0, 5).map((r) => r.querySelector('.plink') && r.querySelector('.plink').textContent), id);
 const kept = (P) => P.evaluate(() => [localStorage.getItem('dp_tcols'), localStorage.getItem('dp_tviews')]);
 async function open(o) {
@@ -85,7 +85,9 @@ async function open(o) {
   await K.go(P, 'prospects'); let x = await head(P, 'gt', 700); ok(x.on && x.top === 0 && x.off <= 1 && x.name === 0 && x.left > 20 && !x.grew && x.same, 'laptop, a wide table: its heading under the site\'s, over its columns, the name in place, nothing moved', x);
   await P.click('.fhead th:has-text("WAR")'); await P.waitForTimeout(120); ok(await P.evaluate(() => document.querySelector('#gt th.sorted').textContent[0] + document.querySelector('.fhead th.sorted').textContent[0]) === 'WW', 'a press on it sorts');
   await P.evaluate(() => scrollTo(0, 0)); await P.waitForTimeout(120); ok(await P.evaluate(() => document.querySelector('.fhead').hidden), 'and it is gone at the top');
-  await K.go(P, 'cap?view=calls'); x = await head(P, 'cap-league', 300); ok(x.on && x.top === 0 && x.off <= 1 && x.name === 0 && !x.grew, 'laptop, the cap table in its card', x);
+  await P.setViewportSize({ width: 1000, height: 860 });   // (it fits a wider screen)
+  await K.go(P, 'cap'); x = await head(P, 'cap-league', 300); ok(x.on && x.top === 0 && x.off <= 1 && x.name === 0 && !x.grew, 'a small laptop, the cap table in its card', x);
+  await P.setViewportSize({ width: 1280, height: 860 });
   await K.go(P, 'players'); x = await head(P, 'pl-t', 700); ok(!x.on && Math.abs(x.top) <= 2, 'laptop, a table that fits: its own heading stays', x);
 
   // ---- back to where you were (page by page: back_check.js)
