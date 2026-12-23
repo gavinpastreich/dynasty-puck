@@ -239,11 +239,12 @@
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
         (teams.length < 4 ? '<button class="btn sm" id="tr-addteam">＋ Add team</button>' : '') + (teams.length > 2 ? '<button class="btn sm ghost" id="tr-rmteam">− Remove last team</button>' : '') +
         '<button class="btn sm ghost" id="tr-clear">Clear</button></div>';
-      h += '<div class="controls"><label>Valuation lens <select id="tr-lens">' + ['model', 'league', 'custom'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(lensText(L)) + '</span></div>';
+      var lensH = '<div class="controls"><label>Valuation lens <select id="tr-lens">' + ['model', 'league', 'custom'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(lensText(L)) + '</span></div>';
       if (lensKey === 'custom') {
-        h += '<div class="controls">' + slider('lam', 'Cap cost counted', L.lam, 0, 1, 0.05, function (v) { return Math.round(v * 100) + '%'; }) + slider('disc', 'Patience (yearly keep)', L.disc, 0.6, 0.99, 0.01, function (v) { return Math.round(v * 100) + '%'; }) +
+        lensH += '<div class="controls">' + slider('lam', 'Cap cost counted', L.lam, 0, 1, 0.05, function (v) { return Math.round(v * 100) + '%'; }) + slider('disc', 'Patience (yearly keep)', L.disc, 0.6, 0.99, 0.01, function (v) { return Math.round(v * 100) + '%'; }) +
           slider('pick', 'Pick weight', L.pick, 0.25, 10, 0.25, function (v) { return '×' + v; }) + slider('now', 'Win-now weight', L.now, 0.25, 3, 0.25, function (v) { return '×' + v; }) + '</div>';
       }
+      if (!C.phone()) h += lensH;
       h += '<h2 class="sr-only">Who sends what</h2><div class="grid" style="grid-template-columns:repeat(' + teams.length + ',minmax(0,1fr))" id="tr-cols">';
       teams.forEach(function (t) {
         var out = moves.filter(function (m) { return m.from === t; });
@@ -259,7 +260,8 @@
           '</optgroup><optgroup label="Draft picks">' + picks.map(function (pk) { return '<option value="k:' + esc(E.pickKey(pk)) + '">' + esc(E.pickLabel(pk) + ' · ~#' + E.pickOverall(pk) + ' · value ' + U.fmt(E.pickValue(pk, L), 1)) + '</option>'; }).join('') + '</optgroup>' +
           (out.some(function (m) { return m.asset.kind === 'cap'; }) ? '' : '<optgroup label="Cap space (' + DP.sy(0) + ')"><option value="c:1:' + esc(t) + '">Cap space: starts at $1.0M, then set the amount (' + U.m(Math.max(0, E.teamCap(t)[0].space)) + ' free now)</option></optgroup>') + '</select></div>';
       });
-      h += '</div><div id="tr-res" class="u-mt"></div>';
+      // on a phone the lens comes after the answer: with it on top, somebody opening a deal from the chat saw no result on the first screen
+      h += '</div><div id="tr-res" class="u-mt"></div>' + (C.phone() ? '<div class="u-mt">' + lensH + '</div>' : '');
       h += '<div class="u-mt card"><h2>How this league values things</h2><div id="tr-league"></div></div>';
       el.innerHTML = h;
       if (DP.fillValueTrends) DP.fillValueTrends(el);
@@ -358,7 +360,7 @@
       return '<li>' + ui.icon('users') + ' <span><b>' + (x.sp.over > 1 ? x.sp.over + ' players have' : 'One player has') + ' to go</b>: ' + (you ? 'you' : esc(U.teamName(x.t))) + ' would have ' + x.sp.n + ' on Active + Bench, and ' + x.sp.lim + ' is the most.' + (mv.length ? ' Cheapest: ' + mv.map(function (m) { return DP.roomMoveText(m, true); }).join(', ') + '.' : '') + '</span></li>';
     };
     h = h.replace('\u0001SHORT\u0001', function () {
-      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return x.space < -0.0005; })) + SUM.map(crowd).join('') + '</ul>' +
+      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return x.space < -0.0005; })) + SUM.map(crowd).join('') + '</ul>' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + teams.map(function (t) { return '<th class="num" title="' + esc(U.teamName(t)) + '">' + (DP.C.phone() ? esc(U.teamAbbr(t)) : esc(U.teamName(t))) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         line('Worth to the team', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
         line('Market value', function (x) { return ui.delta(x.net, 1); }, 'What it gets minus what it gives, the same for every team (the lens chosen above)') +
@@ -367,7 +369,7 @@
         line('Cap space after', function (x) { return '<b>' + money(x.space) + '</b>'; }) +
         (SUM.some(function (x) { return x.ir.back.length; }) ? line('… once IR is back', function (x) { return money(x.ir.back.length ? x.ir.low : x.space); }, 'The space left once the IR players the projection has playing again this season are activated') : '') +
         (SUM.some(function (x) { return x.sp && x.sp.n !== x.sp.was; }) ? line('Active + Bench', function (x) { return x.sp ? '<span class="' + (x.sp.over ? 'bad' : '') + '">' + x.sp.n + '</span> <span class="faint small">of ' + x.sp.lim + '</span>' : '–'; }, 'Players on Active + Bench after the deal, everybody in the slot he is in now, and the most a team may have') : '') +
-        '</tbody></table></div><div class="controls tr-acts">' + (late ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button></div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
+        '</tbody></table></div><div class="controls u-mts">' + (late ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button></div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
     });
     // multi-year cap
     h += '<div class="u-mt card"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
