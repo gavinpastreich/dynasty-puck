@@ -81,7 +81,8 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 
-**For the group chat:**
+**For the group chat** (with the picture `docs/NEW_SITE_FOR_THE_CHAT.png`; `python3 tools/guide/build_news_card.py` makes it again from the
+newest screens):
 
 > The league site has a new look and a shorter menu: https://gavinpastreich.github.io/dynasty-puck/
 > Your team, favorites, watch list and plans are still there, and old links still work. Can't find a page? Search for its old name, or

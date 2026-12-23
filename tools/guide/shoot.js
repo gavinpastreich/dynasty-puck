@@ -38,6 +38,9 @@ const SHOTS = [
   } }],
   ['season', 'CGN', 'records?view=review', el('#yr-moments'), { h: 265 }],
   ['trade', 'BHHC', fair, card('Market value'), { h: 260 }],
+  // (short, look: only for the picture for the group chat, build_news_card.py)
+  ['short', 'BHHC', fair, el('.tr-short'), { h: 420 }],
+  ['look', 'CGN', 'settings', card('Look'), { h: 420 }],
   ['values', 'CGN', 'values', el('#main .twrap, #main table'), { h: 279 }],
   ['movers', 'CGN', 'movers', card('Risers'), { h: 268 }],
   ['players', 'CGN', 'players', el('#main .twrap, #main table'), { h: 264 }],
