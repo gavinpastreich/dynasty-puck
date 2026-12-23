@@ -546,7 +546,13 @@
     var dlDay = dl && !isNaN(dl) ? dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : '';
     // ... and on or before the season's last day: offseason trades are allowed again
     var endDay = E.seasonEnd() ? E.weeks[E.weeks.length - 1].end : '9999';
-    var late = dlDay ? (DP.league.trades || []).filter(function (tr) { return tr.date > dlDay && tr.date <= endDay; }) : [];
+    var late = dlDay ? (DP.league.trades || []).filter(function (tr) {
+      // one from the nightly log carries the day it was seen, by UTC's calendar: every trade made on the deadline's evening
+      // would read as the day after. Its window counts instead, as in E.htdInfo: late when Fantrax didn't show it yet
+      // after the deadline had passed
+      var prev = tr.seen ? Date.parse(tr.prev) : NaN;
+      return (isNaN(prev) ? tr.date > dlDay : prev >= +dl) && U.moveDay(tr) <= endDay;
+    }) : [];
     var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
@@ -589,7 +595,7 @@
       if (ctd.length) h += '<div class="callout warn" style="margin-top:14px"><b>Fantrax and the contract sheet disagree on a contract type:</b> ' + ctd.map(function (p) {
         return ui.plink(p) + ' (' + esc(U.teamName(p.gm)) + '): Fantrax ' + esc(p.ct) + ' ' + U.m(p.sal26) + ', the sheet ' + esc(p.c.sct) + (p.ct === 'BID' && p.sal26 < E.RULES.minSalary ? ' (a BID contract below the ' + U.m(E.RULES.minSalary) + ' minimum)' : '');
       }).join('; ') + '. The site follows Fantrax, so his contract years, RFA/UFA status and cap numbers come from the Fantrax type: fix whichever is wrong.</div>';
-      if (X.late.length) h += '<div class="callout bad" style="margin-top:14px"><b>Trades dated after the deadline:</b> ' + X.late.map(function (tr) { return esc(tr.date) + ' ' + tr.teams.map(esc).join(' / '); }).join('; ') + '.</div>';
+      if (X.late.length) h += '<div class="callout bad" style="margin-top:14px"><b>Trades dated after the deadline:</b> ' + X.late.map(function (tr) { return esc(U.moveDay(tr)) + ' ' + tr.teams.map(esc).join(' / '); }).join('; ') + '.</div>';
       el.innerHTML = h;
       ui.table(U.qs('#cm-cap', el), {
         rows: X.teams, sort: 'space', desc: false, csv: 'commissioner-cap-roster.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
