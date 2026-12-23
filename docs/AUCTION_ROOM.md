@@ -298,6 +298,9 @@ the bids they made are in the history.
   anyone's max bids or queue; the server refuses it, not just the page. It opens on the Board. The link is shown once;
   making a new one, or turning it off, signs out everyone who used the old one. A device already signed in as a team
   stays that team. At most 150 watching devices, 100 at once.
+- **Links to other servers**: a link names the server it opens, so anybody can write one. A view-only link to another
+  server asks before it ends a team's sign-in on the device; a sign-in link to a server the device hasn't used says so
+  beside the password box; and nothing a server sends can run as page code.
 - **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again to start
   over (signed in as the commissioner).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the

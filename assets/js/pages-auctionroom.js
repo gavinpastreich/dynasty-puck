@@ -25,7 +25,7 @@
   AU.me = function () { return (AU.v && AU.v.me) || (AU.conn && AU.conn.me) || { t: null, c: false }; };
   AU.isCm = function () { return !!AU.me().c; };
   AU.watching = function () { var m = AU.me(); return !!(AU.conn && AU.conn.mode === 'server' && AU.conn.token && !m.t && !m.c); };
-  function saveConn() { if (AU.conn) U.store.set(CK, AU.conn); else U.store.del(CK); }
+  function saveConn() { if (AU.conn) U.store.set(CK, AU.conn); else U.store.del(CK); if (AU.conn && AU.conn.mode === 'server' && AU.conn.token) U.store.set('aur_in', AU.conn.url); }   // aur_in: the server this device last signed in to
   // another tab of this browser signed in (or out): this one follows, rather than staying signed out until a reload
   window.addEventListener('storage', function (e) {
     if (!e.key || e.key.slice(-CK.length) !== CK) return;
@@ -50,7 +50,7 @@
       .then(function (r) {
         clearTimeout(tm);
         var ct = r.headers.get('content-type') || '';
-        return (/json/.test(ct) ? r.json() : r.text().then(function (t) { return { ok: r.ok, text: t }; })).then(function (j) {
+        return r.text().then(function (t) { return /json/.test(ct) ? A.fromServer(t) : { ok: r.ok, text: t }; }).then(function (j) {
           j = j && typeof j === 'object' ? j : { ok: r.ok };
           j.http = r.status;
           if (r.status === 401 && tok && !url && AU.conn && AU.conn.token === tok) signedOut(j.err);
@@ -148,7 +148,7 @@
       es.addEventListener('s', function (ev) {
         if (my !== gen) { es.close(); return; }
         es._last = Date.now();
-        var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+        var d; try { d = A.fromServer(ev.data); } catch (e) { return; }
         if (d.hb) es._hb = 1;
         backoff = 1000;
         if (setView(d.view, d.log, true) === 'reset') { es.close(); if (AU.es === es) AU.es = null; refresh(my).then(function (ok) { if (ok && my === gen) openStream(my); else if (my === gen) retry(my); }); return; }
@@ -2180,7 +2180,7 @@
       var url0 = cleanUrl(hsh.q.server || (AU.conn && AU.conn.url) || U.store.get('aur_url', '') || '');
       el.innerHTML = pageHead('🔑 Sign in & set up', 'Each team has its own password from the commissioner. Sign in once on each phone or computer; it stays signed in.') +
         '<div class="grid g2"><div class="card" id="aur-si"></div><div class="card" id="aur-pr0"></div></div><div class="card" id="aur-new"></div>';
-      var hello = null;
+      var hello = null, lastIn = U.store.get('aur_in', '');
       function drawSignIn() {
         var c = AU.conn, box = U.qs('#aur-si', el), h = '<h2>Sign in</h2>';
         if (AU.watching()) h += '<p class="callout">👀 This device is watching <b>' + esc((AU.v && AU.v.settings.name) || c.url) + '</b> with a view-only link: it sees everything and can\'t bid. To take part, sign in as your team here. <span class="controls" style="margin-top:6px"><a class="btn sm" href="#/auction-room">Back to watching</a><button class="btn sm ghost" data-si="out">Stop watching</button></span></p>';
@@ -2193,7 +2193,7 @@
         h += '<form id="aur-cf" class="aur-form"><label>Auction server address <input type="url" id="aur-url" value="' + esc(url0) + '" placeholder="https://auction.example.com" autocomplete="url"></label><p><button class="btn">Check</button></p></form>';
         if (hello && hello.ok) {
           if (!hello.setup) h += '<p class="callout">This server has no auction set up yet. The commissioner sets it up below.</p>';
-          else h += '<p class="small muted">' + esc(hello.name) + ' · ' + esc({ setup: 'not open yet', live: 'open', done: 'over' }[hello.status] || hello.status) + '</p><form id="aur-lf2" class="aur-form"><label>Team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Password <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label><p><button class="btn primary">Sign in</button></p></form>';
+          else h += (hsh.q.server && lastIn && lastIn !== url0 ? '<p class="callout warn">This link is for a different server than the one this device used before (' + esc(lastIn) + '). Type your password only if the commissioner said the auction moved.</p>' : '') + '<p class="small muted">' + esc(hello.name) + ' · ' + esc({ setup: 'not open yet', live: 'open', done: 'over' }[hello.status] || hello.status) + '</p><form id="aur-lf2" class="aur-form"><label>Team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Password <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label><p><button class="btn primary">Sign in</button></p></form>';
         } else if (hello) h += '<p class="callout bad">' + esc(hello.err || 'That isn\'t an auction server') + '</p>';
         if (AU.err && AU.live === 'out') h += '<p class="small warn">' + esc(AU.err) + '.</p>';
         paint(box, h);
@@ -2265,6 +2265,8 @@
       if (url0 && hsh.q.watch) {
         var mw = AU.me();
         if (AU.conn && AU.conn.token && AU.conn.url === cleanUrl(url0) && (mw.t || mw.c)) { U.toast('You\'re signed in already' + (mw.t ? ' as ' + tname(mw.t) : '')); location.hash = '#/auction-room'; return; }
+        // a link can name anybody's server: it doesn't end a team's sign-in here without asking
+        if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && (mw.t || mw.c) && !confirm('This link opens another auction server, view only: ' + cleanUrl(url0) + '\n\nIt signs this device out of ' + AU.conn.url + (mw.t ? ' (' + tname(mw.t) + ')' : '') + '. Open it anyway?')) { location.hash = '#/auction-room'; return; }
         api('POST', '/api/watch', { key: hsh.q.watch }, cleanUrl(url0), null).then(function (j) {
           if (!j.ok) { U.toast(j.err || 'That link didn\'t work', 7000); check(url0); return; }
           AU.conn = { mode: 'server', url: cleanUrl(url0), token: j.token, me: j.me }; saveConn(); AU.err = ''; AU.v = null; AU.start(); location.hash = '#/auction-board';

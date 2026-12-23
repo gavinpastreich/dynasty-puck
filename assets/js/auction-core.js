@@ -1361,6 +1361,16 @@
     if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m }; if (A.queue(S, t)) v.my.nq = S.nq[t]; }
     return v;
   };
+  // an answer from a server, read on the page. The address can come from a link, so the server may be anybody's: outside the
+  // free text (which every page escapes) nothing keeps the characters that could turn a name or a number into page code
+  var FREE = { x: 1, name: 1, why: 1, err: 1, text: 1, ua: 1 };
+  function defuse(x, k) {
+    if (typeof x === 'string') return FREE[k] === 1 ? x : x.replace(/[<>"]/g, '');
+    if (Array.isArray(x)) return x.map(function (y) { return defuse(y, ''); });
+    if (x && typeof x === 'object') { var o = {}; Object.keys(x).forEach(function (q) { if (q !== '__proto__') o[q.replace(/[<>"]/g, '')] = defuse(x[q], q); }); return o; }
+    return x;
+  }
+  A.fromServer = function (raw) { var d = JSON.parse(raw); return /[<>]|\\["u]/.test(raw) ? defuse(d, '') : d; };
   // a view plus the pool is enough for the room's own sums (capFor, room, payFor) on the page
   A.fromView = function (v, pool) {
     var S = JSON.parse(JSON.stringify(v)); S.pool = pool || {}; S.maxes = {}; S.teams.forEach(function (x) { S.maxes[x.t] = {}; });

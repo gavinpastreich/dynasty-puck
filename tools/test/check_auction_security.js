@@ -133,6 +133,73 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(starts.every((c, i) => /[=@]/.test(c) === false && (!/[+-]/.test(c) || i === 5 || i === 6 || i === 9)) && /\t-1\.50\t\+3\tPlayer 5\t/.test(tsv), 'copied for Google Sheets: numbers as they were, formulas as text: ' + tsv.trim());
   }
 
+  // ---- a link can name any server, so nothing a server sends may run as page code, and a link can't quietly take over a
+  // device that is signed in (needs Playwright; the rest of this file doesn't)
+  {
+    const X = '"><img src=x onerror="window.__x=(window.__x||0)+1">', c = A.fromServer(JSON.stringify({ n: '3' + X, tok: { A: X, ['k' + X]: 1 }, ch: [[X]], x: 'he said "<b>"', v: 5, f: null, t: true }));
+    ok(!/[<>"]/.test([c.n, c.tok.A, c.ch[0][0]].concat(Object.keys(c.tok)).join('')) && c.x === 'he said "<b>"' && c.v === 5 && c.f === null && c.t === true, 'an answer from a server: no page code outside the free text: ' + JSON.stringify(c));
+    let chromium = null; try { chromium = require('playwright').chromium; } catch (e) { console.log('(no Playwright here: the browser part is left out)'); }
+    if (chromium) await hostile(chromium, X);
+  }
+  // somebody else's server, one port up: an auction in full swing (or waiting to open) with page code in every text and in
+  // the numbers the pages draw most
+  async function hostile(chromium, X) {
+    const T0 = Date.now(), base = setupDoc(); base.settings.name = 'X' + X.slice(0, 50); base.settings.caps = [6000, 6000, 6000]; base.teams.forEach((t) => { t.cap = { com: [100, 50], adj: [0] }; });
+    base.calls = [{ id: 'e1', t: 'ROO', n: 'Kept Player', pos: 'C', kind: 'elc', sal: 150, opts: [[2, 250], [3, 400]], proj: 2, v: 300, base: { c: [250, 250], sp: 1 } }, { id: 'e2', t: 'SPG', n: 'Other Player', pos: 'D', kind: 'rfa', sal: 150, opts: [[2, 250]], proj: 0, v: 300, base: { c: [0, 0], sp: 0 } }];
+    const go = (S, by, a) => { const r = A.apply(S, { at: S._t = (S._t || T0) + 1000, by, a }); if (!r.ok) throw new Error(a.type + ': ' + r.err); };
+    const mk = (live) => {
+      const S = A.create(JSON.parse(JSON.stringify(base)), T0), cm = { c: 1 }, roo = { t: 'ROO' }, spg = { t: 'SPG' };
+      go(S, roo, { type: 'call', pid: 'e1', y: 2 }); go(S, spg, { type: 'chat', text: 'hi ' + X }); go(S, cm, { type: 'chat', text: 'note ' + X, note: 1 });
+      if (!live) return S;
+      go(S, cm, { type: 'cm.start', force: true });
+      for (let i = 1; i < 6; i++) go(S, i % 2 ? roo : spg, { type: 'nominate', pid: 'p' + i, amt: 100 });
+      go(S, spg, { type: 'bid', lot: 'L1', amt: 150 }); go(S, cm, { type: 'cm.undo', lot: 'L1', why: 'w' + X }); go(S, cm, { type: 'cm.void', lot: 'L5', why: 'v' + X });
+      go(S, cm, { type: 'cm.assign', team: 'T3', pid: 'p50', amt: 300, why: 's' + X }); go(S, cm, { type: 'cm.unsell', lot: S.done[S.done.length - 1].id, why: 'u' + X });
+      go(S, cm, { type: 'cm.assign', team: 'T3', pid: 'p51', amt: 300, why: 's' + X }); go(S, cm, { type: 'cm.pause', why: 'p' + X });
+      return S;
+    };
+    const both = { setup: mk(false), live: mk(true) }; let at = 'live';
+    const view = () => { const v = JSON.parse(JSON.stringify(A.view(both[at], 'ROO'))); v.me = { t: 'ROO', c: true }; v.now = Date.now(); v.teams.forEach((t) => { t.name += X; }); v.lots.forEach((l) => { l.n += X; }); Object.keys(v.tok).forEach((t) => { v.tok[t] += X; }); return v; };
+    const evil = http.createServer((req, res) => {
+      const p = req.url.split('?')[0], j = (o) => { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }); res.end(JSON.stringify(o)); };
+      if (req.method === 'OPTIONS') return j({});
+      if (p === '/api/hello') return j({ ok: true, server: 'dynasty-puck-auction', setup: true, name: 'Same name' + X, status: 'live', teams: base.teams.map((t) => ({ t: t.t + X, name: t.name + X })) });
+      if (p === '/api/watch') return j({ ok: true, token: 'e'.repeat(40), me: { t: null, c: false } });
+      if (p === '/api/state') return j({ ok: true, view: view() });
+      if (p === '/api/pool') { const P = JSON.parse(JSON.stringify(both[at].pool)); Object.keys(P).forEach((k) => { P[k].n += X; P[k].pos += X; P[k].nhl += X; }); return j({ ok: true, pv: both[at].pv, pool: P }); }
+      if (p === '/api/log') return j({ ok: true, log: both[at].log, seq: both[at].seq, more: false });
+      if (p === '/api/devices') return j({ ok: true, devices: [{ t: 'ROO', at: T0, used: T0, ua: 'ua' + X }], alerts: { web: false, mail: false }, pwChanged: {}, watch: 0 });
+      if (p === '/api/backups') return j({ ok: true, records: '5' + X, backups: [{ file: 'auction-' + X + '.json', at: T0, size: 1 }] });
+      return j({ ok: false, err: 'no' + X });
+    });
+    await new Promise((r) => evil.listen(PORT + 1, '127.0.0.1', r));
+    const EV = 'http://127.0.0.1:' + (PORT + 1), browser = await chromium.launch(), pg = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block' })).newPage(), asked = [];
+    let yes = false; pg.on('dialog', (d) => { asked.push(d.message()); if (yes) d.accept(); else d.dismiss(); });
+    try {
+      await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt');
+      await pg.selectOption('#aur-lt', 'ROO'); await pg.fill('#aur-lp', su.passwords.ROO); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live');
+      const link = '#/auction-setup?server=' + encodeURIComponent(EV) + '&watch=abc', conn = () => pg.evaluate(() => [DP.AU.conn.url, (DP.AU.conn.me || {}).t]);
+      await pg.evaluate((h) => { location.hash = h; }, link); await pg.waitForTimeout(1200);
+      ok(asked.length === 1 && asked[0].indexOf('127.0.0.1:' + (PORT + 1)) > 0 && (await conn()).join() === URL0 + ',ROO', 'a view-only link to another server asks first, and "no" leaves the device signed in as its team (' + asked.length + ' asked, ' + (await conn()).join() + ')');
+      yes = true; await pg.evaluate(() => { location.hash = '#/auction-room'; }); await pg.waitForTimeout(200); await pg.evaluate((h) => { location.hash = h; }, link);
+      await pg.waitForFunction((u) => DP.AU.conn.url === u && DP.AU.v, EV);
+      for (at of ['live', 'setup']) {
+        await pg.evaluate(() => { DP.AU.v = null; DP.AU.log = []; DP.AU.seq = 0; DP.AU.pv = -1; DP.AU.start(); }); await pg.waitForFunction((s) => DP.AU.v && DP.AU.v.status === s && DP.AU.log.length, at);
+        for (const p of ['room', 'board', 'log', 'results', 'teams', 'rules', 'market', 'calls', 'admin', 'setup']) {
+          await pg.evaluate((x) => { location.hash = '#/auction-' + x; }, p); await pg.waitForTimeout(250);
+          await pg.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); const b = document.querySelector('[data-srv=devices]'), k = document.querySelector('[data-srv=backups]'); if (b) b.click(); if (k) k.click(); }); await pg.waitForTimeout(150);
+        }
+        ok(!(await pg.evaluate(() => window.__x)), 'page code in a server\'s answers never runs on any auction page (' + at + '): ' + (await pg.evaluate(() => window.__x || 0)));
+      }
+      // signed out, a link to a server this device never used says so beside the password box
+      await pg.evaluate(() => { location.hash = '#/auction-setup'; }); await pg.waitForSelector('[data-si=out]'); await pg.click('[data-si=out]'); await pg.waitForTimeout(300);
+      await pg.evaluate(() => { location.hash = '#/auction-room'; }); await pg.waitForTimeout(200);
+      await pg.evaluate((h) => { location.hash = h; }, '#/auction-setup?server=' + encodeURIComponent('http://localhost:' + (PORT + 1))); await pg.waitForSelector('#aur-lp');
+      ok(/different server/.test(await pg.textContent('#aur-si')), 'a sign-in link to a server this device hasn\'t used says so');
+      ok(!(await pg.evaluate(() => window.__x)), '... and its team list runs nothing');
+    } finally { await browser.close(); evil.close(); evil.closeAllConnections(); }
+  }
+
   // ---- a lost commissioner password: whoever runs the server makes a new one, and the old one and its devices are out
   {
     const ex = (await call('POST', '/api/elevate', tok.ROO, { password: 'commish-secret-1' })).j; await kill();
