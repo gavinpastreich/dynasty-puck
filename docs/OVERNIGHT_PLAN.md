@@ -342,8 +342,8 @@ Added December 23, 14:15 UTC.
 | 20.5 | A fresh read of everything written on the morning of the 23rd | Whoever wrote it reads past their own mistakes | M |
 | 20.6 | The heavy checks on the newest version: the full-size auction, the server group, speed limits for the three newest pages | They last ran before the merges | S |
 | 20.7 | The switch to live and back rehearsed once more in a copy, on the version that would go live | It was rehearsed on an older one | S |
-| 20.8 | Past seasons: today a new season wipes the old one's records, playoffs and review | M | **Done.** The nightly files a finished season whole (43 KB), closes the book a week after the final, and the Record Book gets "Past seasons": champions, best weeks of all time, every team over all seasons, each season's review with the names of then. 2025-26 can be typed in (docs/COMMISSIONER.md "Past seasons"). Shows up by itself next summer; 34 checks |
-| 20.9 | "Only use the nightly update" with newer rosters on the page did nothing in Safari's engine | S | **Done.** The reload now waits for the panel to close; found by the Safari run on GitHub |
+| 20.8 | **Done.** **Past seasons:** the nightly files a finished season whole (43 KB) and closes the book a week after the final. The Record Book gets "Past seasons": champions, best weeks of all time, every team over all seasons, each season's review with the names of then. 2025-26 can be typed in (docs/COMMISSIONER.md). It shows by itself next summer; 34 checks | A new season would have wiped the old one's records, playoffs and review | M |
+| 20.9 | **Done.** "Only use the nightly update" with newer rosters on the page did nothing in Safari's engine: the reload now waits for the panel to close | Found by the Safari run on GitHub | S |
 
 ## Ready for New Year's?
 
