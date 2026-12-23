@@ -1737,6 +1737,8 @@ if (E.actual() && !E.actual().odd) {
       ros.forEach((p) => { p.fs = on[p.id] ? 'A' : p.fs === 'A' ? 'R' : p.fs; });
       const c2 = E.lineupCheck(t, wl); ros.forEach((p, i) => { p.fs = was[i]; });
       ok(c2.eOpt >= c2.eSet - 1e-9 && (c2.eOpt > c2.eSet + 1e-9 || !c2.start.length) && c2.opt.lu.bench.length === Math.min(L.bench, ros.filter((p, i) => p.r && (was[i] === 'A' || was[i] === 'R') && !on[p.id]).length), `${t}: with the lineup that beats this opponent set, the best one is no worse (${c2.eOpt.toFixed(3)} vs ${c2.eSet.toFixed(3)})`);
+      const st2 = {}, l2 = c2.opt.lu; l2.F.concat(l2.D, l2.G).forEach((x) => { st2[x.p.id] = 1; });
+      ok(l2.bench.every((x, i) => !st2[x.p.id] && l2.bench.findIndex((y) => y.p === x.p) === i), `${t}: and nobody on its bench starts, nobody is there twice`);
       // three healthy starters fewer and everybody else injured: the injured starters keep their places
       const starters = ros.filter((p) => p.fs === 'A' && p.r), hurt = ros.filter((p) => p.r && starters.indexOf(p) < 0).concat(starters.slice(0, 3)), inj = hurt.map((p) => p.inj);
       hurt.forEach((p) => { p.inj = ['OUT', '', 'Out', '', false]; });

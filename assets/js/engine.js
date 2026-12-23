@@ -669,6 +669,7 @@
   // or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test). Short of
   // healthy ones, the injured players still in Active or Bench slots are who sits there (it used to fill up with
   // minor-leaguers: M.M, two injured on the bench, was shown calling up Cowan and Simashev to sit. 2026-12-22)
+  // (who has a place already: the marks, so take() the lineup first)
   function benchOf(roster, pool, excl, inj, wi) {
     var n = E.RULES.lineup.bench, onAct = function (p) { return p.fs !== 'M' && p.fs !== 'IR'; }, bench = [];
     for (var k = 0; k < pool.length && bench.length < n; k++) if (onAct(pool[k].p) && !taken(pool[k].p)) bench.push(pool[k]);
@@ -1860,7 +1861,8 @@
     // than it does (asSet = that lineup, with who is left on the bench)
     var asSet = function () {
       var used = ids(set.lu), pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
-      return Object.assign({}, set, { lu: { F: set.lu.F, D: set.lu.D, G: set.lu.G, bench: benchOf(ros, pool, used, null, true, wi) } });
+      mark++; Object.keys(used).forEach(function (id) { MARK[numOf(used[id].p)] = mark; });   // who has a place (taken)
+      return Object.assign({}, set, { lu: { F: set.lu.F, D: set.lu.D, G: set.lu.G, bench: benchOf(ros, pool, null, true, wi) } });
     };
     var notAR = {}, stay = null;
     ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; });
