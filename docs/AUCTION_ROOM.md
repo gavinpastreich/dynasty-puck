@@ -836,7 +836,7 @@ Run these before any change to the room goes out:
   included; the limit filled in when bids add time, and the warnings without one; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
   the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
   records replayed. Needs Playwright.
-- `node tools/test/summer_check.js` (Playwright, 30 seconds): the Offseason Planner and the auction room as one path (34
+- `node tools/test/summer_check.js` (Playwright, 30 seconds): the Offseason Planner and the auction room as one path (35
   checks): the same cap space and open spots in both for all 14 teams, calls carried over as suggestions and sent only on
   a tap, targets kept in My plan, and the "Next" line through the year.
 - `node tools/test/auction_game_browser_check.js` (Playwright, 20 seconds): My plan on a phone (41 checks): made before the
