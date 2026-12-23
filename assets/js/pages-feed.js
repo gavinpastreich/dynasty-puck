@@ -18,10 +18,7 @@
     var E = DP.E, out = [];
     // trades
     ((DP.league && DP.league.trades) || []).forEach(function (tr) {
-      out.push({ d: U.moveDay(tr), k: 'trade', teams: tr.teams.slice(), w: 5, html: '<b>Trade</b>: ' + tr.teams.map(function (t) {
-        var got = tr.moves.filter(function (m) { return m.to === t; });
-        return U.teamChip(t, { link: 1 }) + ' got ' + (got.length ? got.map(function (m) { var p = m.id && E.byId[m.id]; return p ? ui.plink(p) : esc(U.fxLabel(m.label)); }).join(', ') : 'nothing listed');
-      }).join('; ') + (U.moveSpan(tr) ? ' <span class="faint small">(some time ' + esc(U.moveDate(tr)) + ')</span>' : '') + '. <a href="#/history">Trade History →</a>' });
+      out.push({ d: U.moveDay(tr), k: 'trade', teams: tr.teams.slice(), w: 5, html: DP.tradeGot(tr, function (t) { return U.teamChip(t, { link: 1 }); }) + (U.moveSpan(tr) ? ' <span class="faint small">(some time ' + esc(U.moveDate(tr)) + ')</span>' : '') + '. <a href="#/history">Trade History →</a>' });
     });
     // adds and drops (one item per team per day)
     var md = {};

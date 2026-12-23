@@ -407,6 +407,10 @@ if (PART) (async () => {
   await page.evaluate(() => { try { localStorage.removeItem('dp_mypage'); } catch (e) {} });
   await go('feed', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('.feed li').length > 10 && document.querySelectorAll('.feed-day').length >= 2), 'league feed: items grouped by day');
+  // Home's list: a trade the nightly log saw is one line, its players and picks not listed one by one as well
+  const act = await page.evaluate(() => { const b = document.createElement('div'); b.innerHTML = DP.activityHtml(999); const li = [...b.querySelectorAll('li')].map((x) => x.innerText || x.textContent), T = DP.league.trades.filter((t) => /nightly log/.test(t.src || ''));
+    return { want: T.length, got: li.filter((x) => / Trade: /.test(x)).length, twice: T.flatMap((t) => t.moves).filter((m) => m.kind === 'player' && li.some((x) => x.includes(m.label + ': ') && x.includes(DP.E.teamName[m.from] + ' → ' + DP.E.teamName[m.to]))).length }; });
+  ok(act.want > 0 && act.got >= act.want && act.twice === 0, 'home: league activity has each trade as one line ' + JSON.stringify(act));
   await go('feed?team=ROO&days=all&k=trade', 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('.feed li')].every((li) => li.classList.contains('feed-trade')) && document.querySelectorAll('.feed li').length === (DP.league.trades || []).filter((t) => t.teams.includes('ROO')).length), 'league feed: team and kind filters');
   }
