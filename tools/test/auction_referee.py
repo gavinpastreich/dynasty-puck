@@ -1514,7 +1514,7 @@ def referee_file(path):
             if l.moved == mv and k == 'auto' and e.get('g') is None and R.set['extMode'] == 'add':
                 l.sure = False          # (two moves in the same instant would add time twice, and a download doesn't say)
             if l.moved != mv or k != 'auto':       # (one move adds time once, however many maxes answer it)
-                if at_ > l.ends and l.sure is not False and not (k == 'auto' and R.set['sleep']['on'] and not R.set['sleepBids']):     # (a max that answers in the morning can be late)
+                if at_ > l.ends and l.sure and not (k == 'auto' and R.set['sleep']['on'] and not R.set['sleepBids']):     # (a max that answers in the morning can be late, and a resume can leave more than he had)
                     bad(e, 'a bid after his clock had run out (%s)' % say.when(l.ends))
                 R.extend(l, at_)
             l.bid, l.by, l.moved = e['a'], e['t'], mv
