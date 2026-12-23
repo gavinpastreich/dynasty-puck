@@ -194,7 +194,8 @@ On by default in the setup form. The **Contract calls** page is where they're ma
   anything, with the sheet's own words beside each decision. It knows the usual ways to say it ("Not keeping", "do not
   resign", "keep 3 years"); words it can't place are listed for you to choose. A sheet with a **Resign** and a **Drop** box
   to tick (TRUE/FALSE, x, a check mark) is read too: both ticked, or a length with neither, is asked about. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
-  isn't the league's price is pointed out. **📋 Copy for Google Sheets** goes the other way: a row for every call.
+  isn't the league's price is pointed out, and so are the sheet's own price columns ("2-Yr") when they follow another
+  formula than this auction (the contract sheet's 2027 tab does: question 21 in docs/AUCTION_DECISIONS.md). **📋 Copy for Google Sheets** goes the other way: a row for every call.
   Cells with line breaks, blank rows and columns, `Last, First`, missing accents, a team code after the name and a short first
   name (Matt for Matthew, when only one call fits) are read; a row whose GM isn't the team with the call says so.
 - **After a sale made before the start** (one you entered on the Commissioner page), that team's calls are checked against

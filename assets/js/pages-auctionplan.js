@@ -212,7 +212,8 @@
       });
     });
     function tail(r, odd, same) {
-      return (odd.length ? '<p class="small warn">' + odd.map(function (n) { return esc(n.n) + ': ' + esc(n.why); }).join('<br>') + '</p>' : '') + (r.miss.length ? '<p class="small warn">No contract call here for: ' + r.miss.slice(0, 20).map(esc).join(', ') + '</p>' : '') +
+      var x = r.prices;
+      return (x ? '<p class="callout warn small"><b>The sheet\'s prices aren\'t this auction\'s</b> for ' + plural(x.n, 'player') + ': ' + esc(x.ex.n) + ' for ' + h.years(x.ex.y) + ' is ' + fm(x.ex.there) + ' on the sheet and ' + fm(x.ex.here) + ' here. This auction\'s prices are the ones entered. If the sheet is right, change the prices in the league settings first, then use "Bring in HQ\'s changes".</p>' : '') + (odd.length ? '<p class="small warn">' + odd.map(function (n) { return esc(n.n) + ': ' + esc(n.why); }).join('<br>') + '</p>' : '') + (r.miss.length ? '<p class="small warn">No contract call here for: ' + r.miss.slice(0, 20).map(esc).join(', ') + '</p>' : '') +
         '<p class="small muted">' + [same ? plural(same, 'decision') + ' already entered' : '', r.blank ? plural(r.blank, 'player') + ' without a decision yet' : ''].filter(Boolean).join(', ') + '</p>';
     }
   }

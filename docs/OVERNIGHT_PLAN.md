@@ -259,9 +259,9 @@ Added December 23, midday (UTC). The first five are done.
 | 14.5 | **Done.** Auction: the commissioner's Teams table on a phone, with Save beside the boxes | A changed budget looked saved and wasn't | S |
 | 14.6 | **Another ten thousand random auctions** on the rules after the review (new seeds, every setting) | The random ones found the last rare case; the review changed 13 things | S |
 | 14.7 | **A week on the new site, day by day:** Monday's lock, a midweek injury, a pickup, a trade offer, Sunday night; one person, one phone, no plan | Every page is tested; the way through a real week is not, since the merges | M |
-| 14.8 | What a manager who never opens HQ gets: the weekly email and the calendar, read as a stranger, and whether they still match the new pages' names and links | Half the league may only ever see those | S |
+| 14.8 | **Done.** What a manager who never opens HQ gets, read as a stranger: the links still work; the messages now use team names, readable dates and one line per player, and a new check reads all of them (`check_alerts.js`) | Half the league may only ever see those | S |
 | 14.9 | The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |
-| 14.10 | Contract calls through a Google Sheet, start to finish, with a sheet like the league's (if the league prefers that to the room) | The owner may choose it; it has only been tried with made-up rows | S |
+| 14.10 | **Done.** Contract calls through a Google Sheet, with the league's real 2027 tab: every player and every way of saying it is read. Found on the way: **that tab's prices follow a dearer formula than the site's** (question 21 in `docs/AUCTION_DECISIONS.md`); the room now says so when it's pasted | The owner may choose the sheet; it had only been tried with made-up rows | S |
 
 ## Ready for New Year's?
 
@@ -279,7 +279,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 20 questions | Practice room only, or wait for spring |
+| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 21 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
 
 ## Only the owner can do these

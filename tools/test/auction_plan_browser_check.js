@@ -120,6 +120,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await cm.locator('[data-need]').count() === 1 && /Nobody Atall/.test(await cm.locator('#aur-pxr').innerText()), 'the paste asks how many years for "Resign", and names a player with no call');
   await cm.selectOption('[data-need]', String(keep.opts[0][0])); await cm.click('#aur-pxok');
   ok(await until(b, (x) => { const g = (id) => DP.AU.v.calls.find((c) => c.id === id); return g(x[0]).pick === x[2] && g(x[1]).pick === 0; }, [keep.id, drop.id, keep.opts[0][0]]), 'the pasted decisions reach every device');
+  // a sheet whose own price columns are another formula's (the league sheet's 2027 tab was): said before anything is entered
+  const L3p = L3.filter((c) => c !== keep && c !== drop && c.opts.length)[0];
+  await cm.click('[data-cx=paste]'); await cm.fill('#aur-pxt', 'Player\tDecision\t' + L3p.opts[0][0] + '-Yr\n' + L3p.n + '\tResign ' + L3p.opts[0][0] + '\t' + (L3p.opts[0][1] / 100 + 0.5).toFixed(2)); await cm.click('#aur-px button.primary'); await cm.waitForSelector('#aur-pxok');
+  ok(/The sheet's prices aren't this auction's for 1 player: .* is \$[\d.]+M on the sheet and \$[\d.]+M here/.test((await cm.locator('#aur-pxr').innerText()).replace(/\s+/g, ' ')), 'a sheet with other prices for the same contract: the paste says so'); await cm.click('#modal-close');
   // as Google Sheets really copies it: a blank first row and column, quotes round cells with a line break in them, other
   // headings, "Last, First", no accents
   const L3b = L3.filter((c) => c !== keep && c !== drop && c.opts.length && / /.test(c.n)).slice(0, 2), noAcc = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');

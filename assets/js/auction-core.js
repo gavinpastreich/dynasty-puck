@@ -1640,7 +1640,9 @@
     }
     return rows;
   }
-  // decisions pasted from a spreadsheet: {picks: [{pid, n, y, a?}], need: [{pid, n, why}], miss: [names with no call here], blank: n}.
+  // decisions pasted from a spreadsheet: {picks: [{pid, n, y, a?}], need: [{pid, n, why}], miss: [names with no call here], blank: n,
+  // prices: {n, ex: {n, y, there, here}}: how many players the sheet's own price columns ("2-Yr") have at another price, with one
+  // of them (the league sheet's 2027 tab had a dearer draft of the formula than the one in use)}.
   // It finds the Player and Decision columns by their headings (Years, New Salary and GM too when they're there), or without
   // headings the player by name and the decision in the cells after him. "Resign" needs its years: from a Years column, the
   // words ("Resign 3 yrs"), or a salary only one length has. A sheet with a tick box each under "Resign" and "Drop" works
@@ -1716,7 +1718,8 @@
       var low = c.map(function (x) { return x.toLowerCase().replace(/[^a-z0-9#]+/g, ' ').trim(); }), f = function (re) { for (var i = 0; i < low.length; i++) if (re.test(low[i])) return i; return -1; };
       var pi = f(/^((nhl )?players?( name)?|name)$/), di = f(/^((the |your |gm |offseason )?(decision|action|call)( resign or drop| resign drop)?|resign or drop|keep or drop)$/), ki = f(/^(re ?sign|keep|kept|extend)( him)?$/), oi = f(/^(drop|release|let( him)? go|cut)( him)?$/), yi = f(/^(years?|yrs?|(#|no|number) (of )?(years|yrs)|new (term|years|length)|length|years kept|how many years|resign (years|term))$/);
       if (pi >= 0 && (low[pi] === 'player' || di >= 0 || yi >= 0 || ki >= 0 || oi >= 0)) {
-        col = { p: pi, d: di, k: ki, o: oi, y: yi, a: f(/^new (salary|aav|cap hit)/), g: f(/^(gm|owner|manager|fantasy team)$/) };
+        col = { p: pi, d: di, k: ki, o: oi, y: yi, a: f(/^new (salary|aav|cap hit)/), g: f(/^(gm|owner|manager|fantasy team)$/), pr: {} };
+        low.forEach(function (x, i) { var m = /^([1-6]) y(?:ea)?rs?( extension)?( cap( hit)?| price| salary)?$/.exec(x); if (m) col.pr[m[1]] = i; });
         return;
       }
       // Resign and Drop on a second heading row, under a "Decision" that spans both
@@ -1748,7 +1751,12 @@
         two = says.some(function (x) { return readWords(x).k !== readWords(says[0]).k; });
       }
       if (!hit) { if ((dec || (box && col)) && c[ni < 0 ? 0 : ni]) out.miss.push(c[ni < 0 ? 0 : ni]); return; }
-      var C = hit[0], yc = yb;
+      var C = hit[0], yc = yb, ry = readYears(yb) || (dec && readWords(dec).y), off = null;
+      if (col) Object.keys(col.pr).forEach(function (y) {
+        var v = parseFloat(String(c[col.pr[y]] || '').replace(/[$,\s]/g, '')), here = A.callPrice(C, +y); if (!isFinite(v) || !(v > 0) || here === undefined) return;
+        v = Math.round(v >= 1000 ? v / 1e4 : v * 100); if (Math.abs(v - here) > 6 && (!off || +y === ry)) off = { n: C.n, y: +y, there: v, here: here };   // (6: a sheet shows 11.125 as 11.1)
+      });
+      if (off) { out.prices = out.prices || { n: 0, ex: off }; out.prices.n++; }
       if (!dec && !yc && !box) { out.blank++; return; }
       if (seen[C.id]) { out.need.push({ pid: C.id, n: C.n, why: 'he is in the paste twice: the first one was read' }); return; }
       seen[C.id] = 1;

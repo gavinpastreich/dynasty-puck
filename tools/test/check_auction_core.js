@@ -667,6 +667,11 @@ function mkCalls(o) {
   eq([r.picks.map((p) => [p.pid, p.y, p.x]), r.need.map((n) => [n.pid, n.x]), r.blank], [[['r1', 0, 'Not keeping, 2']], [['g1', 'Trade him, 2']], 1], 'sheet: "not keeping" lets go whatever the years say, undecided counts as no decision, and what it can\'t read is asked about');
   r = A.readCalls(S, 'Rae RFA\tD\tNA\tdo not resign\nEmile Elan\tNA\tResign\t2 yrs');
   eq(r.picks.map((p) => [p.pid, p.y]), [['r1', 0], ['e1', 2]], 'sheet: the same without headings, past the NA price columns');
+  // the sheet's own price columns: pointed out when they aren't this auction's, the length chosen first; rounding isn't a difference
+  const heads = 'Player\tDecision\t1-Yr Extension Cap\t2-Yr\t3-Yr\t4-Yr\t5-Yr\t6-Yr\n', C1 = S.calls.find((c) => c.n === 'Rae RFA'), yr = C1.opts[1][0], own = (d) => [1, 2, 3, 4, 5, 6].map((y) => { const x = A.callPrice(C1, y); return x === undefined ? 'NA' : ((x + d) / 100).toFixed(2); }).join('\t');
+  ok(!A.readCalls(S, heads + 'Rae RFA\tResign ' + yr + '\t' + own(0)).prices && !A.readCalls(S, heads + 'Rae RFA\tResign ' + yr + '\t' + own(4)).prices && !A.readCalls(S, A.toTsv(A.callSheet(S))).prices, 'sheet: its prices are this auction\'s (a cent of rounding aside): nothing to say');
+  r = A.readCalls(S, heads + 'Rae RFA\tResign ' + yr + '\t' + own(50));
+  eq([r.prices, r.picks[0].y, r.picks[0].a], [{ n: 1, ex: { n: 'Rae RFA', y: yr, there: A.callPrice(C1, yr) + 50, here: A.callPrice(C1, yr) } }, yr, undefined], 'sheet: dearer prices on it are pointed out, and this auction\'s is the one entered');
   eq(A.readCalls(S, '').picks.length + A.readCalls(S, 'nothing here\n\n').picks.length, 0, 'sheet: nothing in, nothing out');
 })();
 
