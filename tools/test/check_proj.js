@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path');
 const load = require('./load.js');
 const ROOT = path.join(__dirname, '..', '..');
-global.location = { hash: '', href: '' }; global.addEventListener = () => {};
+global.location = { hash: '', href: '' }; global.addEventListener = () => {}; global.requestAnimationFrame = () => 0;
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, getElementById() { return null; }, createElement() { return { getContext() { return null; }, style: {} }; }, head: { appendChild() {} }, body: { contains() { return true; } }, documentElement: { dataset: {} } };
 const scripts = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])
   .filter((f) => !/auction|live\.js|app\.js|jump\.js|needs\.js/.test(f) && fs.existsSync(path.join(ROOT, f)));
