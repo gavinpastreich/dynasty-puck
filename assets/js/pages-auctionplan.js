@@ -315,7 +315,7 @@
       if (me && p && !p.out && !d && v.status !== 'done') {
         var mx = v.my && v.my.maxes[pid];
         if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on his lot)
-        b = (L && L.by !== me && v.status === 'live' && !v.paused && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
+        b = (L && L.by !== me && v.status === 'live' && !v.paused && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '" data-lp="' + esc(pid) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
           '<button type="button" class="btn sm" data-pre="' + esc(pid) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set max') + '</button> ' + (L ? '' : h.queueBtn(pid)) + (AU.planBtn ? ' ' + AU.planBtn(pid) + ' ' : '') + h.star(pid, h.pn(pid));
       }
       h.paint(box, '<div>' + t + '</div>' + (L && AU.planLine ? AU.planLine(S, L) : '') + (b ? '<div class="controls">' + b + '</div>' : ''));
@@ -325,7 +325,7 @@
       var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
       if (b.dataset.want) { AU.wantToggle(b.dataset.want); draw(); }
       else if (b.dataset.gpadd) { AU.planToggle(b.dataset.gpadd); draw(); }
-      else if (b.dataset.cbid) h.act({ type: 'bid', lot: b.dataset.lot, amt: +b.dataset.cbid }, 'You bid ' + fm(+b.dataset.cbid), b);
+      else if (b.dataset.cbid) h.act({ type: 'bid', lot: b.dataset.lot, pid: b.dataset.lp, amt: +b.dataset.cbid }, 'You bid ' + fm(+b.dataset.cbid), b);
       else if (b.dataset.pre) h.maxModal(b.dataset.pre);
       else h.queueClick(b);
     });

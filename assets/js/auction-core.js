@@ -949,7 +949,9 @@
         why = nomCheck(S, at, t, String(a.pid), amt, mx, false); if (why) return why;
         g = ++S.ng; doNominate(S, at, t, String(a.pid), amt, mx, g, false); sealGroup(S, g); return '';
       case 'bid':
-        L = lotOf(S, String(a.lot)); if (!L) return 'The bidding on him has closed';
+        // (pid: whom the bid is meant for. After a backup is restored, or a test starts over, the numbers of the lots begin again
+        // from there, and a bid from a room that hadn't caught up landed on another player)
+        L = lotOf(S, String(a.lot)); if (!L || (a.pid != null && String(a.pid) !== L.pid)) return 'The bidding on him has closed';
         why = open(S, at, false); if (why) return why;
         if (L.ends <= at) return 'Time is up on this player';
         amt = money(a.amt); mx = a.max == null ? null : money(a.max);
@@ -1310,7 +1312,7 @@
         logE(S, at, { k: 'order', cm: 1, x: o.join(' › ') }); return '';
       }
       case 'cm.bid':
-        L = lotOf(S, String(a.lot)); if (!L) return 'He isn\'t up for bids any more';
+        L = lotOf(S, String(a.lot)); if (!L || (a.pid != null && String(a.pid) !== L.pid)) return 'He isn\'t up for bids any more';
         if (!teamOf(S, a.team)) return 'Pick a team';
         why = open(S, at, true); if (why) return why;
         if (L.ends <= at) return 'Time is up on this player';

@@ -1313,5 +1313,15 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   eq(S.lots.map((l) => l.pid + ' ' + l.bid), ['p2 200', 'p3 400', 'p4 250'], 'queue, changes: and they go up');
 })();
 
+// lots are numbered from the backup on after a restore (or a test started over): a bid says whom it is for, so one from a room
+// that hadn't caught up can't land on another player
+(function () {
+  const S0 = mk(); must(go(S0, T0, null, { type: 'cm.start' }, 1), 'lot numbers: start'); const R = JSON.parse(JSON.stringify(S0));   // the backup
+  must(go(S0, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'lot numbers: p1 up'); must(go(R, T0 + 9, 'C', { type: 'nominate', pid: 'p2', amt: 100 }), 'lot numbers: the backup put back, p2 up');
+  const id = lotFor(S0, 'p1').id; eq(lotFor(R, 'p2').id, id, 'lot numbers: the same number again');
+  no(go(R, T0 + 10, 'B', { type: 'bid', lot: id, pid: 'p1', amt: 800 }), 'lot numbers: a bid meant for p1', /bidding on him has closed/); no(go(R, T0 + 10, null, { type: 'cm.bid', team: 'B', lot: id, pid: 'p1', amt: 800 }, 1), 'lot numbers: the commissioner\'s too', /isn't up/);
+  eq([lotFor(R, 'p2').by, lotFor(R, 'p2').bid], ['C', 100], 'lot numbers: p2 has no bid nobody meant'); must(go(R, T0 + 11, 'B', { type: 'bid', lot: id, pid: 'p2', amt: 110 }), 'lot numbers: one for p2 counts'); must(go(R, T0 + 12, 'D', { type: 'bid', lot: id, amt: 120 }), 'lot numbers: a page from before, without it, still bids');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
