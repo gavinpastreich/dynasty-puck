@@ -24,7 +24,8 @@
       var body = U.qs('#sc-body', el), W = E.weeks, teams = Object.keys(E.wg).sort();
       var wkLab = function (w, i) { return w.po ? 'P' + w.po : String(w.n); };
       if (tab === 'heat') {
-        var nw = E.nowWeek(), hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks; week 19 spans two weeks around the February break). The stronger the blue, the more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
+        var nw = E.nowWeek(), noon = function (d) { return new Date(d + 'T12:00:00Z'); }, two = W.filter(function (w) { return noon(w.end) - noon(w.start) > 10 * 864e5; }).map(function (w) { return '; ' + (w.po ? 'P' + w.po : 'week ' + w.n) + ' is two weeks long, ' + U.date(noon(w.start)) + '–' + U.date(noon(w.end)); }).join('');
+        var hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks' + two + '). The stronger the blue, the more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
         teams.forEach(function (t) {
           var g = E.wg[t];
           hh += '<tr><td><b>' + esc(t) + '</b></td>' + g.map(function (x, i) {
