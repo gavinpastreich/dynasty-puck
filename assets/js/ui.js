@@ -319,11 +319,11 @@
     var TN = (DP.E && DP.E.teamName) || {};
     function val(c, r) { var v = c.v ? c.v(r) : r[c.k]; return typeof v === 'string' && TN[v] ? TN[v] : v; }
     // the CSV: what a column sorts by, except where that only stands in for something the page says in words ("–", "FA",
-    // "needs help" sort as -99, "zz", 199.5): those cells say what the page says, a dash is left empty
+    // "needs help" sort as -99, "zz", 199.5): those cells say what the page says, a dash or a cell still being worked out is left empty
     function csvVal(c, r) {
       var v = val(c, r); if (!c.f || (typeof v !== 'number' && v !== 'zz')) return v;
       var t = String(c.f(r)).replace(/<[^>]*>/g, '').trim();
-      return /^[–—-]$/.test(t) ? '' : v === 'zz' || (/[a-z]/i.test(t) && !/\d/.test(t)) ? t : v;
+      return /^[–—…-]?$/.test(t) ? '' : v === 'zz' || (/[a-z]/i.test(t) && !/\d/.test(t)) ? t : v;
     }
     function words(r) { var s = o.search(r); return (s + ' ' + s.split(' ').map(function (w) { return TN[w] || ''; }).join(' ')).toLowerCase(); }
     function filtered() {
