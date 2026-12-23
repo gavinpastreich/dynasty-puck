@@ -71,6 +71,8 @@
   // and a live run started before the key existed put week 12's back
   feed.better = function (sc, cur) {
     if (!sc || !sc.week || !sc.teams || !Object.keys(sc.teams).length || sc.test) return false;
+    // half a file: a team left out would read as a team with nothing in any category (and its odds with it)
+    if (DP.E.weekGames(sc.week).some(function (g) { return !sc.teams[g[1]] || !sc.teams[g[2]]; })) return false;
     if (!cur || sc.week !== cur.week) return !cur || sc.week > cur.week;
     return Date.parse(sc.asOf) > Date.parse(cur.asOf) && !(sc.est && !cur.est);
   };
@@ -133,9 +135,11 @@
       var E = DP.E, sc = DP.league.score, me = DP.state.team, H = E.history();
       var h = '<div class="page-head"><h1>' + ui.icon('live') + 'Live Scoreboard</h1><p class="sub">Every category of every matchup: each team\'s locked Fantrax lineup × what those players did in NHL games that week. The week in progress updates during games and the rest of it is simulated; finished weeks are final. Fantrax is the official score.</p></div>';
       if ((!sc || !sc.week) && !H.n) {
-        h += '<div class="callout">The scoreboard starts once Week 1 is underway. ' + esc(DP.lockText && DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Meanwhile, see the <a href="#/preview">Weekly Preview</a>.</div>';
+        h += E.nowWeek() > 0 ? '<div class="callout warn">The weekly scores aren\'t in the data right now.</div>' : '<div class="callout">The scoreboard starts once Week 1 is underway. ' + esc(DP.lockText && DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Meanwhile, see the <a href="#/preview">Weekly Preview</a>.</div>';
         el.innerHTML = h; return;
       }
+      // the week that has locked isn't scored yet: the first hours after the lock, or a refresh that failed
+      var nw = E.nowWeek(); if (!E.seasonOver() && nw >= 0 && (!sc || !(sc.week > nw))) h += '<div class="callout small" data-note="noscore">' + esc(DP.weekName(nw).charAt(0).toUpperCase() + DP.weekName(nw).slice(1)) + ' has locked, but its scores aren\'t in yet. They come with the week\'s first games.</div>';
       // weeks to choose from: the one in progress (or just finished) + every archived week
       var curN = sc && sc.week ? sc.week : null, opts = [];
       if (curN) opts.push({ n: curN, cur: true, final: !!sc.final });
@@ -186,7 +190,7 @@
           // your matchup, then who is short of goalie games, then the rest of the league
           var cards = games.map(function (g) { return g[2] === me ? card(g[2], g[1], sc, me) : card(g[1], g[2], sc, me); }), mineN = games.length && (games[0][1] === me || games[0][2] === me) ? 1 : 0;
           cards.splice(mineN, 0, DP.goalieWatchHtml(DP.goalieWatch(sc)));
-          box.innerHTML = cards.join('') || '<p class="muted">The playoff pairings come from the final standings, which aren\'t in yet. The <a href="#/playoffs">Playoff Picture</a> has the projected bracket.</p>';
+          box.innerHTML = cards.join('') || (w && !w.po ? '<p class="muted">No matchups are on the schedule for this week.</p>' : '') || '<p class="muted">The playoff pairings come from the final standings, which aren\'t in yet. The <a href="#/playoffs">Playoff Picture</a> has the projected bracket.</p>';
         }, 20);
       } else U.qsa('[data-week]', el).forEach(function (d) { if (!d.hidden) loadLines(d); });
     }

@@ -686,7 +686,8 @@
   DP.pages.picks = {
     title: 'Draft Picks',
     render: function (el) {
-      var E = DP.E, me = DP.state.team, P = DP.league.picks.filter(function (p) { return p.year > DP.E.Y0; });
+      var E = DP.E, me = DP.state.team, P = (DP.league.picks || []).filter(function (p) { return p.year > DP.E.Y0; });
+      if (!P.length) { el.innerHTML = '<div class="page-head"><h1>' + ui.icon('picks') + 'League Draft Picks</h1></div><div class="callout warn">The list of draft picks isn\'t in the data right now.</div>'; return; }
       var years = U.uniq(P.map(function (p) { return p.year; })).sort();
       var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'League Draft Picks</h1><p class="sub">3-round league draft; picks exist through ' + years[years.length - 1] + ' and a new year is added after each draft. Ownership comes from Fantrax\'s own list of every future pick, refreshed each night; the trade history (each team starts with its own picks) is replayed only to show how each pick moved, and Fantrax wins where the two differ. Order: reverse standings, champion picks 14th.</p></div>';
       if (me && DP.picksSummary) h += '<div class="u-mb callout"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me).replace(' <a href="#/picks">All picks →</a>', '') + '</div>';

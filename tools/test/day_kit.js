@@ -131,4 +131,4 @@ async function open(opts) {
   const ready = await page.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: opts.wait || 20000 }).then(() => true, () => false);
   return { browser, ctx, page, errs, ready };
 }
-module.exports = { ROOT, read, serve, movedFiles, open, etDay, addDays, loadData };
+module.exports = { ROOT, read, serve, movedFiles, open, etDay, addDays, loadData, chromium };

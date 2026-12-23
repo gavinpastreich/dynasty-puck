@@ -436,7 +436,12 @@
     ['nhlmoves', 'NHL roster moves', 'call-ups, send-downs and NHL trades are missing']];
   var retry = '<button type="button" class="btn sm" onclick="location.reload()">Try again</button>';
   DP.dataNote = function () {
-    var gone = PARTS.filter(function (x) { return !DP[x[0]]; }), h = '';
+    var E = DP.E, L = DP.league, gone = PARTS.filter(function (x) { return !DP[x[0]]; }), h = '', done = E.weeks.filter(function (w) { return !w.po && Date.parse(w.end + 'T12:00:00Z') + 2 * 864e5 < E.now(); }).length;
+    // and inside data/league.js: a team without a roster, finished weeks without standings or without results
+    var bare = E.teams.filter(function (t) { return !(E.rosters[t] || []).length; });
+    if (bare.length) gone.push([0, bare.length === E.teams.length ? 'rosters' : 'roster' + (bare.length > 1 ? 's' : '') + ' of ' + bare.map(U.teamName).join(', '), 'those players show as free agents here, and lineups and odds count nobody on the team']);
+    if (done && !((DP.live && DP.live.standings) || L.standings || []).length) gone.push([0, 'standings', 'no team has a record here, and the projected records count from zero']);
+    if (done && !(L.hist || []).length) gone.push([0, 'results of the finished weeks', 'pages built on them are empty']);
     if (U.buildOld()) h += '<div class="callout warn small" role="status" data-note="old">' + ui.icon('alert') + ' <b>These numbers are from ' + esc(U.builtText()) + '.</b> The nightly refresh hasn\'t come through since, so newer games, injuries and roster moves aren\'t in here.</div>';
     if (gone.length) h += '<div class="callout bad small" role="status" data-note="gone">' + ui.icon('alert') + ' <b>Part of the data didn\'t load:</b> ' + gone.map(function (x) { return 'the ' + x[1] + ' (' + x[2] + ')'; }).join('; ') + '. ' + retry + '</div>';
     return h;
