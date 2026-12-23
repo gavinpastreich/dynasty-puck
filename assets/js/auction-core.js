@@ -1781,7 +1781,7 @@
     var rows = [['#', 'Time (UTC)', 'What', 'Team', 'Player', 'Listing', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
     S.log.forEach(function (e) {
       if (e.k === 'chat') return;
-      var p = e.p && S.pool[e.p];
+      var p = e.p && (S.pool[e.p] || callOf(S, e.p));   // (one kept in a contract call since isn't in the pool any more)
       rows.push([e.s, new Date(e.at).toISOString().replace('T', ' ').slice(0, 19), e.k, e.t ? nameOf(S, e.t) : '', p ? p.n : e.n || '', e.l || '', e.a != null ? (e.a / 100).toFixed(2) : '', e.u ? 'yes' : '', e.cm ? 'yes' : '', e.x || '']);
     });
     return A.toCsv(rows);

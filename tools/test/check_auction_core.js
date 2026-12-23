@@ -1361,5 +1361,12 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   ['A', 'B', 'C'].forEach((t) => { must(go(S, T0 + H, t, { type: 'pass' }), 'odd: reopened, ' + t + ' passes'); ok(!S.paused, 'odd: ... and it goes on'); }); must(go(S, T0 + H, 'D', { type: 'pass' }), 'odd: D too'); ok(!!S.paused, 'odd: everybody passed: paused');
 })();
 
+// put up, taken down, then kept after all: the exported history still says who the bids were on
+(function () {
+  const S = mkCalls({ settings: { callsDef: 'pool' } }), cm = (a) => must(go(S, T0 + 5, null, a, 1), 'kept after all: ' + a.type);
+  cm({ type: 'cm.start', force: true }); must(go(S, T0 + 5, 'B', { type: 'nominate', pid: 'r1', amt: 100 }), 'kept after all: up'); cm({ type: 'cm.void', lot: lotFor(S, 'r1').id }); cm({ type: 'cm.call', pid: 'r1', y: 1 });
+  const L = S.log.filter((e) => e.p === 'r1').length, n = A.call(S, 'r1').n; ok(!S.pool.r1 && L >= 2, 'kept after all: he is out of the pool'); eq(A.historyCsv(S).split('\n').filter((x) => x.includes(',' + n + ',')).length, L, 'kept after all: every line on him has his name');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
