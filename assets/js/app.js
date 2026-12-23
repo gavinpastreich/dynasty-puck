@@ -350,7 +350,8 @@
   }
   // a page title that still starts with an emoji (the auction room's pages write their own) gets the page's line icon
   function headIcon() {
-    var h = U.qs('#main .page-head h1'), t = h && h.firstChild, m = t && t.nodeType === 3 && /^\s*(?:\p{Extended_Pictographic}[\uFE0F\u200D]*)+\s*/u.exec(t.data);
+    var h = U.qs('#main .page-head h1'); if (h && current !== 'home' && !U.qs('#main .pg-star')) DP.starMark();   // (a page that drew itself again lost its star)
+    var t = h && h.firstChild, m = t && t.nodeType === 3 && /^\s*(?:\p{Extended_Pictographic}[\uFE0F\u200D]*)+\s*/u.exec(t.data);
     if (m && ui.icon(current)) { t.data = t.data.slice(m[0].length); h.insertAdjacentHTML('afterbegin', ui.icon(current)); }
   }
   // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the

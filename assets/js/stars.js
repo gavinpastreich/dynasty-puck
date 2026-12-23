@@ -88,7 +88,7 @@
   function parts(V) {
     var m = U.qs('#main'), on = U.qs('[data-tview].on', m), L = [];
     Object.keys(V.q).forEach(function (k) { if (k !== 'tv' && !(k === 'view' && on) && !drops(V.r, k)) L.push([word(m, k, String(V.q[k])), DP.E.teamName[V.q[k]] ? 't' : '']); });
-    tables(m).forEach(function (t) { if (DP.tset.now(t)) { var own = t.view && t.vw.n, n = DP.tset.idea(t); L.push([n, own === n ? '' : 't']); } });
+    tables(m).forEach(function (t) { if (DP.tset.now(t)) { var own = t.view && t.vw.n, n = DP.tset.idea(t); L.push(own === n ? [n, ''] : [n.replace(/^My view ?/, ''), 't']); } });
     if (on && (!front(V.r, on) || !L.length && !V.arg)) L.unshift([said(on), '']);
     if (V.arg) L.unshift([word(m, 'arg', V.arg), DP.E.teamName[V.arg] ? 't' : '']);
     return L.filter(function (x) { return x[0]; });
@@ -96,6 +96,7 @@
   function idea(V) {
     var P = parts(V), n = P.map(function (x) { return x[0]; }).join(', '), nm = page(V.r)[2], long;
     if (!P.length) return nm;
+    if (P.length === 1 && /^by /.test(n)) return named(nm + ' ' + n);   // only the order was changed: "Players by Age"
     long = P.every(function (x) { return x[1] === 't' || x[0].length < 4; }) ? nm + ': ' + n : n;   // a team or "Goalies" alone doesn't say which page
     while (P.length > 1 && n.length > LEN) { P.pop(); n = P.map(function (x) { return x[0]; }).join(', '); }
     return named(long.length > LEN ? n : long);
@@ -126,7 +127,13 @@
       else DP.flipFav(a === 'off' ? on.h : V.r);
     });
   };
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.pg-star')) DP.starPanel(); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return; if (e.target.closest('.pg-star')) { DP.starPanel(); return; }
+    // a starred view pressed again after its tab or table was changed: the address is still the same, so the browser does nothing
+    var a = e.target.closest('#nav [data-star], #tabbar [data-star]'), h = a && a.dataset.star; if (!h || !/[?/]/.test(h) || '#/' + h !== location.hash || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); Object.keys(ui._tstate).forEach(function (k) { if (k.indexOf(location.hash + '|') === 0) delete ui._tstate[k]; });   // (its tables from the start, not as they were left)
+    DP.render(); window.scrollTo(0, 0);
+  });
 
   // which of these addresses is the one on screen: the same view; else the star it was opened by, while only its table was
   // changed since; else the same tab; else the page itself. Never two
@@ -173,9 +180,9 @@
     return '<ul class="tc-l st-l">' + S.map(function (x) {
       var n = esc(x.n), h = esc(x.h);
       return '<li data-h="' + h + '">' + (S.length > 1 ? '<span class="tc-h" aria-hidden="true" title="Drag to move">⠿</span>' : '') + '<span class="st-n">' + (x.view ? '<a href="#/' + h + '">' + n + '</a> <span class="small muted">' + esc(page(x.r)[2]) + '</span>' : '<a href="#/' + h + '">' + n + '</a>') + '</span>' +
-        (x.view ? '<button type="button" class="btn sm ghost" data-stname="' + h + '" aria-label="Rename ' + n + '" title="Rename">' + ui.icon('pen') + '</button>' : '') +
+        '<span class="st-b">' + (x.view ? '<button type="button" class="btn sm ghost" data-stname="' + h + '" aria-label="Rename ' + n + '" title="Rename">' + ui.icon('pen') + '</button>' : '') +
         (S.length > 1 ? '<button type="button" class="btn sm ghost" data-mv="-1" aria-label="Move ' + n + ' up">↑</button><button type="button" class="btn sm ghost" data-mv="1" aria-label="Move ' + n + ' down">↓</button>' : '') +
-        '<button type="button" class="btn sm ghost" data-unfav="' + h + '" aria-label="Remove ' + n + ' from favorites" title="Remove">✕</button></li>';
+        '<button type="button" class="btn sm ghost" data-unfav="' + h + '" aria-label="Remove ' + n + ' from favorites" title="Remove">✕</button></span></li>';
     }).join('') + '</ul><p class="sr-only" aria-live="polite" id="st-say"></p>';
   };
   DP.starWire = function (el) {

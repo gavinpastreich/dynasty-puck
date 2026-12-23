@@ -3550,6 +3550,8 @@ their addresses are.
 - The star button (`.pg-star`) goes in after the title of every page but the Dashboard and the auction room's; `DP.starMark()`
   runs after each draw, tab or table change, once a frame. With no view starred and no title it stops at two lookups.
 - **A sortable list** (`DP.tset.sorter(ul, moved)`): arrows, dragging and focus, for the Columns panel and Settings → Favorites.
+- Pressing a star in the menu or bar whose address is already open brings its view back as it was starred (a tab or a table
+  can have changed since without a new address); a page that draws its own heading again gets its star back (`DP.starMark`).
 - **Check**: `stars_check.js`.
 
 ## The Dashboard your way (2026-12-23)
