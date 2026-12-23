@@ -128,7 +128,7 @@ async function site() {
       if (sw && sw.g > 0.02 && (!best || Math.abs(win - 0.5) < Math.abs(best.win - 0.5))) best = { t, win, sw };
     });
     if (!best) return null;
-    const last = (x) => x.n.split(' ').pop(), one = (x) => E.P.filter((y) => y.gm && last(y) === last(x)).length === 1, top = (t) => E.P.filter((x) => x.gm === t && x.ct !== 'MNR' && !x.G && one(x)).sort((a, b) => b.DV - a.DV).slice(0, 7); tr = [];
+    const last = (x) => x.n.split(' ').pop(), one = (x) => E.P.filter((y) => y.gm && last(y) === last(x)).length === 1, top = (t) => E.P.filter((x) => x.gm === t && x.ct !== 'MNR' && !x.G && one(x)).sort((a, b) => b.DV - a.DV).slice(0, 7), tr = [];
     top(best.t).slice(1).forEach((a) => T.filter((t) => t !== best.t).forEach((t) => top(t).forEach((b) => { const v = Math.min(a.DV, b.DV); if (Math.abs(a.DV - b.DV) < v * 0.2) tr.push({ v, q: (last(a) + ' for ' + last(b)).toLowerCase(), say: a.n + ' for ' + b.n, go: 'trade?t=' + best.t + ',' + t + '&a=' + encodeURIComponent('p:' + a.id + '>' + t + '|p:' + b.id + '>' + best.t) }); })));
     best.tr = tr.sort((a, b) => b.v - a.v).slice(0, 25); U.store.set('team', best.t); U.store.set('newsTop', '*'); return best;
   });
@@ -172,7 +172,7 @@ async function cut() {
     const wrap = (t, w) => { const out = ['']; t.split(' ').forEach((x) => { const a = out[out.length - 1], b = a ? a + ' ' + x : x; if (a && g.measureText(b).width > w) out.push(x); else out[out.length - 1] = b; }); return out; };
     const back = () => { const b = g.createRadialGradient(W * 0.85, -100, 0, W * 0.85, -100, 1400); b.addColorStop(0, '#4a2b16'); b.addColorStop(0.75, '#11161d'); g.fillStyle = '#11161d'; g.fillRect(0, 0, W, H); g.fillStyle = b; g.fillRect(0, 0, W, H); };
     // one whole picture, drawn once and kept: the words, how far the film is, and the phone's screen under them
-    window.scene = async (s, k, n) => {
+    window.__scene = async (s, k, n) => {
       const o = document.createElement('canvas'); o.width = W; o.height = H; back(); g.textBaseline = 'alphabetic'; let bad = null;
       if (s.title) {
         g.textAlign = 'center'; g.drawImage(ICON, W / 2 - 130, 470, 260, 260); g.fillStyle = '#fff'; g.font = font(92, 800); const t = lines(s.title, 920); t.forEach((x, i) => g.fillText(x, W / 2, 890 + i * 106));
@@ -185,25 +185,25 @@ async function cut() {
         g.strokeStyle = '#f0883e'; g.lineWidth = 4; g.beginPath(); g.roundRect(0, HEAD, W, H, [36, 36, 0, 0]); g.stroke();
       }
       const w = (W - 112 - (n - 1) * 8) / n; for (let i = 0; i < n; i++) { g.fillStyle = i <= k ? '#f0883e' : 'rgba(255,255,255,.22)'; g.beginPath(); g.roundRect(56 + i * (w + 8), 34, w, 8, 4); g.fill(); }
-      o.getContext('2d').drawImage(c, 0, 0); s.o = o; (window.S = window.S || [])[k] = s; return bad;
+      o.getContext('2d').drawImage(c, 0, 0); s.o = o; (window.__S = window.__S || [])[k] = s; return bad;
     };
     // k: the picture; mix: how much of the one after it is there already (0 to 1); t: how far the tap is (0 = no finger yet, 1 = done)
-    window.frame = (k, mix, t) => {
-      const s = S[k]; g.globalAlpha = 1; g.drawImage(s.o, 0, 0);
+    window.__frame = (k, mix, t) => {
+      const s = __S[k]; g.globalAlpha = 1; g.drawImage(s.o, 0, 0);
       if (s.tap && t > 0) {
         const x = s.tap.x * SCALE, y = HEAD + s.tap.y * SCALE, on = Math.min(1, t / 0.25), down = t > 0.55, r = 58 * (down ? 0.82 : 1.25 - 0.25 * on), wave = down ? (t - 0.55) / 0.45 : 0;
         if (down) { g.globalAlpha = 0.85 * (1 - wave); g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.arc(x, y, 58 + 74 * wave, 0, 7); g.stroke(); }
         g.globalAlpha = 0.45 * on; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = on; g.strokeStyle = '#11161d'; g.lineWidth = 9; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
       }
-      if (mix > 0) { g.globalAlpha = mix; g.drawImage(S[k + 1].o, 0, 0); } g.globalAlpha = 1;
+      if (mix > 0) { g.globalAlpha = mix; g.drawImage(__S[k + 1].o, 0, 0); } g.globalAlpha = 1;
       return c.toDataURL('image/png').slice(22);
     };
   }, { W, H, HEAD, SCALE, icon: file(path.join(REPO, 'assets/icon-192.png')) });
-  for (let k = 0; k < F.length; k++) { const bad = await pg.evaluate(([s, i, n]) => scene(s, i, n), [Object.assign({}, F[k], F[k].img ? { src: file(path.join(WORK, F[k].img)) } : {}), k, F.length]); if (bad) throw new Error('more than two lines: ' + bad); }
+  for (let k = 0; k < F.length; k++) { const bad = await pg.evaluate(([s, i, n]) => __scene(s, i, n), [Object.assign({}, F[k], F[k].img ? { src: file(path.join(WORK, F[k].img)) } : {}), k, F.length]); if (bad) throw new Error('more than two lines: ' + bad); }
   const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(FPS), '-i', '-', '-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-profile:v', 'high', '-level', '4.0',
     '-g', String(2 * FPS), '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-threads', '2', '-map_metadata', '-1', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise((r) => ff.on('close', r)); ff.stdin.on('error', () => {}); let n = 0;
-  const put = async (k, mix, t, times) => { const b = Buffer.from(await pg.evaluate((a) => frame(...a), [k, mix, t]), 'base64'); for (let i = 0; i < times; i++) { n++; if (!ff.stdin.write(b)) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), done]); } };
+  const put = async (k, mix, t, times) => { const b = Buffer.from(await pg.evaluate((a) => __frame(...a), [k, mix, t]), 'base64'); for (let i = 0; i < times; i++) { n++; if (!ff.stdin.write(b)) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), done]); } };
   const TAP = 20, MIX = 6;   // (frames: a tap, a change of picture)
   for (let k = 0; k < F.length; k++) {
     const s = F[k], sec = s.s || Math.max(s.tap ? 1.6 : 1.5, 0.7 + (s.cap || '').length / 21) - (s.tap ? (TAP + MIX) / FPS : 0);   // (the words' reading time goes on while the button is pressed)
