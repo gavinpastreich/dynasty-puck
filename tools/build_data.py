@@ -2226,6 +2226,8 @@ def main():
     log(f"Dynasty Puck HQ build {dt.datetime.now().isoformat(timespec='seconds')}")
 
     players = load_fantrax()
+    if "--no-fantrax" in sys.argv:
+        FX._pause["off"] = True
     fx_snap, fx_moves = FX.sync(offline="--no-fantrax" in sys.argv, log=log)
     apply_fantrax(players, fx_snap)
     apply_adp(players, offline="--no-fantrax" in sys.argv)

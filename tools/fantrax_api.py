@@ -110,6 +110,8 @@ def pause_for(retry_after):
 
 
 def _fetch(ep):
+    if _pause.get("off"):   # build_data.py --no-fantrax: the scoreboard's code asks through here too
+        raise FantraxRefused("not asked (--no-fantrax)")
     left = _pause["until"] - time.time()
     if left > 0:   # Fantrax said to wait: no request, and the caller goes on without Fantrax (nothing sleeps here)
         raise FantraxRefused(f"waiting {left / 60:.0f} more min after HTTP 429 (too many requests)")
