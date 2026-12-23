@@ -238,8 +238,8 @@
     var changed = function () { return S.mv[S.from].length > 0; }, nSw = function (k) { return S.mv[k].filter(function (m) { return m[0] || m[1]; }).length; };
     // the lineup to beat them is only a choice of its own when it isn't one of the other two
     var chips = function () { return KEYS.filter(function (k) { return k !== 'set' || S.hasSet; }).filter(function (k) { return k !== 'beat' || S.from === k || S.mv.beat.length || key(S.start(k).ids) !== key(S.start('best').ids); }); };
-    // the lineup the planner means: the best one with the free agent in it (where that lineup has no place for the player,
-    // the spot where it costs least)
+    // the lineup the planner means: the best one with the free agent in it, without call-ups that get no more (DP.pickupWeek);
+    // where that lineup has no place for the player, the spot where it costs least
     function bring(id) {
       var p = P(id), st = S.start(S.from).ids, l; if (!p) return '';
       if (S.on[id]) {   // your own player: into the lineup as it is now; one who starts already is asked about once the page is drawn
@@ -248,7 +248,7 @@
         return at ? id : '';
       }
       S.fa[id] = 1; if (!S.has(id)) { S.lose(id); return ''; }
-      if (S.from === 'best' && p.r) { l = ids(E.teamWeek(S.ros.concat([p]), wi, { injuries: true })); if (l.indexOf(id) < 0) l = null; }
+      if (S.from === 'best' && p.r) { l = ids(DP.pickupWeek(me, wi, p, S.them(S.vs), S.punt).A); if (l.indexOf(id) < 0) l = null; }
       if (!l) { var w = best(p, st, ['']); if (!w) { S.lost.push({ n: p.n, why: T.no(st, '', id, wi, me) }); return ''; } l = T.after(st, w.o, id); }
       var old = S.mv[S.from], two = function (m) { return m.slice(0, 2).join(); }; S.set(l);
       if (old.map(two).join(';') === S.mv[S.from].map(two).join(';')) S.mv[S.from] = old; else if (old.length) aside = { k: S.from, mv: old };   // (the same again: who goes has been picked)

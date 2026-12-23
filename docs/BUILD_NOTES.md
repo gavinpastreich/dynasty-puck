@@ -3751,6 +3751,12 @@ sent, and the search box.
   and isn't on another team. For your own player there is no `from=`: he goes in where he's worth most, on top of the swaps already
   made; one who starts already reads "Try without him" and opens with who could go in for him. Swaps already made there are put aside, with a
   button to bring them back.
+- **With or without the call-ups** (`DP.pickupWeek`, 2026-12-23): when the best lineup with the free agent in it calls up the
+  team's own Minors or IR players, the best one from Active + Bench plus him is scored too (`exclude`, as `E.lineupCheck` does with
+  its `stay`). It is the one suggested, everywhere (gain, spots, cap, win chance, "Try in my lineup"), when it is at most 0.005
+  expected categories behind: over five weeks that was 202 of about 1,500 such pickups. Otherwise "Making room" says in one sentence what it would get, its
+  spots and its cap; and when the call-up alone beats the free agent alone, it says to do that one first. The week without
+  anybody new is chosen the same way, so a free agent never gets credit for a call-up left alone.
 - **A link** ("Copy link"): `team`, `w`, `from`, `vs`, `lu` (the starters), `add`, `drop`; ids without their stars, about 240
   letters. It carries the lineup, not the numbers: they are worked out on opening, the same as the sender's while the data is the
   same. A lineup from a link lives in the address, changes too, and never touches `dp_trylu`; "Use my own" goes back, "Keep this

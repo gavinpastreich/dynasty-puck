@@ -31,6 +31,26 @@
   DP.roomFrees = function (x) { return x.how === 'minors' ? 0 : x.free; };
   DP.roomCap = function (R) { return R.cap + DP.E.sum(R.moves.slice(0, R.over).map(DP.roomFrees)); };
 
+  // a team's week with a free agent on the roster (or p left out: without one), two ways: big = the best lineup, which may
+  // also call up the team's own players from a Minors or IR slot, and small = the best one from Active + Bench and him, when
+  // big calls anybody up. small is the one to set when it gets as much against B, their lineup (within half of the last digit
+  // shown): fewer players have to go. The optimizer picks by weekly value, so a call-up can be worth nothing against this
+  // opponent, or less (E.lineupCheck does the same with its `stay`). The one choice for the Pickup Planner and for the way from
+  // it into Try a lineup. -> { small: chosen?, A: that lineup, K: the same with the categories given up (punt) weighing nothing,
+  // e: what it can expect in the others, and both ways as ways.big / ways.small (small null when nobody is called up) }
+  DP.PICKUP_SAME = 0.005;
+  DP.pickupWeek = function (team, wi, p, B, punt) {
+    var E = DP.E, off = {}, ros = p ? E.rosters[team].concat([p]) : E.rosters[team], P = punt && punt.length;
+    ros.forEach(function (x) { if (x !== p && (x.fs === 'M' || x.fs === 'IR')) off[x.id] = 1; });
+    var way = function (o) {
+      var week = function () { return E.teamWeek(ros, wi, o); }, A = week(), K = P ? E.withWeights(DP.mycats.zero(punt), week) : A, Q = E.matchupProbs(K, B);
+      return { A: A, K: K, Q: Q, e: P ? DP.mycats.kept(Q.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(Q) };
+    };
+    var up = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).some(function (x) { return off[x.p.id]; }); };
+    var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null, s = !!small && small.e >= big.e - DP.PICKUP_SAME, w = s ? small : big;
+    return { small: s, A: w.A, K: w.K, Q: w.Q, e: w.e, ways: { big: big, small: small } };
+  };
+
   // the free agents worth a look for a week: healthy, with NHL games in it, the n with the most weekly value (without the
   // categories given up), plus the best quarter of n (10 at least) at defense and in goal even when no skater ranks below them
   // (the top 80 were all forwards and D, so "Pos: G" listed nobody while a team risked the goalie minimum. HQ usability test)
@@ -44,13 +64,10 @@
   // punt: the categories you're giving up (mycats.js, your own team only). They count for nothing in what a free agent adds
   // (gain) and in who starts with him (E.withWeights); the expected categories now (e0) and the win chances count them all
   DP.pickupData = function (me, wi, n) {
-    var E = DP.E, punt = DP.mycats ? DP.mycats.on(me) : [], P = punt.length, opp = E.opponent(me, wi); if (!opp) return null;
+    var E = DP.E, punt = DP.mycats ? DP.mycats.on(me) : [], opp = E.opponent(me, wi); if (!opp) return null;
     var oppSet = E.setLineupIds(opp), B = oppSet ? E.teamWeek(E.rosters[opp], wi, { only: oppSet, injuries: true }) : E.teamWeek(E.rosters[opp], wi, { injuries: true });
-    var ros = E.rosters[me], A0 = E.teamWeek(ros, wi, { injuries: true }), P0 = E.matchupProbs(A0, B), e0 = expCats(P0);
-    var keep = P ? function (fn) { return E.withWeights(DP.mycats.zero(punt), fn); } : function (fn) { return fn(); };
-    var week = function (list) { return E.teamWeek(list, wi, { injuries: true }); }, exp = function (Q) { return P ? DP.mycats.kept(Q.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(Q); };
-    var K0 = P ? keep(function () { return week(ros); }) : A0, Q0 = P ? E.matchupProbs(K0, B) : P0, k0 = P ? exp(Q0) : e0;   // the lineup to compare with
-    var who = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); };
+    var A0 = E.teamWeek(E.rosters[me], wi, { injuries: true }), e0 = expCats(E.matchupProbs(A0, B));
+    var W0 = DP.pickupWeek(me, wi, null, B, punt), start = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p; }); };   // the week to compare with
     // a roster spot, cheapest first: the Team Hub's list (E.roomMoves): an injured player to IR (the weekly injury rule,
     // E.injuredOut: this page had its own status-only test, so a day-to-day / week-to-week listing was a drop here and an
     // IR move there. Tenth data audit), an MNR player who hasn't graduated to a Minors slot, then the active-roster
@@ -58,15 +75,17 @@
     // player can't go back down and dropping one gives away a prospect, so those are never suggested. How many spots, and
     // whose: DP.lineupRoom for the best lineup with him in it (on the bench when that has no place for him), as Try a lineup
     // opens: one for him when the roster is full, one for each player the lineup calls up from a Minors or IR slot, and one
-    // for each player already over the limit
+    // for each player already over the limit. alt: the other way (DP.pickupWeek), when the best lineup with him in it calls
+    // somebody up: what it adds, its spots and its cap
     var all = E.roomMoves(me, wi);
     var N = n || 80, per = Math.max(10, Math.round(N / 4));
     var rows = DP.faPool(wi, punt, N).map(function (p) {
-      var A1 = keep(function () { return week(ros.concat([p])); }), P1 = E.matchupProbs(A1, B), e1 = exp(P1), full = P ? week(ros.concat([p])) : A1, l = who(full), R = DP.lineupRoom(me, wi, l.indexOf(p.id) < 0 ? l.concat(p.id) : l, all);
-      var starts = A1.lu.F.concat(A1.lu.D, A1.lu.G).some(function (x) { return x.p === p; });
-      var bumped = starts ? K0.lu.F.concat(K0.lu.D, K0.lu.G).map(function (x) { return x.p; }).filter(function (q) { return !A1.lu.F.concat(A1.lu.D, A1.lu.G).some(function (x) { return x.p === q; }); })[0] : null;
-      var by = P1.map(function (x, k) { return (x.w + x.t / 2) - (Q0[k].w + Q0[k].t / 2); });
-      return { p: p, g: E.games(p, wi).N || 0, gain: e1 - k0, starts: starts, bumped: bumped, by: by, sal: DP.faSalary(p), R: R, room: DP.roomCap(R), A1: A1, best: full };
+      var W = DP.pickupWeek(me, wi, p, B, punt), inn = start(W.K), starts = inn.indexOf(p) >= 0;
+      var need = function (w) { var l = start(w.A).map(function (x) { return x.id; }), R = DP.lineupRoom(me, wi, l.indexOf(p.id) < 0 ? l.concat(p.id) : l, all); return { gain: w.e - W0.e, R: R, room: DP.roomCap(R) }; };
+      var r = need(W), bw = W0.ways[W.small ? 'small' : 'big'] || W0.ways.big, o = W.ways[W.small ? 'big' : 'small'], alt = o ? need(o) : null;
+      if (alt && !(W.small ? alt : r).R.up.length) alt = null;
+      return { p: p, g: E.games(p, wi).N || 0, gain: r.gain, starts: starts, bumped: starts ? start(bw.K).filter(function (q) { return inn.indexOf(q) < 0; })[0] || null : null,
+        by: W.Q.map(function (x, k) { return (x.w + x.t / 2) - (W0.Q[k].w + W0.Q[k].t / 2); }), sal: DP.faSalary(p), R: r.R, room: r.room, small: W.small, alt: alt, best: W.A };
     }).sort(function (a, b) { return b.gain - a.gain; });
     return { me: me, opp: opp, wi: wi, punt: punt, best: function (r) { return r.best; }, B: B, A0: A0, e0: e0, oppSet: !!oppSet, rows: rows, nTop: N, per: per, space: E.teamCap(me)[0].space };
   };
@@ -98,12 +117,17 @@
           }).join('') + '</ul></div>';
         // the room the first of them needs, with the players his lineup calls up (DP.lineupRoom)
         var top = best[0], R = top.R, nmT = esc(top.p.n), and = function (a) { return a.join(', ').replace(/, ([^,]*)$/, ' and $1'); }, ups = and(R.up.map(function (p) { return esc(p.n); }));
+        // the other way: without the call-ups when they're worth it, and what they would get when they aren't
+        var alt = top.alt, one = function (n) { return n ? (n > 1 ? n + ' players have' : 'one player has') + ' to go' : 'nobody has to go'; }, cats = function (g, w) { return '<b class="nw">' + U.sgn(g, 2) + '</b>' + (w ? ' expected categories' : ''); }, other = '';
+        if (alt && !top.small && alt.gain < -0.005) other = '<b>If you do only one of the two, call up ' + ups + '</b>: that does more for this week than bringing in ' + nmT + '.';   // (the lineup now, against only him in it)
+        else if (alt && !top.small) other = '<b>Or bring in only ' + nmT + '</b>, and leave ' + ups + ' where ' + (R.up.length > 1 ? 'they are' : 'he is') + ': ' + cats(alt.gain, 1) + ' instead of ' + cats(top.gain) + ', ' + (alt.R.over === R.over ? '' : one(alt.R.over) + ' instead of ' + R.over + ', ') + 'and ' + U.m(alt.room) + ' of cap space after it.';
+        else if (alt) other = 'Calling up ' + and(alt.R.up.map(function (p) { return esc(p.n); })) + ' as well gets ' + (U.sgn(alt.gain, 2) === U.sgn(top.gain, 2) ? 'no more (' + cats(top.gain, 1) + ' either way)' : 'less: ' + cats(alt.gain, 1) + ' instead of ' + cats(top.gain)) + (alt.R.over > R.over ? ', and then ' + one(alt.R.over) : '') + '.';
         h += '<div class="card" id="pk-room"><h2>Making room for ' + nmT + '</h2><div class="hint">' + (R.over ? 'Your Active + Bench ' + (R.now === R.lim ? 'is full (' + R.now + ' of ' + R.lim + ')' : 'has ' + R.now + ' of ' + R.lim + (R.now > R.lim ? ', already over the limit' : '')) + (ups ? ', and the lineup with ' + nmT + ' also calls up ' + ups : '') + ', so ' + (R.over > 1 ? R.over + ' players have' : 'one player has') + ' to go.' + (R.moves.length < R.over ? ' Only ' + R.moves.length + ' of those outside that lineup can.' : R.over > 1 ? ' The first ' + R.over + ' here are the cheapest.' : '') + ' The order: IR, then a Minors slot, then the drop that costs least (his dynasty value plus any dead cap it leaves).'
             : 'Active + Bench has ' + R.now + ' of ' + R.lim + ': there is room for ' + nmT + (ups ? ', and for ' + ups + ', who' + (R.up.length > 1 ? ' are' : ' is') + ' called up in that lineup' : '') + '.') + '</div>' +
           (R.over ? '<ul class="list-plain">' + R.moves.slice(0, Math.max(4, R.over)).map(function (d) {
             var inj = d.p.inj && d.p.inj[0];
             return '<li>' + ui.pcell(d.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + (d.how === 'IR' ? 'injured: move to IR' + (inj && !/OUT|IR|Injured/i.test(inj) ? ' (listed ' + esc(inj) + ': if Fantrax lets him into an IR slot)' : '') : d.how === 'minors' ? 'MNR: move to a Minors slot' : 'drop (' + esc(d.p.ct) + ' ' + U.m(d.p.sal26) + ')') + '<br>frees ' + U.m(DP.roomFrees(d)) + (d.how === 'drop' ? ' · ' + DP.deadText(d.p) : '') + '</span></li>';
-          }).join('') + '</ul>' : '') + '<p class="small u-mb0">Cap space now ' + U.m(X.space) + ', <b' + (top.room < 0 ? ' class="bad"' : '') + '>' + U.m(top.room) + '</b> after all of that <span class="muted">(a free agent costs his Fantrax salary, ' + U.m(E.RULES.minSalary || 1) + ' at least)</span></p></div></div>';
+          }).join('') + '</ul>' : '') + '<p class="small u-mb0">Cap space now ' + U.m(X.space) + ', <b' + (top.room < 0 ? ' class="bad"' : '') + '>' + U.m(top.room) + '</b> after all of that <span class="muted">(a free agent costs his Fantrax salary, ' + U.m(E.RULES.minSalary || 1) + ' at least)</span></p>' + (other ? '<p class="small u-mb0" id="pk-alt">' + other + '</p>' : '') + '</div></div>';
       } else h += '<div class="callout">No free agent with games that week raises your expected category wins against ' + esc(U.teamName(X.opp)) + '. Your lineup is already as good as the pool allows.</div>';
       h += '<div class="u-mt card flush"><h2>Free agents with games that week</h2><div class="hint">The ' + X.nTop + ' with the most weekly value, plus the best ' + X.per + ' defensemen and ' + X.per + ' goalies. Δ cats = change in expected category wins against ' + esc(U.teamName(X.opp)) + ' ' + (X.punt.length ? 'without ' + DP.mycats.names(X.punt) + ', ' : '') + 'with him added and your lineup re-optimized (0 = he wouldn\'t crack your lineup). "Cap after" is your cap space with him signed, whoever that lineup calls up back on the cap, and the cheapest moves made that it needs room for.</div><div id="pk-t" class="u-pad u-padb"></div></div>';
       el.innerHTML = h;
