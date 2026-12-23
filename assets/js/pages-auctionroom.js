@@ -592,9 +592,11 @@
   }
   AU.practice = function (myTeam, opts) {
     opts = opts || {};
-    var s = hqSetup({ all: opts.all });
-    s.settings.name = 'Practice auction';
-    s.settings.openSecs = opts.openSecs || 120; s.settings.extSecs = opts.extSecs || 30; s.settings.sleep.on = false; s.settings.nomPerTeam = 2;
+    // opts.from: the commissioner's own setup, before it is made ("Try it as a manager"): its rules, with short clocks
+    var s = opts.from || hqSetup({ all: opts.all }), S0 = s.settings;
+    S0.name = 'Practice auction';
+    S0.openSecs = opts.openSecs || 120; S0.extSecs = opts.extSecs || 30; S0.sleep.on = false;
+    if (opts.from) { S0.extMax = 0; S0.extMode = 'least'; S0.startAt = 0; S0.callsBy = 0; S0.callsWho = 'teams'; S0.nomSecs = S0.nomSecs ? 60 : 0; S0.test = false; S0.bots = false; } else S0.nomPerTeam = 2;
     s.id = 'practice-' + Date.now().toString(36);
     var P = A.create(s, Date.now()), t0 = myTeam || s.teams[0].t;
     if (opts.calls && A.callsOpen(P).some(function (c) { return c.t === t0; })) {
@@ -2464,6 +2466,26 @@
       '<label class="aur-lock"><input type="checkbox" name="lockRules"' + (s.lockRules ? ' checked' : '') + '> Lock these rules when the auction starts (a change after that needs "change anyway", and the history says so)</label>';
   }
   // adds or removes a row of the bigger-steps or bands table
+  // the setup form as values: v by field, r = the tables with rows you can add (bid steps, contract bands)
+  function formState(f) {
+    var o = { v: {}, r: {} };
+    U.qsa('[data-rowsof]', f).forEach(function (t) { o.r[t.dataset.rowsof] = U.qsa('tbody tr', t).map(function (tr) { return U.qsa('input, select', tr).map(function (i) { return i.value; }); }); });
+    [].forEach.call(f.elements, function (e) {
+      var k = e.dataset.sb ? 'sb:' + e.dataset.sb : e.dataset.ss ? 'ss:' + e.dataset.ss : e.name || e.id;
+      if (!k || !/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) || e.type === 'password' || /^aur-(skey|surl)$/.test(k) || e.closest('[data-rowsof]') || (e.type === 'radio' && !e.checked)) return;
+      o.v[k] = e.type === 'checkbox' ? e.checked : e.value;
+    });
+    return o;
+  }
+  function formPut(f, d, teams) {
+    Object.keys(d.r || {}).forEach(function (k) { var tb = U.qs('[data-rowsof="' + k + '"] tbody', f); if (tb) tb.innerHTML = d.r[k].map(k === 'tiers' ? tierRow : bandRow).join(''); });
+    U.qsa('[data-rowsof]', f).forEach(function (t) { var R = (d.r || {})[t.dataset.rowsof]; if (R) U.qsa('tbody tr', t).forEach(function (tr, i) { U.qsa('input, select', tr).forEach(function (e, j) { e.value = R[i][j]; }); }); });
+    [].forEach.call(f.elements, function (e) {
+      var t = e.dataset.sb ? 'sb:' + e.dataset.sb : e.dataset.ss ? 'ss:' + e.dataset.ss : '', k = t || e.name || e.id;
+      if (!k || !(k in d.v) || (t && !teams) || e.closest('[data-rowsof]')) return;
+      if (e.type === 'checkbox') e.checked = !!d.v[k]; else if (e.type === 'radio') e.checked = e.value === d.v[k]; else e.value = d.v[k];
+    });
+  }
   function rulesRows(b) {
     var k = b.dataset.rows, f = b.closest('form');
     if (k === 'del') { var tr = b.closest('tr'); if (tr) tr.remove(); return true; }
@@ -2762,7 +2784,7 @@
         box.innerHTML = '<details' + (hsh.q.setup || hsh.q.test || AU.skey ? ' open' : '') + '><summary><b>Commissioner: set up the auction</b></summary>' +
           (AU.hqAhead() ? '<div class="callout bad"><b>The wrong season.</b> ' + esc(AU.aheadText(AU.hqAhead())) + '</div>' : '') +
           '<p class="small muted">Everything is filled in from HQ: each team\'s ' + esc(fs0) + ' cap space and open spots, the players and the rules. Pick what it\'s for, look at the lines at the bottom, and press Create. It can all still be changed afterwards.</p>' +
-          '<form id="aur-sf" class="aur-form"><fieldset class="aur-why"><legend>What is it for?</legend><label><input type="radio" name="why" value="real" checked> <span><b>The real auction</b></span></label><label><input type="radio" name="why" value="test"> <span><b>A test</b> with some or all of the managers: quick clocks, marked as a test on every page, and you can start it over with one tap</span></label><label class="aur-sbots" hidden><input type="checkbox" id="aur-sbots" checked> <span>The computer plays the teams nobody has signed in to, so two or three people are enough</span></label></fieldset>' +
+          '<form id="aur-sf" class="aur-form"><div class="callout aur-kept" role="status" hidden></div><fieldset class="aur-why"><legend>What is it for?</legend><label><input type="radio" name="why" value="real" checked> <span><b>The real auction</b></span></label><label><input type="radio" name="why" value="test"> <span><b>A test</b> with some or all of the managers: quick clocks, marked as a test on every page, and you can start it over with one tap</span></label><label class="aur-sbots" hidden><input type="checkbox" id="aur-sbots" checked> <span>The computer plays the teams nobody has signed in to, so two or three people are enough</span></label></fieldset>' +
           '<details class="aur-sec" id="aur-ssrv"' + (given ? '' : ' open') + '><summary><b>Server</b> <span class="small muted">' + (given ? 'filled in by the link' : 'the address and the setup key are in the server\'s window (a test\'s link there fills them in)') + '</span></summary><div class="aur-setg"><label>Server address <input type="url" id="aur-surl" value="' + esc(url0) + '" placeholder="https://auction.example.com"></label><label>Setup key (the server shows it when it starts) <input type="text" id="aur-skey" autocomplete="off" spellcheck="false" value="' + esc(AU.skey || '') + '"></label></div></details>' +
           '<div class="aur-setg"><label>Commissioner password (empty = one is made) <input type="password" id="aur-scp" autocomplete="new-password"></label>' +
           '<label>Your own team, if you\'re bidding too <select id="aur-smine"><option value="">None: I only run it</option>' + s.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === DP.state.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label></div>' +
@@ -2773,7 +2795,7 @@
           '<details class="aur-sec" id="aur-steams"><summary><b>Teams: cap space and open spots</b> <span class="small ' + (over ? 'warn' : 'muted') + '">' + (over ? plural(over, 'team') + ' over the cap as things stand' : 'every team is under the cap') + '</span></summary><p class="small muted">Cap space is the cap, plus traded cap, minus the contracts a team already has and its dead cap. Open spots are the roster limit minus the players it has signed.</p><div class="tbl-wrap"><table class="t aur-tedit"><thead><tr><th>Team</th><th class="num">On the books ' + esc(fs0) + '</th><th class="num">Traded cap</th><th class="num">Budget $M</th><th class="num">Open spots</th></tr></thead><tbody>' + s.teams.map(function (x) {
             return '<tr><td>' + U.teamChip(x.t) + '</td><td class="num">' + fm(x.cap.com[0] || 0) + '</td><td class="num">' + (x.cap.adj[0] ? (x.cap.adj[0] > 0 ? '+' : '') + fm(x.cap.adj[0]) : '<span class="faint">none</span>') + '</td><td class="num"><input type="text" inputmode="decimal" data-sb="' + esc(x.t) + '" value="' + inM(x.budget) + '" aria-label="' + esc(x.name) + ' budget"></td><td class="num"><input type="number" min="-50" max="99" data-ss="' + esc(x.t) + '" value="' + x.spots + '" aria-label="' + esc(x.name) + ' open spots"></td></tr>';
           }).join('') + '</tbody></table></div><p class="small muted">With "Budgets are cap space" ticked, a new first-season cap moves every budget with it, and a budget typed here is kept as an adjustment to that team\'s cap. Every contract is on the auction\'s Teams & cap page.</p></details>' +
-          '<p class="controls"><button class="btn primary">Create the auction</button><button type="button" class="btn ghost" data-si="setupfile">' + ui.icon('download') + ' Save this setup to a file</button></p>' +
+          '<p class="controls"><button class="btn primary">Create the auction</button><button type="button" class="btn" data-si="formtry" title="A practice room on this device with these rules, short clocks and 13 bots">' + ui.icon('eye') + ' Try it as a manager</button><button type="button" class="btn ghost" data-si="setupfile">' + ui.icon('download') + ' Save this setup to a file</button></p>' +
           (s.asof ? '<p class="small muted">Rosters and contracts as of <b>' + esc(U.fxText ? U.fxText() : s.asof) + '</b>. Later trades and drops can be brought in any time before it opens (Commissioner page).</p>' : '') + '</form></details>';
         var cnt = function (pool) { var n = pool || hqSetup({ all: U.qs('#aur-sall', box).checked }).pool; U.qs('#aur-spool', box).textContent = n.length + ' players to bid on: ' + n.filter(function (p) { return p.from; }).length + ' coming off league contracts (' + n.filter(function (p) { return p.htd; }).length + ' with a hometown discount), the rest unowned.'; };
         cnt(U.qs('#aur-sall', box).checked ? null : s.pool); U.qs('#aur-sall', box).addEventListener('change', function () { cnt(); });   // the pool just worked out, first
@@ -2794,6 +2816,23 @@
           var pb = U.qs('[data-rows="' + (tst ? 'test' : 'slow') + '"]', sf); pb.dataset.quiet = 1; rulesRows(pb); delete pb.dataset.quiet;
         }
         if (hsh.q.test) { sf.elements.why.value = 'test'; setWhy(true); }
+        // what you change is kept on this device until the auction is made (a tester set the bid time to 6 hours, looked at
+        // another page and came back to 12): only what differs from HQ's numbers, never the password or the setup key
+        var FK = hsh.q.test ? 'aur_form_t' : 'aur_form', base = formState(sf), said = U.qs('.aur-kept', sf);
+        var show = function (n) { said.hidden = !n; if (n) said.innerHTML = '<b>Your changes from before are still here</b> (' + plural(n, 'field') + '), kept on this device until you create the auction. <button type="button" class="btn sm ghost" data-si="formnew">Start again from HQ\'s numbers</button>'; };
+        var kept = U.store.get(FK, null);
+        if (kept && kept.v) {
+          formPut(sf, kept, kept.at === (s.asof || ''));
+          if (kept.at === (s.asof || '')) capIn.dataset.was = capIn.value; else moveBudgets();   // newer rosters: the budgets are HQ's new ones, moved by your cap
+          U.qs('.aur-sbots', sf).hidden = sf.elements.why.value !== 'test'; extFields(sf); show(Object.keys(kept.v).length + Object.keys(kept.r || {}).length);
+          if (kept.v['aur-sall'] !== undefined) cnt();
+        }
+        var keep = function () {
+          var now = formState(sf), d = { at: s.asof || '', v: {}, r: {} }, n = 0;
+          ['v', 'r'].forEach(function (g) { Object.keys(now[g]).forEach(function (k) { if (JSON.stringify(now[g][k]) !== JSON.stringify(base[g][k])) { d[g][k] = now[g][k]; n++; } }); });
+          if (n) U.store.set(FK, d); else U.store.del(FK);
+        };
+        ['input', 'change', 'click'].forEach(function (e) { sf.addEventListener(e, function (ev) { if (e !== 'click' || ev.target.closest('[data-rows]')) setTimeout(keep, 0); }); });
       }
       function setupFromForm() {
         var box = U.qs('#aur-new', el), f = U.qs('#aur-sf', box), s = hqSetup({ all: U.qs('#aur-sall', box).checked }), bad = '';
@@ -2887,6 +2926,7 @@
               AU.conn = { mode: 'server', url: u, token: token, me: me }; keepConn(); U.store.set('aur_url', u);
               if (me.t && !DP.state.team) { DP.state.team = me.t; U.store.set('team', me.t); }
               AU.v = null; AU.start();
+              U.store.del('aur_form'); U.store.del('aur_form_t');
               AU.skey = ''; if (document.contains(f)) f.closest('details').open = false;   // done with: a second Create would start over
               // (kept in this tab's memory only: passwordsModal)
               AU.pw = { url: u, name: s.settings.name, test: !!s.settings.test, cm: j.commishPassword, rows: s.teams.map(function (x) { return [x.name, j.passwords[x.t], x.t]; }), mine: me.t || '', typed: !!cp, sent: {}, first: true, saved: false };
@@ -2904,6 +2944,12 @@
           var out = function () { api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); }); };
           if (k === 'outall') sure('Sign this team out on every device?', 'Sign out everywhere', out); else out();
         } else if (k === 'resume') { AU.conn = { mode: 'practice', me: { t: (AU.P || U.store.get(PK, {})).teams ? U.qs('#aur-pt', el).value : DP.state.team, c: true } }; var P0 = U.store.get(PK, null); if (P0 && !P0.teams.some(function (x) { return x.t === AU.conn.me.t; })) AU.conn.me.t = P0.teams[0].t; saveConn(); AU.v = null; AU.start(); location.hash = '#/auction-room'; }
+        else if (k === 'formnew') { U.store.del('aur_form'); U.store.del('aur_form_t'); var nb = U.qs('#aur-new', el); delete nb.dataset.drawn; delete nb.dataset.touched; drawNew(); U.qs('details', nb).open = true; U.toast('Back to HQ\'s numbers'); }
+        else if (k === 'formtry') {
+          var ts = setupFromForm(); if (!ts) return;
+          var tryIt = function () { try { AU.practice(DP.state.team || '', { from: ts }); U.toast('Your rules, with short clocks. What you set up is kept: come back with Back.', 6000); location.hash = AU.P.status === 'setup' ? '#/auction-calls' : '#/auction-room'; } catch (er) { U.toast('Couldn\'t start it: ' + er.message, 6000); } };
+          if (AU.P || U.store.get(PK, null)) sure('Start a new practice auction with these rules? The one you have now is thrown away.', 'Start it', tryIt); else tryIt();
+        }
         else if (k === 'setupfile') { var s = setupFromForm(); if (s) U.download('auction-setup.json', JSON.stringify(s, null, 1), 'application/json'); }
       });
     }

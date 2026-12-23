@@ -55,10 +55,28 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.selectOption('#aur-sf [name=futureCap]', 'block');
   await cm.check('#aur-sf [name=lockRules]');
   await cm.screenshot({ path: path.join(SP, 'aur-setup-rules.png'), fullPage: true });
+  // another page and back (a tester lost a changed bid time that way): everything typed is still there, the setup key is not kept
+  await cm.fill('#aur-skey', 'not-to-be-kept'); await cm.selectOption('#aur-sf [name=extHU]', 'h'); await cm.fill('#aur-sf [name=extH]', '6'); await cm.uncheck('#aur-scalls');
+  const formNow = () => cm.evaluate(() => { const f = document.querySelector('#aur-sf'), v = (n) => f.elements[n].value; return { ext: v('extH') + v('extHU'), unit: v('unit'), max: v('maxBid'), cap: v('cap0'), b: f.querySelector('[data-sb]').value, fc: v('futureCap'), lock: f.elements.lockRules.checked, calls: f.querySelector('#aur-scalls').checked, tiers: [...f.querySelectorAll('[data-rowsof=tiers] tbody tr')].map((r) => [...r.querySelectorAll('input')].map((i) => i.value).join('/')).join() }; });
+  const was = await formNow(); await cm.waitForTimeout(100);
+  await cm.evaluate(() => { location.hash = '#/standings'; }); await cm.waitForFunction(() => !document.querySelector('#aur-sf'));
+  await cm.reload(); await cm.evaluate(() => { location.hash = '#/auction-setup?setup=1'; }); await cm.waitForSelector('#aur-sf'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
+  const back = await formNow();
+  ok(was.ext === '6h' && JSON.stringify(was) === JSON.stringify(back), 'setup: what was typed is still there after another page and a reload: ' + JSON.stringify(back));
+  ok(await cm.evaluate(() => /Your changes from before are still here/.test(document.querySelector('.aur-kept').innerText) && !document.querySelector('.aur-kept').hidden && !document.querySelector('#aur-skey').value && !/not-to-be-kept/.test(JSON.stringify(Object.assign({}, localStorage)))), 'setup: says so, and the setup key isn\'t kept on the device');
+  await cm.click('#aur-srules > summary');
+  await cm.selectOption('#aur-sf [name=extHU]', 'h'); await cm.fill('#aur-sf [name=extH]', '12'); await cm.check('#aur-scalls');
+  // "Try it as a manager": a practice room with these rules, and the form as it was afterwards
+  await cm.click('[data-si=formtry]'); await cm.waitForFunction(() => DP.AU.conn && DP.AU.conn.mode === 'practice' && DP.AU.state());
+  const tr1 = await cm.evaluate(() => { const S = DP.AU.state().settings; return [S.unit, S.maxBid, JSON.stringify(S.stepTiers), S.futureCap, S.openSecs, S.sleep.on, S.caps[0]]; });
+  ok(JSON.stringify(tr1) === JSON.stringify([10, 3000, '[[500,50]]', 'block', 120, false, hq.caps[0] + 650]), 'setup: a practice room with the rules on the form and short clocks: ' + JSON.stringify(tr1));
+  await cm.evaluate(() => { location.hash = '#/auction-setup?setup=1'; }); await cm.waitForSelector('#aur-sf'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
+  ok(JSON.stringify(await formNow()) === JSON.stringify(Object.assign({}, was, { ext: '12h', calls: true })), 'setup: and the form is still as it was after trying it');
   await cm.fill('#aur-skey', key);
   await cm.fill('#aur-scp', 'commish-pass-1');
   await cm.click('#aur-sf button.btn.primary');
   await cm.waitForSelector('.aur-pw');
+  ok(await cm.evaluate(() => localStorage.getItem('dp_aur_form') === null), 'setup: the kept form is gone once the auction is made');
   const pws = await cm.$$eval('.modal-body tr, #modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
   await cm.click('text=Done');
   const st = await cm.evaluate(() => { const S = DP.AU.state(); return { set: S.settings, b: S.teams.map((x) => [x.t, x.budget]) }; });
