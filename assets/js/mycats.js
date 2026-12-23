@@ -75,7 +75,7 @@
     clearTimeout(due); due = setTimeout(function () {
       var g = chips(), y = g && top(g), h0 = hand, n = 0, main = U.qs('#main'); due = null;
       main.style.minHeight = main.offsetHeight + 'px';   // (the redrawn page's <main> keeps its style)
-      DP.render(); setTimeout(function () { U.qs('#main').style.minHeight = ''; }, 3000);
+      DP.render(); var m2 = U.qs('#main'); setTimeout(function () { m2.style.minHeight = U.qs('#main').style.minHeight = ''; }, 3000);   // (m2: left for another page by then, and kept for Back)
       if (g) (function seek() {
         if (hand !== h0) return;
         var c = chips(), a = document.activeElement; if (n++ < 25) setTimeout(seek, 100);

@@ -66,8 +66,8 @@
   };
   document.addEventListener('change', function (e) {
     var c = e.target.closest && e.target.closest('[data-qset]'); if (!c) return;
-    if (c.dataset.qset === 'mode') { U.store.set('quick', c.value); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time in Settings.'); }
-    else { U.store.set('quickEnter', c.checked); U.toast(c.checked ? 'Enter on a name opens the full page' : 'Enter on a name does the same as a tap'); }
+    if (c.dataset.qset === 'mode') { if (!U.store.set('quick', c.value)) return U.notKept(); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time in Settings.'); }
+    else { if (!U.store.set('quickEnter', c.checked)) return U.notKept(); U.toast(c.checked ? 'Enter on a name opens the full page' : 'Enter on a name does the same as a tap'); }
   });
 
   function show(html) {

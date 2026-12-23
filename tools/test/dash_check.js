@@ -73,6 +73,9 @@ const foot = (P) => P.evaluate(() => document.querySelector('.dz-foot').textCont
   await K.go(P, 'home?arrange=1'); no.push(await tells(() => document.querySelector('.dz [data-dz=hide]').click())); no.push(await tells(() => DP.watch.flip(Object.keys(DP.radarView().by)[0])));
   await K.go(P, 'mypage'); await P.evaluate(() => document.querySelector('#mp-add').click()); no.push(await tells(() => document.querySelector('[data-add]').click()));
   ok(no.every((x) => /^This browser won't keep it/.test(x)), 'nothing can be kept: hiding a card, a star and a new widget say so', no);
+  await K.go(P, 'settings'); const pick = (q) => `(() => { const s = document.querySelector('${q}'); s.value = [...s.options].map((o) => o.value).filter((v) => v && v !== s.value)[0]; s.dispatchEvent(new Event('change', { bubbles: true })); })()`, no2 = [];
+  for (const q of ['#set-start', '[data-bar]', '[data-qset=mode]']) no2.push(await tells(pick(q))); no2.push(await tells(() => document.querySelector('[data-set=theme]:not(.on)').click()));
+  ok(no2.every((x) => /^This browser won't keep it/.test(x)), '... and so do the choices in Settings', no2);
   ok(!errs.flat().length, 'no errors', errs.flat().slice(0, 3));
   await B.close();
   console.log((bad ? bad + ' of ' + n + ' checks failed' : 'The Dashboard your way: all ' + n + ' checks passed') + ', ' + Math.round((Date.now() - t0) / 1000) + ' s'); process.exit(bad ? 1 : 0);

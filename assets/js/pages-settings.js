@@ -271,7 +271,7 @@
       var given = hsh.q.c; if (given) U.setQuery({ c: '' });   // out of the address bar at once: a reload doesn't ask again
       el.innerHTML = '<div class="page-head"><h1>' + ui.icon('settings') + 'Settings</h1><p class="sub">Every choice acts at once and is kept on this device' + (DP.STAGING ? ', for this preview only' : '') + '.</p></div>' +
         '<div class="grid g2 set-g"><div class="grid">' + you() + look() + '</div><div class="grid">' + how() + moveCard() + alertsCard() + resetCard() + '</div></div>';
-      var on = function (sel, ev, fn) { U.qsa(sel, el).forEach(function (x) { x.addEventListener(ev, function (e) { fn(x, e); }); }); };
+      var on = function (sel, ev, fn) { U.qsa(sel, el).forEach(function (x) { x.addEventListener(ev, function (e) { fn(x, e); if ((ev === 'change' || x.dataset.set) && !U.keeps()) U.notKept(); }); }); };   // (nothing is said to be so when the browser didn't take it)
       on('#set-team', 'change', function (x) { DP.setTeam(x.value || null); });
       on('#set-start', 'change', function (x) { DP.startPut(x.value); U.toast('The site opens on ' + DP.starItem(DP.startStar()).n + ' now'); });
       on('[data-bar]', 'change', function (x) { DP.tabPut(+x.dataset.bar, x.value); DP.render(); });
