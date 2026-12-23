@@ -196,6 +196,10 @@ Commissioner page; they aren't part of the auction's public history.
 - **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
   the last one sold the auction is over by itself; or pick that the room stays open. Every team is told. It can be taken back (**Let teams nominate
   again**): with turns, the team that was on the clock is on it again. The commissioner can still put a player up for a team.
+- **At a set time**: the same window takes a day and a time instead ("no new players after 10:00 PM"), also before the auction opens. At that moment
+  the room does exactly what the button does, by itself, whether or not anybody has it open. Until then you can change the time or take it back.
+  It's at the top of every page, in each reader's own time zone. The room says it when you set it, once more about 15 minutes before, and when it
+  happens; phone and email alerts come only when it happens.
 - After **Reopen**, to put a sale right, teams still can't put anybody up until you let them.
 - Only a break, or going on tomorrow with the same players up: **Pause**.
 
@@ -269,6 +273,17 @@ What the room does where the rules above don't say. The league can want any of t
 - **An empty board** (nominations that go to the winner): the wait before every team without one gets a nomination starts again after a
   pause, when a player has been up since, when the auction is reopened, and when "Last players" is taken back. If a new high bid leaves nothing, it's as long as a
   new player's time. New overnight hours leave what's left of the wait as it was.
+- **Last players at a set time.** From that second on nobody gets a player up: not a team, not a queue, and not a turn that ends in that same second
+  (it isn't a missed turn). A player whose clock runs out at that second is sold first. With nobody up at that moment, the auction is over at once.
+  - **A pause doesn't move the time.** If it goes by during a pause (or while the server was down, which pauses the auction), nothing happens until
+    you resume: then the last players are called at once, before anybody can put one more up, and the ones who are up keep the clock time they had
+    left. The room tells you so before you resume; to let teams go on, change the time or take it back first.
+  - **Overnight hours don't move it either.** Set for 2:00 AM, it happens at 2:00 AM, and the players who are up go on in the morning.
+  - It's a moment, not a clock reading: when the clocks change to or from summer time it stays what everybody's page shows, and new overnight hours or
+    bid rules leave it where it is.
+  - Pressing **Last players** before then replaces it. So does ending the auction. Reopened, or taken back after it happened, no time is set any more.
+  - Set less than 20 minutes ahead, there's no reminder: it was only just said. After a pause over the reminder, it comes at the resume.
+  - An auction that opens after the time set for it opens as usual, and the time is off (the history says so).
 - **New bid rules and the queues**: an opening bid on somebody's queue that the new rules don't take becomes the nearest lower one they do.
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
 - **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning. Nobody can
@@ -667,7 +682,7 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Alerts come back with the backups folder too (`alerts-copy.json`). With only one backup file, managers turn 🔔 Alerts
      on again.
    - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
-10. **After**: **Last players** ends it once they're sold (or End the auction, with nobody up), then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
+10. **After**: **Last players** (now, or at a time you set) ends it once they're sold (or End the auction, with nobody up), then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
     [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
     **If anybody doubts a price or a winner**: `python3 tools/test/auction_referee.py <data folder>` (on a copy of the server's
     folder) plays every move again by rules written separately, and says ✅ or what it sees differently, player by player. With only
@@ -740,7 +755,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
-| `auction_evening_browser_check.js` | the last players and the end, a cheap player to nominate, two devices on one team | Playwright |
+| `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
