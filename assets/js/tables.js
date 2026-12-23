@@ -141,12 +141,18 @@
     if (its) v = n.v; else if (t.page.q.tv && (v = TS.read(t.page.q.tv, t.el.id))) {   // one that is among the saved views opens as that one; one a star opens has the star's name
       v = views(t).filter(function (x) { return sigOf(t, x) === sigOf(t, v); })[0] || v; if (!v.n && DP.starName) v.n = DP.starName();
     }
-    if (v) { t.view = v.id; t.vw = v; t.c = tidy(v.c); }
+    if (v) { t.view = v.id; t.vw = v; t.c = tidy(v.c); lost(t, v); }
     return v;
   };
   function open(t, v) {
     if (at(t, v ? plainQ(v.q) : {}) !== at(t, pageQ(t)) || (t.page.q.tv && (!v || v.id !== 'link'))) { var to = at(t, v ? v.q : {}); TS.next = v ? { base: t.base, v: v, at: to } : null; location.hash = to; return; }
-    t.view = v ? v.id : null; t.vw = v; t.c = tidy(v ? v.c : allCols()[t.key]); t.put(v);
+    t.view = v ? v.id : null; t.vw = v; t.c = tidy(v ? v.c : allCols()[t.key]); t.put(v); if (v) lost(t, v);
+  }
+  // what a view asks for and this table doesn't have (a filter of last season's, a column that was dropped) is said: it looked complete
+  function lost(t, v) {
+    var F = t.o.filters || [], L = Object.keys(v.f || {}).filter(function (k) { var f = F.filter(function (x) { return x.l === k; })[0]; return !f || !f.opts.some(function (o) { return o[0] === v.f[k]; }); }).map(function (k) { return 'the filter “' + k + '”'; });
+    if (v.s && !t.all.some(function (x) { return x.k === v.s; })) L.push('its order');
+    if (L.length) setTimeout(function () { U.toast('Left out of this view: ' + L.join(', ') + '. This table doesn\'t have ' + (L.length > 1 ? 'them' : 'it'), 6000); }, 0);
   }
   // a name to start from: what the filters say, and the order
   var SLOT = { F: 'Forwards', D: 'Defensemen', G: 'Goalies' };
@@ -177,7 +183,7 @@
     U.qs('form', b).addEventListener('submit', function (e) { e.preventDefault(); var n = inp.value.trim(); if (!n) return; if (change(t, function (x) { return Object.assign({}, x, { n: n }); })) { ui.closeModal(); U.toast('Renamed'); } });
     U.qs('.tc-e', b).addEventListener('click', function (e) {
       var a = e.target.closest('[data-ve]'); a = a && a.dataset.ve; if (!a) return;
-      if (a === 'link') { U.copy(TS.link(t, v), 'Link copied'); return; }
+      if (a === 'link') { send(t, v, 'Link copied'); return; }
       if (a === 'new') { TS.save(t, v.n); return; }
       ui.closeModal();
       if (a === 'keep') keep(t);
@@ -218,7 +224,7 @@
   TS.click = function (t, e) {
     var b = e.target.closest('[data-vw], [data-va], [data-r=save], [data-r=link], [data-r=cols]'); if (!b) return;
     if (b.dataset.r === 'cols') return colsPanel(t);
-    if (b.dataset.r === 'link') { U.copy(TS.link(t, snap(t)), 'Link copied. It opens this table as you see it'); return; }
+    if (b.dataset.r === 'link') { send(t, snap(t), 'Link copied. It opens this table as you see it'); return; }
     if (b.dataset.r === 'save' || b.dataset.va === 'save') return TS.save(t);
     if (b.dataset.va === 'keep') return keep(t);
     if (b.dataset.va === 'edit') return edit(t);
@@ -237,7 +243,14 @@
     if (c) [['o', c.o], ['h', c.h], ['x', c.s]].forEach(function (x) { if (x[1].length) a.push(x[0] + '.' + x[1].map(E1).join('.')); });
     return a.join('~');
   }
-  TS.link = function (t, v) { var on = U.qs('[data-tview].on', U.page); return location.href.split('#')[0] + U.hash(t.page.route, t.page.arg, Object.assign({}, v.q, on ? { view: on.dataset.tview } : {}, { tv: part(t, v, v.n || '') })); };
+  // for somebody else, so your team goes in by name: in the address of its page, and in a filter that lists the teams. In one that
+  // only has "My team" it is the team of whoever opens it, and t.mine says so
+  TS.link = function (t, v) {
+    var on = U.qs('[data-tview].on', U.page), me = DP.state.team, f = Object.assign({}, v.f); t.mine = false;
+    if (me) (t.o.filters || []).forEach(function (x) { if ((f[x.l] === undefined ? x.def : f[x.l]) !== 'mine') return; if (x.opts.some(function (o) { return o[0] === me; })) f[x.l] = me; else t.mine = true; });
+    return location.href.split('#')[0] + U.hash(t.page.route, t.page.arg || (t.page.route === 'team' ? me : null), Object.assign({}, v.q, on ? { view: on.dataset.tview } : {}, { tv: part(t, Object.assign({}, v, { f: f }), v.n || '') }));
+  };
+  function send(t, v, msg) { var url = TS.link(t, v); U.copy(url, t.mine ? 'Link copied. “My team” in it is the team of whoever opens it' : msg); }
   // the table as it stands, in those words; '' when it stands as this address opens it
   TS.now = function (t) {
     var v = snap(t), same = function (x, c) { return JSON.stringify([x.s, !!x.d, x.t, x.f, tidy(c)]); };
