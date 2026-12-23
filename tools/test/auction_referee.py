@@ -429,10 +429,8 @@ class Referee:
 
     # ---- time passing
     def tick(self, now):
-        if self.status == 'setup':
-            if self.set['startAt'] and now >= self.set['startAt'] and not self.paused:
-                self.start(now)
-            return
+        if self.status == 'setup' and self.set['startAt'] and now >= self.set['startAt'] and not self.paused:
+            self.start(now)         # (and the queues act right away)
         if self.status != 'live' or self.paused:
             return
         if self.wait and not self.nights.asleep(now):
@@ -725,6 +723,8 @@ class Referee:
             raise No('under his own bid')
         if l and l.by != t and amt < self.next(l.bid):
             raise No('under the next bid')
+        if l and l.by == t and amt == l.bid and (t, pid) not in self.maxes:
+            return                  # (a max no higher than the bid it already made is just that bid: an undo of the bid takes it back)
         self.set_max(t, pid, amt, now)
 
     def do_nominate(self, a, by, now, cm=False):
@@ -1526,6 +1526,9 @@ def referee_file(path):
             if e.get('auto') and (not closes or at_ < closes):
                 bad(e, 'the last players were called by themselves, and the time set for it %s' % ('was ' + say.when(closes) if closes else 'was none'))
             closing, closes = not e.get('off'), None
+        elif k == 'lastat' and e.get('soon'):       # (a reminder sets nothing: it says the time that was set)
+            if e['to'] != closes:
+                bad(e, 'a reminder of the last players at %s, and the time set was %s' % (say.when(e['to']), say.when(closes) if closes else 'none'))
         elif k == 'lastat':
             closes = None if e.get('off') else e['to']
         elif k == 'end':
