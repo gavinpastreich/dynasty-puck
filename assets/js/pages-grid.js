@@ -21,10 +21,11 @@
   // works out the weeks ahead one week per turn, then calls done (all of them at once froze a phone-speed CPU for most
   // of a second); alive() false stops it. DP.gridData() after it finds them all ready. step() after each week.
   DP.gridWarm = function (done, alive, step) {
-    var E = DP.E, key = gridKey(), from = E.openFrom(), sc = DP.league.score, by = {};
+    var E = DP.E, key = gridKey(), from = E.openFrom(), sc = DP.league.score, by = {}, live = function (n) { return sc && sc.week === n && sc.teams && DP.liveOdds; };
     DP.meta.h2h.forEach(function (m) {
       var n = m[0];
-      if (n - 1 < from || (sc && sc.week === n && sc.teams && DP.liveOdds) || !E.baseline[m[1]] || !E.baseline[m[1]][n - 1] || !E.baseline[m[2]] || !E.baseline[m[2]][n - 1]) return;
+      if (live(n)) { if (!sc.final) (by[n] = by[n] || []).push(m); return; }
+      if (n - 1 < from || !E.baseline[m[1]] || !E.baseline[m[1]][n - 1] || !E.baseline[m[2]] || !E.baseline[m[2]][n - 1]) return;
       (by[n] = by[n] || []).push(m);
     });
     var ns = Object.keys(by), i = 0;
@@ -32,7 +33,7 @@
       if (alive && !alive()) return;
       if (i >= ns.length) return done();
       var t0 = Date.now(), wk = i;   // matchups for about 40 ms a turn
-      do { var L = by[ns[i]], m = L.shift(); odds(m[0], m[1], m[2], key); if (!L.length) i++; } while (i < ns.length && Date.now() - t0 < 40);
+      do { var L = by[ns[i]], m = L.shift(); if (live(m[0])) DP.liveOdds(m[1], m[2]); else odds(m[0], m[1], m[2], key); if (!L.length) i++; } while (i < ns.length && Date.now() - t0 < 40);
       if (step && i > wk && i < ns.length) step();
       setTimeout(next, 0);
     })();
@@ -51,8 +52,8 @@
         var sc = DP.league.score;
         if (p) { cell.s = p.s; cell.res = p.s.W > p.s.L ? 'W' : p.s.W < p.s.L ? 'L' : 'T'; }
         else if (sc && sc.week === n && sc.teams && DP.liveOdds) {   // the week being played: the live score, from the Live Scoreboard
-          var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : null;
-          if (ls) { var mine = t === m[1]; cell.live = { W: mine ? ls[0] : ls[1], L: mine ? ls[1] : ls[0], p: od.final ? null : (mine ? od.win : od.loss) }; }
+          var od = ready ? DP.liveNow(m[1], m[2]) : DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : null;   // ready: the score at once, its odds when simulated
+          if (ls) { var mine = t === m[1]; cell.live = { W: mine ? ls[0] : ls[1], L: mine ? ls[1] : ls[0], p: od.final || od.win === undefined ? null : (mine ? od.win : od.loss) }; if (!od.final && od.win === undefined) cell.wait = 1; }
         }
         else if (n - 1 >= from && E.baseline[t] && E.baseline[t][n - 1]) {
           var k2 = n + '|' + [t, o].sort().join('|');
@@ -120,7 +121,7 @@
         var sw = U.qs('.tbl-wrap', box), x = sw ? sw.scrollLeft : 0;
         box.innerHTML = hh;
         // a phone shows six weeks at a time: start at last week's results and the week being played, not at week 1
-        var now = !sw && window.innerWidth <= 600 && U.qs('td.LV, td.P', box) || !sw && window.innerWidth <= 600 && U.qs('td.sg:not(.W):not(.L):not(.T):not(:empty)', box);
+        var now = !sw && U.vw() <= 600 && U.qs('td.LV, td.P', box) || !sw && U.vw() <= 600 && U.qs('td.sg:not(.W):not(.L):not(.T):not(:empty)', box);
         if (now) x = now.offsetLeft - now.parentNode.firstElementChild.offsetWidth - now.offsetWidth;
         if (x) U.qs('.tbl-wrap', box).scrollLeft = x;
       };

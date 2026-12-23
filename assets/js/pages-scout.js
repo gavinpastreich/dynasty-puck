@@ -24,6 +24,7 @@
     return { base: base, tuned: best, eBase: expCats(E.matchupProbs(base, B)), eTuned: bestE };
   };
   function ids(lu) { var o = {}; lu.F.concat(lu.D, lu.G).forEach(function (x) { o[x.p.id] = x.p; }); return o; }
+  function later(o, k, f) { Object.defineProperty(o, k, { configurable: true, enumerable: true, get: function () { var v = f(); Object.defineProperty(o, k, { value: v, enumerable: true }); return v; } }); }
   DP.scoutData = function (me, wi) {
     var E = DP.E, opp = E.opponent(me, wi); if (!opp) return null;
     var oppSet = E.setLineupIds(opp), B = oppSet ? E.teamWeek(E.rosters[opp], wi, { only: oppSet, injuries: true }) : E.teamWeek(E.rosters[opp], wi, { injuries: true });
@@ -41,9 +42,13 @@
     // their lineup as set can leave good players out (benched, back from injury): the odds if they put their best one
     // in, and who that starts. With only "as set", this page read 74% while the sim said 60% (third HQ usability test)
     var oChk = oppSet && E.lineupCheck ? E.lineupCheck(opp, wi) : null, oFix = oChk && oChk.start && oChk.start.length ? oChk.start.map(function (x) { return x.p; }) : [];
-    var oddsFix = oFix.length ? DP.weekSim(me, opp, T.tuned, E.teamWeek(E.rosters[opp], wi, { injuries: true }), wi + 1) : null;
-    return { me: me, opp: opp, wi: wi, B: B, oppSet: !!oppSet, oFix: oFix, oddsFix: oddsFix, T: T, P: P, a: a, b: b, start: start, sit: sit, set: A, eSet: A ? expCats(E.matchupProbs(A, B)) : null,
-      odds: DP.weekSim(me, opp, T.tuned, B, wi + 1), best: DP.bestOdds ? DP.bestOdds(wi, me) : null, gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
+    var X = { me: me, opp: opp, wi: wi, B: B, oppSet: !!oppSet, oFix: oFix, T: T, P: P, a: a, b: b, start: start, sit: sit, set: A, eSet: A ? expCats(E.matchupProbs(A, B)) : null,
+      gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
+    // the win chances are 3,000 simulated weeks each: worked out when asked for, so the page can show the lineup first
+    later(X, 'odds', function () { return DP.weekSim(me, opp, T.tuned, B, wi + 1); });
+    later(X, 'best', function () { return DP.bestOdds ? DP.bestOdds(wi, me) : null; });
+    later(X, 'oddsFix', function () { return oFix.length ? DP.weekSim(me, opp, T.tuned, E.teamWeek(E.rosters[opp], wi, { injuries: true }), wi + 1) : null; });
+    return X;
   };
 
   // why a team has no opponent in a week: only the playoffs do that (Weekly Matchup, Pickup Planner)

@@ -69,6 +69,7 @@
       // a real matchup still to lock, with nothing changed by hand: also the lineup to beat them, the odds with other lineups
       // and their season
       var us = b === me ? b : a, them = us === a ? b : a, scout = !useSet && autoInj && !Object.keys(excl).length && lw0 !== null && wi >= lw0 && E.opponent(us, wi) === them;
+      if (scout) h = h.replace('<div id="m-alt"></div>', '<div id="m-alt"><p class="small muted">Working out the odds with other lineups…</p></div>');
       h += '<div class="grid g2 pgrid"><div class="card' + (scout ? '' : ' span2') + '"><h2>Category by category</h2><div class="hint">Who wins each category, from the projected difference and how much it swings week to week. Fewer than ' + E.RULES.goalieMinGP + ' goalie games loses ' + esc(E.gMinLabel()) + '.</div>' + DP.catTags(pr, a, b);
       h += '<div class="legend"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + ' wins</span><span><span class="k" style="background:var(--line)"></span>tie</span><span><span class="k" style="background:var(--s2)"></span>' + esc(U.teamName(b)) + ' wins</span>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span>' : '') + '</div>';
       pr.forEach(function (x, c) {
@@ -88,8 +89,9 @@
         var box = U.qs('#m-them', el); if (!box || !document.body.contains(box)) return;
         var X = DP.scoutData(us, wi);
         var se = DP.scoutSeason(X);
-        U.qs('#m-alt', el).innerHTML = DP.scoutOdds(X); U.qs('#m-beat', el).innerHTML = DP.scoutLineup(X);
+        U.qs('#m-beat', el).innerHTML = DP.scoutLineup(X);
         box.innerHTML = se ? '<div class="card" data-fold="Their record, last three weeks and rank in every category">' + se + '</div>' : '';
+        setTimeout(function () { var alt = U.qs('#m-alt', el); if (alt && document.body.contains(alt)) alt.innerHTML = DP.scoutOdds(X); }, 20);   // (its own turn: thousands of simulated weeks)
       }, 20);
       var go = function (o) { DP.go('matchup', null, Object.assign({ w: w, a: a, b: b, x: q.x, inj: q.inj, set: q.set }, o)); };
       U.qs('#m-w', el).addEventListener('change', function (e) { go({ w: e.target.value, b: '', x: '' }); });
