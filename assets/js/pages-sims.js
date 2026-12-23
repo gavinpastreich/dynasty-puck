@@ -126,7 +126,7 @@
         '<label>Playoff teams <select id="s-po">' + [[8, '8 (league format)'], [6, '6 (what-if: top-2 byes)'], [4, '4 (what-if)']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === po ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<label title="Standard deviation of a season-long team strength shock">Projection uncertainty <select id="s-noise">' + [[0, 'none'], [2, 'low'], [3.5, 'medium'], [6, 'high']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === noise ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
         '<button class="btn primary" id="s-run">Run again</button><span class="small muted" id="s-status"></span></div>';
-      h += '<div class="card flush"><h2>Projected standings & odds</h2><div class="hint">Win% counts ties as half. Draft slot = expected ' + DP.yr(1) + ' league-draft pick (reverse standings; playoff teams pick 7-14 by elimination round, champion 14th).</div><div id="s-table" class="u-pad u-padb"><p class="muted">Simulating…</p></div></div>';
+      h += '<div class="card flush"><h2>Projected standings & odds</h2><div class="hint"><span id="s-rec"></span>Win% counts ties as half. Draft slot = expected ' + DP.yr(1) + ' league-draft pick (reverse standings; playoff teams pick 7-14 by elimination round, champion 14th).</div><div id="s-table" class="u-pad u-padb"><p class="muted">Simulating…</p></div></div>';
       h += '<div class="u-mt grid g2"><div class="card"><h2>Seed distribution</h2><div class="hint">Share of simulations ending at each playoff seed: the two division winners are seeds 1-2, then everyone else by category win % (so this is not the same as place in the standings); 9-14 are the teams that miss, best first.</div><div id="s-seeds"></div></div>';
       h += '<div class="card"><h2>' + (me ? esc(U.teamName(me)) + ' week by week' : 'Pick your team for a week-by-week view') + '</h2><div id="s-weeks"></div></div></div>';
       el.innerHTML = h;
@@ -148,12 +148,19 @@
             // Playoff Picture's, Standings' and Draft Race's numbers but not the Team Hub's, Contention Windows' or the Trade
             // Value Chart's, so pages disagreed until a reload)
             U.qs('#s-status', el).textContent = base ? n.toLocaleString() + ' seasons: tonight\'s run, the one the other pages use. Run again for a fresh draw (this page only).' : n.toLocaleString() + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's: a fresh draw for this page only (the other pages keep tonight\'s run)';
+            // tonight's run: the projected record of the Standings and the Team Hub (E.expStandings: every matchup left worked out,
+            // not drawn). The average of the simulated seasons, which this showed, can sit a category off it: 1,500 draws, and
+            // whole-number categories tie a little more often (200-132-28 here, 201-132-27 there for one team). A fresh run or a
+            // what-if has no such record, so it shows its own average
+            var ex = {}; if (base) (E.expStandings || []).forEach(function (r) { ex[r.t] = r; });
+            var recOf = function (r) { return ex[r.t] || r; };
+            U.qs('#s-rec', el).textContent = base ? 'Proj final = the record so far plus the expected categories of every matchup left, as on the Standings. ' : 'Avg W-L-T = the average record of these simulated seasons; it can be a category off the Standings\' projected record (random draws, and a few more ties). ';
             ui.table(U.qs('#s-table', el), {
               rows: res, sort: 'pct', csv: 'season-sim.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
               cols: [
                 { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
-                { k: 'rec', l: 'Avg W-L-T', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
-                { k: 'pct', l: 'Win%', v: function (r) { return r.pct; }, f: function (r) { return U.rate(r.pct); }, cls: 'num' },
+                { k: 'rec', l: base ? 'Proj final' : 'Avg W-L-T', v: function (r) { return recOf(r).W; }, f: function (r) { return U.wlt(recOf(r)); }, cls: 'num' },
+                { k: 'pct', l: 'Win%', v: function (r) { return recOf(r).pct; }, f: function (r) { return U.rate(recOf(r).pct); }, cls: 'num' },
                 { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
                 { k: 'first', l: '1st place', v: function (r) { return r.first; }, f: function (r) { return U.pct(r.first, 1); }, cls: 'num' },
                 { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },

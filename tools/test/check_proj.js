@@ -1,7 +1,7 @@
 // One projected season per player: the pages that show a season total, a rate from here or a shooting % must all say what
 // the player's own page says. Draws Players (each view and its CSV), the player page, Compare, Leaderboards, Free Agents and
-// Buy Low / Sell High without a browser and reads the numbers off them, for every player with a projection. Exits non-zero
-// on failure.
+// Buy Low / Sell High without a browser and reads the numbers off them, for every player with a projection; then each
+// team's projected record on the Season Sim against the Standings. Exits non-zero on failure.
 //   node tools/test/check_proj.js        (a few seconds)
 // What the fields mean (2026-12-23: Players and Leaderboards had Draisaitl for 50 goals, his own page 58, and Buy Low / Sell
 // High had the projection expecting 1.4% shooting from Luke Hughes, not 8.4%):
@@ -122,6 +122,16 @@ cmp.forEach((four) => {
 {
   const G = E.P.filter((p) => p.G && p.pre).map((p) => ({ p, f: DP.formOf(p), r: DP.raterPre.G(p) })).filter((x) => x.f && !x.f.lgAvg && x.r);
   G.forEach((x) => ok(near(x.f.svP, x.r[3], 1e-9) && near(x.f.gaaP, x.r[2], 1e-9), `hot & cold: ${x.p.n} projected ${x.f.svP.toFixed(4)}, ${x.f.gaaP.toFixed(2)}, the Player Rater says ${x.r[3].toFixed(4)}, ${x.r[2].toFixed(2)}`));
+}
+
+// ---- a team's projected final record: the Season Sim on tonight's run shows the Standings' (7 of 14 teams were a category
+// apart: one was the average of 1,500 simulated seasons, the other the expected result of every matchup left)
+{
+  E.baseSim();
+  const T = draw('season').t[0], X = {}; E.expStandings.forEach((r) => { X[r.t] = r; });
+  ok(T.rows.length === E.teams.length && T.cols.some((c) => c.l === 'Proj final'), 'season sim: a projected final record on the first view');
+  T.rows.forEach((r) => ok(cell(T, 'Proj final', r) === U.wlt(X[r.t]) && cell(T, 'Win%', r) === U.rate(X[r.t].pct), `season sim: ${U.teamName(r.t)} ${cell(T, 'Proj final', r)}, the Standings say ${U.wlt(X[r.t])}`));
+  T.rows.forEach((r) => ok(Math.abs(r.W - X[r.t].W) < 2 && Math.abs(r.pct - X[r.t].pct) < 0.006, `season sim: ${U.teamName(r.t)}'s simulated average is within two categories of it (${r.W.toFixed(1)} and ${X[r.t].W.toFixed(1)} wins)`));
 }
 
 // ---- nothing else shows p.p26: a new page that reads it is asked to use DP.finProj (a season total) or p.r (from here)
