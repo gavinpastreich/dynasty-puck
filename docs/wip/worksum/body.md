@@ -7,7 +7,7 @@
 
 ## Morning report: Wednesday, December 23
 
-*Last updated at 12:30 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
+*Last updated at 2:05 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
@@ -38,13 +38,18 @@ the new look goes live.
 
 **4. New on staging, worth a look** ([open staging](https://gavinpastreich.github.io/dynasty-puck/staging/)):
 
-- **Make it yours:** a Settings page (team, colors, text size, roomy or tight rows, start page), your own tags and notes on players, and your setup
-  moved to a new phone with a code. All of it stays on your device.
-- **For the group chat:** a "Copy for the chat" button turns a matchup, a lineup, a trade or a player into a few lines of text.
-- **Faster to use:** "What needs me today" on the home page, a small panel when you tap a player's name, arrows to the next week, team or player,
-  and one search box for everything.
-- **Why a value moved:** "up 4.0 in 8 days: +3.8 from his return from injury", on every player whose value changed.
-- A Playoff Race page, and one look for the whole site.
+- **The season so far, in pictures:** the first tab of the [Record Book](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review). The year
+  month by month, the matchups to remember, the moves and players of the year, and a card for each team. Every card saves as a picture for the chat.
+- **Tables your way:** pick the columns and their order, and save a view under a name or send it as a link. Names and headings stay in sight while you scroll.
+- **Back works:** it returns you to the page as you left it, with your filters and your place in the list.
+- **What does that mean?** Type WAR, Cor or "dead cap" in the search box. Every page also lists its own short names at the bottom.
+- **Your categories:** say once which ones you're giving up on. Pickups, trade ideas and your lineup then go by the others.
+- **Draft day:** a page for the rookie draft, with your ranked list, who is still there, and a big-screen view.
+- **Make it yours:** a Settings page (team, colors, text size, start page), tags and notes on players, and your setup moved to a new phone with a code.
+- **For the group chat:** a "Copy for the chat" button on a matchup, a lineup, a trade or a player. The pages people print come out clean on paper.
+- **For you as commissioner:** one list of what needs doing this week: lineups, caps, IR slots, players about to graduate.
+- **Every morning:** "What needs me today" on the home page, and a number on the phone's My team button when something can't wait.
+- A Playoff Race page, why a player's value moved, and a quick look at any player or prospect without leaving the page.
 
 **5. Fixed on the live site last night.** I rebuilt about 385,000 numbers from the raw files with separate code. The stats, contracts, caps, standings and
 schedules were right. Ten smaller things weren't, and are fixed: injury dates that showed the day of the last news (Bowen Byram "listed Dec 18", on the list since October),
@@ -55,7 +60,8 @@ been empty since November, and on iPhones a page that could close itself when op
 **6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails at all: a failure is a red mark on
 GitHub instead. You'd still get one if the nightly itself fails or holds back bad data, because then the live site is out of date.
 
-**Being built now:** tables where you choose the columns, "Your categories" (the ones you're giving up on), and a draft-day page for the rookie draft.
+**Being built now:** a rehearsal of the day staging goes live (in a copy, with the way back), a test of whether people who know the old site find
+their way, an auction evening played by 14 different characters, and pictures and a contract sheet for the morning after the auction.
 
 **One question that can wait:** Jet Greaves's entry-level deal ends in 2028 and the contract sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under
 the league's rule. Which one counts?

@@ -254,6 +254,12 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 08:05**
+  - *Staging, HQ:* what the short names mean (10.7), and a plain line for the table headings that had none; the number on My team, reasons in My Page's
+    movers, "Worth to you" by your categories (10.9). Weekly odds at night (10.8): measured and not built, the pages are fast enough.
+  - *Checks:* Safari's and Firefox's three failures were the tests themselves. A browser download on GitHub that hung for 20 minutes is now stopped and tried again.
+  - *In progress:* 10.1 to 10.6 with four helpers. *Next:* their reviews and merges, the league guide (10.10), the World Juniors rosters this evening.
+
 - **Dec 23, 07:45**
   - *Staging, HQ:* the season in review (4.8), "The season so far" until week 24, first tab of the Record Book, each card a picture. Tables your way (3.5, 9.3): choose and order
     columns, save a view under a name or send it as a link, the name column and headings stay in sight, filters behind one button on a phone. Back puts a page as you left it
