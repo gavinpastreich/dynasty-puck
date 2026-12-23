@@ -375,7 +375,7 @@
           line('Projected finish', function (x) { return U.ord(x.fin[0]) + ' → <b>' + U.ord(x.fin[1]) + '</b>'; })) +
         line('Cap space after', function (x) { return '<b>' + money(x.space) + '</b>'; }) +
         (SUM.some(function (x) { return x.ir.back.length; }) ? line('… once IR is back', function (x) { return money(x.ir.back.length ? x.ir.low : x.space); }, 'The space left once the IR players the projection has playing again this season are activated') : '') +
-        (SUM.some(function (x) { return x.sp && x.sp.n !== x.sp.was; }) ? line('Active + Bench', function (x) { return x.sp ? '<span class="' + (x.sp.over ? 'bad' : '') + '">' + x.sp.n + '</span> <span class="faint small">of ' + x.sp.lim + '</span>' : '–'; }, 'Players on Active + Bench after the deal, everybody in the slot he is in now, and the most a team may have') : '') +
+        (SUM.some(function (x) { return x.sp && x.sp.n !== x.sp.was; }) ? line('Active + Bench', function (x) { return x.sp ? '<span class="' + (x.sp.over ? 'bad' : '') + '">' + x.sp.n + '</span> <span class="faint small">of ' + x.sp.lim + '</span>' : '–'; }, 'Players on Active + Bench after the deal, with everybody in the slot they have now, and the most a team may have') : '') +
         '</tbody></table></div><div class="controls u-mts">' + (late ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button></div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
     });
     // multi-year cap
