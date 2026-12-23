@@ -123,7 +123,7 @@
     }
     var wi = n, wk = E.weeks[wi];
     if (wk && !wk.po) {
-      var gs = DP.meta.h2h.filter(function (g) { return g[0] === n + 1; }).map(function (g) {
+      var gs = DP.E.weekGames(n + 1).map(function (g) {
         var x = E.baseline[g[1]][wi], y = E.baseline[g[2]][wi], ex = function (P) { return E.sum(P.map(function (z) { return z.w + z.t / 2; })); };
         // each side's own (both missing the goalie minimum both lose GAA and SV%, so they needn't add up to 15)
         return { a: g[1], b: g[2], ea: ex(E.matchupProbs(x, y)), eb: ex(E.matchupProbs(y, x)) };

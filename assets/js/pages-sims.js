@@ -37,8 +37,8 @@
       var E = DP.E, q = hsh.q, me = DP.state.team;
       // the next lock: a week already locked is simulated from its start with best lineups, which isn't the live picture
       // (fourth HQ usability test: Week 12 opened here at 86% while Live and the dashboard said 100%)
-      var w = +(q.w || DP.lockWeekNo()), wi = w - 1;
-      var games = DP.meta.h2h.filter(function (g) { return g[0] === w; });
+      var lk = DP.lockWeekNo(), w = +(q.w || (E.weekGames(lk).length || E.nowWeek() < 0 ? lk : DP.currentWeek())), wi = w - 1;   // a playoff round nobody is paired for yet: the one being played
+      var games = DP.E.weekGames(w);
       var a = q.a || me, b = q.b;
       if (a && !b) { var g0 = games.find(function (g) { return g[1] === a || g[2] === a; }); if (g0) b = g0[1] === a ? g0[2] : g0[1]; }
       if (!a || !b) { a = a || (games[0] ? games[0][1] : E.teams[0]); b = b || (games[0] ? games[0][2] : E.teams[1]); }

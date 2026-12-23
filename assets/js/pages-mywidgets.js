@@ -15,7 +15,7 @@
   reg('ranges', { name: 'Next week\'s ranges', ic: '📏', cat: 'week', team: 1, size: 2, desc: 'What your lineup should put up next week in each category (the middle 80% of outcomes), next to your opponent\'s.', link: function () { return '#/matchup'; },
     render: function (box, o, t) {
       var E = DP.E, wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
-      var g = DP.meta.h2h.filter(function (m) { return m[0] === wi + 1 && (m[1] === t || m[2] === t); })[0], opp = g ? (g[1] === t ? g[2] : g[1]) : null;
+      var g = DP.E.weekGames(wi + 1).filter(function (m) { return (m[1] === t || m[2] === t); })[0], opp = g ? (g[1] === t ? g[2] : g[1]) : null;
       var A = E.catVec(E.baseline[t][wi]), B = opp ? E.catVec(E.baseline[opp][wi]) : null, z = 1.2816;
       var f = function (c, v) { return c === 12 ? U.fmt(v, 2) : c === 13 ? U.rate(Math.min(1, v)) : U.fmt(Math.max(0, v), 0); };
       var rng = function (cv, c) { var m = cv.mu[c], s = Math.sqrt(Math.max(0, cv.va[c])); return f(c, m - z * s) + '–' + f(c, m + z * s); };
