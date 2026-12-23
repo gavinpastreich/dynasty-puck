@@ -194,7 +194,7 @@
     } });
   reg('tracker', { name: 'Players I follow', ic: '👀', cat: 'players', size: 2, desc: 'Any players you pick: value, last 14 days, owner and games this week. Add them in its settings.', link: function () { return '#/players'; }, ids: 1,
     render: function (box, o) {
-      var E = E0(), ids = (o.ids || []).filter(function (id) { return E.byId[id]; }), wi = Math.max(0, E.nowWeek());
+      var E = E0(), ids = (o.ids || []).filter(function (id) { return E.byId[id]; }), wi = Math.min(E.NW - 1, DP.weekAhead());
       if (!ids.length) { box.innerHTML = '<p class="small muted">No players yet. Press Edit layout, then Settings on this widget, and add players by name.</p>'; return; }
       box.innerHTML = list(ids.map(function (id) {
         var p = E.byId[id], l = p.l14, g = E.games(p, wi);
@@ -226,7 +226,7 @@
     } });
   reg('games', { name: 'Games this week', ic: '🗓️', cat: 'team', team: 1, ns: [6, 10, 23], n: 10, desc: 'NHL games for each player on your active roster in the week being played (fewest first).', link: function () { return '#/schedule'; },
     render: function (box, o, t) {
-      var E = E0(), wi = Math.max(0, E.nowWeek()), R = roster(t).filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }).map(function (p) { return { p: p, g: E.games(p, wi).N }; }).sort(function (a, b) { return a.g - b.g || (b.p.WAR || 0) - (a.p.WAR || 0); });
+      var E = E0(), wi = Math.min(E.NW - 1, DP.weekAhead()), R = roster(t).filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }).map(function (p) { return { p: p, g: E.games(p, wi).N }; }).sort(function (a, b) { return a.g - b.g || (b.p.WAR || 0) - (a.p.WAR || 0); });
       box.innerHTML = '<p class="u-mt0 u-mbs small muted">' + U.wk(E.weeks[wi]) + ' · ' + E.sum(R.map(function (x) { return x.g; })) + ' games on the active roster (Active + Bench)</p>' + list(R.slice(0, o.n || 10).map(function (x) { return li(ui.pos(x.p) + ui.plink(x.p), '<b class="num">' + x.g + '</b> games'); }));
     } });
   reg('regrets', { name: 'My lineup regrets', ic: '🪑', cat: 'team', team: 1, desc: 'Each week, the bench swap that would have helped most.', link: function (t) { return '#/team/' + encodeURIComponent(t); },
