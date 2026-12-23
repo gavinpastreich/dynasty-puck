@@ -110,7 +110,7 @@
     picks: 'ticket', scout: 'eye', matchup: 'sticks', outlook: 'bars', season: 'dice', models: 'dice', scenarios: 'branch', path: 'route', punt: 'minus', scorecard: 'gauge', aging: 'down', signing: 'pen', rankings: 'ranks', power: 'bolt', elo: 'pulse',
     rivals: 'shield', tape: 'ruler', records: 'book', grades: 'check', trophies: 'trophy', cats: 'sliders', windows: 'timeline', awards: 'medal', cap: 'money', offseason: 'plan', auction: 'gavel', prospects: 'sprout', wjc: 'globe', draft: 'board', mock: 'flask',
     draftrace: 'flag', race: 'finish', fixtures: 'grid', schedule: 'days', stacks: 'layers', nhlteams: 'puck', tour: 'signpost', alerts: 'bell', commish: 'guard', rules: 'book', data: 'database', preview: 'next', styleguide: 'palette', week: 'live', league: 'table', about: 'info',
-    auctionroom: 'gavel', 'auction-room': 'gavel', 'auction-calls': 'pen', 'auction-market': 'updown', 'auction-board': 'screen', 'auction-log': 'history', 'auction-results': 'trophy', 'auction-teams': 'users', 'auction-rules': 'book', 'auction-admin': 'guard', 'auction-setup': 'key' };
+    auctionroom: 'gavel', 'auction-room': 'gavel', 'auction-plan': 'plan', 'auction-calls': 'pen', 'auction-market': 'updown', 'auction-board': 'screen', 'auction-log': 'history', 'auction-results': 'trophy', 'auction-teams': 'users', 'auction-rules': 'book', 'auction-admin': 'guard', 'auction-setup': 'key' };
   ui.icon = function (name, cls) {
     var d = G[ROUTE_IC[name] || name];
     return d ? '<svg class="gi' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>' : '';

@@ -20,7 +20,7 @@ const G = {
   pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]), ['interact_check'], ['links_check'], ['agree_check'], ['monkey_check'], ['quick_check'], ['moved_check'], ['wjcday_check'], ['live_fx_check'], ['days_check'], ['baddata_check']],
   auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash',
     ['auction_browser_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_turns_browser_check',
-    'auction_entry_browser_check', 'auction_testnight_browser_check', 'check_auction_roundtrip'],
+    'auction_entry_browser_check', 'auction_game_browser_check', 'auction_testnight_browser_check', 'check_auction_roundtrip'],
   room: [['auction_browser_check', [], 2], 'auction_manager_browser_check', 'auction_testnight_browser_check', 'auction_network_check', 'auction_rules_browser_check', 'auction_plan_browser_check',
     'auction_guard_browser_check', 'auction_turns_browser_check', 'auction_entry_browser_check', 'auction_game_browser_check', 'check_auction_security'],
   app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']

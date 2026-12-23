@@ -797,6 +797,7 @@
     if (amt > ci.cap) return kind === 'max' && ci.cap >= set.minBid && !(set.maxBid && amt > set.maxBid) ? h + wrn + esc(capText(S, t, pid)) + '. A max over that stops there until you have more room.</span>' : h + bad + esc(capText(S, t, pid)) + '.</span>';
     h += '<br>' + (A.capsOn(S) ? esc(set.firstSeason) + ' cap space left after it: ' : 'Money left after it: ') + '<b>' + fm(r.money - pay) + '</b>' + (set.reserve && r.spotsLeft > 1 ? ' <span class="faint">(' + (r.spotsLeft - 1) + ' more spot' + (r.spotsLeft === 2 ? '' : 's') + ' to fill at ' + fm(set.minBid) + '+)</span>' : '');
     A.futureShort(S, t, pid, amt).forEach(function (x) { h += (set.futureCap === 'block' ? bad : wrn) + esc(x.season) + ': ' + fm(x.over) + ' over the cap with this deal (' + fm(Math.max(0, x.room)) + ' of room)</span>'; });
+    if (AU.planHint) h += AU.planHint(pid, amt);
     return h;
   }
   function hintFor(inp) {
@@ -848,7 +849,7 @@
   function farOver(pid, amt) {
     var S = AU.state(), p = AU.pool[pid] || {}, est = p.v || 0, L = S && A.openLot(S, pid), base = Math.max(est, L ? L.bid : 0);
     if (!S || !(base > 0) || amt < Math.max(2 * base, base + 300)) return '';
-    return 'That is ' + (amt / base).toFixed(1) + '× ' + (est >= base ? 'HQ\'s estimate (' + fm(est) + ')' : 'the current bid (' + fm(L.bid) + ')') + ', a ' + A.term(S, amt) + '-year deal through ' + A.thru(S, A.term(S, amt)) + '.';
+    return 'That is ' + (amt / base).toFixed(1) + '× ' + (est >= base ? 'HQ\'s estimate (' + fm(est) + ')' : 'the current bid (' + fm(L.bid) + ')') + ', a ' + A.term(S, amt) + '-year deal through ' + A.thru(S, A.term(S, amt)) + '.' + (AU.planToo ? AU.planToo(pid, amt) : '');
   }
   // asks (the site's own question, ui.ask), and goes on with what was typed, or true, when the answer is yes
   function sure(msg, ok, go, o) { return ui.ask(msg, ok, o).then(function (x) { if (x !== null) go(x); }); }
@@ -861,8 +862,8 @@
   // only go as high as it takes. Asked with both on offer (usability test, Dec 22, 2026)
   function isJump(S, L, me, amt) { var nx = A.nextBid(S, L); return L.by !== me && amt >= 2 * nx && amt >= nx + 200 && amt <= A.capFor(S, me, L.pid); }
   function jumpModal(S, L, amt, done) {
-    var nx = A.nextBid(S, L), p = AU.pool[L.pid] || {}, t = A.term(S, amt);
-    ui.modal('<h2>' + fm(amt) + ' on ' + esc(p.n || 'him') + '?</h2><p>' + fm(nx) + ' takes the lead now' + (p.v ? '; HQ\'s estimate is ' + fm(p.v) : '') + '.</p>' +
+    var nx = A.nextBid(S, L), p = AU.pool[L.pid] || {}, t = A.term(S, amt), plan = AU.planToo ? AU.planToo(L.pid, amt) : '';
+    ui.modal('<h2>' + fm(amt) + ' on ' + esc(p.n || 'him') + '?</h2><p>' + fm(nx) + ' takes the lead now' + (p.v ? '; HQ\'s estimate is ' + fm(p.v) : '') + '.' + (plan ? '<span class="warn">' + esc(plan) + '</span>' : '') + '</p>' +
       '<ul class="aur-rules"><li><b>A max of ' + fm(amt) + '</b> bids for you one step at a time, only as high as it takes to lead. Only you see it.</li><li><b>A bid of ' + fm(amt) + '</b> makes that the price right away, even if nobody else wants him: ' + (t === 8 || t === 11 ? 'an ' : 'a ') + t + '-year deal through ' + esc(A.thru(S, t)) + '.</li></ul>' +
       '<p class="controls"><button type="button" class="btn primary" id="aur-jm">Set a max of ' + fm(amt) + '</button><button type="button" class="btn" id="aur-jb">Bid ' + fm(amt) + ' now</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p>');
     var go = function (a, ok, b) { act(a, afterBid(L.id, ok), b).then(function (r) { if (r.ok) { ui.closeModal(); done(); } }); };
@@ -898,7 +899,7 @@
       var v = AU.v, S = AU.state(), L = lotOf(lid); if (!v || !S) return;
       if (!L) { var d = A.sale(S, pid); paint(q('t'), '<p>' + (d ? d.by === me ? '<b class="good">You won him</b> for ' + fm(d.bid) + '.' : 'Sold to ' + chip(d.by) + ' for ' + fm(d.bid) + '.' : 'He isn\'t up for bids any more.') + '</p>'); form.hidden = true; return; }
       var lead = L.by === me, nx = A.nextBid(S, L), mx = myMax(v, L, me), no = shutTxt(v, AU.now()), amt = parseM(inp.value), typed = !!inp.value.trim(), ok = amt > 0 && !(amt % (v.settings.unit || 1)) && !no;
-      paint(q('t'), '<p><b class="aur-bid">' + fm(L.bid) + '</b> ' + (lead ? '<b class="good">✓ You lead</b>' : chip(L.by)) + ' <span class="aur-bmc">' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + '</span></p>');
+      paint(q('t'), '<p><b class="aur-bid">' + fm(L.bid) + '</b> ' + (lead ? '<b class="good">✓ You lead</b>' : chip(L.by)) + ' <span class="aur-bmc">' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + '</span></p>' + (AU.planLine ? AU.planLine(S, L) : ''));
       var say = no ? '<span class="warn">' + esc(no) + '</span>' : asked && asked.amt === amt ? '<span class="warn">' + ui.icon('alert') + ' ' + esc(asked.say) + ' Tap again if you mean it.</span>' : typed ? typedHint(S, me, pid, inp.value, lead || amt >= nx ? 'max' : '') : (mx ? '<b class="good">Your max is ' + fm(mx) + '.</b> ' : '') + (lead ? '' : 'The next bid is ' + fm(nx) + '. ') + esc(capText(S, me, pid)) + '.';
       if (q('h')._s !== say) { q('h')._s = say; q('h').innerHTML = say; }
       q('x').textContent = (mx ? 'Change my max' : 'Set my max') + (ok ? ' to ' + fm(amt) : ''); q('x').disabled = !ok || amt < (lead ? L.bid : nx) || !!(v.settings.maxBid && amt > v.settings.maxBid) || A.capFor(S, me, pid) < v.settings.minBid;
@@ -907,7 +908,7 @@
     };
     var send = function (kind, btn) {
       var amt = parseM(inp.value), S = AU.state(), L = lotOf(lid); if (!L || !S) return;
-      var w = kind === 'bid' && isJump(S, L, me, amt) ? fm(A.nextBid(S, L)) + ' takes the lead now. A bid of ' + fm(amt) + ' makes that his price right away, a ' + A.term(S, amt) + '-year deal, even if nobody else wants him.' : farOver(pid, amt);
+      var w = kind === 'bid' && isJump(S, L, me, amt) ? fm(A.nextBid(S, L)) + ' takes the lead now. A bid of ' + fm(amt) + ' makes that his price right away, a ' + A.term(S, amt) + '-year deal, even if nobody else wants him.' + (AU.planToo ? AU.planToo(pid, amt) : '') : farOver(pid, amt);
       if (w && !(asked && asked.amt === amt && asked.kind === kind)) { asked = { amt: amt, kind: kind, say: w }; drawM(); return; }
       act(kind === 'bid' ? { type: 'bid', lot: lid, amt: amt } : { type: 'max', pid: pid, amt: amt }, afterBid(lid, (kind === 'bid' ? 'Bid in: ' : 'Max bid set: ') + fm(amt)), btn).then(function (r) { if (r.ok) ui.closeModal(); else drawM(); });
     };
@@ -1083,7 +1084,7 @@
         if (!v || !S) { ['#aur-turn', '#aur-filter', '#aur-lots', '#aur-done', '#aur-nom', '#aur-queue', '#aur-mine', '#aur-feed', '#aur-since', '#aur-alhint', '#aur-try'].forEach(function (s) { U.qs(s, el).innerHTML = ''; }); U.qsa('.aur-side .card', el).forEach(function (c) { c.hidden = true; }); return; }
         U.qsa('.aur-side .card', el).forEach(function (c) { c.hidden = false; });
         // turn-by-turn nominations: who's on the clock
-        paint(U.qs('#aur-turn', el), turnHtml(v, S, me, true));
+        paint(U.qs('#aur-turn', el), turnHtml(v, S, me, true) + (AU.planStrip ? AU.planStrip() : ''));   // (and My plan's one line: pages-auctiongame.js)
         // the lots, ending soonest first
         var f = me ? AU.filter || 'all' : 'all', mine = {}, want = AU.want();
         AU.log.forEach(function (e) { if (e.t === me && e.l) mine[e.l] = 1; });
@@ -1179,7 +1180,7 @@
         if (!me) { paint(box, ''); box.hidden = true; return; }
         var won = v.done.filter(function (d) { return d.by === me && !d.ret && !d.void; }), maxes = v.my ? v.my.maxes : {};
         var pre = Object.keys(maxes).filter(function (pid) { return !A.openLot(S, pid) && !A.sale(S, pid); });
-        var h = '<h2>My team</h2><ul class="aur-nums aur-nar">' + moneyBits(S, v, me).map(function (x) { return '<li><span class="muted">' + x[0] + '</span> <span>' + x[1] + '</span></li>'; }).join('') + '</ul>' + (A.capsOn(S) && T(me).cap ? '<p class="aur-nar"><a class="btn" href="#/auction-teams?team=' + encodeURIComponent(me) + '">My cap, season by season</a></p>' : '') + (won.length ? '<h3 class="aur-h3">Won</h3><table class="t aur-tt"><tbody>' + won.map(function (d) {
+        var h = '<h2>My team</h2><ul class="aur-nums aur-nar">' + moneyBits(S, v, me).map(function (x) { return '<li><span class="muted">' + x[0] + '</span> <span>' + x[1] + '</span></li>'; }).join('') + '</ul>' + (A.capsOn(S) && T(me).cap ? '<p class="aur-nar"><a class="btn" href="#/auction-teams?team=' + encodeURIComponent(me) + '">My cap, season by season</a>' + (AU.planLine ? ' <a class="btn" href="#/auction-plan">My plan</a>' : '') + '</p>' : '') + (won.length ? '<h3 class="aur-h3">Won</h3><table class="t aur-tt"><tbody>' + won.map(function (d) {
           return '<tr><td><b>' + esc(pn(d.pid)) + '</b></td><td class="num">' + fm(d.pay) + '</td><td class="num">' + years(d.term) + '</td></tr>';
         }).join('') + '</tbody></table>' : '<p class="small muted">No players won yet.</p>');
         // ★ my list: up now first (with the price and who leads), then not put up yet, then sold (to whom, for what)
@@ -1312,7 +1313,7 @@
     h += '<div class="aur-lh"><div class="aur-pn">' + (me ? star(L.pid, p.n) : '') + pl(L.pid, p.n) + ' <span class="faint small aur-pline">' + pline(L.pid) + '</span></div>' +
       '<div class="aur-clkw">' + (closed ? '<span class="aur-clk now">closing…</span>' : clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(set, now))) + '<div class="faint small">' + (v.paused ? (L.ends > v.paused.at ? left(A.awakeBetween(set, v.paused.at, L.ends)) + ' to go' : '') : 'closes ' + esc(clock(L.ends))) + '</div></div></div>';
     h += '<div class="aur-lb"><div><div class="aur-bid">' + fm(L.bid) + (lead ? ' <span class="badge good">✓ You lead</span>' : out ? ' <span class="badge bad">Outbid</span>' : '') + '</div><div class="small">' + (lead && mx ? maxTxt : chip(L.by)) + '</div></div>' +
-      '<div class="small aur-terms">' + years(term) + ', <span class="nw">through ' + esc(A.thru(S, term)) + '</span>' + (htd && htd === L.by && pay !== L.bid ? '<br>pays ' + fm(pay) : '') + '<br><span class="faint">HQ estimate ' + (p.v ? fm(p.v) : '–') + '</span></div></div>';
+      '<div class="small aur-terms">' + years(term) + ', <span class="nw">through ' + esc(A.thru(S, term)) + '</span>' + (htd && htd === L.by && pay !== L.bid ? '<br>pays ' + fm(pay) : '') + '<br><span class="faint">HQ estimate ' + (p.v ? fm(p.v) : '–') + '</span></div></div>' + (me && AU.planLine ? AU.planLine(S, L) : '');
     if (me && v.status === 'live' && !closed) {
       var no = lead || can ? '' : shut || capText(S, me, L.pid);
       h += '<div class="aur-act">';

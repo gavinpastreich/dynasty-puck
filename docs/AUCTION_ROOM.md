@@ -110,6 +110,24 @@ The room is three parts:
 12. **📺 Board**: the whole auction on one screen, for a TV or a second monitor: every player up with the price, leader
    and clock, the last sales, and each team's money, top bid and open spots. **Full screen** keeps the screen on where
    the browser allows it. It updates by itself.
+13. **My plan** (in the menu; works from May, before there is an auction): the players you're after, in your order, and for
+   each HQ's estimate with the range half the players land in, the years that price means, the category wins a season
+   they'd add to your team, a **target** price and the price to **stop at**. HQ suggests both in gray (the estimate, and
+   the top of that range); type your own over them. Under it, what the plan adds up to if you win them all at your
+   targets: over your cap space, over your open spots or over a later season's cap is said in words, with who the money
+   covers going down your list. **By position** splits what you start with between forwards, defense and goalies; change
+   it as you like. "What you have" is fact (or HQ's projection, before the auction is set up); the rest is your plan.
+   Add players from the search, all of your ★ list with one tap, or **+ Plan** on the Market page and a player's card.
+   In the room, a target's card says "Your plan: target $4.0M, stop at $5.2M", in amber once the next bid is past the
+   target and in red past the stop. A bid, max or nomination past the stop asks once a player ("That's past the $5.2M you
+   planned to stop at"); change the stop and it asks again. When a target sells, the room and My plan say who won, for how
+   much, and who is next.
+
+   **It's private.** The plan is kept in your browser, for your team, and never sent anywhere: not to the auction server,
+   the commissioner or another team. (**Set a max** there opens the usual max bid, filled in with your stop; only what you
+   save there is sent, as any max is.) So each device has its own. To move it, **Move it to another device** copies the
+   plan as a code to send yourself and paste on the other one. The practice room and a test auction show the real plan
+   until you change something in them; then they keep a copy of their own, and the real one stays as it was.
 
 The **practice room** (Sign in & setup → Practice room → **Start a practice auction**) runs a short auction on your device against bots that
 bid off HQ's values. Use it to learn the buttons before the real one. Tick **Make my contract calls first** to try those too.
@@ -816,6 +834,10 @@ Run these before any change to the room goes out:
   included; the limit filled in when bids add time, and the warnings without one; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
   the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
   records replayed. Needs Playwright.
+- `node tools/test/auction_game_browser_check.js` (Playwright, 20 seconds): My plan on a phone (41 checks): made before the
+  auction exists, the sums and warnings, the same plan after signing in, the line on a target's card in its three tones,
+  the one question past the stop, a target lost and one won, the Market and ★ list, the code for a second device, the
+  practice room's own copy, and nothing about the plan in any request, the server's files or a rival's browser.
 - `node tools/test/auction_turns_browser_check.js`: nominations by turns on phones (whose turn on every page, a turn that runs
   out, the queue for it, handing the turn over, the order moved, reversed and shuffled, nobody with room, a queue that
   waits for a turn when nominations go by tokens), a backup restored from the page, the end of the auction and

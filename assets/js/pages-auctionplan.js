@@ -240,7 +240,7 @@
         o += '<div class="card"><h2>Best players left</h2><div class="controls" role="group" aria-label="Position">' + [['', 'All']].concat(POS.map(function (k) { return [k, PNAME[k]]; })).map(function (x) { return '<button type="button" class="chip' + (f.pos === x[0] ? ' on' : '') + '" data-mp="' + x[0] + '" aria-pressed="' + (f.pos === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
           (L.length ? '<div class="tbl-wrap"><table class="t aur-best"><thead><tr><th>Player</th><th class="num">HQ estimate</th><th class="num" title="Teams whose most-you-can-bid reaches HQ\'s estimate now">Can pay it</th>' + (me ? '<th class="num fxc-ph">Your most</th><th></th>' : '') + '</tr></thead><tbody>' + L.slice(0, f.n).map(function (p) {
             var need = Math.max(v.settings.minBid, p.v || 0), can = v.teams.filter(function (x) { return x.spotsLeft > 0 && A.capFor(S, x.t, p.id) >= need; }).length, mine = me ? Math.max(0, A.capFor(S, me, p.id)) : 0;
-            return '<tr><td>' + (me ? h.star(p.id, p.n) : '') + h.pl(p.id, p.n) + ' <span class="faint small">' + h.pline(p.id) + '</span>' + '<span class="small muted">' + h.htdTag(p, me, true) + '</span></td><td class="num">' + (p.v ? fm(p.v) : '–') + '</td><td class="num">' + plural(can, 'team') + '</td>' + (me ? '<td class="num fxc-ph' + (mine < need ? ' bad' : '') + '">' + fm(mine) + '</td><td class="aur-mb">' + (v.status !== 'done' ? '<button type="button" class="btn sm" data-pre="' + esc(p.id) + '">' + (v.my && v.my.maxes[p.id] ? 'Max ' + fm(v.my.maxes[p.id]) : 'Set max') + '</button> ' + h.queueBtn(p.id) : '') + '</td>' : '') + '</tr>';
+            return '<tr><td>' + (me ? h.star(p.id, p.n) : '') + h.pl(p.id, p.n) + ' <span class="faint small">' + h.pline(p.id) + '</span>' + '<span class="small muted">' + h.htdTag(p, me, true) + '</span></td><td class="num">' + (p.v ? fm(p.v) : '–') + '</td><td class="num">' + plural(can, 'team') + '</td>' + (me ? '<td class="num fxc-ph' + (mine < need ? ' bad' : '') + '">' + fm(mine) + '</td><td class="aur-mb">' + (v.status !== 'done' ? '<button type="button" class="btn sm" data-pre="' + esc(p.id) + '">' + (v.my && v.my.maxes[p.id] ? 'Max ' + fm(v.my.maxes[p.id]) : 'Set max') + '</button> ' + h.queueBtn(p.id) + (AU.planBtn ? ' ' + AU.planBtn(p.id) : '') : '') + '</td>' : '') + '</tr>';
           }).join('') + '</tbody></table></div>' + (L.length > f.n ? '<p><button type="button" class="btn sm ghost" data-mmore="1">Show more</button></p>' : '') : '<p class="muted small">None left.</p>') + '</div>';
         o += '<div class="card"><h2>What each team still needs</h2><p class="small muted">Signed for ' + esc(v.settings.firstSeason) + ' (contracts, contract calls and players won; $0 prospects not counted) against a starting lineup of 12 F, 6 D and 2 G. Red: short of starters.</p><div class="tbl-wrap" tabindex="0" role="region" aria-label="What each team still needs"><table class="t"><thead><tr><th>Team</th><th class="num">' + (caps ? 'Cap space' : 'Money left') + '</th><th class="num">Spots</th><th class="num">Most on one</th><th class="num fxc-ph">Per spot</th><th class="num">F</th><th class="num">D</th><th class="num">G</th></tr></thead><tbody>' + v.teams.slice().sort(function (a, b) { return b.money - a.money; }).map(function (x) {
           var r = m.teams[x.t], none = !(x.cap && x.cap.sheet) && !m.sold.length;
@@ -286,14 +286,15 @@
         var mx = v.my && v.my.maxes[pid];
         if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on his lot)
         b = (L && L.by !== me && v.status === 'live' && !v.paused && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
-          '<button type="button" class="btn sm" data-pre="' + esc(pid) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set max') + '</button> ' + (L ? '' : h.queueBtn(pid)) + h.star(pid, h.pn(pid));
+          '<button type="button" class="btn sm" data-pre="' + esc(pid) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set max') + '</button> ' + (L ? '' : h.queueBtn(pid)) + (AU.planBtn ? ' ' + AU.planBtn(pid) + ' ' : '') + h.star(pid, h.pn(pid));
       }
-      h.paint(box, '<div>' + t + '</div>' + (b ? '<div class="controls">' + b + '</div>' : ''));
+      h.paint(box, '<div>' + t + '</div>' + (L && AU.planLine ? AU.planLine(S, L) : '') + (b ? '<div class="controls">' + b + '</div>' : ''));
     }
     draw(); h.live(box, draw);
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
       if (b.dataset.want) { AU.wantToggle(b.dataset.want); draw(); }
+      else if (b.dataset.gpadd) { AU.planToggle(b.dataset.gpadd); draw(); }
       else if (b.dataset.cbid) h.act({ type: 'bid', lot: b.dataset.lot, amt: +b.dataset.cbid }, 'You bid ' + fm(+b.dataset.cbid), b);
       else if (b.dataset.pre) h.maxModal(b.dataset.pre);
       else h.queueClick(b);
