@@ -321,7 +321,7 @@
       if (was0 && DP.sayMoved) DP.sayMoved(was0, route);
     }, no = function () {
       clearTimeout(t); clearTimeout(late); if (!still()) return; waits = null;
-      if (!partsOf(route, U.parseHash().q.arrange).length) return draw();   // the Dashboard, without the few lines that needed it
+      if (!partsOf(route, U.parseHash().q.arrange).length) { draw(); homeAgain(); return; }   // the Dashboard, without the few lines that needed it
       box.innerHTML = '<div class="callout warn" role="alert"><b>This page couldn\'t be loaded.</b> ' + (navigator.onLine === false ? 'You\'re offline: it needs the internet the first time.' : 'Check your connection.') + ' <button type="button" class="btn sm" id="part-again">Try again</button></div>';
       U.qs('#part-again', box).addEventListener('click', function () { fetchPart(parts, route, k, at, was0); });
       // online and the file isn't on the site any more: another version was published under this page (one without it, when the
@@ -334,6 +334,18 @@
     parts.forEach(function (x) { DP.loadPart(x, function (ok) { if (off) return; if (!ok) { off = true; no(); } else if (--left === 0) draw(); }); });
     // (it still opens by itself if the code comes after that; the Dashboard, which needs it for a line or two, waits six seconds)
     if (left && !off) late = setTimeout(function () { if (route === 'home' && parts.join() === 'rest' && !CODE.rest.here) CODE.rest.lost = Date.now(); no(); }, route === 'home' ? Math.min(6000, DP.partWait + 50) : DP.partWait + 50);
+  }
+  // the Dashboard was opened without the later code, which says more: once it has come it is drawn again where it stands
+  // (it went on saying "Nothing needs you today" in the summer, with eight contract calls to make). Not under a dialog or
+  // while something is being typed: a moment later, then. Another page, or Home opened again, has it anyway
+  function homeAgain() {
+    var P = CODE.rest, box = U.qs('#main'), here = location.hash; if (!P || P.here) return;
+    P.wait = (P.wait || []).concat(function (ok) {
+      (function go() {
+        if (!P.here && !ok) return homeAgain(); if (location.hash !== here || U.qs('#main') !== box) return; var f = document.activeElement;
+        if (document.querySelector('.modal-bg.open') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else render();
+      })();
+    });
   }
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
