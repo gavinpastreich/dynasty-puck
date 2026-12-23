@@ -3968,3 +3968,12 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   `E.capWithIR(t).low`, the Trade Deadline's "with IR back". A contract type that Fantrax and the contract sheet have differently
   (`DP.typeClash()` in pages-cap.js, from the build's `p.c.sct`) is in the list too, and Data & Updates counts it as a fourth check beside the
   nightly three (`DP.qcHtml`), so it no longer says "all match" while Commissioner Checks names one.
+
+## Live odds: goalies in a game being played (2026-12-23)
+
+The rest of a week (`E.restWeek`) keeps two things apart for goalies: the starts still to come (`agg.m`, `agg.gpmf`) and the games they are playing
+right now (`agg.on`, from `goalieOn()`): who is in net (the live lines, else the listed starter, else his share of starts), the share of the game
+left, his chance of the win from the score, and of the shutout. The live feed gives a goalie's win and shutout at the final horn only, and the draw had
+whole starts only, so from puck drop to the horn that night's goalies counted for nothing: on the week's last night a level W category read as a sure tie.
+`E.liveOdds` needs `sc.live.games` and `sc.live.gl` for this; without them (old files) it goes by `left` and his usual win share. Not backtested: the
+finished weeks (`calib_days.js`) have no games in progress.

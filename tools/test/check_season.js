@@ -1750,5 +1750,72 @@ if (E.actual() && !E.actual().odd) {
   let d = 0, low = 0, late = ''; css.split('\n').forEach((l) => { if (/^@media/.test(l) && d > 0 && !late) late = l.slice(0, 60); for (const ch of l) { if (ch === '{') d++; else if (ch === '}') { d--; low = Math.min(low, d); } } });
   ok(d === 0 && low === 0, `app.css: every brace is closed (${d} left open${late ? ', first seen before "' + late + '"' : ''})`);
 }
+// ---- the lineup with too few forwards: a dual F/D player goes to forward when a spare defenseman can take his place at D
+// (until 2026-12-23 he stayed at D, the defenseman sat and a forward's place scored nothing). Checked against the best
+// possible total: a greedy pick by value is optimal here (12 F, 6 D, dual players fit either)
+{
+  const L = E.RULES.lineup, w = Math.min(E.REG_WEEKS - 1, Math.max(0, E.openFrom())), rnd = E.rng(5), sk = E.P.filter((p) => p.r && p.gm && !p.G);
+  const made = sk.filter((p) => p.D && !p.fd).slice(0, 40).filter((_, i) => i % 5 === 0); made.forEach((p) => { p.fd = true; });   // (one real one on a roster, some nights none)
+  const duals = sk.filter((p) => p.fd), pick = (a, k) => { const b = a.slice(), o = []; while (k-- > 0 && b.length) o.push(b.splice(Math.floor(rnd() * b.length), 1)[0]); return o; };
+  const best = (ros) => {
+    let f = 0, d = 0, u = 0, s = 0;
+    ros.map((p) => ({ p, v: E.weeklyValue(p, w) })).sort((a, b) => b.v - a.v).forEach((x) => {
+      const any = f + d + u < L.F + L.D; if (!any || (!x.p.fd && (x.p.D ? d >= L.D : f >= L.F))) return;
+      if (x.p.fd) u++; else if (x.p.D) d++; else f++; s += x.v;
+    });
+    return s;
+  };
+  let bad = 0, short = 0, eg = '';
+  for (let i = 0; i < 400; i++) {
+    const ros = pick(sk.filter((p) => !p.D && !p.fd), 9 + Math.floor(rnd() * 7)).concat(pick(sk.filter((p) => p.D && !p.fd), 4 + Math.floor(rnd() * 5)), pick(duals, 1 + Math.floor(rnd() * 4)));
+    const lu = E.lineup(ros, w), got = lu.F.concat(lu.D).reduce((s, x) => s + x.v, 0), top = best(ros);
+    if (ros.filter((p) => !p.D && !p.fd).length < L.F) short++;
+    if (top - got > 1e-9) { bad++; eg = eg || `${got.toFixed(3)} against ${top.toFixed(3)}`; }
+  }
+  made.forEach((p) => { p.fd = false; });
+  ok(short > 50, `lineups with too few forwards to test (${short})`);
+  ok(bad === 0, `E.lineup: the best possible lineup for 400 made-up rosters (${bad} worse${eg ? ', ' + eg : ''})`);
+}
+
+// ---- final standings, two teams level: the simulation seeds them in Fantrax's order, like the bracket on the pages
+// (E.poSeeds); it put the one with more category wins first until 2026-12-23
+if ((DP.league.standings || []).length === E.teams.length) {
+  const keep = [DP.league.standings, DP.league.score, DP.nowOverride, DP.live], tot = E.NC * E.REG_WEEKS, k = E.teams.length;
+  DP.nowOverride = new Date(E.seasonStart + (E.weeks[E.REG_WEEKS].d0) * 864e5 + 14 * 36e5).toISOString();
+  DP.league.score = null; DP.live = null;
+  DP.league.standings = keep[0].map((r, i) => { const pts = Math.round(tot * (0.62 - 0.24 * (i === 4 ? 3 : i) / (k - 1))), T = i === 4 ? 6 : 24; return { t: r.t, rank: i + 1, W: pts - T / 2, L: tot - pts - T / 2, T }; });
+  E.init();
+  const S = E.poSeeds(), sim = E.simSeason({ n: 40 }), st = DP.league.standings;
+  ok(st[4].W > st[3].W && st[4].W + st[4].T / 2 === st[3].W + st[3].T / 2, 'tied standings: fourth and fifth level on points, fifth with more category wins');
+  ok(!!S && S.every((t, i) => sim.find((r) => r.t === t).seed[i] === 1), 'final standings, two teams level: the simulation\'s seeds are the bracket\'s');
+  DP.league.standings = keep[0]; DP.league.score = keep[1]; DP.nowOverride = keep[2]; DP.live = keep[3];
+  E.init();
+}
+
+// ---- a goalie's game in progress: it isn't in the starts still to come, and the feed gives the win and the shutout at the
+// horn only, so until 2026-12-23 his team's projected wins fell by his win chance at every puck drop
+{
+  const sc = DP.league.score, wk = sc && sc.week && E.weeks[sc.week - 1], plays = (t, d) => (DP.nhl.sched[t] || []).some((r) => r[0] === d);
+  const act = !wk || !sc.teams ? [] : E.P.filter((p) => p.G && p.r && p.nhl && p.nt26 && p.gm && !p._ib && p.avail > 0.3 && sc.teams[p.gm] && (sc.teams[p.gm].active || []).indexOf(p.id) >= 0);
+  const day = wk ? wk.d0 + wk.days - 1 : 0, g = act.find((p) => plays(p.nt26, day)), m = g && E.weekGames(sc.week).find((x) => x[1] === g.gm || x[2] === g.gm);
+  if (m) {
+    const s = m[1] === g.gm ? 0 : 1, K = s ? 'pb' : 'pa', at = E.CATS.findIndex((c) => c.k === 'W'), so = E.CATS.findIndex((c) => c.k === 'SHO'), other = (t) => (t === 'BOS' ? 'NYR' : 'BOS');
+    const iso = (d) => new Date(E.seasonStart + d * 864e5).toISOString().slice(0, 10);
+    // the week's last night with him in net, `left` of the game to play and the score his team's `us` to `th`
+    const run = (left, us, th, st) => {
+      const x = JSON.parse(JSON.stringify(sc)), T = x.teams[g.gm].tot, min = 60 * (1 - (left || 0)); x.final = false; x.to = iso(day - 1);
+      x.live = { date: iso(day), games: [{ a: g.nt26, h: other(g.nt26), as: us, hs: th, st }], left: {}, gl: {}, on: [], sg: { [g.nt26]: [['t', g.n, 'C', g.nhl]] } };
+      if (left !== undefined) { x.live.left[g.nt26] = left; x.live.gl[g.nhl] = [g.nt26, other(g.nt26), 0, 1, st === 'final' && us > th ? 1 : 0, th, 20, st === 'final' && !th ? 1 : 0, Math.max(0.1, min)]; T.GGP++; T.GA += th; T.SA += 20; T.GTOI += min; if (st === 'final' && us > th) T.W++; }
+      const o = E.liveOdds(m[1], m[2], x, 3000); return { W: o.cats[at][K] - sc.teams[g.gm].tot.W, SHO: o.cats[so][K] - sc.teams[g.gm].tot.SHO, g: o.left[s].g };
+    };
+    const pre = run(undefined, 0, 0, 'pre'), drop = run(0.98, 0, 0, 'live'), up = run(0.3, 3, 0, 'live'), dn = run(0.3, 0, 3, 'live'), ot = run(0, 2, 2, 'live'), end = run(0, 2, 1, 'final');
+    const rest = pre.g - 1;   // the other goalie may play that night too
+    ok(Math.abs(pre.W - drop.W) < 0.08 && drop.W > 0.2, `${g.n}'s game starts: his chance of the win still counts (${pre.W.toFixed(2)} before, ${drop.W.toFixed(2)} after)`);
+    ok(up.W > drop.W + 0.2 && dn.W < drop.W - 0.2 && up.SHO > dn.SHO, `...it follows the score (3-0 up ${up.W.toFixed(2)}, 0-3 down ${dn.W.toFixed(2)})`);
+    ok(ot.W > dn.W && ot.W < up.W && ot.g > 0, `...and tied after 60 minutes the win is still open (${ot.W.toFixed(2)})`);
+    ok(near(drop.g - rest, 0.98, 1e-6) && near(end.g, rest, 1e-6), `...the starts left count what is left of the game, and nothing at the horn (${drop.g.toFixed(2)}, ${end.g.toFixed(2)})`);
+  }
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
