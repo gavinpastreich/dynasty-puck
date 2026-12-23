@@ -166,11 +166,15 @@
   // shots; SVx = saves - (shots - goals), a goal that wasn't a shot on goal; lines saved before it was kept have none)
   U.gSaves = function (l) { return (l[3] || 0) - (l[2] || 0) + (l[6] || 0); };
   U.gSv = function (l) { return l[3] ? 1 - ((l[2] || 0) - (l[6] || 0)) / l[3] : null; };
-  // a player's age today, from his birth date. p.age is his age on Sep 16 (the models' season-start age), which read
-  // "18y" for a player who had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
+  // a player's age today, from his birth date: a year older on his birthday, and the same all day (Eastern time; it counted
+  // hours in years of 365.2425 days until 2026-12-23, so two pages opened minutes apart could say 25.2 and 25.3, and some
+  // birthdays came a day late). p.age is his age on Sep 16 (the models' season-start age), which read "18y" for a player who
+  // had turned 19 (fourth HQ usability test). Falls back to p.age without a birth date.
   U.ageNow = function (p) {
-    var b = p && p.dob ? Date.parse(p.dob + 'T12:00:00Z') : NaN;
-    return isNaN(b) ? (p ? p.age : null) : ((DP.E ? DP.E.now() : new Date()).getTime() - b) / (365.2425 * 864e5);
+    var b = p && p.dob && /^(\d{4})-(\d\d)-(\d\d)$/.exec(p.dob); if (!b) return p ? p.age : null;
+    var d = new Date((DP.E ? DP.E.now() : new Date()).getTime() - 5 * 36e5), t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    var y = d.getUTCFullYear(), on = function (k) { return Date.UTC(k, b[2] - 1, +b[3]); }; if (on(y) > t) y--;
+    return y - b[1] + (t - on(y)) / (on(y + 1) - on(y));
   };
   // names, colors and letters as they were in an earlier season ({code: {n, c, a}}), while fn runs (the Record Book's past seasons)
   var back = null;

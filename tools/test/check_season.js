@@ -1834,6 +1834,8 @@ if (E.actual() && !E.actual().odd) {
   // labels
   ok(/A ' \+ DP\.yr\(0\) \+ ' pick is valued as the player drafted with it/.test(src('assets/js/pages-trade.js')), 'Trade History scoreboard hint: a used 2026 pick = the player drafted with it');
   ok(/U\.m\(by, by < 0\.095 \? 2 : 1\)/.test(src('assets/js/pages-trade.js')), 'Trade Finder cap badge: small amounts keep two decimals (not "$0.0M over")');
+  { const was = DP.nowOverride, at = (d, dob) => { DP.nowOverride = d; return U.ageNow({ dob: dob || '2007-03-01', age: 1 }); }, y = E.Y0 + 1, n = y - 2007;
+    ok(at(y + '-03-01T04:30:00Z') < n && at(y + '-03-01T05:30:00Z') === n && at(y + '-03-02T04:00:00Z') === n && at(y + '-03-01T12:00:00Z', '2008-02-29') === n - 1 && U.ageNow({ age: 7 }) === 7, 'age today: a year older at midnight Eastern on the birthday, the same all day'); DP.nowOverride = was; }
   ok(/row\('Age', function \(p\) \{ return p\.age \? \+U\.ageNow\(p\)\.toFixed\(1\)/.test(src('assets/js/pages-players.js')), 'Compare: age today with one decimal');
   ok(/a season below replacement counts as 0 WAR/.test(src('assets/js/pages-about.js')), 'Rules 4 states that a season\'s WAR is floored at 0');
 }
