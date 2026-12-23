@@ -2460,3 +2460,4 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* deals you're working on (deals.js): one under the other, the buttons on the right */
 .deals > li { display: block; padding: 10px 0; }
 .dl-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 2px; }
+.th-next ul { margin: 4px 0 0; padding-left: 18px; } .th-next li { margin: 3px 0; }

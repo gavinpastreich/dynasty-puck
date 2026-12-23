@@ -637,6 +637,33 @@
   }
 
   // ------------------------------------------------------------ Trade History
+  // what a team did next with something it got in a trade: {tr, to, got} = traded on (the first later trade in which the team
+  // gives it up; a pick used since counts as the player taken with it, too), {drop: the move} = dropped, null = nothing (yet)
+  DP.tradeNext = function (tr, m) {
+    var T = DP.league.trades || [], at = T.indexOf(tr), t = m.to, dp = m.kind === 'pick' && m.year <= DP.E.Y0 ? U.draftee(m.year, m.round, m.orig) : null, id = m.kind === 'player' ? m.id : dp && dp.id, best = null;
+    if (m.kind === 'cap') return null;
+    T.forEach(function (x, i) {
+      if (x === tr || x.date < tr.date || (x.date === tr.date && i > at) || (best && (x.date > best.tr.date || (x.date === best.tr.date && i < best.i)))) return;   // (the log is newest first)
+      if (x.moves.some(function (y) { return y.from === t && (y.kind === 'player' ? !!id && y.id === id : y.kind === 'pick' && m.kind === 'pick' && y.year === m.year && y.round === m.round && y.orig === m.orig); })) best = { tr: x, i: i };
+    });
+    var d = id ? (DP.league.moves || []).filter(function (x) { return x.type === 'drop' && x.id === id && x.from === t && x.d >= tr.date && (!best || x.d <= best.tr.date); }).sort(function (a, b) { return a.d < b.d ? -1 : 1; })[0] : null;
+    if (d) return { drop: d };
+    if (!best) return null;
+    var mv = best.tr.moves.filter(function (y) { return y.from === t && (y.kind === 'player' ? y.id === id : y.kind === 'pick' && y.year === m.year && y.round === m.round && y.orig === m.orig); })[0];
+    return { tr: best.tr, to: mv.to, got: best.tr.moves.filter(function (y) { return y.to === t; }), with: best.tr.moves.filter(function (y) { return y.from === t && y !== mv; }) };
+  };
+  var thing = function (m) { var p = m.kind === 'player' && DP.E.byId[m.id]; return p ? ui.plink(p) : m.kind === 'cap' ? U.m(m.amt) + ' of cap space' : esc(m.kind === 'pick' ? U.fxLabel(m.label) : m.label); };
+  var when = function (m) { return esc(U.moveDate(m) + ', ' + U.moveDay(m).slice(0, 4)); };
+  // the pieces of a trade that moved again, one line each ('' when all are where the trade put them)
+  function became(tr) {
+    var L = tr.moves.map(function (m) {
+      var n = DP.tradeNext(tr, m); if (!n) return '';
+      var dp = m.kind === 'pick' && m.year <= DP.E.Y0 && U.draftee(m.year, m.round, m.orig), who = '<b>' + thing(m) + '</b>' + (dp ? ' (' + ui.plink(dp) + ')' : '') + ': ';
+      if (n.drop) return '<li>' + who + 'dropped by ' + esc(U.teamName(m.to)) + ' on ' + when(n.drop) + '</li>';
+      return '<li>' + who + '<a href="' + DP.tradeHref(n.tr) + '">traded on</a> by ' + esc(U.teamName(m.to)) + ' on ' + when(n.tr) + ' to ' + esc(U.teamName(n.to)) + (n.with.length ? ', with ' + n.with.map(thing).join(', ') + ',' : '') + ' for ' + (n.got.map(thing).join(', ') || 'nothing') + '</li>';
+    }).filter(Boolean);
+    return L.length ? '<div class="small u-mts th-next"><b>What became of it</b><ul class="tight">' + L.join('') + '</ul></div>' : '';
+  }
   DP.pages.history = {
     title: 'Trade History',
     render: function (el, hsh) {
@@ -704,7 +731,7 @@
               var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + U.teamName(a.dp.gm) : 'now a free agent']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + U.teamName(x.m.from), tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
               return '<div class="pl"><span>' + name + '</span><span class="u-right num">' + U.fmt(val, 1) + '</span></div>';
             }).join('') + '<div class="u-mts small muted">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
-          }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';
+          }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
       };
       var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];
       if (top) list = list.filter(function (c) { return c !== top; });

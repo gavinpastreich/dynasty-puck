@@ -15,10 +15,13 @@ const DAY = 864e5;
   // a phone with these things kept on it, open at `at`
   const visit = async (store, at) => {
     const S = await K.open({ browser, phone: true, team: store.team || null, first: 'rules' }); browser = S.browser;
-    await S.page.evaluate((o) => { localStorage.clear(); Object.keys(o).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(o[k]))); }, store);
-    await S.page.evaluate((h) => { history.replaceState(null, '', '#/' + h); }, at || '');
-    await S.page.reload(); await S.page.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot'), null, { timeout: 20000 }); await K.settle(S.page);
-    return S;
+    for (let i = 0; ; i++) {   // (on a busy machine Chromium sometimes forgets what a file:// page kept when it reloads: that would be a stranger's visit, so once more)
+      await S.page.evaluate((o) => { localStorage.clear(); localStorage.setItem('kept', '1'); Object.keys(o).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(o[k]))); }, store);
+      await S.page.evaluate((h) => { history.replaceState(null, '', '#/' + h); }, at || '');
+      await S.page.reload(); await S.page.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot'), null, { timeout: 20000 }); await K.settle(S.page);
+      if (i > 2 || await S.page.evaluate(() => localStorage.getItem('kept') === '1')) return S;
+      console.log('     (the browser lost its storage: again)');
+    }
   };
   const kept = (p, k) => p.evaluate((k) => JSON.parse(localStorage.getItem('dp_' + k)), k), boxes = (p) => p.evaluate(() => ['#newlook', '#newscard', '#tour-nudge'].filter((q) => document.querySelector('#main ' + q)));
   const OLD = { team: 'ROO', visitAt: Date.now() - DAY, favs: ['scout', 'weekly', 'adp'], tabs: ['home', 'team', 'season', 'trade'] };
