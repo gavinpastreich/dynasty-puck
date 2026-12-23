@@ -36,7 +36,9 @@ The room is three parts:
    another team puts one up.
    **Nomination queue**: tap **+ Queue** by a player to line him up, put the list in your order, set an opening bid or a
    max for each, and choose what happens: just keep the list, put them up **as soon as you can nominate**, or (with turns
-   and a time limit) only **if your turn runs out**. The server does it, so it works with your phone off. A player who's
+   and a time limit) only **if your turn runs out**. The server does it, so it works with your phone off. If the league goes
+   from turns to tokens there is no turn left to run out: a queue set that way puts nobody up, says so in amber, and its team
+   is told (🔔 Alerts too) to choose again. It never spends a nomination on a choice you didn't make. A player who's
    gone by then is skipped. Only you see your queue: not the other teams, not the commissioner, and it isn't in the
    commissioner's download.
 4. The **most you can bid** (in the bar at the top) is your cap space left, keeping the minimum bid for each of your other open spots (and the
@@ -147,6 +149,9 @@ On by default in the setup form. The **Contract calls** page is where they're ma
   isn't the league's price is pointed out. **📋 Copy for Google Sheets** goes the other way: a row for every call.
   Cells with line breaks, blank rows and columns, `Last, First`, missing accents, a team code after the name and a short first
   name (Matt for Matthew, when only one call fits) are read; a row whose GM isn't the team with the call says so.
+- **After a sale made before the start** (one you entered on the Commissioner page), that team's calls are checked against
+  it: one that would put it over its cap or roster with the players it already has is refused, taking a call back included.
+  You can do it anyway. A team with nobody bought works its calls out freely.
 - **Enter / Change** by any player: any team, any length, your own salary, or "didn't graduate after all" (stays at $0).
 - **HQ's projection for the rest** fills in every call left. At the start, calls not made follow HQ's projection, or are let
   go (a setting).
@@ -300,6 +305,11 @@ the bids they made are in the history.
   restore.
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
+- **What stays private**: a max bid, a queue, the ★ list and alert choices. When one changes, only that team's own devices
+  hear of it. No other room gets a message (not even an empty one), and no number anyone else can read moves: the version,
+  the status page, the bid history's numbering. A timed backup made only for such a change is marked `-own`; the
+  commissioner's backups list leaves it out, because its time would say somebody had just done something. A max shows when it
+  bids, never before. The commissioner's Devices list does say when each device last talked to the server.
 - **Rate limits**:
   - 8 wrong passwords per team per 15 minutes;
   - 40 wrong passwords per address per 15 minutes;
@@ -510,7 +520,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `access.json` | password hashes, device key hashes, the setup key |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
-| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore |
+| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them) |
 | `alive` | when the server last ran |
 
 ## Auction-day runbook

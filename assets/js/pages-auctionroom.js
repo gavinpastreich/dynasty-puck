@@ -89,7 +89,8 @@
     // an older copy of this auction that arrived late (your own move's reply after the live stream had moved on, with
     // 14 people bidding at once): keep any log lines it brings, ignore the rest. A restore always raises v, so only a
     // newer copy whose log went backwards is a reset (found by the 14-browser test: the late reply wiped the page)
-    if (same && v.v < pv.v) { if (log) addLog(log); return ''; }
+    // (a team's own changes nobody else is told of, a max bid or its queue, move its own number, my.n, not v)
+    if (same && (v.v < pv.v || (v.v === pv.v && v.my && pv.my && v.my.n < pv.my.n))) { if (log) addLog(log); return ''; }
     var reset = !!pv && (!same || v.seq < AU.seq);
     if (reset) { AU.log = []; AU.seq = 0; AU.pv = -1; AU.pool = {}; }
     AU.v = v;
@@ -312,8 +313,8 @@
     if (v.status === 'done') return '';
     var h = '<h2>Nomination queue</h2><p class="small muted">Players to put up, in your order. Only you see it.</p>';
     if (!its.length) return h + '<p class="small muted">Empty. Tap <b>＋ Queue</b> by a player above, or on your ★ list.</p>';
-    var opts = [['', 'Off: just keep the list'], ['now', turns ? 'As soon as my turn comes' : 'As soon as I can nominate']].concat(turns ? [['late', 'Only if my turn is about to run out']] : []);
-    h += '<label class="small aur-qon">Put them up for me <select id="aur-qon">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (q.on === o[0] || (o[0] === 'now' && q.on === 'late' && !turns) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+    var opts = [['', 'Off: just keep the list'], ['now', turns ? 'As soon as my turn comes' : 'As soon as I can nominate']].concat(turns ? [['late', 'Only if my turn is about to run out']] : q.on === 'late' ? [['late', 'Only if my turn runs out (there are no turns now)']] : []);
+    h += '<label class="small aur-qon">Put them up for me <select id="aur-qon">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (q.on === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
     var next = null, rows = its.map(function (it, i) {
       var p = AU.pool[it.pid] || { n: pn(it.pid) }, L = A.openLot(S, it.pid), d = A.sale(S, it.pid), amt = it.amt || set.minBid, cap = A.capFor(S, me, it.pid), st = '', ok = !L && !d && AU.pool[it.pid] && !p.out;
       if (L) st = '<span class="warn">already up: passed over</span>'; else if (d) st = '<span class="faint">sold: passed over</span>'; else if (!ok) st = '<span class="faint">not in the pool: passed over</span>';
@@ -325,12 +326,13 @@
     }).join('');
     var say = '', nm = next ? '<b>' + esc(next.n) + '</b>' : '';
     if (!q.on) say = 'Off: nobody goes up until you nominate him yourself.';
+    else if (q.on === 'late' && !turns) say = 'Nobody goes up from here: you chose “only if my turn is about to run out”, and nominations aren\'t by turns' + (v.status === 'setup' ? '' : ' any more') + '. Pick “As soon as I can nominate” above, or nominate him yourself.';
     else if (!next) say = 'Nobody here can go up right now.';
     else if (v.status === 'setup') say = 'When the auction opens' + (turns ? ' and your turn comes' + (q.on === 'late' ? ' and is about to run out' : '') + ': ' + nm + '.' : ', the first ' + (set.nomPerTeam > 1 ? set.nomPerTeam + ' go up' : 'one goes up') + ', starting with ' + nm + '.');
     else if (v.paused) say = 'The auction is paused. Next: ' + nm + '.';
     else if (turns) say = 'Next: ' + nm + (q.on === 'late' ? ', if your turn is about to run out.' : ', when your turn comes.');
     else say = 'Next: ' + nm + (why ? ', as soon as you can nominate again' + ((v.tok[me] || 0) > 0 ? ' (' + esc(why.charAt(0).toLowerCase() + why.slice(1)) + ')' : '') + '.' : ', in a moment.');
-    return h + '<p class="small ' + (q.on && next ? 'good' : 'muted') + '" id="aur-qs">' + say + '</p><ol class="aur-pl aur-ql">' + rows + '</ol>' + (its.length > 1 ? '<p><button type="button" class="btn sm ghost" data-act="qclear">Clear the queue</button></p>' : '');
+    return h + '<p class="small ' + (q.on === 'late' && !turns ? 'warn' : q.on && next ? 'good' : 'muted') + '" id="aur-qs">' + say + '</p><ol class="aur-pl aur-ql">' + rows + '</ol>' + (its.length > 1 ? '<p><button type="button" class="btn sm ghost" data-act="qclear">Clear the queue</button></p>' : '');
   }
   // the queue's own buttons, wherever it's drawn
   function queueClick(b) {
@@ -383,6 +385,7 @@
     v.lots.forEach(function (l) { if (!up[l.id] && w[l.pid] && l.nomBy !== me) msgs.push('⭐ From your list, ' + pn(l.pid) + ' is up: ' + fm(l.bid) + ' (' + tname(l.by) + ')'); });
     var nq = (pv.my && pv.my.nq && pv.my.nq.items) || [];
     v.lots.forEach(function (l) { if (!up[l.id] && l.nomBy === me && nq.some(function (i) { return i.pid === l.pid; }) && !(v.my && v.my.nq && v.my.nq.items.some(function (i) { return i.pid === l.pid; }))) msgs.push('📋 From your queue, ' + pn(l.pid) + ' is up at ' + fm(l.bid)); });
+    if (pv.settings.nomMode === 'turns' && v.settings.nomMode === 'tokens' && v.my && v.my.nq && v.my.nq.on === 'late' && v.my.nq.items.length) msgs.push('📋 There are no more turns, so your queue puts nobody up: choose again under Nomination queue');
     var ck = ['openSecs', 'extSecs', 'extMode', 'extMax'].filter(function (k) { return pv.settings[k] !== v.settings[k]; });
     if (ck.length) msgs.push('⏱ The commissioner changed the clocks: ' + clocksTxt(v.settings));
     if (v.paused && !pv.paused) msgs.push('Auction paused' + (v.paused.why ? ': ' + v.paused.why : ''));
@@ -2103,7 +2106,7 @@
     if (k === 'backups') {
       api('GET', '/api/backups').then(function (j) {
         if (!j.ok) { U.toast(j.err); return; }
-        box.innerHTML = '<p class="small muted">' + plural(j.records, 'move') + ' saved since setup. Newest backup first.</p>' + (j.backups.length ? '<ul class="aur-adm">' + j.backups.slice(0, 60).map(function (b) {
+        box.innerHTML = '<p class="small muted">' + plural(j.records, 'line') + ' in the history so far. Newest backup first.</p>' + (j.backups.length ? '<ul class="aur-adm">' + j.backups.slice(0, 60).map(function (b) {
           return '<li><div><b>' + esc(when(bkAt(b.file) || b.at)) + '</b> <span class="faint small">' + left(Math.max(6e4, Date.now() - (bkAt(b.file) || b.at))) + ' ago' + esc(/by-commissioner/.test(b.file) ? ' · made with Back up now' : /before-restore/.test(b.file) ? ' · as it was just before a restore' : '') + '</span></div><div class="controls"><button class="btn sm danger" data-srv="restore" data-file="' + esc(b.file) + '">Restore</button></div></li>';
         }).join('') + '</ul>' : '<p class="small muted">None yet.</p>');
       });
