@@ -3643,7 +3643,9 @@ one's own page and as somebody else's, no difference.
   `requestIdleCallback`, out of sight. A tap in the middle does the rest at once (`steps`). Not when the browser says to save data
   or is on a 2G line, not once the tab is hidden or the person has gone on. On a phone (CPU at a quarter), from the tap until the
   view is complete: 0.59, 0.47 and 0.48 s before, 0.09, 0.12 and 0.08 s after (medians of three series); the longest piece of work
-  while idle 0.07 s. Strategy and Roster are not prepared: their taps have less to wait for.
+  while idle 0.07 s. Somebody who taps within the first second gains nothing: 0.61 s before, 0.71 s after (15 runs each on a busy
+  machine), because the report card's work now leaves gaps for the page. Strategy and Roster are not prepared: their taps have less to
+  wait for.
 - `U.dataFile(src, done)` (util.js): a data file several cards ask for at the same time is fetched and run once. The Season view asked for each
   week's file twice and for data/values.js up to three times. Use it for new files.
 - Speed, script and layout time until every card is filled in (middle of five runs, old and new code on the same machine): opened on This
