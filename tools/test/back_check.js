@@ -24,6 +24,9 @@ const STATE = () => {
   put('place', PLACE()); put('address', location.hash);
   return out;
 };
+// how far off is still the same place: Firefox lays a long table out a second time once it is all there, which moves a row by up to half
+// its height (18 px on the free agents, Dec 23); a row is 30 px or more, so the wrong player still fails
+const NEAR = !process.env.DP_BROWSER || /^(chromium|http)$/.test(process.env.DP_BROWSER) ? 3 : 20;
 // the place as the person sees it: how far down the screen the player's name stands that was left from (no name: the page's own position).
 // (Not the page's position alone: Firefox lays a table out again when it comes back, a line higher or lower above the screen, and holds what is on it still)
 const PLACE = () => { const L = window.__pid ? [...document.querySelectorAll('#main a[data-pid]')].filter((x) => x.dataset.pid === window.__pid && x.getClientRects().length).map((x) => x.getBoundingClientRect().top) : []; return Math.round(L.length ? L.sort((a, b) => Math.abs(a - 420) - Math.abs(b - 420))[0] : -window.scrollY); };
@@ -63,10 +66,10 @@ const SET = async () => {
       await P.waitForFunction(() => /^#\/player\//.test(location.hash) && document.querySelector('#main .phead')); await P.waitForTimeout(450);
       await P.goBack(); await P.waitForFunction((h) => location.hash === h, was.address, { timeout: 3000 }).catch(() => {});
       await P.waitForTimeout(150); const soon = await P.evaluate(PLACE); await K.settle(P, 8000); await P.waitForTimeout(phone ? 350 : 250);
-      const now = await P.evaluate(STATE), diff = Object.keys(was).filter((k) => k === 'place' ? r !== 'live' && Math.abs(was[k] - now[k]) > 3 : was[k] !== now[k]);
+      const now = await P.evaluate(STATE), diff = Object.keys(was).filter((k) => k === 'place' ? r !== 'live' && Math.abs(was[k] - now[k]) > NEAR : was[k] !== now[k]);
       n++; did += a.length;
       diff.forEach((k) => bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': ' + k + ': ' + String(was[k]).slice(0, 90) + ' -> ' + String(now[k]).slice(0, 90)));
-      if (!diff.length && Math.abs(soon - was.place) > 3) bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': the place comes back late (' + soon + ', then ' + was.place + ')');
+      if (!diff.length && Math.abs(soon - was.place) > NEAR) bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': the place comes back late (' + soon + ', then ' + was.place + ')');
       S.errs.splice(0).forEach((e) => bad.push(r + ': ' + e));
       if (process.env.VERBOSE) diff.forEach((k) => console.log('    ' + k + ': ' + String(was[k]).slice(0, 260) + ' -> ' + String(now[k]).slice(0, 260)));
       if (process.env.VERBOSE) console.log((phone ? 'phone ' : 'laptop ') + r + ': ' + (diff.length || 'ok') + '  [' + a.join(', ') + ', at ' + y + ']');

@@ -82,6 +82,25 @@
     var pct = function (r) { return (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); };
     return 1 + act.list.slice().sort(function (x, y) { return pct(y) - pct(x); }).map(function (r) { return r.t; }).indexOf(t);
   };
+  // the standings with the week that isn't in them yet: each team's official record plus its matchup's score as it stands on the
+  // Live Scoreboard (Fantrax and the nightly refresh file a week hours after its last game: on Sunday night every page still
+  // showed the old record). {wk, final, rec: {team: {W, L, T, pct, place, was, wk: [W, L, T] of the week}}}, or null when there is
+  // no such week: nothing played yet, a playoff week, or it is in already. A category both teams lose (goalie minimum) is a loss each
+  DP.withWeek = function () {
+    var E = DP.E, sc = DP.league.score, act = E.actual(), w = sc && sc.week ? E.weeks[sc.week - 1] : null; if (!act || act.odd || !sc || !sc.teams || !w || w.po || sc.week !== act.done + 1 || !DP.liveNow) return null;
+    var k = [sc.asOf, sc.week, sc.final, act.done, E.version].join('|'), c = DP.withWeek; if (c.k === k) return c.v;
+    var rec = {}, played = false, G = E.weekGames(sc.week);
+    G.forEach(function (g) {
+      var o = DP.liveNow(g[2], g[1]), ls = o ? E.liveScore(o) : null; if (!ls) return; if (ls[0] + ls[1]) played = true;
+      [[g[2], ls[0]], [g[1], ls[1]]].forEach(function (x) { var a = act.rec[x[0]], s = [x[1], E.NC - x[1] - ls[2], ls[2]]; if (a) rec[x[0]] = { W: a.W + s[0], L: a.L + s[1], T: a.T + s[2], wk: s, was: DP.standPlace(x[0]) }; });
+    });
+    var L = act.list.map(function (r) { return r.t; }).filter(function (t) { return rec[t]; });
+    L.forEach(function (t) { var r = rec[t]; r.pct = (r.W + r.T / 2) / (r.W + r.L + r.T); });
+    L.sort(function (x, y) { return rec[y].pct - rec[x].pct || rec[x].was - rec[y].was; }).forEach(function (t, i) { rec[t].place = i + 1; });
+    c.k = k; return (c.v = played && L.length === E.teams.length ? { wk: sc.week, final: !!sc.final, rec: rec } : null);
+  };
+  // "with week 13: 118-86-21, 3rd", once the week is over and until the standings have it
+  DP.withWeekText = function (t) { var X = DP.withWeek(), r = X && X.final ? X.rec[t] : null; return r ? 'with week ' + X.wk + ': <b class="num">' + r.W + '-' + r.L + '-' + r.T + '</b>, ' + U.ord(r.place) : ''; };
   // a team's weakest / strongest categories, the same on every page (Team Hub, Trade Deadline): by projected rank of 14,
   // only from the bottom / top half, closer calls by z-score (eighth usability test: the Hub sorted by z, the Deadline by
   // rank, and they named different categories)
@@ -316,7 +335,7 @@
           if (mine.length && !needs) todo.push(['warn', '🎓', 'Graduation watch: ' + mine.slice(0, 3).map(function (x) { return esc(x[0].n) + ' ' + x[1].cgp + '/' + x[1].thr + ' GP (~wk ' + (x[1].week + 1) + ')'; }).join(', ') + (mine.length > 3 ? ' +' + (mine.length - 3) : ''), '#/offseason']);
           if (dlDays !== null && dlDays <= 75 && !(needs && dlDays <= 14)) todo.push([dlDays <= 14 ? 'warn' : '', '⏳', (dlDays === 0 ? 'Trade deadline today' : 'Trade deadline in ' + dlDays + ' day' + (dlDays === 1 ? '' : 's')) + ' (' + esc(E.deadlineText()) + ')', '#/finder']);
           C.week = '<div class="hero yw" style="--tc:' + U.teamColor(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
-            '<p class="sub">' + (arec ? '<b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of 14 · ' : '') + 'dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects; the weekly Power Rankings go by this season\'s results)</span></p>' +
+            '<p class="sub">' + (arec ? '<b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of 14 · ' + (DP.withWeekText(me) ? DP.withWeekText(me) + ' · ' : '') : '') + 'dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects; the weekly Power Rankings go by this season\'s results)</span></p>' +
             '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + (E.weeks[wiL].po ? 'Playoffs R' + E.weeks[wiL].po : 'Week ' + E.weeks[wiL].n) + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · vs ' + esc(U.teamName(opp)) + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
             live + (todo.length ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
             '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (E.weekGames(DP.lockWeekNo()).length ? 'Next week\'s matchup' : 'Your matchup') + '</a>') + '<a href="#/weekly">Last week\'s recap</a><a href="#/fa">Best FA fits</a><a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a><a href="#/alerts">Alerts</a></p></div>';
@@ -563,7 +582,7 @@
       var act = E.actual(), arec = act && !act.odd ? act.rec[t] : null, divs = (DP.league.fantrax || {}).divisions || {}, aRank = DP.standPlace(t);
       h += '<div class="hero" style="--tc:' + U.teamColor(t) + '"><div class="hero-id">' + U.teamBadge(t, 'xl') + '<div class="hero-tx"><h1>' + esc(U.teamName(t)) + '</h1>' +
         '<p class="sub">' + (U.teamName(t) !== t ? 'GM ' + esc(t) + ' · ' : '') + (divs[t] ? esc(divs[t]) + ' division · ' : '') + ros.length + ' players (' + s.nMnr + ' MNR) · dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects)</span></p></div></div>' +
-        '<div class="hero-rec">' + (arec ? '<div class="big num">' + arec.W + '-' + arec.L + '-' + arec.T + '</div><div class="small">' + U.ord(aRank) + ' of ' + E.teams.length + ' · ' + act.done + ' week' + (act.done === 1 ? '' : 's') + ' played</div>' : '<div class="small muted">Season not started</div>') + '</div>' +
+        '<div class="hero-rec">' + (arec ? '<div class="big num">' + arec.W + '-' + arec.L + '-' + arec.T + '</div><div class="small">' + U.ord(aRank) + ' of ' + E.teams.length + ' · ' + act.done + ' week' + (act.done === 1 ? '' : 's') + ' played</div>' + (DP.withWeekText(t) ? '<div class="small">' + DP.withWeekText(t) + '</div>' : '') : '<div class="small muted">Season not started</div>') + '</div>' +
         '<label class="hero-sel small muted">Team ' + ui.teamSelect('tsel', t) + '</label></div>';
       if (DP.needsCard) h += DP.needsCard(t);   // your own team only (needs.js)
       h += TV.html.replace('tviews', 'tviews stay');

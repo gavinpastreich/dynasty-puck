@@ -1647,6 +1647,25 @@ if (E.actual() && !E.actual().odd) {
   ok(!bad.length, 'no page writes playoff, title or win chances with U.pct (use DP.poPct, U.odds) ' + bad.join('; '));
 }
 
+// ---- the standings with the week that isn't in them yet (DP.withWeek): official record + the matchup's score, and nothing once it's in
+{
+  const act = E.actual(), sc0 = DP.league.score, wk = act && !act.odd ? act.done + 1 : 0;
+  if (wk && wk <= E.REG_WEEKS && DP.liveNow) {
+    const rng = E.rng(9), tot = () => ({ PtD: Math.floor(rng() * 9), G: 1 + Math.floor(rng() * 12), A: Math.floor(rng() * 20), GA2: Math.floor(rng() * 40), PIM: Math.floor(rng() * 20), SOG: 20 + Math.floor(rng() * 80), STP: Math.floor(rng() * 9), Hit: Math.floor(rng() * 60), Blk: Math.floor(rng() * 40), Tk: Math.floor(rng() * 20), Cor: Math.floor(rng() * 90 - 40), W: 1, GA: 3 + Math.floor(rng() * 5), SA: 60, SHO: 0, GGP: Math.floor(rng() * 4), GTOI: 120 });
+    const mk = (o) => Object.assign({ week: wk, asOf: 'T' + Math.floor(rng() * 1e9), teams: Object.fromEntries(E.teams.map((t) => [t, { tot: tot(), active: [] }])) }, o);
+    try {
+      let fine = true, both = 0; for (let k = 0; k < 12; k++) { DP.league.score = mk({ final: k % 2 === 1 }); const X = DP.withWeek(); if (!X) { fine = false; break; }
+        E.weekGames(wk).forEach((g) => { const ls = E.liveScore(DP.liveNow(g[2], g[1])), a = X.rec[g[2]].wk, b = X.rec[g[1]].wk; if (a[0] !== ls[0] || b[0] !== ls[1] || a[2] !== ls[2] || a[2] !== b[2] || E.sum(a) !== E.NC || E.sum(b) !== E.NC) fine = false; if (E.sum(ls) < E.NC) both++; });
+        E.teams.forEach((t) => { const r = X.rec[t], o = act.rec[t]; if (r.W !== o.W + r.wk[0] || r.L !== o.L + r.wk[1] || r.T !== o.T + r.wk[2] || r.was !== DP.standPlace(t)) fine = false; });
+        const L = E.teams.slice().sort((x, y) => X.rec[x].place - X.rec[y].place); if (!L.every((t, i) => X.rec[t].place === i + 1 && (!i || X.rec[L[i - 1]].pct >= X.rec[t].pct))) fine = false;
+        if (!!DP.withWeekText(E.teams[0]) !== (k % 2 === 1)) fine = false; }
+      ok(fine, 'standings with week ' + wk + ': official record + the matchup, 15 categories each, places 1 to ' + E.teams.length + ' by win %; in the page headers only once the week is over (' + both + ' matchups with a category both lose)');
+      const none = (o, m) => { DP.league.score = mk(o); ok(DP.withWeek() === null, 'standings with this week: none ' + m); };
+      none({ week: act.done }, 'when the standings already have it'); none({ week: wk + 1 }, 'with a week missing in between');
+      const z = mk({}); Object.values(z.teams).forEach((t) => { t.tot = {}; }); DP.league.score = z; ok(DP.withWeek() === null, 'standings with this week: none before a game has been played');
+    } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
+  }
+}
 // ---- the style sheet: every { has its }. One lost at the end of an @media line put the rest of the file inside it, so the
 // desktop menu lost its look while phones were fine
 {
