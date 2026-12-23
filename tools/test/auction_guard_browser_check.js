@@ -161,6 +161,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await cm.inputValue('#aur-cdq input') === extra.first.split(' ').pop().toUpperCase() && (await cm.locator('#aur-cd').innerText()).includes(extra.first), 'the search stays while the room moves on'); await cm.fill('#aur-cdq input', 'zzz'); ok(/No sale matches/.test(await cm.locator('#aur-cd').innerText()), 'and says when nothing matches');
   await go(b, 'auction-teams', '#aur-tt table'); await b.waitForTimeout(300);
   ok(await b.evaluate(() => { const w = document.querySelector('#aur-tt .tbl-wrap').getBoundingClientRect(), t = document.querySelector('#aur-tt tbody tr').cells[1].getBoundingClientRect(); return /Can bid up to/.test(document.querySelector('#aur-tt thead tr').cells[1].textContent) && t.right <= w.right + 1; }), 'Teams on a phone: "Can bid up to" is in sight without scrolling');
+  // ---- the Teams table on a phone: Save beside the boxes, standing out once something is typed, and a budget saved with it
+  await cm.setViewportSize({ width: 390, height: 844 }); await go(cm, 'auction-admin', '.aur-tadm [data-tsave]'); await cm.waitForTimeout(300);
+  const tb = '[data-tb="' + T3 + '"]', ts = '[data-tsave="' + T3 + '"]', bud = await cm.inputValue(tb); await cm.locator(tb).scrollIntoViewIfNeeded(); await cm.fill(tb, String(+bud + 1));
+  const lay = await cm.evaluate(([x, y]) => { const i = document.querySelector(x).getBoundingClientRect(), b = document.querySelector(y), r = b.getBoundingClientRect(); return { right: r.right <= innerWidth, line: Math.abs(r.bottom - i.bottom) < 8, on: b.classList.contains('primary'), others: document.querySelectorAll('.aur-tadm .primary').length, wide: document.documentElement.scrollWidth <= innerWidth }; }, [tb, ts]);
+  ok(lay.right && lay.line && lay.on && lay.others === 1 && lay.wide, 'on a phone a team\'s Save button is beside its budget, and stands out once something is typed (' + JSON.stringify(lay) + ')');
+  await cm.click(ts); ok(await until(cm, ([t, x]) => Math.abs(DP.AU.v.teams.find((y) => y.t === t).budget - x) < 0.001 || Math.abs(DP.AU.v.teams.find((y) => y.t === t).budget / 100 - x) < 0.001, [T3, +bud + 1]) && await until(cm, () => !document.querySelector('.aur-tadm .primary')), '... and saves it');
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
   await browser.close();
   console.log((fail ? '❌' : '✅') + ' auction guards in the browser: ' + pass + ' passed, ' + fail + ' failed');

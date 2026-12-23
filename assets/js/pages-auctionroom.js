@@ -808,7 +808,7 @@
     U.qsa('[data-keep]', box).forEach(function (i) { if (i.value && i.value !== i.defaultValue) keep[i.getAttribute('data-keep')] = i.value; });
     DP.keepFocus(box, function () {
       box.innerHTML = html;
-      U.qsa('[data-keep]', box).forEach(function (i) { var k = i.getAttribute('data-keep'); if (keep[k] != null) { i.value = keep[k]; hintFor(i); } });
+      U.qsa('[data-keep]', box).forEach(function (i) { var k = i.getAttribute('data-keep'); if (keep[k] != null) { i.value = keep[k]; hintFor(i); unsaved(i); } });
     });
     box._pk = pk; box._pf = box.firstChild; box._pn = box.childNodes.length;
   }
@@ -2172,14 +2172,20 @@
         '<button class="btn sm ghost" data-void="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '">Take down</button></div></li>';
     }).join('') + '</ul>';
   }
+  // a row of the Teams table with something typed in it that isn't saved yet: its Save button stands out
+  function unsaved(i) {
+    var row = i.closest('.aur-tadm tr'), b = row && U.qs('[data-tsave]', row); if (!b) return;
+    b.classList.toggle('primary', U.qsa('input', row).some(function (x) { return x.value !== x.defaultValue; }));
+  }
+  document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('.aur-tadm')) unsaved(e.target); });
   function teamsAdminHtml() {
     var v = AU.v, tk = v.settings.nomMode === 'tokens' && v.status !== 'setup', srv = AU.conn.mode === 'server';
-    return '<div class="tbl-wrap"><table class="t aur-tedit"><thead><tr><th>Team</th><th class="num">Budget $M</th><th class="num">Open spots</th>' + (tk ? '<th class="num">Nominations</th>' : '') + '<th class="num">Money left</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="t aur-tedit aur-tadm"><thead><tr><th>Team</th><th class="num">Budget $M</th><th class="num">Open spots</th>' + (tk ? '<th class="num">Nominations</th>' : '') + '<th class="num">Money left</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
       v.teams.map(function (x) {
-        return '<tr><td>' + chip(x.t) + '</td><td class="num"><input type="text" inputmode="decimal" data-keep="tb-' + esc(x.t) + '" data-tb="' + esc(x.t) + '" value="' + inM(x.budget) + '" aria-label="' + esc(x.name) + ' budget"></td>' +
-          '<td class="num"><input type="number" min="-50" max="99" data-keep="ts-' + esc(x.t) + '" data-ts="' + esc(x.t) + '" value="' + x.spots + '" aria-label="' + esc(x.name) + ' open spots"></td>' +
-          (tk ? '<td class="num"><input type="number" min="0" max="50" data-keep="tk-' + esc(x.t) + '" data-tk="' + esc(x.t) + '" value="' + (v.tok[x.t] || 0) + '" aria-label="' + esc(x.name) + ' nominations"></td>' : '') +
-          '<td class="num">' + fm(x.money) + '</td><td class="aur-tbtn"><button class="btn sm" data-tsave="' + esc(x.t) + '">Save</button>' + (x.cap ? '<button class="btn sm ghost" data-tcap="' + esc(x.t) + '">Cap sheet</button>' : '') + (srv ? '<button class="btn sm ghost" data-tpw="' + esc(x.t) + '">New password</button>' : '') + '</td></tr>';
+        return '<tr><td>' + chip(x.t) + '</td><td class="num" data-l="Budget $M"><input type="text" inputmode="decimal" data-keep="tb-' + esc(x.t) + '" data-tb="' + esc(x.t) + '" value="' + inM(x.budget) + '" aria-label="' + esc(x.name) + ' budget"></td>' +
+          '<td class="num" data-l="Open spots"><input type="number" min="-50" max="99" data-keep="ts-' + esc(x.t) + '" data-ts="' + esc(x.t) + '" value="' + x.spots + '" aria-label="' + esc(x.name) + ' open spots"></td>' +
+          (tk ? '<td class="num" data-l="Nominations"><input type="number" min="0" max="50" data-keep="tk-' + esc(x.t) + '" data-tk="' + esc(x.t) + '" value="' + (v.tok[x.t] || 0) + '" aria-label="' + esc(x.name) + ' nominations"></td>' : '') +
+          '<td class="num aur-tleft">' + fm(x.money) + '</td><td class="aur-tbtn"><button class="btn sm" data-tsave="' + esc(x.t) + '">Save</button>' + (x.cap ? '<button class="btn sm ghost" data-tcap="' + esc(x.t) + '">Cap sheet</button>' : '') + (srv ? '<button class="btn sm ghost" data-tpw="' + esc(x.t) + '">New password</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   var saleQ = '';   // the last eight, or what a search finds: forty sales with three buttons each were ten screens on a phone
@@ -2234,7 +2240,7 @@
     if (Object.keys(a).length === 2) { U.toast('Nothing changed for ' + x.name); return; }
     act(a, 'Saved', b).then(function (r) {
       if (!r.ok && /anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Saved', b); }, { careful: true });
-      else if (r.ok) U.qsa('input', row).forEach(function (i) { i.defaultValue = i.value; });
+      else if (r.ok) U.qsa('input', row).forEach(function (i) { i.defaultValue = i.value; unsaved(i); });
     });
   }
   // the commissioner's fix for a team's cap sheet: what it has on the books and its cap adjustments, season by season
