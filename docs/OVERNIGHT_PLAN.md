@@ -263,6 +263,19 @@ Added December 23, midday (UTC). The first five are done.
 | 14.9 | The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |
 | 14.10 | **Done.** Contract calls through a Google Sheet, with the league's real 2027 tab: every player and every way of saying it is read. Found on the way: **that tab's prices follow a dearer formula than the site's** (question 21 in `docs/AUCTION_DECISIONS.md`); the room now says so when it's pasted | The owner may choose the sheet; it had only been tried with made-up rows | S |
 
+## 15. Small things found by looking (December 23, midday)
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 15.1 | Team Hub: the live-score tile follows the live score like every other page, without moving the week you picked in the lineup card | It shows the morning's number when you open the Team Hub directly during games | S |
+| 15.2 | Compare and the trade page's "Who wins when": charts as wide as their card on a big screen | They stop at 900 px and leave a gap beside them | S |
+| 15.3 | Schedule Tools: one shade of blue for one number of games, in every week | The same number can look better or worse from one column to the next | S |
+| 15.4 | A longer random-auction run on GitHub with every push (five minutes, new auctions each day) | The two rare cases found today needed 3,200 auctions; the usual 40 seconds reach about 170 | S |
+| 15.5 | The widest tables at a laptop's width (Offseason "Roster by season", Season Grid, Prospect rankings): fit without scrolling sideways, or start with the columns that matter | Three of them still scroll on a 1360 px screen | M |
+| 15.6 | Team Hub, Strategy: say each piece of advice once | The same long sentence can stand under two players | S |
+| 15.7 | Data & Updates in plain words: what is up to date, what isn't, and what to do about it | It's the page the owner opens when something looks off | S |
+| 15.8 | The first minute of somebody who has never seen the site, on a phone, from the link in the group chat | Fourteen managers will do this in the same week if staging goes live | M |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
@@ -314,6 +327,14 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 12:00**
+  - *Auction:* a long run of random auctions (14.6) found one more rare fault after 3,200 of them: undoing a bid could put a team that was already over its cap further over. Fixed;
+    the run goes on with the corrected rules. Contract calls pasted from the league's real 2027 sheet all read correctly (14.10), and the room says so when a sheet's prices
+    follow another formula.
+  - *Staging, HQ:* going Back to the Team Hub lost your place about every other time since this morning's speed-up of its Season tab. Fixed, with a test. The look at every page
+    on a laptop and a tablet (13.1) is finished.
+  - *Alerts and the weekly email* (14.8): team names instead of codes, dates as words, each player once.
+  - *Next:* all checks on this version, then staging and the morning report. A week on the new site, day by day (14.7), is under way. New: section 15.
 - **Dec 23, 11:25**
   - *Auction:* a second reviewer read all of the room's code with fresh eyes: 13 rare mistakes fixed, each with a test (a max typed with a bid that was lower than the one
     before, clocks after an undone bid and a new overnight pause, a sale put back up taking a team further over its cap). Every way of hosting it was run again, a whole evening
