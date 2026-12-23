@@ -174,13 +174,14 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Piece | Where it stands | What it still needs | Suggestion |
 |---|---|---|---|
 | Nine-hub menu | On staging for weeks, every page tested | A look from the owner; old links keep working | Yes |
-| One look, less text, phone polish (3.1, 3.6-3.9) | Not started | Built, pictures before and after, a phone test | If done by the 26th |
-| "What needs me today", quick view, jump anywhere (3.2-3.4) | Not started | Built and tested | If done by the 26th |
+| One look, less text, phone polish (3.1, 3.6-3.9) | On staging; a few pages left | A look from the owner; the last pages | Yes |
+| "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
+| Fewer pages: 72 in the menu to 50 (section 8) | Being built on staging | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
 | Playoff race (4.2) | On staging | A look from the owner | Yes |
-| World Juniors recap (4.6) | Not started | Built and tested | Yes if ready: it's timely |
+| World Juniors recap (4.6) | In progress | Built and tested | Yes if ready: it's timely |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts | A host, the 12 settings, managers trying it | Practice room only, or wait for spring |
-| Model changes (section 6) | Not started | A backtest win and the before-and-after list | One at a time, never on a lock day |
+| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 15 settings | Practice room only, or wait for spring |
+| Model changes (section 6) | In progress | A backtest win and the before-and-after list | One at a time, never on a lock day |
 
 ## Only the owner can do these
 
@@ -199,6 +200,18 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 02:40**
+  - *Failed-run emails (1.2):* the nightly passed three times in a row. The auction checks passed twice, then failed once more at 02:40: the
+    rehearsal looked at its 15 browsers just as Docker added a network card, which makes Chromium drop every connection. Shown with an
+    experiment, and the test now waits for the server's own count. Still open until two more green runs.
+  - *Staging, auction:* everything the helpers finished is merged: 36 whole mock auctions, random ones, and the table of how long an auction
+    takes (2.4), crashes at every step of saving (2.6), a three-day auction on the real server (2.7), the second security review (2.8), the
+    summer 2027 rehearsal with the results in next season's contract sheet (2.9). Short names in the menu. Ready for a test night.
+  - *Staging, HQ:* one look with a style guide (section 3), "What needs me today", the quick player view and one search box (section 4),
+    checks that pages agree and links work (section 5).
+  - *Section 8:* the page list is `docs/STAGING_REVIEW.md` on the staging branch (72 menu pages to 50); the merges are being built on staging.
+  - *In progress:* bad networks (2.5, 2.11), two first-time tests of the auction (2.12), the page merges, wrong numbers on the live site, models on past results,
+    a nightly World Juniors log (has to be live before December 26), every kind of day and bad data. *Next:* 2.13 and 2.14, then sections 6 and 7.
 - **Dec 23, 02:05** Run started 01:22.
   - *Live site:* the nightly now compares its new files with the published ones before it publishes, and keeps the last good ones when a
     source sends nonsense (replayed over 274 past nights: it would have held back the six that were really broken, and no others).
