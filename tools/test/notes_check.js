@@ -67,6 +67,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(D1 && p1.drops[p1.drops.length - 1] === D1 && p1.drops.length > 1 && !p1.low.includes(D1) && (!p1.room.length || p1.room[0] !== D1), 'an untouchable is the last one named to drop (Pickup Planner, lineup check, IR card)', [D1, p1]);
   await go('pickup'); await page.waitForSelector('#pk-best li, #pk-room'); const pp = await page.evaluate(() => [[...document.querySelectorAll('#pk-best a.plink[data-pid]')].map((a) => a.dataset.pid), [...document.querySelectorAll('#pk-room li a.plink[data-pid]')].map((a) => a.dataset.pid), document.querySelector('#pk-best').parentNode.innerText]);
   ok(pp[0].length && !pp[0].includes(p0.best) && !pp[1].includes(D1) && /1 "not interested" player left out, by your own tags/.test(pp[2]), 'the Pickup Planner names neither, and says so', pp);
+  // all of them tagged: "nobody helps, your lineup is as good as the pool allows" was untrue
+  const all = await page.evaluate((x) => DP.pickupData('BHHC', DP.E.lockWeek()).good.map((r) => r.p.id).filter((i) => i !== x), p0.best); await page.evaluate((L) => L.forEach((i) => DP.notes.set(i, 'no')), all); await go('home'); await go('pickup');
+  ok(/Everyone who would help you that week is a player you aren't interested in\..*left out, by your own tags/.test((await page.innerText('#main')).replace(/\s+/g, ' ')) && !(await page.locator('#pk-best').count()), 'with every one of them tagged, it says that and not that nobody helps'); await page.evaluate((L) => L.forEach((i) => DP.notes.set(i, '')), all);
   await T(p0.best, ''); await T(D1, ''); ok(JSON.stringify(await pk()) === JSON.stringify(p0), 'without the tags it is as it was');
 
   // ---- yours or not; the list; the filter
