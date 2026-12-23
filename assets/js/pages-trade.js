@@ -321,7 +321,7 @@
     h += contextCard(teams, moves, L, teams.length === 2 ? (function () { var ia = (val[teams[0]] || {}).in || 0, ib = (val[teams[1]] || {}).in || 0; return (ia - ib) / (ia + ib || 1); })() : null, USE);
     // per-team impact table (this season's columns only while the deal could still help it)
     var late = E.nextOnly();
-    h += '<div class="u-mt card"><h2>Impact by team</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Net value</th>' + (late ? '' : '<th class="num">Δ exp. cat wins (' + DP.sy(0) + ')</th>') + '<th class="num" title="This season\'s cap room after the deal: the team\'s cap (league cap plus or minus traded cap space) minus payroll">Cap space after</th>' + (late ? '' : '<th class="num">Proj. finish</th>') + '<th class="num">Value in</th><th class="num">Value out</th><th class="num">Payroll ' + DP.sy(0).slice(2) + ' after</th><th class="num">Roster</th>' + (late ? '' : '<th>Biggest category changes</th>') + '</tr></thead><tbody>';
+    h += '<div class="u-mt card"><h2>Impact by team</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + (late ? '' : '<th class="num">Δ exp. cat wins (' + DP.sy(0) + ')</th><th>Biggest category changes</th>') + '<th class="num" title="This season\'s cap room after the deal: the team\'s cap (league cap plus or minus traded cap space) minus payroll">Cap space after</th><th class="num">Value in</th><th class="num">Value out</th><th class="num">Payroll ' + DP.sy(0).slice(2) + ' after</th><th class="num">Roster</th></tr></thead><tbody>';
     var capRows = [], capIn = capNet(moves), SUM = [];
     teams.forEach(function (t) {
       var v = val[t] || { in: 0, out: 0, net: 0 };
@@ -334,11 +334,10 @@
       var irA = E.capWithIR(t, rosters[t], capIn[t] || 0);
       SUM.push({ t: t, net: v.net, cats: g.total, fin: [rb.rank, ra.rank], space: capA[0].space, ir: irA });
       var top = g.byCat.map(function (x, c) { return [c, x]; }).filter(function (x) { return Math.abs(x[1]) > 0.15; }).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); }).slice(0, 4);
-      h += '<tr><td>' + U.teamChip(t, { b: 1 }) + '</td><td class="num">' + ui.delta(v.net, 1) + '</td>' + (late ? '' : '<td class="num">' + ui.delta(g.total, 1) + '</td>') + '<td class="num ' + (capA[0].space < -0.0005 ? 'bad' : '') + '"><b>' + U.m(capA[0].space) + '</b> <span class="faint small">(was ' + U.m(capB[0].space) + ')</span>' + DP.irBackNote(irA) + '</td>' + (late ? '' : '<td class="num">' + U.ord(rb.rank) + ' → <b>' + U.ord(ra.rank) + '</b></td>') +
-        '<td class="num">' + U.fmt(v.in, 1) + '</td><td class="num">' + U.fmt(v.out, 1) + '</td><td class="num">' + U.m(capA[0].total) + ' <span class="faint small">(' + U.sm(capA[0].total - capB[0].total) + ')</span></td><td class="num">' + rosters[t].length + '</td>' + (late ? '' : '<td class="small">' + top.map(function (x) { return ui.delta(x[1], 1) + ' ' + esc(E.CATS[x[0]].l); }).join(' · ') + '</td>') + '</tr>';
+      h += '<tr><td>' + U.teamChip(t, { b: 1 }) + '</td>' + (late ? '' : '<td class="num">' + ui.delta(g.total, 1) + '</td><td class="small">' + (top.map(function (x) { return ui.delta(x[1], 1) + ' ' + esc(E.CATS[x[0]].l); }).join(' · ') || '<span class="faint">none over 0.15</span>') + '</td>') + '<td class="num ' + (capA[0].space < -0.0005 ? 'bad' : '') + '"><b>' + U.m(capA[0].space) + '</b> <span class="faint small">(was ' + U.m(capB[0].space) + ')</span>' + DP.irBackNote(irA) + '</td>' +
+        '<td class="num">' + U.fmt(v.in, 1) + '</td><td class="num">' + U.fmt(v.out, 1) + '</td><td class="num">' + U.m(capA[0].total) + ' <span class="faint small">(' + U.sm(capA[0].total - capB[0].total) + ')</span></td><td class="num">' + rosters[t].length + '</td></tr>';
     });
-    h += '</tbody></table></div><p class="small muted">Value = dynasty value under the lens (discounted category wins)' + (late ? ', from ' + DP.sy(1) + ' on: a deal made now can\'t help the ' + DP.sy(0) + ' season any more, so its category wins, finish and playoff odds aren\'t shown' : '. Δ exp. cat wins re-optimizes each team\'s weekly lineups over the regular-season weeks still to lock, against its real schedule') + '. Cap space = the team\'s own ' + DP.sy(0) + ' cap minus payroll (IR salaries are off the cap); negative = over the cap, in red. "With IR back" = the space left once the IR players the projection has playing again this season are activated (their salaries count again, and the odds count on their games).</p>' +
-      '<div class="controls">' + (late ? '' : '<button class="btn" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn" id="tr-text">' + ui.icon('copy') + 'Copy as text</button><span id="tr-odds-out" class="small"></span></div></div>';
+    h += '</tbody></table></div><p class="small muted">Value = dynasty value under the lens (discounted category wins)' + (late ? ', from ' + DP.sy(1) + ' on: a deal made now can\'t help the ' + DP.sy(0) + ' season any more, so its category wins, finish and playoff odds aren\'t shown' : '. Δ exp. cat wins re-optimizes each team\'s weekly lineups over the regular-season weeks still to lock, against its real schedule') + '. Cap space = the team\'s own ' + DP.sy(0) + ' cap minus payroll (IR salaries are off the cap); negative = over the cap, in red. "With IR back" = the space left once the IR players the projection has playing again this season are activated (their salaries count again, and the odds count on their games).</p></div>';
     // the whole of it in one look, on top: a line for each team and the numbers behind it (they stand in three cards below, and on a
     // phone most of them were off the side)
     var line = function (l, f, title) { return '<tr><td' + (title ? ' title="' + esc(title) + '"' : '') + '>' + l + '</td>' + SUM.map(function (x) { return '<td class="num">' + f(x) + '</td>'; }).join('') + '</tr>'; };
@@ -352,7 +351,7 @@
           line('Projected finish', function (x) { return U.ord(x.fin[0]) + ' → <b>' + U.ord(x.fin[1]) + '</b>'; })) +
         line('Cap space after', function (x) { return '<b>' + money(x.space) + '</b>'; }) +
         (SUM.some(function (x) { return x.ir.back.length; }) ? line('… once IR is back', function (x) { return money(x.ir.back.length ? x.ir.low : x.space); }, 'The space left once the IR players the projection has playing again this season are activated') : '') +
-        '</tbody></table></div></div>';
+        '</tbody></table></div><div class="controls tr-acts">' + (late ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button></div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
     });
     // multi-year cap
     h += '<div class="u-mt card"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -405,12 +404,11 @@
       var base = E._bsim && E._bsim.v === E.version ? E._bsim.res : null;
       o.textContent = base ? 'Simulating 1,500 seasons with the trade…' : 'Simulating 1,500 seasons twice…';
       var withTrade = function (before) { E.simSeason({ n: 1500, weeks: weeksA, alive: alive, then: function (after) {
-        o.innerHTML = teams.map(function (t) {
-          var b = before.find(function (r) { return r.t === t; }), a2 = after.find(function (r) { return r.t === t; });
-          // the change between the two numbers as shown ("1% → 1% (-1 pts)" read as a contradiction: eighth HQ usability test)
-          var dpo = Math.round(a2.po * 100) - Math.round(b.po * 100);
-          return '<b>' + esc(U.teamName(t)) + '</b> playoffs ' + DP.poPct(b.po) + ' → ' + DP.poPct(a2.po) + (dpo ? ' (' + ui.delta(dpo, 0) + ' pts)' : '') + ', title ' + DP.poPct(b.champ, 1) + ' → ' + DP.poPct(a2.champ, 1);
-        }).join(' · ') + '<div class="small muted">Before: the odds every page shows (1,500 simulated seasons). After: the same 1,500 seasons, on the same random draws, with the trade made. Moves of about a point or less are within the simulation\'s noise.</div>';
+        // two more rows of the table above
+        var row = function (l, k, d) { return '<tr class="tr-od"><td>' + l + '</td>' + teams.map(function (t) { var x = [before, after].map(function (R) { return DP.poPct(R.find(function (r) { return r.t === t; })[k], d); }); return '<td class="num">' + x[0] + ' → <b>' + x[1] + '</b></td>'; }).join('') + '</tr>'; };
+        U.qsa('.tr-od', box).forEach(function (r) { r.remove(); });
+        U.qs('.tr-short tbody', box).insertAdjacentHTML('beforeend', row('Playoff odds', 'po') + row('Title odds', 'champ', 1));
+        o.innerHTML = '<div class="small muted">Before: the odds every page shows (1,500 simulated seasons). After: the same 1,500 seasons, on the same random draws, with the trade made. Moves of about a point or less are within the simulation\'s noise.</div>';
         // the deal moves the teams' windows too, and Team context weighs this season at each team's weight before it
         // (seventh HQ usability test: "costs Wags" next to +15 points of playoff odds). Its 2026-27 part scales with the
         // weight, so show it at the midpoint of before and after (the deal is worth somewhere between the two)
@@ -419,9 +417,9 @@
           var k0 = C[t].k[0], k1 = kA[E.teams.indexOf(t)], u = UV[t];
           if (!u || !k0 || Math.abs(k1 - k0) < 0.1) return null;
           var km = (k0 + k1) / 2, now2 = u.now * km / k0;
-          return esc(U.teamName(t)) + '\'s win-now weight goes from ×' + U.fmt(k0, 2) + ' to ×' + U.fmt(k1, 2) + '; at the midpoint (×' + U.fmt(km, 2) + ') its ' + DP.sy(0) + ' part of Team context is ' + U.sgn(now2, 1) + ' instead of ' + U.sgn(u.now, 1) + ', total ' + U.sgn(u.total - u.now + now2, 1) + ' instead of ' + U.sgn(u.total, 1);
+          return esc(U.poss(U.teamName(t))) + ' win-now weight goes from ×' + U.fmt(k0, 2) + ' to ×' + U.fmt(k1, 2) + '; at the midpoint (×' + U.fmt(km, 2) + ') its ' + DP.sy(0) + ' part of Team context is ' + U.sgn(now2, 1) + ' instead of ' + U.sgn(u.now, 1) + ', total ' + U.sgn(u.total - u.now + now2, 1) + ' instead of ' + U.sgn(u.total, 1);
         }).filter(Boolean);
-        if (shift.length) o.insertAdjacentHTML('beforeend', '<div class="u-mts small"><b>The deal moves the windows too.</b> ' + shift.join('; ') + '. Team context weighs ' + DP.sy(0) + ' at each team\'s weight before the deal; one that changes a team\'s title odds is worth somewhere between the two.</div>');
+        if (shift.length) o.insertAdjacentHTML('beforeend', '<details class="u-mts small"><summary>The deal moves the windows too</summary>' + shift.join('; ') + '. Team context weighs ' + DP.sy(0) + ' at each team\'s weight before the deal; one that changes a team\'s title odds is worth somewhere between the two.</details>');
       } }); };
       if (base) withTrade(base);
       else E.simSeason({ n: 1500, alive: alive, then: function (b) { if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: b }; withTrade(b); } });
