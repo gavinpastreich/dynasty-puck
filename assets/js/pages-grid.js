@@ -76,8 +76,9 @@
   // expected skater games of each team's best lineup (games x how often he plays) in every week from the one being
   // played on, the playoff weeks included: more games = more counting stats
   DP.starterGames = function (me) {
-    var E = DP.E, C = DP.C, w0 = Math.max(0, E.nowWeek() || 0), wks = [], i;
+    var E = DP.E, C = DP.C, w0 = DP.weekAhead(), wks = [], i;
     for (i = w0; i < E.NW; i++) wks.push(i);
+    if (!wks.length) return '<p class="small muted">No weeks left this season.</p>';
     var rows = E.teams.map(function (t) {
       var g = wks.map(function (wi) { var lu = E.baseline[t][wi].lu; return E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).m; })); });
       return { t: t, g: g, all: E.sum(g) };

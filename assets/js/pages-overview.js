@@ -12,6 +12,9 @@
   // the week the next lineup lock applies to (1-based; the last week after the final lock)
   DP.lockWeekNo = function () { var lw = DP.E.lockWeek(); return lw === null ? DP.E.NW : lw + 1; };
   // the last day of week n (1-based) has gone by in the league's time zone: it can still be E.nowWeek() until the next lock
+  // the first week (0-based) with a day left in it: on the Monday before a lock that is the next one, not the one just finished (E.nowWeek);
+  // the number of weeks when the season has none left
+  DP.weekAhead = function () { var E = DP.E, w = Math.max(0, E.nowWeek() || 0); while (w < E.NW && DP.weekPast(w + 1)) w++; return w; };
   DP.weekPast = function (n) { var w = DP.E.weeks[n - 1]; return !!w && DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > w.end; };
   // the week to plan for: the week in progress, but on its last day (Sunday, Eastern) the next one, whose lock is hours away
   DP.planWeek = function () {
