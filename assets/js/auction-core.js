@@ -1124,7 +1124,8 @@
           (l._u || []).forEach(function (u) { if (u.ends > P.at) u.ends = A.addAwake(set, at, A.awakeBetween(set, P.at, u.ends)); });
         });
         S.paused = null;
-        if (S.turn) { if (P.turn) S.turn.ends = A.addAwake(set, at, P.turn); else armTurn(S, at); }
+        // (the team on the clock to nominate gets that least time too, up to a whole turn)
+        if (S.turn) { if (P.turn) S.turn.ends = A.addAwake(set, at, Math.max(P.turn, Math.min(minLeft, set.nomSecs * 1000))); else armTurn(S, at); }
         logE(S, at, { k: 'resume', cm: 1 });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';

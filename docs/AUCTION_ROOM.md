@@ -288,7 +288,7 @@ Commissioner page; they aren't part of the auction's public history.
 ### Fixing things
 
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
-  high bid leaves, an hour at most.
+  high bid leaves, an hour at most. With turns, the team on the clock to nominate gets it too, up to a whole turn.
 - Undo the last bid on a player (the room asks for a reason; the history shows it).
 - Take a player down (back to the pool, no sale). The max bid his nomination set goes with it; other teams' maxes stay.
 - Set a player's clock.

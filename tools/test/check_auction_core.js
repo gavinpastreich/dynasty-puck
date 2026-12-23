@@ -1323,5 +1323,12 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   eq([lotFor(R, 'p2').by, lotFor(R, 'p2').bid], ['C', 100], 'lot numbers: p2 has no bid nobody meant'); must(go(R, T0 + 11, 'B', { type: 'bid', lot: id, pid: 'p2', amt: 110 }), 'lot numbers: one for p2 counts'); must(go(R, T0 + 12, 'D', { type: 'bid', lot: id, amt: 120 }), 'lot numbers: a page from before, without it, still bids');
 })();
 
+// the least time at a resume is for the team on the clock to nominate as well: with a second left when the server went away
+// for 10 of them, its turn was gone before its room was back
+(function () {
+  const run = (secs, left) => { const S = mk({ settings: { nomMode: 'turns', nomSecs: 60 } }), cm = (at, a) => go(S, at, null, a, 1); must(cm(T0, { type: 'cm.start' }), 'turn back: start'); must(cm(T0 + 60e3 - left, { type: 'cm.pause', auto: 1 }), 'turn back: away'); must(cm(T0 + 80e3, { type: 'cm.resume', minSecs: secs }), 'turn back: back'); return S.turn.ends - T0 - 80e3; };
+  eq([run(15, 1e3), run(15, 40e3), run(600, 1e3), run(0, 1e3)], [15e3, 40e3, 60e3, 1e3], 'turn back: 15 seconds at least; one with more keeps it; never more than a whole turn; none asked for, what was left');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
