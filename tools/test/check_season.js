@@ -1662,6 +1662,16 @@ if (E.actual() && !E.actual().odd) {
   ok(U.fxLabel('2027 R1 (constructor)') === '2027 R1 (constructor)' && U.fxLabel('2027 R1 (Nobody HC)') === '2027 R1 (Nobody HC)', 'a team nobody knows stays as it is written');
 }
 
+// ---- the Signing Sim's cap: in season your MNR and ELC players sign for next season (a graduated MNR player stays at $0 until the summer)
+{
+  const save = E.nowWeek, num = (v) => (typeof v === 'number' ? v : 0), own = E.P.filter((p) => p.gm && !E.offCap(p) && (p.ct === 'ELC1' || (p.ct === 'MNR' && (p.cgp || 0) >= p.gradThr)));
+  const d = (p, sal) => { const b = E.teamCap(p.gm), a = DP.signCap(p.gm, { adds: [{ id: p.id, sal, kind: 'own' }], drops: [] }); return [0, 1, 2].map((y) => a[y].total - b[y].total); };
+  E.nowWeek = () => 3; ok(own.every((p) => { const x = d(p, 2.5); return near(x[0], 0) && near(x[1], 2.5 - num(p.cy[1])) && near(x[2], 0); }), `signing sim in season: this season's cap doesn't move, next season's does (${own.length} players)`);
+  E.nowWeek = () => -1; ok(own.every((p) => { const x = d(p, 2.5); return near(x[0], 2.5 - num(p.cy[0])) && near(x[1], p.ct === 'MNR' ? 2.5 - num(p.cy[1]) : 0); }), 'signing sim before the season: the season about to start'); E.nowWeek = save;
+  const t = E.teams[0], q = E.rosters[t].find((p) => p.ct === 'BID' && !E.offCap(p)), fa = E.P.find((p) => !p.gm), b = E.teamCap(t)[0].total, a = DP.signCap(t, { adds: [{ id: fa.id, sal: 1, kind: 'fa' }], drops: [q.id] })[0];
+  ok(near(a.total, b + 1 - q.sal26 + E.deadCap(q)[0]) && near(a.space, a.cap - a.total), 'signing sim: a free agent and a drop count this season');
+}
+
 // ---- simulated playoff and title odds never read 100% or 0% before the regular season is over
 {
   const ov = DP.nowOverride, at = (w) => { DP.nowOverride = new Date(E.lockTime(w).getTime() + 36e5).toISOString(); };
