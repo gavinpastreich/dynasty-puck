@@ -18,6 +18,7 @@ const CASES = [
   ['scout', 'matchup', '#m-beat', 'Lineup to beat'], ['scout?team=CGN&w=15', 'matchup?a=CGN&w=15', '#main .stats', 'Colganites'],
   ['rankings', 'power', '#pw-all', 'Every ranking side by side'], ['elo', 'power', '#pw-luck', 'Schedule luck'],
   ['outlook', 'cats?v=next', '#ct-next', 'by category'], ['outlook?w=16', 'cats?v=next&w=16', '#ct-next', 'Week 16 by category'],
+  ['draftrace', 'picks', '#p-race', 'Who gets the top picks'], ['draftrace?t=CGN', 'picks', '#p-race'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=2', 'playoffs?n=500&po=6&noise=2', '#po-again #s-table tbody', '%'],
   ['scenarios', 'race', '#rc-whatif', 'What if these teams win?'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
   ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],

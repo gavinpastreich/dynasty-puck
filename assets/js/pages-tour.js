@@ -38,7 +38,7 @@
     ['The long game', 'Dynasty means next season matters too.', [
       ['cap', '💰', 'Contracts & Cap', 'Every contract, cap space by season (traded cap and IR relief included) and dead cap.'],
       ['offseason', '📅', 'Offseason Planner', 'Your roster season by season: ELC choices, RFA prices, who to keep and the cap that leaves.'],
-      ['draftrace', '🏁', 'Draft Race', 'The race for the top ' + (DP.yr ? DP.yr(1) : '2027') + ' picks, who owns them and what a win costs a rebuilding team.'],
+      ['picks', '🎟️', 'Draft Picks', 'Who gets the top ' + DP.yr(1) + ' picks, who owns every pick and what they are worth.'],
       ['aging', '📉', 'Aging Curves', 'When players peak in each of our categories and how fast they decline, from ten NHL seasons, goalies included.'],
       ['usage', '🕒', 'Ice Time', 'Who is getting more minutes and power-play time than last season and over the last two weeks, points per 60 minutes and underused scorers.'],
       ['breakout', '🚀', 'Breakout Watch', 'Young players with a bigger role, promotions and production above their projection, and how often similar players broke out.'],

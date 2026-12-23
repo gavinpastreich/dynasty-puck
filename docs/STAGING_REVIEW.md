@@ -41,6 +41,7 @@ A page that was merged comes back by undoing the commit named here.
 | Rankings Hub | The card "Every ranking side by side" on Power Rankings, under the list (the list answers the question; the table fills in a moment later). The consensus is the average of three ranks now: standings, power, playoff odds | undo "Rankings Hub and Elo & Luck join the Power Rankings" |
 | Elo & Luck | "Schedule luck" is a card on Power Rankings. The Elo ratings stay as a My Page block | the same commit |
 | Category Outlook | The "Next week" button on Category Insights | undo "Category Outlook joins Category Insights" |
+| Draft Race | The first card on Draft Picks, "Who gets the top picks?". "Who holds the tickets" and "What a win costs" are gone | undo "Draft Race joins Draft Picks" |
 <!-- built-end -->
 
 ## Every page
@@ -123,7 +124,7 @@ Merges and drops are in bold. The page names are links.
 | [Prospects & MNR](https://gavinpastreich.github.io/dynasty-puck/staging/#/prospects) | Who is close to graduating? | Keep | It decides real contract money. |
 | [Draft Center](https://gavinpastreich.github.io/dynasty-puck/staging/#/draft) | Who is in the next draft class? | Keep, trim | You asked for the boards through 2029, so they stay. "Fallers" includes players who only dropped off a list. |
 | [Mock Draft](https://gavinpastreich.github.io/dynasty-puck/staging/#/mock) | What would I get with my picks? | Keep, in season only | Good fun in the spring, nothing to do in December. |
-| [Draft Race](https://gavinpastreich.github.io/dynasty-puck/staging/#/draftrace) | Who gets the top picks? | **Merge into Draft Picks** | Both show the expected spot, the owner and the value of the same picks. |
+| [Draft Race](https://gavinpastreich.github.io/dynasty-puck/staging/#/draftrace) | Who gets the top picks? | **Merge into Draft Picks** (done on staging) | Both show the expected spot, the owner and the value of the same picks. |
 | [World Juniors](https://gavinpastreich.github.io/dynasty-puck/staging/#/wjc) | Which of our prospects are playing, and when? | Keep, in season only | Great for a few weeks a year, but the longest page in the menu (more than nine phone screens). |
 | **About** | | | |
 | [Start Here](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour) | What is all this? | Keep | It gets shorter by itself when pages go. |
@@ -167,7 +168,7 @@ These are on pages that stay, or that would move into one that stays.
 | Contention Windows | Dynasty range | Two phone screens that don't change the buy-or-sell answer. |
 | Model Scorecard | The two cards with this week's and next week's calls | The Live Scoreboard and the Weekly Preview show those chances. |
 | Draft Center | "Fallers" who only dropped off a list | They did not really fall. |
-| Draft Race | What a win costs | It is about losing on purpose. I'd rather not point managers there. |
+| Draft Race | What a win costs | It is about losing on purpose. I'd rather not point managers there. (Done on staging.) |
 | Data & Updates | Drop Fantrax files, Paste the schedule, Export, Full rebuild | Tools for the commissioner. They fit on Commissioner Checks. |
 
 ## Show only in season

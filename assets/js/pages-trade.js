@@ -677,9 +677,10 @@
     render: function (el) {
       var E = DP.E, me = DP.state.team, P = DP.league.picks.filter(function (p) { return p.year > DP.E.Y0; });
       var years = U.uniq(P.map(function (p) { return p.year; })).sort();
-      var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'League Draft Picks</h1><p class="sub">3-round league draft; picks exist through ' + years[years.length - 1] + ' and a new year is added after each draft. Ownership comes from Fantrax\'s own list of every future pick, refreshed each night; the trade history (each team starts with its own picks) is replayed only to show how each pick moved, and Fantrax wins where the two differ. Order: reverse standings, champion picks 14th.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'Draft Picks</h1><p class="sub">Who picks where, who owns every pick through ' + years[years.length - 1] + ', and what they are worth. Three rounds, worst team first, the champion last. Owners come from Fantrax every night.</p></div>';
       if (me && DP.picksSummary) h += '<div class="u-mb callout"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me).replace(' <a href="#/picks">All picks →</a>', '') + '</div>';
-      h += '<div class="grid g2"><div class="card span2"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '<th class="num">Exp. ' + DP.yr(1) + ' slot</th></tr></thead><tbody>';
+      if (DP.pickRaceHtml) h += '<div class="u-mb card" id="p-race"><h2>Who gets the top picks in ' + DP.yr(1) + '?</h2><div class="hint">Every team\'s chance at each first-round pick, from the season simulation. Every loss moves a team up.</div><div class="p-race" style="min-height:' + (E.teams.length * 38 + 60) + 'px"><p class="muted small">Simulating the season…</p></div></div>';
+      h += '<div class="grid g2"><div class="card span2" id="p-own"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '</tr></thead><tbody>';
       E.teams.forEach(function (t) {
         h += '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { b: 1 }) + '</td>';
         years.forEach(function (y) {
@@ -689,7 +690,7 @@
             h += '<td class="num" style="' + (moved ? 'background:var(--warn-bg)' : '') + '" data-tip="' + esc('<div class="tv">' + U.fmt(v, 2) + ' value</div><div class="tl">' + y + ' R' + r + ' of ' + U.teamName(t) + ' · ~#' + E.pickOverall(pk) + ' · owner ' + U.teamName(pk.owner) + '</div>') + '">' + (moved ? U.teamLabel(pk.owner) : '<span class="faint">own</span>') + '</td>';
           });
         });
-        h += '<td class="num">#' + U.fmt(E.expSlot(t, E.Y0 + 1), 1) + '</td></tr>';
+        h += '</tr>';
       });
       h += '</tbody></table></div></div>';
       h += '<div class="card"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + DP.yr(0) + ' class on league rosters sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
@@ -697,6 +698,8 @@
       h += '<div class="card"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
         C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
       el.innerHTML = h;
+      var rc = U.qs('.p-race', el);
+      if (rc) DP.getSim(function (sim) { if (!document.body.contains(rc)) return; rc.innerHTML = DP.pickRaceHtml(sim); rc.style.minHeight = ''; });
       var inv = E.teams.map(function (t) {
         var own = E.picksOf(t);
         return { t: t, n: own.length, r1: own.filter(function (p) { return p.round === 1; }).length, v: E.sum(own.map(function (p) { return E.pickValue(p); })), list: own };

@@ -1041,7 +1041,7 @@ if (DP.aging) {
   ok(E.teams.every((t) => Math.abs(AD[t].avg) < 0.15), 'age drift: within ±15% for every team');
 }
 
-// ---- Draft Race: the slot odds give the same pick values as the Trade Value Chart; a win never helps the draft slot
+// ---- Draft Race: the slot odds give the same pick values as the Trade Value Chart
 {
   const sim = E.baseSim(), D = DP.draftRaceData(sim), P27 = (DP.league.picks || []).filter((p) => p.year === 2027);
   ok(D.rows.length === E.teams.length && D.rows.every((r, i) => !i || D.rows[i - 1].exp <= r.exp), 'draft race: every team, best expected slot first');
@@ -1049,12 +1049,6 @@ if (DP.aging) {
   ok(P27.every((p) => near(DP.slotPickValue(D.by[p.orig].slot, p.round), E.pickValue(p), 1e-9)), `draft race: ${P27.length} pick values = E.pickValue`);
   ok(near(E.sum(D.holders.map((o) => o.v)), E.sum(D.rows.map((r) => r.tot)), 1e-6), 'draft race: what the holders own = what the teams gave');
   ok(near(E.sum(D.rows.map((r) => r.p1)), 1, 1e-9), 'draft race: one #1 pick');
-  const mid = D.rows[Math.floor(D.rows.length / 2)].t, C = DP.winCost(mid, 400);
-  if (C) {
-    { const lw = E.lockWeek(), first = Math.max(DP.scenarioWeeks()[0], lw === null ? E.NW + 1 : lw + 1); ok(C.wk === first, `draft race: a win's cost is for week ${C.wk}, the first whose lineups aren't locked (${first})`); }
-    ok(C.win.po >= C.loss.po - 0.02 && C.win.exp >= C.loss.exp - 0.05, `draft race: a win helps ${mid}'s odds (${(C.win.po * 100).toFixed(0)}% vs ${(C.loss.po * 100).toFixed(0)}%) and doesn't move its pick up`);
-    ok(C.win.val <= C.loss.val + 0.05, `draft race: and doesn't raise its pick value (${C.win.val.toFixed(2)} vs ${C.loss.val.toFixed(2)})`);
-  }
   // the sliced form (a slice of seasons per turn, so a phone stays responsive) gives exactly the same numbers
   {
     const q = [], st = global.setTimeout; global.setTimeout = (f) => q.push(f);
@@ -1070,10 +1064,6 @@ if (DP.aging) {
     }
     let stopped = true, calls = 0; E.simSeason({ n: 300, seed: 5, step: 7, alive: () => ++calls < 3, then: () => { stopped = false; } }); drain();
     ok(stopped && calls === 3, 'simulation in slices stops when the page has gone');
-    // (a different E.version for the sliced run, so it can't come from the one-go run's cache)
-    const t2 = D.rows[1].t, B = DP.winCost(t2, 300), v0 = E.version; let A = null;
-    E.version = 'sliced-' + v0; DP.winCost(t2, 300, (x) => { A = x; }, () => true); drain(); E.version = v0;
-    ok(A && A !== B && JSON.stringify(A) === JSON.stringify(B), `draft race: win cost in slices = in one go (${t2})`);
     global.setTimeout = st;
   }
 }

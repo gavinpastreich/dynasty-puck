@@ -42,8 +42,7 @@ const T = {
     ['Got', 'team', { Luck: 'schedule luck' }]],
   grades: [['GM', 'team', { Overall: ['report card', /^([A-D][+-]?)/, 'text'], '🏒 Results': ['record', /(\d+-\d+-\d+)/, 'text'], '🤝 Trades': [] }]],
   windows: [['Win-now weight', 'team', { Status: ['title window', null, 'text'], 'Title odds': 'title odds' }]],
-  draftrace: [['Picks value, R1–3', 'team', { 'Exp.': 'draft slot', '#1 pick': 'odds of the first pick', Record: ['record', null, 'text'], Playoffs: 'playoff odds' }]],
-  picks: [['Exp. 2027 slot', 'team', { 'Exp. 2027 slot': ['draft slot', /#(\S+)/] }]],
+  picks: [['Picks value, R1–3', 'team', { 'Exp.': 'draft slot', '#1 pick': 'odds of the first pick', Record: ['record', null, 'text'], Playoffs: 'playoff odds' }]],
   deadline: [["Sellers' chips", 'team', { 'Title window': ['title window', null, 'text'], Title: 'title odds', Playoffs: 'playoff odds', 'Cap space': 'cap space' }],
     ['Contenders with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],
   weekly: [['This week', 'team', { '#': 'place', 'W-L-T': ['record', null, 'text'], 'Win %': 'win %' }]],
@@ -183,9 +182,9 @@ function install() {
       add(pg, 'team ' + r.t + ' | matchup record', r.rec, 'text'); add(pg, 'team ' + r.t + ' | schedule left', r.left);
       r.w.forEach(([w, x]) => { const p = x.match(/^(\S+) (\d+%)$/), g = x.match(/^(\S+) (\d+)-(\d+)( ●)?$/); if (p) { add(pg, wk(r.t, w, 'win chance, both best lineups'), p[2]); add(pg, wk(r.t, w, 'opponent'), AB[p[1]], 'text'); } if (g && g[4]) { add(pg, 'team ' + r.t + ' | this week, categories won so far', g[2]); } if (g && !g[4]) add(pg, wk(r.t, w, 'score'), g[2] + '-' + g[3], 'text'); });
     });
-    if (pg === 'picks') (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /Original team/.test(x.textContent)); return [...t.querySelectorAll('[data-tip]')].map((c) => { const d = document.createElement('div'); d.innerHTML = c.dataset.tip; return __AG.txt(d); }); })).forEach((x) => { const m = x.match(re('^(\\S+) value (20\\d\\d R\\d) of TEAM · ~#(\\d+) · owner TEAM$')); if (!m) return; const k = 'pick ' + m[2] + ' of ' + NAME[m[3]]; add(pg, k + ' | value', m[1]); add(pg, k + ' | slot', m[4]); add(pg, k + ' | owner', NAME[m[5]], 'text'); });
-    if (pg === 'draftrace') {
-      (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /#1 pick/.test(x.textContent)); return [...t.querySelectorAll('tbody tr')].map((r) => [__AG.team(r.cells[1]), __AG.team(r.cells[r.cells.length - 1]), __AG.txt(r.cells[r.cells.length - 1])]); })).forEach(([t, o, x]) => { const y = (s.match(/\(1 to 14\)/) ? s : '').match(/(20\d\d) 1st owned by/); if (!y) return; add(pg, 'pick ' + y[1] + ' R1 of ' + t + ' | owner', o || t, 'text'); add(pg, 'pick ' + y[1] + ' R1 of ' + t + ' | value', (x.match(/([\d.]+)$/) || [])[1]); });
+    if (pg === 'picks') (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /^\s*Original team/.test(x.textContent)); return [...t.querySelectorAll('[data-tip]')].map((c) => { const d = document.createElement('div'); d.innerHTML = c.dataset.tip; return __AG.txt(d); }); })).forEach((x) => { const m = x.match(re('^(\\S+) value (20\\d\\d R\\d) of TEAM · ~#(\\d+) · owner TEAM$')); if (!m) return; const k = 'pick ' + m[2] + ' of ' + NAME[m[3]]; add(pg, k + ' | value', m[1]); add(pg, k + ' | slot', m[4]); add(pg, k + ' | owner', NAME[m[5]], 'text'); });
+    if (pg === 'picks') {
+      (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /#1 pick/.test(x.textContent)); return [...t.querySelectorAll('tbody tr')].map((r) => [__AG.team(r.cells[1]), __AG.team(r.cells[r.cells.length - 1]), __AG.txt(r.cells[r.cells.length - 1])]); })).forEach(([t, o, x]) => { const y = s.match(/(20\d\d) 1st owned by/); if (!y) return; add(pg, 'pick ' + y[1] + ' R1 of ' + t + ' | owner', o || t, 'text'); add(pg, 'pick ' + y[1] + ' R1 of ' + t + ' | value', (x.match(/([\d.]+)$/) || [])[1]); });
     }
     if (pg === 'wjc' || pg === 'radar') { /* their own numbers; the player cells are read above */ }
     

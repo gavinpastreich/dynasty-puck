@@ -950,12 +950,7 @@ nav.side .navi .fav.on { color: var(--accent); }
 /* Draft Race */
 .dr-heat { display: inline-flex; gap: 1px; vertical-align: middle; }
 .dr-heat i { display: inline-block; width: 9px; height: 16px; border-radius: 2px; background: color-mix(in srgb, var(--accent) calc(var(--v) * 100%), var(--line)); }
-.drh li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line2); }
-.drh li:last-child { border-bottom: 0; }
-.drh li.mine { background: var(--mine); }
-.drh .drh-v { white-space: nowrap; }
 .dr-t tr.opp td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
-@media (max-width: 520px) { .drh li { grid-template-columns: minmax(0, 1fr) auto; } .drh .drh-p { grid-column: 1 / -1; grid-row: 2; } }
 
 /* team dynasty range (Contention Windows) */
 .trg li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 120px; gap: 4px 12px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line2); }
