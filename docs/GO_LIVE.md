@@ -92,8 +92,10 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - **A new menu**: about 50 pages in eight parts instead of 69. Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
-- **Player values move a little** (projections use ice time now): 0.4 points on average, more than 2 for 23 of 622 owned players,
-  up most for Schaefer (+6.8) and Drysdale (+6.0). Playoff odds move by 3 points at most, title odds by 2. Measured on December 23.
+- **Player values move a little** ([four changes to the model](wip/model-changes.md): ice time, rookies, shutouts, prospects nobody would keep): half a point
+  on average, more than 2 for 33 of 622 owned players. Up most: Matthew Schaefer (+9), Michael Brandsegg-Nygard (+7), Jamie Drysdale (+6). Down
+  most: Porter Martone (-9), Victor Eklund, Jesper Wallstedt and Jake Oettinger (-4 each). Playoff and title odds move by 4 points at most. Measured on December 23, both
+  versions built from the same night's data.
 - "Mark sold" in the old Auction War Room is gone; the auction room keeps the sales.
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 
@@ -102,8 +104,8 @@ newest screens):
 
 > The league site has a new look and a shorter menu: https://gavinpastreich.github.io/dynasty-puck/
 > Your team, favorites, watchlist and plans are still there, and old links still work. Can't find a page? Search for its old name, or
-> look under Start Here. New: a list of what needs you today, notes on players, a Settings page. Player values moved a bit because the
-> projections now count ice time. If something looks wrong, send me a screenshot.
+> look under Start Here. New: a list of what needs you today, notes on players, a Settings page. Player values moved a bit, goalies and
+> rookies most, because the projections got better. If something looks wrong, send me a screenshot.
 
 ## What was rehearsed, and what couldn't be
 
