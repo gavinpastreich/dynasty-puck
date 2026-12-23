@@ -512,8 +512,11 @@
   A.logAfter = function (S, seq, max) {
     var L = S.log, lo = 0, hi = L.length;   // binary search: the log is in seq order
     while (lo < hi) { var mid = (lo + hi) >> 1; if (L[mid].s <= seq) lo = mid + 1; else hi = mid; }
-    return L.slice(lo, lo + (max || 5000));
+    // without g, the number of the change: private ones (a max, a queue) take one too, so a gap would tell of them
+    return L.slice(lo, lo + (max || 5000)).map(noG);
   };
+  function noG(e) { if (e.g === undefined) return e; var o = {}; for (var k in e) if (k !== 'g') o[k] = e[k]; return o; }
+  A.noG = noG;
 
   // ------------------------------------------------------------------ bidding: undo points and the proxy (max) bids
   function cpMaxes(S, pid) { var o = {}; S.teams.forEach(function (x) { var m = S.maxes[x.t][pid]; o[x.t] = m ? { a: m.a, at: m.at } : null; }); return o; }
@@ -1298,10 +1301,17 @@
     });
     out.lost = lost;
     S.teams.forEach(function (x) { Object.keys(S.maxes[x.t]).forEach(function (pid) { if (N.pool[pid] && !N.pool[pid].out) N.maxes[x.t][pid] = S.maxes[x.t][pid]; }); });
-    var tc = S.teams.filter(function (x) { var n = teamOf(N, x.t); return n.spots !== x.spots || n.budget !== x.budget || JSON.stringify(n.cap.com) !== JSON.stringify(x.cap ? x.cap.com : []); }).length;
+    // each team it moved and by how much: its cap space is what it bids with, and only the commissioner sees the preview
+    var td = S.teams.map(function (x) {
+      var n = teamOf(N, x.t), d = [];
+      if (n.budget !== x.budget) d.push(A.fmtM(x.budget) + ' → ' + A.fmtM(n.budget));
+      if (n.spots !== x.spots) d.push('open spots ' + x.spots + ' → ' + n.spots);
+      if (!d.length && JSON.stringify(n.cap.com) !== JSON.stringify(x.cap ? x.cap.com : [])) d.push('later seasons');
+      return d.length ? x.name + ' ' + d.join(', ') : '';
+    }).filter(Boolean), tc = td.length;
     var ins = Object.keys(N.pool).filter(function (p) { return !S.pool[p]; }).length, outs = Object.keys(S.pool).filter(function (p) { return !N.pool[p]; }).length;
     if (JSON.stringify(caps0) !== JSON.stringify(N.settings.caps)) ch.push(A.setChange('caps', caps0, N.settings.caps));
-    ch.push(tc + ' team' + (tc === 1 ? '\'s' : 's\'') + ' cap or spots changed', ins + ' player' + (ins === 1 ? '' : 's') + ' into the pool, ' + outs + ' out');
+    ch.push(tc + ' team' + (tc === 1 ? '\'s' : 's\'') + ' cap or spots changed' + (tc ? ' (' + td.join('; ') + ')' : ''), ins + ' player' + (ins === 1 ? '' : 's') + ' into the pool, ' + outs + ' out');
     // a budget the commissioner set is a difference from HQ's: where HQ's number moved, the history says so
     S.teams.forEach(function (x) { var n = teamOf(N, x.t), own = ownBudget(S, x); if (own && n.budget !== x.budget) ch.push(x.name + '\'s budget, set by hand, ' + A.fmtM(x.budget) + ' → ' + A.fmtM(n.budget) + ' (HQ\'s number ' + (own > 0 ? 'plus ' : 'less ') + A.fmtM(Math.abs(own)) + ')'); });
     if (kept) ch.push(kept + ' contract call' + (kept === 1 ? '' : 's') + ' kept');
@@ -1362,6 +1372,16 @@
     if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m }; if (A.queue(S, t)) v.my.nq = S.nq[t]; }
     return v;
   };
+  // an answer from a server, read on the page. The address can come from a link, so the server may be anybody's: outside the
+  // free text (which every page escapes) nothing keeps the characters that could turn a name or a number into page code
+  var FREE = { x: 1, name: 1, why: 1, err: 1, text: 1, ua: 1 };
+  function defuse(x, k) {
+    if (typeof x === 'string') return FREE[k] === 1 ? x : x.replace(/[<>"]/g, '');
+    if (Array.isArray(x)) return x.map(function (y) { return defuse(y, ''); });
+    if (x && typeof x === 'object') { var o = {}; Object.keys(x).forEach(function (q) { if (q !== '__proto__') o[q.replace(/[<>"]/g, '')] = defuse(x[q], q); }); return o; }
+    return x;
+  }
+  A.fromServer = function (raw) { var d = JSON.parse(raw); return /[<>]|\\["u]/.test(raw) ? defuse(d, '') : d; };
   // a view plus the pool is enough for the room's own sums (capFor, room, payFor) on the page
   A.fromView = function (v, pool) {
     var S = JSON.parse(JSON.stringify(v)); S.pool = pool || {}; S.maxes = {}; S.teams.forEach(function (x) { S.maxes[x.t] = {}; });
@@ -1379,10 +1399,12 @@
         pay: d.pay, term: d.term, first: S.settings.firstSeason, last: A.thru(S, d.term), soldAt: d.soldAt, nomBy: d.nomBy ? nameOf(S, d.nomBy) : 'commissioner', bids: d.n || 0, cm: !!d.cm };
     });
   };
-  var cell = function (x) { x = x == null ? '' : String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  // a name or reason that starts like a formula goes out as text (a leading '), numbers as they are
+  var text = function (x) { x = x == null ? '' : String(x); return /^[=+@\t\r-]./.test(x) && !/^[+-]?[\d.,]+%?$/.test(x) ? "'" + x : x; };
+  var cell = function (x) { x = text(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   A.toCsv = function (rows) { return rows.map(function (r) { return r.map(cell).join(','); }).join('\n') + '\n'; };
   // tab-separated, for pasting into Google Sheets or Excel (tabs and line breaks inside a cell become spaces)
-  A.toTsv = function (rows) { return rows.map(function (r) { return r.map(function (x) { return String(x == null ? '' : x).replace(/[\t\r\n]+/g, ' '); }).join('\t'); }).join('\n') + '\n'; };
+  A.toTsv = function (rows) { return rows.map(function (r) { return r.map(function (x) { return text(x).replace(/[\t\r\n]+/g, ' '); }).join('\t'); }).join('\n') + '\n'; };
   A.resultsRows = function (S) {
     var rows = [['Sale', 'Player', 'Pos', 'NHL team', 'Fantasy team', 'Winning bid ($M)', 'Hometown discount', 'Pays ($M)', 'Years', 'Contract', 'First season', 'Last season', 'Sold at (UTC)', 'Nominated by', 'Bids']];
     A.results(S).forEach(function (r) {

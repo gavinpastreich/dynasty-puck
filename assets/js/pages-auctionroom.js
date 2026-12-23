@@ -25,7 +25,7 @@
   AU.me = function () { return (AU.v && AU.v.me) || (AU.conn && AU.conn.me) || { t: null, c: false }; };
   AU.isCm = function () { return !!AU.me().c; };
   AU.watching = function () { var m = AU.me(); return !!(AU.conn && AU.conn.mode === 'server' && AU.conn.token && !m.t && !m.c); };
-  function saveConn() { if (AU.conn) U.store.set(CK, AU.conn); else U.store.del(CK); }
+  function saveConn() { if (AU.conn) U.store.set(CK, AU.conn); else U.store.del(CK); if (AU.conn && AU.conn.mode === 'server' && AU.conn.token) U.store.set('aur_in', AU.conn.url); }   // aur_in: the server this device last signed in to
   // another tab of this browser signed in (or out): this one follows, rather than staying signed out until a reload
   window.addEventListener('storage', function (e) {
     if (!e.key || e.key.slice(-CK.length) !== CK) return;
@@ -50,7 +50,7 @@
       .then(function (r) {
         clearTimeout(tm);
         var ct = r.headers.get('content-type') || '';
-        return (/json/.test(ct) ? r.json() : r.text().then(function (t) { return { ok: r.ok, text: t }; })).then(function (j) {
+        return r.text().then(function (t) { return /json/.test(ct) ? A.fromServer(t) : { ok: r.ok, text: t }; }).then(function (j) {
           j = j && typeof j === 'object' ? j : { ok: r.ok };
           j.http = r.status;
           if (r.status === 401 && tok && !url && AU.conn && AU.conn.token === tok) signedOut(j.err);
@@ -148,7 +148,7 @@
       es.addEventListener('s', function (ev) {
         if (my !== gen) { es.close(); return; }
         es._last = Date.now();
-        var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+        var d; try { d = A.fromServer(ev.data); } catch (e) { return; }
         if (d.hb) es._hb = 1;
         backoff = 1000;
         if (setView(d.view, d.log, true) === 'reset') { es.close(); if (AU.es === es) AU.es = null; refresh(my).then(function (ok) { if (ok && my === gen) openStream(my); else if (my === gen) retry(my); }); return; }
@@ -1076,14 +1076,14 @@
       case 'miss': x = who + 'ran out of time to nominate'; break;
       case 'pass': x = who + 'passed'; break;
       case 'start': x = '▶️ The auction ' + esc(e.x === 'opened on schedule' ? 'opened' : 'started'); break;
-      case 'pause': x = /^Restored from a backup/.test(e.x || '') && bkAt(e.x) ? '⏪ The auction was put back to how it stood ' + esc(when(bkAt(e.x))) + ' (a backup), and paused' : '⏸️ Paused' + (e.x ? ': ' + esc(e.x) : ''); break;
+      case 'pause': x = /^Restored from a backup/.test(e.x || '') && bkAt(e.x) ? '⏪ The auction was put back to how it stood ' + esc(when(bkAt(e.x))) + ' (a backup), and paused' : (e.cm ? '⏸️ Commissioner paused the auction' : '⏸️ Paused') + (e.x && e.x !== 'Paused by the commissioner' ? ': ' + esc(e.x) : ''); break;
       case 'resume': x = '▶️ Resumed'; break;
       case 'end': x = '🏁 The auction is over'; break;
       case 'undo': x = '↩️ Commissioner undid the last bid on <b>' + esc(pn(e.p)) + '</b>' + (/: /.test(e.x || '') ? ': ' + esc(e.x.slice(e.x.indexOf(': ') + 2)) : ''); break;
       case 'void': x = '🚫 Commissioner took <b>' + esc(pn(e.p)) + '</b> down' + (e.x ? ': ' + esc(e.x) : ''); break;
       case 'unsold': x = '↩️ Commissioner ' + (e.fix ? 'corrected' : 'gave back') + ' the sale of <b>' + esc(pn(e.p)) + '</b>' + (e.x && !e.fix ? ': ' + esc(e.x) : ''); break;
       case 'reopen': x = '🔁 <b>' + esc(pn(e.p)) + '</b> is back up at ' + fm(e.a); break;
-      case 'clock': x = '⏱️ Commissioner set the clock on <b>' + esc(pn(e.p)) + '</b>'; break;
+      case 'clock': x = '⏱️ Commissioner set the clock on <b>' + esc(pn(e.p)) + '</b>' + (/^\d+ s left$/.test(e.x || '') ? ' to ' + (+e.x.split(' ')[0] ? A.secsTxt(+e.x.split(' ')[0]) : '0 sec') : ''); break;
       case 'team': x = '🛠️ ' + who + esc(e.x || ''); break;
       case 'set': x = '⚙️ Commissioner changed the settings: ' + esc(e.x || ''); break;
       case 'order': x = '🔢 Nomination order: ' + esc(e.x || ''); break;
@@ -2152,12 +2152,13 @@
       var url0 = cleanUrl(hsh.q.server || (AU.conn && AU.conn.url) || U.store.get('aur_url', '') || '');
       el.innerHTML = pageHead('🔑 Sign in & set up', 'Each team has its own password from the commissioner. Sign in once on each phone or computer; it stays signed in.') +
         '<div class="grid g2"><div class="card" id="aur-si"></div><div class="card" id="aur-pr0"></div></div><div class="card" id="aur-new" style="margin-top:12px"></div>';
-      var hello = null;
+      var hello = null, lastIn = U.store.get('aur_in', ''), devs = 0;
       function drawSignIn() {
         var c = AU.conn, box = U.qs('#aur-si', el), h = '<h2>Sign in</h2>';
         if (AU.watching()) h += '<p class="callout">👀 This device is watching <b>' + esc((AU.v && AU.v.settings.name) || c.url) + '</b> with a view-only link: it sees everything and can\'t bid. To take part, sign in as your team here. <span class="controls" style="margin-top:6px"><a class="btn sm" href="#/auction-room">Back to watching</a><button class="btn sm ghost" data-si="out">Stop watching</button></span></p>';
         if (c && c.mode === 'server' && c.token && !AU.watching()) {
           h += '<p>Signed in to <b>' + esc(c.url) + '</b> as ' + (c.me && c.me.t ? chip(c.me.t, true) : '<b>Commissioner</b>') + (c.me && c.me.c && c.me.t ? ' (with commissioner tools)' : '') + '.</p><p class="controls"><a class="btn primary" href="#/auction-room">Go to the room</a><button class="btn" data-si="out">Sign out</button><button class="btn ghost" data-si="outall">Sign out everywhere</button></p>';
+          if (c.me && c.me.t && devs) h += '<p class="small muted" id="aur-devs">' + (devs === 1 ? 'This is the only device signed in as your team.' : 'Your team is signed in on <b>' + devs + ' devices</b>, this one included. More than you know of? Change your password: it can sign the others out.') + '</p>';
           if (c.me && c.me.t) h += '<details><summary>Change my password</summary><form id="aur-pwf" class="aur-form"><label>Current password <input type="password" id="aur-p0" autocomplete="current-password"></label><label>New password (6+ characters) <input type="password" id="aur-p1" autocomplete="new-password"></label><label><input type="checkbox" id="aur-p2" checked> Sign out my other devices</label><p><button class="btn">Change</button></p></form></details>';
           if (c.me && c.me.c && !c.me.t) h += '<p class="small muted">Managing a team too? Sign out and sign in as your team, then unlock the commissioner tools with your commissioner password on the <a href="#/auction-admin">Commissioner</a> page: one sign-in does both.</p>';
           paint(box, h); return;
@@ -2165,7 +2166,7 @@
         h += '<form id="aur-cf" class="aur-form"><label>Auction server address <input type="url" id="aur-url" value="' + esc(url0) + '" placeholder="https://auction.example.com" autocomplete="url"></label><p><button class="btn">Check</button></p></form>';
         if (hello && hello.ok) {
           if (!hello.setup) h += '<p class="callout">This server has no auction set up yet. The commissioner sets it up below.</p>';
-          else h += '<p class="small muted">' + esc(hello.name) + ' · ' + esc({ setup: 'not open yet', live: 'open', done: 'over' }[hello.status] || hello.status) + '</p><form id="aur-lf2" class="aur-form"><label>Team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Password <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label><p><button class="btn primary">Sign in</button></p></form>';
+          else h += (hsh.q.server && lastIn && lastIn !== url0 ? '<p class="callout warn">This link is for a different server than the one this device used before (' + esc(lastIn) + '). Type your password only if the commissioner said the auction moved.</p>' : '') + '<p class="small muted">' + esc(hello.name) + ' · ' + esc({ setup: 'not open yet', live: 'open', done: 'over' }[hello.status] || hello.status) + '</p><form id="aur-lf2" class="aur-form"><label>Team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Password <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label><p><button class="btn primary">Sign in</button></p></form>';
         } else if (hello) h += '<p class="callout bad">' + esc(hello.err || 'That isn\'t an auction server') + '</p>';
         if (AU.err && AU.live === 'out') h += '<p class="small warn">' + esc(AU.err) + '.</p>';
         paint(box, h);
@@ -2241,11 +2242,14 @@
       // newer rosters from HQ after the page opened (live.js): the setup form is worked out again, unless it's been touched
       U.qs('#aur-new', el).addEventListener('input', function () { this.dataset.touched = 1; });
       AU.fresh = function () { var b = U.qs('#aur-new', el); if (!el.isConnected || !b || b.dataset.touched || U.qs('#aur-surl', b) === document.activeElement) return; var op = U.qs('details', b).open; delete b.dataset.drawn; drawNew(); U.qs('details', b).open = op; };
+      if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && AU.me().t) api('GET', '/api/me').then(function (j) { devs = +j.devices || 0; if (devs) drawSignIn(); });
       // a link from the commissioner (…#/auction-setup?server=…) checks the server straight away
       // a view-only link (…&watch=…): straight in, unless this device is already signed in as a team or the commissioner
       if (url0 && hsh.q.watch) {
         var mw = AU.me();
         if (AU.conn && AU.conn.token && AU.conn.url === cleanUrl(url0) && (mw.t || mw.c)) { U.toast('You\'re signed in already' + (mw.t ? ' as ' + tname(mw.t) : '')); location.hash = '#/auction-room'; return; }
+        // a link can name anybody's server: it doesn't end a team's sign-in here without asking
+        if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && (mw.t || mw.c) && !confirm('This link opens another auction server, view only: ' + cleanUrl(url0) + '\n\nIt signs this device out of ' + AU.conn.url + (mw.t ? ' (' + tname(mw.t) + ')' : '') + '. Open it anyway?')) { location.hash = '#/auction-room'; return; }
         api('POST', '/api/watch', { key: hsh.q.watch }, cleanUrl(url0), null).then(function (j) {
           if (!j.ok) { U.toast(j.err || 'That link didn\'t work', 7000); check(url0); return; }
           AU.conn = { mode: 'server', url: cleanUrl(url0), token: j.token, me: j.me }; saveConn(); AU.err = ''; AU.v = null; AU.start(); location.hash = '#/auction-board';

@@ -56,6 +56,7 @@ jobs:
       - run: node tools/test/auction_entry_browser_check.js
       - run: node tools/test/auction_turns_browser_check.js
       - run: node tools/test/auction_testnight_browser_check.js
+      - run: node tools/test/check_auction_security.js
       - name: A whole auction at full size (14 bot managers, 4 browsers, a server restart)
         run: node tools/test/auction_soak.js
 

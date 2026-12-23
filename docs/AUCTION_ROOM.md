@@ -306,25 +306,40 @@ the bids they made are in the history.
 - **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. It's shown once, so the
   commissioner sends it privately. It can be typed in any case, with or without the dash.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
+  The sign-in page says how many devices are signed in as the team.
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
-- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device.
+- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. If it's
+  lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
+  with the server stopped; see Everyday commands).
 - **View-only link** (Commissioner → Server → **👀 View-only link**): for a TV, a co-owner or a friend. Whoever opens it
   sees what every team sees (the players up, bids, prices, cap space, the chat) and can't bid, nominate, chat or see
   anyone's max bids or queue; the server refuses it, not just the page. It opens on the Board. The link is shown once;
   making a new one, or turning it off, signs out everyone who used the old one. A device already signed in as a team
   stays that team. At most 150 watching devices, 100 at once.
-- **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again for a
-  restore.
+- **Links to other servers**: a link names the server it opens, so anybody can write one. A view-only link to another
+  server asks before it ends a team's sign-in on the device; a sign-in link to a server the device hasn't used says so
+  beside the password box; and nothing a server sends can run as page code.
+- **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again to start
+  over (signed in as the commissioner).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
 - **Rate limits**:
   - 8 wrong passwords per team per 15 minutes;
-  - 40 wrong passwords per address per 15 minutes;
-  - 60 moves per device per 10 seconds;
+  - 40 wrong passwords per address per 15 minutes (all of a home's or a phone's IPv6 addresses count as one);
+  - 60 sign-ins per address per minute;
+  - 60 moves per device per 10 seconds, 150 per team, and at most 20 KB each (the commissioner's HQ update can be bigger);
   - 15 chat messages per team per minute.
-- **What it doesn't stop**: a manager who shares their password. Every move is logged with the team that made it.
+- **What it doesn't stop**:
+  - a manager who shares their password. Every move is logged with the team that made it;
+  - the commissioner signing in as a team that still uses its first password (they sent it), or whoever runs the server
+    reading its files or backups: max bids and queues are in them. No page or download shows either to the commissioner.
+    A team that wants to be sure changes its password;
+  - working out a max bid from the prices, as on any auction with max bids: a bid that loses at once says the leader's max
+    is at least that high, and of two equal maxes the first one set leads.
+- **Public as soon as it's done**: contract calls (the Contract calls page shows every team's), bids, nominations, the
+  chat, and every move of the commissioner's, in the history.
 
 ## Hosting (needed before the real auction)
 
@@ -376,6 +391,7 @@ sign-in are kept, but **don't update during the auction**.
 | Stop / start | `docker compose stop` / `docker compose up -d` |
 | Restore the latest backup | `docker compose stop auction && docker compose run --rm auction --restore latest && docker compose up -d` |
 | Replay check | `docker compose run --rm auction --verify` |
+| A new commissioner password (lost) | `docker compose stop auction && docker compose run --rm auction --new-commish-password && docker compose up -d` |
 
 **Off-machine copies.** Fill in the `RCLONE_` lines in `.env` for any storage rclone knows (Backblaze B2, S3, Google
 Drive, Dropbox, SFTP to another machine), then:
@@ -517,6 +533,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `--no-alerts` | `AUCTION_ALERTS=0` | no alerts with the room closed |
 | `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
+| `--new-commish-password` | | the commissioner's was lost: print a new one, then stop (with the server stopped) |
 | `--verify` | | replay the record file, compare it with the saved state, then stop |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop |
 

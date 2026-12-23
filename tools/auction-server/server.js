@@ -20,7 +20,8 @@
      alive           the time the server last ran: after a gap of more than --down-pause-secs (default 60) at a
                      start, the auction is paused at that time, so nobody loses a lot while the server was down
 
-   Other flags: --new-setup-key (print a new setup key, for starting over), --verify (replay and compare, then stop),
+   Other flags: --new-setup-key (print a new setup key, for starting over), --new-commish-password (the commissioner's was
+   lost: print a new one, then stop; run it with the server stopped), --verify (replay and compare, then stop),
    --restore <backups/file.json|latest> (go back to a backup, then stop), --backup-cmd '<shell>' (run after each
    backup with AUCTION_BACKUP set to the file, to copy it off the machine), --site (also serve the HQ site from the
    repository, so the room is at http://host:port/#/auction-room).
@@ -57,6 +58,7 @@ const BACKUP_MS = Math.max(1000, +arg('--backup-every-ms', 600000));
 const TICK_MS = Math.max(100, +arg('--tick-ms', 1000));
 const SESSION_DAYS = 120, SESSIONS_PER_TEAM = 30;
 
+process.umask(0o077);   // the auction's files (max bids are in them) are for this account only
 fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true, mode: 0o700 });
 const F = (n) => path.join(DIR, n);
 let lastBackupV = 0, lastBackupAt = 0;   // the last timed backup (set before anything can call backup())
@@ -114,6 +116,12 @@ if (flag('--verify')) {
   const okSame = JSON.stringify(strip(R)) === JSON.stringify(strip(cur)), bad = A.audit(R);
   console.log((okSame ? '✅' : '❌') + ' replaying ' + lines.length + ' records ' + (okSame ? 'rebuilds state.json exactly' : 'does NOT match state.json') + '; sums: ' + (bad.length ? bad.join('; ') : 'fine'));
   process.exit(okSame && !bad.length ? 0 : 1);
+}
+if (flag('--new-commish-password')) {   // the commissioner's was lost, and no device is signed in with it
+  if (!acc.commish) { console.error('No auction is set up in ' + DIR + ': the commissioner password is chosen at the setup'); process.exit(1); }
+  const pw = newPassword() + '-' + newPassword(); acc.commish = setPw(pw);
+  Object.keys(acc.sessions).forEach((k) => { const s = acc.sessions[k]; if (s.c && s.t) s.c = false; else if (s.c) delete acc.sessions[k]; });
+  saveAcc(); console.log('NEW COMMISSIONER PASSWORD: ' + pw + ' (every device that had the commissioner\'s tools needs it now)'); process.exit(0);
 }
 const RESTORE = arg('--restore', '');
 if (RESTORE) {
@@ -337,7 +345,14 @@ function ipOf(req) {
     if (hv) ip = hv;
     else if (x.length) ip = x[Math.max(0, x.length - PROXY_HOPS)];
   }
-  return ip.replace(/^::ffff:/, '').slice(0, 64);
+  return ip.replace(/^::ffff:/i, '').slice(0, 64);
+}
+// what the limits count: the address, or for IPv6 its /64 (one home or phone has the whole /64 to pick addresses from)
+function netOf(ip) {
+  if (ip.indexOf(':') < 0) return ip;
+  const h = ip.split('%')[0].split('::'), a = h[0] ? h[0].split(':') : [], b = h[1] ? h[1].split(':') : [];
+  while (h.length > 1 && a.length + b.length < 8) a.push('0');
+  return a.concat(b).slice(0, 4).map((x) => (parseInt(x, 16) || 0).toString(16)).join(':') + '::/64';
 }
 function cors(req, res) {
   const o = req.headers.origin;
@@ -363,7 +378,7 @@ function body(req, max) {
       n += d.length; if (n > max) { over = true; parts.length = 0; reject(Object.assign(new Error('Too big'), { code: 413 })); return; }
       parts.push(d);
     });
-    req.on('end', () => { if (over) return; try { const v = n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
+    req.on('end', () => { if (over) return; if (req.sid && !acc.sessions[req.sid]) { reject(Object.assign(new Error('Your sign-in ended: sign in again'), { code: 401 })); return; } try { const v = n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
     req.on('error', reject);
   });
 }
@@ -409,7 +424,7 @@ const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr:
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
-  'GET /api/status': (req, res, sess, ip) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip, status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S._rn || 0 : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
+  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S.seq : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -447,6 +462,7 @@ const routes = {
     if (!S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
     const team = typeof b.team === 'string' ? b.team : '', isC = team === '*commish*';
     if (!isC && !Object.prototype.hasOwnProperty.call(acc.teams, team)) return send(res, 400, { ok: false, err: 'Pick your team' });
+    if (limited('login:' + ip, 60, 60000)) return send(res, 429, { ok: false, err: 'Too many sign-ins from here: wait a minute' });   // each one is slow to check, for every room
     const kT = 'pw:' + ip + ':' + team, kIp = 'pwip:' + ip;
     if (peek(kT, 8, 9e5) || peek(kIp, 40, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords from here: wait 15 minutes, or ask the commissioner for a new one' });
     const good = isC ? pwOk(acc.commish, b.password) : pwOk(acc.teams[team], b.password);
@@ -505,7 +521,7 @@ const routes = {
   },
   'GET /api/me': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
-    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : sess.w ? 'Watching (view only)' : 'Commissioner' });
+    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : sess.w ? 'Watching (view only)' : 'Commissioner', devices: sess.t ? Object.keys(acc.sessions).filter((k) => acc.sessions[k].t === sess.t).length : undefined });
   },
   'GET /api/state': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
@@ -521,9 +537,10 @@ const routes = {
   'POST /api/act': async (req, res, sess, ip) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
     if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link: sign in as your team to take part' });
-    if (limited('act:' + sess.sid, 60, 10000)) return send(res, 429, { ok: false, err: 'Slow down: too many moves in a few seconds' });   // a runaway script, not a person
-    const b = await body(req, 512000), a = b && b.a;
+    if (limited('act:' + sess.sid, 60, 10000) || (sess.t && limited('actT:' + sess.t, 150, 10000))) return send(res, 429, { ok: false, err: 'Slow down: too many moves in a few seconds' });   // a runaway script, not a person
+    const b = await body(req, sess.c ? 512000 : 20000), a = b && b.a;   // every move is kept for good: a team's are short (a full queue is about 5 KB)
     if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
+    delete a.auto; delete a.back;   // "the server paused it" is the server's to say
     if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
     // a move sent again with the same id (the answer was lost, so the browser tried again): the first answer, not a second move
     const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? sess.sid + ':' + b.mid.slice(0, 64) : null;
@@ -647,8 +664,8 @@ const routes = {
   },
   'GET /api/backups': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    const all = backupsByTime().reverse().slice(0, 100).map((x) => { const st = fs.statSync(path.join(DIR, 'backups', x)); return { file: x, at: st.mtimeMs, size: st.size }; });
-    send(res, 200, { ok: true, backups: all, records: S ? S._rn || 0 : 0 });
+    const all = backupsByTime().reverse().slice(0, 100).map((x) => { const st = fs.statSync(path.join(DIR, 'backups', x)); return { file: x, at: st.mtimeMs, size: Math.ceil(st.size / 10240) * 10240 }; });   // (counts and sizes here are the history's, or rounded: private max bids are saved too)
+    send(res, 200, { ok: true, backups: all, records: S ? S.seq : 0 });
   },
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
   'POST /api/restore': async (req, res, sess) => {
@@ -666,7 +683,7 @@ const routes = {
     const X = JSON.parse(JSON.stringify(S)); delete X._rn;
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
-    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq;
+    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq; X.log = X.log.map(A.noG); X.ng = 0;
     X.note = 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }
@@ -685,7 +702,7 @@ function serveSite(req, res, pathname) {
     fs.stat(real, (e1, st) => {
       if (e1 || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
       res.writeHead(200, { 'Content-Type': MIME[path.extname(real)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
-      fs.createReadStream(real).pipe(res);
+      require('stream').pipeline(fs.createReadStream(real), res, () => {});   // closes the file when the visitor leaves part way; an error ends the answer, not the server
     });
   });
 }
@@ -693,7 +710,7 @@ function serveSite(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { ok: false, err: 'Bad address' }); }
-  const ip = ipOf(req);
+  const ip = netOf(ipOf(req));
   if (!ip) return send(res, 400, { ok: false, err: 'No address' });
   if (u.pathname.startsWith('/api/')) {
     cors(req, res);
@@ -704,9 +721,10 @@ const server = http.createServer(async (req, res) => {
     const needsAuction = !/^(GET \/api\/(hello|status)|POST \/api\/(setup|login))$/.test(req.method + ' ' + u.pathname);
     if (needsAuction && !S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
     const sess = sessionOf(req);
-    if (!sess) res.goneWhy = goneWhy(req);
+    if (sess) req.sid = sess.sid;   // (checked again once the body is in: the device may have been signed out meanwhile)
+    else res.goneWhy = goneWhy(req);
     try { await h(req, res, sess, ip, u.searchParams); }
-    catch (e) { if (!res.headersSent) send(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { ok: false, err: e.code ? e.message : 'Server error' }); if (!e.code) console.error(e.stack || e); }
+    catch (e) { const mine = typeof e.code === 'number'; if (!res.headersSent) send(res, mine ? e.code : 500, { ok: false, err: mine ? e.message : 'Server error' }); if (!mine && e.code !== 'ECONNRESET') console.error(e.stack || e); }   // (a file error's own words name the server's folders: they go in the log)
     return;
   }
   if (SITE && (req.method === 'GET' || req.method === 'HEAD')) return serveSite(req, res, u.pathname);
