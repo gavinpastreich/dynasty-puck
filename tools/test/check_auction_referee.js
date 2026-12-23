@@ -5,6 +5,7 @@
    team's money, open spots and highest bid, nominations and turns, sales (years and pay), and at the end the same results export.
    Then the ways the commissioner runs it after the real auction: on the server's folder and on one downloaded file. And it has to
    notice faults planted here, or its yes means nothing.
+   GitHub's run after a push plays more of them, other ones every time (REFEREE_COUNT, RANDOM_FROM: auction-checks.yml).
    Usage: node tools/test/check_auction_referee.js [--count 24] [--seed 1] [--keep]   (under a minute; needs python3) */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -14,7 +15,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const node = (f, ...a) => { const r = cp.spawnSync(process.execPath, [path.join(HERE, f), ...a.map(String)], { encoding: 'utf8' }); ok(r.status === 0, f + ' ' + a.join(' ') + ': ' + (r.stderr || r.stdout).slice(-400)); };
 const referee = (...f) => { const r = cp.spawnSync('python3', [path.join(HERE, 'auction_referee.py'), ...f], { encoding: 'utf8', maxBuffer: 1 << 28 }); return { ok: r.status === 0, out: (r.stdout || '') + (r.stderr || (r.error && r.error.message) || '') }; };
 const J = JSON.stringify, lines = (f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)), put = (f, rows) => { fs.writeFileSync(f, rows.map(J).join('\n') + '\n'); return f; };
-const COUNT = num('--count', 24), SEED = num('--seed', 1), T = path.join(DIR, 'traces');
+const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--seed', +process.env.RANDOM_FROM || 1), T = path.join(DIR, 'traces');
 
 // the auctions: random ones, and mocks by next summer's setup (the defaults, turns, a live night, tiers, every kind of correction)
 node('check_auction_random.js', '--dump', T, '--count', COUNT, '--from', SEED);

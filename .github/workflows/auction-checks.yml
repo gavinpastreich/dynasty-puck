@@ -37,10 +37,12 @@ jobs:
           node-version: '22'
       - run: >-
           node tools/test/all.js check_auction_core check_auction_random check_auction_mocks check_auction_days check_auction_server
-          check_auction_crash check_auction_alerts check_auction_testnight --jobs=2 --retry --status=result.txt | tee out.txt || true
-        # five minutes of random auctions, other ones with every push (the usual 40 seconds are always the same 170)
+          check_auction_crash check_auction_alerts check_auction_testnight check_auction_referee --jobs=2 --retry --status=result.txt | tee out.txt || true
+        # five minutes of random auctions, other ones with every push (the usual 40 seconds are always the same 170), and 80 of
+        # them played again by the referee, who knows the rules from the documents only
         env:
           RANDOM_SECS: 300
+          REFEREE_COUNT: 80
           RANDOM_FROM: ${{ github.run_number }}0000
       - name: Say how it went
         if: always()
