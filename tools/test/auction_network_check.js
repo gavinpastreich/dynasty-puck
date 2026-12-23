@@ -10,6 +10,7 @@
    - fourteen rooms asking every few seconds from one address: what that costs the server.
    Usage: node tools/test/auction_network_check.js   (ports from PORT, 8951 by default; ONLY=sleep,clock runs some; V=1 prints all) */
 'use strict';
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright'), http = require('http'), cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const REPO = path.resolve(__dirname, '../..'), PORT = +(process.env.PORT || 8951), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-net-')), ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const URL0 = 'http://127.0.0.1:' + PORT, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now();
@@ -99,7 +100,7 @@ function net(port) {
     o = o || {}; const n = o.net || await net(++nport); if (!o.net) nets.push(n); if (o.streams) n.streams = o.streams;
     const c = o.ctx || await B.newContext(Object.assign({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: o.sw ? 'allow' : 'block' }, o.opt)), g = await c.newPage();
     g.setDefaultTimeout(45000); g.net = n; g.ctx = c;
-    g.on('pageerror', (e) => errs.push(team + ': ' + e.message)); g.on('dialog', (d) => d.accept());
+    g.on('pageerror', (e) => errs.push(team + ': ' + e.message)); onAsk(g, (d) => d.accept());
     if (o.before) await o.before(g);
     if (!o.ctx && !o.noConn) await c.addInitScript((x) => { try { ['dp_', 'dps_'].forEach((k) => { if (!localStorage.getItem(k + 'aur_conn')) localStorage.setItem(k + 'aur_conn', JSON.stringify(x)); }); } catch (e) { /* storage blocked */ } }, { mode: 'server', url: n.url, token: o.token || (await call('POST', '/api/login', null, { team, password: su.passwords[team] })).token, me: { t: team, c: false } });
     await g.goto(n.url + '/#/' + (o.at || 'auction-room'), { waitUntil: 'commit' });

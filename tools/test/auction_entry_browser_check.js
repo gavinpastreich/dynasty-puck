@@ -1,6 +1,7 @@
 // node tools/test/auction_entry_browser_check.js   (needs Playwright; PORT=8861 by default)
 // After the auction: the Results page's "Enter on Fantrax" checklist. Every contract won or kept, by team, ticked off by
 // the commissioner on any device, checked against Fantrax's rosters once HQ reads the new season's league.
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -18,7 +19,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})); await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 }).catch(() => {});
     const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
-    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); pg.on('dialog', (d) => d.accept()); return pg;
+    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); onAsk(pg, (d) => d.accept()); return pg;
   };
   const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };
   const until = (pg, fn, arg) => pg.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);

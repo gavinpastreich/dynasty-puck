@@ -1,0 +1,21 @@
+// Answers the site's own questions (ui.ask in assets/js/ui.js) the way page.on('dialog') answers a browser's confirm() and prompt():
+//   const onAsk = require('./ask_kit');
+//   onAsk(page, (d) => { said.push(d.message()); d.accept(); });        // d.type(), d.message(), d.defaultValue(), d.accept(text), d.dismiss()
+// The buttons are really clicked, a moment later, since the site ignores the second tap of a double tap. Call it before the page
+// is opened; the browser's own pop-ups go to the same function.
+'use strict';
+module.exports = function (pg, fn) {
+  pg.on('dialog', fn);
+  pg.exposeFunction('__ask', (q) => new Promise((done) => fn({
+    type: () => q.def === null ? 'confirm' : 'prompt', message: () => q.text, defaultValue: () => q.def || '',
+    accept: (v) => { done({ v: v === undefined ? q.def : v }); return Promise.resolve(); }, dismiss: () => { done(null); return Promise.resolve(); },
+  }))).catch(() => {});
+  pg.addInitScript(() => {
+    const seen = async (n) => {
+      const i = n.querySelector('input'), t0 = Date.now(), say = (s) => (n.querySelector(s) || {}).textContent || '', r = await window.__ask({ text: [say('h2'), say('p')].filter(Boolean).join('\n'), def: i ? i.value : null });
+      await new Promise((f) => setTimeout(f, Math.max(0, 330 - (Date.now() - t0)))); if (!n.open) return;
+      if (r && i && r.v !== null) i.value = r.v; n.querySelector(r ? '[value="ok"]' : '[value="no"]').click();
+    };
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeName === 'DIALOG' && n.classList.contains('ask')) setTimeout(() => seen(n), 0); }))).observe(document, { childList: true, subtree: true });
+  }).catch(() => {});
+};

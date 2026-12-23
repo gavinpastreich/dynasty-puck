@@ -1,6 +1,7 @@
 // What the page checks share (links_check.js, monkey_check.js, agree_check.js): a browser on the built site with
 // nothing fetched from outside, and "wait until this page has finished drawing itself".
 //   DP_ROOT=path      test another copy of the site (a built site, another checkout)
+const onAsk = require('./ask_kit');
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = path.resolve(process.env.DP_ROOT || path.join(__dirname, '..', '..'));
@@ -20,7 +21,7 @@ async function open(opts) {
   const page = await ctx.newPage(), errs = [];
   page.on('pageerror', (e) => errs.push('page error: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text()); });
-  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  onAsk(page, (d) => d.dismiss().catch(() => {}));
   await page.goto(URL0 + '#/' + (opts.first || 'rules'));
   await page.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: 20000 });
   return { browser, ctx, page, errs };

@@ -434,6 +434,40 @@
     setTimeout(function () { var b = U.qs('#modal-close'); if (b && bg.classList.contains('open') && !bg.contains(document.activeElement)) b.focus(); }, 30);
     return body;
   };
+  // A question with a yes and a no, or one line to type, over whatever is open (a <dialog>, so also over ui.modal). The browser's own
+  // confirm() and prompt() aren't used: they stop the page's clocks, and after a few of them a browser offers to show no more,
+  // which answers every later question with "no" without a word. The words up to the first "?" (or line end) are the heading.
+  //   ui.ask('Clear it? It stops bidding.', 'Clear it').then(function (yes) { … })         yes: true or null
+  //   ui.ask('Undo the bid? …', 'Undo it', { input: '', label: 'Reason' }).then(…)         the text, or null when cancelled
+  //   { careful: true }: the "no" has the keyboard's focus, not the "yes"
+  ui.ask = function (msg, ok, o) {
+    o = o || {};
+    var typed = o.input !== undefined, d = document.createElement('dialog');
+    if (!d.showModal) return Promise.resolve(typed ? window.prompt(msg + (o.label ? '\n\n' + o.label : ''), o.input) : window.confirm(msg) || null);
+    var m = /^([^?\n]{1,140}\?|[^\n]+)\s*([\s\S]*)$/.exec(String(msg)) || [0, msg, ''], old = U.qs('dialog.ask'), t0 = Date.now(), mark = DP.focusMark ? DP.focusMark(document.body) : null;
+    if (old) old.close('no');
+    d.className = 'ask'; d.setAttribute('aria-labelledby', 'ask-t'); if (m[2]) d.setAttribute('aria-describedby', 'ask-m');
+    d.innerHTML = '<form method="dialog"><h2 id="ask-t">' + U.esc(m[1]) + '</h2>' + (m[2] ? '<p id="ask-m">' + U.esc(m[2]) + '</p>' : '') +
+      (typed ? '<label>' + U.esc(o.label || '') + ' <input type="text" maxlength="200" autocomplete="off"' + (o.num ? ' inputmode="decimal"' : '') + '></label>' : '') +
+      '<div class="controls"><button class="btn primary" value="ok">' + U.esc(ok || 'OK') + '</button><button class="btn ghost" value="no" formnovalidate>' + U.esc(o.no || 'Cancel') + '</button></div></form>';
+    document.body.appendChild(d);
+    var inp = U.qs('input', d), yes = U.qs('[value="ok"]', d);
+    if (inp) inp.value = o.input == null ? '' : o.input;
+    return new Promise(function (done) {
+      var away = function () { d.close('no'); };
+      // the second tap of a double tap, or a key held down, isn't an answer
+      d.addEventListener('click', function (e) { if (Date.now() - t0 < 300 && e.target.closest('button')) e.preventDefault(); else if (e.target === d) { var r = d.getBoundingClientRect(); if (e.clientX && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close('no'); } });
+      d.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && e.repeat) e.preventDefault(); });   // (Escape closes this one, not the dialog under it)
+      window.addEventListener('hashchange', away);
+      d.addEventListener('close', function () {
+        window.removeEventListener('hashchange', away); d.remove();
+        var a = document.activeElement; if (mark && DP.focusBack && (!a || a === document.body)) DP.focusBack(mark, document.body);   // the page was redrawn under it
+        done(d.returnValue === 'ok' ? (typed ? inp.value : true) : null);
+      });
+      d.showModal(); d.returnValue = 'no';
+      (inp || (o.careful ? U.qs('[value="no"]', d) : yes)).focus(); if (inp) inp.select();
+    });
+  };
   ui.closeModal = function (keepHistory) { // keepHistory === true: the history already moved (Back pressed, or a link followed)
     var bg = U.qs('#modal-bg'), was = bg.classList.contains('open');
     bg.classList.remove('open'); document.body.style.overflow = '';

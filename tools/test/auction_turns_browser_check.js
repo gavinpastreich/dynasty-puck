@@ -3,6 +3,7 @@
 // is on every page, who's next, a turn that runs out (a queue set for that included), the turn handed over, a team with no
 // spots, nobody left who can nominate. Then going back to a backup from the Commissioner page with people in the room, and the end:
 // everyone full, ended, totals, reopened.
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -21,7 +22,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    pg.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+    onAsk(pg, (d) => { dialogs.push(d.message()); d.accept(); });
     return pg;
   };
   const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };

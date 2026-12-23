@@ -4,6 +4,7 @@
    runs against servers this script starts on this machine. Each part is a hole that was found and closed.
    Usage: node tools/test/check_auction_security.js [first port, default 8960]   (about half a minute) */
 'use strict';
+const onAsk = require('./ask_kit');
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), http = require('http');
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
@@ -184,7 +185,7 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     });
     await new Promise((r) => evil.listen(PORT + 1, '127.0.0.1', r));
     const EV = 'http://127.0.0.1:' + (PORT + 1), browser = await chromium.launch(), pg = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block' })).newPage(), asked = [];
-    let yes = false, reps = 0; pg.on('dialog', (d) => { asked.push(d.message()); if (yes) d.accept(); else d.dismiss(); });
+    let yes = false, reps = 0; onAsk(pg, (d) => { asked.push(d.message()); if (yes) d.accept(); else d.dismiss(); });
     try {
       // the setup link holds the setup key: the form gets it, the address bar (and what's shared from it) doesn't keep it
       await pg.goto(URL0 + '/#/auction-setup?server=' + encodeURIComponent(URL0) + '&key=the-setup-key&test=1'); await pg.waitForSelector('#aur-skey', { state: 'attached' });

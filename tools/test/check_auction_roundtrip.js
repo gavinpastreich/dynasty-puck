@@ -5,6 +5,7 @@
 // team's cap space is what the auction left it with, and the "Enter on Fantrax" list checks itself.
 // The build reads no NHL site here: its cache is filled from data/league.js (last season's lines = this season so far;
 // shot attempts are stand-ins; nothing of it is published).
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), path = require('path'), http = require('http'), vm = require('vm'), os = require('os');
@@ -82,7 +83,7 @@ function build(dir) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }); await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     const pg = await ctx.newPage(); pg.setDefaultTimeout(20000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
-    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); pg.on('dialog', (d) => d.accept()); return pg;
+    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); onAsk(pg, (d) => d.accept()); return pg;
   };
   const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };
   const cm = await mk('cm', URL0), act = (a) => cm.evaluate((x) => DP.AU.act(x).then((r) => (r.ok ? '' : r.err)), a);

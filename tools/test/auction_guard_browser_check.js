@@ -3,6 +3,7 @@
 // calls that leave a team over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in
 // people's own words, sales corrected in one move, undone bids and taken-back sales announced as that, clock changes
 // since the last visit, the view-only link, and the Nominate list on a computer.
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -20,7 +21,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    pg.on('dialog', (d) => { dialogs.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(pg._say === undefined ? d.defaultValue() : pg._say); });
+    onAsk(pg, (d) => { dialogs.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(pg._say === undefined ? d.defaultValue() : pg._say); });
     // every pop-up line the page showed
     await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast, .toast, .toasts')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
     return pg;

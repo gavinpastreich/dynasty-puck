@@ -1,5 +1,6 @@
 // node tools/test/auction_rules_browser_check.js   (needs Playwright; PORT=8817 by default; screenshots go to a temp folder)
 // bid rules set before the start, the cap going in, results and exports: against a real auction server serving the site
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -21,7 +22,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     // a refused move (a rule said no) comes back 409: expected here, the test makes some on purpose
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    pg.on('dialog', (d) => { dialogs.push(d.message()); d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined); });
+    onAsk(pg, (d) => { dialogs.push(d.message()); d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined); });
     return pg;
   };
   const cm = await mk('cm');

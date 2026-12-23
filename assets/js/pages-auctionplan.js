@@ -67,12 +67,12 @@
         if (d.cx === 'more') { f.n = 999; draw(); return; }
         if (d.centry) { entryModal(d.centry); return; }
         if (d.cx === 'rest') restOf(v, AU.me().t, b);
-        else if (d.cx === 'restall') { var L = v.calls.filter(function (c) { return c.pick == null; }); if (confirm('Enter HQ\'s projected call for the ' + L.length + ' not made yet? Each can still be changed until the auction opens.')) send({ type: 'cm.calls', picks: L.map(function (c) { return { pid: c.id, y: c.proj }; }) }, plural(L.length, 'call') + ' entered', b); }
+        else if (d.cx === 'restall') { var L = v.calls.filter(function (c) { return c.pick == null; }); ui.ask('Enter HQ\'s projected call for the ' + L.length + ' not made yet? Each can still be changed until the auction opens.', 'Enter them').then(function (y) { if (y) send({ type: 'cm.calls', picks: L.map(function (c) { return { pid: c.id, y: c.proj }; }) }, plural(L.length, 'call') + ' entered', b); }); }
         else if (d.cx === 'copy') { var rows = A.callSheet(AU.state()); U.copy(A.toTsv(rows), (rows.length - 1) + ' calls copied: paste them into cell A1 of an empty sheet tab'); }
         else if (d.cx === 'csv') U.download('contract-calls.csv', A.toCsv(A.callSheet(AU.state())), 'text/csv');
         else if (d.cx === 'paste') pasteModal();
         else if (d.cx === 'deadline') deadlineModal();
-        else if (d.cx === 'close') { if (confirm('Close the teams\' contract calls now? You can still enter and change them, or open them again.')) h.act({ type: 'cm.settings', patch: { callsBy: Math.floor(AU.now()) } }, 'Closed: only you can change calls now', b); }
+        else if (d.cx === 'close') { ui.ask('Close the teams\' contract calls now? You can still enter and change them, or open them again.', 'Close them').then(function (y) { if (y) h.act({ type: 'cm.settings', patch: { callsBy: Math.floor(AU.now()) } }, 'Closed: only you can change calls now', b); }); }
         else if (d.cx === 'open') h.act({ type: 'cm.settings', patch: { callsBy: 0, callsWho: 'teams' } }, 'Open to every team until the auction starts', b);
         else if (d.cx === 'start') AU.startNow(b);
       });
@@ -82,7 +82,9 @@
   // HQ's projected call for each one the team hasn't made, one after another
   function restOf(v, me, b) {
     var L = v.calls.filter(function (c) { return c.t === me && c.pick == null; });
-    if (!L.length || !confirm('Use HQ\'s projected call for these?\n\n' + L.map(function (c) { return c.n + ': ' + projTxt(c); }).join('\n') + '\n\nYou can still change each one.')) return;
+    if (L.length) ui.ask('Use HQ\'s projected call for these?\n\n' + L.map(function (c) { return c.n + ': ' + projTxt(c); }).join('\n') + '\n\nYou can still change each one.', 'Use them').then(function (y) { if (y) useProj(L, b); });
+  }
+  function useProj(L, b) {
     b.disabled = true;
     L.reduce(function (p, c) { return p.then(function (ok) { return ok ? AU.act({ type: 'call', pid: c.id, y: c.proj }).then(function (r) { if (!r.ok) U.toast(r.err, 6000); return r.ok; }) : false; }); }, Promise.resolve(true)).then(function (ok) { b.disabled = false; if (ok) U.toast(plural(L.length, 'call') + ' made'); });
   }
@@ -133,8 +135,8 @@
   // sends the commissioner's call or calls; "anyway" is asked when a team would go over
   function send(a, ok, btn) {
     return h.act(a, ok, btn).then(function (r) {
-      if (!r.ok && /anyway/.test(r.err || '') && confirm(r.err.replace(/: tick "anyway" to do it/, '') + '\n\nDo it anyway?')) { a.force = true; return h.act(a, ok, btn); }
-      return r;
+      if (r.ok || !/anyway/.test(r.err || '')) return r;
+      return ui.ask('Do it anyway? ' + r.err.replace(/: tick "anyway" to do it/, ''), 'Do it anyway', { careful: true }).then(function (y) { if (!y) return r; a.force = true; return h.act(a, ok, btn); });
     });
   }
   function entryModal(pid) {
@@ -178,8 +180,8 @@
         var picks = diff.map(function (p) { var x = { pid: p.pid, y: p.y }; if (p.a != null) x.a = p.a; return x; }), wait = 0;
         U.qsa('[data-need]', out).forEach(function (s) { if (s.value) picks.push({ pid: s.dataset.need, y: +s.value }); else wait++; });
         if (!picks.length) { U.toast('Pick the years first'); return; }
-        if (wait && !confirm(plural(wait, 'player') + ' still need years and will be left as they are. Enter the other ' + picks.length + '?')) return;
-        send({ type: 'cm.calls', picks: picks }, plural(picks.length, 'call') + ' entered', U.qs('#aur-pxok')).then(function (x) { if (x.ok) ui.closeModal(); });
+        var enter = function () { send({ type: 'cm.calls', picks: picks }, plural(picks.length, 'call') + ' entered', U.qs('#aur-pxok')).then(function (x) { if (x.ok) ui.closeModal(); }); };
+        if (wait) ui.ask('Enter the other ' + picks.length + '? ' + plural(wait, 'player') + ' still ' + (wait === 1 ? 'needs' : 'need') + ' years and will be left as they are.', 'Enter them').then(function (y) { if (y) enter(); }); else enter();
       });
     });
     function tail(r, odd, same) {

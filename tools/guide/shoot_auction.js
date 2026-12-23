@@ -3,6 +3,7 @@
 // Starts its own auction server on a throwaway folder, sets up an auction from HQ's data, signs two managers in on phones
 // and the commissioner on another, plays a few moves and captures each card. No password or key is ever on screen in a
 // shot: the setup and password lists are never captured, and the sign-in form is captured empty.
+const onAsk = require('../test/ask_kit');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -19,7 +20,7 @@ let srv = null;
   const PHONE = { width: 390, height: 844 };
   const phone = async (o) => {
     const ctx = await browser.newContext(Object.assign({ viewport: PHONE, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', timezoneId: 'America/New_York' }, o || {}));
-    const pg = await ctx.newPage(); pg.setDefaultTimeout(12000); pg.on('dialog', (d) => d.accept(d.defaultValue())); return pg;
+    const pg = await ctx.newPage(); pg.setDefaultTimeout(12000); onAsk(pg, (d) => d.accept(d.defaultValue())); return pg;
   };
   const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); await pg.waitForTimeout(300); };
   const until = (pg, fn, arg) => pg.waitForFunction(fn, arg, { timeout: 9000 });

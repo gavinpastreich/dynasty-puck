@@ -10,6 +10,7 @@
 // hometown discounts), every browser agrees with the server, the results export matches, and replaying the records
 // rebuilds the same auction (--verify).
 'use strict';
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -69,7 +70,7 @@ async function call(method, p, tok, body) {
     const pg = await ctx.newPage();
     pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|assets\.nhle|ERR_CONNECTION_REFUSED|net::ERR/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    pg.on('dialog', (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
+    onAsk(pg, (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
     // long tasks (over 50 ms) while the room is open: what a manager feels as a stuck page
     await pg.addInitScript(() => {
       window.__long = [];

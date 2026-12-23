@@ -4,6 +4,7 @@
 // plain bids vs max bids, a max with no room, "since you were last here", alerts with the room closed (notifications on
 // the phone through a stand-in push service, email with a code through a stand-in mail server), pauses, the overnight
 // stop, and Results on a phone
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -36,7 +37,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ctx.on('page', (pg) => {
       pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
       pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-      pg.on('dialog', (d) => d.accept());
+      onAsk(pg, (d) => d.accept());
     });
     return ctx;
   };

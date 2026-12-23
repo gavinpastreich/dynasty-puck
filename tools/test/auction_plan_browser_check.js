@@ -3,6 +3,7 @@
 // contract calls (made, changed, entered by the commissioner, pasted from a sheet, defaults at the start), the clocks
 // changed on one device and followed on the others (open settings form included), HQ's changes brought in, the
 // nomination queue (private, and working with the manager's page closed), the market page, the kept contracts' export.
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -23,7 +24,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     const pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    pg.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+    onAsk(pg, (d) => { dialogs.push(d.message()); d.accept(); });
     return pg;
   };
   const go = async (pg, r, sel) => { await pg.evaluate((x) => { location.hash = '#/' + x; }, r); await pg.waitForSelector(sel); };

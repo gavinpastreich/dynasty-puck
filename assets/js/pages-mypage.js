@@ -393,8 +393,9 @@
       U.qs('#mp-share', el).addEventListener('click', function () { var url = location.href.split('#')[0] + '#/mypage?l=' + DP.encodeLayout(L); U.copy(url, 'Link copied. Open it on another device (or send it to a leaguemate) to use this layout.'); });
       U.qs('#mp-preset', el).addEventListener('change', function (e) {
         var k = e.target.value; if (!k) return;
-        if (hasOwn && L.w.length && !confirm('Replace your page with the "' + PRESETS[k].name + '" preset?')) { e.target.value = ''; return; }
-        L = fromPreset(k); commit(false);
+        if (!hasOwn || !L.w.length) { L = fromPreset(k); commit(false); return; }
+        e.target.value = '';
+        ui.ask('Replace your page with the "' + PRESETS[k].name + '" preset?', 'Replace it').then(function (y) { if (y) { L = fromPreset(k); commit(false); } });
       });
       U.qs('#mp-add', el).addEventListener('click', function () {
         var gal = U.qs('#mp-gal', el); if (!gal.hidden) { gal.hidden = true; return; }

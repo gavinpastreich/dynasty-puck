@@ -398,8 +398,8 @@
     // it would go up within a second: said first
     var now = function (on) { return on === 'now' && v.status === 'live' && !v.paused && !A.canNominate(S, me, AU.now()); };
     if (q.items.length || q.on) {
-      if (now(q.on) && !confirm('You can nominate now, so ' + pn(pid) + ' goes up straight away at ' + fm(v.settings.minBid) + '. Put him up?')) return;
-      add(q.on); return;
+      if (now(q.on)) upNow(pid, v.settings.minBid, function () { add(q.on); }); else add(q.on);
+      return;
     }
     // the first one: how the queue should work, asked once
     var turns = v.settings.nomMode === 'turns';
@@ -409,8 +409,8 @@
       '<button type="button" class="btn" data-qm="">Just keep the list: I\'ll nominate myself</button></div><p class="small muted">Each opens at the minimum bid (' + fm(v.settings.minBid) + ') unless you type another, and any max bid you set on him goes in with him. Change this any time under the queue.</p>');
     U.qsa('[data-qm]').forEach(function (b) { b.addEventListener('click', function () {
       var on = b.dataset.qm;
-      if (now(on) && !confirm('You can nominate now, so ' + pn(pid) + ' goes up straight away at ' + fm(v.settings.minBid) + '. Put him up?')) return;
-      ui.closeModal(); add(on);
+      var ok = function () { ui.closeModal(); add(on); };
+      if (now(on)) upNow(pid, v.settings.minBid, ok); else ok();
     }); });
   }
   function queueBtn(pid) {
@@ -454,13 +454,16 @@
       if (i < 0 || j < 0 || j >= its.length) return true;
       var x = its[i]; its[i] = its[j]; its[j] = x; AU.queueSet(its, q.on, null, null); return true;
     }
-    if (d.act === 'qclear') { if (confirm('Clear your nomination queue?')) AU.queueSet([], '', 'Queue cleared', b); return true; }
+    if (d.act === 'qclear') { sure('Clear your nomination queue?', 'Clear it', function () { AU.queueSet([], '', 'Queue cleared', b); }); return true; }
     if (d.qamt) {
       var it = its.filter(function (y) { return y.pid === d.qamt; })[0]; if (!it) return true;
-      var t = prompt('Open the bidding on ' + pn(d.qamt) + ' at ($M):', inM(it.amt || AU.v.settings.minBid)); if (t === null) return true;
-      var a = parseM(t); if (!(a > 0)) { U.toast('Type an opening bid in $M, like 1.5'); return true; }
-      if (!sureBid(d.qamt, a, 'Open the bidding at')) return true;
-      AU.queueSet(its.map(function (y) { return y.pid === d.qamt ? (a === AU.v.settings.minBid ? { pid: y.pid } : { pid: y.pid, amt: a }) : y; }), q.on, pn(d.qamt) + ' opens at ' + fm(a), null);
+      sure('Opening bid for ' + pn(d.qamt), 'Save', function (t) {
+        var a = parseM(t); if (!(a > 0)) { U.toast('Type an opening bid in $M, like 1.5'); return; }
+        sureBid(d.qamt, a, 'Open the bidding at', function () {
+          var q1 = AU.queue();   // (as it is by now)
+          AU.queueSet(q1.items.map(function (y) { return y.pid === d.qamt ? (a === AU.v.settings.minBid ? { pid: y.pid } : { pid: y.pid, amt: a }) : y; }), q1.on, pn(d.qamt) + ' opens at ' + fm(a), null);
+        });
+      }, { input: inM(it.amt || AU.v.settings.minBid), label: 'Opening bid ($M)', num: true });
       return true;
     }
     return false;
@@ -847,7 +850,11 @@
     if (!S || !(base > 0) || amt < Math.max(2 * base, base + 300)) return '';
     return 'That is ' + (amt / base).toFixed(1) + '× ' + (est >= base ? 'HQ\'s estimate (' + fm(est) + ')' : 'the current bid (' + fm(L.bid) + ')') + ', a ' + A.term(S, amt) + '-year deal through ' + A.thru(S, A.term(S, amt)) + '.';
   }
-  function sureBid(pid, amt, what) { var w = farOver(pid, amt); return !w || confirm((what || 'Bid') + ' ' + fm(amt) + ' on ' + pn(pid) + '?\n\n' + w); }
+  // asks (the site's own question, ui.ask), and goes on with what was typed, or true, when the answer is yes
+  function sure(msg, ok, go, o) { return ui.ask(msg, ok, o).then(function (x) { if (x !== null) go(x); }); }
+  var WHY = { input: '', label: 'Reason, for the history (you can leave it empty)' };
+  function upNow(pid, amt, go, ok) { return sure('Put ' + pn(pid) + ' up now? You can nominate, so he goes up straight away at ' + fm(amt) + '.', ok || 'Put him up', go); }
+  function sureBid(pid, amt, what, go) { var w = farOver(pid, amt); if (!w) return go(); sure((what || 'Bid') + ' ' + fm(amt) + ' on ' + pn(pid) + '?\n\n' + w, 'Yes, ' + fm(amt), go, { careful: true }); }
   // more than you can bid: said straight away (it asked "4.5× the current bid, sure?" first, then said no)
   function tooMuch(pid, amt) { var S = AU.state(), me = AU.me().t; if (!S || !me || amt <= A.capFor(S, me, pid)) return false; U.toast(capText(S, me, pid), 7000); return true; }
   // a bid well past the one that takes the lead (8 typed at $1.0M): it puts the price there at once, where a max would
@@ -1246,18 +1253,18 @@
         if (d.pre) { maxModal(d.pre); return; }
         if (d.want) { var on = AU.wantToggle(d.want); U.toast(on ? '★ ' + pn(d.want) + ' is on your list (under My team)' : pn(d.want) + ' is off your list', 3000); return; }
         if (d.hist) { lotHistory(d.hist); return; }
-        if (d.clear) { if (confirm('Clear your max bid on ' + pn(d.clear) + '? It stops bidding for you (a lead you have now stays).')) act({ type: 'max', pid: d.clear, amt: 0 }, 'Max bid cleared', b); return; }
+        if (d.clear) { sure('Clear your max bid on ' + pn(d.clear) + '? It stops bidding for you (a lead you have now stays).', 'Clear it', function () { act({ type: 'max', pid: d.clear, amt: 0 }, 'Max bid cleared', b); }); return; }
         if (d.act === 'nommore') { nomN += 15; draw(); return; }
         if (d.act === 'qtidy') { var qs0 = AU.state(), q0 = AU.queue(); AU.queueSet(q0.items.filter(function (i) { return A.available(qs0, i.pid); }), q0.on, null, b); return; }
-        if (d.act === 'pass') { if (confirm('Pass your turn to nominate?')) act({ type: 'pass' }, 'Passed', b); return; }
+        if (d.act === 'pass') { sure('Pass your turn to nominate?', 'Pass', function () { act({ type: 'pass' }, 'Passed', b); }); return; }
         if (d.act === 'alhintoff') { var mt = AU.me().t; if (v && mt) U.store.set('aur_alhint_' + v.id + '_' + mt, true); draw(); return; }
         if (v && d.act === 'nomhelp') { e.preventDefault(); var qi = U.qs('#aur-q', el); if (qi) qi.focus(); }
       });
       el.addEventListener('change', function (e) {
         if (e.target.id !== 'aur-qon') return;
         var on = e.target.value, S = AU.state(), v = AU.v, me = AU.me().t, q = AU.queue(), first = q.items.filter(function (i) { return A.available(S, i.pid); })[0];
-        if (on === 'now' && first && v.status === 'live' && !v.paused && !A.canNominate(S, me, AU.now()) && !confirm('You can nominate now, so ' + pn(first.pid) + ' goes up straight away at ' + fm(first.amt || v.settings.minBid) + '. Turn the queue on?')) { e.target.value = q.on; return; }
-        AU.queueSet(q.items, on, on ? 'The room puts them up for you, in this order' : 'Off: the queue is just a list');
+        var set = function () { AU.queueSet(AU.queue().items, on, on ? 'The room puts them up for you, in this order' : 'Off: the queue is just a list'); };
+        if (on === 'now' && first && v.status === 'live' && !v.paused && !A.canNominate(S, me, AU.now())) { e.target.value = q.on; upNow(first.pid, first.amt || v.settings.minBid, set, 'Turn the queue on'); } else set();
       });
       el.addEventListener('submit', function (e) {
         var f = e.target, d = f.dataset; e.preventDefault();
@@ -1267,14 +1274,16 @@
           var bl = AU.v && AU.v.lots.filter(function (l) { return l.id === d.lot; })[0];
           if (bl && tooMuch(bl.pid, amt)) return;
           if (bl && isJump(AU.state(), bl, AU.me().t, amt)) { jumpModal(AU.state(), bl, amt, function () { clearKeep(el, inp.getAttribute('data-keep')); }); return; }
-          if (bl && !sureBid(bl.pid, amt)) return;
-          act({ type: 'bid', lot: d.lot, amt: amt }, afterBid(d.lot, 'Bid in: ' + fm(amt)), btn).then(function (r) { if (r.ok) clearKeep(el, inp.getAttribute('data-keep')); });
+          var bid = function () { act({ type: 'bid', lot: d.lot, amt: amt }, afterBid(d.lot, 'Bid in: ' + fm(amt)), btn).then(function (r) { if (r.ok) clearKeep(el, inp.getAttribute('data-keep')); }); };
+          if (bl) sureBid(bl.pid, amt, 'Bid', bid); else bid();
         } else if (d.form === 'max') {
           var mi = U.qs('input', f), mx = parseM(mi.value), mb = U.qs('button', f);
           if (!(mx >= 0)) { U.toast('Type a max in $M, like 8 (0 clears it)'); mi.focus(); return; }
-          if (mx && !sureBid(d.ap, mx, 'Set a max of')) return;
-          var ml = AU.state() && A.openLot(AU.state(), d.ap);
-          act({ type: 'max', pid: d.ap, amt: mx }, mx ? (ml ? afterBid(ml.id, 'Max bid set: ' + fm(mx)) : 'Max bid set: ' + fm(mx) + ' (only you can see it)') : 'Max bid cleared', mb).then(function (r) { if (r.ok) clearKeep(el, mi.getAttribute('data-keep')); });
+          var setMax = function () {
+            var ml = AU.state() && A.openLot(AU.state(), d.ap);
+            act({ type: 'max', pid: d.ap, amt: mx }, mx ? (ml ? afterBid(ml.id, 'Max bid set: ' + fm(mx)) : 'Max bid set: ' + fm(mx) + ' (only you can see it)') : 'Max bid cleared', mb).then(function (r) { if (r.ok) clearKeep(el, mi.getAttribute('data-keep')); });
+          };
+          if (mx) sureBid(d.ap, mx, 'Set a max of', setMax); else setMax();
         } else if (d.form === 'chat') {
           var ci = U.qs('input', f), txt = ci.value.trim(); if (!txt) return;
           act({ type: 'chat', text: txt }, null, U.qs('button', f)).then(function (r) { if (r.ok) clearKeep(el, 'chat'); });
@@ -1383,9 +1392,8 @@
       var a = parseM(nb.value), m = nm.value.trim() ? parseM(nm.value) : null;
       if (!(a > 0)) { U.toast('Type an opening bid in $M'); return; }
       if (m !== null && !(m >= 0)) { U.toast('Type the max in $M, or leave it empty'); return; }
-      if (!sureBid(pid, Math.max(a, m || 0), m > a ? 'Put him up with a max of' : 'Open the bidding at')) return;
       var x = { type: 'nominate', pid: pid, amt: a }; if (m) x.max = m;
-      act(x, p.n + ' is up at ' + fm(a), U.qs('#aur-nok')).then(function (r) { if (r.ok) ui.closeModal(); });
+      sureBid(pid, Math.max(a, m || 0), m > a ? 'Put him up with a max of' : 'Open the bidding at', function () { act(x, p.n + ' is up at ' + fm(a), U.qs('#aur-nok')).then(function (r) { if (r.ok) ui.closeModal(); }); });
     });
   }
   function maxModal(pid) {
@@ -1400,8 +1408,8 @@
     U.qs('#aur-mxf').addEventListener('submit', function (e) {
       e.preventDefault();
       var m = parseM(mi.value || '0'); if (!(m >= 0)) { U.toast('Type the max in $M'); return; }
-      if (m && !sureBid(pid, m, 'Set a max of')) return;
-      act({ type: 'max', pid: pid, amt: m }, m ? 'Max saved: ' + fm(m) + ' (only you can see it)' : 'Max cleared', U.qs('#aur-mxok')).then(function (r) { if (r.ok) ui.closeModal(); });
+      var save = function () { act({ type: 'max', pid: pid, amt: m }, m ? 'Max saved: ' + fm(m) + ' (only you can see it)' : 'Max cleared', U.qs('#aur-mxok')).then(function (r) { if (r.ok) ui.closeModal(); }); };
+      if (m) sureBid(pid, m, 'Set a max of', save); else save();
     });
   }
   // ------------------------------------------------------------------ 🔔 Alerts: with the room closed, from the server
@@ -1878,9 +1886,10 @@
           var pid = U.qs('[name=pid]', f).value, tm = U.qs('[name=team]', f).value, amt = parseM(U.qs('[name=amt]', f).value);
           if (!pid || !tm || !(amt > 0)) { U.toast('Pick a player and a team, and type the price'); return; }
           var mode = U.qs('[name=mode]', f).value;
-          if (!sureBid(pid, amt, mode === 'sell' ? 'Enter a sale at' : 'Open the bidding at')) return;
-          if (mode === 'sell') act({ type: 'cm.assign', pid: pid, team: tm, amt: amt, force: U.qs('[name=force]', f).checked, why: U.qs('[name=why]', f).value }, 'Sale entered', U.qs('button', f));
-          else act({ type: 'cm.nominate', team: tm, pid: pid, amt: amt }, 'Nominated for ' + tname(tm), U.qs('button', f));
+          sureBid(pid, amt, mode === 'sell' ? 'Enter a sale at' : 'Open the bidding at', function () {
+            if (mode === 'sell') act({ type: 'cm.assign', pid: pid, team: tm, amt: amt, force: U.qs('[name=force]', f).checked, why: U.qs('[name=why]', f).value }, 'Sale entered', U.qs('button', f));
+            else act({ type: 'cm.nominate', team: tm, pid: pid, amt: amt }, 'Nominated for ' + tname(tm), U.qs('button', f));
+          });
         }   // aur-pool: Enter in its search box does nothing (its rows have their own buttons)
       });
       el.addEventListener('click', function (e) {
@@ -1889,17 +1898,17 @@
         if (d.cm === 'start') startNow(b);
         else if (d.cm === 'clocks') clocksModal();
         else if (d.cm === 'sync') AU.syncModal();
-        else if (d.cm === 'pause') { var why = prompt('Why pause? (Everyone sees this.)', 'Short break'); if (why !== null) act({ type: 'cm.pause', why: why || 'Paused by the commissioner' }, 'Paused: clocks stopped', b); }
-        else if (d.cm === 'resume') { var mins = prompt('Resume.\n\nEvery player who\'s up gets at least this many minutes, so nobody loses one while they come back (0 = each clock goes on where it stopped):', minsFor(v.settings.extSecs || v.settings.openSecs)); if (mins !== null) act({ type: 'cm.resume', minSecs: Math.max(0, Math.round((parseFloat(mins) || 0) * 60)) }, 'Running again', b); }
+        else if (d.cm === 'pause') sure('Pause the auction? Every clock stops until you press Resume.', 'Pause', function (why) { act({ type: 'cm.pause', why: why.trim() || 'Paused by the commissioner' }, 'Paused: clocks stopped', b); }, { input: 'Short break', label: 'Why (everyone sees this)' });
+        else if (d.cm === 'resume') sure('Resume the auction? Every player who\'s up gets at least this long, so nobody loses one while they come back. 0: each clock goes on where it stopped.', 'Resume', function (mins) { act({ type: 'cm.resume', minSecs: Math.max(0, Math.round((parseFloat(mins) || 0) * 60)) }, 'Running again', b); }, { input: minsFor(v.settings.extSecs || v.settings.openSecs), label: 'Minutes each has at least', num: true });
         else if (d.cm === 'end' && v.lots.length) U.toast(plural(v.lots.length, 'player') + ' still up: wait until ' + (v.lots.length === 1 ? 'he\'s' : 'they\'re') + ' sold, or press Take down. To stop for tonight, press Pause: everything is kept', 9000);
-        else if (d.cm === 'end') { if (confirm('End the auction? Nothing more can be nominated. (You can reopen it.)')) act({ type: 'cm.end' }, 'The auction is over', b); }
-        else if (d.cm === 'reopen') { if (confirm('Reopen the auction? Every team is told, and can nominate and bid again.')) act({ type: 'cm.reopenAuction' }, 'Reopened', b); }
-        else if (d.undo) { var wu = prompt('Undo the last bid on ' + pn(d.ap) + '? The price and leader go back to what they were before it. Reason, for the history:', ''); if (wu !== null) act({ type: 'cm.undo', lot: d.undo, why: wu }, 'Bid undone', b); }
-        else if (d.void) { var w = prompt('Take ' + pn(d.ap) + ' down (back to the pool, no sale)? Reason, for the history:', ''); if (w !== null) act({ type: 'cm.void', lot: d.void, why: w }, 'Taken down', b); }
-        else if (d.clockl) { var m2 = prompt('Minutes left for ' + pn(d.ap) + (v.settings.sleep.on ? ' (the overnight pause doesn\'t count)' : '') + ':', minsFor(v.settings.openSecs)); if (m2 !== null && parseFloat(m2) >= 0) act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, Math.round(parseFloat(m2) * 60)) }, 'Clock set', b); }
+        else if (d.cm === 'end') sure('End the auction? Nothing more can be nominated. (You can reopen it.)', 'End it', function () { act({ type: 'cm.end' }, 'The auction is over', b); });
+        else if (d.cm === 'reopen') sure('Reopen the auction? Every team is told, and can nominate and bid again.', 'Reopen it', function () { act({ type: 'cm.reopenAuction' }, 'Reopened', b); });
+        else if (d.undo) sure('Undo the last bid on ' + pn(d.ap) + '? The price and leader go back to what they were before it.', 'Undo it', function (wu) { act({ type: 'cm.undo', lot: d.undo, why: wu }, 'Bid undone', b); }, WHY);
+        else if (d.void) sure('Take ' + pn(d.ap) + ' down? He goes back to the pool, without a sale.', 'Take him down', function (w) { act({ type: 'cm.void', lot: d.void, why: w }, 'Taken down', b); }, WHY);
+        else if (d.clockl) sure('Set the clock for ' + pn(d.ap) + (v.settings.sleep.on ? '\nThe overnight pause doesn\'t count.' : ''), 'Set it', function (m2) { if (parseFloat(m2) >= 0) act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, Math.round(parseFloat(m2) * 60)) }, 'Clock set', b); else U.toast('Type the minutes, like 30'); }, { input: minsFor(v.settings.openSecs), label: 'Minutes left', num: true });
         else if (d.bidfor) bidForModal(d.bidfor);
         else if (d.fixs) fixSaleModal(d.fixs);
-        else if (d.unsell) { var how = d.how, w2 = prompt((how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids at his winning bid' : 'Give back the sale of ' + pn(d.ap) + ': he goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '')) + '. Reason, for the history:', ''); if (w2 !== null) act({ type: 'cm.unsell', lot: d.unsell, how: how, why: w2 }, 'Done', b); }
+        else if (d.unsell) sure(d.how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids? He starts at his winning bid.' : 'Give back the sale of ' + pn(d.ap) + '? He goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '') + '.', d.how === 'reopen' ? 'Put him back up' : 'Give it back', function (w2) { act({ type: 'cm.unsell', lot: d.unsell, how: d.how, why: w2 }, 'Done', b); }, WHY);
         else if (d.tsave) saveTeam(d.tsave, b);
         else if (d.tpw) newTeamPassword(d.tpw, b);
         else if (d.tcap) capSheetModal(d.tcap);
@@ -1925,8 +1934,7 @@
   function startNow(b) {
     var v = AU.v, n = ((v && v.calls) || []).filter(function (c) { return c.pick == null; }).length;
     var no = v.teams.map(function (x) { var w = stuck(x); return w ? x.name + ': ' + w : ''; }).filter(Boolean);
-    if (!confirm((no.length ? (no.length === 1 ? 'One team' : no.length + ' teams') + ' won\'t be able to bid on anyone:\n' + no.join('\n') + '\nFix it first (their contract calls, a drop, their cap sheet), or it stays out until you do.\n\n' : '') + (n ? n + ' contract call' + (n === 1 ? ' isn\'t' : 's aren\'t') + ' made yet. If you open now, ' + (v.settings.callsDef === 'pool' ? 'those players are let go, into the pool' : 'HQ\'s projected call stands for each (marked as not made by the team)') + '.\n\n' : '') + 'Open the auction now? Nominations and bidding start immediately.')) return;
-    act(n ? { type: 'cm.start', force: true } : { type: 'cm.start' }, 'The auction is open', b);
+    sure('Open the auction now? Nominations and bidding start immediately.' + (no.length ? '\n\n' + (no.length === 1 ? 'One team' : no.length + ' teams') + ' won\'t be able to bid on anyone:\n' + no.join('\n') + '\nFix it first (their contract calls, a drop, their cap sheet), or it stays out until you do.' : '') + (n ? '\n\n' + n + ' contract call' + (n === 1 ? ' isn\'t' : 's aren\'t') + ' made yet. If you open now, ' + (v.settings.callsDef === 'pool' ? 'those players are let go, into the pool' : 'HQ\'s projected call stands for each (marked as not made by the team)') + '.' : ''), 'Open it', function () { act(n ? { type: 'cm.start', force: true } : { type: 'cm.start' }, 'The auction is open', b); });
   }
   AU.startNow = startNow;
   // the clocks on their own, from the Auction card: what changes most while it runs
@@ -2018,11 +2026,11 @@
       o.splice(i, 1); o.splice(n - 1, 0, t); said = tname(t) + ' is now number ' + n;
     } else if (how === 'reverse') { o.reverse(); said = 'Order reversed'; }
     else {
-      if (!confirm('Shuffle the whole nomination order at random? The order now is replaced.')) return;
       for (var k = o.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), x = o[k]; o[k] = o[j]; o[j] = x; }
       said = 'Order shuffled';
     }
-    act({ type: 'cm.order', order: o }, said, b).then(function () { ordFocus(['[data-ord="' + how + '"]']); });
+    var send = function () { act({ type: 'cm.order', order: o }, said, b).then(function () { ordFocus(['[data-ord="' + how + '"]']); }); };
+    if (how === 'shuffle') sure('Shuffle the whole nomination order at random? The order now is replaced.', 'Shuffle', send); else send();
   }
   // the button pressed is switched off while its change is sent, which drops the keyboard's place: give it back
   function ordFocus(sels) {
@@ -2047,7 +2055,7 @@
     if (tk && +tk.value !== (AU.v.tok[t] || 0)) a.tok = +tk.value;
     if (Object.keys(a).length === 2) { U.toast('Nothing changed for ' + x.name); return; }
     act(a, 'Saved', b).then(function (r) {
-      if (!r.ok && /anyway/.test(r.err || '') && confirm(r.err + '\n\nDo it anyway?')) { a.force = true; act(a, 'Saved', b); }
+      if (!r.ok && /anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err, 'Do it anyway', function () { a.force = true; act(a, 'Saved', b); }, { careful: true });
       else if (r.ok) U.qsa('input', row).forEach(function (i) { i.defaultValue = i.value; });
     });
   }
@@ -2072,12 +2080,14 @@
       var a = { type: 'cm.team', team: t, cap: { com: com, adj: adj } }, btn = U.qs('#aur-capok');
       act(a, 'Cap sheet saved', btn).then(function (r) {
         if (r.ok) { ui.closeModal(); return; }
-        if (/anyway/.test(r.err || '') && confirm(r.err + '\n\nDo it anyway?')) { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) ui.closeModal(); }); }
+        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err, 'Do it anyway', function () { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) ui.closeModal(); }); }, { careful: true });
       });
     });
   }
   function newTeamPassword(t, b) {
-    if (!confirm('Make a new password for ' + tname(t) + '? Its devices are signed out and the old password stops working.')) return;
+    sure('Make a new password for ' + tname(t) + '? Its devices are signed out and the old password stops working.', 'Make a new one', function () { newPassword(t, b); });
+  }
+  function newPassword(t, b) {
     b.disabled = true;
     api('POST', '/api/team-password', { team: t }).then(function (j) {
       b.disabled = false;
@@ -2096,11 +2106,11 @@
       e.preventDefault();
       var a = { type: 'cm.fixsale', lot: id, team: U.qs('#aur-fxt').value, amt: parseM(U.qs('#aur-fxa').value), why: U.qs('#aur-fxw').value.trim() }, b = U.qs('#aur-fxk');
       if (!(a.amt > 0)) { U.toast('Type the winning bid in $M'); return; }
-      if (a.amt !== d.bid && !sureBid(d.pid, a.amt, 'Enter')) return;
-      act(a, 'Sale corrected', b).then(function (r) {
+      var go = function () { act(a, 'Sale corrected', b).then(function (r) {
         if (r.ok) { ui.closeModal(); return; }
-        if (/anyway/.test(r.err || '') && confirm(r.err.replace(/\. Tick .*$/, '.') + '\n\nDo it anyway?')) { a.force = true; act(a, 'Sale corrected', b).then(function (q) { if (q.ok) ui.closeModal(); }); }
-      });
+        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/\. Tick .*$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Sale corrected', b).then(function (q) { if (q.ok) ui.closeModal(); }); }, { careful: true });
+      }); };
+      if (a.amt !== d.bid) sureBid(d.pid, a.amt, 'Enter', go); else go();
     });
   }
   function bidForModal(lid) {
@@ -2109,8 +2119,7 @@
     U.qs('#aur-bff').addEventListener('submit', function (e) {
       e.preventDefault();
       var a = parseM(U.qs('#aur-bfa').value); if (!(a > 0)) { U.toast('Type a bid in $M'); return; }
-      if (!sureBid(L.pid, a)) return;
-      act({ type: 'cm.bid', team: U.qs('#aur-bft').value, lot: lid, amt: a }, 'Bid entered', U.qs('#aur-bfok')).then(function (r) { if (r.ok) ui.closeModal(); });
+      sureBid(L.pid, a, 'Bid', function () { act({ type: 'cm.bid', team: U.qs('#aur-bft').value, lot: lid, amt: a }, 'Bid entered', U.qs('#aur-bfok')).then(function (r) { if (r.ok) ui.closeModal(); }); });
     });
   }
   // ---------------- the rules form (the setup page before the auction exists, and the Commissioner page)
@@ -2326,7 +2335,7 @@
     if (fc && fc.checked) a.force = true;
     var saved = function (res) { if (res.ok && document.contains(f)) fillSettings(); };
     act(a, 'Settings saved', btn).then(function (res) {
-      if (!res.ok && /change anyway/.test(res.err || '') && !a.force && confirm(res.err.replace(/: tick "change anyway" to/, '.\n\nDo you want to') + '?')) { a.force = true; act(a, 'Settings saved', btn).then(saved); }
+      if (!res.ok && /change anyway/.test(res.err || '') && !a.force) sure('Change them anyway? ' + res.err.replace(/: tick "change anyway" to.*$/, '.'), 'Change anyway', function () { a.force = true; act(a, 'Settings saved', btn).then(saved); }, { careful: true });
       else saved(res);
     });
   }
@@ -2384,7 +2393,7 @@
   function bkAt(f) { var m = /(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z/.exec(f || ''); return m ? Date.parse(m[1] + 'T' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5] + 'Z') : 0; }
   function serverTool(k, b) {
     var box = U.qs('#aur-srv');
-    if (k === 'preset') { if (confirm('Throw away this practice auction?')) { U.store.del(PK); AU.P = null; AU.v = null; AU.start(); location.hash = '#/auction-setup'; } return; }
+    if (k === 'preset') { sure('Throw away this practice auction?', 'Throw it away', function () { U.store.del(PK); AU.P = null; AU.v = null; AU.start(); location.hash = '#/auction-setup'; }); return; }
     if (k === 'backup') { api('POST', '/api/backup-now', {}).then(function (j) { U.toast(j.ok ? 'Backed up: ' + j.file : j.err, 5000); }); return; }
     if (k === 'export') {
       api('GET', '/api/export').then(function (j) { if (j.http !== 200) { U.toast(j.err || 'That didn\'t work'); return; } delete j.http; U.download('auction-export-' + new Date().toISOString().slice(0, 16).replace(/:/g, '') + '.json', JSON.stringify(j, null, 1), 'application/json'); });
@@ -2401,8 +2410,9 @@
     }
     if (k === 'restore') {
       var f = b.dataset.file;
-      if (!confirm('Put the auction back to ' + (bkAt(f) ? 'how it stood ' + when(bkAt(f)) : f) + '? Everything after it is undone for everyone (it\'s kept in a backup first), and the auction is paused.')) return;
-      api('POST', '/api/restore', { file: f }).then(function (j) { U.toast(j.ok ? 'Restored. The auction is paused: check it, then resume.' : j.err, 6000); if (j.ok) AU.start(); });
+      sure('Put the auction back to ' + (bkAt(f) ? 'how it stood ' + when(bkAt(f)) : f) + '? Everything after it is undone for everyone (it\'s kept in a backup first), and the auction is paused.', 'Put it back', function () {
+        api('POST', '/api/restore', { file: f }).then(function (j) { U.toast(j.ok ? 'Restored. The auction is paused: check it, then resume.' : j.err, 6000); if (j.ok) AU.start(); });
+      }, { careful: true });
       return;
     }
     var wk = 'aur_wlink_' + AU.v.id, showLink = function (lk) {
@@ -2421,9 +2431,7 @@
     }
     if (k === 'watchnew' || k === 'watchoff') {
       var offW = k === 'watchoff';
-      if (offW && !confirm('Turn the view-only link off? Everyone watching with it is signed out.')) return;
-      if (!offW && b.dataset.on && !confirm('Make a new link? The one that\'s on now stops working, and ' + (b.dataset.on > 1 ? plural(b.dataset.on - 1, 'device') + ' watching with it (a TV, say) is signed out.' : 'nobody can open it any more.'))) return;
-      api('POST', '/api/watch-link', offW ? { off: true } : {}).then(function (j) {
+      var link = function () { api('POST', '/api/watch-link', offW ? { off: true } : {}).then(function (j) {
         if (!j.ok) { U.toast(j.err, 5000); return; }
  U.store.del(wk);
         if (offW) { b.hidden = true; U.qs('#aur-wls').textContent = 'No link is on now.'; U.qs('#aur-wl').innerHTML = '<p class="small">It\'s off' + (j.signedOut ? ' (' + j.signedOut + ' signed out)' : '') + '.</p>'; return; }
@@ -2432,7 +2440,10 @@
         U.qs('#aur-wls').textContent = 'A link is on' + (j.signedOut ? '; ' + plural(j.signedOut, 'device') + ' using the old one ' + (j.signedOut === 1 ? 'was' : 'were') + ' signed out.' : '.');
         U.qs('[data-srv="watchoff"]', box).hidden = false; b.textContent = 'Make a new link'; b.dataset.on = 1;
         showLink(lk);
-      });
+      }); };
+      if (offW) sure('Turn the view-only link off? Everyone watching with it is signed out.', 'Turn it off', link);
+      else if (b.dataset.on) sure('Make a new link? The one that\'s on now stops working, and ' + (b.dataset.on > 1 ? plural(b.dataset.on - 1, 'device') + ' watching with it (a TV, say) is signed out.' : 'nobody can open it any more.'), 'Make a new link', link);
+      else link();
       return;
     }
     if (k === 'devices') {
@@ -2593,11 +2604,12 @@
         var mw = AU.me();
         if (AU.conn && AU.conn.token && AU.conn.url === cleanUrl(url0) && (mw.t || mw.c)) { U.toast('You\'re signed in already' + (mw.t ? ' as ' + tname(mw.t) : '')); location.hash = '#/auction-room'; return; }
         // a link can name anybody's server: it doesn't end a team's sign-in here without asking
-        if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && (mw.t || mw.c) && !confirm('This link opens another auction server, view only: ' + cleanUrl(url0) + '\n\nIt signs this device out of ' + AU.conn.url + (mw.t ? ' (' + tname(mw.t) + ')' : '') + '. Open it anyway?')) { location.hash = '#/auction-room'; return; }
-        api('POST', '/api/watch', { key: hsh.q.watch }, cleanUrl(url0), null).then(function (j) {
+        var watch = function () { api('POST', '/api/watch', { key: hsh.q.watch }, cleanUrl(url0), null).then(function (j) {
           if (!j.ok) { U.toast(j.err || 'That link didn\'t work', 7000); check(url0); return; }
           AU.conn = { mode: 'server', url: cleanUrl(url0), token: j.token, me: j.me }; keepConn(); AU.err = ''; AU.v = null; AU.start(); location.hash = '#/auction-board';
-        });
+        }); };
+        if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && (mw.t || mw.c)) ui.ask('Open another auction server, view only?\n' + cleanUrl(url0) + '\n\nIt signs this device out of ' + AU.conn.url + (mw.t ? ' (' + tname(mw.t) + ')' : '') + '.', 'Open it', { careful: true, no: 'Stay signed in' }).then(function (y) { if (y) watch(); else if (el.isConnected) location.hash = '#/auction-room'; });
+        else watch();
       } else if (url0 && (!(AU.conn && AU.conn.token) || AU.watching() || (hsh.q.server && AU.conn.url !== url0))) check(url0);
       else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; drawSignIn(); notYet(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
       if (hsh.q.practice) setTimeout(function () { var pr = U.qs('#aur-pr0', el); if (pr && el.isConnected) pr.scrollIntoView({ block: 'start' }); }, 60);
@@ -2620,8 +2632,8 @@
           api('POST', '/api/password', { old: U.qs('#aur-p0', f).value, password: U.qs('#aur-p1', f).value, others: U.qs('#aur-p2', f).checked }).then(function (j) { U.toast(j.ok ? 'Password changed' + (j.signedOut ? ', ' + j.signedOut + ' other device(s) signed out' : '') + (j.mailOff ? '. Email alerts were turned off too: turn them on again under Alerts' : '') : j.err, j.mailOff ? 8000 : 5000); if (j.ok) f.reset(); });
         } else if (f.id === 'aur-pf') {
           var P = AU.P || U.store.get(PK, null);
-          if (P && !confirm('Start over? The practice auction you have now is thrown away.')) return;
-          try { AU.practice(U.qs('#aur-pt', f).value, { all: U.qs('#aur-pall', f).checked, calls: U.qs('#aur-pcalls', f).checked }); location.hash = AU.P.status === 'setup' ? '#/auction-calls' : '#/auction-room'; } catch (er) { U.toast('Couldn\'t start it: ' + er.message, 6000); }
+          var prac = function () { try { AU.practice(U.qs('#aur-pt', f).value, { all: U.qs('#aur-pall', f).checked, calls: U.qs('#aur-pcalls', f).checked }); location.hash = AU.P.status === 'setup' ? '#/auction-calls' : '#/auction-room'; } catch (er) { U.toast('Couldn\'t start it: ' + er.message, 6000); } };
+          if (P) sure('Start over? The practice auction you have now is thrown away.', 'Start over', prac); else prac();
         } else if (f.id === 'aur-sf') {
           var s = setupFromForm(); if (!s) return;
           if (AU.hqAhead() && !s.settings.test) { ui.modal('<h2>Not yet</h2><p>' + esc(AU.aheadText(AU.hqAhead())) + '</p>'); return; }
@@ -2632,8 +2644,9 @@
           var go = function () {
             resend('POST', '/api/setup', body, u, tok).then(function (j) {
               if (j.http === 409 && /START OVER/.test(j.err || '')) {
-                var typed = prompt('There\'s already an auction on this server. It will be kept in a backup, but everyone\'s sign-in ends and the new one starts from scratch. Type START OVER to replace it.');
-                if (typed === 'START OVER') { body.confirm = 'START OVER'; go(); }
+                sure('Replace the auction on this server? It will be kept in a backup, but everyone\'s sign-in ends and the new one starts from scratch.', 'Replace it', function (typed) {
+                  if (typed.trim().toUpperCase() === 'START OVER') { body.confirm = 'START OVER'; go(); } else U.toast('Nothing changed: type START OVER to replace it', 5000);
+                }, { input: '', label: 'Type START OVER' });
                 return;
               }
               if (!j.ok) { U.toast(j.err || 'That didn\'t work', 6000); return; }
@@ -2655,8 +2668,8 @@
         var b = e.target.closest('[data-si]'); if (!b) return;
         var k = b.dataset.si;
         if (k === 'out' || k === 'outall') {
-          if (k === 'outall' && !confirm('Sign this team out on every device?')) return;
-          api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); });
+          var out = function () { api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); }); };
+          if (k === 'outall') sure('Sign this team out on every device?', 'Sign out everywhere', out); else out();
         } else if (k === 'resume') { AU.conn = { mode: 'practice', me: { t: (AU.P || U.store.get(PK, {})).teams ? U.qs('#aur-pt', el).value : DP.state.team, c: true } }; var P0 = U.store.get(PK, null); if (P0 && !P0.teams.some(function (x) { return x.t === AU.conn.me.t; })) AU.conn.me.t = P0.teams[0].t; saveConn(); AU.v = null; AU.start(); location.hash = '#/auction-room'; }
         else if (k === 'setupfile') { var s = setupFromForm(); if (s) U.download('auction-setup.json', JSON.stringify(s, null, 1), 'application/json'); }
       });
@@ -2712,11 +2725,13 @@
     }); });
     U.qs('#aur-pwdl').addEventListener('click', function () { U.download('auction-passwords.txt', text, 'text/plain'); pwSent([-1].concat(teams)); });
     U.qs('#aur-pwdone').addEventListener('click', function () {
-      if (!p.sent[-1] && !p.typed && !confirm('Your own password, the commissioner\'s, isn\'t saved yet. Without it you can\'t run the auction from another device, or from this one after signing out.\n\nGo on without saving it? (You can still show the passwords until you close or reload this page.)')) return;
+      if (!p.sent[-1] && !p.typed) sure('Go on without saving your own password? Without it (the commissioner\'s) you can\'t run the auction from another device, or from this one after signing out. You can still show the passwords until you close or reload this page.', 'Go on', onward, { careful: true, no: 'Back to the passwords' }); else onward();
+    });
+    function onward() {
       var to = p.first; p.first = false; if (!to) { ui.closeModal(); return; }
       // closing the dialog steps the history back: go on once it has (a hash set at once was undone by it)
       var gone = false, go = function () { if (gone) return; gone = true; window.removeEventListener('popstate', go); setTimeout(function () { location.hash = '#/auction-admin'; }, 0); };
       window.addEventListener('popstate', go); ui.closeModal(); setTimeout(go, 400);
-    });
+    }
   }
 })();

@@ -2,6 +2,7 @@
 // and report page errors, "Something went wrong" renders and junk text (NaN, undefined, [object Object], Infinity).
 //   PW_PATH=... node tools/test/interact_check.js [routes...]
 //   DP_PHONE=1 node tools/test/interact_check.js [routes...]   (at phone width)
+const onAsk = require('./ask_kit');
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
@@ -21,7 +22,7 @@ const SKIP_BTN = /test|send|subscribe|unsubscribe|copy|download|csv|reset all|cl
   const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text()); });
-  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  onAsk(page, (d) => d.dismiss().catch(() => {}));
   let problems = 0, actions = 0;
   const check = async (label) => {
     const st = await page.evaluate((re) => {

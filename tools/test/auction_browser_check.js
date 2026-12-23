@@ -2,6 +2,7 @@
 // 14 managers + the commissioner in real browsers against one auction server, all at once:
 // simultaneous nominations, a 13-way race for the same bid, 14 private max bids on one player, a burst of random
 // bids, then every clock run down. Checks that every browser ends up with the server's exact state.
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -23,7 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const pg = await ctx.newPage();
     pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|assets\.nhle/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
-    pg.on('dialog', (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
+    onAsk(pg, (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
     return pg;
   };
   // ---- the commissioner sets it up in the browser: every unowned player in the pool, clocks short enough to test

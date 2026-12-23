@@ -103,10 +103,11 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-test]'); if (!b || !AU.v) return;
     if (b.dataset.test === 'bots') h.act({ type: 'cm.settings', patch: { bots: !AU.v.settings.bots } }, AU.v.settings.bots ? 'The computer\'s teams have stopped' : 'The computer plays the empty teams', b);
-    else if (b.dataset.test === 'reset' && confirm('Start the test over? Every bid and sale so far is put aside (a backup is kept).')) {
+    else if (b.dataset.test === 'reset') DP.ui.ask('Start the test over? Every bid and sale so far is put aside (a backup is kept).', 'Start over', { careful: true }).then(function (y) {
+      if (!y) return;
       b.disabled = true;
       AU.api('POST', '/api/test-reset', {}).then(function (j) { b.disabled = false; U.toast(j.ok ? 'Started over. Press Start when everyone is ready' : j.err || 'That didn\'t work', 6000); if (j.ok) AU.start(); });
-    }
+    });
   });
   var REP = { n: -1, l: [], url: '' };
   var PG = { room: 'Auction room', calls: 'Contract calls', market: 'Market', board: 'Board', log: 'Bid history', results: 'Results', teams: 'Teams & cap', rules: 'Rules', admin: 'Commissioner', setup: 'Sign in & setup' };

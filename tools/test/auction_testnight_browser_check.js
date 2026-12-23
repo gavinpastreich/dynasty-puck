@@ -6,6 +6,7 @@
    resume that gives everyone an hour, the Start button out of sight.
    Usage: node tools/test/auction_testnight_browser_check.js [folder for pictures]   (PORT=, and the port after it; else 9640-9779) */
 'use strict';
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright'), cp = require('child_process'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const REPO = path.resolve(__dirname, '../..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-tn-')), SHOT = process.argv[2] || DIR, PORT = +process.env.PORT || 9640 + Math.floor(Math.random() * 40);
 let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? pass++ : fail++; };
@@ -14,7 +15,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  �
   p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); process.on('exit', () => { try { p.kill('SIGTERM'); } catch (e) { /* gone */ } });
   let link = null; for (let i = 0; i < 100 && !link; i++) { await new Promise((r) => setTimeout(r, 200)); link = (/(http:\/\/\S+test=1)/.exec(out) || [])[1]; }
   ok(!!link, 'test-night.js prints the setup link'); if (!link) { console.log(out); process.exit(1); }
-  const b = await chromium.launch(), errs = [], mk = async (name, o) => { const c = await b.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }, o)), g = await c.newPage(); g.on('pageerror', (e) => errs.push(name + ': ' + e.message)); g.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); }); g.dlg = []; g.on('dialog', (d) => { g.dlg.push([d.type(), d.message(), d.defaultValue()]); d.accept(d.type() === 'prompt' ? d.defaultValue() : undefined); }); return g; };
+  const b = await chromium.launch(), errs = [], mk = async (name, o) => { const c = await b.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }, o)), g = await c.newPage(); g.on('pageerror', (e) => errs.push(name + ': ' + e.message)); g.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); }); g.dlg = []; onAsk(g, (d) => { g.dlg.push([d.type(), d.message(), d.defaultValue()]); d.accept(d.type() === 'prompt' ? d.defaultValue() : undefined); }); return g; };
   const wide = (g) => g.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), snap = (g, n) => g.screenshot({ path: path.join(SHOT, n + '.png') });
   // ------------------------------------------------ the commissioner: one link, one button
   const cm = await mk('cm'); await cm.goto(link); await cm.waitForSelector('#aur-sf');

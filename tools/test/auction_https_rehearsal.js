@@ -11,6 +11,7 @@
    paused), Results and its exports, and a restore drill with `--verify` and `--restore latest` through compose.
    Screenshots go to a temp folder (printed at the end). */
 'use strict';
+const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const https = require('https');
@@ -109,7 +110,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
       pg.on('request', (q) => open.set(q, Date.now()));
       pg.on('requestfinished', (q) => open.delete(q));
       pg.on('requestfailed', (q) => open.delete(q));
-      pg.on('dialog', (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
+      onAsk(pg, (d) => d.accept(d.type() === 'prompt' ? (d.defaultValue() || 'x') : undefined));
       return pg;
     };
     // ---------------------------------------------------------------- setup from the site, rules first
