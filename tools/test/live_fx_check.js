@@ -131,6 +131,23 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   c = await page.evaluate((x) => { DP.live.apply({ rosters: x.a }); DP.live.apply({ rosters: x.b }); return DP.E.penaltiesOf(x.d.gm).filter((y) => y.n === x.d.n).length; }, { a: without, b: base.rosters, d: drop }).catch((e) => e.message);
   ok(c === 0, `... and a drop undone the same day costs nothing (${c})`);
 
+  // 4a2. a pick traded with a player since the nightly update: the new owner has it, the trade is one line, and a list of picks
+  // older than the build's, or a round Fantrax didn't list, changes nothing
+  await shut();
+  const pickAt = await page.evaluate((T) => { const pk = DP.league.picks.find((x) => x.year === DP.E.Y0 + 1 && x.round === 2 && x.orig === T[1] && x.owner === T[1]) || DP.league.picks.find((x) => x.year > DP.E.Y0 && x.owner === T[1]); return { y: pk.year, r: pk.round, o: pk.orig }; }, tids.slice(0, 2).map((t) => base.teamIds[t]));
+  const own = await page.evaluate(() => DP.league.picks.filter((x) => x.year > DP.E.Y0 && x.owner !== x.orig).map((x) => [x.year, x.round, x.orig, x.owner])), idOf = (c) => Object.keys(base.teamIds).find((k) => base.teamIds[k] === c);
+  const rounds = await page.evaluate(() => [...new Set(DP.league.picks.filter((x) => x.year > DP.E.Y0).map((x) => x.year + '-' + x.round))]), same = own.map((x) => [x[0], x[1], idOf(x[2]), idOf(x[3])]);
+  const withPick = same.filter((x) => !(x[0] === pickAt.y && x[1] === pickAt.r && x[2] === idOf(pickAt.o))).concat([[pickAt.y, pickAt.r, idOf(pickAt.o), tids[0]]]);
+  const pickNow = async (more, ros) => { fx = Object.assign({ at: new Date().toISOString(), period: base.period, rosters: ros || base.rosters, standings: null }, more); const x = await load(); return page.evaluate((k) => ({ own: DP.league.picks.find((q) => q.year === k.y && q.round === k.r && q.orig === k.o).owner, n: DP.live.changes.length, lines: DP.live.lines().map((h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; }), mine: DP.E.picksOf(k.t).length }), Object.assign({ t: base.teamIds[tids[0]] }, pickAt)).then((y) => Object.assign(y, { state: x.state })); };
+  let q = await pickNow({ picks: { rounds, moved: same } }); const q0 = q;
+  ok(q.state === 'ok' && q.n === 0, `picks as the build has them: nothing changes (${JSON.stringify(q)})`);
+  q = await pickNow({ picks: { rounds, moved: withPick } }, moved);
+  ok(q.own === base.teamIds[tids[0]] && q.mine === q0.mine + 1 && q.n === 2 && q.lines.length === 1 && q.lines[0].includes(pickAt.y + ' R' + pickAt.r) && / got /.test(q.lines[0]), `a pick traded for a player: its new owner has it, one line (${JSON.stringify(q)})`);
+  q = await pickNow({ picks: { rounds, moved: withPick }, picksAt: new Date(Date.parse(base.fetched) - 36e5).toISOString() });
+  ok(q.n === 0 && q.own === q0.own, `picks read before the nightly update: not used (${JSON.stringify(q)})`);
+  q = await pickNow({ picks: { rounds: rounds.filter((x) => x !== pickAt.y + '-' + pickAt.r), moved: withPick } }); const q2 = await pickNow({ picks: 'x' });
+  ok(q.n === 0 && q2.n === 0 && q2.state === 'ok', `a round Fantrax didn't list whole, or an odd answer: the build's picks stay (${JSON.stringify([q, q2])})`);
+
   // 4b. standings the job carried over from an earlier read (standingsAt): used only when newer than the nightly build's
   await shut();
   const stand = tids.map((t, i) => ({ teamId: t, teamName: '', rank: i + 1, points: '99-1-0', gamesBack: 0, winPercentage: 0.99 }));

@@ -132,6 +132,18 @@
     DP.league.capAdj = next;
   };
 
+  // Traded picks: fx.picks = the rounds Fantrax listed whole and the picks in them another team owns now (tools/scoreboard.py,
+  // fx_picks). Every other pick of those rounds is with its first owner; rounds it doesn't list stay as the build has them
+  live.picks = function (fx, changes) {
+    var P = fx && fx.picks, now = {}; if (!P || !Array.isArray(P.rounds) || !Array.isArray(P.moved)) return;
+    P.moved.forEach(function (m) { var o = teamCode(m[2]), w = teamCode(m[3]); if (o && w) now[m[0] + '-' + m[1] + '-' + o] = w; });
+    (DP.league.picks || []).forEach(function (pk) {
+      if (P.rounds.indexOf(pk.year + '-' + pk.round) < 0) return;
+      var w = now[pk.year + '-' + pk.round + '-' + pk.orig] || pk.orig;
+      if (w !== pk.owner) { changes.push({ type: 'pick', pk: pk, from: pk.owner, to: w }); pk.owner = w; }
+    });
+  };
+
   live.start = function (force) {
     if (!FX || !window.fetch) { live.state = 'off'; chip(); return; }
     if (!force && U.store.get('liveOff', false)) { live.state = 'off'; chip(); return; }
@@ -154,6 +166,7 @@
       if (fx.period && +fx.period !== period) { live.state = 'nightly'; live.why = 'period'; chip(); return; }
       var res = [fx, fx.standings];
       var r = live.apply(res[0]);
+      if (!(fx.picksAt && !(Date.parse(fx.picksAt) > built))) live.picks(fx, r.changes);   // (carried over from an earlier read, like the standings below: only when newer than the build's)
       live.period = res[0].period || period;
       // standings carried over from an earlier read (the job's last standings call failed): only when newer than the build's
       if (Array.isArray(res[1]) && !(fx.standingsAt && !(Date.parse(fx.standingsAt) > built))) {
@@ -177,7 +190,8 @@
         if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
         else if (!document.querySelector('.modal-bg.open') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) DP.render();
       }
-      if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since the nightly update');
+      var told = r.changes.length && live.lines().length;   // (a trade is one change, not one for every player in it)
+      if (told) U.toast('Fantrax: ' + told + ' change' + (told > 1 ? 's' : '') + ' since the nightly update');
     }).catch(function (e) {
       if (run !== live.run) return;
       if (had) { live.state = 'ok'; chip(); U.toast('Newer rosters couldn\'t be read just now.'); return; }
@@ -188,6 +202,7 @@
 
   live.describe = function (c) {
     if (c.type === 'cap') return '<span class="pos">$</span> ' + esc(U.teamName(c.to)) + (c.adj > c.was ? ' took in ' : ' sent ') + U.m(Math.abs(c.adj - c.was), 1) + ' of cap space: its ' + DP.sy(0) + ' cap is now ' + U.m(c.cap, 1);
+    if (c.type === 'pick') return esc(DP.E.pickLabel(c.pk)) + ': ' + esc(U.teamName(c.from)) + ' → ' + esc(U.teamName(c.to));
     var p = c.p, money = function (s) { return c.ct === 'MNR' ? 'MNR' : c.ct + ' ' + U.m(s / 1e6); };
     if (c.type === 'add') return esc(U.teamName(c.to)) + ' added ' + DP.ui.plink(p) + ' (' + money(c.sal) + ')';
     if (c.type === 'drop') return esc(U.teamName(c.from)) + ' dropped ' + DP.ui.plink(p);
@@ -198,10 +213,10 @@
   // the changes as lines: a trade is one ("Trade: A got X, Y; B got Z"), not one for every player in it. Players going both ways
   // between two teams are a trade; so are the ones left over among teams that each gave and got somebody (three teams)
   live.lines = function () {
-    var C = live.changes || [], mv = C.filter(function (c) { return c.type === 'move'; }), told = [], out = [];
+    var C = live.changes || [], mv = C.filter(function (c) { return c.type === 'move' || c.type === 'pick'; }), told = [], out = [];
     var trade = function (list) {
       if (!DP.tradeGot) return null;
-      return DP.tradeGot({ teams: U.uniq(list.map(function (c) { return c.from; }).concat(list.map(function (c) { return c.to; }))), moves: list.map(function (c) { return { kind: 'player', id: c.p.id, to: c.to, from: c.from }; }) }, function (t) { return esc(U.teamName(t)); });
+      return DP.tradeGot({ teams: U.uniq(list.map(function (c) { return c.from; }).concat(list.map(function (c) { return c.to; }))), moves: list.map(function (c) { return c.pk ? { kind: 'pick', label: DP.E.pickLabel(c.pk), to: c.to, from: c.from } : { kind: 'player', id: c.p.id, to: c.to, from: c.from }; }) }, function (t) { return esc(U.teamName(t)); });
     };
     var pair = function (c) { var L = mv.filter(function (x) { return (x.from === c.from && x.to === c.to) || (x.from === c.to && x.to === c.from); }); return L.some(function (x) { return x.from === c.to; }) ? L : null; };
     var rest = mv.filter(function (c) { return !pair(c); });
@@ -211,7 +226,7 @@
     };
     C.forEach(function (c) {
       if (told.indexOf(c) >= 0) return;
-      var L = c.type === 'move' ? pair(c) || ring(c) : null, h = L && trade(L);
+      var L = mv.indexOf(c) >= 0 ? pair(c) || ring(c) : null, h = L && trade(L);
       if (h) told = told.concat(L);
       out.push(h || live.describe(c));
     });

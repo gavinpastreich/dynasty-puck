@@ -401,8 +401,10 @@
         if (won.length) o += '<p><b>Yours already:</b> ' + won.map(function (x) { return esc(x.n) + ' ' + fm(x.d.bid) + ', ' + yr(x.d.term); }).join('; ') + '</p>';
         o += '<h3>Budget by position</h3><table class="t">' + th([['Position'], ['Budget', 1], ['Won', 1], ['Targets', 1], ['Left', 1]]) + '<tbody>' + POS.map(function (k) { var r = sp.rows[k]; return '<tr><td>' + PNAME[k] + '</td>' + [r.b, r.won, r.plan, r.left].map(function (a) { return '<td class="num">' + (a ? mon(a) : '–') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
         var rest = Object.keys(S.pool).map(function (id) { return S.pool[id]; }).filter(function (p) { return p.v && !p.out && !on[p.id] && !A.sale(S, p.id); }).sort(function (a, b) { return b.v - a.v; });
-        return o + '<h3>Best of the rest, by HQ\'s estimate</h3><div class="aur-prest">' + [['F', 15], ['D', 15], ['G', 15]].map(function (k) {
-          return '<div><b>' + PNAME[k[0]] + '</b><ul>' + rest.filter(function (p) { return (A.sheetPos(p.pos) || 'F') === k[0]; }).slice(0, k[1]).map(function (p) { return '<li><span>' + esc(p.n) + ' <span class="muted">' + esc(p.nhl || '') + '</span></span><span>' + fm(p.v) + '</span></li>'; }).join('') + '</ul></div>';
+        // a line on the plan takes the room of a line here: with 13 to 19 on it, fewer of the rest keep the whole thing on one page
+        var rows = open.length + (won.length ? 1 : 0), n = rows > 12 && rows < 20 ? 27 - rows : 15;
+        return o + '<h3>Best of the rest, by HQ\'s estimate</h3><div class="aur-prest">' + ['F', 'D', 'G'].map(function (k) {
+          return '<div><b>' + PNAME[k] + '</b><ul>' + rest.filter(function (p) { return (A.sheetPos(p.pos) || 'F') === k; }).slice(0, n).map(function (p) { return '<li><span>' + esc(p.n) + ' <span class="muted">' + esc(p.nhl || '') + '</span></span><span>' + fm(p.v) + '</span></li>'; }).join('') + '</ul></div>';
         }).join('') + '</div>';
       }
       paper = function () {

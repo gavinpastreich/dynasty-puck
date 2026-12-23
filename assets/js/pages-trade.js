@@ -488,12 +488,13 @@
   function leaguePanel(box, LS) {
     var f = LS.league, ds = ((DP.league && DP.league.trades) || []).map(function (t) { return t.date; }).sort();
     var mon = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
-    var h = '<p>Fitted to the league\'s <b>' + f.n + ' actual trades</b> (' + (ds.length ? mon(ds[0]) + ' – ' + mon(ds[ds.length - 1]) : 'none yet') + ') by finding the valuation that makes those deals look most even using today\'s projections. It\'s a read on revealed preferences, not a rule:</p><ul>' +
+    var apart = function (err) { return Math.round(Math.sqrt(2 * err / Math.max(1, f.n)) * 100) + '%'; };   // err = the sum over deals of each side's squared distance from an even split; back to the gap between two sides
+    var h = '<p>Fitted to the league\'s <b>' + f.n + ' actual trades</b> (' + (ds.length ? mon(ds[0]) + ' – ' + mon(ds[ds.length - 1]) : 'none yet') + ') by finding the valuation that makes those deals look most even using today\'s projections. It shows how this league has paid so far, not a rule:</p><ul>' +
       '<li><b>Cap cost:</b> trades are best explained when cap hit counts <b>' + Math.round(f.lam * 100) + '%</b> (model default 50%). ' + (f.lam <= 0.25 ? 'The league mostly trades on talent and doesn\'t discount expensive players much.' : f.lam >= 0.75 ? 'GMs are very cap-conscious.' : '') + '</li>' +
       '<li><b>Patience:</b> future seasons are discounted about <b>' + Math.round((1 - f.disc) * 100) + '% per year</b> (model 15%). ' + (f.disc >= 0.9 ? 'This is a patient, long-game league.' : '') + '</li>' +
       '<li><b>Draft picks:</b> valued at about <b>×' + f.pick + '</b> the model\'s estimate. ' + (f.pick >= 3 ? 'Picks and prospects trade at a premium here, so selling picks is a good way to buy current production.' : '') + '</li>' +
       '<li><b>This season:</b> weighted <b>×' + f.now + '</b> vs later seasons.</li></ul>' +
-      '<p class="small muted">Fit improvement: squared imbalance ' + U.fmt(f.base, 2) + ' (model) → ' + U.fmt(f.err, 2) + ' (league lens). With only ' + f.n + ' trades, and players valued at today\'s projections rather than at trade time, treat this as directional. It sharpens as the league logs more trades (re-export the Fantrax trade history on the <a href="#/data">Data page</a>).</p>' +
+      '<p class="small muted">How well it fits: by the model\'s values the two sides of these deals are typically ' + apart(f.base) + ' apart, by the league\'s ' + apart(f.err) + ' (100% = one side got everything). With only ' + f.n + ' trades, and players valued as of today instead of the day of the trade, take it as a hint. It gets better as the league logs more trades (re-export the Fantrax trade history on the <a href="#/data">Data page</a>).</p>' +
       '<p><a href="#/history">See every past trade with both lenses →</a></p>';
     box.innerHTML = h;
   }
