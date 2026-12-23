@@ -333,7 +333,7 @@ table.t tr.mine td { background: var(--mine); }
   .tbl-wrap.fits { overflow: visible; } .tbl-wrap.fits table.t thead th { top: var(--top-h); }
 }
 table.t tr.sep td { border-top: 2px solid var(--line); }
-table.t td.hot { background: var(--good-bg); } table.t td.cold { background: var(--bad-bg); }
+table.t tr td.hot { background: var(--good-bg); } table.t tr td.cold { background: var(--bad-bg); }   /* (tr: also in your own row, whose tint would win) */
 .tbl-more { text-align: center; padding: 8px; } .tbl-more .muted:not(:has(a, button)) { text-align: left; }
 /* a manager's own tables (tables.js): the saved views' chips, the Columns panel, the heading row's copy under the site's header */
 .tv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; } .tv-row[hidden], .tbl-wrap.fhead[hidden] { display: none; }
@@ -1119,7 +1119,7 @@ table.heat th.hc { text-align: center; }   /* the heading over a centered column
 .ccmap td.ccm { text-align: center; font-variant-numeric: tabular-nums; min-width: 38px; background: color-mix(in srgb, var(--c) calc(var(--a) * 52%), transparent); }
 .ccmap tbody th { text-align: left; white-space: nowrap; }
 
-table.t td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transparent); white-space: nowrap; }
+table.t tr td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transparent); white-space: nowrap; }
 
 /* links inside running text: underlined, so they don't rely on color alone */
 #main a:not([class]), #modal-body a:not([class]), .foot a:not([class]) { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
