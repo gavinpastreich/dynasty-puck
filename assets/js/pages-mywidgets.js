@@ -18,7 +18,8 @@
       var g = DP.E.weekGames(wi + 1).filter(function (m) { return (m[1] === t || m[2] === t); })[0], opp = g ? (g[1] === t ? g[2] : g[1]) : null;
       var A = E.catVec(E.baseline[t][wi]), B = opp ? E.catVec(E.baseline[opp][wi]) : null, z = 1.2816;
       var f = function (c, v) { return c === 12 ? U.fmt(v, 2) : c === 13 ? U.rate(Math.min(1, v)) : U.fmt(Math.max(0, v), 0); };
-      var rng = function (cv, c) { var m = cv.mu[c], s = Math.sqrt(Math.max(0, cv.va[c])); return f(c, m - z * s) + '–' + f(c, m + z * s); };
+      var q = function (p, x) { for (var k = 0, s = 0; k < p.length - 1; k++) { s += p[k]; if (s >= x) return k; } return k; };   // shutouts are counted: cv.sho
+      var rng = function (cv, c) { if (E.CATS[c].k === 'SHO') return q(cv.sho.p, 0.1) + '–' + q(cv.sho.p, 0.9); var m = cv.mu[c], s = Math.sqrt(Math.max(0, cv.va[c])); return f(c, m - z * s) + '–' + f(c, m + z * s); };
       box.innerHTML = '<p class="u-mt0 u-mbs small muted">' + U.wk(E.weeks[wi]) + (opp ? ' vs ' + esc(U.teamName(opp)) : '') + ' · projected, optimal lineups · goalie categories assume the goalie minimum is met</p><div class="tbl-wrap"><table class="t small"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(t)) + ' expected</th><th class="num">range</th>' + (B ? '<th class="num">' + esc(U.teamAbbr(opp)) + ' expected</th><th class="num">range</th>' : '') + '</tr></thead><tbody>' +
         E.CATS.map(function (cat, c) { return '<tr><td><b>' + esc(cat.l) + '</b></td><td class="num">' + f(c, A.mu[c]) + '</td><td class="num muted">' + rng(A, c) + '</td>' + (B ? '<td class="num">' + f(c, B.mu[c]) + '</td><td class="num muted">' + rng(B, c) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
     } });

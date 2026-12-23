@@ -413,7 +413,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 24.12 | Every page looked at on four screen sizes, light and dark | The look decides whether people come back | Under way |
 | 24.13 | The auction played by a second rule book, written from the league's documents alone in another language, move by move against the room's | Two rule books that agree on thousands of auctions are hard to argue with | Two finds, both fixed; it also settles an argument afterwards (`auction_referee.py` on a copy of the server's folder). Going on with more auctions |
 | 24.14 | The list of small leftovers from the last days (large text, old team names, tiny phones) | Small things add up on the first evening | Under way |
-| 24.15 | Shutouts and wins counted as whole numbers in the odds | A shutout tie is too rare in the odds today (58% against 68% in the weeks played) | To be tested |
+| 24.15 | Shutouts and wins counted as whole numbers in the odds | A shutout tie was too rare in the odds (61% of this season's possible matchups; really 71%) | Done, staging: shutouts are counted (72%), better in all five past seasons; wins come out the same either way and stay as they were |
 
 ## 25. After the helpers: one piece again (from December 23, evening)
 
@@ -446,6 +446,8 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 21 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
 | Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
+| Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |
+| Model change: a prospect who isn't worth his entry-level deal counts as 0, not less (10) | 44 fringe players go from a little below 0 to 0 | The owner's yes | Yes, with the rest |
 
 ## Only the owner can do these
 

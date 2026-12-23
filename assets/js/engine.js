@@ -357,7 +357,7 @@
       v: { PtD: 0, G: 0, A: 0, GA2: 0, PIM: 0, SOG: 0, STP: 0, Hit: 0, Blk: 0, Tk: 0, Cor: 0, W: 0, GA: 0, SA: 0, SHO: 0, GGP: 0 },
       cGA_GP: 0, cGA_SA: 0, gpmf: [1], starters: [],
       // goalie totals' spread per start only (no games-count term), for E.liveOdds, which draws the starts itself
-      gs: { W: 0, SHO: 0, SA: 0, GA: 0, GASA: 0 } };
+      gs: { W: 0, SA: 0, GA: 0, GASA: 0 } };
   }
   function addSkater(agg, p, g) {
     if (!g.m) return;
@@ -383,7 +383,7 @@
     m.GA += g.m * r.ga; v.GA += g.m * varGA + g.v * r.ga * r.ga;
     agg.cGA_GP += g.v * r.ga;
     agg.cGA_SA += g.m * q * varSA + g.v * r.ga * r.sa;
-    var gs = agg.gs; gs.W += g.m * r.w * (1 - r.w); gs.SHO += g.m * r.sho * (1 - r.sho); gs.SA += g.m * varSA; gs.GA += g.m * varGA; gs.GASA += g.m * q * varSA;
+    var gs = agg.gs; gs.W += g.m * r.w * (1 - r.w); gs.SA += g.m * varSA; gs.GA += g.m * varGA; gs.GASA += g.m * q * varSA;
     // goalie GP distribution: binomial(N, a) convolved into the team pmf
     agg.gpmf = convolve(agg.gpmf, g.pmf || binomPmf(g.Ni === undefined ? g.N : g.Ni, p.avail));
   }
@@ -427,6 +427,41 @@
     out.gFail = Math.min(1, Math.max(0, fail));
     return out;
   }
+  // Shutouts are counted, not rounded from a bell curve: a week has 0, 1 or rarely 2 of them, and the rounded curve had the
+  // category level in 61% of pairings of the league's lineups where 71% were (counted: 72%). In g starts, each a shutout
+  // with chance w (the team's expected shutouts per start), their number is binomial; p mixes that over the goalie-games
+  // distribution. Tested 2026-12-23 on this season and five past ones: docs/wip/model-changes.md, 9. Wins and the skater
+  // categories come out the same either way and keep the curve.
+  function shoCount(pm, w) {
+    var p = [1], odds = w / (1 - w);
+    for (var i = 1; i < pm.length; i++) p[i] = 0;
+    if (w > 0) for (var g = 1; g < pm.length; g++) for (var k = 0, x = pm[g] * Math.pow(1 - w, g); k <= g; k++) { p[k] += k ? x : x - pm[g]; x *= (g - k) / (k + 1) * odds; }
+    return { w: w, p: p, z: [] };
+  }
+  // a team-week's, worked out when first asked for (most team-weeks are only compared by value)
+  function shoOf(agg) { return agg.sho || (agg.sho = shoCount(agg.gpmf, agg.m.GGP > 0 ? Math.min(0.95, agg.m.SHO / agg.m.GGP) : 0)); }
+  // the number of shutouts in g starts from a standard normal draw z: the cuts where 0 turns into 1, 1 into 2, ...
+  E.shoDraw = function (s, g, z) {
+    var c = s.z[g];
+    if (!c) {
+      c = s.z[g] = [];
+      for (var k = 0, x = Math.pow(1 - s.w, g), acc = x; k < g && acc < 1 - 1e-7; k++) { c.push(invPhi(acc)); x *= (g - k) / (k + 1) * s.w / (1 - s.w); acc += x; }
+    }
+    for (var n = 0; n < c.length && z > c[n]; n++);
+    return n;
+  };
+  // shutouts of A against B: [A has more, level, B has more]
+  function shoOdds(a, b) {
+    var w = 0, t = 0, below = 0, n = Math.max(a.length, b.length);
+    for (var k = 0; k < n; k++) { var x = a[k] || 0, y = b[k] || 0; t += x * y; w += x * below; below += y; }
+    return [w, t, Math.max(0, 1 - w - t)];
+  }
+  // what one more shutout is worth to A, in category wins: half a win from level or from one behind
+  E.shoGain = function (a, b) {
+    var s = 0;
+    for (var k = 0; k < b.length; k++) s += (b[k] || 0) * ((a[k] || 0) + (k ? a[k - 1] || 0 : 0));
+    return s / 2;
+  };
 
   // weekly value of a player for lineup decisions (category-win units)
   E.weeklyValue = function (p, wi) {
@@ -541,10 +576,11 @@
     return {
       mu: [m.PtD, m.G, m.A, m.GA2, m.PIM, m.SOG, m.STP, m.Hit, m.Blk, m.Tk, m.Cor, m.W, r.GAA, r.SV, m.SHO],
       va: [v.PtD, v.G, v.A, v.GA2, v.PIM, v.SOG, v.STP, v.Hit, v.Blk, v.Tk, v.Cor, v.W, r.GAAv, r.SVv, v.SHO],
-      gFail: r.gFail, gpmf: agg.gpmf
+      gFail: r.gFail, gpmf: agg.gpmf, sho: shoOf(agg)
     };
   };
 
+  var SHO = 14;   // the shutout category's place in E.CATS
   // per-category W/T/L probabilities of A vs B for a week
   E.matchupProbs = function (A, B) {
     var a = E.catVec(A), b = E.catVec(B), out = [];
@@ -552,6 +588,8 @@
       var cat = E.CATS[c], pw, pt, pl, bl = 0;
       if (cat.ratio && (a.mu[c] === null || b.mu[c] === null)) {
         pw = a.mu[c] === null ? 0 : 1; pl = 1 - pw; pt = 0;
+      } else if (c === SHO) {
+        var so = shoOdds(a.sho.p, b.sho.p); pw = so[0]; pt = so[1]; pl = so[2];
       } else {
         var mu = a.mu[c] - b.mu[c], sd = Math.sqrt(Math.max(1e-9, a.va[c] + b.va[c]));
         if (cat.low) mu = -mu;
@@ -588,6 +626,7 @@
     for (var pass = 0; pass < 2; pass++) {
       var sums = new Array(E.NC).fill(0), n = 0, ggp = new Array(E.NW).fill(0), sa = new Array(E.NW).fill(0), fails = 0;
       E.sigTeamMu = new Array(E.NC).fill(0);
+      var shoP = [];
       var muSq = new Array(E.NC).fill(0);
       E.teams.forEach(function (t) {
         for (var wi = 0; wi < E.REG_WEEKS; wi++) {
@@ -598,6 +637,7 @@
             E.sigTeamMu[c] += mu; muSq[c] += mu * mu;
           }
           ggp[wi] += agg.m.GGP; sa[wi] += agg.m.SA; fails += cv.gFail; n++;
+          cv.sho.p.forEach(function (x, k) { shoP[k] = (shoP[k] || 0) + x; });
         }
       });
       // sigma_c = SD of the weekly difference between two average teams (7-day week)
@@ -613,6 +653,8 @@
       // weights: marginal win probability per unit of stat at an even matchup
       E.W8 = {};
       E.CATS.forEach(function (cat, c) { E.W8[cat.k] = E.PHI0 / E.SIG[c]; });
+      shoP = shoP.map(function (x) { return x / n; });
+      E.W8.SHO = E.shoGain(shoP, shoP);   // counted (shoCount): the curve's 0.66 was more than the half a win one shutout can bring
       // meeting the goalie minimum protects its categories: value a goalie start by the cats it secures (0.15 when it
       // was taken as all four goalie categories, scaled to how many it decides)
       E.lg.gMinBonus = 0.15 * E.nGMIN / 4;
@@ -1365,6 +1407,8 @@
   // than nothing. Not the contract type 'RFA1', this season's status of a deal already signed (it matched too until
   // 2026-12-23: 11 players' overpaid 2026-27 season counted as 0, Zegras 1.1 too high)
   var DECLINE = /^(RFA |ELC ext)/;
+  // the season an MNR player's ELC starts on his contract path (7 = not in the window, or he isn't an MNR player)
+  E.signsAt = function (p, status) { return p.gm && p.ct === 'MNR' ? status.lastIndexOf('MNR') + 1 : 7; };
   // a 7-season WAR path -> dynasty value: each season's WAR net of the cap cost of the contract path, discounted
   function valueYears(p, war, cp, rem) {
     var d = E.DISCOUNT, lam = E.LAMBDA, minS = E.RULES.minSalary;
@@ -1386,6 +1430,12 @@
       tal += Math.pow(d, y) * w;
       sur += Math.pow(d, y) * (w * E.dpwY(y) + minS - (c || 0));
     }
+    // An MNR player's team can release him when he graduates instead of signing his ELC, so the seasons after that never
+    // count below zero (44 fringe prospects sat a little under it). His contract path still has the ELC: in 2026 teams
+    // signed 16 of 17 graduates, 9 of them projected below its cost, and as a group they turned out worth it
+    // (docs/wip/model-changes.md, 10).
+    for (var g = E.signsAt(p, cp.status), after = 0, k = g; k < 7; k++) after += Math.pow(d, k) * yVal[k];
+    if (after < 0) { dv -= after; for (k = g; k < 7; k++) yVal[k] = 0; }
     return { dv: dv, tal: tal, sur: sur, yVal: yVal };
   }
   // ---------------------------------------------------------------- dynasty range: floor and ceiling
@@ -1795,6 +1845,7 @@
       var me = E.catVec(weeksByTeam[team][wi]), op = E.catVec(weeksByTeam[a === team ? b : a][wi]);
       for (var c = 0; c < E.NC; c++) {
         if (me.mu[c] === null || op.mu[c] === null) continue;
+        if (c === SHO) { g[c] += E.shoGain(me.sho.p, op.sho.p); continue; }
         var mu = me.mu[c] - op.mu[c], sd = Math.sqrt(me.va[c] + op.va[c]);
         if (E.CATS[c].low) mu = -mu;
         g[c] += E.phi(mu / sd) / sd;
@@ -2006,7 +2057,7 @@
   E.dvWith = function (p, L) {
     L = L || E.LENS_MODEL;
     if (!p.yWar) return 0;
-    var dpw = E.dollarPerWAR, minS = E.RULES.minSalary, v = 0, rem = E.remFrac();
+    var minS = E.RULES.minSalary, v = 0, rem = E.remFrac(), g = E.signsAt(p, p.yStatus), after = 0;   // after: from his ELC on (valueYears)
     for (var y = 0; y < 7; y++) {
       var c = p.yCost[y], w = Math.max(0, p.yWar[y]);
       if (c === null && p.gm) continue;
@@ -2015,10 +2066,9 @@
       var dy = E.dpwY(y), val = w - L.lam * Math.max(0, c - minS) / dy;
       if (DECLINE.test(p.yStatus[y]) && val < 0) val = 0;
       if (p.yStatus[y] === 'contract' || p.yStatus[y] === p.ct) val = Math.max(val, E.deadCapCounts(p) ? -L.lam * E.RULES.deadCapPct * c / dy : 0);
-      void dpw;
-      v += Math.pow(L.disc, y) * val * (y === 0 ? L.now * rem : 1);
+      if (y >= g) after += Math.pow(L.disc, y) * val; else v += Math.pow(L.disc, y) * val * (y === 0 ? L.now * rem : 1);
     }
-    return v;
+    return v + Math.max(0, after);
   };
   // league-draft value curve. Preferred: the league's real 2026 rookie draft (value today of the player actually taken
   // at each slot, smoothed with a decreasing isotonic fit). Fallback: 2026 draftees on rosters sorted by value.
@@ -2376,7 +2426,7 @@
       return weeksBy[t].map(function (agg) {
         var cv = E.catVec(agg), cdf = [], acc = 0;
         cv.gpmf.forEach(function (x) { acc += x; cdf.push(acc); });
-        return { mu: cv.mu, sd: cv.va.map(Math.sqrt), cdf: cdf, ggp: agg.m.GGP };
+        return { mu: cv.mu, sd: cv.va.map(Math.sqrt), cdf: cdf, ggp: agg.m.GGP, sho: cv.sho };
       });
     });
     var act = opts.fromScratch ? null : E.actual(), done = act ? act.done : 0;
@@ -2429,7 +2479,7 @@
       v[11] = Math.max(0, Math.round(mu[11] * scale + sd[11] * Math.sqrt(scale) * nrm_()));
       v[12] = Math.max(0, mu[12] * (1 - eps[t] * 0.5) + sd[12] * nrm_());
       v[13] = Math.min(1, mu[13] + eps[t] * 0.004 + sd[13] * nrm_());
-      v[14] = Math.max(0, Math.round(mu[14] * scale + sd[14] * Math.sqrt(scale) * nrm_()));
+      v[14] = E.shoDraw(pp.sho, ggp, nrm_());
       return v;
     };
     var compare = function (a, b) { // returns [catWinsA, catWinsB, ties] and per-cat outcome array
@@ -2778,7 +2828,7 @@
         out[11] = cur.W + (g ? Math.max(0, Math.round(m.W * sc2 + Math.sqrt(v.W * sc2) * nrm())) : 0);
         var ga = cur.GA + (g ? Math.max(0, m.GA * sc2 + Math.sqrt(v.GA * sc2) * nrm()) : 0), sa = cur.SA + (g ? Math.max(1, m.SA * sc2 + Math.sqrt(v.SA * sc2) * nrm()) : 0);
       }
-      var mins = cur.GTOI / 60 + g, sho = cur.SHO + (g ? Math.max(0, Math.round(m.SHO * sc2 + Math.sqrt((gv ? gv.SHO : v.SHO) * sc2) * nrm())) : 0);
+      var mins = cur.GTOI / 60 + g, sho = cur.SHO + (g ? E.shoDraw(shoOf(rest), g, nrm()) : 0);
       rest.on.forEach(function (o) {   // the game he is playing now (goalieOn): the same draws whether he is in net or not
         var net = rand() < o.p, won = rand() < o.w, shut = rand() < o.sho, dS = Math.sqrt(o.vSA) * nrm(), gx = Math.max(0, o.ga + o.cv * dS + Math.sqrt(Math.max(0, o.vGA - o.cv * o.cv * o.vSA)) * nrm());
         if (!net) return;
@@ -3058,7 +3108,7 @@
       v[11] = g ? Math.max(0, Math.round(cv.mu[11] * sc + Math.sqrt(cv.va[11] * sc) * nrm())) : 0;
       v[12] = g ? Math.max(0, cv.mu[12] + Math.sqrt(cv.va[12]) * nrm()) : null;
       v[13] = g ? Math.min(1, cv.mu[13] + Math.sqrt(cv.va[13]) * nrm()) : null;
-      v[14] = g ? Math.max(0, Math.round(cv.mu[14] * sc + Math.sqrt(cv.va[14] * sc) * nrm())) : 0;
+      v[14] = g ? E.shoDraw(cv.sho, g, nrm()) : 0;
       v.ggp = g; return v;
     };
     for (var s = 0; s < n; s++) {

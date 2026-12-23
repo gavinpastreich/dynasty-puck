@@ -4034,3 +4034,21 @@ finished weeks (`calib_days.js`) have no games in progress.
   0% and 7% worse). `past_weeks.py --fetch` first.
 - `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
   February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.
+
+## The auction's second rule book (2026-12-23)
+- `tools/test/auction_referee.py` has the auction's rules once more. A new move or rule in `auction-core.js` has to go in there too (`do_...` is one
+  method a move), written from `docs/AUCTION_ROOM.md` and not copied from the room's code, or `check_auction_referee.js` fails on the first auction that uses it.
+- When the two differ, read the page first: the room is wrong, the referee is wrong, or the page doesn't say ("The fine print" there).
+  `check_auction_random.js --dump <folder> --from N --count 1` writes one auction down; `auction_referee.py -v <file>` shows every difference.
+- What is compared after each move is `answers()` in `auction_trace.js` and in the referee: add a new public answer to both.
+
+## Shutouts are counts, and an MNR graduate can be released (2026-12-23)
+- `E.catVec(...).sho` = `{w, p}`: the team's chance of a shutout per start and the chances of 0, 1, 2 ... shutouts in the week (binomial, mixed over
+  the goalie-games distribution). `E.matchupProbs` compares two of those exactly; every simulation draws from the same counts with
+  `E.shoDraw(sho, starts, z)`: `simWeek`, `simSeason`, `liveOdds`, the sandbox's play-out (fx-season.js). A new simulation must do the same, or
+  its tie share won't match the other pages. `E.W8.SHO` and the scouting weights use `E.shoGain` (half of P(level) + half of P(one behind)),
+  not φ(0)/σ. `mu`/`va` for shutouts are still there for the expected number. Checks: `check_weekly.js`. Why only shutouts: model-changes.md, 9.
+- An MNR player's seasons after graduating never add up to less than 0 (`valueYears`), because his team may release him. `E.costPath`
+  still signs him for two years, as teams did with 16 of 17 graduates in 2026, so cap space and the planner count the ELC. Checks: `check_trade.js`.
+- `node tools/test/check_radar.js` compares the stored Radar history with the live engine: after an engine change that moves values it fails until the
+  nightly (or `node tools/prospect_radar.js --backfill`) has scored the history again.

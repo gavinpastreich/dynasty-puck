@@ -270,7 +270,7 @@
       if (PR) {
         var rd = U.wk(wn, 'in'), ch = E.champion();
         el.innerHTML = h + '<div class="card"><h2>Results</h2><ul class="list-plain mvlist">' + PR.map(function (x) {
-          return '<li' + (x.w === me || x.l === me ? ' class="mine-li"' : '') + '>' + U.teamChip(x.w, { b: 1 }) + ' ' + (x.lv ? 'went through against' : 'beat') + ' ' + U.teamChip(x.l, { b: 1 }) + ' <span class="num">' + x.s[0] + '-' + x.s[1] + '</span>' + (x.lv ? ' <span class="small muted">level: the higher seed goes through</span>' : '') + '</li>';
+          return '<li' + (x.w === me || x.l === me ? ' class="mine-li"' : '') + '>' + U.teamChip(x.w, { b: 1 }) + ' ' + (x.lv ? 'went through against' : 'beat') + ' ' + U.teamChip(x.l, { b: 1 }) + ' <span class="num">' + x.s[0] + '-' + x.s[1] + '</span>' + (x.lv ? ' <span class="small muted">level: the higher seed goes through, as the site assumes</span>' : '') + '</li>';
         }).join('') + '</ul>' + (ch && wn.n === E.NW ? '<p><b>' + esc(tn(ch)) + ' won the title.</b></p>' : '') + '<p class="small muted">Categories won that week, rebuilt from the locked lineups and NHL stats. Fantrax has the official result. <a href="' + U.hash('live', null, { w: n }) + '">Box scores</a> · <a href="#/playoffs">The bracket</a></p></div>';
         U.qs('#pv-copy', el).onclick = function () { U.copy(['THE WEEKLY · Dynasty Puck, ' + rd + ' (' + day(wn.start) + '–' + day(wn.end) + ')', ''].concat(PR.map(function (x) { return tn(x.w) + (x.lv ? ' went through as the higher seed, level with ' : ' def. ') + tn(x.l) + ' ' + x.s[0] + '-' + x.s[1]; })).join('\n'), 'Results copied. Paste them in the league chat.'); };
         wire(); return;

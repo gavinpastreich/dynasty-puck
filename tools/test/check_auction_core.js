@@ -484,6 +484,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   must(go(S, T0, null, { type: 'cm.settings', patch: { minBid: 120 } }, 1), 'lock: before the start the rules change freely');
   must(go(S, T0, null, { type: 'cm.start' }, 1), 'lock: start');
   no(go(S, T0 + 1, null, { type: 'cm.settings', patch: { minBid: 150 } }, 1), 'lock: after the start a rule change is refused', /locked/);
+  no(go(S, T0 + 1, null, { type: 'cm.settings', patch: { futureCap: 'block' } }, 1), 'lock: ... in words that read right for every rule', /to change this \(a later season over the cap\)$/);
   must(go(S, T0 + 1, null, { type: 'cm.settings', patch: { name: 'Renamed' } }, 1), 'lock: the name can still change');
   must(go(S, T0 + 2, null, { type: 'cm.settings', patch: { minBid: 150 }, force: true }, 1), 'lock: "anyway" changes it');
   ok(/rules were locked/.test(S.log[S.log.length - 1].x), 'lock: the history says it was changed after the start');

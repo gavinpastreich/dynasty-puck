@@ -34,6 +34,7 @@ Every setting can also be changed on the auction's setup form or the Commissione
 | 18 | The server is away for a moment. How long does each clock have when it's back? | What was left, and at least 15 seconds | any time | Keep for an auction over days. For a live night with 12-second clocks, 15 seconds is one extra breath. |
 | 19 | Only with turns: a team's time to nominate runs out. What then? | It goes to the next team, and this one waits for its next turn | a second chance at the end of the round; or the first player on its list goes up by itself (each manager can already switch that on) | Keep. The message says so, and the nomination queue covers anyone who expects to be away. |
 | 20 | A manager can't get in. May somebody bid for that team? | Only the commissioner ("Bid for a team"), and the history shows it was them | nobody | Keep, but agree beforehand that it needs the manager's word, for example a text with player and price. |
+| 22 | A team is outbid on one player, and that frees the money its max on another player was waiting for. Which max bids? | The one on the player whose clock ends first. The team's max on the player it was just outbid on may then have too little money left to answer | the max on the player it was just outbid on answers first | Change it: most managers expect the max they set on a player to answer there first. It's rare (only a team short of money with maxes on two players). Say "22: change it". |
 
 ## How long the auction will take
 

@@ -80,7 +80,7 @@
       var roomOf = {}; contenders.forEach(function (t) { roomOf[t] = E.capWithIR(t).low; });
       var fitN = function (p) { return contenders.filter(function (t) { return roomOf[t] >= p.sal26 - 0.0005; }).length; };
       var fitAll = !past && rent.length && rent.every(function (p) { return fitN(p) === contenders.length; });
-      var fitCol = fitAll || past ? [] : [{ k: 'fit', l: 'Contenders with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space, their injured players back from IR included. Salary going back makes room too' }];
+      var fitCol = fitAll || past ? [] : [{ k: 'fit', l: 'Buyers with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space, their injured players back from IR included. Salary going back makes room too' }];
       ui.table(U.qs('#dl-rent', el), {
         rows: rent, page: 20, phPage: 8, sort: past ? 'price' : 'war', csv: 'deadline-rentals.csv', empty: past ? 'No pending free agents on the other teams.' : 'No pending free agents on non-contending teams.',
         cols: htdCols(fitCol.concat(past ? [] : [
