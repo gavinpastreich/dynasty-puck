@@ -97,7 +97,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(await page.evaluate((x) => { const b = document.querySelector('[data-call="' + x + '"].idea'); return !!b && b.dataset.y === '2' && b.getAttribute('aria-pressed') === 'false'; }, id), 'the suggested button is marked, not pressed');
   ok(!(await wide()), 'and it fits a phone');
   const b4 = await page.evaluate(() => { const a = DP.auctionMoney('BHHC'); return [a.space, a.open]; });
-  await page.tap('[data-cx=ideas]'); await page.waitForFunction((k) => DP.AU.v.calls.filter((c) => c.t === 'BHHC' && c.pick != null).length === k, N, { timeout: 15000 }).catch(() => {});
+  await page.tap('[data-cx=ideas]'); await page.waitForFunction((k) => DP.AU.v.calls.filter((c) => c.t === 'BHHC' && c.pick != null).length === k, N, { timeout: 15000 }).catch(() => {}); await page.waitForSelector('[data-cx=ideas]', { state: 'detached', timeout: 5000 }).catch(() => {});   // (the page follows a moment later)
   const r5 = await page.evaluate(() => { const r = DPA.room(DP.AU.state(), 'BHHC'); return [r.money, r.spotsLeft]; });
   ok(asked.length === 1 && asked[0].includes(who + ': 2 yrs') && await made() === N && r5.join() === b4.join() && !(await page.locator('[data-cx=ideas]').count()), `one tap and a yes make all ${N}, and the room then has the planner's cap space and open spots`, { asked, r5, b4 });
   // the same room run to its end: one target won, one lost past the stop, one never put up
