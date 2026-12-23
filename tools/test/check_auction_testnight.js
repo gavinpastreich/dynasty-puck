@@ -30,7 +30,7 @@ async function testAuction() {
   const cm = su.token; ok(!!cm, 'the commissioner is signed in');
   const act = (tok, a) => call('POST', '/api/act', tok, { a }), view = async (tok) => (await call('GET', '/api/state', tok)).view;
   let v = await view(cm); ok(v.settings.test && v.settings.bots && v.bots.length === 6 && v.reports === 0, 'nobody signed in: the computer has all 6 teams');
-  const aa = (await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA })).token;
+  let aa = (await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA })).token;
   v = await view(aa); ok(v.bots.length === 5 && !v.bots.includes('AA'), 'AA signed in: the computer has the other 5');
   ok(v.reports === undefined, 'managers don\'t get the count of reports');
   const no = await act(cm, { type: 'cm.settings', patch: { test: false } }); ok(!no.ok && /test/i.test(no.err), 'a test can\'t be turned into the real auction: ' + no.err);
@@ -58,6 +58,15 @@ async function testAuction() {
   ok((await view(cm)).reports === 1, 'and sees the count');
   for (let i = 0; i < 9; i++) await call('POST', '/api/report', aa, { text: 'again ' + i });
   ok((await call('POST', '/api/report', aa, { text: 'one more' })).http === 429, 'the 11th report in ten minutes waits');
+  // a team whose manager gets a new password isn't the computer's while they sign in again (they came back to its bids)
+  const npw = await call('POST', '/api/team-password', cm, { team: 'AA' }); v = await view(cm);
+  ok(npw.ok && !v.bots.includes('AA') && (await call('GET', '/api/state', aa)).http === 401, 'a new password signs AA out, and the computer leaves AA alone');
+  aa = (await call('POST', '/api/login', null, { team: 'AA', password: npw.password })).token;
+  // a room that stays open through a start-over: its stream brings the new auction's lines (it kept its place in the old
+  // history, so nobody heard "You won" or "Your time to nominate ran out" from then on)
+  const tk = (await call('POST', '/api/ticket', aa, {})).ticket, ctl = new AbortController(), heard = [], es = await fetch('http://127.0.0.1:' + PORT + '/api/events?ticket=' + tk, { signal: ctl.signal });
+  (async () => { const rd = es.body.getReader(), dec = new TextDecoder(); let buf = ''; for (;;) { const x = await rd.read(); if (x.done) return; buf += dec.decode(x.value, { stream: true }); let i; while ((i = buf.indexOf('\n\n')) >= 0) { const m = /^event: s\ndata: (.*)$/s.exec(buf.slice(0, i)); buf = buf.slice(i + 2); if (m) { const d = JSON.parse(m[1]); heard.push({ created: d.view.created, log: d.log.map((e) => e.k) }); } } } })().catch(() => {});
+  await until(() => heard.length, 5000);
   // start over
   ok((await act(cm, { type: 'cm.settings', patch: { extSecs: 30 } })).ok, 'a setting changed during the test');
   ok((await call('POST', '/api/test-reset', aa, {})).http === 403, 'a manager can\'t start it over');
@@ -66,6 +75,7 @@ async function testAuction() {
   ok(v.created > before.created && v.v > before.v, 'every open room sees it as a new auction');
   ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /before-test-reset/.test(f)), 'a backup from before is kept');
   ok((await act(cm, { type: 'cm.start' })).ok, 'and it starts again');
+  ok(!!await until(() => heard.some((x) => x.created === v.created && x.log.includes('start')), 5000), 'a room open all along hears the new auction\'s news line by line'); ctl.abort();
   await sleep(1500);
   // off
   ok((await act(cm, { type: 'cm.settings', patch: { bots: false } })).ok, 'the computer\'s teams turned off'); await sleep(700);
