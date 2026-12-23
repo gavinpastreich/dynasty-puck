@@ -10,7 +10,7 @@ const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-aucsec-')), DIR = path.join(TMP, 'data');
 const PORT = +process.argv[2] || +process.env.PORT || 8960, URL0 = 'http://127.0.0.1:' + PORT;
-let pass = 0, fail = 0, proc = null, out = '';
+let pass = 0, fail = 0, proc = null, out = '', old = [];
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -58,6 +58,9 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(/"k":"open"/.test(lg) && !/"g":/.test(lg), 'the history has no move numbers in it'); ok(/"k":"open"/.test(ev) && !/"g":/.test(ev), '... nor the live stream'); ok(!/"(g|nq)":|"ng":[1-9]/.test(ex), '... nor the commissioner\'s download');
     const mx = ex.match(/.{0,40}(?<!\d)720(?!\d).{0,20}/);   // (the number itself: a time in milliseconds can have the digits in it)
     ok(!mx, '... which has no max bid in it' + (mx ? ': ' + mx[0] : ''));
+    // what an undo would put back holds the max bids of that moment, and mn counts a team's private changes
+    await act(tok.SPG, { type: 'max', pid: 'p1', amt: 930 }); await act(tok.T3, { type: 'bid', lot: 'L1', amt: 200 }); const ex2 = (await call('GET', '/api/export', CM)).text;
+    ok(/"lots":\[\{/.test(ex2) && !/"(_u|q|mn|nq)":/.test(ex2) && !/(?<!\d)930(?!\d)/.test(ex2), '... nor one on a player who is up, in what an undo keeps' + (/.{30}"(_u|q|mn|nq)":.{30}|.{30}(?<!\d)930(?!\d).{20}/.exec(ex2) || [''])[0]);
   }
 
   // ---- password guessing: an IPv6 visitor has a whole /64 of addresses to pick from, so they count as one
@@ -66,6 +69,7 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(last === 429, 'wrong passwords from 12 addresses of one IPv6 network: limited (' + last + ')');
     ok((await call('POST', '/api/login', null, { team: 'T4', password: su.passwords.T4 }, '2001:db8:7:a::1')).code === 200, '... and the network next door isn\'t');
     ok((await call('GET', '/api/status', null, null, '2001:db8:7:9::5')).j.ip === '2001:db8:7:9::5', '/api/status still shows the whole address');
+    ok((await call('GET', '/api/status', null, null, '192.0.2.1, 198.51.100.77')).j.ip === '198.51.100.77', 'an address the visitor made up isn\'t the one that counts: the proxy\'s is');
     // signing in costs the server a slow password check each time, the right password included
     let n = 0; for (let i = 0; i < 70; i++) if ((await call('POST', '/api/login', null, { team: 'T4', password: su.passwords.T4 }, '198.51.100.7')).code === 200) n++;
     ok(n >= 40 && n <= 60, 'signing in over and over with the right password: limited too (' + n + ' in a minute)');
@@ -112,7 +116,16 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     await start([], ['-r', pre]);
     await fetch(URL0 + '/manifest.json').then((r) => r.text()).catch(() => {}); await sleep(200);
     ok(proc.exitCode === null && (await call('GET', '/api/state', tok.T3).catch(() => ({}))).code === 200, 'a site file that vanishes while it\'s sent doesn\'t stop the server');
-    if (proc.exitCode === null) await kill(); await start();
+    if (proc.exitCode === null) await kill();
+    // --origin: only the league's own pages may read the answers
+    await start(['--origin', 'https://a.example,https://b.example']);
+    const from = async (o) => (await fetch(URL0 + '/api/hello', { headers: { Origin: o } })).headers.get('access-control-allow-origin');
+    ok((await from('https://b.example')) === 'https://b.example' && (await from('https://evil.example')) === 'https://a.example', 'a page on another site can\'t read this server when it is told whose pages may');
+    // the rest of this file: two sign-ins of T3 in the past, one not used for 121 days and thirty used since
+    await kill();
+    const F = path.join(DIR, 'access.json'), ac = JSON.parse(fs.readFileSync(F, 'utf8')), id = (x) => require('crypto').createHash('sha256').update(x).digest('hex'), was = (d) => ({ t: 'T3', c: false, at: Date.now() - 200 * 864e5, used: Date.now() - d * 864e5, ua: '' });
+    old = Array.from({ length: 32 }, (x, i) => 'an-old-device-of-team-three-' + i); old.forEach((x, i) => { ac.sessions[id(x)] = was(i ? 32 - i : 121); });
+    fs.writeFileSync(F, JSON.stringify(ac)); await start();
   }
 
   // ---- signing a device out ends it at once: a move it had half sent doesn't go through after
@@ -140,6 +153,86 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     const n = (await call('GET', '/api/me', tok.SPG)).j.devices, extra = (await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG }, '198.51.100.20')).j.token;
     ok(n >= 1 && (await call('GET', '/api/me', tok.SPG)).j.devices === n + 1 && !('devices' in (await call('GET', '/api/me', CM)).j), 'one more device signed in as the team: ' + n + ' -> ' + (n + 1));
     await call('POST', '/api/logout', extra, {});
+  }
+
+  // ---- who may do what: every request, from nobody, from a view-only device and from a team. A team that asks for something
+  // of the commissioner's is refused, and nothing has changed
+  {
+    const wl = (await call('POST', '/api/watch-link', CM, {})).j, W = (await call('POST', '/api/watch', null, { key: wl.key })).j.token, bk = async () => (await call('GET', '/api/backups', CM)).j.backups.map((x) => x.file), b0 = await bk(), off = [];
+    const rows = [['GET', 'state', 401, 200, 200], ['GET', 'pool', 401, 200, 200], ['GET', 'log', 401, 200, 200], ['GET', 'results.csv', 401, 200, 200], ['GET', 'history.csv', 401, 200, 200], ['GET', 'me', 401, 200, 200],
+      ['GET', 'alerts', 401, 403, 200], ['GET', 'events', 401, 401, 401], ['GET', 'devices', 403, 403, 403], ['GET', 'reports', 403, 403, 403], ['GET', 'refused', 403, 403, 403], ['GET', 'backups', 403, 403, 403], ['GET', 'export', 403, 403, 403],
+      ['POST', 'since', 401, 200, 200], ['POST', 'ticket', 401, 200, 200], ['POST', 'moved', 401, 200, 200, { mid: 'who-may-do-what' }], ['POST', 'act', 401, 403, 200, { a: { type: 'chat', text: 'hello' } }], ['POST', 'report', 401, 403, 400, {}], ['POST', 'alerts', 401, 403, 400, {}],
+      ['POST', 'password', 401, 401, 403, { old: 'x', password: 'somebody-elses' }], ['POST', 'elevate', 401, 403, 403, { password: 'x' }], ['POST', 'setup', 403, 403, 403, { key, setup: setupDoc(), confirm: 'START OVER' }],
+      ['POST', 'watch-link', 403, 403, 403, {}], ['POST', 'team-password', 403, 403, 403, { team: 'T4' }], ['POST', 'commish-password', 403, 403, 403, { old: 'commish-secret-1', password: 'mine-from-now-on' }], ['POST', 'test-reset', 403, 403, 403, {}], ['POST', 'backup-now', 403, 403, 403, {}], ['POST', 'restore', 403, 403, 403, { file: b0[0] }]];
+    for (const r of rows) for (let i = 0; i < 3; i++) { const c = (await call(r[0], '/api/' + r[1], [null, W, tok.T3][i], r[5])).code; if (c !== r[2 + i]) off.push(['nobody', 'a watcher', 'a team'][i] + ' ' + r[1] + ': ' + c); }
+    ok(!off.length, 'who may do what, ' + 3 * rows.length + ' requests: ' + (off.join('; ') || 'as it should be'));
+    ok((await call('GET', '/api/me', W)).code === 200 && (await call('POST', '/api/login', null, { team: 'T4', password: su.passwords.T4 }, '198.51.100.30')).code === 200 && (await call('GET', '/api/devices', CM)).code === 200 && (await bk()).join() === b0.join(), '... and nothing changed: the view-only link, a team\'s password, the commissioner, the backups');
+    ok((await call('POST', '/api/restore', CM, { file: '../state.json' })).code === 400, 'only a file in the backups can be put back');
+    // the commissioner's password given on a view-only device makes it the commissioner's: turning the link off leaves it in
+    const up = (await call('POST', '/api/elevate', W, { password: 'commish-secret-1' }, '198.51.100.31')).code; await call('POST', '/api/watch-link', CM, { off: true });
+    ok(up === 200 && (await act(W, { type: 'chat', text: 'from the laptop that was watching' })).code === 200, 'a view-only device where the commissioner signs in can take part, and stays in');
+    ok((await call('POST', '/api/watch', null, { key: wl.key })).code === 403, '... and the link that was turned off opens nothing');
+    // a commissioner without a team who signs out "everywhere" is the only one out (every device without a team was)
+    const again = await call('POST', '/api/logout', W, { all: true });
+    ok(again.j.signedOut === 1 && (await call('GET', '/api/me', CM)).code === 200, 'the commissioner\'s other devices stay in when one signs out: ' + again.j.signedOut);
+  }
+
+  // ---- guessing: after eight wrong ones (twenty for a view-only link) even the right one has to wait, wherever a password is asked
+  {
+    const wl = (await call('POST', '/api/watch-link', CM, {})).j, T3 = su.passwords.T3, dev = (await call('POST', '/api/login', null, { team: 'T4', password: su.passwords.T4 }, '198.51.100.33')).j.token, rows = [['login', null, 8, { team: 'T4', password: 'x' }, { team: 'T4', password: su.passwords.T4 }], ['elevate', dev, 8, { password: 'x' }, { password: 'commish-secret-1' }],
+      ['commish-password', CM, 8, { old: 'x', password: 'long-enough-1' }, { old: 'commish-secret-1', password: 'commish-secret-1' }], ['password', tok.T3, 8, { old: 'x', password: 'long-enough-1' }, { old: T3, password: T3 }], ['watch', null, 20, { key: 'x' }, { key: wl.key }]];
+    for (const [p, tk, n, wrong, right] of rows) {
+      const c = []; for (let i = 0; i < n; i++) c.push((await call('POST', '/api/' + p, tk, wrong, '203.0.113.5')).code);
+      const last = (await call('POST', '/api/' + p, tk, right, '203.0.113.5')).code, else_ = (await call('POST', '/api/' + p, tk, right, '203.0.113.6')).code;
+      ok(c.every((x) => x === 403) && last === 429 && else_ === 200, 'guessing at ' + p + ': ' + n + ' tries, then it waits (' + last + '), and only there (' + else_ + ')');
+    }
+    // a new password from the commissioner works at once, on the device that was locked out too
+    const np = (await call('POST', '/api/team-password', CM, { team: 'T4' })).j.password, a = (await call('POST', '/api/login', null, { team: 'T4', password: np }, '203.0.113.5')).code;
+    ok(a === 200 && (await call('POST', '/api/login', null, { team: 'T4', password: su.passwords.T4 }, '203.0.113.7')).code === 403, 'a team locked out by its own guesses gets a new password, and it works there and then (' + a + ')'); su.passwords.T4 = np;
+    let n = 0; for (let i = 0; i < 40; i++) if ((await call('POST', '/api/watch', null, { key: wl.key }, '203.0.113.8')).code === 200) n++;
+    ok(n === 30, 'a view-only link opened over and over from one place: 30 an hour (' + n + ')'); await call('POST', '/api/watch-link', CM, { off: true });
+    n = 0; for (let i = 0; i < 20; i++) if ((await act(tok.SPG, { type: 'chat', text: 'line ' + i })).code === 200) n++;
+    ok(n === 15 && (await act(tok.SPG, { type: 'max', pid: 'p40', amt: 200 })).code === 200, 'the chat: 15 lines a minute for a team, and its bids go on (' + n + ')');
+  }
+
+  // ---- a team's devices: signed out one by one, all at once, by a new password, after 120 days, past the thirtieth
+  {
+    const inn = async (t) => (await call('GET', '/api/me', t)).code === 200, dev = async (t, i) => (await call('POST', '/api/login', null, { team: t, password: su.passwords[t] }, '198.51.100.4' + i)).j.token;
+    ok(!(await inn(old[0])) && (await inn(old[31])), 'a device not used for 120 days is signed out; one used yesterday isn\'t');
+    const n0 = (await call('GET', '/api/me', tok.T3)).j.devices, a = await dev('T3', 0);
+    ok(n0 > 30 && (await call('GET', '/api/me', a)).j.devices === 30 && !(await inn(old[1])) && (await inn(old[31])) && (await inn(tok.T3)), 'past thirty devices the ones not used the longest are out (' + n0 + ' before)');
+    const b = await dev('T3', 1); await call('POST', '/api/logout', a, {});
+    ok(!(await inn(a)) && (await inn(b)) && (await inn(tok.T3)), 'signing one device out leaves the team\'s others in');
+    const pw = await call('POST', '/api/password', b, { old: su.passwords.T3, password: 'our-own-password-3', others: true }, '198.51.100.42'); su.passwords.T3 = 'our-own-password-3';
+    ok(pw.j.signedOut === 28 && (await inn(b)) && !(await inn(tok.T3)) && !(await inn(old[31])), 'a new password "and sign the others out": they are, this one isn\'t (' + pw.j.signedOut + ')');
+    const c = await dev('T3', 3), all = await call('POST', '/api/logout', b, { all: true });
+    ok(all.j.signedOut === 2 && !(await inn(b)) && !(await inn(c)) && (await inn(tok.SPG)), 'signed out everywhere: all of the team\'s, nobody else\'s'); tok.T3 = await dev('T3', 4);
+    // a manager who also has the commissioner's tools isn't put out by giving their own team a new password
+    const both = await dev('ROO', 5); await call('POST', '/api/elevate', both, { password: 'commish-secret-1' }, '198.51.100.45');
+    const np = await call('POST', '/api/team-password', both, { team: 'ROO' }); su.passwords.ROO = np.j.password;
+    ok(np.code === 200 && (await inn(both)) && !(await inn(tok.ROO)), 'the commissioner gives their own team a new password: the team\'s devices are out, the one with the commissioner\'s tools isn\'t');
+    const dv = (await call('GET', '/api/devices', both)).j.devices.filter((d) => d.me);
+    ok(dv.length === 1 && dv[0].t === 'ROO' && dv[0].c === true, 'the device list says which one is this one: ' + JSON.stringify(dv.map((d) => [d.t, d.c])));
+    await call('POST', '/api/logout', both, {}); tok.ROO = await dev('ROO', 6);
+  }
+
+  // ---- the live stream: its ticket opens it once, a device has six at most, and a quiet one says it is alive
+  {
+    const opened = [], open = async (tk, ticket) => {
+      const t = ticket || (await call('POST', '/api/ticket', tk)).j.ticket, x = { ticket: t, text: '', ctl: new AbortController() }, r = await fetch(URL0 + '/api/events?ticket=' + t, { signal: x.ctl.signal });
+      x.code = r.status; opened.push(x); if (r.status !== 200) return x;
+      (async () => { const d = r.body.getReader(), dec = new TextDecoder(); try { for (;;) { const m = await d.read(); if (m.done) break; x.text += dec.decode(m.value); } x.done = true; } catch (e) { /* let go */ } })(); return x;
+    };
+    const until = async (f, ms) => { const t = Date.now(); while (!f() && Date.now() - t < (ms || 3000)) await sleep(30); return f(); };
+    const a = await open(tok.T3), again = await open(null, a.ticket);
+    ok(a.code === 200 && again.code === 401, 'a ticket opens the live stream once: the address of a stream found later opens nothing (' + again.code + ')');
+    for (let i = 0; i < 6; i++) await open(tok.T3);
+    ok((await until(() => a.done)) && opened.filter((x) => x.code === 200 && !x.done).length === 6, 'a seventh room open on one device closes its first');
+    const boss = await open(CM), n0 = +(/"reports":(\d+)/.exec(await until(() => boss.text)) || [])[1];
+    await call('POST', '/api/report', tok.SPG, { text: 'the clock looks wrong' });
+    ok(await until(() => boss.text.indexOf('"reports":' + (n0 + 1)) > 0), 'a problem report shows in the commissioner\'s open room at once');
+    ok(await until(() => /event: hb\ndata: \d{13}\n/.test(boss.text), 8000), 'a quiet stream says every few seconds that it is alive');
+    opened.forEach((x) => x.ctl.abort());
   }
 
   // ---- a link can name any server, so nothing a server sends may run as page code, and a link can't quietly take over a
@@ -237,6 +330,15 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     await start();
     ok(ex.me.c && r.status === 0 && pw && (await call('POST', '/api/login', null, { team: '*commish*', password: pw })).code === 200 && (await call('POST', '/api/login', null, { team: '*commish*', password: 'commish-secret-1' })).code === 403, 'a new commissioner password from the server: it works, the old one doesn\'t');
     ok((await call('GET', '/api/devices', CM)).code === 403 && (await call('GET', '/api/devices', tok.ROO)).code === 403 && (await call('GET', '/api/me', tok.ROO)).j.me.t === 'ROO', '... the old commissioner devices lost the tools, and a team stays signed in as its team');
+    ok((await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG })).code === 200, '... and the teams\' passwords are what they were');
+    // ---- started over (the last thing here): the auction before it is in the backups, and nobody who was signed in still is
+    const cm2 = (await call('POST', '/api/login', null, { team: '*commish*', password: pw })).j.token, wl = (await call('POST', '/api/watch-link', cm2, {})).j.key; await act(tok.SPG, { type: 'bid', lot: 'L1', amt: 1 });
+    const v0 = (await call('GET', '/api/state', cm2)).j.view.v, rf = (await call('GET', '/api/refused', cm2)).j.refused.length, so = (await call('POST', '/api/setup', cm2, { key, setup: setupDoc(), confirm: 'START OVER' })).j;
+    const bk = (await call('GET', '/api/backups', so.token)).j.backups.map((x) => x.file).find((x) => /-before-start-over\.json$/.test(x)), kept = bk ? JSON.parse(fs.readFileSync(path.join(DIR, 'backups', bk), 'utf8')) : null, out1 = await call('GET', '/api/state', tok.SPG);
+    ok(so.ok && kept && kept.log.length > 10 && kept.v >= v0, 'started over: the auction before it is in the backups, whole');
+    ok(out1.code === 401 && /set up again/.test(out1.j.err) && (await call('GET', '/api/state', cm2)).code === 401 && (await call('POST', '/api/watch', null, { key: wl })).code === 403 && (await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG })).code === 403, '... every sign-in, view-only link and password of the one before is done with: ' + out1.j.err);
+    ok((await call('GET', '/api/state', so.token)).j.view.v > v0, '... and every room still open sees it as newer than what it has');
+    ok(rf > 0 && (await call('GET', '/api/refused', so.token)).j.refused.length === 0, '... and the bids refused in it aren\'t listed under the new one (' + rf + ')');
   }
 
   // ---- HQ's update before the opening sets every team's cap space: the history says whose moved, and by how much

@@ -2483,7 +2483,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .hero-tx { position: relative; } .hero-tx h1 { padding-right: 24px; }
   .aur-tabs { z-index: 41; }   /* the room's own bar lies over the site's */
   .hint > .hm { display: none; }   /* "More": the text isn't cut short there */
-  .aur-form label > input[type=checkbox], .aur-form label > input[type=radio] { align-self: flex-start; }
+  .aur-form label > input[type=checkbox], .aur-form label > input[type=radio] { align-self: flex-start; justify-self: start; }
   .aurapp #main > div > [id^=aur-] ~ .card { margin-top: var(--gap); }
   @media (max-width: 700px) { .seg:not(.tviews) { overflow: auto hidden; } }
 }
