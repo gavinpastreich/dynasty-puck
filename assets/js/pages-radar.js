@@ -136,7 +136,7 @@
       var tab = q.tab || 'stock', scope = q.scope !== undefined ? q.scope : (q.team || ''), w = REF[q.w] ? q.w : '7';
       var rows = V.rows, n7 = wire(rows).filter(function (g) { return R && g.it.d >= R.dates[R.ref[1]]; }).length;
       var okSrc = R ? R.sources.filter(function (s) { return s.ok; }).length : 0;
-      var h = '<div class="page-head"><h1>📡 Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: rostered MNR players, unowned players 22 or under, and ' + DP.yr(0) + ' NHL draft picks Fantrax hasn\'t added yet. ' +
+      var h = '<div class="page-head"><h1>' + ui.icon('radar') + 'Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: rostered MNR players, unowned players 22 or under, and ' + DP.yr(0) + ' NHL draft picks Fantrax hasn\'t added yet. ' +
         'Re-scored every night from this season\'s games in every league; headlines from NHL.com and ' + (R ? R.sources.length - 1 : 'public') + ' public feeds.' +
         (R ? ' History: ' + esc(day(R.dates[0])) + ' to ' + esc(day(R.dates[V.n - 1])) + ', every night scored with today\'s model' + ((R.breaks || []).length ? ' (projection updates in the data build are booked to the model, as on Market Movers)' : '') + '.' : '') + '</p></div>';
       if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) haven\'t been built yet, so trends and news are empty. Rankings below come straight from the model.</div>';
@@ -145,7 +145,7 @@
         DP.statTile('In the NHL right now', String(rows.filter(function (r) { return r.nhlNow; }).length), 'played an NHL game in the last 14 days') +
         DP.statTile('Moved 10+ spots this week', String(rows.filter(function (r) { return r.d['7'] && Math.abs(r.d['7'].dr) >= 10 && r.rank <= 200; }).length), 'inside the top 200') +
         DP.statTile('Headlines this week', String(n7), R ? okSrc + ' of ' + R.sources.length + ' sources read' : 'not built yet') + '</div>';
-      h += '<div class="tabs" role="tablist">' + [['stock', 'Stock watch'], ['rank', 'Rankings'], ['news', 'News wire'], ['watch', '⭐ Watchlist' + (DP.watch && Object.keys(DP.watch.all()).length ? ' (' + Object.keys(DP.watch.all()).length + ')' : '')]].map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="rd-body"></div>';
+      h += '<div class="tabs" role="tablist">' + [['stock', 'Stock watch'], ['rank', 'Rankings'], ['news', 'News wire'], ['watch', 'Watchlist' + (DP.watch && Object.keys(DP.watch.all()).length ? ' (' + Object.keys(DP.watch.all()).length + ')' : '')]].map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="rd-body"></div>';
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('radar', null, { tab: b.dataset.tab, scope: scope, w: q.w }); }); });
       var body = U.qs('#rd-body', el), set = function (o) { DP.go('radar', null, Object.assign({ tab: tab, scope: scope, w: q.w, tag: q.tag }, o)); };
@@ -162,7 +162,7 @@
       (R ? '<span class="small muted">Change since ' + esc(day(R.dates[R.ref[REF[w]]])) + '</span>' : '') + '</div>';
     // projection updates in the data build inside this window: their one-night step is booked to the model (as on Market Movers)
     if (R) (R.breaks || []).filter(function (b) { return b.date > R.dates[R.ref[REF[w]]] && b.date <= R.dates[R.dates.length - 1]; }).forEach(function (b) {
-      h += '<p class="small muted">🔧 ' + esc(day(b.date)) + ': ' + esc(b.note) + '. Stock moved that night because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
+      h += '<p class="small muted">' + esc(day(b.date)) + ': ' + esc(b.note) + '. Stock moved that night because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
     });
     var moved = rows.filter(function (r) { return r.d[w]; });
     var mv = function (r, i) {
@@ -173,23 +173,23 @@
     var up = moved.filter(function (r) { return r.d[w].dv >= 0.15; }).sort(function (a, b) { return b.d[w].dv - a.d[w].dv; }).slice(0, 10);
     var dn = moved.filter(function (r) { return r.d[w].dv <= -0.15; }).sort(function (a, b) { return a.d[w].dv - b.d[w].dv; }).slice(0, 10);
     var none = '<p class="muted small">' + (R ? 'No one in this group moved by more than 0.15 over this window.' : 'Needs the nightly history.') + '</p>';
-    h += '<div class="grid g2"><div class="card"><h2>📈 Risers</h2><div class="hint">Biggest gains in model value (stock). Under each name: what changed between the two nights.</div>' + (up.length ? '<ul class="list-plain">' + up.map(mv).join('') + '</ul>' + ui.xmore(up.length, 5) : none) + '</div>' +
-      '<div class="card"><h2>📉 Fallers</h2><div class="hint">Biggest drops. A fall is the model reading fewer NHL games, less scoring, or a weaker save percentage than it expected.</div>' + (dn.length ? '<ul class="list-plain">' + dn.map(mv).join('') + '</ul>' + ui.xmore(dn.length, 5) : none) + '</div>';
+    h += '<div class="grid g2"><div class="card"><h2>Risers</h2><div class="hint">Biggest gains in model value (stock). Under each name: what changed between the two nights.</div>' + (up.length ? '<ul class="list-plain">' + up.map(mv).join('') + '</ul>' + ui.xmore(up.length, 5) : none) + '</div>' +
+      '<div class="card"><h2>Fallers</h2><div class="hint">Biggest drops. A fall is the model reading fewer NHL games, less scoring, or a weaker save percentage than it expected.</div>' + (dn.length ? '<ul class="list-plain">' + dn.map(mv).join('') + '</ul>' + ui.xmore(dn.length, 5) : none) + '</div>';
     // hot hands: scoring pace in the window for skaters who played in one league (points can't be split across leagues)
     var hot = moved.filter(function (r) { var d = r.d[w], sp = split(r, d); return r.p.slot !== 'G' && d.g >= 3 && (sp.nhl === 0 || sp.other === 0); }).map(function (r) {
       var d = r.d[w], lg = split(r, d).nhl > 0 ? 'NHL' : (r.lines.filter(function (l) { return l[0] !== 'NHL'; })[0] || [])[0], f = E.nhleFactor(lg);
       return { r: r, lg: lg, pace: f === null || f === undefined ? null : d.s / d.g * f * 82 };
     }).filter(function (x) { return x.pace !== null; }).sort(function (a, b) { return b.pace - a.pace; }).slice(0, 8);
-    h += '<div class="card"><h2>🔥 Hot hands</h2><div class="hint">Best scoring pace over the window, translated to NHL points per 82 (NHLe) so leagues compare. Skaters with 3+ games in one league. Small samples: a pace, not a projection.</div>' +
+    h += '<div class="card"><h2>Hot hands</h2><div class="hint">Best scoring pace over the window, translated to NHL points per 82 (NHLe) so leagues compare. Skaters with 3+ games in one league. Small samples: a pace, not a projection.</div>' +
       (hot.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Owner</th><th>League</th><th class="num">GP</th><th class="num">P</th><th class="num" title="NHL-equivalent points per 82 games over the window">NHLe pace</th></tr></thead><tbody>' +
         hot.map(function (x, i) { var d = x.r.d[w]; return '<tr class="' + (x.r.p.gm === me && me ? 'mine' : '') + ui.xm(i, 5) + '"><td>' + nameHtml(x.r) + '</td><td>' + ownerHtml(x.r) + '</td><td>' + esc(x.lg) + '</td><td class="num">' + d.g + '</td><td class="num">' + d.s + '</td><td class="num"><b>' + Math.round(x.pace) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' + ui.xmore(hot.length, 5) : '<p class="muted small">No one qualifies in this window.</p>') + '</div>';
     var un = V.rows.filter(function (r) { return !r.x.owned; }).slice(0, 8);
-    h += '<div class="card"><h2>🎯 Best unowned prospects</h2><div class="hint">Valued as if a team held them on an MNR deal. "Not in Fantrax" = a ' + DP.yr(0) + ' NHL draft pick Fantrax hasn\'t added yet: a name for the next rookie draft.</div>' +
+    h += '<div class="card"><h2>Best unowned prospects</h2><div class="hint">Valued as if a team held them on an MNR deal. "Not in Fantrax" = a ' + DP.yr(0) + ' NHL draft pick Fantrax hasn\'t added yet: a name for the next rookie draft.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Player</th><th>Pos</th><th>Status</th><th>' + DP.sy(0) + '</th><th class="num">Stock</th></tr></thead><tbody>' +
       un.map(function (r, i) { return '<tr class="' + ui.xm(i, 5) + '"><td class="num">' + r.rank + '</td><td>' + nameHtml(r) + (r.p.dr ? ' <span class="faint small">#' + r.p.dr[2] + ' in ' + r.p.dr[0] + '</span>' : '') + '</td><td>' + ui.pos(r.p) + '</td><td>' + ownerHtml(r) + '</td><td class="small">' + (r.lines[0] ? esc(lineTxt(r.p, r.lines[0])) : '–') + '</td><td class="num"><b>' + U.fmt(r.stock, 1) + '</b></td></tr>'; }).join('') +
       '</tbody></table></div>' + ui.xmore(un.length, 5) + '<p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: 'un' }) + '">All unowned prospects →</a></p></div>';
     var latest = wire(rows).slice(0, 8);
-    h += '<div class="card span2"><h2>📰 Latest headlines</h2>' + (latest.length ? '<ul class="list-plain">' + latest.map(function (g, i) { return newsLi(g.it, g.rows).replace('<li class="newsitem', '<li class="newsitem' + ui.xm(i, 4)); }).join('') + '</ul>' + ui.xmore(latest.length, 4) + '<p class="small"><a href="' + U.hash('radar', null, { tab: 'news', scope: scope }) + '">News wire →</a></p>' : '<p class="muted small">No headlines for this group in the last 45 days.</p>') + '</div></div>';
+    h += '<div class="card span2"><h2>Latest headlines</h2>' + (latest.length ? '<ul class="list-plain">' + latest.map(function (g, i) { return newsLi(g.it, g.rows).replace('<li class="newsitem', '<li class="newsitem' + ui.xm(i, 4)); }).join('') + '</ul>' + ui.xmore(latest.length, 4) + '<p class="small"><a href="' + U.hash('radar', null, { tab: 'news', scope: scope }) + '">News wire →</a></p>' : '<p class="muted small">No headlines for this group in the last 45 days.</p>') + '</div></div>';
     body.innerHTML = h;
     U.qsa('[data-w]', body).forEach(function (b) { b.addEventListener('click', function () { set({ w: b.dataset.w }); }); });
     U.qs('#rd-scope', body).addEventListener('change', function (e) { set({ scope: e.target.value }); });
@@ -197,7 +197,7 @@
 
   function rankings(body, V, scope, me) {
     var E = DP.E, R = V.R;
-    body.innerHTML = '<details class="small" style="margin:0 0 10px"><summary>How the stock number works</summary><p class="muted"><b>Stock</b> = dynasty value as an MNR asset with a full ' + DP.sy(0) + ' counted (so it doesn\'t drift down as weeks lock): age-adjusted scoring in every league this season and last, shrunk toward a draft-slot prior, times the chance of an NHL career (draft slot, rising with each NHL game), through the league\'s contract rules. Goalies are read on save percentage against their league\'s usual level. It is a model estimate, and headlines never feed it. Click a name for the full report.</p></details><div id="rk"></div>';
+    body.innerHTML = '<details class="u-mt0 u-mbs small"><summary>How the stock number works</summary><p class="muted"><b>Stock</b> = dynasty value as an MNR asset with a full ' + DP.sy(0) + ' counted (so it doesn\'t drift down as weeks lock): age-adjusted scoring in every league this season and last, shrunk toward a draft-slot prior, times the chance of an NHL career (draft slot, rising with each NHL game), through the league\'s contract rules. Goalies are read on save percentage against their league\'s usual level. It is a model estimate, and headlines never feed it. Click a name for the full report.</p></details><div id="rk"></div>';
     var d7 = function (r) { return r.d['7']; }, d14 = function (r) { return r.d['14']; };
     ui.table(U.qs('#rk', body), {
       rows: V.rows, sort: 'rank', desc: false, csv: 'prospect-radar.csv', page: 80,
@@ -246,7 +246,7 @@
       return '<h3 class="newsday' + ui.xm2(k0, NP, NA) + '">' + esc(new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })) + '</h3><ul class="list-plain' + ui.xm2(k0, NP, NA) + '">' + items + '</ul>';
     }).join('') + ui.xmore2(k, NP, NA, 'headlines') :
       '<p class="muted">No headlines for this selection.</p>') + '</div>';
-    if (R) h += '<details class="card" style="margin-top:14px"><summary><b>Sources</b> <span class="small muted">' + R.sources.filter(function (s) { return s.ok; }).length + ' of ' + R.sources.length + ' read on the last run</span></summary><p class="small muted">NHL.com stories are found by player id (league and team sites). Feed headlines are attached when the full name is in the headline, or in the summary under a headline about prospects, roster moves or injuries. Only the headline, source, date and link are kept; tags come from words in the headline. Nothing here feeds the ranking: the model reads games, not news.</p><ul class="small" style="columns:2;column-gap:24px;margin:0;padding-left:18px">' +
+    if (R) h += '<details class="u-mt card"><summary><b>Sources</b> <span class="small muted">' + R.sources.filter(function (s) { return s.ok; }).length + ' of ' + R.sources.length + ' read on the last run</span></summary><p class="small muted">NHL.com stories are found by player id (league and team sites). Feed headlines are attached when the full name is in the headline, or in the summary under a headline about prospects, roster moves or injuries. Only the headline, source, date and link are kept; tags come from words in the headline. Nothing here feeds the ranking: the model reads games, not news.</p><ul class="small" style="columns:2;column-gap:24px;margin:0;padding-left:18px">' +
       R.sources.map(function (s) { return '<li>' + (s.ok ? '' : '<span class="bad">✕</span> ') + '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>' + (s.ok ? '' : ' <span class="faint">(not reachable)</span>') + '</li>'; }).join('') + '</ul></details>';
     body.innerHTML = h;
     U.qs('#rd-scope', body).addEventListener('change', function (e) { set({ scope: e.target.value }); });
@@ -265,11 +265,11 @@
     if (p.nat) bio.push(p.nat);
     bio.push(dr && dr[2] ? 'Drafted ' + dr[0] + ' #' + dr[2] + ' (R' + dr[1] + ')' : 'Undrafted');
     var h = '<p><a href="#/radar">← Prospect Radar</a></p><div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
-      '<div style="margin-top:6px">' + (row.x.owned ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill('MNR') : row.x.inPool ? '<span class="badge info">Unowned</span> in the Fantrax pool' : '<span class="badge warn">Not in Fantrax yet</span> ' + DP.yr(0) + ' NHL draft pick; can\'t be rostered until Fantrax adds him') +
+      '<div class="u-mts">' + (row.x.owned ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill('MNR') : row.x.inPool ? '<span class="badge info">Unowned</span> in the Fantrax pool' : '<span class="badge warn">Not in Fantrax yet</span> ' + DP.yr(0) + ' NHL draft pick; can\'t be rostered until Fantrax adds him') +
       (row.where ? ' · playing in <b>' + esc(row.where.lg) + '</b>' + (row.where.team && row.where.lg !== 'NHL' ? ' (' + esc(row.where.team) + ')' : '') : '') + '</div></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (DP.watch ? DP.watch.btn(key) : '') + (row.x.inPool ? '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full player page</a>' : '') + (p.nhl ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.nhl.com/player/' + p.nhl + '">NHL.com</a>' : '') + '</div></div>';
     var dtile = function (w, lab) { var d = row.d[w]; return DP.statTile(lab, d ? '<span class="' + (d.dv > 0.05 ? 'good' : d.dv < -0.05 ? 'bad' : '') + '">' + U.sgn(d.dv, 1) + '</span>' : '–', d ? (d.dr > 0 ? 'up ' + d.dr : d.dr < 0 ? 'down ' + (-d.dr) : 'same rank') + ' (was #' + d.r0 + ')' : 'not tracked then'); };
-    h += '<div class="stats" style="margin-top:14px">' + DP.statTile('Radar rank', '#' + row.rank, 'of ' + V.rows.length + ' prospects') + DP.statTile('Stock', U.fmt(row.stock, 1), 'value as an MNR asset', 'Dynasty value with a full ' + DP.sy(0) + ' counted, as if held on an MNR deal.') +
+    h += '<div class="u-mt stats">' + DP.statTile('Radar rank', '#' + row.rank, 'of ' + V.rows.length + ' prospects') + DP.statTile('Stock', U.fmt(row.stock, 1), 'value as an MNR asset', 'Dynasty value with a full ' + DP.sy(0) + ' counted, as if held on an MNR deal.') +
       dtile('7', 'Last 7 days') + dtile('30', 'Last 30 days') + dtile('s', 'Since ' + (R ? day(R.dates[0]) : 'the start')) + '</div><div class="grid g2">';
     // value history
     h += '<div class="card"><h2>Stock over time</h2><div class="hint">Model value each night, every night scored with today\'s model.' + (R && R.dates.length > 2 ? ' Points are weekly before ' + esc(day(firstDaily(R.dates))) + ', nightly after.' : '') + '</div>' +
@@ -320,9 +320,9 @@
       return '<li class="mv"><span class="rk">#' + r.rank + '</span><div class="who">' + nameHtml(r) + ' ' + ui.pos(r.p) + '<div class="small muted">' + why(r, '7').join(' · ') + '</div></div><div class="chg"><b class="' + (d.dv > 0 ? 'good' : 'bad') + '">' + U.sgn(d.dv, 1) + '</b><div class="small">' + rankMove(d) + '</div></div></li>';
     };
     var news = wire(rows).slice(0, 4);
-    return '<div class="card"><h2>📡 Prospect Radar: this week</h2><div class="hint">' + rows.length + ' prospects, re-scored nightly. Biggest moves in model value over the last 7 days, and the latest headlines.</div>' +
+    return '<div class="card"><h2>Prospect Radar: this week</h2><div class="hint">' + rows.length + ' prospects, re-scored nightly. Biggest moves in model value over the last 7 days, and the latest headlines.</div>' +
       (mv.length ? '<ul class="list-plain">' + mv.map(li).join('') + '</ul>' : '<p class="muted small">No prospect here moved by more than 0.1 this week.</p>') +
-      (news.length ? '<h3 style="margin-top:12px">Headlines</h3><ul class="list-plain">' + news.map(function (g) { return newsLi(g.it, g.rows); }).join('') + '</ul>' : '') +
+      (news.length ? '<h3 class="u-mt">Headlines</h3><ul class="list-plain">' + news.map(function (g) { return newsLi(g.it, g.rows); }).join('') + '</ul>' : '') +
       '<p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: team }) + '">All ' + rows.length + ' on the Radar →</a> · <a href="' + U.hash('radar', null, { tab: 'news', scope: team }) + '">News wire →</a></p></div>';
   };
 
@@ -332,7 +332,7 @@
     var V = DP.radarView(), row = V.by[p.id];
     if (!row) return '';
     var d7 = row.d['7'], d30 = row.d['30'];
-    return '<div class="card" style="margin-top:14px"><h3>📡 Prospect Radar <span class="faint small">#' + row.rank + ' of ' + V.rows.length + ' · stock ' + U.fmt(row.stock, 1) + '</span> ' + (row.h ? spark(row.h.v, 96, 22) : '') + '</h3>' +
+    return '<div class="u-mt card"><h3>Prospect Radar <span class="faint small">#' + row.rank + ' of ' + V.rows.length + ' · stock ' + U.fmt(row.stock, 1) + '</span> ' + (row.h ? spark(row.h.v, 96, 22) : '') + '</h3>' +
       '<p class="small">' + [d7 ? '7 days: <b>' + U.sgn(d7.dv, 1) + '</b> (' + rankMove(d7) + ') ' + esc(windowTxt(row, '7')) : '', d30 ? '30 days: <b>' + U.sgn(d30.dv, 1) + '</b> (' + rankMove(d30) + ')' : ''].filter(Boolean).join(' · ') + '</p>' +
       (row.news.length ? '<ul class="list-plain">' + row.news.slice(0, 3).map(function (it) { return newsLi(it); }).join('') + '</ul>' : '') +
       '<p class="small"><a href="' + U.hash('radar', null, { p: row.key }) + '">Full prospect report →</a></p></div>';

@@ -74,7 +74,7 @@
   DP.devCurveCard = function (p) {
     var D = DP.devCurve(p); if (!D || !D.rows.length || (p.age || 30) > 25.99) return '';
     var C = DP.C, labs = D.rows.map(function (o) { return U.season(o.season); });
-    var h = '<div class="card"><h3>🌱 Development curve</h3><div class="hint">Scoring translated to the NHL (NHLe, points per 82 games) and the age-adjusted peak estimate the prospect model reads from it. An estimate that climbs season over season = developing faster than his age alone would explain.</div>';
+    var h = '<div class="card"><h3>Development curve</h3><div class="hint">Scoring translated to the NHL (NHLe, points per 82 games) and the age-adjusted peak estimate the prospect model reads from it. An estimate that climbs season over season = developing faster than his age alone would explain.</div>';
     if (C && C.lines && D.rows.length >= 2) h += C.lines(labs, [{ name: 'NHLe pts/82', values: D.rows.map(function (o) { return +o.pace.toFixed(1); }) }, { name: 'Age-adjusted peak estimate', values: D.rows.map(function (o) { return +o.adj.toFixed(1); }), color: 'var(--s3)' }], { height: 160, title: 'Development curve' });
     if (D.trend) {
       var t = D.trend;

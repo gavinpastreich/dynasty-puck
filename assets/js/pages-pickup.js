@@ -49,7 +49,7 @@
     title: 'Pickup Planner',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = q.team || DP.state.team;
-      var h = '<div class="page-head"><h1>🛒 Pickup Planner</h1><p class="sub">The free agents that most raise your expected category wins against next week\'s opponent: his NHL games that week, your lineup re-optimized with him in it, against their lineup. Plus the roster spot and the cap. Projections are model estimates; season-long fit is on the <a href="#/fa">Free Agents</a> page.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('pickup') + 'Pickup Planner</h1><p class="sub">The free agents that most raise your expected category wins against next week\'s opponent: his NHL games that week, your lineup re-optimized with him in it, against their lineup. Plus the roster spot and the cap. Projections are model estimates; season-long fit is on the <a href="#/fa">Free Agents</a> page.</p></div>';
       if (!me) { el.innerHTML = h; ui.needTeam(el.appendChild(document.createElement('div')), 'pickups for your team'); return; }
       var lw = E.lockWeek(), wi = q.w ? +q.w - 1 : lw;
       if (wi === null || wi === undefined) { el.innerHTML = h + '<div class="callout">No lineup locks left this season.</div>'; return; }
@@ -60,8 +60,8 @@
       if (!X) { el.innerHTML = h + '<div class="callout">No opponent that week.</div>'; return; }
       var w = E.weeks[wi], best = X.rows.filter(function (r) { return r.gain > 0.01; }).slice(0, 5);
       h += '<div class="hero" style="--tc:' + U.teamColor(X.opp) + '"><div class="hero-id">' + U.teamBadge(X.opp, 'xl') + '<div class="hero-tx"><h1>vs ' + esc(U.teamName(X.opp)) + '</h1><p class="sub">' + (w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n) + ' · ' + esc(DP.lockText(wi)) + '</p></div></div>' +
-        '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · <span data-pk-o0>…</span> to win the week</div><div class="small">vs <b>' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</b></div>' + (X.oppSet && DP.bestOdds ? '<div class="small" style="margin-top:4px" title="' + esc(DP.bestOddsNote) + '">Both teams\' best lineups, as on the Weekly Preview: <b data-pk-best>…</b></div>' : '') + '</div>' +
-        '<div class="hero-sel small"><a href="' + U.hash('scout', null, { w: wi + 1 }) + '">🔭 Scouting report →</a></div></div>';
+        '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · <span data-pk-o0>…</span> to win the week</div><div class="small">vs <b>' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</b></div>' + (X.oppSet && DP.bestOdds ? '<div class="u-mts small" title="' + esc(DP.bestOddsNote) + '">Both teams\' best lineups, as on the Weekly Preview: <b data-pk-best>…</b></div>' : '') + '</div>' +
+        '<div class="hero-sel small"><a href="' + U.hash('scout', null, { w: wi + 1 }) + '">' + ui.icon('eye') + ' Scouting report →</a></div></div>';
       if (best.length) {
         h += '<div class="grid g2"><div class="card"><h2>Best adds this week</h2><div class="hint">Win chance with each one added (2,500 simulated weeks against their lineup).</div><ul class="list-plain" id="pk-best">' +
           best.map(function (r, k) {
@@ -73,7 +73,7 @@
             return '<li>' + ui.pcell(d.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + (d.how === 'IR' ? 'injured: move to IR' + (inj && !/OUT|IR|Injured/i.test(inj) ? ' (listed ' + esc(inj) + ': if Fantrax lets him into an IR slot)' : '') : d.how === 'minors' ? 'MNR: move to a Minors slot' : 'drop (' + esc(d.p.ct) + ' ' + U.m(d.p.sal26) + ')') + '<br>frees ' + U.m(d.free) + (dc.length ? ' · ' + U.m(dc[0]) + ' dead cap this season' + (dc.length > 1 ? ', ' + U.m(E.sum(dc)) + ' over ' + dc.length + ' seasons' : '') : d.how === 'drop' ? ' · no dead cap' : '') + '</span></li>';
           }).join('') + '</ul>' : '') + '</div></div>';
       } else h += '<div class="callout">No free agent with games that week raises your expected category wins against ' + esc(U.teamName(X.opp)) + '. Your lineup is already as good as the pool allows.</div>';
-      h += '<div class="card flush" style="margin-top:14px"><h2>Free agents with games that week</h2><div class="hint">The ' + X.nTop + ' with the most weekly value, plus the best ' + X.per + ' defensemen and ' + X.per + ' goalies. Δ cats = change in expected category wins against ' + esc(U.teamName(X.opp)) + ' with him added and your lineup re-optimized (0 = he wouldn\'t crack your lineup). "Cap after" assumes the first move under Making room when your roster is full.</div><div id="pk-t" style="padding:0 12px 12px"></div></div>';
+      h += '<div class="u-mt card flush"><h2>Free agents with games that week</h2><div class="hint">The ' + X.nTop + ' with the most weekly value, plus the best ' + X.per + ' defensemen and ' + X.per + ' goalies. Δ cats = change in expected category wins against ' + esc(U.teamName(X.opp)) + ' with him added and your lineup re-optimized (0 = he wouldn\'t crack your lineup). "Cap after" assumes the first move under Making room when your roster is full.</div><div id="pk-t" class="u-pad u-padb"></div></div>';
       el.innerHTML = h;
       var fc = q.cat !== undefined && q.cat !== '' && E.CATS[+q.cat] ? +q.cat : null;
       var focusCol = fc === null ? [] : [{ k: 'fc', l: 'Δ ' + E.CATS[fc].l, title: 'Change in your expected result in ' + E.CATS[fc].name + ' with him added (a win counts 1, a tie ½), in percentage points', cls: 'num', v: function (r) { return r.by[fc]; }, f: function (r) { return Math.abs(r.by[fc]) >= 0.005 ? '<b>' + ui.delta(r.by[fc] * 100, 0) + '%</b>' : '<span class="faint">0</span>'; } }];

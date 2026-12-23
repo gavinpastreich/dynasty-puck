@@ -76,7 +76,7 @@
   DP.shotLine = function (p) {
     var R = DP.mpRows(), x = R && R.byId[p.id]; if (!x) return '';
     if (p.G) {
-      return '<span class="pct-k">🎯 Shot quality</span> <b class="' + dCls(x.gsax, 3) + '">' + sgn(x.gsax) + '</b> goals saved above expected on ' + x.sa + ' shots (' + x.ga + ' allowed, ' + U.fmt(x.xga, 1) + ' expected from where the shots came from)' + pc(x.pc_per100) +
+      return '<span class="pct-k">' + ui.icon('target') + ' Shot quality</span> <b class="' + dCls(x.gsax, 3) + '">' + sgn(x.gsax) + '</b> goals saved above expected on ' + x.sa + ' shots (' + x.ga + ' allowed, ' + U.fmt(x.xga, 1) + ' expected from where the shots came from)' + pc(x.pc_per100) +
         '; high-danger attempts against (MoneyPuck\'s count: unblocked, misses included): ' + x.hdga + ' goals on ' + U.fmt(x.hdxga, 1) + ' expected' + asOf(DP.mp) + '. ' + CREDIT;
     }
     var bits = ['<b>' + x.g + '</b> goals on <b>' + U.fmt(x.xg, 1) + '</b> expected (<b class="' + dCls(x.d, 3) + '">' + sgn(x.d) + '</b>)',
@@ -84,7 +84,7 @@
       U.fmt(x.hdpg, 2) + ' high-danger attempts a game <span class="faint">(MoneyPuck\'s count: unblocked, misses included)</span>' + pc(x.pc_hdpg)];
     if (x.gp >= 5) bits.push('on-ice share of expected goals at 5 on 5 <b>' + U.pct(x.xgf) + '</b>');
     if (x.ppxg >= 0.5) bits.push('power play ' + U.fmt(x.ppxg, 1) + ' xG');
-    return '<span class="pct-k">🎯 Shot quality</span> ' + bits.join(' · ') + asOf(DP.mp) + '. ' + CREDIT;
+    return '<span class="pct-k">' + ui.icon('target') + ' Shot quality</span> ' + bits.join(' · ') + asOf(DP.mp) + '. ' + CREDIT;
   };
   DP.fillShots = function (root) {
     if (!root) return;
@@ -128,7 +128,7 @@
       if (r[7] !== null) bits.push('<b>' + U.pct(r[7]) + '</b> of even-strength time in the offensive zone' + epc(r[8]));
       if (r[9] !== null) bits.push('<b>' + r[9] + '</b> high-danger shots on goal <span class="faint">(EDGE\'s count: the slot and crease, on goal only)</span>' + epc(r[10]) + ', <b>' + r[11] + '</b> goal' + (r[11] === 1 ? '' : 's') + ' from there');
     }
-    return bits.length ? '<span class="pct-k">⚡ NHL EDGE</span> ' + bits.join(' · ') + asOf(X) + '. ' + ECREDIT : '';
+    return bits.length ? '<span class="pct-k">' + ui.icon('bolt') + ' NHL EDGE</span> ' + bits.join(' · ') + asOf(X) + '. ' + ECREDIT : '';
   };
   DP.fillEdge = function (root) {
     if (!root) return;
@@ -147,18 +147,18 @@
     render: function (el, hsh) {
       var q = hsh.q || {};
       if (q.k === 'E') {
-        el.innerHTML = '<div class="page-head"><h1>🎯 Shot Quality</h1></div><p class="muted">Loading NHL EDGE…</p>';
+        el.innerHTML = '<div class="page-head"><h1>' + ui.icon('shots') + 'Shot Quality</h1></div><p class="muted">Loading NHL EDGE…</p>';
         DP.loadEdge(function (X) {
           if (!document.body.contains(el)) return;
-          if (!X) { el.innerHTML = '<div class="page-head"><h1>🎯 Shot Quality</h1></div><div class="callout">The NHL EDGE file (data/edge.js) could not be loaded. It is fetched nightly; try again later.</div>'; return; }
+          if (!X) { el.innerHTML = '<div class="page-head"><h1>' + ui.icon('shots') + 'Shot Quality</h1></div><div class="callout">The NHL EDGE file (data/edge.js) could not be loaded. It is fetched nightly; try again later.</div>'; return; }
           renderEdge(el, q, X);
         });
         return;
       }
-      el.innerHTML = '<div class="page-head"><h1>🎯 Shot Quality</h1><p class="sub">Expected goals and scoring chances from MoneyPuck.com\'s shot model, which rates every shot by where and how it was taken. Use it to tell a real scorer from a hot streak, and to spot free agents who are getting chances.</p></div><p class="muted">Loading MoneyPuck data…</p>';
+      el.innerHTML = '<div class="page-head"><h1>' + ui.icon('shots') + 'Shot Quality</h1><p class="sub">Expected goals and scoring chances from MoneyPuck.com\'s shot model, which rates every shot by where and how it was taken. Use it to tell a real scorer from a hot streak, and to spot free agents who are getting chances.</p></div><p class="muted">Loading MoneyPuck data…</p>';
       DP.loadMP(function (M) {
         if (!document.body.contains(el)) return;
-        if (!M) { el.innerHTML = '<div class="page-head"><h1>🎯 Shot Quality</h1></div><div class="callout">The MoneyPuck file (data/mp.js) could not be loaded. It is fetched nightly; try again later.</div>'; return; }
+        if (!M) { el.innerHTML = '<div class="page-head"><h1>' + ui.icon('shots') + 'Shot Quality</h1></div><div class="callout">The MoneyPuck file (data/mp.js) could not be loaded. It is fetched nightly; try again later.</div>'; return; }
         render(el, q, DP.mpRows());
       });
     }
@@ -168,7 +168,7 @@
     U.qsa('.seg [data-k]', el).forEach(function (b) { b.addEventListener('click', function () { location.hash = b.dataset.k === 'S' ? '#/shots' : '#/shots?k=' + b.dataset.k; }); });
   }
   function segHtml(kind) {
-    return '<div class="controls"><div class="seg" role="group" aria-label="View">' + [['S', 'Skaters'], ['G', 'Goalies'], ['E', '⚡ Speed & zone time']].map(function (x) { return '<button type="button" data-k="' + x[0] + '" class="' + (kind === x[0] ? 'on' : '') + '" aria-pressed="' + (kind === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
+    return '<div class="controls"><div class="seg" role="group" aria-label="View">' + [['S', 'Skaters'], ['G', 'Goalies'], ['E', 'Speed & zone time']].map(function (x) { return '<button type="button" data-k="' + x[0] + '" class="' + (kind === x[0] ? 'on' : '') + '" aria-pressed="' + (kind === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
   }
   // the NHL EDGE view: skaters' speed, shot and zone numbers; goalies' high-danger saves and goal support
   function renderEdge(el, q, X) {
@@ -184,14 +184,14 @@
     var gsup = gk.filter(function (x) { return x.gp >= 5 && x.gs !== null; }).sort(function (a, b) { return b.gs - a.gs; });
     var L = X.lg || {}, lf = L.F || [], ld = L.D || [], lgk = L.G || [];
     var fwd = reg.filter(function (x) { return x.p.pos !== 'D' && x.hd !== null; }), hdF = E.sum(fwd.map(function (x) { return x.hd; })) / Math.max(1, E.sum(fwd.map(function (x) { return x.gp; })));
-    var h = '<div class="page-head"><h1>🎯 Shot Quality</h1><p class="sub">The NHL\'s own player and puck tracking (NHL EDGE): how fast a player skates and shoots, where he spends his ice time, and how many of his shots come from the slot and the crease. The NHL rates each against every player at his position (percentiles).</p></div>';
+    var h = '<div class="page-head"><h1>' + ui.icon('shots') + 'Shot Quality</h1><p class="sub">The NHL\'s own player and puck tracking (NHL EDGE): how fast a player skates and shoots, where he spends his ice time, and how many of his shots come from the slot and the crease. The NHL rates each against every player at his position (percentiles).</p></div>';
     h += '<p class="small mp-src">' + ECREDIT + (when ? ' <span class="faint">· updated ' + esc(when) + '</span>' : '') + '</p>' + segHtml('E');
     h += '<div class="grid g3">' +
-      '<div class="card"><h3>🛒 Free agents living in the offensive zone</h3><div class="hint">Unowned skaters (' + MIN + '+ GP) by share of even-strength time in the attacking zone (league ' + (lf[7] ? U.pct(lf[7]) : '–') + ' for forwards, ' + (ld[7] ? U.pct(ld[7]) : '–') + ' for D). Pucks in the offensive zone turn into shots and points.</div><ol class="list-plain uslist">' + faOZ.slice(0, 8).map(function (x, i) { return li(x, i, '<b>' + U.pct(x.oz) + '</b>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, faOZ.length), 5) + '</div>' +
-      '<div class="card"><h3>🎯 Free agents getting to the net</h3><div class="hint">Unowned skaters (' + MIN + '+ GP) by high-danger shots on goal a game (the slot and the crease; forwards with ' + MIN + '+ GP average ' + U.fmt(hdF, 2) + ').</div><ol class="list-plain uslist">' + faHD.slice(0, 8).map(function (x, i) { return li(x, i, '<b>' + U.fmt(x.hdg, 2) + '</b> <span class="faint">' + x.hdgo + ' G</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, faHD.length), 5) + '</div>' +
-      '<div class="card"><h3>🥅 Goalies with the most goal support</h3><div class="hint">Goals his team scores for him per game (5+ GP; league ' + (lgk[4] ? U.fmt(lgk[4], 2) : '–') + '). Wins need goals as well as saves.</div><ol class="list-plain uslist">' + gsup.slice(0, 8).map(function (x, i) { return li(x, i, '<b>' + U.fmt(x.gs, 2) + '</b>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, gsup.length), 5) + '</div></div>';
-    h += '<div class="card" style="margin-top:14px"><h2>Skaters</h2><div id="ed-t"></div><p class="small muted"><b>Top speed</b> = his fastest skating this season. <b>20+/GP</b> = bursts over 20 mph a game. <b>Shot</b> = hardest shot (mph). <b>OZ%</b> = share of his even-strength time in the offensive zone. <b>HD/GP</b> = high-danger shots on goal a game (the slot and the crease), <b>HD G</b> = goals from there. <b>Mi/GP</b> = miles skated a game. Small grey numbers: the NHL\'s percentile among players at his position. Information only: no HQ model uses these yet.</p></div>';
-    h += '<div class="card" style="margin-top:14px"><h2>Goalies</h2><div id="ed-g"></div><p class="small muted"><b>HD SV%</b> = save % on high-danger shots (league ' + (lgk[1] ? U.rate(lgk[1]) : '–') + '). <b>Support</b> = goals his team scores per game he plays. <b>.900+</b> = share of his starts at .900 or better (league ' + (lgk[6] ? U.pct(lgk[6]) : '–') + ').</p></div>';
+      '<div class="card"><h3>Free agents living in the offensive zone</h3><div class="hint">Unowned skaters (' + MIN + '+ GP) by share of even-strength time in the attacking zone (league ' + (lf[7] ? U.pct(lf[7]) : '–') + ' for forwards, ' + (ld[7] ? U.pct(ld[7]) : '–') + ' for D). Pucks in the offensive zone turn into shots and points.</div><ol class="list-plain uslist">' + faOZ.slice(0, 8).map(function (x, i) { return li(x, i, '<b>' + U.pct(x.oz) + '</b>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, faOZ.length), 5) + '</div>' +
+      '<div class="card"><h3>Free agents getting to the net</h3><div class="hint">Unowned skaters (' + MIN + '+ GP) by high-danger shots on goal a game (the slot and the crease; forwards with ' + MIN + '+ GP average ' + U.fmt(hdF, 2) + ').</div><ol class="list-plain uslist">' + faHD.slice(0, 8).map(function (x, i) { return li(x, i, '<b>' + U.fmt(x.hdg, 2) + '</b> <span class="faint">' + x.hdgo + ' G</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, faHD.length), 5) + '</div>' +
+      '<div class="card"><h3>Goalies with the most goal support</h3><div class="hint">Goals his team scores for him per game (5+ GP; league ' + (lgk[4] ? U.fmt(lgk[4], 2) : '–') + '). Wins need goals as well as saves.</div><ol class="list-plain uslist">' + gsup.slice(0, 8).map(function (x, i) { return li(x, i, '<b>' + U.fmt(x.gs, 2) + '</b>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, gsup.length), 5) + '</div></div>';
+    h += '<div class="u-mt card"><h2>Skaters</h2><div id="ed-t"></div><p class="small muted"><b>Top speed</b> = his fastest skating this season. <b>20+/GP</b> = bursts over 20 mph a game. <b>Shot</b> = hardest shot (mph). <b>OZ%</b> = share of his even-strength time in the offensive zone. <b>HD/GP</b> = high-danger shots on goal a game (the slot and the crease), <b>HD G</b> = goals from there. <b>Mi/GP</b> = miles skated a game. Small grey numbers: the NHL\'s percentile among players at his position. Information only: no HQ model uses these yet.</p></div>';
+    h += '<div class="u-mt card"><h2>Goalies</h2><div id="ed-g"></div><p class="small muted"><b>HD SV%</b> = save % on high-danger shots (league ' + (lgk[1] ? U.rate(lgk[1]) : '–') + '). <b>Support</b> = goals his team scores per game he plays. <b>.900+</b> = share of his starts at .900 or better (league ' + (lgk[6] ? U.pct(lgk[6]) : '–') + ').</p></div>';
     el.innerHTML = h; wireSeg(el);
     var pcs = function (v) { return v === null || v === undefined ? '' : ' <span class="faint small">' + Math.round(ep(v) * 100) + '</span>'; };
     var ownF = { l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], def: q.owner || '', fn: function (x, v) { return v === 'mine' ? x.p.gm === me : v === 'owned' ? !!x.p.gm : !x.p.gm; } };
@@ -234,7 +234,7 @@
   function render(el, q, R) {
     var me = DP.state.team, kind = q.k === 'G' ? 'G' : 'S', M = DP.mp;
     var when = M.fetched ? new Date(M.fetched).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-    var h = '<div class="page-head"><h1>🎯 Shot Quality</h1><p class="sub">Expected goals (xG) and scoring chances from MoneyPuck.com\'s shot model, which rates every shot by where and how it was taken. Use it to tell a real scorer from a hot streak, and to find free agents who are getting chances.</p></div>';
+    var h = '<div class="page-head"><h1>' + ui.icon('shots') + 'Shot Quality</h1><p class="sub">Expected goals (xG) and scoring chances from MoneyPuck.com\'s shot model, which rates every shot by where and how it was taken. Use it to tell a real scorer from a hot streak, and to find free agents who are getting chances.</p></div>';
     h += '<p class="small mp-src">' + CREDIT + (when ? ' <span class="faint">· updated ' + esc(when) + '</span>' : '') + '</p>';
     h += segHtml(kind);
     if (kind === 'S') {
@@ -243,10 +243,10 @@
       var hot = reg.filter(function (x) { return x.p.gm; }).sort(function (a, b) { return b.d - a.d; }), cold = hot.slice().reverse();
       var li = function (x, i, v) { return '<li class="' + (x.p.gm && x.p.gm === me ? 'mine' : '') + ui.xm(i, 5) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num">' + v + '</span></li>'; };
       h += '<div class="grid g3">' +
-        '<div class="card"><h3>🛒 Free agents getting chances</h3><div class="hint">Unowned skaters (' + MIN_GP + '+ GP) by expected goals per 60 minutes, discounted for players under 14 minutes a game.</div><ol class="list-plain uslist">' + fa.slice(0, 8).map(function (x, i) { return li(x, i, '<b>' + U.fmt(x.xg60, 2) + '</b> <span class="faint">xG/60 · ' + DP.mmss(x.toi) + '</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, fa.length), 5) + '</div>' +
-        '<div class="card"><h3>📉 Scoring above their chances</h3><div class="hint">Owned skaters with the most goals above their expected goals. Some of it is finishing skill (elite shooters beat xG year after year), most of a big gap is luck.</div><ol class="list-plain uslist">' + hot.slice(0, 8).map(function (x, i) { return li(x, i, '<b class="good">' + sgn(x.d) + '</b> <span class="faint">' + x.g + ' G / ' + U.fmt(x.xg, 1) + ' xG</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, hot.length), 5) + '</div>' +
-        '<div class="card"><h3>📈 Due for goals</h3><div class="hint">Owned skaters with the most expected goals not yet scored: the chances are there.</div><ol class="list-plain uslist">' + cold.slice(0, 8).map(function (x, i) { return li(x, i, '<b class="bad">' + sgn(x.d) + '</b> <span class="faint">' + x.g + ' G / ' + U.fmt(x.xg, 1) + ' xG</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, cold.length), 5) + '</div></div>';
-      h += '<div class="card" style="margin-top:14px"><h2>All skaters</h2><div id="sq-t"></div>' +
+        '<div class="card"><h3>Free agents getting chances</h3><div class="hint">Unowned skaters (' + MIN_GP + '+ GP) by expected goals per 60 minutes, discounted for players under 14 minutes a game.</div><ol class="list-plain uslist">' + fa.slice(0, 8).map(function (x, i) { return li(x, i, '<b>' + U.fmt(x.xg60, 2) + '</b> <span class="faint">xG/60 · ' + DP.mmss(x.toi) + '</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, fa.length), 5) + '</div>' +
+        '<div class="card"><h3>Scoring above their chances</h3><div class="hint">Owned skaters with the most goals above their expected goals. Some of it is finishing skill (elite shooters beat xG year after year), most of a big gap is luck.</div><ol class="list-plain uslist">' + hot.slice(0, 8).map(function (x, i) { return li(x, i, '<b class="good">' + sgn(x.d) + '</b> <span class="faint">' + x.g + ' G / ' + U.fmt(x.xg, 1) + ' xG</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, hot.length), 5) + '</div>' +
+        '<div class="card"><h3>Due for goals</h3><div class="hint">Owned skaters with the most expected goals not yet scored: the chances are there.</div><ol class="list-plain uslist">' + cold.slice(0, 8).map(function (x, i) { return li(x, i, '<b class="bad">' + sgn(x.d) + '</b> <span class="faint">' + x.g + ' G / ' + U.fmt(x.xg, 1) + ' xG</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, cold.length), 5) + '</div></div>';
+      h += '<div class="u-mt card"><h2>All skaters</h2><div id="sq-t"></div>' +
         '<p class="small muted">xG = expected goals from his own shots (all situations). <b>G − xG</b> = finishing (positive: scoring more than his chances suggest). <b>xG/60</b> = expected goals per 60 minutes of ice time. <b>HD/GP</b> = high-danger shots a game (MoneyPuck\'s top tier of shot danger). <b>On-ice xG%</b> = his team\'s share of expected goals while he is on the ice at 5 on 5 (above 50%: his team creates more than it allows). <b>PP xG</b> = expected goals from his power-play (5-on-4) shots. Percentiles are among forwards or defensemen with ' + MIN_GP + '+ games. The <a href="#/luck">Buy Low / Sell High</a> page uses its own expected goals (shots × his normal shooting %), which predicted next season\'s goals better than xG alone in a test on 2018-2025 (Rules & Methods). ' + CREDIT + '</p></div>';
       el.innerHTML = h; wireSeg(el);
       ui.table(U.qs('#sq-t', el), {
@@ -276,9 +276,9 @@
     var gli = function (x, i, v) { return '<li class="' + (x.p.gm && x.p.gm === me ? 'mine' : '') + ui.xm(i, 5) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num">' + v + '</span></li>'; };
     var best = regG.slice().sort(function (a, b) { return b.gsax - a.gsax; }), worst = best.slice().reverse();
     h += '<div class="grid g2">' +
-      '<div class="card"><h3>🧱 Stopping more than expected</h3><div class="hint">Goals saved above expected (5+ GP): expected goals against minus goals allowed.</div><ol class="list-plain uslist">' + best.slice(0, 8).map(function (x, i) { return gli(x, i, '<b class="good">' + sgn(x.gsax) + '</b> <span class="faint">' + x.sa + ' shots</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, best.length), 5) + '</div>' +
-      '<div class="card"><h3>🕳️ Allowing more than expected</h3><div class="hint">The other end of the same list.</div><ol class="list-plain uslist">' + worst.slice(0, 8).map(function (x, i) { return gli(x, i, '<b class="bad">' + sgn(x.gsax) + '</b> <span class="faint">' + x.sa + ' shots</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, worst.length), 5) + '</div></div>';
-    h += '<div class="card" style="margin-top:14px"><h2>All goalies</h2><div id="sq-t"></div><p class="small muted"><b>GSAx</b> = goals saved above expected: the expected goals of the shots he faced (MoneyPuck\'s shot model) minus the goals he allowed. <b>Expected SV%</b> = 1 − expected goals against ÷ shots on goal: the save % an average goalie would post on his shots, so it measures his defense; SV% minus it is his own part. <b>HD</b> = high-danger chances. A test on 2018-2025 found a goalie\'s GSAx predicts next season\'s save % only weakly, so the site\'s goalie values do not use it. ' + CREDIT + '</p></div>';
+      '<div class="card"><h3>Stopping more than expected</h3><div class="hint">Goals saved above expected (5+ GP): expected goals against minus goals allowed.</div><ol class="list-plain uslist">' + best.slice(0, 8).map(function (x, i) { return gli(x, i, '<b class="good">' + sgn(x.gsax) + '</b> <span class="faint">' + x.sa + ' shots</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, best.length), 5) + '</div>' +
+      '<div class="card"><h3>Allowing more than expected</h3><div class="hint">The other end of the same list.</div><ol class="list-plain uslist">' + worst.slice(0, 8).map(function (x, i) { return gli(x, i, '<b class="bad">' + sgn(x.gsax) + '</b> <span class="faint">' + x.sa + ' shots</span>'); }).join('') + '</ol>' + ui.xmore(Math.min(8, worst.length), 5) + '</div></div>';
+    h += '<div class="u-mt card"><h2>All goalies</h2><div id="sq-t"></div><p class="small muted"><b>GSAx</b> = goals saved above expected: the expected goals of the shots he faced (MoneyPuck\'s shot model) minus the goals he allowed. <b>Expected SV%</b> = 1 − expected goals against ÷ shots on goal: the save % an average goalie would post on his shots, so it measures his defense; SV% minus it is his own part. <b>HD</b> = high-danger chances. A test on 2018-2025 found a goalie\'s GSAx predicts next season\'s save % only weakly, so the site\'s goalie values do not use it. ' + CREDIT + '</p></div>';
     el.innerHTML = h; wireSeg(el);
     ui.table(U.qs('#sq-t', el), {
       rows: R.gk, sort: q.sort || 'gsax', csv: 'goalie-shot-quality.csv', search: function (x) { return x.p.n + ' ' + (x.p.nt || '') + ' ' + (x.p.gm || ''); },

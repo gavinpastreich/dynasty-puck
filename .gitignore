@@ -1,5 +1,6 @@
 tools/cache/
-tools/test/shots/
+tools/test/shots/*
+!tools/test/shots/all_pages.js
 node_modules/
 __pycache__/
 *.pyc

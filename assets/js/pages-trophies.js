@@ -73,7 +73,7 @@
   };
   DP.trophyHtml = function (list) {
     var G = DP.trophyGroups(list || []);
-    return G.length ? '<div class="troph">' + G.map(function (x) { return '<span class="tro" title="' + esc(x.why.join('\n')) + '"><span class="tro-ic">' + x.b.ic + '</span>' + esc(x.b.name) + (x.n > 1 ? ' <b>×' + x.n + '</b>' : '') + '</span>'; }).join('') + '</div>' : '<p class="small muted">No badges yet.</p>';
+    return G.length ? '<div class="troph">' + G.map(function (x) { return '<span class="tro" title="' + esc(x.why.join('\n')) + '"><span class="tro-ic">' + DP.ui.em(x.b.ic) + '</span>' + esc(x.b.name) + (x.n > 1 ? ' <b>×' + x.n + '</b>' : '') + '</span>'; }).join('') + '</div>' : '<p class="small muted">No badges yet.</p>';
   };
   DP.loadTrophies = function (done) {
     var ns = DP.E.history().weeks.filter(function (w) { return w.games && w.games.length; }).map(function (w) { return w.n; });
@@ -84,7 +84,7 @@
     title: 'Trophy Case',
     render: function (el) {
       var E = DP.E, me = DP.state.team;
-      var h = '<div class="page-head"><h1>🏅 Trophy Case</h1><p class="sub">Badges every team has earned this season, each from a real result: perfect weeks, blowouts, streaks, category records, heists against the odds, a clean lineup sheet and more. Hover (or long-press) a badge for what earned it.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('trophies') + 'Trophy Case</h1><p class="sub">Badges every team has earned this season, each from a real result: perfect weeks, blowouts, streaks, category records, heists against the odds, a clean lineup sheet and more. Hover (or long-press) a badge for what earned it.</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the season…</p></div>';
       DP.loadTrophies(function (T) {
         var box = U.qs('.lz', el); if (!box) return;
@@ -93,10 +93,10 @@
         var all = []; E.teams.forEach(function (t) { T[t].forEach(function (b) { all.push(b); }); });
         var kinds = DP.trophyGroups(all).sort(function (a, b) { return a.n - b.n; });
         var hh = '<div class="grid g2">' + teams.map(function (t) {
-          return '<div class="card' + (t === me ? ' mine-card' : '') + '" style="border-left:4px solid ' + U.teamColor(t) + '"><h2>' + U.teamChip(t, { link: 1, b: 1 }) + '<span class="small muted" style="margin-left:auto">' + T[t].length + ' badge' + (T[t].length === 1 ? '' : 's') + '</span></h2>' + DP.trophyHtml(T[t]) +
-            '<details class="small" style="margin-top:6px"><summary>What earned them</summary><ul>' + T[t].map(function (b) { return '<li>' + b.ic + ' <b>' + esc(b.name) + '</b>: ' + esc(b.why) + '</li>'; }).join('') + '</ul></details></div>';
+          return '<div class="card' + (t === me ? ' mine-card' : '') + '" style="border-left:4px solid ' + U.teamColor(t) + '"><h2>' + U.teamChip(t, { link: 1, b: 1 }) + '<span class="u-right small muted">' + T[t].length + ' badge' + (T[t].length === 1 ? '' : 's') + '</span></h2>' + DP.trophyHtml(T[t]) +
+            '<details class="u-mts small"><summary>What earned them</summary><ul>' + T[t].map(function (b) { return '<li><b>' + esc(b.name) + '</b>: ' + esc(b.why) + '</li>'; }).join('') + '</ul></details></div>';
         }).join('') + '</div>';
-        hh += '<div class="card" style="margin-top:14px"><h2>The rarest badges</h2><div class="hint">How many times each badge has been earned this season.</div><div class="troph">' + kinds.map(function (x) { return '<span class="tro"><span class="tro-ic">' + x.b.ic + '</span>' + esc(x.b.name) + ' <b>×' + x.n + '</b></span>'; }).join('') + '</div></div>';
+        hh += '<div class="u-mt card"><h2>The rarest badges</h2><div class="hint">How many times each badge has been earned this season.</div><div class="troph">' + kinds.map(function (x) { return '<span class="tro"><span class="tro-ic">' + DP.ui.em(x.b.ic) + '</span>' + esc(x.b.name) + ' <b>×' + x.n + '</b></span>'; }).join('') + '</div></div>';
         box.innerHTML = hh;
       });
     }

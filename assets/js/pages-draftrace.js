@@ -75,7 +75,7 @@
     title: 'Draft Race',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, q = hsh.q;
-      var h = '<div class="page-head"><h1>🏁 Draft Race</h1><p class="sub">The race for the top of the ' + YEAR + ' league draft. Our draft runs in reverse order of finish (the worst record picks first, the champion last), so every loss moves a team up. Each team\'s chance at every pick comes from the season simulation; who owns the pick decides who is really rooting for those losses.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('draftrace') + 'Draft Race</h1><p class="sub">The race for the top of the ' + YEAR + ' league draft. Our draft runs in reverse order of finish (the worst record picks first, the champion last), so every loss moves a team up. Each team\'s chance at every pick comes from the season simulation; who owns the pick decides who is really rooting for those losses.</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Simulating the season…</p></div>';
       DP.getSim(function (sim) {
         var box = U.qs('.lz', el); if (!box) return;
@@ -87,13 +87,13 @@
               (o1 ? (o1 === r.t ? '<span class="muted small">own pick</span>' : U.teamChip(o1, { link: 1 }) + ' <span class="badge info">traded</span>') + ' <span class="faint small">' + U.fmt(r.r1.v, 1) + '</span>' : '<span class="faint">–</span>') + '</td></tr>';
           }).join('') + '</tbody></table></div></div><p class="small muted">Exp. = the expected draft slot. Each square is one pick (1 to 14), darker = likelier. Pick values are model dynasty value (the same scale as players): the slot odds × the value the league\'s ' + DP.yr(0) + ' draft produced at each slot.' + (me ? ' Your row is highlighted; a row marked like an opponent is a team whose ' + YEAR + ' 1st you own.' : '') + '</p>';
         // holders
-        hh += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>🎟️ Who holds the tickets</h2><div class="hint">Every ' + YEAR + ' pick by its current owner, valued with the original team\'s slot odds.</div><ol class="list-plain drh">' + D.holders.filter(function (o) { return o.picks.length; }).map(function (o) {
+        hh += '<div class="u-mt grid g2"><div class="card"><h2>Who holds the tickets</h2><div class="hint">Every ' + YEAR + ' pick by its current owner, valued with the original team\'s slot odds.</div><ol class="list-plain drh">' + D.holders.filter(function (o) { return o.picks.length; }).map(function (o) {
           return '<li class="' + (o.t === me ? 'mine' : '') + '"><span class="drh-t">' + U.teamChip(o.t, { link: 1 }) + '</span><span class="drh-p small">' + o.picks.map(function (x) { return 'R' + x.pk.round + (x.pk.orig !== o.t ? ' <span class="muted">(' + esc(U.teamAbbr(x.pk.orig)) + ', ~' + Math.round(x.exp) + ')</span>' : ' <span class="faint">~' + Math.round(x.exp) + '</span>'); }).join(' · ') + '</span><b class="drh-v num">' + U.fmt(o.v, 1) + '</b></li>';
         }).join('') + '</ol></div>';
         // what a win costs
         var wt = q.t && E.teams.indexOf(q.t) >= 0 ? q.t : me || D.rows[0].t;
-        hh += '<div class="card"><h2>⚖️ What a win costs</h2><div class="hint">The team\'s next matchup whose lineups aren\'t locked yet simulated as a win and as a loss (the rest of the season the same, ' + N.toLocaleString() + ' seasons each): playoff odds against the value of its own ' + YEAR + ' picks. Simulated, so about ±1 point of the playoff-odds difference is noise.</div><div class="controls"><label>Team <select id="dr-t">' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (t === wt ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label></div><div id="dr-wc"><p class="small muted">Simulating…</p></div></div></div>';
-        hh += '<p class="small muted" style="margin-top:10px">A model estimate from projections and the remaining schedule, not advice to lose: lineups lock weekly and the standings are the standings. Later rounds and later years are on the <a href="#/picks">Draft Picks</a> page; the prospects are on the <a href="#/draft">Draft Center</a>.</p>';
+        hh += '<div class="card"><h2>What a win costs</h2><div class="hint">The team\'s next matchup whose lineups aren\'t locked yet simulated as a win and as a loss (the rest of the season the same, ' + N.toLocaleString() + ' seasons each): playoff odds against the value of its own ' + YEAR + ' picks. Simulated, so about ±1 point of the playoff-odds difference is noise.</div><div class="controls"><label>Team <select id="dr-t">' + E.teams.map(function (t) { return '<option value="' + esc(t) + '"' + (t === wt ? ' selected' : '') + '>' + esc(U.teamName(t)) + '</option>'; }).join('') + '</select></label></div><div id="dr-wc"><p class="small muted">Simulating…</p></div></div></div>';
+        hh += '<p class="u-mts small muted">A model estimate from projections and the remaining schedule, not advice to lose: lineups lock weekly and the standings are the standings. Later rounds and later years are on the <a href="#/picks">Draft Picks</a> page; the prospects are on the <a href="#/draft">Draft Center</a>.</p>';
         box.innerHTML = hh;
         var sel = U.qs('#dr-t', el);
         sel.addEventListener('change', function () { DP.go('draftrace', null, { t: sel.value === me ? undefined : sel.value }); });
@@ -108,7 +108,7 @@
             '<tr><td>Expected draft slot</td><td class="num">' + U.fmt(C.win.exp, 2) + '</td><td class="num">' + U.fmt(C.loss.exp, 2) + '</td><td class="num">' + U.sgn(C.win.exp - C.loss.exp, 2) + '</td></tr>' +
             '<tr><td>#1 pick</td><td class="num">' + U.pct(C.win.p1, 1) + '</td><td class="num">' + U.pct(C.loss.p1, 1) + '</td><td class="num">' + U.sgn((C.win.p1 - C.loss.p1) * 100, 1) + ' pts</td></tr>' +
             '<tr><td>Value of its own ' + YEAR + ' picks</td><td class="num">' + U.fmt(C.win.val, 2) + '</td><td class="num">' + U.fmt(C.loss.val, 2) + '</td><td class="num"><b>' + U.sgn(dv, 2) + '</b></td></tr></tbody></table>' +
-            '<p class="small" style="margin-top:6px">' + (C.picks.some(function (p) { return p.owner !== wt; }) ? 'Its picks now belong to ' + C.picks.map(function (p) { return 'R' + p.round + ' ' + esc(U.teamAbbr(p.owner)); }).join(', ') + ': the pick value moves for them. ' : '') +
+            '<p class="u-mts small">' + (C.picks.some(function (p) { return p.owner !== wt; }) ? 'Its picks now belong to ' + C.picks.map(function (p) { return 'R' + p.round + ' ' + esc(U.teamAbbr(p.owner)); }).join(', ') + ': the pick value moves for them. ' : '') +
             (Math.abs(dv) < 0.05 ? 'This result barely moves its draft position.' : 'A win is worth about ' + U.sgn(dpo * 100, 0) + ' points of playoff odds and costs ' + U.fmt(Math.max(0, -dv), 2) + ' in pick value (dynasty value units, the same scale as players).') + '</p>';
         }, here);
       });

@@ -28,7 +28,7 @@
     title: 'Rankings Hub',
     render: function (el) {
       var E = DP.E, me = DP.state.team;
-      var h = '<div class="page-head"><h1>🧭 Rankings Hub</h1><p class="sub">Every ranking on the site in one table. Consensus = the average of the four "how good is this team this season" ranks (standings, power rankings, Elo, playoff odds). The others add context: the GM report card, total dynasty value (the long game), schedule luck so far and how hard the schedule left is. Each heading links to its page.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('rankings') + 'Rankings Hub</h1><p class="sub">Every ranking on the site in one table. Consensus = the average of the four "how good is this team this season" ranks (standings, power rankings, Elo, playoff odds). The others add context: the GM report card, total dynasty value (the long game), schedule luck so far and how hard the schedule left is. Each heading links to its page.</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Simulating the season and loading the history…</p></div>';
       var ns = E.history().weeks.filter(function (w) { return w.games && w.games.length; }).map(function (w) { return w.n; });
       DP.getSim(function (sim) { DP.loadValues(function () { DP.loadWeeks(ns, function (details) {

@@ -62,7 +62,7 @@
     if (o.toi14 !== null && o.gp14 >= 2) bits.push('last 14 days ' + DP.mmss(o.toi14) + ' ' + dcell(o.d14, 1) + ', PP ' + DP.mmss(o.pp14));
     if (o.last !== null) bits.push(U.season(DP.meta.seasonId - 10001) + ': ' + DP.mmss(o.last) + ' (PP ' + DP.mmss(o.lastPp) + ') ' + dcell(o.dS, 1));
     var s6 = DP.per60(p); if (s6) bits.push(U.fmt(s6.p60, 2) + ' points per 60 minutes');
-    return '<p class="small" style="margin-top:6px"><b>🕒 Ice time</b>: ' + bits.join(' · ') + ' <a href="#/usage">Ice Time →</a></p>';
+    return '<p class="u-mts small"><b>' + ui.icon('clock') + ' Ice time</b>: ' + bits.join(' · ') + ' <a href="#/usage">Ice Time →</a></p>';
   };
 
   DP.usageData = function () {
@@ -81,19 +81,19 @@
     title: 'Ice Time',
     render: function (el, hsh) {
       var me = DP.state.team, q = hsh.q, R = DP.usageData(), last = U.season(DP.meta.seasonId - 10001);
-      var h = '<div class="page-head"><h1>🕒 Ice Time</h1><p class="sub">How much every skater plays: time on ice per game this season, on the power play, over the last 14 days and against last season. More minutes, and power-play minutes above all, often come before more points. From the NHL\'s time-on-ice report, updated nightly.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('usage') + 'Ice Time</h1><p class="sub">How much every skater plays: time on ice per game this season, on the power play, over the last 14 days and against last season. More minutes, and power-play minutes above all, often come before more points. From the NHL\'s time-on-ice report, updated nightly.</p></div>';
       if (!R.length) { el.innerHTML = h + '<div class="callout">Ice time arrives with the next nightly update.</div>'; return; }
       var fa = R.filter(function (x) { return !x.p.gm; }), young = R.filter(function (x) { return x.p.age && x.p.age < 26; });
       h += '<div class="grid g3">' +
-        '<div class="card"><h3>📈 More ice than last season</h3><div class="hint">Time on ice per game, this season minus ' + esc(last) + ' (10+ GP then).</div>' + topList(R, 'dS', 8, function (x) { return '<b class="good">' + dmm(x.o.dS) + '</b> <span class="faint small">' + DP.mmss(x.o.toi) + '</span>'; }) + '</div>' +
-        '<div class="card"><h3>🔥 Rising in the last 14 days</h3><div class="hint">Last 14 days minus his season average (2+ games in the stretch).</div>' + topList(R.filter(function (x) { return x.o.gp14 >= 2; }), 'd14', 8, function (x) { return '<b class="good">' + dmm(x.o.d14) + '</b> <span class="faint small">' + DP.mmss(x.o.toi14) + '</span>'; }) + '</div>' +
-        '<div class="card"><h3>🛒 Free agents on the power play</h3><div class="hint">Unowned skaters with the most power-play time per game, last 14 days (season if no games).</div>' + topList(fa.map(function (x) { return { p: x.p, o: Object.assign({}, x.o, { ppk: x.o.gp14 >= 2 && x.o.pp14 !== null ? x.o.pp14 : x.o.pp }) }; }), 'ppk', 8, function (x) { return '<b>' + DP.mmss(x.o.ppk) + '</b> <span class="faint small">PP/gp</span>'; }) + '</div>' +
+        '<div class="card"><h3>More ice than last season</h3><div class="hint">Time on ice per game, this season minus ' + esc(last) + ' (10+ GP then).</div>' + topList(R, 'dS', 8, function (x) { return '<b class="good">' + dmm(x.o.dS) + '</b> <span class="faint small">' + DP.mmss(x.o.toi) + '</span>'; }) + '</div>' +
+        '<div class="card"><h3>Rising in the last 14 days</h3><div class="hint">Last 14 days minus his season average (2+ games in the stretch).</div>' + topList(R.filter(function (x) { return x.o.gp14 >= 2; }), 'd14', 8, function (x) { return '<b class="good">' + dmm(x.o.d14) + '</b> <span class="faint small">' + DP.mmss(x.o.toi14) + '</span>'; }) + '</div>' +
+        '<div class="card"><h3>Free agents on the power play</h3><div class="hint">Unowned skaters with the most power-play time per game, last 14 days (season if no games).</div>' + topList(fa.map(function (x) { return { p: x.p, o: Object.assign({}, x.o, { ppk: x.o.gp14 >= 2 && x.o.pp14 !== null ? x.o.pp14 : x.o.pp }) }; }), 'ppk', 8, function (x) { return '<b>' + DP.mmss(x.o.ppk) + '</b> <span class="faint small">PP/gp</span>'; }) + '</div>' +
         '</div>';
       var UU = DP.underused();
-      h += '<div class="card" style="margin-bottom:14px"><h3>⚡ Underused scorers</h3><div class="hint">Points per 60 minutes in the top quarter of their position (forwards or defense, 10+ games) while playing less than the median ice time. If the minutes go up, the points usually follow: a record of this season, not a projection.</div>' +
+      h += '<div class="u-mb card"><h3>Underused scorers</h3><div class="hint">Points per 60 minutes in the top quarter of their position (forwards or defense, 10+ games) while playing less than the median ice time. If the minutes go up, the points usually follow: a record of this season, not a projection.</div>' +
         (UU.length ? '<ol class="list-plain uslist">' + UU.slice(0, 12).map(function (x, i) { return '<li class="' + (x.p.gm && x.p.gm === DP.state.team ? 'mine' : '') + ui.xm(i, 5) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num"><b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60 · ' + DP.mmss(x.s.toi) + '</span></span></li>'; }).join('') + '</ol>' + ui.xmore(Math.min(12, UU.length), 5) : '<p class="small muted">Nobody yet (needs 10+ games).</p>') + '</div>';
-      h += '<div class="card"><h3>🌱 Young players getting more power-play time</h3><div class="hint">25 and under: power-play time per game this season minus ' + esc(last) + '. One of the signals Breakout Watch adds up.</div>' + topList(young, 'dPp', 10, function (x) { return '<b class="good">' + dmm(x.o.dPp) + '</b> <span class="faint small">PP ' + DP.mmss(x.o.pp) + '</span>'; }) + '</div>';
-      el.innerHTML = h + '<div id="us-t" style="margin-top:14px"></div><p class="small muted">Minutes:seconds per game. Δ = change; green = up a minute or more (a game), red = down a minute or more. Last season needs 10+ games then; the last 14 days needs 2+ games. P/60 = goals + assists per 60 minutes on the ice (10+ games).</p>';
+      h += '<div class="card"><h3>Young players getting more power-play time</h3><div class="hint">25 and under: power-play time per game this season minus ' + esc(last) + '. One of the signals Breakout Watch adds up.</div>' + topList(young, 'dPp', 10, function (x) { return '<b class="good">' + dmm(x.o.dPp) + '</b> <span class="faint small">PP ' + DP.mmss(x.o.pp) + '</span>'; }) + '</div>';
+      el.innerHTML = h + '<div id="us-t" class="u-mt"></div><p class="small muted">Minutes:seconds per game. Δ = change; green = up a minute or more (a game), red = down a minute or more. Last season needs 10+ games then; the last 14 days needs 2+ games. P/60 = goals + assists per 60 minutes on the ice (10+ games).</p>';
       ui.table(U.qs('#us-t', el), {
         rows: R, sort: q.sort || 'toi', csv: 'ice-time.csv', search: function (x) { return x.p.n + ' ' + (x.p.nt || '') + ' ' + (x.p.gm || ''); },
         rowCls: function (x) { return x.p.gm && x.p.gm === me ? 'mine' : ''; },

@@ -65,7 +65,7 @@
     title: 'Transactions',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, q = hsh.q;
-      var h = '<div class="page-head"><h1>🧾 Transactions</h1><p class="sub">Every move this season from the Fantrax log: adds, drops, trades, picks and cap space. Plus the best pickups (dynasty value when added vs now, and what they did in the locked lineup of the team that added them), the drops that got away, and how busy each GM has been.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('moves') + 'Transactions</h1><p class="sub">Every move this season from the Fantrax log: adds, drops, trades, picks and cap space. Plus the best pickups (dynasty value when added vs now, and what they did in the locked lineup of the team that added them), the drops that got away, and how busy each GM has been.</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the value history and the weekly lines…</p></div>';
       var weeks = E.history().weeks.map(function (w) { return w.n; });
       DP.loadValues(function () {
@@ -80,14 +80,14 @@
               '<span class="fmr small">' + (a.v0 === null ? '–' : U.fmt(a.v0, 1)) + ' → <b>' + (a.v1 === null ? '–' : U.fmt(a.v1, 1)) + '</b><br>' + ui.delta(a.d, 1) + '</span></li>';
           };
           var gone = X.drops.filter(function (d) { return d.p && d.d !== null && d.d > 0.3; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 8);
-          hh += '<div class="grid g2"><div class="card"><h2>🏅 Best pickups of the season</h2><div class="hint">Value gained since the add plus weeks in the adding team\'s locked lineup. Value then → now (model estimate).</div>' + (best.length ? '<ul class="list-plain fmlist">' + best.map(li).join('') + '</ul>' : '<p class="small muted">No pickups yet.</p>') + '</div>';
-          hh += '<div class="card"><h2>🎣 The ones that got away</h2><div class="hint">Dropped players whose value has gone up most since.</div>' + (gone.length ? '<ul class="list-plain fmlist">' + gone.map(function (d) {
+          hh += '<div class="grid g2"><div class="card"><h2>Best pickups of the season</h2><div class="hint">Value gained since the add plus weeks in the adding team\'s locked lineup. Value then → now (model estimate).</div>' + (best.length ? '<ul class="list-plain fmlist">' + best.map(li).join('') + '</ul>' : '<p class="small muted">No pickups yet.</p>') + '</div>';
+          hh += '<div class="card"><h2>The ones that got away</h2><div class="hint">Dropped players whose value has gone up most since.</div>' + (gone.length ? '<ul class="list-plain fmlist">' + gone.map(function (d) {
             return '<li><div class="fml">' + ui.pcell(d.p, { pos: 1 }) + '<div class="fmd small muted">dropped ' + esc(U.moveDate(d.m)) + ' by ' + U.teamLabel(d.m.from) + ' · now ' + (d.gm ? 'with ' + U.teamLabel(d.gm) : 'a free agent') + '</div></div><span class="fmr small">' + U.fmt(d.v0, 1) + ' → <b>' + U.fmt(d.v1, 1) + '</b><br>' + ui.delta(d.d, 1) + '</span></li>';
           }).join('') + '</ul>' : '<p class="small muted">No dropped player has gained much value since.</p>') + '</div></div>';
           var A = X.act.slice().sort(function (a, b) { return b.total - a.total; });
-          hh += '<div class="card" style="margin-top:14px"><h2>📊 GM activity</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Adds</th><th class="num">Drops</th><th class="num">Trades</th><th class="num">Cap space traded</th></tr></thead><tbody>' +
+          hh += '<div class="u-mt card"><h2>GM activity</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Adds</th><th class="num">Drops</th><th class="num">Trades</th><th class="num">Cap space traded</th></tr></thead><tbody>' +
             A.map(function (a) { return '<tr class="' + (a.t === me ? 'mine' : '') + '"><td>' + U.teamChip(a.t, { link: 1 }) + '</td><td class="num">' + a.add + '</td><td class="num">' + a.drop + '</td><td class="num">' + a.trade + '</td><td class="num">' + (a.cap ? ui.delta(a.cap, 1) + 'M' : '–') + '</td></tr>'; }).join('') + '</tbody></table></div><p class="small muted">Trades = days with a trade. Cap space: + received, − sent (this season only).</p></div>';
-          hh += '<div class="card flush" style="margin-top:14px"><h2>Every move</h2><div id="mv-log" style="padding:0 12px 12px"></div></div>';
+          hh += '<div class="u-mt card flush"><h2>Every move</h2><div id="mv-log" class="u-pad u-padb"></div></div>';
           box.innerHTML = hh;
           var byAdd = {}; X.adds.forEach(function (a) { byAdd[a.m.d + a.m.id] = a; });
           ui.table(U.qs('#mv-log', el), {

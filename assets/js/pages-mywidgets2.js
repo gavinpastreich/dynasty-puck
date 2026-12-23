@@ -60,8 +60,8 @@
       var iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(E.now()), d = E.dayIndex(iso);
       var C = DP.calendarData(t, wi), R = C ? C.rows.filter(function (r) { return r.by[d] && !r.ir; }) : [];
       var nStart = R.filter(function (r) { return r.start; }).length;
-      box.innerHTML = (R.length ? '<p class="small muted" style="margin:0 0 4px">' + nStart + ' projected starter' + (nStart === 1 ? '' : 's') + ' and ' + (R.length - nStart) + ' other' + (R.length - nStart === 1 ? '' : 's') + ' play today.</p>' : '') +
-        H.list(R.slice(0, o.n || 12).map(function (r) { var g = r.by[d]; return H.li(ui.plink(r.p) + (r.start ? '' : ' <span class="faint small">bench</span>'), esc((g[2] ? 'vs ' : '@ ') + g[1]) + (r.b2b.indexOf(d) >= 0 ? ' ⚡' : '')); }), 'Nobody on this roster plays today.');
+      box.innerHTML = (R.length ? '<p class="u-mt0 u-mbs small muted">' + nStart + ' projected starter' + (nStart === 1 ? '' : 's') + ' and ' + (R.length - nStart) + ' other' + (R.length - nStart === 1 ? '' : 's') + ' play today.</p>' : '') +
+        H.list(R.slice(0, o.n || 12).map(function (r) { var g = r.by[d]; return H.li(ui.plink(r.p) + (r.start ? '' : ' <span class="faint small">bench</span>'), esc((g[2] ? 'vs ' : '@ ') + g[1]) + (r.b2b.indexOf(d) >= 0 ? ' <span title="Second night of a back-to-back">' + DP.ui.icon('bolt') + '</span>' : '')); }), 'Nobody on this roster plays today.');
     } });
 
   reg('agedrift', { name: 'Age drift', ic: '⏳', cat: 'team', team: 1, desc: 'Your roster one year older: the change in each category from age alone (Aging Curves).', link: function () { return '#/aging'; },
@@ -72,7 +72,7 @@
         var D = DP.ageDrift(DP.agingCurves(A))[t], E = DP.E, lab = {}; E.CATS.forEach(function (c) { lab[c.k] = c.l; });
         if (!D) { box.innerHTML = H.list([]); return; }
         var ks = DP.AGEDRIFT_MAP.map(function (m) { return m[0]; }).sort(function (a, b) { return D[a] - D[b]; });
-        box.innerHTML = '<p class="small" style="margin:0 0 6px">Average <b class="' + (D.avg >= 0 ? 'good' : 'bad') + '">' + U.sgn(D.avg * 100, 1) + '%</b> a year from age alone.</p>' + H.list(ks.map(function (k) { return H.li(esc(lab[k]), '<span class="' + (D[k] >= 0.005 ? 'good' : D[k] <= -0.005 ? 'bad' : 'muted') + '">' + U.sgn(D[k] * 100, 1) + '%</span>'); }));
+        box.innerHTML = '<p class="u-mt0 u-mbs small">Average <b class="' + (D.avg >= 0 ? 'good' : 'bad') + '">' + U.sgn(D.avg * 100, 1) + '%</b> a year from age alone.</p>' + H.list(ks.map(function (k) { return H.li(esc(lab[k]), '<span class="' + (D[k] >= 0.005 ? 'good' : D[k] <= -0.005 ? 'bad' : 'muted') + '">' + U.sgn(D[k] * 100, 1) + '%</span>'); }));
       });
     } });
 
@@ -89,6 +89,6 @@
       var all = DP.E.teams.map(DP.teamRange), me = all.filter(function (r) { return r.t === t; })[0]; if (!me) { box.innerHTML = H.list([]); return; }
       var rk = function (k) { return 1 + all.filter(function (r) { return r[k] > me[k]; }).length; };
       box.innerHTML = H.list([H.li('Floor (bad case)', '<b>' + U.fmt(me.lo, 0) + '</b> <span class="faint">' + U.ord(rk('lo')) + '</span>'), H.li('Expected', '<b>' + U.fmt(me.v, 0) + '</b> <span class="faint">' + U.ord(rk('v')) + '</span>'), H.li('Ceiling (good case)', '<b>' + U.fmt(me.hi, 0) + '</b> <span class="faint">' + U.ord(rk('hi')) + '</span>')]) +
-        (me.top.length ? '<p class="small muted" style="margin:6px 0 0">Most upside: ' + me.top.filter(function (x) { return x.up > 0.5; }).map(function (x) { return ui.plink(x.p); }).join(', ') + '</p>' : '');
+        (me.top.length ? '<p class="u-mts u-mb0 small muted">Most upside: ' + me.top.filter(function (x) { return x.up > 0.5; }).map(function (x) { return ui.plink(x.p); }).join(', ') + '</p>' : '');
     } });
 })();
