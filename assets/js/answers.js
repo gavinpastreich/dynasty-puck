@@ -40,9 +40,11 @@
     var L = act.list.map(function (r) { return [DP.standPlace(r.t), r]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, 3);
     return [put('standings', L.map(function (x) { return U.ord(x[0]) + ': ' + team(x[1].t) + ' ' + wlt(x[1]); }).join(' · '), go('standings'))];
   }
+  // the first season whose cap space can still be used: this one, or the coming one once the season is over
+  function capYear() { return DP.E.seasonOver() ? 1 : 0; }
   function mostCap() {
-    var E = DP.E, L = E.teams.map(function (t) { return [E.teamCap(t)[0].space, t]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 3);
-    return [put('cap', 'Most cap space: ' + L.map(function (x) { return team(x[1]) + ' ' + U.m(x[0]); }).join(', '), go('cap', { view: 'cap' }))];
+    var E = DP.E, k = capYear(), L = E.teams.map(function (t) { return [E.teamCap(t)[k].space, t]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 3);
+    return [put('cap', 'Most cap space' + (k ? ' in ' + DP.sy(k) : '') + ': ' + L.map(function (x) { return team(x[1]) + ' ' + U.m(x[0]); }).join(', '), go('cap', { view: 'cap' }))];
   }
 
   function ends() {
@@ -67,8 +69,8 @@
     return [put('matchup', U.wk(E.weeks[w.n - 1]) + ': ' + team(t) + (m.W > m.L ? ' beat ' : m.W < m.L ? ' lost to ' : ' tied ') + team(a ? g.b : g.a) + ', ' + wlt(m), go('weekly', { w: w.n }))];
   }
   function cap(t) {
-    var E = DP.E, c = E.teamCap(t), sp = function (x, w) { return x < 0 ? U.m(-x) + ' over the cap' : U.m(x) + w; };
-    return [put('cap', team(t) + ': ' + sp(c[0].space, ' cap space') + ' in ' + DP.sy(0) + ', ' + sp(c[1].space, '') + ' in ' + DP.sy(1) + ' with today\'s contracts', go('cap', { view: 'cap', team: t === DP.state.team ? undefined : t }))];
+    var E = DP.E, c = E.teamCap(t), k = capYear(), sp = function (x, w) { return x < 0 ? U.m(-x) + ' over the cap' : U.m(x) + w; };
+    return [put('cap', team(t) + ': ' + sp(c[k].space, ' cap space') + ' in ' + DP.sy(k) + ', ' + sp(c[k + 1].space, '') + ' in ' + DP.sy(k + 1) + ' with today\'s contracts', go('cap', { view: 'cap', team: t === DP.state.team ? undefined : t }))];
   }
   function place(t) {
     var act = table(), r = act && act.rec[t]; if (!r) return null;
