@@ -1959,12 +1959,21 @@ def cap_penalties(players, sheet, moves):
     for p in players.values():
         if p["gm"]:
             by_name[norm_name(p["n"])].append(p)
+    # deals that were traded this season, contract and all: whoever drops the player pays, not the team on the sheet
+    dealt = defaultdict(list)
+    for e in moves or []:
+        if e.get("type") == "move" and e.get("sal"):
+            p = players.get(f"*{e['id'].strip('*')}*")
+            dealt[norm_name(p["n"] if p else e.get("n") or e["id"])].append(e)
     for r in sheet:
         gm = team_code(r["gm"]) if r["gm"] else None
         if not gm or r["ct"] not in counts:
             continue
         amt = [round(v * pct, 3) if isinstance(v, (int, float)) and v > 0 else 0 for v in r["yrs"]]
         key = norm_name(r["name"])
+        for e in dealt.get(key, []):
+            if e["from"] == gm and e["ct"] == r["ct"] and isinstance(r["yrs"][0], (int, float)) and abs(e["sal"] / 1e6 - r["yrs"][0]) < 0.001:
+                gm = e["to"]
         # an older deal of a player who has signed a new one since (pick_row): the team that dropped it still pays, whoever
         # has him now, itself included
         if not any(amt) or ((key, gm) in on_team and not r.get("old")):

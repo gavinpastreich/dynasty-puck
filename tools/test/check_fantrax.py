@@ -397,6 +397,27 @@ ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("C", "D"), _mv("D", "C")]) == [["A
 ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A"), _mv("A", "D"), _mv("D", "A")]) == [["A", "B"], ["A", "C"], ["A", "D"]],
    "trades: a hub with three spokes is three trades")
 
+# dead cap: a player traded with his contract and dropped by the new team costs that team, once (the team that traded him
+# away paid too: it was still his team on the contract sheet)
+_sheet = [{"gm": BD.CFG["teams"][0]["code"], "name": "Test Player", "ct": "BID", "yrs": [5.8, 5.8, "RFA", None, None, None, None]}]
+_g1, _g2 = BD.team_code(_sheet[0]["gm"]), BD.CFG["teams"][1]["code"]
+_pl = lambda gm, ct="BID", sal=5800000: {"*t1*": {"n": "Test Player", "gm": gm, "ct": ct, "sal": sal, "c": {"y": [5.8, 5.8, "RFA", None, None, None, None]}}}
+_mv1 = {"d": "2027-01-13", "id": "t1", "type": "move", "from": _g1, "to": _g2, "ct": "BID", "sal": 5800000, "n": "Test Player"}
+_dr = {"d": "2027-01-16", "id": "t1", "type": "drop", "from": _g2, "to": None, "ct": "BID", "sal": 5800000, "n": "Test Player"}
+
+
+def _dead(pl, mv):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return [(p["gm"], p["amt"][:3]) for p in BD.cap_penalties(pl, _sheet, mv) if p["n"] == "Test Player"]
+
+
+_half = [2.9, 2.9, 0]
+ok(_dead(_pl(_g2), [_mv1]) == [], "dead cap: a traded player still on his new team costs nobody")
+ok(_dead(_pl(None), [_mv1, _dr]) == [(_g2, _half)], f"dead cap: the team that dropped him pays, not the one that traded him ({_dead(_pl(None), [_mv1, _dr])})")
+_fa = _dead(_pl("X", "FA", 1000000), [_mv1, _dr])
+ok(_fa == [(_g2, _half)], f"dead cap: picked up by a third team on a new deal, his old one still costs the team that dropped him, every year of it ({_fa})")
+ok(_dead(_pl(None), [dict(_dr, **{"from": _g1})]) == [(_g1, _half)], "dead cap: never traded, his own team pays")
+
 # an error message that quotes the key (Fantrax's own words, or Python refusing a key with a line break) never shows it
 import io as _io2  # noqa: E402
 import urllib.request as _ur  # noqa: E402
