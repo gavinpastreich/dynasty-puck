@@ -3,6 +3,7 @@
 //   node tools/test/moved_check.js scout      only the old addresses that start with "scout"
 // 1. every old address opens its new place without a note, with the parts of the link that still mean something, and the
 //    card it was about on screen; Back goes to the page before it, not to the old address
+//    (and an address with a team or a week that isn't there still opens the page)
 // 2. favorites, the phone bar and My Page's quick links saved under an old name show the page it is now
 // 3. every page put away (assets/js/parked/) works again when its script line is back in index.html, and is in the menu
 const fs = require('fs'), path = require('path');
@@ -39,6 +40,10 @@ if (require.main === module) (async () => {
     const L = [...fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8').matchAll(/\[\[([^|\]]+)\|([^\]]+)\]\]/g)].map((m) => [m[1], m[2]]);
     const bad = await page.evaluate((L) => L.filter(([r, t]) => { r = r.split('?')[0]; return !DP.pages[r] || ![].concat(...DP.NAV.map((g) => g[1].filter((x) => x[0] === r).map((x) => x[2])), ...DP.HUBS.map((h) => h[3].filter((x) => x[1].includes(r)).map((x) => x[0]))).includes(t); }), L);
     ok(L.length > 20 && !bad.length, `the league guide's ${L.length} page names are the site's`, bad);
+  }
+  if (!only) { // a team or a week the season doesn't have (an old link, a typo): the page opens as if none was named
+    const broke = []; for (const a of ['trade?team=constructor', 'alerts?team=nobody', 'cap?team=constructor', 'schedule?tab=opp&w=99', 'schedule?tab=opp&w=x', 'pickup?w=0', 'matchup?w=99']) { errs.length = 0; await K.go(page, a, 15000); if (errs.length || /Something went wrong/.test(await page.innerText('#main'))) broke.push([a, errs[0]]); }
+    ok(!broke.length, 'a team or week that isn\'t there never stops a page', broke);
   }
   const hash = () => page.evaluate(() => location.hash.slice(2));
   // ---- 1. old addresses
