@@ -36,6 +36,9 @@ awake, with that window open. On a laptop, turn off sleep for the evening.
 
 To bid from your phone as well, open the link there and sign in as your team.
 
+Everyone in one room? Put the **Board** on a TV: until the auction opens it shows a QR code that takes a phone to the sign-in page.
+The same code is under Commissioner, Server, **Sign-in page**.
+
 ## During the test
 
 - Everyone has a **Things to try** list on the Room page (on a phone, under the players). It ticks itself as things happen: put a player up, set a private max, get

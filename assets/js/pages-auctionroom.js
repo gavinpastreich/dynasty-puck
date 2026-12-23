@@ -2014,7 +2014,7 @@
       '<div class="card" id="aur-setc"><details id="aur-setd"><summary><h2 class="aur-sumh">Bid rules and settings</h2> <span class="small muted" id="aur-setl"></span></summary><form id="aur-set" class="aur-form aur-setf"></form></details></div>' +
       '<div class="card"><details id="aur-cod"' + (v.settings.nomMode === 'turns' ? ' open' : '') + '><summary><h2 class="aur-sumh">Nomination order</h2> <span class="small muted" id="aur-col"></span></summary><div id="aur-co"></div></details></div>' +
       '<div class="card"><h2>Player pool</h2><p class="small muted">Take a player out (retired, signed elsewhere), put one back, add one who\'s missing, or change who gets the hometown discount.</p><form id="aur-pool" class="aur-form"><input type="search" id="aur-pq" placeholder="Find a player (pool or HQ)" aria-label="Find a player" autocomplete="off"><div id="aur-pr"></div></form></div>' +
-      (c.mode === 'server' ? '<div class="card"><h2>Server</h2><p class="small muted">Backups are taken on their own every few minutes while anything changes, and before any restore. Restoring puts the auction back to that moment and pauses it.</p><div class="controls"><button class="btn sm" data-srv="devices">Who\'s signed in</button><button class="btn sm" data-srv="backups">Backups…</button><button class="btn sm" data-srv="backup">Back up now</button><button class="btn sm" data-srv="export">' + ui.icon('download') + ' Download everything (a file for safekeeping)</button><button class="btn sm" data-srv="watch">' + ui.icon('eye') + ' View-only link</button><button class="btn sm" data-srv="cmpw">Change commissioner password</button></div><div id="aur-srv"></div></div>'
+      (c.mode === 'server' ? '<div class="card"><h2>Server</h2><p class="small muted">Backups are taken on their own every few minutes while anything changes, and before any restore. Restoring puts the auction back to that moment and pauses it.</p><div class="controls"><button class="btn sm" data-srv="signin">Sign-in page</button><button class="btn sm" data-srv="devices">Who\'s signed in</button><button class="btn sm" data-srv="backups">Backups…</button><button class="btn sm" data-srv="backup">Back up now</button><button class="btn sm" data-srv="export">' + ui.icon('download') + ' Download everything (a file for safekeeping)</button><button class="btn sm" data-srv="watch">' + ui.icon('eye') + ' View-only link</button><button class="btn sm" data-srv="cmpw">Change commissioner password</button></div><div id="aur-srv"></div></div>'
         : '<div class="card"><h2>Practice room</h2><p class="small muted">Everything here is on this device only.</p><button class="btn sm danger" data-srv="preset">Throw away this practice auction</button></div>');
   }
   function controlsHtml() {
@@ -2458,8 +2458,14 @@
       }, { careful: true });
       return;
     }
+    if (k === 'signin') {
+      var sl = signLink(AU.conn.url);
+      box.innerHTML = '<p class="small"><b>Where managers sign in.</b> They pick their team and type its password; the link alone lets nobody in. The board shows the QR code too until the auction opens.</p><p class="small"><label>The link <input type="text" readonly value="' + esc(sl) + '" onclick="this.select()"></label> <button type="button" class="btn sm" id="aur-slc">Copy</button> ' + qrBtn(sl, QRW, 'sm ghost') + '</p>';
+      U.qs('#aur-slc').addEventListener('click', function () { U.copy(sl, 'Sign-in link copied'); });
+      return;
+    }
     var wk = 'aur_wlink_' + AU.v.id, showLink = function (lk) {
-      U.qs('#aur-wl').innerHTML = '<p class="small"><label>The link <input type="text" readonly value="' + esc(lk) + '" onclick="this.select()"></label> <button type="button" class="btn sm" id="aur-wlc">Copy</button> <span class="muted">This device remembers it; the server and other devices can\'t show it again.</span></p>';
+      U.qs('#aur-wl').innerHTML = '<p class="small"><label>The link <input type="text" readonly value="' + esc(lk) + '" onclick="this.select()"></label> <button type="button" class="btn sm" id="aur-wlc">Copy</button> ' + qrBtn(lk, 'Point the camera of the phone or tablet that should only watch at it.', 'sm ghost') + ' <span class="muted">This device remembers it; the server and other devices can\'t show it again.</span></p>';
       U.qs('#aur-wlc').addEventListener('click', function () { U.copy(lk, 'View-only link copied'); });
     };
     if (k === 'watch') {
@@ -2720,7 +2726,7 @@
   };
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
   AU.h = { pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, inM: inM, left: left, when: when, clock: clock, years: years, clk: clk, live: live, paint: paint, act: act, stuck: stuck,
-    pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, lotHistory: lotHistory, rulesLine: rulesLine };
+    signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took
   // a sign-out, a sign-in as the team and the commissioner's password on another page). Anything in the way: as before
   function asMine(j, u, t, then) {
@@ -2751,6 +2757,18 @@
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pwshow]') && pwHere()) passwordsModal(); });
   function signLink(url, t) { return location.href.replace(/#.*$/, '') + '#/auction-setup?server=' + encodeURIComponent(url) + (t ? '&team=' + encodeURIComponent(t) : ''); }
+  // a link as a QR code, for a room full of phones: a button that shows and hides it (drawn on this device, once a link)
+  var qrs = {};
+  function qrOf(url) { return qrs[url] || (qrs[url] = DP.qr ? DP.qr(url) || '' : ''); }
+  function qrBtn(url, words, cls) { return qrOf(url) ? '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" aria-expanded="false" data-aqr="' + esc(url) + '" data-aqw="' + esc(words) + '">QR code</button>' : ''; }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-aqr]'); if (!b) return;
+    var row = b.closest('p, .controls') || b, on = row.nextElementSibling && row.nextElementSibling.classList.contains('aur-qr') ? row.nextElementSibling : null;
+    b.setAttribute('aria-expanded', String(!on)); if (on) { on.remove(); return; }
+    row.insertAdjacentHTML('afterend', '<div class="aur-qr">' + qrOf(b.dataset.aqr) + '<p class="small muted">' + esc(b.dataset.aqw) + '</p></div>');
+    row.nextElementSibling.scrollIntoView({ block: 'nearest' });
+  });
+  var QRW = 'Point a phone\'s camera at it: it opens the sign-in page. Pick your team, type its password.';
   function pwMsg(name, url, t, team, pw) { return 'Dynasty Puck auction: ' + name + '\nSign in: ' + signLink(url, t) + '\nTeam: ' + team + '\nYour password: ' + pw + '\n'; }
   function passwordsModal() {
     var p = AU.pw, link = signLink(p.url), rows = p.rows, teams = rows.map(function (x, i) { return i; });
@@ -2758,7 +2776,7 @@
     ui.modal('<h2>' + (p.first ? 'The auction is set up' : 'The passwords') + '</h2><p>' + (p.test ? 'It\'s a test, so one message to the group with every team\'s password is fine.' : 'Send each manager their own password, privately: <b>Copy</b> makes the message (the link, the team and its password).') + ' <b>Save yours too, the commissioner\'s, before you close this page.</b></p>' +
       '<p class="controls">' + (p.test ? '<button class="btn primary" id="aur-pwgc">Copy a message for the group chat</button>' : '') + '<button class="btn' + (p.test ? '' : ' primary') + '" id="aur-pwdl">' + ui.icon('download') + ' Save them all to a file</button><button class="btn" id="aur-pwcp">Copy them all</button><button class="btn' + (p.first ? '' : ' ghost') + '" id="aur-pwdone">' + (p.first ? 'Done: to the Commissioner page' : 'Done') + '</button></p>' +
       '<div class="tbl-wrap"><table class="t aur-pwt"><tbody>' + [[p.mine ? 'Commissioner' : 'Commissioner (you)', p.cm]].concat(rows).map(function (r, i) { var k = i - 1; return '<tr><td>' + (i ? esc(r[0]) + (r[2] === p.mine ? ' <b>(you)</b>' : '') : '<b>' + esc(r[0]) + '</b>') + '</td><td class="aur-pw">' + esc(r[1]) + '</td><td><button class="btn sm ghost" data-pwone="' + k + '" aria-label="Copy ' + esc(i ? U.poss(r[0]) + ' sign-in message' : 'the commissioner\'s password') + '">' + (p.sent[k] ? '✓ Copied' : 'Copy') + '</button></td></tr>'; }).join('') + '</tbody></table></div>' +
-      '<p class="small muted">Everyone signs in at <code>' + esc(link) + '</code>. A team that loses its password gets a new one from you: Commissioner page, Teams.</p>');
+      '<p class="small muted">Everyone signs in at <code>' + esc(link) + '</code>. Everyone in one room? The board on a TV shows it as a QR code until the auction opens. A team that loses its password gets a new one from you: Commissioner page, Teams.</p>');
     var gc = U.qs('#aur-pwgc'); if (gc) gc.addEventListener('click', function () { U.copy('🧪 Dynasty Puck test auction: nothing counts\nIt\'s the room that would replace CouchManagers. Bid, win players, try to break it.\n\n1. Open this on your phone or computer:\n' + link + '\n2. Pick your team and type its password (they\'re below). You stay signed in.\n3. When it starts, tap Bid on anyone. "Things to try", under the players, is a short list.\nSomething odd? Tap Report at the top and say what happened.\n\nPasswords\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n', 'Copied the group message (not the commissioner\'s password)'); pwSent(teams); });
     U.qs('#aur-pwcp').addEventListener('click', function () { U.copy(text, 'Copied every password, the commissioner\'s too: paste it somewhere safe'); pwSent([-1].concat(teams)); });
     U.qsa('[data-pwone]').forEach(function (b) { b.addEventListener('click', function () {

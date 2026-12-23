@@ -42,12 +42,20 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const pws = msg.split('\n').filter((l) => /^.+: \S+$/.test(l) && !/^http/.test(l) && !/Dynasty Puck/.test(l)).map((l) => l.match(/^(.+): (\S+)$/).slice(1));
   ok(pws.length === 14 && !/ommissioner/.test(msg) && /auction-setup\?server=/.test(msg), 'the group message has the link and 14 passwords, not the commissioner\'s (' + pws.length + ')');
   await cm.click('#aur-pwcp'); const all = await cm.evaluate(() => navigator.clipboard.readText()); ok(leave && /Commissioner: \S+/.test(all) && await cm.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return !e.defaultPrevented; }), 'leaving the page asks until the commissioner\'s password is copied too');
+  // the same page as a QR code, for a room full of phones: what's drawn is the link in the message
+  const qrIs = (g, sel, url) => g.evaluate(([s, u]) => { const e = document.querySelector(s + ' svg.qr'); if (!e) return 'no code'; const t = document.createElement('div'); t.innerHTML = DP.qr(u); const r = e.getBoundingClientRect(); return t.firstChild.outerHTML === e.outerHTML ? (r.width >= 120 ? 'ok' : r.width + ' px') : 'another link'; }, [sel, url]);
+  const signIn = (/(http:\/\/\S+auction-setup\?server=\S+)/.exec(msg) || [])[1];
+  ok(!await cm.locator('#modal-body [data-aqr], #modal-body svg.qr').count() && /shows it as a QR code/.test(await cm.textContent('#modal-body')), 'the passwords box has no code to hold up to a room (the passwords would show): it says where the code is');
   await cm.click('text=Done'); await cm.waitForSelector('#aur-ctest .card');
   ok(!cm.dlg.length && !/haven't saved/.test(await cm.textContent('#aur-bar')), 'then nothing asks any more'); ok(await cm.evaluate((t) => { const m = DP.AU.me(); return m.t === t && m.c; }, mine), 'the commissioner is signed in as their own team too, with the commissioner\'s tools');
   const st = await low('[data-cm=start]'); ok(st <= 900 && /plays the other 13/.test(await cm.textContent('.aur-test')), '"Start the auction now" is on the first screen (' + st + ' px down)'); await snap(cm, 'tn-admin');
   ok(/computer plays/.test(await cm.textContent('#aur-ctest')) && /None yet/.test(await cm.textContent('#aur-crep')), 'the commissioner\'s page has "This test" and "Problems reported"');
   await cm.click('[data-srv=devices]'); await cm.waitForSelector('#aur-notin'); ok(/^1 of 14 teams have signed in/.test(await cm.textContent('#aur-notin')) && await cm.locator('#aur-notin .teamchip').count() === 13, '"Who\'s signed in" names the 13 that aren\'t yet');
+  await cm.click('[data-srv=signin]'); await cm.click('.aur-form [data-aqr], .card [data-aqr]'); const q2 = await qrIs(cm, '.aur-qr', signIn);
+  const tv = await cm.context().newPage(); await tv.setViewportSize({ width: 1920, height: 1080 }); await tv.goto(cm.url().replace(/#.*$/, '') + '#/auction-board'); await tv.waitForSelector('.bd-join', { timeout: 15000 }); const q3 = await qrIs(tv, '.bd-join', signIn); await snap(tv, 'tn-board-join');
+  ok(q2 === 'ok' && q3 === 'ok', 'the Commissioner page has the sign-in page and its code; the board shows the code until the auction opens (' + q2 + ', ' + q3 + ')');
   ok((await cm.evaluate(() => DP.AU.act({ type: 'cm.start' }))).ok, 'started');
+  ok(await tv.waitForSelector('.bd-join', { state: 'detached', timeout: 15000 }).then(() => true, () => false), '... and takes it off once it opens'); await tv.close();
   // ------------------------------------------------ a manager on a phone
   const m = await mk('phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await m.goto((/(http:\/\/\S+auction-setup\?server=\S+)/.exec(msg) || [])[1]); await m.waitForSelector('#aur-lt');
