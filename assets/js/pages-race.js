@@ -161,7 +161,9 @@
         var line = function () {
           if (!alive()) return;
           var V = DP.values, od = V && V.odds, tr = function (t) { var v = od && od[t] && od[t].po, j = V && V.ref ? V.ref[2] : null; return v && j !== null && v[j] !== null && v[j] !== undefined ? v[v.length - 1] - v[j] : null; };
+          var at = location.hash;
           ui.table(U.qs('#rc-line', el), {
+            onRender: function () { if (DP.tablesTo) DP.tablesTo(at); },   // sorted after a What-if pick changed the address
             rows: L.rows, sort: 'seed', desc: false, csv: 'playoff-race.csv', rowCls: function (r) { return (r.t === me ? 'mine' : '') + (r.seed === L.nPO ? ' cutline' : ''); },
             cols: [
               { k: 'seed', l: 'Seed', cls: 'num', v: function (r) { return r.seed; }, f: function (r) { return r.in ? String(r.seed) : '<span class="faint">' + r.seed + '</span>'; } },

@@ -56,7 +56,7 @@
     h += '<div id="pt-out">' + (none ? '' : t ? '<p class="small muted">Checks the ' + (shut ? '30 best free agents (trades are closed since the deadline' : '12 best free agents, the 24 best players on other teams and the 8 best others whose salary fits ' + esc(U.poss(U.teamName(t))) + ' cap space (') + (shut ? '; ' : '') + 'by projected ' + DP.sy(0) + ' WAR): about ' + Math.max(5, Math.round((shut ? 30 : 44) * n / 2000)) + ' seconds at ' + n + ' seasons each. Your device does the work; nothing leaves it.</p>' : '<div class="callout">Pick a team.</div>') + '</div>';
     el.innerHTML = h;
     // another team or number of seasons draws the card again, not the page; the address keeps them
-    var again = function (o) { U.setQuery({ team: o.team === DP.state.team ? '' : o.team, n: +o.n === 1000 ? '' : o.n }); DP.pathCard(card, o); };
+    var again = function (o) { var was = location.hash; U.setQuery({ team: o.team === DP.state.team ? '' : o.team, n: +o.n === 1000 ? '' : o.n }); if (DP.tablesTo) DP.tablesTo(was); DP.pathCard(card, o); };
     U.qs('#pt-team', el).addEventListener('change', function (e) { again({ team: e.target.value, n: n }); });
     U.qs('#pt-n', el).addEventListener('change', function (e) { again({ team: t, n: e.target.value }); });
     var go = U.qs('#pt-go', el);
