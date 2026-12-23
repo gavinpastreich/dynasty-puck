@@ -274,7 +274,12 @@
     if (week && week !== any[key].wk + 1) return null;
     var n = any[key].wk + 1, sc = DP.league.score, live = sc && sc.week === n && sc.teams && DP.liveOdds;   // a week that is over counts too, until the standings have it: its odds are its result
     var side = function (t, o, k) {
-      var x = by[t][key]; if (!x) return null;
+      var x = by[t][key];
+      // one side wins it in every simulated season: the matchup is still on the list, with nothing riding on it
+      if (!x) {
+        var r = by[t], m = live && o ? null : DP.bestOdds(n - 1, t), p = !m ? (k === 0 ? o.win : o.loss) : m.win;
+        return { t: t, pw: p, over: live && DP.liveOver(o) ? DP.overText(p, o.tie) : null, po: r.po, poLive: null, poW: r.po, poL: r.po, sw: 0, chW: r.champ, chL: r.champ, sure: true };
+      }
       // the plain chance to win, as Live and the Dashboard show it (a tie is neither; fourth HQ usability test)
       var pw = live && o ? (k === 0 ? o.win : o.loss) : x.pW;
       // winning never costs a team: where the few seasons behind an odds make a loss look better than a win (title odds of

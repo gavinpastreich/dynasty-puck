@@ -380,6 +380,13 @@ ok(A2.real.length === fin.length * E.teams.length / 2, 'rivalries: every real me
 
 // ---- Record Book
 const RB = DP.recordData();
+{ // the weeks ahead on the Monday between two weeks, in the last week and after it: never a week that is over
+  const now0 = E.now, W12 = E.weeks[11], last = E.weeks[E.NW - 1], noon = (d, k) => new Date(Date.parse(d + 'T16:00:00Z') + k * 864e5), at = (d) => { E.now = () => d; return DP.weekAhead(); };
+  ok(at(noon(W12.end, 0)) === 11 && at(noon(W12.end, 1)) === 12 && at(noon(last.end, 0)) === E.NW - 1 && at(noon(last.end, 1)) === E.NW, 'weekAhead: the last day of a week is still that week, the day after is the next one');
+  ok(/No weeks left/.test(DP.starterGames(null)) && !/Infinity|NaN/.test(DP.starterGames(null)), 'starter games: nothing left after the season');
+  at(noon(W12.end, 1)); ok(!new RegExp('<th class="num">' + 12 + '</th>').test(DP.starterGames(null)) && /<th class="num">13<\/th>/.test(DP.starterGames(null)), 'starter games on the Monday between weeks: from the next week on');
+  const t0 = E.teams[0], st0 = DP.state; DP.state = Object.assign({}, st0, { team: t0 }); ok(DP.tapePair({})[1] === E.opponent(t0, 12), 'tale of the tape between weeks: the next opponent'); DP.state = st0; E.now = now0;
+}
 const gi = E.CATS.findIndex((c) => c.k === 'G');
 const maxG = Math.max(...fin.flatMap((w) => E.teams.map((t) => w.vec[t][gi])));
 ok(RB.cats[gi].best && RB.cats[gi].best.v === maxG, 'records: most goals in a week is the real maximum');
@@ -457,6 +464,15 @@ if (LG && LG.events.length) {
     const nt = DP.lineNet(ev.filter((e) => e.p));
     ok(nt.every((e) => e.from !== e.to), `lines ${d}d: every net row is a real move`);
   });
+  { // Daily Faceoff writes some first names another way (Ben Kindel is Fantrax's Benjamin Kindel): the move is still that player's, and never another's
+    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 3)[0].p;
+    const one = E.P.filter((p) => !p.G && p.nt && p.pos !== 'D' && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(p.n)).find((p) => E.P.filter((x) => (x.nt || x.t) === p.nt && x.n.split(' ').pop() === p.n.split(' ').pop()).length === 1);
+    const odd = one.n[0] + 'zz ' + one.n.split(' ')[1];
+    ok(mk(odd, one.nt, 'line', 'F1') === one && mk(odd, one.nt, 'pp', 'PP1') === one, `lines: ${odd} on the depth chart is ${one.n}`);
+    ok(mk(odd, one.nt, 'line', 'D1') === null && mk(odd, one.nt, 'g', 'G1') === null && mk(odd, 'XXX', 'line', 'F1') === null && mk('Zz ' + one.n.split(' ')[1], one.nt, 'line', 'F1') === null, 'lines: not for another position, team or first letter');
+    const all = DP.lineEvents(LG, 400), lost = new Set(all.filter((e) => !e.p && E.P.some((p) => (p.nt || p.t) === e.t && p.dep && p.n.split(' ').pop() === e.n.split(' ').pop() && p.n[0] === e.n[0])).map((e) => e.n));
+    ok(lost.size <= 2, 'lines: nobody on the depth charts loses his moves to a spelling (' + [...lost].join(', ') + ')');
+  }
   const m7 = DP.lineEvents(LG, 7), hit = m7.filter((e) => e.p).length;
   ok(hit >= m7.length * 0.5, `lines: most names match a player in the pool (${hit}/${m7.length})`);
 }
@@ -601,6 +617,8 @@ HW.filter((w) => w.games && w.games.length).forEach((w) => {
   ok(CC.every((x, i) => (!i || CC[i - 1].z <= x.z) && x.z >= 0), `close calls week ${w.n}: sorted by margin`);
   ok(CC.every((x) => { const low = E.CATS[x.c].low; return low ? x.vw < x.vl : x.vw > x.vl; }), `close calls week ${w.n}: the winner has the better number`);
   ok(CC.every((x) => w.games.some((g) => (g.a === x.win && g.b === x.lose) || (g.b === x.win && g.a === x.lose))), `close calls week ${w.n}: real matchups`);
+  ok(CC.every((x) => !w.games.some((g) => g.off && (g.a === x.win || g.b === x.win))), `close calls week ${w.n}: none from a matchup Fantrax scored differently`);
+  ok(CC.every((x) => { const m = / ([-\d.,]+) vs ([-\d.,]+) \(/.exec(DP.closeTxt(x)); return m && m[1] !== m[2]; }), `close calls week ${w.n}: the two numbers don't read as a tie`);
 });
 ['G', 'S'].forEach((kind) => {
   const pl = E.P.filter((p) => p.gm && (kind === 'G') === !!p.G).sort((a, b) => b.DV - a.DV).slice(0, 5);
@@ -691,7 +709,7 @@ if (ST) {
   ST.games.forEach((g) => [g.a, g.b].forEach((x) => {
     ok(x.poW >= 0 && x.poW <= 1 && x.poL >= 0 && x.poL <= 1 && near(x.sw, x.poW - x.poL), `stakes ${x.t}: probabilities`);
     ok(x.sw >= 0 && x.chW >= x.chL, `stakes ${x.t}: a win is never worth less than a loss`);
-    const r = SIM.find((y) => y.t === x.t), s0 = r.stakes;
+    const r = SIM.find((y) => y.t === x.t), s0 = r.stakes; if (!s0) return;   // won by one side in every simulated season
     // the overall odds are close to the mix of the two (ties sit outside both, and a loss also says it was one of the team's
     // weaker seasons, which the odds after a set result don't count)
     ok(Math.abs(r.po - (s0.pW * s0.poW + (1 - s0.pW) * s0.poL)) < 0.03, `stakes ${x.t}: playoffs = P(win) x if-win + P(lose) x if-lose`);
@@ -701,6 +719,11 @@ if (ST) {
   if (ST2) {
     ok(ST2.n === ST.n + 1 && ST2.games.length === DP.meta.h2h.filter((m) => m[0] === ST2.n).length, `stakes: next week (${ST2.n}) too`);
     SIM.forEach((r) => { const x = r.stakesNext; if (x) ok(Math.abs(r.po - (x.pW * x.poW + (1 - x.pW) * x.poL)) < 0.03, `stakes next ${r.t}: playoffs = the win/lose mix`); });
+  }
+  { // a matchup one side wins in every simulated season has no "if they lose": it stays on the list, last, with nothing riding on it
+    const g = ST.games[0], cut = SIM.map((r) => (r.t === g.a.t || r.t === g.b.t ? Object.assign({}, r, { stakes: null }) : r)), S2 = DP.stakes(cut), x = S2.games[S2.games.length - 1];
+    ok(S2.games.length === ST.games.length && x.a.t === g.a.t && x.b.t === g.b.t && x.sw === 0 && x.a.sure && x.a.po === g.a.po && x.a.pw >= 0 && x.b.pw >= 0 && x.a.pw + x.b.pw <= 1 + 1e-9, 'stakes: a one-sided matchup is not dropped');
+    ok(!/NaN|undefined/.test(DP.stakesTable(cut, g.a.t)) && (DP.stakesTable(cut, g.a.t).match(/<tr class/g) || []).length === E.teams.length, 'stakes table: every team, a one-sided matchup too');
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
   // one number for "if they lose": the stakes and a "what if" pick on the Playoff Race (2026-12-23: 67% on the Weekly
@@ -1097,6 +1120,9 @@ E.teams.slice(0, 4).forEach((t) => {
   const D = DP.raterData(), S = D.rows.filter((r) => r.kind === 'S'), ref = S.filter((r) => r.gp >= 10);
   ok(S.every((r) => near(r.tot, E.sum(Object.values(r.z)), 1e-9) && near(r.pg, E.sum(Object.values(r.zp)), 1e-9)), 'rater: value = the sum of the category z-scores');
   ok(['G', 'Hit', 'Cor'].every((k) => near(E.sum(ref.map((r) => r.z[k])) / ref.length, 0, 1e-6)), 'rater: regulars average zero in each category');
+  // before the season's games there is no league save % or GAA to show (the page said .900 and 3.00: made up)
+  const was = E.P.map((p) => p.ytd), v0 = E.version; E.P.forEach((p) => { p.ytd = null; }); E.version = 'new season'; const N = DP.raterData();
+  E.P.forEach((p, i) => { p.ytd = was[i]; }); E.version = v0; ok(!N.rows.length && N.lgSV === null && N.lgGAA === null, 'rater: no games yet, no league rates'); ok(DP.raterData().lgSV > 0.85 && DP.raterData().lgGAA > 2, 'rater: the league rates of the season so far');
   ok(S.filter((r) => r.p.pos !== 'D').every((r) => r.z.PtD === 0), 'rater: forwards get nothing for Pt-D');
   ok(S.every((r) => r.p.ytd[0] >= 3) && D.rows.filter((r) => r.kind === 'G').length > 20, 'rater: skaters with 3+ GP, the goalies');
   const top = S.slice().sort((a, b) => b.tot - a.tot)[0]; ok(top.totRank === 1, `rater: ranks (#1 ${top.p.n})`);

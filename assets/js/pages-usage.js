@@ -80,7 +80,7 @@
   // the "Ice time" view of Lines & Ice Time, drawn into el; q = { sort, owner, age } from the address
   DP.iceView = function (el, q) {
     var me = DP.state.team, R = DP.usageData(), last = U.season(DP.meta.seasonId - 10001);
-    if (!R.length) { el.innerHTML = '<div class="callout">Ice time arrives with the next nightly update.</div>'; return; }
+    if (!R.length) { el.innerHTML = '<div class="callout">Ice time starts here once players have ' + MIN_GP + ' NHL games this season.</div>'; return; }
     var UU = DP.underused();
     var h = '<div class="grid g2">' +
       '<div class="card"><h2>Rising in the last 14 days</h2><div class="hint">Minutes per game over the last 14 days, against his season average (2+ games in the stretch).</div>' + topList(R.filter(function (x) { return x.o.gp14 >= 2; }), 'd14', 8, function (x) { return '<b class="good">' + dmm(x.o.d14) + '</b> <span class="faint small">' + DP.mmss(x.o.toi14) + '</span>'; }) + '</div>';

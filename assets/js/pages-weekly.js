@@ -29,7 +29,7 @@
   function strength(w, t) { var a = w.ap && w.ap[t]; return a ? DP.E.sum(a) / a.length : null; }
 
   // categories decided by a hair: the margin relative to how spread out the 14 teams were in that category that week
-  // (standard deviation), ties and goalie-minimum forfeits left out
+  // (standard deviation), ties, goalie-minimum forfeits and matchups Fantrax scored differently left out
   DP.closeCalls = function (w) {
     var E = DP.E, minG = E.RULES.goalieMinGP || 2, out = [];
     var sd = E.CATS.map(function (cat, c) {
@@ -37,6 +37,7 @@
       var m = E.sum(v) / Math.max(1, v.length); return Math.sqrt(E.sum(v.map(function (x) { return (x - m) * (x - m); })) / Math.max(1, v.length)) || 1;
     });
     (w.games || []).forEach(function (g) {
+      if (g.off) return;   // Fantrax's score differs from these numbers: the close one may be what differs
       var under = (w.tot[g.a].GGP || 0) < minG || (w.tot[g.b].GGP || 0) < minG;
       E.CATS.forEach(function (cat, c) {
         var r = g.r[c], a = w.vec[g.a][c], b = w.vec[g.b][c];
@@ -49,7 +50,8 @@
     return out.sort(function (x, y) { return x.z - y.z; });
   };
   DP.closeTxt = function (x) {
-    var c = x.c, f = function (v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : (c === 10 ? U.fmt1(v) : U.fmt(v, 0)); };
+    var c = x.c, d = c === 12 ? 2 : 3, f = function (v) { return c === 12 || c === 13 ? v.toFixed(d).replace(c === 13 ? /^0/ : /^$/, '') : (c === 10 ? U.fmt1(v) : U.fmt(v, 0)); };
+    if (c === 12 || c === 13) while (d < 6 && f(x.vw) === f(x.vl)) d++;   // ".892 vs .892" read as a tie
     return esc(DP.E.CATS[c].l) + ' ' + f(x.vw) + ' vs ' + f(x.vl) + ' (' + esc(U.teamName(x.win)) + ' over ' + esc(U.teamName(x.lose)) + ')';
   };
 
@@ -76,7 +78,8 @@
     var unlucky = decided.slice().sort(function (x, y) { return y.sl - x.sl; })[0], lucky = decided.slice().sort(function (x, y) { return x.sw - y.sw; })[0];
     var best = E.teams.slice().sort(function (a, b) { return strength(w, b) - strength(w, a); });
     var before = standingsAfter(H, n - 1), after = standingsAfter(H, n);
-    var moves = E.teams.map(function (t) { return { t: t, from: before.by[t].rank, to: after.by[t].rank, d: before.by[t].rank - after.by[t].rank }; });
+    // nobody climbs or drops in the first week: before it everyone is level, and the order then is only a list
+    var moves = !before.list.some(function (r) { return r.W + r.L + r.T; }) ? [] : E.teams.map(function (t) { return { t: t, from: before.by[t].rank, to: after.by[t].rank, d: before.by[t].rank - after.by[t].rank }; });
     var up = moves.filter(function (m) { return m.d > 0; }).sort(function (a, b) { return b.d - a.d; })[0], down = moves.filter(function (m) { return m.d < 0; }).sort(function (a, b) { return a.d - b.d; })[0];
     // category records of the week: the best number league-wide in each category, with every team that had it. A week under
     // the goalie minimum lost the categories it decides, so it can't be the best in them (as in the Record Book)
@@ -90,7 +93,7 @@
     var trades = ((DP.league && DP.league.trades) || []).filter(function (t) { return DP.moveInWeek(t, w); });
     var adds = ((DP.league && DP.league.moves) || []).filter(function (m) { return m.type === 'add' && DP.moveInWeek(m, w) && E.byId[m.id]; })
       .map(function (m) { return { m: m, p: E.byId[m.id] }; }).sort(function (a, b) { return (b.p.WAR || 0) - (a.p.WAR || 0); });
-    var latest = H.weeks.filter(function (x) { return x.games && x.games.length; }).slice(-1)[0];
+    var latest = H.weeks[H.weeks.length - 1];   // (a playoff week too: "What to watch" under week 24's recap was still there in July)
     return { n: n, w: w, games: games, sorted: sorted, blow: blow, close: close, unlucky: unlucky, lucky: lucky, best: best, before: before, after: after, up: up, down: down, cats: cats, trades: trades, adds: adds, isLatest: latest && latest.n === n };
   };
   // trade value by today's model, per receiving team
@@ -277,7 +280,7 @@
         U.qs('#pv-copy', el).disabled = true; wire(); return;
       }
       if (!recap) {
-        el.innerHTML = h + '<p class="small muted">Win chances pit both teams\' best lineups, 3,000 simulated weeks each.' + (last ? '' : ' The first recap appears the morning after week 1 ends.') + '</p>' + (E.nowWeek() > n - 1 || E.seasonOver() ? '<div class="callout small">This week has been played and its recap isn\'t in yet. Below is what a preview says with today\'s rosters and projections.</div>' : '') + '<div id="pv-out"></div>';
+        el.innerHTML = h + '<p class="small muted">Win chances pit both teams\' best lineups, 3,000 simulated weeks each.' + (last ? '' : ' The first recap appears the morning after week 1 ends.') + '</p>' + (DP.weekPast(n) ? '<div class="callout small">This week has been played and its recap isn\'t in yet. Below is what a preview says with today\'s rosters and projections.</div>' : '') + '<div id="pv-out"></div>';
         wire(); DP.weekPreview(el, n); return;
       }
       // results
@@ -318,7 +321,7 @@
       h += '<div class="u-mt card"><h2>Standings after week ' + n + '</h2><div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W-L-T</th><th class="num">Win %</th><th class="num">Move</th><th class="num">This week</th></tr></thead><tbody>' + D.after.list.map(function (r) {
         var b = D.before.by[r.t], d = b.rank - r.rank, x = D.games.filter(function (g) { return g.a === r.t || g.b === r.t; })[0];
         return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + U.teamChip(r.t, { b: 1 }) + '</td><td class="num">' + r.W + '-' + r.L + '-' + r.T + '</td><td class="num">' + U.rate(r.pct) + '</td><td class="num">' + (n > 1 && d ? '<span class="' + (d > 0 ? 'good' : 'bad') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d) + '</span>' : '<span class="faint">–</span>') + '</td><td class="num">' + (x ? score(x.g, x.g.a === r.t ? 'a' : 'b') : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="small muted">Rebuilt from the weekly results; Fantrax is the official record (they match on about 99% of category decisions).</p></div>';
+      }).join('') + '</tbody></table></div><p class="small muted">' + (E.history().weeks.every(function (x) { return x.n > n || !(x.games || []).length || x.fx; }) ? 'From Fantrax\'s official score of every matchup.' : 'Added up from the weekly results: Fantrax\'s official scores where they are on file, the site\'s own count of the categories where they aren\'t yet.') + '</p></div>';
       el.innerHTML = h;
       wire();
       var starsTxt = [];

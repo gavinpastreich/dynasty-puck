@@ -85,6 +85,8 @@ weeks.forEach((w) => {
 }
 const last = weeks[weeks.length - 1], fin = W.standingsAfter(H, last.n);
 ok(E.teams.every((t) => fin.by[t].W === H.wl[t].W && fin.by[t].L === H.wl[t].L && fin.by[t].T === H.wl[t].T), 'standings after the last week = the season totals');
+ok(!DP.weeklyData(weeks[0].n).up && !DP.weeklyData(weeks[0].n).down, 'week 1: no climb or drop, everyone started level');
+ok(weeks.length < 3 || weeks.slice(1).some((w) => DP.weeklyData(w.n).up), 'later weeks have a biggest climb');
 ok(weeks.length < 2 || DP.weeklyData(weeks[0].n).before.list.every((r) => r.W + r.L + r.T === 0), 'standings before week 1 are empty');
 // players of the week, from the locked starters' lines of the latest week
 const wf = path.join(ROOT, 'data', 'weeks', 'w' + String(last.n).padStart(2, '0') + '.js');
