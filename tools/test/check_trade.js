@@ -6,6 +6,8 @@ const E = DP.E; E.init();
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; console.log('FAIL', msg); } };
 const near = (a, b, tol) => Math.abs(a - b) <= (tol || 1e-6);
+// the chances of 0, 1, 2 ... shutouts by hand: every way g starts can go (each a shutout with chance s), g as often as starts[g]
+const shoHand = (starts, s) => { const out = starts.map(() => 0); starts.forEach((q, g) => { for (let z = 0; z < 1 << g; z++) { let k = 0; for (let i = 0; i < g; i++) k += z >> i & 1; out[k] += q * Math.pow(s, k) * Math.pow(1 - s, g - k); } }); return out; };
 
 // ---- contention
 const C = E.contention();
@@ -375,7 +377,9 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
   const rf = E.P.filter((p) => p.gm && p.ct === 'RFA1' && p.yVal), all = E.P.filter((p) => p.gm && p.yVal && p.yWar);
   rf.forEach((p) => ok(near(p.yVal[0], want(p, 0)), `${p.n}: this season of a signed RFA deal is ${want(p, 0).toFixed(3)}, not ${p.yVal[0].toFixed(3)}`));
   all.forEach((p) => {
-    const dv = E.YEARS.reduce((s, _, y) => s + Math.pow(L.disc, y) * want(p, y) * (y === 0 ? E.remFrac() : 1), 0);
+    // a prospect's team may release him when he graduates: his seasons from the ELC on count together, and never under 0
+    const first = p.ct === 'MNR' ? p.yStatus.findIndex((q) => q !== 'MNR') : -1, part = (yes) => E.YEARS.reduce((s, _, y) => s + (yes(y) ? Math.pow(L.disc, y) * want(p, y) * (y === 0 ? E.remFrac() : 1) : 0), 0);
+    const dv = first < 0 ? part(() => true) : part((y) => y < first) + Math.max(0, part((y) => y >= first));
     if (E.YEARS.length === 7) ok(near(p.DV, dv), `${p.n}: dynasty value worked out by hand from his WAR and contract path (${dv.toFixed(3)}, engine ${p.DV.toFixed(3)})`);
     ok(near(E.dvWith(p, L), p.DV), `${p.n}: the default lens gives the same value`);
   });
@@ -487,10 +491,12 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     {
       const phi = (z) => { let q = 0; const n = 4000, h = (z + 8) / n; for (let i = 0; i <= n; i++) q += Math.exp(-0.5 * Math.pow(-8 + i * h, 2)) * (i === 0 || i === n ? 1 : i % 2 ? 4 : 2); return q * h / 3 / Math.sqrt(2 * Math.PI); };
       const key = { PtD: 0, G: 1, A: 2, GA2: 3, PIM: 4, SOG: 5, STP: 6, Hit: 7, Blk: 8, Tk: 9, Cor: 10, W: 11, SHO: 14 };
-      const agg = (mu, va, gaa, sv, gFail) => { const m = {}, v = {}; Object.keys(key).forEach((k) => { m[k] = mu + key[k]; v[k] = va + key[k]; }); return { m, v, gpmf: [0, 0, 1], r: { GAA: gaa, SV: sv, GAAv: 0.09, SVv: 0.0001, gFail } }; };
-      const G0 = E.GMIN, n0 = E.nGMIN, x = agg(10, 5, 2.5, 0.91, 0.2), y = agg(9, 4, 2.8, 0.9, 0.5); E.GMIN = E.CATS.map((c) => c.k === 'GAA' || c.k === 'SV');
+      const agg = (mu, va, gaa, sv, gFail, starts, shut) => { const m = {}, v = {}; Object.keys(key).forEach((k) => { m[k] = mu + key[k]; v[k] = va + key[k]; }); if (starts) { m.GGP = starts.reduce((q, w, g) => q + w * g, 0); m.SHO = shut * m.GGP; } return { m, v, gpmf: starts || [0, 0, 1], r: { GAA: gaa, SV: sv, GAAv: 0.09, SVv: 0.0001, gFail } }; };
+      const G0 = E.GMIN, n0 = E.nGMIN, st = [[0.1, 0.2, 0.4, 0.3], [0, 0.5, 0.5]], x = agg(10, 5, 2.5, 0.91, 0.2, st[0], 0.15), y = agg(9, 4, 2.8, 0.9, 0.5, st[1], 0.08); E.GMIN = E.CATS.map((c) => c.k === 'GAA' || c.k === 'SV');
       const p = E.matchupProbs(x, y), q = E.matchupProbs(y, x), is = (r, w, t, l, bl) => Math.abs(r.w - w) < 1e-6 && Math.abs(r.t - t) < 1e-6 && Math.abs(r.l - l) < 1e-6 && Math.abs(r.bl - (bl || 0)) < 1e-6;
-      ok(Object.values(key).every((c) => { const sd = Math.sqrt(9 + 2 * c), w = phi(0.5 / sd), l = phi(-1.5 / sd); return is(p[c], w, 1 - w - l, l) && is(q[c], l, 1 - w - l, w); }), 'matchup odds: ahead by one on average, a win from half a unit up, a tie in between');
+      ok(Object.values(key).filter((c) => c !== 14).every((c) => { const sd = Math.sqrt(9 + 2 * c), w = phi(0.5 / sd), l = phi(-1.5 / sd); return is(p[c], w, 1 - w - l, l) && is(q[c], l, 1 - w - l, w); }), 'matchup odds: ahead by one on average, a win from half a unit up, a tie in between');
+      { const a = shoHand(st[0], 0.15), b = shoHand(st[1], 0.08), at = (f) => a.reduce((s, u, i) => s + b.reduce((t, v, j) => t + (f(i, j) ? u * v : 0), 0), 0), w = at((i, j) => i > j), t = at((i, j) => i === j), l = at((i, j) => i < j);
+        ok(is(p[14], w, t, l) && is(q[14], l, t, w) && Math.abs(w + t + l - 1) < 1e-9, `... shutouts are counted, start by start: ${[w, t, l].map((v) => v.toFixed(4)).join(' ')} (engine ${[p[14].w, p[14].t, p[14].l].map((v) => v.toFixed(4)).join(' ')})`); }
       const wg = phi(0.3 / Math.sqrt(0.18)), ws = phi(0.01 / Math.sqrt(0.0002)), both = 0.8 * 0.5;
       ok(is(p[12], both * wg + 0.8 * 0.5, 0, 0.2 + both * (1 - wg), 0.1) && is(p[13], both * ws + 0.4, 0, 0.2 + both * (1 - ws), 0.1), 'matchup odds: GAA (lower wins) and SV%, short of the goalie minimum = lost, both short = lost by both');
       ok(E.flipProbs(p).every((r, c) => is(r, q[c].w, q[c].t, q[c].l, q[c].bl)), '... and the same from the other side');
@@ -617,8 +623,9 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     ok(cl(w.r.GAA, R) && cl(w.r.SV, 1 - Q) && cl(w.r.GAAv, (w.v.GA - 2 * R * c1 + R * R * 1.22) / 7.84) && cl(w.r.SVv, (w.v.GA - 2 * Q * c2 + Q * Q * w.v.SA) / (w.m.SA * w.m.SA)), '... GAA, SV% and their spreads');
     const bin = (n, a) => Array.from({ length: n + 1 }, (_, i) => [1, n, n * (n - 1) / 2, 1][i] * Math.pow(a, i) * Math.pow(1 - a, n - i)), x = bin(3, 0.6), y = bin(2, 0.5), pm = Array.from({ length: 6 }, (_, i) => x.reduce((s, v, j) => s + v * (y[i - j] || 0), 0));
     ok(w.gpmf.length === 6 && w.gpmf.every((v, i) => cl(v, pm[i])) && cl(w.r.gFail, pm[0] + pm[1]), '... the goalie starts, game by game, and the chance to fall short of the minimum');
-    ok(cl(w.gs.W, 1.8 * 0.45 * 0.55 + 0.24) && cl(w.gs.SA, tot((r, m) => m * vs(r))) && cl(w.gs.GA, tot((r, m) => m * vg(r))) && cl(w.gs.GASA, tot((r, m) => m * q(r) * vs(r))) && cl(w.gs.SHO, tot((r, m) => m * r.sho * (1 - r.sho))), '... and per start, for the live odds');
-    const cv = E.catVec(w); eq([cv.mu, cv.va], [['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W'].map((c) => w.m[c]).concat(w.r.GAA, w.r.SV, w.m.SHO), ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W'].map((c) => w.v[c]).concat(w.r.GAAv, w.r.SVv, w.v.SHO)], '... in the order of the categories');
+    ok(cl(w.gs.W, 1.8 * 0.45 * 0.55 + 0.24) && cl(w.gs.SA, tot((r, m) => m * vs(r))) && cl(w.gs.GA, tot((r, m) => m * vg(r))) && cl(w.gs.GASA, tot((r, m) => m * q(r) * vs(r))), '... and per start, for the live odds');
+    const cv = E.catVec(w), sh = shoHand(pm, tot((r, m) => m * r.sho) / 2.8); ok(cv.sho.p.length === 6 && cv.sho.p.every((v, i) => cl(v, sh[i])), '... the chances of 0, 1, 2 ... shutouts, start by start');
+    eq([cv.mu, cv.va], [['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W'].map((c) => w.m[c]).concat(w.r.GAA, w.r.SV, w.m.SHO), ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W'].map((c) => w.v[c]).concat(w.r.GAAv, w.r.SVv, w.v.SHO)], '... in the order of the categories');
     E.lineup = () => ({ F: [], D: [], G: [], bench: [] }); const none = E.teamWeek([], 5); eq([none.r.GAA, none.r.SV, none.r.gFail], [null, null, 1], '... nobody in goal: no GAA, no SV%, short of the minimum');
     // a player's games: his team's games x how often he plays; on the injury list, each game x the chance he is back by then
     E.games = kp.ga; E.wg = Object.assign({}, E.wg, { ZZZ: E.weeks.map((_, i) => (i === 5 ? 3 : 2)) }); E.om = Object.assign({}, E.om, { ZZZ: E.weeks.map(() => null) }); const d0 = E.weeks[5].d0; DP.nhl.sched = Object.assign({}, DP.nhl.sched, { ZZZ: [[d0 - 1, 'X'], [d0, 'X'], [d0 + 2, 'X'], [d0 + 4, 'X'], [d0 + 7, 'X']] });
@@ -657,9 +664,10 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     const want = E.YEARS.map((_, y) => s((y < 1 ? [30] : []).concat(f).slice(0, 12), y) + s(y < 2 ? d.slice(0, 6) : [9.5], y) + s(g.slice(0, 2), y)); ok(E.windowStrength(t0, L).every((x, y) => cl(x, want[y])), 'a team\'s best lineup by season ' + JSON.stringify([E.windowStrength(t0, L), want])); }
   { const p = { war: { total: 5, G: 4, Hit: 2, PIM: -1, Blk: 0 } }; const w = Object.assign({}, p.war); delete w.total; ok(cl(E.puntShare({ war: w }, ['Hit', 'PIM']), 1 - 1 / 7) && cl(E.puntShare({ war: w }, ['PIM']), 1 + 1 / 7) && E.puntShare({ war: { G: 0 } }, ['G']) === 1 && E.puntShare({}, ['G']) === 1, 'the part of a player a punt leaves'); }
   // what one more of a category buys: the slope of the win chances over the schedule
-  { const wk = (x) => ({ m: { PtD: x, G: x, A: x, GA2: x, PIM: x, SOG: x, STP: x, Hit: x, Blk: x, Tk: x, Cor: x, W: x, SHO: x, GGP: 3 }, v: { PtD: 2, G: 2, A: 2, GA2: 2, PIM: 2, SOG: 2, STP: 2, Hit: 2, Blk: 2, Tk: 2, Cor: 2, W: 2, SHO: 2 }, r: { GAA: 3 - x / 10, SV: x === 5 ? null : 0.9, GAAv: 0.1, SVv: 0.001 } }), W = {}; T.forEach((t, i) => { W[t] = Array.from({ length: E.NW }, (_, w) => wk(5 + ((i + w) % 3))); });
-    const g = E.catGradient(t2, W), want = [0, 0, 0]; DP.meta.h2h.forEach(([n, x, y]) => { if (x !== t2 && y !== t2) return; const A = W[t2][n - 1], B = W[x === t2 ? y : x][n - 1], bell = (z) => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI); want[0] += bell((A.m.G - B.m.G) / 2) / 2; want[1] += bell((B.r.GAA - A.r.GAA) / Math.sqrt(0.2)) / Math.sqrt(0.2); if (A.r.SV && B.r.SV) want[2] += bell(0) / Math.sqrt(0.002); });
-    ok(cl(g[1], want[0]) && cl(g[12], want[1]) && cl(g[13], want[2]), 'what one more goal, a lower GAA or a better SV% buys over the schedule'); }
+  { const wk = (x) => ({ m: { PtD: x, G: x, A: x, GA2: x, PIM: x, SOG: x, STP: x, Hit: x, Blk: x, Tk: x, Cor: x, W: x, SHO: x / 20, GGP: 3 }, v: { PtD: 2, G: 2, A: 2, GA2: 2, PIM: 2, SOG: 2, STP: 2, Hit: 2, Blk: 2, Tk: 2, Cor: 2, W: 2, SHO: 2 }, r: { GAA: 3 - x / 10, SV: x === 5 ? null : 0.9, GAAv: 0.1, SVv: 0.001 }, gpmf: [0, 0, 0, 1] }), W = {}; T.forEach((t, i) => { W[t] = Array.from({ length: E.NW }, (_, w) => wk(5 + ((i + w) % 3))); });
+    const g = E.catGradient(t2, W), want = [0, 0, 0, 0]; DP.meta.h2h.forEach(([n, x, y]) => { if (x !== t2 && y !== t2) return; const A = W[t2][n - 1], B = W[x === t2 ? y : x][n - 1], bell = (z) => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI); want[0] += bell((A.m.G - B.m.G) / 2) / 2; want[1] += bell((B.r.GAA - A.r.GAA) / Math.sqrt(0.2)) / Math.sqrt(0.2); if (A.r.SV && B.r.SV) want[2] += bell(0) / Math.sqrt(0.002);
+      const u = shoHand(A.gpmf, A.m.SHO / 3), o = shoHand(B.gpmf, B.m.SHO / 3); o.forEach((q, j) => { want[3] += q * (u[j] + (u[j - 1] || 0)) / 2; }); });   // one more shutout: a loss to level, or level to a win
+    ok(cl(g[1], want[0]) && cl(g[12], want[1]) && cl(g[13], want[2]) && cl(g[14], want[3]), 'what one more goal, a lower GAA, a better SV% or one more shutout buys over the schedule'); }
   // trade partners: what one is strong in and the other short of, both ways
   { const n = T.length, mid = (n + 1) / 2, rk = (o) => E.CATS.map((_, c) => (o[c] === undefined ? mid : o[c])), S = { rank: { [t0]: rk({ 0: 1, 1: n, 2: n - 1, 3: 3 }), [t1]: rk({ 0: n, 1: 1, 2: 2, 3: 4 }), [t2]: rk({ 0: 2, 1: n, 2: n, 3: n }) } }, x = E.partnerFit(t0, t1, S), y = E.partnerFit(t0, t2, S), q = (n - 1 - mid) / (n - mid) * (mid - 2) / (mid - 1);
     ok(cl(x.getScore, 10 * (1 + q)) && cl(x.giveScore, 10) && cl(x.score, 10 * (Math.sqrt(1 + q) + 0.0005 * (2 + q))) && JSON.stringify([x.get.map((c) => c.c), x.give.map((c) => c.c), y.get.length, y.give.map((c) => c.c)]) === '[[1,2],[0],0,[3]]' && cl(y.getScore, 0), 'trade partners by hand'); }
