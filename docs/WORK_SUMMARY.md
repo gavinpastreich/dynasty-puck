@@ -1,65 +1,50 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
-**Last updated:** Dec 23, 2026, 09:46 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 400 on `main` (the live site) and 567 more that are only on the staging branch
+**Last updated:** Dec 23, 2026, 10:38 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 401 on `main` (the live site) and 590 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## Morning report: Wednesday, December 23
 
-*Last updated at 3:46 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
+*Last updated at 4:38 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
 
-**1. The auction room is ready for you to try with people, and it's free.** Follow [this guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md): about 10 minutes, in your
-browser, nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. Everyone gets a list of
-things to try and a "Report a problem" button, and the reports come to you. **Try it alone first, on one phone:** the one thing I can't test from here is the
-free public address itself.
+**1. The auction room is ready for you to try with people, and it's free.** [This guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) takes about 10 minutes in your browser, with
+nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. **Try it alone first, on one phone:** no real phone has used it
+yet, and I can't test the free public address from here.
 
-- *A whole evening was played here* by 14 made-up characters: an eager one, a slow one, one with a bad connection, one who gets lost, one who drops out, and a commissioner
-  under pressure. 96 sales, two server restarts, a night in between. Every dollar, spot and year matched a separate count at the end. It turned up 17 problems, all fixed:
-  the worst was that clocks kept running while the server was away for a few seconds. They now stand still, with at least 15 seconds left on each.
-- *The ending is there:* pictures for the group chat (best values, biggest win, a card per team), next season's contract sheet filled in for Excel or Google Sheets, a
-  short summary in the room's chat, and one file that gives the auction its own page on the site for good.
-- *Also new:* **My plan**, a private page with your targets, your price and your limit; sounds you choose; a view with big buttons; and a list of bids that came too late, to the second.
-- *Tested* in the browser engines behind Chrome, Safari (iPhone) and Firefox. No real phone has been used yet.
-- *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night about 2 hours.
-- *For you to decide, no rush:* the settings, each with a suggestion, on [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md). The evening added two league
-  questions: what happens to the players and cap space of a team that drops out halfway, and may a bid the room refused as too late still count?
+- *Two evenings were played here* with made-up managers: a full auction with 14 of them, then one with people who had only your invitation. They stumbled over 38 things, all fixed. In the
+  full one, every dollar, roster spot and contract year matched a separate count.
+- *How long yours would take* (simulated): about a week with today's settings, 3 to 4 days with a 12-hour clock, 2 hours as a live night.
+- *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
+  [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
-**2. The staging clean-up is built, and the switch is rehearsed.** 72 pages in the menu became 50, and every old link opens the right place. [The list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says
-for each page what I kept, joined or dropped, and how to get one back. I ran the day of the switch in a copy, forward and back again. Saved settings, stars and plans survive it. Three
-made-up regulars of the old site did their usual things on staging; where they got stuck is fixed, and one short note says what moved. Say yes by Tuesday, December 29, and it can go live on the 30th ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
+**2. The staging clean-up is built, and the switch is rehearsed.** 72 pages in the menu became 50, and every old link still works. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined
+or dropped, and how to get a page back. Say yes by Tuesday, December 29, and it can go live on the 30th ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
-**3. The models were tested on this season's 84 matchups and three past seasons.** [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md):
+**3. One model change is worth making.** Players are now compared with players who get the same ice time. It was 1 to 2% closer this season and 3 to 10% closer in three past ones.
+It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won about 75% of the time. [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md).
 
-- The odds were honest: when HQ said 75%, the favorite won about 75% of the time.
-- One change is worth making: players are now compared with players who get the same ice time. It was 1 to 2% closer this season and 3 to 10%
-  closer in past ones. Matthew Schaefer and Jamie Drysdale gain the most. It waits for your yes, and you'll see the new numbers only once it's live.
+**4. New on [staging](https://gavinpastreich.github.io/dynasty-puck/staging/), worth a look:**
 
-**4. New on staging, worth a look** ([open staging](https://gavinpastreich.github.io/dynasty-puck/staging/)):
+- **[Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try):** move players in and out, free agents too, and watch your chance to win change.
+- **[The season so far, in pictures](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review):** every card saves as a picture for the group chat.
+- **Your order:** "Arrange this page" at the foot of the Dashboard and the Team Hub moves or hides cards. A star keeps any tab or filtered table.
+- **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
+- **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
+- The rest is under "What's new" on the Dashboard.
 
-- **Try a lineup:** [move players in and out](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try) and watch your chance to win and every category change.
-- **Your Dashboard, your order:** "Arrange this page" at its foot moves cards and hides the ones you never read.
-- **A star keeps what you see:** a tab, a team or a filtered table, under a name you choose, in the menu or in a phone's bottom bar.
-- **The season so far, in pictures:** the first tab of the [Record Book](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review). Every card saves as a picture for the chat.
-- **Tables your way:** pick the columns and their order, save a view or send it as a link. **Back** returns you to a page as you left it.
-- **What does that mean?** Type WAR, Cor or "dead cap" in the search box. **Your categories:** say once which ones you're giving up on.
-- **Draft day**, a **Playoff Race** page, a **Settings** page, notes and tags on players, "Copy for the chat", and one weekly list for the commissioner.
-- **Every morning:** "What needs me today" on the home page, and the number of those things on the app's icon if the site is on your home screen.
-- **Faster:** on a slow phone a first visit shows the page after about 6 seconds. The live site takes almost 9.
-- The **league guide** is rewritten for the new menu: 7 pages that read on a phone, instead of 32.
+**5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. Ten smaller
+things weren't and are fixed: wrong dates on injuries and pickups, cap space rounded up, and a Trade History card that had been empty since November, among others. This morning one more: the **Pickup Planner** counted too few roster spots for 8 of the 14 teams, so its "Cap
+after" was up to $3.9M too high.
 
-**5. Fixed on the live site last night.** I rebuilt about 385,000 numbers from the raw files with separate code. The stats, contracts, caps, standings and
-schedules were right. Ten smaller things weren't, and are fixed: injury dates that showed the day of the last news, one reason from an old injury, Corsi totals a game ahead
-overnight, pickups dated a day late, shared weekly highs that named one team, cap space rounded up, and a Trade History card that had been empty since November. Also, a refresh right
-at the turn of a week could have missed that week's lineups and scores. The nightly now makes the same comparison itself.
+**6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails. You'd still get one if the nightly itself
+fails or holds back bad data, because then the live site is out of date.
 
-**6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails at all: a failure is a red mark on
-GitHub instead. You'd still get one if the nightly itself fails or holds back bad data, because then the live site is out of date.
-
-**Being built now:** a free agent in Try a lineup, Team Hub with cards you can move, and a second auction evening with managers who have only seen the invitation.
+**Being done now:** the slow tests once more on everything together, a look at every page by eye, and the last World Juniors rosters as they come out.
 
 **One question that can wait:** Jet Greaves's entry-level deal ends in 2028 and the contract sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under
 the league's rule. Which one counts?
@@ -98,7 +83,7 @@ the league's rule. Which one counts?
 |---|---|---|---|
 | 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | staging site; this document |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | `docs/AUCTION_ROOM.md` → Hosting, on the staging branch |
-| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A one-page sheet lists 18 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. | `docs/AUCTION_DECISIONS.md` |
+| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A one-page sheet lists 20 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. | `docs/AUCTION_DECISIONS.md` |
 | 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | staging → Auction room → Contract calls |
 | 5 | **Hold a test night with a few managers.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by people. A test night costs nothing and needs two or three people; the computer plays the other teams. Try it alone once first. | [docs/AUCTION_TEST_NIGHT.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) on the staging branch |
 
@@ -132,7 +117,7 @@ site until you say so.
 | 13 | **Nomination queue**, **Market**, **Board** | **New.** Line players up; see prices against HQ's estimates; put the Board on a TV. Tap any name for his card. |
 | 14 | **Results** → Enter on Fantrax (after a practice auction, signed in as commissioner) | **New.** The list of contracts to type into Fantrax, by team, with ticks. Is it in the order you'd enter them? |
 | 15 | `docs/AUCTION_QUICK_GUIDE.pdf` (staging branch) | **New.** Read it as a manager would, on a phone. It says alerts can come by email, which needs mail set up on the host. |
-| 16 | `docs/AUCTION_DECISIONS.md` and `docs/AUCTION_ROOM.md` (staging branch) | The 18 questions to decide, and the hosting choice ("What needs you" #2-3). |
+| 16 | `docs/AUCTION_DECISIONS.md` and `docs/AUCTION_ROOM.md` (staging branch) | The 20 questions to decide, and the hosting choice ("What needs you" #2-3). |
 
 **Documents:** `docs/BUILD_NOTES.md` explains how every number is made, including each audit and what was tried and
 left out. `docs/COMMISSIONER.md` is the upkeep guide.
@@ -1226,7 +1211,7 @@ Staging only, 34:
 
 ### Wed Dec 23, 2026
 
-Live site (`main`), 64:
+Live site (`main`), 65:
 
 - Fantrax: the pause after an HTTP 429 holds for player ids and ADP too
 - Nightly: Fantrax rosters for another week than the one asked for aren't used
@@ -1292,8 +1277,9 @@ Live site (`main`), 64:
 - Work summary and overnight plan, December 23, 2 AM Central
 - Fantrax: in the season's last week keep the lineups of the week being played; don't take another week's scores for a missing one
 - Staging is published in parts: the auction room's code loads with its first page
+- Staging's nightly data in two files, and the morning report
 
-Staging only, 359:
+Staging only, 382:
 
 - Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
 - Auction room: "Bring in HQ's changes" shows every budget and open spot it moves, before and after; Resign/Drop tick boxes read
@@ -1654,3 +1640,26 @@ Staging only, 359:
 - Projection check: its stand-in browser knows the next frame
 - The nightly data in two files: what the first page needs, and the rest right after it
 - Stars on a player's page, a button two pixels too wide, and tests that fit Safari and Firefox
+- Try a lineup takes free agents, and a tried lineup can be sent as a link
+- Phone pass: wide tables start at now, the graduation tracker starts with who is next
+- Auction room, signed out: each page says what will be on it and from when
+- Auction server: news keeps coming after a test is started over, and a lost password doesn't hand the team to the computer
+- Auction room: says when a player you were after is sold, a turn runs out or the test starts over; a pause no longer reads "closing"
+- Auction room: a way back from other pages, team names on a phone's Results, and plainer words where newcomers guessed
+- The auction's quick guide is on the site, says which parts a test skips, and the test night guide follows the evening strangers played
+- check_proj runs again: its stand-in browser has requestAnimationFrame
+- A data file several cards ask for at once is fetched once
+- A damaged data file no longer flashes "Something went wrong"
+- World Juniors page: your prospects and the next games first; a page whose code never comes says so
+- League rules: a card per subject, found from the search box, with the prices the site itself uses
+- The Pickup Planner counts the players its lineup calls up; Try in my lineup from more places
+- The Team Hub builds only the open view, and its cards can be arranged like the Dashboard's
+- Auction test night: "Things to try" starts above the players on a phone; a team's 15 minutes survive a restart
+- A page whose code can't be fetched no longer opens the whole site again on top of saying so
+- Team Hub on a phone: what a button shows starts right under it
+- Auction: a $1.0M win with a hometown discount costs $0.9M by default, as last summer and on HQ's other pages
+- Test night on a phone: "Things to try" is a slim line, so the first player stays on the first screen
+- Pickup Planner: count every roster spot a pickup needs, and the cap after it
+- Plan: section 12 mostly done, section 13 added; morning report refreshed
+- Plan: right time on the last entry
+- Morning report: about one page
