@@ -487,7 +487,11 @@
     bg.classList.remove('open'); document.body.style.overflow = '';
     setInert(false);
     ui.tipHide();
-    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
+    // the dialog's own history entry is stepped back over once whatever closed it is done: if that opened a page or another
+    // dialog, the step isn't taken at all (it would undo it; app.js steps over the leftover entry when the reader goes Back)
+    if (was && keepHistory !== true) setTimeout(function () {
+      try { if (history.state && history.state.dpModal && !bg.classList.contains('open')) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
+    }, 0);
     if (!was) return;
     var op = opener, mk = openMark; opener = openMark = null;
     // after the click handler that closed it has redrawn the page (most do)

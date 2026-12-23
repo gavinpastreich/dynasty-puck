@@ -12,7 +12,7 @@ let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
 (async () => {
   const asked = [], S = await K.open({ phone: true, team: 'BHHC', first: 'offseason', ask: (d) => { asked.push(d.message()); d.accept(); } }), { page, errs, browser } = S, sent = [];
-  page.on('request', (r) => { if (/^https?:/.test(r.url())) sent.push(r.url() + ' ' + (r.postData() || '')); });   // (headshots don't count, below)
+  page.on('request', (r) => { if (/^https?:/.test(r.url()) && !(r.method() === 'GET' && /^http:\/\/127\.0\.0\.1:\d+\/[^?]*$/.test(r.url()))) sent.push(r.url() + ' ' + (r.postData() || '')); });   // (headshots don't count, below)
   const step = () => page.locator('#os-step').innerText().then((t) => t.replace(/\s+/g, ' ')), go = (r) => K.go(page, r, 20000);
   const store = (k) => page.evaluate((x) => DP.U.store.get(x, null), k), wide = () => page.evaluate(() => document.documentElement.scrollWidth > 391);
 

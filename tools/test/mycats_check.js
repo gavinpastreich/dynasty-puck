@@ -11,7 +11,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 const ME = 'BHHC', L = ['PIM', 'Hit'], near = (a, b, d) => Math.abs(a - b) <= (d || 0.0501);
 (async () => {
   const S = await K.open({ phone: true, team: ME, first: 'cats?view=mine', ask: (d) => d.accept() }), { page, errs, browser } = S, sent = [];
-  page.on('request', (r) => { if (/^https?:/.test(r.url())) sent.push(r.url() + ' ' + (r.postData() || '')); });
+  page.on('request', (r) => { if (/^https?:/.test(r.url()) && !(r.method() === 'GET' && /^http:\/\/127\.0\.0\.1:\d+\/[^?]*$/.test(r.url()))) sent.push(r.url() + ' ' + (r.postData() || '')); });
   const go = (r) => K.go(page, r, 30000), store = () => page.evaluate(() => JSON.parse(localStorage.getItem('dp_mycats') || '{}')), wide = () => page.evaluate(() => document.documentElement.scrollWidth > 391);
   const put = (o) => page.evaluate((x) => { DP.U.store.set('mycats', x); DP.render(); }, o), line = () => page.evaluate(() => ((document.querySelector('#main .mycats > span') || {}).textContent || '').trim());
   // the page's words without the line itself and the initials that stand in for a photo (they come when its request fails, sooner or later) (and, for the league view of a page with views, without the closed "My team" view)

@@ -2665,7 +2665,7 @@
     var sdOf = function (v) { return { G: Math.sqrt(v.G), A: Math.sqrt(v.A), PtD: Math.sqrt(v.PtD), k: SK7.map(function (k) { return Math.sqrt(v[k]); }) }; };
     var sdA = sdOf(ra.v), sdB = sdOf(rb.v);
     var draw = function (cur, rest, cd, sd) {
-      var m = rest.m, out = [], u = rand(), g = 0;
+      var m = rest.m, v = rest.v, out = [], u = rand(), g = 0;
       while (g < cd.length - 1 && u > cd[g]) g++;
       var z = E.catZ(nrm);   // the rest of the week's skater categories move together (E.CAT_LOAD)
       var G = cur.G + Math.max(0, Math.round(m.G + sd.G * z[1])), A = cur.A + Math.max(0, Math.round(m.A + sd.A * z[2]));
