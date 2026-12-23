@@ -138,7 +138,7 @@
           { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.c.po; }, f: function (r) { return U.pct(r.c.po); } },
           { k: 'sp', ph: 1, l: 'Cap space', cls: 'num', v: function (r) { return r.sp; }, f: function (r) { return '<span class="' + (r.sp < 1 ? 'bad' : '') + '">' + U.m(r.sp) + '</span>' + DP.irBackNote(r.ir); } },
           { k: 'weak', l: 'Weakest cats', v: null, f: function (r) { return '<span class="small">' + weak(r.t).map(esc).join(', ') + '</span>'; } },
-          { k: 'chips', l: 'Sellers\' chips', title: 'A non-contender\'s two best players whose deals end within two seasons (then UFA), with projected ' + DP.sy(0) + ' WAR', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ui.injBadge(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + ' WAR</span>'; }).join(', ') + '</span>' : '<span class="faint small">' + (r.c.tier === 'contender' ? 'buying' : 'pick a lane') + '</span>'; } },
+          { k: 'chips', l: 'Sellers\' chips', cls: 'cw-l', title: 'A non-contender\'s two best players whose deals end within two seasons (then UFA), with projected ' + DP.sy(0) + ' WAR', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ui.injBadge(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + ' WAR</span>'; }).join(', ') + '</span>' : '<span class="faint small">' + (r.c.tier === 'contender' ? 'buying' : 'pick a lane') + '</span>'; } },
           { k: 'go', l: '', v: null, f: function (r) { return r.t === me ? '' : '<a class="btn sm" href="' + U.hash('trade', null, { t: me ? me + ',' + r.t : r.t }) + '">' + (E.tradesClosed() ? 'Plan an offseason trade' : 'Build a trade') + '</a>'; }, csv: false }
         ]
       });
@@ -724,7 +724,7 @@
       var cdays = cd && g0 ? Math.round((Date.parse(g0.d + 'T12:00:00Z') - Date.parse(etToday + 'T12:00:00Z')) / 864e5) : cd ? cd.d : 0;
       h += '<div class="countdown">' + (cd ? '<div title="' + esc('Days to opening day; first game in ' + cd.text) + '"><div class="cd-n num">' + cdays + '</div><div class="cd-l">' + (cdays === 1 ? 'day' : 'days') + '</div></div>' : '<div><div class="cd-n">' + ui.icon(live ? 'live' : 'flag') + '</div><div class="cd-l">' + (live ? 'on now' : 'over') + '</div></div>') +
         '<div class="cd-t"><b>' + esc(W.name) + '</b>: ' + esc(U.date(new Date(W.start + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(W.end + 'T12:00:00Z'))) + ', ' + esc((W.venues || []).join(' and ')) + '. ' + esc(W.eligibility || '') + '</div></div>';
-      (W.status || []).forEach(function (t) { h += '<div class="callout warn small">' + esc(t) + '</div>'; });
+      if ((W.status || []).length) h += '<details class="callout fine"><summary>Roster news (' + W.status.length + ')</summary>' + W.status.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
       var rows = D.rows, owned = rows.filter(function (r) { return r.owned; });
       var inT = function (r) { return !!r.g; };
       h += '<div class="stats stats6">' + DP.statTile('Eligible by age', String(rows.length), 'prospects on the site, born ' + W.born + ' or later') +

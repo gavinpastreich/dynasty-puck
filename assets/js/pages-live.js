@@ -177,7 +177,10 @@
         games.sort(function (x, y) { return (y[1] === me || y[2] === me ? 1 : 0) - (x[1] === me || x[2] === me ? 1 : 0); });
         setTimeout(function () {
           var box = U.qs('#live-games', el); if (!box) return;
-          box.innerHTML = (DP.goalieWatchHtml ? DP.goalieWatchHtml(DP.goalieWatch(sc)) : '') + games.map(function (g) { return g[2] === me ? card(g[2], g[1], sc, me) : card(g[1], g[2], sc, me); }).join('') || '<p class="muted">Playoff pairings come from the final standings; open a matchup from the Weekly Matchup page.</p>';
+          // your matchup, then who is short of goalie games, then the rest of the league
+          var cards = games.map(function (g) { return g[2] === me ? card(g[2], g[1], sc, me) : card(g[1], g[2], sc, me); }), mineN = games.length && (games[0][1] === me || games[0][2] === me) ? 1 : 0;
+          cards.splice(mineN, 0, DP.goalieWatchHtml(DP.goalieWatch(sc)));
+          box.innerHTML = cards.join('') || '<p class="muted">Playoff pairings come from the final standings; open a matchup from the Weekly Matchup page.</p>';
         }, 20);
       } else U.qsa('[data-week]', el).forEach(function (d) { if (!d.hidden) loadLines(d); });
     }
@@ -200,10 +203,15 @@
   };
   DP.goalieWatchHtml = function (W) {
     if (!W.length) return '';
-    return '<div class="u-mb callout ' + (W.some(function (x) { return x.risk === 'high'; }) ? 'warn' : 'info') + ' small"><b>' + ui.icon('net') + ' Goalie minimum watch</b> (' + (DP.E.RULES.goalieMinGP || 2) + ' GP or ' + esc(DP.E.gMinLabel()) + (DP.E.nGMIN === 1 ? ' is' : ' are') + ' lost): ' + W.map(function (x) {
-      // "1 GP, needs 1 more; its goalies are projected to start about 0.9 more games this week (HQ model)"
-      return '<b>' + esc(U.teamName(x.t)) + '</b> ' + x.gp + ' GP, needs ' + x.need + ' more; ' + (x.left < 0.05 ? 'its goalies have no more starts projected this week' : 'its goalies project for about ' + U.fmt(x.left, 1) + ' more start' + (Math.abs(x.left - 1) < 0.05 ? '' : 's') + ' this week') + /* not "about 0.0 more starts" (third HQ usability test) */ (x.risk === 'high' ? ' <span class="badge bad">at risk</span>' : x.risk === 'some' ? ' <span class="badge warn">tight</span>' : '');
-    }).join(' · ') + '.</div>';
+    var nH = W.filter(function (x) { return x.risk === 'high'; }).length, nS = W.filter(function (x) { return x.risk === 'some'; }).length, me = DP.state.team;
+    // your own team first, then by risk; a line each, closed until asked for (it was a wall of text above the scores)
+    var L = W.slice().sort(function (a, b) { return (b.t === me ? 1 : 0) - (a.t === me ? 1 : 0); });
+    return '<details class="callout gwatch small ' + (nH ? 'warn' : '') + '"><summary>' + ui.icon('net') + '<b>Goalie minimum watch</b>' + (nH ? '<span class="badge bad">' + nH + ' at risk</span>' : '') + (nS ? '<span class="badge warn">' + nS + ' tight</span>' : '') +
+      '<span class="muted">' + W.length + ' team' + (W.length === 1 ? '' : 's') + ' under ' + (DP.E.RULES.goalieMinGP || 2) + ' GP; under it at the end, ' + esc(DP.E.gMinLabel()) + (DP.E.nGMIN === 1 ? ' is' : ' are') + ' lost</span></summary><ul class="gw-l">' + L.map(function (x) {
+        // "needs 1 more; about 0.9 more starts projected" (HQ model); not "about 0.0 more starts" (third HQ usability test)
+        return '<li>' + U.teamBadge(x.t, 'sm') + '<b>' + esc(U.teamName(x.t)) + '</b>' + (x.risk === 'high' ? '<span class="badge bad">at risk</span>' : x.risk === 'some' ? '<span class="badge warn">tight</span>' : '<span class="badge good">on track</span>') +
+          '<span class="small muted">' + x.gp + ' GP, needs ' + x.need + ' more · ' + (x.left < 0.05 ? 'no more starts projected this week' : 'about ' + U.fmt(x.left, 1) + ' more start' + (Math.abs(x.left - 1) < 0.05 ? '' : 's') + ' projected') + '</span></li>';
+      }).join('') + '</ul></details>';
   };
 
   // ------------------------------------------------------------ the week in progress
@@ -223,8 +231,9 @@
     var h = (sc.est ? '<div class="callout warn small">' + ui.icon('alert') + ' <b>Estimated lineups.</b> ' + esc(U.scEstText(sc)) + '</div>' : '') + '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
       (sc.final ? ' · <b>final</b>' : (sc.to ? ' · finished days through <b>' + esc(U.date(new Date(sc.to + 'T12:00:00Z'))) + '</b> are exact' : '') +
         (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + (stale ? ' in progress at the last update, ' + esc(ago(sc.asOf)) : ' in progress') + '</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
-      (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '. Cor is counted from the NHL play-by-play: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled, which lands within 7-8 attempts a season per player of Fantrax\'s own count (tested on 2025-26)' + (L && !sc.final ? ', the same way for games still being played' : '') + '.' +
-      (L && !sc.final && L.corOk === false && nLive ? ' <b>Cor for tonight\'s games in progress isn\'t all in yet</b>: the NHL\'s record of who was on the ice can trail the play-by-play during a game, so Cor can trail the other categories.' : '') + '</div>';
+      (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '.' +
+      (L && !sc.final && L.corOk === false && nLive ? ' <b>Cor for tonight\'s games in progress isn\'t all in yet</b>: the NHL\'s record of who was on the ice can trail the play-by-play during a game, so Cor can trail the other categories.' : '') +
+      '<details class="fine"><summary>How Cor is counted</summary><p>From the NHL play-by-play: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled, which lands within 7-8 attempts a season per player of Fantrax\'s own count (tested on 2025-26)' + (L && !sc.final ? ', the same way for games still being played' : '') + '.</p></details></div>';
     h += ticker(sc);
     return h + '<div id="live-games"' + (me ? ' class="lv-fold"' : '') + '><p class="muted">Simulating the rest of the week…</p></div>';
   }
@@ -246,7 +255,7 @@
       o.cats.map(function (x, c) {
         var cat = E.CATS[c], lead = x.a === null || x.b === null || x.a === x.b ? 0 : ((cat.low ? x.a < x.b : x.a > x.b) ? 1 : -1);
         return '<tr><td><b title="' + esc(cat.name) + '">' + esc(cat.l) + '</b></td><td class="num ' + (lead > 0 ? 'good' : '') + '">' + (lead > 0 ? '<b>' + fmt(c, x.a) + '</b>' : fmt(c, x.a)) + pj(c, x.pa) + '</td>' +
-          (fin ? '' : '<td class="lv-m">' + ui.meter(x.pw, x.pw >= 0.6 ? 'good' : x.pw <= 0.4 ? 'bad' : '', U.pct(x.pw)) + '</td>') +
+          (fin ? '' : '<td class="lv-m">' + ui.meter(x.pw, x.pw >= 0.6 ? 'good' : x.pw <= 0.4 ? 'bad' : '', U.pct(x.pw)) + '<span class="num">' + U.pct(x.pw) + '</span></td>') +
           '<td class="num ' + (lead < 0 ? 'good' : '') + '">' + (lead < 0 ? '<b>' + fmt(c, x.b) + '</b>' : fmt(c, x.b)) + pj(c, x.pb) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     var gm = E.RULES.goalieMinGP;
