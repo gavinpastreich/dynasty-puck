@@ -63,7 +63,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.reload(); await cm.evaluate(() => { location.hash = '#/auction-setup?setup=1'; }); await cm.waitForSelector('#aur-sf'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
   const back = await formNow();
   ok(was.ext === '6h' && JSON.stringify(was) === JSON.stringify(back), 'setup: what was typed is still there after another page and a reload: ' + JSON.stringify(back));
-  ok(await cm.evaluate(() => /Your changes from before are still here/.test(document.querySelector('.aur-kept').innerText) && !document.querySelector('.aur-kept').hidden && !document.querySelector('#aur-skey').value && !/not-to-be-kept/.test(JSON.stringify(Object.assign({}, localStorage)))), 'setup: says so, and the setup key isn\'t kept on the device');
+  ok(await cm.evaluate(() => /Your changes from before are still here[^]*the setup key are never kept: open the server's link again/.test(document.querySelector('.aur-kept').innerText) && !document.querySelector('.aur-kept').hidden && !document.querySelector('#aur-skey').value && !/not-to-be-kept/.test(JSON.stringify(Object.assign({}, localStorage)))), 'setup: says so, and the setup key isn\'t kept on the device');
+  // the server's link fills the key in: the form says beforehand that a reload loses it, and not that it's gone
+  await cm.evaluate(() => { location.hash = '#/standings'; }); await cm.waitForFunction(() => !document.querySelector('#aur-sf'));
+  await cm.evaluate((u) => { location.hash = '#/auction-setup?setup=1&server=' + encodeURIComponent(u) + '&key=from-the-link'; }, URL0); await cm.waitForSelector('#aur-sf');
+  const lk = await cm.evaluate(() => [document.querySelector('#aur-skey').value, document.querySelector('#aur-ssrv > summary').innerText, document.querySelector('.aur-kept').innerText, location.href]);
+  ok(lk[0] === 'from-the-link' && /isn't kept on this device: after a reload, open the server's link again/.test(lk[1]) && !/setup key/.test(lk[2]) && !/from-the-link/.test(lk[3]), 'setup: a key from the link is filled in, and the form says it isn\'t kept: ' + lk[1].slice(0, 120));
   await cm.click('#aur-srules > summary');
   await cm.selectOption('#aur-sf [name=extHU]', 'h'); await cm.fill('#aur-sf [name=extH]', '12'); await cm.check('#aur-scalls');
   // "Try it as a manager": a practice room with these rules, and the form as it was afterwards
@@ -72,6 +77,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(JSON.stringify(tr1) === JSON.stringify([10, 3000, '[[500,50]]', 'block', 120, false, hq.caps[0] + 650]), 'setup: a practice room with the rules on the form and short clocks: ' + JSON.stringify(tr1));
   await cm.evaluate(() => { location.hash = '#/auction-setup?setup=1'; }); await cm.waitForSelector('#aur-sf'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
   ok(JSON.stringify(await formNow()) === JSON.stringify(Object.assign({}, was, { ext: '12h', calls: true })), 'setup: and the form is still as it was after trying it');
+  await cm.evaluate(() => { document.querySelector('#aur-ssrv').open = true; });   // (the link had filled the server in, so its part is folded)
   await cm.fill('#aur-skey', key);
   await cm.fill('#aur-scp', 'commish-pass-1');
   await cm.click('#aur-sf button.btn.primary');
