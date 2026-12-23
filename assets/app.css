@@ -110,7 +110,7 @@ small, .small { font-size: var(--fs-sm); }
 .menubtn { display: none; }
 .wrap { display: flex; min-height: calc(100vh - var(--top-h)); }
 nav.side { width: 214px; flex: 0 0 214px; border-right: 1px solid var(--line2); padding: 12px 8px 40px; position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h)); overflow-y: auto; }
-@media (min-width: 1280px) { nav.side { width: 242px; flex-basis: 242px; } }   /* room for "Commissioner Checks" on one line */
+@media (min-width: 1280px) { nav.side { width: 242px; flex-basis: 242px; } }
 nav.side .grp { display: flex; width: calc(100% - 4px); align-items: center; justify-content: space-between; margin: 12px 2px 3px; padding: 3px 8px; background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; text-align: left; }
 nav.side .grp:hover { color: var(--ink2); background: var(--card); }
 nav.side div.grp { cursor: default; }
@@ -1054,6 +1054,7 @@ nav.side .navi { position: relative; } .navi .nt { min-width: 0; overflow-wrap: 
 nav.side .navi a { padding-right: 30px; }
 nav.side .navi .fav { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); padding: 2px 5px; background: none; border: 0; color: var(--faint); font-size: var(--fs-lg); cursor: pointer; opacity: 0; line-height: 1; border-radius: var(--r-sm); }
 nav.side .navi:hover .fav, nav.side .navi .fav:focus-visible, nav.side .navi .fav.on { opacity: 1; }
+@media (min-width: 1280px) { nav.side .hubp .navi a { padding-right: 22px; } nav.side .hubp .navi .fav { right: -1px; } }   /* the longest name, Commissioner Checks, on one line */
 nav.side .navi .fav:hover { color: var(--accent); }
 nav.side .navi .fav.on { color: var(--accent); }
 @media (hover: none) { nav.side .navi .fav { opacity: .8; } nav.side .navi .fav.on { opacity: 1; } }
@@ -1072,7 +1073,7 @@ nav.side .navi .fav.on { color: var(--accent); }
 .scn-g .scn-b[data-v="0"] { justify-content: center; }
 .scn-g .scn-b[data-v="0"].on { border-color: var(--line); background: transparent; color: var(--muted); }
 .scn-g .scn-b[data-v="-1"] { justify-content: flex-end; text-align: right; }
-@media (max-width: 640px) { .scn-g { grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr); gap: 4px; } .scn-g .tbadge { width: 1.125rem; height: 1.125rem; font-size: .55rem; } .scn-b { padding: 6px 7px; gap: 4px; } .scn-b .scn-nm { flex: 1 1 0; min-width: 0; font-size: var(--fs-xs); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; text-align: left; } .scn-g .scn-b[data-v="-1"] .scn-nm { text-align: left; } .scn-g .scn-b[data-v="0"] .small { font-size: 0; } .scn-g .scn-b[data-v="0"] .small::after { content: '–'; font-size: var(--fs-md); } }
+@media (max-width: 640px) { .scn-g { grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr); gap: 4px; } .scn-g .tbadge { width: 1.125rem; height: 1.125rem; font-size: .55rem; } .scn-b { padding: 6px 5px; gap: 3px; } .scn-b .scn-nm { flex: 1 1 0; min-width: 0; font-size: var(--fs-xs); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; letter-spacing: -.01em; text-align: left; } .scn-g .scn-b[data-v="-1"] .scn-nm { text-align: left; } .scn-g .scn-b[data-v="0"] .small { font-size: 0; } .scn-g .scn-b[data-v="0"] .small::after { content: '–'; font-size: var(--fs-md); } }
 /* Elo & Luck */
 .luckbars { display: inline-flex; align-items: center; gap: 2px; height: 30px; }
 .luckbars .lb { display: inline-block; width: 7px; border-radius: 2px; }
@@ -1084,7 +1085,7 @@ nav.side .navi .fav.on { color: var(--accent); }
 .rkhub .rk-n.top { background: var(--good-bg); color: var(--good); }
 .rkhub .rk-n.bot { background: var(--bad-bg); color: var(--bad); }
 /* Category Outlook heatmap */
-.olk tr.opp td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+.olk tr.opp td:first-child { box-shadow: inset 3px 0 0 var(--warn); } @media (max-width: 860px) { .t.olk tr.opp td.nw { white-space: normal !important; } .olk tr.opp .badge { margin: 1px 0 0 27px; } }   /* the tag stands under the name: beside it, it covered the next number */
 /* dynasty floor / ceiling (player page) */
 .dvr { margin: 8px 0 12px; }
 .dvr-bar { position: relative; height: 12px; border-radius: var(--r-sm); background: var(--line2, var(--line)); margin: 6px 0 4px; }
@@ -1832,7 +1833,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 /* ...and the category links in table headers and Category Insights' rows ("G" and "A" were 10x15px) */
 @media (pointer: coarse) { table.t thead th a, a.catlnk { display: inline-block; min-width: 30px; padding: 9px 4px; margin: -9px -4px; text-align: center; } }
 /* Pickup Planner: the category moves stay on a line or two */
-.pk-moves { display: inline-block; min-width: 150px; }
+.pk-moves { display: inline-block; min-width: 150px; } .pk-moves > span { white-space: nowrap; }
 
 /* Auction room (pages-auctionroom.js): the league's own live auction */
 .linkbtn { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -2345,7 +2346,9 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .tl-2 { flex: 1 1 auto; min-width: 0; display: grid; line-height: 1.3; } .tl-2 > .plink { justify-self: start; max-width: 100%; } .tl-sheet .tl-2 ~ .gms { margin-left: 0; } .tl-row:disabled { opacity: 1; cursor: default; color: var(--muted); background: none; border-color: var(--line); }
 .tl-find { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--s-3) 0; } .tl-find input { flex: 1 1 150px; min-width: 0; } .tl-go .gms { margin-left: auto; color: var(--muted); }
 .tl-link, .tl-room, .mu-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; } .tl-link > span:first-child, .tl-room > span, .mu-pick > span { flex: 1 1 200px; } .tl-lb { display: flex; flex-wrap: wrap; gap: 8px; } .tl-todo li { justify-content: space-between; }
-.pk-try { white-space: nowrap; } #pk-best .pk-say { margin-left: auto; text-align: right; } @media (max-width: 1100px) { #pk-best li { flex-wrap: wrap; } #pk-best .pk-try { margin-left: auto; } #pk-best .pk-say + .pk-try { flex: 0 0 auto; } } @media (max-width: 700px) { #pk-t .pk-try span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #pk-t .pk-try { gap: 0; padding-inline: 6px; } #pk-t td:has(.pk-try) { padding-inline: 4px; } }
+.pk-try { white-space: nowrap; } #pk-best .pk-say { margin-left: auto; text-align: right; } @media (max-width: 1100px) { #pk-best li { flex-wrap: wrap; } #pk-best .pk-try { margin-left: auto; } #pk-best .pk-say + .pk-try { flex: 0 0 auto; } } #pk-best .pk-say { white-space: nowrap; }
+/* in the table the column is called Try, so its button is the icon alone (as on Free Agents) and the moves get the room */
+#pk-t .pk-try span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #pk-t .pk-try { gap: 0; } @media (max-width: 700px) { #pk-t .pk-try { padding-inline: 6px; } #pk-t td:has(.pk-try) { padding-inline: 4px; } }
 @media (max-width: 370px) { .tl-bar { gap: 4px 8px; padding: 8px 10px; } .tl-n { gap: 5px; } .tl-n > .num { font-size: var(--fs-xl); } }
 @media (max-width: 17em), (max-height: 480px) { .tl-bar { position: static; } .lineup .tl-row, .tl-sheet .tl-row { flex-wrap: wrap; } .tl-row .plink { white-space: normal !important; } }
 @media print { main button.tl-row { display: flex !important; } }
