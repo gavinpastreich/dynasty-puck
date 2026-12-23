@@ -828,6 +828,15 @@
   // the pool by HQ's estimate (then name), sorted once for each version of the pool rather than on every bid (the
   // practice room adds a player to the same pool object, so its version number counts too)
   var POOLS = { of: null, pv: null, list: [] };
+  // what a search box in the pool finds: part of a name, an NHL team, or a position said any way people say it ("goalie" found
+  // nobody, and "d" or "g" also every name with that letter in it)
+  var POSW = { g: 'goalies goaltenders goaltending netminders', d: 'defensemen defenseman defence defencemen defenceman', f: 'forwards' };
+  function matches(p, q) {
+    var x = String(q || '').trim().toLowerCase(), pos = String(p.pos || '').toLowerCase(), nm = A.plain(x); if (!x) return true;
+    if (POSW[x]) return pos === x || (x === 'f' && !/^[gd]$/.test(pos));
+    if ((nm && A.plain(p.n).indexOf(nm) >= 0) || (p.nhl || '').toLowerCase() === x || pos === x || A.sheetPos(p.pos).toLowerCase() === x) return true;
+    return x.length > 2 && POSW[pos] !== undefined && POSW[pos].split(' ').some(function (w) { return w.indexOf(x) === 0; });
+  }
   function poolByValue() {
     if (POOLS.of !== AU.pool || POOLS.pv !== AU.pv) POOLS = { of: AU.pool, pv: AU.pv, list: Object.keys(AU.pool).map(function (pid) { return AU.pool[pid]; }).sort(function (a, b) { return (b.v || 0) - (a.v || 0) || a.n.localeCompare(b.n); }) };
     return POOLS.list;
@@ -1335,7 +1344,7 @@
         // before the start: when, in this phone's own time (the rules engine says it in UTC)
         if (why && v.status === 'setup') why = v.settings.startAt ? 'Nominations open when the auction does: ' + clock(v.settings.startAt) + ' your time' : 'Nominations open when the commissioner starts the auction';
         if (v.status === 'done') { paint(box, '<h2>Nominate</h2><p class="small muted">The auction is over.</p>'); return; }
-        var ql = q.trim().toLowerCase(), list = poolByValue().filter(function (p) { return A.available(S, p.id) && (!ql || p.n.toLowerCase().indexOf(ql) >= 0 || (p.nhl || '').toLowerCase() === ql || (p.pos || '').toLowerCase() === ql); });
+        var ql = q.trim().toLowerCase(), list = poolByValue().filter(function (p) { return A.available(S, p.id) && matches(p, ql); });
         var h = '<h2>Nominate</h2>' + (why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>') +
           '<input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" value="' + esc(q) + '" autocomplete="off">' +
           '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
@@ -2984,7 +2993,7 @@
   };
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
   AU.h = { api: api, emit: emit, calBtn: calBtn, pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, inM: inM, left: left, when: when, clock: clock, clockS: clockS, years: years, clk: clk, live: live, paint: paint, act: act, stuck: stuck,
-    signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, togText: togText, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, lotHistory: lotHistory, rulesLine: rulesLine };
+    signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, togText: togText, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, matches: matches, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took
   // a sign-out, a sign-in as the team and the commissioner's password on another page). Anything in the way: as before
   function asMine(j, u, t, then) {
