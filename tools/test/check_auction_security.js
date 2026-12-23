@@ -133,6 +133,13 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(starts.every((c, i) => /[=@]/.test(c) === false && (!/[+-]/.test(c) || i === 5 || i === 6 || i === 9)) && /\t-1\.50\t\+3\tPlayer 5\t/.test(tsv), 'copied for Google Sheets: numbers as they were, formulas as text: ' + tsv.trim());
   }
 
+  // ---- a team can see how many devices are signed in as it (somebody with its first password would be one more)
+  {
+    const n = (await call('GET', '/api/me', tok.SPG)).j.devices, extra = (await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG }, '198.51.100.20')).j.token;
+    ok(n >= 1 && (await call('GET', '/api/me', tok.SPG)).j.devices === n + 1 && !('devices' in (await call('GET', '/api/me', CM)).j), 'one more device signed in as the team: ' + n + ' -> ' + (n + 1));
+    await call('POST', '/api/logout', extra, {});
+  }
+
   // ---- a link can name any server, so nothing a server sends may run as page code, and a link can't quietly take over a
   // device that is signed in (needs Playwright; the rest of this file doesn't)
   {
@@ -178,6 +185,9 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     try {
       await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt');
       await pg.selectOption('#aur-lt', 'ROO'); await pg.fill('#aur-lp', su.passwords.ROO); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live');
+      await pg.evaluate(() => { location.hash = '#/auction-setup'; });
+      ok(await pg.waitForSelector('#aur-devs', { timeout: 6000 }).then(() => true, () => false), 'the sign-in page says how many devices the team has: ' + await pg.textContent('#aur-devs').catch(() => ''));
+      await pg.evaluate(() => { location.hash = '#/auction-room'; }); await pg.waitForTimeout(200);
       const link = '#/auction-setup?server=' + encodeURIComponent(EV) + '&watch=abc', conn = () => pg.evaluate(() => [DP.AU.conn.url, (DP.AU.conn.me || {}).t]);
       await pg.evaluate((h) => { location.hash = h; }, link); await pg.waitForTimeout(1200);
       ok(asked.length === 1 && asked[0].indexOf('127.0.0.1:' + (PORT + 1)) > 0 && (await conn()).join() === URL0 + ',ROO', 'a view-only link to another server asks first, and "no" leaves the device signed in as its team (' + asked.length + ' asked, ' + (await conn()).join() + ')');

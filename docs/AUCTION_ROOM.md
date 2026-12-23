@@ -287,6 +287,7 @@ the bids they made are in the history.
 - **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. It's shown once, so the
   commissioner sends it privately. It can be typed in any case, with or without the dash.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
+  The sign-in page says how many devices are signed in as the team.
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
@@ -311,7 +312,15 @@ the bids they made are in the history.
   - 60 sign-ins per address per minute;
   - 60 moves per device per 10 seconds, 150 per team, and at most 20 KB each (the commissioner's HQ update can be bigger);
   - 15 chat messages per team per minute.
-- **What it doesn't stop**: a manager who shares their password. Every move is logged with the team that made it.
+- **What it doesn't stop**:
+  - a manager who shares their password. Every move is logged with the team that made it;
+  - the commissioner signing in as a team that still uses its first password (they sent it), or whoever runs the server
+    reading its files or backups: max bids and queues are in them. No page or download shows either to the commissioner.
+    A team that wants to be sure changes its password;
+  - working out a max bid from the prices, as on any auction with max bids: a bid that loses at once says the leader's max
+    is at least that high, and of two equal maxes the first one set leads.
+- **Public as soon as it's done**: contract calls (the Contract calls page shows every team's), bids, nominations, the
+  chat, and every move of the commissioner's, in the history.
 
 ## Hosting (needed before the real auction)
 

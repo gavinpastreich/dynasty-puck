@@ -500,7 +500,7 @@ const routes = {
   },
   'GET /api/me': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
-    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : sess.w ? 'Watching (view only)' : 'Commissioner' });
+    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : sess.w ? 'Watching (view only)' : 'Commissioner', devices: sess.t ? Object.keys(acc.sessions).filter((k) => acc.sessions[k].t === sess.t).length : undefined });
   },
   'GET /api/state': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
