@@ -799,6 +799,8 @@ Run these before any change to the room goes out:
   - no team goes over its cap or spots unless the commissioner said "anyway";
   - the money and the nominations add up, and a sale's price, pay and years follow the rules of that moment;
   - bids only go up, no waiting max is left behind, and the clocks move only as the rules say;
+  - of two equal maxes the earlier one leads, a max goes only one step over the best other bid, and whoever takes the lead
+    kept the minimum for each other open spot;
   - no team's view holds anything of another's, and a private move shows nowhere;
   - the moves replayed give the same auction to the letter.
 
