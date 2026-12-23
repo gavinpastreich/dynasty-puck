@@ -87,7 +87,7 @@
       return { p: p, g: E.games(p, wi).N || 0, gain: r.gain, starts: starts, bumped: starts ? start(bw.K).filter(function (q) { return inn.indexOf(q) < 0; })[0] || null : null,
         by: W.Q.map(function (x, k) { return (x.w + x.t / 2) - (W0.Q[k].w + W0.Q[k].t / 2); }), sal: DP.faSalary(p), R: r.R, room: r.room, small: W.small, alt: alt, best: W.A };
     }).sort(function (a, b) { return b.gain - a.gain; });
-    var good = me === DP.state.team && DP.notes ? rows.filter(function (r) { return !DP.notes.off(r.p); }) : rows;   // the ones to name: without a player you tagged Not interested (the table has them all)
+    var good = DP.notes && me === DP.state.team ? rows.filter(function (r) { return !DP.notes.off(r.p); }) : rows;   // the ones to name: without a player you tagged Not interested (the table has them all)
     return { me: me, opp: opp, wi: wi, punt: punt, good: good, best: function (r) { return r.best; }, B: B, A0: A0, e0: e0, oppSet: !!oppSet, rows: rows, nTop: N, per: per, space: E.teamCap(me)[0].space };
   };
 
