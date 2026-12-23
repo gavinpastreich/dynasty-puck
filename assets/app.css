@@ -1838,8 +1838,8 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 #aur-snd { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; min-height: 40px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); border-color: var(--warn); background: var(--card); }
 .aur-snl { list-style: none; margin: 0; padding: 0; } .aur-snl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line2); min-height: 42px; } .aur-snl li:first-child { border-top: 0; }
 .aur-snl .aur-alk { flex: 1; min-height: 40px; align-items: center; margin: 0; } .aur-snl .aur-alk input { margin-top: 0; } .aur-snl .btn { flex: none; }
-@media (max-width: 860px) { #aur-snd { bottom: calc(76px + env(safe-area-inset-bottom)); } .aur-goa { bottom: calc(62px + env(safe-area-inset-bottom)); } }
-body:has(.aur-goa) #aur-snd { margin-bottom: 60px; }
+@media (max-width: 860px) { #aur-snd { bottom: auto; top: calc(var(--top-h) + 52px); } .aur-goa { bottom: calc(62px + env(safe-area-inset-bottom)); } }
+@media (min-width: 861px) { body:has(.aur-goa) #aur-snd { margin-bottom: 60px; } }
 .aur-lh .aur-pn { flex: 1; } .aur-pline { display: block; } .aur-pos, .aur-htd { display: inline-block; } .aur-pos { white-space: nowrap; }
 /* his position line starts under his name, whatever the star takes */
 .aur-lh .aur-pn:has(.aur-star) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; } .aur-lh .aur-star { grid-row: 1 / 3; align-self: start; } .aur-lh .aur-star ~ * { grid-column: 2; } .aur-lh .aur-star + .aur-pl1 { max-width: none; }

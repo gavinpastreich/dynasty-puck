@@ -290,7 +290,7 @@ function restoreTo(B, name) {
 
 // ------------------------------------------------------------------ the downtime pause (at start)
 function howLong(gap) { const mins = Math.round(gap / 60000); return mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : Math.round(mins / 60) + ' hours'; }
-// when the server last ran: the `alive` file, written every 10 seconds, or the last thing that happened
+// when the server last ran: the `alive` file, written every 10 seconds (every 2 with short clocks), or the last thing that happened
 const lastRan = () => { let a = 0; try { a = parseFloat(fs.readFileSync(F_ALIVE, 'utf8')) || fs.statSync(F_ALIVE).mtimeMs; } catch (e) { /* none */ } return Math.max(a, S && S.log.length ? S.log[S.log.length - 1].at : 0); };
 const RAN = lastRan();
 // The clocks stop at the last moment that was sure (`from`), and the commissioner resumes. For time nobody could bid in, or
@@ -302,11 +302,11 @@ let halt = null;   // { from, jump: 0 | 1 (ahead) | -1 (back) }, until the pause
 // at least BACK_SECS on each for the rooms to come back; with a day on a clock nothing needs doing
 const BACK_SECS = 15, SHORT_STOP = 3000;
 let blink = null;   // { from, disk }
+const dues = () => S.lots.map((l) => l.ends).concat(S.turn && S.turn.ends ? [S.turn.ends] : []);
 function clocksBack() {
   const from = blink.from, at = nowMs();
   if (S.status !== 'live' || S.paused || !(at > from)) return;
-  const due = S.lots.map((l) => l.ends).concat(S.turn && S.turn.ends ? [S.turn.ends] : []);
-  if (!due.some((t) => t > from && t - at < 60000)) return;
+  if (!dues().some((t) => t > from && t - at < 60000)) return;
   if (A.tick(S, from)) record({ at: from, tick: 1 });
   const p = { at: from, by: { c: 1 }, a: { type: 'cm.pause', why: 'The auction server ' + (blink.disk ? 'couldn\'t save' : 'was away') + ' for ' + howLong(at - from) + ': the clocks stood still meanwhile', auto: 1, back: at } };
   if (!A.apply(S, p).ok) return;
@@ -361,6 +361,8 @@ const beat = () => {
   taking = 0; heartbeat();
 };
 beat(); setInterval(() => { if (taking) beat(); }, 1000).unref(); setInterval(beat, 10000).unref();
+// with a minute or less on a clock, every 2 s: a server that crashes then gives those clocks back to within 2 s
+setInterval(() => { if (!taking && S && S.status === 'live' && !S.paused && dues().some((t) => t - nowMs() < 60000)) heartbeat(); }, 2000).unref();
 
 // ------------------------------------------------------------------ rate limits
 const hits = new Map();

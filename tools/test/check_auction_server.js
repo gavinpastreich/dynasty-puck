@@ -242,6 +242,11 @@ function setupDoc() {
     ok(rf.ok && r0.t === T0 && r0.pid === L.pid && r0.amt === L.bid && /at least|lead/i.test(r0.err) && Math.abs(r0.at - Date.now()) < 5000 && rf.refused.every((x) => x.type !== 'max'), 'the commissioner sees a refused bid: who, when, how much and why (' + (r0 && r0.err) + '), and no maxes');
     const n1 = await call('GET', '/api/refused', tok[T0]), n2 = await call('GET', '/api/refused'); ok(!n1.ok && !n1.refused && !n2.ok && !n2.refused, 'nobody else does (' + n1.status + ', ' + n2.status + ')');
     // a stop of a few seconds with short clocks running: the time nobody could bid in is given back, nobody is sold in it
+    // with under a minute on a clock the server notes that it's running every 2 s, not every 10: after a crash that is how exactly the time is given back
+    { await act(CM, { type: 'cm.clock', lot: L.id, secs: 50 }); const last = () => Date.now() - parseFloat(fs.readFileSync(path.join(DIR, 'alive'), 'utf8')), age = [];
+      const read = () => fs.readFileSync(path.join(DIR, 'alive'), 'utf8'), was = read(); for (let i = 0; i < 26 && read() === was; i++) await sleep(500);   // (just restarted after a crash: silent for 11 s, in case another server runs on the folder)
+      for (let i = 0; i < 5; i++) { age.push(last()); await sleep(500); }
+      ok(Math.max(...age) < 2600, 'with 50 s on a clock it was last known to run ' + Math.max(...age) + ' ms ago at most'); }
     await act(CM, { type: 'cm.clock', lot: L.id, secs: 3 }); const t0 = Date.now(); await act(CM, { type: 'chat', text: 'here we go' });
     await kill('SIGKILL'); await sleep(3400); await start(['--down-pause-secs', '30']);
     const st = await call('GET', '/api/state', CM), l2 = st.view.lots.find((x) => x.id === L.id);

@@ -32,5 +32,5 @@ Not decided here (league rules):
 - Whether a bid the server refused as too late can be honored. The list shows the facts, not a ruling.
 - 15 seconds after a short stop is a default, not a rule anyone chose.
 
-Left alone: a server killed outright (not stopped) knows when it last ran only to ten seconds, so the clocks can get up to ten seconds more than
-the stop took, never less.
+A server killed outright (not stopped) knows when it last ran to within ten seconds, or two with less than a minute on a clock. The clocks
+can get that much more than the stop took, never less.
