@@ -663,8 +663,9 @@ One folder, one server: a second one started on the same folder stops itself wit
        seconds instead and tries a stream again now and then. Everything works, bids show up to four seconds later. If every
        manager sees it on the real host, something in front of the server holds streams back: worth fixing, not urgent.
      - A red strip, **Not up to date**, with the time of the last news: no contact for 6 seconds or more. It goes by itself.
-   - The server sends a heartbeat on each live stream every 5 seconds. A room that misses two (12 seconds) asks for the news
-     itself and opens a new stream.
+   - The server sends a heartbeat on each live stream every 5 seconds. A room that misses one (7 seconds) asks for the news
+     itself, and stops saying Live when that isn't answered within a second and a half; after two (12 seconds) it opens a
+     new stream.
    - A move that gets no answer (a phone switching from Wi-Fi to cell) is sent again by itself, up to three times. If there's
      still none, the page says it isn't sure, and once it's back it says which it was: ✅ it counted, ⛔ it was refused (and why),
      or ⚠️ it never reached the server. That one can't count later, so making it again is safe. Each move carries

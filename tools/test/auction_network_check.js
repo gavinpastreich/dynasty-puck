@@ -158,9 +158,12 @@ function net(port) {
     g.net.cut(); await act('T3', { type: 'bid', lot: L.id, amt: 120 }); let t = Date.now();
     ok(await g.sees(L.id, 120, 4000), 'every connection dropped (Wi-Fi to cell): the next bid is there in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); ok(await g.is(() => DP.AU.live === 'live', 6000), '...and live again');
     g.net.streams = 'mute'; await act('T3', { type: 'max', pid: L.pid, amt: 0 }).catch(() => {}); await act('T4', { type: 'bid', lot: L.id, amt: 130 }); t = Date.now();
-    ok(await g.sees(L.id, 130, 20000), 'a stream that goes silent without a word: the next bid is there in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); g.net.streams = 'ok';
+    const wait = await g.sees(L.id, 130, 20000), took = Date.now() - t; ok(wait && took < 11000, 'a stream that goes silent without a word: the next bid is there in ' + (took / 1000).toFixed(1) + ' s'); g.net.streams = 'ok';
+    // nothing at all comes back, and nobody is told: the page doesn't go on calling itself live
+    g.net.cut(); await sleep(1500); await g.is(() => DP.AU.live === 'live', 12000); await sleep(1500); g.net.silent = true; t = Date.now();
+    ok(await g.is(() => DP.AU.live !== 'live', 20000) && Date.now() - t < 11500, 'the line goes dead without a word: "Live" is gone after ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); g.net.silent = false; g.net.cut(); await g.is(() => DP.AU.live === 'live', 15000);
     g.net.page = 502; g.net.cut(); ok(await g.is(() => !document.querySelector('#aur-off').hidden, 12000), '502 pages from the front: ' + await g.txt('.aur-conn'));
-    ok(/error 502/.test(await g.txt('.aur-conn')) && !/DOCTYPE|JSON|token/i.test(await g.txt('#aur-bar')), 'said in plain words');
+    ok(await g.is(() => /error 502/.test(document.querySelector('.aur-conn').textContent), 8000) && !/DOCTYPE|JSON|token/i.test(await g.txt('#aur-bar')), 'said in plain words');
     await act('T3', { type: 'bid', lot: L.id, amt: 140 }); g.net.page = 200; await sleep(1500); ok((await g.bid(L.id)) === 130 && await g.evaluate(() => !!DP.AU.conn.token), 'a Wi-Fi sign-in page in between: nothing changes, still signed in');
     g.net.page = 0; ok(await g.sees(L.id, 140, 17000) && await g.is(() => document.querySelector('#aur-off').hidden), 'the server is back: right again by itself');
     await g.ctx.close();
@@ -169,7 +172,7 @@ function net(port) {
   // ================================================================ streams that never get through
   const pHold = part('hold', async () => {
     const [g, h] = await Promise.all([phone('T3', { streams: 'hold' }), phone('T4', { streams: 'body' })]);
-    ok(await g.is(() => DP.AU.live === 'polling', 12000) && /^Connected \(checking every few seconds\)$/.test(await g.txt('.aur-conn')), 'streams held back: ' + await g.txt('.aur-conn'));
+    ok(await g.is(() => DP.AU.live === 'polling', 12000) && await g.is(() => /^\s*Connected \(checking every few seconds\)\s*$/.test(document.querySelector('.aur-conn').textContent), 3000), 'streams held back: ' + await g.txt('.aur-conn'));
     const L = await lot(); let t = Date.now(); ok(await g.sees(L.id, 100, 6000), 'a new player is there in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); ok(await h.sees(L.id, 100, 6000), '...also when the stream opens and brings nothing');
     await quick(g, L); ok(await h.sees(L.id, 110, 6000), 'a bid from one is there on the other in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); let worst = 0;
     for (let i = 0; i < 3; i++) { const a = 200 + 10 * i; await act(i % 2 ? 'T5' : 'T6', { type: 'bid', lot: L.id, amt: a }); t = Date.now(); await g.sees(L.id, a, 9000); worst = Math.max(worst, Date.now() - t); }

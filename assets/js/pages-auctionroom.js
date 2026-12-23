@@ -181,6 +181,9 @@
   function HIDDEN() { return AU.soundsOn && AU.soundsOn() ? 6000 : 20000; }   // in a tab in the background: sooner when it's to make a sound
   var asking = 0, askN = 0, askedAt = null, fails = 0, opening = 0, esAt = null, esBad = 0;
   function quiet(es) { return es._hb && ago(es._last) > 2.5 * es._hb; }   // two heartbeats missed: dead, whatever the browser says
+  // one heartbeat missed: the page asks the server itself, and calls itself live only as long as that isn't left unanswered
+  function silent(es) { return !!es && !!es._hb && ago(es._last) > 1.4 * es._hb; }
+  function doubt() { return silent(AU.es) && !!asking && ago(askedAt) > 1500; }
   function streamOk() { var es = AU.es; return !!es && es.readyState !== 2 && es._ok && !es._late && !quiet(es) && (!es._trial || !es._hb || es._beats > 1); }
   function ask(my, full) {
     if (my !== gen || asking) return;
@@ -248,7 +251,7 @@
     // (after 10 s without a look the page itself stood still: no fault of the stream's)
     if (es && (es.readyState === 2 || (es._ok ? quiet(es) : ago(es._last) > FIRST))) dropStream(my, still > 10000);
     if (!AU.es && !fails && ago(AU.heard) < 12000) openStream(my);
-    if (ago(askedAt) >= (streamOk() ? 60000 : document.visibilityState === 'hidden' ? HIDDEN() : fails ? Math.min(8000, 1000 * Math.pow(2, fails)) : EVERY)) ask(my);
+    if (ago(askedAt) >= (streamOk() ? (silent(AU.es) ? EVERY : 60000) : document.visibilityState === 'hidden' ? HIDDEN() : fails ? Math.min(8000, 1000 * Math.pow(2, fails)) : EVERY)) ask(my);
     label();
   }
   // whether what this page shows is how things stand: false from the moment a phone wakes up until the server has answered
@@ -258,7 +261,7 @@
   function label() {
     if (!AU.conn || AU.conn.mode !== 'server' || !AU.conn.token) { drawOff(); return; }
     var was = AU.live, e0 = AU.err, slow = document.visibilityState === 'hidden' ? 30000 : 12000;
-    AU.live = streamOk() ? 'live' : !AU.heard ? (fails ? 'down' : 'connecting') : !fails && ago(AU.heard) < slow ? 'polling' : fails > 1 ? 'down' : 'reconnecting';
+    AU.live = doubt() ? 'reconnecting' : streamOk() ? 'live' : !AU.heard ? (fails ? 'down' : 'connecting') : !fails && ago(AU.heard) < slow ? 'polling' : fails > 1 ? 'down' : 'reconnecting';
     if (AU.live === 'live' || AU.live === 'polling') AU.err = '';
     drawOff();
     if (AU.live !== was || AU.err !== e0) emit();
@@ -991,7 +994,7 @@
   function barHtml() {
     var c = AU.conn, v = AU.v, S = AU.state(), now = AU.now(), me = AU.me(), h = '';
     if (!c || (c.mode === 'server' && !c.token)) return /^#\/auction-setup/.test(location.hash) && !AU.err ? '' : doorHtml();   // (that page is where the door would send you)
-    var dot = { live: ['good', 'Live'], polling: ['good', 'Connected (checking every few seconds)'], connecting: ['warn', 'Connecting…'], reconnecting: ['warn', 'Reconnecting… bids are safe'], down: ['bad', AU.err || 'Can\'t reach the server'], practice: ['info', 'Practice room: on this device only, bots bid against you'], out: ['bad', 'Signed out'] }[AU.live] || ['warn', AU.live];
+    var dot = { live: ['good', 'Live'], polling: ['good', 'Connected (checking every few seconds)'], connecting: ['warn', 'Connecting…'], reconnecting: ['warn', 'Reconnecting… bids are safe'], down: ['bad', AU.v && /^Can't reach the auction server/.test(AU.err) ? 'No connection' : AU.err || 'Can\'t reach the server'], practice: ['info', 'Practice room: on this device only, bots bid against you'], out: ['bad', 'Signed out'] }[AU.live] || ['warn', AU.live];
     h += '<div class="aur-bar"><span class="aur-dot ' + dot[0] + '" aria-hidden="true"></span><span class="aur-bt"><span class="aur-conn">' + esc(dot[1]) + '</span> ';
     if (v) {
       h += '<span class="aur-st"><b>' + esc(v.settings.name) + '</b> ';
