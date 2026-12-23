@@ -202,10 +202,10 @@
   DP.jumpInit = function () {
     var inp = U.qs('#gsearch'), box = U.qs('#gresults'), hl = -1, list = [], phone = window.matchMedia && matchMedia('(max-width: 700px)').matches;
     inp.placeholder = phone ? 'Jump to…' : 'Search or jump to…  ( / or Ctrl K )';
-    // a narrow phone or a large text size: the longest of these that fits, so no word is cut in two
-    if (phone && window.ResizeObserver) new ResizeObserver(function () {
-      var s = getComputedStyle(inp), w = inp.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), cx = document.createElement('canvas').getContext('2d'); cx.font = s.fontSize + ' ' + s.fontFamily;
-      inp.placeholder = ['Jump to…', 'Search', 'Find'].filter(function (t) { return cx.measureText(t).width <= w + 2; })[0] || '';
+    // a phone, a tablet or a large text size: the longest of these that fits, so no word is cut in two
+    if (window.ResizeObserver) new ResizeObserver(function () {
+      var s = getComputedStyle(inp), w = inp.offsetWidth - 2 - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), cx = document.createElement('canvas').getContext('2d'); cx.font = s.fontSize + ' ' + s.fontFamily;
+      inp.placeholder = (phone ? [] : ['Search or jump to…  ( / or Ctrl K )', 'Search or jump to…']).concat('Jump to…', 'Search', 'Find').filter(function (t) { return cx.measureText(t).width <= w + 2; })[0] || '';
     }).observe(inp);
     inp.setAttribute('aria-label', 'Search or jump to a page, player, team or action'); inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'false'); inp.setAttribute('aria-controls', 'gresults'); inp.setAttribute('aria-autocomplete', 'list');
     ['autocorrect', 'autocapitalize'].forEach(function (a) { inp.setAttribute(a, 'off'); }); inp.setAttribute('spellcheck', 'false'); box.setAttribute('aria-label', 'Results');

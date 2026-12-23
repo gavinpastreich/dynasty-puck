@@ -40,6 +40,8 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
 - **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
 - **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the bottom of every page writes a message for the group chat with the page, the date and the device in it.
+- **It knows the time of year.** I set the clock to the trade deadline, the playoffs and the summer and used the site as a manager would. Pages that went quiet or said last month's things now say what's next.
+- **Every trade has its own link:** tap one in the feed or on a player's page to see what it's worth today.
 - **Color-blind friendly:** Settings has blue and red in place of green and red. The rest is under "What's new" on the Dashboard.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. Ten smaller
@@ -49,8 +51,10 @@ after" was up to $3.9M too high. The weekly email and phone alerts now say team 
 **6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails. You'd still get one if the nightly itself
 fails or holds back bad data, because then the live site is out of date.
 
-**Being done now:** the days before the trade deadline, played as a buyer and as a seller; two fresh readers going through everything written tonight; the last World
-Juniors rosters as they come out.
+**To announce it,** there are two pictures for the group chat: [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and
+[the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
+
+**Still to come:** the last four World Juniors rosters (USA, Finland, Germany and Latvia), as they're announced.
 
 **Two questions that can wait:**
 

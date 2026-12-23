@@ -700,6 +700,12 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 [id^="tj-"] { scroll-margin-top: 104px; }
 /* six even tiles */
 .stats.stats6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* a tablet has room for four: five tiles stand as three over two, not one left alone */
+@media (min-width: 701px) and (max-width: 1060px) {
+  .stats:not(.stats6, .card .stats):has(> .stat:nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .stats:not(.stats6, .card .stats):has(> .stat:nth-child(5):last-child) > .stat { grid-column: span 2; }
+  .stats:not(.stats6, .card .stats):has(> .stat:nth-child(5):last-child) > .stat:nth-child(n+4) { grid-column: span 3; }
+}
 @media (max-width: 1180px) { .stats.stats6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .stats.stats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stat .v .unit { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
