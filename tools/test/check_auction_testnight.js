@@ -8,7 +8,7 @@ const path = require('path'), fs = require('fs'), cp = require('child_process'),
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));
 const SRV = path.join(__dirname, '..', 'auction-server'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-testnight-'));
-const PORT = 9000 + Math.floor(Math.random() * 200) * 3;
+const PORT = +process.env.PORT || 9000 + Math.floor(Math.random() * 200) * 3;
 let pass = 0, fail = 0; const kids = [];
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

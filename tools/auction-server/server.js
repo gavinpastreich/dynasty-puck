@@ -762,7 +762,7 @@ const routes = {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
     asked.set(sess.sid, nowMs()); const b = await body(req, 2048);
     if (b.tag === tagFor(sess.t, sess.c)) return send(res, 200, { ok: true, same: 1, now: nowMs() });
-    const seq = Math.max(0, Math.min(S.seq, +b.seq || 0)), log = A.logAfter(S, seq, 500);
+    const seq = typeof b.seq === 'number' ? Math.max(0, Math.min(S.seq, b.seq)) : 0, log = A.logAfter(S, seq, 500);
     send(res, 200, { ok: true, view: viewFor(sess.t, sess.c), log, more: (log.length ? log[log.length - 1].s : seq) < S.seq });
   },
   'GET /api/pool': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, { ok: true, pv: S.pv, pool: S.pool }); },

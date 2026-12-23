@@ -19,7 +19,7 @@ const path = require('path'), fs = require('fs'), cp = require('child_process'),
 const X = require(path.join(__dirname, 'auction_bots.js')), FK = require(path.join(__dirname, 'auction_test_fakes.js')), A = X.A;
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js'), CLOCK = path.join(__dirname, 'auction_fast_clock.js');
 const argv = process.argv.slice(2), seed = +(argv[argv.indexOf('--seed') + 1] && argv.indexOf('--seed') >= 0 ? argv[argv.indexOf('--seed') + 1] : 1);
-const PORT = +(process.env.DAYS_PORT || 8930), URL0 = 'http://127.0.0.1:' + PORT, FP = PORT + 1, MP = PORT + 2;
+const PORT = +(process.env.DAYS_PORT || process.env.PORT || 8930), URL0 = 'http://127.0.0.1:' + PORT, FP = PORT + 1, MP = PORT + 2;
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-days-')), H = 3600e3, DAY = 24 * H, MIN = 60e3, TICK = 20e3, ET = 'America/New_York';
 const began = Date.now(), realNow = Date.now.bind(Date);
 let pass = 0, fail = 0, proc = null, out = '', now = 0;
