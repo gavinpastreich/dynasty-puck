@@ -33,7 +33,8 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 
 - **[Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try):** move players in and out, free agents too, and watch your chance to win change.
 - **[The season so far, in pictures](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review):** every card saves as a picture for the group chat.
-- **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why, with the numbers side by side.
+- **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why. **Keep a deal** you're
+  still talking about, and it says later what the deal is worth now and whether it can still be made.
 - **[Standings with this week's score](https://gavinpastreich.github.io/dynasty-puck/staging/#/standings)** added, so Sunday night shows where you are before Fantrax files the week.
 - **Your order:** "Arrange this page" at the foot of the Dashboard and the Team Hub moves or hides cards. A star keeps any tab or filtered table.
 - **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
@@ -41,6 +42,7 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 - **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
 - **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the bottom of every page writes a message for the group chat with the page, the date and the device in it.
 - **It knows the time of year.** I set the clock to the trade deadline, the playoffs and the summer and used the site as a manager would. Pages that went quiet or said last month's things now say what's next.
+- **Shorter on a phone:** a player's page is a third shorter and Commissioner Checks almost half. The cards further down start as one line with the answer in it, and what you open stays open.
 - **Every trade has its own link:** tap one in the feed or on a player's page to see what it's worth today.
 - **Color-blind friendly:** Settings has blue and red in place of green and red. The rest is under "What's new" on the Dashboard.
 
