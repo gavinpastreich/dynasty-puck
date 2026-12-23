@@ -208,7 +208,8 @@ Commissioner page; they aren't part of the auction's public history.
   back to what they were before it. When that clock is nearly out, he keeps what a new high bid leaves (an hour at most, and
   never more than he had before the undo), so nobody wins him before the others can answer.
 - Take a player down (back to the pool, no sale). The bids on him are over, and so is the max bid his nomination set; the
-  maxes other teams set stay, and bid when he's put up again (one the team has bid over by hand since is used up).
+  maxes other teams set stay, and bid when he's put up again (one the team has bid over by hand since is used up, and one no
+  higher than the bid it came with is just that bid).
 - Set a player's clock. Undoing a bid made before that takes the old clock back with it.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
   space follow, the history keeps the old entry, and nobody can put the player up in between.
