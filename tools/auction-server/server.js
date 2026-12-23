@@ -930,7 +930,9 @@ const routes = {
     const at = nowMs(), set = JSON.parse(JSON.stringify(S.settings));
     if (set.startAt && set.startAt <= at) set.startAt = 0;
     if (set.callsBy && set.callsBy <= at) set.callsBy = 0;
-    let N; try { N = A.create(Object.assign({}, setup, { settings: set }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
+    // the time for the last players as it is now: moved or taken back since the setup, or gone by
+    const la = S.lastAt && !A.lastAtErr({ status: 'setup', settings: set }, S.lastAt.at, at) ? { at: S.lastAt.at, end: S.lastAt.end } : undefined;
+    let N; try { N = A.create(Object.assign({}, setup, { settings: set, lastAt: la }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
     backup('before-test-reset');
     N.created = Math.max(at, S.created + 1); N.v = Math.max(N.v, S.v) + 1;
     switchTo(N, ''); AL.reset(); broadcast();

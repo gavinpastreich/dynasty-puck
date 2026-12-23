@@ -198,7 +198,8 @@ Commissioner page; they aren't part of the auction's public history.
 - **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
   the last one sold the auction is over by itself; or pick that the room stays open. Every team is told. It can be taken back (**Let teams nominate
   again**): with turns, the team that was on the clock is on it again. The commissioner can still put a player up for a team.
-- **At a set time**: the same window takes a day and a time instead ("no new players after 10:00 PM"), also before the auction opens. At that moment
+- **At a set time**: the same window takes a day and a time instead ("no new players after 10:00 PM"), also before the auction opens. The setup form has it too, right after
+  the opening time (leave it empty for none); a setup you save to a file keeps it, and a test started over does as long as the time is still ahead. At that moment
   the room does exactly what the button does, by itself, whether or not anybody has it open. Until then you can change the time or take it back.
   It's at the top of every page, in each reader's own time zone. The room says it when you set it, once more about 15 minutes before, and when it
   happens; phone and email alerts come only when it happens.

@@ -643,7 +643,7 @@
   AU.practice = function (myTeam, opts) {
     opts = opts || {};
     // opts.from: the commissioner's own setup, before it is made ("Try it as a manager"): its rules, with short clocks
-    var s = opts.from || hqSetup({ all: opts.all }), S0 = s.settings;
+    var s = opts.from || hqSetup({ all: opts.all }), S0 = s.settings; delete s.lastAt;
     S0.name = 'Practice auction';
     S0.openSecs = opts.openSecs || 120; S0.extSecs = opts.extSecs || 30; S0.sleep.on = false;
     if (opts.from) { S0.extMax = 0; S0.extMode = 'least'; S0.startAt = 0; S0.callsBy = 0; S0.callsWho = 'teams'; S0.nomSecs = S0.nomSecs ? 60 : 0; S0.test = false; S0.bots = false; } else S0.nomPerTeam = 2;
@@ -1185,6 +1185,7 @@
   function lastAtTxt(v) {
     if (!v.lastAt || v.last || v.status === 'done') return null;
     var t = v.lastAt.at, togo = t - AU.now(), end = v.lastAt.end;
+    if (v.status === 'setup' && (togo <= 0 || (v.settings.startAt && t <= v.settings.startAt))) return ['Last players:', 'the time set for them, ' + when(t) + ' your time, ' + (togo <= 0 ? 'has gone by' : 'comes before the auction opens') + ', so it won\'t count.', 1];
     if (v.paused && togo <= 0) return ['Last players once the auction is resumed.', 'The time set for them, ' + clock(t) + ' your time, went by in the pause. From then on nobody new goes up' + (end ? v.lots.length ? ', and the auction ends when ' + theyAre(v.lots.length) : ', and as nobody is up, the auction is over' : '') + '.', 1];
     return ['Last players ' + atTxt(t) + ',', 'your time.', togo < 9e5 ? 1 : 0, 'Nobody new goes up after that' + (end ? ', and the auction ends when the ones who are up are sold' : '; the ones who are up run on') + '.'];
   }
@@ -2314,7 +2315,7 @@
   function startNow(b) {
     var v = AU.v, n = ((v && v.calls) || []).filter(function (c) { return c.pick == null; }).length;
     var no = v.teams.map(function (x) { var w = stuck(x); return w ? x.name + ': ' + w : ''; }).filter(Boolean);
-    sure('Open the auction now? Nominations and bidding start immediately.' + (no.length ? '\n\n' + (no.length === 1 ? 'One team' : no.length + ' teams') + ' won\'t be able to bid on anyone:\n' + no.join('\n') + '\nFix it first (their contract calls, a drop, their cap sheet), or it stays out until you do.' : '') + (n ? '\n\n' + n + ' contract call' + (n === 1 ? ' isn\'t' : 's aren\'t') + ' made yet. If you open now, ' + (v.settings.callsDef === 'pool' ? 'those players are let go, into the pool' : 'HQ\'s projected call stands for each (marked as not made by the team)') + '.' : ''), 'Open it', function () { act(n ? { type: 'cm.start', force: true } : { type: 'cm.start' }, 'The auction is open', b); });
+    sure('Open the auction now? Nominations and bidding start immediately.' + (v.lastAt && v.lastAt.at > AU.now() ? ' Last players ' + atTxt(v.lastAt.at) + ': nobody new goes up after that.' : '') + (no.length ? '\n\n' + (no.length === 1 ? 'One team' : no.length + ' teams') + ' won\'t be able to bid on anyone:\n' + no.join('\n') + '\nFix it first (their contract calls, a drop, their cap sheet), or it stays out until you do.' : '') + (n ? '\n\n' + n + ' contract call' + (n === 1 ? ' isn\'t' : 's aren\'t') + ' made yet. If you open now, ' + (v.settings.callsDef === 'pool' ? 'those players are let go, into the pool' : 'HQ\'s projected call stands for each (marked as not made by the team)') + '.' : ''), 'Open it', function () { act(n ? { type: 'cm.start', force: true } : { type: 'cm.start' }, 'The auction is open', b); });
   }
   AU.startNow = startNow;
   // the clocks on their own, from the Auction card: what changes most while it runs
@@ -2353,10 +2354,8 @@
     var f = U.qs('#aur-lpf'), b = U.qs('#aur-lpok'), box = f.elements.to, at = function () { return !now || f.elements.when.value === 'at'; }, ms = function () { return new Date(box.value).getTime(); };
     // the time as it will be, under the box: a slip in the day or in AM and PM shows
     var look = function () {
-      var t = ms(), st = AU.v.settings, gone = !(t > AU.now()), x = U.qs('#aur-lpx', f), early = AU.v.status === 'setup' && st.startAt && t <= st.startAt; if (!x) return;
-      U.qs('.aur-lat', f).hidden = !at(); b.textContent = !at() ? 'Call the last players' : LA ? 'Change it' : 'Set this time'; x.className = 'small' + (gone || early ? ' warn' : '');
-      x.textContent = isNaN(t) ? 'Pick a day and a time.' : gone ? 'That time has passed.' : early ? 'The auction isn\'t open by then: it opens ' + when(st.startAt) + '.' :
-        when(t) + ', in ' + left(t - AU.now()) + '.' + (dtl(t) !== box.value.slice(0, 16) ? ' (There is no ' + fmt('tu', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(box.value.slice(0, 16) + ':00Z')) + ' that day: the clocks go forward.)' : '') + (A.asleep(st, t) ? ' That is in the overnight pause: the players who are up then go on in the morning.' : '');
+      var t = ms(), x = U.qs('#aur-lpx', f), k = lastLook(AU.v, t, box.value); if (!x) return;
+      U.qs('.aur-lat', f).hidden = !at(); b.textContent = !at() ? 'Call the last players' : LA ? 'Change it' : 'Set this time'; x.className = 'small' + (k.bad ? ' warn' : ''); x.textContent = k.x;
     };
     f.addEventListener('change', look); f.addEventListener('input', look); look();
     if (U.qs('#aur-lpoff')) U.qs('#aur-lpoff').addEventListener('click', function () { var o = this; act({ type: 'cm.lastat', off: 1 }, 'No set time any more: every team is told', o).then(function (r) { if (r.ok) shut(o); }); });
@@ -2620,7 +2619,12 @@
     var show = function (n, on) { if (E0[n]) E0[n].closest('label').hidden = !on; };
     if (E0.nomMode) { var tk = E0.nomMode.value !== 'turns'; show('nomPerTeam', tk); show('tokenTo', tk); show('nomT', !tk); }
     if (E0.sleepOn) ['sleepFrom', 'sleepTo', 'tz', 'sleepBids'].forEach(function (n) { show(n, E0.sleepOn.checked); });
-    var rs = U.qs('.aur-rsum', f); if (rs) { var rr = readRules(f); rs.textContent = rr.err || rulesLine(rr.p); rs.classList.toggle('warn', !!rr.err); var cu = U.qs('.aur-caut', f); if (cu) { var cx = rr.err ? {} : A.cleanSettings(rr.p, A.defaults()); cu.innerHTML = cx.set && f._sp ? cautHtml(cx.set, f._sp.teams, f._sp.pool) : ''; } }   // (the setup form's folded rules)
+    var rs = U.qs('.aur-rsum', f); if (rs) {   // (the setup form's folded rules)
+      var rr = readRules(f), cx = rr.err ? {} : A.cleanSettings(rr.p, A.defaults()), la = lastOf(f), lk = la && cx.set ? lastLook({ status: 'setup', settings: cx.set }, la.at, E0.lastAt.value) : null, ln = U.qs('.aur-lastn', f), cu = U.qs('.aur-caut', f);
+      rs.textContent = rr.err || timesLine(rr.p, la) + rulesLine(rr.p); rs.classList.toggle('warn', !!rr.err);
+      show('lastEnd', la); ln.hidden = !lk; ln.className = 'small aur-lastn' + (lk && lk.bad ? ' warn' : ' muted'); if (lk && ln.textContent !== lk.x) ln.textContent = lk.x;
+      if (cu) cu.innerHTML = (lk && lk.bad ? '<p class="callout warn small u-mts"><b>Last players at a set time:</b> ' + esc(lk.x) + '</p>' : '') + (cx.set && f._sp ? cautHtml(cx.set, f._sp.teams, f._sp.pool) : '');
+    }
     var o = durOf(f, 'openH') || 0, x = durOf(f, 'extH') || 0;
     if (/^extMax/.test(by)) delete e.dataset.auto;
     if (!add && e.dataset.auto) { e.value = ''; delete e.dataset.auto; }   // "leaves at least" again: the limit filled in goes with it
@@ -2644,10 +2648,19 @@
     return A.cautions(set, teams.length, Math.min(open, pool)).map(function (x) { return '<p class="callout warn small u-mts">' + esc(x) + '</p>'; }).join('');
   }
   // the rules in a line, for the folded form
+  // the setup form's two times, for the folded form's line: when it opens by itself, and the last players
+  function lastOf(f) { var x = f.elements.lastAt; return x && x.value ? { at: new Date(x.value).getTime(), end: +f.elements.lastEnd.value } : null; }
+  function timesLine(p, la) { return (p.startAt ? 'opens ' + when(p.startAt) + ' · ' : '') + (la && la.at ? 'last players ' + when(la.at) + ' · ' : ''); }
+  // a time for the last players, read back in words, or what's wrong with it: {bad, x}. typed: as it stands in the box
+  function lastLook(X, t, typed) {
+    var st = X.settings, bad = A.lastAtErr(X, t, AU.now()), early = /isn't open by then/.test(bad);
+    return { bad: bad, x: isNaN(t) ? 'Pick a day and a time.' : !(t > AU.now()) ? 'That time has passed.' : early ? 'The auction isn\'t open by then: it opens ' + when(st.startAt) + '.' : bad ? bad + '.' :
+      when(t) + ', in ' + left(t - AU.now()) + '.' + (dtl(t) !== typed.slice(0, 16) ? ' (There is no ' + fmt('tu', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(typed.slice(0, 16) + ':00Z')) + ' that day: the clocks go forward.)' : '') + (A.asleep(st, t) ? ' That is in the overnight pause: the players who are up then go on in the morning.' : '') };
+  }
   function rulesLine(s, noClocks) {
     return 'bids from ' + fm(s.minBid) + ' in steps of ' + fm(s.step) + (noClocks ? '' : ' · ' + clocksTxt(s)) + ' · ' + (s.nomMode === 'turns' ? 'teams put players up in turns' : plural(s.nomPerTeam, 'player') + ' up per team') + (s.maxLots ? ', ' + s.maxLots + ' at once' : '') + ' · ' + (s.sleep.on ? 'clocks stop from ' + A.hhmm(s.sleep.from) + ' to ' + A.hhmm(s.sleep.to) : 'no overnight pause') + (s.lockRules ? ' · locked at the start' : '');
   }
-  // o: {locked: the rules were locked and the auction has started}
+  // o: {locked: the rules were locked and the auction has started, fresh: the setup form}
   function rulesHtml(s, o) {
     o = o || {};
     var sl = s.sleep, Sx = { settings: s }, caps = capsShown(s), on = !!(s.caps && s.caps.length);
@@ -2659,7 +2672,10 @@
       '<div class="aur-setg">' +
       '<label>Name <input type="text" name="name" maxlength="80" value="' + esc(s.name) + '"></label>' +
       '<label>First season of the new contracts <input type="text" name="firstSeason" value="' + esc(s.firstSeason) + '" placeholder="2027-28"></label>' +
-      '<label>Opens by itself at (empty = when you press Start) <input type="datetime-local" name="startAt" value="' + dt + '"></label></div>' +
+      '<label>Opens by itself at (empty = when you press Start) <input type="datetime-local" name="startAt" value="' + dt + '"></label>' +
+      // (only when it's set up: from then on it's the Commissioner page's "Last players", and every change is told)
+      (o.fresh ? '<label>Last players at (empty = when you call them): nobody new goes up after that <input type="datetime-local" name="lastAt"></label>' +
+        '<label>When the last of them is sold ' + sel('lastEnd', 1, [[1, 'the auction is over'], [0, 'it stays open, with nobody up']]) + '</label>' : '') + '</div>' + (o.fresh ? '<p class="small muted aur-lastn" role="status" hidden></p>' : '') +
       '<h3 class="aur-h3">Bids</h3><div class="aur-setg">' +
       '<label>Minimum bid ($M) <input type="text" name="minBid" inputmode="decimal" value="' + inM(s.minBid) + '"></label>' +
       '<label>Bid step ($M) <input type="text" name="step" inputmode="decimal" value="' + inM(s.step) + '"></label>' +
@@ -3031,7 +3047,7 @@
           chk('aur-scalls', true, 'Contract calls first: before it opens, each team keeps or lets go its players whose ELC or RFA deal is up and its graduated prospects (' + s.calls.length + ' in all). Off: what HQ expects stands') +
           chk('aur-sall', false, 'Put every unowned NHL player in the pool, not only those worth more than the minimum') +
           '<p class="small muted" id="aur-spool"></p>' +
-          '<details class="aur-sec" id="aur-srules"><summary><b>Bid rules and settings</b> <span class="small muted aur-rsum"></span></summary><div class="aur-form">' + rulesHtml(s.settings) + '</div></details><div class="aur-caut"></div>' +
+          '<details class="aur-sec" id="aur-srules"><summary><b>Bid rules and settings</b> <span class="small muted aur-rsum"></span></summary><div class="aur-form">' + rulesHtml(s.settings, { fresh: 1 }) + '</div></details><div class="aur-caut"></div>' +
           '<details class="aur-sec" id="aur-steams"><summary><b>Teams: cap space and open spots</b> <span class="small ' + (over ? 'warn' : 'muted') + '">' + (over ? plural(over, 'team') + ' over the cap as things stand' : 'every team is under the cap') + '</span></summary><p class="small muted">Cap space is the cap, plus traded cap, minus the contracts a team already has and its dead cap. Open spots are the roster limit minus the players it has signed.</p><div class="tbl-wrap"><table class="t aur-tedit"><thead><tr><th>Team</th><th class="num">On the books ' + esc(fs0) + '</th><th class="num">Traded cap</th><th class="num">Budget $M</th><th class="num">Open spots</th></tr></thead><tbody>' + s.teams.map(function (x) {
             return '<tr><td>' + U.teamChip(x.t) + '</td><td class="num">' + fm(x.cap.com[0] || 0) + '</td><td class="num">' + (x.cap.adj[0] ? (x.cap.adj[0] > 0 ? '+' : '') + fm(x.cap.adj[0]) : '<span class="faint">none</span>') + '</td><td class="num"><input type="text" inputmode="decimal" data-sb="' + esc(x.t) + '" value="' + inM(x.budget) + '" aria-label="' + esc(x.name) + ' budget"></td><td class="num"><input type="number" min="-50" max="99" data-ss="' + esc(x.t) + '" value="' + x.spots + '" aria-label="' + esc(x.name) + ' open spots"></td></tr>';
           }).join('') + '</tbody></table></div><p class="small muted">With "Budgets are cap space" ticked, a new first-season cap moves every budget with it, and a budget typed here is kept as an adjustment to that team\'s cap. Every contract is on the auction\'s Teams & cap page.</p></details>' +
@@ -3104,6 +3120,8 @@
         });
         if (bad) return no('#aur-steams', 'Check ' + bad);
         if (!U.qs('#aur-scalls', box).checked) delete s.calls;
+        var la = lastOf(f), lk = la && lastLook({ status: 'setup', settings: s.settings }, la.at, f.elements.lastAt.value); if (la && lk.bad) return no('#aur-srules', 'Last players at a set time: ' + lk.x);
+        if (la) s.lastAt = la;
         return s;
       }
       function draw() {

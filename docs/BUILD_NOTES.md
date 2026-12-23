@@ -3483,6 +3483,7 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
 - At a set time: move `cm.lastat {to: ms, end}`, changed by sending it again, taken back with `{off: 1}`; before the start too. State `S.lastAt = {at, end, told}`, in the view
   `lastAt: {at, end}`, absent when none is set. `A.tick` does it (sales up to that moment first, then the call, then turns and queues) and logs `{k: 'last', auto: 1}` with the set time as
   its `at`; `cm.resume` does it when the time went by in the pause. Log `{k: 'lastat', to, end, was | off | soon | past}`. No timer anywhere: `A.nextDue` says when it's next needed.
+  The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
 # 13. Tests and tools
