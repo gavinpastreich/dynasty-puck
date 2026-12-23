@@ -997,6 +997,13 @@ function mkCalls(o) {
     if (back) { must(u, w + 'undone'); eq([S.lots[0].by, S.lots[0].bid], ['A', amt], w + 'A leads again'); } else no(u, w + 'refused', /later seasons' cap room/);
   });
 
+  // turns: every queue that can act does, also a team's second player when the turn is back with it in the same moment
+  S = mk({ teams: ['A', 'B', 'C'], settings: { nomMode: 'turns', nomSecs: 60 } }); [['A', 'p1', 'p4'], ['B', 'p2'], ['C', 'p3']].forEach(([t, ...q]) => must(go(S, T0, t, { type: 'queue', on: 'now', items: q.map((pid) => ({ pid })) }), 'queues in turns: ' + t + ' has one'));
+  cm(T0, { type: 'cm.start' }); A.tick(S, T0); eq([S.lots.map((l) => l.pid + l.by), S.order[S.turn.i]], [['p1A', 'p2B', 'p3C', 'p4A'], 'B'], 'queues in turns: all four are up at once, and it\'s B\'s turn');
+  // open spots: a number under what the team has won asks first, unless it's better than what it had (HQ's rosters two over the limit, one dropped)
+  S = mk(); cm(T0, { type: 'cm.team', team: 'A', spots: -2, force: 1 }); cm(T0, { type: 'cm.start' }); must(go(S, T0, null, { type: 'cm.team', team: 'A', spots: -1 }, 1), 'open spots: from two over to one over');
+  no(go(S, T0, null, { type: 'cm.team', team: 'A', spots: -3 }, 1), 'open spots: further over asks first', /more than -3 open spots/);
+
   // "adds": the time goes on what the clock has left. No bids overnight and a max waiting for the morning: at 8:00 it has a minute left and gets
   // its half hour more; answered late (the server was away for the moment the clock ran out), half an hour from then, not from when it ran out
   let at8 = T0 + 12 * H; at8 -= at8 % M; while (mins(at8) % 1440 !== 480) at8 += M;
