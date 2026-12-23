@@ -19,6 +19,7 @@ yet, and I can't test the free public address from here.
 - *Two evenings were played here* with made-up managers: a full auction with 14 of them, then one with people who had only your invitation. They stumbled over 38 things, all fixed. In the
   full one, every dollar, roster spot and contract year matched a separate count.
 - *How long yours would take* (simulated): about a week with today's settings, 3 to 4 days with a 12-hour clock, 2 hours as a live night.
+- *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. All are fixed.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
@@ -35,19 +36,24 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 - **Your order:** "Arrange this page" at the foot of the Dashboard and the Team Hub moves or hides cards. A star keeps any tab or filtered table.
 - **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
 - **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
+- **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the bottom of every page writes a message for the group chat with the page, the date and the device in it.
 - The rest is under "What's new" on the Dashboard.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. Ten smaller
 things weren't and are fixed: wrong dates on injuries and pickups, cap space rounded up, and a Trade History card that had been empty since November, among others. This morning one more: the **Pickup Planner** counted too few roster spots for 8 of the 14 teams, so its "Cap
-after" was up to $3.9M too high.
+after" was up to $3.9M too high. The weekly email and phone alerts now say team names instead of codes, and name a player once instead of twice.
 
 **6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails. You'd still get one if the nightly itself
 fails or holds back bad data, because then the live site is out of date.
 
-**Being done now:** the slow tests once more on everything together, a look at every page by eye, and the last World Juniors rosters as they come out.
+**Being done now:** a week on the new site, day by day, as one manager on one phone; the slow tests once more on everything together; the last World Juniors rosters
+as they come out.
 
-**One question that can wait:** Jet Greaves's entry-level deal ends in 2028 and the contract sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under
-the league's rule. Which one counts?
+**Two questions that can wait:**
+
+- *What does it cost to keep a restricted free agent from an auction next summer?* The site uses last summer's formula, as you chose in September. The contract sheet's 2027
+  tab has higher prices: Edvinsson for 2 years is $6.9M there and $6.4M here. The two should match before anyone plans around them.
+- *Jet Greaves:* his entry-level deal ends in 2028 and the sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under the league's rule. Which one counts?
 
 ## In one minute
 
@@ -221,6 +227,8 @@ left out. `docs/COMMISSIONER.md` is the upkeep guide.
 - **Names and tables:** team names instead of Fantrax accounts in Compare, Trade History, the cap calculators, Buy Low and My Page; the search box in a
   table finds a team by its name; downloads (CSV) say what the page says.
 - **Links to a week that doesn't exist** open the usual week instead of an error.
+- **The alerts and the weekly email, read as somebody who never opens the site:** team names instead of codes, dates as words, and each player's line change
+  once instead of step by step. A new check writes and reads 136 of them.
 - **The nightly holds back nonsense:** its new files are compared with the published ones first. If a source sent something broken, the last good
   day stays up and you get an email saying what and why.
 
