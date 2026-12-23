@@ -739,7 +739,7 @@
     if (!car || !car.length) return null;
     var best = null;
     car.forEach(function (s) {
-      if (s[0] < 20232024) return;
+      if (Math.floor(s[0] / 10000) < E.Y0 - 3) return;   // this season and the three before it
       var f = E.nhleFactor(s[1]);
       if (f === null || f === undefined || s[3] < 8) return;
       var pace = s[6] / s[3] * f * 82;
