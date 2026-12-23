@@ -189,7 +189,7 @@
     T.forEach(function (t) { series[t].forEach(function (v) { if (v !== null && v !== undefined) all.push(v); }); });
     var step = opts.step || (Math.max.apply(null, all) - Math.min.apply(null, all) > 160 ? 50 : 25);
     var lo = opts.lo !== undefined ? opts.lo : Math.floor(Math.min.apply(null, all) / step) * step, hi = opts.hi !== undefined ? opts.hi : Math.ceil(Math.max.apply(null, all) / step) * step;
-    var W = DP.C.w(900), ph = W < 400, H = ph ? 300 : 400, padL = ph ? 34 : 42, padR = ph ? 72 : 158, padT = 12, padB = 26;
+    var W = DP.C.w(900), ph = W < 400, H = ph ? 300 : 400, padL = ph ? 34 : 42, padR = ph ? 72 : 184, padT = 12, padB = 26;
     var t0 = Date.parse(dates[0] + 'T12:00:00Z'), t1 = Date.parse(dates[n - 1] + 'T12:00:00Z');
     var px = function (i) { return padL + (Date.parse(dates[i] + 'T12:00:00Z') - t0) / Math.max(1, t1 - t0) * (W - padL - padR); };
     var py = function (v) { return padT + (1 - (v - lo) / Math.max(1e-9, hi - lo)) * (H - padT - padB); };
@@ -209,7 +209,7 @@
       v.forEach(function (x, i) { if (x === null || x === undefined) { pen = false; return; } d += (pen ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(x).toFixed(1); pen = true; });
       var tip = '<div class="tv">' + esc(U.teamName(t)) + '</div><div class="tl">' + esc(opts.tip ? opts.tip(t, v) : fmt(lastOf(t)) + ' now') + '</div>';
       s += '<g class="bl' + (t === me ? ' me' : '') + '" data-tip="' + esc(tip) + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (t === me ? 3.5 : 2) + '" stroke-linejoin="round" stroke-linecap="round"/>' +
-        '<rect x="' + (W - padR + 6) + '" y="' + (labY[t] - 5).toFixed(1) + '" width="3" height="10" rx="1" fill="' + col + '"/><text class="bl-l" x="' + (W - padR + 13) + '" y="' + (labY[t] + 4).toFixed(1) + '">' + esc(fmt(lastOf(t))) + ' ' + esc(ph ? U.teamAbbr(t) : U.teamName(t).length > 16 ? U.teamName(t).slice(0, 15) + '…' : U.teamName(t)) + '</text></g>';
+        '<rect x="' + (W - padR + 6) + '" y="' + (labY[t] - 5).toFixed(1) + '" width="3" height="10" rx="1" fill="' + col + '"/><text class="bl-l" x="' + (W - padR + 13) + '" y="' + (labY[t] + 4).toFixed(1) + '">' + esc(fmt(lastOf(t))) + ' ' + esc(ph ? U.teamAbbr(t) : U.teamName(t).length > 22 ? U.teamName(t).slice(0, 21) + '…' : U.teamName(t)) + '</text></g>';
     });
     return '<div class="chart">' + s + '</svg></div>';
   };

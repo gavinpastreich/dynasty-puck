@@ -365,8 +365,8 @@
     function hdr() {
       thead.innerHTML = o.cols.map(function (c, i) {
         var sortable = c.v !== null && c.sortable !== false;
-        var cls = [c.cls || '', sortable ? 'sortable' : '', st.sort === c.k ? 'sorted' : '', i === stick ? 'stick' : ''].join(' ');
-        var arrow = st.sort === c.k ? (st.desc ? ' ▾' : ' ▴') : '';
+        var cls = [c.cls || '', sortable ? 'sortable' : '', st.sort === c.k ? 'sorted' : '', i === stick ? 'stick' : '', / /.test(c.l || '') && !/\S-\S/.test(c.l) ? 'hw' : ''].join(' ');   // hw: a few words, which may take two lines (one with a hyphen would break at it)
+        var arrow = st.sort === c.k ? (st.desc ? '\u00a0▾' : '\u00a0▴') : '';
         return '<th class="' + cls + '" data-i="' + i + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + (sortable ? ' tabindex="0" aria-sort="' + (st.sort === c.k ? (st.desc ? 'descending' : 'ascending') : 'none') + '"' : '') + '>' + (c.l ? esc(c.l) : '<span class="sr-only">' + esc(c.title || 'Actions') + '</span>') + arrow + '</th>';
       }).join('');
     }

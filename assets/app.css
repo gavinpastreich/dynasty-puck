@@ -172,6 +172,8 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* .tallr: the second card is the long one, so the first and third stand above each other beside it */
+@media (min-width: 861px) { .g2.tallr { grid-template-rows: auto 1fr; } .g2.tallr > :nth-child(2):not(:last-child) { grid-column: 2; grid-row: 1 / span 2; } }
 .span2 { grid-column: span 2; }
 .card { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
 /* a card's title is the same size whether the page wrote it as h2 or h3; an h3 further down is a smaller sub-heading */
@@ -182,18 +184,18 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .psub { white-space: nowrap; } .pmore .teamchip { gap: 5px; } .pmore { display: block; margin-top: 1px; line-height: 1.4; }
 /* a title that starts with a team's badge reads as one line of text, so a long one wraps beside the badge */
 .card > h2:has(> .tbadge:first-child):not(:has(> .u-right, > .btn, > a, > .badge, > span:not(.tbadge))) { display: block; } .card > h2 > .tbadge:first-child { margin-right: 6px; }
-@media (max-width: 700px) {
-  .hint:has(> .hm[aria-expanded="false"]) { position: relative; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .hint .hm { position: relative; border: 0; background: none; padding: 0 0 0 6px; color: var(--link); font: inherit; cursor: pointer; }
-  .hint .hm[aria-expanded="false"] { position: absolute; right: 0; bottom: 0; padding-left: 34px; background: linear-gradient(to right, transparent, var(--card) 28px); }
-  .card.flush .hint .hm[aria-expanded="false"] { right: 16px; }
-}
+/* a long explanation: three lines, then "More" (app.js clampHints) */
+.hint:has(> .hm[aria-expanded="false"]) { position: relative; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hint .hm { position: relative; border: 0; background: none; padding: 0 0 0 6px; color: var(--link); font: inherit; cursor: pointer; }
+.hint .hm[aria-expanded="false"] { position: absolute; right: 0; bottom: 0; padding-left: 34px; background: linear-gradient(to right, transparent, var(--card) 28px); }
+.card.flush .hint .hm[aria-expanded="false"] { right: 16px; }
 /* cards and card grids one after another on a page keep the same distance (margins that are already there don't add up) */
 :where(#main, #main > div:not(.grid, .lv-fold, .mp-grid)) > :where(.card, .grid, .stats) + :where(.card, .grid) { margin-top: var(--gap); }
 .card .hint { color: var(--muted); font-size: var(--fs-sm); margin: -2px 0 10px; max-width: 110ch; text-wrap: pretty; }
 /* a card holding a table edge to edge: text around the table keeps the card's own inset */
 .card.flush { padding: 0; }
 .card.flush > h2, .card.flush > h3, .card.flush > .hint { padding: 12px 16px 0; }
+.card.flush > :is(h2, h3) + .hint { padding-top: 0; }   /* the title above has its own space */
 .card.flush > .tbl-tools { padding-left: 16px; padding-right: 16px; }
 .card > :last-child { margin-bottom: 0; } .card > .callout:first-child { margin-top: 0; }
 .stat { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px 14px; min-width: 0; }
@@ -238,6 +240,7 @@ details.fine > :not(summary) { font-size: var(--fs-sm); color: var(--ink2); marg
 .callout .btn { max-width: 100%; white-space: normal; }   /* a long one ("＋ Kalamazoo Kangaroo sends $10.3M of cap space") wraps on a phone */
 
 /* ---------- controls */
+p:has(> .btn ~ .btn) > .btn { margin-top: 3px; margin-bottom: 3px; }   /* buttons in a line of text that wraps: the rows touched */
 .controls { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 0 0 12px; }
 .controls label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-md); }
 select, input[type=text], input[type=number], input[type=search], input[type=password], input[type=email], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea {
@@ -285,7 +288,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .pill.ELC1 { background: rgba(63,185,80,.16); color: var(--ct-elc); } .pill.RFA1 { background: rgba(210,153,34,.18); color: var(--ct-rfa); }
 .pill.FA { background: rgba(139,148,158,.18); color: var(--ink2); } .pill.W { background: var(--warn-bg); color: var(--warn); }
 .pos { display: inline-block; min-width: 20px; text-align: center; font-size: var(--fs-xs); font-weight: 700; border-radius: 4px; padding: 0 4px; background: var(--card2); color: var(--ink2); }
-.badge { display: inline-block; padding: 1px 6px; border-radius: var(--r-sm); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.badge { display: inline-block; padding: 1px 6px; border-radius: var(--r-sm); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; background: var(--card2); color: var(--ink2); }
 .badge.multiline { white-space: normal; }
 .badge.good { background: var(--good-bg); color: var(--good); } .badge.bad { background: var(--bad-bg); color: var(--bad); }
 .badge.warn { background: var(--warn-bg); color: var(--warn); } .badge.info { background: var(--info-bg); color: var(--link); }
@@ -301,11 +304,12 @@ a.chip, button.chip { border-radius: var(--r-full); }
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, .2)); }
 .tbl-wrap.more-r:focus-visible { -webkit-mask-image: none; mask-image: none; }
 .tbl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; } .tbl-tools[hidden] { display: none; }
-.tbl-tools .grow { flex: 1; }
+.tbl-tools .grow { flex: 1; } @media (min-width: 701px) { .tbl-tools select { max-width: 180px; } }   /* (a long team name made the row wrap) */
 .tbl-tools input[type=search] { width: 220px; max-width: 100%; }
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
 table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 table.t th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
+@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } }   /* a heading of a few words takes two lines when the table is short of room */
 table.t th.sortable { cursor: pointer; user-select: none; }
 table.t th.sortable:hover { color: var(--ink); }
 table.t th.sorted { color: var(--accent); }
@@ -444,6 +448,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .list-plain { list-style: none; margin: 0; padding: 0; }
 .list-plain li { padding: var(--row-y) 0; border-bottom: 1px solid var(--line2); display: flex; gap: 8px; align-items: center; }
 .list-plain li:last-child { border-bottom: 0; }
+@media (min-width: 1000px) { .list-plain.two { columns: 2; column-gap: 32px; } .list-plain.two li { break-inside: avoid; } }   /* a long list in a full-width card */
 .rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--card2); font-weight: 700; font-size: var(--fs-sm); }
 .tradecol { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px; min-width: 0; }
 .tradecol .pl { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line2); font-size: var(--fs-md); }
@@ -639,6 +644,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 .pc { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; vertical-align: middle; }
 .pc > span.av { margin: -3px 0; }
 .pc > .pct { min-width: 0; }
+@media (min-width: 701px) { .t td .pct > .plink { white-space: nowrap; } }   /* a name on one line in a table: it broke over two, with team and age on a third */
 .ph-pos { display: none; }
 /* phones: two tidy lines, the name, then position, NHL team and age (the position tag in front took a fifth of the column) */
 @media (max-width: 700px) {
@@ -766,7 +772,7 @@ table.t th { font-size: var(--fs-xs); }
 .catcell .small.num { font-size: var(--fs-xs); font-weight: 400; }
 .fmlist li { align-items: center; }
 .fmlist .fml { flex: 1; min-width: 0; }
-.fmlist .fmd { margin: 2px 0 0 31px; }
+.fmlist .fmd { margin: 2px 0 0 31px; } @media (min-width: 701px) { .fmlist .fml:has(> .pc > .pos) > .fmd { margin-left: 58px; } }   /* under the name */
 .fmlist .fmr { text-align: right; white-space: nowrap; margin-left: 10px; line-height: 1.25; }
 
 /* standings race (bump chart) and the all-play matrix */
@@ -1064,7 +1070,7 @@ nav.side .navi .fav.on { color: var(--accent); }
 
 /* Ice Time lists */
 .uslist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line2); }
-.uslist li:last-child { border-bottom: 0; }
+.uslist li:last-child { border-bottom: 0; } @media (min-width: 1000px) { .uslist.two { columns: 2; column-gap: 32px; } .uslist.two li { break-inside: avoid; } #fa-rise .fa-wait2 { min-height: 0; } }
 .uslist li.mine { background: var(--mine); }
 .uslist .us-o { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uslist .us-v { white-space: nowrap; text-align: right; }
@@ -1199,11 +1205,12 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
   .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }
   .lv-card:not(.mine-card):not(.lv-open) { padding-bottom: 10px; }
 }
-/* phones: long page intros clamp to two lines, with "More" at the end of the second (app.js clampIntro) */
+/* long page intros clamp to two lines, with "More" at the end of the second (app.js clampIntro) */
 .page-head .sub.clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .page-head .sub-more { position: relative; border: 0; background: none; padding: 0; color: var(--link); font-size: var(--fs-sm); line-height: 1.45; cursor: pointer; }
 .page-head .sub-more::after { content: ''; position: absolute; inset: -12px -8px; min-height: 40px; }
 .page-head .sub.clamp + .sub-more { position: absolute; right: 0; bottom: 0; padding-left: 34px; background: linear-gradient(to right, transparent, var(--bg) 28px); }
+@media (min-width: 701px) { .page-head .sub-more { font: inherit; color: var(--link); } .page-head .sub.clamp + .sub-more { right: max(0px, calc(100% - 120ch)); } }   /* where the text ends, not the page */
 
 /* ---------- "Potential fantasy app replacement" (fx-*.js) */
 nav.side .hub.fxhub { margin-top: 10px; border-top: 1px solid var(--line2); padding-top: 8px; }
@@ -1760,6 +1767,11 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 }
 /* Live scoreboard categories: the win meter column (narrower on a phone so both teams' numbers fit) */
 .lv-cats th.lv-m, .lv-cats td.lv-m { min-width: 120px; } .lv-cats .lv-m .meter + span { display: block; margin-top: 3px; font-size: var(--fs-xs); line-height: 1.2; color: var(--muted); }
+@media (min-width: 901px) {   /* Live scoreboard: each category on one line, now and projected side by side; a card's score, ties and odds each stay whole */
+  .lv-cats :is(th, td).num > div { display: inline-block; margin-left: 4px; } .lv-cats td.num > div { min-width: 3.4em; }
+  .lv-cats .lv-m > .meter { display: inline-block; width: calc(100% - 44px); vertical-align: middle; } .lv-cats .lv-m > .meter + span { display: inline-block; width: 40px; margin: 0; text-align: right; }
+  .lv-tag > :is(.small, .badge) { white-space: nowrap; }
+}
 @media (min-width: 1100px) { /* your matchup: the categories on the left, what they mean on the right */
   .lv-card.mine-card .lv-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 24px; align-content: start; }
   .lv-card.mine-card .lv-body > .tbl-wrap:first-child { grid-row: 1 / span 12; } .lv-card.mine-card .lv-body > [id] { grid-column: 1 / -1; }

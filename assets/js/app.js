@@ -383,13 +383,14 @@
   };
   window.addEventListener('storage', function (e) { U.onStore(String(e.key || '').replace(/^dps?_/, '')); });   // changed in another tab
   DP.keptPages = function () { return nav.kept.map(function (x) { return x.node; }); };
-  // phones: a long page intro shows its first two lines; "More" opens the rest (the page's content comes first)
+  // a long page intro shows its first two lines; "More" opens the rest (the page's content comes first). On a wide screen
+  // only an intro of four lines or more: three short lines cost less than a tap
   function clampIntro(main) {
-    if (vw() > 700) return;
     var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
     // more than two lines at this width, by character count: measuring the text forced a layout of the whole new page
     // before its first paint (~130 ms on a slow phone)
-    if ((sub.textContent || '').length < vw() * 0.31) return;
+    var w = vw(), wide = w > 700, line = wide ? Math.min(128, (w - (w > 860 ? 290 : 40)) / 8.3) : 0;   // (letters on a line)
+    if ((sub.textContent || '').length < (wide ? line * 3.05 : w * 0.31)) return;
     sub.classList.add('clamp');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about this page');
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
@@ -401,12 +402,15 @@
     var t = h && h.firstChild, m = t && t.nodeType === 3 && /^\s*(?:\p{Extended_Pictographic}[\uFE0F\u200D]*)+\s*/u.exec(t.data);
     if (m && ui.icon(current)) { t.data = t.data.slice(m[0].length); h.insertAdjacentHTML('afterbegin', ui.icon(current)); }
   }
-  // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
-  // screen). Runs from the page observer below, before the new text is painted, so nothing jumps
+  // the same for a card's explanation: three lines, then "More" (some ran to twelve and pushed the table off the screen). Runs
+  // from the page observer below, before the new text is painted, so nothing jumps. A wide screen folds five lines or more
+  // (measured there, since a card can be half the page; one in a closed view goes by its length)
   function clampHints() {
-    if (vw() > 700) return;
+    var wide = vw() > 700;
     U.qsa('#main .hint:not([data-h])').forEach(function (p) {
-      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < vw() * 0.46 || U.qs('button, select, input', p)) return;
+      var n = (p.textContent || '').length;
+      p.setAttribute('data-h', '1'); if (n < (wide ? 330 : vw() * 0.46) || U.qs('button, select, input', p)) return;
+      if (wide && (p.offsetHeight ? p.offsetHeight < 88 : n < 640)) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'hm'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More of this explanation');
       b.addEventListener('click', function (e) { e.stopPropagation(); var open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Less' : 'More'; });
       p.appendChild(b);
