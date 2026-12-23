@@ -240,8 +240,8 @@ add it under `"aliases"`: `"Will Horcoff": "William Horcoff"` (roster name, then
 list and then withdrew, got hurt or was cut goes under `"out"` (and comes off the roster list):
 `"Will Horcoff": {"c": "USA", "d": "2026-12-14", "why": "withdrew"}` (`why` is `withdrew`, `injured` or `cut`); the page keeps him
 under that country, marked out. As of 2026-12-23 all ten countries are in: Canada, Sweden, Norway, Czechia, Slovakia,
-Switzerland, Germany and the USA final, Finland and Latvia camp lists. Replace each camp list with the final one when it's
-named (Finland by Dec 24, Latvia Dec 25). The nightly build copies the file into `data/research.js`.
+Switzerland, Germany, the USA and Finland final, Latvia a camp list. Replace it with the final one when it's
+named (Dec 25). The nightly build copies the file into `data/research.js`.
 
 During the tournament there is nothing to add by hand. The nightly reads the scores and the playoff pairings from NHL.com's
 "schedule, results" story (`tools/research/wjc_results.py`, kept in `raw/<season>/wjc/results.json`) and the prospects'
