@@ -52,7 +52,7 @@ is at the top of every auction page; the reports come to your Commissioner page 
 | fix a wrong winner or price | **Correct the sale**, under Sales |
 | settle "I bid before the clock ran out" | **Show refused bids**, under Problems reported: when the bid got there and when his clock ran out, to the second. To give everyone another go: **Back up for bids**, under Sales. Every team is told. |
 | help someone who lost their password | **New password**, next to the team. Send them the message. The old one stops working, and the computer leaves their team alone for 15 minutes. |
-| end the evening | **Last players**: nobody new goes up, not from the computer either, and it ends by itself when the ones who are up are sold (about 3 minutes). Everybody is told. |
+| end the evening | **Last players**: nobody new goes up, not from the computer either, and it ends by itself when the ones who are up are sold (about 3 minutes). Everybody is told. You can also set a time for it ("At a set time"), and it happens without you. |
 | do it again | **Start the test over**: every player and budget is back, the passwords stay. To try other rules, open **Bid rules and settings**, choose one ("A live night" is one player at a time, teams taking turns), press **Save settings**, then **Start the auction now**. |
 
 With teams taking turns, a team that doesn't put a player up within 2 minutes loses that turn. A player in its **Nomination queue** can go up by himself instead.

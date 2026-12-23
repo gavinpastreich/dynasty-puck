@@ -247,6 +247,12 @@ function setupDoc() {
   { const up = new Set(after.lots.concat(after.done).map((l) => l.pid)), free = Array.from({ length: 60 }, (_, i) => 'p' + (i + 1)).find((x) => !up.has(x)), no = await act(tok.SPG, { type: 'nominate', pid: free, amt: 100 });
     ok(after.last && after.last.end === 0 && /called the last ones/.test(no.err), 'still so after the crash: nobody can put a player up (' + no.err + ')');
     ok((await act(CM, { type: 'cm.last', off: 1 })).ok && !(await call('GET', '/api/state', CM)).view.last, '... until it\'s taken back'); }
+  // ... at a set time, with nobody's page open: by itself; still set after a crash; and gone by while the server was away it waits for the resume
+  { ok(!(await act(tok.SPG, { type: 'cm.lastat', to: Date.now() + 1500 })).ok, 'a manager can\'t set a time for the last players');
+    let t = Date.now() + 1500; ok((await act(CM, { type: 'cm.lastat', to: t, end: 0 })).ok, 'the commissioner can'); await sleep(2700); let D = JSON.parse(fs.readFileSync(path.join(DIR, 'state.json'), 'utf8')); ok(D.last && D.last.at === t && !D.lastAt, 'nobody\'s page open, and at its time they are called');
+    await act(CM, { type: 'cm.last', off: 1 }); await act(CM, { type: 'cm.lastat', to: Date.now() + 36e5, end: 0 }); t = Date.now() + 2500; await act(CM, { type: 'cm.lastat', to: t, end: 0 }); await kill('SIGKILL'); await sleep(5600); await start();
+    let w = (await call('GET', '/api/state', CM)).view; ok(w.paused && w.paused.auto && !w.last && w.lastAt && w.lastAt.at === t, 'away at its time: the auction is paused from before it, and nothing has happened'); await act(CM, { type: 'cm.resume' }); w = (await call('GET', '/api/state', CM)).view; ok(w.last && !w.lastAt && !w.paused, 'at the resume they are called');
+    ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'and the records played again give the same'); await act(CM, { type: 'cm.last', off: 1 }); }
   ok(after.v >= vBefore && after.status === 'live' && !after.paused, 'after a crash and a quick restart: same auction (v' + after.v + '), still running');
   ok((await call('GET', '/api/me', tok.SPG)).ok, 'sign-ins survive the restart');
 

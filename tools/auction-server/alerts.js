@@ -178,7 +178,8 @@ function make(o) {
     if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
     else if (cur.paused && !P.paused) { D.paused = pauseKey(X); save(); all(pauseItem(X)); }
     else if (!cur.paused && P.paused && cur.status === 'live') all({ k: 'room', ic: '▶️', t: 'The auction is running again: the clocks have restarted' });
-    if (cur.status === 'live' && P.status === 'live' && cur.last && cur.last !== P.last) all({ k: 'last', ic: '🏁', t: 'Last players: nobody new goes up' + (cur.last > 1 ? ', and the auction ends when the ' + (cur.lots.size === 1 ? 'one who\'s up is' : cur.lots.size + ' who are up are') + ' sold' : ' for now') });
+    // (with nobody up it's over within the second: that alert says it)
+    if (cur.status === 'live' && P.status === 'live' && cur.last && cur.last !== P.last && (cur.lots.size || cur.last === 1)) all({ k: 'last', ic: '🏁', t: 'Last players: nobody new goes up' + (cur.last > 1 ? ', and the auction ends when the ' + (cur.lots.size === 1 ? 'one who\'s up is' : cur.lots.size + ' who are up are') + ' sold' : ' for now') });
     else if (cur.status === 'live' && !cur.last && P.last) all({ k: 'last', ic: '🔨', t: 'Teams can put players up again' });
     ev.forEach((e) => deliver(e[0], e[1], e[2]));
   }

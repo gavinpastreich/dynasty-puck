@@ -2274,6 +2274,10 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .aur-form .aur-why label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
 .aur-form .aur-why input { width: auto; margin: 3px 0 0; }
 .aur-form .aur-why label[hidden] { display: none; }
+.aur-lat { padding-left: 24px; }
+.aur-lat[hidden] { display: none; }
+.aur-form .aur-lat input { margin: 0 4px 0 0; max-width: 100%; }
+.aur-lat p { margin: 4px 0 0; }
 .aur-rept { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
 .aur-reps { max-height: 420px; overflow: auto; }
 /* the auction's pages on a phone: every control tall enough to tap */
