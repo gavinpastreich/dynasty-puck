@@ -67,6 +67,16 @@ if (require.main === module) (async () => {
     const stale = []; src.forEach(([f, s]) => s.split('\n').forEach((l, i) => { const m = re.exec(l); if (m) stale.push(f + ':' + (i + 1) + ' ' + m[0]); }));
     ok(!stale.length, 'no page links to an old address', stale);
   }
+  // ---- pages that wait for their time of the year: out of the menu and the tabs, never out of reach
+  if (!only) {
+    const when = await page.evaluate(() => { const E = DP.E, end = E.seasonEnd(), d = (x) => new Date(x).toISOString(), day = 864e5, W = DP.research.wjc, dl = Date.parse(E.RULES.tradeDeadline), all = ['deadline', 'wjc', 'mock', 'plweeks', 'review'], r = {};
+      const at = { september: Date.parse(E.weeks[0].start + 'T12:00:00Z') - 10 * day, november: Date.parse(W.start) - 40 * day, tournament: Date.parse(W.start) + 2 * day, afterDeadline: dl + 5 * day, lastWeek: Date.parse(E.weeks[E.REG_WEEKS - 1].start + 'T12:00:00Z') + day, summer: end.getTime() + 20 * day };
+      Object.keys(at).forEach((k) => { DP.nowOverride = d(at[k]); r[k] = all.filter((x) => DP.inSeason(x)).join(' '); }); DP.nowOverride = null; return r; });
+    ok(when.september === '' && when.november === 'deadline' && when.tournament === 'deadline wjc' && when.afterDeadline === 'plweeks' && when.lastWeek === 'plweeks review' && when.summer === 'mock plweeks review', 'pages for one part of the year show then', when);
+    const hid = await page.evaluate(async () => { DP.nowOverride = new Date(DP.E.seasonEnd().getTime() - 5 * 864e5).toISOString(); const wait = (ms) => new Promise((r) => setTimeout(r, ms)), has = (r) => !!document.querySelector('#nav a[href="#/' + r + '"], #famtabs a[href="#/' + r + '"]'), o = {};
+      location.hash = '#/trade'; await wait(1500); o.trade = has('deadline'); location.hash = '#/radar'; await wait(1500); o.mock = has('mock'); location.hash = '#/deadline'; await wait(2500); o.open = has('deadline') && /Trade Deadline/.test(document.querySelector('#main h1').innerText); DP.nowOverride = null; return o; });
+    ok(!hid.trade && !hid.mock && hid.open, 'out of its season a page is not in the menu, its address still opens it', hid);
+  }
   await S.ctx.close();
   // ---- 3. pages put away come back with their script line
   if (!only) {
@@ -80,7 +90,9 @@ if (require.main === module) (async () => {
     fs.writeFileSync(back, html.replace('  <script src="assets/js/live.js"></script>', files.map((f) => '  <script src="assets/js/parked/' + f + '"></script>\n').join('') + '  <script src="assets/js/live.js"></script>'));
     try {
       await p2.goto('file://' + back + '#/rules'); await p2.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: 20000 });
-      for (const f of files) {
+      await K.go(p2, 'cats?view=league', 20000);   // a single card, not a page: its page shows it again
+      ok(await p2.evaluate(() => document.querySelectorAll('.ccmap tbody tr').length > 5), 'put away, and back with its script line: which categories come together');
+      for (const f of files.filter((x) => x !== 'catmap.js')) {
         const r = f.replace(/\.js$/, ''); e2.length = 0; await K.go(p2, r, 20000);
         const x = await p2.evaluate((r) => { const m = document.querySelector('#main'); return { h: location.hash.slice(2), menu: !!document.querySelector('#nav a.on[href="#/' + r + '"]') || !!document.querySelector('#famtabs a.on[href="#/' + r + '"]'), len: m.innerText.length, broke: /Something went wrong|There is no page/.test(m.innerText), icon: !!m.querySelector('h1 svg') }; }, r);
         ok(x.h === r && x.menu && x.len > 400 && !x.broke && !e2.length, `put away, and back with its script line: ${r}`, Object.assign(x, { e2 }));

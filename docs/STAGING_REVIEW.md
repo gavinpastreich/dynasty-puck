@@ -186,6 +186,11 @@ Standings, and the commissioner's tools are a closed block on Commissioner Check
 
 The pages stay on the site and their links keep working. They would just leave the menu when there is nothing to do.
 
+Done on staging. The dates come from the league's weeks, the trade deadline and the tournament's days, so nobody has to switch
+anything. Two small differences: the playoff-week tables are closed blocks until the week of the trade deadline, not gone (you
+may want them for a trade), and the Mock Draft stays until the site moves to the new season, because there is no draft date in
+the settings. All in one function, `DP.inSeason` in `assets/js/app.js`: take a line out to show a page all year.
+
 | What | Show it |
 |---|---|
 | Trade Deadline (with Title Path) | From the start of the season until the deadline, January 29, 2027 |

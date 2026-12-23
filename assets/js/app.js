@@ -104,16 +104,34 @@
   HUB_OF.player = HUB_OF.players; // a player's page sits under Players
   // NAV for the rest of the app: one group per hub, its pages in tab order
   var NAV = HUBS.map(function (h) { return [h[2], [].concat.apply([], h[3].map(function (t) { return t[1]; })).map(function (r) { return PG[r]; })]; });
+  // Is there something to do on this page now? A page (or a part of one) that waits for its time of the year is left out of
+  // the menu, the tabs and the tour until then; its address, the search and a favorite open it all year. The dates come from
+  // the data: the league's weeks, the trade deadline and the tournament's days
+  DP.inSeason = function (r) {
+    var E = DP.E; if (!E || !E.weeks || !E.weeks.length) return true;
+    var now = E.now(), at = function (d) { return d ? new Date(d) : null; }, day = 864e5, W = (DP.research || {}).wjc || {};
+    var dl = at(E.RULES.tradeDeadline), end = E.seasonEnd(), st = at(W.start && W.start + 'T12:00:00Z'), en = at(W.end && W.end + 'T12:00:00Z');
+    if (r === 'deadline') return !dl || (now >= new Date(E.weeks[0].start + 'T00:00:00Z') && now <= dl);
+    if (r === 'wjc') return !st || !en || (now - st >= -14 * day && now - en <= 4 * day);
+    if (r === 'mock') return !!end && now > end;   // until the site moves to the new season
+    if (r === 'plweeks') return E.nowWeek() >= E.REG_WEEKS - 7;   // the playoff weeks' schedule: from the week of the deadline
+    if (r === 'review') return E.nowWeek() >= E.REG_WEEKS - 3;    // the season review: from about March
+    return true;
+  };
+  // a hub's tabs with only the pages in season, and the page that is open
+  function hubTabs(h, cur) {
+    return h[3].map(function (t) { return [t[0], t[1].filter(function (r) { return r === cur || DP.inSeason(r); })]; }).filter(function (t) { return t[1].length; });
+  }
   // the tab row (and, for a tab holding several pages, the switch between them) at the top of every page
   // a manager in a shared fantasy-app league can't use the commissioner's pages: their tab and menu entries stay hidden
   var CM_ONLY = { 'app-commish': 1, 'app-cmtools': 1, 'app-sched': 1 };
   function cmHidden() { var FX = DP.FX; return !!(FX && FX.shared && FX.shared() && !FX.isCommish()); }
   function famTabs(route) {
     var el = U.qs('#famtabs'); if (!el) return;
-    var h = HUB_OF[route], cur = TAB_OF[route] || (route === 'player' ? h && h[3][0] : null);
-    if (!h) { el.innerHTML = ''; el.hidden = true; return; }
+    var h = HUB_OF[route]; if (!h) { el.innerHTML = ''; el.hidden = true; return; }
+    var all = hubTabs(h, route), cur = TAB_OF[route] ? all.filter(function (t) { return t[1].indexOf(route) >= 0; })[0] : route === 'player' ? all[0] : null;
     var sub = cur && cur[1].length > 1 && TAB_OF[route] ? '<div class="subtabs" role="group" aria-label="' + esc(cur[0]) + '">' + cur[1].map(function (r) { return '<a href="#/' + r + '"' + (r === route ? ' class="on" aria-current="page"' : '') + '>' + esc(String(PG[r][2]).replace(/ \(app\)$/, '')) + '</a>'; }).join('') + '</div>' : '';
-    var tabs = h[0] === 'fxapp' && cmHidden() ? h[3].filter(function (t) { return t[0] !== 'Commissioner' || t === cur; }) : h[3];
+    var tabs = h[0] === 'fxapp' && cmHidden() ? all.filter(function (t) { return t[0] !== 'Commissioner' || t === cur; }) : all;
     el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
     el.hidden = false;
     // a long row scrolls sideways on a phone: bring the current tab (and page) into view
@@ -144,7 +162,7 @@
         var at = here === h, open = at || !!opened[h[0]];
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
-          (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
+          (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
       }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
