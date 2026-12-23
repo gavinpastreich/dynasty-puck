@@ -223,6 +223,10 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-23', 'Contract by season on every player', 'His page shows what he costs each season: the years he has signed, then what the site expects his next deal to be (in italics, with a ~). A negative dynasty value now says why: the wins he should bring, less his salary.', 'players'],
+    ['2026-12-23', 'Compare the rest of the season', 'Compare players over the full season, only the games still to come, or what they have done so far. The switch is above the numbers.', 'compare'],
+    ['2026-12-23', 'Watch a player from his page', 'The ☆ Watch button is on every player\'s page now, and the message after it takes you to your list.', 'radar?tab=watch'],
+    ['2026-12-23', 'Lineup locks in your own time', 'Not on Eastern time? Every lock time also says what your clock will show. Settings can switch the whole site to your time zone.', 'settings'],
     ['2026-12-23', 'Type a trade', 'Write a deal in the search box the way you would in the chat: "Makar for Quinn Hughes", "Leonard and a 2027 1st for Makar", "$2M cap for ...". Enter opens it in the Trade Machine with both sides filled in. "Makar vs Hutson" compares two players, "Gators vs Bullies" two teams.', 'trade'],
     ['2026-12-23', 'What became of it', 'Every trade in Trade History now says where its pieces went next: traded on when, to whom and for what, or dropped. Follow the links to walk through a chain of deals.', 'history'],
     ['2026-12-23', 'Ask the search box', 'Type a question and it answers on the spot: "when do lineups lock", "who do I play next week", "cap space Gators", "who has Makar", "is Hughes hurt", "my playoff odds". Enter opens the page behind the answer. With nothing typed it shows a few examples.', 'home'],
