@@ -330,7 +330,7 @@ table.t th.num { text-align: right; }
 table.t td { padding: var(--row-y) 8px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
 @media (max-width: 700px) { :where(body:not(.fxapp)) table.t :is(th, td) { padding-left: 6px; padding-right: 6px; } }   /* the room goes to the names (.pct below) */
 table.t tbody tr:hover td { background: color-mix(in srgb, var(--card2) 70%, transparent); }
-table.t tr.mine td { background: var(--mine); }
+table.t tr.mine td { background: var(--mine); } table.t tbody:not(:has(> tr:not(.mine))) { --mine: transparent; }   /* a list of your own players only: nothing to pick out */
 /* a table that fits its card (app.js edgeFade) lets its header stay in view under the top bar while you scroll the page */
 @media (min-width: 861px) {
   .tbl-wrap.fits { overflow: visible; } .tbl-wrap.fits table.t thead th { top: var(--top-h); }
@@ -664,7 +664,7 @@ svg text.ax { font-size: 11px; fill: var(--muted); }
 .tbadge.xl { width: 3.375rem; height: 3.375rem; border-radius: var(--r-xl); font-size: var(--fs-xl); }
 .teamchip { display: inline-flex; vertical-align: middle; align-items: center; gap: 7px; min-width: 0; color: var(--ink); }
 .teamtag + .no-ph { margin-left: 4px; }   /* a badge and a name written apart: the chip's gap */
-.teamchip .tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.teamchip .tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; } @media (min-width: 1100px) { :is(.t.heat, #dl-teams .t) td:first-child .tn { white-space: nowrap; } }
 a.teamchip:hover { text-decoration: none; } a.teamchip:hover .tn { color: var(--link); text-decoration: underline; }
 
 /* small round headshots in lists */
@@ -942,7 +942,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .grcard.mine { background: color-mix(in srgb, var(--accent) 6%, var(--card, transparent)); }
 .grcard h2 { display: flex; align-items: center; gap: 8px; }
 .grcard h2 .gr { font-size: var(--fs-xl); }
-.grrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 6px 0 4px; }
+.grrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; margin: 6px 0 4px; }
 .grcell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 8px; border: 1px solid var(--line2); border-radius: var(--r-md); min-width: 0; }
 .grcell .small { overflow-wrap: break-word; white-space: normal; text-align: left; }
 .grnotes { margin: 8px 0 0; padding-left: 18px; }
@@ -2443,7 +2443,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 
 /* ---------- Settings: a name, its control, and under them what it does */
 .set-g { align-items: start; } .set-l { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line2); }
-.set-l:last-child { border-bottom: 0; } .set-n { font-weight: 600; } .set-x { grid-column: 2; } .set-c select { max-width: 100%; }
+.set-l:last-child { border-bottom: 0; } .set-n { font-weight: 600; } @media (min-width: 601px) { .set-l:has(> .set-x) > .set-n { grid-row: span 2; } } .set-x { grid-column: 2; } .set-c select { max-width: 100%; }
 .set-tabs { display: flex; flex-wrap: wrap; gap: 6px; } .set-tabs select { flex: 1 1 8.125rem; min-width: 0; } .st-l { margin-bottom: var(--s-2); } .st-l li { flex-wrap: wrap; } .st-b { display: flex; gap: 4px; margin-left: auto; } .st-n { flex: 1 1 5.5em; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; line-height: 1.35; } .st-n .muted { display: block; } .st-f { align-items: flex-end; } .st-f label { flex: 1 1 220px; } .st-f input { width: 100%; } .st-l .btn { padding-inline: 6px; }
 .set-bar { display: flex; max-width: 340px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
 .set-bar > span { flex: 1 1 0; min-width: 0; padding: 5px 2px; text-align: center; font-size: min(var(--fs-micro), 3.3vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .set-bar .i { display: block; font-size: var(--fs-xl); line-height: 1.2; }
