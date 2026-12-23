@@ -3438,3 +3438,29 @@ tools/value_why.js), never in the browser.
 - **Undo**: `U.undo(message, back)` after a removal, in place of "are you sure?": 8 seconds, on hold while the pointer or the
   focus is on it, Ctrl/Cmd+Z too, and read out by screen readers. `back` puts the exact old value back.
 - `node tools/test/settings_check.js [choices contrast code undo wide]` (about 45 s) tests all of it.
+
+## Draft day (staging, December 23, 2026)
+
+`assets/js/pages-draftday.js` (`DP.draftDay`), a tab of the Draft Center: `#/draft?tab=day`, with `&v=results` and `&v=tv`. The draft
+runs on Fantrax; this is each manager's own copy to follow it, entered by hand. Nothing is sent or fetched.
+
+- **What is kept**: `dp_draftday_<year>` = `{ y, o: [{ r, f, t, h, x, p }], on, fin, s, lim, u }`. One entry of `o` a pick, in order: round,
+  whose pick it was, who has it now, `h` moved by hand, `x` 1 skipped / 2 forfeited, `p` the player `{ k, n, g, m, v }`. `on` the day the
+  order was kept, `fin` the day it was set by hand, `s` when the pick on the clock came up, `lim` minutes per pick, `u` the last changes
+  for Undo. Nothing is kept until the first change: before it, the order follows the nightly projection. `clean()` checks every field on
+  the way in (a damaged copy gives the projection), and the setup code (`DP.SETUP`) uses it too, without `u`.
+- **On the clock** = the first pick not made, skipped or forfeited; once only skipped ones are left, the first of those.
+- **The order**: the Mock Draft's (`DP._mock.order()`), so a projection until the season is over, and it says so. "Set the order" takes the
+  first round by hand, applies it to every round and keeps picks already entered with the slot's team. Owners come from Fantrax's pick
+  list. If Fantrax later shows another owner for a pick not yet made, the page offers to take it over and never does so by itself.
+- **Not known, so not assumed**: the time per pick (off until somebody sets one; it only counts, nothing happens at zero) and when a pick
+  is forfeited (a button).
+- **Which draft**: `year()` = next summer's. If the season setting has already moved on but this summer's draft isn't on file and week 1
+  hasn't started, it stays on this summer's; last season's finish is gone by then, so the order has to be set by hand. A board started
+  before the season ended says so in the summer and offers to start over.
+- **The players**: the Mock Draft's pool (this class plus unowned prospects), then any free agent by name, then any name as typed. Stars are
+  the Mock Draft's queue (`mockq_<team>`); watched players carry an eye. Tags and notes come from notes.js, so only
+  for players Fantrax has: most of a class isn't in there before the NHL draft.
+- **The TV view** redraws on the browser's `storage` event, so a second window of the same browser follows; other devices don't
+  (`docs/wip/DRAFT_ROOM.md` is the design for that).
+- `node tools/test/draftday_check.js` (about 20 s) runs a whole draft on a phone.

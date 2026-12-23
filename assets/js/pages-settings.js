@@ -93,6 +93,7 @@
         else if (obj(x.dec)) { var d = {}; Object.keys(x.dec).forEach(function (y) { if (/^\d{1,2}$/.test(y) && num(x.dec[y])) d[y] = x.dec[y]; }); o[id] = { dec: d }; } });
       return o; } },
     { k: /^mockq_/, g: 'mine', d: [], say: function (v, k) { return 'the mock draft queue' + whose(k) + ', ' + many(v.length, 'player', 'players'); }, ok: function (v, k) { return ofTeam(k) ? list(word, 200)(v) : undefined; } },
+    { k: /^draftday_\d{4}$/, g: 'mine', d: {}, say: function (v, k) { return 'the ' + k.slice(-4) + ' draft day board, ' + many((v.o || []).filter(function (x) { return x.p; }).length, 'pick', 'picks'); }, ok: function (v) { var b = DP.draftDay && DP.draftDay.clean(v); if (b) delete b.u; return b && b.o ? b : undefined; } },
     { k: /^dealkeep:/, g: 'mine', d: [], say: function (v, k) { return many(v.length, 'player or pick', 'players or picks') + ' you won\'t offer' + whose(k); }, ok: function (v, k) { return ofTeam(k) ? list(word, 80)(v) : undefined; } },
     { k: /^finder_(give|get)$/, g: 'mine', d: '', say: function () { return 'the last player in the Trade Finder'; }, ok: function (v) { return word(v) ? v : undefined; } }
   ];
