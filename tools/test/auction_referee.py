@@ -957,7 +957,7 @@ class Referee:
                 if self.tok[who] > 0:
                     self.tok[who] -= 1
                     l.tok = l.nom or who
-                else:
+                elif self.set['nomMode'] == 'tokens':
                     l.tok, l.spent = None, True         # (its team has spent it since: this sale gives none back, however often it closes)
         s['off'] = True
         self.pool[s['pid']].pop('out', None)
