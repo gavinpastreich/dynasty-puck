@@ -313,7 +313,7 @@
         var S = c.S, set = S.settings, caps = A.capsOn(S), nx = caps ? A.seasonRoom(S, c.me, 1) : null, cap = A.capFor(S, c.me, ''), todo = S.status === 'setup' && (S.calls || []).some(function (x) { return x.t === c.me && x.pick == null; });
         var picks = c.live || !DP.planPaths ? {} : DP.planPaths(c.me), own = (S.calls || []).filter(function (x) { return x.t === c.me && x.id in picks; }).length, pl = U.hash('offseason', null, { team: c.me === DP.state.team ? '' : c.me });
         var li = function (l, v, bad) { return '<div><b' + (bad ? ' class="bad"' : '') + '>' + v + '</b><span>' + l + '</span></div>'; };
-        return '<div class="aur-gpf">' + li((caps ? 'cap space' : 'money') + ' left', mon(z.room.money), z.room.money < 0) + li('open spots', z.room.spotsLeft, z.room.spotsLeft < 1) + li('per open spot', z.room.spotsLeft > 0 ? fm(Math.max(0, Math.round(z.room.money / z.room.spotsLeft))) : '–') + li('can bid up to', fm(Math.max(0, cap))) + '</div>' +
+        return '<div class="aur-gpf">' + li((caps ? 'cap space' : 'money') + ' left', mon(z.room.money), z.room.money < 0) + li('open spots', z.room.spotsLeft, z.room.spotsLeft < 1) + li('per open spot', z.room.spotsLeft > 0 ? fm(Math.max(0, Math.round(z.room.money / z.room.spotsLeft))) : '–') + (S.status === 'done' ? '' : li('can bid up to', fm(Math.max(0, cap)))) + '</div>' +
           '<p class="small muted">' + (!c.live ? 'For ' + esc(set.firstSeason) + ': contracts signed, dead cap and traded cap, ' + (own ? 'your ' + plural(own, 'call') + ' from the <a href="' + pl + '">Offseason Planner</a> and HQ\'s for the rest.' : 'and each contract call as HQ expects it. <a href="' + pl + '">Make your own calls</a> and these follow.') : todo ? 'Contract calls still to make count as HQ projects them.' : z.room.leads ? 'After the ' + plural(z.room.leads, 'player') + ' you lead, at the price now.' : '') + (nx != null ? ' Space in ' + esc(A.season(S, 1)) + ': <b class="' + (nx < 0 ? 'bad' : '') + '">' + mon(nx) + '</b>.' : '') + '</p>';
       }
       function sumHtml(c, X, z) {
@@ -351,7 +351,7 @@
       }
       function where(c, x) {
         var S = c.S, v = c.v, L = x.L, can = c.live && c.mine && v.status !== 'done', b = '', t = '', now = AU.now(), mx = v && v.my && v.my.maxes[x.id];
-        if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === c.me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on the card)
+        if (L && mx) mx = h.myMax(v, L, c.me);   // a plain bid, not a max (as on the card)
         if (L) {
           t = (x.lead ? '<b class="good">You lead at ' + fm(L.bid) + '</b>' : '<b>Up now at ' + fm(L.bid) + '</b>, ' + esc(h.tname(L.by)) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live', A.asleep(v.settings, now) && A.wakeAt(v.settings, now)) +
             (x.past ? '<br><span class="bad">' + (x.lead ? 'That' : 'The next bid, ' + fm(x.now) + ',') + ' is past your stop.</span>' : x.now > x.t ? '<br><span class="warn">' + (x.lead ? 'That' : 'The next bid, ' + fm(x.now) + ',') + ' is past your target.</span>' : '');

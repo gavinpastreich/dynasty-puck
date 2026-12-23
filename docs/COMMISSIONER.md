@@ -66,9 +66,9 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | `alerts` | Phone-topic prefix, the league email address, how many hours before a lock the reminder goes out, day and hour (ET) of the weekly email. |
 | `live` | How often the scoreboard is counted during games. Leave it alone. |
 
-**A team changed its name?** Don't change only `name`: the nightly refresh then fails, because the league schedule on file still has the old
-one. Ask Claude, or change three things in one commit: the `name`; the old name added to `oldTeamNames` (`"Old name": "CODE"`); and the
-old name replaced everywhere in `raw/2026-27/h2h_schedule_fantrax.txt`.
+**A team changed its name?** Change its `name`, nothing else (Commissioner Checks says when a team has a new one in Fantrax). The league schedule and old trades on file keep the old name, and the nightly
+refresh works out whose it was. If two teams change theirs in the same week, it can happen that it can't tell them apart: that refresh
+then stops with a message naming both, the site stays as it was, and adding the old names to `oldTeamNames` (`"Old name": "CODE"`) settles it.
 
 ## Files that need you now and then
 

@@ -23,6 +23,8 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   ok(!miss.length, `every category and contract type has its word (${W.length} words) ${miss.join(', ')}`);
   ok(W.every((x) => x[1].length > 12 && x[1].length < 330 && /[.)]$/.test(x[1]) && !/undefined|NaN|null/.test(x[1])), 'every meaning is a short whole sentence ' + W.filter((x) => !(x[1].length > 12 && x[1].length < 330 && /[.)]$/.test(x[1]))).map((x) => x[0] + ' ' + x[1].length).join(', '));
   ok(new Set(W.map((x) => x[0])).size === W.length, 'no word twice');
+  const dc = await p.evaluate(() => { const R = DP.E.RULES, was = R.deadCapPct, say = (x) => { R.deadCapPct = x; return DP.WORDS().find((w) => w.w === 'Dead cap').m; }; const r = [say(0.5), say(0.25)]; R.deadCapPct = was; return r; });
+  ok(/: 50% of his salary/.test(dc[0]) && /: 25% of his salary/.test(dc[1]), 'the share of a dropped salary is the one in the settings: ' + dc[1].slice(0, 70));
   // from the foot of the page
   await p.evaluate(() => document.querySelector('.foot-w').scrollIntoView()); await p.tap('.foot-w'); await p.waitForTimeout(400); let s = await panel(); await shot('here');
   ok(s && s.h === 'Words on this page' && ['WAR', 'Surplus', 'Worth $'].every((w) => s.d.includes(w)) && !s.d.includes('NHLe'), 'the foot of Players lists the words that are on it: ' + (s ? s.d.join(', ').slice(0, 160) : 'no panel'));

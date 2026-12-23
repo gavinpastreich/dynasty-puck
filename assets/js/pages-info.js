@@ -223,6 +223,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-23', 'Your week, day by day, in one tap', 'The small line on the Dashboard opens the whole chart: your chance to win after each day, and how the categories stood.', 'live?flow=1'],
     ['2026-12-23', 'Help in one category', 'Category Insights lists what your team needs. Each need now has a link to the trades that would help with it, already filtered to that category.', 'cats?view=mine'],
     ['2026-12-23', 'A page left open keeps up', 'Leave the site open on your phone or a second screen and it says when newer numbers are out. One tap loads them.', 'data'],
     ['2026-12-23', 'Auction: ending the evening', 'The commissioner\'s "Last players" button: nobody new goes up, the players on the board run on, and the auction ends when the last one is sold. Everyone is told.', 'auction-room'],

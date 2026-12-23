@@ -152,6 +152,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   cm._no = 1; cm._held.accept('his slip'); await wait(1200); const l2 = await lead();
   ok(!r1 && !r2 && l1.join() === l2.join() && asked.length === 2 && /new bid came in/.test(asked[1]), 'a bid that comes in while an undo is being confirmed isn\'t undone in its place: ' + JSON.stringify([r1, r2, l1, l2, asked.map((x) => x.slice(0, 110))]));
 
+  // a bid the commissioner entered for a team is that bid, not a private max its manager never set
+  await go(ph, 'auction-room', '.aur-lot');
+  const cb = await cm.evaluate(async (t) => { const L = DP.AU.v.lots.filter((l) => l.by !== t && !(DP.AU.log.some((e) => e.l === l.id && e.t === t)))[0], r = await DP.AU.act({ type: 'cm.bid', team: t, lot: L.id, pid: L.pid, amt: L.bid + 100 }); return [L.pid, r.ok || r.err]; }, T1); await caught(ph, await seq(cm));
+  const cl = await ph.evaluate((pid) => { const L = DP.AU.v.lots.find((l) => l.pid === pid), n = DP.AU.pool[pid].n, c = [...document.querySelectorAll('.aur-lot')].find((x) => x.innerText.includes(n)); return [L.by, c ? c.innerText.replace(/\s+/g, ' ') : '']; }, cb[0]);
+  ok(cb[1] === true && cl[0] === T1 && /You lead/.test(cl[1]) && !/Your max/.test(cl[1]), 'a bid the commissioner entered for the team isn\'t shown as its own max: ' + cl[1].slice(0, 160));
+
   // ================================================================ the practice room gives the sign-in back
   await go(ph, 'auction-setup', '#aur-pf');
   await ph.selectOption('#aur-pt', T3); await ph.click('#aur-pf button.btn'); await ph.waitForFunction(() => DP.AU.conn.mode === 'practice' && DP.AU.state());
@@ -164,9 +170,27 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await go(ph, 'auction-setup', '#aur-pf'); const rs = await ph.locator('[data-si=resume]').count(); if (rs) await ph.click('[data-si=resume]'); await ph.waitForFunction(() => DP.AU.conn.mode === 'practice');
   ok(await ph.evaluate((t) => DP.AU.me().t === t, T3), 'and "Go back to the practice auction" is as the team they played (' + await ph.evaluate(() => DP.AU.me().t) + ')');
 
+  // the pool empty: it says so, and doesn't ask anybody to put a player up
+  await go(ph, 'auction-room', '#aur-nom'); await ph.evaluate(async () => { for (const p of Object.keys(DP.AU.pool)) if (DPA.available(DP.AU.state(), p)) await DP.AU.act({ type: 'cm.pool', remove: 1, pid: p }); }); await wait(400);
+  const po = await ph.evaluate(() => [document.querySelector('#aur-nom').textContent, document.querySelector('#aur-lots, #main').innerText.includes('Put one up'), !!document.querySelector('#aur-q')]);
+  ok(/Nobody is left to put up/.test(po[0]) && !/You can put a player up now/.test(po[0]) && !po[1] && !po[2], 'with nobody left in the pool, Nominate says so: ' + JSON.stringify(po)); await shot(ph, 'pool-empty');
+
   // how a typed amount is read
   const pm = await cm.evaluate(() => ['2,5', '2.5m', '.9', '$3', '0,900', '0,75', '5,500', '1,000', '12,500', '5500000', '0.900', ',9', '5..5', '2.5.'].map((x) => [x, DP.AU.h.parseM(x)]));
   ok(JSON.stringify(pm.map((x) => x[1])) === JSON.stringify([250, 250, 90, 300, 90, 75, 550, 100, 1250, 550, 90, 90, null, null]), 'amounts as people type them: ' + JSON.stringify(pm));
+
+  // signing out leaves the sign-in form there, not "Looking for the auction…" until a reload
+  const signIn = async (pg, t) => { await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', pws.find((x) => x[0] === nameOf(t))[1]); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live'); };
+  await go(dk, 'auction-setup', '[data-si=out]'); await dk.click('[data-si=out]'); const f3 = await until(dk, () => !!document.querySelector('#aur-lt'));
+  ok(f3, 'signed out on the sign-in page: the form to sign in again is there'); if (!f3) { await dk.reload(); await dk.waitForSelector('#aur-lt'); } await signIn(dk, T2);
+
+  // another tab signed in anew while this one slept and missed it: when the old sign-in ends, this one goes on with the new
+  const tabs = await dk.evaluate(async ([t, password]) => {
+    const c = DP.AU.conn, old = c.token, j = await DP.AU.h.api('POST', '/api/login', { team: t, password }, c.url, null), k = Object.keys(localStorage).find((x) => /aur_conn$/.test(x));
+    localStorage[k] = JSON.stringify({ mode: 'server', url: c.url, token: j.token, me: j.me }); await DP.AU.h.api('POST', '/api/logout', {}, c.url, old); await DP.AU.h.api('GET', '/api/me'); await new Promise((r) => setTimeout(r, 1500));
+    return [j.ok && j.token !== old, DP.AU.live, !!DP.AU.conn.token && DP.AU.conn.token === j.token, JSON.parse(localStorage[k]).token === j.token];
+  }, [T2, pws.find((x) => x[0] === nameOf(T2))[1]]);
+  ok(tabs.join() === 'true,live,true,true', 'a tab whose old sign-in ended goes on with the one made in another tab: ' + tabs.join()); if (tabs[1] !== 'live') { await go(dk, 'auction-setup', '#aur-lt'); await signIn(dk, T2); }
 
   // ================================================================ the board on a TV, and the server gone
   await go(dk, 'auction-board', '.bd-lot'); await dk.click('#aur-fs'); await until(dk, () => document.fullscreenElement); await shot(dk, 'board-full'); proc.kill();

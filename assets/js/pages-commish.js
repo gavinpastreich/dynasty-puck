@@ -86,6 +86,10 @@
     });
     // a contract type that isn't the same in the two places: the commissioner's own to fix, so no message
     X.clash.forEach(function (x) { add(1, x.p.gm, team(x.p.gm) + ': <b>Fantrax and the contract sheet disagree</b> on ' + ui.plink(x.p) + '. ' + esc(x.t) + '. The site follows Fantrax: correct whichever is wrong.'); });
+    // a team with a new name in Fantrax (from the build): the site goes on with the one in the settings
+    var ren = (L.fantrax || {}).renamed || {}; E.teams.filter(function (t) { return ren[t]; }).forEach(function (t) {
+      add(1, null, team(t) + ' is called <b>' + esc(ren[t]) + '</b> in Fantrax now. The site takes its names from the <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/config/league.json" target="_blank" rel="noopener">settings file</a>: change the team\'s <code>name</code> there, and the next morning it\'s everywhere.');
+    });
     // contracts dropped since the last lock but one: what Fantrax's cap hit penalties should show
     var from = new Date(now - 8 * 864e5).toISOString().slice(0, 10), pen = {};
     (L.penalties || []).forEach(function (x) { pen[x.gm + '|' + x.n] = x; });
